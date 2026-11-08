@@ -35,7 +35,7 @@ export const travelLocked = (s: State) =>
   !!(s.treasures.auction?.entered && !s.treasures.auction.closed);
 export function studyError(s: State) {
   return travelLocked(s)
-    ? "先处理眼前事件或结束行旅"
+    ? "先处理眼前之事或结束行旅"
     : s.realm < 1
       ? "筑基后可研习御剑术"
       : s.wayfaring.trip
@@ -58,7 +58,7 @@ export function travelQuote(
   const plan = matching ? t.plan : planned.ok ? planned.plan : null;
   const route = plan ? {...plan,path:plan.path as TravelDestination[]} : {path:[] as TravelDestination[],distance:0,speed:0,months:0};
   const error = travelLocked(s)
-    ? "先处理眼前事件或结束交锋"
+    ? "先处理眼前之事或结束交锋"
     : !["land", "flight"].includes(mode)
       ? "未知行路方式"
       : t && (t.to !== to || t.mode !== mode)

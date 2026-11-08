@@ -205,7 +205,7 @@ export function mistGoal(s: State): string {
     return "追查陈渡的来信，找出护路印与陆迟父亲的关系。";
   if (m.stage === "shrine")
     return m.revisited
-      ? "你已照见旧墙后的归路誓言。此章完成，可补探另一条支线或继续山河见闻。"
+      ? "你已照见旧墙后的归路誓言。此章已了，可另探一处旧迹，或继续看山河见闻。"
       : m.lamp
         ? "举起探灵灯，看看当初无法看见的东西。"
         : "记住这道看不清的刻痕。雾海来信提到的灯，也许能照出它。";
@@ -213,8 +213,8 @@ export function mistGoal(s: State): string {
     return "陈渡留下的记录或许能解释这封来信。案旁的旧灯仍泛着灵光。";
   if (m.stage === "home" && m.revisited)
     return s.journey.maps.sea === 3
-      ? "归灯与家书都已完成。可补探尚未走过的支线，或回看人物档案。"
-      : "归灯已经点亮，本章已完成。可补探支线；陆迟家书的后续见山河探索·道友寻亲。";
+      ? "归灯与家书都已完成。可补探尚未走过的旧迹，或回看人物旧事。"
+      : "归灯已经点亮，本章已完成。其余旧迹仍可补探；陆迟家书的后续，见山河探索·道友寻亲。";
   if (m.stage === "home")
     return m.settled
       ? "带着探灵灯重访救过药工的山祠，看看旧墙后藏着什么。"
@@ -251,7 +251,7 @@ export function mistGoal(s: State): string {
           : "把握与代价已明确，可以挑战，也可以回营调整准备。";
   if (m.passed)
     return m.revisited
-      ? "归灯已经点亮。这一章已完成，未走过的支线仍可补探。"
+      ? "归灯已经点亮。这一章已完成，未走过的旧迹仍可补探。"
       : m.settled
         ? "你已带回探灵灯。重访旧山祠，或用新本领补探药圃。"
         : "回坊市与等你的人分享真相，再带灯重访旧山祠。";
@@ -385,7 +385,7 @@ export function mistError(s: State, action: MistAction): string {
   if (action === "gate" && !(m.garden || m.station))
     return "至少找到药圃或废驿的一处证据";
   if (action === "gate" && m.passed)
-    return "阵门已开，旧记录已带回；可回坊市或补探支线";
+    return "阵门已开，旧记录已带回；可回坊市，或补探旧迹";
   if (["steady", "pursue"].includes(action) && (m.passed || m.vow === action))
     return "已作出这一约定";
   if (action === "challenge") {

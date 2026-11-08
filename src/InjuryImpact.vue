@@ -27,7 +27,7 @@ const impact = computed(() =>
     <button v-if="game.injury > 1" :disabled="busy || !!restError" @click="emit('act', { type: 'advance', activity: 'rest', months: restMonths })">
       静养至痊愈 · 最多{{ formatLifeMonths(restMonths) }} · 免费
     </button>
-    <small>遇事件或寿尽提前停止；痊愈后不再消耗月份。</small>
+    <small>遇事或寿尽，提前停下；痊愈后不再消耗月份。</small>
     <small>{{ restError }}</small>
     <GrowthPreview :game="game" :request="{ kind: 'healing' }" compact />
     <button

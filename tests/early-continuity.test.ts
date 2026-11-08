@@ -30,7 +30,8 @@ it("connects the early expedition, announced retreat, cultivation and return wit
     expect(p.state.expedition.cleared).toBe(2);
     expect(p.state.realm).toBe(0);
     expect(p.state.expedition.last).toContain("带药签下山核对旧账");
-    expect(nextGoal(p.state)).toBe(roadGoal(p.state));
+    // 药车短差让渡口之约落在进山前后；约期提醒会接在主目标之后，不顶掉行路目标。
+    expect(nextGoal(p.state).startsWith(roadGoal(p.state))).toBe(true);
     expect(openingGuide(p.state)?.body).toBe(expeditionGoal(p.state));
     const seed = p.state.seed;
     const before = structuredClone(p.state);
@@ -41,7 +42,7 @@ it("connects the early expedition, announced retreat, cultivation and return wit
     expect(p.state.seed).toBe(seed);
     p.prepare();
     expect(nextGoal(p.state)).toContain("重返青嶂关");
-    expect(nextGoal(p.state)).toBe(roadGoal(p.state));
+    expect(nextGoal(p.state).startsWith(roadGoal(p.state))).toBe(true);
     p.send({ type: "expedition", action: "enter" });
     p.fight();
     expect(p.state.expedition.cleared).toBe(3);

@@ -24,7 +24,7 @@ export function messageLead(s: State, l: Letter): string {
   if (l.id.startsWith("sea:ruins")) {
     const o = s.outerSea;
     if (o.cleared === 2)
-      return "此处历练已经完成，可在人物与功法、法宝界面查看所得的后续用途。";
+      return "此处历练已经完成；所得之后续用途，可于人物、功法与法宝处细看。";
     if (s.realm !== 2) return "这封旧信留作见闻；当前去路以地图与现场为准。";
     if (o.location === "home") return "先沿已有航路前往外海古渡，再核对行装。";
     if (o.location === "guild") return "先从沧澜会馆沿航路返回古渡。";

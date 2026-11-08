@@ -5,6 +5,7 @@ import { expeditionIntermission } from "./progression";
 import { encounters, type Move } from "./content";
 import { exchangePreview } from "./combat";
 import { readiness } from "../combat/game";
+import { grantMarginReward } from "../battle-margin";
 export interface Expedition {
   accepted: boolean;
   cleared: number;
@@ -31,7 +32,7 @@ export function expeditionError(s: State, a: ExpeditionAction): string {
     s.social.scene ||
     s.social.arena.duel
   )
-    return "先处理眼前事件";
+    return "先处理眼前之事";
   if (
     s.adventure.step !== "done" ||
     !s.adventure.road.map ||
@@ -84,12 +85,12 @@ export function runExpedition(
   if (a === "accept") {
     s.expedition.accepted = true;
     s.expedition.last =
-      "接下护送委托。先护住药车，再调查古阵；前两关炼气即可完成。阵核深处需筑基护体，届时药队撤回坊市、封阵休整，约定筑基后再会合。每次行前准备消耗一月与补给，小关进度永久保留。";
+      "接下护送委托。先护住药车，再调查古阵；前两关炼气即可完成。阵核深处需筑基护体，届时药队撤回坊市、封阵休整，约定筑基后再会合。每次行前准备耗去一月与一份补给；小关一旦打通，便长久留着。";
   } else if (a === "withdraw") {
     s.expedition.duel = null;
     s.expedition.effect = "loss";
     s.expedition.last =
-      "主动撤回行营，没有新增伤势；已用的时间和补给不退，小关进度保留。";
+      "主动撤回行营，没有新增伤势；已用的时间与补给不退，已通的小关仍在。";
   } else if (!s.expedition.duel) {
     s = tick(s);
     if (s.status !== "alive" || s.pending) {
@@ -140,6 +141,7 @@ export function runExpedition(
 function complete(s: State) {
   const q = s.expedition,
     e = encounters[q.cleared]!;
+  const margin = q.duel ? grantMarginReward(s, q.duel, readiness(s).hp, 12) : "";
   s.stones += e.reward;
   s.herbs += 2;
   q.cleared++;
@@ -155,14 +157,15 @@ function complete(s: State) {
   if (q.cleared === 2) q.last += e.story + expeditionIntermission(s);
   if (q.cleared === 3) {
     if (grantTechnique(s, "guard")) {
-      q.last += "获得护身诀（可在功法面板装配）。";
+      q.last += "习得护身诀（可于功法中装配）。";
     } else {
       s.stones += 12;
       q.last += "已掌握护身诀，折为研修资材：灵石 +12。";
     }
     q.last +=
-      "你们在阵核里找到完整转运册，可在下方对簿查看名单真相。青嶂让出旧阵：救草、开山还是修阵，这次由你决定。";
+      "你们在阵核里找到完整转运册，可就着册页对簿名单真相。青嶂让出旧阵：救草、开山还是修阵，这次由你决定。";
   }
+  q.last += margin;
 }
 export function validExpedition(s: State): boolean {
   const q = s.expedition;

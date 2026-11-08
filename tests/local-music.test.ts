@@ -80,7 +80,7 @@ it("prevents late playback after mute, background and disposal; missing audio is
   expect(audios).toHaveLength(1);
   expect(audios[0].play).toHaveBeenCalledTimes(2);
   audios[0].onerror!(new Event("error"));
-  expect(report).toHaveBeenCalledWith(expect.stringContaining("暂不能播放"));
+  expect(report).toHaveBeenCalledWith(expect.stringContaining("配乐暂不能起"));
   player.unlock();
   expect(audios).toHaveLength(2);
   player.settings(false, 0.5);

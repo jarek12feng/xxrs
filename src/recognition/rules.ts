@@ -53,7 +53,7 @@ export function jobName(s: State, tier: DeedTier) {
 }
 export function recognitionQuote(s: State, a: RecognitionAction) {
   let error = workshopLock(s)
-      ? "先处理眼前事件或结束历练，再来商议任用与行程"
+      ? "先处理眼前之事或结束历练，再来商议任用与行程"
       : "",
     months = 0,
     herbs = 0,

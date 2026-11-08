@@ -169,9 +169,9 @@ export function pactView(s: State) {
   const power = foundationPower(s);
   const preparation = [
     s.injury ? `伤势 ${s.injury}：先静养，免得带伤争宝。` : "伤势已平。",
-    mainTraining(s) < 2 ? "主修尚未通达，可到功法页研修。" : "主修已通达。",
+    mainTraining(s) < 2 ? "主修尚未通达，可于功法中研修。" : "主修已通达。",
     !hasEquippedRelic(s, 2)
-      ? "可到灵器页精炼法器，补足攻守。"
+      ? "可于丹器处精炼法器，补足攻守。"
       : "已备二阶灵器。",
     supportTraining(s) < 2
       ? "辅修仍可研修，护身之力尚有余地。"

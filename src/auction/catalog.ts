@@ -74,7 +74,7 @@ export function lotInfo(item: LotItem) {
   if (Object.hasOwn(books, item))
     return {
       name: books[item as Technique],
-      hint: "竞得即学会，可到功法页装配；不自动替换当前功法。",
+      hint: "竞得即学会，可于功法中装配；不会擅自替换当前功法。",
       price: 20,
       category: "功法",
       source: "坊市求教（另需心得 2）",

@@ -39,7 +39,7 @@ it('real App keeps battle commands clear, preserves receipt details and restores
  expect(document.querySelector('.scene-combat')).not.toBeNull();
  expect(document.querySelector('.quick-dock')).toBeNull();
  expect(document.querySelector('.journey > nav')).toBeNull();
- expect(document.querySelector('[aria-label="系统菜单 Esc"]')).not.toBeNull();
+ expect(document.querySelector('[aria-label="案头 Esc"]')).not.toBeNull();
  const move=document.querySelector<HTMLButtonElement>('.combat-commands button:not([disabled])')!;
  expect(move).not.toBeNull();move.click();await flush();
  expect(save).toHaveBeenCalled();expect(document.querySelector('.combat-bar')).not.toBeNull();

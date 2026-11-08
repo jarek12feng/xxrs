@@ -49,7 +49,7 @@ export function openingGuide(s: State) {
   )
     return {
       title: "药队送来的灵器，还未装配",
-      body: "药队所赠灵器已收入行囊，装配便可御敌，无须先行精炼。",
+      body: "药队所赠灵器已收入行囊，装配便可御敌。精炼与器纹须待筑基之后，届时再到坊市匠坊料理。",
       action: "gear" as const,
       label: "查看并装配首件灵器",
     };
@@ -121,7 +121,7 @@ export function openingGuide(s: State) {
     };
   return {
     title: "修为已满，先检查准备",
-    body: "筑基必须有一枚筑基丹；遗府通关后可凭丹方补炼。伤势会拖累突破，养伤与护法能改善把握。突破面板可查看本次代价与把握。",
+    body: "筑基必须有一枚筑基丹；遗府通关后可凭丹方补炼。伤势会拖累突破，养伤与护法能改善把握。叩关前，可先看清这一次的代价与把握。",
     action: "break" as const,
     label: "查看突破准备",
   };

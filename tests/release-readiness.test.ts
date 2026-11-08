@@ -100,12 +100,12 @@ it("system help and feedback remain available during a pending story without cha
   app = createApp(App).use(createPinia());
   app.mount(host());
   await flush();
-  await click("设置与帮助");
-  await click("玩法说明");
+  await click("案头诸事");
+  await click("修行要略");
   expect(document.body.textContent).toContain("且持有一枚筑基丹");
   expect(document.body.textContent).toContain("失约后仍可独自重返");
   await click("✕");
-  await click("设置与帮助");
+  await click("案头诸事");
   await click("版本与反馈");
   expect(
     document.querySelector<HTMLTextAreaElement>("#feedback-summary")?.value,

@@ -44,7 +44,8 @@ const locked = computed(
 );
 const selected = ref(arriving.value ? "origin" : props.game.adventure.step === "home" ? "herbs" : "");
 const root = ref<HTMLElement>();
-const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value);
+const interaction = ref<HTMLElement>();
+const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value);
 const responseTarget = ref("");
 const notesOpen = ref(false);
 const walking = ref(false);
@@ -262,7 +263,7 @@ function act(action: AdventureAction) {
         "
       >
         <span class="object-dot" aria-hidden="true">{{
-          o.kind === "exit" ? "↗" : o.kind === "person" ? "· · ·" : "◇"
+          o.kind === "exit" ? "↗" : o.kind === "person" ? "· · ·" : ""
         }}</span
         ><span>{{ o.name }}</span>
       </button>
@@ -299,6 +300,7 @@ function act(action: AdventureAction) {
     </aside>
     <div
       v-show="!performance"
+      ref="interaction"
       class="stage-interaction"
       :class="{
         'has-target': !!target,
@@ -391,7 +393,7 @@ function act(action: AdventureAction) {
       <small>这段寻人不推进修行年月；走动和观察不消耗物资。</small>
     </section>
     <p v-if="!target && !notesOpen" class="stage-help">
-      点击地面行走 · WASD / 方向键移动 · 选择人物或路标 <span>· Tab 选择 / Enter 查看</span>
+      WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
     </p>
   </section>
 </template>
@@ -494,12 +496,12 @@ function act(action: AdventureAction) {
 .opening-stage .scene-object {
   position: absolute;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: visible;
   border: 0;
   background: transparent;
   font-size: 14px;
@@ -508,7 +510,12 @@ function act(action: AdventureAction) {
     0 0 8px #000;
   white-space: nowrap;
 }
+/* The point sits on the object itself; the caption hangs below without shifting it. */
 .scene-object > span:last-child {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
   padding: 3px 8px;
   border-bottom: 1px solid #d8bd7f88;
   background: #0b2326a8;
@@ -518,6 +525,21 @@ function act(action: AdventureAction) {
   font-size: 27px;
   line-height: 1;
   filter: drop-shadow(0 0 5px #ecc475);
+}
+.scene-object:not(.person):not(.exit) .object-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 30%,
+    #fffdf2 0 16%,
+    #f2dea6 46%,
+    #c9a45c 100%
+  );
+  box-shadow:
+    0 0 0 3px #0b221ccc,
+    0 0 0 4px #dcc186aa,
+    0 0 12px 4px #e8cd8388;
 }
 .scene-object.selected .object-dot {
   color: white;
@@ -531,7 +553,7 @@ function act(action: AdventureAction) {
   bottom: 90px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(760px, calc(100% - 64px));
+  width: min(860px, calc(100% - 64px));
   z-index: 3;
 }
 .stage-interaction.has-target,
@@ -543,7 +565,7 @@ function act(action: AdventureAction) {
   backdrop-filter: blur(14px);
 }
 .stage-interaction.has-target {
-  max-height: 38%;
+  max-height: 44%;
   overflow: auto;
 }
 .interaction-title {
@@ -568,6 +590,12 @@ function act(action: AdventureAction) {
   font-size: 14px;
   line-height: 1.65;
 }
+/* The object's description stands apart from the choices below it. */
+.stage-interaction .observation {
+  padding-left: 12px;
+  border-left: 2px solid #bca66f88;
+  color: #efe2c4;
+}
 .object-actions {
   display: flex;
   flex-wrap: wrap;
@@ -575,7 +603,7 @@ function act(action: AdventureAction) {
   margin-top: 12px;
 }
 .object-actions button {
-  flex: 1 1 180px;
+  flex: 1 1 220px;
   border: 1px solid #a58c57;
   background: #294b3e;
   padding: 10px 14px;
@@ -763,13 +791,13 @@ button:disabled {
   }
 
   .stage-interaction {
-    width: min(780px, calc(100% - 80px));
+    width: min(920px, calc(100% - 80px));
     bottom: 86px;
   }
   .stage-interaction.has-target {
     border-radius: 5px;
     padding: 20px 24px;
-    max-height: 40%;
+    max-height: 48%;
     background: linear-gradient(110deg, #102720fa, #142827ed);
   }
   .stage-interaction.conversation {
@@ -780,7 +808,7 @@ button:disabled {
     line-height: 1.8;
   }
   .object-actions button {
-    flex: 1 1 150px;
+    flex: 1 1 220px;
     min-height: 44px;
   }
   .scene-objective {

@@ -999,7 +999,10 @@
  .story-exploring:not(.scene-first) .narrative-stage.inspecting .narrative-goal { visibility:hidden; }
 }
 
-/* The mountain home is one scene; only its selected local panel scrolls. */
+/* The mountain home is one scene; only its selected local panel scrolls.
+   The full-viewport scene paints over the flow layout, so the HUD must stay
+   in its own layer or its buttons stop receiving clicks. */
+.cultivation-exploring .game-hud { position:absolute; inset:0 0 auto; z-index:6; padding:12px 28px; background:linear-gradient(#091b1cec,transparent); }
 .cultivation-exploring .game-layout { position:absolute; inset:0; margin:0; display:block; overflow:hidden; }
 .cultivation-exploring .journey { width:100%; max-width:none; height:100%; padding:0; }
 .cultivation-exploring .journey > nav { position:absolute; top:96px; left:28px; z-index:5; }

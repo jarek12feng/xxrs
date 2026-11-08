@@ -25,7 +25,7 @@ function foot(target:string) {
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
       : stage==='camp'
         ? {entry:[50,90],person:[42,88],objects:[55,85],prepare:[46,92],road:[68,91],forward:[72,92],back:[44,93]}
-        : {entry:[40,88],person:[35,85],objects:[50,87],prepare:[30,91],road:[62,88],forward:[68,88],back:[28,91]};
+        : {entry:[40,88],person:[35,85],objects:[50,87],prepare:[30,91],work:[37,87],road:[62,88],forward:[68,88],back:[28,91]};
   const point=places[target as keyof typeof places]??places.entry;
   return {x:point[0]!,y:point[1]!};
 }

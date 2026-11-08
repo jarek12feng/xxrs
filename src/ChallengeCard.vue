@@ -28,7 +28,7 @@ const details = computed(() => challengeDetails(props.game, props.place));
       <p v-for="term in details.terms" :key="term.name">
         {{ term.name }} {{ term.value >= 0 ? "+" : "" }}{{ term.value }}%
       </p>
-      <p>总把握限制 5–100%。充分准备可达到 100%，无需无限碰运气。</p>
+      <p>总把握限制 5–100%。备得周全，把握自可至 100%，不必一味仰仗天机。</p>
     </details>
     <p>
       闯关用时一月，消耗灵石 4；失败伤势 +{{
@@ -39,7 +39,7 @@ const details = computed(() => challengeDetails(props.game, props.place));
       上次未过：判定 {{ encounter.lastRoll }}/100，把握
       {{
         encounter.lastChance
-      }}%。可去洞府养伤、凝神或固本，在「灵器准备」炼制装备，或请人同行。
+      }}%。可去洞府养伤、凝神或固本，在「灵器准备」炼制灵器，或请人同行。
     </p>
     <p v-if="encounter.aid !== 'none'">
       {{ encounter.aid === "mentor" ? "执事" : "陆迟" }}已答应同行，本关把握

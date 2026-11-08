@@ -24,7 +24,7 @@ export function foundationBoard(s: State) {
     title: rankNames[count]!,
     next: next
       ? `下一场：${challenges[next].foe}。${journeyActionError(s, { kind: "battle", battle: next }) || "可以挑战；行前一月，灵石 4。"}`
-      : "已夺得听松本届筑基组魁首。金丹组尚未开放。",
+      : "已夺得听松本届筑基组魁首。金丹组另设于诸宗会。",
     rows: rankIds.map((id, i) => ({
       id,
       ...challenges[id],
@@ -122,7 +122,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       add("一起吃顿晚饭，聊聊各自的远路", { kind: "sharedMoment" });
     add("共同准备 · 灵草 2 / 下次筑基挑战减伤 2", { kind: "prepareTogether" });
     if (!q.reunion && q.whereabouts === "home")
-      add("各自远行 · 三个游戏月后重逢", { kind: "depart" });
+      add("各自远行 · 三月后重逢", { kind: "depart" });
     if (q.whereabouts === "away")
       add("按约重逢，交换修行所得", { kind: "reunion" });
     if (q.location !== "home")

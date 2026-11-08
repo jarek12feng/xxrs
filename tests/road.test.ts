@@ -49,11 +49,21 @@ function session(seed = 1) {
     road,
   };
 }
+/** 郁青的图角要等渡口引路签；主线这里必须随药车走一趟。 */
+function cart(p: ReturnType<typeof session>) {
+  for (const action of [
+    "accept:cart",
+    "step:cart:ropes",
+    "step:cart:wait",
+  ] as const)
+    p.send({ type: "shortLoop", action });
+}
 function atPass(seed = 1) {
   const p = session(seed);
   for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
     p.road(a);
   p.send({ type: "supplies" });
+  cart(p);
   p.road("deliver");
   p.road("pass");
   p.road("inspect");
@@ -100,6 +110,7 @@ it("requires meeting the ledger owner and inspecting danger before reading marks
   p.road("talk");
   p.road("accept");
   p.send({ type: "supplies" });
+  cart(p);
   p.road("deliver");
   p.road("pass");
   expect(roadError(p.state, "examineMarks")).toContain("观察");
@@ -263,10 +274,22 @@ it("accepts either herbs or perception, with one commission and no duplicate rew
   for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
     q.road(a);
   const unprepared = q.state;
+  expect(roadError(unprepared, "verify")).toContain("引路签");
   expect(q.road("verify")).toBe(unprepared);
-  const prepared = structuredClone(q.state);
+  let prepared = structuredClone(q.state);
   prepared.sense = 6;
   prepared.study = 2;
+  for (const action of [
+    "accept:cart",
+    "step:cart:ropes",
+    "step:cart:wait",
+  ] as const)
+    prepared = dispatch(prepared, {
+      id: `cart-${action}`,
+      type: "shortLoop",
+      action,
+    });
+  expect(validState(prepared)).toBe(true);
   const result = dispatch(prepared, {
     id: "verify",
     type: "road",

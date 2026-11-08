@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import ItemArt from "./presentation/ItemArt.vue";
 import { rewardArt } from "./presentation/art";
-import { ref, watch, nextTick } from "vue";
+import { computed, ref, watch, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
-const props = defineProps<{ text: string; receipt?: ActionReceipt | null }>();
+import { readingLead } from "./reading";
+const props = withDefaults(
+  defineProps<{
+    text: string;
+    receipt?: ActionReceipt | null;
+    label?: string;
+  }>(),
+  { receipt: null, label: "方才发生的事" },
+);
+const body = computed(() => props.receipt?.scene?.body || props.text);
+/** One or two sentences stay in sight; the rest waits behind a deliberate click. */
+const reading = computed(() => readingLead(body.value));
 const response = ref<HTMLElement>();
 watch(
   () => props.receipt,
@@ -36,8 +47,12 @@ watch(
     role="status"
     aria-live="polite"
   >
-    <span class="eyebrow">{{ receipt?.title || "方才发生的事" }}</span>
-    <p>{{ receipt?.scene?.body || text }}</p>
+    <span class="eyebrow">{{ receipt?.title || label }}</span>
+    <p class="response-lead">{{ reading.lead }}</p>
+    <details v-if="reading.rest" class="response-rest">
+      <summary>细看经过</summary>
+      <p>{{ reading.rest }}</p>
+    </details>
     <p v-if="receipt?.person" class="reply-person">
       {{ receipt.person.name }}：“{{ receipt.person.response }}”
     </p>
@@ -88,6 +103,33 @@ watch(
 .scene-response[data-tone="warning"] {
   border-color: #e9a18a;
 }
+/* The outcome reads as a beat, not a paragraph: each line arrives in turn. */
+.scene-response > * {
+  animation: response-line 0.3s ease-out both;
+}
+.scene-response > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.scene-response > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.scene-response > *:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.scene-response > *:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+.response-rest summary {
+  padding: 4px 0;
+  color: #cdbd8d;
+  font-size: 13px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.response-rest p {
+  margin-top: 6px;
+  color: #e2dac3;
+}
 .discovery-chips {
   list-style: none;
   padding: 0;
@@ -122,8 +164,19 @@ watch(
     transform: translateY(0);
   }
 }
+@keyframes response-line {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .scene-response {
+  .scene-response,
+  .scene-response * {
     animation: none;
   }
 }

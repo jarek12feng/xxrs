@@ -108,7 +108,7 @@ function order(o: WorkshopOrder) {
       自制省工钱，需要研读与开炉时间；成品即时交付；委托加工不要求心得，但仍需材料与工期。筑基丹须先取得遗府丹方。
     </p>
     <p class="muted">
-      开炉期间若遇来信、约定或寿尽，将中断筹备，不扣材料、不发成品；处理后可重新安排。不会自动替你选择。
+      开炉期间若遇来信、约定或寿尽，筹备会中断，材料不损、成品不发；事了再重新安排便是。此事全凭你决断，不会代你作主。
     </p>
     <section
       v-if="preparation"
@@ -121,7 +121,7 @@ function order(o: WorkshopOrder) {
         {{ methods[selectedOrder!.method] }} · {{ preparation.quote.name }}
       </h4>
       <template v-if="planComplete">
-        <p>本次筹备已完成，可在下方查看物品与装配选项。</p>
+        <p>本次筹备已完成，成果与装配之选俱在眼前。</p>
         <button :disabled="busy" @click="selectPlan(selectedOrder!)">
           再筹备一批
         </button>
@@ -162,7 +162,7 @@ function order(o: WorkshopOrder) {
           <small v-if="step.error">{{ step.error }}</small>
         </div>
         <p class="muted">
-          按现有收益估算，每次最多十二月；事件、约期、寿尽或修行上限可能提前停止。每项由你分别决定，不自动开炉或购买。
+          按眼下进境估算，每次最多十二个月；遇事、赴约、寿尽或修行到头，都可能提前停下。开炉与否、买或不买，皆由你自决。
         </p>
         <button
           :disabled="busy || !!preparation.quote.error"

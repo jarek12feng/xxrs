@@ -66,8 +66,7 @@ it('减少动态效果保留完成现场、不创建演出计时器', async () =
   expect(host.querySelector('.restored')).not.toBeNull(); expect(host.querySelector('[role=status]')).toBeNull(); expect(vi.getTimerCount()).toBe(0);
 });
 
-it('继续选择现场热点时停止短反馈并保留已完成的场景', async () => {
-  vi.useFakeTimers();
+it('继续选择现场热点时停止短反馈并保留已完成的场景', async () => {  vi.useFakeTimers();
   const s = createGame('归途','wood',42); s.adventure.mist.stage = 'garden';
   const game = shallowRef(s), host = document.createElement('div');
   const app = createApp({ render: () => h(MistPanel, {game:game.value,busy:false}) });
@@ -80,4 +79,33 @@ it('继续选择现场热点时停止短反馈并保留已完成的场景', asyn
   expect(host.querySelector('.mist-performance')).toBeNull();
   expect(host.querySelector('.mist-garden.restored')).not.toBeNull();
   expect(host.querySelector('.narrative-inspector')).not.toBeNull();
+});
+
+it('筑基雾海用筑基步态走近，未加载或女性无步态时直接可操作', async () => {
+  vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  const show = async (gender: 'male' | 'female') => {
+    const s = createGame('雾海行走', 'wood', 42, 'insightful', gender);
+    s.realm = 1;
+    s.adventure.mist.stage = 'garden';
+    const game = shallowRef(s), host = document.createElement('div');
+    const app = createApp({ render: () => h(MistPanel, { game: game.value, busy: false }) });
+    app.mount(host); apps.push(app); await nextTick();
+    return host;
+  };
+  const male = await show('male');
+  const crop = male.querySelector('.walk-crop img')!;
+  expect(crop.getAttribute('src')).toContain('foundation-walk/hero-male');
+  crop.dispatchEvent(new Event('load')); await nextTick();
+  male.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
+  expect(male.textContent).toContain('略过走近');
+  expect(male.querySelector('.narrative-inspector')).toBeNull();
+  male.querySelector<HTMLButtonElement>('.mist-performance button')!.click(); await nextTick();
+  expect(male.textContent).not.toContain('略过走近');
+  expect(male.querySelector('.narrative-inspector')).not.toBeNull();
+
+  const female = await show('female');
+  female.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
+  expect(female.textContent).not.toContain('略过走近');
+  expect(female.querySelector('.narrative-inspector')).not.toBeNull();
 });

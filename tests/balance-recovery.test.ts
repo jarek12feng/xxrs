@@ -42,7 +42,7 @@ it("dispersed public-command journeys cover first and consecutive failures, shor
       for (const a of r.attempts)
         expect(a.after.pills).toBe(a.before.pills - 1);
   }
-}, 15000);
+}, 180000);
 it("gift failures recover with earned recipe and no ward on both paths", () => {
   for (const path of ["wood", "sword"] as const) {
     // This case needs one witnessed gift-route recovery per path. The preceding

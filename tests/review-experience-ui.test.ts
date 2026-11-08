@@ -125,5 +125,5 @@ it("正式礼只显示保存来客，护渡按两处险段更换现场与舟、�
   await click("将护持转到侧岸");
   await click("引舟靠岸");
   expect(host.querySelector(".shore-marker")).not.toBeNull();
-  expect(host.textContent).toContain("本卷内容");
+  expect(host.textContent).toContain("此卷所至");
 });

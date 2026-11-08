@@ -23,7 +23,7 @@ export function workshopLock(s: State): string {
     s.expedition.duel ||
     s.foundationJourney.duel ||
     s.qiJourney.node
-    ? "先处理眼前事件或结束历练，再回炉房准备"
+    ? "先处理眼前之事或结束历练，再回炉房准备"
     : "";
 }
 export function workshopLocationError(s: State): string {

@@ -164,9 +164,11 @@ export function roadGoal(s: State): string {
       ? "认识地图摊的郁青，打听缺角。"
       : !r.commission
         ? "决定是否帮郁青备齐山口伤药，换取图角。"
-        : !r.map
-          ? "郁青的伤药委托尚未完成，报酬是缺失的航图。可在药摊查看交药与辨药的条件。"
-          : "航图补全了。可以邀郁青同行，去青嶂关看看。";
+        : !s.shortLoops.completed.cart
+          ? "随坊市的药车走一趟渡口，把引路签带回来；郁青才会把图角交给你。"
+          : !r.map
+            ? "伤药委托尚未完成：可交四株灵草，也可凭神识与心得辨出毒叶。"
+            : "航图补全了。可以邀郁青同行，去青嶂关看看。";
   if (r.stage === "beyond")
     return r.surveyed
       ? "沿熟悉的归路重访旅亭，或展开山河见闻，继续追寻未完的故事。"
@@ -298,10 +300,12 @@ export function roadError(s: State, action: RoadAction): string {
     return r.commission ? "已接下委托" : "先与郁青交谈";
   if (["deliver", "verify"].includes(action)) {
     if (!r.commission || r.map) return r.map ? "已拿到图角" : "先接下委托";
+    if (!s.shortLoops.completed.cart)
+      return "先随药车走一趟渡口，把引路签带回来";
     if (action === "deliver" && s.herbs < 4)
-      return "需要灵草 4；可在此购药或在修行面板采药";
+      return "需要灵草 4；可在此购药，或自行寻药采撷";
     if (action === "verify" && (s.sense < 6 || s.study < 2))
-      return "需要神识 6、心得 2";
+      return "需要神识 6、心得 2；校药单也能长心得";
   }
   if (["pass", "camp", "invite"].includes(action) && !r.map)
     return "先补全航图";
@@ -386,7 +390,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "accept":
       r.commission = true;
       r.result =
-        "你答应帮忙。可以交付四株灵草，也可以用神识与辨药心得把混入的毒叶挑出来。两条办法都能换得图角，不必重复做。";
+        "你答应帮忙。郁青却不急着交图：“山口只认渡口发的引路签。你先随那趟药车走一趟，把签带回来。” 伤药可以交四株灵草，也可以凭神识与辨药心得把混入的毒叶挑出来；两条路都能换得图角，不必重复做。";
       break;
     case "deliver":
       s.herbs -= 4;

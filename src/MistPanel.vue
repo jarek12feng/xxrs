@@ -111,7 +111,7 @@ const choices = computed<Choice[]>(() => {
             {
               action: "gate",
               label: "带引灯叶前往回声阵",
-              hint: "不必再清另一条支线；也可回营补探",
+              hint: "另一条旧迹不必再探；也可回营补查",
             },
           ]
         : [
@@ -144,7 +144,7 @@ const choices = computed<Choice[]>(() => {
             {
               action: "gate",
               label: "循归阵节拍前往雾海",
-              hint: "不必再清另一条支线；也可回营问药圃的往事",
+              hint: "另一条旧迹不必再探；也可回营问药圃的往事",
             },
           ]
         : [
@@ -196,7 +196,7 @@ const choices = computed<Choice[]>(() => {
                 label: "坐下来，讲讲我们走过的路",
                 hint:
                   r.partner === "companion"
-                    ? "记下一段共同冒险，好感 +8；不是自动定情或结婚"
+                    ? "记下一段同行的经历，好感 +8；是否结契，仍由双方心意决定"
                     : r.partner === "luchi"
                       ? "陆迟记住这次分工与约定，道友信任 +1"
                       : "独行的经历，也有人愿意听；不强迫恋爱",
@@ -357,7 +357,7 @@ function invoke(action: MistAction) {
       <template #world><MistWorld ref="mistWorld" :game="game" @performing="active = ''" /></template>
       <template #status><span>灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
-      <details v-if="m.result"><summary>刚才的经过</summary><SceneResponse :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" /></details>
+      <SceneResponse v-if="m.result" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">
       <div v-if="m.stage === 'camp'" class="mist-camp">
         <details
@@ -389,7 +389,7 @@ function invoke(action: MistAction) {
         <p class="mist-route-note">
           {{
             m.passed
-              ? "没有重复的闯关任务。你可以补探未走过的路，也可以回到有人等你的地方。"
+              ? "旧路不必重走。你可以补探未走过的路，也可以回到有人等你的地方。"
               : "先找人问往事，还是先查信从哪里来？一处证据就能指向雾海，另一处留待你想回来时再看。"
           }}
         </p>
@@ -434,10 +434,10 @@ function invoke(action: MistAction) {
           </button>
         </section>
         <section v-if="active === 'object' && m.insight && !m.ward" class="sheltered-hint">
-          <h3>失败带回了有用的东西</h3>
+          <h3>败退亦有所得</h3>
           <p>
             阵眼情报已让把握 +10。研究护归法可再
-            +20；不需要重新碰运气找同一条情报。
+            +20；不必再赌一次天机去寻同一条情报。
           </p>
           <button
             :disabled="locked || !!mistError(game, 'ward')"
@@ -472,7 +472,7 @@ function invoke(action: MistAction) {
           <p v-for="term in mistDetails(game).terms" :key="term.name">
             {{ term.name }}：{{ term.value >= 0 ? "+" : "" }}{{ term.value }}
           </p>
-          <p>固定种子判定，刷新不重抽阵势。充分准备可达到 100%。</p>
+          <p>阵势自有定数，退出再入也不会另起一副。准备周全，把握可达 100%。</p>
         </details>
       </section>
       <div class="adventure-actions">
@@ -548,7 +548,7 @@ function invoke(action: MistAction) {
           }}的约定，同行者记得。
         </p>
         <p v-if="m.revisited">
-          旧山祠的避难室重新亮灯。陈渡来信的真相已明；其他山河见闻与家书进度仍然保留。
+          旧山祠的避难室重新亮灯。陈渡来信的真相已明；其他山河见闻与家书往来仍在。
         </p>
       </details>
       <div v-if="active === 'road' || active === 'prepare'" class="adventure-actions mist-secondary">
@@ -565,7 +565,7 @@ function invoke(action: MistAction) {
         ><button @click="emit('road')">回看青嶂行路 · 坊市与云路 →</button>
       </div>
       <p class="adventure-footnote">
-        探索与入阵不耗月份，修行仍会推进时间；遇来信或赴约时暂停。进度自动保存。
+        在雾海中探查、入阵不耗年月；唯有修行会推着时光走，遇来信或赴约便会停下。所行之事自会记下。
       </p>
     </section>
     </NarrativeStage>

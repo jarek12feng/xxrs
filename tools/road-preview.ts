@@ -35,6 +35,12 @@ for (const action of ["thanks", "market", "talk", "accept"] as RoadAction[])
   road(action);
 send({ type: "supplies" });
 for (const action of [
+  "accept:cart",
+  "step:cart:ropes",
+  "step:cart:wait",
+] as const)
+  send({ type: "shortLoop", action });
+for (const action of [
   "deliver",
   "invite",
   "pass",

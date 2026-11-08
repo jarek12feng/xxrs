@@ -75,7 +75,7 @@ export function companionshipView(s: State) {
       hint:
         s.journey.support === "guard"
           ? "护身诀已装配：新增伤势 0，完成交接"
-          : "未装配护身诀：新增伤势 2，退回重试；可先到功法页装配",
+          : "未装配护身诀：新增伤势 2，退回重试；可先于功法中装配",
       disabled:
         blocked || (s.injury > 2 ? "先免费静养，将伤势降至 2 或以下" : ""),
     });

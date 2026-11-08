@@ -78,7 +78,7 @@ export function seaQuote(s: State, a: SeaAction) {
     stones = 0,
     herbs = 0,
     error = "";
-  if (occupied(s)) error = "先处理眼前事件或结束其他交锋";
+  if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
   else if (s.realm !== 2 || !s.goldenCore.farShore)
     error = "先凝成金丹，越过云壁取得远行视野";
   if (o.duel)
@@ -194,7 +194,7 @@ export function seaExchange(s: State, move: Move) {
 export function seaGoal(s: State) {
   const o = s.outerSea;
   if (s.conclave.location !== "away") return conclaveGoal(s);
-  if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通进度保留。";
+  if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通之处仍在。";
   if(o.location === "guild")return "在沧澜会馆问询十年会期，筹备后参拍；也可沿航路返回古渡。";
   if (o.location === "ruins")
     return "应对眼前石卫，取得封存机缘；退路仍然畅通。";
@@ -373,12 +373,12 @@ export function runSea(
   if (a.kind === "withdraw" || a.kind === "return") {
     o.duel = null;
     o.location = "ferry";
-    record("你沿退潮石道撤回古渡，不新增伤势；已探明的进度与行装保留。");
+    record("你沿退潮石道撤回古渡，不新增伤势；已探明的去处与行装仍在。");
   }
   if (a.kind === "home") {
     o.location = "home";
     record(
-      "你沿熟路回山，外海人物与遗迹进度留在行囊中。旧友仍有自己的去处，这次归来不重置往事。",
+      "你沿熟路回山，外海人物与遗迹见闻留在行囊中。旧友仍有自己的去处，这次归来不重置往事。",
     );
   }
   if (a.kind === "reward") {
@@ -387,14 +387,14 @@ export function runSea(
     o.manual = a.reward === "manual";
     record(
       a.reward === "seal"
-        ? "你先取镇潮印。温养后可在宝物页出战，占用容量 8，伤害 +4、护体 +3；澄息篇暂由叶问苓保管，内府记录能解开余封。"
+        ? "你先取镇潮印。温养后可于宝物中出战，占用容量 8，伤害 +4、护体 +3；澄息篇暂由叶问苓保管，内府记录能解开余封。"
         : "你先取澄息篇。可用它补全原主修的运功，或改用澄息守势；镇潮印暂由顾沧遥封存，内府记录能解开余封。",
     );
   }
   if (a.kind === "attune") {
     o.attuned = true;
     record(
-      "半年温养，镇潮印随丹元收放。可在宝物页选择出战，占用容量 8；出战后伤害 +4、护体 +3。",
+      "半年温养，镇潮印随丹元收放。可于宝物中选择出战，占用容量 8；出战后伤害 +4、护体 +3。",
     );
   }
   if (a.kind === "method") {

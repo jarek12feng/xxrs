@@ -124,7 +124,7 @@ function inspect(id: string) {
     <template #notes
       ><p>{{ rescueEcho(game.adventure) }}</p>
       <p>
-        首册与法器谢礼各选一次。已有相同物品时按实际规则折成灵石；领取功法会设为主修，原功法保留。
+        首册与法器谢礼各选一次。若已有相同之物，便依礼折作灵石；领取功法会设为主修，原功法保留。
       </p></template
     >
   </NarrativeStage>

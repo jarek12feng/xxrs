@@ -53,6 +53,10 @@ afterEach(() => {
 });
 it("stops at full qi, links to the actual breakthrough preview and resumes no hidden ticks", async () => {
   const s = expeditionSession().state;
+  // 药车短差把日历推到月三：这份样例专测修行界面，先把渡口初逢放到已相识。
+  s.story.stage = "waiting";
+  s.story.luchi = "companion";
+  s.story.trust = 1;
   s.qiJourney.cultivation.middle=true;
   s.qi = 359;
   s.qiJourney.gates = 2;
@@ -75,6 +79,9 @@ it("stops at full qi, links to the actual breakthrough preview and resumes no hi
 });
 it("keeps ordinary work usable when qi was already full", async () => {
   const s = expeditionSession().state;
+  s.story.stage = "waiting";
+  s.story.luchi = "companion";
+  s.story.trust = 1;
   s.qiJourney.cultivation.middle=true;
   s.qi = 360;
   s.qiJourney.gates = 2;

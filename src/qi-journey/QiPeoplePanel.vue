@@ -85,7 +85,7 @@ const options = computed(() => {
     </p>
     <p v-if="game.qiJourney.people.smithReward === 'training'">
       <button :disabled="busy" @click="emit('facilities')">
-        去功法面板装配护身诀
+        往功法中装配护身诀
       </button>
     </p>
   </section>

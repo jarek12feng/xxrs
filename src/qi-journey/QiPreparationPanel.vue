@@ -105,7 +105,7 @@ const choices = {
       >
         {{ r.steps[2] }} · 一月<small>{{
           qiError(game, action(key, "trial")) ||
-          "可撤退；败退伤势 +1，准备进度保留"
+          "可撤退；败退只添伤势 +1，已备之物仍在"
         }}</small>
       </button>
     </details>

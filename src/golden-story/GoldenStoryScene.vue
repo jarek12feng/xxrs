@@ -219,7 +219,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     </p>
     <template v-if="selected === 'teaching' && g.practice">
       <p role="status">{{ g.practice.feedback }}</p>
-      <small>石案操作不推进年月。{{ g.practice.topic === 'spirit' || g.practice.topic === 'pill' ? '灵草操作按实际需要消耗2株，其余操作不耗物资。' : '各项操作不耗物资。' }}案上显示当前状态，失手后可继续调整。</small>
+      <small>石案操作不推进年月。{{ g.practice.topic === 'spirit' || g.practice.topic === 'pill' ? '灵草操作按实际需要消耗2株，其余操作不耗物资。' : '各项操作不耗物资。' }}案上可见此刻情形，失手后可继续调整。</small>
     </template>
     <p v-if="selected === 'rubbings'">
       原页灵纹每拓一次便消退一层，只能留下两份完整印痕；抄字留不住其中药息与潮势。每方至多一份，分出后不追回。自留药息拓本可在问成丹缺口时省一月核验，仍须亲手试过药性。原有宝物、法门与灵髓由你收好。

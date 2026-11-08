@@ -11,6 +11,7 @@ import { preparationReady } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
 import { computed, ref, watch } from "vue";
+import SceneResponse from "../SceneResponse.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { qiGoal, qiError, qiEnemy, qiPreview, qiPower, qiEnemyTell } from "./rules";
@@ -109,7 +110,7 @@ const combatOptions=computed(()=>Object.entries(moves).map(([id,label])=>{
       {{ game.foundation }} · 伤势 {{ game.injury }}
     </p>
     <p v-if="q.last.includes('暂缓') && !q.duel" role="status" class="interruption-note">{{ q.last }}</p>
-    <details v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last && !q.duel"><summary>刚才的经过</summary><p role="status">{{ q.last }}</p></details>
+    <SceneResponse v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last && !q.duel" label="刚才的经过" :text="q.last" />
     <QiPreparationPanel v-if="active === 'prepare'"
       :game="game"
       :busy="busy"
@@ -176,7 +177,7 @@ const combatOptions=computed(()=>Object.entries(moves).map(([id,label])=>{
         />
         <p>{{ site.intro }}</p>
         <p>
-          两场交锋之间须穿过险地，气势不会自动补满。每次入内需一月、灵石
+          两场交锋之间须穿过险地，气势不会自行补满。每次入内需一月、灵石
           {{ site.fee }}；可撤退准备后再来。
         </p>
         <details>

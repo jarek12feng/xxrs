@@ -68,7 +68,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
         {{ Math.round(outlook.efficiency * 100) }}%。本点已积累
         {{
           Math.floor((game.cultivationRemainder / 240) * 100)
-        }}%；未满一点的积累会保留，休息或读档不丢失。
+        }}%；未满一点的积累也会留下，休整或重读旧记都不会散。
       </p>
     </details>
     <p v-if="outlook.missing">
@@ -81,7 +81,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
         >{{ outlook.remainingMonths <= 1 ? "余寿不足以完成一次行功，下一月便是此生终点。可先回望卷宗、保存这段旅程。" : "按当前功法继续吐纳，寿尽前无法达到；可探险取得修为与功法机缘，但仍须留足往返和整备年月。" }}</template
       >
     </p>
-    <p v-else-if="objective?.ready">此番积累已可付诸实用，可按上方去路继续。</p>
+    <p v-else-if="objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
     <p v-else-if="outlook.bottleneck">
       {{
         game.realm === 2 ? goldenBlock(game) : game.realm === 1
@@ -101,10 +101,10 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
       <template v-else>可继续积累或寻找机缘。</template>
     </p>
     <p v-if="!compact">
-      <template v-if="game.realm === 2">闭关按下方所选年月逐月结算，到目标或会期来信时提前出关。</template>
+      <template v-if="game.realm === 2">闭关按所定年月逐月结算，到目标或会期来信时自会提前出关。</template>
       <template v-else-if="automatic"
-        >逐月行动按钮每次
-        {{ months }} 月以内；自动行动逐月继续，可随时暂停。</template
+        >逐月行动每次
+        {{ months }} 月以内；自动行动会逐月推进，可随时停下。</template
       >
       <template v-else>本次最长 {{ formatLifeMonths(months) }}。</template>
       遇剧情或寿尽立即停下。估算逐月计入寿元衰减，未计入途中机缘或剧情耗时。
@@ -178,7 +178,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
       role="status"
     >
       寿元不足以完成这次行动：第
-      {{ outlook.remainingMonths }} 月寿尽，游戏结束，当月不再获得收益。
+      {{ outlook.remainingMonths }} 月寿尽，此段人生落幕，当月不再获得收益。
     </p>
   </aside>
 </template>

@@ -178,7 +178,7 @@ const mapImages = {
       <h2>山外有天地</h2>
       <span class="muted">修行成长 · 山河与故人</span>
     </div>
-    <nav v-if="!embedded" aria-label="山外功能">
+    <nav v-if="!embedded" aria-label="山外诸事">
       <button :class="{ active: tab === 'world' }" @click="tab = 'world'">
         山河见闻
       </button>
@@ -258,7 +258,7 @@ const mapImages = {
           }}</small></template
         >
         <template v-else
-          >可选支线 · {{ places[selectedPlace].name }}<br /><small>{{
+          >可选旧迹 · {{ places[selectedPlace].name }}<br /><small>{{
             familyGoal
           }}</small></template
         >
@@ -602,7 +602,7 @@ const mapImages = {
     >
       <h3 class="controls-heading">安排接下来的修行</h3>
       <p class="muted">
-        仅在线执行，刷新或离开页面后暂停。遇剧情、修为满、材料不足时停下；不自动选择剧情或突破。养伤次数是上限，痊愈即完成。
+        只在此间行事；离开此间便会停下。遇剧情、修为已满或材料不足时止步，不会代你选择剧情或突破。养伤次数是上限，伤愈即止。
       </p>
       <div class="queue-form">
         <label

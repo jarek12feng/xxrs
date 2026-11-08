@@ -117,7 +117,7 @@ export function itemGrowthQuote(s: State, a: ItemGrowthAction) {
       break;
     case "collect":
       need(!cacheSite(s) || !p.discovered, "在沉井侧室辨明余材后收取");
-      need(p.collected >= 2, "两块沉纹器髓已经取尽，不再刷新");
+      need(p.collected >= 2, "两块沉纹器髓已经取尽，坑中不再凝出新髓");
       need(!["carry", "pack"].includes(a.method), "未知收取方式");
       need(
         a.method === "carry" && storageProfile(p).remaining < 2,

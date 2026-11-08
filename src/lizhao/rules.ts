@@ -74,7 +74,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
     stones = 0,
     herbs = 0,
     error = "";
-  if (occupied(s)) error = "先处理眼前事件、交锋或行程";
+  if (occupied(s)) error = "先处理眼前之事、交锋或行程";
   else if (s.realm !== 2 || s.conclave.stage < 2)
     error = "先融汇丹元，达到金丹后期";
   else if (s.conclave.location !== "away" || s.outerSea.location !== "ferry")

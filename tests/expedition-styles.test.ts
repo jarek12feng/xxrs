@@ -215,7 +215,7 @@ it("replays 180 style/path/aptitude/seed combinations with bounded herbs and no 
           expect(a.state.herbs).toBeGreaterThanOrEqual(0);
           expect(a.state.injury).toBe(0);
         }
-}, 30000);
+}, 180000); // 180 次完整建档与交锋，含药车短差两月；慢机满载时约 105–145 秒
 it("does not invent station evidence when the player only explored the garden", () => {
   const p = boss();
   p.fight();

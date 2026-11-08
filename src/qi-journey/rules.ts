@@ -4,6 +4,7 @@ import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActiv
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
 import { inspectInteraction } from "../story-interactions";
 import type { CombatAdjustment } from "../combat";
+import { grantMarginReward } from "../battle-margin";
 import { executeBattleAction, startBattle } from "../combat";
 import {
   passageIds,
@@ -68,7 +69,7 @@ function qiRequirementError(s: State, a: QiAction): string {
     s.expedition.duel ||
     s.foundationJourney.duel
   )
-    return "先处理眼前事件或结束交锋";
+    return "先处理眼前之事或结束交锋";
   if(qiNarrativeActive(s)) return "先结束药窟或青嶂支路行程";
   if (a === "withdraw") return q.node ? "" : "当前没有外出历练";
   if (q.duel)
@@ -277,7 +278,7 @@ export function runQiJourney(
     if (s.status !== "alive" || s.pending) {
       s.qiJourney.last =
         s.status === "alive"
-          ? "行前来信，原行动暂缓：已过一月，物资未动、准备进度未增加。处理来信后需重新安排。"
+          ? "行前来信，原行动暂缓：已过一月，物资未动、已备之物也未再增。处理来信后需重新安排。"
           : "寿元已尽，此行未成。";
       s.seen = [...input.seen, id].slice(-512);
       return s;
@@ -324,15 +325,19 @@ export function runQiJourney(
     if(q.trial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
     const objective=q.trial && q.trialProgress>=(q.trial==="sect"?4:3);
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
+      // Read the starting vigor before any branch clears the route or the duel.
+      const marginMax = qiPower(s).hp;
       if (q.trial) {
         q.last += objective ? "护药、护送或拆枢目标已达成，已不必追击。" : "阻拦者已被击退。";
         completePreparation(s);
+        q.last += grantMarginReward(s, d, marginMax, 16);
       } else if (q.node === 1) {
         q.vigor = d.hp;
         q.node = 2;
         q.duel = null;
         q.last +=
           "路口已清。前方灵流逆涌，可用药调息，也可凭灵器或所学穿过；先看余下气势，再决定是否消耗补给。";
+        q.last += grantMarginReward(s, d, marginMax, 16);
       } else {
         q.node = 0;
         q.duel = null;
@@ -343,6 +348,7 @@ export function runQiJourney(
           q.people.core = true;
         s.stones += q.gates ? 16 : 12;
         q.last += `取得${qiSites[q.gates]!.material}，并带回${q.gates ? "失灵阵枢，可交给裴铸" : "完整蟒蜕，可交给许照岚"}。可携材料回山炼化。`;
+        q.last += grantMarginReward(s, d, marginMax, 16);
       }
     } else {
       d.effect = a;

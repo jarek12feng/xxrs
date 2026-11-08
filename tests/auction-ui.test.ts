@@ -53,7 +53,7 @@ it.each(["market", "foundation"] as const)(
       input.value = "100";
       input.dispatchEvent(new Event("input"));
       await nextTick();
-      await click("设定预算");
+      await click("立下价限");
       await click("入席参拍");
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();

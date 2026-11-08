@@ -34,7 +34,7 @@ export function journeyHorizon(s: State) {
     return {
       stage: foundationGoal(s),
       chapter:
-        "探沉井、取得传承，在云外古道学稳脉并完成内外接应，为凝丹准备。人物支线与听松试剑榜均可选择。",
+        "探沉井、取得传承，在云外古道学稳脉并完成内外接应，为凝丹准备。人物旧事与听松试剑榜均可选择。",
     };
   return {
     stage:

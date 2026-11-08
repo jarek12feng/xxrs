@@ -109,7 +109,7 @@ const ritualText = {
     </div>
     <div class="receipt-body">
       <span class="eyebrow">{{
-        playing ? "一念入境" : "行动结果 · 已自动保存"
+        playing ? "一念入境" : "此番行事 · 已自动记下"
       }}</span>
       <slot name="combat" />
       <h2

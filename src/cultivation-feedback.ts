@@ -34,7 +34,7 @@ export function automaticPause(
     };
   if (!s.realm && s.qi >= 360 && (!previous || previous.qi < 360))
     return {
-      text: "修为已满，自动修行已暂停。是否现在突破，由你决定。",
+      text: "修为已满，修行暂且停下。是否此刻突破，由你决定。",
       target: "break",
       label: "查看突破把握",
     };

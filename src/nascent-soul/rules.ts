@@ -118,7 +118,7 @@ export function nascentQuote(s: State, a: NascentAction) {
       herbs,
       settlement: { cost: {}, reward: {} },
     };
-  if (occupied(s)) error = "先结束眼前事件、旅行或其他险境；离照行程请先回古渡";
+  if (occupied(s)) error = "先结束眼前之事、旅行或其他险境；离照行程请先回古渡";
   if (s.outerSea.location !== "ferry" || s.conclave.location !== "away")
     error ||= "先回外海古渡，在已开静室安排此事";
   if (Number(s.realm) < 2) error ||= "结成金丹后再问此道";

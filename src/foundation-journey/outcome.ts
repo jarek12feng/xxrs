@@ -4,12 +4,19 @@ import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap } from "./growth-state";
 import { sideTrialResult } from "./narrative";
 import { victoryCultivation, challenges, rankIds } from "./content";
+import { foundationPower } from "./combat";
+import { grantMarginReward } from "../battle-margin";
 
 // Chapter consequences stay outside the reusable battle engine.
 export function completeChallenge(s: State) {
   const q = s.foundationJourney,
     d = q.duel!,
     e = challenges[d.id];
+  // Only the first clear of a challenge pays; re-matches keep their rank outcome alone.
+  const margin =
+    !q.won.includes(d.id) && d.id !== "pactRival"
+      ? grantMarginReward(s, d, foundationPower(s).hp, 12)
+      : "";
   q.won.push(d.id);
   if (d.id === "pactRival") {
     q.last = "贺崇收剑退开。";
@@ -48,7 +55,7 @@ export function completeChallenge(s: State) {
     if (q.board.wins.length === 5) {
       s.growth.medicines.clarity += 2;
       q.last +=
-        "邱星罗收起阵盘：“这次，你赢的是完整阵步。”本届筑基魁首记入履历，清心丹 2 瓶已入袋。金丹组仍未开放。";
+        "邱星罗收起阵盘：“这次，你赢的是完整阵步。”本届筑基魁首记入履历，清心丹 2 瓶已入袋。金丹组另设于诸宗会。";
     }
   }
   if (rankIds.includes(d.id)) q.board.last = q.last;
@@ -97,5 +104,9 @@ export function completeChallenge(s: State) {
   if (d.id === "culmination")
     q.last +=
       "三股乱流归于一息，长风归流已成。程砚收起护阵旗：“气息稳了，回山吧。”待修至圆满，便可回听松行前居歇脚。";
+  if (margin) {
+    q.last += margin;
+    if (rankIds.includes(d.id)) q.board.last = q.last;
+  }
   q.duel = null;
 }

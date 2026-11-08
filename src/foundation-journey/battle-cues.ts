@@ -87,7 +87,7 @@ export function foundationBattleHint(s: State) {
   const teaching = d.id === "well" || d.id === "rank1";
   return tacticalCue(s) + (d.ruleset === 2 && d.id === "culmination"
     ? "同招连用会被灵流截住，伤害 −6、承伤 +3。" : "") + (teaching
-    ? `初试提示：${moves[expectedMove(s)]}可顺势应对；也可比较下方伤害与消耗。` : "");
+    ? `初试提示：${moves[expectedMove(s)]}可顺势应对；也可比一比伤害与消耗。` : "");
 }
 
 // Prospective effects are visible before committing a move; no extra settlement or prediction.

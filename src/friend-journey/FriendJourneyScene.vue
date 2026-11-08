@@ -72,9 +72,7 @@ const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
 .visit-caption button{margin:0 0 0 12px}
 @keyframes visit-nod{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg) translateY(3px)}}
 @media(prefers-reduced-motion:reduce){.friend-actors *{animation:none!important}}
-.friend-journey-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:84px;bottom:auto;width:min(360px,30%);max-height:calc(100% - 110px);transform:none}
-.friend-journey-scene :deep(.speech-content){max-height:min(370px,calc(100dvh - 290px))}
-.friend-journey-scene :deep(.speech-bubble::after){display:none}
+.friend-journey-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:84px;bottom:auto;width:min(400px,32%);max-height:calc(100% - 110px);transform:none}
 @media(max-width:900px){.friend-journey-scene :deep(.narrative-inspector:not(.narrative-notes)){left:16px;right:16px;top:auto;bottom:16px;width:auto;max-height:45%}}
 p{line-height:1.8}button{padding:10px;margin:10px 0}small{display:block}
 .visit-hero { bottom:auto; width:20%; height:56%; transform:translate(-50%,-100%); }

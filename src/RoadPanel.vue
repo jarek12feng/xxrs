@@ -13,6 +13,7 @@ import ExpeditionPanel from "./expedition/ExpeditionPanel.vue";
 import RoadEpilogue from "./RoadEpilogue.vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
+import ShortLoopBoard from "./short-loop/ShortLoopBoard.vue";
 import type { ActionReceipt } from "./action-feedback";
 import {
   roadScenes,
@@ -77,6 +78,7 @@ const hotspots = computed(() => [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:68,y:36}] : []),
   { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: 52 },
   { id: "objects", label: road.value.stage === "pass" ? "山口与阵纹" : "沿途痕迹", x: 56, y: 42 },
+  ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 32, y: 60 }] : []),
   { id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 },
   { id: "road", label: "前路与归途", x: 79, y: 57 },
 ]);
@@ -356,8 +358,14 @@ const person = computed(() =>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
-        <details v-if="road.result"><summary>刚才的经过</summary><SceneResponse :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" /></details>
+        <SceneResponse v-if="road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
       <section class="scene-controls" aria-label="行路与准备操作区">
+        <ShortLoopBoard
+          v-if="active === 'work'"
+          :game="game"
+          :busy="busy"
+          @act="emit('act', $event)"
+        />
         <ExpeditionPanel
           v-if="
             (active === 'prepare' || !!game.expedition.duel) && ['pass', 'camp'].includes(road.stage) &&
@@ -573,7 +581,7 @@ const person = computed(() =>
               {{ term.name }}：{{ term.value >= 0 ? "+" : "" }}{{ term.value }}
             </p>
             <p>
-              每次有效挑战从存档种子抽取 1–100；不高于把握即成功。刷新不重抽。
+              每次有效挑战，天机会在 1–100 间掷定一数；不高于把握即成。再入此局，也不会另换结果。
             </p>
           </details>
         </div>
@@ -595,7 +603,7 @@ const person = computed(() =>
               game.realm === 1
                 ? "你已经筑基。返回青嶂关观察一种解法，再按它的条件准备；不必练满神识、剑意或炼制全部灵器。"
                 : game.qi < 360
-                  ? "先用「修炼至下一段进展」积累修为，遇到陆迟的故事会自动停下。修为达到 360 后可查看突破；还须备好筑基丹、固本至根基12并养好伤势。"
+                  ? "先安心修行、积累修为；遇上陆迟的故事自会停下。修为达到 360 后可查看突破；还须备好筑基丹、固本至根基12并养好伤势。"
                   : "修为已足，可以查看突破风险。先从遗府取得筑基丹，再按伤势与根基准备；突破成功后返回山口选择解法。"
             }}
           </p>
@@ -628,7 +636,7 @@ const person = computed(() =>
                 @click="emit('act', { type: 'learn', technique: 'guard' })"
               >
                 学习护身诀 · 心得 2 / 灵石 20<small
-                  >心得不扣除；已有任意功法也可在完整面板装配</small
+                  >心得不扣除；已有任意功法，也可于功法中装配</small
                 ></button
               ><button
                 :disabled="
@@ -722,7 +730,7 @@ const person = computed(() =>
                 ? "筑基已成 · 可返回山口"
                 : "准备突破筑基 · 查看丹药与把握"
             }}<small v-if="game.realm === 1"
-              >三种解法不要求全部准备，按你选中的路线补齐条件即可。</small
+              >三种解法不必都备齐，择一条路补足条件即可。</small
             ><small v-else-if="game.qi < 360"
               >修为 {{ game.qi }}/360；先修炼至 360，遇到剧情先处理。</small
             ><small v-else
@@ -738,7 +746,7 @@ const person = computed(() =>
             {{
               road.surveyed
                 ? "展开山河见闻，寻访回春谷与雾海"
-                : "查看完整功法、灵器与修行面板"
+                : "查看功法、灵器与修行的全貌"
             }}
             →
           </button>

@@ -102,7 +102,7 @@ export function createLoopPlayer<Cue extends string>(
       if (!voices.has(voice)) return;
       failed = voice.cue;
       remove(voice);
-      report("配乐暂不能播放，请再次点击开启声音。");
+      report("配乐暂不能起，请再拨一次声音开关。");
     };
     audio.onerror = fail;
     play(voice, fail);
@@ -188,7 +188,7 @@ export function createLoopPlayer<Cue extends string>(
           play(v, () => {
             if (!voices.has(v)) return;
             remove(v);
-            report("本地配乐已暂停，点击声音开关可重新播放。");
+            report("本地配乐已歇，拨动声音开关便可再起。");
           });
         start();
       }

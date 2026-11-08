@@ -42,6 +42,12 @@ export function mistCheckpoint(
     send({ type: "road", action });
   send({ type: "supplies" });
   for (const action of [
+    "accept:cart",
+    "step:cart:ropes",
+    "step:cart:wait",
+  ] as const)
+    send({ type: "shortLoop", action });
+  for (const action of [
     "deliver",
     "invite",
     "pass",

@@ -106,7 +106,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
     ].includes(a.kind)
   )
     error = "未知凝丹操作";
-  if (occupied(s)) error = "先处理眼前事件或结束其他交锋";
+  if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
   else if (q.heroine.expedition && q.rescue < 4)
     error = "先完成古道接应，再筹备凝丹";
   else if (s.realm < 1 || q.cultivation < 200)
@@ -241,7 +241,7 @@ export function runGolden(
   const elapsed = advanceMonths(s, cost.months, { tick, interrupt: s => (occupied(s)) ? "interrupted" : "" });
   s = elapsed.state;
   if (elapsed.stopped) {
-      record("行程中断，尚未扣除物资；处理眼前事件后可继续筹备。");
+      record("行程中断，尚未扣除物资；处理眼前之事后可继续筹备。");
       return finish();
 
   }

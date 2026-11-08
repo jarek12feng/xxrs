@@ -98,7 +98,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
     s.social.arena.duel ||
     s.expedition.duel
   )
-    return "先处理眼前事件或结束交锋";
+    return "先处理眼前之事或结束交锋";
   if (s.realm < 1) return "筑基后开放";
   if (q.duel)
     return a.kind === "move" || a.kind === "withdraw"

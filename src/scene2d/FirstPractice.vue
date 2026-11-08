@@ -122,7 +122,7 @@ const basic = computed(() =>
           }}{{ result.note }}
         </p>
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
-        <small>数值左为未装主修，右为当前功法；正式交锋才实际结算。</small>
+        <small>左侧未装主修，右侧已装配当前功法；真正交锋时方才应验。</small>
       </div>
     </div>
     <template #notes

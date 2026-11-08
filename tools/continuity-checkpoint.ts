@@ -9,10 +9,12 @@ export function sealPreparationCheckpoint() {
   const p = seaPlayer(outerSeaCheckpoint());
   p.work(40);
   p.herbs(16);
+  p.work(12);
   p.send({ type: "outerSea", action: { kind: "sail" } });
   p.send({ type: "outerSea", action: { kind: "meet" } });
   observeTide(p.send);
   p.send({ type: "outerSea", action: { kind: "pact", pact: "share" } });
+  if (p.state.stones < 6) p.work(6);
   p.send({ type: "outerSea", action: { kind: "prepare" } });
   p.send({ type: "outerSea", action: { kind: "enter" } });
   p.send({ type: "outerSea", action: { kind: "fight" } });

@@ -95,7 +95,7 @@ export function messageStatus(s: State, l: Letter): string {
   if (l.id === "rescue:request")
     return s.foundationJourney.rescue === 4
       ? "接应已完成"
-      : "按古道现有进度继续接应";
+      : "循古道已探之处继续接应";
   if (
     l.id.startsWith("companion:") &&
     s.goldenStory.companionLetters.includes(Number(l.id.split(":")[1]))

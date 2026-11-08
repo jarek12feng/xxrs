@@ -48,7 +48,7 @@ const points: Record<Place, { x: number; y: number }> = {
     <div class="atlas-scope">
       <p>{{ game.realm >= 2 ? "穿云壁外潮路纵横，循来信与旧图，渐知海上山川。" : game.realm >= 1 ? "山门之外，江河雪岭相接；随同行指点，将走过的路记入图中。" : "眼前是听松山下的药路。远方山河，尚待日后亲行。" }}</p>
       <p class="atlas-scope-note">
-        点选地标，查看去路与行前准备。此图只作地域示意，距离与耗时以出发行程为准。
+        循地标看去，可知去路与行前准备。此图只作地域示意，距离与时日以出发后的行程为准。
       </p>
       <details class="atlas-regions">
         <summary>本界地域一览 · 听松山之外还有什么</summary>
@@ -210,7 +210,7 @@ const points: Record<Place, { x: number; y: number }> = {
     <footer class="atlas-legend">
       <span>{{ story ? "◉ 你在此处 · ◆ 可前往" : "◆ 可探索" }}</span
       ><span>✓ 见闻已全</span><span class="unseen">◇ 待解锁 / 待探险</span
-      ><small>点选地标查看条件 · 地标位置固定，亮线表示当前行程</small>
+      ><small>循地标查看条件 · 地标位置固定，亮线即当前行程</small>
     </footer>
     <p class="atlas-boundary">
       界外的山河尚无图可循。待日后发现新的界域，再另展一卷地图。

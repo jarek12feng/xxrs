@@ -93,7 +93,7 @@ export function cultivationQuote(s: State, a: CultivationAction) {
         (s.growth.training[s.journey.main] ?? 0) < 1 ||
         s.study < 2
       )
-        error ||= "先将主修功法研至入门，并研读至心得2；功法页可研修";
+        error ||= "先将主修功法研至入门，并研读至心得2；功法中可研修";
       if (s.injury) error ||= "先养好伤势，行功不可带伤强冲";
     } else if (k === "herb") {
       months = 6;

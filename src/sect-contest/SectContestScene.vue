@@ -240,7 +240,7 @@ const hotspots = computed(() => [
             一胜修行资助、两胜结丹主药均随补给固定入囊，不会因选择药材或丹药而漏领；三胜后可在凝丹筹备中选择培养。
           </p>
           <p>
-            历史最好 {{ t.best }} 胜。只补发首次达到的新成绩奖，不重复刷奖。
+            历史最好 {{ t.best }} 胜。只补发首次达到的新成绩之奖，同一成绩不会重复给付。
           </p>
           <template v-if="active === 'host' && t.best > t.claimed">
             <button

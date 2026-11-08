@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { mortalWarning } from "../mortality";
+import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../friend-journey/presence";
 import {tideKnown} from "../tide-survey";
@@ -325,7 +326,7 @@ watch(hotspots, (objects) => {
         :tell="seaTell + (o.duel.depth === 2 ? ' 内府气势耗尽会陨落，同归于尽亦然；可出招前撤离。' : ' 外府败退受伤，可整备重试。')"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="收势撤回 · 保留此前进度"
+        retreat-label="收势撤回 · 保留此前所得"
         @move="move"
         @retreat="
           emit('act', { type: 'outerSea', action: { kind: 'withdraw' } })
@@ -414,10 +415,7 @@ watch(hotspots, (objects) => {
         静养一月
       </button>
     </template>
-    <details v-if="o.last">
-      <summary>刚才的经过</summary>
-      <p role="status">{{ o.last }}</p>
-    </details>
+    <SceneResponse v-if="o.last" label="刚才的经过" :text="o.last" />
     <template #notes>
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>

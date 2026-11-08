@@ -8,6 +8,7 @@ import WalkingActor from './WalkingActor.vue';
 import { useSceneApproach } from './use-scene-approach';
 import type { Point } from './navigation';
 import { heroArt, itemArt } from '../presentation/art';
+import { travelWalkSheet } from '../presentation/movement/appearance';
 import { mistCueText, mistSnapshot, mistTransition, mistWorld, type MistCue } from './mist-performance';
 const props = defineProps<{ game: State }>();
 const emit = defineEmits<{ performing: [] }>();
@@ -15,7 +16,10 @@ const world = computed(() => mistWorld(props.game));
 const playback=useActorPlayback<MistCue>();
 const cue=playback.frame;
 const walkReady=ref(false);
-const walk=useSceneApproach({animated:()=>props.game.realm===0 && props.game.social.gender==='male' && walkReady.value,initial:{x:32,y:87}});
+// 雾海寻信只在筑基之后开放，不能用炼气的步态；沿用行旅统一的已审步态表。
+const walkSheet=computed(()=>travelWalkSheet(props.game));
+const walk=useSceneApproach({animated:()=>walkReady.value && !!walkSheet.value,initial:{x:32,y:87}});
+watch(walkSheet,()=>{walk.cancel();walkReady.value=false;});
 function approach(point:Point, arrived?:()=>void){stop();walk.walkTo(point,arrived,point.x===mistSpeakerFoot.x-9?mistSpeakerFoot.x:undefined);}
 const {hidden,reduced}=playback;
 const stop=playback.stop;
@@ -33,7 +37,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
 </script>
 <template>
   <div class="mist-world" :class="[cue ? `cue-${cue}` : '', { quiet: hidden || reduced }]" :data-mist-state="world.stage">
-    <WalkingActor :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="cue === 'station' || cue === 'ward' ? 'guard' : cue === 'garden' ? 'meditate' : 'idle'" @ready="walkReady=$event" />
+    <WalkingActor :key="walkSheet ?? 'static'" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :sheet="walkSheet" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="cue === 'station' || cue === 'ward' ? 'guard' : cue === 'garden' ? 'meditate' : 'idle'" @ready="walkReady=$event" />
     <CharacterSprite v-if="world.luchi" class="mist-luchi" :style="{left:mistSpeakerFoot.x+'%',bottom:(100-mistSpeakerFoot.y)+'%'}" character="luchi" label="陆迟" />
     <svg v-if="world.stage === 'garden'" class="mist-garden" viewBox="0 0 360 80" role="img" :aria-label="world.garden ? '石渠通水，引灯草恢复生机' : '石渠断水，引灯草枯萎'" :class="{ restored: world.garden }">
       <path v-if="world.garden" class="channel-water" d="M12 62 Q68 43 130 49 T274 40 L345 33" />

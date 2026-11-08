@@ -104,7 +104,7 @@ export function nascentInteractions(s: State) {
         add(object, "铺开护持 · 同照两处，每段缓行两月", {kind:"crossing",move:"wide"});
         add(object, v.position==='near' && v.fixed && v.focus==='shore' ? "连续引航两段 · 舟队直抵彼岸" :
           v.position==='near' ? "引舟越过主潮 · 前往回水湾" : "引舟靠岸 · 卸下测杆、立起路标", {kind:"crossing",move:"advance"});
-        add(object, "收势等候 · 舟队安全系泊，进度保留", {kind:"crossing",move:"release"});
+        add(object, "收势等候 · 舟队安全系泊，已过之程仍在", {kind:"crossing",move:"release"});
       }
     }
   } else {
@@ -242,4 +242,4 @@ export const nascentHotspots = [
   { id: "gate", label: "出关石门", x: 50, y: 33 },
 ];
 
-export const nascentContentBoundary = "本卷至元婴初成与首次护渡。元婴长期成长、伙伴凝婴与回星墟远行尚未开放。";
+export const nascentContentBoundary = "此卷写到你元婴初成、初次护渡。元婴后的漫长岁月、同行者凝婴与回星墟远行，尚待来日。";

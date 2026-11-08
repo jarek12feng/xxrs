@@ -113,7 +113,7 @@ const intentText: Record<Stance, string> = {
         :aria-pressed="boardRealm === 'gold'"
         @click="boardRealm = 'gold'"
       >
-        金丹组 · 未开放
+        金丹组 · 诸宗会
       </button>
     </nav>
     <FoundationPanel
@@ -126,7 +126,7 @@ const intentText: Record<Stance, string> = {
       @equipment="emit('equipment')"
     />
     <p v-else-if="mode === 'arena' && boardRealm === 'gold'">
-      炼气、筑基分榜记名。金丹组暂未开放。
+      炼气、筑基分榜记名；金丹组另设于诸宗会。
     </p>
     <template v-else>
       <SceneBackdrop
@@ -245,7 +245,7 @@ const intentText: Record<Stance, string> = {
           />
           <div v-if="!game.social.gender" class="identity-choice">
             <p>
-              旧档未设定角色性别。请选择后开启对应的异性人物线；此角色确认后不再更换，不改变任何修行数值。
+              此卷未记角色性别。请先择定，以便开启相应的异性人物线；此后不再更改，也不动修行根基。
             </p>
             <button
               :disabled="locked || !!duel"
@@ -376,7 +376,7 @@ const intentText: Record<Stance, string> = {
         </template>
         <template v-else>
           <p class="muted">
-            三位具名 NPC 的本届比试，散修也可报名。每场一月、灵石
+            本届试剑榜上有三位有名有姓的道友，散修也可报名。每场一月、灵石
             4，最多交锋六合；第四合起对手承接上一轮招式、伤害
             +2。先将对手气势归零且自身仍站稳才获胜，同归或六合未破均判负。
           </p>

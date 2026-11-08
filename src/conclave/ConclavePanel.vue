@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
+import SceneResponse from "../SceneResponse.vue";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 const storyOpen = ref(false);
 import { projectInteractions } from "../story-interactions";
@@ -65,7 +66,7 @@ const choices = computed(() => {
         { kind: "move", move, useHerbs: useHerbs.value },
       );
     }
-    add("收势撤回 · 保留此前进度", { kind: "withdraw" });
+    add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
     add("应对守阵者", { kind: "fight" });
     add("撤回会谷 · 行装保留", { kind: "withdraw" });
@@ -328,7 +329,7 @@ watch(stageKey, () => {
         :tell="signal?.cue ?? ''"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="收势撤回 · 保留此前进度"
+        retreat-label="收势撤回 · 保留此前所得"
         @move="move"
         @retreat="
           emit('act', { type: 'conclave', action: { kind: 'withdraw' } })
@@ -402,7 +403,7 @@ watch(stageKey, () => {
     <div v-if="defeat && selected === 'chamber'" class="defeat-review">
       <h3>调息与再战</h3>
       <p>{{ c.last }}</p>
-      <p>可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境进度保留。</p>
+      <p>可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境所历仍在。</p>
       <button
         @click="
           selected = game.month < c.retryAt || c.wins < 2 ? 'arena' : 'path'
@@ -511,10 +512,7 @@ watch(stageKey, () => {
       </button>
     </template>
 
-    <details v-if="c.last">
-      <summary>刚才的经过</summary>
-      <p role="status">{{ c.last }}</p>
-    </details>
+    <SceneResponse v-if="c.last" label="刚才的经过" :text="c.last" />
     <template #notes>
       <details v-if="c.victories.length">
         <summary>道友记下的交锋</summary>

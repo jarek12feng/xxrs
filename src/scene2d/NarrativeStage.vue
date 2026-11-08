@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
+import { sentences } from "../reading";
 export interface SceneHotspot {
   kind?: "person";
   /** Only words spoken by this person; never scene narration or rule text. */
@@ -41,11 +42,12 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ select: [id: string]; close: [] }>();
 const root = ref<HTMLElement>();
+const inspector = ref<HTMLElement>();
 const actorHeight = ref(560);
 const bubbleStyle = useSpeechBubble(root, () => target.value ? {
   x: target.value.foot?.x ?? target.value.x,
   y: target.value.foot ? target.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, target.value.y),
-} : undefined);
+} : undefined, () => inspector.value);
 const notes = ref(false);
 const width = ref(0);
 const hidden = ref(false);
@@ -88,6 +90,8 @@ const backdrop = computed(() =>
 const target = computed(() =>
   props.hotspots.find((x) => x.id === props.active),
 );
+/** Goals often carry two separate obligations; each sentence gets its own line. */
+const goalLines = computed(() => sentences(props.goal));
 watch(
   () => props.battle,
   (battle) => {
@@ -179,7 +183,8 @@ onBeforeUnmount(() => {
         @click="choose(point.id)"
         @keydown="navigate($event, point.id)"
       >
-        <span aria-hidden="true">◇</span><strong>{{ point.label }}</strong>
+        <span class="hotspot-mark" aria-hidden="true"></span>
+        <strong class="hotspot-label">{{ point.label }}</strong>
       </button>
     </div>
     <div class="narrative-overview">
@@ -196,7 +201,7 @@ onBeforeUnmount(() => {
       </header>
       <aside class="narrative-goal" v-if="goal && !active && !notes && !battle">
         <span>眼前之事</span>
-        <p>{{ goal }}</p>
+        <p v-for="line in goalLines" :key="line">{{ line }}</p>
         <slot name="status" />
       </aside>
     </div>
@@ -219,6 +224,7 @@ onBeforeUnmount(() => {
     </aside>
     <section
       v-if="!notes && (battle ? battleInspector : active)"
+      ref="inspector"
       :key="active || stageKey"
       class="narrative-inspector"
       :class="{ 'battle-inspector': battle, 'conversation-actions': !battle && target?.kind === 'person' }"
@@ -230,10 +236,19 @@ onBeforeUnmount(() => {
           ×
         </button>
       </div>
-      <div class="scene-observation"><p v-if="goal" class="inspector-goal">{{ goal }}</p><slot name="status" /><slot /></div>
+      <div class="scene-observation">
+        <div v-if="goalLines.length" class="inspector-goal">
+          <span>眼前之事</span>
+          <p v-for="line in goalLines" :key="line">{{ line }}</p>
+        </div>
+        <div v-if="$slots.status" class="inspector-status">
+          <slot name="status" />
+        </div>
+        <div class="inspector-actions"><slot /></div>
+      </div>
     </section>
     <p v-else-if="!battle && !notes" class="narrative-hint">
-      选择场景中的人物、器物或道路 · Tab 选择，Enter 查看
+      场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
     </p>
   </section>
 </template>
@@ -279,13 +294,16 @@ onBeforeUnmount(() => {
 .narrative-hotspot {
   transition: opacity 180ms ease;
 }
-.narrative-hotspot[aria-pressed="true"] > span {
+.narrative-hotspot[aria-pressed="true"] .hotspot-mark {
   animation: point-response 600ms ease-out;
 }
 @keyframes point-response {
   from {
     transform: scale(1.7);
-    filter: drop-shadow(0 0 14px #ffe3a4);
+    box-shadow:
+      0 0 0 3px #0b221ccc,
+      0 0 0 4px #f0d79d,
+      0 0 22px 9px #ffe3a4;
   }
   to {
     transform: scale(1);
@@ -301,7 +319,7 @@ onBeforeUnmount(() => {
   .narrative-hotspot {
     transition: none;
   }
-  .narrative-hotspot[aria-pressed="true"] > span {
+  .narrative-hotspot[aria-pressed="true"] .hotspot-mark {
     animation: none;
   }
 }
@@ -354,48 +372,93 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 28px;
   right: 28px;
-  width: 260px;
-  padding: 0 14px;
-  border-right: 2px solid #bca26b;
-  text-shadow: 0 2px 7px #000;
+  width: min(300px, 34%);
+  padding: 12px 14px;
+  background: #0d241dd9;
+  border: 1px solid #ad976855;
+  border-left: 2px solid #c2a974;
+  border-radius: 0 4px 4px 0;
+  box-shadow: 0 8px 24px #0006;
+  backdrop-filter: blur(6px);
+  text-shadow: none;
 }
 .narrative-goal > span {
-  font-size: 12px;
-  color: #e8d09a;
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #e3c891;
 }
 .narrative-goal p {
   font-size: 14px;
   line-height: 1.7;
-  margin: 6px 0;
+  margin: 5px 0;
+}
+.narrative-goal :deep(small) {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #cfc3a6;
+}
+.narrative-goal :deep(button) {
+  margin-top: 3px;
+  min-height: 30px;
+  padding: 4px 10px;
 }
 .narrative-hotspot {
   position: absolute;
   transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: visible;
   background: transparent;
   border: 0;
   color: #fff0c7;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  min-height: 44px;
   cursor: pointer;
   text-shadow: 0 2px 6px #000;
 }
-.narrative-hotspot > span {
-  font-size: 26px;
-  filter: drop-shadow(0 0 4px #d3ba84);
+/* A jade-light point marks the exact spot; the caption hangs below it, never shifts it. */
+.hotspot-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 30%,
+    #fffdf2 0 16%,
+    #f2dea6 46%,
+    #c9a45c 100%
+  );
+  box-shadow:
+    0 0 0 3px #0b221ccc,
+    0 0 0 4px #dcc186aa,
+    0 0 12px 4px #e8cd8388;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
-.narrative-hotspot strong {
+.narrative-hotspot:is(:hover, :focus-visible) .hotspot-mark {
+  transform: scale(1.3);
+}
+.hotspot-label {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
   background: #102b24db;
   border-bottom: 1px solid #c2a974;
   padding: 5px 10px;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
-.narrative-hotspot[aria-pressed="true"] > span {
-  color: #fff;
+.narrative-hotspot[aria-pressed="true"] .hotspot-mark {
+  background: #fffdf2;
+  box-shadow:
+    0 0 0 3px #0b221ccc,
+    0 0 0 4px #f0d79d,
+    0 0 18px 7px #ffe9adcc;
 }
 .narrative-hotspot:focus-visible,
 .narrative-stage button:focus-visible {
@@ -407,7 +470,7 @@ onBeforeUnmount(() => {
   right: 22px;
   top: 150px;
   bottom: 22px;
-  width: min(420px, 40%);
+  width: min(480px, 42%);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -436,6 +499,68 @@ onBeforeUnmount(() => {
   border: 1px solid #8b946b;
   background: transparent;
   color: #f2ead7;
+}
+/* The panel speaks for the scene, not for the person: goal, state and choices
+ * are three separate blocks instead of one run-on paragraph. */
+.scene-observation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inspector-goal {
+  padding: 10px 12px;
+  background: #0b211ab8;
+  border-left: 2px solid #c2a974;
+  border-radius: 0 4px 4px 0;
+}
+.inspector-goal > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #e0c793;
+}
+.inspector-goal p {
+  margin: 0;
+  color: #f0e4c8;
+}
+.inspector-goal p + p {
+  margin-top: 4px;
+}
+.inspector-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ad976842;
+  font-size: 13px;
+  color: #d9cfb4;
+}
+.inspector-status :deep(button) {
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.inspector-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inspector-actions :deep(p) {
+  margin: 0;
+}
+/* Every choice owns the full panel width; no narrow column with empty right side. */
+.inspector-actions :deep(button) {
+  width: 100%;
+  text-align: left;
+}
+.inspector-actions :deep(h3),
+.inspector-actions :deep(h4) {
+  margin: 4px 0 0;
+}
+.inspector-actions :deep(small) {
+  display: block;
+  margin-top: 3px;
 }
 .narrative-inspector :deep(p) {
   font-size: 14px;
@@ -566,6 +691,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .narrative-stage.inspecting .narrative-heading > small{display:none}
-.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:30%;height:auto;width:min(620px,50%)}
-@media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:34%}}
+.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(56%,540px);height:auto;width:min(760px,56%)}
+@media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:46%}}
 </style>

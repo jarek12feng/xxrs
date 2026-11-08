@@ -347,7 +347,7 @@ it("cancels an appointment-crossing retreat without advancing time and explains 
   await click("闭关固本");
   const dialog = document.querySelector('[role="dialog"]');
   expect(dialog?.textContent).toContain("这次闭关将错过约期");
-  expect(dialog?.textContent).toContain("普通行动遇到赴约剧情会自动暂停");
+  expect(dialog?.textContent).toContain("寻常行事遇上赴约之期，自会停下");
   await click("暂不闭关 · 保留约定");
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(save).not.toHaveBeenCalled();
@@ -461,7 +461,7 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   expect(text()).toContain("听松试剑榜 · 筑基组");
   expect(text()).toContain("奖励已入袋");
   await click("金丹组");
-  expect(text()).toContain("金丹组暂未开放");
+  expect(text()).toContain("金丹组另设于诸宗会");
   await click("筑基组");
   expect(text()).toContain("首胜灵石 +14");
   expect(text()).toContain("已获胜");

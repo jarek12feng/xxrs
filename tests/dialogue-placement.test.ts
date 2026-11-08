@@ -11,7 +11,7 @@ it('anchors an NPC conversation to its own hotspot without moving the camera', a
  finally {app.unmount();host.remove();}
 });
 
-import {speechBubbleStyle} from '../src/scene2d/speech-bubble';
+import {speechBubbleStyle, BUBBLE_WIDTH} from '../src/scene2d/speech-bubble';
 import {openingScene} from '../src/scene2d/opening';
 import {dispatch} from "../src/core";
 import {foundationApproachPoint} from '../src/foundation-journey/scene-approach';
@@ -20,7 +20,7 @@ it('keeps edge speech inside the viewport and tail aligned after resize',()=>{
   const style=speechBubbleStyle({x,y:55},width,720);
   const left=parseFloat(style['--bubble-left']);
   expect(left).toBeGreaterThanOrEqual(16);
-  expect(left+Math.min(420,width-32)).toBeLessThanOrEqual(width-16);
+  expect(left+Math.min(BUBBLE_WIDTH,width-32)).toBeLessThanOrEqual(width-16);
   expect(parseFloat(style['--bubble-tail'])).toBeGreaterThanOrEqual(16);
  }
 });
@@ -31,6 +31,69 @@ it('keeps two apothecary speakers and added foundation objects at distinct stand
  expect(people.map(o=>o.foot)).toEqual([{x:22,y:72},{x:67,y:72}]);
  expect(foundationApproachPoint('home','sect-handover')).not.toEqual(foundationApproachPoint('home','encounter'));
  expect(foundationApproachPoint('home','home-letter')).not.toEqual(foundationApproachPoint('home','sect-handover'));
+});
+
+it('keeps the quote clear of an open action panel instead of covering its controls',()=>{
+ const panel={left:638,top:220,right:1258,bottom:632};
+ const style=speechBubbleStyle({x:56,y:50},1280,720,panel);
+ const left=parseFloat(style['--bubble-left']), width=Math.min(BUBBLE_WIDTH,1280-32);
+ const bottomFromTop=720-parseFloat(style['--bubble-bottom']);
+ const clear=left+width<=panel.left-12||left>=panel.right+12||bottomFromTop<=panel.top-12;
+ expect(clear).toBe(true);
+ expect(parseFloat(style['--bubble-tail'])).toBeGreaterThanOrEqual(16);
+ expect(parseFloat(style['--bubble-tail'])).toBeLessThanOrEqual(width-32);
+});
+it('lifts the quote above a centred panel when neither side has room',()=>{
+ const panel={left:260,top:250,right:1020,bottom:634};
+ const style=speechBubbleStyle({x:50,y:50},1280,720,panel);
+ expect(720-parseFloat(style['--bubble-bottom'])).toBeLessThanOrEqual(panel.top-12);
+ expect(parseFloat(style['--bubble-content-height'])).toBeGreaterThanOrEqual(100);
+});
+it('leaves the anchored quote alone when the panel does not intersect it',()=>{
+ const panel={left:16,top:220,right:360,bottom:632};
+ const plain=speechBubbleStyle({x:88,y:50},1280,720);
+ const style=speechBubbleStyle({x:88,y:50},1280,720,panel);
+ expect(style).toEqual(plain);
+});
+it('measures the rendered action panel before placing the quote', async () => {
+ const host=document.createElement('div'); document.body.append(host);
+ const rect=(left:number,top:number,right:number,bottom:number)=>({left,top,right,bottom,width:right-left,height:bottom-top,x:left,y:top,toJSON(){return this;}}) as DOMRect;
+ const widthGetter=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'clientWidth');
+ const heightGetter=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'clientHeight');
+ const bounds=Element.prototype.getBoundingClientRect;
+ Object.defineProperty(HTMLElement.prototype,'clientWidth',{configurable:true,get(this:HTMLElement){return this.classList?.contains('narrative-stage')?1280:0;}});
+ Object.defineProperty(HTMLElement.prototype,'clientHeight',{configurable:true,get(this:HTMLElement){return this.classList?.contains('narrative-stage')?720:0;}});
+ Element.prototype.getBoundingClientRect=function(this:Element){
+  if(this.classList?.contains('narrative-stage'))return rect(0,0,1280,720);
+  if(this.classList?.contains('conversation-actions'))return rect(638,220,1258,632);
+  return rect(0,0,0,0);
+ };
+ const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'交谈',stageKey:'panel',hotspots:[{id:'b',label:'乙',speech:'道友，别来无恙。',x:56,y:50,kind:'person'}],active:'b'},()=>h('p','消耗灵石 12，耗时 1 月。'))});
+ try{
+  app.mount(host); await nextTick(); await nextTick();
+  const bubble=host.querySelector<HTMLElement>('.speech-bubble')!;
+  const left=parseFloat(/--bubble-left:\s*([\d.]+)px/.exec(bubble.getAttribute('style')||'')?.[1]??'');
+  expect(Number.isFinite(left)).toBe(true);
+  expect(left+Math.min(BUBBLE_WIDTH,1280-32)).toBeLessThanOrEqual(638-12);
+ }finally{
+  app.unmount(); host.remove(); Element.prototype.getBoundingClientRect=bounds;
+  if(widthGetter)Object.defineProperty(HTMLElement.prototype,'clientWidth',widthGetter);else delete (HTMLElement.prototype as {clientWidth?:unknown}).clientWidth;
+  if(heightGetter)Object.defineProperty(HTMLElement.prototype,'clientHeight',heightGetter);else delete (HTMLElement.prototype as {clientHeight?:unknown}).clientHeight;
+ }
+});
+
+it('places the scene mark on its authored point and hangs the caption below', async () => {
+ const host=document.createElement('div');
+ const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'现场',stageKey:'marks',hotspots:[{id:'herbs',label:'祠边药圃',x:77,y:66}]})});
+ app.mount(host); await nextTick();
+ try {
+  const button=host.querySelector<HTMLElement>('[data-hotspot="herbs"]')!;
+  expect(button.style.left).toBe('77%');
+  expect(button.style.top).toBe('66%');
+  expect(button.querySelector('.hotspot-mark')).not.toBeNull();
+  expect(button.querySelector('.hotspot-label')?.textContent).toBe('祠边药圃');
+  expect(button.textContent?.trim()).toBe('祠边药圃');
+ } finally {app.unmount();host.remove();}
 });
 
 it('does not present unclassified scene prose as NPC speech', async () => {
@@ -51,4 +114,23 @@ it('renders explicit full-body actors separately from narration and suppresses t
   expect(host.querySelector('.scene-observation')?.textContent).toContain('先备药材');
   expect(host.querySelector('.conversation-actions')).not.toBeNull();
  }finally{app.unmount();}
+});
+
+it('keeps goal, scene state and choices as separate reading blocks', async () => {
+ const host=document.createElement('div');
+ const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'药庄',stageKey:'blocks',goal:'先备药材。再问护运。',hotspots:[{id:'npc',label:'药庄事务',speaker:'阙明棠',speech:'请坐。',x:47,y:55,kind:'person'}],active:'npc'},{
+  default:()=>h('button','请教封药'),
+  status:()=>h('span','筑基中期 · 药庄'),
+ })});
+ app.mount(host); await nextTick();
+ try {
+  const goal=host.querySelector('.inspector-goal')!;
+  expect([...goal.querySelectorAll('p')].map(line=>line.textContent)).toEqual(['先备药材。','再问护运。']);
+  expect(goal.textContent).toContain('眼前之事');
+  expect(host.querySelector('.inspector-status')?.textContent).toContain('筑基中期');
+  const actions=host.querySelector('.inspector-actions')!;
+  expect(actions.textContent).toContain('请教封药');
+  expect(actions.textContent).not.toContain('先备药材');
+  expect(host.querySelector('.speech-bubble')?.textContent).toBe('阙明棠请坐。');
+ } finally {app.unmount();host.remove();}
 });

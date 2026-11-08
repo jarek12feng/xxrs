@@ -80,7 +80,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       : lost
       ? "已有历练成果保留。养伤、研修或补给后，再决定是否重试。"
       : withdrew
-        ? "本次消耗与保留的进度见上方经过；调整准备后再决定是否重返。"
+        ? "此番消耗与所留之处，都记在方才的战况里；整备之后，再定是否重返。"
         : "查看本场所得与前路，确认后继续。",
   };
 }

@@ -93,7 +93,7 @@ export function discoverContest(s: State, c: Command) {
 }
 export function contestError(s: State, a: ContestAction): string {
   const t = s.sectContest;
-  if (occupied(s)) return "先处理眼前事件或结束其他交锋";
+  if (occupied(s)) return "先处理眼前之事或结束其他交锋";
   if (crisis(s) && a.kind !== "defer") return "古道接应尚未结束，先照应同行者";
   if (s.realm !== 1 || s.journey.branch === "none" || t.stage === "unheard")
     return "尚未听到师门内比的消息";

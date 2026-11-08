@@ -62,7 +62,7 @@ it.each([true, false])(
     expect(!!document.querySelector(".creation")).toBe(archiveSucceeds);
     if (archiveSucceeds) {
       expect(document.querySelector('option[value="female"]')).toBeNull();
-      expect(document.body.textContent).toContain('女修创建暂未开放');
+      expect(document.body.textContent).toContain('女修一途，尚待来日');
       await click("踏入仙途");
       expect(save).toHaveBeenCalledTimes(1);
       const created = vi.mocked(save).mock.calls[0]![0];
@@ -91,7 +91,7 @@ it.each(["洞府修行", "人生卷宗"])(
     await flush();
     await click("继续游戏");
     await click(screen);
-    await click("系统菜单");
+    await click("案头");
     await click("返回标题");
     await click("新的旅程");
     await click("保留旧旅程");

@@ -177,7 +177,7 @@ const hotspots = computed(() => [
             :disabled="busy || !!reason({ kind: 'budget', value: budget })"
             @click="act({ kind: 'budget', value: budget })"
           >
-            设定预算
+            立下价限
           </button>
           <p>已设上限 {{ auction.budget }} 灵石。</p>
           <button
@@ -218,7 +218,7 @@ const hotspots = computed(() => [
       <template v-if="active === 'exit'">
         <h3>厅门</h3>
         <p v-if="live">
-          暂时收起界面会保留竞价；正式退出后，本届剩余拍品全部放弃。
+          暂离无妨，出价仍为你留着；若正式退出，本届余下的拍品便都让过。
         </p>
         <p v-else-if="auction?.closed">
           本届已散场，已得拍品保留；下一届按会期开放。
@@ -232,7 +232,7 @@ const hotspots = computed(() => [
           正式退出本届 · 保留已得拍品
         </button>
         <button :disabled="busy" @click="live ? (active = '') : emit('close')">
-          {{ live ? "暂收面板" : "返回当地场景" }}
+          {{ live ? "暂离席位" : "返回当地场景" }}
         </button>
       </template>
       <p v-if="active" class="auction-receipt" role="status">

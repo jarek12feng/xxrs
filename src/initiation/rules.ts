@@ -20,7 +20,7 @@ export function grantKit(s:State, source:'sect'|'independent') {
   s.qiJourney.narrative.initiation.kit=source;
 }
 function localError(s:State) {
-  if(s.status !== 'alive' || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel || s.qiJourney.node || s.qiJourney.duel || s.foundationJourney.duel || s.sectContest.duel || s.outerSea.duel || s.conclave.duel || s.lizhao.duel || s.ascension || s.wayfaring.trip || s.wayfaring.passage || s.spirit.trial || s.nascentSoul.attempt || s.qiJourney.narrative.location !== 'home' || s.secretPact.site !== 'away' || s.goldenCore.expedition !== 'idle' || s.outerSea.location !== 'home' || s.conclave.location !== 'away' || (s.treasures.auction?.entered && !s.treasures.auction.closed)) return '先结束眼前的事件或行程，再到听松药坪求教';
+  if(s.status !== 'alive' || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel || s.qiJourney.node || s.qiJourney.duel || s.foundationJourney.duel || s.sectContest.duel || s.outerSea.duel || s.conclave.duel || s.lizhao.duel || s.ascension || s.wayfaring.trip || s.wayfaring.passage || s.spirit.trial || s.nascentSoul.attempt || s.qiJourney.narrative.location !== 'home' || s.secretPact.site !== 'away' || s.goldenCore.expedition !== 'idle' || s.outerSea.location !== 'home' || s.conclave.location !== 'away' || (s.treasures.auction?.entered && !s.treasures.auction.closed)) return '先结束眼前之事或行程，再到听松药坪求教';
   if(s.realm === 1 && s.foundationJourney.location !== 'home') return '先回听松山，再到药坪求教';
   return '';
 }

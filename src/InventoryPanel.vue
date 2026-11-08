@@ -40,7 +40,7 @@ const items = computed(() => [
     category: "材料",
     purpose: "",
     count: props.game.herbs,
-    description: "用于炼丹、炼器与救治。具体消耗在行动前显示。",
+    description: "用于炼丹、炼器与救治。具体耗用，动手前便写明。",
   },
   {
     id: "pills",

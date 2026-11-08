@@ -149,7 +149,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
     t.auctionArchive[a.venue] = null;
     if (old && old.number === schedule.number) {
       t.auction = old;
-      t.last = "已展开本届原目录，拍品和进度保持不变。";
+      t.last = "已展开本届原目录，拍品与此前所历均未变。";
       return true;
     }
     const gear = treasureIds.filter(
@@ -211,7 +211,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
     t.last = "候会结束，可入席参拍。";
   } else if (a.kind === "enter") {
     t.auction!.entered = true;
-    t.last = "你已入席。成交才扣灵石，关闭面板后可继续本场。";
+    t.last = "既已入席，落槌方结灵石；暂离无妨，此席仍为你留着。";
   } else if (a.kind === "leave") {
     const auction = t.auction!;
     auction.entered = true;

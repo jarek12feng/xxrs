@@ -257,14 +257,14 @@ const panelTitles: Record<string, string> = {
   arena: "听松擂台",
   gear: "丹药与法器准备",
   queue: "修行安排",
-  journal: "任务与见闻",
+  journal: "行迹与见闻",
   correspondence: "传讯与旧信",
-  system: "系统菜单",
+  system: "案头诸事",
   feedback: "版本与反馈",
-  help: "玩法说明",
+  help: "修行要略",
   saves: "保存与读取",
   backup: "备份与迁移",
-  settings: "显示与声音",
+  settings: "画面与声音",
   new: "开始新的旅程",
 };
 const worldTabs = [
@@ -550,7 +550,7 @@ async function executeAct(intent: Intent) {
       );
       notice.value = pauseReason.value
         ? ""
-        : "本次行动未执行，自动修行已暂停，没有新增消耗。";
+        : "本次行动未能成行，自动行动已停下，未有消耗。";
     } else
       notice.value =
         `本次行动未执行：${rejectedActionReason(old, intent)}。没有新增消耗。`;
@@ -815,7 +815,7 @@ function hidden() {
   if (document.hidden && ui.running) {
     ui.running = false;
     pauseReason.value = {
-      text: "离开页面后自动修行已暂停，没有离线收益。回来后可自行继续。",
+      text: "你离开后，修行便停下了；身不在此，不会自行积攒。回来再续便可。",
       target: queueMode.value ? "queue" : "cultivate",
       label: "查看修行",
     };
@@ -978,7 +978,7 @@ onUnmounted(() => {
       </div>
       <button
         class="system-entry"
-        aria-label="系统菜单 Esc"
+        aria-label="案头 Esc"
         @click="openPanel('system')"
       >
         ☰ 菜单
@@ -1013,7 +1013,7 @@ onUnmounted(() => {
         新的旅程
       </button>
       <button @click="openPanel('saves')">读取进度</button
-      ><button @click="openPanel('system')">设置与帮助</button>
+      ><button @click="openPanel('system')">案头诸事</button>
     </main>
     <main v-else-if="ready && (creating || !game)" class="creation">
       <div class="creation-art">
@@ -1034,7 +1034,7 @@ onUnmounted(() => {
         <h2>写下这段旅程的名字</h2>
         <label for="name">道号</label
         ><input id="name" v-model="name" maxlength="16" class="name-input" />
-        <p class="creation-identity">男修 · 十六岁启程<small>女修创建暂未开放</small></p>
+        <p class="creation-identity">男修 · 十六岁启程<small>女修一途，尚待来日</small></p>
         <h3>选择先天资质</h3>
         <div class="aptitude-list">
           <button
@@ -1312,7 +1312,7 @@ onUnmounted(() => {
                   game.realm === 1 && activity === "cultivate"
                     ? "筑基吐纳期间没有灵石收入。"
                     : "劳作或完成委托赚取灵石；修炼不产生灵石。"
-                }}自动每 0.8 秒推进一月，遇关键剧情、修为满或切后台暂停。
+                }}自动行动每 0.8 秒推进一月；遇关键剧情、修为已满或离开此间便停下。
               </p>
               </details>
               <section v-if="game.realm === 0" v-show="cultivationPane === 'prepare'" aria-label="突破与固本准备">
@@ -1410,10 +1410,10 @@ onUnmounted(() => {
         </button>
         <p v-if="targetVisible">{{ currentGoal }}</p>
         <button v-if="targetVisible" @click="openPanel('journal')">
-          任务与见闻
+          行迹与见闻
         </button>
       </aside>
-      <nav v-if="!sceneCombat" class="quick-dock" aria-label="随身功能">
+      <nav v-if="!sceneCombat" class="quick-dock" aria-label="随身之物">
         <button v-if="hasCultivationKit(game)" @click="openPanel('inventory')">{{ game.itemGrowth.ring ? '储物戒' : '储物袋' }} <kbd>B</kbd></button
         ><button v-if="hasCultivationKit(game)" @click="openPanel('skills')">功法 <kbd>K</kbd></button
         ><button @click="openPanel('world')">地图 <kbd>M</kbd></button
@@ -1667,7 +1667,7 @@ onUnmounted(() => {
           ><button @click="dialog = ''">取消</button></template
         >
         <template v-else-if="dialog === 'backup'"
-          ><p>用于迁移设备或保留额外备份。日常进度由游戏自动保存。</p>
+          ><p>用于迁移设备或保留额外备份。日常进度由游戏自行保存。</p>
           <button :disabled="!game" @click="game && download(game)">
             导出备份</button
           ><button @click="fileInput?.click()">导入备份</button></template
@@ -1748,9 +1748,9 @@ onUnmounted(() => {
           ><button v-else @click="dialog = 'saves'">读取进度</button
           ><button v-if="desktopRuntime" :disabled="ui.busy" @click="quitGame">
             退出游戏</button
-          ><button @click="dialog = 'settings'">显示与声音</button
+          ><button @click="dialog = 'settings'">画面与声音</button
           ><button @click="dialog = 'feedback'">版本与反馈</button
-          ><button @click="dialog = 'help'">玩法说明</button
+          ><button @click="dialog = 'help'">修行要略</button
           ><button @click="dialog = 'backup'">备份与迁移</button
           ><button
             v-if="!titleScreen"
@@ -1812,7 +1812,7 @@ onUnmounted(() => {
         ><h2 id="modal-title" tabindex="-1">旧卷珍藏，新篇启程</h2>
         <p class="event-body">{{ game.result }}</p>
         <p>
-          旧档：{{ game.archive?.name }} · 原境界序号 {{ game.archive?.realm }}
+          旧卷：{{ game.archive?.name }} · 止步于{{ ["炼气", "筑基", "金丹", "元婴", "化神", "飞升"][game.archive?.realm ?? 0] ?? "旧境" }}
         </p>
         <button
           class="secondary full"
@@ -1911,7 +1911,7 @@ onUnmounted(() => {
           </div>
           <p class="pill-option">
             筑基必需一枚筑基丹（持有
-            {{ game.pills }} 枚）。成功或失败均会消耗；显示把握已计入丹药。
+            {{ game.pills }} 枚）。成败皆会耗去一枚；此处所书的把握已计入丹药之力。
           </p>
           <FoundationJourney
             :game="game"
@@ -1950,7 +1950,7 @@ onUnmounted(() => {
           闭关六个月无法中途出关。陆迟会独行，同行与护法机会将失去；之后仍可独自重返遗府取丹。确定仍要闭关吗？
         </p>
         <p class="event-body">
-          若想守约，先取消闭关，再用劳作或凝神推进到第三十六个月；普通行动遇到赴约剧情会自动暂停。
+          若想守约，先取消闭关，再用劳作或凝神推进到第三十六个月；寻常行事遇上赴约之期，自会停下。
         </p>
         <button
           class="primary full"

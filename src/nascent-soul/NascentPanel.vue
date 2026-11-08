@@ -215,7 +215,7 @@ const sceneImage = computed(() =>
       {{ channelingSituation(game) }}
     </p>
     <aside v-if="n.ability === 'done'" class="content-boundary">
-      <strong>本卷内容</strong>
+      <strong>此卷所至</strong>
       <p>{{ nascentContentBoundary }}</p>
     </aside>
     <p v-if="selected === 'companion'">
@@ -239,14 +239,14 @@ const sceneImage = computed(() =>
     <p v-if="n.last" role="status">{{ n.last }}</p>
     <template #notes
       ><p>
-        禁室：六轮内保住身神，破六道印。丹火、回震、露纹依次循环，分别考虑护体、守神、破禁；每个动作的损耗提前显示。
+        禁室：六轮内保住身神，破六道印。丹火、回震、露纹依次循环，分别考虑护体、守神、破禁；每一式要耗多少，动手前都写得明白。
       </p>
       <p>
-        凝婴保留法门、修为与关系。正式观礼、简礼与暂缓都可继续；礼物不提供可反复刷取的资源。
+        凝婴保留法门、修为与关系。正式观礼、简礼与暂缓都可继续；礼物只表心意，不会源源生财。
       </p>
       <p v-if="n.guests.length">来客：{{ n.guests.join("、") }}</p>
       <p v-if="n.ability === 'done'">
-        本卷内容：{{ nascentContentBoundary }}
+        此卷所至：{{ nascentContentBoundary }}
       </p></template
     >
   </NarrativeStage>

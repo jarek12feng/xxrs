@@ -122,7 +122,7 @@ it("exposes independent sound controls without touching game saves", async () =>
   await mount(home());
   button("菜单").click();
   await flush();
-  button("显示与声音").click();
+  button("画面与声音").click();
   await flush();
   const sliders = document.querySelectorAll<HTMLInputElement>(
     'input[type="range"]',

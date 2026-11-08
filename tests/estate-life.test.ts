@@ -194,7 +194,7 @@ it("v59保守补空记录，未知未来版本与损坏数据拒绝", () => {
   expect(n.estateLife).toEqual(freshEstateLife());
   expect(n.stones).toBe(base.stones);
   expect(n.foundationJourney).toEqual(base.foundationJourney);
-  expect(() => migrateSave({ ...base, version: 61 })).toThrow();
+  expect(() => migrateSave({ ...base, version: 999 })).toThrow();
   for (const work of [
     { kind: "escort", progress: 4, strain: 0 },
     { kind: "medicine", progress: -1, strain: 0 },

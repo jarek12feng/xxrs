@@ -54,7 +54,7 @@ export function runFoundationJourney(
     s.foundationJourney.last =
       s.status === "dead"
         ? "行前准备耗去最后一月寿元，此生已经结束。未扣挑战补给，也未开始交锋或领取奖励。"
-        : "行前准备耗去一月，眼前事件打断了出发。尚未扣挑战补给，原进度保留；先处理事件。";
+        : "行前准备耗去一月，眼前之事打断了出发。尚未扣挑战补给，原处仍在；先处理眼前之事。";
     return accept(input, s, id);
   }
   const q = s.foundationJourney;

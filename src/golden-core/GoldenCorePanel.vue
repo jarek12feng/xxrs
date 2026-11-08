@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
+import SceneResponse from "../SceneResponse.vue";
 const storyOpen = ref(false);
 import CloudCrossing from "./CloudCrossing.vue";
 import { projectInteractions } from "../story-interactions";
@@ -295,10 +296,7 @@ watch(hotspots, (objects) => {
         劳作六个月筹资
       </button>
     </template>
-    <details v-if="g.last">
-      <summary>刚才的经过</summary>
-      <p role="status">{{ g.last }}</p>
-    </details>
+    <SceneResponse v-if="g.last" label="刚才的经过" :text="g.last" />
     <template #notes>
       <p>
         宗门内比两胜固定授一份主药；散修、失利或错过会期者，可在筑基后期赴药圃。主药用途相同，也可先参赛再转路。

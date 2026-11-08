@@ -13,7 +13,8 @@ it("introduces the small fight before requiring foundation preparation", () => {
   p.send({ type: "expedition", action: "accept" });
   const before = p.state;
   p.send({ type: "expedition", action: "enter" });
-  expect(p.state.month).toBe(before.month + 1);
+  // 药车短差把日历推到月三；进山这一步正好应过渡口的约，再耗一月入阵。
+  expect(p.state.month).toBe(before.month + 2);
   expect(openingGuide(p.state)).toBeNull();
   p.fight();
   expect(p.state.expedition.cleared).toBe(1);

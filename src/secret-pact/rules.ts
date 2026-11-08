@@ -60,7 +60,7 @@ export function pactQuote(s: State, a: PactAction) {
       s.conclave.duel ||
       s.conclave.location === "vault" ||
       s.sectContest.duel
-        ? "先处理眼前事件或结束交锋"
+        ? "先处理眼前之事或结束交锋"
         : "",
     herbs = 0,
     stones = 0,

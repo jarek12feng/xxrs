@@ -1,4 +1,5 @@
 import { estateQuote } from "./estate-life/rules";
+import { shortLoopQuote } from "./short-loop/rules";
 import {isCultivationAction,cultivationQuote} from "./qi-cultivation/rules";
 import {tideQuote} from "./tide-survey";
 import {revisitQuote} from "./world-revisits/rules";
@@ -37,10 +38,11 @@ export function rejectedActionReason(s: State, intent: Intent): string {
   if (s.itemGrowth.trial && intent.type !== "itemGrowth") return "先完成石匣解禁或收念撤回";
   if (s.spirit.trial && intent.type !== "spirit") return "先完成识海探阵或收念撤回";
   if (s.ascension && intent.type !== "ascension" && !s.pending) return "先完成当前行功或收势调息";
-  if (intent.type === "ascension") return intent.action === "start" ? ascensionError(s) : s.pending ? "先处理眼前事件，再接续行功" : ascensionOptions(s).find(x=>x.id===intent.action)?.error || "当前行功阶段不能执行此动作";
+  if (intent.type === "ascension") return intent.action === "start" ? ascensionError(s) : s.pending ? "先处理眼前之事，再接续行功" : ascensionOptions(s).find(x=>x.id===intent.action)?.error || "当前行功阶段不能执行此动作";
   let error = "";
   switch (intent.type) {
     case "estateLife": error=estateQuote(s,intent.action).error; break;
+    case "shortLoop": error=shortLoopQuote(s,intent.action).error; break;
     case "tideSurvey": error=tideQuote(s,intent.action).error; break;
     case "revisit": error=revisitQuote(s,intent.action).error; break;
     case "artifactGrowth": error=artifactQuote(s,intent.action).error; break;
@@ -153,6 +155,6 @@ export function rejectedActionReason(s: State, intent: Intent): string {
   return (
     error ||
     activityInterruption(s) ||
-    "此行动的条件或现场选项已变化，请重新查看当前目标与选项"
+    "此事的条件或现场已有变化，请再看一眼眼前目标与可行之举"
   );
 }

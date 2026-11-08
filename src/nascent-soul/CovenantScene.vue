@@ -100,8 +100,6 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 .covenant-partner.face-player{transform:scaleX(-1)}
 .covenant-partner.face-player.vow-complete{transform:translateX(-8%) scaleX(-1)}
 @media(min-width:901px){
-.covenant-scene :deep(.speech-bubble.speech-bubble.speech-bubble.speech-bubble){left:auto;right:24px;top:84px;bottom:auto;width:30%}
-.covenant-scene :deep(.speech-bubble::after){display:none}
-.covenant-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:210px;bottom:auto;width:30%;max-height:calc(100% - 230px);transform:none}
+.covenant-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:210px;bottom:auto;width:min(420px,32%);max-height:calc(100% - 230px);transform:none}
 }
 </style>

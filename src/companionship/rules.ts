@@ -20,7 +20,7 @@ export const freshCompanionship = (): Companionship => ({
 export function companionshipError(s: State) {
   if (s.status !== "alive") return "这段修行已经结束";
   if (s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel)
-    return "先处理眼前事件或结束交锋";
+    return "先处理眼前之事或结束交锋";
   if (s.social.gender === "male" && Number(s.version) >= 22) return "请到听松行前居，与苏婉宁商议行程";
   if (s.realm < 1) return "筑基后才能承受这段险路的灵流";
   if (s.age < 216) return "成年后再与同行者相约";
@@ -119,7 +119,7 @@ export function runCompanionship(
     n.last =
       methods[action as Method] +
       (learned
-        ? "你把这次稳住周身灵流的办法记成护身诀，已习得，可在功法页装配。它在交锋中每合减伤 2，历练不新增伤势。"
+        ? "你把这次稳住周身灵流的办法记成护身诀，已习得，可于功法中装配。它在交锋中每合减伤 2，历练不新增伤势。"
         : "你已学过护身诀，此行再添心得 2（上限 4）。") +
       "装配护身诀后，再亲自试走归路。";
   } else if (Object.hasOwn(plans, action)) {

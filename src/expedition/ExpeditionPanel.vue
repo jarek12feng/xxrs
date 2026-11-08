@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { realmPressure, opponentRealmName } from "../realm-pressure";
+import SceneResponse from "../SceneResponse.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../core";
 import { encounters, moves, type Move } from "./content";
@@ -177,7 +178,7 @@ const actions = computed<
         :quest="q"
         :foe="encounters[Math.max(0, q.cleared - 1)]!.foe"
       />
-      <details v-if="q.last"><summary>刚才的经过</summary><p role="status">{{ q.last }}</p></details>
+      <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
       <div class="expedition-actions">
         <button
           v-for="a in actions"
@@ -207,7 +208,7 @@ const actions = computed<
       </div>
       <ExpeditionResolution :game="game" />
       <p v-if="q.cleared === 3">
-        护身诀已入功法面板。现在可观察山口解法，决定救草、开山或修复旧阵；后续雾海剧情会记住这条归路。
+        护身诀已记入功法。如今可细看山口解法，决定救草、开山或修复旧阵；雾海中人会记得你走过的这条归路。
       </p>
     </template>
   </section>

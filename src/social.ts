@@ -179,7 +179,7 @@ export function relationship(s: State) {
           : "尚未相识";
 }
 export function relationshipGoal(s: State) {
-  if (!s.social.gender) return "请先在人物页选择角色性别，再去山门外相识。";
+  if (!s.social.gender) return "请先于人物处择定角色性别，再去山门外相识。";
   if (s.social.gender === "male" && !s.social.met)
     return "筑基后重返青嶂，与苏婉宁合力开路。";
   if (hasMainlineMeeting(s))
@@ -350,7 +350,7 @@ export function heartEvent(s: State): EventView | null {
 export function outingError(s: State, outing: Memory) {
   if (!s.social.met) return "先与对方相识";
   if (s.social.memories.includes(outing))
-    return "这段经历已珍藏，不能重复刷好感";
+    return "这段经历已珍藏，同一桩事不能重复讨情";
   if (outing !== "walk" && !s.social.memories.includes("walk"))
     return "先一起勘察旧路";
   if (outing === "watch" && !s.social.memories.includes("night"))

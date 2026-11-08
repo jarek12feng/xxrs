@@ -21,7 +21,7 @@ const preview = computed(() => growthPreview(props.game, props.request));
     <ul v-if="preview.lines.length">
       <li v-for="line in preview.lines.slice(0, 4)" :key="line">{{ line }}</li>
     </ul>
-    <p v-else>当前可比较的数值不变；特殊用途见功法或物品说明。</p>
+    <p v-else>此时相较，攻守并无增减；另有用途，见功法或宝物所述。</p>
     <details v-if="preview.lines.length > 4">
       <summary>更多效果与取舍</summary>
       <ul>

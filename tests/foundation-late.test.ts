@@ -58,7 +58,7 @@ it("five consecutive ranks settle actual rewards once, keep separate old results
     expect(receipt.spotlight).toBe(true);
     expect(receipt.notes.join("")).toContain(`首胜灵石 +${10 + (i + 1) * 4}`);
     expect(receipt.next).toContain(
-      i === 4 ? "金丹组尚未开放" : challenges[rankIds[i + 1]!].foe,
+      i === 4 ? "金丹组另设于诸宗会" : challenges[rankIds[i + 1]!].foe,
     );
     const saved = migrateSave(JSON.parse(JSON.stringify(p.state)));
     expect(saved).toEqual(p.state);

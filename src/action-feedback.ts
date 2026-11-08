@@ -259,7 +259,7 @@ function baseActionReceipt(
     : [];
   const newlyKnown = after.journey.known.filter((id) => !before.journey.known.includes(id));
   if (newlyKnown.some((id) => after.journey.main !== id && after.journey.support !== id))
-    growthNotes.push("新功法已习得；尚未装配的功法不会改变当前能力，可到功法页比较后装配。");
+    growthNotes.push("新功法已习得；尚未装配的功法不会改变当前能力，可于功法中比较后装配。");
   if ((["vial", "sword"] as const).some((id) => after.journey.relics[id] > before.journey.relics[id] && after.journey.equipped !== id))
     growthNotes.push("新灵器或品阶已入袋；尚未装备，不提供装备加成。可到储物袋比较后装备。");
   const advancement = advancementChanges(before, after);
@@ -311,8 +311,8 @@ function baseActionReceipt(
   const cost =
     effective.type === "prepare"
       ? effective.kind === "refine"
-        ? `投炉消耗：灵草 −${refineCost(before).herbs}，灵石 −${refineCost(before).stones}。所得所耗见下方。`
-        : "闭关消耗：灵石 −8。所得所耗见下方。"
+        ? `投炉消耗：灵草 −${refineCost(before).herbs}，灵石 −${refineCost(before).stones}。所得所耗俱列于此。`
+        : "闭关消耗：灵石 −8。所得所耗俱列于此。"
       : "本次得失";
   const payoff = routePayoff(before, after, intent);
   return enrichReceipt(before, after, intent, {
@@ -373,11 +373,11 @@ function baseActionReceipt(
                 : "先养伤、补回修为，再炼丹或闭关固本；准备好后可以再次突破。"
               : ritual === "refine"
                 ? failed
-                  ? "材料仍在，处理眼前事件后可重新安排炼制。"
+                  ? "材料仍在，处理眼前之事后可重新安排炼制。"
                   : "丹药已收入行囊。修为满 360 后可叩关，每次必消耗一枚；失败后可依丹方补炼。"
                 : ritual === "challenge" && failed
                   ? "线索仍在。查看当前挑战提示，提升实力或寻求帮助后再来。"
-                  : "成果已自动保存，可以继续行动。",
+                  : "成果已稳妥记下，可以继续行事。",
   });
 }
 

@@ -1,0 +1,110 @@
+import { createCultivator as createGame } from "../tools/cultivator-fixture";
+// @vitest-environment happy-dom
+import { createApp, h, nextTick } from "vue";
+import { afterEach, expect, it, vi } from "vitest";
+import RoadPanel from "../src/RoadPanel.vue";
+import ShortLoopBoard from "../src/short-loop/ShortLoopBoard.vue";
+import { dispatch, type Intent, type State } from "../src/core";
+
+const apps: ReturnType<typeof createApp>[] = [];
+afterEach(() => {
+  apps.splice(0).forEach((app) => app.unmount());
+  vi.restoreAllMocks();
+});
+function market(): State {
+  const s = createGame("坊市短工", "wood", 42, "insightful", "male");
+  Object.assign(s.adventure, {
+    step: "done",
+    clue: true,
+    method: "medicine",
+    ready: true,
+    attempts: 1,
+    rescueChoice: "supplies",
+  });
+  s.adventure.road.stage = "market";
+  s.adventure.road.thanked = true;
+  s.adventure.road.met = true;
+  s.adventure.road.commission = true;
+  return s;
+}
+function mount(state: State, listens?: (intent: Intent) => void) {
+  const host = document.createElement("div");
+  const app = createApp({
+    render: () =>
+      h(ShortLoopBoard, {
+        game: state,
+        busy: false,
+        onAct: listens,
+      }),
+  });
+  app.mount(host);
+  apps.push(app);
+  const button = (text: string) =>
+    [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes(text),
+    );
+  return { host, button };
+}
+
+it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", async () => {
+  const host = document.createElement("div");
+  const seen: Intent[] = [];
+  const app = createApp({
+    render: () => h(RoadPanel, { game: market(), busy: false, onAct: (i: Intent) => seen.push(i) }),
+  });
+  app.mount(host);
+  apps.push(app);
+  const hotspot = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+    b.textContent?.includes("坊市里的活计"),
+  );
+  expect(hotspot).toBeTruthy();
+  expect(host.textContent).not.toContain("坊市短差");
+  hotspot!.click();
+  await nextTick();
+  expect(host.textContent).toContain("坊市短差");
+  for (const title of ["代校药单", "分拣潮药", "护车到渡口"]) {
+    expect(host.textContent).toContain(title);
+  }
+  expect(host.querySelectorAll(".loop-job")).toHaveLength(3);
+  expect(host.textContent).toContain("压力到 5 即失手");
+  expect(host.textContent).toContain("报酬 灵石 6 · 心得 +1");
+  expect(host.textContent).toContain("用途 ·");
+  expect(host.textContent).toContain("小周天贯通");
+  [...host.querySelectorAll<HTMLButtonElement>("button")]
+    .find((b) => b.textContent?.includes("接下这桩"))!
+    .click();
+  await nextTick();
+  expect(seen).toEqual([{ type: "shortLoop", action: "accept:ledger" }]);
+});
+
+it("接下活计后按步提示选择，下一步把压力与工时摆在同一处", async () => {
+  const s = dispatch(market(), {
+    id: "ui-take",
+    type: "shortLoop",
+    action: "accept:ledger",
+  });
+  const seen: Intent[] = [];
+  const { host, button } = mount(s, (intent) => seen.push(intent));
+  expect(host.textContent).toContain("第 1 / 2 步");
+  expect(host.textContent).toContain("压力 0 / 5");
+  expect(host.textContent).toContain("桂枝八钱");
+  expect(host.textContent).toContain("省一月 · 压力 +2");
+  expect(host.textContent).toContain("走完得 灵石 6 · 心得 +1");
+  button("按前后文推断")!.click();
+  await nextTick();
+  expect(seen).toEqual([{ type: "shortLoop", action: "step:ledger:guess" }]);
+  button("交还这桩活计")!.click();
+  await nextTick();
+  expect(seen[1]).toEqual({ type: "shortLoop", action: "leave" });
+});
+
+it("收工只回一句结果，其余经过折叠可展开", async () => {
+  let s = dispatch(market(), { id: "ui-a", type: "shortLoop", action: "accept:ledger" });
+  s = dispatch(s, { id: "ui-b", type: "shortLoop", action: "step:ledger:source" });
+  s = dispatch(s, { id: "ui-c", type: "shortLoop", action: "step:ledger:omit" });
+  const { host } = mount(s);
+  const lead = host.querySelector(".response-lead");
+  expect(lead?.textContent).toContain("药单誊清");
+  expect(host.textContent).toContain("心得 +1");
+  expect(host.textContent).toContain("灵石 ");
+});

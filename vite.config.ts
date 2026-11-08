@@ -1,14 +1,46 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { buildInfo } from "./tools/build-info";
 import vue from "@vitejs/plugin-vue";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+/** 需要 DOM 的用例逐文件隔离；纯规则用例共用 worker，避免每条用例重复启动环境的开销。 */
+const testFiles = readdirSync("tests").filter((f) => f.endsWith(".test.ts"));
+const domTests = testFiles.filter((f) =>
+  readFileSync(resolve("tests", f), "utf8").includes("vitest-environment happy-dom"),
+);
 export default defineConfig(({ command, mode }) => {
   const info = buildInfo();
   return {
     define: { __BUILD_INFO__: JSON.stringify(info) },
+    test: {
+      projects: [
+        {
+          test: {
+            name: "rules",
+            include: ["tests/**/*.test.ts"],
+            exclude: domTests.map((f) => `tests/${f}`),
+            isolate: false,
+            pool: "forks",
+            maxWorkers: 4,
+            testTimeout: 180000,
+          },
+        },
+        {
+          test: {
+            name: "scene",
+            include: domTests.map((f) => `tests/${f}`),
+            isolate: true,
+            pool: "forks",
+            maxWorkers: 4,
+            testTimeout: 180000,
+          },
+        },
+      ],
+    },
     plugins: [
-      vue(),
+      // 单元测试里 /art 与 /scenes 都在 public 下，无需打包重写；关闭模板资源改写，
+      // 否则插件会把静态 src 当作模块解析并传给 Node 的路径 API（file:///art/... 报错）。
+      vue(mode === "test" ? { template: { transformAssetUrls: false } } : {}),
       {
         name: "build-identity",
         generateBundle() {

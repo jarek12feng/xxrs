@@ -45,7 +45,7 @@ export function growthPreview(s: State, request: GrowthPreviewRequest) {
       if (preview.error) return { title, note: preview.error, lines: [] };
       next = preview.next;
     }
-    note = `仅比较成品效果，费用与工期见下方报价。${s.journey.equipped === id ? "此器已装备，完成后生效。" : "此器未装备；以下比较完成后再装备的效果，不会自动换装。"}`;
+    note = `此处只比较成品，费用与工期另见估价。${s.journey.equipped === id ? "此器已装备，完成后生效。" : "此器未装备；以下所比的是完成后再带在身上的效果，未经你选定，不会自行替换。"}`;
   } else if (request.kind === "relic") {
     const id = request.id;
     title = `换上${relics[id].name}`;

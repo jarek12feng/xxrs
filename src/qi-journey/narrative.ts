@@ -162,7 +162,7 @@ function requirement(s: State, a: QiNarrativeAction) {
     s.wayfaring?.passage ||
     s.ascension
   )
-    return "先处理眼前事件或结束行程";
+    return "先处理眼前之事或结束行程";
   if (a === "cave:return") return n.location === "cave" ? "" : "当前不在药窟";
   if (a === "ambush:return")
     return n.location === "branch" ? "" : "当前不在青嶂支路";

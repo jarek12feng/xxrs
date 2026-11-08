@@ -22,7 +22,7 @@ export function breakthroughError(s: State) {
   return "";
 }
 export function relicJourneyError(s: State) {
-  if (s.status !== "alive" || s.pending) return "先处理眼前事件";
+  if (s.status !== "alive" || s.pending) return "先处理眼前之事";
   if (s.realm || hasFoundationRecipe(s)) return "遗府机缘已经取得";
   if (s.story.choice === "missed") return "";
   if (s.story.stage === "waiting" && s.month >= s.story.deadline) return "";

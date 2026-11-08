@@ -12,6 +12,15 @@ export function expeditionSession(
   function send(intent: Intent) {
     if (++id > 800) throw Error("Simulation did not converge");
     state = dispatch(state, { ...intent, id: `expedition-sim-${id}` });
+    // 药车短差占去两月，渡口的开场会议会在这之后落月；脚本玩家先应约，再继续原来的操作。
+    if (intent.type === "expedition" && state.pending) {
+      while (state.pending && id < 800) {
+        const step = foundationStep(state);
+        if (!step) break;
+        state = dispatch(state, { ...step, id: `expedition-sim-${++id}` });
+      }
+      state = dispatch(state, { ...intent, id: `expedition-sim-${++id}` });
+    }
     if (!validState(state))
       throw Error(`Invalid state after ${JSON.stringify(intent)}`);
     if (state.expedition.cleared > 0 && !state.expedition.duel && !state.pending && !state.journey.learning.relic) {
@@ -36,6 +45,12 @@ export function expeditionSession(
   for (const action of ["thanks", "market", "talk", "accept"] as RoadAction[])
     send({ type: "road", action });
   send({ type: "supplies" });
+  for (const action of [
+    "accept:cart",
+    "step:cart:ropes",
+    "step:cart:wait",
+  ] as const)
+    send({ type: "shortLoop", action });
   for (const action of ["deliver", "pass", "inspect", "camp"] as RoadAction[])
     send({ type: "road", action });
   function resolve() {

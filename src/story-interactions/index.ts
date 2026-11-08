@@ -55,7 +55,7 @@ export function selectInteraction<S, A, Q extends InteractionQuote>(
   quote: (s: S, a: A) => Q,
 ) {
   const spec = specs.find((x) => interactionId(x.action) === id);
-  if (!spec) return { error: "此选项已不在当前场景", action: null };
+  if (!spec) return { error: "此处已无此路可走", action: null };
   const current = inspectInteraction(state, spec.action, quote);
   return {
     error: current.error,

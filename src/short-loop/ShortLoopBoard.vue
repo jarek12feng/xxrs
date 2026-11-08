@@ -1,0 +1,221 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { State, Intent } from "../core";
+import type { ShortLoopAction } from "./rules";
+import { shortLoopView } from "./view";
+import SceneResponse from "../SceneResponse.vue";
+const props = defineProps<{ game: State; busy: boolean }>();
+const emit = defineEmits<{ act: [Intent] }>();
+const view = computed(() => shortLoopView(props.game));
+const money = computed(() => ({
+  stones: props.game.stones,
+  herbs: props.game.herbs,
+}));
+function send(action: ShortLoopAction) {
+  if (props.busy) return;
+  emit("act", { type: "shortLoop", action });
+}
+const resourceNames: Record<string, string> = {
+  stones: "灵石",
+  herbs: "灵草",
+  iron: "玄铁料",
+  ward: "护脉丹",
+  pills: "筑基丹",
+  contribution: "贡献",
+};
+function costText(cost: Record<string, number | undefined>) {
+  return Object.entries(cost)
+    .filter(([, n]) => !!n)
+    .map(([k, n]) => `${resourceNames[k] ?? k} ${n}`)
+    .join(" · ");
+}
+function gainText(
+  reward: Record<string, number | undefined>,
+  bonus: { study?: number },
+) {
+  const parts = Object.entries(reward)
+    .filter(([, n]) => !!n)
+    .map(([k, n]) => `${resourceNames[k] ?? k} ${n}`);
+  if (bonus.study) parts.push(`心得 +${bonus.study}`);
+  return parts.join(" · ");
+}
+</script>
+<template>
+  <section class="short-loop" aria-label="坊市短差">
+    <header>
+      <h3>坊市短差</h3>
+      <small>做完一桩就能再走一桩；错了不补工钱，也不耽误修行。</small>
+    </header>
+    <template v-if="view.active">
+      <div class="loop-head">
+        <strong>{{ view.active.title }}</strong>
+        <span>第 {{ view.active.step + 1 }} / {{ view.active.total }} 步</span>
+        <span class="loop-strain"
+          >压力 {{ view.active.strain }} / {{ view.active.failedAt }}</span
+        >
+      </div>
+      <p class="loop-gain">
+        走完得 {{ gainText(view.active.reward, view.active.bonus) }}
+        <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
+        <template v-else>；失手不发工钱</template>
+      </p>
+      <p class="loop-prompt">{{ view.active.prompt }}</p>
+      <div class="loop-options">
+        <button
+          v-for="option in view.active.options"
+          :key="option.id"
+          :disabled="busy"
+          @click="send(`step:${option.id}` as ShortLoopAction)"
+        >
+          <span>{{ option.label }}<small>{{ option.hint }}</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <button class="loop-leave" :disabled="busy" @click="send('leave')">
+        交还这桩活计
+      </button>
+    </template>
+    <template v-else>
+      <article v-for="job in view.here" :key="job.id" class="loop-job">
+        <div>
+          <strong>{{ job.title }}</strong>
+          <p>{{ job.brief }}</p>
+          <small class="loop-use">用途 · {{ job.use }}</small>
+          <small class="loop-meta">
+            <span>报酬 {{ gainText(job.reward, job.bonus) }}</span>
+            <span v-if="job.months">承接耗时 {{ job.months }} 月</span>
+            <span v-if="costText(job.cost)">垫付 {{ costText(job.cost) }}</span>
+            <span
+              >压力到 {{ job.failedAt }} 即失手{{
+                job.injuryOnFail ? "并受伤" : "，不发工钱"
+              }}</span
+            >
+            <span v-if="job.locked">{{ job.locked }}</span>
+            <span v-if="job.availableAt > game.month">
+              第 {{ job.availableAt }} 月可再接
+            </span>
+          </small>
+        </div>
+        <button
+          :disabled="busy || !!job.locked || game.month < job.availableAt"
+          @click="send(`accept:${job.id}` as ShortLoopAction)"
+        >
+          接下这桩
+        </button>
+      </article>
+      <p v-if="!view.here.length" class="loop-empty">
+        坊市的活计今日已派完，可先去别处，或改日再来。
+      </p>
+    </template>
+    <SceneResponse v-if="view.last" label="刚才的经过" :text="view.last" />
+    <p class="loop-purse">
+      手头 · 灵石 {{ money.stones }} · 灵草 {{ money.herbs }}
+    </p>
+  </section>
+</template>
+<style scoped>
+.short-loop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.short-loop header h3 {
+  margin: 0;
+  color: #e7cd94;
+  font-size: 17px;
+}
+.short-loop header small {
+  display: block;
+  margin-top: 4px;
+  color: #cfc3a6;
+  line-height: 1.6;
+}
+.loop-job {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px;
+  background: #0b211ab8;
+  border-left: 2px solid #c2a974;
+}
+.loop-job p {
+  margin: 6px 0;
+  color: #e8dcc2;
+}
+.loop-use,
+.loop-gain {
+  display: block;
+  margin: 6px 0 0;
+  color: #e2cd9a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.loop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  color: #cfc3a6;
+  font-size: 12px;
+}
+.loop-job > button,
+.loop-options button,
+.loop-leave {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  color: #f4ead1;
+  background: #294839;
+  border: 1px solid #a59060;
+  cursor: pointer;
+}
+.loop-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+}
+.loop-head strong {
+  color: #e7cd94;
+  font-size: 16px;
+}
+.loop-strain {
+  color: #e2b3a0;
+}
+.loop-prompt {
+  margin: 0;
+  color: #f0e4c8;
+  line-height: 1.8;
+}
+.loop-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.loop-options button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.loop-options small {
+  display: block;
+  margin-top: 4px;
+  color: #cfc3a6;
+}
+.loop-leave {
+  align-self: flex-start;
+  background: transparent;
+}
+.loop-empty {
+  margin: 0;
+  color: #cfc3a6;
+}
+.loop-purse {
+  margin: 0;
+  color: #cfc3a6;
+  font-size: 13px;
+}
+</style>

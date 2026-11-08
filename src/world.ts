@@ -1,5 +1,8 @@
 import { freshEstateLife, validEstateLife, type EstateLife } from "./estate-life/state";
 import { runEstateLife, type EstateAction } from "./estate-life/rules";
+import { freshShortLoops, validShortLoops, type ShortLoops } from "./short-loop/state";
+import { loopIds } from "./short-loop/content";
+import { runShortLoop, type ShortLoopAction } from "./short-loop/rules";
 import { monthlyWorkIncome } from "./preparation-rates";
 import {freshQiCultivation,validQiCultivation} from './qi-cultivation/state';
 import {isCultivationAction,cultivationActive,runCultivation} from './qi-cultivation/rules';
@@ -242,6 +245,7 @@ export interface State extends Omit<chapter.State, "version"> {
   death: DeathRecord | null;
   friendJourney: FriendJourney;
   estateLife: EstateLife;
+  shortLoops: ShortLoops;
   tideSurvey: TideSurvey;
   correspondence: Correspondence;
   spirit: SpiritState;
@@ -271,6 +275,7 @@ export interface State extends Omit<chapter.State, "version"> {
 }
 export type Command =
   | {id:string;type:"estateLife";action:EstateAction}
+  | {id:string;type:"shortLoop";action:ShortLoopAction}
   | {id:string;type:"tideSurvey";action:TideSurveyAction}
   | {id:string;type:"revisit";action:RevisitAction}
   | { id: string; type: "correspondence"; action: CorrespondenceAction }
@@ -347,6 +352,7 @@ function base(s: State): chapter.State {
   const {
     friendJourney: _friendJourney,
     estateLife: _estateLife,
+    shortLoops: _shortLoops,
     tideSurvey: _tideSurvey,
     correspondence: _correspondence,
     itemGrowth: _itemGrowth,
@@ -384,6 +390,7 @@ function lift(
     death: null,
     friendJourney: freshFriendJourney(),
     estateLife: freshEstateLife(),
+    shortLoops: freshShortLoops(),
     tideSurvey: freshTideSurvey(),
     correspondence: freshCorrespondence(),
     itemGrowth: freshItemGrowth(),
@@ -452,7 +459,7 @@ export const actionError = (s: State, a: chapter.Activity) =>
   s.conclave.duel || s.conclave.location === "vault" ? "先结束诸宗交锋或撤出秘境" :
   s.outerSea.location === "ruins" ? "先结束遗迹探索或撤回古渡" :
   s.goldenCore.expedition !== "idle" ? "先结束药圃探索或撤回" :
-  s.realm === 2 && a === "cultivate" ? (s.status !== "alive" || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel || s.foundationJourney.duel ? "先处理眼前事件或结束交锋" : !s.outerSea.met ? "先赴外海古渡，与当地道友相识" : s.outerSea.cultivation >= goldenCap(s) ? goldenBlock(s) : "") :
+  s.realm === 2 && a === "cultivate" ? (s.status !== "alive" || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel || s.foundationJourney.duel ? "先处理眼前之事或结束交锋" : !s.outerSea.met ? "先赴外海古渡，与当地道友相识" : s.outerSea.cultivation >= goldenCap(s) ? goldenBlock(s) : "") :
   s.sectContest.duel ? "先结束内比斗法" :
   s.realm === 1 && s.sectContest.stage === "invited" && s.sectContest.reminded && s.month < s.sectContest.starts + 12 ? "内比传来开场消息，请先决定赴会或暂不参加" :
   a === "gather" && !canGather(s) ? "先学长春诀或辨草录，再去采药"
@@ -469,7 +476,7 @@ export const actionError = (s: State, a: chapter.Activity) =>
             s.social.scene ||
             s.social.arena.duel ||
             s.expedition.duel
-            ? "先处理眼前事件或结束交锋"
+            ? "先处理眼前之事或结束交锋"
             : s.foundationJourney.cultivation >= foundationCap(s)
               ? foundationBlock(s)
               : ""
@@ -597,6 +604,7 @@ function normalize(n: State, old: State) {
   n.death = n.life === old.life ? structuredClone(old.death) : null;
   n.friendJourney = n.life === old.life ? structuredClone(old.friendJourney) : freshFriendJourney();
   n.estateLife = n.life === old.life ? structuredClone(old.estateLife) : freshEstateLife();
+  n.shortLoops = n.life === old.life ? structuredClone(old.shortLoops) : freshShortLoops();
   n.tideSurvey = n.life === old.life ? structuredClone(old.tideSurvey) : freshTideSurvey();
   n.correspondence = n.life === old.life ? structuredClone(old.correspondence) : freshCorrespondence();
   n.itemGrowth = n.life === old.life ? structuredClone(old.itemGrowth) : freshItemGrowth();
@@ -728,6 +736,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "goldenStory" && lizhaoActivity(input)) return input;
   if (c.type === "goldenStory") return runGoldenStory(input,c.action,c.id,workshopMonth);
   if (c.type === "estateLife") return runEstateLife(input,c.action,c.id,s=>workshopMonth(s,"药庄合作"));
+  if (c.type === "shortLoop") return runShortLoop(input,c.action,c.id,s=>workshopMonth(s,"坊市短差"));
   if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,workshopMonth);
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
@@ -1340,13 +1349,14 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   const s = x as State,
     j = s.journey;
   if (
     (x as { version: unknown }).version !== version ||
+    (version >= 61 && !validShortLoops(s.shortLoops, loopIds)) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
     (version >= 59 && (!validQiCultivation(s.qiJourney?.cultivation) || !Number.isInteger(s.qiJourney.trialProgress) || s.qiJourney.trialProgress<0 || s.qiJourney.trialProgress>4)) ||
     (version >= 57 && !validDeath(s)) ||
@@ -1468,13 +1478,20 @@ function validWorldState(
 }
 export function migrateSave(x:unknown):State {
   if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=60)throw new Error('未知或损坏的存档，原档未修改。');
+  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=61)throw new Error('未知或损坏的存档，原档未修改。');
   let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===59){
+  if(x && typeof x==='object' && 'version' in x && x.version===60){
+    if(!validWorldState(x,60))throw new Error('旧存档损坏，原档未修改。');
+    next=structuredClone(x) as State;
+  }else if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version===59){
     if(!validWorldState(x,59))throw new Error('旧存档损坏，原档未修改。');
     next=structuredClone(x) as State;
-  }else next=migrateBeforeEstateLife(x);
-  next.estateLife=freshEstateLife();
+    next.estateLife=freshEstateLife();
+  }else{
+    next=migrateBeforeEstateLife(x);
+    next.estateLife=freshEstateLife();
+  }
+  next.shortLoops=freshShortLoops();
   next.version=SAVE_VERSION;
   if(!validState(next))throw new Error('旧存档无法安全迁移，原档未修改。');
   return next;

@@ -89,7 +89,7 @@ export function preparationOpportunities(s: State): PreparationOpportunity[] {
       add(
         `deploy-${item}`,
         `出战${getEquipment(item).name}`,
-        `已温养，尚未出战；占用御器容量${controlCosts[item]}。可在行囊调整搭配，不会自动替换其他器物。`,
+        `已温养，尚未出战；占用御器容量${controlCosts[item]}。可在行囊中另行搭配，不会擅自替换其他器物。`,
         { type: "treasure", action },
         { ...q, months: 0, stones: 0 },
       );

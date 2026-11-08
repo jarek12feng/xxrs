@@ -65,7 +65,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     months = 0,
     stones = 0,
     herbs = 0;
-  if (occupied(s)) error = "先处理眼前事件或结束其他行程";
+  if (occupied(s)) error = "先处理眼前之事或结束其他行程";
   if (s.realm !== 2 || !s.goldenCore.farShore)
     error ||= "先结成金丹，踏上海外道途";
   if (c.duel)
@@ -245,7 +245,7 @@ export function conclaveGoal(s: State) {
       ? "丹元已凝，已具备会谷登台所需境界，无须先修满599。可继续修炼增强实力，也可按会期候约；两胜便能争取归潮秘境资格。"
       : s.outerSea.location === "home"
         ? "回到外海古渡，循道友来信前往会谷；已有胜绩保留。"
-        : "循道友来信前往会谷；旧胜绩与秘境进度仍在，可接续未完的道途。";
+        : "循道友来信前往会谷；旧胜绩与秘境所历仍在，可接续未完的道途。";
   if (c.wins < 2)
     return `诸宗会已有 ${c.wins}/2 场胜绩；取得入境资格不必争夺魁首。`;
   if (!c.depth) return "与叶问苓约定路线，备好行装，进入归潮秘境。";
@@ -372,7 +372,7 @@ export function runConclave(
       effort: freshEffort(),
     };
     record(
-      `${conclaveFoe(s).name}与你交锋。最多十八合；败退伤势 +2，已获胜绩与秘境进度保留。`,
+      `${conclaveFoe(s).name}与你交锋。最多十八合；败退伤势 +2，已获胜绩与秘境所历仍在。`,
     );
   }
   if (a.kind === "move") {
@@ -426,19 +426,19 @@ export function runConclave(
       if (d.kind === "contest") c.retryAt = s.month + 6;
       else c.location = "court";
       record(
-        "你败退离场，伤势 +2。此前胜绩、秘境进度与未用尽的行装保留；斗法失利须调息半年再试，秘境可养伤后重返。" + review,
+        "你败退离场，伤势 +2。此前胜绩、秘境所历与未用尽的行装仍在；斗法失利须调息半年再试，秘境可养伤后重返。" + review,
       );
     }
   }
   if (a.kind === "withdraw") {
     c.duel = null;
     c.location = "court";
-    record("你循来路撤回，不新增伤势；已有胜绩与秘境进度、行装保留。");
+    record("你循来路撤回，不新增伤势；已有胜绩、秘境所历与行装仍在。");
   }
   if (a.kind === "attune") {
     c.attuned = true;
     record(
-      "一年温养后，定神珠与识海相应：深处阵压被抵住；在宝物页出战后占用容量 6、护体 +5。此珠保留为日后凝婴所需宝物，不会因探索消失。",
+      "一年温养后，定神珠与识海相应：深处阵压被抵住；于宝物中出战后占用容量 6、护体 +5。此珠保留为日后凝婴所需宝物，不会因探索消失。",
     );
   }
   if (a.kind === "method") {

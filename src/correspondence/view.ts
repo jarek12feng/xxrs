@@ -89,7 +89,7 @@ export function commitments(s: State): Commitment[] {
         s.secretPact.site === "zhaoxuan" ? 0 : inlandTime(s, "pact"),
       preparation:
         s.secretPact.site === "zhaoxuan"
-          ? "已抵达，按现场险阵与分宝进度继续。"
+          ? "已抵达，可循现场险阵与分宝之处继续。"
           : error ||
             (s.injury > 2
               ? "先将伤势养至2或以下，再入府。"

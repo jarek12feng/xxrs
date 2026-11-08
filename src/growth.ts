@@ -27,7 +27,7 @@ export function trainingError(s: State, t: Technique) {
 }
 export function medicineError(s: State, m: Medicine, use = false, purpose: "grow" | "restore" = "grow") {
   if (s.spirit?.trial || s.ascension || s.nascentSoul.trial || s.nascentSoul.attempt || s.nascentSoul.thunder?.battle) return "先结束探阵或行功";
-  if (workshopLock(s)) return "先处理眼前事件或结束历练";
+  if (workshopLock(s)) return "先处理眼前之事或结束历练";
   if (!Object.hasOwn(medicines, m)) return "未知丹方";
   return use ? dailyMedicineQuote(s, m, purpose).error : workshopQuote(s, { product: m, method: "craft" }).error;
 }
@@ -89,7 +89,7 @@ export function growthGoals(s: State): string[] {
       "功法：装配营救谢礼中的主修；也可经宗门、擂台或坊市取得其他法门。",
     );
   else if (s.growth.training[s.journey.main] < (s.realm ? 2 : 1))
-    goals.push("功法：在功法页研修当前主修，提高修行收益和交锋伤害。");
+    goals.push("功法：于功法中研修当前主修，提高修行收益和交锋伤害。");
   if (!hasEquippedRelic(s))
     goals.push("装备：护送药车取得第一件灵器后装配；也可在坊市炼制。");
   else if (s.realm && !hasEquippedRelic(s, 2))

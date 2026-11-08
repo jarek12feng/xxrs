@@ -106,7 +106,7 @@ export function crossingQuote(s: State, move: CrossingMove) {
       next.seal = false;
       note =
         next.position === "eddy"
-          ? "你示意舟队系泊回水湾，收回护持与法宝。队伍、器材与已过主潮的进度保留，可重整后继续。"
+          ? "你示意舟队系泊回水湾，收回护持与法宝。队伍、器材与已过主潮的程途仍在，可重整后继续。"
           : "舟队仍系在此岸，你收回护持与法宝。准备好后可重新安排。";
       break;
     case "advance":
