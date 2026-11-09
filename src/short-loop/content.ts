@@ -29,9 +29,11 @@ export interface LoopDef {
   brief: string;
   /** 这单补的是眼下哪一道门：过关灵石、山行补给还是心得门槛。 */
   use: string;
-  /** 剧情锁：活计只在主线的某个阶段派得出来，其余时候不列。 */
+  /** 剧情锁：活计只在主线的某个阶段派得出来。 */
   requires?: (s: State) => boolean;
   locked?: string;
+  /** 剧情用途结束后整桩收起；与尚未满足的 locked 区分，避免给出过期理由。 */
+  retired?: (s: State) => boolean;
   acceptMonths: number;
   acceptCost?: ResourceAmounts;
   steps: LoopStep[];
@@ -74,6 +76,7 @@ export const loopDefs: LoopDef[] = [
             label: "按前后文推断，直接誊清",
             hint: "省一月 · 压力 +2",
             months: 0,
+            cost: stone(1),
             strain: 2,
             line: "你照后页的用量推断补上，账房看不出改过，却也无法复核。",
           },
@@ -94,6 +97,7 @@ export const loopDefs: LoopDef[] = [
             label: "照常见方补上，莫让人空等",
             hint: "省一月 · 压力 +3",
             months: 0,
+            cost: stone(1),
             strain: 3,
             line: "你补上一个常见的方子，纸面齐整了，药却未必对症。",
           },
@@ -130,6 +134,7 @@ export const loopDefs: LoopDef[] = [
             label: "整筐摊开，等日头晒透",
             hint: "省一月 · 压力 +2",
             months: 0,
+            cost: stone(1),
             strain: 2,
             line: "你整筐摊开，省下分拣的工夫，干叶也被晒得发脆。",
           },
@@ -150,6 +155,7 @@ export const loopDefs: LoopDef[] = [
             label: "混进好叶里充数",
             hint: "省一月 · 压力 +3",
             months: 0,
+            cost: stone(1),
             strain: 3,
             line: "霉叶混进好叶，份量看着足了，味儿瞒不过行家。",
           },
@@ -168,8 +174,9 @@ export const loopDefs: LoopDef[] = [
     title: "护车到渡口",
     brief:
       "一辆药车要出坊市去渡口，路上有段石坡，车把式一个人压不住。车上还捎着郁青藏起的一只竹筒。",
-    use: "山口只认渡口发的引路签；这趟车不到，郁青不会把图角交给你。",
+    use: "护车到渡口能挣一份盘缠，并取回引路签；伤药仍要交四株灵草或凭神识与心得辨出毒叶。",
     requires: (s) => s.adventure.road.commission && !s.adventure.road.map,
+    retired: (s) => s.adventure.road.map,
     locked: "先接下郁青备药的委托",
     acceptMonths: 0,
     steps: [
@@ -188,6 +195,7 @@ export const loopDefs: LoopDef[] = [
             label: "趁天色还早，一口气推下去",
             hint: "省一月 · 压力 +2",
             months: 0,
+            cost: stone(1),
             strain: 2,
             line: "车借着坡势冲下去，人跟着跑，药篓在车里撞出闷响。",
           },
@@ -208,6 +216,7 @@ export const loopDefs: LoopDef[] = [
             label: "贴边挤过去",
             hint: "省一月 · 压力 +3",
             months: 0,
+            cost: stone(1),
             strain: 3,
             line: "车沿贴着山坡挤过去，车板擦出一串白痕。",
           },

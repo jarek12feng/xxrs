@@ -49,7 +49,7 @@ function session(seed = 1) {
     road,
   };
 }
-/** 郁青的图角要等渡口引路签；主线这里必须随药车走一趟。 */
+/** 护车是可选取签/盘缠路线；保留它来覆盖高收益路径。 */
 function cart(p: ReturnType<typeof session>) {
   for (const action of [
     "accept:cart",
@@ -274,21 +274,11 @@ it("accepts either herbs or perception, with one commission and no duplicate rew
   for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
     q.road(a);
   const unprepared = q.state;
-  expect(roadError(unprepared, "verify")).toContain("引路签");
+  expect(roadError(unprepared, "verify")).toContain("神识 6");
   expect(q.road("verify")).toBe(unprepared);
-  let prepared = structuredClone(q.state);
+  const prepared = structuredClone(q.state);
   prepared.sense = 6;
   prepared.study = 2;
-  for (const action of [
-    "accept:cart",
-    "step:cart:ropes",
-    "step:cart:wait",
-  ] as const)
-    prepared = dispatch(prepared, {
-      id: `cart-${action}`,
-      type: "shortLoop",
-      action,
-    });
   expect(validState(prepared)).toBe(true);
   const result = dispatch(prepared, {
     id: "verify",
@@ -298,6 +288,50 @@ it("accepts either herbs or perception, with one commission and no duplicate rew
   expect(validState(result)).toBe(true);
   expect(result.adventure.road.map).toBe(true);
   expect(result.herbs).toBe(prepared.herbs);
+  expect(result.shortLoops.completed.cart).toBeUndefined();
+});
+it("completes the map commission without the cart errand", () => {
+  const delivered = session();
+  for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
+    delivered.road(a);
+  delivered.send({ type: "supplies" });
+  const before = delivered.state;
+  expect(roadError(before, "deliver")).toBe("");
+  delivered.road("deliver");
+  expect(delivered.state.adventure.road.map).toBe(true);
+  expect(delivered.state.herbs).toBe(before.herbs - 4);
+  expect(delivered.state.shortLoops.completed.cart).toBeUndefined();
+
+  const verified = session();
+  for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
+    verified.road(a);
+  const ready = structuredClone(verified.state);
+  ready.sense = 6;
+  ready.study = 2;
+  expect(validState(ready)).toBe(true);
+  const result = dispatch(ready, {
+    id: "direct-verify",
+    type: "road",
+    action: "verify",
+  });
+  expect(validState(result)).toBe(true);
+  expect(result.adventure.road.map).toBe(true);
+  expect(result.shortLoops.completed.cart).toBeUndefined();
+});
+it("remembers the optional cart errand when returning to the market", () => {
+  const p = atPass();
+  p.road("market");
+  expect(p.state.adventure.road.result).toContain("竹签");
+
+  const q = session();
+  for (const a of ["thanks", "market", "talk", "accept"] as RoadAction[])
+    q.road(a);
+  q.send({ type: "supplies" });
+  q.road("deliver");
+  q.road("pass");
+  q.road("inspect");
+  q.road("market");
+  expect(q.state.adventure.road.result).not.toContain("竹签");
 });
 it("persists the seeded obstacle; rejected actions consume neither RNG nor command ids", () => {
   const p = atPass(42),

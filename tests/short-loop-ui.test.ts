@@ -70,6 +70,8 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   expect(host.textContent).toContain("报酬 灵石 6 · 心得 +1");
   expect(host.textContent).toContain("用途 ·");
   expect(host.textContent).toContain("小周天贯通");
+  expect(host.textContent).toContain("盘缠");
+  expect(host.textContent).not.toContain("不会把图角交给你");
   [...host.querySelectorAll<HTMLButtonElement>("button")]
     .find((b) => b.textContent?.includes("接下这桩"))!
     .click();
@@ -89,6 +91,7 @@ it("接下活计后按步提示选择，下一步把压力与工时摆在同一�
   expect(host.textContent).toContain("压力 0 / 5");
   expect(host.textContent).toContain("桂枝八钱");
   expect(host.textContent).toContain("省一月 · 压力 +2");
+  expect(host.textContent).toContain("垫付 灵石 1");
   expect(host.textContent).toContain("走完得 灵石 6 · 心得 +1");
   button("按前后文推断")!.click();
   await nextTick();
@@ -96,6 +99,28 @@ it("接下活计后按步提示选择，下一步把压力与工时摆在同一�
   button("交还这桩活计")!.click();
   await nextTick();
   expect(seen[1]).toEqual({ type: "shortLoop", action: "leave" });
+});
+
+it("疲累和接下活计时的初始压力在列表里写明", async () => {
+  const s = market();
+  s.shortLoops.fatigue = 2;
+  s.shortLoops.fatigueAt = s.month;
+  const { host } = mount(s);
+  expect(host.textContent).toContain("疲累 2 / 4");
+  expect(host.textContent).toContain("承接时压力 2");
+});
+
+it("记录不完整的进行中活计仍可交还，不会卡住", async () => {
+  const s = market();
+  s.shortLoops.work = { def: "ledger", step: 2, strain: 0 };
+  const seen: Intent[] = [];
+  const { host, button } = mount(s, (intent) => seen.push(intent));
+  expect(host.textContent).toContain("记录已不完整");
+  const leave = button("交还这桩活计");
+  expect(leave).toBeTruthy();
+  leave!.click();
+  await nextTick();
+  expect(seen).toEqual([{ type: "shortLoop", action: "leave" }]);
 });
 
 it("收工只回一句结果，其余经过折叠可展开", async () => {

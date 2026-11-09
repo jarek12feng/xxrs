@@ -1,0 +1,167 @@
+import { expect, it } from "vitest";
+import { SAVE_VERSION } from "../src/save-version";
+import {
+  dispatch,
+  migrateSave,
+  repairShortLoopSave,
+  roadError,
+  roadGoal,
+  validState,
+  type Intent,
+  type RoadAction,
+  type State,
+} from "../src/core";
+import { shortLoopQuote } from "../src/short-loop/rules";
+import { shortLoopView } from "../src/short-loop/view";
+import commissionSave from "./fixtures/road-market-commission.json";
+import cartSave from "./fixtures/road-market-cart-delivered.json";
+import herbsSave from "./fixtures/road-market-herbs-delivered.json";
+import verifySave from "./fixtures/road-market-verified.json";
+
+// Frozen saves were recorded by driving a normal new character through the
+// market in the built Electron app on 2026-11-09 (version 62). They keep the
+// real browser paths, including the cart callback after save/reload.
+const saves = {
+  commission: commissionSave as unknown as State,
+  cart: cartSave as unknown as State,
+  herbs: herbsSave as unknown as State,
+  verified: verifySave as unknown as State,
+};
+
+let n = 0;
+function send(s: State, intent: Intent) {
+  return dispatch(s, { ...intent, id: `fixture-${++n}` });
+}
+function road(s: State, action: RoadAction) {
+  return send(s, { type: "road", action });
+}
+
+it("冻结的坊市存档在版本 62 下通过校验且迁移无副作用", () => {
+  for (const [name, save] of Object.entries(saves)) {
+    expect(save.version, name).toBe(SAVE_VERSION);
+    expect(validState(save), name).toBe(true);
+    expect(migrateSave(save), name).toEqual(save);
+    expect(repairShortLoopSave(save), name).toBe(save);
+  }
+});
+
+it("委托中的冻结档给出可选护车与两条直接换图路线", () => {
+  const s = saves.commission;
+  expect(roadGoal(s)).toBe(
+    "备齐郁青的伤药，换回图角：可随药车走一趟渡口，另得一份盘缠与引路签；也可直接交四株灵草，或凭神识与心得辨药。",
+  );
+  expect(roadError(s, "deliver")).toBe("");
+  expect(roadError(s, "verify")).toBe("需要神识 6、心得 2；校药单也能长心得");
+  expect(shortLoopQuote(s, "accept:cart").error).toBe("");
+  expect(shortLoopView(s).here.map((job) => job.id)).toContain("cart");
+
+  const delivered = send(s, { type: "road", action: "deliver" });
+  expect(validState(delivered)).toBe(true);
+  expect(delivered.adventure.road.map).toBe(true);
+  expect(delivered.herbs).toBe(0);
+  expect(delivered.stones).toBe(s.stones);
+  expect(delivered.month).toBe(s.month);
+  expect(delivered.shortLoops.completed.cart).toBeUndefined();
+  expect(shortLoopView(delivered).here.map((job) => job.id)).toEqual([
+    "ledger",
+    "sort",
+  ]);
+
+  const ready = structuredClone(s);
+  ready.sense = 6;
+  ready.study = 2;
+  const verified = send(ready, { type: "road", action: "verify" });
+  expect(validState(verified)).toBe(true);
+  expect(verified.adventure.road.map).toBe(true);
+  expect(verified.herbs).toBe(s.herbs);
+  expect(verified.stones).toBe(s.stones);
+  expect(verified.month).toBe(s.month);
+  expect(verified.shortLoops.completed.cart).toBeUndefined();
+});
+
+it("护车完成后保留竹签记录与盘缠，并在回到坊市时回响", () => {
+  const s = saves.cart;
+  expect(s.adventure.road.map).toBe(true);
+  expect(s.stones).toBe(saves.commission.stones + 10);
+  expect(s.herbs).toBe(0);
+  expect(s.shortLoops.completed.cart).toBe(1);
+  expect(s.shortLoops.availableAt.cart).toBe(2);
+  expect(s.shortLoops.last).toContain("竹签");
+
+  expect(roadGoal(s)).toBe("航图补全了。可以邀郁青同行，去青嶂关看看。");
+  expect(roadError(s, "deliver")).toBe("已拿到图角");
+  expect(roadError(s, "verify")).toBe("已拿到图角");
+  expect(shortLoopView(s).here.map((job) => job.id)).toEqual([
+    "ledger",
+    "sort",
+  ]);
+  expect(shortLoopQuote(s, "accept:cart").error).not.toBe("");
+  expect(road(s, "deliver")).toBe(s);
+  expect(road(s, "verify")).toBe(s);
+
+  const away = road(s, "pass");
+  expect(away.adventure.road.stage).toBe("pass");
+  const back = road(away, "market");
+  expect(back.month).toBe(s.month);
+  expect(back.stones).toBe(s.stones);
+  expect(back.herbs).toBe(s.herbs);
+  expect(back.adventure.road.result).toContain(
+    "郁青替你留着茶，问你山口的风是否还大。",
+  );
+  expect(back.adventure.road.result).toContain(
+    "他瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”",
+  );
+});
+
+it("直接交灵草的冻结档不伪造护车记录，也没有竹签回响", () => {
+  const s = saves.herbs;
+  expect(s.adventure.road.map).toBe(true);
+  expect(s.herbs).toBe(0);
+  expect(s.stones).toBe(saves.commission.stones);
+  expect(s.month).toBe(saves.commission.month);
+  expect(s.shortLoops.completed).toEqual({});
+  expect(s.shortLoops.availableAt.cart).toBeUndefined();
+  expect(roadGoal(s)).toBe("航图补全了。可以邀郁青同行，去青嶂关看看。");
+  expect(roadError(s, "deliver")).toBe("已拿到图角");
+  expect(roadError(s, "verify")).toBe("已拿到图角");
+  expect(shortLoopView(s).here.map((job) => job.id)).toEqual([
+    "ledger",
+    "sort",
+  ]);
+  expect(road(s, "deliver")).toBe(s);
+  expect(road(s, "verify")).toBe(s);
+
+  const back = road(road(s, "pass"), "market");
+  expect(back.adventure.road.result).toBe(
+    "郁青替你留着茶，问你山口的风是否还大。",
+  );
+  expect(back.adventure.road.result).not.toContain("竹签");
+});
+
+it("辨药完成的冻结档保留灵草与神识心得，也没有竹签回响", () => {
+  const s = saves.verified;
+  expect(s.adventure.road.map).toBe(true);
+  expect(s.herbs).toBe(4);
+  expect(s.sense).toBe(6);
+  expect(s.study).toBe(4);
+  expect(s.stones).toBe(saves.commission.stones);
+  expect(s.month).toBe(5);
+  expect(s.shortLoops.completed).toEqual({});
+  expect(roadGoal(s)).toBe("航图补全了。可以邀郁青同行，去青嶂关看看。");
+  expect(roadError(s, "deliver")).toBe("已拿到图角");
+  expect(roadError(s, "verify")).toBe("已拿到图角");
+  expect(shortLoopView(s).here.map((job) => job.id)).toEqual([
+    "ledger",
+    "sort",
+  ]);
+  expect(road(s, "deliver")).toBe(s);
+  expect(road(s, "verify")).toBe(s);
+
+  const back = road(road(s, "pass"), "market");
+  expect(back.stones).toBe(s.stones);
+  expect(back.herbs).toBe(s.herbs);
+  expect(back.adventure.road.result).toBe(
+    "郁青替你留着茶，问你山口的风是否还大。",
+  );
+  expect(back.adventure.road.result).not.toContain("竹签");
+});

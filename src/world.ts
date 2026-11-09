@@ -1,7 +1,7 @@
 import { freshEstateLife, validEstateLife, type EstateLife } from "./estate-life/state";
 import { runEstateLife, type EstateAction } from "./estate-life/rules";
 import { freshShortLoops, validShortLoops, type ShortLoops } from "./short-loop/state";
-import { loopIds } from "./short-loop/content";
+import { loopDefs } from "./short-loop/content";
 import { runShortLoop, type ShortLoopAction } from "./short-loop/rules";
 import { monthlyWorkIncome } from "./preparation-rates";
 import {freshQiCultivation,validQiCultivation} from './qi-cultivation/state';
@@ -1349,14 +1349,14 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   const s = x as State,
     j = s.journey;
   if (
     (x as { version: unknown }).version !== version ||
-    (version >= 61 && !validShortLoops(s.shortLoops, loopIds)) ||
+    (version >= 61 && !validShortLoops(s.shortLoops, loopDefs, version >= 62)) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
     (version >= 59 && (!validQiCultivation(s.qiJourney?.cultivation) || !Number.isInteger(s.qiJourney.trialProgress) || s.qiJourney.trialProgress<0 || s.qiJourney.trialProgress>4)) ||
     (version >= 57 && !validDeath(s)) ||
@@ -1476,9 +1476,60 @@ function validWorldState(
     })
   );
 }
+/**
+ * A saved job can outlive its definition: content may shorten a job, and
+ * older validators accepted any step index and pressure up to 99.
+ * Clearing that work keeps the rest of the save loadable; the board can offer
+ * the job again instead of trapping the player.
+ */
+export function repairShortLoopSave(x: State): State {
+  const sl = x?.shortLoops;
+  if (!sl || typeof sl !== "object") return x;
+  const work = sl.work;
+  const def = work ? loopDefs.find((d) => d.id === work.def) : undefined;
+  const stranded =
+    !!work &&
+    (!def ||
+      !Number.isSafeInteger(work.step) ||
+      work.step < 0 ||
+      work.step >= def.steps.length ||
+      !Number.isSafeInteger(work.strain) ||
+      work.strain < 0 ||
+      work.strain >= def.failedAt);
+  if (!stranded) return x;
+  const next = structuredClone(x);
+  next.shortLoops.work = null;
+  next.shortLoops.last = "这桩活计的记录已失效，已替你交还；可以重新接活。";
+  return next;
+}
 export function migrateSave(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=61)throw new Error('未知或损坏的存档，原档未修改。');
+  if(validState(x))return repairShortLoopSave(structuredClone(x));
+  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>SAVE_VERSION)
+    throw new Error('未知或损坏的存档，原档未修改。');
+  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version===SAVE_VERSION){
+    let repaired:State;
+    try{
+      repaired=repairShortLoopSave(structuredClone(x as State));
+    }catch{
+      throw new Error('未知或损坏的存档，原档未修改。');
+    }
+    if(validState(repaired))return repaired;
+    throw new Error('未知或损坏的存档，原档未修改。');
+  }
+  if(x && typeof x==='object' && 'version' in x && x.version===61){
+    let next:State;
+    try{
+      next=repairShortLoopSave(structuredClone(x as State));
+      // v61 predates short-loop fatigue; it starts rested at the current month.
+      next.shortLoops.fatigue=0;
+      next.shortLoops.fatigueAt=next.month;
+      next.version=SAVE_VERSION;
+    }catch{
+      throw new Error('旧存档损坏，原档未修改。');
+    }
+    if(!validState(next))throw new Error('旧存档损坏，原档未修改。');
+    return next;
+  }
   let next:State;
   if(x && typeof x==='object' && 'version' in x && x.version===60){
     if(!validWorldState(x,60))throw new Error('旧存档损坏，原档未修改。');
@@ -1493,6 +1544,7 @@ export function migrateSave(x:unknown):State {
   }
   next.shortLoops=freshShortLoops();
   next.version=SAVE_VERSION;
+  next=repairShortLoopSave(next);
   if(!validState(next))throw new Error('旧存档无法安全迁移，原档未修改。');
   return next;
 }

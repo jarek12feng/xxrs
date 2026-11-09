@@ -46,6 +46,10 @@ function gainText(
       <h3>坊市短差</h3>
       <small>做完一桩就能再走一桩；错了不补工钱，也不耽误修行。</small>
     </header>
+    <p class="loop-fatigue">
+      疲累 {{ view.fatigue }} / {{ view.fatigueMax }} ·
+      接下活计时计入初始压力；每过一月自愈 1 点，连续省月赶工会累积。
+    </p>
     <template v-if="view.active">
       <div class="loop-head">
         <strong>{{ view.active.title }}</strong>
@@ -67,10 +71,18 @@ function gainText(
           :disabled="busy"
           @click="send(`step:${option.id}` as ShortLoopAction)"
         >
-          <span>{{ option.label }}<small>{{ option.hint }}</small></span>
+          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · 垫付 {{ costText(option.cost) }}</template></small></span>
           <span aria-hidden="true">→</span>
         </button>
       </div>
+      <button class="loop-leave" :disabled="busy" @click="send('leave')">
+        交还这桩活计
+      </button>
+    </template>
+    <template v-else-if="view.stranded">
+      <p class="loop-empty">
+        这桩活计的记录已不完整，或它已不在当前的差事册上。你可以交还它，再重新接活。
+      </p>
       <button class="loop-leave" :disabled="busy" @click="send('leave')">
         交还这桩活计
       </button>
@@ -85,6 +97,7 @@ function gainText(
             <span>报酬 {{ gainText(job.reward, job.bonus) }}</span>
             <span v-if="job.months">承接耗时 {{ job.months }} 月</span>
             <span v-if="costText(job.cost)">垫付 {{ costText(job.cost) }}</span>
+            <span v-if="view.fatigue">承接时压力 {{ view.fatigue }}</span>
             <span
               >压力到 {{ job.failedAt }} 即失手{{
                 job.injuryOnFail ? "并受伤" : "，不发工钱"
@@ -212,6 +225,12 @@ function gainText(
 .loop-empty {
   margin: 0;
   color: #cfc3a6;
+}
+.loop-fatigue {
+  margin: 0;
+  color: #e2b3a0;
+  font-size: 12px;
+  line-height: 1.6;
 }
 .loop-purse {
   margin: 0;

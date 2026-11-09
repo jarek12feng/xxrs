@@ -164,11 +164,11 @@ export function roadGoal(s: State): string {
       ? "认识地图摊的郁青，打听缺角。"
       : !r.commission
         ? "决定是否帮郁青备齐山口伤药，换取图角。"
-        : !s.shortLoops.completed.cart
-          ? "随坊市的药车走一趟渡口，把引路签带回来；郁青才会把图角交给你。"
-          : !r.map
+        : !r.map
+          ? s.shortLoops.completed.cart
             ? "伤药委托尚未完成：可交四株灵草，也可凭神识与心得辨出毒叶。"
-            : "航图补全了。可以邀郁青同行，去青嶂关看看。";
+            : "备齐郁青的伤药，换回图角：可随药车走一趟渡口，另得一份盘缠与引路签；也可直接交四株灵草，或凭神识与心得辨药。"
+          : "航图补全了。可以邀郁青同行，去青嶂关看看。";
   if (r.stage === "beyond")
     return r.surveyed
       ? "沿熟悉的归路重访旅亭，或展开山河见闻，继续追寻未完的故事。"
@@ -300,8 +300,6 @@ export function roadError(s: State, action: RoadAction): string {
     return r.commission ? "已接下委托" : "先与郁青交谈";
   if (["deliver", "verify"].includes(action)) {
     if (!r.commission || r.map) return r.map ? "已拿到图角" : "先接下委托";
-    if (!s.shortLoops.completed.cart)
-      return "先随药车走一趟渡口，把引路签带回来";
     if (action === "deliver" && s.herbs < 4)
       return "需要灵草 4；可在此购药，或自行寻药采撷";
     if (action === "verify" && (s.sense < 6 || s.study < 2))
@@ -381,6 +379,9 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       if (r.discoveries.includes("names"))
         r.result =
           "你把路簿中的旧名字告诉郁青。他沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。";
+      if (r.map && s.shortLoops.completed.cart)
+        r.result +=
+          " 他瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”";
       break;
     case "talk":
       r.met = true;
@@ -390,7 +391,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "accept":
       r.commission = true;
       r.result =
-        "你答应帮忙。郁青却不急着交图：“山口只认渡口发的引路签。你先随那趟药车走一趟，把签带回来。” 伤药可以交四株灵草，也可以凭神识与辨药心得把混入的毒叶挑出来；两条路都能换得图角，不必重复做。";
+        "你答应帮忙。郁青把图角按在桌上：“山口认渡口发的引路签，不过我更认实打实备来的药。随药车走一趟，能取签，也有一份盘缠；伤药还是要交四株灵草，或凭神识与辨药心得挑出毒叶。不走这趟车，这两条路也一样算数。护车多挣一份，也多担一分风险。”";
       break;
     case "deliver":
       s.herbs -= 4;

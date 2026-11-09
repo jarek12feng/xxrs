@@ -13,6 +13,10 @@ import {
   type LoopDef,
   type LoopOption,
 } from "./content";
+import {
+  currentFatigue,
+  SHORT_LOOP_FATIGUE_MAX,
+} from "./state";
 export type ShortLoopAction =
   | `accept:${string}`
   | `step:${string}`
@@ -97,17 +101,31 @@ export function runShortLoop(
     s.seen = [...input.seen, id].slice(-512);
     return s;
   };
-  if (elapsed.stopped && q.months > 0)
+  if (elapsed.stopped && q.months > 0) {
+    const w = s.shortLoops.work;
+    if (w) {
+      w.strain = Math.max(0, w.strain - elapsed.elapsed);
+      s.shortLoops.fatigue = w.strain;
+      s.shortLoops.fatigueAt = s.month;
+    }
     return note("活计被眼前的事打断：年月已记入寿元，这单仍等你回来续做。");
+  }
   if (settleResources(s, q.cost).error) return input;
   const loop = s.shortLoops;
   if (action === "leave") {
+    if (loop.work) {
+      loop.fatigue = loop.work.strain;
+      loop.fatigueAt = s.month;
+    }
     loop.work = null;
     return note("你把没做完的活计交还回去，不领工钱，日后还可再来。");
   }
   const def = q.def!;
   if (action.startsWith("accept:")) {
-    loop.work = { def: def.id, step: 0, strain: 0 };
+    const fatigue = currentFatigue(s);
+    loop.fatigue = fatigue;
+    loop.fatigueAt = s.month;
+    loop.work = { def: def.id, step: 0, strain: fatigue };
     return note(def.brief);
   }
   const work = loop.work!;
@@ -115,9 +133,17 @@ export function runShortLoop(
   work.strain += option.strain ?? 0;
   if (work.strain >= def.failedAt) {
     loop.work = null;
+    loop.fatigue = Math.max(
+      0,
+      Math.min(SHORT_LOOP_FATIGUE_MAX, work.strain - elapsed.elapsed),
+    );
+    loop.fatigueAt = s.month;
     if (def.injuryOnFail) s.injury = Math.min(6, s.injury + 1);
     return note(def.failed + (def.injuryOnFail ? " 伤势+1。" : ""));
   }
+  work.strain = Math.max(0, work.strain - elapsed.elapsed);
+  loop.fatigue = work.strain;
+  loop.fatigueAt = s.month;
   work.step += 1;
   if (work.step < def.steps.length) return note(option.line);
   if (settleResources(s, {}, def.reward).error) return input;

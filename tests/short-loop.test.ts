@@ -1,8 +1,20 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
-import { dispatch, migrateSave, validState, type State } from "../src/core";
+import {
+  dispatch,
+  migrateSave,
+  repairShortLoopSave,
+  roadGoal,
+  validState,
+  type State,
+} from "../src/core";
 import { SAVE_VERSION } from "../src/save-version";
-import { freshShortLoops, validShortLoops } from "../src/short-loop/state";
+import {
+  currentFatigue,
+  freshShortLoops,
+  SHORT_LOOP_FATIGUE_MAX,
+  validShortLoops,
+} from "../src/short-loop/state";
 import { shortLoopQuote, runShortLoop } from "../src/short-loop/rules";
 import { loopDefs } from "../src/short-loop/content";
 import { shortLoopView } from "../src/short-loop/view";
@@ -10,6 +22,24 @@ const ids = loopDefs.map((d) => d.id);
 let n = 0;
 const send = (s: State, action: Parameters<typeof runShortLoop>[1]) =>
   dispatch(s, { id: `loop-${++n}`, type: "shortLoop", action });
+/** A current save rewound to the v61 layout, which predates short-loop fatigue. */
+function v61(s: State): State {
+  const old = structuredClone(s) as unknown as {
+    version: number;
+    shortLoops: {
+      completed: Record<string, number>;
+      availableAt: Record<string, number>;
+      work: State["shortLoops"]["work"];
+      last: string;
+      fatigue?: number;
+      fatigueAt?: number;
+    };
+  };
+  old.version = 61;
+  delete old.shortLoops.fatigue;
+  delete old.shortLoops.fatigueAt;
+  return old as unknown as State;
+}
 function market() {
   const s = createGame("坊市短工", "wood", 42, "insightful", "male");
   Object.assign(s.adventure, {
@@ -44,15 +74,18 @@ it("接一桩、走完两步、领报酬，活计随即可以再接", () => {
   expect(shortLoopQuote(done, "accept:ledger").error).toBe("");
   expect(validState(done)).toBe(true);
 });
-it("冒险那一步省掉一月，稳妥一路多花一月；心得至多补到四点", () => {
+it("冒险那一步省掉一月，稳妥一路多花一月；省月要先垫灵石，心得至多补到四点", () => {
   const start = market();
   const took = send(start, "accept:ledger");
   const fast = send(took, "step:ledger:guess");
   expect(fast.month).toBe(took.month);
+  expect(fast.stones).toBe(took.stones - 1);
   expect(fast.shortLoops.work?.strain).toBe(2);
+  expect(fast.shortLoops.fatigue).toBe(2);
   const done = send(fast, "step:ledger:omit");
   expect(done.month).toBe(start.month + 1);
-  expect(done.stones).toBe(took.stones + 6);
+  expect(done.stones).toBe(took.stones + 5);
+  expect(done.shortLoops.fatigue).toBe(1);
   const capped = market();
   capped.study = 4;
   let s = send(capped, "accept:ledger");
@@ -61,13 +94,61 @@ it("冒险那一步省掉一月，稳妥一路多花一月；心得至多补到�
   expect(s.study).toBe(4);
   expect(s.stones).toBe(capped.stones + 6);
 });
+it("疲累会带进下一桩活计，闲置的月份每月自愈一点", () => {
+  const start = market();
+  let s = send(start, "accept:ledger");
+  s = send(s, "step:ledger:guess");
+  s = send(s, "leave");
+  expect(s.shortLoops.work).toBeNull();
+  expect(s.shortLoops.fatigue).toBe(2);
+  expect(s.shortLoops.fatigueAt).toBe(s.month);
+  expect(send(s, "accept:ledger").shortLoops.work?.strain).toBe(2);
+  const rested = structuredClone(s);
+  rested.month += 1;
+  expect(currentFatigue(rested)).toBe(1);
+  expect(send(rested, "accept:ledger").shortLoops.work?.strain).toBe(1);
+  rested.month += 4;
+  expect(currentFatigue(rested)).toBe(0);
+});
+it("疲累高时赶工会失手，失手后封顶，稳妥做工逐月卸压", () => {
+  const s = market();
+  s.shortLoops.fatigue = 3;
+  s.shortLoops.fatigueAt = s.month;
+  const took = send(s, "accept:ledger");
+  expect(took.shortLoops.work?.strain).toBe(3);
+  const failed = send(took, "step:ledger:guess");
+  expect(failed.shortLoops.work).toBeNull();
+  expect(failed.shortLoops.completed.ledger ?? 0).toBe(0);
+  expect(failed.shortLoops.fatigue).toBe(SHORT_LOOP_FATIGUE_MAX);
+  const rested = structuredClone(failed);
+  rested.month += 2;
+  expect(currentFatigue(rested)).toBe(2);
+  const next = send(rested, "accept:ledger");
+  expect(next.shortLoops.work?.strain).toBe(2);
+  const calmed = send(next, "step:ledger:source");
+  expect(calmed.shortLoops.fatigue).toBe(1);
+  expect(calmed.shortLoops.fatigueAt).toBe(calmed.month);
+});
+it("灵石不足时省月选项不能开始，稳妥步骤仍可走", () => {
+  const s = market();
+  s.stones = 0;
+  const took = send(s, "accept:ledger");
+  const quote = shortLoopQuote(took, "step:ledger:guess");
+  expect(quote.cost.stones).toBe(1);
+  expect(quote.error).toContain("灵石 1");
+  const blocked = send(took, "step:ledger:guess");
+  expect(blocked).toBe(took);
+  const safe = send(took, "step:ledger:source");
+  expect(safe.shortLoops.work?.step).toBe(1);
+  expect(safe.stones).toBe(0);
+});
 it("护车失手不发工钱且带伤，账房失手不添伤势", () => {
   const start = market();
   let s = send(start, "accept:cart");
   s = send(s, "step:cart:rush");
   s = send(s, "step:cart:squeeze");
   expect(s.shortLoops.work).toBeNull();
-  expect(s.stones).toBe(start.stones);
+  expect(s.stones).toBe(start.stones - 2);
   expect(s.injury).toBe(start.injury + 1);
   expect(s.shortLoops.last).toContain("伤势+1");
   let desk = send(market(), "accept:ledger");
@@ -83,7 +164,7 @@ it("压力到五就失手：不发报酬、不留活计，也不改已完成次�
   s = send(s, "step:ledger:fill");
   expect(s.shortLoops.work).toBeNull();
   expect(s.shortLoops.completed.ledger ?? 0).toBe(0);
-  expect(s.stones).toBe(before);
+  expect(s.stones).toBe(before - 1);
   expect(s.shortLoops.last).toContain("对不上");
 });
 it("不在坊市、手头有活、选错步骤都会给出可见原因", () => {
@@ -99,7 +180,7 @@ it("不在坊市、手头有活、选错步骤都会给出可见原因", () => {
   cooling.shortLoops.work = null;
   expect(shortLoopQuote(cooling, "accept:ledger").error).toContain("第");
 });
-it("护车是郁青委托里的必经一段：未接委托只列不接，接下才派得出", () => {
+it("护车是郁青委托期间的可选短差：未接委托只列不接，接下才派得出", () => {
   const before = market();
   before.adventure.road.commission = false;
   expect(shortLoopQuote(before, "accept:cart").error).toContain("委托");
@@ -107,6 +188,18 @@ it("护车是郁青委托里的必经一段：未接委托只列不接，接下�
     shortLoopView(before).here.find((job) => job.id === "cart")?.locked,
   ).toContain("委托");
   expect(shortLoopQuote(market(), "accept:cart").error).toBe("");
+});
+
+it("坊市目标把护车写成可选盘缠，不是图角前置；拿到图角后护车收起", () => {
+  const s = market();
+  expect(roadGoal(s)).toContain("盘缠");
+  expect(roadGoal(s)).toContain("四株灵草");
+  expect(roadGoal(s)).not.toContain("才会把图角");
+  s.adventure.road.map = true;
+  expect(shortLoopView(s).here.map((job) => job.id)).toEqual([
+    "ledger",
+    "sort",
+  ]);
 });
 it("交还活计不领工钱，也不占用手头", () => {
   const took = send(market(), "accept:cart");
@@ -126,7 +219,7 @@ it("同一命令不重放，视图只读不改状态", () => {
   expect(view.here.map((j) => j.id)).toEqual(ids);
   expect(JSON.stringify(s)).toBe(before);
 });
-it("v60 旧档迁到 v61 时补上空的短差记录，原有进度不变", () => {
+it("v60 旧档迁到当前版本时补上空的短差记录，原有进度不变", () => {
   const old = { ...market(), version: 60 } as unknown as State;
   delete (old as unknown as Record<string, unknown>).shortLoops;
   const next = migrateSave(old);
@@ -138,9 +231,87 @@ it("v60 旧档迁到 v61 时补上空的短差记录，原有进度不变", () =
     migrateSave({ ...market(), shortLoops: { work: null } }),
   ).toThrow();
 });
-it("存档校验拒绝不认识或越界的短差记录", () => {
-  expect(validShortLoops(freshShortLoops(), ids)).toBe(true);
-  expect(validShortLoops({ ...freshShortLoops(), work: { def: "nope", step: 0, strain: 0 } }, ids)).toBe(false);
-  expect(validShortLoops({ ...freshShortLoops(), work: { def: "ledger", step: -1, strain: 0 } }, ids)).toBe(false);
-  expect(validShortLoops({ ...freshShortLoops(), completed: { ledger: -1 } }, ids)).toBe(false);
+it("存档校验拒绝不认识、越界或缺失疲累字段的短差记录", () => {
+  expect(validShortLoops(freshShortLoops(), loopDefs)).toBe(true);
+  expect(validShortLoops({ ...freshShortLoops(), work: { def: "nope", step: 0, strain: 0 } }, loopDefs)).toBe(false);
+  expect(validShortLoops({ ...freshShortLoops(), work: { def: "ledger", step: -1, strain: 0 } }, loopDefs)).toBe(false);
+  expect(validShortLoops({ ...freshShortLoops(), completed: { ledger: -1 } }, loopDefs)).toBe(false);
+  expect(validShortLoops({ ...freshShortLoops(), fatigue: -1 }, loopDefs)).toBe(false);
+  expect(validShortLoops({ ...freshShortLoops(), fatigue: SHORT_LOOP_FATIGUE_MAX + 1 }, loopDefs)).toBe(false);
+  expect(validShortLoops({ ...freshShortLoops(), fatigueAt: -1 }, loopDefs)).toBe(false);
+  const missing = { ...freshShortLoops() } as Record<string, unknown>;
+  delete missing.fatigue;
+  expect(validShortLoops(missing, loopDefs)).toBe(false);
+  expect(validShortLoops(missing, loopDefs, false)).toBe(false);
+  delete missing.fatigueAt;
+  expect(validShortLoops(missing, loopDefs, false)).toBe(true);
+});
+it("进行中的步骤必须落在差事步骤内，压力必须仍在失手线以下", () => {
+  const at = (step: number, strain: number) => ({
+    ...freshShortLoops(),
+    work: { def: "ledger", step, strain },
+  });
+  expect(validShortLoops(at(1, 4), loopDefs)).toBe(true);
+  expect(validShortLoops(at(2, 0), loopDefs)).toBe(false);
+  expect(validShortLoops(at(99, 0), loopDefs)).toBe(false);
+  expect(validShortLoops(at(1, 5), loopDefs)).toBe(false);
+});
+it("v60 已拿图角的旧档不补造护车凭据，目标仍指向补全航图", () => {
+  const old = { ...market(), version: 60 } as unknown as State;
+  old.adventure.road.map = true;
+  delete (old as unknown as Record<string, unknown>).shortLoops;
+  const next = migrateSave(old);
+  expect(next.version).toBe(SAVE_VERSION);
+  expect(next.shortLoops.completed.cart).toBeUndefined();
+  expect(roadGoal(next)).toContain("航图补全");
+  expect(roadGoal(next)).not.toContain("药车");
+  expect(validState(next)).toBe(true);
+});
+it("旧档读取时不补造护车凭据，也不改原对象", () => {
+  const s = market();
+  s.adventure.road.map = true;
+  expect(s.shortLoops.completed.cart).toBeUndefined();
+  expect(roadGoal(s)).toContain("航图补全");
+  expect(roadGoal(s)).not.toContain("药车");
+  expect(repairShortLoopSave(s)).toBe(s);
+  expect(s.shortLoops.completed.cart).toBeUndefined();
+});
+it("当前版本中无法继续的活计在读取时交还，不让整档无法加载", () => {
+  for (const work of [
+    { def: "ledger", step: 2, strain: 0 },
+    { def: "ledger", step: 0, strain: 5 },
+    { def: "removed", step: 0, strain: 0 },
+  ]) {
+    const s = market();
+    s.shortLoops.work = work;
+    expect(validState(s)).toBe(false);
+    const next = migrateSave(s);
+    expect(next.shortLoops.work).toBe(null);
+    expect(next.shortLoops.last).toContain("已替你交还");
+    expect(validState(next)).toBe(true);
+    expect(s.shortLoops.work).toEqual(work);
+  }
+});
+it("v61 旧档迁到当前版本时补上疲累字段，短差进度不变", () => {
+  const s = market();
+  s.shortLoops.completed.ledger = 2;
+  s.shortLoops.availableAt.ledger = s.month + 3;
+  const old = v61(s);
+  const next = migrateSave(old);
+  expect(next.version).toBe(SAVE_VERSION);
+  expect(next.shortLoops.fatigue).toBe(0);
+  expect(next.shortLoops.fatigueAt).toBe(next.month);
+  expect(next.shortLoops.completed.ledger).toBe(2);
+  expect(next.shortLoops.availableAt.ledger).toBe(s.month + 3);
+  expect(validState(next)).toBe(true);
+});
+it("v61 里无法继续的活计在迁移时交还并补上疲累字段", () => {
+  const old = v61(market());
+  old.shortLoops.work = { def: "ledger", step: 2, strain: 0 };
+  const next = migrateSave(old);
+  expect(next.shortLoops.work).toBe(null);
+  expect(next.shortLoops.last).toContain("已替你交还");
+  expect(next.shortLoops.fatigue).toBe(0);
+  expect(next.shortLoops.fatigueAt).toBe(next.month);
+  expect(validState(next)).toBe(true);
 });

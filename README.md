@@ -4,7 +4,7 @@
 
 **当前本地可玩范围：药乡入道、炼气、筑基、金丹至圆满，以及凝婴、出关大典和元婴首次护渡。元婴长期成长与灵界尚未开放。**
 
-更新日期：2026-11-06。应用版本 `0.15.0`，规则存档版本 `60`。这是持续开发的试玩项目；本地实现、自动测试、真实试玩和发行验收分别记录。
+更新日期：2026-11-09。应用版本 `0.15.0`，规则存档版本 `62`。这是持续开发的试玩项目；本地实现、自动测试、真实试玩和发行验收分别记录。
 
 - [项目最新情况与后续重点](docs/project-status.md)
 - [主线总纲](docs/mainline.md) · [世界观与剧情目录](docs/narrative/README.md)
@@ -18,13 +18,14 @@
 - **成长所得有用途**：沉井传承、分念诀、栖尘戒、灵器重铸、法宝温养与出战能力用于后续挑战；复杂提示默认折叠，成本、风险和硬性条件保持可见。
 - **人物与世界延续**：苏婉宁相识、同行、分别、重逢与双向接应；恋爱与结契自愿。传讯、拍卖会期、少量人物独立里程碑、旧地回应与周期遗迹已接入。
 - **自主准备生活**：晴川药庄可制药、护运、合作求教或直接购买；所学封药手法用于两类合作。物资可用于自炼护寒、雪线取髓及返庄补给，不增加晋升前置。
+- **坊市短差**：可接代校药单、分拣潮药与护车到渡口三桩短活；前两桩补心得与灵草，护车是可选的高收益取签/盘缠路线，不再卡图角。耗时、垫付与失手压力在承接前可见，稳妥多花月，省月要垫灵石并累积跨活计的疲累，疲累每过一月自愈一点。
 - **有代价的挑战**：普通试炼可伤退恢复；部分危险秘境和正式天劫有明确致命风险、招式预警与撤离选择。
 
 以上是有限场景与规则的实际接入，不是全世界 NPC 自动模拟或完整开放世界。场景行走、动作与音效已有覆盖，尚非全角色、全关卡逐帧演出。
 
 ## 启动与验证
 
-技术栈：Vue 3、TypeScript、Pinia、Vite；部分二维场景使用 Phaser，桌面包装使用 Electron。需要 Node.js 22.12+ 或 24.x。
+技术栈：Vue 3、TypeScript、Pinia、Vite；部分二维场景使用 Phaser，桌面包装使用 Electron。需要 Node.js 22 LTS（22.12+）；版本以 `.nvmrc` 为准，CI 与本地使用同一版本。
 
 ```sh
 npm ci
@@ -40,13 +41,15 @@ npm run build
 git diff --check
 ```
 
-完整回归中的长路线测试可能超过默认超时。近期完整验证使用：
+完整回归中的长路线测试需要项目配置的较长预算（`testTimeout: 180000`）。不要再用 CLI 把它覆盖成更短的值；近期完整验证使用：
 
 ```sh
-npm test -- --maxWorkers=2 --testTimeout=15000
+npm test -- --maxWorkers=2
 ```
 
-最近一次有记录的全量结果为 **246 个测试文件、1594 项通过**，构建通过并保留大包体警告。该结果对应 2026-11-06 工作区快照，不代表其后每次修改都自动完成验证；详情与实际浏览器范围见 [项目状态](docs/project-status.md#验证状态)。
+PR 与 `main` 的 push 会自动运行类型检查、全量测试和构建（`.github/workflows/ci.yml`）；Windows 安装与启动冒烟仍放在候选发布阶段的手动流程。
+
+最近一次有记录的全量结果为 **255 个测试文件、1654 项通过**，类型检查与生产构建通过，构建保留大包体警告。该结果对应 2026-11-09 工作区快照，包含坊市图角三条路线的真实 Electron 烟测与四个冻结存档夹具；不代表其后每次修改都自动完成验证，详情与实际浏览器范围见 [项目状态](docs/project-status.md#验证状态)。
 
 ## 存档与本地运行
 
@@ -70,7 +73,7 @@ npm run package:playtest
 
 ## 开发接手
 
-先读 [AGENTS.md](AGENTS.md)、[项目状态](docs/project-status.md)、[主线总纲](docs/mainline.md)，再按任务阅读 [成长循环](docs/progression-loop-contract.md)、[场景与时间](docs/scene-and-time-contract.md) 和对应专题实施记录。
+先读 [AGENTS.md](AGENTS.md)、[项目状态](docs/project-status.md)、[主线总纲](docs/mainline.md)，再按任务阅读 [成长循环](docs/progression-loop-contract.md)、[场景与时间](docs/scene-and-time-contract.md) 和对应专题实施记录；带日期的实施与验证记录见 [开发日志](docs/agent-log.md)。
 
 | 位置 | 职责 |
 | --- | --- |
@@ -78,6 +81,7 @@ npm run package:playtest
 | `src/world.ts`、`src/chapter.ts` | 状态与命令整合、校验和迁移；新业务优先放入领域模块 |
 | `src/qi-journey/`、`src/foundation-journey/`、`src/golden-story/`、`src/nascent-soul/` | 分阶段成长与剧情 |
 | `src/equipment/`、`src/workshop/`、`src/spirit/`、`src/estate-life/` | 装备、制作、炼神与药庄合作 |
+| `src/short-loop/` | 坊市短差的规则、内容表与现场面板 |
 | `src/wayfaring/`、`src/correspondence/`、`src/world-evolution/`、`src/world-events/` | 旅行、通信、日程与事实投影 |
 | `src/presentation/actor-action/`、`src/scene2d/` | 共享行动表现、场景与渲染适配 |
 | `src/save.ts`、`src/save-version.ts` | 本地保存及版本保护 |
