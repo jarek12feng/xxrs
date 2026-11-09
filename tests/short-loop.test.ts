@@ -110,6 +110,34 @@ it("疲累会带进下一桩活计，闲置的月份每月自愈一点", () => {
   rested.month += 4;
   expect(currentFatigue(rested)).toBe(0);
 });
+it("暂放差事跨月后疲累与压力同步自愈，续做按恢复后的压力判定", () => {
+  let s = send(market(), "accept:ledger");
+  s = send(s, "step:ledger:guess");
+  expect(s.shortLoops.work).toEqual({ def: "ledger", step: 1, strain: 2 });
+  const rested = structuredClone(s);
+  rested.month += 2;
+  expect(currentFatigue(rested)).toBe(0);
+  const view = shortLoopView(rested);
+  expect(view.fatigue).toBe(0);
+  expect(view.active?.strain).toBe(0);
+
+  const continued = send(rested, "step:ledger:fill");
+  expect(continued.shortLoops.completed.ledger).toBe(1);
+  expect(continued.shortLoops.work).toBeNull();
+  expect(continued.shortLoops.fatigue).toBe(3);
+  expect(continued.shortLoops.fatigueAt).toBe(rested.month);
+});
+it("暂放后交还按当月恢复值留下疲累，不把旧压力带回", () => {
+  let s = send(market(), "accept:ledger");
+  s = send(s, "step:ledger:guess");
+  const rested = structuredClone(s);
+  rested.month += 2;
+  const left = send(rested, "leave");
+  expect(left.shortLoops.work).toBeNull();
+  expect(left.shortLoops.fatigue).toBe(0);
+  expect(left.shortLoops.fatigueAt).toBe(rested.month);
+  expect(send(left, "accept:ledger").shortLoops.work?.strain).toBe(0);
+});
 it("疲累高时赶工会失手，失手后封顶，稳妥做工逐月卸压", () => {
   const s = market();
   s.shortLoops.fatigue = 3;

@@ -110,6 +110,24 @@ it("疲累和接下活计时的初始压力在列表里写明", async () => {
   expect(host.textContent).toContain("承接时压力 2");
 });
 
+it("暂放差事跨月后，压力显示随疲累一起回落", async () => {
+  let s = dispatch(market(), {
+    id: "ui-rest-take",
+    type: "shortLoop",
+    action: "accept:ledger",
+  });
+  s = dispatch(s, {
+    id: "ui-rest-step",
+    type: "shortLoop",
+    action: "step:ledger:guess",
+  });
+  expect(s.shortLoops.work?.strain).toBe(2);
+  s.month += 2;
+  const { host } = mount(s);
+  expect(host.textContent).toContain("疲累 0 / 4");
+  expect(host.textContent).toContain("压力 0 / 5");
+});
+
 it("记录不完整的进行中活计仍可交还，不会卡住", async () => {
   const s = market();
   s.shortLoops.work = { def: "ledger", step: 2, strain: 0 };

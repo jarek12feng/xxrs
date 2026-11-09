@@ -89,6 +89,15 @@ export function runShortLoop(
   const q = shortLoopQuote(input, action);
   if (q.error) return input;
   let s = structuredClone(input);
+  // Months spent away from an open job heal its pressure too. Settle before
+  // the action's own months pass, then use the settled value for failure,
+  // continuation and hand-back alike.
+  if (s.shortLoops.work) {
+    const strain = currentFatigue(s);
+    s.shortLoops.work.strain = strain;
+    s.shortLoops.fatigue = strain;
+    s.shortLoops.fatigueAt = s.month;
+  }
   const elapsed = advanceMonths(s, q.months, {
     tick,
     interrupt: activityInterruption,

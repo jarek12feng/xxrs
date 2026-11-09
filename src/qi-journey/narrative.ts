@@ -143,7 +143,7 @@ export function qiNarrativeGoal(s: State) {
     return "旧药床安静下来，药液中的杂气仍未化开。";
   if (n.phase === "challenge")
     return "药气沿旧阵翻涌；看清每一合来势，守住气息。";
-  return "凝元前须亲自处理杂气。旧药阵仍在运转，同行方式与行前准备由你决定。";
+  return "旧药阵仍在运转，杂絮未清。既然来了，就亲手处理杂气；同行方式与行前准备由你决定。";
 }
 function requirement(s: State, a: QiNarrativeAction) {
   const n = s.qiJourney.narrative;

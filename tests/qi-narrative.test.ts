@@ -92,17 +92,23 @@ describe("石涧核心历练", () => {
       }
     },
   );
-  it("不是进入、读札记或付钱即可替代凝元历练", () => {
-    let s = fixture();
-    expect(qiError(s, "enter:array")).toContain("石涧");
-    s.qiJourney.essence = true;
-    expect(qiError(s, "artisan")).toContain("石涧");
-    s.qiJourney.essence = false;
-    s = send(s, "cave:depart");
-    expect(qiCaveComplete(s)).toBe(false);
-    expect(qiError(s, "cave:notes:share")).not.toBe("");
-    expect(qiError(s, "cave:apply")).not.toBe("");
-    expect(qiError(s, "enter:array")).not.toBe("");
+  it("石涧药窟是可选的凝元准备：跳过也能取材料，进入后仍须完成实战、处置与应用", () => {
+    const s = fixture();
+    expect(qiError(s, "enter:array")).toBe("");
+    const entered = dispatch(s, {
+      type: "qiJourney",
+      action: "enter:array",
+      id: "optional-cave",
+    });
+    expect(entered.qiJourney.node).toBe(1);
+    const withEssence = structuredClone(s);
+    withEssence.qiJourney.essence = true;
+    expect(qiError(withEssence, "artisan")).toBe("");
+    const inside = send(s, "cave:depart");
+    expect(qiCaveComplete(inside)).toBe(false);
+    expect(qiError(inside, "cave:notes:share")).not.toBe("");
+    expect(qiError(inside, "cave:apply")).not.toBe("");
+    expect(qiError(inside, "enter:array")).toContain("先结束药窟");
   });
   it("败退保留解法和退路，不重复收费；可恢复重试", () => {
     let s = enter(fixture(), "body");

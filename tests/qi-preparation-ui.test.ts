@@ -43,6 +43,9 @@ it("shows three routes, keeps entry blocked and makes the first choices clickabl
   hotspot("山道与历练").click();
   await nextTick();
   expect(document.body.textContent).toContain("三条路线择一");
+  expect(document.body.textContent).toContain("现在缺什么");
+  expect(document.body.textContent).toContain("这条路让你擅长");
+  expect(document.body.textContent).toContain("尚未选择路线");
   const section = document.querySelector('[aria-label="晋升成长路线"]')!;
   const medicine = Array.from(section.querySelectorAll("details")).find((d) =>
     d.querySelector("summary")?.textContent?.includes("药谷修行"),
@@ -62,6 +65,7 @@ it("shows three routes, keeps entry blocked and makes the first choices clickabl
   await nextTick();
   expect(game.value.qiJourney.preparations[0]!.medicine).toBe(1);
   expect(medicine.textContent).toContain("1 / 3");
+  expect(document.body.textContent).toContain("药谷修行 1 / 3");
   (
     Array.from(medicine.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("辨兽踪"),

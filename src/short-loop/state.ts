@@ -23,13 +23,23 @@ export const freshShortLoops = (): ShortLoops => ({
   fatigueAt: 0,
   last: "",
 });
-/** Fatigue at the current month, without mutating the save. */
+/**
+ * Pressure still carried at the current month, without mutating the save.
+ * An open job's strain is the operative value; otherwise the stored cross-job
+ * fatigue is. Both settle at the same `fatigueAt`, so idle months heal either.
+ */
 export function currentFatigue(s: {
   month: number;
   shortLoops: ShortLoops;
 }): number {
   const sl = s.shortLoops;
-  const fatigue = Number.isSafeInteger(sl.fatigue) ? sl.fatigue : 0;
+  const work = sl.work;
+  const fatigue =
+    work && Number.isSafeInteger(work.strain)
+      ? work.strain
+      : Number.isSafeInteger(sl.fatigue)
+        ? sl.fatigue
+        : 0;
   const at = Number.isSafeInteger(sl.fatigueAt) ? sl.fatigueAt : s.month;
   return Math.max(
     0,

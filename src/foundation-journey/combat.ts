@@ -6,6 +6,7 @@ import { readiness, tacticalPreview } from "../combat/game";
 import type { Move, CombatAdjustment } from "../combat";
 import { expectedMove, tacticalAdjustment } from "./tactics";
 import { challenges } from "./content";
+import { qiRoutePower } from "../qi-journey/preparation";
 export function foundationCooperation(s: State, id: keyof typeof challenges) {
   const q = s.foundationJourney;
   return (
@@ -35,15 +36,17 @@ export function foundationBattleReadiness(
 }
 export function foundationPower(s: State) {
   const base = readiness(s),
-    tier = Math.floor(s.foundationJourney.cultivation / 100);
+    tier = Math.floor(s.foundationJourney.cultivation / 100),
+    route = qiRoutePower(s);
   return {
-    hp: base.hp + tier * 4,
-    damage: base.damage + tier,
+    hp: base.hp + tier * 4 + route.hp,
+    damage: base.damage + tier + route.damage,
     armor:
       base.armor +
       Math.floor(tier / 2) +
       (hasSteady(s.foundationJourney) ? 2 : 0) +
-      (s.foundationJourney.duel?.aid ? 2 : 0),
+      (s.foundationJourney.duel?.aid ? 2 : 0) +
+      route.armor,
   };
 }
 export function foundationExchange(s: State, move: Move) {

@@ -14,7 +14,7 @@ export function shortLoopView(s: State) {
           title: def.title,
           step: work.step,
           total: def.steps.length,
-          strain: work.strain,
+          strain: currentFatigue(s),
           failedAt: def.failedAt,
           prompt: step.prompt,
           options: step.options.map((o) => ({

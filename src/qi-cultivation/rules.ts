@@ -311,9 +311,9 @@ export function runCultivation(
     } else if (w.kind === "circulation") {
       p.middle = true;
       s.qi = Math.max(120, s.qi);
-      s.foundation = Math.min(24, s.foundation + 2);
+      s.foundation = Math.min(24, s.foundation + 4);
       text =
-        "小周天贯通，炼气中期已成！经脉能承载更长的行功，药谷、护送与辅器由此开放。根基+2。";
+        "小周天贯通，炼气中期已成！经脉能承载更长的行功，药谷、护送与辅器由此开放。根基+4。";
     } else if (w.kind === "herb") {
       p.roots++;
       text =

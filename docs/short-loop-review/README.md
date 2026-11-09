@@ -167,3 +167,12 @@ interface LoopDef {
 - **冻结夹具**：`tests/fixtures/road-market-commission.json`、`road-market-cart-delivered.json`、`road-market-herbs-delivered.json`、`road-market-verified.json` 保存上述四个真实状态（均为 v62）；`tests/road-market-fixtures.test.ts` 5 项断言 v62 校验/迁移无副作用、基线两条直接路线、护车记录与坊市回响、直接交草不伪造护车记录、辨药保留灵草与神识心得。
 - **验证**：坊市相关 4 个测试文件共 51 项、全量 255 文件 1654 项、`npm run typecheck`、生产构建与 `git diff --check` 通过（构建保留大包体警告）。
 - **边界**：这是本机真实 Electron 浏览器烟测，不是陌生玩家首 30 分钟试玩，也不是 Windows/Steam 打包或商店验收；未测不同窗口比例、音频、手柄与完整主线后续。它证明四条状态在真实界面可达且可重载，不能证明玩家会觉得三条路线值得比较。
+
+## 2026-11-09 疲累与进行中差事压力统一结算
+
+外部复现指出的问题成立：接代校药单后赶工，压力与疲累到 2；暂放差事去做别的事两个月，面板疲累按跨月恢复显示 0，但进行中的 `work.strain` 仍是 2；继续赶工仍按旧压力判定，若选择交还，疲累又从 0 回涨到 2。
+
+- **原因**：`shortLoopView` 的疲累显示调用 `currentFatigue`，会扣除 `month - fatigueAt`；但进行中压力、续做失手判定与交还结算直接读存档里的 `work.strain`，两个时间口径不一致。
+- **修复**：`currentFatigue` 在存在进行中活计时以 `work.strain` 为准，并同样按 `month - fatigueAt` 扣减；`shortLoopView.active.strain` 改用恢复后的值；`runShortLoop` 在推进本次年月前，先把进行中压力结算到当月，再用同一数值做失手判定、续做与交还。没有新增存档字段，`SAVE_VERSION` 仍为 62。
+- **回归**：`tests/short-loop.test.ts` 新增 2 项——暂放两月后压力/疲累同为 0，续做赶工按恢复值成功；交还留下恢复后的疲累，再接活不带旧压力。`tests/short-loop-ui.test.ts` 新增 1 项——面板同时显示“疲累 0 / 4”与“压力 0 / 5”。
+- **验证**：定向 4 个文件 54 项、全量 255 文件 1657 项、`npm run typecheck`、生产构建与 `git diff --check` 通过。另在本机 Electron 读档复跑：接代校药单并赶工后压力/疲累 2/4；研读两个月后同一面板显示疲累 0/4、压力 0/5；再赶工第二步成功，存档 `completed.ledger = 1`、疲累 3/4，console 为空。仍是开发机烟测，不是陌生玩家时长或 Windows/Steam 验收。

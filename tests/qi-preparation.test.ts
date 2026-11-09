@@ -3,13 +3,21 @@ import { SAVE_VERSION } from "../src/save-version";
 import { freshQiNarrative } from "../src/qi-journey/narrative-state";
 import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type Intent } from "../src/core";
+import { startBattle } from "../src/combat";
 import { foundationStep } from "../tools/foundation-playthrough";
 import {
   freshPreparation,
   preparationReady,
+  qiRoutePower,
   type PreparationRoute,
 } from "../src/qi-journey/preparation";
-import { qiError, qiPreview, qiEnemy, qiGoal } from "../src/qi-journey/rules";
+import {
+  qiError,
+  qiPreview,
+  qiEnemy,
+  qiGoal,
+  qiPower,
+} from "../src/qi-journey/rules";
 import { freshQiPeople } from "../src/qi-journey/people";
 it("凝元历练后缺少内府图时指向取图，不提前声称可进入内府", () => {
   const s = createGame("取图指引", "wood");
@@ -41,6 +49,7 @@ it.each(["medicine", "sect", "wander"] as const)(
           b = run(route, path, seed);
         expect(a.s).toEqual(b.s);
         expect(a.s.realm, JSON.stringify(a.trace.slice(-5))).toBe(1);
+        expect(a.s.foundation).toBeGreaterThanOrEqual(12);
         for (const p of a.s.qiJourney.preparations) {
           expect(p[route]).toBe(3);
           for (const other of ["medicine", "sect", "wander"] as const)
@@ -50,6 +59,63 @@ it.each(["medicine", "sect", "wander"] as const)(
       }
   },
 );
+it("completed routes leave a durable specialty in qi and later foundation power", () => {
+  const base = createGame("专长基准", "wood");
+  const s = structuredClone(base);
+  s.qiJourney.preparations[0]!.medicine = 3;
+  s.qiJourney.preparations[1]!.medicine = 3;
+  expect(qiRoutePower(s)).toEqual({
+    hp: 12,
+    armor: 0,
+    damage: 0,
+    medicine: 2,
+    sect: 0,
+    wander: 0,
+  });
+  expect(qiPower(s).hp).toBe(qiPower(base).hp + 12);
+  s.qiJourney.preparations[0]!.sect = 3;
+  expect(qiPower(s).armor).toBe(qiPower(base).armor + 1);
+  s.qiJourney.preparations[1]!.wander = 3;
+  expect(qiPower(s).damage).toBe(qiPower(base).damage + 1);
+});
+it("middle breakthrough and both gate rewards alone meet the foundation-12 requirement", () => {
+  const s = createGame("固本来源", "wood");
+  s.pending = null;
+  s.story.stage = "resolved";
+  s.story.choice = "self";
+  s.qiJourney.cultivation.middle = true;
+  s.foundation = 4;
+  s.qi = 120;
+  s.stones = 100;
+  s.herbs = 10;
+  s.study = 2;
+  const takeMaterial = (input: typeof s, id: string) => {
+    const ready = structuredClone(input);
+    ready.qiJourney.node = 3;
+    ready.qiJourney.route = "array";
+    ready.qiJourney.essence = false;
+    ready.qiJourney.duel = {
+      ...startBattle(100, 1),
+      enemy: 1,
+      effect: "none",
+    };
+    return dispatch(ready, { type: "qiJourney", action: "strike", id });
+  };
+  const first = dispatch(takeMaterial(s, "vault0"), {
+    type: "qiJourney",
+    action: "refine",
+    id: "refine0",
+  });
+  expect(first.qiJourney.gates).toBe(1);
+  expect(first.foundation).toBe(8);
+  const second = dispatch(takeMaterial(first, "vault1"), {
+    type: "qiJourney",
+    action: "refine",
+    id: "refine1",
+  });
+  expect(second.qiJourney.gates).toBe(2);
+  expect(second.foundation).toBe(12);
+});
 function ready() {
   let s = createGame("阶段夹具", "wood");
   for (let i = 0; i < 400; i++) {
@@ -164,7 +230,7 @@ it("battle victories are the only route completion and reward settlement", () =>
     });
   }
   expect(s.qiJourney.preparations[0]!.wander).toBe(3);
-  expect(s.stones).toBe(before + 8);
+  expect(s.stones).toBe(before + 10);
   expect(s.qiJourney.essence).toBe(false);
   expect(s.qiJourney.people.core).toBe(false);
   expect(

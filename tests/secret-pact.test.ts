@@ -146,10 +146,19 @@ it.each(["insist", "seize"] as const)(
     expect(pactView(p.state).relationship).toContain(
       choice === "insist" ? "作证" : "失信",
     );
-    const n = send(p.state, "settle");
+    // 夺法后结清需 24 灵石；这个夹具验证关系结果，不验证恰好穷到付不起，
+    // 所以不足时先做工补足（路线经济调低宗门奖励后，旧夹具会差 4 灵石）。
+    let settledFrom = p.state;
+    if (choice === "seize" && settledFrom.stones < 24) {
+      const funded = journeyPlayer(settledFrom);
+      while (funded.state.stones < 24)
+        funded.send({ type: "advance", activity: "work", months: 1 });
+      settledFrom = funded.state;
+    }
+    const n = send(settledFrom, "settle");
     expect(n.secretPact.settled).toBe(true);
     expect(n.secretPact.manual).toBe(true);
-    expect(n.stones).toBe(p.state.stones - (choice === "seize" ? 24 : 0));
+    expect(n.stones).toBe(settledFrom.stones - (choice === "seize" ? 24 : 0));
     expect(validState(n)).toBe(true);
     expect(
       dispatch(n, {

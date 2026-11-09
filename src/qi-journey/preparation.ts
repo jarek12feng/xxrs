@@ -16,24 +16,37 @@ export const preparationRoutes = {
     name: "药谷修行",
     steps: ["备护身药", "选路采药", "护药实战"],
     purpose: "许照岚带你识兽采药，再由你独自护住药篓。",
-    cost: "备药耗灵草 3；稳妥走水路另耗灵草 2，或凭神识 8 辨踪。",
-    reward: "完成得灵草 4；永久学会药谷正确守势减伤 2。",
+    cost: "备药耗灵草 2；稳妥走水路另耗灵草 2，或凭神识 8 辨踪。",
+    reward: "完成得灵草 4；练成药谷守势，气血上限永久 +6。",
   },
   sect: {
     name: "宗门试炼",
     steps: ["领护送差事", "安置药队", "护送考校"],
     purpose: "季衡把药队交给你。先备齐护送所需，再守住山口。",
     cost: "须入门、贡献 2；为药队包扎耗灵草 2，或凭剑意 4 开路并受伤 1。",
-    reward: "完成得灵石 12、贡献 2。",
+    reward: "完成得灵石 8、贡献 2；练成护送护甲，永久护甲 +1。",
   },
   wander: {
     name: "散修探索",
     steps: ["整备勘路", "破解外围禁制", "独闯古阵"],
     purpose: "自行筹资勘路，不依附宗门；到内府阶段可请裴铸讲解阵枢。",
-    cost: "勘路耗灵石 6、需心得 2；神识 8 辨阵，或耗灵石 8、承受伤势 1 强破。",
-    reward: "完成得灵石 8；永久学会内府正确辨影减伤 2。",
+    cost: "勘路耗灵石 4、需心得 2；神识 8 辨阵，或耗灵石 8、承受伤势 1 强破。",
+    reward: "完成得灵石 10；练成内府辨影，永久伤害 +1。",
   },
 } as const;
+/** Completed routes are durable choices; specialty is derived, not a new save field. */
+export function qiRouteCount(s: State, route: PreparationRoute) {
+  return s.qiJourney.preparations.reduce(
+    (n, p) => n + (p[route] === 3 ? 1 : 0),
+    0,
+  );
+}
+export function qiRoutePower(s: State) {
+  const medicine = qiRouteCount(s, "medicine"),
+    sect = qiRouteCount(s, "sect"),
+    wander = qiRouteCount(s, "wander");
+  return { hp: medicine * 6, armor: sect, damage: wander, medicine, sect, wander };
+}
 export function preparationReady(s: State) {
   return (
     s.qiJourney.gates >= 2 ||
@@ -58,8 +71,8 @@ function preparationRequirementError(s: State, a: PreparationAction) {
     if (route === "medicine")
       return !q.people.scout
         ? "先认识许照岚"
-        : s.herbs < 3
-          ? "护身药需要灵草 3"
+        : s.herbs < 2
+          ? "护身药需要灵草 2"
           : "";
     if (route === "sect")
       return s.journey.branch === "none"
@@ -67,7 +80,7 @@ function preparationRequirementError(s: State, a: PreparationAction) {
         : s.journey.contribution < 2
           ? "先做师门差事取得贡献 2"
           : "";
-    return s.study < 2 ? "勘路需要心得 2" : s.stones < 6 ? "勘路需灵石 6" : "";
+    return s.study < 2 ? "勘路需要心得 2" : s.stones < 4 ? "勘路需灵石 4" : "";
   }
   if (step === "careful" || step === "bold") {
     if (progress !== 1) return "先完成这条路线的整备";
@@ -104,9 +117,9 @@ export function preparationQuote(s: State, a: PreparationAction) {
   const [, route, step] = a.split(":");
   const cost: ResourceAmounts = {};
   if (step === "prepare") {
-    if (route === "medicine") cost.herbs = 3;
+    if (route === "medicine") cost.herbs = 2;
     if (route === "sect") cost.contribution = 2;
-    if (route === "wander") cost.stones = 6;
+    if (route === "wander") cost.stones = 4;
   } else if (step === "careful" && (route === "medicine" || route === "sect")) cost.herbs = 2;
   else if (step === "bold" && route === "wander") cost.stones = 8;
   return { months: 1, settlement: { cost, reward: {} }, error: preparationRequirementError(s, a) || quoteSettlement(s, cost).error };
@@ -125,7 +138,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
         ? "你与许照岚备好护身药。下一程要穿过兽径采药，再独自护药归来。"
         : route === "sect"
           ? "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
-          : "你花灵石 6 整备行装。外围石阵有两处缺口，先选辨阵绕行或强破。";
+          : "你花灵石 4 整备行装。外围石阵有两处缺口，先选辨阵绕行或强破。";
   } else if (step === "careful" || step === "bold") {
     if ((route === "sect" || route === "wander") && step === "bold")
       s.injury = Math.min(6, s.injury + 1);
@@ -178,11 +191,11 @@ export function completePreparation(s: State) {
     q.people.beastLesson = true;
   }
   if (r === "sect") {
-    s.stones += 12;
+    s.stones += 8;
     s.journey.contribution += 2;
   }
   if (r === "wander") {
-    s.stones += 8;
+    s.stones += 10;
     q.people.constructLesson = true;
   }
   q.trial = null;

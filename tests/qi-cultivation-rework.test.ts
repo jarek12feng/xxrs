@@ -72,6 +72,7 @@ describe("炼气修行整改的实际命令边界", () => {
     }
     expect(s.qiJourney.cultivation.middle).toBe(true);
     expect(s.qi).toBe(120);
+    expect(s.foundation).toBe(4);
     expect(s.qiJourney.cultivation.work).toBeNull();
   });
   it("强冲散功、不晋级，可养伤后重新尝试；活动期间拒绝其他收益命令", () => {

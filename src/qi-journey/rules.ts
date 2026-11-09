@@ -24,6 +24,7 @@ import {
   preparationEnemy,
   completePreparation,
   preparationRoutes,
+  qiRoutePower,
 } from "./preparation";
 import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
@@ -39,7 +40,11 @@ export function qiGoal(s: State) {
   if (s.realm || !q) return null;
   if(!q.cultivation.middle)return s.qi<119 ? "积累灵息、研习主修功法，为贯通小周天作准备。" : "灵息已满，经脉尚窄。回洞府行功，尝试贯通小周天。";
   if (qiNarrativeActive(s)) return qiNarrativeGoal(s);
-  if(q.gates===1 && !q.node && !q.trial && !q.essence && !qiCaveComplete(s)) return "凝元前须化解经脉杂气，石涧药窟留有相关药理与实测之地。";
+  // The cave is an optional preparation: it improves the coming vault run but never gates it.
+  const caveHint =
+    q.gates === 1 && !qiCaveComplete(s)
+      ? " 石涧药窟可选：完成后再入内府，护甲 +1；札记还能提高内府伤害。"
+      : "";
   if (q.trial)
     return `${preparationRoutes[q.trial].name}：独自闯过此关，再往秘境取材。`;
   if (q.node)
@@ -49,14 +54,18 @@ export function qiGoal(s: State) {
   if (q.gates === 2)
     return "经脉与凝元已稳，当前目标是筹备筑基。须修至圆满、备好筑基丹，固本至根基12并养好伤势，再择时叩关。";
   if (s.qi >= qiSites[q.gates]!.qi && !preparationReady(s))
-    return "药谷采药、师门护送、独闯古阵，择一历练，再入秘境取材。";
+    return "药谷采药、师门护送、独闯古阵，择一历练，再入秘境取材。" + caveHint;
   if (q.gates === 1 && preparationReady(s) && !hasFoundationRecipe(s))
-    return s.story.choice === "missed"
-      ? "凝元内府尚缺丹方与内府图。旧约已过，洞府丹炉处仍可独自重返青石遗府。"
-      : "凝元内府的去路尚缺丹方与内府图，线索在青石遗府之约中。";
-  return s.qi < qiSites[q.gates]!.qi
-    ? `先修炼到 ${qiSites[q.gates]!.qi} 修为，准备${qiSites[q.gates]!.name}。`
-    : `突破${q.gates === 0 ? "后期" : "圆满"}瓶颈：准备功法、法器与补给，进入${qiSites[q.gates]!.name}取得${qiSites[q.gates]!.material}。`;
+    return (
+      s.story.choice === "missed"
+        ? "凝元内府尚缺丹方与内府图。旧约已过，洞府丹炉处仍可独自重返青石遗府。"
+        : "凝元内府的去路尚缺丹方与内府图，线索在青石遗府之约中。"
+    ) + caveHint;
+  return (
+    s.qi < qiSites[q.gates]!.qi
+      ? `先修炼到 ${qiSites[q.gates]!.qi} 修为，准备${qiSites[q.gates]!.name}。`
+      : `突破${q.gates === 0 ? "后期" : "圆满"}瓶颈：准备功法、法器与补给，进入${qiSites[q.gates]!.name}取得${qiSites[q.gates]!.material}。`
+  ) + caveHint;
 }
 function qiRequirementError(s: State, a: QiAction): string {
   const q = s.qiJourney;
@@ -108,7 +117,6 @@ function qiRequirementError(s: State, a: QiAction): string {
       return "先择药谷、宗门或散修一路，备妥行装并亲自闯关";
     if (s.adventure.step !== "done") return "先救回药工，取得泉谷线索";
     if (s.qi < qiSites[q.gates]!.qi) return `需要修为 ${qiSites[q.gates]!.qi}`;
-    if (q.gates === 1 && !qiCaveComplete(s)) return "先完成石涧药窟实战、处置与实际运用";
     if (q.gates === 1 && !hasFoundationRecipe(s))
       return s.story.choice === "missed" ? "旧约已过，可从洞府丹炉独自重返遗府取图" : "先赴青石遗府取得丹方与内府图";
     if (s.injury >= 3) return "先养伤至 2 以下";
@@ -122,7 +130,6 @@ function qiRequirementError(s: State, a: QiAction): string {
     return "";
   }
   if (["refine", "mentor", "artisan"].includes(a)) {
-    if(q.gates===1 && !qiCaveComplete(s)) return "先完成石涧药窟实战、处置与实际运用";
     if (!q.essence)
       return `先从${qiSites[q.gates]!.name}带回${qiSites[q.gates]!.material}`;
     const fee = a === "refine" ? 24 : a === "mentor" ? 12 : 48;
@@ -185,12 +192,13 @@ export function qiEnemy(s: State) {
 }
 export function qiPower(s: State) {
   const p = readiness(s),
-    q = s.qiJourney;
+    q = s.qiJourney,
+    route = qiRoutePower(s);
   return {
     ...p,
-    hp: p.hp + (q.route === "medicine" ? 12 : 0),
-    damage: p.damage + q.gates * 2 + (q.route === "sword" ? 3 : 0) + qiNotesPower(s),
-    armor: p.armor + q.gates + (q.gates===1 && qiCaveComplete(s) ? 1 : 0),
+    hp: p.hp + (q.route === "medicine" ? 12 : 0) + route.hp,
+    damage: p.damage + q.gates * 2 + (q.route === "sword" ? 3 : 0) + qiNotesPower(s) + route.damage,
+    armor: p.armor + q.gates + (q.gates===1 && qiCaveComplete(s) ? 1 : 0) + route.armor,
   };
 }
 export function qiPreview(s: State, move: Move) {
@@ -371,10 +379,10 @@ export function runQiJourney(
     q.gates++;
     q.essence = false;
     q.route = null;
-    s.foundation = Math.min(24, s.foundation + (q.gates === 1 ? 3 : 4));
+    s.foundation = Math.min(24, s.foundation + 4);
     q.last =
       q.gates === 1
-        ? "凝露草药力入脉，后期瓶颈已开。根基 +3；先赴石涧旧药窟实测杂气、处理药性并应用一次，修至 240 后再进入凝元内府，途中可凭淬脉后的经脉直接行气穿过逆流，不再耗药护脉。"
+        ? "凝露草药力入脉，后期瓶颈已开。根基 +4；修至 240 后可进入凝元内府。石涧药窟仍可先去，取得额外护甲与札记加成。"
         : "凝元晶髓炼入气海，圆满瓶颈已开。根基 +4；积累到 360 修为后，可持筑基丹叩关。";
   }
   s.log.unshift({ month: s.month, kind: "major", text: q.last });

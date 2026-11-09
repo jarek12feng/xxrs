@@ -3,10 +3,11 @@ import type { State, Intent } from "../core";
 import {
   preparationRoutes,
   preparationReady,
+  qiRoutePower,
   type PreparationRoute,
   type PreparationAction,
 } from "./preparation";
-import { qiError } from "./rules";
+import { qiError, qiGoal } from "./rules";
 defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; sect: [] }>();
 const action = (r: PreparationRoute, s: string) =>
@@ -16,6 +17,26 @@ const choices = {
   sect: ["包扎随队伤者 · 灵草 −2", "以剑开路 · 剑意 4、伤势 +1"],
   wander: ["辨阵绕行 · 神识 8", "强破禁制 · 灵石 −8、伤势 +1"],
 } as const;
+const current = (g: State) => g.qiJourney.preparations[g.qiJourney.gates]!;
+const chosen = (g: State) =>
+  (["medicine", "sect", "wander"] as const)
+    .filter((k) => current(g)[k] > 0)
+    .map(
+      (k) =>
+        `${preparationRoutes[k].name} ${current(g)[k]} / 3${current(g)[k] === 3 ? " · 已完成" : ""}`,
+    )
+    .join("；");
+const specialties = (g: State) => {
+  const p = qiRoutePower(g);
+  const out = [
+    p.medicine ? `药谷守势 ×${p.medicine}：气血上限 +${p.medicine * 6}` : "",
+    p.sect ? `宗门护送 ×${p.sect}：护甲 +${p.sect}` : "",
+    p.wander ? `散修破阵 ×${p.wander}：伤害 +${p.wander}` : "",
+  ].filter(Boolean);
+  return out.length
+    ? out.join("；")
+    : "尚未形成专长。完成一条路线后，这条路的成果会带入凝元内府与筑基后的交锋。";
+};
 </script>
 <template>
   <section
@@ -36,6 +57,16 @@ const choices = {
           : "完成整备、沿途选择和实战，才具备本阶段入境准备。普通交货委托不能代替。"
       }}可以换路，已做的准备保留，已花的物资不退。
     </p>
+    <div class="summary">
+      <p><strong>现在缺什么：</strong>{{ qiGoal(game) }}</p>
+      <p v-if="chosen(game)">
+        <strong>你选择的办法：</strong>{{ chosen(game) }}
+      </p>
+      <p v-else>
+        <strong>你选择的办法：</strong>尚未选择路线；三条任选一条，也可以中途换路，已花的物资不退。
+      </p>
+      <p><strong>这条路让你擅长：</strong>{{ specialties(game) }}</p>
+    </div>
     <details
       v-for="(r, key) in preparationRoutes"
       :key="key"
@@ -125,6 +156,13 @@ const choices = {
 .preparation details {
   padding: 10px 0;
   border-top: 1px solid #64745d;
+}
+.summary {
+  border-top: 1px solid #64745d;
+  padding-top: 8px;
+}
+.summary p {
+  margin: 6px 0;
 }
 .preparation summary {
   cursor: pointer;

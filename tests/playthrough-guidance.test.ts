@@ -11,9 +11,9 @@ it('成长目标不遮掉已知约期；失约切换恢复去向，不修改状�
  expect(guidanceNotes(s).join('')).not.toContain('尚余');expect(guidanceNotes(s).join('')).toContain('洞府丹炉');
  s.story.choice='self';expect(guidanceNotes(s).join('')).not.toContain('独自重返');
 });
-it('淬脉后即知道必要药窟，不要求先到240或清完准备路线',()=>{
+it('淬脉后即提示可选药窟，不要求先到240或清完准备路线',()=>{
  const s=createCultivator('药窟','wood');s.qi=172;s.qiJourney.gates=1;
- expect(qiGoal(s)).toContain('石涧药窟');
+ expect(qiGoal(s)).toContain('石涧药窟可选');
  s.qiJourney.narrative.phase='applied';s.qi=240;s.qiJourney.preparations[1]!.medicine=3;s.story.choice='missed';
  expect(qiGoal(s)).toContain('洞府丹炉');expect(qiGoal(s)).not.toContain('之约');
 });
