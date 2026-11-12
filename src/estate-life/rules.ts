@@ -9,6 +9,7 @@ import {
 } from "../economy";
 import { advanceMonths } from "../timeline";
 import type { EstateJob } from "./state";
+import { PACKING_HERB_SAVING } from "./benefits";
 export type EstateAction =
   | "medicine"
   | "escort"
@@ -147,7 +148,7 @@ export function runEstateLife(
   } else if (a === "learn") {
     l.packing = true;
     text =
-      "你带着实际合作记录，与岑霁亲试分层封药：制潮药时分层不再耗灵草，护运短坡的篓架损耗由2降为1。日后自行处理寒髓晶时，分层隔寒还能省下辅草2。";
+      `你带着实际合作记录，与岑霁亲试分层封药：制潮药时分层不再耗灵草，护运短坡的篓架损耗由2降为1。日后自行处理寒髓晶时，分层隔寒还能省下辅草${PACKING_HERB_SAVING}。`;
   } else if (a === "cancel") {
     l.work = null;
     text =

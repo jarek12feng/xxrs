@@ -20,7 +20,8 @@ const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,p
 function practice(id: Move) {
   move.value = id;
   stroke.value++;
-  playback.play([{value:id,durationMs:650}]);
+  // Reduced motion skips the lunge but still holds the chosen pose long enough to read.
+  playback.play([{value:id,durationMs:650}],[{value:id,durationMs:1200}]);
 }
 
 const move = ref<Move | null>(null);
@@ -93,7 +94,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         </div>
         <PracticeComparison v-if="comparison" :comparison="comparison" />
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
-        <small>左侧未装主修，右侧已装配当前功法；真正交锋时方才应验。</small>
+        <small>箭头前为未装主修，箭头后为当前功法；真正交锋时方才应验。</small>
       </div>
     </div>
     <template #notes
@@ -138,7 +139,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
       </div>
       <PracticeComparison v-if="comparison" :comparison="comparison" />
       <small
-        >左为未装主修，右为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
+        >箭头前为未装主修，箭头后为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
       >
     </div>
   </section>

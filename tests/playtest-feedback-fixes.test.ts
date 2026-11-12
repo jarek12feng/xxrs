@@ -65,6 +65,13 @@ it("摘要保留闭合引号且当次回答不被前置动作吞掉", () => {
   expect(dialogueLead("他收起图夹。沉默了一会。“我与你同行。”")).toBe(
     "我与你同行。",
   );
+  const scene =
+    "郁青认出暗记：“三点是救治。”青嶂翻开傀儡：“我的守阵符不会抽人。”";
+  expect(dialogueLead(scene, "郁青")).toBe("三点是救治。");
+  expect(dialogueLead(scene, "青嶂")).toBe("我的守阵符不会抽人。");
+  // A name in an earlier sentence must not claim the next speaker's quote.
+  expect(dialogueLead("郁青点头。温蘅说：“先回去。”", "郁青")).toBe("");
+  expect(dialogueLead("郁青点头。温蘅说：“先回去。”", "温蘅")).toBe("先回去。");
 });
 
 it("脚印近路后山祠明确提示准备不足和恢复去路", () => {

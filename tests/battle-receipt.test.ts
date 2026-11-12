@@ -1,0 +1,49 @@
+import { expect, it } from "vitest";
+import { mergeBattleReceipt } from "../src/battle-receipt";
+import type { State } from "../src/world";
+
+const before = {
+  stones: 3,
+  herbs: 2,
+  injury: 1,
+  qi: 10,
+  month: 4,
+  status: "alive",
+} as unknown as State;
+const after = { ...before, stones: 5, month: 5 } as unknown as State;
+const battle = {
+  title: "战斗胜利",
+  tone: "good",
+  body: "傀儡的关节在最后一击后停住。",
+  next: "可以继续沿旧阵查看。",
+} as never;
+
+it("战斗回执标题保留战果并在过长时退回短标题", () => {
+  const short = mergeBattleReceipt(before, after, battle, {
+    title: "药单誊清",
+    notes: [],
+    changes: [],
+  } as never);
+  expect(short.title).toBe("战斗胜利 · 药单誊清");
+  expect(short.notes[0]).toBe("傀儡的关节在最后一击后停住。");
+
+  const longTitle = "这是一段特别长的行动回执标题用来检查折叠宽度";
+  const long = mergeBattleReceipt(before, after, battle, {
+    title: longTitle,
+    notes: [],
+    changes: [],
+  } as never);
+  expect(long.title).toBe("战斗胜利");
+  // The detail is not lost when the heading has to stay short.
+  expect(long.notes[0]).toBe(longTitle);
+});
+
+it("战斗回执不重复同一句标题", () => {
+  const merged = mergeBattleReceipt(before, after, battle, {
+    title: "战斗胜利",
+    notes: [],
+    changes: [],
+  } as never);
+  expect(merged.title).toBe("战斗胜利");
+  expect(merged.notes.filter((line) => line === "战斗胜利")).toHaveLength(0);
+});

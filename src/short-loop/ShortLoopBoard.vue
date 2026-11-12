@@ -32,11 +32,12 @@ function costText(cost: Record<string, number | undefined>) {
 function gainText(
   reward: Record<string, number | undefined>,
   bonus: { study?: number },
+  studyFull = false,
 ) {
   const parts = Object.entries(reward)
     .filter(([, n]) => !!n)
     .map(([k, n]) => `${resourceNames[k] ?? k} ${n}`);
-  if (bonus.study) parts.push(`心得 +${bonus.study}`);
+  if (bonus.study) parts.push(studyFull ? "心得已满" : `心得 +${bonus.study}`);
   return parts.join(" · ");
 }
 </script>
@@ -48,7 +49,7 @@ function gainText(
     </header>
     <p class="loop-fatigue">
       疲累 {{ view.fatigue }} / {{ view.fatigueMax }} ·
-      接下活计时计入初始压力；每过一月自愈 1 点，连续省月赶工会累积。
+      接下活计后原样计入该活计的初始压力；疲累每过一月自愈 1 点，连续省月赶工会累积。
     </p>
     <template v-if="view.active">
       <div class="loop-head">
@@ -59,7 +60,7 @@ function gainText(
         >
       </div>
       <p class="loop-gain">
-        走完得 {{ gainText(view.active.reward, view.active.bonus) }}
+        走完得 {{ gainText(view.active.reward, view.active.bonus, view.studyFull) }}
         <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
         <template v-else>；失手不发工钱</template>
       </p>
@@ -71,7 +72,7 @@ function gainText(
           :disabled="busy"
           @click="send(`step:${option.id}` as ShortLoopAction)"
         >
-          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · 垫付 {{ costText(option.cost) }}</template></small></span>
+          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · 垫付 {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template></small></span>
           <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -94,7 +95,7 @@ function gainText(
           <p>{{ job.brief }}</p>
           <small class="loop-use">用途 · {{ job.use }}</small>
           <small class="loop-meta">
-            <span>报酬 {{ gainText(job.reward, job.bonus) }}</span>
+            <span>报酬 {{ gainText(job.reward, job.bonus, view.studyFull) }}</span>
             <span v-if="job.months">承接耗时 {{ job.months }} 月</span>
             <span v-if="costText(job.cost)">垫付 {{ costText(job.cost) }}</span>
             <span v-if="view.fatigue">承接时压力 {{ view.fatigue }}</span>

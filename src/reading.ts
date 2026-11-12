@@ -32,9 +32,26 @@ export function readingLead(
   return { lead, rest: all.slice(count).join("") };
 }
 
-/** Spoken words take precedence over stage directions in a current actor reply. */
+/** Spoken words take precedence over stage directions in a current actor reply.
+ *
+ * A quote belongs to `speaker` only when their name introduces it in the same
+ * clause. A name mentioned in an earlier sentence (someone else acting) must
+ * not claim a later quote; with a scene of several speakers, the first quote
+ * introduced by `speaker` wins. Without a speaker, the first quote is used.
+ */
 export function dialogueLead(text: string, speaker?: string): string {
-  const quote = text.match(/“([^”]+)”/u);
-  if (!quote || (speaker && !text.slice(0, quote.index).includes(speaker))) return "";
-  return quote[1]!;
+  const quotes = [...text.matchAll(/“([^”]+)”/gu)];
+  if (!quotes.length) return "";
+  if (!speaker) return quotes[0]![1]!;
+  let previousEnd = 0;
+  for (const quote of quotes) {
+    const start = quote.index ?? previousEnd;
+    const clause = text
+      .slice(previousEnd, start)
+      .split(/[。！？!?；;]/u)
+      .pop()!;
+    previousEnd = start + quote[0].length;
+    if (clause.includes(speaker)) return quote[1]!;
+  }
+  return "";
 }

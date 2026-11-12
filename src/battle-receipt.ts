@@ -2,6 +2,16 @@ import type { ActionReceipt } from "./action-feedback";
 import type { battleConclusion } from "./battle-conclusion";
 import type { State } from "./world";
 
+/** The collapsed receipt dock is 370px wide; longer headings wrap past two lines. */
+const TITLE_MAX = 24;
+/** Keep the battle outcome first, and only append a receipt title that says something new. */
+function mergeTitle(battle: string, receiptTitle: string) {
+  if (!receiptTitle) return battle;
+  if (receiptTitle.includes(battle)) return receiptTitle;
+  if (battle.includes(receiptTitle)) return battle;
+  return `${battle} · ${receiptTitle}`;
+}
+
 /** The battle and normal action projections often share the same saved log entry. */
 export function mergeBattleReceipt(
   before: State,
@@ -27,12 +37,13 @@ export function mergeBattleReceipt(
             : after[key] > before[key],
       });
   }
+  const receiptTitle =
+    receipt?.title && receipt.title !== "行动已完成" ? receipt.title : "";
+  const combined = mergeTitle(battle.title, receiptTitle);
+  const title = combined.length <= TITLE_MAX ? combined : battle.title;
   return {
     ...receipt,
-    title:
-      receipt?.title && receipt.title !== "行动已完成"
-        ? `${battle.title} · ${receipt.title}`
-        : battle.title,
+    title,
     tone: battle.tone,
     ritual: receipt?.ritual ?? null,
     spotlight: true,
@@ -40,7 +51,11 @@ export function mergeBattleReceipt(
     changes: receipt?.changes.length ? receipt.changes : changes,
     notes: [
       ...new Set(
-        [battle.body, ...(receipt?.notes ?? [])]
+        [
+          title === combined ? "" : receiptTitle,
+          battle.body,
+          ...(receipt?.notes ?? []),
+        ]
           .map((line) => line.trim())
           .filter(Boolean),
       ),

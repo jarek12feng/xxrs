@@ -9,7 +9,8 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
     <strong>{{ payoff.milestone.title }}</strong>
     <p>{{ payoff.milestone.text }}</p>
     <p v-if="payoff.packing && !payoff.processed">
-      已学分层封药：自行处理寒髓晶时辅草6→4；请人处理的费用不变。
+      已学分层封药：自行处理寒髓晶时辅草少
+      {{ payoff.packingSaving }} 份；请人处理与借丹房的费用不变。
     </p>
     <article v-for="item in payoff.processing" :key="item.action.method">
       <button
@@ -23,9 +24,13 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
               ? "请当地修士处理寒髓晶"
               : "借师门丹房处理寒髓晶"
         }}
-        · {{ item.quote.months }}月 · 灵草{{ item.quote.herbs }}、灵石{{
-          item.quote.stones
-        }}、贡献{{ item.quote.contribution }}
+        · {{ item.quote.months }}月<template v-if="item.quote.herbs"
+          > · 灵草{{ item.quote.herbs }}</template
+        ><template v-if="item.quote.stones"
+          > · 灵石{{ item.quote.stones }}</template
+        ><template v-if="item.quote.contribution"
+          > · 贡献{{ item.quote.contribution }}</template
+        >
       </button>
       <small v-if="item.error">{{ item.error }}</small>
     </article>

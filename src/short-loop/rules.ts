@@ -16,6 +16,7 @@ import {
 import {
   currentFatigue,
   SHORT_LOOP_FATIGUE_MAX,
+  SHORT_LOOP_STUDY_MAX,
 } from "./state";
 export type ShortLoopAction =
   | `accept:${string}`
@@ -156,7 +157,8 @@ export function runShortLoop(
   work.step += 1;
   if (work.step < def.steps.length) return note(option.line);
   if (settleResources(s, {}, def.reward).error) return input;
-  if (def.bonus?.study) s.study = Math.min(4, s.study + def.bonus.study);
+  if (def.bonus?.study)
+    s.study = Math.min(SHORT_LOOP_STUDY_MAX, s.study + def.bonus.study);
   loop.completed[def.id] = Math.min(1e9, (loop.completed[def.id] ?? 0) + 1);
   loop.availableAt[def.id] = s.month + def.cooldown;
   loop.work = null;

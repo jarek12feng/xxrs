@@ -10,6 +10,8 @@ export const routeInfo = {
   frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 8；本路线外缘重试免补给',swift:'开单向裂隙 · 不额外耗材；外缘重试照常补给'},
 } as const;
 export type GrowthAction = Extract<JourneyAction, {kind:'routePrepare'|'routeChoose'|'routeProcess'|'routeRevisit'|'steadyStudy'|'rankGift'}>;
+/** Auxiliary herbs to hand-process one main material; snow packing may reduce it. */
+export const SELF_PROCESS_HERBS = 6;
 export function isGrowthAction(a: JourneyAction): a is GrowthAction {
   return ['routePrepare','routeChoose','routeProcess','routeRevisit','steadyStudy','rankGift'].includes(a.kind);
 }
@@ -56,7 +58,7 @@ export function growthQuote(s: State, a: GrowthAction) {
     }
     if(a.kind==='routeProcess') {
       if(!p.choice || !q.won.includes(routeInfo[r].foe) || p.processed || !['self','service','sect'].includes(a.method)) error='先赢得路线主材；每份只可处理一次';
-      if(a.method==='self'){herbs=6-(r==='snow'?packingMaterialSaving(s.estateLife):0);stones=4;months=2;}
+      if(a.method==='self'){herbs=SELF_PROCESS_HERBS-(r==='snow'?packingMaterialSaving(s.estateLife):0);stones=4;months=2;}
       if(a.method==='service')stones=28;
       if(a.method==='sect'){contribution=s.recognition.innerMonth !== null ? 6 : 8;if(s.journey.branch==='none')error='加入师门后可借用丹房；也可自行处理或付费';}
     }
@@ -84,7 +86,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
     const p=g.routes[a.route],info=routeInfo[a.route];
     if(a.kind==='routePrepare'){p.prepared=true;q.last=`${info.name}整备完成。${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;}
     if(a.kind==='routeChoose'){p.choice=a.choice;q.last=`你选择${a.choice==='careful'?info.careful:info.swift}。此番安排已定，败退后仍可循此路再来。`;}
-    if(a.kind==='routeProcess'){p.processed=true;g.refined=true;if(s.social.gender === "male" && q.heroine.route === "none")q.heroine.route=a.route;q.last=`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?'你用药庄学来的分层封药隔开寒性，辅草由6减为4；这门手法已用在自己的修行上。':''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`;}
+    if(a.kind==='routeProcess'){p.processed=true;g.refined=true;if(s.social.gender === "male" && q.heroine.route === "none")q.heroine.route=a.route;q.last=`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?`你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}；这门手法已用在自己的修行上。`:''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`;}
     if(a.kind==='routeRevisit'){
       p.revisited=true;
       const reward=cost.settlement.reward.stones!;

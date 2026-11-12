@@ -139,7 +139,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
             : retreat.stopsForMeeting
               ? "会期来信时出关，可从古渡赴约。"
               : retreat.stopsForStory
-                ? "本段会遇到待处理的来访或约期，回应后可继续修行。"
+                ? "本段会遇到待处理的来信、来访或约期，回应后可继续修行。"
               : meeting
                 ? "本次结束后可整备赴会，也可继续修炼。"
                 : "本次结束后仍需继续积累。"

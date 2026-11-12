@@ -1,6 +1,7 @@
 import type { State } from "../world";
 import { growthQuote } from "../foundation-journey/growth";
 import { journeyActionError } from "../foundation-journey/progression";
+import { packingMaterialSaving } from "./benefits";
 /** Only saved outcomes establish a reward; this view never grants or processes it. */
 export function snowPayoffView(s: State) {
   const q = s.foundationJourney;
@@ -37,6 +38,7 @@ export function snowPayoffView(s: State) {
           })
         : [],
     packing: s.estateLife.packing,
+    packingSaving: packingMaterialSaving(s.estateLife),
     processed: route.processed,
   };
 }

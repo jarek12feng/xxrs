@@ -10,6 +10,7 @@ import {
 } from "./rules";
 import { resourceNames, type ResourceAmounts, type Resource } from "../economy";
 import { revisitView } from "../world-revisits/projection";
+import { PACKING_HERB_SAVING } from "./benefits";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const life = computed(() => props.game.estateLife);
@@ -44,7 +45,7 @@ const hints = computed<Record<EstateAction, string>>(() => ({
   repair: "损耗−2；不扣灵草，但需一月整修试载。",
   herbs: "可用于自炼、战中用药或下一程整备。",
   stones: "可用于购药、工坊或旅行准备。",
-  learn: "完成任一合作后可学分层封药：制药隔湿免耗草，护运短坡损耗降低；自行处理寒髓晶省辅草2。",
+  learn: `完成任一合作后可学分层封药：制药隔湿免耗草，护运短坡损耗降低；自行处理寒髓晶省辅草${PACKING_HERB_SAVING}。`,
   cancel: "无报酬；已耗物资、年月不退。以后可重新接下。",
 }));
 const actions = computed(() =>
@@ -83,7 +84,7 @@ function buy() {
       为下一程备药，可以在药庄合作，也可直接买齐缺料。两类合作独立备货，交清后各需十二月才有下一批，不必等候。
     </p>
     <p v-if="life.packing" class="learned">
-      已领悟 · 分层封药：隔湿免耗草，短坡损耗减半；自行处理寒髓晶省辅草2。
+      已领悟 · 分层封药：隔湿免耗草，短坡损耗减半；自行处理寒髓晶省辅草{{ PACKING_HERB_SAVING }}。
     </p>
     <div v-if="work" class="workbench" :class="work.kind" aria-live="polite">
       <strong>{{ jobName(work.kind) }}</strong>

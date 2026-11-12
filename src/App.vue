@@ -217,6 +217,16 @@ function inspectReceipt() {
   receiptExpanded.value = true;
   receiptSerial.value++;
 }
+/** Auto-dismiss must not leave keyboard focus on a removed element. */
+function dismissReceipt() {
+  receipt.value = null;
+  const focused = document.activeElement as HTMLElement | null;
+  if (
+    (!focused || focused === document.body || focused.closest(".action-feedback")) &&
+    actionOrigin?.isConnected
+  )
+    actionOrigin.focus();
+}
 const atlasMode = ref<"story" | "explore">("story");
 const selectedPlace = ref<"valley" | "peak" | "sea">("valley");
 const view = ref<"story" | "cultivation">("story");
@@ -612,9 +622,7 @@ async function executeAct(intent: Intent) {
     }
     // Ordinary actions stay non-blocking; the full details remain in the log.
     else if (!receipt.value?.scene)
-      receiptTimer = setTimeout(() => {
-        receipt.value = null;
-      }, 6500);
+      receiptTimer = setTimeout(dismissReceipt, 6500);
   }
   if (ok && automatic) {
     const reason = automaticPause(n, activity.value, queueMode.value, old);

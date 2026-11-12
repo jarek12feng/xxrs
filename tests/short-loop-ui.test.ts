@@ -110,6 +110,17 @@ it("疲累和接下活计时的初始压力在列表里写明", async () => {
   expect(host.textContent).toContain("承接时压力 2");
 });
 
+it("心得已满时不再承诺重复所得，赶工会失手时先标明", async () => {
+  const s = market();
+  s.study = 4;
+  s.shortLoops.work = { def: "ledger", step: 0, strain: 3 };
+  s.shortLoops.fatigue = 3;
+  s.shortLoops.fatigueAt = s.month;
+  const { host } = mount(s);
+  expect(host.textContent).toContain("走完得 灵石 6 · 心得已满");
+  expect(host.textContent).toContain("必失手，不发工钱");
+});
+
 it("暂放差事跨月后，压力显示随疲累一起回落", async () => {
   let s = dispatch(market(), {
     id: "ui-rest-take",

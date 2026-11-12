@@ -1,6 +1,10 @@
 import type { State } from "../world";
 import { loopDef, loopDefs, loopPlaces } from "./content";
-import { currentFatigue, SHORT_LOOP_FATIGUE_MAX } from "./state";
+import {
+  currentFatigue,
+  SHORT_LOOP_FATIGUE_MAX,
+  SHORT_LOOP_STUDY_MAX,
+} from "./state";
 
 /** Read-only projection: what the player may take, and where the current job stands. */
 export function shortLoopView(s: State) {
@@ -24,6 +28,8 @@ export function shortLoopView(s: State) {
             months: o.months,
             cost: o.cost ?? {},
             strain: o.strain ?? 0,
+            // The job is lost before this step pays out; say so before the click.
+            willFail: currentFatigue(s) + (o.strain ?? 0) >= def.failedAt,
           })),
           reward: def.reward,
           bonus: def.bonus ?? {},
@@ -54,6 +60,7 @@ export function shortLoopView(s: State) {
     stranded: !!work && !active,
     fatigue: currentFatigue(s),
     fatigueMax: SHORT_LOOP_FATIGUE_MAX,
+    studyFull: s.study >= SHORT_LOOP_STUDY_MAX,
     last: s.shortLoops.last,
   };
 }

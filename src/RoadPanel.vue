@@ -58,10 +58,12 @@ const reveal = async () => {
 onMounted(reveal);
 watch(() => props.game.adventure.road.stage, reveal);
 const active = ref("");
-const spokenReply = ref("");
-watch(() => props.game.adventure.road.result, (value) => {
-  spokenReply.value = active.value === "person" ? dialogueLead(value, person.value.name) : "";
-});
+/** The person's latest reply is shown only while their hotspot is the open one. */
+const spokenReply = computed(() =>
+  active.value === "person"
+    ? dialogueLead(props.game.adventure.road.result, person.value.name)
+    : "",
+);
 const world = ref<InstanceType<typeof RoadWorld>>();
 function selectObject(id:string){
   if(locked.value)return;
@@ -87,7 +89,7 @@ const hotspots = computed(() => [
   { id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 },
   { id: "road", label: "前路与归途", x: 79, y: 57 },
 ]);
-watch(() => props.game.adventure.road.stage, () => { active.value = ""; spokenReply.value = ""; });
+watch(() => props.game.adventure.road.stage, () => { active.value = ""; });
 const choiceGroup = (action: RoadAction) =>
   ["thanks", "talk", "accept", "deliver", "verify", "invite", "survey"].includes(action) ? "person" :
   ["inspect", "challenge", "shelteredChallenge"].includes(action) ? "objects" :

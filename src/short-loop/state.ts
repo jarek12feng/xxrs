@@ -15,6 +15,8 @@ export interface ShortLoops {
   last: string;
 }
 export const SHORT_LOOP_FATIGUE_MAX = 4;
+/** Study is an existing 0–4 ability value; repeat work never raises it past the cap. */
+export const SHORT_LOOP_STUDY_MAX = 4;
 export const freshShortLoops = (): ShortLoops => ({
   work: null,
   completed: {},
