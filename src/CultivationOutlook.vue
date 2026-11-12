@@ -138,6 +138,8 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
             ? "本次预计达到目标。"
             : retreat.stopsForMeeting
               ? "会期来信时出关，可从古渡赴约。"
+              : retreat.stopsForStory
+                ? "本段会遇到待处理的来访或约期，回应后可继续修行。"
               : meeting
                 ? "本次结束后可整备赴会，也可继续修炼。"
                 : "本次结束后仍需继续积累。"
@@ -165,7 +167,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
         确认开始后直接结算本段年月，无需现实等待；遇待处理剧情或瓶颈提前出关。已度过的年月不能撤回，可在出关后调整下一段安排。
       </p>
       <p
-        v-if="retreat.batchMonths < retreat.duration && !retreat.reachesTarget && !retreat.stopsForMeeting"
+        v-if="retreat.batchMonths < retreat.duration && !retreat.reachesTarget && !retreat.stopsForMeeting && !retreat.stopsForStory"
         class="life-warning"
         role="status"
       >

@@ -115,7 +115,7 @@ export function openingGuide(s: State) {
   if (s.qi < 360)
     return {
       title: s.story.stage === "waiting" ? "为青石之约作准备" : "积累修为，准备筑基",
-      body: s.story.stage === "waiting" ? `第三十六月赴约，尚余 ${Math.max(0,36-s.month)} 个月。入府需 180 修为与一种破阵手段；修行与历练都会消耗月份。` : "圆满修为与筑基丹是叩关所需，疗伤与固本可改善把握。",
+      body: s.story.stage === "waiting" ? `第${s.story.deadline}月赴约，尚余 ${Math.max(0,s.story.deadline-s.month)} 个月。入府需 180 修为与一种破阵手段；修行与历练都会消耗月份。` : "圆满修为与筑基丹是叩关所需，疗伤与固本可改善把握。",
       action: "cultivate" as const,
       label: "回洞府准备",
     };

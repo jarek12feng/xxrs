@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
 import { auctionLocationError } from "./auction";
 const auctionOpen = ref(false);
@@ -57,6 +58,10 @@ const reveal = async () => {
 onMounted(reveal);
 watch(() => props.game.adventure.road.stage, reveal);
 const active = ref("");
+const spokenReply = ref("");
+watch(() => props.game.adventure.road.result, (value) => {
+  spokenReply.value = active.value === "person" ? dialogueLead(value, person.value.name) : "";
+});
 const world = ref<InstanceType<typeof RoadWorld>>();
 function selectObject(id:string){
   if(locked.value)return;
@@ -76,13 +81,13 @@ function continueMist(){
 }
 const hotspots = computed(() => [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:68,y:36}] : []),
-  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: 52 },
+  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: 52 },
   { id: "objects", label: road.value.stage === "pass" ? "山口与阵纹" : "沿途痕迹", x: 56, y: 42 },
   ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 32, y: 60 }] : []),
   { id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 },
   { id: "road", label: "前路与归途", x: 79, y: 57 },
 ]);
-watch(() => props.game.adventure.road.stage, () => { active.value = ""; });
+watch(() => props.game.adventure.road.stage, () => { active.value = ""; spokenReply.value = ""; });
 const choiceGroup = (action: RoadAction) =>
   ["thanks", "talk", "accept", "deliver", "verify", "invite", "survey"].includes(action) ? "person" :
   ["inspect", "challenge", "shelteredChallenge"].includes(action) ? "objects" :

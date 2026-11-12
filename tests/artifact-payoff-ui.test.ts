@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+import { it, expect } from "vitest";
+import { createApp, h, shallowRef, nextTick } from "vue";
+import ArtifactScene from "../src/artifact-growth/ArtifactScene.vue";
+import { artifactPayoffCheckpoint } from "../tools/artifact-payoff-checkpoint";
+import { dispatch, type Intent } from "../src/core";
+it("温养现场收回与出战发公共命令，细则默认折叠，出战后可直接试罡", async () => {
+  const game = shallowRef(artifactPayoffCheckpoint());
+  const busy = shallowRef(false);
+  let serial = 0;
+  const app = createApp({
+    render: () =>
+      h(ArtifactScene, {
+        game: game.value,
+        busy: busy.value,
+        onAct: (intent: Intent) => {
+          game.value = dispatch(game.value, {
+            ...intent,
+            id: `artifact-ui-${++serial}`,
+          });
+        },
+      }),
+  });
+  const root = document.body.appendChild(document.createElement("div"));
+  app.mount(root);
+  try {
+    const button = (text: string) =>
+      Array.from(root.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(text),
+      )!;
+    expect(root.textContent).toContain("尚未出战");
+    expect(
+      (
+        Array.from(root.querySelectorAll("details")).find((d) =>
+          d.textContent?.includes("查看法宝用法"),
+        ) as HTMLDetailsElement
+      ).open,
+    ).toBe(false);
+    expect(button("出战潮纹剑").disabled).toBe(true);
+    for (const b of Array.from(
+      root.querySelectorAll(".artifact-loadout button"),
+    ).filter((b) => b.textContent?.trim().startsWith("收回"))) {
+      (b as HTMLButtonElement).click();
+      await nextTick();
+    }
+    expect(button("出战潮纹剑").disabled).toBe(false);
+    button("出战潮纹剑").click();
+    await nextTick();
+    expect(game.value.treasures.artifacts).toContain("tideBlade");
+    expect(root.textContent).toContain("可以试剑");
+    busy.value = true;
+    await nextTick();
+    expect(
+      Array.from(root.querySelectorAll(".artifact-loadout button")).every(
+        (b) => (b as HTMLButtonElement).disabled,
+      ),
+    ).toBe(true);
+    busy.value = false;
+    await nextTick();
+    button("赴试罡石台").click();
+    await nextTick();
+    expect(game.value.itemGrowth.golden.duel?.kind).toBe("proof");
+    expect(root.querySelector(".artifact-loadout")).toBeNull();
+  } finally {
+    app.unmount();
+    root.remove();
+  }
+}, 30000);

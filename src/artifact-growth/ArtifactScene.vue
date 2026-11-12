@@ -3,6 +3,8 @@ import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import ArtifactLoadout from "./ArtifactLoadout.vue";
+import { artifactActions, artifactProgress } from "./progress";
 import ItemArt from "../presentation/ItemArt.vue";
 import { characterArt, heroArt } from "../presentation/art";
 import { readiness } from "../combat/game";
@@ -17,46 +19,8 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("forge");
 const p = computed(() => props.game.itemGrowth.golden);
-const rows = computed(() => {
-  const list: { label: string; action: ArtifactAction }[] = [];
-  if (!p.value.heard)
-    list.push({ label: "翻阅旧器谱 · 听闻潮纹剑胚", action: { kind: "hear" } });
-  else if (p.value.blade === "none")
-    list.push(
-      {
-        label: "自行定潮 · 有效神识28",
-        action: { kind: "claim", preparation: "sense" },
-      },
-      {
-        label: "备药护神 · 灵草6",
-        action: { kind: "claim", preparation: "herbs" },
-      },
-    );
-  else if (p.value.blade === "embryo")
-    list.push({
-      label: "温养潮纹剑胚 · 有效神识24",
-      action: { kind: "attune" },
-    });
-  else if (!p.value.proven)
-    list.push({
-      label: "赴试罡石台 · 验证蓄势破罡",
-      action: { kind: "prove" },
-    });
-  if (!p.value.seal)
-    list.push({
-      label: "循内府潮图续炼镇潮印",
-      action: { kind: "cultivate", artifact: "tideSeal" },
-    });
-  if (!p.value.pearl)
-    list.push({
-      label: "依归潮拓本续炼定神珠",
-      action: { kind: "cultivate", artifact: "spiritPearl" },
-    });
-  return list.map((row) => ({
-    ...row,
-    quote: artifactQuote(props.game, row.action),
-  }));
-});
+const rows = computed(() => artifactActions(props.game));
+const progress = computed(() => artifactProgress(props.game));
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => {
     const v = artifactExchange(props.game, move as Move);
@@ -91,7 +55,7 @@ function move(id: string) {
         ? '罡衣合时先辨影；潮纹剑可守后反击破罡。十八合为限，败退伤势+1，可恢复重试。'
         : p.proven
           ? '试罡已成。按神识容量选择剑、印、珠，带入下一程。'
-          : '器胚在离照可选侧路；主药与器物分开争取，不取也可凝婴。'
+          : progress.title
     "
     :hotspots="
       p.duel
@@ -162,6 +126,10 @@ function move(id: string) {
       ></template
     >
     <template v-if="!p.duel">
+      <section class="artifact-progress" aria-label="法宝所得与用途">
+        <strong>{{ progress.title }}</strong>
+        <p>{{ progress.text }}</p>
+      </section>
       <ItemArt
         v-if="p.blade !== 'none'"
         :id="p.blade === 'embryo' ? 'tide-embryo' : 'tideBlade'"
@@ -173,9 +141,18 @@ function move(id: string) {
           "药船修士收着一页残旧器谱。潮纹剑胚尚封在离照石道旁，须亲自应对守匣傀儡。"
         }}
       </p>
-      <p>
-        潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须在行囊出战。
-      </p>
+      <ArtifactLoadout
+        v-if="p.blade === 'attuned'"
+        :game="game"
+        :busy="busy"
+        @act="emit('act', $event)"
+      />
+      <details>
+        <summary>查看法宝用法与取舍</summary>
+        <p>
+          潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须出战。
+        </p>
+      </details>
       <div v-for="row in rows" :key="row.label">
         <button :disabled="busy || !!row.quote.error" @click="act(row.action)">
           {{ row.label }}</button
@@ -190,6 +167,18 @@ function move(id: string) {
   </NarrativeStage>
 </template>
 <style scoped>
+.artifact-progress {
+  padding: 10px;
+  border-left: 2px solid #c2b579;
+  background: #4e684633;
+}
+summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+summary:focus-visible {
+  outline: 2px solid #ffe5a2;
+}
 .artifact-hero,
 .artifact-foe {
   position: absolute;

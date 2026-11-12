@@ -2,6 +2,7 @@ import type { ResourceAmounts } from "../economy";
 import type { State } from "../world";
 import { growthQuote } from "../foundation-journey/growth";
 import { workshopQuote } from "../workshop/rules";
+import { snowPayoffView } from "./snow-payoff";
 import { medicineError } from "../growth";
 /** The snow route owns qualification/costs. This is only a connection to existing preparation sources. */
 export function snowSupplyView(s: State) {
@@ -36,6 +37,7 @@ export function snowSupplyView(s: State) {
       : route.prepared
         ? "护寒整备已完成。交锋仍需看清来势，药物不能代替应对。"
         : "雪线可争取寒髓晶，用于凝练中期灵元。自备护寒是一种准备办法，灵器、通达功法或当地租阵也可应对寒流。",
+    ...snowPayoffView(s),
     prepared: route.prepared,
     won,
     cost,

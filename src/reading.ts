@@ -7,7 +7,7 @@
 export function sentences(text: string): string[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
-  return (trimmed.match(/[^。！？!?]+[。！？!?]?/gu) ?? [trimmed])
+  return (trimmed.match(/[^。！？!?]+[。！？!?]?[”」』’]*/gu) ?? [trimmed])
     .map((line) => line.trim())
     .filter(Boolean);
 }
@@ -22,9 +22,19 @@ export function readingLead(
   if (!all.length) return { lead: "", rest: "" };
   let count = 1;
   let lead = all[0]!;
-  while (count < maxSentences && count < all.length && lead.length < limit) {
+  const unclosed = () => [["“", "”"], ["「", "」"], ["『", "』"]].some(
+    ([open, close]) => lead.split(open!).length > lead.split(close!).length,
+  );
+  while (count < all.length && (unclosed() || (count < maxSentences && lead.length < limit))) {
     lead += all[count]!;
     count += 1;
   }
   return { lead, rest: all.slice(count).join("") };
+}
+
+/** Spoken words take precedence over stage directions in a current actor reply. */
+export function dialogueLead(text: string, speaker?: string): string {
+  const quote = text.match(/“([^”]+)”/u);
+  if (!quote || (speaker && !text.slice(0, quote.index).includes(speaker))) return "";
+  return quote[1]!;
 }

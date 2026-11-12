@@ -8,7 +8,7 @@ import { temperInfo } from "./workshop/state";
 // Next-battle values, not the HP or damage of an ongoing turn.
 export const growthPower = (s: State) =>
   s.realm ? foundationPower(s) : readiness(s);
-export function growthComparison(before: State, after: State): string[] {
+export function growthComparison(before: State, after: State, options: { breakthrough?: boolean } = {}): string[] {
   const lines: string[] = [];
   const compare = (name: string, a: number, b: number, unit = "") => {
     if (a !== b)
@@ -49,7 +49,7 @@ export function growthComparison(before: State, after: State): string[] {
   compare("下场交锋初始气势", a.hp, b.hp);
   compare("交锋基础伤害（招式另计）", a.damage, b.damage);
   compare("交锋基础减伤", a.armor, b.armor);
-  if (!before.realm && !after.realm)
+  if (options.breakthrough !== false && !before.realm && !after.realm)
     compare(
       "备齐筑基丹后的突破把握",
       breakthroughDetails(before, true).chance,

@@ -106,3 +106,30 @@ it("药庄补给入口沿用工坊命令，缺料禁用，买齐后可自炼；�
   expect(game.value.estateLife.completed).toEqual(before.estateLife.completed);
   expect(game.value.foundationJourney.growth.routes.snow.prepared).toBe(false);
 });
+
+it("寒髓所得默认可见、细则折叠，现场处理通过父组件命令结算并收起重复入口", async () => {
+  const { estateSnowCheckpoint } = await import("../tools/estate-snow-checkpoint");
+  const { migrateSave, validState } = await import("../src/core");
+  const game = shallowRef(estateSnowCheckpoint());
+  let id=0;
+  app=createApp({render:()=>h(FoundationPanel,{
+    game:game.value,busy:false,onAct:(intent:Intent)=>{
+      game.value=dispatch(game.value,{...intent,id:`snow-payoff-ui-${++id}`});
+    }
+  })});
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await click("雪线");
+  expect(document.querySelector(".snow-reward")?.textContent).toContain("尚待处理");
+  expect((document.querySelector(".snow-supply") as HTMLDetailsElement).open).toBe(false);
+  const before=structuredClone(game.value);
+  await click("自行处理寒髓晶");
+  expect(game.value.herbs).toBe(before.herbs-4);
+  expect(game.value.month).toBe(before.month+2);
+  expect(game.value.foundationJourney.growth.routes.snow.processed).toBe(true);
+  expect(validState(game.value)).toBe(true);
+  game.value=migrateSave(JSON.parse(JSON.stringify(game.value)));
+  await nextTick();
+  await click("雪线");
+  expect(document.querySelector(".snow-reward")?.textContent).toContain("寒髓已入灵元");
+  expect(document.querySelector(".snow-reward button")).toBeNull();
+});

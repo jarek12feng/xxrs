@@ -18,6 +18,7 @@ import ArrivalChoices from '../initiation/ArrivalChoices.vue';
 import { arrivalActive } from '../initiation/rules';
 import QiOrigin from "../qi-journey/QiOrigin.vue";
 import OriginNotes from "../OriginNotes.vue";
+import { dialogueLead } from "../reading";
 import { openingScene } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
@@ -296,7 +297,7 @@ function act(action: AdventureAction) {
     <aside v-if="!performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
-      <div class="speech-content"><p>{{ target.speech }}</p></div>
+      <div class="speech-content"><p>{{ responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech }}</p></div>
     </aside>
     <div
       v-show="!performance"
@@ -332,7 +333,7 @@ function act(action: AdventureAction) {
         <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="emit('act',$event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p
-          v-if="target.kind !== 'person' && responseTarget === selected && scene.briefResult"
+          v-if="(target.kind !== 'person' || !dialogueLead(game.adventure.result, target.speaker)) && responseTarget === selected && scene.briefResult"
           class="immediate-response"
           role="status"
         >

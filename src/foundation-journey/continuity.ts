@@ -3,6 +3,7 @@ import type { State } from '../world';
 export function sharedRouteRecall(s: State): string {
   const q=s.foundationJourney,h=q.heroine;
   if(s.social.gender!=='male' || h.route==='none')return '';
+  if(!q.growth.routes[h.route].choice)return '';
   const careful=q.growth.routes[h.route].choice==='careful';
   return h.route==='estate'
     ? careful?'苏婉宁把药庄保根时留下的窄路标点接进新图，仍避开药工的井口。':'苏婉宁在药庄减产的药床旁留出禁采标记，没有把取药后的空地画成新通路。'

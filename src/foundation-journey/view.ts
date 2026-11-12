@@ -1,5 +1,5 @@
 import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
-import { routeInfo } from "./growth";
+import { routeInfo, growthQuote } from "./growth";
 import { awaitingFerryConversation, maleMainline } from "./heroine";
 import { opponentRealmName } from "../realm-pressure";
 import type { State } from "../world";
@@ -98,7 +98,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       } else if(!q.won.includes(info.foe)) {
         if(route !== "frontier" || q.rescue !== 2)fight(info.foe);
       } else if(!p.processed) {
-        add(`自行处理${info.material} · 灵草 6、灵石 4、两月`,{kind:"routeProcess",route,method:"self"});
+        const self = growthQuote(s, {kind:"routeProcess",route,method:"self"});
+        add(`自行处理${info.material} · 灵草 ${self.herbs}、灵石 ${self.stones}、两月${route === "snow" && s.estateLife.packing ? " · 分层封药省草2" : ""}`,{kind:"routeProcess",route,method:"self"});
         add(`请当地修士处理${info.material} · 灵石 28、一月`,{kind:"routeProcess",route,method:"service"});
         add(`借师门丹房处理${info.material} · 贡献 ${s.recognition.innerMonth !== null ? 6 : 8}、一月`,{kind:"routeProcess",route,method:"sect"});
       } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? "交灵草 2，领取药材订单报酬" : "交接行路记录，灵石 +12"}、一月`,{kind:"routeRevisit",route});

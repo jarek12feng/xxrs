@@ -120,7 +120,9 @@ it("a planned retreat reserves the final month and pending events interrupt a lo
   });
   expect(stop.pending?.kind).toBe("meeting");
   expect(stop.month).toBe(3);
-  expect(stop.month).toBeLessThan(plan.batchMonths);
+  expect(stop.month).toBe(plan.batchMonths);
+  expect(stop.qi - fresh.qi).toBe(plan.batchGain);
+  expect(plan.stopsForStory).toBe(true);
   expect(
     dispatch(stop, {
       id: "again",

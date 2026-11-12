@@ -1,3 +1,5 @@
+import { mergeBattleReceipt } from './battle-receipt';
+import { techniqueReceiptAction } from './technique-receipt';
 import {battleConclusion} from './battle-conclusion';
 import { senseLimit } from "./spirit";
 import { treasures, treasureIds } from "./treasures/catalog";
@@ -24,6 +26,7 @@ import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 export interface ActionReceipt {
   milestone?: MilestoneFeedback;
+  techniqueAction?: string;
   equipment?: { id: string; stage: string };
   process?: ActionProcess;
   title: string;
@@ -60,6 +63,7 @@ function baseActionReceipt(
   before: State,
   after: State,
   intent: Intent,
+  inBattle = false,
 ): ActionReceipt | null {
   // Mail keeps its response beside the immutable letter, without replaying an old scene receipt.
   if (intent.type === "correspondence") return null;
@@ -255,7 +259,7 @@ function baseActionReceipt(
     "forge",
     "workshop",
   ].includes(effective.type) || before.injury !== after.injury || before.realm !== after.realm || before.foundationJourney.cultivation !== after.foundationJourney.cultivation
-    ? growthComparison(before, after)
+    ? growthComparison(before, after, { breakthrough: !inBattle })
     : [];
   const newlyKnown = after.journey.known.filter((id) => !before.journey.known.includes(id));
   if (newlyKnown.some((id) => after.journey.main !== id && after.journey.support !== id))
@@ -383,14 +387,8 @@ function baseActionReceipt(
 
 export function actionReceipt(before:State,after:State,intent:Intent):ActionReceipt|null {
   const battle=battleConclusion(before,after,intent);
-  const receipt=baseActionReceipt(before,after,intent);
-  if(battle){
-    const changes:ActionReceipt['changes']=[];
-    for(const [key,label] of [['stones','灵石'],['herbs','灵草'],['injury','伤势'],['qi','修为']] as const){
-      if(before[key]!==after[key])changes.push({label,before:before[key],after:after[key],good:key==='injury'?after[key]<before[key]:after[key]>before[key]});
-    }
-    return {...receipt,title:receipt?.title && receipt.title!=='行动已完成'?`${battle.title} · ${receipt.title}`:battle.title,tone:battle.tone,ritual:receipt?.ritual??null,spotlight:true,months:after.month-before.month,changes:receipt?.changes?.length?receipt.changes:changes,notes:[battle.body,...(receipt?.notes??[])],cost:receipt?.cost||'本场实际得失',next:receipt?.next||battle.next};
-  }
+  const receipt=baseActionReceipt(before,after,intent,!!battle);
+  if(battle) return mergeBattleReceipt(before,after,battle,receipt);
   if(receipt && after.qiJourney.cultivation.work?.kind==='alchemy' && !before.qiJourney.cultivation.work){
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';
   }
@@ -405,6 +403,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.notes.unshift(`山中${season(before.month)}去${season(after.month)}来，实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
   }
   if (receipt) {
+    receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;
   }

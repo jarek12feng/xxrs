@@ -33,7 +33,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   }
   const manuals = ['spring', 'blade', 'breath'] as const;
   const manual = manuals.find(id => !before.journey.known.includes(id) && after.journey.known.includes(id));
-  if (manual && !manuals.some(id => before.journey.known.includes(id))) return { ...actor, kind: 'manual', item: manual, title: '第一部修行功法', beats: ['书页展开，行功脉络在眼前显现。', '你循着经文辨认灵息，将法诀记下。', '功法已收录；可查看功法效果，选择主修与研习。'] };
+  if (manual && !manuals.some(id => before.journey.known.includes(id))) return { ...actor, kind: 'manual', item: manual, title: '第一部修行功法', beats: ['书页展开，行功脉络在眼前显现。', '你循着经文辨认灵息，将法诀记下。', after.journey.main === manual ? '功法已收录并设为主修，效果已经生效；可试招或继续研习。' : '功法已收录，尚未设为主修；可比较效果后装配。'] };
   const relic = (['sword', 'vial'] as const).find(id => !before.journey.relics[id] && after.journey.relics[id]);
   if (relic && !before.journey.relics.sword && !before.journey.relics.vial) return { ...actor, kind: 'relic', item: relic, title: '第一件灵器', beats: ['器物落入掌中，灵纹渐次亮起。', '你拂过器身，辨认其中的灵息。', '灵器已收入储物袋；装配后才会在修行与交锋中生效。'] };
 }

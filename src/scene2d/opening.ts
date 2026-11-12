@@ -1,3 +1,4 @@
+import { readingLead } from "../reading";
 import {
   adventureOptions,
   adventureScenes,
@@ -217,7 +218,9 @@ export function openingScene(a: Adventure) {
       lead =
         a.step === "home"
           ? "药工已脱险，阵门稳住了。临走前，决定药圃成株的去留。"
-          : "药工就在门里。走近阵门，看看如何用上刚学的办法。";
+          : a.ready
+            ? "药工就在门里。走近阵门，看看如何用上刚学的办法。"
+            : "眼下尚未备妥，无法稳住阵门。可以沿归路回药庐，重新备药、约定分工或调息后再来。";
       break;
     case "done":
       break;
@@ -229,7 +232,7 @@ export function openingScene(a: Adventure) {
     title: a.step === "home" ? "山祠药圃" : adventureScenes[a.step].name,
     image,
     lead,
-    briefResult: a.result.match(/^.*?[。！？][”’]?/u)?.[0] ?? a.result,
+    briefResult: readingLead(a.result, 48, 1).lead,
     calm: a.step === "home" || (a.step !== "shrine" && a.ready),
     objects: objects.map((o) => ({
       ...o,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import SnowPayoff from "./SnowPayoff.vue";
 import type { State, Intent } from "../world";
 import { snowSupplyView } from "./expedition";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -7,6 +8,12 @@ const emit = defineEmits<{ act: [intent: Intent]; estate: [] }>();
 const supply = computed(() => snowSupplyView(props.game));
 </script>
 <template>
+  <SnowPayoff
+    v-if="supply"
+    :payoff="supply"
+    :busy="busy"
+    @act="emit('act', $event)"
+  />
   <details v-if="supply" class="snow-supply">
     <summary>{{ supply.title }} · 查看用途与补给来源</summary>
     <p>{{ supply.purpose }}</p>

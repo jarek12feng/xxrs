@@ -4,6 +4,7 @@ import type { State } from "../world";
 import { revisit, chapterEnding } from "./aftermath";
 import { destinations, sideChoices } from "./content";
 import type { JourneyAction } from "./state";
+import { departureReceipt, reunionReceipt } from "./reunion";
 export function advancePlot(s: State, a: JourneyAction) {
   const q = s.foundationJourney,
     shen = s.social.gender === "male";
@@ -132,20 +133,16 @@ export function advancePlot(s: State, a: JourneyAction) {
         "你们用灵草 2 配好护脉药，封入行囊。下次筑基挑战每合承伤 −2，开战即用，不可叠加，独战亦有效。结契并远行重逢后，道侣可在协作关口助战。若分别前未用上，药包便留给远行的人。";
       return;
     case "depart":
+      q.last = departureReceipt(s);
       q.whereabouts = "away";
       q.departedAt = s.month;
       q.aid = false;
-      q.last = shen
-        ? "苏婉宁独自去补测渡口以外的旧路，带走共同准备。你可以继续自己的修行；三个月后按约重逢，临行时，她朝你晃了晃那截约好的路标绳。"
-        : "尹照川将值夜簿交给渡工，随修阵队出山查验旧阵。临行前，他指了指簿上的名字：“有人接手了。这三个月，你安心修行，到时我来找你。”";
       return;
     case "reunion":
       q.whereabouts = "returned";
       q.reunion = true;
       if(shen)s.social.affection=Math.min(100,s.social.affection+10);
-      q.last = shen
-        ? "苏婉宁拿来一张由她独立测完的新图，修正了自己曾轻信的旧里程。她学会在险段先留标，再进山。你们谈彼此的修行收获，约好以后继续使用相同的撤退记号。"
-        : "尹照川带回一册改过的阵图，末页添了几行旁人的字。“最后一段是他们验的，我在岸上等船。”他摊开灯谱，与你重试一遍接应的灯号。";
+      q.last = reunionReceipt(s);
       s.study = Math.min(4, s.study + 1);
       return;
     case "oldFriend":

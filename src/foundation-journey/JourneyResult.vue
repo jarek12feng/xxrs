@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readingLead } from "../reading";
 import { computed } from "vue";
 const props = defineProps<{
   text: string;
@@ -6,14 +7,8 @@ const props = defineProps<{
   expanded?: boolean;
 }>();
 const split = computed(() => {
-  const sentences = props.text.match(/[^。！？]+[。！？]?[”」』]*/gu) ?? [props.text];
-  let end = 1;
-  let brief = sentences[0] ?? "";
-  const unclosed = () => [["“", "”"], ["「", "」"], ["『", "』"]].some(
-    ([open, close]) => brief.split(open!).length > brief.split(close!).length,
-  );
-  while (end < sentences.length && unclosed()) brief += sentences[end++];
-  return { brief, rest: sentences.slice(end).join("").trim() };
+  const {lead, rest} = readingLead(props.text, 48, 1);
+  return {brief: lead, rest};
 });
 </script>
 <template>

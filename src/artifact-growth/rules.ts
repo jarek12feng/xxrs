@@ -76,7 +76,7 @@ export function artifactQuote(s: State, a: ArtifactAction) {
       need(p.blade !== "attuned" || p.proven, "先温养潮纹剑；试罡只需完成一次");
       need(
         !s.treasures.artifacts.includes("tideBlade"),
-        "先在行囊出战潮纹剑；它占御器容量10",
+        "先出战潮纹剑；它占御器容量10，可在温养台调整",
       );
       months = 1;
       break;
@@ -215,7 +215,7 @@ export function runArtifactGrowth(
       case "attune":
         p.blade = "attuned";
         record(
-          "六个月潮息温养，剑胚裂痕渐合，潮纹剑成。先在行囊出战，再赴试罡石台；普通反击不会额外破罡，须守势或辨影蓄势后正确反击。每次反击耗去前招蓄势，连攻不触发。",
+          "六个月潮息温养，剑胚裂痕渐合，潮纹剑成。先在温养台或行囊出战，再赴试罡石台；普通反击不会额外破罡，须守势或辨影蓄势后正确反击。每次反击耗去前招蓄势，连攻不触发。",
         );
         break;
       case "cultivate":

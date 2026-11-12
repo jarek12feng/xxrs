@@ -188,11 +188,11 @@ const ritualText = {
           </p>
           <p class="receipt-next">{{ receipt.next }}</p>
           <button
-            v-if="receipt.unlocks?.some((x) => x.includes('功法'))"
+            v-if="receipt.techniqueAction"
             class="primary full"
             @click="emit('equip')"
           >
-            查看并装配新功法
+            {{ receipt.techniqueAction }}
           </button>
           <button class="primary full" @click="emit('close')">
             知晓结果 · 继续

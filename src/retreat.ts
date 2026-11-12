@@ -1,3 +1,4 @@
+import { earlyRetreatSchedule, type EarlyRetreatState } from "./early-retreat-schedule";
 import { limitBySchedule } from "./timeline";
 import { seaSchedule } from "./outer-sea/calendar";
 import {
@@ -32,18 +33,19 @@ export function retreatDurations(
   }));
 }
 export function retreatPlan(
-  s: Cultivator,
+  s: Cultivator & EarlyRetreatState,
   pace: RetreatPace = "regular",
   target?: number,
 ) {
   const duration = retreatDurations(s).find((x) => x.pace === pace);
-  const schedule = limitBySchedule(s.month ?? 0, duration?.months ?? 0, s.realm === 2 && s.month !== undefined ? seaSchedule(s) : []);
+  const schedule = limitBySchedule(s.month ?? 0, duration?.months ?? 0, s.realm === 2 && s.month !== undefined ? seaSchedule(s) : earlyRetreatSchedule(s));
   const limit = schedule.months;
   const forecast = cultivationProjection(s, target, limit);
   return {
     ...forecast,
     duration: duration?.months ?? 0,
-    stopsForMeeting: !!schedule.event && forecast.batchMonths === schedule.months,
+    stopsForMeeting: schedule.event?.id === "conclave" && forecast.batchMonths === schedule.months,
+    stopsForStory: !!schedule.event && schedule.event.id !== "conclave" && forecast.batchMonths === schedule.months,
     exitAge: s.age + forecast.batchMonths,
     remainingAtExit: forecast.remainingMonths - forecast.batchMonths,
     reachesTarget:

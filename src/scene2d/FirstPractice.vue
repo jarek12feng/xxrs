@@ -5,7 +5,8 @@ import NarrativeStage from "./NarrativeStage.vue";
 import type { State } from "../core";
 import { techniques } from "../core";
 import { combatStyle } from "../combat/game";
-import { tacticalPreview } from "../combat/game";
+import { practiceComparison } from "./practice-comparison";
+import PracticeComparison from "./PracticeComparison.vue";
 import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
 const props = withDefaults(
@@ -39,32 +40,7 @@ const moves = [
   ["strike", "反击"],
   ["discern", "辨影"],
 ] as const;
-// Read-only demonstration against a clearly labelled practice target. No command, cost or reward.
-const result = computed(() =>
-  move.value
-    ? tacticalPreview(props.game, {
-        move: move.value,
-        encounter: { hp: 100, attack: 12, pattern: ["guard"] },
-        battle: { hp: 16, enemy: 100, turn: 0 },
-        effect: "",
-        arrayCore: false,
-      })
-    : null,
-);
-const basic = computed(() =>
-  move.value
-    ? tacticalPreview(
-        { ...props.game, journey: { ...props.game.journey, main: null } },
-        {
-          move: move.value,
-          encounter: { hp: 100, attack: 12, pattern: ["guard"] },
-          battle: { hp: 16, enemy: 100, turn: 0 },
-          effect: "",
-          arrayCore: false,
-        },
-      )
-    : null,
-);
+const comparison = computed(() => move.value ? practiceComparison(props.game, move.value) : null);
 </script>
 <template>
   <NarrativeStage
@@ -80,7 +56,7 @@ const basic = computed(() =>
     @close="emit('close')"
   >
     <template #status
-      ><span>可选试演 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
+      ><span>应对阵影横扫，试用新功法 · 可选试演 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
     <template #world
       ><div class="practice-actors" :class="playback.frame.value" :key="stroke">
@@ -115,12 +91,7 @@ const basic = computed(() =>
             {{ label }}
           </button>
         </div>
-        <p v-if="result && basic" role="status">
-          伤敌 {{ basic.damage }} → {{ result.damage }} · 承伤
-          {{ basic.incoming }} → {{ result.incoming }}。{{
-            result.healing ? `有灵草时可恢复 ${result.healing} 气势。` : ""
-          }}{{ result.note }}
-        </p>
+        <PracticeComparison v-if="comparison" :comparison="comparison" />
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
         <small>左侧未装主修，右侧已装配当前功法；真正交锋时方才应验。</small>
       </div>
@@ -165,13 +136,7 @@ const basic = computed(() =>
           {{ label }}
         </button>
       </div>
-      <p v-if="result && basic" role="status">
-        这一招：伤敌 {{ basic.damage }} → {{ result.damage }}，承伤
-        {{ basic.incoming }} → {{ result.incoming }}。{{
-          result.healing ? `有灵草时可恢复 ${result.healing} 气势。` : ""
-        }}
-        {{ result.note }}
-      </p>
+      <PracticeComparison v-if="comparison" :comparison="comparison" />
       <small
         >左为未装主修，右为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
       >
@@ -328,7 +293,7 @@ const basic = computed(() =>
   bottom: 88px;
   top: auto;
   width: auto;
-  max-height: 28%;
+  max-height: 52%;
   padding: 20px 26px;
 }
 .practice-stage :deep(.narrative-inspector-heading) {
@@ -337,6 +302,8 @@ const basic = computed(() =>
 .practice-stage :deep(.narrative-notes .narrative-inspector-heading) {
   display: flex;
 }
+.practice-stage :deep(.inspector-goal) { display: none; }
+.practice-stage :deep(.inspector-status) { padding: 6px 0; margin-bottom: 8px; }
 .practice-console {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
