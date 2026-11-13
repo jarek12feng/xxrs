@@ -1354,7 +1354,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   const s = x as State,
@@ -1377,6 +1377,7 @@ function validWorldState(
     (version < 65 && (!!s.adventure?.rescue || s.social?.arena?.duel?.previous !== undefined)) ||
     (s.adventure?.rescue && (s.status !== "alive" || s.pending || s.social?.scene || s.social?.arena?.duel || s.expedition?.duel || s.qiJourney?.node || s.qiJourney?.narrative?.duel || s.foundationJourney?.duel || s.wayfaring?.trip || s.wayfaring?.passage || s.ascension)) ||
     (version < 64 && s.nascentSoul?.thunder?.battle?.ruleset !== undefined) ||
+    (version < 66 && s.nascentSoul?.thunder?.battle?.ruleset === 3) ||
     (version < 63 && s.itemGrowth?.golden?.duel && !["claim", "proof"].includes(s.itemGrowth.golden.duel.kind)) ||
     (version >= 45 && !validArtifactGrowth(s.itemGrowth?.golden)) ||
     (version >= 41 && !validSpirit(s)) ||
@@ -1525,7 +1526,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if(x && typeof x==='object' && 'version' in x && (x.version===64 || x.version===63)){
+  if(x && typeof x==='object' && 'version' in x && (x.version===65 || x.version===64 || x.version===63)){
     if(!validWorldState(x,x.version))throw new Error('旧存档损坏，原档未修改。');
     const next=repairShortLoopSave(structuredClone(x as State));
     next.version=SAVE_VERSION;

@@ -3,7 +3,7 @@ import type { Move } from "../combat";
 export interface ThunderBattle {
   kind: "practice" | "tribulation";
   /** Absent on saves already fighting under the original thunder rules. */
-  ruleset?: 2;
+  ruleset?: 2 | 3;
   wave: number;
   hp: number;
   maxHp: number;
@@ -81,7 +81,7 @@ export function validThunderPath(s: State, n: ThunderPath) {
     !n.cleared &&
     !n.legacyCompleted &&
     ["practice", "tribulation"].includes(b.kind) &&
-    (b.ruleset === undefined || (b.ruleset === 2 && b.kind === "tribulation")) &&
+    (b.ruleset === undefined || ([2, 3].includes(b.ruleset!) && b.kind === "tribulation")) &&
     int(b.wave, b.kind === "practice" ? 0 : 2) &&
     int(b.hp, 10000) &&
     b.hp > 0 &&

@@ -1,7 +1,7 @@
 import type { CombatAdjustment, Move } from '../combat';
 import type { ThunderBattle } from './thunder-state';
 export function phasedThunder(b: ThunderBattle) {
-  return b.kind === 'tribulation' && b.ruleset === 2;
+  return b.kind === 'tribulation' && (b.ruleset === 2 || b.ruleset === 3);
 }
 export function phaseSignal(b: ThunderBattle) {
   const stage = b.turn % 3;
@@ -47,4 +47,21 @@ export function phaseAdjustments(b: ThunderBattle, move: Move): CombatAdjustment
     } else if (move === 'guard' && b.effect === 'discern') {incoming=-3;note='守住已辨明的归一雷路，承伤再减3。';}
   }
   return [{phase:'exchange',damage,incoming,note}];
+}
+
+/** v3 rewards alternating defense, reading and a prepared counter. Old live
+ * battles retain v1/v2 quotes and results. No extra persistent turn counter. */
+export function balanceThunderExchange(b: ThunderBattle, move: Move, blade: boolean, result: {correct:boolean;damage:number;incoming:number;note:string}) {
+  if(b.ruleset !== 3) return result;
+  const next={...result};
+  if(move==='guard' && b.effect==='guard') {
+    next.damage=Math.max(1,Math.floor(next.damage*0.3));
+    next.note+='连续固守只挡住来雷，难以拆开雷壁：本合削雷降至三成；可辨势或蓄势反击。';
+  }
+  if(move==='strike' && next.correct && (b.effect==='guard'||b.effect==='discern')) {
+    next.incoming=Math.max(1,Math.ceil(next.incoming*(blade?0.2:0.6)));
+    if(blade)next.damage+=30;
+    next.note+=blade?'潮纹剑循已备雷隙截断来雷：削雷再增30，反震只余两成（向上取整）。':'循已备雷隙反击，来雷被拆散：反震只余六成（向上取整）。';
+  }
+  return next;
 }

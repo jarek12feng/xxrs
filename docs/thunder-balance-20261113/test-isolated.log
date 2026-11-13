@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run
+
+
+ RUN  v5.0.5 /private/tmp/xxrs-thunder-balance
+
+
+ Test Files  293 passed (293)
+      Tests  1840 passed (1840)
+   Start at  18:52:03
+   Duration  95.28s (tests 83%, environment 9%, import 5%, transform 3%)

@@ -1,4 +1,5 @@
-import { phasedThunder, phaseSignal, phaseAdjustments } from "./thunder-phases";
+import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange } from "./thunder-phases";
+import { artifactReady } from "../equipment/control";
 import { endLife } from '../mortality';
 import type { State } from "../world";
 import type { Move } from "../combat";
@@ -67,7 +68,7 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
   const b = s.nascentSoul.thunder.battle;
   if (!b) return null;
   const p = thunderPower(s);
-  return tacticalPreview(s, {
+  const context: Parameters<typeof tacticalPreview>[1] = {
     move,
     battle: b,
     encounter: thunderEncounter(b),
@@ -95,7 +96,17 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
             : "",
       },
     ],
-  });
+  };
+  const result = tacticalPreview(s, context);
+  if (!result || b.ruleset !== 3) return result;
+  const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
+  // Feed the bounded correction back through the engine before healing. This
+  // keeps actual herb consumption and lethal checks aligned with the quote.
+  return tacticalPreview(s, { ...context, adjustments: [...context.adjustments!, {
+    phase: "exchange", damage: balanced.damage - result.damage,
+    incoming: balanced.incoming - result.incoming,
+    note: balanced.note.slice(result.note.length),
+  }] });
 }
 export function startThunder(
   s: State,
@@ -109,7 +120,7 @@ export function startThunder(
     Math.min(12, reserve) * 2;
   s.nascentSoul.thunder.battle = {
     kind,
-    ...(kind === "tribulation" ? { ruleset: 2 as const } : {}),
+    ...(kind === "tribulation" ? { ruleset: 3 as const } : {}),
     wave: 0,
     hp: maxHp,
     maxHp,
