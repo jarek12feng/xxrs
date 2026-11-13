@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -90,7 +91,7 @@ function move(id: string) {
         :alt="artifactEnemy(game).name"
       />
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
-      <CombatBar
+      <CombatBar :battle="p.duel ?? undefined"
         v-else-if="p.duel"
         :turn="p.duel.turn"
         :player="p.duel.hp"
@@ -162,14 +163,12 @@ function move(id: string) {
           潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须出战。
         </p>
       </details>
-      <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24石4草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
+      <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24中品灵石与4株凝露灵草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
       <div v-for="row in rows" :key="row.label">
         <button :disabled="busy || !!row.quote.error" @click="act(row.action)">
           {{ row.label }}</button
         ><small>
-          {{ row.quote.months }}月 · 灵石{{ row.quote.stones }} · 灵草{{
-            row.quote.herbs
-          }}</small
+          {{ row.quote.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
         >
         <p v-if="row.quote.error">{{ row.quote.error }}</p>
       </div>

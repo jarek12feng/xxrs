@@ -1,3 +1,4 @@
+import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { crossingQuote, crossingView, type CrossingMove } from "./crossing";
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
@@ -435,6 +436,9 @@ export function nascentQuote(s: State, a: NascentAction) {
     default:
       need(true, "未知凝婴操作");
   }
+  stones = realmPrice(stones, a.kind === "celebrate" ? 3 : 2);
+  const materialCount = a.kind === "brew" ? herbs : 0;
+  if (materialCount) { error ||= materialError(s, 2, materialCount); herbs = 0; }
   error ||= quoteSettlement(s, { stones, herbs }).error;
   need(s.limit - s.age <= months, "余寿不足以完成此行动");
   return {
@@ -442,6 +446,7 @@ export function nascentQuote(s: State, a: NascentAction) {
     months,
     stones,
     herbs,
+    materialCount,
     settlement: { cost: { stones, herbs }, reward: {} },
   };
 }
@@ -536,6 +541,7 @@ export function runNascent(
     return finish();
   }
   if (settleResources(s, q.settlement.cost).error) return input;
+  spendMaterials(s, 2, q.materialCount ?? 0);
   const n = nascentState(s);
   switch (a.kind) {
     case "discoverMethod":

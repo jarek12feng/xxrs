@@ -1,6 +1,7 @@
+import { startRealmBattle } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import { runTravel } from "../wayfaring/rules";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap, resourceRoutes } from "./growth-state";
@@ -69,7 +70,7 @@ export function runFoundationJourney(
     q.duel = {
       ruleset: 2,
       id: action.battle,
-      ...startBattle(foundationPower(s).hp, e.hp),
+      ...startRealmBattle(s, foundationPower(s).hp, e.hp, e.realm),
       effect: "none",
       aid: q.aid,
     };

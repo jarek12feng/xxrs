@@ -1,3 +1,4 @@
+import { activeCombatScale } from "./scale";
 import { combatArts, combatArtHint, combatArtError, knownCombatArts, type ArtContext, type CombatArt, type Move } from "./index";
 import { correctResponse } from "./types";
 import { combatSense } from "../spirit";
@@ -14,7 +15,7 @@ import { mainTraining, supportTraining } from "../growth";
 import type { State } from "../world";
 import { previewAction, type ActionContext, type CombatPower } from "./index";
 
-export function readiness(s: State) {
+function unscaledReadiness(s: State) {
   const technique = techniquePower(s);
   const equipment = evaluateEquipment(s, {
     kind: "base",
@@ -49,6 +50,11 @@ export function readiness(s: State) {
     : base;
 }
 
+export function readiness(s: State, unit = activeCombatScale(s)) {
+ const p = unscaledReadiness(s);
+ return {hp:p.hp*unit, damage:p.damage*unit, armor:p.armor*unit};
+}
+
 export type TacticalContext = Omit<ActionContext, "profile"> & {
   power?: CombatPower;
   useHerbs?: boolean;
@@ -59,8 +65,9 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const correct = correctResponse(e, d.turn, move);
   return previewAction({
     ...context,
+    units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
-      power: context.power ?? readiness(s),
+      power: context.power ?? readiness(s, d.combatScale ?? 1),
       ...techniqueCombatProfile(s),
       herbs: context.useHerbs === false ? 0 : s.herbs,
       equipment: equipmentTurnEffect(

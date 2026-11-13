@@ -29,7 +29,7 @@ it("实际护运求教、雪线取材后用封药省草：报价、界面、结�
   } as const;
   const n = dispatch(earned, command);
   expect(n.herbs).toBe(earned.herbs - 4);
-  expect(n.stones).toBe(earned.stones - 4);
+  expect(n.stones).toBe(earned.stones - 40);
   expect(n.month).toBe(earned.month + 2);
   expect(n.foundationJourney.last).toContain("辅草由6减为4");
   expect(n.foundationJourney.growth.routes.snow.processed).toBe(true);
@@ -46,7 +46,7 @@ it("未学仍可正常处理，封药不减委托价、不减其他路线，不�
   const plain = structuredClone(earned);
   plain.estateLife.packing = false;
   expect(growthQuote(plain, action).herbs).toBe(6);
-  expect(growthQuote(earned, { ...action, method: "service" }).stones).toBe(28);
+  expect(growthQuote(earned, { ...action, method: "service" }).stones).toBe(280);
   expect(growthQuote(earned, { ...action, route: "estate" }).herbs).toBe(6);
   const n = dispatch(plain, {
     type: "foundationJourney",

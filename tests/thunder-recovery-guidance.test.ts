@@ -10,7 +10,7 @@ beforeAll(() => { checkpoints = finishGoldenCompletion(goldenLateCheckpoint()).c
 it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗草', () => {
   const s = structuredClone(checkpoints['thunder-start']!) as State;
   s.herbs = 20;
-  s.nascentSoul.thunder.battle!.hp = 40;
+  s.nascentSoul.thunder.battle!.hp = 4000;
   s.journey.main = 'spring'; s.conclave.method = 'inherit'; s.outerSea.method = 'continue';
   expect(thunderRecoveryGuidance(s)).toContain('长春诀当前生效');
   expect(thunderExchange(s, 'guard')!.herbs).toBe(1);

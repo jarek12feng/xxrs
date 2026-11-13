@@ -1,8 +1,10 @@
+import { startRealmBattle } from "../combat";
+import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
-import { executeBattleAction, startBattle, type Move } from "../combat";
+import { executeBattleAction, type Move } from "../combat";
 import { tacticalPreview, readiness } from "../combat/game";
 import { evaluateEquipment, artifactReady } from "../equipment";
 import { advanceMonths } from "../timeline";
@@ -104,9 +106,12 @@ export function artifactQuote(s: State, a: ArtifactAction) {
     default:
       error = "未知器物行动";
   }
+  stones = realmPrice(stones, 2);
+  const materialCount = a.kind === "cultivate" ? herbs : 0;
+  if (materialCount) { error ||= materialError(s, 2, materialCount); herbs = 0; }
   need(s.stones < stones, `需灵石${stones}`);
   need(s.herbs < herbs, `需灵草${herbs}`);
-  return { error, months, stones, herbs };
+  return { error, months, stones, herbs, materialCount };
 }
 export function artifactEnemy(s: State) {
   return {
@@ -186,6 +191,7 @@ export function runArtifactGrowth(
   if (elapsed.stopped)
     record("潮息被眼前变故打断。已度过的年月保留，未扣材料，也未取得新成果。");
   else {
+    spendMaterials(s, 2, q.materialCount);
     s.stones -= q.stones;
     s.herbs -= q.herbs;
     switch (a.kind) {
@@ -198,7 +204,7 @@ export function runArtifactGrowth(
       case "claim":
       case "prove":
         p.duel = {
-          ...startBattle(readiness(s).hp, a.kind === "claim" ? 320 : 240),
+          ...startRealmBattle(s, readiness(s).hp, a.kind === "claim" ? 320 : 240, 2),
           kind: a.kind === "claim" ? "claim" : "proof",
           effect: "none",
           broken: false,
@@ -224,8 +230,8 @@ export function runArtifactGrowth(
       case "cultivate":
         p.duel = { hp: 8, enemy: 3, turn: 0, kind: a.artifact === "tideSeal" ? "seal" : "pearl", effect: "none", broken: false, preparation: "sense" };
         record(a.artifact === "tideSeal"
-          ? "药船修士依内府潮图布下三处泄流镇点：‘图是你带回的，印也须由你稳住。察流后引潮较稳，直接压印则要承受反冲。’六个月已用于布阵温养；接下来的现场操作不耗年月。心力8，三处皆稳才算续炼；心力耗尽伤势+1，可撤回重备，已用24石4草不退。"
-          : "药船修士展开归潮拓本：‘珠能照声，却不会替你分清哪一道是自己的念头。’六个月已用于布阵温养；接下来不耗年月。心力8，须走过三重回声；先收心再辨声较稳，强辨与截声各有风险。耗尽伤势+1，可撤回重备，已用24石4草不退。");
+          ? "药船修士依内府潮图布下三处泄流镇点：‘图是你带回的，印也须由你稳住。察流后引潮较稳，直接压印则要承受反冲。’六个月已用于布阵温养；接下来的现场操作不耗年月。心力8，三处皆稳才算续炼；心力耗尽伤势+1，可撤回重备，已用24中品灵石与4株凝露灵草不退。"
+          : "药船修士展开归潮拓本：‘珠能照声，却不会替你分清哪一道是自己的念头。’六个月已用于布阵温养；接下来不耗年月。心力8，须走过三重回声；先收心再辨声较稳，强辨与截声各有风险。耗尽伤势+1，可撤回重备，已用24中品灵石与4株凝露灵草不退。");
         break;
       case "move": {
         if (isArtifactRite(p.duel)) {
@@ -301,7 +307,7 @@ export function validArtifactState(s: State) {
   if (
     p.duel &&
     (artifactQuote(s, { kind: "withdraw" }).error ||
-      p.duel.enemy > (isArtifactRite(p.duel) ? 3 : p.duel.kind === "claim" ? 320 : 240)
+      p.duel.enemy > (isArtifactRite(p.duel) ? 3 : (p.duel.kind === "claim" ? 320 : 240) * (p.duel.enemyScale ?? 1))
       || (p.duel.kind === "seal" && (!s.outerSea.attuned || s.outerSea.cleared < 2))
       || (p.duel.kind === "pearl" && (!s.conclave.attuned || s.conclave.depth < 2)) ||
       (p.duel.kind === "claim" &&

@@ -1,3 +1,7 @@
+import { validCombatScales, combatValidationState } from "./combat";
+import { buyMaterials, harvestMaterials, materialText, freshMaterials, validMaterials, type MaterialTier } from "./economy/realm";
+import { monthlyGatherIncome } from "./preparation-rates";
+import { workshopLock } from "./workshop/rules";
 import { freshTournament } from './conclave/tournament';
 import { freshEstateLife, validEstateLife, type EstateLife } from "./estate-life/state";
 import { runEstateLife, type EstateAction } from "./estate-life/rules";
@@ -243,6 +247,7 @@ import {
 export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
   version: typeof SAVE_VERSION;
+  materials?: ReturnType<typeof freshMaterials>;
   death: DeathRecord | null;
   friendJourney: FriendJourney;
   estateLife: EstateLife;
@@ -311,6 +316,7 @@ export type Command =
   | { id: string; type: "duty"; duty: "herbs" | "watch" | "copy" }
   | { id: string; type: "promote" }
   | { id: string; type: "supplies" }
+  | { id: string; type: "buyMaterials"; tier: MaterialTier; count: number }
   | { id: string; type: "forge" | "equipRelic"; relic: Relic }
   | { id: string; type: "aid"; place: TrialPlace; helper: "mentor" | "luchi" }
   | {
@@ -744,7 +750,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s,"此番行事"));
-  if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
+  if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies","buyMaterials"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
   if (c.type === "wayfaring") return runWayfaring(input,c.action,c.id,wayfaringMonth);
   if(c.type === "conclave") return runConclave(input,c.action,c.id,s => workshopMonth(s,c.action.kind === "wait" ? "留居候约" : "开炉筹备"));
   if(input.conclave.duel || input.conclave.location === "vault") return input;
@@ -903,6 +909,7 @@ function dispatchCommand(input: State, c: Command): State {
             n.qi = Math.min(qiCap(n), old.qi + incidentalQiGain(old, a));
           const techniqueEffect = techniqueActivityEffect(n, a);
           n.herbs += techniqueEffect.herbs;
+          if (a === "gather") { harvestMaterials(n, monthlyGatherIncome(n)); if(n.realm>0) log(n, `另得${materialText(Math.min(3,n.realm) as MaterialTier, monthlyGatherIncome(n))}，可供本境丹器使用。`); }
           if (techniqueEffect.preventInjury) n.injury = old.injury;
           n.study = Math.min(4, n.study + techniqueEffect.study);
           if (n.realm === 2) {
@@ -1028,6 +1035,10 @@ function dispatchCommand(input: State, c: Command): State {
     return s.status === "alive";
   };
   switch (c.type) {
+    case "buyMaterials":
+      if (workshopLock(s) || s.itemGrowth.golden.duel || s.nascentSoul.thunder.battle || s.nascentSoul.attempt || s.nascentSoul.trial || !buyMaterials(s, c.tier, c.count)) return input;
+      log(s, "所购灵材已收入行囊，可按丹方或器谱使用。");
+      return accept();
     case "supplies":
       if (settleResources(s, {stones: 8}, {herbs: 4}).error) return input;
       log(s, "坊市购得灵草四株，可用于灵器炼制、炼丹或与守境妖修交涉。");
@@ -1354,13 +1365,15 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
-  const s = x as State,
+  if (!validCombatScales(x as State, version)) return false;
+  const s = combatValidationState(x as State),
     j = s.journey;
   if (
     (x as { version: unknown }).version !== version ||
+    (version >= 66 && !validMaterials(s.materials)) ||
     (version >= 61 && !validShortLoops(s.shortLoops, loopDefs, version >= 62)) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
     (version >= 59 && (!validQiCultivation(s.qiJourney?.cultivation) || !Number.isInteger(s.qiJourney.trialProgress) || s.qiJourney.trialProgress<0 || s.qiJourney.trialProgress>4)) ||
@@ -1377,6 +1390,7 @@ function validWorldState(
     (version < 65 && (!!s.adventure?.rescue || s.social?.arena?.duel?.previous !== undefined)) ||
     (s.adventure?.rescue && (s.status !== "alive" || s.pending || s.social?.scene || s.social?.arena?.duel || s.expedition?.duel || s.qiJourney?.node || s.qiJourney?.narrative?.duel || s.foundationJourney?.duel || s.wayfaring?.trip || s.wayfaring?.passage || s.ascension)) ||
     (version < 64 && s.nascentSoul?.thunder?.battle?.ruleset !== undefined) ||
+    (version < 66 && s.nascentSoul?.thunder?.battle?.ruleset === 3) ||
     (version < 63 && s.itemGrowth?.golden?.duel && !["claim", "proof"].includes(s.itemGrowth.golden.duel.kind)) ||
     (version >= 45 && !validArtifactGrowth(s.itemGrowth?.golden)) ||
     (version >= 41 && !validSpirit(s)) ||
@@ -1525,7 +1539,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if(x && typeof x==='object' && 'version' in x && (x.version===64 || x.version===63)){
+  if(x && typeof x==='object' && 'version' in x && (x.version===65 || x.version===64 || x.version===63)){
     if(!validWorldState(x,x.version))throw new Error('旧存档损坏，原档未修改。');
     const next=repairShortLoopSave(structuredClone(x as State));
     next.version=SAVE_VERSION;

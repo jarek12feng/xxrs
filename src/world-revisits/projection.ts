@@ -85,8 +85,8 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
           label: "向药船丹师购养神丹1",
           reason: shared
             ? `成丹按常价灵石${medicinePrice}；也可自行炼制。`
-            : `凭自留观潮记录协助辨药，成丹抵扣灵石8，现价${medicinePrice - 8}；也可自行炼制。`,
-          cost: { stones: shared ? medicinePrice : medicinePrice - 8 },
+            : `凭自留观潮记录协助辨药，成丹抵扣灵石800，现价${medicinePrice - 800}；也可自行炼制。`,
+          cost: { stones: shared ? medicinePrice : medicinePrice - 800 },
           reward: { spirit: 1 },
         },
       ],

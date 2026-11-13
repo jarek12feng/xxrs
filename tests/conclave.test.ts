@@ -46,7 +46,7 @@ describe("诸宗会与凝婴机缘", () => {
     s.conclave = freshConclave();
     s.outerSea.cultivation = 299;
     s.cultivationRemainder = 0;
-    s.stones = 18;
+    s.stones = 1800;
     expect(validState(s)).toBe(true);
     expect(
       dispatch(s, {
@@ -59,8 +59,8 @@ describe("诸宗会与凝婴机缘", () => {
     const before = readiness(s);
     const n = send(s, { kind: "mid" });
     expect(n.conclave.stage).toBe(1);
-    expect(readiness(n).damage - before.damage).toBe(5);
-    expect(readiness(n).armor - before.armor).toBe(3);
+    expect(readiness(n).damage - before.damage).toBe(500);
+    expect(readiness(n).armor - before.armor).toBe(300);
     for (const field of ["attuned", "manual"] as const) {
       const bad = structuredClone(s);
       bad.outerSea[field] = false;
@@ -121,7 +121,7 @@ describe("诸宗会与凝婴机缘", () => {
     p.act({ kind: "attune" });
     expect(readiness(p.state)).toEqual(before);
     p.send({ type: "treasure", action: { kind: "deploy", item: "spiritPearl" } });
-    expect(readiness(p.state).armor - before.armor).toBe(5);
+    expect(readiness(p.state).armor - before.armor).toBe(500);
     p.act({ kind: "enter" });
     p.battle("fight");
     expect(p.state.conclave.depth).toBe(2);
@@ -131,8 +131,8 @@ describe("诸宗会与凝婴机缘", () => {
     p.act({ kind: "method", method: "inherit" });
     const inherited = readiness(p.state);
     p.act({ kind: "method", method: "still" });
-    expect(readiness(p.state).damage).toBe(inherited.damage - 8);
-    expect(readiness(p.state).armor).toBe(inherited.armor + 6);
+    expect(readiness(p.state).damage).toBe(inherited.damage - 800);
+    expect(readiness(p.state).armor).toBe(inherited.armor + 600);
     const battle = tacticalPreview(p.state, {
 move: "guard",
 encounter: { hp: 300, attack: 50, pattern: ["guard"] },
@@ -201,7 +201,7 @@ effect: ""
     p.act({ kind: "contest" });
     const s = structuredClone(p.state);
     s.conclave.duel!.hp = 1;
-    s.conclave.duel!.enemy = 340;
+    s.conclave.duel!.enemy = 34000;
     const n = send(s, { kind: "move", move: "strike" });
     expect(n.conclave.wins).toBe(1);
     expect(n.conclave.duel).toBeNull();
@@ -256,8 +256,8 @@ effect: ""
     const s = structuredClone(start);
     s.conclave = freshConclave();
     s.outerSea.cultivation = 299;
-    s.stones = 18;
-    const poor = { ...s, stones: 17 };
+    s.stones = 1800;
+    const poor = { ...s, stones: 1799 };
     expect(send(poor, { kind: "mid" })).toBe(poor);
     const old = { ...s, age: s.limit - 12 };
     expect(send(old, { kind: "mid" })).toBe(old);
@@ -266,7 +266,7 @@ effect: ""
     const n = send(s, { kind: "mid" });
     expect(n.month).toBe(s.month + 1);
     expect(n.conclave.stage).toBe(0);
-    expect(n.stones).toBe(18);
+    expect(n.stones).toBe(1800);
     expect(n.outerSea.reminded).toBe(true);
     expect(validState(n)).toBe(true);
   });

@@ -212,7 +212,7 @@ it("preparing a retreat and preserving trust change actual incoming damage", () 
   withManual.foundationJourney.duel!.effect = "guard";
   a.foundationJourney.duel!.effect = "guard";
   expect(foundationExchange(withManual, "discern")!.damage).toBe(
-    foundationExchange(a, "discern")!.damage + 6,
+    foundationExchange(a, "discern")!.damage + 60,
   );
 });
 it("locks and interrupted travel cannot debit, award or enter; new records survive deterministic save roundtrips", () => {
@@ -281,8 +281,8 @@ it("treasure mitigates a later battle only after guard into discern", () => {
   without.secretPact.manual = false;
   const actual = foundationExchange(p.state, "discern")!;
   const baseline = foundationExchange(without, "discern")!;
-  expect(actual.damage).toBe(baseline.damage + 6);
-  expect(actual.incoming).toBe(Math.max(0, baseline.incoming - 3));
+  expect(actual.damage).toBe(baseline.damage + 60);
+  expect(actual.incoming).toBe(Math.max(0, baseline.incoming - 30));
   expect(foundationExchange(p.state, "strike")).toEqual(
     foundationExchange(without, "strike"),
   );

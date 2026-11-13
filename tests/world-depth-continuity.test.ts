@@ -19,7 +19,7 @@ it("真实取得的镇潮印在闭关前可温养，报价和结算一致，结�
   const r = rows[0]!;
   expect(r.error).toBe("");
   expect(r.months).toBe(6);
-  expect(r.stones).toBe(8);
+  expect(r.stones).toBe(800);
   const command = { ...r.intent, id: "continuity-seal" };
   const after = dispatch(seal, command);
   expect(after.outerSea.attuned).toBe(true);

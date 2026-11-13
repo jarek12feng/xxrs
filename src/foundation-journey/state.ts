@@ -49,7 +49,7 @@ export interface FoundationJourney {
     best: Partial<Record<BattleId, number>>;
   };
   won: BattleId[];
-  duel: {
+  duel: import("../combat").BattleState & {
     ruleset: 1 | 2;
     id: BattleId;
     hp: number;

@@ -1,3 +1,4 @@
+import { rawEnemy } from "../combat";
 import { snowResponse, snowAdjustment } from "./snow-encounter";
 import type { CombatEffect } from "../combat";
 import type { State } from "../world";
@@ -11,12 +12,12 @@ export function expectedMove(s: State): Move {
   if (d.ruleset === 2 && d.id === "deer") return snowResponse(s);
   if(d.id === "application") return ({spring:["guard","guard","strike"],blade:["discern","strike","guard"],breath:["discern","strike","discern"]} as const)[s.foundationJourney.inheritance === "none" ? "breath" : s.foundationJourney.inheritance][d.turn%3]!;
   if (d.ruleset === 2 && d.id === "culmination")
-    return d.enemy > (e.hp * 2) / 3
+    return rawEnemy(d) > (e.hp * 2) / 3
       ? "guard"
-      : d.enemy > e.hp / 3
+      : rawEnemy(d) > e.hp / 3
         ? "discern"
         : "strike";
-  if (d.ruleset === 2 && d.id === "rank5" && d.enemy <= e.hp / 2)
+  if (d.ruleset === 2 && d.id === "rank5" && rawEnemy(d) <= e.hp / 2)
     return (["strike", "guard", "discern"] as const)[d.turn % 3]!;
   return e.pattern[d.turn % e.pattern.length]!;
 }
@@ -50,13 +51,13 @@ export function tacticalCue(s: State): string {
         ? "归绳已经稳住，内侧亮起回讯，辨清灯讯便能同时拆掉支点。"
         : "先稳住归绳，再辨清内侧灯讯，双方才好同时发力。";
     case "rank5":
-      return d.enemy <= challenges.rank5.hp / 2
+      return rawEnemy(d) <= challenges.rank5.hp / 2
         ? "邱星罗翻转阵盘，后半场阵步已变；连续沿旧招走，会被他封住。"
         : "他记着你的上一招，同招连用会被阵盘截住。";
     case "culmination":
-      return d.enemy > (challenges.culmination.hp * 2) / 3
+      return rawEnemy(d) > (challenges.culmination.hp * 2) / 3
         ? "第一重：乱流压脉，先稳住自己，再借换招贯通周天。"
-        : d.enemy > challenges.culmination.hp / 3
+        : rawEnemy(d) > challenges.culmination.hp / 3
           ? "第二重：两股灵流交错，须辨清去向；换招贯流仍然有效。"
           : "最后一重：归流已通，放出所蓄之力，结束这一周天。";
     default:

@@ -38,5 +38,5 @@ export function preparationAdvice(
 export function battleMeters(s: State) {
   const q = s.expedition,
     e = encounters[Math.min(q.cleared, 2)]!;
-  return { playerMax: readiness(s).hp, enemyMax: e.hp };
+  return { playerMax: readiness(s).hp, enemyMax: s.expedition.duel?.maxEnemy ?? e.hp };
 }

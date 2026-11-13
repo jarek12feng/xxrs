@@ -1,3 +1,4 @@
+import { battleLimits } from "../combat";
 import { conclaveLessons } from "../conclave/victories";
 import type { State } from "../core";
 import { foundationPower } from "../foundation-journey/combat";
@@ -33,8 +34,8 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
         ? undefined
         : "/art/characters/golem.webp",
     effect: d.effect,
-    enemyMax: foe.hp,
-    playerMax:
+    enemyMax: battleLimits(d, foundationPower(s).hp, foe.hp).enemy,
+    playerMax: battleLimits(d,
       foundationPower(s).hp +
       (domain === "sea"
         ? s.outerSea.pact === "share"
@@ -42,7 +43,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
           : 0
         : s.conclave.duel!.kind === "vault" && s.conclave.route === "shelter"
           ? 16 + conclaveLessons(s).shelterHp
-          : 0),
+          : 0), foe.hp).player,
     array,
   };
 }

@@ -22,7 +22,7 @@ export function tournamentMove(s: State): ConclaveAction {
             ? -10000
             : q.damage >= d.enemy
               ? 10000
-              : q.damage + q.healing - q.incoming * 1.8,
+              : (q.damage + q.healing - q.incoming * 1.8) / (d.combatScale ?? 1),
       };
     })
     .sort((a, b) => b.score - a.score)[0]!.action;

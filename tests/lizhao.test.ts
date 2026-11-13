@@ -32,6 +32,7 @@ it("取药和验方后返回古渡不再重复要求寻找辅药", () => {
   expect(lizhaoGoal(s)).not.toContain("寻找使凝婴灵髓");
 });
 function player(initial = lizhaoFixture()) {
+  initial.stones=60000; initial.materials={foundation:0,golden:100,nascent:0};
   let s = initial,
     serial = initial.seen.length;
   const act = (a: LizhaoAction) => {
@@ -131,7 +132,8 @@ describe("离照实战、取药与有限追索", () => {
     p.act({ kind: "deeper" });
     p.act({ kind: "fight" });
     const weak = structuredClone(p.state);
-    weak.lizhao.duel!.hp = 200;
+    weak.lizhao.duel!.hp = 20000;
+    weak.lizhao.duel!.maxHp = 20000;
     weak.lizhao.duel!.turn = 17;
     weak.lizhao.duel!.toxin = 0;
     const loss = runLizhao(
@@ -162,7 +164,7 @@ describe("离照实战、取药与有限追索", () => {
       before = structuredClone(q.state);
     q.act({ kind: "resupply" });
     expect(q.state.lizhao.reagent).toBe(1);
-    expect(q.state.stones).toBe(before.stones - 24);
+    expect(q.state.stones).toBe(before.stones - 2400);
     expect(q.state.herbs).toBe(before.herbs - 4);
     expect(q.state.month).toBe(before.month + 6);
     const poor = structuredClone(spent);
@@ -210,7 +212,8 @@ describe("离照实战、取药与有限追索", () => {
     p.act({ kind: "respond", response: "ambush" });
     p.act({ kind: "fight" });
     const weak = structuredClone(p.state);
-    weak.lizhao.duel!.hp = 200;
+    weak.lizhao.duel!.hp = 20000;
+    weak.lizhao.duel!.maxHp = 20000;
     weak.lizhao.duel!.turn = 17;
     const loss = runLizhao(
       weak,

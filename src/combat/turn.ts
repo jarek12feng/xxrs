@@ -40,7 +40,7 @@ export function resolveTurn(
     : policy.resolution === "journey"
       ? Math.max(0, battle.hp - exchange.incoming) + exchange.healing
       : Math.max(0, battle.hp - exchange.incoming + exchange.healing);
-  const next = { hp, enemy, turn: battle.turn + 1 };
+  const next = { ...battle, hp, enemy, turn: battle.turn + 1 };
   // Existing chapter rules give enemy defeat priority, including the simultaneous policy.
   const outcome: BattleOutcome =
     enemy === 0

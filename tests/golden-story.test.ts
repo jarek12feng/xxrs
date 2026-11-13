@@ -17,7 +17,7 @@ function fixture() {
   s.outerSea.location = "ferry";
   s.outerSea.met = true;
   s.goldenCore.farShore = true;
-  s.stones = 100;
+  s.stones = 10000;
   s.herbs = 20;
   s.goldenStory = freshGoldenStory();
   return s;
@@ -39,7 +39,7 @@ describe("金丹G1–G5领域", () => {
       expect(s.goldenStory.tideComplete).toBe(true);
       expect(s.month - before.month).toBe(1);
       expect(before.herbs - s.herbs).toBe(duty === "ward" ? 2 : 0);
-      expect(before.stones - s.stones).toBe(duty === "survey" ? 4 : 0);
+      expect(before.stones - s.stones).toBe(duty === "survey" ? 400 : 0);
       expect(s.outerSea.pact).toBe("none");
       expect(validGoldenStory(s)).toBe(true);
       expect(run(s, { kind: "measure" })).toBe(s);

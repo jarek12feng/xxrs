@@ -1,3 +1,4 @@
+import { startRealmBattle } from "../src/combat";
 import { createCultivator as createGame } from "./cultivator-fixture";
 
 import { foundationPower } from "../src/foundation-journey/combat";
@@ -36,9 +37,7 @@ export function foundationCombatFixture(
   q.duel = {
     ruleset: 2,
     id: id,
-    hp: foundationPower(s).hp,
-    enemy: e.hp,
-    turn: 0,
+    ...startRealmBattle(s, foundationPower(s).hp, e.hp, e.realm),
     effect: "none",
     aid: false,
   };

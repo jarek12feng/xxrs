@@ -8,5 +8,5 @@ export const retailPrices = {
   healing: 12,
   clarity: 12,
   ward: 20,
-  spirit: 48,
+  spirit: 4800,
 } as const;

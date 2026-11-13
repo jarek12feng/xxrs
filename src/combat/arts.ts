@@ -132,7 +132,7 @@ export function applyCombatArt(
       damage = Math.floor(damage * (reflected ? 0.75 : 0.4)) + returnForce;
       incoming -= reflected ? 14 : 2;
       note += reflected
-        ? `珠光守住识海，将侵入的虚劲反照回去，借力伤敌 ${returnForce}。`
+        ? `珠光守住识海，将侵入的虚劲反照回去，借力伤敌 +${returnForce}。`
         : "珠光护住识海，却挡不住有形重击；此时难借敌力。";
       break;
     }

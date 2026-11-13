@@ -1,9 +1,11 @@
+import { startRealmBattle, activeCombatScale } from "../combat";
+import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import {reagentTerms} from "../world-revisits/projection";
 import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
 import type { Move } from "../combat";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
 import { settleResources } from "../economy";
@@ -233,6 +235,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
       error ||= "未知离照操作";
   }
   months = passageMonths(s, passageKey("lizhao", a.kind), months);
+  stones = realmPrice(stones, 2);
   if (!error && (s.stones < stones || s.herbs < herbs))
     error = `需灵石 ${stones}、灵草 ${herbs}；可先回古渡筹备`;
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此次行动";
@@ -377,9 +380,9 @@ export function runLizhao(
             : "outer";
       l.duel = {
         kind,
-        ...startBattle(
-          foundationPower(s).hp + (l.route === "cooperate" ? 16 : 0),
-          lizhaoFoe(kind).hp,
+        ...startRealmBattle(s,
+          foundationPower(s).hp + (l.route === "cooperate" ? 16 : 0) * activeCombatScale(s),
+          lizhaoFoe(kind).hp, 2,
         ),
         effect: "",
         toxin: 0,
@@ -478,7 +481,7 @@ export function runLizhao(
     case "rumor":
       l.pursuit = "warned";
       record(
-        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石12、两月；设伏需两月；绕行需灵石8、半年。应战气势耗尽或积毒100会陨落；可主动撤回、谈赔偿或绕行。超时伤退需三月排毒，不丢主药和辅药，没有暗中限期。",
+        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽或积毒100会陨落；可主动撤回、谈赔偿或绕行。超时伤退需三月排毒，不丢主药和辅药，没有暗中限期。",
       );
       break;
     case "respond":
@@ -501,7 +504,7 @@ export function runLizhao(
       l.pursuit = "settled";
       l.location = "harbor";
       record(
-        "你赔付灵石18给药株的原订户，韩砺舟在港口见证下解除此次雇契。追索停止，邵荃不再与你私下合作；公共补药渠道照常。",
+        "你赔付灵石1800给药株的原订户，韩砺舟在港口见证下解除此次雇契。追索停止，邵荃不再与你私下合作；公共补药渠道照常。",
       );
       break;
     case "expose":

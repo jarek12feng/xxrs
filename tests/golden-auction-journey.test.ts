@@ -1,3 +1,4 @@
+import {prepareRealmAction} from "../tools/realm-preparation";
 import { expect, it } from "vitest";
 import {
   outerSeaCheckpoint,
@@ -14,7 +15,7 @@ it("正常金丹资源与年月：筹资、提前赴会、离开再访、成交�
     stones: p.state.stones,
     study: p.state.study,
   };
-  p.work(180);
+  p.work(18000);
   p.send({ type: "outerSea", action: { kind: "sail" } });
   p.send({ type: "outerSea", action: { kind: "meet" } });
   p.send({ type: "outerSea", action: { kind: "auctionNews" } });
@@ -47,7 +48,7 @@ it("正常金丹资源与年月：筹资、提前赴会、离开再访、成交�
   expect(p.state.treasures.auction).toEqual(catalog);
   if (p.state.month < catalog.opens)
     p.send({ type: "treasure", action: { kind: "wait" } });
-  p.send({ type: "treasure", action: { kind: "budget", value: 180 } });
+  p.send({ type: "treasure", action: { kind: "budget", value: 18000 } });
   p.send({ type: "treasure", action: { kind: "enter" } });
   const before = { herbs: p.state.herbs, iron: p.state.workshop.iron };
   let guard = 0;
@@ -110,14 +111,17 @@ it("正常金丹资源与年月：筹资、提前赴会、离开再访、成交�
       });
     }
   }
-  const materialBefore = p.state.herbs;
+  prepareRealmAction(()=>p.state,p.send,{type:"artifactGrowth",action:{kind:"cultivate",artifact:"tideSeal"}});
+  const materialBefore = p.state.materials!.golden;
+  const ordinaryBefore = p.state.herbs;
   p.send({
     type: "artifactGrowth",
     action: { kind: "cultivate", artifact: "tideSeal" },
   });
   for(let i=0;i<3;i++)p.send({type:"artifactGrowth",action:{kind:"move",move:"guard"}});
   expect(p.state.itemGrowth.golden.seal).toBe(true);
-  expect(p.state.herbs).toBe(materialBefore - 4);
+  expect(p.state.materials!.golden).toBe(materialBefore - 4);
+  expect(p.state.herbs).toBe(ordinaryBefore);
   console.log(
     JSON.stringify({
       start,

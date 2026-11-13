@@ -29,6 +29,8 @@ function fingerprint(value: unknown) {
 function fixture(main: Technique, realm: 0 | 1 | 2) {
   const s = createGame("战斗对照", "wood", 42);
   s.realm = realm;
+  // Historical fingerprints describe unit-1 battles loaded from older saves.
+  s.foundationJourney.duel = { id: "deer", hp: 25, enemy: 120, turn: 0, effect: "none", ruleset: 1, aid: false };
   s.foundation = 12;
   s.sense = 11;
   s.study = 8;

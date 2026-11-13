@@ -18,9 +18,9 @@ it("foundation grants immediate combat power without changing save structure", (
   const s = createGame("成长", "wood");
   const before = structuredClone(s),
     after = { ...s, realm: 1 as const, qi: 0 };
-  expect(readiness(after).damage - readiness(before).damage).toBe(2);
-  expect(readiness(after).armor - readiness(before).armor).toBe(2);
-  expect(readiness(after).hp).toBe(readiness(before).hp);
+  expect(readiness(after).damage / 10 - readiness(before).damage).toBe(2);
+  expect(readiness(after).armor / 10 - readiness(before).armor).toBe(2);
+  expect(readiness(after).hp).toBe(readiness(before).hp * 10);
   expect(
     actionReceipt(before, after, { type: "break", pill: false })?.notes.join(),
   ).toContain("筑基护体");

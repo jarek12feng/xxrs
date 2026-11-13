@@ -37,7 +37,7 @@ const scene = computed<TribulationPresentation>(() => {
           hp: b.hp,
           maxHp: b.maxHp,
           pressure: b.enemy,
-          maxPressure: b.kind === "practice" ? 220 : thunderWaves[b.wave]!.hp,
+          maxPressure: b.maxEnemy ?? (b.kind === "practice" ? 220 : thunderWaves[b.wave]!.hp),
           color: colors[b.wave]!,
         }
       : null,

@@ -7,7 +7,7 @@ import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import Panel from "../src/outer-sea/OuterSeaPanel.vue";
 it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五十年约定", async () => {
   const s = shallowRef(outerSeaCheckpoint());
-  s.value.stones += 200;
+  s.value.stones += 20000;
   s.value.herbs += 20;
   let i = 0;
   const host = document.createElement("div");

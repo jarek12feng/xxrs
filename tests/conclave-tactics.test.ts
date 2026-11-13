@@ -21,5 +21,5 @@ it('纪闻霜蓄势有打断与辨后反击两种准备，会谷训练改变连�
  expect(conclaveExchange(read,'strike')!.damage).toBeGreaterThan(conclaveExchange(press,'strike')!.damage);
  expect(conclaveExchange(press,'guard')!.incoming).toBeLessThan(conclaveExchange(press,'strike')!.incoming);
  const trained={...read,conclave:{...read.conclave,preparation:'insight' as const}};
- expect(conclaveExchange(trained,'strike')!.damage-conclaveExchange(read,'strike')!.damage).toBe(8);
+ expect(conclaveExchange(trained,'strike')!.damage-conclaveExchange(read,'strike')!.damage).toBe(800);
 });

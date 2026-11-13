@@ -78,7 +78,7 @@ it("cooperation has actual exchange effects, needs the companion present and nev
   s.foundationJourney.whereabouts = "away";
   const alone = foundationExchange(s, "guard")!;
   expect(foundationBattleReadiness(s, "exit").cooperation).toBe(false);
-  expect(together.damage).toBe(alone.damage + 4);
+  expect(together.damage).toBe(alone.damage + 40);
   expect(together.incoming).toBeLessThan(alone.incoming);
   s.foundationJourney.whereabouts = "returned";
   expect(foundationBattleReadiness(s, "culmination").cooperation).toBe(false);

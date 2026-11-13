@@ -24,9 +24,9 @@ export function tournamentRoster(edition: number) {
 }
 export function tournamentReward(edition: number) {
   return [
-    { name: "澄渊宗护道厚礼", stones: 160, herbs: 24, spirit: 3 },
-    { name: "照霜门丹材厚礼", stones: 120, herbs: 40, spirit: 5 },
-    { name: "衡璇院修器厚礼", stones: 220, herbs: 16, spirit: 2 },
+    { name: "澄渊宗护道厚礼", stones: 16000, herbs: 24, spirit: 3 },
+    { name: "照霜门丹材厚礼", stones: 12000, herbs: 40, spirit: 5 },
+    { name: "衡璇院修器厚礼", stones: 22000, herbs: 16, spirit: 2 },
   ][(edition - 1) % 3]!;
 }
 export function tournamentFoe(edition: number, round: number) {

@@ -100,13 +100,13 @@ function snowReady() {
 it.each(["supplies", "service", "relic", "training"] as const)("snow %s preparation reaches the same earned material without mandatory return trips", method => {
   const s = snowReady();
   // Controlled inventory isolates preparation prices; progression above uses public commands.
-  s.stones = 100; s.herbs = 20; s.workshop.ward = 1;
+  s.stones = 1000; s.herbs = 20; s.workshop.ward = 1;
   s.journey.relics.vial = 2; s.journey.equipped = "vial";
   const action = { kind: "routePrepare", route: "snow", method } as const;
   const quote = growthQuote(s, action);
   const n = dispatch(s, { type: "foundationJourney", action, id: "snow-prep" });
   expect(quote.error).toBe(""); expect(n.month - s.month).toBe(method === "training" ? 6 : 1);
-  expect(n.stones).toBe(100 - quote.stones); expect(n.herbs).toBe(20 - quote.herbs);
+  expect(n.stones).toBe(s.stones - quote.stones); expect(n.herbs).toBe(20 - quote.herbs);
   expect(n.workshop.ward).toBe(1 - quote.ward);
   expect(dispatch(n, { type: "foundationJourney", action, id: "twice" })).toBe(n);
   expect(dispatch(migrateSave(s), { type: "foundationJourney", action, id: "snow-prep" })).toEqual(n);
@@ -119,7 +119,7 @@ it.each(["supplies", "service", "relic", "training"] as const)("snow %s preparat
   expect(validState(p.state)).toBe(true);
 });
 it("alternative snow preparation rejects un-equipped knowledge, wrong locations, poor funds and lifespan exhaustion", () => {
-  const s = snowReady(); s.stones = 100;
+  const s = snowReady(); s.stones = 1000;
   s.journey.equipped = null;
   const gear = { kind: "routePrepare", route: "snow", method: "relic" } as const;
   expect(growthQuote(s, gear).error).toContain("装配二阶");

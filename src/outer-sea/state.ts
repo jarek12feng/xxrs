@@ -14,7 +14,7 @@ export interface OuterSea {
   cultivation: number;
   notice: number | null;
   reminded: boolean;
-  duel: {
+  duel: import("../combat").BattleState & {
     depth: 1 | 2;
     hp: number;
     enemy: number;
@@ -112,9 +112,9 @@ export function validOuterSea(s: State) {
     o.prepared &&
     d.depth === o.cleared + 1 &&
     (d.depth === 1 || d.depth === 2) &&
-    int(d.hp, 300) &&
+    int(d.hp, 300 * (d.combatScale ?? 1)) &&
     d.hp > 0 &&
-    int(d.enemy, 300) &&
+    int(d.enemy, 300 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
     int(d.turn, 15) &&
     ["", "guard", "strike", "discern"].includes(d.effect)

@@ -83,7 +83,7 @@ it("凝丹关键损失与真实报价在行动前显示；busy下不能提交", 
 });
 it("恢复遗迹交锋时无需选中对象便能应对并显示来势", async () => {
   let game = outerSeaCheckpoint();
-  game.stones += 100;
+  game.stones += 10000;
   game.herbs += 10;
   let serial = 0;
   const run = (action: Extract<Intent, { type: "outerSea" }>["action"]) => {

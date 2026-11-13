@@ -1,3 +1,4 @@
+import {combatValidationState} from "../src/combat";
 import { expect, it } from "vitest";
 import {
   dispatch,
@@ -38,9 +39,14 @@ function boss(
   p.send({ type: "expedition", action: "enter" });
   return p;
 }
+// Preserve the original unit-1 ongoing battle contract while new realm-scaled
+// encounters are covered by realm-numbers and the real route matrix below.
+function legacyBoss(...args:Parameters<typeof boss>) {
+ const p=boss(...args); Object.assign(p.state,combatValidationState(p.state)); return p;
+}
 it("equipped sword technique trades extra incoming damage for a stronger counterattack", () => {
-  const base = boss(),
-    sword = boss("blade");
+  const base = legacyBoss(),
+    sword = legacyBoss("blade");
   const normal = exchangePreview(base.state, "strike")!,
     enhanced = exchangePreview(sword.state, "strike")!;
   expect(enhanced.damage - normal.damage).toBe(8);
@@ -72,7 +78,7 @@ it("equipped sword technique trades extra incoming damage for a stronger counter
   expect(migrateSave(sword.state)).toEqual(sword.state);
 });
 it("medicine spends one herb to recover after a survivable hit, caps health and is idempotent", () => {
-  const p = boss("spring"),
+  const p = legacyBoss("spring"),
     old = p.state;
   const cmd = { type: "expedition", action: "guard", id: "heal-once" } as const;
   const next = dispatch(old, cmd);
@@ -109,8 +115,8 @@ it("medicine spends one herb to recover after a survivable hit, caps health and 
   });
 });
 it("perception technique specifically breaks the golem core and cannot be swapped mid fight", () => {
-  const p = boss("breath"),
-    baseline = boss();
+  const p = legacyBoss("breath"),
+    baseline = legacyBoss();
   // Remove preparation armor to measure the technique rather than the zero-damage floor.
   for (const x of [p, baseline]) { x.state.foundation = 0; x.state.journey.support = null; x.state.journey.equipped = null; }
   const special = exchangePreview(p.state, "discern")!,
@@ -225,7 +231,7 @@ it("does not invent station evidence when the player only explored the garden", 
 });
 
 it("boss preparation carries exactly one exchange and survives saving without another roll", () => {
-  const p = boss();
+  const p = legacyBoss();
   const seed = p.state.seed;
   const first = p.state;
   p.send({ type: "expedition", action: "guard" });

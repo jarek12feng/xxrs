@@ -1,3 +1,4 @@
+import { startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
@@ -5,7 +6,7 @@ import { quoteSettlement, settleResources, type ResourceSettlement } from "../ec
 import { inspectInteraction } from "../story-interactions";
 import type { CombatArt, CombatAdjustment } from "../combat";
 import { grantMarginReward } from "../battle-margin";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import {
   passageIds,
   passagePlan,
@@ -314,7 +315,7 @@ export function runQiJourney(
     if (!settlePreparation(s, a)) return input;
     if (s.qiJourney.trial)
       s.qiJourney.duel = {
-        ...startBattle(qiPower(s).hp, qiEnemy(s)!.hp),
+        ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
         effect: "none",
       };
   } else if (a.startsWith("commission:")) {
@@ -325,7 +326,7 @@ export function runQiJourney(
     q.route = a.slice(6) as QiRoute;
     q.node = 1;
     q.duel = {
-      ...startBattle(qiPower(s).hp, qiEnemy(s)!.hp),
+      ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
       effect: "none",
     };
     q.last = qiSites[q.gates]!.intro;
@@ -382,7 +383,7 @@ export function runQiJourney(
     const p = settlePassage(s, a as Passage, qiPower(s).hp);
     if (p.error) return input;
     q.node = 3;
-    q.duel = { ...startBattle(p.vigor, qiEnemy(s)!.hp), effect: "none" };
+    q.duel = { ...startRealmBattle(s, p.vigor, qiEnemy(s)!.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
     q.last = `${p.label}：${p.cost}，以气势 ${p.vigor} 进入深处。`;
   } else {
     q.gates++;

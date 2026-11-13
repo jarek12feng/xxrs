@@ -208,7 +208,7 @@ const hero = computed(() =>
         class="settled-cue"
         >分潮、定性药理已验证</span
       >
-      <CombatBar
+      <CombatBar :battle="l.duel ?? undefined"
         v-if="l.duel"
         :turn="l.duel.turn"
         :player="l.duel.hp"

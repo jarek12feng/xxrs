@@ -1,3 +1,4 @@
+import {materialStock,materialPrice,type MaterialTier} from "../src/economy/realm";
 import { beforeAll, expect, it } from 'vitest';
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { condensationCheckpoint } from '../tools/golden-core-checkpoint';
@@ -11,23 +12,23 @@ function prepared(base=golden){const s=structuredClone(base);s.stones=100;s.herb
 it('gathering competes with work-and-purchase, and trained herb expertise retains a surplus',()=>{
  for(const base of [foundation,golden]){
   const s=prepared(base);s.journey.support=null;
-  expect(monthlyGatherIncome(s)*2).toBe(monthlyWorkIncome(s));
+  expect(monthlyGatherIncome(s)*materialPrice(s.realm as MaterialTier)).toBe(monthlyWorkIncome(s));
   const n=dispatch(s,{type:'advance',activity:'gather',months:2,id:'gather'});
-  expect(n.herbs-s.herbs).toBe(monthlyGatherIncome(s)*2);
+  expect(materialStock(n,s.realm as MaterialTier)-materialStock(s,s.realm as MaterialTier)).toBe(monthlyGatherIncome(s)*2);
   expect(n.month-s.month).toBe(2);expect(validState(n)).toBe(true);
   s.journey.known=[...new Set([...s.journey.known,'herb' as const])];s.journey.support='herb';s.growth.training.herb=2;
   const expert=dispatch(s,{type:'advance',activity:'gather',months:2,id:'expert'});
-  expect(expert.herbs-s.herbs).toBe(monthlyGatherIncome(s)*2);
-  expect(monthlyGatherIncome(s)*2).toBeGreaterThan(monthlyWorkIncome(s));
+  expect(materialStock(expert,s.realm as MaterialTier)-materialStock(s,s.realm as MaterialTier)).toBe(monthlyGatherIncome(s)*2);
+  expect(monthlyGatherIncome(s)*materialPrice(s.realm as MaterialTier)).toBeGreaterThan(monthlyWorkIncome(s));
   expect(migrateSave(expert)).toEqual(expert);
  }
 });
 it('gathering preparation forecasts match the actual month command, including expertise',()=>{
- const s=prepared();s.herbs=0;
+ const s=prepared();s.herbs=0;s.materials={foundation:0,golden:0,nascent:0};
  const plan=preparationPlan(s,{product:'spirit',method:'craft'});
- const step=plan.steps.find(x=>x.label==='采药备灵草')!;
+ const step=plan.steps.find(x=>x.intent.type==='advance' && x.intent.activity==='gather')!;
  const n=dispatch(s,{...step.intent,id:'forecast'});
- expect(n.herbs).toBe(step.gain);expect(n.month-s.month).toBe(step.months);
+ expect(materialStock(n,2)).toBe(step.gain);expect(n.month-s.month).toBe(step.months);
 });
 it.each(['healing','clarity'] as const)('ordinary %s uses one batch cost, quotes full output, and is replay-safe',product=>{
  for(const base of [foundation,golden]){
@@ -38,7 +39,7 @@ it.each(['healing','clarity'] as const)('ordinary %s uses one batch cost, quotes
   const n=dispatch(s,command);
   expect(n.growth.medicines[product]-s.growth.medicines[product]).toBe(q.quantity);
   expect(n.stones).toBe(s.stones-q.stones);expect(n.herbs).toBe(s.herbs-q.herbs);
-  expect(n.month-s.month).toBe(1);expect(n.seed).toBe(s.seed);expect(validState(n)).toBe(true);
+  expect(n.month-s.month).toBe(0);expect(n.seed).toBe(s.seed);expect(validState(n)).toBe(true);
   expect(migrateSave(n)).toEqual(n);expect(dispatch(n,command)).toBe(n);
   expect(dispatch(s,command)).toEqual(n);
   for(const method of ['buy','commission'] as const)expect(workshopQuote(s,{product,method}).quantity).toBe(1);
@@ -57,7 +58,7 @@ it('death precedes gathering and batch settlement, while scarce medicines remain
  const s=prepared();s.age=s.limit-1;
  const gathered=dispatch(s,{type:'advance',activity:'gather',months:1,id:'last-herbs'});
  expect(gathered.status).toBe('dead');expect(gathered.herbs).toBe(s.herbs);
- const brewed=dispatch(s,{type:'workshop',order:{product:'clarity',method:'craft'},id:'last-batch'});
+ const brewed=dispatch(s,{type:'workshop',order:{product:'clarity',method:'commission'},id:'last-batch'});
  expect(brewed.status).toBe('dead');expect(brewed.stones).toBe(s.stones);expect(brewed.herbs).toBe(s.herbs);
  expect(brewed.growth.medicines).toEqual(s.growth.medicines);
  for(const product of ['foundation','ward','spirit'] as const)expect(workshopQuote(prepared(),{product,method:'craft'}).quantity).toBe(1);

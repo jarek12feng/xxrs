@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialNames, materialPrice, materialStock, buyMaterialError, type MaterialTier } from "../economy/realm";
 import { formatStones } from "../economy";
 import { treasureQuote } from "../treasures/rules";
 import {
@@ -105,6 +106,16 @@ function order(o: WorkshopOrder) {
       灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 玄铁料
       {{ game.workshop.iron }} · 护脉丹 {{ game.workshop.ward }}
     </p>
+    <section v-if="game.realm > 0" aria-label="分境灵材">
+      <h3>分境灵材</h3>
+      <p>采药可同时取得本境灵材。高阶丹药与法宝培养需对应灵材，普通灵草不能替代。</p>
+      <template v-for="tier in ([1,2,3] as MaterialTier[])" :key="tier">
+        <p v-if="game.realm >= tier">
+          {{ materialNames[tier] }} {{ materialStock(game, tier) }} 株 · 每株 {{ formatStones(materialPrice(tier)) }}灵石
+          <button :disabled="busy || !!lock || !!buyMaterialError(game, tier, 1)" @click="emit('act', { type: 'buyMaterials', tier, count: 1 })">购买一株{{ materialNames[tier] }}</button>
+        </p>
+      </template>
+    </section>
     <p>
       自制省工钱，需要研读与开炉时间；成品即时交付；委托加工不要求心得，但仍需材料与工期。筑基丹须先取得遗府丹方。
     </p>

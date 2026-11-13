@@ -33,3 +33,5 @@ export {
 export { executeBattleAction } from "./action";
 export { combatArts, artElements, knownCombatArts, combatArtError, combatArtHint } from './arts';
 export type { CombatArt, CombatTool, ArtContext, SpellElement } from './arts';
+
+export { combatUnit, activeCombatScale, startRealmBattle, battleLimits, rawEnemy, validCombatScales, combatValidationState } from "./scale";

@@ -12,6 +12,7 @@ import type {
 } from "./types";
 
 export interface ActionContext {
+  units?: { player: number; enemy: number };
   move: Move;
   art?: { id: CombatArt; context: ArtContext };
   encounter: CombatEncounter;
@@ -31,9 +32,10 @@ export interface ActionContext {
 export function previewAction({
   move,
   art,
-  encounter: e,
-  battle: d,
-  profile,
+  encounter: originalEncounter,
+  battle: originalBattle,
+  profile: originalProfile,
+  units,
   effect,
   arrayCore = false,
   retaliateOnDefeat = false,
@@ -41,7 +43,12 @@ export function previewAction({
   adjustments = [],
   arrayDiscernBonus = 7,
 }: ActionContext) {
-  battle(d);
+  battle(originalBattle);
+  const unit = units?.player ?? 1, enemyUnit = units?.enemy ?? 1;
+  if (![1,10,100,1000].includes(unit) || ![1,10,100,1000].includes(enemyUnit)) throw new RangeError('Invalid combat units');
+  const d = {...originalBattle, hp: originalBattle.hp / unit, enemy: originalBattle.enemy / unit};
+  const e = {...originalEncounter, hp: originalEncounter.hp * enemyUnit / unit, attack: originalEncounter.attack * enemyUnit / unit};
+  const profile = {...originalProfile, power: {hp:originalProfile.power.hp/unit, damage:originalProfile.power.damage/unit, armor:originalProfile.power.armor/unit}};
   pattern(e.pattern, ["guard", "strike", "discern"]);
   if (e.responses) pattern(e.responses, ["guard", "strike", "discern"]);
   finiteTree({ profile, encounter: e, adjustments, arrayDiscernBonus, art });
@@ -49,7 +56,7 @@ export function previewAction({
     number(profile.power[key], key);
   number(profile.herbs, "herbs");
   number(e.attack, "attack");
-  number(e.hp, "enemy maximum hp", 1);
+  number(originalEncounter.hp, "enemy maximum hp", 1);
   if (profile.pressure) {
     number(profile.pressure.damageFactor, "damageFactor");
     number(profile.pressure.incomingExtra, "incomingExtra");
@@ -156,12 +163,12 @@ export function previewAction({
   }
   return {
     correct,
-    damage,
-    incoming,
-    healing,
+    damage: Math.max(1, Math.round(damage * unit)),
+    incoming: Math.max(0, Math.round(incoming * unit)),
+    healing: Math.max(0, Math.round(healing * unit)),
     herbs: activeArt ? activeArt.herbs : healing > 0 ? 1 : 0,
     art: art?.id,
-    note,
+    note: unit === 1 ? note : note.replace(/([+−])\s*(\d+)(?![\d%])/g, (_all, sign: string, amount: string) => `${sign}${Number(amount) * unit}`),
     effects,
   };
 }

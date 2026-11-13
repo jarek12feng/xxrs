@@ -89,7 +89,7 @@ it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖�
       }
       expect(s.value.conclave.tournament.wins).toBe(round + 1);
     }
-    expect(s.value.stones - money).toBe(220);
+    expect(s.value.stones - money).toBe(22000);
     expect(s.value.herbs).toBe(herbs + 16);
     expect(s.value.growth.medicines.spirit - pills).toBe(2);
     app.unmount();

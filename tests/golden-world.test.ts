@@ -32,7 +32,7 @@ it("金丹交锋采用真实人物与气势，识海阵枢不替换成人族或�
   expect(p.enemyName).toBe("顾沧遥");
   expect(p.enemyImage).toContain("gu-cangyao");
   expect(p.player).toBe(s.conclave.duel!.hp);
-  expect(p.enemyMax).toBe(300);
+  expect(p.enemyMax).toBe(30000);
   expect(JSON.stringify(s)).toBe(before);
   s.conclave.duel = { ...s.conclave.duel!, kind: "vault", index: 1 };
   s.conclave.depth = 1;

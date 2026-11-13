@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialText } from "../economy/realm";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import SceneResponse from "../SceneResponse.vue";
 const storyOpen = ref(false);
@@ -264,7 +265,7 @@ watch(hotspots, (objects) => {
       <small
         v-if="o.quote.months || o.quote.stones || o.quote.herbs || o.quote.ward"
         >{{ formatLifeMonths(o.quote.months) }} · 灵石 {{ o.quote.stones }} /
-        灵草 {{ o.quote.herbs }} / 护脉丹 {{ o.quote.ward }}</small
+        {{ o.quote.materialCount ? materialText(1, o.quote.materialCount) : `灵草 ${o.quote.herbs}` }} / 护脉丹 {{ o.quote.ward }}</small
       >
       <small v-if="o.quote.error">{{ o.quote.error }}</small>
     </div>

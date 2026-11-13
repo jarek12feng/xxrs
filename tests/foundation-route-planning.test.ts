@@ -46,7 +46,7 @@ it("只有完成药谷护药才省一份辅草，不叠加、不影响其他准�
   expect(growthQuote(s, action).herbs).toBe(1);
   for (const step of s.qiJourney.preparations) step.medicine = 3;
   expect(growthQuote(s, action).herbs).toBe(1);
-  expect(growthQuote(s, { ...action, method: "service" }).stones).toBe(30);
+  expect(growthQuote(s, { ...action, method: "service" }).stones).toBe(300);
   expect(growthQuote(s, { ...action, route: "estate" }).herbs).toBe(3);
   const poor = structuredClone(s);
   poor.herbs = 0;
@@ -61,7 +61,7 @@ it("只有完成药谷护药才省一份辅草，不叠加、不影响其他准�
     expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
     expect(n.herbs).toBe(0);
   expect(n.workshop.ward).toBe(0);
-  expect(n.stones).toBe(s.stones - 2);
+  expect(n.stones).toBe(s.stones - 20);
   expect(n.month).toBe(s.month + 1);
   expect(n.foundationJourney.last).toContain("辅草由2减为1");
   expect(dispatch(n, { ...command, id: "repeat" })).toBe(n);

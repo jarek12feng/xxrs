@@ -28,6 +28,7 @@ it('tide sword trades sheltered preparation for exposed power, seal restrains ar
 function seaState() {
   let s = migrateSave(JSON.parse(readFileSync('docs/outer-sea-continuation-20261113/normal-save-month1298.json','utf8')));
   s.outerSea.cultivation = 60;
+  s.stones=5000;
   for (const kind of ['prepare','enter','fight'] as const) {
     s = dispatch(s,{type:'outerSea',action:{kind},id:`fixture-${kind}`});
     expect(validState(s)).toBe(true);

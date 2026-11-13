@@ -1,7 +1,7 @@
 import type { CombatAdjustment, Move } from '../combat';
 import type { ThunderBattle } from './thunder-state';
 export function phasedThunder(b: ThunderBattle) {
-  return b.kind === 'tribulation' && b.ruleset === 2;
+  return b.kind === 'tribulation' && (b.ruleset === 2 || b.ruleset === 3);
 }
 export function phaseSignal(b: ThunderBattle) {
   const stage = b.turn % 3;
@@ -32,19 +32,36 @@ export function phaseAdjustments(b: ThunderBattle, move: Move): CombatAdjustment
   const stage = b.turn % 3, prepared = b.effect === 'guard' || b.effect === 'discern';
   let damage=0,incoming=0,note='';
   if (b.wave === 0) {
-    if (move === 'guard') {incoming=-4;note='青霆重在承压：稳住护体，借石台泄流，承伤减4。';}
-    else if (move === 'strike' && b.effect === 'guard') {damage=6;note='承压后雷根暴露，顺势破雷伤害增6。';}
+    if (move === 'guard') {incoming=-4;note='青霆重在承压：稳住护体，借石台泄流，承伤 −4。';}
+    else if (move === 'strike' && b.effect === 'guard') {damage=6;note='承压后雷根暴露，顺势破雷伤害 +6。';}
   } else if (b.wave === 1) {
-    if (stage === 0 && move === 'guard') {damage=-16;incoming=-3;note='你守住心神，却未辨去虚雷：削雷减16、承伤减3。';}
+    if (stage === 0 && move === 'guard') {damage=-16;incoming=-3;note='你守住心神，却未辨去虚雷：削雷 −16、承伤 −3。';}
     else if (stage === 1 && move === 'strike') {
-      if (b.effect === 'discern') {damage=12;note='前一合辨出的真雷已显，破影伤害增12。';}
-      else {damage=-18;incoming=8;note='未辨真雷便追击虚影：削雷减18、承伤增8。';}
+      if (b.effect === 'discern') {damage=12;note='前一合辨出的真雷已显，破影伤害 +12。';}
+      else {damage=-18;incoming=8;note='未辨真雷便追击虚影：削雷 −18、承伤 +8。';}
     }
   } else {
     if (move === 'strike') {
-      if (prepared) {damage=10;note='借前招蓄势开雷隙，破雷伤害增10。';}
-      else {damage=-12;incoming=8;note='连续抢攻失去蓄势与护体：削雷减12、反震承伤增8。';}
-    } else if (move === 'guard' && b.effect === 'discern') {incoming=-3;note='守住已辨明的归一雷路，承伤再减3。';}
+      if (prepared) {damage=10;note='借前招蓄势开雷隙，破雷伤害 +10。';}
+      else {damage=-12;incoming=8;note='连续抢攻失去蓄势与护体：削雷 −12、反震承伤 +8。';}
+    } else if (move === 'guard' && b.effect === 'discern') {incoming=-3;note='守住已辨明的归一雷路，承伤再 −3。';}
   }
   return [{phase:'exchange',damage,incoming,note}];
+}
+
+/** v3 rewards alternating defense, reading and a prepared counter. Old live
+ * battles retain v1/v2 quotes and results. No extra persistent turn counter. */
+export function balanceThunderExchange(b: ThunderBattle, move: Move, blade: boolean, result: {correct:boolean;damage:number;incoming:number;note:string}) {
+  if(b.ruleset !== 3) return result;
+  const next={...result}, unit=b.combatScale ?? 1;
+  if(move==='guard' && b.effect==='guard') {
+    next.damage=Math.max(1,Math.floor(next.damage/unit*0.3))*unit;
+    next.note+='连续固守只挡住来雷，难以拆开雷壁：本合削雷降至三成；可辨势或蓄势反击。';
+  }
+  if(move==='strike' && next.correct && (b.effect==='guard'||b.effect==='discern')) {
+    next.incoming=Math.max(1,Math.ceil(next.incoming/unit*(blade?0.2:0.6)))*unit;
+    if(blade)next.damage+=30 * (b.combatScale ?? 1);
+    next.note+=blade?`潮纹剑循已备雷隙截断来雷：削雷再增${30 * (b.combatScale ?? 1)}，反震只余两成（向上取整）。`:'循已备雷隙反击，来雷被拆散：反震只余六成（向上取整）。';
+  }
+  return next;
 }

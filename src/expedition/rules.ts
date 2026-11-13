@@ -1,5 +1,6 @@
+import { startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
-import { executeBattleAction, startBattle, type CombatArt } from "../combat";
+import { executeBattleAction, type CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
 import { encounters, type Move } from "./content";
@@ -10,7 +11,7 @@ export interface Expedition {
   accepted: boolean;
   cleared: number;
   attempts: number;
-  duel: { hp: number; enemy: number; turn: number } | null;
+  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number } | null;
   last: string;
   effect: "none" | "guard" | "strike" | "discern" | "hurt" | "win" | "loss";
 }
@@ -108,7 +109,7 @@ export function runExpedition(
         if (a === "healArray") s.herbs -= 4;
         complete(s);
       } else {
-        q.duel = { ...startBattle(readiness(s).hp, e.hp) };
+        q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, 0) };
         q.last = e.story;
       }
     }

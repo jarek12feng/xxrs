@@ -108,8 +108,8 @@ describe("外海开篇", () => {
     });
     const a = readiness(p.state);
     p.send({ type: "outerSea", action: { kind: "method", method: "clear" } });
-    expect(readiness(p.state).damage).toBe(a.damage - 3);
-    expect(readiness(p.state).armor).toBe(a.armor + 4);
+    expect(readiness(p.state).damage).toBe(a.damage - 300);
+    expect(readiness(p.state).armor).toBe(a.armor + 400);
     expect(tacticalPreview(p.state, {
 move: "guard",
 encounter: seaFoe(1),

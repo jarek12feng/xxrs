@@ -97,6 +97,7 @@ it("real App saves departure once, withholds arrival on failed storage, and Esc 
 });
 it("real App sea exit opens a quote, persists through its public command and returns to the destination scene", async () => {
   const s = outerSeaCheckpoint();
+  s.stones = 1200;
   await mount(s);
   document.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
   await flush();

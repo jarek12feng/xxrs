@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BattleState } from "../../combat";
 import { computed, ref } from "vue";
 export interface CombatOption {
   id: string;
@@ -12,6 +13,7 @@ const props = withDefaults(
   defineProps<{
     turn: number;
     player: number;
+    battle?: BattleState;
     playerMax: number;
     enemy: number;
     enemyMax: number;
@@ -44,9 +46,9 @@ function keyboard(event: KeyboardEvent) {
 <template>
   <section class="combat-bar" aria-label="战场招式与来势" @keydown="keyboard">
     <div class="combat-vitals">
-      <span>你的气势 {{ player }} / {{ playerMax }}</span
+      <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
       ><span>第 {{ turn + 1 }} 合</span
-      ><span>{{ enemyName }} {{ enemy }} / {{ enemyMax }}</span>
+      ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
     </div>
     <p class="combat-tell">来势 · {{ tell }}</p>
     <details v-if="help" :key="enemyName" class="combat-help">

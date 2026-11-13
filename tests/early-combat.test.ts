@@ -90,7 +90,7 @@ describe('序章与炼气共享战斗',()=>{
     const s=session.state;expect(s.expedition.duel).toBeTruthy();
     const p=exchangePreview(s,'guard','springBind')!;expect(p).toBeTruthy();
     const n=send(s,{type:'expedition',action:'guard',art:'springBind'});
-    expect(n.month).toBe(s.month);expect(n.herbs).toBe(s.herbs-p.herbs);expect(n.expedition.last).toContain('青木缚形');
+    expect(n.month).toBe(s.month);expect(n.herbs).toBe(s.herbs-p.herbs+(n.expedition.cleared>s.expedition.cleared?2:0));expect(n.expedition.last).toContain(n.expedition.cleared>s.expedition.cleared?'护送完成':'青木缚形');
     expect(send(s,{type:'expedition',action:'strike',art:'springBind'})).toBe(s);
   });
 

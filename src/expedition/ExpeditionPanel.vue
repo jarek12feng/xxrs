@@ -75,7 +75,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
       <div class="escort-field">
         <CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
         <p class="escort-report" role="status">{{q.last}}</p>
-        <CombatBar :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
+        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
       </div>
     </template>
     <template v-else>

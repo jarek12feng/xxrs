@@ -267,7 +267,7 @@ watch(
       <button v-if="walk.moving.value" class="skip" @click="walk.skip">
         略过走近
       </button>
-      <CombatBar
+      <CombatBar :battle="n.duel ?? undefined"
         v-if="n.duel"
         :turn="n.duel.turn"
         :player="n.duel.hp"

@@ -51,7 +51,7 @@ it("snow exposes the time-for-supplies choice and replaces it with onward route 
     expect(button.disabled).toBe(false); expect(button.textContent).toContain("六月");
     button.click(); await nextTick();
     expect(state.value.month - s.month).toBe(6);
-    expect(state.value.stones).toBe(38);
+    expect(state.value.stones).toBe(20);
     expect(state.value.workshop.ward).toBe(s.workshop.ward);
     host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();
     await nextTick();

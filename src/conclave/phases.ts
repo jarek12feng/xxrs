@@ -1,3 +1,4 @@
+import { rawEnemy } from "../combat";
 import { currentConclaveFoe } from './tournament';
 import type { State } from '../world';
 import type { Move } from '../combat';
@@ -5,7 +6,7 @@ import { wardens } from './content';
 export function conclavePhase(s: State) {
   const d=s.conclave.duel;
   if(!d)return null;
-  const late=d.enemy <= (d.kind==='contest'?currentConclaveFoe(s):wardens[d.index]!).hp/2;
+  const late=rawEnemy(d) <= (d.kind==='contest'?currentConclaveFoe(s):wardens[d.index]!).hp/2;
   let title='',next='',responses:Move[]=['guard','discern'],mode='',sealed='';
   if(d.kind==='contest' && d.index===0){
     mode=late?'palm':'seal';

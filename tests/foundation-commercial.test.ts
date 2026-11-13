@@ -90,7 +90,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
   const p = journeyPlayer(journeyCheckpoint("male", true));
   p.act({ kind: "battle", battle: "culmination" });
   for (const grass of [0, 4])
-    for (const enemy of [1, 70, 150, 225])
+    for (const enemy of [1, 700, 1500, 2250])
       for (const move of ["guard", "strike", "discern"] as const) {
         const s = structuredClone(p.state);
         s.herbs = grass;
@@ -98,7 +98,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
           enemy,
           effect: "guard",
           turn: 1,
-          hp: 60,
+          hp: 600,
         });
         const snapshot = structuredClone(s),
           preview = foundationExchange(s, move)!;
@@ -112,7 +112,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
         if (enemy > preview.damage) {
           expect(n.foundationJourney.duel!.enemy).toBe(enemy - preview.damage);
           expect(n.foundationJourney.duel!.hp).toBe(
-            60 - preview.incoming + preview.healing,
+            600 - preview.incoming + preview.healing,
           );
         } else {
           expect(preview.incoming).toBe(0);
@@ -137,7 +137,7 @@ it("climax changes phase with actual HP and opponent cues follow it", () => {
     [140, "discern", "第二重"],
     [60, "strike", "最后一重"],
   ] as const) {
-    p.state.foundationJourney.duel!.enemy = hp;
+    p.state.foundationJourney.duel!.enemy = hp * (p.state.foundationJourney.duel!.enemyScale ?? 1);
     expect(expectedMove(p.state)).toBe(move);
     expect(foundationBattleCue(p.state)).toContain(cue);
     expect(foundationExchange(p.state, move)!.correct).toBe(true);

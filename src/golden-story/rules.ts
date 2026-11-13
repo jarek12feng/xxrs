@@ -1,3 +1,4 @@
+import { realmPrice } from "../economy/realm";
 import { freshMaterialPractice, materialPracticeQuote } from './material-practice';
 import {reunionQuote, reunionTeaching, applyReunion, reunionAvailable, type ReunionAction} from '../golden-reunion';
 import { freshSpiritPractice, spiritPracticeQuote } from "./spirit-practice";
@@ -142,6 +143,7 @@ export function goldenStoryQuote(s: State, a: GoldenStoryAction) {
     default:
       error ||= "未知金丹见闻行动";
   }
+  stones = realmPrice(stones, 2);
   if (s.stones < stones || s.herbs < herbs)
     error ||= "观潮物资不足，可回静修处筹备";
   if (months && s.limit - s.age <= months) error ||= "余寿不足以完成此事";

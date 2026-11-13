@@ -15,7 +15,7 @@ export interface Conclave {
   attuned: boolean;
   method: "none" | "inherit" | "still";
   victories: Victory[];
-  duel: {
+  duel: import("../combat").BattleState & {
     kind: "contest" | "vault";
     tournament?: true;
     index: number;
@@ -157,9 +157,9 @@ export function validConclave(s: State, legacy = false, legacyTournament = false
     !(s.treasures.auction?.entered && !s.treasures.auction.closed) &&
     int(d.index, d.tournament ? 3 : 2) &&
     (d.tournament === undefined || (!legacyTournament && d.tournament === true && d.kind === "contest" && s.realm === 2 && c.tournament.result === "active" && c.tournament.championEdition === null && c.tournament.wins < 3 && d.index === tournamentRoster(c.tournament.edition)[c.tournament.wins] && s.month < s.outerSea.notice!+600+(c.tournament.edition-1)*600+24)) &&
-    int(d.hp, 500) &&
+    int(d.hp, 500 * (d.combatScale ?? 1)) &&
     d.hp > 0 &&
-    int(d.enemy, 600) &&
+    int(d.enemy, 600 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
     int(d.turn, 17) &&
     (legacy || d.effort === null || validEffort(d.effort,d.turn)) &&

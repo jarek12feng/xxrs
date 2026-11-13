@@ -29,7 +29,8 @@ function fixture(main: "spring" | "blade" | "breath" = "spring") {
   s.limit = 6000;
   s.age = 1600;
   s.month = 1408;
-  s.stones = 600;
+  s.stones = 60000;
+  s.materials = {foundation:0,golden:100,nascent:0};
   s.herbs = 100;
   s.study = 4;
 
@@ -533,11 +534,11 @@ it("药理、护持和元婴战力均有同源实际差分，恢复与普通养�
   expect(
     friends.nascentSoul.thunder.battle!.maxHp -
       array.nascentSoul.thunder.battle!.maxHp,
-  ).toBe(18);
+  ).toBe(1800);
   expect(
     thunderExchange(friends, "strike")!.incoming -
       thunderExchange(array, "strike")!.incoming,
-  ).toBe(3);
+  ).toBe(300);
   const hurt = structuredClone(base);
   hurt.injury = 3;
   let healed = hurt;
@@ -547,9 +548,9 @@ it("药理、护持和元婴战力均有同源实际差分，恢复与普通养�
   const ascended = ascend(structuredClone(base)),
     before = readiness(base),
     after = readiness(ascended);
-  expect(after.hp).toBe(Math.floor(before.hp * 1.25));
-  expect(after.damage).toBe(Math.floor(before.damage * 1.2));
-  expect(after.armor).toBe(Math.floor(before.armor * 1.25));
+  expect(after.hp).toBe(Math.floor(before.hp / 100 * 1.25) * 1000);
+  expect(after.damage).toBe(Math.floor(before.damage / 100 * 1.2) * 1000);
+  expect(after.armor).toBe(Math.floor(before.armor / 100 * 1.25) * 1000);
 });
 
 function ceremonyStep(s:State,choice:'discuss'|'witness'|'meal') {

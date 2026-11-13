@@ -26,7 +26,8 @@ function ready() {
   s.study = 4;
   s.sense=8;
   s.qiJourney.cultivation.roots=1;
-  s.stones = 200;
+  s.stones = 20000;
+  s.materials={foundation:100,golden:100,nascent:0};
   s.herbs = 30;
   s.qi = 120;
   return s;
@@ -218,7 +219,8 @@ describe("workshop public commands", () => {
     const session = expeditionSession(9087, "sword");
     session.prepare();
     let s = session.state;
-    s.stones = 200;
+    s.stones = 20000;
+  s.materials={foundation:100,golden:100,nascent:0};
     s.herbs = 30;
     s.study = 4;
   s.sense=8;
@@ -255,7 +257,7 @@ effect: "none"
       "restore",
     );
     expect(restored.workshop.temper.sword).toBe("plain");
-    expect(restored.stones).toBe(stocked.stones - 20);
+    expect(restored.stones).toBe(stocked.stones - 200);
     expect(restored.journey.relics.sword).toBe(s.journey.relics.sword);
     expect(migrateSave(restored)).toEqual(restored);
     expect(order(s, { relic: "sword", temper: "flow", method: "craft" })).toBe(
@@ -273,7 +275,7 @@ effect: "none"
       const session = expeditionSession(42, "wood");
       session.prepare();
       let s = session.state;
-      s.stones = 100;
+      s.stones = 10000;
       s.herbs = 20;
       if (!s.journey.relics[relic])
         s = order(s, { product: relic, method: "buy" }, "weapon");

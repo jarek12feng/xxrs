@@ -1,3 +1,4 @@
+import { combatValidationState } from "../src/combat/scale";
 import {beforeAll,expect,it} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
 import {finishGoldenCompletion,goldenLateCheckpoint} from '../tools/golden-completion-checkpoint';
@@ -21,7 +22,7 @@ it('三重雷兆与应对不同，真雷必须先辨、合劫不能连续乱攻'
  expect(prepared.damage).toBeGreaterThan(rushed.damage);expect(prepared.incoming).toBeLessThan(rushed.incoming);
 });
 it('v63已开劫保留原规则和逐合结果，未知规则拒绝',()=>{
- const old=structuredClone(start) as any;old.version=63;delete old.nascentSoul.thunder.battle.ruleset;
+ const old=structuredClone(combatValidationState(start)) as any;old.version=63;delete old.nascentSoul.thunder.battle.ruleset;
  const copy=structuredClone(old),upgraded=migrateSave(old);
  expect(old).toEqual(copy);expect(upgraded.nascentSoul.thunder.battle).toEqual(old.nascentSoul.thunder.battle);
  expect(thunderSignal(upgraded.nascentSoul.thunder.battle!).name).toBe('云根蓄雷');

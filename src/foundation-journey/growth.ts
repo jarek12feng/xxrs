@@ -1,3 +1,4 @@
+import { realmPrice } from "../economy/realm";
 import { routeCompanionPresent } from "./presence";
 import { snowHerbSaving } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
@@ -9,7 +10,7 @@ import { resourceRoutes, type ResourceRoute, hasSteady } from './growth-state';
 export const routeInfo = {
   estate: {name:'药庄养元',material:'养元药心',foe:'salamander',intro:'岑霁正在核对药性：成熟药心仍在药床深处，护圃阵旁盘踞着药泽玄鳞螈。',careful:'保全根床 · 灵草 3；后续药量保留',swift:'取成熟药心 · 不额外耗材；当季订单减量'},
   snow: {name:'雪线淬元',material:'寒髓晶',foe:'deer',intro:'霜角鹿守着采髓点。备好护寒物资，辨清蹄声与霜纹，逼退它后取晶。',careful:'绕行缓坡 · 多一月；交锋承伤 −2',swift:'抢过风口 · 节省一月；交锋承伤 +2'},
-  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 8；本路线外缘重试免补给',swift:'开单向裂隙 · 不额外耗材；外缘重试照常补给'},
+  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 80；本路线外缘重试免补给',swift:'开单向裂隙 · 不额外耗材；外缘重试照常补给'},
 } as const;
 export type GrowthAction = Extract<JourneyAction, {kind:'routePrepare'|'routeChoose'|'routeProcess'|'routeRevisit'|'steadyStudy'|'rankGift'}>;
 export function isGrowthAction(a: JourneyAction): a is GrowthAction {
@@ -19,8 +20,8 @@ export function routeForBattle(id: BattleId): ResourceRoute | undefined {
   return resourceRoutes.find(r => routeInfo[r].foe===id);
 }
 function growthReward(s: State, a: GrowthAction): ResourceAmounts {
-  if (a.kind === "rankGift") return a.reward === "medicine" ? { ward: 2 } : { stones: 16, herbs: 4 };
-  if (a.kind === "routeRevisit") return { stones: a.route === "estate" ? (s.foundationJourney.growth.routes.estate.choice === "careful" ? 22 : 12) : 12 };
+  if (a.kind === "rankGift") return a.reward === "medicine" ? { ward: 2 } : { stones: 160, herbs: 4 };
+  if (a.kind === "routeRevisit") return { stones: realmPrice(a.route === "estate" ? (s.foundationJourney.growth.routes.estate.choice === "careful" ? 22 : 12) : 12, 1) };
   return {};
 }
 export function growthQuote(s: State, a: GrowthAction) {
@@ -67,6 +68,7 @@ export function growthQuote(s: State, a: GrowthAction) {
       herbs=r==='estate'?2:0;
     }
   }
+  stones = realmPrice(stones, 1);
   if(!error && (s.stones<stones || s.herbs<herbs || s.workshop.ward<ward || s.journey.contribution<contribution)) error=`需灵石 ${stones}、灵草 ${herbs}、护脉丹 ${ward}、贡献 ${contribution}；可劳作、采药或到工坊筹备`;
   const settlement = { cost: { stones, herbs, ward, contribution }, reward: growthReward(s, a) };
   error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
@@ -78,7 +80,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
   if(a.kind==='rankGift') {
     g.rankGift=true;
     if(a.reward==='medicine'){q.last='记名执事交给你两瓶护脉丹，可留作历练整备。';}
-    else {q.last='你领下灵石 16、灵草 4，准备下一程。';}
+    else {q.last='你领下灵石 160、灵草 4，准备下一程。';}
   } else if(a.kind==='steadyStudy') {
     g.steadyStudy=a.method;
     q.last=a.method==='medicine'?'岑霁让你按药性缓急运气：“先稳住，再辨逆流。”疗程已备，亲自完成调息考验才能学会稳脉。':'你照着古道阵纹练了三月，将乱流引向空处。行功之法已记下，还需独自调息一试。';

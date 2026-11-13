@@ -7,7 +7,7 @@ import { channelingMoves } from '../src/nascent-soul/channeling';
 let ready: State, emerged: State, discussed: State;
 beforeAll(()=>{const done=finishGoldenCompletion(goldenLateCheckpoint(),'self');ready=done.checkpoints['nascent-ready']!;emerged=done.checkpoints.nascent!;discussed=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints['covenant-prepared']!;},120000);
 it('暂缓大典后仍可在古渡办理，正式礼仅结算一次',()=>{
- const p=goldenCompletionPlayer(emerged);p.nascent({kind:'emerge'});p.nascent({kind:'celebrate',choice:'deferred',office:'declined'});
+ const p=goldenCompletionPlayer({...emerged, stones: 24000});p.nascent({kind:'emerge'});p.nascent({kind:'celebrate',choice:'deferred',office:'declined'});
  expect(nascentQuote(p.state,{kind:'celebrate',choice:'formal',office:'declined'}).error).toBe('');
  p.nascent({kind:'celebrate',choice:'formal',office:'declined'});
  expect(nascentQuote(p.state,{kind:'celebrate',choice:'simple',office:'accepted'}).error).not.toBe('');

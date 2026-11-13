@@ -3,7 +3,7 @@ import { dispatch, validState } from "../src/core";
 /** Controlled QA start: public-command progression, calendar/resources adjusted for the auction window. */
 export function goldenAuctionFixture() {
   let s = outerSeaCheckpoint();
-  s.stones = Math.max(s.stones, 500);
+  s.stones = Math.max(s.stones, 50000);
   s = dispatch(s, {
     type: "outerSea",
     action: { kind: "sail" },

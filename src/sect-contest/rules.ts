@@ -1,4 +1,5 @@
-import { executeBattleAction, startBattle } from "../combat";
+import { startRealmBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import { awardContestMilestones } from "../golden-core/rules";
 import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
@@ -195,7 +196,7 @@ export function runContest(
   if (a.kind === "fight") {
     s.stones -= 2;
     t.duel = {
-      ...startBattle(foundationPower(s).hp, contestFoes[t.results.length]!.hp),
+      ...startRealmBattle(s, foundationPower(s).hp, contestFoes[t.results.length]!.hp, 1),
       effect: "",
     };
     record(

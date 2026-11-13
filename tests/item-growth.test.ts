@@ -32,7 +32,7 @@ function beforeCache() {
   const s = p.state;
   s.sense = 18;
   s.injury = 0;
-  s.stones = 200;
+  s.stones = 20000;
   s.workshop.iron = 5;
   return s;
 }
@@ -138,7 +138,7 @@ describe("遗戒、储物与旧器成长", () => {
     expect(s).toEqual(snapshot);
     s = act(s, { kind: "collect", method: "pack" });
     expect(s.itemGrowth.packedOre).toBe(1);
-    expect(s.stones).toBe(snapshot.stones - 12);
+    expect(s.stones).toBe(snapshot.stones - 120);
     expect(storageProfile(s.itemGrowth).used).toBe(0);
     s = home(s);
     s = act(s, { kind: "expand" });
@@ -173,7 +173,7 @@ describe("遗戒、储物与旧器成长", () => {
       );
       s = act(s, { kind: "reforge", relic });
       expect(s.month - month).toBe(3);
-      expect(s.stones).toBe(stones - 24);
+      expect(s.stones).toBe(stones - 240);
       expect(s.workshop.iron).toBe(iron - 1);
       expect(s.itemGrowth.ore).toBe(0);
       expect(s.journey.relics[relic]).toBe(2);

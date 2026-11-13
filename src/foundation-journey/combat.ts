@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
@@ -37,18 +38,18 @@ export function foundationBattleReadiness(
   };
 }
 export function foundationPower(s: State) {
-  const base = readiness(s),
+  const unit = activeCombatScale(s), base = readiness(s),
     tier = Math.floor(s.foundationJourney.cultivation / 100),
     route = qiRoutePower(s);
   return {
-    hp: base.hp + tier * 4 + route.hp,
-    damage: base.damage + tier + route.damage,
+    hp: base.hp + (tier * 4 + route.hp) * unit,
+    damage: base.damage + (tier + route.damage) * unit,
     armor:
       base.armor +
-      Math.floor(tier / 2) +
+      (Math.floor(tier / 2) +
       (hasSteady(s.foundationJourney) ? 2 : 0) +
       (s.foundationJourney.duel?.aid ? 2 : 0) +
-      route.armor,
+      route.armor) * unit,
   };
 }
 export function foundationExchange(s: State, move: Move, art?: CombatArt) {

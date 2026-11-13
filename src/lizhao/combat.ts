@@ -179,7 +179,7 @@ export function lizhaoExchange(s: State, move: Move) {
             : w.source === "counter"
               ? 1.15
               : 1;
-  const damage = Math.max(1, Math.floor(p.damage * factor));
+  const damage = Math.max(1, Math.floor(p.damage / (d.combatScale ?? 1) * factor)) * (d.combatScale ?? 1);
   const won = damage >= d.enemy;
   return {
     ...p,

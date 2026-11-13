@@ -10,7 +10,8 @@ import Panel from "../src/golden-core/GoldenCorePanel.vue";
 it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重载保留成果", async () => {
   const state = shallowRef(condensationCheckpoint());
   // Resource-rich fixture isolates UI/dispatch wiring; the separate audit uses actual earned resources.
-  state.value.stones += 200;
+  state.value.stones += 20000;
+  state.value.materials={foundation:100,golden:0,nascent:0};
   state.value.herbs += 30;
   state.value.workshop.ward++;
   const host = document.createElement("div");

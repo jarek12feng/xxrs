@@ -1,8 +1,9 @@
+import { startRealmBattle } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import type { ResourceAmounts } from "../economy";
 import { quoteSettlement, settleResources } from "../economy";
-import { startBattle, executeBattleAction, type CombatArt } from "../combat";
+import { executeBattleAction, type CombatArt } from "../combat";
 import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
@@ -425,7 +426,7 @@ export function runQiNarrative(
     if (a === "cave:challenge") n.phase = "challenge";
     else n.pursuit = "fighting";
     n.duel = {
-      ...startBattle(readiness(s).hp, qiNarrativeEnemy(s).hp),
+      ...startRealmBattle(s, readiness(s).hp, qiNarrativeEnemy(s).hp, 0),
       effect: "none",
     };
     n.last =

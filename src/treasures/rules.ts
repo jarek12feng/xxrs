@@ -47,7 +47,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
       months = 1;
     }
     if (a.kind === "refine") {
-      stones = 18;
+      stones = 180;
       iron = 1;
       months = 1;
     }

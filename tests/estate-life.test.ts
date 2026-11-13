@@ -224,7 +224,7 @@ it("雪线补给投影复用真实报价，合作不是资格；其它路线已�
   s.stones = 1;
   const before = structuredClone(s);
   const view = snowSupplyView(s)!;
-  expect(view.missing).toEqual({ ward: 1, herbs: 2, stones: 1 });
+  expect(view.missing).toEqual({ ward: 1, herbs: 2, stones: 19 });
   expect(view.cost).toEqual(
     growthQuote(s, { kind: "routePrepare", route: "snow", method: "supplies" })
       .settlement.cost,

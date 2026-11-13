@@ -1,3 +1,5 @@
+import { startRealmBattle, activeCombatScale } from "../combat";
+import { realmPrice } from "../economy/realm";
 import { conclaveCalendar } from './calendar';
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
 import type { CombatArt } from "../combat";
@@ -10,7 +12,7 @@ import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
@@ -204,6 +206,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
   const passage = passageKey("conclave", a.kind);
   error ||= passageError(s, passage);
   months = passageMonths(s, passage, months);
+  stones = realmPrice(stones, 2);
   if (!error && (s.stones < stones || s.herbs < herbs))
     error = `需灵石 ${stones}、灵草 ${herbs}；可劳作或购药筹备`;
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
@@ -388,8 +391,8 @@ export function runConclave(
     c.route = a.route;
     record(
       a.route === "shelter"
-        ? `你与叶问苓约定绕行背潮石道：入境六个月，行装灵石 10、灵草 ${2-conclaveLessons(s).herbsSaved}，秘境初始气势 +${16+conclaveLessons(s).shelterHp}。图中险流会公开标注，后来药船也能避开。`
-        : `你选择循主流抢渡：入境两个月，行装灵石 6、灵草 ${4-conclaveLessons(s).herbsSaved}，秘境反击伤害 +${5+conclaveLessons(s).currentDamage}。答应带回实测水位，供衡璇院修正潮阵。`,
+        ? `你与叶问苓约定绕行背潮石道：入境六个月，行装灵石 1000、灵草 ${2-conclaveLessons(s).herbsSaved}，秘境初始气势 +${(16+conclaveLessons(s).shelterHp)*activeCombatScale(s)}。图中险流会公开标注，后来药船也能避开。`
+        : `你选择循主流抢渡：入境两个月，行装灵石 600、灵草 ${4-conclaveLessons(s).herbsSaved}，秘境反击伤害 +${(5+conclaveLessons(s).currentDamage)*activeCombatScale(s)}。答应带回实测水位，供衡璇院修正潮阵。`,
     );
   }
   if(a.kind === "route"){const lessons=conclaveLessons(s);record(c.last + " " + [lessons.gu,lessons.ye].filter(Boolean).join(" "));}
@@ -411,7 +414,7 @@ export function runConclave(
     const cal=conclaveCalendar(input);
     if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
     const foe=tournamentFoe(c.tournament.edition,c.tournament.wins);
-    c.duel={kind:'contest',tournament:true,index:foe.index,...startBattle(foundationPower(s).hp,foe.hp),effect:'',effort:freshEffort()};
+    c.duel={kind:'contest',tournament:true,index:foe.index,...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
     record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境资格不受影响。`);
   }
   if (a.kind === "contest" || a.kind === "fight") {
@@ -420,10 +423,10 @@ export function runConclave(
     c.duel = {
       kind,
       index,
-      ...startBattle(
+      ...startRealmBattle(s,
         foundationPower(s).hp +
-          (kind === "vault" && c.route === "shelter" ? 16 + conclaveLessons(s).shelterHp : 0),
-        (kind === "contest" ? rivals : wardens)[index]!.hp,
+          (kind === "vault" && c.route === "shelter" ? 16 + conclaveLessons(s).shelterHp : 0) * activeCombatScale(s),
+        (kind === "contest" ? rivals : wardens)[index]!.hp, 2,
       ),
       effect: "",
       effort: freshEffort(),
@@ -462,13 +465,13 @@ export function runConclave(
         }else record(`${rivals[d.index]!.name}收势认负。第${c.tournament.edition}届已胜${c.tournament.wins}/3轮；${c.wins>=2?'归潮入境资格已记下。':'入境考核计入一胜。'}须在本届散会前继续登台，逾期不补冠。`);
       } else if (d.kind === "contest") {
         c.wins++;
-        s.stones += c.wins === 3 ? 32 : 18;
+        s.stones += realmPrice(c.wins === 3 ? 32 : 18, 2);
         record(
           c.wins === 1
-            ? "顾沧遥收印认负，将你的首场胜绩记入会册。获得灵石 18，尚需一胜取得入境资格。"
+            ? "顾沧遥收印认负，将你的首场胜绩记入会册。获得灵石 1800，尚需一胜取得入境资格。"
             : c.wins === 2
-              ? "纪闻霜收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 18；可以直接与叶问苓商议入境，无须再争优。"
-              : "你拆开程砚舟的阵势，得到诸宗争优嘉许与灵石 32。他将破阵记录带回衡璇院；这份荣誉不额外垄断凝婴机缘。",
+              ? "纪闻霜收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 1800；可以直接与叶问苓商议入境，无须再争优。"
+              : "你拆开程砚舟的阵势，得到诸宗争优嘉许与灵石 3200。他将破阵记录带回衡璇院；这份荣誉不额外垄断凝婴机缘。",
         );
       } else {
         c.depth++;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import ThunderPreparation from "./ThunderPreparation.vue";
@@ -242,9 +243,7 @@ const sceneImage = computed(() =>
       >
         {{ row.label
         }}<small v-if="row.months || row.quote.stones || row.quote.herbs"
-          >{{ row.months }}月 · 灵石{{ row.quote.stones }} · 灵草{{
-            row.quote.herbs
-          }}</small
+          >{{ row.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
         ><small v-if="row.error">{{ row.error }}</small>
       </button>
     </div>

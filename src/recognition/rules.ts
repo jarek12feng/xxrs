@@ -1,3 +1,4 @@
+import { realmPrice } from "../economy/realm";
 import { quoteSettlement, settleResources } from "../economy";
 import { pactEarnedTrust } from "../secret-pact/rules";
 import type { State } from "../world";
@@ -151,6 +152,7 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
     contribution = s.journey.branch === "none" ? 0 : 1;
     if (s.journey.branch === "none") stones += 2;
   } else error ||= "未知任用事项";
+  if (a.kind === "routine" || a.kind === "undertake") stones = realmPrice(stones, a.tier > 0 ? 1 : 0);
   const settlement = { cost: { herbs }, reward: { stones, contribution } };
   error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
   return { error, months, herbs, stones, contribution, settlement };

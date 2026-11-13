@@ -23,7 +23,8 @@ beforeEach(async()=>{
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.useRealTimers();});
 it('keeps the outer sea location when opening practice without travelling home',async()=>{
  app.unmount();document.body.innerHTML='';
- const s=dispatch(outerSeaCheckpoint(),{type:'outerSea',action:{kind:'sail'},id:'practice-sea'});
+ const ready=outerSeaCheckpoint();ready.stones=1200;
+ const s=dispatch(ready,{type:'outerSea',action:{kind:'sail'},id:'practice-sea'});
  expect(s.outerSea.location).toBe('ferry');
  vi.mocked(load).mockResolvedValue({state:s,recovered:false});
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));

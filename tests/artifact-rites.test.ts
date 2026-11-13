@@ -8,7 +8,7 @@ import { battleConclusion } from '../src/battle-conclusion';
 import { SAVE_VERSION } from '../src/save-version';
 function fixture() {
   const s = migrateSave(JSON.parse(readFileSync('docs/lizhao-continuation-20261113/normal-save-month2921.json','utf8')));
-  s.stones=100; s.herbs=20;
+  s.stones=10000; s.herbs=20; s.materials={foundation:0,golden:20,nascent:0};
   return s;
 }
 let id=0;
@@ -25,8 +25,9 @@ it.each(['tideSeal','spiritPearl'] as const)('%s布阵后须亲手完成，逐�
   const key=artifact==='tideSeal'?'seal':'pearl';
   expect(s.itemGrowth.golden[key]).toBe(false);
   expect(s.month-before.month).toBe(6);
-  expect(before.stones-s.stones).toBe(24);
-  expect(before.herbs-s.herbs).toBe(4);
+  expect(before.stones-s.stones).toBe(2400);
+  expect(before.herbs-s.herbs).toBe(0);
+  expect(before.materials!.golden-s.materials!.golden).toBe(4);
   const start=structuredClone(s);
   expect(dispatch(s,{id:'cannot-leave',type:'advance',activity:'work',months:1})).toBe(s);
   for(let n=0;n<3;n++) {

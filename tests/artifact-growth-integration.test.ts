@@ -1,3 +1,5 @@
+import { combatValidationState } from "../src/combat";
+import { prepareRealmAction } from "../tools/realm-preparation";
 import { expect, it } from "vitest";
 import { lizhaoCheckpoint } from "../tools/lizhao-checkpoint";
 import { artifactGrowthCheckpoint } from "../tools/artifact-growth-checkpoint";
@@ -8,8 +10,11 @@ import { equipmentTurnEffect } from "../src/equipment";
 it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡并逐步读档", () => {
   const initial = artifactGrowthCheckpoint(),
     p = goldenCompletionPlayer(initial);
-  const act = (action: Parameters<typeof artifactQuote>[1]) =>
-    p.send({ type: "artifactGrowth", action });
+  const act = (action: Parameters<typeof artifactQuote>[1]) => {
+    const intent={ type: "artifactGrowth", action } as const;
+    prepareRealmAction(()=>p.state,p.send,intent);
+    return p.send(intent);
+  };
   act({ kind: "cultivate", artifact: "tideSeal" });
   for(let i=0;i<3;i++)act({kind:"move",move:"guard"});
   act({ kind: "cultivate", artifact: "spiritPearl" });
@@ -80,16 +85,17 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
     expect(validState(bad)).toBe(false);
     expect(() => migrateSave(bad)).toThrow();
   }
-  const old = structuredClone(battle) as any;
+  const old = structuredClone(combatValidationState(battle)) as any;
   old.version = 45;
   delete old.treasures.auctionArchive;
   const upgraded = migrateSave(old);
-  expect(upgraded.itemGrowth.golden).toEqual(battle.itemGrowth.golden);
+  expect(upgraded.itemGrowth.golden).toEqual(combatValidationState(battle).itemGrowth.golden);
   expect(validState(upgraded)).toBe(true);
 });
 
 it("续炼被首次会期来信打断，保留时间但不扣材料或发成果", () => {
   const s = lizhaoCheckpoint("spring", "inner-sea");
+  s.stones=10000; s.materials={foundation:0,golden:20,nascent:0};
   s.outerSea.notice = s.month - 599;
   s.outerSea.reminded = false;
   expect(validState(s)).toBe(true);

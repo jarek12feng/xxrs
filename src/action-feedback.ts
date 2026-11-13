@@ -1,3 +1,4 @@
+import { materialStock, materialNames } from "./economy/realm";
 import { retreatTimeline, type RetreatTimeline } from "./presentation/retreat/timeline";
 import { returnCorrespondence } from "./correspondence/digest";
 import { retreatReturn } from "./retreat-return";
@@ -159,6 +160,7 @@ function baseActionReceipt(
       key === "injury",
     );
   }
+  for (const tier of [1,2,3] as const) add(materialNames[tier], materialStock(before,tier), materialStock(after,tier));
   add(
     "筑基修行",
     before.foundationJourney.cultivation,
