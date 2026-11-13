@@ -7,7 +7,7 @@ export interface ArtifactGrowth {
   pearl: boolean;
   duel:
     | (BattleState & {
-        kind: "claim" | "proof";
+        kind: "claim" | "proof" | "seal" | "pearl";
         broken: boolean;
         effect: string;
         preparation: "sense" | "herbs";
@@ -41,7 +41,7 @@ export function validArtifactGrowth(x: unknown): x is ArtifactGrowth {
   return (
     !!d &&
     typeof d.broken === "boolean" &&
-    ["claim", "proof"].includes(d.kind) &&
+    ["claim", "proof", "seal", "pearl"].includes(d.kind) &&
     ["sense", "herbs"].includes(d.preparation) &&
     [d.hp, d.enemy, d.turn].every(
       (v) => Number.isSafeInteger(v) && v >= 0 && v <= 100000,
@@ -50,9 +50,9 @@ export function validArtifactGrowth(x: unknown): x is ArtifactGrowth {
     d.enemy > 0 &&
     d.turn < 18 &&
     ["none", "guard", "strike", "discern"].includes(d.effect) &&
-    p.heard &&
+    (d.kind === "seal" || d.kind === "pearl" ? (d.hp <= 8 && d.enemy <= 3 && !p[d.kind] && d.preparation === "sense" && !d.broken) : p.heard &&
     (d.kind === "claim"
       ? p.blade === "none"
-      : p.blade === "attuned" && !p.proven)
+      : p.blade === "attuned" && !p.proven))
   );
 }

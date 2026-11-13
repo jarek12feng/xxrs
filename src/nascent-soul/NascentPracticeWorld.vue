@@ -156,23 +156,31 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* Match the 1280×720 background's cover crop, not viewport percentages. */
+  container-type: size;
+  --room-width: max(100cqw, 177.7778cqh);
+  --room-height: max(56.25cqw, 100cqh);
+  --seat-x: calc(50% - var(--room-width) * .105);
+  --seat-y: calc(50% + var(--room-height) * .115);
 }
 .seated-hero {
   position: absolute;
-  left: 25%;
-  bottom: 29%;
-  height: 42%;
-  width: 26%;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  transform: translate(-50%, -100%);
+  height: auto;
+  width: calc(var(--room-width) * .26);
   object-fit: contain;
   object-position: bottom;
   filter: drop-shadow(0 12px 10px #0008);
 }
 .ground-ring {
   position: absolute;
-  left: 22%;
-  bottom: 25%;
-  width: 32%;
-  height: 13%;
+  left: var(--seat-x);
+  top: calc(var(--seat-y) - var(--room-height) * .025);
+  transform: translate(-50%, -50%);
+  width: calc(var(--room-width) * .26);
+  height: calc(var(--room-height) * .085);
   border: 2px solid #c7c2a278;
   border-radius: 50%;
   box-shadow:
@@ -204,10 +212,11 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
 }
 .six-seals {
   position: absolute;
-  left: 22%;
-  bottom: 26%;
-  width: 32%;
-  height: 51%;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  transform: translate(-50%, -100%);
+  width: calc(var(--room-width) * .32);
+  height: calc(var(--room-height) * .51);
   color: #e4c882;
   overflow: visible;
 }
@@ -348,20 +357,9 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
   }
 }
 @media (max-width: 900px) {
-  .seated-hero {
-    bottom: 46%;
-    height: 29%;
-  }
-  .six-seals {
-    bottom: 43%;
-    height: 33%;
-  }
   .channeling-flow {
     bottom: 46%;
     height: 25%;
-  }
-  .ground-ring {
-    bottom: 44%;
   }
   .preparation-objects {
     bottom: 48%;

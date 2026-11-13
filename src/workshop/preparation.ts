@@ -46,7 +46,7 @@ export function preparationPlan(s: State, order: WorkshopOrder) {
   const purchases: { label: string; error: string; intent: Intent }[] = [];
   if (deficits.herbs)
     purchases.push({
-      label: "坊市购草 · 灵石 8 换灵草 4",
+      label: "坊市购草 · 灵石 8 下品换灵草 4",
       error:
         activityInterruption(s) ||
         quoteSettlement(s, { stones: 8 }, { herbs: 4 }).error,

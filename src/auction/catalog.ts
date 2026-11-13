@@ -1,3 +1,4 @@
+import { retailPrices } from "../economy";
 import type { State, Technique } from "../world";
 import { treasures, treasureIds, type Treasure } from "../equipment";
 export { treasures, treasureIds, type Treasure } from "../equipment";
@@ -14,7 +15,7 @@ export const goldenGoods = {
   spirit: {
     name: "养神丹",
     hint: "金丹养神丹一枚；用于神识修行，仍受药性间隔与境界上限限制。",
-    price: 48,
+    price: retailPrices.spirit,
     category: "丹药",
     source: "炉房炼制或购药",
     art: "spirit",
@@ -22,7 +23,7 @@ export const goldenGoods = {
   temperingChest: {
     name: "温养灵材匣",
     hint: "灵草 12、玄铁料 4。用于法宝温养、器纹和炼制，需自备待养法宝。",
-    price: 56,
+    price: 12 * retailPrices.herbs + 4 * retailPrices.iron,
     category: "温养材料",
     source: "采药、炉房购买玄铁料",
     art: "iron",
@@ -38,7 +39,7 @@ export const goldenGoods = {
   herbChest: {
     name: "外海药材匣",
     hint: "交付灵草 18，可用于炼药、温养和战前整备。",
-    price: 36,
+    price: 18 * retailPrices.herbs,
     category: "药材",
     source: "采药与现有药圃",
     art: "herbs",
@@ -83,7 +84,7 @@ export function lotInfo(item: LotItem) {
     ? {
         name: "回春散",
         hint: "服用降低伤势 2。",
-        price: 12,
+        price: retailPrices.healing,
         category: "药物",
         source: "炉房购药",
       }
@@ -91,14 +92,14 @@ export function lotInfo(item: LotItem) {
       ? {
           name: "清心丹",
           hint: "神识 +2；药力上限 24，不超本境上限；服药间隔三月。",
-          price: 12,
+          price: retailPrices.clarity,
           category: "丹药",
           source: "炉房购药",
         }
       : {
           name: "护脉丹",
           hint: "炼气秘境两战之间回气 26；筑基可用于药庄行前准备。",
-          price: 20,
+          price: retailPrices.ward,
           category: "丹药",
           source: "炉房购药",
         };

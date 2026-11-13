@@ -3,7 +3,7 @@ import {
   journeyPlayer,
 } from "./foundation-journey-checkpoint";
 /** Earned through public commands. No player save is read or written. */
-export function estateSnowCheckpoint(learned = true) {
+export function estateSnowDepartureCheckpoint(learned = true) {
   const p = journeyPlayer(journeyCheckpoint());
   p.act({ kind: "travel", destination: "ferry" });
   p.fight("well");
@@ -26,6 +26,10 @@ export function estateSnowCheckpoint(learned = true) {
   while (p.state.stones < 80)
     p.send({ type: "advance", activity: "work", months: 6 });
   while (p.state.herbs < 16) p.send({ type: "supplies" });
+  return p.state;
+}
+export function estateSnowCheckpoint(learned = true) {
+  const p = journeyPlayer(estateSnowDepartureCheckpoint(learned));
   p.act({ kind: "travel", destination: "snow" });
   p.act({ kind: "routePrepare", route: "snow", method: "service" });
   p.act({ kind: "routeChoose", route: "snow", choice: "careful" });

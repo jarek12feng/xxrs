@@ -12,6 +12,9 @@ import expected from "./fixtures/combat-equipment-sequence.json";
 // 2026-11-05: only realm-one tactical/foundation groups change for mirror sequences;
 // arena, realm-zero and realm-two fingerprints stay identical. Sequence rules and
 // command settlement are independently asserted in equipment-sequence.test.ts.
+// 2026-11-13: foundation fingerprints include reactive ruleset-2 snow-deer exchanges.
+// Other encounter formulas, tactical and arena groups are unchanged; explicit
+// response/alternative-route/replay checks live in foundation-snow-challenge.test.ts.
 // These are behavior fingerprints,
 // not balance or win-rate claims. Each group enumerates HP, moves, effects and equipment.
 function fingerprint(value: unknown) {

@@ -1,4 +1,4 @@
-import { quoteSettlement, settleResources, type ResourceAmounts } from "../economy";
+import { formatStones, quoteSettlement, settleResources, type ResourceAmounts } from "../economy";
 import { advanceMonths } from "../timeline";
 import { applyEquipmentChange } from "../equipment";
 import type { State } from "../world";
@@ -45,7 +45,7 @@ export function workshopQuote(s: State, o: WorkshopOrder) {
     planOrder(s, o);
   const cost = [
     herbs ? `灵草 ${herbs}` : "",
-    stones ? `灵石 ${stones}` : "",
+    stones ? `灵石 ${formatStones(stones)}` : "",
     iron ? `玄铁料 ${iron}` : "",
   ]
     .filter(Boolean)

@@ -75,6 +75,9 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
       await click(["辨影", "守势", "反击"][s.value.outerSea.duel.turn % 3]!);
     await click("先取镇潮印");
     await click("交接潮图");
+    await hotspot("friends");
+    expect(host.textContent).toContain("药船已照新图通行");
+    expect(host.textContent).not.toContain("入府前，先说好怎样接应");
     await openSceneNotes(host);
     expect(host.textContent).toContain("尚余 600 月");
     await click("温养镇潮印");
@@ -83,7 +86,31 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     await click("开始闭关");
     expect(s.value.outerSea.cultivation).toBeGreaterThan(30);
     expect(host.textContent).toContain("出关年龄");
+    expect(host.querySelector('.scene-response')).toBeNull();
+    await openSceneNotes(host);
+    expect(host.textContent).toContain(s.value.outerSea.last);
   } finally {
     app.unmount();
   }
+});
+
+it('内府完成后可从静修处查看破境准备，重载不将旧记事冒充刚才的结果', async () => {
+  const s = outerSeaCheckpoint();
+  s.outerSea.location = 'ferry';
+  s.outerSea.met = true;
+  s.outerSea.cleared = 2;
+  s.outerSea.last = '多年前参悟澄息篇';
+  let opened = 0;
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(Panel, { game: s, busy: false, onMeeting: () => opened++ }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="chamber"]')!.click();
+    await nextTick();
+    await clickSceneAction(host, '凝炼丹元 · 查看破境准备');
+    expect(opened).toBe(1);
+    expect(host.querySelector('.scene-response')).toBeNull();
+    await openSceneNotes(host);
+    expect(host.textContent).toContain('多年前参悟澄息篇');
+  } finally { app.unmount(); }
 });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import SnowPreparationPlan from "./SnowPreparationPlan.vue";
 import SnowPayoff from "./SnowPayoff.vue";
 import type { State, Intent } from "../world";
 import { snowSupplyView } from "./expedition";
@@ -14,6 +15,8 @@ const supply = computed(() => snowSupplyView(props.game));
     :busy="busy"
     @act="emit('act', $event)"
   />
+  <SnowPreparationPlan v-if="supply && !supply.prepared && !supply.won && game.foundationJourney.location === 'estate'" :game="game" />
+  <p v-if="supply && !supply.prepared && !supply.won && game.foundationJourney.location === 'snow'">护寒整备在“随身行囊”中选择；备妥后到雪线选进山路线。</p>
   <details v-if="supply" class="snow-supply">
     <summary>{{ supply.title }} · 查看用途与补给来源</summary>
     <p>{{ supply.purpose }}</p>

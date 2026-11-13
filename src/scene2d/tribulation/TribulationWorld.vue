@@ -17,12 +17,13 @@ watch(()=>props.scene.result?.serial,()=>{
 <template>
   <div
     class="thunder-world"
-    :class="{ playing, cleared: scene.cleared }"
+    :class="[{ playing, cleared: scene.cleared }, scene.phase?.form ? `form-${scene.phase.form}` : '']"
     :style="{
       '--light':
         (playing ? scene.result?.color : scene.phase?.color) || '#a6ecff',
     }"
   >
+    <div v-if="scene.phase?.form" class="phase-field" aria-hidden="true"><i/><i/><i/></div>
     <div class="cloud-ring" aria-hidden="true"></div>
     <img
       class="thunder-hero"
@@ -77,6 +78,17 @@ watch(()=>props.scene.result?.serial,()=>{
   --light: #a6ecff;
   pointer-events: none;
 }
+.phase-field { position:absolute; left:20%; width:38%; top:8%; height:66%; opacity:.55; }
+.phase-field i { position:absolute; border:1px solid var(--light); box-shadow:0 0 18px color-mix(in srgb, var(--light), transparent 75%); }
+.form-body .phase-field i { left:0; right:0; bottom:0; height:12%; border-radius:50%; transform:rotate(-5deg); }
+.form-body .phase-field i:nth-child(2) { bottom:8%; left:8%;right:8%; }
+.form-body .phase-field i:nth-child(3) { bottom:16%; left:16%;right:16%; }
+.form-mind .phase-field i { width:18%;height:60%;top:8%;border-radius:50%;transform:rotate(18deg);background:linear-gradient(transparent,#b598e91a,transparent); }
+.form-mind .phase-field i:nth-child(2) { right:0;transform:rotate(-18deg);opacity:.45; }
+.form-mind .phase-field i:nth-child(3) { left:32%;width:36%;height:28%;top:4%;border-style:dashed;transform:none; }
+.form-unity .phase-field i { left:2%;width:45%;height:70%;border-radius:50%;transform:rotate(-22deg); }
+.form-unity .phase-field i:nth-child(2) { left:auto;right:2%;transform:rotate(22deg); }
+.form-unity .phase-field i:nth-child(3) { left:49%;width:2%;height:70%;border-width:0 1px;box-shadow:0 0 14px var(--light); }
 .thunder-hero {
   position: absolute;
   left: 30%;

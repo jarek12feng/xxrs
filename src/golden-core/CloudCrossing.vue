@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { State } from '../core';
-import { characterArt } from '../presentation/art';
+import { characterArt, heroArt } from '../presentation/art';
 defineProps<{game:State}>();
 </script>
 <template>
   <div class="cloud-crossing" :class="{crossed:game.goldenCore.farShore}" :aria-label="game.goldenCore.farShore ? '丹元撑开云壁，你已站在云外石台' : '云壁挡在前方，金丹护体灵光已能将它撑开'" role="img">
     <div class="cloud-pressure" aria-hidden="true"></div>
-    <div class="cloud-hero"><i aria-hidden="true"></i><img :src="characterArt(game.social.gender==='female'?'hero-female':'hero-male','guard')" alt="" /></div>
+    <div class="cloud-hero"><i aria-hidden="true"></i><img :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="" /></div>
   </div>
 </template>
 <style scoped>

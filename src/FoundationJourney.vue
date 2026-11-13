@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import CultivationPanel from "./qi-cultivation/CultivationPanel.vue";
 import { computed } from "vue";
 import { foundationPreparation } from "./foundation-preparation";
@@ -92,7 +93,7 @@ const cost = computed(() => refineCost(props.game));
       {{ game.story.choice === "missed" ? "独自重返遗府" : "重返青石阵前" }}
     </button>
     <template v-if="hasFoundationRecipe(game) && !game.pills">
-      <p>当前持有：灵草 {{ game.herbs }}、灵石 {{ game.stones }}。</p>
+      <p>当前持有：灵草 {{ game.herbs }}、灵石 {{ formatStones(game.stones) }}。</p>
       <p>
         补炼一枚：玉髓芝1株、六个月、灵草 {{ cost.herbs }}、灵石
         {{ cost.stones }}。失败后丹方仍在。

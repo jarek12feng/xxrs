@@ -1,3 +1,4 @@
+import { snowResponse, snowAdjustment } from "./snow-encounter";
 import type { CombatEffect } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
@@ -7,6 +8,7 @@ import { challenges } from "./content";
 export function expectedMove(s: State): Move {
   const d = s.foundationJourney.duel!;
   const e = challenges[d.id];
+  if (d.ruleset === 2 && d.id === "deer") return snowResponse(s);
   if(d.id === "application") return ({spring:["guard","guard","strike"],blade:["discern","strike","guard"],breath:["discern","strike","discern"]} as const)[s.foundationJourney.inheritance === "none" ? "breath" : s.foundationJourney.inheritance][d.turn%3]!;
   if (d.ruleset === 2 && d.id === "culmination")
     return d.enemy > (e.hp * 2) / 3
@@ -25,7 +27,7 @@ export function tacticalCue(s: State): string {
     case "pactRival": return "贺崇剑势沉紧，换气时右腕微颤。护住正面，辨清虚招再反击。";
     case "application": return "新法须亲手运转：长春护体时也须换招转气，剑经辨明窗口后出剑，归元辨出假阵眼再换招。";
     case "salamander": return "水面鼓起先护住药床，水落时反击，回水交错时辨清落点；逼退即可取药。";
-    case "deer": return "蹄声停顿时辨清方向，霜角发亮时守住；追击会迎上冲撞。";
+    case "deer": return "留意鹿群如何回应你的上一招。可先稳住落脚处或辨出实地，再利用侧面空隙；连续追击会撞上寒壳。旧门的三种亲习各有帮助，不要求全做。";
     case "steady": return "护住经脉，再辨清逆流；连用同一招容易将灵力推回旧处。";
     case "exit":
       return "先辨清执卫换位，再反击，可打散前后接应。";
@@ -177,7 +179,8 @@ export function tacticalAdjustment(s: State, move: Move) {
   if(d.id === "deer") {
     incoming += growth.routes.snow.choice === "careful" ? -2 : 2;
     note += growth.routes.snow.choice === "careful" ? "缓坡落脚稳，承伤 −2。" : "风口抢行，承伤 +2。";
-    if(same && move === "strike") {incoming+=6;note+="追击撞上霜角，承伤 +6。";}
+    const snow = snowAdjustment(s, move);
+    damage += snow.damage; incoming += snow.incoming; note += snow.note;
   }
   if (d.id === "salamander" && move === "discern" && expectedMove(s) === "discern") {
     damage += 6;

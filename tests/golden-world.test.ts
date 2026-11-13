@@ -521,3 +521,25 @@ it("入境走近与收起面板相容，可跳过，准备行装在现场可见�
     app.unmount();
   }
 });
+
+it("会谷交谈停步看向人物，不沿用来路方向，略过也保持一致", async () => {
+  const s = checkpoint();
+  s.conclave.duel = null;
+  const before = JSON.stringify(s);
+  const focus = shallowRef("");
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(World, { game: s, domain: "conclave", focus: focus.value, busy: false }) });
+  app.mount(host);
+  try {
+    host.querySelector(".walk-crop img")!.dispatchEvent(new Event("load"));
+    await nextTick();
+    for (const [person, flip] of [["ye", "scaleX(1)"], ["gu", "scaleX(-1)"]] as const) {
+      focus.value = person;
+      await nextTick();
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === "略过走近")!.click();
+      await nextTick();
+      expect((host.querySelector(".walking-actor .character-sprite img") as HTMLElement).style.transform).toBe(flip);
+    }
+    expect(JSON.stringify(s)).toBe(before);
+  } finally { app.unmount(); }
+});

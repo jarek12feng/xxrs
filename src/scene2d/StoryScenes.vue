@@ -30,6 +30,11 @@ const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',int
 const {route:travelRoute,arrived:travelArrived}=travel;
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
 watch(() => props.entryChapter, (entry) => { if (entry && !encounter.value) preferred.value=entry; });
+// A completed inland journey changes the actual scene, regardless of the last opened preparation tab.
+watch(() => props.game.foundationJourney.location, (place, previous) => {
+  if (place !== previous && props.game.realm === 1 && props.game.goldenCore.expedition === 'idle')
+    preferred.value = 'foundation';
+});
 watch(() => props.showRoad, (road) => { if (!encounter.value) preferred.value=road ? 'road' : 'mist'; });
 watch(() => props.game.adventure.step, (step,old) => { if(step==='done' && old!=='done' && !props.game.journey.learning.book) preferred.value='rewards'; });
 watch(() => props.game.qiJourney.narrative.initiation.kit, (kit,old) => { if(old==='none' && kit!=='none')preferred.value='rewards'; });

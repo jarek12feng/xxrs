@@ -1,3 +1,4 @@
+import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { battle, finiteTree, number, pattern } from "./validation";
 import { draw } from "./random";
 import type { BattleState, CombatProfile } from "./types";
@@ -15,6 +16,7 @@ export interface ArenaProfile {
   pressure: NonNullable<CombatProfile["pressure"]>;
 }
 export interface ArenaContext {
+  art?: {id:CombatArt; context:ArtContext};
   battle: Readonly<ArenaBattle>;
   opponent: { attack: number; pattern: readonly ArenaStance[] };
   stance: ArenaStance;
@@ -26,6 +28,7 @@ export function previewArenaAction({
   opponent: e,
   stance,
   profile,
+  art,
 }: ArenaContext) {
   battle(d);
   finiteTree({ battle: d, opponent: e, profile });
@@ -63,10 +66,13 @@ export function previewArenaAction({
   const temper = profile.equipment;
   damage += temper.damage;
   incoming = Math.max(1, incoming + temper.incoming);
+  if(art && (combatArtError(art.context,art.id) || combatArts[art.id].move !== (stance==='break'?'strike':stance==='endure'?'guard':'discern')))throw new RangeError('Invalid arena art');
+  const active=art ? applyCombatArt(art.context,art.id,damage,incoming) : null;
+  if(active){damage=active.damage;incoming=active.incoming;}
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
-  const heal =
+  const heal = active ? active.healing :
     (stance === "endure" && skill === "spring" && profile.herbs > 0 ? 6 : 0) +
     (support === "herb" ? 1 : 0);
   const firstStrike = stance === "break" && skill === "blade";
@@ -82,7 +88,9 @@ export function previewArenaAction({
     damage: Math.max(1, damage),
     incoming,
     heal,
-    herbs:
+    note:active?.note,
+    active:active ? true : undefined,
+    herbs:active ? active.herbs :
       stance === "endure" && skill === "spring" && profile.herbs > 0 ? 1 : 0,
     firstStrike,
   };
@@ -118,7 +126,8 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
     damage,
     incoming,
     healing,
-    herbs: healing > 0 ? p.herbs : 0,
+    herbs: p.active || healing > 0 ? p.herbs : 0,
+    note:p.note,
     correct: p.correct,
     firstStrike: p.firstStrike,
   };

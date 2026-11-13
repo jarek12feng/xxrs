@@ -12,6 +12,7 @@ import {
   deliverMessages,
 } from "../src/correspondence/rules";
 import {
+  personalId,
   personalContacts,
   personalReplies,
   pendingPersonal,
@@ -103,4 +104,17 @@ it("失联只给驿使回执，不擅自确认人物境界、生死或亲口答�
   expect(answer.body).toContain("未能确认本人收信");
   expect(s.goldenStory).toEqual(gs);
   expect(reunionLetterEcho(s)).toBe("");
+});
+
+it("独立行程只有已送达的新阶段才允许新一轮联络，不泄露途中事实", () => {
+  const s = structuredClone(base);
+  s.friendJourney.facts = [];
+  const original = personalId(s, greeting);
+  s.friendJourney.facts.push({id:'traveling', occurredAt:s.month, learnedAt:null, confirmedAt:null});
+  expect(personalId(s, greeting)).toBe(original);
+  s.friendJourney.facts[0]!.learnedAt = s.month;
+  expect(personalId(s, greeting)).not.toBe(original);
+  const received = personalId(s, greeting);
+  s.friendJourney.facts[0]!.confirmedAt = s.month;
+  expect(personalId(s, greeting)).toBe(received);
 });

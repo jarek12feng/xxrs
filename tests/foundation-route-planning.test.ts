@@ -1,0 +1,97 @@
+import { beforeAll, expect, it } from "vitest";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { growthQuote } from "../src/foundation-journey/growth";
+import { snowPreparationPlan } from "../src/estate-life/snow-planning";
+import { snowHerbSaving } from "../src/foundation-journey/fieldcraft";
+let departure: State;
+beforeAll(() => {
+  departure = estateSnowDepartureCheckpoint();
+}, 30000);
+const action = {
+  kind: "routePrepare",
+  route: "snow",
+  method: "supplies",
+} as const;
+it("行前比较只读，目的地报价与真正抵达后的四种准备一致", () => {
+  const before = structuredClone(departure),
+    plan = snowPreparationPlan(departure);
+  const p = journeyPlayer(departure);
+  p.act({ kind: "travel", destination: "snow" });
+  for (const item of plan.methods) {
+    const actual = growthQuote(p.state, { ...action, method: item.method });
+    expect([
+      item.quote.stones,
+      item.quote.herbs,
+      item.quote.ward,
+      item.quote.months,
+    ]).toEqual([actual.stones, actual.herbs, actual.ward, actual.months]);
+  }
+  expect(departure).toEqual(before);
+  expect(plan.methods.map((x) => x.quote.months)).toEqual([1, 1, 6, 1]);
+});
+it("只有完成药谷护药才省一份辅草，不叠加、不影响其他准备；拒绝缺料与重复结算", () => {
+  const p = journeyPlayer(departure);
+  p.act({ kind: "travel", destination: "snow" });
+  const s = structuredClone(p.state);
+  for (const step of s.qiJourney.preparations) step.medicine = 0;
+  expect(snowHerbSaving(s)).toBe(0);
+  expect(growthQuote(s, action).herbs).toBe(2);
+  s.qiJourney.preparations[0]!.medicine = 2;
+  expect(growthQuote(s, action).herbs).toBe(2);
+  s.qiJourney.preparations[0]!.medicine = 3;
+  s.workshop.ward = 1;
+  s.herbs = 1;
+  expect(growthQuote(s, action).herbs).toBe(1);
+  for (const step of s.qiJourney.preparations) step.medicine = 3;
+  expect(growthQuote(s, action).herbs).toBe(1);
+  expect(growthQuote(s, { ...action, method: "service" }).stones).toBe(30);
+  expect(growthQuote(s, { ...action, route: "estate" }).herbs).toBe(3);
+  const poor = structuredClone(s);
+  poor.herbs = 0;
+  const command = {
+    type: "foundationJourney",
+    action,
+    id: "fieldcraft",
+  } as const;
+  expect(dispatch(poor, command)).toBe(poor);
+  const n = dispatch(s, command);
+  expect(validState(n)).toBe(true);
+    expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
+    expect(n.herbs).toBe(0);
+  expect(n.workshop.ward).toBe(0);
+  expect(n.stones).toBe(s.stones - 2);
+  expect(n.month).toBe(s.month + 1);
+  expect(n.foundationJourney.last).toContain("辅草由2减为1");
+  expect(dispatch(n, { ...command, id: "repeat" })).toBe(n);
+  expect(dispatch(s, command)).toEqual(n);
+});
+it.each(["service", "training"] as const)(
+  "同一真实行装可走%s整备—取材—炼化—返程，保存后不重发奖励",
+  (method) => {
+    const p = journeyPlayer(departure);
+    p.act({ kind: "travel", destination: "snow" });
+    const before = p.state,
+      quote = growthQuote(before, { ...action, method });
+    expect(quote.error).toBe("");
+    p.act({ ...action, method });
+    expect(p.state.month).toBe(before.month + quote.months);
+    p.act({ kind: "routeChoose", route: "snow", choice: "careful" });
+    p.fight("deer");
+    p.act({ kind: "routeProcess", route: "snow", method: "self" });
+    expect(p.state.foundationJourney.growth.routes.snow.processed).toBe(true);
+    expect(validState(p.state)).toBe(true);
+    const saved = migrateSave(JSON.parse(JSON.stringify(p.state)));
+    expect(saved).toEqual(p.state);
+    expect(
+      dispatch(saved, {
+        type: "foundationJourney",
+        action: { kind: "routeProcess", route: "snow", method: "self" },
+        id: "repeat-process",
+      }),
+    ).toBe(saved);
+    p.act({ kind: "travel", destination: "home" });
+    expect(p.state.foundationJourney.location).toBe("home");
+  },
+);

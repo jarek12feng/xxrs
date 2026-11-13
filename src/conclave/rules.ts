@@ -1,3 +1,7 @@
+import { conclaveCalendar } from './calendar';
+import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
+import type { CombatArt } from "../combat";
+import { gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { conclavePhase } from "./phases";
 import { freshEffort, victoryMemory, conclaveLessons } from "./victories";
 import { defeatReview } from "./battle-feedback";
@@ -28,6 +32,8 @@ export type ConclaveAction =
         | "meet"
         | "leave"
         | "contest"
+        | "tournament"
+        | "retire"
         | "prepare"
         | "enter"
         | "fight"
@@ -38,14 +44,14 @@ export type ConclaveAction =
   | { kind: "training"; style: "none" | "ward" | "insight" }
   | { kind: "route"; route: "shelter" | "current" }
   | { kind: "method"; method: "inherit" | "still" }
-  | { kind: "move"; move: Move; useHerbs?: boolean };
+  | { kind: "move"; move: Move; useHerbs?: boolean; art?: CombatArt };
 export const conclaveActive = (s: State) => s.conclave.location !== "away";
 export const conclaveFoe = (s: State) =>
   s.conclave.duel?.kind === "contest"
-    ? rivals[s.conclave.duel.index]!
+    ? currentConclaveFoe(s)
     : wardens[s.conclave.duel?.index ?? s.conclave.depth]!;
 export const conclaveSupplement = (s: State) =>
-  s.outerSea.notice !== null && s.month >= s.outerSea.notice + 624;
+  conclaveCalendar(s).current !== null && s.month >= conclaveCalendar(s).current!.closeAt;
 const occupied = (s: State) =>
   s.status !== "alive" ||
   s.pending ||
@@ -67,7 +73,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     herbs = 0;
   if (occupied(s)) error = "先处理眼前之事或结束其他行程";
   if (s.realm !== 2 || !s.goldenCore.farShore)
-    error ||= "先结成金丹，踏上海外道途";
+    error ||= s.realm !== 2 ? "诸宗会仅限金丹修士，元婴不得参赛" : "先踏上海外道途";
   if (c.duel)
     return {
       months,
@@ -77,7 +83,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
         error ||
         (a.kind === "withdraw" ||
         (a.kind === "move" && ["guard", "strike", "discern"].includes(a.move) && (a.useHerbs === undefined || typeof a.useHerbs === "boolean"))
-          ? ""
+          ? a.kind === "move" ? conclaveArtError(s, a.move, a.art, a.useHerbs) : ""
           : "先结束交锋或撤回"),
     };
   if (a.kind === "wait") {
@@ -85,13 +91,13 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
       a.until === "meeting" ? 600 : 120,
       Math.max(
         0,
-        s.outerSea.notice !== null && s.month < s.outerSea.notice + 600
-          ? s.outerSea.notice + 600 - s.month
+        s.outerSea.notice !== null && (a.until === "meeting" || s.month < s.outerSea.notice + 600)
+          ? (conclaveCalendar(s).upcoming?.openAt ?? s.month) - s.month
           : c.retryAt - s.month,
       ),
     );
     if (a.until !== undefined && a.until !== "meeting") error ||= "未知候约方式";
-    if (a.until === "meeting" && (c.location !== "away" || s.outerSea.notice === null || s.month >= s.outerSea.notice + 600))
+    if (a.until === "meeting" && (s.outerSea.notice === null || (conclaveCalendar(s).upcoming?.openAt ?? 0) <= s.month))
       error ||= "仅能按已经得知、尚未到来的诸宗会期候约";
     if (c.location === "vault" || months <= 0)
       error ||= "当前没有需要候待的会期或调息期限";
@@ -120,7 +126,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
       c.location !== "away" ||
       s.outerSea.location !== "ferry" ||
       s.outerSea.notice === null ||
-      s.month < s.outerSea.notice + 600
+      s.month < s.outerSea.notice + 598
     )
       error ||= "先在古渡听闻会期，五十年后随道友赴会";
   } else if (a.kind === "meet") {
@@ -139,10 +145,18 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
       c.preparation === a.style
     )
       error ||= "先与各宗道友相识，选择尚未使用的备战方法";
+  } else if (a.kind === "tournament") {
+    months=1;
+    error ||= conclaveCalendar(s).registrationError;
+    if(c.location!=="court" || !c.introduced)error ||= "先赴会谷，与来客相识后报名";
+    if(s.injury>1)error ||= "先养伤至 1 或以下";
+  } else if(a.kind === "retire") {
+    if(!conclaveCalendar(s).active)error ||= "当前没有正在参加的大比";
   } else if (a.kind === "contest") {
     months = 1;
-    if (c.location !== "court" || !c.introduced || c.stage < 1 || c.wins === 3)
-      error ||= "需金丹中期，在会场凭剩余对手胜绩争取资格";
+    if(conclaveCalendar(s).active)error ||= "先完成本届大比或明确退赛，再参加入境考核";
+    if (c.location !== "court" || !c.introduced || c.stage < 1 || c.wins >= 2)
+      error ||= "需金丹中期且尚未取得两胜资格；争冠请报名正式大比";
     if (s.month < c.retryAt)
       error ||= `上场失利后需调息至修行第 ${Math.floor(c.retryAt / 12) + 1} 年 ${(c.retryAt % 12) + 1} 月；已得胜绩保留`;
     if (s.injury > 1) error ||= "先养伤至 1 或以下";
@@ -195,14 +209,36 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
   return { error, months, stones, herbs };
 }
-export function conclaveExchange(s: State, move: Move, useHerbs = true) {
+export function conclaveArtContext(s: State, useHerbs = true) {
+  const d = s.conclave.duel, phase = conclavePhase(s);
+  if (!d || !phase) return null;
+  // Use the visible phase, including half-health changes, never the old fixed pattern.
+  const tell: Move = d.kind === "vault" && d.index === 1 && phase.mode === "gather" ? "discern"
+    : ["surge", "palm", "release", "quick"].includes(phase.mode) ? "guard"
+    : ["gather", "windup", "recover"].includes(phase.mode) ? "strike" : "discern";
+  return gameArtContext(s, {previous:d.effect, opponent:d.kind === "contest" ? "human" : "array", terrain:d.kind === "vault" ? "wet" : "plain", tell}, useHerbs);
+}
+export function conclaveArtTell(s: State) {
+  const d = s.conclave.duel;
+  return d?.kind === "vault" && d.index === 1 && conclavePhase(s)?.mode === "gather"
+    ? "阵纹映出重叠虚影，细碎灵流试探识海。" : "";
+}
+export function conclaveArtError(s: State, move: Move, art?: CombatArt, useHerbs = true) {
+  const error = gameArtError(conclaveArtContext(s, useHerbs), move, art);
+  return error === "需要灵草 1" && !useHerbs ? "本合已关闭用药，启用后才能施展耗草招式" : error;
+}
+export function conclaveArts(s: State, useHerbs = true) {
+  return gameArts(conclaveArtContext(s, useHerbs)).map(art => ({...art, error:conclaveArtError(s, art.move, art.id, useHerbs)}));
+}
+export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const c = s.conclave,
     d = c.duel;
-  if (!d) return null;
+  if (!d || conclaveArtError(s, move, art, useHerbs)) return null;
   const power = foundationPower(s);
   // Preparation is a choice, never a stackable repeat reward.
   return tacticalPreview(s, {
     move: move,
+    art: art ? {id:art, context:conclaveArtContext(s, useHerbs)!} : undefined,
     encounter: {...conclaveFoe(s), responses:conclavePhase(s)!.responses, coreOpen:conclavePhase(s)!.mode === "surge"},
     useHerbs,
     battle: d,
@@ -230,7 +266,8 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true) {
 export function conclaveGoal(s: State) {
   const c = s.conclave;
   if (c.duel)
-    return `${conclaveFoe(s).name}正在换势；留意来招，也可撤出保留此前胜绩。`;
+    return `${conclaveFoe(s).name}正在换势；留意来招。${c.duel.tournament ? "主动撤离即退出本届大比，已有入境资格保留。" : "也可撤出保留此前胜绩。"}`;
+  if(conclaveCalendar(s).active && c.location==='court')return `第${c.tournament.edition}届大比已胜${c.tournament.wins}/3轮；散会前可继续登台，也可主动退赛。主线入境只需两胜。`;
   if (c.location === "vault")
     return c.depth
       ? "以定神珠护住识海，争取抱元凝神录。"
@@ -246,15 +283,24 @@ export function conclaveGoal(s: State) {
       : s.outerSea.location === "home"
         ? "回到外海古渡，循道友来信前往会谷；已有胜绩保留。"
         : "循道友来信前往会谷；旧胜绩与秘境所历仍在，可接续未完的道途。";
+  if (!c.introduced) return "先与会谷来客相识，听清入境之约，再自行决定怎样备战。";
   if (c.wins < 2)
     return `诸宗会已有 ${c.wins}/2 场胜绩；取得入境资格不必争夺魁首。`;
-  if (!c.depth) return "与叶问苓约定路线，备好行装，进入归潮秘境。";
+  if (!c.depth) return c.route === "none"
+    ? "与叶问苓商议入境路线，可选择背潮石道或循主流抢渡。"
+    : c.supplies
+      ? "路线与行装已备，从归潮秘境入口动身。"
+      : "路线已定，到归潮秘境入口筹备行装，再循已知路线入境。";
   if (!c.attuned) return "温养定神珠，再借它抵御秘境深处的识海震荡。";
-  if (c.depth < 2) return "定神珠已能护持神识，重返秘境直接进入深处。";
+  if (c.depth < 2) return c.supplies
+    ? "定神珠与行装已备，重返归潮秘境直接进入深处。"
+    : "定神珠已能护持神识，补齐下一层行装，再重返归潮深处。";
   if (c.method === "none") return "参悟抱元凝神录，选择承接旧法或转修守神法。";
+  if (c.stage > 1 && s.lizhao.recipeVerified)
+    return "宝物、凝婴法门与离照药理已备，可在古渡筹备圆满考验和化婴丹。";
   return c.stage === 1
     ? goldenBlock(s)
-    : "宝物与凝婴法门已备；返回古渡，循潮路赴离照取药、验证丹方，再筹备圆满与凝婴。";
+    : `宝物与凝婴法门已备；${c.location === "away" && s.outerSea.location === "ferry" ? "从古渡" : "返回古渡，"}循潮路赴离照取药、验证丹方，再筹备圆满与凝婴。`;
 }
 export function runConclave(
   input: State,
@@ -296,6 +342,10 @@ export function runConclave(
   }
   if (settleResources(s, { stones: q.stones, herbs: q.herbs }).error) return input;
   const c = s.conclave;
+  if(a.kind === "retire") {
+    c.tournament.result='retired';
+    record('你主动退出本届大比，不添伤势；下届可再报名，已有入境资格保留。');
+  }
   if (a.kind === "wait")
     record("你留居候约，年月与余寿照常流逝，修为没有增长；尚未报名或参加斗法。");
   if (a.kind === "mid" || a.kind === "late") {
@@ -319,7 +369,7 @@ export function runConclave(
   if (a.kind === "meet") {
     c.introduced = true;
     record(
-      "照霜门纪闻霜要寻找失传的凝神法，衡璇院程砚舟要校验归潮阵势。叶问苓说明：两场胜绩便可入境，第三场争优自愿；定神珠与抱元凝神录由入境者自取，阵图拓本交衡璇院修补潮路。化婴丹、凝婴法门与护神宝物缺一不可，普通法宝不能代替定神珠。",
+      "照霜门纪闻霜要寻找失传的凝神法，衡璇院程砚舟要校验归潮阵势。叶问苓说明：两场胜绩便可入境，常设入境考核与正式大比分开，常设考核只取两胜资格；大比三轮全胜方为冠军，一败或退赛须等下届，冠军永久不再参赛；定神珠与抱元凝神录由入境者自取，阵图拓本交衡璇院修补潮路。化婴丹、凝婴法门与护神宝物缺一不可，普通法宝不能代替定神珠。",
     );
   }
   if (a.kind === "leave") {
@@ -357,6 +407,13 @@ export function runConclave(
         : "三宗验过会谷胜绩，打开潮门。归潮外殿中，守珠傀儡护着一枚温润灵珠。",
     );
   }
+  if(a.kind === "tournament") {
+    const cal=conclaveCalendar(input);
+    if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
+    const foe=tournamentFoe(c.tournament.edition,c.tournament.wins);
+    c.duel={kind:'contest',tournament:true,index:foe.index,...startBattle(foundationPower(s).hp,foe.hp),effect:'',effort:freshEffort()};
+    record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境资格不受影响。`);
+  }
   if (a.kind === "contest" || a.kind === "fight") {
     const kind = a.kind === "contest" ? "contest" : "vault",
       index = kind === "contest" ? c.wins : c.depth;
@@ -377,7 +434,7 @@ export function runConclave(
   }
   if (a.kind === "move") {
     const d = c.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, a.move, a.useHerbs));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, a.move, a.useHerbs, a.art));
     if (!turn) return input;
     const p = turn.exchange;
     const review = turn.outcome === "loss" ? defeatReview(s, a.move, p.damage, p.incoming, p.note, turn.battle.turn >= 18 && turn.battle.hp > 0) : "";
@@ -386,12 +443,24 @@ export function runConclave(
     if(d.effort){d.effort.moves[a.move]++;d.effort.herbs+=turn.herbs;}
     d.effect = a.move;
     record(
-      `削去气势 ${p.damage}，承受 ${p.incoming}${p.healing ? `，耗灵草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (turn.outcome === "win") {
-      if(d.effort)c.victories.push({...structuredClone(d.effort),kind:d.kind,index:d.index,turns:d.turn});
+      if(d.effort && !d.tournament)c.victories.push({...structuredClone(d.effort),kind:d.kind,index:d.index,turns:d.turn});
       c.duel = null;
-      if (d.kind === "contest") {
+      if(d.tournament) {
+        c.tournament.wins++;
+        c.wins=Math.max(c.wins,Math.min(2,c.tournament.wins));
+        if(c.tournament.wins===3){
+          c.tournament.result='champion';
+          c.tournament.championEdition=c.tournament.edition;
+          const reward=tournamentReward(c.tournament.edition);
+          s.stones+=reward.stones;
+          s.herbs+=reward.herbs;
+          s.growth.medicines.spirit+=reward.spirit;
+          record(`三轮全胜，你夺得第${c.tournament.edition}届诸宗大比第一名！${reward.name}：灵石 ${reward.stones}、灵草 ${reward.herbs}、养神丹 ${reward.spirit} 瓶已入袋。各宗将你的名字留在魁首册，此后永久不再参赛。入境资格与凝婴机缘仍可继续。`);
+        }else record(`${rivals[d.index]!.name}收势认负。第${c.tournament.edition}届已胜${c.tournament.wins}/3轮；${c.wins>=2?'归潮入境资格已记下。':'入境考核计入一胜。'}须在本届散会前继续登台，逾期不补冠。`);
+      } else if (d.kind === "contest") {
         c.wins++;
         s.stones += c.wins === 3 ? 32 : 18;
         record(
@@ -418,22 +487,25 @@ export function runConclave(
                   : "衡璇院依你的实测水位修正潮阵，药船多了一段可行航道。"),
         );
       }
-      const won=c.victories.find(v=>v.kind===d.kind && v.index===d.index);
+      const won=!d.tournament && c.victories.find(v=>v.kind===d.kind && v.index===d.index);
       if(won)record(c.last + " " + victoryMemory(won));
     } else if (turn.outcome === "loss") {
       c.duel = null;
       s.injury = Math.min(6, s.injury + 2);
+      if(d.tournament)c.tournament.result="lost";
       if (d.kind === "contest") c.retryAt = s.month + 6;
       else c.location = "court";
       record(
-        "你败退离场，伤势 +2。此前胜绩、秘境所历与未用尽的行装仍在；斗法失利须调息半年再试，秘境可养伤后重返。" + review,
+        (d.tournament ? "本届大比败退，须等下届再报名。" : "") + "你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。" + review,
       );
     }
   }
   if (a.kind === "withdraw") {
+    const tournament=!!c.duel?.tournament;
+    if(tournament)c.tournament.result="retired";
     c.duel = null;
     c.location = "court";
-    record("你循来路撤回，不新增伤势；已有胜绩、秘境所历与行装仍在。");
+    record((tournament?"你已退出本届大比，须等下届再报名。":"")+"你循来路撤回，不新增伤势；已有胜绩、秘境所历与行装仍在。");
   }
   if (a.kind === "attune") {
     c.attuned = true;

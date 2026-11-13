@@ -5,6 +5,7 @@ export interface CombatSnapshot {
   turn: number;
   player: number;
   enemy: number;
+  enemyMax?: number;
   enemyName: string;
   enemyImage?: string;
   effect: string;

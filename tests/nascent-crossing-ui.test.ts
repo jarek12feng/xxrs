@@ -44,6 +44,8 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   const s = mount();
   await click("庭前礼案与来客");
   await click("赴古渡潮隙");
+  const hero = document.querySelector<HTMLImageElement>(".after-hero")!;
+  expect(hero.style.transform).toBe("scaleX(-1)");
   const month = s.value.month;
   await click("主潮 ·");
   await click("集中护住主潮");

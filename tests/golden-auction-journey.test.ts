@@ -115,6 +115,7 @@ it("正常金丹资源与年月：筹资、提前赴会、离开再访、成交�
     type: "artifactGrowth",
     action: { kind: "cultivate", artifact: "tideSeal" },
   });
+  for(let i=0;i<3;i++)p.send({type:"artifactGrowth",action:{kind:"move",move:"guard"}});
   expect(p.state.itemGrowth.golden.seal).toBe(true);
   expect(p.state.herbs).toBe(materialBefore - 4);
   console.log(

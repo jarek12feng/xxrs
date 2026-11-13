@@ -123,7 +123,7 @@ export function messageSources(s: State): MessageDraft[] {
       reunionFollowup(s),
       "story",
     );
-  if (s.outerSea.notice !== null) {
+  if (s.realm === 2 && s.outerSea.notice !== null) {
     const at = s.outerSea.notice + 600;
     add(
       `conclave:notice:${at}`,

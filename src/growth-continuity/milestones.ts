@@ -43,7 +43,9 @@ export function equipmentMilestone(before: State, after: State) {
       "tideBlade",
       "试罡已过",
       "石偶的罡衣已经破开，这柄剑的蓄势连招由你亲手试成。",
-      "你已掌握潮纹剑的蓄势破罡。离照药池仍有取药实战，可按阵势选用所得。",
+      after.lizhao.cleared
+        ? "离照取药已成，无须重走药池。可回古渡筹备凝婴；潮纹剑出战后，蓄势反击也能用于接雷，须与印珠按御器容量取舍。"
+        : "你已掌握潮纹剑的蓄势破罡。离照药池仍有取药实战，可按阵势选用所得。",
     );
   if (!before.outerSea.seal && after.outerSea.seal)
     return milestone(
@@ -86,7 +88,9 @@ export function equipmentMilestone(before: State, after: State) {
         id,
         "续炼已成",
         "原有器纹已经接续。法宝是否生效仍取决于出战搭配，续炼不会替你换下其他器物。",
-        "可带回离照药池：镇潮印配合守势，定神珠配合辨影；先看清来势再出招。",
+        after.nascentSoul.thunder.discovered
+          ? "可用于雷前整备：按御器容量选择出战，镇潮印配合守势，定神珠配合辨影；备妥后再决定迎雷。"
+          : "可带回离照药池：镇潮印配合守势，定神珠配合辨影；先看清来势再出招。",
       );
   return null;
 }

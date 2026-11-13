@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RescueCombat from "../opening-combat/RescueCombat.vue";
 import {
   computed,
   nextTick,
@@ -33,7 +34,7 @@ const scene = computed(() => {
 });
 const locked = computed(
   () =>
-    props.busy ||
+    props.busy || !!props.game.adventure.rescue ||
     props.game.status !== "alive" ||
     !!(
       props.game.pending ||
@@ -238,15 +239,16 @@ function act(action: AdventureAction) {
 </script>
 <template>
   <section ref="root" class="opening-stage" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
+    <RescueCombat v-if="game.adventure.rescue" :game="game" :busy="busy" @act="emit('act',$event)" />
     <div
       class="stage-world"
       @pointerdown="walkGround"
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
-      <div ref="host" class="stage-canvas" aria-hidden="true"></div>
+      <div ref="host" class="stage-canvas" :style="{visibility:game.adventure.rescue ? 'hidden' : undefined}" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
       <button
-        v-for="o in scene.objects"
+        v-for="o in game.adventure.rescue ? [] : scene.objects"
         :key="o.id"
         class="scene-object"
         :class="{
@@ -271,7 +273,7 @@ function act(action: AdventureAction) {
     </div>
     <div v-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <button v-if="walking" class="skip-walk" @click="skipWalking">略过走近</button>
-    <header class="scene-heading">
+    <header v-if="!game.adventure.rescue" class="scene-heading">
       <span>听松山</span>
       <h2>{{ scene.title }}</h2>
       <button
@@ -285,7 +287,7 @@ function act(action: AdventureAction) {
         沿途见闻与现场详情
       </button>
     </header>
-    <aside class="scene-objective" aria-label="眼前的事">
+    <aside v-if="!game.adventure.rescue" class="scene-objective" aria-label="眼前的事">
       <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
@@ -300,7 +302,7 @@ function act(action: AdventureAction) {
       <div class="speech-content"><p>{{ responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech }}</p></div>
     </aside>
     <div
-      v-show="!performance"
+      v-show="!performance && !game.adventure.rescue"
       ref="interaction"
       class="stage-interaction"
       :class="{
@@ -393,7 +395,7 @@ function act(action: AdventureAction) {
       <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
       <small>这段寻人不推进修行年月；走动和观察不消耗物资。</small>
     </section>
-    <p v-if="!target && !notesOpen" class="stage-help">
+    <p v-if="!target && !notesOpen && !game.adventure.rescue" class="stage-help">
       WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
     </p>
   </section>

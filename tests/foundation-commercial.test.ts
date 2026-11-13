@@ -230,6 +230,38 @@ it("preparation forecasts a safe same-stage alternative without imposing a battl
   expect(p.state.foundationJourney.cultivation).toBeLessThan(206);
   expect(journeyPreparation(p.state)?.months).toBe(0);
 });
+it("取材准备只要求筑基中期，不将后续接应的240修行误报为雪线门槛", () => {
+  const s = journeyCheckpoint();
+  s.foundationJourney.ferry = 4;
+  s.foundationJourney.location = "snow";
+  s.foundationJourney.growth.refined = false;
+  s.foundationJourney.cultivation = 184;
+  expect(journeyPreparation(s)).toMatchObject({ target: 200, missing: 16 });
+  s.foundationJourney.cultivation = 200;
+  const before = structuredClone(s);
+  expect(journeyPreparation(s)).toMatchObject({ target: 200, missing: 0, months: 0 });
+  expect(s).toEqual(before);
+});
+it("男主炼化后的闭关建议依次服从照玄、稳脉和贯流关卡", () => {
+  const s = journeyCheckpoint();
+  s.social.gender = "male";
+  const q = s.foundationJourney;
+  q.ferry = 4;
+  q.growth.refined = true;
+  q.cultivation = 216;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0, months: 0 });
+  s.secretPact.trial = "complete";
+  expect(journeyPreparation(s)).toMatchObject({ target: 400, missing: 184 });
+  q.cultivation = 400;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0 });
+  q.growth.steady = "practice";
+  expect(journeyPreparation(s)).toMatchObject({ target: 500, missing: 100 });
+  q.cultivation = 500;
+  q.condensation = true;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0 });
+  q.won.push("culmination");
+  expect(journeyPreparation(s)).toMatchObject({ target: 600, missing: 100 });
+});
 it("optional recording retains real timestamps and excludes names and save data", () => {
   const s = journeyCheckpoint();
   const r = startRecord("frozen-build", null, 1000);

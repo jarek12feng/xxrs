@@ -190,7 +190,7 @@ export function openingScene(a: Adventure) {
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
-          a.step === "shrine" ? ["challenge"] : [],
+          a.step === "shrine" ? (a.ready ? ["confront", "challenge"] : ["challenge"]) : [],
         ),
         object(
           "herbs",
@@ -285,6 +285,7 @@ function shortAction(a: Adventure, action: AdventureAction): string {
         }[a.method]
       : "尝试闯入";
   return {
+    confront: "亲自抵阵救援", guard:"稳住断门",strike:"截断残纹",discern:"辨清阵流",
     enter: "前往渡口",
     inspect: "检查药篓",
     ask: "问起铃声",

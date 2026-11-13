@@ -8,6 +8,7 @@ export const rivalImages = [
   "/art/conclave/gu-cangyao-v1.webp",
   "/art/conclave/ji-wenshuang-v1.webp",
   "/art/conclave/cheng-yanzhou-v1.webp",
+  "/art/conclave/ye-wenling-v1.webp",
 ];
 export function goldenCombat(s: State, domain: GoldenDomain) {
   const d = domain === "sea" ? s.outerSea.duel : s.conclave.duel;
@@ -56,6 +57,8 @@ export function goldenSnapshot(s: State, domain: GoldenDomain) {
     pending: !!s.pending,
     combat: !!(domain === "sea" ? o.duel : c.duel),
     wins: c.wins,
+    tournamentWins: c.tournament.wins,
+    championEdition: c.tournament.championEdition,
     depth: domain === "sea" ? o.cleared : c.depth,
     attuned: domain === "sea" ? o.attuned : c.attuned,
     method: domain === "sea" ? o.method : c.method,
@@ -88,6 +91,8 @@ export function goldenCue(
       : after.depth === 1
         ? "定神珠入手，回谷温养"
         : "传承与灵髓入手，回谷参悟";
+  if(after.domain==='conclave' && after.tournamentWins>before.tournamentWins)
+    return after.championEdition !== null ? `第${after.championEdition}届诸宗大比夺魁，奖赏已入袋` : '收势下台，大比晋级胜绩已记下';
   if (after.wins > before.wins)
     return after.wins === 2
       ? "收势下台，入境资格已记下"
@@ -139,7 +144,7 @@ export function goldenPerformance(
   const kind =
     after.depth > before.depth
       ? "return"
-      : after.wins > before.wins
+      : after.wins > before.wins || after.tournamentWins > before.tournamentWins
         ? "victory"
         : after.stage > before.stage
           ? "breakthrough"

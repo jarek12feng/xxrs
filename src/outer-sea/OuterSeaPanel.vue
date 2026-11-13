@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { CombatArt } from "../combat";
+const lastArt = ref<CombatArt>();
 import { mortalWarning } from "../mortality";
 import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
@@ -34,6 +36,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { actionError } from "../core";
 import {
+  seaArts,
   seaQuote,
   seaGoal,
   seaExchange,
@@ -46,6 +49,11 @@ const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const o = computed(() => props.game.outerSea);
+// Persistent history stays in the notes; foreground replies describe the latest action.
+const receipt = ref("");
+watch(() => props.game, (next, previous) => {
+  receipt.value = next.outerSea.last !== previous.outerSea.last ? next.outerSea.last : "";
+});
 watch(()=>props.game.treasures.auction,a=>{if(a?.venue==='golden' && a.entered && !a.closed)auctionOpen.value=true;},{immediate:true});
 const options = computed(() => {
   const s = props.game,
@@ -63,6 +71,11 @@ const options = computed(() => {
         `${name} · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 灵草 ${p.herbs}` : ""}${t.duel.depth === 2 ? mortalWarning(t.duel, p, 16) : ""}`,
         { kind: "move", move },
       );
+    }
+    for (const art of seaArts(s)) {
+      const p = seaExchange(s, art.move, art.id);
+      add(`${art.name} · ${art.error || art.hint}${p ? ` · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 灵草 ${p.herbs}` : ""}${t.duel.depth === 2 ? mortalWarning(t.duel, p, 16) : ""}` : ""}`,
+        {kind: "move", move: art.move, art: art.id});
     }
     add("撤回古渡 · 不新增伤势", { kind: "withdraw" });
     return projectInteractions(s, a, seaQuote);
@@ -154,7 +167,15 @@ const hotspots = computed(() => {
       y: 70,
     },
     {
-      id: "friends", kind: "person" as const, speaker: "顾沧遥", speech: o.value.met ? "潮水退下去，旧路才会露出来。入府前，先说好怎样接应。" : "这边的石基还没稳，道友脚下留神。你也来探这片海？",
+      id: "friends", kind: "person" as const, speaker: "顾沧遥", speech: !o.value.met
+        ? "这边的石基还没稳，道友脚下留神。你也来探这片海？"
+        : o.value.notice !== null
+          ? "药船已照新图通行。你安心修行，约好的会期我记着；有新见闻，再来堤边坐坐。"
+          : o.value.cleared
+            ? "你平安回来便好。先看看带回的机缘，潮图交接的事，我们慢慢说。"
+            : o.value.pact !== "none"
+              ? o.value.pact === "share" ? "接应的事已说定。待你备齐行装，我守住回渡的潮路。" : "你自择的路，我记下了。我会守好潮堤，回程若见潮急，先来渡口歇脚。"
+              : "潮水退下去，旧路才会露出来。入府前，先说好怎样接应。",
       label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士",
       x: 49,
       y: 83,
@@ -196,7 +217,8 @@ const combatOptions = computed(() =>
   options.value
     .filter((row) => row.action.kind === "move")
     .map((row) => ({
-      id: row.action.kind === "move" ? row.action.move : "",
+      id: row.action.kind === "move" ? row.action.art ?? row.action.move : "",
+      category: row.action.kind === "move" && row.action.art ? "art" as const : undefined,
       label: row.label.split(" · ")[0]!,
       detail: row.label.split(" · ").slice(1).join(" · "),
       disabled: !row.available,
@@ -204,10 +226,12 @@ const combatOptions = computed(() =>
 );
 function move(id: string) {
   const row = options.value.find(
-    (row) => row.action.kind === "move" && row.action.move === id,
+    (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
   );
-  if (row && !props.busy && !row.quote.error)
+  if (row && !props.busy && !row.quote.error) {
+    lastArt.value = row.action.kind === "move" ? row.action.art : undefined;
     emit("act", { type: "outerSea", action: row.action });
+  }
 }
 const shown = computed(() =>
   o.value.duel
@@ -306,6 +330,7 @@ watch(hotspots, (objects) => {
     >
     <template #world>
       <GoldenWorld
+        :art="lastArt"
         :busy="busy"
         :game="game"
         domain="sea"
@@ -397,6 +422,11 @@ watch(hotspots, (objects) => {
         selected === 'chamber' && o.met && o.location !== 'ruins' && !o.duel
       "
     >
+      <button
+        v-if="game.conclave.stage === 0 && o.cleared === 2"
+        :disabled="busy"
+        @click="emit('meeting')"
+      >凝炼丹元 · 查看破境准备</button>
       <details class="retreat-plan">
         <summary>安排闭关</summary>
         <CultivationOutlook
@@ -415,7 +445,7 @@ watch(hotspots, (objects) => {
         静养一月
       </button>
     </template>
-    <SceneResponse v-if="o.last" label="刚才的经过" :text="o.last" />
+    <SceneResponse v-if="receipt" label="刚才的经过" :text="receipt" />
     <template #notes>
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>

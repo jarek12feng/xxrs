@@ -1,10 +1,11 @@
+import { currentConclaveFoe } from './tournament';
 import type { State } from '../world';
 import type { Move } from '../combat';
-import { rivals, wardens } from './content';
+import { wardens } from './content';
 export function conclavePhase(s: State) {
   const d=s.conclave.duel;
   if(!d)return null;
-  const late=d.enemy <= (d.kind==='contest'?rivals:wardens)[d.index]!.hp/2;
+  const late=d.enemy <= (d.kind==='contest'?currentConclaveFoe(s):wardens[d.index]!).hp/2;
   let title='',next='',responses:Move[]=['guard','discern'],mode='',sealed='';
   if(d.kind==='contest' && d.index===0){
     mode=late?'palm':'seal';
@@ -21,6 +22,11 @@ export function conclavePhase(s: State) {
       recover:['回剑调息','本合可追击或辨影；下一合会以霜影试探。',['strike','discern']],
       feint:['霜影试探','辨清虚实或稳住阵脚；下一合再次近身。',['discern','guard']],
     };[title,next,responses]=rows[mode]!;
+  }else if(d.kind==='contest' && d.index===3){
+    mode=d.turn%(late?2:3)===(late?1:2)?'surge':'gather';
+    title=mode==='surge'?'引潮掌将至':'凝露织纹';
+    next=late?'露纹密集，每两合引潮；先辨清露纹，再守住潮掌。':'她先凝露织纹，再借潮发掌；辨影能削弱下一次掌劲，凝露时可抢攻。';
+    responses=mode==='surge'?['guard','discern']:['strike','discern'];
   }else if(d.kind==='contest'){
     mode=late && d.effort?'study':'repeat';
     const counts=d.effort?.moves;

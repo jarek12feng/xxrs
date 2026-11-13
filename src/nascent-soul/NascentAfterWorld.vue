@@ -3,7 +3,7 @@ import { computed } from "vue";
 import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
 import { crossingView } from "./crossing";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, characterFlip, heroArt } from "../presentation/art";
 const props = defineProps<{ game: State }>();
 const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
@@ -28,6 +28,7 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
   >
     <img
       class="after-hero"
+      :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), voyage ? 'guard' : 'idle', voyage ? 1 : undefined)})` }"
       :src="
         characterArt(
           heroArt(game.social.gender, game.realm),

@@ -31,3 +31,5 @@ export {
 } from "./encounter";
 
 export { executeBattleAction } from "./action";
+export { combatArts, artElements, knownCombatArts, combatArtError, combatArtHint } from './arts';
+export type { CombatArt, CombatTool, ArtContext, SpellElement } from './arts';

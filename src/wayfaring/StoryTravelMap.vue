@@ -95,6 +95,7 @@ function pause() {
           ref="actor"
           :points="points"
           :image="characterArt(heroArt(game.social.gender, game.realm))"
+          :character="heroArt(game.social.gender, game.realm)"
           :walk-sheet="travelWalkSheet(game)"
           :mode="route.mode"
           :playing="arrived && !finished"

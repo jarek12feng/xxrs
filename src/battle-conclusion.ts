@@ -1,8 +1,10 @@
+import { isArtifactRite } from "./artifact-growth/rites";
 import type { State, Intent } from "./world";
 /** A conclusion is projected only after a durable command removed a live battle. */
 export function battleConclusion(before: State, after: State, intent: Intent) {
   if (before === after) return null;
   const entries = (s: State) => [
+    {id:"rescue",duel:s.adventure.rescue,last:s.adventure.result},
     {
       id: "thunder",
       duel: s.nascentSoul.thunder.battle,
@@ -37,6 +39,8 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     { id: "conclave", duel: s.conclave.duel, last: s.conclave.last },
     { id: "lizhao", duel: s.lizhao.duel, last: s.lizhao.last },
   ];
+  // Rites report their own progress and outcome, without a combat-victory overlay.
+  if (isArtifactRite(before.itemGrowth.golden.duel)) return null;
   const previous = entries(before).find((x) => x.duel);
   if (!previous) return null;
   const current = entries(after).find((x) => x.id === previous.id)!;
@@ -51,6 +55,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       : intent.type;
   const withdrew = ["withdraw", "retreat", "arenaWithdraw", "return"].includes(action);
   const lost =
+    (previous.id === "rescue" && after.adventure.step !== "home" && !withdrew) ||
     after.status === "dead" ||
     after.injury > before.injury ||
     /败退|本场落败|败北|失守|气势耗尽|交锋未过|伤势\s*\+|伤退/.test(
@@ -61,7 +66,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     (previous.id === 'thunder' && after.nascentSoul.thunder.last?.outcome === 'loss') ||
     (previous.id === 'foundation' && after.foundationJourney.board.losses > before.foundationJourney.board.losses);
   return {
-    title:
+    title: previous.id === "rescue" ? (withdrew ? "沿绳撤回" : lost ? "救援受阻 · 可再尝试" : "药工脱险 · 营救完成") :
       after.status === "dead"
         ? "身陨 · 此战终结"
         : withdrew
@@ -75,7 +80,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
         ? ("neutral" as const)
         : ("success" as const),
     body: current.last,
-    next: after.status === 'dead'
+    next: previous.id === 'rescue' ? (after.adventure.step === 'home' ? '药工已经脱险，接下来决定祠边成株的去留，再一起回山。' : '线索与准备保留。可再试稳阵，或沿原路回药庐调整办法。') : after.status === 'dead'
       ? "此段旅程已结束。可读取此前存档，或另起一段独立旅程。"
       : lost
       ? "已有历练成果保留。养伤、研修或补给后，再决定是否重试。"

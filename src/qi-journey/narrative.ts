@@ -2,8 +2,8 @@ import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import type { ResourceAmounts } from "../economy";
 import { quoteSettlement, settleResources } from "../economy";
-import { startBattle, executeBattleAction } from "../combat";
-import { readiness, tacticalPreview } from "../combat/game";
+import { startBattle, executeBattleAction, type CombatArt } from "../combat";
+import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
 export type QiNarrativeAction =
@@ -281,14 +281,21 @@ export function qiNarrativeEnemy(s: State) {
           : ["discern", "guard", "strike"]) as Move[],
   };
 }
-export function qiNarrativePreview(s: State, move: Move) {
+export function qiNarrativeArtContext(s: State) {
+  const n=s.qiJourney.narrative, e=qiNarrativeEnemy(s);
+  return n.duel ? gameArtContext(s,{previous:n.duel.effect, opponent:n.location==='cave' ? 'array' : 'human', tell:e.pattern[n.duel.turn%e.pattern.length]!}) : null;
+}
+export const qiNarrativeArts = (s: State) => gameArts(qiNarrativeArtContext(s));
+export function qiNarrativePreview(s: State, move: Move, art?: CombatArt) {
   const n = s.qiJourney.narrative;
   if (!n.duel) return null;
   const e = qiNarrativeEnemy(s),
     expected = e.pattern[n.duel.turn % e.pattern.length];
   const methodMove = n.method === "array" ? "discern" : "guard";
+  const context=art ? qiNarrativeArtContext(s) : null;
   return tacticalPreview(s, {
     move,
+    art: art && context ? {id:art,context} : undefined,
     encounter: e,
     battle: n.duel,
     effect: n.duel.effect,
@@ -337,7 +344,9 @@ export function runQiNarrative(
   a: QiNarrativeAction,
   id: string,
   tick: (s: State) => State,
+  art?: CombatArt,
 ): State {
+  if(art && (!a.startsWith("narrative:") || gameArtError(qiNarrativeArtContext(input),a.slice(10) as Move,art))) return input;
   if (input.seen.includes(id)) return input;
   const quote = qiNarrativeQuote(input, a);
   if (quote.error) return input;
@@ -427,7 +436,7 @@ export function runQiNarrative(
     const move = a.slice(10) as Move;
     const turn = executeBattleAction(n.duel!, s.herbs, {
       turnLimit: 16, resolution: "journey",
-    }, () => qiNarrativePreview(s, move));
+    }, () => qiNarrativePreview(s, move, art));
     if (!turn) return input;
     const p = turn.exchange;
     n.duel = { ...turn.battle, effect: move };

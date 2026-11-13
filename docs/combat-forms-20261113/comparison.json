@@ -1,0 +1,1024 @@
+[
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 70,
+    "damageTaken": 10,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 63,
+    "damageTaken": 17,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 14,
+    "damageTaken": 66,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 3,
+    "hp": 73,
+    "damageTaken": 7,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 54,
+    "damageTaken": 26,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 25,
+    "damageTaken": 55,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 68,
+    "damageTaken": 12,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 78,
+    "damageTaken": 2,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 4,
+    "hp": 0,
+    "damageTaken": 92,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 77,
+    "damageTaken": 3,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 66,
+    "damageTaken": 14,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 26,
+    "damageTaken": 54,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 3,
+    "hp": 76,
+    "damageTaken": 4,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 60,
+    "damageTaken": 20,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 12,
+    "damageTaken": 68,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 74,
+    "damageTaken": 6,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 78,
+    "damageTaken": 2,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "blade",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 4,
+    "hp": 0,
+    "damageTaken": 80,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 72,
+    "damageTaken": 8,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 58,
+    "damageTaken": 22,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 4,
+    "damageTaken": 76,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 3,
+    "hp": 75,
+    "damageTaken": 5,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 64,
+    "damageTaken": 16,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 5,
+    "hp": 0,
+    "damageTaken": 95,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 70,
+    "damageTaken": 10,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 54,
+    "damageTaken": 26,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave",
+      "bellWard"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 4,
+    "hp": 0,
+    "damageTaken": 84,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 79,
+    "damageTaken": 1,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 64,
+    "damageTaken": 16,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 7,
+    "hp": 4,
+    "damageTaken": 76,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 76,
+    "damageTaken": 4,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike",
+      "discern"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 67,
+    "damageTaken": 13,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 6,
+    "hp": 0,
+    "damageTaken": 86,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 78,
+    "damageTaken": 2,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 60,
+    "damageTaken": 20,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave",
+      "bellWard",
+      "qiWave"
+    ]
+  },
+  {
+    "main": "breath",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 5,
+    "hp": 0,
+    "damageTaken": 90,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 74,
+    "damageTaken": 6,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 60,
+    "damageTaken": 20,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 4,
+    "damageTaken": 76,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 3,
+    "hp": 73,
+    "damageTaken": 7,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 50,
+    "damageTaken": 30,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush",
+      "bellWard",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 5,
+    "hp": 0,
+    "damageTaken": 95,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 66,
+    "damageTaken": 14,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 78,
+    "damageTaken": 2,
+    "healing": 0,
+    "herbs": 2,
+    "actions": [
+      "springBind",
+      "swordRush",
+      "springBind",
+      "swordRush"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "sword",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 4,
+    "hp": 0,
+    "damageTaken": 84,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 77,
+    "damageTaken": 3,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "guard",
+      "discern",
+      "guard",
+      "strike",
+      "guard",
+      "discern"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 8,
+    "hp": 74,
+    "damageTaken": 6,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "bellWard",
+      "discern",
+      "bellWard",
+      "strike",
+      "bellWard",
+      "discern",
+      "bellWard",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "rank4",
+    "policy": "repeat-attack",
+    "outcome": "win",
+    "turns": 7,
+    "hp": 4,
+    "damageTaken": 76,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 4,
+    "hp": 74,
+    "damageTaken": 6,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "guard",
+      "strike",
+      "discern"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 78,
+    "damageTaken": 16,
+    "healing": 14,
+    "herbs": 2,
+    "actions": [
+      "bellWard",
+      "guard",
+      "strike",
+      "bellWard",
+      "guard",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "estate",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 6,
+    "hp": 0,
+    "damageTaken": 86,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "basic-tell",
+    "outcome": "win",
+    "turns": 5,
+    "hp": 74,
+    "damageTaken": 6,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "discern",
+      "strike",
+      "discern",
+      "strike",
+      "discern"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "art-combination",
+    "outcome": "win",
+    "turns": 6,
+    "hp": 80,
+    "damageTaken": 0,
+    "healing": 0,
+    "herbs": 3,
+    "actions": [
+      "springBind",
+      "strike",
+      "springBind",
+      "strike",
+      "springBind",
+      "strike"
+    ]
+  },
+  {
+    "main": "spring",
+    "equipment": "vial",
+    "target": "deer",
+    "policy": "repeat-attack",
+    "outcome": "loss",
+    "turns": 5,
+    "hp": 0,
+    "damageTaken": 90,
+    "healing": 0,
+    "herbs": 0,
+    "actions": [
+      "strike",
+      "strike",
+      "strike",
+      "strike",
+      "strike"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, watch } from "vue";
+import { opponentFlip } from "../scene2d/combat/facing";
 import { usePageVisible } from "../presentation/usePageVisible";
 const pageVisible = usePageVisible();
 import { characterFlip, characterArt, heroArt, heroBattlePose } from "../presentation/art";
@@ -105,6 +106,7 @@ const enemy = computed(() =>
       <g class="enemy">
         <image
           :href="enemy"
+          :transform="opponentFlip(enemy) === -1 ? 'translate(910 0) scale(-1 1)' : undefined"
           x="380"
           y="5"
           width="150"

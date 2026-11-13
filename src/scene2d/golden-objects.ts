@@ -38,6 +38,8 @@ const conclave: Record<ConclaveAction["kind"], string> = {
   route: "friends",
   training: "friends",
   contest: "arena",
+  tournament: "arena",
+  retire: "arena",
   fight: "arena",
   move: "arena",
   prepare: "path",

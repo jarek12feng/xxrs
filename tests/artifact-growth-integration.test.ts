@@ -11,7 +11,9 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
   const act = (action: Parameters<typeof artifactQuote>[1]) =>
     p.send({ type: "artifactGrowth", action });
   act({ kind: "cultivate", artifact: "tideSeal" });
+  for(let i=0;i<3;i++)act({kind:"move",move:"guard"});
   act({ kind: "cultivate", artifact: "spiritPearl" });
+  for(let i=0;i<3;i++){act({kind:"move",move:"guard"});act({kind:"move",move:"discern"});}
   const afterCultivation = p.state;
   expect(
     equipmentTurnEffect(afterCultivation, "guard", true, "strike").note,

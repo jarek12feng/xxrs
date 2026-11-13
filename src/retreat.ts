@@ -36,10 +36,13 @@ export function retreatPlan(
   s: Cultivator & EarlyRetreatState,
   pace: RetreatPace = "regular",
   target?: number,
+  maximumMonths?: number,
 ) {
   const duration = retreatDurations(s).find((x) => x.pace === pace);
   const schedule = limitBySchedule(s.month ?? 0, duration?.months ?? 0, s.realm === 2 && s.month !== undefined ? seaSchedule(s) : earlyRetreatSchedule(s));
-  const limit = schedule.months;
+  if (maximumMonths !== undefined && (!Number.isSafeInteger(maximumMonths) || maximumMonths < 0))
+    throw new RangeError("Invalid retreat limit");
+  const limit = Math.min(schedule.months, maximumMonths ?? schedule.months);
   const forecast = cultivationProjection(s, target, limit);
   return {
     ...forecast,

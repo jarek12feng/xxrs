@@ -1,0 +1,21 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import type { State } from '../src/core';
+import { foundationCompanionArt } from '../src/foundation-journey/companion-art';
+import { journeyPresentation } from '../src/foundation-journey/view';
+it('女主场上与对白共用场景形象，结契图只用于真实结契，演出保留工作动作',()=>{
+ const s=JSON.parse(readFileSync('docs/pact-continuation-20261113/normal-save-month978.json','utf8')) as State;
+ const q=s.foundationJourney; q.location='home';
+ const paths=new Set<string>();
+ const check=(ending:string)=>{const art=foundationCompanionArt(s);paths.add(art);expect(art).toContain(ending);expect(journeyPresentation(s).portrait).toBe(art);};
+ check('shentinglan-reunion');
+ q.bond='covenant'; check('shentinglan-vow'); q.bond='none';
+ q.reunion=false;q.whereabouts='home';check('shentinglan-travel');
+ q.heroine.map='none';check('shentinglan-disagree');
+ q.growth.refined=false;check('shentinglan-growth');
+ q.inheritance='none';check('shentinglan-work');
+ expect(foundationCompanionArt(s,'travel')).toContain('shentinglan-travel');
+ q.location='frontier';q.rescue=4;
+ expect(foundationCompanionArt(s)).toContain('shentinglan-reunion');
+ for(const path of paths)expect(existsSync(`public${path}`)).toBe(true);
+});

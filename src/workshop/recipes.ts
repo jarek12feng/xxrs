@@ -1,3 +1,4 @@
+import { retailPrices } from "../economy";
 import { preservedHerbSaving } from "../item-growth/state";
 import { equipmentChangeError } from "../equipment";
 import type { State } from "../world";
@@ -53,7 +54,7 @@ export function planOrder(s: State, o: WorkshopOrder) {
     effect = products[p].hint;
     if(p==="foundation")effect += " 每炉另耗玉髓芝主药1株，温养丹液六个月。";
     if (p === "iron") {
-      stones = 8;
+      stones = retailPrices.iron;
       if (method !== "buy") reason = "玄铁料从坊市购入";
     } else if (p === "sword" || p === "vial") {
       const rank = s.journey.relics[p];
@@ -88,9 +89,7 @@ export function planOrder(s: State, o: WorkshopOrder) {
       herbs = method === "buy" ? 0 : cost.herbs;
       stones =
         method === "buy"
-          ? p === "ward"
-            ? 20
-            : p === "spirit" ? 48 : 12
+          ? p === "foundation" ? 12 : retailPrices[p]
           : cost.stones +
             (method === "commission"
               ? p === "foundation"

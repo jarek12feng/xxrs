@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
+import RetreatStage from "./presentation/retreat/RetreatStage.vue";
+import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import { computed, ref, onMounted, onUnmounted, nextTick } from "vue";
@@ -10,8 +13,10 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
  if(reason!=='disposed'&&reason!=='replaced')void nextTick(()=>heading.value?.focus());
 }});
 const playing=computed(()=>playback.frame.value!==null);
-const phase=computed(()=>playback.frame.value ?? 2);
-const duration = props.receipt.milestone ? 4200 : props.receipt.process
+const isRetreat = !!props.receipt.retreat && !props.receipt.milestone;
+const progress = computed(() => playback.frame.value ?? 1);
+const phase=computed(()=>isRetreat ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
+const duration = isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? 4200 : props.receipt.process
   ? props.receipt.process.kind === "talk"
     ? 1200
     : 2700
@@ -29,7 +34,8 @@ onMounted(() => {
   if (!props.expanded) return;
   heading.value?.focus();
   document.addEventListener("keydown", escape, true);
-  if(props.receipt.milestone || props.receipt.ritual || props.receipt.process)
+  if (isRetreat) playback.play(retreatFrames(props.receipt.retreat!.months));
+  else if(props.receipt.milestone || props.receipt.ritual || props.receipt.process)
     playback.play([0,1,2].map(value=>({value,durationMs:duration/3})));
 });
 onUnmounted(() => {
@@ -79,6 +85,7 @@ const ritualText = {
     aria-live="polite"
   >
     <MilestoneStage v-if="expanded && receipt.milestone" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
+    <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" />
     <div
       v-else-if="expanded && (receipt.ritual || receipt.process)"
       class="ritual-sky"
@@ -174,8 +181,8 @@ const ritualText = {
             <span>{{ change.label }}</span
             ><strong
               >{{ change.after > change.before ? "+" : "−"
-              }}{{ Math.abs(change.after - change.before) }}</strong
-            ><small>{{ change.before }} → {{ change.after }}</small>
+              }}{{ change.label === "灵石" ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}</strong
+            ><small>{{ change.label === "灵石" ? formatStones(change.before) : change.before }} → {{ change.label === "灵石" ? formatStones(change.after) : change.after }}</small>
           </li>
         </ul>
         <template v-if="expanded"
@@ -199,7 +206,7 @@ const ritualText = {
           </button></template
         >
         <template v-else
-          ><p class="receipt-brief">{{ receipt.notes[0] || receipt.next }}</p>
+          ><p class="receipt-brief">{{ receipt.returnImpression || receipt.notes[0] || receipt.next }}</p>
           <button class="quiet receipt-inspect" @click="emit('inspect')">
             查看详情
           </button>

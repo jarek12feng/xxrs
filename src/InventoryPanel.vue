@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import ItemGrowthPanel from "./item-growth/ItemGrowthPanel.vue";
 import { equipmentCategoryLabel } from "./equipment";
 import { treasureQuote } from "./treasures/rules";
@@ -121,7 +122,7 @@ const craft = computed(() =>
     {{ game.growth.lastMedicineMonth + 3 }} 月可再次服养神药；回春散不受影响。
   </p>
   <p>
-    <ItemArt id="stones" :size="32" /> 灵石 {{ game.stones }} · 当前灵器：{{
+    <ItemArt id="stones" :size="32" /> 灵石 {{ formatStones(game.stones) }} · 当前灵器：{{
       game.journey.equipped ? relics[game.journey.equipped].name : "未装备"
     }}
   </p>

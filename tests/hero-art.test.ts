@@ -7,9 +7,9 @@ import PracticeStage from "../src/PracticeStage.vue";
 import BattleStage from "../src/expedition/BattleStage.vue";
 import { freshExpedition } from "../src/expedition/rules";
 
-it("ships both male outfits with all five poses and preserves female fallback", () => {
-  const poses = ["idle", "meditate", "attack", "guard", "hurt"] as const;
-  for (const realm of [0, 1])
+it("ships four male outfits with seven poses and preserves female fallback", () => {
+  const poses = ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"] as const;
+  for (const realm of [0, 1, 2, 3])
     for (const pose of poses) {
       expect(
         existsSync("public" + characterArt(heroArt("male", realm), pose)),
@@ -22,15 +22,15 @@ it("ships both male outfits with all five poses and preserves female fallback", 
   expect(characterArt("hero-female", "guard")).toBe(
     characterArt("hero-female"),
   );
-  const bytes = readdirSync("public/art/hero-male").reduce(
-    (n, f) => n + statSync("public/art/hero-male/" + f).size,
+  const bytes = readdirSync("public/art/hero-v2").reduce(
+    (n, f) => n + statSync("public/art/hero-v2/" + f).size,
     0,
   );
-  expect(bytes).toBeLessThan(1024 * 1024);
+  expect(bytes).toBeLessThan(5 * 1024 * 1024);
 });
 
 it("renders the current realm in practice and settled combat without changing the input", async () => {
-  for (const realm of [0, 1]) {
+  for (const realm of [0, 1, 2, 3]) {
     const practice = await renderToString(
       createSSRApp(PracticeStage, {
         gender: "male",
@@ -81,7 +81,7 @@ it("keeps the stopped player facing the approached person for each pose", async 
         moving: false, frame: 0, facing, pose,
       }));
       const native = pose === 'idle' ? -1 : 1;
-      expect(html).toMatch(new RegExp(`src="/art/hero-male/qi-${pose}.webp" style="transform:scaleX\\(${facing * native}\\)`));
+      expect(html).toMatch(new RegExp(`src="/art/hero-v2/qi-${pose}.webp" style="transform:scaleX\\(${facing * native}\\)`));
     }
   }
 });
@@ -93,4 +93,9 @@ it("faces the opponent on the right while waiting in combat", async () => {
     snapshot: { enemyName: '对手', enemyImage: '', id: 'duel', turn: 0, effect: 'none', player: 60, enemy: 60 },
   }));
   expect(html).toContain('scaleX(-1)');
+});
+
+it('keeps four realm identities distinct and seated legacy female fallback', () => {
+  expect(new Set([0,1,2,3].map(realm => heroArt('male', realm))).size).toBe(4);
+  expect(characterArt('hero-female', 'awaken')).toBe(characterArt('hero-female', 'meditate'));
 });

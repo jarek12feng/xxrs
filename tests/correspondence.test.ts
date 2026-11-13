@@ -197,10 +197,12 @@ describe("传讯与旧信", () => {
   it("诸宗会通知使用告知后的五十年会期，旧信不随世界变化改写", () => {
     const s = invitation();
     s.outerSea.notice = 120;
+    s.realm = 2;
     const source = messageSources(s).find(
       (l) => l.id === "conclave:notice:720",
     )!;
     expect(source.body).toContain("第720月");
+    s.realm = 1;
     s.foundationJourney.rescue = 1;
     deliverMessages(s);
     const request = s.correspondence.letters.find(

@@ -1,3 +1,4 @@
+import { phasedThunder, phaseSignal, phaseAdjustments } from "./thunder-phases";
 import { endLife } from '../mortality';
 import type { State } from "../world";
 import type { Move } from "../combat";
@@ -25,6 +26,7 @@ export function thunderPower(s: State) {
   };
 }
 export function thunderSignal(b: ThunderBattle) {
+  if (phasedThunder(b)) return phaseSignal(b);
   const stage = (b.turn + b.wave) % 3;
   return [
     {
@@ -56,7 +58,9 @@ export function thunderEncounter(b: ThunderBattle) {
     ...w,
     pattern: ["guard", "discern", "strike"] as const,
     responses: thunderSignal(b).responses,
-    coreOpen: (b.turn + b.wave) % 3 === 2,
+    coreOpen: phasedThunder(b)
+      ? b.turn % 3 === 1 && (b.wave !== 1 || b.effect === "discern")
+      : (b.turn + b.wave) % 3 === 2,
   };
 }
 export function thunderExchange(s: State, move: Move, useHerbs = true) {
@@ -73,6 +77,7 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
     useHerbs,
     power: { ...p, hp: b.maxHp },
     adjustments: [
+      ...phaseAdjustments(b, move),
       {
         phase: "power",
         armor: s.nascentSoul.protection === "array" ? 3 : 0,
@@ -104,6 +109,7 @@ export function startThunder(
     Math.min(12, reserve) * 2;
   s.nascentSoul.thunder.battle = {
     kind,
+    ...(kind === "tribulation" ? { ruleset: 2 as const } : {}),
     wave: 0,
     hp: maxHp,
     maxHp,

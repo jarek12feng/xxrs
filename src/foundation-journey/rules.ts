@@ -85,12 +85,12 @@ export function runFoundationJourney(
     if (ranked) q.board.last = q.last + "既有名次与首胜奖励保留。";
   } else if (action.kind === "move") {
     const d = q.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art));
     if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.healing ? `，耗草 ${p.herbs} 回复 ${p.healing}` : ""}。${p.note}`;
+    q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${p.note}`;
     d.effect = action.move;
     if (turn.outcome === "win") completeChallenge(s);
     else {

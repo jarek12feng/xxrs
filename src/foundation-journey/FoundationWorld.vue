@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { foundationCompanionArt } from "./companion-art";
+import { routeCompanionPresent } from "./presence";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import {foundationSpeakerFoot} from "../scene2d/actor-anchors";
 import { computed, ref, watch } from 'vue';
@@ -26,7 +28,8 @@ const frame=computed(()=>sequence.value ? foundationPerformanceFrames[sequence.v
 const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && ['estate','snow','application','culmination'].includes(id) ? challenges[id].foe : '';});
 const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
-const companionPose=computed(()=>frame.value?.companion || (props.game.foundationJourney.heroine.map==='none' ? 'work':'travel'));
+const companionFoot=computed(()=>((routeCompanionPresent(props.game) && props.game.foundationJourney.location!=="snow") || (props.game.foundationJourney.location==="frontier" && props.game.foundationJourney.rescue===4)) ? {x:35,y:88} : foundationSpeakerFoot);
+const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion));
 const propArt=computed(()=> {
   const key=frame.value?.prop;
   return key ? itemArt(key==='manual' ? props.game.foundationJourney.inheritance : key) : undefined;
@@ -56,7 +59,7 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
     <WalkingActor class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
-    <img v-if="companion" class="foundation-companion" :style="{left:foundationSpeakerFoot.x+'%',bottom:(100-foundationSpeakerFoot.y)+'%'}" :src="`/art/companionship/shentinglan-${companionPose}.webp`" :alt="game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
+    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%'}" :src="companionArt" :alt="game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
     <div v-if="sequence && frame?.prop" class="performance-prop" :style="{left:(position.x+8)+'%'}" :class="[`prop-${frame?.prop}`,`phase-${index}`]" aria-hidden="true">
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>

@@ -172,6 +172,7 @@ export function commitments(s: State): Commitment[] {
       destination: "story",
     });
   if (
+    s.realm === 2 &&
     s.outerSea.notice !== null &&
     letters.some((l) => l.id.startsWith("conclave:") && l.followed) &&
     s.conclave.location === "away" &&

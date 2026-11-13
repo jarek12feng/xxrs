@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { combatArts, type CombatArt } from '../combat';
+import CombatField from '../scene2d/combat/CombatField.vue';
+import CombatBar from '../scene2d/combat/CombatBar.vue';
+import { artOptions, selectedArt } from '../scene2d/combat/art-options';
+import { expeditionArts, exchangePreview } from './combat';
+import { heroArt } from '../presentation/art';
 import { realmPressure, opponentRealmName } from "../realm-pressure";
 import SceneResponse from "../SceneResponse.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import { encounters, moves, type Move } from "./content";
 import { expeditionError, type ExpeditionAction } from "./rules";
@@ -45,6 +51,11 @@ const actions = computed<
             ]
           : [{ action: "enter", label: "备齐补给，开始交锋" }],
 );
+const requestedArt=ref<CombatArt>(), lastArt=ref<CombatArt>();
+watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
+const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',effect:q.value.effect}:null);
+const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>({id,label,preview:moveHint(props.game,id as Move)})),...artOptions(expeditionArts(props.game),id=>exchangePreview(props.game,combatArts[id].move,id))]);
+function combatMove(id:string){if(props.busy)return;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
 </script>
 <template>
   <Teleport to="body" :disabled="!q.duel">
@@ -61,50 +72,11 @@ const actions = computed<
         </h3>
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
-      <BattleStage
-        :gender="game.social.gender"
-        :realm="game.realm"
-        :quest="q"
-        :foe="encounter.foe"
-        :player-max="meters.playerMax"
-        :enemy-max="meters.enemyMax"
-        :telegraph="encounter.pattern[q.duel.turn % encounter.pattern.length]"
-      />
-      <p>{{ realmPressure(game, encounter).description }}</p>
-      <p class="battle-intent">
-        {{ encounter.tells[q.duel.turn % encounter.tells.length] }}
-      </p>
-      <p v-if="q.cleared === 2" class="battle-plan">
-        {{
-          q.duel.enemy <= encounter.hp / 2 ? "阵核暴露 · 来招加重" : "旧阵护核"
-        }}
-        ·
-        {{
-          q.effect === "guard"
-            ? "已蓄势：下合反击 +10"
-            : q.effect === "discern"
-              ? "已辨阵：下合伤害 +6、承伤 −2"
-              : "稳守蓄势，或辨阵为下合铺路"
-        }}
-      </p>
-      <div class="battle-moves">
-        <button
-          v-for="a in actions.filter((a) => a.action !== 'withdraw')"
-          :key="a.action"
-          :disabled="busy"
-          @click="emit('act', { type: 'expedition', action: a.action })"
-        >
-          {{ a.label }}<small>{{ a.hint }}</small>
-        </button>
+      <div class="escort-field">
+        <CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+        <p class="escort-report" role="status">{{q.last}}</p>
+        <CombatBar :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
       </div>
-      <p class="battle-receipt" role="status">{{ q.last }}</p>
-      <button
-        class="battle-withdraw"
-        :disabled="busy"
-        @click="emit('act', { type: 'expedition', action: 'withdraw' })"
-      >
-        主动撤回 · 不新增伤势
-      </button>
     </template>
     <template v-else>
       <h3>青嶂关 · 护送与旧阵</h3>
@@ -342,4 +314,8 @@ small {
     display: block;
   }
 }
+</style>
+
+<style scoped>
+.escort-field{position:relative;height:65vh;min-height:440px;background:linear-gradient(#10271d55,#10271dbb),url(/scenes/mist-path.jpg) center/cover}.escort-report{position:absolute;top:1%;left:5%;right:5%;font-size:14px;background:#10271ddd;padding:10px;z-index:2}
 </style>

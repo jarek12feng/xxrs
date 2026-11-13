@@ -56,9 +56,10 @@ describe('药乡入道与听松引荐',()=>{
     let s=seekingCheckpoint();
     s=send(s,{type:'qiJourney',action:'entry:defer'});
     expect(send(s,{type:'qiJourney',action:'entry:contract'})).toBe(s);
-    s=send(s,{type:'qiJourney',action:'entry:seek'});
+    s=send(s,{type:'qiJourney',action:'entry:rush'});
+    expect(s.qiJourney.narrative.initiation.admission).toBe('deferred');
     s=send(s,{type:'qiJourney',action:'entry:careful'});
-    s=send(s,{type:'qiJourney',action:'entry:defer'});
+    expect(s.qiJourney.narrative.initiation.practice).toBe('passed');
     s=send(s,{type:'qiJourney',action:'entry:contract'});
     expect(s.journey.branch).toBe('none');expect(s.stones).toBe(24);expect(s.qiJourney.narrative.initiation.kit).toBe('independent');
     expect(send(s,{type:'qiJourney',action:'entry:contract'})).toBe(s);

@@ -137,6 +137,7 @@ function pause() {
           ref="traveler"
           :points="points"
           :image="characterArt(heroArt(game.social.gender, game.realm))"
+          :character="heroArt(game.social.gender, game.realm)"
           :walk-sheet="travelWalkSheet(game)"
           :mode="shown.mode === 'flight' ? 'flight' : 'walk'"
           :duration="travelPlaybackDuration(shown.distance, shown.mode, game.realm)"
@@ -161,7 +162,7 @@ function pause() {
         <template v-else>
           <p class="where">
             {{ game.wayfaring.trip ? "途中暂歇" : "所在地点" }} ·
-            {{ sites[game.foundationJourney.location].name }}
+            {{ sites[travelLocation(game)].name }}
           </p>
           <label
             >目的地<select

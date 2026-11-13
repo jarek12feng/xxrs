@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones, validStoneAmount } from "../economy";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -94,7 +95,7 @@ const hotspots = computed(() => [
       <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:live?'66%':'25%'}" /></template>
       <template #status
         ><span
-          >灵石 {{ game.stones }} · 当前第 {{ game.month }} 月</span
+          >灵石 {{ formatStones(game.stones) }} · 当前第 {{ game.month }} 月</span
         ></template
       >
       <template v-if="active === 'desk'">
@@ -144,14 +145,14 @@ const hotspots = computed(() => [
             <h4>{{ lotInfo(entry.item).name }}</h4>
             <p>{{ lotInfo(entry.item).hint }}</p>
             <small
-              >起价 {{ entry.opening }} · 每口加 {{ entry.step }} 灵石 ·
+              >起价 {{ formatStones(entry.opening) }} · 每口加 {{ formatStones(entry.step) }}灵石 ·
               {{ venue === "golden" ? "会馆估价" : "常规来源参考价" }}
-              {{ lotInfo(entry.item).price }}</small
+              {{ formatStones(lotInfo(entry.item).price) }}灵石</small
             >
             <p>
               {{
                 entry.result === "won"
-                  ? `已竞得 · ${entry.paid} 灵石`
+                  ? `已竞得 · ${formatStones(entry.paid)}灵石`
                   : entry.result === "passed"
                     ? "已放弃"
                     : "候拍"
@@ -167,7 +168,7 @@ const hotspots = computed(() => [
         <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
         <template v-else-if="!auction.closed">
           <label
-            >每口出价上限（灵石）<input
+            >每口出价上限（下品灵石等值）<input
               v-model.number="budget"
               type="number"
               min="0"
@@ -179,7 +180,8 @@ const hotspots = computed(() => [
           >
             立下价限
           </button>
-          <p>已设上限 {{ auction.budget }} 灵石。</p>
+          <p v-if="validStoneAmount(budget)">拟设上限 {{ formatStones(budget) }}灵石。</p>
+          <p>已设上限 {{ formatStones(auction.budget) }}灵石。</p>
           <button
             v-if="!live"
             :disabled="busy || !!reason({ kind: 'enter' })"
@@ -196,14 +198,14 @@ const hotspots = computed(() => [
               {{
                 lot.price < lot.opening
                   ? "尚未有人出价"
-                  : `对手现价 ${lot.price} 灵石`
+                  : `对手现价 ${formatStones(lot.price)}灵石`
               }}
             </p>
             <button
               :disabled="busy || !!reason({ kind: 'bid' })"
               @click="act({ kind: 'bid' })"
             >
-              出价 {{ lot.price + lot.step }} 灵石
+              出价 {{ formatStones(lot.price + lot.step) }}灵石
             </button>
             <button
               :disabled="busy || !!reason({ kind: 'pass' })"

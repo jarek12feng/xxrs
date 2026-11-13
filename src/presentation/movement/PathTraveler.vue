@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { actorAppearance, type CharacterId } from "../art";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { createFrameClock } from "../actor-action/frame-clock";
 import { observeActionEnvironment } from "../actor-action/environment";
@@ -7,6 +8,7 @@ const props = withDefaults(
   defineProps<{
     points: MapPoint[];
     image: string;
+    character?: CharacterId;
     mode: "walk" | "flight" | "sail";
     walkSheet?: string;
     playing: boolean;
@@ -46,6 +48,9 @@ const lift = computed(() =>
 );
 const path = computed(() => measurePath(props.points));
 const position = computed(() => pointAt(path.value, progress.value));
+const facingScale = (walking: boolean) => props.character
+  ? actorAppearance(props.character, 'idle', position.value.facing, walking).flipX ? -1 : 1
+  : position.value.facing;
 let finished=false;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
 const clock=createFrameClock({
@@ -144,7 +149,7 @@ defineExpose({ finish, pause });
         width="50"
         height="67"
         :viewBox="`${(gait % 4) * 100} ${Math.floor(gait / 4) * 134} 100 134`"
-        :transform="`scale(${position.facing} 1)`"
+        :transform="`scale(${facingScale(true)} 1)`"
         overflow="hidden"
       >
         <image
@@ -163,7 +168,7 @@ defineExpose({ finish, pause });
         y="-67"
         width="50"
         height="67"
-        :transform="`scale(${position.facing} 1)`"
+        :transform="`scale(${facingScale(false)} 1)`"
       />
     </g>
   </g>

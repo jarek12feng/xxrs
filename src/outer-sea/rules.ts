@@ -1,5 +1,7 @@
 import { endLife } from '../mortality';
 import {goldenAuctionRoute} from "../wayfaring/geography";
+import type { CombatArt, ArtContext } from "../combat";
+import { gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
@@ -37,7 +39,7 @@ export type SeaAction =
   | { kind: "pact"; pact: "share" | "private" }
   | { kind: "reward"; reward: "seal" | "manual" }
   | { kind: "method"; method: "continue" | "clear" }
-  | { kind: "move"; move: Move };
+  | { kind: "move"; move: Move; art?: CombatArt };
 export const seaFoe = (depth: number) =>
   depth === 1
     ? {
@@ -90,7 +92,7 @@ export function seaQuote(s: State, a: SeaAction) {
         error ||
         (a.kind === "withdraw" ||
         (a.kind === "move" && ["guard", "strike", "discern"].includes(a.move))
-          ? ""
+          ? a.kind === "move" ? seaArtError(s, a.move, a.art) : ""
           : "先结束石卫交锋或撤出遗迹"),
     };
   if (a.kind === "auctionNews") {
@@ -175,11 +177,25 @@ export function seaQuote(s: State, a: SeaAction) {
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
   return { months, stones, herbs, error };
 }
-export function seaExchange(s: State, move: Move) {
+export function seaArtContext(s: State): ArtContext | null {
   const d = s.outerSea.duel;
+  if (!d) return null;
+  const foe = seaFoe(d.depth);
+  return gameArtContext(s, {previous:d.effect, opponent:"array", terrain:"wet", tell:foe.pattern[d.turn % foe.pattern.length]!});
+}
+export function seaArtError(s: State, move: Move, art?: CombatArt) {
+  return gameArtError(seaArtContext(s), move, art);
+}
+export function seaArts(s: State) {
+  return gameArts(seaArtContext(s));
+}
+export function seaExchange(s: State, move: Move, art?: CombatArt) {
+  const d = s.outerSea.duel;
+  if (art && seaArtError(s, move, art)) return null;
   return d
     ? tacticalPreview(s, {
         move: move,
+        art: art ? { id: art, context: seaArtContext(s)! } : undefined,
         encounter: seaFoe(d.depth),
         battle: d,
         effect: d.effect,
@@ -205,11 +221,13 @@ export function seaGoal(s: State) {
         ? "与古渡修士交谈，听清两宗所求。"
         : "前往外海古渡，探听退潮遗迹与新的修行机缘。"
       : o.pact === "none"
-        ? "与顾沧遥、叶问苓商议观潮记录的分取。"
+        ? s.goldenStory.tideComplete
+          ? "与顾沧遥、叶问苓商议观潮记录的分取。"
+          : "到潮堤核实水势，完成一次护堤或校图分工，再商议潮图分取。"
         : !o.cleared
-          ? "备好行装，入退潮遗迹破开外府。"
+          ? o.prepared ? "避潮行装已备：踏上退潮石道，探入外府。" : "备好行装，入退潮遗迹破开外府。"
           : o.reward === "none"
-            ? "回古渡分取镇潮印或澄息篇，先用上所得。"
+            ? "查看随身法宝与功法，分取镇潮印或澄息篇，先用上所得。"
             : o.cleared < 2
               ? `${!o.attuned && o.method === "none" ? "先温养法宝或参悟功法，" : ""}${o.cultivation < 60 ? "修至 60 后再探内府。" : "已能承受内府潮压，可整备后重返遗迹。"}${o.notice === null ? "回古渡交接，还可听闻诸宗会期。" : ""}`
               : s.conclave.stage
@@ -321,14 +339,14 @@ export function runSea(
   }
   if (a.kind === "move") {
     const d = o.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, a.move));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, a.move, a.art));
     if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
     record(
-      `削去气势 ${p.damage}，承受 ${p.incoming}${p.healing ? `，耗灵草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (d.depth === 2 && turn.battle.hp <= 0) {
       o.duel = null;

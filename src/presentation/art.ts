@@ -2,6 +2,8 @@
 export type CharacterId =
   | "hero-male"
   | "hero-male-qi"
+  | "hero-male-golden"
+  | "hero-male-nascent"
   | "hero-female"
   | "luchi"
   | "yuqing"
@@ -11,10 +13,12 @@ export type CharacterId =
   | "gongyan"
   | "peizhufeng"
   | "qiuxingluo";
-export type Pose = "idle" | "meditate" | "attack" | "guard" | "hurt";
+export type Pose = "idle" | "meditate" | "attack" | "guard" | "hurt" | "settle" | "awaken";
 const poses: Record<CharacterId, readonly Pose[]> = {
-  "hero-male": ["idle", "meditate", "attack", "guard", "hurt"],
-  "hero-male-qi": ["idle", "meditate", "attack", "guard", "hurt"],
+  "hero-male": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
+  "hero-male-qi": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
+  "hero-male-nascent": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
+  "hero-male-golden": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
   "hero-female": ["idle", "meditate", "attack"],
   gongyan: ["idle"],
   peizhufeng: ["idle"],
@@ -28,6 +32,10 @@ const poses: Record<CharacterId, readonly Pose[]> = {
 export function heroArt(gender?: string | null, realm = 0): CharacterId {
   return gender === "female"
     ? "hero-female"
+    : realm >= 3
+      ? "hero-male-nascent"
+    : realm >= 2
+      ? "hero-male-golden"
     : realm >= 1
       ? "hero-male"
       : "hero-male-qi";
@@ -40,23 +48,30 @@ export function heroBattlePose(effect?: string | null): Pose {
   return "idle";
 }
 export function characterArt(id: CharacterId, pose: Pose = "idle") {
-  const supported = poses[id].includes(pose) ? pose : "idle";
-  if (id === "hero-male-qi") return `/art/hero-male/qi-${supported}.webp`;
-  if (id === "hero-male" && (supported === "guard" || supported === "hurt"))
-    return `/art/hero-male/foundation-${supported}.webp`;
+  const supported = poses[id].includes(pose) ? pose : (pose === "settle" || pose === "awaken") && poses[id].includes("meditate") ? "meditate" : "idle";
+  const outfit = id === "hero-male-qi" ? "qi" : id === "hero-male" ? "foundation" : id === "hero-male-golden" ? "golden" : id === "hero-male-nascent" ? "nascent" : undefined;
+  if (outfit) return `/art/hero-v2/${outfit}-${supported}.webp`;
   return `/art/characters/${id}${supported === "idle" ? "" : `-${supported}`}.webp`;
 }
 /** Reviewed source directions: standing/guard look left, qi strike/hurt look right.
  * Mirror the image only, so labels and combat motion retain their own coordinates. */
 export function characterFlip(id: CharacterId, pose: Pose = "idle", facing?: number): number {
-  if (facing === undefined || (id !== "hero-male" && id !== "hero-male-qi")) return 1;
-  if (pose === "meditate") return 1;
+  if (facing === undefined || (id !== "hero-male" && id !== "hero-male-qi" && id !== "hero-male-golden" && id !== "hero-male-nascent")) return 1;
+  if (["meditate", "settle", "awaken"].includes(pose)) return 1;
   const native = pose === "attack" || (id === "hero-male-qi" && pose === "hurt") ? 1 : -1;
   return (facing < 0 ? -1 : 1) * native;
 }
 /** Shared visual projection for DOM and Phaser; never mirror the actor's labels. */
 export function actorAppearance(id: CharacterId, pose: Pose, facing?: number, walking = false) {
-  return { src: characterArt(id, pose), flipX: walking ? (facing ?? 1) < 0 : characterFlip(id, pose, facing) < 0 };
+  return { src: characterArt(id, pose), flipX: walking ? ((facing ?? 1) < 0) !== (id === "hero-male-nascent") : characterFlip(id, pose, facing) < 0 };
+}
+/** Reviewed 4×2 sheets. Nascent sheet faces left; all earlier male sheets face right. */
+export function heroWalkSheet(id: CharacterId): string | undefined {
+  if (id === 'hero-male-qi') return '/art/scene2d/hero-qi-walk-v2.png';
+  if (id === 'hero-male') return '/art/scene2d/foundation-walk/hero-male-v1.png';
+  if (id === 'hero-male-golden') return '/art/hero-v2/golden-walk.webp';
+  if (id === 'hero-male-nascent') return '/art/hero-v2/nascent-walk.webp';
+  return undefined;
 }
 export const rivalArt: Readonly<Record<string, CharacterId>> = {
   巩砚: "gongyan",

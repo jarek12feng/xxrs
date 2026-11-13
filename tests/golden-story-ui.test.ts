@@ -37,6 +37,7 @@ function fixture() {
 }
 it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场景", async () => {
   const game = shallowRef(fixture());
+  game.value.goldenStory.last = "先前在行前居收到的引荐";
   let id = 0;
   const mount = () => {
     app = createApp({
@@ -55,13 +56,16 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   await click("潮堤与公开问法");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   await click("潮尺");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("先前在行前居收到的引荐");
   await click("刻下今日满潮线");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("今日满潮线");
   await click("堤缘阵石");
   await click("测读堤后回流");
   await click("图台");
   await click("我来护堤");
   await click("按分工复测");
   expect(game.value.goldenStory.tideComplete).toBe(true);
+  expect(document.querySelector("[aria-label=现场操作]")).toBeNull();
   expect(game.value.herbs).toBe(18);
   const saved = JSON.stringify(game.value);
   app.unmount();

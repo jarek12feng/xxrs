@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
+import { combatArts, type CombatArt } from "../combat";
+import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import CultivationScene from "../qi-cultivation/CultivationScene.vue";
 import CultivationPanel from "../qi-cultivation/CultivationPanel.vue";
 import { movePurpose } from "../player-guidance";
@@ -14,7 +17,7 @@ import { computed, ref, watch } from "vue";
 import SceneResponse from "../SceneResponse.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
-import { qiGoal, qiError, qiEnemy, qiPreview, qiPower, qiEnemyTell } from "./rules";
+import { qiArts, qiGoal, qiError, qiEnemy, qiPreview, qiPower, qiEnemyTell } from "./rules";
 import { qiTacticalCue } from "./tactics";
 import { qiSites, qiRoutes, commissions, type QiAction } from "./content";
 import { moves, type Move } from "../expedition/content";
@@ -40,9 +43,9 @@ const location = computed(() => {
 });
 const enemy = computed(() => qiEnemy(props.game));
 const locked = (a: QiAction) => props.busy || !!qiError(props.game, a);
-function act(action: QiAction) {
+function act(action: QiAction, art?: CombatArt) {
   if(locked(action))return;
-  const commit=()=>{if(!locked(action))emit("act",{type:"qiJourney",action});};
+  const commit=()=>{if(!locked(action)){ requestedArt.value=art; emit("act",{type:"qiJourney",action, ...(art ? {art} : {})}); }};
   if(action.startsWith('enter:') || (action==='withdraw' && !q.value.duel)) {
     active.value=''; world.value?.approach({x:action==='withdraw'?12:87,y:87},commit);
   } else { world.value?.cancel(); world.value?.stop(); commit(); }
@@ -76,10 +79,14 @@ const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journ
 watch(stageKey, () => { active.value = ""; });
 watch(()=>!!q.value.node, entered=>world.value?.reset({x:entered?18:30,y:87}));
 watch(()=>props.busy || !!props.game.pending || props.game.status!=='alive',locked=>{if(locked){world.value?.cancel();world.value?.stop();}});
-const combatOptions=computed(()=>Object.entries(moves).map(([id,label])=>{
+const requestedArt=ref<CombatArt>();
+const lastArt=ref<CombatArt>();
+watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
+function combatMove(id:string){const a=selectedArt(qiArts(props.game),id); if(a)act(a.move,a.id);else if(id in moves)act(id as Move);}
+const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
   const p=qiPreview(props.game,id as Move);
   return {id,label,disabled:locked(id as QiAction),detail: `${movePurpose[id]} 耗草 ${p?.herbs ?? 0}`, preview:`伤害 ${p?.damage} · 承伤 ${p?.incoming} · 回气 ${p?.healing} · 耗草 ${p?.herbs}`};
-}));
+}),...artOptions(qiArts(props.game),id=>qiPreview(props.game,combatArts[id].move,id))]);
 </script>
 <template>
   <CultivationScene v-if="q.cultivation.work" :game="game" :busy="busy" @act="emit('act',$event)" />
@@ -87,11 +94,11 @@ const combatOptions=computed(()=>Object.entries(moves).map(([id,label])=>{
   <NarrativeStage class="qi-stage" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="hotspots" :active="active" :battle="!!q.duel"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><img v-if="!q.node" class="market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld ref="world" :game="game" @performed="active = ''" />
-      <CombatBar v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="act($event as QiAction)" @retreat="act('withdraw')" />
+    <template #world><img v-if="!q.node" class="market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :art="lastArt" ref="world" :game="game" @performed="active = ''" />
+      <CombatBar v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')" />
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial">{{q.trial==='sect'?'药车通过':q.trial==='medicine'?'药篓护持':'拆解枢点'}} {{q.trialProgress}}/{{q.trial==='sect'?4:3}}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
-    <template #status><span>灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
+    <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
   <section class="qi-journey" aria-label="炼气历练与晋升">
     <h3 v-if="!q.duel">
       炼气道途 ·
@@ -106,7 +113,7 @@ const combatOptions=computed(()=>Object.entries(moves).map(([id,label])=>{
       先打坐积累修为，熟悉功法。中期再准备药谷历练；灵石留给研修、法器与补给。
     </p>
     <p v-if="!q.duel" class="resources">
-      灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 根基
+      灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 根基
       {{ game.foundation }} · 伤势 {{ game.injury }}
     </p>
     <p v-if="q.last.includes('暂缓') && !q.duel" role="status" class="interruption-note">{{ q.last }}</p>

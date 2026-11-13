@@ -29,6 +29,12 @@ export const rivals = [
     attack: 52,
     pattern: ["strike", "discern", "guard"] as const,
   },
+  {
+    name: "叶问苓", sect: "衡璇院",
+    aim: "她带着新校潮图赴会，凝露蓄势后引潮，识破露纹才能避开连绵潮劲。",
+    realm: 2 as const, stage: 2, hp: 400, attack: 52,
+    pattern: ["discern", "guard", "strike"] as const,
+  },
 ];
 export const wardens = [
   {

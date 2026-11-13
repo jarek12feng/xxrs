@@ -280,7 +280,7 @@ it("plays the corresponding cultivation figure only after persistence succeeds, 
     document
       .querySelector(".practice-stage .character-sprite img")
       ?.getAttribute("src"),
-  ).toContain("/art/hero-male/qi-idle.webp");
+  ).toContain("/art/hero-v2/qi-idle.webp");
   expect(
     document
       .querySelector(".practice-stage .practice-prop img")

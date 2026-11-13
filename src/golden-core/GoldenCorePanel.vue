@@ -66,7 +66,7 @@ const options = computed(() => {
     if (t.expedition === "path")
       add("应对守药石偶 · 看清来势再动手", { kind: "fight" });
     if (t.expedition === "won") add("采下凝露芝心，归山炼丹", { kind: "take" });
-    add("沿原路撤回 · 行装不退还", { kind: "withdraw" });
+    add(t.expedition === "prepared" ? "取消取药行程 · 行装不退还" : "沿原路撤回 · 行装不退还", { kind: "withdraw" });
   } else {
     if (t.champion === "pending") {
       add("魁首培养：领取一次凝丹灵地使用", {
@@ -120,7 +120,7 @@ const stageKey = computed(() => gameScene.value);
 const gameScene = computed(() =>
   props.game.realm === 2
     ? "cloud"
-    : g.value.expedition !== "idle"
+    : ["path", "won"].includes(g.value.expedition)
       ? "garden"
       : "home",
 );
@@ -138,10 +138,8 @@ const hotspots = computed(() => {
           : gameScene.value === "garden"
             ? g.value.expedition === "won"
               ? "凝露芝心"
-              : g.value.expedition === "prepared"
-                ? "柳知微与药床"
-                : "守药石偶"
-            : "凝露药圃山路",
+              : "守药石偶"
+            : g.value.expedition === "prepared" ? "药圃路线与柳知微来信" : "凝露药圃山路",
       x: 54,
       y: 43,
     },
@@ -153,7 +151,7 @@ const hotspots = computed(() => {
       y: 62,
     },
     { id: "chamber", label: "凝丹静室", x: 64, y: 58 },
-    { id: "exit", label: "归山小径", x: 18, y: 78 },
+    { id: "exit", label: g.value.expedition === "prepared" ? "收起行装" : "归山小径", x: 18, y: 78 },
   ].filter((o) => ids.has(o.id));
 });
 const shown = computed(() =>
@@ -252,7 +250,9 @@ watch(hotspots, (objects) => {
       </p>
     </template>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
-      取药必过守药石偶。探索途中可撤回；不能在阵中开炉、换装或接其他行程。
+      {{ g.expedition === "won"
+        ? "石偶已止息，药床禁制散去。取药归山后即可开炉炼丹。"
+        : "取药必过守药石偶。探索途中可撤回；不能在阵中开炉、换装或接其他行程。" }}
     </p>
     <div v-for="o in shown" :key="o.id" class="scene-choice">
       <button :disabled="busy || !o.available" @click="send(o.action)">

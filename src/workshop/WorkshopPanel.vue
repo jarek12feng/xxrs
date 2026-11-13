@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
 import { treasureQuote } from "../treasures/rules";
 import {
   preparationPlan,
@@ -101,7 +102,7 @@ function order(o: WorkshopOrder) {
   <section class="workshop" aria-label="丹药与法器准备">
     <h3>丹药与法器准备</h3>
     <p>
-      灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 玄铁料
+      灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 玄铁料
       {{ game.workshop.iron }} · 护脉丹 {{ game.workshop.ward }}
     </p>
     <p>
@@ -137,7 +138,7 @@ function order(o: WorkshopOrder) {
         </p>
         <p>{{ preparation.quote.effect }}</p>
         <p>
-          尚缺：灵石 {{ preparation.deficits.stones }} · 灵草
+          尚缺：灵石 {{ formatStones(preparation.deficits.stones) }} · 灵草
           {{ preparation.deficits.herbs }} · 玄铁料
           {{ preparation.deficits.iron }} · 心得
           {{ preparation.deficits.study }}
@@ -306,7 +307,7 @@ function order(o: WorkshopOrder) {
       :disabled="busy || !!lock || game.stones < 8"
       @click="emit('act', { type: 'supplies' })"
     >
-      坊市购草 · 灵石 8 换灵草 4
+      坊市购草 · 灵石 8 下品换灵草 4
     </button>
     <p>缺灵石可回洞府劳作，或接山下委托、师门差事；无需学会所有制作方式。</p>
   </section>

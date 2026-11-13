@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
 import { auctionLocationError } from "./auction";
@@ -359,7 +360,7 @@ const person = computed(() =>
         :stage-key="`road-${road.stage}`" :hotspots="hotspots" :active="active" :battle="!!game.expedition.duel"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
-        <template #status><span>灵石 {{ game.stones }} · 灵草 {{ game.herbs }}</span></template>
+        <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 

@@ -158,9 +158,8 @@ effect: ""
     expect(goldenCap(p.state)).toBe(899);
     expect(p.state.realm).toBe(2);
     const beforePrize = p.state.stones;
-    p.battle("contest");
-    expect(p.state.conclave.wins).toBe(3);
-    expect(p.state.stones - beforePrize).toBe(32);
+    expect(p.state.conclave.wins).toBe(2);
+    expect(p.state.stones - beforePrize).toBe(0);
     expect(send(p.state, { kind: "contest" })).toBe(p.state);
     p.act({ kind: "leave" });
     p.send({ type: "outerSea", action: { kind: "home" } });

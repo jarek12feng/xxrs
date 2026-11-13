@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { commitmentRetreatLimit } from "./correspondence/retreat-planning";
 import { foundationObjective } from "./growth-continuity/foundation-objective";
 import { meetingObjective } from "./growth-continuity/meeting-objective";
 import MeetingObjective from "./growth-continuity/MeetingObjective.vue";
@@ -28,12 +29,16 @@ const props = withDefaults(
 const emit = defineEmits<{ act: [intent: Intent]; standing: [] }>();
 const pace = ref<RetreatPace>("regular");
 const continueAccumulating = ref(false);
+const stopForCommitments = ref(false);
+const preparationMonths = ref(3);
+const appointmentPlan = computed(() => commitmentRetreatLimit(props.game, preparationMonths.value));
 const meeting = computed(() => meetingObjective(props.game));
 const objective = computed(() => foundationObjective(props.game));
 const target = computed(() => props.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
 const durations = computed(() => retreatDurations(props.game));
 const retreat = computed(() =>
-  retreatPlan(props.game, pace.value, target.value),
+  retreatPlan(props.game, pace.value, target.value,
+    stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
 const outlook = computed(() => cultivationProjection(props.game, target.value));
 </script>
@@ -97,6 +102,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
       <template v-else-if="game.realm === 0 && outlook.current >= 360"
         >须备齐筑基丹才能尝试突破筑基。</template
       >
+      <template v-else-if="game.realm === 2 && outlook.current >= 1200">丹元已积满，可回古渡静室核对备劫准备、安顿旧约，再叩元婴关。</template>
       <template v-else-if="game.realm === 3">元婴已成，可出关安顿、决定大典并亲试护渡神通。</template>
       <template v-else>可继续积累或寻找机缘。</template>
     </p>
@@ -111,7 +117,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
     </p>
     <PreparationNotes :game="game" :busy="busy" @act="emit('act', $event)" />
     <CommitmentTiming :game="game" :months="automatic ? retreat.batchMonths : months" />
-    <section v-if="automatic && retreat.batchMonths > 0" aria-label="安排闭关">
+    <section v-if="automatic && durations.length" aria-label="安排闭关">
       <p v-if="!compact">
         {{ meeting ? "自选修炼目标：积累修为至" : "目标：积累修为至" }}
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
@@ -128,7 +134,23 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
           </option>
         </select>
       </label>
-      <p>
+      <fieldset v-if="appointmentPlan.count" class="retreat-appointments">
+        <legend>本次会期安排</legend>
+        <label><input v-model="stopForCommitments" type="checkbox" :disabled="busy" />为关注会期提前出关</label>
+        <label v-if="stopForCommitments">整备余量
+          <select v-model.number="preparationMonths" :disabled="busy" aria-label="赴会整备余量">
+            <option :value="1">1 个月</option><option :value="3">3 个月</option><option :value="6">6 个月</option>
+          </select>
+        </label>
+        <p v-if="stopForCommitments && appointmentPlan.warning" role="status">{{ appointmentPlan.warning }}</p>
+        <p v-else-if="stopForCommitments && appointmentPlan.next">
+          为{{ appointmentPlan.next.commitment.title }}最晚在第{{ appointmentPlan.next.month }}月出关，
+          留出至少{{ appointmentPlan.next.commitment.travelMonths }}月行程和{{ preparationMonths }}月整备。
+          目标、剧情或瓶颈可能使你更早出关。
+        </p>
+        <small>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
+      </fieldset>
+      <p v-if="retreat.batchMonths > 0">
         预计闭关 {{ formatLifeMonths(retreat.batchMonths) }}，修为 +{{
           retreat.batchGain
         }}； 出关年龄 {{ formatLifeMonths(retreat.exitAge) }}，剩余寿元
@@ -150,7 +172,7 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
       </p>
       <button
         class="secondary retreat-start"
-        :disabled="busy || !!actionError(game, 'cultivate')"
+        :disabled="busy || retreat.batchMonths <= 0 || !!actionError(game, 'cultivate')"
         @click="
           emit('act', {
             type: 'advance',
@@ -159,15 +181,14 @@ const outlook = computed(() => cultivationProjection(props.game, target.value));
           })
         "
       >
-        开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{
-          retreat.batchGain
-        }}
+        <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{ retreat.batchGain }}</template>
+        <template v-else>{{ stopForCommitments && appointmentPlan.count ? '先安排赴会或调整整备余量' : '当前无可安排的修行年月' }}</template>
       </button>
       <p>
         确认开始后直接结算本段年月，无需现实等待；遇待处理剧情或瓶颈提前出关。已度过的年月不能撤回，可在出关后调整下一段安排。
       </p>
       <p
-        v-if="retreat.batchMonths < retreat.duration && !retreat.reachesTarget && !retreat.stopsForMeeting && !retreat.stopsForStory"
+        v-if="retreat.batchMonths < retreat.duration && !(stopForCommitments && appointmentPlan.count) && !retreat.reachesTarget && !retreat.stopsForMeeting && !retreat.stopsForStory"
         class="life-warning"
         role="status"
       >
@@ -208,6 +229,8 @@ select {
   margin: 6px 0;
   padding: 8px;
 }
+.retreat-appointments { margin: 10px 0; border: 1px solid #a59b6855; padding: 10px; }
+.retreat-appointments label { display: block; }
 .retreat-start {
   white-space: normal;
 }

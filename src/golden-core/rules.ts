@@ -213,6 +213,12 @@ export function goldenGoal(s: State) {
       : "金丹已成：试着以丹元护体，独自越过筑基时无法穿过的云壁。";
   if (g.duel)
     return "凝露药圃交锋中：看清石偶阵眼，也可撤回，保留此前修行成果。";
+  if (g.expedition === "prepared")
+    return "行装已备：在行前居查看药圃路线与柳知微来信，决定结伴分药或独行，再动身。";
+  if (g.expedition === "path")
+    return "已抵凝露药圃：前往药床应对守药石偶，也可沿原路撤回。";
+  if (g.expedition === "won")
+    return "守药禁制已破：采下凝露芝心，归山筹备炼丹。";
   if (!g.medicine && !g.pills)
     return "争取凝露芝心：宗门内比两胜固定授予，或筑基后期赴凝露药圃取药；不必夺魁。";
   if (!g.pills) {
@@ -260,7 +266,7 @@ export function runGolden(
   if (a.kind === "prepare") {
     g.expedition = "prepared";
     record(
-      "你循药谱找到凝露药圃。另一名采药修士柳知微也为结丹而来，她提议合力开阵，各取一份芝心。",
+      "你在行前居循药谱查明凝露药圃的位置，备妥行装。采药修士柳知微来信邀你同往，提议合力开阵，各取一份芝心；选好路线后即可动身。",
     );
   }
   if (a.kind === "route") {

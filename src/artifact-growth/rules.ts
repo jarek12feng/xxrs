@@ -1,3 +1,4 @@
+import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
@@ -52,9 +53,10 @@ export function artifactQuote(s: State, a: ArtifactAction) {
     case "claim":
       need(!p.heard, "先在古渡听闻旧器谱");
       need(
-        s.lizhao.location !== "harbor" || !s.lizhao.outerCleared,
+        !s.lizhao.outerCleared,
         "先走通离照分潮石道，再回港准备可选器室",
       );
+      need(s.lizhao.location !== "harbor", "分潮石道已通；循海路前往离照港，在药船旁准备入器室");
       need(p.blade !== "none", "剑胚已经取得，不会重复出现");
       need(!["sense", "herbs"].includes(a.preparation), "未知准备方式");
       need(s.injury > 2, "先将伤势养至2以下或等于2");
@@ -89,6 +91,7 @@ export function artifactQuote(s: State, a: ArtifactAction) {
           : p.pearl || s.conclave.depth < 2,
         "需亲历对应秘境深处，且此宝尚未续炼",
       );
+      need(s.injury > 2, "先将伤势养至2以下或等于2，再入阵行功");
       stones = 24;
       herbs = 4;
       months = 6;
@@ -120,7 +123,7 @@ export function artifactEnemy(s: State) {
 }
 export function artifactExchange(s: State, move: Move) {
   const d = s.itemGrowth.golden.duel;
-  if (!d) return null;
+  if (!d || isArtifactRite(d)) return null;
   const e = artifactEnemy(s),
     correct = e.pattern[d.turn % 3] === move;
   const effect = evaluateEquipment(s, {
@@ -219,15 +222,27 @@ export function runArtifactGrowth(
         );
         break;
       case "cultivate":
-        if (a.artifact === "tideSeal") p.seal = true;
-        else p.pearl = true;
-        record(
-          a.artifact === "tideSeal"
-            ? "镇潮印融入内府潮图：正确守势额外减伤3。"
-            : "定神珠依归潮深层拓本续炼：正确辨影额外减伤3。",
-        );
+        p.duel = { hp: 8, enemy: 3, turn: 0, kind: a.artifact === "tideSeal" ? "seal" : "pearl", effect: "none", broken: false, preparation: "sense" };
+        record(a.artifact === "tideSeal"
+          ? "药船修士依内府潮图布下三处泄流镇点：‘图是你带回的，印也须由你稳住。察流后引潮较稳，直接压印则要承受反冲。’六个月已用于布阵温养；接下来的现场操作不耗年月。心力8，三处皆稳才算续炼；心力耗尽伤势+1，可撤回重备，已用24石4草不退。"
+          : "药船修士展开归潮拓本：‘珠能照声，却不会替你分清哪一道是自己的念头。’六个月已用于布阵温养；接下来不耗年月。心力8，须走过三重回声；先收心再辨声较稳，强辨与截声各有风险。耗尽伤势+1，可撤回重备，已用24石4草不退。");
         break;
       case "move": {
+        if (isArtifactRite(p.duel)) {
+          const kind = p.duel.kind, result = riteStep(p.duel, a.move);
+          p.duel = result.next;
+          record(`${result.text} 心力消耗${result.cost}，余${result.next.hp}；尚余${result.next.enemy}处。`);
+          if (result.outcome === "loss") {
+            p.duel = null;
+            s.injury = Math.min(6, s.injury + 1);
+            record("行功失守，药船修士收住阵息，将你接出。伤势+1；原法宝与温养保留，未获得续炼成果。养伤后可重新布阵，已用材料不退。");
+          } else if (result.outcome === "win") {
+            p.duel = null;
+            p[kind] = true;
+            record(kind === "seal" ? "三处镇点相继归稳，你亲手将内府潮图融入镇潮印。出战后，正确守势额外减伤3；阵图不能替你承下所有劫雷。" : "三重回声渐次散去，你将归潮深层拓本炼入定神珠。出战后，正确辨影额外减伤3；临雷仍须亲自辨势。");
+          }
+          break;
+        }
         const d = p.duel!,
           r = executeBattleAction(
             d,
@@ -286,7 +301,9 @@ export function validArtifactState(s: State) {
   if (
     p.duel &&
     (artifactQuote(s, { kind: "withdraw" }).error ||
-      p.duel.enemy > (p.duel.kind === "claim" ? 320 : 240) ||
+      p.duel.enemy > (isArtifactRite(p.duel) ? 3 : p.duel.kind === "claim" ? 320 : 240)
+      || (p.duel.kind === "seal" && (!s.outerSea.attuned || s.outerSea.cleared < 2))
+      || (p.duel.kind === "pearl" && (!s.conclave.attuned || s.conclave.depth < 2)) ||
       (p.duel.kind === "claim" &&
         (!s.lizhao.outerCleared || s.lizhao.location !== "harbor")) ||
       (p.duel.kind === "proof" && !s.treasures.artifacts.includes("tideBlade")))

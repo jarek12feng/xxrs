@@ -1,3 +1,5 @@
+import { startRescue, rescueTurn, validRescue, type RescueBattle } from "./opening-combat/rules";
+import type { CombatArt, Move } from "./combat";
 import { hasCultivationKit } from './initiation/rules';
 import { senseLimit } from "./spirit";
 import { validAdventureV10 } from "./legacy-adventure-v10";
@@ -7,6 +9,7 @@ import { freshMist, type Mist } from "./mist";
 export type Step =
   "invitation" | "ferry" | "apothecary" | "forest" | "shrine" | "home" | "done";
 export interface Adventure {
+  rescue?: RescueBattle | null;
   rescueChoice: "none" | "roots" | "supplies" | "legacy";
   mist: Mist;
   road: Road;
@@ -29,6 +32,7 @@ export const freshAdventure = (old = false): Adventure => ({
   result: "",
 });
 export type AdventureAction =
+  | "confront" | "guard" | "strike" | "discern"
   | "enter"
   | "inspect"
   | "ask"
@@ -98,7 +102,7 @@ export const adventureScenes = {
 } as const;
 export function validAdventure(a: Adventure) {
   return (
-    validAdventureV10(a) &&
+    validAdventureV10(a) && validRescue(a.rescue) && (!a.rescue || (a.step === "shrine" && a.ready && a.attempts > 0)) &&
     ["none", "roots", "supplies", "legacy"].includes(a.rescueChoice) &&
     (a.step === "done" ? a.rescueChoice !== "none" : a.rescueChoice === "none")
   );
@@ -132,6 +136,7 @@ export function adventureGoal(a: Adventure): string {
 export function adventureOptions(
   a: Adventure,
 ): { action: AdventureAction; label: string }[] {
+  if(a.rescue)return [{action:"guard",label:"稳住断门"},{action:"discern",label:"辨清阵流"},{action:"strike",label:"截断残纹"},{action:"retreat",label:"牵绳退回药庐"}];
   switch (a.step) {
     case "invitation":
       return [{ action: "enter", label: "接下寻人委托，去渡口看看" }];
@@ -182,6 +187,7 @@ export function adventureOptions(
       ];
     case "shrine":
       return [
+        ...(a.ready ? [{action:"confront" as const,label:"亲自抵住阵流 · 逐合救援"}] : []),
         {
           action: "challenge",
           label: a.ready
@@ -207,7 +213,9 @@ export function runAdventure(
   input: State,
   action: AdventureAction,
   id: string,
+  art?: CombatArt,
 ): State {
+  if(input.seen.includes(id) || (art && !["guard","strike","discern"].includes(action)))return input;
   if (
     input.status !== "alive" ||
     input.pending ||
@@ -219,7 +227,17 @@ export function runAdventure(
   const s = structuredClone(input),
     a = s.adventure;
   a.result = "";
+  if (["guard","strike","discern"].includes(action)) {
+    if(!rescueTurn(s,action as Move,art))return input;
+    s.log.unshift({month:s.month,kind:'major',text:a.result});s.log=s.log.slice(0,180);
+    s.seen=[...input.seen,id].slice(-512);return s;
+  }
   switch (action) {
+    case "confront":
+      a.attempts++;
+      startRescue(s);
+      a.result="你踏入断门，目标是稳住失控阵流、打开救人的退路。守祠妖修仍在撑门，不是敌人；随时可牵绳撤回。";
+      break;
     case "enter":
       a.step = "ferry";
       break;
@@ -290,6 +308,7 @@ export function runAdventure(
       }
       break;
     case "retreat":
+      a.rescue=null;
       a.step = "apothecary";
       a.result =
         "带回情报不是白走一趟。你知道了危险来自山瘴，也知道药工还活着。";

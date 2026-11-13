@@ -32,13 +32,18 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await openSceneNotes(host);
     expect(host.textContent).toContain("两胜固定授一份主药");
     await click("整备行装");
+    expect(host.textContent).toContain("听松行前居 · 凝丹筹备");
+    expect(host.textContent).toContain("行装已备");
+    expect(host.querySelector("[data-hotspot=path]")?.textContent).toContain("柳知微来信");
     await click("与柳知微合力");
+    expect(host.textContent).toContain("已抵凝露药圃");
     await click("应对守药石偶");
     while (state.value.goldenCore.duel) {
       await click(
         ["守势", "辨影", "反击"][state.value.goldenCore.duel.turn % 3]!,
       );
     }
+    expect(host.textContent).toContain("守药禁制已破");
     await click("采下凝露芝心");
     await click("自行合药");
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();

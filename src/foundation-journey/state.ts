@@ -113,7 +113,7 @@ export type JourneyAction =
   | { kind: "sharedMoment" | "epilogue" }
   | { kind: "travel"; destination: Destination; mode?: import("../wayfaring/routes").TravelMode }
   | { kind: "battle"; battle: BattleId }
-  | { kind: "move"; move: Move }
+  | { kind: "move"; move: Move; art?: import("../combat").CombatArt }
   | { kind: "withdraw" }
   | { kind: "inherit"; technique: "spring" | "blade" | "breath" }
   | { kind: "evidence"; evidence: "paper" | "registry" | "control" }

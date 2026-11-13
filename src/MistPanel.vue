@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import {sceneSpeakerArt} from './presentation/art';
 import {mistSpeakerFoot} from "./scene2d/actor-anchors";
 import { senseLimit } from "./spirit";
@@ -355,7 +356,7 @@ function invoke(action: MistAction) {
       :stage-key="`mist-${m.stage}-${m.revisited}`" :hotspots="hotspots" :active="active" @select="selectHotspot" @close="active = ''; mistWorld?.cancel()">
       <p v-if="active === 'person' && ((m.stage === 'home' && game.journey.maps.sea === 3) || (m.stage === 'camp' && m.partner === 'none'))">{{ mistQuote(game) }}</p>
       <template #world><MistWorld ref="mistWorld" :game="game" @performing="active = ''" /></template>
-      <template #status><span>灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
+      <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
       <SceneResponse v-if="m.result" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">

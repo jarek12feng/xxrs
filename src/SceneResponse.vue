@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import ItemArt from "./presentation/ItemArt.vue";
 import { rewardArt } from "./presentation/art";
 import { computed, ref, watch, nextTick } from "vue";
@@ -77,7 +78,7 @@ watch(
           :id="rewardArt[c.label]!"
           :size="32"
         />{{ c.label }} {{ c.after > c.before ? "+" : "−"
-        }}{{ Math.abs(c.after - c.before) }}</span
+        }}{{ c.label === "灵石" ? formatStones(Math.abs(c.after - c.before)) : Math.abs(c.after - c.before) }}</span
       >
     </div>
   </section>
