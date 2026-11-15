@@ -1,4 +1,4 @@
-import { readingLead } from "../reading";
+import { dialogueLead, readingLead } from "../reading";
 import {
   adventureOptions,
   adventureScenes,
@@ -225,7 +225,7 @@ export function openingScene(a: Adventure) {
     case "done":
       break;
   }
-  if(a.step === "home") objects.push({id:"worker",name:"脱险的药工",x:34,y:80,detail:"药工已经离开阵门，在归路旁等候。",actions:[],kind:"person",speaker:"药工"});
+  if(a.step === "home") objects.push({id:"worker",name:"脱险的药工",x:34,y:80,detail:"药工已经离开阵门，在归路旁等候。",speech:dialogueLead(adventureScenes.home.body, "药工"),actions:[],kind:"person",speaker:"药工"});
   const legal = adventureOptions(a);
   return {
     key: a.step === "home" ? "shrine" : a.step,

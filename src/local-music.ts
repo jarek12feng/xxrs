@@ -64,6 +64,7 @@ export function createLoopPlayer<Cue extends string>(
     cue: Cue;
     gain: number;
     pending: boolean;
+    playId: number;
   };
   const voices = new Set<Voice>();
   let selected: Cue = initial,
@@ -95,7 +96,7 @@ export function createLoopPlayer<Cue extends string>(
       report("声音暂不能播放，请再次开启声音。");
       return;
     }
-    const voice: Voice = { audio, cue: selected, gain: 0, pending: true };
+    const voice: Voice = { audio, cue: selected, gain: 0, pending: true, playId: 0 };
     audio.loop = loopFor(selected);
     audio.preload = "auto";
     audio.volume = 0;
@@ -111,9 +112,12 @@ export function createLoopPlayer<Cue extends string>(
   }
   function play(voice: Voice, fail: () => void) {
     const audio = voice.audio;
+    const playId = ++voice.playId;
+    voice.pending = true;
     void audio
       .play()
       .then(() => {
+        if (playId !== voice.playId) return;
         if (!voices.has(voice) || !active()) {
           audio.pause();
           return;
@@ -122,9 +126,12 @@ export function createLoopPlayer<Cue extends string>(
         playback(voice.cue);
         report("");
       })
-      .catch(fail);
+      .catch(() => {
+        if (playId === voice.playId) fail();
+      });
   }
   function remove(v: Voice) {
+    v.playId++;
     voices.delete(v);
     v.audio.muted = true;
     v.audio.volume = 0;
@@ -180,6 +187,9 @@ export function createLoopPlayer<Cue extends string>(
       if (hidden) {
         playback(null);
         for (const v of voices) {
+          // pause() can reject the pending play promise after focus returns.
+          // Invalidate that attempt before a new play() can own this voice.
+          v.playId++;
           v.audio.pause();
           v.gain = 0;
           v.audio.volume = 0;

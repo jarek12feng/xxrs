@@ -105,12 +105,9 @@ it("护车完成后保留竹签记录与盘缠，并在回到坊市时回响", (
   expect(back.month).toBe(s.month);
   expect(back.stones).toBe(s.stones);
   expect(back.herbs).toBe(s.herbs);
-  expect(back.adventure.road.result).toContain(
-    "郁青替你留着茶，问你山口的风是否还大。",
-  );
-  expect(back.adventure.road.result).toContain(
-    "他瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”",
-  );
+  // Assert the earned callback, not the editable staging prose around it.
+  expect(back.adventure.road.result).toContain("渡口竹签");
+  expect(back.adventure.road.result).toContain("那趟车多亏有人搭手");
 });
 
 it("直接交灵草的冻结档不伪造护车记录，也没有竹签回响", () => {

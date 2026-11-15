@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, watch, ref } from "vue";
+import { practiceBeats } from "./presentation/practice-activity";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatFrames, type RetreatTimeline } from "./presentation/retreat/timeline";
 import { useActorPlayback } from "./presentation/actor-action/use-actor-playback";
@@ -17,11 +18,31 @@ const props = defineProps<{
   gender?: string | null;
   realm?: number;
   location?: string;
+  serial?: number;
+  continuous?: boolean;
+  result?: string;
 }>();
 const retreatPlayback = useActorPlayback<number>();
-onMounted(() => {
-  if (props.retreat && props.playing) retreatPlayback.play(retreatFrames(props.retreat.months));
+const hasPlayed = ref(false);
+const actionPlayback = useActorPlayback<number>({
+  onEnd: reason => {
+    if (reason === "completed" && props.continuous && props.playing && pageVisible.value && !actionPlayback.reduced.value) playAction();
+  },
 });
+function playAction() {
+  actionPlayback.play([0, 1, 2].map(value => ({ value, durationMs: 1200 })));
+}
+function syncPlayback() {
+  actionPlayback.stop(); retreatPlayback.stop();
+  if (!props.playing) return;
+  hasPlayed.value = true;
+  if (props.retreat) retreatPlayback.play(retreatFrames(props.retreat.months));
+  else playAction();
+}
+onMounted(syncPlayback);
+watch(() => [props.playing, props.activity, props.serial, props.retreat], syncPlayback);
+const beat = computed(() => actionPlayback.frame.value ?? 2);
+const currentBeat = computed(() => practiceBeats[props.activity][beat.value]!);
 const labels: Record<Activity, string> = {
   cultivate: "吐纳 · 周天行气",
   meditate: "凝神 · 守一观心",
@@ -32,7 +53,7 @@ const labels: Record<Activity, string> = {
   rest: "养伤 · 静坐调息",
 };
 const pose = computed<Pose>(() =>
-  props.activity === "train"
+  hasPlayed.value ? currentBeat.value.pose : props.activity === "train"
     ? "attack"
     : ["work", "gather"].includes(props.activity)
       ? "idle"
@@ -41,6 +62,7 @@ const pose = computed<Pose>(() =>
 const propItem = computed(() =>
   props.activity === "study"
     ? "spring"
+    : props.activity === "rest" ? "healing"
     : ["work", "gather"].includes(props.activity)
       ? "herbs"
       : undefined,
@@ -53,14 +75,14 @@ const propItem = computed(() =>
     :class="[activity, { playing, 'art-paused': !pageVisible }]"
     :data-activity="activity"
     :data-playing="playing"
+    :data-beat="beat"
     aria-label="洞府人物动作"
   >
     <div class="practice-caption">
       <span>{{ location || '听松山居' }} · 修行日常</span>
       <h3>{{ labels[activity] }}</h3>
-      <small role="status">{{
-        playing ? "一招一息，皆是修行" : "选择修行，行功一月"
-      }}</small>
+      <small class="practice-beat" role="status">{{ hasPlayed ? currentBeat.text : "选择修行，行功一月" }}</small>
+      <p v-if="result" class="practice-result">{{ result }}</p>
     </div>
     <div class="practice-figure">
       <CharacterSprite
@@ -73,10 +95,13 @@ const propItem = computed(() =>
       <ItemArt :id="propItem" :size="80" />
     </div>
     <div
-      v-if="activity === 'cultivate' || activity === 'meditate'"
+      v-if="activity === 'cultivate' || activity === 'meditate' || activity === 'rest'"
       class="qi-ring"
       aria-hidden="true"
     />
+    <div v-if="activity === 'study'" class="practice-pages" aria-hidden="true"><i /><i /><i /></div>
+    <div v-if="activity === 'train'" class="practice-sword-trail" aria-hidden="true" />
+    <div v-if="activity === 'work' || activity === 'gather'" class="practice-leaves" aria-hidden="true"><i /><i /><i /></div>
   </section>
 </template>
 <style scoped>
@@ -134,6 +159,35 @@ const propItem = computed(() =>
 .playing .qi-ring {
   animation: breathe 2s ease-in-out infinite;
 }
+.practice-result { color:#f0d69b; font-size:14px; line-height:1.7; }
+.practice-figure { transform-origin:50% 90%; }
+.playing.rest .practice-figure,.playing.meditate .practice-figure,.playing.cultivate .practice-figure { animation:practice-breath 2.4s ease-in-out infinite; }
+.playing.work .practice-figure { animation:practice-work 1.8s ease-in-out infinite; }
+.playing.gather .practice-figure { animation:practice-gather 2.4s ease-in-out infinite; }
+.playing.train .practice-figure { animation:practice-strike 1.2s ease-in-out infinite; }
+.playing.study .practice-prop { animation:practice-read 1.8s ease-in-out infinite; }
+.playing.gather .practice-prop,.playing.work .practice-prop { animation:practice-harvest 2.4s ease-in-out infinite; }
+.playing.rest .practice-prop { animation:practice-read 2.8s ease-in-out infinite; }
+.rest .qi-ring { border-color:#b7dab3; box-shadow:0 0 28px #aadac755; }
+.meditate .qi-ring { border-style:double; border-width:3px; box-shadow:0 0 32px #b8cced55; }
+.practice-pages,.practice-leaves,.practice-sword-trail { position:absolute; left:30%; bottom:30%; pointer-events:none; }
+.practice-pages i { position:absolute; width:38px; height:26px; border:1px solid #d9c69b; background:#e3d0a1b0; transform-origin:left center; }
+.playing .practice-pages i { animation:practice-page 1.8s ease-in-out infinite; }
+.practice-pages i:nth-child(2) { animation-delay:.3s; }.practice-pages i:nth-child(3) { animation-delay:.6s; }
+.practice-leaves i { position:absolute; width:9px; height:18px; border-radius:90% 0 90% 0; background:#a5bc70; opacity:0; }
+.playing .practice-leaves i { animation:practice-leaf 1.8s ease-out infinite; }
+.practice-leaves i:nth-child(2) { left:24px; animation-delay:.6s; }.practice-leaves i:nth-child(3) { left:-18px; animation-delay:1.2s; }
+.practice-sword-trail { width:170px; height:85px; border-top:3px solid #d0e9dd; border-radius:50%; opacity:0; transform-origin:left center; }
+.playing .practice-sword-trail { animation:practice-slash 1.2s ease-out infinite; }
+@keyframes practice-breath { 50% { transform:translateY(-4px) scale(1.015); } }
+@keyframes practice-work { 45% { transform:rotate(-7deg) translateY(9px); } }
+@keyframes practice-gather { 50% { transform:translateY(12px) rotate(5deg); } }
+@keyframes practice-strike { 45% { transform:translateX(15px) rotate(-5deg); } }
+@keyframes practice-read { 50% { transform:translateY(-8px) rotate(-6deg); } }
+@keyframes practice-harvest { 50% { transform:translate(-12px,-16px) rotate(10deg); } }
+@keyframes practice-page { 0%,100% { transform:rotateY(0); opacity:.35; } 50% { transform:rotateY(-135deg); opacity:1; } }
+@keyframes practice-leaf { 0% { transform:translateY(8px) rotate(0); opacity:0; } 25% { opacity:.8; } 100% { transform:translate(30px,-65px) rotate(80deg); opacity:0; } }
+@keyframes practice-slash { 0%,80%,100% { opacity:0; transform:rotate(-35deg) scaleX(.4); } 40% { opacity:.8; transform:rotate(25deg) scaleX(1); } }
 @keyframes breathe {
   50% {
     opacity: 0.8;
@@ -154,7 +208,7 @@ const propItem = computed(() =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .playing .qi-ring {
+  .practice-stage * {
     animation: none;
   }
 }
