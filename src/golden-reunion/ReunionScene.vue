@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import HandoffActor from '../presentation/handoff/HandoffActor.vue';
+import HandoffReceiver from '../presentation/handoff/HandoffReceiver.vue';
+import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback';
+import { handoffContent } from '../presentation/handoff/content';
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { computed, ref, watch } from "vue";
@@ -22,6 +26,17 @@ const present = computed(
     reunionAvailable(props.game) &&
     !["none", "invited", "departed"].includes(r.value.stage),
 );
+const handoff=useHandoffFeedback(()=>props.game,()=>present.value && selected.value==='person');
+const handoffFrame=handoff.frame;
+function act(action: ReunionAction) {
+  if(props.busy || goldenStoryQuote(props.game,{kind:'reunion',action}).error)return;
+  if(action.kind==='share' && action.sharing==='public') {
+    handoff.arm('su-tide-work',(before,after)=>before.goldenStory.reunion.stage==='resolved' &&
+      after.goldenStory.reunion.stage==='shared' && after.goldenStory.reunion.sharing==='public' &&
+      after.herbs===before.herbs+4 && after.seen.at(-1)!==before.seen.at(-1));
+  } else handoff.cancel();
+  emit('act',{type:'goldenStory',action:{kind:'reunion',action}});
+}
 const goal = computed(
   () =>
     ({
@@ -38,6 +53,7 @@ const goal = computed(
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:{x:25,y:83}});
 function select(id:string) {
+ handoff.cancel();
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value='';
@@ -113,18 +129,27 @@ const rows = computed(() => {
       { id: 'exit', label: '回古渡 · 可暂缓后续', x: 88, y: 52 },
     ]"
     @select="select"
-    @close="selected = ''; approach.cancel()"
+    @close="selected = ''; approach.cancel(); handoff.cancel()"
   >
     <template #world>
 <button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
-<WalkingActor class="reunion-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+<HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
+  <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
+</HandoffReceiver>
 
-      <img
+      <HandoffActor
         v-if="present"
         class="reunion-partner"
-        src="/art/companionship/shentinglan-work.webp"
-        alt="苏婉宁在侧堤校图"
+        profile="su-tide-work"
+        :frame="handoffFrame"
+        fallback="/art/companionship/shentinglan-work.webp"
+        label="苏婉宁在侧堤与你相对而立"
+        :facing="-1" :fallback-facing="1"
       />
+      <div v-if="handoffFrame" class="handoff-caption" role="status">
+        <span>{{handoffFrame.phase==='receive' ? '你托住灵草包，她松开手，目光仍落在你这边' : handoffFrame.phase==='settle' ? '你将灵草收回身前，两人点头作别' : handoffContent['su-tide-work'].labels[handoffFrame.index]}}</span>
+        <button @click="handoff.cancel">略过交接</button>
+      </div>
       <div
         class="tide-mark"
         :class="{
@@ -160,12 +185,7 @@ const rows = computed(() => {
     >
       <button
         :disabled="busy || !!row.quote.error"
-        @click="
-          emit('act', {
-            type: 'goldenStory',
-            action: { kind: 'reunion', action: row.action },
-          })
-        "
+        @click="act(row.action)"
       >
         {{ row.label }}</button
       ><small
@@ -200,8 +220,9 @@ const rows = computed(() => {
 }
 .reunion-partner {
   left: 29%;
-  transform:scaleX(-1);
 }
+.handoff-caption{position:absolute;left:16%;bottom:5%;max-width:60%;display:flex;gap:14px;align-items:center;padding:9px 14px;background:#102720ed;border:1px solid #baa77d;color:#f3e7cc;z-index:9;pointer-events:auto}
+.handoff-caption button{padding:7px 10px;background:transparent;color:inherit;border:1px solid #baa77d;white-space:nowrap}
 .tide-mark {
   position: absolute;
   left: 52%;

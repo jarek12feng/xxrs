@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HandoffActor from '../presentation/handoff/HandoffActor.vue';
+import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback';
 import { formatStones } from "../economy";
 import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
@@ -45,7 +47,12 @@ const enemy = computed(() => qiEnemy(props.game));
 const locked = (a: QiAction) => props.busy || !!qiError(props.game, a);
 function act(action: QiAction, art?: CombatArt) {
   if(locked(action))return;
-  const commit=()=>{if(!locked(action)){ requestedArt.value=art; emit("act",{type:"qiJourney",action, ...(art ? {art} : {})}); }};
+  const commit=()=>{if(!locked(action)){
+    if(action==='buy:healing') handoff.arm('merchant', (before, after) =>
+      after.seen.at(-1)!==before.seen.at(-1) && after.month===before.month &&
+      after.growth.medicines.healing===before.growth.medicines.healing+1 && after.stones<before.stones);
+    else handoff.cancel();
+    requestedArt.value=art; emit("act",{type:"qiJourney",action, ...(art ? {art} : {})}); }};
   if(action.startsWith('enter:') || (action==='withdraw' && !q.value.duel)) {
     active.value=''; world.value?.approach({x:action==='withdraw'?12:87,y:87},commit);
   } else { world.value?.cancel(); world.value?.stop(); commit(); }
@@ -58,21 +65,23 @@ const passages = computed(() =>
 );
 const active = ref("");
 const narrativeOpen=ref(false);
+const handoff=useHandoffFeedback(()=>props.game,()=>active.value==='supplies' && !q.value.node && !q.value.duel && !narrativeOpen.value && !props.game.realm && props.game.status==='alive');
+const handoffFrame=handoff.frame;
 const world = ref<InstanceType<typeof QiWorld>>();
 function select(id:string) {
   if(id==="narrative" && !props.busy && !props.game.pending && !q.value.node){narrativeOpen.value=true;return;}
   if(props.busy || props.game.pending || props.game.status!=='alive' || q.value.duel)return;
   active.value='';
-  const positions:Record<string,number>={journey:53,prepare:37,supplies:22,people:73};
+  const positions:Record<string,number>={journey:53,prepare:37,supplies:27,people:73};
   world.value?.approach({x:positions[id]??35,y:87},()=>{
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
-  });
+  },id==='supplies'?19:undefined);
 }
 const stageKey = computed(() => `qi-${q.value.gates}-${q.value.node}-${!!q.value.essence}`);
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
   { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
   { id: "prepare", label: "山道与历练", x: 35, y: 50 },
-  { id: "supplies", kind:"person" as const, label: "坊市摊位", speech: "道友需要什么？备好行装再进山，别到了险处才想起缺药。", x: 19, y: 72 },
+  { id: "supplies", kind:"person" as const, label: "坊市摊位", foot:{x:19,y:87}, speech: "道友需要什么？备好行装再进山，别到了险处才想起缺药。", x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
   { id: "people", kind:"person" as const, label: "许照岚与裴铸", speaker: "许照岚", speech: "进山的路各有难处。你想先问药谷的兽迹，还是手上器物的毛病？", x: 78, y: 65 },
 ]);
@@ -94,7 +103,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
   <NarrativeStage class="qi-stage" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="hotspots" :active="active" :battle="!!q.duel"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><img v-if="!q.node" class="market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :art="lastArt" ref="world" :game="game" @performed="active = ''" />
+    <template #world><HandoffActor v-if="!q.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :art="lastArt" ref="world" :game="game" @performed="active = ''" />
       <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')" />
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial">{{q.trial==='sect'?'药车通过':q.trial==='medicine'?'药篓护持':'拆解枢点'}} {{q.trialProgress}}/{{q.trial==='sect'?4:3}}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
@@ -360,4 +369,4 @@ summary {
 }
 </style>
 
-<style scoped>.market-steward,.valley-scout,.valley-smith{position:absolute;bottom:12%;height:34%;transform:translateX(-50%);object-fit:contain;pointer-events:none}.market-steward{left:19%}.valley-scout{left:74%}.valley-smith{left:85%}</style>
+<style scoped>.market-steward,.valley-scout,.valley-smith{position:absolute;bottom:12%;height:34%;transform:translateX(-50%);object-fit:contain;pointer-events:none}.market-steward{left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.valley-scout{left:74%}.valley-smith{left:85%}</style>

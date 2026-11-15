@@ -15,7 +15,7 @@ watch(walkSheet, () => { loaded.value=false; failed.value=false; emit('ready',fa
 const sprite = computed(() => ({ transform:`translate(${-((props.frame % 4) * 25)}%,${-Math.floor(props.frame / 4) * 50}%)` }));
 </script>
 <template>
-  <div class="walking-actor" :data-moving="!!walkSheet && moving && loaded && !failed" :style="{left:position.x+'%',top:position.y+'%'}">
+  <div class="walking-actor" :data-facing="facing" :data-moving="!!walkSheet && moving && loaded && !failed" :style="{left:position.x+'%',top:position.y+'%'}">
     <div class="walk-crop" v-if="walkSheet" v-show="moving && loaded && !failed" :style="{transform:`scaleX(${actorAppearance(character, pose, facing, true).flipX ? -1 : 1})`}" role="img" :aria-label="label + '行走'">
       <img :src="walkSheet" :style="sprite" alt="" @load="loaded=true; emit('ready',true)" @error="failed=true; emit('ready',false)" />
     </div>

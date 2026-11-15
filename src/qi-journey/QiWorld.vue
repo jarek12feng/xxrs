@@ -10,6 +10,7 @@ import { heroArt, heroBattlePose } from '../presentation/art';
 import { qiEnemy } from './rules';
 import { qiSceneSnapshot, qiSceneTransition, qiActionBeats, type QiSceneCue } from './scene-performance';
 const props=defineProps<{game:State;art?:import("../combat").CombatArt}>();
+const field=ref<HTMLElement>();
 const emit=defineEmits<{performed:[]}>();
 const playback=useActorPlayback<{cue:QiSceneCue;index:number}>();
 const cue=computed(()=>playback.frame.value?.cue);
@@ -19,7 +20,13 @@ const walk=useSceneApproach({animated:()=>props.game.realm===0 && props.game.soc
 const beat=computed(()=>cue.value ? qiActionBeats(cue.value)[beatIndex.value] : undefined);
 const actionFrame=computed(()=>props.game.social.gender==='male' && props.game.realm===0 && !actionFailed.value ? beat.value?.frame : undefined);
 const actionStyle=computed(()=>({backgroundPosition:`${((actionFrame.value??0)%4)*100/3}% ${Math.floor((actionFrame.value??0)/4)*100}%`}));
-const approach=(point:Point,arrived?:()=>void)=>{stop();walk.walkTo(point,arrived);};
+const approach=(point:Point,arrived?:()=>void,faceX?:number)=>{
+  stop();
+  // Market figures use pixel-sized art: keep their hands within reach at every desktop width.
+  const width=field.value?.getBoundingClientRect().width;
+  const target=faceX===19 && width ? {...point,x:19+(width<=900?76:104)/width*100} : point;
+  walk.walkTo(target,arrived,faceX);
+};
 const hidden=playback.hidden;
 const enemy=computed(()=>qiEnemy(props.game));
 const q=computed(()=>props.game.qiJourney);
@@ -40,7 +47,7 @@ watch(()=>qiSceneSnapshot(props.game),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div class="qi-field" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
     <div v-if="q.node===2" class="spirit-current" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!q.duel && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
