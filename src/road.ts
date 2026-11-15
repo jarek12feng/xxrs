@@ -381,7 +381,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
           "你把路簿中的旧名字交代清楚。郁青沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。";
       if (r.map && s.shortLoops.completed.cart)
         r.result +=
-          " 他瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”";
+          " 郁青瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”";
       break;
     case "talk":
       r.met = true;

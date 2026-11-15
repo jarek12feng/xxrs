@@ -1,6 +1,30 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createMusicPlayer, sceneMusic } from "../src/local-music";
 afterEach(() => vi.useRealTimers());
+it.each([true, false])("ignores an interrupted play rejection (after resume: %s)", async (afterResume) => {
+  vi.useFakeTimers();
+  let rejectOld!: (error: Error) => void;
+  const audio = {
+    volume: 0, muted: false, onerror: null,
+    play: vi.fn().mockImplementationOnce(() => new Promise<void>((_, reject) => { rejectOld = reject; })).mockResolvedValue(undefined),
+    pause: vi.fn(), removeAttribute: vi.fn(), load: vi.fn(),
+  } as unknown as HTMLAudioElement;
+  const report = vi.fn();
+  const player = createMusicPlayer(() => audio, report);
+  try {
+    player.settings(true, 0.5); player.unlock();
+    player.hidden(true);
+    if (afterResume) player.hidden(false);
+    await Promise.resolve();
+    rejectOld(new Error("play interrupted by pause"));
+    await Promise.resolve(); await Promise.resolve();
+    if (!afterResume) player.hidden(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(audio.removeAttribute).not.toHaveBeenCalled();
+    expect(audio.volume).toBeGreaterThan(0.4);
+    expect(report).not.toHaveBeenCalledWith(expect.stringContaining("暂不能"));
+  } finally { player.dispose(); }
+});
 function setup(deferred = false) {
   vi.useFakeTimers();
   const pending: (() => void)[] = [];

@@ -15,7 +15,7 @@ import type { CombatFeedback } from '../foundation-journey/feedback';
 import { storyChapter, storyChapters, type StoryChapter } from './story-routing';
 import LearningChoices from '../LearningChoices.vue';
 import FirstPractice from './FirstPractice.vue';
-import AdventurePanel from '../AdventurePanel.vue';
+import OpeningScene from './OpeningScene.vue';
 import RoadPanel from '../RoadPanel.vue';
 import MistPanel from '../MistPanel.vue';
 import QiJourneyPanel from '../qi-journey/QiJourneyPanel.vue';
@@ -65,7 +65,7 @@ defineExpose({ choose });
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
   <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @close="followGrowth" />
-  <AdventurePanel v-else-if="chapter==='opening'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" />
+  <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" />
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" />
   <MistPanel v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
   <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" />
