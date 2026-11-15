@@ -23,6 +23,7 @@ export default defineConfig(({ command, mode }) => {
             pool: "forks",
             maxWorkers: 4,
             testTimeout: 180000,
+            hookTimeout: 180000,
           },
         },
         {
@@ -33,6 +34,7 @@ export default defineConfig(({ command, mode }) => {
             pool: "forks",
             maxWorkers: 4,
             testTimeout: 180000,
+            hookTimeout: 180000,
           },
         },
       ],

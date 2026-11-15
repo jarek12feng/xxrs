@@ -137,7 +137,11 @@ it("nascent advancement has its own original non-silent score and accent", () =>
   for (const cue of ["nascent-rise", "nascent-breakthrough"]) {
     const path = `public${audioUrl(cue)}`;
     expect(existsSync(path)).toBe(true);
-    const wav = readFileSync(path);
+    expect(readFileSync(path).toString("ascii", 0, 4)).toBe("OggS");
+    // The shipped file is compressed; its PCM master keeps the level guarantee.
+    const wav = readFileSync(
+      path.replace("public/audio/", "audio-masters/").replace(/\.ogg$/, ".wav"),
+    );
     expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
     let peak = 0;
     for (let i = 44; i + 1 < wav.length; i += 2)

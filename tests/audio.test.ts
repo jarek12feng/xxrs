@@ -167,7 +167,7 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     sound.settings(on);
     expect(audios).toHaveLength(0);
     await sound.unlock();
-    expect(audios[0]!.src).toContain("foundation-v2/waterside.wav");
+    expect(audios[0]!.src).toContain("foundation-v2/waterside.ogg");
     expect(c.createBufferSource).not.toHaveBeenCalled();
     sound.hidden(true);
     expect(audios[0]!.pause).toHaveBeenCalled();
@@ -175,7 +175,7 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     expect(audios).toHaveLength(1);
     sound.hidden(false);
     await Promise.resolve();
-    expect(audios.at(-1)!.src).toContain("snow-wind.wav");
+    expect(audios.at(-1)!.src).toContain("snow-wind.ogg");
     sound.settings({ ...on, ambience: 0 });
     expect(audios.every((a) => a.load.mock.calls.length > 0)).toBe(true);
     sound.scene("warm");

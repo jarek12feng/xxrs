@@ -2,8 +2,11 @@
 import array, json, math, wave
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
-out = root / 'public/audio/mortality-v1'
+# Masters stay out of public/ so only the compressed files ship.
+out = root / 'audio-masters/mortality-v1'
 out.mkdir(parents=True, exist_ok=True)
+docs = root / 'public/audio/mortality-v1'
+docs.mkdir(parents=True, exist_ok=True)
 rate, seconds = 22050, 36
 report = []
 # Three related, descending pentatonic phrases, with space for the life review.
@@ -41,5 +44,5 @@ for name, base, melody in [
     with wave.open(str(out/f'{name}.wav'),'wb') as w:
         w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(pcm.tobytes())
     report.append({'cue':name,'seconds':seconds,'sampleRate':rate,'peak':round(peak*gain,4),'rms':round(math.sqrt(sum((x*gain)**2 for x in data)/len(data)),4)})
-(out/'provenance.json').write_text(json.dumps({'source':'Original procedural composition by tools/generate-mortality-audio.py; no third-party samples','files':report},indent=2)+'\n')
+(docs/'provenance.json').write_text(json.dumps({'source':'Original procedural composition by tools/generate-mortality-audio.py; no third-party samples','files':report},indent=2)+'\n')
 print(json.dumps(report))

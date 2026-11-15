@@ -7,6 +7,27 @@ import { actionReceipt } from "../src/action-feedback";
 import { readingLead, dialogueLead } from "../src/reading";
 import { openingScene } from "../src/scene2d/opening";
 import { retreatPlan } from "../src/retreat";
+import { roadError, runRoad } from "../src/road";
+
+it("郁青初识与旧名字回访的实际结果能显示人物对白", () => {
+  const s = createCultivator("对白", "wood", 42);
+  s.adventure.step = "done";
+  s.adventure.road.thanked = true;
+  s.adventure.road.stage = "market";
+  expect(roadError(s, "talk")).toBe("");
+  const first = runRoad(s, "talk", "first-talk");
+  expect(dialogueLead(first.adventure.road.result, "郁青")).toBe(
+    "你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？",
+  );
+  first.adventure.road.stage = "lookout";
+  first.adventure.road.passed = true;
+  first.adventure.road.discoveries.push("names");
+  expect(roadError(first, "market")).toBe("");
+  const returned = runRoad(first, "market", "return-talk");
+  expect(dialogueLead(returned.adventure.road.result, "郁青")).toBe(
+    "下回送药，我要去山口好好谢他。",
+  );
+});
 
 it("缺草试招与有草模拟分开，三种招式不修改角色", () => {
   const s = createCultivator("试招", "wood", 42);

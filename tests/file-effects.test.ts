@@ -107,7 +107,9 @@ it("growth and arena cues depend on actual state transitions", () => {
     actionSound(before, after, { type: "arenaTurn", stance: "endure" }),
   ).toBe("hurt");
 });
-it("every cue ships as a finite stereo PCM file with headroom", () => {
+it("every cue ships a finite stereo master with headroom, compressed for release", () => {
+  const shippedPath = (path: string) =>
+    path.replace(/^public\/audio\//, "audio-masters/").replace(/\.ogg$/, ".wav");
   for (const name of [
     ...Object.keys(soundCues),
     "home",
@@ -120,7 +122,9 @@ it("every cue ships as a finite stereo PCM file with headroom", () => {
   ]) {
     const path = `public/${audioUrl(name).replace(/^\//, "")}`;
     expect(existsSync(path)).toBe(true);
-    const data = readFileSync(path);
+    // Only Ogg ships; the WAV master stays in audio-masters/.
+    expect(readFileSync(path).toString("ascii", 0, 4)).toBe("OggS");
+    const data = readFileSync(shippedPath(path));
     expect(data.toString("ascii", 0, 4)).toBe("RIFF");
     expect(data.readUInt16LE(22)).toBe(2);
     expect(data.readUInt32LE(24)).toBe(44100);

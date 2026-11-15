@@ -94,6 +94,29 @@ it("冒险那一步省掉一月，稳妥一路多花一月；省月要先垫灵�
   expect(s.study).toBe(4);
   expect(s.stones).toBe(capped.stones + 6);
 });
+it.each([0, 3, 4])("药单完成回执按实际心得增量生成（原有 %i）", (study) => {
+  const start = market();
+  start.study = study;
+  const finish = () => {
+    let s = start;
+    for (const action of ["accept:ledger", "step:ledger:source", "step:ledger:omit"] as const)
+      s = dispatch(s, { type: "shortLoop", action, id: `study-${study}-${action}` });
+    return s;
+  };
+  const done = finish();
+  const gain = Math.min(4, study + 1) - study;
+  expect(done.study - start.study).toBe(gain);
+  expect(done.shortLoops.last).toContain(gain ? `心得 +${gain}` : "心得已满");
+  if (!gain) expect(done.shortLoops.last).not.toContain("心得 +1");
+  expect(done.log[0]?.text).toBe(done.shortLoops.last);
+  expect(done.stones - start.stones).toBe(6);
+  expect(done.month - start.month).toBe(2);
+  expect(done.seed).toBe(start.seed);
+  expect(validState(done)).toBe(true);
+  expect(migrateSave(done)).toEqual(done);
+  expect(finish()).toEqual(done);
+});
+
 it("疲累会带进下一桩活计，闲置的月份每月自愈一点", () => {
   const start = market();
   let s = send(start, "accept:ledger");

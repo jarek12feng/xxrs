@@ -444,3 +444,32 @@ v64新正式雷劫标记ruleset2，旧进行中雷劫不补标记继续原规则
 渡劫36组逐项归一对照无差异：两种换招策略12/12胜，只护体0/12胜；同预算剑瓶较快、印珠较稳，长春实际耗草。真实隔离浏览器以12800初始气势走完剑瓶抱元11合三重雷劫，蓄势反击14700/300的预览与结算一致；未覆盖正常存档。正常档副本另以公开命令验证筑基、金丹采药/劳作和养神丹筹备，账目见数值方案。
 
 最终冻结验证：`npm test -- --maxWorkers=2 --testTimeout=15000`通过294文件1849项（161.27秒），`npm run build`通过（Vite4.58秒），`git diff --check`通过。矩阵、日志与截图见[渡劫整合记录](thunder-balance-20261113/README.md)，[正常档副本账目](realm-numbers-20261113/normal-save-routes.json)；构建仍有既有大包提示。未将自动回归、隔离界面或副本路线等同于新版新档全程、陌生玩家、长期元婴经济、音频或Windows/Steam发行验收。
+
+## 2026-11-15 合并后的对白与心得提示修复
+
+保留本地短差风险/心得上限提示、战报标题去重、键盘焦点恢复、减少动态效果静态姿势及报价常量整理。郁青初识和旧名字回访的引语前明确说话人，使实际命令结果符合对白投影的归属约定，继续保留多人对白与跨句误归保护，不放宽为见到姓名就认领后续引语。既有历史日志不重写。
+
+药单完成文本移除固定的“心得 +1”，结算时按实际心得增量生成现场回执与日志；已满时明确未增加心得。原有上限4、奖励灵石6、稳妥两步耗月、种子、存档版本/校验/迁移保持不变，不回补旧奖励。接手时已有的“下品”单位测试适配一并纳入。
+
+先新增回归复现两处失败，再修复并通过定向4文件41项；补充现场回执和同种子重放后，相关2文件34项通过。新增覆盖初识/回访实际文本、心得0/3/4、实际增量与日志一致、满值现场提示、存档校验与迁移往返。没有进行真实浏览器点击、正常新档全流程或Windows/Steam验收。
+
+共享目录验证时遇到并行音频迁移，以及重型夹具默认10秒超时；转入以e953dfa为基线的独立检出，只携带本次修复。两个Vitest子项目显式设置hookTimeout为180秒，与现有testTimeout一致；不修改断言、数值或跳过用例。最终`npm test -- --maxWorkers=2 --reporter=verbose`通过295文件1858项（729.98秒），`npm run build`与`git diff --check`通过；构建保留原有大于500kB包体提示。验证不包含并行音频改动。
+
+## 2026-11-15 合并后声音覆盖、场景配乐与音频体积优化
+
+按用户要求处理五处声音问题。开场救援战此前以 `adventure` 招式发出命令，落到通用 `step`，且 `combatOwner` 不识别 `s.adventure.rescue`，因此没有交锋音乐；现在 `actionSound` 在 `before.adventure.rescue` 存在时按招式返回 `guard`/`strike`/`discern`，战毕按 `step === "home"` 区分胜利与受伤，主动撤回为 `rest`；`gameAudioScene` 在救援战中直接返回 `trial`，不改 `combatOwner` 以免影响 `sceneCombat` 的场景切换。
+
+坊市短差、药庄、书信、潮隙探查、旧地补给此前都没有声音分支；现在按已提交的状态差分返回 `choice`/`step`/`upgrade`/`failure`/`rest`、`medicine`/`handover`/`ward-learn`、`reunion`/`handover`/`gather`/`study`/`discovery`、`discovery`/`hurt`/`rest` 与 `handover`，不读随机数、不写状态。
+
+`山下坊市`、`归途上的药篓` 补入 `sceneMusic`，此前坊市兜底播放洞府曲；道路章节按阶段配置环境底噪：坊市 `market-hum`，山道/关隘/云栈 `mountain-wind`，室内药工家保持无文件底噪。新增两条程序化环境底噪 `mountain-wind`、`market-hum`（24 秒、32kHz 立体声、-31 dBFS RMS、整数周期调制与首尾交叉淡化），由 `tools/synthesize-ambience.mjs` 确定性生成，清单已补条目。
+
+体积：62 个 WAV 共 128.8MB 全部改为 Ogg Vorbis q4 后 `public/audio` 为 8.1MB（含两条新底噪）；WAV 母带迁至 `audio-masters/`，`electron-builder` 只打包 `dist/`，因此母带不再进安装包。`audioUrl` 改指 `.ogg`，测试断言同步更新。转换脚本 `tools/compress-audio.mjs` 使用 `ffmpeg`/`FFMPEG`/临时安装的 `ffmpeg-static`（未写入依赖）。
+
+验证：新增 `tests/audio-coverage.test.ts` 6 项，连同既有音频 5 文件 25 项通过；`npm run typecheck` 通过。未进行真实试听、未在 Windows/Steam 或多个声卡环境验收；Ogg 循环接缝、程序化底噪观感与压缩后音质均为待听验边界。与对白/心得修复统一后的全量测试、构建和资源检查见下节。
+
+
+## 2026-11-15 修复与音频统一整合验证
+
+用户明确授权将对白/心得修复分支与主目录音频工作一并合入main并推送。本轮保留原本地体验优化，统一纳入对白归属文本、按实际增量显示心得、测试夹具超时配置、救援战/短差/药庄/书信等声音覆盖、道路环境声、64个OGG资源及移出发布目录的WAV母带。运行日志dev-server.log仅为本机临时输出，不纳入代码提交。
+
+在同一稳定暂存快照上，`npm test -- --maxWorkers=4 --reporter=verbose`通过296文件1864项（490.17秒），`npm run build`通过（Vite13.89秒），`git diff --check`与暂存差异检查通过。64个OGG均以FFmpeg实际解码成功，压缩文件共8,255,152字节；构建产物包含64个OGG，无WAV或audio-masters目录。构建保留既有大于500kB分块提示。未进行真实试听、完整新档试玩、Windows安装或Steam发行验收。

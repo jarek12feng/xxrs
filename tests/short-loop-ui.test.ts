@@ -117,8 +117,20 @@ it("心得已满时不再承诺重复所得，赶工会失手时先标明", asyn
   s.shortLoops.fatigue = 3;
   s.shortLoops.fatigueAt = s.month;
   const { host } = mount(s);
-  expect(host.textContent).toContain("走完得 灵石 6 · 心得已满");
+  expect(host.textContent).toContain("走完得 灵石 6 下品 · 心得已满");
   expect(host.textContent).toContain("必失手，不发工钱");
+});
+
+it.each([3, 4])("完成药单后的现场回执显示实际所得（原有心得 %i）", (study) => {
+  let s = market();
+  s.study = study;
+  for (const action of ["accept:ledger", "step:ledger:source", "step:ledger:omit"] as const)
+    s = dispatch(s, { type: "shortLoop", action, id: `ui-study-${study}-${action}` });
+  const { host } = mount(s);
+  const response = host.querySelector(".scene-response");
+  expect(response).not.toBeNull();
+  expect(response?.textContent).toContain(study === 4 ? "心得已满，本次未增加心得" : "心得 +1");
+  if (study === 4) expect(response?.textContent).not.toContain("心得 +1");
 });
 
 it("暂放差事跨月后，压力显示随疲累一起回落", async () => {

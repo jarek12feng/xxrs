@@ -103,6 +103,8 @@
 
 基础音频仅在表现层使用 Web Audio，用户手势开启，静音与音量偏好独立保存，后台暂停。音频不能改变游戏状态或随机数，行动反馈只在保存成功后播放。保留本地单机与命令边界。
 
+2026-11-15 起，发布用音频是 `public/audio/**/*.ogg`（Ogg Vorbis，q4），WAV 母带存放在仓库根的 `audio-masters/`，不进入 `dist/` 与安装包。改素材后运行 `node tools/compress-audio.mjs` 重新编码；程序化环境底噪用 `node tools/synthesize-ambience.mjs` 生成母带。新增 cue 必须同时有母带、`docs/audio-candidates/20261030/manifest.json` 条目和 `foundation-audio.ts` 注册，三者缺一测试即失败。
+
 ## 洞府人物动作与声音控制修复
 
 本次验证：244 项单元/界面测试、生产构建及 git diff --check 通过。桌面额外验证未全绿：首轮 recovered 输出 passed 后进程 SIGSEGV；复测 corrupt 输出 passed 后 SIGSEGV。该退出阶段的原生崩溃仍未定位，不作为桌面发布通过凭据。

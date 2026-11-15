@@ -378,7 +378,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
           : "你循着药工的介绍来到坊市。";
       if (r.discoveries.includes("names"))
         r.result =
-          "你把路簿中的旧名字告诉郁青。他沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。";
+          "你把路簿中的旧名字交代清楚。郁青沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。";
       if (r.map && s.shortLoops.completed.cart)
         r.result +=
           " 他瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”";
@@ -386,7 +386,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "talk":
       r.met = true;
       r.result =
-        "郁青不是卖图的。他靠替商队记路谋生，只想让运药的人少走一趟险路。“你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？”";
+        "郁青不是卖图的。他靠替商队记路谋生，只想让运药的人少走一趟险路。郁青摊开图角：“你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？”";
       break;
     case "accept":
       r.commission = true;

@@ -376,6 +376,36 @@
       "rmsDbFS": -31.0,
       "seamDelta": 0.0,
       "sha256": "5d5d75a4921935307b5a6c28732c5fd7a5aad5f0f8cb5b6ecc753b92c7f4ff0a"
+    },
+    {
+      "id": "mountain-wind",
+      "title": "山野风过",
+      "kind": "ambience",
+      "file": "mountain-wind.wav",
+      "usage": "雾岭与青嶂关外的山风、关隘与云栈长路",
+      "loop": true,
+      "seconds": 24.0,
+      "sampleRate": 32000,
+      "channels": 2,
+      "peakDbFS": -15.87,
+      "rmsDbFS": -31.0,
+      "seamDelta": 0.0078,
+      "sha256": "28683ec13c3b2b119eb3c804eb1150cc008e28074bda4564113c224c8332320d"
+    },
+    {
+      "id": "market-hum",
+      "title": "坊市低语",
+      "kind": "ambience",
+      "file": "market-hum.wav",
+      "usage": "山下坊市的远处人声与檐下铃响",
+      "loop": true,
+      "seconds": 24.0,
+      "sampleRate": 32000,
+      "channels": 2,
+      "peakDbFS": -14.97,
+      "rmsDbFS": -31.0,
+      "seamDelta": 0.0144,
+      "sha256": "fdbb2153bdfe7763d53d5a3bf922fc5123e4d4cafd30da168499b680c86833c1"
     }
   ]
 }

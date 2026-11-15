@@ -36,6 +36,8 @@ export function sceneMusic(name: string, shrineRelit = false): MusicCue {
     青嶂关: "trial",
     雾海回声阵: "trial",
     山口行营: "journey",
+    山下坊市: "journey",
+    归途上的药篓: "journey",
     灯下分路: "journey",
     雾生旧药圃: "journey",
     云外长路: "vista",

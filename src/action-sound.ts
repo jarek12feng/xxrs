@@ -231,8 +231,55 @@ export function actionSound(
     )
       return effect as SoundCue;
   }
+  if (intent.type === "adventure" && before.adventure.rescue) {
+    // The opening rescue is a real battle: it must not borrow the generic
+    // exploration step. Leaving by choice is rest; a decided battle reports
+    // its outcome; otherwise the chosen move is the feedback.
+    if (intent.action === "retreat") return "rest";
+    if (["guard", "strike", "discern"].includes(intent.action))
+      return !after.adventure.rescue
+        ? after.adventure.step === "home"
+          ? "victory"
+          : "hurt"
+        : (intent.action as SoundCue);
+  }
   if (before.adventure.rescueChoice !== after.adventure.rescueChoice)
     return "choice";
+  // On-site repeatable work must report its own outcome, not a generic step.
+  if (intent.type === "shortLoop") {
+    const done = (x: State["shortLoops"]) =>
+      Object.values(x.completed).reduce((n, v) => n + v, 0);
+    if (done(after.shortLoops) > done(before.shortLoops)) return "upgrade";
+    if (before.shortLoops.work && !after.shortLoops.work)
+      return intent.action === "leave" ? "rest" : "failure";
+    if (!before.shortLoops.work && after.shortLoops.work) return "choice";
+  }
+  if (intent.type === "estateLife") {
+    const a = before.estateLife,
+      b = after.estateLife;
+    if (b.completed.medicine > a.completed.medicine) return "medicine";
+    if (b.completed.escort > a.completed.escort) return "handover";
+    if (b.packing && !a.packing) return "ward-learn";
+    if (intent.action === "buy") return "medicine";
+    if (intent.action === "cancel") return "rest";
+  }
+  if (intent.type === "correspondence") {
+    const kind = intent.action.kind;
+    if (kind === "visitFriend") return "reunion";
+    if (kind === "supplyFriend") return "handover";
+    if (kind === "collect") return "gather";
+    if (kind === "write") return "study";
+    if (kind === "read" || kind === "follow") return "discovery";
+  }
+  if (intent.type === "tideSurvey") {
+    const now = after.tideSurvey.outcome;
+    if (now !== before.tideSurvey.outcome) {
+      if (now === "careful" || now === "deep") return "discovery";
+      if (now === "retreated") return "hurt";
+      return "rest";
+    }
+  }
+  if (intent.type === "revisit") return "handover";
   return intent.type === "adventure" && intent.action === "inspect"
     ? "discovery"
     : "step";

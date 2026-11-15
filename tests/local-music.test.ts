@@ -93,7 +93,7 @@ it("prevents late playback after mute, background and disposal; missing audio is
 });
 it("maps story beats and distinguishes returning to the shrine from the initial danger", () => {
   expect(sceneMusic("雨夜渡口")).toBe("mystery");
-  expect(sceneMusic("山下坊市")).toBe("home");
+  expect(sceneMusic("山下坊市")).toBe("journey");
   expect(sceneMusic("废弃山祠")).toBe("trial");
   expect(sceneMusic("再见那座山祠")).toBe("mystery");
   expect(sceneMusic("山口行营")).toBe("journey");
@@ -136,7 +136,7 @@ it("bounds rapid switches to two live tracks and releases zero-volume audio", as
       (a) => !(a.load as ReturnType<typeof vi.fn>).mock.calls.length,
     ),
   ).toHaveLength(2);
-  expect(audios.at(-1)!.src).toContain("foundation-v2/return.wav");
+  expect(audios.at(-1)!.src).toContain("foundation-v2/return.ogg");
   player.settings(true, 0);
   expect(
     audios.every(
@@ -151,7 +151,7 @@ it('突破短乐不循环，重复场景更新不重播，结束后恢复常规�
  player.settings(true,.3);player.unlock();await Promise.resolve();
  player.scene('golden-rise');await Promise.resolve();
  const score=audios.at(-1)!;
- expect(score.src).toContain('breakthrough-v1/golden-rise.wav');
+ expect(score.src).toContain('breakthrough-v1/golden-rise.ogg');
  expect(score.loop).toBe(false);
  const count=audios.length;
  player.scene('golden-rise');

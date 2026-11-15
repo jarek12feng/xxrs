@@ -72,6 +72,8 @@ export function gameAudioScene(
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (s?.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s?.status === "alive") {
+    // The opening rescue is fought in place before any journey chapter exists.
+    if (s.adventure.rescue) return { music: "trial", ambient: null };
     const owner = combatOwner(s);
     if (owner === "foundation" && s.foundationJourney.duel)
       return (
@@ -161,11 +163,19 @@ export function gameAudioScene(
           music: s.qiJourney.node ? "mystery" : "journey",
           ambient: null,
         };
-      if (chapter === "road")
+      if (chapter === "road") {
+        const stage = s.adventure.road.stage;
         return {
-          music: sceneMusic(roadScenes[s.adventure.road.stage].name),
-          ambient: null,
+          music: sceneMusic(roadScenes[stage].name),
+          // The apothecary's room is indoors; the pass and the ridge are open sky.
+          ambient:
+            stage === "market"
+              ? "market-hum"
+              : stage === "home"
+                ? null
+                : "mountain-wind",
         };
+      }
       if (chapter === "mist")
         return {
           music: sceneMusic(
