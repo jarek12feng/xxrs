@@ -69,7 +69,7 @@ function settled() {
 describe("v4 world progression", () => {
   it("does not award the old chapter again on post-foundation retreats", () => {
     let s = settled();
-    s.stones = 100;
+    s.stones = 10000;
     for (let i = 0; i < 4; i++)
       s = act(s, { type: "prepare", kind: "retreat" });
     expect(s.legacy).toBe(6);
@@ -427,7 +427,7 @@ describe("encounters and preparation", () => {
     s.stones = 0;
     expect(act(s, { type: "forge", relic: "vial" })).toBe(s);
     expect(act(s, { type: "challenge", place: "peak", mode: "fight" })).toBe(s);
-    s.stones = 100;
+    s.stones = 10000;
     s = act(s, { type: "forge", relic: "vial" });
     s = act(s, { type: "forge", relic: "vial" });
     expect(act(s, { type: "forge", relic: "vial" })).toBe(s);
@@ -499,7 +499,7 @@ it("replays 60 journeys through exploration and independent fresh starts", () =>
     }
     for (const relic of ["vial", "sword"] as const)
       for (let i = 0; i < 2; i++) {
-        if (s.stones < 32)
+        if (s.stones < 320)
           send({ type: "advance", activity: "work", months: 12 });
         if (s.herbs < 4) send({ type: "supplies" });
         send({ type: "forge", relic });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import type { ShortLoopAction } from "./rules";
@@ -26,7 +27,7 @@ const resourceNames: Record<string, string> = {
 function costText(cost: Record<string, number | undefined>) {
   return Object.entries(cost)
     .filter(([, n]) => !!n)
-    .map(([k, n]) => `${resourceNames[k] ?? k} ${n}`)
+    .map(([k, n]) => `${resourceNames[k] ?? k} ${k === "stones" ? formatStones(n ?? 0) : n}`)
     .join(" · ");
 }
 function gainText(
@@ -36,7 +37,7 @@ function gainText(
 ) {
   const parts = Object.entries(reward)
     .filter(([, n]) => !!n)
-    .map(([k, n]) => `${resourceNames[k] ?? k} ${n}`);
+    .map(([k, n]) => `${resourceNames[k] ?? k} ${k === "stones" ? formatStones(n ?? 0) : n}`);
   if (bonus.study) parts.push(studyFull ? "心得已满" : `心得 +${bonus.study}`);
   return parts.join(" · ");
 }
@@ -123,7 +124,7 @@ function gainText(
     </template>
     <SceneResponse v-if="view.last" label="刚才的经过" :text="view.last" />
     <p class="loop-purse">
-      手头 · 灵石 {{ money.stones }} · 灵草 {{ money.herbs }}
+      手头 · 灵石 {{ formatStones(money.stones) }} · 灵草 {{ money.herbs }}
     </p>
   </section>
 </template>

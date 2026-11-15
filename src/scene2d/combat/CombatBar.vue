@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { BattleState } from "../../combat";
+import { computed, ref } from "vue";
 export interface CombatOption {
   id: string;
+  category?: "art";
   label: string;
   detail?: string;
   preview?: string;
@@ -10,6 +13,7 @@ const props = withDefaults(
   defineProps<{
     turn: number;
     player: number;
+    battle?: BattleState;
     playerMax: number;
     enemy: number;
     enemyMax: number;
@@ -23,6 +27,8 @@ const props = withDefaults(
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
+const artsOpen = ref(false);
+const visibleOptions = computed(() => props.options.filter(o => artsOpen.value ? o.category === "art" : o.category !== "art"));
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
 function choose(id: string) {
   const option = props.options.find((option) => option.id === id);
@@ -40,9 +46,9 @@ function keyboard(event: KeyboardEvent) {
 <template>
   <section class="combat-bar" aria-label="战场招式与来势" @keydown="keyboard">
     <div class="combat-vitals">
-      <span>你的气势 {{ player }} / {{ playerMax }}</span
+      <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
       ><span>第 {{ turn + 1 }} 合</span
-      ><span>{{ enemyName }} {{ enemy }} / {{ enemyMax }}</span>
+      ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
     </div>
     <p class="combat-tell">来势 · {{ tell }}</p>
     <details v-if="help" :key="enemyName" class="combat-help">
@@ -54,9 +60,13 @@ function keyboard(event: KeyboardEvent) {
       <p v-for="option in options" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
     </details>
     <slot name="preparation" />
+    <div v-if="options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
+      <button :aria-pressed="!artsOpen" @click="artsOpen = false">基础攻守</button>
+      <button :aria-pressed="artsOpen" @click="artsOpen = true">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
+    </div>
     <div class="combat-commands">
       <button
-        v-for="option in options"
+        v-for="option in visibleOptions"
         :key="option.id"
         :disabled="busy || option.disabled"
         @click="choose(option.id)"
@@ -103,6 +113,9 @@ function keyboard(event: KeyboardEvent) {
 .combat-help { margin: 6px 0; font-size: 13px; }
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }
+.combat-tabs {display:flex;gap:8px;margin:7px 0;}
+.combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;}
+.combat-tabs button[aria-pressed="true"] {background:#4c6041;color:#fff3cd;}
 .combat-commands {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(120px, 0.65fr);

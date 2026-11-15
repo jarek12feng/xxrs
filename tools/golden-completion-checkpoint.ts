@@ -1,3 +1,4 @@
+import { prepareRealmAction } from "./realm-preparation";
 import { teachingSolution } from "../src/golden-story/teaching";
 import {chooseThunderMove} from "./nascent-thunder-policy";
 /** Public-command journey evidence. No realm, progress or resource fixture edits. */
@@ -12,6 +13,7 @@ export function goldenCompletionPlayer(initial:State) {
  let state=structuredClone(initial),serial=0;
  const checkpoints:Record<string,State>={};
  const send=(intent:Intent)=>{
+  prepareRealmAction(()=>state,send,intent);
   let id: string;
   do { id=`completion-${++serial}-${state.month}`; } while(state.seen.includes(id));
   const command={...intent,id};

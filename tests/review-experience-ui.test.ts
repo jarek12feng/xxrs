@@ -100,6 +100,8 @@ it("准备现场显示三段征象，动作后才改变丹流阶段", async () =
 });
 it("正式礼只显示保存来客，护渡按两处险段更换现场与舟、护持、路标", async () => {
   const { host, state, click } = mount("nascent");
+  state.value.stones += 24000;
+  await nextTick();
   await click("庭前礼案与来客");
   await click("稳固半年");
   await click("正式观礼，谢绝新职务");

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { monthlyWorkIncome, monthlyGatherIncome } from "./preparation-rates";
 import {cultivationQuote} from "./qi-cultivation/rules";
@@ -144,6 +145,8 @@ import {
 } from "./core";
 import { luchiView } from "./characters";
 import WorldPanel from "./WorldPanel.vue";
+import { correspondenceHighlights } from "./correspondence/digest";
+const importantLetters = computed(() => game.value ? correspondenceHighlights(game.value).length : 0);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
 import SavePanel from "./SavePanel.vue";
@@ -185,6 +188,7 @@ let actionOrigin: HTMLElement | null = null;
 async function closeReceipt() {
   combatFeedback.value = null;
   const returnPanel = receipt.value?.returnTo;
+  const returnToStory = receipt.value?.returnToStory;
   const returnToPerson = !!returnPanel || receipt.value?.ritual === "duel";
   receiptExpanded.value = false;
   receipt.value = null;
@@ -195,8 +199,12 @@ async function closeReceipt() {
     (returnPanel !== "relationship" || game.value?.social.met) &&
     !game.value?.pending &&
     !game.value?.social.scene
-  )
-    dialog.value = returnPanel;
+  ) {
+    if (returnPanel === "world" && returnToStory) {
+      view.value = "story";
+      dialog.value = "";
+    } else dialog.value = returnPanel;
+  }
   await nextTick();
   if (modal.value)
     document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
@@ -1026,7 +1034,7 @@ onUnmounted(() => {
     <main v-else-if="ready && (creating || !game)" class="creation">
       <div class="creation-art">
         <img class="creation-landscape" src="/art/scene2d/ferry.png" alt="渡舟停在听松山下，灯火照亮入山石阶" />
-        <img class="creation-traveler" src="/art/hero-male/qi-idle.webp" alt="即将启程的少年修士" />
+        <img class="creation-traveler" src="/art/hero-v2/qi-idle.webp" alt="即将启程的少年修士" />
         <div class="art-copy">
           <span class="eyebrow">炼气篇 / 初入仙途</span>
           <h1>初入听松山</h1>
@@ -1142,6 +1150,7 @@ onUnmounted(() => {
             />
             <PracticeStage
               :key="practiceSerial"
+              :retreat="practice === 'cultivate' ? receipt?.retreat : undefined"
               :gender="game.social.gender"
               :realm="game.realm"
               :location="currentScene.name"
@@ -1427,7 +1436,7 @@ onUnmounted(() => {
         ><button @click="openPanel('world')">地图 <kbd>M</kbd></button
         ><button @click="openPanel('journal')">见闻 <kbd>J</kbd></button
         ><button @click="openPanel('relationship')">人物关系</button>
-        <button @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · ${unreadLetters}` : '' }}</button>
+        <button @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事${importantLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
       </nav>
       <span class="hud-save" role="status">{{ saved }}</span>
@@ -1536,7 +1545,7 @@ onUnmounted(() => {
             </div>
             <div
               v-for="(value, label) in {
-                灵石: game.stones,
+                灵石: formatStones(game.stones),
                 灵草: game.herbs,
                 筑基丹: game.pills,
                 根基: game.foundation,
@@ -1783,7 +1792,7 @@ onUnmounted(() => {
       <template v-else-if="event && game && !titleScreen">
         <template v-if="game.pending?.kind==='relic' && !game.qiJourney.cultivation.relic">
           <CultivationScene v-if="game.qiJourney.cultivation.work" :game="game" :busy="ui.busy" @act="act" />
-          <section v-else class="relic-seal-entry"><h2 id="modal-title">青石遗府 · 封丹石台</h2><p>丹匣被六重封纹托在石台上。走到这里还不算取得丹药；须稳住阵压、剥离封纹，才能保住这枚孤丹。</p><p>{{game.qiJourney.cultivation.last}}</p><p>{{cultivationQuote(game,'cultivation:relic').error}}</p><button :disabled="ui.busy||!!cultivationQuote(game,'cultivation:relic').error" @click="act({type:'qiJourney',action:'cultivation:relic'})">屏息入阵 · 亲手解开封丹阵</button><button :disabled="ui.busy" @click="act({type:'qiJourney',action:'cultivation:withdraw'})">退出遗府 · 丹药未取，可独自再来</button></section>
+          <section v-else class="relic-seal-entry"><h2 id="modal-title">青石遗府 · 封丹石台</h2><p>丹匣被六重封纹托在石台上。走到这里还不算取得丹药；须稳住阵压、剥离封纹，才能保住这枚孤丹。</p><p>{{cultivationQuote(game,'cultivation:relic').error}}</p><button :disabled="ui.busy||!!cultivationQuote(game,'cultivation:relic').error" @click="act({type:'qiJourney',action:'cultivation:relic'})">屏息入阵 · 亲手解开封丹阵</button><button :disabled="ui.busy" @click="act({type:'qiJourney',action:'cultivation:withdraw'})">退出遗府 · 丹药未取，可独自再来</button></section>
         </template>
         <EventScene v-else
           :image="eventScene || '/scenes/mist-path.jpg'"
@@ -1910,7 +1919,7 @@ onUnmounted(() => {
           </p>
           <div class="probability">{{ details?.chance }}<small>%</small></div>
           <p class="muted">
-            直接叩关的基础把握；进入三段行功后，以实际紊乱结算，稳住三段可达 100%
+            当前准备的基础把握；三段行功零紊乱保留当前把握，强推留下的紊乱会降低最终成功率。
           </p>
           <div class="break-details">
             <span v-for="p in details?.parts" :key="p.label"

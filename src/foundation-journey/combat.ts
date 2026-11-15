@@ -1,3 +1,6 @@
+import { activeCombatScale } from "../combat";
+import { foundationArtContext, foundationArtError } from "./combat-arts";
+import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
 import { hasSteady } from "./growth-state";
 import { realmPressure } from "../realm-pressure";
@@ -35,24 +38,24 @@ export function foundationBattleReadiness(
   };
 }
 export function foundationPower(s: State) {
-  const base = readiness(s),
+  const unit = activeCombatScale(s), base = readiness(s),
     tier = Math.floor(s.foundationJourney.cultivation / 100),
     route = qiRoutePower(s);
   return {
-    hp: base.hp + tier * 4 + route.hp,
-    damage: base.damage + tier + route.damage,
+    hp: base.hp + (tier * 4 + route.hp) * unit,
+    damage: base.damage + (tier + route.damage) * unit,
     armor:
       base.armor +
-      Math.floor(tier / 2) +
+      (Math.floor(tier / 2) +
       (hasSteady(s.foundationJourney) ? 2 : 0) +
       (s.foundationJourney.duel?.aid ? 2 : 0) +
-      route.armor,
+      route.armor) * unit,
   };
 }
-export function foundationExchange(s: State, move: Move) {
+export function foundationExchange(s: State, move: Move, art?: CombatArt) {
   const q = s.foundationJourney,
     d = q.duel;
-  if (!d) return null;
+  if (!d || foundationArtError(s, move, art)) return null;
   const power = foundationPower(s);
   const trained =
     q.inheritance !== "none" &&
@@ -72,8 +75,11 @@ export function foundationExchange(s: State, move: Move) {
       effects: ["inheritance"],
       note: "沉井传承生效：伤害 +4、承伤 −2。",
     });
-  if (d.ruleset === 2)
-    adjustments.push({ phase: "exchange", ...tacticalAdjustment(s, move) });
+  if (d.ruleset === 2) {
+    const tactic = tacticalAdjustment(s, move);
+    if (art) tactic.note = tactic.note.replace("有草时仍可回春", "本式不叠加基础回春");
+    adjustments.push({ phase: "exchange", ...tactic });
+  }
   if (preparation.cooperation)
     adjustments.push({
       phase: "exchange",
@@ -84,6 +90,7 @@ export function foundationExchange(s: State, move: Move) {
     });
   return tacticalPreview(s, {
     move: move,
+    art: art ? { id: art, context: foundationArtContext(s)! } : undefined,
     encounter:
       d.ruleset === 2
         ? {

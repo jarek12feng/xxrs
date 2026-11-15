@@ -67,7 +67,7 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   }
   expect(host.querySelectorAll(".loop-job")).toHaveLength(3);
   expect(host.textContent).toContain("压力到 5 即失手");
-  expect(host.textContent).toContain("报酬 灵石 6 · 心得 +1");
+  expect(host.textContent).toContain("报酬 灵石 6 下品 · 心得 +1");
   expect(host.textContent).toContain("用途 ·");
   expect(host.textContent).toContain("小周天贯通");
   expect(host.textContent).toContain("盘缠");
@@ -92,7 +92,7 @@ it("接下活计后按步提示选择，下一步把压力与工时摆在同一�
   expect(host.textContent).toContain("桂枝八钱");
   expect(host.textContent).toContain("省一月 · 压力 +2");
   expect(host.textContent).toContain("垫付 灵石 1");
-  expect(host.textContent).toContain("走完得 灵石 6 · 心得 +1");
+  expect(host.textContent).toContain("走完得 灵石 6 下品 · 心得 +1");
   button("按前后文推断")!.click();
   await nextTick();
   expect(seen).toEqual([{ type: "shortLoop", action: "step:ledger:guess" }]);

@@ -95,7 +95,7 @@ it("foundation power includes cultivation tiers; injury does not invent damage p
   s.realm = 1;
   s.foundationJourney.cultivation = 400;
   const hurt = { ...s, injury: 2 };
-  expect(growthPower(hurt).hp).toBe(growthPower(s).hp - 10);
+  expect(growthPower(hurt).hp).toBe(growthPower(s).hp - 100);
   const lines = growthComparison(s, hurt).join();
   expect(lines).toContain("初始气势");
   expect(lines).not.toContain("伤害");
@@ -133,6 +133,7 @@ it("workshop previews include refinement and conditional engraving tradeoffs", (
   const s = ready();
   s.realm = 1;
   s.workshop.iron = 3;
+  s.stones=1000; s.materials={foundation:30,golden:0,nascent:0};
   const saved = structuredClone(s);
   const preview = growthPreview(s, { kind: "refine", id: "vial" });
   const after = dispatch(s, {
@@ -155,7 +156,7 @@ it("workshop previews include refinement and conditional engraving tradeoffs", (
     id: "vial",
     temper: "shell",
   });
-  expect(temper.lines.join()).toContain("守势承伤 −3、伤害 −1");
+  expect(temper.lines.join()).toContain("守势减轻承伤，伤害也略降；其他招式不变");
   expect(s).toEqual(saved);
 });
 it("fractional foundation training gains remain visible before a full point accrues", () => {

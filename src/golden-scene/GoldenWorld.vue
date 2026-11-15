@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { conclaveCalendar } from "../conclave/calendar";
+import { tournamentFoe } from "../conclave/tournament";
+import { rivals } from "../conclave/content";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, ref, watch, onMounted } from "vue";
 import type { State } from "../core";
-import { characterArt } from "../presentation/art";
+import { characterArt, heroArt } from "../presentation/art";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
+import type { CombatArt } from "../combat";
 import CombatField from "../scene2d/combat/CombatField.vue";
+import { opponentFlip } from "../scene2d/combat/facing";
 import {
   goldenCombat,
   goldenSnapshot,
@@ -17,12 +22,13 @@ import {
 const props = defineProps<{
   game: State;
   domain: GoldenDomain;
+  art?: CombatArt;
   focus?: string;
   busy?: boolean;
 }>();
 const emit = defineEmits<{ performed: []; select: [id: string] }>();
 const hero = computed(() =>
-  props.game.social.gender === "female" ? "hero-female" : "hero-male",
+  heroArt(props.game.social.gender, props.game.realm),
 );
 const combat = computed(() => goldenCombat(props.game, props.domain));
 const shore = computed(
@@ -30,6 +36,11 @@ const shore = computed(
     props.game.outerSea.location === "ferry" &&
     (props.domain === "sea" || props.game.conclave.location === "away"),
 );
+const arenaGuest = computed(() => {
+  const c=props.game.conclave;
+  if(conclaveCalendar(props.game).active)return tournamentFoe(c.tournament.edition,c.tournament.wins);
+  return c.wins>0 && c.wins<2 ? {...rivals[c.wins]!,index:c.wins} : null;
+});
 const court = computed(
   () => props.domain === "conclave" && props.game.conclave.location === "court",
 );
@@ -174,8 +185,15 @@ watch(
               treasure: 32,
               exit: 15,
             };
-        if (positions[value] !== undefined)
-          walk.walkTo({ x: positions[value]!, y: court.value ? 82 : 87 });
+        if (positions[value] !== undefined) {
+          // Walking direction and conversational gaze are different: stop facing the person.
+          const personX: Record<string, number> = { gu: 45, ye: 55, friends: 55, arena: 71 };
+          walk.walkTo(
+            { x: positions[value]!, y: court.value ? 82 : 87 },
+            undefined,
+            court.value ? personX[value] : undefined,
+          );
+        }
       }
     }
   },
@@ -240,12 +258,12 @@ onMounted(() => {
       </button>
     </div>
     <button
-      v-if="court && !combat && game.conclave.introduced && game.conclave.wins > 0 && game.conclave.wins < 3"
+      v-if="court && !combat && game.conclave.introduced && arenaGuest && arenaGuest.index !== 0 && arenaGuest.index !== 3"
       class="court-person waiting-rival" :disabled="busy"
-      :aria-label="game.conclave.wins === 1 ? '与纪闻霜交谈' : '与程砚舟交谈'"
+      :aria-label="`与${arenaGuest!.name}交谈`"
       :aria-pressed="focus === 'arena'" @click.stop="emit('select', 'arena')">
-      <img :src="rivalImages[game.conclave.wins]"
-        :alt="game.conclave.wins === 1 ? '纪闻霜候场' : '程砚舟候场'" />
+      <img :src="rivalImages[arenaGuest!.index]"
+        :alt="arenaGuest!.name + '候场'" />
     </button>
     <div
       v-if="
@@ -263,6 +281,7 @@ onMounted(() => {
       v-if="guardian && !guardian.array"
       class="waiting-guardian"
       src="/art/characters/golem.webp"
+      :style="{ transform: `scaleX(${opponentFlip('/art/characters/golem.webp')})` }"
       :alt="guardian.name + '守在阵前'"
     />
     <div
@@ -302,7 +321,7 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :snapshot="combat" :hero="hero" :hero-name="game.name" />
+    <CombatField :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" />
     <div
       v-if="cue"
       class="golden-caption"

@@ -149,3 +149,37 @@ it("changing duration is free and previews the selected years before starting", 
     app.unmount();
   }
 });
+
+it('opts into departure planning, updates forecast and sends only the reserved months', async () => {
+  const { auctionTravelFixture } = await import('../tools/auction-checkpoint');
+  const { dispatch } = await import('../src/core');
+  const { commitmentRetreatLimit } = await import('../src/correspondence/retreat-planning');
+  const source = auctionTravelFixture();
+  const s = dispatch(source, {type:'correspondence',action:{kind:'follow',letter:`auction:foundation:${source.treasures.auction!.number}`},id:'ui-follow'});
+  const before = structuredClone(s);
+  const commands: import('../src/core').Intent[] = [];
+  const host = document.createElement('div');
+  const app = createApp(CultivationOutlook, {game:s,automatic:true,onAct:(i:import('../src/core').Intent)=>commands.push(i)});
+  app.mount(host);
+  try {
+    const check = host.querySelector<HTMLInputElement>('.retreat-appointments input')!;
+    expect(check.checked).toBe(false);
+    const button = host.querySelector<HTMLButtonElement>('.retreat-start')!;
+    check.checked = true; check.dispatchEvent(new Event('change')); await nextTick();
+    const reserve = host.querySelector<HTMLSelectElement>('[aria-label="赴会整备余量"]')!;
+    reserve.value = '1'; reserve.dispatchEvent(new Event('change')); await nextTick();
+    const planned = commitmentRetreatLimit(s,1).months!;
+    expect(planned).toBeGreaterThan(0);
+    expect(button.disabled).toBe(false);
+    button.click();
+    expect(commands).toEqual([{type:'advance',activity:'cultivate',months:planned}]);
+    const result = dispatch(s,{...commands[0]!,id:'ui-retreat'});
+    expect(result.month-s.month).toBe(planned);
+    reserve.value = '6'; reserve.dispatchEvent(new Event('change')); await nextTick();
+    expect(button.disabled).toBe(true);
+    expect(host.textContent).toContain('已到预留的出关时间');
+    check.checked = false; check.dispatchEvent(new Event('change')); await nextTick();
+    expect(button.disabled).toBe(false);
+    expect(s).toEqual(before);
+  } finally { app.unmount(); }
+});

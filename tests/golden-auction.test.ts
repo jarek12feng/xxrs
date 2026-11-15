@@ -14,6 +14,7 @@ import { storyRoute } from "../src/wayfaring/story-routes";
 import { seaQuote } from "../src/outer-sea/rules";
 import { sceneOwner } from "../src/scene-activity";
 const start = goldenAuctionFixture();
+start.stones=60000;
 function act(s: State, i: Intent) {
   const n = dispatch(s, { ...i, id: `gold-${s.seen.length}-${s.month}` });
   expect(validState(n)).toBe(true);
@@ -74,7 +75,7 @@ it("同届目录持久，候会与落槌交付真实温养材料且不能竞价�
   s = migrateSave(s);
   expect(s.treasures.auction!.lots).toEqual(lots);
   s = act(s, { type: "treasure", action: { kind: "wait" } });
-  s = act(s, { type: "treasure", action: { kind: "budget", value: 200 } });
+  s = act(s, { type: "treasure", action: { kind: "budget", value: 20000 } });
   s = act(s, { type: "treasure", action: { kind: "enter" } });
   expect(seaQuote(s, { kind: "guildReturn" }).error).toBeTruthy();
   const before = {
@@ -182,7 +183,7 @@ it("金丹药物和研修札落槌后分别交付，心得满时拒绝出价且�
     // A controlled valid lot exercises reward settlement independently of pool sampling.
     s.treasures.auction!.lots[0].item = item;
     s = act(s, { type: "treasure", action: { kind: "wait" } });
-    s = act(s, { type: "treasure", action: { kind: "budget", value: 200 } });
+    s = act(s, { type: "treasure", action: { kind: "budget", value: 20000 } });
     s = act(s, { type: "treasure", action: { kind: "enter" } });
     if (item === "cultivationNotes") {
       const full = structuredClone(s);

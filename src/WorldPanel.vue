@@ -41,7 +41,8 @@ import {
 } from "./landmarks";
 import WorldAtlas from "./WorldAtlas.vue";
 import TravelMap from "./wayfaring/TravelMap.vue";
-import { destinations } from "./foundation-journey/content";
+import { sites } from "./wayfaring/routes";
+import { travelLocation } from "./wayfaring/rules";
 import { foundationGoal } from "./foundation-journey/progression";
 const selectedPlace = defineModel<Place>("selectedPlace", {
   default: "valley",
@@ -253,7 +254,7 @@ const mapImages = {
       </nav>
       <p class="atlas-objective">
         <template v-if="atlasMode === 'story'"
-          >主线现场 · {{ game.realm === 1 ? destinations[game.foundationJourney.location].name : landmarkLabel(current.title) }}<br /><small>{{
+          >主线现场 · {{ game.realm === 1 ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br /><small>{{
             game.realm === 1 ? foundationGoal(game) : current.goal
           }}</small></template
         >

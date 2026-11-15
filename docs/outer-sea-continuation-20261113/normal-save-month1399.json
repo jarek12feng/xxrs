@@ -1,0 +1,2019 @@
+{
+  "version": 62,
+  "aptitude": "sturdy",
+  "root": 8,
+  "wisdom": 4,
+  "sense": 15,
+  "study": 4,
+  "ward": true,
+  "memories": {
+    "letter": true,
+    "visit": true,
+    "confided": true,
+    "support": "herbs",
+    "crossing": "sense"
+  },
+  "seed": 4201272817,
+  "name": "行远十三",
+  "path": "wood",
+  "life": 1,
+  "month": 1399,
+  "age": 1591,
+  "limit": 6000,
+  "realm": 2,
+  "qi": 0,
+  "stones": 21,
+  "herbs": 6,
+  "pills": 0,
+  "foundation": 14,
+  "mastery": 4,
+  "injury": 0,
+  "legacy": 0,
+  "earned": 0,
+  "status": "alive",
+  "pending": null,
+  "story": {
+    "stage": "resolved",
+    "trust": 3,
+    "choice": "self",
+    "luchi": "companion",
+    "deadline": 120
+  },
+  "crafted": 0,
+  "inherited": "none",
+  "unlocked": [],
+  "result": "独剑入云：你以孤丹叩开天关，记下护脉丹诀。陆迟留下家书，决定先回乡陪母亲过冬；你答应将来替他寻访父亲的下落。",
+  "log": [
+    {
+      "month": 1399,
+      "kind": "major",
+      "text": "你用澄息篇补全原主修的金丹运转：伤害 +3，保留原招式；吐纳效率提高。"
+    },
+    {
+      "month": 1399,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1398,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1397,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1396,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1395,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1394,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1393,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1392,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1391,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1390,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1389,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1388,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "内府观潮记录已取回，第二件机缘的封印也已解开。修行 +45；镇潮印与澄息篇均归你参悟。顾沧遥依公开潮图修好旧堤，叶问苓将你的勘路记入两宗往来册。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "削去气势 89，承受 0。剑经抢攻，伤害 +8，未击倒时承伤 +2。阵核暴露，阵势转急，承伤 +2。借上合稳守蓄势，反击伤害 +10。追风连剑：两道剑光追入空隙，收势更迟。护身诀护住收剑空门，承伤−3。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "削去气势 49，承受 11。阵核暴露，阵势转急，承伤 +2。沿上合辨出的阵路，伤害 +6、承伤 −2。稳守：伤害 −4、承伤 −4；下合反击 +10。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "削去气势 44，承受 15。探阵：本合伤害 −3；下合伤害 +6、承伤 −2。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "削去气势 91，承受 19。剑经抢攻，伤害 +8，未击倒时承伤 +2。借上合稳守蓄势，反击伤害 +10。追风连剑：两道剑光追入空隙，收势更迟。护身诀护住收剑空门，承伤−3。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "削去气势 12，承受 1。稳守：伤害 −4、承伤 −4；下合反击 +10。镇潮定流：印底定住阵流，潮压沿印纹沉入地面；本合几无攻势。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "内府守枢石卫 · 金丹前期。最多十六合；内府气势耗尽会陨落；超时尚有气势则伤退，主动撤回不加伤。"
+    },
+    {
+      "month": 1387,
+      "kind": "major",
+      "text": "你再次踏上退潮石道，已知的外府不必重打。内府守枢石卫在断桥后起身，先守横扫、趁回身反击，再辨阵眼。"
+    },
+    {
+      "month": 1387,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1386,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1385,
+      "kind": "major",
+      "text": "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。"
+    },
+    {
+      "month": 1385,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1384,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1384,
+      "text": "金丹修行 +1（60/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1384,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1383,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1383,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1382,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1382,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1381,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1381,
+      "text": "金丹修行 +1（59/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1381,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1380,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1380,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1379,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1379,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1378,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1378,
+      "text": "金丹修行 +1（58/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1378,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1377,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1377,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1376,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1376,
+      "text": "金丹修行 +1（57/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1376,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1375,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1375,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1374,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1374,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1373,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1373,
+      "text": "金丹修行 +1（56/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1373,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1372,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1372,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1371,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1371,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1370,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1370,
+      "text": "金丹修行 +1（55/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1370,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1369,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1369,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1368,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1368,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1367,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1367,
+      "text": "金丹修行 +1（54/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1367,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1366,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1366,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1365,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1365,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1364,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1364,
+      "text": "金丹修行 +1（53/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1364,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1363,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1363,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1362,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1362,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1361,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1361,
+      "text": "金丹修行 +1（52/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1361,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1360,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1360,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1359,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1359,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1358,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1358,
+      "text": "金丹修行 +1（51/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1358,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1357,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1357,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1356,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1356,
+      "text": "金丹修行 +1（50/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1356,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1355,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1355,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1354,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1354,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1353,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1353,
+      "text": "金丹修行 +1（49/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1353,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1352,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1352,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1351,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1351,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1350,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1350,
+      "text": "金丹修行 +1（48/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1350,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1349,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1349,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1348,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1348,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1347,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1347,
+      "text": "金丹修行 +1（47/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1347,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1346,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1346,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1345,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1345,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1344,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1344,
+      "text": "金丹修行 +1（46/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1344,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1343,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1343,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1342,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1342,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1341,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1341,
+      "text": "金丹修行 +1（45/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1341,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1340,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1340,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1339,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1339,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1338,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1338,
+      "text": "金丹修行 +1（44/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1338,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1337,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1337,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1336,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1336,
+      "text": "金丹修行 +1（43/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1336,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1335,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1335,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1334,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1334,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1333,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1333,
+      "text": "金丹修行 +1（42/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1333,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1332,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1332,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1331,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1331,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1330,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1330,
+      "text": "金丹修行 +1（41/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1330,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1329,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1329,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1328,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1328,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1327,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1327,
+      "text": "金丹修行 +1（40/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1327,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1326,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1326,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1325,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1325,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1324,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1324,
+      "text": "金丹修行 +1（39/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1324,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1323,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1323,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1322,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1322,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1321,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1321,
+      "text": "金丹修行 +1（38/299）。",
+      "kind": "story"
+    },
+    {
+      "month": 1321,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1320,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1320,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 1319,
+      "text": "吐纳：属性未变。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1319,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    }
+  ],
+  "seen": [
+    "28a13a69-b86d-4f2c-9287-95b67fb65319",
+    "01bbead2-1fd6-40c7-b67c-e474e49a53c8",
+    "92eb848c-5d37-4d9a-a648-5b434f4fa9dd",
+    "2b67b7c1-e6d1-4b37-bda6-b0a1f6a4e9c7",
+    "b53ba29c-035c-458f-825e-a8f6806d2f57",
+    "44049a7d-d95e-4da9-95ed-0aeab407c175",
+    "24974761-fe32-42c4-bd32-f822e8f1d770",
+    "38e95c35-8e46-43bd-862a-7d01d7bcd267",
+    "482858b8-2d0e-4c09-ba73-9a2d6d0f3cf6",
+    "e43c8173-7f3e-41e5-890e-87c8fb4df975",
+    "403c7428-cc7b-4aec-9ab3-8e1f539c9bb0",
+    "e473105a-6ac7-496d-8e49-4974b7224a4a",
+    "a03d00ce-f989-429b-8d72-efd9295029b6",
+    "d0edc662-6c38-4f9a-831a-193547381a49",
+    "33dd6c43-d396-4274-8fcf-a16f22930f22",
+    "dae4d382-a97f-4c5e-9ca0-764da96df2be",
+    "e218e7ee-7da9-44c4-a35c-2ef3bdbbccdc",
+    "6cbfd75a-5dfd-4600-bd17-36a17fffe233",
+    "23e419fa-29ef-40fb-bb7c-7a9c248611eb",
+    "14508512-b26e-4011-9465-e57459fa9c89",
+    "806a7400-99fc-44c0-a6af-397db016d772",
+    "828d9bb7-0c23-489b-932e-2011f2ea4438",
+    "23884eaa-e8ef-48ab-96b5-fa0252d6daec",
+    "93e0c9c3-95cb-4b8d-af44-24e35f33e8b4",
+    "cec85ee6-ccf0-4fa8-8987-bddaa47674aa",
+    "4094451c-b294-4cae-8b86-6a9c817e7c74",
+    "ac66c0f1-ee78-452b-b126-ff5691fa187f",
+    "b0ebf5b0-da67-4df2-8d16-bd1051e86f3d",
+    "d6a1642e-db57-47fe-b604-3f707d6b0539",
+    "fd3cbbae-81f4-4844-b183-d429eb383b84",
+    "26347f5c-2a65-4711-863d-8f01c51c590f",
+    "9eb0cc75-b119-4f64-b4c8-177e28c8cced",
+    "f17bdfdc-df69-407f-b4f4-06f91cf7e599",
+    "64078d7a-6e20-42ea-986c-848ae2a2c0e6",
+    "bb8d2592-93b5-4af4-b03b-e2d6670ca5f0",
+    "379aaa7a-efc6-40f2-ab8d-ea881b1b9e67",
+    "83bf68e2-fee3-4da8-81ff-b29e4e312ca2",
+    "cd9f3ade-b2cf-40fb-84ac-58ccb6452b25",
+    "61df5422-54cb-4493-ae42-d47362e43dd0",
+    "fbe04a39-843a-48d1-8866-405ebb5f57cc",
+    "633b2fc4-507c-4309-8840-8b65a4f5db5e",
+    "801f1320-e273-4b1e-b218-bc46a56c06bc",
+    "815bd92d-ed2a-4f5f-92dc-1ea26fa2b0ca",
+    "a31038ce-f8dd-4fd8-a2ee-454a8b7f8353",
+    "b372971b-3993-42ab-a70f-17e451267dd2",
+    "a077c814-d897-496c-8c3f-53cad65ad55a",
+    "54cdfe21-e10b-468c-a50a-404082a35a01",
+    "623dab77-1ee9-4aa6-8385-c9136e6ff2d2",
+    "defa7422-19af-4f92-b4dd-9a03f45d3f35",
+    "c0f84e1d-e8de-48c2-a60c-c6e508f293f7",
+    "75d59910-3f0f-4c60-9b58-8101dfd20dab",
+    "58b61a5f-e58a-4b21-8b20-1f8fcb123894",
+    "11dda4a6-5861-455c-ab77-a6ee77b931e4",
+    "b3ebb2a6-ae75-41b6-bc55-7e04ba6ac770",
+    "a8a20fa3-39d9-4a80-a06d-750f2a06f850",
+    "cf2f5180-86bf-47f6-9f58-558fb6bfa7f7",
+    "7d001440-213a-486c-9574-79df4aed60b8",
+    "be7bad8f-46fa-46a9-a543-4c798385b5ca",
+    "8ef0d227-58a6-4d34-9130-6423dff36002",
+    "5ca8a1b1-ced2-4873-aef8-0941e313654a",
+    "133e7417-5021-47e8-8fd0-01a5f557ff4e",
+    "1eaa041a-3763-4028-a10f-f573b0451ced",
+    "0e9d03c6-2b50-4273-a553-a97a11222755",
+    "cd633f84-3952-46a5-a48b-22daf0ea7dce",
+    "236ea706-5728-42f6-924f-374970e4d5b5",
+    "64aac990-8ac9-4b99-ada2-3cf257002d7f",
+    "d94136c2-7b09-49e9-b157-17eaaeba9d19",
+    "fe682738-3b11-4fa5-b420-ef01a2b3bead",
+    "39c64f52-3fef-40ea-b351-c5d4a97d1222",
+    "719ecf30-5a8c-424e-8fac-6b563c41f6cc",
+    "d3a701c9-bcf5-432f-9ec8-4677b55daebd",
+    "52d10a59-bf09-4033-b1be-908a07d236bf",
+    "f4de679b-a01d-49e7-bc8c-e2bbbf28c847",
+    "ab4febd6-124c-4c00-a7a8-fd85d29810de",
+    "671e6ca9-357d-4a99-a553-59a5073468af",
+    "ab0ecefc-1d54-442f-85ed-ac9cd2deefd6",
+    "e744deb2-371d-4d5b-9929-6ee84fe1eeaa",
+    "d2db2642-b593-4f8c-8112-6cca09533cf5",
+    "f3e95545-44fd-4a62-878a-b6b5866c006f",
+    "2dabf7e1-4722-48f1-9266-70082425401c",
+    "c87ab9a3-434c-4528-a99f-07b9821f0098",
+    "1dfe7eb6-2a93-4411-bdc3-a26a9b9e32c7",
+    "666ccfd9-311b-4302-9c98-a15d6fe5628a",
+    "65f83dca-9285-440b-af17-ab68835c292a",
+    "ee5fec1b-18a5-46af-908b-06da165c756f",
+    "a20a7576-09e5-47d9-8827-d0c2993d3d4c",
+    "f1eab44d-05bd-43b4-aeb4-61213a8a3bb4",
+    "0a4b1a84-930f-432c-9162-7b5802d984ff",
+    "805d4b40-f477-4fcf-9fbb-24747c1d6a0f",
+    "df5d5413-759f-4dab-8af9-2a57442b277f",
+    "a6b575ea-e521-4fb2-af7b-fdf0fe1298c7",
+    "440a747f-01a3-4e00-897e-1bfbe91fb51d",
+    "c50f2e61-90b2-48b6-a75a-c40ddd4e00ad",
+    "d34daba0-93a8-4c82-ad0c-5c5fc8235345",
+    "44e6b670-a57c-4f69-bf11-8435c49870aa",
+    "41914de6-64ef-493a-a32a-fea3bed0916c",
+    "1f0813dc-367d-45d1-81cd-be1da2c68492",
+    "d54b2577-9e5b-492b-9db5-2661683de80e",
+    "18694af5-4c9c-4651-ac3a-d03ef5d35d5c",
+    "be9d5484-4589-4c00-a71c-1a798a52c0fe",
+    "0e5538dc-0171-424f-af05-3f027b37e0ea",
+    "b5033c1c-214c-4e96-824f-d4b8fa8a5b14",
+    "8f9c49f3-d7f8-407d-8a88-fa9b5cc84928",
+    "21defa45-c639-4959-a3cc-b4cd6faa2659",
+    "5f6cd2a9-df98-4e5e-8809-f4794ee0b3ec",
+    "7b475c08-99cf-4daa-b728-519ab745faf2",
+    "cf8e0e24-aa96-4ce5-8ac3-c22b98b5bc0b",
+    "568a336a-2e1f-4b71-9e9e-1c9ab74fa173",
+    "2315acc4-2856-4b84-8440-52bafc86c2b4",
+    "e6f16e60-37ac-4766-8048-ee91d37dde83",
+    "af958dca-ff29-4e27-a575-6121a88fae94",
+    "86221455-8561-4d26-a6cc-806df0a2dd25",
+    "e40bbfdd-cd85-4ce8-b210-aabf221724d0",
+    "c2d31d09-7fbb-4e84-88eb-9bb01ee1263a",
+    "58d1d48f-dfc7-4c0b-8f75-132db2a89d46",
+    "c62b45cc-f7e4-4ffd-a303-f43c8d8aeae0",
+    "cf90bfbf-812b-4d37-863e-7987b06caae7",
+    "6b0cbb11-267c-4427-b09d-25cb1f6748b0",
+    "1faf2f9b-8e0b-4593-a79d-e7e6266e0db2",
+    "0b6ef7cc-e650-4303-951b-4871efe6cb59",
+    "0d5f9450-b041-44b7-a5b2-d545381e6249",
+    "fc307365-e1bf-42d0-9937-11a6636417d6",
+    "5c7f6f89-aaa7-4c8c-b903-b813da1432c5",
+    "38587a99-787b-4b8b-914b-0420558855e0",
+    "b46cf822-fc38-42ce-bc44-465d635c096e",
+    "68231098-cc4c-441f-b96c-ff3c86e2e939",
+    "e38ab8bc-3555-49b2-9006-4592644283dc",
+    "2eaed9e1-b162-4588-92f9-f0e20f7e7a6a",
+    "d130dde7-da99-40d3-882f-a8f0609d7661",
+    "9e72c80a-28fb-449f-9a08-b41356879e95",
+    "6a8eeaed-0e75-43f2-9374-d2f62e73c9d7",
+    "39cbe15d-d68b-476c-865d-c1ba2c53330e",
+    "6ccb9c78-8ffd-406c-a6a0-9b1b709617e1",
+    "80c554a4-3831-4c7b-8e4a-5c4ac20067b9",
+    "a12277a7-9557-4f16-8831-edad0d0b3acf",
+    "8dffcf3a-16a5-4c85-9299-711182c81895",
+    "7d9d29f9-d58d-43e5-be1e-f578725a0df4",
+    "757b5522-554c-40ec-aac5-4d935bb1ea5b",
+    "13bb0840-737b-41a5-908d-b09bf5922fbf",
+    "756c4e94-3eb9-4198-abd0-c7def0137297",
+    "a4fca1d9-0b97-41fb-b83e-cc0cc9efa8d5",
+    "32c57384-85b1-4f2f-a376-671f73eb02de",
+    "b918404c-b577-464f-b1d9-9b188033d01e",
+    "8feffd38-49a8-4623-9fd1-4eedbe953820",
+    "c398e9b7-6af8-47ad-a439-0d23f7b1af61",
+    "b2e328d4-417a-48cd-9c42-788c290ab5f8",
+    "5a40edd0-0c00-47b4-a5dd-93d8be8090b1",
+    "7ad1981e-8059-45fb-9615-a54425eac9ed",
+    "0b26cba9-7401-4be6-a7e5-b4aca0729d05",
+    "08891664-34ee-4bab-bb93-64eab01ab878",
+    "e650dd0f-ea6b-4400-8856-d599b97a92b6",
+    "bf5cab1d-eca6-4307-b3c5-a37a39fe3b92",
+    "2b1bc83d-4333-4bda-9f2d-96c1e2d34afd",
+    "b1597d76-3f8f-4165-b90d-0b353501f28f",
+    "116aeb91-a447-40c6-9a19-97e84f1c54d9",
+    "b28d2627-6919-480a-9ea1-e1a5730fcc22",
+    "a5ddd670-612d-475f-80c2-dd96f6f7606c",
+    "5d2616f7-b08f-4b15-86bf-8924c8f14f3b",
+    "3cd8ad27-0edf-44a4-bd2e-b8afe628025a",
+    "7543f53e-de0d-4fb3-828a-ce22a3a21bea",
+    "b95c2212-d2a5-4041-acd0-673f5b21302a",
+    "d382cc3a-114b-4e1c-bb12-638d6544e975",
+    "861b6ac4-abc7-4c31-a1a1-a0ff939265ad",
+    "ac172692-b1e1-49d9-9dc8-855ac21bc983",
+    "3b44290f-1a6d-488e-b4a4-1dcc3fec02a8",
+    "96ad8134-57f7-4bf2-8ce8-d65fedcc4b00",
+    "be35e038-7234-467d-bee7-156b6933c3c3",
+    "1ff79cdd-0190-47ce-a85a-fd6b7b27d7ce",
+    "3cca8adc-5e19-4503-a9b8-f79c324c257a",
+    "fcff6cba-566f-4c63-93e7-7577995b103e",
+    "a5bbe6be-ef4b-4454-becb-9d11c719dbc4",
+    "13832be6-25b9-4ec6-b11b-27af6d35669c",
+    "8e9cacab-f018-4f73-8361-0e70d06e438f",
+    "b9e8790e-2484-49e1-abfd-bc6520cbb4bc",
+    "775fff5e-fea2-47ed-a311-5d1ed1179922",
+    "98151a9d-db11-4f1c-bc27-b0e052261599",
+    "d90d1e36-a731-409e-97a5-c67df2832304",
+    "0b65e898-c1d6-40bd-9ec0-11f14d52f3de",
+    "4961f3e6-a50e-40b1-a59f-3010267975d7",
+    "fb271e94-7962-481e-82ee-65646a5a9332",
+    "624ee690-db1c-421c-a5c8-53559795d3f7",
+    "e16d0cc5-d725-48c0-a056-00a80235cede",
+    "1e7d8c21-e499-40f7-bd25-2fb399c491b3",
+    "23c1291a-0263-490d-8cf4-026966cfd985",
+    "38f4bb5c-c66c-4c32-91d0-49f6c103f2fa",
+    "c20d0d86-2449-4159-9ccf-3d5f53d05253",
+    "fcbe1c01-0214-4003-8b80-2191b07395d6",
+    "7f989036-7f2e-48cd-af4f-47bd4245d58d",
+    "0bdb0f03-d6dd-4ec3-922f-7940d460e8c7",
+    "2907f45c-6157-40db-b077-db3bbab46acd",
+    "7710400d-6017-40d4-8ba1-19751af8188d",
+    "8868ac50-fe48-401b-ba47-4c5e2afd6bad",
+    "738658c9-63b4-4a1d-b87e-e364b05c89e7",
+    "aba07055-e7a7-44ee-bd09-9a7ad0578c0a",
+    "72c7bca1-40d1-4dd6-aae9-7e45eae1edbc",
+    "2ead5e52-1da7-4e22-9174-9696168cd234",
+    "e9ba0938-0e34-4803-8702-74ad96b374c8",
+    "d7c9baf5-3eda-4c70-bb64-ba238fca19b1",
+    "70904e8d-db08-4924-bf28-7ba52ebe7431",
+    "53fb5fa6-9bd9-459f-9763-558b5cc9f79c",
+    "8f6e820b-1e1c-42ae-b81b-e8ce4260e728",
+    "6964b225-64ae-4d86-a2a7-9c33a28aa86f",
+    "7c6eed16-fa43-478f-908e-68523e8949f9",
+    "5746e6d3-929d-4b29-8d3b-60b80f294f2c",
+    "23c3b778-18b6-443a-ac4c-5ba84a356100",
+    "9342caa9-610f-44c0-a677-f8d7dd8d464a",
+    "26b5596f-921e-41c6-acbd-151a2f4258db",
+    "318dddbf-cda0-43a3-a240-9b9e9be388de",
+    "a5b5daba-9008-45b1-a4d1-6abe1e428760",
+    "d44856a9-e7d0-4af2-b411-799dcbd5721d",
+    "5bf6cdb1-0b45-4356-9ec4-bf07dfd581cf",
+    "1a291a70-3f23-44fe-9a92-42cf2a954c68",
+    "575e5231-aa98-4db3-8061-4d92f8847d18",
+    "1a7af043-d9a0-4ef5-85b6-dc3229db6061",
+    "e9b96016-7189-4a44-9525-77ee0926f73e",
+    "185010c2-3dc0-48aa-8628-e03da40ba857",
+    "456c3bc2-cc0c-4bb0-8a36-182bb50246e0",
+    "446d79ed-c908-49f7-a4d4-60c92ffa912d",
+    "b5420d1d-4845-4022-ad39-f3704c6cec7d",
+    "38082057-38e1-410c-953b-c5f0068735b3",
+    "2a0d8fc5-e87a-477f-a032-4123af5c59f4",
+    "59c34e66-fd73-4632-bb36-85be79691e45",
+    "383e9c9e-3c3d-4297-b0b0-9a250bb6a1b5",
+    "90ce5daa-2b1e-4a3d-bad4-e25e16da4530",
+    "f439b24f-c597-4049-a850-486bc8080271",
+    "360fd83c-2ac7-4d30-8b43-538f22d86517",
+    "93e3dcfd-5e7b-4cef-bb5c-aee788a75e71",
+    "fd4b6a3d-c3a5-4bf7-a863-073615cde8fd",
+    "35ce39d2-43eb-41b8-b500-3e42c9c98c13",
+    "aa3e2948-aabc-40b0-8647-2d00d90e4a87",
+    "c53cc067-de13-47fa-a3af-0e2e8c07b4a2",
+    "9a281168-8ce3-48c8-8e89-217dc873a635",
+    "a8047631-e8fe-4f00-9835-4bdcaa411ce3",
+    "03e5de57-5f54-48f9-aa61-31bafe0188c2",
+    "8a577880-4d8c-4842-90b4-3b275d0f4d73",
+    "e344a970-e4db-4d18-b3db-eb04429203cb",
+    "ea5d229f-96e3-411d-b908-cfb1505d76c3",
+    "f96d56cc-988b-45fe-ab33-6f5b84064073",
+    "ed565142-9ac5-4a27-bcd1-6691480a98aa",
+    "0fc715cd-90be-4887-9547-00ea711380c0",
+    "47159d0d-67e4-4f2e-8803-368bfbd0b3d1",
+    "b8ab64d8-ca0c-48cb-b386-cbcb1795988c",
+    "2641f329-4923-4a31-922c-7e7aac9735f2",
+    "28514464-09de-43b7-9d78-83c5bda8ad05",
+    "829c58e5-ffe2-4891-aff1-af44dc7dac34",
+    "1f396946-93ab-4855-835c-86741432faea",
+    "8cb8ded8-2f40-456c-b187-c65a80a206ed",
+    "6ec533ae-af59-40f3-b031-623a4d360083",
+    "a39db775-99dc-4aec-ab9c-891e1809177a",
+    "064ea90e-e5ed-4a22-aad5-054691c35a03",
+    "a429f38d-be16-4274-bf94-e65093e6d28b",
+    "a5159ded-0bcd-40f7-af21-f97425000287",
+    "588f2858-7535-40ac-bddd-f0060f0996f8",
+    "c6bffb2a-841d-4522-b60f-e4d0aaa1db40",
+    "f4e62925-8153-43dc-af65-28de9cb99ced",
+    "3c910cf4-87f7-4ea8-ac8b-4bc5c8b97589",
+    "8129df91-ae3e-4816-9024-c38cb4b85b9f",
+    "eb6d41cd-feca-4f41-92a7-ffff999b3720",
+    "e5dca570-9c27-4ef8-91d8-ef3397fa1add",
+    "c66facaa-6e72-4ab1-bb89-db85cbd17be5",
+    "8a9ed1db-904a-470c-addf-e93ccb163918",
+    "0914565e-ca49-45ea-aa61-8b0c18671c80",
+    "647a7ce0-1beb-4205-a2ba-e2bc4cd1c788",
+    "523100a2-8702-4840-a3ae-2c54e74d74af",
+    "4a9971a6-322f-4060-8dad-f7b7890633ef",
+    "740b6981-8f5f-4723-83c3-432ce88b1ae3",
+    "d16b70bc-058e-4a5c-91e0-d6ac624cba27",
+    "989d4571-9a41-43c0-b20d-2ca092226dc5",
+    "669d0e8d-06bc-445b-9c54-6b1b5e3bd0ac",
+    "9abe05c7-1afd-4c86-a0a2-a70d320e1e78",
+    "e7f86ff8-d2c2-46ce-941c-77196ecadd56",
+    "5aaad87e-0bef-4082-8268-760de25195dc",
+    "d4fb20f1-e0b5-434f-957f-00310d29c6c2",
+    "447003b8-765f-475b-87f6-4fb7ce728682",
+    "4d6c8f70-aeba-4ebb-9359-8f8ccf00283e",
+    "e156ec0d-0e0f-4c4a-b87a-2209b0b4f670",
+    "ee37d729-1bf2-4384-9eed-f77f03633bc0",
+    "85369d8a-8ef3-4c6f-93ef-27de7410c844",
+    "4ce54791-d4b0-4e3f-b4ce-2d85a1d86abf",
+    "7fab4418-e79c-4c81-9a5a-f1c5b0ef2979",
+    "dd8d4584-9373-4adb-a283-572b0444a64d",
+    "4d219dc4-b953-48a3-8d8e-c82d87aace96",
+    "d7c0ea79-1ace-407f-8f42-a210d1494c7a",
+    "473abd6b-3a63-4fdf-8d0c-6eaac359405c",
+    "0d1a4dba-fe96-4328-93b6-cfd88003e45b",
+    "7b6e1445-74ed-45cb-94cb-975059927101",
+    "d5c5144a-4971-4dcd-ae5e-1013645c167b",
+    "f9d8a3bb-8ed9-4924-bf3e-302915533426",
+    "e5b35448-462a-4546-a3e5-4c60ab6f9afd",
+    "64baaaff-c317-41ea-8a92-67204c4413d9",
+    "e90b9915-f7c6-4f84-b852-b6de0a762605",
+    "1a991d03-8626-4237-963d-a8a87638fb4e",
+    "ba4a765b-eab1-4b26-a2db-de92dea94a7e",
+    "f80a8a80-4b84-46e6-b6de-3b8336ab9fc5",
+    "8febd3f9-b2fe-4f87-9297-986ba35189cb",
+    "1a6ef856-9e30-41d1-a100-1f294004e377",
+    "65e24366-cfec-481f-bc2b-ae7e919c441e",
+    "71030b01-0eea-41f1-8491-3e8e62b06862",
+    "b7753f15-5cbf-4f2e-a48e-44df07e23021",
+    "18aeff72-ff5a-4abc-9799-410c9c015d63",
+    "f6a18eb0-7144-4cfc-951a-32c5d31169d8",
+    "f925d7cf-f574-4610-9bf5-520f42e40a8d",
+    "41b07532-972c-455d-9068-871250974a89",
+    "53aab8e8-dc01-4661-9ed1-a04a366aef62",
+    "a724a968-224f-4ac9-9063-702ea2c4d71d",
+    "a2c3925e-8a43-4daa-8081-e63be770cefe",
+    "de600f2a-c3a4-41f9-802f-fabc53fa229f",
+    "97f546e2-d88d-4c6f-b758-b7d25c88f2ec",
+    "2c4950ea-8520-4239-8684-837f7f4a97f4",
+    "61233eca-bb5a-4fa2-baf1-2306ef6a029d",
+    "03c951fe-292f-4c12-97a2-d4b838e9fea4",
+    "d2272848-6aec-48fa-9f8f-461a23c87d98",
+    "d3e4ac12-60d4-4672-bc32-852018e65602",
+    "a3f3fd3d-f657-4892-a4d6-32814b02bbe4",
+    "2d88bb11-e867-4990-8e11-8f98ce03619e",
+    "041d6d37-3b8f-4d8d-aa12-521ed0a23fc5",
+    "b62226a3-69cd-4c91-ac1b-48b05fb7ce45",
+    "432ef0a5-1763-42d3-8643-8facd46607ef",
+    "ed859122-ed07-4150-99ff-2c1fa3d63bb1",
+    "dadaf7c6-da4c-4dd4-945a-0f8406d92bb1",
+    "6c6e1006-d82f-4244-8a14-e6861feddfe5"
+  ],
+  "archive": null,
+  "death": null,
+  "spirit": {
+    "manual": "learned",
+    "jade": "none",
+    "trauma": 0,
+    "trial": null,
+    "last": "三月间，你将分念诀的残缺行文补成自己的行功次序。神识上限永久+6、神识+3、护神抗性+1。沉井主法的逆流如今有了落脚处；此法随你继续修行，不占主修或辅修槽。"
+  },
+  "goldenStory": {
+    "reunion": {
+      "stage": "none",
+      "approach": null,
+      "sharing": null,
+      "metAt": null,
+      "departedAt": null,
+      "mistakes": 0,
+      "last": ""
+    },
+    "practice": null,
+    "teachingPracticeResults": [],
+    "direction": "independent",
+    "observations": [
+      "gauge",
+      "flow"
+    ],
+    "duty": "survey",
+    "tideComplete": true,
+    "oldRecord": false,
+    "teachings": [],
+    "teachingSources": [],
+    "rubbings": [],
+    "companionLetters": [],
+    "companionGoldenAt": null,
+    "companionConfirmedAt": null,
+    "last": "一个潮期里，你把新旧刻度逐一对照，改正主流到达时刻；药船按新记号绕过急流。现在可以决定是否公开潮图，保留图纸也不撤销本次分工。"
+  },
+  "lizhao": {
+    "location": "away",
+    "route": "none",
+    "preparation": "none",
+    "outerCleared": false,
+    "cleared": false,
+    "recipeVerified": false,
+    "assay": {
+      "phase": "idle",
+      "mistakes": 0,
+      "tide": 0,
+      "separation": 0,
+      "strain": 0
+    },
+    "reagent": 0,
+    "allocation": "none",
+    "pursuit": "none",
+    "response": "none",
+    "recovery": false,
+    "duel": null,
+    "last": ""
+  },
+  "nascentSoul": {
+    "crossing": {
+      "focus": "none",
+      "seal": false,
+      "position": "near"
+    },
+    "covenant": {
+      "meeting": "none",
+      "form": "none",
+      "token": "none",
+      "promise": "none",
+      "witnesses": []
+    },
+    "thunder": {
+      "discovered": false,
+      "method": "none",
+      "practiced": false,
+      "battle": null,
+      "cleared": false,
+      "legacyCompleted": false,
+      "last": null
+    },
+    "trialWon": false,
+    "contactedAt": null,
+    "trial": null,
+    "commitments": {
+      "duty": "none",
+      "home": "none",
+      "promise": "none",
+      "companion": "none"
+    },
+    "ceremony": "none",
+    "marrowClaimed": false,
+    "marrow": 0,
+    "auxiliaryUsed": 0,
+    "pills": 0,
+    "reviewed": false,
+    "brews": 0,
+    "land": "none",
+    "protection": "none",
+    "strategy": "balanced",
+    "attempt": null,
+    "failures": 0,
+    "emerged": false,
+    "celebration": "none",
+    "guests": [],
+    "office": "none",
+    "ability": "none",
+    "last": ""
+  },
+  "ascension": null,
+  "friendJourney": {
+    "startedAt": null,
+    "suppliedAt": null,
+    "visitedAt": null,
+    "facts": []
+  },
+  "estateLife": {
+    "work": null,
+    "completed": {
+      "medicine": 0,
+      "escort": 1
+    },
+    "availableAt": {
+      "medicine": 0,
+      "escort": 235
+    },
+    "packing": true,
+    "last": "你按药庄现价买下灵草4，可用于现有丹方与行前整备。"
+  },
+  "shortLoops": {
+    "work": null,
+    "completed": {
+      "sort": 1
+    },
+    "availableAt": {
+      "sort": 59
+    },
+    "fatigue": 0,
+    "fatigueAt": 59,
+    "last": "潮药分拣入库，药铺按筐折价，把四份灵草并两枚灵石算作你的工钱。"
+  },
+  "tideSurvey": {
+    "edition": 0,
+    "finished": 0,
+    "outcome": "none"
+  },
+  "correspondence": {
+    "letters": [
+      {
+        "id": "pact:invitation",
+        "kind": "invitation",
+        "sender": "叶照",
+        "title": "照玄探府之约",
+        "body": "照玄旧府罡风未歇，贺崇为补脉法而来，我想看看府内阵纹。你若愿同行，咱们先说定：散财平分，独一份的传承，当面商议。你须修至筑基中期，再从药庄、雪线或古道取妥一路主材，方能抵住那里的罡风。不必赶日子，准备好了再来。",
+        "destination": "world",
+        "reliability": "personal",
+        "expires": null,
+        "received": 203,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "pact:accepted",
+        "kind": "reply",
+        "sender": "叶照",
+        "title": "照玄旧约已记下",
+        "body": "同行之约记下了。待你修为稳固、取材妥当，到照玄府外的石阶会合。若身上有伤，务必养好了再来；有别的事耽搁，捎句话便是。",
+        "destination": "world",
+        "reliability": "personal",
+        "expires": null,
+        "received": 595,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "pact:completed",
+        "kind": "news",
+        "sender": "照玄同行记录",
+        "title": "照玄一行已有结果",
+        "body": "你已经走出照玄险阵。此行未得独占传承，撤离险阵的经历仍在。分宝与旧怨以当时的决定为准。",
+        "destination": "world",
+        "reliability": "public",
+        "expires": null,
+        "received": 604,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "rescue:request",
+        "kind": "request",
+        "sender": "古道路站",
+        "title": "古道接应的消息",
+        "body": "古道险势阻住了归途，路站已接到求援。请先到路站问明内侧消息，带足补给，再作接应。切勿带伤贸然闯阵。",
+        "destination": "story",
+        "reliability": "personal",
+        "expires": null,
+        "received": 976,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "rescue:resolved",
+        "kind": "reply",
+        "sender": "古道路站",
+        "title": "接应已有回音",
+        "body": "内外接应已成，受困者已沿归路撤出。先前的求援信若还在路上，请见信的道友知悉，无须再为此奔走。",
+        "destination": "story",
+        "reliability": "personal",
+        "expires": null,
+        "received": 978,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "companion:4",
+        "kind": "news",
+        "sender": "苏婉宁",
+        "title": "出关报喜",
+        "body": "药路驿使送来苏婉宁的信，里面还夹着两封早年的短笺。“第一炉没成。散去灵元时，我手都在抖，好在根基保住了。养伤十年，再取药、修护阵，又是十年。这回出关，院里的树已高过屋檐——我结成金丹了。\n你若来，还是循旧信路。我在那段潮湿的药路上留了新记号，可别照着旧图走。还有，先别笑我：报喜这几句话，我写了三遍。”信末落着她出关的年月：第1195月。",
+        "destination": "relationship",
+        "reliability": "personal",
+        "expires": null,
+        "received": 1281,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "sea:ruins",
+        "kind": "opportunity",
+        "sender": "古渡同道",
+        "title": "退潮遗迹的潮图",
+        "body": "古渡商议过的潮路已经落在图上。退潮遗迹尚有未探之处；先在古渡准备行装，再沿潮路入府。潮图只指路，不能替你抵挡阵压。",
+        "destination": "world",
+        "reliability": "personal",
+        "expires": null,
+        "received": 1289,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "sea:ruins:outer-cleared",
+        "kind": "reply",
+        "sender": "外海行旅记录",
+        "title": "外府归途的记载",
+        "body": "外府石卫已过，第一次分取机缘尚未办妥。回古渡商议镇潮印与澄息篇的取舍，再考虑内府，不必急着返身入阵。",
+        "destination": "world",
+        "reliability": "public",
+        "expires": null,
+        "received": 1292,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "sea:ruins:outer-reward",
+        "kind": "reply",
+        "sender": "外海行旅记录",
+        "title": "内府尚待再探",
+        "body": "外府取宝已定，你先取了镇潮印。内府潮压更强，先兑现这份机缘、积累修行，再备行装续探。",
+        "destination": "world",
+        "reliability": "public",
+        "expires": null,
+        "received": 1292,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "conclave:notice:1898",
+        "kind": "notice",
+        "sender": "外海道友",
+        "title": "诸宗会期",
+        "body": "诸宗之会定在第1898月。赴会的信留在古渡，路上所需的时日请早作打算。错过正会仍可补试，不必为赶会勉强涉险。",
+        "destination": "story",
+        "reliability": "public",
+        "expires": null,
+        "received": 1298,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      },
+      {
+        "id": "sea:ruins:complete",
+        "kind": "reply",
+        "sender": "外海行旅记录",
+        "title": "退潮遗迹一行已毕",
+        "body": "两层遗迹均已走通，镇潮印与澄息篇的取得已有记录。后续温养与参悟仍须自己完成；旧潮图留作此行见闻，不再把这处旧机缘当作未取之宝。",
+        "destination": "world",
+        "reliability": "public",
+        "expires": null,
+        "received": 1387,
+        "read": false,
+        "followed": false,
+        "response": "none"
+      }
+    ]
+  },
+  "itemGrowth": {
+    "golden": {
+      "heard": false,
+      "blade": "none",
+      "proven": false,
+      "seal": false,
+      "pearl": false,
+      "duel": null,
+      "last": ""
+    },
+    "discovered": false,
+    "reinforced": false,
+    "ring": 0,
+    "collected": 0,
+    "ore": 0,
+    "packedOre": 0,
+    "reforged": {
+      "sword": false,
+      "vial": false
+    },
+    "trial": null,
+    "last": ""
+  },
+  "wayfaring": {
+    "passage": null,
+    "swordFlight": "none",
+    "trip": null,
+    "last": "你从晴川药庄沿陆路抵达听松行前居，全程 6 月。"
+  },
+  "conclave": {
+    "stage": 0,
+    "location": "away",
+    "introduced": false,
+    "preparation": "none",
+    "wins": 0,
+    "retryAt": 0,
+    "route": "none",
+    "supplies": false,
+    "depth": 0,
+    "attuned": false,
+    "method": "none",
+    "duel": null,
+    "victories": [],
+    "last": ""
+  },
+  "outerSea": {
+    "location": "ferry",
+    "met": true,
+    "pact": "share",
+    "prepared": false,
+    "cleared": 2,
+    "reward": "seal",
+    "seal": true,
+    "manual": true,
+    "attuned": true,
+    "method": "continue",
+    "cultivation": 105,
+    "notice": 1298,
+    "reminded": false,
+    "duel": null,
+    "last": "你用澄息篇补全原主修的金丹运转：伤害 +3，保留原招式；吐纳效率提高。"
+  },
+  "goldenCore": {
+    "medicine": 0,
+    "pills": 0,
+    "contestMedicine": false,
+    "champion": "none",
+    "havenCredit": false,
+    "guardCredit": false,
+    "site": "rented",
+    "guard": false,
+    "attempts": 1,
+    "lastChance": 100,
+    "lastRoll": 98,
+    "formedAt": 1281,
+    "farShore": true,
+    "expedition": "idle",
+    "route": "none",
+    "gathered": 1,
+    "duel": null,
+    "last": "你以丹元撑开护体灵光，穿过曾将筑基灵元吹散的云壁。无需借道他人的舟阵，独自踏上云外石台，带回一份高处勘路记录，获酬灵石 24。循石台看清海路后，可前往外海古渡寻找新的修行机缘。"
+  },
+  "sectContest": {
+    "stage": "unheard",
+    "source": "none",
+    "announced": 0,
+    "starts": 0,
+    "reminded": false,
+    "edition": 0,
+    "results": [],
+    "best": 0,
+    "claimed": 0,
+    "duel": null,
+    "last": ""
+  },
+  "treasures": {
+    "owned": {
+      "bell": 0,
+      "cord": 0,
+      "mirror": 0
+    },
+    "equipped": [],
+    "artifacts": [
+      "tideSeal"
+    ],
+    "goldenKnown": false,
+    "auction": null,
+    "auctionArchive": {
+      "market": null,
+      "foundation": null,
+      "golden": null
+    },
+    "nextMonth": 0,
+    "last": "镇潮印已出战。"
+  },
+  "secretPact": {
+    "trial": "complete",
+    "hazard": null,
+    "site": "away",
+    "pursuit": "none",
+    "pursuitPrepared": false,
+    "story": {
+      "identity": "none",
+      "scale": true,
+      "news": "none",
+      "letter": "none"
+    },
+    "stage": "resolved",
+    "preparation": "anchor",
+    "aggressor": "none",
+    "outcome": "yield",
+    "manual": false,
+    "settled": false,
+    "supplies": true,
+    "promisedMonth": 595,
+    "last": "贺崇托药队送来两份回春散：“旧伤正在调治。下次行路，莫省这点护身药。”补给已收下，此信不另占行程。"
+  },
+  "recognition": {
+    "innerMonth": null,
+    "office": 0,
+    "affiliation": "none",
+    "deferred": false,
+    "appointments": [],
+    "deeds": [],
+    "last": ""
+  },
+  "cultivationRemainder": 24,
+  "workshop": {
+    "iron": 0,
+    "ward": 0,
+    "temper": {
+      "sword": "plain",
+      "vial": "plain"
+    }
+  },
+  "qiJourney": {
+    "cultivation": {
+      "middle": true,
+      "relic": true,
+      "roots": 0,
+      "work": null,
+      "last": "六重封纹逐一熄灭，丹匣完好打开。你亲手护住了这枚孤丹，丹方和内府图也得以保存。现在可以决定丹药归属。"
+    },
+    "narrative": {
+      "initiation": {
+        "arrival": "sensed",
+        "admission": "deferred",
+        "witness": "none",
+        "practice": "passed",
+        "kit": "independent",
+        "last": "药工与药队把营救、辨药和试阵的酬劳合为下品灵石二十四枚，另交一只修补过的粗制储物袋。温蘅准你从可外传的基础抄本中选一册，药队日后有差事另行商议；此契不立宗籍，也不强迫你接下所有委托。袋中不能装活物，眼下只够收纳随身物资。你接过契纸，正式开始自筹修行。"
+      },
+      "motive": "kin",
+      "sectBriefed": false,
+      "homeReply": "none",
+      "location": "home",
+      "phase": "applied",
+      "method": "array",
+      "company": "together",
+      "retreatMarked": true,
+      "mixture": "balanced",
+      "notes": "shared",
+      "pursuit": "none",
+      "duel": null,
+      "last": "沿预留退路回到山下。准备、已处理药性与应用成果保留；用过的补给不退。"
+    },
+    "people": {
+      "scout": true,
+      "smith": true,
+      "beastLesson": true,
+      "constructLesson": true,
+      "scales": false,
+      "core": false,
+      "scoutReward": "money",
+      "smithReward": "money"
+    },
+    "preparations": [
+      {
+        "medicine": 0,
+        "sect": 0,
+        "wander": 3
+      },
+      {
+        "medicine": 3,
+        "sect": 0,
+        "wander": 0
+      }
+    ],
+    "trial": null,
+    "trialProgress": 3,
+    "gates": 2,
+    "node": 0,
+    "route": null,
+    "essence": false,
+    "vigor": 34,
+    "commissions": [],
+    "duel": null,
+    "last": "凝元晶髓炼入气海，圆满瓶颈已开。根基 +4；积累到 360 修为后，可持筑基丹叩关。"
+  },
+  "foundationJourney": {
+    "growth": {
+      "routes": {
+        "estate": {
+          "prepared": false,
+          "choice": "",
+          "processed": false,
+          "revisited": false
+        },
+        "snow": {
+          "prepared": true,
+          "choice": "careful",
+          "processed": true,
+          "revisited": false
+        },
+        "frontier": {
+          "prepared": false,
+          "choice": "",
+          "processed": false,
+          "revisited": false
+        }
+      },
+      "refined": true,
+      "steady": "mentor",
+      "steadyStudy": "none",
+      "rankGift": false
+    },
+    "heroine": {
+      "meeting": "strength",
+      "purpose": "longevity",
+      "route": "snow",
+      "map": "public",
+      "expedition": true,
+      "supplied": true
+    },
+    "epilogue": true,
+    "aftermath": {
+      "estate": false,
+      "snow": false,
+      "inn": false
+    },
+    "sharedMoment": false,
+    "cultivation": 600,
+    "location": "home",
+    "ferry": 4,
+    "inheritance": "blade",
+    "sister": "none",
+    "evidence": [],
+    "consent": false,
+    "ferryOutcome": "escort",
+    "sides": {
+      "estate": {
+        "step": 0,
+        "outcome": ""
+      },
+      "snow": {
+        "step": 1,
+        "outcome": ""
+      },
+      "inn": {
+        "step": 0,
+        "outcome": ""
+      }
+    },
+    "bond": "none",
+    "contact": "letters",
+    "whereabouts": "rescued",
+    "departedAt": 595,
+    "reunion": true,
+    "rescue": 4,
+    "target": "companion",
+    "oldFriend": false,
+    "board": {
+      "last": "",
+      "wins": [],
+      "losses": 0,
+      "best": {}
+    },
+    "won": [
+      "well",
+      "application",
+      "exit",
+      "deer",
+      "frontier",
+      "rescue",
+      "culmination"
+    ],
+    "duel": null,
+    "aid": false,
+    "condensation": true,
+    "last": "你从晴川药庄沿陆路抵达听松行前居，全程 6 月。"
+  },
+  "companionship": {
+    "stage": "unstarted",
+    "method": null,
+    "plan": null,
+    "last": ""
+  },
+  "growth": {
+    "training": {
+      "spring": 0,
+      "blade": 2,
+      "breath": 0,
+      "herb": 0,
+      "guard": 0,
+      "lantern": 0
+    },
+    "medicines": {
+      "healing": 3,
+      "clarity": 0,
+      "spirit": 0
+    },
+    "lastMedicineMonth": null
+  },
+  "journey": {
+    "learning": {
+      "book": true,
+      "relic": false
+    },
+    "branch": "none",
+    "rank": 0,
+    "contribution": 0,
+    "duties": 0,
+    "mentor": false,
+    "known": [
+      "blade",
+      "guard"
+    ],
+    "main": "blade",
+    "support": "guard",
+    "maps": {
+      "valley": 0,
+      "peak": 0,
+      "sea": 0
+    },
+    "approach": "none",
+    "settled": true,
+    "queue": [],
+    "relics": {
+      "vial": 1,
+      "sword": 0
+    },
+    "equipped": null,
+    "encounters": {
+      "peak": null,
+      "sea": null
+    }
+  },
+  "social": {
+    "gender": "male",
+    "origins": [],
+    "met": true,
+    "metMonth": 200,
+    "affection": 34,
+    "memories": [],
+    "answers": {
+      "meet": "bridge"
+    },
+    "bonded": false,
+    "scene": null,
+    "arena": {
+      "wins": 0,
+      "losses": 0,
+      "scouted": [],
+      "duel": null,
+      "last": "",
+      "invited": false
+    }
+  },
+  "adventure": {
+    "rescueChoice": "supplies",
+    "mist": {
+      "stage": "dormant",
+      "partner": "none",
+      "firstRoute": "none",
+      "garden": false,
+      "station": false,
+      "hazard": "none",
+      "vow": "none",
+      "insight": false,
+      "ward": false,
+      "attempts": 0,
+      "roll": 0,
+      "chance": 0,
+      "passed": false,
+      "lamp": false,
+      "settled": false,
+      "revisited": false,
+      "result": ""
+    },
+    "road": {
+      "solution": "sword",
+      "prepared": "sword",
+      "stage": "lookout",
+      "thanked": true,
+      "met": true,
+      "commission": true,
+      "map": true,
+      "obstacle": "mist",
+      "route": "none",
+      "ally": false,
+      "attempts": 0,
+      "roll": 0,
+      "chance": 0,
+      "passed": true,
+      "surveyed": true,
+      "result": "旅亭多了卸货的车辙。路簿上画着新开的宽路，另一页却只留着几行无法辨全的旧名字。 货车可走新道。旧刻痕已失，请见过原石的人来补录名字。 旅亭谢礼：灵石 +8。",
+      "discoveries": [],
+      "lastApproach": "direct"
+    },
+    "step": "done",
+    "clue": true,
+    "method": "ward",
+    "ready": true,
+    "attempts": 1,
+    "result": "温蘅收下带回的成株，先替渡口伤者敷药，再分出四株供你远行。药工答应来年回山补种，这一季药圃先空着。四株灵草先由温蘅代存，取得入道行装时交还。药队记下营救酬劳，回药坪议定求学与行装时交付。护体实践使根基 +2（上限 24）。药工留下旧航图，背面盖着同样的护路半印。“有人早年教妖修守这座阵，我只听过一个名字：陈渡。”陆迟把半印按在图上，没有追问。雾岭灵流非炼气之身能承受；要查这位修士的去向，得先筑基。温蘅请你回药坪谈求学：营救只是相识，愿入宗者还须引荐与拜师；愿作散修者可另议传法与报酬。你收下听松剑经，开始依诀修行；以后仍可学习其他功法。"
+  },
+  "expedition": {
+    "accepted": false,
+    "cleared": 0,
+    "attempts": 0,
+    "duel": null,
+    "last": "",
+    "effect": "none"
+  }
+}

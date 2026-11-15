@@ -1,7 +1,7 @@
 import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique } from "./techniques";
-import { previewArenaAction, resolveArenaAction } from "./combat";
-import { arenaContext } from "./combat/game";
+import { previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
+import { gameArtContext, gameArtError, gameArts, arenaContext } from "./combat/game";
 import {
   hasMainlineMeeting,
   mainlineRomanceReady,
@@ -90,6 +90,7 @@ export const rivals = [
   },
 ] as const;
 export interface Duel {
+  previous?: Move;
   opponent: number;
   turn: number;
   hp: number;
@@ -123,7 +124,7 @@ export type SocialCommand =
   | { id: string; type: "outing"; outing: Memory }
   | { id: string; type: "confess" }
   | { id: string; type: "arenaScout" | "arenaStart" | "arenaWithdraw" }
-  | { id: string; type: "arenaTurn"; stance: Stance }
+  | { id: string; type: "arenaTurn"; stance: Stance; art?: CombatArt }
   | { id: string; type: "choose"; instanceId: string; option: string };
 export const socialCommands = [
   "identity",
@@ -383,11 +384,19 @@ export function duelIntent(s: State): Stance | null {
     ? rivals[d.opponent].pattern[d.turn % rivals[d.opponent].pattern.length]
     : null;
 }
-export function turnPreview(s: State, stance: Stance) {
+export const arenaMove=(stance:Stance):Move=>stance==='break'?'strike':stance==='endure'?'guard':'discern';
+export const artStance=(move:Move):Stance=>move==='strike'?'break':move==='guard'?'endure':'discern';
+export function arenaArtContext(s:State){
+  const d=s.social.arena.duel;
+  return d ? gameArtContext(s,{previous:d.previous??'none',opponent:'human',tell:arenaMove(rivals[d.opponent]!.pattern[d.turn%rivals[d.opponent]!.pattern.length]!)}) : null;
+}
+export const arenaArts=(s:State)=>gameArts(arenaArtContext(s));
+export function turnPreview(s: State, stance: Stance, art?:CombatArt) {
   const d = s.social.arena.duel;
   if (!d) return null;
   const context = arenaContext(s, stance, rivals[d.opponent])!;
-  return previewArenaAction(context);
+  if(gameArtError(arenaArtContext(s),arenaMove(stance),art))return null;
+  return previewArenaAction({...context,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
 }
 function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
@@ -578,9 +587,9 @@ export function dispatchSocial(
     }
     case "arenaTurn": {
       const d = s.social.arena.duel;
-      if (!d || !Object.hasOwn(stances, c.stance)) return input;
+      if (!d || !Object.hasOwn(stances, c.stance) || gameArtError(arenaArtContext(s),arenaMove(c.stance),c.art)) return input;
       const result = resolveArenaAction(
-        arenaContext(s, c.stance, rivals[d.opponent])!,
+        {...arenaContext(s, c.stance, rivals[d.opponent])!,art:c.art?{id:c.art,context:arenaArtContext(s)!}:undefined},
         s.seed,
       );
       const { damage, incoming, healing } = result;
@@ -588,10 +597,11 @@ export function dispatchSocial(
       d.enemyHp = result.battle.enemy;
       d.hp = result.battle.hp;
       d.turn = result.battle.turn;
+      d.previous=arenaMove(c.stance);
       s.seed = result.seed;
       if (settleResources(s, {herbs:result.herbs}).error) return input;
       d.log.push(
-        `第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && incoming === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${damage}，自身气势 −${incoming}${healing ? `，调息 +${healing}${p.herbs ? "、灵草 −1" : ""}` : ""}。`,
+        `${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && incoming === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${damage}，自身气势 −${incoming}${healing ? `，调息 +${healing}${p.herbs ? "、灵草 −1" : ""}` : ""}。`,
       );
       if (result.outcome !== "ongoing" && !finishDuel(s, result.outcome === "win")) return input;
       return accept();
@@ -706,6 +716,7 @@ export function validSocial(s: State): boolean {
       s.status !== "alive" ||
       d.opponent !== a.wins ||
       !int(d.opponent, 2) ||
+      (d.previous!==undefined && !["guard","strike","discern"].includes(d.previous)) ||
       !int(d.turn, Number(s.version) >= 14 ? 5 : 2) ||
       !int(d.hp, d.maxHp) ||
       d.hp === 0 ||

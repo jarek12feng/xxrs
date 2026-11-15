@@ -28,7 +28,8 @@ const act = (
 ) => dispatch(s, { id, type: "goldenCore", action });
 function funded(s: State) {
   // Only resource-boundary tests use synthetic funds; route audit records real earnings separately.
-  s.stones += 200;
+  s.stones += 20000;
+  s.materials={foundation:100,golden:0,nascent:0};
   s.herbs += 40;
   s.workshop.ward += 4;
   return s;
@@ -87,7 +88,7 @@ describe("凝丹双路与突破", () => {
       const before = s;
       s = act(s, { kind: "farShore" });
       expect(s.goldenCore.farShore).toBe(true);
-      expect(s.stones - before.stones).toBe(24);
+      expect(s.stones - before.stones).toBe(240);
       expect(act(s, { kind: "farShore" }, "repeat")).toBe(s);
       expect(validState(s)).toBe(true);
       expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
@@ -125,7 +126,7 @@ describe("凝丹双路与突破", () => {
     const before = s.stones;
     contest({ kind: "reward", reward: "medicine" });
     expect(s.goldenCore.medicine).toBe(1);
-    expect(s.stones - before).toBe(24);
+    expect(s.stones - before).toBe(240);
     expect(s.goldenCore.champion).toBe("pending");
     contest({ kind: "leave" });
     s = act(s, { kind: "champion", reward: "haven" });

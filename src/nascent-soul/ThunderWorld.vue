@@ -4,6 +4,7 @@ import type { State } from "../core";
 import { characterArt, heroArt, heroBattlePose } from "../presentation/art";
 import TribulationWorld from "../scene2d/tribulation/TribulationWorld.vue";
 import type { TribulationPresentation } from "../scene2d/tribulation/presentation";
+import { phasedThunder } from "./thunder-phases";
 import { thunderSignal, thunderWaves } from "./thunder";
 const props = defineProps<{ game: State }>();
 const emit = defineEmits<{ performing: [value: boolean] }>();
@@ -29,13 +30,14 @@ const scene = computed<TribulationPresentation>(() => {
             b.kind === "practice"
               ? "引雷验法"
               : `第${b.wave + 1}重 · ${thunderWaves[b.wave]!.name}`,
+          form: phasedThunder(b) ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
           tell: thunderSignal(b).tell,
           hp: b.hp,
           maxHp: b.maxHp,
           pressure: b.enemy,
-          maxPressure: b.kind === "practice" ? 220 : thunderWaves[b.wave]!.hp,
+          maxPressure: b.maxEnemy ?? (b.kind === "practice" ? 220 : thunderWaves[b.wave]!.hp),
           color: colors[b.wave]!,
         }
       : null,

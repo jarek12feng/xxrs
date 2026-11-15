@@ -1,3 +1,5 @@
+import { realmPrice, materialError, type MaterialTier } from "../economy/realm";
+import { retailPrices } from "../economy";
 import { preservedHerbSaving } from "../item-growth/state";
 import { equipmentChangeError } from "../equipment";
 import type { State } from "../world";
@@ -53,7 +55,7 @@ export function planOrder(s: State, o: WorkshopOrder) {
     effect = products[p].hint;
     if(p==="foundation")effect += " 每炉另耗玉髓芝主药1株，温养丹液六个月。";
     if (p === "iron") {
-      stones = 8;
+      stones = retailPrices.iron;
       if (method !== "buy") reason = "玄铁料从坊市购入";
     } else if (p === "sword" || p === "vial") {
       const rank = s.journey.relics[p];
@@ -88,9 +90,7 @@ export function planOrder(s: State, o: WorkshopOrder) {
       herbs = method === "buy" ? 0 : cost.herbs;
       stones =
         method === "buy"
-          ? p === "ward"
-            ? 20
-            : p === "spirit" ? 48 : 12
+          ? p === "foundation" ? 12 : retailPrices[p]
           : cost.stones +
             (method === "commission"
               ? p === "foundation"
@@ -121,11 +121,20 @@ export function planOrder(s: State, o: WorkshopOrder) {
         reason = "炼气中期开始筹备护脉丹";
     }
   }
+  const materialTier: MaterialTier | undefined = "product" in o && o.product === "spirit" ? 2 : undefined;
+  const materialCount = materialTier && method !== "buy" ? herbs : 0;
+  if (materialTier) {
+    if (method !== "buy") stones = realmPrice(stones, materialTier);
+    herbs = 0;
+    reason ||= materialError(s, materialTier, materialCount);
+  }
+  if ("relic" in o || ("product" in o && (o.product === "sword" || o.product === "vial") && s.journey.relics[o.product] > 0)) stones = realmPrice(stones, 1);
   const saved = "product" in o ? Math.min(herbs, preservedHerbSaving(s.itemGrowth, o.product, method)) : 0;
   if (saved) { herbs -= saved; effect += ` 栖尘戒内层隔存药材，本炉节省灵草${saved}。`; }
   // Ordinary medicine can share a furnace at higher realms. Breakthrough and spirit medicines stay single-output.
   const quantity = "product" in o && method === "craft" && ["healing", "clarity"].includes(o.product)
     ? Math.min(4, Math.max(1, s.realm + 1)) : 1;
+  if (quantity > 1) { months = 0; effect += " 本境灵力可即时分炉炼成低阶药，不再耗用整月。"; }
   if (quantity > 1) effect += ` 灵力分炉，本炉产出${quantity}份；材料与炉火费用按整炉计。`;
-  return { name, effect, stones, herbs, iron, months, study, reason, quantity };
+  return { name, effect, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount };
 }

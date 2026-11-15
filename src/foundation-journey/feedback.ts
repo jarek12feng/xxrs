@@ -1,8 +1,10 @@
+import { combatArts, type CombatArt } from "../combat";
 import type { Intent, State } from "../world";
 import { foundationExchange, foundationPower } from "./combat";
 import { challenges } from "./content";
 
 export interface CombatFeedback {
+  art?: CombatArt;
   turn: number;
   foe: string;
   enemy: { before: number; after: number; max: number };
@@ -39,13 +41,14 @@ export function combatFeedback(
     after.foundationJourney.last === before.foundationJourney.last
   )
     return null;
-  const p = foundationExchange(before, intent.action.move)!;
+  const p = foundationExchange(before, intent.action.move, intent.action.art)!;
   const enemy = next?.enemy ?? (won ? 0 : Math.max(0, d.enemy - p.damage));
   const incoming = won ? 0 : Math.min(d.hp, p.incoming);
   const healing = won ? 0 : p.healing;
   const player =
     next?.hp ?? (won ? d.hp : Math.max(0, d.hp - incoming) + healing);
   const effects: string[] = [];
+  if (intent.action.art) effects.push(combatArts[intent.action.art].name);
   if (p.effects.includes("blade-counter")) effects.push("循隙反击");
   if (p.effects.includes("spring-guard") && !won) effects.push("固护减伤");
   if (p.effects.includes("array-discern")) effects.push("辨影破核");
@@ -53,10 +56,11 @@ export function combatFeedback(
   if (p.effects.includes("inheritance")) effects.push("沉井传承");
   if (healing) effects.push(`回春 +${healing}`);
   return {
+    art: intent.action.art,
     turn: d.turn + 1,
     foe: challenges[d.id].foe,
-    enemy: { before: d.enemy, after: enemy, max: challenges[d.id].hp },
-    player: { before: d.hp, after: player, max: foundationPower(before).hp },
+    enemy: { before: d.enemy, after: enemy, max: d.maxEnemy ?? challenges[d.id].hp },
+    player: { before: d.hp, after: player, max: d.maxHp ?? foundationPower(before).hp },
     damage: d.enemy - enemy,
     incoming,
     healing,

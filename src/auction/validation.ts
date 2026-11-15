@@ -40,16 +40,16 @@ export function validAuction(
             l.item as keyof typeof import("./catalog").goldenGoods,
           )) &&
       (a.venue !== "market" || l.item !== "mirror") &&
-      integer(l.opening, 100) &&
+      integer(l.opening, 1e9) &&
       l.opening > 0 &&
-      integer(l.step, 10) &&
+      integer(l.step, 1e9) &&
       l.step > 0 &&
-      integer(l.price, 200) &&
+      integer(l.price, 1e9) &&
       l.price >= l.opening - l.step &&
       (l.price - (l.opening - l.step)) % l.step === 0 &&
-      integer(l.rival, 150) &&
+      integer(l.rival, 1e9) &&
       l.rival >= l.opening &&
-      integer(l.paid, 200) &&
+      integer(l.paid, 1e9) &&
       ["waiting", "won", "passed"].includes(l.result) &&
       (i < a.index ? l.result !== "waiting" : l.result === "waiting") &&
       (l.result === "won"

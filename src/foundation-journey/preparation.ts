@@ -1,6 +1,19 @@
 import type { State } from "../world";
 import { retreatPlan } from "../retreat";
 import { challenges, rankIds } from "./content";
+import { maleMainline } from "./heroine";
+import { hasSteady } from "./growth-state";
+import { pactTrialComplete } from "../secret-pact/state";
+
+function mainlineTarget(s: State) {
+  const q = s.foundationJourney;
+  if (!q.growth.refined) return 200;
+  if (!pactTrialComplete(s.secretPact)) return 0;
+  if (q.cultivation < 400) return 400;
+  if (!hasSteady(q)) return 0;
+  if (!q.condensation) return 500;
+  return q.won.includes("culmination") ? 600 : 0;
+}
 export function journeyPreparation(s: State, board = false) {
   const q = s.foundationJourney;
   if (
@@ -32,13 +45,17 @@ export function journeyPreparation(s: State, board = false) {
     : q.ferry === 2
       ? challenges.exit.stage * 200
       : q.ferry >= 4
-        ? q.rescue < 3
-          ? 240
-          : q.rescue === 3
-            ? challenges.rescue.stage * 200
-            : !q.condensation
-              ? 600
-              : 0
+        ? !q.growth.refined
+          ? 200
+          : maleMainline(s)
+            ? mainlineTarget(s)
+            : q.rescue < 3
+              ? 240
+              : q.rescue === 3
+                ? challenges.rescue.stage * 200
+                : !q.condensation
+                  ? 600
+                  : 0
         : 0;
   const missing = Math.max(0, target - q.cultivation);
   const forecast = retreatPlan(s, "regular", target);

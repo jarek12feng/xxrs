@@ -1,3 +1,4 @@
+import { formatStones } from "../economy";
 import { getEquipment, type EquipmentId } from "../equipment";
 import { settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
@@ -46,7 +47,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
       months = 1;
     }
     if (a.kind === "refine") {
-      stones = 18;
+      stones = 180;
       iron = 1;
       months = 1;
     }
@@ -63,7 +64,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
     error ||= "先结束本场拍卖";
   error ||=
     s.stones < stones
-      ? `需要灵石 ${stones}，可劳作筹资或放弃竞拍`
+      ? `需要灵石 ${formatStones(stones)}，可劳作筹资或放弃竞拍`
       : s.workshop.iron < iron
         ? "需要玄铁料 1，可在炉房购买"
         : "";
@@ -103,7 +104,7 @@ export function runTreasure(
       }).error
     )
       return input;
-    t.last = `${treasures[a.item].name}${a.kind === "refine" ? "精炼完成" : "已收入储物袋"}，花费灵石 ${quote.stones}。装配后才生效。`;
+    t.last = `${treasures[a.item].name}${a.kind === "refine" ? "精炼完成" : "已收入储物袋"}，花费灵石 ${formatStones(quote.stones)}。装配后才生效。`;
   } else if (a.kind === "equip") {
     if (applyEquipmentChange(s, { kind: "equip", id: a.item }).error)
       return input;

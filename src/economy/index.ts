@@ -1,3 +1,6 @@
+export { retailPrices } from "./prices";
+import { formatStones } from "./stones";
+export { formatStones, splitStones, stoneValue, stoneUnits, stoneBalanceLimit, validStoneAmount, type StoneGrade } from "./stones";
 export type Resource =
   "stones" | "herbs" | "iron" | "ward" | "pills" | "healing" | "clarity" | "spirit" | "contribution";
 export type ResourceAmounts = Partial<Record<Resource, number>>;
@@ -66,7 +69,7 @@ export function quoteSettlement(
       continue;
     }
     const after = before - debit + credit;
-    if (before < debit) error ||= `需要${resourceNames[key]} ${debit}`;
+    if (before < debit) error ||= `需要${formatResourceAmount(key, debit)}`;
     if (!Number.isSafeInteger(after) || after > 1e9)
       error ||= "资源超过可保存上限";
     lines.push({ resource: key, before, cost: debit, reward: credit, after });
@@ -92,4 +95,9 @@ export function claimResources(
   return claimed
     ? { error: "此奖励已领取", lines: [] }
     : settleResources(s, {}, reward);
+}
+
+/** One exact amount label shared by costs, rewards and preparation views. */
+export function formatResourceAmount(resource: Resource, amount: number): string {
+  return `${resourceNames[resource]} ${resource === "stones" ? formatStones(amount) : amount}`;
 }

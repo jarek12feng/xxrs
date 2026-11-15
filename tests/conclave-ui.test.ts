@@ -64,7 +64,8 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(s.value.conclave.wins).toBe(2);
     host.querySelector<HTMLButtonElement>("[data-hotspot=arena]")!.click();
     await nextTick();
-    expect(host.textContent).toContain("自愿争优");
+    expect(host.textContent).toContain("诸宗大比");
+    expect(host.textContent).not.toContain("自愿争优");
     await click("背潮石道");
     await fund(10);
     await click("筹备归潮");

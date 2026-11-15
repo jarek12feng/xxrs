@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { onMounted } from "vue";
+import RetreatStage from "./presentation/retreat/RetreatStage.vue";
+import { retreatFrames, type RetreatTimeline } from "./presentation/retreat/timeline";
+import { useActorPlayback } from "./presentation/actor-action/use-actor-playback";
 import { computed } from "vue";
 import { usePageVisible } from "./presentation/usePageVisible";
 const pageVisible = usePageVisible();
@@ -7,12 +11,17 @@ import CharacterSprite from "./presentation/CharacterSprite.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import { heroArt, type Pose } from "./presentation/art";
 const props = defineProps<{
+  retreat?: RetreatTimeline;
   activity: Activity;
   playing: boolean;
   gender?: string | null;
   realm?: number;
   location?: string;
 }>();
+const retreatPlayback = useActorPlayback<number>();
+onMounted(() => {
+  if (props.retreat && props.playing) retreatPlayback.play(retreatFrames(props.retreat.months));
+});
 const labels: Record<Activity, string> = {
   cultivate: "吐纳 · 周天行气",
   meditate: "凝神 · 守一观心",
@@ -38,7 +47,8 @@ const propItem = computed(() =>
 );
 </script>
 <template>
-  <section
+  <RetreatStage v-if="retreat && activity === 'cultivate'" :timeline="retreat" :progress="retreatPlayback.frame.value ?? 1" :playing="retreatPlayback.frame.value !== null" />
+  <section v-else
     class="practice-stage"
     :class="[activity, { playing, 'art-paused': !pageVisible }]"
     :data-activity="activity"

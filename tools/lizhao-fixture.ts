@@ -22,7 +22,7 @@ export function lizhaoFixture(
   s.age = 1800;
   s.month = 1608;
   s.limit = 6000;
-  s.stones = 300;
+  s.stones = 30000;
   s.herbs = 100;
   s.injury = 0;
   s.pending = null;
@@ -48,7 +48,7 @@ export function chooseLizhaoMove(s: State) {
               ? 10000
               : p.incoming >= d.hp + p.healing
                 ? -10000
-                : p.damage + p.healing - p.incoming * 1.5 - p.toxin * 0.3,
+                : (p.damage + p.healing - p.incoming * 1.5) / (d.combatScale ?? 1) - p.toxin * 0.3,
       };
     })
     .sort((a, b) => b.score - a.score)[0]!.move;

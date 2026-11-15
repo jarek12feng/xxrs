@@ -36,3 +36,17 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  await click('入道功法木匣');await click('学会并主修 · 长春诀');
  const saved=vi.mocked(save).mock.calls.at(-1)?.[0];expect(saved?.journey.main).toBe('spring');expect(saved?.stones).toBe(24);
 });
+it('lets a newcomer defer joining before practicing and earn the independent kit without seeking admission',async()=>{
+ await mount(rescued());
+ await click('暂不拜师');
+ await click('一把拉紧两根绳');
+ expect(document.body.textContent).toContain('没有损失物资');
+ await click('先辨受力');
+ await click('与药队立约');
+ const saved=vi.mocked(save).mock.calls.at(-1)?.[0];
+ expect(saved?.qiJourney.narrative.initiation.admission).toBe('deferred');
+ expect(saved?.qiJourney.narrative.initiation.kit).toBe('independent');
+ expect(saved?.journey.branch).toBe('none');
+ expect(saved?.stones).toBe(24);
+ expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
+});

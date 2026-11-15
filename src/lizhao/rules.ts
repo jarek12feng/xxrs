@@ -1,9 +1,11 @@
+import { startRealmBattle, activeCombatScale } from "../combat";
+import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import {reagentTerms} from "../world-revisits/projection";
 import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
 import type { Move } from "../combat";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
 import { settleResources } from "../economy";
@@ -233,6 +235,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
       error ||= "未知离照操作";
   }
   months = passageMonths(s, passageKey("lizhao", a.kind), months);
+  stones = realmPrice(stones, 2);
   if (!error && (s.stones < stones || s.herbs < herbs))
     error = `需灵石 ${stones}、灵草 ${herbs}；可先回古渡筹备`;
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此次行动";
@@ -244,17 +247,31 @@ export function lizhaoGoal(s: State) {
     return l.duel.kind === "han"
       ? "韩砺舟是受雇夺药的人族修士。气势耗尽或积毒100会陨落；主动撤回保命，超时仍有气势可伤退。"
       : "辨影排毒并为下一合开路；守势蓄力，潮压退后可反击。趁开口破枢才能有效取药；外层可伤退；内层气势耗尽或积毒100会陨落，十八合未破阵但仍能自持则伤退。";
+  if (!l.recovery && s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none" && l.outerCleared && ["away", "harbor"].includes(l.location))
+    return l.location === "away"
+      ? "分潮石道已通。可循海路赴离照港，在药囊与静养处找药船修士，准备器室取剑；已开的药池不必重打。"
+      : "器谱所记的侧路已可通行。走近药囊与静养处，准备护神入器室争取潮纹剑胚；取剑不影响已得药份。";
   if (l.location === "away")
-    return "前往离照洞天，寻找使凝婴灵髓稳定成丹的辅药。";
+    return l.recipeVerified
+      ? "离照药理已经掌握，可在古渡筹备圆满考验和化婴丹；缺辅药时再赴离照补取。"
+      : l.cleared
+        ? "辅药已取得，重返离照旧丹室验证药理；已开通路保留，无须重打药池。"
+        : "前往离照洞天，寻找使凝婴灵髓稳定成丹的辅药。";
   if (l.recovery) return "回港治疗残毒；已开通路与取得的药材都保留。";
   if (l.location === "bay")
     return l.pursuit === "defeated"
       ? "雇契在韩砺舟身上。决定止争、交港口作证、放他离去或杀死他。"
       : "韩砺舟截住去路。可以谈赔偿止争、应战或撤回港口。";
-  if (!l.cleared)
-    return !l.outerCleared
-      ? "商定合作或独探，准备护潮符或净药囊，亲自破开外层通路。"
-      : "外层通路已开。穿过药池取回定性辅药，辨药排毒可减轻积累的毒息。";
+  if (!l.cleared) {
+    if (l.route === "none") return "与药船修士商议合作或独探，再决定入境准备。";
+    if (l.preparation === "none") return "探路方式已定；在港口准备护潮符或净药囊，再踏上分潮石道。";
+    if (l.location === "harbor") return l.outerCleared
+      ? "行装与外层通路仍在，可重返石道前往药池；也可先补给整备。"
+      : "行装已备，可踏上分潮石道；途中留意潮流与毒息。";
+    return l.outerCleared
+      ? "外层通路已开。穿过药池取回定性辅药，辨药排毒可减轻积累的毒息。"
+      : "已抵分潮石道，观察阵流来势，争取破开外层通路；也可先回港整备。";
+  }
   if (!l.recipeVerified)
     return "在旧丹室以少量灵草验证药理，辨明凝婴灵髓与定性辅药的用法。";
   if (l.allocation === "none")
@@ -303,7 +320,11 @@ export function runLizhao(
     case "visit":
       l.location = "harbor";
       record(
-        "离照港的药船管事指向洞天：旧主人以分潮禁阵排出海毒，再用定性辅药稳定灵髓。只有亲自打通药池的人，才能订下后续取药之约。",
+        l.outerCleared
+          ? s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none"
+            ? "药船管事认出你，翻开旧器谱：‘分潮石道还是通的。你若为剑胚而来，先在船边备好护神之物；药池那一路不用重走。’"
+            : "药船管事迎你上岸：‘旧路仍通，先前的药份与约定都在。此行是补药，还是往器室看看？’"
+          : "离照港的药船管事指向洞天：旧主人以分潮禁阵排出海毒，再用定性辅药稳定灵髓。只有亲自打通药池的人，才能订下后续取药之约。",
       );
       break;
     case "leave":
@@ -359,9 +380,9 @@ export function runLizhao(
             : "outer";
       l.duel = {
         kind,
-        ...startBattle(
-          foundationPower(s).hp + (l.route === "cooperate" ? 16 : 0),
-          lizhaoFoe(kind).hp,
+        ...startRealmBattle(s,
+          foundationPower(s).hp + (l.route === "cooperate" ? 16 : 0) * activeCombatScale(s),
+          lizhaoFoe(kind).hp, 2,
         ),
         effect: "",
         toxin: 0,
@@ -460,7 +481,7 @@ export function runLizhao(
     case "rumor":
       l.pursuit = "warned";
       record(
-        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石12、两月；设伏需两月；绕行需灵石8、半年。应战气势耗尽或积毒100会陨落；可主动撤回、谈赔偿或绕行。超时伤退需三月排毒，不丢主药和辅药，没有暗中限期。",
+        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽或积毒100会陨落；可主动撤回、谈赔偿或绕行。超时伤退需三月排毒，不丢主药和辅药，没有暗中限期。",
       );
       break;
     case "respond":
@@ -483,7 +504,7 @@ export function runLizhao(
       l.pursuit = "settled";
       l.location = "harbor";
       record(
-        "你赔付灵石18给药株的原订户，韩砺舟在港口见证下解除此次雇契。追索停止，邵荃不再与你私下合作；公共补药渠道照常。",
+        "你赔付灵石1800给药株的原订户，韩砺舟在港口见证下解除此次雇契。追索停止，邵荃不再与你私下合作；公共补药渠道照常。",
       );
       break;
     case "expose":

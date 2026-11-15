@@ -1,3 +1,4 @@
+import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
 import { challenges } from "./content";
@@ -74,6 +75,7 @@ const cues: Record<BattleId, Record<Move, string>> = {
 export function foundationBattleCue(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
+  if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
   const move = expectedMove(s);
   const phase = d.ruleset === 2 && d.id === "culmination"
     ? ({guard:"第一重：",discern:"第二重：",strike:"最后一重："} as const)[move] : "";

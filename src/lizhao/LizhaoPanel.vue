@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
+import { opponentFlip } from "../scene2d/combat/facing";
 import { mortalWarning } from "../mortality";
 import {revisitView} from "../world-revisits/projection";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
@@ -66,7 +67,7 @@ const points = computed(() => {
             ? { path: [53, 48], furnace: [67, 49], exit: [15, 65] }
             : { path: [58, 46], exit: [15, 70] };
   return [
-    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speech: "药性沾了潮气，不能直接入炉。先辨清它们，再商议各自取用的份额。", x: 46, y: 70 },
+    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speech: l.value.recipeVerified ? "炉里的药滴已凝稳，你的那两份也封好了。余下药株与这份排潮记录，咱们把归属说清楚。" : "药性沾了潮气，不能直接入炉。先辨清它们，再商议各自取用的份额。", x: 46, y: 70 },
     { id: "supplies", label: "药囊与静养处", x: 26, y: 67 },
     { id: "path", label: "前方道路", x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },
@@ -182,6 +183,7 @@ const hero = computed(() =>
       >
         <img
           :src="foeArt"
+          :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
           :alt="l.duel ? lizhaoFoe(l.duel.kind).name : '韩砺舟持刀守在礁前'"
         />
         <figcaption>
@@ -206,7 +208,7 @@ const hero = computed(() =>
         class="settled-cue"
         >分潮、定性药理已验证</span
       >
-      <CombatBar
+      <CombatBar :battle="l.duel ?? undefined"
         v-if="l.duel"
         :turn="l.duel.turn"
         :player="l.duel.hp"

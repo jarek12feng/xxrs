@@ -1,0 +1,220 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "export": "cwebp -q 88 -alpha_q 100; static width 512; walk sheets preserve 1536x1024",
+  "assets": [
+    {
+      "name": "foundation-attack",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-97466ed2-bb8e-4e79-8ec2-dc7f9b2c4f97.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/foundation-attack.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-attack.png"
+    },
+    {
+      "name": "foundation-awaken",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-4898fea7-6657-446a-ade2-566f50daaefe.png",
+      "prompt": "Create ONE transparent game character cutout of the EXACT SAME Chinese male cultivator in the reference. Preserve identical face, hair, age, teal/ivory robe, its ornament and pattern detail, crossed legs and overall seated body silhouette. This is the finishing meditation pose: eyes open peacefully, gaze directed slightly left, hands resting naturally on knees, shoulders subtly lifted as he takes a breath. Keep the SAME seated viewpoint and proportion. No aura, magic, environment, text or ground shadow. Painterly style matching reference. Full uncropped figure with small transparent margin. True transparent alpha, clean antialiased hair and cloth, absolutely no neon green/yellow/red remnants, checkerboard artifacts or white fringe. One character only.",
+      "runtime": "public/art/hero-v2/foundation-awaken.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-awaken.png"
+    },
+    {
+      "name": "foundation-guard",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-42c7d23d-f4a4-4088-b99b-38cb4f03d0b4.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/foundation-guard.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-guard.png"
+    },
+    {
+      "name": "foundation-hurt",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-25fb2315-8a3d-417e-abfa-0a93332bba36.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/foundation-hurt.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-hurt.png"
+    },
+    {
+      "name": "foundation-idle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-9805d05f-89d3-491f-8fd7-3d3bfbdb3656.png",
+      "prompt": "Edit the reference image as a production game character cutout cleanup ONLY. Preserve EXACT same face, age, Chinese hanfu outfit, fabric colors and patterns, pose, hands, full body proportions, camera orientation and painterly style. Remove all neon green/yellow/red contamination, stray colored pixels and white checkerboard fragments around hair, sleeves, hems and the silhouette. Reconstruct clean natural hair strands and fabric edges where damaged. TRUE transparent alpha background, no floor, no halo, no text, no shadow plate. Keep the whole figure uncropped, with transparent padding. Do not redesign clothing or change the pose. One figure only.",
+      "runtime": "public/art/hero-v2/foundation-idle.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-idle.png"
+    },
+    {
+      "name": "foundation-meditate",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-a88f582b-0005-480a-a81f-b7ee8e34aa5a.png",
+      "prompt": "Edit the reference image as a production game character cutout cleanup ONLY. Preserve EXACT same face, age, Chinese hanfu outfit, fabric colors and patterns, pose, hands, full body proportions, camera orientation and painterly style. Remove all neon green/yellow/red contamination, stray colored pixels and white checkerboard fragments around hair, sleeves, hems and the silhouette. Reconstruct clean natural hair strands and fabric edges where damaged. TRUE transparent alpha background, no floor, no halo, no text, no shadow plate. Keep the whole figure uncropped, with transparent padding. Do not redesign clothing or change the pose. One figure only.",
+      "runtime": "public/art/hero-v2/foundation-meditate.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-meditate.png"
+    },
+    {
+      "name": "foundation-settle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-717f8732-01d0-4995-90d7-29f340cfb55f.png",
+      "prompt": "Create ONE transparent game character cutout of the EXACT SAME Chinese male cultivator in the reference. Preserve identical face, hair, age, teal/ivory robe, its ornament and pattern detail, crossed legs and overall seated body silhouette. This is the entering meditation pose: eyes gently lowered, both hands forming a natural relaxed rounded mudra in front of lower abdomen, shoulders settling. Keep the SAME seated viewpoint and proportion. No aura, magic, environment, text or ground shadow. Painterly style matching reference. Full uncropped figure with small transparent margin. True transparent alpha, clean antialiased hair and cloth, absolutely no neon green/yellow/red remnants, checkerboard artifacts or white fringe. One character only.",
+      "runtime": "public/art/hero-v2/foundation-settle.webp",
+      "source": "docs/hero-art-20261113/sources/foundation-settle.png"
+    },
+    {
+      "name": "golden-attack",
+      "variant": "golden-attack-portrait",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-60adf706-5c5f-4627-871e-7d71ec8fe48f.png",
+      "prompt": "Create ONE transparent full-body game cutout, PORTRAIT canvas 2:3 ratio, NOT landscape. Image 1 is the exact character identity and outfit reference; image 2 is ONLY the combat pose/composition reference. Keep image 1's face, hair, colors, embroidery and sash exactly. Follow image 2's compact standing attack stance: body near upright, knees gently bent, hold Chinese straight jian diagonally across the chest toward lower RIGHT, sword tip within full figure's width, look to RIGHT. Do NOT use a wide lunge or horizontally outstretched sword; the silhouette must fit a portrait cell with normal body proportions. Whole figure head through boots and full sword visible, ample margins. Painterly Chinese cultivation game art. Genuine transparent background with clean edges, no fog/halo/ground/text.",
+      "runtime": "public/art/hero-v2/golden-attack.webp",
+      "source": "docs/hero-art-20261113/sources/golden-attack.png"
+    },
+    {
+      "name": "golden-awaken",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-8d05ce56-7d0a-4b4a-8377-b25f03fa783f.png",
+      "prompt": "ONE isolated transparent character cutout. Use reference as strict identity, outfit and style anchor: SAME adult Chinese male, exact same face/hair, jade-teal and ivory robes with restrained silver cloud/water embroidery, dark teal sash, single small jade pendant, boots. Pose: seated cross-legged, eyes OPEN peacefully looking slightly left, both hands resting on knees, shoulders subtly lifted, finishing meditation. Keep same painterly style and believable hands. Full uncropped body including hair and robes, generous clear margin. CRITICAL: remove the reference's entire gray halo/background. Real transparent alpha right up to the clean silhouette; no fog, no glow, no ground, no shadow plate, no black/gray gradient, no checkerboard, no colored edge pixels. Single figure only, no text.",
+      "runtime": "public/art/hero-v2/golden-awaken.webp",
+      "source": "docs/hero-art-20261113/sources/golden-awaken.png"
+    },
+    {
+      "name": "golden-guard",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-8aea64bf-162d-4e53-8cc7-aa53617de6f3.png",
+      "prompt": "ONE isolated transparent character cutout. Use reference as strict identity, outfit and style anchor: SAME adult Chinese male, exact same face/hair, jade-teal and ivory robes with restrained silver cloud/water embroidery, dark teal sash, single small jade pendant, boots. Pose: standing in a defensive spell-casting stance facing LEFT, one hand forms a two-finger sword seal near chest, other palm extended defensively, no sword in hand. Keep same painterly style and believable hands. Full uncropped body including hair and robes, generous clear margin. CRITICAL: remove the reference's entire gray halo/background. Real transparent alpha right up to the clean silhouette; no fog, no glow, no ground, no shadow plate, no black/gray gradient, no checkerboard, no colored edge pixels. Single figure only, no text.",
+      "runtime": "public/art/hero-v2/golden-guard.webp",
+      "source": "docs/hero-art-20261113/sources/golden-guard.png"
+    },
+    {
+      "name": "golden-hurt",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-4d62eeea-cc61-4563-a92c-a420f787a573.png",
+      "prompt": "ONE isolated transparent character cutout. Use reference as strict identity, outfit and style anchor: SAME adult Chinese male, exact same face/hair, jade-teal and ivory robes with restrained silver cloud/water embroidery, dark teal sash, single small jade pendant, boots. Pose: standing recoiling slightly from a blow, one hand over upper chest, face and gaze facing LEFT, no blood, no extra effects. Keep same painterly style and believable hands. Full uncropped body including hair and robes, generous clear margin. CRITICAL: remove the reference's entire gray halo/background. Real transparent alpha right up to the clean silhouette; no fog, no glow, no ground, no shadow plate, no black/gray gradient, no checkerboard, no colored edge pixels. Single figure only, no text.",
+      "runtime": "public/art/hero-v2/golden-hurt.webp",
+      "source": "docs/hero-art-20261113/sources/golden-hurt.png"
+    },
+    {
+      "name": "golden-idle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-fcbb4a15-8239-4afb-8e9d-c9d84cd55e11.png",
+      "prompt": "Create ONE production-ready full-body transparent cutout of this EXACT SAME Chinese male cultivation protagonist, new Golden Core realm outfit. Reference is identity and painterly Chinese fantasy game style anchor. Preserve face, black half-up long hair, age adult young man, left-facing three-quarter standing silhouette and proportions. New outfit: restrained refined jade-teal and ivory Chinese daoist hanfu, clean elegant layered robe, subtle silver cloud/water embroidery (not flowers), dark teal waist sash, one small jade ornament, cloth boots, no armor or crown. More composed and less ragged than reference. Full head, hands, boots and all hems visible with generous transparent margin. Static standing idle pose, no magic effects, no ground/shadow plate, no text. Crucial: genuine transparent alpha, remove ALL neon green/red/yellow fringe, white checkerboard remnants and stray pixels from hair and robe. Clean antialiased edges. Only one figure.",
+      "runtime": "public/art/hero-v2/golden-idle.webp",
+      "source": "docs/hero-art-20261113/sources/golden-idle.png"
+    },
+    {
+      "name": "golden-meditate",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-db409b93-7a08-4a77-8fdd-8cc7af414e30.png",
+      "prompt": "ONE isolated transparent character cutout. Use reference as strict identity, outfit and style anchor: SAME adult Chinese male, exact same face/hair, jade-teal and ivory robes with restrained silver cloud/water embroidery, dark teal sash, single small jade pendant, boots. Pose: seated cross-legged meditation, eyes closed, both hands resting naturally on knees, relaxed shoulders. Keep same painterly style and believable hands. Full uncropped body including hair and robes, generous clear margin. CRITICAL: remove the reference's entire gray halo/background. Real transparent alpha right up to the clean silhouette; no fog, no glow, no ground, no shadow plate, no black/gray gradient, no checkerboard, no colored edge pixels. Single figure only, no text.",
+      "runtime": "public/art/hero-v2/golden-meditate.webp",
+      "source": "docs/hero-art-20261113/sources/golden-meditate.png"
+    },
+    {
+      "name": "golden-settle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-af393795-042a-4164-b68c-c8943f331130.png",
+      "prompt": "ONE isolated transparent character cutout. Use reference as strict identity, outfit and style anchor: SAME adult Chinese male, exact same face/hair, jade-teal and ivory robes with restrained silver cloud/water embroidery, dark teal sash, single small jade pendant, boots. Pose: seated cross-legged, eyes gently lowered, both hands forming a relaxed rounded meditation mudra in front of lower abdomen, preparing to enter stillness. Keep same painterly style and believable hands. Full uncropped body including hair and robes, generous clear margin. CRITICAL: remove the reference's entire gray halo/background. Real transparent alpha right up to the clean silhouette; no fog, no glow, no ground, no shadow plate, no black/gray gradient, no checkerboard, no colored edge pixels. Single figure only, no text.",
+      "runtime": "public/art/hero-v2/golden-settle.webp",
+      "source": "docs/hero-art-20261113/sources/golden-settle.png"
+    },
+    {
+      "name": "golden-walk",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-70d2d3d1-d750-4773-879a-cd2a99f4dd3b.png",
+      "prompt": "One transparent sprite animation atlas, exactly FOUR EQUAL COLUMNS and TWO EQUAL ROWS, eight frames read left-to-right row one then row two. Landscape 3:2 canvas, each of the eight equal cells holds the same full-body Chinese male protagonist walking to the RIGHT in a complete eight-phase gentle walking gait cycle. Use reference as exact identity/outfit/style anchor. Jade-teal and ivory silver-cloud robes. All frames same body size, baseline, camera, face and outfit; feet visible, regular cell-centered positions, generous margin in EACH cell, no overlap or clipping. Subtle alternating feet and hands, composed walk, not running. Genuine transparent alpha everywhere outside figures, NO background, NO halo, no grid lines, NO labels/text, no floor shadows or colored fringe. This is a game spritesheet intended to be cropped by equal grid cells. Exactly eight whole figures, four per row.",
+      "runtime": "public/art/hero-v2/golden-walk.webp",
+      "source": "docs/hero-art-20261113/sources/golden-walk.png"
+    },
+    {
+      "name": "nascent-attack",
+      "variant": "nascent-attack-portrait",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-b077930d-10b2-48e2-bc7a-01b0d4847c85.png",
+      "prompt": "Create ONE transparent full-body game cutout, PORTRAIT canvas 2:3 ratio, NOT landscape. Image 1 is the exact character identity and outfit reference; image 2 is ONLY the combat pose/composition reference. Keep image 1's face, hair, colors, embroidery and sash exactly. Follow image 2's compact standing attack stance: body near upright, knees gently bent, hold Chinese straight jian diagonally across the chest toward lower RIGHT, sword tip within full figure's width, look to RIGHT. Do NOT use a wide lunge or horizontally outstretched sword; the silhouette must fit a portrait cell with normal body proportions. Whole figure head through boots and full sword visible, ample margins. Painterly Chinese cultivation game art. Genuine transparent background with clean edges, no fog/halo/ground/text.",
+      "runtime": "public/art/hero-v2/nascent-attack.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-attack.png"
+    },
+    {
+      "name": "nascent-awaken",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-3715ead3-d495-4611-a32a-25133cf4da95.png",
+      "prompt": "ONE isolated game character cutout, transparent alpha. EXACT SAME adult Chinese male face, hair and Nascent Soul outfit as reference: moon-white robes, deep muted INDIGO BLUE lapels and sash, restrained SILVER/pale lavender cloud embroidery, dark blue boots, small jade ornament. NO green/teal garment panels. Pose: seated cross-legged, eyes OPEN calmly looking slightly left, hands resting on knees, shoulders subtly lifted, finishing meditation. Preserve identity and painterly style, believable anatomy and hands. Full body with hair/robes/weapons fully in frame, clear transparent margins. Remove ALL reference background/fog/halo: real alpha immediately outside silhouette, no black/gray gradient, no floor/shadow, no glow, no text, no checkerboard or colored artifacts. Single figure only.",
+      "runtime": "public/art/hero-v2/nascent-awaken.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-awaken.png"
+    },
+    {
+      "name": "nascent-guard",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-aba0d925-d64a-4856-9810-d17de1749b89.png",
+      "prompt": "ONE isolated game character cutout, transparent alpha. EXACT SAME adult Chinese male face, hair and Nascent Soul outfit as reference: moon-white robes, deep muted INDIGO BLUE lapels and sash, restrained SILVER/pale lavender cloud embroidery, dark blue boots, small jade ornament. NO green/teal garment panels. Pose: standing defensive seal gesture facing LEFT, one hand with two fingers near chest and the other palm extended defensively. Preserve identity and painterly style, believable anatomy and hands. Full body with hair/robes/weapons fully in frame, clear transparent margins. Remove ALL reference background/fog/halo: real alpha immediately outside silhouette, no black/gray gradient, no floor/shadow, no glow, no text, no checkerboard or colored artifacts. Single figure only.",
+      "runtime": "public/art/hero-v2/nascent-guard.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-guard.png"
+    },
+    {
+      "name": "nascent-hurt",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-688ab165-cc93-4424-976e-7bbbc5eb710e.png",
+      "prompt": "ONE isolated game character cutout, transparent alpha. EXACT SAME adult Chinese male face, hair and Nascent Soul outfit as reference: moon-white robes, deep muted INDIGO BLUE lapels and sash, restrained SILVER/pale lavender cloud embroidery, dark blue boots, small jade ornament. NO green/teal garment panels. Pose: standing recoiling slightly from a blow, one hand over chest, face and gaze facing LEFT, no blood or magic. Preserve identity and painterly style, believable anatomy and hands. Full body with hair/robes/weapons fully in frame, clear transparent margins. Remove ALL reference background/fog/halo: real alpha immediately outside silhouette, no black/gray gradient, no floor/shadow, no glow, no text, no checkerboard or colored artifacts. Single figure only.",
+      "runtime": "public/art/hero-v2/nascent-hurt.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-hurt.png"
+    },
+    {
+      "name": "nascent-idle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-3e94dbc1-5e48-494c-9dc0-4899247f0a76.png",
+      "prompt": "ONE full-body transparent production game character cutout. Reference anchors exact same adult Chinese male protagonist face, half-up black long hair and painterly Chinese xianxia style. Make his Nascent Soul realm costume CLEARLY DIFFERENT from green earlier realms: primarily moon-white/ivory robes, deep muted INDIGO BLUE collar, wide outer lapel and waist sash, restrained SILVER with pale lavender cloud embroidery, dark blue cloth boots, small silver/jade ornament. No teal/green large panels. Elegant mature composure, no beard or age lines, no crown or armor. Same character, standing relaxed looking slightly LEFT, full body including boots, hair and robe uncropped with margins. True transparent background directly at silhouette: NO black/gray background, NO fog/halo/glow, NO ground or shadow plate, NO checkerboard, NO stray colored pixels. Clean antialiased edges, only one figure, no text.",
+      "runtime": "public/art/hero-v2/nascent-idle.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-idle.png"
+    },
+    {
+      "name": "nascent-meditate",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-2b8f00bc-2c6f-4d2d-baa9-ea4a91742232.png",
+      "prompt": "Precise edit of this SAME seated Chinese male cultivator. Change ONLY the hand pose: place both hands relaxed palms down on their respective knees, eyes peacefully CLOSED in meditation. Preserve the EXACT SAME body silhouette, crossed-leg position, garment folds/spread, head size, facial identity, moon-white/indigo/silver-lavender outfit, source framing and landscape 3:2 aspect ratio. Do NOT enlarge or narrow the torso, move the legs, change clothing or zoom. Full seated figure same scale and bottom baseline, genuinely transparent alpha outside silhouette, no halo/fog/floor/text or background. This will alternate with the source as an animation frame, so exact visual continuity is critical.",
+      "runtime": "public/art/hero-v2/nascent-meditate.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-meditate.png",
+      "variant": "composition-aligned"
+    },
+    {
+      "name": "nascent-settle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-83031176-39de-4a84-9148-1e43a8e36138.png",
+      "prompt": "ONE isolated game character cutout, transparent alpha. EXACT SAME adult Chinese male face, hair and Nascent Soul outfit as reference: moon-white robes, deep muted INDIGO BLUE lapels and sash, restrained SILVER/pale lavender cloud embroidery, dark blue boots, small jade ornament. NO green/teal garment panels. Pose: seated cross-legged, eyes gently lowered, hands forming rounded meditation mudra at lower abdomen, settling into meditation. Preserve identity and painterly style, believable anatomy and hands. Full body with hair/robes/weapons fully in frame, clear transparent margins. Remove ALL reference background/fog/halo: real alpha immediately outside silhouette, no black/gray gradient, no floor/shadow, no glow, no text, no checkerboard or colored artifacts. Single figure only.",
+      "runtime": "public/art/hero-v2/nascent-settle.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-settle.png"
+    },
+    {
+      "name": "nascent-walk",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-da40f61f-56c5-4a40-ab4f-cb14f7358f6d.png",
+      "prompt": "One transparent sprite animation atlas, exactly FOUR EQUAL COLUMNS and TWO EQUAL ROWS, eight frames read left-to-right row one then row two. Landscape 3:2 canvas, each of the eight equal cells holds the same full-body Chinese male protagonist walking to the RIGHT in a complete eight-phase gentle walking gait cycle. Use reference as exact identity/outfit/style anchor. Moon-white and deep muted INDIGO BLUE silver/pale lavender cloud robes, no green. All frames same body size, baseline, camera, face and outfit; feet visible, regular cell-centered positions, generous margin in EACH cell, no overlap or clipping. Subtle alternating feet and hands, composed walk, not running. Genuine transparent alpha everywhere outside figures, NO background, NO halo, no grid lines, NO labels/text, no floor shadows or colored fringe. This is a game spritesheet intended to be cropped by equal grid cells. Exactly eight whole figures, four per row.",
+      "runtime": "public/art/hero-v2/nascent-walk.webp",
+      "source": "docs/hero-art-20261113/sources/nascent-walk.png"
+    },
+    {
+      "name": "qi-attack",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-472183ab-3bb1-4341-8375-95ea23be6831.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/qi-attack.webp",
+      "source": "docs/hero-art-20261113/sources/qi-attack.png"
+    },
+    {
+      "name": "qi-awaken",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-2e82dd91-5a2c-47f8-8120-96030bad216d.png",
+      "prompt": "Create ONE transparent game character cutout of the EXACT SAME Chinese male cultivator in the reference. Preserve identical face, hair, age, teal/ivory robe, its ornament and pattern detail, crossed legs and overall seated body silhouette. This is the finishing meditation pose: eyes open peacefully, gaze directed slightly left, hands resting naturally on knees, shoulders subtly lifted as he takes a breath. Keep the SAME seated viewpoint and proportion. No aura, magic, environment, text or ground shadow. Painterly style matching reference. Full uncropped figure with small transparent margin. True transparent alpha, clean antialiased hair and cloth, absolutely no neon green/yellow/red remnants, checkerboard artifacts or white fringe. One character only.",
+      "runtime": "public/art/hero-v2/qi-awaken.webp",
+      "source": "docs/hero-art-20261113/sources/qi-awaken.png"
+    },
+    {
+      "name": "qi-guard",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-899b57b7-53cd-4255-b165-187037208442.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/qi-guard.webp",
+      "source": "docs/hero-art-20261113/sources/qi-guard.png"
+    },
+    {
+      "name": "qi-hurt",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-666d09d4-fb96-438c-9d9b-2899a31ffbff.png",
+      "prompt": "Clean this exact Chinese cultivation game character cutout. Preserve identical face, adult male identity, clothing patterns/colors, full body pose, sword if present, and left/right facing. Change ONLY damaged silhouette edges: remove neon green/yellow/red pixels, white/checker fragments around hair and cloth. Natural clean antialiased hair and cloth boundary. True transparent background and full unclipped figure with margins. No environment, text, halo or ground shadow. Do not change weapon or hand gesture or redesign the robe.",
+      "runtime": "public/art/hero-v2/qi-hurt.webp",
+      "source": "docs/hero-art-20261113/sources/qi-hurt.png"
+    },
+    {
+      "name": "qi-idle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-707a82e7-5ed2-4268-b851-d542adc6d4c3.png",
+      "prompt": "Edit the reference image as a production game character cutout cleanup ONLY. Preserve EXACT same face, age, Chinese hanfu outfit, fabric colors and patterns, pose, hands, full body proportions, camera orientation and painterly style. Remove all neon green/yellow/red contamination, stray colored pixels and white checkerboard fragments around hair, sleeves, hems and the silhouette. Reconstruct clean natural hair strands and fabric edges where damaged. TRUE transparent alpha background, no floor, no halo, no text, no shadow plate. Keep the whole figure uncropped, with transparent padding. Do not redesign clothing or change the pose. One figure only.",
+      "runtime": "public/art/hero-v2/qi-idle.webp",
+      "source": "docs/hero-art-20261113/sources/qi-idle.png"
+    },
+    {
+      "name": "qi-meditate",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-a1e4dab2-f6c4-4590-b35f-53de256e758b.png",
+      "prompt": "Edit the reference image as a production game character cutout cleanup ONLY. Preserve EXACT same face, age, Chinese hanfu outfit, fabric colors and patterns, pose, hands, full body proportions, camera orientation and painterly style. Remove all neon green/yellow/red contamination, stray colored pixels and white checkerboard fragments around hair, sleeves, hems and the silhouette. Reconstruct clean natural hair strands and fabric edges where damaged. TRUE transparent alpha background, no floor, no halo, no text, no shadow plate. Keep the whole figure uncropped, with transparent padding. Do not redesign clothing or change the pose. One figure only.",
+      "runtime": "public/art/hero-v2/qi-meditate.webp",
+      "source": "docs/hero-art-20261113/sources/qi-meditate.png"
+    },
+    {
+      "name": "qi-settle",
+      "path": "/Users/admin/.codex/generated_images/01a1d38d-d5cb-7563-ba0c-0e4cfe023924/exec-56727116-0b9d-49db-a615-32abb6e8d440.png",
+      "prompt": "Create ONE transparent game character cutout of the EXACT SAME Chinese male cultivator in the reference. Preserve identical face, hair, age, teal/ivory robe, its ornament and pattern detail, crossed legs and overall seated body silhouette. This is the entering meditation pose: eyes gently lowered, both hands forming a natural relaxed rounded mudra in front of lower abdomen, shoulders settling. Keep the SAME seated viewpoint and proportion. No aura, magic, environment, text or ground shadow. Painterly style matching reference. Full uncropped figure with small transparent margin. True transparent alpha, clean antialiased hair and cloth, absolutely no neon green/yellow/red remnants, checkerboard artifacts or white fringe. One character only.",
+      "runtime": "public/art/hero-v2/qi-settle.webp",
+      "source": "docs/hero-art-20261113/sources/qi-settle.png"
+    }
+  ]
+}

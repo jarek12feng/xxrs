@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import {characterArt,heroArt} from "../presentation/art";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -25,6 +25,10 @@ const props = defineProps<{
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref(props.game.goldenStory.practice ? "teaching" : "");
 const g = computed(() => props.game.goldenStory);
+// Shared history remains in the notes; foreground receipts belong to this visit.
+const receipt = ref("");
+watch(() => g.value.last, text => { receipt.value = text; });
+watch(() => props.place, () => { receipt.value = ""; selected.value = ""; });
 const materialActive = computed(() => !!g.value.practice && g.value.practice.topic !== 'spirit');
 const materialScene = computed(() => ({ method: MethodPracticeScene, pill: PillPracticeScene, ground: GroundPracticeScene })[g.value.practice?.topic === 'spirit' ? 'method' : g.value.practice?.topic ?? 'method']);
 function practiceMove(move: string) {
@@ -74,6 +78,9 @@ const hotspots = computed(() =>
         },
       ],
 );
+watch(hotspots, objects => {
+  if (selected.value && !objects.some(object => object.id === selected.value)) selected.value = "";
+});
 const rows = computed(() => {
   const list: { label: string; action: GoldenStoryAction }[] = [];
   if (selected.value === "direction" && g.value.direction === "none")
@@ -261,7 +268,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
       <summary>已问过的批注</summary>
       <p v-for="topic in g.teachings" :key="topic">{{ teachingText[topic] }}</p>
     </details>
-    <p v-if="g.last && !g.practice" role="status">{{ g.last }}</p>
+    <p v-if="receipt && !g.practice" role="status">{{ receipt }}</p>
     <template #notes
       ><p>
         潮堤：{{ g.tideComplete ? "已完成实测" : "未完成实测" }}；旧录：{{

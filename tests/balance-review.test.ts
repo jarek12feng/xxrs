@@ -133,23 +133,23 @@ it("same-stage second-rank upgrades buy real attack and armor, with craft cheape
   s.journey.relics.sword = 1;
   const first = readiness(s);
   s.journey.relics.sword = 2;
-  expect(readiness(s).damage - first.damage).toBe(3);
+  expect(readiness(s).damage - first.damage).toBe(30);
   s.journey.equipped = "vial";
   s.journey.relics.vial = 1;
   const armor = readiness(s).armor;
   s.journey.relics.vial = 2;
-  expect(readiness(s).armor - armor).toBe(2);
+  expect(readiness(s).armor - armor).toBe(20);
   s.journey.relics.sword = 1;
   const craft = planOrder(s, { product: "sword", method: "craft" }),
     commission = planOrder(s, { product: "sword", method: "commission" });
-  expect(craft.stones + craft.herbs * 2).toBe(24);
+  expect(craft.stones + craft.herbs * 2).toBe(168);
   expect(commission.stones).toBeGreaterThan(craft.stones);
 });
 it("buying all preparation materials never costs more than buying the equivalent route service", () => {
   const s = resting();
   s.foundationJourney.ferry = 4;
   s.foundationJourney.cultivation = 200;
-  s.stones = 200;
+  s.stones = 2000;
   s.herbs = 20;
   s.workshop.ward = 1;
   for (const route of ["estate", "snow", "frontier"] as const) {

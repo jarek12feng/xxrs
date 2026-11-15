@@ -2,11 +2,11 @@ export type Relic = "vial" | "sword";
 export const relics = {
   vial: {
     name: "归元灵瓶",
-    hint: "回合交锋一阶减伤 1、二阶减伤 3；二阶器物辅助筑基吐纳；雾海回声阵每阶 +6、风阵 +3 把握；道友寻亲应对妖修额外 +8%，失败少受 1 层伤势",
+    hint: "回合交锋时减轻承伤，二阶护持更强；二阶器物辅助筑基吐纳；雾海回声阵每阶 +6、风阵 +3 把握；道友寻亲应对妖修额外 +8%，失败少受 1 层伤势",
   },
   sword: {
     name: "听松灵剑",
-    hint: "回合交锋一阶伤害 +2、二阶伤害 +5；二阶器物辅助筑基吐纳；雾海风阵每阶 +6、回声阵 +3 把握；道友寻亲应对邪修额外 +8%",
+    hint: "回合交锋时增强伤害，二阶剑势更强；二阶器物辅助筑基吐纳；雾海风阵每阶 +6、回声阵 +3 把握；道友寻亲应对邪修额外 +8%",
   },
 };
 export const treasures = {
@@ -14,21 +14,21 @@ export const treasures = {
     name: "镇岳钟",
     realm: 0,
     price: 28,
-    hint: "守势承伤 −2；反击伤害 −1。精炼后守势承伤 −3。筑基行旅中，守势后正确换招承伤再减2，连守不触发。",
+    hint: "守势减轻承伤，但反击伤害略降；精炼后护持更强。筑基行旅中，守势后正确换招可进一步减伤，连守不触发。",
     quality: "中品灵器",
   },
   cord: {
     name: "缚风索",
     realm: 0,
     price: 28,
-    hint: "反击承伤 −2、伤害 −1。精炼后反击承伤 −3。",
+    hint: "反击时减轻承伤，伤害也略降；精炼后护持更强。",
     quality: "中品灵器",
   },
   mirror: {
     name: "照隙镜",
     realm: 1,
-    price: 42,
-    hint: "正确辨影伤害 +2；精炼后 +3。辨错不生效。筑基行旅中，守势或反击后正确辨影再增伤2，连续辨影不触发。",
+    price: 420,
+    hint: "正确辨影时增强伤害，精炼后增益更强；辨错不生效。筑基行旅中，守势或反击后正确辨影可进一步增伤，连续辨影不触发。",
     quality: "上品灵器",
   },
 } as const;
@@ -37,13 +37,13 @@ export const treasureIds = Object.keys(treasures) as Treasure[];
 export const tempers = {
   sword: {
     plain: { name: "原纹", hint: "保留原有攻守，无额外修正。" },
-    keen: { name: "锐锋纹", hint: "反击伤害 +3、承伤 +1；其他招式不变。" },
-    array: { name: "照隙纹", hint: "正确辨影伤害 +4；反击伤害 −1。" },
+    keen: { name: "锐锋纹", hint: "反击伤害增强，承伤也随之增加；其他招式不变。" },
+    array: { name: "照隙纹", hint: "正确辨影时增强伤害；反击伤害略降。" },
   },
   vial: {
     plain: { name: "原纹", hint: "保留原有攻守，无额外修正。" },
-    shell: { name: "镇守纹", hint: "守势承伤 −3、伤害 −1；其他招式不变。" },
-    flow: { name: "流转纹", hint: "正确辨影承伤 −2、伤害 +1；反击承伤 +1。" },
+    shell: { name: "镇守纹", hint: "守势减轻承伤，伤害也略降；其他招式不变。" },
+    flow: { name: "流转纹", hint: "正确辨影时减轻承伤并增强伤害；反击时承伤增加。" },
   },
 } as const;
 export type Temper = "plain" | "keen" | "array" | "shell" | "flow";

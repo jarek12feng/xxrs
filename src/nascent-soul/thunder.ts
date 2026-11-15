@@ -1,3 +1,6 @@
+import { activeCombatScale, combatUnit } from "../combat";
+import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange } from "./thunder-phases";
+import { artifactReady } from "../equipment/control";
 import { endLife } from '../mortality';
 import type { State } from "../world";
 import type { Move } from "../combat";
@@ -20,11 +23,12 @@ export function thunderPower(s: State) {
     t = s.nascentSoul.thunder;
   return {
     ...p,
-    damage: p.damage + (t.method === "continuity" ? 8 : 0),
-    armor: p.armor + (t.method === "stillness" ? 6 : 0),
+    damage: p.damage + (t.method === "continuity" ? 8 : 0) * activeCombatScale(s),
+    armor: p.armor + (t.method === "stillness" ? 6 : 0) * activeCombatScale(s),
   };
 }
 export function thunderSignal(b: ThunderBattle) {
+  if (phasedThunder(b)) return phaseSignal(b);
   const stage = (b.turn + b.wave) % 3;
   return [
     {
@@ -56,14 +60,16 @@ export function thunderEncounter(b: ThunderBattle) {
     ...w,
     pattern: ["guard", "discern", "strike"] as const,
     responses: thunderSignal(b).responses,
-    coreOpen: (b.turn + b.wave) % 3 === 2,
+    coreOpen: phasedThunder(b)
+      ? b.turn % 3 === 1 && (b.wave !== 1 || b.effect === "discern")
+      : (b.turn + b.wave) % 3 === 2,
   };
 }
 export function thunderExchange(s: State, move: Move, useHerbs = true) {
   const b = s.nascentSoul.thunder.battle;
   if (!b) return null;
   const p = thunderPower(s);
-  return tacticalPreview(s, {
+  const context: Parameters<typeof tacticalPreview>[1] = {
     move,
     battle: b,
     encounter: thunderEncounter(b),
@@ -73,6 +79,7 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
     useHerbs,
     power: { ...p, hp: b.maxHp },
     adjustments: [
+      ...phaseAdjustments(b, move),
       {
         phase: "power",
         armor: s.nascentSoul.protection === "array" ? 3 : 0,
@@ -86,11 +93,21 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
         incoming: move === "guard" && b.effect === "discern" ? -5 : 0,
         note:
           move === "guard" && b.effect === "discern"
-            ? "沿已辨雷路卸力，承伤再减5。"
+            ? "沿已辨雷路卸力，承伤再 −5。"
             : "",
       },
     ],
-  });
+  };
+  const result = tacticalPreview(s, context);
+  if (!result || b.ruleset !== 3) return result;
+  const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
+  // Feed the bounded correction back through the engine before healing. This
+  // keeps actual herb consumption and lethal checks aligned with the quote.
+  return tacticalPreview(s, { ...context, adjustments: [...context.adjustments!, {
+    phase: "exchange", damage: (balanced.damage - result.damage) / (b.combatScale ?? 1),
+    incoming: (balanced.incoming - result.incoming) / (b.combatScale ?? 1),
+    note: balanced.note.slice(result.note.length),
+  }] });
 }
 export function startThunder(
   s: State,
@@ -100,14 +117,16 @@ export function startThunder(
   const power = thunderPower(s);
   const maxHp =
     power.hp +
-    (s.nascentSoul.protection === "friends" ? 18 : 0) +
-    Math.min(12, reserve) * 2;
+    ((s.nascentSoul.protection === "friends" ? 18 : 0) + Math.min(12, reserve) * 2) * combatUnit(s.realm);
   s.nascentSoul.thunder.battle = {
+    combatScale: combatUnit(s.realm), enemyScale: combatUnit(2),
+    maxEnemy: (kind === "practice" ? 220 : thunderWaves[0].hp) * combatUnit(2),
     kind,
+    ...(kind === "tribulation" ? { ruleset: 3 as const } : {}),
     wave: 0,
     hp: maxHp,
     maxHp,
-    enemy: kind === "practice" ? 220 : thunderWaves[0].hp,
+    enemy: (kind === "practice" ? 220 : thunderWaves[0].hp) * combatUnit(2),
     turn: 0,
     effect: "",
   };
@@ -146,7 +165,8 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
   } else if (stage === "wave") {
     b.wave++;
     b.turn = 0;
-    b.enemy = thunderWaves[b.wave]!.hp;
+    b.enemy = thunderWaves[b.wave]!.hp * (b.enemyScale ?? 1);
+    b.maxEnemy = b.enemy;
   } else if (stage === "win") {
     t.battle = null;
     if (b.kind === "practice") t.practiced = true;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
@@ -268,7 +269,7 @@ const hotspots = computed(() => [
         <p role="status">{{ t.last }}</p>
       </template>
       <p v-if="active === 'prepare' && !t.duel">
-        伤势 {{ game.injury }} · 灵石 {{ game.stones }}。每场整备一月、灵石
+        伤势 {{ game.injury }} · 灵石 {{ formatStones(game.stones) }}。每场整备一月、灵石
         2；可先从随身功法与储物袋调整装备。
       </p>
     </NarrativeStage>

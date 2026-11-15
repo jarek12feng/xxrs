@@ -39,10 +39,10 @@ describe("旧地回访与原选择后果", () => {
     ).toEqual({ stones: 8 });
     expect(
       revisitQuote(privateMap, { site: "ferry", offer: "spirit" }).cost,
-    ).toEqual({ stones: 40 });
+    ).toEqual({ stones: 4000 });
     expect(
       revisitQuote(ferry, { site: "ferry", offer: "spirit" }).cost,
-    ).toEqual({ stones: 48 });
+    ).toEqual({ stones: 4800 });
     const poor = structuredClone(ferry);
     poor.stones = 5;
     expect(buy(poor, { site: "ferry", offer: "herbs" })).toBe(poor);
@@ -59,10 +59,10 @@ describe("旧地回访与原选择后果", () => {
   });
   it("购买只扣本次费用，不重发历练成果；重复ID和保存重放一致", () => {
     const s = structuredClone(ferry);
-    s.stones = 100;
+    s.stones = 10000;
     const a = { site: "ferry", offer: "spirit" } as const,
       n = buy(s, a);
-    expect(n.stones).toBe(52);
+    expect(n.stones).toBe(5200);
     expect(n.growth.medicines.spirit).toBe(s.growth.medicines.spirit + 1);
     expect(n.month).toBe(s.month);
     expect(n.seed).toBe(s.seed);
@@ -73,7 +73,7 @@ describe("旧地回访与原选择后果", () => {
     expect(validState(n)).toBe(true);
     expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
     const twice = buy(n, a, "second-order");
-    expect(twice.stones).toBe(4);
+    expect(twice.stones).toBe(400);
     expect(twice.growth.medicines.spirit).toBe(s.growth.medicines.spirit + 2);
   });
   it.each(["careful", "swift"] as const)(
@@ -99,7 +99,7 @@ describe("旧地回访与原选择后果", () => {
         terms = reagentTerms(s);
       expect(q.error).toBe("");
       expect(q.months).toBe(terms.months);
-      expect(q.stones).toBe(terms.stones);
+      expect(q.stones).toBe(terms.stones * 100);
       const n = dispatch(s, {
         type: "lizhao",
         action: { kind: "resupply" },
@@ -107,7 +107,7 @@ describe("旧地回访与原选择后果", () => {
       });
       expect(n.month - s.month).toBe(allocation === "share" ? 4 : 6);
       expect(s.stones - n.stones).toBe(
-        allocation === "private" ? 20 : allocation === "seize" ? 32 : 24,
+        allocation === "private" ? 2000 : allocation === "seize" ? 3200 : 2400,
       );
       expect(n.lizhao.reagent).toBe(s.lizhao.reagent + 1);
       expect(n.lizhao.cleared).toBe(true);

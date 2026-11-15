@@ -1,3 +1,4 @@
+import { routeCompanionPresent, reunionCompanionPresent } from "./presence";
 import type { State } from '../world';
 import type { Pose } from '../presentation/art';
 import { awaitingFerryConversation } from './heroine';
@@ -39,7 +40,7 @@ export function foundationCompanionPresent(s: State, mode: string) {
   const q=s.foundationJourney;
   if (mode==='board' || q.duel || s.social.gender!=='male') return false;
   if (mode==='relationship') return ['home','returned','rescued'].includes(q.whereabouts);
-  return (q.location==='home' && !['away','missing','shelter'].includes(q.whereabouts)) ||
+  return reunionCompanionPresent(s) || routeCompanionPresent(s) || (q.location==='home' && !['away','missing','shelter'].includes(q.whereabouts)) ||
     (q.location==='ferry' && q.ferry===0 && q.heroine.meeting!=='none') || awaitingFerryConversation(s) ||
     (q.location==='frontier' && q.rescue===4 && q.whereabouts==='rescued');
 }

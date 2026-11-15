@@ -1,3 +1,4 @@
+import { combatValidationState } from "../src/combat";
 import { SAVE_VERSION } from "../src/save-version";
 import {it,expect} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
@@ -12,7 +13,7 @@ it('可见阶段统一正确应对与报价，顾沧遥半血后不再沿用辨�
  const p=ready();p.act({kind:'contest'});const s=p.state;
  expect(conclavePhase(s)?.responses).toEqual(['guard','discern']);
  for(const m of ['guard','strike','discern'] as const)expect(conclaveExchange(s,m)!.correct).toBe(conclavePhase(s)!.responses.includes(m));
- const late=structuredClone(s);late.conclave.duel!.enemy=150;late.conclave.duel!.effect='guard';
+ const late=structuredClone(s);late.conclave.duel!.enemy=15000;late.conclave.duel!.effect='guard';
  expect(conclavePhase(late)?.mode).toBe('palm');
  const held=conclaveExchange(late,'strike')!;late.conclave.duel!.effect='discern';
  expect(held.damage).toBeGreaterThan(conclaveExchange(late,'strike')!.damage);
@@ -20,12 +21,12 @@ it('可见阶段统一正确应对与报价，顾沧遥半血后不再沿用辨�
 });
 it('纪闻霜转短剑，程砚舟转封最常用招式，阵核半血后加快且无隐藏随机',()=>{
  const p=ready();p.act({kind:'contest'});const s=structuredClone(p.state),d=s.conclave.duel!;
- d.index=1;d.enemy=170;expect(conclavePhase(s)?.mode).toBe('quick');d.turn=1;expect(conclavePhase(s)?.mode).toBe('recover');d.turn=2;expect(conclavePhase(s)?.mode).toBe('feint');
- d.index=2;d.enemy=210;d.effect='discern';d.effort={moves:{strike:3,guard:1,discern:1},herbs:0};d.turn=5;
+ d.index=1;d.enemy=17000;expect(conclavePhase(s)?.mode).toBe('quick');d.turn=1;expect(conclavePhase(s)?.mode).toBe('recover');d.turn=2;expect(conclavePhase(s)?.mode).toBe('feint');
+ d.index=2;d.enemy=21000;d.effect='discern';d.effort={moves:{strike:3,guard:1,discern:1},herbs:0};d.turn=5;
  expect(conclavePhase(s)?.sealed).toBe('strike');
  const before=JSON.stringify(s);conclaveExchange(s,'guard');expect(JSON.stringify(s)).toBe(before);
- d.kind='vault';d.index=1;d.enemy=200;d.turn=1;
- expect(conclavePhase(s)?.mode).toBe('surge');d.enemy=201;expect(conclavePhase(s)?.mode).toBe('gather');
+ d.kind='vault';d.index=1;d.enemy=20000;d.turn=1;
+ expect(conclavePhase(s)?.mode).toBe('surge');d.enemy=20100;expect(conclavePhase(s)?.mode).toBe('gather');
 });
 it('是否用草由命令决定，报价、扣除和记录一致，不能提交非布尔用药设置',()=>{
  const p=ready();p.act({kind:'contest'});const s=p.state;
@@ -39,9 +40,9 @@ it('是否用草由命令决定，报价、扣除和记录一致，不能提交�
 });
 it('三种备战互斥，可撤去演练而不退款，真实胜绩读档保留并在下一程兑现',()=>{
  const p=ready();const before=p.state;p.act({kind:'training',style:'ward'});
- const ward=p.state;expect(ward.stones).toBe(before.stones-12);
+ const ward=p.state;expect(ward.stones).toBe(before.stones-1200);
  p.act({kind:'training',style:'insight'});expect(p.state.conclave.preparation).toBe('insight');
- p.act({kind:'training',style:'none'});expect(p.state.conclave.preparation).toBe('none');expect(p.state.stones).toBe(ward.stones-6);
+ p.act({kind:'training',style:'none'});expect(p.state.conclave.preparation).toBe('none');expect(p.state.stones).toBe(ward.stones-600);
  p.act({kind:'contest'});let s=win(p.state);expect(s.conclave.wins).toBe(1);
  const first=s.conclave.victories[0]!;expect(first.turns).toBe(first.moves.guard+first.moves.strike+first.moves.discern);
  s=migrateSave(JSON.parse(JSON.stringify(s)));expect(s.conclave.victories[0]).toEqual(first);
@@ -56,9 +57,9 @@ it('三种备战互斥，可撤去演练而不退款，真实胜绩读档保留�
 });
 it('v36迁移保留破境与战斗现场，不编造旧打法；v37损坏记录与未来版本拒绝',()=>{
  const p=ready();p.act({kind:'contest'});p.act({kind:'move',move:'guard'});
- const current=p.state;const old=JSON.parse(JSON.stringify(current));old.version=36;delete old.conclave.victories;delete old.conclave.duel.effort;
+ const current=p.state;const old=JSON.parse(JSON.stringify(combatValidationState(current)));old.version=36;delete old.conclave.victories;delete old.conclave.duel.effort;
  const copy=JSON.stringify(old),n=migrateSave(old);
- expect(n.version).toBe(SAVE_VERSION);expect(n.conclave.duel!.hp).toBe(current.conclave.duel!.hp);expect(n.conclave.duel!.effort).toBeNull();expect(n.conclave.victories).toEqual([]);expect(JSON.stringify(old)).toBe(copy);
+ expect(n.version).toBe(SAVE_VERSION);expect(n.conclave.duel!.hp).toBe(old.conclave.duel.hp);expect(n.conclave.duel!.effort).toBeNull();expect(n.conclave.victories).toEqual([]);expect(JSON.stringify(old)).toBe(copy);
  const corrupt=structuredClone(current);corrupt.conclave.duel!.effort!.moves.strike=19;expect(()=>migrateSave(corrupt)).toThrow();
  expect(()=>migrateSave({...n,version:SAVE_VERSION + 1})).toThrow();
 });

@@ -9,6 +9,34 @@ import {
 } from "../tools/lizhao-fixture";
 import { runLizhao } from "../src/lizhao/rules";
 import type { Intent } from "../src/core";
+it("内层傀儡站立、出招、受击都面向左侧主角，收势保持方向", async () => {
+  vi.useFakeTimers();
+  const s = lizhaoFixture();
+  s.lizhao.location = "inner";
+  s.lizhao.duel = { kind: "inner", hp: 120, enemy: 420, turn: 0, effect: "", toxin: 0 };
+  const state = shallowRef(s);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({render: () => h(LizhaoPanel, {game: state.value, busy: false})});
+  app.mount(host);
+  const check = (file: string) => {
+    const img = host.querySelector<HTMLImageElement>(".lizhao-enemy img")!;
+    expect(img.getAttribute("src")).toBe(`/art/characters/${file}.webp`);
+    expect(img.style.transform).toBe("scaleX(-1)");
+    expect((host.querySelector(".lizhao-enemy") as HTMLElement).style.transform).toBe("");
+  };
+  try {
+    check("golem");
+    state.value = {...s, lizhao: {...s.lizhao, duel: {...s.lizhao.duel!, turn: 1, enemy: 390, effect: "strike"}}};
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(180);
+    check("golem-attack");
+    await vi.advanceTimersByTimeAsync(240);
+    check("golem-hurt");
+    await vi.advanceTimersByTimeAsync(520);
+    check("golem");
+  } finally {app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();}
+});
 it("热点只读，现场命令结算准备与战斗，刷新后从保存战况继续", async () => {
   vi.useFakeTimers();
   const state = shallowRef(lizhaoFixture());

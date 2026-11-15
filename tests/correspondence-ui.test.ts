@@ -43,10 +43,14 @@ it("展开、回信、关注、筛选、导航与读档均经真实命令", asyn
   }
   try {
     expect(host.textContent).toContain("1 封未读");
+    expect(host.querySelector('.mail-highlights')?.textContent).toContain('照玄');
     expect(host.querySelector(".mail-card .mail-read-badge")?.textContent).toBe(
       "未读 1",
     );
-    await click("照玄探府之约");
+    const highlighted = host.querySelector<HTMLButtonElement>('.mail-highlights button')!;
+    highlighted.click();
+    await nextTick();
+    expect(host.querySelector('.mail-highlights')).toBeNull();
     expect(host.querySelector(".mail-card .mail-read-badge")?.textContent).toBe(
       "已读",
     );

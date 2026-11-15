@@ -1,0 +1,182 @@
+[
+  {
+    "main": "blade",
+    "gear": "sword",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 6,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "blade",
+    "gear": "ward",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 49,
+    "turns": 12,
+    "herbs": 0,
+    "moves": "dsgddsgdgsgs"
+  },
+  {
+    "main": "spring",
+    "gear": "sword",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 7,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "spring",
+    "gear": "ward",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 47,
+    "turns": 13,
+    "herbs": 0,
+    "moves": "dsgddsgsgsgdg"
+  },
+  {
+    "main": "breath",
+    "gear": "sword",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 11,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsdgdsgd"
+  },
+  {
+    "main": "breath",
+    "gear": "ward",
+    "initialHerbs": 0,
+    "win": true,
+    "hp": 68,
+    "turns": 13,
+    "herbs": 0,
+    "moves": "ddsgdsddgsgdg"
+  },
+  {
+    "main": "blade",
+    "gear": "sword",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 6,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "blade",
+    "gear": "ward",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 49,
+    "turns": 12,
+    "herbs": 0,
+    "moves": "dsgddsgdgsgs"
+  },
+  {
+    "main": "spring",
+    "gear": "sword",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 30,
+    "turns": 11,
+    "herbs": 4,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "spring",
+    "gear": "ward",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 71,
+    "turns": 13,
+    "herbs": 4,
+    "moves": "dsgddsgsgsgdg"
+  },
+  {
+    "main": "breath",
+    "gear": "sword",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 11,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsdgdsgd"
+  },
+  {
+    "main": "breath",
+    "gear": "ward",
+    "initialHerbs": 4,
+    "win": true,
+    "hp": 68,
+    "turns": 13,
+    "herbs": 0,
+    "moves": "ddsgdsddgsgdg"
+  },
+  {
+    "main": "blade",
+    "gear": "sword",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 6,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "blade",
+    "gear": "ward",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 49,
+    "turns": 12,
+    "herbs": 0,
+    "moves": "dsgddsgdgsgs"
+  },
+  {
+    "main": "spring",
+    "gear": "sword",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 37,
+    "turns": 11,
+    "herbs": 5,
+    "moves": "gsgdsgdgsgd"
+  },
+  {
+    "main": "spring",
+    "gear": "ward",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 78,
+    "turns": 13,
+    "herbs": 5,
+    "moves": "dsgddsgsgsgdg"
+  },
+  {
+    "main": "breath",
+    "gear": "sword",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 11,
+    "turns": 11,
+    "herbs": 0,
+    "moves": "gsgdsdgdsgd"
+  },
+  {
+    "main": "breath",
+    "gear": "ward",
+    "initialHerbs": 16,
+    "win": true,
+    "hp": 68,
+    "turns": 13,
+    "herbs": 0,
+    "moves": "ddsgdsddgsgdg"
+  }
+]

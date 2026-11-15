@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
 import {
   equipmentCategoryLabel,
   equipmentControl,
@@ -38,7 +39,7 @@ function act(action: TreasureAction) {
     <h3>随身宝物</h3>
     <AuctionNotices :game="game" />
     <p>
-      灵石 {{ game.stones }} ·
+      灵石 {{ formatStones(game.stones) }} ·
       {{ controlDescription(game) }}。容量随神识提升，每 3 点增加
       1，最高22；器物入袋后需自行出战，交锋与途中不能更换。
     </p>
@@ -81,7 +82,7 @@ function act(action: TreasureAction) {
             :disabled="busy || !!reason({ kind: 'commission', item: id })"
             @click="act({ kind: 'commission', item: id })"
           >
-            委托炼制 · {{ treasures[id].price }} 灵石 / 一月
+            委托炼制 · {{ formatStones(treasures[id].price) }}灵石 / 一月
           </button>
           <small>{{ reason({ kind: "commission", item: id }) }}</small>
         </template>

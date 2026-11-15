@@ -1,0 +1,262 @@
+import { tournamentMove } from "../tools/conclave-tournament-policy";
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
+import {
+  conclaveCheckpoint,
+  chooseConclaveMove,
+} from "../tools/conclave-checkpoint";
+import { conclaveCalendar, conclaveEdition } from "../src/conclave/calendar";
+import {
+  conclaveQuote,
+  conclaveFoe,
+  type ConclaveAction,
+} from "../src/conclave/rules";
+import {
+  freshTournament,
+  tournamentFoe,
+  tournamentReward,
+} from "../src/conclave/tournament";
+import { goldenCombat } from "../src/golden-scene/presentation";
+import { SAVE_VERSION } from "../src/save-version";
+const baseline = conclaveCheckpoint();
+function fixture(edition = 1) {
+  const s = structuredClone(baseline),
+    month = conclaveEdition(s, edition)!.openAt;
+  s.age += month - s.month;
+  s.month = month;
+  s.outerSea.reminded = true;
+  s.conclave.location = "court";
+  s.conclave.introduced = true;
+  s.stones = 500;
+  s.herbs = 80;
+  expect(validState(s)).toBe(true);
+  return s;
+}
+function veteran() {
+  const s = migrateSave(
+    JSON.parse(
+      readFileSync(
+        "docs/lizhao-continuation-20261113/normal-save-month2921.json",
+        "utf8",
+      ),
+    ),
+  );
+  const month = conclaveCalendar(s).next!.openAt;
+  s.age += month - s.month;
+  s.month = month;
+  s.conclave.location = "court";
+  s.herbs = 80;
+  s.stones = 500;
+  expect(validState(s)).toBe(true);
+  return s;
+}
+let serial = 0;
+function act(s: State, action: ConclaveAction) {
+  const n = dispatch(s, {
+    type: "conclave",
+    action,
+    id: `tourney-${++serial}`,
+  });
+  expect(n).not.toBe(s);
+  expect(validState(n), JSON.stringify(n.conclave)).toBe(true);
+  return n;
+}
+function fight(s: State) {
+  while (s.conclave.duel)
+    s = act(s, { kind: "move", move: chooseConclaveMove(s) });
+  return s;
+}
+describe("循环诸宗大比", () => {
+  it("只读日程、每届名单和奖单稳定，名单与人物图、招式对应", () => {
+    const s = fixture(),
+      copy = structuredClone(s);
+    const a = conclaveEdition(s, 1)!,
+      b = conclaveEdition(s, 2)!;
+    expect(b.openAt - a.openAt).toBe(600);
+    expect(a.closeAt - a.openAt).toBe(24);
+    expect(a.roster).not.toEqual(b.roster);
+    expect(a.reward).not.toEqual(b.reward);
+    expect(conclaveCalendar(s).registrationError).toBe("");
+    expect(s).toEqual(copy);
+    const n = act(fixture(2), { kind: "tournament" });
+    expect(conclaveFoe(n).name).toBe("叶问苓");
+    expect(goldenCombat(n, "conclave")?.enemyImage).toContain("ye-wenling");
+    expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
+  });
+  it("晚到等下届、报名留足三轮；跨期不续战也不清掉主线胜绩", () => {
+    let s = fixture();
+    const close = conclaveCalendar(s).current!.closeAt;
+    s.age += close - 3 - s.month;
+    s.month = close - 3;
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toContain(
+      "余期不足",
+    );
+    s = act(fixture(), { kind: "tournament" });
+    s = fight(s);
+    expect(s.conclave.tournament.wins).toBe(1);
+    s.age += close - s.month;
+    s.month = close;
+    expect(conclaveCalendar(s).active).toBe(false);
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("等下届");
+    expect(s.conclave.wins).toBe(1);
+    const next = conclaveCalendar(s).next!.openAt;
+    s.age += next - s.month;
+    s.month = next;
+    s = act(s, { kind: "tournament" });
+    expect(s.conclave.tournament.edition).toBe(2);
+    expect(s.conclave.tournament.wins).toBe(0);
+  });
+  it("撤离、败退、重试、刷新均不能重报本届；常设考核仍可恢复主线", () => {
+    let s = act(fixture(), { kind: "tournament" });
+    s = act(s, { kind: "withdraw" });
+    expect(s.injury).toBe(0);
+    expect(s.conclave.tournament.result).toBe("retired");
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("等下届");
+    expect(conclaveQuote(migrateSave(s), { kind: "contest" }).error).toBe("");
+    s = act(fixture(), { kind: "tournament" });
+    s.conclave.duel!.hp = 1;
+    s = act(s, { kind: "move", move: "strike", useHerbs: false });
+    expect(s.conclave.tournament.result).toBe("lost");
+    expect(s.injury).toBe(2);
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("等下届");
+  });
+  it("两胜保留入境资格，正式第三轮更强，夺魁奖原子结算且永久退籍", () => {
+    let s = veteran();
+    s.conclave.preparation = "ward";
+    const before = s.stones,
+      herbs = s.herbs,
+      pills = s.growth.medicines.spirit;
+    const moves: ConclaveAction[] = [];
+    for (let round = 0; round < 3; round++) {
+      s = act(s, { kind: "tournament" });
+      moves.push({ kind: "tournament" });
+      expect(conclaveFoe(s).hp).toBe(tournamentFoe(3, round).hp);
+      while (s.conclave.duel) {
+        const action = tournamentMove(s);
+        moves.push(action);
+        s = act(s, action);
+      }
+      expect(s.conclave.tournament.wins, s.conclave.last).toBe(round + 1);
+      if (round === 1)
+        expect(conclaveCalendar(s).supplement.qualified).toBe(true);
+    }
+    const reward = tournamentReward(3);
+    expect(s.stones - before).toBe(reward.stones); // no per-round prize
+    expect(s.herbs).toBeLessThanOrEqual(herbs + reward.herbs);
+    expect(s.growth.medicines.spirit - pills).toBe(reward.spirit);
+    expect(s.conclave.tournament.championEdition).toBe(3);
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("永久");
+    const old = structuredClone(s);
+    s = dispatch(s, {
+      type: "conclave",
+      action: { kind: "move", move: "strike" },
+      id: "double-prize",
+    });
+    expect(s).toEqual(old);
+    const future = conclaveCalendar(s).next!.openAt;
+    s.age += future - s.month;
+    s.month = future;
+    expect(
+      conclaveQuote(migrateSave(s), { kind: "tournament" }).error,
+    ).toContain("永久");
+    const replay = () => {
+      let n = veteran();
+      n.conclave.preparation = "ward";
+      return moves.reduce(
+        (g, a, i) =>
+          dispatch(g, { type: "conclave", action: a, id: `replay-${i}` }),
+        n,
+      );
+    };
+    expect(replay()).toEqual(replay());
+  });
+  it("已开局不跨月，死亡/事件冻结；战中身份与届次不可伪造", () => {
+    const s = act(fixture(2), { kind: "tournament" }),
+      month = s.month;
+    const n = act(s, { kind: "move", move: "discern" });
+    expect(n.month).toBe(month);
+    const bad = structuredClone(s);
+    bad.conclave.duel!.index = 0;
+    expect(validState(bad)).toBe(false);
+    for (const status of ["dead", "complete"] as const) {
+      const locked = structuredClone(s);
+      locked.status = status;
+      expect(
+        dispatch(locked, {
+          type: "conclave",
+          action: { kind: "move", move: "strike" },
+          id: "frozen",
+        }),
+      ).toBe(locked);
+    }
+  });
+  it("首届可提前两月赴会，遇会讯暂停后继续航程不会提前入场", () => {
+    let s = fixture();
+    s.month -= 2;
+    s.age -= 2;
+    s.outerSea.reminded = false;
+    s.conclave.location = "away";
+    s.conclave.introduced = false;
+    expect(validState(s)).toBe(true);
+    expect(conclaveQuote(s, { kind: "visit" }).error).toBe("");
+    s = act(s, { kind: "visit" });
+    if (s.conclave.location === "away") s = act(s, { kind: "visit" });
+    expect(s.conclave.location).toBe("court");
+    expect(s.month).toBeGreaterThanOrEqual(conclaveEdition(s, 1)!.openAt);
+  });
+  it("v62进行中的旧第三场可收束，但不追认冠军、不允许新开第三场", () => {
+    const old: any = fixture();
+    old.version = 62;
+    old.conclave.wins = 2;
+    delete old.conclave.tournament;
+    old.conclave.duel = {
+      kind: "contest",
+      index: 2,
+      hp: 100,
+      enemy: 1,
+      turn: 0,
+      effect: "",
+      effort: null,
+    };
+    let s = migrateSave(old);
+    expect(validState(s)).toBe(true);
+    s = act(s, { kind: "move", move: "strike" });
+    expect(s.conclave.wins).toBe(3);
+    expect(s.conclave.tournament).toEqual(freshTournament());
+    expect(conclaveQuote(s, { kind: "contest" }).error).toBeTruthy();
+  });
+  it("精确境界限制与损坏/未来存档保护；v62旧三胜不补冠、不补奖", () => {
+    const s = fixture();
+    s.realm = 3;
+    expect(conclaveQuote(s, { kind: "tournament" }).error).toBeTruthy();
+    expect(
+      dispatch(s, {
+        type: "conclave",
+        action: { kind: "tournament" },
+        id: "bad-realm",
+      }),
+    ).toBe(s);
+    const old: any = fixture();
+    old.version = 62;
+    old.conclave.wins = 3;
+    delete old.conclave.tournament;
+    const n = migrateSave(old);
+    expect(n.version).toBe(SAVE_VERSION);
+    expect(n.conclave.tournament).toEqual(freshTournament());
+    expect(n.stones).toBe(old.stones);
+    expect(n.conclave.wins).toBe(3);
+    expect(old.conclave.tournament).toBeUndefined();
+    expect(() => migrateSave({ ...old, version: SAVE_VERSION + 1 })).toThrow();
+    for (const data of [
+      { ...freshTournament(), wins: 3 },
+      { ...freshTournament(), edition: 1, championEdition: 1 },
+      { ...freshTournament(), result: "bogus" },
+    ]) {
+      const bad = structuredClone(n);
+      Object.assign(bad.conclave.tournament, data);
+      expect(validState(bad)).toBe(false);
+      expect(() => migrateSave(bad)).toThrow();
+    }
+  });
+});

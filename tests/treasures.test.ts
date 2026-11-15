@@ -175,6 +175,7 @@ describe("宝物与有境界限制的拍卖", () => {
     n = act(n, { kind: "unequip" });
     expect(equipmentTurnEffect(n, "guard", true).incoming).toBe(0);
     n.realm = 1;
+    n.stones = 10000;
     n.workshop.iron = 1;
     n = act(n, { kind: "refine", item: "bell" });
     expect(n.treasures.owned.bell).toBe(2);

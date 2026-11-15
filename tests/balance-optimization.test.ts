@@ -102,7 +102,7 @@ describe("数值衔接优化", () => {
       s = migrateSave(next);
     }
     expect(s.qiJourney.cultivation.work).toBeNull();
-    expect(s.stones - before).toBe(12);
+    expect(s.stones - before).toBe(120);
   });
   it("境界劳作报价与实际收入一致，非劳作与寿尽不能获得报酬", () => {
     const s = condensationCheckpoint();
@@ -115,7 +115,7 @@ describe("数值衔接优化", () => {
     )!;
     const n = dispatch(s, { ...quote.intent, id: "fund" });
     expect(n.stones - s.stones).toBe(quote.gain);
-    expect(n.stones - s.stones).toBe((n.month - s.month) * 8);
+    expect(n.stones - s.stones).toBe((n.month - s.month) * 80);
     expect(validState(n)).toBe(true);
     const rested = dispatch(
       { ...s, injury: 1 },
@@ -137,7 +137,7 @@ describe("数值衔接优化", () => {
       }),
     ).toBe(dead);
     expect([0, 1, 2, 3].map((realm) => monthlyWorkIncome({ realm }))).toEqual([
-      5, 8, 12, 16,
+      5, 80, 1200, 16000,
     ]);
     for (const realm of [0, 1, 2, 3])
       expect(dutyIncome({ realm }, "watch")).toBeGreaterThan(

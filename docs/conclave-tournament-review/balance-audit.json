@@ -1,0 +1,186 @@
+[
+  {
+    "edition": 3,
+    "arts": false,
+    "rounds": [
+      {
+        "name": "纪闻霜",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "叶问苓",
+        "turns": 7,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 7,
+        "result": "lost"
+      }
+    ],
+    "champion": false,
+    "injury": 2
+  },
+  {
+    "edition": 3,
+    "arts": true,
+    "rounds": [
+      {
+        "name": "纪闻霜",
+        "turns": 5,
+        "result": "active"
+      },
+      {
+        "name": "叶问苓",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 7,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  },
+  {
+    "edition": 4,
+    "arts": false,
+    "rounds": [
+      {
+        "name": "顾沧遥",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 7,
+        "result": "active"
+      },
+      {
+        "name": "叶问苓",
+        "turns": 8,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  },
+  {
+    "edition": 4,
+    "arts": true,
+    "rounds": [
+      {
+        "name": "顾沧遥",
+        "turns": 5,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "叶问苓",
+        "turns": 6,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  },
+  {
+    "edition": 5,
+    "arts": false,
+    "rounds": [
+      {
+        "name": "顾沧遥",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "纪闻霜",
+        "turns": 7,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 7,
+        "result": "lost"
+      }
+    ],
+    "champion": false,
+    "injury": 2
+  },
+  {
+    "edition": 5,
+    "arts": true,
+    "rounds": [
+      {
+        "name": "顾沧遥",
+        "turns": 5,
+        "result": "active"
+      },
+      {
+        "name": "纪闻霜",
+        "turns": 5,
+        "result": "active"
+      },
+      {
+        "name": "程砚舟",
+        "turns": 7,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  },
+  {
+    "edition": 6,
+    "arts": false,
+    "rounds": [
+      {
+        "name": "叶问苓",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "顾沧遥",
+        "turns": 7,
+        "result": "active"
+      },
+      {
+        "name": "纪闻霜",
+        "turns": 7,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  },
+  {
+    "edition": 6,
+    "arts": true,
+    "rounds": [
+      {
+        "name": "叶问苓",
+        "turns": 5,
+        "result": "active"
+      },
+      {
+        "name": "顾沧遥",
+        "turns": 6,
+        "result": "active"
+      },
+      {
+        "name": "纪闻霜",
+        "turns": 6,
+        "result": "champion"
+      }
+    ],
+    "champion": true,
+    "injury": 0
+  }
+]

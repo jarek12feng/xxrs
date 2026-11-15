@@ -17,6 +17,7 @@ import { freshArtifactGrowth } from "../src/artifact-growth/state";
 import { sceneOwner } from "../src/scene-activity";
 function fixture() {
   const s = lizhaoFixture();
+  s.stones=12000;
   s.outerSea.met = true;
   s.lizhao.location = "harbor";
   s.lizhao.route = "independent";

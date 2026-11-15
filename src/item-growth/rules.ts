@@ -1,3 +1,4 @@
+import { realmPrice } from "../economy/realm";
 import { nascentActive } from "../nascent-soul/rules";
 import type { State } from "../world";
 import { spiritInterruption } from "../spirit/rules";
@@ -157,6 +158,7 @@ export function itemGrowthQuote(s: State, a: ItemGrowthAction) {
     default:
       error = "未知道具成长行动";
   }
+  stones = realmPrice(stones, 1);
   if (!error) error = quoteSettlement(s, { stones, iron }).error;
   return { error, months, stones, iron };
 }

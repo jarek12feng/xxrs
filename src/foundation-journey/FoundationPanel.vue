@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { foundationArts, foundationArtTell } from "./combat-arts";
+import SnowFieldNotes from "./SnowFieldNotes.vue";
+import { quietVisit } from "./quiet-visit";
+import QuietVisit from "./QuietVisit.vue";
 import SnowSupplyPanel from "../estate-life/SnowSupplyPanel.vue";
 import EstateLifePanel from "../estate-life/EstateLifePanel.vue";
 import { revisitLocation } from "../world-revisits/rules";
@@ -26,7 +30,7 @@ import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import type { Move } from "../expedition/content";
 import { heroArt } from "../presentation/art";
-import { computed, ref, watch } from "vue";
+import { computed, ref, watch, nextTick } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { pactView } from "../secret-pact/view";
 import { foundationStoryObjects } from "./local-story";
@@ -98,12 +102,22 @@ const moveOptions = computed(() =>
     setup: foundationMoveSetup(props.game, move as keyof typeof moves),
   })),
 );
-const battleSnapshot = computed(()=>q.value.duel && foe.value ? {id:q.value.duel.id,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:foe.value.foe,enemyImage:foe.value.foe.endsWith('阵') ? undefined : foe.value.image,effect:q.value.duel.effect} : null);
-const fieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.setup, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
+const battleSnapshot = computed(()=>q.value.duel && foe.value ? {id:q.value.duel.id,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyMax:q.value.duel.maxEnemy ?? foe.value.hp,enemyName:foe.value.foe,enemyImage:foe.value.foe.endsWith('阵') ? undefined : foe.value.image,effect:q.value.duel.effect} : null);
+const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.setup, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
   m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
   m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
 ].filter(Boolean).join(' · ')})));
-function fieldMove(id:string){if(['guard','strike','discern'].includes(id))act({kind:'move',move:id as Move});}
+const artOptions = computed(() => foundationArts(props.game));
+const fieldOptions = computed(() => [...baseFieldOptions.value, ...artOptions.value.map(a => {
+  const p = a.error ? null : foundationExchange(props.game, a.move, a.id);
+  return {id:a.id, category:"art" as const, label:a.name, disabled:!!a.error, detail:a.error || a.hint,
+    preview:p ? `伤敌 ${p.damage} / 承伤 ${p.incoming} / 耗草 ${p.herbs} / 回气 ${p.healing} · ${p.note}` : a.error};
+})]);
+function fieldMove(id:string){
+  const art = artOptions.value.find(a => a.id === id);
+  if(art) act({kind:'move',move:art.move,art:art.id});
+  else if(['guard','strike','discern'].includes(id))act({kind:'move',move:id as Move});
+}
 const presentation = computed(() =>
   journeyPresentation(props.game, props.mode === "relationship"),
 );
@@ -113,6 +127,11 @@ const scene = computed(() =>
     : props.game.secretPact.site === "zhaoxuan" ? "/art/secret-pact/zhaoxuan-chamber.webp" : props.game.secretPact.site === "brokenStele" ? "/art/world-story/foundation/broken-stele-inn.webp" : `/art/foundation-journey/${destinations[q.value.location].image}.webp`,
 );
 const active = ref("");
+const quietOpen = ref(false);
+const quietAvailable = computed(() => props.mode === "journey" && !!quietVisit(props.game));
+const quietEntry = ref<HTMLButtonElement>();
+watch(quietAvailable, available => { if (!available) quietOpen.value = false; });
+async function closeQuietVisit() { quietOpen.value = false; await nextTick(); quietEntry.value?.focus(); }
 const world = ref<InstanceType<typeof FoundationWorld>>();
 function selectObject(id: string) {
   if(props.busy || q.value.duel)return;
@@ -218,6 +237,7 @@ function act(action: JourneyAction) {
     <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="cacheOpen=false" />
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
+    <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
     <template v-else>
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
     <button v-if="!mapOpen && game.wayfaring.trip" @click="openTravel(game.wayfaring.trip.to)">展开途中路图 · 继续剩余行程</button>
@@ -244,8 +264,8 @@ function act(action: JourneyAction) {
     >
       <template #world>
         <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
-        <CombatField :snapshot="battleSnapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-        <CombatBar v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="foundationBattleCue(game)" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})" />
+        <CombatField :snapshot="battleSnapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
+        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})" />
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>
@@ -500,6 +520,8 @@ function act(action: JourneyAction) {
             </nav>
           </template>
           <template v-if="active === 'encounter'">
+            <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
+            <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
               v-if="presentation.portrait"
               class="encounter-portrait"

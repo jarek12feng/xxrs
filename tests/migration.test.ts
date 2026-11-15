@@ -1,3 +1,4 @@
+import {combatValidationState} from "../src/combat";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
@@ -257,6 +258,7 @@ it("restores an unfinished expedition turn from IndexedDB", async () => {
   p.prepare();
   p.send({ type: "expedition", action: "accept" });
   p.send({ type: "expedition", action: "enter" });
+  Object.assign(p.state,combatValidationState(p.state));
   p.send({ type: "expedition", action: "guard" });
   await save(p.state);
   const restored = (await load()).state!;

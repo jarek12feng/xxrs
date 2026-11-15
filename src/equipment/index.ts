@@ -20,6 +20,7 @@ export {
   evaluateEquipment,
   equipmentPower,
   equipmentTurnEffect,
+  combatTools,
   equipmentCultivationBonus,
 } from "./effects";
 export type { EquipmentSituation, EquipmentContribution } from "./effects";

@@ -238,3 +238,13 @@ export function equipmentTurnEffect(
 export function equipmentCultivationBonus(s: RelicContext & { realm: number }) {
   return s.realm === 1 && hasEquippedRelic(s, 2) ? 1 : 0;
 }
+
+/** Only equipped, controllable, awakened artifacts can supply an active battle technique. */
+export function combatTools(s: EquipmentContext) {
+  const tools: ('sword'|'vial'|'cord'|'bell'|'mirror'|'tideBlade'|'tideSeal'|'spiritPearl')[] = [];
+  if (s.journey.equipped && equippedRelicRank(s)) tools.push(s.journey.equipped);
+  for (const id of s.treasures.equipped) if (s.treasures.owned[id]) tools.push(id);
+  for (const id of ['tideBlade','tideSeal','spiritPearl'] as const)
+    if (s.treasures.artifacts.includes(id) && artifactReady(s,id)) tools.push(id);
+  return tools;
+}

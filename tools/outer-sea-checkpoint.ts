@@ -1,3 +1,4 @@
+import { prepareRealmAction } from "./realm-preparation";
 import { condensationCheckpoint } from "./golden-core-checkpoint";
 import {
   dispatch,
@@ -11,6 +12,7 @@ export function seaPlayer(initial: State) {
   let s = initial,
     serial = 0;
   const send = (i: Intent) => {
+    prepareRealmAction(() => s, send, i);
     const c = { ...i, id: `sea-${s.month}-${++serial}` };
     const n = dispatch(s, c);
     if (n === s) throw new Error(`Rejected ${JSON.stringify(i)}`);
@@ -56,11 +58,11 @@ export function outerSeaCheckpoint(
       .map((move) => ({ move, p: goldenExchange(p.state, move)! }))
       .sort(
         (a, b) =>
-          (b.p.damage >= d.enemy ? 10000 : 0) +
+          (b.p.damage >= d.enemy ? 1e12 : 0) +
           b.p.damage -
           b.p.incoming +
           b.p.healing -
-          ((a.p.damage >= d.enemy ? 10000 : 0) +
+          ((a.p.damage >= d.enemy ? 1e12 : 0) +
             a.p.damage -
             a.p.incoming +
             a.p.healing),

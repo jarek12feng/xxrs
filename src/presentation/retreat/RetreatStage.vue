@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import CharacterSprite from '../CharacterSprite.vue';
+import { heroArt, type Pose } from '../art';
+import { retreatMoment, retreatSpan, type RetreatTimeline } from './timeline';
+const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean }>();
+const moment = computed(() => retreatMoment(props.timeline, props.progress));
+const pose = computed<Pose>(() => !props.playing || props.progress >= .85 ? 'awaken' : props.progress < .18 ? 'settle' : 'meditate');
+const poseLabel = computed(() => ({settle: '敛息入定', meditate: '闭目行功', awaken: '收功睁眼'})[pose.value as 'settle' | 'meditate' | 'awaken']);
+const seasons = ['春生', '夏长', '秋敛', '冬藏'];
+const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `又${months % 12}月` : ''}`;
+</script>
+<template>
+  <section class="retreat-stage" :class="{ breathing: playing }" :data-season="moment.season" aria-label="闭关岁月">
+    <div class="retreat-light" aria-hidden="true" />
+    <div class="retreat-moon" aria-hidden="true" :style="{ transform: `rotate(${progress * timeline.months * 30}deg)` }"><i /></div>
+    <div class="retreat-window" aria-hidden="true" />
+    <div class="retreat-figure"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm)" :pose="pose" :label="poseLabel" /></div>
+    <div class="retreat-breath" aria-hidden="true" />
+    <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>修行第 {{ Math.floor(moment.month / 12) + 1 }} 年 · {{ moment.month % 12 + 1 }} 月</small></div>
+    <div class="retreat-clock" aria-live="off"><span>{{ playing ? '静坐已过' : '此番闭关' }}</span><strong>{{ retreatSpan(moment.elapsed) }}</strong><small>{{ age(timeline.startAge) }} → {{ age(moment.age) }}</small></div>
+    <div class="retreat-calendar" aria-hidden="true"><i v-for="n in 12" :key="n" :class="{ current: n === moment.month % 12 + 1 }" /></div>
+    <p class="retreat-end">{{ timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
+  </section>
+</template>
+<style scoped>
+.retreat-stage{position:relative;height:320px;overflow:hidden;isolation:isolate;background:linear-gradient(0deg,#0a181b 0%,#102c3280 65%),url('/scenes/moon-terrace.png') center 55%/cover;color:#f0e3c5}
+.retreat-light{position:absolute;inset:0;background:linear-gradient(125deg,#a3d2a260,transparent 65%);transition:background .5s}
+[data-season="1"] .retreat-light{background:linear-gradient(125deg,#f2d08275,transparent 65%)}
+[data-season="2"] .retreat-light{background:linear-gradient(125deg,#c5834866,transparent 65%)}
+[data-season="3"] .retreat-light{background:linear-gradient(125deg,#a4cde377,transparent 65%)}
+.retreat-window{position:absolute;inset:0;box-shadow:inset 0 0 75px 20px #030e15a0;border:14px solid #16232880;border-bottom-width:28px}
+.retreat-figure{position:absolute;width:250px;height:250px;bottom:18px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 8px 16px #0009)}
+.retreat-figure :deep(.character-sprite){width:100%;height:100%}
+.retreat-heading{position:absolute;top:26px;left:28px;display:grid;gap:10px}.retreat-heading span{font:12px serif;letter-spacing:5px;color:#c4cbb8}.retreat-heading strong{font:32px serif;letter-spacing:8px}.retreat-heading small{font-size:11px;color:#c5d4d4}
+.retreat-clock{position:absolute;right:28px;bottom:68px;display:grid;gap:8px;text-align:right;text-shadow:0 2px 8px #000}.retreat-clock span{font-size:12px;letter-spacing:3px}.retreat-clock strong{font:27px serif;font-variant-numeric:tabular-nums}.retreat-clock small{font-size:12px;color:#d0d7cc}
+.retreat-calendar{position:absolute;left:28px;right:28px;bottom:42px;display:flex;gap:8px}.retreat-calendar i{height:2px;flex:1;background:#d5d7bd35}.retreat-calendar .current{background:#f5dea0;box-shadow:0 0 10px #ffe8ad}
+.retreat-end{position:absolute;bottom:10px;left:28px;margin:0;font-size:11px;color:#bbc9be}
+.retreat-moon{position:absolute;left:50%;top:40%;width:230px;height:230px;margin:-115px;transition:transform .12s linear}.retreat-moon i{display:block;width:22px;height:22px;border-radius:50%;background:#f6edc9;box-shadow:0 0 35px #f4e1a5}
+.retreat-breath{position:absolute;left:50%;bottom:48px;width:170px;height:38px;margin-left:-85px;border:1px solid #d5e6c977;border-radius:50%;box-shadow:0 0 25px #9bcbbf35}.breathing .retreat-breath{animation:retreat-breathe 1.8s ease-in-out infinite alternate}@keyframes retreat-breathe{to{transform:scale(1.15);opacity:.35}}
+@media(prefers-reduced-motion:reduce){.retreat-stage *{animation:none!important;transition:none!important}}
+</style>

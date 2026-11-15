@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CombatField from "./scene2d/combat/CombatField.vue";
+import type { CombatArt } from "./combat";
+import { arenaArts, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -9,7 +12,7 @@ import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
 import { trialBoard } from "./world-ambition";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
-import { heroArt, rivalArt } from "./presentation/art";
+import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
 import { computed, ref, watch, nextTick } from "vue";
 import SceneBackdrop from "./SceneBackdrop.vue";
@@ -35,6 +38,8 @@ const props = defineProps<{
   mode: "relationship" | "arena";
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; equipment: [] }>();
+const artsOpen=ref(false);
+const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id)})));
 const stanceChoices = computed(() =>
   (Object.entries(stances) as [Stance, string][]).map(([stance, label]) => ({
     stance,
@@ -65,6 +70,14 @@ watch(
   },
 );
 const duel = computed(() => props.game.social.arena.duel);
+const requestedArt=ref<CombatArt>(),lastArt=ref<CombatArt>();
+watch(()=>duel.value?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
+function arenaMove(stance:Stance,art?:CombatArt){if(locked.value || resolving.value)return;requestedArt.value=art;emit('act',{type:'arenaTurn',stance,...(art?{art}:{})});}
+const arenaSnapshot=computed(()=>{
+ const d=duel.value;if(!d)return null;
+ const name=rivals[d.opponent].name,actor=rivalArt[name];
+ return {id:`arena-${d.opponent}-${props.game.social.arena.losses}`,turn:d.turn,player:d.hp,enemy:d.enemyHp,enemyName:name,enemyImage:actor?characterArt(actor):undefined,effect:d.previous??'none'};
+});
 const board = ref<HTMLElement>();
 const playback=useActorPlayback<boolean>();
 const resolving=computed(()=>playback.frame.value===true);
@@ -411,14 +424,10 @@ const intentText: Record<Stance, string> = {
               {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
               {{ duel.turn + 1 }} 合
             </h3>
+            <div class="arena-field"><CombatField :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" /></div>
             <div class="combatants">
               <div>
-                <CharacterSprite
-                  style="height: 150px"
-                  :character="heroArt(game.social.gender, game.realm)"
-                  pose="idle"
-                  :label="game.name"
-                /><span
+                <span
                   >你的气势
                   <strong>{{ duel.hp }} / {{ duel.maxHp }}</strong></span
                 >
@@ -435,12 +444,7 @@ const intentText: Record<Stance, string> = {
               </div>
               <b class="clash-mark" aria-hidden="true">交锋</b>
               <div>
-                <CharacterSprite
-                  v-if="rivalArt[rivals[duel.opponent].name]"
-                  style="height: 150px"
-                  :character="rivalArt[rivals[duel.opponent].name]!"
-                  :label="rivals[duel.opponent].name"
-                /><span
+                <span
                   >对手气势
                   <strong
                     >{{ duel.enemyHp }} / {{ rivals[duel.opponent].hp }}</strong
@@ -468,7 +472,7 @@ const intentText: Record<Stance, string> = {
               本场独自应战。
             </p>
             <p v-if="!duel.turn" class="combat-receipt">
-              已付灵石 4 · 当月收入 1。 本场不再扣费，不推进月份。
+              已付灵石 4。本场不再扣报名费，不推进月份；招式耗草另行结算。
             </p>
             <p
               v-else
@@ -486,12 +490,16 @@ const intentText: Record<Stance, string> = {
             <p class="combat-phase">
               {{ resolving ? "招式落定，稳住气息……" : "轮到你 · 选择应对" }}
             </p>
-            <div class="stance-options">
+            <div v-if="activeArts.length" class="combat-tabs"><button @click="artsOpen=false">基础攻守</button><button @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
+            <div v-if="artsOpen" class="stance-options">
+              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><small v-if="a.preview">伤敌 {{a.preview.damage}}–{{a.preview.damage+2}} · 承伤 {{a.preview.incomingMin}}–{{a.preview.incomingMax}} · 耗草 {{a.preview.herbs}}</small></button>
+            </div>
+            <div v-else class="stance-options">
               <button
                 v-for="{ stance, label, preview } in stanceChoices"
                 :key="stance"
                 :disabled="locked || resolving"
-                @click="emit('act', { type: 'arenaTurn', stance })"
+                @click="arenaMove(stance)"
               >
                 <strong>{{ label }}</strong>
                 <small v-if="preview" class="combat-numbers">
@@ -832,3 +840,5 @@ const intentText: Record<Stance, string> = {
   color: #fff9e9;
 }
 </style>
+
+<style scoped>.arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>

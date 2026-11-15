@@ -46,8 +46,8 @@ it("nascent strengthens earned combat power and does not reintroduce qi guidance
   expect(growthGoals(nascent).join(" ")).not.toMatch(/备齐筑基丹|护送药车|筑基已成/);
   expect(advancementPromise(nascent)).toContain("元婴初成");
   expect(advancementChanges(golden, nascent).join(" ")).toContain("元婴已成");
-  expect(heroArt("male", 3)).toBe(heroArt("male", 1));
-  expect(heroArt("male", 2)).toBe(heroArt("male", 1));
+  expect(heroArt("male", 3)).toBe("hero-male-nascent");
+  expect(heroArt("male", 2)).toBe("hero-male-golden");
 });
 
 it("golden completion projects the new cultivation cap without a qi fallback", () => {

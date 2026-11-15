@@ -21,7 +21,7 @@ export interface QiNarrative {
     | "defeated"
     | "captured"
     | "escaped";
-  duel: { hp: number; enemy: number; turn: number; effect: string } | null;
+  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number; effect: string } | null;
   last: string;
 }
 export const freshQiNarrative = (): QiNarrative => ({

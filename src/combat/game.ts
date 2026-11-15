@@ -1,8 +1,11 @@
+import { activeCombatScale } from "./scale";
+import { combatArts, combatArtHint, combatArtError, knownCombatArts, type ArtContext, type CombatArt, type Move } from "./index";
 import { correctResponse } from "./types";
 import { combatSense } from "../spirit";
 import { techniqueCombatProfile, techniquePower } from "../techniques";
 /** Game-state adapter. The combat engine itself never imports world or story modules. */
 import {
+  combatTools,
   equipmentPower,
   evaluateEquipment,
   equipmentTurnEffect,
@@ -12,7 +15,7 @@ import { mainTraining, supportTraining } from "../growth";
 import type { State } from "../world";
 import { previewAction, type ActionContext, type CombatPower } from "./index";
 
-export function readiness(s: State) {
+function unscaledReadiness(s: State) {
   const technique = techniquePower(s);
   const equipment = evaluateEquipment(s, {
     kind: "base",
@@ -47,6 +50,11 @@ export function readiness(s: State) {
     : base;
 }
 
+export function readiness(s: State, unit = activeCombatScale(s)) {
+ const p = unscaledReadiness(s);
+ return {hp:p.hp*unit, damage:p.damage*unit, armor:p.armor*unit};
+}
+
 export type TacticalContext = Omit<ActionContext, "profile"> & {
   power?: CombatPower;
   useHerbs?: boolean;
@@ -57,8 +65,9 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const correct = correctResponse(e, d.turn, move);
   return previewAction({
     ...context,
+    units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
-      power: context.power ?? readiness(s),
+      power: context.power ?? readiness(s, d.combatScale ?? 1),
       ...techniqueCombatProfile(s),
       herbs: context.useHerbs === false ? 0 : s.herbs,
       equipment: equipmentTurnEffect(
@@ -120,3 +129,16 @@ export function arenaContext(
 }
 
 export { combatStyle } from "./style";
+
+/** Shared state adapter; each chapter supplies its own current telegraph and target. */
+export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'>, useHerbs = true): ArtContext {
+  return {...techniqueCombatProfile(s), support:s.journey.support, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+}
+export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
+  if (!art) return '';
+  if (!context) return '当前不在交锋中';
+  return combatArtError(context, art) || (combatArts[art].move !== move ? '招式与运功方式不符' : '');
+}
+export function gameArts(context: ArtContext | null) {
+  return context ? knownCombatArts(context).map(id=>({id,...combatArts[id],hint:combatArtHint(id),error:combatArtError(context,id)})) : [];
+}

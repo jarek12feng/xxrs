@@ -48,3 +48,16 @@ it("arrival feet reflect the safe destination entrance without changing rule coo
   expect(foundationArrivalPoint("home", "ferry")).toEqual({ x: 24, y: 88 });
   expect(foundationArrivalPoint("snow", "estate")).toEqual({ x: 18, y: 86 });
 });
+
+it("first golden flight includes both cloud-wall endpoints despite unrelated coast nodes", () => {
+  const s = outerSeaCheckpoint();
+  s.goldenCore.farShore = false;
+  s.outerSea.location = 'home';
+  const intent = {type:'goldenCore' as const, action:{kind:'farShore' as const}};
+  const route = storyRoute(s,intent)!;
+  expect(route).toMatchObject({from:'home',to:'wall',months:1,mode:'flight',error:''});
+  expect(route.sites.map(site=>site.id)).toEqual(['home','wall']);
+  const next = dispatch(s,{...intent,id:'first-cloud-wall'});
+  expect(next.goldenCore.farShore).toBe(true);
+  expect(next.month).toBe(s.month+1);
+});

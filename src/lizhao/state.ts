@@ -25,7 +25,7 @@ export interface Lizhao {
   pursuit: Pursuit;
   response: "none" | "company" | "ambush";
   recovery: boolean;
-  duel: null | {
+  duel: null | import("../combat").BattleState & {
     kind: "outer" | "inner" | "han";
     hp: number;
     enemy: number;
@@ -125,9 +125,9 @@ export function validLizhao(s: State) {
     !s.pending &&
     !s.social.scene &&
     ["outer", "inner", "han"].includes(d.kind) &&
-    int(d.hp, 4000) &&
+    int(d.hp, 4000 * (d.combatScale ?? 1)) &&
     d.hp > 0 &&
-    int(d.enemy, 2000) &&
+    int(d.enemy, 2000 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
     int(d.turn, 17) &&
     int(d.toxin, 99) &&

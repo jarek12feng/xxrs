@@ -14,6 +14,7 @@ it.each(["market", "foundation"] as const)(
         auctionFixture(venue, venue === "market" ? 12 : 60),
       ),
       host = document.createElement("div");
+    state.value.stones = venue === "foundation" ? 3000 : 300;
     let serial = 0;
     const app = createApp({
       render: () =>
@@ -50,7 +51,7 @@ it.each(["market", "foundation"] as const)(
       expect(host.textContent).toContain("常规来源参考价");
       await click("入席参拍");
       const input = host.querySelector("input")!;
-      input.value = "100";
+      input.value = venue === "foundation" ? "1000" : "100";
       input.dispatchEvent(new Event("input"));
       await nextTick();
       await click("立下价限");

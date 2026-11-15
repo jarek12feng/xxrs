@@ -9,13 +9,13 @@ export function artifactProgress(s: State) {
     return {
       title: p.heard ? "此行所求 · 潮纹剑胚" : "旧器谱里的一道剑纹",
       text: p.heard
-        ? "离照分潮石道旁的器室封着剑胚。亲自争取、温养后，它能把蓄势化为一击；这件宝物不是凝婴前置。"
+        ? "离照分潮石道旁的器室封着剑胚。亲自争取、温养后，它能把蓄势化为一击；这件宝物不是凝婴前置。入室需三个月、12石，神识不足28可用6草护神；得胚后温养另需有效神识24、六个月与24石。"
         : "药船修士保存着未成锋刃的器谱。翻阅后再决定是否追寻，不必为读谱付出年月。",
     };
   if (p.blade === "embryo")
     return {
       title: "亲取剑胚 · 待温养",
-      text: "守匣傀儡身后的剑胚已归你所有，无需再取。温养后才可出战；准备御器容量10，可自行决定保留哪些旧器。",
+      text: "守匣傀儡身后的剑胚已归你所有，无需再取。温养需有效神识24、六个月与24石，成器后才可出战；准备御器容量10，可自行决定保留哪些旧器。",
     };
   return {
     title: p.proven
@@ -58,12 +58,12 @@ export function artifactActions(s: State) {
     });
   if (!p.seal)
     list.push({
-      label: "循内府潮图续炼镇潮印",
+      label: "布泄流三阵 · 续炼镇潮印",
       action: { kind: "cultivate", artifact: "tideSeal" },
     });
   if (!p.pearl)
     list.push({
-      label: "依归潮拓本续炼定神珠",
+      label: "循三重回声 · 续炼定神珠",
       action: { kind: "cultivate", artifact: "spiritPearl" },
     });
   return list.map((row) => ({ ...row, quote: artifactQuote(s, row.action) }));

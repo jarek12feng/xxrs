@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { materialNames, materialPrice, materialStock, buyMaterialError, type MaterialTier } from "../economy/realm";
+import { formatStones } from "../economy";
 import { treasureQuote } from "../treasures/rules";
 import {
   preparationPlan,
@@ -101,9 +103,19 @@ function order(o: WorkshopOrder) {
   <section class="workshop" aria-label="丹药与法器准备">
     <h3>丹药与法器准备</h3>
     <p>
-      灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 玄铁料
+      灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 玄铁料
       {{ game.workshop.iron }} · 护脉丹 {{ game.workshop.ward }}
     </p>
+    <section v-if="game.realm > 0" aria-label="分境灵材">
+      <h3>分境灵材</h3>
+      <p>采药可同时取得本境灵材。高阶丹药与法宝培养需对应灵材，普通灵草不能替代。</p>
+      <template v-for="tier in ([1,2,3] as MaterialTier[])" :key="tier">
+        <p v-if="game.realm >= tier">
+          {{ materialNames[tier] }} {{ materialStock(game, tier) }} 株 · 每株 {{ formatStones(materialPrice(tier)) }}灵石
+          <button :disabled="busy || !!lock || !!buyMaterialError(game, tier, 1)" @click="emit('act', { type: 'buyMaterials', tier, count: 1 })">购买一株{{ materialNames[tier] }}</button>
+        </p>
+      </template>
+    </section>
     <p>
       自制省工钱，需要研读与开炉时间；成品即时交付；委托加工不要求心得，但仍需材料与工期。筑基丹须先取得遗府丹方。
     </p>
@@ -137,7 +149,7 @@ function order(o: WorkshopOrder) {
         </p>
         <p>{{ preparation.quote.effect }}</p>
         <p>
-          尚缺：灵石 {{ preparation.deficits.stones }} · 灵草
+          尚缺：灵石 {{ formatStones(preparation.deficits.stones) }} · 灵草
           {{ preparation.deficits.herbs }} · 玄铁料
           {{ preparation.deficits.iron }} · 心得
           {{ preparation.deficits.study }}
@@ -306,7 +318,7 @@ function order(o: WorkshopOrder) {
       :disabled="busy || !!lock || game.stones < 8"
       @click="emit('act', { type: 'supplies' })"
     >
-      坊市购草 · 灵石 8 换灵草 4
+      坊市购草 · 灵石 8 下品换灵草 4
     </button>
     <p>缺灵石可回洞府劳作，或接山下委托、师门差事；无需学会所有制作方式。</p>
   </section>

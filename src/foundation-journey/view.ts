@@ -1,3 +1,6 @@
+import { foundationCompanionArt } from "./companion-art";
+import { reunionCompanionPresent } from "./presence";
+import { companionSpeech } from "./companion-speech";
 import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
 import { routeInfo, growthQuote } from "./growth";
 import { packingMaterialSaving } from "../estate-life/benefits";
@@ -87,7 +90,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(q.location !== route || q.cultivation<200)continue;
       const p=q.growth.routes[route],info=routeInfo[route];
       if(!p.prepared) {
-        add(`${info.name}：自备护脉丹 1、灵草 ${route === "estate" ? 3 : 2}、灵石 2 · 一月`,{kind:"routePrepare",route,method:"supplies"});
+        const supply = growthQuote(s, {kind:"routePrepare",route,method:"supplies"});
+        add(`${info.name}：自备护脉丹 ${supply.ward}、灵草 ${supply.herbs}、灵石 ${supply.stones} · ${supply.months}月`,{kind:"routePrepare",route,method:"supplies"});
         add(`${info.name}：租用阵具并购补给 · 灵石 ${route === "estate" ? 32 : 30}、一月`,{kind:"routePrepare",route,method:"service"});
         if(route === "snow") {
           add("灵器隔寒 · 已装配二阶灵器，灵石 2、一月；省下药物",{kind:"routePrepare",route,method:"relic"});
@@ -280,14 +284,18 @@ export function journeyPresentation(s: State, relationship = false) {
       "outer-rescue",
       "recovery-stop",
     ][q.rescue]!;
-    speaker = q.rescue >= 3 ? "程砚" : "陶泊";
-    portrait = q.rescue >= 3 ? "frontier-mentor" : "frontier-boatman";
+    speaker = q.rescue >= 2 ? "程砚" : "陶泊";
+    portrait = q.rescue >= 2 ? "frontier-mentor" : "frontier-boatman";
     body = q.won.includes("culmination")
       ? "谷口的灵流已平息，程砚正在卷起护阵旗。他望了望山门方向，笑着催你先走，自己还要等最后一班渡船。"
       : q.rescue === 4
         ? "接应已经完成，探索队回到落脚点。程砚收好归绳，向你指了指谷口的归流阵：“大家都已安顿。接下来，走你自己的路。”"
         : q.rescue === 2 || q.rescue === 3
-          ? "内侧灯号未断，众人暂在石室避险，补给却快用尽。程砚守着外侧阵旗，等你商议接应。"
+          ? q.won.includes("frontier")
+            ? q.rescue === 3
+              ? "第一批补给已送入，内侧落点也已标明。程砚替你守着归绳，等你准备妥当，一同接应石室里的人。"
+              : "第一批补给已沿归绳送入石室，内侧灯号仍在回应。程砚守着外侧阵旗，请你先稳住经脉，再商议接应。"
+            : "内侧灯号未断，众人暂在石室避险，补给却快用尽。程砚守着外侧阵旗，等你商议接应。"
           : "";
   }
   if (!relationship && ["estate", "snow", "inn"].includes(q.location)) {
@@ -314,7 +322,13 @@ export function journeyPresentation(s: State, relationship = false) {
     if(q.heroine.meeting === "none" && !s.adventure.road.surveyed)body="一位女修正在校对青嶂路图。她指向山门：云栈旅亭还缺一份青嶂归路的实测。没有可靠归路，石梁勘测的队伍便难以往返。";
     else if(q.heroine.meeting === "none")body="你正要踏上青嶂石梁，崖下有人敲了两下尺杆：左边那块是空的。女修收紧绳索，请你稳住上面的石梁，她来测落脚处。";
     else if(q.growth.refined && q.heroine.map === "none")body="苏婉宁带回试印图，药舍住户却指着图上的井口与果树，问她能否不公开住处。她停下刻刀，和你重新商量：保留干道，由药工引路；或撤下刻样，另探一条替代路。";
-    else if(q.reunion && !q.heroine.expedition)body="苏婉宁带回独立测完的图，修正了曾轻信的旧里程。闻岑小队邀她复核古道深处，临行前，她想与你再试一遍备用路标。";
+    else if(!q.epilogue && q.reunion && !q.heroine.expedition)body="苏婉宁带回独立测完的图，修正了曾轻信的旧里程。闻岑小队邀她复核古道深处，临行前，她想与你再试一遍备用路标。";
+  }
+  if (!relationship && q.location === "home" && maleMainline(s) && q.heroine.map !== "none" && !q.reunion && q.whereabouts === "home")
+    body = "交好的路图已收进筒中，案上只留着一份副本。苏婉宁把尺绳卷好，留出地方，等你商量各自远行时怎样互通消息。";
+  if (!relationship && reunionCompanionPresent(s)) {
+    speaker = "苏婉宁"; portrait = "shentinglan-reunion";
+    body = "苏婉宁已带着复测的路图回来，尺绳搁在桌边。见你进门，她挪开图筒，给你的行囊腾出一块地方。";
   }
   if(!relationship && awaitingFerryConversation(s)) {
     speaker="苏婉宁";portrait="shentinglan-growth";
@@ -327,14 +341,14 @@ export function journeyPresentation(s: State, relationship = false) {
     image: `/art/foundation-journey/${image}.webp`,
     speaker,
     speech: !speaker ? undefined : speaker === '苏婉宁'
-      ? (awaitingFerryConversation(s) ? '你想从这座沉井里找到什么？' : q.whereabouts === 'rescued' ? '先歇一歇。等气息稳下来，我们再把后面的路说清楚。' : '路图还要再核一遍。你的打算，也说给我听听。')
+      ? companionSpeech(s)
       : speaker === '尹照川' ? '先坐下来吧。灯讯与归路的事，我们一件件商量。'
       : speaker === '岑霁' ? '药心性烈，先辨清药性，莫伤了经脉。'
       : speaker === '阙明棠' ? '庄里的事还没理清。你来问药，还是愿意听听事情的原委？'
       : speaker === '郁晚舟' ? '伤者还在休养。有什么想问的，坐下说吧。'
       : speaker === '程砚' ? (q.rescue >= 4 ? '大家都已安顿。接下来，走你自己的路。' : '内侧还有灯号。先稳住归绳，再商议怎样接应。')
       : speaker === '陶泊' ? '古道深处消息未明，先把补给与退路备好。' : undefined,
-    portrait: speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
+    portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,
   };
 }

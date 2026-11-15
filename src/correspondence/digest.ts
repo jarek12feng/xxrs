@@ -1,0 +1,50 @@
+import type { State } from '../world';
+import type { Letter } from './state';
+import { commitments, messageThreads, type Commitment } from './view';
+import { messageStatus } from './rules';
+
+/** Prioritise known correspondence only: this never discovers an event or reads a letter. */
+export function importantLetter(l: Letter): boolean {
+  return !l.id.startsWith('personal:') && (l.followed ||
+    ['invitation', 'request'].includes(l.kind) ||
+    l.reliability === 'personal' || l.id.startsWith('friend:'));
+}
+export function correspondenceHighlights(s: State) {
+  return messageThreads(s.correspondence.letters).flatMap(group => {
+    const letter = [...group.letters].reverse().find(l => !l.read && importantLetter(l));
+    return letter ? [{ letter, title: group.title, status: messageStatus(s, letter) }] : [];
+  });
+}
+export function commitmentTiming(s: State, c: Commitment): string {
+  if (c.deadline === null) return '无硬性截止，可按自己的安排前往。';
+  const remaining = c.deadline - s.month;
+  if (remaining <= 0) return '本届入场已截止，旧信仍可回看。';
+  if (c.travelMonths === null) return `距截止还有${remaining}月；完整路程待核对，暂不能保证赶得上。`;
+  const spare = remaining - c.travelMonths;
+  if (spare <= 0) return `尚需至少${c.travelMonths}月行程，当前已赶不上本届入场，可候下届。`;
+  return `距截止还有${remaining}月，路上至少${c.travelMonths}月；须在${spare}月内启程，另留整备余量。`;
+}
+/** Only newly delivered snapshots from the actual interval, grouped and bounded. */
+export function returnCorrespondence(before: State, after: State): string[] {
+  if (before.life !== after.life || after.month <= before.month || after.status !== 'alive') return [];
+  const known = new Set(before.correspondence.letters.map(l => l.id));
+  const arrived = after.correspondence.letters.filter(l => !known.has(l.id) &&
+    !l.id.startsWith('personal:') && l.received > before.month && l.received <= after.month);
+  const groups = messageThreads(arrived);
+  const important = groups.filter(g => g.letters.some(importantLetter));
+  const ordinary = groups.filter(g => !g.letters.some(importantLetter));
+  const notes: string[] = [];
+  if (arrived.length) {
+    notes.push(`这段时日收到${arrived.length}封来信，记着${groups.length}件事；可到“传讯”逐封查看。`);
+    for (const g of important.slice(0, 3)) {
+      const l = g.latest;
+      notes.push(`${l.reliability === 'hearsay' ? '沿途转述' : l.sender}：${l.title}。${messageStatus(after, l)}。`);
+    }
+    if (important.length > 3) notes.push(`另有${important.length - 3}件人物或关注消息留在信册。`);
+    const expired = ordinary.filter(g => g.latest.expires !== null && g.latest.expires <= after.month).length;
+    if (ordinary.length) notes.push(`另有${ordinary.length}件普通见闻与会讯${expired ? `，其中${expired}件已过本次日期，可留作旧闻` : ''}。`);
+  }
+  const plans = commitments(after).sort((a,b) => (a.deadline ?? Infinity) - (b.deadline ?? Infinity));
+  for (const c of plans.slice(0, 2)) notes.push(`${c.title}：${commitmentTiming(after, c)}`);
+  return notes;
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { correspondenceHighlights, commitmentTiming } from "./digest";
 import { messageLead } from "./leads";
 import PersonalContacts from "./PersonalContacts.vue";
 import { computed, onMounted, ref, watch } from "vue";
@@ -50,6 +51,7 @@ const pages = computed(() =>
 const visible = computed(() =>
   filtered.value.slice(page.value * 12, (page.value + 1) * 12),
 );
+const highlights = computed(() => correspondenceHighlights(props.game));
 const appointments = computed(() => commitments(props.game));
 const threadLetters = computed(() =>
   letters.value.filter(
@@ -110,8 +112,18 @@ onMounted(() => {
     <p class="mail-intro">
       驿路捎信，洞府留笺。这里留着已经送到你手中的消息；回信与赴约由你决定。
     </p>
+    <section v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息">
+      <h3>人物来信与关注消息 · {{ highlights.length }}</h3>
+      <button v-for="entry in highlights.slice(0, 4)" :key="entry.letter.id"
+        :disabled="busy" @click="open(entry.letter)">
+        <strong>{{ entry.title }}</strong>
+        <span>{{ entry.letter.sender }} · {{ entry.letter.title }}</span>
+        <small>{{ entry.status }} · 未读</small>
+      </button>
+      <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在下方往来中查阅。</p>
+    </section>
     <PersonalContacts :game="game" :busy="busy" @act="emit('act', $event)" />
-    <details v-if="appointments.length" class="mail-appointments">
+    <details v-if="appointments.length" class="mail-appointments" open>
       <summary>我的约定与关注会期 · {{ appointments.length }}</summary>
       <article v-for="a in appointments" :key="a.id">
         <h3>{{ a.title }}</h3>
@@ -120,6 +132,7 @@ onMounted(() => {
           {{ a.deadline === null ? "无硬性截止" : `第${a.deadline}月截止` }}
         </p>
         <p>{{ a.preparation }}</p>
+        <p>{{ commitmentTiming(game, a) }}</p>
         <p>
           {{
             a.travelMonths === null
@@ -500,4 +513,7 @@ onMounted(() => {
     overflow: auto;
   }
 }
+
+.mail-highlights { padding: 12px; border: 1px solid #aa9566; border-radius: 8px; margin-bottom: 12px; }
+.mail-highlights button { display: grid; gap: 4px; width: 100%; text-align: left; margin: 6px 0; padding: 10px; }
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { materialNames, materialStock, type MaterialTier } from "./economy/realm";
+import { formatStones } from "./economy";
 import ItemGrowthPanel from "./item-growth/ItemGrowthPanel.vue";
 import { equipmentCategoryLabel } from "./equipment";
 import { treasureQuote } from "./treasures/rules";
@@ -34,6 +36,7 @@ const emit = defineEmits<{
 const category = ref("全部"),
   selected = ref("herbs");
 const items = computed(() => [
+  ...([1,2,3] as MaterialTier[]).filter(tier => props.game.realm >= tier || materialStock(props.game,tier)>0).map(tier => ({id:`material-${tier}`,name:materialNames[tier],category:"材料",purpose:"炼丹与温养",count:materialStock(props.game,tier),description:"采药所得的分境灵材，可用于对应丹方和法宝培养；普通灵草不能替代。"})),
   {
     id: "herbs",
     name: "灵草",
@@ -121,7 +124,7 @@ const craft = computed(() =>
     {{ game.growth.lastMedicineMonth + 3 }} 月可再次服养神药；回春散不受影响。
   </p>
   <p>
-    <ItemArt id="stones" :size="32" /> 灵石 {{ game.stones }} · 当前灵器：{{
+    <ItemArt id="stones" :size="32" /> 灵石 {{ formatStones(game.stones) }} · 当前灵器：{{
       game.journey.equipped ? relics[game.journey.equipped].name : "未装备"
     }}
   </p>

@@ -22,10 +22,10 @@ import verifySave from "./fixtures/road-market-verified.json";
 // market in the built Electron app on 2026-11-09 (version 62). They keep the
 // real browser paths, including the cart callback after save/reload.
 const saves = {
-  commission: commissionSave as unknown as State,
-  cart: cartSave as unknown as State,
-  herbs: herbsSave as unknown as State,
-  verified: verifySave as unknown as State,
+  commission: migrateSave(commissionSave),
+  cart: migrateSave(cartSave),
+  herbs: migrateSave(herbsSave),
+  verified: migrateSave(verifySave),
 };
 
 let n = 0;
@@ -36,7 +36,7 @@ function road(s: State, action: RoadAction) {
   return send(s, { type: "road", action });
 }
 
-it("冻结的坊市存档在版本 62 下通过校验且迁移无副作用", () => {
+it("冻结的v62坊市存档迁移后通过校验且再次迁移无副作用", () => {
   for (const [name, save] of Object.entries(saves)) {
     expect(save.version, name).toBe(SAVE_VERSION);
     expect(validState(save), name).toBe(true);

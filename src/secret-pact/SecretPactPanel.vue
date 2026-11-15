@@ -10,6 +10,11 @@ import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const view = computed(() => pactView(props.game));
+// `last` is shared with roadside stories. Only show receipts produced while
+// this scene is open; the persisted stage supplies the reload-safe guidance.
+const receipt = ref("");
+watch(() => props.game.secretPact.last, value => { receipt.value = value; });
+const goal = computed(() => view.value.next.split("。")[0] + "。");
 const fightError = computed(() =>
   journeyActionError(props.game, { kind: "battle", battle: "pactRival" }),
 );
@@ -72,7 +77,7 @@ const shownActions = computed(() =>
             ? '照玄遗府'
             : '同行与交接'
       "
-      :goal="view.relationship"
+      :goal="goal"
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
@@ -84,17 +89,12 @@ const shownActions = computed(() =>
     >
       <template #notes
         ><p>{{ view.next }}</p>
-        <p v-if="game.secretPact.last">{{ game.secretPact.last }}</p></template
+        <p v-if="receipt">{{ receipt }}</p></template
       >
       <template #status
         ><span>{{
           game.secretPact.manual ? "照玄护脉法已得" : view.relationship
         }}</span
-        ><small
-          v-if="game.secretPact.last"
-          class="scene-recent"
-          role="status"
-          >{{ game.secretPact.last.split("。")[0] }}</small
         ></template
       >
       <template v-if="active === 'terms'">
@@ -117,8 +117,8 @@ const shownActions = computed(() =>
           </figure>
         </div>
         <p>{{ view.next }}</p>
-        <p v-if="game.secretPact.last" role="status">
-          {{ game.secretPact.last }}
+        <p v-if="receipt" role="status">
+          {{ receipt }}
         </p>
         <p v-if="game.secretPact.manual">
           <img

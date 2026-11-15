@@ -1,7 +1,10 @@
+import type { BattleState as importBattleState } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../combat";
-export interface ThunderBattle {
+export interface ThunderBattle extends importBattleState {
   kind: "practice" | "tribulation";
+  /** Absent on saves already fighting under the original thunder rules. */
+  ruleset?: 2 | 3;
   wave: number;
   hp: number;
   maxHp: number;
@@ -79,12 +82,13 @@ export function validThunderPath(s: State, n: ThunderPath) {
     !n.cleared &&
     !n.legacyCompleted &&
     ["practice", "tribulation"].includes(b.kind) &&
+    (b.ruleset === undefined || ([2, 3].includes(b.ruleset!) && b.kind === "tribulation")) &&
     int(b.wave, b.kind === "practice" ? 0 : 2) &&
-    int(b.hp, 10000) &&
+    int(b.hp, 10000 * (b.combatScale ?? 1)) &&
     b.hp > 0 &&
-    int(b.maxHp, 10000) &&
+    int(b.maxHp, 10000 * (b.combatScale ?? 1)) &&
     b.maxHp >= b.hp &&
-    int(b.enemy, 1000) &&
+    int(b.enemy, 1000 * (b.enemyScale ?? 1)) &&
     b.enemy > 0 &&
     int(b.turn, 11) &&
     ["", "guard", "strike", "discern"].includes(b.effect) &&

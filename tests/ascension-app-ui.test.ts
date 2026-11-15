@@ -40,6 +40,31 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(save).mockResolvedValue();
 });
+
+it('筑基确认不承诺零紊乱必定成功，显示实际准备决定的把握',async()=>{
+ let s=createGame('筑基提示','wood',847293);
+ for(let i=0;i<600;i++){const n=foundationStep(s,true,'medicine');if(n.type==='break')break;s=dispatch(s,{...n,id:'odds'+i});}
+ vi.mocked(load).mockResolvedValue({state:s,recovered:false});
+ app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
+ button('继续游戏').click();await flush();
+ button('洞府修行').click();await flush();
+ button('丹炉').click();await flush();
+ button('叩问天关').click();await flush();
+ expect(document.body.textContent).not.toContain('稳住三段可达 100%');
+ expect(document.body.textContent).toContain('零紊乱保留当前把握');
+});
+
+it('封丹石台入场不展示其他行功留下的旧回执',async()=>{
+ const s=createGame('封丹现场','wood',42);
+ s.pending={kind:'relic',id:'seal-entry'};
+ s.qiJourney.cultivation.relic=false;
+ s.qiJourney.cultivation.last='小周天贯通，炼气中期已成！';
+ vi.mocked(load).mockResolvedValue({state:s,recovered:false});
+ app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
+ button('继续游戏').click();await flush();
+ expect(document.querySelector('.relic-seal-entry')?.textContent).toContain('六重封纹');
+ expect(document.querySelector('.relic-seal-entry')?.textContent).not.toContain('小周天贯通');
+});
 afterEach(() => {
   app?.unmount();
   document.body.innerHTML = "";

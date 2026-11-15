@@ -1,0 +1,154 @@
+[
+  {
+    "source": "docs/playtest-20261113/normal-save-month199.json",
+    "start": {
+      "month": 199,
+      "stones": 9
+    },
+    "power": {
+      "hp": 560,
+      "damage": 180,
+      "armor": 50
+    },
+    "steps": [
+      {
+        "intent": {
+          "type": "advance",
+          "activity": "work",
+          "months": 1
+        },
+        "month": 200,
+        "stones": 89,
+        "delta": 80,
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "learn",
+          "technique": "herb"
+        },
+        "month": 200,
+        "stones": 69,
+        "delta": -20,
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "advance",
+          "activity": "gather",
+          "months": 1
+        },
+        "month": 201,
+        "stones": 69,
+        "delta": 0,
+        "materials": {
+          "foundation": 4,
+          "golden": 0,
+          "nascent": 0
+        },
+        "spirit": 0
+      }
+    ],
+    "valid": true,
+    "sourceUntouched": true,
+    "end": {
+      "month": 201,
+      "stones": 69,
+      "material": 4,
+      "spirit": 0
+    }
+  },
+  {
+    "source": "docs/tideblade-continuation-20261113/normal-save-month2976.json",
+    "start": {
+      "month": 2976,
+      "stones": 37
+    },
+    "power": {
+      "hp": 11600,
+      "damage": 6300,
+      "armor": 2900
+    },
+    "steps": [
+      {
+        "intent": {
+          "type": "advance",
+          "activity": "work",
+          "months": 1
+        },
+        "month": 2977,
+        "stones": 1237,
+        "delta": 1200,
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "learn",
+          "technique": "herb"
+        },
+        "month": 2977,
+        "stones": 1217,
+        "delta": -20,
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "advance",
+          "activity": "gather",
+          "months": 1
+        },
+        "month": 2978,
+        "stones": 1217,
+        "delta": 0,
+        "materials": {
+          "foundation": 0,
+          "golden": 6,
+          "nascent": 0
+        },
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "advance",
+          "activity": "work",
+          "months": 1
+        },
+        "month": 2979,
+        "stones": 2417,
+        "delta": 1200,
+        "materials": {
+          "foundation": 0,
+          "golden": 6,
+          "nascent": 0
+        },
+        "spirit": 0
+      },
+      {
+        "intent": {
+          "type": "workshop",
+          "order": {
+            "product": "spirit",
+            "method": "craft"
+          }
+        },
+        "month": 2980,
+        "stones": 617,
+        "delta": -1800,
+        "materials": {
+          "foundation": 0,
+          "golden": 0,
+          "nascent": 0
+        },
+        "spirit": 1
+      }
+    ],
+    "valid": true,
+    "sourceUntouched": true,
+    "end": {
+      "month": 2980,
+      "stones": 617,
+      "material": 0,
+      "spirit": 1
+    }
+  }
+]

@@ -1,16 +1,17 @@
+import { startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction, type CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
 import { encounters, type Move } from "./content";
-import { exchangePreview } from "./combat";
-import { readiness } from "../combat/game";
+import { expeditionArtContext, exchangePreview } from "./combat";
+import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
 export interface Expedition {
   accepted: boolean;
   cleared: number;
   attempts: number;
-  duel: { hp: number; enemy: number; turn: number } | null;
+  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number } | null;
   last: string;
   effect: "none" | "guard" | "strike" | "discern" | "hurt" | "win" | "loss";
 }
@@ -79,7 +80,9 @@ export function runExpedition(
   a: ExpeditionAction,
   id: string,
   tick: (s: State) => State,
+  art?:CombatArt,
 ): State {
+  if(art && (!["guard","strike","discern"].includes(a) || gameArtError(expeditionArtContext(input),a as Move,art)))return input;
   if (expeditionError(input, a)) return input;
   let s = structuredClone(input);
   if (a === "accept") {
@@ -106,7 +109,7 @@ export function runExpedition(
         if (a === "healArray") s.herbs -= 4;
         complete(s);
       } else {
-        q.duel = { ...startBattle(readiness(s).hp, e.hp) };
+        q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, 0) };
         q.last = e.story;
       }
     }
@@ -115,12 +118,12 @@ export function runExpedition(
       d = q.duel!;
     const turn = executeBattleAction(d, s.herbs,
       { turnLimit: 12, resolution: "journey" },
-      () => exchangePreview(s, a as Move));
+      () => exchangePreview(s, a as Move, art));
     if (!turn) return input;
     const { correct, damage, incoming, healing, herbs, note } = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.effect = q.cleared === 2 || correct ? (a as Move) : "hurt";
+    q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
     q.last = `第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
     if (turn.outcome === "win") complete(s);
     else {

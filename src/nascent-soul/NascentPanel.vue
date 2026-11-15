@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
+import { thunderRecoveryGuidance } from "./recovery-guidance";
+import ThunderPreparation from "./ThunderPreparation.vue";
+import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
-import { thunderSignal } from "./thunder";
+import { thunderSignal, thunderExchange } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
 import { nascentGoal, nascentActive, nascentPromises } from "./rules";
@@ -18,6 +22,7 @@ import {
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
+const artifactOpen = ref(false);
 const performing = ref(false);
 const thunderScene = computed(
   () =>
@@ -78,6 +83,10 @@ const hotspots = computed(() => {
     return p;
   });
 });
+const thunderNotes = computed(() => n.value.thunder.battle ? (["guard", "strike", "discern"] as const).map(move => ({
+  label: {guard:"护体承雷",strike:"破开雷脉",discern:"辨势导雷"}[move],
+  note: thunderExchange(props.game, move)?.note,
+})) : []);
 const promises = computed(() => nascentPromises(props.game));
 const promiseLabels = {
   duty: "受托职责",
@@ -102,8 +111,9 @@ const sceneImage = computed(() =>
 );
 </script>
 <template>
+  <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act', $event)" @close="artifactOpen = false" />
   <CovenantScene
-    v-if="selected === 'companion' && !nascentActive(game)"
+    v-else-if="selected === 'companion' && !nascentActive(game)"
     :game="game"
     :busy="busy"
     @act="emit('act', $event)"
@@ -184,7 +194,9 @@ const sceneImage = computed(() =>
     <details v-if="n.thunder.battle" :key="n.thunder.battle.kind" class="optional-guidance">
       <summary>查看接雷提示（可选）</summary>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
+      <p v-for="row in thunderNotes" :key="row.label">{{ row.label }}：{{ row.note || '本合没有额外衔接效果。' }}</p>
     </details>
+    <ThunderPreparation v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)" :game="game" :busy="busy" @inspect="artifactOpen = true" />
     <details v-if="game.realm === 3 && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
       <summary>查看护渡提示（可选）</summary>
       <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
@@ -199,11 +211,12 @@ const sceneImage = computed(() =>
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
     </p>
-    <p v-if="selected === 'chamber'">
+    <p v-if="selected === 'chamber' && game.realm === 2 && !n.thunder.battle && !n.attempt">
       先修成元婴续篇、完成试雷并备好化婴丹。三段行功共用有限丹元、心神，之后须亲渡三重劫雷。耗尽时强行继续会失稳；每段半年，失败耗本枚丹药并增伤势3，免费静养每月减伤1，与普通养伤相同。
     </p>
+    <p v-if="selected === 'chamber' && game.realm === 2" class="recovery-guidance">{{ thunderRecoveryGuidance(game) }}</p>
     <ol
-      v-if="selected === 'chamber' && !nascentActive(game)"
+      v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)"
       class="channeling-forecast"
       aria-label="三段行功征象"
     >
@@ -230,9 +243,7 @@ const sceneImage = computed(() =>
       >
         {{ row.label
         }}<small v-if="row.months || row.quote.stones || row.quote.herbs"
-          >{{ row.months }}月 · 灵石{{ row.quote.stones }} · 灵草{{
-            row.quote.herbs
-          }}</small
+          >{{ row.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
         ><small v-if="row.error">{{ row.error }}</small>
       </button>
     </div>

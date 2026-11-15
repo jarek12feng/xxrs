@@ -1,11 +1,19 @@
+import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
-import { tacticalPreview } from "../combat/game";
-export function exchangePreview(s: State, move: Move) {
+import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
+export function expeditionArtContext(s:State) {
+  const q=s.expedition,e=encounters[q.cleared];
+  return q.duel && e ? gameArtContext(s,{previous:q.effect,opponent:q.cleared===2?'array':'human',tell:e.pattern[q.duel.turn%e.pattern.length]!}) : null;
+}
+export const expeditionArts=(s:State)=>gameArts(expeditionArtContext(s));
+export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const q = s.expedition;
   if (!q.duel) return null;
+  const context=art ? expeditionArtContext(s) : null;
   return tacticalPreview(s, {
     move: move,
+    art: art && context ? {id:art,context} : undefined,
     encounter: encounters[q.cleared]!,
     battle: q.duel,
     effect: q.effect,

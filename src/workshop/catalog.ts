@@ -7,11 +7,11 @@ export const products = {
   ward: getMedicine("ward"),
   sword: {
     name: relics.sword.name,
-    hint: "装配后一阶伤害 +2、二阶伤害 +5；二阶器物辅助筑基吐纳；筑基后可精炼至二阶。",
+    hint: "装配后增强交锋伤害，二阶剑势更强；二阶器物辅助筑基吐纳；筑基后可精炼至二阶。",
   },
   vial: {
     name: relics.vial.name,
-    hint: "装配后一阶减伤 1、二阶减伤 3；二阶器物辅助筑基吐纳；筑基后可精炼至二阶。",
+    hint: "装配后减轻交锋承伤，二阶护持更强；二阶器物辅助筑基吐纳；筑基后可精炼至二阶。",
   },
   iron: { name: "玄铁料", hint: "用于刻纹、重铸器纹。坊市常备，可直接购入。" },
 } as const;

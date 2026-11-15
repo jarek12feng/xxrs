@@ -1,3 +1,4 @@
+import { formatStones } from "../economy";
 import type { State, Technique } from "../world";
 import { senseLimit } from "../spirit";
 import { grantTechnique } from "../techniques";
@@ -206,7 +207,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
     t.last = `第 ${schedule.number} 届目录已公布，第 ${schedule.opens} 月开场，第 ${schedule.closes} 月截止入场。可先离开筹资，本届拍品不变。`;
   } else if (a.kind === "budget") {
     t.auction!.budget = a.value;
-    t.last = `每口出价上限设为 ${a.value} 灵石。`;
+    t.last = `每口出价上限设为 ${formatStones(a.value)}灵石。`;
   } else if (a.kind === "wait") {
     t.last = "候会结束，可入席参拍。";
   } else if (a.kind === "enter") {
@@ -230,7 +231,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
       const offer = l.price + l.step;
       if (offer + l.step <= l.rival) {
         l.price = offer + l.step;
-        t.last = `另一位买家出价 ${l.price} 灵石。你尚未付款，可以继续或放弃。`;
+        t.last = `另一位买家出价 ${formatStones(l.price)}灵石。你尚未付款，可以继续或放弃。`;
       } else {
         l.price = offer;
         l.paid = offer;
@@ -250,7 +251,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
           if (s.study > 2) return false;
           s.study += 2;
         }
-        t.last = `${lotInfo(l.item).name}以 ${offer} 灵石落槌，已交付。`;
+        t.last = `${lotInfo(l.item).name}以 ${formatStones(offer)}灵石落槌，已交付。`;
       }
     }
     if (l.result !== "waiting") auction.index++;

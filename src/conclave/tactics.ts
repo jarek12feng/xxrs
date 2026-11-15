@@ -35,6 +35,10 @@ export function conclaveTactics(s:State,move:Move){
    if(move==='discern')add(5,-5,'分清霜影，下一合仍可沿影拆招。');
    if(move==='guard')add(-3,-5,'不随虚影进退，守住自身。');
   }
+ }else if(d.kind==='contest' && d.index===3){
+  if(phase.mode==='surge')add(0,(d.effect==='discern'?-10:8)+(move==='guard'?-8:0),'先前辨露能削弱引潮掌劲，守势可接住余潮。');
+  else if(move==='strike')add(10,4,'趁凝露未成抢攻，也须承受近身潮劲。');
+  else if(move==='discern')add(2,-4,'辨出露纹流向，为下一合接潮留出余地。');
  }else if(d.kind==='contest'){
   if(move===phase.sealed)add(-10,5,phase.late?'常用招式已被看穿，换势可破局。':'同式受封，可换招破局。');
   else if(phase.sealed)add(5,-2,'绕开所封招式，拆开阵隙。');

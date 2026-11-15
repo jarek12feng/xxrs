@@ -16,7 +16,7 @@ export interface GoldenCore {
   expedition: "idle" | "prepared" | "path" | "won";
   route: "none" | "share" | "alone";
   gathered: number;
-  duel: { hp: number; enemy: number; turn: number; effect: string } | null;
+  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number; effect: string } | null;
   last: string;
 }
 export const freshGoldenCore = (): GoldenCore => ({
@@ -122,9 +122,9 @@ export function validGoldenCore(s: State) {
       !s.expedition.duel &&
       !s.qiJourney.node &&
       !(s.treasures.auction?.entered && !s.treasures.auction.closed) &&
-      int(d.hp, 300) &&
+      int(d.hp, 300 * (d.combatScale ?? 1)) &&
       d.hp > 0 &&
-      int(d.enemy, 200) &&
+      int(d.enemy, 200 * (d.enemyScale ?? 1)) &&
       d.enemy > 0 &&
       int(d.turn, 15) &&
       ["", "guard", "strike", "discern"].includes(d.effect))

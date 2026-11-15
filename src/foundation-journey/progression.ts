@@ -1,3 +1,5 @@
+import { foundationArtError } from "./combat-arts";
+import { resourceRouteGoal } from "./route-goal";
 import { pactTrialComplete } from "../secret-pact/state";
 import { pactFightError } from "../secret-pact/rules";
 import { heroineGoal, isHeroineAction, heroineError, maleMainline, sharedJourneyDone } from "./heroine";
@@ -30,7 +32,7 @@ export function foundationGoal(s: State) {
   if(!maleMainline(s) && q.rescue === 1)return "先辨认信号，确认内部避险处。";
   if(!maleMainline(s) && q.rescue === 2)return q.heroine.supplied ? "补给已送达，向程砚学稳脉，再安排内层接应。" : q.won.includes("frontier") ? "外缘已打通，将补给送入石室。" : "击退外缘石偶，送入第一批补给。";
   if(!maleMainline(s) && q.rescue === 3)return "比较境界差距与越阶准备，再完成内层接应；晋后期需另行炼化机缘主材。";
-  if (!q.growth.refined) return foundationBlock(s);
+  if (!q.growth.refined) return resourceRouteGoal(s) || foundationBlock(s);
   if (!pactTrialComplete(s.secretPact)) return "灵元已凝练，照玄旧府仍有一场检验修行的历练。药庄、雪线所得主材同样有效，无需重做古道取材。";
   if (q.cultivation < 400) return `照玄的逆流已走通。再积累 ${400-q.cultivation} 点到后期，便能以更稳的灵元准备古道接应；出关前可先备妥护身药。`;
   if (!hasSteady(q)) return "可请药庄岑霁助你行功，去古道自行调息，或接应后向程砚请教稳脉。";
@@ -102,7 +104,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   if (s.realm < 1) return "筑基后开放";
   if (q.duel)
     return a.kind === "move" || a.kind === "withdraw"
-      ? ""
+      ? a.kind === "move" ? foundationArtError(s, a.move, a.art) : ""
       : "交锋中不能换装、旅行或另领奖励";
   if (a.kind === "move" || a.kind === "withdraw") return "当前没有交锋";
   if (isHeroineAction(a)) return heroineError(s,a);

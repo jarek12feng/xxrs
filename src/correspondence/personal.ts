@@ -32,9 +32,12 @@ export function personalContacts(s: State): { id: Contact; name: string }[] {
   return out;
 }
 function chapter(s: State, who: Contact): string {
+  // Only received news opens a new exchange; private journey progress must not leak.
+  const learned = s.friendJourney.facts.filter(f => f.learnedAt !== null).at(-1);
+  const journey = learned ? `-${learned.id}` : '';
   return who === "ye"
     ? `${s.realm}-${s.secretPact.stage}-${s.secretPact.trial}`
-    : `${s.realm}-${s.foundationJourney.rescue}-${s.goldenStory.companionLetters.includes(4) ? "known" : "unknown"}-${s.goldenStory.reunion.stage}`;
+    : `${s.realm}-${s.foundationJourney.rescue}-${s.goldenStory.companionLetters.includes(4) ? "known" : "unknown"}-${s.goldenStory.reunion.stage}${journey}`;
 }
 export const personalId = (s: State, a: WriteAction) =>
   `personal:${a.recipient}:${a.topic}:${chapter(s, a.recipient)}`;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
+import type { CombatArt } from "../combat";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
 import SceneResponse from "../SceneResponse.vue";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
@@ -15,6 +17,8 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { actionError } from "../core";
 import {
+  conclaveArts,
+  conclaveArtTell,
   conclaveQuote,
   conclaveGoal,
   conclaveExchange,
@@ -26,6 +30,8 @@ import { goldenCap } from "./state";
 import { conclaveLessons, victoryMemory } from "./victories";
 import { battleSignal } from "./battle-feedback";
 import { rivals } from "./content";
+import { conclaveCalendar } from "./calendar";
+import { tournamentFoe } from "./tournament";
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{
   game: State;
@@ -40,8 +46,17 @@ const defeat = computed(
     props.game.conclave.last.includes("本场复盘："),
 );
 const useHerbs = ref(true);
+const lastArt = ref<CombatArt>();
 const lessons = computed(() => conclaveLessons(props.game));
+const calendar = computed(() => conclaveCalendar(props.game));
+const edition = computed(() => calendar.value.upcoming);
+const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.name).join('、') ?? '');
+const monthName = (m:number) => `修行第${Math.floor(m/12)+1}年${m%12+1}月`;
 const c = computed(() => props.game.conclave);
+const receipt = ref("");
+watch(() => props.game, (next, previous) => {
+  receipt.value = next.conclave.last !== previous.conclave.last ? next.conclave.last : "";
+});
 const active = computed(() => c.value.location !== "away");
 const due = computed(
   () =>
@@ -66,6 +81,11 @@ const choices = computed(() => {
         { kind: "move", move, useHerbs: useHerbs.value },
       );
     }
+    for (const art of conclaveArts(s, useHerbs.value)) {
+      const p = conclaveExchange(s, art.move, useHerbs.value, art.id);
+      add(`${art.name} · ${art.error || art.hint}${p ? ` · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 耗草 ${p.herbs}` : ""}${p.healing ? ` / 回气 ${p.healing}` : ""}` : ""}`,
+        {kind:"move",move:art.move,art:art.id,useHerbs:useHerbs.value});
+    }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
     add("应对守阵者", { kind: "fight" });
@@ -75,11 +95,13 @@ const choices = computed(() => {
       add("凝炼丹元 · 突破金丹中期", { kind: "mid" });
     if (t.stage === 1 && t.depth === 2)
       add("融汇丹元 · 突破金丹后期", { kind: "late" });
-    if (t.location === "away" && due.value && s.outerSea.location === "ferry")
+    if (t.location === "away" && s.outerSea.notice !== null && s.month >= s.outerSea.notice + 598 && s.outerSea.location === "ferry")
       add("循道友来信，赴诸宗会谷", { kind: "visit" });
     if (t.location === "court") {
       if (!t.introduced) add("与各宗来客相识，听清入境之约", { kind: "meet" });
       else {
+        add(calendar.value.active ? `继续第${t.tournament.edition}届大比 · 第${t.tournament.wins+1}轮` : '报名诸宗大比 · 三轮争魁', {kind:'tournament'});
+        if(calendar.value.active)add('退出本届大比 · 下届方可再战', {kind:'retire'});
         if (t.preparation !== "none")
           add("按自身功法备战 · 不耗年月与物资，撤去演练加成", {
             kind: "training",
@@ -95,9 +117,9 @@ const choices = computed(() => {
             kind: "training",
             style: "insight",
           });
-        if (t.wins < 3)
+        if (t.wins < 2)
           add(
-            `${t.wins === 2 ? "自愿争优切磋" : "登台争取入境资格"} · ${rivals[t.wins]!.name}`,
+            `登台争取入境资格 · ${rivals[t.wins]!.name}`,
             { kind: "contest" },
           );
         if (t.wins >= 2) {
@@ -122,6 +144,8 @@ const choices = computed(() => {
       }
       add("离会回古渡 · 胜绩保留", { kind: "leave" });
     }
+    if(edition.value && s.month>= (s.outerSea.notice ?? 0)+600 && s.month<edition.value.openAt && t.tournament.championEdition===null)
+      add('候至下届大比 · 消耗同等寿元', {kind:'wait',until:'meeting'});
     if (t.depth && !t.attuned)
       add("温养定神珠 · 可出战护体 +5，温养抵御阵压", { kind: "attune" });
     if (t.depth === 2) {
@@ -165,6 +189,7 @@ const hotspots = computed(() => {
   );
   if (safe.value) ids.add("chamber");
   if (c.value.location === "court") {
+    ids.add("arena");
     ids.add("friends");
     ids.add("gu");
     ids.add("ye");
@@ -185,8 +210,9 @@ const hotspots = computed(() => {
       label:
         c.value.location === "vault"
           ? conclaveFoe(props.game).name
-          : c.value.wins < 3
-            ? rivals[c.value.wins]!.name + " · 斗法台"
+          : calendar.value.active ? tournamentFoe(c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
+          : c.value.wins < 2
+            ? rivals[c.value.wins]!.name + " · 入境考核台"
             : "斗法台",
       x: 71,
       y: c.value.location === "court" ? 77 : 64,
@@ -213,7 +239,8 @@ const combatOptions = computed(() =>
   choices.value
     .filter((row) => row.action.kind === "move")
     .map((row) => ({
-      id: row.action.kind === "move" ? row.action.move : "",
+      id: row.action.kind === "move" ? row.action.art ?? row.action.move : "",
+      category: row.action.kind === "move" && row.action.art ? "art" as const : undefined,
       label: row.label.split(" · ")[0]!,
       detail: row.label.split(" · ").slice(1).join(" · "),
       disabled: !row.available,
@@ -221,10 +248,12 @@ const combatOptions = computed(() =>
 );
 function move(id: string) {
   const row = choices.value.find(
-    (row) => row.action.kind === "move" && row.action.move === id,
+    (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
   );
-  if (row && !props.busy && !row.quote.error)
+  if (row && !props.busy && !row.quote.error) {
+    lastArt.value = row.action.kind === "move" ? row.action.art : undefined;
     emit("act", { type: "conclave", action: row.action });
+  }
 }
 const shown = computed(() =>
   c.value.duel
@@ -274,7 +303,7 @@ watch(stageKey, () => {
         ? '归潮秘境'
         : active
           ? conclaveSupplement(game)
-            ? '会谷补试 · 旧胜绩照录'
+            ? '会谷 · 入境考核与下届大比'
             : '诸宗会 · 会谷石台'
           : due
             ? '古渡 · 道友来信'
@@ -302,6 +331,7 @@ watch(stageKey, () => {
   >
     <template #world>
       <GoldenWorld
+        :art="lastArt"
         :busy="busy"
         :game="game"
         domain="conclave"
@@ -326,10 +356,10 @@ watch(stageKey, () => {
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="signal?.cue ?? ''"
+        :tell="(signal?.cue ?? '') + conclaveArtTell(game)"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="收势撤回 · 保留此前所得"
+        :retreat-label="c.duel?.tournament ? '退出本届大比 · 下届再战' : '收势撤回 · 保留此前所得'"
         @move="move"
         @retreat="
           emit('act', { type: 'conclave', action: { kind: 'withdraw' } })
@@ -340,7 +370,7 @@ watch(stageKey, () => {
               v-model="useHerbs"
               type="checkbox"
               :disabled="busy"
-            />允许守势用药 · 关闭可保留灵草，预览随选择更新</label
+            />允许守势与招式用药 · 关闭后保留灵草，耗草招式不可用</label
           ></template
         ></CombatBar
       >
@@ -385,18 +415,34 @@ watch(stageKey, () => {
     <p v-if="selected === 'friends'">
       {{
         c.introduced
-          ? "与道友推演守势和潮阵，再选一条入境路线。"
+          ? c.route !== 'none'
+            ? `已约定${c.route === 'shelter' ? '背潮石道' : '循主流抢渡'}，可在归潮秘境入口查看行装与出发安排。`
+            : "可与道友推演守势和潮阵；取得两胜后，再商议入境路线。"
           : "石台旁，各宗来客正在商议入境之约。"
       }}
     </p>
+    <section v-if="selected === 'arena' && !c.duel" aria-label="诸宗大比会册">
+      <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
+      <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(c.tournament.edition,c.tournament.wins).name }}。</p>
+      <p v-else-if="c.tournament.edition">上次参赛：第{{ c.tournament.edition }}届，{{ c.tournament.wins }}胜，{{ c.tournament.result === 'lost' ? '败退' : c.tournament.result === 'retired' ? '主动退赛' : '已逾会期' }}。</p>
+      <template v-if="edition">
+        <h3>第{{ edition.edition }}届诸宗大比</h3>
+        <p>{{ monthName(edition.openAt) }}开场，{{ monthName(edition.closeAt) }}散会。每五十年一届；晚到须等下届。</p>
+        <p>本届来客：{{ rosterNames }}。三轮逐次增强，末轮为金丹圆满强手。</p>
+        <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ edition.reward.stones }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
+      </template>
+
+      <p v-if="calendar.registrationError && c.tournament.championEdition === null">{{ calendar.registrationError }}</p>
+      <details><summary>会规与退赛代价</summary><p>仅金丹中期及以上参赛，元婴不得参加。每届一次机会；败退伤势+2，主动退赛无伤，均须等下届。三胜夺魁后永久退籍。每轮登台耗一月，战中回合不扣月；须在散会前逐轮登台。两胜即可入境，不必争冠；错过大比仍可参加常设入境考核。</p></details>
+    </section>
     <template
       v-if="
-        selected === 'arena' && c.location === 'court' && !c.duel && c.wins < 3
+        selected === 'arena' && c.location === 'court' && !c.duel && c.wins < 2
       "
     >
       <p>{{ rivals[c.wins]!.sect }} · {{ rivals[c.wins]!.aim }}</p>
       <p>
-        两胜即可入境，第三场自愿争优。失利伤势
+        入境考核两胜即可入境，不授正式冠军。考核失利伤势
         +2，半年后可再试；主动撤回不加伤。
       </p>
     </template>
@@ -415,7 +461,7 @@ watch(stageKey, () => {
       <button @click="selected = 'ye'">查看潮阵推演</button>
     </div>
     <p v-if="selected === 'chamber'">
-      灵石 {{ game.stones }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}
+      灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}
     </p>
     <p v-if="game.outerSea.notice !== null && !due && selected === 'chamber'">
       距约定会期还有
@@ -512,7 +558,7 @@ watch(stageKey, () => {
       </button>
     </template>
 
-    <SceneResponse v-if="c.last" label="刚才的经过" :text="c.last" />
+    <SceneResponse v-if="receipt" label="刚才的经过" :text="receipt" />
     <template #notes>
       <details v-if="c.victories.length">
         <summary>道友记下的交锋</summary>

@@ -10,7 +10,7 @@ export interface SectContest {
   results: ("win" | "loss")[];
   best: number;
   claimed: number;
-  duel: { hp: number; enemy: number; turn: number; effect: string } | null;
+  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number; effect: string } | null;
   last: string;
 }
 export const freshSectContest = (): SectContest => ({
@@ -104,9 +104,9 @@ export function validSectContest(s: State): boolean {
     !s.expedition.duel &&
     !s.qiJourney.node &&
     !(s.treasures.auction?.entered && !s.treasures.auction.closed) &&
-    int(d.hp, 200) &&
+    int(d.hp, 200 * (d.combatScale ?? 1)) &&
     d.hp > 0 &&
-    int(d.enemy, 150) &&
+    int(d.enemy, 150 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
     int(d.turn, 11) &&
     ["", "guard", "strike", "discern"].includes(d.effect)

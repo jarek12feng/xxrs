@@ -40,7 +40,7 @@ export function initiationError(s:State, a:InitiationAction):string {
   if(s.journey.branch !== 'none') return '你已有师承';
   if(a === 'entry:seek') return ['none','deferred'].includes(n.admission) ? '' : '已在听松求学，先完成历练';
   if(a === 'entry:defer') return n.admission === 'deferred' ? '你已决定暂作散修' : '';
-  if(a === 'entry:careful' || a === 'entry:rush') return n.admission !== 'seeking' ? '先说明求学之意，再试药坪上的护路绳阵' : n.practice === 'passed' ? '你已稳住绳阵，无须重试' : '';
+  if(a === 'entry:careful' || a === 'entry:rush') return !['seeking','deferred'].includes(n.admission) ? '先说明求学或散修立约之意，再试药坪上的护路绳阵' : n.practice === 'passed' ? '你已稳住绳阵，无须重试' : '';
   if(a === 'entry:contract') {
     if(n.admission !== 'deferred')return '先说明以散修身份求学的选择';
     if(hasCultivationKit(s))return '入道物资已经领过';

@@ -90,7 +90,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
   const p = journeyPlayer(journeyCheckpoint("male", true));
   p.act({ kind: "battle", battle: "culmination" });
   for (const grass of [0, 4])
-    for (const enemy of [1, 70, 150, 225])
+    for (const enemy of [1, 700, 1500, 2250])
       for (const move of ["guard", "strike", "discern"] as const) {
         const s = structuredClone(p.state);
         s.herbs = grass;
@@ -98,7 +98,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
           enemy,
           effect: "guard",
           turn: 1,
-          hp: 60,
+          hp: 600,
         });
         const snapshot = structuredClone(s),
           preview = foundationExchange(s, move)!;
@@ -112,7 +112,7 @@ it("changed tactics and cultivation ability match exact preview, including letha
         if (enemy > preview.damage) {
           expect(n.foundationJourney.duel!.enemy).toBe(enemy - preview.damage);
           expect(n.foundationJourney.duel!.hp).toBe(
-            60 - preview.incoming + preview.healing,
+            600 - preview.incoming + preview.healing,
           );
         } else {
           expect(preview.incoming).toBe(0);
@@ -137,7 +137,7 @@ it("climax changes phase with actual HP and opponent cues follow it", () => {
     [140, "discern", "第二重"],
     [60, "strike", "最后一重"],
   ] as const) {
-    p.state.foundationJourney.duel!.enemy = hp;
+    p.state.foundationJourney.duel!.enemy = hp * (p.state.foundationJourney.duel!.enemyScale ?? 1);
     expect(expectedMove(p.state)).toBe(move);
     expect(foundationBattleCue(p.state)).toContain(cue);
     expect(foundationExchange(p.state, move)!.correct).toBe(true);
@@ -229,6 +229,38 @@ it("preparation forecasts a safe same-stage alternative without imposing a battl
   expect(p.state.foundationJourney.cultivation).toBe(199);
   expect(p.state.foundationJourney.cultivation).toBeLessThan(206);
   expect(journeyPreparation(p.state)?.months).toBe(0);
+});
+it("取材准备只要求筑基中期，不将后续接应的240修行误报为雪线门槛", () => {
+  const s = journeyCheckpoint();
+  s.foundationJourney.ferry = 4;
+  s.foundationJourney.location = "snow";
+  s.foundationJourney.growth.refined = false;
+  s.foundationJourney.cultivation = 184;
+  expect(journeyPreparation(s)).toMatchObject({ target: 200, missing: 16 });
+  s.foundationJourney.cultivation = 200;
+  const before = structuredClone(s);
+  expect(journeyPreparation(s)).toMatchObject({ target: 200, missing: 0, months: 0 });
+  expect(s).toEqual(before);
+});
+it("男主炼化后的闭关建议依次服从照玄、稳脉和贯流关卡", () => {
+  const s = journeyCheckpoint();
+  s.social.gender = "male";
+  const q = s.foundationJourney;
+  q.ferry = 4;
+  q.growth.refined = true;
+  q.cultivation = 216;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0, months: 0 });
+  s.secretPact.trial = "complete";
+  expect(journeyPreparation(s)).toMatchObject({ target: 400, missing: 184 });
+  q.cultivation = 400;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0 });
+  q.growth.steady = "practice";
+  expect(journeyPreparation(s)).toMatchObject({ target: 500, missing: 100 });
+  q.cultivation = 500;
+  q.condensation = true;
+  expect(journeyPreparation(s)).toMatchObject({ target: 0, missing: 0 });
+  q.won.push("culmination");
+  expect(journeyPreparation(s)).toMatchObject({ target: 600, missing: 100 });
 });
 it("optional recording retains real timestamps and excludes names and save data", () => {
   const s = journeyCheckpoint();

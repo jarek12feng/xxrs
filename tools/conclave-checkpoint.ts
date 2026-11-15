@@ -86,6 +86,6 @@ export function conclavePlayer(main: "spring" | "blade" | "breath" = "spring") {
 // Test journey policy follows current quotes, not the old three-turn pattern.
 export function chooseConclaveMove(s:import('../src/core').State) {
  const d=s.conclave.duel!;
- const ranked=(['guard','strike','discern'] as const).map(move=>{const q=conclaveExchange(s,move)!;return {move,score:q.damage>=d.enemy?10000:q.incoming>=d.hp?-10000:q.damage+q.healing-q.incoming*1.8};});
+ const ranked=(['guard','strike','discern'] as const).map(move=>{const q=conclaveExchange(s,move)!;return {move,score:q.damage>=d.enemy?10000:q.incoming>=d.hp?-10000:(q.damage+q.healing-q.incoming*1.8)/(d.combatScale??1)};});
  return ranked.sort((a,b)=>b.score-a.score)[0]!.move;
 }

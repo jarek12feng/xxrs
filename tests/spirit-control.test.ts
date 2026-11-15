@@ -1,3 +1,4 @@
+import { combatValidationState } from "../src/combat";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { describe, it, expect } from "vitest";
@@ -239,7 +240,8 @@ describe("神识成长与御器", () => {
       workshopQuote(low, { product: "spirit", method: "buy" }).error,
     ).toContain("金丹");
     const s = outerSeaCheckpoint();
-    s.stones = 200;
+    s.stones = 20000;
+    s.materials={foundation:0,golden:30,nascent:0};
     s.herbs = 30;
     s.study = 2;
     s.sense = 24;
@@ -250,8 +252,9 @@ describe("神识成长与御器", () => {
     } as const;
     const n = dispatch(s, c);
     expect(n.growth.medicines.spirit).toBe(1);
-    expect(n.stones).toBe(s.stones - 18);
-    expect(n.herbs).toBe(s.herbs - 6);
+    expect(n.stones).toBe(s.stones - 1800);
+    expect(n.herbs).toBe(s.herbs);
+    expect(n.materials!.golden).toBe(s.materials!.golden - 6);
     expect(validState(n)).toBe(true);
     expect(dispatch(n, c)).toBe(n);
     const used = dispatch(n, {
@@ -450,7 +453,7 @@ it("凝丹取药各阶段的装备报价与执行拒绝一致", () => {
 it("清心丹后段报价说明完整制作成本与免费凝神替代", () => {
   const s = outerSeaCheckpoint(); s.sense = 12;
   const q = workshopQuote(s, { product: "clarity", method: "craft" });
-  expect(q).toMatchObject({ months: 1, stones: 4, herbs: 2 });
+  expect(q).toMatchObject({ months: 0, stones: 4, herbs: 2 });
   expect(q.effect).toContain("凝神每月增加 1");
 });
 it("低血量旧战档提示法宝变化，仍可撤退重整并重新出战", () => {
@@ -471,7 +474,7 @@ it("低血量旧战档提示法宝变化，仍可撤退重整并重新出战", (
   p.send({type:"outerSea",action:{kind:"prepare"}});
   p.send({type:"outerSea",action:{kind:"enter"}});
   p.send({type:"outerSea",action:{kind:"fight"}});
-  const old=p.state; old.sense=12; old.outerSea.duel!.hp=1;
+  const old=combatValidationState(p.state); old.sense=12; old.outerSea.duel!.hp=1;
   const migrated=migrateSave({...old,version:34,treasures:legacyEquipment(old)});
   expect(migrated.log[0]!.text).toContain("原自动战力加成已停止");
   expect(migrated.treasures.last).toContain("安全处");

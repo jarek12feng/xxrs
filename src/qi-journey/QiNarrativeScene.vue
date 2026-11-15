@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
+import { combatArts, type CombatArt } from "../combat";
+import { artOptions, selectedArt } from "../scene2d/combat/art-options";
+import CombatField from "../scene2d/combat/CombatField.vue";
 import { movePurpose } from "../player-guidance";
 import AdmissionChoices from "../initiation/AdmissionChoices.vue";
 import { computed, ref, watch } from "vue";
@@ -17,6 +21,7 @@ import {
   qiNarrativeEnemy,
   qiNarrativePreview,
   qiNarrativeTell,
+  qiNarrativeArts,
   type QiNarrativeAction,
 } from "./narrative";
 import QiOrigin from "./QiOrigin.vue";
@@ -70,10 +75,11 @@ function select(id: string) {
     active.value = id;
   });
 }
-function act(action: QiNarrativeAction) {
+function act(action: QiNarrativeAction, art?:CombatArt) {
   if (props.busy || qiNarrativeQuote(props.game, action).error) return;
   walk.cancel();
-  emit("act", { type: "qiJourney", action });
+  requestedArt.value=art;
+  emit("act", { type: "qiJourney", action, ...(art ? {art} : {}) });
 }
 const labels: Partial<Record<QiNarrativeAction, string>> = {
   "origin:sect": "问药队与听松宗",
@@ -145,8 +151,13 @@ const choices = computed(() =>
     ...qiNarrativeQuote(props.game, action),
   })),
 );
+const requestedArt=ref<CombatArt>();
+const lastArt=ref<CombatArt>();
+watch(()=>n.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
+function combatMove(id:string){const a=selectedArt(qiNarrativeArts(props.game),id);if(a)act(`narrative:${a.move}`,a.id);else if(id in moves)act(`narrative:${id as Move}`);}
+const combat=computed(()=>n.value.duel ? {id:`qi-narrative-${n.value.location}`,turn:n.value.duel.turn,player:n.value.duel.hp,enemy:n.value.duel.enemy,enemyName:enemy.value.name,enemyImage:n.value.location==='branch'?'/art/characters/raider.webp':undefined,effect:n.value.duel.effect} : null);
 const combatOptions = computed(() =>
-  Object.entries(moves).map(([id, label]) => {
+  [...Object.entries(moves).map(([id, label]) => {
     const p = qiNarrativePreview(props.game, id as Move);
     return {
       id,
@@ -154,7 +165,7 @@ const combatOptions = computed(() =>
       disabled: props.busy,
       detail: `${movePurpose[id]} 耗草 ${p?.herbs ?? 0}`, preview: `伤害 ${p?.damage} · 承伤 ${p?.incoming} · 回气 ${p?.healing} · 耗草 ${p?.herbs}`,
     };
-  }),
+  }), ...artOptions(qiNarrativeArts(props.game),id=>qiNarrativePreview(props.game,combatArts[id].move,id))],
 );
 watch(
   () => n.value.location,
@@ -205,12 +216,13 @@ watch(
   >
     <template #status
       ><span
-        >灵草 {{ game.herbs }} · 灵石 {{ game.stones }} · 伤势
+        >灵草 {{ game.herbs }} · 灵石 {{ formatStones(game.stones) }} · 伤势
         {{ game.injury }}</span
       ></template
     >
     <template #world>
-      <WalkingActor
+      <CombatField :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+      <WalkingActor v-if="!n.duel"
         :character="heroArt(game.social.gender, game.realm)"
         :label="game.name"
         :position="walk.position.value"
@@ -218,7 +230,7 @@ watch(
         :frame="walk.frame.value"
         :facing="walk.facing.value"
         :pose="
-          n.duel?.effect === 'strike' ? 'attack' : n.duel ? 'guard' : 'idle'
+          'idle'
         "
         @ready="walkReady = $event"
       />
@@ -255,7 +267,7 @@ watch(
       <button v-if="walk.moving.value" class="skip" @click="walk.skip">
         略过走近
       </button>
-      <CombatBar
+      <CombatBar :battle="n.duel ?? undefined"
         v-if="n.duel"
         :turn="n.duel.turn"
         :player="n.duel.hp"
@@ -268,7 +280,7 @@ watch(
         :busy="busy"
         :retreat-disabled="busy"
         retreat-label="沿退路撤回 · 补给不退"
-        @move="act(`narrative:${$event as Move}`)"
+        @move="combatMove"
         @retreat="act(n.location === 'cave' ? 'cave:return' : 'ambush:return')"
       />
     </template>

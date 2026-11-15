@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { outerSeaCheckpoint, seaPlayer, observeTide } from "../tools/outer-sea-checkpoint";
 import { dispatch, validState, migrateSave } from "../src/core";
-import { seaFoe, seaQuote } from "../src/outer-sea/rules";
+import { seaFoe, seaQuote, seaGoal } from "../src/outer-sea/rules";
 import {currentLandmark,routeNodes} from "../src/landmarks";
 import { readiness, tacticalPreview } from "../src/combat/game";
 import { cultivationProjection } from "../src/progression";
@@ -108,8 +108,8 @@ describe("外海开篇", () => {
     });
     const a = readiness(p.state);
     p.send({ type: "outerSea", action: { kind: "method", method: "clear" } });
-    expect(readiness(p.state).damage).toBe(a.damage - 3);
-    expect(readiness(p.state).armor).toBe(a.armor + 4);
+    expect(readiness(p.state).damage).toBe(a.damage - 300);
+    expect(readiness(p.state).armor).toBe(a.armor + 400);
     expect(tacticalPreview(p.state, {
 move: "guard",
 encounter: seaFoe(1),
@@ -173,4 +173,22 @@ effect: ""
     expect(cap.realm).toBe(2);
     expect(cap.cultivationRemainder).toBe(0);
   });
+});
+
+it("outer-sea guidance follows outstanding tide work, supplies and loot", () => {
+  const s = structuredClone(start);
+  s.outerSea.met = true;
+  s.outerSea.location = 'ferry';
+  s.outerSea.pact = 'none';
+  s.goldenStory.tideComplete = false;
+  expect(seaGoal(s)).toContain('到潮堤核实水势');
+  s.goldenStory.tideComplete = true;
+  expect(seaGoal(s)).toContain('商议观潮记录');
+  s.outerSea.pact = 'share';
+  s.outerSea.prepared = false;
+  expect(seaGoal(s)).toContain('备好行装');
+  s.outerSea.prepared = true;
+  expect(seaGoal(s)).toContain('行装已备');
+  s.outerSea.cleared = 1;
+  expect(seaGoal(s)).toContain('查看随身法宝与功法');
 });

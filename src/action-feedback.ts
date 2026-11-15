@@ -1,3 +1,7 @@
+import { materialStock, materialNames } from "./economy/realm";
+import { retreatTimeline, type RetreatTimeline } from "./presentation/retreat/timeline";
+import { returnCorrespondence } from "./correspondence/digest";
+import { retreatReturn } from "./retreat-return";
 import { mergeBattleReceipt } from './battle-receipt';
 import { techniqueReceiptAction } from './technique-receipt';
 import {battleConclusion} from './battle-conclusion';
@@ -25,6 +29,9 @@ import { enrichReceipt } from "./journey-feedback";
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 export interface ActionReceipt {
+  retreat?: RetreatTimeline;
+  returnImpression?: string;
+  returnToStory?: boolean;
   milestone?: MilestoneFeedback;
   techniqueAction?: string;
   equipment?: { id: string; stage: string };
@@ -92,6 +99,7 @@ function baseActionReceipt(
   )
     return null;
   if (
+    (intent.type === "adventure" && !!after.adventure.rescue) ||
     (intent.type === "artifactGrowth" && !!after.itemGrowth.golden.duel) ||
     (intent.type === "itemGrowth" && !!after.itemGrowth.trial) ||
     (intent.type === "spirit" && !!after.spirit.trial) ||
@@ -152,6 +160,7 @@ function baseActionReceipt(
       key === "injury",
     );
   }
+  for (const tier of [1,2,3] as const) add(materialNames[tier], materialStock(before,tier), materialStock(after,tier));
   add(
     "筑基修行",
     before.foundationJourney.cultivation,
@@ -321,6 +330,7 @@ function baseActionReceipt(
   const payoff = routePayoff(before, after, intent);
   return enrichReceipt(before, after, intent, {
     title,
+    returnToStory: effective.type === "foundationJourney" && !before.foundationJourney.duel?.id.startsWith("rank"),
     returnTo:
       effective.type === "secretPact" ? "world" : effective.type === "recognition" ? "sect" : effective.type === "foundationJourney"
         ? before.foundationJourney.duel?.id.startsWith("rank")
@@ -361,7 +371,7 @@ function baseActionReceipt(
         : []),
       ...payoff,
       ...growthNotes,
-      ...entries.slice(0, 4).map((entry) => entry.text),
+      ...entries.filter((entry) => effective.type !== "nascentSoul" || dead || (entry.text !== after.nascentSoul.last && entry.text !== "此番行事耗时一月，寿元随之流逝。")).slice(0, 4).map((entry) => entry.text),
     ],
     next: effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
       ? foundationBoard(after).next
@@ -402,7 +412,18 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     const season=(month:number)=>['春','夏','秋','冬'][Math.floor((month%12)/3)];
     receipt.notes.unshift(`山中${season(before.month)}去${season(after.month)}来，实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
   }
+  if (receipt && intent.type === "advance" && intent.activity === "cultivate") {
+    const returnNotes = retreatReturn(before, after);
+    if (returnNotes.length) {
+      receipt.notes = [receipt.notes[0]!, ...returnNotes];
+      receipt.returnImpression = returnNotes.join(" ");
+    }
+    if (returnNotes.length && after.realm === 1) receipt.next = foundationGoal(after);
+    receipt.notes.push(...returnCorrespondence(before, after));
+  }
   if (receipt) {
+    receipt.retreat = retreatTimeline(before, after, intent);
+    if (receipt.retreat && receipt.retreat.months > 1) receipt.spotlight = true;
     receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;

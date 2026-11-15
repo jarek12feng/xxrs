@@ -1,3 +1,5 @@
+import { buyMaterialError } from "./economy/realm";
+import { workshopLock } from "./workshop/rules";
 import { estateQuote } from "./estate-life/rules";
 import { shortLoopQuote } from "./short-loop/rules";
 import {isCultivationAction,cultivationQuote} from "./qi-cultivation/rules";
@@ -51,6 +53,7 @@ export function rejectedActionReason(s: State, intent: Intent): string {
     case "goldenStory": error=goldenStoryQuote(s,intent.action).error; break;
     case "lizhao": error=lizhaoQuote(s,intent.action).error; break;
     case "nascentSoul": error=nascentQuote(s,intent.action).error; break;
+    case "buyMaterials": error = workshopLock(s) || buyMaterialError(s,intent.tier,intent.count); break;
     case "supplies":
       error = quoteSettlement(s, { stones: 8 }, { herbs: 4 }).error;
       break;

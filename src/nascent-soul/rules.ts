@@ -1,3 +1,4 @@
+import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { crossingQuote, crossingView, type CrossingMove } from "./crossing";
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
@@ -435,6 +436,9 @@ export function nascentQuote(s: State, a: NascentAction) {
     default:
       need(true, "未知凝婴操作");
   }
+  stones = realmPrice(stones, a.kind === "celebrate" ? 3 : 2);
+  const materialCount = a.kind === "brew" ? herbs : 0;
+  if (materialCount) { error ||= materialError(s, 2, materialCount); herbs = 0; }
   error ||= quoteSettlement(s, { stones, herbs }).error;
   need(s.limit - s.age <= months, "余寿不足以完成此行动");
   return {
@@ -442,6 +446,7 @@ export function nascentQuote(s: State, a: NascentAction) {
     months,
     stones,
     herbs,
+    materialCount,
     settlement: { cost: { stones, herbs }, reward: {} },
   };
 }
@@ -536,6 +541,7 @@ export function runNascent(
     return finish();
   }
   if (settleResources(s, q.settlement.cost).error) return input;
+  spendMaterials(s, 2, q.materialCount ?? 0);
   const n = nascentState(s);
   switch (a.kind) {
     case "discoverMethod":
@@ -577,7 +583,7 @@ export function runNascent(
       if (r.outcome === "win")
         record(
           r.kind === "practice"
-            ? "引雷阵的雷脉被你亲手拆开。你已用当前功法和器物完成试雷验法，接下来须备好化婴丹并把修为积至1200。"
+            ? `引雷阵的雷脉被你亲手拆开。你已用当前功法和器物完成试雷验法。${s.outerSea.cultivation >= 1200 ? "丹元已积满，可回静室核对药物、旧约与护持准备，再叩元婴关。" : "接下来须备好化婴丹并把修为积至1200。"}`
             : `三重劫雷尽散，丹破婴生，寿限再增五百年。你如今${Math.floor(s.age / 12)}岁${s.age % 12}月，寿限${Math.floor(s.limit / 12)}岁${s.limit % 12}月，余寿${Math.floor((s.limit - s.age) / 12)}年${(s.limit - s.age) % 12}月。静室门外，已有报平安的灯火等候。`,
         );
       break;

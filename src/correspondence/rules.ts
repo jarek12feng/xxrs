@@ -46,6 +46,8 @@ export function deliverMessages(s: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  if (l.id.startsWith("conclave:") && s.realm !== 2)
+    return "此为金丹诸宗会旧信，当前境界不具备参赛资格";
   if(l.id.startsWith("friend:su:")) {
     const f=s.friendJourney.facts.find(f=>`friend:su:${f.id}`===l.id);
     return f?.confirmedAt!=null ? `第${f.confirmedAt}月已核验` : l.reliability==='hearsay'?'沿途转述，等本人回信':'可核验本人来信';

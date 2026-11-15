@@ -32,7 +32,7 @@ it("金丹交锋采用真实人物与气势，识海阵枢不替换成人族或�
   expect(p.enemyName).toBe("顾沧遥");
   expect(p.enemyImage).toContain("gu-cangyao");
   expect(p.player).toBe(s.conclave.duel!.hp);
-  expect(p.enemyMax).toBe(300);
+  expect(p.enemyMax).toBe(30000);
   expect(JSON.stringify(s)).toBe(before);
   s.conclave.duel = { ...s.conclave.duel!, kind: "vault", index: 1 };
   s.conclave.depth = 1;
@@ -520,4 +520,26 @@ it("入境走近与收起面板相容，可跳过，准备行装在现场可见�
   } finally {
     app.unmount();
   }
+});
+
+it("会谷交谈停步看向人物，不沿用来路方向，略过也保持一致", async () => {
+  const s = checkpoint();
+  s.conclave.duel = null;
+  const before = JSON.stringify(s);
+  const focus = shallowRef("");
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(World, { game: s, domain: "conclave", focus: focus.value, busy: false }) });
+  app.mount(host);
+  try {
+    host.querySelector(".walk-crop img")!.dispatchEvent(new Event("load"));
+    await nextTick();
+    for (const [person, flip] of [["ye", "scaleX(1)"], ["gu", "scaleX(-1)"]] as const) {
+      focus.value = person;
+      await nextTick();
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === "略过走近")!.click();
+      await nextTick();
+      expect((host.querySelector(".walking-actor .character-sprite img") as HTMLElement).style.transform).toBe(flip);
+    }
+    expect(JSON.stringify(s)).toBe(before);
+  } finally { app.unmount(); }
 });

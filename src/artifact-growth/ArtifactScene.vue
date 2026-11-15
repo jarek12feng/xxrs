@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import ArtifactRite from "./ArtifactRite.vue";
+import { isArtifactRite, riteView } from "./rites";
 import ArtifactLoadout from "./ArtifactLoadout.vue";
 import { artifactActions, artifactProgress } from "./progress";
 import ItemArt from "../presentation/ItemArt.vue";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, characterFlip, heroArt } from "../presentation/art";
+import { opponentFlip } from "../scene2d/combat/facing";
 import { readiness } from "../combat/game";
 import { moves, type Move } from "../combat";
 import {
@@ -20,6 +24,7 @@ const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("forge");
 const p = computed(() => props.game.itemGrowth.golden);
 const rows = computed(() => artifactActions(props.game));
+const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
 const progress = computed(() => artifactProgress(props.game));
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => {
@@ -47,11 +52,11 @@ function move(id: string) {
 </script>
 <template>
   <NarrativeStage
-    title="药船器谱 · 潮纹旧器"
+    :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
     image="/art/outer-sea/inner.webp"
     stage-key="golden-artifact"
     :goal="
-      p.duel
+      rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
         ? '罡衣合时先辨影；潮纹剑可守后反击破罡。十八合为限，败退伤势+1，可恢复重试。'
         : p.proven
           ? '试罡已成。按神识容量选择剑、印、珠，带入下一程。'
@@ -67,23 +72,27 @@ function move(id: string) {
     "
     :active="selected"
     :battle="!!p.duel"
+    :battle-inspector="false"
     @select="(id) => (id === 'exit' ? emit('close') : (selected = id))"
     @close="selected = ''"
   >
     <template #world>
       <img
         class="artifact-hero"
-        :src="heroArt(game.social.gender, game.realm)"
+        :src="characterArt(heroArt(game.social.gender, game.realm))"
+        :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), 'idle', 1)})` }"
         :alt="game.name"
       />
       <img
-        v-if="p.duel"
+        v-if="p.duel && !rite"
         class="artifact-foe"
         :src="characterArt('golem', 'idle')"
+        :style="{ transform: `scaleX(${opponentFlip(characterArt('golem', 'idle'))})` }"
         :alt="artifactEnemy(game).name"
       />
-      <CombatBar
-        v-if="p.duel"
+      <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
+      <CombatBar :battle="p.duel ?? undefined"
+        v-else-if="p.duel"
         :turn="p.duel.turn"
         :player="p.duel.hp"
         :player-max="readiness(game).hp"
@@ -99,17 +108,18 @@ function move(id: string) {
             '潮影交叠，辨影可找到下一合的罡隙。',
           ][p.duel.turn % 3]
         "
+        help="最多十八合；败退伤势+1，主动撤回不加伤，已用准备不退。罡衣合时可先辨影；潮纹剑出战后，也可守势蓄剑、趁换息反击破罡。"
         retreat-label="撤回药船 · 不新增伤势"
         @move="move"
         @retreat="act({ kind: 'withdraw' })"
       >
         <template #preparation
-          ><p>{{ p.last }}</p>
+          ><details class="artifact-exchange"><summary>查看本合器物作用与上一合战报</summary><p>{{ p.last }}</p>
           <p v-for="option in options" :key="option.id">
             {{ option.label }}：{{
               artifactExchange(game, option.id as Move)?.note
             }}
-          </p></template
+          </p></details></template
         >
       </CombatBar>
     </template>
@@ -142,7 +152,7 @@ function move(id: string) {
         }}
       </p>
       <ArtifactLoadout
-        v-if="p.blade === 'attuned'"
+        v-if="p.blade === 'attuned' || game.outerSea.attuned || game.conclave.attuned"
         :game="game"
         :busy="busy"
         @act="emit('act', $event)"
@@ -153,13 +163,12 @@ function move(id: string) {
           潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须出战。
         </p>
       </details>
+      <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24中品灵石与4株凝露灵草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
       <div v-for="row in rows" :key="row.label">
         <button :disabled="busy || !!row.quote.error" @click="act(row.action)">
           {{ row.label }}</button
         ><small>
-          {{ row.quote.months }}月 · 灵石{{ row.quote.stones }} · 灵草{{
-            row.quote.herbs
-          }}</small
+          {{ row.quote.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
         >
         <p v-if="row.quote.error">{{ row.quote.error }}</p>
       </div>
@@ -167,6 +176,8 @@ function move(id: string) {
   </NarrativeStage>
 </template>
 <style scoped>
+.artifact-exchange { max-height: 160px; overflow-y: auto; }
+.artifact-exchange p { font-size: 13px; margin: 6px 0; }
 .artifact-progress {
   padding: 10px;
   border-left: 2px solid #c2b579;

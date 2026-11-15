@@ -2,6 +2,7 @@
 export interface TribulationPresentation {
   phase: {
     title: string;
+    form?: "body" | "mind" | "unity";
     turn: number;
     signal: string;
     tell: string;

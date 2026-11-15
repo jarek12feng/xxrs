@@ -1,11 +1,12 @@
+import { startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
 import { inspectInteraction } from "../story-interactions";
-import type { CombatAdjustment } from "../combat";
+import type { CombatArt, CombatAdjustment } from "../combat";
 import { grantMarginReward } from "../battle-margin";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import {
   passageIds,
   passagePlan,
@@ -28,7 +29,7 @@ import {
 } from "./preparation";
 import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
-import { readiness, tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { qiSites, commissions, type QiAction } from "./content";
 import type { QiRoute } from "./state";
@@ -201,7 +202,12 @@ export function qiPower(s: State) {
     armor: p.armor + q.gates + (q.gates===1 && qiCaveComplete(s) ? 1 : 0) + route.armor,
   };
 }
-export function qiPreview(s: State, move: Move) {
+export function qiArtContext(s: State) {
+  const e = qiEnemy(s), d = s.qiJourney.duel;
+  return e && d ? gameArtContext(s, {previous:d.effect, opponent:e.kind === '妖兽' ? 'beast' : e.kind === '傀儡' ? 'array' : 'human', tell:qiExpectedMove(s,e.identity,e.pattern)}) : null;
+}
+export const qiArts = (s: State) => gameArts(qiArtContext(s));
+export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const q = s.qiJourney,
     e = qiEnemy(s);
   if (!q.duel || !e) return null;
@@ -243,8 +249,10 @@ export function qiPreview(s: State, move: Move) {
     adjustments.push({ phase: "power", note: "药气诱开蛇首，本合承伤 −4。" });
   if (e.kind === "妖兽" && move === "guard")
     adjustments.push({ phase: "power", note: "收势护身：伤害 −3、承伤 −4。" });
+  const context=art ? qiArtContext(s) : null;
   return tacticalPreview(s, {
     move: move,
+    art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, pattern: Array<Move>(e.pattern.length).fill(expected) },
     battle: q.duel,
     effect: q.duel.effect,
@@ -266,10 +274,12 @@ export function runQiJourney(
   a: QiAction,
   id: string,
   tick: (s: State) => State,
+  art?: CombatArt,
 ): State {
+  if (art && !isQiNarrativeAction(a) && (!["guard","strike","discern"].includes(a) || gameArtError(qiArtContext(input),a as Move,art))) return input;
   if(isCultivationAction(a))return runCultivation(input,a,id,tick);
   if(isInitiationAction(a))return runInitiation(input,a,id);
-  if(isQiNarrativeAction(a))return runQiNarrative(input,a,id,tick);
+  if(isQiNarrativeAction(a))return runQiNarrative(input,a,id,tick,art);
   const { quote } = inspectInteraction(input, a, qiQuote);
   if (quote.error) return input;
   if (a === "buy:healing" || a === "buy:sword" || a === "buy:vial")
@@ -305,7 +315,7 @@ export function runQiJourney(
     if (!settlePreparation(s, a)) return input;
     if (s.qiJourney.trial)
       s.qiJourney.duel = {
-        ...startBattle(qiPower(s).hp, qiEnemy(s)!.hp),
+        ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
         effect: "none",
       };
   } else if (a.startsWith("commission:")) {
@@ -316,14 +326,14 @@ export function runQiJourney(
     q.route = a.slice(6) as QiRoute;
     q.node = 1;
     q.duel = {
-      ...startBattle(qiPower(s).hp, qiEnemy(s)!.hp),
+      ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
       effect: "none",
     };
     q.last = qiSites[q.gates]!.intro;
   } else if (q.duel) {
     const d = q.duel;
     const expected=qiExpectedMove(s,qiEnemy(s)!.identity,qiEnemy(s)!.pattern);
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => qiPreview(s, a as Move));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => qiPreview(s, a as Move, art));
     if (!turn) return input;
     const p = turn.exchange;
     const damage = turn.damage;
@@ -373,7 +383,7 @@ export function runQiJourney(
     const p = settlePassage(s, a as Passage, qiPower(s).hp);
     if (p.error) return input;
     q.node = 3;
-    q.duel = { ...startBattle(p.vigor, qiEnemy(s)!.hp), effect: "none" };
+    q.duel = { ...startRealmBattle(s, p.vigor, qiEnemy(s)!.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
     q.last = `${p.label}：${p.cost}，以气势 ${p.vigor} 进入深处。`;
   } else {
     q.gates++;

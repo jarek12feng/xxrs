@@ -1,9 +1,11 @@
+import { startRealmBattle } from "../combat";
+import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
 import { quoteMedicineUse } from "../medicines";
 import { advanceMonths } from "../timeline";
 import { goldenChance, goldenBreakthroughError, goldenSuccess } from "../progression";
-import { executeBattleAction, startBattle } from "../combat";
+import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
@@ -29,9 +31,9 @@ export function awardContestMilestones(s: State, previous: number) {
   const g = s.goldenCore;
   const gifts: string[] = [];
   if (previous < 1 && s.sectContest.best >= 1) {
-    s.stones += 24;
+    s.stones += 240;
     s.workshop.ward++;
-    gifts.push("修行资助灵石 24、护脉丹 1");
+    gifts.push("修行资助灵石 240、护脉丹 1");
   }
   if (previous < 2 && s.sectContest.best >= 2) {
     g.contestMedicine = true;
@@ -116,7 +118,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
       a.kind === "withdraw" ||
       (a.kind === "move" && ["guard", "strike", "discern"].includes(a.move))
     )
-      return { stones, herbs, ward, months, error };
+      return { stones, herbs, ward, months, error, materialCount: 0 };
     error ||= "先结束药圃交锋";
   } else if (a.kind === "move") error ||= "尚未开始药圃交锋";
   if (s.realm >= 2 && a.kind !== "farShore")
@@ -196,6 +198,9 @@ export function goldenQuote(s: State, a: GoldenAction) {
     error ||= "回听松行前居筹备凝丹";
   if (["entered", "finished"].includes(s.sectContest.stage))
     error ||= "先与同门道别，离开内比会场";
+  stones = realmPrice(stones, 1);
+  const materialCount = a.kind === "brew" ? herbs : 0;
+  if (materialCount) { error ||= materialError(s, 1, materialCount); herbs = 0; }
   if (
     !error &&
     (s.stones < stones || s.herbs < herbs || s.workshop.ward < ward)
@@ -203,7 +208,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
     error = `需灵石 ${stones}、灵草 ${herbs}、护脉丹 ${ward}；可劳作、采药或在工坊筹备`;
   if (!error && months && s.limit - s.age <= months)
     error = `此行需 ${months} 月，余寿不足以完成；不可跨过寿尽继续结算`;
-  return { stones, herbs, ward, months, error };
+  return { stones, herbs, ward, months, error, materialCount };
 }
 export function goldenGoal(s: State) {
   const g = s.goldenCore;
@@ -213,6 +218,12 @@ export function goldenGoal(s: State) {
       : "金丹已成：试着以丹元护体，独自越过筑基时无法穿过的云壁。";
   if (g.duel)
     return "凝露药圃交锋中：看清石偶阵眼，也可撤回，保留此前修行成果。";
+  if (g.expedition === "prepared")
+    return "行装已备：在行前居查看药圃路线与柳知微来信，决定结伴分药或独行，再动身。";
+  if (g.expedition === "path")
+    return "已抵凝露药圃：前往药床应对守药石偶，也可沿原路撤回。";
+  if (g.expedition === "won")
+    return "守药禁制已破：采下凝露芝心，归山筹备炼丹。";
   if (!g.medicine && !g.pills)
     return "争取凝露芝心：宗门内比两胜固定授予，或筑基后期赴凝露药圃取药；不必夺魁。";
   if (!g.pills) {
@@ -246,6 +257,7 @@ export function runGolden(
 
   }
   if (settleResources(s, { stones: cost.stones, herbs: cost.herbs, ward: cost.ward }).error) return input;
+  spendMaterials(s, 1, cost.materialCount);
   const g = s.goldenCore;
   if (a.kind === "champion") {
     g.champion = a.reward;
@@ -260,7 +272,7 @@ export function runGolden(
   if (a.kind === "prepare") {
     g.expedition = "prepared";
     record(
-      "你循药谱找到凝露药圃。另一名采药修士柳知微也为结丹而来，她提议合力开阵，各取一份芝心。",
+      "你在行前居循药谱查明凝露药圃的位置，备妥行装。采药修士柳知微来信邀你同往，提议合力开阵，各取一份芝心；选好路线后即可动身。",
     );
   }
   if (a.kind === "route") {
@@ -269,12 +281,12 @@ export function runGolden(
     record(
       a.route === "share"
         ? "你与柳知微约好各取一份主药。她牵制外阵，你应对石偶；额外药材留给她。"
-        : "你另寻一处药床，自行面对完整禁制。柳知微记下边界，双方不争同一株灵药。首通可额外取得灵石 24、清心丹 1。",
+        : "你另寻一处药床，自行面对完整禁制。柳知微记下边界，双方不争同一株灵药。首通可额外取得灵石 240、清心丹 1。",
     );
   }
   if (a.kind === "fight") {
     const f = goldenFoe(s);
-    g.duel = { ...startBattle(foundationPower(s).hp, f.hp), effect: "" };
+    g.duel = { ...startRealmBattle(s, foundationPower(s).hp, f.hp, 1), effect: "" };
     record("守药石偶抬起双臂。最多十六合；败退伤势 +1，主动撤回不加伤。");
   }
   if (a.kind === "move") {
@@ -312,7 +324,7 @@ export function runGolden(
     const first = g.gathered === 0;
     if (first) {
       if (g.route === "alone") {
-        s.stones += 24;
+        s.stones += 240;
         s.growth.medicines.clarity++;
       } else {
         s.growth.medicines.healing++;
@@ -324,7 +336,7 @@ export function runGolden(
     record(
       g.route === "share"
         ? `${medicineName}一份入囊。柳知微取走约定的药材。${first ? "临别留下一瓶回春散作为首次合作谢礼。" : "你们依旧各取所需。"}`
-        : `${medicineName}一份入囊。独行首通另得灵石 24、清心丹 1；重复取药不再发额外物资。`,
+        : `${medicineName}一份入囊。独行首通另得灵石 240、清心丹 1；重复取药不再发额外物资。`,
     );
     g.route = "none";
   }
@@ -376,9 +388,9 @@ export function runGolden(
   }
   if (a.kind === "farShore") {
     g.farShore = true;
-    s.stones += 24;
+    s.stones += 240;
     record(
-      "你以丹元撑开护体灵光，穿过曾将筑基灵元吹散的云壁。无需借道他人的舟阵，独自踏上云外石台，带回一份高处勘路记录，获酬灵石 24。循石台看清海路后，可前往外海古渡寻找新的修行机缘。",
+      "你以丹元撑开护体灵光，穿过曾将筑基灵元吹散的云壁。无需借道他人的舟阵，独自踏上云外石台，带回一份高处勘路记录，获酬灵石 240。循石台看清海路后，可前往外海古渡寻找新的修行机缘。",
     );
   }
   return finish();

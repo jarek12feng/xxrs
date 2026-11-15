@@ -4,11 +4,35 @@ import {
   lizhaoTick,
   chooseLizhaoMove,
 } from "../tools/lizhao-fixture";
-import { runLizhao, lizhaoQuote, type LizhaoAction } from "../src/lizhao/rules";
+import { runLizhao, lizhaoQuote, lizhaoGoal, type LizhaoAction } from "../src/lizhao/rules";
 import { validLizhao } from "../src/lizhao/state";
 import { lizhaoExchange } from "../src/lizhao/combat";
 import type { State } from "../src/core";
+
+it("离照目标随正常择路、备装、入境推进，不要求重复准备", () => {
+  const p = player();
+  p.act({ kind: "visit" });
+  expect(lizhaoGoal(p.state)).toContain("商议合作或独探");
+  p.act({ kind: "route", route: "cooperate" });
+  expect(lizhaoGoal(p.state)).toContain("探路方式已定");
+  p.act({ kind: "prepare", preparation: "ward" });
+  expect(lizhaoGoal(p.state)).toContain("行装已备");
+  p.act({ kind: "enter" });
+  const before = structuredClone(p.state);
+  expect(lizhaoGoal(p.state)).toContain("已抵分潮石道");
+  expect(p.state).toEqual(before);
+});
+it("取药和验方后返回古渡不再重复要求寻找辅药", () => {
+  const s = lizhaoFixture();
+  s.lizhao.cleared = true;
+  s.lizhao.outerCleared = true;
+  expect(lizhaoGoal(s)).toContain("验证药理");
+  s.lizhao.recipeVerified = true;
+  expect(lizhaoGoal(s)).toContain("筹备圆满考验");
+  expect(lizhaoGoal(s)).not.toContain("寻找使凝婴灵髓");
+});
 function player(initial = lizhaoFixture()) {
+  initial.stones=60000; initial.materials={foundation:0,golden:100,nascent:0};
   let s = initial,
     serial = initial.seen.length;
   const act = (a: LizhaoAction) => {
@@ -108,7 +132,8 @@ describe("离照实战、取药与有限追索", () => {
     p.act({ kind: "deeper" });
     p.act({ kind: "fight" });
     const weak = structuredClone(p.state);
-    weak.lizhao.duel!.hp = 200;
+    weak.lizhao.duel!.hp = 20000;
+    weak.lizhao.duel!.maxHp = 20000;
     weak.lizhao.duel!.turn = 17;
     weak.lizhao.duel!.toxin = 0;
     const loss = runLizhao(
@@ -139,7 +164,7 @@ describe("离照实战、取药与有限追索", () => {
       before = structuredClone(q.state);
     q.act({ kind: "resupply" });
     expect(q.state.lizhao.reagent).toBe(1);
-    expect(q.state.stones).toBe(before.stones - 24);
+    expect(q.state.stones).toBe(before.stones - 2400);
     expect(q.state.herbs).toBe(before.herbs - 4);
     expect(q.state.month).toBe(before.month + 6);
     const poor = structuredClone(spent);
@@ -187,7 +212,8 @@ describe("离照实战、取药与有限追索", () => {
     p.act({ kind: "respond", response: "ambush" });
     p.act({ kind: "fight" });
     const weak = structuredClone(p.state);
-    weak.lizhao.duel!.hp = 200;
+    weak.lizhao.duel!.hp = 20000;
+    weak.lizhao.duel!.maxHp = 20000;
     weak.lizhao.duel!.turn = 17;
     const loss = runLizhao(
       weak,

@@ -339,7 +339,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       from,
       to,
       title: wall ? "金丹初行 · 穿云壁" : "凝丹筹备 · 凝露药圃",
-      sites: wall ? coast.slice(0, 2) : dew,
+      sites: wall ? coast.filter(site => site.id === "home" || site.id === "wall") : dew,
       path: [from, to],
       distance: wall ? 7200 : 1200,
       mode: wall ? "flight" : "walk",
