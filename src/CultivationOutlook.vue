@@ -8,7 +8,7 @@ import CommitmentTiming from "./correspondence/CommitmentTiming.vue";
 import {goldenBlock} from "./conclave/state";
 import { advancementPromise } from "./recognition/view";
 import { foundationBlock } from "./foundation-journey/growth-state";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { retreatDurations, retreatPlan, type RetreatPace } from "./retreat";
 import type { Intent } from "./core";
 import { actionError } from "./core";
@@ -26,7 +26,7 @@ const props = withDefaults(
   }>(),
   { months: 3, meetingPlan: true },
 );
-const emit = defineEmits<{ act: [intent: Intent]; standing: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number] }>();
 const pace = ref<RetreatPace>("regular");
 const continueAccumulating = ref(false);
 const stopForCommitments = ref(false);
@@ -41,6 +41,7 @@ const retreat = computed(() =>
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
 const outlook = computed(() => cultivationProjection(props.game, target.value));
+watch(() => retreat.value.batchMonths, months => emit("plan", months), { immediate: true });
 </script>
 <template>
   <aside class="cultivation-outlook" aria-label="吐纳耗时与寿元">

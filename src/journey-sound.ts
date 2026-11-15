@@ -9,6 +9,49 @@ export function journeySound(
 ): SoundCue | null {
   if (before === after) return null;
   switch (intent.type) {
+    case "qiJourney": {
+      const oldWork = before.qiJourney.cultivation,
+        newWork = after.qiJourney.cultivation;
+      if (intent.action.startsWith("cultivation:") && oldWork.work) {
+        const kind = oldWork.work.kind;
+        if (intent.action === "cultivation:withdraw") return "rest";
+        if (newWork.middle && !oldWork.middle) return "upgrade";
+        if (newWork.relic && !oldWork.relic) return "array-open";
+        if (newWork.roots > oldWork.roots) return "gather";
+        if (after.pills > before.pills) return "medicine";
+        const cue = {
+          circulation: "cultivate", relic: "discern", herb: "gather",
+          alchemy: "medicine", herbs: "gather", watch: "guard", copy: "study",
+        } as const;
+        if (after.journey.duties > before.journey.duties) return cue[kind];
+        if (!newWork.work) return "failure";
+        return cue[kind];
+      }
+      const a = before.qiJourney.narrative,
+        b = after.qiJourney.narrative;
+      if (!a.duel) break;
+      if ((b.phase === "won" && a.phase !== "won") ||
+          (b.pursuit === "defeated" && a.pursuit !== "defeated"))
+        return "victory";
+      if (intent.action === "cave:return" || intent.action === "ambush:return")
+        return "rest";
+      const move = intent.action.slice("narrative:".length);
+      if (intent.action.startsWith("narrative:") &&
+          (move === "guard" || move === "strike" || move === "discern"))
+        return b.duel ? move : "hurt";
+      break;
+    }
+    case "secretPact": {
+      const a = before.secretPact, b = after.secretPact;
+      if (!a.hazard) break;
+      if (intent.action === "withdrawFlow") return "rest";
+      if (intent.action === "guardFlow" || intent.action === "readFlow" || intent.action === "breakFlow") {
+        if (!b.hazard)
+          return b.trial !== a.trial || (b.settled && !a.settled) ? "victory" : "hurt";
+        return { guardFlow: "guard", readFlow: "discern", breakFlow: "strike" }[intent.action] as SoundCue;
+      }
+      break;
+    }
     case "artifactGrowth": {
       const a = before.itemGrowth.golden,
         b = after.itemGrowth.golden;

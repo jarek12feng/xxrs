@@ -158,6 +158,8 @@ import { mistScenes, mistGoal } from "./mist";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import PracticeStage from "./PracticeStage.vue";
+import RetreatStage from "./presentation/retreat/RetreatStage.vue";
+import { retreatDuration, type RetreatTimeline } from "./presentation/retreat/timeline";
 import CultivationOutlook from "./CultivationOutlook.vue";
 import { retreatPlan } from "./retreat";
 import CultivationStatus from "./CultivationStatus.vue";
@@ -377,6 +379,8 @@ function openPanel(id: string) {
 }
 function resetJourneyView() {
   stopBreakthroughScore();
+  automaticRetreat.value = null;
+  plannedRetreatMonths.value = null;
   preparationSelection.value = null;
   clearTimeout(receiptTimer);
   practicePlayback.stop();
@@ -449,10 +453,25 @@ watch(view, () => {
 });
 const queueMode = ref(false);
 const pauseReason = ref<PauseReason | null>(null);
+const plannedRetreatMonths = ref<number | null>(null);
+const automaticRetreat = ref<RetreatTimeline | null>(null);
+watch(view, () => { automaticRetreat.value = null; });
 function startAutomatic() {
   queueMode.value = false;
   pauseReason.value = null;
-  ui.running = !ui.running;
+  if (ui.running) { ui.running = false; return; }
+  if (!game.value || actionError(game.value, activity.value)) return;
+  automaticRetreat.value = null;
+  if (activity.value === "cultivate") {
+    const months = plannedRetreatMonths.value ?? regularRetreat.value?.batchMonths ?? 0;
+    if (months <= 0) return;
+    automaticRetreat.value = {
+      startMonth: game.value.month, startAge: game.value.age, months: 0,
+      requestedMonths: months, gender: game.value.social.gender, realm: game.value.realm,
+    };
+  }
+  ui.running = true;
+  if (automaticRetreat.value) closeCultivationPane();
 }
 function followPause() {
   const target = pauseReason.value?.target;
@@ -576,6 +595,11 @@ async function executeAct(intent: Intent) {
   }
   const ok = await persist(n);
   if (ok) {
+    const settledReceipt = actionReceipt(old, n, intent);
+    if (automatic && automaticRetreat.value && intent.type === "advance" && intent.activity === "cultivate") {
+      automaticRetreat.value = { ...automaticRetreat.value, months: n.month - automaticRetreat.value.startMonth };
+      if (automaticRetreat.value.months >= automaticRetreat.value.requestedMonths) ui.running = false;
+    } else automaticRetreat.value = null;
     advanceStoryPreference(old, n, localStorage);
     if(n.qiJourney.cultivation.work){ui.running=false;dialog.value="";view.value="story";}
     combatFeedback.value = projectCombatFeedback(old, n, intent);
@@ -606,9 +630,10 @@ async function executeAct(intent: Intent) {
         "rest",
       ].includes(performed)
     ) {
+      const continuing = automatic && practice.value === performed;
       practicePlayback.stop();
-      practiceSerial.value++;
-      practicePlayback.play([{value:performed as Activity,durationMs:3600}]);
+      if (!continuing) practiceSerial.value++;
+      practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
     if (
       !automatic ||
@@ -619,7 +644,7 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = actionReceipt(old, n, intent);
+    receipt.value = automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     receiptExpanded.value =
@@ -1148,16 +1173,22 @@ onUnmounted(() => {
               "
               compact
             />
-            <PracticeStage
-              :key="practiceSerial"
-              :retreat="practice === 'cultivate' ? receipt?.retreat : undefined"
+            <RetreatStage v-if="automaticRetreat"
+              class="cultivation-retreat"
+              :timeline="automaticRetreat" :progress="1" :playing="ui.running && !modal" live
+            />
+            <PracticeStage v-else
+              :serial="practiceSerial"
+              :continuous="ui.running"
+              :result="receipt?.changes.map(c => `${c.label} ${c.label === '灵石' ? formatStones(c.before) : c.before} → ${c.label === '灵石' ? formatStones(c.after) : c.after}`).join(' · ')"
+              :retreat="activity === 'cultivate' ? receipt?.retreat : undefined"
               :gender="game.social.gender"
               :realm="game.realm"
               :location="currentScene.name"
               :activity="practice ?? activity"
               :playing="!!practice && !modal"
             />
-            <aside v-show="!cultivationPane" class="cultivation-summary" aria-label="洞府当前目标">
+            <aside v-show="!cultivationPane && !automaticRetreat" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
               <strong>{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
               <p>{{ nextGoal(game) }}</p>
@@ -1266,6 +1297,7 @@ onUnmounted(() => {
                 :months="3"
                 automatic
                 :busy="ui.busy || ui.running"
+                @plan="plannedRetreatMonths = $event"
                 @act="act"
               />
               <InjuryImpact v-show="cultivationPane === 'chores'" :game="game" :busy="ui.busy || ui.running" @act="act" />

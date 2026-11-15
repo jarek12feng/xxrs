@@ -36,13 +36,14 @@ export function readingLead(
  *
  * A quote belongs to `speaker` only when their name introduces it in the same
  * clause. A name mentioned in an earlier sentence (someone else acting) must
- * not claim a later quote; with a scene of several speakers, the first quote
- * introduced by `speaker` wins. Without a speaker, the first quote is used.
+ * not claim a later quote. Keep every explicitly attributed quote from that
+ * speaker, in order. Without a speaker, the first quote is used.
  */
 export function dialogueLead(text: string, speaker?: string): string {
   const quotes = [...text.matchAll(/“([^”]+)”/gu)];
   if (!quotes.length) return "";
   if (!speaker) return quotes[0]![1]!;
+  const spoken: string[] = [];
   let previousEnd = 0;
   for (const quote of quotes) {
     const start = quote.index ?? previousEnd;
@@ -51,7 +52,7 @@ export function dialogueLead(text: string, speaker?: string): string {
       .split(/[。！？!?；;]/u)
       .pop()!;
     previousEnd = start + quote[0].length;
-    if (clause.includes(speaker)) return quote[1]!;
+    if (clause.includes(speaker)) spoken.push(quote[1]!);
   }
-  return "";
+  return spoken.join("\n");
 }

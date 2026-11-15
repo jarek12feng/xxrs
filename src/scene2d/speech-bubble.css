@@ -49,6 +49,7 @@
 }
 .speech-bubble .speech-content p {
   margin: 0;
+  white-space: pre-line;
   color: #23301f;
   font-size: 15px;
   line-height: 1.85;

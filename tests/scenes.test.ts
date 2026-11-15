@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createSSRApp, h, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import SceneBackdrop from "../src/SceneBackdrop.vue";
-import AdventurePanel from "../src/AdventurePanel.vue";
+import OpeningScene from "../src/scene2d/OpeningScene.vue";
 import RoadPanel from "../src/RoadPanel.vue";
 import MistPanel from "../src/MistPanel.vue";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
@@ -83,7 +83,7 @@ it.each(["opening", "road", "relationship", "arena"] as const)(
     if (mode === "road") game.adventure.step = "done";
     const panel =
       mode === "opening"
-        ? AdventurePanel
+        ? OpeningScene
         : mode === "road"
           ? RoadPanel
           : SocialPanel;

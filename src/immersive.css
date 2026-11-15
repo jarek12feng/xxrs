@@ -1010,6 +1010,13 @@
 .cultivation-exploring .cultivation-room > .scene-backdrop { position:absolute; inset:0; padding:0; min-height:0; height:100%; }
 .cultivation-exploring .cultivation-room > .scene-backdrop .scene-narrative { display:none; }
 .cultivation-exploring .cultivation-room > .practice-stage { position:absolute; inset:0; margin:0; height:100%; max-width:none; border:0; border-radius:0; background:transparent; pointer-events:none; }
+.cultivation-exploring .cultivation-room > .retreat-stage { position:absolute; inset:0; height:100%; z-index:1; pointer-events:none; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-heading { top:170px; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-figure { bottom:22%; width:34%; height:52%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-breath { bottom:23%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-clock { right:5%; bottom:35%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-calendar { bottom:190px; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-end { bottom:166px; }
 .cultivation-exploring .practice-stage .practice-caption { top:175px; left:28px; max-width:38%; }
 .cultivation-exploring .practice-stage .practice-figure { left:15%; right:auto; bottom:19%; width:25%; height:48%; }
 .cultivation-exploring .practice-stage .practice-prop { left:37%; right:auto; bottom:20%; }

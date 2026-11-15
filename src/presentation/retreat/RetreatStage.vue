@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import CharacterSprite from '../CharacterSprite.vue';
 import { heroArt, type Pose } from '../art';
 import { retreatMoment, retreatSpan, type RetreatTimeline } from './timeline';
-const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean }>();
+const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean; live?: boolean }>();
 const moment = computed(() => retreatMoment(props.timeline, props.progress));
-const pose = computed<Pose>(() => !props.playing || props.progress >= .85 ? 'awaken' : props.progress < .18 ? 'settle' : 'meditate');
+const pose = computed<Pose>(() => !props.playing ? 'awaken' : props.live ? props.timeline.months ? 'meditate' : 'settle' : props.progress >= .85 ? 'awaken' : props.progress < .18 ? 'settle' : 'meditate');
 const poseLabel = computed(() => ({settle: '敛息入定', meditate: '闭目行功', awaken: '收功睁眼'})[pose.value as 'settle' | 'meditate' | 'awaken']);
 const seasons = ['春生', '夏长', '秋敛', '冬藏'];
 const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `又${months % 12}月` : ''}`;
@@ -20,7 +20,7 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
     <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>修行第 {{ Math.floor(moment.month / 12) + 1 }} 年 · {{ moment.month % 12 + 1 }} 月</small></div>
     <div class="retreat-clock" aria-live="off"><span>{{ playing ? '静坐已过' : '此番闭关' }}</span><strong>{{ retreatSpan(moment.elapsed) }}</strong><small>{{ age(timeline.startAge) }} → {{ age(moment.age) }}</small></div>
     <div class="retreat-calendar" aria-hidden="true"><i v-for="n in 12" :key="n" :class="{ current: n === moment.month % 12 + 1 }" /></div>
-    <p class="retreat-end">{{ timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
+    <p class="retreat-end">{{ live && playing ? `本次计划 · ${retreatSpan(timeline.requestedMonths)}，可随时暂停` : timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
   </section>
 </template>
 <style scoped>

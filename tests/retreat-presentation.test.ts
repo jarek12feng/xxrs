@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, nextTick, type App } from 'vue';
 import ActionFeedback from '../src/ActionFeedback.vue';
 import { actionReceipt, type ActionReceipt } from '../src/action-feedback';
-import { retreatFrames, retreatDuration, retreatMoment, retreatSpan } from '../src/presentation/retreat/timeline';
+import { retreatFrames, retreatDuration, retreatMoment } from '../src/presentation/retreat/timeline';
 import { createCultivator } from '../tools/cultivator-fixture';
 import { dispatch } from '../src/core';
 let app: App | undefined;
@@ -21,14 +21,13 @@ it('replays actual interrupted months, never the requested upper limit', () => {
   expect(final.month).toBe(after.month);
   expect(actionReceipt(before, before, intent)?.retreat).toBeUndefined();
 });
-it.each([1, 6, 12, 18, 60, 120])('bounded playback preserves %s months including year remainders', months => {
+it.each([[1, 2000], [6, 2000], [7, 4000], [12, 4000], [18, 4000], [36, 4000], [37, 6000], [60, 6000], [120, 6000]])('bounded playback preserves %s months with a %s ms duration', (months, milliseconds) => {
   const frames = retreatFrames(months);
   expect(frames[0].value).toBe(0); expect(frames.at(-1)?.value).toBe(1);
   expect(frames.reduce((sum, frame) => sum + frame.durationMs, 0)).toBeCloseTo(retreatDuration(months));
-  expect(retreatDuration(months)).toBeLessThanOrEqual(6200);
+  expect(retreatDuration(months)).toBe(milliseconds);
   expect(frames.length).toBeLessThanOrEqual(121);
   expect(retreatMoment({ startMonth: 11, startAge: 203, months, requestedMonths: months, realm: 0, gender: 'male' }, 1).month).toBe(11 + months);
-  expect(retreatSpan(18)).toBe('1年6个月');
 });
 const receipt = (): ActionReceipt => ({ title: '出关', ritual: null, tone: 'neutral', months: 18, changes: [], notes: [], cost: '', next: '', retreat: { startMonth: 11, startAge: 203, months: 18, requestedMonths: 24, gender: 'male', realm: 0 } });
 async function mount() {
@@ -60,8 +59,4 @@ it('reduced motion opens the truthful final scene without waiting', async () => 
   expect(document.querySelector('.playing')).toBeNull();
   expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-awaken');
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('1年6个月');
-});
-
-it.each([[1, 2000], [6, 2000], [7, 4000], [36, 4000], [37, 6000], [120, 6000]])('actual %s months selects the matching duration tier', (months, milliseconds) => {
-  expect(retreatDuration(months)).toBe(milliseconds);
 });
