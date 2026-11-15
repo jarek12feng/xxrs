@@ -272,7 +272,7 @@ function act(action: AdventureAction) {
       </button>
     </div>
     <div v-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
-    <button v-if="walking" class="skip-walk" @click="skipWalking">略过走近</button>
+    <div v-if="walking && !target" class="skip-walk" role="status"><span>正走近</span><button @click="skipWalking">略过走近</button></div>
     <header v-if="!game.adventure.rescue" class="scene-heading">
       <span>听松山</span>
       <h2>{{ scene.title }}</h2>
@@ -329,6 +329,12 @@ function act(action: AdventureAction) {
                   : "眼前所见"
             }}</small>
           </h3>
+          <!-- Walking feedback belongs in the panel header, not on top of the
+               panel's own text: an absolutely positioned skip button used to
+               cover the description and the choice labels. -->
+          <span v-if="walking" class="interaction-status" role="status"
+            >正走近<button @click="skipWalking">略过走近</button></span
+          >
           <button @click="closeInteraction" aria-label="收起现场操作">×</button>
         </div>
         <p v-if="!arriving && target.detail" class="observation">{{ target.detail }}</p>
@@ -395,7 +401,10 @@ function act(action: AdventureAction) {
       <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
       <small>这段寻人不推进修行年月；走动和观察不消耗物资。</small>
     </section>
-    <p v-if="!target && !notesOpen && !game.adventure.rescue" class="stage-help">
+    <p
+      v-if="!target && !notesOpen && !game.adventure.rescue && !walking && !performance"
+      class="stage-help"
+    >
       WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
     </p>
   </section>
@@ -403,7 +412,10 @@ function act(action: AdventureAction) {
 <style scoped>
 .performance-caption {position:absolute;z-index:9;bottom:110px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;background:#102b25e8;border:1px solid #ad9768;padding:10px 20px;color:#efdfb9;}
 .performance-caption button {color:inherit;background:transparent;border:1px solid #ad9768;padding:8px;}
-.skip-walk {position:absolute;z-index:8;bottom:115px;left:50%;transform:translateX(-50%);background:#17362b;color:#efdfb9;border:1px solid #ad9768;padding:8px 16px;}
+.skip-walk {position:absolute;z-index:8;bottom:115px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#102b25e8;color:#efdfb9;border:1px solid #ad9768;padding:8px 16px;}
+.skip-walk button {background:transparent;color:inherit;border:1px solid #ad9768;padding:5px 12px;cursor:pointer;}
+.interaction-status {display:flex;align-items:center;gap:10px;margin-left:auto;margin-right:12px;font-size:13px;color:#d9cba5;flex-wrap:wrap;justify-content:flex-end;}
+.interaction-status button {min-width:0;min-height:32px;padding:5px 12px;background:transparent;border:1px solid #a58c57;color:inherit;cursor:pointer;}
 .opening-stage:focus {outline:none;}
 .opening-stage:focus-visible {box-shadow:inset 0 0 0 2px #c9b779;}
 .opening-stage {
@@ -575,6 +587,7 @@ function act(action: AdventureAction) {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 .interaction-title h3 {

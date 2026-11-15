@@ -155,3 +155,56 @@ it("skipping a scene performance restores controls without emitting another game
     expect(act).not.toHaveBeenCalled();
   } finally {app.unmount();}
 });
+
+it("walking feedback sits in the open panel's header and never covers its text; a closed panel keeps the floating cue", async () => {
+  vi.clearAllMocks();
+  const state = createGame("走近", "wood", 42), act = vi.fn();
+  const host = document.createElement("div");
+  const app = createApp({
+    render: () => h(OpeningScene, { game: state, busy: false, onAct: act }),
+  });
+  app.mount(host);
+  await flush();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flush();
+  try {
+    const config = renderer.mount.mock.calls.at(-1)![1] as {
+      onMotion: (moving: boolean) => void;
+    };
+    const object = [
+      ...host.querySelectorAll<HTMLButtonElement>(".scene-object"),
+    ].find((b) => b.textContent?.includes("漂回的药篓"))!;
+    object.click();
+    config.onMotion(true);
+    await flush();
+    const panel = host.querySelector(".stage-interaction")!;
+    expect(panel.classList.contains("has-target")).toBe(true);
+    const status = panel.querySelector(".interaction-title .interaction-status")!;
+    expect(status.textContent).toContain("略过走近");
+    // The old floating control used to paint on top of the panel body.
+    expect(host.querySelector(".skip-walk")).toBeNull();
+    expect(host.querySelector(".stage-help")).toBeNull();
+    [...status.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("略过走近"))!
+      .click();
+    expect(renderer.skipWalk).toHaveBeenCalledTimes(1);
+
+    config.onMotion(false);
+    await flush();
+    expect(panel.querySelector(".interaction-status")).toBeNull();
+    [...host.querySelectorAll<HTMLButtonElement>(".interaction-title button")].at(-1)!.click();
+    await flush();
+    expect(host.querySelector(".stage-interaction")?.classList.contains("has-target")).toBe(false);
+    config.onMotion(true);
+    await flush();
+    const floating = host.querySelector(".skip-walk")!;
+    expect(floating.textContent).toContain("略过走近");
+    expect(host.querySelector(".stage-help")).toBeNull();
+    floating.querySelector("button")!.click();
+    expect(renderer.skipWalk).toHaveBeenCalledTimes(2);
+    expect(act).not.toHaveBeenCalled();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
