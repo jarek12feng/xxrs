@@ -157,10 +157,17 @@ export function runShortLoop(
   work.step += 1;
   if (work.step < def.steps.length) return note(option.line);
   if (settleResources(s, {}, def.reward).error) return input;
-  if (def.bonus?.study)
+  let studyResult = "";
+  if (def.bonus?.study) {
+    const beforeStudy = s.study;
     s.study = Math.min(SHORT_LOOP_STUDY_MAX, s.study + def.bonus.study);
+    const gained = s.study - beforeStudy;
+    studyResult = gained > 0
+      ? `你对药性字句又熟了一层。心得 +${gained}。`
+      : "心得已满，本次未增加心得。";
+  }
   loop.completed[def.id] = Math.min(1e9, (loop.completed[def.id] ?? 0) + 1);
   loop.availableAt[def.id] = s.month + def.cooldown;
   loop.work = null;
-  return note(def.done);
+  return note(def.done + studyResult);
 }
