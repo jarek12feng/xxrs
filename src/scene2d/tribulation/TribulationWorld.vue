@@ -7,6 +7,7 @@ const emit = defineEmits<{ performing: [value: boolean] }>();
 const playback=useActorPlayback<boolean>({onEnd:()=>emit('performing',false)});
 const playing=computed(()=>playback.frame.value===true);
 const finish=playback.stop;
+const form=computed(()=>playing.value ? props.scene.result?.form : props.scene.phase?.form);
 watch(()=>props.scene.result?.serial,()=>{
  finish();
  if(!props.scene.result)return;
@@ -17,13 +18,13 @@ watch(()=>props.scene.result?.serial,()=>{
 <template>
   <div
     class="thunder-world"
-    :class="[{ playing, cleared: scene.cleared }, scene.phase?.form ? `form-${scene.phase.form}` : '']"
+    :class="[{ playing, cleared: scene.cleared }, form ? `form-${form}` : '']"
     :style="{
       '--light':
         (playing ? scene.result?.color : scene.phase?.color) || '#a6ecff',
     }"
   >
-    <div v-if="scene.phase?.form" class="phase-field" aria-hidden="true"><i/><i/><i/></div>
+    <div v-if="form" class="phase-field" aria-hidden="true"><i/><i/><i/></div>
     <div class="cloud-ring" aria-hidden="true"></div>
     <img
       class="thunder-hero"
@@ -80,6 +81,14 @@ watch(()=>props.scene.result?.serial,()=>{
 }
 .phase-field { position:absolute; left:20%; width:38%; top:8%; height:66%; opacity:.55; }
 .phase-field i { position:absolute; border:1px solid var(--light); box-shadow:0 0 18px color-mix(in srgb, var(--light), transparent 75%); }
+.playing.form-body .phase-field { animation: pressure-ring 1.3s ease both; }
+.playing.form-mind .phase-field { animation: split-current 1.3s ease both; }
+.playing.form-mind .bolt { width:15%;left:33%; }
+.playing.form-unity .phase-field { animation: converge 1.3s ease both; }
+.playing.form-unity .bolt { width:30%;left:25%; }
+@keyframes pressure-ring { 40% {transform:scale(.86);opacity:.9} 100% {transform:scale(1.06);opacity:.4} }
+@keyframes split-current { 35% {transform:translateX(-3%);opacity:.8} 70% {transform:translateX(3%)} }
+@keyframes converge { from {transform:scaleX(1.3);opacity:.3} 50% {transform:scaleX(.7);opacity:.85} to {transform:scaleX(1);opacity:.55} }
 .form-body .phase-field i { left:0; right:0; bottom:0; height:12%; border-radius:50%; transform:rotate(-5deg); }
 .form-body .phase-field i:nth-child(2) { bottom:8%; left:8%;right:8%; }
 .form-body .phase-field i:nth-child(3) { bottom:16%; left:16%;right:16%; }

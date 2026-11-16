@@ -1,0 +1,81 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from 'vitest';
+import { createApp, h, nextTick, shallowRef, type App } from 'vue';
+import ThunderClimax from '../src/nascent-soul/ThunderClimax.vue';
+import type { State } from '../src/core';
+import { goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
+let app: App;
+afterEach(()=>{app?.unmount();vi.useRealTimers();vi.restoreAllMocks();document.body.innerHTML='';});
+it('保存状态触发开劫；跳过不修改状态，成功演出等待最后一击，卸载释放计时器',async()=>{
+  vi.useFakeTimers();
+  const state=shallowRef(goldenLateCheckpoint() as State);
+  const performing=vi.fn();
+  app=createApp({render:()=>h(ThunderClimax,{game:state.value,onPerforming:performing})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  const started=structuredClone(state.value);
+  started.nascentSoul.thunder.battle={kind:'tribulation',wave:0,turn:0,hp:100,maxHp:100,enemy:280,effect:''};
+  state.value=started;await nextTick();
+  expect(document.querySelector('[data-stage="gather"]')).toBeTruthy();
+  const saved=JSON.stringify(state.value);
+  document.querySelector<HTMLButtonElement>('button')!.click();await nextTick();
+  expect(document.querySelector('.thunder-climax')).toBeNull();
+  expect(JSON.stringify(state.value)).toBe(saved);
+  expect(performing).toHaveBeenLastCalledWith(false);
+  const won=structuredClone(started);won.nascentSoul.thunder.battle=null;won.nascentSoul.thunder.cleared=true;won.realm=3;
+  won.nascentSoul.thunder.last={serial:1,move:'strike',damage:1,incoming:1,wave:2,outcome:'win'};
+  state.value=won;await nextTick();
+  expect(document.querySelector('.thunder-climax')).toBeNull();
+  await vi.advanceTimersByTimeAsync(1300);await nextTick();
+  expect(document.querySelector('[data-stage="silence"]')).toBeTruthy();
+  expect(document.querySelector<HTMLImageElement>('.climax-hero')!.src).toContain('golden-guard');
+  await vi.advanceTimersByTimeAsync(3800);await nextTick();
+  expect(document.querySelector('[data-stage="rise"]')).toBeTruthy();
+  expect(document.querySelector<HTMLImageElement>('.climax-hero')!.src).toContain('nascent-idle');
+  app.unmount();expect(performing).toHaveBeenLastCalledWith(false);
+  performing.mockClear();await vi.advanceTimersByTimeAsync(10000);
+  expect(performing).not.toHaveBeenCalled();
+});
+
+it('减少动态效果直接保留已结算场景，不锁住操作也不重放旧成果',async()=>{
+  vi.spyOn(window,'matchMedia').mockReturnValue({matches:true,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
+  const state=shallowRef(goldenLateCheckpoint() as State);
+  const performing=vi.fn();
+  app=createApp({render:()=>h(ThunderClimax,{game:state.value,onPerforming:performing})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  const started=structuredClone(state.value);
+  started.nascentSoul.thunder.battle={kind:'tribulation',wave:0,turn:0,hp:100,maxHp:100,enemy:280,effect:''};
+  state.value=started;await nextTick();
+  expect(document.querySelector('.thunder-climax')).toBeNull();
+  expect(performing).not.toHaveBeenCalledWith(true);
+});
+it('视频小样仅在显式开启时出现，失败回退原演出且保留旧境衣装',async()=>{
+ vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});
+ const state=shallowRef(goldenLateCheckpoint() as State);
+ state.value.nascentSoul.thunder.battle={kind:'tribulation',wave:2,turn:0,hp:100,maxHp:100,enemy:1,effect:''};
+ app=createApp({render:()=>h(ThunderClimax,{game:state.value,experimentalFilm:true})});app.mount(document.body.appendChild(document.createElement('div')));
+ const won=structuredClone(state.value);won.realm=3;won.nascentSoul.thunder.battle=null;won.nascentSoul.thunder.cleared=true;
+ const saved=JSON.stringify(won);state.value=won;await nextTick();
+ const video=document.querySelector('video')!;expect(video).toBeTruthy();video.dispatchEvent(new Event('error'));await nextTick();
+ expect(document.querySelector('video')).toBeNull();expect(document.querySelector('[data-stage="silence"]')).toBeTruthy();expect(document.querySelector<HTMLImageElement>('.climax-hero')!.src).toContain('golden-guard');expect(JSON.stringify(state.value)).toBe(saved);
+});
+
+it('后台中断末击等待后解除操作锁，回前台与重新挂载均不重播已结算成功',async()=>{
+ vi.useFakeTimers();
+ const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(false);
+ const initial=goldenLateCheckpoint() as State;
+ initial.nascentSoul.thunder.battle={kind:'tribulation',wave:2,turn:3,hp:6900,maxHp:14600,enemy:8100,effect:''};
+ const state=shallowRef(initial),performing=vi.fn();
+ const mount=()=>{app=createApp({render:()=>h(ThunderClimax,{game:state.value,onPerforming:performing})});app.mount(document.body.appendChild(document.createElement('div')));};
+ mount();
+ const won=structuredClone(initial);won.realm=3;won.nascentSoul.thunder.battle=null;won.nascentSoul.thunder.cleared=true;
+ won.nascentSoul.thunder.last={serial:1,move:'strike',damage:8100,incoming:3200,wave:2,outcome:'win'};
+ state.value=won;await nextTick();expect(performing).toHaveBeenLastCalledWith(true);
+ const saved=JSON.stringify(won);
+ hidden.mockReturnValue(true);document.dispatchEvent(new Event('visibilitychange'));await nextTick();
+ expect(performing).toHaveBeenLastCalledWith(false);
+ hidden.mockReturnValue(false);document.dispatchEvent(new Event('visibilitychange'));
+ await vi.advanceTimersByTimeAsync(20000);await nextTick();
+ expect(document.querySelector('.thunder-climax')).toBeNull();expect(JSON.stringify(state.value)).toBe(saved);
+ app.unmount();performing.mockClear();mount();await nextTick();
+ expect(document.querySelector('.thunder-climax')).toBeNull();expect(performing).not.toHaveBeenCalledWith(true);
+});

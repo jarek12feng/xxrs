@@ -94,12 +94,12 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
       Math.max(
         0,
         s.outerSea.notice !== null && (a.until === "meeting" || s.month < s.outerSea.notice + 600)
-          ? (conclaveCalendar(s).upcoming?.openAt ?? s.month) - s.month
+          ? ((a.until === "meeting" ? conclaveCalendar(s).waitMeeting : conclaveCalendar(s).upcoming)?.openAt ?? s.month) - s.month
           : c.retryAt - s.month,
       ),
     );
     if (a.until !== undefined && a.until !== "meeting") error ||= "未知候约方式";
-    if (a.until === "meeting" && (s.outerSea.notice === null || (conclaveCalendar(s).upcoming?.openAt ?? 0) <= s.month))
+    if (a.until === "meeting" && (s.outerSea.notice === null || (conclaveCalendar(s).waitMeeting?.openAt ?? 0) <= s.month))
       error ||= "仅能按已经得知、尚未到来的诸宗会期候约";
     if (c.location === "vault" || months <= 0)
       error ||= "当前没有需要候待的会期或调息期限";

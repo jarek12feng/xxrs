@@ -44,6 +44,7 @@ const scene = computed<TribulationPresentation>(() => {
     result: r
       ? {
           serial: r.serial,
+          form: b && !phasedThunder(b) ? undefined : (["body", "mind", "unity"] as const)[r.wave],
           label: { guard: "护体承雷", strike: "迎雷破脉", discern: "辨势引流" }[
             r.move
           ],
@@ -51,7 +52,7 @@ const scene = computed<TribulationPresentation>(() => {
           incoming: r.incoming,
           ward: r.move !== "strike",
           hero: characterArt(
-            id,
+            n.cleared ? heroArt(props.game.social.gender, 2) : id,
             heroBattlePose(r.outcome === "loss" ? "loss" : r.move),
           ),
           color: colors[r.wave]!,

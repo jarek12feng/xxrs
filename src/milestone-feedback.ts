@@ -1,14 +1,19 @@
 import { ceremonyGuests } from './nascent-soul/guest-art';
 import type { State } from './core';
-import { characterArt, heroArt } from './presentation/art';
+import { characterArt, heroArt, characterFlip } from './presentation/art';
 export interface MilestoneFeedback {
-  kind: 'foundation' | 'flight' | 'manual' | 'relic' | 'farewell' | 'reunion' | 'ceremony' | 'emergence';
+  kind: 'foundation' | 'golden' | 'covenant' | 'champion' | 'flight' | 'manual' | 'relic' | 'farewell' | 'reunion' | 'ceremony' | 'emergence';
   background?: string;
   companion?: string;
+  companionFacing?: number;
   guests?: {name: string; art: string}[];
   title: string;
   hero: string;
   seated: string;
+  beforeSeated?: string;
+  beforeHero?: string;
+  facing?: number;
+  token?: "map" | "cord";
   item?: string;
   beats: [string, string, string];
 }
@@ -16,8 +21,21 @@ export interface MilestoneFeedback {
 export function milestoneFeedback(before: State, after: State): MilestoneFeedback | undefined {
   if (before === after || after.status !== 'alive' || before.life !== after.life) return;
   const character = heroArt(after.social.gender, after.realm);
-  const actor = { hero: characterArt(character, 'idle'), seated: characterArt(character, 'meditate') };
+  const oldCharacter = heroArt(before.social.gender, before.realm);
+  const actor = { facing: characterFlip(character, 'idle', 1), beforeSeated: characterArt(oldCharacter, 'meditate'), beforeHero: characterArt(oldCharacter, 'idle'), hero: characterArt(character, 'idle'), seated: characterArt(character, 'meditate') };
   if (before.realm === 0 && after.realm === 1) return { ...actor, kind: 'foundation', title: '道基初成', beats: ['散乱灵息归于丹田，周天渐稳。', '气息凝定，护体灵光沿衣袖舒展。', '你起身望向山外，新的道途已在眼前。'] };
+  if (before.realm === 1 && after.realm === 2) return {...actor,kind:'golden',title:'金丹初成',background:'/art/foundation-growth/meridian-retreat.webp',beats:['周天灵息向丹田汇拢，旧日修持渐成一体。','丹元凝定，灵光由散转聚。','你收功起身，金丹道途已经展开。']};
+  if (before.nascentSoul.ceremony !== 'witnessed' && after.nascentSoul.ceremony === 'witnessed') {
+    const c = after.nascentSoul.covenant;
+    return {...actor,kind:'covenant',title:'灯下结契 · 同行有约',background:'/art/important-scenes/covenant-courtyard.webp',
+      companionFacing:after.social.gender === 'male' ? -1 : 1,
+      companion:after.social.gender === 'male' ? '/art/foundation-journey/shentinglan-vow.webp' : '/art/companionship/yinzhaochuan-work.webp',
+      guests:ceremonyGuests(c.witnesses),token:c.token === 'map' ? 'map' : 'cord',
+      beats:[c.witnesses.length ? '应约的旧识来到灯下，见证你们的心意。' : '院中只留两盏灯，你们相对站定。',c.token === 'map' ? '两份归路图在灯下展开，各自收好对方留下的归途。' : '两截素绳各系一结，彼此收好这份约定。',c.promise === 'return' ? '长关后先报平安，再回来吃饭。礼已成，饭还温着。' : '远行前互留信路，各自仍有要走的山河。礼已成，坐下慢慢说。']};
+  }
+  const crowned = (before.conclave.tournament?.championEdition ?? null) === null && (after.conclave.tournament?.championEdition ?? null) !== null;
+  const sectCrowned = (before.sectContest?.best ?? 0) < 3 && after.sectContest?.best === 3;
+  if (crowned || sectCrowned) return {...actor,kind:'champion',title:crowned ? `第${after.conclave.tournament.championEdition}届诸宗大比 · 夺魁` : '师门大比 · 本届魁首',background:'/art/conclave/court-empty-v1.webp',beats:['交锋已定，你收拢灵息，台上余尘渐落。','三场胜绩记入名册，你的名字列在榜首。',crowned ? '本届魁首已定，奖赏已结算；从此不再参加诸宗大比。' : '师门已记下夺魁战绩，可依会规领取尚未领取的奖赏。']};
   if (before.wayfaring.swordFlight === 'none' && after.wayfaring.swordFlight === 'practiced') return { ...actor, kind: 'flight', title: '第一次离地', beats: ['你稳住剑身，将灵息送入足下。', '剑身缓缓离地，脚下影子渐远。', '起落初试已成；下一程可选择御剑，安全抵达后才算熟习。'] };
   if (!before.nascentSoul.emerged && after.nascentSoul.emerged) return {...actor, kind:'emergence', title:'长关已尽 · 平安出关', background:'/art/world-story/golden/dao-discussion-terrace.webp', beats:['静室门开，庭前灯火照见来路。','你收拢护体灵息，走入庭中。','平安消息已经送出；观礼或简礼，仍由你自己决定。']};
   if (before.nascentSoul.celebration !== after.nascentSoul.celebration && ['formal','simple'].includes(after.nascentSoul.celebration)) return {...actor,kind:'ceremony',title:after.nascentSoul.celebration==='formal'?'元婴观礼 · 宾主相见':'旧识简礼 · 一盏清茶',background:'/art/world-story/golden/dao-discussion-terrace.webp',guests:ceremonyGuests(after.nascentSoul.guests),beats:['庭前礼案已设，书函依次陈放。',after.nascentSoul.guests.length ? '到场者：'+after.nascentSoul.guests.join('、')+'。' : '庭中没有来客，你将平安书函收妥。','礼仪已定，古渡测绘队送来潮隙复起的消息。下一程可亲赴勘察。']};

@@ -40,7 +40,9 @@ export function goldenStoryQuote(s: State, a: GoldenStoryAction) {
     error ||= "先结束圆满考验或凝婴，再办理交接";
   if (s.lizhao?.location !== "away")
     error ||= "先离开离照与伏潮湾现场，再办理交接";
-  if (s.realm !== 2) error ||= "金丹行旅期间方可办理此事";
+  // Reliable letters remain verifiable after emergence; other Golden Core errands stay gated.
+  if (s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.emerged && a.kind === "companion"))
+    error ||= "金丹行旅期间方可办理此事";
   if (!g) return { months, stones, herbs, error: "金丹见闻尚未初始化" };
   switch (a.kind) {
     case "reunion": {

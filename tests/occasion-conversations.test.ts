@@ -1,0 +1,33 @@
+import {expect,it} from 'vitest';
+import {createCultivator} from '../tools/cultivator-fixture';
+import {covenantMeal,ceremonyConversation} from '../src/nascent-soul/occasion-conversations';
+import {championConversation} from '../src/conclave/champion-conversation';
+function base(){const s=createCultivator('相见','wood',42);s.social.gender='male';s.pending=null;s.realm=2;s.month=606;s.social.met=true;s.social.metMonth=500;s.foundationJourney.whereabouts='returned';s.nascentSoul.ceremony='married';return s;}
+it('共餐只在礼后且对方确实可相见时提供，按境界取衣装，不写状态',()=>{
+ const s=base(),snapshot=JSON.stringify(s);expect(covenantMeal(s)?.background).toContain('meal-golden');expect(JSON.stringify(s)).toBe(snapshot);
+ s.realm=3;expect(covenantMeal(s)?.background).toContain('meal-nascent');
+ s.nascentSoul.ceremony='witnessed';expect(covenantMeal(s)).toBeNull();
+ s.nascentSoul.ceremony='married';s.foundationJourney.whereabouts='away';expect(covenantMeal(s)).toBeNull();
+ s.foundationJourney.whereabouts='returned';s.social.gender='female';expect(covenantMeal(s)).toBeNull();
+});
+it('礼庭交谈只包含真实来客，护渡开始后不把人留在旧庭院',()=>{
+ const s=base();s.realm=3;s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';s.nascentSoul.guests=['苏婉宁'];
+ expect(ceremonyConversation(s,'苏婉宁')).toHaveLength(2);expect(ceremonyConversation(s,'尹照川')).toEqual([]);
+ s.nascentSoul.ability='surveyed';expect(ceremonyConversation(s,'苏婉宁')).toEqual([]);
+});
+it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖励重发',()=>{
+ const s=base();s.outerSea.notice=0;s.conclave.location='court';s.conclave.tournament={edition:1,wins:3,result:'champion',championEdition:1};
+ const snapshot=JSON.stringify(s);expect(championConversation(s)?.speaker).toBe('程砚舟');expect(JSON.stringify(s)).toBe(snapshot);
+ s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
+});
+
+it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()=>{
+ const s=base();s.nascentSoul.covenant.promise='return';
+ const saved=JSON.stringify(s);
+ expect(covenantMeal(s,true)?.opening).toContain('刚才');
+ const reunion=covenantMeal(s);
+ expect(reunion?.title).toContain('旧约重聚');
+ expect(reunion?.opening).not.toContain('刚才');
+ expect(reunion?.choices.find(c=>c.id==='promise')?.speech).toContain('长关出来');
+ expect(JSON.stringify(s)).toBe(saved);
+});

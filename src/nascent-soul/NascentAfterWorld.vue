@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import OccasionScene from "../presentation/OccasionScene.vue";
+import {ceremonyConversation} from "./occasion-conversations";
+import { computed, ref } from "vue";
 import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
 import { crossingView } from "./crossing";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 const props = defineProps<{ game: State }>();
+const guestName=ref("");
+const conversation=computed(()=>ceremonyConversation(props.game,guestName.value));
+const selectedGuest=computed(()=>ceremonyGuests([guestName.value])[0]);
 const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
 const voyage = computed(() => n.value.ability !== "none");
@@ -12,6 +17,7 @@ const voyage = computed(() => n.value.ability !== "none");
 const guests = computed(() => ceremonyGuests(n.value.guests));
 </script>
 <template>
+  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="conversation[0]!.speech" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="-1" @close="guestName=''"/>
   <div
     class="after-world"
     :class="{
@@ -125,7 +131,7 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
           bottom: `24%`,
         }"
       >
-        <img :src="guest.art" :alt="guest.name" />
+        <button class="guest-talk" :disabled="!ceremonyConversation(game,guest.name).length" :aria-label="`与${guest.name}交谈`" @click="guestName=guest.name"><img :src="guest.art" :alt="guest.name" /></button>
         <figcaption>{{ guest.name }}</figcaption>
       </figure>
       <div class="after-receipt" role="status">
@@ -146,6 +152,8 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
   </div>
 </template>
 <style scoped>
+.guest-talk{pointer-events:auto;background:transparent;border:0;padding:0;width:100%;height:100%;cursor:pointer}.guest-talk:focus-visible{outline:2px solid #edda99}.guest-talk:disabled{pointer-events:none}
+
 .after-world {
   position: absolute;
   inset: 0;

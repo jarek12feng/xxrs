@@ -398,7 +398,19 @@ function baseActionReceipt(
 export function actionReceipt(before:State,after:State,intent:Intent):ActionReceipt|null {
   const battle=battleConclusion(before,after,intent);
   const receipt=baseActionReceipt(before,after,intent,!!battle);
-  if(battle) return mergeBattleReceipt(before,after,battle,receipt);
+  if(battle) {
+    const result = mergeBattleReceipt(before,after,battle,receipt);
+    // A final winning exchange can also earn a milestone (for example a crown).
+    // Preserve the battle outcome and costs while presenting that achievement.
+    result.milestone = milestoneFeedback(before,after);
+    // Formal tribulation has its own scene-local climax. A forced result modal
+    // would cover that animation while its timer runs underneath.
+    if (before.nascentSoul.thunder.battle?.kind === 'tribulation' && after.status === 'alive') {
+      result.spotlight = false;
+      result.ritual = null;
+    }
+    return result;
+  }
   if(receipt && after.qiJourney.cultivation.work?.kind==='alchemy' && !before.qiJourney.cultivation.work){
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';
   }

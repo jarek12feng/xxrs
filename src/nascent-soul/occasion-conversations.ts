@@ -1,0 +1,28 @@
+import type { State } from '../core';
+import { companionContact } from './contact';
+import type { OccasionChoice } from "../presentation/occasion";
+export function covenantMeal(s: State, justMarried = false) {
+  const contact=companionContact(s);
+  if(s.status!=='alive'||s.pending||s.social.gender!=='male'||s.realm<2||s.nascentSoul.ceremony!=='married'||!contact.reliable||!contact.availableForMeeting||!(contact.present||contact.invitationCurrent))return null;
+  return {
+    background:`/art/ceremony-life/meal-${s.realm===3?'nascent':'golden'}-v1.webp`,
+    title:justMarried ? '灯下家常 · 礼后共餐' : '灯下家常 · 旧约重聚',speaker:'苏婉宁',
+    opening:justMarried ? '刚才说得郑重，饭倒险些凉了。先吃吧，今夜不赶路。' : '饭还温着。先坐下吃些，路上的事，我们慢慢说。',
+    choices:[
+      {id:'road',label:'问起她下一程想去哪里',speech:'我还想沿着潮岸走一走。图上画得齐整的地方，脚下未必好走。等有了打算，我先告诉你。'},
+      {id:'promise',label:'说起灯前的约定',speech:s.nascentSoul.covenant.promise==='return'?'长关出来，先回一封信。路远也不妨事，知道你平安，这顿饭就等得。':'换了住处，记得留下信路。收不到信时先问清楚，别一个人急着闯险地。'},
+      {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'这道菜还热着。外头的潮声，留到吃完再听。'},
+    ] satisfies OccasionChoice[],
+  };
+}
+export function ceremonyConversation(s: State,name:string):OccasionChoice[] {
+  if(s.status!=='alive'||s.pending||!s.nascentSoul.emerged||s.nascentSoul.ability!=='none'||!['formal','simple'].includes(s.nascentSoul.celebration)||!s.nascentSoul.guests.includes(name))return [];
+  if(name==='苏婉宁'||name==='尹照川')return [
+    {id:'safe',label:'向旧友报平安',speech:'能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。'},
+    {id:'road',label:'问起往后的路',speech:'你有你的修行，我也有想做的事。今后若恰好同路，就再结伴走一程。'},
+  ];
+  return [
+    {id:'greeting',label:'回礼致谢',speech:'今日得见道友平安出关，便不虚此行。愿道友根基长固，道途渐宽。'},
+    {id:'duty',label:'问起古渡护路的事',speech:'潮隙之事还须到岸边亲看。道友愿意出手，自当先议清范围；不必在席间仓促应下。'},
+  ];
+}

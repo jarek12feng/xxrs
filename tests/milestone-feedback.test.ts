@@ -52,3 +52,41 @@ it('keeps deferred ceremonies quiet and uses distinct envoys only from actual at
  expect(receipt.guests!.some(g=>g.name==='苏婉宁')).toBe(false);
  expect(milestoneFeedback(formal,structuredClone(formal))).toBeUndefined();
 });
+it('breakthroughs retain old realm robes during channeling, celebrations use current realm',()=>{
+ const before=createCultivator('衣冠','wood',42);before.social.gender='male';before.realm=1;
+ const after=structuredClone(before);after.realm=2;
+ const m=milestoneFeedback(before,after)!;
+ expect(m.kind).toBe('golden');expect(m.beforeSeated).toContain('foundation-meditate');expect(m.hero).toContain('golden-idle');
+ const old=structuredClone(after);old.realm=3;old.nascentSoul.emerged=true;
+ const celebrated=structuredClone(old);celebrated.nascentSoul.celebration='formal';
+ expect(milestoneFeedback(old,celebrated)?.hero).toContain('nascent-idle');
+});
+it('covenant follows chosen token and actual witnesses, never discussion or repeated ceremony',()=>{
+ const before=createCultivator('结契','wood',42);before.realm=2;before.social.gender='male';before.nascentSoul.ceremony='discussed';
+ const after=structuredClone(before);after.nascentSoul.ceremony='witnessed';Object.assign(after.nascentSoul.covenant,{form:'quiet',token:'map',promise:'letters',witnesses:[]});
+ const m=milestoneFeedback(before,after)!;
+ expect(m.kind).toBe('covenant');expect(m.token).toBe('map');expect(m.guests).toEqual([]);expect(m.hero).toContain('golden-idle');expect(m.beats[2]).toContain('信路');
+ expect(milestoneFeedback(after,structuredClone(after))).toBeUndefined();
+});
+it('only real first championships trigger the celebration; second place and unclaimed sect prizes stay truthful',()=>{
+ const before=createCultivator('争魁','wood',42);before.realm=2;
+ const after=structuredClone(before);after.conclave.tournament.wins=2;
+ expect(milestoneFeedback(before,after)).toBeUndefined();
+ after.conclave.tournament.championEdition=2;after.conclave.tournament.wins=3;
+ expect(milestoneFeedback(before,after)?.title).toContain('第2届');
+ expect(milestoneFeedback(after,structuredClone(after))).toBeUndefined();
+ const sect=structuredClone(before);sect.sectContest.best=3;
+ expect(milestoneFeedback(before,sect)?.beats[2]).toContain('尚未领取');
+});
+
+it('formal tribulation keeps its result readable without covering the scene climax; practice keeps its result modal',()=>{
+ const before=createCultivator('渡劫','wood',42);before.realm=2;
+ before.nascentSoul.thunder.battle={kind:'tribulation',wave:2,turn:2,hp:100,maxHp:100,enemy:1,effect:''};
+ const after=structuredClone(before);after.realm=3;after.nascentSoul.thunder.battle=null;after.nascentSoul.thunder.cleared=true;
+ after.nascentSoul.thunder.last={serial:1,move:'strike',damage:1,incoming:0,wave:2,outcome:'win'};
+ const intent={type:'nascentSoul',action:{kind:'thunderMove',move:'strike'}} as const;
+ const result=actionReceipt(before,after,intent);
+ expect(result?.spotlight).toBe(false);expect(result?.ritual).toBeNull();expect(result?.title).toContain('胜利');
+ before.nascentSoul.thunder.battle.kind='practice';
+ expect(actionReceipt(before,after,intent)?.spotlight).toBe(true);
+});

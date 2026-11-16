@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import type { State } from "./core";
+import { realmStageLabel } from "./progression";
 import { listSlots, readSlot, writeSlot } from "./save-slots";
 const props = defineProps<{ game: State | null; busy: boolean }>();
 const emit = defineEmits<{ restore: [state: State] }>();
@@ -76,7 +77,7 @@ const find = (id: string) => rows.value.find((r) => r.id === id);
         }}
       </h3>
       <p v-if="find(id)?.slot">
-        {{ find(id)!.slot!.state.realm ? "筑基" : "炼气" }} · 第
+        {{ realmStageLabel(find(id)!.slot!.state) }} · 第
         {{ find(id)!.slot!.state.month }} 月 ·
         {{ new Date(find(id)!.slot!.savedAt).toLocaleString() }}
       </p>

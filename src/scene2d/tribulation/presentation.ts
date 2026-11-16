@@ -14,6 +14,7 @@ export interface TribulationPresentation {
   } | null;
   result: {
     serial: number;
+    form?: "body" | "mind" | "unity";
     label: string;
     damage: number;
     incoming: number;

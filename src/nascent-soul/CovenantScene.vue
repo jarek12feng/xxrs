@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
+import OccasionScene from "../presentation/OccasionScene.vue";
+import {covenantMeal} from "./occasion-conversations";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import {computed,ref,watch} from 'vue';
@@ -11,8 +14,16 @@ import {partnerName,covenantMemory,covenantReady} from './covenant';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('companion');
+const mealOpen=ref(false);
+const justMarried=ref(false);
+const meal=computed(()=>covenantMeal(props.game,justMarried.value));
+watch(()=>props.game.nascentSoul.ceremony,(next,old)=>{if(next==='married' && old==='witnessed'){justMarried.value=true;mealOpen.value=true;}});
+watch(()=>!!meal.value,available=>{if(!available)mealOpen.value=false;});
 const n=computed(()=>props.game.nascentSoul);
 const c=computed(()=>n.value.covenant);
+const partnerArt=computed(()=>props.game.social.gender==='male' && ['witnessed','married'].includes(n.value.ceremony)
+ ? '/art/foundation-journey/shentinglan-vow.webp'
+ : `/art/companionship/${props.game.social.gender==='male'?'shentinglan':'yinzhaochuan'}-${n.value.ceremony==='discussed'?'work':'travel'}.webp`);
 const partner=computed(()=>partnerName(props.game));
 const present=computed(()=>companionContact(props.game).availableForMeeting && companionContact(props.game).reliable && (companionContact(props.game).present || companionContact(props.game).invitationCurrent));
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
@@ -67,20 +78,22 @@ const rows=computed(()=>{
 const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。相见须有双方约定。':n.value.ceremony==='discussed'?'一同筹备你们愿意的礼式，往后的约定由彼此商议。':n.value.ceremony==='witnessed'?'礼已成，饭还温着。坐下来，与对方说几句家常。':n.value.ceremony==='married'?'约书已收好，往后的长关与远行，都有一条可以报平安的信路。':'潮声在墙外，今夜先不急着告别。');
 </script>
 <template>
+ <OccasionScene v-if="mealOpen && meal" v-bind="meal" :busy="busy" @close="mealOpen=false"/>
  <NarrativeStage class="covenant-scene" image="/art/important-scenes/covenant-courtyard.webp" :title="phase" stage-key="covenant" :goal="goal" :body="n.last" :hotspots="hotspots" :active="selected" @select="select" @close="selected='';approach.cancel()">
   <template #world>
 <button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
 <WalkingActor class="covenant-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
 
-   <img v-if="present" class="covenant-partner" :class="{'face-player':game.social.gender==='male','vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="`/art/companionship/${game.social.gender==='male'?'shentinglan':'yinzhaochuan'}-${n.ceremony==='discussed'?'work':'travel'}.webp`" :alt="partner" />
+   <img v-if="present" class="covenant-partner" :class="{'face-player':game.social.gender==='male','vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
    <div class="vow-lights" :class="{'lit':['witnessed','married','renewed'].includes(n.ceremony)}" aria-hidden="true"><i></i><i></i></div>
-   <div v-if="c.token!=='none'" class="covenant-keepsake" :class="{'exchanged':['witnessed','married'].includes(n.ceremony)}" aria-hidden="true"><img src="/art/important-scenes/covenant-keepsakes.webp" alt="" /></div>
+   <div v-if="c.token!=='none'" class="covenant-keepsake" :class="[c.token,{exchanged:['witnessed','married'].includes(n.ceremony)}]" role="img" :aria-label="c.token==='map'?'你们选定的两份归路图':'你们选定的两截素绳'"><i/><i/></div>
    <div v-if="n.ceremony==='witnessed'&&c.witnesses.length" class="covenant-witnesses">{{c.witnesses.join(' · ')}}<small>在院中见证</small></div>
   </template>
   <template #status><p v-if="n.ceremony==='discussed'">{{c.form==='none'?'行礼未定':c.form==='quiet'?'两人简礼':'邀友相见'}} · {{c.token==='none'?'信物未选':c.token==='map'?'两份归路图':'一对素绳'}} · {{c.promise==='none'?'旧约待续':c.promise==='return'?'出关报平安':'远行留信路'}}</p></template>
   <p v-if="present&&lover&&['none','deferred','solitary'].includes(n.ceremony)&&c.meeting==='none'" class="covenant-prologue">{{covenantMemory(game)}} {{partner}}把茶推近了些：“坐一会儿吧，这回不赶路。”</p>
   <p v-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" role="status" class="covenant-dialogue">{{n.last}}</p>
-  <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石{{r.quote.stones}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
+  <button v-if="meal" :disabled="busy" @click="justMarried=false;mealOpen=true">在灯下坐一会儿</button>
+  <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
   <p v-if="n.ceremony==='married'" class="covenant-receipt">信物已交换，约书已落名。{{partner}}仍会继续自己的修行。</p>
   <template #notes><p>{{covenantMemory(game)}}</p><p v-if="c.witnesses.length">这一夜到场的旧识：{{c.witnesses.join('、')}}。</p><p v-if="c.promise!=='none'">{{c.promise==='return'?'你们约定，长关后先寄平安，再赴家常饭。':'你们约定，远行前互留新的信路。'}}</p></template>
  </NarrativeStage>
@@ -90,6 +103,7 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 .covenant-hero{left:25%}.covenant-partner{left:44%}.covenant-partner.vow-complete{transform:translateX(-8%)}
 .vow-lights{position:absolute;inset:0;opacity:0;transition:opacity 1s}.vow-lights.lit{opacity:1}.vow-lights i{position:absolute;width:180px;height:180px;background:radial-gradient(ellipse,#ffd28844,transparent 65%);border-radius:50%;left:10%;top:12%}.vow-lights i+i{left:81%;top:14%}
 .covenant-keepsake{position:absolute;left:43%;bottom:24%;font-size:28px;color:#dec99b;text-shadow:0 2px 5px #000;transition:transform .7s}.covenant-keepsake img{width:90px;height:90px;object-fit:contain}.covenant-keepsake.exchanged{transform:translateY(-65px) scale(1.2)}
+.covenant-keepsake{display:flex;gap:12px}.covenant-keepsake i{display:block;transition:transform 1s}.covenant-keepsake.map i{width:30px;height:40px;background:repeating-linear-gradient(25deg,#d9c89d 0 8px,#b3a077 9px,#d9c89d 10px 18px);border:3px solid #78603d;box-shadow:0 3px 8px #0008}.covenant-keepsake.cord i{width:20px;height:36px;border:3px solid #bda781;border-radius:50%;box-shadow:0 0 0 1px #574633}.covenant-keepsake.exchanged i:first-child{transform:translateX(-28px)}.covenant-keepsake.exchanged i+i{transform:translateX(28px)}
 .covenant-witnesses{position:absolute;left:18%;bottom:5%;padding:8px 16px;background:#142727d9;color:#eadbbe;font-size:14px}.covenant-witnesses small{display:block}
 .covenant-dialogue,.covenant-prologue{line-height:1.9;white-space:pre-line}.covenant-actions{display:grid;gap:9px}.covenant-actions button{text-align:left;line-height:1.6}.covenant-actions small{display:block}.covenant-receipt{color:#e8cc8a}
 @media(prefers-reduced-motion:reduce){.covenant-hero,.covenant-partner,.covenant-keepsake,.vow-lights i{transition:none}}

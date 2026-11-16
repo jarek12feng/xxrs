@@ -1,3 +1,4 @@
+import { actionReceipt } from '../src/action-feedback';
 import { tournamentMove } from "../tools/conclave-tournament-policy";
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
@@ -135,7 +136,19 @@ describe("循环诸宗大比", () => {
       while (s.conclave.duel) {
         const action = tournamentMove(s);
         moves.push(action);
+        const previous = s;
         s = act(s, action);
+        const feedback = actionReceipt(previous, s, {type:'conclave', action});
+        if (!s.conclave.duel) {
+          expect(feedback?.spotlight).toBe(true);
+          expect(feedback?.milestone?.kind).toBe(round === 2 ? 'champion' : undefined);
+          if (round === 2) {
+            expect(feedback?.milestone?.hero).toContain('golden-idle');
+            expect(feedback?.milestone?.title).toContain('第3届');
+            expect(feedback?.changes.some(change => change.label === '灵石')).toBe(true);
+            expect(actionReceipt(s, structuredClone(s), {type:'conclave', action})?.milestone).toBeUndefined();
+          }
+        }
       }
       expect(s.conclave.tournament.wins, s.conclave.last).toBe(round + 1);
       if (round === 1)
@@ -259,4 +272,23 @@ describe("循环诸宗大比", () => {
       expect(() => migrateSave(bad)).toThrow();
     }
   });
+});
+
+it('本届退赛后可直接候至下一届，实扣年月且不补发奖品', () => {
+  let s = act(fixture(), {kind: 'tournament'});
+  expect(conclaveCalendar(s).waitMeeting).toBeNull();
+  expect(conclaveQuote(s, {kind:'wait', until:'meeting'}).error).toBeTruthy();
+  s = act(s, {kind:'withdraw'});
+  const next = conclaveCalendar(s).next!;
+  expect(conclaveCalendar(s).waitMeeting?.openAt).toBe(next.openAt);
+  const months = next.openAt - s.month;
+  expect(conclaveQuote(s, {kind:'wait', until:'meeting'}).months).toBe(months);
+  const n = act(s, {kind:'wait', until:'meeting'});
+  expect(n.month).toBe(next.openAt);
+  expect(n.age - s.age).toBe(months);
+  expect(n.stones).toBe(s.stones);
+  expect(n.herbs).toBe(s.herbs);
+  expect(n.conclave.tournament.championEdition).toBeNull();
+  expect(conclaveCalendar(n).registrationError).toBe('');
+  expect(conclaveCalendar(n).waitMeeting).toBeNull();
 });

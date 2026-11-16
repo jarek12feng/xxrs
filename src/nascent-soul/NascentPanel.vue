@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
@@ -7,6 +8,7 @@ import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
+import ThunderClimax from "./ThunderClimax.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
@@ -19,11 +21,12 @@ import {
   nascentInteractions,
   nascentContentBoundary,
 } from "./view";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
 const artifactOpen = ref(false);
 const performing = ref(false);
+const climaxPerforming = ref(false);
 const thunderScene = computed(
   () =>
     !!n.value.thunder.battle || (n.value.thunder.cleared && !n.value.emerged),
@@ -102,7 +105,7 @@ const actualPromises = computed(() =>
 const afterScene = computed(() => props.game.realm === 3 && n.value.emerged);
 const sceneImage = computed(() =>
   thunderScene.value
-    ? `/art/nascent-tribulation/${n.value.thunder.cleared ? "tribulation-cleared-v1.webp" : "tribulation-platform-v1.webp"}`
+    ? `/art/nascent-tribulation/${n.value.thunder.cleared && !climaxPerforming.value ? "tribulation-cleared-v1.webp" : "tribulation-platform-v1.webp"}`
     : afterScene.value
       ? n.value.ability !== "none"
         ? "/art/outer-sea/ferry.webp"
@@ -134,7 +137,7 @@ const sceneImage = computed(() =>
             : '元婴初成 · 出关礼庭'
           : '古渡静室 · 圆满与凝婴'
     "
-    :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene }"
+    :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
     :goal="nascentGoal(game)"
     :body="n.last"
@@ -163,6 +166,7 @@ const sceneImage = computed(() =>
       ></template
     >
     <template #world>
+      <ThunderClimax :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
       <ThunderWorld
         v-if="thunderScene"
         :game="game"
@@ -238,12 +242,12 @@ const sceneImage = computed(() =>
       <button
         v-for="row in rows"
         :key="row.id"
-        :disabled="busy || performing || !!row.error"
+        :disabled="busy || performing || climaxPerforming || !!row.error"
         @click="emit('act', { type: 'nascentSoul', action: row.action })"
       >
         {{ row.label
         }}<small v-if="row.months || row.quote.stones || row.quote.herbs"
-          >{{ row.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
+          >{{ row.months }}月 · 灵石 {{ formatStones(row.quote.stones) }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
         ><small v-if="row.error">{{ row.error }}</small>
       </button>
     </div>
@@ -263,6 +267,13 @@ const sceneImage = computed(() =>
   </NarrativeStage>
 </template>
 <style scoped>
+.climax-playing :deep(.thunder-readout.victory),
+.climax-playing :deep(.narrative-heading),
+.climax-playing :deep(.narrative-goal),
+.climax-playing :deep(.narrative-hint),
+.climax-playing :deep(.narrative-hotspot),
+.climax-playing :deep(.narrative-inspector) { visibility: hidden; }
+
 @media (min-width: 901px) {
   .nascent-stage :deep(.narrative-inspector) {
     width: 34%;

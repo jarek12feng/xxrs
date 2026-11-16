@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import OccasionScene from "../presentation/OccasionScene.vue";
+import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
 import type { CombatArt } from "../combat";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
@@ -38,6 +40,8 @@ const props = defineProps<{
   busy: boolean;
   entryObject?: string;
 }>();
+const championOpen=ref(false);
+const championTalk=computed(()=>championConversation(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
 const signal = computed(() => battleSignal(props.game));
 const defeat = computed(
@@ -144,7 +148,7 @@ const choices = computed(() => {
       }
       add("离会回古渡 · 胜绩保留", { kind: "leave" });
     }
-    if(edition.value && s.month>= (s.outerSea.notice ?? 0)+600 && s.month<edition.value.openAt && t.tournament.championEdition===null)
+    if(calendar.value.waitMeeting && s.month>= (s.outerSea.notice ?? 0)+600)
       add('候至下届大比 · 消耗同等寿元', {kind:'wait',until:'meeting'});
     if (t.depth && !t.attuned)
       add("温养定神珠 · 可出战护体 +5，温养抵御阵压", { kind: "attune" });
@@ -274,6 +278,7 @@ watch(stageKey, () => {
 });
 </script>
 <template>
+  <OccasionScene v-if="championOpen && championTalk" v-bind="championTalk" :busy="busy" @close="championOpen=false"/>
   <GoldenStoryScene
     v-if="storyOpen"
     :game="game"
@@ -404,7 +409,7 @@ watch(stageKey, () => {
       <p>演练择一，不叠加，也不要求购买；切换不会返还此前耗费。</p>
       <p>
         自行备战：零费用，依靠已有功法与器物。守势演练：半年、灵石
-        12，护体与辨后守势减伤。潮阵推演：半年、灵石 6，辨影与辨后抢攻增伤。
+        {{ formatStones(conclaveQuote(game, {kind: "training", style: "ward"}).stones) }}，护体与辨后守势减伤。潮阵推演：半年、灵石 {{ formatStones(conclaveQuote(game, {kind: "training", style: "insight"}).stones) }}，辨影与辨后抢攻增伤。
       </p>
       <p>
         长春守势可耗草回气，也可在战中关闭用药保留灵草；剑经偏向抢攻，归元息偏向辨阵，均沿用已学功法。
@@ -422,6 +427,7 @@ watch(stageKey, () => {
       }}
     </p>
     <section v-if="selected === 'arena' && !c.duel" aria-label="诸宗大比会册">
+      <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
       <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(c.tournament.edition,c.tournament.wins).name }}。</p>
       <p v-else-if="c.tournament.edition">上次参赛：第{{ c.tournament.edition }}届，{{ c.tournament.wins }}胜，{{ c.tournament.result === 'lost' ? '败退' : c.tournament.result === 'retired' ? '主动退赛' : '已逾会期' }}。</p>
@@ -429,7 +435,7 @@ watch(stageKey, () => {
         <h3>第{{ edition.edition }}届诸宗大比</h3>
         <p>{{ monthName(edition.openAt) }}开场，{{ monthName(edition.closeAt) }}散会。每五十年一届；晚到须等下届。</p>
         <p>本届来客：{{ rosterNames }}。三轮逐次增强，末轮为金丹圆满强手。</p>
-        <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ edition.reward.stones }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
+        <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ formatStones(edition.reward.stones) }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
       </template>
 
       <p v-if="calendar.registrationError && c.tournament.championEdition === null">{{ calendar.registrationError }}</p>
@@ -495,7 +501,7 @@ watch(stageKey, () => {
           row.quote.herbs ||
           row.quote.error
         "
-        >{{ row.quote.months }} 月 · 灵石 {{ row.quote.stones }} · 灵草
+        >{{ row.quote.months }} 月 · 灵石 {{ formatStones(row.quote.stones) }} · 灵草
         {{ row.quote.herbs
         }}<template v-if="row.quote.error">
           · {{ row.quote.error }}</template

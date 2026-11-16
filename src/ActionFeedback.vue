@@ -13,10 +13,11 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
  if(reason!=='disposed'&&reason!=='replaced')void nextTick(()=>heading.value?.focus());
 }});
 const playing=computed(()=>playback.frame.value!==null);
+const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
 const isRetreat = !!props.receipt.retreat && !props.receipt.milestone;
 const progress = computed(() => playback.frame.value ?? 1);
 const phase=computed(()=>isRetreat ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
-const duration = isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? 4200 : props.receipt.process
+const duration = isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
   ? props.receipt.process.kind === "talk"
     ? 1200
     : 2700
@@ -73,7 +74,7 @@ const ritualText = {
 
 <template>
   <section
-    :class="['action-feedback', { expanded, playing }]"
+    :class="['action-feedback', { expanded, playing, cinematic }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
     :data-process="receipt.process?.kind"
@@ -224,6 +225,20 @@ const ritualText = {
 </template>
 
 <style>
+.action-feedback.expanded.cinematic.playing{position:relative;width:min(1200px,calc(100vw - 40px));height:min(760px,calc(100dvh - 40px));overflow:hidden;border-radius:4px}
+.cinematic.playing .milestone-stage{position:absolute;inset:0;height:100%}
+.cinematic.playing .milestone-stage .traveler{width:22%;height:52%;bottom:25%}
+.cinematic.playing .milestone-stage .companion{width:22%;height:52%;bottom:25%}
+.cinematic.playing .milestone-stage .guest{height:38%;bottom:28%}
+.cinematic.playing .milestone-stage .ground-shadow,.cinematic.playing .milestone-stage .breath-ring{bottom:24%}
+.cinematic.playing .receipt-body{position:absolute;bottom:0;left:0;right:0;text-align:center;background:linear-gradient(transparent,#0b1c1af5 25%);padding:36px 24px 16px}
+.cinematic.playing .receipt-body .eyebrow,.cinematic.playing .ritual-track{display:none}
+.cinematic.playing .receipt-body h2{font-size:clamp(22px,3vw,32px);margin:0 0 8px}
+.cinematic.playing .receipt-body .ritual-caption{margin:8px auto;max-width:760px}
+.cinematic.playing .receipt-body .full{width:auto;min-width:220px;margin:4px auto}
+.cinematic.playing .receipt-body .muted{display:block}
+
+
 .feedback-layer {
   position: fixed;
   inset: 0;

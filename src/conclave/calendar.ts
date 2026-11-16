@@ -51,6 +51,9 @@ export function conclaveCalendar(s: State) {
     current,
     next,
     upcoming,
+    waitMeeting: t.championEdition === null && !active
+      ? (upcoming && upcoming.openAt > s.month ? upcoming : registrationError ? next : null)
+      : null,
     active,
     registrationError,
     travelAt: upcoming ? upcoming.openAt - 2 : null,
