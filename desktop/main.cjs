@@ -9,6 +9,7 @@ const {
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { resolveAsset } = require("./paths.cjs");
+const { mediaResponse } = require("./media.cjs");
 
 app.setName("长生未央");
 
@@ -18,7 +19,7 @@ app.setAppUserModelId("com.xxrs.cultivationlife");
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "xxrs",
-    privileges: { standard: true, secure: true, supportFetchAPI: true },
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
   },
 ]);
 let window;
@@ -32,11 +33,15 @@ else {
   });
   app.whenReady().then(async () => {
     const root = path.join(__dirname, "../dist");
-    protocol.handle("xxrs", (request) => {
+    protocol.handle("xxrs", async (request) => {
       const file = resolveAsset(root, request.url);
-      return file
-        ? net.fetch(pathToFileURL(file).href)
-        : new Response("Not found", { status: 404 });
+      if (!file) return new Response("Not found", { status: 404 });
+      try {
+        if (/\.(ogg|mp4)$/i.test(file)) return await mediaResponse(file, request);
+        return await net.fetch(pathToFileURL(file).href);
+      } catch {
+        return new Response("Not found", { status: 404 });
+      }
     });
     session.defaultSession.setPermissionRequestHandler(
       (_wc, _permission, callback) => callback(false),

@@ -1,0 +1,428 @@
+{
+  "mediaAcceptance": {
+    "origin": "xxrs://game",
+    "decoded": [
+      {
+        "src": "/audio/breakthrough-v1/breakthrough.ogg",
+        "duration": 3.2,
+        "peak": 0.3314647674560547,
+        "rms": 0.07044512078020379
+      },
+      {
+        "src": "/audio/breakthrough-v1/foundation-rise.ogg",
+        "duration": 12,
+        "peak": 0.254807710647583,
+        "rms": 0.06417529067263805
+      },
+      {
+        "src": "/audio/breakthrough-v1/golden-breakthrough.ogg",
+        "duration": 4,
+        "peak": 0.32591673731803894,
+        "rms": 0.06364725329255995
+      },
+      {
+        "src": "/audio/breakthrough-v1/golden-rise.ogg",
+        "duration": 12,
+        "peak": 0.25902295112609863,
+        "rms": 0.06566795738829934
+      },
+      {
+        "src": "/audio/breakthrough-v1/nascent-breakthrough.ogg",
+        "duration": 4,
+        "peak": 0.30907800793647766,
+        "rms": 0.06218589976146754
+      },
+      {
+        "src": "/audio/breakthrough-v1/nascent-rise.ogg",
+        "duration": 12,
+        "peak": 0.26140159368515015,
+        "rms": 0.06437003970396671
+      },
+      {
+        "src": "/audio/foundation-v2/array-open.ogg",
+        "duration": 4,
+        "peak": 0.43726375699043274,
+        "rms": 0.0631908356241043
+      },
+      {
+        "src": "/audio/foundation-v2/boat-step.ogg",
+        "duration": 4,
+        "peak": 0.6291126608848572,
+        "rms": 0.03889176645756823
+      },
+      {
+        "src": "/audio/foundation-v2/farewell.ogg",
+        "duration": 4,
+        "peak": 0.25192680954933167,
+        "rms": 0.06340815855573255
+      },
+      {
+        "src": "/audio/foundation-v2/foundation.ogg",
+        "duration": 48,
+        "peak": 0.2631073594093323,
+        "rms": 0.06336196471086178
+      },
+      {
+        "src": "/audio/foundation-v2/frontier.ogg",
+        "duration": 40,
+        "peak": 0.34343045949935913,
+        "rms": 0.06323320895588966
+      },
+      {
+        "src": "/audio/foundation-v2/handover.ogg",
+        "duration": 4,
+        "peak": 0.3433074653148651,
+        "rms": 0.06334677563243937
+      },
+      {
+        "src": "/audio/foundation-v2/inheritance.ogg",
+        "duration": 4,
+        "peak": 0.3120851516723633,
+        "rms": 0.06338699232647392
+      },
+      {
+        "src": "/audio/foundation-v2/lamp-align.ogg",
+        "duration": 4,
+        "peak": 0.3193540573120117,
+        "rms": 0.06341224193579688
+      },
+      {
+        "src": "/audio/foundation-v2/lamps.ogg",
+        "duration": 53.333333333333336,
+        "peak": 0.2760429382324219,
+        "rms": 0.0633496625289933
+      },
+      {
+        "src": "/audio/foundation-v2/market-hum.ogg",
+        "duration": 24,
+        "peak": 0.17647698521614075,
+        "rms": 0.027635243462102776
+      },
+      {
+        "src": "/audio/foundation-v2/memorial.ogg",
+        "duration": 4,
+        "peak": 0.25733357667922974,
+        "rms": 0.0634018428179489
+      },
+      {
+        "src": "/audio/foundation-v2/mountain-wind.ogg",
+        "duration": 24,
+        "peak": 0.161665141582489,
+        "rms": 0.027593293095853448
+      },
+      {
+        "src": "/audio/foundation-v2/parting.ogg",
+        "duration": 56.47058333333333,
+        "peak": 0.2600893974304199,
+        "rms": 0.06336793567642518
+      },
+      {
+        "src": "/audio/foundation-v2/rain-shelter.ogg",
+        "duration": 24,
+        "peak": 0.1727694571018219,
+        "rms": 0.027572560274415348
+      },
+      {
+        "src": "/audio/foundation-v2/rescue-clear.ogg",
+        "duration": 4,
+        "peak": 0.37356558442115784,
+        "rms": 0.06322489035176163
+      },
+      {
+        "src": "/audio/foundation-v2/return.ogg",
+        "duration": 50.5263125,
+        "peak": 0.25602099299430847,
+        "rms": 0.06336775403778727
+      },
+      {
+        "src": "/audio/foundation-v2/route-mark.ogg",
+        "duration": 4,
+        "peak": 0.24358710646629333,
+        "rms": 0.03998876776690335
+      },
+      {
+        "src": "/audio/foundation-v2/signal-reply.ogg",
+        "duration": 4,
+        "peak": 0.35502663254737854,
+        "rms": 0.06338127758804432
+      },
+      {
+        "src": "/audio/foundation-v2/signal-send.ogg",
+        "duration": 4,
+        "peak": 0.41926273703575134,
+        "rms": 0.0634856238867342
+      },
+      {
+        "src": "/audio/foundation-v2/snow-wind.ogg",
+        "duration": 24,
+        "peak": 0.17653170228004456,
+        "rms": 0.027825404612650758
+      },
+      {
+        "src": "/audio/foundation-v2/sunken.ogg",
+        "duration": 64,
+        "peak": 0.28422117233276367,
+        "rms": 0.06334394964864107
+      },
+      {
+        "src": "/audio/foundation-v2/survey.ogg",
+        "duration": 45.71427083333333,
+        "peak": 0.28999441862106323,
+        "rms": 0.0633576533615431
+      },
+      {
+        "src": "/audio/foundation-v2/vow.ogg",
+        "duration": 4,
+        "peak": 0.3482512831687927,
+        "rms": 0.06335297861260711
+      },
+      {
+        "src": "/audio/foundation-v2/ward-learn.ogg",
+        "duration": 4,
+        "peak": 0.37002837657928467,
+        "rms": 0.06338243359488174
+      },
+      {
+        "src": "/audio/foundation-v2/ward-test.ogg",
+        "duration": 4,
+        "peak": 0.31645047664642334,
+        "rms": 0.06328911475651575
+      },
+      {
+        "src": "/audio/foundation-v2/waterside.ogg",
+        "duration": 24,
+        "peak": 0.17438028752803802,
+        "rms": 0.027859827130299383
+      },
+      {
+        "src": "/audio/foundation-v2/wind-chimes.ogg",
+        "duration": 24,
+        "peak": 0.18506518006324768,
+        "rms": 0.027584449826692965
+      },
+      {
+        "src": "/audio/minor-advancement-v1/minor-break.ogg",
+        "duration": 1.45,
+        "peak": 0.3583546578884125,
+        "rms": 0.06393282243775662
+      },
+      {
+        "src": "/audio/minor-advancement-v1/minor-gather.ogg",
+        "duration": 1.12,
+        "peak": 0.1594647467136383,
+        "rms": 0.04482525867964048
+      },
+      {
+        "src": "/audio/minor-advancement-v1/minor-settle.ogg",
+        "duration": 0.31708333333333333,
+        "peak": 0.1301252245903015,
+        "rms": 0.04513123446908213
+      },
+      {
+        "src": "/audio/mortality-v1/last-lamp.ogg",
+        "duration": 36,
+        "peak": 0.18906289339065552,
+        "rms": 0.046440382603565526
+      },
+      {
+        "src": "/audio/mortality-v1/lost-tide.ogg",
+        "duration": 36,
+        "peak": 0.1900656819343567,
+        "rms": 0.046416206735671914
+      },
+      {
+        "src": "/audio/mortality-v1/silent-thunder.ogg",
+        "duration": 36,
+        "peak": 0.19165131449699402,
+        "rms": 0.04687534846650881
+      },
+      {
+        "src": "/audio/original-v1/breakthrough.ogg",
+        "duration": 5,
+        "peak": 0.7003995776176453,
+        "rms": 0.11240005566710522
+      },
+      {
+        "src": "/audio/original-v1/choice.ogg",
+        "duration": 1.6,
+        "peak": 0.4625875949859619,
+        "rms": 0.11216100984096967
+      },
+      {
+        "src": "/audio/original-v1/closure.ogg",
+        "duration": 4,
+        "peak": 0.5823952555656433,
+        "rms": 0.11254900242083495
+      },
+      {
+        "src": "/audio/original-v1/cultivate.ogg",
+        "duration": 2.2,
+        "peak": 0.22436925768852234,
+        "rms": 0.050229020483521424
+      },
+      {
+        "src": "/audio/original-v1/death.ogg",
+        "duration": 4.5,
+        "peak": 0.32021623849868774,
+        "rms": 0.11266673100984642
+      },
+      {
+        "src": "/audio/original-v1/discern.ogg",
+        "duration": 1.3,
+        "peak": 0.493602454662323,
+        "rms": 0.11225419484305119
+      },
+      {
+        "src": "/audio/original-v1/discovery.ogg",
+        "duration": 1.9,
+        "peak": 0.6331030130386353,
+        "rms": 0.11224454962108851
+      },
+      {
+        "src": "/audio/original-v1/failure.ogg",
+        "duration": 2,
+        "peak": 0.48052144050598145,
+        "rms": 0.11223629875001985
+      },
+      {
+        "src": "/audio/original-v1/gather.ogg",
+        "duration": 1.15,
+        "peak": 0.31019747257232666,
+        "rms": 0.049641793086280396
+      },
+      {
+        "src": "/audio/original-v1/guard.ogg",
+        "duration": 0.9970833333333333,
+        "peak": 0.5224395990371704,
+        "rms": 0.1111369359461493
+      },
+      {
+        "src": "/audio/original-v1/home.ogg",
+        "duration": 56.47058333333333,
+        "peak": 0.3492558002471924,
+        "rms": 0.07104116809647916
+      },
+      {
+        "src": "/audio/original-v1/hurt.ogg",
+        "duration": 0.6470833333333333,
+        "peak": 0.3518145680427551,
+        "rms": 0.07547587199438804
+      },
+      {
+        "src": "/audio/original-v1/journey.ogg",
+        "duration": 45.71427083333333,
+        "peak": 0.33514660596847534,
+        "rms": 0.0710216731141992
+      },
+      {
+        "src": "/audio/original-v1/medicine.ogg",
+        "duration": 1.8,
+        "peak": 0.45787546038627625,
+        "rms": 0.11193325497016887
+      },
+      {
+        "src": "/audio/original-v1/meditate.ogg",
+        "duration": 1.8,
+        "peak": 0.21132782101631165,
+        "rms": 0.050088603902347435
+      },
+      {
+        "src": "/audio/original-v1/mystery.ogg",
+        "duration": 68.57141666666666,
+        "peak": 0.341593861579895,
+        "rms": 0.07096146770921369
+      },
+      {
+        "src": "/audio/original-v1/promotion.ogg",
+        "duration": 4.3,
+        "peak": 0.6345639228820801,
+        "rms": 0.11245811183270173
+      },
+      {
+        "src": "/audio/original-v1/rebirth.ogg",
+        "duration": 4.8,
+        "peak": 0.5905701518058777,
+        "rms": 0.11262253813653329
+      },
+      {
+        "src": "/audio/original-v1/rest.ogg",
+        "duration": 2,
+        "peak": 0.16067025065422058,
+        "rms": 0.050418275275390334
+      },
+      {
+        "src": "/audio/original-v1/reunion.ogg",
+        "duration": 3.5,
+        "peak": 0.5918375253677368,
+        "rms": 0.11241420336108383
+      },
+      {
+        "src": "/audio/original-v1/step.ogg",
+        "duration": 0.3178125,
+        "peak": 0.17801934480667114,
+        "rms": 0.07895879960640906
+      },
+      {
+        "src": "/audio/original-v1/strike.ogg",
+        "duration": 0.6470833333333333,
+        "peak": 0.6891195774078369,
+        "rms": 0.10539339491617472
+      },
+      {
+        "src": "/audio/original-v1/study.ogg",
+        "duration": 0.8470833333333333,
+        "peak": 0.38708359003067017,
+        "rms": 0.04933066435494561
+      },
+      {
+        "src": "/audio/original-v1/trial.ogg",
+        "duration": 38.4,
+        "peak": 0.33616209030151367,
+        "rms": 0.07084714002574934
+      },
+      {
+        "src": "/audio/original-v1/upgrade.ogg",
+        "duration": 2.8,
+        "peak": 0.6715551018714905,
+        "rms": 0.11250092386975069
+      },
+      {
+        "src": "/audio/original-v1/victory.ogg",
+        "duration": 3.2,
+        "peak": 0.6151108741760254,
+        "rms": 0.11247135753853062
+      },
+      {
+        "src": "/audio/original-v1/vista.ogg",
+        "duration": 60,
+        "peak": 0.32862958312034607,
+        "rms": 0.07103603234614848
+      },
+      {
+        "src": "/audio/original-v1/work.ogg",
+        "duration": 0.6470833333333333,
+        "peak": 0.22159191966056824,
+        "rms": 0.048428519020649374
+      },
+      {
+        "src": "/audio/routine-v1/routine-cultivate.ogg",
+        "duration": 0.85,
+        "peak": 0.1338857114315033,
+        "rms": 0.035622167371027545
+      }
+    ],
+    "music": {
+      "src": "/audio/breakthrough-v1/nascent-rise.ogg",
+      "duration": 12.002902,
+      "seek": 6.001451
+    },
+    "film": {
+      "src": "/video/thunder-cloudbreak-v1.mp4",
+      "duration": 8,
+      "seek": 4,
+      "width": 1920,
+      "height": 1080
+    },
+    "mutedPlayback": true
+  }
+}
