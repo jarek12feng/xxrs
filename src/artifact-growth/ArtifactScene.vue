@@ -17,8 +17,10 @@ import {
   artifactQuote,
   artifactExchange,
   artifactEnemy,
+  artifactUsageText,
   type ArtifactAction,
 } from "./rules";
+import { combatUnit } from "../combat/scale";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("forge");
@@ -26,6 +28,7 @@ const p = computed(() => props.game.itemGrowth.golden);
 const rows = computed(() => artifactActions(props.game));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
 const progress = computed(() => artifactProgress(props.game));
+const usageText = computed(() => artifactUsageText(combatUnit(props.game.realm)));
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => {
     const v = artifactExchange(props.game, move as Move);
@@ -159,9 +162,7 @@ function move(id: string) {
       />
       <details>
         <summary>查看法宝用法与取舍</summary>
-        <p>
-          潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须出战。
-        </p>
+        <p>{{ usageText }}</p>
       </details>
       <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24中品灵石与4株凝露灵草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
       <div v-for="row in rows" :key="row.label">

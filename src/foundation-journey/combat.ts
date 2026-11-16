@@ -1,4 +1,5 @@
 import { activeCombatScale } from "../combat";
+import { combatText } from "../combat/format";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
@@ -31,7 +32,10 @@ export function foundationBattleReadiness(
     ...realmPressure(s, challenges[id], cooperation),
     cooperation,
     cooperationNote: cooperation
-      ? "道侣依约同行，正确应对时协助牵制：伤害 +4、承伤 −3；共同准备仅供本场。"
+      ? combatText(
+          "道侣依约同行，正确应对时协助牵制：伤害 +4、承伤 −3；共同准备仅供本场。",
+          activeCombatScale(s),
+        )
       : id === "culmination" || id.startsWith("rank")
         ? "本场独自应战，不提供道侣协作。"
         : "道侣结契、远行归来且在场，共同准备后可协作一场。",

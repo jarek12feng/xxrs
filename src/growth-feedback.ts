@@ -2,6 +2,8 @@ import { monthlyGatherIncome } from './preparation-rates';
 import { breakthroughDetails, relics, techniques, type State } from "./world";
 import { cultivationMonth, cultivationMonthlyGain } from "./progression";
 import { readiness, combatStyle } from "./combat/game";
+import { combatText } from "./combat/format";
+import { combatUnit } from "./combat/scale";
 import { foundationPower } from "./foundation-journey/combat";
 import { mistDetails } from "./mist";
 import { temperInfo } from "./workshop/state";
@@ -87,7 +89,10 @@ export function growthComparison(before: State, after: State, options: { breakth
   if (!!inherited(before) !== !!inherited(after))
     lines.push(
       inherited(after)
-        ? "沉井传承随对应主修生效：筑基交锋对应招式伤害 +4、承伤 −2。"
+        ? combatText(
+            "沉井传承随对应主修生效：筑基交锋对应招式伤害 +4、承伤 −2。",
+            combatUnit(after.realm),
+          )
         : "沉井传承暂不生效；换回对应主修后恢复。传承仍保留。",
     );
   const equipped = (s: State) =>

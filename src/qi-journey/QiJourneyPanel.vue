@@ -12,7 +12,7 @@ import { qiNarrativeActive } from "./narrative";
 import QiWorld from "./QiWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { passageIds, passagePlan } from "./passage";
-import { preparationReady } from "./preparation";
+import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
 import { computed, ref, watch } from "vue";
@@ -105,7 +105,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!q.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :art="lastArt" ref="world" :game="game" @performed="active = ''" />
       <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')" />
-      <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial">{{q.trial==='sect'?'药车通过':q.trial==='medicine'?'药篓护持':'拆解枢点'}} {{q.trialProgress}}/{{q.trial==='sect'?4:3}}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
+      <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
     <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
   <section class="qi-journey" aria-label="炼气历练与晋升">

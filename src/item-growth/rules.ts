@@ -1,4 +1,6 @@
 import { realmPrice } from "../economy/realm";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 import { nascentActive } from "../nascent-soul/rules";
 import type { State } from "../world";
 import { spiritInterruption } from "../spirit/rules";
@@ -264,7 +266,7 @@ export function runItemGrowth(
       else p.packedOre--;
       p.reforged[a.relic] = true;
       record(
-        `${a.relic === "sword" ? "听松灵剑" : "归元灵瓶"}重铸完成。沉纹器髓融入旧器，原精炼与器纹保留。${reforgeEffect[a.relic]}带到沉井试运、雪线或下一场交锋，便能用出新得的器性。`,
+        `${a.relic === "sword" ? "听松灵剑" : "归元灵瓶"}重铸完成。沉纹器髓融入旧器，原精炼与器纹保留。${combatText(reforgeEffect[a.relic], combatUnit(s.realm))}带到沉井试运、雪线或下一场交锋，便能用出新得的器性。`,
       );
       break;
   }

@@ -1,4 +1,5 @@
 import { activeCombatScale } from "../combat";
+import { combatText } from "../combat/format";
 import { foundationCompanionArt } from "./companion-art";
 import { reunionCompanionPresent } from "./presence";
 import { companionSpeech } from "./companion-speech";
@@ -101,8 +102,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
           add(`行功御寒 · 已装配通达主修，灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"training"}).stones}、六月；省下药物`,{kind:"routePrepare",route,method:"training"});
         }
       } else if(!p.choice) {
-        add(info.careful,{kind:"routeChoose",route,choice:"careful"});
-        add(info.swift,{kind:"routeChoose",route,choice:"swift"});
+        add(combatText(info.careful,activeCombatScale(s)),{kind:"routeChoose",route,choice:"careful"});
+        add(combatText(info.swift,activeCombatScale(s)),{kind:"routeChoose",route,choice:"swift"});
       } else if(!q.won.includes(info.foe)) {
         if(route !== "frontier" || q.rescue !== 2)fight(info.foe);
       } else if(!p.processed) {

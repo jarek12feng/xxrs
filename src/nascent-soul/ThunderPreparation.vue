@@ -3,15 +3,18 @@ import { thunderRecoveryGuidance } from './recovery-guidance';
 import { computed } from 'vue';
 import type { State } from '../core';
 import { equipmentControl } from '../equipment';
+import { combatUnit } from '../combat/scale';
 const props = defineProps<{ game: State; busy: boolean }>();
 defineEmits<{ inspect: [] }>();
 const control = computed(() => equipmentControl(props.game));
 const rows = computed(() => {
   const s = props.game, p = s.itemGrowth.golden;
+  // Equipment terms settle in realm units; quote the numbers shown in combat.
+  const unit = combatUnit(s.realm);
   return [
-    {name:'镇潮印 · 承雷护体', progress:s.outerSea.attuned ? p.seal ? '内府潮图已融入印中' : '已温养，可布泄流三阵亲手续炼' : '须在退潮内府争取并温养', use:'续炼后，正确守势额外减伤3。', active:s.treasures.artifacts.includes('tideSeal')},
-    {name:'定神珠 · 辨势守神', progress:s.conclave.attuned ? p.pearl ? '归潮深层拓本已融入珠中' : '已温养，可循三重回声亲手续炼' : '须在归潮秘境争取并温养', use:'续炼后，正确辨影额外减伤3。', active:s.treasures.artifacts.includes('spiritPearl')},
-    {name:'潮纹剑 · 蓄势破雷', progress:p.blade==='attuned' ? p.proven ? '已亲自蓄势破罡' : '已温养，可出战并赴试罡石台' : p.blade==='embryo' ? '已取得剑胚，须回港温养' : '药船旧器谱记有离照器室；走通分潮石道后，可护神入室争取剑胚', use:'守势或辨影后，正确反击额外伤害10、承伤增加2，连续抢攻不触发。新开正式雷劫中，这次反击还能截断来雷：削雷再增30、反震只余两成。', active:s.treasures.artifacts.includes('tideBlade')},
+    {name:'镇潮印 · 承雷护体', progress:s.outerSea.attuned ? p.seal ? '内府潮图已融入印中' : '已温养，可布泄流三阵亲手续炼' : '须在退潮内府争取并温养', use:`续炼后，正确守势额外减伤${3*unit}。`, active:s.treasures.artifacts.includes('tideSeal')},
+    {name:'定神珠 · 辨势守神', progress:s.conclave.attuned ? p.pearl ? '归潮深层拓本已融入珠中' : '已温养，可循三重回声亲手续炼' : '须在归潮秘境争取并温养', use:`续炼后，正确辨影额外减伤${3*unit}。`, active:s.treasures.artifacts.includes('spiritPearl')},
+    {name:'潮纹剑 · 蓄势破雷', progress:p.blade==='attuned' ? p.proven ? '已亲自蓄势破罡' : '已温养，可出战并赴试罡石台' : p.blade==='embryo' ? '已取得剑胚，须回港温养' : '药船旧器谱记有离照器室；走通分潮石道后，可护神入室争取剑胚', use:`守势或辨影后，正确反击额外伤害${10*unit}、承伤增加${2*unit}，连续抢攻不触发。新开正式雷劫中，这次反击还能截断来雷：削雷再增${30*unit}、反震只余两成。`, active:s.treasures.artifacts.includes('tideBlade')},
   ];
 });
 </script>

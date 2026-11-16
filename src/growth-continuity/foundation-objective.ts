@@ -1,4 +1,6 @@
 import type { State, Intent } from '../world';
+import { combatText } from '../combat/format';
+import { combatUnit } from '../combat/scale';
 import { hasSteady } from '../foundation-journey/growth-state';
 import { journeyActionError } from '../foundation-journey/progression';
 import { challenges } from '../foundation-journey/content';
@@ -15,7 +17,7 @@ export function foundationObjective(s: State) {
   const purpose = won
     ? '长风归流已通。灵元积累圆满后回行前居收束此程，再筹备凝丹主药、丹药与灵地。'
     : q.condensation
-      ? '周天贯流已经可用：筑基交锋中相邻两合换招，伤害 +5、承伤 −2。到古道试运，按乱流变化决定何时守、辨、攻。'
+      ? combatText('周天贯流已经可用：筑基交锋中相邻两合换招，伤害 +5、承伤 −2。到古道试运，按乱流变化决定何时守、辨、攻。', combatUnit(s.realm))
       : '接应已完成，稳脉也已学会。将修行积累用于贯通周天，下一场长风归流便能借换招增伤、减伤。';
   const ready = won ? q.cultivation >= 600 : q.condensation || q.cultivation >= 500;
   let next: {label: string; intent: Intent; error: string} | null = null;

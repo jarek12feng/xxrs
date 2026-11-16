@@ -26,7 +26,7 @@ export function foundationGoal(s: State) {
   if (q.inheritance === "none")
     return "选择一条适合自己打法的沉井传承，然后亲手试用。";
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
-  if (!q.won.includes("application")) return "分念诀已研修，当前目标是在无名渡亲自试运沉井新法。";
+  if (!q.won.includes("application")) return "分念诀已研修，当前目标是在无名渡亲自试运沉井新法。试运只须装配这一场，过后仍可换回原主修。";
   if (q.ferry === 2) return "中期已可积累；准备好后挑战离渡执卫，打通三地药路。";
   if (q.ferry === 3) return "可护送渡客或破禁离渡，也可留下寻亲、查证。";
   if (q.cultivation < 200) return `再积累 ${200-q.cultivation} 点到筑基中期，前往三地择一取材。`;
@@ -56,7 +56,7 @@ export function battleError(s: State, id: BattleId) {
     return rankIds[q.board.wins.length] === id ? "" : "先击败本组前一位对手";
   if (id === "pactRival") return pactFightError(s);
   if (id === "application" && s.spirit?.manual !== "learned") return "先在沉井回声阵取得分念诀，并研修三月护住识海";
-  if (id === "application") return q.location === "ferry" && q.inheritance !== "none" && s.journey.main === q.inheritance ? "" : "到无名渡装配已得沉井传承，再试运新法";
+  if (id === "application") return q.location === "ferry" && q.inheritance !== "none" && s.journey.main === q.inheritance ? "" : "到无名渡装配已得沉井传承，再试运新法；试运只须装配这一场";
   if (id === "steady") return q.growth.steadyStudy !== "none" && !hasSteady(q) && q.location === (q.growth.steadyStudy === "medicine" ? "estate" : "frontier") ? "" : "先在药庄备好行功疗程，或在古道研习调息记录";
   if (id === "frontier" && q.location === "frontier" && q.rescue === 2) return "";
   const route = routeForBattle(id);

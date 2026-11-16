@@ -1,5 +1,18 @@
 import type { State } from "../world";
-export function combatStyle(s: State) {
+import { combatText } from "./format";
+import { activeCombatScale } from "./scale";
+
+/**
+ * The bonus numbers below are authored in realm-0 base units; show them in the
+ * scale the player actually settles, otherwise a "+8" description sits next to
+ * "+80" damage in the same battle.
+ */
+export function combatStyle(s: State, unit = activeCombatScale(s)) {
+  const style = pickStyle(s);
+  return { ...style, description: combatText(style.description, unit) };
+}
+
+function pickStyle(s: State): { name: string; description: string } {
   if (s.conclave?.method === "still")
     return {
       name: "抱元守神法",
