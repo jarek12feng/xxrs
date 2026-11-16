@@ -53,11 +53,21 @@ export function useStoryTravel(
       send(intent);
       return;
     }
+    selectRoute(next);
+  }
+  function selectRoute(next: StoryRoute) {
     selected.value = next;
     arrived.value = false;
     submitted.value = false;
-    // Nearby exits have no cost decision: retain one click, then show the saved journey.
     if (!next.months && !next.stones && !next.herbs && !next.error) depart();
+  }
+  /** Atlas owns no local TravelMap; explicitly open every registered route. */
+  function open(intent: Intent) {
+    if (busy() || !game()) return false;
+    const next = storyRoute(game()!, intent);
+    if (!next) return false;
+    selectRoute(next);
+    return true;
   }
   watch(game, (next, old) => {
     if (!next) {
@@ -91,5 +101,5 @@ export function useStoryTravel(
       if (old && !next && !submitted.value) close();
     },
   );
-  return { route, arrived, act, depart, close, cancel };
+  return { route, arrived, act, open, depart, close, cancel };
 }

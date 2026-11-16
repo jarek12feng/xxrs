@@ -29,6 +29,14 @@ async function click(label: string) {
   button(label).click();
   await flush();
 }
+async function finishTravel() {
+  const calls = vi.mocked(save).mock.calls.length;
+  await click("略过行旅");
+  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button");
+  if (arrival) { arrival.click(); await flush(); }
+  expect(document.querySelector(".river-flight")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(calls);
+}
 function state() {
   const initial = createGame("验丹", "wood", 42);
   initial.journey.known = ["herb"]; // Alchemy fixture has learned gathering.
@@ -239,7 +247,7 @@ it("NPC choices have a named response, affection and memory before returning to 
   await click("人物关系");
   await click("赴约 · 一月");
   await click("动身前往");
-  await click("进入目的地");
+  await finishTravel();
   await click("用研读所得标出安全通路");
   expect(document.querySelector(".action-feedback.playing")).toBeNull();
   const dialog = document.querySelector("[role=dialog]");
@@ -259,7 +267,7 @@ it("NPC response is not fabricated on save failure", async () => {
   await click("人物关系");
   await click("赴约 · 一月");
   await click("动身前往");
-  await click("进入目的地");
+  await finishTravel();
   vi.mocked(save).mockRejectedValueOnce(new Error("保存失败"));
   await click("用研读所得标出安全通路");
   expect(document.querySelector(".reply-person")).toBeNull();
@@ -277,7 +285,7 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   await click("炼气组");
   await click("登台挑战");
   await click("动身前往");
-  await click("进入目的地");
+  await finishTravel();
   await vi.advanceTimersByTimeAsync(650);
   await click("破势");
   expect(document.querySelector(".combat-receipt")?.textContent).toContain(
@@ -306,7 +314,7 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   const savesAfterBattle = vi.mocked(save).mock.calls.length;
   await click("知晓结果");
   expect(document.querySelector(".story-travel")).not.toBeNull();
-  await click("进入目的地");
+  await finishTravel();
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledTimes(savesAfterBattle);
 });

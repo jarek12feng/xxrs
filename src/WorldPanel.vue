@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inlandViewAvailable } from "./wayfaring/inland-view";
 import { dutyIncome } from "./preparation-rates";
 import AuctionDestination from "./auction/AuctionDestination.vue";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
@@ -233,7 +234,7 @@ const mapImages = {
     <div v-else-if="tab === 'world'" class="world-content">
       <FoundationPanel
         :combat-feedback="combatFeedback"
-        v-if="game.realm === 1 && atlasMode !== 'story'"
+        v-if="inlandViewAvailable(game) && atlasMode !== 'story'"
         :game="game"
         :busy="busy || running"
         @act="storyTravel.act($event)"
@@ -254,8 +255,8 @@ const mapImages = {
       </nav>
       <p class="atlas-objective">
         <template v-if="atlasMode === 'story'"
-          >主线现场 · {{ game.realm === 1 ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br /><small>{{
-            game.realm === 1 ? foundationGoal(game) : current.goal
+          >主线现场 · {{ inlandViewAvailable(game) ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br /><small>{{
+            inlandViewAvailable(game) ? foundationGoal(game) : current.goal
           }}</small></template
         >
         <template v-else
@@ -264,7 +265,7 @@ const mapImages = {
           }}</small></template
         >
       </p>
-      <TravelMap v-if="game.realm === 1 && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')" />
+      <TravelMap v-if="inlandViewAvailable(game) && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')" />
       <WorldAtlas
         v-else
         :game="game"
@@ -275,7 +276,7 @@ const mapImages = {
         @select-story="selectedRoute = $event"
       />
       <section
-        v-if="atlasMode === 'story' && game.realm !== 1"
+        v-if="atlasMode === 'story' && !inlandViewAvailable(game)"
         class="route-preview"
         aria-label="主线地标详情"
       >

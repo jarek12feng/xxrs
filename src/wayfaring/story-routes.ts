@@ -125,8 +125,9 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       [intent.place==='sea'?'雾岭旧渡':'听松山居',places[intent.place].name],intent.place==='valley'?120:intent.place==='peak'?600:900,
       {error:explorationError(s,intent.place),months:1},intent.place==='sea'?'sail':'walk');
   }
-  if (intent.type === "wayfaring" && intent.action.kind === "visit") {
-    const to = intent.action.site === "zhaoxuan" ? "pact" : "stele";
+  if ((intent.type === "wayfaring" && intent.action.kind === "visit") ||
+      (intent.type === "foundationJourney" && intent.action.kind === "travel")) {
+    const to = intent.type === "foundationJourney" ? intent.action.destination : intent.action.site === "zhaoxuan" ? "pact" : "stele";
     const q = travelQuote(s,to,intent.action.mode ?? preferredTravelMode(s));
     return {...base,domain:"inland",title:"青玄内陆 · 循路赴约",from:q.from,to,
       sites:Object.entries(inlandSites).filter(([id])=>knowsInland(s,id as import("./routes").TravelDestination)||q.path.includes(id as import("./routes").TravelDestination)).map(([id,p])=>({id,...p})),path:q.path,

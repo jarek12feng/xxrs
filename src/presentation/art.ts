@@ -139,3 +139,14 @@ export const rewardArt: Readonly<Record<string, string>> = {
   清心丹: "clarity",
   养神丹: "spirit",
 };
+
+/** Flight sprites keep realm clothing and native right-facing orientation. */
+export function heroFlightAppearance(id: CharacterId) {
+  const kind = id === 'hero-male-nascent' ? 'nascent' : id === 'hero-male-golden' ? 'golden' : 'foundation';
+  const dedicated = ['hero-male', 'hero-male-golden', 'hero-male-nascent'].includes(id);
+  return { kind, src: dedicated ? `/art/wayfaring/${kind}-flight.webp` : characterArt(id), dedicated,
+    title: kind === 'nascent' ? '踏虚凌风' : kind === 'golden' ? '丹元凌空' : '御剑行旅',
+    takeoff: kind === 'nascent' ? '一步踏虚' : kind === 'golden' ? '丹元托身' : '引剑凌空',
+    landing: kind === 'nascent' ? '敛去灵光 · 徐步落地' : kind === 'golden' ? '缓落丹元 · 衣袂归宁' : '放缓剑势 · 收剑落地',
+  };
+}

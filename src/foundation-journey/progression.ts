@@ -14,6 +14,7 @@ export const companionPresent = (s: State) =>
 export const cultivationStage = realmStageLabel;
 export function foundationGoal(s: State) {
   const q = s.foundationJourney;
+  if (s.realm >= 2 && !q.duel) return q.location === "home" ? "故地已至，可探望旧友、研习御剑，或循云壁海路返回古渡。" : "循旧路回访故人，也可经山路返回听松行前居，再赴外海。";
   if (q.duel)
     return `正在挑战${challenges[q.duel.id].name}；看清来招，也可无新增伤势撤退。`;
   if (heroineGoal(s)) return heroineGoal(s);

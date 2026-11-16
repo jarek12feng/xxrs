@@ -30,7 +30,7 @@ export function sceneOwner(s: State): EncounterOwner | null {
   if (s.itemGrowth?.trial) return "foundation";
   if (s.spirit?.trial) return s.spirit.trial.source === "well" ? "foundation" : "sea";
   if (s.lizhao.location !== "away" || s.wayfaring.passage?.route.startsWith("lizhao:")) return "lizhao";
-  if (nascentActive(s) || s.realm === 3) return "nascent";
+  if (nascentActive(s) || (s.realm === 3 && s.nascentSoul.ability !== "done")) return "nascent";
   if (qiNarrativeActive(s)) return "qi";
   if (pactActivity(s.secretPact) || s.secretPact.site === "zhaoxuan" || s.secretPact.site === "brokenStele") return "foundation";
   if (s.wayfaring.trip) return "foundation";
@@ -38,9 +38,9 @@ export function sceneOwner(s: State): EncounterOwner | null {
     return s.wayfaring.passage.route.startsWith("sea:") ? "sea" : "conclave";
   const combat = combatOwner(s);
   if (combat && combat !== "arena") return combat;
-  if (s.realm === 2 && s.conclave.location !== "away") return "conclave";
-  if (s.realm === 2 && s.outerSea.location === "guild") return "sea";
-  if (s.realm === 2 && s.outerSea.location === "ruins") return "sea";
+  if (s.realm >= 2 && s.conclave.location !== "away") return "conclave";
+  if (s.realm >= 2 && s.outerSea.location === "guild") return "sea";
+  if (s.realm >= 2 && s.outerSea.location === "ruins") return "sea";
   if (s.realm === 1 && s.sectContest.stage === "entered") return "contest";
   if (s.realm === 1 && s.goldenCore.expedition !== "idle") return "golden";
   if (s.realm === 0 && s.qiJourney.node) return "qi";

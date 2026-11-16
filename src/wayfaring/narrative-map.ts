@@ -1,3 +1,4 @@
+import { inlandViewAvailable } from "./inland-view";
 import { lizhaoQuote } from "../lizhao/rules";
 import type { State, Intent } from "../world";
 import type { RouteNode } from "../landmarks";
@@ -102,7 +103,7 @@ export function narrativeMapNodes(s: State): RouteNode[] {
                 image: `/art/foundation-journey/${destinations[to].image}.webp`,
               };
       const quote = travelQuote(s, to, preferredTravelMode(s));
-      const active = s.realm === 1 && !showingMistRoute(s);
+      const active = inlandViewAvailable(s) && !showingMistRoute(s);
       let intent: Intent | undefined;
       if (active && current !== to && !quote.error)
         intent =

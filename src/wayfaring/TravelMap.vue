@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TravelJourneyScene from "./TravelJourneyScene.vue";
+import { travelScenery } from "./travel-scenery";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import {auctionVenueAt} from "../auction/map";
 import {auctionVenues} from "../auction";
@@ -46,6 +48,7 @@ const traveler = ref<InstanceType<typeof PathTraveler> | null>(null);
 const shown = computed(() =>
   arrived.value && departure.value ? departure.value : quote.value,
 );
+const scenery = computed(() => travelScenery({context:{gender:props.game.social.gender ?? undefined,companionshipStage:props.game.companionship.stage,seaCleared:props.game.outerSea.cleared},domain:"inland", ...shown.value, fromName:sites[shown.value.from].name, toName:sites[shown.value.to].name}));
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
   quote.value.path.map((id) => sites[id].name).join(" → "),
@@ -111,6 +114,8 @@ function pause() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
+    <TravelJourneyScene v-if="arrived" :game="game" :scenery="scenery" :start-progress="progress" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <template v-else>
     <header>
       <div>
         <small>青玄界 · 听松与内陆药路</small>
@@ -268,6 +273,7 @@ function pause() {
         >Tab 切换焦点 · Enter / 空格选定地点 · Esc 收起地图</span
       >
     </footer>
+    </template>
   </section>
 </template>
 <style scoped>

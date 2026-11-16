@@ -1,0 +1,746 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import {
+  actorAppearance,
+  heroArt,
+  heroFlightAppearance,
+  heroWalkSheet,
+} from "../presentation/art";
+import type { State } from "../core";
+import { createFrameClock } from "../presentation/actor-action/frame-clock";
+import { observeActionEnvironment } from "../presentation/actor-action/environment";
+import type { TravelScenery } from "./travel-scenery";
+import { flightFrame } from "./flight-scene";
+const props = defineProps<{
+  game: State;
+  scenery: TravelScenery;
+  startProgress?: number;
+  fromName: string;
+  toName: string;
+}>();
+const emit = defineEmits<{ close: []; finished: [] }>();
+const ready = ref(false);
+let disposed = false,
+  finished = false;
+let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+const loaders = new Set<HTMLImageElement>();
+const sheetFailed = ref(false);
+const progress = ref(0),
+  paused = ref(false),
+  hidden = ref(false),
+  reduced = ref(false);
+const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
+const mode = computed(() => props.scenery.mode);
+const airborne = computed(() => mode.value === "flight");
+const heroId = computed(() =>
+  heroArt(props.game.social.gender, props.game.realm),
+);
+const sheet = computed(() =>
+  mode.value === "walk" ? heroWalkSheet(heroId.value) : undefined,
+);
+const duration = computed(() =>
+  Math.max(
+    800,
+    props.scenery.duration *
+      (1 - Math.max(0, Math.min(1, props.startProgress ?? 0))),
+  ),
+);
+const gait = computed(
+  () => Math.floor((progress.value * duration.value) / 110) % 8,
+);
+const walking = computed(
+  () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived",
+);
+const rider = computed(() =>
+  airborne.value
+    ? frame.value
+    : {
+        ...frame.value,
+        x: mode.value === "sail" ? 28 + progress.value * 27 : 44 + progress.value * 14,
+        y: mode.value === "sail" ? 79 : 80,
+        scale: 1,
+      },
+);
+const hero = computed(() =>
+  actorAppearance(
+    heroArt(props.game.social.gender, props.game.realm),
+    "idle",
+    1,
+  ),
+);
+const flight = computed(() =>
+  heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm)),
+);
+const specialPose = computed(() => flight.value.dedicated);
+const phaseLabel = computed(
+  () =>
+    ({
+      takeoff: airborne.value
+        ? flight.value.takeoff
+        : mode.value === "sail"
+          ? "解缆离岸"
+          : "整装启程",
+      cruise: props.scenery.cruise,
+      approach: `${props.toName}已在眼前`,
+      landing: airborne.value
+        ? flight.value.landing
+        : mode.value === "sail"
+          ? "收帆靠岸"
+          : "放缓脚步 · 步入此地",
+      arrived: `已抵达${props.toName}`,
+    })[frame.value.phase],
+);
+const moving = computed(
+  () =>
+    ready.value &&
+    !paused.value &&
+    !hidden.value &&
+    !reduced.value &&
+    progress.value < 1,
+);
+let environment: ReturnType<typeof observeActionEnvironment> | undefined;
+const clock = createFrameClock({
+  request: (cb) => requestAnimationFrame(cb),
+  cancel: (id) => cancelAnimationFrame(id),
+  now: () => performance.now(),
+  advance: (elapsed) => {
+    progress.value = Math.min(1, progress.value + elapsed / duration.value);
+    if (progress.value >= 1) finish();
+    return progress.value < 1;
+  },
+});
+function sync() {
+  clock.stop();
+  if (moving.value) clock.start();
+}
+function togglePause() {
+  paused.value = !paused.value;
+  sync();
+}
+function finish() {
+  clock.stop();
+  progress.value = 1;
+  paused.value = false;
+  if (!finished) {
+    finished = true;
+    emit("finished");
+  }
+}
+onMounted(() => {
+  const sources = [
+    props.scenery.departure,
+    props.scenery.destination,
+    props.scenery.panorama,
+    hero.value.src,
+    ...(airborne.value && specialPose.value ? [flight.value.src] : []),
+    ...(sheet.value ? [sheet.value] : []),
+    ...(mode.value === "sail" ? ["/art/wayfaring/travel-boat.webp"] : []),
+  ];
+  const loaded = () => {
+    if (!disposed) {
+      if (loadingTimer) clearTimeout(loadingTimer);
+      ready.value = true;
+      sync();
+    }
+  };
+  loadingTimer = setTimeout(loaded, 2500);
+  void Promise.allSettled(
+    [...new Set(sources)].map(
+      (src) =>
+        new Promise<void>((resolve) => {
+          const image = new Image();
+          loaders.add(image);
+          const complete = () => {
+            image.onload = null;
+            image.onerror = null;
+            loaders.delete(image);
+            resolve();
+          };
+          image.onload = complete;
+          image.onerror = () => {
+            if (src === sheet.value) sheetFailed.value = true;
+            complete();
+          };
+          image.src = src;
+        }),
+    ),
+  ).then(loaded);
+  environment = observeActionEnvironment(
+    () => {
+      if (reduced.value) finish();
+      else clock.stop();
+    },
+    (state) => {
+      hidden.value = state.hidden;
+      reduced.value = state.reduced;
+      if (state.reduced) finish();
+      else sync();
+    },
+  );
+});
+onUnmounted(() => {
+  disposed = true;
+  if (loadingTimer) clearTimeout(loadingTimer);
+  for (const image of loaders) {
+    image.onload = null;
+    image.onerror = null;
+  }
+  loaders.clear();
+  clock.dispose();
+  environment?.dispose();
+});
+</script>
+<template>
+  <section
+    class="river-flight"
+    :class="{ 'is-moving': moving }"
+    :data-phase="frame.phase"
+    :data-flight-kind="airborne ? flight.kind : undefined"
+    :data-mode="mode"
+    :data-terrain="scenery.terrain"
+    :aria-label="`${fromName}至${toName}行旅`"
+  >
+    <div class="flight-world" aria-hidden="true">
+      <div
+        class="flight-panorama"
+        :style="{
+          backgroundImage: `url(${scenery.panorama})`,
+          transform: `translateX(${-progress * (airborne ? 20 : 8)}%) scale(${1.12 + progress * 0.08})`,
+        }"
+      ></div>
+      <div
+        class="flight-cold"
+        :style="{ opacity: scenery.terrain === 'snow' ? progress * 0.3 : 0 }"
+      ></div>
+      <div
+        v-if="airborne && scenery.terrain !== 'sea'"
+        class="flight-ridge ridge-back"
+        :style="{
+          transform: `translateX(${-((progress * 110) % 50)}%)`,
+          opacity: frame.mist * 0.5,
+        }"
+      ></div>
+      <div
+        class="flight-departure"
+        :style="{
+          backgroundImage: `url(${scenery.departure})`,
+          opacity: frame.departure,
+          transform: `scale(${1 + progress * 0.8}) translateY(${progress * (airborne ? 35 : 0)}%)`,
+        }"
+      ></div>
+      <div
+        class="flight-destination"
+        :style="{
+          backgroundImage: `url(${scenery.destination})`,
+          opacity: frame.destination,
+          transform: `scale(${0.86 + frame.destination * 0.14})`,
+        }"
+      ></div>
+      <div
+        v-if="airborne"
+        class="flight-cloud far-cloud"
+        :style="{
+          transform: `translateX(${-((progress * 180) % 50)}%)`,
+          opacity: frame.mist,
+        }"
+      ></div>
+      <div
+        class="flight-rider"
+        :style="{
+          left: `${rider.x}%`,
+          top: `${rider.y}%`,
+          transform: `translate(-50%,-90%) scale(${rider.scale})`,
+        }"
+      >
+        <div
+          v-if="airborne"
+          class="flight-sprite"
+          :style="{ opacity: 1 - frame.landed }"
+        >
+          <img
+            v-if="specialPose"
+            :src="flight.src"
+            :class="{ 'upright-flight': flight.kind !== 'foundation' }"
+            alt=""
+          />
+          <template v-else
+            ><img
+              class="fallback-rider"
+              :src="hero.src"
+              :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }"
+              alt="" /><span class="flight-sword"></span
+          ></template>
+          <span
+            v-if="flight.kind !== 'foundation'"
+            class="flight-aura"
+            :style="{ opacity: frame.mist }"
+          ></span>
+          <span class="flight-wake" :style="{ opacity: frame.mist }"></span>
+        </div>
+
+        <template v-if="mode === 'walk'">
+          <svg
+            v-if="walking"
+            class="journey-walker"
+            :viewBox="`${(gait % 4) * 100} ${Math.floor(gait / 4) * 134} 100 134`"
+            :style="{
+              transform: actorAppearance(heroId, 'idle', 1, true).flipX
+                ? 'scaleX(-1)'
+                : undefined,
+            }"
+            overflow="hidden"
+          >
+            <image
+              :href="sheet"
+              width="400"
+              height="268"
+              preserveAspectRatio="none"
+            />
+          </svg>
+          <img
+            v-else
+            class="journey-walker"
+            :src="hero.src"
+            :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }"
+            alt=""
+          />
+          <span class="walker-shadow"></span>
+        </template>
+        <div
+          v-if="mode === 'sail'"
+          class="journey-vessel"
+          :style="{ opacity: 1 - frame.landed }"
+        >
+          <img
+            class="vessel-hull"
+            src="/art/wayfaring/travel-boat.webp"
+            alt=""
+          />
+          <img
+            class="vessel-passenger"
+            :src="hero.src"
+            :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }"
+            alt=""
+          />
+        </div>
+        <img
+          v-if="mode === 'sail'"
+          class="flight-landed"
+          :src="hero.src"
+          :style="{
+            opacity: frame.landed,
+            transform: hero.flipX ? 'scaleX(-1)' : undefined,
+          }"
+          alt=""
+        />
+      </div>
+      <div v-if="airborne" class="flight-grounded"
+        :style="{ left: `${frame.x}%`, top: `${frame.y}%`, opacity: frame.landed }">
+        <span class="landing-shadow" :style="{ opacity: frame.grounded }"></span>
+        <img :src="hero.src" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" alt="" />
+      </div>
+      <div
+        v-if="airborne"
+        class="flight-cloud near-cloud"
+        :style="{
+          transform: `translateX(${-((progress * 480) % 50)}%)`,
+          opacity: frame.mist,
+        }"
+      ></div>
+    </div>
+    <header class="flight-heading">
+      <small
+        >青玄界 ·
+        {{
+          airborne ? flight.title : mode === "sail" ? "循潮行舟" : "山河行路"
+        }}</small
+      >
+      <h2>{{ fromName }} <span>至</span> {{ toName }}</h2>
+    </header>
+    <div class="flight-caption" role="status">
+      <p>{{ phaseLabel }}</p>
+      <span>{{
+        frame.phase === "arrived" ? "足下已是新的山河。" : scenery.verse
+      }}</span>
+    </div>
+    <footer class="flight-controls">
+      <div class="flight-route">
+        <span>{{ fromName }}</span>
+        <div class="flight-track">
+          <i :style="{ transform: `scaleX(${progress})` }"></i>
+        </div>
+        <span>{{ toName }}</span>
+      </div>
+      <div class="flight-buttons" v-if="progress < 1">
+        <button @click="togglePause">
+          {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}</button
+        ><button @click="finish">略过行旅</button>
+      </div>
+      <button v-else autofocus @click="emit('close')">步入{{ toName }}</button>
+    </footer>
+  </section>
+</template>
+<style scoped>
+.river-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: clip;
+  color: #fff4dc;
+  background: #aabdc0;
+  font-family: serif;
+}
+.flight-world,
+.flight-departure,
+.flight-destination,
+.flight-panorama,
+.flight-cold {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+}
+.flight-world {
+  overflow: clip;
+}
+.flight-panorama {
+  inset: -5% -35%;
+  will-change: transform;
+}
+.flight-cold {
+  background: #a7d6f5;
+  mix-blend-mode: color;
+}
+.flight-departure,
+.flight-destination {
+  will-change: transform, opacity;
+}
+.flight-ridge {
+  position: absolute;
+  left: 0;
+  bottom: -14%;
+  width: 200%;
+  height: 35%;
+  background: linear-gradient(
+    155deg,
+    transparent 30%,
+    #315455 31%,
+    #162f34 65%
+  );
+  clip-path: polygon(
+    0 60%,
+    8% 15%,
+    15% 65%,
+    24% 30%,
+    33% 80%,
+    41% 35%,
+    50% 60%,
+    58% 15%,
+    65% 65%,
+    74% 30%,
+    83% 80%,
+    91% 35%,
+    100% 60%,
+    100% 100%,
+    0 100%
+  );
+}
+.flight-cloud {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 42%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 15% 60%, #f2f6eecc, transparent 38%),
+    radial-gradient(ellipse at 42% 65%, #e4eee7aa, transparent 28%);
+  background-size: 50% 100%;
+  will-change: transform;
+}
+.far-cloud {
+  top: 32%;
+  height: 26%;
+}
+.near-cloud {
+  bottom: -14%;
+  height: 50%;
+  filter: blur(8px);
+}
+.flight-rider {
+  position: absolute;
+  width: clamp(230px, 29vw, 540px);
+  aspect-ratio: 1.5;
+  will-change: transform;
+}
+.flight-sprite {
+  position: absolute;
+  inset: 0;
+}
+.flight-sprite > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.flight-sprite > .fallback-rider {
+  width: 45%;
+  margin-left: 35%;
+}
+.flight-sprite > .upright-flight {
+  width: 62%;
+  margin-left: 18%;
+}
+.flight-aura {
+  position: absolute;
+  inset: 5% 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    transparent 45%,
+    #e5efb52b 60%,
+    transparent 72%
+  );
+  z-index: -1;
+}
+[data-flight-kind="golden"] .flight-sprite {
+  animation-name: golden-breath;
+  animation-duration: 4s;
+}
+[data-flight-kind="nascent"] .flight-sprite {
+  animation-name: nascent-stride;
+  animation-duration: 3.4s;
+}
+[data-flight-kind="nascent"] .flight-aura {
+  box-shadow:
+    -30px 0 25px #c3b7e421,
+    -55px 0 30px #c3b7e412;
+}
+@keyframes golden-breath {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes nascent-stride {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(5px, -4px);
+  }
+}
+.flight-landed {
+  position: absolute;
+  height: 105%;
+  width: 45%;
+  object-fit: contain;
+  bottom: 5%;
+  left: 35%;
+}
+.flight-wake {
+  position: absolute;
+  right: 80%;
+  bottom: 16%;
+  width: 70%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #daf8ec);
+  box-shadow: 0 0 12px #e3ffee;
+}
+.flight-sword {
+  position: absolute;
+  bottom: 0;
+  left: 12%;
+  width: 85%;
+  height: 5px;
+  background: #eff7eb;
+  clip-path: polygon(0 20%, 90% 0, 100% 50%, 90% 100%, 0 80%);
+}
+.flight-sprite {
+  animation: sword-breath 2.6s ease-in-out infinite paused;
+}
+@keyframes sword-breath {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+.river-flight .flight-heading {
+  display: block;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  z-index: 2;
+  text-shadow: 0 2px 10px #0a252b;
+}
+.flight-heading small {
+  letter-spacing: 0.25em;
+  font-size: 14px;
+}
+.flight-heading h2 {
+  font-size: clamp(22px, 2.3vw, 38px);
+  font-weight: 500;
+  margin: 10px 0;
+}
+.flight-heading h2 span {
+  font-size: 0.6em;
+  margin: 0 12px;
+  opacity: 0.8;
+}
+.flight-caption {
+  position: absolute;
+  bottom: 19%;
+  right: 5%;
+  z-index: 2;
+  text-align: right;
+  text-shadow:
+    0 2px 8px #142f35,
+    0 0 18px #142f35;
+}
+.flight-caption p {
+  font-size: clamp(20px, 2vw, 32px);
+  margin: 0 0 8px;
+}
+.flight-caption > span {
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+.river-flight .flight-controls {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 30px 5%;
+  background: linear-gradient(transparent, #0b262bdd);
+}
+.flight-route {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+}
+.flight-track {
+  width: clamp(80px, 20vw, 300px);
+  height: 2px;
+  background: #e2ead344;
+  overflow: hidden;
+}
+.flight-track i {
+  display: block;
+  background: #f2ddb0;
+  height: 100%;
+  transform-origin: left;
+}
+.flight-buttons {
+  display: flex;
+  gap: 12px;
+}
+.flight-controls button {
+  background: #163537d9;
+  border: 1px solid #d8cba4;
+  color: #fff0d0;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+.flight-controls button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+[data-mode="walk"] .flight-rider {
+  width: clamp(160px, 20vw, 310px);
+}
+[data-mode="sail"] .flight-rider {
+  width: clamp(290px, 34vw, 600px);
+}
+.journey-walker {
+  position: absolute;
+  height: 100%;
+  width: 50%;
+  left: 25%;
+  bottom: 0;
+  object-fit: contain;
+}
+.walker-shadow {
+  position: absolute;
+  width: 28%;
+  height: 8px;
+  left: 36%;
+  bottom: -3px;
+  border-radius: 50%;
+  background: #19332a65;
+}
+.journey-vessel {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 2;
+  animation: vessel-rock 3.6s ease-in-out infinite paused;
+}
+.vessel-hull {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vessel-passenger {
+  position: absolute;
+  height: 43%;
+  width: 20%;
+  left: 60%;
+  bottom: 19%;
+  object-fit: contain;
+}
+.is-moving .flight-sprite,
+.is-moving .journey-vessel {
+  animation-play-state: running;
+}
+@keyframes vessel-rock {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(4px) rotate(1deg);
+  }
+}
+@media (max-width: 700px) {
+  .river-flight .flight-controls {
+    flex-wrap: wrap;
+    padding: 18px 5%;
+  }
+  .flight-caption {
+    bottom: 25%;
+  }
+  .flight-rider {
+    width: 240px;
+  }
+}
+</style>
+
+<style scoped>
+.flight-grounded { position:absolute; width:calc(clamp(260px,32vh,380px) * .75); height:clamp(260px,32vh,380px); transform:translate(-50%,-100%); }
+.flight-grounded img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 10px 8px #0008); }
+.landing-shadow { position:absolute; left:25%; bottom:0; width:50%; height:10px; border-radius:50%; background:#13251dcc; filter:blur(5px); }
+@media (max-width:900px) { .flight-grounded { width:143px; height:190px; } }
+</style>

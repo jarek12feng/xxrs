@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TravelJourneyScene from "./TravelJourneyScene.vue";
+import { travelScenery } from "./travel-scenery";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import AuctionTiming from "../auction/AuctionTiming.vue";
 import "./travel-stage.css";
@@ -39,6 +41,7 @@ const edges = computed(() =>
 );
 const name = (id: string) =>
   props.route.sites.find((p) => p.id === id)?.name ?? id;
+const scenery = computed(() => travelScenery({context:{gender:props.game.social.gender ?? undefined,companionshipStage:props.game.companionship.stage,seaCleared:props.game.outerSea.cleared},...props.route, fromName:name(props.route.from), toName:name(props.route.to), viaName:props.route.sites.find(site=>site.id==="site")?.name}));
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
@@ -72,6 +75,8 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
+    <TravelJourneyScene v-if="arrived" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
+    <template v-else>
     <header>
       <div>
         <small>{{ route.title }}</small>
@@ -186,6 +191,7 @@ function pause() {
       </div>
       <span>Esc 返回现场 · 暂停或跳过演出不改变行程结果</span>
     </footer>
+    </template>
   </section>
 </template>
 <style scoped>

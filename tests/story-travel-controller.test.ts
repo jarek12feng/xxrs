@@ -67,3 +67,21 @@ it('a saved sea retreat is owned once by the global map and cannot dispatch a se
     expect(global.route.value).toBeNull();expect(sent).toHaveLength(0);
   }finally{app.unmount();}
 });
+
+it('atlas explicitly opens ordinary inland quotes and never settles or presents arrival before publication',async()=>{
+  const {journeyCheckpoint}=await import('../tools/foundation-journey-checkpoint');
+  const game=shallowRef(journeyCheckpoint()),sent:Intent[]=[];
+  let travel!:ReturnType<typeof useStoryTravel>;
+  const app=createApp({setup(){travel=useStoryTravel(()=>game.value,()=>false,i=>sent.push(i),true);return()=>h('div');}});
+  app.mount(document.createElement('div'));
+  try {
+    const intent:Intent={type:'foundationJourney',action:{kind:'travel',destination:'ferry',mode:'land'}};
+    expect(travel.open(intent)).toBe(true);
+    expect(travel.route.value?.domain).toBe('inland');expect(sent).toHaveLength(0);
+    travel.depart();expect(sent).toHaveLength(1);expect(travel.arrived.value).toBe(false);
+    game.value=structuredClone(game.value);await nextTick();expect(travel.arrived.value).toBe(false);
+    game.value=dispatch(game.value,{...sent[0]!,id:'atlas-published'});await nextTick();
+    expect(travel.arrived.value).toBe(true);
+    const saved=game.value;travel.close();expect(game.value).toBe(saved);expect(sent).toHaveLength(1);
+  }finally{app.unmount();}
+});

@@ -83,8 +83,8 @@ export function seaQuote(s: State, a: SeaAction) {
     herbs = 0,
     error = "";
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
-  else if (s.realm !== 2 || !s.goldenCore.farShore)
-    error = "先凝成金丹，越过云壁取得远行视野";
+  else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
+    error = s.realm === 3 ? "先完成出关护渡；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
   if (o.duel)
     return {
       months,
@@ -106,6 +106,7 @@ export function seaQuote(s: State, a: SeaAction) {
     months = 6;
     stones = o.met ? 0 : 12;
     if (o.location !== "home") error ||= "已经抵达外海";
+    else if (s.foundationJourney.location !== "home" || s.secretPact.site !== "away") error ||= "先回听松行前居，再循云壁海路出发";
   } else if (a.kind === "meet") {
     if (o.location !== "ferry" || o.met) error ||= "先到外海古渡相识";
   } else if (a.kind === "pact") {
@@ -212,6 +213,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
 }
 export function seaGoal(s: State) {
   const o = s.outerSea;
+  if (s.realm === 3 && s.nascentSoul.ability === "done") return o.location === "home" ? "可沿熟悉的海路返回古渡，或在内陆旧游中回访山川。" : "护渡已成，可循归山海路探望故人，旧有成果仍在。";
   if (s.conclave.location !== "away") return conclaveGoal(s);
   if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通之处仍在。";
   if(o.location === "guild")return "在沧澜会馆问询十年会期，筹备后参拍；也可沿航路返回古渡。";

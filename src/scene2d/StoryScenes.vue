@@ -33,7 +33,7 @@ const preferred=ref(props.entryChapter || readStoryPreference(props.game, localS
 watch(() => props.entryChapter, (entry) => { if (entry && !encounter.value) preferred.value=entry; });
 // A completed inland journey changes the actual scene, regardless of the last opened preparation tab.
 watch(() => props.game.foundationJourney.location, (place, previous) => {
-  if (place !== previous && props.game.realm === 1 && props.game.goldenCore.expedition === 'idle')
+  if (place !== previous && props.game.realm >= 1 && props.game.goldenCore.expedition === 'idle')
     preferred.value = 'foundation';
 });
 watch(() => props.showRoad, (road) => { if (!encounter.value) preferred.value=road ? 'road' : 'mist'; });

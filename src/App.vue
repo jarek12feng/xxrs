@@ -15,6 +15,7 @@ import type { PreparationSelection } from "./workshop/preparation";
 import { rejectedActionReason } from "./action-diagnostics";
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
+import { storyRoute, storyArrived } from "./wayfaring/story-routes";
 import { additionalStoryRoute } from "./wayfaring/additional-story";
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import { advanceStoryPreference } from './scene2d/story-preference';
@@ -611,6 +612,12 @@ async function executeAct(intent: Intent) {
   const ok = await persist(n);
   if (ok) {
     const settledReceipt = actionReceipt(old, n, intent);
+    const journey = storyRoute(old, intent);
+    // The journey itself presents ordinary arrival; keep named/earned results above it.
+    const journeyPresented = journey && !n.wayfaring.trip && !n.wayfaring.passage &&
+      storyArrived(n, old, journey) && !settledReceipt?.scene &&
+      !settledReceipt?.person && !settledReceipt?.ritual && !settledReceipt?.spotlight &&
+      !settledReceipt?.milestone && !settledReceipt?.advancement;
     if (automatic && automaticRetreat.value && intent.type === "advance" && intent.activity === "cultivate") {
       automaticRetreat.value = { ...automaticRetreat.value, months: n.month - automaticRetreat.value.startMonth };
       if (automaticRetreat.value.months >= automaticRetreat.value.requestedMonths) ui.running = false;
@@ -667,7 +674,7 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = delayedNascent ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    receipt.value = delayedNascent || journeyPresented ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     receiptExpanded.value =
@@ -716,7 +723,9 @@ function resumeStory() {
   showRoad.value = false;
 }
 async function travelFromMap(intent: Intent) {
+  if (!game.value || ui.busy || receiptExpanded.value) return;
   ui.running = false;
+  if (globalTravel.open(intent)) { resumeStory(); return; }
   if (await act(intent)) resumeStory();
 }
 async function worldAct(intent: Intent) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { actorAppearance, type CharacterId } from "../art";
+import { actorAppearance, heroFlightAppearance, type CharacterId } from "../art";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { createFrameClock } from "../actor-action/frame-clock";
 import { observeActionEnvironment } from "../actor-action/environment";
@@ -41,6 +41,7 @@ const walking = computed(
     sheetReady.value &&
     !sheetFailed.value,
 );
+const flight = computed(() => props.mode === "flight" && props.character ? heroFlightAppearance(props.character) : null);
 const lift = computed(() =>
   props.mode === "flight"
     ? -18 * Math.min(1, progress.value * 8, (1 - progress.value) * 8)
@@ -128,7 +129,7 @@ defineExpose({ finish, pause });
     <ellipse cy="4" rx="16" ry="5" fill="#102c2390" />
     <g :transform="`translate(0 ${lift})`">
       <path
-        v-if="mode === 'flight'"
+        v-if="mode === 'flight' && !flight?.dedicated"
         d="M-28 0 L23 -3 L33 0 L23 3 Z"
         fill="#e6eed7"
         stroke="#8eb5b1"
@@ -163,12 +164,12 @@ defineExpose({ finish, pause });
       </svg>
       <image
         v-show="!walking"
-        :href="image"
-        x="-25"
+        :href="flight?.dedicated ? flight.src : image"
+        :x="flight?.kind === 'foundation' && flight.dedicated ? -42 : -25"
         y="-67"
-        width="50"
+        :width="flight?.kind === 'foundation' && flight.dedicated ? 84 : 50"
         height="67"
-        :transform="`scale(${facingScale(false)} 1)`"
+        :transform="`scale(${flight?.dedicated ? position.facing : facingScale(false)} 1)`"
       />
     </g>
   </g>

@@ -79,7 +79,7 @@ it("real App saves departure once, withholds arrival on failed storage, and Esc 
   expect(save).toHaveBeenCalledTimes(2);
   resolve();
   await flush();
-  expect(document.querySelector(".travel-map h2")!.textContent).toContain(
+  expect(document.querySelector(".travel-map")!.textContent).toContain(
     "已抵达",
   );
   const saved = vi.mocked(save).mock.calls.at(-1)![0];
@@ -112,9 +112,17 @@ it("real App sea exit opens a quote, persists through its public command and ret
   expect(saved.outerSea.location).toBe("ferry");
   expect(saved.month - s.month).toBe(6);
   expect(validState(saved)).toBe(true);
-  await click("进入外海古渡");
+  expect(document.querySelector('.river-flight[data-mode="sail"]')).not.toBeNull();
+  // The committed journey is the arrival presentation: an ordinary receipt
+  // must neither cover the landing controls nor reappear after entering town.
+  expect(document.querySelector(".feedback-layer")).toBeNull();
+  expect(document.querySelector(".receipt-dock")).toBeNull();
+  await click("步入外海古渡");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".outer-sea")!.textContent).toContain(
     "外海古渡",
   );
+  expect(document.querySelector(".feedback-layer")).toBeNull();
+  expect(document.querySelector(".receipt-dock")).toBeNull();
+  expect(save).toHaveBeenCalledOnce();
 });

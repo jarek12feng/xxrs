@@ -1,0 +1,277 @@
+import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
+import type { Destination } from "../foundation-journey/state";
+import type { StoryRoute } from "./story-routes";
+
+export type TravelTerrain =
+  "river" | "snow" | "mountain" | "sea" | "forest" | "settlement" | "ruins";
+export interface TravelScenery {
+  departure: string;
+  destination: string;
+  panorama: string;
+  terrain: TravelTerrain;
+  cruise: string;
+  verse: string;
+  mode: "flight" | "walk" | "sail";
+  duration: number;
+  landing?: { x: number; y: number };
+}
+export interface TravelSceneryRequest {
+  domain: string;
+  from: string;
+  to: string;
+  mode: string;
+  distance?: number;
+  months?: number;
+  fromName?: string;
+  toName?: string;
+  /** Round-trip service destinations do not coincide with the saved endpoint. */
+  viaName?: string;
+  /** Read-only presentation facts for scenes whose owning panel varies its backdrop. */
+  context?: {
+    gender?: string;
+    companionshipStage?: string;
+    seaCleared?: number;
+  };
+}
+interface PlaceScenery {
+  image: string;
+  terrain: TravelTerrain;
+}
+const place = (image: string, terrain: TravelTerrain): PlaceScenery => ({
+  image,
+  terrain,
+});
+const home = place("/scenes/moon-terrace.png", "settlement");
+const forest = place("/scenes/mist-path.jpg", "forest");
+const mountain = place("/scenes/cloud-frontier.jpg", "mountain");
+const garden = place("/scenes/mist-herb-garden.jpg", "forest");
+const station = place("/scenes/mist-courier-station.jpg", "ruins");
+const oldFerry = place("/art/foundation-journey/wuming-ferry.webp", "river");
+const seaFerry = place("/art/outer-sea/ferry.webp", "sea");
+const inner = place("/art/qi-progression/qingshi-inner-platform.webp", "ruins");
+const spring = place(
+  "/art/qi-progression/medicine-valley-spring.webp",
+  "river",
+);
+const frontier = place(
+  "/art/foundation-journey/frontier-valley.webp",
+  "mountain",
+);
+const pact = place("/art/secret-pact/zhaoxuan-chamber.webp", "ruins");
+const court = place("/art/conclave/court-empty-v1.webp", "settlement");
+const vault = place("/art/conclave/vault.webp", "ruins");
+const guild = place("/art/auction/golden-hall.webp", "settlement");
+
+/** Domain-qualified endpoints: "home" and "ferry" are not global place IDs.
+ * Existing chapter backdrops are reused; old domains without an empty dedicated
+ * scene use their regional environment, never a portrait as a landscape.
+ */
+export const travelSceneryPlaces: Readonly<
+  Record<StoryRoute["domain"], Readonly<Record<string, PlaceScenery>>>
+> = {
+  inland: {
+    home: place("/art/foundation-journey/journey-fork.webp", "mountain"),
+    ferry: oldFerry,
+    inn: place("/art/foundation-journey/roadside-pavilion.webp", "settlement"),
+    estate: place("/art/foundation-journey/herb-estate.webp", "river"),
+    snow: place("/art/foundation-journey/snow-gates.webp", "snow"),
+    frontier,
+    pact,
+    stele: place("/art/world-story/foundation/broken-stele-inn.webp", "ruins"),
+  },
+  opening: {
+    ferry: place("/art/initiation/herb-ferry-arrival.webp", "river"),
+    apothecary: place("/art/scene2d/apothecary-floor-v1.png", "settlement"),
+    forest,
+    shrine: place("/scenes/shrine-relit.jpg", "ruins"),
+  },
+  road: {
+    home: place("/scenes/apothecary.jpg", "settlement"),
+    market: place("/scenes/mountain-market.jpg", "settlement"),
+    camp: home,
+    pass: forest,
+    beyond: mountain,
+    lookout: mountain,
+  },
+  mist: {
+    home: mountain,
+    camp: home,
+    garden,
+    station,
+    gate: station,
+    archive: station,
+    shrine: place("/scenes/shrine-relit.jpg", "ruins"),
+  },
+  qiNarrative: {
+    home: place("/art/initiation/tingsong-admission-court.webp", "settlement"),
+    cave: place("/art/world-story/qi/stone-ravine-vault.webp", "ruins"),
+    branch: forest,
+  },
+  qi: {
+    home: place("/scenes/mountain-market.jpg", "settlement"),
+    site: spring,
+  },
+  golden: { home, path: garden, wall: mountain },
+  sea: {
+    home: mountain,
+    wall: mountain,
+    ferry: seaFerry,
+    ruins: place("/art/outer-sea/ruins.webp", "ruins"),
+    guild,
+    court,
+    vault,
+  },
+  conclave: { ferry: seaFerry, court, vault },
+  lizhao: {
+    away: seaFerry,
+    harbor: place("/art/world-story/golden/tide-dike-council.webp", "sea"),
+    outer: place("/art/outer-sea/ruins.webp", "ruins"),
+    inner: place("/art/outer-sea/inner.webp", "ruins"),
+    chamber: place("/art/world-story/lizhao/chamber.webp", "ruins"),
+    bay: place("/art/review-fixes/fuchao-bay.webp", "sea"),
+  },
+  pact: { frontier, inner: pact },
+  contest: {
+    home: place("/art/foundation-journey/journey-fork.webp", "mountain"),
+    court: place("/art/sect-contest/tingsong-empty-v1.webp", "settlement"),
+  },
+  escort: { camp: home, site: forest },
+  valley: { home, site: place("/scenes/apothecary.jpg", "forest") },
+  peak: { home, site: forest },
+  oldSea: {
+    home: oldFerry,
+    site: place("/scenes/mist-courier-station.jpg", "sea"),
+  },
+  relic: { home, site: inner },
+  social: { home, site: forest },
+  companion: {
+    home,
+    site: place("/art/companionship/survey-shelter.webp", "river"),
+  },
+  arena: { home, site: place("/scenes/sect-arena.png", "settlement") },
+  service: { home, site: forest, return: home },
+};
+
+function endpoint(domain: string, id: string, name?: string): PlaceScenery {
+  // These authored adapters deliberately reuse "site" for distinct visits.
+  if (id === "site") {
+    if (domain === "qi") {
+      if (name === "青石遗府·凝元内府" || name === "散修探索") return inner;
+      if (name === "宗门试炼") return forest;
+      if (name === "药谷修行" || name === "药谷淬脉泉") return spring;
+    }
+    if (domain === "social") {
+      if (name === "灯下小院") return home;
+      if (name === "试剑台阶")
+        return place("/scenes/sect-arena.png", "settlement");
+    }
+    if (domain === "service") {
+      if (name === "山口药站")
+        return place("/scenes/apothecary.jpg", "settlement");
+      if (name === "青嶂旧阵") return station;
+      if (name === "深山药运接驳处") return mountain;
+    }
+  }
+  return travelSceneryPlaces[domain as StoryRoute["domain"]]?.[id] ?? forest;
+}
+
+const sceneryText: Record<TravelTerrain, { cruise: string; verse: string }> = {
+  river: { cruise: "循川而行 · 两岸青山相送", verse: "水绕千峰，行路有归处。" },
+  snow: { cruise: "渐入雪岭 · 云开见寒峰", verse: "越过层云，远山渐白。" },
+  mountain: { cruise: "穿行群山 · 山外仍有山", verse: "山风引路，云影随身。" },
+  sea: { cruise: "循潮远行 · 海天渐阔", verse: "潮声不歇，远岸在前。" },
+  forest: { cruise: "沿旧路前行 · 林影渐深", verse: "松风过耳，山径向前。" },
+  settlement: { cruise: "循路赴会 · 灯火渐近", verse: "山路转处，又见人家。" },
+  ruins: { cruise: "循迹入山 · 旧址渐近", verse: "风过残阶，旧路未改。" },
+};
+const flightPanorama: Record<TravelTerrain, string> = {
+  river: "/art/wayfaring/river-panorama.webp",
+  snow: "/art/wayfaring/snow-panorama.webp",
+  mountain: "/scenes/cloud-frontier.jpg",
+  sea: "/art/wayfaring/sea-panorama.webp",
+  forest: "/scenes/mist-path.jpg",
+  settlement: "/art/foundation-journey/frontier-valley.webp",
+  ruins: "/scenes/cloud-frontier.jpg",
+};
+const groundPanorama: Record<TravelTerrain, string> = {
+  river: "/art/foundation-journey/frontier-valley.webp",
+  snow: "/art/foundation-journey/snow-gates.webp",
+  mountain: "/scenes/cloud-frontier.jpg",
+  sea: "/art/wayfaring/sea-panorama.webp",
+  forest: "/scenes/mist-path.jpg",
+  settlement: "/scenes/mountain-market.jpg",
+  ruins: "/scenes/mist-courier-station.jpg",
+};
+
+/** Pure scene projection, called once per itinerary. Animation never reprices it. */
+export function travelScenery(input: TravelSceneryRequest): TravelScenery {
+  function currentEndpoint(
+    id: string,
+    name: string | undefined,
+    arriving: boolean,
+  ): PlaceScenery {
+    if (input.domain === "companion" && id === "site") {
+      const image =
+        input.context?.gender === "female"
+          ? "lamp-room"
+          : input.context?.companionshipStage === "done"
+            ? "print-workshop"
+            : "survey-shelter";
+      return place(`/art/companionship/${image}.webp`, "river");
+    }
+    if (
+      input.domain === "sea" &&
+      id === "ruins" &&
+      (input.context?.seaCleared ?? 0) > 0
+    )
+      return place("/art/outer-sea/inner.webp", "ruins");
+    // Mist's initial letter departs from the cloud pavilion, while its resolved
+    // homecoming actually lands at the market tea stall (mistScenes.home).
+    if (input.domain === "mist" && id === "home" && arriving)
+      return place("/scenes/mountain-market.jpg", "settlement");
+    return endpoint(input.domain, id, name);
+  }
+  const departure = currentEndpoint(input.from, input.fromName, false);
+  const destination = currentEndpoint(input.to, input.toName, true);
+  const via = input.viaName
+    ? endpoint(input.domain, "site", input.viaName)
+    : undefined;
+  const mode =
+    input.mode === "flight"
+      ? "flight"
+      : input.mode === "sail"
+        ? "sail"
+        : "walk";
+  const terrain = mode === "sail" ? "sea" : (via ?? destination).terrain;
+  const distance = Number.isFinite(input.distance)
+    ? Math.max(0, input.distance!)
+    : 0;
+  // Nearby transitions stay brief. World months never become real waiting time.
+  const duration =
+    mode === "walk"
+      ? distance <= 60
+        ? 2800
+        : distance <= 300
+          ? 4000
+          : 5500
+      : mode === "sail"
+        ? 8000
+        : 9000;
+  return {
+    departure: departure.image,
+    destination: destination.image,
+    panorama:
+      mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
+    terrain,
+    ...sceneryText[terrain],
+    ...(input.domain === "service" && input.viaName
+      ? { cruise: `循路往返 · 途经${input.viaName}` }
+      : {}),
+    mode,
+    duration,
+    landing: input.domain === "inland" && ["home", "ferry", "inn", "estate", "snow", "frontier"].includes(input.to)
+      ? foundationArrivalPoint(input.from as Destination, input.to as Destination)
+      : input.domain === "conclave" && input.to === "court"
+        ? { x: 28, y: 82 } : { x: 24, y: 87 },
+  };
+}

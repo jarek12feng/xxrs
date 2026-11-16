@@ -37,6 +37,15 @@ function button(label: string) {
   if (!b) throw new Error(`Missing ${label}`);
   return b;
 }
+async function finishTravel() {
+  const calls = vi.mocked(save).mock.calls.length;
+  button("略过行旅").click();
+  await flush();
+  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button");
+  if (arrival) { arrival.click(); await flush(); }
+  expect(document.querySelector(".river-flight")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(calls);
+}
 function home() {
   let s = createGame("回家", "wood", 42);
   for (const [i, action] of (
@@ -205,14 +214,17 @@ it("travels from the map only after a successful save and exposes local scenery"
   vi.mocked(save).mockRejectedValueOnce(new Error("磁盘不可写"));
   button("沿路前往").click();
   await flush();
-  expect(document.querySelector('[aria-label="主线地标详情"]')).not.toBeNull();
-  expect(document.querySelector(".atlas-objective")?.textContent).toContain(
-    "听松渡口",
-  );
+  expect(document.querySelector('[aria-label="地区旅行地图"]')).not.toBeNull();
+  expect(document.querySelector(".river-flight")).toBeNull();
+  expect(document.querySelector(".story-travel")?.textContent).toContain("听松渡口");
+  expect(document.body.textContent).toContain("磁盘不可写");
+  expect(button("动身前往").disabled).toBe(false);
   vi.mocked(save).mockResolvedValueOnce(undefined);
-  button("沿路前往").click();
+  button("动身前往").click();
   await flush();
-  expect(document.querySelector('[aria-label="主线地标详情"]')).toBeNull();
+  expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("apothecary");
+  await finishTravel();
+  expect(document.querySelector('[aria-label="地区旅行地图"]')).toBeNull();
   expect(document.querySelector(".opening-stage")?.textContent).toContain(
     "温蘅 · 药炉",
   );
@@ -390,8 +402,7 @@ it("completes the companion field test through persisted UI commands and the act
   await flush();
   button("商量这次同行").click();
   await flush();
-  button("进入目的地").click();
-  await flush();
+  await finishTravel();
   document.querySelector<HTMLButtonElement>('.companionship-panel [data-hotspot="route"]')!.click();
   await flush();
   button("辨认回流阵眼").click();

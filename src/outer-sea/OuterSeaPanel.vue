@@ -60,6 +60,11 @@ const options = computed(() => {
     t = o.value;
   const a: { label: string; action: SeaAction }[] = [];
   const add = (label: string, action: SeaAction) => a.push({ label, action });
+  if (s.realm === 3 && !t.duel) {
+    if (t.location === "home") add("循海路前往外海古渡", {kind:"sail"});
+    if (t.location === "ferry") add("回山整备与探望故人", {kind:"home"});
+    return projectInteractions(s, a, seaQuote);
+  }
   if (t.duel) {
     for (const [move, name] of [
       ["discern", "辨影"],
@@ -158,10 +163,10 @@ const hotspots = computed(() => {
   const ids = new Set<string>(
     options.value.map((row) => seaObject(row.action.kind)),
   );
-  if (o.value.location === "ferry") ids.add("friends");
-  if (o.value.met && o.value.location !== "ruins") ids.add("chamber");
+  if (props.game.realm === 2 && o.value.location === "ferry") ids.add("friends");
+  if (props.game.realm === 2 && o.value.met && o.value.location !== "ruins") ids.add("chamber");
   if (
-    o.value.location === "ferry" &&
+    props.game.realm === 2 && o.value.location === "ferry" &&
     (o.value.notice !== null || o.value.cleared === 2)
   )
     ids.add("letter");
@@ -292,7 +297,7 @@ watch(hotspots, (objects) => {
   <NarrativeStage
     v-if="
       !storyOpen && !reunionOpen &&
-      game.realm === 2 &&
+      game.realm >= 2 &&
       game.goldenCore.farShore &&
       game.conclave.location === 'away'
     "
@@ -336,10 +341,10 @@ watch(hotspots, (objects) => {
     <AuctionDestination v-if="selected==='merchant' && game.treasures.goldenKnown" :game="game" place="guild" :months="seaQuote(game,{kind:'guild'}).months"/>
     <template #status
       ><span
-        >{{ realmStageLabel(game) }} · 修为 {{ o.cultivation }}/{{
+        >{{ realmStageLabel(game) }}<template v-if="game.realm === 2"> · 修为 {{ o.cultivation }}/{{
           goldenCap(game)
         }}
-        · 遗迹 {{ o.cleared }}/2</span
+        · 遗迹 {{ o.cleared }}/2</template></span
       ></template
     >
     <template #world>
