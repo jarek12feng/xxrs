@@ -23,3 +23,14 @@ Steam尚无本机客户端和可用游戏AppID/测试授权，未上传或发布
 协议依据：[Electron protocol](https://www.electronjs.org/docs/latest/api/protocol)的stream媒体声明。最终独立验证和Windows工作流结果追加如下。
 
 独立检出基于42c1cea：312文件1931项测试、生产构建和差异检查通过；真实桌面媒体64个OGG解码、音乐播放/定位、1080p MP4播放/4秒定位通过，进程正常退出。
+
+本机额外运行 `node tools/test-desktop-audible.cjs`（共享构建、独立构建各一次）：使用临时档案低音量播放结婴短乐，Electron报告audible=true；静音后false、恢复后true、暂停并释放后false，父进程退出0。该项检查Chromium实际音频输出状态，不是扬声器录音或主观试听，不能判断音色和混音舒适度。工具不打入游戏包，不改变玩家音量设置。
+
+Windows基线42c1cea已完成：[43798898892](https://github.com/jarek12feng/xxrs/actions/runs/43798898892)，Windows Server 2025 10.0.26100；311文件1928测试、源与已安装ASAR存档四阶段、NSIS安装、原生EXE窗口启动/关闭通过，产物Windows-demo-x64。修复版本f04e77a追加检查见[43799787147](https://github.com/jarek12feng/xxrs/actions/runs/43799787147)，结果以该运行完成状态为准。
+
+
+## 修复版Windows最终结果
+
+f04e77a在Windows Server 2025完整通过：312文件1931测试、构建、源目录和已安装ASAR的存档四阶段/正常退出、两轮64个OGG真实解码、音乐播放及6秒定位、1080p/8秒视频播放及4秒定位；NSIS安装到中文路径，原生EXE出现窗口并正常关闭。工作流[43799787147](https://github.com/jarek12feng/xxrs/actions/runs/43799787147)全部成功，Windows-demo-x64附件包含Setup、完整ZIP、指纹清单和试玩说明；`windows-results.json`记录提交、步骤、指标与附件标识。
+
+后续31e314e仅加媒体协议5项快速前置检查（本机已通过）；本轮末尾仅增加本机可听状态验收脚本与文档，未改动通过Windows的运行时代码或资源。没有把Windows Server云端通过表述为Windows10/11实体设备、125%/150%缩放、卸载覆盖升级、Steam客户端或真人听感通过。此类环境当前不可用，仍需对应实机；本机外部动态库退出崩溃也仍保留为未关闭问题。

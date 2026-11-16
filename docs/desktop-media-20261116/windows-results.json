@@ -1,0 +1,112 @@
+{
+  "commit": "f04e77a7eccbcc46f08b1324e5abbf55e633334a",
+  "url": "https://github.com/jarek12feng/xxrs/actions/runs/43799787147",
+  "conclusion": "success",
+  "os": "Windows Server 2025 10.0.26100",
+  "testFiles": 312,
+  "tests": 1931,
+  "buildIds": [
+    "playtest-3ba4f900f829"
+  ],
+  "mediaChecks": [
+    {
+      "decodedOggs": 64,
+      "maxPeak": 0.699876070022583,
+      "music": {
+        "src": "/audio/breakthrough-v1/nascent-rise.ogg",
+        "duration": 12.002902,
+        "seek": 6.001451
+      },
+      "film": {
+        "src": "/video/thunder-cloudbreak-v1.mp4",
+        "duration": 8,
+        "seek": 4,
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "decodedOggs": 64,
+      "maxPeak": 0.699876070022583,
+      "music": {
+        "src": "/audio/breakthrough-v1/nascent-rise.ogg",
+        "duration": 12.002902,
+        "seek": 6.001451
+      },
+      "film": {
+        "src": "/video/thunder-cloudbreak-v1.mp4",
+        "duration": 8,
+        "seek": 4,
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm ci",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm test",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm run test:desktop",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tools/test-desktop-media.cjs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm run package:win",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install and launch the built installer",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tools/package-playtest.mjs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tools/package-release-manifest.mjs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/upload-artifact@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/checkout@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "artifact": {
+    "id": 14196249055,
+    "name": "Windows-demo-x64",
+    "bytes": 545540116
+  }
+}

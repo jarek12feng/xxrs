@@ -1,6 +1,6 @@
 # Windows 免费试玩候选版
 
-2026-11-06 文档更新：当前源码应用 v0.15.0、规则存档 v60，可玩至金丹圆满、凝婴及元婴首次护渡，范围与验证见 [项目最新情况](project-status.md)。本页的打包、安装与存档操作仍供参考；此前 v18、炼气至筑基的包体与验收属于历史记录。本次未重新打包或做 Windows 实机验收，不能将旧包当作当前源码交付。
+2026-11-16 验收更新：应用v0.15.0、存档v66。已提交42c1cea的Windows云端全量1928项、桌面存档四阶段、安装包生成、安装后读档及原生EXE启动/退出通过，见[工作流](https://github.com/jarek12feng/xxrs/actions/runs/43798898892)。修复版f04e77a在Windows云端1931项及中文路径安装、源/包内媒体解码播放定位也已通过，[追加工作流](https://github.com/jarek12feng/xxrs/actions/runs/43799787147)。桌面媒体协议补修与追加验收见[本轮记录](desktop-media-20261116/README.md)。云端运行不代表实体声卡、显示缩放或Steam客户端通过。此前v18的旧包属于历史记录，分发须核对当前构建指纹。
 
 目标 Windows 10/11 x64，本地单机，无需 Node、网页服务器或账号。尚未发布到 Steam，没有付费功能。
 
@@ -10,6 +10,7 @@
 npm ci
 npm test
 npm run test:desktop
+node tools/test-desktop-media.cjs
 npm run package:win
 node tools/package-playtest.mjs
 node tools/package-release-manifest.mjs
@@ -32,7 +33,7 @@ Windows 包位于 `release/`：`ChangShengWeiYang-Demo-0.15.0-Windows-x64-Setup.
 
 本地桌面烟测使用临时档案，检查写入、跨进程读取、当前快照损坏回退及再次读取，父进程必须确认每阶段以 0 退出。`node tools/test-desktop.cjs --repeat 3` 可连续验证三轮，不会忽略失败或重试到绿。
 
-已加入 `.github/workflows/windows-demo.yml`，可手动触发 Windows 构建、桌面测试、静默安装、启动和关闭检查；不自动发布、不创建 Release。本轮未推送、未运行远端 workflow。它仍不能替代实际 Windows 缩放和声音设备验收。
+已加入 `.github/workflows/windows-demo.yml`，可手动触发 Windows 构建、桌面测试、静默安装、启动和关闭检查；不自动发布、不创建 Release。2026-11-16已运行远端workflow并通过基线版本；追加版检查中文安装路径、真实音频解码及MP4播放/定位。它仍不能替代实际Windows缩放和声音设备验收。
 
 公开分发前须完成：普通用户安装；中文用户名路径；125%/150% 缩放；断网运行；导出/导入；覆盖更新、卸载重装后读档；重复启动；关闭进程无崩溃；长时间音频与前台运行。仅在复制的测试档案中破坏快照。
 
