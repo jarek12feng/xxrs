@@ -1,4 +1,6 @@
 import { homeCouncil, sharedRouteRecall } from "./continuity";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 import type { State } from "../world";
 import type { Side } from "./state";
 export const aftermathScenes: Record<
@@ -69,7 +71,12 @@ export const aftermathScenes: Record<
   },
 };
 export function aftermathScene(s: State, side: Side) {
-  return aftermathScenes[side][s.foundationJourney.sides[side].outcome];
+  const scene = aftermathScenes[side][s.foundationJourney.sides[side].outcome];
+  // Snow receipts quote battle bonuses; estate receipts quote resources, which
+  // must keep their original amounts.
+  return side === "snow" && scene
+    ? { ...scene, result: combatText(scene.result, combatUnit(s.realm)) }
+    : scene;
 }
 export function revisit(s: State, side: Side) {
   const q = s.foundationJourney;

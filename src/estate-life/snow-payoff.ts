@@ -1,4 +1,6 @@
 import type { State } from "../world";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 import { growthQuote } from "../foundation-journey/growth";
 import { journeyActionError } from "../foundation-journey/progression";
 import { packingMaterialSaving } from "./benefits";
@@ -11,7 +13,10 @@ export function snowPayoffView(s: State) {
     milestone: route.processed
       ? {
           title: "寒髓已入灵元",
-          text: "这份寒髓晶已用于凝练。修至筑基后期，前往古道外缘与接应时，凝练灵元可抵住前两合冲击，承伤−3；无须重取材料。",
+          text: combatText(
+            "这份寒髓晶已用于凝练。修至筑基后期，前往古道外缘与接应时，凝练灵元可抵住前两合冲击，承伤−3；无须重取材料。",
+            combatUnit(s.realm),
+          ),
         }
       : won
         ? {

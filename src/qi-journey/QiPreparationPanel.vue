@@ -3,6 +3,7 @@ import type { State, Intent } from "../core";
 import {
   preparationRoutes,
   preparationReady,
+  preparationTrialStep,
   qiRoutePower,
   type PreparationRoute,
   type PreparationAction,
@@ -134,7 +135,7 @@ const specialties = (g: State) => {
           emit('act', { type: 'qiJourney', action: action(key, 'trial') })
         "
       >
-        {{ r.steps[2] }} · 一月<small>{{
+        {{ preparationTrialStep(game, key as PreparationRoute) }} · 一月<small>{{
           qiError(game, action(key, "trial")) ||
           "可撤退；败退只添伤势 +1，已备之物仍在"
         }}</small>

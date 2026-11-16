@@ -4,6 +4,8 @@ import type { State, Intent } from "../world";
 import ItemArt from "../presentation/ItemArt.vue";
 import { storageProfile } from "./state";
 import { itemGrowthQuote, reforgeEffect, type ItemGrowthAction } from "./rules";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const p = computed(() => props.game.itemGrowth),
@@ -30,7 +32,7 @@ const orders = computed(() => {
         rows.push({
           label: `重铸${relic === "sword" ? "听松灵剑" : "归元灵瓶"}`,
           action: { kind: "reforge", relic },
-          effect: `二阶旧器、沉纹器髓1；${reforgeEffect[relic]}`,
+          effect: `二阶旧器、沉纹器髓1；${combatText(reforgeEffect[relic], combatUnit(props.game.realm))}`,
         });
   return rows.map((row) => ({
     ...row,
@@ -64,7 +66,7 @@ const orders = computed(() => {
         relic === "sword" ? "听松灵剑" : "归元灵瓶"
       }}已重铸 ·
       {{ game.journey.equipped === relic ? "已装配" : "尚未装配" }}。{{
-        reforgeEffect[relic]
+        combatText(reforgeEffect[relic], combatUnit(game.realm))
       }}
     </p>
     <details>

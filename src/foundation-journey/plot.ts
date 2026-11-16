@@ -8,7 +8,9 @@ import type { JourneyAction } from "./state";
 import { departureReceipt, reunionReceipt } from "./reunion";
 export function advancePlot(s: State, a: JourneyAction) {
   const q = s.foundationJourney,
-    shen = s.social.gender === "male";
+    shen = s.social.gender === "male",
+    /** These teaching receipts quote battle bonuses, which settle in realm units. */
+    unit = activeCombatScale(s);
   switch (a.kind) {
     case "revisit":
       revisit(s, a.side);
@@ -27,13 +29,13 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.location = a.destination;
       const firstFerry = a.destination === "ferry" && !q.ferry;
       if (firstFerry) q.ferry = 1;
-      q.last = `你来到${destinations[a.destination].name}。` + (firstFerry ? "井口寒气扑面，你运转筑基灵元便将它压回石沿。守渡修士收起原本要递来的护符，将通往井底的石阶让给你。进入沉井后，前两合灵元初运伤害 +6、承伤 −6；渡边旧图还标着晴川药庄、雪线旧门与云外古道，三条路都在听雨旅亭分岔。你照着渡夫的指点，将方位抄入随身路图。" : "");
+      q.last = `你来到${destinations[a.destination].name}。` + (firstFerry ? `井口寒气扑面，你运转筑基灵元便将它压回石沿。守渡修士收起原本要递来的护符，将通往井底的石阶让给你。进入沉井后，前两合灵元初运伤害 +${6 * unit}、承伤 −${6 * unit}；渡边旧图还标着晴川药庄、雪线旧门与云外古道，三条路都在听雨旅亭分岔。你照着渡夫的指点，将方位抄入随身路图。` : "");
       return;
     case "inherit":
       q.inheritance = a.technique;
       grantTechnique(s, a.technique);
       s.growth.training[a.technique] = 2;
-      q.last = `${{ spring: "长春续脉", blade: "剑经分流", breath: "归元定枢" }[a.technique]}传承已领悟，对应主修研修至通达。装配它，在筑基挑战使用${{ spring: "守势", blade: "反击", breath: "辨影" }[a.technique]}时额外伤害 +4、承伤 −2。你循着古院铭记走完一遍行功路线，曾经淤在腕脉的灵息顺着指尖散开。门外却响起了催你登记名籍的铜铃。出口执卫是筑基中期，装配传承后可尝试越阶。若要先稳步修至中期，石壁回声中还封着分念诀：探阵取法、研修护神，再亲自试运新法。`;
+      q.last = `${{ spring: "长春续脉", blade: "剑经分流", breath: "归元定枢" }[a.technique]}传承已领悟，对应主修研修至通达。装配它，在筑基挑战使用${{ spring: "守势", blade: "反击", breath: "辨影" }[a.technique]}时额外伤害 +${4 * unit}、承伤 −${2 * unit}。你循着古院铭记走完一遍行功路线，曾经淤在腕脉的灵息顺着指尖散开。门外却响起了催你登记名籍的铜铃。出口执卫是筑基中期，装配传承后可尝试越阶。若要先稳步修至中期，石壁回声中还封着分念诀：探阵取法、研修护神，再亲自试运新法。试运只须装配这一场，过后仍可换回原主修。`;
       return;
     case "sister":
       q.sister = "promised";
@@ -131,7 +133,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       s.herbs -= 2;
       q.aid = true;
       q.last =
-        "你们用灵草 2 配好护脉药，封入行囊。下次筑基挑战每合承伤 −2，开战即用，不可叠加，独战亦有效。结契并远行重逢后，道侣可在协作关口助战。若分别前未用上，药包便留给远行的人。";
+        `你们用灵草 2 配好护脉药，封入行囊。下次筑基挑战每合承伤 −${2 * unit}，开战即用，不可叠加，独战亦有效。结契并远行重逢后，道侣可在协作关口助战。若分别前未用上，药包便留给远行的人。`;
       return;
     case "depart":
       q.last = departureReceipt(s);

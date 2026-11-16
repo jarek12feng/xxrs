@@ -135,7 +135,9 @@ export function settlePreparation(s: State, a: PreparationAction) {
     p[route] = 1;
     q.last =
       route === "medicine"
-        ? "你与许照岚备好护身药。下一程要穿过兽径采药，再独自护药归来。"
+        ? q.gates
+          ? "第二程仍走药谷。泉口新有青蟒盘踞，你备好护身药，先沿旧路辨清泉眼，再独自应下守泉的阻拦。"
+          : "你与许照岚备好护身药。下一程要穿过兽径采药，再独自护药归来。"
         : route === "sect"
           ? "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
           : "你花灵石 4 整备行装。外围石阵有两处缺口，先选辨阵绕行或强破。";
@@ -175,12 +177,37 @@ export function settlePreparation(s: State, a: PreparationAction) {
 export function preparationEnemy(s: State) {
   const q=s.qiJourney;
   const route=q.trial ?? 'medicine';
+  // The second visit to the valley is guarded by the spring python, whose
+  // reflection opening differs from the marten's three pounces.
+  const medicine = q.gates
+    ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/qi-people-beasts/spring-python.webp',trait:'守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:['discern','guard','strike','guard'] as Move[],tells:['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
+    : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'护药而非追猎：正确化解三次扑袭，便能保住药篓并驱走灵貂。也可直接击退。',pattern:['discern','guard','strike'] as Move[],tells:['草梢左右晃动，灵貂的真身藏在下风处。','灵貂跃向药篓，前爪即将抓下。','灵貂落地未稳，露出侧腹。']};
   const definitions={
-    medicine:{name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'护药而非追猎：正确化解三次扑袭，便能保住药篓并驱走灵貂。也可直接击退。',pattern:['discern','guard','strike'] as Move[],tells:['草梢左右晃动，灵貂的真身藏在下风处。','灵貂跃向药篓，前爪即将抓下。','灵貂落地未稳，露出侧腹。']},
+    medicine,
     sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客绕过你扑向药车，须护住车辕。','树后有人影晃动，辨清哪处是真正拦截。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},
     wander:{name:'古阵铜卫',identity:'outer-bronze-guard',kind:'傀儡',image:'/art/characters/golem.webp',trait:'破阵目标：正确辨影三次，拆除三个枢点；也可击碎铜卫使阵势停转。',pattern:['discern','guard','discern','strike'] as Move[],tells:['左侧阵线闪过假光，真枢点藏在铜臂下。','铜卫举臂横扫。','脚下阵线重新接合，可辨出另一处枢点。','铜甲张开散热，露出内核。']},
   };
   return {...definitions[route],hp:q.gates?90:60,attack:q.gates?16:13,realm:0 as const,stage:q.gates?2:1};
+}
+/** Trial count stays in one place so quotes and settlement cannot drift. */
+export function qiTrialTarget(s: State) {
+  return s.qiJourney.trial === 'sect' ? 4 : 3;
+}
+/** The objective reads differently once the valley guardian is no longer the marten. */
+export function qiTrialObjective(s: State) {
+  const q = s.qiJourney;
+  return q.trial === 'sect'
+    ? '药车通过'
+    : q.trial === 'medicine'
+      ? q.gates
+        ? '辨明泉眼'
+        : '药篓护持'
+      : '拆解枢点';
+}
+export function preparationTrialStep(s: State, route: PreparationRoute) {
+  return route === 'medicine' && s.qiJourney.gates > 0
+    ? '辨泉实战'
+    : preparationRoutes[route].steps[2];
 }
 export function completePreparation(s: State) {
   const q = s.qiJourney,

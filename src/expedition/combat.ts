@@ -1,4 +1,6 @@
 import type { CombatArt } from "../combat";
+import { combatText } from "../combat/format";
+import { activeCombatScale } from "../combat/scale";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
@@ -35,13 +37,14 @@ export function moveHint(s: State, move: Move) {
         : p.note || (p.correct ? "看准来招，应对得当" : "未破来招，权衡攻守"))
     );
   }
+  const unit = activeCombatScale(s);
   if (
     s.conclave?.method !== "still" &&
     s.outerSea?.method !== "clear" &&
     s.journey.main === "blade" &&
     move === "strike"
   )
-    return "抢攻：伤害 +8；未击倒时承伤 +2";
+    return combatText("抢攻：伤害 +8；未击倒时承伤 +2", unit);
   if (
     s.conclave?.method !== "still" &&
     s.outerSea?.method !== "clear" &&
@@ -49,7 +52,7 @@ export function moveHint(s: State, move: Move) {
     move === "guard"
   )
     return s.herbs > 0
-      ? "回春：收势伤害 −2；存活时耗灵草 1、恢复最多 7 气势"
+      ? combatText("回春：收势伤害 −2；存活时耗灵草 1、恢复最多 7 气势", unit)
       : "灵草不足，本次使用普通守势，不扣材料";
   if (
     s.conclave?.method !== "still" &&
@@ -57,8 +60,11 @@ export function moveHint(s: State, move: Move) {
     s.journey.main === "breath" &&
     move === "discern"
   )
-    return s.expedition.cleared === 2
-      ? "破核：伤害 +7，承伤 −2"
-      : "辨影：伤害 +2，承伤 −2";
+    return combatText(
+      s.expedition.cleared === 2
+        ? "破核：伤害 +7，承伤 −2"
+        : "辨影：伤害 +2，承伤 −2",
+      unit,
+    );
   return "";
 }

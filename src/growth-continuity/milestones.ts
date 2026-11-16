@@ -1,4 +1,6 @@
 import type { State } from "../world";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 import type { ActionReceipt } from "../action-feedback";
 import { controlCosts, getEquipment, type EquipmentId } from "../equipment";
 import { reforgeEffect } from "../item-growth/rules";
@@ -76,7 +78,7 @@ export function equipmentMilestone(before: State, after: State) {
       return milestone(
         id,
         "重铸已成",
-        reforgeEffect[id],
+        combatText(reforgeEffect[id], combatUnit(after.realm)),
         "原器纹仍保留。下一场交锋可按主器特点选择反击、守势或辨影，不必重打已通的旧关。",
       );
   for (const [key, id] of [

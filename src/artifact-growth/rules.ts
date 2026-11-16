@@ -1,4 +1,5 @@
 import { startRealmBattle } from "../combat";
+import { combatText } from "../combat/format";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
@@ -316,4 +317,12 @@ export function validArtifactState(s: State) {
   )
     return false;
   return true;
+}
+
+/** Artifact bonuses are authored in realm-0 units; show them in settled units. */
+export function artifactUsageText(unit: number) {
+  return combatText(
+    "潮纹剑占御器10：基础伤害+3；守势或辨影后正确反击伤害+10、承伤+2，连攻不触发。镇潮印续炼后正确守势承伤−3；定神珠续炼后正确辨影承伤−3。均须出战。",
+    unit,
+  );
 }

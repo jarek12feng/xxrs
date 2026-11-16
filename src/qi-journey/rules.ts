@@ -23,6 +23,7 @@ import {
   settlePreparation,
   preparationReady,
   preparationEnemy,
+  qiTrialTarget,
   completePreparation,
   preparationRoutes,
   qiRoutePower,
@@ -341,7 +342,7 @@ export function runQiJourney(
     s.herbs = turn.remainingHerbs;
     q.last = `${qiEnemy(s)!.name}气势 −${damage}。`;
     if(q.trial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
-    const objective=q.trial && q.trialProgress>=(q.trial==="sect"?4:3);
+    const objective=q.trial && q.trialProgress>=qiTrialTarget(s);
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
       // Read the starting vigor before any branch clears the route or the duel.
       const marginMax = qiPower(s).hp;

@@ -1,4 +1,6 @@
 import type { State } from "../world";
+import { combatText } from "../combat/format";
+import { combatUnit } from "../combat/scale";
 import type { Move } from "../combat";
 
 /** The deer reacts to the previous exchange. No hidden roll or separate progression flag. */
@@ -76,17 +78,18 @@ export function snowAdjustment(s: State, move: Move) {
 export function snowFieldNotes(s: State) {
   const q = s.foundationJourney;
   const practice = snowPractice(s);
+  const unit = combatUnit(s.realm);
   return {
     observation: q.won.includes("deer")
       ? "鹿群退到雪脊，采髓点的寒气渐渐散开。寒髓晶仍须处理，取得主材并不等于已经突破。"
       : "鹿群总把霜角转向靠近的人，寒气在正面结壳；侧面的旧蹄印却会在冲过后露出来。采髓点被它们护在身后。",
     connection:
       practice === "public"
-        ? "已亲习旧门辨痕：换入辨影时分清新旧蹄印，伤害+3、承伤−2。"
+        ? combatText("已亲习旧门辨痕：换入辨影时分清新旧蹄印，伤害+3、承伤−2。", unit)
         : practice === "protect"
-          ? "已亲试备用引绳：采髓交锋前两合承伤−3。"
+          ? combatText("已亲试备用引绳：采髓交锋前两合承伤−3。", unit)
           : practice === "repair"
-            ? "已试架新留引：守势后的反击伤害+4。"
+            ? combatText("已试架新留引：守势后的反击伤害+4。", unit)
             : q.sides.snow.step === 3
               ? "旧门的事已有决定。季衡和温蘅仍在整理留引，你可以参与后续实践；也可以凭自己的功法继续采髓。"
               : "旧门的断绳与封门令还留在山下。季衡和温蘅各自记得一段往事；他们仍在旧门试绳、辨痕，琢磨如何带人走出风雪。",
