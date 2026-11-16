@@ -13,6 +13,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npx vitest run tests/desktop-media.test.ts tests/desktop-paths.test.ts --testTimeout=10000 --hookTimeout=10000
       - run: npm test
       - run: npm run test:desktop
       - run: node tools/test-desktop-media.cjs
