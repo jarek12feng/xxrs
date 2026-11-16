@@ -109,6 +109,7 @@ const shownActions = computed(() =>
           </figure>
           <figure>
             <img
+              class="ye-zhao-portrait"
               src="/art/secret-pact/ye-zhao-dialogue.webp"
               alt="叶照，重契约与退路的阵修"
               loading="lazy"
@@ -127,7 +128,7 @@ const shownActions = computed(() =>
             alt="照玄玉简"
             loading="lazy"
           />
-          已得照玄护脉法：筑基交锋中，守势后接识阵，伤害 +6、承伤 −3。
+          已得照玄护脉法：筑基交锋中，{{ view.manualEffect }}
         </p>
       </template>
       <template
@@ -251,7 +252,11 @@ const shownActions = computed(() =>
   }
 }
 
+.ye-zhao-portrait { transform: scaleX(-1); }
+
 .secret-pact {
+  height: 100%;
+  min-height: 0;
   margin: 0;
   padding: 0;
   line-height: 1.7;

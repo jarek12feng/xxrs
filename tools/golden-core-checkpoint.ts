@@ -6,9 +6,10 @@ import { dispatch, validState, type State } from "../src/core";
 import { goldenQuote, type GoldenAction } from "../src/golden-core/rules";
 export function condensationCheckpoint(
   main: "spring" | "blade" | "breath" = "spring",
+  gender: "male" | "female" = "male",
 ) {
   const p = journeyPlayer(
-    journeyCheckpoint("male", true, main === "blade" ? "sword" : "wood", main),
+    journeyCheckpoint(gender, true, main === "blade" ? "sword" : "wood", main),
   );
   p.fight("culmination");
   p.cultivate(600);

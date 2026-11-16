@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import { foundationCompanionArt } from "./companion-art";
 import { reunionCompanionPresent } from "./presence";
 import { companionSpeech } from "./companion-speech";
@@ -8,7 +9,7 @@ import { awaitingFerryConversation, maleMainline } from "./heroine";
 import { opponentRealmName } from "../realm-pressure";
 import type { State } from "../world";
 import type { JourneyAction, BattleId, Destination, Side } from "./state";
-import { victoryCultivation, challenges, rankIds, sideChoices } from "./content";
+import { victoryCultivation, challenges, rankIds, sideChoices, rankPrizeStep } from "./content";
 import { aftermathScene } from "./aftermath";
 import { ferryScene, sideScene, homeScene } from "./narrative";
 import { journeyActionError } from "./progression";
@@ -26,8 +27,9 @@ export function foundationBoard(s: State) {
     next = rankIds[count];
   return {
     title: rankNames[count]!,
+    entryCost: challenges[next ?? rankIds[0]!].cost,
     next: next
-      ? `下一场：${challenges[next].foe}。${journeyActionError(s, { kind: "battle", battle: next }) || "可以挑战；行前一月，灵石 4。"}`
+      ? `下一场：${challenges[next].foe}。${journeyActionError(s, { kind: "battle", battle: next }) || `可以挑战；行前一月，灵石 ${challenges[next].cost}。`}`
       : "已夺得听松本届筑基组魁首。金丹组另设于诸宗会。",
     rows: rankIds.map((id, i) => ({
       id,
@@ -35,7 +37,7 @@ export function foundationBoard(s: State) {
       rank: rankNames[i + 1],
       won: q.board.wins.includes(id),
       current: i === count,
-      prize: challenges[id].prize + (i + 1) * 4,
+      prize: challenges[id].prize + (i + 1) * rankPrizeStep,
       cultivationReward: Math.max(0, Math.min(victoryCultivation, foundationCap(s) - q.cultivation)),
       extra: i === 2 ? "回春散 2 瓶" : i === 4 ? "清心丹 2 瓶" : "",
       turns: q.board.best[id],
@@ -58,7 +60,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
   if (mode === "journey") {
     if(q.board.wins.length>=3 && !q.growth.rankGift) {
       add("榜单前八择一：护脉丹 2 瓶",{kind:"rankGift",reward:"medicine"});
-      add("榜单前八择一：灵石 16、灵草 4",{kind:"rankGift",reward:"supplies"});
+      add(`榜单前八择一：灵石 ${growthQuote(s,{kind:"rankGift",reward:"supplies"}).settlement.reward.stones}、灵草 4`,{kind:"rankGift",reward:"supplies"});
     }
     if(maleMainline(s)) {
       const h=q.heroine;
@@ -92,10 +94,11 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(!p.prepared) {
         const supply = growthQuote(s, {kind:"routePrepare",route,method:"supplies"});
         add(`${info.name}：自备护脉丹 ${supply.ward}、灵草 ${supply.herbs}、灵石 ${supply.stones} · ${supply.months}月`,{kind:"routePrepare",route,method:"supplies"});
-        add(`${info.name}：租用阵具并购补给 · 灵石 ${route === "estate" ? 32 : 30}、一月`,{kind:"routePrepare",route,method:"service"});
+        const service = growthQuote(s, {kind:"routePrepare",route,method:"service"});
+        add(`${info.name}：租用阵具并购补给 · 灵石 ${service.stones}、${service.months}月`,{kind:"routePrepare",route,method:"service"});
         if(route === "snow") {
-          add("灵器隔寒 · 已装配二阶灵器，灵石 2、一月；省下药物",{kind:"routePrepare",route,method:"relic"});
-          add("行功御寒 · 已装配通达主修，灵石 2、六月；省下药物",{kind:"routePrepare",route,method:"training"});
+          add(`灵器隔寒 · 已装配二阶灵器，灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"relic"}).stones}、一月；省下药物`,{kind:"routePrepare",route,method:"relic"});
+          add(`行功御寒 · 已装配通达主修，灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"training"}).stones}、六月；省下药物`,{kind:"routePrepare",route,method:"training"});
         }
       } else if(!p.choice) {
         add(info.careful,{kind:"routeChoose",route,choice:"careful"});
@@ -106,14 +109,15 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         const self = growthQuote(s, {kind:"routeProcess",route,method:"self"});
         const saving = route === "snow" ? packingMaterialSaving(s.estateLife) : 0;
         add(`自行处理${info.material} · 灵草 ${self.herbs}、灵石 ${self.stones}、两月${saving ? ` · 分层封药省草${saving}` : ""}`,{kind:"routeProcess",route,method:"self"});
-        add(`请当地修士处理${info.material} · 灵石 28、一月`,{kind:"routeProcess",route,method:"service"});
+        const service = growthQuote(s, {kind:"routeProcess",route,method:"service"});
+        add(`请当地修士处理${info.material} · 灵石 ${service.stones}、${service.months}月`,{kind:"routeProcess",route,method:"service"});
         add(`借师门丹房处理${info.material} · 贡献 ${s.recognition.innerMonth !== null ? 6 : 8}、一月`,{kind:"routeProcess",route,method:"sect"});
-      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? "交灵草 2，领取药材订单报酬" : "交接行路记录，灵石 +12"}、一月`,{kind:"routeRevisit",route});
+      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? "交灵草 2，领取药材订单报酬" : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
     }
     if(q.cultivation>=400 && !hasSteady(q)) {
       if(q.growth.steadyStudy === "none") {
-        if(q.location === "estate")add("岑霁行功疗程 · 灵石 18、灵草 2、一月，之后亲自调息",{kind:"steadyStudy",method:"medicine"});
-        if(q.location === "frontier")add("独立研习稳脉 · 灵石 4、三月，之后亲自调息",{kind:"steadyStudy",method:"practice"});
+        if(q.location === "estate")add(`岑霁行功疗程 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"medicine"}).stones}、灵草 2、一月，之后亲自调息`,{kind:"steadyStudy",method:"medicine"});
+        if(q.location === "frontier")add(`独立研习稳脉 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"practice"}).stones}、三月，之后亲自调息`,{kind:"steadyStudy",method:"practice"});
       } else fight("steady");
     }
   }
@@ -207,7 +211,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     if (q.rescue === 2 && q.won.includes("frontier") && !q.heroine.supplied)
       add("稳绳送入补给 · 灵草 2、一月",{kind:"supply"});
     if (q.rescue === 2 && q.won.includes("frontier") && q.heroine.supplied)
-      add("向程砚学稳脉 · 后续筑基挑战减伤 2", { kind: "mentor" });
+      add(`向程砚学稳脉 · 后续筑基挑战减伤 ${2 * activeCombatScale(s)}`, { kind: "mentor" });
     if (q.rescue === 3) fight("rescue");
     if (hasSteady(q) && !q.condensation)
       add("贯通周天 · 换招增伤减伤，准备圆满试炼", { kind: "finish" });
@@ -320,12 +324,16 @@ export function journeyPresentation(s: State, relationship = false) {
     speaker=q.heroine.meeting === "none" ? "青嶂勘路人" : "苏婉宁";
     portrait=q.reunion ? "shentinglan-reunion" : "shentinglan-growth";
     if(q.heroine.meeting === "none" && !s.adventure.road.surveyed)body="一位女修正在校对青嶂路图。她指向山门：云栈旅亭还缺一份青嶂归路的实测。没有可靠归路，石梁勘测的队伍便难以往返。";
-    else if(q.heroine.meeting === "none")body="你正要踏上青嶂石梁，崖下有人敲了两下尺杆：左边那块是空的。女修收紧绳索，请你稳住上面的石梁，她来测落脚处。";
+    else if(q.heroine.meeting === "none")body="女修把尺绳放在路图上，指给你看青嶂石梁左侧的裂隙。她已探过梁底，还缺一个人从上方稳住落脚的石块，才能量出背粮人可走的路。";
     else if(q.growth.refined && q.heroine.map === "none")body="苏婉宁带回试印图，药舍住户却指着图上的井口与果树，问她能否不公开住处。她停下刻刀，和你重新商量：保留干道，由药工引路；或撤下刻样，另探一条替代路。";
     else if(!q.epilogue && q.reunion && !q.heroine.expedition)body="苏婉宁带回独立测完的图，修正了曾轻信的旧里程。闻岑小队邀她复核古道深处，临行前，她想与你再试一遍备用路标。";
   }
   if (!relationship && q.location === "home" && maleMainline(s) && q.heroine.map !== "none" && !q.reunion && q.whereabouts === "home")
-    body = "交好的路图已收进筒中，案上只留着一份副本。苏婉宁把尺绳卷好，留出地方，等你商量各自远行时怎样互通消息。";
+    body = q.contact === "none"
+      ? "交好的路图已收进筒中，案上只留着一份副本。苏婉宁把尺绳卷好，留出地方，等你商量各自远行时怎样互通消息。"
+      : q.contact === "letters"
+        ? "交好的路图已收进筒中。苏婉宁将药队收信的落脚处抄在纸上，折好递给你，又把自己的那份收进行囊。联络已有着落，只待临行道别。"
+        : "交好的路图已收进筒中。苏婉宁把旅亭留信的记号画在副本边角，与你各留一份。联络已有着落，只待临行道别。";
   if (!relationship && reunionCompanionPresent(s)) {
     speaker = "苏婉宁"; portrait = "shentinglan-reunion";
     body = "苏婉宁已带着复测的路图回来，尺绳搁在桌边。见你进门，她挪开图筒，给你的行囊腾出一块地方。";
@@ -335,16 +343,29 @@ export function journeyPresentation(s: State, relationship = false) {
     body="苏婉宁将尺绳系在井口，俯身试了试水位。她看向你：“你想从这座沉井里找到什么？”等你说过来意，她便留在渡边核对水位、看守退路。";
   }
   if(!relationship && q.location === "estate" && q.growth.routes.estate.prepared) {
-    speaker="岑霁";portrait="";body=routeInfo.estate.intro+"岑霁将药性逐条记在册上：“庄里的家事容后再谈。药心性烈，先辨清药性，莫伤了经脉。”";
+    speaker="岑霁";portrait="";
+    body=q.growth.routes.estate.processed
+      ? "药心的烈性已经化开，你收功时，腕脉间的灵元比先前凝实。岑霁合上药册，伸手探了探你的腕脉，确认没有余下的燥气。"
+      : q.won.includes("salamander")
+        ? "玄鳞螈已经退入水道，取出的养元药心放在药案上。岑霁将辅草分开：“这份药心性烈，不能直接服下。先把药性调匀，再引入经脉。”"
+        : routeInfo.estate.intro+"岑霁将药性逐条记在册上：“庄里的家事容后再谈。药心性烈，先辨清药性，莫伤了经脉。”";
   }
   return {
     image: `/art/foundation-journey/${image}.webp`,
     speaker,
-    speech: !speaker ? undefined : speaker === '苏婉宁'
+    speech: !speaker ? undefined : speaker === '青嶂勘路人'
+      ? s.adventure.road.surveyed
+        ? '这道裂隙，图上没画。梁底我去看过，左边几块石头是空的。你若愿意帮我稳住梁面，我下去再量一遍。'
+        : '你走过青嶂关么？我这张图缺了回程的落脚处。先去旅亭核一核路簿，别让背粮的人照着旧图踏空。'
+      : speaker === '苏婉宁'
       ? companionSpeech(s)
       : speaker === '尹照川' ? '先坐下来吧。灯讯与归路的事，我们一件件商量。'
-      : speaker === '岑霁' ? '药心性烈，先辨清药性，莫伤了经脉。'
-      : speaker === '阙明棠' ? '庄里的事还没理清。你来问药，还是愿意听听事情的原委？'
+      : speaker === '岑霁' ? (q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。' : '药心性烈，先辨清药性，莫伤了经脉。')
+      : speaker === '阙明棠' ? (q.sides.estate.step === 0
+        ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
+        : q.sides.estate.step === 1
+          ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
+          : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。')
       : speaker === '郁晚舟' ? '伤者还在休养。有什么想问的，坐下说吧。'
       : speaker === '程砚' ? (q.rescue >= 4 ? '大家都已安顿。接下来，走你自己的路。' : '内侧还有灯号。先稳住归绳，再商议怎样接应。')
       : speaker === '陶泊' ? '古道深处消息未明，先把补给与退路备好。' : undefined,

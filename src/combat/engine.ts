@@ -168,7 +168,7 @@ export function previewAction({
     healing: Math.max(0, Math.round(healing * unit)),
     herbs: activeArt ? activeArt.herbs : healing > 0 ? 1 : 0,
     art: art?.id,
-    note: unit === 1 ? note : note.replace(/([+−])\s*(\d+)(?![\d%])/g, (_all, sign: string, amount: string) => `${sign}${Number(amount) * unit}`),
+    note: unit === 1 ? note : note.replace(/([+−-])\s*(\d+)(?![\d%])/g, (_all, sign: string, amount: string) => `${sign}${Number(amount) * unit}`),
     effects,
   };
 }

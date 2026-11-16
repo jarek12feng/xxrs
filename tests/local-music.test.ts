@@ -196,3 +196,25 @@ it("plays nascent breakthrough once, then resumes a looping scene", async () => 
   expect(audios[1].loop).toBe(true);
   player.dispose();
 });
+
+it('loading and resumed tracks begin their fade only after play resolves',async()=>{
+ const {player,audios,pending}=setup(true);
+ player.settings(true,.5);player.unlock();pending.shift()!();await Promise.resolve();
+ await vi.advanceTimersByTimeAsync(4000);
+ player.scene('vista');
+ await vi.advanceTimersByTimeAsync(4000);
+ expect(audios[0].volume).toBeCloseTo(.5,2);
+ expect(audios[1].volume).toBe(0);
+ pending.shift()!();await Promise.resolve();
+ expect(audios[1].volume).toBe(0);
+ await vi.advanceTimersByTimeAsync(80);
+ expect(audios[1].volume).toBeLessThan(.1);
+ expect(audios[0].volume+audios[1].volume).toBeLessThanOrEqual(.501);
+ player.hidden(true);player.hidden(false);
+ await vi.advanceTimersByTimeAsync(4000);
+ expect(audios[1].volume).toBe(0);
+ pending.shift()!();await Promise.resolve();
+ await vi.advanceTimersByTimeAsync(40);
+ expect(audios[1].volume).toBeLessThan(.05);
+ player.dispose();
+});

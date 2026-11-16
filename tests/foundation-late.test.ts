@@ -46,7 +46,7 @@ it("five consecutive ranks settle actual rewards once, keep separate old results
       healing = start.growth.medicines.healing,
       clarity = start.growth.medicines.clarity;
     p.fight(id);
-    expect(p.state.stones - start.stones).toBe(10 + (i + 1) * 4 - 4);
+    expect(p.state.stones - start.stones).toBe(120 + (i + 1) * 40 - 40);
     expect(p.state.growth.medicines.healing - healing).toBe(i === 2 ? 2 : 0);
     expect(p.state.growth.medicines.clarity - clarity).toBe(i === 4 ? 2 : 0);
     expect(p.state.foundationJourney.board.best[id]).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ it("five consecutive ranks settle actual rewards once, keep separate old results
     })!;
     expect(receipt.title).toContain(foundationBoard(p.state).title);
     expect(receipt.spotlight).toBe(true);
-    expect(receipt.notes.join("")).toContain(`首胜灵石 +${10 + (i + 1) * 4}`);
+    expect(receipt.notes.join("")).toContain(`首胜灵石 +${120 + (i + 1) * 40}`);
     expect(receipt.next).toContain(
       i === 4 ? "金丹组另设于诸宗会" : challenges[rankIds[i + 1]!].foe,
     );
@@ -123,7 +123,7 @@ it("active challenge locks all other commands, can reload and retreat without in
   const before = p.state;
   p.act({ kind: "battle", battle: "rank1" });
   expect(p.state.month).toBe(before.month + 1);
-  expect(p.state.stones).toBe(before.stones - 4);
+  expect(p.state.stones).toBe(before.stones - 40);
   const s = migrateSave(JSON.parse(JSON.stringify(p.state)));
   const commands: Intent[] = [
     { type: "advance", activity: "cultivate", months: 1 },
@@ -140,7 +140,7 @@ it("active challenge locks all other commands, can reload and retreat without in
     expect(dispatch(s, { ...c, id: "blocked" })).toBe(s);
   p.act({ kind: "withdraw" });
   expect(p.state.injury).toBe(before.injury);
-  expect(p.state.stones).toBe(before.stones - 4);
+  expect(p.state.stones).toBe(before.stones - 40);
   expect(p.state.foundationJourney.board.wins).toEqual([]);
 });
 it("cultivation raises challenge power and stops at 600 without charging extra months", () => {
@@ -371,4 +371,20 @@ it("foundation board keeps the adult entry rule and rejects an array used as the
   const s = journeyCheckpoint();
   s.foundationJourney.board.best = [] as never;
   expect(validState(s)).toBe(false);
+});
+
+it("foundation supplies charge forty stones atomically and reject an unfunded departure", () => {
+  const initial = journeyCheckpoint();
+  initial.stones = 39;
+  const p = journeyPlayer(initial);
+  const before = structuredClone(p.state);
+  p.act({ kind: "battle", battle: "rank1" });
+  expect(p.state).toEqual(before);
+  initial.stones = 40;
+  const funded = journeyPlayer(initial);
+  funded.act({ kind: "battle", battle: "rank1" });
+  expect(funded.state.stones).toBe(0);
+  expect(funded.state.month).toBe(initial.month + 1);
+  expect(funded.state.foundationJourney.duel?.id).toBe("rank1");
+  expect(migrateSave(JSON.parse(JSON.stringify(funded.state)))).toEqual(funded.state);
 });

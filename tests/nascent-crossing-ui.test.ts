@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, expect, it } from "vitest";
 import { createApp, h, nextTick, shallowRef, type App } from "vue";
-import { dispatch, migrateSave, type State, type Intent } from "../src/core";
+import { dispatch, migrateSave, actionError, type State, type Intent } from "../src/core";
+import { journeySound } from "../src/journey-sound";
 import NascentPanel from "../src/nascent-soul/NascentPanel.vue";
 import { nascentCrossingCheckpoint } from "../tools/nascent-crossing-checkpoint";
 let initial: State, app: App;
@@ -46,25 +47,35 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   await click("赴古渡潮隙");
   const hero = document.querySelector<HTMLImageElement>(".after-hero")!;
   expect(hero.style.transform).toBe("scaleX(-1)");
+  expect(hero.src).toContain("nascent-idle.webp");
   const month = s.value.month;
   await click("主潮 ·");
   await click("集中护住主潮");
   expect(s.value.month).toBe(month);
   expect(document.querySelector(".main-ward")).toBeTruthy();
+  expect(document.querySelector(".crew-reply")?.textContent).toContain("主潮已低");
+  expect(document.querySelector<HTMLImageElement>(".after-hero")!.src).toContain("nascent-guard.webp");
   expect(document.querySelector(".shore-ward")).toBeNull();
   await click("引舟越过主潮");
   expect(document.querySelector(".at-eddy")).toBeTruthy();
   expect(document.querySelector(".shore-marker")).toBeNull();
+  const beforeRelease = s.value;
   await click("收势等候");
+  expect(journeySound(beforeRelease, s.value, { type: "nascentSoul", action: { kind: "crossing", move: "release" } })).toBe("rest");
   s.value = migrateSave(JSON.parse(JSON.stringify(s.value)));
   await nextTick();
   expect(document.querySelector(".at-eddy")).toBeTruthy();
   expect(document.querySelector(".main-ward")).toBeNull();
+  expect(document.querySelector<HTMLImageElement>(".after-hero")!.src).toContain("nascent-idle.webp");
   await click("侧岸 ·");
   await click("将护持转到侧岸");
   expect(document.querySelector(".shore-ward")).toBeTruthy();
+  expect(document.body.textContent).toContain("侧岸回流已被护持分开");
   await click("引舟靠岸");
   expect(s.value.nascentSoul.ability).toBe("done");
+  expect(document.querySelector(".crew-reply")?.textContent).toContain("先系牢舟");
+  expect(actionError(s.value, "cultivate")).toContain("元婴后续修行尚未开放");
+  expect(document.querySelector<HTMLImageElement>(".after-hero")!.src).toContain("nascent-idle.webp");
   expect(document.querySelector(".shore-marker")).toBeTruthy();
   expect(document.querySelector(".survey-chart")).toBeTruthy();
   expect(document.querySelector(".crossed")).toBeTruthy();
@@ -92,4 +103,17 @@ it("镇潮印使主潮保持平稳，护持移向侧岸后可连续引航；观�
   await click("连续引航两段");
   expect(s.value.nascentSoul.ability).toBe("done");
   expect(document.querySelector(".fixed-seal")).toBeNull();
+});
+
+it('礼庭交谈将背景压低信号传出，关闭或卸载恢复',async()=>{
+ const game=structuredClone(initial), events:boolean[]=[];
+ game.nascentSoul.emerged=true;game.nascentSoul.ability='none';game.nascentSoul.celebration='formal';game.nascentSoul.guests=['澄渊宗轮值使者'];
+ app=createApp({render:()=>h(NascentPanel,{game,busy:false,onConversation:(active:boolean)=>events.push(active)})});
+ app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
+ const talk=document.querySelector<HTMLButtonElement>('[aria-label="与澄渊宗轮值使者交谈"]')!;
+ expect(talk).toBeTruthy();talk.click();await nextTick();
+ expect(events.at(-1)).toBe(true);
+ await click('回到现场');expect(events.at(-1)).toBe(false);
+ talk.click();await nextTick();expect(events.at(-1)).toBe(true);
+ app.unmount();expect(events.at(-1)).toBe(false);
 });

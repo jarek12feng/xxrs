@@ -786,9 +786,10 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       s.stones -= 8;
       for (let i = 0; i < 6; i++) if (!month(s)) break;
       if (s.status === "alive") {
+        const previousFoundation = s.foundation, previousQi = s.qi;
         s.foundation = Math.min(24, s.foundation + 6);
         s.qi = Math.min(MAX_QI, s.qi + 12);
-        record(s, "闭关六个月：根基 +6、修为 +12。世间约期仍在流逝。");
+        record(s, `闭关六个月：根基 +${s.foundation - previousFoundation}、修为 +${s.qi - previousQi}。世间约期仍在流逝。`);
         if (s.story.stage === "waiting" && s.month >= s.story.deadline) missed(s);
         maybeFinish(s);
         hooks(s);

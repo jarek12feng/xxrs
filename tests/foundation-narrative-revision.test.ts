@@ -248,9 +248,15 @@ describe("broken stele and ordinary foundation scenes", () => {
       expect(s.secretPact.pursuit).toBe("notified");
       expect(pactQuote(s, "witness").error).toBeTruthy();
       arrivePactSite(s, "brokenStele");
+      if (choice === "seize") {
+        s.stones = 239;
+        expect(pactQuote(s, "witness").error).toContain("灵石");
+        expect(act(s, "witness")).toBe(s);
+        s.stones = 240;
+      }
       const stones = s.stones;
       s = act(s, "witness");
-      expect(s.stones).toBe(stones - (choice === "seize" ? 24 : 0));
+      expect(s.stones).toBe(stones - (choice === "seize" ? 240 : 0));
       expect(s.secretPact.manual).toBe(true);
       expect(s.secretPact.settled).toBe(true);
       valid(s);

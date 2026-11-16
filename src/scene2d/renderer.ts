@@ -5,8 +5,8 @@ import { actorAppearance, type CharacterId } from "../presentation/art";
 import type { Adventure } from "../adventure";
 import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
-import { planWalk } from "./navigation";
-import { approachPoint, groundScale, coveredArtworkPoint } from "./stage-geometry";
+import { planWalkWithin, sceneWalkArea } from "./navigation";
+import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
 interface StageState { prepared: boolean; rescued: boolean; method?: Adventure["method"] }
 export interface StageConfig {
   method?: Adventure["method"];
@@ -63,6 +63,7 @@ export function mountStage(
     prepared: config.prepared ?? false,
     rescued: config.rescued ?? false,
   };
+  let floor = sceneWalkArea(config.sceneKey ?? "");
   const position = { x: width * (config.entry?.x ?? 35) / 100, y: height * (config.entry?.y ?? 84) / 100 };
   const people = new Map<string,Phaser.GameObjects.Image>();
   let environment: ReturnType<typeof observeActionEnvironment> | undefined;
@@ -172,8 +173,12 @@ export function mountStage(
         );
         // The red-rope trail enters along the central stone path, not the left cliff.
         // Keep the foot attached to the painted road when cover crops a narrow viewport.
-        if (config.sceneKey === "forest" && !config.entry) {
-          Object.assign(position, coveredArtworkPoint(width, height, backdrop.width, backdrop.height, {x:56,y:84}));
+        if (config.sceneKey === "forest" && floor) {
+          floor = coveredWalkArea(width, height, backdrop.width, backdrop.height, floor);
+          if (!config.entry) Object.assign(position, coveredArtworkPoint(width, height, backdrop.width, backdrop.height, {x:56,y:84}));
+          const anchor = { x: position.x / width * 100, y: position.y / height * 100 };
+          const safe = planWalkWithin(floor, anchor, anchor)[0];
+          if (safe) Object.assign(position, { x: safe.x / 100 * width, y: safe.y / 100 * height });
         }
       }
       this.add
@@ -298,7 +303,7 @@ export function mountStage(
   function walkTo(x: number, y: number, faceX?: number) {
     if (destroyed || document.hidden) return;
     performance?.skip();
-    const route = planWalk(config.sceneKey ?? '', {x:position.x / width * 100,y:position.y / height * 100}, {x,y});
+    const route = floor ? planWalkWithin(floor, {x:position.x / width * 100,y:position.y / height * 100}, {x,y}) : [];
     if (!route.length) return;
     const points = route.map(p => ({x:p.x / 100 * width,y:p.y / 100 * height}));
     // The route planner may project the current point back onto the reviewed floor.

@@ -99,3 +99,12 @@ it('keeps four realm identities distinct and seated legacy female fallback', () 
   expect(new Set([0,1,2,3].map(realm => heroArt('male', realm))).size).toBe(4);
   expect(characterArt('hero-female', 'awaken')).toBe(characterArt('hero-female', 'meditate'));
 });
+
+it('faces the female standing, attack and fallback poses toward the opponent', async () => {
+ const {actorAppearance}=await import('../src/presentation/art');
+ for(const pose of ['idle','attack','guard','hurt'] as const){
+  expect(actorAppearance('hero-female',pose,1).flipX).toBe(true);
+  expect(actorAppearance('hero-female',pose,-1).flipX).toBe(false);
+ }
+ expect(actorAppearance('hero-female','meditate',1).flipX).toBe(false);
+});

@@ -15,7 +15,7 @@ it("replays 60 public-command routes with finite costs and single rewards", () =
     expect(row).toMatchObject({
       cleared: 3,
       adventureMonths: 3,
-      netStones: 38,
+      netStones: 110,
       injury: 0,
     });
 });
@@ -168,4 +168,30 @@ it("resets checkpoints on reincarnation and preserves them through everyday prep
   p.send({ type: "retire" });
   p.send({ type: "next", path: "wood", inheritance: "none" });
   expect(p.state.expedition).toEqual(freshExpedition());
+});
+
+it('筑基守阵按敌人境界结算血量伤害和补给，旧进行中战斗保持原尺度', () => {
+  const p = expeditionSession();
+  p.prepare();
+  p.send({ type: 'expedition', action: 'accept' });
+  p.send({ type: 'expedition', action: 'enter' });
+  expect(p.state.expedition.duel!.maxEnemy).toBe(34);
+  p.fight();
+  p.send({ type: 'expedition', action: 'studyArray' });
+  const before = structuredClone(p.state);
+  p.send({ type: 'expedition', action: 'enter' });
+  expect(p.state.stones).toBe(before.stones - 40);
+  expect(p.state.expedition.duel).toMatchObject({ enemy: 640, maxEnemy: 640, enemyScale: 10, combatScale: 10 });
+  const active = structuredClone(p.state);
+  expect(migrateSave(active)).toEqual(active);
+  p.send({ type: 'expedition', action: 'discern' });
+  expect(p.state.expedition.duel).not.toBeNull();
+  expect(p.state.expedition.duel!.enemy).toBeLessThan(640);
+  expect(p.state.expedition.duel!.hp).toBeLessThan(active.expedition.duel!.hp);
+  expect(validState(p.state)).toBe(true);
+  const old = structuredClone(active);
+  Object.assign(old.expedition.duel!, { enemy: 64, maxEnemy: 64, enemyScale: 1 });
+  expect(migrateSave(old)).toEqual(old);
+  expect(dispatch(before, { type: 'expedition', action: 'enter', id: 'same-start' }))
+    .toEqual(dispatch(before, { type: 'expedition', action: 'enter', id: 'same-start' }));
 });

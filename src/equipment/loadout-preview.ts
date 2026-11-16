@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import type { EquipmentContext } from "./context";
 import { previewEquipment, type EquipmentChange } from "./operations";
 import { evaluateEquipment } from "./effects";
@@ -9,7 +10,8 @@ export function loadoutPreview(
 ): string {
   const preview = previewEquipment(s, [change]);
   if (preview.error) return "";
-  const delta = (n: number) => `${n >= 0 ? "+" : ""}${n}`;
+  const unit = activeCombatScale(s);
+  const delta = (n: number) => `${n >= 0 ? "+" : ""}${n * unit}`;
   const turns = (["strike", "guard", "discern"] as const).map((move, i) => {
     const context = { kind: "turn" as const, move, correct: true };
     const before = evaluateEquipment(s, context);

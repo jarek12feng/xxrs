@@ -455,7 +455,7 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   expect(result).toContain("未入榜 → 第三十");
   expect(result).toContain("周雁回");
   const saved = vi.mocked(save).mock.calls.at(-1)![0];
-  expect(saved.stones).toBe(before + 14);
+  expect(saved.stones).toBe(before + 160);
   expect(saved.foundationJourney.board.wins).toEqual(["rank1"]);
   await click("知晓结果");
   expect(text()).toContain("听松试剑榜 · 筑基组");
@@ -463,7 +463,7 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   await click("金丹组");
   expect(text()).toContain("金丹组另设于诸宗会");
   await click("筑基组");
-  expect(text()).toContain("首胜灵石 +14");
+  expect(text()).toContain("首胜灵石 +160");
   expect(text()).toContain("已获胜");
   expect(save).toHaveBeenCalledTimes(1);
 });

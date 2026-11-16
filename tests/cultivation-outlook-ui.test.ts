@@ -183,3 +183,17 @@ it('opts into departure planning, updates forecast and sends only the reserved m
     expect(s).toEqual(before);
   } finally { app.unmount(); }
 });
+
+it('explains an opening contest interruption and how to resume cultivation without entering it', () => {
+  const s = createGame('内比出关', 'wood', 42);
+  s.realm = 1; s.limit = 2400;
+  s.sectContest.stage = 'invited'; s.sectContest.reminded = true; s.sectContest.starts = s.month;
+  const host = document.createElement('div');
+  const app = createApp(CultivationOutlook, { game: s, automatic: true }); app.mount(host);
+  try {
+    expect(host.querySelector<HTMLButtonElement>('.retreat-start')?.disabled).toBe(true);
+    expect(host.textContent).toContain('内比传来开场消息');
+    expect(host.textContent).toContain('当前冒险 → 宗门邀约');
+    expect(host.textContent).toContain('暂不参加，即可继续修行');
+  } finally { app.unmount(); }
+});

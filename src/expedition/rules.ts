@@ -109,7 +109,7 @@ export function runExpedition(
         if (a === "healArray") s.herbs -= 4;
         complete(s);
       } else {
-        q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, 0) };
+        q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
         q.last = e.story;
       }
     }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ContestWorld from "./ContestWorld.vue";
 import { formatStones } from "../economy";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -30,8 +31,11 @@ const options = computed(() =>
   })),
 );
 const err = (a: ContestAction) => contestError(props.game, a);
-const send = (action: ContestAction) =>
+const lastMove = ref<Move>();
+const send = (action: ContestAction) => {
+  lastMove.value = action.kind === "move" ? action.move : undefined;
   emit("act", { type: "sectContest", action });
+};
 const years = computed(() =>
   Math.floor(
     (props.game.age + Math.max(0, t.value.starts - props.game.month)) / 12,
@@ -59,7 +63,7 @@ const hotspots = computed(() => [
 <template>
   <section v-if="visible" class="contest-scene" aria-label="同门的邀约与内比">
     <NarrativeStage
-      image="/art/sect-contest/tingsong.webp"
+      image="/art/sect-contest/tingsong-empty-v1.webp"
       title="松间石台 · 同门内比"
       :goal="
         t.stage === 'finished'
@@ -75,6 +79,7 @@ const hotspots = computed(() => [
       @select="active = $event"
       @close="active = ''"
     >
+      <template #world><ContestWorld :game="game" :last-move="lastMove" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>
@@ -105,7 +110,7 @@ const hotspots = computed(() => [
           {{ Math.max(0, t.starts - game.month) }} 月后 · 会期一年
         </p>
         <p>
-          一胜得灵石 24、护脉丹
+          一胜得灵石 240、护脉丹
           1；两胜固定授结丹主药凝露芝心；三胜另选凝丹灵地或一次护持。各档只授一次，另有成绩补给。主药也可在筑基后期的凝露药圃取得，不必夺魁；长闭关到开场时会停下。
         </p>
         <button

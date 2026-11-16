@@ -12,7 +12,9 @@ export function companionSpeech(s: State): string {
   if (q.reunion)
     return q.heroine.expedition
       ? "备用路标已核过。若遇险，我会照约留下记号，你也别冒进。"
-      : "你走的那段路如何？我的旧图有几处量错了，正好摊开比一比。";
+      : q.cultivation >= 400
+        ? "出关了？闻岑约我再探古道，我正理行装。过来认认这套路标，往后接应时用得上。"
+        : "你走的那段路如何？我的旧图有几处量错了，正好摊开比一比。";
   if (q.heroine.map !== "none")
     return q.contact === "none"
       ? "图已交妥。这回各自出门，留封信在何处才不至错过？"

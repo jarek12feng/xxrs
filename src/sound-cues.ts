@@ -1,5 +1,9 @@
 // Synthesized accents share the existing mute, effect volume and voice lifecycle.
 export const soundCues = {
+  "routine-cultivate": { notes: [146.83, 220], wave: "sine", duration: .55, spacing: .08 },
+  "minor-gather": { notes: [146.83, 220], wave: "sine", duration: .9, spacing: .12 },
+  "minor-break": { notes: [293.66, 440, 587.33], wave: "sine", duration: 1.1, spacing: .08 },
+  "minor-settle": { notes: [659.25, 880], wave: "sine", duration: .23, spacing: .04 },
   failure: { notes: [293.66, 220], wave: "sine", duration: 0.8, spacing: 0.18 },
   death: { notes: [146.83, 110], wave: "sine", duration: 2, spacing: 0.5 },
   rebirth: {

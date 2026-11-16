@@ -1,5 +1,5 @@
 import type { State } from '../world';
-import type { Move } from '../combat';
+import { activeCombatScale, type Move } from '../combat';
 export interface BattleEffort { moves:Record<Move,number>; herbs:number }
 export interface Victory extends BattleEffort { kind:'contest'|'vault';index:number;turns:number }
 export const freshEffort=():BattleEffort=>({moves:{guard:0,strike:0,discern:0},herbs:0});
@@ -28,6 +28,6 @@ export function conclaveLessons(s:State){
  const assault=gu && victoryStyle(gu)==='assault';
  const reading=(gu && victoryStyle(gu)==='reading') || (ji && victoryStyle(ji)==='reading');
  return {shelterHp:steady?4:0,currentDamage:assault?2:0,herbsSaved:reading?1:0,
-  gu:gu?`顾沧遥记得你${victoryStyle(gu)==='steady'?'守住石台的耐心，教你借背潮岩壁稳住气机；走背潮石道时起始气势再 +4':victoryStyle(gu)==='assault'?'主动抢攻的打法，与你拆解迎潮发力；走主流时反击伤害再 +2':'辨印拆招的办法，将你的观察交给叶问苓校正潮图；每层行装少耗灵草 1'}。`:'',
+  gu:gu?`顾沧遥记得你${victoryStyle(gu)==='steady'?`守住石台的耐心，教你借背潮岩壁稳住气机；走背潮石道时起始气势再 +${4 * activeCombatScale(s)}`:victoryStyle(gu)==='assault'?`主动抢攻的打法，与你拆解迎潮发力；走主流时反击伤害再 +${2 * activeCombatScale(s)}`:'辨印拆招的办法，将你的观察交给叶问苓校正潮图；每层行装少耗灵草 1'}。`:'',
   ye:reading?'叶问苓把你斗法中辨清虚实的记录补入潮图，避开一处扰神岔流；每层行装少耗灵草 1，不叠加。':ji?'叶问苓翻看你与纪闻霜的交锋记录，提醒你按自己的气势与补给选择潮路。':'',};
 }

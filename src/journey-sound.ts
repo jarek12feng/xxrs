@@ -1,3 +1,4 @@
+import { currentOffice } from './recognition/rules';
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
 
@@ -8,7 +9,12 @@ export function journeySound(
   intent: Intent,
 ): SoundCue | null {
   if (before === after) return null;
+  if(before.wayfaring.swordFlight!==after.wayfaring.swordFlight && after.wayfaring.swordFlight!=='none')return 'upgrade';
   switch (intent.type) {
+    case 'recognition':
+      if((before.recognition.innerMonth===null && after.recognition.innerMonth!==null) || currentOffice(after)>currentOffice(before))return 'promotion';
+      break;
+
     case "qiJourney": {
       const oldWork = before.qiJourney.cultivation,
         newWork = after.qiJourney.cultivation;
@@ -225,6 +231,8 @@ export function journeySound(
       const a = before.nascentSoul,
         b = after.nascentSoul;
       if (b.failures > a.failures) return "failure";
+      if (a.office !== 'accepted' && b.office === 'accepted') return 'promotion';
+      if (a.thunder.method !== b.thunder.method && b.thunder.method !== 'none') return 'upgrade';
       if (
         (b.trialWon && !a.trialWon) ||
         (b.thunder.cleared && !a.thunder.cleared) ||
@@ -239,6 +247,9 @@ export function journeySound(
       )
         return "vow";
       if (b.emerged && !a.emerged) return "promotion";
+      if (b.celebration !== a.celebration)
+        return b.celebration === 'formal' || b.celebration === 'simple' ? 'reunion' : 'study';
+      if (b.ability === 'surveyed' && a.ability === 'none') return 'discern';
       if (
         intent.action.kind === "thunderMove" &&
         b.thunder.last?.serial !== a.thunder.last?.serial &&
@@ -258,7 +269,7 @@ export function journeySound(
               ? "discern"
               : "guard";
       if (intent.action.kind === "crossing" && b.last !== a.last)
-        return intent.action.move === "advance" ? "boat-step" : "guard";
+        return intent.action.move === "advance" ? "boat-step" : intent.action.move === "release" ? "rest" : "guard";
       if (intent.action.kind === "step" && b.last !== a.last)
         return "cultivate";
       if (

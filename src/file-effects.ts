@@ -1,11 +1,17 @@
 import { audioUrl } from "./foundation-audio";
 import type { SoundCue } from "./sound-cues";
 
+export interface EffectOptions { channel?: string; gain?: number }
+export const effectGain = (options: EffectOptions = {}) => Number.isFinite(options.gain) ? Math.max(0, Math.min(1, options.gain!)) : 1;
+
 // Bounded, gesture-gated file voices. Never reads game state or delays saving.
 export function createFileEffects(
   factory: (url: string) => HTMLAudioElement = (url) => new Audio(url),
 ) {
   const voices = new Set<HTMLAudioElement>();
+  const kinds = new WeakMap<HTMLAudioElement, SoundCue>();
+  const channels = new WeakMap<HTMLAudioElement, string>();
+  const gains = new WeakMap<HTMLAudioElement, number>();
   let enabled = false,
     unlocked = false,
     hidden = false,
@@ -30,7 +36,7 @@ export function createFileEffects(
       enabled = on;
       volume = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
       if (!active()) stop();
-      else for (const audio of voices) audio.volume = volume;
+      else for (const audio of voices) audio.volume = volume * (gains.get(audio) ?? 1);
     },
     unlock() {
       unlocked = true;
@@ -39,14 +45,19 @@ export function createFileEffects(
       hidden = value;
       if (hidden) stop();
     },
-    cue(kind: SoundCue) {
+    cue(kind: SoundCue, options: EffectOptions = {}) {
       if (!active()) return;
+      // A scene action replaces the previous action in its lane, even across cue types.
+      if (options.channel) for (const audio of voices) if (channels.get(audio) === options.channel) remove(audio);
       if (voices.size >= 6) remove(voices.values().next().value!);
       try {
         const audio = factory(audioUrl(kind));
-        audio.volume = volume;
+        audio.volume = volume * effectGain(options);
+        gains.set(audio, effectGain(options));
+        if (options.channel) channels.set(audio, options.channel);
         audio.preload = "auto";
         voices.add(audio);
+        kinds.set(audio, kind);
         audio.onended = audio.onerror = () => remove(audio);
         void audio
           .play()
@@ -57,6 +68,12 @@ export function createFileEffects(
       } catch {
         /* Missing audio must not interrupt the game. */
       }
+    },
+    stopChannel(channel: string) {
+      for (const audio of voices) if (channels.get(audio) === channel) remove(audio);
+    },
+    stopCue(kind: SoundCue) {
+      for (const audio of voices) if (kinds.get(audio) === kind) remove(audio);
     },
     dispose() {
       disposed = true;

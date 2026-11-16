@@ -123,3 +123,14 @@ it("handles a full log ring without recycling old entries", () => {
   expect(r.notes).toHaveLength(4);
   expect(r.notes.join()).not.toContain("旧事");
 });
+
+it('同一季节内的一月劳作不声称一年季节轮回', () => {
+  const s = createGame('季节校验', 'wood', 42);
+  s.month = 9;
+  const intent = {type:'advance', activity:'work', months:1} as const;
+  const after = {...s, month:10, age:s.age+1, stones:s.stones+5};
+  const text = actionReceipt(s, after, intent)!.notes.join('');
+  expect(text).toContain('仍是冬日');
+  expect(text).toContain('实际过去1个月');
+  expect(text).not.toContain('冬去冬来');
+});

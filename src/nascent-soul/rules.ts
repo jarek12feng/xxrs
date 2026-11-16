@@ -7,7 +7,7 @@ import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturn
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
 import { applyThunderTurn, startThunder, thunderMethodNames } from "./thunder";
-import type { Move } from "../combat";
+import { combatUnit, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
 import { nascentState } from "./state";
@@ -554,7 +554,7 @@ export function runNascent(
       n.thunder.method = a.method;
       n.thunder.practiced = false;
       record(
-        `一年推演与试运后，你研成${thunderMethodNames[a.method]}。${a.method === "continuity" ? "把旧有主修接续到元婴行功，渡劫破雷伤害增加8。" : "以清静守神调和身神，渡劫护体增加6。"}此法有元婴长养的完整行功依据，须到近岸石台引雷验法，不能只持有玉简便叩关。`,
+        `一年推演与试运后，你研成${thunderMethodNames[a.method]}。${a.method === "continuity" ? `把旧有主修接续到元婴行功，渡劫破雷伤害增加${8 * combatUnit(s.realm)}。` : `以清静守神调和身神，渡劫护体增加${6 * combatUnit(s.realm)}。`}此法有元婴长养的完整行功依据，须到近岸石台引雷验法，不能只持有玉简便叩关。`,
       );
       break;
     case "practiceThunder":
@@ -746,8 +746,8 @@ export function runNascent(
       n.protection = a.choice;
       record(
         a.choice === "array"
-          ? "你布好外护阵，将突变导往废弃泄流道。渡劫护体增加3，护持不依赖伴侣在场。"
-          : "合作道友轮值守住外围，使你能多保留18气势迎雷；不代渡，也不要求恋爱或宗籍。",
+          ? `你布好外护阵，将突变导往废弃泄流道。渡劫护体增加${3 * combatUnit(s.realm)}，护持不依赖伴侣在场。`
+          : `合作道友轮值守住外围，使你能多保留${18 * combatUnit(s.realm)}气势迎雷；不代渡，也不要求恋爱或宗籍。`,
       );
       break;
     case "strategy":

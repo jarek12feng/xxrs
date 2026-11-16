@@ -1,4 +1,6 @@
 import type { State } from '../core';
+import { growthPower } from '../growth-feedback';
+import type { SoundCue } from '../sound-cues';
 
 /** Snapshot only presentation facts; never retain a mutable game draft. */
 export function thunderMoment(game: State) {
@@ -7,7 +9,7 @@ export function thunderMoment(game: State) {
     kind: t.battle?.kind, wave: t.battle?.wave ?? 0,
     serial: t.last?.serial ?? 0, outcome: t.last?.outcome,
     cleared: t.cleared, alive: game.status === 'alive',
-    hero: game.social.gender, realm: game.realm,
+    hero: game.social.gender, realm: game.realm, power: growthPower(game), limit: game.limit,
   };
 }
 export type ThunderMoment = ReturnType<typeof thunderMoment>;
@@ -34,4 +36,18 @@ export function thunderSequence(before: ThunderMoment, after: ThunderMoment): Th
     ? [{stage:'mind',title:'第二重 · 紫电照神',text:'青霆散去，紫电在云中分出明暗雷影。凝神看清眼前雷兆。',durationMs:2000}]
     : [{stage:'unity',title:'第三重 · 合劫归一',text:'四方雷脉向中央合拢，台上只余你与未尽的雷势。',durationMs:2400}];
   return [];
+}
+
+/** Actual saved before/after values; never infer rewards from a realm label. */
+export function thunderGrowth(before: ThunderMoment, after: ThunderMoment) {
+  if (before.cleared || !after.cleared || !after.alive || after.realm <= before.realm) return [];
+  return [
+    {label:'下场交锋气势', before:before.power.hp, after:after.power.hp},
+    {label:'基础伤害', before:before.power.damage, after:after.power.damage},
+    {label:'基础减伤', before:before.power.armor, after:after.power.armor},
+    {label:'寿元上限（年）', before:before.limit/12, after:after.limit/12},
+  ].filter(row=>row.before!==row.after);
+}
+export function thunderBeatSound(stage: ThunderBeat['stage']): SoundCue | undefined {
+  return ({gather:'cultivate',body:'strike',mind:'discern',unity:'guard',dawn:'nascent-breakthrough'} as Partial<Record<ThunderBeat['stage'],SoundCue>>)[stage];
 }

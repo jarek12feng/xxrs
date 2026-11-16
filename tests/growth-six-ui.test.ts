@@ -9,10 +9,12 @@ import type { State } from "../src/core";
 vi.mock("../src/audio", async (original) => ({
   ...(await original<typeof import("../src/audio")>()),
   createSoundscape: () => ({
-    cue: vi.fn(),
+    cue: vi.fn(), stopCue: vi.fn(),
     settings: vi.fn(),
     scene: vi.fn(),
     hidden: vi.fn(),
+    duck: vi.fn(),
+    stopChannel: vi.fn(),
     dispose: vi.fn(),
     unlock: vi.fn(async () => true),
   }),
@@ -70,6 +72,11 @@ it("stops at full qi, links to the actual breakthrough preview and resumes no hi
   const calls = vi.mocked(save).mock.calls.length;
   await vi.advanceTimersByTimeAsync(2400);
   expect(vi.mocked(save).mock.calls.length).toBe(calls);
+  expect(document.querySelector('.advancement-heading')?.textContent).toContain('炼气圆满');
+  button('跳过演出').click(); await flush();
+  // The full-qi advancement now presents a receipt before returning to preparation.
+  button("收功起身").click();
+  await flush();
   button("查看突破把握").click();
   await flush();
   expect(document.querySelector('[aria-label="突破操作区"]')).not.toBeNull();

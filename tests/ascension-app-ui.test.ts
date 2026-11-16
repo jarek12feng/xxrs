@@ -11,10 +11,12 @@ import {
 } from "../src/core";
 import { load, save } from "../src/save";
 const audio = vi.hoisted(() => ({
-  cue: vi.fn(),
+  cue: vi.fn(), stopCue: vi.fn(),
   settings: vi.fn(),
   scene: vi.fn(),
   hidden: vi.fn(),
+    duck: vi.fn(),
+    stopChannel: vi.fn(),
   dispose: vi.fn(),
   unlock: vi.fn(async () => true),
 }));
@@ -93,4 +95,16 @@ it('行功读档尊重标题页、拦截后台快捷键，保存失败可见并�
  vi.mocked(save).mockResolvedValue();
  method.click();await flush();
  expect(document.querySelector('.ascension-overlay h2')?.textContent).toContain('稳住经脉');
+});
+
+import thunderLast from '../docs/promotion-save-play-20261116/thunder-last.json';
+import {migrateSave} from '../src/core';
+it('正式末雷胜利交由凝婴演出，不叠加提前报喜的通用回执',async()=>{
+ vi.mocked(load).mockResolvedValue({state:migrateSave(thunderLast)!,recovered:false});
+ app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
+ button('继续游戏').click();await flush();
+ button('破开雷脉').click();await flush();
+ expect(vi.mocked(save).mock.calls.at(-1)?.[0].realm).toBe(3);
+ expect(document.querySelector('.receipt-dock')).toBeNull();
+ expect(document.querySelector('.feedback-layer')).toBeNull();
 });

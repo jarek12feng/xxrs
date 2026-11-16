@@ -86,3 +86,22 @@ it("实际养伤在保存后展示调息动作和真实伤势变化", async () =
   expect(document.querySelector(".practice-beat")?.textContent).toContain("平复气血");
   expect(save).toHaveBeenCalledTimes(1);
 });
+
+it("自动闭关跨小境界后暂停并展示晋升，演出不额外结算", async () => {
+  app.unmount(); document.body.innerHTML = "";
+  const loaded = await vi.mocked(load)();
+  const state = structuredClone(loaded!.state!);
+  state.foundationJourney.cultivation = 199;
+  state.foundationJourney.won.push('application');
+  state.cultivationRemainder = 239;
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  app = createApp(App).use(createPinia()); app.mount(document.body.appendChild(document.createElement('div')));
+  await flush(); await click('继续游戏'); await click('洞府修行'); await click('蒲团 · 打坐修行');
+  await click('自动行动'); await vi.advanceTimersByTimeAsync(850); await flush();
+  expect(document.querySelector('.advancement-heading')?.textContent).toContain('筑基前期');
+  expect(save).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(5000); await flush();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('.advancement-heading')?.textContent).toContain('筑基中期');
+  expect(document.querySelector('.action-feedback.playing')).toBeNull();
+});

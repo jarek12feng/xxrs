@@ -2,7 +2,7 @@
 import OccasionScene from "../presentation/OccasionScene.vue";
 import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
-import type { CombatArt } from "../combat";
+import { combatUnit, type CombatArt } from "../combat";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
 import SceneResponse from "../SceneResponse.vue";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
@@ -40,6 +40,7 @@ const props = defineProps<{
   busy: boolean;
   entryObject?: string;
 }>();
+const unit = computed(() => combatUnit(props.game.realm));
 const championOpen=ref(false);
 const championTalk=computed(()=>championConversation(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
@@ -112,12 +113,12 @@ const choices = computed(() => {
             style: "none",
           });
         if (t.preparation !== "ward")
-          add("随顾沧遥演练守势 · 本程护体 +3，辨后守势承伤再 −5", {
+          add(`随顾沧遥演练守势 · 本程护体 +${3 * unit.value}，辨后守势承伤再 −${5 * unit.value}`, {
             kind: "training",
             style: "ward",
           });
         if (t.preparation !== "insight")
-          add("与叶问苓推演潮阵 · 本程辨影伤害 +6，辨后反击再 +8", {
+          add(`与叶问苓推演潮阵 · 本程辨影伤害 +${6 * unit.value}，辨后反击再 +${8 * unit.value}`, {
             kind: "training",
             style: "insight",
           });
@@ -128,12 +129,12 @@ const choices = computed(() => {
           );
         if (t.wins >= 2) {
           if (t.route === "none") {
-            add(`背潮石道 · 六月入境，气势 +${16 + lessons.value.shelterHp}`, {
+            add(`背潮石道 · 六月入境，气势 +${(16 + lessons.value.shelterHp) * unit.value}`, {
               kind: "route",
               route: "shelter",
             });
             add(
-              `循主流抢渡 · 两月入境，反击伤害 +${5 + lessons.value.currentDamage}`,
+              `循主流抢渡 · 两月入境，反击伤害 +${(5 + lessons.value.currentDamage) * unit.value}`,
               {
                 kind: "route",
                 route: "current",
@@ -151,15 +152,15 @@ const choices = computed(() => {
     if(calendar.value.waitMeeting && s.month>= (s.outerSea.notice ?? 0)+600)
       add('候至下届大比 · 消耗同等寿元', {kind:'wait',until:'meeting'});
     if (t.depth && !t.attuned)
-      add("温养定神珠 · 可出战护体 +5，温养抵御阵压", { kind: "attune" });
+      add(`温养定神珠 · 可出战护体 +${5 * unit.value}，温养抵御阵压`, { kind: "attune" });
     if (t.depth === 2) {
       if (t.method !== "inherit")
-        add("参悟抱元录，承接旧法 · 伤害 +5", {
+        add(`参悟抱元录，承接旧法 · 伤害 +${5 * unit.value}`, {
           kind: "method",
           method: "inherit",
         });
       if (t.method !== "still")
-        add("转修抱元守神法 · 护体 +6，暂收旧法招式", {
+        add(`转修抱元守神法 · 护体 +${6 * unit.value}，暂收旧法招式`, {
           kind: "method",
           method: "still",
         });
@@ -426,7 +427,7 @@ watch(stageKey, () => {
           : "石台旁，各宗来客正在商议入境之约。"
       }}
     </p>
-    <section v-if="selected === 'arena' && !c.duel" aria-label="诸宗大比会册">
+    <section v-if="selected === 'arena' && c.location === 'court' && !c.duel" aria-label="诸宗大比会册">
       <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
       <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(c.tournament.edition,c.tournament.wins).name }}。</p>
@@ -480,7 +481,7 @@ watch(stageKey, () => {
     </p>
     <p v-if="selected === 'treasure'">
       定神珠{{
-        c.attuned ? "已温养；出战后护体 +5" : "温养后抵御深处识海阵压"
+        c.attuned ? `已温养；出战后护体 +${5 * unit}` : "温养后抵御深处识海阵压"
       }}。抱元守神法与旧法招式不叠加；旧功法与研修保留。
     </p>
 
@@ -585,7 +586,7 @@ watch(stageKey, () => {
         <summary>凝婴所需与所得用途</summary>
         <p>
           定神珠：{{ c.depth ? "已取得" : "须在归潮外殿争取" }}；{{
-            c.attuned ? "已温养；出战后护体 +5" : "温养后才能抵御深处阵压"
+            c.attuned ? `已温养；出战后护体 +${5 * unit}` : "温养后才能抵御深处阵压"
           }}。
         </p>
         <p>

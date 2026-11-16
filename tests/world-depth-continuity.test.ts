@@ -32,7 +32,7 @@ it("真实取得的镇潮印在闭关前可温养，报价和结算一致，结�
   expect(migrateSave(JSON.parse(JSON.stringify(after)))).toEqual(after);
   const receipt = actionReceipt(seal, after, r.intent)!;
   expect(receipt.title).toBe("镇潮印 · 温养已成");
-  expect(receipt.notes[0]).toContain("尚未出战");
+  expect(receipt.equipment?.benefit).toContain("尚未出战");
   expect(receipt.equipment?.id).toBe("tideSeal");
   expect(receipt.notes.join(" ")).not.toContain("开炉筹备");
   expect(new Set(receipt.notes).size).toBe(receipt.notes.length);

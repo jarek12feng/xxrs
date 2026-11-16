@@ -1,3 +1,4 @@
+import { monthlyGatherIncome } from './preparation-rates';
 import { breakthroughDetails, relics, techniques, type State } from "./world";
 import { cultivationMonth, cultivationMonthlyGain } from "./progression";
 import { readiness, combatStyle } from "./combat/game";
@@ -7,7 +8,7 @@ import { temperInfo } from "./workshop/state";
 
 // Next-battle values, not the HP or damage of an ongoing turn.
 export const growthPower = (s: State) =>
-  s.realm ? foundationPower(s) : readiness(s);
+  s.realm === 1 || s.realm === 2 ? foundationPower(s) : readiness(s);
 export function growthComparison(before: State, after: State, options: { breakthrough?: boolean } = {}): string[] {
   const lines: string[] = [];
   const compare = (name: string, a: number, b: number, unit = "") => {
@@ -41,9 +42,7 @@ export function growthComparison(before: State, after: State, options: { breakth
         pace(after),
       );
   }
-  const gather = (s: State) =>
-    2 + (s.journey.support === "herb" ? 1 + s.growth.training.herb : 0);
-  compare("每月采药灵草", gather(before), gather(after));
+  compare("每月采药灵草", monthlyGatherIncome(before), monthlyGatherIncome(after));
   const a = growthPower(before),
     b = growthPower(after);
   compare("下场交锋初始气势", a.hp, b.hp);
@@ -96,10 +95,10 @@ export function growthComparison(before: State, after: State, options: { breakth
   const oldTemper = equipped(before),
     newTemper = equipped(after);
   if (oldTemper?.name !== newTemper?.name) {
-    if (oldTemper)
-      lines.push(`卸下器纹 · ${oldTemper.name}：不再享有${oldTemper.hint}`);
     if (newTemper)
       lines.push(`生效器纹 · ${newTemper.name}：${newTemper.hint}`);
+    if (oldTemper && oldTemper.name !== "原纹")
+      lines.push(`卸下器纹 · ${oldTemper.name}：不再享有${oldTemper.hint}`);
   }
   if (
     after.adventure.mist.stage !== "dormant" &&

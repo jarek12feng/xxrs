@@ -335,7 +335,7 @@ export function runLizhao(
       l.route = a.route;
       record(
         a.route === "cooperate"
-          ? "你与药船修士约定共同校图，自己的炼丹药份优先封存；余药另议。合作降低行装费用，交锋伤害 +3。"
+          ? `你与药船修士约定共同校图，自己的炼丹药份优先封存；余药另议。合作降低行装费用，交锋伤害 +${3 * activeCombatScale(s)}。`
           : "你自筹勘路，不动他人的药株；自己的取药成果由自己保留，余药可以各取所得。",
       );
       break;
@@ -343,7 +343,7 @@ export function runLizhao(
       l.preparation = a.preparation;
       record(
         a.preparation === "ward"
-          ? "护潮符备妥：每合承伤 −8，积毒仍须辨药排出。"
+          ? `护潮符备妥：每合承伤 −${8 * activeCombatScale(s)}，积毒仍须辨药排出。`
           : "净药囊备妥：每合积毒降低10；护体需靠自身功法与招式。",
       );
       break;
@@ -490,8 +490,8 @@ export function runLizhao(
       l.pursuit = "confront";
       record(
         a.response === "company"
-          ? "港口修士同船作证并掩护退路，交锋承伤 −6。韩砺舟仍截住航道，索要药瓶。"
-          : "你预先辨清回潮礁位，在伏潮湾等候。前两合反制伤害 +14；韩砺舟踏入浅礁才发现你已准备应战。",
+          ? `港口修士同船作证并掩护退路，交锋承伤 −${6 * activeCombatScale(s)}。韩砺舟仍截住航道，索要药瓶。`
+          : `你预先辨清回潮礁位，在伏潮湾等候。前两合反制伤害 +${14 * activeCombatScale(s)}；韩砺舟踏入浅礁才发现你已准备应战。`,
       );
       break;
     case "bypass":

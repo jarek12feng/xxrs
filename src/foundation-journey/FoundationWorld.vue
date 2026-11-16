@@ -28,7 +28,7 @@ const frame=computed(()=>sequence.value ? foundationPerformanceFrames[sequence.v
 const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && ['estate','snow','application','culmination'].includes(id) ? challenges[id].foe : '';});
 const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
-const companionFoot=computed(()=>((routeCompanionPresent(props.game) && props.game.foundationJourney.location!=="snow") || (props.game.foundationJourney.location==="frontier" && props.game.foundationJourney.rescue===4)) ? {x:35,y:88} : foundationSpeakerFoot);
+const companionFoot=computed(()=>((routeCompanionPresent(props.game) && props.game.foundationJourney.location!=="snow") || (props.game.foundationJourney.location==="frontier" && props.game.foundationJourney.rescue===4)) ? {x:28,y:88} : foundationSpeakerFoot);
 const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion));
 const propArt=computed(()=> {
   const key=frame.value?.prop;
@@ -59,7 +59,7 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
     <WalkingActor class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
-    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%'}" :src="companionArt" :alt="game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
+    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%',transform:`translateX(-50%) scaleX(${position.x < companionFoot.x ? -1 : 1})`}" :src="companionArt" :alt="game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
     <div v-if="sequence && frame?.prop" class="performance-prop" :style="{left:(position.x+8)+'%'}" :class="[`prop-${frame?.prop}`,`phase-${index}`]" aria-hidden="true">
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>

@@ -1,6 +1,7 @@
 import type { State, Intent } from "../core";
 import { encounters } from "./content";
 import { readiness } from "../combat/game";
+import { monthlyWorkIncome } from "../preparation-rates";
 export function preparationAdvice(
   s: State,
 ): { text: string; label: string; intent: Intent }[] {
@@ -16,7 +17,7 @@ export function preparationAdvice(
   if (s.stones < encounters[q.cleared]!.cost)
     advice.push({
       text: "补给不足；劳作是稳定的恢复途径。",
-      label: "劳作一月 · 灵石 +5",
+      label: `劳作一月 · 灵石 +${monthlyWorkIncome(s)}`,
       intent: { type: "advance", activity: "work", months: 1 },
     });
   if (q.cleared === 1 && s.herbs < 4) {

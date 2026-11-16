@@ -1,3 +1,4 @@
+import type { WalkArea } from "./navigation";
 // Pixel-only layout. No game clock, RNG or persisted state belongs here.
 export function approachPoint(
   width: number,
@@ -31,4 +32,14 @@ export function coveredArtworkPoint(width: number, height: number, imageWidth: n
     x: width / 2 + (point.x / 100 - .5) * imageWidth * scale,
     y: height / 2 + (point.y / 100 - .5) * imageHeight * scale,
   };
+}
+
+/** Apply the backdrop cover transform to the complete floor, not just its entry. */
+export function coveredWalkArea(width: number, height: number, imageWidth: number, imageHeight: number, area: WalkArea): WalkArea {
+  const rect = (r: WalkArea['bounds']) => {
+    const a = coveredArtworkPoint(width, height, imageWidth, imageHeight, { x: r.left, y: r.top });
+    const b = coveredArtworkPoint(width, height, imageWidth, imageHeight, { x: r.right, y: r.bottom });
+    return { left: a.x / width * 100, top: a.y / height * 100, right: b.x / width * 100, bottom: b.y / height * 100 };
+  };
+  return { bounds: rect(area.bounds), obstacles: area.obstacles.map(rect) };
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../core";
@@ -74,7 +75,7 @@ function gainText(
           @click="send(`step:${option.id}` as ShortLoopAction)"
         >
           <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · 垫付 {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template></small></span>
-          <span aria-hidden="true">→</span>
+          <WoodenArrow />
         </button>
       </div>
       <button class="loop-leave" :disabled="busy" @click="send('leave')">

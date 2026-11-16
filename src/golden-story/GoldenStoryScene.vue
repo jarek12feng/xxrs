@@ -109,7 +109,7 @@ const rows = computed(() => {
         action: { kind: "duty", duty: "ward" },
       },
       {
-        label: "我来校图 · 实测耗灵石4",
+        label: "我来校图 · 实测耗灵石400",
         action: { kind: "duty", duty: "survey" },
       },
       { label: "按分工复测一个潮期", action: { kind: "measure" } },

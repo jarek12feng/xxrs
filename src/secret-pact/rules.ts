@@ -1,3 +1,4 @@
+import { pactCompensation, pactManualEffect } from "./values";
 import {
   quoteSettlement,
   settleResources,
@@ -129,7 +130,7 @@ export function pactQuote(s: State, a: PactAction) {
           : "";
     if (p.manual && p.aggressor === "player") {
       herbs = 6;
-      stones = 24;
+      stones = pactCompensation;
     }
   } else if (a === "supplies") {
     error ||= !["exchange", "yield"].includes(p.outcome)
@@ -150,7 +151,7 @@ export function pactQuote(s: State, a: PactAction) {
         ? `需灵石 ${stones}`
         : "";
   const reward: ResourceAmounts =
-    a === "yield" ? { stones: 24 } : a === "supplies" ? { healing: 2 } : {};
+    a === "yield" ? { stones: pactCompensation } : a === "supplies" ? { healing: 2 } : {};
   const settlement = { cost: { herbs, stones }, reward };
   error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
   return { error, herbs, stones, months, settlement };
@@ -206,7 +207,7 @@ export function runPact(
     p.trial = "escape";
     p.hazard = { hp: 100, progress: 0, turn: 0 };
     p.last =
-      "贺崇交出约定的二十四枚灵石，才伸手取简。叶照看着他受法，将这一笔分取记清。贺崇郑重一揖：“你让的是机缘，我记着。”你未得照玄护脉法，保住了一位愿意相助的同道。";
+      "贺崇交出约定的二百四十枚下品灵石，才伸手取简。叶照看着他受法，将这一笔分取记清。贺崇郑重一揖：“你让的是机缘，我记着。”你未得照玄护脉法，保住了一位愿意相助的同道。";
   } else if (a === "insist" || a === "seize") {
     p.stage = "betrayed";
     p.aggressor = a === "insist" ? "rival" : "player";
@@ -231,7 +232,7 @@ export function runPact(
       p.aggressor === "rival"
         ? "叶照寄来旧约副本，贺崇承认自己先动手，答应不再追索。你不欠他玉简，无需赔偿；已得法门保留。"
         : ["won", "seized"].includes(p.outcome)
-          ? "你寄去六株灵草与二十四枚灵石，补偿贺崇另寻治伤之法。他回信应下止争，叶照也记下此约。传承仍归你，旧怨暂了；双方不再追索，也不恢复同行补给。"
+          ? "你寄去六株灵草与二百四十枚下品灵石，补偿贺崇另寻治伤之法。他回信应下止争，叶照也记下此约。传承仍归你，旧怨暂了；双方不再追索，也不恢复同行补给。"
           : "你传信言明不再追索玉简，贺崇也应下互不寻仇。旧怨暂了，双方不再同行。";
   } else if (a === "supplies") {
     p.supplies = true;
@@ -263,7 +264,7 @@ export function resolvePactBattle(s: State, victory: boolean) {
     ? (p.aggressor === "player"
         ? "你击退贺崇，取走照玄玉简。叶照收起阵盘独自离去：“法是你的了，往后不必再来约我。”"
         : "你击落贺崇的剑，夺回玉简。叶照作证，是他先毁约。贺崇收剑离去，此怨尚未了结。") +
-      "照玄护脉法已领悟：守势后接识阵，伤害 +6、承伤 −3。"
+      "照玄护脉法已领悟：" + pactManualEffect(s)
     : "此番未能夺回玉简，你沿退路离府。先前主材与传承仍在；养伤后可追索，也可传信了结旧怨。";
   p.last += completed ? " 先前已完成的逆流历练保留，不必重走通路。" : " 离府逆流尚未稳住，须完成通路实战才计作中期历练。";
   s.foundationJourney.last += " " + p.last;

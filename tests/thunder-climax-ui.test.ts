@@ -79,3 +79,30 @@ it('后台中断末击等待后解除操作锁，回前台与重新挂载均不�
  app.unmount();performing.mockClear();mount();await nextTick();
  expect(document.querySelector('.thunder-climax')).toBeNull();expect(performing).not.toHaveBeenCalledWith(true);
 });
+
+it('云开才播破境重音，起身滚动真实收益，跳过立即停止声音且读档不重播',async()=>{
+ vi.useFakeTimers();
+ const initial=goldenLateCheckpoint() as State;
+ initial.nascentSoul.thunder.battle={kind:'tribulation',wave:2,turn:3,hp:6900,maxHp:14600,enemy:1,effect:''};
+ const state=shallowRef(initial),sound=vi.fn(),stopSound=vi.fn();
+ const mount=()=>{app=createApp({render:()=>h(ThunderClimax,{game:state.value,onSound:sound,onStopSound:stopSound})});app.mount(document.body.appendChild(document.createElement('div')));};
+ mount();const won=structuredClone(initial);won.realm=3;won.limit+=6000;won.nascentSoul.thunder.battle=null;won.nascentSoul.thunder.cleared=true;
+ won.nascentSoul.thunder.last={serial:1,move:'strike',damage:1,incoming:3200,wave:2,outcome:'win'};
+ const saved=JSON.stringify(won);state.value=won;await nextTick();
+ expect(sound.mock.calls.flat()).toEqual(['strike']);
+ expect(document.querySelector('.growth-summary')).toBeNull();
+ await vi.advanceTimersByTimeAsync(2799);expect(sound).toHaveBeenCalledTimes(1);
+ await vi.advanceTimersByTimeAsync(1);expect(sound.mock.calls.flat()).toEqual(['strike','nascent-breakthrough']);
+ await vi.advanceTimersByTimeAsync(2300);await nextTick();
+ expect(document.querySelector('.growth-reward')).toBeTruthy();
+ expect(document.querySelector('.growth-reward')?.textContent).toContain('寿元上限');
+ await vi.advanceTimersByTimeAsync(1100);await nextTick();
+ expect(sound.mock.calls.flat()).toEqual(['strike','nascent-breakthrough','minor-settle']);
+ document.querySelector<HTMLButtonElement>('.climax-skip')!.click();await nextTick();
+ expect(stopSound).toHaveBeenCalledWith('nascent-breakthrough');
+ expect(document.querySelector('.growth-summary')?.textContent).toContain('500 → 1000');
+ expect(JSON.stringify(state.value)).toBe(saved);
+ app.unmount();sound.mockClear();mount();await nextTick();
+ expect(document.querySelector('.growth-summary')).toBeNull();expect(sound).not.toHaveBeenCalled();
+ await vi.advanceTimersByTimeAsync(10000);expect(sound).not.toHaveBeenCalled();
+});

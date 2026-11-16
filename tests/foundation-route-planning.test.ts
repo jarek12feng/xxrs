@@ -1,3 +1,4 @@
+import { journeyOptions } from "../src/foundation-journey/view";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
@@ -95,3 +96,19 @@ it.each(["service", "training"] as const)(
     expect(p.state.foundationJourney.location).toBe("home");
   },
 );
+
+it("取材服务的按钮金额与实际结算报价一致", () => {
+  for (const route of ["estate", "snow", "frontier"] as const) {
+    const s = structuredClone(departure);
+    s.foundationJourney.location = route;
+    s.foundationJourney.cultivation = 200;
+    const p = s.foundationJourney.growth.routes[route];
+    p.prepared = false;
+    const prepare = journeyOptions(s,"journey").find(o => o.action.kind === "routePrepare" && o.action.method === "service")!;
+    expect(prepare.label).toContain(`灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"service"}).stones}、`);
+    p.prepared = true; p.choice = "careful"; p.processed = false;
+    s.foundationJourney.won.push({estate:"salamander",snow:"deer",frontier:"frontier"}[route] as "salamander"|"deer"|"frontier");
+    const process = journeyOptions(s,"journey").find(o => o.action.kind === "routeProcess" && o.action.method === "service")!;
+    expect(process.label).toContain("灵石 280、");
+  }
+});

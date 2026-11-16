@@ -59,6 +59,7 @@ describe("诸宗会与凝婴机缘", () => {
     const before = readiness(s);
     const n = send(s, { kind: "mid" });
     expect(n.conclave.stage).toBe(1);
+    expect(n.conclave.last).toContain('气势 +1200、基础伤害 +500、基础减伤 +300');
     expect(readiness(n).damage - before.damage).toBe(500);
     expect(readiness(n).armor - before.armor).toBe(300);
     for (const field of ["attuned", "manual"] as const) {

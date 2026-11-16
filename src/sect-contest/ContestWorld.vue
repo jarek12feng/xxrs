@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import {computed, shallowRef, watch, onMounted, onBeforeUnmount} from 'vue';
+import type {State} from '../world';
+import type {Move} from '../expedition/content';
+import type {CombatSnapshot} from '../scene2d/combat/sequence';
+import CombatField from '../scene2d/combat/CombatField.vue';
+import CharacterSprite from '../presentation/CharacterSprite.vue';
+import {heroArt} from '../presentation/art';
+import {observeActionEnvironment} from '../presentation/actor-action/environment';
+import {contestFoes} from './content';
+import {contestExchange} from './rules';
+const props=defineProps<{game:State;lastMove?:Move}>();
+const finish=shallowRef<CombatSnapshot|null>(null);
+let timer:ReturnType<typeof setTimeout>|undefined;
+let environment:ReturnType<typeof observeActionEnvironment>|undefined;
+function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;finish.value=null;}
+function live(s:State):CombatSnapshot|null {
+ const d=s.sectContest.duel, f=contestFoes[s.sectContest.results.length];
+ return d&&f?{id:`contest-${s.sectContest.edition}-${s.sectContest.results.length}`,turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:f.name,enemyImage:f.art,effect:d.effect}:null;
+}
+watch(()=>props.game,(now,before)=>{
+ clear();const prev=live(before);
+ if(!prev||now.sectContest.duel||now.sectContest.results.length!==before.sectContest.results.length+1||!props.lastMove||document.hidden||environment?.reduced())return;
+ const p=contestExchange(before,props.lastMove);
+ if(!p)return;
+ const player=Math.max(0,Math.min(before.sectContest.duel!.maxHp??prev.player,prev.player-p.incoming+p.healing));
+ const enemy=Math.max(0,prev.enemy-p.damage);
+ // A surrender is not a landed strike, nor is loading another round.
+ if(enemy>0&&player>0&&before.sectContest.duel!.turn<11)return;
+ finish.value={...prev,turn:prev.turn+1,player,enemy,effect:props.lastMove};
+ timer=setTimeout(clear,960);
+});
+onMounted(()=>{environment=observeActionEnvironment(clear);});
+onBeforeUnmount(()=>{clear();environment?.dispose();});
+const snapshot=computed(()=>live(props.game)??finish.value);
+const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.length,2)]!);
+</script>
+<template>
+ <div class="contest-world" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
+  <CombatField v-if="snapshot" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
+  <template v-else>
+   <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
+   <img class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
+  </template>
+ </div>
+</template>
+<style scoped>
+.contest-world{position:absolute;inset:0 50% 0 0;pointer-events:none;}
+.contest-hero,.contest-opponent{position:absolute;bottom:28%;height:40%;width:30%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 7px #0006);}
+.contest-hero{left:30%;}.contest-opponent{right:0;}
+.on-stage .contest-hero,.on-stage .contest-opponent{bottom:45%;}
+.contest-world :deep(.combat-field){--combat-reach:40px;}
+.contest-world :deep(.combat-skip){top:8%;}
+.contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:45%;height:40%;width:30%;}
+.contest-world :deep(.combat-player){left:30%;}.contest-world :deep(.combat-enemy){right:0;}
+@media(max-width:900px){.contest-world{right:0;}.contest-hero{left:5%;}.contest-opponent{right:5%;}.contest-world :deep(.combat-player){left:5%;}.contest-world :deep(.combat-enemy){right:5%;}.contest-hero,.contest-opponent,.contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:43%;height:29%;}}
+</style>

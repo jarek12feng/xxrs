@@ -38,6 +38,7 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("同门口信");
     expect(host.textContent).toContain("十年");
     expect(host.textContent).toContain("120 月后");
+    expect(host.textContent).toContain("一胜得灵石 240");
     expect(host.textContent).not.toContain("行礼上台");
     await click("下山路");
     await click("暂不参加");
@@ -49,6 +50,9 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     for (let i = 0; i < 3; i++) {
       await click("松间石台");
       await click("行礼上台");
+      expect(host.querySelector(".combat-player")).not.toBeNull();
+      expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe(contestFoes[i]!.name);
+      expect(host.querySelector(".combat-enemy img")?.getAttribute("src")).toBe(contestFoes[i]!.art);
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
       while (state.value.sectContest.duel) {

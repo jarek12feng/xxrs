@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
@@ -397,7 +398,7 @@ const person = computed(() =>
               }}<small v-if="roadError(game, choice.action)">{{
                 roadError(game, choice.action)
               }}</small></span
-            ><span>→</span>
+            ><WoodenArrow />
           </button>
         </div>
         <button
@@ -429,7 +430,7 @@ const person = computed(() =>
                 ? "拆开来信 · 前往雾海"
                 : "继续雾海来信"
             }}
-            →
+            <WoodenArrow />
           </button>
         </section>
         <section
@@ -514,7 +515,7 @@ const person = computed(() =>
               ><small>{{
                 roadError(game, object.action) || object.hint
               }}</small></span
-            ><span aria-hidden="true">→</span>
+            ><WoodenArrow />
           </button>
         </details>
         <details v-if="active === 'objects' && road.discoveries.length" class="road-journal">
@@ -756,7 +757,7 @@ const person = computed(() =>
                 ? "展开山河见闻，寻访回春谷与雾海"
                 : "查看功法、灵器与修行的全貌"
             }}
-            →
+            <WoodenArrow />
           </button>
         </div>
         <p class="adventure-footnote">

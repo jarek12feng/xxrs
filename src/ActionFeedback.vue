@@ -1,28 +1,45 @@
 <script setup lang="ts">
+import AdvancementStage from './presentation/AdvancementStage.vue';
+import { advancementDuration, advancementFrames, advancementSoundBeats } from './presentation/advancement';
 import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import ItemArt from "./presentation/ItemArt.vue";
-import { computed, ref, onMounted, onUnmounted, nextTick } from "vue";
+import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
 const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean }>();
-const emit = defineEmits<{ close: []; inspect: []; equip: [] }>();
+const emit = defineEmits<{ close: []; inspect: []; equip: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
+const activeSounds=new Set<import('./sound-cues').SoundCue>();
+function playSound(cue:import('./sound-cues').SoundCue){activeSounds.add(cue);emit('sound',cue);}
+function stopSounds(){for(const cue of activeSounds)emit('stopSound',cue);activeSounds.clear();}
 const playback=useActorPlayback<number>({onEnd:reason=>{
+ if(reason!=='completed')stopSounds();
  if(reason!=='disposed'&&reason!=='replaced')void nextTick(()=>heading.value?.focus());
 }});
 const playing=computed(()=>playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
-const isRetreat = !!props.receipt.retreat && !props.receipt.milestone;
+const majorCue = props.receipt.milestone?.kind === 'foundation' ? 'breakthrough' : props.receipt.milestone?.kind === 'golden' ? 'golden-breakthrough' : null;
+let majorSoundPlayed = false;
+const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
+const isRetreat = !!props.receipt.retreat && !props.receipt.milestone && !isAdvancement;
 const progress = computed(() => playback.frame.value ?? 1);
-const phase=computed(()=>isRetreat ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
-const duration = isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
+const phase=computed(()=>(isRetreat || isAdvancement) ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
+const duration = isAdvancement ? advancementDuration : isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
   ? props.receipt.process.kind === "talk"
     ? 1200
     : 2700
   : 1400;
 const heading = ref<HTMLElement>();
+let lastSoundBeat = -1;
+watch(playback.frame, value => {
+  if (majorCue && value === 1 && !majorSoundPlayed) { majorSoundPlayed = true; playSound(majorCue); }
+  if (!isAdvancement || value === null) return;
+  advancementSoundBeats.forEach((beat, index) => {
+    if (index > lastSoundBeat && value >= beat.at) { lastSoundBeat = index; playSound(beat.cue); }
+  });
+}, { flush: 'sync' });
 function reveal() { playback.stop(); }
 function escape(e: KeyboardEvent) {
   if (!props.expanded || e.key !== "Escape") return;
@@ -35,11 +52,18 @@ onMounted(() => {
   if (!props.expanded) return;
   heading.value?.focus();
   document.addEventListener("keydown", escape, true);
-  if (isRetreat) playback.play(retreatFrames(props.receipt.retreat!.months));
-  else if(props.receipt.milestone || props.receipt.ritual || props.receipt.process)
+  if (isAdvancement) {
+    playback.play(advancementFrames());
+    if (playback.reduced.value && !document.hidden) playSound('minor-settle');
+  }
+  else if (isRetreat) playback.play(retreatFrames(props.receipt.retreat!.months));
+  else if(props.receipt.milestone || props.receipt.ritual || props.receipt.process) {
     playback.play([0,1,2].map(value=>({value,durationMs:duration/3})));
+    if (majorCue && playback.reduced.value && !document.hidden) playSound('minor-settle');
+  }
 });
 onUnmounted(() => {
+  stopSounds();
   document.removeEventListener("keydown", escape, true);
 });
 const ritualText = {
@@ -74,7 +98,7 @@ const ritualText = {
 
 <template>
   <section
-    :class="['action-feedback', { expanded, playing, cinematic }]"
+    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
     :data-process="receipt.process?.kind"
@@ -86,6 +110,7 @@ const ritualText = {
     aria-live="polite"
   >
     <MilestoneStage v-if="expanded && receipt.milestone" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
+    <AdvancementStage v-else-if="expanded && receipt.advancement" :growth="receipt.advancement" :progress="progress" :playing="playing" />
     <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" />
     <div
       v-else-if="expanded && (receipt.ritual || receipt.process)"
@@ -127,7 +152,7 @@ const ritualText = {
       >
         {{
           playing
-            ? receipt.milestone?.title || receipt.process?.title ||
+            ? (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || receipt.milestone?.title || receipt.process?.title ||
               ritualText[receipt.ritual || "retreat"][0]
             : receipt.title
         }}
@@ -135,7 +160,7 @@ const ritualText = {
       <template v-if="playing">
         <p :key="phase" class="ritual-caption">
           {{
-            receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
+            (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
           }}
         </p>
@@ -146,10 +171,19 @@ const ritualText = {
         <small class="muted">Esc 跳过</small>
       </template>
       <template v-else>
+        <template v-if="isAdvancement">
+          <p class="receipt-next">{{ receipt.advancement?.use }}</p>
+          <details class="advancement-details">
+            <summary>查看本次修行收支<span v-if="receipt.months"> · {{ receipt.months }}个月</span></summary>
+            <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
+          </details>
+          <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
+        </template>
+        <template v-else>
         <p v-if="receipt.milestone" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
           <ItemArt :id="receipt.equipment.id" :size="72" />
-          <strong>{{ receipt.equipment.stage }}</strong>
+          <div><strong>{{ receipt.equipment.stage }}</strong><p v-if="receipt.equipment.benefit" class="equipment-benefit">{{ receipt.equipment.benefit }}</p></div>
         </div>
         <div v-if="receipt.person" class="reply-person">
           <img
@@ -187,13 +221,13 @@ const ritualText = {
           </li>
         </ul>
         <template v-if="expanded"
-          ><p
-            v-for="(note, index) in receipt.notes"
-            :key="index"
-            class="receipt-note"
-          >
-            {{ note }}
-          </p>
+          ><template v-if="receipt.retreat">
+            <p class="receipt-note">{{ receipt.returnImpression || receipt.notes[0] }}</p>
+            <details class="retreat-record"><summary>查看逐月经过（单月记录，不是整段收益）</summary>
+              <p v-for="(note,index) in receipt.notes.slice(1)" :key="index" class="receipt-note">{{ note }}</p>
+            </details>
+          </template>
+          <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
           <p class="receipt-next">{{ receipt.next }}</p>
           <button
             v-if="receipt.techniqueAction"
@@ -219,12 +253,21 @@ const ritualText = {
             收起
           </button></template
         >
+        </template>
       </template>
     </div>
   </section>
 </template>
 
 <style>
+.action-feedback.expanded.advancing{width:min(860px,100%)}
+.advancing .receipt-body{padding:16px 24px}
+.advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}
+.advancing .receipt-body h2{font-size:22px;margin:6px 0 10px}
+.advancing .receipt-next{margin:10px 0}
+.advancing .ritual-caption{min-height:0;letter-spacing:1px}
+.advancing .ritual-track{margin:14px 0}
+
 .action-feedback.expanded.cinematic.playing{position:relative;width:min(1200px,calc(100vw - 40px));height:min(760px,calc(100dvh - 40px));overflow:hidden;border-radius:4px}
 .cinematic.playing .milestone-stage{position:absolute;inset:0;height:100%}
 .cinematic.playing .milestone-stage .traveler{width:22%;height:52%;bottom:25%}
@@ -237,7 +280,6 @@ const ritualText = {
 .cinematic.playing .receipt-body .ritual-caption{margin:8px auto;max-width:760px}
 .cinematic.playing .receipt-body .full{width:auto;min-width:220px;margin:4px auto}
 .cinematic.playing .receipt-body .muted{display:block}
-
 
 .feedback-layer {
   position: fixed;
@@ -673,4 +715,11 @@ const ritualText = {
     transition: none !important;
   }
 }
+</style>
+
+<style scoped>
+.equipment-benefit { margin:8px 0 0;line-height:1.7;color:#f4dfa5;font-size:16px; }
+.earned-equipment {padding:14px;background:#bda16b12;border:1px solid #bda16b66;border-radius:8px;animation:earned-reveal .45s ease-out both}
+@keyframes earned-reveal {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.earned-equipment{animation:none}}
 </style>

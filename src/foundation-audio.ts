@@ -40,6 +40,8 @@ const files = new Set<string>([
   ...foundationAmbience,
 ]);
 export function audioUrl(cue: string) {
+  if (cue === "routine-cultivate") return `${import.meta.env.BASE_URL}audio/routine-v1/${cue}.ogg`;
+  if (["minor-gather", "minor-break", "minor-settle"].includes(cue)) return `${import.meta.env.BASE_URL}audio/minor-advancement-v1/${cue}.ogg`;
   if (["last-lamp", "lost-tide", "silent-thunder"].includes(cue)) return `${import.meta.env.BASE_URL}audio/mortality-v1/${cue}.ogg`;
   if (["nascent-rise", "nascent-breakthrough", "foundation-rise", "golden-rise", "golden-breakthrough", "breakthrough"].includes(cue)) return `${import.meta.env.BASE_URL}audio/breakthrough-v1/${cue}.ogg`;
   return `${import.meta.env.BASE_URL}audio/${files.has(cue) ? "foundation-v2" : "original-v1"}/${cue}.ogg`;

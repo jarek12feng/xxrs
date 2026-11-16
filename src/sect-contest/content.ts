@@ -3,6 +3,7 @@ export const NOTICE_MONTHS = { foundation: 120, golden: 600 } as const;
 export const contestFoes = [
   {
     name: "许砚舟",
+    art: "/art/sect-contest/xu-yanzhou-v1.webp",
     goal: "常替药队守后路，想用这次成绩争取带队远行。",
     hp: 108,
     attack: 18,
@@ -16,6 +17,7 @@ export const contestFoes = [
   },
   {
     name: "温序",
+    art: "/art/sect-contest/wen-xu-v1.webp",
     goal: "钻研持久行功，希望自己的药理也能经得住斗法。",
     hp: 136,
     attack: 20,
@@ -29,6 +31,7 @@ export const contestFoes = [
   },
   {
     name: "沈砺",
+    art: "/art/sect-contest/shen-li-v1.webp",
     goal: "将去山外访剑，临行前想知道自己的快剑还有什么破绽。",
     hp: 150,
     attack: 23,

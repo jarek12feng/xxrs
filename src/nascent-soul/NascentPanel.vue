@@ -22,7 +22,7 @@ import {
   nascentContentBoundary,
 } from "./view";
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; leave: [] }>();
+const emit = defineEmits<{ conversation:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
 const artifactOpen = ref(false);
 const performing = ref(false);
@@ -166,13 +166,13 @@ const sceneImage = computed(() =>
       ></template
     >
     <template #world>
-      <ThunderClimax :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
+      <ThunderClimax @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
       <ThunderWorld
         v-if="thunderScene"
         :game="game"
         @performing="performing = $event"
       />
-      <NascentAfterWorld v-else-if="afterScene" :game="game" />
+      <NascentAfterWorld @conversation="emit('conversation', $event)" v-else-if="afterScene" :game="game" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
       <NascentPracticeWorld v-else :game="game" />
     </template>
     <p

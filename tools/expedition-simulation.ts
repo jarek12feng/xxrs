@@ -121,5 +121,5 @@ export function balanceSample() {
       }
   return rows;
 }
-if (process.argv.includes("--run"))
+if (typeof process !== "undefined" && process.argv.includes("--run"))
   console.log(JSON.stringify(balanceSample(), null, 2));

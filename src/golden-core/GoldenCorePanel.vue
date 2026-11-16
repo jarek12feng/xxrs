@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CondensationWorld from "./CondensationWorld.vue";
 import { materialText } from "../economy/realm";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import SceneResponse from "../SceneResponse.vue";
@@ -59,7 +60,7 @@ const options = computed(() => {
         kind: "route",
         route: "share",
       });
-      add("另寻药床独行 · 石偶更强，首通另得灵石 24、清心丹 1", {
+      add("另寻药床独行 · 石偶更强，首通另得灵石 240、清心丹 1", {
         kind: "route",
         route: "alone",
       });
@@ -101,19 +102,22 @@ const options = computed(() => {
           : "备护脉阵请人守关 · 把握 +15",
         { kind: "guard" },
       );
-    add(`凝丹行功 · 直接叩关把握 ${goldenChance(s)}%，三段行功增10点、每层紊乱减15点（最高100%）`, {
+    add(`凝丹行功 · 行功前基础把握 ${goldenChance(s)}%，三段行功增10点、每层紊乱减15点（最高100%）`, {
       kind: "break",
     });
   }
   return projectInteractions(s, choices, goldenQuote);
 });
-const send = (action: GoldenAction) =>
+const lastMove = ref<"guard" | "discern" | "strike">("guard");
+const send = (action: GoldenAction) => {
+  if (action.kind === "move") lastMove.value = action.move;
   emit(
     "act",
     action.kind === "break"
       ? { type: "ascension", action: "start" }
       : { type: "goldenCore", action },
   );
+};
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
@@ -215,7 +219,7 @@ watch(hotspots, (objects) => {
     @close="selected = ''"
   >
     <template #world
-      ><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
+      ><CondensationWorld v-if="game.realm === 1" :game="game" :last-move="lastMove" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
     <template #status
       ><span v-if="game.realm === 1"

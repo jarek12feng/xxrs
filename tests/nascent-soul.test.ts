@@ -562,3 +562,17 @@ function ceremonyStep(s:State,choice:'discuss'|'witness'|'meal') {
  ] as const)s=act(s,action);
  return act(s,{kind:'ceremony',choice});
 }
+
+it("凝婴续法与护持提示使用金丹战斗单位", () => {
+  let s = complete(fixture());
+  s = act(s, { kind: "discoverMethod" });
+  const labels = nascentInteractions(s).map(row => row.label).join("\n");
+  expect(labels).toContain("破雷+800");
+  expect(labels).toContain("护体+600");
+  expect(labels).toContain("渡劫护体加300");
+  expect(labels).toContain("渡劫气势加1800");
+  s = act(s, { kind: "studyMethod", method: "continuity" });
+  expect(s.nascentSoul.last).toContain("伤害增加800");
+  s = act(s, { kind: "protection", choice: "array" });
+  expect(s.nascentSoul.last).toContain("护体增加300");
+});

@@ -34,13 +34,14 @@ const battle = (
   hp,
   attack,
   cultivation,
-  cost: 4,
-  prize: 10,
+  cost: 40,
+  prize: 120,
   pattern,
   array,
   image,
   purpose,
 });
+export const rankPrizeStep = 40;
 export const victoryCultivation = 16;
 export const challenges: Record<BattleId, Challenge> = {
   pactRival: {...battle(1,"照玄夺简","贺崇",200,28,200,["guard","discern","strike"],"/art/secret-pact/he-chong-combat.webp","贺崇横剑护住玉简。先护住自身，再辨清剑路；可随时撤出，既有主材不失。"),cost:0,prize:0},

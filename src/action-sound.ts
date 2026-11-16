@@ -1,3 +1,4 @@
+import { cultivationStageIndex } from './progression';
 import { journeySound } from "./journey-sound";
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
@@ -13,6 +14,7 @@ export function actionSound(
   if (after.realm > before.realm) return after.realm === 3 ? "nascent-breakthrough" : after.realm >= 2 ? "golden-breakthrough" : "breakthrough";
   if (after.status === "complete" && before.status !== "complete")
     return "closure";
+  if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
   const journey = journeySound(before, after, intent);
   if (journey) return journey;
   if (intent.type === "ascension") {
@@ -119,7 +121,7 @@ export function actionSound(
   if (intent.type === "advance") {
     const routine = {
       gather: "gather",
-      cultivate: "cultivate",
+      cultivate: "routine-cultivate",
       meditate: "meditate",
       study: "study",
       rest: "rest",

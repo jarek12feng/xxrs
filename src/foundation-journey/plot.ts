@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import { grantTechnique } from "../techniques";
 import { maleMainline } from "./heroine";
 import type { State } from "../world";
@@ -187,12 +188,12 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.rescue = 3;
       if(q.growth.steady === "none") q.growth.steady = "mentor";
       q.last =
-        "补给送入后，你再试那股逆流，灵息却在腕间撞作一团。程砚用两指压住你的脉：“你一直想把它推回去。让它过去，再接回来。”你照着沉井的行功路线重试，指尖终于不再发麻。他将外旗换到另一只手，示意你先练熟；内侧的归绳已有回应。学会稳脉：古道后续交锋每合承伤 −2。内层禁制有筑基后期的压迫，备好功法与灵器后可入内接应。";
+        `补给送入后，你再试那股逆流，灵息却在腕间撞作一团。程砚用两指压住你的脉：“你一直想把它推回去。让它过去，再接回来。”你照着沉井的行功路线重试，指尖终于不再发麻。他将外旗换到另一只手，示意你先练熟；内侧的归绳已有回应。学会稳脉：古道后续交锋每合承伤 −${2 * activeCombatScale(s)}。内层禁制有筑基后期的压迫，备好功法与灵器后可入内接应。`;
       return;
     case "finish":
       q.condensation = true;
       q.last =
-        "你将沉井传承与稳脉法接成一个周天，积在经脉间的涩意渐渐消散。程砚撤去半幅护阵旗：“换一口气，别沿着原来的劲硬顶。试着自己走完。”领悟周天贯流：此后筑基挑战中，相邻两合换招，伤害 +5、承伤 −2。可往长风归流试炼；胜后修行至 600，圆满归山。";
+        `你将沉井传承与稳脉法接成一个周天，积在经脉间的涩意渐渐消散。程砚撤去半幅护阵旗：“换一口气，别沿着原来的劲硬顶。试着自己走完。”领悟周天贯流：此后筑基挑战中，相邻两合换招，伤害 +${5 * activeCombatScale(s)}、承伤 −${2 * activeCombatScale(s)}。可往长风归流试炼；胜后修行至 600，圆满归山。`;
       return;
   }
 }

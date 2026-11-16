@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {sceneSpeakerArt} from './presentation/art';
 import {mistSpeakerFoot} from "./scene2d/actor-anchors";
@@ -381,7 +382,7 @@ function invoke(action: MistAction) {
               <span
                 >{{ c.label
                 }}<small>{{ c.hint }}</small><small v-if="mistError(game, c.action)">{{ mistError(game, c.action) }}</small></span
-              ><span aria-hidden="true">→</span>
+              ><WoodenArrow />
             </button>
           </div>
         </details>
@@ -410,7 +411,7 @@ function invoke(action: MistAction) {
             }}</span
             ><strong>{{ c.label }}</strong
             ><small>{{ mistError(game, c.action) || c.hint }}</small
-            ><span aria-hidden="true">→</span>
+            ><WoodenArrow />
           </button>
         </div>
         </template>
@@ -491,7 +492,7 @@ function invoke(action: MistAction) {
           <span
             >{{ c.label
             }}<small>{{ c.hint }}</small><small v-if="mistError(game, c.action)">{{ mistError(game, c.action) }}</small></span
-          ><span aria-hidden="true">→</span>
+          ><WoodenArrow />
         </button>
       </div>
       <details open v-if="active === 'prepare' && m.stage === 'camp'" class="road-journal">
@@ -560,10 +561,10 @@ function invoke(action: MistAction) {
           :disabled="locked"
           @click="invoke('camp')"
         >
-          返回行营 · 调整准备或补探另一条路 →</button
+          返回行营 · 调整准备或补探另一条路 <WoodenArrow /></button
         ><button @click="emit('cultivate')">
-          查看完整修行、师门与人物关系 →</button
-        ><button @click="emit('road')">回看青嶂行路 · 坊市与云路 →</button>
+          查看完整修行、师门与人物关系 <WoodenArrow /></button
+        ><button @click="emit('road')">回看青嶂行路 · 坊市与云路 <WoodenArrow /></button>
       </div>
       <p class="adventure-footnote">
         在雾海中探查、入阵不耗年月；唯有修行会推着时光走，遇来信或赴约便会停下。所行之事自会记下。

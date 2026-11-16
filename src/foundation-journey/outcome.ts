@@ -1,9 +1,10 @@
+import { activeCombatScale } from "../combat";
 import { sharedRouteRecall } from "./continuity";
 import type { State } from "../world";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap } from "./growth-state";
 import { sideTrialResult } from "./narrative";
-import { victoryCultivation, challenges, rankIds } from "./content";
+import { victoryCultivation, challenges, rankIds, rankPrizeStep } from "./content";
 import { foundationPower } from "./combat";
 import { grantMarginReward } from "../battle-margin";
 
@@ -46,8 +47,8 @@ export function completeChallenge(s: State) {
     const rank = ["第三十", "第十五", "第八", "第三", "魁首"][
       q.board.wins.length - 1
     ];
-    s.stones += q.board.wins.length * 4;
-    q.last = `听松试剑榜 · 筑基组：${old} → ${rank}。${e.foe}认下这一场，记名执事当面更换榜签。${d.turn} 合获胜，首胜灵石 +${e.prize + q.board.wins.length * 4}、筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;
+    s.stones += q.board.wins.length * rankPrizeStep;
+    q.last = `听松试剑榜 · 筑基组：${old} → ${rank}。${e.foe}认下这一场，记名执事当面更换榜签。${d.turn} 合获胜，首胜灵石 +${e.prize + q.board.wins.length * rankPrizeStep}、筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;
     if (q.board.wins.length === 3) {
       s.growth.medicines.healing += 2;
       q.last += "入围前八：回春散 2 瓶已入储物袋。";
@@ -83,7 +84,7 @@ export function completeChallenge(s: State) {
   if (d.id === "application")
     q.last += "沉井新法已能自行运转，修行上限开放至 399；积累到 200 才称中期。";
   if (d.id === "steady")
-    q.last += "逆流归于平稳。稳脉已成，后续筑基交锋减伤 2、吐纳基础收益 +1。";
+    q.last += `逆流归于平稳。稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
   if (d.id === "salamander")
     q.last +=
       "玄鳞螈沿水道退去，你采得一份养元药心；回去处理药性后才能凝练灵元。";

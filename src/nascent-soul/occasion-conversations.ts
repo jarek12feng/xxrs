@@ -21,8 +21,20 @@ export function ceremonyConversation(s: State,name:string):OccasionChoice[] {
     {id:'safe',label:'向旧友报平安',speech:'能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。'},
     {id:'road',label:'问起往后的路',speech:'你有你的修行，我也有想做的事。今后若恰好同路，就再结伴走一程。'},
   ];
+  if (name === '澄渊宗轮值使者') return [
+    {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日相贺，往后的事仍各凭本心商议。'},
+    {id:'duty',label:'问起古渡护路的事',speech:'主潮横着截住航道，彼岸又有回流。测绘舟可以停在中段回水湾；先看清水势，再定护持之法。'},
+  ];
   return [
     {id:'greeting',label:'回礼致谢',speech:'今日得见道友平安出关，便不虚此行。愿道友根基长固，道途渐宽。'},
     {id:'duty',label:'问起古渡护路的事',speech:'潮隙之事还须到岸边亲看。道友愿意出手，自当先议清范围；不必在席间仓促应下。'},
   ];
+}
+
+/** An arrival greeting is distinct from the response to the player's first choice. */
+export function ceremonyOpening(s: State, name: string): string {
+  if (!ceremonyConversation(s, name).length) return "";
+  if (name === '衡璇院轮值使者') return '衡璇院遣我带来贺函。道友亲历三重天劫，今日得见平安出关，可喜可贺。';
+  if (name === '澄渊宗轮值使者') return '澄渊宗的贺函在此。岸边还有些潮务，今日先向道友道贺，待礼毕再谈。';
+  return '你终于出关了。先坐下说话，路上的事不急这一刻。';
 }

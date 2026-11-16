@@ -143,7 +143,7 @@ it("promotion receipt distinguishes a trained book from an actual new book", () 
   const receipt = actionReceipt(s, n, { type: "promote" })!;
   expect(receipt.next).toContain("改赠灵石 12");
   expect(receipt.title).not.toContain("新功法");
-  expect(receipt.unlocks).toEqual([]);
+  expect(receipt.unlocks).toEqual(["身份 · 记名弟子 → 外门弟子"]);
   expect(dispatch(n, { id: "again", type: "promote" })).toBe(n);
 });
 it("gift text preserves the distinction between self-made reserve and the estate pill", () => {

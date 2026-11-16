@@ -12,10 +12,12 @@ import {
 } from "../src/core";
 import { load, save } from "../src/save";
 const audio = vi.hoisted(() => ({
-  cue: vi.fn(),
+  cue: vi.fn(), stopCue: vi.fn(),
   settings: vi.fn(),
   scene: vi.fn(),
   hidden: vi.fn(),
+    duck: vi.fn(),
+    stopChannel: vi.fn(),
   dispose: vi.fn(),
   unlock: vi.fn(async () => true),
 }));

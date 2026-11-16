@@ -114,3 +114,27 @@ it('内府完成后可从静修处查看破境准备，重载不将旧记事冒�
     expect(host.textContent).toContain('多年前参悟澄息篇');
   } finally { app.unmount(); }
 });
+
+it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进年月', async () => {
+  const s = outerSeaCheckpoint();
+  s.outerSea.location = 'ferry';
+  s.outerSea.met = true;
+  const before = JSON.stringify(s);
+  const host = document.createElement('div');
+  const app = createApp({render: () => h(Panel, {game:s, busy:false})});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[aria-label="与叶问苓交谈"]')!.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('叶问苓');
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('堤后的回水');
+    expect(host.textContent).toContain('接应气势 +1200');
+    expect(host.textContent).toContain('外府首通额外灵石 2400');
+    for (const img of host.querySelectorAll<HTMLImageElement>('.shore-people img')) expect(img.style.transform).toBe('scaleX(-1)');
+    host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('怎样接应');
+    expect(JSON.stringify(s)).toBe(before);
+  } finally { app.unmount(); }
+});

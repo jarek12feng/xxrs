@@ -1,3 +1,4 @@
+import { combatUnit } from "../combat";
 import { mortalWarning } from "../mortality";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
@@ -116,7 +117,7 @@ export function nascentInteractions(s: State) {
       if (n.thunder.method !== method)
         add(
           "method",
-          `研习${thunderMethodNames[method]} · ${method === "continuity" ? "接续原主修，破雷+8" : "守神护体，护体+6"}`,
+          `研习${thunderMethodNames[method]} · ${method === "continuity" ? `接续原主修，破雷+${8 * combatUnit(s.realm)}` : `守神护体，护体+${6 * combatUnit(s.realm)}`}`,
           { kind: "studyMethod", method },
         );
     if (!n.thunder.practiced)
@@ -164,8 +165,8 @@ export function nascentInteractions(s: State) {
     ] as const)
       if (n.land !== choice) add("chamber", label, { kind: "land", choice });
     for (const [choice, label] of [
-      ["array", "布设外护阵 · 渡劫护体加3"],
-      ["friends", "约定轮值护持 · 渡劫气势加18"],
+      ["array", `布设外护阵 · 渡劫护体加${3 * combatUnit(s.realm)}`],
+      ["friends", `约定轮值护持 · 渡劫气势加${18 * combatUnit(s.realm)}`],
     ] as const)
       if (n.protection !== choice)
         add("chamber", label, { kind: "protection", choice });

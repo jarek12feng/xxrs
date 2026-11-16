@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { activeCombatScale } from "../combat";
 import { formatStones } from "../economy";
 import {
   equipmentCategoryLabel,
   equipmentControl,
   controlCosts,
   controlDescription,
+  focusedControlDescription,
   getEquipment,
   inspectEquipment,
   loadoutPreview,
@@ -21,6 +23,7 @@ import {
 import { treasureQuote, type TreasureAction } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
+const unit = computed(() => activeCombatScale(props.game));
 const control = computed(() => equipmentControl(props.game));
 const loadoutPreviews = computed(() => Object.fromEntries(
   [...treasureIds, "tideSeal", "spiritPearl", "tideBlade"].map((item) => {
@@ -44,8 +47,7 @@ function act(action: TreasureAction) {
       1，最高22；器物入袋后需自行出战，交锋与途中不能更换。
     </p>
     <p>
-      有效神识达到 18 后，仅驾驭一件器物可专御：伤害 +2、护体
-      +1。多器共享一回合行动，按各器特性配合。
+      有效神识达到 18 后，仅驾驭一件器物可{{ focusedControlDescription(game) }}。多器共享一回合行动，按各器特性配合。
     </p>
     <p v-if="control.remaining < 4">
       余量
@@ -106,7 +108,7 @@ function act(action: TreasureAction) {
             :disabled="busy || !!reason({ kind: 'refine', item: id })"
             @click="act({ kind: 'refine', item: id })"
           >
-            精炼 · 18 灵石 / 玄铁料 1 / 一月
+            精炼 · {{ formatStones(treasureQuote(game, { kind: 'refine', item: id }).stones) }}灵石 / 玄铁料 1 / 一月
           </button>
           <small v-if="game.treasures.owned[id] < 2">{{
             reason({ kind: "refine", item: id })
@@ -127,12 +129,12 @@ function act(action: TreasureAction) {
         <h4>{{ getEquipment(id).name }}</h4>
         <p>
           法宝 · 占用容量 {{ controlCosts[id] }} · 伤害 +{{
-            getEquipment(id).damage
-          }}、护体 +{{ getEquipment(id).armor }}
+            getEquipment(id).damage * unit
+          }}、护体 +{{ getEquipment(id).armor * unit }}
         </p>
-        <p v-if="id==='tideBlade'">守势或辨影后正确反击：伤害+10、承伤+2，连攻不触发。先在外海读旧器谱，再赴离照可选器室争胚、温养。</p>
-        <p v-else-if="id==='tideSeal' && game.itemGrowth.golden.seal">潮图续炼：正确守势承伤−3，已计入行动预览。</p>
-        <p v-else-if="id==='spiritPearl' && game.itemGrowth.golden.pearl">拓本续炼：正确辨影承伤−3，已计入行动预览。</p>
+        <p v-if="id==='tideBlade'">守势或辨影后正确反击：伤害+{{ 10 * unit }}、承伤+{{ 2 * unit }}，连攻不触发。先在外海读旧器谱，再赴离照可选器室争胚、温养。</p>
+        <p v-else-if="id==='tideSeal' && game.itemGrowth.golden.seal">潮图续炼：正确守势承伤−{{ 3 * unit }}，已计入行动预览。</p>
+        <p v-else-if="id==='spiritPearl' && game.itemGrowth.golden.pearl">拓本续炼：正确辨影承伤−{{ 3 * unit }}，已计入行动预览。</p>
         <p>
           {{
             inspectEquipment(game, id).rank

@@ -112,3 +112,21 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
     vi.useRealTimers();
   }
 });
+
+it("药船修士在合作后仍留在港口，可继续查看行前叮嘱", async () => {
+  const s = lizhaoFixture();
+  s.lizhao.location = "harbor";
+  s.lizhao.route = "cooperate";
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(LizhaoPanel, { game: s, busy: false }) });
+  app.mount(host);
+  try {
+    const person = host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]');
+    expect(person).toBeTruthy();
+    person!.click();
+    await nextTick();
+    expect(host.textContent).toContain("记着留意潮毒");
+    expect(host.querySelector('img[src="/art/scene-people/lizhao-apothecary-v1.webp"]')).toBeTruthy();
+  } finally { app.unmount(); host.remove(); }
+});

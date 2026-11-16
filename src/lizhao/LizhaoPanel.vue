@@ -67,7 +67,7 @@ const points = computed(() => {
             ? { path: [53, 48], furnace: [67, 49], exit: [15, 65] }
             : { path: [58, 46], exit: [15, 70] };
   return [
-    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speech: l.value.recipeVerified ? "炉里的药滴已凝稳，你的那两份也封好了。余下药株与这份排潮记录，咱们把归属说清楚。" : "药性沾了潮气，不能直接入炉。先辨清它们，再商议各自取用的份额。", x: 46, y: 70 },
+    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speech: l.value.allocation !== "none" ? "封好的药份归你。药路和轮采时节记在这里，日后缺辅药，回来照约取用便是。" : l.value.route !== "none" && !l.value.recipeVerified ? "行装在药囊旁备办。记着留意潮毒，路不稳便先退回来，已探明的石道不会白走。" : l.value.recipeVerified ? "炉里的药滴已凝稳，你的那两份也封好了。余下药株与这份排潮记录，咱们把归属说清楚。" : "药性沾了潮气，不能直接入炉。先辨清它们，再商议各自取用的份额。", x: 46, y: 70 },
     { id: "supplies", label: "药囊与静养处", x: 26, y: 67 },
     { id: "path", label: "前方道路", x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },
@@ -103,7 +103,7 @@ const revisit = computed(()=>l.value.location==='harbor' ? revisitView(props.gam
 const hotspots = computed(() =>
   l.value.duel
     ? []
-    : [...points.value.filter((p) => (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(revisit.value?[{id:'revisit',label:revisit.value.title,x:55,y:66}]:[])],
+    : [...points.value.filter((p) => (p.id === 'friends' && l.value.location === 'harbor') || (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(revisit.value?[{id:'revisit',label:revisit.value.title,x:55,y:66}]:[])],
 );
 const visible = computed(() =>
   rows.value.filter((r) => r.object === selected.value),
@@ -115,7 +115,7 @@ watch(
 watch(
   () => rows.value.map((r) => r.object).join(","),
   () => {
-    if (selected.value!=='revisit' && !(selected.value === 'furnace' && l.value.location === 'chamber') && !rows.value.some((r) => r.object === selected.value))
+    if (selected.value!=='revisit' && !(selected.value === 'friends' && l.value.location === 'harbor') && !(selected.value === 'furnace' && l.value.location === 'chamber') && !rows.value.some((r) => r.object === selected.value))
       selected.value = "";
   },
 );

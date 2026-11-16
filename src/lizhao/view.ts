@@ -1,3 +1,4 @@
+import { combatUnit } from "../combat";
 import { assayMoves, assayLabels, assayMethod } from "./assay";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
@@ -11,7 +12,7 @@ export function lizhaoOptions(s: State) {
   if (l.location === "away") add("path", "循海路赴离照", { kind: "visit" });
   if (l.location === "harbor") {
     if (l.route === "none") {
-      add("friends", "与药船修士合作探路 · 行装较省、伤害 +3", {
+      add("friends", `与药船修士合作探路 · 行装较省、伤害 +${3 * combatUnit(s.realm)}`, {
         kind: "route",
         route: "cooperate",
       });
@@ -21,7 +22,7 @@ export function lizhaoOptions(s: State) {
       });
     } else if (!l.cleared) {
       if (l.preparation !== "ward")
-        add("supplies", "准备护潮符 · 每合承伤 −8", {
+        add("supplies", `准备护潮符 · 每合承伤 −${8 * combatUnit(s.realm)}`, {
           kind: "prepare",
           preparation: "ward",
         });
@@ -44,11 +45,11 @@ export function lizhaoOptions(s: State) {
     if (l.pursuit === "rumor")
       add("friends", "听药船管事带来的航线消息", { kind: "rumor" });
     if (l.pursuit === "warned") {
-      add("friends", "雇伴同行 · 应战承伤 −6", {
+      add("friends", `雇伴同行 · 应战承伤 −${6 * combatUnit(s.realm)}`, {
         kind: "respond",
         response: "company",
       });
-      add("friends", "先赴浅礁设伏 · 前两合伤害 +14", {
+      add("friends", `先赴浅礁设伏 · 前两合伤害 +${14 * combatUnit(s.realm)}`, {
         kind: "respond",
         response: "ambush",
       });

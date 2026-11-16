@@ -167,3 +167,25 @@ it("fractional foundation training gains remain visible before a full point accr
   expect(preview.lines.join()).toContain("零头累计");
   expect(preview.lines.join()).toContain("+0.1");
 });
+
+it('golden receipts and previews match the power used by golden battles', async () => {
+  const { foundationPower } = await import('../src/foundation-journey/combat');
+  const before = ready();before.realm=2;before.foundationJourney.cultivation=600;
+  const after = structuredClone(before);after.conclave.stage=1;
+  expect(growthPower(before)).toEqual(foundationPower(before));
+  expect(growthPower(after)).toEqual(foundationPower(after));
+  const result=actionReceipt(before,after,{type:'conclave',action:{kind:'mid'}})!;
+  const hp=result.advancement!.stats.find(stat=>stat.label==='交锋初始气势')!;
+  expect(result.notes).toContain(`下场交锋初始气势：${hp.before} → ${hp.after}（+${hp.after-hp.before}）`);
+});
+
+it('金丹成长面板保留筑基历练加成，与会谷实际开战基础一致', async () => {
+  const { outerSeaCheckpoint } = await import('../tools/outer-sea-checkpoint');
+  const { foundationPower } = await import('../src/foundation-journey/combat');
+  const s = outerSeaCheckpoint();
+  expect(s.foundationJourney.cultivation).toBeGreaterThan(0);
+  expect(growthPower(s)).toEqual(foundationPower(s));
+  const promoted = structuredClone(s);
+  promoted.conclave.stage = 1;
+  expect(growthPower(promoted)).toEqual(foundationPower(promoted));
+});

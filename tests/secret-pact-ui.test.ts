@@ -18,8 +18,8 @@ it("shows the early promise and real disabled realm gate", async () => {
       .click();
     await nextTick();
     expect(host.textContent).toContain("筑基中期");
-    expect(host.textContent).toContain("气势 200");
-    expect(host.textContent).toContain("攻势 28");
+    expect(host.textContent).toContain("气势 2000，攻势 280");
+    expect(host.textContent).toContain("承伤 −40");
     expect(host.textContent).toContain("入府不等于得宝");
     expect(
       [...host.querySelectorAll<HTMLButtonElement>(".pact-actions button")]

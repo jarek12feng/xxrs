@@ -1,5 +1,5 @@
 import { startRealmBattle } from "../combat";
-import { realmPrice, materialError, spendMaterials } from "../economy/realm";
+import { realmPrice, materialError, materialText, spendMaterials } from "../economy/realm";
 import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
 import { quoteMedicineUse } from "../medicines";
@@ -237,7 +237,7 @@ export function goldenGoal(s: State) {
     return "凝丹丹药已备：继续筑基修行，完成长风归流与归山。";
   return g.site === "none"
     ? "丹药已备：租用或修复灵地，可另备护持后叩关。"
-    : `可准备凝丹：当前成功把握 ${goldenChance(s)}%，每次消耗丹药一枚、六个月；失败伤势 +2，保留灵地与修行。`;
+    : `可准备凝丹：行功前基础把握 ${goldenChance(s)}%，三段行功与紊乱会改变最终把握。服丹叩关消耗丹药一枚、六个月；失败伤势 +2，保留灵地与修行。`;
 }
 export function runGolden(
   input: State,
@@ -344,7 +344,7 @@ export function runGolden(
     g.medicine--;
     g.pills++;
     record(
-      `凝丹丹药一枚已成。${a.method === "self" ? "你按药谱缓缓合药。" : "丹师核验主药后完成委托。"}消耗灵石 ${cost.stones}、灵草 ${cost.herbs}，用时 ${cost.months} 月；主药不再留在囊中。`,
+      `凝丹丹药一枚已成。${a.method === "self" ? "你按药谱缓缓合药。" : "丹师核验主药后完成委托。"}消耗灵石 ${cost.stones}、${cost.materialCount ? materialText(1, cost.materialCount) : `灵草 ${cost.herbs}`}，用时 ${cost.months} 月；主药不再留在囊中。`,
     );
   }
   if (a.kind === "site") {

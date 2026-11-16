@@ -162,3 +162,19 @@ it('战中关闭用药会同步改变预览和实际命令，取胜后的对话�
   expect(host.textContent).toContain('走背潮石道时起始气势再 +4');
  }finally{app.unmount();host.remove();}
 });
+
+it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹单位', async () => {
+  const s=shallowRef(conclaveCheckpoint());
+  s.value.conclave.location='court';s.value.conclave.introduced=true;s.value.conclave.wins=2;
+  s.value.conclave.victories=[{kind:'contest',index:0,turns:3,moves:{guard:2,strike:1,discern:0},herbs:0}];
+  const host=document.createElement('div');const app=createApp({render:()=>h(Panel,{game:s.value,busy:false})});app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]')!.click();await nextTick();
+    expect(host.textContent).toContain('起始气势再 +400');
+    expect(host.textContent).toContain('气势 +2000');
+    s.value={...s.value,conclave:{...s.value.conclave,location:'vault',route:'shelter',supplies:true}};await nextTick();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="arena"]')!.click();await nextTick();
+    expect(host.textContent).toContain('应对守阵者');
+    expect(host.querySelector('[aria-label="诸宗大比会册"]')).toBeNull();
+  } finally {app.unmount();}
+});

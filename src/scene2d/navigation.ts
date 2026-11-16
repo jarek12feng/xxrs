@@ -14,8 +14,9 @@ const areas: Record<string, WalkArea> = {
     ],
   },
   forest: {
-    bounds: { left: 16, top: 70, right: 86, bottom: 93 },
-    obstacles: [{ left: 49, top: 70, right: 57, bottom: 79 }],
+    // Reviewed foot positions on the central stone path; the left foreground is a cliff.
+    bounds: { left: 52, top: 74, right: 60, bottom: 93 },
+    obstacles: [],
   },
   shrine: {
     bounds: { left: 15, top: 71, right: 87, bottom: 93 },

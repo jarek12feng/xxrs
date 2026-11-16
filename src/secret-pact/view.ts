@@ -1,3 +1,5 @@
+import { activeCombatScale, combatUnit } from "../combat";
+import { pactCompensation, pactManualEffect } from "./values";
 import { projectInteractions } from "../story-interactions";
 import { flowCue, revisionQuote, type PactRevisionAction } from "./revision";
 import { pactQuote } from "./rules";
@@ -8,10 +10,12 @@ import { foundationPower } from "../foundation-journey/combat";
 import { mainTraining, supportTraining } from "../growth";
 import type { PactAction } from "./rules";
 export function pactView(s: State) {
+  const unit = activeCombatScale(s);
+  const enemyUnit = s.foundationJourney.duel?.enemyScale ?? (s.foundationJourney.duel ? 1 : combatUnit(1));
   const p = s.secretPact,
     q = s.foundationJourney;
   let next =
-    "叶照带来古道支脉的石门拓图，贺崇说内中或藏补脉古法。三人须到筑基中期，才能抵住门内罡风；照玄护脉法可接续守势与识阵，伤害 +6、承伤 −3。贺崇也为此而来，能入府，未必争得过他。";
+    `叶照带来古道支脉的石门拓图，贺崇说内中或藏补脉古法。三人须到筑基中期，才能抵住门内罡风；照玄护脉法可接续守势与识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。贺崇也为此而来，能入府，未必争得过他。`;
   const actions: { action: PactAction; label: string; detail: string }[] = [];
   const add = (action: PactAction, label: string, detail = "") =>
     actions.push({ action, label, detail });
@@ -35,20 +39,20 @@ export function pactView(s: State) {
     add(
       "enterAnchor",
       "备药留退路",
-      "一月，灵草 2；若贺崇毁约，叶照可依阵钉使争宝首合承伤 −4。",
+      `一月，灵草 2；若贺崇毁约，叶照可依阵钉使争宝首合承伤 −${4 * unit}。`,
     );
     add(
       "enterLight",
       "轻装入府",
-      "一月，不耗灵草；争宝首合因退路不稳承伤 +3。",
+      `一月，不耗灵草；争宝首合因退路不稳承伤 +${3 * unit}。`,
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =
-      "玉简仅可传法一人。照玄护脉法：筑基交锋中，守势后接识阵，伤害 +6、承伤 −3。";
+      `玉简仅可传法一人。照玄护脉法：筑基交锋中，守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
     add(
       "yield",
       "让他受法，收下补偿",
-      "灵石 +24；不得护脉法，贺崇日后愿寄补给。",
+      `灵石 +${pactCompensation}；不得护脉法，贺崇日后愿寄补给。`,
     );
     add(
       "insist",
@@ -97,7 +101,7 @@ export function pactView(s: State) {
         "settle",
         "传信了结旧怨",
         p.manual && p.aggressor === "player"
-          ? "灵草 6、灵石 24，助他另寻治伤之法；保留已学护脉法，双方不再追索，不恢复同行。"
+          ? `灵草 6、灵石 ${pactCompensation}，助他另寻治伤之法；保留已学护脉法，双方不再追索，不恢复同行。`
           : p.manual ? "叶照核对先毁约的事实，免费止争；已学护脉法保留，不欠玉简。" : "放弃追索玉简，双方互不寻仇；不恢复同行。",
       );
   }
@@ -113,7 +117,7 @@ export function pactView(s: State) {
     add(
       "readFlow",
       p.site === "brokenStele" ? "辨明剑影" : "辨明回流",
-      "辨出与出口相连的细流。",
+      p.trial === "crossing" ? "辨出通向石门的细流。" : "辨出与出口相连的细流。",
     );
     add(
       "breakFlow",
@@ -163,7 +167,7 @@ export function pactView(s: State) {
         "witness",
         "请见证人核对旧约",
         p.aggressor === "player"
-          ? "承认先毁约，草 6、石 24 作治伤补偿；不会恢复信任。"
+          ? `承认先毁约，草 6、石 ${pactCompensation} 作治伤补偿；不会恢复信任。`
           : "贺崇先毁约，叶照作证，免费止争；不欠玉简。",
       ],
     ];
@@ -185,7 +189,8 @@ export function pactView(s: State) {
   return {
     preparation,
     power,
-    rival: challenges.pactRival,
+    manualEffect: pactManualEffect(s),
+    rival: { ...challenges.pactRival, hp: challenges.pactRival.hp * enemyUnit, attack: challenges.pactRival.attack * enemyUnit },
     next,
     actions: projectInteractions(s, actions, pactQuote),
     visible: s.realm === 1,

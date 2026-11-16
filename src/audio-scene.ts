@@ -139,7 +139,7 @@ export function gameAudioScene(
                   s.nascentSoul.ceremony === "married"
                 ? "return"
                 : "lamps",
-          ambient: "wind-chimes",
+          ambient: s.realm === 3 && s.nascentSoul.ability !== 'none' ? 'waterside' : 'wind-chimes',
         };
       if (chapter === "golden")
         return {

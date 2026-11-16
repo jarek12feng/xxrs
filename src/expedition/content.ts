@@ -40,8 +40,8 @@ export const encounters = [
     foe: "蚀阵傀儡",
     hp: 64,
     attack: 12,
-    cost: 4,
-    reward: 12,
+    cost: 40,
+    reward: 120,
     pattern: ["discern", "guard", "strike", "guard"] as Move[],
     tells: [
       "假身先动，真身藏在阵纹里。",

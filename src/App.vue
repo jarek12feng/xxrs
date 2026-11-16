@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { monthlyWorkIncome, monthlyGatherIncome } from "./preparation-rates";
@@ -68,6 +69,7 @@ const localMusicEnabled = true;
 let music:
   ReturnType<typeof import("./local-music").createMusicPlayer> | undefined;
 const musicVolume = ref(0.45);
+const sceneConversation = ref(false);
 const musicNotice = ref("");
 const musicTitle = ref("");
 const musicPlaying = ref("");
@@ -78,7 +80,20 @@ function stopBreakthroughScore() {
   breakthroughScore.value = null;
 }
 import { createFileEffects } from "./file-effects";
+import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+function playSceneSound(cue: import('./sound-cues').SoundCue) {
+  if (game.value?.nascentSoul.emerged && cue === "study") sound.cue(cue, afterAudio(cue));
+  else sound.cue(cue);
+  if(cue==='nascent-breakthrough' && soundPrefs.value.enabled && musicVolume.value>0) {
+    stopBreakthroughScore(); breakthroughScore.value='nascent-rise';
+    breakthroughTimer=setTimeout(stopBreakthroughScore,11000);
+  }
+}
+function stopSceneSound(cue: import('./sound-cues').SoundCue) {
+  sound.stopCue(cue);
+  if(['nascent-breakthrough','golden-breakthrough','breakthrough'].includes(cue))stopBreakthroughScore();
+}
 const soundPrefs = ref(soundSettings(null));
 const soundNotice = ref("");
 function blurSound() {
@@ -635,20 +650,28 @@ async function executeAct(intent: Intent) {
       if (!continuing) practiceSerial.value++;
       practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
+    const delayedNascent = view.value === 'story' && audioChapter.value === 'nascent' &&
+      old.nascentSoul.thunder.battle?.kind === 'tribulation' && !old.nascentSoul.thunder.cleared && n.nascentSoul.thunder.cleared && n.status === 'alive';
     if (
-      !automatic ||
+      !automatic || !!settledReceipt?.advancement ||
       (old.status !== n.status && ["dead", "complete"].includes(n.status))
     )
-      sound.cue(actionSound(old, n, intent));
+      if (!delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure') &&
+          !(!automatic && intent.type !== 'adventure' && ['foundation', 'golden'].includes(settledReceipt?.milestone?.kind ?? '')))
+        {
+          const cue = actionSound(old, n, intent);
+          if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
+          else sound.cue(cue);
+        }
     stopBreakthroughScore();
-    breakthroughScore.value = soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
+    breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone ? null : settledReceipt;
+    receipt.value = delayedNascent ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     receiptExpanded.value =
-      (!!receipt.value?.ritual || !!receipt.value?.spotlight) && !automatic && intent.type !== "adventure";
+      (!!receipt.value?.ritual || !!receipt.value?.spotlight) && (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
     if (receiptExpanded.value) {
       ui.running = false;
       dialog.value = "";
@@ -906,15 +929,19 @@ onMounted(async () => {
         () =>
           Boolean(
             !titleScreen.value &&
-            (event.value ||
+            (sceneConversation.value || event.value ||
               heart.value ||
               dialog.value === "npc" ||
               (receiptExpanded.value && receipt.value?.person)),
           ),
-        (value) => music?.duck(value),
+        (value) => { music?.duck(value); sound.duck(value); },
         { immediate: true },
       ),
     );
+    stopAudioWatches.push(watch(
+      () => Boolean(!titleScreen.value && game.value?.nascentSoul.emerged && !ui.history && view.value === 'story' && audioChapter.value === 'nascent'),
+      (active, wasActive) => { if (wasActive && !active) sound.stopChannel('nascent-after'); },
+    ));
     try {
       const raw = localStorage.getItem("xxrs-local-music-volume");
       const value = raw === null ? 0.45 : Number(raw);
@@ -1099,7 +1126,7 @@ onUnmounted(() => {
           :disabled="ui.busy || loadError"
           @click="start"
         >
-          踏入仙途 →
+          踏入仙途 <WoodenArrow />
         </button>
         <p class="fineprint">
           本地单机 · 自动存档 · 无离线收益<br />新角色独立开始，原旅程可在存档中读取。
@@ -1153,7 +1180,7 @@ onUnmounted(() => {
             人生卷宗
           </button>
         </nav>
-        <StoryScenes @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        <StoryScenes @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1190,7 +1217,8 @@ onUnmounted(() => {
             />
             <aside v-show="!cultivationPane && !automaticRetreat" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
-              <strong>{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
+              <strong v-if="game.realm < 3">{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
+              <strong v-else>元婴初成 · 出关与护渡</strong>
               <p>{{ nextGoal(game) }}</p>
               <button v-if="game.injury" @click="openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
@@ -1260,7 +1288,8 @@ onUnmounted(() => {
                   >筑基修行 {{ game.foundationJourney.cultivation }} /
                   600</strong
                 >
-                <strong v-else>金丹修行 {{ game.outerSea.cultivation }} / {{goldenCap(game)}}</strong>
+                <strong v-else-if="game.realm === 2">金丹修行 {{ game.outerSea.cultivation }} / {{goldenCap(game)}}</strong>
+                <strong v-else>元婴初成 · 出关与护渡</strong>
               </div>
               <div v-if="game.realm === 0" class="qi-track">
                 <i :style="{ width: (game.qi / MAX_QI) * 100 + '%' }"></i>
@@ -1396,7 +1425,7 @@ onUnmounted(() => {
                 :disabled="ui.busy || game.realm >= 1 || game.qi < MAX_QI"
                 @click="dialog = 'break'"
               >
-                叩问天关 · 尝试筑基 ↗
+                叩问天关 · 尝试筑基 <WoodenArrow />
               </button>
               </section>
               <section v-if="game.realm > 0" v-show="cultivationPane === 'prepare'" aria-label="当前境界筹备">
@@ -1478,6 +1507,7 @@ onUnmounted(() => {
     <ActionFeedback
       :key="receiptSerial"
       :receipt="receipt"
+      @sound="sound.cue($event)" @stop-sound="stopSceneSound"
       expanded
       @equip="closeReceipt().then(() => openPanel('skills'))"
       @close="closeReceipt"
@@ -1853,7 +1883,7 @@ onUnmounted(() => {
           >
             <span
               >{{ o.label }}<small>{{ o.disabled || o.hint }}</small></span
-            ><b>→</b>
+            ><WoodenArrow />
           </button>
         </EventScene></template
       >

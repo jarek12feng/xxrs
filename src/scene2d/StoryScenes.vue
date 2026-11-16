@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { guidanceNotes } from "../player-guidance";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
 import LizhaoPanel from "../lizhao/LizhaoPanel.vue";
@@ -25,7 +26,7 @@ import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
 import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
 import ConclavePanel from '../conclave/ConclavePanel.vue';
 const props=defineProps<{game:State;busy:boolean;showRoad:boolean;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
-const emit=defineEmits<{scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];board:[];sect:[];inventory:[]}>();
+const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
@@ -59,7 +60,7 @@ defineExpose({ choose });
   <div class="story-location" v-show="!travelRoute" :inert="!!travelRoute">
   <nav v-if="chapters.length>1" class="story-chapters" aria-label="查看已有行旅">
    <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
-  <button v-if="!game.realm && game.journey.learning.book && !encounter && chapter !== 'qi'" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} →</button>
+  <button v-if="!game.realm && game.journey.learning.book && !encounter && chapter !== 'qi'" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} <WoodenArrow /></button>
   </nav>
   <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
@@ -72,7 +73,7 @@ defineExpose({ choose });
   <FoundationPanel @road="preferred='road'" v-else-if="chapter==='foundation'" :game="game" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" />
   <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LizhaoPanel v-else-if="chapter==='lizhao'" :game="game" :busy="busy" @act="travel.act($event)" />
-  <NascentPanel v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" />
+  <NascentPanel @conversation="emit('conversation', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" />
   <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="travel.act($event)" />
   <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :game="game" :busy="busy" @act="travel.act($event)" />
   <ConclavePanel :entry-object="game.conclave.location==='away' ? game.outerSea.reminded ? 'letter' : 'chamber' : undefined" @shore="preferred='sea'" v-else-if="chapter==='conclave'" :game="game" :busy="busy" @act="travel.act($event)" />

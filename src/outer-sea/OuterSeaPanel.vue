@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CombatArt } from "../combat";
+import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
 import { mortalWarning } from "../mortality";
 import SceneResponse from "../SceneResponse.vue";
@@ -87,8 +87,8 @@ const options = computed(() => {
     if(s.treasures.goldenKnown)add('赴沧澜会馆 · 金丹拍卖',{kind:'guild'});
     if (!t.met) add("与修堤者和观潮阵修交谈", { kind: "meet" });
     else if (t.pact === "none") {
-      add("共享潮图 · 接应气势 +12，行装较省", { kind: "pact", pact: "share" });
-      add("独自勘路 · 外府首通额外灵石 24", { kind: "pact", pact: "private" });
+      add(`共享潮图 · 接应气势 +${12 * combatUnit(s.realm)}，行装较省`, { kind: "pact", pact: "share" });
+      add("独自勘路 · 外府首通额外灵石 2400", { kind: "pact", pact: "private" });
     }
     if (t.pact !== "none" && t.cleared < 2) {
       if (!t.prepared) add("筹备避潮行装", { kind: "prepare" });
@@ -98,7 +98,7 @@ const options = computed(() => {
         });
     }
     if (t.cleared && t.reward === "none") {
-      add("先取镇潮印 · 温养后可出战：伤害 +4、护体 +3", {
+      add(`先取镇潮印 · 温养后可出战：伤害 +${4 * combatUnit(s.realm)}、护体 +${3 * combatUnit(s.realm)}`, {
         kind: "reward",
         reward: "seal",
       });
@@ -120,12 +120,12 @@ const options = computed(() => {
     if (t.seal && !t.attuned) add("温养镇潮印 · 半年", { kind: "attune" });
     if (t.manual) {
       if (t.method !== "continue")
-        add("以澄息篇续修原法 · 伤害 +3，保留主修招式", {
+        add(`以澄息篇续修原法 · 伤害 +${3 * combatUnit(s.realm)}，保留主修招式`, {
           kind: "method",
           method: "continue",
         });
       if (t.method !== "clear")
-        add("改运澄息法 · 护体 +4，暂收原主修招式", {
+        add(`改运澄息法 · 护体 +${4 * combatUnit(s.realm)}，暂收原主修招式`, {
           kind: "method",
           method: "clear",
         });
@@ -137,6 +137,12 @@ const send = (action: SeaAction) => emit("act", { type: "outerSea", action });
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
+const speaking = ref("gu");
+function selectObject(id: string) {
+  speaking.value = id === "ye" ? "ye" : "gu";
+  selected.value = id === "ye" ? "friends" : id;
+}
+const unit = computed(() => combatUnit(props.game.realm));
 const stageKey = computed(() => `sea-${o.value.location}-${o.value.cleared}`);
 const image = computed(() =>
   o.value.location === "ruins"
@@ -164,10 +170,18 @@ const hotspots = computed(() => {
       id: "letter",
       label: o.value.reminded ? "会谷来信" : "道友之约",
       x: 68,
-      y: 70,
+      y: 48,
     },
     {
-      id: "friends", kind: "person" as const, speaker: "顾沧遥", speech: !o.value.met
+      id: "friends", kind: "person" as const, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speech: speaking.value === "ye"
+        ? !o.value.met
+          ? "先别踩那道湿痕，我刚量过水位。道友若要入府，可愿一起核对潮图？"
+          : o.value.cleared === 2
+            ? "内府旧录与今日潮线终于对上了。你带回的法门，也该留些时日细细参悟。"
+            : o.value.pact !== "none"
+              ? "我在外阵记下退潮刻度。若石道先被浪头淹过，便退回来，莫抢那半步。"
+              : "旧图只记主流，堤后的回水却漏了。先把两处刻度比过，再商量图归谁。"
+        : !o.value.met
         ? "这边的石基还没稳，道友脚下留神。你也来探这片海？"
         : o.value.notice !== null
           ? "药船已照新图通行。你安心修行，约好的会期我记着；有新见闻，再来堤边坐坐。"
@@ -315,7 +329,7 @@ watch(hotspots, (objects) => {
         ? (storyOpen = true)
         : $event === 'letter'
           ? emit('meeting')
-          : (selected = $event)
+          : selectObject($event)
     "
     @close="selected = ''"
   >
@@ -334,10 +348,10 @@ watch(hotspots, (objects) => {
         :busy="busy"
         :game="game"
         domain="sea"
-        :focus="selected"
+        :focus="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
         @performed="selected = ''"
         @select="
-          $event === 'golden-story' ? (storyOpen = true) : (selected = $event)
+          $event === 'golden-story' ? (storyOpen = true) : selectObject($event)
         "
       />
       <CombatBar
@@ -364,7 +378,9 @@ watch(hotspots, (objects) => {
     <button v-if="selected === 'friends'  && o.met && o.location==='ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
     <p v-if="selected === 'friends'">
       {{
-        o.met
+        o.cleared === 2
+          ? "顾沧遥依新图照看药船，叶问苓正校勘你带回的观潮记录。"
+          : o.met
           ? "顾沧遥修缮潮堤，叶问苓寻找内府观潮记录。"
           : "堤边有人修补石基，也有人持盘观潮。"
       }}
@@ -381,7 +397,7 @@ watch(hotspots, (objects) => {
         <img src="/art/outer-sea/seal.webp" alt="镇潮印" />
         <figcaption>
           镇潮印 ·
-          {{ o.attuned ? "已温养；出战后伤害 +4 / 护体 +3" : "待温养" }}
+          {{ o.attuned ? `已温养；出战后伤害 +${4 * unit} / 护体 +${3 * unit}` : "待温养" }}
         </figcaption>
       </figure>
       <figure v-if="o.manual">
@@ -470,7 +486,7 @@ watch(hotspots, (objects) => {
       <p v-if="o.seal || o.manual">
         镇潮印：{{
           o.attuned
-            ? "已温养；出战后伤害 +4 / 护体 +3"
+            ? `已温养；出战后伤害 +${4 * unit} / 护体 +${3 * unit}`
             : o.seal
               ? "已取得，待温养"
               : "尚未取得"

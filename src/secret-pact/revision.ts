@@ -1,3 +1,4 @@
+import { pactCompensation } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
 import { pactActivity } from "./state";
@@ -93,8 +94,8 @@ export function flowCue(s: State) {
       expected === "guardFlow"
         ? "逆流正压向归绳，先护住阵脚。"
         : expected === "readFlow"
-          ? "两道回流相交，须辨出仍与出口相连的细流。"
-          : "阵隙已露，趁回流未合切开出口。",
+          ? p.trial === "crossing" ? "两道回流相交，辨出通向石门的细流。" : "两道回流相交，须辨出仍与出口相连的细流。"
+          : p.trial === "crossing" ? "石门前的阵隙已露，趁回流未合破开门隙。" : "阵隙已露，趁回流未合切开出口。",
   };
 }
 export function revisionQuote(s: State, a: PactRevisionAction) {
@@ -150,7 +151,7 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
         : "";
     if (p.aggressor === "player") {
       herbs = 6;
-      stones = 24;
+      stones = pactCompensation;
     }
   } else if (a === "identityAccept" || a === "identityDecline")
     error =
@@ -211,7 +212,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
           ? "你接住这一招，逼对手退开一步；驿主在旁记下交锋。"
           : "你误判了来剑，护体被切开；仍可收剑退回院门整备。"
         : correct
-          ? "你顺着来势稳住灵元，护着身后的人向出口挪了一段。"
+          ? p.trial === "crossing" ? "你稳住灵元，将归绳向石门内送进一段。叶照收紧绳尾，贺崇挡住侧面的回流。" : "你顺着来势稳住灵元，护着身后的人向出口挪了一段。"
           : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。";
     if (h.progress >= 3) {
       p.hazard = null;
@@ -231,7 +232,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
         p.trial = "complete";
         p.last = p.manual
           ? "你用自己的灵元接续内外逆流，稳住离府通路。护脉法仍归你，持续运转的实测也已完成。"
-          : "你没有拿到玉简，却在撤离险阵中护住归绳，将叶照和落在后面的同行者带出风口。持续逆流中维持循环的历练已成；后期仍须凝练主材与稳脉。";
+          : "你虽未得到玉简，仍将归绳稳在阵隙中，循着回流走出风口。灵元在持续逆流中运转不散，这番功夫没有白费。";
       }
     } else if (h.hp <= 0 || h.turn >= 6) {
       p.hazard = null;
@@ -276,7 +277,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     p.pursuit = "closed";
     p.last =
       p.aggressor === "player"
-        ? "你承认先毁约，交出六株灵草与二十四灵石作治伤补偿。贺崇签下不再追索，叶照仍拒绝同行；已学法门不退。"
+        ? "你承认先毁约，交出六株灵草与二百四十枚下品灵石作治伤补偿。贺崇签下不再追索，叶照仍拒绝同行；已学法门不退。"
         : "叶照逐项核对石门前的旧约，证明贺崇先夺宝。贺崇在驿主面前认下止争，你无需赔付并不欠他的玉简。";
     return;
   }

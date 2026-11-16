@@ -41,6 +41,8 @@ const retreat = computed(() =>
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
 const outlook = computed(() => cultivationProjection(props.game, target.value));
+const cultivationError = computed(() => actionError(props.game, 'cultivate'));
+const contestReplyDue = computed(() => props.game.realm === 1 && props.game.sectContest.stage === 'invited' && props.game.sectContest.reminded && props.game.month < props.game.sectContest.starts + 12);
 watch(() => retreat.value.batchMonths, months => emit("plan", months), { immediate: true });
 </script>
 <template>
@@ -173,7 +175,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
       </p>
       <button
         class="secondary retreat-start"
-        :disabled="busy || retreat.batchMonths <= 0 || !!actionError(game, 'cultivate')"
+        :disabled="busy || retreat.batchMonths <= 0 || !!cultivationError"
         @click="
           emit('act', {
             type: 'advance',
@@ -185,6 +187,9 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{ retreat.batchGain }}</template>
         <template v-else>{{ stopForCommitments && appointmentPlan.count ? '先安排赴会或调整整备余量' : '当前无可安排的修行年月' }}</template>
       </button>
+      <p v-if="cultivationError" class="life-warning" role="status">
+        {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>
+      </p>
       <p>
         确认开始后直接结算本段年月，无需现实等待；遇待处理剧情或瓶颈提前出关。已度过的年月不能撤回，可在出关后调整下一段安排。
       </p>

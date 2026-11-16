@@ -130,7 +130,7 @@ export function runRoute(
     cultivate(challenges[id].cultivation);
     for (let attempt = 0; attempt < 4; attempt++) {
       rest();
-      funds(4);
+      funds(challenges[id].cost);
       if (profile !== "mistakes" || attempt > 0) herbs(6);
       if (attempt === 1) preparation(2);
       if (attempt === 2) {
@@ -156,7 +156,7 @@ export function runRoute(
           send({ type: "advance", activity: "meditate", months: 1 });
         cultivate(Math.min(foundationCap(s), challenges[id].cultivation + 120));
       }
-      funds(4);
+      funds(challenges[id].cost);
       act({ kind: "battle", battle: id });
       const d = s.foundationJourney.duel;
       if (!d) throw Error(`Battle did not start ${id}`);

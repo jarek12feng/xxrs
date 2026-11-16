@@ -159,7 +159,8 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     unlock: vi.fn(),
     hidden: vi.fn(),
     cue: vi.fn(),
-    dispose: vi.fn(),
+    dispose: vi.fn(), stopCue: vi.fn(),
+    stopChannel: vi.fn(),
   };
   const { sound, c } = runtime(files);
   try {

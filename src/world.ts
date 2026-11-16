@@ -462,7 +462,7 @@ export const replayHints = (s: State) => chapter.replayHints(base(s));
 export const actionError = (s: State, a: chapter.Activity) =>
   s.qiJourney.cultivation.work ? "先完成或退出眼前行功与事务" :
   nascentActive(s) || s.lizhao.duel ? "先结束眼前的试炼" :
-  s.realm === 3 && a === "cultivate" ? "元婴已成，先安顿出关与大典，亲自验证新得神通。" :
+  s.realm === 3 && a === "cultivate" ? (s.nascentSoul.ability === "done" ? "首次护渡已完成；元婴后续修行尚未开放，可回看已有行旅。" : "元婴已成，先安顿出关与大典，亲自验证新得神通。") :
   s.conclave.duel || s.conclave.location === "vault" ? "先结束诸宗交锋或撤出秘境" :
   s.outerSea.location === "ruins" ? "先结束遗迹探索或撤回古渡" :
   s.goldenCore.expedition !== "idle" ? "先结束药圃探索或撤回" :

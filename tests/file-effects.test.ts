@@ -148,8 +148,76 @@ it("routine actions have quiet, distinct cues without changing domain state", ()
     "rest",
   ] as const) {
     expect(actionSound(s, n, { type: "advance", activity, months: 1 })).toBe(
-      activity,
+      activity === "cultivate" ? "routine-cultivate" : activity,
     );
   }
   expect(s.month).toBe(0);
+});
+
+it('minor advancement clips finish inside the visual and the release accent attacks promptly', async () => {
+  const {advancementSoundBeats, advancementDuration} = await import('../src/presentation/advancement');
+  for (const beat of advancementSoundBeats) {
+    const path = `audio-masters/minor-advancement-v1/${beat.cue}.wav`;
+    const data=readFileSync(path), rate=data.readUInt32LE(24);
+    const frames=(data.length-44)/4, duration=frames/rate;
+    const onset=Math.ceil(beat.at*72)*advancementDuration/73;
+    expect(onset+duration*1000).toBeLessThan(advancementDuration);
+    if(beat.cue==='minor-break') {
+      const windows:number[]=[];
+      for(let first=0;first<frames;first+=2205){
+        let energy=0;
+        for(let i=first;i<Math.min(first+2205,frames);i++) energy+=data.readInt16LE(44+i*4)**2;
+        windows.push(energy);
+      }
+      expect(windows.indexOf(Math.max(...windows))*.05).toBeLessThanOrEqual(.15);
+    }
+  }
+});
+
+it('cancelling a presentation cue leaves unrelated file voices playing',()=>{
+ const {effects,audios}=setup();effects.settings(true,.35);effects.unlock();
+ effects.cue('nascent-breakthrough');effects.cue('guard');
+ effects.stopCue('nascent-breakthrough');
+ expect(audios[0].pause).toHaveBeenCalled();
+ expect(audios[1].pause).not.toHaveBeenCalled();
+ effects.dispose();
+});
+
+it('scene lane replaces pending and playing cues across types, without stopping unrelated sounds',async()=>{
+ const {effects,audios,pending}=setup(true);
+ effects.settings(true,.4);effects.unlock();
+ effects.cue('study');
+ effects.cue('guard',{channel:'nascent-after',gain:.45});
+ effects.cue('rest',{channel:'nascent-after'});
+ expect(audios[0].pause).not.toHaveBeenCalled();
+ expect(audios[1].pause).toHaveBeenCalled();
+ expect(audios[1].muted).toBe(true);
+ expect(audios[2].volume).toBe(.4);
+ effects.cue('guard',{channel:'nascent-after',gain:.45});
+ expect(audios[2].pause).toHaveBeenCalled();
+ expect(audios[3].volume).toBeCloseTo(.18);
+ effects.settings(true,.8);
+ expect(audios[3].volume).toBeCloseTo(.36);
+ pending.forEach(resolve=>resolve());await Promise.resolve();
+ expect(audios[1].muted).toBe(true);
+ expect(audios[3].pause).not.toHaveBeenCalled();
+ effects.dispose();
+});
+
+it('出关礼仪与现场勘察使用对应音效，不落到通用脚步',async()=>{
+ const {journeySound}=await import('../src/journey-sound');
+ const before=createGame('礼仪音效','wood',42),after=structuredClone(before);
+ after.nascentSoul.celebration='formal';
+ expect(journeySound(before,after,{type:'nascentSoul',action:{kind:'celebrate',choice:'formal',office:'declined'}})).toBe('reunion');
+ after.nascentSoul.celebration=before.nascentSoul.celebration;
+ after.nascentSoul.ability='surveyed';
+ expect(journeySound(before,after,{type:'nascentSoul',action:{kind:'survey'}})).toBe('discern');
+});
+
+it('leaving the aftercare scene clears its effect lane without touching other voices',()=>{
+ const {effects,audios}=setup();effects.settings(true,.35);effects.unlock();
+ effects.cue('guard',{channel:'nascent-after'});effects.cue('study');
+ effects.stopChannel('nascent-after');
+ expect(audios[0].muted).toBe(true);expect(audios[0].pause).toHaveBeenCalled();
+ expect(audios[1].pause).not.toHaveBeenCalled();effects.dispose();
 });

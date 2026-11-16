@@ -1,6 +1,6 @@
 import { createLoopPlayer } from "./local-music";
 import { audioUrl, type AmbientCue } from "./foundation-audio";
-import type { createFileEffects } from "./file-effects";
+import { effectGain, type EffectOptions, type createFileEffects } from "./file-effects";
 import { soundCues, type SoundCue } from "./sound-cues";
 // Procedural local soundscape. This module never reads or writes game state/RNG.
 export type SoundMood = "rain" | "mist" | "warm" | "moon";
@@ -34,9 +34,10 @@ export function soundSettings(raw: string | null): SoundSettings {
 export function createSoundscape(
   factory: () => AudioContext = () => new AudioContext(),
   files?: ReturnType<typeof createFileEffects>,
+  ambientFactory?: (url: string) => HTMLAudioElement,
 ) {
   const ambient = files
-    ? createLoopPlayer<AmbientCue>("wind-chimes", audioUrl)
+    ? createLoopPlayer<AmbientCue>("wind-chimes", audioUrl, ambientFactory)
     : undefined;
   let ambientCue: AmbientCue | null = null;
   let ctx: AudioContext | undefined, bed: AudioBufferSourceNode | undefined;
@@ -47,8 +48,10 @@ export function createSoundscape(
     unlocked = false;
   let ambience = defaults.ambience,
     effects = defaults.effects;
-  let mood: SoundMood = "moon";
+  let mood: SoundMood = "moon", ducked = false;
   const voices = new Set<OscillatorNode>();
+  const kinds = new WeakMap<OscillatorNode, SoundCue>();
+  const channels = new WeakMap<OscillatorNode, string>();
   const available = () => ctx && unlocked && enabled && !hidden && !disposed;
   function silence() {
     bed?.stop();
@@ -85,7 +88,7 @@ export function createSoundscape(
     ambientGain = ctx.createGain();
     ambientGain.gain.setValueAtTime(0, ctx.currentTime);
     ambientGain.gain.linearRampToValueAtTime(
-      ambience * 0.18,
+      ambience * 0.18 * (ducked ? 0.3 : 1),
       ctx.currentTime + 0.5,
     );
     bed.connect(filter);
@@ -135,11 +138,16 @@ export function createSoundscape(
       if (!enabled || ambience === 0) silence();
       if (ambientGain && ctx)
         ambientGain.gain.setTargetAtTime(
-          ambience * 0.18,
+          ambience * 0.18 * (ducked ? 0.3 : 1),
           ctx.currentTime,
           0.15,
         );
       void sync();
+    },
+    duck(value: boolean) {
+      ducked = value;
+      ambient?.duck(value);
+      if (ambientGain && ctx) ambientGain.gain.setTargetAtTime(ambience * .18 * (value ? .3 : 1), ctx.currentTime, value ? .3 : .65);
     },
     scene(next: SoundMood, cue: AmbientCue | null = null) {
       mood = next;
@@ -170,12 +178,16 @@ export function createSoundscape(
       ambient?.hidden(value);
       void sync();
     },
-    cue(kind: SoundCue) {
-      if (!available() || !ctx || effects === 0 || voices.size > 8) return;
+    cue(kind: SoundCue, options: EffectOptions = {}) {
+      if (!available() || !ctx || effects === 0) return;
       if (files) {
-        files.cue(kind);
+        files.cue(kind, options);
         return;
       }
+      if (options.channel) for (const voice of voices) if (channels.get(voice) === options.channel) {
+        voices.delete(voice); voice.stop(); voice.disconnect();
+      }
+      if (voices.size > 8) return;
       const { notes, wave, duration, spacing } =
         soundCues[kind as keyof typeof soundCues] ?? soundCues.discovery;
       notes.forEach((frequency, i) => {
@@ -186,11 +198,13 @@ export function createSoundscape(
         voice.type = wave;
         voice.frequency.value = frequency;
         gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(effects * 0.09, start + 0.015);
+        gain.gain.linearRampToValueAtTime(effects * effectGain(options) * 0.09, start + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         voice.connect(gain);
         gain.connect(c.destination);
         voices.add(voice);
+        kinds.set(voice, kind);
+        if (options.channel) channels.set(voice, options.channel);
         voice.onended = () => {
           voices.delete(voice);
           voice.disconnect();
@@ -199,6 +213,18 @@ export function createSoundscape(
         voice.start(start);
         voice.stop(start + duration + 0.05);
       });
+    },
+    stopChannel(channel: string) {
+      files?.stopChannel(channel);
+      for (const voice of voices) if (channels.get(voice) === channel) {
+        voices.delete(voice); voice.stop(); voice.disconnect();
+      }
+    },
+    stopCue(kind: SoundCue) {
+      files?.stopCue(kind);
+      for (const voice of voices) if (kinds.get(voice) === kind) {
+        voices.delete(voice); voice.stop(); voice.disconnect();
+      }
     },
     dispose() {
       disposed = true;

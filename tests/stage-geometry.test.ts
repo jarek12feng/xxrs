@@ -1,5 +1,6 @@
+import { planWalkWithin, sceneWalkArea } from "../src/scene2d/navigation";
 import { describe, expect, it } from "vitest";
-import { approachPoint, approachDuration, groundScale, coveredArtworkPoint } from "../src/scene2d/stage-geometry";
+import { approachPoint, approachDuration, groundScale, coveredArtworkPoint, coveredWalkArea } from "../src/scene2d/stage-geometry";
 
 describe("scene approach staging", () => {
   it("keeps approach destinations on the visible foreground at PC sizes", () => {
@@ -34,4 +35,21 @@ it.each([[1280,720],[319,669],[1920,1080]])("keeps the forest entry attached to 
   expect(point.x).toBeGreaterThan(0);
   expect(point.x).toBeLessThan(width);
   expect(point.y).toBeLessThan(height);
+});
+
+it.each([[1280,632],[319,581],[1920,992]])("keeps all forest movement on artwork ground after cover cropping at %s x %s", (width,height) => {
+  const area = coveredWalkArea(width,height,1672,941,sceneWalkArea('forest')!);
+  const scale = Math.max(width/1672,height/941);
+  for (const target of [{x:23,y:70},{x:72,y:62},{x:-100,y:90},{x:200,y:200}]) {
+    const route = planWalkWithin(area,{x:56,y:84},target);
+    expect(route.length).toBeGreaterThan(0);
+    for (const p of route) {
+      const artX = ((p.x/100*width-width/2)/scale+1672/2)/1672*100;
+      const artY = ((p.y/100*height-height/2)/scale+941/2)/941*100;
+      expect(artX).toBeGreaterThanOrEqual(52-1e-8);
+      expect(artX).toBeLessThanOrEqual(60+1e-8);
+      expect(artY).toBeGreaterThanOrEqual(74-1e-8);
+      expect(artY).toBeLessThanOrEqual(93+1e-8);
+    }
+  }
 });

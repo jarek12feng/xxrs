@@ -252,7 +252,7 @@ function act(action: JourneyAction) {
       v-else
       :image="mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
       :title="
-        mode === 'board' ? '听松试剑榜 · 筑基组' : destinations[q.location].name
+        mode === 'board' || q.duel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
       :goal="active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : foundationGoal(game)"
@@ -416,7 +416,7 @@ function act(action: JourneyAction) {
       <template v-else-if="mode === 'board' && active === 'encounter'">
         <p>
           筑基修行 {{ q.cultivation }}/600 ·
-          {{ cultivationStage(game) }}。每场行前一月、灵石 4；最多 12
+          {{ cultivationStage(game) }}。每场行前一月、灵石 {{ board.entryCost }}；最多 12
           合，败退伤势 +2，可免费静养后再来。
         </p>
         <JourneyResult
@@ -523,7 +523,7 @@ function act(action: JourneyAction) {
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
-              v-if="presentation.portrait"
+              v-if="presentation.portrait && !presentation.speaker"
               class="encounter-portrait"
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
@@ -807,6 +807,11 @@ function act(action: JourneyAction) {
 .foundation-panel :deep(.narrative-stage) {
   min-width: 0;
 }
+@media (min-width: 901px) {
+  .foundation-panel :deep(.narrative-inspector.conversation-actions) {
+    width: min(500px, 39%);
+  }
+}
 </style>
 
 <style scoped>
@@ -826,6 +831,6 @@ function act(action: JourneyAction) {
 .field-battle :deep(.battle-inspector) {display:none;}
 .field-battle-details {position:absolute;left:4%;top:20%;width:min(350px,40%);z-index:7;pointer-events:auto;color:#f4e7ca;background:#0c241eef;border:1px solid #b9a16d88;padding:8px 12px;}
 .field-battle-details summary {cursor:pointer;}
-.field-battle-details[open] {max-height:45%;overflow:auto;}
+.field-battle-details[open] {max-height:32%;overflow:auto;}
 .field-battle-details p {font-size:13px;line-height:1.5;}
 </style>

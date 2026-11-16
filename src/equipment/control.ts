@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import { controlCapacity, spiritReadiness } from "../spirit";
 import { equipmentCatalog, type EquipmentId } from "./catalog";
 import type { EquipmentContext } from "./context";
@@ -42,7 +43,11 @@ export function artifactReady(
       : (s.conclave?.depth ?? 0) >= 1 && s.conclave?.attuned)
   );
 }
+export function focusedControlDescription(s: EquipmentContext) {
+  const unit = activeCombatScale(s);
+  return `专御：伤害 +${2 * unit}、护体 +${unit}`;
+}
 export function controlDescription(s: EquipmentContext) {
   const c = equipmentControl(s);
-  return `御器 ${c.used}/${c.capacity} · ${c.ids.map((id) => equipmentCatalog[id].name).join("、") || "未出战器物"}${c.focused ? " · 专御：伤害 +2、护体 +1" : ""}`;
+  return `御器 ${c.used}/${c.capacity} · ${c.ids.map((id) => equipmentCatalog[id].name).join("、") || "未出战器物"}${c.focused ? ` · ${focusedControlDescription(s)}` : ""}`;
 }

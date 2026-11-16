@@ -31,7 +31,7 @@ export function equipmentMilestone(before: State, after: State) {
       "tideBlade",
       "剑胚入手",
       "匣口的余潮散去，你收起尚未驯服的剑胚。它还不能出战。",
-      "回古渡或离照港温养：需有效神识24、灵石24、六月；也可先继续其他行旅。",
+      "回古渡或离照港温养：需有效神识24与六月，灵石以温养台报价为准；也可先继续其他行旅。",
     );
   if (a.blade === "embryo" && b.blade === "attuned")
     return ready(
@@ -104,12 +104,12 @@ export function enrichEquipmentMilestone(
   return {
     ...receipt,
     title: m.title,
-    equipment: m.equipment,
+    equipment: { ...m.equipment, benefit: m.body },
     spotlight: true,
     tone: "success",
     next: m.next,
     notes: [
-      ...new Set([m.body, after.log[0]?.text ?? "", ...(receipt.payoff ?? [])]),
-    ].filter(Boolean),
+      ...new Set([after.log[0]?.text ?? "", ...(receipt.payoff ?? [])]),
+    ].filter(note => !!note && !note.includes(m.body)),
   };
 }

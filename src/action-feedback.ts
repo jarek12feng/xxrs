@@ -1,3 +1,5 @@
+import { growthAchievements } from './presentation/growth-achievements';
+import { minorAdvancement, type AdvancementPresentation } from './presentation/advancement';
 import { materialStock, materialNames } from "./economy/realm";
 import { retreatTimeline, type RetreatTimeline } from "./presentation/retreat/timeline";
 import { returnCorrespondence } from "./correspondence/digest";
@@ -20,21 +22,22 @@ import {
   type State,
 } from "./core";
 import { expeditionGoal } from "./expedition/progression";
-import { foundationPower } from "./foundation-journey/combat";
-import { readiness } from "./combat/game";
+
+
 import { routePayoff } from "./route-payoff";
-import { growthComparison } from "./growth-feedback";
+import { growthComparison, growthPower } from "./growth-feedback";
 import { enrichReceipt } from "./journey-feedback";
 
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 export interface ActionReceipt {
+  advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
   returnImpression?: string;
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
   techniqueAction?: string;
-  equipment?: { id: string; stage: string };
+  equipment?: { id: string; stage: string; benefit?: string };
   process?: ActionProcess;
   title: string;
   ritual:
@@ -78,14 +81,14 @@ function baseActionReceipt(
     if (intent.action !== "commit") return null;
     const result = actionReceipt(before, after, before.realm === 0 ? {type:"break",pill:true} : {type:"goldenCore",action:{kind:"break"}});
     if (result && before.ascension) {
-      result.notes = [...before.ascension.history, ...result.notes];
+      result.notes = [...before.ascension.history, ...result.notes.filter(note => note !== "闭关行功耗时一月，寿元随之流逝。")];
       if (before.realm === 1) {
         result.title = after.realm === 2 ? "金丹已成 · 云壁之外" : after.pending ? "行功暂歇 · 先回应来信" : "凝丹未成 · 收势再备";
         result.spotlight = true;
         result.next = after.realm === 2 ? "以丹元护体独自越过云壁，踏上外海道途。" : "已保留灵地与历练成果，可养伤补药后再行功。";
       }
       if (after.realm > before.realm) {
-        const a = before.realm ? foundationPower(before) : readiness(before), b = after.realm ? foundationPower(after) : readiness(after);
+        const a = growthPower(before), b = growthPower(after);
         result.payoff = [...(result.payoff ?? []), `同一套功法器物：基础伤害 ${a.damage} → ${b.damage}，护体 ${a.armor} → ${b.armor}。下一程仍按实际敌人与招式结算。`];
       }
     }
@@ -151,7 +154,6 @@ function baseActionReceipt(
     sense: "神识",
     study: "心得",
     injury: "伤势",
-    limit: "寿元上限（月）",
   })) {
     add(
       label,
@@ -160,6 +162,12 @@ function baseActionReceipt(
       key === "injury",
     );
   }
+  const wholeYears = before.limit % 12 === 0 && after.limit % 12 === 0;
+  add(wholeYears ? "寿元上限（年）" : "寿元上限（月）", before.limit / (wholeYears ? 12 : 1), after.limit / (wholeYears ? 12 : 1));
+  add("凝丹丹药", before.goldenCore.pills, after.goldenCore.pills);
+  add("化婴丹", before.nascentSoul.pills, after.nascentSoul.pills);
+  add("沉纹器髓", before.itemGrowth.ore, after.itemGrowth.ore);
+  add("封装器髓", before.itemGrowth.packedOre, after.itemGrowth.packedOre);
   for (const tier of [1,2,3] as const) add(materialNames[tier], materialStock(before,tier), materialStock(after,tier));
   add(
     "筑基修行",
@@ -266,7 +274,7 @@ function baseActionReceipt(
     "equipRelic",
     "trainTechnique",
     "forge",
-    "workshop",
+    "workshop", "itemGrowth", "artifactGrowth", "spirit", "recognition", "promote", "learn",
   ].includes(effective.type) || before.injury !== after.injury || before.realm !== after.realm || before.foundationJourney.cultivation !== after.foundationJourney.cultivation
     ? growthComparison(before, after, { breakthrough: !inBattle })
     : [];
@@ -280,8 +288,8 @@ function baseActionReceipt(
     if (before.realm === after.realm && !dead) title = advancement[0]!;
     growthNotes.push(...advancement);
   }
-  if(effective.type === "itemGrowth" && !dead) { title=after.itemGrowth.ring>before.itemGrowth.ring?"栖尘戒 · 空间已开":effective.action.kind==="reforge"?"旧器重铸":"沉井遗物"; growthNotes.push(after.itemGrowth.last); }
-  if(effective.type === "spirit" && !dead) { title=after.spirit.trauma>before.spirit.trauma?"识海受创 · 调息再来":effective.action.kind==="study"?"分念诀已通 · 识海拓展":effective.action.kind==="refine"?"玉髓炼化 · 神识破限":"炼神行旅"; growthNotes.push(after.spirit.last); }
+  if(effective.type === "itemGrowth" && !dead) { title=!before.itemGrowth.reinforced && after.itemGrowth.reinforced?"储物袋 · 扩容已成":after.itemGrowth.ring>before.itemGrowth.ring?"栖尘戒 · 空间已开":effective.action.kind==="reforge"?"旧器重铸":"沉井遗物"; growthNotes.push(after.itemGrowth.last); }
+  if(effective.type === "spirit" && !dead) { title=after.spirit.trauma>before.spirit.trauma?"识海受创 · 调息再来":after.spirit.manual==="learned"&&before.spirit.manual!=="learned"?"分念诀已通 · 识海拓展":after.spirit.jade==="refined"&&before.spirit.jade!=="refined"?"玉髓炼化 · 神识破限":["study","refine"].includes(effective.action.kind)?"炼神准备暂歇 · 尚未取得新成果":"炼神行旅"; growthNotes.push(after.spirit.last); }
   if(effective.type === "revisit" && !dead){ title="旧地回访 · 按约补给"; growthNotes.push(after.log[0]?.text ?? ""); }
   if(effective.type === "goldenStory" && !dead){ title="外海道途 · 交谈与亲历"; growthNotes.push(after.goldenStory.last); }
   if(effective.type === "lizhao" && !dead){ title=after.lizhao.cleared&&!before.lizhao.cleared?"离照取药 · 机缘在手":"离照行旅"; growthNotes.push(after.lizhao.last); }
@@ -366,7 +374,7 @@ function baseActionReceipt(
     notes: [
       ...(before.realm === 0 && after.realm === 1
         ? [
-            `筑基护体：青嶂交锋减伤 ${readiness(before).armor} → ${readiness(after).armor}，基础伤害 ${readiness(before).damage} → ${readiness(after).damage}（招式另计）。`,
+            `筑基护体：青嶂交锋减伤 ${growthPower(before).armor} → ${growthPower(after).armor}，基础伤害 ${growthPower(before).damage} → ${growthPower(after).damage}（招式另计）。`,
           ]
         : []),
       ...payoff,
@@ -395,6 +403,12 @@ function baseActionReceipt(
   });
 }
 
+function addGrowthAchievements(before:State,after:State,receipt:ActionReceipt) {
+  const earned=growthAchievements(before,after);
+  receipt.unlocks=[...new Set([...(receipt.unlocks ?? []),...earned.unlocks])];
+  for(const row of earned.changes)if(!receipt.changes.some(c=>c.label===row.label))receipt.changes.push(row);
+  return receipt;
+}
 export function actionReceipt(before:State,after:State,intent:Intent):ActionReceipt|null {
   const battle=battleConclusion(before,after,intent);
   const receipt=baseActionReceipt(before,after,intent,!!battle);
@@ -403,13 +417,15 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     // A final winning exchange can also earn a milestone (for example a crown).
     // Preserve the battle outcome and costs while presenting that achievement.
     result.milestone = milestoneFeedback(before,after);
+    result.advancement = minorAdvancement(before, after);
+    if (result.advancement) result.spotlight = true;
     // Formal tribulation has its own scene-local climax. A forced result modal
     // would cover that animation while its timer runs underneath.
     if (before.nascentSoul.thunder.battle?.kind === 'tribulation' && after.status === 'alive') {
       result.spotlight = false;
       result.ritual = null;
     }
-    return result;
+    return addGrowthAchievements(before,after,result);
   }
   if(receipt && after.qiJourney.cultivation.work?.kind==='alchemy' && !before.qiJourney.cultivation.work){
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';
@@ -422,7 +438,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     const span=after.month-before.month;
     const age=(n:number)=>`${Math.floor(n/12)}岁${n%12?`又${n%12}月`:''}`;
     const season=(month:number)=>['春','夏','秋','冬'][Math.floor((month%12)/3)];
-    receipt.notes.unshift(`山中${season(before.month)}去${season(after.month)}来，实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
+    const passage = span < 12 && season(before.month) === season(after.month) ? `仍是${season(after.month)}日，` : `${season(before.month)}去${season(after.month)}来，`;
+    receipt.notes.unshift(`${passage}实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
   }
   if (receipt && intent.type === "advance" && intent.activity === "cultivate") {
     const returnNotes = retreatReturn(before, after);
@@ -434,11 +451,18 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.notes.push(...returnCorrespondence(before, after));
   }
   if (receipt) {
+    receipt.advancement = minorAdvancement(before, after);
+    if (receipt.advancement) {
+      receipt.spotlight = true;
+      receipt.title = `${receipt.advancement.to} · 境界精进`;
+      receipt.next = receipt.advancement.use;
+      receipt.tone = "success";
+    }
     receipt.retreat = retreatTimeline(before, after, intent);
     if (receipt.retreat && receipt.retreat.months > 1) receipt.spotlight = true;
     receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;
   }
-  return receipt;
+  return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "./presentation/WoodenArrow.vue";
 import LifeReview from "./LifeReview.vue";
 import ExpeditionResolution from "./expedition/ExpeditionResolution.vue";
 import { computed } from "vue";
@@ -79,7 +80,7 @@ const ending = computed(() => {
         回到旅亭 · 重访故人
       </button>
       <button class="primary" :disabled="locked" @click="$emit('continue')">
-        继续探索 · 雾海来信 →
+        继续探索 · 雾海来信 <WoodenArrow />
       </button>
     </div>
   </section>

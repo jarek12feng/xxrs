@@ -3,7 +3,8 @@ import { dutySituations, dutyOptions, isDuty } from "./duties";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
-import { heroArt, characterArt } from "../presentation/art";
+import { heroArt } from "../presentation/art";
+import CharacterSprite from "../presentation/CharacterSprite.vue";
 import { cultivationQuote, type CultivationAction } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -141,15 +142,12 @@ const reason = (id: string) =>
     @close="active = ''"
   >
     <template #world>
-      <img
+      <CharacterSprite
         class="actor"
-        :src="
-          characterArt(
-            heroArt(game.social.gender, game.realm),
-            w.kind === 'circulation' ? 'meditate' : 'idle',
-          )
-        "
-        :alt="game.name"
+        :character="heroArt(game.social.gender, game.realm)"
+        :pose="w.kind === 'circulation' ? 'meditate' : 'idle'"
+        :facing="1"
+        :label="game.name"
       />
       <div
         class="practice-object"
@@ -209,12 +207,12 @@ const reason = (id: string) =>
   </NarrativeStage>
 </template>
 <style scoped>
-.actor {
+.actor.character-sprite {
   position: absolute;
   left: 21%;
   bottom: 10%;
   height: 43%;
-  object-fit: contain;
+  aspect-ratio: 427 / 640;
 }
 .practice-object {
   position: absolute;

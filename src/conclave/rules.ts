@@ -22,7 +22,7 @@ import {
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { foundationPower } from "../foundation-journey/combat";
-import { tacticalPreview } from "../combat/game";
+import { tacticalPreview, readiness } from "../combat/game";
 import { goldenCap, goldenBlock } from "./state";
 import { rivals, wardens } from "./content";
 export type ConclaveAction =
@@ -355,10 +355,12 @@ export function runConclave(
     c.stage = a.kind === "mid" ? 1 : 2;
     s.outerSea.cultivation = c.stage * 300;
     s.cultivationRemainder = 0;
+    const oldPower = readiness(input), newPower = readiness(s);
+    const gain = `气势 +${newPower.hp - oldPower.hp}、基础伤害 +${newPower.damage - oldPower.damage}、基础减伤 +${newPower.armor - oldPower.armor}`;
     record(
       a.kind === "mid"
-        ? "镇潮印与澄息法在丹田中相应，丹元凝而不滞。金丹中期：气势 +12、伤害 +5、护体 +3，修行上限升至 599，能够应对诸宗会的中期修士。"
-        : "定神珠守住识海，你将新法与丹元融成一体。金丹后期：气势再 +12、伤害再 +5、护体再 +3，修行上限升至 899。凝婴所需化婴丹仍须另行筹备。",
+        ? `镇潮印与澄息法在丹田中相应，丹元凝而不滞。金丹中期：${gain}，修行上限升至 599，能够应对诸宗会的中期修士。`
+        : `定神珠守住识海，你将新法与丹元融成一体。金丹后期：${gain}，修行上限升至 899。凝婴所需化婴丹仍须另行筹备。`,
     );
   }
   if (a.kind === "visit") {
@@ -383,8 +385,8 @@ export function runConclave(
     c.preparation = a.style;
     record(
       a.style === "none" ? "你按自己的功法与器物备战，不再采用会谷演练加成；此前演练耗费不返还。" : a.style === "ward"
-        ? "顾沧遥陪你练成稳守潮势，诸宗会与归潮秘境交锋护体 +3，辨影后接守势额外承伤 −5；原辨阵准备不再启用。"
-        : "叶问苓与你推演潮阵，诸宗会与归潮秘境辨影伤害 +6，辨影后接反击额外伤害 +8；原守势准备不再启用。",
+        ? `顾沧遥陪你练成稳守潮势，诸宗会与归潮秘境交锋护体 +${3 * activeCombatScale(s)}，辨影后接守势额外承伤 −${5 * activeCombatScale(s)}；原辨阵准备不再启用。`
+        : `叶问苓与你推演潮阵，诸宗会与归潮秘境辨影伤害 +${6 * activeCombatScale(s)}，辨影后接反击额外伤害 +${8 * activeCombatScale(s)}；原守势准备不再启用。`,
     );
   }
   if (a.kind === "route") {
@@ -483,7 +485,7 @@ export function runConclave(
         );
         record(
           c.depth === 1
-            ? "你取得定神珠，修为 +45。此珠能护持凝婴时的神识，却须先温养一年；温养后可出战，容量 6、护体 +5；温养也可抵住秘境深处的识海阵压。"
+            ? `你取得定神珠，修为 +45。此珠能护持凝婴时的神识，却须先温养一年；温养后可出战，容量 6、护体 +${5 * activeCombatScale(s)}；温养也可抵住秘境深处的识海阵压。`
             : "照神阵枢平息，你取得抱元凝神录与一份凝婴灵髓，修为 +60。灵髓是化婴丹主材，尚不是成丹。" +
                 (c.route === "shelter"
                   ? "叶问苓将你标明的险流补入公开海图。"
@@ -513,15 +515,15 @@ export function runConclave(
   if (a.kind === "attune") {
     c.attuned = true;
     record(
-      "一年温养后，定神珠与识海相应：深处阵压被抵住；于宝物中出战后占用容量 6、护体 +5。此珠保留为日后凝婴所需宝物，不会因探索消失。",
+      `一年温养后，定神珠与识海相应：深处阵压被抵住；于宝物中出战后占用容量 6、护体 +${5 * activeCombatScale(s)}。此珠保留为日后凝婴所需宝物，不会因探索消失。`,
     );
   }
   if (a.kind === "method") {
     c.method = a.method;
     record(
       a.method === "inherit"
-        ? "你将抱元凝神录接入旧法：伤害 +5，原有主修与澄息运功仍有效，金丹吐纳更快。旧功法与研修保留。"
-        : "你转修抱元守神法：护体 +6，原主修招式与澄息攻守加成暂停，金丹吐纳更快。旧功法与研修保留，安全处可花半年改回。",
+        ? `你将抱元凝神录接入旧法：伤害 +${5 * activeCombatScale(s)}，原有主修与澄息运功仍有效，金丹吐纳更快。旧功法与研修保留。`
+        : `你转修抱元守神法：护体 +${6 * activeCombatScale(s)}，原主修招式与澄息攻守加成暂停，金丹吐纳更快。旧功法与研修保留，安全处可花半年改回。`,
     );
   }
   return finish();

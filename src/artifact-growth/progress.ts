@@ -1,21 +1,24 @@
+import {formatStones} from "../economy";
 import type { State } from "../world";
 import { artifactQuote, type ArtifactAction } from "./rules";
 
 /** Saved achievements, not the latest receipt, own the visible stage. */
 export function artifactProgress(s: State) {
   const p = s.itemGrowth.golden;
+  const attuneCost = formatStones(artifactQuote(s, {kind:"attune"}).stones);
+  const claimCost = formatStones(artifactQuote(s, {kind:"claim", preparation:"sense"}).stones);
   const active = s.treasures.artifacts.includes("tideBlade");
   if (p.blade === "none")
     return {
       title: p.heard ? "此行所求 · 潮纹剑胚" : "旧器谱里的一道剑纹",
       text: p.heard
-        ? "离照分潮石道旁的器室封着剑胚。亲自争取、温养后，它能把蓄势化为一击；这件宝物不是凝婴前置。入室需三个月、12石，神识不足28可用6草护神；得胚后温养另需有效神识24、六个月与24石。"
+        ? `离照分潮石道旁的器室封着剑胚。亲自争取、温养后，它能把蓄势化为一击；这件宝物不是凝婴前置。入室需三个月、${claimCost}灵石，神识不足28可用6草护神；得胚后温养另需有效神识24、六个月与${attuneCost}灵石。`
         : "药船修士保存着未成锋刃的器谱。翻阅后再决定是否追寻，不必为读谱付出年月。",
     };
   if (p.blade === "embryo")
     return {
       title: "亲取剑胚 · 待温养",
-      text: "守匣傀儡身后的剑胚已归你所有，无需再取。温养需有效神识24、六个月与24石，成器后才可出战；准备御器容量10，可自行决定保留哪些旧器。",
+      text: `守匣傀儡身后的剑胚已归你所有，无需再取。温养需有效神识24、六个月与${attuneCost}灵石，成器后才可出战；准备御器容量10，可自行决定保留哪些旧器。`,
     };
   return {
     title: p.proven

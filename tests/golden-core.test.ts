@@ -238,3 +238,16 @@ describe("凝丹双路与突破", () => {
   });
 
 });
+
+it.each(["self", "commission"] as const)("%s 炼丹回执与实际灵材扣除一致", method => {
+  const s = funded(condensationCheckpoint("spring"));
+  s.goldenCore.medicine = 1;
+  const q = goldenQuote(s, {kind:"brew", method});
+  const n = act(s, {kind:"brew", method});
+  expect(n.goldenCore.pills).toBe(s.goldenCore.pills + 1);
+  expect(s.materials!.foundation - n.materials!.foundation).toBe(q.materialCount);
+  expect(s.stones - n.stones).toBe(q.stones);
+  expect(n.herbs).toBe(s.herbs);
+  expect(n.goldenCore.last).toContain(`灵蕴草 ${q.materialCount}`);
+  expect(n.goldenCore.last).not.toContain("灵草 0");
+});

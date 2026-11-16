@@ -146,6 +146,8 @@ export function createLoopPlayer<Cue extends string>(
     if (!active()) return;
     const ready = [...voices].some((v) => v.cue === selected && !v.pending);
     for (const v of voices) {
+      // A loading/resuming voice must not bank gain while its play promise is pending.
+      if (v.pending) { v.gain = 0; v.audio.volume = 0; continue; }
       const target =
         v.cue === selected || !ready ? volume * (ducked ? 0.3 : 1) : 0;
       // Smooth dialogue attenuation (0.3 s), gentle restoration and crossfades (~2 s).

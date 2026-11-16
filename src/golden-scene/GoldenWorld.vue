@@ -63,7 +63,7 @@ watch(hero, () => {
 });
 const walk = useSceneApproach({
   animated: () =>
-    (court.value || inRuins.value) &&
+    (court.value || shore.value || inRuins.value) &&
     props.game.social.gender === "male" &&
     walkReady.value &&
     !props.busy &&
@@ -169,7 +169,7 @@ watch(
       stop();
       // Use only the foreground stone corridor, never the water or background stairs.
       if (
-        (court.value || inRuins.value) &&
+        (court.value || shore.value || inRuins.value) &&
         !props.busy &&
         !combat.value &&
         !props.game.pending &&
@@ -177,7 +177,7 @@ watch(
       ) {
         const positions: Record<string, number> = inRuins.value
           ? { path: 52, arena: 52, exit: 18 }
-          : {
+          : shore.value ? { friends: 32, gu: 32, ye: 35, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,
@@ -187,11 +187,11 @@ watch(
             };
         if (positions[value] !== undefined) {
           // Walking direction and conversational gaze are different: stop facing the person.
-          const personX: Record<string, number> = { gu: 45, ye: 55, friends: 55, arena: 71 };
+          const personX: Record<string, number> = shore.value ? { gu: 43, ye: 57, friends: 43 } : { gu: 45, ye: 55, friends: 55, arena: 71 };
           walk.walkTo(
             { x: positions[value]!, y: court.value ? 82 : 87 },
             undefined,
-            court.value ? personX[value] : undefined,
+            (court.value || shore.value) ? personX[value] : undefined,
           );
         }
       }
@@ -246,15 +246,15 @@ onMounted(() => {
         :key="person.id" class="court-person" :class="person.id"
         :aria-label="'与' + person.name + '交谈'" :aria-pressed="focus === person.key"
         :disabled="busy" @click.stop="emit('select', person.key)">
-        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" />
+        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
       </button>
     </div>
     <div v-else-if="friends" class="shore-people">
       <button v-for="person in [{ id: 'gu-cangyao', name: game.outerSea.met ? '顾沧遥' : '修堤者' }, { id: 'ye-wenling', name: game.outerSea.met ? '叶问苓' : '观潮阵修' }]"
         :key="person.id" class="court-person" :class="person.id"
         :aria-label="'与' + person.name + '交谈'" :disabled="busy"
-        @click.stop="emit('select', domain === 'sea' ? 'friends' : 'shore')">
-        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" />
+        @click.stop="emit('select', domain === 'sea' ? (person.id === 'ye-wenling' ? 'ye' : 'friends') : 'shore')">
+        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
       </button>
     </div>
     <button
@@ -355,7 +355,7 @@ onMounted(() => {
 .shore-world :deep(.walking-actor), .shore-world .meditating-actor { width:19%; height:33%; }
 .shore-world .court-person { top:80%; }
 .shore-world .gu-cangyao { left:43%; }
-.shore-world .ye-wenling { left:47%; top:76%; }
+.shore-world .ye-wenling { left:57%; top:80%; }
 /* Court figures share the stone terrace's ground plane. Foreground hero is slightly larger. */
 .court-world :deep(.walking-actor), .court-world .meditating-actor {
   width: 19%; height: 33%; z-index: 2;

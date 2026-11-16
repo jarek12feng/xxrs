@@ -46,8 +46,8 @@ it("专御改为辅器时展示净收益，取药阶段按钮禁用", async () =
   app.mount(host);
   try {
     const card = [...host.querySelectorAll("article")].find(el=>el.textContent?.includes("镇岳钟"))!;
-    expect(card.textContent).toContain("反击伤害 -3、承伤 +1");
-    expect(card.textContent).toContain("守势伤害 -2、承伤 -1");
+    expect(card.textContent).toContain("反击伤害 -300、承伤 +100");
+    expect(card.textContent).toContain("守势伤害 -200、承伤 -100");
     state.value = {...state.value, goldenCore:{...state.value.goldenCore, expedition:"prepared"}};
     await nextTick();
     expect([...host.querySelectorAll("button")].find(el=>el.textContent?.includes("收回主器"))!.disabled).toBe(true);

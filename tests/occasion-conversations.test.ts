@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {createCultivator} from '../tools/cultivator-fixture';
-import {covenantMeal,ceremonyConversation} from '../src/nascent-soul/occasion-conversations';
+import {covenantMeal,ceremonyConversation,ceremonyOpening} from '../src/nascent-soul/occasion-conversations';
 import {championConversation} from '../src/conclave/champion-conversation';
 function base(){const s=createCultivator('相见','wood',42);s.social.gender='male';s.pending=null;s.realm=2;s.month=606;s.social.met=true;s.social.metMonth=500;s.foundationJourney.whereabouts='returned';s.nascentSoul.ceremony='married';return s;}
 it('共餐只在礼后且对方确实可相见时提供，按境界取衣装，不写状态',()=>{
@@ -29,5 +29,15 @@ it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()
  expect(reunion?.title).toContain('旧约重聚');
  expect(reunion?.opening).not.toContain('刚才');
  expect(reunion?.choices.find(c=>c.id==='promise')?.speech).toContain('长关出来');
+ expect(JSON.stringify(s)).toBe(saved);
+});
+
+it('礼庭开场与回礼不同，两宗使者各有自己的护路回应',()=>{
+ const s=base();s.realm=3;s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';
+ s.nascentSoul.guests=['衡璇院轮值使者','澄渊宗轮值使者'];
+ const saved=JSON.stringify(s);
+ for(const guest of s.nascentSoul.guests) expect(ceremonyOpening(s,guest)).not.toBe(ceremonyConversation(s,guest)[0]!.speech);
+ expect(ceremonyConversation(s,s.nascentSoul.guests[0]!)[1]!.speech).not.toBe(ceremonyConversation(s,s.nascentSoul.guests[1]!)[1]!.speech);
+ expect(ceremonyOpening(s,'未到场者')).toBe('');
  expect(JSON.stringify(s)).toBe(saved);
 });

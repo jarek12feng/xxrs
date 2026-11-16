@@ -1,3 +1,4 @@
+import { activeCombatScale } from "../combat";
 import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
@@ -87,8 +88,9 @@ export function foundationBattleHint(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
   const teaching = d.id === "well" || d.id === "rank1";
+  const unit = activeCombatScale(s);
   return tacticalCue(s) + (d.ruleset === 2 && d.id === "culmination"
-    ? "同招连用会被灵流截住，伤害 −6、承伤 +3。" : "") + (teaching
+    ? `同招连用会被灵流截住，伤害 −${6 * unit}、承伤 +${3 * unit}。` : "") + (teaching
     ? `初试提示：${moves[expectedMove(s)]}可顺势应对；也可比一比伤害与消耗。` : "");
 }
 
@@ -96,26 +98,27 @@ export function foundationBattleHint(s: State) {
 export function foundationMoveSetup(s: State, move: Move): string {
   const d = s.foundationJourney.duel;
   if (!d) return "";
+  const unit = activeCombatScale(s);
   const hints: string[] = [];
   if (challenges[d.id].array) {
-    if (move === "guard") hints.push("蓄势：下合反击伤害 +10");
-    if (move === "discern") hints.push("探阵：下合伤害 +6、承伤 −2");
+    if (move === "guard") hints.push(`蓄势：下合反击伤害 +${10 * unit}`);
+    if (move === "discern") hints.push(`探阵：下合伤害 +${6 * unit}、承伤 −${2 * unit}`);
   }
   if (d.ruleset === 2) {
     if (s.journey.main === "blade" && (move === "guard" || move === "discern"))
-      hints.push("剑经循隙：下合反击另增伤 2、减伤 5");
+      hints.push(`剑经循隙：下合反击另增伤 ${2 * unit}、减伤 ${5 * unit}`);
     if (s.journey.main === "spring" && move === "guard" && d.effect !== "guard")
-      hints.push("长春固护：转入守势另减伤 4，无草也生效");
+      hints.push(`长春固护：转入守势另减伤 ${4 * unit}，无草也生效`);
     if (d.id === "exit" && move === "discern")
-      hints.push("下合反击另增伤 12、减伤 4");
+      hints.push(`下合反击另增伤 ${12 * unit}、减伤 ${4 * unit}`);
     if (d.id === "frontier" && move === "discern")
-      hints.push("下合反击另增伤 8");
+      hints.push(`下合反击另增伤 ${8 * unit}`);
     if (d.id === "rescue" && move === "guard")
-      hints.push("下合辨影另增伤 12、减伤 4");
-    if (d.id === "snow" && move === "guard") hints.push("下合反击另增伤 6");
-    if (d.id === "rank2" && move === "discern") hints.push("下合反击伤害 +8");
+      hints.push(`下合辨影另增伤 ${12 * unit}、减伤 ${4 * unit}`);
+    if (d.id === "snow" && move === "guard") hints.push(`下合反击另增伤 ${6 * unit}`);
+    if (d.id === "rank2" && move === "discern") hints.push(`下合反击伤害 +${8 * unit}`);
     if (s.foundationJourney.condensation)
-      hints.push("下合换招可贯流：伤害 +5、承伤 −2");
+      hints.push(`下合换招可贯流：伤害 +${5 * unit}、承伤 −${2 * unit}`);
   }
   return hints.join("；");
 }

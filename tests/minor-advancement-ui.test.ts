@@ -1,0 +1,87 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from 'vitest';
+import { createApp, h, nextTick, type App } from 'vue';
+import ActionFeedback from '../src/ActionFeedback.vue';
+import { actionReceipt } from '../src/action-feedback';
+import { createCultivator } from '../tools/cultivator-fixture';
+let app: App;
+afterEach(() => {app?.unmount(); document.body.innerHTML=''; vi.useRealTimers(); vi.restoreAllMocks();});
+async function mount(reduced = false, onSound = vi.fn(), major = false) {
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
+  vi.spyOn(window, 'matchMedia').mockReturnValue({matches:reduced,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
+  const before=createCultivator('精进','wood',42); before.realm=2;
+  const after=structuredClone(before); after.conclave.stage=1;
+  if (major) { before.realm=0; after.realm=1; }
+  const receipt=actionReceipt(before,after,{type:'conclave',action:{kind:'mid'}})!;
+  app=createApp({render:()=>h(ActionFeedback,{receipt,expanded:true,onSound})});
+  app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
+  return receipt;
+}
+it('rolls actual values, Escape reveals exact results, and unmount cancels playback',async()=>{
+  const receipt=await mount();
+  const stat=receipt.advancement!.stats[0]!;
+  expect(document.querySelector('.advancement-stat strong')?.textContent).toBe(String(stat.before));
+  const scheduled=vi.spyOn(globalThis,'setTimeout'), cancelled=vi.spyOn(globalThis,'clearTimeout');
+  await vi.advanceTimersByTimeAsync(1800); await nextTick();
+  const frameTimer=scheduled.mock.results.filter((_, i) => scheduled.mock.calls[i]![1] === 3600 / 73).at(-1)!.value;
+  expect(Number(document.querySelector('.advancement-stat strong')?.textContent)).toBeGreaterThan(stat.before);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await nextTick();
+  expect(document.querySelector('.advancement-stat strong')?.textContent).toBe(String(stat.after));
+  expect(document.querySelector('.playing')).toBeNull();
+  expect(cancelled).toHaveBeenCalledWith(frameTimer);
+  app.unmount();
+});
+it('reduced motion directly shows final attributes without timers',async()=>{
+  const receipt=await mount(true);
+  expect(document.querySelector('.playing')).toBeNull();
+  expect(document.querySelector('.advancement-stat strong')?.textContent).toBe(String(receipt.advancement!.stats[0]!.after));
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('unmounting during the animation cancels the pending frame',async()=>{
+  await mount();
+  const scheduled=vi.spyOn(globalThis,'setTimeout'),cancelled=vi.spyOn(globalThis,'clearTimeout');
+  await vi.advanceTimersByTimeAsync(100);await nextTick();
+  const timer=scheduled.mock.results.filter((_, i) => scheduled.mock.calls[i]![1] === 3600 / 73).at(-1)!.value;
+  app.unmount();expect(cancelled).toHaveBeenCalledWith(timer);
+});
+
+it('keeps the old realm during gathering and synchronizes three sound beats without replay after skip',async()=>{
+  const sound=vi.fn();await mount(false,sound);
+  expect(document.querySelector('.advancement-heading strong')?.textContent).toBe('金丹前期');
+  expect(sound.mock.calls.flat()).toEqual(['minor-gather']);
+  await vi.advanceTimersByTimeAsync(1250);await nextTick();
+  expect(document.querySelector('.advancement-heading strong')?.textContent).toBe('金丹中期');
+  expect(sound.mock.calls.flat()).toEqual(['minor-gather','minor-break']);
+  expect(document.querySelectorAll('.advancement-stat.settled')).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(2100);await nextTick();
+  expect(sound.mock.calls.flat()).toEqual(['minor-gather','minor-break','minor-settle']);
+  expect(document.querySelector('.advancement-stage.standing')).not.toBeNull();
+  expect(document.querySelectorAll('.advancement-stat.settled')).toHaveLength(4);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(sound).toHaveBeenCalledTimes(3);
+});
+it('early skip cancels future sound beats; reduced motion has only one completion sound',async()=>{
+  const sound=vi.fn();await mount(false,sound);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(sound.mock.calls.flat()).toEqual(['minor-gather']);
+  app.unmount();sound.mockClear();await mount(true,sound);
+  expect(sound.mock.calls.flat()).toEqual(['minor-settle']);
+});
+
+it('major breakthrough sound waits for condensation, skip cancels it, reduced motion uses a short completion',async()=>{
+  const sound=vi.fn(); await mount(false,sound,true);
+  expect(sound).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(2399);
+  expect(sound).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(sound.mock.calls.flat()).toEqual(['breakthrough']);
+  app.unmount();sound.mockClear();await mount(false,sound,true);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  await vi.advanceTimersByTimeAsync(8000);
+  expect(sound).not.toHaveBeenCalled();
+  app.unmount();await mount(true,sound,true);
+  expect(sound.mock.calls.flat()).toEqual(['minor-settle']);
+});

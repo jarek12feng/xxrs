@@ -38,7 +38,11 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     expect(host.querySelector("[data-hotspot=path]")?.textContent).toContain("柳知微来信");
     await click("与柳知微合力");
     expect(host.textContent).toContain("已抵凝露药圃");
+    expect(host.querySelector('.preparation-hero')).not.toBeNull();
+    expect(host.querySelector('.garden-guardian')).not.toBeNull();
     await click("应对守药石偶");
+    expect(host.querySelector('.combat-player')).not.toBeNull();
+    expect(host.querySelector('.combat-enemy')).not.toBeNull();
     while (state.value.goldenCore.duel) {
       await click(
         ["守势", "辨影", "反击"][state.value.goldenCore.duel.turn % 3]!,
@@ -54,7 +58,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await nextTick();
     expect(host.textContent).toContain("预计出关年龄");
     expect(host.textContent).toContain("届时余寿");
-    expect(host.textContent).toContain("直接叩关把握 100%");
+    expect(host.textContent).toContain("行功前基础把握 100%");
     await click("凝丹行功");
     for(let n=0;n<3;n++) {
       const b=[...host.querySelectorAll<HTMLButtonElement>('.ascension-overlay button')].find(x=>x.textContent?.includes('以灵草药气调和'))!;
@@ -66,6 +70,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
     await nextTick();
     expect(host.textContent).toContain("金丹初成");
+    expect(host.querySelector('.condensation-world')).toBeNull();
     expect(host.textContent).not.toContain("服丹叩关");
     const statusHost = document.createElement("div");
     const statusApp = createApp({

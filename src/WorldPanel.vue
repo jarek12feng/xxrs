@@ -553,7 +553,7 @@ const mapImages = {
             {{ t.name }}
             <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
           </h3>
-          <p>{{ t.hint }}</p>
+          <p>法诀基础描述（交锋数值按境界折算）：{{ t.hint }}</p>
           <p v-if="game.journey[t.slot] !== id">{{ game.journey.known.includes(id) ? '已习得，尚未装配' : '尚未习得；求教后须装配才生效' }}</p>
           <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
           <GrowthPreview v-if="game.journey.known.includes(id) && game.growth.training[id] < (game.realm ? 2 : 1)" :game="game" :request="{ kind: 'training', id }" compact />
@@ -562,10 +562,10 @@ const mapImages = {
               ["入门", "熟练", "通达"][game.growth.training[id]]
             }}。{{
               t.slot === "main"
-                ? "每阶：交锋伤害 +2，并提高修行效率；积累速度随境界、瓶颈与寿元变化。"
+                ? "研修提升交锋伤害与修行效率；当前装备是否生效、实际增量见上方预览。"
                 : id === "herb"
-                  ? "每阶：交锋减伤 +1，采药额外 +1。"
-                  : "每阶：交锋减伤 +1。"
+                  ? "研修提升交锋减伤与采药收益；当前装备是否生效、实际增量见上方预览。"
+                  : "研修提升交锋减伤；当前装备是否生效、实际增量见上方预览。"
             }}
           </p>
           <button

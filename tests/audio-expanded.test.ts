@@ -170,3 +170,12 @@ it("tolerates the previous rendered chapter during advancement before Vue update
   const s=fresh();s.realm=2;
   expect(gameAudioScene(s,"","山居","foundation").music).toBe("vista");
 });
+
+it('礼庭到古渡保留同曲，环境声随实际场景改变，返回洞府不沿用渡口',()=>{
+ const s=fresh();
+ s.realm=3;s.nascentSoul.emerged=true;
+ expect(gameAudioScene(s,'','山居','nascent')).toEqual({music:'vista',ambient:'wind-chimes'});
+ s.nascentSoul.ability='surveyed';
+ expect(gameAudioScene(s,'','山居','nascent')).toEqual({music:'vista',ambient:'waterside'});
+ expect(gameAudioScene(s,'','山居').ambient).not.toBe('waterside');
+});

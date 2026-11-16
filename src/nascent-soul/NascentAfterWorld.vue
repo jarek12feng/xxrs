@@ -1,23 +1,38 @@
 <script setup lang="ts">
 import OccasionScene from "../presentation/OccasionScene.vue";
-import {ceremonyConversation} from "./occasion-conversations";
-import { computed, ref } from "vue";
+import {ceremonyConversation, ceremonyOpening} from "./occasion-conversations";
+import { computed, ref, watch, onBeforeUnmount } from "vue";
 import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
+import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { crossingView } from "./crossing";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 const props = defineProps<{ game: State }>();
+const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import('../sound-cues').SoundCue];stopSound:[cue:import('../sound-cues').SoundCue]}>();
 const guestName=ref("");
 const conversation=computed(()=>ceremonyConversation(props.game,guestName.value));
+watch(()=>conversation.value.length>0,active=>emit('conversation',active));
+onBeforeUnmount(()=>emit('conversation',false));
 const selectedGuest=computed(()=>ceremonyGuests([guestName.value])[0]);
 const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
 const voyage = computed(() => n.value.ability !== "none");
+const holding = computed(() => voyage.value && n.value.ability !== "done" && (crossing.value.main || crossing.value.shore));
+const heroPose = computed(() => holding.value ? "guard" : "idle");
+const {frame:crewReply,play:reply}=useActorPlayback<string>();
+watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.value.crossing.seal] as const, (now,old)=>{
+ if(now.every((value,index)=>value===old[index]) || !voyage.value)return;
+ const words=n.value.ability==='done' ? '靠岸！先系牢舟，再展开航图。'
+ : crossing.value.position==='eddy' && old[2]!=='eddy' ? '已入回水湾，诸位收桨候令。'
+ : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '舟已泊稳，等道友调息。' : '先在此岸候着，不急着入潮。')
+ : crossing.value.shore ? '落脚处稳了，测杆都收好。' : '主潮已低，准备入水道。';
+ const frames=[{value:words,durationMs:3200}];reply(frames,frames);
+});
 // The saved attendance list is authoritative. An anonymous envoy never impersonates a named elder.
 const guests = computed(() => ceremonyGuests(n.value.guests));
 </script>
 <template>
-  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="conversation[0]!.speech" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="-1" @close="guestName=''"/>
+  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName)" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="{hero:game.social.gender!=='female' && game.realm===3,partnerColumn:selectedGuest.replyColumn}" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
   <div
     class="after-world"
     :class="{
@@ -34,16 +49,17 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
   >
     <img
       class="after-hero"
-      :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), voyage ? 'guard' : 'idle', voyage ? 1 : undefined)})` }"
+      :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), heroPose, voyage ? 1 : undefined)})` }"
       :src="
         characterArt(
           heroArt(game.social.gender, game.realm),
-          voyage ? 'guard' : 'idle',
+          heroPose,
         )
       "
-      :alt="voyage ? '你在岸边护持潮隙' : '你出关立于礼庭'"
+      :alt="voyage ? n.ability === 'done' ? '你收功望向彼岸' : holding ? '你在岸边护持潮隙' : '你在岸边收势候舟' : '你出关立于礼庭'"
     />
     <template v-if="voyage">
+      <div v-if="crewReply" class="crew-reply" role="status"><strong>船头测绘员</strong><span>“{{crewReply}}”</span></div>
       <div class="far-landing" aria-label="彼岸可登岸的石坪"></div>
       <div class="tidal-current main-current" aria-hidden="true">
         <i></i><i></i><i></i>
@@ -131,13 +147,13 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
           bottom: `24%`,
         }"
       >
-        <button class="guest-talk" :disabled="!ceremonyConversation(game,guest.name).length" :aria-label="`与${guest.name}交谈`" @click="guestName=guest.name"><img :src="guest.art" :alt="guest.name" /></button>
+        <button class="guest-talk" :disabled="!ceremonyConversation(game,guest.name).length" :aria-label="`与${guest.name}交谈`" @click="guestName=guest.name"><img :src="guest.art" :alt="guest.name" :style="{transform:`scaleX(${index < 2 ? -guest.facing : guest.facing})`}" /></button>
         <figcaption>{{ guest.name }}</figcaption>
       </figure>
       <div class="after-receipt" role="status">
         <strong>{{
           n.celebration === "formal"
-            ? "元婴观礼 · 旧识来贺"
+            ? "元婴观礼 · 宾客来贺"
             : n.celebration === "simple"
               ? "一盏清茶 · 与旧识行简礼"
               : n.celebration === "deferred"
@@ -152,6 +168,7 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
   </div>
 </template>
 <style scoped>
+.crew-reply{position:absolute;left:29%;top:12%;max-width:290px;display:grid;gap:4px;padding:10px 14px;background:#142e28ed;border-left:2px solid #d5bb7e;color:#f4e5c8;z-index:5;font-size:14px}.crew-reply strong{color:#e9d3a0}
 .guest-talk{pointer-events:auto;background:transparent;border:0;padding:0;width:100%;height:100%;cursor:pointer}.guest-talk:focus-visible{outline:2px solid #edda99}.guest-talk:disabled{pointer-events:none}
 
 .after-world {

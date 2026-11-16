@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WoodenArrow from "../presentation/WoodenArrow.vue";
 import RescueCombat from "../opening-combat/RescueCombat.vue";
 import {
   computed,
@@ -265,10 +266,9 @@ function act(action: AdventureAction) {
           notesOpen = false;
         "
       >
-        <span class="object-dot" aria-hidden="true">{{
-          o.kind === "exit" ? "↗" : o.kind === "person" ? "· · ·" : ""
-        }}</span
-        ><span>{{ o.name }}</span>
+        <WoodenArrow v-if="o.kind === 'exit'" signpost />
+        <span v-else class="object-dot" aria-hidden="true">{{ o.kind === "person" ? "· · ·" : "" }}</span>
+        <span>{{ o.name }}</span>
       </button>
     </div>
     <div v-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
@@ -798,8 +798,9 @@ button:disabled {
   height: 26px;
   background: #18362cc9;
 }
-.opening-stage .scene-object.exit .object-dot {
-  font-size: 30px;
+.opening-stage .scene-object.exit {
+  width: 64px;
+  height: 62px;
 }
 @media (min-width: 1000px) {
   .opening-stage {

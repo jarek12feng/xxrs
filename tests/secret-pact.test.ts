@@ -118,7 +118,7 @@ it("yield pays once and does not grant the exclusive method; exchange cannot spe
   poor.stones = 0;
   expect(send(poor, "exchange")).toEqual(poor);
   const n = send(s, "yield", "yield-once");
-  expect(n.stones).toBe(s.stones + 24);
+  expect(n.stones).toBe(s.stones + 240);
   expect(n.secretPact.manual).toBe(false);
   expect(send(n, "yield", "yield-once")).toEqual(n);
   expect(send(n, "yield")).toEqual(n);
@@ -146,19 +146,19 @@ it.each(["insist", "seize"] as const)(
     expect(pactView(p.state).relationship).toContain(
       choice === "insist" ? "作证" : "失信",
     );
-    // 夺法后结清需 24 灵石；这个夹具验证关系结果，不验证恰好穷到付不起，
+    // 夺法后结清需 240 灵石；这个夹具验证关系结果，不验证恰好穷到付不起，
     // 所以不足时先做工补足（路线经济调低宗门奖励后，旧夹具会差 4 灵石）。
     let settledFrom = p.state;
-    if (choice === "seize" && settledFrom.stones < 24) {
+    if (choice === "seize" && settledFrom.stones < 240) {
       const funded = journeyPlayer(settledFrom);
-      while (funded.state.stones < 24)
+      while (funded.state.stones < 240)
         funded.send({ type: "advance", activity: "work", months: 1 });
       settledFrom = funded.state;
     }
     const n = send(settledFrom, "settle");
     expect(n.secretPact.settled).toBe(true);
     expect(n.secretPact.manual).toBe(true);
-    expect(n.stones).toBe(settledFrom.stones - (choice === "seize" ? 24 : 0));
+    expect(n.stones).toBe(settledFrom.stones - (choice === "seize" ? 240 : 0));
     expect(validState(n)).toBe(true);
     expect(
       dispatch(n, {
@@ -296,7 +296,7 @@ it("keeps compensation and mailed supplies unclaimed when storage is full", () =
   );
   expect(send(s, "yield", "capacity-yield")).toBe(s);
   expect(s.secretPact.stage).toBe("inside");
-  s.stones -= 24;
+  s.stones -= 240;
   const paid = send(s, "yield", "capacity-yield");
   expect(paid.stones).toBe(1e9);
   expect(paid.secretPact.outcome).toBe("yield");
@@ -312,4 +312,22 @@ it("keeps compensation and mailed supplies unclaimed when storage is full", () =
   expect(n.growth.medicines.healing).toBe(1e9);
   expect(n.secretPact.supplies).toBe(true);
   expect(send(migrateSave(n), "supplies", "another-claim")).toEqual(n);
+});
+
+it("projects the actual rival and separates entry from exit cues", () => {
+  const s = ready();
+  expect(pactView(s).rival).toMatchObject({hp: 2000, attack: 280});
+  expect(pactView(s).manualEffect).toContain("伤害 +60、承伤 −30");
+  let n = send(s, "enterLight");
+  n = send(n, "guardFlow");
+  expect(pactView(n).next).toContain("通向石门");
+  expect(n.secretPact.last).not.toContain("出口");
+  n = send(n, "readFlow");
+  expect(pactView(n).next).toContain("破开门隙");
+  n = send(n, "breakFlow");
+  const quoted = pactQuote(n, "yield");
+  expect(quoted.settlement.reward.stones).toBe(240);
+  const paid = send(n, "yield");
+  expect(paid.stones - n.stones).toBe(240);
+  expect(send(paid, "yield").stones).toBe(paid.stones);
 });
