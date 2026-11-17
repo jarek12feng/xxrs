@@ -81,6 +81,7 @@ const orderedTechniques = computed(() => (Object.keys(techniques) as (keyof type
     return score(b)-score(a);
   }).map(id=>({id,t:techniques[id]})));
 const familyGoal = computed(() => familyQuestGoal(props.game));
+const recognition = computed(() => recognitionView(props.game));
 const current = computed(() => currentLandmark(props.game));
 const nodes = computed(() => routeNodes(props.game));
 const currentRouteKey = computed(() => nodes.value.find((n) => n.current)!.key);
@@ -452,8 +453,9 @@ const mapImages = {
           eyebrow="听松门 · 师承"
           :body="mentor.story"
           :portrait="mentor.image"
-          :speaker="mentor.name"
-          :quote="game.journey.branch === branch ? recognitionView(game).quote : mentor.quote"
+          :speaker="game.journey.branch === branch ? recognition.speaker : mentor.name"
+          :quote="game.journey.branch === branch ? recognition.speech : mentor.quote"
+          :live-speech="game.journey.branch === branch"
           compact
         />
         <div class="scene-controls" :aria-label="mentor.hall + '拜师操作区'">

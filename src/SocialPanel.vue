@@ -15,6 +15,7 @@ import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
 import { computed, ref, watch, nextTick } from "vue";
+import { socialConversation } from "./social-conversation";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import {
   companion,
@@ -48,6 +49,7 @@ const stanceChoices = computed(() =>
   })),
 );
 const ranking = computed(() => trialBoard(props.game));
+const conversation = computed(() => socialConversation(props.game));
 const who = computed(() => companion(props.game));
 const patternLabel = (pattern: Stance[]) =>
   pattern.map((p) => stances[p]).join(" → ");
@@ -172,7 +174,8 @@ const intentText: Record<Stance, string> = {
               : undefined
         "
         :portrait="mode === 'relationship' ? who?.portrait : undefined"
-        :quote="mode === 'relationship' ? who?.title : undefined"
+        :speech-turns="mode === 'relationship' ? conversation : undefined"
+        :live-speech="mode === 'relationship' && conversation.length > 0"
       >
         <p
           v-if="

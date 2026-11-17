@@ -134,7 +134,7 @@ it('keeps agreed contact and post-retreat dialogue consistent with progress', ()
   q.reunion = true; q.cultivation = 400; q.heroine.expedition = false; q.epilogue = false;
   expect(journeyPresentation(s).speech).toContain('出关了');
   q.heroine.expedition = true;
-  expect(journeyPresentation(s).speech).toContain('备用路标已核过');
+  expect(journeyPresentation(s).speech).toContain('那套路标，我已认熟了');
 });
 
 it('quotes the actual armor gained from Cheng Yan’s steadying method', async () => {

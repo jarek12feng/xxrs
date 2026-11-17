@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import WoodenArrow from "./presentation/WoodenArrow.vue";
+import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
+import { useDialoguePreferences } from './presentation/dialogue/preferences';
+useDialoguePreferences();
 import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { monthlyWorkIncome, monthlyGatherIncome } from "./preparation-rates";
@@ -19,6 +22,7 @@ import { storyRoute, storyArrived } from "./wayfaring/story-routes";
 import { additionalStoryRoute } from "./wayfaring/additional-story";
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import { advanceStoryPreference } from './scene2d/story-preference';
+import { eventSpeech } from "./presentation/dialogue/event-speech";
 import EventScene from "./scene2d/EventScene.vue";
 import {goldenCap} from "./conclave/state";
 import { goldenGoal } from "./golden-core/rules";
@@ -194,6 +198,9 @@ import {
 const combatFeedback = shallowRef<CombatFeedback | null>(null);
 import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
+import PracticeOutcome from './presentation/PracticeOutcome.vue';
+import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as PracticeOutcomeData } from './presentation/practice-outcome';
+const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
 const receipt = shallowRef<ActionReceipt | null>(null);
 const receiptExpanded = ref(false);
 const receiptSerial = ref(0);
@@ -394,6 +401,7 @@ function openPanel(id: string) {
   dialog.value = id;
 }
 function resetJourneyView() {
+  practiceResult.value=null;
   stopBreakthroughScore();
   automaticRetreat.value = null;
   plannedRetreatMonths.value = null;
@@ -471,12 +479,13 @@ const queueMode = ref(false);
 const pauseReason = ref<PauseReason | null>(null);
 const plannedRetreatMonths = ref<number | null>(null);
 const automaticRetreat = ref<RetreatTimeline | null>(null);
-watch(view, () => { automaticRetreat.value = null; });
+watch([view,activity,()=>ui.history], () => { automaticRetreat.value = null; practiceResult.value=null; practicePlayback.stop(); });
 function startAutomatic() {
   queueMode.value = false;
   pauseReason.value = null;
   if (ui.running) { ui.running = false; return; }
   if (!game.value || actionError(game.value, activity.value)) return;
+  practiceResult.value=null;
   automaticRetreat.value = null;
   if (activity.value === "cultivate") {
     const months = plannedRetreatMonths.value ?? regularRetreat.value?.batchMonths ?? 0;
@@ -525,6 +534,7 @@ const eventScene = computed(() =>
 );
 const costs = computed(() => (game.value ? refineCost(game.value) : null));
 const fileInput = ref<HTMLInputElement>();
+const currentEventSpeech = computed(() => game.value ? eventSpeech(game.value) : null);
 const soloRelic = computed(
   () =>
     game.value?.story.luchi === "distant" &&
@@ -640,23 +650,17 @@ async function executeAct(intent: Intent) {
         : intent.type === "queueTick"
           ? old.journey.queue[0]?.action
           : undefined;
-    if (
-      performed &&
-      [
-        "cultivate",
-        "meditate",
-        "study",
-        "work",
-        "gather",
-        "train",
-        "rest",
-      ].includes(performed)
-    ) {
+    const ordinaryActivity=performed && performed in practiceOutcomeNames ? performed as Activity : null;
+    if (ordinaryActivity) {
       const continuing = automatic && practice.value === performed;
       practicePlayback.stop();
       if (!continuing) practiceSerial.value++;
       practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
+    const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity
+      ? practiceOutcome(ordinaryActivity,settledReceipt,practiceResult.value,automatic) : null;
+    practiceResult.value=scenePractice;
+    if(scenePractice) closeCultivationPane();
     const delayedNascent = view.value === 'story' && audioChapter.value === 'nascent' &&
       old.nascentSoul.thunder.battle?.kind === 'tribulation' && !old.nascentSoul.thunder.cleared && n.nascentSoul.thunder.cleared && n.status === 'alive';
     if (
@@ -674,7 +678,7 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = delayedNascent || journeyPresented ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    receipt.value = scenePractice || delayedNascent || journeyPresented ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     receiptExpanded.value =
@@ -684,7 +688,7 @@ async function executeAct(intent: Intent) {
       dialog.value = "";
     }
     // Ordinary actions stay non-blocking; the full details remain in the log.
-    else if (!receipt.value?.scene)
+    else if (receipt.value && !receipt.value.scene)
       receiptTimer = setTimeout(dismissReceipt, 6500);
   }
   if (ok && automatic) {
@@ -1194,6 +1198,7 @@ onUnmounted(() => {
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
+            :class="{'has-practice-outcome':!!practiceResult}"
             aria-label="洞府场景与修行"
           >
             <SceneBackdrop
@@ -1215,18 +1220,18 @@ onUnmounted(() => {
             />
             <PracticeStage v-else
               :serial="practiceSerial"
-              :elapsed-months="receipt?.months"
+              :elapsed-months="practiceResult?.months"
               :month="game.month"
               :continuous="ui.running"
-              :result="receipt?.changes.map(c => `${c.label} ${c.label === '灵石' ? formatStones(c.before) : c.before} → ${c.label === '灵石' ? formatStones(c.after) : c.after}`).join(' · ')"
-              :retreat="activity === 'cultivate' ? receipt?.retreat : undefined"
+              :retreat="practiceResult?.activity === 'cultivate' ? practiceResult.retreat : undefined"
               :gender="game.social.gender"
               :realm="game.realm"
               :location="currentScene.name"
-              :activity="practice ?? activity"
+              :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
-            <aside v-show="!cultivationPane && !automaticRetreat" class="cultivation-summary" aria-label="洞府当前目标">
+            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @close="practiceResult=null" />
+            <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
               <strong v-if="game.realm < 3">{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
               <strong v-else>元婴初成 · 出关与护渡</strong>
@@ -1766,6 +1771,7 @@ onUnmounted(() => {
           ><p>阅读字号</p>
           <button @click="setTextSize(false)">标准</button
           ><button @click="setTextSize(true)">大字</button>
+          <DialogueSettings />
           <p>演出可按 Esc 跳过；尊重系统的减少动态效果设置。</p>
           <h3>山间声音</h3>
           <template v-if="localMusicEnabled">
@@ -1872,12 +1878,8 @@ onUnmounted(() => {
           :title="event.title"
           :body="event.body"
           :portrait="soloRelic ? null : (heart?.portrait ?? npc?.portrait)"
-          :speaker="soloRelic ? undefined : (heart?.name ?? '陆迟')"
-          :quote="
-            soloRelic
-              ? undefined
-              : (heart?.title ?? npc?.quote.replace(/[“”]/g, ''))
-          "
+          :speaker="currentEventSpeech?.speaker"
+          :speech-turns="currentEventSpeech?.lines"
         >
           <button
             v-for="o in event.options"

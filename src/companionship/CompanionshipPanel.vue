@@ -19,7 +19,7 @@ const actionObject = computed(() =>
     : "companion",
 );
 const hotspots = computed(() => [
-  { id: "companion", kind: "person" as const, label: scene.value.name, speech: props.game.companionship.stage === "done" ? "归路通了。下次各自远行，也记得留下消息。" : "这段路，我们一起看看。你来定自己能担哪一边，我照应另一边。", x: 52, y: 56 },
+  { id: "companion", kind: "person" as const, label: scene.value.name, speechTurns: scene.value.speechTurns, x: 52, y: 56 },
   {
     id: "route",
     label: props.game.social.gender === "male" ? "尺绳与归路" : "风标与归路",
@@ -65,7 +65,7 @@ const hotspots = computed(() => [
           :alt="scene.name"
         />
         <h3>{{ scene.name }}</h3>
-        <p class="companion-prose">{{ scene.body }}</p>
+        <details><summary>看看眼前的经过</summary><p class="companion-prose">{{ scene.body }}</p></details>
         <p
           v-if="
             game.companionship.stage === 'unstarted' ||

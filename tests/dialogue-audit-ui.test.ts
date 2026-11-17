@@ -8,7 +8,7 @@ import { dialogueLead } from "../src/reading";
 
 vi.mock("../src/scene2d/renderer", () => ({ mountStage: () => { throw new Error("use accessible scene"); } }));
 
-it("问铃声后气泡保留陆迟两段话，包含安全路线提示", async () => {
+it("问铃声后逐句呈现，跳过渐显仍保留全部安全路线提示", async () => {
   const game = shallowRef(createCultivator("问路", "wood", 42));
   const host = document.body.appendChild(document.createElement("div"));
   const app = createApp({ render: () => h(OpeningScene, {
@@ -20,6 +20,9 @@ it("问铃声后气泡保留陆迟两段话，包含安全路线提示", async (
     host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click();
     await nextTick();
     [...host.querySelectorAll("button")].find(b => b.textContent?.includes("问起铃声"))!.click();
+    await nextTick();
+    expect(host.querySelector('.speech-content')?.textContent).not.toContain('我会在山口等你');
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
     await nextTick();
     const speech = host.querySelector(".speech-content")?.textContent;
     expect(speech).toContain("父亲说过，听见三声铃");

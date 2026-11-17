@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
 import {sceneSpeakerArt} from "../presentation/art";
 import { computed, nextTick, ref, useId, watch } from "vue";
 const props = defineProps<{
@@ -8,8 +9,10 @@ const props = defineProps<{
   speaker?: string;
   portrait?: string | null;
   quote?: string;
+  speechTurns?: readonly string[];
 }>();
 const standing=computed(()=>props.speaker ? sceneSpeakerArt[props.speaker] : undefined);
+const spoken = computed(() => props.speechTurns ?? (props.quote ? props.quote.split("\n") : []));
 const expanded = ref(false);
 const scene = ref<HTMLElement>();
 const heading = ref<HTMLElement>();
@@ -32,7 +35,7 @@ const brief = computed(() => {
   return text;
 });
 watch(
-  () => [props.title, props.body, props.speaker, props.image],
+  () => [props.title, props.body, props.speaker, props.image, props.speechTurns, props.quote],
   async () => {
     const restoreFocus = scene.value?.contains(document.activeElement);
     expanded.value = false;
@@ -62,8 +65,8 @@ function toggleProse() {
       <h2 ref="heading" id="modal-title" tabindex="-1">{{ title }}</h2>
     </div>
     <img v-if="standing" class="event-standing" :src="standing!" :alt="speaker" />
-    <aside v-if="speaker && quote" class="event-speech" aria-label="人物对白">
-      <strong>{{ speaker }}</strong><p class="event-quote">{{ quote }}</p>
+    <aside v-if="speaker && spoken.length" class="event-speech" aria-label="人物对白">
+      <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
     </aside>
     <div :key="revision" class="event-dialogue">
       <div class="event-voice">
@@ -79,16 +82,16 @@ function toggleProse() {
             aria-label="眼前经过"
           >
 
-            <p>{{ expanded ? body : brief }}</p>
+            <p v-if="expanded || !spoken.length">{{ expanded ? body : brief }}</p>
           </div>
           <button
-            v-if="brief.length < body.length"
+            v-if="spoken.length || brief.length < body.length"
             class="event-read"
             :aria-controls="proseId"
             :aria-expanded="expanded"
             @click="toggleProse"
           >
-            {{ expanded ? "收起经过" : "读完整段" }}
+            {{ expanded ? "收起经过" : spoken.length ? "查看经过" : "读完整段" }}
           </button>
         </div>
       </div>
@@ -315,6 +318,8 @@ function toggleProse() {
 <style scoped>
 .event-speech {position:absolute;left:12%;top:20%;width:min(420px,42%);max-height:22%;overflow:auto;z-index:4;padding:14px 18px;border:1px solid #bba06b;border-radius:16px;background:#102720f5;color:#f2ead7;box-sizing:border-box}
 .event-speech .event-quote{margin:8px 0 0}
+.event-speech { max-height:none; overflow:visible; --bubble-content-height:max(56px, calc(22vh - 100px)); }
+.event-speech :deep(.speech-content) { overflow:auto; }
 .event-speech::before{display:none}
-@media(max-width:900px){.event-speech{left:16px;top:18%;width:calc(100% - 32px);max-height:20%}}
+@media(max-width:900px){.event-speech{left:16px;top:18%;width:calc(100% - 32px);max-height:none}}
 </style>

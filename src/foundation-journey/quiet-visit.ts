@@ -24,6 +24,9 @@ export function quietVisit(s: State) {
     q.heroine.map === "public"
       ? "干道给大家看，井口和住处留给当地人说。要是我来画家门口，也想留点清静。"
       : "绕开住户的路远一点。我在图边留了空白，等走过的人自己添，别把没试过的地方画得太满。";
+  const mapTurns = q.heroine.map === 'public'
+    ? ['干道给大家看，井口和住处留给当地人说。', '要是我来画家门口，也想留点清静。']
+    : ['绕开住户的路远一点。', '我在图边留了空白，等走过的人自己添，别把没试过的地方画得太满。'];
   const restSpeech =
     remembered && route === "snow"
       ? choice === "careful"
@@ -43,12 +46,14 @@ export function quietVisit(s: State) {
         id: "map",
         label: "看看她手边的图",
         speech: mapSpeech,
+        speechTurns: mapTurns,
         body: "桌上的路图还留着折痕，干道之外有几片未落墨的空白。",
       },
       {
         id: "rest",
         label: "坐一会儿，不谈行程",
         speech: restSpeech,
+        speechTurns: [restSpeech],
         body: "茶案就在你们之间。窗外是山色，此刻不必急着赶下一段路。",
       },
     ],

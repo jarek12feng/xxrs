@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted } from "vue";
 import type { State } from "../world";
 import { quietVisit } from "./quiet-visit";
+import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ speech: [text: string]; close: [] }>();
 const visit = computed(() => quietVisit(props.game));
@@ -62,9 +63,9 @@ function leave() {
       <span>听松行前居</span>
       <h2>归来，先歇歇脚</h2>
     </header>
-    <aside class="quiet-speech" aria-label="苏婉宁的对白" aria-live="polite">
+    <aside class="quiet-speech" aria-label="苏婉宁的对白">
       <strong>苏婉宁</strong>
-      <p>{{ reply?.speech || "图已经交接了。茶还热着，坐一会儿吧。" }}</p>
+      <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '图已经交接了。茶还热着，坐一会儿吧。']" />
     </aside>
     <footer>
       <p class="quiet-observation" role="status">
@@ -127,7 +128,9 @@ h2 {
   position: absolute;
   top: 8%;
   right: 3%;
-  width: 30%;
+  width: min(460px, 43%);
+  --bubble-content-height: 140px;
+  --bubble-dialogue-height: 140px;
   padding: 14px 18px;
   border: 1px solid #bda46f;
   border-radius: 6px;

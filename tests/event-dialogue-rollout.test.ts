@@ -1,0 +1,79 @@
+// @vitest-environment happy-dom
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { afterEach, expect, it, vi } from 'vitest';
+import EventScene from '../src/scene2d/EventScene.vue';
+import OccasionScene from '../src/presentation/OccasionScene.vue';
+import { setDialogueSpeed } from '../src/presentation/dialogue/preferences';
+import { socialConversation } from '../src/social-conversation';
+import { eventSpeech } from '../src/presentation/dialogue/event-speech';
+import { createCultivator } from '../tools/cultivator-fixture';
+
+let dispose = () => {};
+afterEach(() => { dispose(); document.body.innerHTML = ''; vi.useRealTimers(); });
+function setup() { vi.useFakeTimers(); setDialogueSpeed('normal'); }
+it('event speech advances in turns without duplicating full prose or locking priced choices', async () => {
+  setup(); const timeouts=vi.spyOn(globalThis, "setTimeout"); const cancellations=vi.spyOn(globalThis, "clearTimeout"); const choose = vi.fn();
+  const event = shallowRef({ title:'渡口相叙', image:'', speaker:'陆迟', body:'陆迟收起旧剑：“我娘还在等他。”他递来家书。', speechTurns:['我娘还在等他。','这封信，想托你带上。'] });
+  const app=createApp({ render:()=>h(EventScene,event.value,{default:()=>h('button',{class:'choice',onClick:choose},'带信上路 · 一月')}) });
+  app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
+  expect(document.querySelector('.event-prose')?.textContent).not.toContain('陆迟收起旧剑');
+  const choice=document.querySelector<HTMLButtonElement>('.choice')!;
+  expect(choice.disabled).toBe(false); expect(choice.textContent).toContain('一月');
+  document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
+  document.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toContain('这封信');
+  expect(choose).not.toHaveBeenCalled();
+  document.querySelector<HTMLButtonElement>('.event-read')!.click(); await nextTick();
+  expect(document.querySelector('.event-prose')?.textContent).toContain('陆迟收起旧剑');
+  choice.click(); expect(choose).toHaveBeenCalledOnce();
+  event.value={...event.value,title:'告别',speechTurns:['先回去吧。']}; await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
+  dispose(); dispose=()=>{}; // Vue also schedules a 3000ms devtools probe; verify only speech timer handles.
+  timeouts.mock.calls.forEach((call,index)=>{ if(call[1]===35) expect(cancellations).toHaveBeenCalledWith(timeouts.mock.results[index]!.value); });
+  timeouts.mockRestore(); cancellations.mockRestore();
+});
+it('occasion questions immediately replace unfinished speech; skip never selects a question', async () => {
+  setup(); const close=vi.fn();
+  const app=createApp({render:()=>h(OccasionScene,{title:'灯下',background:'',speaker:'苏婉宁',opening:'先吃饭，路上的事慢慢说。',choices:[{id:'road',label:'问前路',speech:'我想再沿潮岸走走。\n有了打算，先给你捎信。'}],onClose:close})});
+  app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
+  const question=document.querySelector<HTMLButtonElement>('.occasion-options button')!;
+  expect(question.disabled).toBe(false); question.click(); await nextTick();
+  document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe('我想再沿潮岸走走。');
+  document.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toContain('先给你捎信');
+  expect(close).not.toHaveBeenCalled();
+  dispose(); dispose=()=>{}; expect(vi.getTimerCount()).toBe(0);
+});
+it('social greeting uses the actual companion and relationship instead of their profile slogan', () => {
+  const s=createCultivator('相叙','wood',42); s.social.gender='male';
+  expect(socialConversation(s)).toEqual([]);
+  s.social.met=true;
+  expect(socialConversation(s).join('')).toContain('图');
+  expect(socialConversation(s).join('')).not.toContain('绘山河');
+  s.social.gender='female';
+  expect(socialConversation(s).join('')).toContain('阵');
+  s.social.bonded=true;
+  expect(socialConversation(s).join('')).toContain('回来');
+});
+
+it('event projection names current speakers and omits solo exploration and absent scenes', () => {
+  const s=createCultivator('相叙','wood',42);
+  expect(eventSpeech(s)).toBeNull();
+  s.pending={id:'meeting',kind:'meeting'};
+  expect(eventSpeech(s)?.speaker).toBe('陆迟');
+  s.pending={id:'relic',kind:'relic'}; s.story.choice='missed';
+  expect(eventSpeech(s)).toBeNull();
+  s.pending={id:'crossing',kind:'crossing'};
+  expect(eventSpeech(s)).toBeNull();
+  s.pending=null; s.social.gender='male'; s.social.scene={id:'night',kind:'night'};
+  expect(eventSpeech(s)?.lines.join('')).toContain('闭关');
+  expect(eventSpeech(s)?.speaker).toBe('苏婉宁');
+  s.social.gender='female';
+  expect(eventSpeech(s)?.speaker).toBe('尹照川');
+  expect(eventSpeech(s)?.lines.join('')).toContain('经书');
+  s.social.scene=null;
+  expect(eventSpeech(s)).toBeNull();
+});

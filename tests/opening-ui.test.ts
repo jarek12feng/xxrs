@@ -135,6 +135,12 @@ it("exposes independent sound controls without touching game saves", async () =>
   await flush();
   button("画面与声音").click();
   await flush();
+  const dialogueSpeed = document.querySelector<HTMLSelectElement>('[aria-label="对白文字速度"]');
+  expect(dialogueSpeed).not.toBeNull();
+  dialogueSpeed!.value = 'fast';
+  dialogueSpeed!.dispatchEvent(new Event('change', { bubbles: true }));
+  await flush();
+  expect(localStorage.getItem('xxrs-dialogue-speed-v1')).toBe('fast');
   const sliders = document.querySelectorAll<HTMLInputElement>(
     'input[type="range"]',
   );

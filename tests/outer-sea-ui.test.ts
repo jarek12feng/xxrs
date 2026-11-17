@@ -134,7 +134,9 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');
-    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('怎样接应');
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('先说好怎么回来');
     expect(JSON.stringify(s)).toBe(before);
   } finally { app.unmount(); }
 });

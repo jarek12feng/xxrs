@@ -360,16 +360,16 @@ export function journeyPresentation(s: State, relationship = false) {
         : '你走过青嶂关么？我这张图缺了回程的落脚处。先去旅亭核一核路簿，别让背粮的人照着旧图踏空。'
       : speaker === '苏婉宁'
       ? companionSpeech(s)
-      : speaker === '尹照川' ? '先坐下来吧。灯讯与归路的事，我们一件件商量。'
+      : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
       : speaker === '岑霁' ? (q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。' : '药心性烈，先辨清药性，莫伤了经脉。')
       : speaker === '阙明棠' ? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
           : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。')
-      : speaker === '郁晚舟' ? '伤者还在休养。有什么想问的，坐下说吧。'
-      : speaker === '程砚' ? (q.rescue >= 4 ? '大家都已安顿。接下来，走你自己的路。' : '内侧还有灯号。先稳住归绳，再商议怎样接应。')
-      : speaker === '陶泊' ? '古道深处消息未明，先把补给与退路备好。' : undefined,
+      : speaker === '郁晚舟' ? '小声些，伤者才歇下。药布我来换，你有什么想问的，坐下说。'
+      : speaker === '程砚' ? (q.rescue >= 4 ? '人都安顿好了。归绳我来收，你去忙自己的事。' : '看，内侧还在回灯号。绳不能松，咱们先商量怎么把人接出来。')
+      : speaker === '陶泊' ? '古道里还没消息。绳子和药再数一遍，进去缺了，可没处添。' : undefined,
     portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,
   };

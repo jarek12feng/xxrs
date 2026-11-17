@@ -10,6 +10,7 @@ import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { heroArt } from "../presentation/art";
 import { goldenStoryQuote } from "../golden-story/rules";
+import { reunionDialogue } from './dialogue';
 import {
   reunionAvailable,
   reunionSupport,
@@ -116,6 +117,10 @@ const rows = computed(() => {
     :hotspots="[
       {
         id: 'person',
+        kind: present ? 'person' : undefined,
+        speaker: '苏婉宁',
+        speechTurns: present ? reunionDialogue(r) : undefined,
+        speechAnchor: { x: 43, y: 32 },
         label: present
           ? '苏婉宁 · 药路新图'
           : r.stage === 'departed'
@@ -177,7 +182,7 @@ const rows = computed(() => {
     <p v-if="selected === 'tide'">
       {{ goal }} 离开现场会保留已完成的测读与归绳，重返古渡可继续。
     </p>
-    <p v-if="r.last" role="status">{{ r.last }}</p>
+    <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
     <div
       v-for="row in rows"
       :key="JSON.stringify(row.action)"

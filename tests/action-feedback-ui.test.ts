@@ -159,13 +159,13 @@ it("shows interrupted alchemy before the pending letter and never advances that 
     "letter",
   );
 });
-it("ordinary actions show immediate deltas without blocking the next action", async () => {
+it("ordinary actions keep animation non-blocking and show saved deltas after it ends", async () => {
   await mount();
   await click("行动一月");
   expect(document.querySelector('[role="dialog"]')).toBeNull();
-  expect(document.querySelector(".receipt-dock")?.textContent).toContain(
-    "修为",
-  );
+  expect(document.querySelector(".receipt-dock")).toBeNull();
+  expect(document.querySelector(".practice-outcome")).toBeNull();
+  await click("案几 · 修行与杂务");
   await click("行动一月");
   expect(save).toHaveBeenCalledTimes(2);
 });
@@ -318,14 +318,16 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledTimes(savesAfterBattle);
 });
-it("an expanded ordinary receipt stays readable beyond the toast timeout", async () => {
+it("ordinary scene results stay readable beyond the toast timeout", async () => {
   await mount();
   await click("行动一月");
-  await click("查看详情");
+  expect(document.querySelector(".practice-outcome")).toBeNull();
+  await vi.advanceTimersByTimeAsync(4000);
+  await flush();
+  expect(document.querySelector(".practice-outcome")?.textContent).toContain("修为");
   await vi.advanceTimersByTimeAsync(10000);
-  expect(document.querySelector("[role=dialog]")?.textContent).toContain(
-    "吐纳完成",
-  );
+  expect(document.querySelector(".practice-outcome")?.textContent).toContain("修为");
+  expect(document.querySelector("[role=dialog]")).toBeNull();
   expect(save).toHaveBeenCalledTimes(1);
 });
 

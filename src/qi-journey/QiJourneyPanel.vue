@@ -44,10 +44,29 @@ const location = computed(() => {
   return q.value.node ? site.value : { name: "听松山下", image: "/scenes/mountain-market.jpg" };
 });
 const enemy = computed(() => qiEnemy(props.game));
+const purchaseReply = ref('');
+let pendingPurchase: { before: State; reply: string } | undefined;
+watch(() => props.game, after => {
+  const request = pendingPurchase;
+  pendingPurchase = undefined;
+  if (!request) return;
+  const { before, reply } = request;
+  if (active.value === 'supplies' && after.month === before.month &&
+    after.seen.at(-1) !== before.seen.at(-1) && after.stones < before.stones) purchaseReply.value = reply;
+});
+function buyHerbs() {
+  if (props.busy || props.game.pending) return;
+  pendingPurchase = { before: props.game, reply: '灵草称好了，道友收妥。入山记得留些余粮。' };
+  emit('act', { type: 'supplies' });
+}
 const locked = (a: QiAction) => props.busy || !!qiError(props.game, a);
 function act(action: QiAction, art?: CombatArt) {
   if(locked(action))return;
   const commit=()=>{if(!locked(action)){
+    const reply = action === 'buy:healing' ? '药已包好，道友收妥。还缺什么，尽管看。'
+      : action === 'buy:sword' ? '灵剑归你了。先佩好，再试试是否趁手。'
+      : action === 'buy:vial' ? '灵瓶收妥。出门前记得装配好，莫只搁在袋里。' : '';
+    pendingPurchase = reply ? { before: props.game, reply } : undefined;
     if(action==='buy:healing') handoff.arm('merchant', (before, after) =>
       after.seen.at(-1)!==before.seen.at(-1) && after.month===before.month &&
       after.growth.medicines.healing===before.growth.medicines.healing+1 && after.stones<before.stones);
@@ -64,6 +83,7 @@ const passages = computed(() =>
   })),
 );
 const active = ref("");
+watch(active, () => { purchaseReply.value = ''; pendingPurchase = undefined; });
 const narrativeOpen=ref(false);
 const handoff=useHandoffFeedback(()=>props.game,()=>active.value==='supplies' && !q.value.node && !q.value.duel && !narrativeOpen.value && !props.game.realm && props.game.status==='alive');
 const handoffFrame=handoff.frame;
@@ -81,9 +101,9 @@ const stageKey = computed(() => `qi-${q.value.gates}-${q.value.node}-${!!q.value
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
   { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
   { id: "prepare", label: "山道与历练", x: 35, y: 50 },
-  { id: "supplies", kind:"person" as const, label: "坊市摊位", foot:{x:19,y:87}, speech: "道友需要什么？备好行装再进山，别到了险处才想起缺药。", x: 19, y: 72 },
+  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || "道友需要什么？备好行装再进山，别到了险处才想起缺药。"], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
-  { id: "people", kind:"person" as const, label: "许照岚与裴铸", speaker: "许照岚", speech: "进山的路各有难处。你想先问药谷的兽迹，还是手上器物的毛病？", x: 78, y: 65 },
+  { id: "people", kind:"person" as const, label: "许照岚与裴铸", speaker: "许照岚", speech: "要问药谷的兽迹，就来找我。器物若不趁手，旁边裴师傅比我懂。你这趟想往哪儿走？", x: 78, y: 65 },
 ]);
 watch(stageKey, () => { active.value = ""; });
 watch(()=>!!q.value.node, entered=>world.value?.reset({x:entered?18:30,y:87}));
@@ -262,7 +282,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
       <div class="qi-actions">
         <button
           :disabled="busy || !!game.pending"
-          @click="emit('act', { type: 'supplies' })"
+          @click="buyHerbs"
         >
           坊市购草 · 灵石 8 换灵草 4
         </button>

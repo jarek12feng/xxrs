@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/lizhao-tactics.test.ts tests/golden-completion-safety.test.ts tests/qi-preparation.test.ts tests/thunder-recovery-guidance.test.ts tests/meeting-objective.test.ts --maxWorkers=1
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  5 passed (5)
+      Tests  27 passed (27)
+   Start at  21:59:16
+   Duration  99.84s (tests 99%, transform 1%, import 1%)

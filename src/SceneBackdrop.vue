@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpokenDialogue from "./presentation/dialogue/SpokenDialogue.vue";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { speakerArt } from "./presentation/art";
 import { presences } from "./landmarks";
@@ -11,6 +12,8 @@ defineProps<{
   portrait?: string | null;
   speaker?: string;
   quote?: string;
+  liveSpeech?: boolean;
+  speechTurns?: readonly string[];
   headingId?: string;
   compact?: boolean;
 }>();
@@ -48,7 +51,8 @@ defineProps<{
         }}</span>
         <div>
           <strong>{{ speaker }}</strong>
-          <p v-if="quote">“{{ quote }}”</p>
+          <SpokenDialogue v-if="liveSpeech && (speechTurns?.length || quote)" :key="speaker" :lines="speechTurns ?? [quote!]" tone="dark" />
+          <p v-else-if="quote">“{{ quote }}”</p>
         </div>
       </div>
       <slot />
@@ -59,4 +63,5 @@ defineProps<{
 <style scoped>
 .scene-standing { float: right; width: 110px; height: 160px; margin: 0 0 12px 12px; }
 .scene-narrative { display: flow-root; }
+.scene-speaker > div { min-width:0; flex:1; }
 </style>

@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/foundation-presentation.test.ts tests/shared-dialogue-rollout.test.ts tests/spoken-dialogue.test.ts tests/dialogue-preferences.test.ts tests/early-dialogue-rollout.test.ts tests/event-dialogue-rollout.test.ts tests/late-dialogue-rollout.test.ts tests/combat-dialogue-ui.test.ts tests/event-scene-ui.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  9 passed (9)
+      Tests  45 passed (45)
+   Start at  22:01:23
+   Duration  63.59s (tests 51%, environment 25%, transform 15%, import 10%)

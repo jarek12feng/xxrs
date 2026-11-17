@@ -105,7 +105,7 @@ export function openingScene(a: Adventure) {
             ? a.ready
               ? "封好药包。遇到守卫，先让它闻到这股气息。"
               : "你来辨认这三味药，我替你看着火候。"
-            : "不是毒血，是旧阵的灵尘。药气可以缓阵，我教你配药。",
+            : "这不是血，是旧阵落下的灵尘。手别碰眼睛，过来，我教你配一包避瘴药。",
           [
             "medicine",
             ...(a.method === "medicine"
@@ -120,7 +120,7 @@ export function openingScene(a: Adventure) {
           79,
           a.method === "guide"
             ? "扯两下就是退，别在雾里喊，声音传不远。"
-            : "我跟你一起进山。先商量好，到阵门前谁稳阵、谁救人。",
+            : "我跟你进山。到阵门前，我稳住阵，你去扶人；别各走各的。",
           [
             "guide",
             ...(a.method === "guide"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import RescueCombat from "../opening-combat/RescueCombat.vue";
 import {
   computed,
@@ -50,6 +51,14 @@ const root = ref<HTMLElement>();
 const interaction = ref<HTMLElement>();
 const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value);
 const responseTarget = ref("");
+const firstMeetingReply = ref(false);
+let askingLuchi = false;
+const firstMeeting = computed(() => target.value?.id === 'luchi' && ['invitation', 'ferry'].includes(props.game.adventure.step));
+const firstMeetingLines = computed(() => firstMeetingReply.value ? [
+  '父亲说过，听见三声铃，要看绳，别追声音。可他那次没有回来。',
+  '脚印多的地方未必安全，旧阵会把人引回原地。',
+  '先找温蘅辨认瘴气，我会在山口等你。',
+] : [target.value?.speech ?? '']);
 const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
@@ -173,6 +182,10 @@ watch(
     if (result) responseTarget.value = selected.value;
   },
 );
+watch(() => props.game, (after, before) => {
+  if (askingLuchi && firstMeeting.value && after.seen.at(-1) !== before.seen.at(-1)) firstMeetingReply.value = true;
+  askingLuchi = false;
+});
 function closeInteraction() {
   const previous = selected.value;
   selected.value = "";
@@ -225,6 +238,8 @@ function select(id: string) {
   stage?.skipPerformance?.();
   selected.value = id;
   responseTarget.value = "";
+  firstMeetingReply.value = false;
+  askingLuchi = false;
   const o = target.value;
   stage?.focus?.(id);
   if (o?.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
@@ -232,6 +247,7 @@ function select(id: string) {
 }
 function act(action: AdventureAction) {
   if (locked.value) return;
+  askingLuchi = action === 'ask';
   stage?.skipPerformance?.();
   stage?.skipWalk?.();
   if (action === "finish") emit("cultivate");
@@ -299,7 +315,7 @@ function act(action: AdventureAction) {
     <aside v-if="!performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
-      <div class="speech-content"><p>{{ responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech }}</p></div>
+      <SpokenDialogue :key="target.id" :lines="firstMeeting ? firstMeetingLines : (responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech).split('\n')" />
     </aside>
     <div
       v-show="!performance && !game.adventure.rescue"

@@ -1017,6 +1017,10 @@
 .cultivation-exploring .cultivation-room > .retreat-stage .retreat-clock { right:5%; bottom:35%; }
 .cultivation-exploring .cultivation-room > .retreat-stage .retreat-calendar { bottom:190px; }
 .cultivation-exploring .cultivation-room > .retreat-stage .retreat-end { bottom:166px; }
+.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-figure { left:30%; }
+.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-breath { left:30%; }
+.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-moon { left:30%; }
+.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-clock { right:auto; left:28px; bottom:32%; text-align:left; }
 .cultivation-exploring .practice-stage .practice-time { left:28px; right:auto; top:auto; bottom:184px; }
 .cultivation-exploring .practice-stage .practice-caption { top:175px; left:28px; max-width:38%; }
 .cultivation-exploring .practice-stage .practice-figure { left:15%; right:auto; bottom:19%; width:25%; height:48%; }

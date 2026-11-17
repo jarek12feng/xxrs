@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { load, save } from "../src/save";
+import { formatStones } from '../src/economy';
 
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 let app: VueApp;
@@ -37,9 +38,12 @@ it("自动闭关两年在同一现场持续演出，累计月份，到24月停�
   expect(vi.mocked(save).mock.calls.at(-1)![0].month).toBe(startMonth + 1);
   expect(stage?.querySelector(".retreat-clock strong")?.textContent).toBe("1个月");
   expect(stage?.querySelector(".character-sprite")?.getAttribute("data-pose")).toBe("meditate");
+  expect(document.querySelector('.practice-outcome')).toBeNull();
   await vi.advanceTimersByTimeAsync(19_000); await flush();
   expect(document.querySelector(".cultivation-room > .retreat-stage")).toBe(stage);
   expect(stage?.querySelector(".retreat-clock strong")?.textContent).toBe("2年");
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('2年');
+  expect(document.querySelector('.receipt-dock')).toBeNull();
   expect(vi.mocked(save).mock.calls.at(-1)![0].month).toBe(startMonth + 24);
   expect(document.querySelector(".cultivation-pause")).toBeNull();
   expect(stage?.querySelector(".character-sprite")?.getAttribute("data-pose")).toBe("awaken");
@@ -68,6 +72,51 @@ it("保存未完成或失败时，现场年月不提前增加", async () => {
   reject(new Error("写入失败")); await flush();
   expect(document.querySelector(".retreat-clock strong")?.textContent).toBe("0个月");
   expect(document.querySelector(".cultivation-pause")).toBeNull();
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+});
+
+it.each(['劳作','采药','凝神','研读','历练'])('%s 在动画主画面显示持久结算且不弹出角落回执',async label=>{
+  if(['采药','历练'].includes(label)) {
+    app.unmount(); document.body.innerHTML='';
+    const state=structuredClone((await vi.mocked(load)())!.state!);
+    state.journey.known.push(label==='采药'?'herb':'blade');
+    vi.mocked(load).mockResolvedValue({state,recovered:false});
+    app=createApp(App).use(createPinia()); app.mount(document.body.appendChild(document.createElement('div')));
+    await flush(); await click('继续游戏'); await click('洞府修行');
+  }
+  await click('案几 · 修行与杂务');
+  const option=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes(label))!;
+  expect(option.disabled).toBe(false); option.click(); await flush();
+  await click('行动一月');
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+  await vi.advanceTimersByTimeAsync(3500); await flush();
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+  await vi.advanceTimersByTimeAsync(200); await flush();
+  expect(document.querySelector('.practice-outcome h3')?.textContent).toContain(label);
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('1个月');
+  expect(document.querySelector('.receipt-dock')).toBeNull();
+  await vi.advanceTimersByTimeAsync(9000); await flush();
+  expect(document.querySelector('.practice-outcome')).not.toBeNull();
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('自动劳作累计本轮所得，暂停保留结果，下轮重新起算',async()=>{
+  await click('案几 · 修行与杂务');
+  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('劳作'))!;
+  work.click(); await flush(); await click('自动行动');
+  await vi.advanceTimersByTimeAsync(2500); await flush();
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+  await click('暂停当前修行');
+  await vi.advanceTimersByTimeAsync(3600); await flush();
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('3个月');
+  const saved=vi.mocked(save).mock.calls.at(-1)![0];
+  const original=(await vi.mocked(load)())!.state!;
+  expect(document.querySelector('.practice-outcome-changes')?.textContent).toContain(`+${formatStones(saved.stones-original.stones)}`);
+  await click('案几 · 修行与杂务'); await click('自动行动');
+  await vi.advanceTimersByTimeAsync(850); await flush(); await click('暂停当前修行');
+  await vi.advanceTimersByTimeAsync(3600); await flush();
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('1个月');
 });
 
 it("实际养伤在保存后展示调息动作和真实伤势变化", async () => {
@@ -81,10 +130,17 @@ it("实际养伤在保存后展示调息动作和真实伤势变化", async () =
   rest.click(); await flush(); await click("行动一月");
   expect(vi.mocked(save).mock.calls.at(-1)![0].injury).toBe(1);
   expect(document.querySelector(".practice-stage")?.getAttribute("data-playing")).toBe("true");
-  expect(document.querySelector(".practice-result")?.textContent).toContain("伤势 2 → 1");
+  expect(document.querySelector(".practice-outcome")).toBeNull();
+  expect(document.querySelector('.receipt-dock')).toBeNull();
   await vi.advanceTimersByTimeAsync(1300);
   expect(document.querySelector(".practice-beat")?.textContent).toContain("平复气血");
   expect(save).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(8000); await flush();
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('2 → 1');
+  await click('案几 · 修行与杂务');
+  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('劳作'))!;
+  work.click(); await flush();
+  expect(document.querySelector('.practice-outcome')).toBeNull();
 });
 
 it("自动闭关跨小境界后暂停并展示晋升，演出不额外结算", async () => {
@@ -104,4 +160,16 @@ it("自动闭关跨小境界后暂停并展示晋升，演出不额外结算", a
   expect(save).toHaveBeenCalledTimes(1);
   expect(document.querySelector('.advancement-heading')?.textContent).toContain('筑基中期');
   expect(document.querySelector('.action-feedback.playing')).toBeNull();
+});
+
+it('单次闭关在收功后才显示结算', async () => {
+  await click('开始闭关');
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+  await vi.advanceTimersByTimeAsync(3900); await flush();
+  expect(document.querySelector('.practice-outcome')).toBeNull();
+  await vi.advanceTimersByTimeAsync(400); await flush();
+  expect(document.querySelector('.retreat-stage .character-sprite')?.getAttribute('data-pose')).toBe('awaken');
+  expect(document.querySelector('.practice-outcome')?.textContent).toContain('2年');
+  expect(save).toHaveBeenCalledTimes(1);
 });

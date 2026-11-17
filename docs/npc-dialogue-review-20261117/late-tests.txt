@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/late-dialogue-rollout.test.ts tests/outer-sea-ui.test.ts tests/golden-story-ui.test.ts tests/auction-ui.test.ts tests/friend-performance-ui.test.ts tests/lizhao-ui.test.ts tests/occasion-conversations.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  7 passed (7)
+      Tests  25 passed (25)
+   Start at  21:32:53
+   Duration  10.05s (tests 37%, environment 26%, transform 19%, import 18%)

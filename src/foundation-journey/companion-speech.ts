@@ -11,7 +11,7 @@ export function companionSpeech(s: State): string {
   if (reunionCompanionPresent(s)) return "回来了？坐下说。我带回几处新量的里程，也想听听你这一路。";
   if (q.reunion)
     return q.heroine.expedition
-      ? "备用路标已核过。若遇险，我会照约留下记号，你也别冒进。"
+      ? "那套路标，我已认熟了。若遇险，我会照约留下记号，你也别冒进。"
       : q.cultivation >= 400
         ? "出关了？闻岑约我再探古道，我正理行装。过来认认这套路标，往后接应时用得上。"
         : "你走的那段路如何？我的旧图有几处量错了，正好摊开比一比。";
@@ -24,6 +24,6 @@ export function companionSpeech(s: State): string {
   if (q.growth.refined)
     return "井口与果树一画上去，便能寻到人家。先问过他们，再落这一笔。";
   if (q.inheritance !== "none")
-    return "井里的法学会了，也得在路上试过才知深浅。你护好经脉，我再核一核落脚处。";
-  return "路图还要再核一遍。你的打算，也说给我听听。";
+    return "井里的法，你已学到了。别急着逞强，先护好经脉；我去看看回程的落脚处。";
+  return "这张旧图有几处对不上，我还得看看。你呢，接下来想往哪里走？";
 }

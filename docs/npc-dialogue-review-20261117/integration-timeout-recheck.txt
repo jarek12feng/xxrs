@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/nascent-crossing-ui.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  22:34:07
+   Duration  6.42s (tests 65%, transform 24%, environment 6%, import 5%)

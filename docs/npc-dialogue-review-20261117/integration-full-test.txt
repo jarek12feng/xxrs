@@ -1,0 +1,29 @@
+
+> cultivation-life@0.15.0 test
+> vitest run --maxWorkers=2
+
+
+ RUN  v5.0.5 D:/xxrs
+
+ ❯ |scene| tests/nascent-crossing-ui.test.ts (3 tests | 3 skipped) 85670ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |scene| tests/nascent-crossing-ui.test.ts [ tests/nascent-crossing-ui.test.ts ]
+Error: Hook timed out in 60000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/nascent-crossing-ui.test.ts:9:1
+      7| import { nascentCrossingCheckpoint } from "../tools/nascent-crossing-c…
+      8| let initial: State, app: App;
+      9| beforeAll(() => {
+       | ^
+     10|   initial = nascentCrossingCheckpoint();
+     11| }, 60000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 334 passed (335)
+      Tests  2069 passed | 3 skipped (2072)
+   Start at  22:15:21
+   Duration  1053.74s (tests 89%, environment 6%, import 5%)

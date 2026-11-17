@@ -58,7 +58,8 @@ const hotspots = computed(() =>
         {
           id: "teaching",
           kind: teacherPresent.value ? "person" as const : undefined,
-          speech: teacherPresent.value ? (g.value.practice ? "先看清眼前的变化，亲手试过，再谈其中的道理。" : "想问哪一门，便从你亲历过的疑处说起。") : undefined,
+          speaker: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").name,
+          speechTurns: teacherPresent.value ? (g.value.practice ? ["别急着照我的说法做。先看灵光在哪一处散了。", "你亲手试一回，我再听你说缘由。"] : ["坐近些。是哪一次行功，让你觉得不对？", "把当时的气息说清，比背十句口诀有用。古人的疑处，未必就是你的。"] ) : undefined,
           label: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").hotspot,
           x: teacherPresent.value ? 29 : tide.value ? 48 : 40,
           y: g.value.practice ? 82 : tide.value ? 77 : 48,

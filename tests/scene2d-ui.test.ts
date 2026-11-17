@@ -25,6 +25,37 @@ import { dispatch, type Intent } from "../src/core";
 const flush = async () => {
   for (let i = 0; i < 8; i++) await nextTick();
 };
+it('opening speech can be skipped without a command and asking produces ordered turns only after saved response', async () => {
+  const game = shallowRef(createGame('初遇', 'wood', 42));
+  game.value = dispatch(game.value, { type: 'adventure', action: 'enter', id: 'dialogue-enter' });
+  const host = document.createElement('div');
+  let serial = 0;
+  const act = vi.fn((intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: `dialogue-ask-${++serial}` }); });
+  const app = createApp({ render: () => h(OpeningScene, { game: game.value, busy: false, onAct: act }) });
+  app.mount(host); await flush();
+  try {
+    host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
+    const before = JSON.stringify(game.value);
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await flush();
+    expect(host.querySelector('.spoken-visible')!.textContent).toContain('这铃');
+    expect(act).not.toHaveBeenCalled();
+    expect(JSON.stringify(game.value)).toBe(before);
+    host.querySelector<HTMLButtonElement>('[aria-label="询问陆迟 · 听他讲经过"]')!.click(); await flush();
+    expect(act).toHaveBeenCalledOnce();
+    host.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await flush();
+    expect(host.querySelector('.spoken-visible')!.textContent).toContain('父亲说过');
+    expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('先找温蘅');
+    const saved = JSON.stringify(game.value);
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await flush();
+    expect(host.querySelector('.spoken-visible')!.textContent).toContain('先找温蘅');
+    expect(JSON.stringify(game.value)).toBe(saved);
+    host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await flush();
+    host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
+    host.querySelector<HTMLButtonElement>('[aria-label="询问陆迟 · 听他讲经过"]')!.click(); await flush();
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await flush();
+    expect(host.querySelector('.spoken-visible')!.textContent).toContain('先找温蘅');
+  } finally { app.unmount(); }
+});
 it("observation is read-only, persistence failure leaves the gate unchanged, locks stop commands, and unmount releases renderer", async () => {
   let s = createGame("现场", "wood", 42);
   for (const action of [

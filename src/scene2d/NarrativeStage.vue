@@ -4,10 +4,14 @@ import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
 import { sentences } from "../reading";
+import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 export interface SceneHotspot {
   kind?: "person";
   /** Only words spoken by this person; never scene narration or rule text. */
   speech?: string;
+  /** Explicit, reviewed spoken turns; used when a conversation has multiple turns. */
+  speechTurns?: readonly string[];
+  speechAnchor?: { x: number; y: number };
   speaker?: string;
   actor?: string;
   foot?: {x:number;y:number};
@@ -44,10 +48,10 @@ const emit = defineEmits<{ select: [id: string]; close: [] }>();
 const root = ref<HTMLElement>();
 const inspector = ref<HTMLElement>();
 const actorHeight = ref(560);
-const bubbleStyle = useSpeechBubble(root, () => target.value ? {
+const bubbleStyle = useSpeechBubble(root, () => target.value?.speechAnchor ?? (target.value ? {
   x: target.value.foot?.x ?? target.value.x,
   y: target.value.foot ? target.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, target.value.y),
-} : undefined, () => inspector.value);
+} : undefined), () => inspector.value);
 const notes = ref(false);
 const width = ref(0);
 const hidden = ref(false);
@@ -217,10 +221,10 @@ onBeforeUnmount(() => {
       <p v-if="body">{{ body }}</p>
       <slot name="notes" />
     </section>
-    <aside v-if="!notes && !battle && target?.kind === 'person' && target.speech"
+    <aside v-if="!notes && !battle && target?.kind === 'person' && (target.speech || target.speechTurns?.length)"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-speaker="target.id" aria-label="人物对白">
       <strong>{{ target.speaker || target.label }}</strong>
-      <div class="speech-content"><p>{{ target.speech }}</p></div>
+      <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
     </aside>
     <section
       v-if="!notes && (battle ? battleInspector : active)"

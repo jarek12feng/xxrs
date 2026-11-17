@@ -126,7 +126,9 @@ it("药船修士在合作后仍留在港口，可继续查看行前叮嘱", asyn
     expect(person).toBeTruthy();
     person!.click();
     await nextTick();
-    expect(host.textContent).toContain("记着留意潮毒");
+    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
+    await nextTick();
+    expect(host.textContent).toContain("潮毒最会趁人逞强");
     expect(host.querySelector('img[src="/art/scene-people/lizhao-apothecary-v1.webp"]')).toBeTruthy();
   } finally { app.unmount(); host.remove(); }
 });

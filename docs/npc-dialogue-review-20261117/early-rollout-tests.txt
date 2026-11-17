@@ -1,0 +1,35 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/early-dialogue-rollout.test.ts tests/foundation-quiet-visit.test.ts tests/companionship.test.ts tests/dialogue-audit-ui.test.ts tests/scene2d-ui.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+ ❯ |scene| tests/foundation-quiet-visit.test.ts (4 tests | 1 failed) 2641ms
+   × 闲谈只发人物气泡，不变月份、好感或存档；忙碌和离场清理对话 44ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |scene| tests/foundation-quiet-visit.test.ts > 闲谈只发人物气泡，不变月份、好感或存档；忙碌和离场清理对话
+AssertionError: expected '' to contain '干道'
+
+- Expected
++ Received
+
+- 干道
+
+ ❯ tests/foundation-quiet-visit.test.ts:61:18
+     59|   buttons()[0]!.click();
+     60|   await nextTick();
+     61|   expect(speech).toContain("干道");
+       |                  ^
+     62|   buttons()[1]!.click();
+     63|   await nextTick();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  21:29:31
+   Duration  4.46s (tests 53%, environment 19%, import 15%, transform 12%)
