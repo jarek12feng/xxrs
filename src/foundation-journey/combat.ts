@@ -1,5 +1,5 @@
 import { activeCombatScale } from "../combat";
-import { combatText } from "../combat/format";
+import { combatText } from "../combat/index";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";

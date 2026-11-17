@@ -1,6 +1,6 @@
 import { realmPrice } from "../economy/realm";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import { nascentActive } from "../nascent-soul/rules";
 import type { State } from "../world";
 import { spiritInterruption } from "../spirit/rules";

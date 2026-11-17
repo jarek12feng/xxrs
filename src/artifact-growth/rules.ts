@@ -1,5 +1,5 @@
 import { startRealmBattle } from "../combat";
-import { combatText } from "../combat/format";
+import { combatText } from "../combat/index";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";

@@ -3,7 +3,7 @@ import { thunderRecoveryGuidance } from './recovery-guidance';
 import { computed } from 'vue';
 import type { State } from '../core';
 import { equipmentControl } from '../equipment';
-import { combatUnit } from '../combat/scale';
+import { combatUnit } from '../combat/index';
 const props = defineProps<{ game: State; busy: boolean }>();
 defineEmits<{ inspect: [] }>();
 const control = computed(() => equipmentControl(props.game));

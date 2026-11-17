@@ -1,6 +1,6 @@
 import type { State } from "../world";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import type { ActionReceipt } from "../action-feedback";
 import { controlCosts, getEquipment, type EquipmentId } from "../equipment";
 import { reforgeEffect } from "../item-growth/rules";

@@ -114,12 +114,12 @@ function pause() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived" :game="game" :scenery="scenery" :start-progress="progress" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
     <template v-else>
     <header>
       <div>
         <small>青玄界 · 听松与内陆药路</small>
-        <h2>{{ arrived ? "行程已抵达" : "展开行路图" }}</h2>
+        <h2>{{ arrived ? playing ? "沿路前行" : "行程已抵达" : "展开行路图" }}</h2>
       </div>
       <button :disabled="busy" @click="emit('close')">
         {{ arrived ? "进入目的地" : "收起地图" }}
@@ -154,11 +154,12 @@ function pause() {
       <aside>
         <template v-if="arrived"
           ><h3>{{ sites[shown.from].name }} → {{ sites[shown.to].name }}</h3>
-          <p>{{ game.wayfaring.last }}</p>
+          <p v-if="playing" role="status">正从{{ sites[shown.from].name }}沿路前往{{ sites[shown.to].name }}。</p>
+          <p v-else>{{ game.wayfaring.last }}</p>
           <div v-if="playing">
             <button @click="pause">
               {{ paused ? "继续演出" : "暂停演出" }}</button
-            ><button @click="traveler?.finish()">跳过演出</button>
+            ><button @click="traveler?.finish()">略过行旅</button>
           </div>
           <button @click="emit('close')">
             进入{{ sites[shown.to].name }}

@@ -20,7 +20,7 @@ import {
   artifactUsageText,
   type ArtifactAction,
 } from "./rules";
-import { combatUnit } from "../combat/scale";
+import { combatUnit } from "../combat/index";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("forge");

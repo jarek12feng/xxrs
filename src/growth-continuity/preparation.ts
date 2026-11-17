@@ -1,6 +1,6 @@
 import type { State, Intent } from "../world";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import { itemGrowthQuote, reforgeEffect } from "../item-growth/rules";
 import { artifactQuote } from "../artifact-growth/rules";
 import { seaQuote } from "../outer-sea/rules";

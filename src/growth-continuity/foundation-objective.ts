@@ -1,6 +1,6 @@
 import type { State, Intent } from '../world';
-import { combatText } from '../combat/format';
-import { combatUnit } from '../combat/scale';
+import { combatText } from '../combat/index';
+import { combatUnit } from '../combat/index';
 import { hasSteady } from '../foundation-journey/growth-state';
 import { journeyActionError } from '../foundation-journey/progression';
 import { challenges } from '../foundation-journey/content';

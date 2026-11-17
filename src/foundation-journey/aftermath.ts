@@ -1,6 +1,6 @@
 import { homeCouncil, sharedRouteRecall } from "./continuity";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import type { State } from "../world";
 import type { Side } from "./state";
 export const aftermathScenes: Record<

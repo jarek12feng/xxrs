@@ -41,7 +41,7 @@ async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   button("略过行旅").click();
   await flush();
-  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button");
+  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button, .story-travel > header button");
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);
@@ -182,11 +182,8 @@ it("first guidance equips earned power before returning to the promised revisit"
   expect(vi.mocked(save).mock.calls).toHaveLength(calls);
   button("结束试招").click();
   await flush();
-  expect(document.querySelector('[aria-label="洞府当前目标"]')).not.toBeNull();
-  button("当前冒险").click();
-  await flush();
-  button("当前行旅").click();
-  await flush();
+  expect(document.querySelector('[aria-label="洞府当前目标"]')).toBeNull();
+  expect(document.querySelector('[aria-label="走出听松山主线"]')).not.toBeNull();
   button("温蘅").click();
   await flush();
   button("回访药工与温蘅").click();
@@ -292,14 +289,15 @@ it("plays the corresponding cultivation figure only after persistence succeeds, 
   ).toBe("true");
   expect(
     document
-      .querySelector(".practice-stage .character-sprite img")
-      ?.getAttribute("src"),
-  ).toContain("/art/hero-v2/qi-idle.webp");
+      .querySelector(".practice-stage .practice-actor image")
+      ?.getAttribute("href"),
+  ).toContain("/art/practice/qi-daily-v1.webp");
   expect(
     document
-      .querySelector(".practice-stage .practice-prop img")
+      .querySelector(".practice-stage .practice-landscape")
       ?.getAttribute("src"),
-  ).toContain("/art/items/herbs.webp");
+  ).toContain("/art/practice/spirit-field-v1.webp");
+  expect(document.querySelector(".practice-stage .practice-actor")?.getAttribute("data-facing")).toBe("1");
   await vi.advanceTimersByTimeAsync(3600);
   await flush();
   expect(

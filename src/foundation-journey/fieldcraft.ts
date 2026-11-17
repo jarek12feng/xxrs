@@ -1,5 +1,5 @@
 import type { State } from "../world";
-import { combatUnit } from "../combat/scale";
+import { combatUnit } from "../combat/index";
 import { qiRouteCount, qiRoutePower } from "../qi-journey/preparation";
 
 /** Earned medicine practice saves one auxiliary herb, never the protective pill. */

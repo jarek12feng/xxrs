@@ -60,12 +60,12 @@ defineExpose({ choose });
   <div class="story-location" v-show="!travelRoute" :inert="!!travelRoute">
   <nav v-if="chapters.length>1" class="story-chapters" aria-label="查看已有行旅">
    <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
-  <button v-if="!game.realm && game.journey.learning.book && !encounter && chapter !== 'qi'" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} <WoodenArrow /></button>
+  <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter)" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} <WoodenArrow /></button>
   </nav>
   <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
-  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @close="followGrowth" />
+  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
   <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" />
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" />
   <MistPanel v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />

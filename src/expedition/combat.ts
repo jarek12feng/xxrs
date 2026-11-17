@@ -1,6 +1,6 @@
 import type { CombatArt } from "../combat";
-import { combatText } from "../combat/format";
-import { activeCombatScale } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { activeCombatScale } from "../combat/index";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";

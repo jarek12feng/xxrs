@@ -1,6 +1,6 @@
 import type { State } from "../world";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import type { Move } from "../combat";
 
 /** The deer reacts to the previous exchange. No hidden roll or separate progression flag. */

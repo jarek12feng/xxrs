@@ -35,3 +35,5 @@ export { combatArts, artElements, knownCombatArts, combatArtError, combatArtHint
 export type { CombatArt, CombatTool, ArtContext, SpellElement } from './arts';
 
 export { combatUnit, activeCombatScale, startRealmBattle, battleLimits, rawEnemy, validCombatScales, combatValidationState } from "./scale";
+
+export { combatText } from "./format";

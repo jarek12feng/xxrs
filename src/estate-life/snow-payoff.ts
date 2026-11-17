@@ -1,6 +1,6 @@
 import type { State } from "../world";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 import { growthQuote } from "../foundation-journey/growth";
 import { journeyActionError } from "../foundation-journey/progression";
 import { packingMaterialSaving } from "./benefits";

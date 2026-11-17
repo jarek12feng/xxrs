@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
-import { travelScenery } from "../src/wayfaring/travel-scenery";
+import { travelPlaybackDuration } from "../src/wayfaring/playback";
 import TravelMap from "../src/wayfaring/TravelMap.vue";
 import PathTraveler from "../src/presentation/movement/PathTraveler.vue";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
@@ -74,15 +74,15 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   await nextTick();
   await nextTick();
   await new Promise(resolve => setTimeout(resolve, 0));
-  expect(host.querySelector('.river-flight')).not.toBeNull();
-  expect(host.querySelector('.path-traveler')).toBeNull();
+  expect(host.querySelector('.river-flight')).toBeNull();
+  expect(host.querySelector('.path-traveler')).not.toBeNull();
   expect(raf.queue.size).toBe(1);
   raf.tick(performance.now() + 1000);
   await nextTick();
   expect(host.querySelector('[data-phase="arrived"]')).toBeNull();
-  raf.tick(performance.now() + travelScenery({domain:'inland',from:'home',to:'ferry',mode:'land',distance:3600}).duration + 100);
+  raf.tick(performance.now() + travelPlaybackDuration(3600,'land',game.value.realm) + 100);
   await nextTick();
-  expect(host.textContent).toContain('已抵达无名渡');
+  expect(host.textContent).toContain('进入无名渡');
   expect(raf.queue.size).toBe(0);
   expect(commands).toHaveLength(1);
 });
@@ -268,7 +268,7 @@ it.each([0, 1])('saved chapter trip with %i months closes automatically only for
   const host=document.body.appendChild(document.createElement('div'));
   const app=createApp(StoryTravelMap,{game,route,busy:false,arrived:true,onClose:closed,onDepart:depart});
   app.mount(host);cleanup=()=>{app.unmount();host.remove()};
-  await new Promise(resolve=>setTimeout(resolve,0));raf.tick(performance.now()+travelScenery(route).duration+100);await nextTick();await nextTick();
+  await new Promise(resolve=>setTimeout(resolve,0));raf.tick(performance.now()+travelPlaybackDuration(route.distance,route.mode,game.realm)+100);await nextTick();await nextTick();
   expect(closed).toHaveBeenCalledTimes(months===0?1:0);
   expect(depart).not.toHaveBeenCalled();
 });

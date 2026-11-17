@@ -13,7 +13,7 @@ const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
   { standalone: false },
 );
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; cultivate: [] }>();
 const stroke = ref(0);
 const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
@@ -49,8 +49,8 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
     class="practice-stage"
     aria-label="第一册功法试招"
     stage-key="first-practice"
-    image="/scenes/shrine-relit.jpg"
-    :title="`${techniques[main].name} · 山祠外试招`"
+    image="/art/initiation/tingsong-admission-court.webp"
+    :title="`${techniques[main].name} · 药坪试招`"
     goal="练习阵影横扫而来，试试用新学的功法应对。"
     :hotspots="[]"
     active="practice"
@@ -77,8 +77,10 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         <strong>{{ techniques[main].name }}</strong>
         <p>{{ style.description }}</p>
         <button class="practice-exit" @click="emit('close')">
-          结束试招，继续上路
+          结束试招，回访药工问路
         </button>
+        <p class="practice-next">药工提过一张通往山外的旧航图。先去问清去路，沿途可筹备行装、试用所学；修为不足时再回来修炼。</p>
+        <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
       </div>
       <div>
         <div class="practice-moves">
@@ -347,7 +349,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
     gap: 14px;
     grid-template-columns: 1fr;
   }
-  .practice-direction p {
+  .practice-direction > p:not(.practice-next) {
     display: none;
   }
   .practice-stage :deep(.narrative-inspector) {

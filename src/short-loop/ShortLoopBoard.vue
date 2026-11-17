@@ -148,12 +148,22 @@ function gainText(
 }
 .loop-job {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
   gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
   padding: 12px;
   background: #0b211ab8;
   border-left: 2px solid #c2a974;
+}
+.loop-job > div {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.loop-job > button {
+  align-self: stretch;
 }
 .loop-job p {
   margin: 6px 0;

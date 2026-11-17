@@ -32,7 +32,7 @@ async function click(label: string) {
 async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   await click("略过行旅");
-  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button");
+  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button, .story-travel > header button");
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);

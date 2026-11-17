@@ -4,8 +4,8 @@ import type { State, Intent } from "../world";
 import ItemArt from "../presentation/ItemArt.vue";
 import { storageProfile } from "./state";
 import { itemGrowthQuote, reforgeEffect, type ItemGrowthAction } from "./rules";
-import { combatText } from "../combat/format";
-import { combatUnit } from "../combat/scale";
+import { combatText } from "../combat/index";
+import { combatUnit } from "../combat/index";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const p = computed(() => props.game.itemGrowth),

@@ -52,3 +52,58 @@ it("减少动态效果直接显示养伤收势，不创建循环动作", async (
     expect(host.querySelector(".practice-stage")?.getAttribute("data-beat")).toBe("2");
   } finally { app.unmount(); host.remove(); }
 });
+
+it('活动切换更换现场，选择预览不伪造已过年月，单次结束停止环境动画', async () => {
+  vi.useFakeTimers();
+  const activity = ref<Activity>('work'), playing = ref(true);
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(PracticeStage, { activity: activity.value, playing: playing.value, elapsedMonths: 2, month: 26 }) });
+  app.mount(host); await nextTick();
+  try {
+    expect(host.querySelector('.practice-landscape')?.getAttribute('src')).toContain('spirit-field');
+    expect(host.querySelector('.practice-time')?.textContent).toContain('此番已过2个月');
+    await vi.advanceTimersByTimeAsync(3700);
+    expect(host.querySelector('.practice-stage')?.classList.contains('playing')).toBe(false);
+    playing.value = false; activity.value = 'gather'; await nextTick();
+    expect(host.querySelector('.practice-landscape')?.getAttribute('src')).toContain('mist-herb-garden');
+    expect(host.querySelector('.practice-time')?.textContent).not.toContain('此番已过');
+    expect(host.querySelector('.practice-beat')?.textContent).toContain('选择修行');
+  } finally { app.unmount(); host.remove(); }
+});
+
+it.each(['work', 'gather', 'study'] as Activity[])('%s 使用同向实际动作帧，停止后收势，卸载清理播放', async activity => {
+  vi.useFakeTimers();
+  const playing = ref(true);
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(PracticeStage, { activity, gender:'male', realm:2, playing:playing.value }) });
+  app.mount(host); await nextTick();
+  try {
+    const actor = () => host.querySelector('.practice-actor')!;
+    const start = actor().getAttribute('data-cell');
+    expect(actor().getAttribute('data-facing')).toBe('1');
+    expect(actor().querySelector('image')?.getAttribute('href')).toContain('golden-daily-v1');
+    await vi.advanceTimersByTimeAsync(950);
+    expect(actor().getAttribute('data-cell')).not.toBe(start);
+    expect(actor().getAttribute('data-facing')).toBe('1');
+    playing.value = false; await nextTick();
+    const settled = actor().getAttribute('data-cell');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(actor().getAttribute('data-cell')).toBe(settled);
+    expect(host.querySelector('.practice-stage')?.classList.contains('playing')).toBe(false);
+  } finally { app.unmount(); host.remove(); }
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('练剑起势与出剑朝向一致，翻转只施加于需要镜像的原图', async () => {
+  vi.useFakeTimers();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(PracticeStage, { activity:'train', gender:'male', realm:0, playing:true });
+  app.mount(host); await nextTick();
+  try {
+    expect(host.querySelector('.character-sprite')?.getAttribute('data-pose')).toBe('guard');
+    expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(-1)');
+    await vi.advanceTimersByTimeAsync(1300);
+    expect(host.querySelector('.character-sprite')?.getAttribute('data-pose')).toBe('attack');
+    expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(1)');
+  } finally { app.unmount(); host.remove(); }
+});

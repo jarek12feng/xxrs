@@ -1215,6 +1215,8 @@ onUnmounted(() => {
             />
             <PracticeStage v-else
               :serial="practiceSerial"
+              :elapsed-months="receipt?.months"
+              :month="game.month"
               :continuous="ui.running"
               :result="receipt?.changes.map(c => `${c.label} ${c.label === '灵石' ? formatStones(c.before) : c.before} → ${c.label === '灵石' ? formatStones(c.after) : c.after}`).join(' · ')"
               :retreat="activity === 'cultivate' ? receipt?.retreat : undefined"

@@ -247,6 +247,8 @@ export function openingScene(a: Adventure) {
         : {}),
       options: legal
         .filter((x) => o.actions.includes(x.action))
+        .filter((x) => !(a.step === "ferry" && a.clue && x.action === "inspect"))
+        .filter((x) => !(a.step === "apothecary" && (x.action === a.method || (a.ready && ["prepare", "rush"].includes(x.action)))))
         .map((option) => ({
           ...option,
           shortLabel: shortAction(a, option.action),

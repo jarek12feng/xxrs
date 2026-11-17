@@ -75,7 +75,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
     <template v-else>
     <header>
       <div>
@@ -168,7 +168,7 @@ function pause() {
           <div v-if="!finished">
             <button @click="pause">
               {{ paused ? "继续演出" : "暂停演出" }}</button
-            ><button @click="actor?.finish()">跳过演出</button>
+            ><button @click="actor?.finish()">略过行旅</button>
           </div>
           <button @click="emit('close')">进入{{ name(route.to) }}</button>
         </template>

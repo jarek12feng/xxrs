@@ -1,0 +1,10 @@
+import {createApp,h} from 'vue';
+import RoadPanel from '../src/RoadPanel.vue';
+import {journeyCheckpoint} from './foundation-journey-checkpoint';
+import '../src/style.css';
+import '../src/scene.css';
+import '../src/immersive.css';
+import '../src/readability.css';
+const game=journeyCheckpoint();
+game.adventure.road.stage='market';
+createApp({render:()=>h(RoadPanel,{game,busy:false})}).mount('#app');

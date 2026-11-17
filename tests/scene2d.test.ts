@@ -11,7 +11,7 @@ import { openingScene } from "../src/scene2d/opening";
 const send = (s: State, action: AdventureAction) =>
   dispatch(s, { type: "adventure", action, id: `scene-${s.seen.length}` });
 it.each(["medicine", "guide", "ward"] as const)(
-  "scene objects expose every legal action through %s rescue without advancing time",
+  "scene objects retain each next action through %s rescue without advancing time",
   (method) => {
     let s = createGame("问路", "wood", 42);
     for (const action of [
@@ -30,9 +30,8 @@ it.each(["medicine", "guide", "ward"] as const)(
       expect(
         scene.objects.flatMap((o) => o.options.map((x) => x.action)),
       ).toContain(action);
-      expect(
-        new Set(scene.objects.flatMap((o) => o.options.map((x) => x.action))),
-      ).toEqual(new Set(adventureOptions(s.adventure).map((o) => o.action)));
+      for (const option of scene.objects.flatMap(o => o.options))
+        expect(adventureOptions(s.adventure).map(o => o.action)).toContain(option.action);
       expect(s).toEqual(snapshot);
       s = send(s, action);
       expect(s.month).toBe(0);
@@ -102,4 +101,18 @@ it("explicit learn-and-equip settles once and survives reload without changing t
   expect(dispatch(migrateSave(s), cmd)).toEqual(n);
   expect(dispatch(n, { ...cmd, id: "repeat" })).toBe(n);
   expect(dispatch({ ...s, status: "dead" }, cmd).journey.main).toBeNull();
+});
+
+it('已查线索和当前已选准备不重复占据开局行动区，仍可换方法', () => {
+  let s = send(createGame('收束行动', 'wood', 42), 'inspect');
+  expect(openingScene(s.adventure).objects.flatMap(o => o.options).map(o => o.action)).not.toContain('inspect');
+  s = send(send(s, 'depart'), 'medicine');
+  let actions = openingScene(s.adventure).objects.flatMap(o => o.options).map(o => o.action);
+  expect(actions).not.toContain('medicine');
+  expect(actions).toEqual(expect.arrayContaining(['prepare','rush','guide','ward']));
+  s = send(s, 'prepare');
+  actions = openingScene(s.adventure).objects.flatMap(o => o.options).map(o => o.action);
+  expect(actions).not.toContain('prepare');
+  expect(actions).not.toContain('rush');
+  expect(actions).toEqual(expect.arrayContaining(['depart','guide','ward']));
 });

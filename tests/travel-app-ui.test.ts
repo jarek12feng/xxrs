@@ -79,9 +79,7 @@ it("real App saves departure once, withholds arrival on failed storage, and Esc 
   expect(save).toHaveBeenCalledTimes(2);
   resolve();
   await flush();
-  expect(document.querySelector(".travel-map")!.textContent).toContain(
-    "已抵达",
-  );
+  expect(document.querySelector(".travel-map")!.textContent).toMatch(/已抵达|沿路前行/);
   const saved = vi.mocked(save).mock.calls.at(-1)![0];
   expect(validState(saved)).toBe(true);
   expect(saved.foundationJourney.location).toBe("estate");

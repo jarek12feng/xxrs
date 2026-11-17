@@ -1,6 +1,6 @@
 import { realmPrice } from "../economy/realm";
 import { activeCombatScale } from "../combat";
-import { combatText } from "../combat/format";
+import { combatText } from "../combat/index";
 import { routeCompanionPresent } from "./presence";
 import { snowHerbSaving } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";

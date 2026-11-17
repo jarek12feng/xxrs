@@ -1,0 +1,21 @@
+{
+  "generator": "imagegen",
+  "referenceDirectory": "public/art/hero-v2",
+  "sourceDirectory": "/Users/admin/.codex/generated_images/01a1e700-ce55-7003-81c9-5c3bd5c89775",
+  "sources": {
+    "qi": "exec-9e7c742f-589a-4f0d-8ab4-cd0fe42e8025.png",
+    "foundation": "exec-492027ba-eefb-4db3-952b-178598592481.png",
+    "golden": "exec-5f03c6a2-77df-4731-b79d-9b76773b5387.png",
+    "nascent": "exec-6e750147-ef35-4b25-a875-bfc536b95935.png"
+  },
+  "outputDirectory": "public/art/practice",
+  "format": "1536x1024 RGBA, 3 columns × 2 rows; WebP q88",
+  "frames": [
+    "work-ready",
+    "work-stroke",
+    "gather-reach",
+    "gather-store",
+    "study-read",
+    "study-turn"
+  ]
+}

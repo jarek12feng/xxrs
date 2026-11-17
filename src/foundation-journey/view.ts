@@ -1,5 +1,5 @@
 import { activeCombatScale } from "../combat";
-import { combatText } from "../combat/format";
+import { combatText } from "../combat/index";
 import { foundationCompanionArt } from "./companion-art";
 import { reunionCompanionPresent } from "./presence";
 import { companionSpeech } from "./companion-speech";
