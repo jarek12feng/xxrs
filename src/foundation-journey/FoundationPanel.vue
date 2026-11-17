@@ -528,7 +528,8 @@ function act(action: JourneyAction) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <p>{{ presentation.body || destinations[q.location].intro }}</p>
+            <details v-if="presentation.speech"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
+            <p v-else>{{ presentation.body || destinations[q.location].intro }}</p>
           </template>
           <template v-if="active === 'prepare'">
             <p>行旅途中，也可随时回洞府修行。</p>
@@ -561,7 +562,8 @@ function act(action: JourneyAction) {
             :src="presentation.portrait"
             :alt="presentation.speaker || '同行的人'"
           />
-          <p>{{ presentation.body }}</p>
+          <details v-if="presentation.speech"><summary>眼前经过</summary><p>{{ presentation.body }}</p></details>
+          <p v-else>{{ presentation.body }}</p>
 
           <p>
             {{

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpokenDialogue from "../../presentation/dialogue/SpokenDialogue.vue";
 import { computed, ref, watch } from "vue";
 import { battleSpeech, type BattleSpeech, type SpeechBattle } from "../../combat-dialogue";
 import { opponentFlip } from "./facing";
@@ -65,9 +66,9 @@ defineExpose({ stop });
         >−{{ beat.enemyLost }}</b
       >
     </div>
-    <aside v-if="speech" class="battle-speech" aria-label="对手对白" aria-live="polite">
+    <aside v-if="speech" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
-      <p>{{speech.text}}</p>
+      <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </aside>
     <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite"><i /><span>{{ combatArts[art].name }}</span></div>
@@ -152,7 +153,7 @@ defineExpose({ stop });
   text-shadow: 0 2px 4px #4d1d08;
   font-size: 25px;
 }
-.battle-speech {position:absolute;right:18%;top:5%;width:min(340px,38%);box-sizing:border-box;padding:12px 16px;background:#f2ead8f5;color:#263c36;border:1px solid #b5a781;border-radius:8px;box-shadow:0 5px 18px #0004;z-index:4;}
+.battle-speech {pointer-events:auto;position:absolute;right:18%;top:5%;width:min(340px,38%);box-sizing:border-box;padding:12px 16px;background:#f2ead8f5;color:#263c36;border:1px solid #b5a781;border-radius:8px;box-shadow:0 5px 18px #0004;z-index:4;}
 .battle-speech::after {content:"";position:absolute;right:28%;bottom:-9px;width:16px;height:16px;background:#f2ead8;transform:rotate(45deg);border-right:1px solid #b5a781;border-bottom:1px solid #b5a781;}
 .battle-speech strong {font-size:13px;color:#586249;}
 .battle-speech p {font-size:15px;line-height:1.6;margin:5px 0 0;}

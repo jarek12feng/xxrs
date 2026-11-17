@@ -37,28 +37,32 @@ export function recognitionView(s: State) {
     next = "可主持远路、循熟路办差，也可交还行牌，专心闭关。";
   if (s.realm >= 3)
     next = "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
-  const quote =
+  const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
+  const speech =
     s.journey.branch === "dan"
       ? r.innerMonth !== null
-        ? "温蘅：“这批药由你主理。遇到拿不准的药性，再来找我。”"
+        ? "这批药由你主理。遇到拿不准的药性，再来找我。"
         : hasExperience(s) && (s.realm || stage >= 1)
-          ? "温蘅：“你已亲自走过险路。这次药篓交给你，退路也由你来定。”"
-          : "温蘅：“先替我认清药材。气息稳了，再领药队出山。”"
+          ? "你已亲自走过险路。这次药篓交给你，退路也由你来定。"
+          : "来，替我看看这几味药。出山的事不急，先把自己的气息养稳。"
       : s.journey.branch === "jian"
         ? r.innerMonth !== null
-          ? "季衡：“旧阵已过，这一程你领队。我替你照看山门。”"
+          ? "旧阵已过，这一程你领队。我替你照看山门。"
           : hasExperience(s) && (s.realm || stage >= 1)
-            ? "季衡：“护送的本事你已有了。下次走哪条路，你来定。”"
-            : "季衡：“眼下先护住身旁的人，山口有我。修到中期，再来领队。”"
+            ? "护送的本事你已有了。下次走哪条路，你来定。"
+            : "山口有我。你先看好身旁的人，别只盯着前头的剑。"
         : currentOffice(s)
-          ? "药队管事：“行装已齐，何时起行，听你的。”"
+          ? "行装已齐，何时起行，听你的。"
           : hasExperience(s)
-            ? "药队管事：“你闯过险路的事，我们听说了。可愿领上一程？”"
-            : "药队管事：“先熟悉这段山路。等能独自护住药车，再来接领队的差事。”";
+            ? "你闯过险路的事，我们听说了。可愿领上一程？"
+            : "这段山路，你先跟着认一认。药车交到领队手里，大伙儿可都指望着他。";
+  const quote = `${speaker}：“${speech}”`;
   return {
     title,
     next,
     quote,
+    speaker,
+    speech,
     invitation: s.realm < 3 && !r.deferred && eligibleOffice(s) > currentOffice(s),
     realm: realmStageLabel(s),
   };

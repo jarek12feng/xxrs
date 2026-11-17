@@ -19,7 +19,7 @@ export function ceremonyConversation(s: State,name:string):OccasionChoice[] {
   if(s.status!=='alive'||s.pending||!s.nascentSoul.emerged||s.nascentSoul.ability!=='none'||!['formal','simple'].includes(s.nascentSoul.celebration)||!s.nascentSoul.guests.includes(name))return [];
   if(name==='苏婉宁'||name==='尹照川')return [
     {id:'safe',label:'向旧友报平安',speech:'能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。'},
-    {id:'road',label:'问起往后的路',speech:'你有你的修行，我也有想做的事。今后若恰好同路，就再结伴走一程。'},
+    {id:'road',label:'问起往后的路',speech:name==='苏婉宁'?'我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。':'远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。'},
   ];
   if (name === '澄渊宗轮值使者') return [
     {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日相贺，往后的事仍各凭本心商议。'},

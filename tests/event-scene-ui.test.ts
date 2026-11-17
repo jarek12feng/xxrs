@@ -237,7 +237,9 @@ it('keeps event narration, costs and choices outside the speaking bubble', () =>
     const bubble=host.querySelector('.event-speech');
     expect(bubble?.textContent).toContain('我替你看着火候');
     expect(bubble?.textContent).not.toContain('消耗灵草');
-    expect(bubble?.querySelector('button')).toBeNull();
+    expect(bubble?.querySelector('.spoken-skip')).not.toBeNull();
+    expect(bubble?.textContent).not.toContain('开始配药');
+    expect(host.querySelector('.event-options button')?.textContent).toBe('开始配药');
     expect(host.querySelector('.event-standing')?.getAttribute('src')).toBe('/art/characters/wenheng.webp');
   } finally {app.unmount();}
 });

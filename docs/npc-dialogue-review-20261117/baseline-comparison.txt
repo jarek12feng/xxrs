@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/.npc-baseline-feedback.test.ts -t ordinary actions|expanded ordinary
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 20 skipped (22)
+   Start at  21:15:14
+   Duration  6.95s (transform 47%, import 30%, environment 13%, tests 9%)

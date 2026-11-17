@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpokenDialogue from "./dialogue/SpokenDialogue.vue";
 import { ref, onMounted, onBeforeUnmount, watch } from "vue";
 import type { OccasionChoice } from "./occasion";
 import { useActorPlayback } from "./actor-action/use-actor-playback";
@@ -46,7 +47,7 @@ const speech = ref(props.opening),
 let previous: HTMLElement | null = null;
 let backgroundElements: { element: HTMLElement; inert: boolean }[] = [];
 watch(
-  () => props.opening,
+  () => [props.opening, props.title, props.speaker],
   () => {
     stop();
     speech.value = props.opening;
@@ -88,23 +89,14 @@ function keyboard(event: KeyboardEvent) {
 function trap(event: KeyboardEvent) {
   if (event.key !== "Tab") return;
   const buttons = [
-    ...root.value!.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
+    ...root.value!.querySelectorAll<HTMLElement>(".occasion-options button:not(:disabled)"),
+    ...root.value!.querySelectorAll<HTMLElement>(".occasion-speech button:not(:disabled), .occasion-speech [tabindex='0']"),
   ];
-  const first = buttons[0],
-    last = buttons.at(-1);
-  if (
-    event.shiftKey &&
-    (document.activeElement === first || document.activeElement === root.value)
-  ) {
-    event.preventDefault();
-    last?.focus();
-  } else if (
-    !event.shiftKey &&
-    (document.activeElement === last || document.activeElement === root.value)
-  ) {
-    event.preventDefault();
-    first?.focus();
-  }
+  event.preventDefault();
+  const index = buttons.indexOf(document.activeElement as HTMLElement);
+  const next = index < 0 ? (event.shiftKey ? buttons.length - 1 : 0) :
+    (index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+  buttons[next]?.focus();
 }
 </script>
 <template>
@@ -147,9 +139,9 @@ function trap(event: KeyboardEvent) {
         ></span>
         <img v-else :src="partner" :alt="speaker" />
       </div>
-      <div class="occasion-speech" aria-live="polite">
+      <div class="occasion-speech">
         <strong>{{ speaker }}</strong>
-        <p>“{{ speech }}”</p>
+        <SpokenDialogue :key="speaker + title" :lines="speech.split('\n')" tone="dark" />
       </div>
       <div class="occasion-options">
         <button
@@ -201,6 +193,9 @@ h2 {
   right: 3%;
   top: 3%;
   width: min(440px, 37%);
+  max-height: 48%;
+  overflow: auto;
+  box-sizing: border-box;
   padding: 14px 20px;
   border-left: 2px solid #d0b57c;
   background: #10251eea;

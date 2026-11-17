@@ -9,7 +9,7 @@ const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const active=ref('teacher');
 </script>
 <template>
-  <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="争取修行传承与基础行装。拜入听松或以散修身份立约，由你决定。" :hotspots="[{id:'teacher',label:'温蘅与季衡',kind:'person',speech:'你既来求学，便先说说自己的打算。拜师的事，想清楚再定。',x:61,y:64}]" :active="active" :speaker="'温蘅与季衡'" @select="active=$event" @close="active=''">
+  <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="争取修行传承与基础行装。拜入听松或以散修身份立约，由你决定。" :hotspots="[{id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speechTurns:['先把气息调匀。一路赶来，连坐下喝口水都顾不上？','你既想求学，就说说自己的打算。拜师的事，不必急着答我。'],x:61,y:64}]" :active="active" @select="active=$event" @close="active=''">
     <template #world>
       <img class="seeker" :src="characterArt(heroArt(game.social.gender,game.realm))" :alt="game.name" />
       <img class="teacher" src="/art/characters/wenheng.webp" alt="温蘅" />

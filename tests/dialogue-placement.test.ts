@@ -131,6 +131,9 @@ it('keeps goal, scene state and choices as separate reading blocks', async () =>
   const actions=host.querySelector('.inspector-actions')!;
   expect(actions.textContent).toContain('请教封药');
   expect(actions.textContent).not.toContain('先备药材');
-  expect(host.querySelector('.speech-bubble')?.textContent).toBe('阙明棠请坐。');
+  expect(host.querySelector('.speech-bubble > strong')?.textContent).toBe('阙明棠');
+  host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
+  expect(host.querySelector('.spoken-visible')?.textContent).toBe('请坐。');
+  expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('先备药材');
  } finally {app.unmount();host.remove();}
 });

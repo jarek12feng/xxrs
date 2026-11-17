@@ -1,0 +1,156 @@
+
+> cultivation-life@0.15.0 test
+> vitest run
+
+
+ RUN  v5.0.5 D:/xxrs
+
+ ❯ |rules| tests/lizhao-tactics.test.ts (3 tests | 1 failed) 97075ms
+   × 公共命令72组对照：观察与两条不同策略可达，固定招式均不能包办两层 70283ms
+ ❯ |rules| tests/golden-completion-safety.test.ts (4 tests | 4 skipped) 910904ms
+ ❯ |rules| tests/qi-preparation.test.ts (14 tests | 1 failed) 911495ms
+   × wander earns both entry gates, with an outside witness before sect admission 890115ms
+ ❯ |rules| tests/thunder-recovery-guidance.test.ts (3 tests | 3 skipped) 903986ms
+ ❯ |rules| tests/meeting-objective.test.ts (3 tests | 1 failed) 911330ms
+   × 未知/已到会期、余寿与事件互斥受原规则保护，途中事件保留实际年月 888042ms
+ ❯ |scene| tests/action-feedback-ui.test.ts (22 tests | 2 failed) 9718ms
+   × ordinary actions show immediate deltas without blocking the next action 122ms
+   × an expanded ordinary receipt stays readable beyond the toast timeout 132ms
+ ❯ |scene| tests/foundation-presentation.test.ts (8 tests | 1 failed) 15966ms
+   × keeps agreed contact and post-retreat dialogue consistent with progress 1871ms
+ ❯ |scene| tests/dialogue-placement.test.ts (11 tests | 1 failed) 477ms
+   × keeps goal, scene state and choices as separate reading blocks 75ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |rules| tests/golden-completion-safety.test.ts [ tests/golden-completion-safety.test.ts ]
+Error: Hook timed out in 180000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/golden-completion-safety.test.ts:10:1
+      8| let departed:State;
+      9| let completion:State;
+     10| beforeAll(()=>{
+       | ^
+     11|  const late=goldenLateCheckpoint();
+     12|  const p=goldenCompletionPlayer(late);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |rules| tests/thunder-recovery-guidance.test.ts [ tests/thunder-recovery-guidance.test.ts ]
+Error: Hook timed out in 180000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/thunder-recovery-guidance.test.ts:9:1
+      7| import { channelingSituation } from '../src/nascent-soul/channeling';
+      8| let checkpoints: ReturnType<typeof finishGoldenCompletion>['checkpoint…
+      9| beforeAll(() => { checkpoints = finishGoldenCompletion(goldenLateCheck…
+       | ^
+     10| it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗草', () => {
+     11|   const s = structuredClone(checkpoints['thunder-start']!) as State;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |scene| tests/action-feedback-ui.test.ts > ordinary actions show immediate deltas without blocking the next action
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ tests/action-feedback-ui.test.ts:166:64
+    164|   await click("行动一月");
+    165|   expect(document.querySelector('[role="dialog"]')).toBeNull();
+    166|   expect(document.querySelector(".receipt-dock")?.textContent).toConta…
+       |                                                                ^
+    167|     "修为",
+    168|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |scene| tests/action-feedback-ui.test.ts > an expanded ordinary receipt stays readable beyond the toast timeout
+Error: Missing button 查看详情
+ ❯ button tests/action-feedback-ui.test.ts:20:17
+     18|     b.textContent?.includes(label) || b.getAttribute("aria-label")?.in…
+     19|   );
+     20|   if (!b) throw new Error(`Missing button ${label}`);
+       |                 ^
+     21|   return b;
+     22| }
+ ❯ click tests/action-feedback-ui.test.ts:29:3
+ ❯ tests/action-feedback-ui.test.ts:324:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |scene| tests/dialogue-placement.test.ts > keeps goal, scene state and choices as separate reading blocks
+AssertionError: expected '阙明棠请坐。请坐。点击文字即显 · 可直接行动跳过渐显' to be '阙明棠请坐。' // Object.is equality
+
+Expected: "阙明棠请坐。"
+Received: "阙明棠请坐。请坐。点击文字即显 · 可直接行动跳过渐显"
+
+ ❯ tests/dialogue-placement.test.ts:134:61
+    132|   expect(actions.textContent).toContain('请教封药');
+    133|   expect(actions.textContent).not.toContain('先备药材');
+    134|   expect(host.querySelector('.speech-bubble')?.textContent).toBe('阙明棠请…
+       |                                                             ^
+    135|  } finally {app.unmount();host.remove();}
+    136| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |scene| tests/foundation-presentation.test.ts > keeps agreed contact and post-retreat dialogue consistent with progress
+AssertionError: expected '那套路标，我已认熟了。若遇险，我会照约留下记号，你也别冒进。' to contain '备用路标已核过'
+
+Expected: "备用路标已核过"
+Received: "那套路标，我已认熟了。若遇险，我会照约留下记号，你也别冒进。"
+
+ ❯ tests/foundation-presentation.test.ts:137:41
+    135|   expect(journeyPresentation(s).speech).toContain('出关了');
+    136|   q.heroine.expedition = true;
+    137|   expect(journeyPresentation(s).speech).toContain('那套路标，我已认熟了');
+       |                                         ^
+    138| });
+    139|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |rules| tests/lizhao-tactics.test.ts > 公共命令72组对照：观察与两条不同策略可达，固定招式均不能包办两层
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/lizhao-tactics.test.ts:25:1
+     23| import { lizhaoExchange, lizhaoWindow, lizhaoTell } from "../src/lizha…
+     24| import { validState, migrateSave } from "../src/core";
+     25| it("公共命令72组对照：观察与两条不同策略可达，固定招式均不能包办两层", () => {
+       | ^
+     26|   const report = auditLizhaoTactics();
+     27|   expect(report.rows).toHaveLength(72);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |rules| tests/meeting-objective.test.ts > 未知/已到会期、余寿与事件互斥受原规则保护，途中事件保留实际年月
+Error: Test timed out in 180000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/meeting-objective.test.ts:64:1
+     62| });
+     63|
+     64| it('未知/已到会期、余寿与事件互斥受原规则保护，途中事件保留实际年月',()=>{
+       | ^
+     65|   const s=conclaveCheckpoint();
+     66|   s.outerSea.notice=s.month;s.outerSea.reminded=false;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  |rules| tests/qi-preparation.test.ts > wander earns both entry gates, with an outside witness before sect admission
+Error: Test timed out in 180000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/qi-preparation.test.ts:43:48
+     41|   return { s, trace };
+     42| }
+     43| it.each(["medicine", "sect", "wander"] as const)(
+       |                                                ^
+     44|   "%s earns both entry gates, with an outside witness before sect admi…
+     45|   (route) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  8 failed | 327 passed (335)
+      Tests  7 failed | 2058 passed | 7 skipped (2072)
+   Start at  21:33:40
+   Duration  1801.75s (tests 93%, environment 4%, import 3%)

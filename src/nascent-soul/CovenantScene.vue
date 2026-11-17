@@ -28,8 +28,14 @@ const partner=computed(()=>partnerName(props.game));
 const present=computed(()=>companionContact(props.game).availableForMeeting && companionContact(props.game).reliable && (companionContact(props.game).present || companionContact(props.game).invitationCurrent));
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
 const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐':n.value.ceremony==='married'||n.value.ceremony==='renewed'?'旧约新灯':n.value.ceremony==='discussed'?'同心之约 · 筹备':'古渡小院 · 重逢');
+const speechTurns=computed(()=>!present.value ? [] :
+ n.value.ceremony==='married' ? ['饭还温着，先坐下吃。', '长关也好，远行也好，等吃完这顿，咱们慢慢商量。'] :
+ n.value.ceremony==='witnessed' ? ['约书收好了，灯也还亮着。', '旁的事明日再说，今夜陪我把这顿饭吃完。'] :
+ n.value.ceremony==='discussed' ? ['礼不必做给旁人看。你我往后能守住的，才值得写在约书上。'] :
+ lover.value ? ['坐一会儿吧，这回不赶路。', '这些年见面总在说下一程，今日也让我听听，你过得好不好。'] :
+ ['坐吧，茶还热着。', '难得在这儿碰面，说说你近来的见闻？']);
 const hotspots=computed(()=>[
- {id:'companion',kind:present.value?'person' as const:undefined,label:present.value?partner.value:'约见与来信',speech:present.value ? (n.value.ceremony==='married' ? '饭还温着。往后的事，我们慢慢商量。' : '坐一会儿吧，这回不赶路。') : undefined,x:52,y:50},
+ {id:'companion',kind:present.value?'person' as const:undefined,label:present.value?partner.value:'约见与来信',speaker:partner.value,speechTurns:speechTurns.value,x:52,y:50},
  ...(present.value&&lover.value?[{id:'table',label:n.value.ceremony==='witnessed'?'灯下饭桌':'信物与约书',x:46,y:73},{id:'lantern',label:'院中灯火',x:25,y:40}]:[]),
  {id:'exit',label:'回古渡静室',x:86,y:84},
 ]);
@@ -90,8 +96,8 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
    <div v-if="n.ceremony==='witnessed'&&c.witnesses.length" class="covenant-witnesses">{{c.witnesses.join(' · ')}}<small>在院中见证</small></div>
   </template>
   <template #status><p v-if="n.ceremony==='discussed'">{{c.form==='none'?'行礼未定':c.form==='quiet'?'两人简礼':'邀友相见'}} · {{c.token==='none'?'信物未选':c.token==='map'?'两份归路图':'一对素绳'}} · {{c.promise==='none'?'旧约待续':c.promise==='return'?'出关报平安':'远行留信路'}}</p></template>
-  <p v-if="present&&lover&&['none','deferred','solitary'].includes(n.ceremony)&&c.meeting==='none'" class="covenant-prologue">{{covenantMemory(game)}} {{partner}}把茶推近了些：“坐一会儿吧，这回不赶路。”</p>
-  <p v-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" role="status" class="covenant-dialogue">{{n.last}}</p>
+  <p v-if="present&&lover&&['none','deferred','solitary'].includes(n.ceremony)&&c.meeting==='none'" class="covenant-prologue">{{covenantMemory(game)}} {{partner}}把茶推近了些。</p>
+  <details v-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" class="covenant-dialogue"><summary>方才说过的话</summary><p>{{n.last}}</p></details>
   <button v-if="meal" :disabled="busy" @click="justMarried=false;mealOpen=true">在灯下坐一会儿</button>
   <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
   <p v-if="n.ceremony==='married'" class="covenant-receipt">信物已交换，约书已落名。{{partner}}仍会继续自己的修行。</p>

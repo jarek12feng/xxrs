@@ -55,7 +55,7 @@ it("闲谈只发人物气泡，不变月份、好感或存档；忙碌和离场�
   });
   app.mount(document.body.appendChild(document.createElement("div")));
   const before = JSON.stringify(game.value);
-  const buttons = () => Array.from(document.querySelectorAll("button"));
+  const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>('nav[aria-label="窗边闲谈"] button'));
   buttons()[0]!.click();
   await nextTick();
   expect(speech).toContain("干道");

@@ -33,7 +33,6 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
 <template>
   <section class="recognition" aria-label="亲历与任用">
     <h3>亲历与任用 · {{ view.title }}</h3>
-    <p>{{ view.quote }}</p>
     <p>{{ view.next }}</p>
     <p v-if="view.invitation" class="invitation">
       有人请你担任{{

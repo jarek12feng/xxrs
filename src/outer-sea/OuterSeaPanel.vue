@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { outerSeaDialogue } from "./dialogue";
 import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
 import { mortalWarning } from "../mortality";
@@ -178,23 +179,7 @@ const hotspots = computed(() => {
       y: 48,
     },
     {
-      id: "friends", kind: "person" as const, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speech: speaking.value === "ye"
-        ? !o.value.met
-          ? "先别踩那道湿痕，我刚量过水位。道友若要入府，可愿一起核对潮图？"
-          : o.value.cleared === 2
-            ? "内府旧录与今日潮线终于对上了。你带回的法门，也该留些时日细细参悟。"
-            : o.value.pact !== "none"
-              ? "我在外阵记下退潮刻度。若石道先被浪头淹过，便退回来，莫抢那半步。"
-              : "旧图只记主流，堤后的回水却漏了。先把两处刻度比过，再商量图归谁。"
-        : !o.value.met
-        ? "这边的石基还没稳，道友脚下留神。你也来探这片海？"
-        : o.value.notice !== null
-          ? "药船已照新图通行。你安心修行，约好的会期我记着；有新见闻，再来堤边坐坐。"
-          : o.value.cleared
-            ? "你平安回来便好。先看看带回的机缘，潮图交接的事，我们慢慢说。"
-            : o.value.pact !== "none"
-              ? o.value.pact === "share" ? "接应的事已说定。待你备齐行装，我守住回渡的潮路。" : "你自择的路，我记下了。我会守好潮堤，回程若见潮急，先来渡口歇脚。"
-              : "潮水退下去，旧路才会露出来。入府前，先说好怎样接应。",
+      id: "friends", kind: "person" as const, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu'),
       label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士",
       x: 49,
       y: 83,

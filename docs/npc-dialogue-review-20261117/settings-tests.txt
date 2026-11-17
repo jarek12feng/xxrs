@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run tests/dialogue-preferences.test.ts tests/spoken-dialogue.test.ts tests/opening-ui.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  3 passed (3)
+      Tests  25 passed (25)
+   Start at  21:22:05
+   Duration  5.03s (environment 34%, tests 27%, import 20%, transform 18%)

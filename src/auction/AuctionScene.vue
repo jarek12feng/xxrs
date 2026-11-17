@@ -65,11 +65,13 @@ watch(
   { immediate: true },
 );
 const hotspots = computed(() => [
-  { id: "desk", kind:"person" as const, label: "拍卖管事", speech: "会期和拍品都记在目录上了，道友可先过目。", x: 25, y: 58 },
+  { id: "desk", kind:"person" as const, label: "拍卖管事", speechTurns: ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"], x: 25, y: 58 },
   { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
   {
     id: "rostrum",
     kind:"person" as const,
+    speaker: "司拍",
+    speechTurns: live.value ? ["诸位看清再出价。落槌之后，这件便归得主。"] : ["入席前先看清拍品，也掂量好自己的钱袋。会期开槌，再听诸位叫价。"],
     label: live.value ? "拍台 · 继续竞价" : "入席参拍",
     x: 66,
     y: 52,

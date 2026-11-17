@@ -41,6 +41,8 @@ export function speechBubbleStyle(point: Anchor, width=1280, height=720, avoid?:
     '--bubble-tail': `${clamp(x-left,16,bubbleWidth-32)}px`,
     '--bubble-width': `${bubbleWidth}px`,
     '--bubble-content-height': `${content}px`,
+    // Dialogue controls need their own row; keep long skipped text inside the scene.
+    '--bubble-dialogue-height': `${Math.max(56, height-bottom-CHROME-44-EDGE)}px`,
   };
 }
 /** Measures the scene and the optional interactive panel so the quote stays clear of it. */

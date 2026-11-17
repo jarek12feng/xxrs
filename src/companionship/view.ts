@@ -109,6 +109,19 @@ export function companionshipView(s: State) {
     image: `/art/companionship/${shen ? (q.stage === "done" ? "print-workshop" : "survey-shelter") : "lamp-room"}.webp`,
     portrait: `/art/companionship/${shen ? "shentinglan" : "yinzhaochuan"}-${q.stage === "dispute" ? "disagree" : q.stage === "prepare" ? "travel" : "work"}.webp`,
     name: shen ? "苏婉宁" : "尹照川",
+    speechTurns: shen ? {
+      unstarted: ['梁下的坡度，我想再量一遍。你若肯稳住上头几块松石，我便能下去看看。'],
+      prepare: ['尺绳在这里。你看哪一边能站稳，我从另一边下去量。'],
+      dispute: ['我没写他们的名字……可井口和果树都在，谁都能照着图找过去。', '刻坊催得急，也不能就这样交出去。你陪我想想，这张图该怎么改？'],
+      trial: ['新图先别急着送。咱们自己走一趟，看看背粮的人能不能踩稳。'],
+      done: ['这条归路总算能走了。下回再出门，我也能少惦记一处。'],
+    }[q.stage] : {
+      unstarted: ['上游风标又偏了半格。我守着主灯，你肯去替我看一眼么？'],
+      prepare: ['看见我的灯再动。风大时喊话听不清，咱们照灯讯来。'],
+      dispute: ['那半格偏差，是我漏记的。学徒认错风标，不能全怪他。', '可值夜簿上除了我，又该填谁？你也有闭关的时候，总不能回回都来。'],
+      trial: ['灯谱改过了。先照新灯讯走一遍，我在这头看着。'],
+      done: ['今夜这盏灯总算不只等着我了。你放心赶自己的路，有消息便捎回来。'],
+    }[q.stage],
     options,
     reward:
       "完成险段可习得护身诀（已有则心得 +2，上限 4）。装配后交锋每合减伤 2，历练不新增伤势；归路试验也会用到它。",
