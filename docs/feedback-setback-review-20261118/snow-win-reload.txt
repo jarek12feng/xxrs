@@ -1,0 +1,66 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 296 / 600 · 距后期 104
+    - generic: 余寿 106 年 2 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 77 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - button "雪线" [active] [pressed]:
+        - strong: 雪线
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - region "现场操作":
+        - heading "雪线" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基中期 · 雪线旧门
+        - complementary "雪线所得与用途":
+          - strong: 此行所求 · 寒髓晶
+          - paragraph: 逼退霜角鹿后取得寒髓晶，处理后用于凝练中期灵元。药庄、雪线、古道取材择一路即可。
+        - paragraph: 护寒整备在“随身行囊”中选择；备妥后到雪线选进山路线。
+        - generic "雪线备行 · 护寒物资 · 查看用途与补给来源"
+        - complementary "雪线现场观察":
+          - strong: 采髓点与旧门
+          - paragraph: 鹿群总把霜角转向靠近的人，寒气在正面结壳；侧面的旧蹄印却会在冲过后露出来。采髓点被它们护在身后。
+          - paragraph: 旧门的断绳与封门令还留在山下。季衡和温蘅各自记得一段往事；他们仍在旧门试绳、辨痕，琢磨如何带人走出风雪。
+          - generic: 交锋可主动撤退；败退伤势+2。已完成的护寒整备、路线选择和旧门实践保留，可疗伤、补给或调整功法后重试。
+        - paragraph: 你从西门退回来，手里的引绳仍能承住一人的重量。主门确实挡住了压向山后的雪潮，西门却不是非封不可。季衡接过绳头，没有为自己辩解。温蘅展开原诊页，等你们决定怎样把这件事交代出去。
+        - article:
+          - button "把查明的经过刻在旧碑旁"
+        - article:
+          - button "隐去证人住处，再公布查明的经过"
+        - article:
+          - button "先补齐救援器材，另留人查明责任"
+        - article:
+          - button "接续陆迟与旧师长的近况"
+        - status: 击败残损护山阵。
+        - generic "查看完整经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取

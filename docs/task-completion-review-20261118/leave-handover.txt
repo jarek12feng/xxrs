@@ -1,0 +1,62 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 152 / 600 · 距中期 48
+    - generic: 余寿 137 年 3 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 46 年 9 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "听雨旅亭":
+      - img "新路标挂在驿门，旧灯留在亭里，阿团和山雀仍在檐下歇着。":
+        - generic: 旅亭歇脚
+      - img "雾海行者"
+      - button "驿门新路标" [pressed]:
+        - strong: 驿门新路标
+      - button "旅亭":
+        - strong: 旅亭
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "听雨旅亭" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 亭中老人
+        - generic "对白内容":
+          - button "立即显示本句":
+            - generic: 碗搁窗边就好
+          - generic: 碗搁窗边就好。阿团这几日没怎么淋雨。下回路过，饿了就进来，不用带什么。
+        - generic: 点击文字即显 · 可直接行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "驿门新路标" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 听雨旅亭
+        - region "此地留下的变化":
+          - paragraph: 新路标挂在驿门，旧灯留在亭里，阿团和山雀仍在檐下歇着。
+          - status:
+            - strong: 本次交接
+            - paragraph: 这次相助已记下，没有额外物资进出。
+          - paragraph: 这处歇脚地会留在这里。下次路过可以看看近况，无需再替老人办事。
+          - paragraph: 交接已毕 · 可以继续自己的行程，也可随时回来看望
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存

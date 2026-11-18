@@ -1,0 +1,39 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 321 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "古渡静室 · 圆满与凝婴":
+    - img "你在静室盘膝行功"
+    - img "六道禁印，已破6印":
+      - generic: "1"
+      - generic: "2"
+      - generic: "3"
+      - generic: "4"
+      - generic: "5"
+      - generic: "6"
+    - generic "静室药匣":
+      - generic: 化婴丹已服 · 丹瓶收空
+    - strong: 守识凝形
+    - generic: 丹元 5 · 心神 8 · 稳定 7
+    - generic: 心神收拢，婴形渐聚
+    - heading "古渡静室 · 圆满与凝婴" [level=2]
+    - region "现场操作":
+      - heading "凝婴行功" [level=3]
+      - generic "查看当前修行目标"
+      - generic: 主药 0 · 辅药 0 · 化婴丹 0 · 伤势 0
+      - paragraph: 随身灵草27株。长春诀当前生效：守势承伤后仍有气势时，每合可耗1草回气，最多700点；灵草不能救回已经耗尽的气势。
+      - paragraph: 太素守神诀使识海收拢，神念已有清晰落点；锚定可借静意回转丹元，照察外流则须分出更多心神。
+      - article:
+        - button "锚定识海"
+        - generic: 丹元回1 / 心神耗3 / 稳定损0
+        - generic: 6月
+      - article:
+        - button "照察灵流"
+        - generic: 丹元耗2 / 心神耗5 / 稳定损0
+        - generic: 6月
+      - article:
+        - button "中止叩关"
+        - generic: 丹药不返还，伤势2
+        - generic: 不耗年月
+      - status: 化丹归元：丹元余5，心神余8，稳定余7。

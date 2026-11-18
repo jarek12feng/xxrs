@@ -112,8 +112,8 @@ onMounted(() => {
     <p class="mail-intro">
       驿路捎信，洞府留笺。这里留着已经送到你手中的消息；回信与赴约由你决定。
     </p>
-    <section v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息">
-      <h3>人物来信与关注消息 · {{ highlights.length }}</h3>
+    <details v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息" :open="!current">
+      <summary>人物来信与关注消息 · {{ highlights.length }}</summary>
       <button v-for="entry in highlights.slice(0, 4)" :key="entry.letter.id"
         :disabled="busy" @click="open(entry.letter)">
         <strong>{{ entry.title }}</strong>
@@ -121,12 +121,12 @@ onMounted(() => {
         <small>{{ entry.status }} · 未读</small>
       </button>
       <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在下方往来中查阅。</p>
-    </section>
+    </details>
     <PersonalContacts :game="game" :busy="busy" @act="emit('act', $event)" />
     <details v-if="appointments.length" class="mail-appointments" open>
       <summary>我的约定与关注会期 · {{ appointments.length }}</summary>
-      <article v-for="a in appointments" :key="a.id">
-        <h3>{{ a.title }}</h3>
+      <details v-for="a in appointments" :key="a.id" class="appointment-detail">
+        <summary>{{ a.title }} · {{ a.deadline === null ? "无硬性截止" : `第${a.deadline}月截止` }}</summary>
         <p>
           {{ a.place }} ·
           {{ a.deadline === null ? "无硬性截止" : `第${a.deadline}月截止` }}
@@ -145,7 +145,7 @@ onMounted(() => {
         <button :disabled="busy" @click="emit('navigate', a.destination)">
           查看去路与安排
         </button>
-      </article>
+      </details>
     </details>
     <div class="mail-toolbar">
       <label
@@ -164,17 +164,6 @@ onMounted(() => {
         >{{ letters.filter((l) => !l.read).length }} 封未读 ·
         {{ letters.length }} 封留存</span
       >
-    </div>
-    <div class="mail-read-filters" aria-label="按阅读状态查阅">
-      <button :aria-pressed="filter === 'all'" @click="filter = 'all'">
-        全部 {{ letters.length }}
-      </button>
-      <button :aria-pressed="filter === 'unread'" @click="filter = 'unread'">
-        未读 {{ letters.filter((l) => !l.read).length }}
-      </button>
-      <button :aria-pressed="filter === 'read'" @click="filter = 'read'">
-        已读 {{ letters.filter((l) => l.read).length }}
-      </button>
     </div>
     <p v-if="!letters.length" class="mail-empty">
       尚无来信。结识同道、留下信路，或在拍卖行领过目录后，消息会沿旧路送来。
@@ -263,6 +252,7 @@ onMounted(() => {
             }[current.response]
           }}
         </p>
+        <p class="mail-origin">读信、关注不耗月份或物资；查看去路后再决定是否出发。</p>
         <div class="mail-actions">
           <button
             :disabled="
@@ -293,6 +283,7 @@ onMounted(() => {
             }}
           </button>
         </div>
+        <small v-if="correspondenceQuote(game, {kind:'follow',letter:current.id})">{{ correspondenceQuote(game, {kind:'follow',letter:current.id}) }}</small>
         <template v-if="current.id === 'pact:invitation'">
           <div class="mail-actions">
             <button
@@ -310,7 +301,7 @@ onMounted(() => {
           <p>
             {{
               error("accept") ||
-              "回信只定约，不扣年月、不直接赴府。照玄去路仍须满足原有条件。"
+              "回信不耗月份或物资。赴府另需旅行，出发前请核对去路与条件。"
             }}
           </p>
         </template>
@@ -516,4 +507,9 @@ onMounted(() => {
 
 .mail-highlights { padding: 12px; border: 1px solid #aa9566; border-radius: 8px; margin-bottom: 12px; }
 .mail-highlights button { display: grid; gap: 4px; width: 100%; text-align: left; margin: 6px 0; padding: 10px; }
+</style>
+
+<style scoped>
+.appointment-detail { padding:10px 0; border-top:1px solid #536064; }
+summary { cursor:pointer; line-height:1.6; }
 </style>

@@ -1,0 +1,50 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it } from 'vitest';
+import { createApp, h, nextTick, type App } from 'vue';
+import { dispatch, validState } from '../src/core';
+import { explorationReviewCheckpoint } from '../docs/feedback-exploration-review-20261118/checkpoint';
+import { explorationClosure } from '../src/exploration/closure';
+import WorldPanel from '../src/WorldPanel.vue';
+let app:App|undefined;
+afterEach(()=>{app?.unmount();document.body.innerHTML='';});
+it('三个真实收尾完成后持久显示回应和去向，重看不再留下继续追寻按钮或重复奖励',async()=>{
+ for(const place of ['valley','peak','sea'] as const){
+  const before=explorationReviewCheckpoint(place);
+  expect(explorationClosure(before,place)).toBeUndefined();
+  const after=dispatch(before,{type:'explore',place,id:`close-${place}`});
+  expect(validState(after)).toBe(true);expect(after.journey.maps[place]).toBe(3);
+  const closure=explorationClosure(after,place)!;
+  expect(closure.body).not.toBe('');expect(closure.quote).not.toBe('');
+  const saved=structuredClone(after);
+  app=createApp({render:()=>h(WorldPanel,{game:saved,busy:false,running:false,atlasMode:'explore',selectedPlace:place,embedded:true})});
+  app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
+  const card=[...document.querySelectorAll('.map-card')].find(node=>node.getAttribute('style')!=='display: none;')!;
+  expect(card.textContent).toContain(closure.quote);expect(card.textContent).toContain(closure.title);
+  expect([...card.querySelectorAll('button')].some(b=>b.textContent?.includes('继续追寻'))).toBe(false);
+  expect(saved).toEqual(after);
+  expect(dispatch(saved,{type:'explore',place,id:`repeat-${place}`})).toBe(saved);
+  app.unmount();app=undefined;document.body.innerHTML='';
+ }
+});
+it('谷中救人与追笔记的持久结果不同，不虚构已错过的人物见闻',()=>{
+ const s=explorationReviewCheckpoint('valley');
+ const saved=dispatch(s,{type:'explore',place:'valley',id:'valley-rescue'});
+ expect(explorationClosure(saved,'valley')?.body).toContain('采药人已经脱险');
+ const trace=structuredClone(saved);trace.journey.approach='trace';
+ expect(explorationClosure(trace,'valley')?.body).toContain('没有听到');
+ expect(explorationClosure(trace,'valley')?.quote).not.toContain('答应替你');
+});
+it('全屏成长地图将旧迹切换放在自身可见header里，点击后能往返两张地图',async()=>{
+ const s=explorationReviewCheckpoint('valley');
+ app=createApp({render:()=>h(WorldPanel,{game:s,busy:false,running:false,embedded:true})});
+ app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
+ const map=document.querySelector('.travel-map')!;
+ const tabs=map.querySelector('header nav[aria-label="地图路线"]')!;
+ expect(tabs).not.toBeNull();
+ const oldSites=[...tabs.querySelectorAll('button')].find(b=>b.textContent==='道友寻亲')!;
+ oldSites.click();await nextTick();
+ expect(document.querySelector('.travel-map')).toBeNull();
+ const back=[...document.querySelectorAll('nav[aria-label="地图路线"] button')].find(b=>b.textContent?.trim()==='成长行路') as HTMLButtonElement;
+ back.click();await nextTick();
+ expect(document.querySelector('.travel-map header nav[aria-label="地图路线"]')).not.toBeNull();
+});

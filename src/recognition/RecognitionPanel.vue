@@ -34,6 +34,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
   <section class="recognition" aria-label="亲历与任用">
     <h3>亲历与任用 · {{ view.title }}</h3>
     <p>{{ view.next }}</p>
+    <p v-if="game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
     <p v-if="view.invitation" class="invitation">
       有人请你担任{{
         officeName(game, eligibleOffice(game))
@@ -58,26 +59,24 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
         :title="quote({ kind: 'appoint' }).error"
         @click="send({ kind: 'appoint' })"
       >
-        接受{{ officeName(game, eligibleOffice(game)) }}之职
+        接受{{ officeName(game, eligibleOffice(game)) }}之职<small>{{ quote({ kind: "appoint" }).error || "不耗月份与物资" }}</small>
       </button>
       <button
         v-if="view.invitation"
         :disabled="blocked({ kind: 'defer' })"
         @click="send({ kind: 'defer' })"
       >
-        暂缓，先去修行
+        暂缓，先去修行<small>{{ quote({ kind: "defer" }).error || "不耗月份与物资" }}</small>
       </button>
       <button
         v-if="currentOffice(game)"
         :disabled="blocked({ kind: 'resign' })"
         @click="send({ kind: 'resign' })"
       >
-        交还行牌，专心修行
+        交还行牌，专心修行<small>{{ quote({ kind: "resign" }).error || "不耗月份与物资" }}</small>
       </button>
     </div>
-    <p v-if="game.recognition.last" role="status">
-      {{ game.recognition.last }}
-    </p>
+    <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>回看上次任用与交差</summary><p>{{ game.recognition.last }}</p></details>
     <details :open="currentOffice(game) > 0">
       <summary>可受托的事 · {{ view.realm }}</summary>
       <article v-for="tier in tiers" :key="tier">

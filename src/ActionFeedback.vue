@@ -142,7 +142,7 @@ const ritualText = {
     </div>
     <div class="receipt-body">
       <span class="eyebrow">{{
-        playing ? "一念入境" : "此番行事 · 已自动记下"
+        playing ? "一念入境" : "此番结果 · 已保存"
       }}</span>
       <slot name="combat" />
       <h2
@@ -173,19 +173,24 @@ const ritualText = {
       <template v-else>
         <template v-if="isAdvancement">
           <p class="receipt-next">{{ receipt.advancement?.use }}</p>
+          <p class="receipt-time">{{ receipt.months ? `本次用时 ${receipt.months} 个月` : '本次行动不推进月份' }}</p>
           <details class="advancement-details">
-            <summary>查看本次修行收支<span v-if="receipt.months"> · {{ receipt.months }}个月</span></summary>
+            <summary>查看本次修行收支</summary>
             <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
           </details>
           <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
         </template>
         <template v-else>
+        <section v-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
+          <span class="completion-seal" aria-hidden="true">成</span>
+          <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
+        </section>
         <p v-if="receipt.milestone" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
           <ItemArt :id="receipt.equipment.id" :size="72" />
           <div><strong>{{ receipt.equipment.stage }}</strong><p v-if="receipt.equipment.benefit" class="equipment-benefit">{{ receipt.equipment.benefit }}</p></div>
         </div>
-        <div v-if="receipt.person" class="reply-person">
+        <div v-if="expanded && receipt.person" class="reply-person">
           <img
             :src="receipt.person.portrait"
             :alt="receipt.person.name + '肖像'"
@@ -198,8 +203,8 @@ const ritualText = {
         <p v-if="receipt.person" class="relationship-change">
           关系 · {{ receipt.person.relation }}
         </p>
-        <p v-if="receipt.months" class="receipt-time">
-          此行经过 {{ receipt.months }} 个月
+        <p v-if="expanded || receipt.months" class="receipt-time">
+          {{ receipt.months ? `本次用时 ${receipt.months} 个月` : '本次行动不推进月份' }}
         </p>
         <p v-if="expanded && receipt.changes.length" class="receipt-cost">
           {{ receipt.cost }}
@@ -718,8 +723,19 @@ const ritualText = {
 </style>
 
 <style scoped>
+.task-completion { display:flex; gap:18px; align-items:center; padding:20px; margin:12px 0 18px; border:1px solid #bfa56880; border-radius:10px; background:linear-gradient(120deg,#a681342b,#15332b80); animation:receipt-enter .45s ease-out; }
+.completion-seal { flex-shrink:0; display:grid; place-items:center; width:58px; height:58px; border:2px double #d6b46e; color:#f3d390; font-family:serif; font-size:32px; transform:rotate(-7deg); }
+.task-completion small { color:#d6b46e; letter-spacing:.16em; }
+.task-completion h3 { margin:5px 0 9px; font-size:19px; color:#f4dfb5; }
+.task-completion p { margin:0; line-height:1.8; }
+@media (prefers-reduced-motion:reduce) { .task-completion { animation:none; } }
+
 .equipment-benefit { margin:8px 0 0;line-height:1.7;color:#f4dfa5;font-size:16px; }
 .earned-equipment {padding:14px;background:#bda16b12;border:1px solid #bda16b66;border-radius:8px;animation:earned-reveal .45s ease-out both}
 @keyframes earned-reveal {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.earned-equipment{animation:none}}
+</style>
+
+<style scoped>
+.receipt-body>button{margin-top:10px;line-height:1.5;white-space:normal}.receipt-changes li{grid-template-columns:minmax(0,1fr);min-width:0}.receipt-changes strong{font-variant-numeric:tabular-nums;line-height:1.5;overflow-wrap:anywhere}.receipt-changes small{line-height:1.6;overflow-wrap:anywhere}.reply-person>div,.task-completion>div{min-width:0}.reply-person img{flex-shrink:0}.receipt-body summary{cursor:pointer;line-height:1.6}
 </style>

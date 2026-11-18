@@ -1,0 +1,75 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 260 / 360 · 距圆满 100
+    - generic: 余寿 68 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 15 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "交差试行"
+    - button "青石遗府·凝元内府":
+      - strong: 青石遗府·凝元内府
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位" [active] [pressed]:
+      - strong: 坊市摊位
+    - button "药坪与药窟":
+      - strong: 药坪与药窟
+    - button "许照岚与裴铸":
+      - strong: 许照岚与裴铸
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 坊市掌柜
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 道
+        - generic: 道友需要什么？备好行装再进山，别到了险处才想起缺药。
+      - generic: 点击文字即显 · 可直接行动
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "坊市摊位" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 灵石 1 中品 55 下品 · 灵草 5 · 伤势 0
+      - region "炼气历练与晋升":
+        - generic "回看刚才的经过"
+        - region "已交清的委托":
+          - heading "药簿上的交付记录" [level=4]
+          - article:
+            - generic "已交清": 交清
+            - strong: 郁青：内府行路图
+            - paragraph: 郁青照着你的泉谷记录补齐图角，付下图资：“内府的石台还在运转。若要进去，先备好退路。”
+            - generic: 郁青的图角已经补齐，图资已交清；这张行路图不再等你补录。
+          - generic "此前交清的 2 份委托"
+        - generic "筹措物资 · 山下委托"
+        - generic "坊市成品 · 花灵石省去自制准备"
+        - button "坊市购草 · 灵石 8 换灵草 4"
+        - button "功法研修"
+        - button "丹药与法器 · 自制、采购、委托"
+        - button "师门差事 · 赚取灵石与护脉贡献"
+        - button "储物袋 · 装配法器、服药疗伤"
+        - button "听松试剑榜 · 试招与功法奖励"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+  - button "师门与委托"
+- status: 存档已读取

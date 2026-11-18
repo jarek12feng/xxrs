@@ -8,7 +8,7 @@ import {
   type PreparationRoute,
   type PreparationAction,
 } from "./preparation";
-import { qiError, qiGoal } from "./rules";
+import { qiError } from "./rules";
 defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; sect: [] }>();
 const action = (r: PreparationRoute, s: string) =>
@@ -36,7 +36,7 @@ const specialties = (g: State) => {
   ].filter(Boolean);
   return out.length
     ? out.join("；")
-    : "尚未形成专长。完成一条路线后，这条路的成果会带入凝元内府与筑基后的交锋。";
+    : "行路中的本领，须亲手试过才记得牢。";
 };
 </script>
 <template>
@@ -51,23 +51,12 @@ const specialties = (g: State) => {
     class="preparation"
   >
     <h4>{{ game.qiJourney.gates ? "凝元" : "淬脉" }}准备 · 三条路线择一</h4>
-    <p>
-      {{
-        preparationReady(game)
-          ? "已有一条路线通过实战，可以进入晋升秘境。"
-          : "完成整备、沿途选择和实战，才具备本阶段入境准备。普通交货委托不能代替。"
-      }}可以换路，已做的准备保留，已花的物资不退。
-    </p>
-    <div class="summary">
-      <p><strong>现在缺什么：</strong>{{ qiGoal(game) }}</p>
-      <p v-if="chosen(game)">
-        <strong>你选择的办法：</strong>{{ chosen(game) }}
-      </p>
-      <p v-else>
-        <strong>你选择的办法：</strong>尚未选择路线；三条任选一条，也可以中途换路，已花的物资不退。
-      </p>
-      <p><strong>这条路让你擅长：</strong>{{ specialties(game) }}</p>
-    </div>
+    <p>{{ preparationReady(game) ? '行装与本领已在路上试过，可以动身入境。' : '药谷、药队、古阵，各有一道难关。选一处亲自走过，便可准备入境。' }}</p>
+    <details class="route-history">
+      <summary>已走的路与所学</summary>
+      <p>{{ chosen(game) || '尚未选择路线。中途可换路，已备之物保留，物资不退。' }}</p>
+      <p>{{ specialties(game) }}</p>
+    </details>
     <details
       v-for="(r, key) in preparationRoutes"
       :key="key"
@@ -84,10 +73,9 @@ const specialties = (g: State) => {
             : ""
         }}
       </summary>
-      <p>{{ r.purpose }}</p>
-      <p>{{ r.steps.join(" → ") }}</p>
-      <p>{{ r.cost }}</p>
-      <p>{{ r.reward }}</p>
+      <p>{{ current(game)[key] === 3 ? '这一程已经走过，所学会随你带往下一处险地。' : key === 'medicine' && game.qiJourney.gates ? '旧泉口被青蟒占住了。它循水寻味，药草却扎在泉眼石缝；不妨先看看水势。' : r.purpose }}</p>
+      <p class="route-cost">{{ r.cost }}</p>
+      <details class="route-reward"><summary>此行所得</summary><p>{{ r.reward }}</p></details>
       <button
         v-if="key === 'medicine' && !game.qiJourney.people.scout"
         :disabled="busy || !!qiError(game, 'person:scout')"

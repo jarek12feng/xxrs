@@ -1,0 +1,59 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 2
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 267 年
+  - button "开启声音"
+  - generic "当前修行年月": 修行 217 年 0 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照港":
+    - img "雾海行者"
+    - img "药船修士"
+    - button "药船修士与分药台":
+      - strong: 药船修士与分药台
+    - button "药囊与静养处":
+      - strong: 药囊与静养处
+    - button "前方道路":
+      - strong: 前方道路
+    - button "归港航路":
+      - strong: 归港航路
+    - text: 青玄界 · 此间行旅
+    - heading "离照港" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 回港治疗残毒；已开通路与取得的药材都保留。
+      - generic: 定性辅药 0 份 · 丹方待验证
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 已自动保存
+- dialog "战败 · 暂退整备 · 离照行旅":
+  - generic: 此番结果 · 已保存
+  - heading "战败 · 暂退整备 · 离照行旅" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+2"
+    - generic: 0 → 2
+  - paragraph: 你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。
+  - paragraph: 下场交锋初始气势：10800 → 9800（-1000）
+  - paragraph: 削去气势 1100，承伤 100，回气 0；积毒 108/100。长春守势收敛攻势，伤害 −200。护潮符卸力，承伤 −800。积毒压迫丹元，排毒可减轻下一合负担。守势卸力，承伤 −800；潮压退后可借势反击。离照分流：本合用于稳炉蓄势，削阵为战力输出的18%。
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

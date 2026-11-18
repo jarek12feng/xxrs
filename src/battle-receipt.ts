@@ -6,7 +6,7 @@ import type { State } from "./world";
 const TITLE_MAX = 24;
 /** Keep the battle outcome first, and only append a receipt title that says something new. */
 function mergeTitle(battle: string, receiptTitle: string) {
-  if (!receiptTitle) return battle;
+  if (!receiptTitle || receiptTitle === "挑战告捷 · 机缘入囊") return battle;
   if (receiptTitle.includes(battle)) return receiptTitle;
   if (battle.includes(receiptTitle)) return battle;
   return `${battle} · ${receiptTitle}`;
@@ -64,7 +64,8 @@ export function mergeBattleReceipt(
     next:
       after.status === "dead" ||
       !receipt?.next ||
-      receipt.next === "成果已稳妥记下，可以继续行事。"
+      receipt.next === "成果已稳妥记下，可以继续行事。" ||
+      receipt.next === "此事已了，可以继续上路或修行。"
         ? battle.next
         : `${battle.next} ${receipt.next}`,
   };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { lizhaoDialogue, hanDialogue } from "./dialogue";
+import { lizhaoDialogue, hanDialogue, pursuitAftermath } from "./dialogue";
+import { lizhaoSetbackFeedback } from './setback-feedback';
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
 import { opponentFlip } from "../scene2d/combat/facing";
 import { mortalWarning } from "../mortality";
@@ -29,6 +30,8 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const l = computed(() => props.game.lizhao),
   selected = ref("");
 const rows = computed(() => lizhaoOptions(props.game));
+const setback = computed(() => lizhaoSetbackFeedback(props.game));
+const harborOutcome = computed(() => l.value.location === 'harbor' ? pursuitAftermath(l.value) : undefined);
 const title = computed(
   () =>
     ({
@@ -68,7 +71,7 @@ const points = computed(() => {
             ? { path: [53, 48], furnace: [67, 49], exit: [15, 65] }
             : { path: [58, 46], exit: [15, 70] };
   return [
-    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speechTurns: lizhaoDialogue(l.value), x: 46, y: 70 },
+    { id: "friends", kind: "person" as const, label: "药船修士与分药台", speaker: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speechTurns: setback.value?.speech ?? lizhaoDialogue(l.value), x: 46, y: 70 },
     { id: "supplies", label: "药囊与静养处", x: 26, y: 67 },
     { id: "path", label: "前方道路", x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },
@@ -88,6 +91,7 @@ const combat = useCombatPresentation(() => {
  } : null;
 });
 const combatEffect = computed(() => ['strike','impact'].includes(combat.beat.value?.phase ?? '') ? combat.beat.value?.snapshot.effect : '');
+const awaitingDecision = computed(() => l.value.location === 'bay' && l.value.pursuit === 'defeated');
 const foeArt = computed(() =>
   l.value.duel?.kind === "han" || l.value.location === "bay"
     ? "/art/review-fixes/han-lizhou.webp"
@@ -129,11 +133,11 @@ const combatOptions = computed(() =>
     const p = lizhaoExchange(props.game, move);
     return {
       id: move,
-      label: { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[
+      label: l.value.duel?.kind === "han" ? { guard: "接刀稳守", strike: "趁隙反击", discern: "辨步截路" }[move] : { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[
         move
       ],
       detail: p
-        ? `伤害 ${p.damage} / 承伤 ${p.incoming} / 回气 ${p.healing} / 灵草 ${p.herbs} / 积毒 ${p.toxin}${l.value.duel && l.value.duel.kind !== "outer" ? mortalWarning(l.value.duel, p, 18, p.toxin >= 100) : ""}`
+        ? `伤害 ${p.damage} / 承伤 ${p.incoming} / 回气 ${p.healing} / 灵草 ${p.herbs}${l.value.duel?.kind === "han" ? "" : ` / 积毒 ${p.toxin}`}${l.value.duel && l.value.duel.kind !== "outer" ? mortalWarning(l.value.duel, p, 18, p.toxin >= 100) : ""}`
         : "",
       disabled: !!lizhaoQuote(props.game, { kind: "move", move }).error,
     };
@@ -154,10 +158,10 @@ const hero = computed(() =>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false"/>
   <NarrativeStage v-else
     class="lizhao-stage"
+    compact-inspector
     :image="image"
     :title="title"
     :goal="lizhaoGoal(game)"
-    :body="l.last"
     :stage-key="`lizhao-${l.location}`"
     :hotspots="hotspots"
     :active="selected"
@@ -180,15 +184,15 @@ const hero = computed(() =>
       <figure
         v-else-if="l.duel || l.location === 'bay'"
         class="lizhao-enemy"
-        :class="combatEffect"
+        :class="[combatEffect, { surrendered: awaitingDecision }]"
       >
         <img
           :src="foeArt"
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
-          :alt="l.duel ? lizhaoFoe(l.duel.kind).name : '韩砺舟持刀守在礁前'"
+          :alt="l.duel ? lizhaoFoe(l.duel.kind).name : awaitingDecision ? '韩砺舟已收刀，在礁边等你发落' : '韩砺舟持刀守在礁前'"
         />
         <figcaption>
-          {{ l.duel ? lizhaoFoe(l.duel.kind).name : "韩砺舟" }}
+          {{ l.duel ? lizhaoFoe(l.duel.kind).name : awaitingDecision ? "韩砺舟 · 已收刀" : "韩砺舟" }}
         </figcaption>
       </figure>
       <div
@@ -198,6 +202,10 @@ const hero = computed(() =>
         :class="combatEffect"
         aria-hidden="true"
       ></div>
+      <figure v-if="harborOutcome" class="harbor-outcome">
+        <img :src="harborOutcome.prop" alt="" />
+        <figcaption>{{ harborOutcome.marker }}</figcaption>
+      </figure>
       <span v-if="l.outerCleared && l.location === 'outer'" class="settled-cue"
         >分潮石道已开</span
       >
@@ -229,9 +237,10 @@ const hero = computed(() =>
         <template #preparation
           ><p>
             <span class="combat-receipt" role="status">{{ l.last }}</span>
-            积毒 {{ l.duel.toxin }} / 100 ·
+            <template v-if="l.duel.kind === 'han'">气势耗尽会陨落，可在出招前撤回。</template>
+            <template v-else>积毒 {{ l.duel.toxin }} / 100 ·
             {{ l.duel.kind === "outer" ? "外层败退伤势 +2，材料与已开道路保留。" : "气势耗尽或积毒100会陨落，同归于尽亦然；可出招前主动撤离。" }}
-            辨影排毒开路、守势蓄力，趁开口反击。十八合仍能自持则伤退。
+            辨影排毒开路、守势蓄力，趁开口反击。十八合仍能自持则伤退。</template>
           </p></template
         >
       </CombatBar>
@@ -249,23 +258,26 @@ const hero = computed(() =>
     >
     <p v-if="l.duel">{{ l.last }}</p>
     <template v-else
-      ><p>{{ l.last }}</p>
+      >
+      <aside v-if="setback && l.location==='harbor' && (selected==='friends'||selected==='supplies')" aria-label="离照返港恢复" class="setback-note"><strong>{{setback.title}}</strong><p>{{setback.detail}}</p></aside>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
       <AssayPanel v-if="l.location==='chamber' && selected==='furnace'" :assay="l.assay" :verified="l.recipeVerified" />
       <button v-if="l.location==='harbor' && (selected==='friends'||selected==='supplies')" @click="artifactOpen=true">旧器谱与器室侧路 · 法宝温养</button>
       <div v-for="row in visible" :key="row.id" class="lizhao-choice">
         <button :disabled="busy || !row.available" @click="send(row.action)">
-          {{ row.label }}</button
-        ><small
-          >{{ row.months ? `${row.months} 月 · ` : "" }}灵石
-          {{ row.quote.stones }} · 灵草 {{ row.quote.herbs }}</small
+          {{ row.label.split(" · ")[0] }}</button
         >
+        <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
+        <small class="action-cost">{{ [row.months ? `${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${row.quote.stones}` : '', row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
         <p v-if="row.error">{{ row.error }}</p>
-      </div></template
+      </div><details v-if="l.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ l.last }}</p></details></template
     >
   </NarrativeStage>
 </template>
 <style scoped>
+.setback-note { border-left: 3px solid #baaa7b; padding: 8px 12px; margin: 8px 0; background: #cbb77e12; }
+.action-detail, .action-cost { display: block; margin: 4px 0; }
+.past-response summary { cursor: pointer; }
 .combat-receipt {
   display: block;
   margin-bottom: 4px;
@@ -296,6 +308,7 @@ const hero = computed(() =>
   object-fit: contain;
   object-position: bottom;
 }
+.lizhao-enemy.surrendered { transform: translate(6%, 3%) scale(.95); }
 .lizhao-enemy figcaption {
   position: absolute;
   bottom: 0;
@@ -425,6 +438,9 @@ const hero = computed(() =>
     display: none;
   }
 }
+.harbor-outcome { position: absolute; left: 15%; top: 39%; margin: 0; pointer-events: none; text-align: center; }
+.harbor-outcome img { display: block; width: clamp(40px, 5vw, 76px); margin: auto; }
+.harbor-outcome figcaption { background: #16261de6; color: #fff2c9; padding: 3px 7px; font-size: .8rem; }
 .settled-cue {
   position: absolute;
   left: 34%;

@@ -37,7 +37,8 @@ export function completeChallenge(s: State) {
     ),
   );
   q.cultivation += gain;
-  q.last = `击败${e.foe}。首胜灵石 +${e.prize}，筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;
+  const rewards = [e.prize > 0 ? `首胜灵石 +${e.prize}` : '', gain > 0 ? `筑基修行 +${gain}` : ''].filter(Boolean);
+  q.last = `击败${e.foe}。${rewards.length ? `${rewards.join('，')}。` : ''}`;
   if (rankIds.includes(d.id)) {
     const old = ["未入榜", "第三十", "第十五", "第八", "第三"][
       q.board.wins.length
@@ -82,7 +83,7 @@ export function completeChallenge(s: State) {
   if (d.id === "frontier" && q.rescue === 0)
     q.last += "外缘石偶停下，归元阵髓已可取用。阵路渐次亮起，通向古道深处。";
   if (d.id === "application")
-    q.last += "沉井新法已能自行运转，修行上限开放至 399；积累到 200 才称中期。";
+    q.last += "阵中乱流渐息，你收功时，灵元仍循周天平稳流转。通往中期的瓶颈已开，可积累至 399 修为；达到 200 时晋入中期。";
   if (d.id === "steady")
     q.last += `逆流归于平稳。稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
   if (d.id === "salamander")

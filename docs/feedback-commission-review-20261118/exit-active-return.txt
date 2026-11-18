@@ -1,0 +1,79 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气前期 · 尚未选定主修 · 伤势 0
+    - generic "当前修为": 修为 0 / 360 · 距中期 120
+    - generic: 余寿 83 年 10 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 0 年 2 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅" [pressed]
+    - button "炼气历练"
+    - button "归来谢礼"
+    - button "听松药坪 · 再议师承"
+  - region "走出听松山主线":
+    - region "山下坊市":
+      - img "交差试行"
+      - img "郁青"
+      - img "坊市掌柜"
+      - img "已补全的行路图"
+      - button "坊市拍卖行":
+        - strong: 坊市拍卖行
+      - button "郁青":
+        - strong: 郁青
+      - button "沿途痕迹":
+        - strong: 沿途痕迹
+      - button "坊市里的活计" [active] [pressed]:
+        - strong: 坊市里的活计
+      - button "随身行装":
+        - strong: 随身行装
+      - button "前路与归途":
+        - strong: 前路与归途
+      - heading "山下坊市" [level=2]
+      - button "此地见闻"
+      - region "现场操作":
+        - heading "坊市里的活计" [level=3]
+        - button "收起现场操作": ×
+        - generic: 眼前之事
+        - paragraph: 航图补全了。
+        - paragraph: 可以邀郁青同行，去青嶂关看看。
+        - generic: 灵石 25 下品 · 灵草 0
+        - status:
+          - generic: 抵达 · 山下坊市
+          - paragraph: 郁青替你留着茶，问你山口的风是否还大。
+        - region "行路与准备操作区":
+          - region "坊市短差":
+            - heading "坊市短差" [level=3]
+            - generic: 完成后可再接其他活计；失手不发工钱，部分差事还会受伤。
+            - paragraph: 疲累 2 / 4 · 接活时转为初始压力；每过一月减 1，连续赶工会累积。
+            - strong: 代校药单
+            - generic: 第 2 / 2 步
+            - generic: 压力 2 / 5
+            - paragraph: 完成后得 灵石 6 下品 · 心得 +1 ；失手不发工钱
+            - paragraph: 待归档的第二批有不少水浸残页，原签也有缺失；其中一页整行浸去，相邻几页是别人的处方。
+            - button "留出缺文，注明待查 稳妥 · 一月":
+              - text: 留出缺文，注明待查
+              - generic: 稳妥 · 一月
+            - button "照常见方补上，莫让人空等 省一月 · 压力 +3 · 垫付 灵石 1 下品 · 必失手，不发工钱":
+              - text: 照常见方补上，莫让人空等
+              - generic: 省一月 · 压力 +3 · 垫付 灵石 1 下品 · 必失手，不发工钱
+            - button "交还活计 · 不领工钱，已用物资不退"
+            - status:
+              - generic: 刚才的经过
+              - paragraph: 你照后页的用量推断补上，账房看不出改过，却也无法复核。
+            - paragraph: 手头 · 灵石 25 下品 · 灵草 0
+          - paragraph: 短差按每步标注结算月份与垫付；遇事暂停后可继续。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存

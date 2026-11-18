@@ -1,0 +1,43 @@
+import { beforeAll, expect, it } from 'vitest';
+import { dispatch, type State } from '../src/core';
+import { sideClosure } from '../src/foundation-journey/side-closure';
+import { actionReceipt } from '../src/action-feedback';
+import { journeyPresentation } from '../src/foundation-journey/view';
+import { foundationSiteCheckpoint } from '../tools/foundation-sites-checkpoint';
+import { journeyPlayer } from '../tools/foundation-journey-checkpoint';
+let estate:State, snow:State, inn:State;
+beforeAll(()=>{
+ estate=foundationSiteCheckpoint('estate',true);
+ snow=foundationSiteCheckpoint('snow',true);
+ const p=journeyPlayer(estate);p.act({kind:'travel',destination:'inn'});p.act({kind:'sideInvestigate',side:'inn'});inn=p.state;
+},30000);
+it('八种收尾真实命令改变人物与现场；回访奖励只结一次，查看不结算',()=>{
+ for(const [side,base,outcomes] of [['estate',estate,['heir','shared','split']],['snow',snow,['public','protect','repair']],['inn',inn,['leave','roof']]] as const){
+  expect(sideClosure(base)).toBeUndefined();
+  for(const outcome of outcomes){
+   const intent={type:'foundationJourney' as const,action:{kind:'sideResolve' as const,side,outcome}};
+   const done=dispatch(base,{...intent,id:`resolve-${side}-${outcome}`});
+   expect(done).not.toBe(base);
+   const scene=sideClosure(done)!;
+   expect(scene.outcome).toBe(outcome);expect(scene.done).toBe(false);
+   expect(actionReceipt(base,done,intent)?.sceneLocal).toBe(true);
+   if(side==='estate')expect(journeyPresentation(done).speech).toBe(scene.speech);
+   const revisit={type:'foundationJourney' as const,action:{kind:'revisit' as const,side}};
+   const returned=dispatch(done,{...revisit,id:`visit-${outcome}`});
+   expect(returned).not.toBe(done);expect(sideClosure(returned)?.speech).not.toBe(scene.speech);
+   expect(sideClosure(returned)?.done).toBe(true);
+   expect(dispatch(returned,{...revisit,id:`repeat-${outcome}`})).toBe(returned);
+   const copy=structuredClone(returned);sideClosure(returned);expect(returned).toEqual(copy);
+   returned.foundationJourney.location='home';expect(sideClosure(returned)).toBeUndefined();
+  }
+ }
+});
+it('无伤者喝汤不虚报伤势减少',()=>{
+ expect(inn.injury).toBe(0);
+ const done=dispatch(inn,{type:'foundationJourney',action:{kind:'sideResolve',side:'inn',outcome:'roof'},id:'warm'});
+ expect(done.foundationJourney.last).toContain('本无伤');
+ expect(sideClosure(done)?.followup.label).toContain('无伤亦可歇脚');
+ const returned=dispatch(done,{type:'foundationJourney',action:{kind:'revisit',side:'inn'},id:'soup'});
+ expect(returned.foundationJourney.last).not.toContain('伤势 −1');
+ expect(returned.injury).toBe(0);
+});

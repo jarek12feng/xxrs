@@ -1,0 +1,75 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 296 / 600 · 距后期 104
+    - generic: 余寿 106 年 2 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 77 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - status:
+        - generic: 绳槽接起西门留引
+        - button "跳过演出"
+      - button "雪线":
+        - strong: 雪线
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - text: 青玄界 · 此间行旅
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 雪线寒流能淬炼中期灵元，采髓点却被鹿群守住。
+        - paragraph: 先衡量自己的护寒手段，再决定是否进山。
+        - text: 筑基中期 · 雪线旧门
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存
+- dialog "战斗胜利":
+  - generic: 此番行事 · 已自动记下
+  - region "交锋气势变化":
+    - generic: 残损护山阵
+    - strong: 0 / 1550
+    - progressbar "残损护山阵"
+    - generic: −340
+    - generic: 你的气势
+    - strong: 520 / 680
+    - progressbar "你的气势"
+    - status:
+      - text: 第 5 合 · 伤敌 340 · 承伤 0
+      - strong: · 获胜，未受反击
+  - heading "战斗胜利" [active] [level=2]
+  - paragraph: 本次得失
+  - list:
+    - generic: 灵石
+    - strong: +1 中品 20 下品
+    - generic: 44 下品 → 1 中品 64 下品
+    - generic: 筑基修行
+    - strong: "+16"
+    - generic: 280 → 296
+  - paragraph: 击败残损护山阵。首胜灵石 +120，筑基修行 +16。你稳住主门，雪潮仍将闸杆压弯；转到西门，缺了阵石的留引却能借绳槽接起。韩肃另发的封门令截断了这条退路。季衡试着拉住绳头，手背青筋绷起：“当夜若有人在这里……”温蘅将原诊页展平，一行行读出未归者的名字，他没有把话说完。
+  - paragraph: 查看本场所得与前路，确认后继续。 雪线寒流能淬炼中期灵元，采髓点却被鹿群守住。先衡量自己的护寒手段，再决定是否进山。
+  - button "知晓结果 · 继续"

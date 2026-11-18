@@ -1,0 +1,66 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 196 / 600 · 距中期 4
+    - generic: 余寿 128 年 2 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 55 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "旧碑旁立起新碑，主门与西门的经过分列其上，碑前留着两束野花。"
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - button "西门见证碑" [pressed]:
+        - strong: 西门见证碑
+      - button "雪线":
+        - strong: 雪线
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 季衡
+        - generic "对白内容":
+          - button "立即显示本句":
+            - generic: 名字都刻了，
+          - generic: 名字都刻了，没来的家属不必催。下一批弟子上山，我会带他们亲自走一遍西门。
+        - generic: 点击文字即显 · 可直接行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "西门见证碑" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 雪线旧门
+        - region "此地留下的变化":
+          - img "季衡"
+          - paragraph: 旧碑旁立起新碑，主门与西门的经过分列其上，碑前留着两束野花。
+          - status:
+            - strong: 本次交接
+            - paragraph: 这次相助已记下，没有额外物资进出。
+            - paragraph: 习得功法 · 照夜篇
+            - paragraph: 照夜篇 · 入门 → 熟练 · 尚未装配
+          - paragraph: 照夜篇已记下此次心得；在功法中比较、装配后用于后续行路。
+        - article:
+          - button "与季衡重走见证路线 · 习得辨痕应援"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存

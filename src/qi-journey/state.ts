@@ -9,6 +9,8 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  /** Absent on pre-v67 encounters: finish that battle under its original rules. */
+  valleyTrial?: { observed: number; lured: boolean } | null;
   cultivation: QiCultivation;
   narrative: QiNarrative;
   people: QiPeople;
@@ -115,6 +117,11 @@ export function validQiJourney(
     return false;
   if (q.essence && (q.node !== 0 || q.gates >= 2)) return false;
   if (q.node && !q.route) return false;
+  if (q.valleyTrial != null && (
+    q.trial !== "medicine" || q.gates !== 1 || !q.duel ||
+    !Number.isInteger(q.valleyTrial.observed) || q.valleyTrial.observed < 0 || q.valleyTrial.observed > 2 ||
+    typeof q.valleyTrial.lured !== "boolean" || (q.valleyTrial.lured && q.valleyTrial.observed < 1)
+  )) return false;
   if (q.duel === null) return q.node !== 1 && q.node !== 3;
   const d = q.duel;
   if (!d || typeof d !== "object") return false;

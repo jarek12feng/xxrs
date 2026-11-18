@@ -1,0 +1,131 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 196 / 600 · 距中期 4
+    - generic: 余寿 127 年 4 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 56 年 8 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "公布的副本隐去了证人住处；西门避风石后留有接应绳位，原页另行封存。"
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - button "避风石后的引绳" [pressed]:
+        - strong: 避风石后的引绳
+      - button "雪线":
+        - strong: 雪线
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 温蘅
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 两端都承得住。绳留在这里，你也记住这系法，下一回救人，不必临到风口才找退路。
+          - generic: 两端都承得住。绳留在这里，你也记住这系法，下一回救人，不必临到风口才找退路。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "避风石后的引绳" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 雪线旧门
+        - region "此地留下的变化":
+          - img "温蘅"
+          - paragraph: 公布的副本隐去了证人住处；西门避风石后留有接应绳位，原页另行封存。
+          - paragraph: 你与温蘅将备用引绳藏在避风石后，试过两端都能受力。雪线采髓时沿用系法，前两合承伤−30；古道接应首合承伤 −30。
+          - paragraph: 交接已毕 · 可以继续自己的行程，也可随时回来看望
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取
+- dialog "功法":
+  - heading "功法" [active] [level=2]
+  - button "关闭面板": ✕
+  - generic "功法操作区":
+    - heading "功法研习与装配" [level=3]
+    - region "神识与炼神成果":
+      - paragraph: 神识 15 / 30 · 常规上限 24 · 御器容量 9 / 最高22
+      - paragraph: 分念诀：已研修 · 永久上限+6。澄神玉髓：尚未取得。
+      - paragraph: 有效神识 15 · 护神抗性 1 · 圆满考验心神 18 · 凝婴额外心神 +0。
+      - status: 三月间，你将分念诀的残缺行文补成自己的行功次序。神识上限永久+6、神识+3、护神抗性+1。沉井主法的逆流如今有了落脚处；此法随你继续修行，不占主修或辅修槽。
+    - paragraph: 主修：长春诀 · 辅修：护身诀
+    - paragraph: 每类同时生效一本。宗门与探索可授予功法；坊市也出售全部六本，需心得 2，每本灵石 20。修为加成只在炼气阶段生效。
+    - article:
+      - heading "长春诀 主修" [level=3]:
+        - text: 长春诀 主修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：学会后可采药；炼气吐纳基础收益 +3（受寿元影响）；回合交锋守势可耗灵草恢复气势
+      - group "装配长春诀":
+        - generic "装配长春诀 · 查看变化"
+      - paragraph: 研修层级：通达。研修提升交锋伤害与修行效率；当前装备是否生效、实际增量见上方预览。
+      - button "研修长春诀 · 灵石 12 / 灵草 2" [disabled]
+      - text: 已通达本篇
+      - button "已装配长春诀" [disabled]
+    - article:
+      - heading "护身诀 辅修" [level=3]:
+        - text: 护身诀 辅修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：历练不新增伤势；回合交锋护体 +2，每阶研修再 +1
+      - group "装配护身诀":
+        - generic "装配护身诀 · 查看变化"
+      - group "研修护身诀":
+        - generic "研修护身诀 · 查看变化"
+      - paragraph: 研修层级：熟练。研修提升交锋减伤；当前装备是否生效、实际增量见上方预览。
+      - button "研修护身诀 · 灵石 12 / 灵草 2"
+      - text: 心得 2 可研修；每阶费用相同，筑基解锁通达。
+      - button "已装配护身诀" [disabled]
+    - article:
+      - heading "照夜篇 辅修" [level=3]:
+        - text: 照夜篇 辅修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：雾海识阵把握 +8，每阶研修再 +2；交锋辨影伤害 +3；凝神同时得心得 1（上限 4）
+      - paragraph: 已习得，尚未装配
+      - group "装配照夜篇":
+        - generic "装配照夜篇 · 查看变化"
+      - group "研修照夜篇":
+        - generic "研修照夜篇 · 查看变化"
+      - paragraph: 研修层级：熟练。研修提升交锋减伤；当前装备是否生效、实际增量见上方预览。
+      - button "研修照夜篇 · 灵石 12 / 灵草 2"
+      - text: 心得 2 可研修；每阶费用相同，筑基解锁通达。
+      - button "装配照夜篇"
+    - article:
+      - heading "听松剑经 主修" [level=3]:
+        - text: 听松剑经 主修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：学会后可历练剑意；炼气历练每月额外 +4 修为；回合交锋反击伤害 +8、承伤 +2
+      - paragraph: 尚未习得；求教后须装配才生效
+      - group "装配听松剑经":
+        - generic "装配听松剑经 · 查看变化"
+      - button "坊市求教 · 20 灵石"
+    - article:
+      - heading "归元息 主修" [level=3]:
+        - text: 归元息 主修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：炼气劳作每月额外 +4 修为；回合交锋辨影减伤，擅破傀儡阵核
+      - paragraph: 尚未习得；求教后须装配才生效
+      - group "装配归元息":
+        - generic "装配归元息 · 查看变化"
+      - button "坊市求教 · 20 灵石"
+    - article:
+      - heading "辨草录 辅修" [level=3]:
+        - text: 辨草录 辅修
+      - paragraph: 法诀基础描述（交锋数值按境界折算）：学会后可采药；装配后采药每月额外 +1 灵草
+      - paragraph: 尚未习得；求教后须装配才生效
+      - group "装配辨草录":
+        - generic "装配辨草录 · 查看变化"
+      - button "坊市求教 · 20 灵石"

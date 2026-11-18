@@ -3,6 +3,8 @@ import TravelJourneyScene from "../src/wayfaring/TravelJourneyScene.vue";
 import { travelScenery } from "../src/wayfaring/travel-scenery";
 import { journeyCheckpoint } from "./foundation-journey-checkpoint";
 import { travelPreviewCases } from "./all-travel-cases";
+import { routeBetween, sites, type TravelDestination } from "../src/wayfaring/routes";
+import { coastalPassagePath, storyMapSites } from "../src/wayfaring/story-routes";
 import "../src/style.css";
 import "../src/scene.css";
 import "../src/immersive.css";
@@ -34,6 +36,24 @@ const trip = computed(() => {
   };
 });
 const scenery = computed(() => travelScenery(trip.value));
+const routePoints = computed(() => {
+  const { domain, from, to, fromName, toName, viaName } = selected.value;
+  if (domain === "inland") {
+    const itinerary = trip.value;
+    return routeBetween(itinerary.from as TravelDestination, itinerary.to as TravelDestination,
+      itinerary.mode === "flight" ? "flight" : itinerary.mode === "sail" ? (selected.value.mode === "flight" ? "flight" : "land") : "land")
+      .path.map(id => sites[id]);
+  }
+  const atlas = domain === "golden" ? (to === "wall" ? storyMapSites.sea : storyMapSites.dew)
+    : domain === "sea" || domain === "conclave" || domain === "opening" || domain === "road" || domain === "mist" ? storyMapSites[domain] : null;
+  const ids = domain === "sea" ? coastalPassagePath(from, to) : [from, to];
+  const points = atlas ? ids.map(id => atlas.find(site => site.id === id)!) : [
+    { name: fromName, x: 160, y: 380 },
+    ...(viaName ? [{ name: viaName, x: 790, y: 190 }] : []),
+    { name: toName, x: viaName ? 160 : 780, y: viaName ? 380 : 190 },
+  ];
+  return reverse.value ? points.reverse() : points;
+});
 const game = computed(() => ({ ...checkpoint, realm: realm.value }));
 const select = (
   label: string,
@@ -67,6 +87,7 @@ createApp({
               key: serial.value,
               game: game.value,
               scenery: scenery.value,
+              routePoints: routePoints.value,
               fromName: trip.value.fromName,
               toName: trip.value.toName,
               onClose: () => (playing.value = false),
@@ -78,7 +99,7 @@ createApp({
               {
                 onClick: () => (playing.value = false),
                 style:
-                  "position:fixed;right:16px;top:12px;z-index:90;padding:8px 12px;background:#18383b;color:white",
+                  "position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:90;padding:5px 10px;background:#18383b;color:white",
               },
               "结束预览 · 返回路线列表",
             )

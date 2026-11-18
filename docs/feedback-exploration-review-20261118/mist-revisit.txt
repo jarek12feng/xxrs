@@ -1,0 +1,50 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 0 / 600 · 距中期 200
+    - generic: 余寿 160 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 23 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "雾海寻信" [pressed]
+    - button "筑基行旅"
+    - button "青嶂旧路"
+    - button "听松药坪 · 再议师承"
+  - region "雾海来信主线":
+    - region "旧山祠 · 归灯长明":
+      - img "雾海行者"
+      - img "陆迟"
+      - img "探灵灯"
+      - img "避难室归灯长明，墙上誓言可辨"
+      - button "陆迟":
+        - strong: 陆迟
+      - button "旧石墙":
+        - strong: 旧石墙
+      - button "行装与补给":
+        - strong: 行装与补给
+      - button "山径与归路":
+        - strong: 山径与归路
+      - generic: 青玄界 · 此间行旅
+      - heading "旧山祠 · 归灯长明" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 你已照见旧墙后的归路誓言。
+        - paragraph: 此章已了，可另探一处旧迹，或继续看山河见闻。
+        - text: 灵石 9 中品 50 下品 · 灵草 14 · 伤势 0
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存

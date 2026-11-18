@@ -1,3 +1,4 @@
+import { sideClosure } from './side-closure';
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationCompanionArt } from "./companion-art";
@@ -7,7 +8,6 @@ import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
 import { routeInfo, growthQuote } from "./growth";
 import { packingMaterialSaving } from "../estate-life/benefits";
 import { awaitingFerryConversation, maleMainline } from "./heroine";
-import { opponentRealmName } from "../realm-pressure";
 import type { State } from "../world";
 import type { JourneyAction, BattleId, Destination, Side } from "./state";
 import { victoryCultivation, challenges, rankIds, sideChoices, rankPrizeStep } from "./content";
@@ -47,17 +47,20 @@ export function foundationBoard(s: State) {
 }
 export function journeyOptions(s: State, mode: "journey" | "relationship") {
   const q = s.foundationJourney,
-    actions: { label: string; action: JourneyAction; error: string }[] = [];
+    actions: { label: string; action: JourneyAction; error: string; cost?: string; reward?: string }[] = [];
   const add = (label: string, action: JourneyAction) =>
     actions.push({ label, action, error: journeyActionError(s, action) });
-  const fight = (id: BattleId) =>
-    add(
-      `${challenges[id].name} · ${opponentRealmName(challenges[id])} · 一月 / 灵石 ${id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : challenges[id].cost} / 首胜灵石 ${challenges[id].prize}、修行 ${Math.max(0, Math.min(id === "application" || id === "steady" ? 0 : victoryCultivation, foundationCap(s) - q.cultivation))}`,
-      {
-        kind: "battle",
-        battle: id,
-      },
-    );
+  const fight = (id: BattleId) => {
+    const challenge = challenges[id];
+    const gain = Math.max(0, Math.min(id === "application" || id === "steady" ? 0 : victoryCultivation, foundationCap(s) - q.cultivation));
+    actions.push({
+      label: challenge.name,
+      action: { kind: "battle", battle: id },
+      error: journeyActionError(s, { kind: "battle", battle: id }),
+      cost: `一月 · 灵石 ${id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : challenge.cost}`,
+      reward: [challenge.prize > 0 ? `首胜灵石 ${challenge.prize}` : '', gain > 0 ? `修行 ${gain}` : ''].filter(Boolean).join(' · '),
+    });
+  };
   if (mode === "journey") {
     if(q.board.wins.length>=3 && !q.growth.rankGift) {
       add("榜单前八择一：护脉丹 2 瓶",{kind:"rankGift",reward:"medicine"});
@@ -362,14 +365,14 @@ export function journeyPresentation(s: State, relationship = false) {
       ? companionSpeech(s)
       : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
       : speaker === '岑霁' ? (q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。' : '药心性烈，先辨清药性，莫伤了经脉。')
-      : speaker === '阙明棠' ? (q.sides.estate.step === 0
+      : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
-          : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。')
+          : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。'))
       : speaker === '郁晚舟' ? '小声些，伤者才歇下。药布我来换，你有什么想问的，坐下说。'
       : speaker === '程砚' ? (q.rescue >= 4 ? '人都安顿好了。归绳我来收，你去忙自己的事。' : '看，内侧还在回灯号。绳不能松，咱们先商量怎么把人接出来。')
-      : speaker === '陶泊' ? '古道里还没消息。绳子和药再数一遍，进去缺了，可没处添。' : undefined,
+      : speaker === '陶泊' ? (q.heroine.expedition || q.rescue ? '古道里还没消息。绳子和药再数一遍，进去缺了，可没处添。' : '想去试归流阵？沿石阶上去就是。风口急，先站稳，再运气。') : undefined,
     portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,
   };

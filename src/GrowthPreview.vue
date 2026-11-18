@@ -21,14 +21,14 @@ const preview = computed(() => growthPreview(props.game, props.request));
     <ul v-if="preview.lines.length">
       <li v-for="line in preview.lines.slice(0, 4)" :key="line">{{ line }}</li>
     </ul>
-    <p v-else>此时相较，攻守并无增减；另有用途，见功法或宝物所述。</p>
+    <p v-else-if="request.kind !== 'healing'">当前基础攻守不变，其他效果见本项说明。</p>
     <details v-if="preview.lines.length > 4">
       <summary>更多效果与取舍</summary>
       <ul>
         <li v-for="line in preview.lines.slice(4)" :key="line">{{ line }}</li>
       </ul>
     </details>
-    <small
+    <small v-if="request.kind !== 'healing'"
       >攻守为当前境界的基础值；实际交锋还受招式、对手与临场效果影响。</small
     >
   </component>

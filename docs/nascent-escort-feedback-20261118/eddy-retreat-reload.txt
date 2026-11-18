@@ -1,0 +1,65 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 行
+    - text: 行远十三
+    - generic: 元婴前期 · 听松剑经 · 伤势 0
+    - generic "当前修为": 元婴初成 · 出关安顿与首次护渡
+    - generic: 余寿 689 年 8 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 294 年 4 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "古渡潮隙 · 护持测绘舟":
+    - img "你在岸边收势候舟"
+    - generic "彼岸可登岸的石坪"
+    - generic: 回水湾 · 可安全停舟
+    - img "载着测杆的后舟"
+    - img "舟队停靠中段回水湾"
+    - status:
+      - strong: 舟队停靠中段回水湾
+      - generic: 主潮横截航道 · 侧岸回流仍在
+    - button "主潮 · 横截航道":
+      - strong: 主潮 · 横截航道
+    - button "侧岸 · 回流落脚处" [active] [pressed]:
+      - strong: 侧岸 · 回流落脚处
+    - button "舟队停靠中段回水湾":
+      - strong: 舟队停靠中段回水湾
+    - heading "古渡潮隙 · 护持测绘舟" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "侧岸 · 回流落脚处" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 舟队停靠中段回水湾 · 调整护持不耗月
+      - paragraph: 侧岸回流须由你护住；舟队到达后便能卸下测杆。
+      - generic "查看护渡提示（可选）"
+      - article:
+        - button "将护持转到侧岸"
+        - generic: 分开登岸回流
+        - generic: 不耗年月
+      - article:
+        - button "铺开护持"
+        - generic: 同照两处，每段缓行两月
+        - generic: 不耗年月
+      - article:
+        - button "引舟靠岸" [disabled]
+        - generic: 卸下测杆、立起路标
+        - generic: 1月
+        - generic: 舟队已过主潮；先将护持转到侧岸，或铺开护持，才能靠岸
+      - article:
+        - button "收势等候" [disabled]
+        - generic: 舟队安全系泊，已过之程仍在
+        - generic: 不耗年月
+        - generic: 已经收势，舟队正在安全处等候
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 30 · 要事5"
+- status: 存档已读取

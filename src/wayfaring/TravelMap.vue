@@ -121,6 +121,7 @@ function pause() {
         <small>青玄界 · 听松与内陆药路</small>
         <h2>{{ arrived ? playing ? "沿路前行" : "行程已抵达" : "展开行路图" }}</h2>
       </div>
+      <slot name="navigation" />
       <button :disabled="busy" @click="emit('close')">
         {{ arrived ? "进入目的地" : "收起地图" }}
       </button>
@@ -196,9 +197,9 @@ function pause() {
               </option>
             </select></label
           >
+          <small v-if="game.wayfaring.swordFlight === 'none'">御剑尚未习得，可回行前居研习；当前可沿陆路前往。</small>
           <h3>{{ sites[quote.from].name }} → {{ sites[selected].name }}</h3>
-          <p>{{ pathLabel }}</p>
-          <p>路程 {{ quote.distance }} 里 · 行速 {{ quote.speed }} 里／月</p>
+          <details><summary>途经地点与行速</summary><p>{{ pathLabel }}</p><p>路程 {{ quote.distance }} 里 · 行速 {{ quote.speed }} 里／月</p></details>
           <p>
             本次{{ game.wayfaring.trip ? "剩余" : "耗时" }}
             <strong>{{ formatLifeMonths(quote.remaining) }}</strong
@@ -210,6 +211,7 @@ function pause() {
               )
             }}
           </p>
+          <p>此段只计行路月份，不耗灵石与灵草；途中遇事会暂停。</p>
           <AuctionDestination :game="game" :place="selected" :months="arrived ? 0 : quote.error ? undefined : quote.remaining" />
           <p v-if="deadline" role="status">{{ deadline }}</p>
           <AuctionTiming v-if="!arrived" :game="game" :months="quote.remaining" />
@@ -248,7 +250,7 @@ function pause() {
               "
             >
               研习御剑 · 一月
-            </button>
+            </button><small v-if="game.wayfaring.swordFlight === 'none'">{{ studyError(game) || "不耗灵石与灵草；研习后可御剑试行。" }}</small>
           </details>
           <p class="quiet">
             外海古渡在更远的海上，须先越过穿云壁，循航路前往。
@@ -445,4 +447,10 @@ function pause() {
     padding: 10px;
   }
 }
+</style>
+
+<style scoped>
+.travel-map button { word-break:normal; }
+.travel-map .depart { white-space:nowrap; flex-shrink:0; }
+.travel-map aside small { display:block; line-height:1.6; }
 </style>

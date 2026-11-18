@@ -48,12 +48,12 @@ function act(action: TreasureAction) {
       {{ controlDescription(game) }}。容量随神识提升，每 3 点增加
       1，最高22；器物入袋后需自行出战，交锋与途中不能更换。
     </p>
-    <p>
+    <details><summary>御器容量与单器专精</summary><p>
       有效神识达到 18 后，仅驾驭一件器物可{{
         focusedControlDescription(game)
       }}。多器共享一回合行动，按各器特性配合。
     </p>
-    <p v-if="control.remaining < 4">
+    </details><p v-if="control.remaining < 4">
       余量
       {{ control.remaining }}；可先收回不需要的器物，或回洞府凝神、服养神药。
     </p>
@@ -65,8 +65,56 @@ function act(action: TreasureAction) {
       @click="act({ kind: 'withdraw', item: game.journey.equipped })"
     >
       收回主器 · {{ getEquipment(game.journey.equipped).name }}
-    </button>
-    <p role="status">{{ game.treasures.last }}</p>
+    </button><small v-if="game.journey.equipped">{{ reason({ kind: 'withdraw', item: game.journey.equipped }) }}</small>
+    <details v-if="game.treasures.last"><summary>回看上次器物操作</summary><p>{{ game.treasures.last }}</p></details>
+    <div v-if="game.realm >= 2" class="treasure-grid">
+      <article v-for="id in artifacts" :key="id">
+        <div><ItemArt :id="id" :size="72" /></div>
+        <h4>{{ getEquipment(id).name }}</h4>
+        <p>
+          法宝 · 占用容量 {{ controlCosts[id] }} · 伤害 +{{
+            getEquipment(id).damage * unit
+          }}、护体 +{{ getEquipment(id).armor * unit }}
+        </p>
+        <div>
+          <p v-if="id === 'tideBlade'">
+            守势或辨影后正确反击：伤害+{{ 10 * unit }}、承伤+{{
+              2 * unit
+            }}，连攻不触发。先在外海读旧器谱，再赴离照可选器室争胚、温养。
+          </p>
+          <p v-else-if="id === 'tideSeal' && game.itemGrowth.golden.seal">
+            潮图续炼：正确守势承伤−{{ 3 * unit }}，已计入行动预览。
+          </p>
+          <p v-else-if="id === 'spiritPearl' && game.itemGrowth.golden.pearl">
+            拓本续炼：正确辨影承伤−{{ 3 * unit }}，已计入行动预览。
+          </p>
+          <p>
+            {{
+              inspectEquipment(game, id).rank
+                ? game.treasures.artifacts.includes(id) ? "已出战" : "已取得；是否可出战见下方提示"
+                : "需从秘境争取，此处不出售"
+            }}
+          </p>
+          <details v-if="loadoutPreviews[id]"><summary>比较装配前后</summary><p>{{ loadoutPreviews[id] }}</p></details>
+        </div>
+        <button
+          :disabled="busy || !!reason({ kind: 'deploy', item: id })"
+          @click="act({ kind: 'deploy', item: id })"
+        >
+          出战法宝
+        </button>
+        <small>{{ reason({ kind: "deploy", item: id }) }}</small>
+        <div>
+          <button
+            v-if="game.treasures.artifacts.includes(id)"
+            :disabled="busy || !!reason({ kind: 'withdraw', item: id })"
+            @click="act({ kind: 'withdraw', item: id })"
+          >
+            收回此宝
+          </button><small v-if="game.treasures.artifacts.includes(id)">{{ reason({ kind: 'withdraw', item: id }) }}</small>
+        </div>
+      </article>
+    </div>
     <div class="treasure-grid">
       <article v-for="id in treasureIds" :key="id">
         <div><ItemArt :id="id" :size="72" /></div>
@@ -83,7 +131,7 @@ function act(action: TreasureAction) {
         </p>
         <div>
           <p>{{ treasures[id].hint }} 占用容量 {{ controlCosts[id] }}。</p>
-          <p v-if="loadoutPreviews[id]">{{ loadoutPreviews[id] }}</p>
+          <details v-if="loadoutPreviews[id]"><summary>比较装配前后</summary><p>{{ loadoutPreviews[id] }}</p></details>
         </div>
         <template v-if="!game.treasures.owned[id]">
           <button
@@ -137,54 +185,6 @@ function act(action: TreasureAction) {
     >
       卸下辅器
     </button>
-    <div v-if="game.realm >= 2" class="treasure-grid">
-      <article v-for="id in artifacts" :key="id">
-        <div><ItemArt :id="id" :size="72" /></div>
-        <h4>{{ getEquipment(id).name }}</h4>
-        <p>
-          法宝 · 占用容量 {{ controlCosts[id] }} · 伤害 +{{
-            getEquipment(id).damage * unit
-          }}、护体 +{{ getEquipment(id).armor * unit }}
-        </p>
-        <div>
-          <p v-if="id === 'tideBlade'">
-            守势或辨影后正确反击：伤害+{{ 10 * unit }}、承伤+{{
-              2 * unit
-            }}，连攻不触发。先在外海读旧器谱，再赴离照可选器室争胚、温养。
-          </p>
-          <p v-else-if="id === 'tideSeal' && game.itemGrowth.golden.seal">
-            潮图续炼：正确守势承伤−{{ 3 * unit }}，已计入行动预览。
-          </p>
-          <p v-else-if="id === 'spiritPearl' && game.itemGrowth.golden.pearl">
-            拓本续炼：正确辨影承伤−{{ 3 * unit }}，已计入行动预览。
-          </p>
-          <p>
-            {{
-              inspectEquipment(game, id).rank
-                ? "已取得；温养完成后可选择出战"
-                : "需从秘境争取，此处不出售"
-            }}
-          </p>
-          <p v-if="loadoutPreviews[id]">{{ loadoutPreviews[id] }}</p>
-        </div>
-        <button
-          :disabled="busy || !!reason({ kind: 'deploy', item: id })"
-          @click="act({ kind: 'deploy', item: id })"
-        >
-          出战法宝
-        </button>
-        <small>{{ reason({ kind: "deploy", item: id }) }}</small>
-        <div>
-          <button
-            v-if="game.treasures.artifacts.includes(id)"
-            :disabled="busy || !!reason({ kind: 'withdraw', item: id })"
-            @click="act({ kind: 'withdraw', item: id })"
-          >
-            收回此宝
-          </button>
-        </div>
-      </article>
-    </div>
   </section>
 </template>
 <style scoped>

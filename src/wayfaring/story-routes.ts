@@ -54,6 +54,19 @@ const dew: MapSite[] = [
   { id: "home", name: "听松行前居", x: 180, y: 370 },
   { id: "path", name: "凝露药圃", x: 760, y: 190 },
 ];
+export const storyMapSites = { opening: near, road, sea: coast, conclave: coast, dew, mist: [
+  { id: "home", name: "云栈旅亭", x: 100, y: 380 },
+  { id: "camp", name: "雾岭营地", x: 280, y: 320 },
+  { id: "garden", name: "旧药圃", x: 450, y: 170 },
+  { id: "station", name: "废驿", x: 470, y: 410 },
+  { id: "gate", name: "回声阵门", x: 650, y: 280 },
+  { id: "archive", name: "寄信灯室", x: 830, y: 240 },
+  { id: "shrine", name: "旧祠灯位", x: 750, y: 420 },
+] };
+export function coastalPassagePath(from: string, to: string) {
+  return (from === "home" && to === "ferry") || (from === "ferry" && to === "home")
+    ? [from, "wall", to] : [from, to];
+}
 export interface StoryRoute {
   domain: "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "arena" | "service";
   intent: Intent;
@@ -266,15 +279,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
               : "gate"
             : "";
     if (!to || to === from) return null;
-    const sites: MapSite[] = [
-      { id: "home", name: "云栈旅亭", x: 100, y: 380 },
-      { id: "camp", name: "雾岭营地", x: 280, y: 320 },
-      { id: "garden", name: "旧药圃", x: 450, y: 170 },
-      { id: "station", name: "废驿", x: 470, y: 410 },
-      { id: "gate", name: "回声阵门", x: 650, y: 280 },
-      { id: "archive", name: "寄信灯室", x: 830, y: 240 },
-      { id: "shrine", name: "旧祠灯位", x: 750, y: 420 },
-    ];
+    const sites = storyMapSites.mist;
     return {
       ...base,
       domain: "mist",
@@ -367,11 +372,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     if (from === to) return null;
     const q = seaQuote(s, intent.action),
       long = kind === "sail" || kind === "home";
-    const path = long
-      ? kind === "sail"
-        ? ["home", "wall", "ferry"]
-        : ["ferry", "wall", "home"]
-      : [from, to];
+    const path = coastalPassagePath(from, to);
     return {
       ...base,
       ...q,

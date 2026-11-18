@@ -1,0 +1,35 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 13 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "药谷淬脉泉":
+    - img "药路试行"
+    - generic: 药路试行
+    - img "赤背岩獾"
+    - generic: 赤背岩獾
+    - region "战场招式与来势":
+      - generic: 你的气势 64 / 70
+      - generic: 第 3 合
+      - generic: 赤背岩獾 46 / 76
+      - status "炼气亲习实战结果":
+        - strong: 识兽护身 · 本合未触发
+        - text: 第 2 合 · 赤背岩獾气势 −12；自身气势 −13、回气 +7
+        - paragraph: 识兽护身未触发：这一合没有顺着妖兽起手守势
+      - paragraph: 来势 · 碎石间传来两处爪声。
+      - generic "查看本合推演（可选）"
+      - generic "招式分类":
+        - button "基础攻守" [pressed]
+        - button "功法与御器 · 2"
+      - button "守势化劲 收势护身，为下一合反击蓄势。 耗草 1":
+        - strong: 守势化劲
+        - generic: 收势护身，为下一合反击蓄势。 耗草 1
+      - button "破绽反击 抢攻破绽，护身较弱。 耗草 0":
+        - strong: 破绽反击
+        - generic: 抢攻破绽，护身较弱。 耗草 0
+      - button "凝神辨影 辨认虚实，为后续应对探路。 耗草 0":
+        - strong: 凝神辨影
+        - generic: 辨认虚实，为后续应对探路。 耗草 0
+      - button "撤回山下 · 已用补给不退"
+    - generic "敌情与应对"
+    - heading "药谷淬脉泉" [level=2]

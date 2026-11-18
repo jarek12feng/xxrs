@@ -1,0 +1,46 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 56 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "雾海行者"
+      - generic: 雾海行者
+      - img "霜角鹿"
+      - generic: 霜角鹿
+      - complementary "对手对白":
+        - strong: 霜角鹿 · 传念
+        - generic "对白内容":
+          - button "立即显示本句":
+            - generic: 你看得见雪下
+          - generic: 你看得见雪下的蹄印。
+        - generic: 点击文字即显 · 可直接行动
+        - button "跳过渐显"
+      - button "跳过招式演出"
+      - region "战场招式与来势":
+        - generic: 你的气势 440 / 680
+        - generic: 第 3 合
+        - generic: 霜角鹿 · 筑基中期 1150 / 1650
+        - status "亲习实战结果":
+          - strong: 引绳拉住退势
+          - text: 第 2 合：伤敌 180，承伤 180
+          - paragraph: 温蘅与你试过的引绳系法稳住退路：前两合承伤 −30
+        - paragraph: 来势 · 你辨出的落点与雪下实地相合。霜角鹿转身封住正面，侧腹却离开了采髓点。 它借四肢发力，身侧仍有腾挪余地。 霜层封住地面，枝梢一触便折。
+        - generic "查看应对提示（可选）"
+        - generic "查看本合推演（可选）"
+        - generic "招式分类":
+          - button "基础攻守" [pressed]
+          - button "功法与御器 · 2"
+        - button "守势化劲 收势护身，为下一合反击蓄势。 · 耗草 1":
+          - strong: 守势化劲
+          - generic: 收势护身，为下一合反击蓄势。 · 耗草 1
+        - button "破绽反击 抢攻破绽，护身较弱。 · 耗草 0":
+          - strong: 破绽反击
+          - generic: 抢攻破绽，护身较弱。 · 耗草 0
+        - button "凝神辨影 辨认虚实，为后续应对探路。 · 耗草 0":
+          - strong: 凝神辨影
+          - generic: 辨认虚实，为后续应对探路。 · 耗草 0
+        - button "沿原路撤退 · 补给不退"
+      - generic "交锋准备与本合明细"
+      - heading "雪线旧门" [level=2]

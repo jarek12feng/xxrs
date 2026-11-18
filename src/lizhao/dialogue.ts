@@ -1,7 +1,46 @@
-import type { Lizhao } from './state';
+import type { Lizhao, Pursuit } from './state';
+
+interface HarborAftermath {
+  marker: string;
+  prop: string;
+  speech: readonly string[];
+}
+
+const harborAftermath: Partial<Record<Pursuit, HarborAftermath>> = {
+  settled: {
+    prop: '/art/items/family-letter.webp',
+    marker: '药柜上压着原订户的收讫凭据',
+    speech: ['原订户收了你的赔款，韩砺舟也当着我们的面解了契。这张收据我替药柜留着。', '下趟公船按原价办。邵荃的私船，你就别去等了。'],
+  },
+  exposed: {
+    prop: '/art/items/manual-guard.webp',
+    marker: '港口护送名册旁钉着雇契副本',
+    speech: ['你交来的雇契已经入案。来领护送活的人，都看得见名册上划掉的韩砺舟。', '公船照旧价接你的药。私雇夺药这笔账，不该再摊到你的船钱里。'],
+  },
+  repelled: {
+    prop: '/art/items/medicine-tag.webp',
+    marker: '伏潮湾护送签已撤，公船仍候潮',
+    speech: ['你放他走后，韩砺舟带着伤离了湾。没人再追你的药瓶。', '他不再给你护船，公船照样有位，只是这笔护送工钱还得另计。'],
+  },
+  killed: {
+    prop: '/art/items/family-letter.webp',
+    marker: '柜上收着韩砺舟遗下的雇契',
+    speech: ['韩砺舟死在伏潮湾。你留下的雇契我已收好，他的旧识把私船的接应签取走了。', '追索告一段落。要取药，还是来这柜上排公船，护送照旧另计。'],
+  },
+  bypassed: {
+    prop: '/art/items/route-map.webp',
+    marker: '药船航牌已换作北侧旧航道',
+    speech: ['这趟药从北边交了船。韩砺舟守着旧路，等不到你那几瓶药了。', '邵荃的私船仍不接你。下回取药走公船，柜上另计护送工钱。'],
+  },
+};
+
+export function pursuitAftermath(l: Lizhao) {
+  return l.allocation === 'seize' ? harborAftermath[l.pursuit] : undefined;
+}
 
 export function lizhaoDialogue(l: Lizhao): readonly string[] {
-  if (l.allocation === 'seize' && ['settled', 'exposed', 'repelled', 'killed', 'bypassed'].includes(l.pursuit)) return ['追药的事告一段落了，港口的药柜还照常开着。', '要补药便按柜上的章程来，旁人的私事，我不替谁应承。'];
+  const aftermath = pursuitAftermath(l);
+  if (aftermath) return aftermath.speech;
   if (l.allocation === 'seize') return ['拿走的那份余药，原先有人订下。港口已经为这事起了争执。', '炉火的事我能照看，人情账，你得自己说清。'];
   if (l.allocation === 'share') return ['你留下的排潮法，我收在药柜里了。下一船药也用得上。', '你的药份封好了。下回缺药，沿这条老路来找。'];
   if (l.allocation === 'private') return ['各人的药份已经分清，余下的争论就放下吧。', '药匣封紧些，莫让海雾又沾进去。'];

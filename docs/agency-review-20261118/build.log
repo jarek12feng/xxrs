@@ -1,0 +1,22 @@
+
+> cultivation-life@0.15.0 build
+> vue-tsc --noEmit && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 856 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/build-info.json                           0.20 kB │ gzip:   0.17 kB
+dist/index.html                                0.59 kB │ gzip:   0.40 kB
+dist/assets/PlaytestRecorder-B2SYgXYQ.css      0.19 kB │ gzip:   0.16 kB
+dist/assets/index-mQUa4t0R.css               299.94 kB │ gzip:  62.99 kB
+dist/assets/PlaytestRecorder-DPEpDvZU.js       2.75 kB │ gzip:   1.54 kB
+dist/assets/renderer-CS44L_Ps.js           1,220.45 kB │ gzip: 335.18 kB
+dist/assets/index-Bh-_ie4b.js              1,771.82 kB │ gzip: 662.29 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.50s

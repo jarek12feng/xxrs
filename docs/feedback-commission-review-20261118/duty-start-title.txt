@@ -1,0 +1,52 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 260 / 360 · 距圆满 100
+    - generic: 余寿 68 年 10 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 15 年 2 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅" [disabled]
+    - button "炼气历练" [disabled] [pressed]
+    - button "药庐试招" [disabled]
+  - region "听松夜路 · 护灯引路":
+    - img "交差试行"
+    - generic: 引路灯
+    - button "现场事务" [pressed]:
+      - strong: 现场事务
+    - heading "听松夜路 · 护灯引路" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "现场事务" [level=3]
+      - button "收起现场操作": ×
+      - generic: 眼前之事
+      - paragraph: 完成眼前事务，验收后才有报酬。
+      - status: 已办妥 0/3 · 余力 10 · 请据现场决定处置
+      - paragraph: 夜路有三段险坡。山风会吹乱灯火；辨清路标、护稳灯盏，再带队越过。
+      - paragraph: 山风正从缺口横扫，灯焰几乎熄灭；队伍身侧有一面可避风的石壁。
+      - button "沿背风石壁护灯通过 每次处置余力−1；判断不当额外损失3":
+        - text: 沿背风石壁护灯通过
+        - generic: 每次处置余力−1；判断不当额外损失3
+      - button "循高处路标绕行 每次处置余力−1；判断不当额外损失3":
+        - text: 循高处路标绕行
+        - generic: 每次处置余力−1；判断不当额外损失3
+      - button "系好归绳逐个接引 每次处置余力−1；判断不当额外损失3":
+        - text: 系好归绳逐个接引
+        - generic: 每次处置余力−1；判断不当额外损失3
+      - button "收手退回 · 已用物资与年月不退"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+  - button "师门与委托"
+- status: 已自动保存

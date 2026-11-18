@@ -253,12 +253,13 @@ const intentText: Record<Stance, string> = {
             @act="emit('act', $event)"
             @equipment="emit('equipment')"
           />
+          <details v-if="game.social.origins.length"><summary>旧日见闻 · {{ game.social.origins.length }} 则</summary>
           <OriginNotes
             :game="game"
             :busy="locked || !!duel"
             journal
             @act="emit('act', $event)"
-          />
+          /></details>
           <div v-if="!game.social.gender" class="identity-choice">
             <p>
               此卷未记角色性别。请先择定，以便开启相应的异性人物线；此后不再更改，也不动修行根基。
@@ -285,7 +286,7 @@ const intentText: Record<Stance, string> = {
                 100</strong
               >
               <p class="muted">
-                共同历险与相处可以增进好感，同一段经历只增加一次。
+                共同历险与相处可增进好感，同一段经历只增加一次。相处与结契均可自选，不影响突破。
               </p>
             </article>
             <button
@@ -316,7 +317,7 @@ const intentText: Record<Stance, string> = {
                   <p class="muted">
                     {{
                       outingError(game, outing) ||
-                      "对方愿与你相约，共同经历将留下记忆。"
+                      "对方愿意赴约；交谈中的选择会影响彼此的了解。"
                     }}
                   </p>
                 </div>
@@ -345,9 +346,10 @@ const intentText: Record<Stance, string> = {
                 {{
                   game.social.bonded
                     ? "两心相许 · 已定情"
-                    : game.social.gender === "male" ? "表明心意 · 共同历险并重逢后，成年可选" : "月下表明心意 · 三段经历 / 好感 50"
+                    : game.social.gender === "male" ? "表明心意" : "月下表明心意"
                 }}
               </button>
+              <small v-if="!game.social.bonded">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < 216 ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? '共同历险并重逢后，可再谈心意。' : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
             </div>
             <div v-if="game.social.bonded" class="keepsake">
               <h3>珍藏：{{ who.keepsake }}</h3>
@@ -845,3 +847,7 @@ const intentText: Record<Stance, string> = {
 </style>
 
 <style scoped>.arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>
+
+<style scoped>
+.relationship-steps > small { display:block; margin:8px 0; line-height:1.6; }
+</style>

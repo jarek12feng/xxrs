@@ -126,10 +126,12 @@ describe("旧地回访与原选择后果", () => {
     ] as const) {
       s.lizhao.pursuit = pursuit;
       expect(reagentTerms(s).stones).toBe(32);
+      expect(revisitView(s, "lizhao")?.change).toContain("32 中品");
     }
     for (const pursuit of ["settled", "exposed"] as const) {
       s.lizhao.pursuit = pursuit;
       expect(reagentTerms(s).stones).toBe(24);
+      expect(revisitView(s, "lizhao")?.change).toContain("24 中品");
       expect(revisitView(s, "lizhao")?.account).toMatch(/扣药|扣下/);
     }
   });

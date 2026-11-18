@@ -1,0 +1,81 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 279 / 360 · 距圆满 81
+    - generic: 余寿 66 年 1 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 17 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+    - button "听松药坪 · 再议师承"
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "药路试行"
+    - img "凝元晶髓"
+    - generic: 凝元晶髓 · 待炼化
+    - button "晋升灵材":
+      - strong: 晋升灵材
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟 · 求学引荐":
+      - strong: 药坪与药窟 · 求学引荐
+    - button "许照岚与裴铸" [active] [pressed]:
+      - strong: 许照岚与裴铸
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 许照岚
+      - generic "对白内容":
+        - button "对白已显示" [disabled]:
+          - generic: “蟒蜕的二十四枚灵石已结清。新护袖分给了采药人，进谷时能少挨些划伤。”“药路我会继续照看，你去走自己的路。”
+        - generic: “蟒蜕的二十四枚灵石已结清。新护袖分给了采药人，进谷时能少挨些划伤。”“药路我会继续照看，你去走自己的路。”
+      - generic: 可直接回应或行动
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "许照岚与裴铸" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 灵石 27 下品 · 灵草 1 · 伤势 0
+      - region "炼气历练与晋升":
+        - generic "回看刚才的经过"
+      - region "山下故人与成长委托":
+        - heading "山下故人" [level=3]
+        - paragraph: 药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。
+        - generic "许照岚 · 药谷采药修士 · 已相识"
+        - generic "裴铸 · 山下修器匠 · 尚未相识"
+        - img "裴铸"
+        - paragraph: 他替山中弟子修补灵器，想弄明白古傀阵枢为何能运转多年。工钱照收，能教的手艺也不藏。
+        - paragraph: 携带：失灵阵枢 1。可换眼前灵石，也可保留到筑基后研修；只能选一种。
+        - button "认识裴铸 耗时一月":
+          - text: 认识裴铸
+          - generic: 耗时一月
+        - button "试阵练习 · 灵石 10、心得 2 先与裴铸交谈" [disabled]:
+          - text: 试阵练习 · 灵石 10、心得 2
+          - generic: 先与裴铸交谈
+        - button "交付阵枢 · 灵石 32 先与裴铸交谈" [disabled]:
+          - text: 交付阵枢 · 灵石 32
+          - generic: 先与裴铸交谈
+        - button "保留至筑基后交付 · 护身诀通达 先与裴铸交谈" [disabled]:
+          - text: 保留至筑基后交付 · 护身诀通达
+          - generic: 先与裴铸交谈
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取

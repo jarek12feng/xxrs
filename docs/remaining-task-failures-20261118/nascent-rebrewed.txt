@@ -1,0 +1,102 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹圆满 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹圆满 · 修为 1200 / 1200 · 瓶颈待破
+    - generic: 余寿 163 年 11 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 320 年 1 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅"
+    - button "离照洞天"
+    - button "圆满与凝婴" [pressed]
+  - region "古渡静室 · 圆满与凝婴":
+    - img "你在静室盘膝行功"
+    - img "六道禁印，已破6印":
+      - generic: "1"
+      - generic: "2"
+      - generic: "3"
+      - generic: "4"
+      - generic: "5"
+      - generic: "6"
+    - generic "静室药匣":
+      - figure "化婴丹 ×1":
+        - img "封存化婴丹的青瓷丹瓶"
+        - generic: 化婴丹 ×1
+      - figure "旧丹瓶已空 · 本枚不返":
+        - img "上次行功用尽的空丹瓶"
+        - generic: 旧丹瓶已空 · 本枚不返
+    - strong: 新丹已备，再看行功配合
+    - generic: 这一枚化婴丹已经服用，不会返还。本次已耗30个月。本次未结婴。
+    - generic: 伤势 0 · 金丹修为 1200 保留 · 六印考验已过 · 试雷记录仍在 · 灵地已备 · 护持已备
+    - button "元婴玉简与试雷台":
+      - strong: 元婴玉简与试雷台
+    - button "试丹禁室":
+      - strong: 试丹禁室
+    - button "信函与旧约":
+      - strong: 信函与旧约
+    - button "行前约书":
+      - strong: 行前约书
+    - button "丹炉与药匣" [pressed]:
+      - strong: 丹炉与药匣
+    - button "灵地与护持":
+      - strong: 灵地与护持
+    - button "出关石门":
+      - strong: 出关石门
+    - heading "古渡静室 · 圆满与凝婴" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "丹炉与药匣" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 主药 0 · 辅药 0 · 化婴丹 1 · 伤势 0
+      - complementary "凝婴失稳与重备":
+        - strong: 新丹已备，再看行功配合
+        - paragraph: 这一枚化婴丹已经服用，不会返还。本次已耗30个月。本次未结婴。
+        - paragraph: 金丹修为 1200 保留 · 六印考验已过 · 试雷记录仍在 · 灵地已备 · 护持已备
+        - paragraph: 伤势已平复；不必为上次失稳继续养伤。
+        - paragraph: 药匣现有化婴丹1枚；重试仍会服用一枚，不退回上次用丹。
+      - paragraph: 自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
+      - article:
+        - button "循归潮药床轮采约定补主药" [disabled]
+        - generic: 6月 · 灵石 24 中品
+        - generic: 需要灵石 24 中品
+      - article:
+        - button "自炼化婴丹" [disabled]
+        - generic: 稳火确定成丹
+        - generic: 6月 · 灵石 18 中品 · 凝露灵草 4
+        - generic: 需归潮主药1份与离照辅药1份；缺药可循已开渠道续取
+      - article:
+        - button "委托化婴丹" [disabled]
+        - generic: 确定成丹
+        - generic: 12月 · 灵石 48 中品 · 凝露灵草 4
+        - generic: 需归潮主药1份与离照辅药1份；缺药可循已开渠道续取
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 32 · 要事6"
+- status: 已自动保存
+- status:
+  - generic: 此番结果 · 已保存
+  - heading "凝婴道途" [level=2]
+  - paragraph: 本次用时 6 个月
+  - list:
+    - generic: 灵石
+    - strong: −18 中品
+    - generic: 化婴丹
+    - strong: "+1"
+    - generic: 凝露灵草
+    - strong: −4
+  - paragraph: 主药与离照辅药相合，化婴丹成一枚。每次正式叩关消耗一枚，失败可重新备药炼制。
+  - button "查看详情"
+  - button "收起行动回执": 收起

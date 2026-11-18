@@ -1,0 +1,80 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 266 年 11 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 217 年 1 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照内层 · 定性药池":
+    - img "雾海行者"
+    - button "前方道路":
+      - strong: 前方道路
+    - button "归港航路":
+      - strong: 归港航路
+    - text: 青玄界 · 此间行旅
+    - heading "离照内层 · 定性药池" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 外层通路已开。
+      - paragraph: 穿过药池取回定性辅药，辨药排毒可减轻积累的毒息。
+      - generic: 定性辅药 0 份 · 丹方待验证
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 存档已读取
+- dialog "药香隔岸":
+  - region "此生终章":
+    - text: 离照内层药池 · 修行第 2605 月
+    - heading "药香隔岸" [active] [level=2]
+    - paragraph: 药池中的最后一道护持散去。你为凝婴而来的路，终止在离照药池深处。
+    - paragraph: 雾海行者 · 金丹 · 享年 233 岁 1 月
+    - blockquote: 凝婴之愿尚未实现，此生的修行止在这里。
+    - text: 走过的路不会因终点而失去分量。
+  - region "修行履历与旅程操作区":
+    - button "另启新程 · 新建角色"
+    - button "读取存档"
+    - button "导出旅程存档"
+    - button "开启终章声音"
+    - status: 终章声音已关闭
+    - region "修行履历":
+      - heading "修行履历 · 一路走来" [level=3]
+      - list:
+        - listitem: 修行第 932 月，与贺崇、叶照约定中期同探照玄遗府。
+        - listitem: 你虽未得到玉简，仍将归绳稳在阵隙中，循着回流走出风口。灵元在持续逆流中运转不散，这番功夫没有白费。
+        - listitem: 你把药工与成株送回山下，救了眼前的伤者；祠边药圃因此暂歇一季。
+        - listitem: 你已由炼气踏入筑基，能够承受旧阵深处的灵流。
+        - listitem: 你沿旧路越过青嶂山口。
+        - listitem: 无名渡传承与离渡已完成：先护送离渡。
+        - listitem: 分别远行后，你们在听松重逢，交换了新图或修阵所得。
+        - listitem: 与同行故人内外接应，和探索队一起安全撤回。
+        - listitem: 筑基修行圆满，已将沉井传承与古道稳脉接成周天贯流。
+        - listitem: 独自走完长风归流阵，完成筑基圆满试炼。
+        - listitem: 长风归山：你已完成筑基圆满历练，亲自走回山门。
+        - listitem: 你凝成金丹，将一身修行带往外海。
+        - listitem: 越过穿云壁，亲自看见了山外与外海相连的天地。
+        - listitem: 退潮遗迹所得镇潮印已经温养，可主动御使。
+        - listitem: 你取得澄息篇，留下另一条运功的可能。
+        - listitem: 诸宗会中取得 2 场胜绩。
+      - generic "未竟之愿"
+      - list:
+        - listitem: 凝婴之愿尚未实现，此生的修行止在这里。
+        - listitem: 离照药池的辅药尚未取回。
+    - paragraph: 这段人生已经结束。可以读取此前存档，或新建独立角色；新的角色不继承此生修为与关系。
+    - generic "回看修行卷宗"

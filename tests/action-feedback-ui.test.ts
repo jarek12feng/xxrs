@@ -393,6 +393,14 @@ it("sect duties withhold rewards until actual scene decisions are complete",asyn
  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('验收完成');
 });
 
+it("withdrawing a sect duty does not describe an unearned result as secured",async()=>{
+ const member=state();member.journey.branch='dan';await mount(member);await click('师门与委托');await click('守护夜路');
+ const started=vi.mocked(save).mock.lastCall![0];await click('收手退回');
+ const returned=vi.mocked(save).mock.lastCall![0],dialog=document.querySelector('[role="dialog"]');
+ expect(dialog?.textContent).toContain('收势退回');expect(dialog?.textContent).toContain('本次未领取成果；可以休整后重新尝试。');expect(dialog?.textContent).not.toContain('成果已稳妥记下');
+ expect(returned.journey.duties).toBe(started.journey.duties);expect(returned.stones).toBe(started.stones);expect(returned.herbs).toBe(started.herbs);expect(returned.month).toBe(started.month);
+});
+
 it("returns to the selected exploration place after a modal result", async () => {
   const s = mistCheckpoint();
   s.journey.maps.valley = 3;
@@ -429,7 +437,7 @@ it("returns to the selected exploration place after a modal result", async () =>
   expect(text()).toContain("一封终于到家的信");
   await click("知晓结果");
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-    "此地故事已完成",
+    "这段寻亲已有收束",
   );
   expect(
     document.querySelector('.map-card:not([style*="display: none"])')

@@ -1,4 +1,5 @@
 import { combatUnit } from "../combat";
+import { lizhaoRecoveryWasTimeout } from './recovery-cause';
 import { assayMoves, assayLabels, assayMethod } from "./assay";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
@@ -36,7 +37,7 @@ export function lizhaoOptions(s: State) {
       });
     }
     if (s.injury || l.recovery)
-      add("supplies", "治伤排毒 · 伤势 −2，残毒清除", { kind: "recover" });
+      add("supplies", !l.recovery ? "药船养伤 · 调息三月，伤势最多减轻2" : lizhaoRecoveryWasTimeout(s) ? "调息复养 · 伤势 −2，丹元耗损修复" : "治伤排毒 · 伤势 −2，残毒清除", { kind: "recover" });
     if (l.cleared) {
       add("path", "前往旧丹室", { kind: "chamber" });
       if (l.recipeVerified)
@@ -103,7 +104,7 @@ export function lizhaoOptions(s: State) {
   }
   if (l.location === "bay") {
     if (l.pursuit === "confront")
-      add("opponent", "应战韩砺舟 · 气势耗尽或积毒100会陨落，可主动撤离", { kind: "fight" });
+      add("opponent", "应战韩砺舟 · 气势耗尽会陨落，可主动撤离", { kind: "fight" });
     add("opponent", "赔偿原订户、当面解除雇契", { kind: "negotiate" });
     if (l.pursuit === "defeated") {
       add("opponent", "带雇契归港，揭露私雇夺药", { kind: "expose" });
@@ -112,7 +113,10 @@ export function lizhaoOptions(s: State) {
         kind: "kill",
       });
     }
-    add("exit", "循退路回港，暂缓应对", { kind: "withdraw" });
+    const retreatLabel = l.pursuit === "defeated"
+      ? "暂不处置，放他脱身回港 · 若再取雇契，须重新赴约并战胜韩砺舟"
+      : "循退路回港，暂缓应对";
+    add("exit", retreatLabel, { kind: "withdraw" });
   }
   return projectInteractions(s, rows, lizhaoQuote).map((row, i) => ({
     ...row,

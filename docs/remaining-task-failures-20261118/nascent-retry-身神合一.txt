@@ -1,0 +1,21 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 322 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "近岸渡劫台 · 天雷叩关":
+    - region "天劫演出":
+      - img "渡劫台上的主角"
+      - text: 三重天劫
+      - strong: 劫云将至
+      - paragraph: 风压低了云层，雷光向渡劫台汇聚。
+      - button "略过演出"
+    - img "渡劫中的主角"
+    - text: 第1重 · 青霆洗身 · 第1合
+    - strong: 青霆压身
+    - paragraph: 青雷贴着石台下沉，护阵泄流槽逐渐亮起。
+    - text: 气势 13400 / 13400
+    - meter
+    - text: 雷势 28000
+    - meter
+- button "查看本合结果与消耗": 本合结果 · 查看明细

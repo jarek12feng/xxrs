@@ -761,7 +761,7 @@ const person = computed(() =>
           </button>
         </div>
         <p class="adventure-footnote">
-          交谈、调查和实施解法不计修行月份；修炼按真实月份推进，遇剧情暂停。
+          {{ active === 'work' ? '短差按每步标注结算月份与垫付；遇事暂停后可继续。' : '交谈、调查和山口解法不计修行月份；修炼按实际月份推进，遇事暂停。' }}
           <span v-if="road.stage === 'pass' && !road.passed"
             >三种解法满足条件后必定成功，实施后不能改选；也可沿旧路按把握过关。</span
           >

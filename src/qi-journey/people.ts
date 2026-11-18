@@ -1,3 +1,4 @@
+import { qiReturnFeedback } from "./return-feedback";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
 import { grantTechnique } from "../techniques";
 import type { State } from "../world";
@@ -151,7 +152,7 @@ export function settlePerson(s: State, a: PersonAction) {
     p.core = false;
     p.smithReward = "money";
     q.last =
-      "裴铸收下旧阵枢，付清灵石 32：“你拿钱去凝元，我慢慢拆解。下回进山，记得先检查法器。”";
+      s.realm ? "裴铸收下旧阵枢，付清灵石 32：“这份工钱结清了。你往远处走，我慢慢拆解。下回进山，记得先检查法器。”" : "裴铸收下旧阵枢，付清灵石 32：“你拿钱去凝元，我慢慢拆解。下回进山，记得先检查法器。”";
   }
   if (a === "reward:core-training") {
     p.core = false;
@@ -168,9 +169,10 @@ function basePersonReply(s: State, who: "scout" | "smith") {
   if (who === "scout") {
     if (!p.scout) return qiPeople.scout.intro;
     if (p.scoutReward !== "none")
-      return s.realm
-        ? "“你已经筑基了？往山外走，也要看脚下的兽迹。泉谷这边有我。”"
-        : "“护袖已经分给采药人。等你淬脉出关，走远些看看。”";
+      return (p.scoutReward === "medicine"
+        ? "“交给你的回春散和护身草都点清了。蟒蜕裁的护袖，药队也领走了。”"
+        : "“蟒蜕的二十四枚灵石已结清。新护袖分给了采药人，进谷时能少挨些划伤。”") +
+        (s.realm ? "“往山外走，也要看脚下的兽迹。泉谷这边有我。”" : "“药路我会继续照看，你去走自己的路。”");
     if (p.scales)
       return "“是守泉蟒蜕。换灵石，还是换一份养伤与淬脉的药材？你来定。”";
     if (p.beastLesson)
@@ -197,6 +199,20 @@ export function personReply(s: State, who: "scout" | "smith") {
   else if (known && s.realm) greeting = who === "scout" ? "许照岚看了看你的气息：“筑基了。往后险处也能多照看几个人。”" : "裴铸将炉钳递来：“筑基了？那就自己压住炉火，别光站着看。”";
   else if (known && s.recognition.deeds.some(d => d.tier === 0)) greeting = who === "scout" ? "“听说这趟是你领队。下次带新人，先把退路指给他们。”" : "“能独当一面了。出门前仍得验器，别嫌麻烦。”";
   return greeting + basePersonReply(s, who);
+}
+/** The shared scene greets the player with the consequences of completed exchanges. */
+export function peopleSceneReply(s: State) {
+  const returned=qiReturnFeedback(s);
+  if(returned)return {speaker:returned.speaker,speechTurns:returned.speechTurns};
+  const p = s.qiJourney.people;
+  const speakers: ("scout" | "smith")[] = [];
+  if (p.smithReward !== "none") speakers.push("smith");
+  if (p.scoutReward !== "none") speakers.push("scout");
+  if (!speakers.length) return {speaker: "许照岚", speechTurns: ["要问药谷的兽迹，就来找我。器物若不趁手，旁边裴师傅比我懂。你这趟想往哪儿走？"]};
+  return {
+    speaker: speakers.map(who => qiPeople[who].name).join("与"),
+    speechTurns: speakers.map(who => (speakers.length > 1 ? `${qiPeople[who].name}：` : "") + personReply(s, who)),
+  };
 }
 export function validQiPeople(p: QiPeople) {
   return (

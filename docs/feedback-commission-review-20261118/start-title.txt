@@ -1,0 +1,83 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气前期 · 尚未选定主修 · 伤势 0
+    - generic "当前修为": 修为 0 / 360 · 距中期 120
+    - generic: 余寿 83 年 5 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 0 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅" [pressed]
+    - button "炼气历练"
+    - button "归来谢礼"
+    - button "听松药坪 · 再议师承"
+  - region "走出听松山主线":
+    - region "山下坊市":
+      - img "交差试行"
+      - img "郁青"
+      - img "坊市掌柜"
+      - button "坊市拍卖行":
+        - strong: 坊市拍卖行
+      - button "郁青":
+        - strong: 郁青
+      - button "沿途痕迹":
+        - strong: 沿途痕迹
+      - button "坊市里的活计" [pressed]:
+        - strong: 坊市里的活计
+      - button "随身行装":
+        - strong: 随身行装
+      - button "前路与归途":
+        - strong: 前路与归途
+      - heading "山下坊市" [level=2]
+      - button "此地见闻"
+      - region "现场操作":
+        - heading "坊市里的活计" [level=3]
+        - button "收起现场操作": ×
+        - generic: 眼前之事
+        - paragraph: 伤药委托尚未完成：可交四株灵草，也可凭神识与心得辨出毒叶。
+        - generic: 灵石 42 下品 · 灵草 4
+        - status:
+          - generic: 刚才的经过
+          - paragraph: 你答应帮忙。郁青把图角按在桌上：“山口认渡口发的引路签，不过我更认实打实备来的药。随药车走一趟，能取签，也有一份盘缠；伤药还是要交四株灵草，或凭神识与辨药心得挑出毒叶。不走这趟车，这两条路也一样算数。护车多挣一份，也多担一分风险。”
+        - region "行路与准备操作区":
+          - region "坊市短差":
+            - heading "坊市短差" [level=3]
+            - generic: 做完一桩就能再走一桩；错了不补工钱，也不耽误修行。
+            - paragraph: 疲累 0 / 4 · 接下活计后原样计入该活计的初始压力；疲累每过一月自愈 1 点，连续省月赶工会累积。
+            - strong: 代校药单
+            - generic: 第 1 / 2 步
+            - generic: 压力 0 / 5
+            - paragraph: 走完得 灵石 6 下品 · 心得 +1 ；失手不发工钱
+            - paragraph: 首批药单已有一处“桂枝八钱”与原签不一致，收药人和日期却能对上；余下几箱也须逐批复核。
+            - button "对照原签，改正并留下校记 稳妥 · 一月":
+              - text: 对照原签，改正并留下校记
+              - generic: 稳妥 · 一月
+            - button "按前后文推断，直接誊清 省一月 · 压力 +2 · 垫付 灵石 1 下品":
+              - text: 按前后文推断，直接誊清
+              - generic: 省一月 · 压力 +2 · 垫付 灵石 1 下品
+            - button "交还这桩活计"
+            - status:
+              - generic: 刚才的经过
+              - paragraph: 兴和堂请你驻场整理积存药单，逐批与原签核对，再交账房复查。两段各需一月；赶工可以省月，却要垫付抄录费用并承担差错。
+            - paragraph: 手头 · 灵石 42 下品 · 灵草 4
+          - paragraph: 交谈、调查和实施解法不计修行月份；修炼按真实月份推进，遇剧情暂停。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存
+- status:
+  - generic: 此番行事 · 已自动记下
+  - heading "坊市短差 · 已接下，待办理" [level=2]
+  - paragraph: 兴和堂请你驻场整理积存药单，逐批与原签核对，再交账房复查。两段各需一月；赶工可以省月，却要垫付抄录费用并承担差错。
+  - button "查看详情"
+  - button "收起行动回执": 收起

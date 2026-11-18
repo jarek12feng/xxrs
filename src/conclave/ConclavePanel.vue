@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {conclaveSetback} from "./setback";
 import OccasionScene from "../presentation/OccasionScene.vue";
 import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
@@ -45,11 +46,8 @@ const championOpen=ref(false);
 const championTalk=computed(()=>championConversation(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
 const signal = computed(() => battleSignal(props.game));
-const defeat = computed(
-  () =>
-    !props.game.conclave.duel &&
-    props.game.conclave.last.includes("本场复盘："),
-);
+const setback = computed(()=>conclaveSetback(props.game));
+const defeat = computed(()=>setback.value?.outcome==='loss');
 const useHerbs = ref(true);
 const lastArt = ref<CombatArt>();
 const lessons = computed(() => conclaveLessons(props.game));
@@ -201,11 +199,11 @@ const hotspots = computed(() => {
   }
   if (c.value.location === "away") ids.add("shore");
   return [
-    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: ["台上尽管出手，我接着。", "到了险境，身后还站着同伴。该退的那一步，也要练熟。"], x: 44, y: 77 },
-    { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: ["我把带回的潮势记录摊开了，你也看看。", "台上能站稳的地方，秘境里未必肯容人。咱们别拿性命赌旧图没错。"], x: 56, y: 77 },
+    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu,setback.value.kept] : ["台上尽管出手，我接着。", "到了险境，身后还站着同伴。该退的那一步，也要练熟。"], x: 44, y: 77 },
+    { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : ["我把带回的潮势记录摊开了，你也看看。", "台上能站稳的地方，秘境里未必肯容人。咱们别拿性命赌旧图没错。"], x: 56, y: 77 },
     { id: "shore", label: "古渡石道", x: 78, y: 77 },
     {
-      id: "friends", kind: "person" as const, speaker: "叶问苓", speechTurns: c.value.introduced ? ["先别急着各走各的。谁看落点，谁守退路，咱们当面说妥。"] : ["道友也是来赴会的？坐吧，这边还空着。", "我叫叶问苓。入境前认个面，遇事也好叫得出名字。"],
+      id: "friends", kind: "person" as const, speaker: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.introduced ? ["先别急着各走各的。谁看落点，谁守退路，咱们当面说妥。"] : ["道友也是来赴会的？坐吧，这边还空着。", "我叫叶问苓。入境前认个面，遇事也好叫得出名字。"],
       label: c.value.introduced ? "商议入境路线" : "与会谷来客相识",
       x: c.value.location === "court" ? 50 : 43,
       y: c.value.location === "court" ? 88 : 63,
@@ -315,7 +313,7 @@ watch(stageKey, () => {
             ? '古渡 · 道友来信'
             : '古渡 · 道友之约'
     "
-    :goal="conclaveGoal(game)"
+    :goal="setback ? `${setback.title}。${setback.recovery}${setback.guidance}` : conclaveGoal(game)"
     :hotspots="
       game.realm === 2 && !c.duel && c.location !== 'vault'
         ? [
@@ -389,7 +387,8 @@ watch(stageKey, () => {
     >
 
     <template v-if="selected === 'gu' || selected === 'ye'">
-      <p>
+      <p v-if="setback" aria-label="会谷返场回应">{{ selected === 'gu' ? setback.gu : setback.ye }}</p>
+      <p v-else>
         {{
           selected === "gu"
             ? "顾沧遥邀你演练守势，稳住阵前护体。"
@@ -455,8 +454,8 @@ watch(stageKey, () => {
     </template>
     <div v-if="defeat && selected === 'chamber'" class="defeat-review">
       <h3>调息与再战</h3>
-      <p>{{ c.last }}</p>
-      <p>可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境所历仍在。</p>
+      <p>{{ setback?.record || c.last }}</p>
+      <p>{{ setback ? `${setback.kept}${setback.guidance}` : '可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境所历仍在。' }}</p>
       <button
         @click="
           selected = game.month < c.retryAt || c.wins < 2 ? 'arena' : 'path'

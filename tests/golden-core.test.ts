@@ -15,6 +15,7 @@ import {
 import {
   goldenQuote,
   goldenChance,
+  gardenDefeatRecovery,
   goldenExchange,
   type GoldenAction,
 } from "../src/golden-core/rules";
@@ -250,4 +251,17 @@ it.each(["self", "commission"] as const)("%s 炼丹回执与实际灵材扣除�
   expect(n.herbs).toBe(s.herbs);
   expect(n.goldenCore.last).toContain(`灵蕴草 ${q.materialCount}`);
   expect(n.goldenCore.last).not.toContain("灵草 0");
+});
+
+it("retains a failed garden expedition's re-equipment quote through recovery and clears it on retry", () => {
+  let s = funded(condensationCheckpoint());
+  expect(gardenDefeatRecovery(s)).toBe("");
+  s.goldenCore.last = "你退出阵风，伤势 +1。药圃位置已知，静养后可重新备齐行装；未失去修行与主线成果。";
+  s.injury = 1;
+  expect(gardenDefeatRecovery(s)).toContain("当前伤势1");
+  const healed = dispatch(s, {type: "advance", activity: "rest", months: 1, id: "rest-after-garden"});
+  expect(gardenDefeatRecovery(healed)).toContain("伤势已平");
+  const quote = goldenQuote(healed, {kind: "prepare"});
+  expect(gardenDefeatRecovery(healed)).toContain(`灵石${quote.stones}、灵草${quote.herbs}`);
+  expect(gardenDefeatRecovery(act(healed, {kind: "prepare"}))).toBe("");
 });

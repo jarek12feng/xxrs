@@ -47,3 +47,11 @@ it("战斗回执不重复同一句标题", () => {
   expect(merged.title).toBe("战斗胜利");
   expect(merged.notes.filter((line) => line === "战斗胜利")).toHaveLength(0);
 });
+
+it("败退后保留重试指引，不追加通用完结提示", () => {
+  const next = "到凝丹静室养伤，再备行装。";
+  const merged = mergeBattleReceipt(before, after, {
+    title: "战败 · 暂退整备", tone: "warning", body: "石偶仍守着药床。", next,
+  }, { next: "此事已了，可以继续上路或修行。", changes: [] } as never);
+  expect(merged.next).toBe(next);
+});

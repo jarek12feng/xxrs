@@ -43,8 +43,8 @@ it("shows three routes, keeps entry blocked and makes the first choices clickabl
   hotspot("山道与历练").click();
   await nextTick();
   expect(document.body.textContent).toContain("三条路线择一");
-  expect(document.body.textContent).toContain("现在缺什么");
-  expect(document.body.textContent).toContain("这条路让你擅长");
+  expect(document.body.textContent).toContain("已走的路与所学");
+  expect(document.querySelector(".route-history")?.hasAttribute("open")).toBe(false);
   expect(document.body.textContent).toContain("尚未选择路线");
   const section = document.querySelector('[aria-label="晋升成长路线"]')!;
   const medicine = Array.from(section.querySelectorAll("details")).find((d) =>

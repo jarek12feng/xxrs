@@ -24,10 +24,12 @@ const props = withDefaults(
     busy?: boolean;
     retreatLabel?: string;
     retreatDisabled?: boolean;
+    fieldLabel?: string;
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
 const artsOpen = ref(false);
+const fieldOpen = ref(!!props.fieldLabel);
 const visibleOptions = computed(() => props.options.filter(o => artsOpen.value ? o.category === "art" : o.category !== "art"));
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
 function choose(id: string) {
@@ -50,6 +52,7 @@ function keyboard(event: KeyboardEvent) {
       ><span>第 {{ turn + 1 }} 合</span
       ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
     </div>
+    <slot name="result" />
     <p class="combat-tell">来势 · {{ tell }}</p>
     <details v-if="help" :key="enemyName" class="combat-help">
       <summary>查看应对提示（可选）</summary>
@@ -57,16 +60,18 @@ function keyboard(event: KeyboardEvent) {
     </details>
     <details v-if="options.some(option => option.preview)" :key="`${enemyName}-forecast`" class="combat-help">
       <summary>查看本合推演（可选）</summary>
-      <p v-for="option in options" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
+      <p v-for="option in options.filter(o => o.preview)" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
     </details>
-    <slot name="preparation" />
-    <div v-if="options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
-      <button :aria-pressed="!artsOpen" @click="artsOpen = false">基础攻守</button>
-      <button :aria-pressed="artsOpen" @click="artsOpen = true">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
+    <slot v-if="!fieldLabel" name="preparation" />
+    <div v-if="fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
+      <button v-if="fieldLabel" :aria-pressed="fieldOpen" @click="fieldOpen = true">{{ fieldLabel }}</button>
+      <button :aria-pressed="!artsOpen && !fieldOpen" @click="artsOpen = false; fieldOpen = false">基础攻守</button>
+      <button v-if="options.some(o => o.category === 'art')" :aria-pressed="artsOpen && !fieldOpen" @click="artsOpen = true; fieldOpen = false">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
     </div>
-    <div class="combat-commands">
+    <slot v-if="fieldLabel && fieldOpen" name="preparation" />
+    <div class="combat-commands" :class="{'field-retreat': fieldLabel && fieldOpen}">
       <button
-        v-for="option in visibleOptions"
+        v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"
         :disabled="busy || option.disabled"
         @click="choose(option.id)"
@@ -113,18 +118,18 @@ function keyboard(event: KeyboardEvent) {
 .combat-help { margin: 6px 0; font-size: 13px; }
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }
-.combat-tabs {display:flex;gap:8px;margin:7px 0;}
+.combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
 .combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;}
 .combat-tabs button[aria-pressed="true"] {background:#4c6041;color:#fff3cd;}
 .combat-commands {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(120px, 0.65fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .combat-commands button {
   display: grid;
   gap: 4px;
-  align-content: center;
+  align-content: start;
   min-height: 52px;
   padding: 8px 12px;
   cursor: pointer;
@@ -146,6 +151,10 @@ function keyboard(event: KeyboardEvent) {
   font-size: 15px;
 }
 .combat-commands .combat-retreat {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 36px;
+  white-space: nowrap;
   background: #28342c;
   text-align: center;
 }
@@ -174,4 +183,11 @@ function keyboard(event: KeyboardEvent) {
     font-size: 12px;
   }
 }
+</style>
+<style scoped>
+.field-retreat{display:flex;justify-content:flex-end}.field-retreat .combat-retreat{min-width:180px;padding:6px 12px}
+</style>
+
+<style scoped>
+.combat-commands button{min-width:0;word-break:normal;line-height:1.5}.combat-vitals{flex-wrap:wrap}.combat-vitals span{white-space:nowrap}.combat-tabs button{white-space:nowrap}
 </style>

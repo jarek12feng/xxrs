@@ -106,21 +106,22 @@ function order(o: WorkshopOrder) {
       灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 玄铁料
       {{ game.workshop.iron }} · 护脉丹 {{ game.workshop.ward }}
     </p>
-    <section v-if="game.realm > 0" aria-label="分境灵材">
-      <h3>分境灵材</h3>
+    <details v-if="game.realm > 0" aria-label="分境灵材"><summary>补充炼制所需灵材</summary>
+
       <p>采药可同时取得本境灵材。高阶丹药与法宝培养需对应灵材，普通灵草不能替代。</p>
       <template v-for="tier in ([1,2,3] as MaterialTier[])" :key="tier">
         <p v-if="game.realm >= tier">
           {{ materialNames[tier] }} {{ materialStock(game, tier) }} 株 · 每株 {{ formatStones(materialPrice(tier)) }}灵石
           <button :disabled="busy || !!lock || !!buyMaterialError(game, tier, 1)" @click="emit('act', { type: 'buyMaterials', tier, count: 1 })">购买一株{{ materialNames[tier] }}</button>
+          <small>{{ lock || buyMaterialError(game, tier, 1) }}</small>
         </p>
       </template>
-    </section>
+    </details>
     <p>
       自制省工钱，需要研读与开炉时间；成品即时交付；委托加工不要求心得，但仍需材料与工期。筑基丹须先取得遗府丹方。
     </p>
     <p class="muted">
-      开炉期间若遇来信、约定或寿尽，筹备会中断，材料不损、成品不发；事了再重新安排便是。此事全凭你决断，不会代你作主。
+      开炉期间若遇来信、约定或寿尽，筹备会中断，材料不损、成品不发；事了再重新安排便是。
     </p>
     <section
       v-if="preparation"
@@ -133,7 +134,7 @@ function order(o: WorkshopOrder) {
         {{ methods[selectedOrder!.method] }} · {{ preparation.quote.name }}
       </h4>
       <template v-if="planComplete">
-        <p>本次筹备已完成，成果与装配之选俱在眼前。</p>
+        <p>本批已完成，可查看所得或再备一批。</p>
         <button :disabled="busy" @click="selectPlan(selectedOrder!)">
           再筹备一批
         </button>
@@ -174,7 +175,7 @@ function order(o: WorkshopOrder) {
           <small v-if="step.error">{{ step.error }}</small>
         </div>
         <p class="muted">
-          按眼下进境估算，每次最多十二个月；遇事、赴约、寿尽或修行到头，都可能提前停下。开炉与否、买或不买，皆由你自决。
+          按眼下进境估算，每次最多十二个月；遇事、赴约、寿尽或修行到头，都可能提前停下。
         </p>
         <button
           :disabled="busy || !!preparation.quote.error"
@@ -199,15 +200,15 @@ function order(o: WorkshopOrder) {
         法器与刻纹
       </button>
     </nav>
-    <article v-for="card in cards" :key="card.product" class="workshop-card">
-      <h4>
+    <details v-for="(card, index) in cards" :key="card.product" class="workshop-card" :open="index === 0">
+      <summary class="product-summary">
         <ItemArt
           :id="card.product === 'foundation' ? 'pills' : card.product"
         />{{ card.name }}
-      </h4>
+      <span> · 现有 {{ card.stock }} {{ card.product === "sword" || card.product === "vial" ? "阶" : "份" }}</span></summary>
       <p class="muted">{{ card.purpose }}</p>
       <p>{{ card.hint }}</p>
-      <small v-if="category === 'medicine'">现有：{{ card.name }} {{ card.stock }} 份</small>
+
       <p v-if="card.product === 'sword' || card.product === 'vial'">
         现有 {{ game.journey.relics[card.product] }} 阶 ·
         {{
@@ -270,7 +271,7 @@ function order(o: WorkshopOrder) {
         }}{{ card.name }}
       </button>
       <small v-if="card.product === 'sword' || card.product === 'vial'">{{ treasureQuote(game, {kind: 'deploy', item: card.product}).error }}</small>
-    </article>
+    </details>
     <template v-if="category === 'relic'">
       <p>
         筑基后可刻纹，一器仅留一种；重铸或恢复原纹同样付费。器纹只在回合交锋中生效。
@@ -320,10 +321,13 @@ function order(o: WorkshopOrder) {
     >
       坊市购草 · 灵石 8 下品换灵草 4
     </button>
+    <small v-if="lock || game.stones < 8">{{ lock || "灵石不足，购草需 8 下品灵石。" }}</small>
     <p>缺灵石可回洞府劳作，或接山下委托、师门差事；无需学会所有制作方式。</p>
   </section>
 </template>
 <style scoped>
+.product-summary { cursor:pointer; font-size:16px; font-weight:600; }
+.product-summary span { font-size:13px; font-weight:400; }
 .workshop {
   min-width: 0;
 }

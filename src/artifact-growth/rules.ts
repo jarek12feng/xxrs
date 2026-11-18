@@ -283,7 +283,9 @@ export function runArtifactGrowth(
           p.duel = null;
           s.injury = Math.min(6, s.injury + 1);
           record(
-            "器室阵势将你逼退，伤势+1。回港静养后可重试；旧器与已得剑胚保留。",
+            d.kind === "claim"
+              ? `器室阵势将你逼退，伤势+1。剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。`
+              : "试罡石偶收势，你负伤退出（伤势+1）。已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。",
           );
         }
         break;

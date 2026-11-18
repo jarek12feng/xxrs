@@ -1,0 +1,48 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 炼气中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 239 / 360 · 瓶颈待破
+    - generic: 余寿 69 年 7 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 14 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅" [disabled]
+    - button "炼气历练" [disabled] [pressed]
+    - button "药庐试招" [disabled]
+    - button "听松药坪 · 再议师承" [disabled]
+  - region "药谷淬脉泉":
+    - img "药路试行"
+    - status:
+      - generic: 交锋已胜，前方灵流逆涌；整顿气息再进。
+      - button "跳过演出"
+    - button "灵流险地":
+      - strong: 灵流险地
+    - text: 青玄界 · 此间行旅
+    - heading "药谷淬脉泉" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 药谷淬脉泉：穿过险地，保留气势迎战守关者。
+      - text: 灵石 52 下品 · 灵草 11 · 伤势 0
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存
+- dialog "战斗胜利":
+  - generic: 此番行事 · 已自动记下
+  - heading "战斗胜利" [active] [level=2]
+  - paragraph: 赤背岩獾气势 −5。路口已清。前方灵流逆涌，可用药调息，也可凭灵器或所学穿过；先看余下气势，再决定是否消耗补给。
+  - paragraph: 查看本场所得与前路，确认后继续。
+  - button "知晓结果 · 继续"

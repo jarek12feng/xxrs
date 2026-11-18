@@ -131,8 +131,9 @@ const hotspots = computed(() => [
         >
           在当地候会 · {{ formatLifeMonths(auction.opens - game.month) }}
         </button>
+        <p v-if="auction && selected && !auction.closed && game.month < auction.opens && reason({ kind: 'wait' })">{{ reason({ kind: 'wait' }) }}</p>
         <p v-if="auction && game.month < auction.opens">
-          候会会推进寿元，遇到剧情或寿尽即停；也可先离开筹资。
+          候会会推进年月、消耗剩余寿元，遇到剧情或寿尽即停；也可先离开筹资。
         </p>
       </template>
       <template v-if="active === 'catalog'">
@@ -169,21 +170,26 @@ const hotspots = computed(() => [
         </h3>
         <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
         <template v-else-if="!auction.closed">
-          <label
-            >每口出价上限（下品灵石等值）<input
+          <details :open="!live" class="budget-settings"><summary>出价上限 {{ formatStones(auction.budget) }}灵石 · 调整</summary>
+          <div class="budget-controls">
+          <label for="auction-budget">每口出价上限（下品灵石等值）</label><input id="auction-budget"
               v-model.number="budget"
               type="number"
               min="0"
               max="1000000000"
-          /></label>
+          />
           <button
             :disabled="busy || !!reason({ kind: 'budget', value: budget })"
             @click="act({ kind: 'budget', value: budget })"
           >
-            立下价限
+            设定上限
           </button>
+          </div>
+          <p v-if="reason({ kind: 'budget', value: budget })" class="action-reason">{{ reason({ kind: 'budget', value: budget }) }}</p>
           <p v-if="validStoneAmount(budget)">拟设上限 {{ formatStones(budget) }}灵石。</p>
-          <p>已设上限 {{ formatStones(auction.budget) }}灵石。</p>
+          <p>可填 0 至 1,000,000,000 的整数；设定上限不会预扣灵石。</p>
+          </details>
+          <p>领取目录、入席与竞价不耗月份；落槌竞得时才付灵石。</p>
           <button
             v-if="!live"
             :disabled="busy || !!reason({ kind: 'enter' })"
@@ -203,7 +209,7 @@ const hotspots = computed(() => [
                   : `对手现价 ${formatStones(lot.price)}灵石`
               }}
             </p>
-            <button
+            <div class="bid-controls"><button
               :disabled="busy || !!reason({ kind: 'bid' })"
               @click="act({ kind: 'bid' })"
             >
@@ -214,7 +220,8 @@ const hotspots = computed(() => [
               @click="act({ kind: 'pass' })"
             >
               放弃本拍
-            </button>
+            </button></div>
+            <p v-if="reason({ kind: 'pass' })">{{ reason({ kind: 'pass' }) }}</p>
             <p>{{ reason({ kind: "bid" }) }}</p>
           </template>
         </template>
@@ -235,6 +242,7 @@ const hotspots = computed(() => [
         >
           正式退出本届 · 保留已得拍品
         </button>
+        <p v-if="auction && !auction.closed && selected && reason({ kind: 'leave' })">{{ reason({ kind: 'leave' }) }}</p>
         <button :disabled="busy" @click="live ? (active = '') : emit('close')">
           {{ live ? "暂离席位" : "返回当地场景" }}
         </button>
@@ -293,3 +301,9 @@ const hotspots = computed(() => [
 </style>
 
 <style scoped>.auction-steward{position:absolute;bottom:13%;height:41%;transform:translateX(-50%);object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 6px #0007)}</style>
+
+<style scoped>
+.budget-controls{display:grid;grid-template-columns:minmax(120px,1fr) auto;gap:8px;align-items:stretch}.budget-controls label{grid-column:1/-1;line-height:1.6}.budget-controls input{box-sizing:border-box;width:100%;min-width:0;margin:0}.budget-controls button,.bid-controls button{margin:0;white-space:nowrap}.bid-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lot-card>div{min-width:0}.lot-card :deep(img){flex-shrink:0}.auction-world button{max-width:100%;line-height:1.5;word-break:normal}.action-reason{color:#edc78e}
+</style>
+
+<style scoped>.budget-settings summary{cursor:pointer;line-height:1.6;margin:8px 0}.budget-settings[open] .budget-controls{margin-top:12px}</style>

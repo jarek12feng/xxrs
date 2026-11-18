@@ -185,6 +185,8 @@ it("败退可重新准备，未实际破罡不能完成试剑", () => {
   s = act(s, { kind: "move", move: "strike" });
   expect(s.itemGrowth.golden.duel).toBeNull();
   expect(s.injury).toBe(1);
+  expect(s.itemGrowth.golden.last).toContain("剑胚还封在匣里");
+  expect(s.itemGrowth.golden.last).toContain("12中品");
   expect(s.itemGrowth.golden.blade).toBe("none");
   s = act(s, { kind: "claim", preparation: "herbs" });
   expect(s.itemGrowth.golden.duel).not.toBeNull();

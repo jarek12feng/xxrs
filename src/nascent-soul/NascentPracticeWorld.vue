@@ -3,8 +3,9 @@ import {useActorPlayback} from "../presentation/actor-action/use-actor-playback"
 import { computed, watch } from "vue";
 import { nascentTrialPreview } from "./rules";
 import type { State } from "../world";
+import type { NascentSetback } from './setback-feedback';
 import { characterArt, heroArt } from "../presentation/art";
-const props = defineProps<{ game: State }>();
+const props = defineProps<{ game: State; setback?: NascentSetback | null }>();
 const n = computed(() => props.game.nascentSoul);
 const playback=useActorPlayback<'trial'|'channel'>();
 watch(()=>[n.value.trial?.turn,n.value.attempt?.phase],(next,before)=>{
@@ -103,6 +104,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
         <figcaption>化婴丹 ×{{ n.pills }}</figcaption>
       </figure>
       <span v-if="n.attempt" class="consumed-pill">化婴丹已服 · 丹瓶收空</span>
+      <figure v-else-if="setback" class="consumed-pill"><img src="/art/items/clarity-pill.webp" alt="上次行功用尽的空丹瓶" /><figcaption>旧丹瓶已空 · 旧丹不返</figcaption></figure>
     </div>
     <div class="practice-readout" aria-live="polite">
       <template v-if="n.trial"
@@ -124,6 +126,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
           >灵流散乱 · 留意余力与稳定</b
         ></template
       >
+      <template v-else-if="setback"><strong>{{setback.title}}</strong><span>{{setback.history}}</span><span>伤势 {{game.injury}} · {{setback.preparation}}</span></template>
       <template v-else-if="game.injury && n.failures"
         ><strong>调息养伤</strong
         ><span>伤势 {{ game.injury }} · 灵地与药路仍在</span></template

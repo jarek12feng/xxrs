@@ -1,0 +1,57 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 266 年 8 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 217 年 4 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照港":
+    - img "雾海行者"
+    - img "药船修士"
+    - button "药船修士与分药台" [active] [pressed]:
+      - strong: 药船修士与分药台
+    - button "药囊与静养处":
+      - strong: 药囊与静养处
+    - button "前方道路":
+      - strong: 前方道路
+    - button "归港航路":
+      - strong: 归港航路
+    - heading "离照港" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 药船修士
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 药碗放在原处
+        - generic: 药碗放在原处就好，丹元耗损已经修复。先前备的行装和认过的路都留着，不必重新交一份。
+      - generic: 点击补全本句 · 可直接行动
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "药船修士与分药台" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 定性辅药 0 份 · 丹方待验证
+      - complementary "离照返港恢复":
+        - strong: 丹元已稳，旧路仍在
+        - paragraph: 当前伤势 0 · 丹元已复；此时没有新增战利品。可以循已备行装重试，也可沿航路离开。
+      - button "旧器谱与器室侧路 · 法宝温养"
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 存档已读取

@@ -68,7 +68,7 @@ function toggleProse() {
     <aside v-if="speaker && spoken.length" class="event-speech" aria-label="人物对白">
       <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
     </aside>
-    <div :key="revision" class="event-dialogue">
+    <div :key="revision" class="event-dialogue" :class="{ 'prose-folded': spoken.length && !expanded }">
       <div class="event-voice">
         <div class="event-speaker">
           <span>眼前所见</span>
@@ -145,7 +145,7 @@ function toggleProse() {
   box-sizing: border-box;
   padding: 22px 26px;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 1.2fr);
   gap: 26px;
   background: #102720f5;
   border: 1px solid #bba06b88;
@@ -161,7 +161,7 @@ function toggleProse() {
   min-width: 0;
 }
 .event-speaker {
-  flex: 0 0 96px;
+  flex: 0 0 5em;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -228,7 +228,7 @@ function toggleProse() {
 .event-options :deep(.choice) {
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin: 0;
@@ -245,7 +245,8 @@ function toggleProse() {
   border-color: #e0c48c;
 }
 .event-options :deep(.choice:disabled) {
-  opacity: 0.65;
+  opacity: 1;
+  color: #c4cbbb;
   cursor: not-allowed;
 }
 .event-options :deep(.choice small) {
@@ -318,8 +319,12 @@ function toggleProse() {
 <style scoped>
 .event-speech {position:absolute;left:12%;top:20%;width:min(420px,42%);max-height:22%;overflow:auto;z-index:4;padding:14px 18px;border:1px solid #bba06b;border-radius:16px;background:#102720f5;color:#f2ead7;box-sizing:border-box}
 .event-speech .event-quote{margin:8px 0 0}
-.event-speech { max-height:none; overflow:visible; --bubble-content-height:max(56px, calc(22vh - 100px)); }
+.event-speech { max-height:none; overflow:visible; --bubble-content-height:max(96px, calc(24vh - 70px)); }
 .event-speech :deep(.speech-content) { overflow:auto; }
 .event-speech::before{display:none}
 @media(max-width:900px){.event-speech{left:16px;top:18%;width:calc(100% - 32px);max-height:none}}
+</style>
+
+<style scoped>
+.event-dialogue.prose-folded{grid-template-columns:1fr;gap:10px}.prose-folded .event-voice{align-items:center;gap:12px}.prose-folded .event-read{padding:4px 2px}.prose-folded .event-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;padding-left:0;align-items:stretch}.prose-folded .event-options :deep(.choice){height:100%;box-sizing:border-box}.event-options :deep(.choice>span){min-width:0}.event-options :deep(.choice svg){flex-shrink:0}@media(max-width:700px){.event-dialogue.prose-folded{grid-template-rows:auto minmax(0,1fr)}.prose-folded .event-options{grid-template-columns:1fr}}
 </style>

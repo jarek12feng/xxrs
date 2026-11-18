@@ -42,7 +42,7 @@ it("offers appointments, records actual work and lets the player leave the offic
     await click("备药稳行");
     expect(state.value.stones).toBeGreaterThan(before);
     expect(host.textContent).toContain("旧路已熟");
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(
+    expect(host.querySelector('[aria-label="上次任用与交差"]')?.textContent).toContain(
       "灵石 +",
     );
     await click("交还行牌");

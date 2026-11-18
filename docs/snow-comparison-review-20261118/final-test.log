@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run
+
+
+ RUN  v5.0.5 /Users/admin/Documents/ChatGPT/xxrs
+
+
+ Test Files  360 passed (360)
+      Tests  2147 passed (2147)
+   Start at  14:48:44
+   Duration  95.00s (tests 85%, environment 8%, import 6%, transform 1%)

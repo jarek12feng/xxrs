@@ -47,11 +47,12 @@ watch(()=>qiSceneSnapshot(props.game),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div ref="field" class="qi-field" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
     <div v-if="q.node===2" class="spirit-current" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!q.duel && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!q.duel && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
+    <div v-if="q.valleyTrial" class="spring-roots" :class="{'water-read':q.valleyTrial.observed===2}" aria-label="泉眼里的药草"><img src="/art/qi-progression/dew-herb.webp" alt="泉边药草" /><span>{{ q.valleyTrial.lured ? '泉口已空' : q.valleyTrial.observed===2 ? '水脉已明' : '泉眼石缝' }}</span></div>
     <CombatField :art="art" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
     <div v-if="q.essence || (cue?.kind==='refine' && beat?.material)" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
       <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
@@ -78,4 +79,10 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
 .qi-paused *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.qi-field *{animation:none!important}}
 @media(max-width:900px){.qi-action-actor{width:143px;height:190px}.field-material{bottom:48%}.field-caption{bottom:46%;left:45%;max-width:85%;white-space:normal}}
+</style>
+
+<style scoped>
+.spring-roots{position:absolute;left:58%;bottom:45%;width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
+.python-lured :deep(.combat-enemy){translate:80px -35px;opacity:.55;transition:translate 500ms,opacity 500ms}
+@media(prefers-reduced-motion:reduce){.python-lured :deep(.combat-enemy){transition:none}}
 </style>

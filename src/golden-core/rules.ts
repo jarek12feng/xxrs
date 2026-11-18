@@ -109,8 +109,6 @@ export function goldenQuote(s: State, a: GoldenAction) {
   )
     error = "未知凝丹操作";
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
-  else if (q.heroine.expedition && q.rescue < 4)
-    error = "先完成古道接应，再筹备凝丹";
   else if (s.realm < 1 || q.cultivation < 200)
     error = "筑基中期后再筹备凝丹机缘";
   if (g.duel) {
@@ -210,6 +208,15 @@ export function goldenQuote(s: State, a: GoldenAction) {
     error = `此行需 ${months} 月，余寿不足以完成；不可跨过寿尽继续结算`;
   return { stones, herbs, ward, months, error, materialCount };
 }
+export function gardenDefeatRecovery(s: State) {
+  const g = s.goldenCore;
+  if (s.realm !== 1 || g.expedition !== "idle" || g.medicine || g.pills ||
+      !g.last.startsWith("你退出阵风，伤势 +1。")) return "";
+  const quote = goldenQuote(s, {kind: "prepare"});
+  const condition = s.injury > 2 ? "先到凝丹静室静养，伤势降至2或以下即可再战。" :
+    s.injury ? "可以先到凝丹静室静养，也可带伤再赴药圃。" : "伤势已平，可以重新上路。";
+  return `守药石偶仍守着药床，上次未取到芝心，原有修行保留。当前伤势${s.injury}。上次行装已耗，再备行装需${quote.months}月、灵石${quote.stones}、灵草${quote.herbs}。${condition}`;
+}
 export function goldenGoal(s: State) {
   const g = s.goldenCore;
   if (s.realm === 2)
@@ -224,6 +231,8 @@ export function goldenGoal(s: State) {
     return "已抵凝露药圃：前往药床应对守药石偶，也可沿原路撤回。";
   if (g.expedition === "won")
     return "守药禁制已破：采下凝露芝心，归山筹备炼丹。";
+  const recovery = gardenDefeatRecovery(s);
+  if (recovery) return recovery;
   if (!g.medicine && !g.pills)
     return "争取凝露芝心：宗门内比两胜固定授予，或筑基后期赴凝露药圃取药；不必夺魁。";
   if (!g.pills) {
@@ -336,7 +345,7 @@ export function runGolden(
     record(
       g.route === "share"
         ? `${medicineName}一份入囊。柳知微取走约定的药材。${first ? "临别留下一瓶回春散作为首次合作谢礼。" : "你们依旧各取所需。"}`
-        : `${medicineName}一份入囊。独行首通另得灵石 240、清心丹 1；重复取药不再发额外物资。`,
+        : `${medicineName}一份入囊。${first ? '此番独行另得灵石 240、清心丹 1。' : '药床已采过，这次没有额外物资。'}`,
     );
     g.route = "none";
   }
@@ -344,14 +353,14 @@ export function runGolden(
     g.medicine--;
     g.pills++;
     record(
-      `凝丹丹药一枚已成。${a.method === "self" ? "你按药谱缓缓合药。" : "丹师核验主药后完成委托。"}消耗灵石 ${cost.stones}、${cost.materialCount ? materialText(1, cost.materialCount) : `灵草 ${cost.herbs}`}，用时 ${cost.months} 月；主药不再留在囊中。`,
+      `凝丹丹药一枚已成。${a.method === "self" ? "你按药谱缓缓合药。" : "丹师核验主药后完成委托。"}消耗灵石 ${cost.stones}、${cost.materialCount ? materialText(1, cost.materialCount) : `灵草 ${cost.herbs}`}，用时 ${cost.months} 月；主药已炼入丹中。`,
     );
   }
   if (a.kind === "site") {
     g.site = a.site;
     if (a.site === "sect") g.havenCredit = false;
     record(
-      "凝丹灵地已备妥，失败后仍可使用。修复灵穴灵气稍弱，租用或师门静室更稳；都可结成同等金丹。",
+      `${a.site === 'repaired' ? '灵穴中的断纹已接续，灵气重新汇聚。凝丹把握 +8。' : a.site === 'sect' ? '师门所赠静室已留妥，凝丹把握 +12。' : '静室已租妥，阵中灵气平稳。凝丹把握 +12。'}此次若未成功，仍可在这里再试。`,
     );
   }
   if (a.kind === "guard") {

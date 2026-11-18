@@ -35,7 +35,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.inheritance = a.technique;
       grantTechnique(s, a.technique);
       s.growth.training[a.technique] = 2;
-      q.last = `${{ spring: "长春续脉", blade: "剑经分流", breath: "归元定枢" }[a.technique]}传承已领悟，对应主修研修至通达。装配它，在筑基挑战使用${{ spring: "守势", blade: "反击", breath: "辨影" }[a.technique]}时额外伤害 +${4 * unit}、承伤 −${2 * unit}。你循着古院铭记走完一遍行功路线，曾经淤在腕脉的灵息顺着指尖散开。门外却响起了催你登记名籍的铜铃。出口执卫是筑基中期，装配传承后可尝试越阶。若要先稳步修至中期，石壁回声中还封着分念诀：探阵取法、研修护神，再亲自试运新法。试运只须装配这一场，过后仍可换回原主修。`;
+      q.last = `${{ spring: "长春续脉", blade: "剑经分流", breath: "归元定枢" }[a.technique]}传承已领悟，对应主修研修至通达。装配它，在筑基挑战使用${{ spring: "守势", blade: "反击", breath: "辨影" }[a.technique]}时额外伤害 +${4 * unit}、承伤 −${2 * unit}。你循着古院铭记走完一遍行功路线，曾经淤在腕脉的灵息顺着指尖散开。门外却响起了催你登记名籍的铜铃。出口执卫是筑基中期，装配传承后可尝试越阶。若要先稳步修至中期，石壁回声中还封着分念诀：探阵取法、研修护神，再亲自试运新法。试法阵检验的是灵元运转，可沿用自己的主修；沉井传承的加成则随对应主修生效。`;
       return;
     case "sister":
       q.sister = "promised";
@@ -107,8 +107,9 @@ export function advancePlot(s: State, a: JourneyAction) {
           "你把雪中辨认阵痕的心得记入照夜篇。照夜篇已习得，研修提升一阶（上限通达）。";
       }
       if (a.side === "inn") {
+        const recovered = s.injury > 0;
         s.injury = Math.max(0, s.injury - 1);
-        q.last += "热汤与歇脚让伤势减少 1。老人说，下回路过也来坐坐。";
+        q.last += recovered ? "热汤与歇脚让伤势减少 1。老人说，下回路过也来坐坐。" : "你本无伤，热汤暖了身子。老人说，下回路过也来坐坐。";
       }
       return;
     case "contact":

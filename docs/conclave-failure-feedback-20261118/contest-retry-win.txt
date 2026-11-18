@@ -1,0 +1,64 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹中期 · 修为 319 / 599 · 积累丹元
+    - generic: 余寿 301 年 5 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 182 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "斗法台":
+      - strong: 斗法台
+    - button "会谷歇脚处":
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - text: 青玄界 · 此间行旅
+    - heading "诸宗会 · 会谷石台" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 与叶问苓商议入境路线，可选择背潮石道或循主流抢渡。
+      - text: 修为 319/599 · 入境胜绩 2/2 · 秘境 0/2
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 已自动保存
+- dialog "战斗胜利 · 诸宗会谷":
+  - generic: 此番结果 · 已保存
+  - heading "战斗胜利 · 诸宗会谷" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 灵石
+    - strong: +18 中品
+    - generic: 33 中品 32 下品 → 51 中品 32 下品
+  - paragraph: 纪闻霜收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 1800；可以直接与叶问苓商议入境，无须再争优。 纪闻霜：7 合取胜，反击 0、守势 7、辨影 0，耗草 6。你以稳住阵脚逐步推进取胜。
+  - paragraph: 纪闻霜收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 1800；可以直接与叶问苓商议入境，无须再争优。
+  - paragraph: 削去气势 3100，承受 0。长春守势收敛攻势，伤害 −200。接住近身短剑，保留气势。
+  - paragraph: 查看本场所得与前路，确认后继续。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

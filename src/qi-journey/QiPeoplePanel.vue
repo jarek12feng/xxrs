@@ -4,7 +4,7 @@ import { projectInteractions } from "../story-interactions";
 import type { State, Intent } from "../core";
 import { qiPeople, personReply, type PersonAction } from "./people";
 import { qiQuote } from "./rules";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; inlineTools?: boolean }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   inventory: [];
@@ -36,7 +36,8 @@ const options = computed(() => {
     aria-label="山下故人与成长委托"
   >
     <h3>山下故人</h3>
-    <p>药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。</p>
+    <p v-if="game.realm === 0">药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。</p>
+    <p v-else>行前居的灯还亮着。旧日留下的战利品，可以在这里交清；已经学过的手法，故人也仍记得。</p>
     <details
       v-for="(npc, key) in qiPeople"
       :key="key"
@@ -80,14 +81,15 @@ const options = computed(() => {
         </button>
       </div>
     </details>
-    <p v-if="game.qiJourney.people.scoutReward === 'medicine'">
+    <p v-if="game.qiJourney.people.scoutReward === 'medicine' && !inlineTools">
       <button :disabled="busy" @click="emit('inventory')">去储物袋服药</button>
     </p>
-    <p v-if="game.qiJourney.people.smithReward === 'training'">
+    <p v-if="game.qiJourney.people.smithReward === 'training' && !inlineTools">
       <button :disabled="busy" @click="emit('facilities')">
         往功法中装配护身诀
       </button>
     </p>
+    <p v-if="inlineTools">随身工具仍可使用：储物袋查看报酬，功法比较并装配护身诀。</p>
   </section>
 </template>
 <style scoped>

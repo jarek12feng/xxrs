@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
+import { cultivationGain, refineCost } from "./core";
+import { cultivationQuote } from "./qi-cultivation/rules";
+import { explorationClosure } from "./exploration/closure";
+import ExplorationClosure from "./exploration/ExplorationClosure.vue";
 import { inlandViewAvailable } from "./wayfaring/inland-view";
 import { dutyIncome } from "./preparation-rates";
 import AuctionDestination from "./auction/AuctionDestination.vue";
@@ -80,6 +85,7 @@ const orderedTechniques = computed(() => (Object.keys(techniques) as (keyof type
     const score=(id:keyof typeof techniques)=>props.game.journey[techniques[id].slot]===id?2:props.game.journey.known.includes(id)?1:0;
     return score(b)-score(a);
   }).map(id=>({id,t:techniques[id]})));
+const explorationClosures = computed(() => ({valley:explorationClosure(props.game,"valley"),peak:explorationClosure(props.game,"peak"),sea:explorationClosure(props.game,"sea")}));
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
 const current = computed(() => currentLandmark(props.game));
@@ -143,6 +149,21 @@ const queueError = computed(() => {
     : q.action === "refine"
       ? preparationError(props.game, "refine")
       : actionError(props.game, q.action);
+});
+const enqueueError = computed(() => locked.value ? "先结束当前操作或处理眼前的事。" : props.game.journey.queue.length >= 8 ? "最多安排 8 项，请先执行或清空。" : !Number.isInteger(repeat.value) || repeat.value < 1 || repeat.value > 12 ? "次数须为 1–12 的整数。" : "");
+const selectedQueueError = computed(() => job.value === 'refine' ? preparationError(props.game,'refine') : actionError(props.game,job.value));
+const queueEffect = computed(() => {
+  const s=props.game;
+  switch(job.value) {
+    case 'cultivate': return `按当前状态每月修为约 +${Number(cultivationGain(s).toFixed(2))}，达到当前上限即停。`;
+    case 'work': return `每月灵石 +${monthlyWorkIncome(s)}。`;
+    case 'gather': return `每月灵草 +${monthlyGatherIncome(s)}；已开放的本境灵材另按当月结算。`;
+    case 'study': return `每月心得最多 +${monthlyStudy(s.wisdom)}，达到上限后不再增加。`;
+    case 'meditate': return '每月神识最多 +1，受当前境界上限限制。';
+    case 'train': return `每月剑意 +1；${s.journey.support === 'guard' ? '护身诀免除历练伤势。' : '每四重剑意会增加伤势，需留意养伤。'}`;
+    case 'rest': return '每月伤势 −1，伤愈即停，剩余次数不会强行执行。';
+    case 'refine': { const c=refineCost(s); return `每次需灵草 ${c.herbs}、灵石 ${c.stones}；温养六月后仍须亲手掌火，完成才得筑基丹。`; }
+  }
 });
 const rooms = {
   gear: {
@@ -241,7 +262,7 @@ const mapImages = {
         @act="storyTravel.act($event)"
         @equipment="emit('equipment')"
       />
-      <nav aria-label="地图路线">
+      <nav v-if="!inlandViewAvailable(game) || atlasMode !== 'story'" aria-label="地图路线">
         <button
           :aria-pressed="atlasMode === 'story'"
           @click="atlasMode = 'story'"
@@ -266,7 +287,14 @@ const mapImages = {
           }}</small></template
         >
       </p>
-      <TravelMap v-if="inlandViewAvailable(game) && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')" />
+      <TravelMap v-if="inlandViewAvailable(game) && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')">
+        <template #navigation>
+          <nav class="atlas-map-navigation" aria-label="地图路线">
+            <button aria-pressed="true">成长行路</button>
+            <button :disabled="locked" aria-pressed="false" @click="atlasMode = 'explore'">道友寻亲</button>
+          </nav>
+        </template>
+      </TravelMap>
       <WorldAtlas
         v-else
         :game="game"
@@ -339,8 +367,10 @@ const mapImages = {
             :image="mapImages[id]"
             :title="place.name"
             eyebrow="山河见闻"
+            :speaker="explorationClosures[id]?.speaker"
+            :quote="explorationClosures[id]?.quote"
             :body="
-              id === 'valley' && game.journey.maps.valley === 1
+              explorationClosures[id]?.body || (id === 'valley' && game.journey.maps.valley === 1
                 ? '崖边有人呼救，雨水正冲淡另一侧的足迹。你先做什么？'
                 : id !== 'valley' &&
                     game.journey.maps[id] === 1 &&
@@ -349,7 +379,7 @@ const mapImages = {
                       game,
                       game.journey.encounters[id]!.kind,
                     )
-                  : place.goal
+                  : place.goal)
             "
             compact
             ><SceneResponse
@@ -367,8 +397,9 @@ const mapImages = {
                 {{ place.realm ? "筑基" : "炼气" }}</span
               >
             </div>
-            <small>{{ place.reward }}</small>
-            <p v-if="explorationError(game, id)" class="muted">
+            <ExplorationClosure v-if="explorationClosures[id]" :closure="explorationClosures[id]!" />
+            <small v-else>{{ place.reward }}</small>
+            <p v-if="!explorationClosures[id] && explorationError(game, id)" class="muted">
               {{ explorationError(game, id) }}
             </p>
             <ChallengeCard
@@ -405,7 +436,7 @@ const mapImages = {
               </button>
             </template>
             <button
-              v-else
+              v-else-if="!explorationClosures[id]"
               :disabled="locked || !!explorationError(game, id)"
               @click="storyTravel.act({ type: 'explore', place: id })"
             >
@@ -427,7 +458,9 @@ const mapImages = {
       class="world-content scene-controls"
       aria-label="灵器操作区"
     >
-      <TreasurePanel :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
+      <details><summary>随身法宝 · 出战、收回与精炼</summary>
+        <TreasurePanel :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
+      </details>
       <WorkshopPanel v-model:selection="preparationSelection" :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
@@ -475,26 +508,33 @@ const mapImages = {
           {{ game.journey.duties }} 次
         </p>
         <details :open="!currentOffice(game)"><summary>寻常师门事务</summary>
-        <div class="world-actions">
-          <button
-            :disabled="locked || game.herbs < 2"
+        <div class="world-actions duty-actions">
+          <article><button
+            :disabled="locked || !!cultivationQuote(game, 'cultivation:herbs').error"
             @click="storyTravel.act({ type: 'duty', duty: 'herbs' })"
           >
-            送药济人<small>赴诊一月 / 灵草 −2；辨药施治后灵石 +{{ dutyIncome(game, "herbs") }} / 根基 +1 / 贡献 +2</small>
+            送药济人
           </button>
-          <button
-            :disabled="locked || game.injury >= 3"
+          <p>赴诊一月 / 灵草 −2；辨药施治后灵石 +{{ dutyIncome(game, "herbs") }} / {{ game.foundation >= 24 ? "根基已达本项上限" : "根基 +1" }} / 贡献 +2</p>
+          <small>{{ cultivationQuote(game, "cultivation:herbs").error }}</small></article>
+          <article><button
+            :disabled="locked || !!cultivationQuote(game, 'cultivation:watch').error"
             @click="storyTravel.act({ type: 'duty', duty: 'watch' })"
           >
-            守护夜路<small>赴路一月；护送全队后灵石 +{{ dutyIncome(game, "watch") }} / 贡献 +2</small>
+            守护夜路
           </button>
-          <button
-            :disabled="locked || game.stones < 3"
+          <p>赴路一月；护送全队后灵石 +{{ dutyIncome(game, "watch") }} / 贡献 +2</p>
+          <small>{{ cultivationQuote(game, "cultivation:watch").error }}</small></article>
+          <article><button
+            :disabled="locked || !!cultivationQuote(game, 'cultivation:copy').error"
             @click="storyTravel.act({ type: 'duty', duty: 'copy' })"
           >
-            整理旧卷<small>入阁一月 / 灵石先付3；校勘验收后收{{ dutyIncome(game, "copy") }} / 心得 +1 / 贡献 +2</small>
+            整理旧卷
           </button>
+          <p>入阁一月 / 灵石先付3；校勘验收后收{{ dutyIncome(game, "copy") }} / {{ game.study >= 4 ? "心得已满" : "心得 +1" }} / 贡献 +2</p>
+          <small>{{ cultivationQuote(game, "cultivation:copy").error }}</small></article>
         </div>
+        <p class="muted">途中需亲自处置状况；报酬在交差后结算。判断失误可能影响进度或造成伤势。</p>
         </details>
         <div
           v-if="game.journey.duties >= 3 && !game.journey.mentor"
@@ -547,7 +587,7 @@ const mapImages = {
       </p>
       <p class="muted">
         每类同时生效一本。宗门与探索可授予功法；坊市也出售全部六本，需心得
-        2，每本灵石 20。修为加成只在炼气阶段生效。
+        2，每本灵石 20。修为加成只在炼气阶段生效。下列攻守为法诀基础效果，实战按境界折算；装配前可展开查看变化。
       </p>
       <article v-for="{t, id} in orderedTechniques" :key="id" class="technique-card">
         <div>
@@ -556,20 +596,14 @@ const mapImages = {
             {{ t.name }}
             <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
           </h3>
-          <p>法诀基础描述（交锋数值按境界折算）：{{ t.hint }}</p>
+          <p>{{ t.hint }}</p>
           <p v-if="game.journey[t.slot] !== id">{{ game.journey.known.includes(id) ? '已习得，尚未装配' : '尚未习得；求教后须装配才生效' }}</p>
           <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
           <GrowthPreview v-if="game.journey.known.includes(id) && game.growth.training[id] < (game.realm ? 2 : 1)" :game="game" :request="{ kind: 'training', id }" compact />
           <p v-if="game.journey.known.includes(id)">
             研修层级：{{
               ["入门", "熟练", "通达"][game.growth.training[id]]
-            }}。{{
-              t.slot === "main"
-                ? "研修提升交锋伤害与修行效率；当前装备是否生效、实际增量见上方预览。"
-                : id === "herb"
-                  ? "研修提升交锋减伤与采药收益；当前装备是否生效、实际增量见上方预览。"
-                  : "研修提升交锋减伤；当前装备是否生效、实际增量见上方预览。"
-            }}
+            }}。{{ t.slot === 'main' ? '研修可增强攻势。' : id === 'herb' ? '研修可增强护体与采药所得。' : '研修可增强护体。' }}
           </p>
           <button
             v-if="game.journey.known.includes(id)"
@@ -580,7 +614,7 @@ const mapImages = {
           </button>
           <small v-if="game.journey.known.includes(id)">{{
             trainingError(game, id) ||
-            "心得 2 可研修；每阶费用相同，筑基解锁通达。"
+            "需心得 2；筑基后可研修至通达。"
           }}</small>
         </div>
         <button
@@ -597,6 +631,7 @@ const mapImages = {
         >
           坊市求教 · 20 灵石
         </button>
+        <small v-if="!game.journey.known.includes(id)">{{ locked ? '先结束当前行程或交锋，再来求教。' : game.study < 2 ? '需心得 2，可先研读。' : game.stones < 20 ? '需灵石 20。' : '求教需心得 2；学会后可自行装配。' }}</small>
       </article>
     </div>
     <div
@@ -606,7 +641,7 @@ const mapImages = {
     >
       <h3 class="controls-heading">安排接下来的修行</h3>
       <p class="muted">
-        只在此间行事；离开此间便会停下。遇剧情、修为已满或材料不足时止步，不会代你选择剧情或突破。养伤次数是上限，伤愈即止。
+        加入安排不扣资源或月份；执行时逐次结算。离开此地、遇事、达到上限或材料不足时暂停，突破仍须亲自决定。
       </p>
       <div class="queue-form">
         <label
@@ -626,38 +661,40 @@ const mapImages = {
             min="1"
             max="12" /></label
         ><button
-          :disabled="
-            locked ||
-            game.journey.queue.length >= 8 ||
-            !Number.isInteger(repeat) ||
-            repeat < 1 ||
-            repeat > 12
-          "
+:disabled="!!enqueueError"
           @click="storyTravel.act({ type: 'enqueue', action: job, repeat })"
         >
           加入安排
         </button>
       </div>
-      <ol>
+      <div class="queue-quote" aria-label="本项安排说明">
+        <p>{{ queueEffect }}</p>
+        <p v-if="!enqueueError">每次 {{ job === 'refine' ? 6 : 1 }} 月；本项最多 {{ repeat * (job === 'refine' ? 6 : 1) }} 月，暂停会提前结束。{{ job === 'refine' ? '' : '不额外消耗灵石或灵草。' }}</p>
+        <small v-if="selectedQueueError">当前不能执行：{{ selectedQueueError }}。可先列入安排，满足条件后再执行。</small>
+        <small v-if="enqueueError">{{ enqueueError }}</small>
+        <p>耗时会计入寿元；遇到需处理的事件、约期或寿尽会停止。</p>
+      </div>
+      <ol v-if="game.journey.queue.length">
         <li v-for="(q, i) in game.journey.queue" :key="i">
-          {{ queueActions[q.action] }} · 剩余 {{ q.remaining }} 次
+          {{ queueActions[q.action] }} · 剩余 {{ q.remaining }} 次，最多 {{ q.remaining * (q.action === 'refine' ? 6 : 1) }} 月
         </li>
       </ol>
       <p v-if="queueError" class="muted">{{ queueError }}</p>
-      <button :disabled="locked || !!queueError" @click="emit('runQueue')">
+      <div class="queue-controls"><button :disabled="locked || !!queueError" @click="emit('runQueue')">
         执行安排</button
       ><button
         :disabled="busy || !game.journey.queue.length"
         @click="storyTravel.act({ type: 'clearQueue' })"
       >
         清空安排
-      </button>
+      </button></div>
     </div>
     </div>
   </section>
 </template>
 
 <style>
+.atlas-map-navigation { display:flex; flex-wrap:wrap; gap:8px; }
 .atlas-objective {
   padding: 10px 14px;
   border-left: 2px solid #c3a365;
@@ -682,4 +719,25 @@ const mapImages = {
     max-height: 180px;
   }
 }
+</style>
+
+<style scoped>
+.duty-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+.duty-actions article { min-width:0; padding:12px; border:1px solid #a48e5c66; border-radius:6px; }
+.duty-actions button { width:100%; }
+.duty-actions p { line-height:1.6; margin:8px 0; }
+.duty-actions small { display:block; }
+</style>
+
+<style scoped>
+.queue-form { display:grid; grid-template-columns:minmax(160px,1fr) 90px auto; align-items:end; gap:12px; margin:16px 0; }
+.queue-form > label { display:grid; grid-template-rows:auto 42px; gap:6px; margin:0; min-width:0; }
+.queue-form select, .queue-form input { box-sizing:border-box; width:100%; height:42px; min-width:0; margin:0; padding:8px; border:1px solid #8e8062; border-radius:5px; color:#f1e4c6; background:#17262b; }
+.queue-form > button { margin:0; min-height:42px; white-space:nowrap; }
+.queue-controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.queue-controls button { white-space:nowrap; margin:0; }
+.queue-quote { margin:14px 0; padding:12px; border-left:2px solid #a48e5c; }
+.queue-quote p { margin:6px 0; line-height:1.7; }
+.queue-quote small { display:block; line-height:1.7; }
+@media(max-width:600px) { .queue-form { grid-template-columns:minmax(0,1fr) 80px; } .queue-form > button { grid-column:1/-1; } }
 </style>

@@ -33,6 +33,7 @@ const props = withDefaults(
     activityTitle?: string;
     battleInspector?: boolean;
     focusScene?: boolean;
+    compactInspector?: boolean;
   }>(),
   {
     active: "",
@@ -157,6 +158,7 @@ onBeforeUnmount(() => {
     :class="{
       'in-combat': battle,
       inspecting: active || notes,
+      'compact-inspector': compactInspector,
       'scene-paused': hidden,
     }"
     :aria-label="title"
@@ -241,7 +243,8 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="scene-observation">
-        <div v-if="goalLines.length" class="inspector-goal">
+        <details v-if="goalLines.length && compactInspector" class="inspector-goal"><summary>查看当前修行目标</summary><p v-for="line in goalLines" :key="line">{{ line }}</p></details>
+        <div v-else-if="goalLines.length" class="inspector-goal">
           <span>眼前之事</span>
           <p v-for="line in goalLines" :key="line">{{ line }}</p>
         </div>
@@ -697,4 +700,12 @@ onBeforeUnmount(() => {
 .narrative-stage.inspecting .narrative-heading > small{display:none}
 .narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(56%,540px);height:auto;width:min(760px,56%)}
 @media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:46%}}
+</style>
+
+<style scoped>
+@media(min-width:901px){.compact-inspector .narrative-inspector:not(.conversation-actions):not(.battle-inspector){top:100px}}
+.compact-inspector .narrative-inspector-heading{position:sticky;top:-20px;padding:8px 0;background:#102720;z-index:2}
+.compact-inspector .scene-observation{gap:10px}
+.compact-inspector details.inspector-goal{margin:0;padding:6px 10px}
+.compact-inspector details.inspector-goal p{margin-top:8px}
 </style>

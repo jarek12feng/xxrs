@@ -1,0 +1,124 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 152 / 600 · 距中期 48
+    - generic: 余寿 136 年 11 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 47 年 1 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "听雨旅亭":
+      - img "新路标挂在驿门，旧灯留在亭里，阿团和山雀仍在檐下歇着。":
+        - generic: 旅亭歇脚
+      - img "雾海行者"
+      - button "驿门新路标" [pressed]:
+        - strong: 驿门新路标
+      - button "旅亭":
+        - strong: 旅亭
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "听雨旅亭" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 亭中老人
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 碗搁窗边就好。阿团这几日没怎么淋雨。下回路过，饿了就进来，不用带什么。
+          - generic: 碗搁窗边就好。阿团这几日没怎么淋雨。下回路过，饿了就进来，不用带什么。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "驿门新路标" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 听雨旅亭
+        - region "此地留下的变化":
+          - paragraph: 新路标挂在驿门，旧灯留在亭里，阿团和山雀仍在檐下歇着。
+          - paragraph: 这处歇脚地会留在这里。下次路过可以看看近况，无需再替老人办事。
+          - paragraph: 交接已毕 · 可以继续自己的行程，也可随时回来看望
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取
+- dialog "储物袋":
+  - heading "储物袋" [active] [level=2]
+  - button "关闭面板": ✕
+  - paragraph:
+    - text: 灵石 11 中品 56 下品 · 当前灵器：归元灵瓶
+  - region "容器与旧器成长":
+    - paragraph:
+      - strong: 粗制储物袋
+      - text: · 大件载荷 0 / 1
+    - paragraph: 普通补给照常收纳，不可容纳活物。大件载荷只计算未封装器髓，不是普通物资格数。
+    - generic "容器升级与旧器重铸"
+  - navigation "物品分类":
+    - button "全部" [pressed]
+    - button "装备"
+    - button "丹药"
+    - button "材料"
+  - button "灵蕴草 × 0":
+    - strong: 灵蕴草
+    - generic: × 0
+  - button "灵草 × 12" [pressed]:
+    - strong: 灵草
+    - generic: × 12
+  - button "筑基丹 × 0":
+    - strong: 筑基丹
+    - generic: × 0
+  - button "护脉丹 × 0":
+    - strong: 护脉丹
+    - generic: × 0
+  - button "玄铁料 × 0":
+    - strong: 玄铁料
+    - generic: × 0
+  - button "回春散 × 0":
+    - strong: 回春散
+    - generic: × 0
+  - button "清心丹 × 0":
+    - strong: 清心丹
+    - generic: × 0
+  - button "归元灵瓶 × 1":
+    - strong: 归元灵瓶
+    - generic: × 1
+  - generic: 材料
+  - heading "灵草" [level=3]
+  - paragraph: 用于炼丹、炼器与救治。具体耗用，动手前便写明。
+  - region "随身宝物":
+    - heading "随身宝物" [level=3]
+    - paragraph: 灵石 11 中品 56 下品 · 御器 2/9 · 归元灵瓶。容量随神识提升，每 3 点增加 1，最高22；器物入袋后需自行出战，交锋与途中不能更换。
+    - paragraph: 有效神识达到 18 后，仅驾驭一件器物可专御：伤害 +20、护体 +10。多器共享一回合行动，按各器特性配合。
+    - button "收回主器 · 归元灵瓶"
+    - status
+    - article:
+      - heading "镇岳钟" [level=4]
+      - paragraph: 中品灵器 · 防御 · 未持有
+      - paragraph: 守势减轻承伤，但反击伤害略降；精炼后护持更强。筑基行旅中，守势后正确换招可进一步减伤，连守不触发。 占用容量 2。
+      - button "委托炼制 · 28 下品灵石 / 一月"
+    - article:
+      - heading "缚风索" [level=4]
+      - paragraph: 中品灵器 · 防御 · 未持有
+      - paragraph: 反击时减轻承伤，伤害也略降；精炼后护持更强。 占用容量 2。
+      - button "委托炼制 · 28 下品灵石 / 一月"
+    - article:
+      - heading "照隙镜" [level=4]
+      - paragraph: 上品灵器 · 攻击 · 未持有
+      - paragraph: 正确辨影时增强伤害，精炼后增益更强；辨错不生效。筑基行旅中，守势或反击后正确辨影可进一步增伤，连续辨影不触发。 占用容量 4。
+      - button "委托炼制 · 4 中品 20 下品灵石 / 一月"
+  - button "前往丹药与法器准备 · 采购、委托与刻纹"

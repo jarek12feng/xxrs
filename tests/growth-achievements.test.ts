@@ -71,3 +71,11 @@ it('研习被实际剧情打断时不以命令名宣称破限成功',()=>{
  expect(r.changes.some(c=>c.label==='神识上限')).toBe(false);
  expect(actionSound(s,a,intent)).not.toBe('upgrade');
 });
+
+it('圆满通路展示新去向，不把599到600的门槛差包装为战力加一',()=>{
+ const s=fresh();s.realm=1;s.foundationJourney.won=['application'];s.foundationJourney.growth.refined=true;s.secretPact.trial='complete';
+ const a=structuredClone(s);a.foundationJourney.won.push('culmination');
+ const result=growthAchievements(s,a);
+ expect(result.changes.some(c=>c.label.includes('修行上限'))).toBe(false);
+ expect(result.unlocks).toContain('修行瓶颈已开 · 可积累至 600 修为（原上限 599）');
+});

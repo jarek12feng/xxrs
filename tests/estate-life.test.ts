@@ -59,7 +59,7 @@ it("两种制药方式消耗有别，报价一致、固定重放、存读与奖�
   expect(n.month).toBe(start.month + 5);
   expect(n.foundationJourney.growth).toEqual(start.foundationJourney.growth);
   expect(estateQuote(n, "medicine").error).toContain("下一批");
-  expect(estateRelationship(n)).toContain("认可");
+  expect(estateRelationship(n)).toContain("若想学分层封药，随时来找我");
   expect(
     dispatch(n, { type: "estateLife", action: "herbs", id: "new-claim" }),
   ).toBe(n);

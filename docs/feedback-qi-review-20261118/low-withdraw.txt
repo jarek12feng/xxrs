@@ -1,0 +1,38 @@
+- generic "当前修行年月": 修行 17 年 8 月
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "地区旅行地图":
+    - text: 听松历练 · 青石遗府·凝元内府
+    - heading "青石遗府·凝元内府 → 听松山居" [level=2]
+    - button "进入目的地"
+    - group "听松历练 · 青石遗府·凝元内府":
+      - generic: 听松历练 · 青石遗府·凝元内府
+      - generic "听松山居":
+        - generic: 听松山居
+      - generic "青石遗府·凝元内府":
+        - generic: 青石遗府·凝元内府
+      - generic: 路线示意 · 距离按行程表计算
+    - complementary:
+      - paragraph: 青石遗府·凝元内府 → 听松山居
+      - paragraph: 路程 300 里 · 沿路行走
+      - status: 正在前往目的地。
+      - button "暂停演出"
+      - button "略过行旅"
+      - button "进入听松山居"
+    - generic: Esc 返回现场 · 暂停或跳过演出不改变行程结果
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存
+- dialog "主动撤离 · 已退出交锋":
+  - generic: 此番行事 · 已自动记下
+  - heading "主动撤离 · 已退出交锋" [active] [level=2]
+  - paragraph: 撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。
+  - paragraph: 此番消耗与所留之处，都记在方才的战况里；整备之后，再定是否重返。
+  - button "知晓结果 · 继续"

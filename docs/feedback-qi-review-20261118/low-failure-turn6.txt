@@ -1,0 +1,67 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 炼气后期 · 长春诀 · 伤势 1
+    - generic "当前修为": 修为 276 / 360 · 距圆满 84
+    - generic: 余寿 66 年 9 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 17 年 3 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+    - button "听松药坪 · 再议师承"
+  - complementary "已知约期与行路":
+    - paragraph: 山外行路：药工平安归来后还有旧航图的消息，可回访药工与温蘅；可与修行穿插进行。
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "药路试行"
+    - status:
+      - generic: 退回山下，先养伤势
+      - button "跳过演出"
+    - button "青石遗府·凝元内府":
+      - strong: 青石遗府·凝元内府
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟 · 求学引荐":
+      - strong: 药坪与药窟 · 求学引荐
+    - button "许照岚与裴铸":
+      - strong: 许照岚与裴铸
+    - text: 青玄界 · 此间行旅
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 突破圆满瓶颈：准备功法、法器与补给，进入青石遗府·凝元内府取得凝元晶髓。
+      - text: 灵石 8 下品 · 灵草 1 · 伤势 1
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存
+- dialog "战败 · 暂退整备":
+  - generic: 此番行事 · 已自动记下
+  - heading "战败 · 暂退整备" [active] [level=2]
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+1"
+    - generic: 0 → 1
+  - paragraph: 巡廊石傀气势 −20。自身气势 −17。阵核暴露，阵势转急，承伤 +2。败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。
+  - paragraph: 下场交锋初始气势：60 → 55（-5）
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。
+  - button "知晓结果 · 继续"

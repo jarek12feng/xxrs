@@ -1,0 +1,5 @@
+
+> cultivation-life@0.15.0 build
+> vue-tsc --noEmit && vite build
+
+docs/remaining-task-failures-20261118/late-checkpoint.ts(1,46): error TS6133: 'Intent' is declared but its value is never read.

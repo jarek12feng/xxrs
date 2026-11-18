@@ -1,3 +1,4 @@
+import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
 import { growthAchievements } from './presentation/growth-achievements';
 import { minorAdvancement, type AdvancementPresentation } from './presentation/advancement';
 import { materialStock, materialNames } from "./economy/realm";
@@ -31,6 +32,8 @@ import { enrichReceipt } from "./journey-feedback";
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 export interface ActionReceipt {
+  completion?: TaskCompletion;
+  sceneLocal?: boolean;
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
   returnImpression?: string;
@@ -246,7 +249,7 @@ function baseActionReceipt(
     equipRelic: "灵器已装配",
     learn: "功法已习得",
     join: "拜入师门",
-    duty: "师门事务完成",
+    duty: "师门差事 · 已领差出发",
     aid: "护持已应允",
     enqueue: "修行安排已加入",
     clearQueue: "修行安排已清空",
@@ -255,6 +258,10 @@ function baseActionReceipt(
   };
   if (!ritual && !dead && labels[effective.type])
     title = labels[effective.type]!;
+  if (effective.type === "duty" && !dead && after.journey.duties > before.journey.duties)
+    title = "师门差事 · 验收完成";
+  if (effective.type === "shortLoop" && !dead && after.shortLoops.work)
+    title = !before.shortLoops.work ? "坊市短差 · 已接下，待办理" : after.pending ? "坊市短差 · 暂歇待续" : "坊市短差 · 办理中";
   if (effective.type === "workshop" && !dead)
     title = failed ? "制作中断 · 未扣材料" : "丹药与法器 · 准备完成";
   if (effective.type === "wayfaring" && !dead) title = after.pending ? "行程暂歇" : "御剑与行路";
@@ -293,7 +300,7 @@ function baseActionReceipt(
   if(effective.type === "revisit" && !dead){ title="旧地回访 · 按约补给"; growthNotes.push(after.log[0]?.text ?? ""); }
   if(effective.type === "goldenStory" && !dead){ title="外海道途 · 交谈与亲历"; growthNotes.push(after.goldenStory.last); }
   if(effective.type === "lizhao" && !dead){ title=after.lizhao.cleared&&!before.lizhao.cleared?"离照取药 · 机缘在手":"离照行旅"; growthNotes.push(after.lizhao.last); }
-  if(effective.type === "nascentSoul" && !dead){ title=after.realm>before.realm?"元婴已成":after.conclave.stage>before.conclave.stage?"金丹圆满":"凝婴道途"; growthNotes.push(after.nascentSoul.last); }
+  if(effective.type === "nascentSoul" && !dead){ title=after.realm>before.realm?"元婴已成":after.conclave.stage>before.conclave.stage?"金丹圆满":effective.action.kind==='step'&&before.nascentSoul.attempt&&!after.nascentSoul.attempt&&!after.nascentSoul.thunder.battle&&after.nascentSoul.failures>before.nascentSoul.failures?'凝婴行功失稳 · 本丹已耗':"凝婴道途"; growthNotes.push(after.nascentSoul.last); }
   if(effective.type === "conclave" && !dead){title=after.conclave.stage>before.conclave.stage?"丹元凝成 · 境界精进":after.conclave.depth>before.conclave.depth?"归潮取宝":"诸宗会谷";growthNotes.push(after.conclave.last);}
   if (effective.type === "outerSea" && !dead) {title=after.outerSea.cleared>before.outerSea.cleared?"遗迹告捷 · 机缘入手":"外海行旅";growthNotes.push(after.outerSea.last);}
   if (effective.type === "treasure" && !dead) { title = failed ? "宝物行程中断" : "宝物与拍卖会"; growthNotes.push(after.treasures.last); }
@@ -399,7 +406,7 @@ function baseActionReceipt(
                   : "丹药已收入行囊。修为满 360 后可叩关，每次必消耗一枚；失败后可依丹方补炼。"
                 : ritual === "challenge" && failed
                   ? "线索仍在。查看当前挑战提示，提升实力或寻求帮助后再来。"
-                  : "成果已稳妥记下，可以继续行事。",
+                  : "此事已了，可以继续上路或修行。",
   });
 }
 
@@ -414,6 +421,12 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   const receipt=baseActionReceipt(before,after,intent,!!battle);
   if(battle) {
     const result = mergeBattleReceipt(before,after,battle,receipt);
+    if (before.itemGrowth.golden.duel?.kind === 'claim' && after.injury > before.injury && !after.itemGrowth.golden.duel) {
+      result.next = '回药船点验行装。伤势不超过2便可再备一程，也可以先养伤。';
+    }
+    if (before.lizhao.duel?.kind === 'han' && after.lizhao.pursuit === 'defeated') {
+      result.next = '韩砺舟已收刀。走近他，决定如何处置这份雇契。';
+    }
     // A final winning exchange can also earn a milestone (for example a crown).
     // Preserve the battle outcome and costs while presenting that achievement.
     result.milestone = milestoneFeedback(before,after);
@@ -433,6 +446,25 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   if(receipt && before.qiJourney.cultivation.work && !after.qiJourney.cultivation.work){
     receipt.title=after.crafted>before.crafted?'筑基丹 · 开炉成丹':after.qiJourney.cultivation.relic&&!before.qiJourney.cultivation.relic?'遗府封纹 · 破禁成功':after.qiJourney.cultivation.middle&&!before.qiJourney.cultivation.middle?'炼气中期 · 小周天贯通':after.qiJourney.cultivation.roots>before.qiJourney.cultivation.roots?'玉髓芝已收入药匣':after.journey.duties>before.journey.duties?'师门委托 · 验收完成':'收势退回';
     receipt.spotlight=true;receipt.notes=[after.qiJourney.cultivation.last];
+    if (receipt.title === '收势退回') receipt.next='本次未领取成果；可以休整后重新尝试。';
+    if (receipt.title === '收势退回' && ['herbs','watch','copy'].includes(before.qiJourney.cultivation.work.kind) && intent.type==='qiJourney' && intent.action!=='cultivation:withdraw') {
+      receipt.title='师门差事 · 未能交付';receipt.tone='warning';receipt.next='本次没有报酬与贡献；已用年月不退，休整后可以重新领差。';
+    }
+  }
+  if(receipt && intent.type==='qiJourney' && before.qiJourney.cultivation.work && after.qiJourney.cultivation.work && ['herbs','watch','copy'].includes(after.qiJourney.cultivation.work.kind)){
+    const progressed=after.qiJourney.cultivation.work.progress>before.qiJourney.cultivation.work.progress;
+    receipt.title=progressed?'师门差事 · 办理中':'师门差事 · 判断失误';
+    receipt.tone=progressed?'neutral':'warning';receipt.notes=[after.qiJourney.cultivation.last];
+    receipt.next='差事仍未交清；看清现场再应对，也可以收手退回。';
+  }
+  if(receipt && intent.type==='shortLoop' && before.shortLoops.work && !after.shortLoops.work){
+    const def=before.shortLoops.work.def;
+    if((after.shortLoops.completed[def]??0)===(before.shortLoops.completed[def]??0)){
+      const returned=intent.action==='leave';
+      receipt.title=returned?'坊市短差 · 已交还未完活计':'坊市短差 · 失手未交成';
+      receipt.tone=returned?'neutral':'warning';receipt.notes=[after.shortLoops.last];
+      receipt.next='本次不领工钱，已用物资与年月不退；疲累保留，每过一月减1，可休整后再接。';
+    }
   }
   if(receipt && after.month>before.month && intent.type==='advance'){
     const span=after.month-before.month;
@@ -463,6 +495,20 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;
+  }
+  if (receipt && intent.type==='foundationJourney' && ['sideInvestigate','sideResolve','revisit'].includes(intent.action.kind)) receipt.sceneLocal=true;
+  if (receipt) {
+    // A milestone keeps its own climax; only task commands may claim task facts.
+    if (!receipt.milestone && !receipt.advancement && ['estateLife', 'shortLoop', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))
+      receipt.completion = taskCompletion(before, after);
+    if (receipt.completion) {
+      receipt.spotlight = true;
+      receipt.tone = 'success';
+      receipt.title = receipt.completion.title;
+      receipt.next = receipt.completion.next;
+      // The dedicated outcome is prominent; do not repeat it in the log extract.
+      receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
+    }
   }
   return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

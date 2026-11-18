@@ -1,0 +1,37 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 322 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "近岸渡劫台 · 天雷叩关":
+    - img "渡劫中的主角"
+    - text: 第1重 · 青霆洗身 · 第1合
+    - strong: 青霆压身
+    - paragraph: 青雷贴着石台下沉，护阵泄流槽逐渐亮起。
+    - text: 气势 13400 / 13400
+    - meter
+    - text: 雷势 28000
+    - meter
+    - heading "近岸渡劫台 · 天雷叩关" [level=2]
+    - region "现场操作":
+      - heading "三重天劫" [level=3]
+      - generic "查看当前修行目标"
+      - generic: 主药 0 · 辅药 0 · 化婴丹 0 · 伤势 0
+      - generic "查看接雷提示（可选）"
+      - article:
+        - button "护体承雷"
+        - generic: 削雷6700 / 承伤100 / 耗草1回气100
+        - generic: 不耗年月
+      - article:
+        - button "破开雷脉"
+        - generic: 削雷5900 / 承伤700
+        - generic: 不耗年月
+      - article:
+        - button "辨势导雷"
+        - generic: 削雷7000 / 承伤100
+        - generic: 不耗年月
+      - article:
+        - button "散功退劫"
+        - generic: 丹药已耗，伤势2
+        - generic: 不耗年月
+      - status: 身神相合，未稳的婴形引动天地雷机。你从静室踏上相连的近岸渡劫台，护持者守住外围退路；三重天劫必须亲自承受。此刻仍是金丹，正式天劫气势耗尽会陨落（同归于尽亦然）；每合出招前可主动散功退劫。渡过最后一重且保住自身气势才会真正结婴。行功留存的丹元与心神已化为额外气势。

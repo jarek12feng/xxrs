@@ -236,12 +236,12 @@ it("实际败北可静养恢复，已得成绩不丢，缺钱开战不会扣费"
   s.stones = 0;
   expect(action(s, { kind: "fight" })).toBe(s);
 });
-it("古道危机撞上开场可暂不参赛，避免提醒与恢复互相卡住", () => {
+it("古道求援不再拦截参赛，玩家仍可暂缓会期", () => {
   const s = opening();
   s.sectContest.stage = "invited";
   s.foundationJourney.heroine.expedition = true;
   s.foundationJourney.rescue = 1;
-  expect(contestError(s, { kind: "enter" })).toContain("接应");
+  expect(contestError(s, { kind: "enter" })).toBe("");
   expect(action(s, { kind: "defer" }).sectContest.stage).toBe("deferred");
 });
 it("新成绩领取前不会被离场覆盖，同成绩续届不再发奖", () => {

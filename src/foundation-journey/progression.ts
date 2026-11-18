@@ -17,7 +17,7 @@ export function foundationGoal(s: State) {
   if (s.realm >= 2 && !q.duel) return q.location === "home" ? "故地已至，可探望旧友、研习御剑，或循云壁海路返回古渡。" : "循旧路回访故人，也可经山路返回听松行前居，再赴外海。";
   if (q.duel)
     return `正在挑战${challenges[q.duel.id].name}；看清来招，也可无新增伤势撤退。`;
-  if (heroineGoal(s)) return heroineGoal(s);
+  if (q.cultivation < 400 && heroineGoal(s)) return heroineGoal(s);
   if (!s.adventure.road.surveyed)
     return "先以筑基之力走通青嶂关，在云栈旅亭留下归路。";
   if (!q.ferry) return "无名渡传来沉井旧府的消息，可争取适合筑基修行的传承。";
@@ -26,7 +26,7 @@ export function foundationGoal(s: State) {
   if (q.inheritance === "none")
     return "选择一条适合自己打法的沉井传承，然后亲手试用。";
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
-  if (!q.won.includes("application")) return "分念诀已研修，当前目标是在无名渡亲自试运沉井新法。试运只须装配这一场，过后仍可换回原主修。";
+  if (!q.won.includes("application")) return "分念诀已研修，可在无名渡试法阵中检验灵元运转。用自己熟悉的主修应对乱流；沉井传承可助力，无须为此换装。";
   if (q.ferry === 2) return "中期已可积累；准备好后挑战离渡执卫，打通三地药路。";
   if (q.ferry === 3) return "可护送渡客或破禁离渡，也可留下寻亲、查证。";
   if (q.cultivation < 200) return `再积累 ${200-q.cultivation} 点到筑基中期，前往三地择一取材。`;
@@ -35,13 +35,13 @@ export function foundationGoal(s: State) {
   if(!maleMainline(s) && q.rescue === 3)return "比较境界差距与越阶准备，再完成内层接应；晋后期需另行炼化机缘主材。";
   if (!q.growth.refined) return resourceRouteGoal(s) || foundationBlock(s);
   if (!pactTrialComplete(s.secretPact)) return "灵元已凝练，照玄旧府仍有一场检验修行的历练。药庄、雪线所得主材同样有效，无需重做古道取材。";
-  if (q.cultivation < 400) return `照玄的逆流已走通。再积累 ${400-q.cultivation} 点到后期，便能以更稳的灵元准备古道接应；出关前可先备妥护身药。`;
+  if (q.cultivation < 400) return `照玄的逆流已走通。再积累 ${400-q.cultivation} 点到后期，便可着手稳脉、贯通周天。`;
   if (!hasSteady(q)) return "可请药庄岑霁助你行功，去古道自行调息，或接应后向程砚请教稳脉。";
   if (!q.condensation && q.cultivation >= 500) return "稳脉与积累已足，当前目标是在云外古道贯通周天。可自行整备，不必继续闭关。";
   if (!q.condensation) return `稳脉已成，当前目标是贯通周天；古道试运需修行至 500（当前 ${q.cultivation}）。`;
   if (!q.won.includes("culmination")) return "到古道独自完成长风归流；已学贯流在换招时增伤减伤。";
   if (q.cultivation < 600) return `归流已通，凝丹是下一道大关。再积累 ${600-q.cultivation} 点至圆满；也可先筹备凝丹主药与灵地，出关后便有着落。`;
-  if (!q.epilogue) return "长风归流已成，行前居仍有人等你归山。凝丹的筹备可在此后继续。";
+  if (!q.epilogue) return "长风归流已成，回行前居整理行装，便可筹备凝丹。";
   return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
 }
 export function battleError(s: State, id: BattleId) {
@@ -56,7 +56,7 @@ export function battleError(s: State, id: BattleId) {
     return rankIds[q.board.wins.length] === id ? "" : "先击败本组前一位对手";
   if (id === "pactRival") return pactFightError(s);
   if (id === "application" && s.spirit?.manual !== "learned") return "先在沉井回声阵取得分念诀，并研修三月护住识海";
-  if (id === "application") return q.location === "ferry" && q.inheritance !== "none" && s.journey.main === q.inheritance ? "" : "到无名渡装配已得沉井传承，再试运新法；试运只须装配这一场";
+  if (id === "application") return q.location === "ferry" && q.inheritance !== "none" ? "" : "先在无名渡取得沉井传承，再到试法阵检验灵元运转；可沿用自己的主修";
   if (id === "steady") return q.growth.steadyStudy !== "none" && !hasSteady(q) && q.location === (q.growth.steadyStudy === "medicine" ? "estate" : "frontier") ? "" : "先在药庄备好行功疗程，或在古道研习调息记录";
   if (id === "frontier" && q.location === "frontier" && q.rescue === 2) return "";
   const route = routeForBattle(id);
@@ -67,7 +67,7 @@ export function battleError(s: State, id: BattleId) {
     return "";
   }
   if (id === "culmination")
-    return q.location === "frontier" && q.condensation && (!maleMainline(s) || q.rescue === 4)
+    return q.location === "frontier" && q.condensation
       ? ""
       : "先在古道贯通周天，再试长风归流";
   if (id === "well" && maleMainline(s) && q.heroine.purpose === "none") return "先与苏婉宁交流入井来意";

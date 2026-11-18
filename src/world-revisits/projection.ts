@@ -1,3 +1,5 @@
+import { realmPrice } from "../economy/realm";
+import { formatStones } from "../economy/stones";
 import { planOrder } from "../workshop/recipes";
 import type { State } from "../world";
 import type { ResourceAmounts } from "../economy";
@@ -109,7 +111,7 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
     return {
       title: "分药台上的旧约",
       account,
-      change: `${terms.reason}下一份定性辅药需${terms.months}月、灵石${terms.stones}、灵草${terms.herbs}。药池去路已通，验过的药理仍可沿用。`,
+      change: `${terms.reason}下一份定性辅药需${terms.months}月、灵石 ${formatStones(realmPrice(terms.stones, 2))}、灵草${terms.herbs}。药池去路已通，验过的药理仍可沿用。`,
       offers: [],
     };
   }

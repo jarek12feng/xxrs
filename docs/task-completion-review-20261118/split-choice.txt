@@ -1,0 +1,70 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 152 / 600 · 距中期 48
+    - generic: 余寿 137 年 5 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 46 年 7 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "晴川药庄":
+      - img "旧字号匾已经卸下，门边留下交接药箱，新药站的灯从路口亮起。":
+        - generic: 交接药材
+      - img "老根下已露出的育苗细渠与木签"
+      - img "雾海行者"
+      - img "阙明棠"
+      - button "新药站交接箱" [pressed]:
+        - strong: 新药站交接箱
+      - button "药案与护运":
+        - strong: 药案与护运
+      - button "晴川交易院 · 拍卖行":
+        - strong: 晴川交易院 · 拍卖行
+      - button "阙明棠":
+        - strong: 阙明棠
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "晴川药庄" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 阙明棠
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 匾卸下来了。最后一箱药还在门边，送到新站，这一页才算交清。
+          - generic: 匾卸下来了。最后一箱药还在门边，送到新站，这一页才算交清。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "新药站交接箱" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 晴川药庄
+        - region "此地留下的变化":
+          - paragraph: 旧字号匾已经卸下，门边留下交接药箱，新药站的灯从路口亮起。
+          - status:
+            - strong: 本次交接
+            - list:
+              - listitem: 灵草：12 → 18
+          - paragraph: 救急灵草已收入行囊。眼前的试种与交接仍可亲自参与。
+        - article:
+          - button "送最后一箱药到新药站 · 领取回春散 1"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存

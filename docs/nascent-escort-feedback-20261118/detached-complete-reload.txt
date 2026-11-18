@@ -1,0 +1,52 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 行
+    - text: 行远十三
+    - generic: 元婴前期 · 听松剑经 · 伤势 0
+    - generic "当前修为": 元婴初成 · 出关安顿与首次护渡
+    - generic: 余寿 689 年 7 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 294 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "元婴初成" [pressed]
+    - button "外海归路"
+  - region "古渡潮隙 · 护持测绘舟":
+    - img "你收功望向彼岸"
+    - generic "彼岸可登岸的石坪"
+    - generic: 回水湾 · 可安全停舟
+    - img "载着测杆的后舟"
+    - img "舟队已登岸设标"
+    - generic "彼岸新路标与已展开的测绘航图":
+      - text: ◆
+      - generic: 测杆已立 · 航图展开
+    - img "两名测绘队员在岸上持杆测量"
+    - status:
+      - strong: 舟队已登岸设标
+      - generic: 护渡已成，彼岸留下测绘地与通行记录。
+    - button "主潮 · 横截航道":
+      - strong: 主潮 · 横截航道
+    - button "彼岸路标与测绘地":
+      - strong: 彼岸路标与测绘地
+    - button "舟队已登岸设标":
+      - strong: 舟队已登岸设标
+    - text: 青玄界 · 此间行旅
+    - heading "古渡潮隙 · 护持测绘舟" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 测绘队已沿你护住的潮路渡过险段，彼岸的路标亮了起来。
+      - text: 舟队已登岸设标 · 通行记录已留存
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 30 · 要事5"
+- status: 存档已读取

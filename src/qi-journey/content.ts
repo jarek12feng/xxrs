@@ -104,6 +104,7 @@ export const qiRoutes = {
   },
 } as const;
 export type QiAction =
+  | import("./valley-trial").ValleyAction
   | CultivationAction
   | InitiationAction
   | QiNarrativeAction

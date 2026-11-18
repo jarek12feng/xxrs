@@ -1,0 +1,86 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 2
+    - generic "当前修为": 金丹中期 · 修为 319 / 599 · 积累丹元
+    - generic: 余寿 302 年
+  - button "开启声音"
+  - generic "当前修行年月": 修行 182 年 0 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - button "与纪闻霜交谈":
+      - img "纪闻霜候场"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "纪闻霜 · 入境考核台":
+      - strong: 纪闻霜 · 入境考核台
+    - button "会谷歇脚处" [pressed]:
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - heading "诸宗会 · 会谷石台" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "会谷歇脚处" [level=3]
+      - button "收起现场操作": ×
+      - generic: 眼前之事
+      - paragraph: 诸宗会已有 1/2 场胜绩；取得入境资格不必争夺魁首。
+      - generic: 修为 319/599 · 入境胜绩 1/2 · 秘境 0/2
+      - heading "调息与再战" [level=3]
+      - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。本场复盘：气势耗尽，未能撑过这一合。最后一合选择守势，削去气势 5200、承受 1600。守势演练：辨后接守，承伤 −500。 下次调整：她已转为短剑连势，可在近身时接剑、回气时追击；也可在霜影试探时辨影，为下一合铺垫。
+      - paragraph: 可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境所历仍在。
+      - button "查看再战条件"
+      - button "查看守势演练"
+      - button "查看潮阵推演"
+      - paragraph: 灵石 33 中品 32 下品 · 灵草 19 · 伤势 2
+      - generic "整理随身器物 · 御器 10/10 · 归元灵瓶、镇潮印"
+      - generic "安排闭关"
+      - option "短修 · 最长 1 年"
+      - option "常规闭关 · 最长 5 年" [selected]
+      - option "长关 · 最长 10 年"
+      - button "静养一月"
+      - button "劳作半年筹资"
+      - button "购置灵草 · 灵石 8"
+      - button "候至可再登台 · 最多六月"
+      - status:
+        - generic: 刚才的经过
+        - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。
+        - generic "细看经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 已自动保存
+- dialog "战败 · 暂退整备 · 诸宗会谷":
+  - generic: 此番结果 · 已保存
+  - heading "战败 · 暂退整备 · 诸宗会谷" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+2"
+    - generic: 0 → 2
+  - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。本场复盘：气势耗尽，未能撑过这一合。最后一合选择守势，削去气势 5200、承受 1600。守势演练：辨后接守，承伤 −500。 下次调整：她已转为短剑连势，可在近身时接剑、回气时追击；也可在霜影试探时辨影，为下一合铺垫。
+  - paragraph: 下场交锋初始气势：9600 → 8600（-1000）
+  - paragraph: 削去气势 5200，承受 1600。守势演练：辨后接守，承伤 −500。
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

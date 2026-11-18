@@ -1365,7 +1365,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (!validCombatScales(x as State, version)) return false;
@@ -1374,6 +1374,7 @@ function validWorldState(
   if (
     (x as { version: unknown }).version !== version ||
     (version >= 66 && !validMaterials(s.materials)) ||
+    (version < 67 && s.qiJourney?.valleyTrial != null) ||
     (version >= 61 && !validShortLoops(s.shortLoops, loopDefs, version >= 62)) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
     (version >= 59 && (!validQiCultivation(s.qiJourney?.cultivation) || !Number.isInteger(s.qiJourney.trialProgress) || s.qiJourney.trialProgress<0 || s.qiJourney.trialProgress>4)) ||
@@ -1539,7 +1540,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if(x && typeof x==='object' && 'version' in x && (x.version===65 || x.version===64 || x.version===63)){
+  if(x && typeof x==='object' && 'version' in x && (x.version===66 || x.version===65 || x.version===64 || x.version===63)){
     if(!validWorldState(x,x.version))throw new Error('旧存档损坏，原档未修改。');
     const next=repairShortLoopSave(structuredClone(x as State));
     next.version=SAVE_VERSION;

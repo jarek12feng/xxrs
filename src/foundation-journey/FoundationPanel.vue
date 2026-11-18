@@ -1,5 +1,14 @@
 <script setup lang="ts">
+import { foundationSetback } from "./setback-feedback";
+import SetbackFeedback from "./SetbackFeedback.vue";
+import { monthlyWorkIncome } from "../preparation-rates";
+import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
+import {personReply} from '../qi-journey/people';
+import { sideClosure } from './side-closure';
+import SideClosure from './SideClosure.vue';
+import { actionReceipt, type ActionReceipt } from '../action-feedback';
 import { foundationArts, foundationArtTell } from "./combat-arts";
+import SnowPracticeFeedback from "./SnowPracticeFeedback.vue";
 import SnowFieldNotes from "./SnowFieldNotes.vue";
 import { quietVisit } from "./quiet-visit";
 import QuietVisit from "./QuietVisit.vue";
@@ -29,7 +38,7 @@ import { foundationCap, foundationBlock } from "./growth-state";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import type { Move } from "../expedition/content";
-import { heroArt } from "../presentation/art";
+import { heroArt, sceneSpeakerArt } from "../presentation/art";
 import { computed, ref, watch, nextTick } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { pactView } from "../secret-pact/view";
@@ -103,7 +112,7 @@ const moveOptions = computed(() =>
   })),
 );
 const battleSnapshot = computed(()=>q.value.duel && foe.value ? {id:q.value.duel.id,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyMax:q.value.duel.maxEnemy ?? foe.value.hp,enemyName:foe.value.foe,enemyImage:foe.value.foe.endsWith('阵') ? undefined : foe.value.image,effect:q.value.duel.effect} : null);
-const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.setup, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
+const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
   m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
   m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
 ].filter(Boolean).join(' · ')})));
@@ -118,15 +127,28 @@ function fieldMove(id:string){
   if(art) act({kind:'move',move:art.move,art:art.id});
   else if(['guard','strike','discern'].includes(id))act({kind:'move',move:id as Move});
 }
-const presentation = computed(() =>
-  journeyPresentation(props.game, props.mode === "relationship"),
-);
+const setback = computed(() => props.mode === 'journey' ? foundationSetback(props.game) : undefined);
+const presentation = computed(() => {
+  const base=journeyPresentation(props.game, props.mode === "relationship");
+  return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
+});
 const scene = computed(() =>
   props.mode === "board"
     ? "/scenes/sect-arena.png"
     : props.game.secretPact.site === "zhaoxuan" ? "/art/secret-pact/zhaoxuan-chamber.webp" : props.game.secretPact.site === "brokenStele" ? "/art/world-story/foundation/broken-stele-inn.webp" : `/art/foundation-journey/${destinations[q.value.location].image}.webp`,
 );
 const active = ref("");
+const closure = computed(()=>props.mode==='journey'?sideClosure(props.game):undefined);
+const closureReceipt = ref<ActionReceipt|null>(null);
+watch(()=>props.game,(after,before)=>{
+ const c=sideClosure(after);
+ if(!c || before.foundationJourney.location!==after.foundationJourney.location){closureReceipt.value=null;return;}
+ const old=before.foundationJourney;
+ if(old.sides[c.side].outcome!==after.foundationJourney.sides[c.side].outcome || old.aftermath[c.side]!==after.foundationJourney.aftermath[c.side]) {
+  closureReceipt.value=actionReceipt(before,after,{type:'foundationJourney',action:c.done?{kind:'revisit',side:c.side}:{kind:'sideResolve',side:c.side,outcome:c.outcome}});
+  active.value='closure';
+ }
+});
 const quietOpen = ref(false);
 const quietAvailable = computed(() => props.mode === "journey" && !!quietVisit(props.game));
 const quietEntry = ref<HTMLButtonElement>();
@@ -159,7 +181,11 @@ const storyReceipt = ref('');
 watch(active, () => { storyReceipt.value = ''; });
 watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyReceipt.value = value; });
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
+const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
 const hotspots = computed(() => [
+  ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
+  ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
+    actor:closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
@@ -202,7 +228,7 @@ const selectedOptions = computed(() =>
   props.mode === "board"
     ? []
     : options.value.filter(
-        (option) => foundationActionObject(option.action) === active.value,
+        (option) => active.value==='closure' ? option.action.kind==='revisit' : foundationActionObject(option.action) === active.value,
       ),
 );
 const mapOpen=ref(false),mapDestination=ref<import('../wayfaring/routes').TravelDestination>('ferry');
@@ -248,7 +274,7 @@ function act(action: JourneyAction) {
       </button>
       <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
-    <NarrativeStage
+    <NarrativeStage compact-inspector
       v-else
       :image="mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
       :title="
@@ -265,7 +291,7 @@ function act(action: JourneyAction) {
       <template #world>
         <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
         <CombatField :snapshot="battleSnapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
-        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})" />
+        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #result><SnowPracticeFeedback :game="game" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>
@@ -308,6 +334,8 @@ function act(action: JourneyAction) {
         :game="game"
         :result="combatFeedback"
       />
+      <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
+      <QiPeoplePanel v-if="oldFriends && active==='old-friends' && !q.duel" :game="game" :busy="busy" inline-tools @act="emit('act',$event)" />
       <section v-if="storyObject && !q.duel" :aria-label="storyObject.label">
         <h3>{{ storyObject.label }}</h3>
         <p>{{ storyObject.body }}</p>
@@ -391,7 +419,7 @@ function act(action: JourneyAction) {
           :disabled="busy"
           @click="emit('act', { type: 'advance', activity: 'work', months: 1 })"
         >
-          劳作一月 · 灵石 +5
+          劳作一月 · 灵石 +{{ monthlyWorkIncome(game) }}
         </button>
       </aside>
       <article
@@ -582,6 +610,34 @@ function act(action: JourneyAction) {
             }}。闭关与现实离线不会损害关系。
           </p></template
         >
+        <SideClosure v-if="active==='closure' && closure" :closure="closure" :receipt="closureReceipt" />
+        <div class="foundation-options">
+          <article
+            v-for="option in selectedOptions"
+            :key="JSON.stringify(option.action)"
+          >
+            <p v-if="option.action.kind === 'battle'">
+              {{
+                foundationBattleReadiness(game, option.action.battle)
+                  .description
+              }}
+              <span v-if="foundationBattleReadiness(game, option.action.battle).cooperation">{{ foundationBattleReadiness(game, option.action.battle).cooperationNote }}</span>
+            </p>
+              <small v-if="option.cost" class="action-cost">{{ option.cost }}</small>
+            <button
+              :disabled="busy || !!option.error"
+              @click="act(option.action)"
+            >
+              {{ option.label }}</button
+            >
+              <small v-if="option.error" class="action-risk">{{ option.error }}</small>
+              <details v-if="option.action.kind === 'battle'" class="action-details">
+                <summary>收益与协作说明</summary>
+                <p v-if="option.reward">{{ option.reward }}</p>
+                <p v-if="!foundationBattleReadiness(game, option.action.battle).cooperation">{{ foundationBattleReadiness(game, option.action.battle).cooperationNote }}</p>
+              </details>
+          </article>
+        </div>
         <JourneyResult
           v-if="
             active === 'encounter' &&
@@ -594,29 +650,6 @@ function act(action: JourneyAction) {
           "
           :text="q.last"
         />
-        <div class="foundation-options">
-          <article
-            v-for="option in selectedOptions"
-            :key="JSON.stringify(option.action)"
-          >
-            <p v-if="option.action.kind === 'battle'">
-              {{
-                foundationBattleReadiness(game, option.action.battle)
-                  .description
-              }}
-              {{
-                foundationBattleReadiness(game, option.action.battle)
-                  .cooperationNote
-              }}
-            </p>
-            <button
-              :disabled="busy || !!option.error"
-              @click="act(option.action)"
-            >
-              {{ option.label }}</button
-            ><small v-if="option.error">{{ option.error }}</small>
-          </article>
-        </div>
       </template>
       <template v-if="active === 'prepare' && mode !== 'journey' && !q.duel"
         ><button :disabled="busy" @click="emit('equipment')">
@@ -684,6 +717,10 @@ function act(action: JourneyAction) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
 }
+.action-cost { color: #f2dfac; }
+.action-risk { color: #ffd0a2; }
+.action-details { font-size: 13px; }
+.action-details summary { cursor: pointer; }
 .foundation-options article {
   display: grid;
   gap: 4px;

@@ -1,0 +1,31 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 17 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "青石遗府·凝元内府":
+    - img "药路试行"
+    - generic: 药路试行
+    - img "巡廊石傀"
+    - generic: 巡廊石傀
+    - region "战场招式与来势":
+      - generic: 你的气势 64 / 84
+      - generic: 第 3 合
+      - generic: 巡廊石傀 63 / 112
+      - paragraph: 来势 · 石臂抬起，廊顶落尘。
+      - generic "查看本合推演（可选）"
+      - generic "招式分类":
+        - button "基础攻守" [pressed]
+        - button "功法与御器 · 2"
+      - button "守势化劲 收势护身，为下一合反击蓄势。 耗草 1":
+        - strong: 守势化劲
+        - generic: 收势护身，为下一合反击蓄势。 耗草 1
+      - button "破绽反击 抢攻破绽，护身较弱。 耗草 0":
+        - strong: 破绽反击
+        - generic: 抢攻破绽，护身较弱。 耗草 0
+      - button "凝神辨影 辨认虚实，为后续应对探路。 耗草 0":
+        - strong: 凝神辨影
+        - generic: 辨认虚实，为后续应对探路。 耗草 0
+      - button "撤回山下 · 已用补给不退"
+    - generic "敌情与应对"
+    - heading "青石遗府·凝元内府" [level=2]

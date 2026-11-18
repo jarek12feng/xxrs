@@ -72,6 +72,8 @@ export const aftermathScenes: Record<
 };
 export function aftermathScene(s: State, side: Side) {
   const scene = aftermathScenes[side][s.foundationJourney.sides[side].outcome];
+  if (side === "inn" && scene && !s.injury)
+    return { ...scene, label: scene.label.replace("伤势 −1", "无伤亦可歇脚") };
   // Snow receipts quote battle bonuses; estate receipts quote resources, which
   // must keep their original amounts.
   return side === "snow" && scene
@@ -82,6 +84,7 @@ export function revisit(s: State, side: Side) {
   const q = s.foundationJourney;
   q.aftermath[side] = true;
   q.last = aftermathScene(s, side)!.result;
+  if (side === "inn" && !s.injury) q.last = q.last.replace("伤势 −1", "你本无伤，身上渐渐暖和起来");
   if (side === "estate") {
     if (q.sides.estate.outcome === "heir") s.stones += 8;
     if (q.sides.estate.outcome === "shared") s.herbs += 4;
@@ -108,7 +111,7 @@ export function chapterEnding(s: State) {
       ? "山门榜前有人认出本届魁首，侧身为你让路。"
       : "听松山门仍有新弟子在练剑，你从他们身旁走过，想起自己初来时的脚步。",
     ...(s.secretPact.stage === "resolved" ? [s.secretPact.settled ? "照玄府的旧怨已了。那封止争的回信，你仍收在行囊底。" : s.secretPact.aggressor === "player" ? "归来的名帖里没有叶照。照玄府先伸手夺简的那一刻，你也失去了一位同道。" : s.secretPact.aggressor === "rival" ? "叶照寄来一张新路图，避开了贺崇常走的渡口。照玄府的争执尚未了结。" : ["exchange","yield"].includes(s.secretPact.outcome) ? "贺崇托人报了平安，叶照寄来照玄府的阵图抄本。那场分取没有散掉这段交情。" : "照玄府的机缘留给了别人，你仍记得自己为何离开。"] : []),
-    sharedRouteRecall(s),
+    ...(!["away", "missing", "shelter"].includes(q.whereabouts) ? [sharedRouteRecall(s)] : []),
     homeCouncil(s),
     "你将行囊放回窗下。山中暮钟响起，明日再续修行。",
   ];

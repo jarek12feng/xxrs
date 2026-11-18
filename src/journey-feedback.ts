@@ -375,7 +375,7 @@ export function enrichReceipt(
     r.title =
       after.social.bonded && !before.social.bonded
         ? "两心相许 · 心意有了回应"
-        : "话音落下，对方回应了你";
+        : `${who.name} · ${{ meet: "初次相识", walk: "共勘旧路", night: "灯下谈心", watch: "赛后相叙", pledge: "心意相谈", background: "身世相叙" }[before.social.scene.kind]}`;
     r.next = relationshipGoal(after);
     r.unlocks.push(
       ...after.social.memories

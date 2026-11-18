@@ -1,0 +1,25 @@
+import {expect,it} from 'vitest';
+import {dispatch,type Intent} from '../src/core';
+import {qiFailureCheckpoint} from '../docs/feedback-qi-review-20261118/checkpoint';
+import {qiReturnFeedback} from '../src/qi-journey/return-feedback';
+import {peopleSceneReply} from '../src/qi-journey/people';
+it('明确败退记录产生现场回应，养伤补给后更新指引，重新入场不复述旧失败',()=>{
+ let s=qiFailureCheckpoint(),id=0;
+ const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`return-${id++}`});expect(n).not.toBe(s);s=n;};
+ expect(qiReturnFeedback(s)).toBeNull();
+ while(s.qiJourney.duel)act({type:'qiJourney',action:'strike'});
+ const reply=qiReturnFeedback(s)!;expect(reply.kind).toBe('loss');expect(reply.guidance).toContain('还差灵石2、还差灵草3');expect(reply.guidance).toContain('连同入山费用还差灵石10');
+ expect(peopleSceneReply(s).speechTurns.join('')).toContain('眼下伤势1');
+ expect(qiReturnFeedback(JSON.parse(JSON.stringify(s)))).toEqual(reply);
+ act({type:'advance',activity:'rest',months:1});expect(peopleSceneReply(s).speechTurns.join('')).toContain('伤已经平复');
+ while(s.stones<18)act({type:'advance',activity:'work',months:3});
+ expect(qiReturnFeedback(s)?.guidance).toContain('现有灵石够购药并再次入山');
+ expect(qiReturnFeedback(s)?.guidance).not.toContain('劳作');
+ act({type:'supplies'});
+ expect(qiReturnFeedback(s)?.guidance).toContain('入山所需已备齐');
+ act({type:'qiJourney',action:'enter:medicine'});expect(qiReturnFeedback(s)).toBeNull();
+ act({type:'qiJourney',action:'withdraw'});expect(qiReturnFeedback(s)?.kind).toBe('withdraw');
+ expect(peopleSceneReply(s).speechTurns.join('')).toContain('这趟没有新增伤势');
+ expect(peopleSceneReply(s).speechTurns.join('')).not.toContain('眼下伤势1');
+ const old={...s,log:[]};expect(qiReturnFeedback(old)).toBeNull();
+});

@@ -445,8 +445,7 @@ function validGrowthProgress(s: State) {
   if (
     maleMainline(s) &&
     ((q.ferry > 0 && h.meeting === "none") ||
-      (q.won.includes("well") && h.purpose === "none") ||
-      (q.won.includes("culmination") && q.rescue !== 4))
+      (q.won.includes("well") && h.purpose === "none"))
   )
     return false;
   if (

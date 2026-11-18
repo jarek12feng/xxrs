@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EventChoices from './scene2d/EventChoices.vue';
+import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
 import { useDialoguePreferences } from './presentation/dialogue/preferences';
@@ -65,7 +67,6 @@ import LifeReview from "./LifeReview.vue";
 import DeathScene from "./mortality/DeathScene.vue";
 import { automaticPause, type PauseReason } from "./cultivation-feedback";
 import { journeyHorizon } from "./world-ambition";
-import { sisterNote } from "./foundation-journey/narrative";
 import { openingGuide } from "./opening-guide";
 import { expeditionGoal } from "./expedition/progression";
 import { createSoundscape, soundSettings, type SoundMood } from "./audio";
@@ -148,7 +149,6 @@ import {
   activeEventId,
   companion,
   refineCost,
-  growthGoals,
   type Aptitude,
   createGame,
   dispatch,
@@ -176,7 +176,6 @@ import { adventureScenes, adventureGoal } from "./adventure";
 import { roadScenes, roadGoal } from "./road";
 import { mistScenes, mistGoal } from "./mist";
 import SceneBackdrop from "./SceneBackdrop.vue";
-import ItemArt from "./presentation/ItemArt.vue";
 import PracticeStage from "./PracticeStage.vue";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, type RetreatTimeline } from "./presentation/retreat/timeline";
@@ -678,7 +677,7 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = scenePractice || delayedNascent || journeyPresented ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    receipt.value = scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     receiptExpanded.value =
@@ -1710,43 +1709,7 @@ onUnmounted(() => {
           @travel="travelFromMap"
           @resume-story="resumeStory"
         />
-        <template v-else-if="dialog === 'journal' && game"
-          ><h3>当前目标</h3>
-          <p>{{ currentGoal }}</p>
-          <h3>我的成长</h3>
-          <ul>
-            <li v-for="goal in growthGoals(game)" :key="goal">{{ goal }}</li>
-          </ul>
-          <button @click="dialog = 'skills'">功法研修</button
-          ><button @click="dialog = 'inventory'">装备与丹药</button>
-          <h3>人物消息与线索</h3>
-          <ul>
-            <li v-if="sisterNote(game)">{{ sisterNote(game) }}</li>
-            <li v-if="game.journey.maps.sea < 3">
-              <ItemArt id="letter" :size="48" />
-              陆迟家书：可选寻亲，可在地图的「道友寻亲」继续。
-            </li>
-            <li v-else>陆迟家书已送达；父亲仍在守引航阵，尚未团聚。</li>
-          </ul>
-          <h3>与陆迟的约定</h3>
-          <p>
-            {{
-              game.story.stage === "resolved"
-                ? "这场青石之约已有结局。"
-                : "第三十六个月，回渡口见陆迟。"
-            }}
-          </p>
-          <button @click="dialog = 'npc'">查看陆迟往事</button>
-          <h3>行路记录</h3>
-          <article
-            v-for="(entry, i) in game.log"
-            :key="i"
-            class="journal-entry"
-          >
-            <small>第 {{ entry.month }} 月</small>
-            <p>{{ entry.text }}</p>
-          </article></template
-        >
+        <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @open="dialog = $event" />
         <SavePanel
           v-else-if="dialog === 'saves'"
           :game="game"
@@ -1881,23 +1844,7 @@ onUnmounted(() => {
           :speaker="currentEventSpeech?.speaker"
           :speech-turns="currentEventSpeech?.lines"
         >
-          <button
-            v-for="o in event.options"
-            :key="o.id"
-            class="choice"
-            :disabled="ui.busy || !!o.disabled"
-            @click="
-              act({
-                type: 'choose',
-                instanceId: activeEventId(game),
-                option: o.id,
-              })
-            "
-          >
-            <span
-              >{{ o.label }}<small>{{ o.disabled || o.hint }}</small></span
-            ><WoodenArrow />
-          </button>
+          <EventChoices :options="event.options" :busy="ui.busy" @choose="act({ type: 'choose', instanceId: activeEventId(game), option: $event })" />
         </EventScene></template
       >
       <template v-else-if="game?.status === 'legacy'"
@@ -1984,7 +1931,7 @@ onUnmounted(() => {
           heading-id="modal-title"
           compact
         />
-        <section class="scene-controls" aria-label="突破操作区">
+        <section class="scene-controls breakthrough-controls" aria-label="突破操作区">
           <h3 class="controls-heading">确认丹药与突破风险</h3>
           <p v-if="game.expedition.accepted && game.expedition.cleared === 2">
             {{ expeditionGoal(game) }}
@@ -1996,22 +1943,25 @@ onUnmounted(() => {
           <p class="muted">
             当前准备的基础把握；三段行功零紊乱保留当前把握，强推留下的紊乱会降低最终成功率。
           </p>
-          <div class="break-details">
+          <details><summary>查看把握来源</summary><div class="break-details">
             <span v-for="p in details?.parts" :key="p.label"
-              >{{ p.label }} {{ p.value > 0 ? "+" : "" }}{{ p.value }}%　</span
+              >{{ p.label }} {{ p.value > 0 ? "+" : "" }}{{ p.value }}%</span
             >
           </div>
+          </details>
           <p class="pill-option">
             筑基必需一枚筑基丹（持有
             {{ game.pills }} 枚）。成败皆会耗去一枚；此处所书的把握已计入丹药之力。
           </p>
+          <details><summary>查看筑基筹备与补丹</summary>
           <FoundationJourney
             :game="game"
             :busy="ui.busy || ui.running"
             @command="foundationCommand"
           />
+          </details>
           <PreparationValues :game="game" :pill="true" />
-          <GrowthPreview :game="game" :request="{ kind: 'break' }" />
+          <GrowthPreview :game="game" :request="{ kind: 'break' }" compact />
           <p class="warning-text">
             本次突破耗时一月，剩余寿元
             {{
@@ -2094,3 +2044,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>.relic-seal-entry{min-height:60vh;background:linear-gradient(#12271ecc,#12271ecc),url(/art/qi-progression/qingshi-inner-platform.webp) center/cover;padding:8vh 10vw;color:#f4ead3}.relic-seal-entry p{max-width:650px;line-height:1.8}.relic-seal-entry button{padding:14px;margin:10px}</style>
+
+<style scoped>
+.breakthrough-controls .break-details{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.breakthrough-controls .break-details span{white-space:nowrap}.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
+</style>

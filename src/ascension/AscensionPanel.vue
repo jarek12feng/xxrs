@@ -32,11 +32,11 @@ const send=(action:AscensionAction)=>emit('act',{type:'ascension',action});
       <h2 tabindex="-1">{{ game.realm ? '凝丹' : '筑基' }} · {{ phaseName(game.realm,game.ascension.step) ?? '行功已稳，最后叩关' }}</h2>
       <p>行功 {{ Math.min(3,game.ascension.step+1) }}/3 · 灵草 {{ game.herbs }} · 灵流紊乱 {{ game.ascension.strain }}</p>
       <p>神识、根基与主修可助你稳住灵流。最终服丹消耗一枚丹药及{{ game.realm ? '六个月' : '一个月' }}；行功期间仍会受到寿元与约期影响。</p>
-      <ol><li v-for="line in game.ascension.history" :key="line">{{ line }}</li></ol>
+      <details v-if="game.ascension.history.length"><summary>回看本次行功经过</summary><ol><li v-for="line in game.ascension.history" :key="line">{{ line }}</li></ol></details>
       <template v-if="game.ascension.step < 3">
-        <div v-for="option in options" :key="option.id">
+        <div v-for="option in options" :key="option.id" class="ritual-option">
           <button :disabled="busy || !!option.error" @click="send(option.id)">{{ option.label }}</button>
-          <p>{{ option.detail }} <span v-if="option.error">{{ option.error }}</span></p>
+          <div><p>{{ option.detail }}</p><p v-if="option.error" class="option-error">{{ option.error }}</p></div>
         </div>
       </template>
       <template v-else>
@@ -55,4 +55,8 @@ p,li{line-height:1.7}button{padding:10px 16px;background:#304e40;color:#fff0cf;b
 
 <style scoped>
 .ritual-controls{padding:24px;overflow:auto;max-height:88dvh}.ritual-world{position:relative;min-height:520px;overflow:hidden;background:linear-gradient(0deg,#102c24aa,#102c2420),url('/art/foundation-growth/meridian-retreat.webp') center/cover}.ritual-world img{position:absolute;width:52%;height:55%;object-fit:contain;left:24%;bottom:12%;filter:drop-shadow(0 0 16px #bce7c4aa)}.meridians{position:absolute;inset:23% 12% 18%;border:2px solid #c4eac7aa;border-radius:50%;box-shadow:inset 0 0 45px #9ee8bd66,0 0 35px #9ee8bd55;transition:transform .8s,box-shadow .8s}.core-light{position:absolute;left:45%;top:58%;width:10%;aspect-ratio:1;border-radius:50%;background:#e9e3ac;filter:blur(10px);opacity:.2;transition:opacity .8s}.phase-caption{position:absolute;bottom:5%;left:8%;right:8%;text-align:center;background:#102c24d9;padding:10px;color:#fff0cf}[data-phase="1"] .meridians{transform:scale(.85)}[data-phase="2"] .meridians,[data-phase="3"] .meridians{transform:scale(.65);box-shadow:0 0 70px #eadd9eaa}[data-phase="2"] .core-light,[data-phase="3"] .core-light{opacity:.9}.unstable .meridians{border-color:#e8aa76;box-shadow:0 0 35px #df8b5266}@media(max-width:760px){section{grid-template-columns:1fr;overflow:auto}.ritual-world{min-height:220px}.ritual-controls{max-height:none}.ritual-world img{height:75%;bottom:15%}}@media(prefers-reduced-motion:reduce){.meridians,.core-light{transition:none}}
+</style>
+
+<style scoped>
+.ritual-option{display:grid;grid-template-columns:10em minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #bba36b44;padding:12px 0}.ritual-option button{width:100%;white-space:nowrap;padding:10px 8px}.ritual-option p{margin:0;line-height:1.6}.option-error{color:#efc38e}.ritual-controls>button{margin:12px 8px 0 0;max-width:100%;line-height:1.5}@media(max-width:480px){.ritual-option{grid-template-columns:1fr}.ritual-option button{width:auto;justify-self:start}}
 </style>

@@ -89,7 +89,7 @@ it("preparation is read-only until confirmed and refreshes the chosen budget aft
     intents.push(c);state.value=dispatch(state.value,{...c,id:`plan-${intents.length}`});
   }})});
   app.mount(document.body.appendChild(document.createElement('div')));await flush();
-  const card=[...document.querySelectorAll('article.workshop-card')].find(x=>x.querySelector('h4')?.textContent?.includes('回春散'))!;
+  const card=[...document.querySelectorAll('details.workshop-card')].find(x=>x.querySelector('summary')?.textContent?.includes('回春散'))!;
   const buy=[...card.querySelectorAll('.workshop-options > div')].find(x=>x.textContent?.includes('购买成品'))!;
   [...buy.querySelectorAll('button')].find(b=>b.textContent?.includes('查看筹备'))!.click();await flush();
   expect(intents).toHaveLength(0);
@@ -101,7 +101,7 @@ it("preparation is read-only until confirmed and refreshes the chosen budget aft
   expect(plan().textContent).toContain('灵石 0');
   [...plan().querySelectorAll('button')].find(b=>b.textContent?.includes('按所选方案'))!.click();await flush();
   expect(state.value.growth.medicines.healing).toBe(1);
-  expect(plan().textContent).toContain('本次筹备已完成');
+  expect(plan().textContent).toContain('本批已完成');
   expect(plan().textContent).not.toContain('劳作筹灵石');
 });
 it('retains a selected preparation across an event overlay unmount',async()=>{
@@ -127,5 +127,5 @@ it('shows higher-realm batch output before crafting and displays the exact inven
  const before=state.value.growth.medicines.healing;
  button.click();await flush();
  expect(state.value.growth.medicines.healing).toBe(before+2);
- expect(document.body.textContent).toContain(`回春散 ${before+2}`);
+ expect(document.querySelector("details.workshop-card summary")?.textContent).toContain(`现有 ${before+2} 份`);
 });

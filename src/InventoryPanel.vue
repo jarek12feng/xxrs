@@ -90,7 +90,7 @@ const items = computed(() => [
 const visible = computed(() =>
   items.value.filter(
     (i) => category.value === "全部" || i.category === category.value,
-  ),
+  ).sort((a, b) => Number(b.count > 0) - Number(a.count > 0)),
 );
 const item = computed(
   () => visible.value.find((i) => i.id === selected.value) || visible.value[0],
@@ -128,17 +128,17 @@ const craft = computed(() =>
       game.journey.equipped ? relics[game.journey.equipped].name : "未装备"
     }}
   </p>
-  <ItemGrowthPanel :game="game" :busy="busy" @act="emit('act',$event)" />
+  <details class="storage-tools"><summary>容器载荷与旧器重铸</summary><ItemGrowthPanel :game="game" :busy="busy" @act="emit('act',$event)" /></details>
   <nav class="panel-tabs" aria-label="物品分类">
     <button
-      v-for="tab in ['全部', '装备', '丹药', '材料']"
+      v-for="tab in ['全部', '装备', '丹药', '材料', '法宝']"
       :aria-pressed="category === tab"
       @click="category = tab"
     >
       {{ tab }}
     </button>
   </nav>
-  <div class="inventory-layout">
+  <div v-if="category !== '法宝'" class="inventory-layout">
 
     <div class="item-grid">
       <button
@@ -209,6 +209,7 @@ const craft = computed(() =>
           :game="game"
           :request="{ kind: 'healing' }"
         />
+        <details class="medicine-crafting"><summary>补炼{{ item.name }} · 查看丹方与成本</summary>
         <p>
           丹方：{{ craft?.cost }}，需心得 {{ craft?.study }}，炼制耗时
           {{ craft?.months }}
@@ -220,9 +221,9 @@ const craft = computed(() =>
         >
           炼制{{ item.name }}
         </button>
-        <small>{{ craft?.error }}</small>
+        <small>{{ craft?.error }}</small></details>
         <p v-if="dosage && !dosage.error">
-          本次神识 {{ game.sense }} → {{ game.sense + dosage.sense }}；御器容量
+          本次服药后，神识 {{ game.sense }} → {{ game.sense + dosage.sense }}；御器容量
           {{ controlCapacity(game.sense) }} →
           {{ controlCapacity(game.sense + dosage.sense) }}。
           <template
@@ -259,6 +260,6 @@ const craft = computed(() =>
       </p>
     </section>
   </div>
-  <TreasurePanel :game="game" :busy="busy" @act="emit('act', $event)" />
+  <TreasurePanel v-if="category === '法宝'" :game="game" :busy="busy" @act="emit('act', $event)" />
   <button @click="emit('forge')">前往丹药与法器准备 · 采购、委托与刻纹</button>
 </template>

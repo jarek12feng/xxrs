@@ -1,3 +1,4 @@
+import { shortLoopQuote } from "./rules";
 import type { State } from "../world";
 import { loopDef, loopDefs, loopPlaces } from "./content";
 import {
@@ -23,6 +24,7 @@ export function shortLoopView(s: State) {
           prompt: step.prompt,
           options: step.options.map((o) => ({
             id: o.id,
+            error: shortLoopQuote(s, `step:${o.id}`).error,
             label: o.label,
             hint: o.hint,
             months: o.months,
@@ -44,8 +46,10 @@ export function shortLoopView(s: State) {
         title: d.title,
         brief: d.brief,
         use: d.use,
-        locked: d.requires && !d.requires(s) ? (d.locked ?? "") : "",
+        locked: shortLoopQuote(s, `accept:${d.id}`).error,
         months: d.acceptMonths,
+        durationMin: d.acceptMonths + d.steps.reduce((n, step) => n + Math.min(...step.options.map(o => o.months)), 0),
+        durationMax: d.acceptMonths + d.steps.reduce((n, step) => n + Math.max(...step.options.map(o => o.months)), 0),
         cost: d.acceptCost ?? {},
         reward: d.reward,
         bonus: d.bonus ?? {},
@@ -53,6 +57,7 @@ export function shortLoopView(s: State) {
         failedAt: d.failedAt,
         availableAt: s.shortLoops.availableAt[d.id] ?? 0,
         done: s.shortLoops.completed[d.id] ?? 0,
+        doneText: d.done,
       })),
     active,
     // A save or content change may leave work pointing at a step that no longer

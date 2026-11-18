@@ -1,0 +1,80 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 265 年 7 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 218 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照旧丹室":
+    - img "雾海行者"
+    - button "分药槽与旧丹炉" [active] [pressed]:
+      - strong: 分药槽与旧丹炉
+    - button "归港航路":
+      - strong: 归港航路
+    - heading "离照旧丹室" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "分药槽与旧丹炉" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 定性辅药 2 份 · 丹方待验证
+      - region "试炉观察":
+        - status:
+          - strong: 潮息尚存 · 药液可调
+          - paragraph: 收药须药性分离达到两层，且潮息与行炉负担合计不超过两层。失稳不会抹去已分药性。
+          - generic "炉况":
+            - text: 潮息 2/2
+            - meter
+            - text: 分药 0/2
+            - meter
+            - text: 行炉负担 1/2
+            - meter
+          - generic "查看试炉提示（可选）"
+          - generic: 观察不耗时，可留炉回港。缓炼两月，其他行炉操作各一月；弃炉不耗月。操作后的炉况立时可见。行炉负担仅属本炉，不损伤识海。封存辅药不动用。
+      - button "分槽缓炼"
+      - generic: 排尽潮息并分药 · 2月 · 潮息0 / 分药2 / 负担0
+      - generic: 2月
+      - button "分念辨性"
+      - generic: 留住两股药息 · 1月 · 潮息1 / 分药2 / 负担2
+      - generic: 1月
+      - button "收念守温"
+      - generic: 保留药性、消退负担 · 1月 · 潮息2 / 分药0 / 负担0
+      - generic: 1月
+      - button "添灵草滤潮"
+      - generic: 耗灵草4 · 1月 · 潮息0 / 分药0 / 负担0
+      - generic: 1月 · 灵草 4
+      - button "御镇潮印"
+      - generic: 压住潮息 · 1月 · 潮息0 / 分药0 / 负担1
+      - generic: 1月
+      - button "合槽收药"
+      - generic: 1月 · 潮息2 / 分药0 / 负担2 · 将失稳，药性保留
+      - generic: 1月
+      - button "收火弃试液"
+      - generic: 封存辅药保留
+      - generic: 不耗年月
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 已自动保存
+- status:
+  - generic: 此番结果 · 已保存
+  - heading "离照行旅" [level=2]
+  - paragraph: 旧丹室残留分药槽与试药炉。单有灵髓会聚而不凝，可用普通灵草试炉，选择分槽缓炼或分念辨性，按炉况调整后收药。
+  - button "查看详情"
+  - button "收起行动回执": 收起

@@ -1,0 +1,93 @@
+import { writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createGame } from '../src/core';
+import { foundationStep } from '../tools/foundation-playthrough';
+import { dispatch, validState, migrateSave, type State } from '../src/core';
+import { qiPreview, qiEnemy } from '../src/qi-journey/rules';
+import { valleyActionError } from '../src/qi-journey/valley-trial';
+import type { QiAction } from '../src/qi-journey/content';
+let cached: State | undefined;
+function ready() {
+  if (!cached) {
+    let s=createGame('辨泉','sword',42);
+    for(let i=0;i<600;i++) {
+      const intent=foundationStep(s,true,'medicine');
+      s=dispatch(s,{...intent,id:`earn-${i}`});
+      if(s.qiJourney.valleyTrial) { cached=s; break; }
+    }
+    if(!cached) throw Error('Could not reach second valley');
+  }
+  if(process.env.AGENCY_REVIEW) writeFileSync('docs/agency-review-20261118/valley-start.json',JSON.stringify(cached,null,2));
+  return structuredClone(cached);
+}
+const act = (s: State, action: QiAction) => dispatch(s, {type:'qiJourney', action, id:`${s.seen.length}-${action}`});
+it.each(['water','lure','fight'] as const)('second valley permits %s with actual costs and deterministic save resume', route => {
+  function play() {
+    let s = ready();
+    expect(validState(s)).toBe(true);
+    const before = structuredClone(s);
+    if (route !== 'fight') {
+      s = act(s, 'valley:observe');
+      expect(s.qiJourney.duel!.enemy).toBe(before.qiJourney.duel!.enemy);
+      expect(s.qiJourney.duel!.hp).toBe(before.qiJourney.duel!.hp - 6);
+      expect(act(s,'valley:harvest')).toBe(s);
+      s = migrateSave(JSON.parse(JSON.stringify(s)));
+      if (route === 'water') { s = act(s,'valley:observe'); s = act(s,'guard'); }
+      else s = act(s,'valley:lure');
+      expect(valleyActionError(s,'valley:harvest')).toBe('');
+      const beforeHarvest = s.herbs;
+      s = act(s,'valley:harvest');
+      expect(s.herbs).toBe(beforeHarvest + 4);
+      if(route === 'lure') expect(s.herbs).toBe(before.herbs + 2);
+    } else {
+      while(s.qiJourney.duel) {
+        const moves = ['guard','discern','strike'] as const;
+        const move = moves.find(m => qiPreview(s,m)!.damage >= s.qiJourney.duel!.enemy) ?? qiEnemy(s)!.pattern[s.qiJourney.duel.turn % qiEnemy(s)!.pattern.length]!;
+        s = act(s,move);
+      }
+    }
+    expect(s.qiJourney.preparations[1]!.medicine).toBe(3);
+    expect(s.qiJourney.valleyTrial).toBeNull();
+    expect(validState(s)).toBe(true);
+    expect(act(s,'prep:medicine:trial')).toBe(s);
+    expect(s.month).toBe(before.month);
+    return s;
+  }
+  expect(play()).toEqual(play());
+});
+it('fieldwork respects funds, mortality, retreat, event lock and retry without repeating preparation', () => {
+  let s=act(ready(),'valley:observe');
+  s.herbs=1; expect(act(s,'valley:lure')).toBe(s);
+  const fragile=structuredClone(s); fragile.qiJourney.duel!.hp=1;
+  const lost=act(fragile,'valley:observe');
+  expect(lost.injury).toBe(fragile.injury+1);expect(lost.qiJourney.valleyTrial).toBeNull();
+  expect(lost.qiJourney.preparations[1]!.medicine).toBe(2);expect(validState(lost)).toBe(true);
+  const out=act(s,'withdraw');expect(out.qiJourney.valleyTrial).toBeNull();
+  expect(act(out,'prep:medicine:trial').qiJourney.valleyTrial).toEqual({observed:0,lured:false});
+  s.status='dead';expect(act(s,'valley:observe')).toBe(s);
+});
+it('v66 active trial keeps its old counter and battle, completed routes gain no invented experience', () => {
+  const old=ready();delete old.qiJourney.valleyTrial;
+  const legacy={...old,version:66};
+  const next=migrateSave(legacy);
+  expect(next.version).toBe(67);expect(next.qiJourney).toEqual(old.qiJourney);
+  expect(next.herbs).toBe(old.herbs);expect(legacy.version).toBe(66);
+  expect(act(next,'valley:observe')).toBe(next);
+  const continued=act(next,'discern');expect(continued.qiJourney.trialProgress).toBe(1);
+  for(const malformed of [{observed:3,lured:false},{observed:0,lured:true},{observed:1,lured:'yes'}]) {
+    expect(validState({...old,qiJourney:{...old.qiJourney,valleyTrial:malformed}})).toBe(false);
+  }
+  expect(()=>migrateSave({...old,version:999})).toThrow();
+});
+
+it('v62 normal saves keep real progress and possessions without fabricating new trial or rescue facts', async () => {
+  const old=(await import('../docs/playtest-20261113/normal-save-month583.json')).default;
+  const before=structuredClone(old), migrated=migrateSave(old);
+  expect(old).toEqual(before);
+  expect(migrated.qiJourney.preparations).toEqual(old.qiJourney.preparations);
+  expect(migrated.foundationJourney.rescue).toBe(old.foundationJourney.rescue);
+  expect(migrated.qiJourney.valleyTrial).toBeUndefined();
+  expect(migrated.month).toBe(old.month);expect(migrated.herbs).toBe(old.herbs);expect(migrated.stones).toBe(old.stones);
+  expect(validState(migrated)).toBe(true);
+  expect(migrateSave(JSON.parse(JSON.stringify(migrated)))).toEqual(migrated);
+});

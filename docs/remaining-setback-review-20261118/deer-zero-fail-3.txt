@@ -1,0 +1,77 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 2
+    - generic "当前修为": 修为 296 / 600 · 距后期 104
+    - generic: 余寿 106 年 2 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 77 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "公布的副本隐去了证人住处；西门避风石后留有接应绳位，原页另行封存。"
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - img "苏婉宁在现场"
+      - img "温蘅"
+      - button "避风石后的引绳":
+        - strong: 避风石后的引绳
+      - button "温蘅":
+        - strong: 温蘅
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - text: 青玄界 · 此间行旅
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 争取采髓点。
+        - paragraph: 鹿群随你的行动变势，留意霜角与蹄印，试着把沉井所学用在眼前的风雪里。
+        - text: 筑基中期 · 雪线旧门
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存
+- dialog "战败 · 暂退整备 · 本场败退 · 整备再来":
+  - generic: 此番结果 · 已保存
+  - region "交锋气势变化":
+    - generic: 霜角鹿
+    - strong: 1290 / 1650
+    - progressbar "霜角鹿"
+    - generic: −120
+    - generic: 你的气势
+    - strong: 0 / 680
+    - progressbar "你的气势"
+    - generic: −220
+    - status:
+      - text: 第 3 合 · 伤敌 120 · 承伤 220
+      - strong: · 本场败退
+  - heading "战败 · 暂退整备 · 本场败退 · 整备再来" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+2"
+    - generic: 0 → 2
+  - paragraph: 第 3 合：伤敌 120，承伤 230。缓坡落脚稳，承伤 −20。正面寒壳未散，追击被霜角顶回：伤害 −140、承伤 +60。本场败退，伤势 +2；免费静养、调整功法灵器后可再来。线索、已得传承与既有排名保留，不判人物死亡。
+  - paragraph: 下场交锋初始气势：680 → 580（-100）
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。 争取采髓点。鹿群随你的行动变势，留意霜角与蹄印，试着把沉井所学用在眼前的风雪里。
+  - button "知晓结果 · 继续"

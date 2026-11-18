@@ -1,0 +1,68 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹圆满 · 长春诀 · 伤势 3
+    - generic "当前修为": 金丹圆满 · 修为 1200 / 1200 · 瓶颈待破
+    - generic: 余寿 166 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 317 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅"
+    - button "离照洞天"
+    - button "圆满与凝婴" [active] [pressed]
+  - region "古渡静室 · 圆满与凝婴":
+    - img "你在静室盘膝行功"
+    - img "六道禁印，已破6印":
+      - generic: "1"
+      - generic: "2"
+      - generic: "3"
+      - generic: "4"
+      - generic: "5"
+      - generic: "6"
+    - generic "静室药匣":
+      - figure "定性辅药 ×1":
+        - img "离照定性辅药瓶"
+        - generic: 定性辅药 ×1
+      - figure "旧丹瓶已空 · 旧丹不返":
+        - img "上次行功用尽的空丹瓶"
+        - generic: 旧丹瓶已空 · 旧丹不返
+    - strong: 此番失稳，先安定气息
+    - generic: 上次行功服用的化婴丹不返还；该次已耗30个月，未结婴。
+    - generic: 伤势 3 · 金丹修为 1200 保留 · 六印考验已过 · 试雷记录仍在 · 灵地已备 · 护持已备
+    - button "元婴玉简与试雷台":
+      - strong: 元婴玉简与试雷台
+    - button "试丹禁室":
+      - strong: 试丹禁室
+    - button "信函与旧约":
+      - strong: 信函与旧约
+    - button "行前约书":
+      - strong: 行前约书
+    - button "丹炉与药匣":
+      - strong: 丹炉与药匣
+    - button "灵地与护持":
+      - strong: 灵地与护持
+    - button "出关石门":
+      - strong: 出关石门
+    - text: 青玄界 · 此间行旅
+    - heading "古渡静室 · 圆满与凝婴" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 当前目标是筹备凝婴并亲自渡过天劫。
+      - paragraph: 修为、法门、试雷与药物等缺口可在叩关处查看；结契自愿。
+      - text: 主药 0 · 辅药 1 · 化婴丹 0 · 伤势 3
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 31 · 要事6"
+- status: 存档已读取

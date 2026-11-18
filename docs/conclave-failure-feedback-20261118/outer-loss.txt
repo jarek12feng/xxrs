@@ -1,0 +1,111 @@
+- dialog "剧情旅行":
+  - region "地区旅行地图":
+    - text: 外海 · 诸宗会与归潮
+    - heading "归潮秘境 → 诸宗会谷" [level=2]
+    - button "进入目的地"
+    - group "外海 · 诸宗会与归潮":
+      - generic: 外海 · 诸宗会与归潮
+      - generic "外海古渡":
+        - generic: 外海古渡
+      - generic "诸宗会谷":
+        - generic: 诸宗会谷
+      - generic "归潮秘境":
+        - generic: 归潮秘境
+      - generic: 路线示意 · 距离按行程表计算
+    - complementary:
+      - paragraph: 归潮秘境 → 诸宗会谷
+      - paragraph: 路程 900 里 · 沿路行走
+      - status: 正在前往目的地。
+      - button "暂停演出"
+      - button "略过行旅"
+      - button "进入诸宗会谷"
+    - generic: Esc 返回现场 · 暂停或跳过演出不改变行程结果
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 2
+    - generic "当前修为": 金丹中期 · 修为 319 / 599 · 积累丹元
+    - generic: 余寿 301 年 4 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 182 年 8 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - img "备好的避潮行装"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "斗法台":
+      - strong: 斗法台
+    - button "归潮秘境入口":
+      - strong: 归潮秘境入口
+    - button "会谷歇脚处" [pressed]:
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - heading "诸宗会 · 会谷石台" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "会谷歇脚处" [level=3]
+      - button "收起现场操作": ×
+      - generic: 眼前之事
+      - paragraph: 归潮秘境败退。
+      - paragraph: 当前伤势2，先在歇脚处静养或用回春散，养至1或以下再交锋。
+      - paragraph: 未用尽的行装仍在，不用重新备装。
+      - paragraph: 养好后从入口再进，路程6月，直接挑战尚未通过的一层；没有半年候期。
+      - generic: 修为 319/599 · 入境胜绩 2/2 · 秘境 0/2
+      - heading "调息与再战" [level=3]
+      - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。本场复盘：气势耗尽，未能撑过这一合。最后一合选择反击，削去气势 5700、承受 3000。阵核暴露，阵势转急，承伤 +200。迎潮抢攻，以承伤换推进。 下次调整：可按潮纹来势换招，减少承伤；也可准备灵草后以守势恢复气势，用补给换取续航。
+      - paragraph: 入境胜绩2/2、已探秘境0/2仍在。未用尽的行装仍在，不用重新备装。养好后从入口再进，路程6月，直接挑战尚未通过的一层；没有半年候期。
+      - button "查看再战条件"
+      - button "查看守势演练"
+      - button "查看潮阵推演"
+      - paragraph: 灵石 41 中品 32 下品 · 灵草 16 · 伤势 2
+      - generic "整理随身器物 · 御器 10/10 · 归元灵瓶、镇潮印"
+      - generic "安排闭关"
+      - option "短修 · 最长 1 年"
+      - option "常规闭关 · 最长 5 年" [selected]
+      - option "长关 · 最长 10 年"
+      - button "静养一月"
+      - button "劳作半年筹资"
+      - button "购置灵草 · 灵石 8"
+      - status:
+        - generic: 刚才的经过
+        - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。
+        - generic "细看经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 已自动保存
+- dialog "战败 · 暂退整备 · 诸宗会谷":
+  - generic: 此番结果 · 已保存
+  - heading "战败 · 暂退整备 · 诸宗会谷" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+2"
+    - generic: 0 → 2
+  - paragraph: 你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。本场复盘：气势耗尽，未能撑过这一合。最后一合选择反击，削去气势 5700、承受 3000。阵核暴露，阵势转急，承伤 +200。迎潮抢攻，以承伤换推进。 下次调整：可按潮纹来势换招，减少承伤；也可准备灵草后以守势恢复气势，用补给换取续航。
+  - paragraph: 下场交锋初始气势：9600 → 8600（-1000）
+  - paragraph: 削去气势 5700，承受 3000。阵核暴露，阵势转急，承伤 +200。迎潮抢攻，以承伤换推进。
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

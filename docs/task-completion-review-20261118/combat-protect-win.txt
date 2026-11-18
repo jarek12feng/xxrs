@@ -1,0 +1,78 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 216 / 600 · 距后期 184
+    - generic: 余寿 127 年 1 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 56 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "公布的副本隐去了证人住处；西门避风石后留有接应绳位，原页另行封存。"
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - img "苏婉宁在现场"
+      - button "避风石后的引绳":
+        - strong: 避风石后的引绳
+      - button "雪线":
+        - strong: 雪线
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - button "外宗货单":
+        - strong: 外宗货单
+      - text: 青玄界 · 此间行旅
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 寒髓晶已到手，但寒性仍与经脉相冲。
+        - paragraph: 选择合适的处理办法，让这次探索真正成为自己的灵元。
+        - text: 筑基中期 · 雪线旧门
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 已自动保存
+- dialog "战斗胜利":
+  - generic: 此番行事 · 已自动记下
+  - region "交锋气势变化":
+    - generic: 霜角鹿
+    - strong: 0 / 1650
+    - progressbar "霜角鹿"
+    - generic: −240
+    - generic: 你的气势
+    - strong: 270 / 680
+    - progressbar "你的气势"
+    - status:
+      - text: 第 6 合 · 伤敌 240 · 承伤 0
+      - strong: · 获胜，未受反击
+  - heading "战斗胜利" [active] [level=2]
+  - paragraph: 本次得失
+  - list:
+    - generic: 灵石
+    - strong: +1 中品 20 下品
+    - generic: 8 中品 16 下品 → 9 中品 36 下品
+    - generic: 筑基修行
+    - strong: "+16"
+    - generic: 200 → 216
+  - paragraph: 击败霜角鹿。首胜灵石 +120，筑基修行 +16。霜角鹿退上雪脊，你取出一份寒髓晶，需先消去寒性再用于灵元凝练。
+  - paragraph: 查看本场所得与前路，确认后继续。 寒髓晶已到手，但寒性仍与经脉相冲。选择合适的处理办法，让这次探索真正成为自己的灵元。
+  - button "知晓结果 · 继续"

@@ -1,0 +1,83 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 2
+    - generic "当前修为": 修为 296 / 600 · 距后期 104
+    - generic: 余寿 105 年 8 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 78 年 4 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "雪线旧门":
+      - img "公布的副本隐去了证人住处；西门避风石后留有接应绳位，原页另行封存。"
+      - img "已经试通的西门绳槽留引"
+      - img "雾海行者"
+      - img "苏婉宁在现场"
+      - img "温蘅"
+      - button "避风石后的引绳":
+        - strong: 避风石后的引绳
+      - button "温蘅" [active] [pressed]:
+        - strong: 温蘅
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "雪线旧门" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 温蘅
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 先把伤养好。鹿群正面的寒壳还在；再进时看看它们把哪处落脚点让出来。
+          - generic: 先把伤养好。鹿群正面的寒壳还在；再进时看看它们把哪处落脚点让出来。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "温蘅" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基中期 · 雪线旧门
+        - complementary "退回后的接应":
+          - strong: 退路还在，先养好伤
+          - paragraph: 温蘅：“先把伤养好。鹿群正面的寒壳还在；再进时看看它们把哪处落脚点让出来。”
+          - paragraph: 当前伤势 2；免费静养 2 月可养清。 盘缠已够本场灵石 40，可以调整功法后重试。 行囊已无灵草，长春不能耗草回春；可购草补给，也可凭换招应战。
+          - generic: 已用月份和补给不退；这次未领取胜奖。已得传承、线索与已完成的小关保留。
+        - complementary "雪线所得与用途":
+          - strong: 此行所求 · 寒髓晶
+          - paragraph: 逼退霜角鹿后取得寒髓晶，处理后用于凝练中期灵元。药庄、雪线、古道取材择一路即可。
+        - generic "雪线行前 · 药与退路 · 查看用途与补给来源"
+        - complementary "雪线现场观察":
+          - strong: 采髓点与旧门
+          - paragraph: 鹿群总把霜角转向靠近的人，寒气在正面结壳；侧面的旧蹄印却会在冲过后露出来。采髓点被它们护在身后。
+          - paragraph: 旧门的事已有决定。季衡和温蘅仍在整理留引，你可以参与后续实践；也可以凭自己的功法继续采髓。
+          - generic: 交锋可主动撤退；败退伤势+2。已完成的护寒整备、路线选择和旧门实践保留，可疗伤、补给或调整功法后重试。
+        - generic "眼前经过"
+        - article:
+          - paragraph: 筑基中期。没有境界压制，胜负取决于构筑与应对。
+          - generic: 一月 · 灵石 40
+          - button "雪线取髓"
+          - generic "收益与协作说明"
+        - article:
+          - button "陪温蘅走一段接应路 · 留下备用引绳"
+        - article:
+          - button "接续陆迟与旧师长的近况"
+        - status: 你从听雨旅亭沿陆路抵达雪线旧门，全程 3 月。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取

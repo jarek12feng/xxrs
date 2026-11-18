@@ -204,7 +204,7 @@ describe("离照实战、取药与有限追索", () => {
       p.act({ kind: "resupply" });
       expect(p.state.lizhao.reagent).toBe(4);
     });
-  it("伏潮湾超时伤退不夺唯一物品，能够重新选择绕行", () => {
+  it("人为置于第十七合的兼容状态仍可伤退恢复并绕行", () => {
     const p = clear();
     p.act({ kind: "allocate", allocation: "seize" });
     p.act({ kind: "return" });

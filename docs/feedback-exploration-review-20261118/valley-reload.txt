@@ -1,0 +1,132 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 0 / 600 · 距中期 200
+    - generic: 余寿 160 年 3 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 23 年 9 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+    - button "听松药坪 · 再议师承"
+  - region "筑基行旅":
+    - region "听松行前居":
+      - img "雾海行者"
+      - img "青嶂勘路人正在测路"
+      - img "裴铸"
+      - button "山下故人 · 许照岚与裴铸":
+        - strong: 山下故人 · 许照岚与裴铸
+      - button "青嶂勘路人":
+        - strong: 青嶂勘路人
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - button "师门交接":
+        - strong: 师门交接
+      - text: 青玄界 · 此间行旅
+      - heading "听松行前居" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 回听松行前居，商议青嶂石梁的勘路之事。
+        - text: 筑基前期 · 听松行前居
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取
+- dialog "山河地图":
+  - heading "山河地图" [level=2]
+  - button "关闭面板": ✕
+  - region "筑基行旅":
+    - region "听松行前居":
+      - img "雾海行者"
+      - img "青嶂勘路人正在测路"
+      - img "裴铸"
+      - button "山下故人 · 许照岚与裴铸":
+        - strong: 山下故人 · 许照岚与裴铸
+      - button "青嶂勘路人":
+        - strong: 青嶂勘路人
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - button "师门交接":
+        - strong: 师门交接
+      - text: 青玄界 · 此间行旅
+      - heading "听松行前居" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 回听松行前居，商议青嶂石梁的勘路之事。
+        - text: 筑基前期 · 听松行前居
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+  - navigation "地图路线":
+    - button "成长行路"
+    - button "道友寻亲" [active] [pressed]
+  - paragraph:
+    - text: 可选旧迹 · 回春谷
+    - text: 道友寻亲：在雾岭查航图与守灯人的去向；需筑基，并有外门资格或神识 8、心得 2。
+  - region "青玄界本界地图":
+    - text: 山河万里 · 一念长生
+    - heading "青玄界 · 本界全图" [level=3]
+    - paragraph: 所在界域 · 青玄界
+    - paragraph: 山门之外，江河雪岭相接；随同行指点，将走过的路记入图中。
+    - paragraph: 循地标看去，可知去路与行前准备。此图只作地域示意，距离与时日以出发后的行程为准。
+    - generic "本界地域一览 · 听松山之外还有什么"
+    - generic "山海地图，可横向滚动查看":
+      - img "青玄界山河示意：药路、雾岭与海岸，远方可见雪山、古墟和仙岛"
+      - text: 听松山居
+      - generic: 山门所在
+      - button "回春谷，见闻已全" [pressed]:
+        - generic: ✓
+        - strong: 回春谷
+        - generic: 见闻已全 · 3 / 3
+      - button "雾岭古道，可探索":
+        - generic: ◇
+        - strong: 雾岭古道
+        - generic: 可探索 · 0 / 3
+      - button "雾海孤灯，需雾岭航图":
+        - generic: ◇
+        - strong: 雾海孤灯
+        - generic: 待解锁 · 0 / 3
+      - generic: 山海未尽，仙途方始
+    - generic: ◆ 可探索
+    - generic: ✓ 见闻已全
+    - generic: ◇ 待解锁 / 待探险
+    - generic: 循地标查看条件 · 地标位置固定，亮线即当前行程
+    - paragraph: 界外的山河尚无图可循。待日后发现新的界域，再另展一卷地图。
+  - paragraph: 可选寻亲：替陆迟寻找父亲，送一封家书。回春谷 → 筑基后的雾岭 → 雾海孤灯。每次探索用时一月；先处理待决事件，伤势不超过 2。
+  - article:
+    - region "回春谷场景":
+      - img "回春谷场景背景"
+      - generic: 山河见闻
+      - heading "回春谷" [level=2]
+      - paragraph: 受伤的采药人已经脱险，营地笔记也保住了。药篓上的刻痕与雾岭线索一一对应。
+      - generic: 回
+      - strong: 回春谷行路手记
+      - paragraph: “他认出了刻痕，也答应替你向陆迟报平安。”
+    - region "回春谷探索操作区":
+      - heading "探索与应对" [level=3]
+      - generic: 3 / 3 · 炼气
+      - region "寻访留下的结果":
+        - strong: 旧营地的刻痕已辨清
+        - paragraph: 辨草录已在功法中，可比较并装配；此前收到的谢礼不会因重访再次发放。
+        - paragraph: 雾岭线索已留在图上，可按自己的修行准备决定何时前往。
+  - generic "回顾本卷"

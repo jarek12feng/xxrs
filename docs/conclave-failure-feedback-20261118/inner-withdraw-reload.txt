@@ -1,0 +1,56 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹中期 · 修为 364 / 599 · 积累丹元
+    - generic: 余寿 298 年 2 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 185 年 10 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - img "备好的避潮行装"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "斗法台":
+      - strong: 斗法台
+    - button "归潮秘境入口":
+      - strong: 归潮秘境入口
+    - button "会谷歇脚处":
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - text: 青玄界 · 此间行旅
+    - heading "会谷 · 入境考核与下届大比" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 主动撤出归潮。
+      - paragraph: 当前没有伤势，可以重新点验行装。
+      - paragraph: 未用尽的行装仍在，不用重新备装。
+      - paragraph: 养好后从入口再进，路程6月，直接挑战尚未通过的一层；没有半年候期。
+      - text: 修为 364/599 · 入境胜绩 2/2 · 秘境 1/2
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 存档已读取

@@ -30,7 +30,7 @@ export function growthAchievements(before:State, after:State) {
   // Different major realms use different cultivation scales; do not subtract them.
   if(before.realm===after.realm && after.realm<3){
     const cap=(s:State)=>s.realm===0?qiCap(s):s.realm===1?foundationCap(s):goldenCap(s);
-    add('修行上限（成长空间）',cap(before),cap(after));
+    if(cap(after)>cap(before)) unlocks.push(`修行瓶颈已开 · 可积累至 ${cap(after)} 修为（原上限 ${cap(before)}）`);
   }
   add('御器容量',controlCapacity(before.sense),controlCapacity(after.sense));
   add('储物载荷上限',storageProfile(before.itemGrowth).capacity,storageProfile(after.itemGrowth).capacity);

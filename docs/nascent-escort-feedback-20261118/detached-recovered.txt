@@ -1,0 +1,66 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 行
+    - text: 行远十三
+    - generic: 元婴前期 · 听松剑经 · 伤势 0
+    - generic "当前修为": 元婴初成 · 出关安顿与首次护渡
+    - generic: 余寿 689 年 7 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 294 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "元婴初成" [pressed]
+    - button "外海归路"
+  - region "古渡潮隙 · 护持测绘舟":
+    - img "你收功望向彼岸"
+    - status:
+      - strong: 船头测绘员
+      - generic: “靠岸！先系牢舟，再展开航图。”
+    - generic "彼岸可登岸的石坪"
+    - generic: 回水湾 · 可安全停舟
+    - img "载着测杆的后舟"
+    - img "舟队已登岸设标"
+    - generic "彼岸新路标与已展开的测绘航图":
+      - text: ◆
+      - generic: 测杆已立 · 航图展开
+    - img "两名测绘队员在岸上持杆测量"
+    - status:
+      - strong: 舟队已登岸设标
+      - generic: 护渡已成，彼岸留下测绘地与通行记录。
+    - button "主潮 · 横截航道":
+      - strong: 主潮 · 横截航道
+    - button "彼岸路标与测绘地" [pressed]:
+      - strong: 彼岸路标与测绘地
+    - button "舟队已登岸设标":
+      - strong: 舟队已登岸设标
+    - heading "古渡潮隙 · 护持测绘舟" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "彼岸路标与测绘地" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 舟队已登岸设标 · 通行记录已留存
+      - paragraph: 测绘队已在彼岸展开航图，路标与通行记录保留，无须再次护渡。
+      - complementary:
+        - strong: 此卷所至
+        - paragraph: 此卷写到你元婴初成、初次护渡。元婴后的漫长岁月、同行者凝婴与回星墟远行，尚待来日。
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 30 · 要事5"
+- status: 已自动保存
+- status:
+  - generic: 此番结果 · 已保存
+  - heading "凝婴道途" [level=2]
+  - paragraph: 本次用时 1 个月
+  - paragraph: 侧岸回流被你分向两边，舟队沿安稳水面靠岸。队员卸下测杆、立起路标，在新到的岸地铺开航图。 旧日只能独自择隙而渡，如今你已护住整支测绘队。彼岸路标与本次测绘记录保留。
+  - button "查看详情"
+  - button "收起行动回执": 收起

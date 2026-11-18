@@ -1,0 +1,124 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 260 / 360 · 距圆满 100
+    - generic: 余寿 68 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 15 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+  - complementary "已知约期与行路":
+    - paragraph: 山外行路：药工平安归来后还有旧航图的消息，可回访药工与温蘅；可与修行穿插进行。
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "交差试行"
+    - button "青石遗府·凝元内府":
+      - strong: 青石遗府·凝元内府
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟":
+      - strong: 药坪与药窟
+    - button "许照岚与裴铸":
+      - strong: 许照岚与裴铸
+    - text: 青玄界 · 此间行旅
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 药谷采药、师门护送、独闯古阵，择一历练，再入秘境取材。
+      - paragraph: 石涧药窟可选：完成后再入内府，护甲 +1；札记还能提高内府伤害。
+      - text: 灵石 1 中品 55 下品 · 灵草 5 · 伤势 0
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+  - button "师门与委托"
+- status: 存档已读取
+- dialog "师门与委托":
+  - heading "师门与委托" [active] [level=2]
+  - button "关闭面板": ✕
+  - region "亲历与任用":
+    - heading "亲历与任用 · 记名弟子 · 护送领队" [level=3]
+    - paragraph: 可先备药稳行；炼气后期可凭自身灵力护住熟路，不再耗草。
+    - paragraph: 交差簿 · 已验收 2 次师门差事，报酬与贡献均已结清。
+    - button "回山受录内门 筑基后重返青嶂，打通旧阵或踏勘归路，再回山受录" [disabled]:
+      - text: 回山受录内门
+      - generic: 筑基后重返青嶂，打通旧阵或踏勘归路，再回山受录
+    - button "交还行牌，专心修行"
+    - status: 独领山口药队：你用灵草 2 备好护脉药，带众人沿缓路稳行。归来时，药工问你：“下回几时起行？”此事已记入履历，往后可循熟路简办。灵石 +16，贡献 +1；耗时一月。
+    - generic "可受托的事 · 炼气后期"
+    - article:
+      - heading "独领山口药队 · 旧路已熟" [level=4]
+      - paragraph: 中期与亲历实战后可领队；后期灵力足以替代药物。
+      - button "备药稳行 · 熟路简办 一月 · 灵草 −2 · 灵石 +12 · 贡献 +1 此行无新增伤势；确认后出发":
+        - text: 备药稳行 · 熟路简办
+        - generic: 一月 · 灵草 −2 · 灵石 +12 · 贡献 +1
+        - generic: 此行无新增伤势；确认后出发
+      - button "凭所学护路 · 熟路简办 一月 · 灵草 −0 · 灵石 +8 · 贡献 +1 此行无新增伤势；确认后出发":
+        - text: 凭所学护路 · 熟路简办
+        - generic: 一月 · 灵草 −0 · 灵石 +8 · 贡献 +1
+        - generic: 此行无新增伤势；确认后出发
+    - article:
+      - heading "主持旧阵护送 · 初次主持" [level=4]
+      - paragraph: 筑基后亲自走通青嶂旧路；门内弟子须先受录内门。
+      - button "备药稳行 一月 · 灵草 −3 · 灵石 +240 · 贡献 +1 先以筑基之力打通旧阵或踏勘归路" [disabled]:
+        - text: 备药稳行
+        - generic: 一月 · 灵草 −3 · 灵石 +240 · 贡献 +1
+        - generic: 先以筑基之力打通旧阵或踏勘归路
+      - button "凭所学护路 一月 · 灵草 −0 · 灵石 +180 · 贡献 +1 先以筑基之力打通旧阵或踏勘归路" [disabled]:
+        - text: 凭所学护路
+        - generic: 一月 · 灵草 −0 · 灵石 +180 · 贡献 +1
+        - generic: 先以筑基之力打通旧阵或踏勘归路
+    - article:
+      - heading "统筹深山护路 · 初次主持" [level=4]
+      - paragraph: 中期取材炼元、办过筑基药运并受任主事后，可主持远路。
+      - button "备药稳行 一月 · 灵草 −4 · 灵石 +320 · 贡献 +1 先接受领队或执事任用" [disabled]:
+        - text: 备药稳行
+        - generic: 一月 · 灵草 −4 · 灵石 +320 · 贡献 +1
+        - generic: 先接受领队或执事任用
+      - button "凭所学护路 一月 · 灵草 −0 · 灵石 +240 · 贡献 +1 先接受领队或执事任用" [disabled]:
+        - text: 凭所学护路
+        - generic: 一月 · 灵草 −0 · 灵石 +240 · 贡献 +1
+        - generic: 先接受领队或执事任用
+    - paragraph: 任用可暂缓、可辞去，不影响修行与取材。熟路差事仍耗一月；未亲历的险境须亲自闯过。
+  - paragraph: 丹堂与剑院同属听松宗。师门传授与护路职责相伴，功法仍可兼修。
+  - article:
+    - region "剑院场景":
+      - img "剑院场景背景"
+      - generic: 听松门 · 师承
+      - heading "剑院" [level=2]
+      - paragraph: 年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。
+      - img "季衡肖像"
+      - strong: 季衡
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 你领回来的药
+        - generic: 你领回来的药队已经交清药篓，名字也记在册上了。熟悉的路，往后可由你自己安排。
+      - generic: 点击文字即显 · 可直接行动
+      - button "跳过渐显"
+    - generic "剑院拜师操作区":
+      - heading "师门机缘" [level=3]
+      - text: 师承功法：护身诀 → 听松剑经
+  - region "宗门事务操作区":
+    - heading "宗门事务与晋升" [level=3]
+    - paragraph: 身份：记名弟子 · 护送领队 · 贡献 7 · 亲历事务 2 次
+    - generic "寻常师门事务"
+    - paragraph: 需要亲历 3 次事务、贡献 6、心得 2
+    - button "晋升外门 · 贡献 −6 / 主修功法 / 雾岭资格" [disabled]

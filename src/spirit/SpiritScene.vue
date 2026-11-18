@@ -12,7 +12,7 @@ const source=computed(()=>trial.value?.source??spiritSite(props.game));
 const goal=computed(()=>{
  if(trial.value)return '四轮内取纹至少6，保住心神；念力不足时强探会回震。';
  const p=props.game.spirit;
- if(source.value==='well')return p.manual==='learned'?'分念诀已通。回到沉井主法，试运新法时亲自运用护神所得。':p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
+ if(source.value==='well')return p.manual==='learned'?'分念诀已通。回到试法阵，以自己的主修检验护神与行功所得。':p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
  return p.jade==='refined'?'澄神玉髓已融入识海。带着护神所得，继续圆满与凝婴的准备。':p.jade==='found'?'澄神玉髓已收入玉匣。到调息石台炼化半年，永久拓展识海。':'归潮拓本指向潮隙中的灵物。此行自愿，取出后还须亲自炼化。';
 });
 watch(()=>props.game.spirit.trial,(now,before)=>{if(before&&!now)selected.value='rest';});

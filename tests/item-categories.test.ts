@@ -78,6 +78,8 @@ it("shows the same purpose labels in inventory details and auxiliary cards", asy
       label,
     );
   }
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent?.trim() === "法宝")!.click();
+  await nextTick();
   const bell = [...document.querySelectorAll(".treasure-grid article")].find(
     (el) => el.textContent?.includes("镇岳钟"),
   );

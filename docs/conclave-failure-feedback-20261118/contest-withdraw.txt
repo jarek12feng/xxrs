@@ -1,0 +1,61 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹中期 · 修为 319 / 599 · 积累丹元
+    - generic: 余寿 302 年
+  - button "开启声音"
+  - generic "当前修行年月": 修行 182 年 0 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - button "与纪闻霜交谈":
+      - img "纪闻霜候场"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "纪闻霜 · 入境考核台":
+      - strong: 纪闻霜 · 入境考核台
+    - button "会谷歇脚处":
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - text: 青玄界 · 此间行旅
+    - heading "诸宗会 · 会谷石台" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 主动撤下考核台。
+      - paragraph: 当前没有伤势，可以重新点验行装。
+      - paragraph: 主动收势没有新增调息期限；备好后可回斗法台。
+      - text: 修为 319/599 · 入境胜绩 1/2 · 秘境 0/2
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 已自动保存
+- dialog "主动撤离 · 已退出交锋 · 诸宗会谷":
+  - generic: 此番结果 · 已保存
+  - heading "主动撤离 · 已退出交锋 · 诸宗会谷" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 你循来路撤回，不新增伤势；已有胜绩、秘境所历与行装仍在。
+  - paragraph: 此番消耗与所留之处，都记在方才的战况里；整备之后，再定是否重返。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

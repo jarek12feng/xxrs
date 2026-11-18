@@ -1,0 +1,8 @@
+
+ RUN  v5.0.5 /Users/admin/Documents/ChatGPT/xxrs
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:12:43
+   Duration  287ms (transform 42%, import 33%, tests 24%, worker 1%)

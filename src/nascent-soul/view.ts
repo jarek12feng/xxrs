@@ -173,12 +173,12 @@ export function nascentInteractions(s: State) {
     for (const [choice, label] of [
       [
         "balanced",
-        `均衡丹元7 / 心神${7 + spiritReadiness(s).breakthroughBonus}`,
+        `均衡身神 · 丹元7 / 心神${7 + spiritReadiness(s).breakthroughBonus}`,
       ],
-      ["flow", `丹元9 / 心神${5 + spiritReadiness(s).breakthroughBonus}`],
+      ["flow", `侧重丹元 · 丹元9 / 心神${5 + spiritReadiness(s).breakthroughBonus}`],
       [
         "spirit",
-        `丹元5 / 心神${Math.min(12, 9 + spiritReadiness(s).breakthroughBonus)}`,
+        `侧重心神 · 丹元5 / 心神${Math.min(12, 9 + spiritReadiness(s).breakthroughBonus)}`,
       ],
     ] as const)
       if (n.strategy !== choice)

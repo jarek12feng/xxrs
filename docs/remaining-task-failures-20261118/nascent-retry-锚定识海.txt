@@ -1,0 +1,39 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 322 年 1 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "古渡静室 · 圆满与凝婴":
+    - img "你在静室盘膝行功"
+    - img "六道禁印，已破6印":
+      - generic: "1"
+      - generic: "2"
+      - generic: "3"
+      - generic: "4"
+      - generic: "5"
+      - generic: "6"
+    - generic "静室药匣":
+      - generic: 化婴丹已服 · 丹瓶收空
+    - strong: 内外相合
+    - generic: 丹元 6 · 心神 5 · 稳定 7
+    - generic: 婴形与外护相应
+    - heading "古渡静室 · 圆满与凝婴" [level=2]
+    - region "现场操作":
+      - heading "凝婴行功" [level=3]
+      - generic "查看当前修行目标"
+      - generic: 主药 0 · 辅药 0 · 化婴丹 0 · 伤势 0
+      - paragraph: 随身灵草27株。长春诀当前生效：守势承伤后仍有气势时，每合可耗1草回气，最多700点；灵草不能救回已经耗尽的气势。
+      - paragraph: 外护阵已接住回震，阵眼正与婴形相应；此时合一耗力较少，继续周流会承受阵眼回摆。
+      - article:
+        - button "身神合一"
+        - generic: 丹元耗2 / 心神耗2 / 稳定损0
+        - generic: 6月
+      - article:
+        - button "周流相合"
+        - generic: 丹元耗3 / 心神耗3 / 稳定损2
+        - generic: 6月
+      - article:
+        - button "中止叩关"
+        - generic: 丹药不返还，伤势2
+        - generic: 不耗年月
+      - status: 守识凝形：丹元余6，心神余5，稳定余7。

@@ -1,3 +1,4 @@
+import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, valleyObservation } from "./valley-trial";
 import { startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
@@ -83,6 +84,7 @@ function qiRequirementError(s: State, a: QiAction): string {
     return "先处理眼前之事或结束交锋";
   if(qiNarrativeActive(s)) return "先结束药窟或青嶂支路行程";
   if (a === "withdraw") return q.node ? "" : "当前没有外出历练";
+  if (isValleyAction(a)) return valleyActionError(s, a);
   if (q.duel)
     return ["guard", "strike", "discern"].includes(a) ? "" : "先结束交锋或撤回";
   if (["guard", "strike", "discern"].includes(a)) return "当前没有交锋";
@@ -238,12 +240,13 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     adjustments.push({ phase: "power", armor: -3 });
   if (e.identity === "corridor-guardian" && move === "discern" && correct)
     adjustments.push({ phase: "power", damage: 3 });
-  if (
-    correct &&
-    ((e.kind === "妖兽" && q.people.beastLesson && move === "guard") ||
-      (e.kind === "傀儡" && q.people.constructLesson && move === "discern"))
-  )
-    adjustments.push({ phase: "power", armor: 2 });
+  const lesson = e.kind === "妖兽" && q.people.beastLesson ? "beast" : e.kind === "傀儡" && q.people.constructLesson ? "construct" : null;
+  if (lesson) {
+    const applied = correct && move === (lesson === "beast" ? "guard" : "discern");
+    adjustments.push({ phase: "power", armor: applied ? 2 : 0, note: lesson === "beast"
+      ? applied ? "许照岚教的识兽护身顺着起手卸开冲势：本合承伤 −2。" : "识兽护身未触发：这一合没有顺着妖兽起手守势。"
+      : applied ? "裴铸教的辨枢手法认出真阵眼：本合承伤 −2。" : "辨枢手法未触发：这一合未正确辨清阵影。" });
+  }
   if (medicineOpening(s, e.identity))
     adjustments.push({ phase: "power", armor: 4 });
   if (medicineOpening(s, e.identity))
@@ -266,6 +269,7 @@ export function qiEnemyTell(s: State) {
   const e = qiEnemy(s),
     d = s.qiJourney.duel;
   if (!e || !d) return "";
+  if (s.qiJourney.valleyTrial?.lured) return valleyObservation(s);
   return medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
     : e.tells[d.turn % e.pattern.length];
@@ -308,6 +312,7 @@ export function runQiJourney(
   if (a === "withdraw") {
     q.node = 0;
     q.duel = null;
+    q.valleyTrial = null;
     q.trial = null;
     q.last = "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
   } else if (isPersonAction(a)) {
@@ -333,21 +338,24 @@ export function runQiJourney(
     q.last = qiSites[q.gates]!.intro;
   } else if (q.duel) {
     const d = q.duel;
+    const fieldAction = isValleyAction(a);
     const expected=qiExpectedMove(s,qiEnemy(s)!.identity,qiEnemy(s)!.pattern);
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => qiPreview(s, a as Move, art));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => fieldAction ? valleyExchange(s, a) : qiPreview(s, a as Move, art));
     if (!turn) return input;
     const p = turn.exchange;
     const damage = turn.damage;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.last = `${qiEnemy(s)!.name}气势 −${damage}。`;
-    if(q.trial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
-    const objective=q.trial && q.trialProgress>=qiTrialTarget(s);
+    q.last = fieldAction ? p.note ?? '' : `${qiEnemy(s)!.name}气势 −${damage}。`;
+    if (fieldAction) applyValleyAction(s, a);
+    else if (q.valleyTrial?.lured) q.valleyTrial.lured = false;
+    if(q.trial && !q.valleyTrial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
+    const objective=q.valleyTrial ? a === "valley:harvest" : q.trial && q.trialProgress>=qiTrialTarget(s);
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
       // Read the starting vigor before any branch clears the route or the duel.
       const marginMax = qiPower(s).hp;
       if (q.trial) {
-        q.last += objective ? "护药、护送或拆枢目标已达成，已不必追击。" : "阻拦者已被击退。";
+        q.last += q.valleyTrial ? (objective ? "" : "青蟒退入深潭，你趁泉口平静取下药草。") : objective ? "此行所护之物已安全，无须追击。" : "阻拦者已被击退。";
         completePreparation(s);
         q.last += grantMarginReward(s, d, marginMax, 16);
       } else if (q.node === 1) {
@@ -370,11 +378,12 @@ export function runQiJourney(
         q.last += grantMarginReward(s, d, marginMax, 16);
       }
     } else {
-      d.effect = a;
-      q.last += `自身气势 −${p.incoming}${p.healing ? `、回气 +${p.healing}` : ""}。${p.note}`;
+      d.effect = fieldAction ? "none" : a;
+      q.last += `自身气势 −${p.incoming}${p.healing ? `、回气 +${p.healing}` : ""}。${fieldAction ? "" : p.note}`;
       if (turn.outcome === "loss") {
         q.duel = null;
         q.node = 0;
+        q.valleyTrial = null;
         q.trial = null;
         s.injury = Math.min(6, s.injury + 1);
         q.last += "败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。";

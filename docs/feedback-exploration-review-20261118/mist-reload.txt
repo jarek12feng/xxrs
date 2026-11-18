@@ -1,0 +1,59 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 0 / 600 · 距中期 200
+    - generic: 余寿 160 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 23 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "雾海寻信" [pressed]
+    - button "筑基行旅"
+    - button "青嶂旧路"
+    - button "听松药坪 · 再议师承"
+  - region "雾海来信主线":
+    - region "有人等你归来":
+      - img "雾海行者"
+      - img "陆迟"
+      - img "探灵灯"
+      - button "陆迟" [active] [pressed]:
+        - strong: 陆迟
+      - button "探灵灯":
+        - strong: 探灵灯
+      - button "行装与补给":
+        - strong: 行装与补给
+      - button "山径与归路":
+        - strong: 山径与归路
+      - heading "有人等你归来" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 陆迟
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 这几页先收好。下次进山，我还想问问当年的药工。
+          - generic: 这几页先收好。下次进山，我还想问问当年的药工。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "陆迟" [level=3]
+        - button "收起现场操作": ×
+        - generic: 眼前之事
+        - paragraph: 归灯已经点亮，本章已完成。
+        - paragraph: 其余旧迹仍可补探；陆迟家书的后续，见山河探索·道友寻亲。
+        - generic: 灵石 9 中品 50 下品 · 灵草 14 · 伤势 0
+        - region "雾海探索操作区":
+          - paragraph: 在雾海中探查、入阵不耗年月；唯有修行会推着时光走，遇来信或赴约便会停下。所行之事自会记下。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取

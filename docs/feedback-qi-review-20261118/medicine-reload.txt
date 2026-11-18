@@ -1,0 +1,82 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 炼气中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 239 / 360 · 瓶颈待破
+    - generic: 余寿 70 年 8 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 13 年 4 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+    - button "听松药坪 · 再议师承"
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "药路试行"
+    - img "凝露草"
+    - generic: 凝露草 · 待炼化
+    - button "晋升灵材":
+      - strong: 晋升灵材
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟 · 求学引荐":
+      - strong: 药坪与药窟 · 求学引荐
+    - button "许照岚与裴铸" [pressed]:
+      - strong: 许照岚与裴铸
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 许照岚
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 要问药谷的兽迹，
+        - generic: 要问药谷的兽迹，就来找我。器物若不趁手，旁边裴师傅比我懂。你这趟想往哪儿走？
+      - generic: 点击文字即显 · 可直接行动
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "许照岚与裴铸" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 灵石 26 下品 · 灵草 11 · 伤势 0
+      - region "炼气历练与晋升":
+        - generic "回看刚才的经过"
+      - region "山下故人与成长委托":
+        - heading "山下故人" [level=3]
+        - paragraph: 药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。
+        - generic "许照岚 · 药谷采药修士 · 已相识" [active]
+        - img "许照岚"
+        - paragraph: “交给你的回春散和护身草都点清了。蟒蜕裁的护袖，药队也领走了。”“药路我会继续照看，你去走自己的路。”
+        - button "认识许照岚 已经相识" [disabled]:
+          - text: 认识许照岚
+          - generic: 已经相识
+        - button "识兽练习 · 灵草 3 耗时一月":
+          - text: 识兽练习 · 灵草 3
+          - generic: 耗时一月
+        - button "交付蟒蜕 · 灵石 24 这份蟒蜕已经交付" [disabled]:
+          - text: 交付蟒蜕 · 灵石 24
+          - generic: 这份蟒蜕已经交付
+        - button "交付蟒蜕 · 回春散 2、灵草 4 这份蟒蜕已经交付" [disabled]:
+          - text: 交付蟒蜕 · 回春散 2、灵草 4
+          - generic: 这份蟒蜕已经交付
+        - generic "裴铸 · 山下修器匠 · 尚未相识"
+        - paragraph:
+          - button "去储物袋服药"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取

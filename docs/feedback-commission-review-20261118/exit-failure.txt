@@ -1,0 +1,93 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气前期 · 尚未选定主修 · 伤势 0
+    - generic "当前修为": 修为 0 / 360 · 距中期 120
+    - generic: 余寿 83 年 10 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 0 年 2 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅" [pressed]
+    - button "炼气历练"
+    - button "归来谢礼"
+    - button "听松药坪 · 再议师承"
+  - region "走出听松山主线":
+    - region "山下坊市":
+      - img "交差试行"
+      - img "郁青"
+      - img "坊市掌柜"
+      - img "已补全的行路图"
+      - button "坊市拍卖行":
+        - strong: 坊市拍卖行
+      - button "郁青":
+        - strong: 郁青
+      - button "沿途痕迹":
+        - strong: 沿途痕迹
+      - button "坊市里的活计" [pressed]:
+        - strong: 坊市里的活计
+      - button "随身行装":
+        - strong: 随身行装
+      - button "前路与归途":
+        - strong: 前路与归途
+      - heading "山下坊市" [level=2]
+      - button "此地见闻"
+      - region "现场操作":
+        - heading "坊市里的活计" [level=3]
+        - button "收起现场操作": ×
+        - generic: 眼前之事
+        - paragraph: 航图补全了。
+        - paragraph: 可以邀郁青同行，去青嶂关看看。
+        - generic: 灵石 24 下品 · 灵草 0
+        - status:
+          - generic: 刚才的经过
+          - paragraph: 郁青替你留着茶，问你山口的风是否还大。
+        - region "行路与准备操作区":
+          - region "坊市短差":
+            - heading "坊市短差" [level=3]
+            - generic: 完成后可再接其他活计；失手不发工钱，部分差事还会受伤。
+            - paragraph: 疲累 4 / 4 · 接活时转为初始压力；每过一月减 1，连续赶工会累积。
+            - article:
+              - strong: 代校药单
+              - generic "差事缘由与用途"
+              - generic: 报酬 灵石 6 下品 · 心得 +1
+              - generic: 办理 0–2 月，依每步选择；赶工费用另计
+              - generic: 承接时压力 4
+              - generic: 压力到 5 即失手，不发工钱
+              - button "接下这桩"
+            - article:
+              - strong: 分拣潮药
+              - generic "差事缘由与用途"
+              - generic "已验收 1 次 · 查看交差记录"
+              - generic: 报酬 灵草 4 · 灵石 2 下品
+              - generic: 办理 0–2 月，依每步选择；赶工费用另计
+              - generic: 承接时压力 4
+              - generic: 压力到 5 即失手，不发工钱
+              - button "接下这桩"
+            - status:
+              - generic: 刚才的经过
+              - paragraph: 账房复核时看出两处对不上，收回这批药单另请人校正：“这批不结工钱。下次接新单，先把原签对清楚。”
+            - paragraph: 手头 · 灵石 24 下品 · 灵草 0
+          - paragraph: 短差按每步标注结算月份与垫付；遇事暂停后可继续。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 已自动保存
+- status:
+  - generic: 此番行事 · 已自动记下
+  - heading "坊市短差 · 失手未交成" [level=2]
+  - list:
+    - generic: 灵石
+    - strong: −1 下品
+  - paragraph: 账房复核时看出两处对不上，收回这批药单另请人校正：“这批不结工钱。下次接新单，先把原签对清楚。”
+  - button "查看详情"
+  - button "收起行动回执": 收起

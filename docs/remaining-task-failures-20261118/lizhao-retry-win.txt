@@ -1,0 +1,50 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 265 年 8 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 218 年 4 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照外层 · 分潮石道":
+    - img "雾海行者"
+    - generic: 分潮石道已开
+    - button "前方道路":
+      - strong: 前方道路
+    - button "归港航路":
+      - strong: 归港航路
+    - text: 青玄界 · 此间行旅
+    - heading "离照外层 · 分潮石道" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 外层通路已开。
+      - paragraph: 穿过药池取回定性辅药，辨药排毒可减轻积累的毒息。
+      - generic: 定性辅药 0 份 · 丹方待验证
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 已自动保存
+- dialog "战斗胜利 · 离照行旅":
+  - generic: 此番结果 · 已保存
+  - heading "战斗胜利 · 离照行旅" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 分潮禁阵已稳，外层通路永久保留。可进入内层药池，或先回港补充灵草。
+  - paragraph: 削去气势 1800，承伤 0，回气 0；积毒 81/100。护潮符卸力，承伤 −800。积毒压迫丹元，排毒可减轻下一合负担。顺开口反击，反震 −1000。离照分流：本合用于破枢，削阵为战力输出的125%。
+  - paragraph: 查看本场所得与前路，确认后继续。 此事已了，可以继续上路或修行。
+  - button "知晓结果 · 继续"

@@ -123,7 +123,7 @@ export function lizhaoExchange(s: State, move: Move) {
         note:
           l.preparation === "ward"
             ? "护潮符卸力，承伤 −8。"
-            : "净药囊每合降低毒息10。",
+            : d.kind === "han" ? "" : "净药囊每合降低毒息10。",
       },
       {
         phase: "exchange",
@@ -164,7 +164,12 @@ export function lizhaoExchange(s: State, move: Move) {
     ],
   });
   if (!p) return null;
-  if (!w) return { ...p, toxin };
+  if (!w) {
+    let intervention = "";
+    if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
+    if (l.response === "ambush" && d.turn < 2) intervention = "韩砺舟在浅礁错了半步，你借先占的落脚处追上一击。";
+    return { ...p, toxin, note: p.note + intervention };
+  }
   // Domain-specific allocation of the shared combat output. Supporting a ritual is
   // not a full attack; all main-technique/equipment power still comes from the adapter.
   const factor =

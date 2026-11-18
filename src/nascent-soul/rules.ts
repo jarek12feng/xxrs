@@ -12,7 +12,7 @@ import { companionContact } from "./contact";
 import type { State } from "../world";
 import { nascentState } from "./state";
 import { advanceMonths } from "../timeline";
-import { quoteSettlement, settleResources } from "../economy";
+import { quoteSettlement, settleResources, formatStones } from "../economy";
 export type NascentAction =
   | { kind: "crossing"; move: CrossingMove }
   | CovenantChoice
@@ -709,7 +709,7 @@ export function runNascent(
       break;
     case "renewMarrow":
       n.marrow++;
-      record("你按已探明的药床轮采约定取得一份灵髓，支付24灵石，耗时半年。");
+      record(`你按已探明的药床轮采约定取得一份灵髓，支付灵石${formatStones(q.stones)}，耗时${q.months}个月。`);
       break;
     case "review":
       n.reviewed = true;

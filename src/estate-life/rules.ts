@@ -204,9 +204,9 @@ export function estateRelationship(s: State) {
   if (l.packing)
     return "岑霁留着与你共同复核的封药记录，愿意与你讨论下一批药材的处置。";
   if (l.completed.medicine)
-    return "岑霁认可你亲手处理的药性记录，愿意用这份记录教你分层封药。";
+    return "岑霁把验过的药包码入封存架：“湿气散净，药性也没烘坏。记录留下了，若想学分层封药，随时来找我。”";
   if (l.completed.escort)
-    return "药工记得你护送来的完整药篓。岑霁愿意与你复盘运输中的药性变化。";
+    return "药工翻出记着你名字的护运签：“三批都齐，篓架也交清了。”岑霁留着记录，愿意与你复盘途中药性的变化。";
   return "药庄按交接验药，不问宗门出身。岑霁正在整理潮药记录，药工也缺能护送药篓的人手。";
 }
 export const jobName = (kind: EstateJob) =>

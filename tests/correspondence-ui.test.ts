@@ -54,11 +54,17 @@ it("展开、回信、关注、筛选、导航与读档均经真实命令", asyn
     expect(host.querySelector(".mail-card .mail-read-badge")?.textContent).toBe(
       "已读",
     );
-    await click("已读 1");
+    host.querySelector("select")!.value = "read";
+    host.querySelector("select")!.dispatchEvent(new Event("change"));
+    await nextTick();
     expect(host.querySelectorAll(".mail-card")).toHaveLength(1);
-    await click("未读 0");
+    host.querySelector("select")!.value = "unread";
+    host.querySelector("select")!.dispatchEvent(new Event("change"));
+    await nextTick();
     expect(host.querySelectorAll(".mail-card")).toHaveLength(0);
-    await click("全部 1");
+    host.querySelector("select")!.value = "all";
+    host.querySelector("select")!.dispatchEvent(new Event("change"));
+    await nextTick();
     expect(host.textContent).toContain("0 封未读");
     expect(state.value.secretPact.stage).toBe("none");
     await click("暂且谢绝");

@@ -1,0 +1,37 @@
+- banner:
+  - button "开启声音"
+  - generic "当前修行年月": 修行 102 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - region "筑基行旅":
+    - region "云外古道":
+      - img "雾海行者"
+      - generic: 雾海行者
+      - img "崩裂的核心禁制"
+      - generic: 崩裂的核心禁制
+      - region "战场招式与来势":
+        - generic: 你的气势 580 / 760
+        - generic: 第 2 合
+        - generic: 崩裂的核心禁制 · 筑基后期 1740 / 2050
+        - status "亲习实战结果":
+          - strong: 辨痕识破落点
+          - text: 第 1 合：伤敌 310，承伤 180
+          - paragraph: 辨痕应援，伤害 +30
+        - paragraph: 来势 · 两股回流先后穿过石室，远处的灯讯藏在间隙中。 阵路尚在闭合，无形灵流难以缚住。
+        - generic "查看应对提示（可选）"
+        - generic "查看本合推演（可选）"
+        - generic "招式分类":
+          - button "基础攻守" [pressed]
+          - button "功法与御器 · 2"
+        - button "守势化劲 收势护身，为下一合反击蓄势。 · 耗草 1":
+          - strong: 守势化劲
+          - generic: 收势护身，为下一合反击蓄势。 · 耗草 1
+        - button "破绽反击 抢攻破绽，护身较弱。 · 耗草 0":
+          - strong: 破绽反击
+          - generic: 抢攻破绽，护身较弱。 · 耗草 0
+        - button "凝神辨影 辨认虚实，为后续应对探路。 · 耗草 0":
+          - strong: 凝神辨影
+          - generic: 辨认虚实，为后续应对探路。 · 耗草 0
+        - button "沿原路撤退 · 补给不退"
+      - generic "交锋准备与本合明细"
+      - heading "云外古道" [level=2]

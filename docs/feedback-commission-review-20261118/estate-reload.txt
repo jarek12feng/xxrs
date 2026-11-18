@@ -1,0 +1,81 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 280 / 600 · 距后期 120
+    - generic: 余寿 106 年 9 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 77 年 3 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "晴川药庄":
+      - img "雾海行者"
+      - img "阙明棠"
+      - button "药案与护运" [active] [pressed]:
+        - strong: 药案与护运
+      - button "晴川交易院 · 拍卖行":
+        - strong: 晴川交易院 · 拍卖行
+      - button "阙明棠":
+        - strong: 阙明棠
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "晴川药庄" [level=2]
+      - button "此地见闻"
+      - region "现场操作":
+        - heading "药案与护运" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基中期 · 晴川药庄
+        - region "药庄合作":
+          - heading "药案与护运" [level=3]
+          - paragraph: 岑霁把验过的药包码入封存架：“湿气散净，药性也没烘坏。记录留下了，若想学分层封药，随时来找我。”
+          - generic "药庄交接记录":
+            - generic: 封存药签 · 潮药已验收 1 批
+          - paragraph: 为下一程备药，可以在药庄合作，也可直接买齐缺料。两类合作独立备货，交清后各需十二月才有下一批，不必等候。
+          - article:
+            - button "接潮药处理" [disabled]
+            - paragraph: 备辅药一月、封存两月；缓烘另计月。完成得灵草6或灵石12。
+            - generic: 耗时1月 · 完成后年龄93岁4月 · 余寿1280月 · 消耗灵草2
+            - generic: 下一批潮药在第935月备齐；可做别事或按需买药
+          - article:
+            - button "接三批护运"
+            - paragraph: 每批短坡一月或沿渠两月，均含回庄。三批齐得灵草6或灵石12。
+            - generic: 不耗年月
+          - article:
+            - button "携记录向岑霁求教"
+            - paragraph: 完成任一合作后可学分层封药：制药隔湿免耗草，护运短坡损耗降低；自行处理寒髓晶省辅草2。
+            - generic: 耗时1月 · 完成后年龄93岁4月 · 余寿1280月
+          - complementary "雪线所得与用途":
+            - strong: 此行所求 · 寒髓晶
+            - paragraph: 逼退霜角鹿后取得寒髓晶，处理后用于凝练中期灵元。药庄、雪线、古道取材择一路即可。
+          - region "雪线行前比较":
+            - heading "先定准备办法，再筹物资" [level=4]
+            - paragraph: 以下报价按当前行装估算，到雪线后在“随身行囊”选一种实施；未计往返路程，此处不扣物资。
+            - paragraph: 散修勘阵实战：交锋基础伤害 +20。
+            - generic "比较四种护寒办法 · 任选一种"
+            - paragraph: 准备完成不等于取材成功。还须选择进山路线、亲自应对霜角鹿；败退保留整备与路线，可养伤补给后再来。
+          - generic "雪线备行 · 护寒物资 · 查看用途与补给来源"
+          - generic "直接购药与用途"
+          - status: 潮药封存复核通过，岑霁收下你的药性记录。你选择领取灵草6，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。
+          - paragraph: 此处合作不影响境界资格。可离庄修行或远游，已做的步骤保留；亦可交还合作。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取

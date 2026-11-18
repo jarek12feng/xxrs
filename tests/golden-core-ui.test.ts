@@ -58,6 +58,10 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await nextTick();
     expect(host.textContent).toContain("预计出关年龄");
     expect(host.textContent).toContain("届时余寿");
+    expect(host.textContent).toContain("失败伤势");
+    expect(host.textContent).toContain("六个月及已备护持");
+    expect(host.querySelector('.action-cost')?.closest('details')).toBeNull();
+    expect(host.querySelector<HTMLDetailsElement>('.past-response')?.open).toBe(false);
     expect(host.textContent).toContain("行功前基础把握 100%");
     await click("凝丹行功");
     for(let n=0;n<3;n++) {

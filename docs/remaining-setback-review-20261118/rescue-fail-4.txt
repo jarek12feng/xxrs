@@ -1,0 +1,74 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基后期 · 长春诀 · 伤势 2
+    - generic "当前修为": 修为 436 / 600 · 距圆满 164
+    - generic: 余寿 78 年 3 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 105 年 9 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "云外古道":
+      - img "雾海行者"
+      - generic "已送达补给的归绳"
+      - img "程砚"
+      - button "程砚":
+        - strong: 程砚
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - button "外宗货单":
+        - strong: 外宗货单
+      - text: 青玄界 · 此间行旅
+      - heading "云外古道" [level=2]
+      - button "此地见闻"
+      - complementary:
+        - generic: 眼前之事
+        - paragraph: 稳脉已成，当前目标是贯通周天；古道试运需修行至 500（当前 436）。
+        - text: 筑基后期 · 云外古道
+      - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 4 · 要事2"
+- status: 已自动保存
+- dialog "战败 · 暂退整备 · 本场败退 · 整备再来":
+  - generic: 此番结果 · 已保存
+  - region "交锋气势变化":
+    - generic: 崩裂的核心禁制
+    - strong: 1110 / 2050
+    - progressbar "崩裂的核心禁制"
+    - generic: −200
+    - generic: 你的气势
+    - strong: 0 / 760
+    - progressbar "你的气势"
+    - generic: −190
+    - status:
+      - text: 第 4 合 · 伤敌 200 · 承伤 190
+      - strong: · 本场败退
+  - heading "战败 · 暂退整备 · 本场败退 · 整备再来" [active] [level=2]
+  - paragraph: 本次行动不推进月份
+  - paragraph: 本次得失
+  - list:
+    - generic: 伤势
+    - strong: "+2"
+    - generic: 0 → 2
+  - paragraph: 第 4 合：伤敌 200，承伤 250。阵核闭合，抢攻伤害 −80、反震 +40；先辨影或等阵核露出。本场败退，伤势 +2；免费静养、调整功法灵器后可再来。线索、已得传承与既有排名保留，不判人物死亡。
+  - paragraph: 下场交锋初始气势：760 → 660（-100）
+  - paragraph: 已有历练成果保留。养伤、研修或补给后，再决定是否重试。 稳脉已成，当前目标是贯通周天；古道试运需修行至 500（当前 436）。
+  - button "知晓结果 · 继续"

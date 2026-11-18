@@ -159,6 +159,12 @@ export function actionSound(
     if (intent.action === "revisit") return "handover";
   }
   if (intent.type === "qiJourney") {
+    const oldPeople = before.qiJourney.people, newPeople = after.qiJourney.people;
+    if ((oldPeople.scoutReward === 'none' && newPeople.scoutReward !== 'none') ||
+        (oldPeople.smithReward === 'none' && newPeople.smithReward !== 'none') ||
+        after.qiJourney.commissions.length > before.qiJourney.commissions.length) return 'handover';
+    if ((!oldPeople.beastLesson && newPeople.beastLesson) ||
+        (!oldPeople.constructLesson && newPeople.constructLesson)) return 'ward-learn';
     if (after.qiJourney.gates > before.qiJourney.gates) return "upgrade";
     if (
       before.qiJourney.trial &&
@@ -193,6 +199,8 @@ export function actionSound(
     return "choice";
   }
   if (intent.type === "foundationJourney") {
+    if (intent.action.kind === 'sideResolve' && before.foundationJourney.sides[intent.action.side].step < after.foundationJourney.sides[intent.action.side].step) return 'closure';
+    if (intent.action.kind === 'revisit' && !before.foundationJourney.aftermath[intent.action.side] && after.foundationJourney.aftermath[intent.action.side]) return intent.action.side === 'snow' ? 'ward-learn' : intent.action.side === 'inn' ? 'rest' : 'handover';
     const old = before.foundationJourney,
       now = after.foundationJourney;
     if (now.epilogue && !old.epilogue) return "closure";

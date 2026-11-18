@@ -22,7 +22,10 @@ export function sideScene(s: State, side: Side): string {
     return (
       sideChoices[side][s.foundationJourney.sides[side].outcome]?.result ?? ""
     );
-  if (side === "inn" || step === 0) return "";
+  if (side === "inn") return step === 2
+    ? "泥脚印通向漏雨的小亭。阿团把旧灯搁在山雀旁，头埋在爪子里，不肯挪窝。老人跟着你来看过，拨开湿草，留出一块干地方。灯留在哪里、屋檐怎样补，你们可以就地商量。"
+    : "";
+  if (step === 0) return "";
   if (side === "estate")
     return step === 1
       ? "两份遗嘱并排放在檐下。阙明棠按着传庄的那页，许芦指着后来补下的欠账，谁也没再开口。药圃的水闸又响了一声，你收好育苗记录，先去查看阵眼。"

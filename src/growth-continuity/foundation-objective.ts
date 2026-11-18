@@ -10,7 +10,7 @@ import { preferredTravelMode, travelLocation, travelQuote } from '../wayfaring/r
 /** A suggested next use of earned growth, never an additional cultivation cap. */
 export function foundationObjective(s: State) {
   const q = s.foundationJourney;
-  if (s.realm !== 1 || q.rescue !== 4 || !q.growth.refined || !hasSteady(q) || q.epilogue || activityInterruption(s)) return null;
+  if (s.realm !== 1 || !q.growth.refined || !hasSteady(q) || q.epilogue || activityInterruption(s)) return null;
   const won = q.won.includes('culmination');
   const target = won ? 600 : q.condensation ? q.cultivation : Math.max(q.cultivation, 500);
   const title = won ? '圆满归山，筹备凝丹' : q.condensation ? '以周天贯流走通长风归流' : '将沉井传承与稳脉法接成周天';
@@ -18,7 +18,7 @@ export function foundationObjective(s: State) {
     ? '长风归流已通。灵元积累圆满后回行前居收束此程，再筹备凝丹主药、丹药与灵地。'
     : q.condensation
       ? combatText('周天贯流已经可用：筑基交锋中相邻两合换招，伤害 +5、承伤 −2。到古道试运，按乱流变化决定何时守、辨、攻。', combatUnit(s.realm))
-      : '接应已完成，稳脉也已学会。将修行积累用于贯通周天，下一场长风归流便能借换招增伤、减伤。';
+      : '稳脉已学会。将修行积累用于贯通周天，下一场长风归流便能借换招增伤、减伤。';
   const ready = won ? q.cultivation >= 600 : q.condensation || q.cultivation >= 500;
   let next: {label: string; intent: Intent; error: string} | null = null;
   if (ready) {

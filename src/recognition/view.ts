@@ -1,4 +1,5 @@
 import { pactEarnedTrust } from "../secret-pact/rules";
+import { recentDutyResponse } from './duty-response';
 import type { State } from "../world";
 import { cultivationStageIndex, realmStageLabel } from "../progression";
 import {
@@ -38,8 +39,14 @@ export function recognitionView(s: State) {
   if (s.realm >= 3)
     next = "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
   const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
-  const speech =
-    s.journey.branch === "dan"
+  const latestDeed = [...r.deeds].reverse().find(d=>d.affiliation===s.journey.branch);
+  const speech = recentDutyResponse(s) ?? (latestDeed
+    ? latestDeed.tier===0 ? "你领回来的药队已经交清药篓，名字也记在册上了。熟悉的路，往后可由你自己安排。"
+      : latestDeed.tier===1 ? "这批药已经验收，交接簿留着你的名字。往后的熟路，你能独自主持，不必每次等我点头。"
+      : "远路的药队已照你的记号走通。归程和交接都记下了；下一趟是否领队，由你自己定。"
+    : s.journey.duties && s.journey.branch !== "none"
+      ? "你交回的差事记录已经验过，报酬与贡献也结清了。先歇一歇，下一程不必急着接。"
+    : s.journey.branch === "dan"
       ? r.innerMonth !== null
         ? "这批药由你主理。遇到拿不准的药性，再来找我。"
         : hasExperience(s) && (s.realm || stage >= 1)
@@ -55,7 +62,7 @@ export function recognitionView(s: State) {
           ? "行装已齐，何时起行，听你的。"
           : hasExperience(s)
             ? "你闯过险路的事，我们听说了。可愿领上一程？"
-            : "这段山路，你先跟着认一认。药车交到领队手里，大伙儿可都指望着他。";
+            : "这段山路，你先跟着认一认。药车交到领队手里，大伙儿可都指望着他。");
   const quote = `${speaker}：“${speech}”`;
   return {
     title,

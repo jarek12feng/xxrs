@@ -80,6 +80,10 @@ function buy() {
   <section class="estate-life" aria-label="药庄合作">
     <h3>药案与护运</h3>
     <p>{{ relation }}</p>
+    <div v-if="!work && (life.completed.medicine || life.completed.escort)" class="settled-shelf" aria-label="药庄交接记录">
+      <span v-if="life.completed.medicine">封存药签 · 潮药已验收 {{life.completed.medicine}} 批</span>
+      <span v-if="life.completed.escort">护运签 · 三批护运已交清 {{life.completed.escort}} 次</span>
+    </div>
     <p v-if="!work">
       为下一程备药，可以在药庄合作，也可直接买齐缺料。两类合作独立备货，交清后各需十二月才有下一批，不必等候。
     </p>
@@ -144,6 +148,7 @@ function buy() {
   </section>
 </template>
 <style scoped>
+.settled-shelf{display:flex;gap:10px;flex-wrap:wrap;padding:10px 0}.settled-shelf span{padding:8px 12px;border:1px solid #baa16c;color:#e4d3a9;background:#bca47018;border-left:4px double #baa16c}
 .estate-life {
   color: #eee4c9;
 }

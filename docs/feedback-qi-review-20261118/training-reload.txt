@@ -1,0 +1,91 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 0 / 600 · 距中期 200
+    - generic: 余寿 161 年 7 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 22 年 5 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+    - button "听松药坪 · 再议师承"
+  - region "筑基行旅":
+    - region "听松行前居":
+      - img "药路试行"
+      - img "青嶂勘路人正在测路"
+      - img "裴铸"
+      - button "山下故人 · 许照岚与裴铸" [pressed]:
+        - strong: 山下故人 · 许照岚与裴铸
+      - button "青嶂勘路人":
+        - strong: 青嶂勘路人
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "听松行前居" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 裴铸
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 裴铸将炉钳递来：“筑基了？那就自己压住炉火，别光站着看。”“卸力要随身练。你筑基后的路还长，这卸力的手法，练熟了才能保命。”
+          - generic: 裴铸将炉钳递来：“筑基了？那就自己压住炉火，别光站着看。”“卸力要随身练。你筑基后的路还长，这卸力的手法，练熟了才能保命。”
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "山下故人 · 许照岚与裴铸" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 听松行前居
+        - region "山下故人与成长委托":
+          - heading "山下故人" [level=3]
+          - paragraph: 行前居的灯还亮着。旧日留下的战利品，可以在这里交清；已经学过的手法，故人也仍记得。
+          - generic "许照岚 · 药谷采药修士 · 尚未相识"
+          - img "许照岚"
+          - paragraph: 她常年沿泉谷采药，想找一条不必年年伤人的药路。药篓里除了灵草，还夹着记兽迹的薄册。
+          - paragraph: 携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
+          - button "认识许照岚 耗时一月":
+            - text: 认识许照岚
+            - generic: 耗时一月
+          - button "识兽练习 · 灵草 3 先与许照岚交谈" [disabled]:
+            - text: 识兽练习 · 灵草 3
+            - generic: 先与许照岚交谈
+          - button "交付蟒蜕 · 灵石 24 先与许照岚交谈" [disabled]:
+            - text: 交付蟒蜕 · 灵石 24
+            - generic: 先与许照岚交谈
+          - button "交付蟒蜕 · 回春散 2、灵草 4 先与许照岚交谈" [disabled]:
+            - text: 交付蟒蜕 · 回春散 2、灵草 4
+            - generic: 先与许照岚交谈
+          - generic "裴铸 · 山下修器匠 · 已相识" [active]
+          - img "裴铸"
+          - paragraph: 裴铸将炉钳递来：“筑基了？那就自己压住炉火，别光站着看。”“卸力要随身练。你筑基后的路还长，这卸力的手法，练熟了才能保命。”
+          - button "认识裴铸 已经相识" [disabled]:
+            - text: 认识裴铸
+            - generic: 已经相识
+          - button "试阵练习 · 灵石 10、心得 2 辨枢手法已经学会" [disabled]:
+            - text: 试阵练习 · 灵石 10、心得 2
+            - generic: 辨枢手法已经学会
+          - button "交付阵枢 · 灵石 32 这枚阵枢已经交付" [disabled]:
+            - text: 交付阵枢 · 灵石 32
+            - generic: 这枚阵枢已经交付
+          - button "保留至筑基后交付 · 护身诀通达 这枚阵枢已经交付" [disabled]:
+            - text: 保留至筑基后交付 · 护身诀通达
+            - generic: 这枚阵枢已经交付
+          - paragraph: 随身工具仍可使用：储物袋查看报酬，功法比较并装配护身诀。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取

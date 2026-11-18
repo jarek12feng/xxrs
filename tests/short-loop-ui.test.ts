@@ -68,8 +68,8 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   expect(host.querySelectorAll(".loop-job")).toHaveLength(3);
   expect(host.textContent).toContain("压力到 5 即失手");
   expect(host.textContent).toContain("报酬 灵石 6 下品 · 心得 +1");
-  expect(host.textContent).toContain("用途 ·");
-  expect(host.textContent).toContain("小周天贯通");
+  expect(host.textContent).toContain("差事缘由与用途");
+  expect(host.textContent).toContain("点校药单可积累心得");
   expect(host.textContent).toContain("盘缠");
   expect(host.textContent).not.toContain("不会把图角交给你");
   [...host.querySelectorAll<HTMLButtonElement>("button")]
@@ -92,11 +92,11 @@ it("接下活计后按步提示选择，下一步把压力与工时摆在同一�
   expect(host.textContent).toContain("桂枝八钱");
   expect(host.textContent).toContain("省一月 · 压力 +2");
   expect(host.textContent).toContain("垫付 灵石 1");
-  expect(host.textContent).toContain("走完得 灵石 6 下品 · 心得 +1");
+  expect(host.textContent).toContain("完成后得 灵石 6 下品 · 心得 +1");
   button("按前后文推断")!.click();
   await nextTick();
   expect(seen).toEqual([{ type: "shortLoop", action: "step:ledger:guess" }]);
-  button("交还这桩活计")!.click();
+  button("交还活计")!.click();
   await nextTick();
   expect(seen[1]).toEqual({ type: "shortLoop", action: "leave" });
 });
@@ -117,7 +117,7 @@ it("心得已满时不再承诺重复所得，赶工会失手时先标明", asyn
   s.shortLoops.fatigue = 3;
   s.shortLoops.fatigueAt = s.month;
   const { host } = mount(s);
-  expect(host.textContent).toContain("走完得 灵石 6 下品 · 心得已满");
+  expect(host.textContent).toContain("完成后得 灵石 6 下品 · 心得已满");
   expect(host.textContent).toContain("必失手，不发工钱");
 });
 
@@ -157,7 +157,7 @@ it("记录不完整的进行中活计仍可交还，不会卡住", async () => {
   const seen: Intent[] = [];
   const { host, button } = mount(s, (intent) => seen.push(intent));
   expect(host.textContent).toContain("记录已不完整");
-  const leave = button("交还这桩活计");
+  const leave = button("交还活计");
   expect(leave).toBeTruthy();
   leave!.click();
   await nextTick();
@@ -173,4 +173,20 @@ it("收工只回一句结果，其余经过折叠可展开", async () => {
   expect(lead?.textContent).toContain("药单誊清");
   expect(host.textContent).toContain("心得 +1");
   expect(host.textContent).toContain("灵石 ");
+});
+
+
+it("赶工缺资金时显示规则报价原因，且不发送命令", () => {
+  const s = market();
+  s.stones = 0;
+  s.shortLoops.work = { def: "ledger", step: 0, strain: 0 };
+  const seen: Intent[] = [];
+  const {button, host} = mount(s, i => seen.push(i));
+  const fast = button("按前后文推断")!;
+  expect(fast.disabled).toBe(true);
+  expect(fast.textContent).toContain("灵石");
+  fast.click();
+  expect(seen).toEqual([]);
+  expect(button("对照原签")!.disabled).toBe(false);
+  expect(host.textContent).toContain("已用物资不退");
 });

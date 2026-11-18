@@ -1,0 +1,106 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 交
+    - text: 交差试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 260 / 360 · 距圆满 100
+    - generic: 余寿 68 年 9 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 15 年 3 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+  - complementary "已知约期与行路":
+    - paragraph: 山外行路：药工平安归来后还有旧航图的消息，可回访药工与温蘅；可与修行穿插进行。
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "交差试行"
+    - button "青石遗府·凝元内府":
+      - strong: 青石遗府·凝元内府
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟":
+      - strong: 药坪与药窟
+    - button "许照岚与裴铸":
+      - strong: 许照岚与裴铸
+    - text: 青玄界 · 此间行旅
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary:
+      - generic: 眼前之事
+      - paragraph: 药谷采药、师门护送、独闯古阵，择一历练，再入秘境取材。
+      - paragraph: 石涧药窟可选：完成后再入内府，护甲 +1；札记还能提高内府伤害。
+      - text: 灵石 79 下品 · 灵草 11 · 伤势 0
+    - paragraph: 场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+  - button "师门与委托"
+- status: 存档已读取
+- dialog "师门与委托":
+  - heading "师门与委托" [active] [level=2]
+  - button "关闭面板": ✕
+  - region "亲历与任用":
+    - heading "亲历与任用 · 记名弟子 · 未任职" [level=3]
+    - paragraph: 已有亲历，可以受托领队。熟悉的山口，这次由你拿主意。
+    - paragraph: 交差簿 · 已验收 2 次师门差事，报酬与贡献均已结清。
+    - paragraph: 有人请你担任护送领队，可受任，也可暂缓。
+    - button "回山受录内门 筑基后重返青嶂，打通旧阵或踏勘归路，再回山受录" [disabled]:
+      - text: 回山受录内门
+      - generic: 筑基后重返青嶂，打通旧阵或踏勘归路，再回山受录
+    - button "接受护送领队之职 不耗月份与物资":
+      - text: 接受护送领队之职
+      - generic: 不耗月份与物资
+    - button "暂缓，先去修行 不耗月份与物资":
+      - text: 暂缓，先去修行
+      - generic: 不耗月份与物资
+    - generic "可受托的事 · 炼气后期"
+    - paragraph: 任用可暂缓、可辞去，不影响修行与取材。熟路差事仍耗一月；未亲历的险境须亲自闯过。
+  - paragraph: 丹堂与剑院同属听松宗。师门传授与护路职责相伴，功法仍可兼修。
+  - article:
+    - region "剑院场景":
+      - img "剑院场景背景"
+      - generic: 听松门 · 师承
+      - heading "剑院" [level=2]
+      - paragraph: 年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。
+      - img "季衡肖像"
+      - strong: 季衡
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 你交回的差事
+        - generic: 你交回的差事记录已经验过，报酬与贡献也结清了。先歇一歇，下一程不必急着接。
+      - generic: 点击文字即显 · 可直接行动
+      - button "跳过渐显"
+    - generic "剑院拜师操作区":
+      - heading "师门机缘" [level=3]
+      - text: 师承功法：护身诀 → 听松剑经
+  - region "宗门事务操作区":
+    - heading "宗门事务与晋升" [level=3]
+    - paragraph: 身份：记名弟子 · 未任职 · 贡献 4 · 亲历事务 2 次
+    - generic "寻常师门事务"
+    - article:
+      - button "送药济人"
+      - paragraph: 赴诊一月 / 灵草 −2；辨药施治后灵石 +10 / 根基已达本项上限 / 贡献 +2
+    - article:
+      - button "守护夜路"
+      - paragraph: 赴路一月；护送全队后灵石 +8 / 贡献 +2
+    - article:
+      - button "整理旧卷"
+      - paragraph: 入阁一月 / 灵石先付3；校勘验收后收6 / 心得已满 / 贡献 +2
+    - paragraph: 途中需亲自处置状况；报酬在交差后结算。判断失误可能影响进度或造成伤势。
+    - paragraph: 需要亲历 3 次事务、贡献 6、心得 2
+    - button "晋升外门 · 贡献 −6 / 主修功法 / 雾岭资格" [disabled]

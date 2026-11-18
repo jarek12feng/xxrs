@@ -13,6 +13,7 @@ import { formatLifeMonths } from "../progression";
 import type { State, Intent } from "../core";
 import {
   goldenGoal,
+  gardenDefeatRecovery,
   goldenQuote,
   goldenChance,
   goldenExchange,
@@ -186,6 +187,7 @@ watch(hotspots, (objects) => {
   <NarrativeStage
     v-if="visible && !storyOpen"
     class="golden-core"
+    compact-inspector
     aria-label="凝丹机缘与金丹初行"
     :stage-key="stageKey"
     :image="
@@ -229,9 +231,7 @@ watch(hotspots, (objects) => {
         · 护持{{ g.guard ? "已备" : "未备" }}</span
       ></template
     >
-    <h3>
-      {{ g.duel ? "守药石偶" : hotspots.find((o) => o.id === selected)?.label }}
-    </h3>
+    <h3 v-if="g.duel">守药石偶</h3>
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
       石偶气势 {{ g.duel.enemy }}<br />{{ goldenTells[g.duel.turn % 3] }}
@@ -266,13 +266,10 @@ watch(hotspots, (objects) => {
       <small v-if="o.label.includes(' · ')">{{
         o.label.split(" · ").slice(1).join(" · ")
       }}</small>
-      <small
-        v-if="o.quote.months || o.quote.stones || o.quote.herbs || o.quote.ward"
-        >{{ formatLifeMonths(o.quote.months) }} · 灵石 {{ o.quote.stones }} /
-        {{ o.quote.materialCount ? materialText(1, o.quote.materialCount) : `灵草 ${o.quote.herbs}` }} / 护脉丹 {{ o.quote.ward }}</small
-      >
-      <small v-if="o.quote.error">{{ o.quote.error }}</small>
+      <small class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
     </div>
+    <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && g.expedition === 'idle'">
       <button
         v-if="game.realm === 1 && game.foundationJourney.location !== 'home'"
@@ -301,7 +298,7 @@ watch(hotspots, (objects) => {
         劳作六个月筹资
       </button>
     </template>
-    <SceneResponse v-if="g.last" label="刚才的经过" :text="g.last" />
+    <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><SceneResponse label="刚才的经过" :text="g.last" /></details>
     <template #notes>
       <p>
         宗门内比两胜固定授一份主药；散修、失利或错过会期者，可在筑基后期赴药圃。主药用途相同，也可先参赛再转路。
@@ -309,11 +306,16 @@ watch(hotspots, (objects) => {
       <p>
         重复取药不再发首通额外物资。修复灵穴较慢但便宜，可用额外护持补足把握。
       </p>
-      <p v-if="g.last">{{ g.last }}</p>
+      <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ g.last }}</p></details>
+
     </template>
   </NarrativeStage>
 </template>
 <style scoped>
+.past-response { margin-top: 16px; font-size: 13px; }
+.past-response summary { cursor: pointer; }
+.scene-choice .action-cost { color: #f2dfac; }
+.scene-choice .action-risk { color: #ffd0a2; }
 .scene-choice {
   margin: 12px 0;
 }

@@ -25,6 +25,11 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("forge");
 const p = computed(() => props.game.itemGrowth.golden);
+const claimSetback = computed(() => p.value.blade === 'none' && p.value.last.startsWith('器室阵势将你逼退'));
+const apothecaryReply = computed(() => [
+  '我从石道口接了你回来。守匣的傀儡还在，先前带进去的盘缠收不回来了。',
+  props.game.injury > 2 ? '先把伤养轻些，再进器室。' : '如今可以再备一程。你若想换件器物，温养台就在这里。'
+]);
 const rows = computed(() => artifactActions(props.game));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
 const progress = computed(() => artifactProgress(props.game));
@@ -69,7 +74,7 @@ function move(id: string) {
       p.duel
         ? []
         : [
-            { id: 'forge', label: '旧器谱与温养台', x: 65, y: 53 },
+            { id: 'forge', label: '旧器谱与温养台', x: 65, y: 53, ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply } : {}) },
             { id: 'exit', label: '返回药船', x: 18, y: 68 },
           ]
     "
@@ -139,6 +144,7 @@ function move(id: string) {
       ></template
     >
     <template v-if="!p.duel">
+      <p v-if="claimSetback" aria-label="药船修士的回应">药船修士：「剑胚还在匣里。{{ apothecaryReply[1] }}」</p>
       <section class="artifact-progress" aria-label="法宝所得与用途">
         <strong>{{ progress.title }}</strong>
         <p>{{ progress.text }}</p>

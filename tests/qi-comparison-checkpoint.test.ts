@@ -1,0 +1,32 @@
+import {expect,it} from 'vitest';
+import {qiComparisonCheckpoint,qiFailureCheckpoint} from '../docs/feedback-qi-review-20261118/checkpoint';
+import {qiPower,qiPreview} from '../src/qi-journey/rules';
+import {dispatch,type Intent} from '../src/core';
+it.each(['beast','construct'] as const)('%s公开命令对照保持同月种子构筑与战斗起始值',kind=>{
+ const on=qiComparisonCheckpoint(kind,true),off=qiComparisonCheckpoint(kind,false);
+ expect(on.qiJourney.people[kind==='beast'?'beastLesson':'constructLesson']).toBe(true);
+ expect(off.qiJourney.people[kind==='beast'?'beastLesson':'constructLesson']).toBe(false);
+ expect(on.month).toBe(off.month);expect(on.seed).toBe(off.seed);
+ expect(qiPower(on)).toEqual(qiPower(off));expect(on.qiJourney.duel).toEqual(off.qiJourney.duel);
+ expect(on.growth).toEqual(off.growth);expect(on.journey).toEqual(off.journey);
+ const move=kind==='beast'?'guard':'discern',a=qiPreview(on,move)!,b=qiPreview(off,move)!;
+ expect(a.damage).toBe(b.damage);expect(a.herbs).toBe(b.herbs);expect(a.incoming).toBe(b.incoming-2);
+});
+it('低补给巡廊可以真实败退、养伤重试；主动撤退不返还补给也不加伤',()=>{
+ let s=qiFailureCheckpoint(),serial=0;
+ const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`fail-review-${serial++}`});expect(n).not.toBe(s);s=n;};
+ const base={qi:s.qi,gates:s.qiJourney.gates,stones:s.stones,herbs:s.herbs};
+ for(let turn=0;s.qiJourney.duel&&turn<12;turn++)act({type:'qiJourney',action:'strike'});
+ expect(s.qiJourney.last).toContain('败退');expect(s.injury).toBe(1);expect(s.qiJourney.node).toBe(0);
+ expect(s.qi).toBe(base.qi);expect(s.qiJourney.gates).toBe(base.gates);expect(s.stones).toBe(base.stones);
+ expect(s.qiJourney.essence).toBe(false);expect(s.qiJourney.people.core).toBe(false);
+ act({type:'advance',activity:'rest',months:1});expect(s.injury).toBe(0);
+ while(s.stones<18)act({type:'advance',activity:'work',months:3});
+ while(s.herbs<4)act({type:'supplies'});
+ act({type:'qiJourney',action:'enter:medicine'});expect(s.qiJourney.duel).toBeTruthy();
+ const before={month:s.month,stones:s.stones,herbs:s.herbs};
+ act({type:'qiJourney',action:'withdraw'});
+ expect(s.qiJourney.duel).toBeNull();expect(s.qiJourney.node).toBe(0);expect(s.injury).toBe(0);
+ expect({month:s.month,stones:s.stones,herbs:s.herbs}).toEqual(before);
+ expect(s.qiJourney.last).toContain('补给不返还');
+});

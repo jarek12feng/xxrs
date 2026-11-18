@@ -3,6 +3,7 @@ import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
 import { computed, ref } from "vue";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
+import { nascentSetbackFeedback } from './setback-feedback';
 import ThunderPreparation from "./ThunderPreparation.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import type { State, Intent } from "../core";
@@ -25,6 +26,7 @@ const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boole
 const emit = defineEmits<{ conversation:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
 const artifactOpen = ref(false);
+const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office === 'accepted' ? 'accepted' : 'declined');
 const performing = ref(false);
 const climaxPerforming = ref(false);
 const thunderScene = computed(
@@ -32,11 +34,14 @@ const thunderScene = computed(
     !!n.value.thunder.battle || (n.value.thunder.cleared && !n.value.emerged),
 );
 const n = computed(() => props.game.nascentSoul);
+const setback = computed(() => nascentSetbackFeedback(props.game));
 const rows = computed(() =>
   nascentInteractions(props.game).filter(
     (row) => nascentActive(props.game) || row.object === selected.value,
   ),
 );
+const displayRows = computed(() => rows.value.filter(row => row.action.kind !== 'celebrate' || row.action.office === officeChoice.value));
+const hasCelebration = computed(() => rows.value.some(row => row.action.kind === 'celebrate'));
 const crossing = computed(() => crossingView(props.game));
 const hotspots = computed(() => {
   if (props.game.realm === 3 && n.value.ability !== "none")
@@ -124,6 +129,7 @@ const sceneImage = computed(() =>
   />
   <NarrativeStage
     v-else
+    compact-inspector
     :image="sceneImage"
     :focus-scene="false"
     :title="
@@ -140,7 +146,6 @@ const sceneImage = computed(() =>
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
     :goal="nascentGoal(game)"
-    :body="n.last"
     :hotspots="nascentActive(game) ? [] : hotspots"
     :active="selected"
     :battle="nascentActive(game)"
@@ -173,7 +178,7 @@ const sceneImage = computed(() =>
         @performing="performing = $event"
       />
       <NascentAfterWorld @conversation="emit('conversation', $event)" v-else-if="afterScene" :game="game" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
-      <NascentPracticeWorld v-else :game="game" />
+      <NascentPracticeWorld v-else :game="game" :setback="setback" />
     </template>
     <p
       v-if="
@@ -212,15 +217,19 @@ const sceneImage = computed(() =>
         {{ n.commitments[key] === "none" ? "待安排" : "已安排" }}
       </p>
     </div>
+    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴失稳与重备">
+      <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
+      <p v-for="line in setback.supply" :key="line">{{line}}</p>
+    </aside>
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
     </p>
     <p v-if="selected === 'chamber' && game.realm === 2 && !n.thunder.battle && !n.attempt">
-      先修成元婴续篇、完成试雷并备好化婴丹。三段行功共用有限丹元、心神，之后须亲渡三重劫雷。耗尽时强行继续会失稳；每段半年，失败耗本枚丹药并增伤势3，免费静养每月减伤1，与普通养伤相同。
+      备好化婴丹，修成元婴续篇并完成试雷后，便可叩关。三段行功每段半年，共用丹元与心神；耗尽后强行继续会失稳。行功失败消耗本枚丹药、伤势 +3；免费静养每月减伤1。之后仍须亲渡三重劫雷。
     </p>
     <p v-if="selected === 'chamber' && game.realm === 2" class="recovery-guidance">{{ thunderRecoveryGuidance(game) }}</p>
+    <details v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="optional-guidance"><summary>预看三段行功征象</summary>
     <ol
-      v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)"
       class="channeling-forecast"
       aria-label="三段行功征象"
     >
@@ -228,6 +237,7 @@ const sceneImage = computed(() =>
         {{ channelingSituation(game, phase) }}
       </li>
     </ol>
+    </details>
     <p v-if="n.attempt" class="current-situation">
       {{ channelingSituation(game) }}
     </p>
@@ -238,20 +248,21 @@ const sceneImage = computed(() =>
     <p v-if="selected === 'companion'">
       结契自愿，不增加凝婴成功率；已结契者保留旧约，单身同样可完成叩关。
     </p>
+    <fieldset v-if="hasCelebration" class="office-choice"><legend>是否接任护路职责</legend>
+      <label><input v-model="officeChoice" type="radio" value="declined" />谢绝新职务</label>
+      <label><input v-model="officeChoice" type="radio" value="accepted" />承担有限护路职责</label>
+      <small>选定礼仪并确认后生效。</small>
+    </fieldset>
     <div class="choices">
-      <button
-        v-for="row in rows"
-        :key="row.id"
-        :disabled="busy || performing || climaxPerforming || !!row.error"
-        @click="emit('act', { type: 'nascentSoul', action: row.action })"
-      >
-        {{ row.label
-        }}<small v-if="row.months || row.quote.stones || row.quote.herbs"
-          >{{ row.months }}月 · 灵石 {{ formatStones(row.quote.stones) }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
-        ><small v-if="row.error">{{ row.error }}</small>
-      </button>
+      <article v-for="row in displayRows" :key="row.id">
+        <button :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
+        <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
+        <small class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+        <small v-if="row.error" class="action-error">{{ row.error }}</small>
+      </article>
     </div>
-    <p v-if="n.last" role="status">{{ n.last }}</p>
+    <p v-if="n.last && nascentActive(game)" role="status">{{ n.last }}</p>
+    <details v-else-if="n.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ n.last }}</p></details>
     <template #notes
       ><p>
         禁室：六轮内保住身神，破六道印。丹火、回震、露纹依次循环，分别考虑护体、守神、破禁；每一式要耗多少，动手前都写得明白。
@@ -267,6 +278,8 @@ const sceneImage = computed(() =>
   </NarrativeStage>
 </template>
 <style scoped>
+.setback-record { border-left: 3px solid #c1a66b; background: #c1a66b12; padding: 10px 14px; margin: 10px 0; }
+.setback-record p { margin: 6px 0; line-height: 1.6; }
 .climax-playing :deep(.thunder-readout.victory),
 .climax-playing :deep(.narrative-heading),
 .climax-playing :deep(.narrative-goal),
@@ -276,7 +289,7 @@ const sceneImage = computed(() =>
 
 @media (min-width: 901px) {
   .nascent-stage :deep(.narrative-inspector) {
-    width: 34%;
+    width: min(480px, 42%);
     top: 175px;
   }
   .nascent-stage :deep(.narrative-goal) {
@@ -304,10 +317,15 @@ const sceneImage = computed(() =>
   margin: 12px 0;
   padding-top: 10px;
 }
+.office-choice { margin: 10px 0; border: 1px solid #897c56; padding: 10px; }
+.office-choice label, .office-choice small { display: block; margin: 6px 0; }
 .choices {
   display: grid;
   gap: 9px;
 }
+.choices article { display: grid; gap: 4px; }
+.action-error { color: #ffd0a2; }
+.past-response summary { cursor: pointer; }
 .choices button {
   text-align: left;
 }

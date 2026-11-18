@@ -61,7 +61,7 @@ it("拍卖下品输入与拆分预览一致，真实竞价扣原金额且可重�
     input.dispatchEvent(new Event("input"));
     await nextTick();
     expect(host.textContent).toContain("拟设上限 1 上品 23 中品 45 下品");
-    await click("立下价限");
+    await click("设定上限");
     expect(state.value.treasures.auction!.budget).toBe(12345);
     await click("入席参拍");
     const before = state.value.stones;
@@ -75,7 +75,7 @@ it("拍卖下品输入与拆分预览一致，真实竞价扣原金额且可重�
     await nextTick();
     expect(host.textContent).not.toContain("拟设上限");
     const setBudget = [...host.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("立下价限"),
+      b.textContent?.includes("设定上限"),
     )!;
     expect(setBudget.disabled).toBe(true);
   } finally {

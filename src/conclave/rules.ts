@@ -269,7 +269,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
 export function conclaveGoal(s: State) {
   const c = s.conclave;
   if (c.duel)
-    return `${conclaveFoe(s).name}正在换势；留意来招。${c.duel.tournament ? "主动撤离即退出本届大比，已有入境资格保留。" : "也可撤出保留此前胜绩。"}`;
+    return `${conclaveFoe(s).name}正在换势；留意来招。${c.duel.tournament ? "主动撤离即退出本届大比，已有入境胜绩与资格进度保留。" : "也可撤出保留此前胜绩。"}`;
   if(conclaveCalendar(s).active && c.location==='court')return `第${c.tournament.edition}届大比已胜${c.tournament.wins}/3轮；散会前可继续登台，也可主动退赛。主线入境只需两胜。`;
   if (c.location === "vault")
     return c.depth
@@ -347,7 +347,7 @@ export function runConclave(
   const c = s.conclave;
   if(a.kind === "retire") {
     c.tournament.result='retired';
-    record('你主动退出本届大比，不添伤势；下届可再报名，已有入境资格保留。');
+    record('你主动退出本届大比，不添伤势；下届可再报名，已有入境胜绩与资格进度保留。');
   }
   if (a.kind === "wait")
     record("你留居候约，年月与余寿照常流逝，修为没有增长；尚未报名或参加斗法。");
@@ -417,7 +417,7 @@ export function runConclave(
     if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
     const foe=tournamentFoe(c.tournament.edition,c.tournament.wins);
     c.duel={kind:'contest',tournament:true,index:foe.index,...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
-    record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境资格不受影响。`);
+    record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境胜绩与资格进度不受影响。`);
   }
   if (a.kind === "contest" || a.kind === "fight") {
     const kind = a.kind === "contest" ? "contest" : "vault",

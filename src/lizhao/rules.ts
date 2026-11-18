@@ -1,4 +1,5 @@
 import { startRealmBattle, activeCombatScale } from "../combat";
+import { lizhaoRecoveryWasTimeout } from './recovery-cause';
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import {reagentTerms} from "../world-revisits/projection";
@@ -245,7 +246,7 @@ export function lizhaoGoal(s: State) {
   const l = s.lizhao;
   if (l.duel)
     return l.duel.kind === "han"
-      ? "韩砺舟是受雇夺药的人族修士。气势耗尽或积毒100会陨落；主动撤回保命，超时仍有气势可伤退。"
+      ? "韩砺舟是受雇夺药的人族修士。气势耗尽会陨落；可在出招前主动撤回保命。"
       : "辨影排毒并为下一合开路；守势蓄力，潮压退后可反击。趁开口破枢才能有效取药；外层可伤退；内层气势耗尽或积毒100会陨落，十八合未破阵但仍能自持则伤退。";
   if (!l.recovery && s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none" && l.outerCleared && ["away", "harbor"].includes(l.location))
     return l.location === "away"
@@ -257,7 +258,9 @@ export function lizhaoGoal(s: State) {
       : l.cleared
         ? "辅药已取得，重返离照旧丹室验证药理；已开通路保留，无须重打药池。"
         : "前往离照洞天，寻找使凝婴灵髓稳定成丹的辅药。";
-  if (l.recovery) return "回港治疗残毒；已开通路与取得的药材都保留。";
+  if (l.recovery) return lizhaoRecoveryWasTimeout(s)
+    ? "交锋满十八合未成，回港调息修复丹元耗损；已开通路与原有药材保留。"
+    : "回港治疗残毒；已开通路与取得的药材都保留。";
   if (l.location === "bay")
     return l.pursuit === "defeated"
       ? "雇契在韩砺舟身上。决定止争、交港口作证、放他离去或杀死他。"
@@ -388,7 +391,7 @@ export function runLizhao(
         toxin: 0,
       };
       record(
-        `${lizhaoFoe(kind).name}已起势。最多十八合；${kind === "outer" ? "外层败退伤势 +2、需三月排毒" : "气势耗尽或积毒100会陨落；超时仍能自持则伤退"}。主动撤离不加伤、不丢药材。`,
+        kind === "han" ? "韩砺舟横刀起势。气势耗尽会陨落，可在出招前撤回，保住药材。" : `${lizhaoFoe(kind).name}已起势。最多十八合；${kind === "outer" ? "外层败退伤势 +2、需三月排毒" : "气势耗尽或积毒100会陨落；超时仍能自持则伤退"}。主动撤离不加伤、不丢药材。`,
       );
       break;
     }
@@ -403,7 +406,7 @@ export function runLizhao(
       d.toxin = p.toxin;
       s.herbs = r.remainingHerbs;
       record(
-        `削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}；积毒 ${p.toxin}/100。${p.note}`,
+        `削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}${d.kind === "han" ? "" : `；积毒 ${p.toxin}/100`}。${p.note}`,
       );
       const loss = p.toxin >= 100 || r.outcome === "loss" || (d.kind !== "outer" && r.battle.hp <= 0);
       if (loss) {
@@ -419,7 +422,9 @@ export function runLizhao(
         if (d.kind === "han") l.pursuit = "warned";
         l.response = d.kind === "han" ? "none" : l.response;
         record(
-          "你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。",
+          d.turn >= 18 && r.battle.hp > 0 && p.toxin < 100
+            ? `${d.kind === 'han' ? '十八合未分胜负' : '十八合未破阵'}，你仍能自持，收势退回港口。丹元耗损，伤势 +2；需按港口调息疗程修复（三月、灵草2，与排毒疗程相同）。已通道路、主药、辅药、法门都保留。`
+            : "你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。",
         );
       } else if (r.outcome === "win") {
         l.duel = null;
@@ -458,7 +463,7 @@ export function runLizhao(
         l.pursuit = "rumor";
         l.reagent++;
         record(
-          "你明知剩余药株已由药商邵荃出资预订，仍将其划入自己的份额。对方拒绝今后私人接应；港口已有消息说他在打听你的归路。多得一份辅药；因港口需额外安排接应，后续补药加收8灵石，赔偿止争或公开雇契后恢复原价。",
+          "你明知剩余药株已由药商邵荃出资预订，仍将其划入自己的份额。对方拒绝今后私人接应；港口已有消息说他在打听你的归路。多得一份辅药；因港口需额外安排接应，后续补药加收8中品灵石，赔偿止争或公开雇契后恢复原价。",
         );
       } else
         record(
@@ -476,12 +481,16 @@ export function runLizhao(
     case "recover":
       s.injury = Math.max(0, s.injury - 2);
       l.recovery = false;
-      record("三个月调息排毒，伤势减轻2。若仍重伤，可继续静养或在此治疗。");
+      record(!input.lizhao.recovery
+        ? "你在药船调息三个月，伤势减轻。随身器物仍在，安排下一程前可先看看行装。"
+        : lizhaoRecoveryWasTimeout(input)
+        ? "三个月调息复养，丹元耗损已修复，伤势减轻2。若仍重伤，可继续静养或在此治疗。"
+        : "三个月调息排毒，伤势减轻2。若仍重伤，可继续静养或在此治疗。");
       break;
     case "rumor":
       l.pursuit = "warned";
       record(
-        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽或积毒100会陨落；可主动撤回、谈赔偿或绕行。超时伤退需三月排毒，不丢主药和辅药，没有暗中限期。",
+        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽会陨落；可主动撤回、谈赔偿或绕行。撤回保留主药和辅药，没有暗中限期。",
       );
       break;
     case "respond":
@@ -530,14 +539,24 @@ export function runLizhao(
       break;
     case "withdraw": {
       const han = l.duel?.kind === "han" || l.location === "bay";
+      const inner = l.duel?.kind === "inner";
+      const leftAfterVictory = han && l.pursuit === "defeated";
       l.duel = null;
       l.location = "harbor";
       if (han) {
         l.pursuit = "warned";
         l.response = "none";
       }
+      if (leftAfterVictory) {
+        record("你从伏潮湾收势回港，韩砺舟带着雇契脱身。此行未添伤，也未损失药材。若再取契，须重新赴约并胜过他。");
+        break;
+      }
       record(
-        "你沿预留退路回港，不新增伤势与材料损失。可以重新准备，伏潮湾仍由你选择是否应对。",
+        han
+          ? "你从伏潮湾收势回港，不新增伤势与材料损失。先前应对已用的年月与费用不退，可以重新准备，再决定是否应对这份雇契。"
+          : inner
+            ? "你从定性药池收势回港，尚未取得这次辅药，不新增伤势与材料损失。已过的外层通路与行装保留，开战年月不退；整备后可直接重返内层。"
+            : "你从分潮石道收势回港，外层尚未打通，不新增伤势与材料损失。已备行装保留，开战年月不退；整备后可再试分潮禁阵。",
       );
       break;
     }

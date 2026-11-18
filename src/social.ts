@@ -351,7 +351,7 @@ export function heartEvent(s: State): EventView | null {
 export function outingError(s: State, outing: Memory) {
   if (!s.social.met) return "先与对方相识";
   if (s.social.memories.includes(outing))
-    return "这段经历已珍藏，同一桩事不能重复讨情";
+    return "这段经历已记下，不会重复增加好感";
   if (outing !== "walk" && !s.social.memories.includes("walk"))
     return "先一起勘察旧路";
   if (outing === "watch" && !s.social.memories.includes("night"))

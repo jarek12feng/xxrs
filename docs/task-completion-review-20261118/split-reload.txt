@@ -1,0 +1,65 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基前期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 152 / 600 · 距中期 48
+    - generic: 余寿 137 年 1 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 46 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "晴川药庄":
+      - img "最后一箱药已送到新站，门边只留下收讫的空箱；许芦挂起的灯照着新药站的路口。":
+        - generic: 已收讫
+      - img "老根下已露出的育苗细渠与木签"
+      - img "雾海行者"
+      - img "阙明棠"
+      - button "新药站交接箱" [pressed]:
+        - strong: 新药站交接箱
+      - button "药案与护运":
+        - strong: 药案与护运
+      - button "晴川交易院 · 拍卖行":
+        - strong: 晴川交易院 · 拍卖行
+      - button "阙明棠":
+        - strong: 阙明棠
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - heading "晴川药庄" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 阙明棠
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 许芦把灯挂好了。明日怎么做，由他自己定。我得回去理我的药圃了。
+          - generic: 许芦把灯挂好了。明日怎么做，由他自己定。我得回去理我的药圃了。
+        - generic: 对白已完整显示
+        - button "跳过渐显" [disabled]
+      - region "现场操作":
+        - heading "新药站交接箱" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基前期 · 晴川药庄
+        - region "此地留下的变化":
+          - paragraph: 最后一箱药已送到新站，门边只留下收讫的空箱；许芦挂起的灯照着新药站的路口。
+          - paragraph: 新配的回春散已收入行囊；药箱已经交清，药站往后的事由许芦作主。
+          - paragraph: 交接已毕 · 可以继续自己的行程，也可随时回来看望
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 1 · 要事1"
+- status: 存档已读取

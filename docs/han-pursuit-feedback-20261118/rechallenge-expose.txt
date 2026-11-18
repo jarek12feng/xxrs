@@ -1,0 +1,58 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 266 年 1 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 217 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照港":
+    - img "雾海行者"
+    - figure "港口护送名册旁钉着雇契副本":
+      - generic: 港口护送名册旁钉着雇契副本
+    - img "药船修士"
+    - button "药船修士与分药台" [active] [pressed]:
+      - strong: 药船修士与分药台
+    - button "药囊与静养处":
+      - strong: 药囊与静养处
+    - button "前方道路":
+      - strong: 前方道路
+    - button "归港航路":
+      - strong: 归港航路
+    - button "分药台上的旧约":
+      - strong: 分药台上的旧约
+    - heading "离照港" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 药船修士
+      - generic "对白内容":
+        - button "立即显示本句":
+          - generic: 你交来的雇契
+        - generic: 你交来的雇契已经入案。来领护送活的人，都看得见名册上划掉的韩砺舟。
+      - generic: 点击补全本句 · 可直接行动
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "药船修士与分药台" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 定性辅药 3 份 · 丹方已验证
+      - button "旧器谱与器室侧路 · 法宝温养"
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 存档已读取

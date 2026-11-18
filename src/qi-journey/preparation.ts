@@ -147,7 +147,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
     p[route] = 2;
     q.last =
       route === "medicine"
-        ? step === "careful"
+        ? q.gates ? (step === "careful" ? "你用护身药走过浅滩，在泉边留好了退路。" : "你循新旧水痕找到泉眼，记下了青蟒出没的支流。") : step === "careful"
           ? "你用护身药沿浅水绕过兽径，带回了药篓。"
           : "你辨清新旧足迹，从下风处采药归来。"
         : route === "sect"
@@ -159,6 +159,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
             : "你耗灵石 8 强破禁制，伤势 +1。";
     q.last += "前方尚有阻拦，须亲自闯过；也可先回山休整。";
   } else {
+    q.valleyTrial = route === "medicine" && q.gates === 1 ? { observed: 0, lured: false } : null;
     q.trial = route;
     q.trialProgress = 0;
     q.route =
@@ -180,7 +181,7 @@ export function preparationEnemy(s: State) {
   // The second visit to the valley is guarded by the spring python, whose
   // reflection opening differs from the marten's three pounces.
   const medicine = q.gates
-    ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/qi-people-beasts/spring-python.webp',trait:'守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:['discern','guard','strike','guard'] as Move[],tells:['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
+    ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/qi-people-beasts/spring-python.webp',trait:q.valleyTrial ? '药草生在泉眼石缝。可循水配药引开青蟒，也可辨清泉涌、稳身取草；直接击退它同样能取药。' : '守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:['discern','guard','strike','guard'] as Move[],tells:['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
     : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'护药而非追猎：正确化解三次扑袭，便能保住药篓并驱走灵貂。也可直接击退。',pattern:['discern','guard','strike'] as Move[],tells:['草梢左右晃动，灵貂的真身藏在下风处。','灵貂跃向药篓，前爪即将抓下。','灵貂落地未稳，露出侧腹。']};
   const definitions={
     medicine,
@@ -225,9 +226,12 @@ export function completePreparation(s: State) {
     s.stones += 10;
     q.people.constructLesson = true;
   }
+  q.valleyTrial = null;
   q.trial = null;
   q.node = 0;
   q.duel = null;
   q.route = null;
-  q.last += ` ${preparationRoutes[r].name}已完成。${preparationRoutes[r].reward} 可往秘境取材，带回炼化以破瓶颈。`;
+  q.last += r === 'medicine'
+    ? ` 你带回四株灵草。${q.gates ? '泉涌之中也能稳住气息，这份从容会随你走进内府。' : '护住药篓的几次收势，已成了身体记得的本领。'}（灵草 +4，气血上限 +6）`
+    : ` ${preparationRoutes[r].name}已完成。${preparationRoutes[r].reward}`;
 }

@@ -10,8 +10,6 @@ export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
   | { kind: "move"; move: Move }
   | { kind: "reward"; reward: "herbs" | "medicine" };
-const crisis = (s: State) =>
-  s.foundationJourney.heroine.expedition && s.foundationJourney.rescue < 4;
 function occupied(s: State) {
   return (
     s.status !== "alive" ||
@@ -55,7 +53,6 @@ export function discoverContest(s: State, c: Command) {
   const t = s.sectContest;
   if (
     occupied(s) ||
-    crisis(s) ||
     s.realm !== 1 ||
     s.journey.branch === "none" ||
     s.foundationJourney.cultivation < 200 ||
@@ -95,7 +92,6 @@ export function discoverContest(s: State, c: Command) {
 export function contestError(s: State, a: ContestAction): string {
   const t = s.sectContest;
   if (occupied(s)) return "先处理眼前之事或结束其他交锋";
-  if (crisis(s) && a.kind !== "defer") return "古道接应尚未结束，先照应同行者";
   if (s.realm !== 1 || s.journey.branch === "none" || t.stage === "unheard")
     return "尚未听到师门内比的消息";
   if (t.duel)

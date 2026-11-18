@@ -1,0 +1,80 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 药
+    - text: 药路试行
+    - generic: 炼气后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 279 / 360 · 距圆满 81
+    - generic: 余寿 66 年 4 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 17 年 8 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "当前行旅"
+    - button "炼气历练" [pressed]
+    - button "药庐试招"
+    - button "听松药坪 · 再议师承"
+  - region "听松山下":
+    - img "坊市掌柜"
+    - img "许照岚"
+    - img "裴铸"
+    - img "药路试行"
+    - button "青石遗府·凝元内府":
+      - strong: 青石遗府·凝元内府
+    - button "山道与历练":
+      - strong: 山道与历练
+    - button "坊市摊位":
+      - strong: 坊市摊位
+    - button "药坪与药窟 · 求学引荐":
+      - strong: 药坪与药窟 · 求学引荐
+    - button "许照岚与裴铸" [active] [pressed]:
+      - strong: 许照岚与裴铸
+    - heading "听松山下" [level=2]
+    - button "此地见闻"
+    - complementary "人物对白":
+      - strong: 裴铸
+      - generic "对白内容":
+        - button "下一句":
+          - generic: “肯在险处收势，是给自己留下一次再来的机会。这趟没有新增伤势；已经用掉的补给要重新备。”
+        - generic: “肯在险处收势，是给自己留下一次再来的机会。这趟没有新增伤势；已经用掉的补给要重新备。”
+      - generic: 点击继续 1/2
+      - button "跳过渐显"
+    - region "现场操作":
+      - heading "许照岚与裴铸" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 灵石 5 下品 · 灵草 1 · 伤势 0
+      - generic "返山整备": 主动撤回山下 · 再进青石遗府·凝元内府耗时一月、灵石10；沿药理护身还需灵草4。还差灵石5、还差灵草3。可自行采药；若买一份灵草4需8灵石，连同入山费用还差灵石13，可劳作筹齐。
+      - region "炼气历练与晋升":
+        - generic "回看刚才的经过"
+      - region "山下故人与成长委托":
+        - heading "山下故人" [level=3]
+        - paragraph: 药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。
+        - generic "许照岚 · 药谷采药修士 · 已相识"
+        - img "许照岚"
+        - paragraph: “是守泉蟒蜕。换灵石，还是换一份养伤与淬脉的药材？你来定。”
+        - paragraph: 携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
+        - button "认识许照岚 已经相识" [disabled]:
+          - text: 认识许照岚
+          - generic: 已经相识
+        - button "识兽练习 · 灵草 3 识兽护身已经学会" [disabled]:
+          - text: 识兽练习 · 灵草 3
+          - generic: 识兽护身已经学会
+        - button "交付蟒蜕 · 灵石 24 耗时一月":
+          - text: 交付蟒蜕 · 灵石 24
+          - generic: 耗时一月
+        - button "交付蟒蜕 · 回春散 2、灵草 4 耗时一月":
+          - text: 交付蟒蜕 · 回春散 2、灵草 4
+          - generic: 耗时一月
+        - generic "裴铸 · 山下修器匠 · 尚未相识"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯"
+- status: 存档已读取

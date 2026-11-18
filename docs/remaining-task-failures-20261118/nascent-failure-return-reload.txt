@@ -1,0 +1,106 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹圆满 · 长春诀 · 伤势 3
+    - generic "当前修为": 金丹圆满 · 修为 1200 / 1200 · 瓶颈待破
+    - generic: 余寿 165 年 6 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 318 年 6 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅"
+    - button "离照洞天"
+    - button "圆满与凝婴" [pressed]
+  - region "古渡静室 · 圆满与凝婴":
+    - img "你在静室盘膝行功"
+    - img "六道禁印，已破6印":
+      - generic: "1"
+      - generic: "2"
+      - generic: "3"
+      - generic: "4"
+      - generic: "5"
+      - generic: "6"
+    - generic "静室药匣":
+      - figure "定性辅药 ×1":
+        - img "离照定性辅药瓶"
+        - generic: 定性辅药 ×1
+      - figure "旧丹瓶已空 · 本枚不返":
+        - img "上次行功用尽的空丹瓶"
+        - generic: 旧丹瓶已空 · 本枚不返
+    - strong: 此番失稳，先安定气息
+    - generic: 这一枚化婴丹已经服用，不会返还。本次已耗30个月。本次未结婴。
+    - generic: 伤势 3 · 金丹修为 1200 保留 · 六印考验已过 · 试雷记录仍在 · 灵地已备 · 护持已备
+    - button "元婴玉简与试雷台":
+      - strong: 元婴玉简与试雷台
+    - button "试丹禁室":
+      - strong: 试丹禁室
+    - button "信函与旧约":
+      - strong: 信函与旧约
+    - button "行前约书":
+      - strong: 行前约书
+    - button "丹炉与药匣":
+      - strong: 丹炉与药匣
+    - button "灵地与护持" [active] [pressed]:
+      - strong: 灵地与护持
+    - button "出关石门":
+      - strong: 出关石门
+    - heading "古渡静室 · 圆满与凝婴" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "灵地与护持" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 主药 0 · 辅药 1 · 化婴丹 0 · 伤势 3
+      - complementary "凝婴失稳与重备":
+        - strong: 此番失稳，先安定气息
+        - paragraph: 这一枚化婴丹已经服用，不会返还。本次已耗30个月。本次未结婴。
+        - paragraph: 金丹修为 1200 保留 · 六印考验已过 · 试雷记录仍在 · 灵地已备 · 护持已备
+        - paragraph: 当前伤势3；可免费静养，每月减伤1。
+        - paragraph: 药匣暂无化婴丹，须重新备丹；普通灵草不能替代凝露灵草。
+        - paragraph: 主药缺1份：沿已开归潮药床轮采，6月、灵石24 中品。
+        - paragraph: 离照辅药现有1份。
+        - paragraph: 凝露灵草现有0，本炉需4，缺4份，可采药或在炉房购买（每份灵石2 中品）。
+        - paragraph: 稳火自炼需6月、灵石18 中品，消耗主药与辅药各1；当前灵石6 中品 76 下品。
+      - paragraph: 备好化婴丹，修成元婴续篇并完成试雷后，便可叩关。三段行功每段半年，共用丹元与心神；耗尽后强行继续会失稳。行功失败消耗本枚丹药、伤势 +3；免费静养每月减伤1。之后仍须亲渡三重劫雷。
+      - paragraph: 随身灵草27株。长春诀当前生效：守势承伤后仍有气势时，每合可耗1草回气，最多700点；灵草不能救回已经耗尽的气势。
+      - generic "预看三段行功征象"
+      - article:
+        - button "以实测成果换用合作灵地" [disabled]
+        - generic: 6月 · 灵石 36 中品
+        - generic: 需要灵石 36 中品
+      - article:
+        - button "约定轮值护持" [disabled]
+        - generic: 渡劫气势加1800
+        - generic: 6月 · 灵石 18 中品
+        - generic: 需要灵石 18 中品
+      - article:
+        - button "均衡身神"
+        - generic: 丹元7 / 心神9
+        - generic: 不耗年月
+      - article:
+        - button "侧重丹元"
+        - generic: 丹元9 / 心神7
+        - generic: 不耗年月
+      - article:
+        - button "免费静养一月"
+        - generic: 伤势减1
+        - generic: 1月
+      - article:
+        - button "服一枚化婴丹" [disabled]
+        - generic: 全程30月，预计337岁0月迎劫；正式天劫气势耗尽会陨落，可逐合散功退劫
+        - generic: 入关准备 12月
+        - generic: 需灵地、护持与一枚化婴丹
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 31 · 要事6"
+- status: 存档已读取

@@ -1,0 +1,74 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹中期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹中期 · 修为 319 / 599 · 积累丹元
+    - generic: 余寿 302 年 1 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 181 年 11 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - region "诸宗会与凝婴机缘":
+    - img "雾海行者"
+    - button "与顾沧遥交谈":
+      - img "顾沧遥在现场"
+    - button "与叶问苓交谈":
+      - img "叶问苓在现场"
+    - button "与纪闻霜交谈" [pressed]:
+      - img "纪闻霜候场"
+    - button "顾沧遥":
+      - strong: 顾沧遥
+    - button "叶问苓":
+      - strong: 叶问苓
+    - button "商议入境路线":
+      - strong: 商议入境路线
+    - button "纪闻霜 · 入境考核台" [pressed]:
+      - strong: 纪闻霜 · 入境考核台
+    - button "会谷歇脚处":
+      - strong: 会谷歇脚处
+    - button "古渡归路":
+      - strong: 古渡归路
+    - button "问法席与拓本交接":
+      - strong: 问法席与拓本交接
+    - heading "诸宗会 · 会谷石台" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "纪闻霜 · 入境考核台" [level=3]
+      - button "收起现场操作": ×
+      - generic: 眼前之事
+      - paragraph: 第1届大比退赛。
+      - paragraph: 当前没有伤势，可以重新点验行装。
+      - paragraph: 原届不能重报；下一可报名会期还需591月，候会照常消耗寿元。
+      - paragraph: 常设入境考核仍可继续，不必等下一届争冠。
+      - generic: 修为 319/599 · 入境胜绩 1/2 · 秘境 0/2
+      - region "诸宗大比会册":
+        - paragraph: 上次参赛：第1届，1胜，主动退赛。
+        - heading "第1届诸宗大比" [level=3]
+        - paragraph: 修行第182年3月开场，修行第184年3月散会。每五十年一届；晚到须等下届。
+        - paragraph: 本届来客：顾沧遥、纪闻霜、程砚舟。三轮逐次增强，末轮为金丹圆满强手。
+        - paragraph: 魁首奖：澄渊宗护道厚礼 · 灵石 1 上品 60 中品、灵草 24、养神丹 3 瓶。
+        - paragraph: 本届已败退或退赛，请等下届
+        - generic "会规与退赛代价"
+      - paragraph: 照霜门 · 她受托寻回失传的凝神法。剑光藏在霜影里，先辨真身，再接剑势。
+      - paragraph: 入境考核两胜即可入境，不授正式冠军。考核失利伤势 +2，半年后可再试；主动撤回不加伤。
+      - button "报名诸宗大比" [disabled]
+      - generic: 三轮争魁
+      - generic: 1 月 · 灵石 0 下品 · 灵草 0 · 本届已败退或退赛，请等下届
+      - button "登台争取入境资格"
+      - generic: 纪闻霜
+      - generic: 1 月 · 灵石 0 下品 · 灵草 0
+      - status:
+        - generic: 刚才的经过
+        - paragraph: 你主动退出本届大比，不添伤势；下届可再报名，已有入境资格保留。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 17 · 要事5"
+- status: 已自动保存

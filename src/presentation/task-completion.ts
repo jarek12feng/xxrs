@@ -1,0 +1,49 @@
+import { loopDefs } from '../short-loop/content';
+import type { State } from '../core';
+import { commissions } from '../qi-journey/content';
+
+export interface TaskCompletion {
+  title: string;
+  outcome: string;
+  next: string;
+}
+
+/** Only newly committed facts count: cancelled, interrupted and replayed work cannot celebrate. */
+export function taskCompletion(before: State, after: State): TaskCompletion | undefined {
+  if (before === after || before.life !== after.life || before.status !== 'alive' || after.status !== 'alive') return;
+  const result = (title: string, outcome: string, next: string): TaskCompletion => ({ title, outcome, next });
+  for (const def of loopDefs) {
+    if ((after.shortLoops.completed[def.id] ?? 0) > (before.shortLoops.completed[def.id] ?? 0)) return result(`${def.title} · 交差完成`, after.shortLoops.last, '报酬已结清，可用所得补给、整备，继续自己的行程。');
+  }
+  const a = before.estateLife, b = after.estateLife;
+  for (const kind of ['medicine', 'escort'] as const) {
+    if (b.completed[kind] > a.completed[kind]) return result(
+      kind === 'medicine' ? '潮药交清 · 药庄验收' : '三批护运 · 平安交接',
+      b.last,
+      b.packing ? '报酬已收入行囊，可用于备药与下一程行装。' : '这份合作记录已得到认可，可以携记录向岑霁求教分层封药，也可以先去准备自己的行程。',
+    );
+  }
+  if (!a.packing && b.packing) return result('分层封药 · 所学有用', b.last, '再制潮药、护运短坡或自行处理寒髓晶时，这门手法都会生效。');
+  const p = before.qiJourney.people, q = after.qiJourney.people;
+  if (p.scoutReward === 'none' && q.scoutReward !== 'none') return result('蟒蜕交付 · 药路有了护持', after.qiJourney.last, q.scoutReward === 'medicine' ? '回春散与灵草已入囊，可用于养伤和行前备药。' : '药钱已收入行囊，可用于温养经脉或补给。');
+  if (p.smithReward === 'none' && q.smithReward !== 'none') return result('阵枢交付 · 旧物有了新用', after.qiJourney.last, q.smithReward === 'training' ? '护身诀已通达，在功法中装配为辅修后，下一场交锋即可减伤。' : '工钱已结清，可用于凝元准备或修整法器。');
+  if (!p.beastLesson && q.beastLesson) return result('识兽护身 · 亲习已成', after.qiJourney.last, '药谷交锋中，观察妖兽起手再选择守势，让所学真正派上用场。');
+  if (!p.constructLesson && q.constructLesson) return result('辨枢手法 · 亲习已成', after.qiJourney.last, '进入内府后辨认真假阵影，正确辨影时会得到这次所学的护持。');
+  for (const key of ['herbs', 'healing', 'survey'] as const) {
+    if (!before.qiJourney.commissions.includes(key) && after.qiJourney.commissions.includes(key)) return result(
+      `${commissions[key].name} · 已交清`, after.qiJourney.last,
+      key === 'herbs' ? '药钱已入囊，可为泉谷之行筹备护身药。' : key === 'healing' ? '报酬已结清，可先补给、养伤，再决定是否去听松榜试招。' : '图资已入囊，可用于内府行前补给；出发前留意退路。',
+    );
+  }
+  if (after.journey.duties > before.journey.duties) return result('师门委托 · 验收完成', after.qiJourney.cultivation.last || after.log[0]?.text || '', '报酬与贡献已结清，可回师门查看授业条件，也可用所得继续准备修行。');
+  if (after.recognition.deeds.length > before.recognition.deeds.length) return result('受托之事 · 归来复命', after.recognition.last, '这次亲历已记入履历，可回师门查看认可与任用。');
+  for (const place of ['valley', 'peak', 'sea'] as const) {
+    if (before.journey.maps[place] < 3 && after.journey.maps[place] === 3) return result(
+      { valley: '回春谷 · 此行有获', peak: '雾岭古道 · 航图在手', sea: '一封终于到家的信' }[place],
+      after.log[0]?.text || '',
+      { valley: '雾岭线索已记下，查看山河地图，按自身准备选择下一程。', peak: '雾海航图已取得，可在山河地图查看前往条件。', sea: '孤灯来信已读完，这段寻访已有收束，可以继续自己的道途。' }[place],
+    );
+  }
+  if (!before.adventure.road.surveyed && after.adventure.road.surveyed) return result('青嶂归路 · 路簿已成', after.adventure.road.result, '安全归路已记下，可以回看这条路留下的变化，或接取雾海来信。');
+  if (!before.adventure.mist.revisited && after.adventure.mist.revisited) return result('归灯长明 · 此事已了', after.adventure.mist.result, '旧山祠的归灯已点亮，这段同行已留下记录，可以继续修行与远行。');
+}

@@ -1,0 +1,74 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 筑基后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 修为 436 / 600 · 距圆满 164
+    - generic: 余寿 77 年 9 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 106 年 3 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "筑基行旅" [pressed]
+    - button "凝丹筹备"
+    - button "青嶂旧路"
+  - region "筑基行旅":
+    - region "云外古道":
+      - img "雾海行者"
+      - generic "已送达补给的归绳"
+      - img "程砚"
+      - button "程砚" [active] [pressed]:
+        - strong: 程砚
+      - button "随身行囊":
+        - strong: 随身行囊
+      - button "山路与去向":
+        - strong: 山路与去向
+      - button "照玄之约":
+        - strong: 照玄之约
+      - button "外宗货单":
+        - strong: 外宗货单
+      - heading "云外古道" [level=2]
+      - button "此地见闻"
+      - complementary "人物对白":
+        - strong: 程砚
+        - generic "对白内容":
+          - button "对白已显示" [disabled]:
+            - generic: 撤得对，没人要你硬撑到最后。内侧仍照原先的灯号回讯，备妥了再接。
+          - generic: 撤得对，没人要你硬撑到最后。内侧仍照原先的灯号回讯，备妥了再接。
+        - generic: 可直接回应或行动
+        - button "跳过渐显"
+      - region "现场操作":
+        - heading "程砚" [level=3]
+        - button "收起现场操作": ×
+        - generic "查看当前修行目标"
+        - generic: 筑基后期 · 云外古道
+        - complementary "退回后的接应":
+          - strong: 已按退路撤回
+          - paragraph: 程砚：“撤得对，没人要你硬撑到最后。内侧仍照原先的灯号回讯，备妥了再接。”
+          - paragraph: 当前没有伤势，无需为这次回看再疗伤。 再入需灵石 40，现有 0；劳作一月可得 80 灵石。
+          - generic: 已用月份和补给不退；这次未领取胜奖。已得传承、线索与已完成的小关保留。
+        - generic "眼前经过"
+        - article:
+          - paragraph: 筑基后期。没有境界压制，胜负取决于构筑与应对。
+          - generic: 一月 · 灵石 40
+          - button "内外应声" [disabled]
+          - generic: 需灵石 40；可劳作筹备
+          - generic "收益与协作说明"
+        - article:
+          - button "贯通周天 · 换招增伤减伤，准备圆满试炼" [disabled]
+          - generic: 学会任一种稳脉法，灵元凝练并积累至 500
+        - article:
+          - button "接续陆迟与旧师长的近况"
+        - status: 你从听雨旅亭沿陆路抵达云外古道，全程 3 月。
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 4 · 要事2"
+- status: 存档已读取

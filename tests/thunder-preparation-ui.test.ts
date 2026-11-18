@@ -37,9 +37,33 @@ it('叩关面板在结婴后不再显示行功准备与三段征象', async () =
   try {
     const chamber = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('灵地与护持'))!;
     expect(chamber).toBeTruthy(); chamber.click(); await nextTick();
-    expect(host.textContent).toContain('三段行功共用有限丹元');
+    expect(host.textContent).toContain('三段行功每段半年');
+    expect(host.querySelector<HTMLDetailsElement>('.optional-guidance')?.open).toBe(false);
+    expect(host.querySelector('.action-error')?.closest('details')).toBeNull();
     state.value = {...state.value, realm:3}; await nextTick();
-    expect(host.textContent).not.toContain('三段行功共用有限丹元');
+    expect(host.textContent).not.toContain('三段行功每段半年');
     expect(host.querySelector('.channeling-forecast')).toBeNull();
   } finally {app.unmount();host.remove();}
+});
+
+it('礼仪先选职责，切换不结算，确认才发出组合命令', async () => {
+  const s=lizhaoFixture(); s.realm=3; s.nascentSoul.emerged=true;
+  const intents: unknown[]=[];
+  const host=document.createElement('div'); document.body.append(host);
+  const app=createApp({render:()=>h(NascentPanel,{game:s,busy:false,onAct:(i:unknown)=>intents.push(i)})});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="gate"]')!.click(); await nextTick();
+    expect(host.querySelectorAll('.choices article')).toHaveLength(3);
+    const radio=host.querySelector<HTMLInputElement>('input[value="accepted"]')!;
+    radio.click(); await nextTick(); expect(intents).toEqual([]);
+    const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('暂缓大典，承担有限护路职责'))!;
+    button.click(); await nextTick();
+    expect(intents).toEqual([{type:'nascentSoul',action:{kind:'celebrate',choice:'deferred',office:'accepted'}}]);
+  } finally {app.unmount();host.remove();}
+});
+
+it('雷前回气提示使用金丹战斗量级', async () => {
+  const { thunderRecoveryGuidance }=await import('../src/nascent-soul/recovery-guidance');
+  expect(thunderRecoveryGuidance(lizhaoFixture())).toContain('最多700点');
 });

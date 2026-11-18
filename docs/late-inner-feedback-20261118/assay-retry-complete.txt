@@ -1,0 +1,63 @@
+- banner:
+  - button "人物属性 C":
+    - generic: 雾
+    - text: 雾海行者
+    - generic: 金丹后期 · 长春诀 · 伤势 0
+    - generic "当前修为": 金丹后期 · 修为 600 / 899 · 积累丹元
+    - generic: 余寿 265 年 3 月
+  - button "开启声音"
+  - generic "当前修行年月": 修行 218 年 9 月
+  - button "案头 Esc": ☰ 菜单
+- main:
+  - navigation:
+    - button "当前冒险"
+    - button "洞府修行"
+  - navigation "查看已有行旅":
+    - button "外海行旅" [disabled]
+    - button "离照洞天" [disabled] [pressed]
+    - button "圆满与凝婴" [disabled]
+  - region "离照旧丹室":
+    - img "雾海行者"
+    - generic: 分潮、定性药理已验证
+    - img "药船修士"
+    - button "药船修士与分药台":
+      - strong: 药船修士与分药台
+    - button "分药槽与旧丹炉" [pressed]:
+      - strong: 分药槽与旧丹炉
+    - button "归港航路":
+      - strong: 归港航路
+    - heading "离照旧丹室" [level=2]
+    - button "此地见闻"
+    - region "现场操作":
+      - heading "分药槽与旧丹炉" [level=3]
+      - button "收起现场操作": ×
+      - generic "查看当前修行目标"
+      - generic: 定性辅药 2 份 · 丹方已验证
+      - region "试炉观察":
+        - status:
+          - strong: 药液凝定 · 药理已证
+          - paragraph: 你已亲手稳住药性。日后炼制化婴丹，仍须主药与定性辅药各一份。
+          - generic "炉况":
+            - text: 潮息 0/2
+            - meter
+            - text: 分药 2/2
+            - meter
+            - text: 行炉负担 0/2
+            - meter
+          - generic: 药理已经掌握。带好主药与定性辅药，可回古渡筹备化婴丹；不必重做试炉。
+      - generic "回看刚才的经过"
+- navigation "随身之物":
+  - button "储物袋 B"
+  - button "功法 K"
+  - button "地图 M"
+  - button "见闻 J"
+  - button "人物关系"
+  - button "传讯 · 20 · 要事5"
+- status: 已自动保存
+- status:
+  - generic: 此番结果 · 已保存
+  - heading "离照行旅" [level=2]
+  - paragraph: 本次用时 1 个月
+  - paragraph: 你收束已经分开的药性，余下潮息与行炉负担在可控范围内，清液凝成稳定药滴。化婴丹药理已掌握，封存辅药未动。
+  - button "查看详情"
+  - button "收起行动回执": 收起
