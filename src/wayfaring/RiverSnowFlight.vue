@@ -4,6 +4,7 @@ import type { State } from "../core";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
 import { flightDuration } from "./flight-scene";
+import { routeBetween, sites } from './routes';
 const props = defineProps<{
   game: State;
   to: string;
@@ -11,6 +12,7 @@ const props = defineProps<{
   toName: string;
 }>();
 const emit = defineEmits<{ close: [] }>();
+const points = computed(() => (props.to === 'snow' ? routeBetween('estate', 'snow', 'flight') : routeBetween('snow', 'estate', 'flight')).path.map(id => sites[id]));
 const scenery = computed(() => ({
   ...travelScenery({
     domain: "inland",
@@ -27,6 +29,7 @@ const scenery = computed(() => ({
   <TravelJourneyScene
     :game="game"
     :scenery="scenery"
+    :route-points="points"
     :from-name="fromName"
     :to-name="toName"
     @close="emit('close')"

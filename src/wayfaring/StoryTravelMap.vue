@@ -75,7 +75,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
     <template v-else>
     <header>
       <div>

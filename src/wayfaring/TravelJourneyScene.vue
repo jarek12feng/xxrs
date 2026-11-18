@@ -11,10 +11,12 @@ import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
+import JourneyInset from './JourneyInset.vue';
 const props = defineProps<{
   game: State;
   scenery: TravelScenery;
   startProgress?: number;
+  routePoints?: readonly { x: number; y: number; name: string }[];
   fromName: string;
   toName: string;
 }>();
@@ -357,6 +359,7 @@ onUnmounted(() => {
       >
       <h2>{{ fromName }} <span>至</span> {{ toName }}</h2>
     </header>
+    <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
     <div class="flight-caption" role="status">
       <p>{{ phaseLabel }}</p>
       <span>{{

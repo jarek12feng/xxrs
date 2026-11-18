@@ -52,6 +52,7 @@ async function mount(
       h(TravelJourneyScene, {
         game,
         scenery,
+        routePoints: [{ x: 10, y: 50, name: '药庄' }, { x: 30, y: 50, name: '河口' }, { x: 30, y: 10, name: '雪线' }],
         startProgress,
         fromName: "药庄",
         toName: "雪线",
@@ -87,6 +88,7 @@ it("步行使用对应行走图集且落地停止；只通知表现完成不改�
   ).toContain("foundation-walk");
   expect(s.host.querySelector(".flight-sword")).toBeNull();
   expect(s.host.querySelector(".journey-vessel")).toBeNull();
+  expect(s.host.querySelector('.journey-inset')).toBeNull();
   await s.tick(600);
   const pose = s.host.querySelector(".journey-walker")?.getAttribute("viewBox");
   await s.click("暂停");
@@ -108,8 +110,19 @@ it("乘舟人物位于船中，略过保留目的地，完成不重复通知", a
     s.host.querySelector(".journey-vessel .vessel-passenger"),
   ).toBeTruthy();
   expect(s.host.querySelector(".vessel-hull")).toBeTruthy();
+  const marker = s.host.querySelector('.locator')!;
+  const position = () => [marker.getAttribute('cx'), marker.getAttribute('cy')];
+  const first = position();
+  await s.tick(900);
+  expect(position()).not.toEqual(first);
+  await s.click('暂停');
+  const stopped = position();
+  await s.tick(1400);
+  expect(position()).toEqual(stopped);
   expect(s.host.querySelector(".flight-sword")).toBeNull();
   await s.click("略过行旅");
+  const last = s.host.querySelectorAll('.journey-inset circle:not(.locator)')[2]!;
+  expect(position()).toEqual([last.getAttribute('cx'), last.getAttribute('cy')]);
   await s.tick(10000);
   expect(s.finished).toHaveBeenCalledOnce();
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");

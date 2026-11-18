@@ -114,7 +114,7 @@ function pause() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
     <template v-else>
     <header>
       <div>
