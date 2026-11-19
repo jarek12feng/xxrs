@@ -1,5 +1,6 @@
 import { formatStones } from "../economy";
-import { getEquipment, type EquipmentId } from "../equipment";
+import { activeCombatScale } from "../combat";
+import { auxiliaryRefinement, getEquipment, type EquipmentId } from "../equipment";
 import { settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { equipmentChangeError, applyEquipmentChange } from "../equipment";
@@ -64,7 +65,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
     error ||= "先结束本场拍卖";
   error ||=
     s.stones < stones
-      ? `需要灵石 ${formatStones(stones)}，可劳作筹资或放弃竞拍`
+      ? `需要灵石 ${formatStones(stones)}，可劳作筹资`
       : s.workshop.iron < iron
         ? "需要玄铁料 1，可在炉房购买"
         : "";
@@ -104,7 +105,12 @@ export function runTreasure(
       }).error
     )
       return input;
-    t.last = `${treasures[a.item].name}${a.kind === "refine" ? "精炼完成" : "已收入储物袋"}，花费灵石 ${formatStones(quote.stones)}。装配后才生效。`;
+    if (a.kind === "refine") {
+      const use = t.equipped.includes(a.item) ? "仍在出战" : "装配后生效";
+      t.last = `${treasures[a.item].name}精炼完成，${use}。${auxiliaryRefinement(a.item, activeCombatScale(s))}。`;
+    } else {
+      t.last = `${treasures[a.item].name}已收入储物袋，花费灵石 ${formatStones(quote.stones)}。装配后才生效。`;
+    }
   } else if (a.kind === "equip") {
     if (applyEquipmentChange(s, { kind: "equip", id: a.item }).error)
       return input;

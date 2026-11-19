@@ -6,6 +6,7 @@ export {
   treasureIds,
   tempers,
   getEquipment,
+  auxiliaryRefinement,
 } from "./catalog";
 export type {
   Relic,

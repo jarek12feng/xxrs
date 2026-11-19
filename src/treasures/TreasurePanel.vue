@@ -2,6 +2,7 @@
 import { activeCombatScale } from "../combat";
 import { formatStones } from "../economy";
 import {
+  auxiliaryRefinement,
   equipmentCategoryLabel,
   equipmentControl,
   controlCosts,
@@ -131,6 +132,9 @@ function act(action: TreasureAction) {
         </p>
         <div>
           <p>{{ treasures[id].hint }} 占用容量 {{ controlCosts[id] }}。</p>
+          <p v-if="game.treasures.owned[id]" class="refinement-effect">
+            {{ game.treasures.owned[id] === 2 ? "精炼所得" : "精炼可得" }} · {{ auxiliaryRefinement(id, unit) }}
+          </p>
           <details v-if="loadoutPreviews[id]"><summary>比较装配前后</summary><p>{{ loadoutPreviews[id] }}</p></details>
         </div>
         <template v-if="!game.treasures.owned[id]">
@@ -150,7 +154,7 @@ function act(action: TreasureAction) {
           >
             {{ game.treasures.equipped.includes(id) ? "已装配" : "装配辅器" }}
           </button>
-          <small>{{ reason({ kind: "equip", item: id }) }}</small>
+          <small v-if="!game.treasures.equipped.includes(id)">{{ reason({ kind: "equip", item: id }) }}</small>
           <div>
             <button
               v-if="game.treasures.equipped.includes(id)"
@@ -241,6 +245,7 @@ function act(action: TreasureAction) {
   margin: 0;
   width: 100%;
 }
+.refinement-effect { color: #e4ce94; }
 .treasure-panel small {
   display: block;
 }

@@ -60,6 +60,7 @@ function keyboard(event: KeyboardEvent) {
     </details>
     <details v-if="options.some(option => option.preview)" :key="`${enemyName}-forecast`" class="combat-help">
       <summary>查看本合推演（可选）</summary>
+      <slot name="forecast" />
       <p v-for="option in options.filter(o => o.preview)" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
     </details>
     <slot v-if="!fieldLabel" name="preparation" />

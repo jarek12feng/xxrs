@@ -1,5 +1,8 @@
 /** Reviewed native directions. Unknown/front-facing art is left unchanged. */
 const nativeFacing: Readonly<Record<string, 1 | -1>> = {
+  '/art/characters/raider.webp': 1,
+  '/art/characters/raider-attack.webp': 1,
+  '/art/characters/raider-hurt.webp': 1,
   '/art/characters/golem.webp': 1,
   '/art/characters/golem-attack.webp': 1,
   '/art/characters/golem-hurt.webp': 1,

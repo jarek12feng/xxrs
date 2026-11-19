@@ -6,7 +6,8 @@ import HandoffActor from '../presentation/handoff/HandoffActor.vue';
 import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback';
 import { formatStones } from "../economy";
 import { combatArts, type CombatArt } from "../combat";
-import { artOptions, selectedArt } from "../scene2d/combat/art-options";
+import { qiBattleForecast, swordLoadoutHint } from "./battle-forecast";
+import { artOptions, exchangeForecast, selectedArt } from "../scene2d/combat/art-options";
 import CultivationScene from "../qi-cultivation/CultivationScene.vue";
 import CultivationPanel from "../qi-cultivation/CultivationPanel.vue";
 import { movePurpose } from "../player-guidance";
@@ -23,7 +24,7 @@ import { computed, ref, watch } from "vue";
 import SceneResponse from "../SceneResponse.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
-import { qiArts, qiGoal, qiError, qiEnemy, qiPreview, qiPower, qiEnemyTell } from "./rules";
+import { qiArts, qiGoal, qiError, qiEnemy, qiPower, qiEnemyTell } from "./rules";
 import { qiTacticalCue } from "./tactics";
 import CommissionRecords from "./CommissionRecords.vue";
 import { qiSites, qiRoutes, commissions, type QiAction } from "./content";
@@ -118,10 +119,11 @@ const requestedArt=ref<CombatArt>();
 const lastArt=ref<CombatArt>();
 watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
 function combatMove(id:string){const a=selectedArt(qiArts(props.game),id); if(a)act(a.move,a.id);else if(id in moves)act(id as Move);}
+const swordHint = computed(() => q.value.duel ? swordLoadoutHint(props.game) : "");
 const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
-  const p=qiPreview(props.game,id as Move);
-  return {id,label,disabled:locked(id as QiAction),detail: `${movePurpose[id]} 耗草 ${p?.herbs ?? 0}`, preview:`伤害 ${p?.damage} · 承伤 ${p?.incoming} · 回气 ${p?.healing} · 耗草 ${p?.herbs}`};
-}),...artOptions(qiArts(props.game),id=>qiPreview(props.game,combatArts[id].move,id))]);
+  const p=qiBattleForecast(props.game,id as Move);
+  return {id,label,disabled:locked(id as QiAction),detail: `${id === 'guard' ? '护住身前，迎住来势时能减少承伤。' : movePurpose[id]} 耗草 ${p?.herbs ?? 0}`, preview:p ? exchangeForecast(p) : ''};
+}),...artOptions(qiArts(props.game),id=>qiBattleForecast(props.game,combatArts[id].move,id))]);
 </script>
 <template>
   <CultivationScene v-if="q.cultivation.work" :game="game" :busy="busy" @act="emit('act',$event)" />
@@ -130,7 +132,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
     :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="hotspots" :active="active" :battle="!!q.duel"
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!q.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :art="lastArt" ref="world" :game="game" @performed="active = ''" />
-      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')"><template #result><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
+      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
     <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span><span v-if="returned" aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span></template>

@@ -18,6 +18,7 @@ import GrowthPreview from "./GrowthPreview.vue";
 import MentorCourt from './initiation/MentorCourt.vue';
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
 import { recognitionView } from "./recognition/view";
+import { currentOffice, eligibleOffice } from "./recognition/rules";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import WorkshopPanel from "./workshop/WorkshopPanel.vue";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -89,6 +90,7 @@ const orderedTechniques = computed(() => (Object.keys(techniques) as (keyof type
 const explorationClosures = computed(() => ({valley:explorationClosure(props.game,"valley"),peak:explorationClosure(props.game,"peak"),sea:explorationClosure(props.game,"sea")}));
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
+const hasOfficeBusiness = computed(() => currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0);
 const current = computed(() => currentLandmark(props.game));
 const nodes = computed(() => routeNodes(props.game));
 const currentRouteKey = computed(() => nodes.value.find((n) => n.current)!.key);
@@ -448,9 +450,11 @@ const mapImages = {
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
         <MentorCourt :game="game" :speaker="recognition.speaker" :speech="recognition.speech" />
-        <SectDuties :game="game" :locked="locked" @act="storyTravel.act($event)" />
+        <RecognitionPanel v-if="hasOfficeBusiness" :game="game" :busy="locked" @act="storyTravel.act($event)" />
+        <SectDuties v-else :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>
-      <RecognitionPanel :game="game" :busy="locked" @act="storyTravel.act($event)" />
+      <SectDuties v-if="hasOfficeBusiness" :game="game" :locked="locked" @act="storyTravel.act($event)" />
+      <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" />
       <section class="scene-controls" aria-label="外门晋升">
         <h3 class="controls-heading">外门授业</h3>
         <p>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>

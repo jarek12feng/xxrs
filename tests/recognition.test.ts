@@ -17,6 +17,7 @@ import {
   type RecognitionAction,
   runRecognition,
 } from "../src/recognition/rules";
+import { recognitionView } from "../src/recognition/view";
 import { validRecognition } from "../src/recognition/state";
 import { growthQuote } from "../src/foundation-journey/growth";
 const send = (
@@ -81,6 +82,9 @@ it.each(["none", "dan", "jian"] as const)(
       b = send(s, action, "first");
     expect(a).toEqual(b);
     expect(validState(a)).toBe(true);
+    const resigned = send(a, { kind: "resign" });
+    expect(recognitionView(resigned).speech).toContain("行牌我收好了");
+    expect(recognitionView(send(resigned, { kind: "appoint" })).speech).not.toContain("行牌我收好了");
     expect(a.month).toBe(s.month + 1);
     expect(a.herbs).toBe(s.herbs - q.herbs);
     expect(a.stones).toBe(s.stones + q.stones);

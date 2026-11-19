@@ -283,7 +283,7 @@ export function actionSound(
   }
   if (intent.type === "tideSurvey") {
     const now = after.tideSurvey.outcome;
-    if (now !== before.tideSurvey.outcome) {
+    if (now !== before.tideSurvey.outcome || after.tideSurvey.edition > before.tideSurvey.edition) {
       if (now === "careful" || now === "deep") return "discovery";
       if (now === "retreated") return "hurt";
       return "rest";

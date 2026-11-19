@@ -15,6 +15,10 @@ import { mainTraining, supportTraining } from "../growth";
 import type { State } from "../world";
 import { previewAction, type ActionContext, type CombatPower } from "./index";
 
+export function attributeDamage(s: State, mastery = s.mastery) {
+  return Math.floor((combatSense(s.sense) + s.study * 2 + mastery + s.foundation) / 4);
+}
+
 function unscaledReadiness(s: State) {
   const technique = techniquePower(s);
   const equipment = evaluateEquipment(s, {
@@ -30,9 +34,7 @@ function unscaledReadiness(s: State) {
       5 +
       (s.realm >= 2 ? 12 : s.realm === 1 ? 2 : 0) +
       technique.damage +
-      Math.floor(
-        (combatSense(s.sense) + s.study * 2 + s.mastery + s.foundation) / 4,
-      ) +
+      attributeDamage(s) +
       equipment.damage +
       (s.conclave?.stage ?? 0) * 5,
     armor:

@@ -10,6 +10,13 @@ import {
   officeName,
   identity,
 } from "./rules";
+function swordEscortGreeting(s: State) {
+  if (currentOffice(s)) return "行牌已经交给你了。药站的人在山口等着，这一程该怎样护送，由你定。";
+  if (s.recognition.deferred) return "山口的事你已经历过。等想领队了，再来找我取行牌。";
+  const settled = s.journey.duties ? "先前的差事，报酬与贡献也结清了。" : "";
+  return settled + "你亲自闯过险路，我放心把药队交给你。愿意领这一程，就来取行牌。";
+}
+
 export function recognitionView(s: State) {
   const stage = cultivationStageIndex(s),
     r = s.recognition;
@@ -40,10 +47,16 @@ export function recognitionView(s: State) {
     next = "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
   const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
   const latestDeed = [...r.deeds].reverse().find(d=>d.affiliation===s.journey.branch);
-  const speech = recentDutyResponse(s) ?? (latestDeed
+  const handedBack = !currentOffice(s) && r.deferred && r.appointments.some(a => a.affiliation === s.journey.branch);
+  if (handedBack && s.realm === 0) next = "行牌已交还，过去的交差仍记在册。再领行牌后可继续护送。";
+  const speech = recentDutyResponse(s) ?? (handedBack
+    ? "行牌我收好了。你安心去修行，哪天想再带队，来找我。"
+    : latestDeed
     ? latestDeed.tier===0 ? "你领回来的药队已经交清药篓，名字也记在册上了。熟悉的路，往后可由你自己安排。"
       : latestDeed.tier===1 ? "这批药已经验收，交接簿留着你的名字。往后的熟路，你能独自主持，不必每次等我点头。"
       : "远路的药队已照你的记号走通。归程和交接都记下了；下一趟是否领队，由你自己定。"
+    : s.journey.branch === 'jian' && !s.realm && stage >= 1 && hasExperience(s)
+      ? swordEscortGreeting(s)
     : s.journey.duties && s.journey.branch !== "none"
       ? "你交回的差事记录已经验过，报酬与贡献也结清了。先歇一歇，下一程不必急着接。"
     : s.journey.branch === "dan"

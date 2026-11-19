@@ -160,6 +160,21 @@ export const auxiliaryRules: Record<Treasure, readonly TurnRule[]> = {
   mirror: [{ move: "discern", correct: true, damage: [0, 2, 3] }],
 };
 
+/** The part of the turn effect that changes on refining an auxiliary from rank one to two. */
+export function auxiliaryRefinement(item: Treasure, unit: number) {
+  const moves = { strike: "反击", guard: "守势", discern: "辨影" };
+  return auxiliaryRules[item].flatMap(rule => {
+    const changes: string[] = [];
+    for (const key of ["damage", "incoming"] as const) {
+      const values = rule[key];
+      if (!values || values[1] === values[2]) continue;
+      const signed = (n: number) => n > 0 ? `+${n * unit}` : `−${Math.abs(n * unit)}`;
+      changes.push(`${key === "damage" ? "伤害" : "承伤"} ${signed(values[1])} → ${signed(values[2])}`);
+    }
+    return changes.length ? [`${rule.correct ? "正确" : ""}${moves[rule.move]}${changes.join("、")}`] : [];
+  }).join("；");
+}
+
 export const equipmentCategories = {
   attack: "攻击",
   defense: "防御",

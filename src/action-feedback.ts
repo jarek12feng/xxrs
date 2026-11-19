@@ -203,7 +203,10 @@ function baseActionReceipt(
   add("养神丹", before.growth.medicines.spirit, after.growth.medicines.spirit);
   add("护脉丹", before.workshop.ward, after.workshop.ward);
   add("玄铁料", before.workshop.iron, after.workshop.iron);
-  for (const id of treasureIds) add(treasures[id].name, before.treasures.owned[id], after.treasures.owned[id]);
+  for (const id of treasureIds) {
+    const rank = before.treasures.owned[id];
+    add(rank ? `${treasures[id].name}品阶` : treasures[id].name, rank, after.treasures.owned[id]);
+  }
   add("灵瓶品阶", before.journey.relics.vial, after.journey.relics.vial);
   add("灵剑品阶", before.journey.relics.sword, after.journey.relics.sword);
   // Find the retained log suffix even when the 180-entry ring is full.
@@ -265,6 +268,11 @@ function baseActionReceipt(
   };
   if (!ritual && !dead && labels[effective.type])
     title = labels[effective.type]!;
+  if (!dead && effective.type === "foundationJourney" && effective.action.kind === "routePrepare") {
+    const route = effective.action.route;
+    if (!before.foundationJourney.growth.routes[route].prepared && after.foundationJourney.growth.routes[route].prepared)
+      title = "取材行装已备齐";
+  }
   if (effective.type === "qiJourney" && effective.action === "entry:contract" && after.qiJourney.narrative.initiation.kit === "independent")
     title = "药队契成 · 收下散修行装";
   if (effective.type === "duty" && !dead && after.journey.duties > before.journey.duties)
@@ -330,7 +338,23 @@ function baseActionReceipt(
   if(effective.type === "nascentSoul" && !dead){ title=after.realm>before.realm?"元婴已成":after.conclave.stage>before.conclave.stage?"金丹圆满":effective.action.kind==='step'&&before.nascentSoul.attempt&&!after.nascentSoul.attempt&&!after.nascentSoul.thunder.battle&&after.nascentSoul.failures>before.nascentSoul.failures?'凝婴行功失稳 · 本丹已耗':"凝婴道途"; growthNotes.push(after.nascentSoul.last); }
   if(effective.type === "conclave" && !dead){title=after.conclave.stage>before.conclave.stage?"丹元凝成 · 境界精进":after.conclave.depth>before.conclave.depth?"归潮取宝":"诸宗会谷";growthNotes.push(after.conclave.last);}
   if (effective.type === "outerSea" && !dead) {title=after.outerSea.cleared>before.outerSea.cleared?"遗迹告捷 · 机缘入手":"外海行旅";growthNotes.push(after.outerSea.last);}
-  if (effective.type === "treasure" && !dead) { title = failed ? "宝物行程中断" : "宝物与拍卖会"; growthNotes.push(after.treasures.last); }
+  if (effective.type === "tideSurvey" && !dead) {
+    title = {
+      none: title,
+      careful: "浅廊采药 · 循绳返渡",
+      deep: "深廊辨纹 · 携材返渡",
+      retreated: "潮影难辨 · 受伤返渡",
+      interrupted: "潮路中断 · 行装已耗",
+    }[after.tideSurvey.outcome];
+  }
+  if (effective.type === "treasure" && !dead) {
+    const action = effective.action;
+    title = failed ? "宝物行程中断"
+      : action.kind === "refine" ? `${treasures[action.item].name} · 精炼完成`
+      : action.kind === "commission" ? `${treasures[action.item].name} · 委托交付`
+      : "宝物与拍卖会";
+    growthNotes.push(after.treasures.last);
+  }
   if (effective.type === "secretPact" && !dead) title = "照玄之约";
   if (effective.type === "recognition" && !dead) title = effective.action.kind === "inner" ? "回山受录" : effective.action.kind === "appoint" ? "受托任职" : effective.action.kind === "resign" ? "交还行牌" : effective.action.kind === "defer" ? "暂缓任用" : "委托归来";
   if (after.social.arena.wins > before.social.arena.wins) {

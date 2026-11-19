@@ -123,6 +123,7 @@ const items: Readonly<Record<string, string>> = {
 };
 export function itemArt(id: string, tier = 0): string | undefined {
   if (id === "material-2") return "/art/qi-progression/dew-herb.webp";
+  if (id === "spiritPearl") return "/art/golden-artifact/spirit-pearl.webp";
   if (id === "tideSeal") return "/art/outer-sea/seal.webp";
   if(id==="tideBlade"||id==="tide-embryo")return `/art/golden-artifact/${id==="tideBlade"?"tide-blade":"tide-embryo"}.webp`;
   if (["relic-ring", "reforged-sword", "reforged-vial"].includes(id)) return `/art/item-growth/${id}.webp`;

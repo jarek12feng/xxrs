@@ -9,6 +9,7 @@ import {
 } from "../src/core";
 import { treasureQuote, type TreasureAction } from "../src/treasures/rules";
 import { treasureIds, type Treasure } from "../src/treasures/catalog";
+import { actionReceipt } from "../src/action-feedback";
 import { equipmentTurnEffect } from "../src/equipment";
 function ready(seed = 823) {
   const s = createGame("争宝", "wood", seed);
@@ -161,6 +162,24 @@ describe("宝物与有境界限制的拍卖", () => {
       }
     },
   );
+  it("金丹辅器精炼区分在袋与出战，并按实战尺度报告品阶与招式变化", () => {
+    const s = ready();
+    s.realm = 2;
+    s.stones = 600;
+    s.workshop.iron = 1;
+    s.treasures.owned.mirror = 1;
+    const intent = { type: "treasure", action: { kind: "refine", item: "mirror" } } as const;
+    const stored = act(s, intent.action);
+    expect(stored.treasures.last).toContain("装配后生效");
+    const equipped = act(s, { kind: "equip", item: "mirror" });
+    const next = act(equipped, intent.action);
+    const receipt = actionReceipt(equipped, next, intent)!;
+    expect(receipt.title).toBe("照隙镜 · 精炼完成");
+    expect(receipt.notes.join()).toContain("仍在出战。正确辨影伤害 +200 → +300");
+    expect(receipt.changes).toContainEqual({ label: "照隙镜品阶", before: 1, after: 2, good: true });
+    expect(receipt.changes.some(change => change.label === "照隙镜")).toBe(false);
+    expect(next.treasures.equipped).toEqual(["mirror"]);
+  });
   it("辅器改变对应招式、可卸下、精炼一次，炼气不可驾驭照隙镜", () => {
     const s = ready();
     expect(act(s, { kind: "commission", item: "mirror" })).toBe(s);

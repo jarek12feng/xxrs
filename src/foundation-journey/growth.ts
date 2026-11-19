@@ -23,9 +23,12 @@ export function isGrowthAction(a: JourneyAction): a is GrowthAction {
 export function routeForBattle(id: BattleId): ResourceRoute | undefined {
   return resourceRoutes.find(r => routeInfo[r].foe===id);
 }
+export function routeOrderStones(route: ResourceRoute, choice: "" | "careful" | "swift") {
+  return realmPrice(route === "estate" && choice === "careful" ? 22 : 12, 1);
+}
 function growthReward(s: State, a: GrowthAction): ResourceAmounts {
   if (a.kind === "rankGift") return a.reward === "medicine" ? { ward: 2 } : { stones: 160, herbs: 4 };
-  if (a.kind === "routeRevisit") return { stones: realmPrice(a.route === "estate" ? (s.foundationJourney.growth.routes.estate.choice === "careful" ? 22 : 12) : 12, 1) };
+  if (a.kind === "routeRevisit") return { stones: routeOrderStones(a.route, s.foundationJourney.growth.routes[a.route].choice) };
   return {};
 }
 export function growthQuote(s: State, a: GrowthAction) {

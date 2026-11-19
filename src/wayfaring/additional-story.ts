@@ -157,7 +157,7 @@ export function additionalStoryRoute(
     r.path = ["home", "site", "return"];
     r.to = "return";
     r.distance *= 2;
-    r.note = `本次为往返差事，含交接共 ${q.months} 月；完成报酬灵石 ${q.stones}，不是出行费用。`;
+    r.note = `药队往返${destination}，连同归山交接共 ${q.months} 月。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
     return r;
   }
   return null;

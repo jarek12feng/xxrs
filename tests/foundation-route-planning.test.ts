@@ -130,3 +130,16 @@ it.each([false, true])("处理药心按是否已经凝练交代成长，原有�
   expect(q.heroine.route).toBe(refined ? "snow" : "estate");
   expect([s.herbs,s.stones]).toEqual([0,0]);
 });
+
+
+it.each(["careful", "swift"] as const)("药庄在选定 %s 前展示实际订单报酬", choice => {
+  const s = structuredClone(departure);
+  s.foundationJourney.location = "estate";
+  s.foundationJourney.cultivation = 232;
+  const route = s.foundationJourney.growth.routes.estate;
+  Object.assign(route, {prepared:true, choice:""});
+  const option = journeyOptions(s, "journey").find(o => o.action.kind === "routeChoose" && o.action.choice === choice)!;
+  route.choice = choice;
+  const reward = growthQuote(s, {kind:"routeRevisit",route:"estate"}).settlement.reward.stones;
+  expect(option.label).toContain(`回访订单 ${reward} 灵石`);
+});

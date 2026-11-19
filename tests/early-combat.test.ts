@@ -5,6 +5,8 @@ import { dispatch, migrateSave, validState, type Intent, type State } from '../s
 import { rescueCheckpoint, qiBattleCheckpoint, caveBattleCheckpoint } from '../tools/early-combat-checkpoint';
 import { rescuePreview, rescueArts, rescueEnemy } from '../src/opening-combat/rules';
 import { qiArts, qiPreview } from '../src/qi-journey/rules';
+import { qiBattleForecast,swordLoadoutHint } from '../src/qi-journey/battle-forecast';
+import { recognitionView } from '../src/recognition/view';
 import { combatArts } from '../src/combat';
 import { qiNarrativePreview } from '../src/qi-journey/narrative';
 import { actionReceipt } from '../src/action-feedback';
@@ -95,4 +97,22 @@ describe('序章与炼气共享战斗',()=>{
     expect(send(s,{type:'expedition',action:'strike',art:'springBind'})).toBe(s);
   });
 
+});
+
+it('剑院试炼末合按剩余气势报实扣，交锋与首次领队依次得到师父回应',()=>{
+  const s=qiBattleCheckpoint();
+  Object.assign(s,{sense:3,study:3,mastery:5,foundation:6});
+  Object.assign(s.journey,{branch:'jian',main:'blade',support:'guard',known:['blade','guard'],equipped:'sword',duties:1});
+  s.journey.relics.sword=1;s.growth.training.blade=1;
+  Object.assign(s.qiJourney,{trial:'sect',route:'sword',trialProgress:2});
+  Object.assign(s.qiJourney.duel!,{enemy:14,turn:2,effect:'discern'});
+  expect(swordLoadoutHint(s)).toMatch(/剑意 5.*多添 2 点.*听松剑经.*听松灵剑基础伤害 \+2/);
+  const forecast=qiBattleForecast(s,'strike','swordRush')!;
+  expect(forecast.potential).toBeGreaterThan(14);
+  expect(forecast).toMatchObject({damage:14,incoming:0,outcome:'win'});
+  const won=dispatch(s,{type:'qiJourney',action:'strike',art:'swordRush',id:'finish-escort'});
+  expect(won.qiJourney.last).toContain('追风连剑，劫道散修气势 −14');
+  expect(recognitionView(won).speech).toContain('来取行牌');
+  const appointed=dispatch(won,{type:'recognition',action:{kind:'appoint'},id:'receive-office'});
+  expect(recognitionView(appointed).speech).toContain('行牌已经交给你');
 });

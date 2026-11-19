@@ -7,6 +7,8 @@ import {
   runTideSurvey,
   freshTideSurvey,
 } from "../src/tide-survey";
+import { actionSound } from "../src/action-sound";
+import { actionReceipt } from "../src/action-feedback";
 import { messageThreads } from "../src/correspondence/view";
 let base: State;
 beforeAll(() => {
@@ -30,9 +32,12 @@ it("周期边界和回程余量：开窗可进，未开/临界/已耗用拒绝",
     tideSchedule(s.month).edition + 1,
   );
   const early = { ...s, month: s.month - 1 };
-  expect(tideQuote(early, "careful").error).toContain("窗口");
+  expect(tideQuote(early, "careful").error).toContain("还需等1个月");
+  const shallowOnly = { ...s, month: s.month + 8 };
+  expect(tideQuote(shallowOnly, "careful").error).toBe("");
+  expect(tideQuote(shallowOnly, "deep").error).toContain("赶不及涨潮前返渡");
   const late = { ...s, month: s.month + 9 };
-  expect(tideQuote(late, "careful").error).toContain("窗口");
+  expect(tideQuote(late, "careful").error).toContain("赶不及涨潮前返渡");
   const wrong = structuredClone(s);
   wrong.outerSea.location = "home";
   expect(tideQuote(wrong, "careful").error).toContain("古渡");
@@ -138,6 +143,9 @@ it("识海创伤影响深入辨纹，下次潮期开放后可再探但不补发�
     action: "careful",
     id: "next-cycle",
   });
+  const intent = { type: "tideSurvey", action: "careful" } as const;
+  expect(actionSound(next, done, intent)).toBe("discovery");
+  expect(actionReceipt(next, done, intent)?.title).toContain("浅廊采药");
   expect(done.herbs).toBe(next.herbs + 2);
   expect(done.tideSurvey.edition).toBe(n.tideSurvey.edition + 1);
   expect(

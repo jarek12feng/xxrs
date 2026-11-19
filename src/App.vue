@@ -1529,7 +1529,7 @@ onUnmounted(() => {
       <span class="hud-save" role="status">{{ saved }}</span>
     </template>
   </div>
-  <div v-if="receipt && receiptExpanded" class="feedback-layer">
+  <div v-if="receipt && receiptExpanded && globalTravelRoute?.domain !== 'service'" class="feedback-layer">
     <ActionFeedback
       :key="receiptSerial"
       :receipt="receipt"

@@ -17,3 +17,7 @@ it('keeps reviewed court opponents facing inward without reversing the already l
   expect(opponentFlip('/art/conclave/cheng-yanzhou-v1.webp')).toBe(1);
   expect(opponentFlip('/art/secret-pact/he-chong-combat.webp')).toBe(-1);
 });
+
+it.each(['raider','raider-attack','raider-hurt'])('护送山口的%s朝向左侧主角', pose=>{
+  expect(opponentFlip(`/art/characters/${pose}.webp`)).toBe(-1);
+});

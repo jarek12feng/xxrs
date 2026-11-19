@@ -1,5 +1,5 @@
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, valleyObservation } from "./valley-trial";
-import { startRealmBattle } from "../combat";
+import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
@@ -346,7 +346,7 @@ export function runQiJourney(
     const damage = turn.damage;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.last = fieldAction ? p.note ?? '' : `${qiEnemy(s)!.name}气势 −${damage}。`;
+    q.last = fieldAction ? p.note ?? '' : `${art ? combatArts[art].name + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
     if (fieldAction) applyValleyAction(s, a);
     else if (q.valleyTrial?.lured) q.valleyTrial.lured = false;
     if(q.trial && !q.valleyTrial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;

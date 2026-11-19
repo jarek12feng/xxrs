@@ -1,0 +1,1142 @@
+{
+  "version": 68,
+  "aptitude": "sturdy",
+  "root": 8,
+  "wisdom": 4,
+  "sense": 3,
+  "study": 3,
+  "ward": false,
+  "memories": {
+    "letter": true,
+    "visit": true,
+    "confided": true,
+    "support": "herbs",
+    "crossing": "none"
+  },
+  "seed": 111748663,
+  "name": "沈临川",
+  "path": "wood",
+  "life": 1,
+  "month": 59,
+  "age": 251,
+  "limit": 1200,
+  "realm": 0,
+  "qi": 120,
+  "stones": 9,
+  "herbs": 6,
+  "pills": 0,
+  "foundation": 6,
+  "mastery": 5,
+  "injury": 1,
+  "legacy": 0,
+  "earned": 0,
+  "status": "alive",
+  "pending": null,
+  "story": {
+    "stage": "waiting",
+    "trust": 2,
+    "choice": "none",
+    "luchi": "companion",
+    "deadline": 120
+  },
+  "crafted": 0,
+  "inherited": "none",
+  "unlocked": [],
+  "result": "",
+  "log": [
+    {
+      "month": 59,
+      "kind": "major",
+      "text": "宗门试炼：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。"
+    },
+    {
+      "month": 59,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 58,
+      "kind": "major",
+      "text": "你以剑开路，伤势 +1，药队通过狭道。前方尚有阻拦，须亲自闯过；也可先回山休整。"
+    },
+    {
+      "month": 58,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 57,
+      "kind": "major",
+      "text": "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
+    },
+    {
+      "month": 57,
+      "text": "行路准备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 56,
+      "kind": "story",
+      "text": "小周天贯通，炼气中期已成！经脉能承载更长的行功，药谷、护送与辅器由此开放。根基+4。"
+    },
+    {
+      "month": 56,
+      "kind": "story",
+      "text": "你暂缓推进，散开积压的灵息。"
+    },
+    {
+      "month": 56,
+      "kind": "story",
+      "text": "整股灵息通过经脉，脉压随之升高。"
+    },
+    {
+      "month": 56,
+      "kind": "story",
+      "text": "整股灵息通过经脉，脉压随之升高。"
+    },
+    {
+      "month": 56,
+      "kind": "story",
+      "text": "半年收心行功，灵息已满，经脉尚窄。每次运转都会积下脉压；可分股慢行，也可整股推进后及时舒脉。"
+    },
+    {
+      "month": 56,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 55,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 54,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 53,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 52,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 51,
+      "text": "修行与历练耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 50,
+      "text": "吐纳：修为 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 49,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 48,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 47,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 46,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 45,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 44,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 43,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 42,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 41,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 40,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 39,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 38,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 37,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 36,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 35,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 34,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 33,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 32,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 31,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 30,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 29,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 28,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 27,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 26,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 25,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 24,
+      "text": "陆迟冒雪来访：收下灵草，留作炼丹，灵草 +4 · 陆迟仍保留其他物资。这次换他照顾你。",
+      "kind": "major"
+    },
+    {
+      "month": 24,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 23,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 22,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 21,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 20,
+      "text": "吐纳：修为 +4。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 19,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 18,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 17,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 16,
+      "text": "吐纳：修为 +3。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 15,
+      "kind": "story",
+      "text": "功法研修至熟练；装配后生效。灵石 −12、灵草 −2。"
+    },
+    {
+      "month": 15,
+      "text": "坊市购得灵草四株，可用于灵器炼制、炼丹或与守境妖修交涉。",
+      "kind": "story"
+    },
+    {
+      "month": 15,
+      "text": "劳作：灵石 +5。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 14,
+      "text": "劳作：灵石 +5。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 13,
+      "text": "劳作：灵石 +5。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 12,
+      "text": "未寄出的家书：陪他把这盏茶喝完。陆迟想入山寻找失踪的父亲，不愿母亲永远守着渡口的灯。",
+      "kind": "major"
+    },
+    {
+      "month": 12,
+      "text": "劳作：灵石 +5。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 11,
+      "text": "劳作：灵石 +5。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 10,
+      "text": "研读：心得 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 9,
+      "text": "研读：心得 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 8,
+      "text": "研读：心得 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 7,
+      "kind": "major",
+      "text": "听松灵剑炼制完成：灵草 4、灵石 28 下品，耗时 1 月。装配后增强交锋伤害。筑基后可炼至二阶，增进剑势与吐纳。"
+    },
+    {
+      "month": 7,
+      "text": "开炉筹备耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 6,
+      "text": "历练：修为 +2、剑意 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 5,
+      "text": "历练：修为 +2、剑意 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 4,
+      "text": "历练：修为 +2、剑意 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 3,
+      "text": "替他送信，约定同行。陆迟与你定下约定开府之月的渡口之约。信任 1。",
+      "kind": "major"
+    },
+    {
+      "month": 3,
+      "text": "历练：修为 +2、剑意 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 2,
+      "text": "历练：修为 +2、剑意 +1。已计入功法效果。",
+      "kind": "story"
+    },
+    {
+      "month": 1,
+      "kind": "story",
+      "text": "整队人平安走出夜路，季衡验过归程灯记。灵石+8，贡献+2。"
+    },
+    {
+      "month": 1,
+      "kind": "story",
+      "text": "归绳系稳，你逐个接引，伤者也平安通过。"
+    },
+    {
+      "month": 1,
+      "kind": "story",
+      "text": "你带队绕上高路，避开了桥下急流。"
+    },
+    {
+      "month": 1,
+      "kind": "story",
+      "text": "夜路有三段险坡。山风会吹乱灯火；辨清路标、护稳灯盏，再带队越过。"
+    },
+    {
+      "month": 1,
+      "text": "师门行程耗时一月，寿元随之流逝。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "陆迟听说你入门，送来一张旧营地草图：“若有一日能进雾岭，替我留心这道刻痕。”",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "你在门册上落名行礼。执事发下一只粗制储物袋、下品灵石十二枚，药队另付营救与试阵酬谢十二枚；基础功法可自选一册。已领过散修入道物资者不重复领取。袋中只能收纳随身物资，不能容纳活物。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "剑院执事季衡收你为记名弟子：“握剑的手抬稳。门中弟子出山要护送药队，明日卯时来演武场。”",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "领悟「护身诀」。可在功法栏装配。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·听松山居：温蘅收下带回的成株，先替渡口伤者敷药，再分出四株供你远行。药工答应来年回山补种，这一季药圃先空着。四株灵草先由温蘅代存，取得入道行装时交还。药队记下营救酬劳，回药坪议定求学与行装时交付。护体实践使根基 +2（上限 24）。药工留下旧航图，背面盖着同样的护路半印。“有人早年教妖修守这座阵，我只听过一个名字：陈渡。”陆迟把半印按在图上，没有追问。雾岭灵流非炼气之身能承受；要查这位修士的去向，得先筑基。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·归途上的药篓：你稳住呼吸，护体灵气撑住断门，将伤者背出。妖修替你挡住身后阵光，随后放下另一截篓绳。原来它没有抢走药工，是把他的药篓送下山求救。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·废弃山祠：红绳通向山祠，尽头系着一枚旧护路印，缺口竟与陆迟掌中的半印相合。阵里传来药工的呼救。守祠妖修没有追来，它正用受伤的肩膀抵住落下的阵门。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·雾林旧道：辨认药工的路线，找到山祠。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·山门药庐：铃声忽急忽缓，你的呼吸却稳了下来。护体已成：入阵后专注背出伤者，不追击守卫。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·山门药庐：温蘅摇响一串铜铃。你闭目调息，铃声一乱，护体灵气便跟着晃动。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·山门药庐：选择一种穿过山瘴的方法，并完成准备。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "text": "寻人·听松渡口：布片上是青瘴粉，不是血；粉末在第三声铃响时亮了一下。药篓里夹着红绳：药工沿途系绳，防止在雾中迷路。可篓口的结朝里收紧——放它下水的，似乎不是药工自己。",
+      "kind": "story"
+    },
+    {
+      "month": 0,
+      "kind": "major",
+      "text": "你握住家里缝的药囊：想有能力护住牵挂的人。药乡、晒药的长辈和同龄旧友仍在山外。那次药运遇险，是随队老药师教你调息，温蘅随后认出你能感应灵气；你才自己决定上山求教。"
+    },
+    {
+      "month": 0,
+      "text": "十六岁，你来到听松山。山下渡口，似有一段尚未开始的缘分。",
+      "kind": "story"
+    }
+  ],
+  "seen": [
+    "987e5b7d-5e3c-4227-af97-ad1b60974d05",
+    "11f7e05d-790b-4f9d-810e-8a6c67eeb794",
+    "cfd4c483-538e-42e7-ad08-6f2e0d3bbed1",
+    "40b662d4-0248-44a6-921c-1c69aa06cfa5",
+    "4f715af8-78de-4ab5-8215-a3e72ece3964",
+    "4885c915-254b-4173-8c89-f847cd68f2e8",
+    "c5badcc9-a608-43cb-acff-457eef7812df",
+    "e54b7c00-817c-41bc-9310-08b35a6f7ca4",
+    "ec363844-97e1-4d6e-bade-826011f027f9",
+    "477140ac-5295-47ef-831b-e4974b783fda",
+    "5442c5bf-42a4-48b9-b58a-414134cc9f5e",
+    "4725814b-7720-44c4-afc6-6838ae3746dd",
+    "37da5216-0d6b-4bdd-ada4-701af06a864f",
+    "ac36c9fa-82f1-4ac4-8399-1f249aea98e9",
+    "35492a6b-faec-4681-9f06-109c7bc6f53a",
+    "0fd7f30a-8fc9-48d6-803b-be652dcbbb7d",
+    "031bf1fd-5018-4c9a-a999-b5110bfed477",
+    "bd89112f-2c07-42c7-8d2d-1b9be0adfbe6",
+    "5787741a-a695-4436-8fca-d7fced218fbc",
+    "e5e06d53-0fae-48e6-b2ff-68ae0a0c7c50",
+    "6a8de12a-b9be-480e-96ae-bdae47a61424",
+    "0aace499-47cf-4e44-8e92-25bd75aff412",
+    "9d20478b-1197-4d06-9f17-7096ca3713c2",
+    "ad0ae174-a0e5-4b3c-9a66-d1c47aeecdbb",
+    "9f46be33-ce2e-472e-8c27-4718c158e8f4",
+    "3a554b96-ba87-43b4-bf89-875d0c9acfa5",
+    "9630c3ef-d3a6-4d7f-a478-0b633f8a2339",
+    "7bd6db73-ddac-490e-9d51-58b684cdfada",
+    "418aa4e7-f522-4405-9c9b-558b970b5fc7",
+    "42b6bb05-6328-406f-8b20-11b773b81354",
+    "8d64fdcb-d3ef-45d2-a664-a45bb436251e",
+    "f4e19f7b-4948-4240-888b-e8c7661db26f",
+    "9906790e-c703-4e99-9015-d69d123b6de4",
+    "c28dd364-7e76-46a0-9bc5-cf6a6af9e6c5",
+    "0cf355e1-625a-4bba-85c1-a968e4cae0a2",
+    "0a8762b5-db93-4ead-a5a6-7926583bbd90",
+    "e50ec68a-6f13-46b9-986b-4849d03f1eb8",
+    "5459e388-fc8f-4a66-8b76-fc28849e446c",
+    "23f9bedd-8e29-4d4b-89b0-e21e0831e0c4",
+    "be97d531-aafe-4bf4-987e-55c8ace64c0d",
+    "b067700a-d414-41d6-8924-13e191dec9e8",
+    "4abe38a5-88da-4655-83bb-1f8cb1c90450",
+    "1efcaee9-f742-4390-8758-add3af7ffd3c",
+    "c025c9a9-7915-4f94-a279-d470413dd451",
+    "97be5c53-4d44-4308-9fde-1e13ca4b1576",
+    "a36b8dd6-2b67-4e33-ab2d-4dcba2e3ac5d",
+    "38dd3e50-2549-485d-a6ad-afe4d089da56"
+  ],
+  "archive": null,
+  "death": null,
+  "spirit": {
+    "manual": "none",
+    "jade": "none",
+    "trauma": 0,
+    "trial": null,
+    "last": ""
+  },
+  "goldenStory": {
+    "reunion": {
+      "stage": "none",
+      "approach": null,
+      "sharing": null,
+      "metAt": null,
+      "departedAt": null,
+      "mistakes": 0,
+      "last": ""
+    },
+    "practice": null,
+    "teachingPracticeResults": [],
+    "direction": "none",
+    "observations": [],
+    "duty": "none",
+    "tideComplete": false,
+    "oldRecord": false,
+    "teachings": [],
+    "teachingSources": [],
+    "rubbings": [],
+    "companionLetters": [],
+    "companionGoldenAt": null,
+    "companionConfirmedAt": null,
+    "last": ""
+  },
+  "lizhao": {
+    "location": "away",
+    "route": "none",
+    "preparation": "none",
+    "outerCleared": false,
+    "cleared": false,
+    "recipeVerified": false,
+    "assay": {
+      "phase": "idle",
+      "mistakes": 0,
+      "tide": 0,
+      "separation": 0,
+      "strain": 0
+    },
+    "reagent": 0,
+    "allocation": "none",
+    "pursuit": "none",
+    "response": "none",
+    "recovery": false,
+    "duel": null,
+    "last": ""
+  },
+  "nascentSoul": {
+    "crossing": {
+      "focus": "none",
+      "seal": false,
+      "position": "near"
+    },
+    "covenant": {
+      "meeting": "none",
+      "form": "none",
+      "token": "none",
+      "promise": "none",
+      "witnesses": []
+    },
+    "thunder": {
+      "discovered": false,
+      "method": "none",
+      "practiced": false,
+      "battle": null,
+      "cleared": false,
+      "legacyCompleted": false,
+      "last": null
+    },
+    "trialWon": false,
+    "contactedAt": null,
+    "trial": null,
+    "commitments": {
+      "duty": "none",
+      "home": "none",
+      "promise": "none",
+      "companion": "none"
+    },
+    "ceremony": "none",
+    "marrowClaimed": false,
+    "marrow": 0,
+    "auxiliaryUsed": 0,
+    "pills": 0,
+    "reviewed": false,
+    "brews": 0,
+    "land": "none",
+    "protection": "none",
+    "strategy": "balanced",
+    "attempt": null,
+    "failures": 0,
+    "emerged": false,
+    "celebration": "none",
+    "guests": [],
+    "office": "none",
+    "ability": "none",
+    "last": ""
+  },
+  "ascension": null,
+  "friendJourney": {
+    "startedAt": null,
+    "suppliedAt": null,
+    "visitedAt": null,
+    "facts": []
+  },
+  "estateLife": {
+    "work": null,
+    "completed": {
+      "medicine": 0,
+      "escort": 0
+    },
+    "availableAt": {
+      "medicine": 0,
+      "escort": 0
+    },
+    "packing": false,
+    "last": ""
+  },
+  "shortLoops": {
+    "work": null,
+    "completed": {},
+    "availableAt": {},
+    "fatigue": 0,
+    "fatigueAt": 0,
+    "last": ""
+  },
+  "tideSurvey": {
+    "edition": 0,
+    "finished": 0,
+    "outcome": "none"
+  },
+  "correspondence": {
+    "letters": []
+  },
+  "itemGrowth": {
+    "golden": {
+      "heard": false,
+      "blade": "none",
+      "proven": false,
+      "seal": false,
+      "pearl": false,
+      "duel": null,
+      "last": ""
+    },
+    "discovered": false,
+    "reinforced": false,
+    "ring": 0,
+    "collected": 0,
+    "ore": 0,
+    "packedOre": 0,
+    "reforged": {
+      "sword": false,
+      "vial": false
+    },
+    "trial": null,
+    "last": ""
+  },
+  "wayfaring": {
+    "passage": null,
+    "swordFlight": "none",
+    "trip": null,
+    "last": ""
+  },
+  "conclave": {
+    "tournament": {
+      "edition": 0,
+      "wins": 0,
+      "result": "none",
+      "championEdition": null
+    },
+    "stage": 0,
+    "location": "away",
+    "introduced": false,
+    "preparation": "none",
+    "wins": 0,
+    "retryAt": 0,
+    "route": "none",
+    "supplies": false,
+    "depth": 0,
+    "attuned": false,
+    "method": "none",
+    "duel": null,
+    "victories": [],
+    "last": ""
+  },
+  "outerSea": {
+    "location": "home",
+    "met": false,
+    "pact": "none",
+    "prepared": false,
+    "cleared": 0,
+    "reward": "none",
+    "seal": false,
+    "manual": false,
+    "attuned": false,
+    "method": "none",
+    "cultivation": 0,
+    "notice": null,
+    "reminded": false,
+    "duel": null,
+    "last": ""
+  },
+  "goldenCore": {
+    "medicine": 0,
+    "pills": 0,
+    "contestMedicine": false,
+    "champion": "none",
+    "havenCredit": false,
+    "guardCredit": false,
+    "site": "none",
+    "guard": false,
+    "attempts": 0,
+    "lastChance": 0,
+    "lastRoll": 0,
+    "formedAt": null,
+    "farShore": false,
+    "expedition": "idle",
+    "route": "none",
+    "gathered": 0,
+    "duel": null,
+    "last": ""
+  },
+  "sectContest": {
+    "stage": "unheard",
+    "source": "none",
+    "announced": 0,
+    "starts": 0,
+    "reminded": false,
+    "edition": 0,
+    "results": [],
+    "best": 0,
+    "claimed": 0,
+    "duel": null,
+    "last": ""
+  },
+  "treasures": {
+    "owned": {
+      "bell": 0,
+      "cord": 0,
+      "mirror": 0
+    },
+    "equipped": [],
+    "artifacts": [],
+    "goldenKnown": false,
+    "auction": null,
+    "auctionArchive": {
+      "market": null,
+      "foundation": null,
+      "golden": null
+    },
+    "nextMonth": 0,
+    "last": ""
+  },
+  "secretPact": {
+    "trial": "none",
+    "hazard": null,
+    "site": "away",
+    "pursuit": "none",
+    "pursuitPrepared": false,
+    "story": {
+      "identity": "none",
+      "scale": false,
+      "news": "none",
+      "letter": "none"
+    },
+    "stage": "none",
+    "preparation": "none",
+    "aggressor": "none",
+    "outcome": "none",
+    "manual": false,
+    "settled": false,
+    "supplies": false,
+    "promisedMonth": null,
+    "last": ""
+  },
+  "recognition": {
+    "innerMonth": null,
+    "office": 0,
+    "affiliation": "none",
+    "deferred": false,
+    "appointments": [],
+    "deeds": [],
+    "last": ""
+  },
+  "cultivationRemainder": 0,
+  "workshop": {
+    "iron": 0,
+    "ward": 0,
+    "temper": {
+      "sword": "plain",
+      "vial": "plain"
+    }
+  },
+  "qiJourney": {
+    "cultivation": {
+      "middle": true,
+      "relic": false,
+      "roots": 0,
+      "work": null,
+      "last": "小周天贯通，炼气中期已成！经脉能承载更长的行功，药谷、护送与辅器由此开放。根基+4。"
+    },
+    "narrative": {
+      "initiation": {
+        "arrival": "sensed",
+        "admission": "pledged",
+        "witness": "rescue",
+        "practice": "passed",
+        "kit": "sect",
+        "last": "你在门册上落名行礼。执事发下一只粗制储物袋、下品灵石十二枚，药队另付营救与试阵酬谢十二枚；基础功法可自选一册。已领过散修入道物资者不重复领取。袋中只能收纳随身物资，不能容纳活物。"
+      },
+      "motive": "kin",
+      "sectBriefed": false,
+      "homeReply": "none",
+      "location": "home",
+      "phase": "unknown",
+      "method": null,
+      "company": "none",
+      "retreatMarked": false,
+      "mixture": "none",
+      "notes": "undecided",
+      "pursuit": "none",
+      "duel": null,
+      "last": "你握住家里缝的药囊：想有能力护住牵挂的人。药乡、晒药的长辈和同龄旧友仍在山外。那次药运遇险，是随队老药师教你调息，温蘅随后认出你能感应灵气；你才自己决定上山求教。"
+    },
+    "people": {
+      "scout": false,
+      "smith": false,
+      "beastLesson": false,
+      "constructLesson": false,
+      "scales": false,
+      "core": false,
+      "scoutReward": "none",
+      "smithReward": "none"
+    },
+    "preparations": [
+      {
+        "medicine": 0,
+        "sect": 2,
+        "wander": 0
+      },
+      {
+        "medicine": 0,
+        "sect": 0,
+        "wander": 0
+      }
+    ],
+    "trial": "sect",
+    "trialProgress": 0,
+    "gates": 0,
+    "node": 1,
+    "route": "sword",
+    "essence": false,
+    "vigor": 0,
+    "commissions": [],
+    "duel": {
+      "hp": 37,
+      "enemy": 60,
+      "turn": 0,
+      "combatScale": 1,
+      "enemyScale": 1,
+      "maxHp": 37,
+      "maxEnemy": 60,
+      "effect": "none"
+    },
+    "last": "宗门试炼：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。",
+    "valleyTrial": null
+  },
+  "foundationJourney": {
+    "growth": {
+      "routes": {
+        "estate": {
+          "prepared": false,
+          "choice": "",
+          "processed": false,
+          "revisited": false
+        },
+        "snow": {
+          "prepared": false,
+          "choice": "",
+          "processed": false,
+          "revisited": false
+        },
+        "frontier": {
+          "prepared": false,
+          "choice": "",
+          "processed": false,
+          "revisited": false
+        }
+      },
+      "refined": false,
+      "steady": "none",
+      "steadyStudy": "none",
+      "rankGift": false
+    },
+    "heroine": {
+      "meeting": "none",
+      "purpose": "none",
+      "route": "none",
+      "map": "none",
+      "expedition": false,
+      "supplied": false
+    },
+    "epilogue": false,
+    "aftermath": {
+      "estate": false,
+      "snow": false,
+      "inn": false
+    },
+    "sharedMoment": false,
+    "cultivation": 0,
+    "location": "home",
+    "ferry": 0,
+    "inheritance": "none",
+    "sister": "none",
+    "evidence": [],
+    "consent": false,
+    "ferryOutcome": "none",
+    "sides": {
+      "estate": {
+        "step": 0,
+        "outcome": ""
+      },
+      "snow": {
+        "step": 0,
+        "outcome": ""
+      },
+      "inn": {
+        "step": 0,
+        "outcome": ""
+      }
+    },
+    "bond": "none",
+    "contact": "none",
+    "whereabouts": "home",
+    "departedAt": null,
+    "reunion": false,
+    "rescue": 0,
+    "target": "none",
+    "oldFriend": false,
+    "board": {
+      "last": "",
+      "wins": [],
+      "losses": 0,
+      "best": {}
+    },
+    "won": [],
+    "duel": null,
+    "aid": false,
+    "condensation": false,
+    "last": ""
+  },
+  "companionship": {
+    "stage": "unstarted",
+    "method": null,
+    "plan": null,
+    "last": ""
+  },
+  "growth": {
+    "training": {
+      "spring": 0,
+      "blade": 1,
+      "breath": 0,
+      "herb": 0,
+      "guard": 0,
+      "lantern": 0
+    },
+    "medicines": {
+      "healing": 0,
+      "clarity": 0,
+      "spirit": 0
+    },
+    "lastMedicineMonth": null
+  },
+  "journey": {
+    "learning": {
+      "book": true,
+      "relic": false
+    },
+    "branch": "jian",
+    "rank": 0,
+    "contribution": 0,
+    "duties": 1,
+    "mentor": false,
+    "known": [
+      "guard",
+      "blade"
+    ],
+    "main": "blade",
+    "support": "guard",
+    "maps": {
+      "valley": 0,
+      "peak": 0,
+      "sea": 0
+    },
+    "approach": "none",
+    "settled": false,
+    "queue": [],
+    "relics": {
+      "vial": 0,
+      "sword": 1
+    },
+    "equipped": "sword",
+    "encounters": {
+      "peak": null,
+      "sea": null
+    }
+  },
+  "social": {
+    "gender": "male",
+    "origins": [],
+    "met": false,
+    "metMonth": null,
+    "affection": 0,
+    "memories": [],
+    "answers": {},
+    "bonded": false,
+    "scene": null,
+    "arena": {
+      "wins": 0,
+      "losses": 0,
+      "scouted": [],
+      "duel": null,
+      "last": "",
+      "invited": false
+    }
+  },
+  "adventure": {
+    "rescueChoice": "supplies",
+    "mist": {
+      "stage": "dormant",
+      "partner": "none",
+      "firstRoute": "none",
+      "garden": false,
+      "station": false,
+      "hazard": "none",
+      "vow": "none",
+      "insight": false,
+      "ward": false,
+      "attempts": 0,
+      "roll": 0,
+      "chance": 0,
+      "passed": false,
+      "lamp": false,
+      "settled": false,
+      "revisited": false,
+      "result": ""
+    },
+    "road": {
+      "solution": "none",
+      "prepared": "none",
+      "stage": "home",
+      "thanked": false,
+      "met": false,
+      "commission": false,
+      "map": false,
+      "obstacle": "none",
+      "route": "none",
+      "ally": false,
+      "attempts": 0,
+      "roll": 0,
+      "chance": 0,
+      "passed": false,
+      "surveyed": false,
+      "result": "",
+      "discoveries": [],
+      "lastApproach": "direct"
+    },
+    "step": "done",
+    "clue": true,
+    "method": "ward",
+    "ready": true,
+    "attempts": 1,
+    "result": "温蘅收下带回的成株，先替渡口伤者敷药，再分出四株供你远行。药工答应来年回山补种，这一季药圃先空着。四株灵草先由温蘅代存，取得入道行装时交还。药队记下营救酬劳，回药坪议定求学与行装时交付。护体实践使根基 +2（上限 24）。药工留下旧航图，背面盖着同样的护路半印。“有人早年教妖修守这座阵，我只听过一个名字：陈渡。”陆迟把半印按在图上，没有追问。雾岭灵流非炼气之身能承受；要查这位修士的去向，得先筑基。温蘅请你回药坪谈求学：营救只是相识，愿入宗者还须引荐与拜师；愿作散修者可另议传法与报酬。你收下听松剑经，开始依诀修行；以后仍可学习其他功法。"
+  },
+  "expedition": {
+    "accepted": false,
+    "cleared": 0,
+    "attempts": 0,
+    "duel": null,
+    "last": "",
+    "effect": "none"
+  }
+}

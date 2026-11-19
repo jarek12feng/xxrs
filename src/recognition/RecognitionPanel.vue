@@ -42,18 +42,6 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
     </p>
     <div class="recognition-actions">
       <button
-        v-if="
-          game.journey.branch !== 'none' && game.recognition.innerMonth === null
-        "
-        :disabled="blocked({ kind: 'inner' })"
-        :title="quote({ kind: 'inner' }).error"
-        @click="send({ kind: 'inner' })"
-      >
-        回山受录内门<small>{{
-          quote({ kind: "inner" }).error || "凭青嶂亲历受录；不耗贡献"
-        }}</small>
-      </button>
-      <button
         v-if="eligibleOffice(game) > currentOffice(game)"
         :disabled="blocked({ kind: 'appoint' })"
         :title="quote({ kind: 'appoint' }).error"
@@ -74,6 +62,18 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
         @click="send({ kind: 'resign' })"
       >
         交还行牌，专心修行<small>{{ quote({ kind: "resign" }).error || "不耗月份与物资" }}</small>
+      </button>
+      <button
+        v-if="
+          game.journey.branch !== 'none' && game.recognition.innerMonth === null
+        "
+        :disabled="blocked({ kind: 'inner' })"
+        :title="quote({ kind: 'inner' }).error"
+        @click="send({ kind: 'inner' })"
+      >
+        回山受录内门<small>{{
+          quote({ kind: "inner" }).error || "凭青嶂亲历受录；不耗贡献"
+        }}</small>
       </button>
     </div>
     <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>回看上次任用与交差</summary><p>{{ game.recognition.last }}</p></details>
@@ -102,7 +102,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
             {{ method === "supplies" ? "备药稳行" : "凭所学护路"
             }}{{ done(tier) ? " · 熟路简办" : "" }}
             <small
-              >一月 · 灵草 −{{ quote(task(tier, method)).herbs }} · 灵石 +{{
+              >一月 · {{ method === "supplies" ? `灵草 −${quote(task(tier, method)).herbs}` : "不耗灵草" }} · 灵石 +{{
                 quote(task(tier, method)).stones
               }}{{
                 quote(task(tier, method)).contribution ? " · 贡献 +1" : ""

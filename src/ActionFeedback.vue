@@ -547,6 +547,27 @@ const ritualText = {
 @media (min-width: 601px) {
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
 }
+@media (min-width: 901px) {
+  body:has(.foundation-panel .conversation-actions) .receipt-dock {
+    top: 62px;
+    bottom: auto;
+    .action-feedback { max-height: 18dvh; }
+    .receipt-body:has(.receipt-changes) {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      > .eyebrow, .receipt-brief { display: none; }
+      h2 { grid-area: 1 / 1; margin: 0; font-size: 16px; }
+      .receipt-inspect { grid-area: 1 / 2; }
+      button[aria-label="收起行动回执"] { grid-area: 1 / 3; }
+      .receipt-time { grid-area: 2 / 1; margin: 0; }
+      .receipt-changes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; margin: 0; }
+      .receipt-changes li { display: flex; gap: 6px; padding: 2px 6px; }
+    }
+  }
+}
 .receipt-dock [data-multi-month-retreat] .receipt-brief { display: none; }
 .receipt-dock .action-feedback {
   pointer-events: auto;

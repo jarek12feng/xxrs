@@ -71,10 +71,12 @@ export function tideQuote(s: State, a: TideSurveyAction) {
     s.spirit.trial
   )
     error ||= "先完成眼前行功";
-  if (s.month < schedule.opens || s.month + months >= schedule.closes)
-    error ||= "退潮窗口不足以走完往返，候下次潮期";
   if (s.tideSurvey.edition >= schedule.edition)
-    error ||= "本次潮隙已经探过，候下次退潮";
+    error ||= `本次潮隙已经探过。下次石道在第${schedule.opens + tidePeriod}月露出。`;
+  else if (s.month < schedule.opens)
+    error ||= `潮水尚未退去，还需等${schedule.opens - s.month}个月。`;
+  else if (s.month + months >= schedule.closes)
+    error ||= `从现在出发，赶不及涨潮前返渡。下次退潮在第${schedule.opens + tidePeriod}月。`;
   if (s.injury > 1) error ||= "先静养至伤势不超过1，再走湿滑石道";
   const effectiveSense = spiritReadiness(s).effectiveSense;
   const success = a === "careful" || effectiveSense >= deepSenseRequired;
