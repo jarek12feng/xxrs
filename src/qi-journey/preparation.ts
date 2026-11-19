@@ -181,7 +181,7 @@ export function preparationEnemy(s: State) {
   // The second visit to the valley is guarded by the spring python, whose
   // reflection opening differs from the marten's three pounces.
   const medicine = q.gates
-    ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/qi-people-beasts/spring-python.webp',trait:q.valleyTrial ? '药草生在泉眼石缝。可循水配药引开青蟒，也可辨清泉涌、稳身取草；直接击退它同样能取药。' : '守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:['discern','guard','strike','guard'] as Move[],tells:['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
+    ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/scene2d/spring-python-v1.png',trait:q.valleyTrial ? '药草生在泉眼石缝。可循水配药引开青蟒，也可辨清泉涌、稳身取草；直接击退它同样能取药。' : '守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:['discern','guard','strike','guard'] as Move[],tells:['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
     : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'护药而非追猎：正确化解三次扑袭，便能保住药篓并驱走灵貂。也可直接击退。',pattern:['discern','guard','strike'] as Move[],tells:['草梢左右晃动，灵貂的真身藏在下风处。','灵貂跃向药篓，前爪即将抓下。','灵貂落地未稳，露出侧腹。']};
   const definitions={
     medicine,
