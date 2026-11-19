@@ -18,7 +18,7 @@ async function access<T>(
       db.close();
       resolve(result);
     };
-    tx.onabort = tx.onerror = () => {
+    tx.onabort = () => {
       db.close();
       reject(tx.error || new Error("存档操作中止，原进度未修改"));
     };

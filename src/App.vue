@@ -447,12 +447,13 @@ async function beginNew() {
   try {
     if (game.value)
       await writeSlot("archive-" + crypto.randomUUID(), game.value);
+    notice.value = "";
     stopBreakthroughScore();
     creating.value = true;
     titleScreen.value = true;
     dialog.value = "";
-  } catch (e) {
-    notice.value = "未能备份原旅程，已取消新建：" + String(e);
+  } catch {
+    notice.value = "未能备份原旅程。进度仍保留，可重试或返回原旅程。";
   } finally {
     ui.busy = false;
   }
@@ -562,7 +563,7 @@ const desktopRuntime = window.location.protocol === "xxrs:";
 function quitGame() {
   if (!ui.busy && desktopRuntime) window.close();
 }
-const globalTravel = useStoryTravel(()=>game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true);
+const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true);
 const {route:globalTravelRoute, arrived:globalTravelArrived}=globalTravel;
 const activeAscension = computed(() => !titleScreen.value && !!game.value?.ascension && !game.value?.pending);
 const modal = computed(() =>
@@ -1032,7 +1033,7 @@ onUnmounted(() => {
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
-  <div v-if="notice" class="notice" role="alert">{{ notice }}</div>
+  <div v-if="notice && !activeAscension" class="notice" role="alert">{{ notice }}</div>
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"

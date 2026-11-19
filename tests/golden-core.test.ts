@@ -233,6 +233,11 @@ describe("凝丹双路与突破", () => {
     expect(goldenChance(s) - base).toBe(8);
     s.goldenCore.site = "rented";
     expect(goldenChance(s) - base).toBe(12);
+    const stableBase = goldenChance(s);
+    s.ascension = { realm: 1, step: 3, strain: 6, history: [] };
+    expect(goldenChance(s, null)).toBe(stableBase);
+    expect(goldenChance(s)).toBeLessThan(stableBase);
+    s.ascension = null;
     s.goldenCore.champion = "pending";
     expect(goldenQuote(s, {kind:"break"}).error).toContain("先选取");
     expect(act(s, {kind:"break"})).toBe(s);

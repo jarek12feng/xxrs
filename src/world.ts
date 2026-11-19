@@ -16,7 +16,7 @@ import { freshLegacyMaterialPractice, validLegacyMaterialPractice } from './gold
 import { validDeath, type DeathRecord } from './mortality';
 import { upgradeMaterialPractice, validMaterialPractice } from './golden-story/material-practice';
 import { freshSpiritPractice, validSpiritPractice } from "./golden-story/spirit-practice";
-import { upgradeCrossing, validCrossing } from "./nascent-soul/crossing";
+import { isCrossingAction, upgradeCrossing, validCrossing } from "./nascent-soul/crossing";
 import { freshFriendJourney, validFriendJourney, settleFriendJourney, type FriendJourney } from "./friend-journey";
 import { freshTideSurvey,validTideSurvey,runTideSurvey,type TideSurvey,type TideSurveyAction } from "./tide-survey";
 import { deliverWorldCalendar } from "./correspondence/calendar";
@@ -747,7 +747,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,s=>workshopMonth(s,"沿石道探潮"));
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
-  if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s,"此番行事"));
+  if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s, isCrossingAction(c.action.kind) ? "护持测绘舟" : "此番行事"));
   if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies","buyMaterials"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
   if (c.type === "wayfaring") {
     return runWayfaring(input, c.action, c.id, s =>

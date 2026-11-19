@@ -95,7 +95,7 @@ export function goldenBreakthroughError(s: GoldenBreakthroughContext) {
             ? "先静养至伤势归零，再行凝丹"
             : "";
 }
-export function goldenChance(s: GoldenBreakthroughContext) {
+export function goldenChance(s: GoldenBreakthroughContext, ascension = s.ascension) {
   return Math.max(10, Math.min(
     100,
     55 +
@@ -108,6 +108,6 @@ export function goldenChance(s: GoldenBreakthroughContext) {
           : 12) +
       (s.goldenCore.guard ? 15 : 0) +
       Math.min(10, s.goldenCore.attempts * 5) +
-      (s.ascension?.step === 3 ? 10 - s.ascension.strain * 15 : 0),
+      (ascension?.step === 3 ? 10 - ascension.strain * 15 : 0),
   ));
 }

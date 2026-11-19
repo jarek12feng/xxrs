@@ -244,9 +244,11 @@ export function goldenGoal(s: State) {
   }
   if (!s.foundationJourney.epilogue)
     return "凝丹丹药已备：继续筑基修行，完成长风归流与归山。";
+  const attempt = goldenQuote(s, { kind: "break" });
+  if (s.limit - s.age <= attempt.months) return "凝丹需闭关六个月，余寿不足以安然出关。丹药仍在。";
   return g.site === "none"
     ? "丹药已备：租用或修复灵地，可另备护持后叩关。"
-    : `可准备凝丹：行功前基础把握 ${goldenChance(s)}%，三段行功与紊乱会改变最终把握。服丹叩关消耗丹药一枚、六个月；失败伤势 +2，保留灵地与修行。`;
+    : `可准备凝丹：行功前基础把握 ${goldenChance(s, null)}%，三段行功与紊乱会改变最终把握。服丹叩关消耗丹药一枚、六个月；失败伤势 +2，保留灵地与修行。`;
 }
 export function runGolden(
   input: State,

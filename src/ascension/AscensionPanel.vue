@@ -29,7 +29,7 @@ const send=(action:AscensionAction)=>emit('act',{type:'ascension',action});
       </div>
       <div class="ritual-controls">
       <p v-if="notice" role="alert">{{ notice }} 当前行功阶段仍保留，可重新选择本阶段操作重试。</p>
-      <h2 tabindex="-1">{{ game.realm ? '凝丹' : '筑基' }} · {{ phaseName(game.realm,game.ascension.step) ?? '行功已稳，最后叩关' }}</h2>
+      <h2 tabindex="-1">{{ game.realm ? '凝丹' : '筑基' }} · {{ phaseName(game.realm,game.ascension.step) ?? (game.ascension.strain ? '灵流未稳，最后叩关' : '行功已稳，最后叩关') }}</h2>
       <p>行功 {{ Math.min(3,game.ascension.step+1) }}/3 · 灵草 {{ game.herbs }} · 灵流紊乱 {{ game.ascension.strain }}</p>
       <p>神识、根基与主修可助你稳住灵流。最终服丹消耗一枚丹药及{{ game.realm ? '六个月' : '一个月' }}；行功期间仍会受到寿元与约期影响。</p>
       <details v-if="game.ascension.history.length"><summary>回看本次行功经过</summary><ol><li v-for="line in game.ascension.history" :key="line">{{ line }}</li></ol></details>

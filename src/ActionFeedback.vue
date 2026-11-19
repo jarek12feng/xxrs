@@ -544,11 +544,44 @@ const ritualText = {
   z-index: 45;
   pointer-events: none;
 }
+@media (min-width: 601px) and (max-width: 900px) {
+  body:has(.golden-core .narrative-inspector) .receipt-dock {
+    top: 52px;
+    left: 12px;
+    bottom: auto;
+    width: min(340px, 50vw);
+  }
+  body:has(.golden-core .narrative-inspector) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
+}
 @media (min-width: 601px) {
+  body:has(.after-world.voyage) .receipt-dock,
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
 }
 @media (min-width: 901px) {
-  body:has(.foundation-panel .conversation-actions, .practice-object:is(.copy, .watch, .herbs)) .receipt-dock {
+  body:has(.golden-core .narrative-inspector) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
+  body:has(.after-world.voyage) .receipt-dock {
+    left: 50%;
+    top: 4px;
+    bottom: auto;
+    width: min(360px, 34vw);
+    transform: translateX(-50%);
+    .receipt-body {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      column-gap: 6px;
+      padding: 5px 12px;
+    }
+    .eyebrow { display: none; }
+    h2, .receipt-time, .receipt-brief { margin: 0; }
+    h2 { grid-area: 1 / 1; font-size: 16px; }
+    .quiet { min-height: 32px; }
+    .receipt-brief { -webkit-line-clamp: 1; }
+    .receipt-inspect { grid-area: 1 / 2; }
+    button[aria-label="收起行动回执"] { grid-area: 1 / 3; }
+    .receipt-time, .receipt-brief, .receipt-changes { grid-column: 1 / -1; }
+  }
+  body:has(.foundation-panel .conversation-actions, .practice-object:is(.copy, .watch, .herbs, .herb, .alchemy)) .receipt-dock {
     top: 62px;
     bottom: auto;
     .action-feedback { max-height: 18dvh; }

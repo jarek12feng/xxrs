@@ -1,5 +1,5 @@
 import type { Option, State as ChapterState } from "./chapter";
-type State = Omit<ChapterState, "version"> & { qiJourney?: { gates: number } };
+type State = Omit<ChapterState, "version"> & { qiJourney?: { gates: number; cultivation?: { roots: number } } };
 
 // Progress is derived from durable chapter outcomes; no second quest ledger.
 export function hasFoundationRecipe(s: State) {
@@ -36,7 +36,7 @@ export function foundationGoal(s: State) {
   if (s.pills)
     return `筑基丹已备齐。${s.qi < 360 ? `还差 ${360 - s.qi} 修为；` : ""}疗伤与固本能提高把握，突破时必消耗一枚。`;
   if (hasFoundationRecipe(s))
-    return "遗府丹方已记下。备齐灵草与灵石，补炼筑基丹；失败不必重闯遗府，剑修也可凭丹方炼制。";
+    return `遗府丹方还在。${s.qiJourney?.cultivation?.roots ? "玉髓芝已备好" : "循内府药图采玉髓芝"}，再备灵草与灵石开炉补丹。剑修也可依方炼制。`;
   if (s.story.choice === "missed")
     return "陆迟已独行，旧约无法挽回；你仍可独自重返遗府，闯过石阵取丹。";
   return "约定开府之月与陆迟探青石遗府，争取自己的筑基丹与补炼丹方。修为达到 180，再备一种破阵手段即可；不必把所有属性练满。";

@@ -5,6 +5,7 @@ import { createPinia } from "pinia";
 import App from "../src/App.vue";
 import { load, save } from "../src/save";
 import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
+import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { validState, type State } from "../src/core";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
@@ -123,4 +124,30 @@ it("real App sea exit opens a quote, persists through its public command and ret
   expect(document.querySelector(".feedback-layer")).toBeNull();
   expect(document.querySelector(".receipt-dock")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
+});
+
+it("从标题导入另一份已归山的存档，直接继续该档，不播放药圃返程", async () => {
+  const chamber = condensationCheckpoint();
+  const garden = structuredClone(chamber);
+  Object.assign(garden.goldenCore, {
+    expedition: "path", route: "share", duel: { hp: 1, enemy: 100, turn: 0, effect: "" },
+  });
+  expect(validState(garden)).toBe(true);
+  vi.mocked(load).mockResolvedValue({ state: garden, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
+  Object.defineProperty(input, "files", { value: [new File([JSON.stringify(chamber)], "角色.json")] });
+  vi.stubGlobal("confirm", () => true);
+  try {
+    input.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await flush();
+    expect(document.querySelector('[aria-label="剧情旅行"]')).toBeNull();
+    await click("继续游戏");
+    expect(document.querySelector('[aria-label="剧情旅行"]')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

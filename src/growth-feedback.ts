@@ -12,7 +12,7 @@ import { temperInfo } from "./workshop/state";
 // Next-battle values, not the HP or damage of an ongoing turn.
 export const growthPower = (s: State) =>
   s.realm === 1 || s.realm === 2 ? foundationPower(s) : readiness(s);
-export function growthComparison(before: State, after: State, options: { breakthrough?: boolean } = {}): string[] {
+export function growthComparison(before: State, after: State, options: { breakthrough?: boolean; cultivation?: boolean } = {}): string[] {
   const lines: string[] = [];
   const compare = (name: string, a: number, b: number, unit = "") => {
     if (a !== b)
@@ -21,7 +21,7 @@ export function growthComparison(before: State, after: State, options: { breakth
       );
   };
   // Qi and foundation cultivation have different scales, so do not compare them.
-  if (before.realm === after.realm) {
+  if (options.cultivation !== false && before.realm === after.realm) {
     const pace = (s: State) => {
       const next = cultivationMonth({ ...s, age: s.age + 1 });
       return (

@@ -39,7 +39,7 @@ export function mergeBattleReceipt(
   }
   const receiptTitle =
     receipt?.title && receipt.title !== "行动已完成" ? receipt.title : "";
-  const combined = mergeTitle(battle.title, receiptTitle);
+  const combined = after.status === "dead" ? battle.title : mergeTitle(battle.title, receiptTitle);
   const title = combined.length <= TITLE_MAX ? combined : battle.title;
   return {
     ...receipt,

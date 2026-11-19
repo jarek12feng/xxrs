@@ -85,7 +85,10 @@ it("displays true seeded breakthrough successes and failures without changing st
       after: 0,
       good: false,
     });
-    if (!n.realm) expect(r.next).toContain("养伤");
+    if (!n.realm) {
+      expect(r.next).toContain("养伤");
+      expect(r.notes.join()).not.toMatch(/下月吐纳修为|备齐筑基丹后的突破把握/);
+    }
     outcomes.add(r.tone);
     expect(n).toEqual(copy);
     expect(actionReceipt(s, n, c)).toEqual(r);

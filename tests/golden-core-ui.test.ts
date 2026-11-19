@@ -63,6 +63,14 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     expect(host.querySelector('.action-cost')?.closest('details')).toBeNull();
     expect(host.querySelector<HTMLDetailsElement>('.past-response')?.open).toBe(false);
     expect(host.textContent).toContain("行功前基础把握 100%");
+    const beforeDeadlineCheck = state.value;
+    state.value = { ...beforeDeadlineCheck, age: beforeDeadlineCheck.limit - 6 };
+    await nextTick();
+    expect(host.textContent).toContain("余寿撑不到出关");
+    expect(host.textContent).not.toContain("成功后寿限再增三百年");
+    expect([...host.querySelectorAll("button")].find(b => b.textContent?.trim() === "凝丹行功")?.disabled).toBe(true);
+    state.value = beforeDeadlineCheck;
+    await nextTick();
     await click("凝丹行功");
     for(let n=0;n<3;n++) {
       const b=[...host.querySelectorAll<HTMLButtonElement>('.ascension-overlay button')].find(x=>x.textContent?.includes('以灵草药气调和'))!;

@@ -13,10 +13,10 @@ const before = {
 const after = { ...before, stones: 5, month: 5 } as unknown as State;
 const battle = {
   title: "战斗胜利",
-  tone: "good",
+  tone: "success",
   body: "傀儡的关节在最后一击后停住。",
   next: "可以继续沿旧阵查看。",
-} as never;
+} as const;
 
 it("战斗回执标题保留战果并在过长时退回短标题", () => {
   const short = mergeBattleReceipt(before, after, battle, {
@@ -54,4 +54,13 @@ it("败退后保留重试指引，不追加通用完结提示", () => {
     title: "战败 · 暂退整备", tone: "warning", body: "石偶仍守着药床。", next,
   }, { next: "此事已了，可以继续上路或修行。", changes: [] } as never);
   expect(merged.next).toBe(next);
+});
+
+it("终局回执只显示一次身陨标题，保留战场死因", () => {
+  const death = { ...battle, tone: "warning" as const, title: "身陨 · 此战终结", body: "内府潮压击碎护体灵光。" };
+  const receipt = mergeBattleReceipt(before, { ...after, status: "dead" }, death, {
+    title: "身陨道止 · 此生落笔", notes: [], changes: [],
+  } as never);
+  expect(receipt.title).toBe(death.title);
+  expect(receipt.notes).toContain(death.body);
 });

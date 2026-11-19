@@ -38,7 +38,9 @@ export function useGameSession(
       accepted();
       return true;
     } catch (e) {
-      notice.value = String(e);
+      notice.value = e instanceof DOMException && e.name === "QuotaExceededError"
+        ? "存储空间不足。请腾出空间后重试。"
+        : e instanceof Error && !(e instanceof DOMException) ? e.message : "进度未能保存，请重试。";
       stop();
       return false;
     } finally {

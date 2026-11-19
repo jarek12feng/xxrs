@@ -1,3 +1,4 @@
+import { isCrossingAction } from "./nascent-soul/crossing";
 import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
 import { products } from "./workshop/catalog";
@@ -91,7 +92,7 @@ function baseActionReceipt(
   if (intent.type === "correspondence") return null;
   // The arrival and admission panels already show the outcome next to the next choice.
   if (intent.type === "qiJourney" && intent.action.startsWith("entry:") && intent.action !== "entry:contract") return null;
-  if (intent.type === "ascension") {
+  if (intent.type === "ascension" && intent.action !== "withdraw") {
     if (intent.action !== "commit") return null;
     const result = actionReceipt(before, after, before.realm === 0 ? {type:"break",pill:true} : {type:"goldenCore",action:{kind:"break"}});
     if (result && before.ascension) {
@@ -257,6 +258,7 @@ function baseActionReceipt(
   if (ritual === "forge") title = failed ? "炼器中断" : "灵器炼成";
   if (ritual === "challenge")
     title = failed ? "暂退一步 · 整备再来" : "闯关告捷";
+  if (effective.type === "ascension" && effective.action === "withdraw") title = "收势调息 · 丹药仍在";
   if (dead) title = after.death && after.death.cause !== "lifespan" ? "身陨道止 · 此生落笔" : "寿元已尽 · 此行止步";
   const labels: Partial<Record<Intent["type"], string>> = {
     supplies: "补给已入囊",
@@ -315,7 +317,7 @@ function baseActionReceipt(
     "forge",
     "workshop", "itemGrowth", "artifactGrowth", "spirit", "recognition", "promote", "learn",
   ].includes(effective.type) || before.injury !== after.injury || before.realm !== after.realm || before.foundationJourney.cultivation !== after.foundationJourney.cultivation
-    ? growthComparison(before, after, { breakthrough: !inBattle })
+    ? growthComparison(before, after, { breakthrough: !inBattle && effective.type !== "break", cultivation: effective.type !== "break" })
     : [];
   if (effective.type === "equipRelic" && before.journey.equipped !== after.journey.equipped && after.journey.equipped) {
     const oldPower = growthPower(before);
@@ -351,7 +353,13 @@ function baseActionReceipt(
       growthNotes.push(after.goldenStory.last);
   }
   if(effective.type === "lizhao" && !dead){ title=after.lizhao.cleared&&!before.lizhao.cleared?"离照取药 · 机缘在手":"离照行旅"; growthNotes.push(after.lizhao.last); }
-  if(effective.type === "nascentSoul" && !dead){ title=after.realm>before.realm?"元婴已成":after.conclave.stage>before.conclave.stage?"金丹圆满":effective.action.kind==='step'&&before.nascentSoul.attempt&&!after.nascentSoul.attempt&&!after.nascentSoul.thunder.battle&&after.nascentSoul.failures>before.nascentSoul.failures?'凝婴行功失稳 · 本丹已耗':"凝婴道途"; growthNotes.push(after.nascentSoul.last); }
+  if (effective.type === "nascentSoul" && !dead) {
+    if (after.realm > before.realm) title = "元婴已成";
+    else if (after.conclave.stage > before.conclave.stage) title = "金丹圆满";
+    else if (effective.action.kind === 'step' && before.nascentSoul.attempt && !after.nascentSoul.attempt && !after.nascentSoul.thunder.battle && after.nascentSoul.failures > before.nascentSoul.failures) title = "凝婴行功失稳 · 本丹已耗";
+    else title = isCrossingAction(effective.action.kind) ? "护持测绘舟" : "凝婴道途";
+    growthNotes.push(after.nascentSoul.last);
+  }
   if(effective.type === "conclave" && !dead){title=after.conclave.stage>before.conclave.stage?"丹元凝成 · 境界精进":after.conclave.depth>before.conclave.depth?"归潮取宝":"诸宗会谷";growthNotes.push(after.conclave.last);}
   if (effective.type === "outerSea" && !dead) {title=after.outerSea.cleared>before.outerSea.cleared?"遗迹告捷 · 机缘入手":"外海行旅";growthNotes.push(after.outerSea.last);}
   if (effective.type === "tideSurvey" && !dead) {

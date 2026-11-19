@@ -103,7 +103,7 @@ const options = computed(() => {
           : "备护脉阵请人守关 · 把握 +15",
         { kind: "guard" },
       );
-    add(`凝丹行功 · 行功前基础把握 ${goldenChance(s)}%，三段行功增10点、每层紊乱减15点（最高100%）`, {
+    add(`凝丹行功 · 行功前基础把握 ${goldenChance(s, null)}%，三段行功增10点、每层紊乱减15点（最高100%）`, {
       kind: "break",
     });
   }
@@ -204,7 +204,7 @@ watch(hotspots, (objects) => {
           ? '凝露药圃'
           : '听松行前居 · 凝丹筹备'
     "
-    :goal="goal"
+    :goal="g.duel ? '' : goal"
     :hotspots="
       game.realm === 2 && !g.duel
         ? [
@@ -215,6 +215,7 @@ watch(hotspots, (objects) => {
     "
     :active="selected"
     :battle="!!g.duel"
+    activity-title="守药石偶"
     @select="
       $event === 'golden-story' ? (storyOpen = true) : (selected = $event)
     "
@@ -224,17 +225,17 @@ watch(hotspots, (objects) => {
       ><CondensationWorld v-if="game.realm === 1" :game="game" :last-move="lastMove" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
     <template #status
-      ><span v-if="game.realm === 1"
+      ><span v-if="game.realm === 1 && !g.duel"
         >主药 {{ g.medicine }} · 丹药 {{ g.pills }} · 灵地{{
           g.site === "none" ? "未备" : "已备"
         }}
         · 护持{{ g.guard ? "已备" : "未备" }}</span
       ></template
     >
-    <h3 v-if="g.duel">守药石偶</h3>
+
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
-      石偶气势 {{ g.duel.enemy }}<br />{{ goldenTells[g.duel.turn % 3] }}
+      石偶气势 {{ g.duel.enemy }} · 出招不耗年月<br />{{ goldenTells[g.duel.turn % 3] }}
     </p>
     <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
       <p>
@@ -245,7 +246,8 @@ watch(hotspots, (objects) => {
             : "还需完成稳脉、贯流、长风归流与归山"
         }}
       </p>
-      <p>
+      <p v-if="exitLife === 0">凝丹需闭关六个月。你的余寿撑不到出关，无法入定叩关。</p>
+      <p v-else>
         预计出关年龄 {{ formatLifeMonths(exitAge) }}；按突破前寿限，届时余寿
         {{ formatLifeMonths(exitLife) }}。成功后寿限再增三百年。
       </p>
@@ -266,7 +268,7 @@ watch(hotspots, (objects) => {
       <small v-if="o.label.includes(' · ')">{{
         o.label.split(" · ").slice(1).join(" · ")
       }}</small>
-      <small class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
       <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
     </div>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
@@ -312,6 +314,15 @@ watch(hotspots, (objects) => {
   </NarrativeStage>
 </template>
 <style scoped>
+@media (min-width: 601px) {
+  .golden-core :deep(.battle-inspector .inspector-actions) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .golden-core :deep(.battle-inspector .inspector-actions > :not(.scene-choice)) { grid-column: 1 / -1; }
+  .golden-core :deep(.battle-inspector) .scene-choice { margin: 0; }
+}
 .past-response { margin-top: 16px; font-size: 13px; }
 .past-response summary { cursor: pointer; }
 .scene-choice .action-cost { color: #f2dfac; }

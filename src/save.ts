@@ -91,9 +91,5 @@ export async function save(state: State) {
       db.close();
       reject(tx.error || new Error("存档事务已中止，原档未修改。"));
     };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error);
-    };
   });
 }

@@ -1,5 +1,5 @@
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
-import { crossingQuote, crossingView, type CrossingMove } from "./crossing";
+import { isCrossingAction, crossingQuote, crossingView, type CrossingMove } from "./crossing";
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
 import { channelingPreview, channelingSituation } from './channeling';
@@ -119,7 +119,8 @@ export function nascentQuote(s: State, a: NascentAction) {
       herbs,
       settlement: { cost: {}, reward: {} },
     };
-  if (occupied(s)) error = "先结束眼前之事、旅行或其他险境；离照行程请先回古渡";
+  if (s.pending && isCrossingAction(a.kind)) error = "先处理眼前的约定，再回来护舟。";
+  else if (occupied(s)) error = "先结束眼前之事、旅行或其他险境；离照行程请先回古渡";
   if (s.outerSea.location !== "ferry" || s.conclave.location !== "away")
     error ||= "先回外海古渡，在已开静室安排此事";
   if (Number(s.realm) < 2) error ||= "结成金丹后再问此道";
@@ -541,7 +542,9 @@ export function runNascent(
       nascentState(s).thunder.battle = null;
     }
     record(
-      "行功暂止，已耗年月保留；本次物资未扣、成果未结算。处理眼前消息后可继续。",
+      isCrossingAction(a.kind) && s.status === "alive"
+        ? `护渡暂歇，已过${elapsed.elapsed}月。${crossingView(s).boat}，还未设下彼岸路标。料理眼前之事后，可回原处引舟。`
+        : "行功暂止，已耗年月保留；本次物资未扣、成果未结算。处理眼前消息后可继续。",
     );
     return finish();
   }

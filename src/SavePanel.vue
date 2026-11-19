@@ -66,7 +66,7 @@ const find = (id: string) => rows.value.find((r) => r.id === id);
     class="save-card"
   >
     <div class="save-seal" aria-hidden="true">
-      {{ find(id)?.slot?.state.name.slice(0, 1) || "空" }}
+      {{ find(id)?.slot?.state.name.slice(0, 1) || (find(id) ? "封" : "空") }}
     </div>
     <div>
       <h3>

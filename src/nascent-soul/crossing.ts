@@ -3,6 +3,9 @@ import { artifactReady } from "../equipment";
 export type CrossingFocus = "none" | "main" | "shore" | "wide";
 export type CrossingMove =
   "main" | "shore" | "wide" | "seal" | "release" | "advance";
+export function isCrossingAction(kind: string) {
+  return kind === "crossing" || kind === "shelter" || kind === "cross";
+}
 export interface Crossing {
   focus: CrossingFocus;
   seal: boolean;
@@ -67,7 +70,11 @@ export function crossingView(s: State) {
         ? shore
           ? "舟队停在中段回水湾，侧岸回流已被护持分开，可以引舟登岸；也可收势等候。"
           : "舟队停在中段回水湾，目标是平安登岸。侧岸回流仍会推开靠岸的船只；可随时收势等候。"
-        : "护送测绘队平安渡过潮隙。主潮横截航道，侧岸回流冲击落脚处。",
+        : fixed && c.focus === "shore"
+          ? "镇潮印守着主潮，彼岸也已护稳。舟队还系在此岸，可以连续引航两段。"
+          : main
+            ? "主潮已经压低，舟队可以出发。先引舟越过浪墙，去回水湾落脚。"
+            : "护送测绘队平安渡过潮隙。主潮横截航道，侧岸回流冲击落脚处。",
   };
 }
 /** All movement is committed by the command, never by an animation or clock. */

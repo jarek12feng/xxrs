@@ -72,5 +72,5 @@ export function foundationPassageScene(s: State) {
 export function foundationReunion(s: State): string | null {
   if (!s.realm || s.story.luchi !== "foundation" || s.story.choice !== "gift")
     return null;
-  return "陆迟收起护关的旧剑，看着你走出洞府：“当年那枚丹，让我先过了关。如今你也来了。”他把行囊系好：“我还要走自己的路。下次相见，再看看彼此走了多远。”";
+  return "当年那枚丹，让我先过了关。如今你也来了。我还要走自己的路。下次相见，再看看彼此走了多远。";
 }

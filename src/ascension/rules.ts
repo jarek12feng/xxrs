@@ -48,7 +48,7 @@ export function runAscension(input: State, action: AscensionAction, id: string,
     const s = month(input);
     s.ascension = null;
     s.seen = [...s.seen,id].slice(-512);
-    s.log.unshift({month:s.month,kind:'story',text:'你及时收势，调息一月。筑基／凝丹药尚未服下，已用灵草不返还；已有历练、灵地与护持保留。'});
+    s.log.unshift({month:s.month,kind:'story',text:input.realm === 0 ? '你收势调息。筑基丹仍在，淬脉与凝元的历练照旧；先前用过的灵草已经耗去。' : '你收势调息。凝丹丹药仍在，灵地与护持照旧；先前用过的灵草已经耗去。'});
     s.log = s.log.slice(0,180); return s;
   }
   if (a.step >= 3) return input;

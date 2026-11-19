@@ -171,6 +171,28 @@ it("连续引航途中中断，已耗月保留，不提前移动舟队或建立�
   expect(n.nascentSoul.crossing).toEqual(s.nascentSoul.crossing);
   expect(n.nascentSoul.ability).not.toBe("done");
 });
+it("连续引航按真实月结暂停，等旧约处理后再从原舟位出发", () => {
+  let s = start();
+  if (!s.treasures.artifacts.includes("tideSeal"))
+    s = dispatch(s, {type: "treasure", action: {kind: "deploy", item: "tideSeal"}, id: "pending-seal"});
+  s = move(move(s, "seal"), "shore");
+  // Normal late saves have resolved this appointment. This valid boundary state
+  // deliberately retains it so the real monthly clock produces the decision.
+  s.journey.settled = false;
+  s.story.stage = "waiting";
+  s.story.choice = "none";
+  expect(validState(s)).toBe(true);
+  const stalled = dispatch(s, {type: "nascentSoul", action: {kind: "crossing", move: "advance"}, id: "await-appointment"});
+  expect(stalled.pending?.kind).toBe("departure");
+  expect(stalled.month).toBe(s.month + 1);
+  expect(stalled.nascentSoul.crossing).toEqual(s.nascentSoul.crossing);
+  expect(stalled.nascentSoul.last).toContain("舟队在此岸候行");
+  expect(nascentQuote(stalled, {kind: "crossing", move: "advance"}).error).toContain("约定");
+  expect(crossingView(stalled).hint).toContain("连续引航");
+  const resumed = dispatch(stalled, {type: "choose", instanceId: stalled.pending!.id, option: "stay", id: "decline-appointment"});
+  expect(resumed.pending).toBeNull();
+  expect(move(resumed, "advance").nascentSoul.ability).toBe("done");
+});
 it.each(["none", "surveyed", "sheltered", "done"] as const)(
   "v53 %s 迁移保留真实成果，不编造中段行舟",
   (ability) => {

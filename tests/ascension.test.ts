@@ -1,4 +1,5 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
+import { actionReceipt } from "../src/action-feedback";
 import { SAVE_VERSION } from "../src/save-version";
 import { describe,it,expect } from 'vitest';
 import { dispatch, validState, migrateSave, type State, type Intent } from "../src/core";
@@ -39,7 +40,10 @@ describe('三段行功',()=>{
   const pills=s.pills,month=s.month,gates=s.qiJourney.gates;
   for(let n=0;n<3;n++)s=send(s,{type:'ascension',action:'press'});
   expect(breakthroughDetails(s,true).chance).toBe(10);
+  const strained=s;
   s=send(s,{type:'ascension',action:'withdraw'});
+  const receipt=actionReceipt(strained,s,{type:'ascension',action:'withdraw'});
+  expect(receipt?.title).toContain('丹药仍在');expect(receipt?.months).toBe(1);
   expect(s.month).toBe(month+1);expect(s.pills).toBe(pills);expect(s.qiJourney.gates).toBe(gates);expect(s.ascension).toBeNull();
  });
  it('行功遇寿尽不先发突破，缺草不扣资源',()=>{

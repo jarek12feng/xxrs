@@ -1,6 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatch } from "../src/core";
 import { save, load } from "../src/save";
 beforeEach(async () => {
@@ -20,6 +20,25 @@ describe("save snapshots", () => {
     });
     await save(a);
     expect(await load()).toEqual({ state: a, recovered: false });
+  });
+  it("keeps the last snapshot and reports an aborted write even when requests are pending", async () => {
+    const before = createGame("行功存档", "wood", 87);
+    const after = dispatch(before, { id: "work", type: "advance", activity: "work", months: 1 });
+    await save(before);
+    const put = IDBObjectStore.prototype.put;
+    const stub = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value, key) {
+      const request = put.call(this, value, key);
+      if (key === "current") this.transaction.abort();
+      return request;
+    });
+    try {
+      await expect(save(after)).rejects.toThrow("原档未修改");
+    } finally {
+      stub.mockRestore();
+    }
+    expect((await load()).state).toEqual(before);
+    await save(after);
+    expect((await load()).state).toEqual(after);
   });
   it("falls back to the previous snapshot if current is corrupt", async () => {
     const a = createGame("备份", "wood");

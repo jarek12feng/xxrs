@@ -90,6 +90,7 @@ it('行功读档尊重标题页、拦截后台快捷键，保存失败可见并�
  const method=[...document.querySelectorAll<HTMLButtonElement>('.ascension-overlay button')].find(b=>b.textContent?.includes('以神识'))!;
  method.click();await flush();
  expect(document.querySelector('.ascension-overlay [role=alert]')?.textContent).toContain('review disk failure');
+ expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
  expect(document.querySelector('.ascension-overlay')).not.toBeNull();
  expect(document.querySelector('.ascension-overlay h2')?.textContent).toContain('引气归流');
  vi.mocked(save).mockResolvedValue();
