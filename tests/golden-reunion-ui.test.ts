@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
 import { dispatch, migrateSave, type Intent } from "../src/core";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
+import { actionReceipt } from "../src/action-feedback";
 import SeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 let app: App;
 afterEach(() => {
@@ -42,8 +43,13 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   await click("绳尺与古渡信路");
   await click("托驿使回信");
+  const invited = game.value;
   await click("循新记号相见");
+  expect(actionReceipt(invited, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "meet"}}})?.sceneLocal).toBe(true);
   expect(document.querySelector(".reunion-partner")).toBeTruthy();
+  expect(document.querySelector(".reunion-greeting")).toBeTruthy();
+  expect(document.querySelector(".narrative-inspector")).toBeNull();
+  await click("苏婉宁");
   await click("辨清双影");
   await click("侧堤归绳");
   await click("先系归绳");

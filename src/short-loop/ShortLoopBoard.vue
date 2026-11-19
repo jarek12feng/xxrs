@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
-import { formatStones } from "../economy";
+import { formatStones, stoneUnits } from "../economy";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { ActionReceipt } from "../action-feedback";
 import type { State, Intent } from "../core";
@@ -41,12 +41,18 @@ function gainText(
   reward: Record<string, number | undefined>,
   bonus: { study?: number },
   studyFull = false,
+  compact = false,
 ) {
-  const parts = Object.entries(reward)
-    .filter(([, n]) => !!n)
-    .map(([k, n]) => `${resourceNames[k] ?? k} ${k === "stones" ? formatStones(n ?? 0) : n}`);
+  const parts: string[] = [];
+  for (const [key, amount] of Object.entries(reward)) {
+    if (!amount) continue;
+    const name = resourceNames[key] ?? key;
+    const quantity = key === "stones" ? formatStones(amount) : amount;
+    if (compact) parts.push(key === "stones" && amount < stoneUnits.middle ? `${amount}灵石` : `${quantity}${name}`);
+    else parts.push(`${name} ${quantity}`);
+  }
   if (bonus.study) parts.push(studyFull ? "心得已满" : `心得 +${bonus.study}`);
-  return parts.join(" · ");
+  return parts.join(compact ? "、" : " · ");
 }
 </script>
 <template>
@@ -96,17 +102,15 @@ function gainText(
     <template v-else>
       <article v-for="job in jobs" :key="job.id" class="loop-job">
         <div class="job-terms">
-          <h4>{{ job.title }}</h4>
-          <p class="job-pay">报酬 {{ gainText(job.reward, job.bonus, view.studyFull) }}</p>
+          <h4>{{ job.title }} <span class="job-pay">· 得{{ gainText(job.reward, job.bonus, view.studyFull, true) }}</span></h4>
           <small>办理 {{ job.durationMin }}–{{ job.durationMax }} 月 · {{ costText(job.cost) ? '垫付 ' + costText(job.cost) : '接单无需垫付' }}<template v-if="job.months"> · 承接耗时 {{ job.months }} 月</template></small>
-          <small v-if="job.rushPrices.length">赶工每步 {{ job.rushPrices.map(n => formatStones(n)).join(' 或 ') }}灵石</small>
         </div>
         <div class="job-accept">
           <button :aria-label="`接下这桩：${job.title}`" :aria-describedby="job.locked ? `lock-${job.id}` : undefined" :disabled="busy || !!job.locked" @click="send(`accept:${job.id}` as ShortLoopAction)">接下这桩</button>
           <small v-if="job.locked" :id="`lock-${job.id}`">{{ job.locked }}</small>
         </div>
         <div class="job-notes"><small class="job-risk">压力到 {{ job.failedAt }} 即失手，{{ job.injuryOnFail ? "不发工钱并受伤" : "不发工钱" }}<template v-if="view.fatigue"> · 承接时压力 {{ view.fatigue }}</template></small>
-        <details><summary>差事缘由与用途</summary><p>{{ job.brief }}</p><p>{{ job.use }}</p></details></div>
+        <details><summary>工钱细则与差事缘由</summary><small v-if="job.rushPrices.length">赶工每步 {{ job.rushPrices.map(n => formatStones(n)).join(' 或 ') }}灵石</small><p>{{ job.brief }}</p><p>{{ job.use }}</p></details></div>
         <details v-if="job.done" class="completed-record"><summary>已验收 {{job.done}} 次 · 查看交差记录</summary><p>{{job.doneText}}</p></details>
       </article>
       <p v-if="!view.here.length" class="loop-empty">

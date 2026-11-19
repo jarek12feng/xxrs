@@ -19,7 +19,7 @@ function mount(component:typeof ReunionScene|typeof LizhaoPanel,initial:State){
 }
 it('古渡展示本领路线耗草，点击后立即生成实测与可保存的下一程成果',async()=>{
  const game=mount(ReunionScene,goldenLateCheckpoint());
- await click('绳尺与古渡信路');await click('托驿使回信');await click('循新记号相见');await click('辨清双影');await click('侧堤归绳');
+ await click('绳尺与古渡信路');await click('托驿使回信');await click('循新记号相见');await click('水尺');await click('辨清双影');
  expect(document.body.textContent).toContain('灵草 2');
  const herbs=game.value.herbs,month=game.value.month;
  await click('分神照见双影');

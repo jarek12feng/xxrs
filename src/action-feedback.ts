@@ -566,6 +566,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;
   }
+  if (receipt?.milestone?.kind === 'reunion' && intent.type === 'goldenStory' &&
+      intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
+    receipt.sceneLocal = true;
+  }
   if (receipt && intent.type==='foundationJourney' && ['sideInvestigate','sideResolve','revisit'].includes(intent.action.kind)) receipt.sceneLocal=true;
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.

@@ -4,6 +4,7 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { actionReceipt, type ActionReceipt } from "../src/action-feedback";
 import RoadPanel from "../src/RoadPanel.vue";
+import { loopDefs } from "../src/short-loop/content";
 import ShortLoopBoard from "../src/short-loop/ShortLoopBoard.vue";
 import { dispatch, type Intent, type State } from "../src/core";
 
@@ -68,10 +69,11 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   }
   expect(host.querySelectorAll(".loop-job")).toHaveLength(3);
   expect(host.textContent).toContain("压力到 5 即失手");
-  expect(host.textContent).toContain("报酬 灵石 6 下品 · 心得 +1");
-  expect(host.textContent).toContain("差事缘由与用途");
+  expect(host.querySelectorAll("h4")[1]?.textContent).toContain("分拣潮药 · 得4灵草、2灵石");
+  expect(host.querySelector(".job-notes details")?.textContent).toContain("赶工每步");
+  expect(host.textContent).toContain("工钱细则与差事缘由");
   expect(host.textContent).toContain("点校药单可积累心得");
-  expect(host.textContent).toContain("盘缠");
+  for (const job of loopDefs) expect(host.textContent).toContain(job.use);
   expect(host.textContent).not.toContain("不会把图角交给你");
   [...host.querySelectorAll<HTMLButtonElement>("button")]
     .find((b) => b.textContent?.includes("接下这桩"))!
