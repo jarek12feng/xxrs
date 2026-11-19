@@ -101,6 +101,12 @@ it("药心战后与炼化后不再把已得主材描述为仍被妖兽把守", (
   s.foundationJourney.growth.routes.estate.processed = true;
   expect(journeyPresentation(s).body).toContain("烈性已经化开");
   expect(journeyPresentation(s).speech).toContain("气息稳了");
+  s.foundationJourney.growth.routes.estate.revisited = true;
+  for (const [choice, wording] of [["careful", "新芽"], ["swift", "救急"]] as const) {
+    s.foundationJourney.growth.routes.estate.choice = choice;
+    expect(journeyPresentation(s).speech).toContain(wording);
+    expect(journeyPresentation(s).body).not.toContain("腕脉");
+  }
 });
 
 it("board fees and focus effects use actual costs and current combat units", () => {
@@ -150,13 +156,22 @@ it('quotes the actual armor gained from Cheng Yan’s steadying method', async (
   advancePlot(s, {kind:'mentor'});
   expect(foundationPower(s).armor - before).toBe(20);
   expect(q.last).toContain('每合承伤 −20');
+  q.rescue = 2; q.growth.steady = 'practice';
+  const trained = foundationPower(s).armor;
+  expect(JSON.stringify(journeyOptions(s, 'journey'))).toContain('与程砚试绳');
+  advancePlot(s, {kind:'mentor'});
+  expect(q.rescue).toBe(3); expect(q.growth.steady).toBe('practice');
+  expect(foundationPower(s).armor).toBe(trained);
+  expect(q.last).toContain('已会稳脉');
 });
 
 it('reports the same circulation scale in its learning receipt and battle setup', async () => {
   const { advancePlot } = await import('../src/foundation-journey/plot');
   const s = journeyCheckpoint('male', true);
   s.foundationJourney.duel = null;
+  s.foundationJourney.rescue = 0;
   advancePlot(s, {kind:'finish'});
+  expect(s.foundationJourney.last).not.toContain('程砚');
   expect(s.foundationJourney.last).toContain('伤害 +50、承伤 −20');
   s.foundationJourney.duel = {ruleset:2,combatScale:10,enemyScale:10,maxHp:890,maxEnemy:2250,id:'culmination',hp:890,enemy:2250,turn:1,effect:'guard',aid:false};
   expect(foundationMoveSetup(s, 'discern')).toContain('伤害 +50、承伤 −20');

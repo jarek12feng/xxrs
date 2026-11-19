@@ -12,24 +12,23 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
   <section v-if="game.journey.branch === 'none'" aria-label="药坪求学与引荐">
     <p v-if="n.admission === 'none'">温蘅替你拂去引荐纸上的草屑。季衡把空药篓搁在石桩旁，等你开口。</p>
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
-    <template v-if="n.admission !== 'pledged'">
-      <button :disabled="busy || !!initiationError(game,action)" @click="emit('act',{type:'qiJourney',action})">{{ label }}</button>
-      <small v-if="initiationError(game,action)">{{ initiationError(game,action) }}</small>
-      <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
-        <p v-if="n.admission === 'deferred'">立约前，先与药队试一回护路绳阵；这不算拜师，也不立宗籍。</p>
+    <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
         <p>护路绳阵一边承重，一边留作归绳。你准备怎样把空药篓送过去？</p>
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">先辨受力，稳住主绳并留退路</button>
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">一把拉紧两根绳</button>
-      </template>
     </template>
-    <template v-else>
+    <template v-if="n.admission === 'pledged'">
       <p><template v-if="!hasCultivationKit(game)">桌上摆着给新人的粗制储物袋。袋内有下品灵石24枚，连同药队酬谢一并交给你。行礼后，还可从木匣里选一册入门功法。</template><template v-else>你先前领过入道行装。这回只需选定堂口，在门册上署名。</template></p>
       <button :disabled="busy || !!joinError(game)" @click="emit('act',{type:'join',branch:'dan'})">向温蘅行礼，拜入丹堂</button>
       <button :disabled="busy || !!joinError(game)" @click="emit('act',{type:'join',branch:'jian'})">向季衡行礼，拜入剑院</button>
     </template>
-    <template v-if="n.admission === 'deferred' && !hasCultivationKit(game)">
+    <template v-if="n.admission === 'deferred' && n.practice === 'passed' && !hasCultivationKit(game)">
       <button :disabled="busy || !!initiationError(game,'entry:contract')" @click="emit('act',{type:'qiJourney',action:'entry:contract'})">与药队立约，领取散修入道行装</button>
       <small>{{ initiationError(game,'entry:contract') || '粗制储物袋、下品灵石24与一册基础功法的选学资格；不立宗籍。' }}</small>
+    </template>
+    <template v-if="n.admission !== 'pledged'">
+      <button :disabled="busy || !!initiationError(game,action)" @click="emit('act',{type:'qiJourney',action})">{{ label }}</button>
+      <small v-if="initiationError(game,action)">{{ initiationError(game,action) }}</small>
     </template>
     <button v-if="n.admission !== 'deferred'" :disabled="busy || !!initiationError(game,'entry:defer')" @click="emit('act',{type:'qiJourney',action:'entry:defer'})">暂不拜师，以散修身份行走</button>
   </section>

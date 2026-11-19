@@ -44,9 +44,12 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
 it('lets a newcomer defer joining before practicing and earn the independent kit without seeking admission',async()=>{
  await mount(rescued());
  await click('暂不拜师');
+ const choices=()=>Array.from(document.querySelectorAll('[aria-label="药坪求学与引荐"] button'),b=>b.textContent);
+ expect(choices()[0]).toContain('先辨受力');
  await click('一把拉紧两根绳');
  expect(document.body.textContent).toContain('没有损失物资');
  await click('先辨受力');
+ expect(choices()[0]).toContain('与药队立约');
  await click('与药队立约');
  const saved=vi.mocked(save).mock.calls.at(-1)?.[0];
  expect(saved?.qiJourney.narrative.initiation.admission).toBe('deferred');
@@ -54,4 +57,18 @@ it('lets a newcomer defer joining before practicing and earn the independent kit
  expect(saved?.journey.branch).toBe('none');
  expect(saved?.stones).toBe(24);
  expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
+});
+
+it('keeps Ji Heng present at admission and on the first night-watch roster',async()=>{
+ await mount(rescued());
+ expect(document.querySelector('[data-stage="admission"] img[alt="季衡"]')).not.toBeNull();
+ for(const text of ['拿出引荐纸','先辨受力','请执事评议','听取门规','向季衡行礼','师门与委托'])await click(text);
+ const court=document.querySelector('[aria-label="剑院场景"]');
+ expect(court?.querySelector('img[alt="季衡"]')).not.toBeNull();
+ expect(court?.textContent).toContain('山口有我');
+ const watch=button('守护夜路');
+ expect(watch.disabled).toBe(false);
+ expect(watch.compareDocumentPosition(button('回山受录内门')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ await click('守护夜路');
+ expect(document.body.textContent).toContain('听松夜路');
 });

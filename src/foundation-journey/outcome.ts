@@ -38,7 +38,8 @@ export function completeChallenge(s: State) {
   );
   q.cultivation += gain;
   const rewards = [e.prize > 0 ? `首胜灵石 +${e.prize}` : '', gain > 0 ? `筑基修行 +${gain}` : ''].filter(Boolean);
-  q.last = `击败${e.foe}。${rewards.length ? `${rewards.join('，')}。` : ''}`;
+  const result = d.id === "steady" ? "你将最后一股逆流引回周天" : d.id === "rescue" ? "出口的禁制终于松开" : `击败${e.foe}`;
+  q.last = `${result}。${rewards.length ? `${rewards.join('，')}。` : ''}`;
   if (rankIds.includes(d.id)) {
     const old = ["未入榜", "第三十", "第十五", "第八", "第三"][
       q.board.wins.length
@@ -85,10 +86,10 @@ export function completeChallenge(s: State) {
   if (d.id === "application")
     q.last += "阵中乱流渐息，你收功时，灵元仍循周天平稳流转。通往中期的瓶颈已开，可积累至 399 修为；达到 200 时晋入中期。";
   if (d.id === "steady")
-    q.last += `逆流归于平稳。稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
+    q.last += `稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
   if (d.id === "salamander")
     q.last +=
-      "玄鳞螈沿水道退去，你采得一份养元药心；回去处理药性后才能凝练灵元。";
+      "玄鳞螈沿水道退去，你采得一份养元药心。" + (q.growth.refined ? "你的灵元已经凝练。回庄调匀药性，便可找岑霁交接药材订单。" : "回庄调匀药性，再将药力引入经脉，便能凝练灵元。");
   if (d.id === "deer")
     q.last += "霜角鹿退上雪脊，你取出一份寒髓晶，需先消去寒性再用于灵元凝练。";
   if (d.id === "rescue") {
@@ -105,7 +106,7 @@ export function completeChallenge(s: State) {
   }
   if (d.id === "culmination")
     q.last +=
-      "三股乱流归于一息，长风归流已成。程砚收起护阵旗：“气息稳了，回山吧。”待修至圆满，便可回听松行前居歇脚。";
+      `三股乱流归于一息，长风归流已成。${q.rescue >= 2 ? "程砚收起护阵旗：“气息稳了，回山吧。”" : "你沿石阶走下风口，脚步与气息依旧相合。"}待修至圆满，便可回听松行前居歇脚。`;
   if (margin) {
     q.last += margin;
     if (rankIds.includes(d.id)) q.board.last = q.last;

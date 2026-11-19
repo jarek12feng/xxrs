@@ -265,6 +265,8 @@ function baseActionReceipt(
   };
   if (!ritual && !dead && labels[effective.type])
     title = labels[effective.type]!;
+  if (effective.type === "qiJourney" && effective.action === "entry:contract" && after.qiJourney.narrative.initiation.kit === "independent")
+    title = "药队契成 · 收下散修行装";
   if (effective.type === "duty" && !dead && after.journey.duties > before.journey.duties)
     title = "师门差事 · 验收完成";
   if (effective.type === "shortLoop" && !dead && after.shortLoops.work)

@@ -26,10 +26,15 @@ const playback=useActorPlayback<{kind:FoundationPerformance;index:number}>();
 const sequence=computed(()=>playback.frame.value?.kind);
 const index=computed(()=>playback.frame.value?.index ?? 0);
 const frame=computed(()=>sequence.value ? foundationPerformanceFrames[sequence.value][index.value] : undefined);
+const pulseContact = computed(() => sequence.value === 'estatePulse' && index.value > 0 && props.game.social.gender === 'male');
 const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && ['estate','snow','application','culmination'].includes(id) ? challenges[id].foe : '';});
 const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
-const companionFoot=computed(()=>((routeCompanionPresent(props.game) && props.game.foundationJourney.location!=="snow") || (props.game.foundationJourney.location==="frontier" && props.game.foundationJourney.rescue===4)) ? {x:28,y:88} : foundationSpeakerFoot);
+const companionFoot = computed(() => {
+  const q = props.game.foundationJourney;
+  if (q.location === "frontier" && q.rescue === 4) return { x: 68, y: 86 };
+  return routeCompanionPresent(props.game) && q.location !== "snow" ? { x: 28, y: 88 } : foundationSpeakerFoot;
+});
 const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion));
 const propArt=computed(()=> {
   const key=frame.value?.prop;
@@ -60,8 +65,9 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-if="game.secretPact.site === 'away' && site.circulation" class="settled-circulation site-result" role="img" aria-label="归于平稳的古道周天灵流"><i></i><i></i><i></i></div>
     <div v-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
-    <WalkingActor class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
-    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%',transform:`translateX(-50%) scaleX(${position.x < companionFoot.x ? -1 : 1})`}" :src="companionArt" :alt="game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
+    <img v-if="pulseContact" class="estate-pulse-contact" src="/art/foundation-growth/cen-ji-pulse.webp" alt="岑霁以两指搭在你的腕脉上" />
+    <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%',transform:`translateX(-50%) scaleX(${position.x < companionFoot.x ? -1 : 1})`}" :src="companionArt" :alt="game.social.gender === 'female' ? '尹照川在现场' : game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
     <div v-if="sequence && frame?.prop" class="performance-prop" :style="{left:(position.x+8)+'%'}" :class="[`prop-${frame?.prop}`,`phase-${index}`]" aria-hidden="true">
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>
@@ -94,6 +100,7 @@ defineExpose({skip,approachObject,cancelMovement});
 .battle-array i:nth-child(3){inset:34%;border-color:#d8d9b9a8;}
 .battle-array span {position:absolute;left:34%;top:29%;width:32%;height:42%;border:1px solid #d5e0bb99;transform:rotate(12deg);}
 .battle-array b {position:absolute;left:50%;top:-24%;transform:translateX(-50%);white-space:nowrap;font-weight:400;font-size:14px;color:#f0e5c7;text-shadow:0 2px 4px #07150d;background:#12281cbb;padding:3px 9px;border-bottom:1px solid #baaa7e88;}
+.estate-pulse-contact {position:absolute;left:42%;bottom:12%;height:var(--field-actor-height);max-width:34%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:drop-shadow(0 9px 7px #18221f66);}
 .foundation-player {z-index:2;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);}
 .foundation-companion {position:absolute;transform:translateX(-50%);left:38%;bottom:12%;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);object-fit:contain;object-position:bottom;filter:drop-shadow(0 14px 12px #0009);}
 .performance-prop {position:absolute;left:29%;bottom:24%;width:90px;height:90px;display:grid;place-items:center;}

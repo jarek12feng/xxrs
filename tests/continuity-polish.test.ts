@@ -6,6 +6,7 @@ import { retreatReturn } from "../src/retreat-return";
 import { journeyPresentation } from "../src/foundation-journey/view";
 import { routeCompanionPresent } from "../src/foundation-journey/presence";
 import { foundationCompanionPresent } from "../src/foundation-journey/scene-performance";
+import { journeyActionError } from "../src/foundation-journey/progression";
 import { applyGrowth } from "../src/foundation-journey/growth";
 const saved = () =>
   migrateSave(JSON.parse(
@@ -116,6 +117,26 @@ it("古道内侧回讯后由程砚接待，首批补给送达后不再说尚未�
   q.location="frontier"; q.rescue=2;
   expect(journeyPresentation(s).speaker).toBe("程砚");
   q.won.push("frontier");
+  q.heroine.supplied = false;
+  expect(journeyPresentation(s).body).toContain("还等着补给");
+  q.heroine.supplied = true;
   expect(journeyPresentation(s).body).toContain("第一批补给已");
   expect(journeyPresentation(s).body).not.toContain("补给却快用尽");
+});
+
+it("古道事故的提示随角色经历改变，独立研习不要求报讯", () => {
+  const s = saved(), q = s.foundationJourney;
+  q.location = "frontier";
+  s.secretPact.trial = "complete";
+  s.stones = 40;
+  q.cultivation = 300;
+  const report = () => journeyActionError(s, {kind:"report"});
+  expect(report()).toContain("400");
+  q.cultivation = 400;
+  expect(report()).toContain("重逢");
+  q.reunion = true;
+  expect(report()).toContain("探路计划");
+  expect(journeyActionError(s, {kind:"steadyStudy", method:"practice"})).toBe("");
+  q.heroine.expedition = true;
+  expect(report()).toBe("");
 });

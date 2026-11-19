@@ -58,6 +58,10 @@ it.each([
  const mount=()=>{app=createApp({render:()=>h(FoundationPanel,{game:game.value,busy:false})});app.mount(document.body.appendChild(document.createElement('div')));};
  const result=()=>document.querySelector('[aria-label="亲习实战结果"]');
  mount();expect(result()).toBeNull();
+ if (battle === 'rescue') {
+  expect(document.querySelector('.combat-enemy img')).toBeNull();
+  expect(document.querySelector('.combat-enemy')?.textContent).toContain('崩裂的核心禁制');
+ }
  const move=async(action:Move,active:boolean,detail:string)=>{
   const before=p.state.foundationJourney.duel!,exchange=foundationExchange(p.state,action);
   if (!exchange) throw new Error("亲习交锋应返回招式结算");

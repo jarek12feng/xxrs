@@ -6,10 +6,12 @@ import type { CombatFeedback } from './feedback';
 const props=defineProps<{game:State; feedback?:CombatFeedback|null}>();
 const lastExchange = computed(() => {
  const {duel, last} = props.game.foundationJourney;
- if (duel?.id !== 'deer' || !duel.turn || !last.startsWith(`第 ${duel.turn} 合：`)) return '';
+ if (!duel || !['deer', 'frontier', 'rescue', 'steady'].includes(duel.id) || !duel.turn || !last.startsWith(`第 ${duel.turn} 合：`)) return '';
  const feedback = props.feedback;
  const art = feedback?.turn === duel.turn && feedback.art ? feedback.effects[0] : '';
- return [art, last.split('。')[0]].filter(Boolean).join(' · ');
+ const sentences = last.split('。');
+ const learned = sentences.find(line => line.includes('凝练灵元抵住古道初涌'));
+ return [art, sentences[0], learned].filter(Boolean).join(' · ');
 });
 // Only show a settled exchange from this battle, including after loading it.
 const result=computed(()=>{

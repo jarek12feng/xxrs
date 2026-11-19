@@ -1095,7 +1095,7 @@
 body:has(.story-travel,.travel-map) .scene-arrival { display:none; }
 /* Learning already opens the live demonstration: retain a small receipt at the edge. */
 body:has(.story-scenes[data-chapter="practice"]) .receipt-dock { top:92px; bottom:auto; right:24px; width:280px; }
-body:has(.story-scenes[data-chapter="practice"]) .receipt-dock :is(.eyebrow,h2,.receipt-brief,.receipt-time,.receipt-changes) { display:none; }
+body:has(.story-scenes[data-chapter="practice"]) .receipt-dock :is(.eyebrow,.receipt-brief,.receipt-time,.receipt-changes) { display:none; }
 body:has(.story-scenes[data-chapter="practice"]) .receipt-dock .receipt-body { padding:10px 14px; }
 
 /* Keep opening follow-up scenes usable when the app side panel is narrow. */

@@ -186,6 +186,7 @@ it("first guidance equips earned power before returning to the promised revisit"
   expect(
     document.querySelector('[aria-label="第一册功法试招"]')?.textContent,
   ).toContain("不耗年月与物资");
+  expect(document.querySelector('.practice-target img[alt="横剑扫来的练习阵影"]')).not.toBeNull();
   expect(vi.mocked(save).mock.calls).toHaveLength(calls);
   button("结束试招").click();
   await flush();

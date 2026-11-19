@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import CharacterSprite from '../presentation/CharacterSprite.vue';
+import { heroArt } from '../presentation/art';
+import type { State } from '../core';
+
+defineProps<{ game: State; speaker: string; speech: string }>();
+const halls = {
+  dan: { name: '丹堂', story: '曾为寻找救治师父的药方远行，如今留在山门教人辨草。她记得每一位病人的名字。', image: '/scenes/apothecary.jpg', actor: '/art/characters/wenheng.webp' },
+  jian: { name: '剑院', story: '年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。', image: '/scenes/sect-arena.png', actor: '/art/initiation/jiheng-standing.webp' },
+};
+</script>
+<template>
+  <section v-if="game.journey.branch !== 'none'" class="mentor-court" :aria-label="halls[game.journey.branch].name + '场景'">
+    <div class="court-floor">
+      <img class="court-background" :src="halls[game.journey.branch].image" alt="" />
+      <h2>听松宗 · {{ halls[game.journey.branch].name }}</h2>
+      <CharacterSprite class="disciple" :character="heroArt(game.social.gender, game.realm)" :facing="1" :label="game.name" />
+      <img class="mentor" :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
+    </div>
+    <div class="greeting"><strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
+      <details><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
+    </div>
+  </section>
+</template>
+<style scoped>
+.mentor-court { min-width:0; align-self:start; color:#f3ead6; background:#182a25; }
+.court-floor { position:relative; isolation:isolate; height:clamp(200px,30vh,310px); overflow:hidden; }
+.court-background { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.court-floor h2 { position:absolute; margin:0; inset:0 0 auto; padding:12px 16px 22px; color:#fff4d5; font-size:1.35rem; background:linear-gradient(#15251fd6,transparent); }
+.disciple,.mentor { position:absolute; bottom:6%; width:24%; height:54%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 3px 2px #30291e66); }
+.disciple { left:28%; }
+.mentor { left:56%; height:57%; }
+.herbalist { transform:scaleX(-1); }
+.greeting { padding:12px 16px; }
+.greeting details { margin-top:10px; font-size:.85rem; }
+</style>

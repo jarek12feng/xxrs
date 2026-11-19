@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
-import { growthQuote } from "../src/foundation-journey/growth";
+import { applyGrowth, growthQuote } from "../src/foundation-journey/growth";
 import { snowPreparationPlan } from "../src/estate-life/snow-planning";
 import { snowHerbSaving } from "../src/foundation-journey/fieldcraft";
 let departure: State;
@@ -111,4 +111,22 @@ it("取材服务的按钮金额与实际结算报价一致", () => {
     const process = journeyOptions(s,"journey").find(o => o.action.kind === "routeProcess" && o.action.method === "service")!;
     expect(process.label).toContain("灵石 280、");
   }
+});
+
+it.each([false, true])("处理药心按是否已经凝练交代成长，原有主材经历保留 (%s)", (refined) => {
+  const s = structuredClone(departure);
+  const q = s.foundationJourney;
+  q.location = "estate";
+  q.cultivation = 232;
+  q.growth.refined = refined;
+  q.heroine.route = refined ? "snow" : "none";
+  Object.assign(q.growth.routes.estate, {prepared:true, choice:"careful", processed:false});
+  q.won.push("salamander");
+  s.herbs = 6;
+  s.stones = 40;
+  expect(applyGrowth(s,{kind:"routeProcess",route:"estate",method:"self"})).toBe(true);
+  expect(q.growth.refined).toBe(true);
+  expect(q.last.includes("灵元凝练已成")).toBe(!refined);
+  expect(q.heroine.route).toBe(refined ? "snow" : "estate");
+  expect([s.herbs,s.stones]).toEqual([0,0]);
 });

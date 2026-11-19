@@ -111,7 +111,17 @@ const moveOptions = computed(() =>
     setup: foundationMoveSetup(props.game, move as keyof typeof moves),
   })),
 );
-const battleSnapshot = computed(()=>q.value.duel && foe.value ? {id:q.value.duel.id,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyMax:q.value.duel.maxEnemy ?? foe.value.hp,enemyName:foe.value.foe,enemyImage:foe.value.foe.endsWith('阵') ? undefined : foe.value.image,effect:q.value.duel.effect} : null);
+const flowOpponent = computed(() => q.value.duel?.id === "rescue" || q.value.duel?.id === "steady");
+const battleSnapshot = computed(() => {
+  const duel = q.value.duel, challenge = foe.value;
+  if (!duel || !challenge) return null;
+  return {
+    id: duel.id, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    enemyMax: duel.maxEnemy ?? challenge.hp, enemyName: challenge.foe,
+    enemyImage: flowOpponent.value || challenge.foe.endsWith("阵") ? undefined : challenge.image,
+    effect: duel.effect,
+  };
+});
 const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
   m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
   m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
@@ -185,7 +195,7 @@ const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 &
 const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
 const hotspots = computed(() => [
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
-  ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
+  ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actor:closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,x:72,y:52}] : []),
@@ -212,7 +222,7 @@ const hotspots = computed(() => [
               frontier: "古道",
             }[q.value.location],
     x: snowApproach.value ? 53 : foundationSpeakerFoot.x,
-    y: snowApproach.value ? 43 : 57,
+    y: snowApproach.value ? 43 : q.value.location === "frontier" ? 45 : q.value.location === "estate" ? 51 : 57,
   },
   { id: "prepare", label: "随身行囊", x: 23, y: 76 },
   ...(props.mode !== "board"
@@ -229,7 +239,9 @@ const selectedOptions = computed(() =>
   props.mode === "board"
     ? []
     : options.value.filter(
-        (option) => active.value==='closure' ? option.action.kind==='revisit' : foundationActionObject(option.action) === active.value,
+        (option) => active.value === 'closure' ? option.action.kind === 'revisit'
+          : foundationActionObject(option.action) === active.value ||
+            (active.value === 'encounter' && option.action.kind === 'routeProcess' && option.action.route === 'estate'),
       ),
 );
 const atDeerChallenge = computed(() => props.mode === "journey" && q.value.location === "snow" && active.value === "encounter"
@@ -278,11 +290,11 @@ function act(action: JourneyAction) {
       <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
     <NarrativeStage compact-inspector
-      :class="{'snow-duel': q.duel?.id === 'deer'}"
+      :class="{'side-duel': q.duel?.id === 'deer' || q.duel?.id === 'salamander' || q.duel?.id === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': q.duel?.id === 'steady'}"
       v-else
-      :image="mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
+      :image="q.duel?.id === 'steady' ? challenges.steady.image : mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
       :title="
-        mode === 'board' || q.duel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
+        q.duel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || q.duel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
       :goal="active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : foundationGoal(game)"
@@ -294,7 +306,7 @@ function act(action: JourneyAction) {
     >
       <template #world>
         <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
-        <CombatField :snapshot="battleSnapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
+        <CombatField :snapshot="battleSnapshot" :resting-pose="q.duel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #result><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
@@ -872,6 +884,9 @@ function act(action: JourneyAction) {
 </style>
 
 <style scoped>
+.foundation-panel :deep(.world-figures > .hotspot-actor[alt="岑霁"]) {transform:translate(-50%, -100%) scaleX(-1);}
+.foundation-panel :deep(.world-figures:has(.estate-pulse-contact) > .hotspot-actor[alt="岑霁"]),
+.foundation-panel :deep(.narrative-world:has(.estate-pulse-contact) [data-hotspot="encounter"]:not(:focus-visible)) {opacity:0;}
 .field-battle :deep(.battle-inspector) {display:none;}
 .field-battle-details {position:absolute;left:4%;top:20%;width:min(350px,40%);z-index:7;pointer-events:auto;color:#f4e7ca;background:#0c241eef;border:1px solid #b9a16d88;padding:8px 12px;}
 .field-battle-details summary {cursor:pointer;}
@@ -880,19 +895,30 @@ function act(action: JourneyAction) {
 </style>
 
 <style scoped>
+.flow-duel :deep(.combat-enemy::before) {
+  content: ""; position: absolute; width: 84%; height: 23%; bottom: 15%;
+  border-radius: 50%; border: 2px solid #d0e4c1ba;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 19%, #c3e6c397 21%, transparent 25%);
+  box-shadow: 0 0 18px #bae3c384, inset 0 0 14px #a5c9be8c;
+  transform: rotate(-12deg);
+}
+.flow-duel :deep(.combat-enemy .combat-name) { bottom: 43%; }
 @media (min-width: 1100px) {
-  .snow-duel :deep(.combat-bar) {
+  .side-duel :deep(.combat-bar) {
     left: 56%; right: 2%; bottom: 6%; max-height: 70%; overflow-y: auto;
   }
-  .snow-duel :deep(.combat-commands:has(> button:nth-child(3):last-child)) {
+  .side-duel :deep(.combat-commands:has(> button:nth-child(3):last-child)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .snow-duel :deep(.combat-field) { right: 45%; --combat-reach: 34px; }
-  .snow-duel :deep(.combat-player), .snow-duel :deep(.combat-enemy) {
+  .side-duel :deep(.combat-field) { right: 45%; --combat-reach: 34px; }
+  .side-duel :deep(.combat-player), .side-duel :deep(.combat-enemy) {
     bottom: 13%; height: 43%; width: 37%;
   }
-  .snow-duel :deep(.combat-player) { left: 20%; }
-  .snow-duel :deep(.combat-enemy) { right: 3%; }
-  .snow-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
+  .side-duel :deep(.combat-player) { left: 20%; }
+  .side-duel :deep(.combat-enemy) { right: 3%; }
+  .flow-duel :deep(.combat-enemy) { bottom: 34%; }
+  .breathing-duel :deep(.combat-player) { left: 52%; bottom: 38%; height: 34%; }
+  .breathing-duel :deep(.combat-enemy) { right: -3%; bottom: 21%; }
+  .side-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
 }
 </style>

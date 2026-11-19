@@ -4,6 +4,7 @@ import type { JourneyAction } from "./state";
 export function foundationActionObject(
   action: JourneyAction,
 ): "encounter" | "prepare" | "road" {
+  if (action.kind === "battle" && action.battle === "steady") return "prepare";
   if (action.kind === "travel") return "road";
   if (
     [

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type State, type Intent } from '../src/core';
 import { arrivalActive, initiationError, joinError, hasCultivationKit } from '../src/initiation/rules';
+import { actionReceipt } from '../src/action-feedback';
 import { SAVE_VERSION } from '../src/save-version';
 let serial=0;
 function send(s:State,c:Intent) {
@@ -46,6 +47,7 @@ describe('药乡入道与听松引荐',()=>{
     s=send(s,{type:'qiJourney',action:'entry:terms'});
     const before=s;
     s=send(s,{type:'join',branch});
+    expect(s.qiJourney.narrative.initiation.last).toContain('十二枚下品灵石');
     expect(s.journey.branch).toBe(branch);expect(s.qiJourney.narrative.initiation.kit).toBe('sect');
     expect(s.month).toBe(before.month);expect(s.stones).toBe(24);expect(s.herbs).toBe(4);
     expect(send(s,{type:'join',branch})).toBe(s);
@@ -60,12 +62,22 @@ describe('药乡入道与听松引荐',()=>{
     expect(s.qiJourney.narrative.initiation.admission).toBe('deferred');
     s=send(s,{type:'qiJourney',action:'entry:careful'});
     expect(s.qiJourney.narrative.initiation.practice).toBe('passed');
+    const unsigned=s;
     s=send(s,{type:'qiJourney',action:'entry:contract'});
+    expect(actionReceipt(unsigned,s,{type:'qiJourney',action:'entry:contract'})?.title).toContain('散修行装');
     expect(s.journey.branch).toBe('none');expect(s.stones).toBe(24);expect(s.qiJourney.narrative.initiation.kit).toBe('independent');
     expect(send(s,{type:'qiJourney',action:'entry:contract'})).toBe(s);
     s=send(s,{type:'learning',choice:'breath',equip:true});
+    s=send(s,{type:'advance',activity:'cultivate',months:1});
+    expect(s.month).toBe(1);expect(s.qi).toBeGreaterThan(0);expect(s.journey.branch).toBe('none');
+    s=send(s,{type:'qiJourney',action:'entry:seek'});
+    expect(s.qiJourney.narrative.initiation.last).toContain('我替你作证');
+    s=send(s,{type:'qiJourney',action:'entry:defer'});
+    expect(s.qiJourney.narrative.initiation.last).toContain('照旧');
     for(const action of ['entry:seek','entry:review','entry:terms'] as const)s=send(s,{type:'qiJourney',action});
     const before=s;s=send(s,{type:'join',branch:'dan'});
+    expect(s.qiJourney.narrative.initiation.last).toContain('先前随药队领的行装');
+    expect(s.qiJourney.narrative.initiation.last).not.toContain('十二枚');
     expect(s.journey.branch).toBe('dan');expect(s.stones).toBe(before.stones);expect(s.journey.main).toBe('breath');
   });
   it('keeps acquisition atomic when capacity prevents the initial payment',()=>{

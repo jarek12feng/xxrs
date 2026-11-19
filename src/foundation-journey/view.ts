@@ -116,7 +116,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         const service = growthQuote(s, {kind:"routeProcess",route,method:"service"});
         add(`请当地修士处理${info.material} · 灵石 ${service.stones}、${service.months}月`,{kind:"routeProcess",route,method:"service"});
         add(`借师门丹房处理${info.material} · 贡献 ${s.recognition.innerMonth !== null ? 6 : 8}、一月`,{kind:"routeProcess",route,method:"sect"});
-      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? "交灵草 2，领取药材订单报酬" : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
+      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? `交灵草 2，药材订单报酬灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}` : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
     }
     if(q.cultivation>=400 && !hasSteady(q)) {
       if(q.growth.steadyStudy === "none") {
@@ -215,7 +215,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     if (q.rescue === 2 && q.won.includes("frontier") && !q.heroine.supplied)
       add("稳绳送入补给 · 灵草 2、一月",{kind:"supply"});
     if (q.rescue === 2 && q.won.includes("frontier") && q.heroine.supplied)
-      add(`向程砚学稳脉 · 后续筑基挑战减伤 ${2 * activeCombatScale(s)}`, { kind: "mentor" });
+      add(hasSteady(q) ? "与程砚试绳，商量内侧接应" : `向程砚学稳脉 · 后续筑基挑战减伤 ${2 * activeCombatScale(s)}`, { kind: "mentor" });
     if (q.rescue === 3) fight("rescue");
     if (hasSteady(q) && !q.condensation)
       add("贯通周天 · 换招增伤减伤，准备圆满试炼", { kind: "finish" });
@@ -295,14 +295,18 @@ export function journeyPresentation(s: State, relationship = false) {
     speaker = q.rescue >= 2 ? "程砚" : "陶泊";
     portrait = q.rescue >= 2 ? "frontier-mentor" : "frontier-boatman";
     body = q.won.includes("culmination")
-      ? "谷口的灵流已平息，程砚正在卷起护阵旗。他望了望山门方向，笑着催你先走，自己还要等最后一班渡船。"
+      ? q.rescue >= 2
+        ? "谷口的灵流已平息，程砚正在卷起护阵旗。他望了望山门方向，笑着催你先走，自己还要等最后一班渡船。"
+        : "谷口的灵流已平息。陶泊用船钩把小舟拢到岸边，给你留了半步下石阶的地方。"
       : q.rescue === 4
         ? "接应已经完成，探索队回到落脚点。程砚收好归绳，向你指了指谷口的归流阵：“大家都已安顿。接下来，走你自己的路。”"
         : q.rescue === 2 || q.rescue === 3
           ? q.won.includes("frontier")
             ? q.rescue === 3
               ? "第一批补给已送入，内侧落点也已标明。程砚替你守着归绳，等你准备妥当，一同接应石室里的人。"
-              : "第一批补给已沿归绳送入石室，内侧灯号仍在回应。程砚守着外侧阵旗，请你先稳住经脉，再商议接应。"
+              : !q.heroine.supplied
+                ? "外缘石偶已经停下，石室里的人却还等着补给。程砚把归绳递给你，示意你把药包系在绳头。"
+                : "第一批补给已沿归绳送入石室，内侧灯号仍在回应。程砚守着外侧阵旗，请你先稳住经脉，再商议接应。"
             : "内侧灯号未断，众人暂在石室避险，补给却快用尽。程砚守着外侧阵旗，等你商议接应。"
           : "";
   }
@@ -348,14 +352,16 @@ export function journeyPresentation(s: State, relationship = false) {
   }
   if(!relationship && q.location === "estate" && q.growth.routes.estate.prepared) {
     speaker="岑霁";portrait="";
-    body=q.growth.routes.estate.processed
+    body=q.growth.routes.estate.revisited
+      ? (q.growth.routes.estate.choice === "careful" ? "水渠旁的药根已经抽芽。岑霁摊开下一季的订单，几垄药床旁都留着育苗人的押印。" : "药床间还留着采过药心的空处。岑霁把这一季能采的药另记一页，头一行是许芦留作救急的份额。")
+      : q.growth.routes.estate.processed
       ? "药心的烈性已经化开，你收功时，腕脉间的灵元比先前凝实。岑霁合上药册，伸手探了探你的腕脉，确认没有余下的燥气。"
       : q.won.includes("salamander")
         ? "玄鳞螈已经退入水道，取出的养元药心放在药案上。岑霁将辅草分开：“这份药心性烈，不能直接服下。先把药性调匀，再引入经脉。”"
         : routeInfo.estate.intro+"岑霁将药性逐条记在册上：“庄里的家事容后再谈。药心性烈，先辨清药性，莫伤了经脉。”";
   }
   return {
-    image: `/art/foundation-journey/${image}.webp`,
+    image: q.duel?.id === "salamander" ? "/art/foundation-growth/estate-marsh.webp" : `/art/foundation-journey/${image}.webp`,
     speaker,
     speech: !speaker ? undefined : speaker === '青嶂勘路人'
       ? s.adventure.road.surveyed
@@ -364,7 +370,9 @@ export function journeyPresentation(s: State, relationship = false) {
       : speaker === '苏婉宁'
       ? companionSpeech(s)
       : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
-      : speaker === '岑霁' ? (q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。' : '药心性烈，先辨清药性，莫伤了经脉。')
+      : speaker === '岑霁' ? (q.growth.routes.estate.revisited
+        ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。许芦把救急的份额留足了，余下的再往外送。")
+        : q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。' : '药心性烈，先辨清药性，莫伤了经脉。')
       : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1

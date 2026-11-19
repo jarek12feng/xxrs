@@ -16,6 +16,6 @@ it('女主场上与对白共用场景形象，结契图只用于真实结契，�
  q.inheritance='none';check('shentinglan-work');
  expect(foundationCompanionArt(s,'travel')).toContain('shentinglan-travel');
  q.location='frontier';q.rescue=4;
- expect(foundationCompanionArt(s)).toContain('shentinglan-reunion');
+ expect(foundationCompanionArt(s)).toContain('shentinglan-travel');
  for(const path of paths)expect(existsSync(`public${path}`)).toBe(true);
 });

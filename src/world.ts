@@ -1211,9 +1211,11 @@ function dispatchCommand(input: State, c: Command): State {
         s,
         c.branch === "dan"
           ? "丹堂执事温蘅收你为记名弟子：“学会救人，才算读懂丹方。”"
-          : "剑院执事季衡收你为记名弟子：“握剑的手抬稳。门中弟子出山要护送药队，明日卯时来演武场。”",
+          : "剑院执事季衡收你为记名弟子：“握剑的手抬稳。等你愿意跟队，来找我领灯，走一趟夜路。”",
       );
-      s.qiJourney.narrative.initiation.last = '你在门册上落名行礼。执事发下一只粗制储物袋、下品灵石十二枚，药队另付营救与试阵酬谢十二枚；基础功法可自选一册。已领过散修入道物资者不重复领取。袋中只能收纳随身物资，不能容纳活物。';
+      s.qiJourney.narrative.initiation.last = hasCultivationKit(input)
+        ? '你在门册上署了名。先前随药队领的行装仍在身边，今日只领师门传授。'
+        : '你在门册上落名行礼。执事发下一只粗制储物袋和十二枚下品灵石，药队另奉十二枚酬谢。木匣里还有一册基础功法可由你挑选。';
       log(s,s.qiJourney.narrative.initiation.last);
       if (s.story.luchi !== "distant")
         log(

@@ -15,6 +15,7 @@ const props = defineProps<{
   art?: CombatArt;
   hero: CharacterId;
   heroName: string;
+  restingPose?: "idle" | "meditate";
 }>();
 const failed = ref(false);
 const speech = ref<BattleSpeech | null>(null);
@@ -47,7 +48,7 @@ defineExpose({ stop });
     }"
   >
     <div class="combat-player">
-      <CharacterSprite :character="hero" :pose="battlePose" :facing="1" :label="heroName" /><span
+      <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" /><span
         class="combat-name"
         >{{ heroName }}</span
       ><b v-if="beat?.phase === 'impact' && beat.playerLost" class="combat-loss"

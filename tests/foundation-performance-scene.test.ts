@@ -21,7 +21,7 @@ it('presence follows location and whereabouts, never a missing or inside-well co
  s.foundationJourney.whereabouts='missing';expect(foundationCompanionPresent(s,'journey')).toBe(false);
  s.foundationJourney.whereabouts='home';s.foundationJourney.location='ferry';s.foundationJourney.heroine.meeting='strength';
  expect(foundationCompanionPresent(s,'journey')).toBe(true);s.foundationJourney.ferry=2;expect(foundationCompanionPresent(s,'journey')).toBe(false);
- s.foundationJourney.location='frontier';s.foundationJourney.rescue=4;s.foundationJourney.whereabouts='rescued';expect(foundationCompanionPresent(s,'journey')).toBe(true);
+ s.foundationJourney.location='frontier';s.foundationJourney.target='companion';s.foundationJourney.rescue=4;s.foundationJourney.whereabouts='rescued';expect(foundationCompanionPresent(s,'journey')).toBe(true);
  expect(foundationCompanionPresent(s,'board')).toBe(false);
 });
 it('only persisted milestone edges in the same location produce performance',()=>{
@@ -98,4 +98,40 @@ it('unwon battle exit cannot open a site; completed well does not follow the pla
  const before=foundationSceneSnapshot(s);
  expect(foundationSceneTransition({...before,duel:true},before)).toBeUndefined();
  s.foundationJourney.ferry=3;const view=mount(s);try{expect(view.host.querySelector('.well-opening')).toBeNull();}finally{view.close();}
+});
+
+it('药心经处理后才演出诊脉，已有其他主材也可触发，读档不重演', async () => {
+  vi.useFakeTimers();
+  const s = initial();
+  s.foundationJourney.location = 'estate';
+  s.foundationJourney.growth.refined = true;
+  const view = mount(s);
+  try {
+    const next = structuredClone(s);
+    next.foundationJourney.growth.routes.estate.processed = true;
+    view.state.value = next;
+    await nextTick();
+    expect(view.host.textContent).toContain('引药入脉');
+    vi.advanceTimersByTime(850);
+    await nextTick();
+    expect(view.host.querySelector('.estate-pulse-contact')).not.toBeNull();
+    const loaded = mount(next);
+    try { expect(loaded.host.querySelector('.estate-pulse-contact')).toBeNull(); }
+    finally { loaded.close(); }
+  } finally { view.close(); }
+});
+
+it("旧女性角色接回尹照川，在普通小队结局不放置道侣", async () => {
+ const s=initial(), q=s.foundationJourney;
+ s.social.gender="female";
+ q.location="frontier";q.rescue=4;q.target="companion";q.whereabouts="rescued";
+ const v=mount(s);
+ try {
+  expect(v.host.querySelector('.foundation-companion')?.getAttribute('alt')).toBe('尹照川在现场');
+  expect(v.host.querySelector('.foundation-companion')?.getAttribute('src')).toContain('yinzhaochuan');
+  const party=structuredClone(s);
+  party.foundationJourney.target="party";party.foundationJourney.whereabouts="home";
+  v.state.value=party;await nextTick();
+  expect(v.host.querySelector('.foundation-companion')).toBeNull();
+ } finally {v.close();}
 });

@@ -3,11 +3,10 @@ import { techniqueHint } from "./techniques/catalog";
 
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
 import { cultivationGain, refineCost } from "./core";
-import { cultivationQuote } from "./qi-cultivation/rules";
+import SectDuties from './initiation/SectDuties.vue';
 import { explorationClosure } from "./exploration/closure";
 import ExplorationClosure from "./exploration/ExplorationClosure.vue";
 import { inlandViewAvailable } from "./wayfaring/inland-view";
-import { dutyIncome } from "./preparation-rates";
 import AuctionDestination from "./auction/AuctionDestination.vue";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
 import type { PreparationSelection } from "./workshop/preparation";
@@ -16,8 +15,8 @@ import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
 import LearningChoices from "./LearningChoices.vue";
 import GrowthPreview from "./GrowthPreview.vue";
+import MentorCourt from './initiation/MentorCourt.vue';
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
-import { identity, currentOffice, officeName } from "./recognition/rules";
 import { recognitionView } from "./recognition/view";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import WorkshopPanel from "./workshop/WorkshopPanel.vue";
@@ -124,26 +123,6 @@ const locked = computed(
     !!props.game.social.arena.duel ||
     !!props.game.foundationJourney.duel,
 );
-const mentors = {
-  dan: {
-    name: "温蘅",
-    hall: "丹堂",
-    image: "/art/characters/wenheng.webp",
-    quote: "学会救人，才算读懂丹方。",
-    story:
-      "曾为寻找救治师父的药方远行，如今留在山门教人辨草。她记得每一位病人的名字。",
-    gift: "辨草录 → 长春诀",
-  },
-  jian: {
-    name: "季衡",
-    hall: "剑院",
-    image: "/characters/jiheng.png",
-    quote: "守得住身后的人，再谈剑锋。",
-    story:
-      "年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。",
-    gift: "护身诀 → 听松剑经",
-  },
-};
 const queueError = computed(() => {
   const q = props.game.journey.queue[0];
   return !q
@@ -467,78 +446,14 @@ const mapImages = {
       <WorkshopPanel v-model:selection="preparationSelection" :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
-      <RecognitionPanel :game="game" :busy="locked" @act="storyTravel.act($event)" />
-      <p class="muted">
-        丹堂与剑院同属听松宗。师门传授与护路职责相伴，功法仍可兼修。
-      </p>
-      <article
-        v-for="(mentor, branch) in mentors"
-        :key="branch"
-        v-show="
-          game.journey.branch === branch
-        "
-        class="map-card scene-map desktop-scene"
-      >
-        <SceneBackdrop
-          :image="
-            branch === 'dan'
-              ? '/scenes/apothecary.jpg'
-              : '/scenes/sect-arena.png'
-          "
-          :title="mentor.hall"
-          eyebrow="听松门 · 师承"
-          :body="mentor.story"
-          :portrait="mentor.image"
-          :speaker="game.journey.branch === branch ? recognition.speaker : mentor.name"
-          :quote="game.journey.branch === branch ? recognition.speech : mentor.quote"
-          :live-speech="game.journey.branch === branch"
-          compact
-        />
-        <div class="scene-controls" :aria-label="mentor.hall + '拜师操作区'">
-          <h3 class="controls-heading">师门机缘</h3>
-          <small>师承功法：{{ mentor.gift }}</small>
-
-        </div>
+      <article class="map-card scene-map desktop-scene">
+        <MentorCourt :game="game" :speaker="recognition.speaker" :speech="recognition.speech" />
+        <SectDuties :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>
-      <section
-        class="scene-controls"
-        aria-label="宗门事务操作区"
-      >
-        <h3 class="controls-heading">宗门事务与晋升</h3>
-        <p>
-          身份：{{ identity(game) }} · {{ officeName(game) }} · 贡献
-          {{ game.journey.contribution }} · 亲历事务
-          {{ game.journey.duties }} 次
-        </p>
-        <details :open="!currentOffice(game)"><summary>寻常师门事务</summary>
-        <div class="world-actions duty-actions">
-          <article><button
-            :disabled="locked || !!cultivationQuote(game, 'cultivation:herbs').error"
-            @click="storyTravel.act({ type: 'duty', duty: 'herbs' })"
-          >
-            送药济人
-          </button>
-          <p>赴诊一月 / 灵草 −2；辨药施治后灵石 +{{ dutyIncome(game, "herbs") }} / {{ game.foundation >= 24 ? "根基已达本项上限" : "根基 +1" }} / 贡献 +2</p>
-          <small>{{ cultivationQuote(game, "cultivation:herbs").error }}</small></article>
-          <article><button
-            :disabled="locked || !!cultivationQuote(game, 'cultivation:watch').error"
-            @click="storyTravel.act({ type: 'duty', duty: 'watch' })"
-          >
-            守护夜路
-          </button>
-          <p>赴路一月；护送全队后灵石 +{{ dutyIncome(game, "watch") }} / 贡献 +2</p>
-          <small>{{ cultivationQuote(game, "cultivation:watch").error }}</small></article>
-          <article><button
-            :disabled="locked || !!cultivationQuote(game, 'cultivation:copy').error"
-            @click="storyTravel.act({ type: 'duty', duty: 'copy' })"
-          >
-            整理旧卷
-          </button>
-          <p>入阁一月 / 灵石先付3；校勘验收后收{{ dutyIncome(game, "copy") }} / {{ game.study >= 4 ? "心得已满" : "心得 +1" }} / 贡献 +2</p>
-          <small>{{ cultivationQuote(game, "cultivation:copy").error }}</small></article>
-        </div>
-        <p class="muted">途中需亲自处置状况；报酬在交差后结算。判断失误可能影响进度或造成伤势。</p>
-        </details>
+      <RecognitionPanel :game="game" :busy="locked" @act="storyTravel.act($event)" />
+      <section class="scene-controls" aria-label="外门晋升">
+        <h3 class="controls-heading">外门授业</h3>
+        <p>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>
         <div
           v-if="game.journey.duties >= 3 && !game.journey.mentor"
           class="mentor-question"
@@ -724,13 +639,7 @@ const mapImages = {
 }
 </style>
 
-<style scoped>
-.duty-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
-.duty-actions article { min-width:0; padding:12px; border:1px solid #a48e5c66; border-radius:6px; }
-.duty-actions button { width:100%; }
-.duty-actions p { line-height:1.6; margin:8px 0; }
-.duty-actions small { display:block; }
-</style>
+
 
 <style scoped>
 .queue-form { display:grid; grid-template-columns:minmax(160px,1fr) 90px auto; align-items:end; gap:12px; margin:16px 0; }

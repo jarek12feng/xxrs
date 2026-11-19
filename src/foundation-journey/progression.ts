@@ -253,10 +253,14 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   if (["report", "signal", "supply", "mentor", "finish"].includes(a.kind)) {
     if (q.location !== "frontier" || q.ferry < 4) return "先到云外古道";
     if (a.kind === "report" && !pactTrialComplete(s.secretPact)) return "先完成照玄逆流历练，再承接古道深入探路，免得接应中途另赴遗府";
-    if (a.kind === "report")
-      return q.rescue === 0 && q.cultivation >= (maleMainline(s) ? 400 : 240) && q.whereabouts !== "away" && (!maleMainline(s) || (q.reunion && q.heroine.expedition))
-        ? ""
-        : "需筑基修行 240；已有正常分别者先按约重逢";
+    if (a.kind === "report") {
+      if (q.rescue !== 0) return "已核实古道消息";
+      const required = maleMainline(s) ? 400 : 240;
+      if (q.cultivation < required) return `筑基修行需达到 ${required}，当前 ${q.cultivation}`;
+      if (q.whereabouts === "away" || (maleMainline(s) && !q.reunion)) return "先与同伴在听松行前居按约重逢";
+      if (maleMainline(s) && !q.heroine.expedition) return "先回听松听苏婉宁与闻岑小队的探路计划";
+      return "";
+    }
     if (a.kind === "signal") return q.rescue === 1 ? "" : "先核实古道事故";
     if (a.kind === "supply")
       return q.rescue === 2 && q.won.includes("frontier") && !q.heroine.supplied ? (s.herbs >= 2 ? "" : "需灵草 2 送入避险处；可采药") : "先确认处境并打通外缘；补给只送一次";

@@ -9,6 +9,8 @@ import { practiceComparison } from "./practice-comparison";
 import PracticeComparison from "./PracticeComparison.vue";
 import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
+// The yard projects a training silhouette, independent of the player's equipment.
+const targetArt = actorAppearance('hero-male-qi', 'attack', -1);
 const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
   { standalone: false },
@@ -67,7 +69,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         />
         <div class="practice-target">
           <div class="target-shadow"></div>
-          <div class="practice-ring" aria-hidden="true"></div>
+          <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
           <span>练习阵影 · 横扫来势</span>
         </div>
       </div></template
@@ -124,7 +126,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
           :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
-        <div class="practice-ring" aria-hidden="true"></div>
+        <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
         <span>练习阵影 · 横扫来势</span>
       </div>
       <p>试着守住这一合，也可以比较抢攻与辨影。</p>
@@ -193,19 +195,14 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
   width: 120px;
   object-fit: contain;
 }
-.practice-picture.strike img {
+.practice-picture.strike > img:first-child {
   animation: lunge 0.5s ease-out;
 }
-.practice-ring {
-  position: absolute;
-  width: 75px;
-  height: 100px;
-  right: 20%;
-  top: 40px;
-  border: 3px solid #a7d6b2;
-  border-radius: 50%;
-  box-shadow: 0 0 35px #8dc7ac77;
+.array-shadow {
+  opacity:.63;
+  filter:grayscale(1) sepia(.6) hue-rotate(96deg) saturate(.85) drop-shadow(0 0 6px #97d4c1);
 }
+.practice-picture img.array-shadow { left:auto; right:16%; }
 .practice-picture span {
   position: absolute;
   bottom: 10px;
@@ -224,7 +221,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .practice-picture.strike img {
+  .practice-picture.strike > img:first-child {
     animation: none;
   }
 }
@@ -252,14 +249,14 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
   width: 19%;
   height: 28%;
 }
-.practice-target .practice-ring {
-  top: 0;
-  left: 0;
-  right: auto;
-  width: 72%;
-  height: 82%;
-  border-width: 5px;
-  transform: rotate(-10deg);
+.practice-target .array-shadow {
+  position:absolute;
+  left:0;
+  bottom:8%;
+  width:90%;
+  height:100%;
+  object-fit:contain;
+  object-position:bottom;
 }
 .practice-target span {
   position: absolute;
@@ -283,12 +280,8 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
 .practice-actors.strike > img {
   animation: lunge 0.5s ease-out;
 }
-.practice-actors.guard .practice-ring {
-  border-color: #e9d292;
-  box-shadow: 0 0 50px #e9d29288;
-}
-.practice-actors.discern .practice-ring {
-  border-style: dashed;
+.practice-actors.discern .array-shadow {
+  opacity:.85;
 }
 .practice-stage :deep(.narrative-inspector) {
   left: 5%;
