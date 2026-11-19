@@ -145,7 +145,7 @@ const rows = computed(() => {
         { id: 'rope', label: '侧堤归绳', x: 52, y: 69 },
         { id: 'tide', label: '水尺', x: 68, y: 60 },
       ] : []),
-      { id: 'exit', label: '回古渡 · 可暂缓后续', x: 88, y: 52 },
+      { id: 'exit', label: '回古渡 · 可暂缓后续', x: 14, y: 65 },
     ]"
     @select="select"
     @close="selected = ''; approach.cancel(); handoff.cancel()"

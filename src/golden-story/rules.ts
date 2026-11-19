@@ -178,7 +178,9 @@ export function runGoldenStory(
   });
   s = elapsed.state;
   if (elapsed.stopped) {
-    record("事务因眼前消息暂止，未扣物资、未结算观潮、问法或同行成果。");
+    record(a.kind === "ask" && s.outerSea.reminded && !input.outerSea.reminded && s.status === "alive"
+      ? "会谷的来信送到了石案前。这次问法先搁下，尚未开课；可到传讯查看来信，再回来接着问。"
+      : "事务因眼前消息暂止，未扣物资、未结算观潮、问法或同行成果。");
     return finish();
   }
   if (settleResources(s, { stones: q.stones, herbs: q.herbs }, a.kind === "reunion" ? reunionQuote(s,a.action).reward : {}).error)

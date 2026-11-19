@@ -145,6 +145,8 @@ describe("金丹G1–G5领域", () => {
       (n) => ({ ...tick(n), outerSea: { ...n.outerSea, reminded: true } }),
     );
     expect(n.goldenStory.teachings).toEqual([]);
+    expect(n.goldenStory.practice).toBeNull();
+    expect(n.goldenStory.last).toContain("会谷的来信");
     expect(n.month).toBe(s.month + 1);
   });
   it("离照现场不得越域问法，未来来信不能伪造", () => {

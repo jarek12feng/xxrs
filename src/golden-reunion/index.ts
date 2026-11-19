@@ -89,7 +89,12 @@ export function reunionQuote(s: State, a: ReunionAction) {
     default:
       error ||= "未知同行行动";
   }
-  error ||= quoteSettlement(s, { herbs }, reward).error;
+  const settlementError = quoteSettlement(s, { herbs }, reward).error;
+  if (a.kind === "share" && settlementError)
+    error ||= a.sharing === "public"
+      ? "灵草已近上限，腾出四株的位置再来领。批注和酬谢仍为你留着。"
+      : "灵石已近上限，腾出八枚的位置再来领。批注和酬谢仍为你留着。";
+  else error ||= settlementError;
   return { error, months, stones: 0, herbs, reward };
 }
 export const reunionAbility = {

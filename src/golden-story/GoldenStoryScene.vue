@@ -266,7 +266,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
       传讲者认出你带来的旧批注：“前事已有凭据，这一处便不必重新核验了。”
     </p>
     <details v-if="selected === 'teaching' && g.teachings.length">
-      <summary>已问过的批注</summary>
+      <summary>已问过的批注 · {{ g.teachings.length }} 项，翻阅不耗年月</summary>
       <p v-for="topic in g.teachings" :key="topic">{{ teachingText[topic] }}</p>
     </details>
     <p v-if="receipt && !g.practice" role="status">{{ receipt }}</p>

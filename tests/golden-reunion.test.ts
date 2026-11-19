@@ -185,7 +185,8 @@ describe("金丹重逢与同行", () => {
     s.herbs = 1e9;
     expect(
       reunionQuote(s, { kind: "share", sharing: "public" }).error,
-    ).toContain("上限");
+    ).toContain("腾出四株的位置");
+    expect(reunionQuote({ ...s, stones: 1e9 }, { kind: "share", sharing: "private" }).error).toContain("腾出八枚的位置");
     expect(
       dispatch(s, {
         type: "goldenStory",
