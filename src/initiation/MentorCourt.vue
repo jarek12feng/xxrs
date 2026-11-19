@@ -6,20 +6,21 @@ import type { State } from '../core';
 
 defineProps<{ game: State; speaker: string; speech: string }>();
 const halls = {
+  none: { name: '山下药集 · 车马行', story: '', image: '/scenes/mountain-market.jpg', actor: '/art/characters/market-steward.webp' },
   dan: { name: '丹堂', story: '曾为寻找救治师父的药方远行，如今留在山门教人辨草。她记得每一位病人的名字。', image: '/scenes/apothecary.jpg', actor: '/art/characters/wenheng.webp' },
   jian: { name: '剑院', story: '年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。', image: '/scenes/sect-arena.png', actor: '/art/initiation/jiheng-standing.webp' },
 };
 </script>
 <template>
-  <section v-if="game.journey.branch !== 'none'" class="mentor-court" :aria-label="halls[game.journey.branch].name + '场景'">
+  <section class="mentor-court" :aria-label="halls[game.journey.branch].name + '场景'">
     <div class="court-floor">
       <img class="court-background" :src="halls[game.journey.branch].image" alt="" />
-      <h2>听松宗 · {{ halls[game.journey.branch].name }}</h2>
+      <h2>{{ game.journey.branch === 'none' ? '' : '听松宗 · ' }}{{ halls[game.journey.branch].name }}</h2>
       <CharacterSprite class="disciple" :character="heroArt(game.social.gender, game.realm)" :facing="1" :label="game.name" />
       <img class="mentor" :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
     </div>
     <div class="greeting"><strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
-      <details><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
+      <details v-if="halls[game.journey.branch].story"><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
     </div>
   </section>
 </template>

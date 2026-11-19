@@ -7,6 +7,8 @@ import { pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { destinations } from "../foundation-journey/content";
+import { buyMaterialError, materialPrice } from "../economy/realm";
+import { pactPackingCount } from "./values";
 import { pactView } from "./view";
 import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -26,7 +28,8 @@ const active = computed({
   get: () => props.game.secretPact.hazard ? "terms" : selected.value,
   set: (value: string) => { selected.value = value; },
 });
-const mapDestination = ref<"pact" | "stele" | null>(null);
+const packingCount = computed(() => pactPackingCount(props.game));
+const mapDestination = ref<"pact" | "stele" | "frontier" | null>(null);
 watch(
   () =>
     `${props.game.secretPact.stage}:${props.game.secretPact.trial}:${!!props.game.secretPact.hazard}`,
@@ -189,6 +192,16 @@ const shownActions = computed(() =>
         </button>
       </template>
       <div class="pact-actions">
+        <template v-if="packingCount && active === 'terms'">
+          <p>囊中放不下这笔灵石。叶照守着玉简，等你腾出位置再分。</p>
+          <button v-if="!buyMaterialError(game, 1, packingCount)" :disabled="busy"
+            @click="emit('act', { type: 'buyMaterials', tier: 1, count: packingCount })">
+            向贺崇买灵蕴草<small>灵石 −{{ packingCount * materialPrice(1) }}，灵蕴草 +{{ packingCount }}；就地结账。</small>
+          </button>
+          <button :disabled="busy" @click="mapDestination = 'frontier'">
+            回古道整顿行囊<small>往返按路程耗月；回来仍可分宝，无须重过阵门。</small>
+          </button>
+        </template>
         <button
           v-for="option in shownActions"
           :key="option.action"
@@ -196,7 +209,7 @@ const shownActions = computed(() =>
           @click="emit('act', { type: 'secretPact', action: option.action })"
         >
           {{ option.label }}<small>{{ option.detail }}</small
-          ><small v-if="option.error">{{ option.error }}</small>
+          ><small v-if="option.error">{{ option.action === 'yield' && packingCount ? '须先腾出灵石的位置，再收补偿。' : option.error }}</small>
         </button>
         <button
           v-if="view.fight && active === 'terms'"

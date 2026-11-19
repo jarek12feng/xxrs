@@ -301,8 +301,12 @@ it("keeps compensation and mailed supplies unclaimed when storage is full", () =
   );
   expect(send(s, "yield", "capacity-yield")).toBe(s);
   expect(s.secretPact.stage).toBe("inside");
-  s.stones -= 240;
-  const paid = send(s, "yield", "capacity-yield");
+  const filed = dispatch(s, {type:"buyMaterials", tier:1, count:12, id:"pack-stones"});
+  expect(filed.stones).toBe(1e9 - 240);
+  expect(filed.materials?.foundation).toBe((s.materials?.foundation ?? 0) + 12);
+  expect(filed.secretPact).toEqual(s.secretPact);
+  expect(dispatch(filed, {type:"buyMaterials", tier:1, count:1, id:"unneeded"})).toBe(filed);
+  const paid = send(filed, "yield", "capacity-yield");
   expect(paid.stones).toBe(1e9);
   expect(paid.secretPact.outcome).toBe("yield");
   let exited = paid;
@@ -319,6 +323,23 @@ it("keeps compensation and mailed supplies unclaimed when storage is full", () =
   expect(send(migrateSave(n), "supplies", "another-claim")).toEqual(n);
 });
 
+it("keeps the vested division when a full purse and herb bag require a return to the road", () => {
+  const full = enter(ready(), "enterLight");
+  full.stones = 1e9;
+  full.materials = { foundation: 1e9, golden: 0, nascent: 0 };
+  const road = dispatch(full, {type:"foundationJourney", action:{kind:"travel",destination:"frontier",mode:"land"}, id:"return-with-full-bag"});
+  expect(road.secretPact.site).toBe("away");
+  expect(road.secretPact.trial).toBe("division");
+  expect(road.month).toBe(full.month + 1);
+  expect(validState(road)).toBe(true);
+  const back = dispatch(road, {type:"wayfaring", action:{kind:"visit",site:"zhaoxuan",mode:"land"}, id:"return-to-division"});
+  expect(back.secretPact.trial).toBe("division");
+  expect(back.secretPact.stage).toBe("inside");
+  expect(back.secretPact.hazard).toBeNull();
+  expect(back.secretPact.site).toBe("zhaoxuan");
+  expect(back.month).toBe(road.month + 1);
+  expect(validState(back)).toBe(true);
+});
 it("projects the actual rival and separates entry from exit cues", () => {
   const s = ready();
   expect(pactView(s).rival).toMatchObject({hp: 2000, attack: 280});

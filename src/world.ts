@@ -69,6 +69,7 @@ import { runContest, discoverContest, updateContestCalendar, type ContestAction 
 import { freshTreasures, validTreasures, type Treasures } from "./treasures/state";
 import { runTreasure, isEquipmentAction, type TreasureAction } from "./treasures/rules";
 import { freshLearning, validLearning, runLearning, type LearningChoice } from "./learning";
+import { pactPackingCount } from "./secret-pact/values";
 import { freshSecretPact, validSecretPact, upgradeSecretPact, pactActivity, type SecretPact } from "./secret-pact/state";
 import { runPact, type PactAction } from "./secret-pact/rules";
 import { freshRecognition, validRecognition, type Recognition } from "./recognition/state";
@@ -732,7 +733,13 @@ function dispatchCommand(input: State, c: Command): State {
   if (input.spirit.trial && c.type !== "spirit" && c.type !== "choose") return input;
   if (c.type === "spirit") return runSpirit(input,c.action,c.id,s=>workshopMonth(s,"炼神调息"));
   if (input.status === "alive" && qiNarrativeActive(input) && c.type !== "qiJourney" && c.type !== "choose") return input;
-  if (input.status === "alive" && pactActivity(input.secretPact) && c.type !== "secretPact" && c.type !== "choose" && !(c.type === "foundationJourney" && (["move","withdraw"].includes(c.action.kind) || (c.action.kind === "battle" && c.action.battle === "pactRival")))) return input;
+  if (input.status === "alive" && pactActivity(input.secretPact) && c.type !== "secretPact" && c.type !== "choose") {
+    const packing = pactPackingCount(input);
+    const packingPurchase = packing > 0 && c.type === "buyMaterials" && c.tier === 1 && c.count <= packing;
+    const returningToRoad = packing > 0 && c.type === "foundationJourney" && c.action.kind === "travel" && c.action.destination === "frontier";
+    const pactFight = c.type === "foundationJourney" && (["move","withdraw"].includes(c.action.kind) || (c.action.kind === "battle" && c.action.battle === "pactRival"));
+    if (!packingPurchase && !returningToRoad && !pactFight) return input;
+  }
   if (input.secretPact.site !== "away" && c.type === "foundationJourney" && c.action.kind !== "travel" && !["move","withdraw"].includes(c.action.kind) && !(c.action.kind === "battle" && c.action.battle === "pactRival")) return input;
   if (c.type === "ascension") return runAscension(input,c.action,c.id,dispatchCommand,s=>workshopMonth(s,"收势调息"));
   if (input.ascension && !input.pending && !(input.ascension.step === 3 && (input.ascension.realm === 0 ? c.type === "break" : c.type === "goldenCore" && c.action.kind === "break"))) return input;

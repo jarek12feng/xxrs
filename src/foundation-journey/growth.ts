@@ -12,7 +12,7 @@ import { resourceRoutes, type ResourceRoute, hasSteady } from './growth-state';
 export const routeInfo = {
   estate: {name:'药庄养元',material:'养元药心',foe:'salamander',intro:'岑霁正在核对药性：成熟药心仍在药床深处，护圃阵旁盘踞着药泽玄鳞螈。',careful:'保全根床 · 灵草 3；后续药量保留',swift:'取成熟药心 · 不额外耗材；当季订单减量'},
   snow: {name:'雪线淬元',material:'寒髓晶',foe:'deer',intro:'霜角鹿守着采髓点。备好护寒物资，辨清蹄声与霜纹，逼退它后取晶。',careful:'绕行缓坡 · 多一月；交锋承伤 −2',swift:'抢过风口 · 节省一月；交锋承伤 +2'},
-  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 80；本路线外缘重试免补给',swift:'开单向裂隙 · 不额外耗材；外缘重试照常补给'},
+  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 80；本路线外缘每次入场免补给',swift:'开单向裂隙 · 不额外耗材；外缘每次入场照常补给'},
 } as const;
 export type GrowthAction = Extract<JourneyAction, {kind:'routePrepare'|'routeChoose'|'routeProcess'|'routeRevisit'|'steadyStudy'|'rankGift'}>;
 /** Auxiliary herbs to hand-process one main material; snow packing may reduce it. */
@@ -107,6 +107,10 @@ export function applyGrowth(s: State,a: GrowthAction) {
       if (s.social.gender === "male" && q.heroine.route === "none") q.heroine.route = a.route;
       if (a.route === "estate" && alreadyRefined) {
         q.last = "养元药心的烈性已化开。岑霁替你诊过脉，在药册上记下用量。带两份灵草来补全记录，便可交接这季的药材订单。";
+      } else if (alreadyRefined) {
+        q.last = a.route === 'snow'
+          ? '寒髓晶的寒性已经化开。先前凝练的灵元依然稳定。药队将这次采髓的绳路记下，盼你再来时领他们过山。'
+          : '裴铸收好了阵髓的断面，把阵枢接法留进工单。先前凝练的灵元依然稳定，回头还可找陶泊交接勘路报酬。';
       } else if (a.route === "estate") {
         q.last = combatText("药心的热意沿经脉散开，灵元凝练已成。岑霁诊过脉才松手。赴照玄之约可检验这股灵元能否承住逆流，完成后可修至 400 入后期。此后在古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
       } else q.last=combatText(`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?`你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}；这门手法已用在自己的修行上。`:''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`, activeCombatScale(s));}
@@ -119,7 +123,9 @@ export function applyGrowth(s: State,a: GrowthAction) {
     }
   }
   if(routeCompanionPresent(s) && 'route' in a && ['routePrepare','routeChoose'].includes(a.kind))
-    q.last += {estate:'苏婉宁在药床边复核背篓可走的窄路，把住户的井口暂留在未公开的草图上。',snow:'苏婉宁先试绳距，再与你核对风口落点：“我们过得去，还得看背粮的人能不能过。”',frontier:'苏婉宁复测退路，在单向裂隙旁补上止步记号：“这条不能画成来回都通。”'}[a.route];
+    q.last += {estate:'苏婉宁在药床边复核背篓可走的窄路，把住户的井口暂留在未公开的草图上。',snow:'苏婉宁先试绳距，再与你核对风口落点：“我们过得去，还得看背粮的人能不能过。”',frontier:a.kind==='routeChoose' && 'choice' in a
+      ? a.choice==='careful' ? '苏婉宁折回支点，照着来路再走一趟：“回去这头也接得住，我把两头都标上。”' : '苏婉宁在裂隙旁补上止步记号：“这条不能画成来回都通。”'
+      : '苏婉宁将归绳留在岩壁稳处，等你试过阵流，再记退路。'}[a.route];
   const paid = Object.entries(cost.settlement.cost).filter(([, amount]) => amount > 0);
   const parts = paid.map(([resource, amount]) => `${resourceNames[resource as Resource]} −${amount}`);
   if (cost.months) parts.push(`${cost.months} 月`);

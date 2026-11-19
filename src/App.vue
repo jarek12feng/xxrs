@@ -170,6 +170,10 @@ const importantLetters = computed(() => game.value ? correspondenceHighlights(ga
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
 import SavePanel from "./SavePanel.vue";
+import MentorCourt from "./initiation/MentorCourt.vue";
+import { recognitionView } from "./recognition/view";
+import RecognitionPanel from "./recognition/RecognitionPanel.vue";
+import { currentOffice, eligibleOffice } from "./recognition/rules";
 import InventoryPanel from "./InventoryPanel.vue";
 import { writeSlot } from "./save-slots";
 import { adventureScenes, adventureGoal } from "./adventure";
@@ -300,6 +304,7 @@ const panelTitles: Record<string, string> = {
   world: "山河地图",
   relationship: "人物关系",
   sect: "师门与委托",
+  caravan: "药队委托",
   arena: "听松擂台",
   gear: "丹药与法器准备",
   queue: "修行安排",
@@ -474,6 +479,8 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {combatFeedback.value=null;});
 const {game, ready, loadError, notice, saved, persist} = session;
+const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
+const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.history && view.value === "story" && !!combatOwner(game.value) && combatOwner(game.value) !== 'arena');
 const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
@@ -1534,6 +1541,7 @@ onUnmounted(() => {
         ><button @click="openPanel('relationship')">人物关系</button>
         <button @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事${importantLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
+        <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
       </nav>
       <span class="hud-save" role="status">{{ saved }}</span>
     </template>
@@ -1730,6 +1738,10 @@ onUnmounted(() => {
           @resume-story="resumeStory"
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @open="dialog = $event" />
+        <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
+          <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" />
+          <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />
+        </div>
         <SavePanel
           v-else-if="dialog === 'saves'"
           :game="game"

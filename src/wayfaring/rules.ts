@@ -4,6 +4,7 @@ import { travelProfile } from './profile';
 import type { State } from "../world";
 import type { TravelDestination } from "./routes";
 import { arrivePactSite, pactDestinationError } from "../secret-pact/rules";
+import { pactPackingCount } from "../secret-pact/values";
 import { pactActivity } from "../secret-pact/state";
 import { journeyActionError } from "../foundation-journey/progression";
 import { advancePlot } from "../foundation-journey/plot";
@@ -12,9 +13,9 @@ export type WayfaringAction = { kind: "study" } | { kind: "cancel" } | {kind:"vi
 export const travelLocation = (s: State): TravelDestination => s.secretPact?.site === "zhaoxuan" ? "pact" : s.secretPact?.site === "brokenStele" ? "stele" : s.foundationJourney.location;
 export const preferredTravelMode = (s: State): TravelMode =>
   s.wayfaring.trip?.mode ?? (s.wayfaring.swordFlight === "none" ? "land" : "flight");
-export const travelLocked = (s: State) =>
+export const travelLocked = (s: State, to?: TravelDestination) =>
   !!s.wayfaring.passage ||
-  pactActivity(s.secretPact) || qiNarrativeActive(s) ||
+  (pactActivity(s.secretPact) && !(to === "frontier" && pactPackingCount(s) > 0)) || qiNarrativeActive(s) ||
   s.status !== "alive" ||
   !!(
     s.pending ||
@@ -57,7 +58,7 @@ export function travelQuote(
   const matching = t?.to === to && t.mode === mode;
   const plan = matching ? t.plan : planned.ok ? planned.plan : null;
   const route = plan ? {...plan,path:plan.path as TravelDestination[]} : {path:[] as TravelDestination[],distance:0,speed:0,months:0};
-  const error = travelLocked(s)
+  const error = travelLocked(s, to)
     ? "先处理眼前之事或结束交锋"
     : !["land", "flight"].includes(mode)
       ? "未知行路方式"
