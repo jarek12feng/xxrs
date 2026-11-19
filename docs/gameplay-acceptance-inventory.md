@@ -1,18 +1,20 @@
 # 全游戏场景与分支实玩验收清单
 
-初盘基线为 2026-11-19 本地 `main@31d2ddd`，其后的 P0 实玩和修复复验已更新到原编号。清单按玩家能够走到的结果统计。
+初盘基线为 2026-11-19 本地 `main@31d2ddd`，其后的 P0、P1 实玩和修复复验已更新到原编号。清单按玩家能够走到的结果统计。
 
 ## 还剩多少
 
-共 **323 项验收**。已实玩通过 **263**；只有自动测试 **54**；还没走 **5**；已确认待修 **1**。仍需实玩 **59**，另有 **1** 项需修后复验，共 **60 项未关闭**。
+共 **323 项验收**。已实玩通过 **320**；只有自动测试 **2**；还没走 **0**；已确认待修 **1**。仍需实玩 **2**，另有 **1** 项需修后复验，共 **3 项未关闭**。
 
 | 按哪一类先做 | 只有自动测试 | 还没走 | 已确认待修 | 未关闭 |
 |---|---:|---:|---:|---:|
 | P0 · 晋阶、终局、异常中断或存档可能卡进度 | 0 | 0 | 0 | 0 |
-| P1 · 影响资源、机会、出战能力或分支去向 | 52 | 5 | 0 | 57 |
+| P1 · 影响资源、机会、出战能力或分支去向 | 0 | 0 | 0 | 0 |
 | P2 · 人物表达与现场可读性 | 2 | 0 | 1 | 3 |
 
-本轮 16 个 P0 编号均已核实。N22 原列“引航中寿尽”，正式入口会在余寿不足或刚好够用时拒绝启程，已按实际门槛改写。N23 的强制中断用通过校验的合成边界档触发，正常元婴档另走到信、主动停舟和续渡。P0 已无待走项。
+上一轮 16 个 P0 编号均已核实。N22 原列“引航中寿尽”，正式入口会在余寿不足或刚好够用时拒绝启程，已按实际门槛改写。N23 的强制中断用通过校验的合成边界档触发，正常元婴档另走到信、主动停舟和续渡。P0 已无待走项。
+
+本轮 57 个 P1 编号均已实玩复核，包含原先缺整条记录的 F74 古道、F75 雪线、F76 旧灵穴凝丹、G55 跨席问法、I31 跨境修戒。每项保留了原编号和现场证据。满库、临寿尽和早期剧情中断使用隔离边界档；I31 则是同一个人物从无戒筑基一路到金丹修戒、开炉。
 
 ## 计数和判定
 
@@ -27,13 +29,13 @@
 
 | 区域 | 已实玩通过 | 只有自动测试 | 还没走 | 已确认待修 | 未关闭 |
 |---|---:|---:|---:|---:|---:|
-| 序章、师承与山下旧路 | 26 | 1 | 0 | 0 | 1 |
-| 炼气、成长与宗门 | 34 | 5 | 0 | 0 | 5 |
-| 筑基主线、三路取材、家事 | 64 | 17 | 3 | 1 | 21 |
-| 金丹古渡、会谷与离照 | 53 | 8 | 1 | 0 | 9 |
-| 凝婴、礼庭与护渡 | 29 | 5 | 0 | 0 | 5 |
-| 器物、药材、炉房、拍卖与神识 | 28 | 4 | 1 | 0 | 5 |
-| 连续游历、世界日程、信件、终局与存读档 | 29 | 14 | 0 | 0 | 14 |
+| 序章、师承与山下旧路 | 27 | 0 | 0 | 0 | 0 |
+| 炼气、成长与宗门 | 39 | 0 | 0 | 0 | 0 |
+| 筑基主线、三路取材、家事 | 82 | 2 | 0 | 1 | 3 |
+| 金丹古渡、会谷与离照 | 62 | 0 | 0 | 0 | 0 |
+| 凝婴、礼庭与护渡 | 34 | 0 | 0 | 0 | 0 |
+| 器物、药材、炉房、拍卖与神识 | 33 | 0 | 0 | 0 | 0 |
+| 连续游历、世界日程、信件、终局与存读档 | 43 | 0 | 0 | 0 | 0 |
 
 ## 逐项清单
 
@@ -41,63 +43,6 @@
 
 | 编号 | 顺序 | 状态 | 场景、操作与核对结果 | 证据 |
 |---|---|---|---|---|
-| O19 | P1 | 只有自动测试 | 回春谷改先追笔记，结案后重读文献，核对所得与在场人物 | [测试](../tests/exploration-closure-ui.test.ts) |
-| Q25 | P1 | 只有自动测试 | 药窟札记分抄，在内府核实际加成 | [测试](../tests/qi-narrative.test.ts) |
-| Q26 | P1 | 只有自动测试 | 留下札记，在内府核不加伤 | [测试](../tests/qi-narrative.test.ts) |
-| Q30 | P1 | 只有自动测试 | 独占札记后请人护送脱身，查核心药法及额外收益 | [测试](../tests/qi-narrative.test.ts) |
-| Q31 | P1 | 只有自动测试 | 药窟药液应用当月来信打断，事件处理后再投入药材，核是否重复扣费 | [测试](../tests/qi-narrative.test.ts) |
-| Q39 | P1 | 只有自动测试 | 亲手筹炼筑基丹改走委托，工期没完遇事，核主药只在成功时扣 | [测试](../tests/qi-cultivation-rework.test.ts) |
-| F41 | P1 | 只有自动测试 | 让宝补偿或寄来补给遇库存上限，腾出空间再领，确认只结算一次 | [测试](../tests/secret-pact.test.ts) |
-| F46 | P1 | 只有自动测试 | 错过本届，回山再领下届邀约 | [测试](../tests/sect-contest.test.ts) |
-| F47 | P1 | 只有自动测试 | 跨届追平原成绩，领奖防重，再提高名次只补差额 | [测试](../tests/sect-contest.test.ts) |
-| F57 | P1 | 只有自动测试 | 兼容女修选择另一种协作方案，中途保存，完成后检查传承和永久回访 | [测试](../tests/companionship.test.ts) |
-| F59 | P1 | 只有自动测试 | 霜角鹿未败时主动撤回，再入核保留旧门结局 | [测试](../tests/remaining-setback-checkpoints.test.ts) |
-| F64 | P1 | 只有自动测试 | 筑基试剑榜培养选丹药或物资，实查容量不足后再领 | [测试](../tests/foundation-growth-mainline.test.ts) |
-| F65 | P1 | 只有自动测试 | 凝丹主药交工坊委托成丹，核工费、工期与数量 | [测试](../tests/golden-core.test.ts) |
-| F66 | P1 | 只有自动测试 | 内比三胜选择灵地，首次兑现不再收租室费 | [测试](../tests/golden-core.test.ts) |
-| F67 | P1 | 只有自动测试 | 内比三胜改选一次护持，突破后不能重领 | [测试](../tests/golden-core.test.ts) |
-| F68 | P1 | 只有自动测试 | 内比入场月寿尽，不能结算入场费和比赛结果 | [测试](../tests/sect-contest.test.ts) |
-| F69 | P1 | 只有自动测试 | 照玄主动夺简且获胜，确认法门归属、毁约关系及后续追索 | [测试](../tests/secret-pact.test.ts) |
-| F70 | P1 | 只有自动测试 | 高阶任用按匹配的通达主修完成差事，核与备药路线不同的净收益 | [测试](../tests/recognition.test.ts) |
-| F74 | P1 | 还没走 | 古道修支点后外缘失手，再进核免补给；以开单向裂隙失手对照该笔费用 | [入口／边界](../src/foundation-journey/growth.ts) |
-| F75 | P1 | 还没走 | 雪线抢风口后比对绕缓坡的用月和受击，取材后重载核所选路线 | [入口／边界](../src/foundation-journey/growth.ts) |
-| F76 | P1 | 还没走 | 以神识修复旧灵穴后实际凝丹，核花费、成功率说明与灵地状态 | [入口／边界](../src/golden-core/rules.ts) |
-| F77 | P1 | 只有自动测试 | 从古道取得的归元阵髓作为第一份主材凝练，后续再取同类主材不重复提上限 | [测试](../tests/foundation-growth-mainline.test.ts) |
-| F78 | P1 | 只有自动测试 | 婉拒照玄之约后再赴约，核月数及主线资格 | [测试](../tests/secret-pact.test.ts) |
-| F81 | P1 | 只有自动测试 | 找到郁晚舟、取得同意，公开证据时隐去病人身份 | [测试](../tests/foundation-late.test.ts) |
-| G06 | P1 | 只有自动测试 | 自留拓本用于药理问法，核对省月、两步亲习与合作状态 | [测试](../tests/golden-narrative-review.test.ts) |
-| G07 | P1 | 只有自动测试 | 赠澄渊拓本后核灵地问法免复核月 | [测试](../tests/golden-story.test.ts) |
-| G08 | P1 | 只有自动测试 | 赠衡璇拓本后核神识问法免复核月 | [测试](../tests/golden-story.test.ts) |
-| G09 | P1 | 只有自动测试 | 赠照霜拓本后核功法问法免复核月 | [测试](../tests/golden-story.test.ts) |
-| G50 | P1 | 只有自动测试 | 古渡侧堤改以稳流分工，用镇潮印或澄息法完成实测，读档核实际省时 | [测试](../tests/golden-reunion.test.ts) |
-| G53 | P1 | 只有自动测试 | 外海主航道改走私人勘路，外府首胜核额外灵石 | [测试](../tests/outer-sea.test.ts) |
-| G54 | P1 | 只有自动测试 | 满库存作侧堤分配，腾出容量后再选，确认批注与酬谢只落一次 | [测试](../tests/golden-reunion.test.ts) |
-| G55 | P1 | 还没走 | 同一人物已完成一席问法，换另一席复查同题的耗时与已学状态 | [入口／边界](../src/golden-story/rules.ts) |
-| G57 | P1 | 只有自动测试 | 问法跨月被会期来信中断，读信再学，不提前计作一项 | [测试](../tests/golden-story.test.ts) |
-| N06 | P1 | 只有自动测试 | 镇潮印续炼心力归零，重办材料再开阵 | [测试](../tests/artifact-rites.test.ts) |
-| N07 | P1 | 只有自动测试 | 定神珠续炼主动撤出，确认旧宝与已付成本 | [测试](../tests/artifact-rites.test.ts) |
-| N32 | P1 | 只有自动测试 | 用委托炉炼化婴丹，核主辅药、费用、工期与成品 | [测试](../tests/nascent-soul.test.ts) |
-| N33 | P1 | 只有自动测试 | 选轮用灵地后进凝婴三段，核维护费、耗月与稳定变化 | [测试](../tests/nascent-review-fixes.test.ts) |
-| N34 | P1 | 只有自动测试 | 请合作道友轮值，核准备费用和实际开劫气势加成 | [测试](../tests/nascent-soul.test.ts) |
-| I06 | P1 | 只有自动测试 | 未取戒时扩容普通袋，分趟运材，满载不丢第二块 | [测试](../tests/item-growth.test.ts) |
-| I07 | P1 | 只有自动测试 | 修戒或重铸工期被事件打断，返场核原器与扣材 | [测试](../tests/item-growth.test.ts) |
-| I25 | P1 | 只有自动测试 | 地图预测赶不上本届，仍走陆路，核到达月份与报名阻止 | [测试](../tests/auction-map.test.ts) |
-| I31 | P1 | 还没走 | 正常人物从无戒取戒，连续带到金丹再修戒开养神丹，核跨境界库存和实际折料 | [入口／边界](ring-spirit-pill-review/README.md) |
-| I33 | P1 | 只有自动测试 | 拍卖旧目录跨届，回复或重新进场不复活上届成交机会 | [测试](../tests/correspondence.test.ts) |
-| S14 | P1 | 只有自动测试 | 主动写信给已失联者，等驿使投递，确认不冒写对方亲笔或发奖励 | [测试](../tests/correspondence-personal.test.ts) |
-| S16 | P1 | 只有自动测试 | 公开潮图后在古渡实际买草，账目体现旧约折扣 | [测试](../tests/world-revisits.test.ts) |
-| S17 | P1 | 只有自动测试 | 私图后在古渡买成丹，核另一种折扣 | [测试](../tests/world-revisits.test.ts) |
-| S20 | P1 | 只有自动测试 | 独占后交札止争，额外加成撤回 | [测试](../tests/qi-narrative.test.ts) |
-| S21 | P1 | 只有自动测试 | 独占后迎战，擒下对手 | [测试](../tests/qi-narrative.test.ts) |
-| S22 | P1 | 只有自动测试 | 独占后迎战，放行对手 | [测试](../tests/qi-narrative.test.ts) |
-| S23 | P1 | 只有自动测试 | 神识试阵改走用草路线，核报价、消耗与完成 | [测试](../tests/spirit-practice.test.ts) |
-| S24 | P1 | 只有自动测试 | 定神珠续炼心力为零，与成功分界，扣料后重试 | [测试](../tests/artifact-rites.test.ts) |
-| S25 | P1 | 只有自动测试 | 镇潮印续炼中途主动撤出，回港核原宝 | [测试](../tests/artifact-rites.test.ts) |
-| S26 | P1 | 只有自动测试 | 药圃独行再入胜利，首通额外灵石和清心丹只发一次 | [测试](../tests/golden-core.test.ts) |
-| S29 | P1 | 只有自动测试 | 外府首次分宝先取法门，内府再取余宝，防漏领与重复领取 | [测试](../tests/outer-sea.test.ts) |
-| S30 | P1 | 只有自动测试 | 走散修勘路，以神识辨阵或付费受伤强破，完成后核永久伤害与灵石 | [测试](../tests/qi-preparation.test.ts) |
-| S31 | P1 | 只有自动测试 | 检查已发生的大会和秘境消息，读信后用真实地点与既有事实核后续去向 | [测试](../tests/world-events.test.ts) |
-| S32 | P1 | 只有自动测试 | 选择破线离渡，核出口放行与原簿损失 | [测试](../tests/foundation-late.test.ts) |
 | F35 | P2 | 已确认待修 | 无名渡沉井旧刻，核对说明有面向作者的措辞 | [当前选项](../src/secret-pact/view.ts) |
 | F82 | P2 | 只有自动测试 | 归山选择托药队寄家书，再访归山现场，核寄出与亲人下落分开表达 | [测试](../tests/foundation-narrative-revision.test.ts) |
 | F85 | P2 | 只有自动测试 | 程砚接应时与陶泊同场，选择陶泊问货损，核人物入口与发言归属 | [测试](../tests/foundation-local-story-ui.test.ts) |
@@ -119,6 +64,7 @@
 | O16 | — | 已实玩通过 | 回春谷先救采药人，领辨草录 | [实玩记录](feedback-exploration-review-20261118/README.md) |
 | O17 | — | 已实玩通过 | 雾岭航图背记，领照夜篇 | [实玩记录](feedback-exploration-review-20261118/README.md) |
 | O18 | — | 已实玩通过 | 雾海孤灯交家书，核对灵石 | [实玩记录](feedback-exploration-review-20261118/README.md) |
+| O19 | — | 已实玩通过 | 回春谷改先追笔记，结案后重读文献，核对所得与在场人物 | [实玩记录](p1-journeys-review/README.md) |
 | O20 | — | 已实玩通过 | 凝神研读后直接辨药，不接护车仍可过关 | [实玩记录](short-loop-review/README.md) |
 | O21 | — | 已实玩通过 | 医道救活镇风草，留下药站 | [实玩记录 · 第264行](implementation.md) |
 | O22 | — | 已实玩通过 | 剑道劈关，商队架桥 | [实玩记录 · 第264行](implementation.md) |
@@ -151,9 +97,13 @@
 | Q22 | — | 已实玩通过 | 炼气圆满、行功服丹，筑基后继续同一人物 | [实玩记录](normal-play-20261116/ledger.md) |
 | Q23 | — | 已实玩通过 | 筑基三段强推后主动收势，核对一月与丹药、历练保留 | [实玩记录](p0-foundation-review/README.md) |
 | Q24 | — | 已实玩通过 | 石涧药窟辨阵后实际处理药性，用药液调息 | [实玩记录](narrative-implementation/qi/README.md) |
+| Q25 | — | 已实玩通过 | 药窟札记分抄，在内府核实际加成 | [实玩记录](p1-journeys-review/README.md) |
+| Q26 | — | 已实玩通过 | 留下札记，在内府核不加伤 | [实玩记录](p1-journeys-review/README.md) |
 | Q27 | — | 已实玩通过 | 药谷二程直接击退青蟒取草 | [实玩记录](field-props-review-20261119/README.md) |
 | Q28 | — | 已实玩通过 | 炼气行功缺草，换神识、根基和功法三法，服丹后升境 | [实玩记录](agency-review-20261118/README.md) |
 | Q29 | — | 已实玩通过 | 炼气首次护药队，接受领队后备药，核草、灵石、贡献 | [实玩记录](normal-play-20261116/ledger.md) |
+| Q30 | — | 已实玩通过 | 独占札记后请人护送脱身，查核心药法及额外收益 | [实玩记录](p1-journeys-review/README.md) |
+| Q31 | — | 已实玩通过 | 药窟药液应用当月来信打断，事件处理后再投入药材，核是否重复扣费 | [实玩记录](p1-journeys-review/README.md) |
 | Q32 | — | 已实玩通过 | 筑基最后服丹遇寿尽，从终章重载核无筑基、无重复扣丹 | [实玩记录](p0-foundation-review/README.md) |
 | Q33 | — | 已实玩通过 | 筑基最终服丹失败，按原角色补丹再过关，核伤势、丹方与岁月 | [实玩记录](p0-foundation-review/README.md) |
 | Q34 | — | 已实玩通过 | 减少动态效果下，药谷战中刷新续取，检查可达性 | [实玩记录 · 第1301行](agent-log.md) |
@@ -161,6 +111,7 @@
 | Q36 | — | 已实玩通过 | 师门修行过考校，使用已修灵剑和剑经杀招 | [实玩记录](escort-extra-review/README.md) |
 | Q37 | — | 已实玩通过 | 首次以清心丹提升神识，再用装配反馈核御器空间 | [实玩记录](normal-play-20261116/ledger.md) |
 | Q38 | — | 已实玩通过 | 回领未领的药队谢礼，灵瓶到账但未自动装备 | [实玩记录](normal-play-20261116/ledger.md) |
+| Q39 | — | 已实玩通过 | 亲手筹炼筑基丹改走委托，工期没完遇事，核主药只在成功时扣 | [实玩记录](p1-journeys-review/README.md) |
 | F01 | — | 已实玩通过 | 青嶂勘路后到无名渡，沉井胜石偶、领传承、修分念诀 | [实玩记录](normal-play-20261116/ledger.md) |
 | F02 | — | 已实玩通过 | 筑基中期药泽取材、自行加工后返庄 | [实玩记录](normal-play-20261116/ledger.md) |
 | F03 | — | 已实玩通过 | 剑主修、长春传承，仍用旧主修通过试法 | [实玩记录](agency-review-20261118/README.md) |
@@ -200,10 +151,13 @@
 | F38 | — | 已实玩通过 | 断碑驿较量，撤回备药再签止争约 | [实玩记录](stele-courtyard-review/README.md) |
 | F39 | — | 已实玩通过 | 玩家先动手，付赔偿见证止争 | [实玩记录](stele-courtyard-review/README.md) |
 | F40 | — | 已实玩通过 | 对方先毁约，免费见证止争并保留法门 | [实玩记录](stele-courtyard-review/README.md) |
+| F41 | — | 已实玩通过 | 让宝补偿或寄来补给遇库存上限，腾出空间再领，确认只结算一次 | [实玩记录](p1-frontier-review/README.md) |
 | F42 | — | 已实玩通过 | 松间石台首胜后交还余场赛签领取补给 | [实玩记录](foundation-scene-review-20261119/README.md) |
 | F43 | — | 已实玩通过 | 内比两胜后交第三场赛签，领取回春散、主药与护脉丹 | [实玩记录](contest-two-wins-review/README.md) |
 | F44 | — | 已实玩通过 | 内比三胜、领草并结算名次 | [实玩记录](normal-play-20261116/ledger.md) |
 | F45 | — | 已实玩通过 | 内比交锋主动认输，核对已胜场次和重载 | [实玩记录 · 第789行](agent-log.md) |
+| F46 | — | 已实玩通过 | 错过本届，回山再领下届邀约 | [实玩记录](p1-frontier-review/README.md) |
+| F47 | — | 已实玩通过 | 跨届追平原成绩，领奖防重，再提高名次只补差额 | [实玩记录](p1-frontier-review/README.md) |
 | F48 | — | 已实玩通过 | 凝露药圃独行胜石偶取主药 | [实玩记录](normal-play-20261116/ledger.md) |
 | F49 | — | 已实玩通过 | 凝丹备护持，首次收势留丹，再行功成功穿境 | [实玩记录](normal-play-20261116/ledger.md) |
 | F50 | — | 已实玩通过 | 药圃失败后返回整备重试 | [实玩记录](garden-setback-20261118/README.md) |
@@ -213,16 +167,31 @@
 | F54 | — | 已实玩通过 | 混走短坡水渠，改领草后学分层封药 | [实玩记录](estate-life-review/README.md) |
 | F55 | — | 已实玩通过 | 兼容伙伴正式组件，识阵走公共干道失败后改装重试 | [实玩记录](companionship-review/README.md) |
 | F56 | — | 已实玩通过 | 兼容尹照川备草走备用线路 | [实玩记录](companionship-review/README.md) |
+| F57 | — | 已实玩通过 | 兼容女修选择另一种协作方案，中途保存，完成后检查传承和永久回访 | [实玩记录](p1-frontier-review/README.md) |
 | F58 | — | 已实玩通过 | 筑基试剑榜争魁，从前四场已胜的档打决赛并领奖 | [实玩记录](foundation-late-review/README.md) |
+| F59 | — | 已实玩通过 | 霜角鹿未败时主动撤回，再入核保留旧门结局 | [实玩记录](p1-frontier-review/README.md) |
 | F60 | — | 已实玩通过 | 凝露药圃合作取药，回春散与主药到账 | [实玩记录](normal-play-20261116/ledger.md) |
 | F61 | — | 已实玩通过 | 自行合凝丹、租静室并备护持 | [实玩记录](normal-play-20261116/ledger.md) |
 | F62 | — | 已实玩通过 | 保全根床后击退玄鳞螈，加工交正常药单 | [实玩记录](estate-marsh-review-20261119/README.md) |
 | F63 | — | 已实玩通过 | 沉井回声护神，战中续读，得残篇后研修分念诀 | [实玩记录](spirit-growth-review/README.md) |
+| F64 | — | 已实玩通过 | 筑基试剑榜培养选丹药或物资，实查容量不足后再领 | [实玩记录](p1-frontier-review/README.md) |
+| F65 | — | 已实玩通过 | 凝丹主药交工坊委托成丹，核工费、工期与数量 | [实玩记录](p1-golden-review/README.md) |
+| F66 | — | 已实玩通过 | 内比三胜选择灵地，首次兑现不再收租室费 | [实玩记录](p1-golden-review/README.md) |
+| F67 | — | 已实玩通过 | 内比三胜改选一次护持，突破后不能重领 | [实玩记录](p1-golden-review/README.md) |
+| F68 | — | 已实玩通过 | 内比报到后行礼上台时寿尽，核灵石、交锋与比赛结果 | [实玩记录](p1-frontier-review/README.md) |
+| F69 | — | 已实玩通过 | 照玄主动夺简且获胜，确认法门归属、毁约关系及后续追索 | [实玩记录](p1-frontier-review/README.md) |
+| F70 | — | 已实玩通过 | 高阶任用按匹配的通达主修完成差事，核与备药路线不同的净收益 | [实玩记录](p1-frontier-review/README.md) |
 | F71 | — | 已实玩通过 | 雪线以行功护寒走缓坡，实战取材 | [实玩记录](foundation-route-review-20261113/README.md) |
 | F72 | — | 已实玩通过 | 归山窗边与苏婉宁歇脚，离席回到原地点 | [实玩记录](foundation-route-review-20261113/README.md) |
 | F73 | — | 已实玩通过 | 凝丹最终有失败风险的正常行功，实际失败后补取主药、重炼、再成丹，核已花材料与灵地保留 | [实玩记录](p0-goldencore-review/README.md) |
+| F74 | — | 已实玩通过 | 古道修支点后外缘失手，再进核免补给；以开单向裂隙失手对照该笔费用 | [实玩记录](p1-frontier-review/README.md) |
+| F75 | — | 已实玩通过 | 雪线抢风口后比对绕缓坡的用月和受击，取材后重载核所选路线 | [实玩记录](p1-frontier-review/README.md) |
+| F76 | — | 已实玩通过 | 以神识修复旧灵穴后实际凝丹，核花费、成功率说明与灵地状态 | [实玩记录](p1-golden-review/README.md) |
+| F77 | — | 已实玩通过 | 从古道取得的归元阵髓作为第一份主材凝练，后续再取同类主材不重复提上限 | [实玩记录](p1-frontier-review/README.md) |
+| F78 | — | 已实玩通过 | 婉拒照玄之约后再赴约，核月数及主线资格 | [实玩记录](p1-frontier-review/README.md) |
 | F79 | — | 已实玩通过 | 内比入场第一合后刷新，读回同一场次和剩余气势 | [实玩记录](golden-core-review/README.md) |
 | F80 | — | 已实玩通过 | 离渡执卫后选护送渡客，未公开名册 | [实玩记录](normal-play-20261116/ledger.md) |
+| F81 | — | 已实玩通过 | 找到郁晚舟、取得同意，公开证据时隐去病人身份 | [实玩记录](p1-frontier-review/README.md) |
 | F83 | — | 已实玩通过 | 药庄先核货单，再去古道对船号、问陶泊，到雪线重载复读 | [实玩记录](foreign-ledger-play-review/README.md) |
 | F84 | — | 已实玩通过 | 古道先核药签，药庄配单后返古道问陶泊，再去雪线重载复读 | [实玩记录](foreign-ledger-play-review/README.md) |
 | G01 | — | 已实玩通过 | 穿云壁抵古渡、潮尺测读并复测 | [实玩记录](golden-play-20261116/README.md) |
@@ -230,6 +199,10 @@
 | G03 | — | 已实玩通过 | 内府胜利后续修原法、交潮图 | [实玩记录](golden-play-20261116/README.md) |
 | G04 | — | 已实玩通过 | 凝炼丹元进入金丹中期 | [实玩记录](golden-play-20261116/README.md) |
 | G05 | — | 已实玩通过 | 公开论法处请教灵地与护持，完成现场操作 | [实玩记录](golden-completion/story/README.md) |
+| G06 | — | 已实玩通过 | 自留拓本用于药理问法，核对省月、两步亲习与合作状态 | [实玩记录](p1-golden-review/README.md) |
+| G07 | — | 已实玩通过 | 赠澄渊拓本后核灵地问法免复核月 | [实玩记录](p1-golden-review/README.md) |
+| G08 | — | 已实玩通过 | 赠衡璇拓本后核神识问法免复核月 | [实玩记录](p1-golden-review/README.md) |
+| G09 | — | 已实玩通过 | 赠照霜拓本后核功法问法免复核月 | [实玩记录](p1-golden-review/README.md) |
 | G10 | — | 已实玩通过 | 外海内府气势耗尽，进入终章后读档，核第二件宝物未发 | [实玩记录](p0-goldencore-review/README.md) |
 | G11 | — | 已实玩通过 | 诸宗会顾沧遥、纪闻霜两胜得入境资格 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
 | G12 | — | 已实玩通过 | 归潮外殿取得定神珠 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
@@ -270,9 +243,14 @@
 | G47 | — | 已实玩通过 | 实际接流、合流与检验，问法已学再读档 | [实玩记录](world-depth-review/material-practice/README.md) |
 | G48 | — | 已实玩通过 | 神识试阵走混合方法，失手后恢复并完成 | [实玩记录](world-depth-review/spirit-practice/README.md) |
 | G49 | — | 已实玩通过 | 运法续试先新流后旧流，回涌后刷新，排流、重新接流完成 | [实玩记录](world-depth-review/practice-agency/README.md) |
+| G50 | — | 已实玩通过 | 古渡侧堤改以稳流分工，用镇潮印或澄息法完成实测，读档核实际省时 | [实玩记录](p1-golden-review/README.md) |
 | G51 | — | 已实玩通过 | 旧版离照败退档读回正确疗程，再入场刷新续战 | [实玩记录 · 第1332行](agent-log.md) |
 | G52 | — | 已实玩通过 | 侧堤用普通布锚后实测、选私留、收到分别短笺 | [实玩记录](world-depth-review/reunion.md) |
+| G53 | — | 已实玩通过 | 外海主航道改走私人勘路，外府首胜核额外灵石 | [实玩记录](p1-golden-review/README.md) |
+| G54 | — | 已实玩通过 | 满库存作侧堤分配，腾出容量后再选，确认批注与酬谢只落一次 | [实玩记录](p1-golden-review/README.md) |
+| G55 | — | 已实玩通过 | 同一人物已完成一席问法，换另一席复查同题的耗时与已学状态 | [实玩记录](p1-golden-review/README.md) |
 | G56 | — | 已实玩通过 | 结丹后以散修引荐穿云壁，核首次奖励 | [实玩记录](golden-continuation-20261113/README.md) |
+| G57 | — | 已实玩通过 | 问法跨月被会期来信中断，读信再学，不提前计作一项 | [实玩记录](p1-golden-review/README.md) |
 | G58 | — | 已实玩通过 | 温养定神珠后实际换装，带入下一层归潮实战 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
 | G59 | — | 已实玩通过 | 金丹中期突破前存手动槽，再读取同一槽复验 | [实玩记录 · 第639行](agent-log.md) |
 | G60 | — | 已实玩通过 | 胜后先回港，再赴伏潮湾击败对手取契 | [实玩记录](han-pursuit-feedback-20261118/README.md) |
@@ -283,6 +261,8 @@
 | N03 | — | 已实玩通过 | 凝婴行功失稳，养伤和补药后重试 | [实玩记录](remaining-task-failures-20261118/README.md) |
 | N04 | — | 已实玩通过 | 镇潮印续炼三关，战中重载保心力 | [实玩记录](nascent-rites-20261113/README.md) |
 | N05 | — | 已实玩通过 | 定神珠续炼三关，终点保留御器 | [实玩记录](nascent-rites-20261113/README.md) |
+| N06 | — | 已实玩通过 | 镇潮印续炼心力归零，重办材料再开阵 | [实玩记录](p1-ring-review/README.md) |
+| N07 | — | 已实玩通过 | 定神珠续炼主动撤出，确认旧宝与已付成本 | [实玩记录](p1-ring-review/README.md) |
 | N08 | — | 已实玩通过 | 末重十二合雷势未清而退关，查丹药与伤势 | [实玩记录](thunder-timeout-review/README.md) |
 | N09 | — | 已实玩通过 | 正式雷劫主动出招陨落，进死亡结局 | [实玩记录](mortality-review/README.md) |
 | N10 | — | 已实玩通过 | 洞府自然寿尽，冻结人生并核终章 | [实玩记录](mortality-review/README.md) |
@@ -307,11 +287,16 @@
 | N29 | — | 已实玩通过 | 复核药理后稳火自炼化婴丹，材料与丹数相符 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
 | N30 | — | 已实玩通过 | 修复静室、布外护阵，再入关核实际条件 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
 | N31 | — | 已实玩通过 | 正式开劫前试雷，核输赢不会冒充渡劫 | [实玩记录](golden-mid-to-nascent-20261116/README.md) |
+| N32 | — | 已实玩通过 | 用委托炉炼化婴丹，核主辅药、费用、工期与成品 | [实玩记录](p1-ring-review/README.md) |
+| N33 | — | 已实玩通过 | 选轮用灵地后进凝婴三段，核维护费、耗月与稳定变化 | [实玩记录](p1-ring-review/README.md) |
+| N34 | — | 已实玩通过 | 请合作道友轮值，核准备费用和实际开劫气势加成 | [实玩记录](p1-ring-review/README.md) |
 | I01 | — | 已实玩通过 | 无名渡解禁取戒、带回器髓 | [实玩记录](item-growth-review/continuous-20261105/README.md) |
 | I02 | — | 已实玩通过 | 修复内层后自炼回春散，核每炉省草 | [实玩记录](item-growth-review/continuous-20261105/README.md) |
 | I03 | — | 已实玩通过 | 二阶归元灵瓶重铸，装配后试法阵兑现 | [实玩记录](item-growth-review/continuous-20261105/README.md) |
 | I04 | — | 已实玩通过 | 渡工分匣封装，核实际扣费和余材 | [实玩记录](reforged-sword-play-20261119/README.md) |
 | I05 | — | 已实玩通过 | 听松灵剑重铸，同档对罗砺验证反击和辨影 | [实玩记录](reforged-sword-play-20261119/README.md) |
+| I06 | — | 已实玩通过 | 未取戒时扩容普通袋，分趟运材，满载不丢第二块 | [实玩记录](p1-ring-review/README.md) |
+| I07 | — | 已实玩通过 | 修戒或重铸工期被事件打断，返场核原器与扣材 | [实玩记录](p1-ring-review/README.md) |
 | I08 | — | 已实玩通过 | 未修戒持五株被拒，修戒后自炼养神丹 | [实玩记录](ring-spirit-pill-review/README.md) |
 | I09 | — | 已实玩通过 | 同起点改委托，核五株凝露灵草与不同工费 | [实玩记录](ring-spirit-pill-review/README.md) |
 | I10 | — | 已实玩通过 | 照隙镜委托、容量不足换装、精炼后赴会实战 | [实玩记录](forge-extra-review/README.md) |
@@ -329,12 +314,15 @@
 | I22 | — | 已实玩通过 | 赴拍途中停舟读信，重载后续航 | [实玩记录](auction-passage-review/README.md) |
 | I23 | — | 已实玩通过 | 中断后放弃航程 | [实玩记录](auction-passage-review/README.md) |
 | I24 | — | 已实玩通过 | 已经到会场候会时寿尽，不能提前入场、成交或重抽 | [实玩记录](p0-crossing-review/README.md) |
+| I25 | — | 已实玩通过 | 地图预测赶不上本届，仍走陆路，核到达月份与报名阻止 | [实玩记录](p1-ring-review/README.md) |
 | I26 | — | 已实玩通过 | 储物袋已持／图鉴切换，收回再出战定神珠 | [实玩记录](agency-review-20261118/README.md) |
 | I27 | — | 已实玩通过 | 装备护身诀后研修，确认减伤 | [实玩记录](agency-review-20261118/README.md) |
 | I28 | — | 已实玩通过 | 元婴回春散分炉，核库存增加 | [实玩记录](agency-review-20261118/README.md) |
 | I29 | — | 已实玩通过 | 金丹采凝露灵草后无戒自炼养神丹，核实际材料 | [实玩记录 · 第136行](realm-number-scale-plan.md) |
 | I30 | — | 已实玩通过 | 小境界提升后核成长面板与神识／御器变化 | [实玩记录](growth-normal-play-20261116/README.md) |
+| I31 | — | 已实玩通过 | 正常人物从无戒取戒，连续带到金丹再修戒开养神丹，核跨境界库存和实际折料 | [实玩记录](p1-ring-review/README.md) |
 | I32 | — | 已实玩通过 | 坊市小拍竞得镇岳钟和归元息、放弃回春散；功法与实付重载保留 | [实玩记录 · 第1336行](agent-log.md) |
+| I33 | — | 已实玩通过 | 拍卖旧目录跨届，重读、关注、再访交易院，旧届不能入席，新目录不被改写 | [实玩记录](p1-ring-review/README.md) |
 | S01 | — | 已实玩通过 | 筑基内陆旅行抵达、读档 | [实玩记录](normal-travel-review-20261116/README.md) |
 | S02 | — | 已实玩通过 | 金丹跨海往返后核地点和行装 | [实玩记录](normal-travel-review-20261116/README.md) |
 | S03 | — | 已实玩通过 | 元婴跨区抵达，重载保留 | [实玩记录](normal-travel-review-20261116/README.md) |
@@ -348,11 +336,25 @@
 | S11 | — | 已实玩通过 | 死亡档重载，核终章、人物履历及后续操作锁定 | [实玩记录](mortality-review/README.md) |
 | S12 | — | 已实玩通过 | 建立新人生后，从案头恢复上一人生的独立归档，自动档与手动档不串 | [实玩记录](p0-save-review/README.md) |
 | S13 | — | 已实玩通过 | 遇未知手动槽版本，从正式界面拒绝覆盖后仍能读取原有好档 | [实玩记录](p0-save-review/README.md) |
+| S14 | — | 已实玩通过 | 主动写信给已失联者，等驿使投递，确认不冒写对方亲笔或发奖励 | [实玩记录](p1-journeys-review/README.md) |
 | S15 | — | 已实玩通过 | 药庄旧工单购药，扣优惠价，离开重载 | [实玩记录](world-depth-review/revisits.md) |
+| S16 | — | 已实玩通过 | 公开潮图后在古渡实际买草，账目体现旧约折扣 | [实玩记录](p1-golden-review/README.md) |
+| S17 | — | 已实玩通过 | 私图后在古渡买成丹，核另一种折扣 | [实玩记录](p1-golden-review/README.md) |
 | S18 | — | 已实玩通过 | 标题菜单、帮助、反馈复制及记录工具同意入口 | [实玩记录](steam-playtest-review/README.md) |
 | S19 | — | 已实玩通过 | 赠丹后自行炼丹，主线仍可继续 | [实玩记录 · 第264行](implementation.md) |
+| S20 | — | 已实玩通过 | 独占后交札止争，额外加成撤回 | [实玩记录](p1-journeys-review/README.md) |
+| S21 | — | 已实玩通过 | 独占后迎战，擒下对手 | [实玩记录](p1-journeys-review/README.md) |
+| S22 | — | 已实玩通过 | 独占后迎战，放行对手 | [实玩记录](p1-journeys-review/README.md) |
+| S23 | — | 已实玩通过 | 神识试阵改走用草路线，核报价、消耗与完成 | [实玩记录](p1-journeys-review/README.md) |
+| S24 | — | 已实玩通过 | 定神珠续炼心力为零，与成功分界，扣料后重试 | [实玩记录](p1-ring-review/README.md) |
+| S25 | — | 已实玩通过 | 镇潮印续炼中途主动撤出，回港核原宝 | [实玩记录](p1-ring-review/README.md) |
+| S26 | — | 已实玩通过 | 药圃独行再入胜利，首通额外灵石和清心丹只发一次 | [实玩记录](p1-golden-review/README.md) |
 | S27 | — | 已实玩通过 | 雾岭与雾海险地，失手后用陆迟援助、养伤提升把握，再通关 | [实玩记录 · 第194行](implementation.md) |
 | S28 | — | 已实玩通过 | 父亲来信终章后主动封存，再继续同一人生 | [实玩记录 · 第194行](implementation.md) |
+| S29 | — | 已实玩通过 | 外府首次分宝先取法门，内府再取余宝，防漏领与重复领取 | [实玩记录](p1-golden-review/README.md) |
+| S30 | — | 已实玩通过 | 走散修勘路，以神识辨阵或付费受伤强破，完成后核永久伤害与灵石 | [实玩记录](p1-journeys-review/README.md) |
+| S31 | — | 已实玩通过 | 检查已发生的大会和秘境消息，读信后用真实地点与既有事实核后续去向 | [实玩记录](p1-journeys-review/README.md) |
+| S32 | — | 已实玩通过 | 选择破线离渡，核出口放行与原簿损失 | [实玩记录](p1-frontier-review/README.md) |
 | S33 | — | 已实玩通过 | 旧档跨版本导入后，经正式入口完成筑基行功 | [实玩记录](agency-review-20261118/README.md) |
 | S34 | — | 已实玩通过 | 药物静养安排在痊愈时停下，刷新核伤势和剩余资源 | [实玩记录 · 第194行](implementation.md) |
 | S35 | — | 已实玩通过 | 渡口送信、赴约温养根基，按月核信任与资源 | [实玩记录](normal-play-20261116/ledger.md) |
