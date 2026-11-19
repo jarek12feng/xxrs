@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { materialNames, materialStock, type MaterialTier } from "./economy/realm";
+import { materialNames, materialStock } from "./economy/realm";
 import { formatStones } from "./economy";
 import ItemGrowthPanel from "./item-growth/ItemGrowthPanel.vue";
 import { equipmentCategoryLabel } from "./equipment";
@@ -35,8 +35,23 @@ const emit = defineEmits<{
 }>();
 const category = ref("全部"),
   selected = ref("herbs");
+const includeMissing = ref(false);
+const realmMaterials = [
+  { tier: 1, purpose: "凝丹用药", description: "筑基期采药可得，也可在炉房购入。炼制凝丹丹药时用来辅佐主药。" },
+  { tier: 2, purpose: "炼丹与温养", description: "金丹期采药可得，也可在炉房购入。养神丹、化婴丹与法宝温养均需此草。" },
+  { tier: 3, purpose: "元婴灵材", description: "元婴期采药可得，也可在炉房购入，收入袋中备用。" },
+] as const;
 const items = computed(() => [
-  ...([1,2,3] as MaterialTier[]).filter(tier => props.game.realm >= tier || materialStock(props.game,tier)>0).map(tier => ({id:`material-${tier}`,name:materialNames[tier],category:"材料",purpose:"炼丹与温养",count:materialStock(props.game,tier),description:"采药所得的分境灵材，可用于对应丹方和法宝培养；普通灵草不能替代。"})),
+  ...realmMaterials
+    .filter(({ tier }) => props.game.realm >= tier || materialStock(props.game, tier) > 0)
+    .map(({ tier, purpose, description }) => ({
+      id: `material-${tier}`,
+      name: materialNames[tier],
+      category: "材料",
+      purpose,
+      count: materialStock(props.game, tier),
+      description,
+    })),
   {
     id: "herbs",
     name: "灵草",
@@ -87,11 +102,12 @@ const items = computed(() => [
       description: relics[id].hint,
     })),
 ]);
-const visible = computed(() =>
-  items.value.filter(
-    (i) => category.value === "全部" || i.category === category.value,
-  ).sort((a, b) => Number(b.count > 0) - Number(a.count > 0)),
-);
+const categoryItems = computed(() => items.value.filter(
+  entry => category.value === "全部" || entry.category === category.value,
+));
+const held = computed(() => categoryItems.value.filter(entry => entry.count > 0));
+const missing = computed(() => categoryItems.value.filter(entry => entry.count === 0));
+const visible = computed(() => includeMissing.value ? [...held.value, ...missing.value] : held.value);
 const item = computed(
   () => visible.value.find((i) => i.id === selected.value) || visible.value[0],
 );
@@ -138,6 +154,10 @@ const craft = computed(() =>
       {{ tab }}
     </button>
   </nav>
+  <label v-if="category !== '法宝' && missing.length" class="inventory-catalog">
+    <input v-model="includeMissing" type="checkbox" />
+    查看未持有{{ category === '全部' ? '物品' : category }}（{{ missing.length }}）
+  </label>
   <div v-if="category !== '法宝'" class="inventory-layout">
 
     <div class="item-grid">
@@ -155,9 +175,9 @@ const craft = computed(() =>
               : 0
           "
         /><strong>{{ entry.name }}</strong
-        ><small>× {{ entry.count }}</small>
+        ><small>{{ entry.count ? `× ${entry.count}` : "未持有" }}</small>
       </button>
-      <p v-if="!visible.length">尚未获得此类物品。</p>
+      <p v-if="!visible.length">当前未持有此类物品。</p>
     </div>
     <section v-if="item" class="item-detail">
       <ItemArt
@@ -263,3 +283,13 @@ const craft = computed(() =>
   <TreasurePanel v-if="category === '法宝'" :game="game" :busy="busy" @act="emit('act', $event)" />
   <button @click="emit('forge')">前往丹药与法器准备 · 采购、委托与刻纹</button>
 </template>
+
+<style scoped>
+.inventory-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+</style>

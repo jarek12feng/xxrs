@@ -1,7 +1,7 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from "vitest";
-import { createApp, nextTick, type App } from "vue";
+import { createApp, nextTick, reactive, type App } from "vue";
 import InventoryPanel from "../src/InventoryPanel.vue";
 
 import {
@@ -58,6 +58,7 @@ it("shows the same purpose labels in inventory details and auxiliary cards", asy
   const game = createGame("分类验收", "wood", 123);
   game.journey.relics.sword = 1;
   game.journey.relics.vial = 1;
+  game.growth.medicines.clarity = game.workshop.ward = game.pills = 1;
   const saved = structuredClone(game);
   app = createApp(InventoryPanel, { game, busy: false });
   app.mount(document.body.appendChild(document.createElement("div")));
@@ -85,4 +86,55 @@ it("shows the same purpose labels in inventory details and auxiliary cards", asy
   );
   expect(bell?.textContent).toContain("防御");
   expect(game).toEqual(saved);
+});
+
+it("keeps unlocked material knowledge outside the bag until acquired, and updates the selected detail on depletion", async () => {
+  const game = reactive(createGame("灵材验收", "wood", 42));
+  game.realm = 1;
+  game.herbs = game.workshop.iron = 0;
+  game.materials = { foundation: 0, golden: 0, nascent: 0 };
+  const host = document.body.appendChild(document.createElement("div"));
+  app = createApp(InventoryPanel, { game, busy: false });
+  app.mount(host);
+  const grid = () => host.querySelector(".item-grid")!;
+  const detail = () => host.querySelector(".item-detail h3")?.textContent;
+  const toggle = () => host.querySelector<HTMLInputElement>(".inventory-catalog input")!;
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+    expect(button, label).toBeDefined();
+    button!.click();
+    await nextTick();
+  };
+  await click("材料");
+  expect(grid().querySelectorAll("button")).toHaveLength(0);
+  expect(detail()).toBeUndefined();
+  toggle().click();
+  await nextTick();
+  expect(grid().textContent).toContain("灵蕴草");
+  expect(grid().textContent).not.toContain("凝露灵草");
+  expect(grid().textContent).not.toContain("紫蕴灵草");
+  game.realm = 3;
+  await nextTick();
+  expect([...grid().querySelectorAll("img")].map(img => img.dataset.item)).toEqual([
+    "material-1", "material-2", "material-3", "herbs", "iron",
+  ]);
+  toggle().click();
+  game.materials.golden = 1;
+  await nextTick();
+  expect(grid().querySelectorAll("button")).toHaveLength(1);
+  expect(grid().textContent).toContain("凝露灵草× 1");
+  grid().querySelector("button")!.click();
+  await nextTick();
+  expect(detail()).toBe("凝露灵草");
+  await click("丹药");
+  expect(grid().textContent).not.toContain("凝露灵草");
+  await click("材料");
+  game.herbs = 2;
+  game.materials.golden = 0;
+  await nextTick();
+  expect(grid().textContent).not.toContain("凝露灵草");
+  expect(detail()).toBe("灵草");
+  toggle().click();
+  await nextTick();
+  expect(grid().textContent).toContain("凝露灵草未持有");
 });

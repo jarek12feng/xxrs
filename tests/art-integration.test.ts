@@ -71,6 +71,10 @@ it("ships every mapped pose and item within a 2 MiB art budget", () => {
   for (const id of [
     "stones",
     "herbs",
+    "material-1",
+    "material-2",
+    "material-3",
+    "iron",
     "pills",
     "healing",
     "clarity",
