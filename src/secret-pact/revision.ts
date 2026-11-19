@@ -73,6 +73,10 @@ export function arrivePactSite(
       : "你走进断碑驿。驿主留出空院，要求先说清旧约，再论争端。";
   return true;
 }
+export function flowMistakeDamage(p: SecretPact) {
+  const prepared = p.site === "brokenStele" ? p.pursuitPrepared : p.preparation === "anchor";
+  return prepared ? 35 : 45;
+}
 export function flowCue(s: State) {
   const p = s.secretPact,
     h = p.hazard;
@@ -205,7 +209,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     const correct = !!cue && a === cue.expected;
     h.turn++;
     if (correct) h.progress++;
-    else h.hp -= p.preparation === "anchor" || p.pursuitPrepared ? 35 : 45;
+    else h.hp -= flowMistakeDamage(p);
     p.last =
       p.site === "brokenStele"
         ? correct
@@ -220,10 +224,10 @@ export function applyRevision(s: State, a: PactRevisionAction) {
         p.settled = true;
         p.pursuit = "closed";
         p.last =
-          "交锋结束，你停手收剑。驿主与叶照各留一份止争约：双方不再追索，已学之法不退。" +
+          "交锋结束，你停手收剑。驿主与叶照各留一份止争约，双方不再追索玉简。" +
           (p.aggressor === "player"
-            ? "叶照仍拒绝与你同行，毁约记录不被抹去。"
-            : "叶照重申贺崇先动手，你守约夺回不欠他玉简。");
+            ? "叶照见你收了剑，却仍不肯与你同行。"
+            : "叶照把贺崇先动手的经过写进约书，请驿主见证。");
       } else if (p.trial === "crossing") {
         p.trial = "division";
         p.last =
@@ -244,8 +248,9 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   }
   if (a === "withdrawFlow") {
     p.hazard = null;
-    p.last =
-      "你沿预留归绳退到安全石台，没有新增伤势；已用月份不退。险阵尚未完成，整备后可重试。";
+    p.last = p.site === "brokenStele"
+      ? "你收剑退回院门。驿主收起笔，止争约尚未签定。此番较量用去的一月已过，未添伤势。"
+      : "你沿预留归绳退到安全石台，没有新增伤势；已用月份不退。险阵尚未完成，整备后可重试。";
     return;
   }
   if (a === "retryFlow" || a === "confront") {
@@ -275,10 +280,10 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   if (a === "witness") {
     p.settled = true;
     p.pursuit = "closed";
-    p.last =
-      p.aggressor === "player"
-        ? "你承认先毁约，交出六株灵草与二百四十枚下品灵石作治伤补偿。贺崇签下不再追索，叶照仍拒绝同行；已学法门不退。"
-        : "叶照逐项核对石门前的旧约，证明贺崇先夺宝。贺崇在驿主面前认下止争，你无需赔付并不欠他的玉简。";
+    const agreement = p.manual ? "护路修士带走止争约，答应交还贺崇。" : "贺崇当着驿主的面签下了止争约。";
+    p.last = p.aggressor === "player"
+      ? `你承认先毁约，交出六株灵草与${pactCompensation}枚下品灵石作治伤补偿。${agreement}叶照仍拒绝同行。`
+      : `叶照逐项核对石门前的旧约，证明贺崇先夺宝。你无需赔付。${agreement}`;
     return;
   }
   if (a === "identityAccept" || a === "identityDecline") {

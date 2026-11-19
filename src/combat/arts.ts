@@ -63,7 +63,7 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
   if (id === "tideCut" && !["guard", "discern"].includes(c.previous))
-    return "先守势蓄潮，或辨清阵隙，再引潮出剑";
+    return "先守势蓄潮，或辨清对手的空隙，再引潮出剑";
   if (id === "sealAnchor" && c.previous === "guard")
     return "上一合守势未散，先转攻或辨势再定流";
   if (id === "pearlReflect" && c.previous === "discern")
@@ -80,7 +80,16 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
     return "需要灵草 1";
   return "";
 }
-export function combatArtHint(id: CombatArt): string {
+export function tideCutForm(previous: string) {
+  if (previous === "guard") return "守后回潮，水幕护身";
+  if (previous === "discern") return "辨后放剑，收势露隙";
+  return "";
+}
+export function combatArtHint(id: CombatArt, previous = ""): string {
+  if (id === "tideCut") {
+    const form = tideCutForm(previous);
+    if (form) return `潮纹剑 · ${form}`;
+  }
   const tips: Record<CombatArt, string> = {
     tideCut: "水属 · 守后蓄潮侧重护身，辨后破罡侧重攻势；须先守或辨，不能连放",
     sealAnchor: "水属 · 镇住阵流，重压时最稳；对有形敌人较弱，守后须转攻或辨势再用",

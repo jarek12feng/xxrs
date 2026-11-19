@@ -1,7 +1,7 @@
 import { activeCombatScale, combatUnit } from "../combat";
 import { pactCompensation, pactManualEffect } from "./values";
 import { projectInteractions } from "../story-interactions";
-import { flowCue, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
+import { flowCue, flowMistakeDamage, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
 import { pactQuote } from "./rules";
 import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
@@ -110,26 +110,32 @@ export function pactView(s: State) {
           : p.manual ? "叶照核对先毁约的事实，免费止争；已学护脉法保留，不欠玉简。" : "放弃追索玉简，双方互不寻仇；不恢复同行。",
       );
   }
+  const atInn = p.site === "brokenStele";
+  if (atInn && !p.hazard) {
+    next = p.settled
+      ? "止争约已经签定。驿主收起双方的原信，此后再无追索。"
+      : `${p.manual ? "护路修士替贺崇送来原信" : "贺崇带着原信赴约"}，驿主已腾出空院。可请叶照作证核对旧约，也可到院中较量。`;
+  }
   if (p.hazard) {
     actions.length = 0;
     const cue = flowCue(s);
-    next = `${cue ? cue.text : ""} 护体 ${p.hazard.hp}/100，通路 ${p.hazard.progress}/3。失误承伤 ${p.preparation === "anchor" || p.pursuitPrepared ? 35 : 45}；六合未完成或护体耗尽即败退，伤势 +2。`;
+    next = `${cue ? cue.text : ""} 护体 ${p.hazard.hp}/100，${atInn ? `第${p.hazard.turn + 1}合 · 拆招` : "通路"} ${p.hazard.progress}/3。失误承伤 ${flowMistakeDamage(p)}；六合未完成或护体耗尽即败退，伤势 +2。`;
     add(
       "guardFlow",
       p.site === "brokenStele" ? "守势接招" : "护住阵脚",
-      "承住正面逆流，给归绳留出空隙。",
+      atInn ? "稳住脚步，架住迎面的剑势。" : "承住正面逆流，给归绳留出空隙。",
     );
     add(
       "readFlow",
       p.site === "brokenStele" ? "辨明剑影" : "辨明回流",
-      p.trial === "crossing" ? "辨出通向石门的细流。" : "辨出与出口相连的细流。",
+      atInn ? "看准侧身递来的实招。" : p.trial === "crossing" ? "辨出通向石门的细流。" : "辨出与出口相连的细流。",
     );
     add(
       "breakFlow",
       p.site === "brokenStele" ? "趁隙反击" : "切开阵隙",
-      "趁已辨明的阵隙打开通路。",
+      atInn ? "趁对方收剑，逼他退开。" : "趁已辨明的阵隙打开通路。",
     );
-    add("withdrawFlow", "沿归绳撤回", "无新增伤势；未完成的历练不会算作通过。");
+    add("withdrawFlow", atInn ? "收剑退回院门" : "沿归绳撤回", atInn ? "此番罢手，不添伤势；旧约仍待了结。" : "无新增伤势；未完成的历练不会算作通过。");
   } else if (
     ["crossing", "escape", "stabilize"].includes(p.trial) &&
     p.site === "zhaoxuan"

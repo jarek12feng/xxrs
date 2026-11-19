@@ -85,7 +85,7 @@ export function foundationArts(s: State) {
         return {
           id,
           ...combatArts[id],
-          hint: `${sources.join(" / ")} · ${combatArtHint(id)}`,
+          hint: `${sources.join(" / ")} · ${combatArtHint(id,c.previous)}`,
           error: combatArtError(c, id),
         };
       })

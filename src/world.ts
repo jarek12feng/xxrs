@@ -759,7 +759,11 @@ function dispatchCommand(input: State, c: Command): State {
   const localEquipment = c.type === "treasure" && isEquipmentAction(c.action);
   const guildAuction = c.type === "treasure" && input.outerSea.location === "guild" && ["catalog","enter","bid","pass","leave","wait","budget"].includes(c.action.kind);
   if(!localEquipment && conclaveActive(input) && ["outerSea","goldenCore","foundationJourney","road","mist","explore","expedition","recognition","secretPact","treasure","sectContest","beginChapter","next"].includes(c.type)) return input;
-  if(c.type === "outerSea") return runSea(input,c.action,c.id,workshopMonth);
+  if(c.type === "outerSea") {
+    const tick = c.action.kind === "guild" || c.action.kind === "guildReturn"
+      ? (s: State) => workshopMonth(s, "循商盟引航灯行舟") : workshopMonth;
+    return runSea(input, c.action, c.id, tick);
+  }
   if(input.outerSea.location === "ruins") return input;
   if(!localEquipment && !guildAuction && input.outerSea.location !== "home" && ["foundationJourney","road","mist","explore","expedition","recognition","secretPact","treasure","sectContest"].includes(c.type)) return input;
   if (c.type === "goldenCore") return runGolden(input,c.action,c.id,s=>workshopMonth(s,c.action.kind === "break" ? "闭关行功" : "凝丹筹备"));

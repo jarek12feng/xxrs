@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState } from '../src/core';
 import { combatArts, combatArtError, knownCombatArts, type ArtContext } from '../src/combat';
-import { applyCombatArt } from '../src/combat/arts';
+import { applyCombatArt, combatArtHint } from '../src/combat/arts';
 import { seaArts, seaExchange } from '../src/outer-sea/rules';
 
 const context: ArtContext = {main: null, mainActive: false, tools: ['tideBlade','tideSeal','spiritPearl'], previous:'guard', herbs:0, opponent:'array', tell:'guard'};
@@ -16,6 +16,8 @@ it('deployed artifacts grant their own arts without granting ordinary equipment 
 it('tide sword trades sheltered preparation for exposed power, seal restrains arrays, pearl reflects feints', () => {
   const guarded = applyCombatArt(context,'tideCut',40,20);
   const scouted = applyCombatArt({...context,previous:'discern'},'tideCut',40,20);
+  expect(combatArtHint("tideCut","guard")).toContain("水幕护身");
+  expect(combatArtHint("tideCut","discern")).toContain("收势露隙");
   expect(scouted.damage).toBeGreaterThan(guarded.damage);
   expect(scouted.incoming).toBeGreaterThan(guarded.incoming);
   expect(applyCombatArt(context,'sealAnchor',40,25).incoming).toBeLessThan(applyCombatArt({...context,opponent:'human'},'sealAnchor',40,25).incoming);

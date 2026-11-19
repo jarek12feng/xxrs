@@ -1,4 +1,4 @@
-import { startRealmBattle, activeCombatScale } from "../combat";
+import { startRealmBattle, activeCombatScale, tideCutForm } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { conclaveCalendar } from './calendar';
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
@@ -450,9 +450,10 @@ export function runConclave(
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     if(d.effort){d.effort.moves[a.move]++;d.effort.herbs+=turn.herbs;}
+    const swordForm = a.art === "tideCut" ? tideCutForm(d.effect) : "";
     d.effect = a.move;
     record(
-      `削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
+      `削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.note}`,
     );
     if (turn.outcome === "win") {
       if(d.effort && !d.tournament)c.victories.push({...structuredClone(d.effort),kind:d.kind,index:d.index,turns:d.turn});

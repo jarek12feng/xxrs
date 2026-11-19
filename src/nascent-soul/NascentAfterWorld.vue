@@ -192,14 +192,15 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
 }
 .ceremony-guest figcaption {
   position: absolute;
-  top: -28px;
-  left: 0;
-  right: 0;
+  top: 3%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
   font-size: 12px;
   white-space: nowrap;
   color: #f8e6bc;
   background: #182d25dc;
-  padding: 4px;
+  padding: 3px 8px;
 }
 .ceremony-runner {
   position: absolute;

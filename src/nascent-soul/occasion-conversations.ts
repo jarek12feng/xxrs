@@ -22,13 +22,17 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
     {id:'safe',label:'向旧友报平安',speech:'能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。'},
     {id:'road',label:'问起往后的路',speech:name==='苏婉宁'?'我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。':'远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。'},
   ];
+  if (name === '听松宗当值执事') return [
+    {id:'greeting',label:'托他捎句平安',speech:'来前山门的弟子们还在问你的消息。如今我亲眼见着了，回去一定把这句平安带到。'},
+    {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'药坪还照旧晒着药，轮值的小弟子已能自己辨出返潮的药叶。你若回山，来棚下坐坐。':'护路的灯昨夜刚换过灯芯，年轻弟子也开始自己领队了。你若回山，还能在院里碰见他们。'},
+  ];
   if (name === '澄渊宗轮值使者') return [
     {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日相贺，往后的事仍各凭本心商议。'},
     {id:'duty',label:'问起古渡护路的事',speech:'主潮横着截住航道，彼岸又有回流。测绘舟可以停在中段回水湾；先看清水势，再定护持之法。'},
   ];
   return [
     {id:'greeting',label:'回礼致谢',speech:'今日得见道友平安出关，便不虚此行。愿道友根基长固，道途渐宽。'},
-    {id:'duty',label:'问起古渡护路的事',speech:'潮隙之事还须到岸边亲看。道友愿意出手，自当先议清范围；不必在席间仓促应下。'},
+    {id:'duty',label:'问起古渡护路的事',speech:s.nascentSoul.office==='accepted'?'道友应下的是护路这一程。等到了岸上，先与管事看过水势，再定从哪一段送舟。':'我记得道友已经谢过这桩职事。日后若顺路去看潮，到古渡找管事借一张水图便是。'},
   ];
 }
 
@@ -37,5 +41,6 @@ export function ceremonyOpening(s: State, name: string, visitingCourt = false): 
   if (!ceremonyConversation(s, name, visitingCourt).length) return "";
   if (name === '衡璇院轮值使者') return '衡璇院遣我带来贺函。道友亲历三重天劫，今日得见平安出关，可喜可贺。';
   if (name === '澄渊宗轮值使者') return '澄渊宗的贺函在此。岸边还有些潮务，今日先向道友道贺，待礼毕再谈。';
+  if (name === '听松宗当值执事') return '门中托我来道一声贺。上山时带的茶还温着，你歇口气，听我说说近况。';
   return '你终于出关了。先坐下说话，路上的事不急这一刻。';
 }

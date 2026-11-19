@@ -266,6 +266,20 @@ describe("broken stele and ordinary foundation scenes", () => {
       expect(pactView(s).relationship).toBe("旧怨已了");
     },
   );
+  it("照玄留绳不能替代断碑驿药包，失招报价与实扣一致", () => {
+    let s = act(dispute("seize"), "notice");
+    s.secretPact.preparation = "anchor";
+    arrivePactSite(s, "brokenStele");
+    for (const prepared of [false, true]) {
+      const entry = prepared ? act(s, "preparePursuit") : s;
+      const duel = act(entry, "confront");
+      const damage = prepared ? 35 : 45;
+      expect(pactView(duel).next).toContain(`失误承伤 ${damage}`);
+      const missed = act(duel, "breakFlow");
+      expect(missed.secretPact.hazard!.hp).toBe(100 - damage);
+      expect(act(missed, "withdrawFlow").secretPact.last).toContain("退回院门");
+    }
+  });
   it("prepared showdown can fail and retry once to a durable ending without loot", () => {
     let s = act(dispute("seize"), "notice");
     s = act(s, "preparePursuit");

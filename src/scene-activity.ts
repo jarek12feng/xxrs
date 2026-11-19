@@ -47,12 +47,12 @@ export function sceneOwner(s: State): EncounterOwner | null {
   return null;
 }
 /** Places where a monthly activity must wait for an explicit player response. */
-export function activityInterruption(s: State): string {
+export function activityInterruption(s: State, options: { allowWhileMoored?: boolean } = {}): string {
   if (s.status !== "alive") return "此生已结束，可读取进度或回看履历";
   if (s.qiJourney.cultivation.work) return "先完成眼前行功、炼丹或师门事务，也可就眼前之事收手";
   if (s.pending || s.social.scene) return "先回应眼前的事件，再继续修行";
   if (combatOwner(s)) return "当前交锋尚未结束，请先了结此番交锋，或循现场退路撤离";
-  if (s.wayfaring.trip || s.wayfaring.passage)
+  if (s.wayfaring.trip || (s.wayfaring.passage && !options.allowWhileMoored))
     return "行程尚未结束，请继续行程，或循现场退路折返";
   if (
     qiNarrativeActive(s) || pactActivity(s.secretPact) || s.qiJourney.node ||

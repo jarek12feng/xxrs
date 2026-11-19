@@ -15,8 +15,9 @@ import { seaQuote } from "../src/outer-sea/rules";
 import { sceneOwner } from "../src/scene-activity";
 const start = goldenAuctionFixture();
 start.stones=60000;
+let nextActionId = 0;
 function act(s: State, i: Intent) {
-  const n = dispatch(s, { ...i, id: `gold-${s.seen.length}-${s.month}` });
+  const n = dispatch(s, { ...i, id: `gold-${++nextActionId}` });
   expect(validState(n)).toBe(true);
   return n;
 }
@@ -155,9 +156,20 @@ it("航程读档仅续行余月；候会提前公告不等于远程领取目录"
     type: "outerSea",
     action: { kind: "auctionNews" },
   });
-  s.wayfaring.passage = { route: "sea:guild", total: 2, remaining: 1 };
-  s.month++;
-  s.age++;
+  Object.assign(s.outerSea, {pact:"share", cleared:1, reward:"seal", seal:true});
+  s.outerSea.notice = s.month - 599;
+  s.outerSea.reminded = false;
+  s = act(s, { type: "outerSea", action: {kind: "guild"} });
+  expect(s.wayfaring.passage).toEqual({route:"sea:guild",total:2,remaining:1});
+  expect(s.outerSea.last).toContain("顾沧遥的会谷来信");
+  const letter = s.correspondence.letters.find(l => l.id.startsWith("conclave:due:"))!;
+  const stopped = s;
+  s = act(s, { type:"correspondence", action:{kind:"read", letter:letter.id} });
+  s = act(s, { type:"correspondence", action:{kind:"follow", letter:letter.id} });
+  expect(s.correspondence.letters.find(l => l.id === letter.id)).toMatchObject({read:true, followed:true});
+  expect([s.month,s.stones,s.herbs,s.wayfaring.passage]).toEqual([stopped.month,stopped.stones,stopped.herbs,stopped.wayfaring.passage]);
+  expect(act(s,{type:"correspondence",action:{kind:"supplyFriend"}})).toBe(s);
+  expect(s.log.some(entry => entry.text.includes("循商盟引航灯行舟耗时一月"))).toBe(true);
   expect(validState(s)).toBe(true);
   s = migrateSave(s);
   const m = s.month;

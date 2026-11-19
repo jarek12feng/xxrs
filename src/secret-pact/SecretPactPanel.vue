@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { actorAppearance, heroArt } from "../presentation/art";
+import { opponentFlip } from "../scene2d/combat/facing";
 import TravelMap from "../wayfaring/TravelMap.vue";
 import { pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -33,15 +35,18 @@ watch(
   },
 );
 const inside = computed(() => props.game.secretPact.site === "zhaoxuan");
+const atInn = computed(() => props.game.secretPact.site === "brokenStele");
+const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), props.game.secretPact.hazard ? "guard" : "idle", 1));
+const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixes/duty-envoy.webp" : "/art/secret-pact/he-chong-combat.webp");
 const hotspots = computed(() => [
-  { id: "terms", label: inside.value ? "封简石台" : "照玄来信", x: 47, y: 50 },
-  { id: "preparation", label: "阵图与退路", x: 25, y: 70 },
-  { id: "leave", label: "府门与归路", x: 78, y: 62 },
+  { id: "terms", label: atInn.value ? "院中旧约" : inside.value ? "封简石台" : "照玄来信", x: 47, y: 50 },
+  { id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 },
+  { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", x: 78, y: 62 },
 ]);
 const actionObject = (action: string) =>
   ["leave", "decline"].includes(action)
     ? "leave"
-    : ["enterAnchor", "enterLight"].includes(action)
+    : ["enterAnchor", "enterLight"].includes(action) || (atInn.value && action === "preparePursuit")
       ? "preparation"
       : "terms";
 const shownActions = computed(() =>
@@ -82,12 +87,16 @@ const shownActions = computed(() =>
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
-      :hotspots="hotspots"
+      :hotspots="atInn && game.secretPact.hazard ? [] : hotspots"
       :active="active"
       :battle="!!game.secretPact.hazard"
       @select="active = $event"
       @close="active = ''"
     >
+      <template v-if="atInn" #world>
+        <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
+        <img v-if="!game.secretPact.settled" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+      </template>
       <template #notes
         ><p>{{ view.next }}</p>
         <p v-if="receipt">{{ receipt }}</p></template
@@ -132,8 +141,9 @@ const shownActions = computed(() =>
           已得照玄护脉法：筑基交锋中，{{ view.manualEffect }}
         </p>
       </template>
+      <p v-if="atInn && active === 'preparation'">{{ game.secretPact.settled ? '旧约已了，院中不再比剑。' : game.secretPact.pursuitPrepared ? '应战药包已备，失招时少受10点冲击。' : '院中比剑，可先花两株灵草备药，失招承伤由45降到35。' }}</p>
       <template
-        v-if="active === 'preparation' || (active === 'terms' && view.fight)"
+        v-else-if="active === 'preparation' || (active === 'terms' && view.fight)"
       >
         <section class="pact-readiness">
           <h3>争宝与退路</h3>
@@ -163,7 +173,7 @@ const shownActions = computed(() =>
           }}</small>
         </button>
         <button
-          v-if="game.secretPact.pursuit === 'notified'"
+          v-if="!atInn && game.secretPact.pursuit === 'notified'"
           :disabled="busy || !!pactDestinationError(game, 'brokenStele')"
           @click="mapDestination = 'stele'"
         >
@@ -212,6 +222,10 @@ const shownActions = computed(() =>
   </section>
 </template>
 <style scoped>
+.yard-actor { position:absolute; bottom:21%; height:39%; width:18%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 5px 3px #30271e66); }
+.yard-hero { left:7%; }
+.yard-opponent { left:27%; }
+
 .chamber {
   width: 100%;
   max-height: 260px;

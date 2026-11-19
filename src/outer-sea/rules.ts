@@ -273,9 +273,12 @@ export function runSea(
     );
     s = result.state;
     if (result.stopped) {
-      record(
-        `航程暂止，尚余 ${s.wayfaring.passage!.remaining} 月；处理眼前消息后继续，不重复扣除已耗年月。行装尚未扣除。`,
-      );
+      const left = s.wayfaring.passage!.remaining;
+      const reason = s.outerSea.reminded && !input.outerSea.reminded
+        ? "顾沧遥的会谷来信送到了船上。船家系舟，等你定夺。"
+        : "船家暂且系舟，等你处理眼前的消息。";
+      record(reason + (left ? `再行${left}月便可抵达。` : "渡头已在眼前，解缆即可靠岸。") +
+        (quote.stones || quote.herbs ? "行装仍在囊中。" : ""));
       return finish();
     }
   } else {

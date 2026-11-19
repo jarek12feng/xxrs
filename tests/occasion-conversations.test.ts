@@ -44,3 +44,14 @@ it('礼庭开场与回礼不同，两宗使者各有自己的护路回应',()=>{
  expect(ceremonyOpening(s,'未到场者')).toBe('');
  expect(JSON.stringify(s)).toBe(saved);
 });
+
+it('听松执事带回各院近况，衡璇使者记得席间已答复的职责',()=>{
+ const s=base();s.realm=3;s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';
+ s.nascentSoul.guests=['听松宗当值执事','衡璇院轮值使者'];
+ const guest='听松宗当值执事';
+ expect(ceremonyOpening(s,guest)).toContain('门中');
+ s.journey.branch='dan';expect(ceremonyConversation(s,guest)[1]!.speech).toContain('药坪');
+ s.journey.branch='jian';expect(ceremonyConversation(s,guest)[1]!.speech).toContain('护路的灯');
+ s.nascentSoul.office='accepted';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('应下');
+ s.nascentSoul.office='declined';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('谢过');
+});

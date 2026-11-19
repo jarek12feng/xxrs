@@ -46,6 +46,8 @@ const scenery = computed(() => travelScenery({context:{gender:props.game.social.
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
+const seaReport = computed(() => !props.arrived && props.route.domain === "sea" && props.game.wayfaring.passage
+  ? props.game.outerSea.last : "");
 const progress = computed(() =>
   props.arrived
     ? props.route.startProgress
@@ -112,7 +114,8 @@ function pause() {
         />
       </RouteCanvas>
       <aside>
-<AuctionTiming v-if="!arrived" :game="game" :months="remaining" />
+        <p v-if="seaReport" class="passage-report" role="status">{{ seaReport }}</p>
+        <AuctionTiming v-if="!arrived" :game="game" :months="remaining" />
         <AuctionDestination v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
         <p class="route-line">{{ route.path.map(name).join(" → ") }}</p>
         <p>
@@ -141,7 +144,7 @@ function pause() {
               formatLifeMonths(Math.max(0, game.limit - game.age - remaining))
             }}
           </p>
-          <p>{{ route.note }}</p>
+          <p v-if="!seaReport">{{ route.note }}</p>
           <p
             v-if="
               route.domain === 'sea' &&
@@ -156,7 +159,7 @@ function pause() {
           <p v-if="route.error" role="status">{{ route.error }}</p>
 
           <button
-            v-if="game.wayfaring.passage || game.wayfaring.trip"
+            v-if="!seaReport && (game.wayfaring.passage || game.wayfaring.trip)"
             :disabled="busy || !!game.pending || game.status !== 'alive'"
             @click="emit('cancel')"
           >
@@ -183,6 +186,7 @@ function pause() {
           {{ remaining ? formatLifeMonths(remaining) : "不另扣年月"
           }}<small v-if="route.error"> · {{ route.error }}</small></span
         >
+        <button v-if="seaReport" :disabled="busy || !!game.pending || game.status !== 'alive'" @click="emit('cancel')">放弃此行 · 已耗年月不退</button>
         <button
           class="depart"
           :disabled="busy || !!route.error"
@@ -258,8 +262,10 @@ button:focus-visible {
   outline: 3px solid #f2d794;
   outline-offset: 3px;
 }
+.passage-report { border-left: 2px solid #bc995f; padding-left: 10px; color: #f3dba7; }
 .travel-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;

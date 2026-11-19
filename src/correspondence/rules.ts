@@ -119,7 +119,7 @@ export function messageStatus(s: State, l: Letter): string {
         : "已答应";
 }
 export function correspondenceQuote(s: State, a: CorrespondenceAction): string {
-  const error = activityInterruption(s);
+  const error = activityInterruption(s, { allowWhileMoored: a.kind === "read" || a.kind === "follow" });
   if (error) return error;
   if (
     s.ascension ||

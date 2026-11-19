@@ -142,5 +142,5 @@ export function gameArtError(context: ArtContext | null, move: Move, art?: Comba
   return combatArtError(context, art) || (combatArts[art].move !== move ? '招式与运功方式不符' : '');
 }
 export function gameArts(context: ArtContext | null) {
-  return context ? knownCombatArts(context).map(id=>({id,...combatArts[id],hint:combatArtHint(id),error:combatArtError(context,id)})) : [];
+  return context ? knownCombatArts(context).map(id=>({id,...combatArts[id],hint:combatArtHint(id,context.previous),error:combatArtError(context,id)})) : [];
 }
