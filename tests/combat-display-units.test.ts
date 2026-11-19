@@ -1,3 +1,7 @@
+import { techniqueHint } from "../src/techniques/catalog";
+import { turnPreview } from "../src/social";
+import { dispatch } from "../src/core";
+import { readiness } from "../src/combat/game";
 import { expect, it } from "vitest";
 import foundationSave from "../docs/playtest-20261113/normal-save-month199.json";
 import goldenSave from "../docs/tideblade-continuation-20261113/normal-save-month2976.json";
@@ -5,6 +9,7 @@ import { migrateSave } from "../src/core";
 import { combatText } from "../src/combat/format";
 import { combatStyle } from "../src/combat/style";
 import { combatUnit } from "../src/combat/scale";
+import { practiceComparison } from "../src/scene2d/practice-comparison";
 import { moveHint } from "../src/expedition/combat";
 import { snowFieldNotes } from "../src/foundation-journey/snow-encounter";
 import {
@@ -138,4 +143,50 @@ it("thunder preparation quotes the equipment terms shown in the tribulation", as
   expect(html).toContain("额外伤害1000、承伤增加200");
   expect(html).toContain("削雷再增3000");
   expect(html).toContain("额外减伤300");
+});
+
+it.each([[foundation, 70], [golden, 700]] as const)("quotes the equipped spring healing cap and herb cost", (save, cap) => {
+  const s = save();
+  s.journey.main = "spring";
+  s.herbs = 2;
+  expect(practiceComparison(s, "guard").actual).toMatchObject({ healing: cap, herbs: 1 });
+  for (const hint of [combatStyle(s).description, moveHint(s, "guard")]) {
+    expect(hint).toContain(`恢复最多 ${cap} 气势`);
+    expect(hint).toContain("灵草 1");
+  }
+});
+
+it("quotes only combat terms in the technique catalog and uses actual ward armor", () => {
+  const s = golden();
+  expect(techniqueHint(s, "spring")).toContain("灵草 1 恢复最多 700 气势");
+  expect(techniqueHint(s, "blade")).toContain("额外 +4 修为；回合交锋反击伤害 +800");
+  expect(techniqueHint(s, "guard")).toContain("护体 +200，每阶研修再 +100");
+  expect(techniqueHint(s, "lantern")).toContain("雾海识阵把握 +8，每阶研修再 +2");
+  expect(techniqueHint(s, "lantern")).toContain("辨影伤害 +300");
+  s.outerSea.method = "none";
+  s.conclave.method = "none";
+  const armor = readiness(s).armor;
+  s.outerSea.method = "clear";
+  expect(readiness(s).armor - armor).toBe(400);
+  expect(combatStyle(s).description).toContain("护体 +400");
+  s.conclave.method = "still";
+  expect(readiness(s).armor - armor).toBe(600);
+  expect(combatStyle(s).description).toContain("护体 +600");
+});
+
+it("settles the trial board's fixed spring cap and free herb-support recovery in Golden Core", () => {
+  const s = golden();
+  s.journey.main = "spring";
+  s.journey.support = null;
+  s.herbs = 3;
+  s.social.arena.duel = { opponent: 1, turn: 0, hp: 20, maxHp: 40, enemyHp: 30, log: [] };
+  const guard = {type: "arenaTurn", stance: "endure", id: "fixed-unit-guard"} as const;
+  expect(turnPreview(s, "endure")).toMatchObject({ heal: 6, herbs: 1 });
+  const after = dispatch(s, guard);
+  expect(after.social.arena.duel?.log.at(-1)).toContain("调息 +6、灵草 −1");
+  expect(after.herbs).toBe(2);
+  s.journey.support = "herb";
+  expect(turnPreview(s, "endure")).toMatchObject({ heal: 7, herbs: 1 });
+  s.herbs = 0;
+  expect(turnPreview(s, "endure")).toMatchObject({ heal: 1, herbs: 0 });
 });

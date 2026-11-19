@@ -1,6 +1,6 @@
 import type { CombatArt } from "../combat";
-import { combatText } from "../combat/index";
-import { activeCombatScale } from "../combat/index";
+import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
+import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
@@ -30,7 +30,7 @@ export function moveHint(s: State, move: Move) {
       `伤敌 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 耗草 ${p.herbs} 回 ${p.healing}` : ""}；` +
       (s.expedition.cleared === 2
         ? move === "guard"
-          ? "蓄势，下合反击 +10"
+          ? `蓄势，下合反击 +${effects.array.counter * (s.expedition.duel.combatScale ?? 1)}`
           : move === "discern"
             ? "探阵，下合增伤减伤"
             : "立即抢攻"
@@ -38,32 +38,19 @@ export function moveHint(s: State, move: Move) {
     );
   }
   const unit = activeCombatScale(s);
-  if (
-    s.conclave?.method !== "still" &&
-    s.outerSea?.method !== "clear" &&
-    s.journey.main === "blade" &&
-    move === "strike"
-  )
-    return combatText("抢攻：伤害 +8；未击倒时承伤 +2", unit);
-  if (
-    s.conclave?.method !== "still" &&
-    s.outerSea?.method !== "clear" &&
-    s.journey.main === "spring" &&
-    move === "guard"
-  )
-    return s.herbs > 0
-      ? combatText("回春：收势伤害 −2；存活时耗灵草 1、恢复最多 7 气势", unit)
+  const { main, mainActive } = techniqueCombatProfile(s);
+  if (!mainActive) return "";
+  if (main === "blade" && move === "strike")
+    return combatText(`抢攻：伤害 +${effects.blade.damage}；未击倒时承伤 +${effects.blade.incoming}`, unit);
+  if (main === "spring" && move === "guard")
+    return s.herbs >= effects.spring.herbs
+      ? combatText(`回春：收势伤害 −${effects.spring.damagePenalty}；受击存活时耗灵草 ${effects.spring.herbs}、恢复最多 ${effects.spring.healing * unit} 气势`, unit)
       : "灵草不足，本次使用普通守势，不扣材料";
-  if (
-    s.conclave?.method !== "still" &&
-    s.outerSea?.method !== "clear" &&
-    s.journey.main === "breath" &&
-    move === "discern"
-  )
+  if (main === "breath" && move === "discern")
     return combatText(
       s.expedition.cleared === 2
-        ? "破核：伤害 +7，承伤 −2"
-        : "辨影：伤害 +2，承伤 −2",
+        ? `破核：伤害 +${effects.breath.arrayDamage}，承伤 −${effects.breath.protection}`
+        : `辨影：伤害 +${effects.breath.damage}，承伤 −${effects.breath.protection}`,
       unit,
     );
   return "";

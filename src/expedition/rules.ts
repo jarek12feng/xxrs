@@ -125,10 +125,12 @@ export function runExpedition(
     s.herbs = turn.remainingHerbs;
     q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
     q.last = `第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
-    if (turn.outcome === "win") complete(s);
-    else {
+    if (turn.outcome === "win") {
+      complete(s);
+      if (herbs) q.last += `本合消耗灵草 ${herbs}。`;
+    } else {
       q.last += `自身气势 −${incoming}。`;
-      if (healing) q.last += `消耗灵草 ${herbs}，恢复气势 ${healing}。`;
+      if (herbs) q.last += `消耗灵草 ${herbs}${healing ? `，恢复气势 ${healing}` : ""}。`;
       if (turn.outcome === "loss") {
         q.duel = null;
         q.effect = "loss";

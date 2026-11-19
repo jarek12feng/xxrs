@@ -68,6 +68,7 @@ describe('序章与炼气共享战斗',()=>{
     const a=arenaArts(s).find(a=>a.id==='springBind')!;expect(a.error).toBe('');
     const p=turnPreview(s,artStance(combatArts[a.id].move),a.id)!;expect(p.herbs).toBe(1);
     s=send(s,{type:'arenaTurn',stance:'endure',art:a.id});expect(s.herbs).toBe(3);expect(s.social.arena.duel?.previous).toBe('guard');
+    expect(s.social.arena.duel?.log.at(-1)).toContain('灵草 −1');
   });
   it('药窟沿真实前置进入，主动命令结算后可以撤回',()=>{
     const s=caveBattleCheckpoint();expect(validState(s)).toBe(true);

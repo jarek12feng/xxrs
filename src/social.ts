@@ -601,7 +601,7 @@ export function dispatchSocial(
       s.seed = result.seed;
       if (settleResources(s, {herbs:result.herbs}).error) return input;
       d.log.push(
-        `${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && incoming === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${damage}，自身气势 −${incoming}${healing ? `，调息 +${healing}${p.herbs ? "、灵草 −1" : ""}` : ""}。`,
+        `${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && incoming === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${damage}，自身气势 −${incoming}${healing ? `，调息 +${healing}` : ""}${p.herbs ? `、灵草 −${p.herbs}` : ""}。`,
       );
       if (result.outcome !== "ongoing" && !finishDuel(s, result.outcome === "win")) return input;
       return accept();

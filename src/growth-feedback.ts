@@ -1,3 +1,4 @@
+import { techniqueHint } from "./techniques/catalog";
 import { monthlyGatherIncome } from './preparation-rates';
 import { breakthroughDetails, relics, techniques, type State } from "./world";
 import { cultivationMonth, cultivationMonthlyGain } from "./progression";
@@ -65,11 +66,11 @@ export function growthComparison(before: State, after: State, options: { breakth
   if (before.journey.support !== after.journey.support) {
     if (before.journey.support)
       lines.push(
-        `卸下${techniques[before.journey.support].name}：不再享有${techniques[before.journey.support].hint}`,
+        `卸下${techniques[before.journey.support].name}：不再享有${techniqueHint(before, before.journey.support)}`,
       );
     if (after.journey.support)
       lines.push(
-        `装配${techniques[after.journey.support].name}：${techniques[after.journey.support].hint}`,
+        `装配${techniques[after.journey.support].name}：${techniqueHint(after, after.journey.support)}`,
       );
   }
   if (before.journey.equipped !== after.journey.equipped) {

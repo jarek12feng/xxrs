@@ -1,3 +1,4 @@
+import { tacticalEffects as effects } from "../combat";
 import { settleResources } from "../economy";
 import { techniques, techniqueIds, type Technique } from "./catalog";
 export { techniques, techniqueIds, type Technique } from "./catalog";
@@ -164,11 +165,11 @@ export function techniquePower(s: TechniqueEffectsContext) {
         ? 3
         : 0),
     armor:
-      (s.journey?.support === "guard" ? 2 : 0) +
+      (s.journey?.support === "guard" ? effects.support.guard : 0) +
       supportTraining(s) +
-      (s.conclave?.method === "still" ? 6 : 0) +
+      (s.conclave?.method === "still" ? effects.ward.still : 0) +
       (s.conclave?.method !== "still" && s.outerSea?.method === "clear"
-        ? 4
+        ? effects.ward.clear
         : 0),
   };
 }

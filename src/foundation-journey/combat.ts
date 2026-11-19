@@ -120,6 +120,6 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt) {
     rules: "prepared",
     pressure: preparation,
     adjustments,
-    arrayDiscernBonus: d.ruleset === 2 ? 5 : 7,
+    arrayDiscernBonus: d.ruleset === 2 ? 5 : undefined,
   });
 }
