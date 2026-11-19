@@ -101,6 +101,7 @@ const ritualText = {
     :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
+    :data-multi-month-retreat="receipt.retreat && receipt.retreat.months > 1 && !receipt.ritual ? true : undefined"
     :data-process="receipt.process?.kind"
     :data-phase="phase"
     :style="{ '--process-duration': duration + 'ms' }"
@@ -532,6 +533,10 @@ const ritualText = {
   z-index: 45;
   pointer-events: none;
 }
+@media (min-width: 601px) {
+  .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
+}
+.receipt-dock [data-multi-month-retreat] .receipt-brief { display: none; }
 .receipt-dock .action-feedback {
   pointer-events: auto;
   max-height: 40dvh;
@@ -670,6 +675,12 @@ const ritualText = {
   .receipt-dock .receipt-time,
   .receipt-dock .discovery-chips {
     display: none;
+  }
+  .receipt-dock .action-feedback[data-multi-month-retreat] .receipt-time {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
   }
   .receipt-dock .receipt-changes {
     grid-row: 2;

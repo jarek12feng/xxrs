@@ -208,6 +208,7 @@ const practicePlayback=useActorPlayback<Activity>();
 const practice=practicePlayback.frame;
 const practiceSerial = ref(0);
 let receiptTimer: ReturnType<typeof setTimeout> | undefined;
+let hasShownRetreat = false;
 let actionOrigin: HTMLElement | null = null;
 async function closeReceipt() {
   combatFeedback.value = null;
@@ -400,6 +401,7 @@ function openPanel(id: string) {
   dialog.value = id;
 }
 function resetJourneyView() {
+  hasShownRetreat = false;
   practiceResult.value=null;
   stopBreakthroughScore();
   automaticRetreat.value = null;
@@ -680,9 +682,15 @@ async function executeAct(intent: Intent) {
     receipt.value = scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
+    const multiMonthPractice = intent.type === "advance" && (receipt.value?.retreat?.months ?? 0) > 1;
+    // Keep the first retreat in full, and keep results visible when a panel covers the dock.
+    const expandRetreat = multiMonthPractice &&
+      (!hasShownRetreat || !!dialog.value || !!receipt.value?.unlocks?.length);
     receiptExpanded.value =
-      (!!receipt.value?.ritual || !!receipt.value?.spotlight) && (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
+      (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
+      (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
     if (receiptExpanded.value) {
+      if (multiMonthPractice && !receipt.value?.advancement && !receipt.value?.milestone) hasShownRetreat = true;
       ui.running = false;
       dialog.value = "";
     }

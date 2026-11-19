@@ -1,6 +1,7 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
-import { dispatch, migrateSave } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
+import { dispatch, migrateSave, actionError } from "../src/core";
 import {
   retreatDurations,
   retreatPlan,
@@ -53,11 +54,10 @@ it("shortens to the earned cap and reports actual exit age without spending the 
   const p = retreatPlan(s, "long");
   expect(p.target).toBe(199);
   expect(p.batchMonths).toBeLessThan(p.duration);
-  const n = dispatch(s, {
-    id: "retreat",
-    type: "advance",
-    activity: "cultivate",
-    months: p.batchMonths,
+  const intent = { id: "retreat", type: "advance", activity: "cultivate", months: p.batchMonths } as const;
+  const n = dispatch(s, intent);
+  expect(actionReceipt(s, n, intent)).toMatchObject({
+    spotlight: true, months: p.batchMonths, next: actionError(n, "cultivate"),
   });
   expect(n.foundationJourney.cultivation).toBe(199);
   expect(n.age).toBe(p.exitAge);
