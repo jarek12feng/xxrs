@@ -82,12 +82,18 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
 </style>
 
 <style scoped>
-.qi-field[data-trial-opponent="spring-python"] { --spring-bank-bottom: max(36%, 324px); }
-.spring-roots{position:absolute;left:52%;bottom:var(--spring-bank-bottom);width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
+@media (min-width: 901px) {
+  .qi-field[data-trial-opponent="spring-python"] :deep(.combat-player) {
+    bottom: var(--spring-bank-bottom);
+    height: 34%;
+    left: 25%;
+  }
+}
+.spring-roots{position:absolute;left:52%;bottom:var(--spring-bank-bottom, max(36%, 324px));width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
 /* Set the coil into the shallows; leave room below the tail for field commands. */
 .qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy) {
   right: 20%;
-  bottom: var(--spring-bank-bottom);
+  bottom: var(--spring-bank-bottom, max(36%, 324px));
   height: 24%;
   width: 19%;
   filter: drop-shadow(1px 3px 2px #16282180);
