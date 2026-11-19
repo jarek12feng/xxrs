@@ -151,3 +151,22 @@ it.each(["market", "foundation"] as const)(
     }
   },
 );
+
+it("错过入场时限后不再展示此前离场筹资的提示", async () => {
+  const s = dispatch(auctionFixture(), { type: "treasure", action: { kind: "catalog", venue: "market" }, id: "catalog" });
+  s.month = s.treasures.auction!.closes;
+  s.age = 192 + s.month;
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(AuctionScene, { venue: "market", game: s, busy: false }) });
+  app.mount(host);
+  try {
+    for (const id of ["rostrum", "exit"]) {
+      host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+      await nextTick();
+      expect(host.textContent).not.toContain("离开筹资");
+      expect(host.textContent).toContain("下届");
+    }
+  } finally {
+    app.unmount();
+  }
+});

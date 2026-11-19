@@ -105,7 +105,7 @@ function act(action: ItemGrowthAction) {
             {
               id: 'ore',
               label: `沉纹器髓 · 余${2 - p.collected}块`,
-              x: 72,
+              x: 49,
               y: 69,
             },
             { id: 'exit', label: '返回无名渡', x: 21, y: 70 },

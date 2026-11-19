@@ -20,6 +20,6 @@ const view = computed(() => riteView(props.duel));
   </section>
 </template>
 <style scoped>
-.rite{position:absolute;right:3%;top:5%;bottom:7%;width:min(54%,680px);overflow:auto;box-sizing:border-box;padding:20px 24px;background:#142726f5;border:1px solid #b6a974;color:#eee3c8;box-shadow:0 12px 40px #0007}
+.rite{pointer-events:auto;position:absolute;right:3%;top:5%;bottom:7%;width:min(54%,680px);overflow:auto;box-sizing:border-box;padding:20px 24px;background:#142726f5;border:1px solid #b6a974;color:#eee3c8;box-shadow:0 12px 40px #0007}
 .rite header{position:static;display:flex;justify-content:flex-start;align-items:center;gap:16px}h2{font-size:1.2rem;margin:0}.nodes{display:flex;gap:10px;margin:12px 0}.nodes span{flex:1;text-align:center;padding:8px;border:1px solid #746e55}.nodes .done{background:#497466}.nodes .current{border-color:#e9d58d;color:#e9d58d}.tell{border-left:2px solid #c5b27e;padding-left:12px}.receipt{font-size:.9rem;color:#c5c9b8}.actions{display:flex;gap:8px;flex-wrap:wrap}button{min-height:42px;padding:8px 12px;background:#28453f;color:#f4e9cb;border:1px solid #b6a974;cursor:pointer}button:disabled{opacity:.5}button:focus-visible{outline:2px solid #f0d78b;outline-offset:2px}.retreat{margin:12px 0}p{line-height:1.65}summary{cursor:pointer}@media(max-width:700px){.rite{width:90%;right:5%;padding:14px}}
 </style>

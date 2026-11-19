@@ -41,6 +41,7 @@ export interface ActionReceipt {
   completion?: TaskCompletion;
   sceneLocal?: boolean;
   marketBoard?: boolean;
+  storageWork?: boolean;
   valleyHarvest?: 'lure' | 'steady' | 'repel';
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
@@ -435,6 +436,7 @@ function baseActionReceipt(
           : "world"
         : undefined,
     sceneLocal: localLedger,
+    storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
     spotlight:
       chapterComplete ||
       completedPreparation ||

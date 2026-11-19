@@ -252,6 +252,7 @@ const hotspots = computed(() => [
         <p v-else-if="auction?.closed">
           {{ wonLots.length ? "本届已散场，已得拍品保留。" : "本届已散场，三拍均未付款。" }}下一届按会期开放。
         </p>
+        <p v-else-if="auction && game.month >= auction.closes">这份目录已过入场时限，可向管事打听下届会期。</p>
         <p v-else>开场前可离开筹资。再次来访，本届目录不变。</p>
         <button
           v-if="auction && !auction.closed && selected"
@@ -265,7 +266,7 @@ const hotspots = computed(() => [
           {{ live ? "暂离席位" : "返回当地场景" }}
         </button>
       </template>
-      <p v-if="active && selected && !(active === 'rostrum' && auction?.entered)" class="auction-receipt" role="status">
+      <p v-if="active && selected && auction && (auction.entered || game.month < auction.closes) && !(active === 'rostrum' && auction?.entered)" class="auction-receipt" role="status">
         {{ game.treasures.last }}
       </p>
     </NarrativeStage>

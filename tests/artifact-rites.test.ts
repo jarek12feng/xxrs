@@ -42,7 +42,7 @@ it.each(['tideSeal','spiritPearl'] as const)('%s布阵后须亲手完成，逐�
     s=next;
   }
   expect(s.month).toBe(start.month);expect(s.stones).toBe(start.stones);expect(s.herbs).toBe(start.herbs);
-  expect(s.itemGrowth.golden.duel).toBeNull(); expect(s.itemGrowth.golden[key]).toBe(true);
+  expect(s.itemGrowth.golden.duel).toBeNull(); expect(s.itemGrowth.golden[key]).toBe(true);expect(s.itemGrowth.golden.last).toContain("承伤−300");
   expect(artifactQuote(s,{kind:'cultivate',artifact}).error).not.toBe('');
 });
 it('强压也是可行解；失手、撤回、旧宝保留和重试',()=>{
@@ -55,6 +55,8 @@ it('强压也是可行解；失手、撤回、旧宝保留和重试',()=>{
   s=act(s,{kind:'cultivate',artifact:'spiritPearl'});
   const resources=[s.stones,s.herbs,s.month];
   s=act(s,{kind:'withdraw'});
+  expect(s.itemGrowth.golden.last).toContain('定神珠');
+  expect(s.itemGrowth.golden.last).not.toContain('剑胚');
   expect(s.injury).toBe(1);expect(s.itemGrowth.golden.duel).toBeNull();expect([s.stones,s.herbs,s.month]).toEqual(resources);
 });
 it('回声可先截外声，但最后不能斩自己的神念；零心力不能强行过关',()=>{

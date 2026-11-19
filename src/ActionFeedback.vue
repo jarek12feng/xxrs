@@ -113,6 +113,7 @@ const ritualText = {
     :data-ritual="receipt.ritual"
     :data-multi-month-retreat="receipt.retreat && receipt.retreat.months > 1 && !receipt.ritual ? true : undefined"
     :data-process="receipt.process?.kind"
+    :data-storage-work="receipt.storageWork || undefined"
     :data-phase="phase"
     :style="{ '--process-duration': duration + 'ms' }"
     :role="expanded ? 'dialog' : 'status'"
@@ -545,20 +546,21 @@ const ritualText = {
   pointer-events: none;
 }
 @media (min-width: 601px) and (max-width: 900px) {
-  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock {
+  body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock {
     top: 52px;
     left: 12px;
     bottom: auto;
     width: min(340px, 50vw);
   }
-  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
+  body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
 }
 @media (min-width: 601px) {
+  .receipt-dock:has([data-storage-work]) { bottom: 72px; }
   body:has(.after-world.voyage) .receipt-dock,
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
 }
 @media (min-width: 901px) {
-  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
+  body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
   body:has(.after-world.voyage) .receipt-dock {
     left: 50%;
     top: 4px;

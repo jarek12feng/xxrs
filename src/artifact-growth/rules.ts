@@ -1,5 +1,5 @@
 import { startRealmBattle } from "../combat";
-import { combatText } from "../combat/index";
+import { combatText, combatUnit } from "../combat/index";
 import { formatStones } from "../economy";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
@@ -220,8 +220,15 @@ export function runArtifactGrowth(
         );
         break;
       case "withdraw":
+        if (isArtifactRite(p.duel)) {
+          const artifact = p.duel.kind === "seal" ? "镇潮印" : "定神珠";
+          record(`你收功退回药船。${artifact}仍如布阵前一样，已有温养保留。未添伤势，已用的灵石与灵草不退。`);
+        } else {
+          record(p.duel?.kind === "claim"
+            ? "你退回药船。剑胚仍在旧器室。未添伤势，已用准备不退。"
+            : "你收剑退回药船。已温养的潮纹剑仍在，未添伤势，已用准备不退。");
+        }
         p.duel = null;
-        record("你退回药船。未添伤势，已用准备不退，剑胚与旧宝保留。");
         break;
       case "attune":
         p.blade = "attuned";
@@ -247,7 +254,7 @@ export function runArtifactGrowth(
           } else if (result.outcome === "win") {
             p.duel = null;
             p[kind] = true;
-            record(kind === "seal" ? "三处镇点相继归稳，你亲手将内府潮图融入镇潮印。出战后，正确守势额外减伤3；阵图不能替你承下所有劫雷。" : "三重回声渐次散去，你将归潮深层拓本炼入定神珠。出战后，正确辨影额外减伤3；临雷仍须亲自辨势。");
+            record(combatText(kind === "seal" ? "三处镇点相继归稳，你亲手将内府潮图融入镇潮印。出战后，正确守势承伤−3；阵图不能替你承下所有劫雷。" : "三重回声渐次散去，你将归潮深层拓本炼入定神珠。出战后，正确辨影承伤−3；临雷仍须亲自辨势。", combatUnit(s.realm)));
           }
           break;
         }
