@@ -992,7 +992,7 @@
  .story-exploring:not(.scene-first) .narrative-stage { border:0; border-radius:0; }
  .story-exploring:not(.scene-first) .narrative-heading { top:210px; }
  .story-exploring:not(.scene-first) .narrative-goal { top:110px; }
- .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage) .narrative-inspector:not(.speech-bubble) { top:220px; bottom:88px; }
+ .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) .narrative-inspector:not(.speech-bubble) { top:220px; bottom:88px; }
  .story-exploring:not(.scene-first) .narrative-stage.compact-inspector:not(.practice-stage) .narrative-inspector:not(.speech-bubble):not(.conversation-actions):not(.battle-inspector) { top:110px; }
  .story-exploring:not(.scene-first) .narrative-hint { bottom:90px; }
 }

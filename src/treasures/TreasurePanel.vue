@@ -3,6 +3,7 @@ import { activeCombatScale } from "../combat";
 import { formatStones } from "../economy";
 import {
   auxiliaryRefinement,
+  auxiliaryTurnDescription,
   equipmentCategoryLabel,
   equipmentControl,
   controlCosts,
@@ -131,7 +132,9 @@ function act(action: TreasureAction) {
           }}
         </p>
         <div>
-          <p>{{ treasures[id].hint }} 占用容量 {{ controlCosts[id] }}。</p>
+          <p>{{ auxiliaryTurnDescription(id, game.treasures.owned[id] || 1, unit) }}。占用容量 {{ controlCosts[id] }}。</p>
+          <p v-if="game.realm === 1 && id === 'bell'">守势后正确换招可再减承伤，连守不触发。</p>
+          <p v-if="game.realm === 1 && id === 'mirror'">守势或反击后正确辨影可再增伤，连续辨影不触发。</p>
           <p v-if="game.treasures.owned[id]" class="refinement-effect">
             {{ game.treasures.owned[id] === 2 ? "精炼所得" : "精炼可得" }} · {{ auxiliaryRefinement(id, unit) }}
           </p>

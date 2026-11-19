@@ -91,6 +91,18 @@ it("describes every real pattern step, retains opening guidance, and leaves comb
   expect(foundationMoveSetup(s, "guard")).toContain("减伤 4，");
 });
 
+it("已备取药但水渠未通时，现场保留能查旧账、看水闸的阙明棠", () => {
+  const s = journeyCheckpoint("male", true);
+  const q = s.foundationJourney;
+  q.location = "estate";
+  q.growth.routes.estate.prepared = true;
+  q.growth.routes.estate.choice = "swift";
+  q.won = q.won.filter(id => id !== "estate" && id !== "salamander");
+  expect(journeyPresentation(s).speaker).toBe("阙明棠");
+  q.won.push("estate");
+  expect(journeyPresentation(s).speaker).toBe("岑霁");
+});
+
 it("药心战后与炼化后不再把已得主材描述为仍被妖兽把守", () => {
   const s = journeyCheckpoint("male", true);
   s.foundationJourney.location = "estate";

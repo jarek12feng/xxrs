@@ -269,7 +269,7 @@ const sceneImage = computed(() =>
       <article v-for="row in displayRows" :key="row.id">
         <button :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
         <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
-        <small class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+        <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
         <small v-if="row.error" class="action-error">{{ row.error }}</small>
       </article>
     </div>
@@ -303,8 +303,9 @@ const sceneImage = computed(() =>
   }
 
   .thunder-stage :deep(.battle-inspector) {
-    width: 31%;
-    top: 190px;
+    width: min(530px, 40%);
+    top: 78px;
+    bottom: 20px;
   }
   .thunder-stage :deep(.narrative-goal) {
     width: 29%;

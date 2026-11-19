@@ -29,6 +29,8 @@ const lot = computed(() =>
     ? auction.value.lots[auction.value.index]
     : null,
 );
+const wonLots = computed(() => auction.value?.lots.filter(entry => entry.result === "won") ?? []);
+const totalPaid = computed(() => wonLots.value.reduce((sum, entry) => sum + entry.paid, 0));
 const art = (item: string) =>
   Object.hasOwn(goldenGoods, item)
     ? goldenGoods[item as keyof typeof goldenGoods].art
@@ -65,7 +67,7 @@ watch(
   { immediate: true },
 );
 const deskX = computed(() => props.venue === "market" ? 33 : 25);
-const rostrumX = computed(() => props.venue === "market" ? 38 : 66);
+const rostrumX = 38;
 const hotspots = computed(() => [
   { id: "desk", kind:"person" as const, label: "拍卖管事", speechTurns: ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"], x: deskX.value, y: 58 },
   { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
@@ -73,10 +75,11 @@ const hotspots = computed(() => [
     id: "rostrum",
     kind:"person" as const,
     speaker: "司拍",
-    speechTurns: auction.value?.closed ? ["这一场落了槌，道友收好拍得的物件，我们下届再会。"] : live.value ? ["诸位看清再出价。落槌之后，这件便归得主。"] : ["入席前先看清拍品，也掂量好自己的钱袋。会期开槌，再听诸位叫价。"],
-    label: live.value ? "拍台 · 继续竞价" : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍",
-    x: rostrumX.value,
-    y: 52,
+    speechTurns: auction.value?.closed ? [wonLots.value.length ? "道友收好拍得的物件，我们下届再会。" : "今日可有看入眼的？下回再来，我给你留个位子。"] : live.value ? ["诸位看清再出价。落槌之后，这件便归得主。"] : ["入席前先看清拍品，也掂量好自己的钱袋。会期开槌，再听诸位叫价。"],
+    label: live.value && lot.value && auction.value ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}` : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍",
+    x: rostrumX + 6,
+    y: 68,
+    speechAnchor: { x: rostrumX, y: 46 },
   },
   { id: "exit", label: "厅门", x: 86, y: 77 },
 ]);
@@ -84,10 +87,11 @@ const hotspots = computed(() => [
 <template>
   <section class="auction-world" :data-venue="venue" aria-label="拍卖会场">
     <NarrativeStage
+      compact-inspector
       :image="def.image"
       :title="def.place + ' · ' + def.name"
       :goal="
-        live ? '本场竞价中，落槌才付款' : auction?.closed && active === 'rostrum' ? '拍卖已散场，可查看本届所得' : '询问会期、查看拍品，再决定是否赴会'
+        live ? '本场竞价中，落槌才付款' : auction?.closed && active === 'rostrum' ? '拍卖已散场，可查看本届拍品去向' : '询问会期、查看拍品，再决定是否赴会'
       "
       :body="def.detail"
       :stage-key="'auction-' + venue"
@@ -96,7 +100,7 @@ const hotspots = computed(() => [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:(live ? rostrumX : deskX) + '%'}" /></template>
+      <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:(active === 'rostrum' || live ? rostrumX : deskX) + '%'}" /></template>
       <template #status
         ><span
           >灵石 {{ formatStones(game.stones) }} · 当前第 {{ game.month }} 月</span
@@ -170,7 +174,9 @@ const hotspots = computed(() => [
         <h3>
           {{ auction?.closed ? "本届已散场" : live ? "拍台竞价" : "入席参拍" }}
         </h3>
-        <p v-if="selected && auction?.closed" class="auction-receipt" role="status">{{ game.treasures.last }}</p>
+        <p v-if="auction?.closed" class="auction-receipt" role="status">
+          {{ wonLots.length ? `竞得 ${wonLots.length} 拍，共付 ${formatStones(totalPaid)}灵石。` : "本届三拍均已让过，未付灵石。" }}
+        </p>
         <ul v-if="auction?.closed" class="settled-lots" aria-label="本届拍品去向">
           <li v-for="(entry, index) in auction.lots" :key="index">
             {{ lotInfo(entry.item).name }} · {{ entry.result === 'won' ? '竞得，实付 ' + formatStones(entry.paid) + '灵石' : '已让过' }}
@@ -197,7 +203,7 @@ const hotspots = computed(() => [
           <p v-if="validStoneAmount(budget)">拟设上限 {{ formatStones(budget) }}灵石。</p>
           <p>可填 0 至 1,000,000,000 的整数；设定上限不会预扣灵石。</p>
           </details>
-          <p>领取目录、入席与竞价不耗月份；落槌竞得时才付灵石。</p>
+          <p v-if="!live">领取目录、入席与竞价不耗月份；落槌竞得时才付灵石。</p>
           <button
             v-if="!live"
             :disabled="busy || !!reason({ kind: 'enter' })"
@@ -208,7 +214,6 @@ const hotspots = computed(() => [
           <p v-if="!live">{{ reason({ kind: "enter" }) }}</p>
           <template v-if="live && lot">
             <ItemArt :id="art(lot.item)" :size="72" />
-            <h4>{{ lotInfo(lot.item).name }}</h4>
             <p>{{ lotInfo(lot.item).hint }}</p>
             <p>
               {{
@@ -241,7 +246,7 @@ const hotspots = computed(() => [
           暂离无妨，出价仍为你留着；若正式退出，本届余下的拍品便都让过。
         </p>
         <p v-else-if="auction?.closed">
-          本届已散场，已得拍品保留；下一届按会期开放。
+          {{ wonLots.length ? "本届已散场，已得拍品保留。" : "本届已散场，三拍均未付款。" }}下一届按会期开放。
         </p>
         <p v-else>开场前可离开筹资。再次来访，本届目录不变。</p>
         <button
@@ -249,7 +254,7 @@ const hotspots = computed(() => [
           :disabled="busy || !!reason({ kind: 'leave' })"
           @click="act({ kind: 'leave' })"
         >
-          正式退出本届 · 保留已得拍品
+          正式退出本届 · {{ wonLots.length ? "保留已得拍品" : "让过余下拍品" }}
         </button>
         <p v-if="auction && !auction.closed && selected && reason({ kind: 'leave' })">{{ reason({ kind: 'leave' }) }}</p>
         <button :disabled="busy" @click="live ? (active = '') : emit('close')">
@@ -318,3 +323,12 @@ const hotspots = computed(() => [
 </style>
 
 <style scoped>.budget-settings summary{cursor:pointer;line-height:1.6;margin:8px 0}.budget-settings[open] .budget-controls{margin-top:12px}</style>
+
+<style scoped>
+@media (min-width: 901px) {
+  .auction-world :deep(.narrative-inspector.conversation-actions) {
+    width: min(520px, 42%);
+    max-height: 72%;
+  }
+}
+</style>

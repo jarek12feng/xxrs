@@ -15,6 +15,7 @@ const view = computed(() => pactView(props.game));
 const receipt = ref("");
 watch(() => props.game.secretPact.last, value => { receipt.value = value; });
 const goal = computed(() => view.value.next.split("。")[0] + "。");
+const termsDetail = computed(() => view.value.next.slice(goal.value.length));
 const fightError = computed(() =>
   journeyActionError(props.game, { kind: "battle", battle: "pactRival" }),
 );
@@ -117,7 +118,7 @@ const shownActions = computed(() =>
             <figcaption>叶照 · 勘阵留归路</figcaption>
           </figure>
         </div>
-        <p>{{ view.next }}</p>
+        <p v-if="termsDetail">{{ termsDetail }}</p>
         <p v-if="receipt" role="status">
           {{ receipt }}
         </p>

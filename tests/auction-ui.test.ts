@@ -88,6 +88,22 @@ it.each(["market", "foundation"] as const)(
     }
   },
 );
+it("空手退席后司拍不误报成交，回访结算取自本届拍单", async () => {
+  let s = dispatch(auctionFixture(), { type: "treasure", action: { kind: "catalog", venue: "market" }, id: "cat" });
+  s = dispatch(s, { type: "treasure", action: { kind: "leave" }, id: "leave" });
+  expect(s.treasures.last).toContain("未付灵石");
+  s.treasures.last = "镇潮印已出战。";
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(AuctionScene, { venue: "market", game: s, busy: false }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="rostrum"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain("本届三拍均已让过，未付灵石");
+    expect(host.textContent).not.toContain("收好拍得的物件");
+    expect(host.textContent).not.toContain("镇潮印已出战");
+  } finally { app.unmount(); }
+});
 it("随身宝物只显示已知目录，没有远程参拍按钮", () => {
   const s = dispatch(auctionFixture(), {
       type: "treasure",

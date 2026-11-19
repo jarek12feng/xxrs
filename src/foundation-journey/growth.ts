@@ -108,7 +108,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
       if (a.route === "estate" && alreadyRefined) {
         q.last = "养元药心的烈性已化开。岑霁替你诊过脉，在药册上记下用量。带两份灵草来补全记录，便可交接这季的药材订单。";
       } else if (a.route === "estate") {
-        q.last = combatText("药心经辅草调和，热意沿经脉缓缓散开。灵元凝练已成。岑霁诊过脉才松手。赴照玄之约可检验这股灵元能否承住逆流，完成后可修至 400 入后期。此后在古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
+        q.last = combatText("药心的热意沿经脉散开，灵元凝练已成。岑霁诊过脉才松手。赴照玄之约可检验这股灵元能否承住逆流，完成后可修至 400 入后期。此后在古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
       } else q.last=combatText(`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?`你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}；这门手法已用在自己的修行上。`:''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`, activeCombatScale(s));}
     if (a.kind === 'routeProcess' && a.route === 'estate' && a.method === 'sect')
       q.last = '你凭门籍借了丹房，守着药炉慢慢收汁，再将这盏药液带回庄里。' + q.last;

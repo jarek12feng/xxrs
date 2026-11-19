@@ -72,9 +72,10 @@ export function enrichReceipt(
 ): ActionReceipt {
   r.process = actionProcess(intent);
   if (intent.type === "foundationJourney" && intent.action.kind === "routeProcess" &&
-      intent.action.route === "estate" && intent.action.method === "sect" &&
+      intent.action.route === "estate" &&
       !before.foundationJourney.growth.routes.estate.processed && after.foundationJourney.growth.routes.estate.processed) {
-    r.title = before.foundationJourney.growth.refined ? "丹房收炉 · 药心已调和" : "丹房收炉 · 灵元初凝";
+    const source = intent.action.method === "sect" ? "丹房收炉" : "药庄收功";
+    r.title = source + (before.foundationJourney.growth.refined ? " · 药心已调和" : " · 灵元初凝");
   }
   if (
     intent.type === "adventure" &&

@@ -694,9 +694,6 @@ function normalize(n: State, old: State) {
   deliverWorldCalendar(old,n);
   return n;
 }
-function wayfaringMonth(s: State): State {
-  return normalize(lift(chapter.travelMonth(base(s), "御剑研习"),structuredClone(s.journey),structuredClone(s.social),structuredClone(s.adventure)),s);
-}
 function workshopMonth(s: State, label = "开炉筹备"): State {
   return normalize(lift(chapter.travelMonth(base(s), label), structuredClone(s.journey), structuredClone(s.social), structuredClone(s.adventure)), s);
 }
@@ -752,7 +749,11 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s,"此番行事"));
   if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies","buyMaterials"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
-  if (c.type === "wayfaring") return runWayfaring(input,c.action,c.id,wayfaringMonth);
+  if (c.type === "wayfaring") {
+    return runWayfaring(input, c.action, c.id, s =>
+      workshopMonth(s, c.action.kind === "study" ? "御剑研习" : s.wayfaring.trip?.mode === "flight" ? "御剑行旅" : "沿陆路赶路"),
+    );
+  }
   if(c.type === "conclave") return runConclave(input,c.action,c.id,s => workshopMonth(s,c.action.kind === "wait" ? "留居候约" : "开炉筹备"));
   if(input.conclave.duel || input.conclave.location === "vault") return input;
   const localEquipment = c.type === "treasure" && isEquipmentAction(c.action);

@@ -10,7 +10,7 @@ import {
 import { treasureQuote, type TreasureAction } from "../src/treasures/rules";
 import { treasureIds, type Treasure } from "../src/treasures/catalog";
 import { actionReceipt } from "../src/action-feedback";
-import { equipmentTurnEffect } from "../src/equipment";
+import { auxiliaryTurnDescription, equipmentTurnEffect } from "../src/equipment";
 function ready(seed = 823) {
   const s = createGame("争宝", "wood", seed);
   s.month = 6;
@@ -34,6 +34,11 @@ function enter(s = catalog()) {
   return act(act(s, { kind: "budget", value: 100 }), { kind: "enter" });
 }
 describe("宝物与有境界限制的拍卖", () => {
+  it("金丹辅器委托与出战按品阶写清防护和反击代价", () => {
+    expect(auxiliaryTurnDescription("bell", 1, 100)).toBe("守势承伤 −200；反击伤害 −100");
+    expect(auxiliaryTurnDescription("cord", 2, 100)).toBe("反击伤害 −100、承伤 −300");
+    expect(auxiliaryTurnDescription("mirror", 2, 100)).toBe("正确辨影伤害 +300");
+  });
   it("境界条件在命令层生效，目录抽取符合当前阶段且种子可重放", () => {
     const low = createGame("早", "wood");
     expect(act(low, { kind: "catalog", venue: "market" })).toBe(low);

@@ -45,7 +45,12 @@ function ready(main: "spring" | "blade" | "breath" = "spring") {
   p.act({ kind: "routeChoose", route: "frontier", choice: "careful" });
   p.fight("frontier");
   expect(validState(p.state)).toBe(true);
-  p.send({ type: "wayfaring", action: { kind: "visit", site: "zhaoxuan" } });
+  expect(pactView(p.state).next).toContain("已取过主材");
+  const departure = p.state.month;
+  p.send({ type: "wayfaring", action: { kind: "visit", site: "zhaoxuan", mode: "land" } });
+  const journey = p.state.log.filter(row => row.month > departure);
+  expect(journey.filter(row => row.text.includes("沿陆路赶路耗时"))).toHaveLength(p.state.month - departure);
+  expect(pactView(p.state).next).toContain("阵脚");
   expect(p.state.secretPact.site).toBe("zhaoxuan");
   cache.set(main, p.state);
   return structuredClone(p.state);

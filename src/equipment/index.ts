@@ -7,6 +7,7 @@ export {
   tempers,
   getEquipment,
   auxiliaryRefinement,
+  auxiliaryTurnDescription,
 } from "./catalog";
 export type {
   Relic,

@@ -1,7 +1,7 @@
 import { activeCombatScale, combatUnit } from "../combat";
 import { pactCompensation, pactManualEffect } from "./values";
 import { projectInteractions } from "../story-interactions";
-import { flowCue, revisionQuote, type PactRevisionAction } from "./revision";
+import { flowCue, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
 import { pactQuote } from "./rules";
 import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
@@ -14,6 +14,7 @@ export function pactView(s: State) {
   const enemyUnit = s.foundationJourney.duel?.enemyScale ?? (s.foundationJourney.duel ? 1 : combatUnit(1));
   const p = s.secretPact,
     q = s.foundationJourney;
+  const materialReady = hasPactMaterial(s);
   let next =
     `叶照带来古道支脉的石门拓图，贺崇说内中或藏补脉古法。三人须到筑基中期，才能抵住门内罡风；照玄护脉法可接续守势与识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。贺崇也为此而来，能入府，未必争得过他。`;
   const actions: { action: PactAction; label: string; detail: string }[] = [];
@@ -23,19 +24,23 @@ export function pactView(s: State) {
     add(
       "promise",
       "约定中期同行",
-      "可暂缓出发，不按现实时间失约；三地任选一路取材即可赴约，不必重做古道主材。",
+      materialReady ? "取材已毕，约好后可查往照玄的路。两位道友愿等你整备。" : "两位道友愿等。到筑基中期，从药庄、雪线或古道取回一份主材，再来会合。",
     );
     if (p.stage === "none")
       add(
         "decline",
         "暂不同行",
-        "暂缓同行；晋后期前仍需回来完成照玄历练，不强迫争宝。",
+        "今日先辞谢。往后仍可来信相约，借府中的逆流检验灵元。",
       );
   } else if (p.stage === "promised") {
     next =
       q.cultivation < 200
         ? "贺崇已至中期，仍在寻治伤之法。叶照来信说阵具已备好，等你灵息稳固。先修至筑基中期，三地任选一路取材后会合。"
-        : "叶照传来会合方位，贺崇已备好护门之剑。三地任一取材后从地图赴照玄。抵达后亲手护阵、辨流、破门，再商议分宝。";
+        : p.site === "zhaoxuan"
+          ? "叶照在石门旁收起拓图，邀你沿阵脚走一圈，商定是留下归绳，还是轻装穿过罡风。"
+          : materialReady
+            ? "叶照在拓图上圈出了会合的石门。你已取过主材，带上行装，就能沿图去寻他们。"
+            : "叶照传来会合方位，贺崇已备好护门之剑。待你从药庄、雪线或古道取回主材，便可循图前往。";
     add(
       "enterAnchor",
       "备药留退路",

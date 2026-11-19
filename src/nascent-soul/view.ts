@@ -24,22 +24,26 @@ export function nascentInteractions(s: State) {
   }[] = [];
   const add = (object: NascentObject, label: string, action: NascentAction) =>
     rows.push({ object, label, action });
-  if (n.thunder.battle) {
+  const battle = n.thunder.battle;
+  if (battle) {
     for (const [move, label] of [
       ["guard", "护体承雷"],
       ["strike", "破开雷脉"],
       ["discern", "辨势导雷"],
     ] as const) {
       const p = thunderExchange(s, move, true)!;
+      let warning = battle.kind === "tribulation" ? mortalWarning(battle, p, 12) : "";
+      if (!warning && battle.kind === "tribulation" && battle.turn === 11 && p.damage < battle.enemy)
+        warning = " · 末合雷势未散，将带伤退关（伤势 +3）";
       add(
         "chamber",
-        `${label} · 削雷${p.damage} / 承伤${p.incoming}${p.healing ? ` / 耗草${p.herbs}回气${p.healing}` : ""}${n.thunder.battle.kind === "tribulation" ? mortalWarning(n.thunder.battle, p, 12) : ""}`,
+        `${label} · 削雷${Math.min(p.damage, battle.enemy)} / 承伤${p.incoming}${p.healing ? ` / 耗草${p.herbs}回气${p.healing}` : ""}${warning}`,
         { kind: "thunderMove", move, useHerbs: true },
       );
     }
     add(
       "chamber",
-      n.thunder.battle.kind === "tribulation"
+      battle.kind === "tribulation"
         ? "散功退劫 · 丹药已耗，伤势2"
         : "退出试雷 · 可调整准备后重试",
       { kind: "withdraw" },

@@ -1,6 +1,6 @@
 import { formatStones } from "../economy";
 import { activeCombatScale } from "../combat";
-import { auxiliaryRefinement, getEquipment, type EquipmentId } from "../equipment";
+import { auxiliaryRefinement, auxiliaryTurnDescription, getEquipment, type EquipmentId } from "../equipment";
 import { settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { equipmentChangeError, applyEquipmentChange } from "../equipment";
@@ -114,7 +114,7 @@ export function runTreasure(
   } else if (a.kind === "equip") {
     if (applyEquipmentChange(s, { kind: "equip", id: a.item }).error)
       return input;
-    t.last = `已装配${treasures[a.item].name}。${treasures[a.item].hint}`;
+    t.last = `已装配${treasures[a.item].name}。${auxiliaryTurnDescription(a.item, t.owned[a.item], activeCombatScale(s))}。`;
   } else if (a.kind === "unequip") {
     if (applyEquipmentChange(s, { kind: "unequip", slot: "auxiliary" }).error)
       return input;

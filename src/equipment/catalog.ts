@@ -160,19 +160,28 @@ export const auxiliaryRules: Record<Treasure, readonly TurnRule[]> = {
   mirror: [{ move: "discern", correct: true, damage: [0, 2, 3] }],
 };
 
-/** The part of the turn effect that changes on refining an auxiliary from rank one to two. */
-export function auxiliaryRefinement(item: Treasure, unit: number) {
-  const moves = { strike: "反击", guard: "守势", discern: "辨影" };
+const moveLabels = { strike: "反击", guard: "守势", discern: "辨影" };
+function auxiliaryDescription(item: Treasure, value: (ranks: readonly number[]) => string) {
   return auxiliaryRules[item].flatMap(rule => {
-    const changes: string[] = [];
+    const effects: string[] = [];
     for (const key of ["damage", "incoming"] as const) {
       const values = rule[key];
-      if (!values || values[1] === values[2]) continue;
-      const signed = (n: number) => n > 0 ? `+${n * unit}` : `−${Math.abs(n * unit)}`;
-      changes.push(`${key === "damage" ? "伤害" : "承伤"} ${signed(values[1])} → ${signed(values[2])}`);
+      const amount = values && value(values);
+      if (amount) effects.push(`${key === "damage" ? "伤害" : "承伤"} ${amount}`);
     }
-    return changes.length ? [`${rule.correct ? "正确" : ""}${moves[rule.move]}${changes.join("、")}`] : [];
+    return effects.length ? [`${rule.correct ? "正确" : ""}${moveLabels[rule.move]}${effects.join("、")}`] : [];
   }).join("；");
+}
+function signedAmount(n: number) {
+  return n > 0 ? `+${n}` : `−${Math.abs(n)}`;
+}
+export function auxiliaryTurnDescription(item: Treasure, rank: number, unit: number) {
+  return auxiliaryDescription(item, values => signedAmount(values[rank] * unit));
+}
+/** The part of the turn effect that changes on refining an auxiliary from rank one to two. */
+export function auxiliaryRefinement(item: Treasure, unit: number) {
+  return auxiliaryDescription(item, values => values[1] === values[2] ? "" :
+    `${signedAmount(values[1] * unit)} → ${signedAmount(values[2] * unit)}`);
 }
 
 export const equipmentCategories = {

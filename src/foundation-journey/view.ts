@@ -110,6 +110,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
           add(combatText(info[choice], activeCombatScale(s)) + order, {kind:"routeChoose", route, choice});
         }
       } else if(!q.won.includes(info.foe)) {
+        if (route === "estate" && !q.won.includes("estate")) continue;
         if(route !== "frontier" || q.rescue !== 2)fight(info.foe);
       } else if(!p.processed) {
         const self = growthQuote(s, {kind:"routeProcess",route,method:"self"});
@@ -369,7 +370,9 @@ export function journeyPresentation(s: State, relationship = false) {
     speaker="苏婉宁";portrait="shentinglan-growth";
     body="苏婉宁将尺绳系在井口，俯身试了试水位。她看向你：“你想从这座沉井里找到什么？”等你说过来意，她便留在渡边核对水位、看守退路。";
   }
-  if(!relationship && q.location === "estate" && q.growth.routes.estate.prepared) {
+  const estate = q.growth.routes.estate;
+  const awaitingCanal = estate.choice && !q.won.includes("estate") && !q.won.includes("salamander");
+  if(!relationship && q.location === "estate" && estate.prepared && !awaitingCanal) {
     speaker="岑霁";portrait="";
     body=q.growth.routes.estate.revisited
       ? (q.growth.routes.estate.choice === "careful" ? "水渠旁的药根已经抽芽。岑霁摊开下一季的订单，几垄药床旁都留着育苗人的押印。" : "药床间还留着采过药心的空处。岑霁把这一季能采的药另记一页，头一行是许芦留作救急的份额。")
@@ -377,7 +380,7 @@ export function journeyPresentation(s: State, relationship = false) {
       ? "药心的烈性已经化开，你收功时，腕脉间的灵元比先前凝实。岑霁合上药册，伸手探了探你的腕脉，确认没有余下的燥气。"
       : q.won.includes("salamander")
         ? "玄鳞螈已经退入水道，取出的养元药心放在药案上。岑霁将辅草分开：“这份药心性烈，不能直接服下。先把药性调匀，再引入经脉。”"
-        : routeInfo.estate.intro+"岑霁将药性逐条记在册上：“庄里的家事容后再谈。药心性烈，先辨清药性，莫伤了经脉。”";
+        : routeInfo.estate.intro+"岑霁将药性逐条记在册上：“取哪一床药心，你随我看看。这季若把成熟的都取尽，就少一批送出去的药。”";
   }
   return {
     image: q.duel?.id === "salamander" ? "/art/foundation-growth/estate-marsh.webp" : `/art/foundation-journey/${image}.webp`,

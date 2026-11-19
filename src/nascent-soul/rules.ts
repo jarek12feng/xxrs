@@ -6,7 +6,7 @@ import { channelingPreview, channelingSituation } from './channeling';
 import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturnText, type CovenantChoice } from './covenant';
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
-import { applyThunderTurn, startThunder, thunderMethodNames } from "./thunder";
+import { applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
 import { combatUnit, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
@@ -504,6 +504,11 @@ export function nascentGoal(s: State) {
   if (!n.trialWon)
     return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
   if (Number(s.conclave.stage) < 3) return "禁室已通，融汇丹元抵达金丹圆满。";
+  if (n.failures && s.outerSea.cultivation >= 1200 && n.thunder.practiced) {
+    const injury = s.injury ? `先在静室调息，养好这${s.injury}层伤。` : "伤势已平。";
+    const medicine = n.pills ? `药匣里还有${n.pills}枚化婴丹。` : "化婴丹已耗，可到丹炉查看重新配药所需的材料。";
+    return `圆满修为与试雷所得仍在。${injury}${medicine}`;
+  }
   return "静室可容长关。待丹元积满、续篇修成、试雷归来，再备好化婴丹与外护，就能入关。";
 }
 export function runNascent(
@@ -564,6 +569,7 @@ export function runNascent(
       );
       break;
     case "thunderMove": {
+      const wave = n.thunder.battle!.wave;
       const r = applyThunderTurn(s, a.move, a.useHerbs);
       record(
         `你${a.move === "guard" ? "展开护体承雷" : a.move === "strike" ? "迎着雷隙破开雷脉" : "凝神辨势，将雷流导向空台"}：削去雷势${r.damage}，承伤${r.incoming}${r.healing ? `，耗灵草${r.herbs}回气${r.healing}` : ""}。${r.note}`,
@@ -573,7 +579,7 @@ export function runNascent(
         record(
           r.kind === "practice"
             ? "试雷余势压破护体，你沿退路离台。伤势2；功法仍在，养伤、调整法宝或补给后可重新验法。"
-            : "十二合未能化去此重雷势，你趁气势尚存散功退回静室。此丹已耗，伤势3；修为基础、元婴功法、试雷所得与补药渠道保留，恢复后可再叩关。",
+            : `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
         );
       if (r.outcome === "wave")
         record(

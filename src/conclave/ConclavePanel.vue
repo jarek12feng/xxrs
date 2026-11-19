@@ -368,7 +368,11 @@ watch(stageKey, () => {
         @retreat="
           emit('act', { type: 'conclave', action: { kind: 'withdraw' } })
         "
-        ><template #preparation
+        >
+        <template #result>
+          <p v-if="c.duel.turn && c.last" class="last-exchange" role="status">上一合 · {{ c.last.split("。")[0] }}</p>
+        </template>
+        <template #preparation
           ><label class="battle-medicine"
             ><input
               v-model="useHerbs"
@@ -656,6 +660,7 @@ button:focus-visible {
 </style>
 
 <style scoped>
+.last-exchange { margin: .25em 0; color: #f1d9a8; }
 .battle-signal {
   position: absolute;
   z-index: 5;

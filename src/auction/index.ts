@@ -222,7 +222,9 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
       if (l.result === "waiting") l.result = "passed";
     auction.index = 3;
     auction.closed = true;
-    t.last = "已退出本届，已竞得拍品保留，其余不扣款；本届不能重新参拍。";
+    t.last = auction.lots.some(lot => lot.result === "won")
+      ? "已退出本届，已竞得拍品保留，其余不扣款；本届不能重新参拍。"
+      : "已退出本届，三件拍品都已让过，未付灵石；本届不能重新参拍。";
   } else if (a.kind === "bid" || a.kind === "pass") {
     const auction = t.auction!,
       l = auction.lots[auction.index];

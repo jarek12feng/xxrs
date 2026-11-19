@@ -1,3 +1,4 @@
+import { actionReceipt } from "../src/action-feedback";
 import { journeyOptions } from "../src/foundation-journey/view";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -124,7 +125,10 @@ it.each([false, true])("处理药心按是否已经凝练交代成长，原有�
   q.won.push("salamander");
   s.herbs = 6;
   s.stones = 40;
-  expect(applyGrowth(s,{kind:"routeProcess",route:"estate",method:"self"})).toBe(true);
+  const before = structuredClone(s);
+  const action = {kind:"routeProcess",route:"estate",method:"self"} as const;
+  expect(applyGrowth(s,action)).toBe(true);
+  expect(actionReceipt(before, s, {type:"foundationJourney", action})?.title).toBe(refined ? "药庄收功 · 药心已调和" : "药庄收功 · 灵元初凝");
   expect(q.growth.refined).toBe(true);
   expect(q.last.includes("灵元凝练已成")).toBe(!refined);
   expect(q.heroine.route).toBe(refined ? "snow" : "estate");
