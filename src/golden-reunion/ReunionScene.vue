@@ -27,6 +27,11 @@ const present = computed(
     reunionAvailable(props.game) &&
     !["none", "invited", "departed"].includes(r.value.stage),
 );
+const greeting = ref(r.value.stage === 'met');
+watch(() => r.value.stage, stage => {
+  greeting.value = stage === 'met';
+  if (greeting.value) selected.value = '';
+});
 const handoff=useHandoffFeedback(()=>props.game,()=>present.value && selected.value==='person');
 const handoffFrame=handoff.frame;
 function act(action: ReunionAction) {
@@ -54,11 +59,12 @@ const goal = computed(
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:{x:25,y:83}});
 function select(id:string) {
+ greeting.value = false;
  handoff.cancel();
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value='';
- const target=id==='tide'?{x:52,y:83,face:64}:{x:27,y:83,face:39};
+ const target=id==='tide' || id==='rope' ? {x:id==='rope'?47:55,y:83,face:id==='rope'?52:68}:{x:27,y:83,face:39};
  approach.walkTo({x:target.x,y:target.y},()=>{selected.value=id;},target.face);
 }
 watch(present,()=>{approach.cancel();});
@@ -70,12 +76,6 @@ const rows = computed(() => {
     if (r.value.stage === "none")
       add("托驿使回信 · 约在古渡", { kind: "invite" });
     if (r.value.stage === "invited") add("循新记号相见", { kind: "meet" });
-    if (["met", "planned"].includes(r.value.stage))
-      for (const approach of ["ward", "survey", "edge"] as const)
-        add(
-          approachNames[approach],
-          { kind: "plan", approach },
-        );
     if (r.value.stage === "resolved") {
       add("公开安全落点 · 得灵草4，私修批注自留", {
         kind: "share",
@@ -89,14 +89,19 @@ const rows = computed(() => {
     if (r.value.stage === "shared")
       add("互留信路，各赴前程", { kind: "depart" });
   }
-  if (selected.value === "tide") {
-    if (r.value.stage === "planned") {
-      add("先系归绳，合力布锚", { kind: "anchor" });
-      add(reunionAbility[r.value.approach!].label, { kind: "useAbility" });
+  const focus = selected.value;
+  if (r.value.stage === 'met' || (r.value.stage === 'planned' && focus === 'person')) {
+    for (const approach of ['ward', 'survey', 'edge'] as const) {
+      if (focus === 'person' || (focus === 'tide' && approach === 'survey') || (focus === 'rope' && approach !== 'survey'))
+        add(approachNames[approach], { kind: 'plan', approach });
     }
-    if (r.value.stage === "anchored")
-      add("沿侧堤实测 · 先确认归绳已稳", { kind: "cross" });
   }
+  if (r.value.stage === 'planned' && focus === 'rope')
+    add("先系归绳，合力布锚", { kind: "anchor" });
+  if (r.value.stage === 'planned' && focus === 'tide')
+    add(reunionAbility[r.value.approach!].label, { kind: "useAbility" });
+  if (r.value.stage === 'anchored' && (focus === 'tide' || focus === 'rope'))
+    add("沿侧堤实测 · 先确认归绳已稳", { kind: "cross" });
   return list.map((row) => ({
     ...row,
     quote: goldenStoryQuote(props.game, {
@@ -109,20 +114,21 @@ const rows = computed(() => {
 <template>
   <NarrativeStage
     class="reunion-scene"
+    :class="{ greeting, 'partner-present': present }"
     image="/art/world-story/golden/tide-dike-council.webp"
     title="古渡侧堤 · 故人重逢"
     stage-key="golden-reunion"
-    :goal="goal"
+    :goal="greeting ? '' : goal"
     :active="selected"
     :hotspots="[
       {
         id: 'person',
         kind: present ? 'person' : undefined,
         speaker: '苏婉宁',
-        speechTurns: present ? reunionDialogue(r) : undefined,
+        speechTurns: present ? (r.stage === 'met' ? reunionDialogue(r).slice(1) : reunionDialogue(r)) : undefined,
         speechAnchor: { x: 43, y: 32 },
         label: present
-          ? '苏婉宁 · 药路新图'
+          ? (r.stage === 'met' ? '苏婉宁' : '苏婉宁 · 药路新图')
           : r.stage === 'departed'
             ? '留下的共同批注'
             : '绳尺与古渡信路',
@@ -130,13 +136,17 @@ const rows = computed(() => {
         x: 38,
         y: 64,
       },
-      { id: 'tide', label: '侧堤归绳与水尺', x: 64, y: 57 },
+      ...(['met','planned','anchored'].includes(r.stage) ? [
+        { id: 'rope', label: '侧堤归绳', x: 52, y: 69 },
+        { id: 'tide', label: '水尺', x: 68, y: 60 },
+      ] : []),
       { id: 'exit', label: '回古渡 · 可暂缓后续', x: 88, y: 52 },
     ]"
     @select="select"
     @close="selected = ''; approach.cancel(); handoff.cancel()"
   >
     <template #world>
+      <p v-if="greeting && present" class="reunion-greeting" role="status">{{ reunionDialogue(r)[0] }}</p>
 <button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
 <HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
   <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
@@ -208,6 +218,11 @@ const rows = computed(() => {
   </NarrativeStage>
 </template>
 <style scoped>
+/* Extend the existing keyboard-accessible hotspot up to her face and shoulders. */
+.partner-present :deep([data-hotspot="person"]::before) {content:"";position:absolute;bottom:50%;left:50%;width:clamp(64px,8vw,130px);height:28vh;transform:translateX(-38%)}
+.greeting :deep([data-hotspot="person"]:not(:hover,:focus-visible) .hotspot-label) {opacity:0}
+.reunion-greeting {position:absolute;left:38%;top:21%;max-width:min(21em,48%);margin:0;padding:10px 14px;color:#fff0d0;background:#18332be8;border-left:2px solid #cbb88b;line-height:1.6}
+
 .reunion-hero,
 .reunion-partner {
   position: absolute;

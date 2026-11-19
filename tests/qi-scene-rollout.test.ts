@@ -54,17 +54,24 @@ it("a loaded qi battle exposes responses and withdrawal without opening a hotspo
     expect(button).toBeDefined(); expect(button!.disabled).toBe(true);
   }
 });
-it("药谷护药实战保留药谷地点，不误入下一阶段凝元内府", () => {
+it("药谷护药实战保留药谷地点，不误入下一阶段凝元内府", async () => {
   const game = createGame("护药地点", "wood");
   game.qiJourney.valleyTrial = {observed: 1, lured: true};
   game.qi = 256; game.qiJourney.gates = 1;
   game.qiJourney.trial = "medicine"; game.qiJourney.route = "medicine";
   game.qiJourney.node = 1;
   game.qiJourney.duel = { hp: 51, enemy: 90, turn: 0, effect: "none" };
-  app = createApp(QiJourneyPanel, { game, busy: false });
+  const onAct = vi.fn();
+  app = createApp(QiJourneyPanel, { game, busy: false, onAct });
   app.mount(document.body.appendChild(document.createElement("div")));
   expect(document.querySelector('.combat-enemy img')?.getAttribute('src')).toBe('/art/scene2d/spring-python-v1.png');
   expect(document.querySelector('.spring-roots .slate')?.getAttribute('src')).toBe('/art/scene2d/spring-crack-herb.webp');
   expect(document.querySelector('.spring-roots')?.textContent).toContain('可沿缝取草');
+  document.querySelector<HTMLButtonElement>('.pick-herb')!.click();
+  expect(onAct).toHaveBeenCalledWith({ type: 'qiJourney', action: 'valley:harvest' });
+  expect(document.querySelector('.combat-bar')).toBeNull();
+  document.querySelector<HTMLButtonElement>('.harvest-bar button:last-child')!.click();
+  await nextTick();
+  expect(document.querySelector('.combat-retreat')).toBeTruthy();
   expect(document.querySelector('.narrative-stage h2')?.textContent).toBe("药谷采药径");
 });
