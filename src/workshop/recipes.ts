@@ -1,4 +1,4 @@
-import { realmPrice, materialError, type MaterialTier } from "../economy/realm";
+import { realmPrice, materialError, materialNames, type MaterialTier } from "../economy/realm";
 import { retailPrices } from "../economy";
 import { preservedHerbSaving } from "../item-growth/state";
 import { equipmentChangeError } from "../equipment";
@@ -122,6 +122,12 @@ export function planOrder(s: State, o: WorkshopOrder) {
     }
   }
   const materialTier: MaterialTier | undefined = "product" in o && o.product === "spirit" ? 2 : undefined;
+  const saved = "product" in o ? Math.min(herbs, preservedHerbSaving(s.itemGrowth, o.product, method)) : 0;
+  const saving = saved ? `栖尘戒隔存药材，本炉节省${materialNames[materialTier ?? 0]}${saved}株。` : "";
+  if (saved) {
+    herbs -= saved;
+    effect = `${saving} ${effect}`;
+  }
   const materialCount = materialTier && method !== "buy" ? herbs : 0;
   if (materialTier) {
     if (method !== "buy") stones = realmPrice(stones, materialTier);
@@ -129,12 +135,10 @@ export function planOrder(s: State, o: WorkshopOrder) {
     reason ||= materialError(s, materialTier, materialCount);
   }
   if ("relic" in o || ("product" in o && (o.product === "sword" || o.product === "vial") && s.journey.relics[o.product] > 0)) stones = realmPrice(stones, 1);
-  const saved = "product" in o ? Math.min(herbs, preservedHerbSaving(s.itemGrowth, o.product, method)) : 0;
-  if (saved) { herbs -= saved; effect += ` 栖尘戒内层隔存药材，本炉节省灵草${saved}。`; }
   // Ordinary medicine can share a furnace at higher realms. Breakthrough and spirit medicines stay single-output.
   const quantity = "product" in o && method === "craft" && ["healing", "clarity"].includes(o.product)
     ? Math.min(4, Math.max(1, s.realm + 1)) : 1;
   if (quantity > 1) { months = 0; effect += " 本境灵力可即时分炉炼成低阶药，不再耗用整月。"; }
   if (quantity > 1) effect += ` 灵力分炉，本炉产出${quantity}份；材料与炉火费用按整炉计。`;
-  return { name, effect, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount };
+  return { name, effect, saving, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount };
 }

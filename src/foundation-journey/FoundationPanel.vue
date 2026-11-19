@@ -353,9 +353,8 @@ function act(action: JourneyAction) {
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
       <QiPeoplePanel v-if="oldFriends && active==='old-friends' && !q.duel" :game="game" :busy="busy" inline-tools @act="emit('act',$event)" />
       <section v-if="storyObject && !q.duel" :aria-label="storyObject.label">
-        <h3>{{ storyObject.label }}</h3>
-        <p>{{ storyObject.body }}</p>
         <p v-if="storyReceipt" role="status">{{ storyReceipt }}</p>
+        <p v-else>{{ storyObject.body }}</p>
         <button v-for="option in storyActions" :key="option.action"
           :disabled="busy || !option.available"
           @click="emit('act', {type:'secretPact', action:option.action})">

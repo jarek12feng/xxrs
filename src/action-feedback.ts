@@ -1,3 +1,4 @@
+import { medicineName } from "./golden-core/rules";
 import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
 import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
@@ -83,6 +84,8 @@ function baseActionReceipt(
   intent: Intent,
   inBattle = false,
 ): ActionReceipt | null {
+  // The returned ticket and remaining prizes are shown at the steward’s desk.
+  if (intent.type === "sectContest" && intent.action.kind === "leave" && after.sectContest.stage === "finished") return null;
   // Mail keeps its response beside the immutable letter, without replaying an old scene receipt.
   if (intent.type === "correspondence") return null;
   // The arrival and admission panels already show the outcome next to the next choice.
@@ -174,6 +177,7 @@ function baseActionReceipt(
   }
   const wholeYears = before.limit % 12 === 0 && after.limit % 12 === 0;
   add(wholeYears ? "寿元上限（年）" : "寿元上限（月）", before.limit / (wholeYears ? 12 : 1), after.limit / (wholeYears ? 12 : 1));
+  add(medicineName, before.goldenCore.medicine, after.goldenCore.medicine);
   add("凝丹丹药", before.goldenCore.pills, after.goldenCore.pills);
   add("化婴丹", before.nascentSoul.pills, after.nascentSoul.pills);
   add("沉纹器髓", before.itemGrowth.ore, after.itemGrowth.ore);
@@ -291,6 +295,7 @@ function baseActionReceipt(
     else title = `${products[order.product].name} · 已入袋`;
   }
   if (effective.type === "wayfaring" && !dead) title = after.pending ? "行程暂歇" : "御剑与行路";
+  if (effective.type === "sectContest" && effective.action.kind === "reward") title = "内比奖赏已领";
   if (effective.type === "promote") title = "晋升外门 · 师门谢礼";
   if (after.realm > before.realm) {
     const qi = changes.find((c) => c.label === "修为");

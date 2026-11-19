@@ -49,18 +49,19 @@ const stageKey = computed(
 watch(stageKey, () => {
   active.value = "";
 });
+const candidate = computed(() => t.value.stage === "entered" ? foe.value : undefined);
 const hotspots = computed(() => t.value.duel ? [] : [
   {
     id: "host",
-    label: t.value.stage === "finished" ? "记名与补给" : "同门口信",
-    x: 27,
+    label: t.value.stage === "finished" ? "记名与补给" : candidate.value?.name ?? "同门口信",
+    x: candidate.value ? 43 : 27,
     y: 56,
   },
   ...(t.value.stage === "finished" ? [] : [
     { id: "arena", label: "松间石台", x: 49, y: 47 },
     { id: "prepare", label: "台下整备", x: 29, y: 78 },
   ]),
-  { id: "road", label: "下山路", x: 80, y: 69 },
+  { id: "road", label: "下山路", x: 55, y: 73 },
 ]);
 </script>
 <template>
@@ -95,7 +96,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
         ><span
           >第 {{ t.edition }} 届 ·
           {{ wins }} 胜</span
-        ><small v-if="t.last && !t.duel" class="scene-recent" :data-full="active === 'host' || active === 'arena'" role="status">{{
+        ><small v-if="t.last && !t.duel && !(active === 'host' && t.stage === 'entered')" class="scene-recent" :data-full="active === 'host' || active === 'arena'" role="status">{{
           t.last
         }}</small></template
       >
@@ -162,12 +163,14 @@ const hotspots = computed(() => t.value.duel ? [] : [
             foe &&
             (t.duel ||
               active === 'arena' ||
+              active === 'host' ||
               active === 'prepare' ||
               active === 'road')
           "
         >
-          <h4>{{ foe.name }}</h4>
-          <p v-if="!t.duel">{{ foe.goal }}</p>
+          <h4 v-if="active !== 'road' && active !== 'host'">{{ foe.name }}</h4>
+          <p v-if="!t.duel && active === 'host'">“{{ foe.greeting }}”</p>
+          <p v-else-if="!t.duel && active === 'arena'">{{ foe.goal }}</p>
           <template v-if="t.duel">
             <p>
               第 {{ t.duel.turn + 1 }} 合 / 最多 12 合 · 你的气势
@@ -207,7 +210,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
             >
               行礼上台 · 一月、灵石 2
             </button>
-            <p v-if="err({ kind: 'fight' })">{{ err({ kind: "fight" }) }}</p>
+            <p v-if="active === 'arena' && err({ kind: 'fight' })">{{ err({ kind: "fight" }) }}</p>
             <button
               v-if="active === 'prepare' && game.injury"
               :disabled="busy"
@@ -226,6 +229,10 @@ const hotspots = computed(() => t.value.duel ? [] : [
             >
               劳作筹措整备费 · 一月
             </button>
+            <p v-if="active === 'road'">
+              此时交签，余下 {{ 3 - t.results.length }} 场记作弃权，本届以 {{ wins }} 胜「{{ contestRank(wins) }}」收场。
+              <template v-if="wins === 2 && t.claimed < 2">两胜的凝露芝心可以照领。</template>
+            </p>
             <button
               v-if="active === 'road'"
               :disabled="busy"

@@ -3,6 +3,7 @@ export const NOTICE_MONTHS = { foundation: 120, golden: 600 } as const;
 export const contestFoes = [
   {
     name: "许砚舟",
+    greeting: "药队的人把背后交给我。我想试试，真有人来时，我这双掌能不能拦住。",
     art: "/art/sect-contest/xu-yanzhou-v1.webp",
     goal: "常替药队守后路，想用这次成绩争取带队远行。",
     hp: 108,
@@ -17,6 +18,7 @@ export const contestFoes = [
   },
   {
     name: "温序",
+    greeting: "我熬药总怕火断。上台也是，上一口气还没收好，下一招就要来了。",
     art: "/art/sect-contest/wen-xu-v1.webp",
     goal: "钻研持久行功，希望自己的药理也能经得住斗法。",
     hp: 136,
@@ -31,6 +33,7 @@ export const contestFoes = [
   },
   {
     name: "沈砺",
+    greeting: "我打算下山访剑。临走前，想请你看看我这第三剑收得怎么样。",
     art: "/art/sect-contest/shen-li-v1.webp",
     goal: "将去山外访剑，临行前想知道自己的快剑还有什么破绽。",
     hp: 150,

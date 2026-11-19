@@ -42,7 +42,7 @@ function workshopReward(order: WorkshopOrder, quantity: number): ResourceAmounts
   }
 }
 export function workshopQuote(s: State, o: WorkshopOrder) {
-  const { name, effect, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount } =
+  const { name, effect, saving, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount } =
     planOrder(s, o);
   const cost = [
     materialTier && materialCount ? materialText(materialTier, materialCount) : "",
@@ -67,7 +67,7 @@ export function workshopQuote(s: State, o: WorkshopOrder) {
   const hint = "product" in o && o.product === "clarity" && s.sense >= 12 && s.sense < 24
     ? "每颗最多增加神识 2；凝神每月增加 1 且不耗材料。接近本境或药力上限时，实际药效会减少。"
     : "";
-  return { name, effect: [effect, hint].filter(Boolean).join(" "), stones, herbs, iron, months, study, cost, error, quantity, materialTier, materialCount };
+  return { name, saving, effect: [effect, hint].filter(Boolean).join(" "), stones, herbs, iron, months, study, cost, error, quantity, materialTier, materialCount };
 }
 export function runWorkshop(
   input: State,

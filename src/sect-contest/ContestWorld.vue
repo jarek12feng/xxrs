@@ -53,6 +53,6 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
 .contest-world :deep(.combat-skip){top:8%;}
 .contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:45%;height:40%;width:30%;}
 .contest-world :deep(.combat-player){left:30%;}.contest-world :deep(.combat-enemy){right:0;}
-@media(min-width:901px){.contest-world[data-stage="finished"] .contest-hero{left:64%;bottom:20%;}}
+@media(min-width:901px){.contest-world[data-stage="entered"] .contest-hero{left:46%;}.contest-world[data-stage="finished"] .contest-hero{left:64%;bottom:20%;}}
 @media(max-width:900px){.contest-world{right:0;}.contest-hero{left:5%;}.contest-opponent{right:5%;}.contest-world :deep(.combat-player){left:5%;}.contest-world :deep(.combat-enemy){right:5%;}.contest-hero,.contest-opponent,.contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:43%;height:29%;}}
 </style>

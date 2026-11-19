@@ -48,6 +48,13 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("同门口信");
     await click("前往松间石台");
     for (let i = 0; i < 3; i++) {
+      await click(contestFoes[i]!.name);
+      expect(host.textContent).toContain(contestFoes[i]!.greeting);
+      if (i === 2) {
+        await click("下山路");
+        expect(host.textContent).toContain("余下 1 场记作弃权");
+        expect(host.textContent).toContain("两胜的凝露芝心可以照领");
+      }
       await click("松间石台");
       await click("行礼上台");
       expect(host.querySelector(".combat-player")).not.toBeNull();

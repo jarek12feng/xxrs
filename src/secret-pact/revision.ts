@@ -1,3 +1,4 @@
+import { foreignLedgers } from './foreign-ledger';
 import { pactCompensation } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
@@ -307,12 +308,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   }
   if (a === "foreignNews") {
     p.story.news = q.location as "estate" | "snow" | "frontier";
-    p.last =
-      q.location === "estate"
-        ? "你帮药工对照货单，发现听松的药换来澄渊海产。药工只知道潮路损耗正在涨，不知道外海宗门的内情。"
-        : q.location === "snow"
-          ? "你核对修阵副簿，见衡璇院修订的阵式旁仍留照霜旧标。维护者只谈怎样让雪夜的门不再失守，不敢替两宗断旧账。"
-          : "药队带来海产补给，你对照药签，初次听见澄渊维护潮路、衡璇校正海图的分工。陶泊说明自己只做过这段运输。";
+    p.last = foreignLedgers[p.story.news].receipt;
     return;
   }
   p.story.letter = a === "replyHome" ? "reply" : "keep";

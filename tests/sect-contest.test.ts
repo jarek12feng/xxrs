@@ -142,6 +142,7 @@ describe("剧情中的十年内比之约", () => {
     s = action(s, { kind: "leave" });
     expect(s.sectContest.results).toEqual(["win", "loss", "loss"]);
     expect(s.sectContest.best).toBe(1);
+    expect(s.sectContest.last).toContain("本届 1 胜「初露锋芒」");
     expect(s.sectContest.last).not.toContain("魁首");
     const n = action(s, { kind: "reward", reward: "medicine" });
     expect(n.growth.medicines.healing - s.growth.medicines.healing).toBe(1);

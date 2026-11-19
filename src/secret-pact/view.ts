@@ -1,3 +1,4 @@
+import { foreignLedgers } from './foreign-ledger';
 import { activeCombatScale, combatUnit } from "../combat";
 import { pactCompensation, pactManualEffect } from "./values";
 import { projectInteractions } from "../story-interactions";
@@ -152,6 +153,7 @@ export function pactView(s: State) {
     );
   }
   if (!p.hazard && p.trial !== "division") {
+    const ledger = q.location === "estate" || q.location === "frontier" || q.location === "snow" ? foreignLedgers[q.location] : null;
     const story: [PactRevisionAction, string, string][] = [
       ["identityAccept", "接下护药合作", "可在方便时协助，不强加固定任职。"],
       ["identityDecline", "婉拒固定职责", "保留求教与同行渠道；散修不添宗籍。"],
@@ -160,7 +162,7 @@ export function pactView(s: State) {
         "核对沉井旧刻度",
         "对照水位，留下有限观察，不断言全界秘密。",
       ],
-      ["foreignNews", "核对外宗货单", "亲自核对取材地的药材与修阵往来。"],
+
       [
         "replyHome",
         "托药队转交回信",
@@ -182,6 +184,7 @@ export function pactView(s: State) {
           : "贺崇先毁约，叶照作证，免费止争；不欠玉简。",
       ],
     ];
+    if (ledger) story.push(["foreignNews", ledger.action, ledger.detail]);
     for (const [a, label, detail] of story)
       if (!revisionQuote(s, a).error) add(a, label, detail);
   }

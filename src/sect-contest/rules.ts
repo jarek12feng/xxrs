@@ -221,10 +221,11 @@ export function runContest(
     if (t.stage === "entered") {
       while (t.results.length < 3) t.results.push("loss");
       t.stage = "finished";
-      t.best = Math.max(t.best, t.results.filter((x) => x === "win").length);
+      const wins = t.results.filter((x) => x === "win").length;
+      t.best = Math.max(t.best, wins);
       record(
         s,
-        "你交还赛签，余场记为弃权。已胜场次保留，仍可领取尚未领过的成绩奖励。",
+        `你交还赛签，余场弃权。执事记下本届 ${wins} 胜「${contestRank(wins)}」。${t.best > t.claimed ? "奖药已备妥，可以去领了。" : "药单没有添新，随时可以下山。"}`,
       );
     } else {
       t.stage = "deferred";

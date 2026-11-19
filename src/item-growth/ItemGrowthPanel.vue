@@ -24,7 +24,7 @@ const orders = computed(() => {
       label: "修复栖尘戒内层",
       action: { kind: "restore" },
       effect:
-        "大件载荷4→6；普通疗伤、养神、护脉炼药每炉节省灵草1；需分念诀与有效神识18",
+        "大件载荷4→6；自炼或委托回春散、清心丹、护脉丹省灵草1株，养神丹省凝露灵草1株；需分念诀与有效神识18",
     });
   if (p.value.discovered)
     for (const relic of ["sword", "vial"] as const)
@@ -47,7 +47,7 @@ const orders = computed(() => {
         storage.name
       }}</strong>
       · 大件载荷 {{ storage.used }} / {{ storage.capacity
-      }}<span v-if="p.ring === 2"> · 内外贯通，普通炼药每炉省灵草1</span>
+      }}<span v-if="p.ring === 2"> · 内外贯通，回春散、清心丹、护脉丹每炉省灵草1株，养神丹省凝露灵草1株</span>
     </p>
     <p class="muted">
       普通补给照常收纳，不可容纳活物。大件载荷只计算未封装器髓，不是普通物资格数。

@@ -4,6 +4,7 @@ import goldenSave from '../docs/tideblade-continuation-20261113/normal-save-mont
 import { dispatch, migrateSave, validState } from '../src/core';
 import { monthlyGatherIncome, monthlyWorkIncome } from '../src/preparation-rates';
 import { materialStock, materialPrice, freshMaterials } from '../src/economy/realm';
+import { nascentQuote } from '../src/nascent-soul/rules';
 import { workshopQuote } from '../src/workshop/rules';
 import { readiness, tacticalPreview } from '../src/combat/game';
 import { startRealmBattle, combatValidationState, combatUnit } from '../src/combat/scale';
@@ -45,6 +46,29 @@ it('养神丹的报价、实际材料与灵石扣除一致，旧草不能替代'
  expect(validState(crafted)).toBe(true);expect(migrateSave(crafted)).toEqual(crafted);
  expect(q.stones+6*materialPrice(2)+monthlyWorkIncome(s)).toBeLessThan(workshopQuote(s,{product:'spirit',method:'buy'}).stones);
 });
+it('修复的栖尘戒让五株凝露灵草足以自炼或委托养神丹', () => {
+ const s = migrateSave(goldenSave);
+ s.materials = { ...freshMaterials(), golden: 5 };
+ s.stones = 10000;
+ const brew = { kind: 'brew', method: 'self', fire: 'steady' } as const;
+ const breakthroughCost = nascentQuote(s, brew).materialCount;
+ expect(breakthroughCost).toBeGreaterThan(0);
+ for (const method of ['craft', 'commission'] as const) {
+  const order = { product: 'spirit', method } as const;
+  expect(workshopQuote(s, order)).toMatchObject({ materialCount: 6, error: expect.stringContaining('凝露灵草 6') });
+  const ring = structuredClone(s);
+  ring.itemGrowth.discovered = true;
+  ring.itemGrowth.ring = 2;
+  expect(workshopQuote(ring, order)).toMatchObject({ materialCount: 5, error: '', saving: expect.stringContaining('凝露灵草1株') });
+  const result = dispatch(ring, { type: 'workshop', order, id: 'ring-spirit-' + method });
+  expect(result.materials!.golden).toBe(0);
+  expect(result.herbs).toBe(ring.herbs);
+  expect(result.growth.medicines.spirit).toBe(ring.growth.medicines.spirit + 1);
+  expect(nascentQuote(ring, brew).materialCount).toBe(breakthroughCost);
+  expect(workshopQuote(ring, { product: 'spirit', method: 'buy' })).toMatchObject({ saving: '', stones: 4800 });
+ }
+});
+
 it('低阶同名药不因买家境界涨价，高阶药形成实际价差',()=>{
  for(const saved of [foundationSave,goldenSave]){
   const s=migrateSave(saved);

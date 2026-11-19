@@ -215,6 +215,7 @@ function order(o: WorkshopOrder) {
         :request="{ kind: 'refine', id: card.product }"
         compact
       />
+      <p v-if="card.choices[0]?.saving">{{ card.choices[0].saving }}自炼、委托皆可。</p>
       <div class="workshop-options">
         <div v-for="choice in card.choices" :key="choice.method">
           <button

@@ -1,3 +1,4 @@
+import { foreignLedgers } from '../secret-pact/foreign-ledger';
 import type { State } from '../world';
 import type { PactAction } from '../secret-pact/rules';
 
@@ -24,12 +25,14 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
   });
   if ((q.location === 'estate' && q.won.includes('salamander')) ||
       (q.location === 'snow' && q.won.includes('deer')) ||
-      (q.location === 'frontier' && q.won.includes('frontier'))) result.push({
-    id: 'foreign-ledger', label: '外宗货单', x: 59, y: 65,
-    actions: ['foreignNews'],
-    body: p.story.news === 'none' ? '取材交接留下了药材货单与修阵副簿，可以核对外宗来往。'
-      : `你已在${p.story.news === 'estate' ? '药庄' : p.story.news === 'snow' ? '雪线' : '古道'}核对过外宗往来，将货单上的商路与沿途落脚处圈在路图上。`,
-  });
+      (q.location === 'frontier' && q.won.includes('frontier'))) {
+    const ledger = foreignLedgers[q.location];
+    result.push({
+      id: 'foreign-ledger', label: ledger.label, x: ledger.x, y: ledger.y,
+      actions: ['foreignNews'],
+      body: p.story.news === 'none' ? ledger.before : foreignLedgers[p.story.news].note,
+    });
+  }
   if (q.location === 'home' && q.epilogue) result.push({
     id: 'home-letter', label: '归山家书', x: 69, y: 73,
     actions: ['replyHome', 'keepHome'],
