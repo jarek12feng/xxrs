@@ -1,3 +1,4 @@
+import { techniqueHint } from "./techniques/catalog";
 import { enrichEquipmentMilestone } from "./growth-continuity/milestones";
 import { originNotes } from "./companion-origins";
 import { foundationPassageScene, foundationReunion } from "./foundation-scenes";
@@ -139,7 +140,7 @@ export function enrichReceipt(
     r.unlocks.push(
       ...after.journey.known
         .filter((k) => !before.journey.known.includes(k))
-        .map((k) => techniques[k].hint),
+        .map((k) => techniqueHint(after, k)),
     );
   }
   if (intent.type === "equip")

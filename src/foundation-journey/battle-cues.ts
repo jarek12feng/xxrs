@@ -1,4 +1,4 @@
-import { activeCombatScale } from "../combat";
+import { activeCombatScale, tacticalEffects as effects } from "../combat";
 import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
@@ -101,8 +101,8 @@ export function foundationMoveSetup(s: State, move: Move): string {
   const unit = activeCombatScale(s);
   const hints: string[] = [];
   if (challenges[d.id].array) {
-    if (move === "guard") hints.push(`蓄势：下合反击伤害 +${10 * unit}`);
-    if (move === "discern") hints.push(`探阵：下合伤害 +${6 * unit}、承伤 −${2 * unit}`);
+    if (move === "guard") hints.push(`蓄势：下合反击伤害 +${effects.array.counter * unit}`);
+    if (move === "discern") hints.push(`探阵：下合伤害 +${effects.array.exposedDamage * unit}、承伤 −${effects.array.exposedProtection * unit}`);
   }
   if (d.ruleset === 2) {
     if (s.journey.main === "blade" && (move === "guard" || move === "discern"))

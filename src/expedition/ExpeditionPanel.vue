@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
@@ -126,8 +127,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
             当前气势上限 {{ power.hp }} · 基础伤害 {{ power.damage }} · 护体减伤
             {{
               power.armor
-            }}。凝神、研读、剑意与固本提高伤害；根基提高气势。正确应对额外造成 6
-            点伤害，并少受 8 点伤害。
+            }}。凝神、研读、剑意与固本提高伤害；根基提高气势。正确应对使基础伤害增加 {{ tacticalEffects.correct.damage * activeCombatScale(game) }}，护体结算前的来势比应对失误低 {{ (tacticalEffects.correct.protection + tacticalEffects.correct.mistakePenalty) * activeCombatScale(game) }}。
           </p>
         </details>
         <p v-if="q.cleared === 2">

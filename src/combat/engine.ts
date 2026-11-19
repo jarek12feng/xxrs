@@ -1,3 +1,4 @@
+import { tacticalEffects as bonuses } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { combatText } from "./format";
 import { applyArrayMechanic } from "./mechanics/array";
@@ -42,7 +43,7 @@ export function previewAction({
   retaliateOnDefeat = false,
   rules = "standard",
   adjustments = [],
-  arrayDiscernBonus = 7,
+  arrayDiscernBonus = bonuses.breath.arrayDamage,
 }: ActionContext) {
   battle(originalBattle);
   const unit = units?.player ?? 1, enemyUnit = units?.enemy ?? 1;
@@ -82,31 +83,31 @@ export function previewAction({
   const correct = correctResponse(e, d.turn, move);
   let damage =
       power.damage +
-      (correct ? 6 : 0) +
-      (profile.lantern && move === "discern" ? 3 : 0),
-    incoming = Math.max(1, e.attack + (correct ? -5 : 3) - power.armor),
+      (correct ? bonuses.correct.damage : 0) +
+      (profile.lantern && move === "discern" ? bonuses.support.lantern : 0),
+    incoming = Math.max(1, e.attack + (correct ? -bonuses.correct.protection : bonuses.correct.mistakePenalty) - power.armor),
     note = "";
   if (profile.mainActive && profile.main === "blade" && move === "strike") {
-    damage += 8;
-    incoming += 2;
-    note = "剑经抢攻，伤害 +8，未击倒时承伤 +2。";
+    damage += bonuses.blade.damage;
+    incoming += bonuses.blade.incoming;
+    note = `剑经抢攻，伤害 +${bonuses.blade.damage}，未击倒时承伤 +${bonuses.blade.incoming}。`;
   }
   if (
     profile.mainActive &&
     profile.main === "spring" &&
     move === "guard" &&
-    profile.herbs > 0
+    profile.herbs >= bonuses.spring.herbs
   ) {
-    damage = Math.max(1, damage - 2);
-    note = "长春守势收敛攻势，伤害 −2。";
+    damage = Math.max(1, damage - bonuses.spring.damagePenalty);
+    note = `长春守势收敛攻势，伤害 −${bonuses.spring.damagePenalty}。`;
   }
   if (profile.mainActive && profile.main === "breath" && move === "discern") {
     if (arrayCore) effects.push("array-discern");
-    damage += arrayCore ? arrayDiscernBonus : 2;
-    incoming -= 2;
+    damage += arrayCore ? arrayDiscernBonus : bonuses.breath.damage;
+    incoming -= bonuses.breath.protection;
     note = arrayCore
-      ? `归元息照见阵核，伤害 +${arrayDiscernBonus}、承伤 −2。`
-      : "归元息辨清身形，伤害 +2、承伤 −2。";
+      ? `归元息照见阵核，伤害 +${arrayDiscernBonus}、承伤 −${bonuses.breath.protection}。`
+      : `归元息辨清身形，伤害 +${bonuses.breath.damage}、承伤 −${bonuses.breath.protection}。`;
   }
   if (arrayCore) {
     ({ damage, incoming, note } = applyArrayMechanic(e, d, move, effect, {
@@ -150,10 +151,10 @@ export function previewAction({
     (rules === "prepared" || profile.mainActive) &&
     profile.main === "spring" &&
     move === "guard" &&
-    profile.herbs > 0 &&
+    profile.herbs >= bonuses.spring.herbs &&
     incoming > 0 &&
     remaining > 0
-      ? Math.max(0, Math.min(7, power.hp - remaining))
+      ? Math.max(0, Math.min(bonuses.spring.healing, power.hp - remaining))
       : 0;
   // Historic late hazards intentionally do not recalculate lethal/healing outcomes.
   note += powerNote;
@@ -167,7 +168,7 @@ export function previewAction({
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),
     healing: Math.max(0, Math.round(healing * unit)),
-    herbs: activeArt ? activeArt.herbs : healing > 0 ? 1 : 0,
+    herbs: activeArt ? activeArt.herbs : healing > 0 ? bonuses.spring.herbs : 0,
     art: art?.id,
     note: combatText(note, unit),
     effects,

@@ -14,7 +14,11 @@ it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗�
   s.journey.main = 'spring'; s.conclave.method = 'inherit'; s.outerSea.method = 'continue';
   expect(thunderRecoveryGuidance(s)).toContain('长春诀当前生效');
   expect(thunderExchange(s, 'guard')!.herbs).toBe(1);
-  expect(thunderExchange(s, 'guard')!.healing).toBeGreaterThan(0);
+  const guard = thunderExchange(s, 'guard')!;
+  expect(guard.healing).toBe(700);
+  const after = dispatch(s, {type:'nascentSoul', action:{kind:'thunderMove',move:'guard'}, id:'spring-guard'});
+  expect(after.herbs).toBe(s.herbs - 1);
+  expect(after.nascentSoul.thunder.battle!.hp).toBe(4000 - guard.incoming + guard.healing);
   for (const replacement of ['conclave', 'outerSea', 'blade'] as const) {
     const off = structuredClone(s);
     if (replacement === 'conclave') off.conclave.method = 'still';

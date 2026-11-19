@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { techniqueHint } from "./techniques/catalog";
+
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
 import { cultivationGain, refineCost } from "./core";
 import { cultivationQuote } from "./qi-cultivation/rules";
@@ -587,7 +589,7 @@ const mapImages = {
       </p>
       <p class="muted">
         每类同时生效一本。宗门与探索可授予功法；坊市也出售全部六本，需心得
-        2，每本灵石 20。修为加成只在炼气阶段生效。下列攻守为法诀基础效果，实战按境界折算；装配前可展开查看变化。
+        2，每本灵石 20。修为加成只在炼气阶段生效。下列攻守按当前交锋单位显示，炼气组试剑榜另有擂规。装配前可展开查看变化。
       </p>
       <article v-for="{t, id} in orderedTechniques" :key="id" class="technique-card">
         <div>
@@ -596,7 +598,7 @@ const mapImages = {
             {{ t.name }}
             <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
           </h3>
-          <p>{{ t.hint }}</p>
+          <p>{{ techniqueHint(game, id) }}</p>
           <p v-if="game.journey[t.slot] !== id">{{ game.journey.known.includes(id) ? '已习得，尚未装配' : '尚未习得；求教后须装配才生效' }}</p>
           <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
           <GrowthPreview v-if="game.journey.known.includes(id) && game.growth.training[id] < (game.realm ? 2 : 1)" :game="game" :request="{ kind: 'training', id }" compact />

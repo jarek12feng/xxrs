@@ -47,6 +47,7 @@ it("a loaded qi battle exposes responses and withdrawal without opening a hotspo
   game.qiJourney.duel = { hp: 30, enemy: 30, turn: 0, effect: "none" };
   app = createApp(QiJourneyPanel, { game, busy: true });
   app.mount(document.body.appendChild(document.createElement("div")));
+  expect(document.querySelector('.combat-enemy img')?.getAttribute('src')).toBe('/art/scene2d/redback-badger-v1.png');
   const buttons = [...document.querySelectorAll("button")];
   for (const label of ["守势化劲", "破绽反击", "凝神辨影", "撤回山下"]) {
     const button = buttons.find(b => b.textContent?.includes(label));
@@ -61,5 +62,6 @@ it("药谷护药实战保留药谷地点，不误入下一阶段凝元内府", (
   game.qiJourney.duel = { hp: 51, enemy: 90, turn: 0, effect: "none" };
   app = createApp(QiJourneyPanel, { game, busy: false });
   app.mount(document.body.appendChild(document.createElement("div")));
+  expect(document.querySelector('.combat-enemy img')?.getAttribute('src')).toBe('/art/scene2d/spring-python-v1.png');
   expect(document.querySelector('.narrative-stage h2')?.textContent).toBe("药谷采药径");
 });

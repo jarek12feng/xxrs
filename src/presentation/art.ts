@@ -102,6 +102,8 @@ export const sceneSpeakerArt: Readonly<Record<string,string>> = {
 const items: Readonly<Record<string, string>> = {
   stones: "spirit-stone",
   herbs: "herbs",
+  "material-1": "herbs",
+  "material-3": "herbs",
   pills: "foundation-pill",
   healing: "healing-powder",
   clarity: "clarity-pill",
@@ -120,6 +122,7 @@ const items: Readonly<Record<string, string>> = {
   lamp: "spirit-lantern",
 };
 export function itemArt(id: string, tier = 0): string | undefined {
+  if (id === "material-2") return "/art/qi-progression/dew-herb.webp";
   if (id === "tideSeal") return "/art/outer-sea/seal.webp";
   if(id==="tideBlade"||id==="tide-embryo")return `/art/golden-artifact/${id==="tideBlade"?"tide-blade":"tide-embryo"}.webp`;
   if (["relic-ring", "reforged-sword", "reforged-vial"].includes(id)) return `/art/item-growth/${id}.webp`;

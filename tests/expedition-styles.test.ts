@@ -8,7 +8,8 @@ import {
   type Path,
   type Aptitude,
 } from "../src/core";
-import { exchangePreview } from "../src/expedition/combat";
+import { combatStyle } from "../src/combat/style";
+import { exchangePreview, moveHint } from "../src/expedition/combat";
 import { readiness } from "../src/combat/game";
 import {
   expeditionResolution,
@@ -271,4 +272,20 @@ it("the same boss configuration supports reading tells and a deliberate guard-co
   }
   expect(play("read")).toEqual(play("read"));
   expect(play("counter")).toEqual(play("counter"));
+});
+
+it.each([false, true])("guard setup and recovery quote settle in the active battle's units (legacy %s)", legacy => {
+  const p = legacy ? legacyBoss("spring") : boss("spring");
+  const s = p.state;
+  const d = s.expedition.duel!;
+  const unit = legacy ? 1 : 10;
+  d.hp -= 8 * unit;
+  const quote = exchangePreview(s, "guard")!;
+  expect(quote).toMatchObject({ healing: 7 * unit, herbs: 1 });
+  expect(combatStyle(s).description).toContain(`恢复最多 ${quote.healing} 气势`);
+  expect(moveHint(s, "guard")).toContain(`耗草 1 回 ${quote.healing}；蓄势，下合反击 +${10 * unit}`);
+  const next = p.send({ type: "expedition", action: "guard" });
+  expect(next.herbs).toBe(s.herbs - 1);
+  expect(next.expedition.duel!.hp).toBe(d.hp - quote.incoming + quote.healing);
+  expect(exchangePreview(next, "strike")!.note).toContain(`反击伤害 +${10 * unit}`);
 });

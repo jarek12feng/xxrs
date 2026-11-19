@@ -31,16 +31,17 @@ export function conclaveSetback(s:State){
   break;
  }
  if(!kind)return null;
- const recovery=s.injury>1?`当前伤势${s.injury}，先在歇脚处静养或用回春散，养至1或以下再交锋。`:s.injury?`当前伤势${s.injury}，已可再战，也可继续养好伤。`:'当前没有伤势，可以重新点验行装。';
- const kept=`入境胜绩${Math.min(c.wins,2)}/2、已探秘境${c.depth}/2仍在${c.depth&&c.attuned?'；定神珠及温养成果也保留':''}。`;
+ const recovery=s.injury>1?`当前伤势${s.injury}，先在歇脚处静养或用回春散，养至1或以下再交锋。`:s.injury?`当前伤势${s.injury}，已符合交锋的伤势要求，也可继续静养。`:'当前没有伤势，可以重新点验行装。';
+ let kept=`入境胜绩${Math.min(c.wins,2)}/2、已探秘境${c.depth}/2仍在${c.depth&&c.attuned?'；定神珠及温养成果也保留':''}。`;
  let title='',guidance='',gu='',ye='';
  if(kind==='contest'){
   const remaining=Math.max(0,c.retryAt-s.month);
   title=outcome==='loss'?'入境考核失利':'主动撤下考核台';
   guidance=remaining?`还需调息${remaining}月，可在歇脚处候至可再登台。`:'调息期限已过，可回斗法台继续入境考核。';
   if(outcome==='withdraw'&&!remaining)guidance='主动收势没有新增调息期限；备好后可回斗法台。';
-  gu=`这一场${outcome==='loss'?'输了，先缓口气':'你收得及时'}。会册不会抹掉你先前的${Math.min(c.wins,2)}场胜绩。${recovery}`;
-  ye=`${guidance}先前拿到的报酬不收回，也不必为了再试固定补练哪一门。`;
+  kept+='此前所得报酬保留，本场未获胜赏。再试无需额外演练。';
+  gu=outcome==='loss'?'看你下台时，我想起自己头回在堤口叫浪掀翻，也是一声不吭。来，坐我这儿。':'我倒喜欢你收手那一下。守堤也得有人肯先喊一声退。';
+  ye=outcome==='loss'?'台边看得清些。你记得哪一招最难接？说给我听，我拿石子摆给你看。':'方才顾道友还盯着台心，我已经看见你望台阶了。那时你在想什么？';
  }else if(kind==='tournament'){
   const cal=conclaveCalendar(s),wait=cal.waitMeeting;
   title=`第${c.tournament.edition}届大比${outcome==='loss'?'败退':'退赛'}`;
@@ -48,14 +49,16 @@ export function conclaveSetback(s:State){
   const retry=Math.max(0,c.retryAt-s.month);
   if(c.wins<2)guidance+=retry?`入境考核另需调息${retry}月，之后可续已有胜绩。`:'常设入境考核仍可继续，不必等下一届争冠。';
   else guidance+='两胜入境资格已经取得，可继续归潮之行。';
-  gu=`${outcome==='loss'?'这一届没能走到最后':'你决定退赛，我记下了'}。已胜${c.tournament.wins}轮仍记在会册，未夺冠就不发魁首奖。${recovery}`;
-  ye=guidance;
+  kept+=`第${c.tournament.edition}届已胜${c.tournament.wins}轮，未获魁首奖。`;
+  gu=outcome==='loss'?'台上的事，谁站上去谁才晓得。你要是还惦记着那一合，我陪你拆拆。':'他们还伸长了脖子等你上台呢。我给你留了个清静位子，过来坐。';
+  ye=outcome==='loss'?'散场时我听见好几个人争论你的招式。各人站的方位不同，我想先听你自己说。':'台下人声太杂，我的图摊不开。你既然退了席，肯陪我去廊下看看么？';
  }else{
   title=outcome==='loss'?'归潮秘境败退':'主动撤出归潮';
   const months=conclaveQuote(s,{kind:'enter'}).months;
-  guidance=c.supplies?`未用尽的行装仍在，不用重新备装。养好后从入口再进，路程${months}月，直接挑战尚未通过的一层；没有半年候期。`:'请在归潮入口查看当前行装报价，再决定出发。';
-  gu=`${outcome==='loss'?'从险处退回来，先把伤安顿好':'肯循原路退回来，就还留着再进的机会'}。${recovery}`;
-  ye=`${kept}${guidance}这次未通的新一层没有提前发奖。`;
+  guidance=c.supplies?`未用尽的行装仍在，不用重新备装。从入口再进，路程${months}月，直接挑战尚未通过的一层；没有半年候期。`:'请在归潮入口查看当前行装报价，再决定出发。';
+  kept+='未通过的这一层没有发奖。';
+  gu=outcome==='loss'?'隔着潮门，我也搭不上手。见你回来，这口气才算吐出来。':'我在堤上最怕清点人手时少了一个。看见你从潮门出来，我就安心了。';
+  ye=outcome==='loss'?'我在门外只听得见潮声。里头哪一处最险？你指给我，我好把这张图校准。':'你决定折返的地方，在图上指给我看看？后来走这条水路的人也该知道。';
  }
  return {kind,outcome,record,title,recovery,kept,guidance,gu,ye};
 }

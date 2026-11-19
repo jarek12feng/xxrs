@@ -1,3 +1,4 @@
+import { arenaSpring } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { battle, finiteTree, number, pattern } from "./validation";
 import { draw } from "./random";
@@ -73,7 +74,7 @@ export function previewArenaAction({
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
   const heal = active ? active.healing :
-    (stance === "endure" && skill === "spring" && profile.herbs > 0 ? 6 : 0) +
+    (stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs ? arenaSpring.healing : 0) +
     (support === "herb" ? 1 : 0);
   const firstStrike = stance === "break" && skill === "blade";
   const incomingRange = [0, 1, 2].map((variation) =>
@@ -91,7 +92,7 @@ export function previewArenaAction({
     note:active?.note,
     active:active ? true : undefined,
     herbs:active ? active.herbs :
-      stance === "endure" && skill === "spring" && profile.herbs > 0 ? 1 : 0,
+      stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs ? arenaSpring.herbs : 0,
     firstStrike,
   };
 }

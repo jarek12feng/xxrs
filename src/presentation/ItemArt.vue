@@ -15,6 +15,7 @@ watch(src, () => {
   <img
     v-if="src && !failed"
     class="item-art"
+    :data-item="id"
     :src="src"
     alt=""
     aria-hidden="true"
@@ -32,5 +33,11 @@ watch(src, () => {
   object-fit: contain;
   vertical-align: middle;
   max-width: 100%;
+}
+.item-art[data-item="material-1"] {
+  filter: hue-rotate(32deg) saturate(1.35);
+}
+.item-art[data-item="material-3"] {
+  filter: hue-rotate(185deg) saturate(1.5);
 }
 </style>

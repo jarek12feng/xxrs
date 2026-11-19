@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CombatField from "./scene2d/combat/CombatField.vue";
-import type { CombatArt } from "./combat";
+import { arenaSpring, type CombatArt } from "./combat";
 import { arenaArts, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
@@ -497,7 +497,7 @@ const intentText: Record<Stance, string> = {
             </p>
             <div v-if="activeArts.length" class="combat-tabs"><button @click="artsOpen=false">基础攻守</button><button @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
             <div v-if="artsOpen" class="stance-options">
-              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><small v-if="a.preview">伤敌 {{a.preview.damage}}–{{a.preview.damage+2}} · 承伤 {{a.preview.incomingMin}}–{{a.preview.incomingMax}} · 耗草 {{a.preview.herbs}}</small></button>
+              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><small v-if="a.preview">伤敌 {{a.preview.damage}}–{{a.preview.damage+2}} · 承伤 {{a.preview.incomingMin}}–{{a.preview.incomingMax}}<template v-if="a.preview.heal"> · 存活后回气 ≤{{a.preview.heal}}</template> · 耗草 {{a.preview.herbs}}</small></button>
             </div>
             <div v-else class="stance-options">
               <button
@@ -521,7 +521,7 @@ const intentText: Record<Stance, string> = {
                   >
                   <span v-if="preview.heal" class="combat-heal"
                     >存活后回气 ≤{{ preview.heal
-                    }}<template v-if="preview.herbs"> · 耗草 1</template></span
+                    }}<template v-if="preview.herbs"> · 耗草 {{ preview.herbs }}</template></span
                   >
                 </small>
               </button>
@@ -603,7 +603,7 @@ const intentText: Record<Stance, string> = {
             <summary>怎样调整功法与灵器？</summary>
             <p>
               听松剑经：破势伤害 +4；若本合击倒对手，不受反击，否则承伤
-              +2；长春诀：守息存活后耗灵草 1、恢复最多 6 气势；归元息：识阵伤害
+              +2；长春诀：守息存活后耗灵草 {{ arenaSpring.herbs }}、恢复最多 {{ arenaSpring.healing }} 气势；归元息：识阵伤害
               +3、承伤 −2。
             </p>
             <p>

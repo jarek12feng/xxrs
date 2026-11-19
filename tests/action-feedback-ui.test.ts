@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App as VueApp } from "vue";
 import { createPinia } from "pinia";
 import App from "../src/App.vue";
-import { dispatch, type State } from "../src/core";
+import { readFileSync } from "node:fs";
+import { dispatch, migrateSave, type State } from "../src/core";
 import { load, save } from "../src/save";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
@@ -535,4 +536,44 @@ it("combat numbers wait for persistence and a failed save produces no result ani
     String(vi.mocked(save).mock.calls.at(-1)![0].foundationJourney.duel!.hp),
   );
   expect(save).toHaveBeenCalledTimes(2);
+});
+
+it("临海静修处只自动展开首次普通多月闭关，会期来信仍突出展示", async () => {
+  const initial = migrateSave(JSON.parse(readFileSync(
+    "docs/growth-normal-play-20261116/normal-save-month1857.json", "utf8",
+  )));
+  vi.mocked(load).mockResolvedValue({ state: initial, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("临海静修处");
+  document.querySelector<HTMLElement>(".retreat-plan summary")!.click();
+  const pace = document.querySelector<HTMLSelectElement>('[aria-label="闭关时长"]')!;
+  const setPace = async (value: string) => {
+    pace.value = value;
+    pace.dispatchEvent(new Event("change"));
+    await flush();
+  };
+
+  await setPace("short");
+  await click("开始闭关");
+  expect(document.querySelector(".feedback-layer .retreat-stage")).not.toBeNull();
+  await click("跳过演出");
+  await click("知晓结果");
+  await click("开始闭关");
+  const dock = document.querySelector(".receipt-dock");
+  expect(dock?.textContent).toContain("本次用时 12 个月");
+  expect(dock?.textContent).toContain("金丹修行");
+  expect(document.querySelector(".feedback-layer")).toBeNull();
+
+  await setPace("regular");
+  await click("开始闭关");
+  await click("跳过演出");
+  const result = document.querySelector(".feedback-layer");
+  expect(result?.textContent).toContain("本次用时 17 个月");
+  expect(result?.textContent).toContain("313 → 321");
+  expect(result?.querySelector(".receipt-next")?.textContent).toContain("顾沧遥来信");
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(vi.mocked(save).mock.lastCall![0].month).toBe(1898);
 });

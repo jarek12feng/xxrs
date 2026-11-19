@@ -16,6 +16,7 @@ import { foundationGoal } from "./foundation-journey/progression";
 import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
 import {
+  actionError,
   queueActions,
   refineCost,
   type Activity,
@@ -491,7 +492,16 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.tone = "success";
     }
     receipt.retreat = retreatTimeline(before, after, intent);
-    if (receipt.retreat && receipt.retreat.months > 1) receipt.spotlight = true;
+    if (receipt.retreat && receipt.retreat.months > 1) {
+      const meetingArrived = !before.outerSea.reminded && after.outerSea.reminded;
+      const blocked = intent.type === "advance" && actionError(after, "cultivate");
+      if (intent.type === "prepare" || receipt.retreat.months < receipt.retreat.requestedMonths ||
+          after.status !== "alive" || after.pending || after.social.scene ||
+          receipt.tone === "warning" || blocked || meetingArrived) receipt.spotlight = true;
+      if (meetingArrived) receipt.next = after.outerSea.last;
+      else if (blocked && after.status === "alive" && !after.pending && !after.social.scene && !receipt.advancement)
+        receipt.next = blocked;
+    }
     receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone) receipt.spotlight = true;

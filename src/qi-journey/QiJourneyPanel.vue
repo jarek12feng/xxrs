@@ -313,6 +313,14 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
 </template>
 <style scoped>
 .qi-stage :deep(.battle-inspector){display:none}
+@media (min-width: 901px) {
+  .qi-stage { --spring-bank-bottom: max(37%, 338px); }
+  .qi-stage :deep([data-trial-opponent="spring-python"] + .combat-bar) {
+    box-sizing: border-box;
+    max-height: calc(var(--spring-bank-bottom) - 2% - 14px);
+    overflow-y: auto;
+  }
+}
 .qi-battle-notes{position:absolute;left:24px;top:125px;max-width:300px;z-index:5;pointer-events:auto;color:#f3e7cb;background:#102720e8;padding:8px 12px;border:1px solid #b49d6a88}.qi-battle-notes p{font-size:13px;line-height:1.6}
 @media(min-width:901px){
   .qi-stage :deep(.battle-inspector){width:330px;right:18px;top:90px;bottom:8px;padding:14px;}

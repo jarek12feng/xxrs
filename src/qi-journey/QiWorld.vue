@@ -47,7 +47,7 @@ watch(()=>qiSceneSnapshot(props.game),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div ref="field" class="qi-field" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :data-trial-opponent="q.duel && q.trial ? enemy?.identity : undefined" :class="{'is-fighting':q.duel, 'has-current':q.node===2,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
     <div v-if="q.node===2" class="spirit-current" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!q.duel && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
@@ -82,7 +82,40 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
 </style>
 
 <style scoped>
-.spring-roots{position:absolute;left:58%;bottom:45%;width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
-.python-lured :deep(.combat-enemy){translate:80px -35px;opacity:.55;transition:translate 500ms,opacity 500ms}
+@media (min-width: 901px) {
+  .qi-field[data-trial-opponent="spring-python"] :deep(.combat-player) {
+    bottom: var(--spring-bank-bottom);
+    height: 34%;
+    left: 25%;
+  }
+}
+.spring-roots{position:absolute;left:52%;bottom:var(--spring-bank-bottom, max(36%, 324px));width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
+/* Set the coil into the shallows; leave room below the tail for field commands. */
+.qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy) {
+  right: 20%;
+  bottom: var(--spring-bank-bottom, max(36%, 324px));
+  height: 24%;
+  width: 19%;
+  filter: drop-shadow(1px 3px 2px #16282180);
+}
+.qi-field[data-trial-opponent="spring-python"] :deep(.enemy-hit[data-phase="impact"] .combat-enemy) {
+  filter: brightness(1.3) drop-shadow(1px 3px 2px #16282180);
+}
+.qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy::before) {
+  content: "";
+  position: absolute;
+  bottom: 24%;
+  width: min(65%, 18vh);
+  height: 8%;
+  background: radial-gradient(ellipse, #183d3799 15%, #5f948c55 56%, #cbede470 65%, transparent 72%);
+}
+.qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy img) {
+  /* The leading coil breaks the surface while the lower tail shows through water. */
+  mask-image: linear-gradient(to bottom, black 64%, #000e 70%, #0009 83%, #0005 100%);
+}
+.qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy .combat-name) {
+  bottom: 100%;
+}
+.python-lured :deep(.combat-enemy){translate:80px -35px;opacity:.88;transition:translate 500ms,opacity 500ms}
 @media(prefers-reduced-motion:reduce){.python-lured :deep(.combat-enemy){transition:none}}
 </style>

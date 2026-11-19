@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { techniqueHint } from "./techniques/catalog";
+
 import { computed, ref } from "vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import { techniques, relics, type State, type Intent } from "./core";
@@ -84,7 +86,7 @@ function inspect(id: string) {
         <img :src="`/art/items/manual-${t}.webp`" :alt="techniques[t].name" />
         <div>
           <p>
-            {{ techniques[t].hint
+            {{ techniqueHint(game, t)
             }}<span v-if="game.journey.known.includes(t)"
               >；已学此书，折为灵石 20</span
             >
@@ -148,7 +150,7 @@ function inspect(id: string) {
       >
         学会并主修 · {{ techniques[t].name
         }}<small
-          >{{ techniques[t].hint
+          >{{ techniqueHint(game, t)
           }}{{
             game.journey.known.includes(t) ? "；已学此书，折为灵石 20" : ""
           }}</small
