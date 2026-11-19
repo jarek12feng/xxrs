@@ -381,10 +381,13 @@ function baseActionReceipt(
       : "宝物与拍卖会";
     growthNotes.push(after.treasures.last);
   }
-  const localLedger = effective.type === "secretPact" && (effective.action === "foreignNews" || effective.action === "askBoatman");
+  const localPactStory = effective.type === "secretPact" && ["observeScale", "replyHome", "keepHome", "foreignNews", "askBoatman"].includes(effective.action);
   if (effective.type === "secretPact" && !dead) {
     const site = after.foundationJourney.location;
-    if (effective.action === "askBoatman") title = "陶泊说起回船货损";
+    if (effective.action === "observeScale") title = "沉井旧刻已拓下";
+    else if (effective.action === "replyHome") title = "回信已托付药队";
+    else if (effective.action === "keepHome") title = "家乡旧信已收好";
+    else if (effective.action === "askBoatman") title = "陶泊说起回船货损";
     else if (effective.action === "foreignNews" && (site === "estate" || site === "snow" || site === "frontier"))
       title = foreignLedgers[site].label + "已核对";
     else title = "照玄之约";
@@ -436,7 +439,7 @@ function baseActionReceipt(
           ? "arena"
           : "world"
         : undefined,
-    sceneLocal: localLedger,
+    sceneLocal: localPactStory,
     storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
     spotlight:
       chapterComplete ||
@@ -444,7 +447,7 @@ function baseActionReceipt(
       inherited ||
       ranked ||
       journeyWin ||
-      (effective.type === "secretPact" && !localLedger) ||
+      (effective.type === "secretPact" && !localPactStory) ||
       effective.type === "recognition" ||
       effective.type === "promote" ||
       (effective.type === "choose" &&
@@ -474,7 +477,7 @@ function baseActionReceipt(
       ...growthNotes,
       ...entries.filter((entry) => effective.type !== "nascentSoul" || dead || (entry.text !== after.nascentSoul.last && entry.text !== "此番行事耗时一月，寿元随之流逝。")).slice(0, 4).map((entry) => entry.text),
     ],
-    next: localLedger ? "" : effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
+    next: localPactStory ? "" : effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
       ? foundationBoard(after).next
       : effective.type === "foundationJourney" && !dead
         ? foundationGoal(after)

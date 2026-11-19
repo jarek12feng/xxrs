@@ -307,8 +307,8 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   if (a === "observeScale") {
     p.story.scale = true;
     p.last =
-      "你将水痕与井壁刻度逐一对齐：同一水位，旧刻记下的灵潮却高得多。" +
-      (s.social.gender === "male" && q.heroine.meeting !== "none" && !["away","missing","shelter"].includes(q.whereabouts) ? "你回到井口，将拓痕交给苏婉宁。她只记“旧测法与今日不同”，留下测量位置；" : "你在拓痕边记下“旧测法与今日不同”，留下测量位置；") + "眼前证据还不足以解释原因。";
+      "你把拓纸压在水痕上。水位正对得上，旧刻记的灵潮却比今日高出一截。" +
+      (s.social.gender === "male" && q.heroine.meeting !== "none" && !["away","missing","shelter"].includes(q.whereabouts) ? "回到井口，苏婉宁接过拓纸，在两道痕迹旁写下“旧测法可与今日一样？”，又添上井壁的方位。" : "你在拓痕旁写下“旧测法可与今日一样？”，又添上井壁的方位。");
     return;
   }
   if (a === "foreignNews") {

@@ -304,7 +304,9 @@ describe("broken stele and ordinary foundation scenes", () => {
     s.foundationJourney.location = "ferry";
     s = act(s, "observeScale");
     expect(s.secretPact.story.scale).toBe(true);
-    expect(s.secretPact.last).toContain("不足以");
+    expect(s.secretPact.last).toContain("水位正对得上");
+    expect(s.secretPact.last).toContain("旧刻记的灵潮却比今日高出一截");
+    expect(s.secretPact.last).toContain("旧测法可与今日一样？");
     s.foundationJourney.location = "estate";
     s = act(s, "foreignNews");
     expect(s.secretPact.story.news).toEqual(["estate"]);

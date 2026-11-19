@@ -20,8 +20,8 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
   if (q.location === 'ferry' && q.ferry >= 2) result.push({
     id: 'well-marks', label: '沉井旧刻', x: 59, y: 65,
     actions: ['observeScale'],
-    body: p.story.scale ? '你留下了旧刻度的拓痕：水位相同，旧灵潮的测法却与今日不同。证据尚不足以解释原因。'
-      : '井壁上留着几道旧刻度，可以亲手比对如今的水位与灵潮。',
+    body: p.story.scale ? '摊开拓痕，今日的水痕正对着井壁旧刻。水位一样，旧刻记的灵潮却高出一截。'
+      : '井壁上，湿漉漉的石面挨着几道褪了色的潮纹。',
   });
   if ((q.location === 'estate' && q.won.includes('salamander')) ||
       (q.location === 'snow' && q.won.includes('deer')) ||
