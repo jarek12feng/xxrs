@@ -21,7 +21,7 @@ import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AuctionScene from "../auction/AuctionScene.vue";
 import { auctionLocationError } from "../auction";
 const auctionOpen = ref(false);
-import {foundationSpeakerFoot} from "../scene2d/actor-anchors";
+import {foundationSpeakerFoot, frontierBoatmanFoot} from "../scene2d/actor-anchors";
 import { knowsInland } from "../wayfaring/discovery";
 import CacheScene from "../item-growth/CacheScene.vue";
 import { cacheSite } from "../item-growth/rules";
@@ -174,7 +174,10 @@ function selectObject(id: string) {
   if(id === "spirit"){spiritOpen.value=true;return;}
   active.value='';
   const arrived=()=>{if(!props.busy && !q.value.duel)active.value=id;};
-  if(world.value)world.value.approachObject(foundationApproachPoint(q.value.location,id),arrived);else arrived();
+  const target = hotspots.value.find(spot => spot.id === id);
+  const faceX = target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
+  if (world.value) world.value.approachObject(foundationApproachPoint(q.value.location, id), arrived, faceX);
+  else arrived();
 }
 function closeObject(){world.value?.cancelMovement();world.value?.skip();active.value='';}
 watch(()=>props.busy,busy=>{if(busy)world.value?.cancelMovement();});
@@ -245,7 +248,7 @@ const hotspots = computed(() => [
   ...(boatmanPresent.value && presentation.value.speaker !== '陶泊' ? [{
     id:'freight-boatman', label:'陶泊', kind:'person' as const, speaker:'陶泊',
     speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
-    x:23, y:57, foot:{x:23,y:88}, actor:sceneSpeakerArt['陶泊'],
+    x:frontierBoatmanFoot.x, y:45, foot:frontierBoatmanFoot, actor:sceneSpeakerArt['陶泊'],
   }] : []),
   ...storyObjects.value,
   ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:36}] : []),

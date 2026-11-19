@@ -7,3 +7,4 @@ export function roadSpeakerFoot(stage:RoadStage) {
 }
 export const mistSpeakerFoot={x:36,y:87};
 export const foundationSpeakerFoot={x:47,y:88};
+export const frontierBoatmanFoot = { x: 14, y: 88 };

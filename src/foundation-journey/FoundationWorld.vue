@@ -18,7 +18,10 @@ const emit=defineEmits<{start:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;
-function approachObject(point:Point,arrived:()=>void){skip();approach.walkTo(point,arrived,point.x===foundationSpeakerFoot.x-9?foundationSpeakerFoot.x:undefined);}
+function approachObject(point: Point, arrived: () => void, faceX?: number) {
+  skip();
+  approach.walkTo(point, arrived, faceX);
+}
 function cancelMovement(){approach.cancel();}
 watch(()=>props.game,()=>approach.cancel());
 watch([()=>props.game.foundationJourney.location,()=>props.mode],([next],[previous])=>approach.reset(next!==previous ? foundationArrivalPoint(previous,next) : {x:24,y:88}));
