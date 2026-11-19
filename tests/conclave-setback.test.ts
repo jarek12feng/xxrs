@@ -12,7 +12,7 @@ it.each(['contest','tournament','outer','inner'] as const)('%s返场通过日志
  const reply=conclaveSetback(s)!;expect(reply.outcome).toBe('loss');expect(reply.recovery).toContain('伤势2');
  expect(reply.kind).toBe(stage==='outer'||stage==='inner'?'vault':stage);
  if(stage==='contest')expect(reply.guidance).toContain('调息6月');
- if(stage==='tournament'){expect(reply.guidance).toContain('原届不能重报');expect(reply.gu).toContain('已胜1轮');}
+ if(stage==='tournament'){expect(reply.guidance).toContain('原届不能重报');expect(reply.kept).toContain('第1届已胜1轮，未获魁首奖');}
  if(stage==='inner'){expect(reply.kept).toContain('秘境1/2');expect(reply.kept).toContain('定神珠');}
  act({type:'conclave',action:{kind:'leave'}});act({type:'conclave',action:{kind:'visit'}});
  expect(s.conclave.last).not.toBe(reply.record);expect(conclaveSetback(s)?.record).toBe(reply.record);
@@ -33,4 +33,13 @@ it.each(['contest','tournament','outer','inner','between'] as const)('%s主动�
  if(stage==='tournament'||stage==='between')expect(reply.guidance).toContain('原届不能重报');
  else if(stage==='contest')expect(reply.guidance).toContain('没有新增调息期限');
  else expect(reply.guidance).toContain('不用重新备装');
+});
+
+it('识别旧会册的轮间退赛措辞，缺失开场的通用撤回记录不猜测场次',()=>{
+ const s=conclaveFailureCheckpoint('between');
+ const entry=s.log[0]!;
+ const old='你主动退出本届大比，不添伤势；下届可再报名，已有入境资格保留。';
+ expect(conclaveSetback({...s,log:[{...entry,text:old}]})).toMatchObject({kind:'tournament',outcome:'withdraw',record:old});
+ const generic='你循来路撤回，不新增伤势；已有胜绩、秘境所历与行装仍在。';
+ expect(conclaveSetback({...s,log:[{...entry,text:generic}]})).toBeNull();
 });

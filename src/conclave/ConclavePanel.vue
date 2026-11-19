@@ -199,7 +199,7 @@ const hotspots = computed(() => {
   }
   if (c.value.location === "away") ids.add("shore");
   return [
-    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu,setback.value.kept] : ["台上尽管出手，我接着。", "到了险境，身后还站着同伴。该退的那一步，也要练熟。"], x: 44, y: 77 },
+    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu] : ["台上尽管出手，我接着。", "到了险境，身后还站着同伴。该退的那一步，也要练熟。"], x: 44, y: 77 },
     { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : ["我把带回的潮势记录摊开了，你也看看。", "台上能站稳的地方，秘境里未必肯容人。咱们别拿性命赌旧图没错。"], x: 56, y: 77 },
     { id: "shore", label: "古渡石道", x: 78, y: 77 },
     {
@@ -379,16 +379,16 @@ watch(stageKey, () => {
         ></CombatBar
       >
     </template>
-    <template #status
-      ><span
-        >修为 {{ game.outerSea.cultivation }}/{{ goldenCap(game) }} · 入境胜绩
-        {{ Math.min(c.wins, 2) }}/2 · 秘境 {{ c.depth }}/2</span
-      ></template
-    >
+    <template #status>
+      <span>
+        修为 {{ game.outerSea.cultivation }}/{{ goldenCap(game) }}
+        <template v-if="!setback"> · 入境胜绩 {{ Math.min(c.wins, 2) }}/2 · 秘境 {{ c.depth }}/2</template>
+      </span>
+      <p v-if="setback" aria-label="会谷返场记录">{{ setback.kept }}</p>
+    </template>
 
     <template v-if="selected === 'gu' || selected === 'ye'">
-      <p v-if="setback" aria-label="会谷返场回应">{{ selected === 'gu' ? setback.gu : setback.ye }}</p>
-      <p v-else>
+      <p v-if="!setback">
         {{
           selected === "gu"
             ? "顾沧遥邀你演练守势，稳住阵前护体。"
@@ -455,7 +455,6 @@ watch(stageKey, () => {
     <div v-if="defeat && selected === 'chamber'" class="defeat-review">
       <h3>调息与再战</h3>
       <p>{{ setback?.record || c.last }}</p>
-      <p>{{ setback ? `${setback.kept}${setback.guidance}` : '可在此换装、购草和静养，再按当前报价登台；此前胜绩与秘境所历仍在。' }}</p>
       <button
         @click="
           selected = game.month < c.retryAt || c.wins < 2 ? 'arena' : 'path'
