@@ -266,7 +266,7 @@ const sceneHotspots = computed(() => {
     points.push({ id: "reunion", label: "侧堤 · " + label, x: 49, y: 44 });
   }
   if (spiritSite(game) === "tide") {
-    const label = game.spirit.jade === "refined" ? "潮隙 · 玉髓已炼化" : "归潮拓本 · 潮隙取髓";
+    const label = game.spirit.jade === "refined" ? "潮隙 · 玉髓已炼化" : game.spirit.jade === "found" ? "调息石台 · 玉髓待炼" : "归潮拓本 · 潮隙取髓";
     points.push({ id: "spirit", label, x: 71, y: 36 });
   }
   points.push({ id: "golden-story", label: "潮堤与公开问法", x: 82, y: 58 });

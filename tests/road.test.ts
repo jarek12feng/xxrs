@@ -1,4 +1,5 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
+import { roadClueText } from "../src/road";
 import { SAVE_VERSION } from "../src/save-version";
 
 import { foundationStep } from "../tools/foundation-playthrough";
@@ -136,6 +137,18 @@ it("trades two extra stones for a stronger safer attempt, with identical determi
   expect(dispatch(s, command)).toEqual(safe);
   expect(dispatch(safe, command)).toBe(safe);
   expect(migrateSave(safe)).toEqual(safe);
+});
+it("remembers the cart driver's wind marks through discovery, journal and crossing", () => {
+  const s = shelteredState();
+  s.adventure.road.discoveries = [];
+  Object.assign(s, { sense: 12, study: 4, foundation: 24 });
+  const marked = dispatch(s, { id: "cart-mark", type: "road", action: "examineMarks" });
+  expect(marked.adventure.road.result).toContain("车把式");
+  expect(roadClueText(marked, "marks")).toBe(marked.adventure.road.result);
+  const crossed = dispatch(marked, { id: "cart-cross", type: "road", action: "shelteredChallenge" });
+  expect(crossed.adventure.road.passed).toBe(true);
+  expect(crossed.adventure.road.result).toContain("护车时见过的风势");
+  expect(crossed.adventure.road.result).not.toContain("歇脚的时刻");
 });
 it("keeps preparation and resource gates on the sheltered approach", () => {
   const s = shelteredState();

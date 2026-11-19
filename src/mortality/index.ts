@@ -12,14 +12,14 @@ export const deathScenes = {
   tribulation: { title: '雷散人未归', place: '凝婴渡劫台', image: '/art/nascent-tribulation/tribulation-platform-v1.webp', music: 'silent-thunder', text: '劫雷击散未稳的婴形，最后的生机随雷光熄灭。你曾走到天关之前，却未能跨过。' },
 } as const;
 /** Mutates only the command-owned draft, never grants defeat or victory rewards. */
-export function endLife(s: State, cause: DeathCause) {
+export function endLife(s: State, cause: DeathCause, account: string = deathScenes[cause].text) {
   if (s.status !== 'alive') return;
   s.death = { cause, month: s.month, age: s.age, realm: s.realm };
   s.status = 'dead';
   s.pending = null;
   s.ascension = null;
   s.earned = 0;
-  s.result = `${deathScenes[cause].title}：${deathScenes[cause].text}`;
+  s.result = `${deathScenes[cause].title}：${account}`;
   s.log.unshift({ month: s.month, kind: 'major', text: s.result });
   s.log = s.log.slice(0, 180);
 }
@@ -32,7 +32,14 @@ export function validDeath(s: State) {
 }
 export function deathView(s: State) {
   const cause = s.death?.cause ?? (s.age >= s.limit ? 'lifespan' : null);
-  return cause ? deathScenes[cause] : {
+  if (cause) {
+    const scene = deathScenes[cause];
+    const prefix = scene.title + '：';
+    if (cause === 'lizhao' && s.result?.startsWith(prefix) && s.result.length > prefix.length)
+      return { ...scene, text: s.result.slice(prefix.length) };
+    return scene;
+  }
+  return {
     title: '此生落笔', place: '旧卷中的终点', image: '/scenes/moon-terrace.png',
     music: 'last-lamp' as const, text: s.result || '这段人生已结束，来路仍留在卷中。',
   };

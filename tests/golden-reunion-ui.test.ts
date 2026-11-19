@@ -62,10 +62,17 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   await click("侧堤归绳");
   await click("沿侧堤实测");
   await click("苏婉宁");
+  const resolved = game.value;
   await click("暂留完整底图");
+  const receipt = actionReceipt(resolved, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "share", sharing: "private"}}});
+  expect(receipt?.title).toBe("险点已告知 · 底图暂留");
+  expect(receipt?.notes.filter(note => note === game.value.goldenStory.reunion.last)).toHaveLength(1);
   await click("互留信路");
   expect(game.value.goldenStory.reunion.stage).toBe("departed");
   expect(document.querySelector(".reunion-partner")).toBeNull();
+  await click("留下的共同批注");
+  expect(document.body.textContent).toContain("完整底图仍由苏婉宁收着");
+  expect(document.body.textContent).toContain("问法席上，这一法已经亲手试成");
   await click("回古渡");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   expect(document.body.textContent).toContain("同行旧记");

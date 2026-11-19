@@ -38,7 +38,11 @@ export function completeChallenge(s: State) {
   );
   q.cultivation += gain;
   const rewards = [e.prize > 0 ? `首胜灵石 +${e.prize}` : '', gain > 0 ? `筑基修行 +${gain}` : ''].filter(Boolean);
-  const result = d.id === "steady" ? "你将最后一股逆流引回周天" : d.id === "rescue" ? "出口的禁制终于松开" : `击败${e.foe}`;
+  let result = d.id === "steady" ? "你将最后一股逆流引回周天" : `击败${e.foe}`;
+  if (d.id === "rescue") {
+    const name = q.target === "party" ? "闻岑" : s.social.gender === "male" ? "苏婉宁" : "尹照川";
+    result = `出口的禁制松开，${name}和队员们都回到了渡口`;
+  }
   q.last = `${result}。${rewards.length ? `${rewards.join('，')}。` : ''}`;
   if (rankIds.includes(d.id)) {
     const old = ["未入榜", "第三十", "第十五", "第八", "第三"][

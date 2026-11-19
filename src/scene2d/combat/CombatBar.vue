@@ -7,6 +7,7 @@ export interface CombatOption {
   label: string;
   detail?: string;
   preview?: string;
+  warning?: string;
   disabled?: boolean;
 }
 const props = withDefaults(
@@ -78,7 +79,7 @@ function keyboard(event: KeyboardEvent) {
         @click="choose(option.id)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="option.detail">{{ option.detail }}</small></button
+        ><small v-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button
       ><button
         class="combat-retreat"
         :disabled="busy || retreatDisabled"
@@ -184,6 +185,7 @@ function keyboard(event: KeyboardEvent) {
     font-size: 12px;
   }
 }
+.combat-commands .lethal-warning { color: #ffceac; font-weight: 700; }
 </style>
 <style scoped>
 .field-retreat{display:flex;justify-content:flex-end}.field-retreat .combat-retreat{min-width:180px;padding:6px 12px}

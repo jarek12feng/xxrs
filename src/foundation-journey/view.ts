@@ -238,6 +238,20 @@ export const whereaboutsText = {
   shelter: "已确认在内部避险处，能共同接应",
   rescued: "已与你一同撤回，可在听松相聚",
 };
+function frontierSpeech(s: State) {
+  const q = s.foundationJourney;
+  if (q.rescue === 4) {
+    if (q.target === "party") return "闻岑刚来数过人，一个也没落下。他那只行囊么？让它留在山里吧。";
+    if (!maleMainline(s)) return "照川刚找我借了纸笔，说是怕忘了阵盘最后那一扣。茶给你们留着，去歇歇手。";
+    return "人都安顿好了。归绳我来收，你去忙自己的事。";
+  }
+  if (q.rescue >= 2) return "看，内侧还在回灯号。绳不能松，咱们先商量怎么把人接出来。";
+  if (q.rescue === 1) return "你的灯举得高，山里头看得见。且听听，这次回的是几声？";
+  if (q.heroine.expedition || !journeyActionError(s, {kind: "report"}))
+    return "昨晚还能瞧见那队人的灯。今早我绕了两趟，船底都快刮穿了，还是没见人。你也来寻他们？";
+  return "想去试归流阵？沿石阶上去就是。风口急，先站稳，再运气。";
+}
+
 export function journeyPresentation(s: State, relationship = false) {
   const q = s.foundationJourney;
   let image =
@@ -385,8 +399,7 @@ export function journeyPresentation(s: State, relationship = false) {
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
           : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。'))
       : speaker === '郁晚舟' ? '小声些，伤者才歇下。药布我来换，你有什么想问的，坐下说。'
-      : speaker === '程砚' ? (q.rescue >= 4 ? '人都安顿好了。归绳我来收，你去忙自己的事。' : '看，内侧还在回灯号。绳不能松，咱们先商量怎么把人接出来。')
-      : speaker === '陶泊' ? (q.heroine.expedition || q.rescue ? '古道里还没消息。绳子和药再数一遍，进去缺了，可没处添。' : '想去试归流阵？沿石阶上去就是。风口急，先站稳，再运气。') : undefined,
+      : speaker === '程砚' || speaker === '陶泊' ? frontierSpeech(s) : undefined,
     portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,
   };

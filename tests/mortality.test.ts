@@ -32,6 +32,7 @@ it('离照内层致命承伤、预警、死亡保存与禁行动一致，未发�
  expect(mortalWarning(s.lizhao.duel!,p,18,p.toxin>=100)).toContain('致命');
  const c={type:'lizhao',action:{kind:'move',move:'strike'},id:'fatal-lizhao'} as const;
  const n=dispatch(s,c); terminal(s,n,'lizhao');
+ expect(deathView(migrateSave(JSON.parse(JSON.stringify(n)))).text).toContain('气势耗尽');
  expect(n.lizhao.reagent).toBe(s.lizhao.reagent);
  expect(n.lizhao.cleared).toBe(false);
  expect(dispatch(s,c)).toEqual(n);expect(dispatch(n,c)).toBe(n);
@@ -40,6 +41,7 @@ it('内层毒满也可陨落，外层练习则仍然伤退',()=>{
  const s=copy('lizhao-battle');s.lizhao.duel!.hp=200;s.lizhao.duel!.toxin=99;s.lizhao.preparation='ward';
  const p=lizhaoExchange(s,'strike')!;expect(p.toxin).toBeGreaterThanOrEqual(100);
  const n=dispatch(s,{type:'lizhao',action:{kind:'move',move:'strike'},id:'fatal-poison'});terminal(s,n,'lizhao');
+ expect(deathView(n).text).toContain('潮毒');
  const outer=copy('lizhao-battle');outer.lizhao.outerCleared=false;outer.lizhao.location='outer';outer.lizhao.duel!.kind='outer';outer.lizhao.duel!.hp=1;outer.herbs=0;
  const safe=dispatch(outer,{type:'lizhao',action:{kind:'move',move:'strike'},id:'safe-outer'});
  expect(safe.status).toBe('alive');expect(safe.lizhao.location).toBe('harbor');expect(safe.death).toBeNull();

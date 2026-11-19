@@ -14,6 +14,8 @@ import { reunionDialogue } from './dialogue';
 import {
   reunionAvailable,
   reunionSupport,
+  reunionCapability,
+  reunionTeaching,
   reunionAbility,
   approachNames,
   type ReunionAction,
@@ -22,6 +24,9 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
 const r = computed(() => props.game.goldenStory.reunion);
+const capability = computed(() => reunionCapability(props.game, r.value.approach));
+const fieldTopic = computed(() => reunionTeaching(props.game));
+const fieldLesson = { ground: "护持", spirit: "护神", method: "运法" };
 const present = computed(
   () =>
     reunionAvailable(props.game) &&
@@ -192,6 +197,13 @@ const rows = computed(() => {
     <p v-if="selected === 'tide' && r.stage === 'anchored'">
       尺绳留在石桩上。若有旁事，回来还可接着测。
     </p>
+    <p v-if="selected === 'rope' && r.stage === 'planned' && capability">
+      水尺前正好能用{{ capability.name }}直接实测；也可在这里布锚，留一条沿绳过堤的退路。
+    </p>
+    <p v-if="selected === 'person' && r.sharing && fieldTopic">
+      {{ r.sharing === 'private' ? '船工记下了险点，完整底图仍由苏婉宁收着。' : '药队收到了安全落点，修行批注由你们各自留存。' }}
+      你那份批注记着「{{ approachNames[r.approach!] }}」的经过。{{ game.goldenStory.teachings.includes(fieldTopic) ? '问法席上，这一法已经亲手试成。' : '带去问法席请教' + fieldLesson[fieldTopic] + '，可免去首段核验的一月，直接接着练。' }}
+    </p>
     <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
     <div
       v-for="row in rows"
@@ -208,9 +220,7 @@ const rows = computed(() => {
       <small v-if="row.quote.months">{{ row.quote.months }}月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template></small>
       <small v-if="row.quote.error">{{ row.quote.error }}</small>
     </div>
-    <p v-if="selected === 'person' && ['met', 'planned'].includes(r.stage)">
-      系好归绳后，还需一月走完侧堤。带着稳流、辨影或破桩的批注去问护持、护神或运法，可省一月核验，从第二段练起。
-    </p>
+
     <template #notes
       ><p>{{ r.last }}</p>
       <p>侧堤的约定只为同测药路。</p></template

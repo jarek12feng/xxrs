@@ -101,7 +101,11 @@ it('归潮玉髓可选挑战、炼化与破限，金丹成果读档后继续兑�
  while(s.sense<24)s=dispatch(s,{id:`focus-tide-${serial++}`,type:'advance',activity:'meditate',months:1});
  s=win(act(s,{kind:'enter',source:'tide',preparation:'self'}));
  expect(s.spirit.jade).toBe('found');const sense=s.sense;
+ const priorResistance=spiritReadiness(s).resistance;
  s=act(s,{kind:'refine'});expect(s.spirit.jade).toBe('refined');expect(s.sense).toBe(sense+6);expect(senseLimit(s.realm,s.spirit)).toBe(60);
+ expect(s.spirit.last).toContain(`神识${sense}→${s.sense}，永久上限54→60`);
+ expect(s.spirit.last).toContain(`御器容量${controlCapacity(sense)}→${controlCapacity(s.sense)}`);
+ expect(s.spirit.last).toContain(priorResistance===2?'护神抗性仍为2':'护神抗性1→2');
  expect(spiritReadiness({...s,sense:60}).breakthroughBonus).toBe(4);
  expect(spiritReadiness({...s,sense:60}).trialMind).toBe(26);
  expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);

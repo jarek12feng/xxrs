@@ -2,7 +2,7 @@ import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { qiNarrativeActive } from "../qi-journey/narrative";
 import { pactActivity } from "../secret-pact/state";
-import { spiritReadiness, senseLimit, injureSpirit, restoreSpirit } from "./profile";
+import { controlCapacity, spiritReadiness, senseLimit, injureSpirit, restoreSpirit } from "./profile";
 import { validSpiritData, type SpiritSource, type SpiritMove } from "./state";
 export type SpiritAction =
   | { kind: "enter"; source: SpiritSource; preparation: "self" | "herbs" }
@@ -57,7 +57,9 @@ export function spiritTrialPreview(s: State, move: SpiritMove) {
   const rawLoss = move === "guard" ? 0 : move === "reach" ? (t.turn === 2 ? 1 : 4) : surge ? 3 : 1;
   const shortage = t.energy < cost;
   const loss = Math.max(0, rawLoss - p.resistance) + (shortage ? 4 : 0);
-  return { pressure: spiritPressure[t.turn], cost, recovery: move === "guard" ? 2 : 0, progress: shortage ? 0 : progress, loss, shortage };
+  const recovery = move === "guard" ? 2 : 0;
+  const energyAfter = Math.min(12, Math.max(0, t.energy - cost) + recovery);
+  return { pressure: spiritPressure[t.turn], cost, recovery, energyAfter, progress: shortage ? 0 : progress, loss, shortage };
 }
 export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: State) => State): State {
   if (!id || input.seen.includes(id)) return input;
@@ -84,7 +86,7 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
       break;
     case "move": {
       const t = p.trial!, v = spiritTrialPreview(s, a.move)!;
-      t.energy = Math.min(12, Math.max(0, t.energy - v.cost) + v.recovery);
+      t.energy = v.energyAfter;
       t.stability = Math.max(0, t.stability - v.loss); t.progress += v.progress; t.turn++;
       record(`${v.pressure}：辨开${v.progress}重，心神损耗${v.loss}，余${t.stability}；念力余${t.energy}，纹路${t.progress}/6。${v.shortage ? "念力不足，强探引起回震。" : ""}`);
       if (!t.stability || t.turn === 4) {
@@ -101,7 +103,18 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
     }
     case "withdraw": p.trial = null; record("你收拢神念，循已探明的退路离开。未添创伤；已用的准备年月与药材不返还，之后仍可重试。"); break;
     case "study": p.manual = "learned"; s.sense = Math.min(senseLimit(s.realm, p), s.sense + 3); record("三月间，你将分念诀的残缺行文补成自己的行功次序。神识上限永久+6、神识+3、护神抗性+1。沉井主法的逆流如今有了落脚处；此法随你继续修行，不占主修或辅修槽。"); break;
-    case "refine": p.jade = "refined"; s.sense = Math.min(senseLimit(s.realm, p), s.sense + 6); record("半年炼化，澄神玉髓融入识海。神识上限永久+6、神识+6，护神抗性增加，合计最多2。空出的御器余力由你安排；凝婴心神储备也随自身神识提高。"); break;
+    case "refine": {
+      const previousSense = s.sense;
+      const previousLimit = senseLimit(s.realm, p);
+      const previousResistance = spiritReadiness(s).resistance;
+      p.jade = "refined";
+      const limit = senseLimit(s.realm, p);
+      s.sense = Math.min(limit, previousSense + 6);
+      const resistance = spiritReadiness(s).resistance;
+      const ward = previousResistance === resistance ? `护神抗性仍为${resistance}` : `护神抗性${previousResistance}→${resistance}`;
+      record(`半年炼化，澄神玉髓融入识海。神识${previousSense}→${s.sense}，永久上限${previousLimit}→${limit}。御器容量${controlCapacity(previousSense)}→${controlCapacity(s.sense)}，${ward}。`);
+      break;
+    }
     case "recover": restoreSpirit(s, 1); record("你在安全处调息三月，识海创伤减1。永久神识与已修法门丝毫未损。"); break;
   }
   s.seen = [...s.seen, id].slice(-512);

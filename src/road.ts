@@ -39,6 +39,11 @@ export const roadClues = {
     text: "路簿最旧的一页记着当年失散的药队，旁边是青嶂的刻印。几个人名旁没有归期，纸边已被翻得起毛。你可以把这页故事带回坊市。",
   },
 } as const;
+export function roadClueText(s: State, clue: RoadClue): string {
+  if (clue === "marks" && s.shortLoops.completed.cart)
+    return "石阶上也刻着三道短线。你认出渡口车把式教你的记号：等风把最外侧的草压低，就贴着内弯过。青嶂侧身让你看清那条背风路。";
+  return roadClues[clue].text;
+}
 export type PassSolution = "medicine" | "sword" | "array";
 export interface Road {
   solution: "none" | "legacy" | PassSolution;
@@ -225,7 +230,7 @@ export function roadDetails(
     { name: "伤势", value: -s.injury * 8 },
   ];
   if (approach === "sheltered" && hasShelteredRoute(s))
-    terms.push({ name: "避风路与歇脚时刻", value: 10 });
+    terms.push({ name: s.shortLoops.completed.cart ? "护车认得的背风刻线" : "避风路与歇脚时刻", value: 10 });
   return {
     terms,
     chance: Math.max(
@@ -364,9 +369,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
   );
   if (clue) {
     r.discoveries.push(clue);
-    r.result = clue === "marks" && s.shortLoops.completed.cart
-      ? "石阶上也刻着三道短线。你认出渡口车把式教你的记号：等风把最外侧的草压低，就贴着内弯过。青嶂侧身让你看清那条背风路。"
-      : roadClues[clue].text;
+    r.result = roadClueText(s, clue);
   }
   if (isPassAction(action)) applyPassAction(s, action);
   switch (action) {
@@ -470,9 +473,9 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
             none: "",
           }[r.route] + " 青嶂让出道路，你第一次看见云层那边的世界。";
         if (sheltered)
-          r.result =
-            "你依照药队歇脚的时刻，在刻痕旁等风回落，再沿背风石阶前行。青嶂点头：“风回落了。就是现在，贴着石壁走。” " +
-            r.result;
+          r.result = (s.shortLoops.completed.cart
+            ? "外侧草梢一低，你就认出了护车时见过的风势。三道短线贴着内弯，你沿石壁绕过了迎面的乱风。"
+            : "你依照药队歇脚的时刻，在刻痕旁等风回落，再沿背风石阶前行。青嶂点头：“风回落了。就是现在，贴着石壁走。”") + " " + r.result;
       } else {
         if (!sheltered) s.injury = Math.min(6, s.injury + 1);
         r.result = sheltered

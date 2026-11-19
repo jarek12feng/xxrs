@@ -124,7 +124,7 @@ export function applyReunion(s: State, a: ReunionAction): string {
         ward: "你负责稳住回流，她分神校准水尺；两人各留一股灵力照看退路。",
         survey:
           "你辨水下双影，她以金丹灵力撑住侧堤；遇到看不清的落点，先退回绳结处。",
-        edge: "你沿潮隙切开堵水旧桩，她压住散开的碎木与药船侧浪；破桩不能先于布好归绳。",
+        edge: "你认准旧桩下的潮隙，苏婉宁盯住下游的药船。桩一松，她便把碎木引向空岸。",
       }[a.approach];
       break;
     case "anchor":

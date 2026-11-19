@@ -195,6 +195,6 @@ export function lizhaoExchange(s: State, move: Move) {
     toxin,
     note:
       p.note + relicResponse.note +
-      `离照分流：本合用于${move === "discern" ? "探路排毒" : move === "guard" ? "稳炉蓄势" : "破枢"}，削阵为战力输出的${Math.round(factor * 100)}%。`,
+      `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,
   };
 }

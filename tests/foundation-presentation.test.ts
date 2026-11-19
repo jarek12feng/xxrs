@@ -176,3 +176,18 @@ it('reports the same circulation scale in its learning receipt and battle setup'
   s.foundationJourney.duel = {ruleset:2,combatScale:10,enemyScale:10,maxHp:890,maxEnemy:2250,id:'culmination',hp:890,enemy:2250,turn:1,effect:'guard',aid:false};
   expect(foundationMoveSetup(s, 'discern')).toContain('伤害 +50、承伤 −20');
 });
+
+
+it("古道回营后，程砚记得谁与探索队一起回来", () => {
+  const s = journeyCheckpoint("female");
+  const q = s.foundationJourney;
+  q.location = "frontier";
+  q.rescue = 4;
+  q.target = "companion";
+  expect(journeyPresentation(s).speech).toContain("照川");
+  q.target = "party";
+  expect(journeyPresentation(s).speech).toContain("闻岑");
+  q.rescue = 1;
+  expect(journeyPresentation(s).speaker).toBe("陶泊");
+  expect(journeyPresentation(s).speech).toContain("回的是几声");
+});

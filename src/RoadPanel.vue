@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "./presentation/WoodenArrow.vue";
+import { roadClueText } from "./road";
 import { formatStones } from "./economy";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
@@ -428,6 +429,33 @@ const person = computed(() =>
             <WoodenArrow />
           </button>
         </section>
+        <details
+          v-if="active === 'objects' && observations.length"
+          :open="road.stage === 'pass' && !!game.shortLoops.completed.cart && road.obstacle !== 'none'"
+          class="scene-investigation"
+          aria-label="环顾四周调查区"
+        >
+          <summary>{{ road.stage === 'pass' && game.shortLoops.completed.cart ? '山口石阶 · 寻找车把式说过的刻线' : '环顾四周 · 可选调查' }}</summary>
+          <p>
+            可选调查，不推进月份。发现会留在手记里，也可能改变你过关的办法。
+          </p>
+          <button
+            v-for="object in observations"
+            :key="object.key"
+            :disabled="locked || !!roadError(game, object.action)"
+            @click="invoke(object.action)"
+          >
+            <span class="clue-symbol" aria-hidden="true">{{
+              road.discoveries.includes(object.key) ? "✓" : "◇"
+            }}</span>
+            <span
+              ><strong>{{ object.name }}</strong
+              ><small>{{
+                roadError(game, object.action) || object.hint
+              }}</small></span
+            ><WoodenArrow />
+          </button>
+        </details>
         <section
           v-if="
             active === 'objects' && road.stage === 'pass' && road.obstacle !== 'none' && !road.passed
@@ -487,32 +515,6 @@ const person = computed(() =>
             </template>
           </article>
         </section>
-        <details
-          v-if="active === 'objects' && observations.length"
-          class="scene-investigation"
-          aria-label="环顾四周调查区"
-        >
-          <summary>环顾四周 · 可选调查</summary>
-          <p>
-            可选调查，不推进月份。发现会留在手记里，也可能改变你过关的办法。
-          </p>
-          <button
-            v-for="object in observations"
-            :key="object.key"
-            :disabled="locked || !!roadError(game, object.action)"
-            @click="invoke(object.action)"
-          >
-            <span class="clue-symbol" aria-hidden="true">{{
-              road.discoveries.includes(object.key) ? "✓" : "◇"
-            }}</span>
-            <span
-              ><strong>{{ object.name }}</strong
-              ><small>{{
-                roadError(game, object.action) || object.hint
-              }}</small></span
-            ><WoodenArrow />
-          </button>
-        </details>
         <details v-if="active === 'objects' && road.discoveries.length" class="road-journal">
           <summary>
             行路手记 · {{ road.discoveries.length }} 处发现{{
@@ -521,7 +523,7 @@ const person = computed(() =>
           </summary>
           <article v-for="clue in road.discoveries" :key="clue">
             <h4>{{ roadClues[clue].name }}</h4>
-            <p>{{ roadClues[clue].text }}</p>
+            <p>{{ roadClueText(game, clue) }}</p>
           </article>
         </details>
         <aside
@@ -539,7 +541,7 @@ const person = computed(() =>
           @click="showLegacy = !showLegacy"
         >
           {{ showLegacy ? "收起" : "展开" }}沿旧路自行过关 ·
-          只求通行，不改变山口
+          {{ hasShelteredRoute(game) ? "可循背风石阶" : "只求通行，不改变山口" }}
         </button>
         <div
           v-if="

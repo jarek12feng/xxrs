@@ -414,7 +414,11 @@ export function runLizhao(
       if (loss) {
         l.duel = null;
         if (d.kind !== 'outer' && (r.battle.hp <= 0 || p.toxin >= 100)) {
-          endLife(s, d.kind === 'han' ? 'duel' : 'lizhao');
+          if (d.kind === 'han') endLife(s, 'duel');
+          else {
+            const cause = r.battle.hp > 0 ? '潮毒攻入经脉' : p.toxin >= 100 ? '护体气势耗尽，潮毒也已侵入经脉' : '护体气势耗尽';
+            endLife(s, 'lizhao', `第${d.turn}合，${cause}。药池里的药株仍在，你终究没能带它上岸。`);
+          }
           l.last = s.result;
           return s;
         }

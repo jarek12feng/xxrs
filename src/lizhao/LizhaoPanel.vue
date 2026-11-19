@@ -137,8 +137,9 @@ const combatOptions = computed(() =>
         move
       ],
       detail: p
-        ? `伤害 ${p.damage} / 承伤 ${p.incoming} / 回气 ${p.healing} / 灵草 ${p.herbs}${l.value.duel?.kind === "han" ? "" : ` / 积毒 ${p.toxin}`}${l.value.duel && l.value.duel.kind !== "outer" ? mortalWarning(l.value.duel, p, 18, p.toxin >= 100) : ""}`
+        ? `伤害 ${p.damage} / 承伤 ${p.incoming} / 回气 ${p.healing} / 灵草 ${p.herbs}${l.value.duel?.kind === "han" ? "" : ` / 积毒 ${p.toxin}`}`
         : "",
+      warning: p && l.value.duel && l.value.duel.kind !== "outer" ? mortalWarning(l.value.duel, p, 18, p.toxin >= 100) : "",
       disabled: !!lizhaoQuote(props.game, { kind: "move", move }).error,
     };
   }),
@@ -158,6 +159,7 @@ const hero = computed(() =>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false"/>
   <NarrativeStage v-else
     class="lizhao-stage"
+    :class="{'pool-battle':l.duel?.kind === 'inner'}"
     compact-inspector
     :image="image"
     :title="title"
@@ -234,9 +236,15 @@ const hero = computed(() =>
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
+        <template #result>
+          <details v-if="l.duel.kind === 'inner' && l.duel.turn" class="pool-last-round">
+            <summary>上一合 · {{ l.last.split('。')[0] }}</summary>
+            <p>{{ l.last.slice(l.last.indexOf('。') + 1) }}</p>
+          </details>
+        </template>
         <template #preparation
           ><p>
-            <span class="combat-receipt" role="status">{{ l.last }}</span>
+            <span v-if="l.duel.kind !== 'inner'" class="combat-receipt" role="status">{{ l.last }}</span>
             <template v-if="l.duel.kind === 'han'">气势耗尽会陨落，可在出招前撤回。</template>
             <template v-else>积毒 {{ l.duel.toxin }} / 100 ·
             {{ l.duel.kind === "outer" ? "外层败退伤势 +2，材料与已开道路保留。" : "气势耗尽或积毒100会陨落，同归于尽亦然；可出招前主动撤离。" }}
@@ -488,4 +496,12 @@ const hero = computed(() =>
     font-size: 12px;
   }
 }
+@media (min-width: 1100px) {
+  .pool-battle :deep(.combat-bar) { left: 52%; right: 2%; bottom: 4%; max-height: 75%; overflow-y: auto; }
+  .pool-battle :deep(.combat-commands) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .pool-battle .lizhao-hero { left: 7%; bottom: 14%; height: 44%; }
+  .pool-battle .lizhao-enemy { left: 28%; bottom: 14%; width: 20%; height: 44%; }
+  .pool-battle .lizhao-exchange { left: 18%; width: 22%; }
+}
+.pool-last-round summary { cursor: pointer; color:#e2c991; }
 </style>

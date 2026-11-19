@@ -333,7 +333,17 @@ function baseActionReceipt(
   if(effective.type === "itemGrowth" && !dead) { title=!before.itemGrowth.reinforced && after.itemGrowth.reinforced?"储物袋 · 扩容已成":after.itemGrowth.ring>before.itemGrowth.ring?"栖尘戒 · 空间已开":effective.action.kind==="reforge"?"旧器重铸":"沉井遗物"; growthNotes.push(after.itemGrowth.last); }
   if(effective.type === "spirit" && !dead) { title=after.spirit.trauma>before.spirit.trauma?"识海受创 · 调息再来":after.spirit.manual==="learned"&&before.spirit.manual!=="learned"?"分念诀已通 · 识海拓展":after.spirit.jade==="refined"&&before.spirit.jade!=="refined"?"玉髓炼化 · 神识破限":["study","refine"].includes(effective.action.kind)?"炼神准备暂歇 · 尚未取得新成果":"炼神行旅"; growthNotes.push(after.spirit.last); }
   if(effective.type === "revisit" && !dead){ title="旧地回访 · 按约补给"; growthNotes.push(after.log[0]?.text ?? ""); }
-  if(effective.type === "goldenStory" && !dead){ title="外海道途 · 交谈与亲历"; growthNotes.push(after.goldenStory.last); }
+  if (effective.type === "goldenStory" && !dead) {
+    title = "外海道途 · 交谈与亲历";
+    const reunion = after.goldenStory.reunion;
+    if (effective.action.kind === "reunion" && before.goldenStory.reunion.stage !== reunion.stage) {
+      if (reunion.stage === "shared") title = reunion.sharing === "private" ? "险点已告知 · 底图暂留" : "安全落点已交药队";
+      if (reunion.stage === "resolved") title = "侧堤实测已成 · 药路已通";
+      if (reunion.stage === "departed") title = "侧堤作别 · 批注各自留存";
+    }
+    if (effective.action.kind !== "reunion" || !entries.slice(0, 4).some(entry => entry.text === after.goldenStory.last))
+      growthNotes.push(after.goldenStory.last);
+  }
   if(effective.type === "lizhao" && !dead){ title=after.lizhao.cleared&&!before.lizhao.cleared?"离照取药 · 机缘在手":"离照行旅"; growthNotes.push(after.lizhao.last); }
   if(effective.type === "nascentSoul" && !dead){ title=after.realm>before.realm?"元婴已成":after.conclave.stage>before.conclave.stage?"金丹圆满":effective.action.kind==='step'&&before.nascentSoul.attempt&&!after.nascentSoul.attempt&&!after.nascentSoul.thunder.battle&&after.nascentSoul.failures>before.nascentSoul.failures?'凝婴行功失稳 · 本丹已耗':"凝婴道途"; growthNotes.push(after.nascentSoul.last); }
   if(effective.type === "conclave" && !dead){title=after.conclave.stage>before.conclave.stage?"丹元凝成 · 境界精进":after.conclave.depth>before.conclave.depth?"归潮取宝":"诸宗会谷";growthNotes.push(after.conclave.last);}
