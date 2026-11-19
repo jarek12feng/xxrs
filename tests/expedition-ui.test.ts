@@ -18,7 +18,7 @@ it("shows the real telegraph, costs and three response commands", async () => {
     createSSRApp(ExpeditionPanel, { game: p.state, busy: false }), context,
   );
   html += context.teleports?.body || "";
-  expect(html).toContain("长刀高举");
+  expect(html).toContain("靴底却贴着车辙");
   expect(html).toContain("守势化劲");
   expect(html).toContain("破绽反击");
   expect(html).toContain("凝神辨影");

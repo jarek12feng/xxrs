@@ -38,6 +38,7 @@ import { enrichReceipt } from "./journey-feedback";
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 export interface ActionReceipt {
+  escortDelivery?: { image: string; text: string };
   completion?: TaskCompletion;
   sceneLocal?: boolean;
   marketBoard?: boolean;

@@ -1380,7 +1380,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (!validCombatScales(x as State, version)) return false;
@@ -1446,6 +1446,7 @@ function validWorldState(
       : validAdventure(s.adventure)) ||
     !validRoad(s.adventure.road, s) ||
     !validMist(s) ||
+    (version < 70 && s.expedition?.cargo !== undefined) ||
     (version >= 12 && !validExpedition(s)) ||
     (version >= 13 && !validGrowth(s,version < 35))
   )
@@ -1563,6 +1564,12 @@ export function migrateSave(x:unknown):State {
     }
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
+  }
+  if (x && typeof x === "object" && "version" in x && x.version === 69) {
+    const next = repairShortLoopSave(structuredClone(x as State));
+    if (!validWorldState(next, 69)) throw new Error("旧存档损坏，原档未修改。");
+    next.version = SAVE_VERSION;
+    return next;
   }
   // Normalize only the old first-read fact, before the historical validators run.
   if (x && typeof x === 'object' && 'version' in x && typeof x.version === 'number' && x.version < 69) {

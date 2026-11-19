@@ -1,3 +1,4 @@
+import { cargoBeat, cargoResponse } from "./cargo";
 import type { CombatArt } from "../combat";
 import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
@@ -13,7 +14,7 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const q = s.expedition;
   if (!q.duel) return null;
   const context=art ? expeditionArtContext(s) : null;
-  return tacticalPreview(s, {
+  const quote = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
     encounter: encounters[q.cleared]!,
@@ -21,6 +22,12 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
     effect: q.effect,
     arrayCore: q.cleared === 2,
   });
+  if (!quote) return null;
+  const cargo = cargoResponse(s, move, art, quote.damage);
+  if (cargo === "pursued") {
+    return { ...quote, correct: true, incoming: 0, note: cargoBeat.pursued, cargo: "pursued" as const };
+  }
+  return { ...quote, cargo };
 }
 
 export function moveHint(s: State, move: Move) {

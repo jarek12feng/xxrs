@@ -74,6 +74,8 @@ export const soundCues = {
     duration: 0.65,
     spacing: 0.12,
   },
+  "basket-spill": { notes: [184, 128, 96, 72], wave: "triangle", duration: .12, spacing: .055 },
+  "sword-parry": { notes: [659, 1175, 1568], wave: "sine", duration: .16, spacing: .035 },
   strike: {
     notes: [740, 370],
     wave: "triangle",

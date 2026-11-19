@@ -7,7 +7,9 @@ import { encounters, type Move } from "./content";
 import { expeditionArtContext, exchangePreview } from "./combat";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
+import { cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
 export interface Expedition {
+  cargo?: EscortCargo;
   accepted: boolean;
   cleared: number;
   attempts: number;
@@ -90,6 +92,7 @@ export function runExpedition(
     s.expedition.last =
       "接下护送委托。先护住药车，再调查古阵；前两关炼气即可完成。阵核深处需筑基护体，届时药队撤回坊市、封阵休整，约定筑基后再会合。每次行前准备耗去一月与一份补给；小关一旦打通，便长久留着。";
   } else if (a === "withdraw") {
+    if (s.expedition.cleared === 0) delete s.expedition.cargo;
     s.expedition.duel = null;
     s.expedition.effect = "loss";
     s.expedition.last =
@@ -110,7 +113,8 @@ export function runExpedition(
         complete(s);
       } else {
         q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
-        q.last = e.story;
+        if (q.cleared === 0) q.cargo = "tied";
+        q.last = q.cleared === 0 ? "车把式刚勒住车。蒙面人越过钱袋，刀尖点向郁青怀里的账册。" : e.story;
       }
     }
   } else {
@@ -125,13 +129,18 @@ export function runExpedition(
     s.herbs = turn.remainingHerbs;
     q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
     q.last = `第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
+    if (turn.exchange.cargo) {
+      q.cargo = turn.exchange.cargo;
+      q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。`;
+    }
     if (turn.outcome === "win") {
       complete(s);
       if (herbs) q.last += `本合消耗灵草 ${herbs}。`;
     } else {
-      q.last += `自身气势 −${incoming}。`;
+      if (incoming) q.last += `自身气势 −${incoming}。`;
       if (herbs) q.last += `消耗灵草 ${herbs}${healing ? `，恢复气势 ${healing}` : ""}。`;
       if (turn.outcome === "loss") {
+        if (q.cleared === 0) delete q.cargo;
         q.duel = null;
         q.effect = "loss";
         s.injury = Math.min(6, s.injury + 1);
@@ -154,10 +163,11 @@ function complete(s: State) {
   q.effect = "win";
   q.last = `${e.name}完成：灵石 +${e.reward}、灵草 +2；本关不可重复领奖。`;
   if (q.cleared === 1) {
+    q.last = (q.cargo && q.cargo !== "tied" ? cargoDelivery[q.cargo] + " " : "") + q.last;
     q.last += "药队备下听松灵剑与归元灵瓶，请你择一作为谢礼。";
     s.growth.medicines.healing++;
     q.last +=
-      "另获回春散一份，可在储物袋疗伤。药箱保住了，袭击者遗落的药签却印着旧阵的纹样。";
+      "另获回春散一份，可在储物袋疗伤。袭击者遗落的药签却印着旧阵的纹样。";
   }
   if (q.cleared === 2) q.last += e.story + expeditionIntermission(s);
   if (q.cleared === 3) {
@@ -201,6 +211,11 @@ export function validExpedition(s: State): boolean {
   )
     return false;
   if (q.accepted && s.adventure.road.passed && q.cleared < 3) return false;
+  if (q.cargo !== undefined) {
+    if (!q.accepted || !["tied", "guarded", "pursued", "stopped", "scattered"].includes(q.cargo)) return false;
+    if (q.cargo === "tied" ? q.cleared !== 0 || q.duel?.turn !== 0 :
+        q.cleared === 0 && (!q.duel || q.duel.turn < 1)) return false;
+  }
   if (q.duel === null) return true;
   const d = q.duel;
   return (

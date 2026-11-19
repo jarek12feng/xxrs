@@ -47,6 +47,7 @@ defineExpose({skip,approach,cancel:walk.cancel});
     <div v-if="field.wind || field.route==='array'" class="pass-wind" :class="{'restored-array':field.route==='array'}" :aria-label="field.route==='array'?'旧阵按约定开关':'山风阻住去路'"><i></i><i></i><i></i></div>
     <div v-if="field.route==='medicine'" class="root-path" aria-label="恢复生机的镇风草窄径"><img v-for="n in 4" :key="n" :src="itemArt('herbs')" alt="" /></div>
     <div v-if="field.route==='sword'" class="open-pass" aria-label="斩开风脉后的宽路"><i></i><i></i></div>
+    <img v-if="game.adventure.road.stage === 'pass' && !game.adventure.road.passed && game.expedition.cleared === 0" class="waiting-cart" :src="'/art/escort/cart.webp'" alt="待装货的药车" />
     <WalkingActor :key="sheet" :character="heroArt(game.social.gender,game.realm)" :pose="cue?.pose || 'idle'" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :sheet="sheet" @ready="walkReady=$event" />
     <img v-if="game.adventure.road.stage==='home'" class="road-npc" :style="{left:roadSpeakerFoot('home').x+'%',bottom:(100-roadSpeakerFoot('home').y)+'%'}" src="/art/characters/wenheng.webp" alt="温蘅" />
     <CharacterSprite v-if="field.person" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :class="{'pass-npc':game.adventure.road.stage==='pass'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
@@ -57,6 +58,7 @@ defineExpose({skip,approach,cancel:walk.cancel});
   </div>
 </template>
 <style scoped>
+.waiting-cart{position:absolute;left:16%;bottom:13%;width:clamp(96px,20%,270px);filter:drop-shadow(0 5px 4px #0005)}
 .road-world{position:absolute;inset:0;pointer-events:none}
 .road-npc{position:absolute;transform:translateX(-50%);left:35%;bottom:17%;width:190px;height:270px;filter:drop-shadow(0 10px 8px #0009)}
 .pass-npc{left:44%;bottom:17%}

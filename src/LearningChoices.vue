@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { deliveryScene } from "./expedition/cargo";
 import { techniqueHint } from "./techniques/catalog";
 
 import { computed, ref } from "vue";
@@ -21,6 +22,8 @@ const relicAvailable = computed(
   () =>
     props.game.expedition.cleared >= 1 && !props.game.journey.learning.relic,
 );
+const delivery = computed(() => relicAvailable.value && !bookAvailable.value
+  ? deliveryScene(props.game.expedition.cargo) : null);
 const hotspots = computed(() => [
   ...(bookAvailable.value
     ? [{ id: "book", label: "入道功法木匣", x: 39, y: 63 }]
@@ -41,13 +44,13 @@ function inspect(id: string) {
     class="learning-choices learning-scene"
     aria-label="挑选谢礼"
     stage-key="learning-gifts"
-    :image="bookAvailable ? '/art/initiation/tingsong-admission-court.webp' : '/scenes/shrine-relit.jpg'"
-    :title="bookAvailable ? '听松药坪 · 入门抄本' : '山祠归途 · 药队谢礼'"
+    :image="bookAvailable ? '/art/initiation/tingsong-admission-court.webp' : delivery ? '/scenes/mist-path.jpg' : '/scenes/shrine-relit.jpg'"
+    :title="bookAvailable ? '听松药坪 · 入门抄本' : delivery ? '青嶂关 · 药车抵达' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
         ? '入道行装已收好，从基础抄本中选一册修习。'
         : relicAvailable
-          ? '药队留下两件法器，请你从中挑一件。'
+          ? delivery?.text || '药队留下两件法器，请你从中挑一件。'
           : '谢礼已收妥，可以继续上路了。'
     "
     :hotspots="hotspots"

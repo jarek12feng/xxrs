@@ -232,6 +232,12 @@ export function actionSound(
   }
   if (intent.type === "expedition") {
     const effect = after.expedition.effect;
+    if (before.expedition.cargo === "tied" && effect !== "loss") {
+      const cargo = after.expedition.cargo;
+      if (cargo === "scattered") return "basket-spill";
+      if (cargo === "pursued") return "sword-parry";
+      if (cargo === "guarded") return "guard";
+    }
     if (effect === "win") return "victory";
     if (effect === "loss") return "hurt";
     if (

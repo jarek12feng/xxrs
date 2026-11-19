@@ -145,6 +145,8 @@ function keyboard(event: KeyboardEvent) {
 const solutionKeys = Object.keys(passSolutions) as PassSolution[];
 const echo = computed(() => passEcho(props.game));
 const road = computed(() => props.game.adventure.road);
+const waitingCart = computed(() => road.value.stage === "pass" && !road.value.passed &&
+  props.game.expedition.cleared === 0 && !props.game.expedition.duel);
 const scene = computed(() => {
   const r = road.value,
     base = roadScenes[r.stage];
@@ -360,11 +362,11 @@ const person = computed(() =>
     aria-label="走出听松山主线"
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
-      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' ? '' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work' }" :body="scene.body"
+      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' ? '' : waitingCart ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work' }" :body="scene.body"
         :stage-key="`road-${road.stage}`" :hotspots="hotspots" :active="active" :battle="!!game.expedition.duel"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
-        <template v-if="active !== 'work'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
+        <template v-if="active !== 'work'" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
@@ -857,4 +859,8 @@ const person = computed(() =>
 @media (min-width: 901px) {
   .market-work :deep(.narrative-inspector) { width: clamp(360px, 32vw, 490px); }
 }
+</style>
+
+<style scoped>
+.cart-glimpse{display:block;width:clamp(86px,16vh,152px);aspect-ratio:1;object-fit:contain;border-radius:3px;margin:.3em 0}
 </style>

@@ -194,6 +194,10 @@ const ritualText = {
           <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
         </template>
         <template v-else>
+        <figure v-if="receipt.escortDelivery" class="escort-delivery">
+          <img :src="receipt.escortDelivery.image" alt="" />
+          <figcaption>{{ receipt.escortDelivery.text }}</figcaption>
+        </figure>
         <section v-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
           <span class="completion-seal" aria-hidden="true">成</span>
           <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
@@ -823,4 +827,8 @@ const ritualText = {
 .harvesting.playing .receipt-body {position:absolute; bottom:3%; left:50%; transform:translateX(-50%); width:min(520px,85%); padding:14px 22px; background:#112c25ed; border:1px solid #9c966a; text-align:center;}
 .harvesting.playing .receipt-body :is(.eyebrow,.ritual-track,.muted) {display:none;}
 .harvesting.playing .ritual-caption {margin:6px 0;}
+</style>
+
+<style scoped>
+.escort-delivery{display:flex;gap:16px;align-items:center;margin:8px 0 14px}.escort-delivery img{width:34%;max-width:150px;border-radius:4px}.escort-delivery figcaption{line-height:1.65}
 </style>

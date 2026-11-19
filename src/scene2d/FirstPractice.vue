@@ -58,7 +58,7 @@ const swordOffer = computed(() => {
   const medicine = herbs ? `还少 ${herbs} 株灵草。药铺缺人分拣潮药，肯拿四株好草付工钱。` : "";
   const preview = comparison.value?.withFirstSword;
   const benefit = preview ? `换上一阶听松灵剑，刚才那一击预计能伤敌 ${preview.damage}。` : "";
-  return benefit + price + (purse || medicine ? purse + medicine : "行囊里的钱和草都够了。");
+  return benefit + "实剑有锋，追剑时能挑开贴身的刀。" + price + (purse || medicine ? purse + medicine : "行囊里的钱和草都够了。");
 });
 </script>
 <template>
@@ -114,7 +114,7 @@ const swordOffer = computed(() => {
         </div>
         <PracticeComparison v-if="comparison" :comparison="comparison" />
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
-        <div v-if="swordOffer"><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></div>
+        <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
         <small>箭头前为未装主修，箭头后为当前功法；真正交锋时方才应验。</small>
       </div>
     </div>
@@ -159,7 +159,7 @@ const swordOffer = computed(() => {
         </button>
       </div>
       <PracticeComparison v-if="comparison" :comparison="comparison" />
-      <div v-if="swordOffer"><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></div>
+      <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
       <small
         >箭头前为未装主修，箭头后为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
       >

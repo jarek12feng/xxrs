@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cargoTell, cargoDelivery } from "./cargo";
 import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
@@ -55,14 +56,24 @@ const actions = computed<
 const requestedArt=ref<CombatArt>(), lastArt=ref<CombatArt>();
 watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
 const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',effect:q.value.effect}:null);
-const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>({id,label,preview:moveHint(props.game,id as Move)})),...artOptions(expeditionArts(props.game),id=>exchangePreview(props.game,combatArts[id].move,id))]);
+const atTail = computed(() => q.value.cargo === "tied" && q.value.duel?.turn === 0);
+const combatOptions = computed(() => {
+  const base = Object.entries(moves).map(([id, label]) => ({
+    id, label, detail: atTail.value ? ({ guard: "贴住车尾", strike: "迎向持刀人", discern: "掩护郁青" }[id as Move]) : undefined,
+    preview: moveHint(props.game, id as Move),
+  }));
+  const arts = artOptions(expeditionArts(props.game), id => exchangePreview(props.game, combatArts[id].move, id));
+  return [...base, ...arts.map(option =>
+    atTail.value && option.id === "swordRush" && props.game.journey.equipped === "sword"
+      ? { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" } : option)];
+});
 function combatMove(id:string){if(props.busy)return;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
 </script>
 <template>
   <Teleport to="body" :disabled="!q.duel">
   <section
     class="expedition-panel"
-    :class="{ 'active-battle': q.duel }"
+    :class="{ 'active-battle': q.duel, 'cart-battle': q.duel && q.cleared === 0 && q.cargo }"
     aria-label="青嶂关冒险委托"
   >
     <template v-if="q.duel">
@@ -74,20 +85,33 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-        <p class="escort-report" role="status">{{q.last}}</p>
-        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
+        <div class="escort-actors" :data-cargo="q.cargo"><CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+        <div v-if="q.cleared === 0 && q.cargo" class="cart-prop" aria-hidden="true">
+          <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
+          <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
+          <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
+        </div>
+        </div><p class="escort-report" role="status">{{q.last}}</p>
+        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
       </div>
     </template>
     <template v-else>
       <h3>青嶂关 · 护送与旧阵</h3>
+      <figure v-if="q.cleared === 0" class="cargo-vignette">
+        <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
+        <figcaption>车把式掸掉根须上的泥。“我看他冲着人来的，谁知道他擦着车身就过去了。”他起身，把你们车尾的绳结又紧了一扣。</figcaption>
+      </figure>
+      <figure v-else-if="q.cleared === 1 && q.cargo && q.cargo !== 'tied'" class="cargo-vignette">
+        <img :src="q.cargo === 'scattered' ? '/art/escort/parcels.webp' : '/art/escort/handoff.webp'" alt="" />
+        <figcaption>{{ cargoDelivery[q.cargo] }}</figcaption>
+      </figure>
       <details><summary>药队行程</summary><ol>
         <li v-for="(e, i) in encounters" :key="e.name">
           {{ q.cleared > i ? "✓" : q.cleared === i ? "→" : "◇" }} {{ e.name }}
         </li>
       </ol></details>
       <p v-if="!q.accepted">
-        药队需要同行之人。先以炼气之身护送、寻踪；随后药队回坊市、封阵休整，待你筑基再合力取出阵核里的证据。可随时在交锋外回洞府准备。
+        郁青把账册揣进怀里，在车辕边给你留了个位置。
       </p>
       <template v-else-if="q.cleared < 3">
         <h4>
@@ -103,7 +127,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
           {{
             q.cleared === 1
               ? "药签上的印记通往旧阵。阵眼被乱流和草根缠住，下面似乎压着一件旧物。"
-              : expeditionIntermission(game) || encounter.story
+              : q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || encounter.story
           }}
         </p>
         <p v-if="!q.duel">
@@ -136,7 +160,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
         <BattleStage
           :gender="game.social.gender"
           :realm="game.realm"
-          v-if="q.cleared !== 1 && q.effect !== 'win'"
+          v-if="q.cleared === 2 && q.effect !== 'win'"
           :quest="q"
           :foe="encounter.foe"
           :player-max="meters.playerMax"
@@ -146,7 +170,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
       <BattleStage
         :gender="game.social.gender"
         :realm="game.realm"
-        v-if="q.effect === 'win' && !q.duel && q.cleared !== 2"
+        v-if="q.effect === 'win' && !q.duel && q.cleared !== 2 && (q.cleared !== 1 || !q.cargo)"
         :quest="q"
         :foe="encounters[Math.max(0, q.cleared - 1)]!.foe"
       />
@@ -318,4 +342,32 @@ small {
 
 <style scoped>
 .escort-field{position:relative;height:65vh;min-height:440px;background:linear-gradient(#10271d55,#10271dbb),url(/scenes/mist-path.jpg) center/cover}.escort-report{position:absolute;top:1%;left:5%;right:5%;font-size:14px;background:#10271ddd;padding:10px;z-index:2}
+</style>
+
+<style scoped>
+.cargo-vignette{display:flex;align-items:center;gap:14px;margin:10px 0 16px}
+.cargo-vignette img{width:34%;max-height:150px;object-fit:cover;border-radius:4px}
+.cargo-vignette figcaption{line-height:1.65}
+.escort-actors{display:contents}
+.cart-prop{position:absolute;left:32%;bottom:4%;width:clamp(125px,29%,320px);pointer-events:none}
+.wood-cart{display:block;width:100%}
+.herbs-kept{position:absolute;right:4%;top:4%;width:20%;transform:rotate(18deg)}
+.cart-herbs{position:absolute;right:11%;top:1%;width:23%;transition:transform .42s ease-out}
+[data-cargo="scattered"] .cart-herbs{transform:translate(133%,135%) rotate(-57deg)}
+[data-cargo="tied"] :deep(.combat-enemy){animation:turn-at-cart 1s ease-out both}
+@keyframes turn-at-cart{0%{translate:12% -4%}70%{translate:0 0}100%{translate:-6% 1%}}
+@media(prefers-reduced-motion:reduce){.cart-herbs{transition:none}[data-cargo="tied"] :deep(.combat-enemy){animation:none}}
+</style>
+
+<style scoped>
+.active-battle.cart-battle{inset:0;padding:clamp(8px,1.6vh,18px) max(12px,calc((100vw - 1080px)/2));border:0;border-radius:0;background:linear-gradient(#0b1a18c7,#0b1a18df),url(/scenes/mist-path.jpg) center/cover}
+.cart-battle .battle-heading{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0}
+.cart-battle .battle-heading h3{margin:0}
+.cart-battle .escort-field{height:auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #ad9d704d}
+.cart-battle .escort-actors{position:relative;display:block;order:1;flex:1;min-height:180px;overflow:hidden}
+.cart-battle .escort-report{position:static;order:0;margin:0;padding:8px 14px}
+.cart-battle :deep(.combat-bar){position:relative;inset:auto;order:2;flex:none}
+.cart-battle :deep(.combat-player),.cart-battle :deep(.combat-enemy){height:83%;bottom:3%}
+.cart-battle :deep(.combat-name){bottom:1%}
+@media(min-width:901px){.cart-battle :deep(.combat-commands){display:flex;flex-wrap:wrap}.cart-battle :deep(.combat-commands button){flex:1}.cart-battle :deep(.combat-commands .combat-retreat){flex:0 1 auto;align-self:end}}
 </style>
