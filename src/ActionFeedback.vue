@@ -545,20 +545,20 @@ const ritualText = {
   pointer-events: none;
 }
 @media (min-width: 601px) and (max-width: 900px) {
-  body:has(.golden-core .narrative-inspector) .receipt-dock {
+  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock {
     top: 52px;
     left: 12px;
     bottom: auto;
     width: min(340px, 50vw);
   }
-  body:has(.golden-core .narrative-inspector) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
+  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
 }
 @media (min-width: 601px) {
   body:has(.after-world.voyage) .receipt-dock,
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
 }
 @media (min-width: 901px) {
-  body:has(.golden-core .narrative-inspector) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
+  body:has(:is(.golden-core, .golden-story, .cave-stage) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
   body:has(.after-world.voyage) .receipt-dock {
     left: 50%;
     top: 4px;

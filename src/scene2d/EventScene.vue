@@ -322,6 +322,7 @@ function toggleProse() {
 .event-speech { max-height:none; overflow:visible; --bubble-content-height:max(96px, calc(24vh - 70px)); }
 .event-speech :deep(.speech-content) { overflow:auto; }
 .event-speech::before{display:none}
+@media(min-width:901px){.event-standing + .event-speech{left:46%;width:min(420px,48%)}}
 @media(max-width:900px){.event-speech{left:16px;top:18%;width:calc(100% - 32px);max-height:none}}
 </style>
 

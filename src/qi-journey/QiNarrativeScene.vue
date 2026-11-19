@@ -134,6 +134,7 @@ const available = computed<QiNarrativeAction[]>(() => {
     case "table":
       return ["cave:process:separate", "cave:process:balance", "cave:apply"];
     case "notes":
+      if (n.value.notes !== "undecided") return ["cave:return"];
       return ["cave:notes:share", "cave:notes:leave", "cave:notes:claim"];
     case "exit":
       return n.value.location === "cave"
@@ -303,7 +304,8 @@ watch(
     <p v-if="active === 'teacher' && game.journey.branch !== 'none'">
       药棚下正按运送去向分药。你已在师门受录，仍可自行选择药路上的历练与合作。
     </p>
-    <p v-if="active === 'notes'">
+    <p v-if="active === 'notes' && n.notes !== 'undecided'">{{ n.last }}</p>
+    <p v-else-if="active === 'notes'">
       这里只分额外观察札记，不影响核心药法。分抄可让凝元内府伤害+1，保留完整札记则+2，交出札记会失去额外加成。独占会拒绝卢雁回的分抄要求，并招来段厉索取；之前结伴的守退路约定仍保留，但她不会替你打斗。
     </p>
     <p v-if="active === 'bed'">
@@ -316,7 +318,7 @@ watch(
     <p v-if="active === 'table'">
       先取得亲身实测，再处理药性。调息用两株灵草、一月检验，恢复至多一层伤势，并让后续凝元内府交锋护甲+1。
     </p>
-    <details v-if="n.last && active !== 'teacher' && active !== 'road'"><summary>此前行旅记录</summary><p>{{ n.last }}</p></details>
+    <details v-if="n.last && active !== 'teacher' && active !== 'road' && !(active === 'notes' && n.notes !== 'undecided')"><summary>此前行旅记录</summary><p>{{ n.last }}</p></details>
     <div class="cave-actions">
       <button
         v-for="choice in choices"

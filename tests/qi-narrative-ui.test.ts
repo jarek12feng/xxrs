@@ -68,7 +68,9 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(game.value.qiJourney.narrative.phase).toBe("applied");
   await click("额外札记");
   await click("分抄札记");
-  await click("右侧退路");
+  const actions = document.querySelector(".cave-actions")!;
+  expect(actions.textContent).toContain("沿退路回山下");
+  expect(actions.textContent).not.toContain("独占额外札记");
   await click("沿退路回山下");
   await click("回到山下街口");
   expect(document.body.textContent).toContain("凝元内府");
