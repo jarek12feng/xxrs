@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import CombatField from "./scene2d/combat/CombatField.vue";
-import { arenaSpring, type CombatArt } from "./combat";
+import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
+import ArenaForecast from "./arena/ArenaForecast.vue";
+import type { CombatArt } from "./combat";
 import { arenaArts, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
@@ -497,7 +499,7 @@ const intentText: Record<Stance, string> = {
             </p>
             <div v-if="activeArts.length" class="combat-tabs"><button @click="artsOpen=false">基础攻守</button><button @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
             <div v-if="artsOpen" class="stance-options">
-              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><small v-if="a.preview">伤敌 {{a.preview.damage}}–{{a.preview.damage+2}} · 承伤 {{a.preview.incomingMin}}–{{a.preview.incomingMax}}<template v-if="a.preview.heal"> · 存活后回气 ≤{{a.preview.heal}}</template> · 耗草 {{a.preview.herbs}}</small></button>
+              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
             </div>
             <div v-else class="stance-options">
               <button
@@ -507,23 +509,7 @@ const intentText: Record<Stance, string> = {
                 @click="arenaMove(stance)"
               >
                 <strong>{{ label }}</strong>
-                <small v-if="preview" class="combat-numbers">
-                  <span
-                    >伤敌 {{ preview.damage }}–{{ preview.damage + 2 }}</span
-                  >
-                  <span
-                    >承伤 {{ preview.incomingMin }}–{{
-                      preview.incomingMax
-                    }}</span
-                  >
-                  <span v-if="preview.firstStrike"
-                    >抢先收势：击倒则免反击，未击倒承伤 +2</span
-                  >
-                  <span v-if="preview.heal" class="combat-heal"
-                    >存活后回气 ≤{{ preview.heal
-                    }}<template v-if="preview.herbs"> · 耗草 {{ preview.herbs }}</template></span
-                  >
-                </small>
+                <ArenaForecast v-if="preview" :preview="preview" />
               </button>
             </div>
             <details v-if="duel.log.length">
@@ -599,22 +585,7 @@ const intentText: Record<Stance, string> = {
               >
             </article></template
           >
-          <details class="arena-builds">
-            <summary>怎样调整功法与灵器？</summary>
-            <p>
-              听松剑经：破势伤害 +4；若本合击倒对手，不受反击，否则承伤
-              +2；长春诀：守息存活后耗灵草 {{ arenaSpring.herbs }}、恢复最多 {{ arenaSpring.healing }} 气势；归元息：识阵伤害
-              +3、承伤 −2。
-            </p>
-            <p>
-              护身诀：每合承伤 −2；辨草录：每合存活后回复 1；照夜篇：识阵伤害
-              +3。
-            </p>
-            <p>
-              灵剑每阶伤害 +2；灵瓶每阶承伤
-              −1。根骨与根基提高自身气势，根骨、神识、心得和剑意共同提高伤害。比赛中不能换装，准备阶段可自由调整。
-            </p>
-          </details>
+          <ArenaBuildGuide />
           <p
             v-if="!duel && game.social.arena.last"
             class="match-result"

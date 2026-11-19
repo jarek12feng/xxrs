@@ -22,6 +22,7 @@ it("已通石道的取剑者区分尚未抵港与尚未破阵，并预告温养�
   unopened.lizhao.outerCleared = false;
   expect(artifactQuote(unopened, claim).error).toContain("先走通离照分潮石道");
   s.lizhao.recovery = true;
+  s.lizhao.harborReturn = "poison";
   expect(lizhaoGoal(s)).toContain("治疗残毒");
 });
 

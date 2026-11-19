@@ -1,37 +1,50 @@
 import type { State } from '../world';
-import { lizhaoRecoveryWasTimeout } from './recovery-cause';
-/** Recent recovery is reconstructed from explicit retained logs, never invented for old saves. */
+
+const withdrawals = {
+  withdrawInner: {
+    speech: '药池边的石阶最滑。看你肯空着手回来，我才敢把缆绳松开。',
+    next: '外层已开，内层辅药未取。行装保留，可直接重返内层。',
+  },
+  withdrawOuter: {
+    speech: '我在船头等着，听见石道上有脚步往回走，才把灯挑亮。坐吧。',
+    next: '外层仍待打通。已备行装保留，可重试分潮禁阵，也可回古渡。',
+  },
+  withdrawHan: {
+    speech: '我从湾口一直望着你的船。药箱先搁我这儿，你愿意说，再说湾里的事。',
+    next: '雇契未了，原先的应对安排已散。可重新赴约、赔偿或绕行。',
+  },
+};
+
 export function lizhaoSetbackFeedback(s: State) {
- const l=s.lizhao,timeout=lizhaoRecoveryWasTimeout(s);
- if(s.status!=='alive'||l.duel)return null;
- if(l.recovery){
-  const missing=Math.max(0,2-s.herbs);
-  return {title:timeout?'交锋超时，先养丹元':'先排残毒，再定去路',speech:[
-   timeout?'十八合没能结束交锋，好在你还守得住退路。丹元已经耗损，先调息复养；先前成果都还在。':'先把药囊放下。残毒还没排清，这趟没有取到新的成果；已开通路和原有药材都还在。',
-   `你现在伤势${s.injury}。在港口调息三个月，需灵草2，${timeout?'按排毒同等疗程修复耗损、减轻伤势2':'能清除残毒、减轻伤势2'}。${missing?`随身只有${s.herbs}草，还缺${missing}草；可先回古渡采药或购药。`:timeout?'复养用的灵草已经够，先安顿下来。':'排毒用的灵草已经够，先在药囊与静养处安顿下来。'}`,
-  ],detail:`当前伤势 ${s.injury} · 灵草 ${s.herbs} / 2 · 调息三月，不收灵石。${missing?'材料未齐，可以先回古渡筹备。':'调息后再判断是否继续，先前行装保留。'}`};
- }
- let recovered=false;
- for(const entry of s.log){
-  const t=entry.text;
-  const withdrawn=t.startsWith('你从定性药池收势回港')?'inner':t.startsWith('你从分潮石道收势回港')?'outer':t.startsWith('你从伏潮湾收势回港')?'han':null;
-  if(withdrawn){
-   if(withdrawn==='han'&&['settled','exposed','repelled','killed','bypassed'].includes(l.pursuit))return null;
-   const where=withdrawn==='inner'?'定性药池':withdrawn==='outer'?'分潮石道':'伏潮湾';
-   return {title:'收势归港，退路还在',speech:[
-    `从${where}撤回来也好，先看清下一步。这次没有新增伤势，已经花去的年月和费用不会退回。`,
-    withdrawn==='inner'?'这趟还没取到定性辅药。外层通路和行装都还在，准备好便能直抵内层；别把未取到的药记进匣里。':withdrawn==='outer'?'分潮禁阵还没打通，先前备的行装留着。你可以再试，也可以沿航路回古渡。':'雇契还没了结。先前设伏或同行安排已散，可以重新应对，也可以赔偿或另寻绕行的航路。',
-   ],detail:`当前伤势 ${s.injury} · 本次主动撤回，不发新战利品。${withdrawn==='inner'?'外层已开，内层辅药未取。':withdrawn==='outer'?'外层仍待打通。':'追索待议，重新赴约需重新准备。'}`};
+  const l = s.lizhao;
+  if (s.status !== 'alive' || l.duel || !['harbor', 'away'].includes(l.location)) return null;
+  const outcome = l.harborReturn;
+  if (outcome === 'withdrawOuter' || outcome === 'withdrawInner' || outcome === 'withdrawHan') {
+    const { speech, next } = withdrawals[outcome];
+    return { title: '收势归港，退路还在', speech: [speech],
+      detail: `当前伤势 ${s.injury}。此次撤回没有新增伤势、材料损失或战利品；已耗年月与费用不退。${next}` };
   }
-  if(t.startsWith('韩砺舟横刀起势。')||t.includes('已起势。最多十八合')||t.startsWith('你沿预留退路回港')||t.startsWith('分潮禁阵已稳')||t.startsWith('你稳住药性，将两份定性辅药'))return null;
-  if(t.startsWith('三个月调息排毒，伤势减轻2。')||t.startsWith('三个月调息复养，丹元耗损已修复'))recovered=true;
-  if(t.startsWith('你循退路回港，伤势 +2，需排出残毒。')||t.startsWith('十八合未破阵')||t.startsWith('十八合未分胜负')){
-   if(!recovered)return null;
-   return {title:s.injury>1?'调息已成，伤势还需养稳':timeout?'丹元已稳，旧路仍在':'残毒已清，旧路仍在',speech:[
-    timeout?'药碗放在原处就好，丹元耗损已经修复。先前备的行装和认过的路都留着，不必重新交一份。':'药碗放在原处就好，残毒已经排清。先前备的行装和认过的路都留着，不必重新交一份。',
-    s.injury>1?`眼下伤势${s.injury}，先养到不超过1再入境。`:'气息稳了。要再进石道，先看清毒潮再动手；要暂缓，就在港口歇一歇。',
-   ],detail:`当前伤势 ${s.injury} · ${timeout?'丹元已复':'残毒已清'}；此时没有新增战利品。${s.injury>1?'仍需继续养伤。':'可以循已备行装重试，也可沿航路离开。'}`};
+  if (!outcome && !l.recovery) return null;
+  const timeout = outcome === 'timeout';
+  const poison = outcome === 'poison';
+  if (l.recovery) {
+    const missing = Math.max(0, 2 - s.herbs);
+    const effect = timeout ? '修复丹元耗损' : poison ? '清除残毒' : '完成疗养';
+    return {
+      title: timeout ? '交锋超时，先养丹元' : poison ? '先排残毒，再定去路' : '返港调息',
+      speech: [timeout ? '别急着行功。你换一口气，腕下的脉才跟过来。把手放平，我再候一候。'
+        : poison ? '手给我看看。指甲缝里这一线青，是潮毒还没散。炉上有热水，我去揭盖。'
+        : '把湿衣裳换下来，坐到炉火旁。我来替你搭一搭脉。'],
+      detail: `当前伤势 ${s.injury} · 灵草 ${s.herbs} / 2。调息三月，耗灵草2，不收灵石；${effect}，伤势最多减轻2。${missing ? `还缺${missing}草，可回古渡采药或购药。` : ''}原有药材、行装与已开通路保留，此战未获新战利品。`,
+    };
   }
- }
- return null;
+  const next = s.injury > 1 ? '仍需养伤至1或以下再战。' : l.pursuit === 'warned'
+    ? '追索待议，可重新安排赴约，也可赔偿或绕行。'
+    : '可用已备行装重试，也可沿航路离开。';
+  return {
+    title: s.injury > 1 ? '调息已成，伤势还需养稳' : timeout ? '丹元已稳，旧路仍在' : poison ? '残毒已清，旧路仍在' : '调息已毕',
+    speech: [timeout ? '方才搭你腕子，那一口气总算接上了。要走也好，要留也好，先喝口热茶。'
+      : poison ? '你看，指尖那道青线已经褪了。药碗递给我吧，我去船尾洗。' : '这碗喝完就搁在桌上吧。外头风大，坐一会儿再出去。'],
+    detail: `当前伤势 ${s.injury} · ${timeout ? '丹元耗损已修复' : poison ? '残毒已清' : '疗养已完成'}，没有新增战利品。${next}`,
+  };
 }

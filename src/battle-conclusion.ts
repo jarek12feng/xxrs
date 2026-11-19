@@ -58,9 +58,9 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     (previous.id === "rescue" && after.adventure.step !== "home" && !withdrew) ||
     after.status === "dead" ||
     after.injury > before.injury ||
-    /败退|本场落败|败北|失守|气势耗尽|交锋未过|伤势\s*\+|伤退/.test(
+    (previous.id === "lizhao" ? after.lizhao.recovery : /败退|本场落败|败北|失守|气势耗尽|交锋未过|伤势\s*\+|伤退/.test(
       current.last,
-    ) ||
+    )) ||
     after.social.arena.losses > before.social.arena.losses ||
     (previous.id === 'contest' && after.sectContest.results.at(-1) === 'loss') ||
     (previous.id === 'thunder' && after.nascentSoul.thunder.last?.outcome === 'loss') ||

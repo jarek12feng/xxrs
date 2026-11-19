@@ -128,8 +128,13 @@ it("preserves tactical, foundation and arena calculations with explicit equipmen
                 opponent: 2,
                 log: [],
               };
-              for (const stance of ["break", "endure", "discern"] as const)
-                arena.push(turnPreview(s, stance));
+              for (const stance of ["break", "endure", "discern"] as const) {
+                const preview = turnPreview(s, stance)!;
+                // Preserve the historical field order in this JSON fingerprint.
+                // Per-roll forecasts are checked against settlement in combat-module.test.ts.
+                const { correct, incomingMin, incomingMax, damage, incoming, heal, note, active, herbs, firstStrike } = preview;
+                arena.push({ correct, incomingMin, incomingMax, damage, incoming, heal, note, active, herbs, firstStrike });
+              }
             }
         }
     }

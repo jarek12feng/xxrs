@@ -12,7 +12,10 @@ export type Pursuit =
   | "exposed"
   | "killed"
   | "bypassed";
+const harborReturns = ['poison', 'timeout', 'unknown', 'withdrawInner', 'withdrawOuter', 'withdrawHan'] as const;
+export type HarborReturn = typeof harborReturns[number];
 export interface Lizhao {
+  harborReturn?: HarborReturn;
   location: "away" | "harbor" | "outer" | "inner" | "chamber" | "bay";
   route: "none" | "cooperate" | "independent";
   preparation: "none" | "ward" | "purify";
@@ -58,6 +61,14 @@ export function validLizhao(s: State) {
     Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= max;
   if (
     !l ||
+    (l.harborReturn !== undefined && (
+      !harborReturns.includes(l.harborReturn) || l.duel ||
+      (!['away', 'harbor'].includes(l.location) && !(l.recovery && l.location === 'chamber')) ||
+      (l.harborReturn.startsWith('withdraw') && l.recovery) ||
+      (l.harborReturn === 'withdrawHan' && l.pursuit !== 'warned') ||
+      (l.harborReturn === 'withdrawInner' && (!l.outerCleared || l.cleared)) ||
+      (l.harborReturn === 'withdrawOuter' && l.outerCleared)
+    )) ||
     !["away", "harbor", "outer", "inner", "chamber", "bay"].includes(
       l.location,
     ) ||

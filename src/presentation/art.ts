@@ -102,8 +102,8 @@ export const sceneSpeakerArt: Readonly<Record<string,string>> = {
 const items: Readonly<Record<string, string>> = {
   stones: "spirit-stone",
   herbs: "herbs",
-  "material-1": "herbs",
-  "material-3": "herbs",
+  "material-1": "lingyun-fern",
+  "material-3": "ziyun-root",
   pills: "foundation-pill",
   healing: "healing-powder",
   clarity: "clarity-pill",

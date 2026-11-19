@@ -23,8 +23,16 @@ export interface ArenaContext {
   stance: ArenaStance;
   profile: ArenaProfile;
 }
+export const arenaBonuses = {
+  blade: { damage: 4, incoming: 2 },
+  breath: { damage: 3, protection: 2 },
+  guard: 2,
+  lantern: 3,
+  herbRecovery: 1,
+} as const;
+
 /** Historic arena formula; previews report a range and do not advance the seed. */
-export function previewArenaAction({
+function prepareArenaAction({
   battle: d,
   opponent: e,
   stance,
@@ -50,19 +58,19 @@ export function previewArenaAction({
     profile.attackBase +
     (stance === "endure" ? -2 : 0) +
     (correct ? 8 : 3) +
-    (stance === "break" && skill === "blade" ? 4 : 0) +
-    (stance === "discern" && skill === "breath" ? 3 : 0) +
-    (stance === "discern" && support === "lantern" ? 3 : 0);
+    (stance === "break" && skill === "blade" ? arenaBonuses.blade.damage : 0) +
+    (stance === "discern" && skill === "breath" ? arenaBonuses.breath.damage : 0) +
+    (stance === "discern" && support === "lantern" ? arenaBonuses.lantern : 0);
   let incoming = Math.max(
     1,
     e.attack +
       Math.floor(d.turn / 3) * 2 +
-      (stance === "break" && skill === "blade" ? 2 : 0) -
-      (stance === "discern" && skill === "breath" ? 2 : 0) -
+      (stance === "break" && skill === "blade" ? arenaBonuses.blade.incoming : 0) -
+      (stance === "discern" && skill === "breath" ? arenaBonuses.breath.protection : 0) -
       profile.armorBase -
       (stance === "endure" ? 6 : 0) +
       (correct ? 0 : 5) -
-      (support === "guard" ? 2 : 0),
+      (support === "guard" ? arenaBonuses.guard : 0),
   );
   const temper = profile.equipment;
   damage += temper.damage;
@@ -73,27 +81,45 @@ export function previewArenaAction({
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
+  const spring = stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs;
   const heal = active ? active.healing :
-    (stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs ? arenaSpring.healing : 0) +
-    (support === "herb" ? 1 : 0);
-  const firstStrike = stance === "break" && skill === "blade";
-  const incomingRange = [0, 1, 2].map((variation) =>
-    firstStrike && Math.max(1, damage) + variation >= d.enemy
-      ? 0
-      : incoming + 2 - variation,
-  );
+    (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
   return {
-    correct,
-    incomingMin: Math.min(...incomingRange),
-    incomingMax: Math.max(...incomingRange),
-    damage: Math.max(1, damage),
-    incoming,
-    heal,
-    note:active?.note,
-    active:active ? true : undefined,
-    herbs:active ? active.herbs :
-      stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs ? arenaSpring.herbs : 0,
-    firstStrike,
+    correct, damage, incoming, heal, note: active?.note,
+    active: active ? true : undefined,
+    herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
+    firstStrike: stance === "break" && skill === "blade",
+  };
+}
+
+const variations = [0, 1, 2] as const;
+
+function exchange(d: Readonly<ArenaBattle>, p: ReturnType<typeof prepareArenaAction>, variation: number) {
+  const damage = p.damage + variation;
+  const incoming = p.firstStrike && damage >= d.enemy ? 0 : p.incoming + 2 - variation;
+  const enemyLoss = Math.min(d.enemy, damage);
+  const playerLoss = Math.min(d.hp, incoming);
+  const remaining = d.hp - playerLoss;
+  const healing = remaining > 0 ? Math.min(d.maxHp - remaining, p.heal) : 0;
+  const herbs = p.active || healing > 0 ? p.herbs : 0;
+  return { damage, incoming, enemyLoss, playerLoss, healing, herbs };
+}
+
+// Check each possible exchange: lethal hits, first strikes and missing HP affect recovery.
+export function previewArenaAction(context: ArenaContext) {
+  const p = prepareArenaAction(context);
+  const rolls = variations.map(v => exchange(context.battle, p, v));
+  function range(key: keyof typeof rolls[number]) {
+    const values = rolls.map(roll => roll[key]);
+    return [Math.min(...values), Math.max(...values)] as const;
+  }
+  const [incomingMin, incomingMax] = range("incoming");
+  return {
+    ...p, incomingMin, incomingMax,
+    forecast: {
+      enemyLoss: range("enemyLoss"), playerLoss: range("playerLoss"),
+      healing: range("healing"), herbs: range("herbs"),
+    },
   };
 }
 
@@ -102,17 +128,11 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
   const d = context.battle;
   if (d.hp <= 0 || d.enemy <= 0 || d.turn >= 6)
     throw new RangeError("Battle already ended");
-  const p = previewArenaAction(context);
+  const p = prepareArenaAction(context);
   const next = draw(seed);
-  const nextSeed = next.seed;
-  const variation = Math.floor(next.value * 3);
-  const damage = p.damage + variation;
-  const incoming =
-    p.firstStrike && damage >= d.enemy ? 0 : p.incoming + 2 - variation;
-  const enemy = Math.max(0, d.enemy - damage);
-  const remaining = Math.max(0, d.hp - incoming);
-  const healing = remaining > 0 ? Math.min(d.maxHp - remaining, p.heal) : 0;
-  const hp = remaining + healing;
+  const roll = exchange(d, p, Math.floor(next.value * variations.length));
+  const hp = d.hp - roll.playerLoss + roll.healing;
+  const enemy = d.enemy - roll.enemyLoss;
   const turn = d.turn + 1;
   const outcome =
     hp === 0 || enemy === 0 || turn === 6
@@ -122,12 +142,9 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
       : "ongoing";
   return {
     battle: { ...d, hp, enemy, turn },
-    seed: nextSeed,
+    seed: next.seed,
     outcome,
-    damage,
-    incoming,
-    healing,
-    herbs: p.active || healing > 0 ? p.herbs : 0,
+    ...roll,
     note:p.note,
     correct: p.correct,
     firstStrike: p.firstStrike,

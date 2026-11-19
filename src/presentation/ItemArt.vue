@@ -34,10 +34,4 @@ watch(src, () => {
   vertical-align: middle;
   max-width: 100%;
 }
-.item-art[data-item="material-1"] {
-  filter: hue-rotate(32deg) saturate(1.35);
-}
-.item-art[data-item="material-3"] {
-  filter: hue-rotate(185deg) saturate(1.5);
-}
 </style>

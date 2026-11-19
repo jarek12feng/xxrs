@@ -15,6 +15,7 @@ export { previewAction, type ActionContext } from "./engine";
 export { startBattle, resolveTurn, type TurnPolicy } from "./turn";
 
 export {
+  arenaBonuses,
   previewArenaAction,
   resolveArenaAction,
   type ArenaContext,

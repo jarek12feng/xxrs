@@ -38,6 +38,7 @@ import { runSpirit, validSpirit, type SpiritAction } from "./spirit/rules";
 import {freshThunderPath} from "./nascent-soul/thunder-state";
 import { freshGoldenStory, validGoldenStory, type GoldenStory } from "./golden-story/state";
 import { runGoldenStory, type GoldenStoryAction } from "./golden-story/rules";
+import { legacyHarborReturn } from "./lizhao/recovery-cause";
 import { freshLizhao, validLizhao, type Lizhao } from "./lizhao/state";
 import { runLizhao, lizhaoActivity, lizhaoGoal, type LizhaoAction } from "./lizhao/rules";
 import { freshNascentSoul, validNascentSoul, type NascentSoul } from "./nascent-soul/state";
@@ -1365,7 +1366,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (!validCombatScales(x as State, version)) return false;
@@ -1374,6 +1375,8 @@ function validWorldState(
   if (
     (x as { version: unknown }).version !== version ||
     (version >= 66 && !validMaterials(s.materials)) ||
+    (version >= 68 && s.lizhao?.recovery && !s.lizhao.harborReturn) ||
+    (version < 68 && s.lizhao?.harborReturn !== undefined) ||
     (version < 67 && s.qiJourney?.valleyTrial != null) ||
     (version >= 61 && !validShortLoops(s.shortLoops, loopDefs, version >= 62)) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
@@ -1526,6 +1529,13 @@ export function repairShortLoopSave(x: State): State {
   next.shortLoops.last = "这桩活计的记录已失效，已替你交还；可以重新接活。";
   return next;
 }
+function finishWorldMigration(next: State): State {
+  if (next.lizhao?.harborReturn !== undefined) throw new Error('旧存档损坏，原档未修改。');
+  const outcome = legacyHarborReturn(next);
+  if (outcome) next.lizhao.harborReturn = outcome;
+  if (!validState(next)) throw new Error('旧存档无法安全迁移，原档未修改。');
+  return next;
+}
 export function migrateSave(x:unknown):State {
   if(validState(x))return repairShortLoopSave(structuredClone(x));
   if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>SAVE_VERSION)
@@ -1540,20 +1550,19 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if(x && typeof x==='object' && 'version' in x && (x.version===66 || x.version===65 || x.version===64 || x.version===63)){
-    if(!validWorldState(x,x.version))throw new Error('旧存档损坏，原档未修改。');
-    const next=repairShortLoopSave(structuredClone(x as State));
+  if(x && typeof x==='object' && 'version' in x && (x.version===67 || x.version===66 || x.version===65 || x.version===64 || x.version===63)){
+    const candidate = x.version === 67 ? repairShortLoopSave(x as State) : x;
+    if(!validWorldState(candidate,x.version))throw new Error('旧存档损坏，原档未修改。');
+    const next=repairShortLoopSave(structuredClone(candidate as State));
     next.version=SAVE_VERSION;
-    if(!validState(next))throw new Error('旧存档无法安全迁移，原档未修改。');
-    return next;
+    return finishWorldMigration(next);
   }
   if(x && typeof x==='object' && 'version' in x && x.version===62){
     const next=repairShortLoopSave(structuredClone(x as State));
     if(!validWorldState(next,62))throw new Error('旧存档损坏，原档未修改。');
     next.conclave.tournament=freshTournament();
     next.version=SAVE_VERSION;
-    if(!validState(next))throw new Error('旧存档无法安全迁移，原档未修改。');
-    return next;
+    return finishWorldMigration(next);
   }
   if(x && typeof x==='object' && 'version' in x && x.version===61){
     let next:State;
@@ -1567,8 +1576,7 @@ export function migrateSave(x:unknown):State {
     }catch{
       throw new Error('旧存档损坏，原档未修改。');
     }
-    if(!validState(next))throw new Error('旧存档损坏，原档未修改。');
-    return next;
+    return finishWorldMigration(next);
   }
   let next:State;
   if(x && typeof x==='object' && 'version' in x && x.version===60){
@@ -1586,8 +1594,7 @@ export function migrateSave(x:unknown):State {
   next.shortLoops=freshShortLoops();
   next.version=SAVE_VERSION;
   next=repairShortLoopSave(next);
-  if(!validState(next))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
+  return finishWorldMigration(next);
 }
 function migrateBeforeEstateLife(x:unknown):State {
   if(validState(x))return structuredClone(x);

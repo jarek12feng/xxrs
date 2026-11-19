@@ -253,3 +253,44 @@ describe("chapter contributions use the public calculation pipeline", () => {
     ).toMatchObject({ outcome: "win", battle: { hp: 0, enemy: 0 } });
   });
 });
+
+it("quotes zero basic recovery and zero herb cost when every possible return blow is lethal", () => {
+  const input = arena();
+  input.battle = { ...input.battle, hp: 1 };
+  expect(previewArenaAction(input)).toMatchObject({ forecast: { healing: [0, 0], herbs: [0, 0] } });
+  expect(resolveArenaAction(input, 42)).toMatchObject({ healing: 0, herbs: 0 });
+});
+
+it.each([
+  ["springBind", 0, 0],
+  ["vialStream", 0, 2],
+] as const)("quotes and resolves %s separately from passive recovery at full vigor", (id, min, max) => {
+  const input = arena();
+  input.profile.support = "herb";
+  input.battle = { ...input.battle, hp: 40 };
+  input.opponent = { attack: 8, pattern: ["endure"] };
+  input.art = { id, context: {
+    main: "spring", mainActive: true, support: "herb", tools: ["vial"],
+    previous: "none", herbs: 2, opponent: "human", tell: "guard",
+  } };
+  expect(previewArenaAction(input).forecast).toMatchObject({
+    healing: [min, max], herbs: [1, 1],
+  });
+  const outcomes = [42, 8192, 12288].map(seed => resolveArenaAction(input, seed));
+  expect(outcomes.map(r => r.healing).sort()).toEqual(id === "vialStream" ? [0, 1, 2] : [0, 0, 0]);
+  expect(outcomes.every(r => r.herbs === 1)).toBe(true);
+});
+
+it("quotes only remaining enemy vigor and skips retaliation on a finishing sword strike", () => {
+  const input = arena();
+  input.profile.main = "blade";
+  input.profile.support = "herb";
+  input.stance = "break";
+  input.battle = { hp: 40, maxHp: 40, enemy: 4, turn: 0 };
+  expect(previewArenaAction(input).forecast).toEqual({
+    enemyLoss: [4, 4], playerLoss: [0, 0], healing: [0, 0], herbs: [0, 0],
+  });
+  expect(resolveArenaAction(input, 42)).toMatchObject({
+    enemyLoss: 4, playerLoss: 0, healing: 0, herbs: 0, outcome: "win",
+  });
+});

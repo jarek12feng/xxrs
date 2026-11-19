@@ -1,5 +1,4 @@
 import { combatUnit } from "../combat";
-import { lizhaoRecoveryWasTimeout } from './recovery-cause';
 import { assayMoves, assayLabels, assayMethod } from "./assay";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
@@ -37,7 +36,7 @@ export function lizhaoOptions(s: State) {
       });
     }
     if (s.injury || l.recovery)
-      add("supplies", !l.recovery ? "药船养伤 · 调息三月，伤势最多减轻2" : lizhaoRecoveryWasTimeout(s) ? "调息复养 · 伤势 −2，丹元耗损修复" : "治伤排毒 · 伤势 −2，残毒清除", { kind: "recover" });
+      add("supplies", !l.recovery ? "药船养伤 · 调息三月，伤势最多减轻2" : l.harborReturn === "timeout" ? "调息复养 · 伤势 −2，丹元耗损修复" : l.harborReturn === "poison" ? "治伤排毒 · 伤势 −2，残毒清除" : "药船调息 · 伤势最多减轻2", { kind: "recover" });
     if (l.cleared) {
       add("path", "前往旧丹室", { kind: "chamber" });
       if (l.recipeVerified)

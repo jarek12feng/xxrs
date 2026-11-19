@@ -1,5 +1,4 @@
 import { startRealmBattle, activeCombatScale } from "../combat";
-import { lizhaoRecoveryWasTimeout } from './recovery-cause';
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import {reagentTerms} from "../world-revisits/projection";
@@ -258,9 +257,9 @@ export function lizhaoGoal(s: State) {
       : l.cleared
         ? "辅药已取得，重返离照旧丹室验证药理；已开通路保留，无须重打药池。"
         : "前往离照洞天，寻找使凝婴灵髓稳定成丹的辅药。";
-  if (l.recovery) return lizhaoRecoveryWasTimeout(s)
+  if (l.recovery) return l.harborReturn === "timeout"
     ? "交锋满十八合未成，回港调息修复丹元耗损；已开通路与原有药材保留。"
-    : "回港治疗残毒；已开通路与取得的药材都保留。";
+    : l.harborReturn === "poison" ? "回港治疗残毒；已开通路与取得的药材都保留。" : "先在药船调息，已开通路与原有药材保留。";
   if (l.location === "bay")
     return l.pursuit === "defeated"
       ? "雇契在韩砺舟身上。决定止争、交港口作证、放他离去或杀死他。"
@@ -351,6 +350,7 @@ export function runLizhao(
       );
       break;
     case "enter":
+      delete l.harborReturn;
       l.location = l.outerCleared ? "inner" : "outer";
       record(
         l.outerCleared
@@ -365,6 +365,7 @@ export function runLizhao(
       );
       break;
     case "chamber":
+      if (!l.recovery) delete l.harborReturn;
       l.location = "chamber";
       record(
         "旧丹室残留分药槽与试药炉。单有灵髓会聚而不凝，可用普通灵草试炉，选择分槽缓炼或分念辨性，按炉况调整后收药。",
@@ -375,6 +376,7 @@ export function runLizhao(
       record("你沿已知退路回到离照港，探索与取药成果保留。");
       break;
     case "fight": {
+      delete l.harborReturn;
       const kind =
         l.location === "bay"
           ? "han"
@@ -421,8 +423,9 @@ export function runLizhao(
         s.injury = Math.min(6, s.injury + 2);
         if (d.kind === "han") l.pursuit = "warned";
         l.response = d.kind === "han" ? "none" : l.response;
+        l.harborReturn = d.turn >= 18 && r.battle.hp > 0 && p.toxin < 100 ? "timeout" : "poison";
         record(
-          d.turn >= 18 && r.battle.hp > 0 && p.toxin < 100
+          l.harborReturn === "timeout"
             ? `${d.kind === 'han' ? '十八合未分胜负' : '十八合未破阵'}，你仍能自持，收势退回港口。丹元耗损，伤势 +2；需按港口调息疗程修复（三月、灵草2，与排毒疗程相同）。已通道路、主药、辅药、法门都保留。`
             : "你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。",
         );
@@ -483,9 +486,10 @@ export function runLizhao(
       l.recovery = false;
       record(!input.lizhao.recovery
         ? "你在药船调息三个月，伤势减轻。随身器物仍在，安排下一程前可先看看行装。"
-        : lizhaoRecoveryWasTimeout(input)
+        : l.harborReturn === "timeout"
         ? "三个月调息复养，丹元耗损已修复，伤势减轻2。若仍重伤，可继续静养或在此治疗。"
-        : "三个月调息排毒，伤势减轻2。若仍重伤，可继续静养或在此治疗。");
+        : l.harborReturn === "poison" ? "三个月调息排毒，伤势减轻2。若仍重伤，可继续静养或在此治疗。"
+        : "三个月调息已毕，伤势减轻2。若仍重伤，可继续静养或在此治疗。");
       break;
     case "rumor":
       l.pursuit = "warned";
@@ -494,6 +498,7 @@ export function runLizhao(
       );
       break;
     case "respond":
+      delete l.harborReturn;
       l.response = a.response;
       l.location = "bay";
       l.pursuit = "confront";
@@ -504,12 +509,14 @@ export function runLizhao(
       );
       break;
     case "bypass":
+      if (!l.recovery) delete l.harborReturn;
       l.pursuit = "bypassed";
       record(
         "你用半年从北侧旧航道绕行，药船交接改变了药物去向。韩砺舟不再有可靠航线，此次截药就此落空；邵荃的私人合作仍未恢复。",
       );
       break;
     case "negotiate":
+      delete l.harborReturn;
       l.pursuit = "settled";
       l.location = "harbor";
       record(
@@ -540,6 +547,7 @@ export function runLizhao(
     case "withdraw": {
       const han = l.duel?.kind === "han" || l.location === "bay";
       const inner = l.duel?.kind === "inner";
+      l.harborReturn = han ? "withdrawHan" : inner ? "withdrawInner" : "withdrawOuter";
       const leftAfterVictory = han && l.pursuit === "defeated";
       l.duel = null;
       l.location = "harbor";

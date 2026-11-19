@@ -363,3 +363,16 @@ it("backs up actual v34 before storing spirit growth and multi-equipment; curren
   expect((await load()).state).toEqual(n);
   expect(()=>migrateSave({...n,treasures:{...n.treasures,equipped:null}})).toThrow();
 });
+
+it("preserves a v67 original and its previously supported stranded-work repair", async () => {
+  const state = createGame("旧人", "wood");
+  const old = { ...state, version: 67, shortLoops: { ...state.shortLoops, work: { def: "removed", step: 0, strain: 0 } } };
+  await raw("current", old);
+  const migrated = (await load()).state!;
+  expect(migrated.version).toBe(SAVE_VERSION);
+  expect(migrated.shortLoops.work).toBeNull();
+  expect(migrated.lizhao.harborReturn).toBeUndefined();
+  expect(await raw("current")).toEqual(old);
+  await save(migrated);
+  expect(await raw("original-v67")).toEqual(old);
+});

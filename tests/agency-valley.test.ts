@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from "../src/save-version";
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createGame } from '../src/core';
@@ -75,7 +76,7 @@ it('v66 active trial keeps its old counter and battle, completed routes gain no 
   const old=ready();delete old.qiJourney.valleyTrial;
   const legacy={...old,version:66};
   const next=migrateSave(legacy);
-  expect(next.version).toBe(67);expect(next.qiJourney).toEqual(old.qiJourney);
+  expect(next.version).toBe(SAVE_VERSION);expect(next.qiJourney).toEqual(old.qiJourney);
   expect(next.herbs).toBe(old.herbs);expect(legacy.version).toBe(66);
   expect(act(next,'valley:observe')).toBe(next);
   const continued=act(next,'discern');expect(continued.qiJourney.trialProgress).toBe(1);

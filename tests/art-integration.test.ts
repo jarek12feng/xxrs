@@ -93,6 +93,8 @@ it("ships every mapped pose and item within a 2 MiB art budget", () => {
   ])
     for (const tier of [0, 1, 2])
       expect(existsSync("public" + itemArt(id, tier))).toBe(true);
+  const herbIcons = ["herbs", "material-1", "material-2", "material-3"].map(id => itemArt(id));
+  expect(new Set(herbIcons).size).toBe(4);
   expect(itemArt("unknown")).toBeUndefined();
   expect(characterArt("luchi", "attack")).toBe(characterArt("luchi"));
   const files = ["characters", "items"].flatMap((dir) =>
@@ -100,7 +102,7 @@ it("ships every mapped pose and item within a 2 MiB art budget", () => {
       (file) => "public/art/" + dir + "/" + file,
     ),
   );
-  expect(files).toHaveLength(39);
+  expect(files).toHaveLength(41);
   expect(
     files.reduce((total, file) => total + statSync(file).size, 0),
   ).toBeLessThan(2 * 1024 * 1024);
