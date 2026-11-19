@@ -139,6 +139,7 @@ describe("遗戒、储物与旧器成长", () => {
     s = act(s, { kind: "collect", method: "pack" });
     expect(s.itemGrowth.packedOre).toBe(1);
     expect(s.stones).toBe(snapshot.stones - 120);
+    expect(s.itemGrowth.last).toContain(`花灵石${snapshot.stones - s.stones}`);
     expect(storageProfile(s.itemGrowth).used).toBe(0);
     s = home(s);
     s = act(s, { kind: "expand" });
@@ -172,6 +173,7 @@ describe("遗戒、储物与旧器成长", () => {
         true,
       );
       s = act(s, { kind: "reforge", relic });
+      expect(s.itemGrowth.last).toContain("这件主器仍在出战");
       expect(s.month - month).toBe(3);
       expect(s.stones).toBe(stones - 240);
       expect(s.workshop.iron).toBe(iron - 1);

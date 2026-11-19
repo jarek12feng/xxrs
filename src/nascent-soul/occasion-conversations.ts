@@ -23,7 +23,9 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
     {id:'road',label:'问起往后的路',speech:name==='苏婉宁'?'我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。':'远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。'},
   ];
   if (name === '听松宗当值执事') return [
-    {id:'greeting',label:'托他捎句平安',speech:'来前山门的弟子们还在问你的消息。如今我亲眼见着了，回去一定把这句平安带到。'},
+    s.journey.branch === 'jian'
+      ? {id:'greeting',label:'托执事向剑院回礼',speech:'这一礼，我替剑院收下了。待我回山，就在晚课散后告诉他们：我亲眼见着你出关了，好得很。'}
+      : {id:'greeting',label:'托他捎句平安',speech:'来前山门的弟子们还在问你的消息。如今我亲眼见着了，回去一定把这句平安带到。'},
     {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'药坪还照旧晒着药，轮值的小弟子已能自己辨出返潮的药叶。你若回山，来棚下坐坐。':'护路的灯昨夜刚换过灯芯，年轻弟子也开始自己领队了。你若回山，还能在院里碰见他们。'},
   ];
   if (name === '澄渊宗轮值使者') return [

@@ -11,6 +11,7 @@ import { auctionQuote, auctionTimingWarnings } from "../src/auction";
 import { auctionMapInfo } from "../src/auction/map";
 import { routeNodes, currentLandmark } from "../src/landmarks";
 import { storyRoute } from "../src/wayfaring/story-routes";
+import { techniques } from "../src/techniques";
 import { seaQuote } from "../src/outer-sea/rules";
 import { sceneOwner } from "../src/scene-activity";
 const start = goldenAuctionFixture();
@@ -227,6 +228,8 @@ it("金丹药物和研修札落槌后分别交付，心得满时拒绝出价且�
       const stones = s.stones;
       s = act(s, { type: "trainTechnique", technique });
       expect(s.growth.training[technique]).toBe(rank + 1);
+      expect(s.log[0].text).toContain(techniques[technique].name);
+      expect(s.log[0].text).toContain(s.journey[techniques[technique].slot] === technique ? "已随当前装配生效" : "装配后生效");
       expect(s.stones).toBe(stones - 12);
       expect(s.study).toBe(2); // Knowledge is a persistent prerequisite, not currency.
     }

@@ -180,6 +180,7 @@ const hotspots = computed(() => [
         <ul v-if="auction?.closed" class="settled-lots" aria-label="本届拍品去向">
           <li v-for="(entry, index) in auction.lots" :key="index">
             {{ lotInfo(entry.item).name }} · {{ entry.result === 'won' ? '竞得，实付 ' + formatStones(entry.paid) + '灵石' : '已让过' }}
+            <small v-if="entry.item === 'cultivationNotes' && entry.result === 'won'">心得 +2 已记下，可在功法页研修。</small>
           </li>
         </ul>
         <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
@@ -214,7 +215,7 @@ const hotspots = computed(() => [
           <p v-if="!live">{{ reason({ kind: "enter" }) }}</p>
           <template v-if="live && lot">
             <ItemArt :id="art(lot.item)" :size="72" />
-            <p>{{ lotInfo(lot.item).hint }}</p>
+            <p v-if="lot.item !== 'cultivationNotes'">{{ lotInfo(lot.item).hint }}</p>
             <p>
               {{
                 lot.price < lot.opening
@@ -223,6 +224,9 @@ const hotspots = computed(() => [
               }}
             </p>
             <p class="bid-reply" role="status">{{ game.treasures.last }}</p>
+            <p v-if="lot.item === 'cultivationNotes' && game.study <= 2">
+              落槌即得 · 心得 {{ game.study }} → {{ game.study + 2 }}。研修功法另备灵石与灵草，心得保留。
+            </p>
             <div class="bid-controls"><button
               :disabled="busy || !!reason({ kind: 'bid' })"
               @click="act({ kind: 'bid' })"

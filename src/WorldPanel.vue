@@ -222,7 +222,7 @@ const mapImages = {
     />
     <SceneResponse
       v-if="receipt && !receipt.scene && !receipt.spotlight"
-      :reveal-receipt="tab === 'gear'"
+      :reveal-receipt="tab === 'gear' || tab === 'skills'"
       :text="receipt.notes[0] || receipt.next"
       :receipt="receipt"
     />
@@ -498,7 +498,7 @@ const mapImages = {
       <SpiritSummary v-if="game.spirit.manual !== 'none' || game.spirit.jade !== 'none' || game.spirit.trauma" :game="game" :busy="busy" @act="emit('act',$event)" />
       <LearningChoices :game="game" :busy="busy" @act="storyTravel.act($event)" />
       <p>
-        主修：{{
+        心得 {{ game.study }} / 4 · 主修：{{
           game.journey.main ? techniques[game.journey.main].name : "未装配"
         }}
         · 辅修：{{
@@ -536,7 +536,7 @@ const mapImages = {
           </button>
           <small v-if="game.journey.known.includes(id)">{{
             trainingError(game, id) ||
-            "需心得 2；筑基后可研修至通达。"
+            "心得已足，研修后保留。"
           }}</small>
         </div>
         <button

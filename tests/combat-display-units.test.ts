@@ -110,7 +110,7 @@ it("route choices, reforge effects and artifact usage quotes scale together", ()
 
   expect(combatUnit(1)).toBe(10);
   expect(combatText(reforgeEffect.sword, 100)).toBe(
-    "反击伤害+300，正确辨影伤害+100；装配后生效，保留原器纹。",
+    "反击伤害+300，正确辨影伤害+100。",
   );
   const usage = artifactUsageText(100);
   expect(usage).toContain("基础伤害+300");

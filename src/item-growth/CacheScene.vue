@@ -17,6 +17,9 @@ const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("cache");
 const p = computed(() => props.game.itemGrowth),
   storage = computed(() => storageProfile(p.value));
+const reforge = computed(() =>
+  itemGrowthQuote(props.game, { kind: "reforge", relic: "sword" }),
+);
 const rows = computed(() => {
   const list: { label: string; action: ItemGrowthAction; effect?: string }[] =
     [];
@@ -63,7 +66,7 @@ const rows = computed(() => {
       {
         label: "请渡工分匣封装一块",
         action: { kind: "collect", method: "pack" },
-        effect: "灵石12；不占大件载荷，仍可用于重铸",
+        effect: "不占大件载荷，仍可用于重铸",
       },
     );
   }
@@ -155,7 +158,11 @@ function act(action: ItemGrowthAction) {
         {{ storage.name }}当前大件载荷 {{ storage.used }} /
         {{
           storage.capacity
-        }}。沉纹器髓可重铸二阶听松灵剑或归元灵瓶。每件需一块器髓、玄铁料1、灵石24、三月；保留原精炼和器纹。余材总共两块，不会再生。
+        }}。沉纹器髓可重铸二阶听松灵剑或归元灵瓶。每件需一块器髓、玄铁料{{
+          reforge.iron
+        }}、灵石{{ reforge.stones }}、{{
+          reforge.months
+        }}月；保留原精炼和器纹。余材总共两块，不会再生。
       </p>
       <p v-else-if="p.ring">
         <ItemArt
@@ -173,6 +180,8 @@ function act(action: ItemGrowthAction) {
       >
         {{ row.label
         }}<small
+          ><template v-if="row.quote.stones"
+            >灵石{{ row.quote.stones }} · </template
           >{{ row.effect
           }}<template v-if="row.quote.months">
             · 准备{{ row.quote.months }}月</template

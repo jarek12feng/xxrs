@@ -14,6 +14,13 @@ const conversation=computed(()=>ceremonyConversation(props.game,guestName.value,
 watch(()=>conversation.value.length>0,active=>emit('conversation',active));
 onBeforeUnmount(()=>emit('conversation',false));
 const selectedGuest=computed(()=>ceremonyGuests([guestName.value])[0]);
+const guestCourtesy = computed(() => ({
+  hero: props.game.social.gender !== "female" && props.game.realm === 3,
+  partnerColumn: selectedGuest.value?.replyColumn,
+  partnerReply: guestName.value === "听松宗当值执事" && props.game.journey.branch === "jian"
+    ? "/art/nascent-crossing/sword-clerk-reply.webp"
+    : undefined,
+}));
 const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
 const voyage = computed(() => n.value.ability !== "none" && !props.visitingCourt);
@@ -32,7 +39,7 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
 const guests = computed(() => ceremonyGuests(n.value.guests));
 </script>
 <template>
-  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="{hero:game.social.gender!=='female' && game.realm===3,partnerColumn:selectedGuest.replyColumn}" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
+  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="guestCourtesy" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
   <div
     class="after-world"
     :class="{

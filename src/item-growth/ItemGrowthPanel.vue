@@ -32,7 +32,7 @@ const orders = computed(() => {
         rows.push({
           label: `重铸${relic === "sword" ? "听松灵剑" : "归元灵瓶"}`,
           action: { kind: "reforge", relic },
-          effect: `二阶旧器、沉纹器髓1；${combatText(reforgeEffect[relic], combatUnit(props.game.realm))}`,
+          effect: `需二阶旧器、沉纹器髓1。出战时${combatText(reforgeEffect[relic], combatUnit(props.game.realm))}`,
         });
   return rows.map((row) => ({
     ...row,
@@ -69,29 +69,26 @@ const orders = computed(() => {
         combatText(reforgeEffect[relic], combatUnit(game.realm))
       }}
     </p>
-    <details>
-      <summary>容器升级与旧器重铸</summary>
-      <p v-if="game.realm === 1 && !p.discovered">
-        沉井石偶身后露出侧室石匣，探府胜利后可在无名渡查看。额外机缘可暂缓，不影响主线晋升。
-      </p>
-      <p v-else-if="game.realm === 0">
-        扩容袋可多收大件；眼下的普通药草与丹药仍能照常携带，无须为它耽误修行。
-      </p>
-      <div v-for="row in orders" :key="row.label" class="growth-order">
-        <p>{{ row.effect }}</p>
-        <button
-          :disabled="busy || !!row.quote.error"
-          @click="emit('act', { type: 'itemGrowth', action: row.action })"
+    <p v-if="game.realm === 1 && !p.discovered">
+      沉井石偶身后露出侧室石匣，探府胜利后可在无名渡查看。额外机缘可暂缓，不影响主线晋升。
+    </p>
+    <p v-else-if="game.realm === 0">
+      扩容袋可多收大件；眼下的普通药草与丹药仍能照常携带，无须为它耽误修行。
+    </p>
+    <div v-for="row in orders" :key="row.label" class="growth-order">
+      <p>{{ row.effect }}</p>
+      <button
+        :disabled="busy || !!row.quote.error"
+        @click="emit('act', { type: 'itemGrowth', action: row.action })"
+      >
+        {{ row.label }} · 灵石{{ row.quote.stones
+        }}<template v-if="row.quote.iron"
+          >、玄铁料{{ row.quote.iron }}</template
         >
-          {{ row.label }} · 灵石{{ row.quote.stones
-          }}<template v-if="row.quote.iron"
-            >、玄铁料{{ row.quote.iron }}</template
-          >
-          · {{ row.quote.months }}月</button
-        ><small>{{ row.quote.error }}</small>
-      </div>
-      <p v-if="p.last" role="status">{{ p.last }}</p>
-    </details>
+        · {{ row.quote.months }}月</button
+      ><small>{{ row.quote.error }}</small>
+    </div>
+    <p v-if="p.last" role="status">{{ p.last }}</p>
   </section>
 </template>
 <style scoped>
@@ -115,9 +112,5 @@ const orders = computed(() => {
 }
 small {
   display: block;
-}
-summary {
-  cursor: pointer;
-  padding: 8px 0;
 }
 </style>

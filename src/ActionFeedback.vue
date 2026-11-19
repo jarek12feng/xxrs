@@ -199,7 +199,7 @@ const ritualText = {
         </section>
         <p v-if="receipt.milestone" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
-          <ItemArt :id="receipt.equipment.id" :size="72" />
+          <ItemArt :id="receipt.equipment.artId ?? receipt.equipment.id" :size="72" />
           <div><strong>{{ receipt.equipment.stage }}</strong><p v-if="receipt.equipment.benefit" class="equipment-benefit">{{ receipt.equipment.benefit }}</p></div>
         </div>
         <div v-if="expanded && receipt.person" class="reply-person">

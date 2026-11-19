@@ -16,8 +16,8 @@ export type ItemGrowthAction =
   | { kind: "reforge"; relic: "sword" | "vial" };
 export const cachePhases = ["松动外环", "暗流回卷", "匣口收束"] as const;
 export const reforgeEffect = {
-  sword: "反击伤害+3，正确辨影伤害+1；装配后生效，保留原器纹。",
-  vial: "守势承伤−2，正确辨影承伤−1；装配后生效，仍遵守承伤下限。",
+  sword: "反击伤害+3，正确辨影伤害+1。",
+  vial: "守势承伤−2，正确辨影承伤−1。",
 } as const;
 export function cacheSite(s: State) {
   return (
@@ -246,7 +246,7 @@ export function runItemGrowth(
       record(
         a.method === "carry"
           ? `沉纹器髓收入${storageProfile(p).name}，占大件载荷2。回听松坊市可用它重铸二阶灵剑或灵瓶；本处余材仅剩${2 - p.collected}块。`
-          : `渡工将器髓分匣封装，花灵石12，作为普通封装材料携带，不占大件载荷。回听松可重铸旧器；本处余材仅剩${2 - p.collected}块。`,
+          : `渡工将器髓分匣封装，花灵石${quote.stones}，作为普通封装材料携带，不占大件载荷。回听松可重铸旧器；本处余材仅剩${2 - p.collected}块。`,
       );
       break;
     case "expand":
@@ -266,7 +266,7 @@ export function runItemGrowth(
       else p.packedOre--;
       p.reforged[a.relic] = true;
       record(
-        `${a.relic === "sword" ? "听松灵剑" : "归元灵瓶"}重铸完成。沉纹器髓融入旧器，原精炼与器纹保留。${combatText(reforgeEffect[a.relic], combatUnit(s.realm))}带到沉井试运、雪线或下一场交锋，便能用出新得的器性。`,
+        `${a.relic === "sword" ? "听松灵剑" : "归元灵瓶"}重铸完成。沉纹器髓融入旧器，原精炼与器纹保留。${combatText(reforgeEffect[a.relic], combatUnit(s.realm))}${s.journey.equipped === a.relic ? "这件主器仍在出战。" : "装配为主器后生效。"}`,
       );
       break;
   }

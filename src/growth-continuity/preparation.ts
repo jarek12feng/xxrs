@@ -46,7 +46,7 @@ export function preparationOpportunities(s: State): PreparationOpportunity[] {
       add(
         `reforge-${relic}`,
         `重铸${getEquipment(relic).name}`,
-        `器髓已带回，可在行前居重铸。${combatText(reforgeEffect[relic], combatUnit(s.realm))}`,
+        `器髓已带回，可在行前居重铸。出战时${combatText(reforgeEffect[relic], combatUnit(s.realm))}`,
         { type: "itemGrowth", action },
         itemGrowthQuote(s, action),
       );

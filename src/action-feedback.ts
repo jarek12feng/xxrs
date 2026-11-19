@@ -45,7 +45,7 @@ export interface ActionReceipt {
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
   techniqueAction?: string;
-  equipment?: { id: string; stage: string; benefit?: string };
+  equipment?: { id: string; stage: string; artId?: string; benefit?: string };
   process?: ActionProcess;
   title: string;
   ritual:

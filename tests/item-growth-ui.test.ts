@@ -63,6 +63,8 @@ it("真实现场热点与按钮完成取戒，读档接续同一禁制，背包�
     await click("探入取戒");
     expect(state.value.itemGrowth.ring).toBe(1);
     await click("沉纹器髓 · 余2块");
+    expect(host.textContent).toContain("灵石240、3月");
+    expect(host.textContent).toContain("灵石120");
     await click("将一块器髓收入容器");
     expect(state.value.itemGrowth.ore).toBe(1);
     // Importing another earned save must close the old local chamber inspector.

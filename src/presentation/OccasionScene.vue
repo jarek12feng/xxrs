@@ -14,7 +14,7 @@ const props = defineProps<{
   partner?: string;
   partnerFacing?: number;
   busy?: boolean;
-  courtesy?: { hero: boolean; partnerColumn?: number };
+  courtesy?: { hero: boolean; partnerColumn?: number; partnerReply?: string };
 }>();
 const emit = defineEmits<{
   close: [];
@@ -137,6 +137,7 @@ function trap(event: KeyboardEvent) {
           :aria-label="`${speaker}含笑颔首`"
           :style="{ backgroundPosition: `${courtesy.partnerColumn * 50}% 50%` }"
         ></span>
+        <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
         <img v-else :src="partner" :alt="speaker" />
       </div>
       <div class="occasion-speech">

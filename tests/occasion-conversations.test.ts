@@ -51,7 +51,13 @@ it('听松执事带回各院近况，衡璇使者记得席间已答复的职责'
  const guest='听松宗当值执事';
  expect(ceremonyOpening(s,guest)).toContain('门中');
  s.journey.branch='dan';expect(ceremonyConversation(s,guest)[1]!.speech).toContain('药坪');
- s.journey.branch='jian';expect(ceremonyConversation(s,guest)[1]!.speech).toContain('护路的灯');
+ const danReply=ceremonyConversation(s,guest)[0]!;
+ s.journey.branch='jian';
+ const [reply,school]=ceremonyConversation(s,guest);
+ expect(reply).toMatchObject({id:'greeting',label:'托执事向剑院回礼'});
+ expect(reply!.speech).toContain('替剑院收下');
+ expect(reply!.speech).not.toBe(danReply.speech);
+ expect(school!.speech).toContain('护路的灯');
  s.nascentSoul.office='accepted';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('应下');
  s.nascentSoul.office='declined';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('谢过');
 });

@@ -30,7 +30,7 @@ export const goldenGoods = {
   },
   cultivationNotes: {
     name: "护器研修札",
-    hint: "研读后心得 +2。现有心得至多 2 点时可竞拍；研修功法另备灵石与灵草，心得保留。",
+    hint: "落槌时读札，心得当场 +2。现有心得至多 2 点时可竞拍；研修功法另备灵石与灵草，心得保留。",
     price: 24,
     category: "研修札记",
     source: "洞府研读",

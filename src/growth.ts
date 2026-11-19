@@ -1,7 +1,7 @@
 import { dailyMedicineQuote, applyDailyMedicine } from "./medicines";
 import { hasEquippedRelic } from "./equipment";
 import type { State, Technique } from "./world";
-import { techniqueIds, techniqueChangeError, applyTechnique } from "./techniques";
+import { techniques, techniqueIds, techniqueChangeError, applyTechnique } from "./techniques";
 export { techniqueIds, mainTraining, supportTraining } from "./techniques";
 export interface Growth {
   training: Record<Technique, number>;
@@ -46,7 +46,9 @@ export function runGrowth(
   let text = "";
   if (c.type === "trainTechnique") {
     applyTechnique(s, { kind: "train", id: c.technique });
-    text = `功法研修至${s.growth.training[c.technique] === 1 ? "熟练" : "通达"}；装配后生效。灵石 −12、灵草 −2。`;
+    const technique = techniques[c.technique];
+    const equipped = s.journey[technique.slot] === c.technique;
+    text = `${technique.name}研修至${s.growth.training[c.technique] === 1 ? "熟练" : "通达"}，${equipped ? "已随当前装配生效" : "装配后生效"}。灵石 −12、灵草 −2。`;
   } else {
     const used = applyDailyMedicine(s, c.medicine, c.purpose);
     text = c.purpose === "restore" ? `服用${medicines[c.medicine].name}疗复识海：创伤 −${used.restored}，不增神识、不推进月份。` : c.medicine === "healing"

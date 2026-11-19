@@ -15,9 +15,10 @@ export function equipmentMilestone(before: State, after: State) {
     stage: string,
     body: string,
     next: string,
+    artId?: string,
   ) => ({
     title: `${getEquipment(id).name} · ${stage}`,
-    equipment: { id, stage },
+    equipment: { id, stage, artId },
     body,
     next,
   });
@@ -79,7 +80,10 @@ export function equipmentMilestone(before: State, after: State) {
         id,
         "重铸已成",
         combatText(reforgeEffect[id], combatUnit(after.realm)),
-        "原器纹仍保留。下一场交锋可按主器特点选择反击、守势或辨影，不必重打已通的旧关。",
+        after.journey.equipped === id
+          ? "原器纹仍在，这件主器已随身出战。"
+          : "原器纹仍在。装配为主器后，下一场交锋便能用上新器性。",
+        `reforged-${id}`,
       );
   for (const [key, id] of [
     ["seal", "tideSeal"],
