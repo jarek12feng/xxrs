@@ -13,6 +13,7 @@ defineProps<{ comparison: ReturnType<typeof practiceComparison> }>();
           : ""
       }}{{ comparison.actual.note }}
     </p>
+    <p v-if="comparison.withoutSword">同一招反击，卸剑伤敌 {{ comparison.withoutSword.damage }}，佩剑伤敌 {{ comparison.actual.damage }}。</p>
     <p v-if="comparison.needsHerb">当前没有灵草，长春诀的守势回气无法触发。</p>
     <details v-if="comparison.supplied">
       <summary>模拟携带 1 份灵草（不实际获得或消耗）</summary>

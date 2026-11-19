@@ -26,7 +26,7 @@ import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
 import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
 import ConclavePanel from '../conclave/ConclavePanel.vue';
 const props=defineProps<{game:State;busy:boolean;showRoad:boolean;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
-const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];board:[];sect:[];inventory:[]}>();
+const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
@@ -65,7 +65,7 @@ defineExpose({ choose });
   <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
-  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
+  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
   <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" />
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" />
   <MistPanel v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />

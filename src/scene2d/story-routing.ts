@@ -74,7 +74,7 @@ export function storyChapters(
   ];
   if (choices[0].id === "mist") choices.push({ id: "road", label: "青嶂旧路" });
   choices.push(...rewards);
-  if (s.journey.learning.book && s.journey.main && !s.adventure.road.thanked)
+  if (s.journey.learning.book && s.journey.main)
     choices.push({ id: "practice", label: "药坪试招" });
   return [...choices,...seeking];
 }

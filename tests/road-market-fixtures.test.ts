@@ -48,10 +48,10 @@ it("冻结的v62坊市存档迁移后通过校验且再次迁移无副作用", (
 it("委托中的冻结档给出可选护车与两条直接换图路线", () => {
   const s = saves.commission;
   expect(roadGoal(s)).toBe(
-    "备齐郁青的伤药，换回图角：可随药车走一趟渡口，另得一份盘缠与引路签；也可直接交四株灵草，或凭神识与心得辨药。",
+    "伤药已齐，可以交给郁青换图角。",
   );
   expect(roadError(s, "deliver")).toBe("");
-  expect(roadError(s, "verify")).toBe("需要神识 6、心得 2；校药单也能长心得");
+  expect(roadError(s, "verify")).toBe("需要神识 6、心得 2");
   expect(shortLoopQuote(s, "accept:cart").error).toBe("");
   expect(shortLoopView(s).here.map((job) => job.id)).toContain("cart");
 

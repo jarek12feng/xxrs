@@ -241,10 +241,11 @@ it("护车是郁青委托期间的可选短差：未接委托只列不接，接�
   expect(shortLoopQuote(market(), "accept:cart").error).toBe("");
 });
 
-it("坊市目标把护车写成可选盘缠，不是图角前置；拿到图角后护车收起", () => {
+it("备药按行囊和辨药本领提示；拿到图角后护车收起", () => {
   const s = market();
-  expect(roadGoal(s)).toContain("盘缠");
-  expect(roadGoal(s)).toContain("四株灵草");
+  expect(roadGoal({...s, herbs: 4})).toContain("伤药已齐");
+  expect(roadGoal({...s, herbs: 1, sense: 2})).toContain("还缺 3 株");
+  expect(roadGoal({...s, herbs: 0, sense: 6, study: 2})).toContain("替郁青辨药");
   expect(roadGoal(s)).not.toContain("才会把图角");
   s.adventure.road.map = true;
   expect(shortLoopView(s).here.map((job) => job.id)).toEqual([

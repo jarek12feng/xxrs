@@ -59,14 +59,14 @@ export function expeditionError(s: State, a: ExpeditionAction): string {
     if (a === "studyArray" && (s.sense < 6 || s.study < 2))
       return "需要神识 6、心得 2；可回洞府凝神、研读";
     if (a === "healArray" && s.herbs < 4)
-      return "需要灵草 4；可采药或在坊市购买";
+      return `需要灵草 4，还缺 ${4 - s.herbs} 株；坊市药铺分拣潮药可得四株，也可采药或购买`;
   } else {
     if (a !== "enter") return "此处需要交锋";
     if (q.cleared === 2 && s.realm < 1)
       return "守阵交锋需筑基；先回洞府修行、突破";
   }
   return s.stones < encounters[q.cleared]!.cost
-    ? `需灵石 ${encounters[q.cleared]!.cost} 作为补给；劳作可筹措`
+    ? `需灵石 ${encounters[q.cleared]!.cost} 作为补给，还差 ${encounters[q.cleared]!.cost - s.stones} 枚；坊市兴和堂收药单，或可在山下劳作`
     : "";
 }
 export function expeditionBlocksPass(s: State) {

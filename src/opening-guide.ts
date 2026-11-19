@@ -61,7 +61,7 @@ export function openingGuide(s: State) {
   if (!r.map)
     return {
       title: "坊市问路",
-      body: "补齐缺角航图，寻找通往山外的路。坊市的郁青或许认得图上的标记；护送药队也是一条谋生门路。",
+      body: "补齐缺角航图，寻找通往山外的路。坊市的郁青或许认得图上的标记。",
       action: "road" as const,
       label: "循缺角航图去坊市",
     };

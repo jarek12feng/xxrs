@@ -6,6 +6,8 @@ import type { State } from "../core";
 import { techniques } from "../core";
 import { combatStyle } from "../combat/game";
 import { practiceComparison } from "./practice-comparison";
+import { workshopQuote } from "../workshop/rules";
+import { loopDef } from "../short-loop/content";
 import PracticeComparison from "./PracticeComparison.vue";
 import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
@@ -15,7 +17,7 @@ const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
   { standalone: false },
 );
-const emit = defineEmits<{ close: []; cultivate: [] }>();
+const emit = defineEmits<{ close: []; cultivate: []; forge: [] }>();
 const stroke = ref(0);
 const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
@@ -44,6 +46,20 @@ const moves = [
   ["discern", "辨影"],
 ] as const;
 const comparison = computed(() => move.value ? practiceComparison(props.game, move.value) : null);
+const swordOffer = computed(() => {
+  const s = props.game;
+  if (move.value !== "strike" || s.journey.main !== "blade" || s.realm || s.journey.relics.sword) return "";
+  if (s.expedition.cleared >= 1 && !s.journey.learning.relic) return "";
+  const quote = workshopQuote(s, {product: "sword", method: "commission"});
+  const stones = Math.max(0, quote.stones - s.stones);
+  const herbs = Math.max(0, quote.herbs - s.herbs);
+  const price = `炉房替人打第一把听松灵剑，收灵石 ${quote.stones}、灵草 ${quote.herbs}。`;
+  const purse = stones ? `还差 ${stones} 枚灵石。坊市兴和堂请人校药单，一单给 ${loopDef("ledger")!.reward.stones} 枚。` : "";
+  const medicine = herbs ? `还少 ${herbs} 株灵草。药铺缺人分拣潮药，肯拿四株好草付工钱。` : "";
+  const preview = comparison.value?.withFirstSword;
+  const benefit = preview ? `换上一阶听松灵剑，刚才那一击预计能伤敌 ${preview.damage}。` : "";
+  return benefit + price + (purse || medicine ? purse + medicine : "行囊里的钱和草都够了。");
+});
 </script>
 <template>
   <NarrativeStage
@@ -79,9 +95,9 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         <strong>{{ techniques[main].name }}</strong>
         <p>{{ style.description }}</p>
         <button class="practice-exit" @click="emit('close')">
-          结束试招，回访药工问路
+          {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
         </button>
-        <p class="practice-next">药工手里还有一张通往山外的旧航图。</p>
+        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里还有一张通往山外的旧航图。</p>
         <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
       </div>
       <div>
@@ -98,6 +114,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         </div>
         <PracticeComparison v-if="comparison" :comparison="comparison" />
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
+        <div v-if="swordOffer"><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></div>
         <small>箭头前为未装主修，箭头后为当前功法；真正交锋时方才应验。</small>
       </div>
     </div>
@@ -142,6 +159,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         </button>
       </div>
       <PracticeComparison v-if="comparison" :comparison="comparison" />
+      <div v-if="swordOffer"><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></div>
       <small
         >箭头前为未装主修，箭头后为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
       >

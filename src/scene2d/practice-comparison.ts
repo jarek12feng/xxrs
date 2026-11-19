@@ -1,4 +1,5 @@
 import type { State } from "../core";
+import { previewEquipment } from "../equipment";
 import { activeCombatScale } from "../combat";
 import { tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
@@ -22,5 +23,12 @@ export function practiceComparison(game: State, move: Move) {
   const supplied = needsHerb
     ? tacticalPreview({ ...game, herbs: 1 }, context)
     : null;
-  return { basic, actual, needsHerb, supplied };
+  const withoutSword = move === "strike" && game.journey.equipped === "sword"
+    ? tacticalPreview({ ...game, journey: { ...game.journey, equipped: null } }, context)
+    : null;
+  const firstSword = move === "strike" && game.journey.main === "blade" && !game.realm && !game.journey.relics.sword
+    ? previewEquipment(game, [{kind: "acquire", id: "sword"}, {kind: "equip", id: "sword"}])
+    : null;
+  const withFirstSword = firstSword && !firstSword.error ? tacticalPreview(firstSword.next, context) : null;
+  return { basic, actual, needsHerb, supplied, withoutSword, withFirstSword };
 }

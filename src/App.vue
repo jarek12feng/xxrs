@@ -16,7 +16,7 @@ import SpiritSummary from "./spirit/SpiritSummary.vue";
 import AscensionPanel from "./ascension/AscensionPanel.vue";
 import { senseLimit, controlCapacity } from "./spirit";
 import { combatOwner } from "./scene-activity";
-import type { PreparationSelection } from "./workshop/preparation";
+import { preparationOutcome, type PreparationSelection } from "./workshop/preparation";
 import { rejectedActionReason } from "./action-diagnostics";
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
@@ -389,6 +389,14 @@ async function followOpening() {
     case "break":
       openPanel("break");
       break;
+  }
+}
+function inspectPracticeSword() {
+  if (!game.value) return;
+  openPanel("gear");
+  if (dialog.value === "gear") {
+    const order = {product: "sword", method: "commission"} as const;
+    preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
 }
 function openPanel(id: string) {
@@ -1204,7 +1212,7 @@ onUnmounted(() => {
           </button>
         </nav>
         <StoryScenes @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -1267,7 +1275,7 @@ onUnmounted(() => {
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'道途见闻'}[cultivationPane || 'practice'] }}</h3><button aria-label="收起洞府操作" @click="closeCultivationPane">收起 ×</button></div>
               <div v-show="cultivationPane === 'notes'" class="cultivation-notes">
         <LearningChoices  :game="game" :busy="ui.busy" @act="worldAct" />
-        <FirstPractice  :game="game" :busy="ui.busy" />
+        <FirstPractice :game="game" :busy="ui.busy" @forge="inspectPracticeSword" />
         <details
           v-if="horizon && game.realm < 2 && !ui.history && game.adventure.step === 'done' && game.journey.learning.book"
           class="opening-guide"

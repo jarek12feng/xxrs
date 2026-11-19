@@ -100,6 +100,9 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
       button.click();
       await nextTick();
       expect(host.querySelector('[role="status"]')?.textContent).toContain("→");
+      const counter = button.textContent?.trim() === "反击";
+      expect(host.textContent?.includes("炉房替人打第一把听松灵剑")).toBe(counter);
+      expect(host.textContent?.includes("刚才那一击预计能伤敌")).toBe(counter);
     }
     expect(JSON.stringify(game)).toBe(before);
     host.querySelector<HTMLButtonElement>(".practice-exit")!.click();

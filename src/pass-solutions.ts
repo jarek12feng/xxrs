@@ -81,7 +81,7 @@ export function passActionError(s: State, action: PassAction): string {
     if (!s.journey.known.some(t => t === "spring" || t === "herb"))
       return "需要学会长春诀或辨草录";
     if (s.study < 2) return "需要心得 2，先研读药理";
-    if (s.herbs < 6) return "需要灵草 6 温养镇风草";
+    if (s.herbs < 6) return `需要灵草 6 温养镇风草，还缺 ${6 - s.herbs} 株；坊市药铺收人分拣潮药`;
   }
   if (key === "sword") {
     if (s.mastery < 4 && !hasEquippedRelic(s, 1, "sword"))
@@ -102,7 +102,7 @@ export function passActionError(s: State, action: PassAction): string {
     if (s.sense < 8 || s.study < 2) return "需要神识 8、心得 2 辨清阵纹";
   }
   const cost = { medicine: 4, sword: 8, array: 6 }[key];
-  return s.stones < cost ? `需要灵石 ${cost}` : "";
+  return s.stones < cost ? `需要灵石 ${cost}，还差 ${cost - s.stones} 枚；坊市兴和堂付钱请人校药单` : "";
 }
 // Mutates only the private clone owned by runRoad. No time or RNG is consumed.
 export function applyPassAction(s: State, action: PassAction) {

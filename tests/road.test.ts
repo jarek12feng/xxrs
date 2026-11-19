@@ -157,6 +157,10 @@ it("keeps preparation and resource gates on the sheltered approach", () => {
   ] as State["adventure"]["road"]["discoveries"][]) {
     const blocked = structuredClone(s);
     blocked.adventure.road.discoveries = discoveries;
+    if (discoveries.includes("marks")) {
+      expect(roadError(blocked, "shelteredChallenge")).toBe("");
+    }
+    delete blocked.shortLoops.completed.cart;
     expect(roadError(blocked, "shelteredChallenge")).toContain("账册");
   }
 });
