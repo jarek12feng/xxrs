@@ -4,8 +4,10 @@ import { senseLimit } from "../spirit";
 import { grantTechnique } from "../techniques";
 import { applyEquipmentChange } from "../equipment";
 import {
+  formatResourceAmount,
   quoteSettlement,
   settleResources,
+  type Resource,
   type ResourceAmounts,
 } from "../economy";
 import {
@@ -236,22 +238,28 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
         l.price = offer;
         l.paid = offer;
         l.result = "won";
-        if (settleResources(s, { stones: offer }, lotReward(l.item)).error)
+        const reward = lotReward(l.item);
+        if (settleResources(s, { stones: offer }, reward).error)
           return false;
+        let gain = (Object.keys(reward) as Resource[])
+          .map(key => formatResourceAmount(key, reward[key]!)).join("、") + " 入袋";
         if (treasureIds.includes(l.item as Treasure)) {
           if (
             applyEquipmentChange(s, { kind: "acquire", id: l.item as Treasure })
               .error
           )
             return false;
+          gain = "灵器已入袋，装配后生效";
         } else if (bookIds.includes(l.item as Technique)) {
           if (!grantTechnique(s, l.item as Technique)) return false;
+          gain = "功法已学会，可在功法栏选用";
         }
         if (l.item === "cultivationNotes") {
           if (s.study > 2) return false;
           s.study += 2;
+          gain = `研读札记，心得 +2（现有 ${s.study}）`;
         }
-        t.last = `${lotInfo(l.item).name}以 ${formatStones(offer)}灵石落槌，已交付。`;
+        t.last = `${lotInfo(l.item).name}以 ${formatStones(offer)}灵石落槌。${gain}。`;
       }
     }
     if (l.result !== "waiting") auction.index++;

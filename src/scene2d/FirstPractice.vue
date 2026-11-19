@@ -57,7 +57,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
     @close="emit('close')"
   >
     <template #status
-      ><span>应对阵影横扫，试用新功法 · 可选试演 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
+      ><span>药坪切磋 · 不耗年月与物资，不留伤势，无奖励</span></template
     >
     <template #world
       ><div class="practice-actors" :class="playback.frame.value" :key="stroke">
@@ -79,7 +79,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
         <button class="practice-exit" @click="emit('close')">
           结束试招，回访药工问路
         </button>
-        <p class="practice-next">药工提过一张通往山外的旧航图。先去问清去路，沿途可筹备行装、试用所学；修为不足时再回来修炼。</p>
+        <p class="practice-next">药工手里还有一张通往山外的旧航图。</p>
         <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
       </div>
       <div>
@@ -101,7 +101,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
     </div>
     <template #notes
       ><p>
-        这里只试演，不消耗灵草、不留伤势、不推进年月，也不领取奖励。比较来自现有战斗计算，没有另设试招加成。
+        这里只试演，不消耗灵草、不留伤势、不推进年月，也不领取奖励。阵影散后，你仍可回山居修炼，或去药路上寻人。
       </p></template
     >
   </NarrativeStage>
@@ -116,7 +116,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
     <h3>{{ techniques[main].name }} · 已设为主修</h3>
     <p>{{ style.description }}</p>
     <button :disabled="busy" @click="open = !open">
-      {{ open ? "收起试招" : "在药庐外试一招 · 可选" }}
+      {{ open ? "收起试招" : "在药坪试一招 · 可选" }}
     </button>
     <div v-if="open" class="practice-area">
       <div class="practice-picture" :class="playback.frame.value" :key="stroke">
@@ -183,7 +183,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
   margin-top: 12px;
   background:
     linear-gradient(0deg, #061d1abf, #061d1a44),
-    url("/scenes/apothecary.jpg") center/cover;
+    url("/art/initiation/tingsong-admission-court.webp") center/cover;
 }
 .practice-picture img {
   position: absolute;
@@ -220,7 +220,7 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
 }
 @keyframes lunge {
   50% {
-    transform: translateX(30px);
+    translate: 30px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -343,6 +343,14 @@ const comparison = computed(() => move.value ? practiceComparison(props.game, mo
 .practice-console button:focus-visible {
   outline: 2px solid #edcf89;
   outline-offset: 3px;
+}
+@media (min-width: 901px) {
+  .practice-stage :deep(.narrative-inspector) {
+    left:auto;right:2%;bottom:12%;width:38%;max-height:68%;padding:16px 20px;
+  }
+  .practice-actors > img {left:12%;bottom:17%;height:39%}
+  .practice-target {left:36%;bottom:18%;height:30%}
+  .practice-console {display:flex;flex-direction:column-reverse;gap:12px}
 }
 @media (max-width: 900px) {
   .practice-console {

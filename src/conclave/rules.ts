@@ -10,7 +10,7 @@ import { defeatReview } from "./battle-feedback";
 import { conclaveTactics } from "./tactics";
 import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
-import { settleResources } from "../economy";
+import { formatStones, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { executeBattleAction } from "../combat";
 import {
@@ -207,8 +207,12 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
   error ||= passageError(s, passage);
   months = passageMonths(s, passage, months);
   stones = realmPrice(stones, 2);
-  if (!error && (s.stones < stones || s.herbs < herbs))
-    error = `需灵石 ${stones}、灵草 ${herbs}；可劳作或购药筹备`;
+  if (!error && (s.stones < stones || s.herbs < herbs)) {
+    const missing = [];
+    if (s.stones < stones) missing.push(`灵石 ${formatStones(stones - s.stones)}`);
+    if (s.herbs < herbs) missing.push(`灵草 ${herbs - s.herbs}`);
+    error = `还缺${missing.join("、")}`;
+  }
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
   return { error, months, stones, herbs };
 }

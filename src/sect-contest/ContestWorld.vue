@@ -36,11 +36,11 @@ const snapshot=computed(()=>live(props.game)??finish.value);
 const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.length,2)]!);
 </script>
 <template>
- <div class="contest-world" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
+ <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
   <CombatField v-if="snapshot" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
-   <img class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
+   <img v-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
   </template>
  </div>
 </template>
@@ -53,5 +53,6 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
 .contest-world :deep(.combat-skip){top:8%;}
 .contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:45%;height:40%;width:30%;}
 .contest-world :deep(.combat-player){left:30%;}.contest-world :deep(.combat-enemy){right:0;}
+@media(min-width:901px){.contest-world[data-stage="finished"] .contest-hero{left:64%;bottom:20%;}}
 @media(max-width:900px){.contest-world{right:0;}.contest-hero{left:5%;}.contest-opponent{right:5%;}.contest-world :deep(.combat-player){left:5%;}.contest-world :deep(.combat-enemy){right:5%;}.contest-hero,.contest-opponent,.contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:43%;height:29%;}}
 </style>

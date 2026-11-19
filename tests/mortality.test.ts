@@ -1,3 +1,4 @@
+import { battleConclusion } from '../src/battle-conclusion';
 import { beforeAll, expect, it } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type State } from '../src/core';
 import { finishGoldenCompletion, goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
@@ -60,6 +61,9 @@ it('正式雷劫同归于尽先判陨落，不加寿不晋升；主动散功与�
  const n=dispatch(s,{type:'nascentSoul',action:{kind:'thunderMove',move:'strike',useHerbs:false},id:'fatal-thunder'});terminal(s,n,'tribulation');
  expect(n.limit).toBe(s.limit);expect(n.nascentSoul.thunder.cleared).toBe(false);
  const escape=dispatch(s,{type:'nascentSoul',action:{kind:'withdraw'},id:'thunder-escape'});expect(escape.status).toBe('alive');expect(validState(escape)).toBe(true);
+ expect(escape.injury).toBe(2);
+ expect(battleConclusion(s,escape,{type:'nascentSoul',action:{kind:'withdraw'}})?.body).toContain('当前伤势 2');
+ expect(escape.nascentSoul.last).toContain('仍是金丹圆满');
  const practice=copy('thunder-start');practice.nascentSoul.thunder.battle!.kind='practice';practice.nascentSoul.thunder.battle!.hp=1;practice.herbs=0;
  const safe=dispatch(practice,{type:'nascentSoul',action:{kind:'thunderMove',move:'strike'},id:'practice-fail'});expect(safe.status).toBe('alive');expect(safe.nascentSoul.thunder.battle).toBeNull();
 });

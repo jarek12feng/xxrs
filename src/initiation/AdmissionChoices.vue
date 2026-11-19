@@ -10,7 +10,7 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
 </script>
 <template>
   <section v-if="game.journey.branch === 'none'" aria-label="药坪求学与引荐">
-    <p>温蘅认得你带来的药乡引荐纸。药坪上的草药要送入丹堂，季衡的药队正在整备。你可以在这里求学，再决定是否拜入听松宗。</p>
+    <p v-if="n.admission === 'none'">温蘅替你拂去引荐纸上的草屑。季衡把空药篓搁在石桩旁，等你开口。</p>
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
     <template v-if="n.admission !== 'pledged'">
       <button :disabled="busy || !!initiationError(game,action)" @click="emit('act',{type:'qiJourney',action})">{{ label }}</button>
@@ -23,7 +23,7 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
       </template>
     </template>
     <template v-else>
-      <p>引荐与门规已说清。愿意承担师门职责，才在门册上落名。初次入道发粗制储物袋、下品灵石24（含药队酬谢），并可选学一册基础功法；之后仍可兼修。</p>
+      <p><template v-if="!hasCultivationKit(game)">桌上摆着给新人的粗制储物袋。袋内有下品灵石24枚，连同药队酬谢一并交给你。行礼后，还可从木匣里选一册入门功法。</template><template v-else>你先前领过入道行装。这回只需选定堂口，在门册上署名。</template></p>
       <button :disabled="busy || !!joinError(game)" @click="emit('act',{type:'join',branch:'dan'})">向温蘅行礼，拜入丹堂</button>
       <button :disabled="busy || !!joinError(game)" @click="emit('act',{type:'join',branch:'jian'})">向季衡行礼，拜入剑院</button>
     </template>

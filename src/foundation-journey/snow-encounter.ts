@@ -81,8 +81,8 @@ export function snowFieldNotes(s: State) {
   const unit = combatUnit(s.realm);
   return {
     observation: q.won.includes("deer")
-      ? "鹿群退到雪脊，采髓点的寒气渐渐散开。寒髓晶仍须处理，取得主材并不等于已经突破。"
-      : "鹿群总把霜角转向靠近的人，寒气在正面结壳；侧面的旧蹄印却会在冲过后露出来。采髓点被它们护在身后。",
+      ? "鹿群退到雪脊，雪地里只剩几串远去的蹄印。"
+      : "寒髓晶就在鹿群身后。霜角迎人结壳，鹿蹄冲过，侧面才露出一串旧印。",
     connection:
       practice === "public"
         ? combatText("已亲习旧门辨痕：换入辨影时分清新旧蹄印，伤害+3、承伤−2。", unit)

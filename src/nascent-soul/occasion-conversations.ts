@@ -15,8 +15,9 @@ export function covenantMeal(s: State, justMarried = false) {
     ] satisfies OccasionChoice[],
   };
 }
-export function ceremonyConversation(s: State,name:string):OccasionChoice[] {
-  if(s.status!=='alive'||s.pending||!s.nascentSoul.emerged||s.nascentSoul.ability!=='none'||!['formal','simple'].includes(s.nascentSoul.celebration)||!s.nascentSoul.guests.includes(name))return [];
+export function ceremonyConversation(s: State,name:string, visitingCourt = false):OccasionChoice[] {
+  if (s.nascentSoul.ability !== 'none' && !visitingCourt) return [];
+  if(s.status!=='alive'||s.pending||!s.nascentSoul.emerged||!['formal','simple'].includes(s.nascentSoul.celebration)||!s.nascentSoul.guests.includes(name))return [];
   if(name==='苏婉宁'||name==='尹照川')return [
     {id:'safe',label:'向旧友报平安',speech:'能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。'},
     {id:'road',label:'问起往后的路',speech:name==='苏婉宁'?'我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。':'远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。'},
@@ -32,8 +33,8 @@ export function ceremonyConversation(s: State,name:string):OccasionChoice[] {
 }
 
 /** An arrival greeting is distinct from the response to the player's first choice. */
-export function ceremonyOpening(s: State, name: string): string {
-  if (!ceremonyConversation(s, name).length) return "";
+export function ceremonyOpening(s: State, name: string, visitingCourt = false): string {
+  if (!ceremonyConversation(s, name, visitingCourt).length) return "";
   if (name === '衡璇院轮值使者') return '衡璇院遣我带来贺函。道友亲历三重天劫，今日得见平安出关，可喜可贺。';
   if (name === '澄渊宗轮值使者') return '澄渊宗的贺函在此。岸边还有些潮务，今日先向道友道贺，待礼毕再谈。';
   return '你终于出关了。先坐下说话，路上的事不急这一刻。';

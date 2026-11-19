@@ -8,12 +8,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     {
       id: "thunder",
       duel: s.nascentSoul.thunder.battle,
-      last:
-        s.nascentSoul.thunder.last?.outcome === "loss"
-          ? "雷关失守，请整备后再试。"
-          : s.nascentSoul.thunder.last?.outcome === "win"
-            ? "雷关已过，亲历已经记录。"
-            : "雷关交锋已结束。",
+      last: s.nascentSoul.last,
     },
     { id: "golden", duel: s.goldenCore.duel, last: s.goldenCore.last },
     {
@@ -63,7 +58,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     )) ||
     after.social.arena.losses > before.social.arena.losses ||
     (previous.id === 'contest' && after.sectContest.results.at(-1) === 'loss') ||
-    (previous.id === 'thunder' && after.nascentSoul.thunder.last?.outcome === 'loss') ||
+    (previous.id === 'thunder' && !withdrew && after.nascentSoul.thunder.last?.outcome === 'loss') ||
     (previous.id === 'foundation' && after.foundationJourney.board.losses > before.foundationJourney.board.losses);
   const gathered = previous.id === 'qi' && action === 'valley:harvest' &&
     !!before.qiJourney.valleyTrial && after.qiJourney.preparations[1]?.medicine === 3 && !lost;

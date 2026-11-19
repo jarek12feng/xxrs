@@ -41,7 +41,8 @@ async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   button("略过行旅").click();
   await flush();
-  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button, .story-travel > header button");
+  const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
+    .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);

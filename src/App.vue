@@ -228,6 +228,9 @@ async function closeReceipt() {
     if (returnPanel === "world" && returnToStory) {
       view.value = "story";
       dialog.value = "";
+    } else if (returnPanel === "exploration") {
+      atlasMode.value = "explore";
+      dialog.value = "world";
     } else dialog.value = returnPanel;
   }
   await nextTick();

@@ -5,7 +5,7 @@ import type { State } from '../core';
 import { characterArt, heroArt } from '../presentation/art';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { thunderMoment, thunderSequence, thunderGrowth, thunderBeatSound, type ThunderBeat } from './thunder-performance';
-const props = defineProps<{game: State; experimentalFilm?:boolean}>();
+const props = defineProps<{game: State; inspecting?: boolean; experimentalFilm?:boolean}>();
 const emit = defineEmits<{performing:[value:boolean];sound:[cue:import('../sound-cues').SoundCue];stopSound:[cue:import('../sound-cues').SoundCue]}>();
 const growth=ref<ReturnType<typeof thunderGrowth>>([]);
 const growthProgress=ref(0);
@@ -62,7 +62,7 @@ watch(()=>thunderMoment(props.game), (after,before)=>{
     </div>
     <button class="climax-skip" @click="playback.stop()">略过演出</button>
   </div>
-  <aside v-else-if="settled && growth.length" class="growth-summary" aria-label="元婴突破所得"><strong>元婴初成 · 本次精进</strong><p v-for="row in growth" :key="row.label">{{row.label}}：{{row.before}} → {{row.after}}（+{{row.after-row.before}}）</p><small>战力为下场交锋初始值；寿元增加的是上限。</small><button @click="growth=[]">收起</button></aside>
+  <aside v-else-if="settled && growth.length && !inspecting && !game.nascentSoul.emerged" class="growth-summary" aria-label="元婴突破所得"><strong>元婴初成 · 本次精进</strong><p v-for="row in growth" :key="row.label">{{row.label}}：{{row.before}} → {{row.after}}（+{{row.after-row.before}}）</p><small>战力为下场交锋初始值；寿元增加的是上限。</small><button @click="growth=[]">收起</button></aside>
 </template>
 <style scoped>
 [data-stage="rise"] .climax-caption{bottom:210px}

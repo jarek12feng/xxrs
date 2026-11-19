@@ -86,6 +86,26 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   expect(raf.queue.size).toBe(0);
   expect(commands).toHaveLength(1);
 });
+it("续行从途中开始，已收到的会讯不会再预告", () => {
+  const game = journeyCheckpoint("male", false, "wood", "spring");
+  game.journey.branch = "dan";
+  Object.assign(game.sectContest, {
+    source: "return", edition: 1, stage: "invited",
+    announced: game.month - 119, starts: game.month + 1, reminded: false,
+  });
+  const stopped = dispatch(game, {
+    id: "meet-on-road", type: "foundationJourney",
+    action: { kind: "travel", destination: "ferry", mode: "land" },
+  });
+  expect(stopped.wayfaring.trip?.remaining).toBe(2);
+  const host = document.createElement("div");
+  const app = createApp(TravelMap, { game: stopped, busy: false });
+  app.mount(host);
+  cleanup = () => app.unmount();
+  expect(host.querySelector(".where")?.textContent).toContain("已从听松行前居动身，正往无名渡去");
+  expect(host.textContent).not.toContain("途中会在传讯时停下");
+});
+
 it("generic playback pauses, resumes and releases its frame and visibility listener", async () => {
   const raf = frames(),
     finished = vi.fn(),

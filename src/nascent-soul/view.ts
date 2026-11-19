@@ -242,5 +242,3 @@ export const nascentHotspots = [
   { id: "chamber", label: "灵地与护持", x: 77, y: 43 },
   { id: "gate", label: "出关石门", x: 50, y: 33 },
 ];
-
-export const nascentContentBoundary = "此卷写到你元婴初成、初次护渡。元婴后的漫长岁月、同行者凝婴与回星墟远行，尚待来日。";

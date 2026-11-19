@@ -290,7 +290,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       path: [from, to],
       distance: from === "home" || to === "home" ? 300 : 120,
       error: mistError(s, a),
-      note: "沿既有旧路探访，不新增切图月份；回声阵仍须在现场应对。",
+      note: "沿雾岭旧路往返，不另耗年月。遇上回声阵，须亲自应阵。",
     };
   }
   if (

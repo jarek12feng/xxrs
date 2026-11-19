@@ -134,3 +134,17 @@ it('同一季节内的一月劳作不声称一年季节轮回', () => {
   expect(text).toContain('实际过去1个月');
   expect(text).not.toContain('冬去冬来');
 });
+
+it("distinguishes a sword in the bag from its equipped damage and armor tradeoff", () => {
+  const start = createGame("开炉", "wood", 42);
+  start.stones = 80;
+  start.journey.relics.vial = 1;
+  start.journey.equipped = "vial";
+  const buy = { type: "workshop", order: { product: "sword", method: "buy" } } as const;
+  const bought = send(start, buy);
+  expect(actionReceipt(start, bought, buy)?.notes[0]).toContain("仍由归元灵瓶出战");
+  const equip = { type: "equipRelic", relic: "sword" } as const;
+  const receipt = actionReceipt(bought, send(bought, equip), equip);
+  expect(receipt?.title).toContain("听松灵剑");
+  expect(receipt?.notes[0]).toMatch(/基础伤害 .+ → .+，基础减伤 .+ → /);
+});

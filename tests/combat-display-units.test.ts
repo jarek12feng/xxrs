@@ -159,7 +159,7 @@ it.each([[foundation, 70], [golden, 700]] as const)("quotes the equipped spring 
 it("quotes only combat terms in the technique catalog and uses actual ward armor", () => {
   const s = golden();
   expect(techniqueHint(s, "spring")).toContain("灵草 1 恢复最多 700 气势");
-  expect(techniqueHint(s, "blade")).toContain("额外 +4 修为；回合交锋反击伤害 +800");
+  expect(techniqueHint(s, "blade")).toContain("回合交锋反击伤害 +800");
   expect(techniqueHint(s, "guard")).toContain("护体 +200，每阶研修再 +100");
   expect(techniqueHint(s, "lantern")).toContain("雾海识阵把握 +8，每阶研修再 +2");
   expect(techniqueHint(s, "lantern")).toContain("辨影伤害 +300");

@@ -94,6 +94,7 @@ it("完整飞行、暂停、后台恢复与略过均不改变领域状态，退�
     s = await mount();
   await s.tick(2700);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("cruise");
+  expect(s.host.querySelector(".caption-left")).toBeNull();
   await s.click("暂停");
   const style = s.host.querySelector(".flight-rider")?.getAttribute("style");
   await s.tick(6000);
@@ -111,6 +112,7 @@ it("完整飞行、暂停、后台恢复与略过均不改变领域状态，退�
   expect(s.host.querySelector("section")?.dataset.phase).toBe("approach");
   await s.tick(25300);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("landing");
+  expect(s.host.querySelector(".caption-left")).not.toBeNull();
   await s.click("略过行旅");
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.callbacks.size).toBe(0);

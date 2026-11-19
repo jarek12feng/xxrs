@@ -22,6 +22,7 @@ const visible = computed(
     props.game.realm === 1 &&
     ["invited", "preparing", "entered", "finished"].includes(t.value.stage),
 );
+const wins = computed(() => t.value.results.filter(result => result === "win").length);
 const foe = computed(() => contestFoes[t.value.results.length]);
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => ({
@@ -48,15 +49,17 @@ const stageKey = computed(
 watch(stageKey, () => {
   active.value = "";
 });
-const hotspots = computed(() => [
+const hotspots = computed(() => t.value.duel ? [] : [
   {
     id: "host",
     label: t.value.stage === "finished" ? "记名与补给" : "同门口信",
     x: 27,
     y: 56,
   },
-  { id: "arena", label: "松间石台", x: 49, y: 47 },
-  { id: "prepare", label: "台下整备", x: 29, y: 78 },
+  ...(t.value.stage === "finished" ? [] : [
+    { id: "arena", label: "松间石台", x: 49, y: 47 },
+    { id: "prepare", label: "台下整备", x: 29, y: 78 },
+  ]),
   { id: "road", label: "下山路", x: 80, y: 69 },
 ]);
 </script>
@@ -65,9 +68,10 @@ const hotspots = computed(() => [
     <NarrativeStage
       image="/art/sect-contest/tingsong-empty-v1.webp"
       title="松间石台 · 同门内比"
-      :goal="
+      compact-inspector
+      :goal="t.duel ? '' :
         t.stage === 'finished'
-          ? '比试已毕，交接补给后继续道途。'
+          ? (t.best > t.claimed ? '赛签已收，去执事处领这一届的补给。' : '赛签已收，可以向同门道别了。')
           : t.stage === 'entered'
             ? '留意对手招法，逐场应战。'
             : '同门带来了内比的口信。'
@@ -90,9 +94,9 @@ const hotspots = computed(() => [
       <template #status
         ><span
           >第 {{ t.edition }} 届 ·
-          {{ t.results.filter((x) => x === "win").length }} 胜</span
-        ><small v-if="t.last && !t.duel" class="scene-recent" role="status">{{
-          t.last.split("。")[0]
+          {{ wins }} 胜</span
+        ><small v-if="t.last && !t.duel" class="scene-recent" :data-full="active === 'host' || active === 'arena'" role="status">{{
+          t.last
         }}</small></template
       >
       <template
@@ -104,7 +108,6 @@ const hotspots = computed(() => [
         <h3>
           {{ t.reminded ? "山门的开场口信" : "归途中，同门说起十年之约" }}
         </h3>
-        <p role="status">{{ t.last }}</p>
         <p>
           定于{{ contestDate(t.starts) }} · 届时约 {{ years }} 岁 ·
           {{ Math.max(0, t.starts - game.month) }} 月后 · 会期一年
@@ -150,14 +153,8 @@ const hotspots = computed(() => [
         </button>
       </template>
       <template v-else-if="t.stage === 'entered' || t.stage === 'finished'">
-        <h3>松间石台 · 第 {{ t.edition }} 届同门内比</h3>
-        <p>
-          三场点到为止，胜负逐场记名。每场整备一月、灵石
-          2；场间可调整功法、器物和补给。
-        </p>
-        <p v-if="t.results.length">
-          已赛 {{ t.results.length }} 场 ·
-          {{ t.results.filter((x) => x === "win").length }} 胜
+        <p v-if="t.stage === 'entered' && !t.duel && active === 'arena'">
+          第 {{ t.results.length + 1 }} 场，共三场。场间可调整功法、器物和补给。
         </p>
         <template
           v-if="
@@ -170,13 +167,14 @@ const hotspots = computed(() => [
           "
         >
           <h4>{{ foe.name }}</h4>
-          <p>{{ foe.goal }}</p>
+          <p v-if="!t.duel">{{ foe.goal }}</p>
           <template v-if="t.duel">
             <p>
               第 {{ t.duel.turn + 1 }} 合 / 最多 12 合 · 你的气势
               {{ t.duel.hp }} · 对手气势 {{ t.duel.enemy }}
             </p>
             <p class="tell">{{ foe.tells[t.duel.turn % foe.tells.length] }}</p>
+            <div class="contest-moves">
             <button
               v-for="o in options"
               :key="o.move"
@@ -192,6 +190,7 @@ const hotspots = computed(() => [
                 ></small
               >
             </button>
+            </div>
             <button :disabled="busy" @click="send({ kind: 'withdraw' })">
               收势认输 · 本场记负，不新增伤势
             </button>
@@ -240,14 +239,14 @@ const hotspots = computed(() => [
           v-if="t.stage === 'finished' && ['host', 'road'].includes(active)"
         >
           <h4>
-            {{ contestRank(t.results.filter((x) => x === "win").length) }}
+            {{ contestRank(wins) }}
           </h4>
-          <p>
-            一胜修行资助、两胜结丹主药均随补给固定入囊，不会因选择药材或丹药而漏领；三胜后可在凝丹筹备中选择培养。
-          </p>
-          <p>
-            历史最好 {{ t.best }} 胜。只补发首次达到的新成绩之奖，同一成绩不会重复给付。
-          </p>
+          <p>本届 {{ wins }} 胜 · 历届最好 {{ t.best }} 胜。每次刷新胜绩，师门补授新达到的奖项。</p>
+          <ul v-if="t.best > t.claimed" aria-label="随本次补给同领">
+            <li v-if="t.claimed < 1">首胜资助 · 灵石 240、护脉丹 1</li>
+            <li v-if="t.claimed < 2 && t.best >= 2">两胜主药 · 凝露芝心 1 份</li>
+            <li v-if="t.claimed < 3 && t.best >= 3">魁首礼 · 凝丹筹备时可选灵地或一次护持</li>
+          </ul>
           <template v-if="active === 'host' && t.best > t.claimed">
             <button
               :disabled="busy"
@@ -271,7 +270,7 @@ const hotspots = computed(() => [
             与同门道别，离开石台
           </button>
         </template>
-        <p role="status">{{ t.last }}</p>
+        <p v-if="t.duel" role="status">{{ t.last }}</p>
       </template>
       <p v-if="active === 'prepare' && !t.duel">
         伤势 {{ game.injury }} · 灵石 {{ formatStones(game.stones) }}。每场整备一月、灵石
@@ -281,6 +280,10 @@ const hotspots = computed(() => [
   </section>
 </template>
 <style scoped>
+@media (min-width: 901px) {
+  .contest-moves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .contest-moves button { margin: 0; }
+}
 .contest-art {
   display: block;
   width: min(42%, 480px);
@@ -349,6 +352,7 @@ const hotspots = computed(() => [
 </style>
 
 <style scoped>
+.scene-recent[data-full="true"] { display: block; }
 .scene-recent {
   display: -webkit-box;
   -webkit-box-orient: vertical;

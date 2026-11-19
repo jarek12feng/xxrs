@@ -47,7 +47,7 @@ export const challenges: Record<BattleId, Challenge> = {
   pactRival: {...battle(1,"照玄夺简","贺崇",200,28,200,["guard","discern","strike"],"/art/secret-pact/he-chong-combat.webp","贺崇横剑护住玉简。先护住自身，再辨清剑路；可随时撤出，既有主材不失。"),cost:0,prize:0},
   application: {...battle(0,"试运新法","沉井试法阵",145,23,120,["guard","discern","strike"],"/art/characters/golem.webp","以熟悉的功法稳住灵元，穿过阵中乱流。沉井传承可助力，也可沿用原主修。",true),prize:0},
   salamander: battle(1,"药泽引离","玄鳞螈",175,24,280,["guard","strike","discern"],"/art/foundation-growth/darkscale-salamander.webp","水面鼓起时护住药床，水落后逼退它。逼退玄鳞螈便可取药心，无须追杀。"),
-  deer: battle(1,"雪线取髓","霜角鹿",165,23,280,["discern","guard","strike"],"/art/foundation-growth/frost-antler-deer.webp","鹿群以霜角守住采髓点，与你周旋时会随行动变势；逼退即可取得寒髓晶。"),
+  deer: battle(1,"雪线取髓","霜角鹿",165,23,280,["discern","guard","strike"],"/art/foundation-growth/frost-antler-deer-field.webp","鹿群以霜角守住采髓点，与你周旋时会随行动变势；逼退即可取得寒髓晶。"),
   steady: {...battle(2,"独立调息","调息室逆流",180,25,420,["guard","discern","strike"],"/art/foundation-growth/meridian-retreat.webp","先稳住经脉，再将逆流引回；调息成功学会稳脉。",true),prize:0},
   culmination: battle(
     2,

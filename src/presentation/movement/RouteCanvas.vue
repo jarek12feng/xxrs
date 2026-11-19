@@ -110,7 +110,7 @@ function select(id: string) {
       <text v-if="site.subtitle" y="50" text-anchor="middle" class="site-subtitle">{{ site.subtitle }}</text>
     </g>
     <slot />
-    <text x="30" y="515" class="context">路线示意 · 距离按行程表计算</text>
+    <text x="30" y="515" class="context">路线示意 · 里程见行程</text>
   </svg>
 </template>
 <style scoped>

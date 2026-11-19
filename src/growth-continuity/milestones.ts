@@ -25,7 +25,7 @@ export function equipmentMilestone(before: State, after: State) {
     milestone(
       id,
       "温养已成",
-      `灵息收回，器纹仍沿原路缓缓明灭。${after.treasures.artifacts.includes(id) ? "此宝已经出战。" : `此宝尚未出战；需在行囊自行装配，占用御器容量${controlCosts[id]}。`}`,
+      `灵息收回，器纹仍沿原路缓缓明灭。${after.treasures.artifacts.includes(id) ? "此宝已经出战。" : `此宝尚未出战；可在温养台或行囊装配，占用御器容量${controlCosts[id]}。`}`,
       next,
     );
   if (a.blade === "none" && b.blade === "embryo")

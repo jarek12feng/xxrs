@@ -157,7 +157,10 @@ watch(
       ?.scrollTo({ top: 0, behavior: "instant" });
   },
 );
-watch(arriving, () => { void boot(true); });
+watch(arriving, (now) => {
+  if (!now && selected.value === "origin") selected.value = "";
+  void boot(true);
+});
 watch(
   () => props.game.adventure.step,
   (now, before) => {

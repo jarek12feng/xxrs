@@ -8,7 +8,7 @@ import { travelPlaybackDuration } from "./playback";
 import { computed, nextTick, ref, watch } from "vue";
 import type { State } from "../world";
 import type { StoryRoute } from "./story-routes";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, heroArt, heroFlightAppearance } from "../presentation/art";
 import { formatLifeMonths } from "../progression";
 import PathTraveler from "../presentation/movement/PathTraveler.vue";
 import RouteCanvas from "../presentation/movement/RouteCanvas.vue";
@@ -82,8 +82,8 @@ function pause() {
         <small>{{ route.title }}</small>
         <h2>{{ name(route.from) }} → {{ name(route.to) }}</h2>
       </div>
-      <button :disabled="busy" @click="emit('close')">
-        {{ arrived ? "进入目的地" : "返回现场" }}
+      <button v-if="!arrived" :disabled="busy" @click="emit('close')">
+        返回现场
       </button>
     </header>
     <div class="travel-body">
@@ -119,7 +119,7 @@ function pause() {
             route.mode === "sail"
               ? "循潮行舟"
               : route.mode === "flight"
-                ? (game.realm >= 2 ? "丹元护体飞行" : "御剑行路")
+                ? heroFlightAppearance(heroArt(game.social.gender, game.realm)).title
                 : "沿路行走"
           }}
         </p>
@@ -189,7 +189,7 @@ function pause() {
           {{ (game.wayfaring.passage || game.wayfaring.trip) ? "继续剩余行程" : "动身前往" }}
         </button>
       </div>
-      <span>Esc 返回现场 · 暂停或跳过演出不改变行程结果</span>
+      <span>Esc 返回现场</span>
     </footer>
     </template>
   </section>

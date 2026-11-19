@@ -1,6 +1,15 @@
 import type { State } from "../world";
 import type { MessageDraft } from "../correspondence/sources";
 import { tideKnown, tideSchedule } from "./index";
+export const resultText = {
+  none: "",
+  careful: "你在浅廊采得灵草4，沿绳平安返渡。",
+  deep: "你辨清深处潮纹，带回灵草6、玄铁料2。",
+  retreated: "你在深处及时撤回，带回灵草2，擦伤增加1。",
+  interrupted:
+    "此行途中中断，行装已经耗用，未取材料。本次潮期不再重入。",
+};
+
 export function tideNoticeMessage(
   edition: number,
   opens: number,
@@ -31,14 +40,7 @@ export function tideMessages(s: State): MessageDraft[] {
       sender: "侧廊行旅记录",
       title: "本次潮隙之行已有结果",
       body:
-        {
-          none: "",
-          careful: "你在浅廊采得灵草4，沿绳平安返渡。",
-          deep: "你辨清深处潮纹，带回灵草6、玄铁料2。",
-          retreated: "你在深处及时撤回，带回灵草2，擦伤增加1。",
-          interrupted:
-            "此行途中中断，行装已经耗用，未取材料。本次潮期不再重入。",
-        }[t.outcome] + "旧府取宝记录仍在，本次结果另记；等下次退潮再作打算。",
+        resultText[t.outcome] + "再探侧廊，得等下次退潮。",
       destination: "world",
       reliability: "personal",
       expires: null,

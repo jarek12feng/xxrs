@@ -9,9 +9,9 @@ const notes = computed(() => snowFieldNotes(props.game));
   <aside class="snow-field-notes" aria-label="雪线现场观察">
     <strong>采髓点与旧门</strong>
     <p>{{ notes.observation }}</p>
-    <p>{{ notes.connection }}</p>
-    <small
-      >交锋可主动撤退；败退伤势+2。已完成的护寒整备、路线选择和旧门实践保留，可疗伤、补给或调整功法后重试。</small
+    <details><summary>旧门留下的线索</summary><p>{{ notes.connection }}</p></details>
+    <small v-if="!game.foundationJourney.won.includes('deer')"
+      >可主动撤退。败退伤势 +2，已做的护寒整备、选路和旧门实践保留。</small
     >
   </aside>
 </template>

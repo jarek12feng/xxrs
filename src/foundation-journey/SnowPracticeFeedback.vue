@@ -2,7 +2,15 @@
 import { computed } from 'vue';
 import type { State } from '../world';
 import { snowPractice } from './snow-encounter';
-const props=defineProps<{game:State}>();
+import type { CombatFeedback } from './feedback';
+const props=defineProps<{game:State; feedback?:CombatFeedback|null}>();
+const lastExchange = computed(() => {
+ const {duel, last} = props.game.foundationJourney;
+ if (duel?.id !== 'deer' || !duel.turn || !last.startsWith(`第 ${duel.turn} 合：`)) return '';
+ const feedback = props.feedback;
+ const art = feedback?.turn === duel.turn && feedback.art ? feedback.effects[0] : '';
+ return [art, last.split('。')[0]].filter(Boolean).join(' · ');
+});
 // Only show a settled exchange from this battle, including after loading it.
 const result=computed(()=>{
  const q=props.game.foundationJourney,d=q.duel,practice=snowPractice(props.game);
@@ -26,6 +34,7 @@ const result=computed(()=>{
   </svg>
   <div><strong>{{result.title}}</strong><span>{{result.summary}}</span><p>{{result.detail}}</p></div>
  </div>
+ <p v-else-if="lastExchange" class="practice-result" role="status">{{ lastExchange }}</p>
 </template>
 <style scoped>
 .practice-result{display:flex;gap:10px;align-items:center;border-left:3px solid #81958a;background:#95b0a012;padding:7px 10px;margin-top:8px;color:#c5d1c6;font-size:13px;line-height:1.4}

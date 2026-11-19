@@ -108,7 +108,7 @@ export function enrichReceipt(
             };
   }
   if (intent.type === "explore" || intent.type === "challenge")
-    r.returnTo = "world";
+    r.returnTo = "exploration";
   if (intent.type === "forge") r.returnTo = "gear";
   if (
     intent.type === "explore" &&

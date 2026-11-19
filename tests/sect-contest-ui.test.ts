@@ -53,6 +53,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
       expect(host.querySelector(".combat-player")).not.toBeNull();
       expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe(contestFoes[i]!.name);
       expect(host.querySelector(".combat-enemy img")?.getAttribute("src")).toBe(contestFoes[i]!.art);
+      expect(host.querySelector("[data-hotspot]")).toBeNull();
+      expect(host.querySelectorAll(".contest-moves button")).toHaveLength(3);
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
       while (state.value.sectContest.duel) {
@@ -62,7 +64,10 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     }
     await click("记名与补给");
     expect(host.textContent).toContain("本届魁首");
+    expect(host.querySelector(".contest-opponent")).toBeNull();
+    expect(host.querySelectorAll("[aria-label=随本次补给同领] li")).toHaveLength(3);
     await click("领取灵草");
+    expect(host.querySelector("[aria-label=随本次补给同领]")).toBeNull();
     await click("下山路");
     await click("与同门道别");
     expect(host.children.length).toBe(0);

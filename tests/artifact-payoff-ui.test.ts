@@ -29,6 +29,9 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
         b.textContent?.includes(text),
       )!;
     expect(root.textContent).toContain("尚未出战");
+    expect(root.querySelector(".bench-blade")?.getAttribute("src")).toContain("tide-blade");
+    expect(root.querySelector(".scene-landscape")?.getAttribute("style")).toContain("tide-dike-council");
+    expect(root.textContent).toContain("灵石 24 中品");
     expect(
       (
         Array.from(root.querySelectorAll("details")).find((d) =>
@@ -61,6 +64,8 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
     await nextTick();
     expect(game.value.itemGrowth.golden.duel?.kind).toBe("proof");
     expect(root.querySelector(".artifact-loadout")).toBeNull();
+    expect(root.querySelector(".bench-blade")).toBeNull();
+    expect(root.querySelector('.scene-landscape[style*="outer-sea/inner"]')).not.toBeNull();
   } finally {
     app.unmount();
     root.remove();

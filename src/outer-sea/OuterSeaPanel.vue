@@ -179,7 +179,7 @@ const hotspots = computed(() => {
       y: 48,
     },
     {
-      id: "friends", kind: "person" as const, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu'),
+      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu'),
       label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士",
       x: 49,
       y: 83,
@@ -195,7 +195,7 @@ const hotspots = computed(() => {
       x: 59,
       y: 43,
     },
-    {id:"merchant",label:"商盟泊船 · 沧澜会讯",x:34,y:58},
+    {id:"merchant",label:"商盟泊船 · 沧澜会讯",x:62,y:52},
     { id: "treasure", label: "随身法宝与功法", x: 51, y: 76 },
     { id: "chamber", label: "临海静修处", x: 22, y: 47 },
     {
@@ -253,7 +253,26 @@ watch(
     selected.value = "";
   },
 );
-watch(hotspots, (objects) => {
+const sceneHotspots = computed(() => {
+  const game = props.game;
+  if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
+  const points = [...hotspots.value];
+  if (tideKnown(game)) points.push({ id: "tide-survey", label: "潮隙侧廊 · 周期退潮", x: 81, y: 76 });
+  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, x: 63, y: 69 });
+  if (reunionKnown(game)) {
+    const label = game.friendJourney.startedAt !== null
+      ? (friendPresence(game) === "resting" ? "苏婉宁返渡" : "勘潮信路")
+      : (game.goldenStory.reunion.stage === "departed" ? "同行旧记" : "故人之约");
+    points.push({ id: "reunion", label: "侧堤 · " + label, x: 49, y: 44 });
+  }
+  if (spiritSite(game) === "tide") {
+    const label = game.spirit.jade === "refined" ? "潮隙 · 玉髓已炼化" : "归潮拓本 · 潮隙取髓";
+    points.push({ id: "spirit", label, x: 71, y: 36 });
+  }
+  points.push({ id: "golden-story", label: "潮堤与公开问法", x: 82, y: 58 });
+  return points;
+});
+watch(sceneHotspots, (objects) => {
   if (selected.value && !objects.some((o) => o.id === selected.value))
     selected.value = "";
 });
@@ -299,19 +318,8 @@ watch(hotspots, (objects) => {
             ? '退潮遗迹 · 内府'
             : '退潮遗迹 · 外府'
     "
-    :goal="seaGoal(game)"
-    :hotspots="
-      game.realm === 2 && !o.duel && o.location === 'ferry'
-        ? [
-            ...hotspots,
-            ...(tideKnown(game)?[{id:'tide-survey',label:'潮隙侧廊 · 周期退潮',x:81,y:76}]:[]),
-            ...(revisit?[{id:'revisit',label:revisit.title,x:63,y:69}]:[]),
-            ...(reunionKnown(game)?[{id:'reunion',label:game.friendJourney.startedAt!==null?(friendPresence(game)==='resting'?'侧堤 · 苏婉宁返渡':'侧堤 · 勘潮信路'):game.goldenStory.reunion.stage==='departed'?'侧堤 · 同行旧记':'侧堤 · 故人之约',x:49,y:44}]:[]),
-            ...(spiritSite(game)==='tide'?[{id:'spirit',label:game.spirit.jade==='refined'?'潮隙 · 玉髓已炼化':'归潮拓本 · 潮隙取髓',x:71,y:36}]:[]),
-            { id: 'golden-story', label: '潮堤与公开问法', x: 82, y: 58 },
-          ]
-        : hotspots
-    "
+    :goal="selected === 'tide-survey' ? '' : seaGoal(game)"
+    :hotspots="sceneHotspots"
     :active="selected"
     :battle="!!o.duel"
     @select="
@@ -324,7 +332,7 @@ watch(hotspots, (objects) => {
     @close="selected = ''"
   >
     <AuctionDestination v-if="selected==='merchant' && game.treasures.goldenKnown" :game="game" place="guild" :months="seaQuote(game,{kind:'guild'}).months"/>
-    <template #status
+    <template v-if="selected !== 'tide-survey'" #status
       ><span
         >{{ realmStageLabel(game) }}<template v-if="game.realm === 2"> · 修为 {{ o.cultivation }}/{{
           goldenCap(game)
@@ -451,7 +459,7 @@ watch(hotspots, (objects) => {
         静养一月
       </button>
     </template>
-    <SceneResponse v-if="receipt" label="刚才的经过" :text="receipt" />
+    <SceneResponse v-if="receipt && selected !== 'tide-survey'" label="刚才的经过" :text="receipt" />
     <template #notes>
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>

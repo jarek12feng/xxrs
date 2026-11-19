@@ -99,7 +99,7 @@ it("preparation is read-only until confirmed and refreshes the chosen budget aft
   expect(intents).toEqual([{type:'advance',activity:'work',months:2}]);
   expect(state.value.growth.medicines.healing).toBe(0);
   expect(plan().textContent).toContain('灵石 0');
-  [...plan().querySelectorAll('button')].find(b=>b.textContent?.includes('按所选方案'))!.click();await flush();
+  [...plan().querySelectorAll('button')].find(b=>b.textContent?.includes('购买成品 · 回春散'))!.click();await flush();
   expect(state.value.growth.medicines.healing).toBe(1);
   expect(plan().textContent).toContain('本批已完成');
   expect(plan().textContent).not.toContain('劳作筹灵石');

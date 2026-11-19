@@ -21,6 +21,7 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect([...document.querySelectorAll('button')].some(b=>b.textContent?.includes('洞府修行'))).toBe(false);
  await click('把家乡药包搬上石阶');await click('试着强压气息');expect(document.body.textContent).toContain('可以再试');
  await click('放缓呼吸');await click('想有能力护住牵挂的人');
+ expect(document.querySelector('.stage-interaction')?.classList.contains('has-target')).not.toBe(true);
  expect(button('漂回的药篓')).toBeTruthy();expect(dock()).not.toContain('储物袋');
 });
 it.each(['sect','independent'])('unlocks earned kit through the %s scene and only displays sect entrance for members',async route=>{
@@ -28,12 +29,16 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  expect(document.body.textContent).toContain('药坪求学');
  expect(document.querySelector('.quick-dock')?.textContent).not.toContain('储物袋');
  await click('拿出引荐纸');await click('一把拉紧两根绳');expect(document.body.textContent).toContain('没有损失物资');
+ expect(document.querySelector('.feedback-layer')).toBeNull();
  await click('先辨受力');
  if(route==='sect') {await click('请执事评议');await click('听取门规');await click('向温蘅行礼');}
  else {await click('暂不拜师');await click('与药队立约');}
  expect(document.querySelector('.quick-dock')?.textContent).toContain('储物袋');expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
  expect(document.querySelector('.quick-dock')?.textContent.includes('师门与委托')).toBe(route==='sect');
- await click('入道功法木匣');await click('学会并主修 · 长春诀');
+ await click('入道功法木匣');
+ expect(document.querySelector('.learning-scene h2')?.textContent).toContain('听松药坪');
+ expect(document.body.textContent).toContain('无需灵石');
+ await click('学会并主修 · 长春诀');
  const saved=vi.mocked(save).mock.calls.at(-1)?.[0];expect(saved?.journey.main).toBe('spring');expect(saved?.stones).toBe(24);
 });
 it('lets a newcomer defer joining before practicing and earn the independent kit without seeking admission',async()=>{

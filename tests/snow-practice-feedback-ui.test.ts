@@ -88,3 +88,20 @@ it.each([
  await reload();
  p.act({kind:'withdraw'});game.value=p.state;await nextTick();expect(result()).toBeNull();
 });
+
+it('未亲习旧门也能在战中续档读到上一招实际耗草与伤害', async () => {
+ const p = journeyPlayer(foundationSiteCheckpoint('snow', true));
+ p.cultivate(280);
+ p.act({kind:'routePrepare',route:'snow',method:'service'});
+ p.act({kind:'routeChoose',route:'snow',choice:'careful'});
+ p.act({kind:'battle',battle:'deer'});
+ p.act({kind:'move',move:'guard',art:'springBind'});
+ const saved = structuredClone(p.state);
+ app = createApp({render:() => h(FoundationPanel, {game:saved,busy:false})});
+ app.mount(document.body.appendChild(document.createElement('div')));
+ await nextTick();
+ expect(saved.foundationJourney.duel?.turn).toBe(1);
+ expect(document.querySelector('.combat-bar .practice-result')?.textContent)
+   .toContain(saved.foundationJourney.last.split('。')[0]);
+ expect(document.querySelector('.combat-enemy img')?.getAttribute('src')).toContain('deer-field.webp');
+});

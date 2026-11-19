@@ -40,6 +40,8 @@ it("female meeting and outings open their saved scene; conversation choices are 
   s = send(s, { type: "visit" });
   s.social.scene = null;
   s.social.met = true;
+  s.foundationJourney.location = "ferry";
+  expect(storyRoute(s, { type: "outing", outing: "walk" })?.sites[0]?.name).toBe("无名渡");
   s = send(s, { type: "outing", outing: "walk" });
   expect(
     storyRoute(s, {

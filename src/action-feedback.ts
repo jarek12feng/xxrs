@@ -1,3 +1,5 @@
+import { products } from "./workshop/catalog";
+import { temperInfo } from "./workshop/state";
 import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
 import { growthAchievements } from './presentation/growth-achievements';
 import { minorAdvancement, type AdvancementPresentation } from './presentation/advancement';
@@ -50,7 +52,7 @@ export interface ActionReceipt {
     "break" | "refine" | "retreat" | "challenge" | "forge" | "duel" | null;
   unlocks?: string[];
   spotlight?: boolean;
-  returnTo?: "relationship" | "world" | "gear" | "arena" | "sect";
+  returnTo?: "relationship" | "exploration" | "world" | "gear" | "arena" | "sect";
   scene?: {
     from: string;
     to: string;
@@ -83,6 +85,8 @@ function baseActionReceipt(
 ): ActionReceipt | null {
   // Mail keeps its response beside the immutable letter, without replaying an old scene receipt.
   if (intent.type === "correspondence") return null;
+  // The arrival and admission panels already show the outcome next to the next choice.
+  if (intent.type === "qiJourney" && intent.action.startsWith("entry:") && intent.action !== "entry:contract") return null;
   if (intent.type === "ascension") {
     if (intent.action !== "commit") return null;
     const result = actionReceipt(before, after, before.realm === 0 ? {type:"break",pill:true} : {type:"goldenCore",action:{kind:"break"}});
@@ -265,8 +269,17 @@ function baseActionReceipt(
     title = "师门差事 · 验收完成";
   if (effective.type === "shortLoop" && !dead && after.shortLoops.work)
     title = !before.shortLoops.work ? "坊市短差 · 已接下，待办理" : after.pending ? "坊市短差 · 暂歇待续" : "坊市短差 · 办理中";
-  if (effective.type === "workshop" && !dead)
-    title = failed ? "制作中断 · 未扣材料" : "丹药与法器 · 准备完成";
+  if (effective.type === "workshop" && !dead) {
+    const order = effective.order;
+    if (failed) title = "制作中断 · 未扣材料";
+    else if ("relic" in order)
+      title = `${products[order.relic].name} · ${temperInfo(after.workshop, order.relic).name}`;
+    else if (order.product === "foundation" && after.qiJourney.cultivation.work?.kind === "alchemy")
+      title = "筑基丹 · 丹液已温，待掌火";
+    else if (order.product === "sword" || order.product === "vial")
+      title = `${products[order.product].name} · ${before.journey.relics[order.product] ? "精炼至二阶" : "一阶入袋"}`;
+    else title = `${products[order.product].name} · 已入袋`;
+  }
   if (effective.type === "wayfaring" && !dead) title = after.pending ? "行程暂歇" : "御剑与行路";
   if (effective.type === "promote") title = "晋升外门 · 师门谢礼";
   if (after.realm > before.realm) {
@@ -288,11 +301,20 @@ function baseActionReceipt(
   ].includes(effective.type) || before.injury !== after.injury || before.realm !== after.realm || before.foundationJourney.cultivation !== after.foundationJourney.cultivation
     ? growthComparison(before, after, { breakthrough: !inBattle })
     : [];
+  if (effective.type === "equipRelic" && before.journey.equipped !== after.journey.equipped && after.journey.equipped) {
+    const oldPower = growthPower(before);
+    const newPower = growthPower(after);
+    title = `${products[after.journey.equipped].name} · 已装配`;
+    growthNotes.unshift(`下场交锋：基础伤害 ${oldPower.damage} → ${newPower.damage}，基础减伤 ${oldPower.armor} → ${newPower.armor}。`);
+  }
   const newlyKnown = after.journey.known.filter((id) => !before.journey.known.includes(id));
   if (newlyKnown.some((id) => after.journey.main !== id && after.journey.support !== id))
     growthNotes.push("新功法已习得；尚未装配的功法不会改变当前能力，可于功法中比较后装配。");
-  if ((["vial", "sword"] as const).some((id) => after.journey.relics[id] > before.journey.relics[id] && after.journey.equipped !== id))
-    growthNotes.push("新灵器或品阶已入袋；尚未装备，不提供装备加成。可到储物袋比较后装备。");
+  for (const id of ["vial", "sword"] as const) {
+    if (after.journey.relics[id] <= before.journey.relics[id] || after.journey.equipped === id) continue;
+    const equipped = after.journey.equipped;
+    growthNotes.push(`${equipped ? "仍由" + products[equipped].name + "出战" : "当前未装配灵器"}。装配${products[id].name}后，${id === "sword" ? "剑势才会增强交锋伤害" : "灵瓶才会护身减伤"}。`);
+  }
   const advancement = advancementChanges(before, after);
   if (advancement.length) {
     if (before.realm === after.realm && !dead) title = advancement[0]!;
@@ -531,6 +553,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       // The dedicated outcome is prominent; do not repeat it in the log extract.
       receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
     }
+  }
+  if (receipt && intent.type === "treasure" && ["bid", "pass", "budget", "enter"].includes(intent.action.kind)) {
+    if (receipt.milestone || receipt.advancement) receipt.notes = [...new Set(receipt.notes)];
+    else receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "shortLoop" && after.status === "alive" && !receipt.advancement && !receipt.milestone)
     receipt.marketBoard = true;

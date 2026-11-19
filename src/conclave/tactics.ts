@@ -43,7 +43,7 @@ export function conclaveTactics(s:State,move:Move){
   if(move===phase.sealed)add(-10,5,phase.late?'常用招式已被看穿，换势可破局。':'同式受封，可换招破局。');
   else if(phase.sealed)add(5,-2,'绕开所封招式，拆开阵隙。');
  }else if(d.index===1){
-  if(phase.mode==='surge')add(0,(s.conclave.attuned?8:16)-(d.effect==='discern'?8:0)-(move==='guard'?8:0),'阵压按温养、上一合辨阵与当前守势结算。');
+  if(phase.mode==='surge')add(0,(s.conclave.attuned?8:16)-(d.effect==='discern'?8:0)-(move==='guard'?8:0),s.conclave.attuned ? '定神珠挡去一层阵压；先辨阵路或当面守势，还能卸去余劲。' : '阵压直冲识海；先辨阵路或当面守势，可以卸力。');
   if(move==='strike' && d.effect!=='discern')add(6,4,'抢攻阵枢，承担额外反震。');
  }else if(phase.mode==='surge'){
   if(move==='guard')add(-2,-5,'稳守接住潮击。');

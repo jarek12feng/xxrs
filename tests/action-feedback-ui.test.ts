@@ -33,7 +33,8 @@ async function click(label: string) {
 async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   await click("略过行旅");
-  const arrival = document.querySelector<HTMLButtonElement>(".river-flight[data-phase='arrived'] button, .story-travel > header button");
+  const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
+    .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);
@@ -438,7 +439,7 @@ it("returns to the selected exploration place after a modal result", async () =>
   expect(text()).toContain("一封终于到家的信");
   await click("知晓结果");
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-    "这段寻亲已有收束",
+    "家书已到，家门仍在",
   );
   expect(
     document.querySelector('.map-card:not([style*="display: none"])')

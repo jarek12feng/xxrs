@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import { nascentSetbackFeedback } from './setback-feedback';
 import ThunderPreparation from "./ThunderPreparation.vue";
@@ -20,7 +20,6 @@ import { nascentGoal, nascentActive, nascentPromises } from "./rules";
 import {
   nascentHotspots,
   nascentInteractions,
-  nascentContentBoundary,
 } from "./view";
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
 const emit = defineEmits<{ conversation:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
@@ -35,42 +34,66 @@ const thunderScene = computed(
 );
 const n = computed(() => props.game.nascentSoul);
 const setback = computed(() => nascentSetbackFeedback(props.game));
+const visitingCourt = ref(false);
+const onWater = computed(() => n.value.ability !== 'none' && !visitingCourt.value);
+watch(() => props.game.realm, () => {
+  selected.value = '';
+  visitingCourt.value = false;
+});
+function selectPlace(id: string) {
+  if (id === 'court' || id === 'water') {
+    visitingCourt.value = id === 'court';
+    selected.value = 'gate';
+  } else selected.value = id;
+}
 const rows = computed(() =>
   nascentInteractions(props.game).filter(
-    (row) => nascentActive(props.game) || row.object === selected.value,
+    (row) => {
+      if (onWater.value && row.action.kind === 'celebrate') return false;
+      if (visitingCourt.value && row.action.kind === 'crossing') return false;
+      return nascentActive(props.game) || row.object === selected.value;
+    },
   ),
 );
 const displayRows = computed(() => rows.value.filter(row => row.action.kind !== 'celebrate' || row.action.office === officeChoice.value));
 const hasCelebration = computed(() => rows.value.some(row => row.action.kind === 'celebrate'));
 const crossing = computed(() => crossingView(props.game));
 const hotspots = computed(() => {
-  if (props.game.realm === 3 && n.value.ability !== "none")
+  if (props.game.realm === 3 && onWater.value)
     return [
+      ...(n.value.celebration === "deferred" ? [{ id: "court", label: "回礼庭再议观礼", x: 22, y: 45 }] : []),
       { id: "current", label: "主潮 · 横截航道", x: 34, y: 53 },
       {
         id: "landing",
         label:
           n.value.ability === "done" ? "彼岸路标与测绘地" : "侧岸 · 回流落脚处",
-        x: 53,
-        y: 27,
+        x: 52,
+        y: 42,
       },
       {
         id: "gate",
         label: crossing.value.boat,
         x:
           crossing.value.position === "near"
-            ? 33
+            ? 41
             : crossing.value.position === "eddy"
               ? 44
-              : 53,
+              : 57,
         y:
           crossing.value.position === "near"
             ? 76
             : crossing.value.position === "eddy"
               ? 58
-              : 38,
+              : 52,
       },
     ];
+  if (props.game.realm === 3 && !n.value.emerged)
+    return [{ id: "gate", label: "渡劫台 · 收功出关", x: 54, y: 68 }];
+  const teaSet = ["simple", "formal"].includes(n.value.celebration);
+  const courtGate = { id: "gate", label: "庭前礼案与来客", x: teaSet ? 37 : 48, y: teaSet ? 76 : 67 };
+  if (visitingCourt.value)
+    return [courtGate,
+      { id: "water", label: "回潮隙看舟队", x: 7, y: 69 }];
   return (
     props.game.realm === 3
       ? nascentHotspots.filter(
@@ -80,12 +103,7 @@ const hotspots = computed(() => {
       : nascentHotspots
   ).map((p) => {
     if (props.game.realm === 3 && p.id === "gate")
-      return {
-        ...p,
-        label: n.value.ability !== "none" ? "潮隙与测绘舟" : "庭前礼案与来客",
-        x: 53,
-        y: 68,
-      };
+      return courtGate;
     if (p.id === "furnace") return { ...p, x: 15, y: 65 };
     if (p.id === "trial") return { ...p, x: 39, y: 51 };
     return p;
@@ -112,8 +130,8 @@ const sceneImage = computed(() =>
   thunderScene.value
     ? `/art/nascent-tribulation/${n.value.thunder.cleared && !climaxPerforming.value ? "tribulation-cleared-v1.webp" : "tribulation-platform-v1.webp"}`
     : afterScene.value
-      ? n.value.ability !== "none"
-        ? "/art/outer-sea/ferry.webp"
+      ? onWater.value
+        ? "/art/nascent-crossing/tidal-channel-v1.webp"
         : "/art/world-story/golden/dao-discussion-terrace.webp"
       : "/art/foundation-growth/meridian-retreat.webp",
 );
@@ -138,14 +156,14 @@ const sceneImage = computed(() =>
           ? '劫云散尽 · 元婴初成'
           : '近岸渡劫台 · 天雷叩关'
         : game.realm === 3
-          ? n.ability !== 'none'
+          ? onWater
             ? '古渡潮隙 · 护持测绘舟'
             : '元婴初成 · 出关礼庭'
           : '古渡静室 · 圆满与凝婴'
     "
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
-    :goal="nascentGoal(game)"
+    :goal="visitingCourt ? '礼庭与潮隙相邻，可在这里再议礼仪。' : nascentGoal(game)"
     :hotspots="nascentActive(game) ? [] : hotspots"
     :active="selected"
     :battle="nascentActive(game)"
@@ -158,32 +176,30 @@ const sceneImage = computed(() =>
           ? '凝婴行功'
           : '禁室试炼'
     "
-    @select="selected = $event"
+    @select="selectPlace"
     @close="selected = ''"
   >
-    <template #status
-      ><span v-if="game.realm === 3 && n.ability !== 'none'"
-        >{{ crossing.boat }} ·
-        {{ n.ability === "done" ? "通行记录已留存" : "调整护持不耗月" }}</span
-      ><span v-else
-        >主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }} · 化婴丹
-        {{ n.pills }} · 伤势 {{ game.injury }}</span
-      ></template
-    >
+    <template #status>
+      <span v-if="onWater">{{ crossing.boat }} · {{ n.ability === "done" ? "通行记录已留存" : "调整护持不耗月" }}</span>
+      <span v-else-if="game.realm === 3">
+        {{ n.emerged ? "礼庭" : "三重劫雷已渡" }} · 伤势 {{ game.injury }}
+        <template v-if="n.office !== 'none'"> · {{ n.office === 'accepted' ? "已应下护路职责" : "已谢绝新职务" }}</template>
+      </span>
+      <span v-else>主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }} · 化婴丹 {{ n.pills }} · 伤势 {{ game.injury }}</span>
+    </template>
     <template #world>
-      <ThunderClimax @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
+      <ThunderClimax :inspecting="!!selected" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
       <ThunderWorld
         v-if="thunderScene"
         :game="game"
         @performing="performing = $event"
       />
-      <NascentAfterWorld @conversation="emit('conversation', $event)" v-else-if="afterScene" :game="game" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
+      <NascentAfterWorld @conversation="emit('conversation', $event)" v-else-if="afterScene" :game="game" :visiting-court="visitingCourt" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
       <NascentPracticeWorld v-else :game="game" :setback="setback" />
     </template>
     <p
       v-if="
-        game.realm === 3 &&
-        n.ability !== 'none' &&
+        onWater &&
         ['gate', 'current', 'landing'].includes(selected)
       "
     >
@@ -206,7 +222,7 @@ const sceneImage = computed(() =>
       <p v-for="row in thunderNotes" :key="row.label">{{ row.label }}：{{ row.note || '本合没有额外衔接效果。' }}</p>
     </details>
     <ThunderPreparation v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)" :game="game" :busy="busy" @inspect="artifactOpen = true" />
-    <details v-if="game.realm === 3 && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
+    <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
       <summary>查看护渡提示（可选）</summary>
       <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
     </details>
@@ -227,7 +243,7 @@ const sceneImage = computed(() =>
     <p v-if="selected === 'chamber' && game.realm === 2 && !n.thunder.battle && !n.attempt">
       备好化婴丹，修成元婴续篇并完成试雷后，便可叩关。三段行功每段半年，共用丹元与心神；耗尽后强行继续会失稳。行功失败消耗本枚丹药、伤势 +3；免费静养每月减伤1。之后仍须亲渡三重劫雷。
     </p>
-    <p v-if="selected === 'chamber' && game.realm === 2" class="recovery-guidance">{{ thunderRecoveryGuidance(game) }}</p>
+    <p v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="recovery-guidance">{{ thunderRecoveryGuidance(game) }}</p>
     <details v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="optional-guidance"><summary>预看三段行功征象</summary>
     <ol
       class="channeling-forecast"
@@ -241,10 +257,6 @@ const sceneImage = computed(() =>
     <p v-if="n.attempt" class="current-situation">
       {{ channelingSituation(game) }}
     </p>
-    <aside v-if="n.ability === 'done'" class="content-boundary">
-      <strong>此卷所至</strong>
-      <p>{{ nascentContentBoundary }}</p>
-    </aside>
     <p v-if="selected === 'companion'">
       结契自愿，不增加凝婴成功率；已结契者保留旧约，单身同样可完成叩关。
     </p>
@@ -263,18 +275,12 @@ const sceneImage = computed(() =>
     </div>
     <p v-if="n.last && nascentActive(game)" role="status">{{ n.last }}</p>
     <details v-else-if="n.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ n.last }}</p></details>
-    <template #notes
-      ><p>
-        禁室：六轮内保住身神，破六道印。丹火、回震、露纹依次循环，分别考虑护体、守神、破禁；每一式要耗多少，动手前都写得明白。
-      </p>
-      <p>
-        凝婴保留法门、修为与关系。正式观礼、简礼与暂缓都可继续；礼物只表心意，不会源源生财。
-      </p>
-      <p v-if="n.guests.length">来客：{{ n.guests.join("、") }}</p>
-      <p v-if="n.ability === 'done'">
-        此卷所至：{{ nascentContentBoundary }}
-      </p></template
-    >
+    <template #notes>
+      <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
+      <p v-else-if="game.realm === 3">{{ n.emerged ? '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
+      <p v-else>禁室六轮，丹火、回震、露纹依次更替。护住身神，还须破开六道印。长关之前，可先安顿家书与旧约。</p>
+      <p v-if="!onWater && n.guests.length">来客：{{ n.guests.join("、") }}</p>
+    </template>
   </NarrativeStage>
 </template>
 <style scoped>
@@ -311,11 +317,6 @@ const sceneImage = computed(() =>
 }
 .channeling-forecast li {
   margin-bottom: 8px;
-}
-.content-boundary {
-  border-top: 1px solid #b8a578;
-  margin: 12px 0;
-  padding-top: 10px;
 }
 .office-choice { margin: 10px 0; border: 1px solid #897c56; padding: 10px; }
 .office-choice label, .office-choice small { display: block; margin: 6px 0; }

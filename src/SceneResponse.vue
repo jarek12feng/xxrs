@@ -10,6 +10,7 @@ const props = withDefaults(
     text: string;
     receipt?: ActionReceipt | null;
     label?: string;
+    revealReceipt?: boolean;
   }>(),
   { receipt: null, label: "方才发生的事" },
 );
@@ -20,17 +21,18 @@ const response = ref<HTMLElement>();
 watch(
   () => props.receipt,
   async (value, old) => {
-    // Same-scene replies must come into view, without jumping to the top of a long scene.
-    if (!value?.scene || value.scene.from !== value.scene.to || value === old)
-      return;
+    if (!value || value === old) return;
+    const sameScene = value.scene && value.scene.from === value.scene.to;
+    if (!props.revealReceipt && !sameScene) return;
     await nextTick();
     response.value?.scrollIntoView({
-      block: "nearest",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      block: props.revealReceipt ? "center" : "nearest",
+      behavior: props.revealReceipt || window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
     });
   },
+  { immediate: props.revealReceipt },
 );
 </script>
 <template>

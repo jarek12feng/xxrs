@@ -77,7 +77,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   expect(actionError(s.value, "cultivate")).toContain("元婴后续修行尚未开放");
   expect(document.querySelector<HTMLImageElement>(".after-hero")!.src).toContain("nascent-idle.webp");
   expect(document.querySelector(".shore-marker")).toBeTruthy();
-  expect(document.querySelector(".survey-chart")).toBeTruthy();
+  expect(document.querySelector<HTMLImageElement>(".shore-marker")?.alt).toContain("展开航图");
   expect(document.querySelector(".crossed")).toBeTruthy();
 });
 it("镇潮印使主潮保持平稳，护持移向侧岸后可连续引航；观察热点本身不结算", async () => {
@@ -116,4 +116,21 @@ it('礼庭交谈将背景压低信号传出，关闭或卸载恢复',async()=>{
  await click('回到现场');expect(events.at(-1)).toBe(false);
  talk.click();await nextTick();expect(events.at(-1)).toBe(true);
  app.unmount();expect(events.at(-1)).toBe(false);
+});
+
+it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与年月', async () => {
+  const s = mount();
+  s.value = { ...s.value, nascentSoul: { ...s.value.nascentSoul, celebration: 'deferred', guests: [] } };
+  await nextTick();
+  await click('庭前礼案与来客');
+  await click('赴古渡潮隙');
+  const month = s.value.month;
+  expect(document.querySelector('.office-choice')).toBeNull();
+  await click('回礼庭再议观礼');
+  expect(document.querySelector('.survey-boat')).toBeNull();
+  expect(document.querySelector('.office-choice')).toBeTruthy();
+  await click('回潮隙看舟队');
+  expect(document.querySelector('.survey-boat')).toBeTruthy();
+  expect(s.value.month).toBe(month);
+  expect(s.value.nascentSoul.crossing.position).toBe('near');
 });

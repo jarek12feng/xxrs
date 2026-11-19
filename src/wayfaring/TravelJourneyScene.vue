@@ -92,6 +92,10 @@ const phaseLabel = computed(
       arrived: `已抵达${props.toName}`,
     })[frame.value.phase],
 );
+const captionLeft = computed(() =>
+  airborne.value && (props.scenery.landing?.x ?? 54) > 65 &&
+  (frame.value.phase === "landing" || frame.value.phase === "arrived")
+);
 const moving = computed(
   () =>
     ready.value &&
@@ -360,11 +364,9 @@ onUnmounted(() => {
       <h2>{{ fromName }} <span>至</span> {{ toName }}</h2>
     </header>
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
-    <div class="flight-caption" role="status">
+    <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
       <p>{{ phaseLabel }}</p>
-      <span>{{
-        frame.phase === "arrived" ? "足下已是新的山河。" : scenery.verse
-      }}</span>
+      <span v-if="frame.phase !== 'arrived'">{{ scenery.verse }}</span>
     </div>
     <footer class="flight-controls">
       <div class="flight-route">
@@ -605,9 +607,17 @@ onUnmounted(() => {
   right: 5%;
   z-index: 2;
   text-align: right;
+  padding: 8px 14px;
+  border-radius: 3px;
+  background: #102529c9;
   text-shadow:
     0 2px 8px #142f35,
     0 0 18px #142f35;
+}
+.flight-caption.caption-left {
+  left: 5%;
+  right: auto;
+  text-align: left;
 }
 .flight-caption p {
   font-size: clamp(20px, 2vw, 32px);

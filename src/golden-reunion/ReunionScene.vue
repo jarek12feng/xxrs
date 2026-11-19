@@ -73,7 +73,7 @@ const rows = computed(() => {
     if (["met", "planned"].includes(r.value.stage))
       for (const approach of ["ward", "survey", "edge"] as const)
         add(
-          `${approachNames[approach]} · ${reunionSupport(props.game, approach) || "普通绳尺可行，布锚需两月"}`,
+          approachNames[approach],
           { kind: "plan", approach },
         );
     if (r.value.stage === "resolved") {
@@ -179,8 +179,8 @@ const rows = computed(() => {
         }}</span
       ></template
     >
-    <p v-if="selected === 'tide'">
-      {{ goal }} 离开现场会保留已完成的测读与归绳，重返古渡可继续。
+    <p v-if="selected === 'tide' && r.stage === 'anchored'">
+      尺绳留在石桩上。若有旁事，回来还可接着测。
     </p>
     <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
     <div
@@ -192,19 +192,18 @@ const rows = computed(() => {
         :disabled="busy || !!row.quote.error"
         @click="act(row.action)"
       >
-        {{ row.label }}</button
-      ><small
-        >{{ row.quote.months }}月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template><template v-if="row.quote.error">
-          · {{ row.quote.error }}</template
-        ></small
-      >
+        {{ row.label }}
+      </button>
+      <small v-if="row.action.kind === 'plan'">{{ reunionSupport(game, row.action.approach) || '用普通绳尺布锚，需两月。' }}</small>
+      <small v-if="row.quote.months">{{ row.quote.months }}月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template></small>
+      <small v-if="row.quote.error">{{ row.quote.error }}</small>
     </div>
     <p v-if="selected === 'person' && ['met', 'planned'].includes(r.stage)">
-      布锚后再实测需一月。实测批注可用于相应问法：稳流问护持、辨影问护神、破桩问运法。省去一月核验与首段重复练习，直接亲试下一层。
+      系好归绳后，还需一月走完侧堤。带着稳流、辨影或破桩的批注去问护持、护神或运法，可省一月核验，从第二段练起。
     </p>
     <template #notes
       ><p>{{ r.last }}</p>
-      <p>此约不改变恋爱或结契关系。各自修行时，未完的测读仍保留。</p></template
+      <p>侧堤的约定只为同测药路。</p></template
     >
   </NarrativeStage>
 </template>
@@ -271,4 +270,16 @@ const rows = computed(() => {
 .reunion-hero { bottom:auto; width:20%; height:56%; transform:translate(-50%,-100%); }
 .reunion-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
 .approach-skip{position:absolute;top:18%;left:42%;z-index:9;pointer-events:auto}
+@media (min-width: 901px) {
+  :global(body:has(.reunion-scene) .receipt-dock) {
+    top: 60px;
+    bottom: auto;
+  }
+  :global(body:has(.reunion-scene) .receipt-dock .action-feedback) {
+    max-height: 150px;
+  }
+  .reunion-scene :deep(.narrative-inspector:not(.narrative-notes)) {
+    width: min(420px, 30%);
+  }
+}
 </style>

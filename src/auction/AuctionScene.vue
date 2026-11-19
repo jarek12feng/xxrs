@@ -20,7 +20,7 @@ const active = ref("desk"),
 const def = computed(() => auctionVenues[props.venue]);
 const notice = computed(() => auctionNotice(props.game, props.venue));
 const auction = computed(() => venueAuction(props.game, props.venue));
-const selected = computed(() => props.game.treasures.auction === auction.value);
+const selected = computed(() => !!auction.value && props.game.treasures.auction === auction.value);
 const live = computed(
   () => selected.value && auction.value?.entered && !auction.value.closed,
 );
@@ -64,16 +64,18 @@ watch(
   },
   { immediate: true },
 );
+const deskX = computed(() => props.venue === "market" ? 33 : 25);
+const rostrumX = computed(() => props.venue === "market" ? 38 : 66);
 const hotspots = computed(() => [
-  { id: "desk", kind:"person" as const, label: "拍卖管事", speechTurns: ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"], x: 25, y: 58 },
+  { id: "desk", kind:"person" as const, label: "拍卖管事", speechTurns: ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"], x: deskX.value, y: 58 },
   { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
   {
     id: "rostrum",
     kind:"person" as const,
     speaker: "司拍",
-    speechTurns: live.value ? ["诸位看清再出价。落槌之后，这件便归得主。"] : ["入席前先看清拍品，也掂量好自己的钱袋。会期开槌，再听诸位叫价。"],
-    label: live.value ? "拍台 · 继续竞价" : "入席参拍",
-    x: 66,
+    speechTurns: auction.value?.closed ? ["这一场落了槌，道友收好拍得的物件，我们下届再会。"] : live.value ? ["诸位看清再出价。落槌之后，这件便归得主。"] : ["入席前先看清拍品，也掂量好自己的钱袋。会期开槌，再听诸位叫价。"],
+    label: live.value ? "拍台 · 继续竞价" : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍",
+    x: rostrumX.value,
     y: 52,
   },
   { id: "exit", label: "厅门", x: 86, y: 77 },
@@ -85,7 +87,7 @@ const hotspots = computed(() => [
       :image="def.image"
       :title="def.place + ' · ' + def.name"
       :goal="
-        live ? '本场竞价中，落槌才付款' : '询问会期、查看拍品，再决定是否赴会'
+        live ? '本场竞价中，落槌才付款' : auction?.closed && active === 'rostrum' ? '拍卖已散场，可查看本届所得' : '询问会期、查看拍品，再决定是否赴会'
       "
       :body="def.detail"
       :stage-key="'auction-' + venue"
@@ -94,7 +96,7 @@ const hotspots = computed(() => [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:live?'66%':'25%'}" /></template>
+      <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:(live ? rostrumX : deskX) + '%'}" /></template>
       <template #status
         ><span
           >灵石 {{ formatStones(game.stones) }} · 当前第 {{ game.month }} 月</span
@@ -168,6 +170,12 @@ const hotspots = computed(() => [
         <h3>
           {{ auction?.closed ? "本届已散场" : live ? "拍台竞价" : "入席参拍" }}
         </h3>
+        <p v-if="selected && auction?.closed" class="auction-receipt" role="status">{{ game.treasures.last }}</p>
+        <ul v-if="auction?.closed" class="settled-lots" aria-label="本届拍品去向">
+          <li v-for="(entry, index) in auction.lots" :key="index">
+            {{ lotInfo(entry.item).name }} · {{ entry.result === 'won' ? '竞得，实付 ' + formatStones(entry.paid) + '灵石' : '已让过' }}
+          </li>
+        </ul>
         <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
         <template v-else-if="!auction.closed">
           <details :open="!live" class="budget-settings"><summary>出价上限 {{ formatStones(auction.budget) }}灵石 · 调整</summary>
@@ -209,6 +217,7 @@ const hotspots = computed(() => [
                   : `对手现价 ${formatStones(lot.price)}灵石`
               }}
             </p>
+            <p class="bid-reply" role="status">{{ game.treasures.last }}</p>
             <div class="bid-controls"><button
               :disabled="busy || !!reason({ kind: 'bid' })"
               @click="act({ kind: 'bid' })"
@@ -247,7 +256,7 @@ const hotspots = computed(() => [
           {{ live ? "暂离席位" : "返回当地场景" }}
         </button>
       </template>
-      <p v-if="active" class="auction-receipt" role="status">
+      <p v-if="active && selected && !(active === 'rostrum' && auction?.entered)" class="auction-receipt" role="status">
         {{ game.treasures.last }}
       </p>
     </NarrativeStage>
@@ -303,6 +312,8 @@ const hotspots = computed(() => [
 <style scoped>.auction-steward{position:absolute;bottom:13%;height:41%;transform:translateX(-50%);object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 6px #0007)}</style>
 
 <style scoped>
+.auction-world[data-venue="market"] .auction-steward { bottom: 8%; height: 33%; }
+.bid-reply { border-left: 2px solid #b99e68; padding-left: 9px; color: #efdcac; }
 .budget-controls{display:grid;grid-template-columns:minmax(120px,1fr) auto;gap:8px;align-items:stretch}.budget-controls label{grid-column:1/-1;line-height:1.6}.budget-controls input{box-sizing:border-box;width:100%;min-width:0;margin:0}.budget-controls button,.bid-controls button{margin:0;white-space:nowrap}.bid-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lot-card>div{min-width:0}.lot-card :deep(img){flex-shrink:0}.auction-world button{max-width:100%;line-height:1.5;word-break:normal}.action-reason{color:#edc78e}
 </style>
 

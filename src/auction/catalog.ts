@@ -30,7 +30,7 @@ export const goldenGoods = {
   },
   cultivationNotes: {
     name: "护器研修札",
-    hint: "交付心得 2（上限 4，须有足够余量），达到功法研修所需心得；心得不会因研修消耗，仍须另备灵石和灵草。",
+    hint: "研读后心得 +2。现有心得至多 2 点时可竞拍；研修功法另备灵石与灵草，心得保留。",
     price: 24,
     category: "研修札记",
     source: "洞府研读",
@@ -38,7 +38,7 @@ export const goldenGoods = {
   },
   herbChest: {
     name: "外海药材匣",
-    hint: "交付灵草 18，可用于炼药、温养和战前整备。",
+    hint: "匣中有 18 株灵草，可用于炼药、温养和战前整备。",
     price: 18 * retailPrices.herbs,
     category: "药材",
     source: "采药与现有药圃",
@@ -75,7 +75,7 @@ export function lotInfo(item: LotItem) {
   if (Object.hasOwn(books, item))
     return {
       name: books[item as Technique],
-      hint: "竞得即学会，可于功法中装配；不会擅自替换当前功法。",
+      hint: "竞得即可习得，可在功法栏查看招式并选用。",
       price: 20,
       category: "功法",
       source: "坊市求教（另需心得 2）",

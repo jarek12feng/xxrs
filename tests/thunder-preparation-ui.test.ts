@@ -23,7 +23,8 @@ it('雷前问法能进入既有器谱，查看不自动发宝或改变存档，�
     expect(host.textContent).toContain('翻阅旧器谱');
     const hero = host.querySelector<HTMLImageElement>('.artifact-hero')!;
     expect(hero.getAttribute('src')).toBe('/art/hero-v2/golden-idle.webp');
-    expect(hero.style.transform).toBe('scaleX(-1)');
+    expect(hero.classList.contains('at-bench')).toBe(true);
+    expect(hero.style.transform).toBe('scaleX(1)');
     expect(JSON.stringify(s)).toBe(before);
   } finally {app.unmount();host.remove();}
 });
@@ -43,6 +44,8 @@ it('叩关面板在结婴后不再显示行功准备与三段征象', async () =
     state.value = {...state.value, realm:3}; await nextTick();
     expect(host.textContent).not.toContain('三段行功每段半年');
     expect(host.querySelector('.channeling-forecast')).toBeNull();
+    expect(host.querySelector('.narrative-inspector')).toBeNull();
+    expect(host.querySelector('[data-hotspot="gate"]')?.textContent).toContain('收功出关');
   } finally {app.unmount();host.remove();}
 });
 

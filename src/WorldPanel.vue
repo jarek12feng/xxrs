@@ -241,6 +241,7 @@ const mapImages = {
     />
     <SceneResponse
       v-if="receipt && !receipt.scene && !receipt.spotlight"
+      :reveal-receipt="tab === 'gear'"
       :text="receipt.notes[0] || receipt.next"
       :receipt="receipt"
     />

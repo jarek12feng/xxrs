@@ -63,5 +63,5 @@ it('invalid departures keep the domain error and cannot announce arrival',()=>{
 });
 it('reading the lamp record includes the authored return from the archive',()=>{
   const s=createGame('归途','wood');s.adventure.mist.stage='archive';
-  expect(storyRoute(s,{type:'mist',action:'read'})).toMatchObject({from:'archive',to:'home',months:0});
+  expect(storyRoute(s,{type:'mist',action:'read'})).toMatchObject({from:'archive',to:'home',months:0,note:expect.stringContaining('不另耗年月')});
 });

@@ -3,6 +3,7 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type Intent } from "../src/core";
 import { auctionFixture } from "../tools/auction-checkpoint";
+import { actionReceipt } from "../src/action-feedback";
 import AuctionScene from "../src/auction/AuctionScene.vue";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
 import RoadPanel from "../src/RoadPanel.vue";
@@ -23,7 +24,10 @@ it.each(["market", "foundation"] as const)(
           game: state.value,
           busy: false,
           onAct: (i: Intent) => {
-            state.value = dispatch(state.value, { ...i, id: `ui-${++serial}` });
+            const before = state.value;
+            state.value = dispatch(before, { ...i, id: `ui-${++serial}` });
+            if (i.type === "treasure" && i.action.kind === "bid")
+              expect(actionReceipt(before, state.value, i)?.sceneLocal).toBe(true);
             expect(validState(state.value)).toBe(true);
           },
         }),
@@ -74,6 +78,11 @@ it.each(["market", "foundation"] as const)(
       await click("厅门");
       await click("正式退出本届");
       expect(state.value.treasures.auction!.closed).toBe(true);
+      await click("本届去向");
+      const results = host.querySelector('[aria-label="本届拍品去向"]')!;
+      expect(results.children).toHaveLength(3);
+      expect(results.firstElementChild!.textContent).toContain("竞得，实付");
+      expect(results.lastElementChild!.textContent).toContain("已让过");
     } finally {
       app.unmount();
     }

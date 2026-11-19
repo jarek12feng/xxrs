@@ -102,7 +102,7 @@ it("正式礼只显示保存来客，护渡按两处险段更换现场与舟、�
   const { host, state, click } = mount("nascent");
   state.value.stones += 24000;
   await nextTick();
-  await click("庭前礼案与来客");
+  await click("渡劫台 · 收功出关");
   await click("稳固半年");
   await click("正式观礼，谢绝新职务");
   expect(host.querySelectorAll(".ceremony-guest")).toHaveLength(
@@ -127,5 +127,5 @@ it("正式礼只显示保存来客，护渡按两处险段更换现场与舟、�
   await click("将护持转到侧岸");
   await click("引舟靠岸");
   expect(host.querySelector(".shore-marker")).not.toBeNull();
-  expect(host.textContent).toContain("此卷所至");
+  expect(host.querySelector<HTMLImageElement>(".shore-marker")?.src).toContain("surveyors-v1.webp");
 });

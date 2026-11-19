@@ -13,6 +13,7 @@ export const freshTideSurvey = (): TideSurvey => ({
   finished: 0,
   outcome: "none",
 });
+export const deepSenseRequired = 24;
 export const tidePeriod = 120,
   tideWindow = 12,
   tideNotice = 12;
@@ -76,7 +77,7 @@ export function tideQuote(s: State, a: TideSurveyAction) {
     error ||= "本次潮隙已经探过，候下次退潮";
   if (s.injury > 1) error ||= "先静养至伤势不超过1，再走湿滑石道";
   const effectiveSense = spiritReadiness(s).effectiveSense;
-  const success = a === "careful" || effectiveSense >= 24;
+  const success = a === "careful" || effectiveSense >= deepSenseRequired;
   const reward =
     a === "careful"
       ? { herbs: 4 }
@@ -84,7 +85,7 @@ export function tideQuote(s: State, a: TideSurveyAction) {
         ? { herbs: 6, iron: 2 }
         : { herbs: 2 };
   error ||= quoteSettlement(s, cost, reward).error;
-  return { ...schedule, months, cost, reward, error, success };
+  return { ...schedule, months, cost, reward, effectiveSense, error, success };
 }
 /** Atomic expedition with real outward/survey/return months; interruptions spend the visit, never grant loot. */
 export function runTideSurvey(

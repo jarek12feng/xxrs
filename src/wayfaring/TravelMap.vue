@@ -11,7 +11,7 @@ import { knowsInland } from "./discovery";
 import { computed, nextTick, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import type { TravelDestination } from "./routes";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, heroArt, heroFlightAppearance } from "../presentation/art";
 import RouteCanvas from "../presentation/movement/RouteCanvas.vue";
 import { useMapFocus } from "../presentation/movement/useMapFocus";
 import { travelWalkSheet } from "../presentation/movement/appearance";
@@ -37,6 +37,7 @@ const selected = ref<TravelDestination>(
 const mode = ref<TravelMode>(
   preferredTravelMode(props.game),
 );
+const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm)).title);
 const quote = computed(() =>
   travelQuote(props.game, selected.value, mode.value),
 );
@@ -65,7 +66,7 @@ const progress = computed(() =>
 );
 const deadline = computed(() => {
   const t = props.game.sectContest;
-  return t.stage === "invited" &&
+  return t.stage === "invited" && !t.reminded &&
     props.game.month + quote.value.remaining >= t.starts
     ? "此行将抵达或跨过已知内比会期，途中会在传讯时停下。"
     : "";
@@ -121,9 +122,9 @@ function pause() {
         <small>青玄界 · 听松与内陆药路</small>
         <h2>{{ arrived ? playing ? "沿路前行" : "行程已抵达" : "展开行路图" }}</h2>
       </div>
-      <slot name="navigation" />
-      <button :disabled="busy" @click="emit('close')">
-        {{ arrived ? "进入目的地" : "收起地图" }}
+      <slot v-if="!arrived" name="navigation" />
+      <button v-if="!arrived" :disabled="busy" @click="emit('close')">
+        收起地图
       </button>
     </header>
     <div class="travel-layout">
@@ -168,8 +169,8 @@ function pause() {
         >
         <template v-else>
           <p class="where">
-            {{ game.wayfaring.trip ? "途中暂歇" : "所在地点" }} ·
-            {{ sites[travelLocation(game)].name }}
+            <template v-if="game.wayfaring.trip">途中暂歇 · 已从{{ sites[game.wayfaring.trip.from].name }}动身，正往{{ sites[game.wayfaring.trip.to].name }}去</template>
+            <template v-else>所在地点 · {{ sites[travelLocation(game)].name }}</template>
           </p>
           <label
             >目的地<select
@@ -191,7 +192,7 @@ function pause() {
                 value="flight"
                 :disabled="game.wayfaring.swordFlight === 'none'"
               >
-                御剑{{
+                {{ flightTitle }}{{
                   game.wayfaring.swordFlight === "practiced" ? "试行" : ""
                 }}
               </option>
@@ -211,7 +212,7 @@ function pause() {
               )
             }}
           </p>
-          <p>此段只计行路月份，不耗灵石与灵草；途中遇事会暂停。</p>
+          <p>沿途无需灵石或灵草。若有要事，会在途中停下。</p>
           <AuctionDestination :game="game" :place="selected" :months="arrived ? 0 : quote.error ? undefined : quote.remaining" />
           <p v-if="deadline" role="status">{{ deadline }}</p>
           <AuctionTiming v-if="!arrived" :game="game" :months="quote.remaining" />

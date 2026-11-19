@@ -504,7 +504,7 @@ export function nascentGoal(s: State) {
   if (!n.trialWon)
     return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
   if (Number(s.conclave.stage) < 3) return "禁室已通，融汇丹元抵达金丹圆满。";
-  return "当前目标是筹备凝婴并亲自渡过天劫。修为、法门、试雷与药物等缺口可在叩关处查看；结契自愿。";
+  return "静室可容长关。待丹元积满、续篇修成、试雷归来，再备好化婴丹与外护，就能入关。";
 }
 export function runNascent(
   input: State,
@@ -639,7 +639,9 @@ export function runNascent(
       }
       break;
     }
-    case "withdraw":
+    case "withdraw": {
+      const fromThunder = n.thunder.battle?.kind;
+      const fromChanneling = !!n.attempt;
       if (n.attempt || n.thunder.battle?.kind === "tribulation") {
         s.injury = Math.min(6, s.injury + 2);
         n.failures++;
@@ -647,8 +649,12 @@ export function runNascent(
       n.trial = null;
       n.attempt = null;
       n.thunder.battle = null;
-      record("你主动中止行功，已耗丹药与年月不返还，已得历练和通路保留。");
+      if (fromThunder === 'tribulation' || fromChanneling) {
+        const retreat = fromThunder ? '你散去雷台上的护体真元，沿石阶退回静室' : '你缓缓收功，停下凝婴行功';
+        record(`${retreat}。化婴丹已耗，仍是金丹圆满。当前伤势 ${s.injury}，可先静养再备丹。`);
+      } else record(fromThunder ? '你收起引雷阵，走下试雷台。可在静室调整功法与法宝，再来验法。' : '你收回丹元，沿原路退出禁室。');
       break;
+    }
     case "complete":
       (s.conclave as { stage: number }).stage = 3;
       s.outerSea.cultivation = 900;
@@ -811,14 +817,24 @@ export function runNascent(
           : "你推开静室门，将平安消息交给轮值道友。灯火照见来路，你已能亲自护持更远的险境。",
       );
       break;
-    case "celebrate":
+    case "celebrate": {
       n.celebration = a.choice;
       n.office = a.office;
       n.guests = a.choice === "deferred" ? [] : nascentGuests(s);
-      record(
-        a.choice === "deferred" ? "你将庆贺留待日后，先托信驿送出平安信。古渡那边已有回音，想办时再来商议。" : `你${a.choice === "formal" ? "安排正式观礼" : a.choice === "simple" ? "与相识者行简礼" : "暂缓大典，先把平安消息送出"}。${n.guests.length ? "到场：" + n.guests.join("、") + "。" : ""}${a.office === "accepted" ? "你答应先看过潮隙，再与古渡管事商议护路的范围。" : "你谢绝新增职务，仍保留既有合作。"}席散后，古渡送来潮隙复起的消息，测绘队盼你前去看看。`,
-      );
+      const office = a.office === "accepted"
+        ? "你应下有限的护路职责，约好与古渡管事商议护路的范围。"
+        : "你谢绝了新职务。";
+      if (a.choice === "deferred") {
+        record(`你将庆贺留待日后，先托信驿送出平安信。${office}古渡那边已有回音，想办时再来商议。`);
+      } else {
+        const rite = a.choice === "formal" ? "你安排正式观礼。" : "你备下清茶，行了简礼。";
+        const attendance = n.guests.length ? `到场：${n.guests.join("、")}。` : "";
+        const news = n.ability === "none" ? "席散后，古渡送来潮隙复起的消息，测绘队盼你前去看看。"
+          : n.ability === "done" ? "席间谈起古渡，那支测绘队已平安靠岸。" : "席散后，舟队仍在原先的泊处等你。";
+        record(rite + attendance + office + news);
+      }
       break;
+    }
     case "survey":
       n.ability = "surveyed";
       record(

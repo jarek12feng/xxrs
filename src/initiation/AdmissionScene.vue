@@ -3,15 +3,16 @@ import {ref} from 'vue';
 import type {State,Intent} from '../core';
 import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import AdmissionChoices from './AdmissionChoices.vue';
-import {heroArt,characterArt} from '../presentation/art';
+import {heroArt} from '../presentation/art';
+import CharacterSprite from '../presentation/CharacterSprite.vue';
 defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const active=ref('teacher');
 </script>
 <template>
-  <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="争取修行传承与基础行装。拜入听松或以散修身份立约，由你决定。" :hotspots="[{id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speechTurns:['先把气息调匀。一路赶来，连坐下喝口水都顾不上？','你既想求学，就说说自己的打算。拜师的事，不必急着答我。'],x:61,y:64}]" :active="active" @select="active=$event" @close="active=''">
+  <NarrativeStage compact-inspector stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[{id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speech:game.qiJourney.narrative.initiation.admission === 'none' ? '先坐下歇口气。你既来求学，就说说自己的打算。' : undefined,speechAnchor:{x:35,y:49},x:35,y:84}]" :active="active" @select="active=$event" @close="active=''">
     <template #world>
-      <img class="seeker" :src="characterArt(heroArt(game.social.gender,game.realm))" :alt="game.name" />
+      <CharacterSprite class="seeker" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name" />
       <img class="teacher" src="/art/characters/wenheng.webp" alt="温蘅" />
     </template>
     <AdmissionChoices :game="game" :busy="busy" @act="emit('act',$event)" />
@@ -19,5 +20,7 @@ const active=ref('teacher');
   </NarrativeStage>
 </template>
 <style scoped>
-.seeker,.teacher{position:absolute;bottom:11%;height:43%;object-fit:contain;pointer-events:none}.seeker{left:25%}.teacher{left:56%}
+.seeker,.teacher{position:absolute;bottom:16%;height:38%;width:17%;object-fit:contain;object-position:center bottom;pointer-events:none;filter:drop-shadow(0 5px 3px #251d1a66)}
+.seeker{left:9%}.teacher{left:26.5%;transform:scaleX(-1)}
+@media(max-width:900px){.seeker,.teacher{bottom:45%;height:28%}}
 </style>

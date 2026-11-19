@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { materialText } from "../economy/realm";
+import ArtifactActionList from "./ArtifactActionList.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -8,7 +8,7 @@ import ArtifactRite from "./ArtifactRite.vue";
 import { isArtifactRite, riteView } from "./rites";
 import ArtifactLoadout from "./ArtifactLoadout.vue";
 import { artifactActions, artifactProgress } from "./progress";
-import ItemArt from "../presentation/ItemArt.vue";
+import { itemArt } from "../presentation/art";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 import { opponentFlip } from "../scene2d/combat/facing";
 import { readiness } from "../combat/game";
@@ -31,6 +31,7 @@ const apothecaryReply = computed(() => [
   props.game.injury > 2 ? '先把伤养轻些，再进器室。' : '如今可以再备一程。你若想换件器物，温养台就在这里。'
 ]);
 const rows = computed(() => artifactActions(props.game));
+const benchArt = computed(() => p.value.blade === "none" ? undefined : itemArt(p.value.blade === "embryo" ? "tide-embryo" : "tideBlade"));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
 const progress = computed(() => artifactProgress(props.game));
 const usageText = computed(() => artifactUsageText(combatUnit(props.game.realm)));
@@ -61,12 +62,12 @@ function move(id: string) {
 <template>
   <NarrativeStage
     :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
-    image="/art/outer-sea/inner.webp"
+    :image="p.duel ? '/art/outer-sea/inner.webp' : '/art/world-story/golden/tide-dike-council.webp'"
     stage-key="golden-artifact"
     :goal="
       rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
         ? '罡衣合时先辨影；潮纹剑可守后反击破罡。十八合为限，败退伤势+1，可恢复重试。'
-        : p.proven
+        : selected ? '' : p.proven
           ? '试罡已成。按神识容量选择剑、印、珠，带入下一程。'
           : progress.title
     "
@@ -74,8 +75,8 @@ function move(id: string) {
       p.duel
         ? []
         : [
-            { id: 'forge', label: '旧器谱与温养台', x: 65, y: 53, ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply } : {}) },
-            { id: 'exit', label: '返回药船', x: 18, y: 68 },
+            { id: 'forge', label: '旧器谱与温养台', x: 28, y: 60, ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply } : {}) },
+            { id: 'exit', label: '返回药船', x: 57, y: 51 },
           ]
     "
     :active="selected"
@@ -85,10 +86,11 @@ function move(id: string) {
     @close="selected = ''"
   >
     <template #world>
+      <img v-if="!p.duel && benchArt" class="bench-blade" :src="benchArt" :alt="p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑'" />
       <img
-        class="artifact-hero"
+        class="artifact-hero" :class="{ 'at-bench': !p.duel }"
         :src="characterArt(heroArt(game.social.gender, game.realm))"
-        :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), 'idle', 1)})` }"
+        :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), 'idle', p.duel ? 1 : -1)})` }"
         :alt="game.name"
       />
       <img
@@ -131,7 +133,7 @@ function move(id: string) {
         >
       </CombatBar>
     </template>
-    <template #status
+    <template v-if="p.duel || !selected" #status
       ><span
         >{{
           p.blade === "none"
@@ -149,17 +151,7 @@ function move(id: string) {
         <strong>{{ progress.title }}</strong>
         <p>{{ progress.text }}</p>
       </section>
-      <ItemArt
-        v-if="p.blade !== 'none'"
-        :id="p.blade === 'embryo' ? 'tide-embryo' : 'tideBlade'"
-        :size="96"
-      />
-      <p>
-        {{
-          p.last ||
-          "药船修士收着一页残旧器谱。潮纹剑胚尚封在离照石道旁，须亲自应对守匣傀儡。"
-        }}
-      </p>
+      <ArtifactActionList :rows="rows.filter(row => row.action.kind !== 'cultivate')" :busy="busy" @act="act" />
       <ArtifactLoadout
         v-if="p.blade === 'attuned' || game.outerSea.attuned || game.conclave.attuned"
         :game="game"
@@ -171,14 +163,8 @@ function move(id: string) {
         <p>{{ usageText }}</p>
       </details>
       <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24中品灵石与4株凝露灵草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
-      <div v-for="row in rows" :key="row.label">
-        <button :disabled="busy || !!row.quote.error" @click="act(row.action)">
-          {{ row.label }}</button
-        ><small>
-          {{ row.quote.months }}月 · 灵石{{ row.quote.stones }} · {{ row.quote.materialCount ? materialText(2, row.quote.materialCount) : `灵草 ${row.quote.herbs}` }}</small
-        >
-        <p v-if="row.quote.error">{{ row.quote.error }}</p>
-      </div>
+      <ArtifactActionList :rows="rows.filter(row => row.action.kind === 'cultivate')" :busy="busy" @act="act" />
+      <details v-if="p.last"><summary>回看上次经过</summary><p>{{ p.last }}</p></details>
     </template>
   </NarrativeStage>
 </template>
@@ -207,6 +193,20 @@ summary:focus-visible {
 }
 .artifact-hero {
   left: 19%;
+}
+.artifact-hero.at-bench {
+  left: 33%;
+  bottom: 25%;
+  height: 34%;
+  filter: drop-shadow(2px 3px 2px #302d2870);
+}
+.bench-blade {
+  position: absolute;
+  left: 26%;
+  top: 54%;
+  width: 6%;
+  transform: translate(-50%, -50%) scaleY(.62) rotate(34deg);
+  filter: drop-shadow(1px 2px 1px #31291ecc);
 }
 .artifact-foe {
   right: 18%;

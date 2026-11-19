@@ -176,8 +176,8 @@ watch(
         props.game.status === "alive"
       ) {
         const positions: Record<string, number> = inRuins.value
-          ? { path: 52, arena: 52, exit: 18 }
-          : shore.value ? { friends: 32, gu: 32, ye: 35, exit: 18 } : {
+          ? { path: 52, arena: 31, exit: 18 }
+          : shore.value ? { friends: 32, gu: 32, ye: 35, merchant: 51, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,

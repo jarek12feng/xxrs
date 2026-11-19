@@ -11,7 +11,7 @@ export function resourceRouteGoal(s: State): string {
     return "";
   const snow = q.growth.routes.snow;
   if (q.won.includes("deer"))
-    return "寒髓晶已到手，但寒性仍与经脉相冲。选择合适的处理办法，让这次探索真正成为自己的灵元。";
+    return "寒髓晶已到手，但寒性仍与经脉相冲。化去寒性，这份主材就能用来凝练灵元。";
   if (!snow.prepared)
     return "雪线寒流能淬炼中期灵元，采髓点却被鹿群守住。先衡量自己的护寒手段，再决定是否进山。";
   if (!snow.choice)

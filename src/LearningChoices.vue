@@ -41,8 +41,8 @@ function inspect(id: string) {
     class="learning-choices learning-scene"
     aria-label="挑选谢礼"
     stage-key="learning-gifts"
-    image="/scenes/shrine-relit.jpg"
-    title="山祠归途 · 药队谢礼"
+    :image="bookAvailable ? '/art/initiation/tingsong-admission-court.webp' : '/scenes/shrine-relit.jpg'"
+    :title="bookAvailable ? '听松药坪 · 入门抄本' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
         ? '入道行装已收好，从基础抄本中选一册修习。'
@@ -74,7 +74,7 @@ function inspect(id: string) {
     ></template>
     <template v-if="selected === 'book' && bookAvailable">
       <h3>选一册入门功法</h3>
-      <p>学会后立即设为主修，以后仍可兼修或更换。</p>
+      <p>凭引荐或药队契纸任选一册，无需灵石，当场学会并设为主修。日后可更换。</p>
       <p v-if="game.journey.main">
         将替换当前主修：{{ techniques[game.journey.main].name }}；原功法仍保留。
       </p>
@@ -122,7 +122,7 @@ function inspect(id: string) {
       ><p>已收进随身行囊。</p>
       <button @click="emit('close')">继续上路</button></template
     >
-    <template #status><p class="gift-echo">{{ rescueEcho(game.adventure) }}</p></template>
+    <template #status><p v-if="selected !== 'book'" class="gift-echo">{{ rescueEcho(game.adventure) }}</p></template>
     <template #notes
       ><p>{{ rescueEcho(game.adventure) }}</p>
       <p>

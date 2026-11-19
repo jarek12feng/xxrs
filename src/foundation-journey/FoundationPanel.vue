@@ -182,6 +182,7 @@ watch(active, () => { storyReceipt.value = ''; });
 watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyReceipt.value = value; });
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
+const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
 const hotspots = computed(() => [
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
@@ -210,8 +211,8 @@ const hotspots = computed(() => [
               inn: "旅亭",
               frontier: "古道",
             }[q.value.location],
-    x: foundationSpeakerFoot.x,
-    y: 57,
+    x: snowApproach.value ? 53 : foundationSpeakerFoot.x,
+    y: snowApproach.value ? 43 : 57,
   },
   { id: "prepare", label: "随身行囊", x: 23, y: 76 },
   ...(props.mode !== "board"
@@ -231,6 +232,8 @@ const selectedOptions = computed(() =>
         (option) => active.value==='closure' ? option.action.kind==='revisit' : foundationActionObject(option.action) === active.value,
       ),
 );
+const atDeerChallenge = computed(() => props.mode === "journey" && q.value.location === "snow" && active.value === "encounter"
+  && selectedOptions.value.some(({action}) => action.kind === "battle" && action.battle === "deer"));
 const mapOpen=ref(false),mapDestination=ref<import('../wayfaring/routes').TravelDestination>('ferry');
 watch(()=>props.game.wayfaring.trip,trip=>{if(trip){mapDestination.value=trip.to;mapOpen.value=true;}},{immediate:true});
 function openTravel(destination:import("../wayfaring/routes").TravelDestination){mapDestination.value=destination;mapOpen.value=true;}
@@ -275,6 +278,7 @@ function act(action: JourneyAction) {
       <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
     <NarrativeStage compact-inspector
+      :class="{'snow-duel': q.duel?.id === 'deer'}"
       v-else
       :image="mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
       :title="
@@ -291,7 +295,7 @@ function act(action: JourneyAction) {
       <template #world>
         <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
         <CombatField :snapshot="battleSnapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
-        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #result><SnowPracticeFeedback :game="game" /></template></CombatBar>
+        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #result><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>
@@ -502,7 +506,7 @@ function act(action: JourneyAction) {
       </template>
       <template v-else>
         <template v-if="mode === 'journey'">
-          <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || active==='encounter')" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
+          <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || (active==='encounter' && !atDeerChallenge))" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
           <template v-if="active === 'prepare'">
@@ -556,7 +560,7 @@ function act(action: JourneyAction) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <details v-if="presentation.speech"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
+            <details v-if="presentation.speech || snowApproach"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
             <p v-else>{{ presentation.body || destinations[q.location].intro }}</p>
           </template>
           <template v-if="active === 'prepare'">
@@ -638,6 +642,7 @@ function act(action: JourneyAction) {
               </details>
           </article>
         </div>
+        <SnowSupplyPanel v-if="atDeerChallenge" :game="game" :busy="busy" @act="emit('act', $event)" @estate="openTravel('estate')"/>
         <JourneyResult
           v-if="
             active === 'encounter' &&
@@ -872,4 +877,22 @@ function act(action: JourneyAction) {
 .field-battle-details summary {cursor:pointer;}
 .field-battle-details[open] {max-height:32%;overflow:auto;}
 .field-battle-details p {font-size:13px;line-height:1.5;}
+</style>
+
+<style scoped>
+@media (min-width: 1100px) {
+  .snow-duel :deep(.combat-bar) {
+    left: 56%; right: 2%; bottom: 6%; max-height: 70%; overflow-y: auto;
+  }
+  .snow-duel :deep(.combat-commands:has(> button:nth-child(3):last-child)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .snow-duel :deep(.combat-field) { right: 45%; --combat-reach: 34px; }
+  .snow-duel :deep(.combat-player), .snow-duel :deep(.combat-enemy) {
+    bottom: 13%; height: 43%; width: 37%;
+  }
+  .snow-duel :deep(.combat-player) { left: 20%; }
+  .snow-duel :deep(.combat-enemy) { right: 3%; }
+  .snow-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
+}
 </style>

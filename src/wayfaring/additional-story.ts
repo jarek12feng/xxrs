@@ -2,6 +2,10 @@ import type { State, Intent } from "../world";
 import type { StoryRoute } from "./story-routes";
 import { eventView } from "../world";
 import { relicJourneyError } from "../chapter";
+import { inlandViewAvailable } from "./inland-view";
+import { showingMistRoute } from "./narrative-map";
+import { sites } from "./routes";
+import { travelLocation } from "./rules";
 import { arenaError, outingError } from "../social";
 import {
   companionshipError,
@@ -83,13 +87,17 @@ export function additionalStoryRoute(
     );
   if (intent.type === "outing") {
     const names = { walk: "旧路断阶", night: "灯下小院", watch: "试剑台阶" };
-    return route(
+    const origin = inlandViewAvailable(s) && !showingMistRoute(s) && s.sectContest.stage !== "entered"
+      ? sites[travelLocation(s)].name : "赴约起点";
+    const outing = route(
       "social",
-      ["听松山居", names[intent.outing]],
+      [origin, names[intent.outing]],
       intent.outing === "walk" ? 60 : 15,
       1,
       outingError(s, intent.outing),
     );
+    outing.note = "赴约需一月。抵达后，再与对方商量眼前的事。";
+    return outing;
   }
   if (
     intent.type === "companionship" &&
