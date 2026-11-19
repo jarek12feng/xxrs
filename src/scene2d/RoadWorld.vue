@@ -17,9 +17,11 @@ const walkReady=ref(false);
 const sheet=computed(()=>props.game.realm===1?'/art/scene2d/foundation-walk/hero-male-v1.png':'/art/scene2d/hero-qi-walk-v2.png');
 function foot(target:string) {
   const stage=props.game.adventure.road.stage;
-  if(target==='person'){const npc=roadSpeakerFoot(stage);return {x:npc.x-9,y:npc.y};}
+  if(target==='person'){const npc=roadSpeakerFoot(stage);return {x:npc.x+(stage==='market'?7:-9),y:npc.y};}
   // Reviewed foreground only: pass uses its central stair; cloud-frontier keeps the foreground stair visible.
-  const places=stage==='pass'
+  const places=stage==='market'
+    ? {entry:[54,93],objects:[59,88],prepare:[50,92],work:[54,90],road:[64,86],forward:[68,83],back:[49,93]}
+    : stage==='pass'
     ? {entry:[57,91],person:[53,85],objects:[55,81],prepare:[57,90],road:[53,77],forward:[52,73],back:[58,92]}
     : stage==='beyond' || stage==='lookout'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
@@ -30,7 +32,7 @@ function foot(target:string) {
   return {x:point[0]!,y:point[1]!};
 }
 const walk=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male' && props.game.realm<=1,initial:foot('entry')});
-function approach(target:string,arrived?:()=>void){skip();walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:undefined);}
+function approach(target:string,arrived?:()=>void){skip();walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:target==='work'?59:undefined);}
 watch(sheet,()=>{walk.cancel();walkReady.value=false;});
 const skip=playback.stop;
 watch(()=>roadSceneSnapshot(props.game),(next,before)=>{
@@ -41,7 +43,7 @@ watch(()=>roadSceneSnapshot(props.game),(next,before)=>{
 defineExpose({skip,approach,cancel:walk.cancel});
 </script>
 <template>
-  <div class="road-world" :class="{'world-paused':paused}" :data-route="field.route">
+  <div class="road-world" :class="{'world-paused':paused}" :data-route="field.route" :data-stage="game.adventure.road.stage">
     <div v-if="field.wind || field.route==='array'" class="pass-wind" :class="{'restored-array':field.route==='array'}" :aria-label="field.route==='array'?'旧阵按约定开关':'山风阻住去路'"><i></i><i></i><i></i></div>
     <div v-if="field.route==='medicine'" class="root-path" aria-label="恢复生机的镇风草窄径"><img v-for="n in 4" :key="n" :src="itemArt('herbs')" alt="" /></div>
     <div v-if="field.route==='sword'" class="open-pass" aria-label="斩开风脉后的宽路"><i></i><i></i></div>
@@ -75,4 +77,8 @@ defineExpose({skip,approach,cancel:walk.cancel});
 @media(max-width:900px){.road-npc{left:40%;bottom:38%;height:200px;width:140px}.road-cue{left:10%;bottom:48%}}
 </style>
 
-<style scoped>.market-steward{position:absolute;left:70%;bottom:13%;height:39%;object-fit:contain}</style>
+<style scoped>
+.road-world[data-stage="market"] .walking-actor { height: 26%; width: auto; aspect-ratio: 3 / 4; }
+.road-world[data-stage="market"] .road-npc { height: 24%; width: auto; aspect-ratio: 2 / 3; }
+.market-steward { position: absolute; left: 59%; bottom: 15%; height: 21%; transform: translateX(-50%) scaleX(-1); object-fit: contain; }
+</style>

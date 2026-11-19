@@ -687,7 +687,7 @@ async function executeAct(intent: Intent) {
     const expandRetreat = multiMonthPractice &&
       (!hasShownRetreat || !!dialog.value || !!receipt.value?.unlocks?.length);
     receiptExpanded.value =
-      (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
+      !receipt.value?.marketBoard && (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
       (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
     if (receiptExpanded.value) {
       if (multiMonthPractice && !receipt.value?.advancement && !receipt.value?.milestone) hasShownRetreat = true;
@@ -1558,7 +1558,7 @@ onUnmounted(() => {
   <div v-else-if="receipt && !receipt.scene && !modal && sceneCombat" class="combat-receipt-entry">
     <button @click="inspectReceipt" aria-label="查看本合结果与消耗">本合结果 · 查看明细</button>
   </div>
-  <div v-else-if="receipt && !receipt.scene && !modal" class="receipt-dock">
+  <div v-else-if="receipt && !receipt.marketBoard && !receipt.scene && !modal" class="receipt-dock">
     <ActionFeedback
       :key="receiptSerial"
       :receipt="receipt"

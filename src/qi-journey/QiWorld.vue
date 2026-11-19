@@ -2,6 +2,7 @@
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, ref, watch } from 'vue';
 import type { State } from '../core';
+import ValleySpring from './ValleySpring.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import WalkingActor from '../scene2d/WalkingActor.vue';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
@@ -31,7 +32,7 @@ const hidden=playback.hidden;
 const enemy=computed(()=>qiEnemy(props.game));
 const q=computed(()=>props.game.qiJourney);
 const pose=computed(()=>beat.value?.pose ?? (q.value.duel ? heroBattlePose(q.value.duel.effect) : 'idle'));
-const combat=computed(()=>q.value.duel && enemy.value ? {id:`qi-${q.value.gates}-${q.value.node}-${enemy.value.identity}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:enemy.value.name,enemyImage:q.value.trial?enemy.value.image:`/art/scene2d/${enemy.value.identity}-v1.png`,effect:q.value.duel.effect} : null);
+const combat=computed(()=>q.value.duel && enemy.value ? {id:`qi-${q.value.gates}-${q.value.node}-${enemy.value.identity}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:enemy.value.name,enemyImage:q.value.trial?enemy.value.image:`/art/scene2d/${enemy.value.identity}-v1.png`,effect:q.value.duel.effect,fieldwork:!!q.value.valleyTrial && q.value.duel.effect==='none'} : null);
 const material=computed(()=>`/art/qi-progression/${(cue.value?.kind==='refine' ? q.value.gates-1 : q.value.gates) ? 'condensed-essence' : 'dew-herb'}.webp`);
 const stop=playback.stop;
 watch(()=>qiSceneSnapshot(props.game),(next,previous)=>{
@@ -52,7 +53,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
     <div v-if="q.node===2" class="spirit-current" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!q.duel && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!q.duel && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
-    <div v-if="q.valleyTrial" class="spring-roots" :class="{'water-read':q.valleyTrial.observed===2}" aria-label="泉眼里的药草"><img src="/art/qi-progression/dew-herb.webp" alt="泉边药草" /><span>{{ q.valleyTrial.lured ? '泉口已空' : q.valleyTrial.observed===2 ? '水脉已明' : '泉眼石缝' }}</span></div>
+    <ValleySpring v-if="q.valleyTrial" :game="game" />
     <CombatField :art="art" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
     <div v-if="q.essence || (cue?.kind==='refine' && beat?.material)" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
       <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
@@ -89,7 +90,6 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
     left: 25%;
   }
 }
-.spring-roots{position:absolute;left:52%;bottom:var(--spring-bank-bottom, max(36%, 324px));width:90px;text-align:center;color:#f3e7cb;font-size:12px}.spring-roots img{width:70px;filter:drop-shadow(0 0 8px #9bc9ab)}.spring-roots span{display:block;background:#16342bd9;padding:3px 5px}.water-read{border-bottom:2px solid #c7dec6;border-radius:40%}
 /* Set the coil into the shallows; leave room below the tail for field commands. */
 .qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy) {
   right: 20%;
@@ -116,6 +116,18 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
 .qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy .combat-name) {
   bottom: 100%;
 }
-.python-lured :deep(.combat-enemy){translate:80px -35px;opacity:.88;transition:translate 500ms,opacity 500ms}
-@media(prefers-reduced-motion:reduce){.python-lured :deep(.combat-enemy){transition:none}}
+.python-lured:has([data-lure="swim"],[data-lure="downstream"]) :deep(.combat-enemy) {
+  translate: 10vw 1vh;
+  scale: .8;
+  transition: translate .8s ease-in-out, scale .8s;
+}
+.python-lured:has([data-lure="swim"],[data-lure="downstream"]) :deep(.combat-enemy img) {scale: -1 1;}
+.python-lured:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"]) {
+  background: url(/art/scene2d/hero-actions-v1.png) 100% 0 / 400% 200% no-repeat;
+  width: auto; aspect-ratio: 3/4;
+}
+.python-lured:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"] img) {visibility:hidden;}
+.python-lured:has([data-lure="swim"]) :deep(.combat-enemy img) { animation: follow-bait .82s ease-in-out; transform-origin:55% 76%; }
+@keyframes follow-bait { 0% {scale:1 1} 32% {scale:-.74 .92;rotate:3deg} 66% {scale:-1.06 .9;rotate:-3deg} 100% {scale:-1 1} }
+@media(prefers-reduced-motion:reduce){.python-lured :deep(.combat-enemy){transition:none!important}}
 </style>

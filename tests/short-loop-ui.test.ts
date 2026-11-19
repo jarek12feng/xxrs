@@ -1,7 +1,8 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from "vue";
+import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
+import { actionReceipt, type ActionReceipt } from "../src/action-feedback";
 import RoadPanel from "../src/RoadPanel.vue";
 import ShortLoopBoard from "../src/short-loop/ShortLoopBoard.vue";
 import { dispatch, type Intent, type State } from "../src/core";
@@ -58,10 +59,10 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
     b.textContent?.includes("坊市里的活计"),
   );
   expect(hotspot).toBeTruthy();
-  expect(host.textContent).not.toContain("坊市短差");
+  expect(host.querySelector('[aria-label="坊市短差"]')).toBeNull();
   hotspot!.click();
   await nextTick();
-  expect(host.textContent).toContain("坊市短差");
+  expect(host.querySelector('[aria-label="坊市短差"]')).not.toBeNull();
   for (const title of ["代校药单", "分拣潮药", "护车到渡口"]) {
     expect(host.textContent).toContain(title);
   }
@@ -128,6 +129,7 @@ it.each([3, 4])("完成药单后的现场回执显示实际所得（原有心得
     s = dispatch(s, { type: "shortLoop", action, id: `ui-study-${study}-${action}` });
   const { host } = mount(s);
   const response = host.querySelector(".scene-response");
+  expect(response?.closest("details")?.open).toBe(false);
   expect(response).not.toBeNull();
   expect(response?.textContent).toContain(study === 4 ? "心得已满，本次未增加心得" : "心得 +1");
   if (study === 4) expect(response?.textContent).not.toContain("心得 +1");
@@ -189,4 +191,44 @@ it("赶工缺资金时显示规则报价原因，且不发送命令", () => {
   expect(seen).toEqual([]);
   expect(button("对照原签")!.disabled).toBe(false);
   expect(host.textContent).toContain("已用物资不退");
+});
+
+
+it("不可承接的护车差事把规则原因连到自己的按钮", () => {
+  const game = market();
+  game.adventure.road.commission = false;
+  const { host } = mount(game);
+  const button = host.querySelector<HTMLButtonElement>('[aria-label="接下这桩：护车到渡口"]')!;
+  expect(button.disabled).toBe(true);
+  expect(button.parentElement?.querySelector("small")?.id).toBe(button.getAttribute("aria-describedby"));
+  expect(button.parentElement?.textContent).toContain("先接下郁青备药的委托");
+});
+
+
+it("交差就地显示本步实际所得，重开面板只保留折叠历史", async () => {
+  const game = shallowRef(market());
+  const receipt = shallowRef<ActionReceipt | null>(null);
+  const host = document.createElement("div");
+  const renderBoard = () => h(ShortLoopBoard, { game: game.value, busy: false, receipt: receipt.value });
+  const app = createApp(renderBoard);
+  app.mount(host);
+  apps.push(app);
+  for (const action of ["accept:ledger", "step:ledger:source", "step:ledger:omit"] as const) {
+    const before = game.value;
+    const intent = { type: "shortLoop", action } as const;
+    game.value = dispatch(before, { ...intent, id: action });
+    receipt.value = actionReceipt(before, game.value, intent);
+    expect(receipt.value?.marketBoard).toBe(true);
+    await nextTick();
+  }
+  const result = host.querySelector(".loop-receipt");
+  expect(result?.textContent).toContain("代校药单 · 交差完成");
+  expect(result?.textContent).toContain("灵石 +6 下品");
+  expect(result?.textContent).toContain("心得 +1");
+  const reload = document.createElement("div");
+  const reopened = createApp(renderBoard);
+  reopened.mount(reload);
+  apps.push(reopened);
+  expect(reload.querySelector(".loop-receipt")).toBeNull();
+  expect(reload.querySelector<HTMLDetailsElement>(".work-history")?.open).toBe(false);
 });

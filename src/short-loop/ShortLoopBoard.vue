@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { formatStones } from "../economy";
-import { computed } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
+import type { ActionReceipt } from "../action-feedback";
 import type { State, Intent } from "../core";
 import type { ShortLoopAction } from "./rules";
 import { shortLoopView } from "./view";
 import SceneResponse from "../SceneResponse.vue";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; receipt?: ActionReceipt | null }>();
 const emit = defineEmits<{ act: [Intent] }>();
 const view = computed(() => shortLoopView(props.game));
-const money = computed(() => ({
-  stones: props.game.stones,
-  herbs: props.game.herbs,
-}));
+const board = ref<HTMLElement>();
+const latest = shallowRef<ActionReceipt | null>(null);
+watch(() => props.receipt, value => {
+  if (!value?.marketBoard) return;
+  latest.value = value;
+  const pane = board.value?.closest(".narrative-inspector");
+  if (pane) pane.scrollTop = 0;
+}, { flush: "post" });
+const jobs = computed(() => [...view.value.here].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)));
 function send(action: ShortLoopAction) {
   if (props.busy) return;
   emit("act", { type: "shortLoop", action });
@@ -44,15 +50,12 @@ function gainText(
 }
 </script>
 <template>
-  <section class="short-loop" aria-label="坊市短差">
-    <header>
-      <h3>坊市短差</h3>
-      <small>完成后可再接其他活计；失手不发工钱，部分差事还会受伤。</small>
-    </header>
-    <p class="loop-fatigue">
-      疲累 {{ view.fatigue }} / {{ view.fatigueMax }} ·
-      接活时转为初始压力；每过一月减 1，连续赶工会累积。
-    </p>
+  <section ref="board" class="short-loop" aria-label="坊市短差">
+    <div v-if="latest" class="loop-receipt" role="status">
+      <strong>{{ latest.title }}</strong>
+      <span v-for="change in latest.changes" :key="change.label">{{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === '灵石' ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}</span>
+      <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
+    </div>
     <template v-if="view.active">
       <div class="loop-head">
         <strong>{{ view.active.title }}</strong>
@@ -91,44 +94,31 @@ function gainText(
       </button>
     </template>
     <template v-else>
-      <article v-for="job in view.here" :key="job.id" class="loop-job">
-        <div>
-          <strong>{{ job.title }}</strong>
-          <details><summary>差事缘由与用途</summary><p>{{ job.brief }}</p><p>{{ job.use }}</p></details>
-          <details v-if="job.done" class="completed-record"><summary>已验收 {{job.done}} 次 · 查看交差记录</summary><p>{{job.doneText}}</p></details>
-
-          <small class="loop-meta">
-            <span>报酬 {{ gainText(job.reward, job.bonus, view.studyFull) }}</span>
-            <span>办理 {{ job.durationMin }}–{{ job.durationMax }} 月，依每步选择；赶工费用另计</span>
-            <span v-if="job.months">承接耗时 {{ job.months }} 月</span>
-            <span v-if="costText(job.cost)">垫付 {{ costText(job.cost) }}</span>
-            <span v-if="view.fatigue">承接时压力 {{ view.fatigue }}</span>
-            <span
-              >压力到 {{ job.failedAt }} 即失手{{
-                job.injuryOnFail ? "，不发工钱并受伤" : "，不发工钱"
-              }}</span
-            >
-            <span v-if="job.locked">{{ job.locked }}</span>
-            <span v-if="job.availableAt > game.month">
-              第 {{ job.availableAt }} 月可再接
-            </span>
-          </small>
+      <article v-for="job in jobs" :key="job.id" class="loop-job">
+        <div class="job-terms">
+          <h4>{{ job.title }}</h4>
+          <p class="job-pay">报酬 {{ gainText(job.reward, job.bonus, view.studyFull) }}</p>
+          <small>办理 {{ job.durationMin }}–{{ job.durationMax }} 月 · {{ costText(job.cost) ? '垫付 ' + costText(job.cost) : '接单无需垫付' }}<template v-if="job.months"> · 承接耗时 {{ job.months }} 月</template></small>
+          <small v-if="job.rushPrices.length">赶工每步 {{ job.rushPrices.map(n => formatStones(n)).join(' 或 ') }}灵石</small>
         </div>
-        <button
-          :disabled="busy || !!job.locked || game.month < job.availableAt"
-          @click="send(`accept:${job.id}` as ShortLoopAction)"
-        >
-          接下这桩
-        </button>
+        <div class="job-accept">
+          <button :aria-label="`接下这桩：${job.title}`" :aria-describedby="job.locked ? `lock-${job.id}` : undefined" :disabled="busy || !!job.locked" @click="send(`accept:${job.id}` as ShortLoopAction)">接下这桩</button>
+          <small v-if="job.locked" :id="`lock-${job.id}`">{{ job.locked }}</small>
+        </div>
+        <div class="job-notes"><small class="job-risk">压力到 {{ job.failedAt }} 即失手，{{ job.injuryOnFail ? "不发工钱并受伤" : "不发工钱" }}<template v-if="view.fatigue"> · 承接时压力 {{ view.fatigue }}</template></small>
+        <details><summary>差事缘由与用途</summary><p>{{ job.brief }}</p><p>{{ job.use }}</p></details></div>
+        <details v-if="job.done" class="completed-record"><summary>已验收 {{job.done}} 次 · 查看交差记录</summary><p>{{job.doneText}}</p></details>
       </article>
       <p v-if="!view.here.length" class="loop-empty">
         坊市的活计今日已派完，可先去别处，或改日再来。
       </p>
     </template>
-    <SceneResponse v-if="view.last" label="刚才的经过" :text="view.last" />
-    <p class="loop-purse">
-      手头 · 灵石 {{ formatStones(money.stones) }} · 灵草 {{ money.herbs }}
-    </p>
+    <p class="loop-fatigue">手头灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 疲累 {{ view.fatigue }} / {{ view.fatigueMax }} · 每过一月减 1</p>
+    <details v-if="view.last || game.adventure.road.result" class="work-history">
+      <summary>回看刚才的经过</summary>
+      <SceneResponse v-if="view.last" label="短差记录" :text="view.last" />
+      <p v-if="game.adventure.road.result && game.adventure.road.result !== view.last">{{ game.adventure.road.result }}</p>
+    </details>
   </section>
 </template>
 <style scoped>
@@ -137,58 +127,28 @@ function gainText(
   flex-direction: column;
   gap: 12px;
 }
-.short-loop header h3 {
-  margin: 0;
-  color: #e7cd94;
-  font-size: 17px;
-}
-.short-loop header small {
-  display: block;
-  margin-top: 4px;
-  color: #cfc3a6;
-  line-height: 1.6;
-}
 .loop-job {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 12px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 12px;
-  background: #0b211ab8;
-  border-left: 2px solid #c2a974;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 25%);
+  gap: 4px 10px;
+  padding: 10px 12px;
+  background: #162d24;
+  border-left: 2px solid #a38b59;
 }
-.loop-job > div {
-  width: 100%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.loop-job > button {
-  align-self: stretch;
-}
-.loop-job p {
-  margin: 6px 0;
-  color: #e8dcc2;
-}
-.loop-use,
-.loop-gain {
-  display: block;
-  margin: 6px 0 0;
-  color: #e2cd9a;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.loop-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 6px;
-  color: #cfc3a6;
-  font-size: 12px;
-}
-.loop-meta > span { display:block; margin-top:4px; line-height:1.6; }
-.loop-job > button,
+.loop-job .job-terms h4 { margin: 0; font-size: 17px; }
+.loop-job .job-pay { color: #f1d79e; margin: 4px 0; }
+.job-terms small, .job-risk, .job-accept small { font-size: 12px; line-height: 1.45; }
+.short-loop .job-accept button { text-align: center; padding: 7px; }
+.job-accept small { color: #efc3a8; }
+.job-notes, .completed-record { grid-column: 1 / -1; }
+.job-notes { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.job-notes details[open] { flex-basis: 100%; }
+.short-loop .job-notes .job-risk { margin: 0; }
+.short-loop .loop-job details { margin: 2px 0 0; color: #c8c3ac; font-size: 12px; }
+.loop-receipt { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px; border-left: 2px solid #cab075; background: #294335; }
+.loop-receipt strong { width: 100%; color: #f2dbac; }
+.loop-receipt span { font-size: 13px; }
+.loop-gain { color: #e2cd9a; font-size: 13px; }
 .loop-options button,
 .loop-leave {
   flex-shrink: 0;
@@ -247,10 +207,5 @@ function gainText(
   color: #e2b3a0;
   font-size: 12px;
   line-height: 1.6;
-}
-.loop-purse {
-  margin: 0;
-  color: #cfc3a6;
-  font-size: 13px;
 }
 </style>

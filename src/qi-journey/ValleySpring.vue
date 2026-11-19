@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue';
+import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
+import SpringHerb from './SpringHerb.vue';
+import type { State } from '../world';
+const props = defineProps<{game: State}>();
+const valley = computed(() => props.game.qiJourney.valleyTrial!);
+const playback = useActorPlayback<'cast' | 'drift' | 'swim'>();
+watch(() => valley.value?.lured, (lured, previous) => {
+  if (lured && previous === false) playback.play([
+    {value:'cast', durationMs:420}, {value:'drift', durationMs:760}, {value:'swim', durationMs:850},
+  ]);
+  else playback.stop();
+});
+const phase = computed(() => playback.frame.value ?? (valley.value.lured ? 'downstream' : 'watch'));
+const departed = computed(() => phase.value === 'swim' || phase.value === 'downstream');
+const steady = computed(() => valley.value.observed === 2 && props.game.qiJourney.duel?.effect === 'guard');
+const label = computed(() => departed.value || steady.value ? '可沿缝取草' : valley.value.observed === 2 ? '水脉已明' : '泉眼石缝');
+</script>
+<template>
+  <div class="valley-spring" :data-lure="phase">
+    <div class="spring-roots"><SpringHerb :exposed="departed || steady"/><span>{{label}}</span></div>
+    <div v-if="valley.lured" class="water-bait" aria-label="随水漂向下游的药引"><img src="/art/items/herbs.webp" alt=""><span>药引</span></div>
+  </div>
+</template>
+<style scoped>
+.valley-spring { position: absolute; inset: 0; }
+.spring-roots { position:absolute; left:44%; bottom:max(47%,var(--spring-bank-bottom,324px)); width:clamp(100px,8vw,130px); transform:translateX(-50%); text-align:center; font-size:12px; color:#f3e7cb; }
+.spring-roots span { display:inline-block; padding:3px 8px; background:#16342be6; }
+.water-bait { position:absolute; left:86.8%; bottom:calc(var(--spring-bank-bottom, 36%) + 3%); width:clamp(34px,3.2vw,52px); transition:left .8s ease-in-out, bottom .8s ease-in-out; }
+.water-bait img {width:100%; transform: rotate(68deg) scaleY(.68); filter:sepia(.3) brightness(.95);}
+.water-bait span {position:absolute;left:50%;bottom:93%;translate:-50% 0;font-size:12px;white-space:nowrap;color:#fff1c7;text-shadow:0 1px 3px #0b221f,0 1px 4px #0b221f;}
+.water-bait::before {content:"";position:absolute;inset:48% -45% 14%;border-bottom:2px solid #c2dedbb0;border-radius:50%;box-shadow:0 3px 2px #173d3a75;}
+[data-lure="cast"] .water-bait {left:40%; bottom:calc(var(--spring-bank-bottom, 36%) + 16%);}
+[data-lure="drift"] .water-bait {left:73%; bottom:calc(var(--spring-bank-bottom, 36%) + 4%);}
+@media(prefers-reduced-motion:reduce){.water-bait{transition:none}}
+</style>

@@ -8,6 +8,8 @@ export interface CombatSnapshot {
   enemyMax?: number;
   enemyName: string;
   enemyImage?: string;
+  /** Field actions have their own movement but still update the combat baseline. */
+  fieldwork?: boolean;
   effect: string;
 }
 export type CombatPhase = "approach" | "strike" | "impact" | "return";
@@ -57,7 +59,7 @@ export function createCombatSequence<T>(options: {
         baseline?.player !== next?.player || baseline?.enemy !== next?.enemy;
       baseline = next ? { ...next } : null;
       if (!changed) return;
-      if (!exchange) { stop(); return; }
+      if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
       const durations = [180, 240, 300, 220];
       player.play(phases.map((phase, index) => ({

@@ -84,12 +84,12 @@ function continueMist(){
   active.value='';world.value?.approach('forward',()=>{if(!locked.value)emit('mist');});
 }
 const hotspots = computed(() => [
-  ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:68,y:36}] : []),
-  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: 52 },
-  { id: "objects", label: road.value.stage === "pass" ? "山口与阵纹" : "沿途痕迹", x: 56, y: 42 },
-  ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 32, y: 60 }] : []),
+  ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:road.value.stage === "market" ? 51 : 68,y:36}] : []),
+  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "market" ? 58 : 52 },
+  { id: "objects", label: road.value.stage === "pass" ? "山口与阵纹" : "沿途痕迹", x: road.value.stage === "market" ? 31 : 56, y: 42 },
+  ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 59, y: 56 }] : []),
   { id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 },
-  { id: "road", label: "前路与归途", x: 79, y: 57 },
+  { id: "road", label: "前路与归途", x: road.value.stage === "market" ? 62 : 79, y: road.value.stage === "market" ? 36 : 57 },
 ]);
 watch(() => props.game.adventure.road.stage, () => { active.value = ""; });
 const choiceGroup = (action: RoadAction) =>
@@ -359,22 +359,17 @@ const person = computed(() =>
     aria-label="走出听松山主线"
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
-      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="roadGoal(game)" :body="scene.body"
+      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' ? '' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work' }" :body="scene.body"
         :stage-key="`road-${road.stage}`" :hotspots="hotspots" :active="active" :battle="!!game.expedition.duel"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
-        <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
+        <template v-if="active !== 'work'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
-        <SceneResponse v-if="road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
-      <section class="scene-controls" aria-label="行路与准备操作区">
-        <ShortLoopBoard
-          v-if="active === 'work'"
-          :game="game"
-          :busy="busy"
-          @act="emit('act', $event)"
-        />
+        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" />
+        <SceneResponse v-if="active !== 'work' && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+      <section v-if="active !== 'work'" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
           v-if="
             (active === 'prepare' || !!game.expedition.duel) && ['pass', 'camp'].includes(road.stage) &&
@@ -761,7 +756,7 @@ const person = computed(() =>
           </button>
         </div>
         <p class="adventure-footnote">
-          {{ active === 'work' ? '短差按每步标注结算月份与垫付；遇事暂停后可继续。' : '交谈、调查和山口解法不计修行月份；修炼按实际月份推进，遇事暂停。' }}
+          交谈、调查和山口解法不计修行月份；修炼按实际月份推进，遇事暂停。
           <span v-if="road.stage === 'pass' && !road.passed"
             >三种解法满足条件后必定成功，实施后不能改选；也可沿旧路按把握过关。</span
           >
@@ -853,5 +848,11 @@ const person = computed(() =>
 }
 .chosen-solution {
   border-left: 3px solid #617c57;
+}
+</style>
+
+<style scoped>
+@media (min-width: 901px) {
+  .market-work :deep(.narrative-inspector) { width: clamp(360px, 32vw, 490px); }
 }
 </style>

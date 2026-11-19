@@ -56,6 +56,7 @@ it("a loaded qi battle exposes responses and withdrawal without opening a hotspo
 });
 it("药谷护药实战保留药谷地点，不误入下一阶段凝元内府", () => {
   const game = createGame("护药地点", "wood");
+  game.qiJourney.valleyTrial = {observed: 1, lured: true};
   game.qi = 256; game.qiJourney.gates = 1;
   game.qiJourney.trial = "medicine"; game.qiJourney.route = "medicine";
   game.qiJourney.node = 1;
@@ -63,5 +64,7 @@ it("药谷护药实战保留药谷地点，不误入下一阶段凝元内府", (
   app = createApp(QiJourneyPanel, { game, busy: false });
   app.mount(document.body.appendChild(document.createElement("div")));
   expect(document.querySelector('.combat-enemy img')?.getAttribute('src')).toBe('/art/scene2d/spring-python-v1.png');
+  expect(document.querySelector('.spring-roots .slate')?.getAttribute('src')).toBe('/art/scene2d/spring-crack-herb.webp');
+  expect(document.querySelector('.spring-roots')?.textContent).toContain('可沿缝取草');
   expect(document.querySelector('.narrative-stage h2')?.textContent).toBe("药谷采药径");
 });

@@ -35,6 +35,8 @@ import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback"
 export interface ActionReceipt {
   completion?: TaskCompletion;
   sceneLocal?: boolean;
+  marketBoard?: boolean;
+  valleyHarvest?: 'lure' | 'steady' | 'repel';
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
   returnImpression?: string;
@@ -422,6 +424,16 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   const receipt=baseActionReceipt(before,after,intent,!!battle);
   if(battle) {
     const result = mergeBattleReceipt(before,after,battle,receipt);
+    if (before.qiJourney.valleyTrial && before.qiJourney.preparations[1]?.medicine === 2 &&
+        after.qiJourney.preparations[1]?.medicine === 3 && intent.type === 'qiJourney') {
+      const route = intent.action !== 'valley:harvest' ? 'repel' : before.qiJourney.valleyTrial.lured ? 'lure' : 'steady';
+      if (before.social.gender !== 'female') result.valleyHarvest = route;
+      const ending = {lure:'青蟒循香游向下游', steady:'你辨清泉涌，稳住脚下', repel:'青蟒退入深潭'}[route];
+      const study = after.study - before.study;
+      result.notes = result.notes.map(note => note === battle.body
+        ? `${ending}，药草已连根收妥。药谷守势 · 气血上限 +6。${study > 0 ? `收势心得 +${study}。` : ''}`
+        : note);
+    }
     if (before.itemGrowth.golden.duel?.kind === 'claim' && after.injury > before.injury && !after.itemGrowth.golden.duel) {
       result.next = '回药船点验行装。伤势不超过2便可再备一程，也可以先养伤。';
     }
@@ -520,5 +532,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
     }
   }
+  if (receipt && intent.type === "shortLoop" && after.status === "alive" && !receipt.advancement && !receipt.milestone)
+    receipt.marketBoard = true;
   return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

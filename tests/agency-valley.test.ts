@@ -4,6 +4,7 @@ import { createGame } from '../src/core';
 import { foundationStep } from '../tools/foundation-playthrough';
 import { dispatch, validState, migrateSave, type State } from '../src/core';
 import { qiPreview, qiEnemy } from '../src/qi-journey/rules';
+import { actionReceipt } from '../src/action-feedback';
 import { valleyActionError } from '../src/qi-journey/valley-trial';
 import type { QiAction } from '../src/qi-journey/content';
 let cached: State | undefined;
@@ -36,14 +37,18 @@ it.each(['water','lure','fight'] as const)('second valley permits %s with actual
       else s = act(s,'valley:lure');
       expect(valleyActionError(s,'valley:harvest')).toBe('');
       const beforeHarvest = s.herbs;
+      const last = s;
       s = act(s,'valley:harvest');
+      expect(actionReceipt(last,s,{type:'qiJourney',action:'valley:harvest'})?.valleyHarvest).toBe(route==='lure'?'lure':'steady');
       expect(s.herbs).toBe(beforeHarvest + 4);
       if(route === 'lure') expect(s.herbs).toBe(before.herbs + 2);
     } else {
       while(s.qiJourney.duel) {
         const moves = ['guard','discern','strike'] as const;
         const move = moves.find(m => qiPreview(s,m)!.damage >= s.qiJourney.duel!.enemy) ?? qiEnemy(s)!.pattern[s.qiJourney.duel.turn % qiEnemy(s)!.pattern.length]!;
+        const last = s;
         s = act(s,move);
+        if (!s.qiJourney.duel) expect(actionReceipt(last,s,{type:'qiJourney',action:move})?.valleyHarvest).toBe('repel');
       }
     }
     expect(s.qiJourney.preparations[1]!.medicine).toBe(3);

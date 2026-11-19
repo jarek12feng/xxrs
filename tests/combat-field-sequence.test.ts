@@ -128,3 +128,11 @@ it("synchronous stop inside show leaves no scheduled callback", () => {
   player.sync(next);
   expect(timers).toBe(0);
 });
+
+it('fieldwork keeps its own animation and supplies the baseline for the next strike', () => {
+  const x = setup();
+  x.player.sync({...next, fieldwork: true});
+  expect(x.queue.size).toBe(0);
+  x.player.sync({...next, turn: 2, player: 90});
+  expect(x.shown.at(-1)).toMatchObject({phase:'approach', playerLost:4, enemyLost:0});
+});

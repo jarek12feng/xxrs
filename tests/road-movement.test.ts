@@ -27,8 +27,10 @@ it('炼气与筑基使用各自步态，走近前不打开操作、不改年月�
  expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).toContain('略过走近');
  host.querySelector<HTMLButtonElement>('.road-cue button')!.click();await flush();
  expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(act).not.toHaveBeenCalled();expect(JSON.stringify(game.value)).toBe(before);
+ const feet=()=>{const {left,top}=host.querySelector<HTMLElement>('.walking-actor')!.style;return {left,top};};
+ const arrived=feet();expect(arrived).toEqual({left:'54%',top:'89%'});
  const settled=structuredClone(game.value);settled.stones+=1;game.value=settled;await flush();
- expect(host.querySelector<HTMLElement>('.walking-actor')!.style.left).toBe('35%');
+ expect(feet()).toEqual(arrived);
  const qi=structuredClone(game.value);qi.realm=0;game.value=qi;await flush();
  expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('hero-qi-walk');
 });

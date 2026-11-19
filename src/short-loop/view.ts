@@ -51,6 +51,9 @@ export function shortLoopView(s: State) {
         durationMin: d.acceptMonths + d.steps.reduce((n, step) => n + Math.min(...step.options.map(o => o.months)), 0),
         durationMax: d.acceptMonths + d.steps.reduce((n, step) => n + Math.max(...step.options.map(o => o.months)), 0),
         cost: d.acceptCost ?? {},
+        rushPrices: [...new Set(d.steps.flatMap(step => step.options.flatMap(option =>
+          option.cost?.stones ? [option.cost.stones] : [],
+        )))],
         reward: d.reward,
         bonus: d.bonus ?? {},
         injuryOnFail: !!d.injuryOnFail,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ValleyHarvestStage from './qi-journey/ValleyHarvestStage.vue';
 import AdvancementStage from './presentation/AdvancementStage.vue';
 import { advancementDuration, advancementFrames, advancementSoundBeats } from './presentation/advancement';
 import { formatStones } from "./economy";
@@ -31,6 +32,14 @@ const duration = isAdvancement ? advancementDuration : isRetreat ? retreatDurati
     ? 1200
     : 2700
   : 1400;
+const harvestOpening = {
+  lure: '药引漂到下游，青蟒循香回头。',
+  steady: '你守住身形，趁两道泉涌之间俯身。',
+  repel: '青蟒退入深潭，泉口再无阻拦。',
+};
+const harvestCaption = computed(() => props.receipt.valleyHarvest
+  ? [harvestOpening[props.receipt.valleyHarvest], '指尖伸进石缝，托住根茎。', '轻提草根，将药草完整收起。'][phase.value]
+  : undefined);
 const heading = ref<HTMLElement>();
 let lastSoundBeat = -1;
 watch(playback.frame, value => {
@@ -52,7 +61,8 @@ onMounted(() => {
   if (!props.expanded) return;
   heading.value?.focus();
   document.addEventListener("keydown", escape, true);
-  if (isAdvancement) {
+  if (props.receipt.valleyHarvest) playback.play([0,1,2].map(value => ({value,durationMs:900})));
+  else if (isAdvancement) {
     playback.play(advancementFrames());
     if (playback.reduced.value && !document.hidden) playSound('minor-settle');
   }
@@ -98,7 +108,7 @@ const ritualText = {
 
 <template>
   <section
-    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement }]"
+    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement, harvesting: receipt.valleyHarvest }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
     :data-multi-month-retreat="receipt.retreat && receipt.retreat.months > 1 && !receipt.ritual ? true : undefined"
@@ -110,7 +120,8 @@ const ritualText = {
     :aria-labelledby="expanded ? 'feedback-title' : undefined"
     aria-live="polite"
   >
-    <MilestoneStage v-if="expanded && receipt.milestone" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
+    <ValleyHarvestStage v-if="expanded && receipt.valleyHarvest" :route="receipt.valleyHarvest" :phase="phase" :playing="playing" />
+    <MilestoneStage v-else-if="expanded && receipt.milestone" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
     <AdvancementStage v-else-if="expanded && receipt.advancement" :growth="receipt.advancement" :progress="progress" :playing="playing" />
     <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" />
     <div
@@ -143,7 +154,7 @@ const ritualText = {
     </div>
     <div class="receipt-body">
       <span class="eyebrow">{{
-        playing ? "一念入境" : "此番结果 · 已保存"
+        playing ? (receipt.valleyHarvest ? '药谷淬脉泉' : "一念入境") : "此番结果 · 已保存"
       }}</span>
       <slot name="combat" />
       <h2
@@ -153,7 +164,7 @@ const ritualText = {
       >
         {{
           playing
-            ? (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || receipt.milestone?.title || receipt.process?.title ||
+            ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || receipt.milestone?.title || receipt.process?.title ||
               ritualText[receipt.ritual || "retreat"][0]
             : receipt.title
         }}
@@ -161,7 +172,7 @@ const ritualText = {
       <template v-if="playing">
         <p :key="phase" class="ritual-caption">
           {{
-            (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
+            harvestCaption || (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
           }}
         </p>
@@ -749,4 +760,11 @@ const ritualText = {
 
 <style scoped>
 .receipt-body>button{margin-top:10px;line-height:1.5;white-space:normal}.receipt-changes li{grid-template-columns:minmax(0,1fr);min-width:0}.receipt-changes strong{font-variant-numeric:tabular-nums;line-height:1.5;overflow-wrap:anywhere}.receipt-changes small{line-height:1.6;overflow-wrap:anywhere}.reply-person>div,.task-completion>div{min-width:0}.reply-person img{flex-shrink:0}.receipt-body summary{cursor:pointer;line-height:1.6}
+</style>
+
+<style scoped>
+.action-feedback.expanded.harvesting.playing {position:fixed; inset:0; width:100%; max-height:none; border:0; border-radius:0; overflow:hidden;}
+.harvesting.playing .receipt-body {position:absolute; bottom:3%; left:50%; transform:translateX(-50%); width:min(520px,85%); padding:14px 22px; background:#112c25ed; border:1px solid #9c966a; text-align:center;}
+.harvesting.playing .receipt-body :is(.eyebrow,.ritual-track,.muted) {display:none;}
+.harvesting.playing .ritual-caption {margin:6px 0;}
 </style>
