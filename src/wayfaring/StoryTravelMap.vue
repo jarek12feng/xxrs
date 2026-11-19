@@ -41,6 +41,7 @@ const edges = computed(() =>
 );
 const name = (id: string) =>
   props.route.sites.find((p) => p.id === id)?.name ?? id;
+const serviceStop = computed(() => props.route.domain === "service" ? name("site") : "");
 const scenery = computed(() => travelScenery({context:{gender:props.game.social.gender ?? undefined,companionshipStage:props.game.companionship.stage,seaCleared:props.game.outerSea.cleared},...props.route, fromName:name(props.route.from), toName:name(props.route.to), viaName:props.route.sites.find(site=>site.id==="site")?.name}));
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
@@ -80,7 +81,7 @@ function pause() {
     <header>
       <div>
         <small>{{ route.title }}</small>
-        <h2>{{ name(route.from) }} → {{ name(route.to) }}</h2>
+        <h2>{{ name(route.from) }} {{ serviceStop ? "往返" : "→" }} {{ serviceStop || name(route.to) }}</h2>
       </div>
       <button v-if="!arrived" :disabled="busy" @click="emit('close')">
         返回现场
@@ -92,6 +93,7 @@ function pause() {
         :edges="edges"
         :path="route.path"
         :current="arrived ? route.to : route.from"
+        :hidden-marker="serviceStop ? (arrived ? route.from : route.to) : undefined"
         :title="route.title"
         :theme="route.mode === 'sail' ? 'sea' : 'land'"
         :flight="route.mode === 'flight'"

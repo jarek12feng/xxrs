@@ -153,11 +153,12 @@ export function additionalStoryRoute(
     );
     r.title = jobName(s, a.tier);
     r.herbs = q.herbs;
-    r.sites.push({ id: "return", name: "听松山居（交接）", x: 150, y: 380 });
+    r.sites.push({ id: "return", name: "听松山居（交接）", x: r.sites[0]!.x, y: r.sites[0]!.y });
     r.path = ["home", "site", "return"];
     r.to = "return";
     r.distance *= 2;
-    r.note = `药队往返${destination}，连同归山交接共 ${q.months} 月。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
+    const method = a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
+    r.note = `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
     return r;
   }
   return null;

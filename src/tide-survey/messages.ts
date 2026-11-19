@@ -7,7 +7,7 @@ export const resultText = {
   deep: "你辨清深处潮纹，带回灵草6、玄铁料2。",
   retreated: "你在深处及时撤回，带回灵草2，擦伤增加1。",
   interrupted:
-    "此行途中中断，行装已经耗用，未取材料。本次潮期不再重入。",
+    "探潮途中停了下来，行装已经用去，未能带回材料。",
 };
 
 export function tideNoticeMessage(

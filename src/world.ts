@@ -747,7 +747,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "goldenStory") return runGoldenStory(input,c.action,c.id,workshopMonth);
   if (c.type === "estateLife") return runEstateLife(input,c.action,c.id,s=>workshopMonth(s,"药庄合作"));
   if (c.type === "shortLoop") return runShortLoop(input,c.action,c.id,s=>workshopMonth(s,"坊市短差"));
-  if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,workshopMonth);
+  if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,s=>workshopMonth(s,"沿石道探潮"));
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s,"此番行事"));

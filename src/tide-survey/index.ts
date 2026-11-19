@@ -71,9 +71,10 @@ export function tideQuote(s: State, a: TideSurveyAction) {
     s.spirit.trial
   )
     error ||= "先完成眼前行功";
-  if (s.tideSurvey.edition >= schedule.edition)
-    error ||= `本次潮隙已经探过。下次石道在第${schedule.opens + tidePeriod}月露出。`;
-  else if (s.month < schedule.opens)
+  if (s.tideSurvey.edition >= schedule.edition) {
+    const closed = s.tideSurvey.outcome === "interrupted" ? "这一趟探潮已中止" : "本次潮隙已经探过";
+    error ||= `${closed}。下次石道在第${schedule.opens + tidePeriod}月露出。`;
+  } else if (s.month < schedule.opens)
     error ||= `潮水尚未退去，还需等${schedule.opens - s.month}个月。`;
   else if (s.month + months >= schedule.closes)
     error ||= `从现在出发，赶不及涨潮前返渡。下次退潮在第${schedule.opens + tidePeriod}月。`;
@@ -124,7 +125,7 @@ export function runTideSurvey(
   s.tideSurvey.finished = s.month;
   const text =
     s.tideSurvey.outcome === "interrupted"
-      ? "潮隙之行中断，行装已耗，未带回材料。本次潮期不再冒险重入。"
+      ? `探潮途中行了${elapsed.elapsed}个月，行装已耗，未能取材。这一潮期的行程到此为止。`
       : s.tideSurvey.outcome === "careful"
         ? "你循旧潮路到侧廊，只采近壁灵草便循绳返渡，带回灵草4。"
         : s.tideSurvey.outcome === "deep"

@@ -71,6 +71,11 @@ export function enrichReceipt(
   r: ActionReceipt,
 ): ActionReceipt {
   r.process = actionProcess(intent);
+  if (intent.type === "foundationJourney" && intent.action.kind === "routeProcess" &&
+      intent.action.route === "estate" && intent.action.method === "sect" &&
+      !before.foundationJourney.growth.routes.estate.processed && after.foundationJourney.growth.routes.estate.processed) {
+    r.title = before.foundationJourney.growth.refined ? "丹房收炉 · 药心已调和" : "丹房收炉 · 灵元初凝";
+  }
   if (
     intent.type === "adventure" &&
     intent.action === "challenge" &&
@@ -312,7 +317,11 @@ export function enrichReceipt(
       name: "陆迟",
       portrait: luchiView(after).portrait,
       response,
-      relation: `道友信任 ${before.story.trust} → ${after.story.trust}`,
+      relation: after.story.choice === "missed"
+        ? "陆迟独自赴约，此行不再同行"
+        : before.story.trust === after.story.trust
+          ? `道友信任 ${after.story.trust}`
+          : `道友信任 ${before.story.trust} → ${after.story.trust}`,
     };
     r.title = "陆迟记住了你的选择";
     if (

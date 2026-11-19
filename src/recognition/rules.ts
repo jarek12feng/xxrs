@@ -52,6 +52,11 @@ export function jobName(s: State, tier: DeedTier) {
     jian: ["独领山口药队", "主持旧阵护送", "统筹深山护路"],
   }[s.journey.branch][tier]!;
 }
+export function mountainEscortSkill(s: State) {
+  if (s.realm === 1 || cultivationStageIndex(s) >= 2) return "breath";
+  if (s.sense >= 8 && s.study >= 2) return "sight";
+  return null;
+}
 export function recognitionQuote(s: State, a: RecognitionAction) {
   let error = workshopLock(s)
       ? "先处理眼前之事或结束历练，再来商议任用与行程"
@@ -129,9 +134,7 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
     // Skill replaces supplies only after actual practice, never by an empty title.
     const skilled =
       a.tier === 0
-        ? s.realm === 1 ||
-          cultivationStageIndex(s) >= 2 ||
-          (s.sense >= 8 && s.study >= 2)
+        ? mountainEscortSkill(s)
         : a.tier === 1
           ? s.journey.main !== null && s.growth.training[s.journey.main] >= 1
           : s.journey.main !== null &&
@@ -226,7 +229,9 @@ export function runRecognition(
       a.method === "supplies"
         ? `你用灵草 ${quote.herbs} 备好护脉药，带众人沿缓路稳行。`
         : a.tier === 0
-          ? "你辨清山口灵流，护着药队穿过险处，无须再请师长撑住阵口。"
+          ? mountainEscortSkill(input) === "breath"
+            ? "你以自身灵息托住山口逆流，让背药的人逐个通过。药篓里的灵草一株也没动。"
+            : "你辨清山口灵流，领众人循着平缓处穿过。药篓里的灵草一株也没动。"
           : a.tier === 1
             ? "你展开筑基灵息，稳住曾逼你退回的旧阵。身后的人踏过石阶，药箱一只也未落下。"
             : "你将沉井所学运过回流，逐一稳住沿途险处。药队按你留下的记号换班，归路不断。";

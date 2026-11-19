@@ -8,6 +8,7 @@ import {
   hasExperience,
   hasOldRoad,
   officeName,
+  mountainEscortSkill,
   identity,
 } from "./rules";
 function swordEscortGreeting(s: State) {
@@ -30,7 +31,9 @@ export function recognitionView(s: State) {
   if (currentOffice(s))
     next = s.realm
       ? "重返旧阵、踏勘青嶂归路后，可主持筑基委托。"
-      : "可先备药稳行；炼气后期可凭自身灵力护住熟路，不再耗草。";
+      : mountainEscortSkill(s)
+        ? "山口护送已可凭本领完成，不耗灵草；也可备药领队。"
+        : "山口护送可先备药。神识达 8 且心得达 2，或修至炼气后期，即可凭本领护路。";
   if (hasOldRoad(s))
     next =
       s.journey.branch !== "none" && r.innerMonth === null

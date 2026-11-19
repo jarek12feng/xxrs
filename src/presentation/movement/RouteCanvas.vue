@@ -13,6 +13,7 @@ const props = withDefaults(
     edges: readonly (readonly [string, string])[];
     path: string[];
     selected?: string;
+    hiddenMarker?: string;
     current?: string;
     disabled?: boolean;
     selectable?: boolean;
@@ -24,6 +25,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ select: [id: string] }>();
 const lookup = computed(() => new Map(props.sites.map((p) => [p.id, p])));
+const markers = computed(() => props.hiddenMarker ? props.sites.filter(site => site.id !== props.hiddenMarker) : props.sites);
 const line = computed(() =>
   props.path
     .map((id) => lookup.value.get(id))
@@ -80,7 +82,7 @@ function select(id: string) {
       :stroke-dasharray="flight ? '10 7' : undefined"
     />
     <g
-      v-for="site in sites"
+      v-for="site in markers"
       :key="site.id"
       :transform="`translate(${site.x} ${site.y})`"
       class="map-site"

@@ -152,3 +152,23 @@ it("识海创伤影响深入辨纹，下次潮期开放后可再探但不补发�
     done.correspondence.letters.filter((l) => /^tide:.*:result$/.test(l.id)),
   ).toHaveLength(2);
 });
+
+it("探潮首月遇到待答旧约，扣行装并保留中断记录，回应后须等下期", () => {
+  // Valid compatibility state with an outstanding chapter appointment.
+  const s = ready();
+  s.story.stage = "waiting";
+  s.journey.settled = false;
+  expect(validState(s)).toBe(true);
+  const n = dispatch(s, { type: "tideSurvey", action: "deep", id: "appointment-at-sea" });
+  expect(n.pending?.kind).toBe("departure");
+  expect(n.tideSurvey).toEqual({ edition: tideSchedule(s.month).edition, finished: s.month + 1, outcome: "interrupted" });
+  expect([n.stones, n.herbs, n.workshop.iron]).toEqual([s.stones - 6, s.herbs - 2, s.workshop.iron]);
+  expect(n.log.some(l => l.month === n.month && l.text.includes("沿石道探潮"))).toBe(true);
+  expect(n.outerSea.last).toContain("1个月");
+  const loaded = migrateSave(n);
+  const done = dispatch(loaded, { type: "choose", instanceId: loaded.pending!.id, option: "stay", id: "answer-at-sea" });
+  expect(done.pending).toBeNull();
+  expect(actionReceipt(loaded, done, { type: "choose", instanceId: loaded.pending!.id, option: "stay" })?.person?.relation).toContain("陆迟独自赴约");
+  expect(tideQuote(done, "deep").error).toContain("这一趟探潮已中止");
+  expect(dispatch(done, { type: "tideSurvey", action: "careful", id: "no-reentry" })).toBe(done);
+});

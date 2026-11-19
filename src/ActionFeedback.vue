@@ -548,7 +548,7 @@ const ritualText = {
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
 }
 @media (min-width: 901px) {
-  body:has(.foundation-panel .conversation-actions) .receipt-dock {
+  body:has(.foundation-panel .conversation-actions, .practice-object:is(.copy, .watch, .herbs)) .receipt-dock {
     top: 62px;
     bottom: auto;
     .action-feedback { max-height: 18dvh; }

@@ -143,3 +143,34 @@ it.each(["careful", "swift"] as const)("药庄在选定 %s 前展示实际订单
   const reward = growthQuote(s, {kind:"routeRevisit",route:"estate"}).settlement.reward.stones;
   expect(option.label).toContain(`回访订单 ${reward} 灵石`);
 });
+
+it.each([
+  { inner: false, cost: 8, refined: false },
+  { inner: true, cost: 6, refined: true },
+])("借师门丹房按身份报价，贡献不足时给出师门途径，借炉后保留初炼或既有成果 ($cost)", ({ inner, cost, refined }) => {
+  const s = structuredClone(departure);
+  const q = s.foundationJourney;
+  s.journey.branch = "dan";
+  s.recognition.innerMonth = inner ? s.month : null;
+  q.location = "estate";
+  q.cultivation = 232;
+  q.growth.refined = refined;
+  q.heroine.route = refined ? "snow" : "none";
+  Object.assign(q.growth.routes.estate, { prepared: true, choice: "careful", processed: false });
+  if (!q.won.includes("salamander")) q.won.push("salamander");
+  const action = { kind: "routeProcess", route: "estate", method: "sect" } as const;
+  s.journey.contribution = cost - 2;
+  const option = journeyOptions(s, "journey").find(row => row.action.kind === "routeProcess" && row.action.method === "sect")!;
+  expect(option.label).toContain(`需贡献 ${cost}、1 月`);
+  expect(option.error).toContain("还差 2。可接师门差事");
+  expect(applyGrowth(s, action)).toBe(false);
+  s.journey.contribution = cost;
+  const original = [s.stones, s.herbs, q.cultivation];
+  expect(applyGrowth(s, action)).toBe(true);
+  expect(s.journey.contribution).toBe(0);
+  expect([s.stones, s.herbs, q.cultivation]).toEqual(original);
+  expect(q.last).toContain("凭门籍借了丹房");
+  expect(q.last.includes("灵元凝练已成")).toBe(!refined);
+  expect(q.heroine.route).toBe(refined ? "snow" : "estate");
+  expect(applyGrowth(s, action)).toBe(false);
+});

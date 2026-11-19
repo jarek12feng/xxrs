@@ -117,7 +117,10 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         add(`自行处理${info.material} · 灵草 ${self.herbs}、灵石 ${self.stones}、两月${saving ? ` · 分层封药省草${saving}` : ""}`,{kind:"routeProcess",route,method:"self"});
         const service = growthQuote(s, {kind:"routeProcess",route,method:"service"});
         add(`${route === "estate" ? "请岑霁" : "请当地修士"}处理${info.material} · 灵石 ${service.stones}、${service.months}月`,{kind:"routeProcess",route,method:"service"});
-        add(`借师门丹房处理${info.material} · 贡献 ${s.recognition.innerMonth !== null ? 6 : 8}、一月`,{kind:"routeProcess",route,method:"sect"});
+        const pharmacy = {kind:"routeProcess", route, method:"sect"} as const;
+        const quote = growthQuote(s, pharmacy);
+        const rate = s.recognition.innerMonth !== null ? "内门用炉" : "用炉";
+        add(`借师门丹房处理${info.material} · ${rate}需贡献 ${quote.contribution}、${quote.months} 月`, pharmacy);
       } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? `交灵草 2，药材订单报酬灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}` : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
     }
     if(q.cultivation>=400 && !hasSteady(q)) {
@@ -375,7 +378,7 @@ export function journeyPresentation(s: State, relationship = false) {
       : speaker === '岑霁' ? (q.growth.routes.estate.revisited
         ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。许芦把救急的份额留足了，余下的再往外送。")
         : q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。'
-          : q.won.includes('salamander') ? '取回来了？把药心放到案上。你若自己调，辅草在这边；也可以托我来调。' : '药心性烈，先辨清药性，莫伤了经脉。')
+          : q.won.includes('salamander') ? (s.journey.branch === 'none' ? '取回来了？把药心放到案上。你若自己调，辅草在这边；也可以托我来调。' : '我来调，或是你亲自守火，都行。若带回师门，记着慢火收汁。药液拿回来，我再替你看脉。') : '药心性烈，先辨清药性，莫伤了经脉。')
       : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1

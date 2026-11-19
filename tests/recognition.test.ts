@@ -106,8 +106,16 @@ it("earned ability replaces supplies and work cannot proceed under unresolved ev
   s.herbs = 0;
   const action = { kind: "undertake", tier: 0, method: "skill" } as const;
   expect(recognitionQuote(s, action).error).toContain("神识");
+  const practiced = structuredClone(s);
+  practiced.sense = 8;
+  practiced.study = 2;
+  expect(send(practiced, action).recognition.last).toContain("辨清山口灵流");
   s.qi = 240;
   expect(recognitionQuote(s, action).error).toBe("");
+  expect(recognitionView(s).next).toContain("已可凭本领");
+  const escorted = send(s, action);
+  expect(escorted.herbs).toBe(0);
+  expect(escorted.recognition.last).toContain("以自身灵息");
   s.status = "dead";
   expect(send(s, action)).toEqual(s);
 });

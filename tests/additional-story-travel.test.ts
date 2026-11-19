@@ -86,6 +86,7 @@ it("service itinerary is a return journey and reward is not shown as a fee, incl
   };
   const r = storyRoute(s, i)!;
   expect(r.path).toEqual(["home", "site", "return"]);
+  expect(r.note).toContain("用灵草 2 株");
   expect(r.stones).toBe(0);
   s = send(s, i);
   for (let n = 0; n < 2; n++)
