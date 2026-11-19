@@ -316,7 +316,9 @@ describe("broken stele and ordinary foundation scenes", () => {
     s.foundationJourney.epilogue = true;
     s = act(s, "replyHome");
     expect(s.secretPact.story.letter).toBe("reply");
-    expect(s.secretPact.last).toContain("不能据此判断");
+    expect(s.secretPact.last).toContain("药队的人也说不上来");
+    expect(s.secretPact.last).toContain("把回信交到送信人手里");
+    expect(act(s, "replyHome")).toBe(s);
   });
 });
 

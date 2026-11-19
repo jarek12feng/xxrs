@@ -326,9 +326,9 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   }
   p.story.letter = a === "replyHome" ? "reply" : "keep";
   p.last =
-    "归山交接后，你收到家乡药队保存的旧信，写的是当年晒药与新学徒接班的琐事；送信人没有近年的亲见消息，不能据此判断亲人如今安危。" +
+    "旧信上说，那年新来的学徒已经能独自看晒药场了。至于家里近来怎样，药队的人也说不上来。" +
     (a === "replyHome"
-      ? "你留下回信与可投递的行前居地址，请药队核实后转交。"
+      ? "你写下行前居的地址，把回信交到送信人手里：“劳烦先问问，他们还在不在老药铺。”"
       : "你将旧信收入行囊，暂不托人投递。") +
-    (s.social.gender === "male" && q.heroine.meeting !== "none" && !["away","missing","shelter"].includes(q.whereabouts) ? "苏婉宁摊开自己新补的路图，与你各说下一程的打算。" : s.social.gender === "female" && q.target === "companion" && q.whereabouts === "rescued" ? "尹照川收好新补的阵图，与你各说下一程的打算。" : "你收好行路记录，把下一程要问的事写在信封背面。");
+    (s.social.gender === "male" && q.heroine.meeting !== "none" && !["away","missing","shelter"].includes(q.whereabouts) ? "苏婉宁摊开自己新补的路图，与你各说下一程的打算。" : s.social.gender === "female" && q.target === "companion" && q.whereabouts === "rescued" ? "尹照川收好新补的阵图，与你各说下一程的打算。" : "");
 }

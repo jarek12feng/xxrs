@@ -36,9 +36,9 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
   if (q.location === 'home' && q.epilogue) result.push({
     id: 'home-letter', label: '归山家书', x: 69, y: 73,
     actions: ['replyHome', 'keepHome'],
-    body: p.story.letter === 'reply' ? '你已依旧址寄出回信，仍在等药队带回消息。'
+    body: p.story.letter === 'reply' ? '你翻开旧信，纸角还夹着一片干药叶。回信已随药队下山，家里尚无回音。'
       : p.story.letter === 'keep' ? '你收好了旧信，望着熟悉的字迹与落款，久久未语。'
-      : '归山行囊里留着一封旧信。你可以依旧址回信，也可以将它收藏。',
+      : '药队捎来的家书夹在行囊里。信里说的是当年晒药的事，封上还写着老药铺的地址。',
   });
   return result;
 }
