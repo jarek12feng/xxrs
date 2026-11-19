@@ -307,7 +307,7 @@ describe("broken stele and ordinary foundation scenes", () => {
     expect(s.secretPact.last).toContain("不足以");
     s.foundationJourney.location = "estate";
     s = act(s, "foreignNews");
-    expect(s.secretPact.story.news).toBe("estate");
+    expect(s.secretPact.story.news).toEqual(["estate"]);
     expect(s.secretPact.last).toContain("澄渊");
     s.foundationJourney.location = "home";
     expect(act(s, "replyHome")).toBe(s);

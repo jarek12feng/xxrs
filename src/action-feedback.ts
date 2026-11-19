@@ -1,3 +1,4 @@
+import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
 import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
@@ -370,7 +371,14 @@ function baseActionReceipt(
       : "宝物与拍卖会";
     growthNotes.push(after.treasures.last);
   }
-  if (effective.type === "secretPact" && !dead) title = "照玄之约";
+  const localLedger = effective.type === "secretPact" && (effective.action === "foreignNews" || effective.action === "askBoatman");
+  if (effective.type === "secretPact" && !dead) {
+    const site = after.foundationJourney.location;
+    if (effective.action === "askBoatman") title = "陶泊说起回船货损";
+    else if (effective.action === "foreignNews" && (site === "estate" || site === "snow" || site === "frontier"))
+      title = foreignLedgers[site].label + "已核对";
+    else title = "照玄之约";
+  }
   if (effective.type === "recognition" && !dead) title = effective.action.kind === "inner" ? "回山受录" : effective.action.kind === "appoint" ? "受托任职" : effective.action.kind === "resign" ? "交还行牌" : effective.action.kind === "defer" ? "暂缓任用" : "委托归来";
   if (after.social.arena.wins > before.social.arena.wins) {
     title = trialBoard(after).title;
@@ -418,13 +426,14 @@ function baseActionReceipt(
           ? "arena"
           : "world"
         : undefined,
+    sceneLocal: localLedger,
     spotlight:
       chapterComplete ||
       completedPreparation ||
       inherited ||
       ranked ||
       journeyWin ||
-      effective.type === "secretPact" ||
+      (effective.type === "secretPact" && !localLedger) ||
       effective.type === "recognition" ||
       effective.type === "promote" ||
       (effective.type === "choose" &&
@@ -454,7 +463,7 @@ function baseActionReceipt(
       ...growthNotes,
       ...entries.filter((entry) => effective.type !== "nascentSoul" || dead || (entry.text !== after.nascentSoul.last && entry.text !== "此番行事耗时一月，寿元随之流逝。")).slice(0, 4).map((entry) => entry.text),
     ],
-    next: effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
+    next: localLedger ? "" : effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
       ? foundationBoard(after).next
       : effective.type === "foundationJourney" && !dead
         ? foundationGoal(after)

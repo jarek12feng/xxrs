@@ -1,4 +1,4 @@
-import { foreignLedgers } from '../secret-pact/foreign-ledger';
+import { foreignLedgers, hasFreightPapers } from '../secret-pact/foreign-ledger';
 import type { State } from '../world';
 import type { PactAction } from '../secret-pact/rules';
 
@@ -30,7 +30,7 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
     result.push({
       id: 'foreign-ledger', label: ledger.label, x: ledger.x, y: ledger.y,
       actions: ['foreignNews'],
-      body: p.story.news === 'none' ? ledger.before : foreignLedgers[p.story.news].note,
+      body: p.story.news.includes(q.location) ? ledger.note + (q.location !== 'snow' && hasFreightPapers(p.story.news) ? ' 两处的船号对得上。' : '') : ledger.before,
     });
   }
   if (q.location === 'home' && q.epilogue) result.push({

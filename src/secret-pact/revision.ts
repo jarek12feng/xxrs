@@ -1,4 +1,4 @@
-import { foreignLedgers } from './foreign-ledger';
+import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
 import { pactCompensation } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
@@ -17,6 +17,7 @@ export type PactRevisionAction =
   | "identityDecline"
   | "observeScale"
   | "foreignNews"
+  | "askBoatman"
   | "replyHome"
   | "keepHome";
 export const revisionActions: readonly string[] = [
@@ -33,6 +34,7 @@ export const revisionActions: readonly string[] = [
   "identityDecline",
   "observeScale",
   "foreignNews",
+  "askBoatman",
   "replyHome",
   "keepHome",
 ];
@@ -170,13 +172,15 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
       p.story.scale || q.location !== "ferry" || q.ferry < 2
         ? "进入沉井后可核对旧刻度一次"
         : "";
-  else if (a === "foreignNews")
-    error =
-      p.story.news !== "none" ||
-      !["estate", "snow", "frontier"].includes(q.location) ||
-      !q.won.includes(({estate:"salamander",snow:"deer",frontier:"frontier"} as const)[q.location as "estate"|"snow"|"frontier"])
-        ? "在取材地点核对来往货单后可听闻外宗"
-        : "";
+  else if (a === "foreignNews") {
+    const site = q.location;
+    if (site !== "estate" && site !== "frontier" && site !== "snow") error = "到当地核对原件";
+    else if (!q.won.includes(({estate:"salamander",snow:"deer",frontier:"frontier"} as const)[site])) error = "先完成当地取材";
+    else if (p.story.news.includes(site)) error = "此处已经核对过";
+  } else if (a === "askBoatman") {
+    if (q.location !== "frontier" || !hasFreightPapers(p.story.news)) error = "核过药庄货单和古道药签后，可在古道问陶泊";
+    else if (p.story.askedBoatman) error = "陶泊已经答过这件事";
+  }
   else if (a === "replyHome" || a === "keepHome")
     error =
       p.story.letter !== "none" || q.location !== "home" || !q.epilogue
@@ -188,6 +192,7 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
       "identityDecline",
       "observeScale",
       "foreignNews",
+      "askBoatman",
       "replyHome",
       "keepHome",
     ].includes(a) &&
@@ -307,8 +312,16 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     return;
   }
   if (a === "foreignNews") {
-    p.story.news = q.location as "estate" | "snow" | "frontier";
-    p.last = foreignLedgers[p.story.news].receipt;
+    const site = q.location as LedgerSite;
+    p.story.news.push(site);
+    p.last = foreignLedgers[site].receipt;
+    if (site !== 'snow' && hasFreightPapers(p.story.news))
+      p.last += ' 青篷七！药庄末页记着货损的那艘船，正是陶泊押的。';
+    return;
+  }
+  if (a === "askBoatman") {
+    p.story.askedBoatman = true;
+    p.last = boatmanReply;
     return;
   }
   p.story.letter = a === "replyHome" ? "reply" : "keep";

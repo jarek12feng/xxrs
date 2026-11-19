@@ -1,3 +1,5 @@
+import { hasFreightPapers, type LedgerSite } from './foreign-ledger';
+
 export interface SecretPact {
   trial: "none" | "crossing" | "division" | "escape" | "stabilize" | "complete";
   hazard: { hp: number; progress: number; turn: number } | null;
@@ -7,7 +9,8 @@ export interface SecretPact {
   story: {
     identity: "none" | "accept" | "decline";
     scale: boolean;
-    news: "none" | "estate" | "snow" | "frontier";
+    news: LedgerSite[];
+    askedBoatman: boolean;
     letter: "none" | "reply" | "keep";
   };
 
@@ -28,7 +31,7 @@ export const freshSecretPact = (): SecretPact => ({
   site: "away",
   pursuit: "none",
   pursuitPrepared: false,
-  story: { identity: "none", scale: false, news: "none", letter: "none" },
+  story: { identity: "none", scale: false, news: [], askedBoatman: false, letter: "none" },
   stage: "none",
   preparation: "none",
   aggressor: "none",
@@ -77,7 +80,7 @@ export function validSecretPact(
   )
     return false;
   if (!legacy && (!validPactRevision(p) || (p.hazard && duel))) return false;
-  if (!legacy && realm < 1 && (p.site !== "away" || p.story.identity !== "none" || p.story.scale || p.story.news !== "none" || p.story.letter !== "none")) return false;
+  if (!legacy && realm < 1 && (p.site !== "away" || p.story.identity !== "none" || p.story.scale || p.story.news.length > 0 || p.story.letter !== "none")) return false;
   if (p.stage !== "none" && realm < 1) return false;
   const entered = ["inside", "betrayed", "resolved"].includes(p.stage);
   if (
@@ -161,7 +164,11 @@ function validPactRevision(p: SecretPact) {
     !p.story ||
     !["none", "accept", "decline"].includes(p.story.identity) ||
     typeof p.story.scale !== "boolean" ||
-    !["none", "estate", "snow", "frontier"].includes(p.story.news) ||
+    !Array.isArray(p.story.news) ||
+    !p.story.news.every(site => ["estate", "snow", "frontier"].includes(site)) ||
+    new Set(p.story.news).size !== p.story.news.length ||
+    typeof p.story.askedBoatman !== "boolean" ||
+    (p.story.askedBoatman && !hasFreightPapers(p.story.news)) ||
     !["none", "reply", "keep"].includes(p.story.letter)
   )
     return false;

@@ -5,7 +5,7 @@ import type { TravelDestination } from './routes';
 export function knowsInland(s: State, to: TravelDestination): boolean {
   const q=s.foundationJourney, p=s.secretPact;
   if(s.wayfaring.trip && (s.wayfaring.trip.from===to || s.wayfaring.trip.to===to)) return true;
-  if(to==='pact') return p.stage!=='none'||p.trial!=='none'||p.site==='zhaoxuan'||p.story.news!=='none'||(['salamander','deer','frontier'] as const).some(k=>q.won.includes(k));
+  if(to==='pact') return p.stage!=='none'||p.trial!=='none'||p.site==='zhaoxuan'||p.story.news.length>0||(['salamander','deer','frontier'] as const).some(k=>q.won.includes(k));
   if(to==='stele') return p.pursuit==='notified'||p.pursuit==='closed'||p.site==='brokenStele';
   if(s.realm<1) return false;
   if(to==='home'||to==='ferry') return true;

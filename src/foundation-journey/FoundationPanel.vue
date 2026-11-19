@@ -42,6 +42,8 @@ import { heroArt, sceneSpeakerArt } from "../presentation/art";
 import { computed, ref, watch, nextTick } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { pactView } from "../secret-pact/view";
+import { boatmanSpeech, boatmanNote, hasFreightPapers } from '../secret-pact/foreign-ledger';
+import { pactQuote } from '../secret-pact/rules';
 import { foundationStoryObjects } from "./local-story";
 import { foundationActionObject } from "./scene-objects";
 import CombatFeedbackView from "./CombatFeedback.vue";
@@ -193,6 +195,15 @@ watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyRe
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
 const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
+const boatmanPresent = computed(() => props.mode === 'journey' && !q.value.duel &&
+  q.value.location === 'frontier' && props.game.secretPact.site === 'away' && hasFreightPapers(props.game.secretPact.story.news));
+const boatmanSelected = computed(() => boatmanPresent.value &&
+  active.value === (presentation.value.speaker === '陶泊' ? 'encounter' : 'freight-boatman'));
+const boatmanSpeaking = ref(false);
+watch(active, () => { boatmanSpeaking.value = false; });
+watch(() => props.game.secretPact.story.askedBoatman, asked => {
+  boatmanSpeaking.value = asked && boatmanSelected.value;
+});
 const hotspots = computed(() => [
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
@@ -203,7 +214,7 @@ const hotspots = computed(() => [
   {
     id: "encounter",
     kind: props.mode !== 'board' && presentation.value.speaker ? "person" as const : undefined,
-    speech: props.mode !== 'board' ? presentation.value.speech : undefined,
+    speech: boatmanSpeaking.value && presentation.value.speaker === '陶泊' ? boatmanSpeech : props.mode !== 'board' ? presentation.value.speech : undefined,
     speaker: presentation.value.speaker,
     actor: props.mode !== 'board' && !['苏婉宁','青嶂勘路人'].includes(presentation.value.speaker ?? '') ? presentation.value.portrait : undefined,
     foot: {x:foundationSpeakerFoot.x,y:foundationSpeakerFoot.y},
@@ -231,6 +242,11 @@ const hotspots = computed(() => [
   ...(props.mode === "journey" && pact.value.visible
     ? [{ id: "pact", label: "照玄之约", x: 82, y: 67 }]
     : []),
+  ...(boatmanPresent.value && presentation.value.speaker !== '陶泊' ? [{
+    id:'freight-boatman', label:'陶泊', kind:'person' as const, speaker:'陶泊',
+    speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
+    x:23, y:57, foot:{x:23,y:88}, actor:sceneSpeakerArt['陶泊'],
+  }] : []),
   ...storyObjects.value,
   ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:36}] : []),
   ...(props.mode === "journey" && spiritSite(props.game) === "well" ? [{id:"spirit",label:props.game.spirit.manual==='learned'?"回声石壁 · 分念诀已通":"沉井回声 · 炼神残篇",x:62,y:42}] : []),
@@ -352,6 +368,11 @@ function act(action: JourneyAction) {
       />
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
       <QiPeoplePanel v-if="oldFriends && active==='old-friends' && !q.duel" :game="game" :busy="busy" inline-tools @act="emit('act',$event)" />
+      <section v-if="boatmanSelected" aria-label="回船货损">
+        <p v-if="game.secretPact.story.askedBoatman" role="status">{{ boatmanNote }}</p>
+        <button v-else :disabled="busy || !!pactQuote(game, 'askBoatman').error"
+          @click="emit('act', { type:'secretPact', action:'askBoatman' })">问陶泊：“青篷七那趟回船，怎么报了损？”</button>
+      </section>
       <section v-if="storyObject && !q.duel" :aria-label="storyObject.label">
         <p v-if="storyReceipt" role="status">{{ storyReceipt }}</p>
         <p v-else>{{ storyObject.body }}</p>
