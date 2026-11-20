@@ -45,7 +45,8 @@ watch(()=>thunderMoment(props.game), (after,before)=>{
   const delay = before.kind === 'tribulation' && after.serial !== before.serial ? [{value:null,durationMs:1300}] : [];
   playback.play([...delay,...frames(sequence)]);
   settled.value=playback.reduced.value || playback.hidden.value;
-  if(delay.length && growth.value.length && !playback.reduced.value && !playback.hidden.value)playSound('strike');
+  const last = props.game.nascentSoul.thunder.last;
+  if(delay.length && growth.value.length && last && !playback.reduced.value && !playback.hidden.value)playSound(last.move);
   if(playback.reduced.value && !playback.hidden.value && growth.value.length)playSound('minor-settle');
   if (!playback.reduced.value && !playback.hidden.value) emit('performing',true);
 });

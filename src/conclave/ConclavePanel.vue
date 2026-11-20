@@ -292,7 +292,7 @@ watch(stageKey, () => {
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
     "
-    class="conclave"
+    class="conclave" :class="{ 'deep-vault-duel': combat?.array }"
     aria-label="诸宗会与凝婴机缘"
     :stage-key="stageKey"
     :image="
@@ -676,6 +676,10 @@ button:focus-visible {
   pointer-events: none;
   box-shadow: 0 4px 20px #0006;
 }
+/* The next tell can wait until the two fighters have finished the current exchange. */
+.conclave:has(:deep(.combat-field[data-phase]:not([data-phase="ready"]))) .battle-signal {
+  opacity: 0;
+}
 .battle-signal strong {
   font-size: 18px;
   color: #f2d18e;
@@ -719,5 +723,14 @@ button:focus-visible {
 .preparation-tradeoffs {
   border-left: 2px solid #bba36b;
   padding-left: 10px;
+}
+</style>
+
+<style scoped>
+@media (min-width:1100px) {
+  .deep-vault-duel :deep(.combat-field) {right:36%;}
+  .deep-vault-duel :deep(.combat-bar) {left:64%;right:2%;bottom:4%;max-height:65%;overflow-y:auto;}
+  .deep-vault-duel :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .deep-vault-duel .battle-signal {right:2%;top:4%;width:32%;max-width:none;box-sizing:border-box;}
 }
 </style>

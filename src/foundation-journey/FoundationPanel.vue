@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { expectedMove } from "./tactics";
+import { useFoundationBattleField } from "./battle-presentation";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
 import { foundationSetback } from "./setback-feedback";
@@ -10,6 +10,7 @@ import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
+import { retreatWindow } from "./sword-pursuit";
 import { foundationArts, foundationArtTell } from "./combat-arts";
 import SnowPracticeFeedback from "./SnowPracticeFeedback.vue";
 import SnowFieldNotes from "./SnowFieldNotes.vue";
@@ -68,6 +69,8 @@ import {
 } from "./progression";
 import { foundationBoard, journeyOptions, journeyPresentation } from "./view";
 import JourneyResult from "./JourneyResult.vue";
+import ZhouSparring from "./ZhouSparring.vue";
+import { canSparWithZhou } from "./zhou-sparring";
 import { chapterEnding } from "./aftermath";
 import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
@@ -118,17 +121,6 @@ const moveOptions = computed(() =>
     setup: foundationMoveSetup(props.game, move as keyof typeof moves),
   })),
 );
-const flowOpponent = computed(() => q.value.duel?.id === "rescue" || q.value.duel?.id === "steady");
-const battleSnapshot = computed(() => {
-  const duel = q.value.duel, challenge = foe.value;
-  if (!duel || !challenge) return null;
-  return {
-    id: duel.id, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-    enemyMax: duel.maxEnemy ?? challenge.hp, enemyName: challenge.foe,
-    enemyImage: flowOpponent.value || challenge.foe.endsWith("阵") ? undefined : challenge.image,
-    effect: duel.effect, tell: expectedMove(props.game),
-  };
-});
 const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
   m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
   m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
@@ -154,7 +146,15 @@ const scene = computed(() =>
     ? "/scenes/sect-arena.png"
     : props.game.secretPact.site === "zhaoxuan" ? "/art/secret-pact/zhaoxuan-chamber.webp" : props.game.secretPact.site === "brokenStele" ? "/art/world-story/foundation/broken-stele-inn.webp" : `/art/foundation-journey/${destinations[q.value.location].image}.webp`,
 );
+const field = useFoundationBattleField(() => props.game, () => props.combatFeedback,
+  () => q.value.duel?.id === "steady" ? challenges.steady.image :
+    props.mode === "board" || props.game.secretPact.site !== "away" ? scene.value : presentation.value.image);
+const fieldDuel = computed(() => field.game.value.foundationJourney.duel);
+const flowOpponent = computed(() => fieldDuel.value?.id === "rescue" || fieldDuel.value?.id === "steady");
 const active = ref("");
+const sparring = ref(false);
+const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
+watch([() => props.game, () => props.mode], () => { sparring.value = false; });
 const closure = computed(()=>props.mode==='journey'?sideClosure(props.game):undefined);
 const closureReceipt = ref<ActionReceipt|null>(null);
 watch(()=>props.game,(after,before)=>{
@@ -174,6 +174,7 @@ async function closeQuietVisit() { quietOpen.value = false; await nextTick(); qu
 const world = ref<InstanceType<typeof FoundationWorld>>();
 function selectObject(id: string) {
   if(props.busy || q.value.duel)return;
+  field.stop();
   if(id === "auction"){auctionOpen.value=true;return;}
   if(id === "cache"){cacheOpen.value=true;return;}
   if(id === "spirit"){spiritOpen.value=true;return;}
@@ -213,6 +214,9 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
   boatmanSpeaking.value = asked && boatmanSelected.value;
 });
 const hotspots = computed(() => [
+  ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
+    speaker:"周雁回", speech:"榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
+    actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actor:closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
@@ -284,13 +288,14 @@ function act(action: JourneyAction) {
   }
   if(action.kind==='travel'){openTravel(action.destination);return;}
   world.value?.cancelMovement();world.value?.skip();
+  field.submitted(action);
   emit("act", { type: "foundationJourney", action });
 }
 </script>
 <template>
   <section
     class="foundation-panel"
-    :class="{'field-battle':!!q.duel}"
+    :class="{'field-battle':!!q.duel || sparring}"
     :aria-label="
       mode === 'board'
         ? '听松筑基试剑榜'
@@ -299,7 +304,8 @@ function act(action: JourneyAction) {
           : '筑基行旅'
     "
   >
-    <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
+    <ZhouSparring class="side-duel" v-if="sparring && zhouAtBoard" :game="game" :busy="busy" @close="sparring=false"/>
+    <AuctionScene v-else-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="cacheOpen=false" />
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
     <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
@@ -307,31 +313,31 @@ function act(action: JourneyAction) {
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
     <button v-if="!mapOpen && game.wayfaring.trip" @click="openTravel(game.wayfaring.trip.to)">展开途中路图 · 继续剩余行程</button>
     <div v-show="!mapOpen">
-    <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !q.duel">
+    <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !fieldDuel">
       <button v-if="game.secretPact.site === 'away'" class="return-to-place" @click="active = ''">
         返回{{ destinations[q.location].name }}
       </button>
       <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
     <NarrativeStage compact-inspector
-      :class="{'side-duel': q.duel?.id === 'deer' || q.duel?.id === 'salamander' || q.duel?.id === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': q.duel?.id === 'steady'}"
+      :class="{'side-duel': fieldDuel?.id === 'rank2' || fieldDuel?.id === 'deer' || fieldDuel?.id === 'salamander' || fieldDuel?.id === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': fieldDuel?.id === 'steady'}"
       v-else
-      :image="q.duel?.id === 'steady' ? challenges.steady.image : mode === 'board' || game.secretPact.site !== 'away' ? scene : presentation.image"
+      :image="field.image.value"
       :title="
-        q.duel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || q.duel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
+        fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
-      :goal="active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : foundationGoal(game)"
-      :hotspots="q.duel ? [] : hotspots"
+      :goal="fieldDuel ? '' : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : foundationGoal(game)"
+      :hotspots="fieldDuel ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
       @select="selectObject"
       @close="closeObject"
     >
       <template #world>
-        <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
-        <CombatField :snapshot="battleSnapshot" :resting-pose="q.duel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
-        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
+        <FoundationWorld ref="world" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <CombatField :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
+        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>
@@ -355,8 +361,12 @@ function act(action: JourneyAction) {
           >{{ cultivationStage(game) }} ·
           {{ q.duel ? "交锋中" : destinations[q.location].name }}</span
         >
-        <template v-if="mode === 'board' && !q.duel && q.board.wins.length">
-          <small class="board-settlement" role="status"
+        <small v-if="!q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
+          {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
+          伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
+        </small>
+        <template v-if="mode === 'board' && !q.duel && q.board.last">
+          <small v-if="q.board.wins.length" class="board-settlement" role="status"
             >已获胜 {{ q.board.wins.length }} 场 · 首胜奖励已入袋</small
           >
           <small v-if="boardReward" class="board-settlement">{{
@@ -485,6 +495,10 @@ function act(action: JourneyAction) {
         </p>
       </article>
 
+      <template v-else-if="zhouAtBoard && active === 'zhou-practice'">
+        <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
+        <button :disabled="busy" @click="sparring=true">与周雁回复练</button>
+      </template>
       <template v-else-if="mode === 'board' && active === 'encounter'">
         <p>
           筑基修行 {{ q.cultivation }}/600 ·
@@ -938,6 +952,7 @@ function act(action: JourneyAction) {
   .side-duel :deep(.combat-commands:has(> button:nth-child(3):last-child)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .side-duel :deep(.combat-skip) { left:84%; }
   .side-duel :deep(.combat-field) { right: 45%; --combat-reach: 34px; }
   .side-duel :deep(.combat-player), .side-duel :deep(.combat-enemy) {
     bottom: 13%; height: 43%; width: 37%;

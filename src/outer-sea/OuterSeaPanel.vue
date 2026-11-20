@@ -18,7 +18,7 @@ import AuctionDestination from '../auction/AuctionDestination.vue';
 const auctionOpen=ref(false);
 
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
-const artifactOpen=ref(false);
+
 import SpiritScene from "../spirit/SpiritScene.vue";
 import { spiritSite } from "../spirit/rules";
 const spiritOpen=ref(false);
@@ -46,6 +46,7 @@ import {
 } from "./rules";
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
+const artifactOpen = ref(!!props.game.itemGrowth.golden.duel && props.game.lizhao.location === "away");
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));

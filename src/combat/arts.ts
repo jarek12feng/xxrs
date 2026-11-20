@@ -41,6 +41,7 @@ export interface ArtContext {
   herbs: number;
   opponent: "human" | "beast" | "array";
   tell: Move;
+  swordPursuit?: "bait" | "short" | "intercept";
   terrain?: "wet" | "frost" | "plain";
 }
 export function knownCombatArts(c: ArtContext): CombatArt[] {
@@ -146,6 +147,22 @@ export function applyCombatArt(
       break;
     }
     case "swordRush": {
+      if (c.swordPursuit) {
+        if (c.swordPursuit === "intercept") {
+          damage = Math.floor(damage * 1.45);
+          incoming = 0;
+          note += "连剑截住退势。";
+        } else if (c.swordPursuit === "bait") {
+          damage = Math.floor(damage * .65);
+          incoming += 10;
+          note += "追进了对手的回身之势。";
+        } else {
+          incoming += 3;
+          note += "前剑赶到，后剑差了半寸。";
+        }
+        if (c.support === "guard") incoming -= 3;
+        break;
+      }
       const blocked =
         c.opponent === "array" &&
         c.tell !== "strike" &&
@@ -237,6 +254,7 @@ export function applyCombatArt(
       break;
   }
   return {
+    interruptsCounter: id === "swordRush" && c.swordPursuit === "intercept",
     damage: Math.max(1, damage),
     incoming: Math.max(0, incoming),
     herbs,

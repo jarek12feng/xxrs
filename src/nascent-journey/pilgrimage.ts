@@ -1,3 +1,4 @@
+import type { Expedition } from "../expedition/rules";
 import { landingRecord } from "./lock-convoy";
 import type { JourneyPlace, NascentJourney } from "./state";
 import { canReachEstate } from "./fullworks-state";
@@ -22,7 +23,7 @@ const copy = {
   receivePublicBoat:["在侧堤等第二班船","听见上游的钟声，堤脚已有挑担人等船。此番掌舵与接缆都由船工自己来。"],
   lendStarAnchor:["把备用星锚留给后来人","新来的测路人站在炉台边，手里只有自己抄的星图。把归锚交给她，让她独自过旧闸。"],
   seeTravelerReturn:["在旧闸候归程","旧闸背面的副标亮了一瞬。离开炉台的人正在辨别自己的来路。"],
-  sweepSnowPass:["一剑分开满关风雪","上下两道药车停在雪脊两边。越过旧关石，一剑开出能让整队车同时行过的雪廊。"],
+  sweepSnowPass:["一剑分开满关风雪","近车停在旧关石边，山腰和关门下也各有一盏车灯。越过关石，剑锋便能照见两条山道。"],
 } satisfies Record<PilgrimageMove,[string,string]>;
 
 const unityScenes = {
@@ -35,6 +36,20 @@ const inscriptions = {
   locks:"你把上下游两支水尺拓到一块青石上。船工用掌心比过两道线，在旁边刻下一只小船：等头舟过尾水，再放后舟。第一班药船系在碑下等潮。",
   beacon:"你把归锚的错刻拓进炉台的碑阴，留下半面空石。一个素未谋面的测路人读了两遍，在空石边刻下她自己的去向。",
 };
+
+const firstEscortMemory = {
+  guarded: "当年守车尾，你就是在这样的篓绳旁架住了刀。",
+  pursued: "当年你踏进车辙，两剑挑开刀背，篓绳连晃都没晃。",
+  scattered: "当年你掩住郁青，半篓药沿着这样的车辙撒了一路。",
+  stopped: "当年那人倒在车辙旁，伸出的手还差一步才够得着药篓。",
+};
+
+export function snowPassTracks(escort: Expedition): string {
+  const memory = escort.cleared > 0 && escort.cargo && escort.cargo !== "tied"
+    ? firstEscortMemory[escort.cargo] : "";
+  return "关石背风的一面还留着旧绳磨出的槽。" + memory +
+    "两行新车辙从石旁分开，一行下山，一行拐过远处的雪脊。";
+}
 
 export function pilgrimageError(j:NascentJourney, kind:PilgrimageMove) {
   const plan = j.works.plan, p = j.pilgrimage;
@@ -88,7 +103,7 @@ export function resolvePilgrimage(j:NascentJourney, kind:PilgrimageMove):string 
       return "过了错位星图最暗的那一段，测路人从副标一侧重新现身。她把亲手绘的归图留在闸边石龛，转身去接下一名问路的人。";
     case "sweepSnowPass":
       p.pass=true;
-      return "你立在青嶂旧界石上，随手一剑，整面雪墙由中分开。两列药车从雪廊里错身而过，远处押车人只来得及冲山上抱了一下拳。";
+      return "你越过旧关石，凌空一剑。雪浪一路分到远山。近车先从你脚下过，待你收剑，最远那盏药灯也穿过了关门。";
     default: throw new Error("此事须在巡游现场结算。");
   }
 }
@@ -105,7 +120,7 @@ export function pilgrimageView(j:NascentJourney) {
   let description = "";
   if (j.growth.cultivation === 2400 && plan !== "none") {
     if (!p.monument) description = "全域之力收回体内，承压的河山依然安稳。收念处的石基空着，可以亲手立碑。";
-    else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "青嶂的雪墙又合了。这次山隘里有两列车，不再只有一盏药灯。";
+    else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "横雪堆到近车的轮毂。越过关石望去，山腰和关门下也亮着药车的灯。";
     else if (plan === "lamp" && j.location === "orchard") description = p.first ? "两道木板轮流开落。老树下的细水沿沟走，挑水的空桶已挪去装梨。" : "梨根边的分水槽有了第二块木板。园里的人也开始自己轮班。";
     else if (plan === "lamp" && j.location === "estate") description = p.second ? "上田收口，末畦来水。药农轮流开板，药畦青到了坡脚。" : "原本总是先干的末畦，还有人守着一小块木板等水。";
     else if (plan === "locks" && j.location === "ferry") description = p.first ? "当值船工带着水尺，下一班船在岸边装药。" : "船工守在新刻的公用潮尺前，等头班晨潮。";

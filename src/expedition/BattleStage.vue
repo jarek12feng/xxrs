@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import { computed, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { opponentFlip } from "../scene2d/combat/facing";
 import { usePageVisible } from "../presentation/usePageVisible";
 const pageVisible = usePageVisible();
@@ -14,6 +14,7 @@ const props = defineProps<{
   playerMax?: number;
   enemyMax?: number;
   telegraph?: string;
+  arrival?: "win" | "loss" | "withdraw";
 }>();
 const playback=useActorPlayback<Expedition['effect']>();
 watch(()=>({attempts:props.quest.attempts,cleared:props.quest.cleared,turn:props.quest.duel?.turn,effect:props.quest.effect}),(next,before)=>{
@@ -22,7 +23,13 @@ watch(()=>({attempts:props.quest.attempts,cleared:props.quest.cleared,turn:props
  const conclusion=before.turn!==undefined && next.turn===undefined && ['win','loss'].includes(next.effect);
  if(exchange||conclusion)playback.play([{value:next.effect,durationMs:1000}]);
 });
-const pose=computed(()=>heroBattlePose(playback.frame.value ?? 'none'));
+// The live field is teleported out at settlement. Only an observed transition
+// passed by its owner may start the conclusion in this newly mounted stage.
+onMounted(() => {
+  if (props.arrival === "win" || props.arrival === "loss")
+    playback.play([{ value: props.arrival, durationMs: 1000 }]);
+});
+const pose=computed(()=>heroBattlePose(playback.frame.value ?? props.arrival ?? 'none'));
 const hero = computed(() =>
   characterArt(
     heroArt(props.gender, props.realm),
@@ -32,7 +39,7 @@ const hero = computed(() =>
 const enemy = computed(() =>
   characterArt(
     props.foe === "蚀阵傀儡" ? "golem" : "raider",
-    ["strike", "win"].includes(playback.frame.value ?? "none")
+    ["strike", "win"].includes(playback.frame.value ?? props.arrival ?? "none")
       ? "hurt"
       : playback.frame.value === "hurt" || props.telegraph === "guard"
         ? "attack"
@@ -47,8 +54,9 @@ const enemy = computed(() =>
     :key="playback.frame.value ? `${quest.attempts}-${quest.cleared}-${quest.duel?.turn}` : 'rest'"
     :data-foe="foe === '蚀阵傀儡' ? 'golem' : 'raider'"
     :data-tell="telegraph"
+    :data-arrival="arrival"
     role="group"
-    :aria-label="`与${foe}交锋`"
+    :aria-label="arrival ? `${foe} · 战后收势` : `与${foe}交锋`"
   >
     <div v-if="quest.duel" class="meters">
       <label
@@ -131,9 +139,9 @@ const enemy = computed(() =>
         quest.duel
           ? `你的气势 ${quest.duel.hp} · ${foe} ${quest.duel.enemy}`
           : quest.effect === "win"
-            ? "关卡完成"
+            ? `${foe}退下，关卡完成`
             : quest.effect === "loss"
-              ? "退回安全处"
+              ? arrival === "withdraw" ? "主动收势，撤回行营" : arrival === "loss" ? "交锋失利，退回行营" : "退回安全处"
               : "观察来势，准备应对"
       }}
     </p>
@@ -231,7 +239,7 @@ p {
   animation: hit 0.65s;
 }
 .hurt .enemy {
-  animation: lunge 0.6s reverse;
+  animation: enemy-lunge 0.6s ease-out;
 }
 .win .enemy {
   animation: vanish 1s forwards;
@@ -239,6 +247,9 @@ p {
 .loss .hero {
   animation: vanish 1s forwards;
 }
+[data-arrival="loss"] .hero { opacity:.72; }
+[data-arrival="win"] .enemy { opacity:.62; }
+@keyframes enemy-lunge {50% {translate:-35px 0;}}
 @keyframes lunge {
   50% {
     translate: 35px 0;

@@ -7,7 +7,7 @@ import {useActorPlayback} from "../presentation/actor-action/use-actor-playback"
 import {foundationSpeakerFoot} from "../scene2d/actor-anchors";
 import { computed, ref, watch } from 'vue';
 import type { State } from '../world';
-import { challenges } from './content';
+import { challenges, formationOpponent } from './content';
 import WalkingActor from '../scene2d/WalkingActor.vue';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
 import { foundationArrivalPoint } from './scene-approach';
@@ -31,7 +31,7 @@ const sequence=computed(()=>playback.frame.value?.kind);
 const index=computed(()=>playback.frame.value?.index ?? 0);
 const frame=computed(()=>sequence.value ? foundationPerformanceFrames[sequence.value][index.value] : undefined);
 const pulseContact = computed(() => sequence.value === 'estatePulse' && index.value > 0 && props.game.social.gender === 'male');
-const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && ['estate','snow','application','culmination'].includes(id) ? challenges[id].foe : '';});
+const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && formationOpponent(id) ? challenges[id].foe : '';});
 const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
 const companionFoot = computed(() => {

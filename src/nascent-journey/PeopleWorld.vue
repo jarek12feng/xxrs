@@ -3,7 +3,7 @@ import { luAtPost, yuKeepsRuler } from "./people-history";
 import { computed } from "vue";
 import type { State } from "../world";
 import { peopleError, queRemaining } from "./old-acquaintances";
-const props = defineProps<{ game: State }>();
+const props = defineProps<{ game: State; openingPass?: boolean }>();
 const j = computed(() => props.game.nascentJourney);
 const que = computed(
   () =>
@@ -42,18 +42,16 @@ const que = computed(
     v-if="
       j.location === 'pass' &&
       j.ending.outcome === 'stay' &&
-      j.pilgrimage.pass &&
+      j.pilgrimage.pass && !openingPass &&
       j.people?.challenge !== 'won'
     "
     class="field-guest young"
-    :key="j.people?.duel?.turn"
-    :class="{ lunge: j.people?.duel }"
     src="/art/hero-male/foundation-guard.webp"
     alt="上山请教剑法的后辈横剑守灯"
   />
   <i
     v-if="
-      j.location === 'pass' && j.ending.outcome === 'stay' && j.pilgrimage.pass
+      j.location === 'pass' && j.ending.outcome === 'stay' && j.pilgrimage.pass && !openingPass
     "
     class="watch-light"
     aria-label="后辈身后点着的值夜灯"
@@ -121,18 +119,5 @@ const que = computed(
   top: 73%;
   width: 3%;
   filter: drop-shadow(1px 2px 2px #29251f);
-}
-.lunge {
-  animation: exchange 0.45s ease-out;
-}
-@keyframes exchange {
-  50% {
-    transform: translateX(-8%) rotate(-4deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lunge {
-    animation: none;
-  }
 }
 </style>

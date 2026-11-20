@@ -106,6 +106,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
   ],
   pass: [
     point("ridge-ford","山脚漫水旧桥",53,67,50,83,["learnBackwater"]),
+    point("pass-stone","青嶂旧关石",11,60,17,78,[]),
     point("snow-ridge","照雪山脊",58,38,49,80,["sweepSnowPass"]),
     point("cart", "雪中药车", 35, 64, 28, 79, ["shelterCart"]),
     point("wind", "山隘横风", 65, 50, 52, 77, ["partWind"]),

@@ -21,3 +21,7 @@ it('keeps reviewed court opponents facing inward without reversing the already l
 it.each(['raider','raider-attack','raider-hurt'])('护送山口的%s朝向左侧主角', pose=>{
   expect(opponentFlip(`/art/characters/${pose}.webp`)).toBe(-1);
 });
+
+it.each(['gongyan','peizhufeng'])('擂台上的%s面对玩家', name=>{
+  expect(opponentFlip(`/art/characters/${name}.webp`)).toBe(-1);
+});

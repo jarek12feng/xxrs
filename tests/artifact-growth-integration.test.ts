@@ -1,3 +1,4 @@
+import { actionReceipt } from "../src/action-feedback";
 import { combatValidationState } from "../src/combat";
 import { prepareRealmAction } from "../tools/realm-preparation";
 import { expect, it } from "vitest";
@@ -40,6 +41,14 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
     p.send({ type: "treasure", action: { kind: "withdraw", item } });
   p.send({ type: "treasure", action: { kind: "deploy", item: "tideBlade" } });
   act({ kind: "prove" });
+  // One final blow can defeat the statue without satisfying the proof.
+  const nearEnd = structuredClone(p.state);
+  nearEnd.itemGrowth.golden.duel!.enemy = 1;
+  const strike = { type:"artifactGrowth", action:{kind:"move",move:"strike"} } as const;
+  const unproven = dispatch(nearEnd, { ...strike, id:"unproven-finish" });
+  expect(unproven.itemGrowth.golden.duel).toBeNull();
+  expect(unproven.itemGrowth.golden.proven).toBe(false);
+  expect(actionReceipt(nearEnd,unproven,strike)).toMatchObject({ title:expect.stringContaining("破罡未成"),tone:"neutral" });
   act({ kind: "move", move: "guard" });
   const preview = artifactExchange(p.state, "strike")!;
   expect(preview.breaking).toBe(true);

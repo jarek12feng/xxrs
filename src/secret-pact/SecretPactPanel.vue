@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { actorAppearance, heroArt } from "../presentation/art";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
+import { actorAppearance, heroArt, type Pose } from "../presentation/art";
 import { opponentFlip } from "../scene2d/combat/facing";
 import TravelMap from "../wayfaring/TravelMap.vue";
 import { pactDestinationError } from "./revision";
@@ -10,6 +11,7 @@ import { destinations } from "../foundation-journey/content";
 import { buyMaterialError, materialPrice } from "../economy/realm";
 import { pactPackingCount } from "./values";
 import { entranceCurrent } from "./entrance-current";
+import type { PactAction } from "./rules";
 import { pactView } from "./view";
 import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -41,7 +43,29 @@ watch(
 );
 const inside = computed(() => props.game.secretPact.site === "zhaoxuan");
 const atInn = computed(() => props.game.secretPact.site === "brokenStele");
-const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), props.game.secretPact.hazard ? "guard" : "idle", 1));
+let flowAction: PactAction | undefined;
+function act(action: PactAction) {
+  flowAction = action;
+  emit("act", {type:"secretPact", action});
+}
+const exchange = useActorPlayback<{pose: Pose; pushed: boolean}>();
+const flowResult = ref("");
+watch(() => props.game.secretPact, (now, before) => {
+  const action = flowAction;
+  flowAction = undefined;
+  exchange.stop();
+  flowResult.value = "";
+  if (!before.hazard || now.site !== before.site || now.last === before.last) return;
+  if (!now.hazard) flowResult.value = now.last;
+  if (now.site !== "brokenStele") return;
+  // A released sword closes the bout without a final strike.
+  if (action !== "guardFlow" && action !== "readFlow" && action !== "breakFlow") return;
+  const pushed = now.settled || !!now.hazard && now.hazard.progress > before.hazard.progress;
+  const pose = pushed ? (before.hazard.progress === 2 ? "attack" : "guard") : "hurt";
+  exchange.play([{value:{pose,pushed},durationMs:450}]);
+});
+const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm),
+  exchange.frame.value?.pose ?? (props.game.secretPact.hazard ? "guard" : "idle"), 1));
 const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixes/duty-envoy.webp" : "/art/secret-pact/he-chong-combat.webp");
 const hotspots = computed(() => [
   { id: "terms", label: atInn.value ? "院中旧约" : inside.value ? "封简石台" : "照玄来信", x: 47, y: 50 },
@@ -81,7 +105,7 @@ const shownActions = computed(() =>
               destinations[game.foundationJourney.location].image +
               '.webp'
       "
-      :class="{crossing: current}"
+      :class="{crossing: current, 'yard-hit': exchange.frame.value?.pushed}"
       :activity-title="current ? '照玄阵门' : undefined"
       :title="
         game.secretPact.site === 'brokenStele'
@@ -102,7 +126,7 @@ const shownActions = computed(() =>
     >
       <template v-if="atInn" #world>
         <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
-        <img v-if="!game.secretPact.settled" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+        <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
       </template>
       <template v-else-if="current" #world>
         <div class="gate-flow" :data-move="current.expected" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
@@ -116,8 +140,8 @@ const shownActions = computed(() =>
       <template #status
         ><span>{{
           game.secretPact.manual ? "照玄护脉法已得" : view.relationship
-        }}</span
-        ></template
+        }}</span>
+        <small v-if="flowResult && !active" class="scene-recent" role="status">{{ flowResult }}</small></template
       >
       <template v-if="active === 'terms'">
         <div class="companions" v-if="game.secretPact.stage !== 'resolved' && !current">
@@ -215,7 +239,7 @@ const shownActions = computed(() =>
           v-for="option in shownActions"
           :key="option.action"
           :disabled="busy || !option.available"
-          @click="emit('act', { type: 'secretPact', action: option.action })"
+          @click="act(option.action)"
         >
           {{ option.label }}<small>{{ option.detail }}</small
           ><small v-if="option.error">{{ option.action === 'yield' && packingCount ? '须先腾出灵石的位置，再收补偿。' : option.error }}</small>
@@ -246,7 +270,9 @@ const shownActions = computed(() =>
 <style scoped>
 .yard-actor { position:absolute; bottom:21%; height:39%; width:18%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 5px 3px #30271e66); }
 .yard-hero { left:7%; }
-.yard-opponent { left:27%; }
+.yard-opponent { left:27%; transition:translate 150ms ease-out; }
+.yard-hit .yard-opponent { translate:10% 0; }
+@media (prefers-reduced-motion:reduce) { .yard-opponent { transition:none; } }
 
 .chamber {
   width: 100%;

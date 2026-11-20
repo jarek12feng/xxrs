@@ -109,9 +109,10 @@ const options = computed(() => {
   }
   return projectInteractions(s, choices, goldenQuote);
 });
-const lastMove = ref<"guard" | "discern" | "strike">("guard");
+const finishing = ref(false);
+const lastMove = ref<"guard" | "discern" | "strike">();
 const send = (action: GoldenAction) => {
-  if (action.kind === "move") lastMove.value = action.move;
+  lastMove.value = action.kind === "move" ? action.move : undefined;
   emit(
     "act",
     action.kind === "break"
@@ -193,20 +194,20 @@ watch(hotspots, (objects) => {
     :image="
       gameScene === 'cloud'
         ? '/scenes/cloud-frontier.jpg'
-        : gameScene === 'garden'
+        : gameScene === 'garden' || finishing
           ? '/scenes/mist-herb-garden.jpg'
           : '/scenes/moon-terrace.png'
     "
     :title="
       game.realm === 2
         ? '金丹初成 · 云壁之外'
-        : gameScene === 'garden'
+        : gameScene === 'garden' || finishing
           ? '凝露药圃'
           : '听松行前居 · 凝丹筹备'
     "
-    :goal="g.duel ? '' : goal"
+    :goal="g.duel || finishing ? '' : goal"
     :hotspots="
-      game.realm === 2 && !g.duel
+      finishing ? [] : game.realm === 2 && !g.duel
         ? [
             ...hotspots,
             { id: 'golden-story', label: '问路与旧友来信', x: 82, y: 58 },
@@ -222,7 +223,7 @@ watch(hotspots, (objects) => {
     @close="selected = ''"
   >
     <template #world
-      ><CondensationWorld v-if="game.realm === 1" :game="game" :last-move="lastMove" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
+      ><CondensationWorld v-if="game.realm === 1" :game="game" :last-move="lastMove" @finishing="finishing = $event" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
     <template #status
       ><span v-if="game.realm === 1 && !g.duel"

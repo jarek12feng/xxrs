@@ -159,7 +159,7 @@ const requestedArt=ref<CombatArt>();
 const lastArt=ref<CombatArt>();
 watch(()=>n.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
 function combatMove(id:string){const a=selectedArt(qiNarrativeArts(props.game),id);if(a)act(`narrative:${a.move}`,a.id);else if(id in moves)act(`narrative:${id as Move}`);}
-const combat=computed(()=>n.value.duel ? {id:`qi-narrative-${n.value.location}`,turn:n.value.duel.turn,player:n.value.duel.hp,enemy:n.value.duel.enemy,enemyName:enemy.value.name,enemyImage:n.value.location==='branch'?'/art/characters/raider.webp':undefined,effect:n.value.duel.effect} : null);
+const combat=computed(()=>n.value.duel ? {id:`qi-narrative-${n.value.location}`,turn:n.value.duel.turn,player:n.value.duel.hp,enemy:n.value.duel.enemy,enemyName:enemy.value.name,tell:enemy.value.pattern[n.value.duel.turn%enemy.value.pattern.length],enemyImage:n.value.location==='branch'?'/art/characters/raider.webp':undefined,effect:n.value.duel.effect} : null);
 const combatOptions = computed(() =>
   [...Object.entries(moves).map(([id, label]) => {
     const p = qiNarrativePreview(props.game, id as Move);
@@ -201,6 +201,7 @@ watch(
 <template>
   <NarrativeStage
     class="cave-stage"
+    :data-place="n.location"
     :stage-key="`qi-narrative-${n.location}`"
     :image="place.image"
     :title="place.name"
@@ -225,7 +226,7 @@ watch(
       ></template
     >
     <template #world>
-      <CombatField :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+      <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
       <WalkingActor v-if="!n.duel"
         :character="heroArt(game.social.gender, game.realm)"
         :label="game.name"
@@ -239,7 +240,7 @@ watch(
         @ready="walkReady = $event"
       />
       <div
-        v-if="n.location === 'cave'"
+        v-if="n.location === 'cave' && !n.duel"
         class="cave-current"
         :class="{ settled: ['won', 'processed', 'applied'].includes(n.phase) }"
         aria-hidden="true"
@@ -261,7 +262,7 @@ watch(
               : "药性已调匀 · 待试用"
         }}
       </div>
-      <div v-if="n.location === 'branch'" class="rival-marker">
+      <div v-if="n.location === 'branch' && !n.duel" class="rival-marker">
         段厉 · {{ n.pursuit === "defeated" ? "弃刀退让" : "持刀截路"
         }}<small>炼气后期 · 只索额外札记</small>
       </div>
@@ -379,6 +380,16 @@ watch(
 }
 .skip {
   left: 36%;
+}
+/* Keep the array, its name, received hit and outgoing cast on the same target. */
+.cave-stage[data-place="cave"] :deep(.combat-enemy::before) {
+  content:""; position:absolute; left:8%; right:8%; top:23%; bottom:16%;
+  border:4px double #c0e6b9; border-radius:47% 31% 42% 35%;
+  background:repeating-radial-gradient(ellipse at center,#8ba89115 0 18%,#e0e8ae99 19%,transparent 21% 31%);
+  transform:rotate(-16deg); box-shadow:0 0 10px #bdd6bb99;
+}
+.cave-stage[data-place="cave"] :deep(.enemy-hit .combat-enemy::before) {
+  transform:rotate(-27deg) scale(.84); filter:brightness(1.22);
 }
 .cave-current {
   position: absolute;

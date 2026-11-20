@@ -22,6 +22,7 @@ export function endingScene(s:State) {
   if (e.outcome === "ascend") {
     if (!e.legacy.landed) return still(placeArt.gate,"天外第一阶",55,43);
     if (e.legacy.gift === "none") return still("/art/nascent-journey/spirit-landing.webp","云海系信石",78,72);
+    if (!e.legacy.witnessed) return still("/art/nascent-journey/spirit-landing.webp","目送归舟",75,51);
     if (e.legacy.pact === "map" && e.legacy.chart && atSuWater(s))
       return still("/art/world-story/golden/tide-dike-council.webp","归航台上的回信匣",69,68,`/art/nascent-journey/sky-gift-${e.legacy.gift}.webp`);
     return still(plan === "beacon" ? placeArt.gate : projectArt,"回到人间的信物",69,68,`/art/nascent-journey/sky-gift-${e.legacy.gift}.webp`);

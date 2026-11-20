@@ -1,0 +1,62 @@
+.stay-moment, .beat { position:absolute; inset:0; pointer-events:none; }
+.stay-moment { z-index:2; overflow:hidden; }
+.beat { opacity:0; }
+.closing { opacity:1; }
+.apprentice {
+  position:absolute; left:50%; bottom:17%; width:15%; height:29%;
+  object-fit:contain; object-position:center bottom; filter:drop-shadow(0 3px 3px #191e1d85);
+}
+.stay-moment[data-plan="beacon"] .apprentice { left:45%; bottom:34%; width:13%; height:23%; }
+.caption {
+  position:absolute; left:45%; bottom:10.5%; transform:translateX(-50%);
+  width:max-content; max-width:68%; margin:0; padding:.28em .95em; border-radius:2px;
+  color:#f6eedc; background:linear-gradient(90deg,transparent,#14211ee8 7% 93%,transparent);
+  text-align:center; font-size:clamp(13px,1.15vw,18px); line-height:1.6; text-shadow:0 1px 2px #111;
+}
+.furrow {
+  position:absolute; bottom:19%; left:58%; width:13%; height:.85%; transform:rotate(-10deg);
+  background:linear-gradient(90deg,transparent,#9fb2a6ba 20%,#c0cec1a8 67%,transparent); transform-origin:right;
+  clip-path:polygon(0 75%,26% 45%,42% 55%,74% 16%,100% 10%,75% 57%,42% 100%,26% 82%);
+}
+.water-board, .gauge {
+  position:absolute; left:67%; bottom:21%; width:.7%; height:9%; transform:rotate(9deg);
+  background:repeating-linear-gradient(to bottom,#8d7450 0 18%,#302c25 19% 22%);
+  box-shadow:1px 1px 2px #312c23aa;
+}
+.gauge { left:71%; bottom:29%; height:15%; transform:rotate(3deg); }
+.gauge b {
+  position:absolute; height:5%; width:270%; top:34%; left:-85%; border-radius:50%;
+  background:#d1dfcb; box-shadow:0 1px 2px #586d63;
+}
+.departing-skiff { position:absolute; top:49%; left:30%; width:13%; transform:scale(-.8,.8); }
+.wake {
+  position:absolute; top:59%; left:42%; width:12%; height:2.5%; border-bottom:2px solid #dbe3cebf;
+  opacity:.18; border-radius:50%; transform:rotate(-6deg);
+}
+.lantern {
+  position:absolute; width:.6%; aspect-ratio:1; border-radius:50%; background:#f7df90;
+  box-shadow:0 0 .3em .1em #d6c184b5;
+}
+.main-lamp { left:65%; top:47%; background:#4f4234; box-shadow:none; }
+.back-lamp { left:73%; top:38%; }
+@media (prefers-reduced-motion:no-preference) {
+  .playing .opening { animation:hold-first 2s linear both; }
+  .playing .waiting { animation:hold-second 2.5s 2s linear both; }
+  .playing .closing { animation:enter-last .35s 4.5s ease-out both; }
+  .playing .furrow { animation:irrigate 1.5s 2s ease-out both; }
+  .playing .departing-skiff { animation:depart 2s ease-out both; }
+  .playing .wake { animation:tail-wave 4.5s ease-out both; }
+  .playing .gauge b { animation:rise-one-mark 2.5s 2s ease-out both; }
+  .playing .main-lamp { animation:snuff .35s 2s ease-in both; }
+  .playing .back-lamp { animation:enter-last 1s 2.2s ease-out both; }
+}
+
+.scene-paused .stay-moment * { animation-play-state:paused !important; }
+@keyframes hold-first { 0%,92% {opacity:1} 100% {opacity:0} }
+@keyframes hold-second { 0%,100% {opacity:0} 8%,94% {opacity:1} }
+@keyframes enter-last { from {opacity:0} to {opacity:1} }
+@keyframes irrigate { from {transform:rotate(-10deg) scaleX(.04)} }
+@keyframes depart { from {left:50%;transform:scale(-1.05,1.05)} }
+@keyframes tail-wave { 0% {opacity:0;transform:scaleX(.1)} 38% {opacity:.9} }
+@keyframes rise-one-mark { from {top:54%} }
+@keyframes snuff { from {background:#ffe18f;box-shadow:0 0 .45em .3em #eebd61} }

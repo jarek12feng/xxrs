@@ -47,7 +47,7 @@ const queues: Partial<Record<PeopleMove, Witness>> = {
   readJiWatch: "watch",
   readWenCase: "case",
 };
-const moves: Partial<Record<PeopleMove, Move>> = {
+export const youngSwordMoves: Partial<Record<PeopleMove, Move>> = {
   answerYoungGuard: "guard",
   answerYoungStrike: "strike",
   answerYoungDiscern: "discern",
@@ -145,7 +145,7 @@ export function peopleError(s: State, k: PeopleMove): string {
   return p.duel ? "" : "此刻无人交手。";
 }
 export function peopleLock(j: NascentJourney, k: string) {
-  if (j.people?.duel && !Object.hasOwn(moves, k) && k !== "endYoungBout")
+  if (j.people?.duel && !Object.hasOwn(youngSwordMoves, k) && k !== "endYoungBout")
     return "两柄剑还交在一处，先走完这招或收剑作别。";
   if (
     j.people?.trail === "tracks" &&
@@ -191,9 +191,9 @@ const tells = [
   "他肩头压低，持剑的那只手却又往前送了半寸，要逼你退步。",
   "他正把木剑由右掌递往左掌，腕间空出一线。",
 ];
-export function sparringTell(j: NascentJourney) {
+export function sparringTell(j: NascentJourney, includeVitals = true) {
   const d = j.people?.duel;
-  return d ? tells[d.turn % 3]! + ` 你尚有 ${d.hp} 劲，对方 ${d.enemy}。` : "";
+  return d ? tells[d.turn % 3]! + (includeVitals ? ` 你尚有 ${d.hp} 劲，对方 ${d.enemy}。` : "") : "";
 }
 export function peopleCopy(s: State, k: PeopleMove): [string, string] {
   const j = s.nascentJourney,
@@ -352,7 +352,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       p.challenge = "yielded";
       return "你横剑示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
   }
-  const move = moves[k]!,
+  const move = youngSwordMoves[k]!,
     d = p.duel!;
   const exchange = tacticalPreview(s, {
     battle: d,

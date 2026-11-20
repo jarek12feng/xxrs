@@ -45,6 +45,7 @@ export function createCombatSequence<T>(options: {
   schedule: (ms: number, callback: () => void) => T;
   cancel: (timer: T) => void;
   reduced: () => boolean;
+  wideCast?: () => boolean;
   show: (beat: CombatBeat | null) => void;
 }) {
   let baseline = options.initial ? { ...options.initial } : null;
@@ -65,7 +66,8 @@ export function createCombatSequence<T>(options: {
       if (!changed) return;
       if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
-      const durations = [180, 240, 300, 220];
+      const wide = exchange.snapshot.player > 0 && exchange.snapshot.enemy > 0 && options.wideCast?.();
+      const durations = wide ? [260, 280, 520, 260] : [180, 240, 300, 220];
       player.play(phases.map((phase, index) => ({
         durationMs: durations[index]!, value: { ...exchange, phase },
       })));

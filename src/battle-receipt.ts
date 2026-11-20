@@ -46,6 +46,7 @@ export function mergeBattleReceipt(
   const title = delivery ? "药车抵达青嶂关" : combined.length <= TITLE_MAX ? combined : battle.title;
   return {
     ...receipt,
+    battle: true,
     ...(delivery ? { escortDelivery: delivery } : {}),
     title,
     tone: battle.tone,

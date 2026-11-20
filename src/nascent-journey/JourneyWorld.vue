@@ -14,7 +14,7 @@ import WorksWorld from "./WorksWorld.vue";
 import VoyageWorld from "./VoyageWorld.vue";
 
 const props = defineProps<{
-  game: State; nearForge: boolean; atQuay: boolean; position: Point; moving: boolean; frame: number; facing: number;
+  game: State; casting?: boolean; airborne?: boolean; nearForge: boolean; atQuay: boolean; position: Point; moving: boolean; frame: number; facing: number;
 }>();
 const visible = usePageVisible();
 const j = computed(() => props.game.nascentJourney);
@@ -31,6 +31,7 @@ const thread = computed(() => {
 });
 const spiritAway = computed(() => inForge.value && f.value.reading && !f.value.recalled);
 const pose = computed<Pose>(() => {
+  if (props.airborne) return "attack";
   if (spiritAway.value || (place.value === "pass" && j.value.pass.sheltered && !j.value.pass.cleared)) return "guard";
   if (place.value === "home" && props.game.outerSea.location === "ferry" && j.value.growth.cultivation >= 600
     && Math.abs(props.position.x - 40) < 1 && !props.moving) return "settle";
@@ -42,7 +43,7 @@ const lamps = [{ x: 9.8, y: 49.3 }, { x: 9.2, y: 32.5 }, { x: 14.7, y: 35.3 }, {
 <template>
   <div class="journey-world" :class="{ hidden: !visible }" :data-place="place" :data-near="nearForge" :data-quay="atQuay" :data-sheltered="j.pass.sheltered" :data-clear="j.pass.cleared">
     <VoyageWorld v-if="j.fullWorks.phase < 3 || !['ferry','trialBank'].includes(place)" :game="game" :at-quay="atQuay"/>
-    <PeopleWorld :game="game"/>
+    <PeopleWorld :game="game" :opening-pass="casting"/>
     <GateWorld :j="j" :at-quay="atQuay"/>
     <WorksWorld v-if="!j.fullWorks.installed" :j="j" :near-forge="nearForge" :at-quay="atQuay"/>
     <template v-if="place === 'ferry' && !atQuay">
@@ -67,20 +68,17 @@ const lamps = [{ x: 9.8, y: 49.3 }, { x: 9.2, y: 32.5 }, { x: 14.7, y: 35.3 }, {
       </template>
       <div v-if="inForge && f.recalled" class="return-mark" role="img" aria-label="返识阵的光已收回脚下"></div>
     </template>
-    <template v-else-if="place === 'pass'">
-      <div v-if="!j.pilgrimage.pass" class="pass-wind" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div v-if="j.pilgrimage.monument" class="returning-cart" :class="{through:j.pilgrimage.pass}">
-        <img src="/art/escort/cart.webp" alt="从雪关另一侧驶来的第二辆药车">
-      </div>
-      <div class="drug-cart" :class="{departed:j.pilgrimage.pass}">
+    <template v-else-if="place === 'pass' && !j.pilgrimage.monument">
+      <div class="pass-wind" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="drug-cart">
         <img src="/art/escort/cart.webp" alt="过青嶂的药车">
         <img class="load" src="/art/escort/parcels.webp" alt="">
         <i v-if="j.pass.sheltered && !j.pilgrimage.monument" aria-label="神念护住车灯"></i>
       </div>
     </template>
     <div v-else-if="place === 'home' && game.outerSea.location === 'ferry' && j.growth.cultivation >= 600" class="paired-lights" role="img" aria-label="静室两盏灯分处两侧，同时安稳"><i></i><i></i></div>
-    <CompletionWorld v-if="j.growth.cultivation>=1800" :j="j" :near-forge="nearForge" :at-quay="atQuay"/>
-    <WalkingActor class="journey-actor" :character="character" label="你" :position="position" :pose="pose" :facing="facing" :moving="moving" :frame="frame"/>
+    <CompletionWorld v-if="j.growth.cultivation>=1800" :j="j" :near-forge="nearForge" :at-quay="atQuay" :casting="casting"/>
+    <WalkingActor class="journey-actor" :class="{ airborne }" :character="character" label="你" :position="position" :pose="pose" :facing="facing" :moving="moving" :frame="frame"/>
   </div>
 </template>
 

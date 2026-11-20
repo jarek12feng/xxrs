@@ -140,7 +140,8 @@ export function previewAction({
   if (profile.pressure) {
     const pressure = profile.pressure;
     damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
-    incoming += pressure.incomingExtra;
+    if (!activeArt?.interruptsCounter)
+      incoming += pressure.incomingExtra;
     if (pressure.gap) note += pressure.description;
   }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;

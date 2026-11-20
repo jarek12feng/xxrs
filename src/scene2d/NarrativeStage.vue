@@ -285,6 +285,22 @@ onBeforeUnmount(() => {
   background-position: center;
   background-size: cover;
 }
+/* A heavy seal displaces the ground band of the actual location. Keep the
+   skyline, actors and commands in their own stationary layers. */
+@media (prefers-reduced-motion: no-preference) {
+  .narrative-world:has(.realm-cast[data-art="sealAnchor"][data-phase="impact"]) > .scene-landscape::after {
+    content:""; position:absolute; inset:0; background:inherit;
+    mask-image:linear-gradient(to bottom,transparent 40%,#000 67%);
+    transform-origin:68% 60%;
+    animation:seal-ground-settles 460ms ease-out both;
+  }
+  @keyframes seal-ground-settles {
+    0% {transform:scale(1.012);}
+    22% {transform:translateY(1.1%) scale(1.015,.985);}
+    51% {transform:translateY(-.65%) scale(1.01,1.014);}
+    100% {transform:none;}
+  }
+}
 .place-enter-active,
 .place-leave-active {
   transition: opacity 350ms ease;

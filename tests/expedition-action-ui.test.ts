@@ -21,3 +21,35 @@ it('旧战报只呈现状态，新一招及终局才播放，Esc不修改战果'
   expect(host.textContent).toContain('关卡完成');
  }finally{app.unmount();vi.useRealTimers();}
 });
+
+it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打开旧战报不重播',async()=>{
+ const { default: ExpeditionPanel } = await import('../src/expedition/ExpeditionPanel.vue');
+ const { expeditionSession } = await import('../tools/expedition-simulation');
+ const {dispatch,validState} = await import('../src/core');
+ const route=expeditionSession();
+ route.prepare();
+ route.send({type:'expedition',action:'accept'});
+ route.send({type:'expedition',action:'enter'});
+ route.fight();
+ route.send({type:'expedition',action:'studyArray'});
+ route.send({type:'expedition',action:'enter'});
+ const before=structuredClone(route.state);
+ before.expedition.duel!.hp=1;
+ const after=dispatch(before,{type:'expedition',action:'strike',id:'terminal-stage'});
+ expect(validState(after)).toBe(true);
+ expect(after.expedition.effect).toBe('loss');
+ const game=shallowRef(before);
+ const host=document.createElement('div');
+ document.body.append(host);
+ const mount=()=>createApp({render:()=>h(ExpeditionPanel,{game:game.value,busy:false})});
+ let app=mount();app.mount(host);
+ try{
+   expect(document.querySelector('.combat-field')).not.toBeNull();
+   game.value=after;await nextTick();
+   const end=host.querySelector('[data-arrival="loss"]');
+   expect(end?.getAttribute('data-foe')).toBe('golem');
+   expect(end?.textContent).toContain('交锋失利');
+   app.unmount();app=mount();app.mount(host);
+   expect(host.querySelector('[data-arrival="loss"]')).toBeNull();
+ }finally{app.unmount();host.remove();}
+});

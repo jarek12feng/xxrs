@@ -10,6 +10,7 @@ import {
 import { combatTools, getEquipment } from "../equipment";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
+import { retreatWindow, swordPursuit } from "./sword-pursuit";
 import { expectedMove } from "./tactics";
 
 export function foundationArtContext(s: State): ArtContext | null {
@@ -20,6 +21,7 @@ export function foundationArtContext(s: State): ArtContext | null {
     support: s.journey.support,
     tools: combatTools(s),
     previous: d.effect,
+    swordPursuit: swordPursuit(s),
     herbs: s.herbs,
     opponent:
       d.id.startsWith("rank") || d.id === "pactRival"
@@ -85,7 +87,7 @@ export function foundationArts(s: State) {
         return {
           id,
           ...combatArts[id],
-          hint: `${sources.join(" / ")} · ${combatArtHint(id,c.previous)}`,
+          hint: `${sources.join(" / ")} · ${id === "swordRush" && c.swordPursuit ? "可凭通达剑经或出战灵剑接住第二剑；追得太深也会露出空门" : combatArtHint(id,c.previous)}`,
           error: combatArtError(c, id),
         };
       })
@@ -93,7 +95,7 @@ export function foundationArts(s: State) {
 }
 export function foundationArtTell(s: State) {
   const c = foundationArtContext(s);
-  if (!c) return "";
+  if (!c || retreatWindow(s)) return "";
   const terrain =
     c.terrain === "wet"
       ? "水汽浸透泥地，草根间有水光。"

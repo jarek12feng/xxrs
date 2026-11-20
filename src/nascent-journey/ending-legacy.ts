@@ -124,7 +124,7 @@ export function validLegacy(j:NascentJourney, world?:State) {
     (l.gift === "none" || l.landed && provenGift(j,l.gift));
 }
 
-function weakestGate(j:NascentJourney) {
+export function weakestGate(j:NascentJourney) {
   const rounds = j.ending.rounds;
   if ((j.ending.snapshot?.tideWindow || j.ending.snapshot?.projectAnchor) && rounds[2]?.operation===0) return 2;
   return rounds.reduce((best,r,i) => r.score < rounds[best].score ? i : best,0);

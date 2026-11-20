@@ -213,33 +213,8 @@ function start(s: State, mode: StarFight["mode"]): StarFight {
     spirit: freshSpirit(),
   };
 }
-export function resolveStar(s: State, a: StarAction) {
-  const j = s.nascentJourney,
-    r = (j.starRecovery ??= { core: false, side: false });
-  if (a.kind === "sparStar" || a.kind === "enterStar") {
-    r.fight = start(s, a.kind === "sparStar" ? "spar" : "recovery");
-    return a.kind === "sparStar"
-      ? "石卫立起，没有阵眼牵扯。隔着桥栏，可随时叫停。"
-      : "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
-  }
-  const f = r.fight!;
-  if (a.kind === "leaveStar") {
-    if (f.mode === "recovery" && f.step >= 6) {
-      r.core = true;
-      delete r.fight;
-      s.injury = Math.min(6, s.injury + 1);
-      return "你舍侧盘急撤。主盘随归索落到桥头，最后一段反冲伤了经脉，伤势加一。";
-    }
-    delete r.fight;
-    return "你收起归索，退回桥头。已经系上归索的当代盘由绳带回，没系牢的侧盘留在墟中。";
-  }
-  if (a.kind === "starSide") {
-    f.carried = true;
-    f.stability -= 32;
-    f.turn++;
-    f.spirit = spiritExchange(f.spirit, "rest", "discern", false).pool;
-    return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
-  }
+/** Quote the same strike for resolution and for a sparring bout whose fight is cleared at settlement. */
+export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" | "order" | "target">) {
   const move = a.move!,
     order = a.order ?? "rest",
     name = s.journey.main;
@@ -276,6 +251,36 @@ export function resolveStar(s: State, a: StarAction) {
     s.herbs >= tacticalEffects.spring.herbs
       ? Math.min(tacticalEffects.spring.healing, f.maxHp - afterHit)
       : 0;
+  return { move, correct, spell, damage, hit, afterHit, guardHeal };
+}
+export function resolveStar(s: State, a: StarAction) {
+  const j = s.nascentJourney,
+    r = (j.starRecovery ??= { core: false, side: false });
+  if (a.kind === "sparStar" || a.kind === "enterStar") {
+    r.fight = start(s, a.kind === "sparStar" ? "spar" : "recovery");
+    return a.kind === "sparStar"
+      ? "石卫立起，没有阵眼牵扯。隔着桥栏，可随时叫停。"
+      : "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
+  }
+  const f = r.fight!;
+  if (a.kind === "leaveStar") {
+    if (f.mode === "recovery" && f.step >= 6) {
+      r.core = true;
+      delete r.fight;
+      s.injury = Math.min(6, s.injury + 1);
+      return "你舍侧盘急撤。主盘随归索落到桥头，最后一段反冲伤了经脉，伤势加一。";
+    }
+    delete r.fight;
+    return "你收起归索，退回桥头。已经系上归索的当代盘由绳带回，没系牢的侧盘留在墟中。";
+  }
+  if (a.kind === "starSide") {
+    f.carried = true;
+    f.stability -= 32;
+    f.turn++;
+    f.spirit = spiritExchange(f.spirit, "rest", "discern", false).pool;
+    return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
+  }
+  const { move, correct, spell, damage, hit, afterHit, guardHeal } = starExchange(s, f, a);
   if (guardHeal > 0) s.herbs -= tacticalEffects.spring.herbs;
   f.hp = afterHit + guardHeal;
   f.turn++;

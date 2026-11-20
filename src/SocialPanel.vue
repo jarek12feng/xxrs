@@ -2,9 +2,10 @@
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
+import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
 import type { CombatArt, SpiritOrder } from "./combat";
-import { arenaArts, artStance } from "./social";
+import { arenaArts, arenaMove as arenaResponse, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -83,7 +84,17 @@ function arenaMove(stance:Stance,art?:CombatArt){if(locked.value || resolving.va
 const arenaSnapshot=computed(()=>{
  const d=duel.value;if(!d)return null;
  const name=rivals[d.opponent].name,actor=rivalArt[name];
- return {id:`arena-${d.opponent}-${props.game.social.arena.losses}`,turn:d.turn,player:d.hp,enemy:d.enemyHp,enemyName:name,enemyImage:actor?characterArt(actor):undefined,effect:d.previous??'none'};
+ return {id:`arena-${d.opponent}-${props.game.social.arena.losses}`,turn:d.turn,player:d.hp,enemy:d.enemyHp,enemyName:name,tell:arenaResponse(duelIntent(props.game)!),enemyImage:actor?characterArt(actor):undefined,effect:d.previous??'none'};
+});
+const arrival = ref<{ foe: string; result: "win" | "loss" | "withdraw" }>();
+watch(() => props.game, (next, before) => {
+  const current = next.social.arena, previous = before.social.arena;
+  if (previous.duel && !current.duel && (current.wins > previous.wins || current.losses > previous.losses)) {
+    arrival.value = {
+      foe: rivals[previous.duel.opponent].name,
+      result: current.wins > previous.wins ? "win" : next.injury > before.injury ? "loss" : "withdraw",
+    };
+  } else if (current.duel || !current.last) arrival.value = undefined;
 });
 const board = ref<HTMLElement>();
 const playback=useActorPlayback<boolean>();
@@ -205,13 +216,6 @@ const intentText: Record<Stance, string> = {
         >
           {{ duel.log.at(-1) }}
         </p>
-        <p
-          v-else-if="mode === 'arena' && !duel && game.social.arena.last"
-          class="scene-result"
-          role="status"
-        >
-          {{ game.social.arena.last }}
-        </p>
       </SceneBackdrop>
       <section
         class="scene-controls"
@@ -266,20 +270,13 @@ const intentText: Record<Stance, string> = {
             @act="emit('act', $event)"
           /></details>
           <div v-if="!game.social.gender" class="identity-choice">
-            <p>
-              此卷未记角色性别。请先择定，以便开启相应的异性人物线；此后不再更改，也不动修行根基。
-            </p>
-            <button
-              :disabled="locked || !!duel"
-              @click="emit('act', { type: 'identity', gender: 'male' })"
-            >
-              男修 · 结识苏婉宁</button
-            ><button
-              :disabled="locked || !!duel"
-              @click="emit('act', { type: 'identity', gender: 'female' })"
-            >
-              女修 · 结识尹照川
-            </button>
+            <template v-if="!game.foundationJourney.ferry">
+              <p>此卷尚未记下身份。当前开放男修，可在此补记。</p>
+              <button :disabled="locked || !!duel" @click="emit('act', { type: 'identity', gender: 'male' })">
+                补记为男修
+              </button>
+            </template>
+            <p v-else>此卷沿用原有渡口经历，可以继续修行。</p>
           </div>
           <template v-else-if="who && companionPresent(game)">
             <article>
@@ -403,6 +400,8 @@ const intentText: Record<Stance, string> = {
             4，最多交锋六合；第四合起对手承接上一轮招式、伤害
             +2。先将对手气势归零且自身仍站稳才获胜，同归或六合未破均判负。
           </p>
+          <ArenaOutcome v-if="!duel && game.social.arena.last" :receipt="game.social.arena.last"
+            :hero="heroArt(game.social.gender,game.realm)" :name="game.name" :arrival="arrival" />
           <section v-if="!duel" class="trial-board" aria-label="本届试剑榜">
             <h3>{{ game.name }} · {{ ranking.title }}</h3>
             <p>听松山本届炼气组试剑记名。</p>
@@ -434,7 +433,7 @@ const intentText: Record<Stance, string> = {
               {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
               {{ duel.turn + 1 }} 合
             </h3>
-            <div class="arena-field"><CombatField :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" /></div>
+            <div class="arena-field"><CombatField :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" /></div>
             <div class="combatants">
               <div>
                 <span
@@ -590,13 +589,6 @@ const intentText: Record<Stance, string> = {
             </article></template
           >
           <ArenaBuildGuide />
-          <p
-            v-if="!duel && game.social.arena.last"
-            class="match-result"
-            role="status"
-          >
-            {{ game.social.arena.last }}
-          </p>
           <p
             v-if="
               game.social.arena.invited &&

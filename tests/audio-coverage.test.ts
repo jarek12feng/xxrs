@@ -50,7 +50,7 @@ it("开场救援战按交锋配乐，招式与胜负各有反馈", () => {
   const lost = structuredClone(fight);
   lost.adventure.rescue = null;
   expect(actionSound(fight, lost, { type: "adventure", action: "guard" })).toBe(
-    "hurt",
+    "failure",
   );
   const left = structuredClone(fight);
   left.adventure.rescue = null;

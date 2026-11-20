@@ -285,8 +285,8 @@ onMounted(() => {
       :alt="guardian.name + '守在阵前'"
     />
     <div
-      v-if="combat?.array || guardian?.array"
-      class="array-core"
+      v-if="guardian?.array && !combat"
+      class="array-core waiting-array"
       role="img"
       aria-label="照神阵枢"
     >
@@ -321,7 +321,11 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" />
+    <CombatField :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name">
+      <template v-if="combat?.array" #enemy>
+        <div class="array-core fighting-array" role="img" aria-label="照神阵枢"><i/><i/><i/></div>
+      </template>
+    </CombatField>
     <div
       v-if="cue"
       class="golden-caption"
@@ -526,12 +530,21 @@ onMounted(() => {
     transition: none;
   }
 }
-.array-core {
+.waiting-array {
   position: absolute;
   right: 24%;
   bottom: 34%;
   width: 150px;
   height: 150px;
+}
+.fighting-array {
+  position: absolute;
+  top: 38%; left: 50%;
+  width: clamp(66px, 55%, 164px); aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.array-core {
+  box-sizing: border-box;
   border: 2px solid #b1d8d5;
   border-radius: 50%;
   box-shadow: 0 0 28px #a6d7cd88;

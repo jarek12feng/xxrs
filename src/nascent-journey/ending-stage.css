@@ -6,7 +6,6 @@
 .gate-stars {position:absolute;inset:0}.gate-stars i {position:absolute;left:60%;top:25%;width:1.2%;aspect-ratio:1;border-radius:50%;background:#fff7d0;box-shadow:0 0 12px 4px #f6edbe;animation:knock-seam 3s ease-in-out infinite}.gate-stars i+i {left:69%;top:29%;width:.45%;background:#b7dbd8;box-shadow:0 0 5px #a9d8d5;animation:none}
 .misstep .sky-seam,.misstep .loose-spirit,.misstep .gate-stars{filter:saturate(.5);opacity:.52}
 .legacy-object {position:absolute;width:7%;height:10%;object-fit:contain;transform:translate(-50%,-30%);filter:drop-shadow(0 4px 3px #181a16aa)}
-.next-keeper {position:absolute;height:29%;left:44%;bottom:16%;filter:drop-shadow(0 6px 3px #121b1980)}
 .field-receipt {position:absolute;left:2.5%;bottom:8%;width:min(34%,460px);color:#f3edd8;background:#102322eb;padding:9px 13px;border-left:2px solid #cab989;line-height:1.6;font-size:14px}
 .out-of-ending {position:absolute;right:3%;bottom:8%;z-index:4;pointer-events:auto}
 .ending-stage :deep(.narrative-inspector) {padding:14px 18px}
@@ -33,7 +32,6 @@
 
 .su-ending-figure {position:absolute;left:59%;bottom:19%;width:11%;height:25%}
 .su-ending-figure.crossing {left:58%;bottom:21%}
-.su-ending-figure.letter {left:56%;bottom:18%}
 
 .pilot-signal {position:absolute;left:32%;bottom:39%;width:2px;height:8%;background:linear-gradient(transparent,#c8b18c);transform:rotate(5deg)}
 .pilot-signal.across {left:80%;bottom:45%}
@@ -53,3 +51,18 @@
 
 .loose-spirit.settled {left:32%;top:auto;bottom:15%;height:28%;opacity:.47;animation:none}
 .guard-dust {position:absolute;left:34%;bottom:14%;width:9%;height:2%;border:3px double #cab995;border-radius:50%;box-shadow:0 2px 6px #bda98a}
+
+.footfall .ending-hero {animation:land-step .75s ease-out both}
+.landing-ripple {position:absolute;left:37%;top:84%;width:9%;height:2.3%;border:2px double #dbede1;border-radius:50%;animation:land-water 1.5s .37s both}
+.outbound-skiff {position:absolute;left:68%;top:50%;width:10%;opacity:.78;transform-origin:center bottom}
+.outbound-skiff.departing {animation:cast-off 3.4s ease-out both}
+@keyframes land-step {0%,15% {opacity:0;translate:-1.5% -5%} 52% {opacity:1;translate:0 1%}}
+@keyframes land-water {0% {opacity:0;transform:translateX(-50%) scale(.25)} 20% {opacity:.85} 100% {opacity:0;transform:translateX(-50%) scale(1.45)}}
+@keyframes cast-off {from {transform:translate(-140%,30%) scale(1.65);opacity:1}}
+@media(prefers-reduced-motion:reduce) {.landing-ripple{display:none}}
+.outbound-skiff img {display:block;width:100%}
+.outbound-skiff i {position:absolute;left:45%;bottom:31%;width:13%;height:22%;border:1px solid #604933;background:linear-gradient(90deg,#594a36 40%,#c9b579 42% 51%,#76563b 53%);transform:rotate(-4deg)}
+.closing-seam {position:absolute;inset:12% auto auto 59%;width:3%;height:39%;border-radius:50%;background:#fff4cd;filter:blur(3px);opacity:0;animation:last-light 1.35s ease-in both}
+@keyframes last-light {0% {opacity:.86;transform:rotate(14deg) scaleX(1)} 80% {opacity:.45;transform:rotate(14deg) scaleX(.06)} 100% {opacity:0;transform:rotate(14deg) scaleX(0)}}
+.out-of-ending {min-height:36px;padding:.45em .95em;border:1px solid #a18c60;border-radius:4px;background:#172c25f2;color:#f3e7c5;cursor:pointer}
+.out-of-ending:is(:hover,:focus-visible) {background:#354d3e;outline:2px solid #d9c393;outline-offset:2px}

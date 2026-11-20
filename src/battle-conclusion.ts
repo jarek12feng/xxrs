@@ -48,18 +48,29 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
           ? intent.action.kind
           : ""
       : intent.type;
-  const withdrew = ["withdraw", "retreat", "arenaWithdraw", "return"].includes(action);
-  const lost =
-    (previous.id === "rescue" && after.adventure.step !== "home" && !withdrew) ||
-    after.status === "dead" ||
+  const withdrew = ["withdraw", "retreat", "arenaWithdraw", "return", "cave:return", "ambush:return"].includes(action);
+  const defeated =
+    (previous.id === "rescue" && after.adventure.step !== "home") ||
     after.injury > before.injury ||
-    (previous.id === "lizhao" ? after.lizhao.recovery : /败退|本场落败|败北|失守|气势耗尽|交锋未过|伤势\s*\+|伤退/.test(
-      current.last,
-    )) ||
+    (previous.id === "sea" && after.outerSea.cleared === before.outerSea.cleared) ||
+    (previous.id === "qi" && before.qiJourney.node === 1 && !before.qiJourney.trial &&
+      after.qiJourney.node === 0 && !after.qiJourney.essence) ||
+    (previous.id === "lizhao" ? after.lizhao.recovery :
+      /败退|本场落败|败北|失守|气势耗尽|交锋未过|伤势\s*\+|伤退/.test(current.last)) ||
     after.social.arena.losses > before.social.arena.losses ||
-    (previous.id === 'contest' && after.sectContest.results.at(-1) === 'loss') ||
-    (previous.id === 'thunder' && !withdrew && after.nascentSoul.thunder.last?.outcome === 'loss') ||
-    (previous.id === 'foundation' && after.foundationJourney.board.losses > before.foundationJourney.board.losses);
+    (previous.id === "contest" && after.sectContest.results.at(-1) === "loss") ||
+    (previous.id === "thunder" && after.nascentSoul.thunder.last?.outcome === "loss") ||
+    (previous.id === "foundation" && after.foundationJourney.board.losses > before.foundationJourney.board.losses);
+  const lost = after.status === "dead" || (!withdrew && defeated);
+  if (previous.id === "item-golden" && before.itemGrowth.golden.duel?.kind === "proof" && !lost && !withdrew) {
+    const proven = after.itemGrowth.golden.proven;
+    return {
+      title: proven ? "剑破罡衣 · 试剑有成" : "石偶已退 · 破罡未成",
+      tone: proven ? "success" as const : "neutral" as const,
+      body: current.last,
+      next: proven ? "潮纹剑已通过试罡，可带它继续行险。" : "可再入石台，守势或辨影蓄潮后，抓住反击窗口出剑。",
+    };
+  }
   const gathered = previous.id === 'qi' && action === 'valley:harvest' &&
     !!before.qiJourney.valleyTrial && after.qiJourney.preparations[1]?.medicine === 3 && !lost;
   const foundationWin = previous.id === 'foundation' && !lost && !withdrew;

@@ -10,7 +10,7 @@ it('行功使用器物与三处进度，不出现遮挡操作的旧战斗面板�
  try{
   expect(host.querySelector('[aria-label="法宝续炼现场"]')).not.toBeNull();
   expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
-  expect(host.querySelector('.artifact-foe')).toBeNull();
+  expect(host.querySelector('.combat-enemy img')).toBeNull();
   const b=[...host.querySelectorAll('button')].find(b=>b.textContent==='察看潮路')!;b.click();await nextTick();
   expect(sent).toEqual([{type:'artifactGrowth',action:{kind:'move',move:'discern'}}]);
  }finally{app.unmount();host.remove();}
@@ -21,7 +21,7 @@ it('器室交锋保留对手与来势，将战报折叠且不再覆盖右侧人�
  const app=createApp({render:()=>h(ArtifactScene,{game:s,busy:false})});app.mount(host);
  try{
   expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
-  expect(host.querySelector('.artifact-foe')?.getAttribute('alt')).toBe('罡衣试剑石偶');
+  expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe('罡衣试剑石偶');
   expect(host.querySelector('.combat-tell')?.textContent).toContain('罡衣换息');
   expect(host.querySelector('details.artifact-exchange')?.hasAttribute('open')).toBe(false);
   expect(host.querySelector('.combat-vitals')?.textContent).toContain('186 / 240');

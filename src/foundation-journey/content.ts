@@ -41,6 +41,11 @@ const battle = (
   image,
   purpose,
 });
+/** Non-person formations drawn on the battlefield instead of an opponent sprite. */
+export function formationOpponent(id: BattleId) {
+  return id === "estate" || id === "snow" || id === "application" || id === "culmination";
+}
+
 export const rankPrizeStep = 40;
 export const victoryCultivation = 16;
 export const challenges: Record<BattleId, Challenge> = {

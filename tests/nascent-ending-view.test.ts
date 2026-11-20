@@ -21,6 +21,8 @@ describe("圆满后的门尺与天外书信",()=>{
   it("天外双标的落点是人界旧闸，灵界系信石出现在此前一幕",()=>{
     const game = migrateSave(beacon);
     expect(endingScene(game)).toMatchObject({prop:"/art/nascent-journey/sky-gift-star.webp",image:"/art/nascent-journey/half-gate.webp"});
+    game.nascentJourney.ending.legacy.witnessed=false;
+    expect(endingScene(game)).toMatchObject({image:"/art/nascent-journey/spirit-landing.webp",focus:"目送归舟",prop:""});
     game.nascentJourney.ending.legacy.gift="none";
     expect(endingScene(game).image).toBe("/art/nascent-journey/spirit-landing.webp");
   });

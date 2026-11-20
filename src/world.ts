@@ -58,6 +58,7 @@ import { previewEncounter, resolveEncounter } from "./combat";
 import { evaluateEquipment, applyEquipmentChange } from "./equipment";
 import { combatSense } from "./spirit";
 import { equipmentControl, artifactReady } from "./equipment";
+import { writePersonalNote, validPersonalNote, type PersonalNote, type PersonalNoteCommand } from "./journal/personal-note";
 import { SAVE_VERSION } from './save-version';
 import { inlandTravel, routeBetween } from './wayfaring/routes';
 import { travelSpeeds } from './wayfaring/geography';
@@ -255,6 +256,7 @@ import {
 export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
   version: typeof SAVE_VERSION;
+  personalNote?: PersonalNote;
   materials?: ReturnType<typeof freshMaterials>;
   death: DeathRecord | null;
   friendJourney: FriendJourney;
@@ -289,6 +291,7 @@ export interface State extends Omit<chapter.State, "version"> {
   social: SocialState;
 }
 export type Command =
+  | PersonalNoteCommand
   | {id:string;type:"estateLife";action:EstateAction}
   | {id:string;type:"shortLoop";action:ShortLoopAction}
   | {id:string;type:"tideSurvey";action:TideSurveyAction}
@@ -367,6 +370,7 @@ const fresh = (): Journey => ({
 });
 function base(s: State): chapter.State {
   const {
+    personalNote: _personalNote,
     friendJourney: _friendJourney,
     estateLife: _estateLife,
     shortLoops: _shortLoops,
@@ -620,6 +624,8 @@ export function promotionError(s: State) {
   return "";
 }
 function normalize(n: State, old: State) {
+  if (old.personalNote && n.life === old.life) n.personalNote = { ...old.personalNote };
+  else delete n.personalNote;
   n.death = n.life === old.life ? structuredClone(old.death) : null;
   n.friendJourney = n.life === old.life ? structuredClone(old.friendJourney) : freshFriendJourney();
   n.estateLife = n.life === old.life ? structuredClone(old.estateLife) : freshEstateLife();
@@ -710,6 +716,7 @@ function workshopMonth(s: State, label = "开炉筹备"): State {
   return normalize(lift(chapter.travelMonth(base(s), label), structuredClone(s.journey), structuredClone(s.social), structuredClone(s.adventure)), s);
 }
 export function dispatch(input: State, c: Command): State {
+  if (c.type === "personalNote") return writePersonalNote(input, c);
   const next = dispatchCommand(input, c);
   if (next !== input) {
     if (next.status === "dead" && !next.death && next.age >= next.limit) next.death = { cause: "lifespan", month: next.month, age: next.age, realm: next.realm };
@@ -1407,9 +1414,10 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (Object.hasOwn(x, "personalNote") && (version < 84 || !validPersonalNote((x as State).personalNote, (x as State).month))) return false;
   const expedition = (x as State).nascentJourney;
   if (version < 83 && (expedition?.ending?.snapshot?.guardPulse !== undefined || expedition?.ending?.missedGuard !== undefined)) return false;
   if (version < 83 && (expedition?.ending?.legacy?.suAfter !== undefined ||
@@ -1592,6 +1600,8 @@ function finishWorldMigration(next: State): State {
   return next;
 }
 export function migrateSave(x:unknown):State {
+  if (x && typeof x === "object" && "version" in x && typeof x.version === "number" && x.version < 84 && Object.hasOwn(x, "personalNote"))
+    throw new Error("旧存档损坏，原档未修改。");
   if(validState(x))return repairShortLoopSave(structuredClone(x));
   if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>SAVE_VERSION)
     throw new Error('未知或损坏的存档，原档未修改。');
@@ -1605,7 +1615,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

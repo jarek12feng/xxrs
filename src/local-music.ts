@@ -1,3 +1,4 @@
+import { endingScores } from "./nascent-journey/ending-sound-cues";
 import { foundationMusic, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
 export type MusicCue =
@@ -10,9 +11,11 @@ export type MusicCue =
   | "journey"
   | "vista"
   | "mystery"
+  | keyof typeof endingScores
   | keyof typeof foundationMusic;
 export const musicNames: Record<MusicCue, string> = {
   ...foundationMusic,
+  ...endingScores,
   "last-lamp": "灯尽山中 · 未竟长生",
   "lost-tide": "潮深未归 · 遗憾",
   "silent-thunder": "雷散人未归 · 天关",

@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-20",
+  "scope": "Chromium 主应用，1280×720，隔离 IndexedDB 档。正式标题页手动开启声音，记录原生 HTMLMediaElement.play() 实际调用和 Promise 完成情况。静音组通过同一开关关闭声音。",
+  "checkpoint": "巩砚首场，胜/认负为公共命令到达；自然落败分支将合规检查点自身气势设为 1。",
+  "observationMs": 1250,
+  "rows": [
+    {
+      "mode": "win",
+      "name": "ordinary",
+      "entries": [
+        {
+          "file": "/audio/original-v1/strike.ogg",
+          "played": true,
+          "loop": false,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "mode": "win",
+      "name": "settlement",
+      "entries": [
+        {
+          "file": "/audio/original-v1/victory.ogg",
+          "played": true,
+          "loop": false,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "mode": "win",
+      "name": "manual-report",
+      "entries": []
+    },
+    {
+      "mode": "win",
+      "name": "reload",
+      "entries": [
+        {
+          "file": "/audio/original-v1/home.ogg",
+          "played": true,
+          "loop": true,
+          "volume": 0
+        }
+      ]
+    },
+    {
+      "mode": "loss",
+      "name": "settlement",
+      "entries": [
+        {
+          "file": "/audio/original-v1/failure.ogg",
+          "played": true,
+          "loop": false,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "mode": "loss",
+      "name": "reload",
+      "entries": [
+        {
+          "file": "/audio/original-v1/home.ogg",
+          "played": true,
+          "loop": true,
+          "volume": 0
+        }
+      ]
+    },
+    {
+      "mode": "withdraw",
+      "name": "settlement",
+      "entries": [
+        {
+          "file": "/audio/original-v1/rest.ogg",
+          "played": true,
+          "loop": false,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "mode": "withdraw",
+      "name": "reload",
+      "entries": [
+        {
+          "file": "/audio/original-v1/home.ogg",
+          "played": true,
+          "loop": true,
+          "volume": 0
+        }
+      ]
+    },
+    {
+      "mode": "mute",
+      "name": "ordinary",
+      "entries": []
+    },
+    {
+      "mode": "mute",
+      "name": "settlement",
+      "entries": []
+    },
+    {
+      "mode": "mute",
+      "name": "reload",
+      "entries": []
+    }
+  ],
+  "equippedFinisher": {
+    "checkpoint": "巩砚首场，已装备钟，隔离合规存档将对手剩余气势设为1。",
+    "action": "正式主应用 → 开启声音 → 继续游戏 → 功法与御器 → 御器镇势",
+    "relativeTime": "实际点击命令为 0ms，观测 2300ms。",
+    "result": "胜击败巩砚：归元息 · 灵石 8。回看本场交锋御器镇势：钟印镇在身前，攻势收敛，抵住冲击；下合可借守势接招。第1合守息未破招：对手气势 −1，自身气势 −2。",
+    "events": [
+      {
+        "atMs": 16,
+        "file": "/audio/combat-artifacts-v1/bell-ward.ogg",
+        "volume": 0.35,
+        "loop": false,
+        "played": true
+      },
+      {
+        "atMs": 796,
+        "file": "/audio/original-v1/victory.ogg",
+        "volume": 0.35,
+        "loop": false,
+        "played": true
+      }
+    ]
+  }
+}

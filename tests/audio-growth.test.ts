@@ -59,10 +59,10 @@ it("plays defeat at capped injury and does not mistake withdrawal for defeat", (
   after.qiJourney.node = 0;
   expect(
     actionSound(before, after, { type: "qiJourney", action: "guard" }),
-  ).toBe("hurt");
+  ).toBe("failure");
   expect(
     actionSound(before, after, { type: "qiJourney", action: "withdraw" }),
-  ).toBe("choice");
+  ).toBe("rest");
 });
 
 it("plays growth and shared journey cues only for newly earned results", () => {

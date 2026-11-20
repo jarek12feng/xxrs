@@ -1,10 +1,12 @@
-import { combatArts, type CombatArt } from "../combat";
+import { pursuitReading, swordPursuit } from "./sword-pursuit";
+import { combatArts, type CombatArt, type Move } from "../combat";
 import type { Intent, State } from "../world";
 import { foundationExchange, foundationPower } from "./combat";
 import { challenges } from "./content";
 
 export interface CombatFeedback {
   art?: CombatArt;
+  move?: Move;
   turn: number;
   foe: string;
   enemy: { before: number; after: number; max: number };
@@ -14,6 +16,8 @@ export interface CombatFeedback {
   healing: number;
   herbs: number;
   effects: string[];
+  pursuit?: string;
+  swordContact?: ReturnType<typeof swordPursuit>;
   outcome: "win" | "loss" | "ongoing";
 }
 // Transient presentation only. The caller publishes this after persistence succeeds.
@@ -56,7 +60,10 @@ export function combatFeedback(
   if (p.effects.includes("inheritance")) effects.push("沉井传承");
   if (healing) effects.push(`回春 +${healing}`);
   return {
+    swordContact: intent.action.art === "swordRush" ? swordPursuit(before) : undefined,
+    pursuit: pursuitReading(before, intent.action.move, intent.action.art, won),
     art: intent.action.art,
+    move: intent.action.move,
     turn: d.turn + 1,
     foe: challenges[d.id].foe,
     enemy: { before: d.enemy, after: enemy, max: d.maxEnemy ?? challenges[d.id].hp },

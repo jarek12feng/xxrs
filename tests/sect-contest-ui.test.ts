@@ -68,6 +68,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
         const t = state.value.sectContest;
         await click(moves[contestFoes[i]!.pattern[t.duel!.turn % 3]!]);
       }
+      expect(host.querySelector('[data-hotspot]')).toBeNull();
+      await click('跳过招式演出');
     }
     await click("记名与补给");
     expect(host.textContent).toContain("本届魁首");

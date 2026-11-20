@@ -17,6 +17,8 @@ const nativeFacing: Readonly<Record<string, 1 | -1>> = {
   '/art/foundation-journey/ferry-guard.webp': 1,
   '/art/secret-pact/he-chong-combat.webp': 1,
   '/art/review-fixes/duty-envoy.webp': 1,
+  '/art/characters/gongyan.webp': 1,
+  '/art/characters/peizhufeng.webp': 1,
   '/art/characters/qiuxingluo.webp': 1,
 };
 export function opponentFlip(image?: string): 1 | -1 {

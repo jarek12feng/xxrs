@@ -10,7 +10,8 @@ import ArtifactLoadout from "./ArtifactLoadout.vue";
 import { artifactActions, artifactProgress } from "./progress";
 import { itemArt } from "../presentation/art";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
-import { opponentFlip } from "../scene2d/combat/facing";
+import { useArtifactCombat } from "./use-artifact-combat";
+import CombatField from "../scene2d/combat/CombatField.vue";
 import { readiness } from "../combat/game";
 import { moves, type Move } from "../combat";
 import {
@@ -33,6 +34,7 @@ const apothecaryReply = computed(() => [
 const rows = computed(() => artifactActions(props.game));
 const benchArt = computed(() => p.value.blade === "none" ? undefined : itemArt(p.value.blade === "embryo" ? "tide-embryo" : "tideBlade"));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
+const { battle, bladeCast, result, finishing, skip, remember } = useArtifactCombat(() => props.game);
 const progress = computed(() => artifactProgress(props.game));
 const usageText = computed(() => artifactUsageText(combatUnit(props.game.realm)));
 const options = computed(() =>
@@ -52,8 +54,9 @@ const options = computed(() =>
   }),
 );
 function act(action: ArtifactAction) {
-  if (!props.busy && !artifactQuote(props.game, action).error)
-    emit("act", { type: "artifactGrowth", action });
+  if (props.busy || artifactQuote(props.game, action).error) return;
+  remember(action.kind === "move" ? action.move : undefined);
+  emit("act", { type: "artifactGrowth", action });
 }
 function move(id: string) {
   if (id in moves) act({ kind: "move", move: id as Move });
@@ -62,7 +65,7 @@ function move(id: string) {
 <template>
   <NarrativeStage
     :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
-    :image="p.duel ? '/art/outer-sea/inner.webp' : '/art/world-story/golden/tide-dike-council.webp'"
+    :image="p.duel || finishing ? '/art/outer-sea/inner.webp' : '/art/world-story/golden/tide-dike-council.webp'"
     stage-key="golden-artifact"
     :goal="
       rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
@@ -72,7 +75,7 @@ function move(id: string) {
           : progress.title
     "
     :hotspots="
-      p.duel
+      p.duel || finishing
         ? []
         : [
             { id: 'forge', label: '旧器谱与温养台', x: 28, y: 60, ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply } : {}) },
@@ -80,26 +83,22 @@ function move(id: string) {
           ]
     "
     :active="selected"
-    :battle="!!p.duel"
+    :battle="!!p.duel || !!finishing"
     :battle-inspector="false"
     @select="(id) => (id === 'exit' ? emit('close') : (selected = id))"
     @close="selected = ''"
   >
     <template #world>
-      <img v-if="!p.duel && benchArt" class="bench-blade" :src="benchArt" :alt="p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑'" />
+      <img v-if="!p.duel && !finishing && benchArt" class="bench-blade" :src="benchArt" :alt="p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑'" />
       <img
-        class="artifact-hero" :class="{ 'at-bench': !p.duel }"
+        v-if="!battle" class="artifact-hero" :class="{ 'at-bench': !p.duel }"
         :src="characterArt(heroArt(game.social.gender, game.realm))"
         :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), 'idle', p.duel ? 1 : -1)})` }"
         :alt="game.name"
       />
-      <img
-        v-if="p.duel && !rite"
-        class="artifact-foe"
-        :src="characterArt('golem', 'idle')"
-        :style="{ transform: `scaleX(${opponentFlip(characterArt('golem', 'idle'))})` }"
-        :alt="artifactEnemy(game).name"
-      />
+      <CombatField :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)"
+        :hero-name="game.name" :art="bladeCast ? 'tideCut' : undefined" @skip="skip" />
+      <p v-if="finishing" class="artifact-result terminal-result" role="status">{{ result }}</p>
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
       <CombatBar :battle="p.duel ?? undefined"
         v-else-if="p.duel"
@@ -133,8 +132,9 @@ function move(id: string) {
         >
       </CombatBar>
     </template>
-    <template v-if="p.duel || !selected" #status
-      ><span
+    <template v-if="result || p.duel || !selected" #status
+      ><p v-if="result" class="artifact-result" role="status">{{ result }}</p>
+      <span v-else
         >{{
           p.blade === "none"
             ? "尚未取得剑胚"
@@ -183,8 +183,7 @@ summary {
 summary:focus-visible {
   outline: 2px solid #ffe5a2;
 }
-.artifact-hero,
-.artifact-foe {
+.artifact-hero {
   position: absolute;
   bottom: 8%;
   height: 56%;
@@ -208,9 +207,8 @@ summary:focus-visible {
   transform: translate(-50%, -50%) scaleY(.62) rotate(34deg);
   filter: drop-shadow(1px 2px 1px #31291ecc);
 }
-.artifact-foe {
-  right: 18%;
-}
+.terminal-result {position:absolute;bottom:5%;left:12%;right:12%;background:#172c25ed;color:#f1e3bf;}
+.artifact-result { border-left: 3px solid #ceb67d; padding: 6px 12px; }
 small {
   display: block;
 }

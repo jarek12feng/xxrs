@@ -1,5 +1,7 @@
+import { artifactSoundCues } from "./presentation/artifact-sound-cues";
 // Synthesized accents share the existing mute, effect volume and voice lifecycle.
 export const soundCues = {
+  ...artifactSoundCues,
   "routine-cultivate": { notes: [146.83, 220], wave: "sine", duration: .55, spacing: .08 },
   "minor-gather": { notes: [146.83, 220], wave: "sine", duration: .9, spacing: .12 },
   "minor-break": { notes: [293.66, 440, 587.33], wave: "sine", duration: 1.1, spacing: .08 },
@@ -101,4 +103,6 @@ export const soundCues = {
   { notes: number[]; wave: OscillatorType; duration: number; spacing: number }
 >;
 export type SoundCue =
-  keyof typeof soundCues | import("./foundation-audio").FoundationEffect;
+  | keyof typeof soundCues
+  | import("./foundation-audio").FoundationEffect
+  | import("./nascent-journey/ending-sound-cues").EndingEffect;

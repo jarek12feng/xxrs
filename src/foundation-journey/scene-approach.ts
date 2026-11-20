@@ -3,7 +3,7 @@ import type { Destination } from './state';
 import type { Point } from '../scene2d/navigation';
 /** Conservative foreground foot positions. No raw hotspot/sky coordinates or world time. */
 export function foundationApproachPoint(location:Destination,object:string):Point {
- const local:Record<string,Point>={'freight-boatman':{x:frontierBoatmanFoot.x+10,y:frontierBoatmanFoot.y},'sect-handover':{x:51,y:86},'well-marks':{x:54,y:86},'foreign-ledger':{x:54,y:86},'home-letter':{x:63,y:88}};
+ const local:Record<string,Point>={'zhou-practice':{x:60,y:87},'freight-boatman':{x:frontierBoatmanFoot.x+10,y:frontierBoatmanFoot.y},'sect-handover':{x:51,y:86},'well-marks':{x:54,y:86},'foreign-ledger':{x:54,y:86},'home-letter':{x:63,y:88}};
  if(local[object])return {...local[object]};
  if(object==='old-friends')return {x:38,y:88};
  if(object==='closure')return {x:36,y:88};

@@ -482,8 +482,7 @@ export function dispatchSocial(
       open(s, "background");
       return accept();
     case "identity":
-      if (c.gender === "male" && s.foundationJourney.ferry > 0) return input;
-      if (s.social.gender !== null || !["male", "female"].includes(c.gender))
+      if (s.social.gender !== null || c.gender !== "male" || s.foundationJourney.ferry > 0)
         return input;
       s.social.gender = c.gender;
       return accept();

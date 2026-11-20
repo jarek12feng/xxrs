@@ -1,3 +1,5 @@
+import { artifactSoundCues } from "./presentation/artifact-sound-cues";
+import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 // File catalog only. No game state, random draws or eager audio loading.
 export const foundationMusic = {
   foundation: "筑基出关",
@@ -39,7 +41,10 @@ const files = new Set<string>([
   ...foundationEffects,
   ...foundationAmbience,
 ]);
+const artifactFiles = new Set(Object.keys(artifactSoundCues));
 export function audioUrl(cue: string) {
+  if (artifactFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-artifacts-v1/${cue}.ogg`;
+  if (endingAudioFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/nascent-endings-v1/${cue}.ogg`;
   if (cue === "routine-cultivate") return `${import.meta.env.BASE_URL}audio/routine-v1/${cue}.ogg`;
   if (["minor-gather", "minor-break", "minor-settle"].includes(cue)) return `${import.meta.env.BASE_URL}audio/minor-advancement-v1/${cue}.ogg`;
   if (["last-lamp", "lost-tide", "silent-thunder"].includes(cue)) return `${import.meta.env.BASE_URL}audio/mortality-v1/${cue}.ogg`;

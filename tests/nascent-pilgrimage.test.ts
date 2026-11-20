@@ -1,8 +1,10 @@
+import { actionSound } from "../src/action-sound";
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave } from "../src/core";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { freshPilgrimage, monumentSites, validPilgrimage } from "../src/nascent-journey/pilgrimage-state";
-import { pilgrimageView } from "../src/nascent-journey/pilgrimage";
+import { pilgrimageView, snowPassTracks } from "../src/nascent-journey/pilgrimage";
+import { freshExpedition } from "../src/expedition/rules";
 import finishedLocks from "../docs/nascent-completion-20261120/normal-locks-4756.json";
 
 const sites = [
@@ -61,7 +63,9 @@ describe.each(sites)("%s 圆满与故地", (plan, first, near, second, far) => {
     expect(pilgrimageView(s.nascentJourney).description).toBeTruthy();
     s.nascentJourney.location = "pass";
     const oldCart = {...s.nascentJourney.pass};
+    const beforeOpening = s;
     s = act("sweepSnowPass");
+    expect(actionSound(beforeOpening, s, {type:"nascentJourney", action:{kind:"sweepSnowPass"}})).toBe("sword-parry");
     expect(s.nascentJourney.pass).toEqual(oldCart);
     expect(s.nascentJourney.pilgrimage.pass).toBe(true);
     expect(nascentJourneyQuote(s,"shelterCart").error).toBeTruthy();
@@ -80,4 +84,22 @@ it("rejects forged monument, incomplete engineering load and a downstream handov
   j.pilgrimage = freshPilgrimage();
   j.fullWorks.phase = 2;
   expect(validPilgrimage(j)).toBe(false);
+});
+
+it("关石只追忆首趟药车已结算的结果，四种经历都能看见同一条雪廊", () => {
+  const escort = freshExpedition();
+  const tracks = snowPassTracks(escort);
+  expect(tracks).toContain("两行新车辙");
+  expect(tracks).not.toContain("当年");
+  expect(snowPassTracks({ ...escort, cleared: 1 })).toBe(tracks);
+  expect(snowPassTracks({ ...escort, cleared: 1, cargo: "tied" })).toBe(tracks);
+  const memories = [
+    ["guarded", "守车尾"], ["pursued", "两剑"], ["scattered", "半篓药"], ["stopped", "差一步"],
+  ] as const;
+  for (const [cargo, detail] of memories) {
+    expect(snowPassTracks({ ...escort, cargo })).toBe(tracks);
+    const reading = snowPassTracks({ ...escort, cleared: 1, cargo });
+    expect(reading).toContain(detail);
+    expect(reading).toContain("两行新车辙");
+  }
 });

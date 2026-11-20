@@ -3,23 +3,28 @@ import { computed, shallowRef, watch, onBeforeUnmount, onMounted } from 'vue';
 import type { CombatSnapshot } from '../scene2d/combat/sequence';
 import type { Move } from '../expedition/content';
 import { goldenExchange } from './rules';
+import { resolveTurn } from '../combat';
 import { observeActionEnvironment } from '../presentation/actor-action/environment';
 import type { State } from '../world';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import { heroArt } from '../presentation/art';
 import CombatField from '../scene2d/combat/CombatField.vue';
 const props = defineProps<{game: State; lastMove?: Move}>();
+const emit = defineEmits<{ finishing: [active: boolean] }>();
 const finish = shallowRef<CombatSnapshot | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let environment: ReturnType<typeof observeActionEnvironment> | undefined;
-function clearFinish() { if (timer !== undefined) clearTimeout(timer); timer = undefined; finish.value = null; }
+function clearFinish() { if (timer !== undefined) clearTimeout(timer); timer = undefined; if (finish.value) emit('finishing', false); finish.value = null; }
 watch(() => props.game, (now, before) => {
   clearFinish();
   const d = before.goldenCore.duel;
-  if (!d || now.goldenCore.duel || now.goldenCore.expedition !== 'won' || !props.lastMove || document.hidden || environment?.reduced()) return;
+  if (!d || now.goldenCore.duel || !props.lastMove || document.hidden || environment?.reduced()) return;
   const result = goldenExchange(before, props.lastMove);
-  if (!result || result.damage < d.enemy) return;
-  finish.value = {id:'condensation-garden',turn:d.turn+1,player:Math.min(d.maxHp ?? d.hp,d.hp-result.incoming+result.healing),enemy:0,enemyMax:d.maxEnemy,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:props.lastMove};
+  if (!result) return;
+  const {battle, outcome} = resolveTurn(d, result, {turnLimit:16, resolution:'simultaneous'});
+  if (outcome === 'ongoing' || now.goldenCore.expedition !== (outcome === 'win' ? 'won' : 'idle')) return;
+  emit('finishing', true);
+  finish.value = {id:'condensation-garden',turn:battle.turn,player:battle.hp,enemy:battle.enemy,enemyMax:d.maxEnemy,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:props.lastMove};
   timer = setTimeout(clearFinish, 960);
 });
 onMounted(() => { environment = observeActionEnvironment(clearFinish); });
@@ -32,7 +37,7 @@ const snapshot = computed(() => {
 </script>
 <template>
   <div class="condensation-world" :class="{'in-garden': garden || snapshot}" aria-label="凝丹筹备人物现场">
-    <CombatField v-if="snapshot" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+    <CombatField :realm="game.realm" v-if="snapshot" @skip="clearFinish" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
     <template v-else>
       <CharacterSprite class="preparation-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name" />
       <img v-if="garden && game.goldenCore.expedition === 'path'" class="garden-guardian" src="/art/characters/golem.webp" alt="守药石偶挡在药床前" />

@@ -13,12 +13,13 @@ const baseline: CombatSnapshot = {
   enemyImage: "/art/qi-people-beasts/redback-badger.webp",
   effect: "none",
 };
-function setup() {
+function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt } = {}) {
   const snapshot = shallowRef<CombatSnapshot | null>({ ...baseline }),
     host = document.createElement("div");
   const app = createApp({
     render: () =>
       h(CombatField, {
+        ...extra,
         snapshot: snapshot.value,
         hero: "hero-male-qi",
         heroName: "行者",
@@ -132,4 +133,24 @@ it("supports matchMedia shims with matches only and cleans timers on unmount", a
   }
   vi.runAllTimers();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each([
+  [1, "tideCut", false], [2, "tideCut", true], [3, "qiWave", true],
+  [2, "vialStream", false], [2, "bellWard", false],
+] as const)("realm %i %s mounts the matching cast only during the exchange", async (realm, art, wide) => {
+  vi.useFakeTimers();
+  const x = setup({ realm, art });
+  try {
+    expect(x.host.querySelector(".realm-cast")).toBeNull();
+    x.snapshot.value = { ...baseline, turn: 1, enemy: 50, effect: "guard" };
+    await nextTick();
+    expect(!!x.host.querySelector(".realm-cast")).toBe(wide);
+    if (art === "vialStream" || art === "bellWard") {
+      expect(x.host.querySelector(".tool-cast")?.getAttribute("data-tool")).toBe(art === "vialStream" ? "vial" : "bell");
+    }
+    vi.advanceTimersByTime(1500);
+    await nextTick();
+    expect(x.host.querySelector(".realm-cast,.tool-cast")).toBeNull();
+  } finally { x.close(); }
 });

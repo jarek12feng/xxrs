@@ -300,11 +300,13 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   expect(button("破势").disabled).toBe(true);
   await click("破势");
   expect(save).toHaveBeenCalledTimes(2);
-  for (let i = 0; i < 2 && !document.querySelector(".action-feedback"); i++) {
+  for (let i = 0; i < 2 && document.querySelector(".duel-board"); i++) {
     await vi.advanceTimersByTimeAsync(650);
     await click(i === 0 ? "破势" : "守息");
   }
-  // The saved victory receipt is above the presentation-only return map.
+  expect(document.querySelector(".arena-outcome")?.getAttribute("data-result")).toBe("win");
+  expect(document.querySelector(".feedback-layer,.story-travel")).toBeNull();
+  await click("查看本场战报");
   const resultDialog = document.querySelector<HTMLElement>(".feedback-layer [role=dialog]")!;
   expect(resultDialog).not.toBeNull();
   const skip = [...resultDialog.querySelectorAll("button")].find(b => b.textContent?.includes("跳过演出"))!;
@@ -315,6 +317,7 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   expect(resultDialog.textContent).toContain("赛后邀约");
   const savesAfterBattle = vi.mocked(save).mock.calls.length;
   await click("知晓结果");
+  await click("查看归途");
   expect(document.querySelector(".story-travel")).not.toBeNull();
   await finishTravel();
   expect(document.querySelector(".story-travel")).toBeNull();
@@ -461,6 +464,9 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   const before = p.state.stones;
   await mount(p.state);
   await click(moves[finalMove]);
+  expect(document.querySelector(".feedback-layer")).toBeNull();
+  expect(document.querySelector(".combat-field")).not.toBeNull();
+  await click("查看详情");
   const result = document.querySelector('[role="dialog"]')?.textContent;
   expect(result).toContain("筑基试剑榜 · 第三十名");
   expect(document.querySelector(".combat-summary")?.textContent).toContain(
@@ -478,6 +484,7 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   expect(saved.stones).toBe(before + 160);
   expect(saved.foundationJourney.board.wins).toEqual(["rank1"]);
   await click("知晓结果");
+  await vi.advanceTimersByTimeAsync(1100);
   expect(text()).toContain("听松试剑榜 · 筑基组");
   expect(text()).toContain("奖励已入袋");
   await click("金丹组");

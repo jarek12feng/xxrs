@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from "vitest";
+import { createApp, h, nextTick, shallowRef, type App } from "vue";
+import { dispatch, migrateSave, type Intent, type State } from "../src/core";
+import NascentJourneyPanel from "../src/nascent-journey/NascentJourneyPanel.vue";
+import stayBeacon from "../docs/nascent-final-audit-20261120/stay-beacon.json";
+import openedLamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
+import middleRealm from "../docs/nascent-journey-20261120/normal-month3853.json";
+
+let app: App | undefined;
+afterEach(() => {
+  app?.unmount();
+  app = undefined;
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function mount(initial: State) {
+  const state = shallowRef(initial);
+  const intents: Intent[] = [];
+  app = createApp({
+    render: () => h(NascentJourneyPanel, {
+      game: state.value,
+      onAct: (intent: Intent) => { intents.push(intent); },
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  return { state, intents };
+}
+
+async function click(selector: string) {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+  expect(button, selector).toBeTruthy();
+  expect(button!.disabled).toBe(false);
+  button!.click();
+  await nextTick();
+}
+
+function passState() {
+  return document.querySelector(".snow-pass-vista")?.getAttribute("data-pass-state");
+}
+
+it("从留界静室返关，车队只在获准开道后放行，重看关石不会再次发令", async () => {
+  vi.useFakeTimers();
+  const { state, intents } = mount(migrateSave(stayBeacon));
+  await click('[data-hotspot="ridge"]');
+  await click('[data-journey-action="visitPass"]');
+  expect(intents).toEqual([{ type: "nascentJourney", action: { kind: "visitPass" } }]);
+  state.value = dispatch(state.value, { ...intents[0]!, id: "visit-snow-pass" });
+  await nextTick();
+  expect(state.value.nascentJourney.location).toBe("pass");
+  expect(passState()).toBe("waiting");
+  expect(Array.from(document.querySelectorAll(".medicine-wagon"), wagon => wagon.getAttribute("data-road")).sort())
+    .toEqual(["gate", "lower", "upper"]);
+
+  const month = state.value.month;
+  const oldEscort = { ...state.value.nascentJourney.pass };
+  await click('[data-hotspot="snow-ridge"]');
+  await click('[data-journey-action="sweepSnowPass"]');
+  expect(passState()).toBe("waiting");
+  expect(intents[1]).toEqual({ type: "nascentJourney", action: { kind: "sweepSnowPass" } });
+  state.value = dispatch(state.value, { ...intents[1]!, id: "open-snow-pass" });
+  await nextTick();
+  expect(passState()).toBe("casting");
+  expect(document.querySelector(".journey-actor.airborne")).toBeTruthy();
+  expect(document.querySelector(".field-guest.young, [data-hotspot='pass-stone']")).toBeNull();
+  expect(document.querySelector(".journey-receipt")?.textContent ?? "").not.toContain(state.value.nascentJourney.note);
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(passState()).toBe("open");
+  expect(document.querySelector(".journey-actor.airborne")).toBeNull();
+  await click('[data-hotspot="pass-stone"]');
+  expect(document.querySelector(".tide-reading")?.textContent).toContain("车辙");
+  expect(document.querySelector('[data-journey-action="sweepSnowPass"]')).toBeNull();
+  expect(intents).toHaveLength(2);
+  expect(state.value.month).toBe(month);
+  expect(state.value.nascentJourney.pass).toEqual(oldEscort);
+});
+
+it("在青嶂重载既有圆满档直接看见已通雪廊，立碑前仍是原有护车现场", async () => {
+  const { state, intents } = mount(migrateSave(openedLamp));
+  expect(passState()).toBe("open");
+  expect(intents).toEqual([]);
+  state.value = dispatch(migrateSave(middleRealm), {
+    type: "nascentJourney", action: { kind: "visitPass" }, id: "middle-realm-pass",
+  });
+  await nextTick();
+  expect(passState()).toBeUndefined();
+  expect(document.querySelector(".drug-cart")).toBeTruthy();
+  expect(intents).toEqual([]);
+});
+
+it("减少动态时成功出剑立即显示通路和车队，角色留在关石旁", async () => {
+  vi.spyOn(window, "matchMedia").mockReturnValue({
+    matches: true, addEventListener() {}, removeEventListener() {},
+  } as unknown as MediaQueryList);
+  const before = dispatch(migrateSave(stayBeacon), {
+    type: "nascentJourney", action: { kind: "visitPass" }, id: "accessible-pass",
+  });
+  const { state } = mount(before);
+  expect(passState()).toBe("waiting");
+  state.value = dispatch(before, {
+    type: "nascentJourney", action: { kind: "sweepSnowPass" }, id: "accessible-opening",
+  });
+  await nextTick();
+  expect(passState()).toBe("open");
+  expect(document.querySelector(".journey-actor.airborne")).toBeNull();
+  expect(document.querySelectorAll(".medicine-wagon")).toHaveLength(3);
+});

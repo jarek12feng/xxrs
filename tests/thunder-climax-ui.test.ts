@@ -87,17 +87,17 @@ it('云开才播破境重音，起身滚动真实收益，跳过立即停止声�
  const state=shallowRef(initial),sound=vi.fn(),stopSound=vi.fn();
  const mount=()=>{app=createApp({render:()=>h(ThunderClimax,{game:state.value,onSound:sound,onStopSound:stopSound})});app.mount(document.body.appendChild(document.createElement('div')));};
  mount();const won=structuredClone(initial);won.realm=3;won.limit+=6000;won.nascentSoul.thunder.battle=null;won.nascentSoul.thunder.cleared=true;
- won.nascentSoul.thunder.last={serial:1,move:'strike',damage:1,incoming:3200,wave:2,outcome:'win'};
+ won.nascentSoul.thunder.last={serial:1,move:'discern',damage:1,incoming:3200,wave:2,outcome:'win'};
  const saved=JSON.stringify(won);state.value=won;await nextTick();
- expect(sound.mock.calls.flat()).toEqual(['strike']);
+ expect(sound.mock.calls.flat()).toEqual(['discern']);
  expect(document.querySelector('.growth-summary')).toBeNull();
  await vi.advanceTimersByTimeAsync(2799);expect(sound).toHaveBeenCalledTimes(1);
- await vi.advanceTimersByTimeAsync(1);expect(sound.mock.calls.flat()).toEqual(['strike','nascent-breakthrough']);
+ await vi.advanceTimersByTimeAsync(1);expect(sound.mock.calls.flat()).toEqual(['discern','nascent-breakthrough']);
  await vi.advanceTimersByTimeAsync(2300);await nextTick();
  expect(document.querySelector('.growth-reward')).toBeTruthy();
  expect(document.querySelector('.growth-reward')?.textContent).toContain('寿元上限');
  await vi.advanceTimersByTimeAsync(1100);await nextTick();
- expect(sound.mock.calls.flat()).toEqual(['strike','nascent-breakthrough','minor-settle']);
+ expect(sound.mock.calls.flat()).toEqual(['discern','nascent-breakthrough','minor-settle']);
  document.querySelector<HTMLButtonElement>('.climax-skip')!.click();await nextTick();
  expect(stopSound).toHaveBeenCalledWith('nascent-breakthrough');
  expect(document.querySelector('.growth-summary')?.textContent).toContain('500 → 1000');
@@ -105,4 +105,22 @@ it('云开才播破境重音，起身滚动真实收益，跳过立即停止声�
  app.unmount();sound.mockClear();mount();await nextTick();
  expect(document.querySelector('.growth-summary')).toBeNull();expect(sound).not.toHaveBeenCalled();
  await vi.advanceTimersByTimeAsync(10000);expect(sound).not.toHaveBeenCalled();
+});
+
+it('紫电首合依据出手前的虚雷，只显识海回声；下一合真雷才触及海面', async () => {
+  const { default: ThunderWorld } = await import('../src/nascent-soul/ThunderWorld.vue');
+  const { balanceFixture } = await import('../tools/thunder-balance-audit');
+  const { dispatch } = await import('../src/core');
+  const initial = balanceFixture('blade','sword','continuity');
+  initial.nascentSoul.thunder.battle!.wave = 1;
+  const state = shallowRef(initial);
+  app = createApp({render:() => h(ThunderWorld,{game:state.value})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  for (const [id, move] of ['discern','strike'].entries()) {
+    state.value = dispatch(state.value, {type:'nascentSoul',id:'horizon-'+id,action:{kind:'thunderMove',move:move as 'discern' | 'strike'}});
+    await nextTick();
+    expect(!!document.querySelector('.sky-echo')).toBe(id === 0);
+    expect(!!document.querySelector('.sea-swell')).toBe(id === 1);
+    expect(!!document.querySelector('.impact')).toBe(id === 1);
+  }
 });

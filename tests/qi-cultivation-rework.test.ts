@@ -190,6 +190,21 @@ describe("炼气修行整改的实际命令边界", () => {
       battleConclusion(s, n, { type: "expedition", action: "withdraw" })?.title,
     ).toContain("主动撤离");
   });
+  it.each(["cave:return", "ambush:return"] as const)("药窟和支路的 %s 记作主动撤离", action => {
+    const s = ready();
+    s.qiJourney.narrative.duel = { hp:20, enemy:20, turn:1, effect:"guard" };
+    const n = structuredClone(s);
+    n.qiJourney.narrative.duel = null;
+    expect(battleConclusion(s,n,{type:"qiJourney",action})).toMatchObject({title:expect.stringContaining("主动撤离"),tone:"neutral"});
+  });
+  it("擂台主动认负计入败场，回执仍保持中性", () => {
+    const s = ready();
+    s.social.arena.duel = { opponent:0,turn:1,hp:12,maxHp:40,enemyHp:18,log:[] };
+    const action = {type:"arenaWithdraw"} as const;
+    const n = dispatch(s,{...action,id:"withdraw-from-stage"});
+    expect(n.social.arena.losses).toBe(s.social.arena.losses + 1);
+    expect(battleConclusion(s,n,action)).toMatchObject({tone:"neutral",title:expect.stringContaining("主动撤离")});
+  });
   it("外海返回是撤离，身陨不提示养伤再战", () => {
     const s = ready();
     s.outerSea.duel = { depth: 1, hp: 20, enemy: 20, turn: 0, effect: "" };

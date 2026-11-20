@@ -15,6 +15,7 @@ import { hasCultivationKit } from "./initiation/rules";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
 import AscensionPanel from "./ascension/AscensionPanel.vue";
 import { senseLimit, controlCapacity } from "./spirit";
+import { showBattleBeforeReport } from "./presentation/battle-report";
 import { combatOwner } from "./scene-activity";
 import { preparationOutcome, type PreparationSelection } from "./workshop/preparation";
 import { rejectedActionReason } from "./action-diagnostics";
@@ -56,15 +57,14 @@ const PlaytestRecorder = defineAsyncComponent(
   () => import("./playtest/PlaytestRecorder.vue"),
 );
 import { defineStore } from "pinia";
-import { presences } from "./landmarks";
-import { actionSound, breakthroughMusic } from "./action-sound";
+import { currentLandmark, presences } from "./landmarks";
+import { actionAudio, breakthroughMusic } from "./action-sound";
 import { gameAudioScene } from "./audio-scene";
 import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
 import { breakthroughError } from "./foundation";
 import PreparationValues from "./PreparationValues.vue";
-import { endingScene } from "./nascent-journey/ending-scene";
-import { endingReview } from "./nascent-journey/ending-legacy";
+import SealedEndingScene from "./nascent-journey/SealedEndingScene.vue";
 import LifeReview from "./LifeReview.vue";
 import DeathScene from "./mortality/DeathScene.vue";
 import { automaticPause, type PauseReason } from "./cultivation-feedback";
@@ -89,8 +89,25 @@ function stopBreakthroughScore() {
 }
 import { createFileEffects } from "./file-effects";
 import { nascentLandmark } from "./nascent-journey/landmark";
+import { provideEndingAudio } from "./nascent-journey/ending-audio";
+import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+let combatResultTimer: ReturnType<typeof setTimeout> | undefined;
+function cancelCombatResult() {
+  clearTimeout(combatResultTimer);
+  combatResultTimer = undefined;
+}
+const endingAudio = provideEndingAudio(cue => sound.cue(cue, {channel: "ending-moment"}));
+const quietEndingMusic = computed(() => {
+  if (titleScreen.value) return false;
+  const ending = game.value?.nascentJourney.ending;
+  return endingAudio.quiet.value || (endingAudio.stage.value && ending?.outcome === "teach" &&
+    ending.legacy.recipient !== "none" && !ending.legacy.witnessed);
+});
+function syncMusicVolume() {
+  music?.settings(soundPrefs.value.enabled, quietEndingMusic.value ? 0 : musicVolume.value);
+}
 function playSceneSound(cue: import('./sound-cues').SoundCue) {
   if (game.value?.nascentSoul.emerged && cue === "study") sound.cue(cue, afterAudio(cue));
   else sound.cue(cue);
@@ -106,6 +123,7 @@ function stopSceneSound(cue: import('./sound-cues').SoundCue) {
 const soundPrefs = ref(soundSettings(null));
 const soundNotice = ref("");
 function blurSound() {
+  cancelCombatResult();
   stopBreakthroughScore();
   sound.hidden(true);
   music?.hidden(true);
@@ -113,20 +131,21 @@ function blurSound() {
 function syncSoundPreference(event: StorageEvent) {
   if (event.key !== "xxrs-sound-v1") return;
   soundPrefs.value = soundSettings(event.newValue);
-  if (!soundPrefs.value.enabled) stopBreakthroughScore();
+  if (!soundPrefs.value.enabled) { stopBreakthroughScore(); cancelCombatResult(); }
   sound.settings(soundPrefs.value);
-  music?.settings(soundPrefs.value.enabled, musicVolume.value);
+  syncMusicVolume();
 }
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
     stopBreakthroughScore();
     music?.dispose();
+    cancelCombatResult();
     sound.dispose();
   });
 function storeSound() {
-  if (!soundPrefs.value.enabled) stopBreakthroughScore();
+  if (!soundPrefs.value.enabled) { stopBreakthroughScore(); cancelCombatResult(); }
   sound.settings(soundPrefs.value);
-  music?.settings(soundPrefs.value.enabled, musicVolume.value);
+  syncMusicVolume();
   try {
     localStorage.setItem("xxrs-sound-v1", JSON.stringify(soundPrefs.value));
     localStorage.setItem("xxrs-local-music-volume", String(musicVolume.value));
@@ -215,6 +234,7 @@ const arrivalFinished = ref(false);
 const practicePlayback=useActorPlayback<Activity>();
 const practice=practicePlayback.frame;
 const practiceSerial = ref(0);
+const battleReportPanel = ref("");
 let receiptTimer: ReturnType<typeof setTimeout> | undefined;
 let hasShownRetreat = false;
 let actionOrigin: HTMLElement | null = null;
@@ -360,6 +380,12 @@ const currentScene = computed(() => {
   if (g.adventure.step === "done") return roadScenes[g.adventure.road.stage];
   return adventureScenes[g.adventure.step];
 });
+const resumePlace = computed(() => {
+  const g = game.value;
+  if (!g?.personalNote || !titleScreen.value) return "";
+  if (g.wayfaring.trip || g.wayfaring.passage || g.nascentJourney.travel) return "行程途中";
+  return currentLandmark(g).title;
+});
 const currentGoal = computed(() => {
   const g = game.value;
   if (!g) return "";
@@ -417,16 +443,23 @@ function inspectPracticeSword() {
     preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
 }
+const journalPlace = ref("");
 function openPanel(id: string) {
   if (id === "sect" && game.value?.journey.branch === "none") return;
   if(game.value && !hasCultivationKit(game.value) && ['inventory','skills','gear','queue','arena','break'].includes(id))return;
   if (ui.busy || receiptExpanded.value) return;
   if (
-    game.value && combatOwner(game.value) &&
+    game.value && combatOwner(game.value) && !(id === "arena" && game.value.social.arena.duel) &&
     !["system", "saves", "settings", "backup", "feedback", "help"].includes(id)
   )
     return;
   ui.running = false;
+  if (id === "journal") {
+    const headings = document.querySelectorAll<HTMLElement>(".narrative-heading h2");
+    const visible = Array.from(headings).reverse().find(el => el.getClientRects().length);
+    journalPlace.value = visible?.textContent?.trim() ||
+      (view.value === "story" && game.value ? currentLandmark(game.value).title : currentScene.value.name);
+  }
   dialog.value = id;
 }
 function resetJourneyView() {
@@ -490,7 +523,7 @@ const useSession = defineStore("session", {
   state: () => ({ running: false, busy: false, history: false }),
 });
 const ui = useSession();
-const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {combatFeedback.value=null;});
+const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, saved, persist} = session;
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
@@ -500,9 +533,12 @@ const name = ref("沈青禾"),
   activity = ref<Activity>("cultivate"),
   dialog = ref("");
 watch(
-  () => !!game.value?.social.arena.duel,
+  () => !titleScreen.value && !!game.value?.social.arena.duel,
   (active) => {
-    if (active) view.value = "cultivation";
+    if (active) {
+      view.value = "cultivation";
+      dialog.value = "arena";
+    }
   },
 );
 watch(view, () => {
@@ -573,11 +609,8 @@ const soloRelic = computed(
     game.value?.story.luchi === "distant" &&
     ["crossing", "relic"].includes(game.value?.pending?.kind ?? ""),
 );
-const sealedEnding = computed(() => {
-  const state = game.value;
-  if (state?.status !== "complete" || !state.nascentJourney.ending.legacy.witnessed) return null;
-  return {...endingReview(state), scene:endingScene(state)};
-});
+const freshSeal = shallowRef<State | null>(null);
+const sealedEnding = computed(() => game.value?.status === "complete" && game.value.nascentJourney.ending.legacy.witnessed);
 const event = computed(() => (game.value ? eventView(game.value) : null));
 const systemOverlay = computed(() =>
   ["system", "saves", "settings", "backup", "feedback", "help"].includes(
@@ -588,8 +621,9 @@ const desktopRuntime = window.location.protocol === "xxrs:";
 function quitGame() {
   if (!ui.busy && desktopRuntime) window.close();
 }
-const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true);
-const {route:globalTravelRoute, arrived:globalTravelArrived}=globalTravel;
+let finishingVisibleBattle = false;
+const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => finishingVisibleBattle);
+const {route:globalTravelRoute, arrived:globalTravelArrived,completedAfterBattle}=globalTravel;
 const activeAscension = computed(() => !titleScreen.value && !!game.value?.ascension && !game.value?.pending);
 const modal = computed(() =>
   activeAscension.value ? "ascension" :
@@ -627,7 +661,8 @@ const activities: { id: Activity; name: string; hint: string }[] = [
 const regularRetreat = computed(() => game.value ? retreatPlan(game.value) : null);
 async function act(intent: Intent) {
   if (!game.value || ui.busy || receiptExpanded.value) return false;
-  if (game.value && additionalStoryRoute(game.value,intent)) {
+  // The saved arena settlement offers its return journey after the fighters leave stance.
+  if (intent.type !== "arenaWithdraw" && additionalStoryRoute(game.value, intent)) {
     ui.running=false;
     globalTravel.act(intent);
     return false;
@@ -657,10 +692,16 @@ async function executeAct(intent: Intent) {
         `本次行动未执行：${rejectedActionReason(old, intent)}。没有新增消耗。`;
     return false;
   }
+  if (intent.type === "personalNote") return persist(n);
   const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
+  if (intent.type === "nascentJourney" && n.status === "complete" && old.status === "alive") freshSeal.value = n;
+  const settledReceipt = actionReceipt(old, n, intent);
+  const battleStage = () => dialog.value ? document.querySelector(".overlay .modal") : document;
+  finishingVisibleBattle = showBattleBeforeReport(settledReceipt, n.status === "alive", battleStage(), true);
   const ok = await persist(n, beforeKnock);
+  finishingVisibleBattle = false;
+  if (!ok) freshSeal.value = null;
   if (ok) {
-    const settledReceipt = actionReceipt(old, n, intent);
     const journey = storyRoute(old, intent);
     // The journey itself presents ordinary arrival; keep named/earned results above it.
     const journeyPresented = journey && !n.wayfaring.trip && !n.wayfaring.passage &&
@@ -709,9 +750,17 @@ async function executeAct(intent: Intent) {
       if (!delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure') &&
           !(!automatic && intent.type !== 'adventure' && ['foundation', 'golden'].includes(settledReceipt?.milestone?.kind ?? '')))
         {
-          const cue = actionSound(old, n, intent);
+          const {cue, cast} = actionAudio(old, n, intent);
           if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
-          else sound.cue(cue);
+          else if (endingAudioFiles.has(cue)) sound.cue(cue, {channel: 'ending-moment'});
+          else if (settledReceipt?.battle || ["strike", "guard", "discern", "hurt"].includes(cue) || cast) {
+            if (cast && cast !== cue && soundPrefs.value.enabled && !document.hidden) {
+              sound.cue(cast, {channel: "combat"});
+              combatResultTimer = setTimeout(() => {
+                if (!titleScreen.value && game.value === n) sound.cue(cue, {channel: "combat"});
+              }, 780);
+            } else sound.cue(cue, {channel: "combat"});
+          } else sound.cue(cue);
         }
     stopBreakthroughScore();
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
@@ -724,8 +773,10 @@ async function executeAct(intent: Intent) {
     // Keep the first retreat in full, and keep results visible when a panel covers the dock.
     const expandRetreat = multiMonthPractice &&
       (!hasShownRetreat || !!dialog.value || !!receipt.value?.unlocks?.length);
+    const finishOnStage = showBattleBeforeReport(receipt.value, n.status === "alive", battleStage());
+    battleReportPanel.value = finishOnStage ? dialog.value : "";
     receiptExpanded.value =
-      !receipt.value?.marketBoard && (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
+      !finishOnStage && !receipt.value?.marketBoard && (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
       (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
     if (receiptExpanded.value) {
       if (multiMonthPractice && !receipt.value?.advancement && !receipt.value?.milestone) hasShownRetreat = true;
@@ -733,7 +784,7 @@ async function executeAct(intent: Intent) {
       dialog.value = "";
     }
     // Ordinary actions stay non-blocking; the full details remain in the log.
-    else if (receipt.value && !receipt.value.scene)
+    else if (!finishOnStage && receipt.value && !receipt.value.scene)
       receiptTimer = setTimeout(dismissReceipt, 6500);
   }
   if (ok && automatic) {
@@ -931,7 +982,7 @@ watch(modal, async (value) => {
   }
 });
 function hidden() {
-  if (document.hidden) stopBreakthroughScore();
+  if (document.hidden) { cancelCombatResult(); stopBreakthroughScore(); }
   sound.hidden(document.hidden);
   music?.hidden(document.hidden);
   if (document.hidden && ui.running) {
@@ -958,6 +1009,7 @@ onMounted(async () => {
         musicPlaying.value = cue ? musicNames[cue] : "";
       },
     );
+    stopAudioWatches.push(watch(quietEndingMusic, syncMusicVolume));
     stopAudioWatches.push(
       watch(
         () => ({
@@ -968,6 +1020,7 @@ onMounted(async () => {
             dialog.value,
             currentScene.value.name,
             !ui.history && view.value === "story" ? audioChapter.value : undefined,
+            endingAudio.stage.value,
           ),
         }),
         ({ scene, audio, score }) => {
@@ -1017,7 +1070,7 @@ onMounted(async () => {
     /* Optional settings. */
   }
   sound.settings(soundPrefs.value);
-  music?.settings(soundPrefs.value.enabled, musicVolume.value);
+  syncMusicVolume();
   sound.hidden(document.hidden);
   music?.hidden(document.hidden);
   window.addEventListener("storage", syncSoundPreference);
@@ -1038,6 +1091,7 @@ onUnmounted(() => {
   unmounted = true;
   stopBreakthroughScore();
   stopAudioWatches.forEach((stop) => stop());
+  cancelCombatResult();
   sound.dispose();
   music?.dispose();
   practicePlayback.stop();
@@ -1126,9 +1180,13 @@ onUnmounted(() => {
         听松问道，漫漫长生路。<br />
         仙途渺渺，或遇知己，结契同行。
       </p>
+      <p v-if="game?.personalNote" class="resume-note">
+        <small>我的手记 · 第 {{ game.personalNote.month }} 月 · {{ game.personalNote.place }}</small><br>
+        {{ game.personalNote.text }}
+      </p>
       <button v-if="game" class="primary" @click="resumeGame">
         继续游戏<small
-          >{{ game.name }} · {{ realmStageLabel(game) }} · 第
+          >{{ game.name }} · {{ realmStageLabel(game) }}<template v-if="resumePlace"> · {{ resumePlace }}</template> · 第
           {{ game.month }} 月</small
         >
       </button>
@@ -1298,6 +1356,7 @@ onUnmounted(() => {
               <button v-if="game.injury" @click="openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
             <nav class="cultivation-objects" aria-label="洞府现场入口">
+              <button v-if="game.social.arena.duel" @click="openPanel('arena')">返回听松擂台 · 继续交锋</button>
               <button :disabled="ui.busy || ui.running" :aria-pressed="cultivationPane === 'practice'" @click="openCultivationPane('practice')">蒲团 · 打坐修行</button>
               <button :aria-pressed="cultivationPane === 'chores'" @click="openCultivationPane('chores')">案几 · 修行与杂务</button>
               <button :aria-pressed="cultivationPane === 'prepare'" @click="openCultivationPane('prepare')">丹炉 · 突破筹备</button>
@@ -1610,10 +1669,12 @@ onUnmounted(() => {
     @finish="arrivalFinished = true"
   />
   <div v-else-if="receipt && !receipt.scene && !modal && sceneCombat" class="combat-receipt-entry">
+    <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <button @click="inspectReceipt" aria-label="查看本合结果与消耗">本合结果 · 查看明细</button>
   </div>
-  <div v-else-if="receipt && !receipt.marketBoard && !receipt.scene && !modal" class="receipt-dock">
-    <ActionFeedback
+  <div v-else-if="!modal && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
+    <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
+    <ActionFeedback v-if="receipt"
       :key="receiptSerial"
       :receipt="receipt"
       @close="closeReceipt"
@@ -1654,6 +1715,8 @@ onUnmounted(() => {
           <h2 id="modal-title" tabindex="-1">{{ dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
           <button aria-label="关闭面板" @click="dialog = ''">✕</button>
         </div>
+        <button v-if="completedAfterBattle && battleReportPanel === dialog" class="quiet" @click="globalTravel.viewReturn">查看归途</button>
+        <button v-if="receipt && battleReportPanel === dialog" class="quiet" @click="inspectReceipt">查看本场战报</button>
         <template v-if="dialog === 'character' && game">
           <div class="character-sheet">
             <div class="life-label">
@@ -1771,7 +1834,7 @@ onUnmounted(() => {
           @travel="travelFromMap"
           @resume-story="resumeStory"
         />
-        <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @open="dialog = $event" />
+        <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @open="dialog = $event" />
         <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
           <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" />
           <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />
@@ -1934,11 +1997,7 @@ onUnmounted(() => {
       >
       <template v-else-if="game && ['complete', 'dead'].includes(game.status)">
         <DeathScene v-if="game.status === 'dead'" :game="game" />
-        <SceneBackdrop v-else-if="sealedEnding"
-          :image="sealedEnding.scene.image"
-          :title="sealedEnding.title" :body="sealedEnding.body" eyebrow="人界行录 · 此生封卷" heading-id="modal-title" compact>
-          <img v-if="sealedEnding.scene.prop" class="ending-keepsake" :src="sealedEnding.scene.prop" :alt="sealedEnding.scene.focus" width="80" height="80">
-        </SceneBackdrop>
+        <SealedEndingScene v-else-if="sealedEnding" :key="game.seed" :game="game" :animate="freshSeal === game" @presented="freshSeal=null" />
         <SceneBackdrop v-else
           :image="
             game.status === 'complete'
@@ -1952,9 +2011,6 @@ onUnmounted(() => {
           compact
         />
         <section class="scene-controls" aria-label="修行履历与旅程操作区">
-          <section v-if="sealedEnding" class="sealed-evidence" aria-label="此生留下的实证">
-            <p v-for="line in sealedEnding.records" :key="line">{{line}}</p>
-          </section>
           <div class="ending-actions">
           <button class="primary full" :disabled="ui.busy" @click="beginNew">
             另启新程 · 新建角色
@@ -1966,7 +2022,7 @@ onUnmounted(() => {
             导出旅程存档
           </button>
           </div>
-          <div v-if="game.status === 'dead'" class="ending-sound">
+          <div v-if="game.status === 'dead' || sealedEnding" class="ending-sound">
             <button :aria-pressed="soundPrefs.enabled" @click="toggleSound">{{ soundPrefs.enabled ? '关闭终章声音' : '开启终章声音' }}</button>
             <small role="status">{{ musicPlaying ? '正在播放 · ' + musicPlaying : soundPrefs.enabled ? '配乐待播放' : '终章声音已关闭' }}</small>
             <small v-if="musicNotice || soundNotice" role="status">{{ musicNotice || soundNotice }}</small>
@@ -2125,6 +2181,4 @@ onUnmounted(() => {
 </style>
 
 <style scoped>
-.ending-keepsake {object-fit:contain;filter:drop-shadow(0 3px 7px #15282488)}
-.sealed-evidence {padding:0 1em;border-left:2px solid #ad945b;line-height:1.65}
 </style>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import PersonalNoteEditor from "./journal/PersonalNoteEditor.vue";
 import { computed, ref } from 'vue';
 import type { State } from './core';
 import { growthGoals } from './growth';
 import { sisterNote } from './foundation-journey/narrative';
-const props = defineProps<{ game: State; goal: string }>();
-const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc'] }>();
+const props = defineProps<{ game: State; goal: string; busy?: boolean }>();
+const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc']; write: [text: string] }>();
 const count = ref(20);
 const entries = computed(() => props.game.log.slice(0, count.value));
 const goals = computed(() => growthGoals(props.game));
@@ -12,6 +13,7 @@ const sister = computed(() => sisterNote(props.game));
 </script>
 <template>
   <section aria-label="行迹与见闻">
+    <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
     <h3>眼下的方向</h3><p>{{ goal }}</p>
     <details><summary>成长进展 · {{ goals.length }} 项</summary><ul><li v-for="item in goals" :key="item">{{ item }}</li></ul></details>
     <div class="journal-actions"><button @click="emit('open','skills')">功法研修</button><button @click="emit('open','inventory')">装备与丹药</button></div>

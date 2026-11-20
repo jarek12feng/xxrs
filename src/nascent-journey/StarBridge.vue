@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { moves, orderReason, type Move, type SpiritOrder } from "../combat";
-import { characterArt, heroArt } from "../presentation/art";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
+import { characterArt, characterFlip, heroArt, heroBattlePose } from "../presentation/art";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import {
   starTell,
@@ -18,6 +19,10 @@ const emit = defineEmits<{
 const fight = computed(() => props.game.nascentJourney.starRecovery!.fight!);
 const target = ref<"near" | "far">();
 const order = ref<SpiritOrder>("rest");
+const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
+const exchange = useActorPlayback<Move>();
+let chosen: Move | undefined;
+const pose = computed(() => exchange.frame.value ? heroBattlePose(exchange.frame.value) : "guard");
 const step = computed(() => fight.value.step);
 const phase = computed(() =>
   fight.value.mode === "spar"
@@ -30,7 +35,9 @@ const phase = computed(() =>
 );
 watch(
   () => fight.value?.turn,
-  () => {
+  (next, previous) => {
+    if (chosen && next === (previous ?? -2) + 1) exchange.play([{value:chosen, durationMs:560}]);
+    chosen = undefined;
     order.value = "rest";
     target.value = undefined;
   },
@@ -39,6 +46,8 @@ function act(action: StarAction) {
   if (!props.busy) emit("act", { type: "nascentJourney", action });
 }
 function body(move: Move) {
+  if (props.busy) return;
+  chosen = move;
   act({
     kind: "starTurn",
     move,
@@ -48,7 +57,7 @@ function body(move: Move) {
 }
 </script>
 <template>
-  <section class="star-bridge" aria-label="回星墟回收试验">
+  <section class="star-bridge" :class="{sparring:fight.mode === 'spar'}" aria-label="回星墟回收试验">
     <header>
       <h2>回星墟 · {{ phase }}</h2>
       <span
@@ -78,22 +87,25 @@ function body(move: Move) {
     <p class="condition" v-else>石卫气势 {{ fight.shell }} / 145</p>
     <img
       class="bridge-body"
-      :src="characterArt(heroArt(game.social.gender, game.realm), 'guard')"
+      :src="characterArt(actor, pose)"
+      :style="{transform: `scaleX(${characterFlip(actor,pose,1)})`}"
       alt="本体守在桥头稳石"
     />
     <img
       v-if="fight.mode === 'recovery'"
       class="bridge-soul"
       :class="target"
-      :src="characterArt(heroArt(game.social.gender, game.realm), 'guard')"
+      :src="characterArt(actor, 'guard')"
+      :style="{transform: `scaleX(${characterFlip(actor,'guard',1)})`}"
       alt="分出的神念移向观测盘"
     />
-    <img
-      v-else
-      class="bridge-warden"
-      src="/art/qi-people-beasts/platform-guardian.webp"
-      alt="石卫在断桥上举槊"
-    />
+    <div v-else class="bridge-warden" :data-exchange="exchange.frame.value">
+      <img src="/art/scene2d/platform-guardian-v1.png" alt="石卫在断桥上举槊" />
+      <svg class="bronze-lance" viewBox="0 0 140 70" aria-hidden="true">
+        <path d="M14 43 129 22" fill="none" stroke="#493c2b" stroke-width="4"/>
+        <path d="M2 46 17 37 28 39 18 43Z" fill="#ae9b67" stroke="#655a3c"/>
+      </svg>
+    </div>
     <aside>
       <p class="tell">{{ starTell(fight) }}</p>
       <SpiritOrderPicker
@@ -347,6 +359,10 @@ function body(move: Move) {
   width: 15%;
   height: 32%;
 }
+.bridge-warden img { width:100%; height:100%; object-fit:contain; }
+.bronze-lance { position:absolute; width:128%; left:-42%; top:40%; transform-origin:66% 45%; }
+.bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust .56s ease-out both;}
+@keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
 .sky-eyes.reading i:nth-child(2) { display: none; }
 .sky-eyes.reading.near i:first-child,
 .sky-eyes.reading.far i:last-child {
@@ -357,8 +373,15 @@ function body(move: Move) {
   to { transform: scale(1.25); box-shadow: 0 0 14px #f5daba; }
 }
 .eye-hint { color: #ebd8b1; font-size: 13px; }
+@media (min-width:901px) {
+  .star-bridge.sparring {align-items:flex-start;justify-content:flex-start;padding:28px 5%;min-height:460px;}
+  .sparring header,.sparring .condition {align-self:flex-start;}
+  .sparring aside {position:absolute;right:2%;bottom:7%;width:35%;max-height:78%;overflow:auto;}
+  .sparring .bridge-body {left:10%;top:35%;width:16%;height:42%;}
+  .sparring .bridge-warden {left:41%;top:28%;width:18%;height:48%;}
+}
 @media (prefers-reduced-motion: reduce) {
-  .sky-eyes.reading i { animation: none !important; }
+  .bridge-warden[data-exchange] .bronze-lance,.sky-eyes.reading i { animation: none !important; }
   .bridge-soul {
     transition: none;
   }

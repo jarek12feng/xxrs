@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThunderHorizon from "./ThunderHorizon.vue";
 import { computed, watch } from "vue";
 import {useActorPlayback} from "../../presentation/actor-action/use-actor-playback";
 import type { TribulationPresentation } from "./presentation";
@@ -24,6 +25,7 @@ watch(()=>props.scene.result?.serial,()=>{
         (playing ? scene.result?.color : scene.phase?.color) || '#a6ecff',
     }"
   >
+    <ThunderHorizon v-if="playing && form" :key="scene.result?.serial" :form="form" :illusion="scene.result?.illusion" />
     <div v-if="form" class="phase-field" aria-hidden="true"><i/><i/><i/></div>
     <div class="cloud-ring" aria-hidden="true"></div>
     <img
@@ -32,13 +34,13 @@ watch(()=>props.scene.result?.serial,()=>{
       alt="渡劫中的主角"
     />
     <img
-      v-if="playing"
+      v-if="playing && !scene.result?.illusion"
       :key="scene.result?.serial"
       class="bolt"
       :src="scene.assets.strike"
       alt=""
     />
-    <img v-if="playing" class="impact" :src="scene.assets.impact" alt="" />
+    <img v-if="playing && !scene.result?.illusion" class="impact" :src="scene.assets.impact" alt="" />
     <img
       v-if="playing && scene.result?.ward"
       class="ward"

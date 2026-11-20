@@ -10,7 +10,7 @@ defineProps<{
 
 <template>
   <div
-    class="artifact-flight"
+    class="artifact-flight cast-space"
     :data-shape="effect.shape"
     :class="phase"
     aria-hidden="true"
@@ -68,23 +68,8 @@ defineProps<{
   </div>
 </template>
 
+<style scoped src="./cast-space.css"></style>
 <style scoped>
-.artifact-flight {
-  position: absolute;
-  left: 32%;
-  right: 32%;
-  top: 25%;
-  bottom: 27%;
-  pointer-events: none;
-}
-@supports (left: anchor(--caster center)) {
-  .artifact-flight {
-    left: anchor(--caster center, 32%);
-    right: anchor(--foe center, 32%);
-    top: anchor(--caster top, 25%);
-    bottom: anchor(--foe bottom, 27%);
-  }
-}
 .relic-wake {
   position: absolute;
   width: 100%;

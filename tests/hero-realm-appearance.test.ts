@@ -33,7 +33,7 @@ it('preserves reviewed walk and battle directions and shares travel selection', 
   expect(travelWalkSheet(s)).toBe(heroWalkSheet(id));
   expect(actorAppearance(id,'idle',1,true).flipX).toBe(realm===3);
   expect(actorAppearance(id,'idle',-1,true).flipX).toBe(realm!==3);
-  expect(actorAppearance(id,'attack',1).flipX).toBe(false);
+  expect(actorAppearance(id,'attack',1).flipX).toBe(realm!==0);
   expect(actorAppearance(id,'idle',1).flipX).toBe(true);
  }
  s.social.gender='female'; expect(travelWalkSheet(s)).toBeUndefined();

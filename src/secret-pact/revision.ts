@@ -252,7 +252,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
       p.hazard = null;
       s.injury = Math.min(6, s.injury + 2);
       p.last += crossing ? " 你们退回阵外，伤势 +2。先前的取材成果仍在，石门后的玉简尚未见到。" :
-        " 本场败退，伤势 +2，已得主材和护脉法保留。养伤后可重试，未计作完成。";
+        ` 本场败退，伤势 +2，${p.manual ? "已得主材和护脉法保留" : "此前所得主材保留"}。养伤后可重试，未计作完成。`;
     }
     return;
   }

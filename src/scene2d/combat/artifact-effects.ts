@@ -40,3 +40,9 @@ export const artifactEffects: Partial<Record<CombatArt, ArtifactEffect>> = {
     },
   },
 };
+
+
+export type HandTool = "bell" | "mirror" | "cord" | "vial";
+export const handTools: Partial<Record<CombatArt, HandTool>> = {
+  bellWard: "bell", mirrorRay: "mirror", windSnare: "cord", vialStream: "vial",
+};

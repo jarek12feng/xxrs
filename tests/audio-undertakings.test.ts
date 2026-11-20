@@ -51,7 +51,7 @@ it.each(["zhaoxuan", "brokenStele"] as const)("%s 逐手交锋与退场有对应
   const loss = { type: "secretPact", action: "breakFlow" } as const;
   const lost = dispatch(s, { ...loss, id: "flow-loss" });
   expect(lost.secretPact.hazard).toBeNull();
-  expect(actionSound(s, lost, loss)).toBe("hurt");
+  expect(actionSound(s, lost, loss)).toBe("failure");
   const withdraw = { type: "secretPact", action: "withdrawFlow" } as const;
   const left = dispatch(s, { ...withdraw, id: "flow-leave" });
   expect(left.secretPact.hazard).toBeNull();

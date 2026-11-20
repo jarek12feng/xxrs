@@ -1,3 +1,4 @@
+import { pursuitReading } from "./sword-pursuit";
 import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
@@ -90,13 +91,18 @@ export function runFoundationJourney(
     const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art, action.order));
     if (!turn) return input;
     const p = turn.exchange;
+    const reading = pursuitReading(input, action.move, action.art, turn.outcome === "win");
     Object.assign(d, turn.battle);
     if(p.spirit)d.spirit=p.spirit;
     s.herbs = turn.remainingHerbs;
-    q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${p.note}`;
+    q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${reading}${p.note}`;
     d.effect = action.move;
     if (turn.outcome === "win") {
       completeChallenge(s);
+      if (reading) {
+        q.last += reading;
+        if (d.id === "rank2") q.board.last = q.last;
+      }
       if(p.spirit) q.last+=`收势时神念余${p.spirit.points}。`;
     }
     else {

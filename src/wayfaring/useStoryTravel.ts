@@ -14,7 +14,9 @@ export function useStoryTravel(
   busy: () => boolean,
   send: (i: Intent) => void,
   includeAdditional = false,
+  finishBattleFirst = () => false,
 ) {
+  const completedAfterBattle = ref<StoryRoute | null>(null);
   const selected = ref<StoryRoute | null>(null),
     arrived = ref(false),
     submitted = ref(false);
@@ -35,6 +37,7 @@ export function useStoryTravel(
     { immediate: true },
   );
   function clearRoute() {
+    completedAfterBattle.value = null;
     selected.value = null;
     arrived.value = false;
     submitted.value = false;
@@ -58,6 +61,7 @@ export function useStoryTravel(
     selectRoute(next);
   }
   function selectRoute(next: StoryRoute) {
+    completedAfterBattle.value = null;
     selected.value = next;
     arrived.value = false;
     submitted.value = false;
@@ -71,7 +75,14 @@ export function useStoryTravel(
     selectRoute(next);
     return true;
   }
+  function viewReturn() {
+    if (busy() || !completedAfterBattle.value) return;
+    selected.value = completedAfterBattle.value;
+    completedAfterBattle.value = null;
+    arrived.value = true;
+  }
   watch(game, (next, old) => {
+    completedAfterBattle.value = null;
     if (!next) {
       clearRoute();
       return;
@@ -79,8 +90,11 @@ export function useStoryTravel(
     if (includeAdditional && old && !selected.value) {
       const completed = completedStoryRoute(next, old);
       if (completed) {
-        selected.value = completed;
-        arrived.value = true;
+        if (finishBattleFirst()) completedAfterBattle.value = completed;
+        else {
+          selected.value = completed;
+          arrived.value = true;
+        }
         return;
       }
     }
@@ -104,5 +118,5 @@ export function useStoryTravel(
       if (old && !next && !submitted.value) close();
     },
   );
-  return { route, arrived, act, open, depart, close, cancel };
+  return { route, arrived, completedAfterBattle, viewReturn, act, open, depart, close, cancel };
 }

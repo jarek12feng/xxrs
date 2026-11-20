@@ -194,3 +194,10 @@ function keyboard(event: KeyboardEvent) {
 <style scoped>
 .combat-commands button{min-width:0;word-break:normal;line-height:1.5}.combat-vitals{flex-wrap:wrap}.combat-vitals span{white-space:nowrap}.combat-tabs button{white-space:nowrap}
 </style>
+
+<style>
+/* Leave the stage clear until the exchange has finished, including its return beat. */
+.narrative-stage:has(.combat-field[data-phase]:not([data-phase="ready"])) .combat-bar {
+  visibility: hidden;
+}
+</style>

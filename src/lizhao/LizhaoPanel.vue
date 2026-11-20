@@ -8,7 +8,7 @@ import {revisitView} from "../world-revisits/projection";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AssayPanel from "./AssayPanel.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
-const artifactOpen=ref(false);
+
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -26,6 +26,7 @@ import {
 } from "./rules";
 import { lizhaoMoves } from "./state";
 const props = defineProps<{ game: State; busy: boolean }>();
+const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const l = computed(() => props.game.lizhao),
   selected = ref("");

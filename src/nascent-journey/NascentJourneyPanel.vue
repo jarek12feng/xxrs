@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useSnowPassCast } from "./use-snow-pass-cast";
+import { snowPassTracks } from "./pilgrimage";
 import { oldSiteRecord } from "./old-site-record";
 import OldSiteField from "./OldSiteField.vue";
 import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
-import { sparringTell } from "./old-acquaintances";
+import YoungSwordBout from "./YoungSwordBout.vue";
 import { peoplePoints } from "./people-points";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
@@ -61,6 +63,9 @@ const image = computed(() => {
 const response = ref("");
 const actor = useSceneApproach({ animated: () => true, initial: starts[location.value] });
 const { position, moving, frame, facing } = actor;
+const openedPass = computed(() => !remote.value && location.value === "pass" && j.value.pilgrimage.monument
+  ? j.value.pilgrimage.pass : undefined);
+const { casting, airborne } = useSnowPassCast(openedPass, moving);
 
 const trail: JourneyPoint = { id:"trail", label:"未竟的行程", x:52,y:57,foot:{x:46,y:78},actions:["continueTravel"] };
 function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
@@ -91,7 +96,8 @@ const landmarks = computed(() => {
   });
   situated.push(...oldPoints(j.value),...peoplePoints(props.game));
   if (hasDesk.value) situated.push(endingDesk.value);
-  return situated.filter(p => p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
+  return situated.filter(p => !casting.value || !["young-sword", "pass-stone", "ridge-ford"].includes(p.id))
+    .filter(p => p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
     || view.value.actions.some(a => p.actions.includes(a.kind)));
 });
 const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
@@ -154,6 +160,9 @@ function overlook() {
   selected.value = "";
   actor.reset(starts.furnace);
 }
+watch(() => j.value.people?.duel, (now, previous) => {
+  if (previous && !now) atSnowPass.value = true;
+});
 watch(location, place => {
   field.value=undefined;
   endingOpen.value=false;
@@ -171,6 +180,7 @@ watch(() => j.value.note, note => {
 <template>
   <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="endingOpen=false"/>
   <StarBridge v-else-if="j.starRecovery?.fight" :game="game" :busy="busy" @act="emit('act',$event)"/>
+  <YoungSwordBout v-else-if="j.people?.duel" :game="game" :busy="busy" @act="emit('act',$event)"/>
   <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="field=undefined"/>
   <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="atSnowPass=true"/>
   <NarrativeStage v-else class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace', 'with-receipt': !!response }"
@@ -178,13 +188,13 @@ watch(() => j.value.note, note => {
     :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
     <template #world>
-      <JourneyWorld :game="game" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing"/>
+      <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing"/>
       <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
         <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
       </div>
       <SuReturnBoat v-if="location==='ferry' && j.ending.outcome==='stay' && j.ending.legacy.suAfter && atSuWater(game)" :journey="j"/>
       <Transition name="receipt">
-        <aside v-if="response && !selected" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
+        <aside v-if="response && !selected && !casting" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
       </Transition>
     </template>
     <template #notes>
@@ -193,9 +203,9 @@ watch(() => j.value.note, note => {
       <p v-if="j.note">{{j.note}}</p>
       <p>元婴修为 {{j.growth.cultivation}} · 此段可积至 {{nascentCap(j.growth.cultivation)}}。</p>
     </template>
-    <p v-if="chosen?.id==='young-sword' && j.people?.duel" class="tide-reading">{{sparringTell(j)}}</p>
     <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j) : ridgeSkiffRecord(j)}}</p>
     <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
+    <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>
     <p v-if="chartReading" class="tide-reading">{{chartReading}}</p>
     <p v-else-if="tidalScene && readings.nearText && chosen && !chosen.id.startsWith('su-') && chosen.id !== 'signal' && !j.gate.opened" class="tide-reading">{{readings.nearText}} {{readings.farText}}</p>
     <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>

@@ -91,3 +91,14 @@ it('array projection and exploration hotspots follow the actual saved duel',asyn
  const withdrawn=dispatch(battle,{type:'foundationJourney',action:{kind:'withdraw'},id:'array-leave'});v.state.value=withdrawn;await nextTick();
  expect(v.host.querySelector('.battle-array')).toBeNull();expect(v.host.querySelector('[data-hotspot]')).not.toBeNull();expect(v.host.querySelector('.foundation-player')).not.toBeNull();
 });
+it('keeps the named stone-array swordsman on the field', async () => {
+  const v = mount();
+  const s = structuredClone(v.state.value);
+  s.foundationJourney.duel = { id:'rank3', ruleset:2, turn:0, hp:80, enemy:160, effect:'none', aid:false };
+  v.state.value = s;
+  await nextTick();
+  const rival = v.host.querySelector<HTMLImageElement>('.combat-enemy img');
+  expect(rival?.getAttribute('src')).toBe('/art/foundation-journey/rank-mengzhaoye.webp');
+  expect(rival?.alt).toContain('孟照野');
+  expect(v.host.querySelector('.battle-array')).toBeNull();
+});

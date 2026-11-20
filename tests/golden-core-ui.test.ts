@@ -48,6 +48,10 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
         ["守势", "辨影", "反击"][state.value.goldenCore.duel.turn % 3]!,
       );
     }
+    expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe("守药石偶");
+    expect(host.querySelector("[data-hotspot=path]")).toBeNull();
+    host.querySelector<HTMLButtonElement>(".combat-skip button")!.click();
+    await nextTick();
     expect(host.textContent).toContain("守药禁制已破");
     await click("采下凝露芝心");
     await click("自行合药");

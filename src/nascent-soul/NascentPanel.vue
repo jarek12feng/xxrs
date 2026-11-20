@@ -23,9 +23,10 @@ import {
   nascentInteractions,
 } from "./view";
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
+const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ conversation:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
-const artifactOpen = ref(false);
+
 const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office === 'accepted' ? 'accepted' : 'declined');
 const performing = ref(false);
 const climaxPerforming = ref(false);

@@ -3,8 +3,30 @@ import { cultivationStageIndex } from './progression';
 import { journeySound } from "./journey-sound";
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
-// Called only after persistence succeeds. No oscillator or game state belongs here.
-export function actionSound(
+import { battleConclusion } from "./battle-conclusion";
+import { artifactCastSound } from "./presentation/battle-sound";
+
+/** Project the audible result and any preceding artifact impact from one committed turn. */
+export function actionAudio(before: State, after: State, intent: Intent): { cue: SoundCue; cast?: SoundCue } {
+  const base = defaultActionSound(before, after, intent);
+  if (before === after || after.life !== before.life || after.status !== before.status || after.realm !== before.realm) return { cue: base };
+  const cast = artifactCastSound(before, intent);
+  const result = battleConclusion(before, after, intent);
+  if (result?.tone === "warning") return { cue: "failure", cast };
+  if (result?.tone === "neutral") {
+    const unproven = intent.type === "artifactGrowth" && intent.action.kind === "move" &&
+      before.itemGrowth.golden.duel?.kind === "proof";
+    return { cue: unproven ? "discern" : "rest", cast };
+  }
+  if (result) return { cue: ["strike", "guard", "discern", "hurt", "step", "choice"].includes(base) ? "victory" : base, cast };
+  return { cue: cast ?? base, cast };
+}
+
+export function actionSound(before: State, after: State, intent: Intent): SoundCue {
+  return actionAudio(before, after, intent).cue;
+}
+
+function defaultActionSound(
   before: State,
   after: State,
   intent: Intent,
@@ -13,8 +35,11 @@ export function actionSound(
   if (after.life > before.life) return "rebirth";
   if (after.status === "dead" && before.status !== "dead") return "death";
   if (after.realm > before.realm) return after.realm === 3 ? "nascent-breakthrough" : after.realm >= 2 ? "golden-breakthrough" : "breakthrough";
-  if (after.status === "complete" && before.status !== "complete")
+  if (after.status === "complete" && before.status !== "complete") {
+    if (intent.type === "nascentJourney" && after.nascentJourney.ending.legacy.witnessed)
+      return nascentJourneySound(before, after, intent.action);
     return "closure";
+  }
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   const journey = journeySound(before, after, intent);

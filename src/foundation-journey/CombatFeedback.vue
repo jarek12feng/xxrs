@@ -39,7 +39,7 @@ const rows = computed(() => {
     {
       id: "enemy",
       name: r?.foe ?? challenges[d!.id].foe,
-      max: r?.enemy.max ?? challenges[d!.id].hp,
+      max: r?.enemy.max ?? d?.maxEnemy ?? challenges[d!.id].hp,
       value: r ? (settled.value ? r.enemy.after : r.enemy.before) : d!.enemy,
       actual: r?.enemy.after ?? d!.enemy,
       loss: r?.damage ?? 0,
@@ -48,7 +48,7 @@ const rows = computed(() => {
     {
       id: "player",
       name: "你的气势",
-      max: r?.player.max ?? foundationPower(props.game).hp,
+      max: r?.player.max ?? d?.maxHp ?? foundationPower(props.game).hp,
       value: r ? (settled.value ? r.player.after : r.player.before) : d!.hp,
       actual: r?.player.after ?? d!.hp,
       loss: r?.incoming ?? 0,

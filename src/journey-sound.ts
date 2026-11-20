@@ -59,7 +59,7 @@ export function journeySound(
       if (intent.action === "withdrawFlow") return "rest";
       if (intent.action === "guardFlow" || intent.action === "readFlow" || intent.action === "breakFlow") {
         if (!b.hazard)
-          return b.trial !== a.trial || (b.settled && !a.settled) ? "victory" : "hurt";
+          return b.trial !== a.trial || (b.settled && !a.settled) ? "victory" : "failure";
         return { guardFlow: "guard", readFlow: "discern", breakFlow: "strike" }[intent.action] as SoundCue;
       }
       break;

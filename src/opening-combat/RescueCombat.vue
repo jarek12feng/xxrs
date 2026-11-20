@@ -12,7 +12,7 @@ const emit=defineEmits<{act:[intent:Intent]}>();
 const d=computed(()=>props.game.adventure.rescue);
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
-const snapshot=computed(()=>d.value?{id:`rescue-${props.game.adventure.attempts}`,turn:d.value.turn,player:d.value.hp,enemy:d.value.enemy,enemyName:'失控阵流',effect:d.value.effect}:null);
+const snapshot=computed(()=>d.value?{id:`rescue-${props.game.adventure.attempts}`,turn:d.value.turn,player:d.value.hp,enemy:d.value.enemy,enemyName:'失控阵流',tell:rescueEnemy.pattern[d.value.turn%rescueEnemy.pattern.length],effect:d.value.effect}:null);
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
   const p=rescuePreview(props.game,id as Move);
   return {id,label:{guard:'稳住断门',strike:'截断残纹',discern:'辨清阵流'}[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming} · 耗草 ${p.herbs}`:''};
@@ -27,16 +27,18 @@ function move(id:string){
 </script>
 <template>
   <div v-if="d" class="rescue-combat">
-    <div class="broken-current" aria-hidden="true"><i/><i/><i/></div>
-    <CombatField :snapshot="snapshot" :art="art" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+    <CombatField :realm="game.realm" :snapshot="snapshot" :art="art" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
     <p class="rescue-report" role="status">{{game.adventure.result}}</p>
     <CombatBar :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :options="options" :busy="busy" retreat-label="牵绳撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})" />
   </div>
 </template>
 <style scoped>
 .rescue-combat{position:absolute;inset:0;z-index:8;background:linear-gradient(#10221b55,#10221bb8);color:#f5e8cd}
-.broken-current{position:absolute;right:22%;top:25%;width:19%;height:36%;filter:drop-shadow(0 0 16px #91d9c7)}
-.broken-current i{position:absolute;inset:0;border:4px double #a6ddca;border-radius:48% 24%;transform:rotate(30deg)}
-.broken-current i:nth-child(2){inset:15%;transform:rotate(-25deg)}.broken-current i:nth-child(3){inset:30%;transform:rotate(65deg)}
+.rescue-combat :deep(.combat-enemy::before),.rescue-combat :deep(.combat-enemy::after) {
+  content:""; position:absolute; inset:10% 7% 20%; border:4px double #a6ddca;
+  border-radius:48% 24%; transform:rotate(30deg); filter:drop-shadow(0 0 10px #91d9c7);
+}
+.rescue-combat :deep(.combat-enemy::after) {inset:23% 21% 32%;transform:rotate(-25deg);}
+.rescue-combat :deep(.enemy-hit .combat-enemy::before) {transform:rotate(46deg) scale(.85);}
 .rescue-report{position:absolute;left:8%;right:8%;top:11%;padding:10px;background:#12271edd;font-size:14px;line-height:1.6}
 </style>

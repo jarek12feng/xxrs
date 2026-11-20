@@ -9,6 +9,8 @@
 }
 .title-screen h1 { font-size: clamp(46px, 5.6vw, 80px); }
 .title-screen > p { margin: 0; }
+.title-screen .resume-note { overflow-wrap:anywhere; }
+.title-screen .resume-note small { color:#dccaa6; }
 .title-screen > small { color: #d5c8a9; }
 .title-screen button { padding: 12px 20px; }
 .immersive-shell .creation { overflow: hidden; }

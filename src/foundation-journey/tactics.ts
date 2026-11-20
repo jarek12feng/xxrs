@@ -1,3 +1,4 @@
+import { retreatWindow } from "./sword-pursuit";
 import { rawEnemy } from "../combat";
 import { snowResponse, snowAdjustment } from "./snow-encounter";
 import type { CombatEffect } from "../combat";
@@ -33,9 +34,7 @@ export function tacticalCue(s: State): string {
     case "exit":
       return "先辨清执卫换位，再反击，可打散前后接应。";
     case "rank2":
-      return d.effect === "strike"
-        ? "她已贴住你的剑路，再追同一剑会迎上回锋。"
-        : "她用回锋诱你追剑；看清后再出手，能截住回身。";
+      return "她可以只让上身，也可以整个撤步。回锋要从落地的后脚借力。";
     case "rank4":
       return expectedMove(s) === "strike"
         ? "这一息已尽，换气时正可截断长息。"
@@ -105,8 +104,9 @@ export function tacticalAdjustment(s: State, move: Move) {
         note += "看穿换位，截断接应，伤害 +12、承伤 −4。";
       }
       break;
-    case "rank2":
-      if (same && move === "strike") {
+    case "rank2": {
+      const window = retreatWindow(s);
+      if (move === "strike" && (window === "feint" || (same && !window))) {
         incoming += 7;
         note += "追剑撞上回锋，承伤 +7。";
       }
@@ -115,6 +115,7 @@ export function tacticalAdjustment(s: State, move: Move) {
         note += "看清回身后截剑，伤害 +8。";
       }
       break;
+    }
     case "rank4":
       if (same && move === "guard") {
         damage -= 6;

@@ -66,6 +66,25 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
     expect(root.querySelector(".artifact-loadout")).toBeNull();
     expect(root.querySelector(".bench-blade")).toBeNull();
     expect(root.querySelector('.scene-landscape[style*="outer-sea/inner"]')).not.toBeNull();
+    button("撤回药船").click();
+    await nextTick();
+    expect(root.querySelector(".combat-field")).toBeNull();
+    expect(root.querySelector(".artifact-result")?.textContent).toContain("未添伤势");
+    button("赴试罡石台").click();
+    await nextTick();
+    // Only the killing blow follows a discerned opening on the correct strike turn.
+    const sequence = ["破绽反击", "破绽反击", "破绽反击", "凝神辨影", "破绽反击"];
+    for (const [i, move] of sequence.entries()) {
+      button(move).click();
+      await nextTick();
+      expect(root.querySelector(".combat-field")?.getAttribute("data-art")).toBe(i === 4 ? "tideCut" : null);
+    }
+    expect(root.querySelector(".terminal-result")?.textContent).toContain("破开罡衣");
+    button("跳过招式演出").click();
+    await nextTick();
+    expect(root.querySelector(".combat-field")).toBeNull();
+    expect(game.value.itemGrowth.golden.proven).toBe(true);
+    expect(root.querySelector(".artifact-result")?.textContent).toBe(game.value.itemGrowth.golden.last);
   } finally {
     app.unmount();
     root.remove();

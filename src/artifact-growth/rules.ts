@@ -163,6 +163,12 @@ export function artifactExchange(s: State, move: Move) {
   });
   return quote ? { ...quote, breaking } : null;
 }
+/** The same settled amounts drive the command and its final on-field exchange. */
+export function artifactRound(s: State, move: Move) {
+  const duel = s.itemGrowth.golden.duel;
+  if (!duel || isArtifactRite(duel)) return null;
+  return executeBattleAction(duel, s.herbs, {turnLimit:18, resolution:"journey"}, () => artifactExchange(s, move));
+}
 export function runArtifactGrowth(
   input: State,
   a: ArtifactAction,
@@ -259,12 +265,7 @@ export function runArtifactGrowth(
           break;
         }
         const d = p.duel!,
-          r = executeBattleAction(
-            d,
-            s.herbs,
-            { turnLimit: 18, resolution: "journey" },
-            () => artifactExchange(s, a.move),
-          )!;
+          r = artifactRound(s, a.move)!;
         Object.assign(d, r.battle);
         d.broken ||= r.exchange.breaking;
         d.effect = a.move;

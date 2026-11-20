@@ -9,7 +9,7 @@ import type { BattleId } from "./state";
 const cues: Record<BattleId, Record<Move, string>> = {
   pactRival: {guard:"贺崇沉肩逼近，剑锋正压向护体灵光。",discern:"他右腕微颤，剑影分开，真正的落点藏在左侧。",strike:"贺崇收剑换气，右腕旧伤令剑势停了一息。"},
   application: {guard:"两道灵流连续压来，经脉承压。",discern:"壁上亮起假阵眼，真流藏在其后。",strike:"乱流交错后露出短暂空隙。"},
-  salamander: {guard:"玄鳞螈低伏蓄水，药床前水面鼓起。",discern:"水下尾影摆动，冲势正在变向。",strike:"蓄水已落，玄鳞螈露出侧身。"},
+  salamander: {guard:"玄鳞螈朝石隙缩头，尾根却压进淤泥。你面前的水鼓了起来。",discern:"水下尾影摆动，冲势正在变向。",strike:"水面落下，玄鳞螈的后足离了泥，侧腹擦着石隙向后滑。"},
   deer: {guard:"霜角发亮，鹿蹄向你压来。",discern:"蹄声停了一息，雪纹指向另一侧。",strike:"冲势已尽，采髓点露出空隙。"},
   steady: {guard:"逆流压向经脉，呼吸渐急。",discern:"两股灵流交错，去向藏在明暗之间。",strike:"滞涩松动，经脉间露出空隙。"},
   culmination: {
@@ -53,8 +53,8 @@ const cues: Record<BattleId, Record<Move, string>> = {
     discern: "罗砺刀尖虚晃，脚步却向另一侧移去。",
   },
   rank2: {
-    guard: "周雁回贴地回身，剑势横封你的去路。",
-    strike: "周雁回收剑换步，前一剑的余势尚未接续。",
+    guard: "周雁回身子向后让了半尺，后脚却钉着砖缝，剑穗还在往前荡。",
+    strike: "周雁回收剑退步。后脚跟抬了起来，两块青砖之间空出半步。",
     discern: "周雁回留下半道剑影，真正的剑尖隐在袖后。",
   },
   rank3: {

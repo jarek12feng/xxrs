@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import SnowPassVista from "./SnowPassVista.vue";
 import type { JourneyPlace, NascentJourney } from "./state";
-const props = defineProps<{j:NascentJourney;nearForge:boolean;atQuay:boolean;site?:JourneyPlace}>();
+const props = defineProps<{j:NascentJourney;nearForge:boolean;atQuay:boolean;site?:JourneyPlace;casting?:boolean}>();
 const place = computed(() => props.site ?? props.j.location);
 const plan = computed(() => props.j.works.plan);
 const stage = computed(() => props.j.fullWorks.phase);
@@ -42,7 +43,7 @@ const lanterns = [[12,48],[22,42],[30,45],[36,38]];
     <div v-if="monumentSite && j.growth.cultivation === 2400" class="standing-stone" role="img" :aria-label="publicUse?'记下工程来历与行用之法的石碑':'尚待刻字的界石'" :class="{engraved:publicUse}">
       <b v-if="publicUse">{{plan==='lamp'?'守灯续脉':plan==='locks'?'开潮共闸':'问路远照'}}</b>
     </div>
-    <div v-if="publicUse && place==='pass' && j.pilgrimage.pass" class="opened-pass" role="img" aria-label="一剑开出的双列雪脊间，药车驶向关外"><i/><i/></div>
+    <SnowPassVista v-if="publicUse && place==='pass'" :opened="j.pilgrimage.pass" :casting="!!casting"/>
   </div>
 </template>
 <style scoped src="./completion-world.css"></style>

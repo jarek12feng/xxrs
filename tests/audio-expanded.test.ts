@@ -45,7 +45,7 @@ it("late-game combat interrupts exploration; withdrawal restores the place", () 
       type: "outerSea",
       action: { kind: "move", move: "guard" },
     }),
-  ).toBe("hurt");
+  ).toBe("failure");
   s.outerSea.cleared = 1;
   expect(
     actionSound(before, s, {

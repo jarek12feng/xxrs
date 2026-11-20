@@ -1,0 +1,51 @@
+import { expect, it } from "vitest";
+import { actionSound } from "../src/action-sound";
+import { dispatch, migrateSave, type State } from "../src/core";
+import type { NascentJourneyAction } from "../src/nascent-journey/rules";
+import bridge from "../docs/wenlan-cloud-forge-20261120/before-forge.json";
+import snow from "../docs/nascent-people-20261120/sparring.json";
+
+let serial = 0;
+function play(before: State, action: NascentJourneyAction) {
+  const intent = { type: "nascentJourney" as const, action, id: "spar-sound-" + ++serial };
+  const after = dispatch(before, intent);
+  expect(after).not.toBe(before);
+  return { after, cue: actionSound(before, after, intent) };
+}
+
+it("灯前约剑随招发声，赢、气力不继和主动让道各自收声", () => {
+  const first = migrateSave(snow);
+  const stop = play(first, {kind:"endYoungBout"});
+  expect(stop.cue).toBe("rest");
+  const start = play(stop.after, {kind:"inviteYoungSword"});
+  expect(start.cue).toBe("sword-parry");
+  for (const [kind, cue] of [["answerYoungDiscern","discern"],["answerYoungGuard","guard"],["answerYoungStrike","strike"]] as const)
+    expect(play(start.after,{kind}).cue).toBe(cue);
+  const second = play(start.after, {kind:"answerYoungDiscern"}).after;
+  const last = play(second, {kind:"answerYoungGuard"}).after;
+  const win = play(last, {kind:"answerYoungStrike"});
+  expect(win.after.nascentJourney.people?.challenge).toBe("won");
+  expect(win.cue).toBe("victory");
+  const exhausted = structuredClone(second);
+  exhausted.nascentJourney.people!.duel!.hp = 1;
+  const loss = play(exhausted, {kind:"answerYoungGuard"});
+  expect(loss.after.nascentJourney.people?.challenge).toBe("yielded");
+  expect(loss.cue).toBe("failure");
+});
+
+it("桥头陪练最后一槊按真实攻守判定；同合气尽由守桥人托住，主动停手保留退场声", () => {
+  const start = play(migrateSave(bridge), {kind:"sparStar"});
+  expect(start.cue).toBe("array-open");
+  expect(play(start.after,{kind:"leaveStar"}).cue).toBe("rest");
+  for (const move of ["guard","strike","discern"] as const)
+    expect(play(start.after,{kind:"starTurn",move}).cue).toBe(move);
+  const last = structuredClone(start.after);
+  last.nascentJourney.starRecovery!.fight!.shell = 1;
+  const win = play(last, {kind:"starTurn",move:"strike"});
+  expect(win.after.nascentJourney.note).toContain("石卫收槊");
+  expect(win.cue).toBe("victory");
+  last.nascentJourney.starRecovery!.fight!.hp = 1;
+  const loss = play(last, {kind:"starTurn",move:"strike"});
+  expect(loss.after.nascentJourney.note).toContain("守桥人托住本体");
+  expect(loss.cue).toBe("failure");
+});

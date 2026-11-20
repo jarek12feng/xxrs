@@ -32,6 +32,7 @@ const options = computed(() =>
   })),
 );
 const err = (a: ContestAction) => contestError(props.game, a);
+const finishing = ref(false);
 const lastMove = ref<Move>();
 const send = (action: ContestAction) => {
   lastMove.value = action.kind === "move" ? action.move : undefined;
@@ -70,7 +71,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
       image="/art/sect-contest/tingsong-empty-v1.webp"
       title="松间石台 · 同门内比"
       compact-inspector
-      :goal="t.duel ? '' :
+      :goal="t.duel || finishing ? '' :
         t.stage === 'finished'
           ? (t.best > t.claimed ? '赛签已收，去执事处领这一届的补给。' : '赛签已收，可以向同门道别了。')
           : t.stage === 'entered'
@@ -78,13 +79,13 @@ const hotspots = computed(() => t.value.duel ? [] : [
             : '同门带来了内比的口信。'
       "
       :stage-key="stageKey"
-      :hotspots="hotspots"
+      :hotspots="finishing ? [] : hotspots"
       :active="active"
       :battle="!!t.duel"
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><ContestWorld :game="game" :last-move="lastMove" /></template>
+      <template #world><ContestWorld :game="game" :last-move="lastMove" @finishing="finishing = $event" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>

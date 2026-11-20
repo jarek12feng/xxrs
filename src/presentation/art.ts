@@ -53,13 +53,13 @@ export function characterArt(id: CharacterId, pose: Pose = "idle") {
   if (outfit) return `/art/hero-v2/${outfit}-${supported}.webp`;
   return `/art/characters/${id}${supported === "idle" ? "" : `-${supported}`}.webp`;
 }
-/** Reviewed source directions: standing/guard look left, qi strike/hurt look right.
+/** Only the qi outfit looks right on attack and hurt. Later outfits draw across the body.
  * Mirror the image only, so labels and combat motion retain their own coordinates. */
 export function characterFlip(id: CharacterId, pose: Pose = "idle", facing?: number): number {
   if (id === "hero-female" && facing !== undefined && !["meditate", "settle", "awaken"].includes(pose)) return facing < 0 ? 1 : -1;
   if (facing === undefined || (id !== "hero-male" && id !== "hero-male-qi" && id !== "hero-male-golden" && id !== "hero-male-nascent")) return 1;
   if (["meditate", "settle", "awaken"].includes(pose)) return 1;
-  const native = pose === "attack" || (id === "hero-male-qi" && pose === "hurt") ? 1 : -1;
+  const native = id === "hero-male-qi" && (pose === "attack" || pose === "hurt") ? 1 : -1;
   return (facing < 0 ? -1 : 1) * native;
 }
 /** Shared visual projection for DOM and Phaser; never mirror the actor's labels. */

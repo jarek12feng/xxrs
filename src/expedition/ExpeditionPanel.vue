@@ -55,7 +55,23 @@ const actions = computed<
 );
 const requestedArt=ref<CombatArt>(), lastArt=ref<CombatArt>();
 watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
-const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',effect:q.value.effect}:null);
+const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',tell:encounter.value.pattern[q.value.duel.turn % encounter.value.pattern.length],effect:q.value.effect}:null);
+const arrival = ref<"win" | "loss" | "withdraw">();
+let withdrawing = false;
+function withdraw() {
+  withdrawing = true;
+  emit("act", { type: "expedition", action: "withdraw" });
+}
+watch(q, (next, previous) => {
+  if (previous.duel && !next.duel && next.attempts === previous.attempts) {
+    if (next.effect === "win" && next.cleared === previous.cleared + 1) arrival.value = "win";
+    else if (next.effect === "loss" && next.cleared === previous.cleared) arrival.value = withdrawing ? "withdraw" : "loss";
+    else arrival.value = undefined;
+  } else if (next.duel || next.effect !== previous.effect || next.cleared !== previous.cleared) {
+    arrival.value = undefined;
+  }
+  withdrawing = false;
+});
 const atTail = computed(() => q.value.cargo === "tied" && q.value.duel?.turn === 0);
 const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => ({
@@ -67,7 +83,7 @@ const combatOptions = computed(() => {
     atTail.value && option.id === "swordRush" && props.game.journey.equipped === "sword"
       ? { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" } : option)];
 });
-function combatMove(id:string){if(props.busy)return;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
+function combatMove(id:string){if(props.busy)return;withdrawing=false;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
 </script>
 <template>
   <Teleport to="body" :disabled="!q.duel">
@@ -85,19 +101,22 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="q.cargo"><CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+        <div class="escort-actors" :data-cargo="q.cargo"><CombatField :realm="game.realm" :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
         <div v-if="q.cleared === 0 && q.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
         </div><p class="escort-report" role="status">{{q.last}}</p>
-        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
+        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
       </div>
     </template>
     <template v-else>
       <h3>青嶂关 · 护送与旧阵</h3>
-      <figure v-if="q.cleared === 0" class="cargo-vignette">
+      <BattleStage v-if="arrival && (arrival !== 'win' || q.cleared !== 1 || !q.cargo)"
+        :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
+        :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
+      <figure v-if="q.cleared === 0 && !arrival" class="cargo-vignette">
         <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
         <figcaption>车把式掸掉根须上的泥。“我看他冲着人来的，谁知道他擦着车身就过去了。”他起身，把你们车尾的绳结又紧了一扣。</figcaption>
       </figure>
@@ -160,7 +179,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
         <BattleStage
           :gender="game.social.gender"
           :realm="game.realm"
-          v-if="q.cleared === 2 && q.effect !== 'win'"
+          v-if="!arrival && q.cleared === 2 && q.effect !== 'win'"
           :quest="q"
           :foe="encounter.foe"
           :player-max="meters.playerMax"
@@ -170,7 +189,7 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
       <BattleStage
         :gender="game.social.gender"
         :realm="game.realm"
-        v-if="q.effect === 'win' && !q.duel && q.cleared !== 2 && (q.cleared !== 1 || !q.cargo)"
+        v-if="!arrival && q.effect === 'win' && !q.duel && q.cleared !== 2 && (q.cleared !== 1 || !q.cargo)"
         :quest="q"
         :foe="encounters[Math.max(0, q.cleared - 1)]!.foe"
       />

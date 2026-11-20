@@ -7,13 +7,15 @@ import CombatField from '../scene2d/combat/CombatField.vue';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import {heroArt} from '../presentation/art';
 import {observeActionEnvironment} from '../presentation/actor-action/environment';
+import { resolveTurn } from '../combat';
 import {contestFoes} from './content';
 import {contestExchange} from './rules';
 const props=defineProps<{game:State;lastMove?:Move}>();
+const emit=defineEmits<{finishing:[active:boolean]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
 let timer:ReturnType<typeof setTimeout>|undefined;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
-function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;finish.value=null;}
+function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;if(finish.value)emit('finishing',false);finish.value=null;}
 function live(s:State):CombatSnapshot|null {
  const d=s.sectContest.duel, f=contestFoes[s.sectContest.results.length];
  return d&&f?{id:`contest-${s.sectContest.edition}-${s.sectContest.results.length}`,turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:f.name,enemyImage:f.art,effect:d.effect}:null;
@@ -23,11 +25,10 @@ watch(()=>props.game,(now,before)=>{
  if(!prev||now.sectContest.duel||now.sectContest.results.length!==before.sectContest.results.length+1||!props.lastMove||document.hidden||environment?.reduced())return;
  const p=contestExchange(before,props.lastMove);
  if(!p)return;
- const player=Math.max(0,Math.min(before.sectContest.duel!.maxHp??prev.player,prev.player-p.incoming+p.healing));
- const enemy=Math.max(0,prev.enemy-p.damage);
- // A surrender is not a landed strike, nor is loading another round.
- if(enemy>0&&player>0&&before.sectContest.duel!.turn<11)return;
- finish.value={...prev,turn:prev.turn+1,player,enemy,effect:props.lastMove};
+ const {battle, outcome} = resolveTurn(before.sectContest.duel!,p,{turnLimit:12,resolution:'simultaneous'});
+ if(outcome!==now.sectContest.results.at(-1))return;
+ emit('finishing',true);
+ finish.value={...prev,turn:battle.turn,player:battle.hp,enemy:battle.enemy,effect:props.lastMove};
  timer=setTimeout(clear,960);
 });
 onMounted(()=>{environment=observeActionEnvironment(clear);});
@@ -37,7 +38,7 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
-  <CombatField v-if="snapshot" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
+  <CombatField :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
    <img v-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>

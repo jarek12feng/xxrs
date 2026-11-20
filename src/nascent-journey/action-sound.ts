@@ -1,17 +1,30 @@
+import { witnessedSound } from "./ending-sound-cues";
 import type { State } from "../core";
 import type { SoundCue } from "../sound-cues";
+import { isPeopleMove, youngSwordMoves } from "./old-acquaintances";
+import { starExchange } from "./star-recovery";
 import { parseField } from "./old-sites";
 import type { NascentJourneyAction } from "./rules";
 
 export function nascentJourneySound(before: State, after: State, action: NascentJourneyAction): SoundCue {
   const from = before.nascentJourney, to = after.nascentJourney;
 
+  if (action.kind === "inviteYoungSword" && !from.people?.duel && to.people?.duel) return "sword-parry";
+  if (from.people?.duel && isPeopleMove(action.kind)) {
+    if (action.kind === "endYoungBout" && !to.people?.duel) return "rest";
+    const move = youngSwordMoves[action.kind];
+    if (move && to.people?.duel?.turn !== from.people.duel.turn) {
+      if (to.people?.duel) return move;
+      return to.people?.challenge === "won" ? "victory" : "failure";
+    }
+  }
   const fight = from.starRecovery?.fight;
   const nextFight = to.starRecovery?.fight;
   if (!fight && nextFight) return "array-open";
-  if (fight && action.kind === "leaveStar") return fight.step >= 6 ? "failure" : "step";
+  if (fight && action.kind === "leaveStar") return fight.mode === "spar" ? "rest" : fight.step >= 6 ? "failure" : "step";
   if (fight && action.kind === "starSide") return "discovery";
   if (fight && action.kind === "starTurn") {
+    if (fight.mode === "spar" && !nextFight) return starExchange(before, fight, action).afterHit > 0 ? "victory" : "failure";
     if (fight.mode === "recovery") {
       if (!nextFight) {
         if (fight.step < 8 || after.injury > before.injury) return "failure";
@@ -23,9 +36,14 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
     return action.move ?? "discern";
   }
   if (!from.ending.snapshot && to.ending.snapshot) return "array-open";
-  if (from.ending.outcome === "none" && to.ending.outcome === "stay") return "closure";
-  if (!from.ending.legacy.landed && to.ending.legacy.landed) return "step";
-  if (from.ending.legacy.gift === "none" && to.ending.legacy.gift !== "none") return "handover";
+  const oldLegacy = from.ending.legacy, legacy = to.ending.legacy;
+  if (from.ending.outcome === "none" && to.ending.outcome === "stay") return "chronicle-seal";
+  if (from.ending.outcome === "none" && to.ending.outcome === "teach") return "gate-shut";
+  if (!oldLegacy.landed && legacy.landed) return "shore-footfall";
+  if (oldLegacy.recipient === "none" && legacy.recipient !== "none") return "manuscript-fold";
+  if (oldLegacy.gift === "none" && legacy.gift !== "none") return "sky-parcel";
+  if (!oldLegacy.witnessed && legacy.witnessed) return witnessedSound(to.ending) ?? "closure";
+  if (!from.pilgrimage.pass && to.pilgrimage.pass) return "sword-parry";
   if (!from.pilgrimage.monument && to.pilgrimage.monument) return "inheritance";
   const field = parseField(action.kind);
   if (field) {
@@ -44,7 +62,7 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
   if (rig || to.ending.snapshot?.tideWindow || to.ending.snapshot?.projectAnchor) {
     if (!from.ending.misstep && to.ending.misstep) return "failure";
     if (from.ending.outcome === "none" && to.ending.outcome !== "none")
-      return to.ending.outcome === "teach" ? "failure" : action.kind === "spliceSkyRope" ? "sword-parry" : "closure";
+      return action.kind === "spliceSkyRope" ? "sword-parry" : "closure";
   }
   if (action.kind === "prepareUnity" || to.works.complete !== from.works.complete) return "closure";
   if (to.gate.solved !== from.gate.solved) return "discovery";

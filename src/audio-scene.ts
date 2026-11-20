@@ -69,8 +69,13 @@ export function gameAudioScene(
   panel: string,
   name: string,
   chapter?: StoryChapter,
+  endingStage = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (s?.status === "dead") return { music: deathView(s).music, ambient: null };
+  if (s?.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
+    const taught = s.nascentJourney.ending.outcome === "teach";
+    return { music: taught ? "margin-answered" : "return", ambient: null };
+  }
   if (s?.status === "alive") {
     // The opening rescue is fought in place before any journey chapter exists.
     if (s.adventure.rescue) return { music: "trial", ambient: null };
@@ -133,8 +138,9 @@ export function gameAudioScene(
       if (chapter === "nascentJourney") {
         const { location, boat, starRecovery, ending } = s.nascentJourney;
         if (starRecovery?.fight) return { music: "trial", ambient: null };
+        if (endingStage && ending.outcome === "stay") return { music: "bankside-lesson", ambient: null };
         if (ending.outcome === "teach") return { music: "parting", ambient: null };
-        if (ending.outcome === "ascend") return { music: ending.legacy.gift !== "none" ? "return" : "vista", ambient: "wind-chimes" };
+        if (ending.outcome === "ascend") return { music: "far-shore", ambient: ending.legacy.landed ? "mountain-wind" : null };
         if (ending.snapshot) return { music: "frontier", ambient: "mountain-wind" };
         if (location === "estate") return { music: "return", ambient: "waterside" };
         if (location === "furnace") return { music: "vista", ambient: "wind-chimes" };
