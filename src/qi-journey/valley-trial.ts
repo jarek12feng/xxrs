@@ -6,6 +6,8 @@ export const springReturn = {
   loss: '你从药泉败退，伤势 +1。先前辨泉的功课仍在。',
 } as const;
 
+export const baitHerbs = 2;
+
 export const valleyActions = ['valley:observe', 'valley:lure', 'valley:harvest'] as const;
 export type ValleyAction = typeof valleyActions[number];
 export const isValleyAction = (a: string): a is ValleyAction => valleyActions.includes(a as ValleyAction);
@@ -40,7 +42,7 @@ export function valleyActionError(s: State, action: ValleyAction) {
   const q = s.qiJourney, v = q.valleyTrial;
   if (!v || !q.duel || q.trial !== 'medicine' || q.gates !== 1) return '此处没有可取药的泉眼';
   if (action === 'valley:observe') return v.observed >= 2 ? '两道水脉都已辨清' : '';
-  if (action === 'valley:lure') return v.lured ? '青蟒已离开泉口' : s.herbs < 2 ? '捻药引需要灵草 2' : '';
+  if (action === 'valley:lure') return v.lured ? '青蟒已离开泉口' : s.herbs < baitHerbs ? `捻药引需要灵草 ${baitHerbs}` : '';
   return springHarvestRoute(s) ? '' : '蛇身遮住草根，脚下也站不稳';
 }
 function baitDrifts(s: State) {
@@ -50,9 +52,9 @@ export function valleyExchange(s: State, action: ValleyAction): TurnExchange & {
   const v = s.qiJourney.valleyTrial!;
   if (action === 'valley:lure') {
     const drifts = baitDrifts(s);
-    return { damage: 0, incoming: drifts ? 4 : 10, healing: 0, herbs: 2, note: drifts
-      ? '你把碎草抛进外湾。药香沿支流散去，蛇首也跟着浮叶转向下游。'
-      : '碎草转了一圈，又撞回你的靴尖。青蟒循香扑到岸边，两株草都冲散了。' };
+    return { damage: 0, incoming: drifts ? 4 : 10, healing: 0, herbs: baitHerbs, note: drifts
+      ? '碎草漂过外湾，青蟒掉头追着药叶游向下游。泉石边只剩一圈水纹。'
+      : '回水把碎草卷回靴尖，青蟒一口扑向你脚边的药叶。两株药引都冲散了。' };
   }
   const observing = action === 'valley:observe';
   const note = observing

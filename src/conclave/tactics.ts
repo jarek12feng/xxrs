@@ -40,8 +40,10 @@ export function conclaveTactics(s:State,move:Move){
   else if(move==='strike')add(10,4,'趁凝露未成抢攻，也须承受近身潮劲。');
   else if(move==='discern')add(2,-4,'辨出露纹流向，为下一合接潮留出余地。');
  }else if(d.kind==='contest'){
-  if(move===phase.sealed)add(-10,5,phase.late?'常用招式已被看穿，换势可破局。':'同式受封，可换招破局。');
-  else if(phase.sealed)add(5,-2,'绕开所封招式，拆开阵隙。');
+  if(phase.seal){
+   if(move===phase.seal.move)add(-10,5,phase.seal.form.caught);
+   else add(5,-2,phase.seal.form.opening);
+  }
  }else if(d.index===1){
   if(phase.mode==='surge')add(0,(s.conclave.attuned?8:16)-(d.effect==='discern'?8:0)-(move==='guard'?8:0),s.conclave.attuned ? '定神珠挡去一层阵压；先辨阵路或当面守势，还能卸去余劲。' : '阵压直冲识海；先辨阵路或当面守势，可以卸力。');
   if(move==='strike' && d.effect!=='discern')add(6,4,'抢攻阵枢，承担额外反震。');

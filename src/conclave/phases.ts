@@ -1,3 +1,4 @@
+import { chengSeal } from "./cheng-seal";
 import { rawEnemy } from "../combat";
 import { currentConclaveFoe } from './tournament';
 import type { State } from '../world';
@@ -7,6 +8,7 @@ export function conclavePhase(s: State) {
   const d=s.conclave.duel;
   if(!d)return null;
   const late=rawEnemy(d) <= (d.kind==='contest'?currentConclaveFoe(s):wardens[d.index]!).hp/2;
+  const seal = d.kind === 'contest' && d.index === 2 ? chengSeal(d, late) : undefined;
   let title='',next='',responses:Move[]=['guard','discern'],mode='',sealed='';
   if(d.kind==='contest' && d.index===0){
     mode=late?'palm':'seal';
@@ -30,11 +32,9 @@ export function conclavePhase(s: State) {
     responses=mode==='surge'?['guard','discern']:['strike','discern'];
   }else if(d.kind==='contest'){
     mode=late && d.effort?'study':'repeat';
-    const counts=d.effort?.moves;
-    sealed=late && counts ? (['strike','guard','discern'] as Move[]).reduce((a,b)=>counts[b]>counts[a]?b:a) : d.effect;
-    const names:Record<string,string>={strike:'反击',guard:'守势',discern:'辨影'};
-    title=sealed?`封锁${names[sealed]}`:'试探起手';
-    next=mode==='study'?'他开始封锁本场用得最多的招式；同数时先封反击，再守势。':'他先封上一式；气势过半后会针对本场最常用的招式。';
+    sealed=seal?.move ?? '';
+    title=seal ? `封锁${seal.form.name}` : '试探起手';
+    next=seal?.tell ?? '程砚舟两指悬在石台上，等你先落一招。';
     responses=(['guard','strike','discern'] as Move[]).filter(m=>m!==sealed);
   }else{
     const period=late?2:3,surge=d.turn%period===period-1;
@@ -43,5 +43,5 @@ export function conclavePhase(s: State) {
     next=late?'阵核过半，潮势加快至每两合；先前辨阵或稳守仍可铺垫。':'阵核过半后潮势会加快；提前辨阵、接潮或趁隙抢攻。';
     responses=surge?(d.effect==='discern'?['guard','strike']:['guard','discern']):['strike','discern'];
   }
-  return {late,title,next,responses,mode,sealed};
+  return {late,title,next,responses,mode,sealed,seal};
 }

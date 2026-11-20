@@ -63,3 +63,24 @@ it('v36迁移保留破境与战斗现场，不编造旧打法；v37损坏记录�
  const corrupt=structuredClone(current);corrupt.conclave.duel!.effort!.moves.strike=19;expect(()=>migrateSave(corrupt)).toThrow();
  expect(()=>migrateSave({...n,version:SAVE_VERSION + 1})).toThrow();
 });
+
+it('程砚舟按出手前的步数落封，同数与旧战记录都给出相符的现场和败退回顾',async()=>{
+ const {defeatReview}=await import('../src/conclave/battle-feedback');
+ const p=ready();p.act({kind:'contest'});
+ const s=p.state,d=s.conclave.duel!;
+ d.index=2;d.turn=5;d.enemy=20000;d.effect='guard';
+ d.effort={moves:{strike:2,guard:2,discern:1},herbs:0};
+ const phase=conclavePhase(s)!;
+ expect(phase.seal?.move).toBe('strike');
+ expect(phase.next).toContain('此前5合，你2次反击，与其他招式并列最多');
+ const caught=conclaveExchange(s,'strike')!, passed=conclaveExchange(s,'discern')!;
+ expect(caught.note).toContain(phase.seal!.form.caught);
+ expect(passed.note).toContain(phase.seal!.form.opening);
+ expect(defeatReview(s,'strike',caught.damage,caught.incoming,caught.note,false)).toContain('这一步若换势');
+ expect(defeatReview(s,'discern',passed.damage,passed.incoming,passed.note,false)).toContain('最后一手已从阵隙穿过');
+ d.effort=null;
+ expect(conclavePhase(s)?.next).toContain('上一合你用了守势');
+ expect(conclavePhase(s)?.next).not.toContain('此前5合');
+ d.kind='vault';d.index=0;
+ expect(conclavePhase(s)?.seal).toBeUndefined();
+});

@@ -54,7 +54,7 @@ function keyboard(event: KeyboardEvent) {
       ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
     </div>
     <slot name="result" />
-    <p class="combat-tell">来势 · {{ tell }}</p>
+    <p v-if="tell" class="combat-tell">来势 · {{ tell }}</p>
     <details v-if="help" :key="enemyName" class="combat-help">
       <summary>查看应对提示（可选）</summary>
       <p>{{ help }}</p>

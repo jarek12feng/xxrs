@@ -98,6 +98,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
   height: 24%;
   width: 19%;
   filter: drop-shadow(1px 3px 2px #16282180);
+  transition:right .45s ease-out;
 }
 .qi-field[data-trial-opponent="spring-python"] :deep(.enemy-hit[data-phase="impact"] .combat-enemy) {
   filter: brightness(1.3) drop-shadow(1px 3px 2px #16282180);
@@ -123,12 +124,19 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
   transition: translate .8s ease-in-out, scale .8s;
 }
 .python-lured:has([data-lure="swim"],[data-lure="downstream"]) :deep(.combat-enemy img) {scale: -1 1;}
-.python-lured:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"]) {
+.qi-field:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"]) {
   background: url(/art/scene2d/hero-actions-v1.png) 100% 0 / 400% 200% no-repeat;
   width: auto; aspect-ratio: 3/4;
 }
-.python-lured:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"] img) {visibility:hidden;}
+.qi-field:has([data-lure="cast"]) :deep(.combat-player [data-character="hero-male-qi"] img) {visibility:hidden;}
 .python-lured:has([data-lure="swim"]) :deep(.combat-enemy img) { animation: follow-bait .82s ease-in-out; transform-origin:55% 76%; }
+.qi-field:has([data-lure="eddy"]) :deep(.combat-enemy img) {rotate:-5deg;transform-origin:75% 82%;transition:rotate .32s ease-out;}
+.qi-field:has([data-lure="snap"],[data-lure="bank"]) :deep(.combat-enemy) {
+  right:44%; transition:right .42s cubic-bezier(.28,.7,.2,1);
+}
+.qi-field:has([data-lure="snap"],[data-lure="bank"]) :deep(.combat-enemy img) {
+  translate:-6% 17%; rotate:-28deg; scale:1 .78; transform-origin:75% 84%;
+}
 @keyframes follow-bait { 0% {scale:1 1} 32% {scale:-.74 .92;rotate:3deg} 66% {scale:-1.06 .9;rotate:-3deg} 100% {scale:-1 1} }
-@media(prefers-reduced-motion:reduce){.python-lured :deep(.combat-enemy){transition:none!important}}
+@media(prefers-reduced-motion:reduce){.qi-field :deep(.combat-enemy),.qi-field :deep(.combat-enemy img){transition:none!important}}
 </style>

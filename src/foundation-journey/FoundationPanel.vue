@@ -2,6 +2,8 @@
 import { useFoundationBattleField } from "./battle-presentation";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
+import RescueSignal from "./RescueSignal.vue";
+import { recordedRescueLine } from "./rescue-line";
 import { foundationSetback } from "./setback-feedback";
 import SetbackFeedback from "./SetbackFeedback.vue";
 import { monthlyWorkIncome } from "../preparation-rates";
@@ -70,7 +72,7 @@ import {
 import { foundationBoard, journeyOptions, journeyPresentation } from "./view";
 import JourneyResult from "./JourneyResult.vue";
 import ZhouSparring from "./ZhouSparring.vue";
-import { canSparWithZhou } from "./zhou-sparring";
+import { canSparWithZhou, zhouLossRound } from "./zhou-sparring";
 import { chapterEnding } from "./aftermath";
 import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
@@ -150,10 +152,23 @@ const field = useFoundationBattleField(() => props.game, () => props.combatFeedb
   () => q.value.duel?.id === "steady" ? challenges.steady.image :
     props.mode === "board" || props.game.secretPact.site !== "away" ? scene.value : presentation.value.image);
 const fieldDuel = computed(() => field.game.value.foundationJourney.duel);
+const rescueLine = computed(() => {
+  const d = fieldDuel.value;
+  if (!d) return setback.value?.rescueLine;
+  if (d.id !== "rescue" || d.ruleset !== 2) return;
+  const snap = field.snapshot.value;
+  if (snap && snap.turn > d.turn) {
+    if (snap.effect === "discern" && d.effect === "guard") return "answered";
+    return snap.effect === "guard" ? "held" : "slack";
+  }
+  return d.effect === "guard" ? "held" : recordedRescueLine(q.value.last);
+});
 const flowOpponent = computed(() => fieldDuel.value?.id === "rescue" || fieldDuel.value?.id === "steady");
 const active = ref("");
 const sparring = ref(false);
 const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
+const lossRound = computed(() => zhouAtBoard.value ? zhouLossRound(props.game) : undefined);
+const retryZhou = { kind: "battle", battle: "rank2" } as const;
 watch([() => props.game, () => props.mode], () => { sparring.value = false; });
 const closure = computed(()=>props.mode==='journey'?sideClosure(props.game):undefined);
 const closureReceipt = ref<ActionReceipt|null>(null);
@@ -215,7 +230,7 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
 });
 const hotspots = computed(() => [
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
-    speaker:"周雁回", speech:"榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
+    speaker:"周雁回", speech:lossRound.value ? "别急着下台。你站回那块青砖，我把刚才的步子再走一次。" : "榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='roof'?68:27,y:closure.value.side==='inn' && closure.value.outcome==='roof'?40:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
@@ -304,7 +319,7 @@ function act(action: JourneyAction) {
           : '筑基行旅'
     "
   >
-    <ZhouSparring class="side-duel" v-if="sparring && zhouAtBoard" :game="game" :busy="busy" @close="sparring=false"/>
+    <ZhouSparring class="side-duel" v-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
     <AuctionScene v-else-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="cacheOpen=false" />
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
@@ -327,7 +342,7 @@ function act(action: JourneyAction) {
         fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
-      :goal="fieldDuel ? '' : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : foundationGoal(game)"
+      :goal="fieldDuel ? '' : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
       :hotspots="fieldDuel ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
@@ -335,7 +350,8 @@ function act(action: JourneyAction) {
       @close="closeObject"
     >
       <template #world>
-        <FoundationWorld ref="world" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <FoundationWorld ref="world" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
         <CombatField :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
@@ -366,7 +382,12 @@ function act(action: JourneyAction) {
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
         </small>
         <template v-if="mode === 'board' && !q.duel && q.board.last">
-          <small v-if="q.board.wins.length" class="board-settlement" role="status"
+          <div v-if="lossRound" class="zhou-retry">
+            <button :disabled="busy" @click="sparring=true">与周雁回拆第 {{ lossRound }} 合 · 免费试一招</button>
+            <button :disabled="busy || !!journeyActionError(game,retryZhou)" @click="act(retryZhou)">再上试剑榜 · 一月 / {{ board.entryCost }} 灵石</button>
+            <small v-if="journeyActionError(game,retryZhou)">{{ journeyActionError(game,retryZhou) }}</small>
+          </div>
+          <small v-else-if="q.board.wins.length" class="board-settlement" role="status"
             >已获胜 {{ q.board.wins.length }} 场 · 首胜奖励已入袋</small
           >
           <small v-if="boardReward" class="board-settlement">{{
@@ -495,7 +516,7 @@ function act(action: JourneyAction) {
         </p>
       </article>
 
-      <template v-else-if="zhouAtBoard && active === 'zhou-practice'">
+      <template v-else-if="zhouAtBoard && !lossRound && active === 'zhou-practice'">
         <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
         <button :disabled="busy" @click="sparring=true">与周雁回复练</button>
       </template>
@@ -765,6 +786,7 @@ function act(action: JourneyAction) {
   color: #d6d2bb;
   line-height: 1.6;
 }
+.zhou-retry { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .foundation-panel button {
   white-space: normal;
   height: auto;

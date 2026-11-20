@@ -14,9 +14,9 @@ import { expectedMove } from "./tactics";
 import { pursuitReading, retreatWindow, swordPursuit } from "./sword-pursuit";
 import { practiceExchange, practiceView, startZhouPractice } from "./zhou-sparring";
 
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; round?: number }>();
 const emit = defineEmits<{ close: [] }>();
-const practice = shallowRef(startZhouPractice(props.game));
+const practice = shallowRef(startZhouPractice(props.game, props.round));
 const view = computed(() => practiceView(props.game, practice.value));
 const duel = computed(() => practice.value.duel);
 const outcome = ref<"win"|"loss"|"ongoing">("ongoing");
@@ -51,19 +51,19 @@ function play(id: string) {
 }
 </script>
 <template>
-  <NarrativeStage stage-key="zhou-sparring" title="试剑石台 · 周雁回复练" image="/scenes/sect-arena.png"
+  <NarrativeStage stage-key="zhou-sparring" :title="round ? `拆第 ${round} 合 · 按当前行装重新起势` : '试剑石台 · 周雁回复练'" image="/scenes/sect-arena.png"
     :hotspots="[]" battle :battle-inspector="false">
     <template #world>
       <CombatField :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"
         :realm="game.realm" :art="art" :pursuit="contact" :data-retreat="retreatWindow(view)"/>
-      <CombatBar v-if="outcome==='ongoing'" :turn="duel.turn" :battle="duel" :player="duel.hp" :player-max="duel.maxHp!"
+      <CombatBar v-if="outcome==='ongoing' && !(round && result)" :turn="duel.turn" :battle="duel" :player="duel.hp" :player-max="duel.maxHp!"
         :enemy="duel.enemy" :enemy-max="duel.maxEnemy!" enemy-name="周雁回" :options="choices"
         :tell="foundationBattleCue(view)" :help="foundationBattleHint(view)" :busy="busy"
         retreat-label="收剑歇手" @move="play" @retreat="emit('close')">
         <template #result><p v-if="result" class="spar-result" role="status">{{result}}</p></template>
       </CombatBar>
       <aside v-else class="spar-end" role="status">
-        <strong>{{outcome==='win' ? '周雁回收剑揖手' : '你收住剑势，退回石线'}}</strong>
+        <strong>{{round ? '周雁回收势，退回原处' : outcome==='win' ? '周雁回收剑揖手' : '你收住剑势，退回石线'}}</strong>
         <p>{{result}}</p><button @click="emit('close')">回到试剑石台</button>
       </aside>
     </template>

@@ -418,7 +418,8 @@ function baseActionReceipt(
     !!before.foundationJourney.duel &&
     !after.foundationJourney.duel &&
     !journeyWin;
-  if (journeyLoss) title = "本场败退 · 整备再来";
+  const rescueLoss = journeyLoss && before.foundationJourney.duel?.id === "rescue";
+  if (journeyLoss) title = rescueLoss ? "接应受阻 · 退回外桩" : "本场败退 · 整备再来";
   if (ranked) {
     title = `筑基试剑榜 · ${foundationBoard(after).title}`;
   } else if (journeyWin) title = "挑战告捷 · 机缘入囊";
@@ -487,7 +488,7 @@ function baseActionReceipt(
       ...growthNotes,
       ...entries.filter((entry) => effective.type !== "nascentSoul" || dead || (entry.text !== after.nascentSoul.last && entry.text !== "此番行事耗时一月，寿元随之流逝。")).slice(0, 4).map((entry) => entry.text),
     ],
-    next: localPactStory ? "" : effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
+    next: rescueLoss || (journeyLoss && before.foundationJourney.duel?.id === "rank2") ? "" : localPactStory ? "" : effective.type === "secretPact" && !dead ? pactView(after).next : effective.type === "recognition" && !dead ? recognitionView(after).next : ranked
       ? foundationBoard(after).next
       : effective.type === "foundationJourney" && !dead
         ? foundationGoal(after)

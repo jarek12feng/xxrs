@@ -14,7 +14,7 @@ import { foundationArrivalPoint } from './scene-approach';
 import type { Point } from '../scene2d/navigation';
 import { heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string}>();
+const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean}>();
 const emit=defineEmits<{start:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
@@ -76,7 +76,7 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-if="sequence && frame?.prop" class="performance-prop" :style="{left:(position.x+8)+'%'}" :class="[`prop-${frame?.prop}`,`phase-${index}`]" aria-hidden="true">
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>
-    <div v-if="sequence==='supply' || (mode==='journey' && game.foundationJourney.location==='frontier' && game.foundationJourney.heroine.supplied && game.foundationJourney.rescue<4)" class="rescue-line" aria-label="已送达补给的归绳"><span></span></div>
+    <div v-if="sequence==='supply' || (mode==='journey' && game.foundationJourney.location==='frontier' && game.foundationJourney.heroine.supplied && game.foundationJourney.rescue<4 && !showRescueSignal)" class="rescue-line" aria-label="已送达补给的归绳"><span></span></div>
     <div v-if="moving" class="performance-caption" role="status"><span>正走向选定的位置</span><button @click="approach.skip">直接抵达</button><button @click="approach.cancel">停步</button></div>
     <div v-if="frame" class="performance-caption" role="status"><span>{{frame.label}}</span><button @click="skip">跳过演出</button></div>
     </template>

@@ -9,6 +9,7 @@ import { characterArt, heroArt } from "../presentation/art";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import type { CombatArt } from "../combat";
+import ChengSealField from "../conclave/ChengSealField.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { opponentFlip } from "../scene2d/combat/facing";
 import {
@@ -322,6 +323,9 @@ onMounted(() => {
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
     <CombatField :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name">
+      <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
+        <ChengSealField :game="game" :beat="phase" />
+      </template>
       <template v-if="combat?.array" #enemy>
         <div class="array-core fighting-array" role="img" aria-label="照神阵枢"><i/><i/><i/></div>
       </template>

@@ -31,6 +31,7 @@ import {
 } from "./rules";
 import { goldenCap } from "./state";
 import { conclaveLessons, victoryMemory } from "./victories";
+import { conclavePhase } from "./phases";
 import { battleSignal } from "./battle-feedback";
 import { rivals } from "./content";
 import { conclaveCalendar } from "./calendar";
@@ -45,6 +46,7 @@ const unit = computed(() => combatUnit(props.game.realm));
 const championOpen=ref(false);
 const championTalk=computed(()=>championConversation(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
+const chengBattle = computed(() => props.game.conclave.duel?.kind === "contest" && props.game.conclave.duel.index === 2);
 const signal = computed(() => battleSignal(props.game));
 const setback = computed(()=>conclaveSetback(props.game));
 const defeat = computed(()=>setback.value?.outcome==='loss');
@@ -57,7 +59,13 @@ const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.nam
 const monthName = (m:number) => `修行第${Math.floor(m/12)+1}年${m%12+1}月`;
 const c = computed(() => props.game.conclave);
 const receipt = ref("");
+const sealContact = ref("");
 watch(() => props.game, (next, previous) => {
+  const last = previous.conclave.duel, current = next.conclave.duel;
+  if (last && current && last.index === 2 && last.kind === "contest" && current.turn === last.turn + 1) {
+    const seal = conclavePhase(previous)?.seal;
+    sealContact.value = seal ? current.effect === seal.move ? seal.form.caught : seal.form.opening : "";
+  } else if (!current || current.turn !== last?.turn) sealContact.value = "";
   receipt.value = next.conclave.last !== previous.conclave.last ? next.conclave.last : "";
 });
 const active = computed(() => c.value.location !== "away");
@@ -292,7 +300,7 @@ watch(stageKey, () => {
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
     "
-    class="conclave" :class="{ 'deep-vault-duel': combat?.array }"
+    class="conclave" :class="{ 'side-field': combat?.array || chengBattle, 'cheng-duel': chengBattle }"
     aria-label="诸宗会与凝婴机缘"
     :stage-key="stageKey"
     :image="
@@ -360,7 +368,7 @@ watch(stageKey, () => {
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="(signal?.cue ?? '') + conclaveArtTell(game)"
+        :tell="(chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
         :options="combatOptions"
         :busy="busy"
         :retreat-label="c.duel?.tournament ? '退出本届大比 · 下届再战' : '收势撤回 · 保留此前所得'"
@@ -370,7 +378,7 @@ watch(stageKey, () => {
         "
         >
         <template #result>
-          <p v-if="c.duel.turn && c.last" class="last-exchange" role="status">上一合 · {{ c.last.split("。")[0] }}</p>
+          <p v-if="c.duel.turn && c.last" class="last-exchange" role="status">上一合 · {{ sealContact }}{{ c.last.split("。")[0] }}</p>
         </template>
         <template #preparation
           ><label class="battle-medicine"
@@ -461,7 +469,7 @@ watch(stageKey, () => {
       <p>{{ setback?.record || c.last }}</p>
       <button
         @click="
-          selected = game.month < c.retryAt || c.wins < 2 ? 'arena' : 'path'
+          selected = setback?.kind === 'vault' ? 'path' : 'arena'
         "
       >
         查看再战条件
@@ -559,11 +567,11 @@ watch(stageKey, () => {
         {{ conclaveQuote(game, { kind: 'wait' }).months % 12 }} 月，消耗同等寿元
       </button>
       <button
-        v-if="active && game.month < c.retryAt"
+        v-if="active && c.wins < 2 && game.month < c.retryAt"
         :disabled="busy || !!conclaveQuote(game, { kind: 'wait' }).error"
         @click="emit('act', { type: 'conclave', action: { kind: 'wait' } })"
       >
-        候至可再登台 · 最多六月
+        候至可再登台 · 入境考核，最多六月
       </button>
     </template>
 
@@ -728,9 +736,19 @@ button:focus-visible {
 
 <style scoped>
 @media (min-width:1100px) {
-  .deep-vault-duel :deep(.combat-field) {right:36%;}
-  .deep-vault-duel :deep(.combat-bar) {left:64%;right:2%;bottom:4%;max-height:65%;overflow-y:auto;}
-  .deep-vault-duel :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr));}
-  .deep-vault-duel .battle-signal {right:2%;top:4%;width:32%;max-width:none;box-sizing:border-box;}
+  .side-field :deep(.combat-field) {right:36%;}
+  .side-field :deep(.combat-bar) {left:64%;right:2%;bottom:4%;max-height:65%;overflow-y:auto;}
+  .side-field :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .side-field .battle-signal {right:2%;top:4%;width:32%;max-width:none;box-sizing:border-box;}
+}
+</style>
+
+<style scoped>
+@media (min-width:740px) and (max-width:1099px) {
+  .cheng-duel :deep(.combat-field) {right:40%;}
+  .cheng-duel .battle-signal {right:2%;top:3%;width:37%;max-width:none;padding:6px 9px;box-sizing:border-box;}
+  .cheng-duel .battle-signal strong {font-size:15px;}
+  .cheng-duel :deep(.combat-bar) {left:61%;right:2%;bottom:3%;max-height:68%;overflow-y:auto;padding:7px 9px;box-sizing:border-box;}
+  .cheng-duel :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 </style>

@@ -510,7 +510,8 @@ export function runConclave(
       if (d.kind === "contest") c.retryAt = s.month + 6;
       else c.location = "court";
       record(
-        (d.tournament ? "本届大比败退，须等下届再报名。" : "") + "你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；入境考核失利须调息半年，秘境可养伤后重返。" + review,
+        (d.tournament ? "本届大比败退，须等下届再报名。" : "") + "你败退离场，伤势 +2。此前入境胜绩、秘境所历与未用尽的行装仍在；" +
+        (d.tournament ? "本届会册已记下这一场。" : d.kind === "contest" ? "调息半年后可再登考核台。" : "养伤后可重返秘境。") + review,
       );
     }
   }

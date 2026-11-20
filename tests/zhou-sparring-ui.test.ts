@@ -67,3 +67,40 @@ it("练习按真实守势结算和暂扣练习草药，下一轮用量不能透�
   expect(final.exchange.herbs).toBe(0);
   expect(source).toEqual(before);
 });
+
+it("败退后可按最后一合的步法拆一招，正式重赛仍走报名命令", async () => {
+  const s = createCultivator("石线", "wood", 42);
+  s.realm = 1;
+  s.age = 300;
+  s.stones = 80;
+  s.foundationJourney.won.push("rank1");
+  const board = s.foundationJourney.board;
+  board.wins.push("rank1");
+  board.losses = 1;
+  board.last = "第 2 合：伤敌 130，承伤 450。本场败退，伤势 +2。";
+  const saved = structuredClone(s);
+  const actions: unknown[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({render: () => h(FoundationPanel, {game:s, mode:"board", busy:false, onAct:a => actions.push(a)})});
+  const click = async (label: string) => {
+    const button = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.includes(label));
+    expect(button, label).toBeDefined();
+    button!.click();
+    await nextTick();
+  };
+  app.mount(host);
+  try {
+    await click("拆第 2 合");
+    await click("守势");
+    expect(host.textContent).toContain("她的回锋压在护手上");
+    expect(host.querySelector(".combat-bar")).toBeNull();
+    await click("回到试剑石台");
+    expect(actions).toEqual([]);
+    expect(s).toEqual(saved);
+    await click("再上试剑榜");
+    expect(actions).toEqual([{type:"foundationJourney", action:{kind:"battle",battle:"rank2"}}]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});

@@ -86,3 +86,48 @@ it('首战真实胜利节点显示结果，不根据消失的决斗推测最后�
  const loaded=qiSceneSnapshot(s);expect(qiSceneTransition(loaded,loaded)).toBeUndefined();
  s.qiJourney.node=0;expect(qiSceneTransition(before,qiSceneSnapshot(s))?.kind).not.toBe('victory');
 });
+
+it('同一药泉先回水扑岸再顺流追药，下一次投饵可截断上一段演出', async () => {
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
+  const { migrateSave } = await import('../src/core');
+  const checkpoint = (await import('../docs/agency-review-20261118/valley-start.json')).default;
+  const game = shallowRef(migrateSave(checkpoint));
+  const host = document.createElement('div');
+  const app = createApp({render: () => h(QiWorld, {game:game.value})});
+  const phase = () => host.querySelector('.valley-spring')?.getAttribute('data-lure');
+  const throwBait = async (id: string) => {
+    game.value = dispatch(game.value, {type:'qiJourney', action:'valley:lure', id});
+    await nextTick();
+  };
+  app.mount(host);
+  try {
+    expect(phase()).toBe('watch');
+    await throwBait('throw-into-eddy');
+    expect(phase()).toBe('cast');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(phase()).toBe('eddy');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(phase()).toBe('snap');
+    const reopened = document.createElement('div');
+    const resumed = createApp({render: () => h(QiWorld, {game:game.value})});
+    resumed.mount(reopened);
+    try {
+      expect(reopened.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('bank');
+    } finally { resumed.unmount(); }
+    expect(host.querySelector('.pick-herb')).toBeNull();
+    await throwBait('throw-downstream');
+    expect(phase()).toBe('cast');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(phase()).toBe('drift');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(phase()).toBe('swim');
+    await vi.advanceTimersByTimeAsync(720);
+    expect(phase()).toBe('downstream');
+    expect(host.querySelector('.pick-herb')).not.toBeNull();
+    expect(game.value.qiJourney.duel?.turn).toBe(2);
+    expect(game.value.herbs).toBe(checkpoint.herbs - 4);
+  } finally {
+    app.unmount();
+    vi.useRealTimers();
+  }
+});

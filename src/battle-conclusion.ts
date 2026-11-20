@@ -1,3 +1,5 @@
+import { swordPursuit } from "./foundation-journey/sword-pursuit";
+import { conclaveSetback } from "./conclave/setback";
 import { isArtifactRite } from "./artifact-growth/rites";
 import type { State, Intent } from "./world";
 /** A conclusion is projected only after a durable command removed a live battle. */
@@ -69,6 +71,38 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       tone: proven ? "success" as const : "neutral" as const,
       body: current.last,
       next: proven ? "潮纹剑已通过试罡，可带它继续行险。" : "可再入石台，守势或辨影蓄潮后，抓住反击窗口出剑。",
+    };
+  }
+  if (lost && after.status === "alive" && before.foundationJourney.duel?.id === "rank2" &&
+      intent.type === "foundationJourney" && intent.action.kind === "move") {
+    const { move, art } = intent.action;
+    const step = move === "strike" && (!art || art === "swordRush") ? swordPursuit(before) : undefined;
+    const clue = step === "bait" ? "她的后脚还钉在砖上。方才若收住剑，让她先回锋呢？"
+      : step === "short" && art === "swordRush"
+        ? "她确实退了。你第一剑碰到衣袖时，第二剑离她的护腕还差半寸。"
+        : "周雁回在石线上留了两道脚印。";
+    return {
+      title: "试剑败退 · 周雁回收剑",
+      tone: "warning" as const,
+      body: current.last,
+      next: clue + "回台可请她重走最后一步，免费拆一招，或重新报名。",
+    };
+  }
+  if (lost && after.status === "alive" && before.foundationJourney.duel?.id === "rescue") {
+    return {
+      title: "接应受阻 · 退回外桩",
+      tone: "warning" as const,
+      body: current.last,
+      next: "程砚还守在古道口。回到外桩，可以看看归绳另一头的动静。",
+    };
+  }
+  if (lost && before.conclave.duel?.tournament && before.conclave.duel.index === 2) {
+    const returnToCourt = conclaveSetback(after);
+    if (returnToCourt) return {
+      title: returnToCourt.title,
+      tone: "warning" as const,
+      body: current.last,
+      next: returnToCourt.guidance,
     };
   }
   const gathered = previous.id === 'qi' && action === 'valley:harvest' &&

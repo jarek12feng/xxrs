@@ -1,3 +1,4 @@
+import { answeredLineMark } from "./rescue-line";
 import { retreatWindow } from "./sword-pursuit";
 import { rawEnemy } from "../combat";
 import { snowResponse, snowAdjustment } from "./snow-encounter";
@@ -154,7 +155,7 @@ export function tacticalAdjustment(s: State, move: Move) {
       if (d.effect === "guard" && move === "discern") {
         damage += 12;
         incoming -= 4;
-        note += "归绳稳住，内外应讯，伤害 +12、承伤 −4。";
+        note += `${answeredLineMark}，伤害 +12、承伤 −4。`;
       }
       break;
     case "steady":

@@ -24,3 +24,25 @@ it('鹿群前主动撤退回应采髓，保留旧门结局',()=>{
  const p=journeyPlayer(remainingSetbackCheckpoint('deer'));p.act({kind:'battle',battle:'deer'});p.act({kind:'move',move:'guard'});p.act({kind:'withdraw'});
  expect(p.state.injury).toBe(0);expect(foundationSetback(p.state)?.speech).toContain('鹿群');expect(p.state.foundationJourney.sides.snow.outcome).toBe('protect');
 });
+
+it('古道归绳只记最近一次接应，能从保存的战况认出真正收到的回讯', () => {
+ const p = journeyPlayer(remainingSetbackCheckpoint('rescue'));
+ p.act({kind:'battle', battle:'rescue'});
+ p.act({kind:'move', move:'guard'});
+ p.act({kind:'move', move:'discern'});
+ while(p.state.foundationJourney.duel) p.act({kind:'move', move:'strike'});
+ expect(foundationSetback(p.state)?.rescueLine).toBe('answered');
+ expect(foundationSetback(p.state)?.scene).toContain('白布结在你掌边轻轻跳了两下');
+ p.act({kind:'travel',destination:'inn',mode:'land'});
+ p.act({kind:'travel',destination:'frontier',mode:'land'});
+ expect(foundationSetback(JSON.parse(JSON.stringify(p.state)))?.rescueLine).toBe('answered');
+ p.send({type:'advance',activity:'rest',months:2});
+ p.send({type:'advance',activity:'work',months:1});
+ p.act({kind:'battle', battle:'rescue'});
+ p.act({kind:'move', move:'guard'});
+ p.act({kind:'withdraw'});
+ expect(foundationSetback(p.state)?.rescueLine).toBe('held');
+ p.act({kind:'battle', battle:'rescue'});
+ p.act({kind:'withdraw'});
+ expect(foundationSetback(p.state)?.rescueLine).toBe('slack');
+});

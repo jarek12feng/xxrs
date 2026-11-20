@@ -93,6 +93,7 @@ defineExpose({ stop });
         >−{{ beat.enemyLost }}</b
       >
     </div>
+    <slot name="field-effect" :phase="beat?.phase" />
     <PursuitBlades v-if="beat && pursuit && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
     <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
     <aside v-if="speech" class="battle-speech" aria-label="对手对白">
