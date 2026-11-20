@@ -45,12 +45,12 @@ export function pactView(s: State) {
     add(
       "enterAnchor",
       "备药留退路",
-      `一月，灵草 2；若贺崇毁约，叶照可依阵钉使争宝首合承伤 −${4 * unit}。`,
+      `一月，灵草 2。药屑随风显出流向，阵钉可承第一股逆流；若贺崇毁约，叶照可依阵钉使争宝首合承伤 −${4 * unit}。`,
     );
     add(
       "enterLight",
       "轻装入府",
-      `一月，不耗灵草；争宝首合因退路不稳承伤 +${3 * unit}。`,
+      `一月，不耗灵草。第一股逆流须亲身承住，护体 −15；争宝首合因退路不稳承伤 +${3 * unit}。`,
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =

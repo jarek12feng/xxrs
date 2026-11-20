@@ -1,6 +1,7 @@
 import { auctionVenueAt } from "./auction/map";
 import type { Venue } from "./auction/catalog";
 import { knowsLandmark } from './wayfaring/discovery';
+import { addNascentMapSites, nascentLandmark } from "./nascent-journey/landmark";
 import { nascentGoal } from "./nascent-soul/rules";
 import { lizhaoGoal, lizhaoQuote } from "./lizhao/rules";
 import { narrativeMapNodes, showingMistRoute } from "./wayfaring/narrative-map";
@@ -143,6 +144,7 @@ export function currentLandmark(s: State): {
   goal: string;
 } {
   if(s.lizhao.location!=="away") return {chapter:"road",key:s.lizhao.location==="bay"?"fuchao-bay":"lizhao-harbor",title:s.lizhao.location==="bay"?"伏潮湾":"离照洞天",image:"/art/world-story/lizhao/chamber.webp",goal:lizhaoGoal(s)};
+  if(s.realm===3 && s.nascentSoul.ability === "done") return nascentLandmark(s);
   if(s.realm===3) return {chapter:"road",key:"outer-ferry",title:"古渡灵地 · 元婴初成",image:"/art/outer-sea/ferry.webp",goal:nascentGoal(s)};
   if(s.realm===2 && s.conclave.location!=='away')return {chapter:'road',key:s.conclave.location==='court'?'conclave-court':'conclave-vault',title:s.conclave.location==='court'?'诸宗会谷':'归潮秘境',image:s.conclave.location==='court'?'/art/conclave/court.webp':'/art/conclave/vault.webp',goal:conclaveGoal(s)};
   if(s.realm===2 && s.outerSea.location==='guild')return {chapter:'road',key:'outer-guild',title:'沧澜会馆',image:'/art/auction/golden-hall.webp',goal:seaGoal(s)};
@@ -394,7 +396,7 @@ export function routeNodes(s: State): RouteNode[] {
     if(s.outerSea.location==='guild') {const ferry=nodes.find(n=>n.key==='outer-ferry');if(ferry){ferry.intent={type:'outerSea',action:{kind:'guildReturn'}};ferry.active=true;}}
   }
   nodes.push(...narrativeMapNodes(s));
-  return nodes.filter(n => n.current || n.visited || knowsLandmark(s,n.key) || (!!n.intent && qingxuanLandmarks.some(p=>p.key===n.key))).map(n=>({...n,auction:auctionVenueAt(n.key)}));
+  return addNascentMapSites(s, nodes.filter(n => n.current || n.visited || knowsLandmark(s,n.key) || (!!n.intent && qingxuanLandmarks.some(p=>p.key===n.key))).map(n=>({...n,auction:auctionVenueAt(n.key)})));
 }
 
 export function landmarkLabel(title: string): string {

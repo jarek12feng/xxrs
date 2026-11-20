@@ -1,6 +1,6 @@
 import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique } from "./techniques";
-import { previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
+import { freshSpirit, orderReason, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool, previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
 import { gameArtContext, gameArtError, gameArts, arenaContext } from "./combat/game";
 import {
   hasMainlineMeeting,
@@ -90,6 +90,7 @@ export const rivals = [
   },
 ] as const;
 export interface Duel {
+  spirit?:SpiritPool;
   previous?: Move;
   opponent: number;
   turn: number;
@@ -124,7 +125,7 @@ export type SocialCommand =
   | { id: string; type: "outing"; outing: Memory }
   | { id: string; type: "confess" }
   | { id: string; type: "arenaScout" | "arenaStart" | "arenaWithdraw" }
-  | { id: string; type: "arenaTurn"; stance: Stance; art?: CombatArt }
+  | { id: string; type: "arenaTurn"; stance: Stance; order?: SpiritOrder; art?: CombatArt }
   | { id: string; type: "choose"; instanceId: string; option: string };
 export const socialCommands = [
   "identity",
@@ -391,12 +392,13 @@ export function arenaArtContext(s:State){
   return d ? gameArtContext(s,{previous:d.previous??'none',opponent:'human',tell:arenaMove(rivals[d.opponent]!.pattern[d.turn%rivals[d.opponent]!.pattern.length]!)}) : null;
 }
 export const arenaArts=(s:State)=>gameArts(arenaArtContext(s));
-export function turnPreview(s: State, stance: Stance, art?:CombatArt) {
+export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:SpiritOrder="rest") {
   const d = s.social.arena.duel;
   if (!d) return null;
   const context = arenaContext(s, stance, rivals[d.opponent])!;
   if(gameArtError(arenaArtContext(s),arenaMove(stance),art))return null;
-  return previewArenaAction({...context,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
+  if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false))) return null;
+  return previewArenaAction({...context,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
 }
 function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
@@ -576,7 +578,7 @@ export function dispatchSocial(
       const hp = 24 + s.root + Math.floor(s.foundation / 2),
         opponent = s.social.arena.wins;
       s.social.arena.duel = {
-        opponent,
+        ...(s.realm===3?{spirit:freshSpirit()}:{}),opponent,
         turn: 0,
         hp,
         maxHp: hp,
@@ -588,8 +590,10 @@ export function dispatchSocial(
     case "arenaTurn": {
       const d = s.social.arena.duel;
       if (!d || !Object.hasOwn(stances, c.stance) || gameArtError(arenaArtContext(s),arenaMove(c.stance),c.art)) return input;
+      const order=c.order??"rest";
+      if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false)))return input;
       const result = resolveArenaAction(
-        {...arenaContext(s, c.stance, rivals[d.opponent])!,art:c.art?{id:c.art,context:arenaArtContext(s)!}:undefined},
+        {...arenaContext(s, c.stance, rivals[d.opponent])!,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:c.art?{id:c.art,context:arenaArtContext(s)!}:undefined},
         s.seed,
       );
       const { enemyLoss, playerLoss, healing } = result;
@@ -597,11 +601,12 @@ export function dispatchSocial(
       d.enemyHp = result.battle.enemy;
       d.hp = result.battle.hp;
       d.turn = result.battle.turn;
+      if(result.spirit) d.spirit=result.spirit;
       d.previous=arenaMove(c.stance);
       s.seed = result.seed;
       if (settleResources(s, {herbs:result.herbs}).error) return input;
       d.log.push(
-        `${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && d.enemyHp === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${enemyLoss}，自身气势 −${playerLoss}${healing ? `，调息 +${healing}` : ""}${p.herbs ? `、灵草 −${p.herbs}` : ""}。`,
+        `${d.spirit?`${spiritOrders[order]}，神念余${d.spirit.points}。`:""}${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && d.enemyHp === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${enemyLoss}，自身气势 −${playerLoss}${healing ? `，调息 +${healing}` : ""}${p.herbs ? `、灵草 −${p.herbs}` : ""}。`,
       );
       if (result.outcome !== "ongoing" && !finishDuel(s, result.outcome === "win")) return input;
       return accept();
@@ -716,6 +721,7 @@ export function validSocial(s: State): boolean {
       s.status !== "alive" ||
       d.opponent !== a.wins ||
       !int(d.opponent, 2) ||
+      (d.spirit!==undefined && (s.realm!==3 || !validSpirit(d.spirit) || d.spirit.field!==0)) ||
       (d.previous!==undefined && !["guard","strike","discern"].includes(d.previous)) ||
       !int(d.turn, Number(s.version) >= 14 ? 5 : 2) ||
       !int(d.hp, d.maxHp) ||

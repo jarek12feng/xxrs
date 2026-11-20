@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
+import type {SpiritOrder} from "../combat";
 import { foundationSetback } from "./setback-feedback";
 import SetbackFeedback from "./SetbackFeedback.vue";
 import { monthlyWorkIncome } from "../preparation-rates";
@@ -105,11 +107,13 @@ const battlePreparation = computed(() =>
   q.value.duel ? foundationBattleReadiness(props.game, q.value.duel.id) : null,
 );
 const foe = computed(() => (q.value.duel ? challenges[q.value.duel.id] : null));
+const spiritOrder=ref<SpiritOrder>("rest");
+watch(()=>q.value.duel?.turn,()=>spiritOrder.value="rest");
 const moveOptions = computed(() =>
   Object.entries(moves).map(([move, label]) => ({
     move: move as keyof typeof moves,
     label,
-    preview: foundationExchange(props.game, move as keyof typeof moves),
+    preview: foundationExchange(props.game, move as keyof typeof moves,undefined,spiritOrder.value),
     setup: foundationMoveSetup(props.game, move as keyof typeof moves),
   })),
 );
@@ -130,14 +134,14 @@ const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label
 ].filter(Boolean).join(' · ')})));
 const artOptions = computed(() => foundationArts(props.game));
 const fieldOptions = computed(() => [...baseFieldOptions.value, ...artOptions.value.map(a => {
-  const p = a.error ? null : foundationExchange(props.game, a.move, a.id);
+  const p = a.error ? null : foundationExchange(props.game, a.move, a.id,spiritOrder.value);
   return {id:a.id, category:"art" as const, label:a.name, disabled:!!a.error, detail:a.error || a.hint,
     preview:p ? `伤敌 ${p.damage} / 承伤 ${p.incoming} / 耗草 ${p.herbs} / 回气 ${p.healing} · ${p.note}` : a.error};
 })]);
 function fieldMove(id:string){
   const art = artOptions.value.find(a => a.id === id);
-  if(art) act({kind:'move',move:art.move,art:art.id});
-  else if(['guard','strike','discern'].includes(id))act({kind:'move',move:id as Move});
+  if(art) act({kind:'move',move:art.move,art:art.id,...(q.value.duel?.spirit?{order:spiritOrder.value}:{})});
+  else if(['guard','strike','discern'].includes(id))act({kind:'move',move:id as Move,...(q.value.duel?.spirit?{order:spiritOrder.value}:{})});
 }
 const setback = computed(() => props.mode === 'journey' ? foundationSetback(props.game) : undefined);
 const presentation = computed(() => {
@@ -326,7 +330,7 @@ function act(action: JourneyAction) {
       <template #world>
         <FoundationWorld ref="world" :game="game" :mode="mode" @start="active = ''" />
         <CombatField :snapshot="battleSnapshot" :resting-pose="q.duel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
-        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #result><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
+        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>

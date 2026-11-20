@@ -83,7 +83,13 @@ export function growthGoals(s: State): string[] {
   const goals: string[] = [];
   if (s.realm >= 3) {
     if (s.injury) goals.push("丹药：伤势未愈，可先服药或静养。");
-    goals.push("境界：元婴初成，可安顿出关后的生活，选择与故人相见或试用新成的神通。");
+    const cultivation = s.nascentJourney?.growth.cultivation ?? 0;
+    if (s.nascentSoul.ability !== "done") goals.push("境界：元婴初成，可安顿出关后的生活，选择与故人相见或试用新成的神通。");
+    else if (cultivation === 2400) goals.push(s.nascentJourney.ending.outcome === "stay" ? "留界行卷已落款，两岸仍可回访。" : s.nascentJourney.pilgrimage.monument ? "两岸工程已立碑，古渡静室可查验门前准备，决定去留。" : "元婴圆满，可在工程现场立碑，重访两岸旧地。");
+    else if (cultivation >= 1800) goals.push("元婴后期 · 归一准备，静室可核对叩门底子并继续修行。");
+    else if (cultivation >= 1200) goals.push(s.nascentJourney.works.complete ? "小试已成，婴元至1799后在静室定法。" : "元婴后期能定域护人；从古渡到旧界闸，勘验半开天门的灵压去向。");
+    else if (cultivation >= 600) goals.push("境界：以天炉、药谷、碑林中两份不同的实证试航两岸，亲自接回空船后可叩后期关。");
+    else goals.push("境界：静室养婴，循归舟线索在天炉、药谷或碑林带回一份亲证。");
     return goals;
   }
   if (!s.journey.main)

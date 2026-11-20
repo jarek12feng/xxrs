@@ -1,3 +1,4 @@
+import { entranceCurrent } from "../src/secret-pact/entrance-current";
 import type { State, Intent } from "../src/core";
 import type { JourneyAction } from "../src/foundation-journey/state";
 /** Test/development player policy: all milestones are earned by public commands. */
@@ -24,7 +25,7 @@ export function finishPactTrial(
     const pstate = p.state.secretPact;
     if (pstate.hazard)
       pact(
-        (["guardFlow", "readFlow", "breakFlow"] as const)[
+        entranceCurrent(pstate)?.expected ?? (["guardFlow", "readFlow", "breakFlow"] as const)[
           pstate.hazard.progress
         ]!,
       );

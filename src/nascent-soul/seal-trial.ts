@@ -1,0 +1,87 @@
+import type { State } from "../world";
+import { artifactReady } from "../equipment/control";
+import { spiritReadiness } from "../spirit";
+
+type SealMove = "body" | "mind" | "break";
+
+export function sealSituation(s: State) {
+  const t = s.nascentSoul.trial;
+  if (!t) return null;
+  const pearl =
+    s.treasures.artifacts.includes("spiritPearl") &&
+    artifactReady(s, "spiritPearl");
+  if (t.turn === 3 && t.seals === 4 && pearl)
+    return {
+      phase: "opening",
+      pressure: "珠光映进相邻两印，先前裂开的纹路正连成一线。",
+      exposed: 2,
+      pearl: false,
+    } as const;
+  if (t.turn === 3 && t.seals < 3 && t.power >= 3)
+    return {
+      phase: "opening",
+      pressure: "丹火从石缝里退下，方才错过的三道裂纹还透着光。",
+      exposed: 3,
+      pearl: false,
+    } as const;
+  if (t.turn % 3 === 0)
+    return {
+      phase: "fire",
+      pressure: "石阶先热起来，火舌正贴着衣摆往上爬。",
+      exposed: 0,
+      pearl: false,
+    } as const;
+  if (t.turn % 3 === 1)
+    return {
+      phase: "echo",
+      pressure: pearl
+        ? "钟声已经停了，耳中还在回响。定神珠每颤一次，角上一枚暗印便跟着亮一次。"
+        : "石室已经无声，耳中却又响了一下。眼前的印纹叠成了双影。",
+      exposed: 0,
+      pearl,
+    } as const;
+  return {
+    phase: "opening",
+    pressure: "火光缩回石阶，合紧的印纹间透出一道亮缝。",
+    exposed: 3,
+    pearl: false,
+  } as const;
+}
+
+export function nascentTrialPreview(s: State, move: SealMove) {
+  const field = sealSituation(s);
+  if (!field) return null;
+  const remaining = 6 - s.nascentSoul.trial!.seals;
+  const { phase, pearl } = field;
+  const seals =
+    move === "break"
+      ? Math.min(remaining, field.exposed)
+      : Number(move === "mind" && pearl);
+  return {
+    pressure: field.pressure,
+    seals,
+    bodyLoss: phase === "fire" ? (move === "body" ? 0 : 4) : 1,
+    mindLoss:
+      phase === "echo"
+        ? move === "mind"
+          ? 0
+          : 4 - spiritReadiness(s).resistance
+        : 1,
+    powerCost: move === "break" ? 3 : 1,
+    recover: move === "body" ? 2 : move === "mind" ? 1 : 0,
+    result:
+      move === "break"
+        ? seals
+          ? `丹元透进亮缝，${seals}枚禁印应声裂开。`
+          : "丹元撞在合紧的印面上，石屑飞落，印纹仍在。"
+        : move === "mind" && pearl
+          ? "你循珠声定住重影，暗印从中裂开。"
+          : move === "body" && phase === "fire"
+            ? "护体丹光撑开，火舌从衣角滑了过去。"
+            : move === "mind" && phase === "echo"
+              ? "你等耳里的第二声散尽，两层印影终于重合。"
+              : phase === "opening"
+                ? "你收息时，亮纹正从石面退去。"
+                : "你收束丹息，余势透过了护体。",
+  };
+}

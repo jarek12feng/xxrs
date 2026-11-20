@@ -197,3 +197,30 @@ it('explains an opening contest interruption and how to resume cultivation witho
     expect(host.textContent).toContain('暂不参加，即可继续修行');
   } finally { app.unmount(); }
 });
+
+it('元婴长关默认照看已关注会期，去路未明时可先核对或主动继续', async () => {
+  const { default: crossing } = await import('../docs/nascent-after-20261116/normal-save-month3533.json');
+  const { dispatch, migrateSave } = await import('../src/core');
+  let s = migrateSave(crossing);
+  // Boundary fixture: this cultivator previously learned the golden hall's catalogue.
+  s.treasures.goldenKnown = true;
+  s = dispatch(s, {type:'advance',activity:'cultivate',months:44,id:'reach-auction-notice'});
+  const letter = s.correspondence.letters.find(l => l.id.startsWith('auction:golden:') && l.expires! > s.month)!;
+  expect(letter).toBeTruthy();
+  s = dispatch(s, {type:'correspondence',action:{kind:'follow',letter:letter.id},id:'follow-nascent'});
+  const host = document.createElement('div');
+  const app = createApp(CultivationOutlook, { game:s, automatic:true });
+  app.mount(host);
+  try {
+    const respect = host.querySelector<HTMLInputElement>('.retreat-appointments input')!;
+    const start = host.querySelector<HTMLButtonElement>('.retreat-start')!;
+    expect(respect.checked).toBe(true);
+    expect(start.disabled).toBe(true);
+    expect(host.textContent).toContain('完整路程尚不明确');
+    respect.checked = false;
+    respect.dispatchEvent(new Event("change"));
+    await nextTick();
+    expect(start.disabled).toBe(false);
+    expect(start.textContent).toContain('10 年');
+  } finally { app.unmount(); }
+});

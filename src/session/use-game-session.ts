@@ -27,11 +27,11 @@ export function useGameSession(
       ready.value = true;
     }
   }
-  async function persist(state: State) {
+  async function persist(state: State, beforeKnock?: State) {
     if (busy.value) return false;
     busy.value = true;
     try {
-      await storage.save(state);
+      await storage.save(state, beforeKnock);
       game.value = state;
       saved.value = "已自动保存";
       notice.value = "";

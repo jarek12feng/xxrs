@@ -1,0 +1,266 @@
+import type { State } from "../world";
+import type { NascentJourney } from "./state";
+import { readiness } from "../combat/game";
+import type { BattleState } from "../combat";
+export interface PeopleRecord {
+  que?: { month: number; result: "together" | "opposed" | "bequest" };
+  receipt?: "que" | "skiff" | "plate";
+  trail?: "tracks" | "exchanged" | "root";
+  plate?: "loan" | "copied";
+  skiff?: "reserved" | "returned";
+  memories?: Witness[];
+  postDeliveredAt?: number;
+  sisterReunitedAt?: number;
+  luReply?: "answered" | "closed";
+  challenge?: "won" | "yielded";
+  duel?: BattleState;
+}
+// The first five-yearly rota runs for twelve terms. Later registers identify the duty holder rather than assume a named person's fate.
+const firstRosterEnds = 5 * 12 * 12;
+const witnessNames = ["post", "ruler", "watch", "case"] as const;
+export type Witness = (typeof witnessNames)[number];
+const pattern = ["discern", "guard", "strike"] as const;
+export const challenger = {
+  hp: 166,
+  attack: 47,
+  realm: 2 as const,
+  stage: 2,
+  pattern,
+};
+function queLastMonth(j: NascentJourney) {
+  return (1000 - 620 + (j.valley.outcome === "shared" ? 60 : 0)) * 12;
+}
+export function queRemaining(s: State) {
+  // He starts at 620 of his original thousand years. One dose carries him sixty further years.
+  return queLastMonth(s.nascentJourney) - s.month;
+}
+/** The old family route really put the letter in Lu's hands this month. Older saves carry the delivery but no dated invitation. */
+export function luAtPost(s: State) {
+  const last = s.nascentJourney.people?.postDeliveredAt;
+  return (
+    (last !== undefined && s.month >= last && s.month - last <= 12) ||
+    (s.month < firstRosterEnds &&
+      ["companion", "foundation"].includes(s.story.luchi))
+  );
+}
+/** After the reunion he accepts two years on the local medicine route. */
+export function yuKeepsRuler(s: State) {
+  const when = s.nascentJourney.people?.sisterReunitedAt;
+  return (
+    s.adventure.road.map &&
+    s.adventure.road.surveyed &&
+    (s.month < firstRosterEnds ||
+      (when !== undefined && s.month >= when && s.month - when <= 24))
+  );
+}
+export function oldWitness(s: State, which: Witness) {
+  switch (which) {
+    case "post": {
+      const father =
+        s.journey.maps.sea === 3
+          ? "末封的收信人改成了母亲。夹页正是你从雾海带回的亲笔：父亲还在守引航阵，写信那年还不能回来。"
+          : s.journey.maps.peak === 3
+            ? "末封仍投雾海守灯处。名字对得上，当值人翻遍回函匣，却找不到送达家中的那一封。"
+            : s.story.luchi === "distant"
+              ? "最后一封无人来领，投往山外的转寄栏空着。掌簿人把空栏也给你看了。"
+              : "同一个笔迹几度改投山路和渡口；末封托路过的药工转寄，回执栏没有写下父亲的归宿。";
+      const pill =
+        s.story.choice === "gift"
+          ? "夹在封底的陆迟字条留着当年赠丹的日期。"
+          : s.story.choice === "self"
+            ? "分丹那页记着你带丹离府，他先归家陪母亲过冬。"
+            : "青石小簿没有你赠丹给他的签字。";
+      const reader = luAtPost(s)
+        ? "陆迟坐在代收席，拆开你认得的那张纸，先翻给你看收信人的名字。"
+        : "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。";
+      return reader + father + pill;
+    }
+    case "ruler":
+      return (
+        (yuKeepsRuler(s)
+          ? "郁青把自己画错的水线压在尺下：「那次量的是退潮，不能搬来量涨水。你再照一次。」"
+          : s.adventure.road.map
+            ? "掌尺人把药队旧图翻到背面。你认得郁青画在图角的药篓，也认得如今量水的尺尾上同一笔旧签。"
+            : "当班人取下旧渡尺，尺是药队传下来的，只认证得出的旧签。") +
+        (s.foundationJourney.sister === "reunited"
+          ? "侧院来签写着郁晚舟的名字。姐弟重逢以后，两边托药车带信的日子还留在簿上。"
+          : s.foundationJourney.sister === "promised"
+            ? "寻姐的托话还夹在尺袋里，没有重逢的回执。"
+            : "尺袋没有郁家的家书，掌尺人也说不出后来两地可曾通信。")
+      );
+    case "watch":
+      return (
+        (s.month < firstRosterEnds &&
+        s.qiJourney.narrative.initiation.practice === "passed"
+          ? "季衡把木剑搁回架上，亲自替值夜弟子压低灯芯，让回身的人不至于花眼。"
+          : "值夜弟子把灯挂到第二根柱上，第一根留给回头护队的人。") +
+        (s.qiJourney.narrative.initiation.practice === "passed"
+          ? "你当年在季衡的护路绳阵里走过这个脚位。旧簿把持灯人的名字划掉，另换了今夜的弟子。"
+          : "季衡署名的旧图在灯底标了两处脚印。弟子只认得这份图，无人替缺席的老师傅断言去向。")
+      );
+    case "case":
+      return (
+        (s.month < firstRosterEnds &&
+        s.qiJourney.narrative.initiation.kit === "independent"
+          ? "温蘅将教席让给年轻药工，自己从矮椅底下抽出旧底方，指给你看两味药改煎的缘故。"
+          : "掌药人抽出温蘅署名的底方。旧配伍把烈根与寒叶同煎，新一辈另添了伤者服后的实记。") +
+        (s.qiJourney.narrative.initiation.kit === "independent"
+          ? "你当年的药队契纸与药案押着同一枚印；她准你外修的抄方仍夹在案底。"
+          : s.qiJourney.narrative.initiation.kit === "sect"
+            ? "山门抄本的缠线与你入门领取的药册相同。"
+            : "案前那把矮椅空着，值班牌只写当值人的姓名。")
+      );
+  }
+}
+export function validPeople(j: NascentJourney, world?: State) {
+  const p = j.people;
+  if (p === undefined) return true;
+  if (
+    !p ||
+    typeof p !== "object" ||
+    Array.isArray(p) ||
+    (!j.boat.landed &&
+      Object.keys(p).some(
+        (k) => k !== "postDeliveredAt" && k !== "sisterReunitedAt",
+      ))
+  )
+    return false;
+  if (
+    !Object.keys(p).length ||
+    Object.keys(p).some(
+      (key) =>
+        ![
+          "que",
+          "trail",
+          "plate",
+          "skiff",
+          "receipt",
+          "memories",
+          "luReply",
+          "postDeliveredAt",
+          "sisterReunitedAt",
+          "challenge",
+          "duel",
+        ].includes(key),
+    )
+  )
+    return false;
+  if (
+    p.trail !== undefined &&
+    (!["tracks", "exchanged", "root"].includes(p.trail) ||
+      !j.valley.lured ||
+      j.valley.outcome !==
+        ({ tracks: "none", exchanged: "shared", root: "seed" } as const)[
+          p.trail
+        ])
+  )
+    return false;
+  if (
+    p.postDeliveredAt !== undefined &&
+    (!Number.isSafeInteger(p.postDeliveredAt) ||
+      p.postDeliveredAt < 1 ||
+      (world &&
+        (p.postDeliveredAt > world.month ||
+          world.journey.maps.sea !== 3 ||
+          world.realm !== 3)))
+  )
+    return false;
+  if (
+    p.sisterReunitedAt !== undefined &&
+    (!Number.isSafeInteger(p.sisterReunitedAt) ||
+      p.sisterReunitedAt < 1 ||
+      (world &&
+        (p.sisterReunitedAt > world.month ||
+          world.foundationJourney.sister !== "reunited" ||
+          world.realm !== 3)))
+  )
+    return false;
+  if (p.que !== undefined) {
+    const q = p.que;
+    if (
+      !q ||
+      !["bequest", "opposed", "together"].includes(q.result) ||
+      !Number.isSafeInteger(q.month) ||
+      q.month < 0 ||
+      (world !== undefined && q.month > world.month) ||
+      j.growth.cultivation < 1200
+    )
+      return false;
+    const base = queLastMonth(j);
+    if (
+      (q.result !== "bequest" && q.month >= base) ||
+      (q.result === "bequest" && q.month < base)
+    )
+      return false;
+  }
+  if (
+    p.plate !== undefined &&
+    (!["loan", "copied"].includes(p.plate) ||
+      (!j.boat.inscription && !j.boat.blade) ||
+      (p.plate === "copied" && !j.gate.archive))
+  )
+    return false;
+  if (
+    p.skiff !== undefined &&
+    (!["reserved", "returned"].includes(p.skiff) ||
+      !j.voyage.nearRead ||
+      (p.skiff === "returned" && !j.voyage.returned))
+  )
+    return false;
+  if (
+    p.receipt !== undefined &&
+    (!j.gate.backup ||
+      !(
+        (p.receipt === "skiff" &&
+          p.skiff === "returned" &&
+          j.gate.response === "bank") ||
+        (p.receipt === "plate" &&
+          p.plate === "copied" &&
+          j.gate.response === "brake") ||
+        (p.receipt === "que" &&
+          p.que &&
+          p.que.result !== "opposed" &&
+          j.gate.response === "boat")
+      ))
+  )
+    return false;
+  if (
+    p.luReply !== undefined &&
+    (!["answered", "closed"].includes(p.luReply) ||
+      !Array.isArray(p.memories) ||
+      !p.memories.includes("post"))
+  )
+    return false;
+  if (
+    p.memories !== undefined &&
+    (!Array.isArray(p.memories) ||
+      new Set(p.memories).size !== p.memories.length ||
+      p.memories.some((k) => !witnessNames.includes(k)))
+  )
+    return false;
+  if (p.duel !== undefined || p.challenge !== undefined) {
+    if (j.ending.outcome !== "stay" || !j.pilgrimage.pass) return false;
+    if (p.duel !== undefined) {
+      const d = p.duel;
+      if (
+        !d ||
+        typeof d !== "object" ||
+        Object.keys(d).some((key) => !["hp", "enemy", "turn"].includes(key)) ||
+        p.challenge ||
+        j.location !== "pass" ||
+        j.travel ||
+        ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+        d.hp < 1 ||
+        (world !== undefined && d.hp > readiness(world, 1).hp) ||
+        d.enemy < 1 ||
+        d.enemy > challenger.hp ||
+        d.turn < 0 ||
+        d.turn >= 6
+      )
+        return false;
+    }
+    if (p.challenge !== undefined && !["won", "yielded"].includes(p.challenge))
+      return false;
+  }
+  return true;
+}

@@ -57,7 +57,7 @@ export async function load(): Promise<{
     };
   });
 }
-export async function save(state: State) {
+export async function save(state: State, beforeKnock?: State) {
   if (!validState(state)) throw new Error("拒绝写入非法状态");
   const db = await database();
   return new Promise<void>((resolve, reject) => {
@@ -70,6 +70,26 @@ export async function save(state: State) {
         return;
       }
       const recognized = read(old.result);
+      if (beforeKnock) {
+        // Entry and its named backup commit together, even after load() recovered the previous generation.
+        const keepDoor = (base: State | null) => {
+          if (!base || base.nascentJourney.ending.snapshot ||
+              JSON.stringify(base) !== JSON.stringify(beforeKnock)) {
+            tx.abort();
+            return false;
+          }
+          const id = "archive-knock-" + crypto.randomUUID();
+          store.add({format:1, id, savedAt:Date.now(), state:base}, "slot:" + id);
+          return true;
+        };
+        if (recognized) {
+          if (!keepDoor(recognized)) return;
+        }
+        else {
+          const previous = store.get("previous");
+          previous.onsuccess = () => keepDoor(read(previous.result));
+        }
+      }
       if (recognized) store.put(old.result, "previous");
       if (
         Number.isInteger(old.result?.version) && old.result.version >= 1 && old.result.version < SAVE_VERSION &&

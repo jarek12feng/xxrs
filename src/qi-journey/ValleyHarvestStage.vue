@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SpringHerb from './SpringHerb.vue';
-defineProps<{ route:'lure'|'steady'|'repel'; phase:number; playing:boolean }>();
+defineProps<{ route:'lure'|'steady'|'press'|'repel'; phase:number; playing:boolean }>();
 </script>
 <template>
   <div class="harvest-stage" :class="{wide:playing}" :data-route="route" :data-phase="phase" aria-label="俯身取草的泉岸">
@@ -21,6 +21,7 @@ defineProps<{ route:'lure'|'steady'|'repel'; phase:number; playing:boolean }>();
 [data-phase="0"] .gatherer {transform:translate(-3%,0) rotate(-4deg);}
 [data-phase="2"] .gatherer {transform:rotate(-6deg);}
 .spring-python {position:absolute;width:16%;right:21%;bottom:45%;mask-image:linear-gradient(black 62%,#0005 95%);}
+[data-route="press"] .spring-python {transform:translateX(12%) rotate(5deg);transform-origin:60% 90%;}
 [data-route="lure"] .spring-python {width:13%;right:12%;bottom:44%;transform:scaleX(-1);}
 [data-route="repel"] .spring-python {width:13%;right:17%;bottom:47%;transform:scaleX(-1);opacity:0;}
 [data-route="repel"][data-phase="0"].wide .spring-python {animation:dive .85s both;}

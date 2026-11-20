@@ -113,7 +113,7 @@ export function runWorkshop(
         break;
       case "foundation":
         s.qiJourney.cultivation.roots--;
-        if (selfFoundation){s.qiJourney.cultivation.work={kind:"alchemy",vigor:12,progress:0,pressure:1,prepared:false,turn:0};s.qiJourney.cultivation.last="六月温养丹液，玉髓芝与辅药已入炉。先以中火析出主药精华，再调和辅药、收火成丹。材料已经消耗；火候失控会毁丹。";}
+        if (selfFoundation){s.qiJourney.cultivation.work={kind:"alchemy",vigor:12,progress:0,pressure:1,prepared:false,turn:0};s.qiJourney.cultivation.last="六月温养丹液，玉髓芝与辅药已入炉。芝片沉在炉底，表皮才刚刚透亮。材料已经消耗；火候失控会毁丹。";}
         break;
     }
   s.log.unshift({

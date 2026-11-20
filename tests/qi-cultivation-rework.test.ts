@@ -249,3 +249,55 @@ describe("炼气修行整改的实际命令边界", () => {
     expect(send(s, { type: "qiJourney", action: "cultivation:begin" })).toBe(s);
   });
 });
+
+it('封丹交纹挡住照搬小周天的强冲，外阵所学、药汁与逐层慢解各有代价', () => {
+  const start = ready();
+  start.pending = {kind:'relic', id:'seal'};
+  start.qiJourney.cultivation.relic = false;
+  start.memories.crossing = 'decipher';
+  start.herbs = 2;
+  const act = (s: State, action: 'relic'|'circulate'|'spread'|'wash'|'ease') =>
+    send(s, { type:'qiJourney', action:`cultivation:${action}` });
+  const entry = act(start, 'relic');
+  expect(act(entry, 'wash')).toBe(entry);
+  const knot = act(entry, 'circulate');
+  const missed = act(knot, 'circulate');
+  expect(missed.qiJourney.cultivation.work).toMatchObject({ progress:2, pressure:3, vigor:7 });
+  expect(act(missed, 'spread').qiJourney.cultivation.work?.progress).toBe(4);
+  const decipher = act(knot, 'spread');
+  expect(decipher.qiJourney.cultivation.work).toMatchObject({progress:4, pressure:2});
+  expect(act(decipher, 'circulate').qiJourney.cultivation.relic).toBe(true);
+  const washed = act(knot, 'wash');
+  expect(washed.herbs).toBe(0);
+  expect(washed.qiJourney.cultivation.work).toMatchObject({progress:4, pressure:0});
+  const other = structuredClone(knot);
+  other.memories.crossing = 'detour';
+  other.herbs = 1;
+  expect(act(other, 'wash')).toBe(other);
+  const first = act(other, 'spread');
+  expect(first.qiJourney.cultivation.work?.progress).toBe(3);
+  expect(act(act(first, 'spread'), 'circulate').qiJourney.cultivation.relic).toBe(true);
+});
+
+it('炉口看见的丹珠与可收丹时机一致；过火一档可退火挽回，连续误判耗尽同一炉', async () => {
+  const { furnaceSigns } = await import('../src/qi-cultivation/pill-furnace');
+  const s = ready();
+  s.qiJourney.cultivation.work = { kind:'alchemy', progress:2, pressure:2, vigor:7, turn:5, prepared:false };
+  const act = (state:State, action:'heat'|'coolFire'|'condense') =>
+    send(state, {type:'qiJourney',action:`cultivation:${action}`});
+  expect(furnaceSigns(s.qiJourney.cultivation.work).liquid).toContain('长尾');
+  const ripe = act(s,'heat');
+  expect(furnaceSigns(ripe.qiJourney.cultivation.work!).surface).toBe('ready');
+  expect(act(ripe,'condense').pills).toBe(s.pills+1);
+  const hot = act(ripe,'heat');
+  expect(furnaceSigns(hot.qiJourney.cultivation.work!).surface).toBe('hot');
+  const slipped = migrateSave(act(hot,'condense'));
+  expect(slipped.qiJourney.cultivation.work).toMatchObject({progress:2,pressure:4,vigor:3});
+  expect(act(act(slipped,'coolFire'),'condense').pills).toBe(s.pills+1);
+  const burnt = act(hot,'heat');
+  expect(burnt.pills).toBe(s.pills);
+  expect(burnt.qiJourney.cultivation.work).toBeNull();
+  const wasted = act(act(slipped,'condense'),'condense');
+  expect(wasted.qiJourney.cultivation.work).toBeNull();
+  expect(wasted.pills).toBe(s.pills);
+});

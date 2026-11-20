@@ -11,6 +11,7 @@ import { itemGrowthQuote } from "./item-growth/rules";
 import { spiritQuote } from "./spirit/rules";
 import { goldenStoryQuote } from "./golden-story/rules";
 import { lizhaoQuote } from "./lizhao/rules";
+import { nascentJourneyQuote } from "./nascent-journey/rules";
 import { nascentQuote } from "./nascent-soul/rules";
 import { ascensionError, ascensionOptions } from "./ascension/rules";
 import { quoteSettlement } from "./economy";
@@ -52,6 +53,7 @@ export function rejectedActionReason(s: State, intent: Intent): string {
     case "spirit": error=spiritQuote(s,intent.action).error; break;
     case "goldenStory": error=goldenStoryQuote(s,intent.action).error; break;
     case "lizhao": error=lizhaoQuote(s,intent.action).error; break;
+    case "nascentJourney": error=nascentJourneyQuote(s,intent.action.kind).error; break;
     case "nascentSoul": error=nascentQuote(s,intent.action).error; break;
     case "buyMaterials": error = workshopLock(s) || buyMaterialError(s,intent.tier,intent.count); break;
     case "supplies":

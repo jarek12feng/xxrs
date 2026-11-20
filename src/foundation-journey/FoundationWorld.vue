@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CompletionWorld from "../nascent-journey/CompletionWorld.vue";
 import SideClosureProps from "./SideClosureProps.vue";
 import { foundationCompanionArt } from "./companion-art";
 import { routeCompanionPresent } from "./presence";
@@ -62,6 +63,7 @@ defineExpose({skip,approachObject,cancelMovement});
 <template>
   <div  class="foundation-world" :data-performance="sequence" :data-phase="index">
     <SideClosureProps v-if="mode==='journey'" :game="game" />
+    <CompletionWorld v-if="mode === 'journey' && game.foundationJourney.location === 'estate' && !game.foundationJourney.duel && game.secretPact.site === 'away' && game.nascentJourney.works.plan === 'lamp' && game.nascentJourney.fullWorks.phase === 3" :j="game.nascentJourney" site="estate" :near-forge="false" :at-quay="false" />
     <div v-if="game.secretPact.site === 'away' && site.estate" class="estate-channel site-result" role="img" aria-label="老根下已露出的育苗细渠与木签"><i></i><i></i><i></i><b></b><b></b></div>
     <div v-if="game.secretPact.site === 'away' && site.snow" class="snow-guide site-result" role="img" aria-label="已经试通的西门绳槽留引"><i></i><i></i><i></i><span></span></div>
     <div v-if="game.secretPact.site === 'away' && site.well" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>

@@ -3,6 +3,7 @@ import { hasCultivationKit } from '../initiation/rules';
 import { sceneOwner } from "../scene-activity";
 import type { State } from "../core";
 export type StoryChapter =
+  | "nascentJourney"
   | "lizhao"
   | "nascent"
   | "admission"
@@ -31,7 +32,7 @@ export function storyChapters(
       : [];
   const inland: {id:StoryChapter;label:string}[] = s.realm >= 2 && inlandViewAvailable(s)
     ? [{id:"foundation",label:"内陆旧游"}] : [];
-  if (s.realm === 3) return [{id:"nascent",label:"元婴初成"}, ...(s.nascentSoul.ability === "done" ? [{id:"sea" as const,label:"外海归路"}] : []), ...inland, ...rewards,...seeking];
+  if (s.realm === 3) return [...(s.nascentSoul.ability === "done" ? [{id:"nascentJourney" as const,label:"天门有归舟"}] : []), {id:"nascent",label:"元婴初成"}, ...(s.nascentSoul.ability === "done" ? [{id:"sea" as const,label:"外海归路"}] : []), ...inland, ...rewards,...seeking];
   if (s.realm === 2) {
     if (!s.goldenCore.farShore)
       return [{ id: "golden", label: "云壁之外" }, ...rewards];

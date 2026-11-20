@@ -25,7 +25,7 @@ describe('三段行功',()=>{
   expect(dispatch(s,{type:'advance',activity:'work',months:1,id:'locked'})).toBe(s);
   expect(dispatch(s,{type:'break',pill:true,id:'skip'})).toBe(s);
   for(let n=0;n<3;n++) {
-   const o=ascensionOptions(s).find(o=>!o.error && o.id!=='press');expect(o).toBeTruthy();
+   const o=ascensionOptions(s).find(o=>!o.error && o.strain===0);expect(o).toBeTruthy();
    s=send(s,{type:'ascension',action:o!.id});
    s=migrateSave(JSON.parse(JSON.stringify(s)));
   }
@@ -66,4 +66,28 @@ describe('三段行功',()=>{
   const s=outerSeaCheckpoint();
   expect(goldenChance({...s,ascension:{realm:1,step:3,strain:0,history:['引气','稳脉','凝聚']}})).toBe(Math.min(100,goldenChance(s)+10));
  });
+});
+
+it('筑基稳脉按已取得的丹纹及入脉紊乱判断；错接可用药挽回，分股须有主修研习', () => {
+ const a = (s:State,action:Extract<Intent,{type:'ascension'}>['action']) => send(s,{type:'ascension',action});
+ const start = foundationReady();
+ start.herbs = 2;
+ const entering = (ward:boolean) => a({...start,ward},'start');
+ const rush = a(entering(false),'method');
+ expect(ascensionOptions(rush).map(x=>x.id)).toEqual(['method','split','medicine','press']);
+ expect(a(rush,'split').ascension?.strain).toBe(0);
+ const missed = migrateSave(a(rush,'method'));
+ expect(missed.ascension?.strain).toBe(1);
+ const eased = a(missed,'medicine');
+ expect(eased.ascension?.strain).toBe(0);
+ expect(eased.herbs).toBe(rush.herbs-2);
+ const held = a(entering(true),'method');
+ expect(a(held,'method').ascension?.strain).toBe(0);
+ expect(a(held,'split').ascension?.strain).toBe(1);
+ const forced = a(entering(true),'press');
+ expect(a(forced,'split').ascension?.strain).toBe(2);
+ const untrained = structuredClone(rush);
+ untrained.growth.training[untrained.journey.main!] = 0;
+ expect(dispatch(untrained,{type:'ascension',action:'split',id:'untrained'})).toBe(untrained);
+ expect(dispatch(missed,{type:'ascension',action:'split',id:'wrong-stage'})).toBe(missed);
 });

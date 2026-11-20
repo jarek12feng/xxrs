@@ -1,7 +1,8 @@
+import { nascentBaseGain } from "./nascent-journey/growth";
 import { techniqueHint } from "./techniques/catalog";
 import { monthlyGatherIncome } from './preparation-rates';
 import { breakthroughDetails, relics, techniques, type State } from "./world";
-import { cultivationMonth, cultivationMonthlyGain } from "./progression";
+import { cultivationMonth, cultivationMonthlyGain, lifeEfficiency } from "./progression";
 import { readiness, combatStyle } from "./combat/game";
 import { combatText } from "./combat/index";
 import { combatUnit } from "./combat/index";
@@ -23,6 +24,11 @@ export function growthComparison(before: State, after: State, options: { breakth
   // Qi and foundation cultivation have different scales, so do not compare them.
   if (options.cultivation !== false && before.realm === after.realm) {
     const pace = (s: State) => {
+      if (s.realm === 3) {
+        if (s.nascentSoul.ability !== "done") return 0;
+        const rate = nascentBaseGain(s, s.nascentJourney.growth.cultivation);
+        return Math.round(rate * lifeEfficiency({ age: s.age + 1, limit: s.limit }) * 1000) / 1000;
+      }
       const next = cultivationMonth({ ...s, age: s.age + 1 });
       return (
         Math.round(

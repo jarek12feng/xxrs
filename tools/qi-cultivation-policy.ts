@@ -22,6 +22,7 @@ export function qiCultivationStep(s: State): Intent | null {
             : ["extract", "blend", "condense"][w.progress]!,
       );
     }
+    if (w.kind === "relic" && (w.progress === 2 || w.progress === 3)) return act("spread");
     if (w.kind === "circulation" || w.kind === "relic")
       return act(w.pressure >= 3 ? "ease" : "circulate");
     if (w.kind === "herb") return act(w.pressure > 1 ? "brace" : "harvest");

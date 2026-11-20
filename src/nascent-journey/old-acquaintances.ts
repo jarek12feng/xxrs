@@ -1,0 +1,382 @@
+import type { State } from "../world";
+import type { JourneyPlace, NascentJourney } from "./state";
+import { resolveTurn, startBattle, type Move } from "../combat";
+import { readiness, tacticalPreview } from "../combat/game";
+import { awardNascentInsight } from "./growth";
+
+import {
+  luAtPost,
+  oldWitness,
+  queRemaining,
+  challenger,
+  type Witness,
+} from "./people-history";
+export { oldWitness, queRemaining } from "./people-history";
+export const peopleSites = {
+  seekMedicineSteps: ["valley"],
+  offerTrailMedicine: ["valley"],
+  readEmptyCalyx: ["valley"],
+  joinQueOnGate: ["gate"],
+  blockQueOnGate: ["gate"],
+  openQueBequest: ["gate"],
+  readQueWitness: ["gate"],
+  matchEbbSlip: ["trialBank"],
+  matchPlateCopy: ["gate"],
+  borrowRawPlate: ["ferry"],
+  compareRawPlate: ["gate"],
+  reserveEbb: ["ferry"],
+  receiveEbbBoat: ["trialBank"],
+  readLuPost: ["ferry"],
+  answerLuPost: ["ferry"],
+  closeLuPost: ["ferry"],
+  readYuRuler: ["pass"],
+  readJiWatch: ["swordyard"],
+  readWenCase: ["orchard", "estate"],
+  inviteYoungSword: ["pass"],
+  answerYoungGuard: ["pass"],
+  answerYoungStrike: ["pass"],
+  answerYoungDiscern: ["pass"],
+  endYoungBout: ["pass"],
+} satisfies Record<string, JourneyPlace[]>;
+export type PeopleMove = keyof typeof peopleSites;
+export const isPeopleMove = (kind: string): kind is PeopleMove =>
+  Object.hasOwn(peopleSites, kind);
+const queues: Partial<Record<PeopleMove, Witness>> = {
+  readLuPost: "post",
+  readYuRuler: "ruler",
+  readJiWatch: "watch",
+  readWenCase: "case",
+};
+const moves: Partial<Record<PeopleMove, Move>> = {
+  answerYoungGuard: "guard",
+  answerYoungStrike: "strike",
+  answerYoungDiscern: "discern",
+};
+export function peopleError(s: State, k: PeopleMove): string {
+  const j = s.nascentJourney,
+    p = j.people ?? {};
+  if (
+    !(peopleSites[k] as JourneyPlace[]).includes(j.location) ||
+    !j.boat.landed ||
+    j.ending.snapshot
+  )
+    return "此事须到相应的故地。";
+  if (k === "answerLuPost" || k === "closeLuPost")
+    return !p.memories?.includes("post") || p.luReply
+      ? "驿簿尚未阅过，或已有自己的落款。"
+      : "";
+  const w = queues[k];
+  if (w) return "";
+  if (
+    k === "seekMedicineSteps" ||
+    k === "offerTrailMedicine" ||
+    k === "readEmptyCalyx"
+  ) {
+    if (!j.valley.lured || j.valley.outcome !== "none")
+      return "这季药果已另有归处，或守兽仍在泉边。";
+    if (k === "seekMedicineSteps")
+      return p.trail || queRemaining(s) <= 0 ? "药径上没有新鲜脚印。" : "";
+    return p.trail !== "tracks" ||
+      (k === "offerTrailMedicine" && queRemaining(s) <= 0)
+      ? "此刻只能在根床亲自寻方。"
+      : "";
+  }
+  if (
+    k === "joinQueOnGate" ||
+    k === "blockQueOnGate" ||
+    k === "openQueBequest"
+  ) {
+    if (
+      p.que ||
+      j.growth.cultivation < 1200 ||
+      (!j.furnace.recalled && j.valley.outcome === "none")
+    )
+      return "门侧没有尚待交接的旧约。";
+    if (
+      k === "joinQueOnGate" &&
+      j.valley.outcome !== "shared" &&
+      p.skiff !== "returned"
+    )
+      return "他不肯凭口头保证放开凡舟。你若曾分药，他愿认你的绳；澄渊空船实测的两签也能证明另有退路。";
+    return queRemaining(s) <= 0 !== (k === "openQueBequest")
+      ? "来者与旧案并非同时在场。"
+      : "";
+  }
+  if (k === "readQueWitness")
+    return j.gate.response === "boat" &&
+      !j.gate.backup &&
+      p.que &&
+      p.que.result !== "opposed"
+      ? ""
+      : "须有闸边留下的瓶与断掉的近岸测针。";
+  if (k === "matchEbbSlip")
+    return p.skiff === "returned" &&
+      j.gate.response === "bank" &&
+      !j.gate.backup
+      ? ""
+      : "两枚副舟时签尚无失标可核。";
+  if (k === "matchPlateCopy")
+    return p.plate === "copied" && j.gate.response === "brake" && !j.gate.backup
+      ? ""
+      : "闸房的全尺尚无旧档缺行待核。";
+  if (k === "borrowRawPlate")
+    return p.plate || (!j.boat.inscription && !j.boat.blade)
+      ? "衡璇院须见你的原始拓记才肯借盘。"
+      : "";
+  if (k === "compareRawPlate")
+    return p.plate !== "loan" || !j.gate.archive
+      ? "要带借盘与闸内旧录同照。"
+      : "";
+  if (k === "reserveEbb")
+    return p.skiff || !j.voyage.nearRead
+      ? "船工须按实测退潮刻给岸民留出一班。"
+      : "";
+  if (k === "receiveEbbBoat")
+    return p.skiff !== "reserved" || !j.voyage.returned
+      ? "先在古渡留定退潮班，再到接舟岸等试船。"
+      : "";
+  if (k === "inviteYoungSword")
+    return j.ending.outcome !== "stay" ||
+      !j.pilgrimage.pass ||
+      p.duel ||
+      p.challenge === "won"
+      ? "开过雪廊并正式留界后，后辈才在关前求剑。"
+      : "";
+  return p.duel ? "" : "此刻无人交手。";
+}
+export function peopleLock(j: NascentJourney, k: string) {
+  if (j.people?.duel && !Object.hasOwn(moves, k) && k !== "endYoungBout")
+    return "两柄剑还交在一处，先走完这招或收剑作别。";
+  if (
+    j.people?.trail === "tracks" &&
+    [
+      "pickRipe",
+      "shareRemedy",
+      "tendSeed",
+      "cutFruit",
+      "divideSpring",
+    ].includes(k)
+  )
+    return "熟药已离泉，循足印交换或察看剩下的根须。";
+  return "";
+}
+const titles: Record<PeopleMove, string> = {
+  seekMedicineSteps: "循沾泥的药果梗上坡",
+  offerTrailMedicine: "追上阙行舟，互换药引",
+  readEmptyCalyx: "回泉底从空萼悟方",
+  readQueWitness: "用空药瓶的回水线补折针",
+  matchEbbSlip: "以副舟时签核对失标时辰",
+  matchPlateCopy: "对全尺抄本补档尾",
+  joinQueOnGate: "与阙行舟并肩压住旁闸",
+  blockQueOnGate: "封住他抢开的潮口",
+  openQueBequest: "依旧案放还返流绳",
+  borrowRawPlate: "公开原始炉痕，借衡璇阵盘",
+  compareRawPlate: "将借盘与原档并照归还",
+  reserveEbb: "给岸民留退潮班，调空舟",
+  receiveEbbBoat: "验空舟两道水签，交还船班",
+  readLuPost: "查陆迟末封驿簿",
+  answerLuPost: "在回函簿答一页近况",
+  closeLuPost: "合上驿簿，各走自己的路",
+  readYuRuler: "请掌尺人指认郁家旧签",
+  readJiWatch: "看守夜弟子的换灯簿",
+  readWenCase: "翻看温蘅的历年药案",
+  inviteYoungSword: "接下后辈的木剑约战",
+  answerYoungGuard: "横剑守住脚步",
+  answerYoungStrike: "趁其换手点腕",
+  answerYoungDiscern: "分念辨两道剑影",
+  endYoungBout: "收剑让他重新练过",
+};
+const tells = [
+  "剑光在雪上分成两道；他脚边却只有一道踩实的印。",
+  "他肩头压低，持剑的那只手却又往前送了半寸，要逼你退步。",
+  "他正把木剑由右掌递往左掌，腕间空出一线。",
+];
+export function sparringTell(j: NascentJourney) {
+  const d = j.people?.duel;
+  return d ? tells[d.turn % 3]! + ` 你尚有 ${d.hp} 劲，对方 ${d.enemy}。` : "";
+}
+export function peopleCopy(s: State, k: PeopleMove): [string, string] {
+  const j = s.nascentJourney,
+    p = j.people,
+    w = queues[k];
+  if (w)
+    return [
+      titles[k],
+      p?.memories?.includes(w)
+        ? oldWitness(s, w)
+        : "走近核对签记、旧物和今日当值的人。",
+    ];
+  if (
+    k === "joinQueOnGate" &&
+    p?.skiff === "returned" &&
+    j.valley.outcome !== "shared"
+  )
+    return [
+      titles[k],
+      "澄渊实测留下的双签指向空载退潮班。给他看那条不占凡舟的返程。",
+    ];
+  if (p?.duel) return [titles[k], ""];
+  if (k === "joinQueOnGate" || k === "blockQueOnGate")
+    return [
+      titles[k],
+      `残炉图的旧主人将手伸向侧闸，另一端通往凡舟。药簿所余约 ${Math.ceil(queRemaining(s) / 12)} 年。` +
+        (j.valley.outcome === "shared"
+          ? "瓶中是你给的药引。"
+          : "他的旧药囊已经空了。"),
+    ];
+  const detail: Partial<Record<PeopleMove, string>> = {
+    openQueBequest: "门石下面压着半张旧炉图，绳上只系了一个空药瓶。",
+    borrowRawPlate: "把未删去坏读数的拓记留作公本；院中才将原盘借出。",
+    compareRawPlate: "盘背留着旧闸停轴的原刻；若档尾被石叶压住，可以借盘复读。",
+    reserveEbb: "此班先让给岸民。等人过完，澄渊宗才会从侧汊放出无人测舟。",
+    receiveEbbBoat:
+      "放尽空载吃水后约定的船班物归原主；侧壁的暗印能核对卷失的浮标。",
+    inviteYoungSword:
+      "他把木剑递给你挑轻重。过招以实际装配和功法结算，药囊封好，点到即止。",
+    seekMedicineSteps: "泉边少了一枚药果，山道转弯处却沾着湿泥和新断的果梗。",
+    offerTrailMedicine: "以稳婴之法为他分药，他会带走一半。",
+    readEmptyCalyx: "把神念顺着新断的果梗送入根须，自己试出同一种药性。",
+  };
+  return [titles[k], detail[k] ?? ""];
+}
+export function peopleActions(s: State) {
+  return (Object.keys(peopleSites) as PeopleMove[]).filter(
+    (k) => !peopleError(s, k) && !peopleLock(s.nascentJourney, k),
+  );
+}
+export function resolvePeople(s: State, k: PeopleMove): string {
+  const j = s.nascentJourney,
+    p = (j.people ??= {});
+  const w = queues[k];
+  if (w) {
+    const memories = (p.memories ??= []);
+    if (!memories.includes(w)) memories.push(w);
+    return oldWitness(s, w);
+  }
+  switch (k) {
+    case "answerLuPost":
+    case "closeLuPost": {
+      p.luReply = k === "answerLuPost" ? "answered" : "closed";
+      return p.luReply === "answered"
+        ? luAtPost(s)
+          ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自捎给她。」"
+          : "你记下这一趟有惊无险的归程，将纸页交回驿手，只请他转给能收到的人。"
+        : "你把纸页原样夹回去。驿手在来访栏落了一笔，没有代你传信。";
+    }
+    case "seekMedicineSteps":
+      p.trail = "tracks";
+      return "你循折梗翻上山梁，阙行舟已经摘走熟药，瓷瓶还没封口。回头望去，泉水正从空萼往根里走。";
+    case "offerTrailMedicine":
+    case "readEmptyCalyx": {
+      const exchanged = k === "offerTrailMedicine";
+      p.trail = exchanged ? "exchanged" : "root";
+      j.valley.outcome = exchanged ? "shared" : "seed";
+      awardNascentInsight(j.growth, 180);
+      return (
+        (exchanged
+          ? "他倒出半瓷瓶与你交换，将余药封入怀中。门前再见，他能多活六十年。"
+          : "你放走持药人，从断根尝出倒流的药性，旧根和种荚留给山民。") +
+        "无春药谷亲证收入行卷。"
+      );
+    }
+    case "joinQueOnGate":
+    case "blockQueOnGate":
+    case "openQueBequest": {
+      const result =
+        k === "joinQueOnGate"
+          ? "together"
+          : k === "blockQueOnGate"
+            ? "opposed"
+            : "bequest";
+      p.que = { month: s.month, result };
+      return result === "bequest"
+        ? "你按半张炉图把空药瓶系在返流绳尾。瓶底藏着他亲手写的最后一笔水数；接班人照它将失了主人的绳收回人界。"
+        : result === "opposed"
+          ? "他抢扣旁闸，要借凡舟那道水头先走一步。你横臂封住闸牙，他的旧刀崩了口。岸下舟影安稳，两人各自收回半张图。"
+          : "你用自己的炉绳替下牵在民舟上的绳头。他走下岔口压住副轴，二人并肩守到渡灯转亮。他摘下空瓶留给守闸人作当日水签。";
+    }
+    case "readQueWitness":
+    case "matchEbbSlip":
+    case "matchPlateCopy":
+      j.gate.backup = true;
+      p.receipt =
+        k === "readQueWitness"
+          ? "que"
+          : k === "matchEbbSlip"
+            ? "skiff"
+            : "plate";
+      return k === "readQueWitness"
+        ? "守闸人把空药瓶递到你手里。瓶颈的旧蜡在上，今潮的新泥在下，折针那一刻的水序补齐了。"
+        : k === "matchEbbSlip"
+          ? "你把副舟留存的两道水签放到断标旁，同一刻的上下游留痕相合。"
+          : "闸房抄本的压痕恰好接上石叶下那半行，停轴的时序复得。";
+    case "borrowRawPlate":
+      p.plate = "loan";
+      return "闻照衡的借盘簿收下你的原拓，连错读的刻线一并抄给后来人。衡璇原盘从架上取下，借单留在院中。";
+    case "compareRawPlate": {
+      p.plate = "copied";
+      const restores = j.gate.response === "brake" && !j.gate.backup;
+      if (restores) {
+        j.gate.backup = true;
+        p.receipt = "plate";
+      }
+      return (
+        "你把原盘压进旧档留痕，两道刻度重合。衡璇院取回阵盘，将这份全尺抄存闸房。" +
+        (restores ? "石叶遮住的末行复得。" : "")
+      );
+    }
+    case "reserveEbb":
+      p.skiff = "reserved";
+      return "你把这一班退潮留给摆渡人。候过一月，岸民的末舟离埠，澄渊宗才从侧汊放出空船，把两枚泥水签放进船腹。";
+    case "receiveEbbBoat": {
+      p.skiff = "returned";
+      const restores = j.gate.response === "bank" && !j.gate.backup;
+      if (restores) {
+        j.gate.backup = true;
+        p.receipt = "skiff";
+      }
+      return (
+        "空船在无人牵引时驶过潮线，你验过舷侧上下两印，把船原样还给岸班。" +
+        (restores ? "失标那岸的时辰从第二签补回。" : "两枚时签留在接舟岸。")
+      );
+    }
+    case "inviteYoungSword":
+      p.duel = startBattle(readiness(s, 1).hp, challenger.hp);
+      delete p.challenge;
+      return (
+        "后辈解下佩剑换木剑，道：「青嶂雪廊我走过。今日请前辈看看，我能护住身后那盏灯么？」" +
+        tells[0]
+      );
+    case "endYoungBout":
+      delete p.duel;
+      p.challenge = "yielded";
+      return "你横剑示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
+  }
+  const move = moves[k]!,
+    d = p.duel!;
+  const exchange = tacticalPreview(s, {
+    battle: d,
+    power: readiness(s, 1),
+    encounter: challenger,
+    move,
+    effect: "none",
+    useHerbs: false,
+  })!;
+  const turn = resolveTurn(d, exchange, {
+    turnLimit: 6,
+    resolution: "journey",
+  });
+  const receipt = `两剑相交，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
+  if (turn.outcome === "ongoing") {
+    p.duel = turn.battle;
+    return receipt + tells[turn.battle.turn % 3];
+  }
+  p.challenge = turn.outcome === "win" ? "won" : "yielded";
+  delete p.duel;
+  return (
+    receipt +
+    (p.challenge === "won"
+      ? "他的木剑先落雪里，背后的灯却好好悬着。你替他掸去剑柄的雪，让他把这最后一式留下教人。"
+      : "双方收剑喘息。他把刚才护灯时露出的脚位画在雪地，愿下次再请教。")
+  );
+}

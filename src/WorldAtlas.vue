@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canReachEstate } from "./nascent-journey/fullworks-state";
 import {auctionVenues} from "./auction";
 import { narrativeAtlasPaths } from "./wayfaring/narrative-map";
 import { computed } from "vue";
@@ -15,7 +16,7 @@ const regions = computed(() => worldMap.regions.slice(0, props.game.realm >= 2 ?
 const routes = computed(() => routeNodes(props.game));
 const paths = computed(() => {
   const byKey = new Map(routes.value.map((n) => [n.key, n]));
-  return [...qingxuanPaths, ...narrativeAtlasPaths].filter(([from,to])=>byKey.has(from)&&byKey.has(to)).map(([from, to]) => {
+  return [...qingxuanPaths, ...narrativeAtlasPaths, ["outer-ferry", "returned-ship"], ["returned-ship", "cloud-forge"], ["returned-ship", "old-orchard"], ["returned-ship", "nascent-valley"], ["returned-ship", "nascent-steles"], ["returned-ship", "trial-bank"], ["returned-ship", "half-gate"], ...(canReachEstate(props.game.nascentJourney) ? [["returned-ship", "inland-estate"]] : [])].filter(([from,to])=>byKey.has(from)&&byKey.has(to)).map(([from, to]) => {
     const a = byKey.get(from)!,
       b = byKey.get(to)!;
     return {
@@ -46,7 +47,7 @@ const points: Record<Place, { x: number; y: number }> = {
       <p>所在界域 · {{ worldMap.name }}</p>
     </header>
     <div class="atlas-scope">
-      <p>{{ game.realm >= 2 ? "穿云壁外潮路纵横，循来信与旧图，渐知海上山川。" : game.realm >= 1 ? "山门之外，江河雪岭相接；随同行指点，将走过的路记入图中。" : "眼前是听松山下的药路。远方山河，尚待日后亲行。" }}</p>
+      <p>{{ game.realm === 3 && game.nascentJourney.boat.landed ? "踏虚俯看，古渡的水路细如一线。亲自辨出的云路与旧地已记在图上。" : game.realm >= 2 ? "穿云壁外潮路纵横，循来信与旧图，渐知海上山川。" : game.realm >= 1 ? "山门之外，江河雪岭相接；随同行指点，将走过的路记入图中。" : "眼前是听松山下的药路。远方山河，尚待日后亲行。" }}</p>
       <p class="atlas-scope-note">
         循地标看去，可知去路与行前准备。此图只作地域示意，距离与时日以出发后的行程为准。
       </p>

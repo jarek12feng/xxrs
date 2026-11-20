@@ -1,3 +1,4 @@
+import {orderReason} from "../combat";
 import { foundationArtError } from "./combat-arts";
 import { resourceRouteGoal } from "./route-goal";
 import { pactTrialComplete } from "../secret-pact/state";
@@ -48,6 +49,7 @@ export function battleError(s: State, id: BattleId) {
   const q = s.foundationJourney,
     e = challenges[id];
   if (!Object.hasOwn(challenges, id)) return "未知挑战";
+  if(s.outerSea && s.outerSea.location!=="home")return "从外海古渡沿归山海路回听松，再赴当地的交锋。";
   if (q.won.includes(id)) return "本场已胜，奖赏已领";
   if (s.injury > 2) return "先静养至伤势不高于 2";
   if (s.stones < (id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : e.cost)) return `需灵石 ${e.cost}；可劳作筹备`;
@@ -103,6 +105,9 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   )
     return "先处理眼前之事或结束交锋";
   if (s.realm < 1) return "筑基后开放";
+  if (q.duel && a.kind==="move" && a.order && a.order!=="rest")
+    if (!q.duel.spirit || orderReason(q.duel.spirit,a.order,s.nascentJourney.growth.cultivation,false))
+      return "眼前的修为、阵位或剩余神念不足以施这道副令。";
   if (q.duel)
     return a.kind === "move" || a.kind === "withdraw"
       ? a.kind === "move" ? foundationArtError(s, a.move, a.art) : ""

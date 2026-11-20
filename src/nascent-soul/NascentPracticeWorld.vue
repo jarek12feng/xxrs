@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, watch } from "vue";
-import { nascentTrialPreview } from "./rules";
+import { sealSituation } from "./seal-trial";
 import type { State } from "../world";
 import type { NascentSetback } from './setback-feedback';
 import { characterArt, heroArt } from "../presentation/art";
@@ -14,9 +14,7 @@ watch(()=>[n.value.trial?.turn,n.value.attempt?.phase],(next,before)=>{
  if(next[0]!==undefined && next[0]!==before[0])playback.play([{value:'trial',durationMs:800}]);
  else if(next[1]!==undefined && next[1]!==before[1])playback.play([{value:'channel',durationMs:800}]);
 });
-const pressure = computed(
-  () => nascentTrialPreview(props.game, "body")?.pressure,
-);
+const field = computed(() => sealSituation(props.game));
 const phase = computed(() => n.value.attempt?.phase ?? -1);
 const seals = computed(
   () => n.value.trial?.seals ?? (n.value.trialWon ? 6 : 0),
@@ -50,7 +48,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
       v-if="n.trial"
       :key="n.trial.turn"
       class="trial-pressure"
-      :class="[`pressure-${n.trial.turn % 3}`, {'phase-arriving':playback.frame.value==='trial'}]"
+      :class="[`pressure-${field?.phase}`, {'phase-arriving':playback.frame.value==='trial'}]"
       aria-hidden="true"
     ></div>
     <svg
@@ -71,7 +69,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
       <g
         v-for="(mark, i) in marks"
         :key="i"
-        :class="{ broken: i < seals }"
+        :class="{ broken: i < seals, exposed: field && i >= seals && i < seals + field.exposed }"
         :data-seal="i + 1"
         :data-broken="i < seals"
       >
@@ -112,7 +110,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
         ><span
           >护体 {{ n.trial.body }} · 心神 {{ n.trial.mind }} · 丹元
           {{ n.trial.power }}</span
-        ><span>{{ pressure }} · 已破 {{ seals }} / 6 印</span></template
+        ><span>{{ field?.pressure }} 已破 {{ seals }} / 6 印</span></template
       >
       <template v-else-if="n.attempt"
         ><strong>{{ ["化丹归元", "守识凝形", "内外相合"][phase] }}</strong
@@ -206,10 +204,10 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
   background: radial-gradient(ellipse at bottom, #e9ab4c44, transparent 65%);
 
 }
-.trial-pressure.pressure-1 {
+.trial-pressure.pressure-echo {
   background: radial-gradient(ellipse at top, #90cce04d, transparent 65%);
 }
-.trial-pressure.pressure-2 {
+.trial-pressure.pressure-opening {
   border: 2px dashed #ead7a199;
   background: radial-gradient(ellipse, #ecd99f22, transparent 65%);
 }
@@ -237,6 +235,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
     opacity 0.5s,
     filter 0.5s;
 }
+.six-seals .exposed path { stroke: #ffedbc; stroke-width: 4; stroke-dasharray: 14 3; filter: drop-shadow(0 0 4px #efcf86); }
 .six-seals .broken {
   opacity: 0.2;
   filter: grayscale(1);

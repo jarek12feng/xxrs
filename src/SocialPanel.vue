@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
-import type { CombatArt } from "./combat";
+import type { CombatArt, SpiritOrder } from "./combat";
 import { arenaArts, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
@@ -42,12 +43,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; equipment: [] }>();
 const artsOpen=ref(false);
-const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id)})));
+const spiritOrder=ref<SpiritOrder>("rest");
+watch(()=>props.game.social.arena.duel?.turn,()=>spiritOrder.value="rest");
+const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id,spiritOrder.value)})));
 const stanceChoices = computed(() =>
   (Object.entries(stances) as [Stance, string][]).map(([stance, label]) => ({
     stance,
     label,
-    preview: turnPreview(props.game, stance),
+    preview: turnPreview(props.game, stance,undefined,spiritOrder.value),
   })),
 );
 const ranking = computed(() => trialBoard(props.game));
@@ -76,7 +79,7 @@ watch(
 const duel = computed(() => props.game.social.arena.duel);
 const requestedArt=ref<CombatArt>(),lastArt=ref<CombatArt>();
 watch(()=>duel.value?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
-function arenaMove(stance:Stance,art?:CombatArt){if(locked.value || resolving.value)return;requestedArt.value=art;emit('act',{type:'arenaTurn',stance,...(art?{art}:{})});}
+function arenaMove(stance:Stance,art?:CombatArt){if(locked.value || resolving.value)return;requestedArt.value=art;emit('act',{type:'arenaTurn',stance,...(props.game.social.arena.duel?.spirit?{order:spiritOrder.value}:{}),...(art?{art}:{})});}
 const arenaSnapshot=computed(()=>{
  const d=duel.value;if(!d)return null;
  const name=rivals[d.opponent].name,actor=rivalArt[name];
@@ -497,6 +500,7 @@ const intentText: Record<Stance, string> = {
             <p class="combat-phase">
               {{ resolving ? "招式落定，稳住气息……" : "轮到你 · 选择应对" }}
             </p>
+            <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
             <div v-if="activeArts.length" class="combat-tabs"><button @click="artsOpen=false">基础攻守</button><button @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
             <div v-if="artsOpen" class="stance-options">
               <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>

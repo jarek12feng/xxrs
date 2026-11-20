@@ -1,0 +1,165 @@
+/** The Nascent track starts after the first crossing. Golden cultivation stays in its own ledger. */
+export interface NascentGrowth {
+  cultivation: number;
+  /** Thousandths of one point from monthly practice. */
+  remainder: number;
+  /** Unspent insight from practice awards that reached a closed gate. */
+  insight: number;
+}
+
+export const freshNascentGrowth = (): NascentGrowth => ({ cultivation: 0, remainder: 0, insight: 0 });
+export const nascentThresholds = [600, 1200, 1800, 2400] as const;
+const monthlyRates = [1, 1.2, 1.5, 1.8] as const;
+
+function nascentBand(cultivation: number) {
+  return Math.min(3, Math.floor(cultivation / 600));
+}
+export function nascentStage(cultivation: number): 0 | 1 | 2 | 3 {
+  return cultivation >= 2400 ? 3 : cultivation >= 1200 ? 2 : cultivation >= 600 ? 1 : 0;
+}
+export function nascentCap(cultivation: number) {
+  return cultivation >= 2400 ? 2400 : nascentThresholds[nascentBand(cultivation)]! - 1;
+}
+
+export function validNascentGrowth(value: unknown): value is NascentGrowth {
+  if (!value || typeof value !== 'object') return false;
+  const g = value as NascentGrowth;
+  const integer = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+  // Three independent proofs and the first confluence each settle at most once.
+  return integer(g.cultivation, 2400) && integer(g.remainder, 999) && integer(g.insight, 660)
+    && (g.cultivation !== nascentCap(g.cultivation) || g.remainder === 0)
+    && (g.insight === 0 || g.cultivation >= 599);
+}
+
+/** The scene records its one-time proof in the same command as this award. */
+export function awardNascentInsight(g: NascentGrowth, amount: 180 | 120) {
+  if (g.cultivation === 2400) return;
+  const applied = Math.min(amount, nascentCap(g.cultivation) - g.cultivation);
+  g.cultivation += applied;
+  g.insight += amount - applied;
+  if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
+}
+export function confirmNascentMiddle(g: NascentGrowth, recalled: boolean) {
+  if (!recalled || g.cultivation !== 599) return false;
+  g.cultivation = 600;
+  return true;
+}
+
+export function confirmNascentLate(g: NascentGrowth, returned: boolean) {
+  if (!returned || g.cultivation !== 1199) return false;
+  g.cultivation = 1200;
+  return true;
+}
+
+export function confirmUnityPreparation(g: NascentGrowth, tested: boolean) {
+  if (!tested || g.cultivation !== 1799) return false;
+  g.cultivation = 1800;
+  return true;
+}
+
+interface NascentEvidence {
+  furnace: { recalled: boolean };
+  valley?: { outcome: string };
+  steles?: { recalled: boolean };
+}
+
+export function nascentEvidenceCount(j: NascentEvidence) {
+  return Number(j.furnace.recalled) + Number(!!j.valley && j.valley.outcome !== 'none') + Number(!!j.steles?.recalled);
+}
+
+interface NascentLocationContext {
+  outerSea?: { location?: string };
+  foundationJourney?: { location?: string };
+  conclave?: { location?: string };
+  lizhao?: { location?: string };
+  wayfaring?: { trip: unknown; passage: unknown };
+}
+
+export function nascentRoomLocation(s: NascentLocationContext, allowInland: boolean) {
+  if (s.conclave?.location !== 'away' || s.lizhao?.location !== 'away' ||
+      s.wayfaring?.trip || s.wayfaring?.passage) return false;
+  return s.outerSea?.location === 'ferry' ||
+    (allowInland && s.outerSea?.location === 'home' && s.foundationJourney?.location === 'home');
+}
+
+export interface NascentPracticeContext extends NascentLocationContext {
+  nascentSoul?: { ability: string };
+  nascentJourney?: NascentEvidence & {
+    growth: NascentGrowth;
+    voyage?: { returned: boolean };
+    gate?: { solved: boolean };
+    works?: { complete: boolean; plan?: string };
+    fullWorks?: { phase: number };
+    pilgrimage?: { monument: boolean };
+    ending?: { outcome: string };
+    location: string;
+    travel: unknown;
+  };
+  root: number;
+  journey?: { main: string | null };
+  growth?: { training: Record<string, number> };
+}
+
+export function nascentRetreatAvailable(s: NascentPracticeContext) {
+  return s.nascentSoul?.ability === 'done' && s.nascentJourney?.location === 'home' && !s.nascentJourney.travel && nascentRoomLocation(s, true);
+}
+export function nascentGateAction(s: NascentPracticeContext) {
+  const j = s.nascentJourney;
+  if (!j || !nascentRetreatAvailable(s)) return null;
+  const proofs = nascentEvidenceCount(j);
+  if (j.growth.cultivation === 599 && proofs) return 'advanceMiddle';
+  if (j.growth.cultivation === 1199 && proofs >= 2 && j.voyage?.returned) return 'advanceLate';
+  if (j.growth.cultivation === 1799 && j.gate?.solved && j.works?.complete) return 'prepareUnity';
+  return null;
+}
+export function nascentBlock(s: NascentPracticeContext) {
+  if (s.nascentSoul?.ability !== 'done' || !s.nascentJourney)
+    return '元婴已成，先安顿出关与大典，亲自验证护渡神通。';
+  if (!nascentRetreatAvailable(s)) return '可回外海古渡静室或听松行前居安顿，再行闭关。';
+  const g = s.nascentJourney.growth;
+  if (g.cultivation < nascentCap(g.cultivation)) return '';
+  if (g.cultivation === 599) return nascentEvidenceCount(s.nascentJourney)
+    ? '婴元已满；可在静室合念叩关，亲证元婴中期。'
+    : '婴元已满。循古渡归舟的线索，去云外天炉、无春药谷或无字碑林带回一种亲证，再来合念叩关。';
+  if (g.cultivation === 1199) {
+    if (nascentEvidenceCount(s.nascentJourney) < 2) return '婴元已满。还缺一种不同实证，两份所得可在两岸试航中合用。';
+    return s.nascentJourney.voyage?.returned
+      ? '两岸试航已接回空船。可在静室重合两岸读数，晋入元婴后期。'
+      : '婴元已满。两岸试航须在水上化解回流，亲手从对岸接回空船。';
+  }
+  if (g.cultivation === 1799) {
+    if (!s.nascentJourney.gate?.solved) return '婴元已到后期关口。先到旧界闸半开天门，查明灵压去向，再做工程小试。';
+    return s.nascentJourney.works?.complete ? '工程小试已经实测，可在静室依读数定下归一之法。' : '转压之由已经查明。须选择一项工程，在现场完成小试，带回读数再收功。';
+  }
+  if (g.cultivation === 2400) {
+    if (s.nascentJourney.ending?.outcome === 'stay') return '你已留界立传，两岸仍可随时回访。';
+    return s.nascentJourney.pilgrimage?.monument ? '元婴圆满。可在古渡静室查验三关强弱、决定去留，也可继续巡游。' : '元婴圆满。可往工程现场立碑，沿旧路访看两岸。';
+  }
+  if (s.nascentJourney.fullWorks?.phase !== 3) return '婴元止于2399。古渡留有小试读数，须依此改法，亲自验过全域工程的承压。';
+  const site = s.nascentJourney.works?.plan === 'lamp' ? '晴川药庄' : s.nascentJourney.works?.plan === 'locks' ? '接舟岸' : '云外天炉';
+  return `婴元止于2399。全域承压已验，去${site}收回最后一念。`;
+}
+
+/** Equipped main methods have three earned levels: known, trained, mastered. */
+export function nascentBaseGain(s: NascentPracticeContext, cultivation: number) {
+  const main = s.journey?.main;
+  const rank = main ? 1 + (s.growth?.training[main] ?? 0) : 0;
+  const innate = (Math.min(10, Math.max(4, s.root)) - 6) * 0.02;
+  const bonus = Math.min(1.5, 1 + innate + rank * 0.08 + (s.nascentJourney && nascentEvidenceCount(s.nascentJourney) ? 0.08 : 0));
+  return monthlyRates[nascentBand(cultivation)]! * bonus;
+}
+
+/** One already-advanced, living month; projection and settlement use the identical integer arithmetic. */
+export function nascentPracticeMonth(g: NascentGrowth, base: number, efficiency: number): NascentGrowth {
+  const space = nascentCap(g.cultivation) - g.cultivation;
+  if (!space || efficiency <= 0) return g;
+  const units = g.remainder + Math.round(1000 * base * efficiency);
+  const ordinary = Math.min(space, Math.floor(units / 1000));
+  const absorbed = Math.min(space - ordinary, g.insight, 1);
+  const gain = ordinary + absorbed;
+  return {
+    cultivation: g.cultivation + gain,
+    remainder: gain === space ? 0 : units % 1000,
+    insight: g.insight - absorbed,
+  };
+}

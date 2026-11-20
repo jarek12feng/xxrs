@@ -1,0 +1,93 @@
+import type { NascentJourney, JourneyPlace } from "./state";
+import type { State } from "../world";
+
+export const discoveries = {
+  lamp: {
+    place:"swordyard", name:"听松 · 歪桩演武场", landmark:"半掌偏开的木桩", image:"/art/sect-contest/tingsong-empty-v1.webp",
+    opening:"旧演武场只换过一根桩。新削的木面上，每道剑痕都在桩心旁半掌。背后的灯钩却被衣袖磨得发亮。",
+    inspect:"按旧谱击桩", inspectLabel:"歪桩上的剑痕", inspection:["剑按谱走得正，痕却总落在左侧。矮处鞋印朝右斜了半步。","剑按谱走得正，痕却总落在右侧。矮处鞋印朝左斜了半步。"],
+    measure:"俯身，从小弟子的肩高挂灯", measureLabel:"身后的旧灯钩", measurement:["横桩从灯左扫来。从弟子肩高看，灯芯在右肩后，右侧有一双旧脚窝。","横桩从灯右扫来。从弟子肩高看，灯芯在左肩后，左侧有一双旧脚窝。"],
+    choices:["右移半步，回剑托灯","左移半步，回剑托灯"], miss:"剑尖压住横桩，灯盏却从另一肩坠进沙盘。你拾灯添回灯油，灯钩还在晃。",
+    proved:"横桩迎面扫来，你移开半步，反手接住身后的灯。小弟子举着那盏亮灯从你背后走过。",
+  },
+  shed: {
+    place:"valley", name:"断潮山 · 蜕皮泉", landmark:"挂着三层蛇衣的泉口", image:"/art/nascent-journey/springless-valley.webp",
+    opening:"村药簿多年只录一条青蟒。石缝却垂着三层蛇衣，泉边的药工仍竖着伤蛇的警牌。",
+    inspect:"逐层对合缺鳞与尾距", inspectLabel:"泉石上的三层蛇衣", inspection:["三层旧皮尾端都有一道斜缺，鳞距逐年长大。尾印从白沙走到黑石。","三层旧皮尾端都有一道斜缺，鳞距逐年长大。尾印从黑石走到白沙。"],
+    measure:"两股泉各栽一茎测温草", measureLabel:"冷暖泉水交界", measurement:["白沙的草先合叶。青蟒沿冷的黑石游出，热影仍留在白沙蜕皮上。","黑石的草先合叶。青蟒沿冷的白沙游出，热影仍留在黑石蜕皮上。"],
+    choices:["假形留在白沙，真身沿黑石走","假形留在黑石，真身沿白沙走"], miss:"假形落在冷水里，青蟒越过空影，重新缠住你的袖口。药工错过了这次采药的空隙。",
+    proved:"暖泉上留着一圈完整的身影。青蟒守着旧影，药工趁这一息取回落进泉里的药篓。",
+  },
+  snow: {
+    place:"pass", name:"雪线 · 倒影峰", landmark:"迎着晨光的第二道影", image:"/art/foundation-journey/snow-gates.webp",
+    opening:"日头正落，针一样的孤峰却投出两道影子，一道指向晨光。运药人只敢在风里勒马。",
+    inspect:"在雪面和石壁各标影尖", inspectLabel:"雪面与石壁的影尖", inspection:["西侧雪影斜指晨光，石壁那道却贴着山根。","东侧雪影斜指晨光，石壁那道却贴着山根。"],
+    measure:"御空升高，回看两枚标石", measureLabel:"冰面上的反光", measurement:["西影随冰光移走，下面露出的石阶没有飞雪。东坡旗布正被风拉平。","东影随冰光移走，下面露出的石阶没有飞雪。西坡旗布正被风拉平。"],
+    choices:["向西影下方降落","向东影下方降落"], miss:"雪粒横着打进衣领。你只好重新拔高，停在标石旁的灵禽又被风推远了一程。",
+    proved:"靴底踩到背风的一条干石阶。你以细石标出上升气流边界，将无房无田的平台画回旧航图。",
+  },
+  pear: {
+    place:"orchard", name:"药乡 · 花先开的一院", landmark:"石墙外的一株春梨", image:"/art/nascent-journey/pear-orchard.webp",
+    opening:"同一条街上，只有矮墙外的梨先开。照料梨树的人说，远行人回来那日，本该能吃到第一篮梨。",
+    inspect:"摸土温，辨认接枝痕", inspectLabel:"老梨根与两畦新土", inspection:["西畦土温偏高；两根枝条却接在同一棵老砧上。","东畦土温偏高；两根枝条却接在同一棵老砧上。"],
+    measure:"绕到屋后，给两渠各插一支温签", measureLabel:"屋后的分水板", measurement:["闸还没动，西渠温签已红。东渠的温签仍是白的。","闸还没动，东渠温签已红。西渠的温签仍是白的。"],
+    choices:["截西侧温泉，以东渠为照","截东侧温泉，以西渠为照"], miss:"两支签同时变色。你截的是参照的冷渠，眼下读数分不出花期和地脉。园主把闸板扶正，请你重新看。",
+    proved:"你只改一边，另一支签维持原色。提早的花期确由挪来的温泉养出；院主留了一枝花给归人。",
+  },
+  ruler: {
+    place:"ferry", name:"古渡 · 无名侧尺", landmark:"新痕盖住旧字的侧尺", image:"/art/nascent-journey/trial-quay.webp",
+    opening:"渡工新磨的刻痕横在两人的旧记号上。舟还在原处，两岸报来的尺数却对不上。",
+    inspect:"依旧刻送一次空船", inspectLabel:"旧刻边的空舟", inspection:["对岸回报三格；船腹吃水仍停在同一枚铜钉。","对岸回报两格；船腹吃水仍停在同一枚铜钉。"],
+    measure:"依新刻重走同一只空船", measureLabel:"侧堤的新刻", measurement:["对岸回报两格。船腹仍只湿到原铜钉，旧刻读高一格。","对岸回报三格。船腹仍只湿到原铜钉，旧刻读低一格。"],
+    choices:["在旧数上减一格再校船","在旧数上加一格再校船"], miss:"空舟碰上浅滩，船工撑篙退回来。吃水钉纹没挪；这回写出的尺差不能给满载用。",
+    proved:"空舟从旧刻出，在新刻稳稳触岸。你把同一铜钉的两组读数刻在木楔上，渡工也留下一个副本。",
+  },
+} as const;
+
+export type OldSite = keyof typeof discoveries;
+export type FieldAction = "inspect"|"measure"|"first"|"second";
+export type FieldMove = `old-${OldSite}-${FieldAction}`;
+export interface OldReading { side:0|1; inspect:boolean; measure:boolean; proved:boolean; missed:boolean }
+export interface OldSites {
+  readings:Partial<Record<OldSite,OldReading>>;
+  arrayNeedle?:true; sampleUsed?:true; ward?:true; bank?:"dark"|"lamp"|"both"; darkLanding?:true; needle?:true;
+  control?:true; separated?:true; platform?:true; firstValve?:true;
+  grain?: "person"|"chest"|"late"; corrected?:true; shedLeft?:true; bird?:"rescued"|"rested";
+  drill?:OldSite; rehearsed?:Partial<Record<OldSite,true>>;
+}
+export const oldSiteKeys=Object.keys(discoveries) as OldSite[];
+const fieldActions:FieldAction[]=["inspect","measure","first","second"];
+export const fieldMove=(site:OldSite,action:FieldAction):FieldMove=>`old-${site}-${action}`;
+export function parseField(k:string):[OldSite,FieldAction]|null {
+  const parts=k.split("-");
+  if(parts.length!==3 || parts[0]!=="old" || !oldSiteKeys.includes(parts[1] as OldSite) || !fieldActions.includes(parts[2] as FieldAction)) return null;
+  return [parts[1] as OldSite,parts[2] as FieldAction];
+}
+export function oldBook(j:NascentJourney):OldSites {return j.oldSites??={readings:{}};}
+export const learned=(j:NascentJourney,site:OldSite)=>j.oldSites?.readings[site]?.proved===true;
+export function fieldMoves(j:NascentJourney,site:OldSite) {
+  const read=j.oldSites?.readings[site];
+  return fieldActions.filter(a=>!read?.proved && !(a==="inspect" && read?.inspect) && !(a==="measure" && read?.measure)).map(a=>fieldMove(site,a));
+}
+export function fieldCopy(s:State,site:OldSite,action:FieldAction):[string,string] {
+  const data=discoveries[site],read=s.nascentJourney.oldSites?.readings[site];
+  if(action==="inspect" || action==="measure") return [data[action],data.opening];
+  return [data.choices[action==="first"?0:1],read?.missed?data.miss:"亲自试一次，看现场留下什么。"];
+}
+export function runField(s:State,site:OldSite,action:FieldAction) {
+  const data=discoveries[site],book=oldBook(s.nascentJourney);
+  const read=book.readings[site]??={side:(s.month+oldSiteKeys.indexOf(site))%2 as 0|1,inspect:false,measure:false,proved:false,missed:false};
+  if(action==="inspect" || action==="measure") {
+    read[action]=true;
+    return data[action==="inspect"?"inspection":"measurement"][read.side];
+  }
+  if((action==="first"?0:1)!==read.side || !read.inspect || !read.measure) {
+    read.missed=true;
+    if(!read.inspect || !read.measure) return "来回走了一次。原物上还没留够两处能互相比照的记号，眼前的结果也可能只是碰巧。";
+    return data.miss;
+  }
+  read.proved=true;
+  return data.proved;
+}
+export const fieldLocations={} as Record<FieldMove,readonly JourneyPlace[]>;
+for (const site of oldSiteKeys) for (const action of fieldActions) fieldLocations[fieldMove(site,action)]=[discoveries[site].place];

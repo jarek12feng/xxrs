@@ -9,7 +9,8 @@ import { readStoryPreference, writeStoryPreference } from './story-preference';
 import { qiGoal } from '../qi-journey/rules';
 import StoryTravelMap from "../wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "../wayfaring/useStoryTravel";
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
+const NascentJourneyPanel = defineAsyncComponent(() => import('../nascent-journey/NascentJourneyPanel.vue'));
 import type { State, Intent } from '../core';
 import type { ActionReceipt } from '../action-feedback';
 import type { CombatFeedback } from '../foundation-journey/feedback';
@@ -26,7 +27,7 @@ import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
 import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
 import ConclavePanel from '../conclave/ConclavePanel.vue';
 const props=defineProps<{game:State;busy:boolean;showRoad:boolean;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
-const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
+const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
@@ -73,6 +74,7 @@ defineExpose({ choose });
   <FoundationPanel @road="preferred='road'" v-else-if="chapter==='foundation'" :game="game" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" />
   <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LizhaoPanel v-else-if="chapter==='lizhao'" :game="game" :busy="busy" @act="travel.act($event)" />
+  <NascentJourneyPanel v-else-if="chapter==='nascentJourney'" :game="game" :busy="busy" @act="emit('act', $event)" @cultivate="emit('practiceMat')" @sea="choose('sea')" />
   <NascentPanel @conversation="emit('conversation', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" />
   <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="travel.act($event)" />
   <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :game="game" :busy="busy" @act="travel.act($event)" />

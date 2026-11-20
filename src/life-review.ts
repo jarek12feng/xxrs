@@ -1,3 +1,6 @@
+import { endingReview } from "./nascent-journey/ending-legacy";
+import { worksTerms } from "./nascent-journey/works-state";
+import { trialReadings } from "./nascent-journey/tide-readings";
 import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
 import type { State } from "./world";
@@ -101,9 +104,34 @@ export function lifeReview(s: State) {
   if (s.realm >= 3) records.push(n.thunder.cleared ? '三重天关已过，金丹化婴；你曾真正站上新的境界。' : '你已成就元婴，走过的修行仍留在今生的履历里。');
   else if (n.thunder.practiced || n.brews) unfinished.push('凝婴的准备已留下痕迹，元婴天关却未跨过。');
   if (n.ability === 'done') records.push('元婴初成后，你亲自护渡并完成彼岸测绘，让新能力落在了实处。');
+  if (s.nascentJourney.furnace.recalled) records.push('你曾登上云外铸天炉，把盘背所见的炉纹和自己的神念一并带回。');
+  if (s.nascentJourney.growth.cultivation >= 600) records.push('元婴中期，已能让本体与神念各守一处。');
+  if (s.nascentJourney.valley.outcome !== "none") records.push('你到过断潮山，在无春药谷测清了活根所依的水脉。');
+  if (s.nascentJourney.steles.recalled) records.push('无字碑林的星光曾照进识海，你循自己留下的标记，带回了归路。');
+  if (s.nascentJourney.voyage.returned) {
+    const tide = trialReadings(s.nascentJourney);
+    records.push(`你从古渡放出空舟，在另一岸亲手接回。水签仍夹在航册里。
+${tide.nearText}
+${tide.farText}`);
+  }
+  if (s.nascentJourney.growth.cultivation >= 1200) records.push('你用两岸水势在静室重定一域，自此跻身元婴后期。');
+  if (s.nascentJourney.gate.solved) records.push('你亲验半门两岸及支脉水压，用旧档查明当年的封门缘由。');
+  const works = s.nascentJourney.works;
+  if (works.complete && works.plan !== "none") records.push(`你主持了${worksTerms(works.plan).name}小试，在人界留下了一份能复验的读数。`);
+  const { pilgrimage, fullWorks } = s.nascentJourney;
+  if (fullWorks.phase === 3) records.push('天门的灵压重过两岸，你在工程现场见证了全域承压。');
+  if (s.nascentJourney.growth.cultivation === 2400) records.push('你在工程现场收回最后一念，归一圆满。');
+  if (pilgrimage.monument) records.push('两岸的人把这一世留下的工程刻上了碑。');
+  if (pilgrimage.first && pilgrimage.second) records.push('立碑后，你重访两处旧地，亲眼看过工程交给当地人以后的日子。');
+  if (s.nascentJourney.growth.cultivation >= 1800) records.push('元婴后期，你依此生小试所见立下归一之法。');
+  if (s.nascentJourney.pass.cleared) records.push('青嶂山口风雪最急的那一日，你守住车灯，让最后一车药平安过关。');
   if (['married', 'renewed'].includes(n.ceremony)) records.push('你们依彼此的选择完成结契礼，留下今生的约定。');
   if (q.whereabouts === 'away' && s.social.met) unfinished.push('故人仍在自己的远行途中，你们尚未再次相见。');
   if (s.status === 'dead' && s.realm < 3 && !unfinished.some(x => x.includes('天关'))) unfinished.unshift(`${['筑基', '凝丹', '凝婴'][s.realm]}之愿尚未实现，此生的修行止在这里。`);
+  if (s.nascentJourney.ending?.legacy.witnessed) {
+    const ending = endingReview(s);
+    records.push(ending.title, ending.body, ...ending.records);
+  }
   return { records, unfinished };
 
 }

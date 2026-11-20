@@ -1,3 +1,5 @@
+import { nascentTrialPreview } from "./seal-trial";
+export { nascentTrialPreview } from "./seal-trial";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isCrossingAction, crossingQuote, crossingView, type CrossingMove } from "./crossing";
 import { nascentPromises, unsettledNascentPromises } from './promises';
@@ -451,26 +453,6 @@ export function nascentQuote(s: State, a: NascentAction) {
     settlement: { cost: { stones, herbs }, reward: {} },
   };
 }
-export function nascentTrialPreview(s: State, move: "body" | "mind" | "break") {
-  const t = nascentState(s).trial;
-  if (!t) return null;
-  const pressure = t.turn % 3;
-  const match = move === ["body", "mind", "break"][pressure];
-  const powerCost = move === "break" ? 3 : 1;
-  const bodyLoss = pressure === 0 ? (move === "body" ? 0 : 4) : 1;
-  const mindLoss =
-    pressure === 1
-      ? Math.max(0, (move === "mind" ? 0 : 4) - spiritReadiness(s).resistance)
-      : 1;
-  return {
-    pressure: ["丹火灼身", "识海回震", "禁纹暴露"][pressure],
-    bodyLoss,
-    mindLoss,
-    powerCost,
-    seals: move === "break" ? (match ? 3 : 1) : 0,
-    recover: move === "body" ? 2 : move === "mind" ? 1 : 0,
-  };
-}
 export const nascentStepPreview = channelingPreview;
 export function nascentGuests(s: State) {
   const guests: string[] = [];
@@ -612,7 +594,7 @@ export function runNascent(
         seals: 0,
       };
       record(
-        "禁室丹火、回震、露纹依次更替。六轮内破开六道封印；护体回丹元2，守神回丹元1，破禁耗丹元3。失败伤势2，已得药物与通路保留。",
+        "禁室合门。六枚石印围在身前，阵火将在第六轮后熄灭。",
       );
       break;
     case "trialMove": {
@@ -621,28 +603,29 @@ export function runNascent(
       t.turn++;
       t.body = Math.max(0, t.body - p.bodyLoss);
       t.mind = Math.max(0, t.mind - p.mindLoss);
-      if (t.power >= p.powerCost) {
+      const enough = t.power >= p.powerCost;
+      if (enough) {
         t.power = Math.min(12, t.power - p.powerCost + p.recover);
-        t.seals += p.seals;
+        t.seals = Math.min(6, t.seals + p.seals);
       } else {
         t.body = Math.max(0, t.body - 5);
         t.mind = Math.max(0, t.mind - 5);
       }
       record(
-        `${p.pressure}：护体余${t.body}，心神余${t.mind}，丹元余${t.power}，已破封印${t.seals}/6。`,
+        `${enough ? p.result : "丹元已不足以催动这一手，反震伤及身神。"}护体余${t.body}，心神余${t.mind}，丹元余${t.power}，已破封印${t.seals}/6。`,
       );
-      if (t.body === 0 || t.mind === 0 || t.turn >= 6) {
+      if (t.body === 0 || t.mind === 0 || t.turn >= 6 || t.seals === 6) {
         n.trialWon = t.body > 0 && t.mind > 0 && t.seals >= 6;
         n.trial = null;
         if (n.trialWon)
           record(
-            "你在连续丹火中护住身神，并亲手拆尽六道禁纹。金丹圆满的综合考验已过。",
+            `${p.result}第${t.turn}轮，六印尽开。护体余${t.body}，心神余${t.mind}，丹元余${t.power}。金丹圆满的综合考验已过。`,
           );
         else {
           if (t.mind === 0) injureSpirit(s);
           s.injury = Math.min(6, s.injury + 2);
           record(
-            "禁室熄火，你退回石阶。伤势增加2，养伤后可重新挑战，离照药物与法门保留。",
+            `禁室熄火，你退回石阶。六印仅开${t.seals}，护体余${t.body}，心神余${t.mind}，丹元余${t.power}。伤势增加2，养伤后可重新挑战，离照药物与法门保留。`,
           );
         }
       }

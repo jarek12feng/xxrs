@@ -70,7 +70,7 @@ const find = (id: string) => rows.value.find((r) => r.id === id);
     </div>
     <div>
       <h3>
-        {{ id.startsWith("manual-") ? "存档 " + id.slice(-1) : "旅程备份" }} ·
+        {{ id.startsWith("manual-") ? "存档 " + id.slice(-1) : id.startsWith("archive-knock-") ? "正式叩门前" : "旅程备份" }} ·
         {{
           find(id)?.slot?.state.name ||
           (find(id) ? "无法识别，请保留原档" : "空位置")

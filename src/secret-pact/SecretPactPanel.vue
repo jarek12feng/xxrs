@@ -9,6 +9,7 @@ import type { State, Intent } from "../core";
 import { destinations } from "../foundation-journey/content";
 import { buyMaterialError, materialPrice } from "../economy/realm";
 import { pactPackingCount } from "./values";
+import { entranceCurrent } from "./entrance-current";
 import { pactView } from "./view";
 import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -18,7 +19,8 @@ const view = computed(() => pactView(props.game));
 // this scene is open; the persisted stage supplies the reload-safe guidance.
 const receipt = ref("");
 watch(() => props.game.secretPact.last, value => { receipt.value = value; });
-const goal = computed(() => view.value.next.split("。")[0] + "。");
+const current = computed(() => entranceCurrent(props.game.secretPact));
+const goal = computed(() => current.value?.text ?? view.value.next.split("。")[0] + "。");
 const termsDetail = computed(() => view.value.next.slice(goal.value.length));
 const fightError = computed(() =>
   journeyActionError(props.game, { kind: "battle", battle: "pactRival" }),
@@ -79,6 +81,8 @@ const shownActions = computed(() =>
               destinations[game.foundationJourney.location].image +
               '.webp'
       "
+      :class="{crossing: current}"
+      :activity-title="current ? '照玄阵门' : undefined"
       :title="
         game.secretPact.site === 'brokenStele'
           ? '断碑驿对质'
@@ -100,6 +104,11 @@ const shownActions = computed(() =>
         <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
         <img v-if="!game.secretPact.settled" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
       </template>
+      <template v-else-if="current" #world>
+        <div class="gate-flow" :data-move="current.expected" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
+          <i class="line"></i><i class="trail"></i><i class="pin"></i>
+        </div>
+      </template>
       <template #notes
         ><p>{{ view.next }}</p>
         <p v-if="receipt">{{ receipt }}</p></template
@@ -111,7 +120,7 @@ const shownActions = computed(() =>
         ></template
       >
       <template v-if="active === 'terms'">
-        <div class="companions" v-if="game.secretPact.stage !== 'resolved'">
+        <div class="companions" v-if="game.secretPact.stage !== 'resolved' && !current">
           <figure>
             <img
               src="/art/secret-pact/he-chong-dialogue.webp"
@@ -131,7 +140,7 @@ const shownActions = computed(() =>
           </figure>
         </div>
         <p v-if="termsDetail">{{ termsDetail }}</p>
-        <p v-if="receipt" role="status">
+        <p v-if="receipt && (!current || game.secretPact.hazard?.turn)" role="status">
           {{ receipt }}
         </p>
         <p v-if="game.secretPact.manual">
@@ -331,4 +340,14 @@ small {
   font-size: 12px;
   line-height: 1.6;
 }
+</style>
+
+<style scoped>
+.gate-flow{position:absolute;pointer-events:none;left:23%;bottom:40%;width:26%;height:14%;transform:rotate(-6deg)}
+.gate-flow .line,.gate-flow .trail{position:absolute;inset:8% 0 18%;border-bottom:3px solid #9a876a;border-radius:0 0 45% 65%;filter:drop-shadow(0 1px 2px #352617)}
+.gate-flow .trail{inset:10% -2% 2% 16%;border-bottom:2px dashed #d6ccb0;opacity:.9;transform:rotate(11deg)}
+.gate-flow.tethered .line,.gate-flow[data-move="breakFlow"] .line{inset:65% 0 28%;transform:rotate(-9deg);border-radius:12%}
+.gate-flow.tethered .pin{position:absolute;left:1%;bottom:0;width:5px;height:27px;background:linear-gradient(90deg,#3e372f,#beac87,#4f473c);transform:rotate(14deg)}
+.crossing .pact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.crossing .pact-actions button{padding:7px 10px}
 </style>

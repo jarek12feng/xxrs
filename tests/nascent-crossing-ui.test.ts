@@ -74,7 +74,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   await click("引舟靠岸");
   expect(s.value.nascentSoul.ability).toBe("done");
   expect(document.querySelector(".crew-reply")?.textContent).toContain("先系牢舟");
-  expect(actionError(s.value, "cultivate")).toContain("元婴后续修行尚未开放");
+  expect(actionError(s.value, "cultivate")).toBe("");
   expect(document.querySelector<HTMLImageElement>(".after-hero")!.src).toContain("nascent-idle.webp");
   expect(document.querySelector(".shore-marker")).toBeTruthy();
   expect(document.querySelector<HTMLImageElement>(".shore-marker")?.alt).toContain("展开航图");

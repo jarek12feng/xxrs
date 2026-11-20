@@ -7,7 +7,7 @@ const released = computed(() => progressNow.value >= .32);
 const standing = computed(() => progressNow.value >= .9);
 </script>
 <template>
-  <section class="advancement-stage" :class="{ released, standing, channeling: playing && !released }" aria-label="境界精进与属性变化">
+  <section class="advancement-stage" :style="growth.completionScene ? {backgroundImage: `linear-gradient(90deg,#0b1b2260,#0c201ca8),url('${growth.completionScene}')`} : undefined" :class="{ released, standing, channeling: playing && !released }" aria-label="境界精进与属性变化">
     <div v-if="playing && released" class="advancement-ring" aria-hidden="true" />
     <div class="advancement-halo" aria-hidden="true" />
     <div class="advancement-actor" aria-hidden="true">
@@ -24,7 +24,7 @@ const standing = computed(() => progressNow.value >= .9);
       </div>
       <p v-if="!growth.stats.length" class="advancement-use">{{ growth.use }}</p>
     </div>
-    <p class="advancement-footnote">气势与攻守随当前功法、行装变化；上限拓展后仍须继续修炼。</p>
+    <p class="advancement-footnote">{{ growth.completionScene ? "神念尽数归身，两岸仍照常运转。" : "气势与攻守随当前功法、行装变化；上限拓展后仍须继续修炼。" }}</p>
   </section>
 </template>
 <style scoped>

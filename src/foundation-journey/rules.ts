@@ -1,4 +1,4 @@
-import { startRealmBattle } from "../combat";
+import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
 import { executeBattleAction } from "../combat";
@@ -68,6 +68,7 @@ export function runFoundationJourney(
         : e.cost;
     s.stones -= cost;
     q.duel = {
+      ...(s.realm===3 ? {spirit:freshSpirit()}:{}),
       ruleset: 2,
       id: action.battle,
       ...startRealmBattle(s, foundationPower(s).hp, e.hp, e.realm),
@@ -86,14 +87,18 @@ export function runFoundationJourney(
     if (ranked) q.board.last = q.last + "既有名次与首胜奖励保留。";
   } else if (action.kind === "move") {
     const d = q.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art));
+    const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art, action.order));
     if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
+    if(p.spirit)d.spirit=p.spirit;
     s.herbs = turn.remainingHerbs;
     q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${p.note}`;
     d.effect = action.move;
-    if (turn.outcome === "win") completeChallenge(s);
+    if (turn.outcome === "win") {
+      completeChallenge(s);
+      if(p.spirit) q.last+=`收势时神念余${p.spirit.points}。`;
+    }
     else {
       if (turn.outcome === "loss") {
         if (rankIds.includes(d.id)) q.board.losses++;
@@ -341,6 +346,7 @@ export function validFoundationJourney(
       e = challenges[d.id];
     if (
       (!legacy && ![1, 2].includes(d.ruleset)) ||
+      (d.spirit!==undefined && (s.realm!==3 || !validSpirit(d.spirit) || d.spirit.field!==0)) ||
       (legacy && d.id === "culmination") ||
       !Object.hasOwn(challenges, d.id) ||
       s.status !== "alive" ||

@@ -63,6 +63,8 @@ import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
 import { breakthroughError } from "./foundation";
 import PreparationValues from "./PreparationValues.vue";
+import { endingScene } from "./nascent-journey/ending-scene";
+import { endingReview } from "./nascent-journey/ending-legacy";
 import LifeReview from "./LifeReview.vue";
 import DeathScene from "./mortality/DeathScene.vue";
 import { automaticPause, type PauseReason } from "./cultivation-feedback";
@@ -86,6 +88,7 @@ function stopBreakthroughScore() {
   breakthroughScore.value = null;
 }
 import { createFileEffects } from "./file-effects";
+import { nascentLandmark } from "./nascent-journey/landmark";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
 function playSceneSound(cue: import('./sound-cues').SoundCue) {
@@ -183,6 +186,7 @@ import SceneBackdrop from "./SceneBackdrop.vue";
 import PracticeStage from "./PracticeStage.vue";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, type RetreatTimeline } from "./presentation/retreat/timeline";
+import { nascentCap, nascentGateAction } from "./nascent-journey/growth";
 import CultivationOutlook from "./CultivationOutlook.vue";
 import { retreatPlan } from "./retreat";
 import CultivationStatus from "./CultivationStatus.vue";
@@ -274,11 +278,16 @@ const cultivationPane = ref<"" | "practice" | "chores" | "prepare" | "notes">(""
 const storyEntry = ref("");
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
 watch(view, (next) => { cultivationPane.value = ""; if (next === "cultivation") storyEntry.value = ""; });
+async function sitAtJourneyMat() {
+  view.value = "cultivation";
+  await nextTick();
+  openCultivationPane("practice");
+}
 function leaveCultivation() {
   if (!game.value || ui.busy || receiptExpanded.value) return;
   ui.running = false;
   ui.history = false;
-  storyEntry.value = game.value.realm === 0 ? "qi" : game.value.realm === 1 ? "foundation" : "sea";
+  storyEntry.value = game.value.realm === 0 ? "qi" : game.value.realm === 1 ? "foundation" : game.value.realm === 3 ? (game.value.nascentSoul.ability === "done" ? "nascentJourney" : "nascent") : "sea";
   view.value = "story";
 }
 let cultivationReturnFocus: HTMLElement | null = null;
@@ -331,9 +340,13 @@ const worldTab = computed(() => worldTabs.find((t) => t === dialog.value));
 const atContest = computed(() => !!game.value && ["entered", "finished"].includes(game.value.sectContest.stage) && game.value.foundationJourney.location === "home");
 const currentScene = computed(() => {
   const g = game.value;
-  if (!g || titleScreen.value || (view.value === "cultivation" && g.outerSea.location === "home"))
+  if (!g || titleScreen.value || (view.value === "cultivation" && g.outerSea.location === "home" && g.realm < 3))
     return { image: "/scenes/moon-terrace.png", name: "听松山居" };
   if(g.lizhao.location!=="away") return {image:"/art/world-story/lizhao/chamber.webp",name:g.lizhao.location==="bay"?"伏潮湾":"离照洞天"};
+  if(g.realm===3 && g.nascentSoul.ability === "done") {
+    const site = nascentLandmark(g);
+    return {image: site.image, name: site.title};
+  }
   if(g.realm===3) return {image:"/art/outer-sea/ferry.webp",name:"外海古渡 · 元婴初成"};
   if(g.realm===2 && g.conclave.location!=="away") return {image:g.conclave.location==="vault"?"/art/conclave/vault.webp":"/art/conclave/court.webp",name:g.conclave.location==="vault"?"归潮秘境":"诸宗会谷"};
   if(g.realm===2 && g.outerSea.location==="guild")return {image:"/art/auction/golden-hall.webp",name:"沧澜会馆"};
@@ -560,6 +573,11 @@ const soloRelic = computed(
     game.value?.story.luchi === "distant" &&
     ["crossing", "relic"].includes(game.value?.pending?.kind ?? ""),
 );
+const sealedEnding = computed(() => {
+  const state = game.value;
+  if (state?.status !== "complete" || !state.nascentJourney.ending.legacy.witnessed) return null;
+  return {...endingReview(state), scene:endingScene(state)};
+});
 const event = computed(() => (game.value ? eventView(game.value) : null));
 const systemOverlay = computed(() =>
   ["system", "saves", "settings", "backup", "feedback", "help"].includes(
@@ -639,7 +657,8 @@ async function executeAct(intent: Intent) {
         `本次行动未执行：${rejectedActionReason(old, intent)}。没有新增消耗。`;
     return false;
   }
-  const ok = await persist(n);
+  const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
+  const ok = await persist(n, beforeKnock);
   if (ok) {
     const settledReceipt = actionReceipt(old, n, intent);
     const journey = storyRoute(old, intent);
@@ -1220,7 +1239,7 @@ onUnmounted(() => {
           </button>
         </nav>
         <StoryScenes @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -1256,10 +1275,24 @@ onUnmounted(() => {
               :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
-            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @close="practiceResult=null" />
+            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @close="practiceResult=null">
+              <template v-if="game.realm === 3 && practiceResult.activity === 'cultivate' && !ui.running">
+                <button v-if="plannedRetreatMonths && !actionError(game, 'cultivate')" :disabled="ui.busy"
+                  @click="act({type:'advance', activity:'cultivate', months:plannedRetreatMonths})">续修 {{ formatLifeMonths(plannedRetreatMonths) }}</button>
+                <button v-else-if="nascentGateAction(game) === 'advanceMiddle'" :disabled="ui.busy"
+                  @click="act({type:'nascentJourney', action:{kind:'advanceMiddle'}})">合念收功 · 晋入元婴中期</button>
+                <button v-else-if="nascentGateAction(game) === 'advanceLate'" :disabled="ui.busy"
+                  @click="act({type:'nascentJourney', action:{kind:'advanceLate'}})">合域收功 · 晋入元婴后期</button>
+                <button v-else-if="nascentGateAction(game) === 'prepareUnity'" :disabled="ui.busy"
+                  @click="act({type:'nascentJourney', action:{kind:'prepareUnity'}})">依小试定法 · 进入归一准备</button>
+                <button v-else-if="[599, 1199, 1799, 2399].includes(game.nascentJourney.growth.cultivation)" :disabled="ui.busy" @click="leaveCultivation">{{ game.nascentJourney.growth.cultivation === 599 ? '出关 · 寻访机缘' : game.nascentJourney.growth.cultivation === 1199 ? '出关 · 查看试航水路' : game.nascentJourney.growth.cultivation === 2399 && game.nascentJourney.fullWorks.phase === 3 ? '出关 · 往工程现场归一' : '出关 · 查看天门与工程' }}</button>
+                <button v-else :disabled="ui.busy" @click="openCultivationPane('practice')">查看闭关安排</button>
+              </template>
+            </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
               <strong v-if="game.realm < 3">{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
+              <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
               <strong v-else>元婴初成 · 出关与护渡</strong>
               <p>{{ nextGoal(game) }}</p>
               <button v-if="game.injury" @click="openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
@@ -1269,7 +1302,7 @@ onUnmounted(() => {
               <button :aria-pressed="cultivationPane === 'chores'" @click="openCultivationPane('chores')">案几 · 修行与杂务</button>
               <button :aria-pressed="cultivationPane === 'prepare'" @click="openCultivationPane('prepare')">丹炉 · 突破筹备</button>
               <button :aria-pressed="cultivationPane === 'notes'" @click="openCultivationPane('notes')">灯下 · 道途见闻</button>
-              <button :disabled="ui.busy || receiptExpanded" @click="leaveCultivation">山门 · {{ game.realm === 0 ? '炼气历练' : game.realm === 1 ? '筑基行旅' : '外海行旅' }}</button>
+              <button :disabled="ui.busy || receiptExpanded" @click="leaveCultivation">山门 · {{ game.realm === 0 ? '炼气历练' : game.realm === 1 ? '筑基行旅' : game.realm === 3 ? '元婴行旅' : '外海行旅' }}</button>
             </nav>
             <button v-if="ui.running" class="cultivation-pause" @click="ui.running = false">暂停当前修行</button>
             <fieldset
@@ -1321,7 +1354,7 @@ onUnmounted(() => {
               <div v-show="cultivationPane !== 'notes'">
               <div class="progress-label">
                 <h2>
-                  {{ game.realm >= 2 ? realmStageLabel(game) + " · 外海道途" : game.realm ? "筑基已成 · 构筑与历练" : "炼气 → 筑基" }}
+                  {{ game.realm === 3 ? "元婴修行" : game.realm === 2 ? realmStageLabel(game) + " · 外海道途" : game.realm ? "筑基已成 · 构筑与历练" : "炼气 → 筑基" }}
                 </h2>
                 <strong v-if="game.realm === 0"
                   >{{ game.qi }} / {{ MAX_QI }}</strong
@@ -1331,7 +1364,8 @@ onUnmounted(() => {
                   600</strong
                 >
                 <strong v-else-if="game.realm === 2">金丹修行 {{ game.outerSea.cultivation }} / {{goldenCap(game)}}</strong>
-                <strong v-else>元婴初成 · 出关与护渡</strong>
+                <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
+              <strong v-else>元婴初成 · 出关与护渡</strong>
               </div>
               <div v-if="game.realm === 0" class="qi-track">
                 <i :style="{ width: (game.qi / MAX_QI) * 100 + '%' }"></i>
@@ -1900,6 +1934,11 @@ onUnmounted(() => {
       >
       <template v-else-if="game && ['complete', 'dead'].includes(game.status)">
         <DeathScene v-if="game.status === 'dead'" :game="game" />
+        <SceneBackdrop v-else-if="sealedEnding"
+          :image="sealedEnding.scene.image"
+          :title="sealedEnding.title" :body="sealedEnding.body" eyebrow="人界行录 · 此生封卷" heading-id="modal-title" compact>
+          <img v-if="sealedEnding.scene.prop" class="ending-keepsake" :src="sealedEnding.scene.prop" :alt="sealedEnding.scene.focus" width="80" height="80">
+        </SceneBackdrop>
         <SceneBackdrop v-else
           :image="
             game.status === 'complete'
@@ -1913,6 +1952,9 @@ onUnmounted(() => {
           compact
         />
         <section class="scene-controls" aria-label="修行履历与旅程操作区">
+          <section v-if="sealedEnding" class="sealed-evidence" aria-label="此生留下的实证">
+            <p v-for="line in sealedEnding.records" :key="line">{{line}}</p>
+          </section>
           <div class="ending-actions">
           <button class="primary full" :disabled="ui.busy" @click="beginNew">
             另启新程 · 新建角色
@@ -1929,8 +1971,9 @@ onUnmounted(() => {
             <small role="status">{{ musicPlaying ? '正在播放 · ' + musicPlaying : soundPrefs.enabled ? '配乐待播放' : '终章声音已关闭' }}</small>
             <small v-if="musicNotice || soundNotice" role="status">{{ musicNotice || soundNotice }}</small>
           </div>
-          <LifeReview :game="game" />
-          <p class="muted">
+          <details v-if="sealedEnding" class="life-review"><summary>回看完整修行履历</summary><LifeReview :game="game" /></details>
+          <LifeReview v-else :game="game" />
+          <p v-if="!sealedEnding" class="muted">
             {{
               game.status === "complete"
                 ? "本卷告一段落。你的修为、关系和行旅记录都在，可以继续探索。"
@@ -1938,7 +1981,7 @@ onUnmounted(() => {
             }}
           </p>
           <button
-            v-if="game.status === 'complete' && game.age < game.limit"
+            v-if="!sealedEnding && game.status === 'complete' && game.age < game.limit"
             class="primary full"
             :disabled="ui.busy"
             @click="act({ type: 'continue' })"
@@ -1973,7 +2016,7 @@ onUnmounted(() => {
           </p>
           <div class="probability">{{ details?.chance }}<small>%</small></div>
           <p class="muted">
-            当前准备的基础把握；三段行功零紊乱保留当前把握，强推留下的紊乱会降低最终成功率。
+            当前准备的基础把握；三段行功零紊乱保留当前把握，稳脉失手或强推留下的紊乱会降低最终成功率。
           </p>
           <details><summary>查看把握来源</summary><div class="break-details">
             <span v-for="p in details?.parts" :key="p.label"
@@ -2079,4 +2122,9 @@ onUnmounted(() => {
 
 <style scoped>
 .breakthrough-controls .break-details{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.breakthrough-controls .break-details span{white-space:nowrap}.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
+</style>
+
+<style scoped>
+.ending-keepsake {object-fit:contain;filter:drop-shadow(0 3px 7px #15282488)}
+.sealed-evidence {padding:0 1em;border-left:2px solid #ad945b;line-height:1.65}
 </style>

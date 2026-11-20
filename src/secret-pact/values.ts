@@ -1,3 +1,4 @@
+import type { SecretPact } from './state';
 import { activeCombatScale } from "../combat";
 import { stoneBalanceLimit } from "../economy/stones";
 import { materialPrice } from "../economy/realm";
@@ -14,4 +15,9 @@ export function pactPackingCount(s: State) {
 export function pactManualEffect(s: State) {
   const unit = activeCombatScale(s);
   return `守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+}
+
+export function flowMistakeDamage(p: SecretPact) {
+  const prepared = p.site === "brokenStele" ? p.pursuitPrepared : p.preparation === "anchor";
+  return prepared ? 35 : 45;
 }

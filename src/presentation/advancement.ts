@@ -1,5 +1,6 @@
 import type { State } from '../core';
 import { cultivationStageIndex, realmStageLabel, qiCap, foundationCap, goldenCap } from '../progression';
+import { nascentCap } from '../nascent-journey/growth';
 import { growthPower } from '../growth-feedback';
 import { senseLimit } from '../spirit';
 import { advancementChanges } from '../recognition/view';
@@ -8,7 +9,7 @@ import { heroArt, characterArt } from './art';
 export interface AdvancementStat { label: string; before: number; after: number; capacity: boolean }
 export interface AdvancementPresentation {
   from: string; to: string; meditate: string; awaken: string; standing: string;
-  stats: AdvancementStat[]; use: string;
+  stats: AdvancementStat[]; use: string; completionScene?: string;
 }
 /** Saved transition only: unlocking room to cultivate is not itself a promotion. */
 export function minorAdvancement(before: State, after: State): AdvancementPresentation | undefined {
@@ -25,12 +26,20 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
   add('根基', before.foundation, after.foundation);
   add('神识', before.sense, after.sense);
   add('神识上限', senseLimit(before.realm, before.spirit), senseLimit(after.realm, after.spirit), true);
-  const cap = (s: State) => s.realm === 0 ? qiCap(s) : s.realm === 1 ? foundationCap(s) : goldenCap(s);
-  add('修行上限', cap(before), cap(after), true);
+  const cap = (s: State) => s.realm === 3 ? nascentCap(s.nascentJourney.growth.cultivation) : s.realm === 0 ? qiCap(s) : s.realm === 1 ? foundationCap(s) : goldenCap(s);
+  const completed = after.realm === 3 && after.nascentJourney.growth.cultivation === 2400;
+  if (completed) add('婴元', before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
+  else add('修行上限', cap(before), cap(after), true);
+  const project = after.nascentJourney.works.plan;
+  const completionScene = completed && project !== 'none' ? ({
+    lamp:'/art/foundation-journey/herb-estate.webp',
+    locks: after.nascentJourney.voyage.bank === 'ridge' ? '/art/nascent-journey/ridge-bank.webp' : '/art/nascent-journey/orchard-bank.webp',
+    beacon:'/art/nascent-journey/cloud-forge.webp',
+  })[project] : undefined;
   const hero = heroArt(after.social.gender, after.realm);
   return { from: realmStageLabel(before), to: realmStageLabel(after),
     meditate: characterArt(hero, 'meditate'), awaken: characterArt(hero, 'awaken'), standing: characterArt(hero, 'idle'),
-    stats, use: advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。' };
+    stats, completionScene, use: advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。' };
 }
 
 export const advancementDuration = 3600;
@@ -53,5 +62,5 @@ export const advancementSoundBeats = [
 export function advancementPercent(stat: AdvancementStat) {
   if (stat.capacity || stat.before <= 0) return '';
   const delta = Math.round((stat.after / stat.before - 1) * 1000) / 10;
-  return `${delta > 0 ? '+' : ''}${delta}%`;
+  return delta ? `${delta > 0 ? '+' : ''}${delta}%` : '';
 }

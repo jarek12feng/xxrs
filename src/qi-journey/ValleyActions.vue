@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { State } from '../core';
-import { valleyActions, valleyActionError, valleyExchange, type ValleyAction } from './valley-trial';
+import { valleyObservation, valleyActions, valleyActionError, valleyExchange, type ValleyAction } from './valley-trial';
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [action: ValleyAction] }>();
 const options = computed(() => valleyActions.map(action => ({ action, error: valleyActionError(props.game, action), quote: valleyExchange(props.game, action), label: { 'valley:observe': '察看水脉', 'valley:lure': '投药引蟒', 'valley:harvest': '沿缝取草' }[action] })));
-const fieldHint = computed(() => {
-  const v = props.game.qiJourney.valleyTrial!;
-  if (v.lured) return '蛇已离开，可沿缝取草。';
-  if (v.observed === 2) return props.game.qiJourney.duel?.effect === 'guard' ? '草根已露，可沿缝取草。' : '已辨清泉涌，守势可稳住脚下。';
-  return v.observed ? '可投药顺流引开青蟒，也可再辨一合水势。' : '急流盖住草根，先察看水脉。';
-});
+const fieldHint = computed(() => valleyObservation(props.game));
 const exchange = ref('');
 watch(() => props.game, (after, before) => {
   const previous = before.qiJourney.duel, current = after.qiJourney.duel;

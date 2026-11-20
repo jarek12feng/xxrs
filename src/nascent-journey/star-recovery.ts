@@ -1,0 +1,330 @@
+import { recallFurnace } from "./furnace";
+import type { State } from "../world";
+import { readiness } from "../combat/game";
+import {
+  moves,
+  tacticalEffects,
+  type Move,
+  freshSpirit,
+  orderReason,
+  spiritExchange,
+  validSpirit,
+  type SpiritOrder,
+  type SpiritPool,
+} from "../combat";
+import type { NascentJourney } from "./state";
+
+export type StarKind =
+  "enterStar" | "sparStar" | "starTurn" | "starSide" | "leaveStar";
+export type StarAction = {
+  kind: StarKind;
+  move?: Move;
+  order?: SpiritOrder;
+  target?: "near" | "far";
+};
+export const starSites = {
+  enterStar: ["furnace"],
+  sparStar: ["furnace"],
+  starTurn: ["furnace"],
+  starSide: ["furnace"],
+  leaveStar: ["furnace"],
+} as const;
+export const isStar = (k: string): k is StarKind => Object.hasOwn(starSites, k);
+export interface StarFight {
+  mode: "recovery" | "spar";
+  step: number;
+  turn: number;
+  hp: number;
+  maxHp: number;
+  shell: number;
+  stability: number;
+  tide: "near" | "far";
+  carried: boolean;
+  spirit: SpiritPool;
+}
+export interface StarRecovery {
+  core: boolean;
+  side: boolean;
+  fight?: StarFight;
+}
+const int = (n: number, min: number, max: number) =>
+  Number.isSafeInteger(n) && n >= min && n <= max;
+export function validStar(j: NascentJourney) {
+  const r = j.starRecovery;
+  if (r === undefined) return true;
+  if (
+    !r || !j.boat?.landed ||
+    typeof r !== "object" ||
+    typeof r.core !== "boolean" ||
+    typeof r.side !== "boolean" ||
+    (r.side && !r.core)
+  )
+    return false;
+  const f = r.fight;
+  if (f === undefined) return true;
+  const growth = j.growth?.cultivation ?? -1;
+  return (
+    !!f &&
+    j.location === "furnace" &&
+    !j.travel &&
+    ["spar", "recovery"].includes(f.mode) &&
+    int(f.step, 0, 8) &&
+    int(f.turn, 0, 79) &&
+    f.step <= f.turn &&
+    int(f.maxHp, 1, 100000) &&
+    int(f.hp, 1, f.maxHp) &&
+    ["near", "far"].includes(f.tide) &&
+    int(f.shell, f.mode === "spar" ? 1 : 0, f.mode === "spar" ? 145 : 42) &&
+    (f.mode !== "spar" ||
+      (f.step === 0 &&
+        f.stability === 100 &&
+        !f.carried &&
+        f.spirit?.field === 0)) &&
+    int(f.stability, 1, 100) &&
+    typeof f.carried === "boolean" &&
+    (!f.carried || (f.mode === "recovery" && f.step >= 6 && f.turn > f.step)) &&
+    validSpirit(f.spirit) &&
+    (!f.spirit.echo || growth >= 600) &&
+    (!f.spirit.field || growth >= 1200) &&
+    (f.turn > 0 ||
+      (f.spirit.points === 4 &&
+        !f.spirit.echo &&
+        !f.spirit.field &&
+        f.hp === f.maxHp &&
+        f.stability === 100))
+  );
+}
+const beats: { tell: string; move: Move; success: string }[] = [
+  {
+    tell: "本体的影子不动，断桥下却有第二道影逆水上行。",
+    move: "discern",
+    success: "神念追到了逆行的那一道回流。",
+  },
+  {
+    tell: "灰壳背面张开，壳内返识绳正在被夹断。",
+    move: "strike",
+    success: "灰壳从背面裂开，露出第一枚旧铜环。",
+  },
+  {
+    tell: "铜环开始发烫，返识绳紧绷着朝你脚边抽来。",
+    move: "guard",
+    success: "你稳住绳尾，第一枚返回标记钉牢了。",
+  },
+  {
+    tell: "两阵眼相隔两座云山。近眼有两个倒影，只有一个影子带着回流的泡。",
+    move: "discern",
+    success: "带着回泡的实影映入掌心，上游回脉已换向。",
+  },
+  {
+    tell: "远眼亮起，近眼仍咬着上一息的线。两端同开，长绳就要绞在一起。",
+    move: "strike",
+    success: "本体震开旧扣，神念把光引向应声的另一端。",
+  },
+  {
+    tell: "远端已回应。第二股回浪推向观测盘，新刻还没有凝定。",
+    move: "guard",
+    success: "你压住盘沿，收下当代观测。侧台还有一道从未量过的潮。",
+  },
+  {
+    tell: "观测盘里升起两张一模一样的星图。只有真图上的返识线一直连着你。",
+    move: "discern",
+    success: "你在真图的返识线上系紧第三个绳结。",
+  },
+  {
+    tell: "侧天一片黑，绳上传来本体的脉搏。桥腹石钩却嵌住了最后半截归绳。",
+    move: "strike",
+    success: "你挑开石钩，云下已能看清本体的肩头。",
+  },
+  {
+    tell: "元婴正沿绳回落。抢收会撞散观测盘，炉脚的稳石还没有落定。",
+    move: "guard",
+    success: "你沉肩守住归处，元婴携观测盘落回掌心。",
+  },
+];
+export function starTell(f: StarFight) {
+  if (f.mode === "spar")
+    return [
+      "无面石卫反举铜槊，肋下露出空门。",
+      "两道槊影并列，只有一道在水上留痕。",
+      "石卫压低双肩，槊锋将从脚边扫过。",
+    ][f.turn % 3]!;
+  if (needsEye(f)) {
+    const other = litEye(f) === "near" ? "隔云远盘" : "脚边近盘";
+    const lit = litEye(f) === "near" ? "脚边近盘" : "隔云远盘";
+    return [
+      `${lit}有两道影，一道逆水。${other}只映着天光。`,
+      `${lit}的旧扣绞紧。${other}刚送来接手的第二声鸣响。`,
+      `${lit}铜面震动，未干的新刻进了回浪。${other}的刻线已经干透。`,
+    ][f.step - 3]!;
+  }
+  return beats[f.step]!.tell;
+}
+export const needsEye = (f: StarFight) =>
+  f.mode === "recovery" && f.step >= 3 && f.step <= 5;
+export const litEye = (f: StarFight) =>
+  f.step === 4 ? (f.tide === "near" ? "far" : "near") : f.tide;
+export function starError(j: NascentJourney, k: StarKind) {
+  const f = j.starRecovery?.fight;
+  if (k === "enterStar" || k === "sparStar")
+    return f ? "先收回正在外行的神念。" : "";
+  if (!f) return "尚未踏上回星墟观测桥。";
+  if (
+    k === "starSide" &&
+    (f.mode !== "recovery" || f.step !== 6 || f.carried || f.stability <= 32)
+  )
+    return "侧盘须在当代观测刚定、返标余量高于32时取回。";
+  return "";
+}
+export function starCommandError(s: State, a: StarAction) {
+  if (a.kind !== "starTurn")
+    return a.move !== undefined ||
+      a.order !== undefined ||
+      a.target !== undefined
+      ? "这一步用不到招式。"
+      : "";
+  const f = s.nascentJourney.starRecovery?.fight;
+  if (!f || !a.move || !Object.hasOwn(moves, a.move))
+    return "本合还须选定本体动作。";
+  if (
+    needsEye(f)
+      ? a.target !== "near" && a.target !== "far"
+      : a.target !== undefined
+  )
+    return "本体须认定眼前的实盘。";
+  return orderReason(
+    f.spirit,
+    a.order ?? "rest",
+    s.nascentJourney.growth.cultivation,
+    f.mode === "recovery",
+  );
+}
+function start(s: State, mode: StarFight["mode"]): StarFight {
+  const hp = readiness(s, 1).hp;
+  return {
+    mode,
+    step: 0,
+    turn: 0,
+    hp,
+    maxHp: hp,
+    shell: mode === "spar" ? 145 : 42,
+    stability: 100,
+    tide: s.month % 2 === 0 ? "near" : "far",
+    carried: false,
+    spirit: freshSpirit(),
+  };
+}
+export function resolveStar(s: State, a: StarAction) {
+  const j = s.nascentJourney,
+    r = (j.starRecovery ??= { core: false, side: false });
+  if (a.kind === "sparStar" || a.kind === "enterStar") {
+    r.fight = start(s, a.kind === "sparStar" ? "spar" : "recovery");
+    return a.kind === "sparStar"
+      ? "石卫立起，没有阵眼牵扯。隔着桥栏，可随时叫停。"
+      : "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
+  }
+  const f = r.fight!;
+  if (a.kind === "leaveStar") {
+    if (f.mode === "recovery" && f.step >= 6) {
+      r.core = true;
+      delete r.fight;
+      s.injury = Math.min(6, s.injury + 1);
+      return "你舍侧盘急撤。主盘随归索落到桥头，最后一段反冲伤了经脉，伤势加一。";
+    }
+    delete r.fight;
+    return "你收起归索，退回桥头。已经系上归索的当代盘由绳带回，没系牢的侧盘留在墟中。";
+  }
+  if (a.kind === "starSide") {
+    f.carried = true;
+    f.stability -= 32;
+    f.turn++;
+    f.spirit = spiritExchange(f.spirit, "rest", "discern", false).pool;
+    return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
+  }
+  const move = a.move!,
+    order = a.order ?? "rest",
+    name = s.journey.main;
+  const expected =
+    f.mode === "spar"
+      ? (["strike", "discern", "guard"] as const)[f.turn % 3]!
+      : beats[f.step]!.move;
+  const correct = move === expected && (!needsEye(f) || a.target === litEye(f)),
+    spell = spiritExchange(f.spirit, order, move, correct);
+  const power = readiness(s, 1);
+  const damage = Math.max(
+    1,
+    Math.round(
+      (power.damage *
+        (move === "strike" ? (name === "blade" ? 0.86 : 0.69) : 0.36) +
+        (correct ? 9 : 0)) *
+        spell.counter,
+    ),
+  );
+  const hit = Math.max(
+    1,
+    Math.round(
+      (Math.max(3, (correct ? 12 : 22) - Math.floor(power.armor / 7)) +
+        (f.mode === "recovery" && f.shell > 0 ? 2 : 0) -
+        (name === "breath" && move === "discern" ? 4 : 0)) *
+        spell.body,
+    ),
+  );
+  const afterHit = Math.max(0, f.hp - hit);
+  const guardHeal =
+    afterHit > 0 &&
+    name === "spring" &&
+    move === "guard" &&
+    s.herbs >= tacticalEffects.spring.herbs
+      ? Math.min(tacticalEffects.spring.healing, f.maxHp - afterHit)
+      : 0;
+  if (guardHeal > 0) s.herbs -= tacticalEffects.spring.herbs;
+  f.hp = afterHit + guardHeal;
+  f.turn++;
+  f.spirit = spell.pool;
+  if (move === "strike" || f.mode === "spar")
+    f.shell = Math.max(0, f.shell - damage);
+  const report = `本体受冲 ${hit}，${guardHeal ? `长春诀耗一株草、续息 +${guardHeal}，` : ""}神念余 ${f.spirit.points}。`;
+  if (f.mode === "spar") {
+    if (f.hp <= 0 || f.shell === 0) {
+      delete r.fight;
+      return (
+        (f.hp <= 0
+          ? "守桥人托住本体，石卫停槊。"
+          : "石卫收槊朝你一揖；这一合的攻守已经分明。") + report
+      );
+    }
+    return `石卫气势 −${damage}。` + report;
+  }
+  const beat = beats[f.step]!;
+  const shellBreak = f.step === 0 && move === "strike" && f.shell === 0;
+  const stress =
+    correct || shellBreak ? (f.step === 2 || f.step === 5 ? 5 : 1) : 16;
+  const loss = spell.held ? 0 : Math.ceil(stress * spell.anchor);
+  f.stability = Math.max(0, f.stability - loss);
+  if (f.hp <= 0 || f.stability === 0 || f.turn >= 80) {
+    delete r.fight;
+    s.injury = Math.min(6, s.injury + 1);
+    if (f.step >= 6) {
+      r.core = true;
+      return "返标熄灭，你放掉侧盘，沿头一道旧绳脱身。先前已系在绳上的当代观测随你上岸，反冲使伤势加一。";
+    }
+    return "标绳松脱，守桥人将本体拖回稳石。墟里没带出观测。伤势加一，归索还在，可重新下桥。";
+  }
+  if (!correct && !shellBreak)
+    return `阵位没有接上，回纹偏去 ${loss} 刻。` + report;
+  f.step++;
+  if (f.step === 9) {
+    r.core = true;
+    if (f.carried) r.side = true;
+    delete r.fight;
+    return (
+      beat.success +
+      (f.carried
+        ? "侧盘刻着迟潮实线。以后炉背散念，可循这道慢潮当天收回。"
+        : "你将当代的星盘交还守桥人；侧天余潮留在墟中。") +
+      recallFurnace(j)
+    );
+  }
+  return (
+    (shellBreak ? "你索性击穿外壳，从裂口找到逆流。" : beat.success) + report
+  );
+}

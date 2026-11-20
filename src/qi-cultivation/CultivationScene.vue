@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PillFurnace from "./PillFurnace.vue";
+import { furnaceSigns } from "./pill-furnace";
+import { crossedSeal, sealClue } from "./relic-seal";
 import { dutySituations, dutyOptions, isDuty } from "./duties";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../core";
@@ -33,9 +36,10 @@ const image = computed(() =>
           ? "/art/foundation-journey/inheritance-room.webp"
           : "/scenes/apothecary.jpg",
 );
+const furnace = computed(() => w.value.kind === "alchemy" ? furnaceSigns(w.value) : null);
 const state = computed(() =>
   w.value.kind === "alchemy"
-    ? `炼制 ${w.value.progress}/3 · 火候 ${w.value.pressure}（1文火、2中火、3旺火）· 炉中余力 ${w.value.vigor}`
+    ? `${furnace.value!.name} · ${furnace.value!.fire} · 炉中余力 ${w.value.vigor}`
     : ["circulation", "relic"].includes(w.value.kind)
       ? `${w.value.kind === "relic" ? "封纹" : "周天"} ${w.value.progress}/6 · ${w.value.kind === "relic" ? "阵压" : "脉压"} ${w.value.pressure}/5 · 灵息 ${w.value.vigor}`
       : w.value.kind === "herb"
@@ -45,7 +49,7 @@ const state = computed(() =>
 const situation = computed(() =>
   isDuty(w.value.kind)
     ? dutySituations[w.value.kind][w.value.pressure]!.clue
-    : "",
+    : w.value.kind === "relic" ? sealClue(w.value, props.game.memories.crossing) : furnace.value?.liquid ?? "",
 );
 const options = computed(() =>
   isDuty(w.value.kind)
@@ -55,16 +59,17 @@ const options = computed(() =>
       ])
     : {
         alchemy: [
-          ["heat", "添火", "火候+1、余力−1；火候达到5会毁丹"],
-          ["coolFire", "收小炉口", "火候−1、余力−1"],
-          ["extract", "析出主药精华", "中火2；先取主药精华"],
-          ["blend", "调和辅药", "文火1；精华析出后调和"],
-          ["condense", "收拢成丹", "旺火3；药性相融后成丹"],
+          ["heat", "添火", "拨炭开风口"],
+          ["coolFire", "收小炉口", "掩住风口，让炭火回落"],
+          ["extract", "析出主药精华", "沿芝片边缘引出白髓"],
+          ["blend", "调和辅药", "用药匙将两股药液合拢"],
+          ["condense", "收拢成丹", "倾匙，将丹珠收入瓶中"],
         ],
         relic: [
-          ["circulate", "整股破禁", "剥离封纹+2、阵压+2、灵息−2"],
-          ["spread", "沿纹慢解", "剥离封纹+1、阵压+1、灵息−1"],
+          ["circulate", "整股破禁", "灵息贯入相连的封纹，可以一气揭下两重"],
+          ["spread", "沿纹慢解", "从纹路边缘缓缓引开灵光"],
           ["ease", "疏导阵压", "阵压−3、灵息−1"],
+          ...(crossedSeal(w.value) ? [["wash", "草汁润纹", "捻碎两株灵草，将药汁滴入细缝"]] : []),
         ],
         circulation: [
           ["circulate", "整股行气", "周天+2、脉压+2、灵息−2"],
@@ -115,7 +120,7 @@ const reason = (id: string) =>
     :stage-key="'practice-' + w.kind"
     :goal="
       w.kind === 'alchemy'
-        ? '依药性调火，完成析药、调和与成丹。'
+        ? '药笺上写着：“芝吐白髓，二液牵丝，金珠断尾。”'
         : w.kind === 'relic'
           ? '保住丹匣，剥离六重封纹；阵压达到5便会失手。'
           : w.kind === 'circulation'
@@ -130,11 +135,13 @@ const reason = (id: string) =>
         label:
           w.kind === 'circulation'
             ? '经脉与灵息'
-            : w.kind === 'herb'
+            : w.kind === 'relic'
+              ? '察看匣纹'
+              : w.kind === 'herb'
               ? '玉髓芝与地脉'
-              : '现场事务',
-        x: 57,
-        y: 55,
+              : w.kind === 'alchemy' ? '查看丹炉' : '现场事务',
+        x: w.kind === 'relic' ? 48 : 57,
+        y: w.kind === 'alchemy' ? 73 : w.kind === 'relic' ? 68 : 55,
       },
     ]"
     :active="active"
@@ -149,9 +156,10 @@ const reason = (id: string) =>
         :facing="1"
         :label="game.name"
       />
-      <div
+      <PillFurnace v-if="furnace" :work="w" />
+      <div v-else
         class="practice-object"
-        :class="w.kind"
+        :class="[w.kind, { crossed: crossedSeal(w) }]"
         :style="{ '--pressure': w.pressure }"
         aria-hidden="true"
       >
@@ -172,9 +180,7 @@ const reason = (id: string) =>
           src="/art/items/manual-herb.webp"
           alt=""
         /><span>{{
-          w.kind === "alchemy"
-            ? "丹炉与药液"
-            : w.kind === "relic"
+          w.kind === "relic"
               ? "封丹石匣"
               : w.kind === "herb"
                 ? "玉髓芝"
@@ -189,8 +195,9 @@ const reason = (id: string) =>
       </div>
     </template>
     <p class="state" role="status">{{ state }}</p>
+    <p v-if="furnace" class="situation" aria-live="polite">{{ situation }}</p>
     <p>{{ game.qiJourney.cultivation.last }}</p>
-    <p class="situation">{{ situation }}</p>
+    <p v-if="!furnace" class="situation">{{ situation }}</p>
     <div class="actions">
       <button
         v-for="o in options"
@@ -235,6 +242,10 @@ const reason = (id: string) =>
   border: 1px solid #a7c9b1;
   border-radius: 50%;
 }
+.practice-object.crossed i:nth-child(3), .practice-object.crossed i:nth-child(4) {
+  border-radius: 2px; transform: rotate(45deg); border-color: #f1c787;
+}
+.practice-object.crossed i:nth-child(4) { margin-left: -12px; }
 .practice-object i.lit {
   background: #eed189;
   box-shadow: 0 0 12px #eed189;

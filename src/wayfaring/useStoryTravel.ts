@@ -34,11 +34,13 @@ export function useStoryTravel(
     },
     { immediate: true },
   );
-  function close() {
-    if (busy()) return;
+  function clearRoute() {
     selected.value = null;
     arrived.value = false;
     submitted.value = false;
+  }
+  function close() {
+    if (!busy()) clearRoute();
   }
   function depart() {
     if (busy() || arrived.value || !route.value || route.value.error) return;
@@ -71,9 +73,7 @@ export function useStoryTravel(
   }
   watch(game, (next, old) => {
     if (!next) {
-      selected.value = null;
-      arrived.value = false;
-      submitted.value = false;
+      clearRoute();
       return;
     }
     if (includeAdditional && old && !selected.value) {
@@ -87,8 +87,11 @@ export function useStoryTravel(
     if (!next || !old || !selected.value || !submitted.value || next === old)
       return;
     const plan = selected.value;
-    if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan))
-      arrived.value = true;
+    if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
+      // The saved encounter presents its own full-screen arrival and turn controls.
+      if (plan.domain === "escort" && next.expedition.duel) clearRoute();
+      else arrived.value = true;
+    }
   });
   function cancel() {
     if (busy()) return;

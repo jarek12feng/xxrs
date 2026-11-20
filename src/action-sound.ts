@@ -1,3 +1,4 @@
+import { nascentJourneySound } from "./nascent-journey/action-sound";
 import { cultivationStageIndex } from './progression';
 import { journeySound } from "./journey-sound";
 import type { Intent, State } from "./core";
@@ -15,13 +16,14 @@ export function actionSound(
   if (after.status === "complete" && before.status !== "complete")
     return "closure";
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
+  if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   const journey = journeySound(before, after, intent);
   if (journey) return journey;
   if (intent.type === "ascension") {
     if (intent.action === "commit" && (after.pills < before.pills || after.goldenCore.pills < before.goldenCore.pills)) return "failure";
     if (intent.action === "withdraw") return "rest";
     if (intent.action === "medicine") return "medicine";
-    if (intent.action === "press") return "guard";
+    if (intent.action === "press" || (after.ascension && before.ascension && after.ascension.strain > before.ascension.strain)) return "guard";
     return "cultivate";
   }
   if (intent.type === "break" && after.qi < before.qi) return "failure";

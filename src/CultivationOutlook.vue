@@ -5,6 +5,9 @@ import { meetingObjective } from "./growth-continuity/meeting-objective";
 import MeetingObjective from "./growth-continuity/MeetingObjective.vue";
 import PreparationNotes from "./growth-continuity/PreparationNotes.vue";
 import CommitmentTiming from "./correspondence/CommitmentTiming.vue";
+import { unityOutlook } from "./nascent-journey/unity-outlook";
+import {nascentJourneyQuote} from "./nascent-journey/rules";
+import {nascentBaseGain, nascentBlock, nascentEvidenceCount, nascentGateAction} from "./nascent-journey/growth";
 import {goldenBlock} from "./conclave/state";
 import { advancementPromise } from "./recognition/view";
 import { foundationBlock } from "./foundation-journey/growth-state";
@@ -27,9 +30,9 @@ const props = withDefaults(
   { months: 3, meetingPlan: true },
 );
 const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number] }>();
-const pace = ref<RetreatPace>("regular");
+const pace = ref<RetreatPace>(props.game.realm === 3 ? "long" : "regular");
 const continueAccumulating = ref(false);
-const stopForCommitments = ref(false);
+const stopForCommitments = ref(props.game.realm === 3);
 const preparationMonths = ref(3);
 const appointmentPlan = computed(() => commitmentRetreatLimit(props.game, preparationMonths.value));
 const meeting = computed(() => meetingObjective(props.game));
@@ -41,6 +44,8 @@ const retreat = computed(() =>
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
 const outlook = computed(() => cultivationProjection(props.game, target.value));
+const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(props.game) : null);
+const unity = computed(() => unityOutlook(props.game));
 const cultivationError = computed(() => actionError(props.game, 'cultivate'));
 const contestReplyDue = computed(() => props.game.realm === 1 && props.game.sectContest.stage === 'invited' && props.game.sectContest.reminded && props.game.month < props.game.sectContest.starts + 12);
 watch(() => retreat.value.batchMonths, months => emit("plan", months), { immediate: true });
@@ -75,9 +80,19 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         +{{ outlook.monthlyGain }}，寿元效率
         {{ Math.round(outlook.efficiency * 100) }}%。本点已积累
         {{
-          Math.floor((game.cultivationRemainder / 240) * 100)
+          Math.floor((game.realm === 3 ? game.nascentJourney.growth.remainder / 1000 : game.cultivationRemainder / 240) * 100)
         }}%；未满一点的积累也会留下，休整或重读旧记都不会散。
       </p>
+      <p v-if="game.realm === 3 && game.nascentSoul.ability === 'done' && game.nascentJourney.growth.cultivation < 2400">
+        当前功法与根骨折算每月 {{ Number(nascentBaseGain(game, game.nascentJourney.growth.cultivation).toFixed(3)) }} 婴元，另计余寿衰减。{{ nascentEvidenceCount(game.nascentJourney) ? "已计入本境首次实证的 8% 加成。" : "" }}
+      </p>
+      <p v-if="game.realm === 3 && game.nascentJourney.growth.insight">实证心得尚存 {{ game.nascentJourney.growth.insight }} 点。{{ game.nascentJourney.growth.cultivation === 2400 ? "圆满后留存于此生行录。" : "开关后每月最多化入婴元 1 点，照实扣减。" }}</p>
+    </details>
+    <details v-if="unity">
+      <summary>{{ game.nascentJourney.growth.cultivation === 2400 ? "元婴圆满 · 查看工程实证" : "归一准备 · 查看叩门底子" }}</summary>
+      <p>{{ unity.method }}{{ game.nascentJourney.fullWorks.phase === 3 ? "全域实测" : "小试" }}。{{ unity.trial }}</p>
+      <p>定标已有古渡至{{ unity.returnRoute }}的往返实证，半门两岸与支脉的读数已归档。</p>
+      <p>护婴 · {{ unity.ward }}。有效神识 {{ unity.sense }}，根基 {{ unity.foundation }}。</p>
     </details>
     <p v-if="outlook.missing">
       {{ meeting ? "若继续修炼至" : "修至" }} {{ outlook.target }} 还差 {{ outlook.missing }}；
@@ -92,7 +107,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
     <p v-else-if="objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
     <p v-else-if="outlook.bottleneck">
       {{
-        game.realm === 2 ? goldenBlock(game) : game.realm === 1
+        game.realm === 3 ? nascentBlock(game) : game.realm === 2 ? goldenBlock(game) : game.realm === 1
           ? foundationBlock(game)
           : !game.qiJourney.cultivation.middle ? "灵息已满，先在洞府贯通小周天。" : "修为已抵当前瓶颈，出门历练取得材料并炼化后，才能继续晋升。"
       }}
@@ -106,9 +121,12 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         >须备齐筑基丹才能尝试突破筑基。</template
       >
       <template v-else-if="game.realm === 2 && outlook.current >= 1200">丹元已积满，可回古渡静室核对备劫准备、安顿旧约，再叩元婴关。</template>
-      <template v-else-if="game.realm === 3">元婴已成，可出关安顿、决定大典并亲试护渡神通。</template>
       <template v-else>可继续积累或寻找机缘。</template>
     </p>
+    <button v-if="nascentGate"
+      :disabled="busy || !!nascentJourneyQuote(game, nascentGate).error" @click="emit('act', {type:'nascentJourney', action:{kind:nascentGate}})">
+      {{ nascentGate === 'prepareUnity' ? "依小试定法 · 进入归一准备" : nascentGate === 'advanceLate' ? "合域收功 · 晋入元婴后期" : "合念收功 · 晋入元婴中期" }}
+    </button>
     <p v-if="!compact">
       <template v-if="game.realm === 2">闭关按所定年月逐月结算，到目标或会期来信时自会提前出关。</template>
       <template v-else-if="automatic"
@@ -120,7 +138,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
     </p>
     <PreparationNotes :game="game" :busy="busy" @act="emit('act', $event)" />
     <CommitmentTiming :game="game" :months="automatic ? retreat.batchMonths : months" />
-    <section v-if="automatic && durations.length" aria-label="安排闭关">
+    <section v-if="automatic && durations.length && (game.realm !== 3 || outlook.missing > 0)" aria-label="安排闭关">
       <p v-if="!compact">
         {{ meeting ? "自选修炼目标：积累修为至" : "目标：积累修为至" }}
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
@@ -171,7 +189,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         }}
       </p>
       <p>
-        本次吐纳不消耗灵石、丹药，也没有灵石收入。功法与已装备法器的修行效果已计入预估。
+        本次吐纳不消耗灵石、丹药，也没有灵石收入。{{ game.realm === 3 ? "根骨、当前主修与本境首次实证计入婴元增益。" : "功法与已装备法器的修行效果已计入预估。" }}
       </p>
       <button
         class="secondary retreat-start"
@@ -187,7 +205,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{ retreat.batchGain }}</template>
         <template v-else>{{ stopForCommitments && appointmentPlan.count ? '先安排赴会或调整整备余量' : '当前无可安排的修行年月' }}</template>
       </button>
-      <p v-if="cultivationError" class="life-warning" role="status">
+      <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
         {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>
       </p>
       <p>

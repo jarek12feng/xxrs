@@ -44,11 +44,12 @@ export function advancePlot(s: State, a: JourneyAction) {
       return;
     case "reuniteSister":
       q.sister = "reunited";
+      if(s.realm===3 && s.nascentSoul.ability==="done") (s.nascentJourney.people??={}).sisterReunitedAt=s.month;
       q.last =
         "你循药布的气味走进侧院。一个背对门口的女子正在替伤者换药，打结时将线头绕了三回。郁青停在门边，半晌才叫了一声“姐”。郁晚舟的手一顿，先压好伤口，才转身叫了弟弟的名字。郁青问：“你若只是不想回去，至少也该告诉我。”她说：“起初是我没写。后来写了，没能送出去。这两件事，我都得跟你说清楚。”郁青把讣帖放在她面前，没有立刻接她递来的水。她拉过一张矮凳：“你坐一会儿。这副药换完，我从头说。”" +
         (s.adventure.mist.station
           ? "你记得废驿交接簿写她随队救治；如今终于当面核实。"
-          : "她亲口说明当年随队救治的经历；你直到此刻才知道，她当年也走过那条药路。");
+          : "她亲口说明当年随队救治的经历；你直到此刻才知道，她当年也走过那条药路。") + (s.nascentJourney.people?.sisterReunitedAt===s.month?"郁青在药签背面押下两年青嶂的当值日期：「这两年我掌渡尺，给侧院捎信也方便。」":"");
       return;
     case "evidence":
       q.evidence.push(a.evidence);

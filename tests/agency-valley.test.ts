@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { createGame } from '../src/core';
 import { foundationStep } from '../tools/foundation-playthrough';
 import { dispatch, validState, migrateSave, type State } from '../src/core';
+import { qiReturnFeedback } from '../src/qi-journey/return-feedback';
 import { qiPreview, qiEnemy } from '../src/qi-journey/rules';
 import { actionReceipt } from '../src/action-feedback';
 import { valleyActionError } from '../src/qi-journey/valley-trial';
@@ -69,6 +70,8 @@ it('fieldwork respects funds, mortality, retreat, event lock and retry without r
   expect(lost.injury).toBe(fragile.injury+1);expect(lost.qiJourney.valleyTrial).toBeNull();
   expect(lost.qiJourney.preparations[1]!.medicine).toBe(2);expect(validState(lost)).toBe(true);
   const out=act(s,'withdraw');expect(out.qiJourney.valleyTrial).toBeNull();
+  expect(qiReturnFeedback(out)?.title).toBe('收势退出药泉');
+  expect(qiReturnFeedback(lost)?.title).toBe('从药泉败退');
   expect(act(out,'prep:medicine:trial').qiJourney.valleyTrial).toEqual({observed:0,lured:false});
   s.status='dead';expect(act(s,'valley:observe')).toBe(s);
 });
@@ -96,4 +99,36 @@ it('v62 normal saves keep real progress and possessions without fabricating new 
   expect(migrated.month).toBe(old.month);expect(migrated.herbs).toBe(old.herbs);expect(migrated.stones).toBe(old.stones);
   expect(validState(migrated)).toBe(true);
   expect(migrateSave(JSON.parse(JSON.stringify(migrated)))).toEqual(migrated);
+});
+
+it('同一入谷档：抢攻落空有代价，读准换气才能压住蛇首取药', async () => {
+  const source = (await import('../docs/agency-review-20261118/valley-start.json')).default;
+  const start = migrateSave(source);
+  let reckless = start;
+  for (let i = 0; i < 16 && reckless.qiJourney.duel; i++) reckless = act(reckless, 'strike');
+  expect(reckless.injury).toBe(start.injury + 1);
+  expect(reckless.qiJourney.preparations[1]!.medicine).toBe(2);
+  let read = act(act(start, 'discern'), 'guard');
+  const quote = qiPreview(read, 'strike')!;
+  expect(valleyActionError(read, 'valley:harvest')).toBeTruthy();
+  const beforeHit = read.qiJourney.duel!;
+  read = migrateSave(act(read, 'strike'));
+  expect(read.qiJourney.duel!.enemy).toBe(beforeHit.enemy - quote.damage);
+  expect(read.qiJourney.duel!.enemy).toBeGreaterThan(0);
+  const done = act(read, 'valley:harvest');
+  expect(actionReceipt(read, done, {type:'qiJourney',action:'valley:harvest'})?.valleyHarvest).toBe('press');
+  expect(done.herbs).toBe(start.herbs + 4);
+  expect(validState(done)).toBe(true);
+});
+
+it('药引在回水中冲散；顺流或辨出外湾都能引走青蟒', () => {
+  const s = ready(), wasted = act(s, 'valley:lure');
+  expect(wasted.herbs).toBe(s.herbs - 2);
+  expect(wasted.qiJourney.valleyTrial).toEqual({observed:0,lured:false});
+  expect(wasted.qiJourney.duel!.hp).toBe(s.qiJourney.duel!.hp - 10);
+  expect(valleyActionError(wasted, 'valley:harvest')).toBeTruthy();
+  const carried = act(migrateSave(wasted), 'valley:lure');
+  expect(carried.qiJourney.valleyTrial?.lured).toBe(true);
+  expect(validState(carried)).toBe(true);
+  expect(act(carried,'valley:lure')).toBe(carried);
 });

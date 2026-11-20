@@ -50,6 +50,7 @@ export interface FoundationJourney {
   };
   won: BattleId[];
   duel: import("../combat").BattleState & {
+    spirit?:import("../combat").SpiritPool;
     ruleset: 1 | 2;
     id: BattleId;
     hp: number;
@@ -113,7 +114,7 @@ export type JourneyAction =
   | { kind: "sharedMoment" | "epilogue" }
   | { kind: "travel"; destination: Destination; mode?: import("../wayfaring/routes").TravelMode }
   | { kind: "battle"; battle: BattleId }
-  | { kind: "move"; move: Move; art?: import("../combat").CombatArt }
+  | { kind: "move"; move: Move; art?: import("../combat").CombatArt; order?:import("../combat").SpiritOrder }
   | { kind: "withdraw" }
   | { kind: "inherit"; technique: "spring" | "blade" | "breath" }
   | { kind: "evidence"; evidence: "paper" | "registry" | "control" }

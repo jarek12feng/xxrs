@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {nascentCap} from "./nascent-journey/growth";
 import {goldenCap} from "./conclave/state";
 import {realmStageLabel} from "./progression";
 import { foundationCap } from "./foundation-journey/growth-state";
@@ -27,7 +28,8 @@ const progress = computed(() => {
 </script>
 <template>
   <small class="cultivation-status" aria-label="当前修为">
-    <span v-if="game.realm === 3">元婴初成 · 出关安顿与首次护渡</span>
+    <span v-if="game.realm === 3 && game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }}{{ game.nascentJourney.growth.cultivation >= 1800 && game.nascentJourney.growth.cultivation < 2400 ? " · 归一准备" : "" }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</span>
+    <span v-else-if="game.realm === 3">元婴初成 · 出关安顿与首次护渡</span>
     <span v-else-if="game.realm === 2"
       >{{realmStageLabel(game)}} · 修为 {{ game.outerSea.cultivation }} / {{goldenCap(game)}} ·
       {{ game.outerSea.cultivation >= goldenCap(game) ? "瓶颈待破" : "积累丹元" }}</span

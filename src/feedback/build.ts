@@ -15,4 +15,4 @@ export const build =
       }
     : __BUILD_INFO__;
 export const playableScope =
-  "本地开发版 · 炼气至金丹圆满，含离照取药、凝婴与出关大典；元婴长期修行与灵界尚未开放。";
+  "本地试玩版 · 从炼气入门走到元婴圆满。立碑之后，可以留在人间，也可以亲自叩天门。";

@@ -58,8 +58,9 @@ function act(s: State, a: PactAction) {
   }));
 }
 function flow(s: State) {
-  for (const a of ["guardFlow", "readFlow", "breakFlow"] as const)
-    s = act(s, a);
+  const enteringLight = s.secretPact.trial === "crossing" && s.secretPact.preparation === "light";
+  const moves = enteringLight ? ["guardFlow", "breakFlow", "readFlow"] as const : ["guardFlow", "readFlow", "breakFlow"] as const;
+  for (const move of moves) s = act(s, move);
   return s;
 }
 function entered(route: "estate" | "snow" | "frontier" = "estate") {

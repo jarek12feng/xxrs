@@ -1,4 +1,4 @@
-import { activeCombatScale } from "../combat";
+import { activeCombatScale, orderReason, type SpiritOrder } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
@@ -56,10 +56,10 @@ export function foundationPower(s: State) {
       route.armor) * unit,
   };
 }
-export function foundationExchange(s: State, move: Move, art?: CombatArt) {
+export function foundationExchange(s: State, move: Move, art?: CombatArt, order:SpiritOrder="rest") {
   const q = s.foundationJourney,
     d = q.duel;
-  if (!d || foundationArtError(s, move, art)) return null;
+  if (!d || foundationArtError(s, move, art) || order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false))) return null;
   const power = foundationPower(s);
   const trained =
     q.inheritance !== "none" &&
@@ -94,6 +94,7 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt) {
     });
   return tacticalPreview(s, {
     move: move,
+    spirit:d.spirit?{pool:d.spirit,order}:undefined,
     art: art ? { id: art, context: foundationArtContext(s)! } : undefined,
     encounter:
       d.ruleset === 2

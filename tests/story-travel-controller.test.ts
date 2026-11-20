@@ -4,7 +4,7 @@ import { createApp, h, nextTick, shallowRef } from 'vue';
 import { expect, it } from 'vitest';
 import { dispatch, type Intent } from "../src/core";
 import { useStoryTravel } from '../src/wayfaring/useStoryTravel';
-it('only published arrival starts playback; unchanged saves and interrupted commands stay at origin',async()=>{
+it('published escort arrival hands control to combat once; unpublished changes keep the itinerary',async()=>{
   const s=createGame('抵达验证','wood');s.adventure.step='done';s.adventure.road.map=true;
   s.adventure.road.stage='camp';s.expedition.accepted=true;s.stones=10;
   const game=shallowRef(s);let sent:Intent|undefined;
@@ -21,10 +21,14 @@ it('only published arrival starts playback; unchanged saves and interrupted comm
     game.value=structuredClone(s);await nextTick();
     expect(travel.arrived.value).toBe(false);
     game.value=dispatch(s,{...sent!,id:'depart'});await nextTick();
-    expect(travel.arrived.value).toBe(true);
-    const saved=game.value;
-    travel.close();await nextTick();
-    expect(game.value).toBe(saved);
+    expect(game.value.expedition.duel?.turn).toBe(0);
+    expect(game.value.month).toBe(s.month + 1);
+    expect(game.value.stones).toBe(s.stones - 2);
+    expect(travel.route.value).toBeNull();
+    expect(travel.arrived.value).toBe(false);
+    sent=undefined;
+    travel.depart();
+    expect(sent).toBeUndefined();
   } finally {app.unmount();}
 });
 it('global travel owns event routes and plays an already-settled arena return without dispatch',async()=>{

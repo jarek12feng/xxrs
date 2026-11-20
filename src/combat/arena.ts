@@ -1,3 +1,4 @@
+import {spiritExchange,type SpiritPool,type SpiritOrder} from "./spirit-order";
 import { arenaSpring } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { battle, finiteTree, number, pattern } from "./validation";
@@ -17,6 +18,7 @@ export interface ArenaProfile {
   pressure: NonNullable<CombatProfile["pressure"]>;
 }
 export interface ArenaContext {
+  spirit?:{pool:SpiritPool;order:SpiritOrder};
   art?: {id:CombatArt; context:ArtContext};
   battle: Readonly<ArenaBattle>;
   opponent: { attack: number; pattern: readonly ArenaStance[] };
@@ -37,6 +39,7 @@ function prepareArenaAction({
   opponent: e,
   stance,
   profile,
+  spirit,
   art,
 }: ArenaContext) {
   battle(d);
@@ -84,8 +87,10 @@ function prepareArenaAction({
   const spring = stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs;
   const heal = active ? active.healing :
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
+  const move=stance==="break"?"strike":stance==="endure"?"guard":"discern";
+  const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct):undefined;
   return {
-    correct, damage, incoming, heal, note: active?.note,
+    channel,correct, damage, incoming, heal, note: active?.note,
     active: active ? true : undefined,
     herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
     firstStrike: stance === "break" && skill === "blade",
@@ -95,8 +100,8 @@ function prepareArenaAction({
 const variations = [0, 1, 2] as const;
 
 function exchange(d: Readonly<ArenaBattle>, p: ReturnType<typeof prepareArenaAction>, variation: number) {
-  const damage = p.damage + variation;
-  const incoming = p.firstStrike && damage >= d.enemy ? 0 : p.incoming + 2 - variation;
+  const damage = Math.round((p.damage + variation)*(p.channel?.counter??1));
+  const incoming = p.firstStrike && damage >= d.enemy ? 0 : Math.round((p.incoming + 2 - variation)*(p.channel?.body??1));
   const enemyLoss = Math.min(d.enemy, damage);
   const playerLoss = Math.min(d.hp, incoming);
   const remaining = d.hp - playerLoss;
@@ -145,6 +150,7 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
     seed: next.seed,
     outcome,
     ...roll,
+    spirit:p.channel?.pool,
     note:p.note,
     correct: p.correct,
     firstStrike: p.firstStrike,

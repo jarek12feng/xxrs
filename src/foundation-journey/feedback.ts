@@ -41,7 +41,7 @@ export function combatFeedback(
     after.foundationJourney.last === before.foundationJourney.last
   )
     return null;
-  const p = foundationExchange(before, intent.action.move, intent.action.art)!;
+  const p = foundationExchange(before, intent.action.move, intent.action.art,intent.action.order)!;
   const enemy = next?.enemy ?? (won ? 0 : Math.max(0, d.enemy - p.damage));
   const incoming = won ? 0 : Math.min(d.hp, p.incoming);
   const healing = won ? 0 : p.healing;

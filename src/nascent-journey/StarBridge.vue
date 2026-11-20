@@ -1,0 +1,366 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import type { State } from "../world";
+import { moves, orderReason, type Move, type SpiritOrder } from "../combat";
+import { characterArt, heroArt } from "../presentation/art";
+import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
+import {
+  starTell,
+  starError,
+  needsEye,
+  litEye,
+  type StarAction,
+} from "./star-recovery";
+const props = defineProps<{ game: State; busy: boolean }>();
+const emit = defineEmits<{
+  act: [{ type: "nascentJourney"; action: StarAction }];
+}>();
+const fight = computed(() => props.game.nascentJourney.starRecovery!.fight!);
+const target = ref<"near" | "far">();
+const order = ref<SpiritOrder>("rest");
+const step = computed(() => fight.value.step);
+const phase = computed(() =>
+  fight.value.mode === "spar"
+    ? "守桥石卫"
+    : step.value < 3
+      ? "入墟 · 东桥回流"
+      : step.value < 6
+        ? "异位 · 隔山换眼"
+        : "收回 · 归索与侧天",
+);
+watch(
+  () => fight.value?.turn,
+  () => {
+    order.value = "rest";
+    target.value = undefined;
+  },
+);
+function act(action: StarAction) {
+  if (!props.busy) emit("act", { type: "nascentJourney", action });
+}
+function body(move: Move) {
+  act({
+    kind: "starTurn",
+    move,
+    order: order.value,
+    ...(needsEye(fight.value) ? { target: target.value } : {}),
+  });
+}
+</script>
+<template>
+  <section class="star-bridge" aria-label="回星墟回收试验">
+    <header>
+      <h2>回星墟 · {{ phase }}</h2>
+      <span
+        >第 {{ fight.turn + 1 }} 合　气势 {{ fight.hp }}/{{ fight.maxHp }}</span
+      >
+    </header>
+    <div
+      v-if="fight.mode === 'recovery'"
+      class="sky-eyes"
+      :class="needsEye(fight) && ['reading', litEye(fight)]"
+      :data-phase="Math.floor(step / 3)"
+      aria-hidden="true"
+    >
+      <i /><i /><i />
+    </div>
+    <p class="condition" v-if="fight.mode === 'recovery'">
+      归索 {{ fight.stability }} 刻 ·
+      {{
+        step < 3
+          ? "旧铜环尚未钉牢"
+          : step < 6
+            ? "北桥已留标"
+            : "当代观测已系在绳上"
+      }}
+      {{ fight.carried ? " · 侧盘随身" : "" }}
+    </p>
+    <p class="condition" v-else>石卫气势 {{ fight.shell }} / 145</p>
+    <img
+      class="bridge-body"
+      :src="characterArt(heroArt(game.social.gender, game.realm), 'guard')"
+      alt="本体守在桥头稳石"
+    />
+    <img
+      v-if="fight.mode === 'recovery'"
+      class="bridge-soul"
+      :class="target"
+      :src="characterArt(heroArt(game.social.gender, game.realm), 'guard')"
+      alt="分出的神念移向观测盘"
+    />
+    <img
+      v-else
+      class="bridge-warden"
+      src="/art/qi-people-beasts/platform-guardian.webp"
+      alt="石卫在断桥上举槊"
+    />
+    <aside>
+      <p class="tell">{{ starTell(fight) }}</p>
+      <SpiritOrderPicker
+        v-model="order"
+        :disabled="busy"
+        :pool="fight.spirit"
+        :growth="game.nascentJourney.growth.cultivation"
+        :site="fight.mode === 'recovery'"
+      />
+      <div class="eyes" v-if="needsEye(fight)">
+        <button
+          v-for="eye in ['near', 'far'] as const"
+          :key="eye"
+          :data-star-eye="eye"
+          :disabled="busy"
+          :aria-pressed="target === eye"
+          @click="target = eye"
+        >
+          {{ eye === "near" ? "踏近盘" : "渡远盘" }}
+        </button>
+      </div>
+      <p v-if="needsEye(fight) && !target" class="eye-hint">先选近盘或远盘，分念落定后，本体即可出招。</p>
+      <div class="body">
+        <button
+          v-for="(name, id) in moves"
+          :key="id"
+          :data-star-move="id"
+          :disabled="
+            busy ||
+            (needsEye(fight) && !target) ||
+            !!orderReason(
+              fight.spirit,
+              order,
+              game.nascentJourney.growth.cultivation,
+              fight.mode === 'recovery',
+            )
+          "
+          @click="body(id)"
+        >
+          {{ name
+          }}{{
+            id === "guard" && game.journey.main === "spring" && game.herbs
+              ? " · 续息耗草1"
+              : ""
+          }}
+        </button>
+        <button
+          v-if="step === 6 && !fight.carried"
+          :disabled="busy || !!starError(game.nascentJourney, 'starSide')"
+          @click="act({ kind: 'starSide' })"
+        >
+          多测侧天 · 归索减32刻</button
+        ><button :disabled="busy" @click="act({ kind: 'leaveStar' })">
+          {{ step >= 6 ? "舍侧盘急撤 · 伤势 +1" : "沿绳退回" }}
+        </button>
+      </div>
+      <p role="status">{{ game.nascentJourney.note }}</p>
+    </aside>
+  </section>
+</template>
+<style scoped>
+.star-bridge {
+  position: relative;
+  min-height: 440px;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ecf5f1;
+  background:
+    linear-gradient(180deg, #0b151f77, transparent 36%, #101f27e6 85%),
+    url("/art/nascent-journey/cloud-forge.webp") center/cover;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.star-bridge header,
+.star-bridge aside,
+.condition {
+  padding: 10px 20px;
+}
+.star-bridge h2,
+.star-bridge p {
+  margin: 4px 0;
+}
+.condition {
+  align-self: flex-start;
+  background: #172a34dd;
+}
+.star-bridge aside {
+  background: #0d1e25eb;
+}
+.tell {
+  font-size: 16px;
+}
+.eyes {
+  display: flex;
+  gap: 8px;
+  margin: 5px 0;
+}
+.eyes [aria-pressed="true"] {
+  outline: 2px solid #e6cd9e;
+}
+.body {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.body button {
+  padding: 7px 10px;
+}
+.star-bridge [role="status"] {
+  font-size: 13px;
+}
+.sky-eyes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.sky-eyes i {
+  position: absolute;
+  top: 36%;
+  left: 23%;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #c1e9e9;
+  border-radius: 50%;
+  box-shadow: 0 0 26px #c4e8e4;
+}
+.sky-eyes i:nth-child(2) {
+  left: 54%;
+  top: 25%;
+}
+.sky-eyes i:nth-child(3) {
+  left: 82%;
+  top: 35%;
+}
+.sky-eyes[data-phase="0"] i:first-child,
+.sky-eyes[data-phase="1"] i:nth-child(2),
+.sky-eyes[data-phase="2"] i:last-child {
+  background: #e8ca91;
+  box-shadow: 0 0 35px 8px #f5daba;
+}
+.star-bridge {
+  box-sizing: border-box;
+  height: 100%;
+  padding: clamp(90px, 15vh, 140px) clamp(16px, 5vw, 75px)
+    clamp(78px, 11vh, 110px);
+}
+.star-bridge aside {
+  width: min(720px, 100%);
+  align-self: center;
+  box-sizing: border-box;
+  border-radius: 6px;
+}
+.star-bridge header,
+.condition {
+  align-self: center;
+}
+.star-bridge header {
+  background: #142935c9;
+  border-radius: 6px;
+}
+.sky-eyes i {
+  top: 48%;
+}
+.sky-eyes i:nth-child(2) {
+  top: 33%;
+}
+.sky-eyes i:nth-child(3) {
+  top: 43%;
+}
+@media (max-height: 720px) {
+  .star-bridge {
+    padding: 84px 18px 65px;
+  }
+  .star-bridge header {
+    padding: 5px 12px;
+  }
+  .star-bridge aside {
+    padding: 6px 15px;
+  }
+}
+.star-bridge button,
+.star-bridge :deep(.spirit-orders button) {
+  background: #253e42;
+  color: #f3edda;
+  border: 1px solid #99af9e;
+  border-radius: 3px;
+}
+.star-bridge button[aria-pressed="true"],
+.star-bridge :deep(button[aria-pressed="true"]) {
+  background: #695738;
+  color: white;
+}
+.star-bridge :deep(button:disabled) {
+  background: #233238;
+  color: #b6c1bc;
+  opacity: 0.72;
+}
+.star-bridge header {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.eyes button {
+  position: absolute;
+  top: 41%;
+  padding: 9px 15px;
+  left: 26%;
+}
+.eyes button[data-star-eye="far"] {
+  left: 73%;
+  top: 33%;
+}
+.bridge-body,
+.bridge-soul,
+.bridge-warden {
+  position: absolute;
+  pointer-events: none;
+  object-fit: contain;
+  z-index: -1;
+}
+.bridge-body {
+  width: 11%;
+  height: 23%;
+  left: 15%;
+  top: 41%;
+}
+.bridge-soul {
+  width: 8%;
+  height: 14%;
+  left: 35%;
+  top: 33%;
+  opacity: 0.76;
+  filter: drop-shadow(0 0 6px #d9faf5);
+  transition:
+    left 0.4s,
+    top 0.4s;
+}
+.bridge-soul.near {
+  left: 22%;
+  top: 33%;
+}
+.bridge-soul.far {
+  left: 71%;
+  top: 24%;
+}
+.bridge-warden {
+  left: 65%;
+  top: 29%;
+  width: 15%;
+  height: 32%;
+}
+.sky-eyes.reading i:nth-child(2) { display: none; }
+.sky-eyes.reading.near i:first-child,
+.sky-eyes.reading.far i:last-child {
+  border: 4px double #f1ddb0;
+  animation: eye-ripple 0.8s ease-out 2 alternate;
+}
+@keyframes eye-ripple {
+  to { transform: scale(1.25); box-shadow: 0 0 14px #f5daba; }
+}
+.eye-hint { color: #ebd8b1; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .sky-eyes.reading i { animation: none !important; }
+  .bridge-soul {
+    transition: none;
+  }
+}
+</style>

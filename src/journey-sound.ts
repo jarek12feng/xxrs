@@ -31,6 +31,12 @@ export function journeySound(
         } as const;
         if (after.journey.duties > before.journey.duties) return cue[kind];
         if (!newWork.work) return "failure";
+        if (kind === "alchemy") {
+          if (intent.action === "cultivation:heat" || intent.action === "cultivation:coolFire") return "work";
+          return newWork.work.progress > oldWork.work.progress ? "medicine" : "choice";
+        }
+        if (kind === "relic" && intent.action === "cultivation:circulate" && newWork.work.progress === oldWork.work.progress) return "hurt";
+        if (kind === "relic" && intent.action === "cultivation:wash") return "medicine";
         return cue[kind];
       }
       const a = before.qiJourney.narrative,

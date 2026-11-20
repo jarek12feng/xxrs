@@ -130,6 +130,22 @@ export function gameAudioScene(
               : "journey",
           ambient: "waterside",
         };
+      if (chapter === "nascentJourney") {
+        const { location, boat, starRecovery, ending } = s.nascentJourney;
+        if (starRecovery?.fight) return { music: "trial", ambient: null };
+        if (ending.outcome === "teach") return { music: "parting", ambient: null };
+        if (ending.outcome === "ascend") return { music: ending.legacy.gift !== "none" ? "return" : "vista", ambient: "wind-chimes" };
+        if (ending.snapshot) return { music: "frontier", ambient: "mountain-wind" };
+        if (location === "estate") return { music: "return", ambient: "waterside" };
+        if (location === "furnace") return { music: "vista", ambient: "wind-chimes" };
+        if (location === "valley") return { music: "mystery", ambient: "waterside" };
+        if (location === "gate") return { music: s.nascentJourney.gate.solved ? "survey" : "mystery", ambient: "waterside" };
+        if (location === "steles") return { music: "lamps", ambient: "wind-chimes" };
+        if (location === "trialBank") return { music: "survey", ambient: "waterside" };
+        if (location === "pass") return { music: "frontier", ambient: "snow-wind" };
+        if (location === "ferry") return { music: boat.lifted ? "mystery" : "survey", ambient: "waterside" };
+        return { music: location === "orchard" ? "return" : "lamps", ambient: "wind-chimes" };
+      }
       if (chapter === "nascent")
         return {
           music:

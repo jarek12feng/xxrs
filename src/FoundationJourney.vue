@@ -31,6 +31,7 @@ const cost = computed(() => refineCost(props.game));
       </p>
       <details>
         <summary>选一种破阵准备 · 查看已有手段与代价</summary>
+        <p>旧图上，石门与丹匣刻着相同的回纹。图角还留着两株草的汁印，恰好浸在纹路交叠处。</p>
         <ul class="passage-options">
           <li v-for="route in plan.routes" :key="route.id">
             <strong

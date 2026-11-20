@@ -33,6 +33,7 @@ const duration = isAdvancement ? advancementDuration : isRetreat ? retreatDurati
     : 2700
   : 1400;
 const harvestOpening = {
+  press: '一击压住蛇首，它的长尾还没来得及回护。',
   lure: '药引漂到下游，青蟒循香回头。',
   steady: '你守住身形，趁两道泉涌之间俯身。',
   repel: '青蟒退入深潭，泉口再无阻拦。',

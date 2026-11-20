@@ -1,10 +1,17 @@
 import type { State } from '../world';
+import { springReturn } from './valley-trial';
 import { qiSites } from './content';
 
 /** Read only an explicit return from the current expedition, never infer one from injury. */
 export function qiReturnFeedback(s:State){
  const q=s.qiJourney,site=qiSites[q.gates];
  if(s.realm!==0||s.status!=='alive'||q.node||q.duel||q.essence||!site)return null;
+ if(q.last.endsWith(springReturn.loss)||q.last===springReturn.withdraw){
+  const lost=q.last.endsWith(springReturn.loss);
+  const guidance='再走一趟药谷需一月。若想用药引，可带两株灵草。';
+  return {kind:lost?'loss' as const:'withdraw' as const,speaker:'许照岚',title:lost?'从药泉败退':'收势退出药泉',
+   speechTurns:[lost?'“伤口让我看看。歇过这一阵再下水也来得及。”':'“人回来了就好。上回你认过的泉眼，还找得到吧？”',guidance],guidance};
+ }
  let kind:'loss'|'withdraw'|undefined;
  for(const entry of s.log){
   const text=entry.text;

@@ -1,0 +1,38 @@
+.gate-field,.gate-witness,.source-surge { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.gate-field .leaf { position:absolute; inset:0; background:center/cover url("/art/nascent-journey/half-gate.webp"); transition:transform 2s ease-in-out; }
+.leaf-west { clip-path:polygon(39.6% 32.3%,49.9% 32.3%,49.9% 53.9%,39.6% 53.9%); }
+.leaf-east { clip-path:polygon(50.35% 32.3%,60.8% 32.3%,60.8% 53.9%,50.35% 53.9%); }
+.opened:not(.braked) .leaf-west { transform:translateX(-2.2%); }
+.opened:not(.braked) .leaf-east { transform:translateX(2.2%); }
+.gate-aperture { position:absolute; left:47.9%; top:31.9%; width:4.6%; height:22.4%; background:linear-gradient(90deg,#101b21a8,transparent 16%,transparent 83%,#101b2188),center 49% / auto 165% url("/art/nascent-journey/ridge-bank.webp");box-shadow:inset 2px 0 6px #121d26aa; transform:scaleX(0); transition:transform 2s ease-in-out; }
+.opened:not(.braked) .gate-aperture { transform:scaleX(1); }
+.foam { position:absolute; top:53%; left:45%; width:12%; height:5%; opacity:0; transition:opacity 1.2s; }
+.opened:not(.braked) .foam { opacity:1; }
+.foam i,.tributary i,.source-surge i { position:absolute; width:66%; height:47%; left:18%; top:35%; border-top:2px solid #e4f1d7bb; border-radius:50%; filter:drop-shadow(0 1px 1px #32555c); }
+.foam i+i,.tributary i+i,.source-surge i+i { left:6%; top:55%; width:50%; }
+.foam i:last-child,.tributary i:last-child,.source-surge i:nth-child(3) { left:38%; top:65%; width:54%; }
+.gate-lights { position:absolute; width:8%; height:4%; --lit:#ffe5a2; }
+.gate-lights i { position:absolute; bottom:0; width:7%; min-width:4px; aspect-ratio:1; background:var(--lit); border-radius:50%; box-shadow:0 0 2px 1px #ffdd8c,0 0 8px 3px #ffad43c9; transition:background .55s,box-shadow .8s; }
+.gate-lights i+i { left:38%; bottom:17%; transition-delay:.35s; }
+.gate-lights i:nth-child(3) { left:69%; bottom:32%; transition-delay:.7s; }
+.gate-lights.out i { background:#4d5354; box-shadow:0 0 1px 1px #262d30; }
+.gate-lights span { position:absolute; bottom:117%; left:0; white-space:nowrap; font-size:clamp(11px,.9vw,15px); color:#e2d9b0; text-shadow:0 1px 3px #0b1119,1px 1px 4px #070909; }
+.gate-near { left:17.4%; top:50%; }.gate-far { left:85.5%; top:38%; }
+.gate-probe { position:absolute; width:5.2%; left:49%; top:57%; filter:drop-shadow(1px 3px 2px #223331); transition:transform 1.4s,left 2s,top 2s; }
+.opened .gate-probe { transform:rotate(-20deg); } .hauled .gate-probe { left:29%;top:58%; transform:rotate(-2deg); } .braked .gate-probe { left:38%; top:59%; transform:rotate(10deg); }
+.tributary { position:absolute; left:13%; top:61%; width:28%; height:10%; transform:rotate(-15deg); }
+.shore-guard { position:absolute; left:15%; top:44%; width:15%; height:13%; border:1px solid #cdf2dea8; border-radius:100% 100% 38% 38%; background:radial-gradient(ellipse at 50% 110%,transparent 50%,#bae6d63b); }
+.shore-guard.east { left:82%;top:32%; }
+.near.quay .local-lights { left:16%;top:54%; } .near:not(.quay) .local-lights { left:23%;top:47%; } .near .far-lights { left:82%;top:43%;width:4%; }
+.far .local-lights { left:69.5%;top:60%; }.far.orchard .local-lights { left:68%;top:60%; }.far .far-lights { left:13%;top:37%;width:3.5%; }
+.broken-shaft,.lost-flag { position:absolute; left:14%; top:62%; width:2%;height:2px; background:#d1be99; transform:rotate(27deg); }
+.lost-flag { left:72%;top:50%; width:1.8%;background:#e0d8b5;transform:rotate(46deg); }
+.source-surge { inset:50% 12% 40% 70%; } .source-surge.pear { inset:58% 31% 33% 48%; }
+.source-surge b { position:absolute; left:51%;top:42%; width:7%;height:9%; background:#e3cea6; box-shadow:-8px 2px 1px #e0d7b7,4px -5px 1px #d5bda6,12px 1px 2px #f9ddb6; }
+@media(prefers-reduced-motion:no-preference) { .foam i,.tributary i,.source-surge i {animation:gate-upwell 2.1s ease-in-out infinite alternate;} .foam i+i,.tributary i+i,.source-surge i+i {animation-delay:-1.4s;} @keyframes gate-upwell {to{opacity:.4; transform:scale(1.22,.75) translateY(25%);}} }
+@media(prefers-reduced-motion:reduce) { .gate-field *,.gate-witness * {transition:none!important;animation:none!important;} }
+.gate-near,.gate-far {width:10%;}
+.gate-near {left:16.5%;}.gate-far {left:86%;width:7%;}
+.gate-lights i::before {content:"";position:absolute;z-index:-1;left:33%;top:40%;width:32%;height:240%;background:#34322e99;}
+.gate-lights i::after {content:"";position:absolute;left:-110%;top:160%;width:310%;height:310%;transform:skewX(-12deg);background:repeating-linear-gradient(to bottom,#f2d390aa 0 7%,transparent 8% 22%);mask-image:radial-gradient(ellipse at center,#000 15%,transparent 70%);transition:opacity .8s;}
+.gate-lights.out i::after {opacity:0;}

@@ -1,3 +1,4 @@
+import { nascentBaseGain, nascentCap, nascentPracticeMonth, nascentRetreatAvailable, nascentStage, type NascentPracticeContext } from "../nascent-journey/growth";
 import {
   techniqueCultivationBonus,
   techniqueActivityEffect,
@@ -7,11 +8,12 @@ import { goldenCap, foundationCap, hasSteady, qiCap } from "./caps";
 import type { FoundationProgress } from "../foundation-journey/growth-state";
 import type { QiJourney } from "../qi-journey/state";
 /** Shared pure cultivation rules; optional fields also support the first-volume core. */
-export interface Cultivator {
+export interface Cultivator extends NascentPracticeContext {
   secretPact?: import("../secret-pact/state").SecretPact;
   realm: number;
-  conclave?: { stage: number; method: string };
+  conclave?: { stage: number; method: string; location?: string };
   outerSea?: {
+    location?: string;
     cultivation: number;
     method: string;
     notice?: number | null;
@@ -23,7 +25,6 @@ export interface Cultivator {
   qi: number;
   age: number;
   limit: number;
-  root: number;
   path: string;
   status: string;
   journey?: {
@@ -31,8 +32,8 @@ export interface Cultivator {
     equipped?: string | null;
     relics?: Record<string, number>;
   };
-  growth?: { training: Record<string, number> };
   foundationJourney?: FoundationProgress & {
+    location?: string;
     cultivation: number;
     inheritance: string;
     rescue: number;
@@ -40,7 +41,7 @@ export interface Cultivator {
 }
 export const minorStageNames = ["前期", "中期", "后期", "圆满"] as const;
 export function cultivationStageIndex(s: Cultivator): 0 | 1 | 2 | 3 {
-  if (s.realm >= 3) return 0;
+  if (s.realm >= 3) return nascentStage(s.nascentJourney?.growth.cultivation ?? 0);
   if (s.realm === 2) return (s.conclave?.stage ?? 0) as 0 | 1 | 2 | 3;
   return Math.min(
     3,
@@ -67,7 +68,7 @@ export function lifeEfficiency(s: Pick<Cultivator, "age" | "limit">) {
   return left === 0 ? 0 : 0.25 + 0.75 * Math.min(1, left / 240);
 }
 export function cultivationBaseGain(s: Cultivator) {
-  if (s.realm >= 3) return 0;
+  if (s.realm >= 3) return nascentRetreatAvailable(s) ? nascentBaseGain(s, s.nascentJourney!.growth.cultivation) : 0;
   const technique = techniqueCultivationBonus(s);
   if (s.realm === 2) return 6 + technique;
   if (s.realm === 1)
@@ -88,6 +89,11 @@ export function cultivationBaseGain(s: Cultivator) {
 /** Integer fractional progress is saved, so pausing, switching activities or loading never loses effort. */
 export function cultivationMonth(s: Cultivator) {
   const remainder = s.cultivationRemainder ?? 0;
+  if (s.realm === 3 && nascentRetreatAvailable(s)) {
+    const g = s.nascentJourney!.growth;
+    const next = s.status === "alive" ? nascentPracticeMonth(g, nascentBaseGain(s, g.cultivation), lifeEfficiency(s)) : g;
+    return { gain: next.cultivation - g.cultivation, remainder: next.remainder };
+  }
   if (s.realm >= 3 || s.status !== "alive" || remainingLifeMonths(s) === 0)
     return { gain: 0, remainder };
   // A full point takes sustained practice. Main training, root and earned methods shorten it.
@@ -107,7 +113,7 @@ export function cultivationGainAtAge(s: Cultivator) {
   return cultivationMonth(s).gain;
 }
 export const cultivationMonthlyGain = (s: Cultivator) =>
-  s.realm >= 3 ? 0 : (
+  s.realm >= 3 ? cultivationGainAtAge({ ...s, age: s.age + 1 }) : (
     s.realm === 2
       ? (s.outerSea?.cultivation ?? 0) >= goldenCap(s)
       : s.realm === 1
@@ -122,14 +128,29 @@ export function cultivationProjection(
   requestedTarget?: number,
   batchLimit = 12,
 ) {
-  // Nascent growth is not yet a numeric cultivation track. Do not display old qi,
-  // simulate months of zero gain, or offer a target from an earlier realm.
   if (s.realm >= 3) {
     const remainingMonths = remainingLifeMonths(s);
+    const current = s.nascentJourney?.growth.cultivation ?? 0;
+    const target = nascentRetreatAvailable(s) ? Math.max(current, Math.min(nascentCap(current), requestedTarget ?? nascentCap(current))) : current;
+    const missing = target - current;
+    const rate = nascentBaseGain(s, current);
+    let g = s.nascentJourney?.growth;
+    let elapsed = 0, batchMonths = 0, batchGain = 0;
+    while (g && s.status === "alive" && g.cultivation < target && elapsed + 1 < remainingMonths) {
+      elapsed++;
+      const efficiency = lifeEfficiency({ age: s.age + elapsed, limit: s.limit });
+      g = nascentPracticeMonth(g, rate, efficiency);
+      if (elapsed <= batchLimit) {
+        batchMonths = elapsed;
+        batchGain = g.cultivation - current;
+      }
+    }
+    const monthsToTarget = g && nascentRetreatAvailable(s) && g.cultivation >= target ? elapsed : null;
     return {
-      current: 0, bottleneck: true, target: 0, missing: 0,
-      monthlyGain: 0, efficiency: lifeEfficiency(s), monthsToTarget: null,
-      batchMonths: 0, batchGain: 0, remainingMonths, remainingAfterTarget: null,
+      current, target, missing, bottleneck: true,
+      monthlyGain: cultivationMonthlyGain(s), efficiency: lifeEfficiency({ age: s.age + 1, limit: s.limit }),
+      monthsToTarget, batchMonths, batchGain, remainingMonths,
+      remainingAfterTarget: monthsToTarget === null ? null : remainingMonths - monthsToTarget,
     };
   }
   const current =

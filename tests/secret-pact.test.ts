@@ -57,8 +57,8 @@ function ready(main: "spring" | "blade" | "breath" = "spring") {
 }
 function enter(s: State, action: "enterAnchor" | "enterLight") {
   let n = send(s, action);
-  for (const a of ["guardFlow", "readFlow", "breakFlow"] as const)
-    n = send(n, a);
+  const moves = action === "enterLight" ? ["guardFlow","breakFlow","readFlow"] as const : ["guardFlow","readFlow","breakFlow"] as const;
+  for (const a of moves) n = send(n, a);
   expect(n.secretPact.trial).toBe("division");
   return n;
 }
@@ -346,14 +346,35 @@ it("projects the actual rival and separates entry from exit cues", () => {
   expect(pactView(s).manualEffect).toContain("伤害 +60、承伤 −30");
   let n = send(s, "enterLight");
   n = send(n, "guardFlow");
-  expect(pactView(n).next).toContain("通向石门");
+  expect(pactView(n).next).toContain("被顶开半掌");
   expect(n.secretPact.last).not.toContain("出口");
-  n = send(n, "readFlow");
-  expect(pactView(n).next).toContain("破开门隙");
   n = send(n, "breakFlow");
+  expect(pactView(n).next).toContain("贴着门槛");
+  n = send(n, "readFlow");
   const quoted = pactQuote(n, "yield");
   expect(quoted.settlement.reward.stones).toBe(240);
   const paid = send(n, "yield");
   expect(paid.stones - n.stones).toBe(240);
   expect(send(paid, "yield").stones).toBe(paid.stones);
+});
+
+it("同一阵门，阵钉承压显出药线；轻装错过绳头后可依回弹补救", () => {
+  const before = ready();
+  const tied = send(before, "enterAnchor"), light = send(before, "enterLight");
+  expect(tied.herbs).toBe(light.herbs - 2);
+  const shortcut = send(tied,"readFlow");
+  expect(shortcut.secretPact.hazard).toEqual({hp:100,progress:2,turn:1});
+  expect(send(migrateSave(shortcut),"breakFlow").secretPact.trial).toBe("division");
+  const missed = send(light,"readFlow");
+  expect(missed.secretPact.hazard).toEqual({hp:55,progress:0,turn:1});
+  const braced = send(missed,"guardFlow");
+  expect(braced.secretPact.hazard?.hp).toBe(40);
+  expect(pactView(braced).next).toContain("弹了回来");
+  const recovered = send(send(migrateSave(braced),"guardFlow"),"breakFlow");
+  expect(recovered.secretPact.trial).toBe("division");
+  expect(recovered.injury).toBe(before.injury);
+  const lost = send(send(send(light,"breakFlow"),"breakFlow"),"breakFlow");
+  expect(lost.secretPact.trial).toBe("crossing");
+  expect(lost.secretPact.hazard).toBeNull();
+  expect(lost.injury).toBe(before.injury+2);
 });

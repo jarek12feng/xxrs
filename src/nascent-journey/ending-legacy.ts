@@ -1,0 +1,338 @@
+import { afterCopy, afterError, afterSites, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
+import { guardLabels, guardReceipt, isGuardChoice, pulseInBody, spentGuardAnchor } from "./guard-pulse";
+import { hasSeamMark, splitLabel, splitChoice } from "./breach";
+import { anchorAction, projectAfterword, projectRescued, rescueDetails } from "./project-anchor";
+import { atSuWater, validSuChart, suMemory, suError, suCopy, suSites, isSuMove, resolveSu, type SuChart } from "./su-return";
+import { convoyWindow, landingRecord } from "./lock-convoy";
+import { skyBeatLabel, usedWharfGear } from "./sky-mooring";
+import { companionMilestone } from "../golden-story/companion";
+import type { State } from "../world";
+import type { JourneyPlace, NascentJourney } from "./state";
+import { firstLampEnd, lockWindow } from "./works-rules";
+import type { WorksPlan } from "./works-state";
+
+export const legacySites = {
+  ...afterSites, ...suSites, agreeSuTogether:["home"], agreeSuLater:["home"], agreeSuMap:["home"],
+  leaveChronicle:["home"], teachDisciple:["gate"], teachEstate:["gate"], teachArchive:["gate"], seeTeaching:["gate"],
+  landBeyond:["gate"], sendBlade:["gate"], sendRoot:["gate"], sendStar:["gate"], receiveSkyReply:["gate"],
+} satisfies Record<string, JourneyPlace[]>;
+export type LegacyMove = keyof typeof legacySites;
+export const isLegacyMove = (kind:string):kind is LegacyMove => Object.hasOwn(legacySites,kind);
+
+const recipients = {teachDisciple:"disciple",teachEstate:"estate",teachArchive:"archive"} as const;
+const arts = {sendBlade:"blade",sendRoot:"root",sendStar:"star"} as const;
+type Recipient = typeof recipients[keyof typeof recipients];
+type Gift = typeof arts[keyof typeof arts];
+const isTeaching = (k:LegacyMove):k is keyof typeof recipients => Object.hasOwn(recipients,k);
+const isSending = (k:LegacyMove):k is keyof typeof arts => Object.hasOwn(arts,k);
+
+const companionPages = {
+  none:"",
+  oldLetter:"信路已断。接卷人用油纸重裱了早年留下的旧信，折痕里那一笔山口走向仍清清楚楚。",
+  publicMap:"苏婉宁署名的公图还摊在药站。主道画到了山口，进药舍那段仍空着；问路的人照旧去找当值药工。",
+  detour:"苏婉宁另勘的运药路留在图上。押车人把绕开药舍的那条线反复描粗，纸上的旧折痕已经磨白。",
+  promiseLetter:"卷末夹着结契时约定的信驿地址。一封平安札留在这个驿格，封口仍用当年的结法。",
+  shoalChart:"苏婉宁寄回的浅滩测记已经抄进药船航册。翻到她自己量的那道横流，页边仍留着休整后补上的水深。",
+  ownChart:"苏婉宁独自回航时描出的背水线，后来钉在两岸的值船亭。船工每年重测一次，把新线画在她的旧线上。",
+  joined:"苏婉宁循自己的归航标与你同渡。灵界渡口的第一张逆潮图由她署名，寄回人间的航记上，两人的方位相互校过。",
+  followed:"你先过门。苏婉宁在人间将最后一班船交给学徒，才循独掌回舟时亲验的标线赴约。新渡口外，是她亲自驾舟来接你。",
+  waiting:"她收起同你约过的案纸，把此番门隙合拢的位置补进公图。后来出渡的人认得她署名的双岸刻线。",
+  mapsAtHome:"苏婉宁依她自己的选择留在人间。她把归航图交给药铺和渡工，年轻掌舟人能在她的旧尺旁自行标出下一笔。",
+  oldRoad:"卷袋里还夹着同行时用过的路签。旧友当年量过的落脚处，至今容得一担药通过。",
+} as const;
+type CompanionPage = keyof typeof companionPages;
+export interface EndingLegacy {
+  suAfter?:SuAfter;
+  chart?:SuChart;
+  pilot:"none"|"sailed"|"returned";
+  pact:"none"|"together"|"later"|"map";
+  recipient:Recipient|"none";
+  gift:Gift|"none";
+  landed:boolean;
+  witnessed:boolean;
+  sealedAt:number|null;
+  companion:CompanionPage;
+}
+export const freshLegacy = ():EndingLegacy => ({pilot:"none",pact:"none",recipient:"none",gift:"none",landed:false,witnessed:false,sealedAt:null,companion:"none"});
+
+const works = {
+  lamp:{object:"药庄的分水板",person:"晴川药庄的值水人",site:"药庄",trace:"一块板上有两道深浅不同的凹线。值水人看过末畦泥色，才让下一班换水。",
+    stay:"一名来问长生之法的少年站在田埂上。你让他把锄头送到下畦，自己坐在碑旁等。末田的孩子跑来报水到了，他这才读懂那道最浅的刻痕。"},
+  locks:{object:"接舟岸的双闸水尺",person:"接舟岸的当值船工",site:"接舟侧堤",trace:"尺上并排钉着样舟和重舟的尾水签。船工掌住上闸，新来的学徒照另一道刻线等后船；「候仙师」三个旧字只在木牌背面。",
+    stay:"来拜师的少年追着你到下闸。你把他拉到岸上等。头班药舟拖过长浪，他正要解缆，听见船工再敲了一声——原来还得多等一格。你让少年自己把这格写进簿里。"},
+  beacon:{object:"天炉碑阴的归锚副刻",person:"旧闸石龛的守图人",site:"旧界闸",trace:"半寸副刻藏在主标背面。主灯熄的时候，守图人仍认得铁架上那道旧痕；离开此地的人可以沿它找回人间。",
+    stay:"来求飞升法的少年带了一张空图。你请守图人熄掉主标，陪少年在风里站了一阵。他看见炉影背后还有一点细光，自己在空图上落下第一笔。"},
+} as const satisfies Record<WorksPlan,{object:string;person:string;site:string;trace:string;stay:string}>;
+
+const heirs = {
+  disciple:{name:"守关弟子",scene:"数十年后，守关人的弟子带师弟夜渡。师弟的灯先灭了，做师兄的摸出你当年留给师父的那页纸。",mark:"卷里从此多了一个湿漉漉的拇指印。"},
+  estate:{name:"晴川药庄",scene:"数十年后，药庄两名学徒入山接药。师弟失足滑入界隙，师姐拆开药袋夹层，取出你缝在里面的批注。",mark:"两只药篓都进了庄门。药袋底的纸再多折了一层，留给下一班上山的人。"},
+  archive:{name:"公开藏院",scene:"数十年后，借卷的新修带师弟赶路，撞上山道移位。师弟隔在了雾里，他摊开抄在掌心的旧批注。",mark:"回到藏院，他在归还簿写下两字「人齐」，把卷子递给下一位借书人。"},
+};
+const skyGifts = {
+  blade:{name:"带双重剑痕的舟楔",act:"浮山合拢。你循斩纹从两山最薄处劈开旧航道，落在船舷上的一段石楔还带着剑痕。把它和过峡水深装进回信匣。",proof:"匣里有一块从未在本界见过的黑石舟楔。石上两条剑痕深浅相衔，被救的船还在背面刻了吃水线。"},
+  root:{name:"界瘴褪色的根须药囊",act:"灵界江潮里涌来满船病客。你认出母株回护活根的脉序，分段引走瘴气，把救下客船时用过的药囊系上回舟。",proof:"匣里的药囊一面仍留着青瘴，另一面褪得发白。解开根须编的结，能摸到船上每救醒一个人便添的一枚木珠。"},
+  star:{name:"天舟背面的一对返标",act:"一艘天舟的主灯没入乱星。你从标背另立归向，直到船首冲出云翳才卸下双标。留下方位拓本，将原标送回人间。",proof:"匣里两枚薄铜标相背而立。守灯人把亮面遮住，背面的星路仍把一艘迷航天舟最后的航向投在墙上。"},
+};
+
+function companionPage(s:State):CompanionPage {
+  if (!s.social.met) return "none";
+  if (s.foundationJourney.whereabouts === "missing" || companionMilestone(s)?.id === 3) return "oldLetter";
+  const {legacy,outcome}=s.nascentJourney.ending;
+  if (legacy.pact === "map") return "mapsAtHome";
+  if (legacy.pact === "together") return outcome === "ascend" ? "joined" : "waiting";
+  if (legacy.pact === "later") return outcome === "ascend" ? "followed" : "waiting";
+  if (legacy.pilot === "returned") return "ownChart";
+  if (s.social.gender === "male" && s.friendJourney.suppliedAt !== null && s.friendJourney.facts.some(f => f.id === "complete" && f.confirmedAt !== null)) return "shoalChart";
+  if (s.social.gender === "male" && s.foundationJourney.heroine.map === "public") return "publicMap";
+  if (s.social.gender === "male" && s.foundationJourney.heroine.map === "detour") return "detour";
+  if (s.nascentSoul.covenant.promise !== "none" && ["married","renewed"].includes(s.nascentSoul.ceremony)) return "promiseLetter";
+  return s.companionship.stage === "done" ? "oldRoad" : "none";
+}
+function provenGift(j:NascentJourney, gift:Gift) {
+  if (gift === "blade") return j.pilgrimage.pass || j.furnace.recalled && j.furnace.outcome === "blade" || j.voyage.pair === "forgeRoot" && j.voyage.fused;
+  if (gift === "root") return j.valley.outcome !== "none";
+  return j.steles.recalled || j.works.plan === "beacon" && j.fullWorks.phase === 3;
+}
+
+export function validLegacy(j:NascentJourney, world?:State) {
+  const e = j.ending, l = e?.legacy;
+  if (!l || !validSuAfter(j) || !validSuChart(j,world) || !["none","sailed","returned"].includes(l.pilot) || !["none","together","later","map"].includes(l.pact) ||
+      l.pact !== "none" && l.pilot !== "returned" || l.pilot !== "none" && !l.chart && (!j.pilgrimage.monument || !j.voyage.returned) ||
+      !["none",...Object.values(recipients)].includes(l.recipient) ||
+      !["none",...Object.values(arts)].includes(l.gift) ||
+      typeof l.landed !== "boolean" || typeof l.witnessed !== "boolean" ||
+      !Object.hasOwn(companionPages,l.companion)) return false;
+  if (l.witnessed !== (l.sealedAt !== null) || (l.sealedAt !== null &&
+      (!Number.isSafeInteger(l.sealedAt) || l.sealedAt < 0 || world && l.sealedAt > world.month)) ||
+      (!l.witnessed && l.companion !== "none")) return false;
+  if (world && l.chart && (world.social.gender !== "male" || world.goldenStory.companionConfirmedAt === null ||
+      l.chart.origin==="private" && world.goldenStory.reunion.sharing!=="private" ||
+      l.chart.origin==="public" && world.goldenStory.reunion.sharing!=="public" && world.foundationJourney.heroine.map!=="public")) return false;
+  if (world && !l.chart && l.pilot !== "none" && (world.social.gender !== "male" || world.goldenStory.reunion.stage !== "departed" ||
+      world.goldenStory.companionConfirmedAt === null || (l.pact === "together" && !["married","renewed"].includes(world.nascentSoul.ceremony)))) return false;
+  if ((l.companion === "joined" && (l.pact !== "together" || e.outcome !== "ascend")) ||
+      (l.companion === "followed" && (l.pact !== "later" || e.outcome !== "ascend")) ||
+      (l.companion === "mapsAtHome" && l.pact !== "map")) return false;
+  const emptyHands = l.gift === "none" && l.recipient === "none" && !l.landed;
+  if (e.outcome === "none") return emptyHands && !l.witnessed;
+  if (!j.pilgrimage.monument || j.works.plan === "none") return false;
+  if (e.outcome === "stay") return emptyHands && l.witnessed;
+  if (world && world.status !== (l.witnessed ? "complete" : "alive")) return false;
+  if (e.outcome === "teach") return !l.landed && l.gift === "none" && (!l.witnessed || l.recipient !== "none");
+  return e.outcome === "ascend" && l.recipient === "none" && (!l.witnessed || l.gift !== "none") &&
+    (l.gift === "none" || l.landed && provenGift(j,l.gift));
+}
+
+function weakestGate(j:NascentJourney) {
+  const rounds = j.ending.rounds;
+  if ((j.ending.snapshot?.tideWindow || j.ending.snapshot?.projectAnchor) && rounds[2]?.operation===0) return 2;
+  return rounds.reduce((best,r,i) => r.score < rounds[best].score ? i : best,0);
+}
+function failedLesson(j:NascentJourney) {
+  const mark=j.ending.snapshot?.projectAnchor;
+  const e=j.ending;
+  if (e.snapshot?.guardPulse && weakestGate(j)===1 && pulseInBody(e.snapshot,e.rounds[0]!))
+    return "护婴处的批注写着「影已贴身，碎石却随脉跳；先按住本脉再抬脚」。";
+  if (mark && weakestGate(j)===2) return mark==="mirror" ? "定标批注上描着一对反字：门内炉图上的半寸错刻，到了门背，要从另一侧找。" : "定标批注里夹着一截白根：两道渠只够先灌一端，摸到干泥再开板。";
+  return [
+    "裂界处的批注写着「刃已经透石，不可再把力送进夹缝；给回来的人留一掌宽」。",
+    "护婴处的批注写着「先把散在风里的神念一缕缕接回身，再伸手去护旁人」。",
+    "定标处的批注写着「主标只可信半程，回头以前，先从背面辨第二道刻痕」。",
+  ][weakestGate(j)];
+}
+
+export function legacyError(s:State, kind:LegacyMove) {
+  const j = s.nascentJourney, e = j.ending, l = e.legacy;
+  if (!(legacySites[kind] as JourneyPlace[]).includes(j.location)) return "到案前或旧闸现场，才能亲手交付。";
+  if (isAfterMove(kind)) return afterError(s,kind);
+  if (isSuMove(kind)) return suError(s,kind);
+  if (s.status !== "alive" || l.witnessed) return "这部行卷已经落款。";
+  if (j.growth.cultivation !== 2400 || !j.pilgrimage.monument || j.works.plan === "none") return "圆满后在全域阵眼立碑，再来案前落款。";
+  if (kind.startsWith("agreeSu")) {
+    if (e.snapshot || e.outcome !== "none" || !atSuWater(s)) return "她的下落须能核实，再谈两人的约书。";
+    if (l.chart && l.pilot==="returned" && l.pact==="none") {
+      const stay=l.chart.handoff!=="ready";
+      if (kind==="agreeSuMap") return stay ? "" : "此岸已有人独掌，她准备出门测潮。";
+      return stay ? "这班渡工还要她带。她已决定留守归航台。" : "";
+    }
+    if (l.pilot !== "returned" || l.pact !== "none") return "要先见她独自归航，再在案前定约；已有的约书只写一次。";
+    return kind === "agreeSuTogether" && !["married","renewed"].includes(s.nascentSoul.ceremony) ? "她想留在这边领航。两人尚未立共同过门的道侣之约。" : "";
+  }
+  if (kind === "leaveChronicle") return e.outcome !== "none" || e.snapshot ? "此生已经叩门，须走完这段道途。" : "";
+  if (isTeaching(kind)) return e.outcome !== "teach" ? "门伤已定、退还人界，方能亲授此卷。" : l.recipient !== "none" ? "遗稿已有收卷人。" : "";
+  if ((kind==="seeTeaching" || isSending(kind) || kind==="receiveSkyReply") && atSuWater(s) && afterPage(j) &&
+      (l.suAfter==="watch" || l.suAfter==="missed" || l.pact==="later" && e.outcome==="ascend" && l.landed && l.gift==="none" && l.suAfter!=="moored"))
+    return "约好的舟已在水上，接妥再合卷。";
+  if (kind === "seeTeaching") return e.outcome !== "teach" || l.recipient === "none" ? "先写下失手关口与补法，交给收卷人。" : "";
+  if (e.outcome !== "ascend") return "须肉身跨过天门，才能踏上陌生江岸。";
+  if (kind === "landBeyond") return l.landed ? "你已经踏上天外江岸。" : "";
+  if (isSending(kind)) return !l.landed ? "先在灵界江岸落足。" : l.gift !== "none" ? "回信匣已经启航。" : !provenGift(j,arts[kind]) ? "这门本领还缺能带过天门的亲证。" : "";
+  return l.gift === "none" ? "回信匣还空着，须留下亲历的物证。" : "";
+}
+
+const copy = {
+  agreeSuTogether:["应她之约 · 一同过门","苏婉宁把自己校过的两幅归图分开：“我愿同去，也能自己回来。你若愿意，咱们各收一幅。”"],
+  agreeSuLater:["与她约好先后渡","她想先将轮值交给下一班：“你先去。我能从这里自己找回来，在第一个能靠岸的渡头等我。”"],
+  agreeSuMap:["请她留图，约下收信处","她愿亲手把这条回路交给更多船工。两人将古渡记作收信处，她的图留给人间。"],
+  leaveChronicle:["留界立传 · 在行卷落款","正式定下这一生的去向。立传以后仍可巡游旧地，天门不再为此生另开。"],
+  teachDisciple:["写下补法，亲授守关弟子","把你的失手与补法留给一个人，由他在下一次过关时护持同门。"],
+  teachEstate:["把批注交给晴川药庄","把手稿缝入行药袋，交给亲自过水的采药人。"],
+  teachArchive:["让藏院公开这页手稿","把原卷交给抄书人，后来的修士都能按原样查阅。"],
+  seeTeaching:["翻到后辈用过的一页","看多年后的收卷人如何照这行批注护住同行的人。"],
+  landBeyond:["踏上天外江岸","跨过门槛，在一处无人认得你的渡头踩下第一个脚印。"],
+  sendBlade:["斩开浮山航道 · 寄回舟楔","用亲自施展过的剑法给天舟开路，取一截留痕的石楔封入信匣。"],
+  sendRoot:["救出瘴潮病舟 · 寄回药囊","用药谷带回的活根脉序救人，留下曾裹住药根的一只药囊。"],
+  sendStar:["接引迷途天舟 · 寄回双标","用亲证的返标从错位星路接船，寄回船上用过的一对铜标。"],
+  receiveSkyReply:["随归舟信匣，回看人间开信","在旧渡的收信簿里，看当值的人怎样验出这件东西的来处。"],
+} satisfies Record<Exclude<LegacyMove,keyof typeof suSites|keyof typeof afterSites>,[string,string]>;
+export function legacyCopy(s:State,kind:LegacyMove):[string,string] {
+  if (isAfterMove(kind)) return afterCopy(s,kind);
+  if (isSuMove(kind)) return suCopy(s,kind);
+  if (isSending(kind) && projectRescued(s.nascentJourney)) {
+    const joint=s.nascentJourney.ending.legacy.pact==="together" && atSuWater(s);
+    const mirror=s.nascentJourney.ending.snapshot?.projectAnchor==="mirror";
+    const detail=mirror ? kind==="sendStar" ? "双标能替石龛补绘一张归图。" : "留在人间的独行客，仍得请测路人领过旧闸。" :
+      kind==="sendRoot" ? "囊里的活根还能给药庄空下的苗床补种。" : "药庄这一床只得空到来春。";
+    return [copy[kind][0]+(joint?" · 联署寄回":""),copy[kind][1]+detail];
+  }
+  if (s.nascentJourney.ending.legacy.pact==="together" && atSuWater(s)) {
+    if (kind==="landBeyond") return ["与她分舟登陆 · 勘定新渡","苏婉宁向回流里放下归尺，你携另一半图登岸，以两岸回声定下第一处渡头。"];
+    if (isSending(kind)) return [copy[kind][0]+" · 联署寄回","她掌天外回潮，你亲办这件事。把航记和实物一同送回药乡。"];
+    if (kind==="receiveSkyReply") return ["在人界拆开双署信匣","查验异界的物证，再看当年收过她航图的渡工怎样识出这封来信。"];
+  }
+  if (s.nascentJourney.ending.legacy.chart && kind==="agreeSuMap") return ["应她的留界之约 · 古渡收信","她翻到轮值簿末页：“船上的名字添了又换，后来的新手还是怕这道浅。我要留在归航台，把这张图教到人人都会用。你的信寄古渡药驿，我亲自来收。”"];
+  if (s.nascentJourney.ending.legacy.chart && kind==="agreeSuTogether") return ["受她邀约 · 各掌一舟同渡","她把学徒独掌的轮值簿合上：“我想去量第一道天外回潮。你愿同行，我们一人拿一半图。”"];
+  return copy[kind];
+}
+
+const titles = {none:"",stay:"留界称尊 · 天下再无过不去的山",teach:"叩门留法 · 人间犹读此人书",ascend:"飞升传名 · 天外有人寄信来"};
+export function endingReview(s:State) {
+  const j = s.nascentJourney, e = j.ending, plan = j.works.plan;
+  if (!e || e.outcome === "none" || plan === "none") return {title:"",body:"",records:[] as string[]};
+  const w = works[plan], l = e.legacy;
+  const reading=plan==="lamp" ? (firstLampEnd(j)==="near" ? "宽槽刻在最先熄灯的梨园近渠。" : "宽槽刻在最先熄灯的药庄远渠。") :
+    plan==="locks" ? `样舟旧刻${lockWindow(j)}格，重船的新刻留在第${convoyWindow(j)}格。` : "碑上的归针留着从门背反拨半寸的刻度。";
+  const records = [w.object + "。"+w.trace+reading+landingRecord(j)];
+  const p=j.people;
+  if(p?.que)records.push(({together:"门侧的空药瓶，记着你和阙行舟替凡舟扛住旁闸的那一日。",opposed:"闸牙上一痕旧刀口，是你拦住阙行舟抢开旁闸时留下的。",bequest:"过闸的后来人接回了阙行舟遗案里的返流绳。"} as const)[p.que.result]);
+  if(p?.plate==="copied")records.push("衡璇院归还清单留着两枚手印；闸房还存着未删去误数的全尺。");
+  if(p?.skiff==="returned")records.push("澄渊的副舟已还给岸班。那次先行的第一班船，载的是两岸凡人。");
+  if(p?.challenge==="won")records.push("留界后在青嶂接过后辈一战。他落剑时护住的那盏灯，如今挂在关前。");
+  if (e.rounds.length === 3) {
+    const labels:Record<string,string>={splitSeam:"沿裂隙开门",splitBrace:"撑稳门沿",splitRush:"硬推裂界",guardRecall:"收念护婴",guardDraught:"借药护婴",guardPress:"顶住罡风",anchorReverse:"按背刻定标",anchorWait:"候双标应答",anchorGlare:"追主标亮影"};
+    const names=["裂界","护婴","定标"];
+    const scores=e.rounds.map(r=>r.score), mean=scores.reduce((a,b)=>a+b,0)/3;
+    records.push(e.rounds.map((r,i)=>{
+      if (i===1 && e.snapshot?.guardPulse && isGuardChoice(r.choice))
+        return "护婴 · "+guardLabels[r.choice]+"，"+guardReceipt(r)+"此关 "+r.score.toFixed(1)+" 分";
+      const tidal=i===2 && !!e.snapshot?.tideWindow;
+      const mark=i===2 && e.snapshot?.projectAnchor;
+      const action=i===0 && e.snapshot?.breach && splitChoice(r.choice) ? splitLabel(e.snapshot,r.choice) : mark && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? anchorAction(mark,r.choice==="anchorReverse") : tidal && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? skyBeatLabel(s,r.choice==="anchorReverse") : r.choice==="guardDraught" && !e.snapshot?.medicine ? "放缓吐息稳婴" : labels[r.choice];
+      const response=i===0 && hasSeamMark(e) ? "，双手在旧岸留印" : i===2 && r.operation===50 && hasSeamMark(e) && !spentGuardAnchor(e) ? "，循裂界掌印接回真岸" : i===0 && e.snapshot?.breach && r.operation===75 && e.snapshot.breach.tool==="flow" && r.choice!=="splitBrace" ? "，转瓶兜住回浪" : mark && projectRescued(j) ? "，"+rescueDetails(mark).label : tidal && usedWharfGear(r,e.snapshot!.tideWindow!) ? (j.fullWorks.wharfGear==="tube" ? "，拿护渡工时的竹筒接回旧岸" : "，拿护渡工时的长索接回旧岸") : r.operation===50 ? "，失手后救回" : r.operation===0 ? "，舍去失标处" : "";
+      return `${names[i]} · ${action}${response}，${r.score.toFixed(1)}分`;
+    }).join("；")+"。");
+    const low=scores.map((n,i)=>n<55 ? names[i] : "").filter(Boolean);
+    records.push(`三关均分 ${mean.toFixed(1)}。各关至少55分，均分至少70分。`+
+      ((e.snapshot?.tideWindow || e.snapshot?.projectAnchor) && e.rounds[2]?.operation===0 ? "末关舍去真岸，本体退还人间。" : low.length ? low.join("、")+"未守住单关底线。" : mean<70 ? "各关均保住底线，三关合力仍未达到开门所需。" : "三关合力足够肉身渡过。"));
+  }
+  if (e.outcome === "teach" && l.recipient !== "none") records.push("受卷人是"+heirs[l.recipient].name+"。"+failedLesson(j));
+  if (e.outcome === "ascend" && l.gift !== "none") records.push(skyGifts[l.gift].name+"。"+skyGifts[l.gift].proof);
+  if (l.chart && l.pact==="none" && e.snapshot) records.push("你自行叩门，回舟信签留的是共勘旧驿时两人抄下的古渡药驿。");
+  if (l.companion !== "none") records.push(companionPages[l.companion]);
+  let body = "";
+  if (l.witnessed) {
+    if (e.outcome === "stay") body = w.stay;
+    if (e.outcome === "teach" && l.recipient !== "none") {
+      const use = ["照着批注，接卷人沿薄纹开缝，在亮脊收手，特意留了能容一人的宽度。师弟搭住从缝里递来的手。","照着批注，接卷人先把外放的神念收回眉心，再稳住师弟的婴影。两道身影合在岸上，才敢松开相牵的手。","照着批注，接卷人先遮主灯，半尺外的假岸顿时消失。师弟抓住递来的绳索，两人只认背刻暗标，踩上实地。"][weakestGate(j)];
+      const heir = heirs[l.recipient];
+      const mark=e.snapshot?.projectAnchor;
+      const recoil=e.snapshot?.guardPulse && weakestGate(j)===1 && pulseInBody(e.snapshot,e.rounds[0]!);
+      const lesson=recoil ? "接卷人看到师弟的婴影正贴着肩，鞋底碎石却一下一下跳起来。他替师弟按住本脉，等石粉落定，两人才敢挪步。" : mark && weakestGate(j)===2 ? (mark==="mirror" ? "接卷人拿掌心的反字去对门石，翻到图背才看见能下脚的半寸。师弟沿他压住的暗星一步步走回来。" : "雾下有两道水痕。接卷人摸到一边的白根，先把水引进干泥。师弟脚下的石头露出来，两人才一前一后上岸。") : use;
+      body = heir.scene+lesson+heir.mark;
+    }
+    if (e.outcome === "ascend" && l.gift !== "none") {
+      const inspect = {blade:"用细针沿石楔深浅两重剑痕划过，在印有船底泥沙的一侧摸到一排凿下的水深",root:"解开药囊的活结，挨个数完囊中的木珠，又捻了捻根须上仍凝着的青瘴",star:"把两枚铜标一正一反扣在一起。遮住亮面以后，暗星仍在信纸上投出一道回舟的细影"}[l.gift];
+      body = w.person+inspect+"。认出封匣的手印，便从"+w.object+"上取下一张新拓，折进回札：“我们这边，路还通着。”";
+    }
+  }
+  const memory=suMemory(j);
+  if (memory && l.witnessed && l.companion!=="oldLetter") {
+    records.push(memory);
+    if (e.outcome==="ascend" && l.gift!=="none") {
+      if (l.companion==="ownChart") body+="古渡药驿按初勘时抄下的地址转收航记。值船亭将消息贴在她亲验的水线旁，远行者来这里查两界的潮。";
+      if (l.companion==="mapsAtHome") body+="古渡药驿收到转来的信匣。苏婉宁在归航台摊开新印的《人间归程图》，把"+skyGifts[l.gift].name+"对上她独航留下的那道水线，提笔亲回：“你看，这一处的潮也能量。新招的学徒已把旧驿画到了第三版。”";
+      if (l.companion==="joined") body+="药乡收到的双署航记盖着「回声津」新印。渡工摸到她画在尺背的归线，把旧驿拓纸覆上去，透光看见天外的潮从哪一道水门回来。";
+    }
+    if (e.outcome==="teach") body+="她用旧驿亲航的水线重新校出坠回的泊点，将焦边批注与自己的归程图合订成校本。";
+    if (e.outcome==="stay") body+="苏婉宁把亲航那页交给古渡学徒掌印，最险一段仍留着空白：“明春，陪我再去量一趟？”";
+  }
+  if (l.chart && l.pilot!=="returned" && l.witnessed && atSuWater(s) && e.outcome==="ascend") {
+    const fragment=l.chart.station==="copied" ? "当年在横梁下抄出的逆尺" : l.chart.station==="salvaged" ? "药驳过门时压在系缆石上的水线" : "旧驿尚未合拢的两扇水门";
+    body+="古渡药驿依初勘时两人抄下的地址将天外消息送到她手里。苏婉宁决定暂缓远航，把"+fragment+"刻进测潮学舍的第一张教图。她在回札里写道：“我还欠自己一次实航。等量完这一段，再画下一页。”";
+  }
+  const window=e.snapshot?.tideWindow, last=e.rounds[2];
+  if (window && last && l.witnessed) {
+    if (e.outcome==="teach" && last.operation===0) body+="卷里还夹着当年的双岸水签，水渍正压在你失手的那一刻。";
+    if (e.outcome==="ascend" && j.pilgrimage.second) {
+      const rescued=usedWharfGear(last,window);
+      if (rescued) body+=j.fullWorks.wharfGear==="tube" ? "开信人认得岸边的空筒架。那根救渡工的竹筒如今嵌在门石里，两界的水还从筒口一滴滴落下来。" : "渡工抬头看见天门下绷着旧长索。索盘已经空了，隔界送来的信匣正系在索尾。";
+      else if (j.fullWorks.landing==="lostSkiff") body+="侧汊还缺那条小艇，正班客舟绕进来接了信。";
+      else body="那条侧渡小艇又绕进了外汊，这一次接回的是天外的信匣。"+body;
+    }
+  }
+  if (l.suAfter==="moored") {
+    const closing=afterReading(j);
+    if (l.witnessed && e.outcome!=="stay") body+=" "+closing;
+    else records.push(closing);
+  }
+  return {title:titles[e.outcome],body:body+projectAfterword(j),records};
+}
+export function legacyView(s:State) {
+  const j=s.nascentJourney, e=j.ending, l=e.legacy, plan=j.works.plan;
+  if (j.growth.cultivation !== 2400 || !j.pilgrimage.monument || plan === "none")
+    return {description:"",moves:[] as LegacyMove[],title:"",review:[] as string[]};
+  const moves=(Object.keys(legacySites) as LegacyMove[]).filter(k => !legacyError(s,k));
+  const review=endingReview(s);
+  let description="";
+  if (e.outcome === "teach") description = l.recipient === "none" ? "天门在身后合拢。膝上摊开一页未干的手稿。"+failedLesson(j)+"你想把它交给谁？" : "收卷人已在原稿旁按了指印。再往后翻，书角被许多双手摸黑了。";
+  if (e.outcome === "ascend") description = !l.landed ? "门外是一条陌生的江。回头还有一线人间灯火，江对岸尚无人为这处渡头取名。" :
+    l.gift === "none" ? "陌生江岸有了落脚的石阶。几年后，回舟又来。你可以亲自做一件在这里办得到的事，把见证送回人间。" : "江上的回舟已经走远。人界的信匣里，压着一件"+skyGifts[l.gift].name+"。";
+  if (e.outcome==="ascend" && l.pact==="together" && atSuWater(s)) description=!l.landed
+    ? "两艘测舟一前一后越过界隙。苏婉宁已经绕到对岸，把一端测绳抛给你。天外江岸空着第一块渡牌，正等你们分头勘定。"
+    : l.gift==="none" ? "她为新渡题下「回声津」，认出天外第一道回潮。你们各收半张归图，数年后回舟来时，岸上已能把你办成的事和她新测的水线一同寄回。"
+    : "苏婉宁掌过回潮的信舟已抵人间。带回来的"+skyGifts[l.gift].name+"和双署航记，正等古渡药驿拆封。";
+  if (l.witnessed) description=review.body;
+  if (afterPage(j) && !l.witnessed && l.suAfter && l.suAfter!=="moored") description=afterReading(j);
+  return {description,moves,title:review.title,review:review.records};
+}
+export function resolveLegacy(s:State, kind:LegacyMove) {
+  const j=s.nascentJourney, e=j.ending, l=e.legacy;
+  if (isAfterMove(kind)) return resolveAfter(s,kind);
+  if (isSuMove(kind)) return resolveSu(s,kind);
+  if (j.works.plan === "none") throw new Error("缺少本人生的人界工程");
+  if (kind === "agreeSuTogether" || kind === "agreeSuLater" || kind === "agreeSuMap") {
+    l.pact=kind==="agreeSuTogether" ? "together" : kind==="agreeSuLater" ? "later" : "map";
+    return legacyCopy(s,kind)[1]+"两人在案纸上分别落了款。";
+  }
+  if (isTeaching(kind)) {
+    l.recipient=recipients[kind];
+    return failedLesson(j)+"你把手稿交给"+heirs[l.recipient].name+"，请对方再把这一笔补法当面演一遍。";
+  }
+  if (kind === "landBeyond") {
+    l.landed=true;
+    if(l.pact==="together" && atSuWater(s)) return "你将半图按在岸石，苏婉宁独驾小舟从第一股逆潮量回来。两岸都听见归尺叩石的回声。她提笔给无名渡题下「回声津」，你从对岸把另一半实测的水线合拢。";
+    return "脚底踩到潮湿的砂石，头顶是认不出的星群。你把自己的名字写在江岸空白的渡簿上。";}
+  if (isSending(kind)) {
+    l.gift=arts[kind];
+    const mail=l.pact==="together" && atSuWater(s) ? "她把刚校过的回潮画在封纸上，你们分别署名，她转舵把信匣送入通往药乡的那股水。" : "";
+    return skyGifts[l.gift].act+mail;
+  }
+  if (kind === "leaveChronicle") e.outcome="stay";
+  l.witnessed=true;
+  l.sealedAt=s.month;
+  l.companion=companionPage(s);
+  const review=endingReview(s);
+  if (kind !== "leaveChronicle") {s.status="complete";s.result=review.title+"。"+review.body;}
+  return review.title+"。"+review.body;
+}

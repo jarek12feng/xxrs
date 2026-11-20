@@ -1,5 +1,6 @@
+import { crossEntrance, entranceCurrent } from "./entrance-current";
 import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
-import { pactCompensation } from "./values";
+import { pactCompensation, flowMistakeDamage } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
 import { pactActivity } from "./state";
@@ -76,14 +77,13 @@ export function arrivePactSite(
       : "你走进断碑驿。驿主留出空院，要求先说清旧约，再论争端。";
   return true;
 }
-export function flowMistakeDamage(p: SecretPact) {
-  const prepared = p.site === "brokenStele" ? p.pursuitPrepared : p.preparation === "anchor";
-  return prepared ? 35 : 45;
-}
+export { flowMistakeDamage } from './values';
 export function flowCue(s: State) {
   const p = s.secretPact,
     h = p.hazard;
   if (!h) return "";
+  const entrance = entranceCurrent(p);
+  if (entrance) return entrance;
   const expected = ["guardFlow", "readFlow", "breakFlow"][h.progress]!;
   if (p.site === "brokenStele")
     return {
@@ -101,8 +101,8 @@ export function flowCue(s: State) {
       expected === "guardFlow"
         ? "逆流正压向归绳，先护住阵脚。"
         : expected === "readFlow"
-          ? p.trial === "crossing" ? "两道回流相交，辨出通向石门的细流。" : "两道回流相交，须辨出仍与出口相连的细流。"
-          : p.trial === "crossing" ? "石门前的阵隙已露，趁回流未合破开门隙。" : "阵隙已露，趁回流未合切开出口。",
+          ? "两道回流相交，须辨出仍与出口相连的细流。"
+          : "阵隙已露，趁回流未合切开出口。",
   };
 }
 export function revisionQuote(s: State, a: PactRevisionAction) {
@@ -213,17 +213,21 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     const h = p.hazard!,
       cue = flowCue(s);
     const correct = !!cue && a === cue.expected;
+    const crossing = crossEntrance(p,a);
     h.turn++;
-    if (correct) h.progress++;
+    if (crossing) {
+      h.progress += crossing.advance;
+      h.hp -= crossing.damage;
+    } else if (correct) h.progress++;
     else h.hp -= flowMistakeDamage(p);
-    p.last =
+    p.last = crossing?.text ?? (
       p.site === "brokenStele"
         ? correct
           ? "你接住这一招，逼对手退开一步；驿主在旁记下交锋。"
           : "你误判了来剑，护体被切开；仍可收剑退回院门整备。"
         : correct
-          ? p.trial === "crossing" ? "你稳住灵元，将归绳向石门内送进一段。叶照收紧绳尾，贺崇挡住侧面的回流。" : "你顺着来势稳住灵元，护着身后的人向出口挪了一段。"
-          : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。";
+          ? "你顺着来势稳住灵元，护着身后的人向出口挪了一段。"
+          : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。");
     if (h.progress >= 3) {
       p.hazard = null;
       if (p.site === "brokenStele") {
@@ -236,8 +240,8 @@ export function applyRevision(s: State, a: PactRevisionAction) {
             : "叶照把贺崇先动手的经过写进约书，请驿主见证。");
       } else if (p.trial === "crossing") {
         p.trial = "division";
-        p.last =
-          "你护住阵脚、辨明逆流并切开石门；叶照接住归绳，贺崇挡住最后一股回流。三人进入内室，石台只有一枚受法即碎的玉简，无法分抄。贺崇按着旧伤：“此法能补我的经脉，我不能轻易让。”";
+        p.last = (crossing?.text ?? "") +
+          "叶照接住归绳，贺崇挡住最后一股回流。三人进入内室，石台只有一枚受法即碎的玉简，无法分抄。贺崇按着旧伤：“此法能补我的经脉，我不能轻易让。”";
       } else {
         p.trial = "complete";
         p.last = p.manual
@@ -247,7 +251,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     } else if (h.hp <= 0 || h.turn >= 6) {
       p.hazard = null;
       s.injury = Math.min(6, s.injury + 2);
-      p.last +=
+      p.last += crossing ? " 你们退回阵外，伤势 +2。先前的取材成果仍在，石门后的玉简尚未见到。" :
         " 本场败退，伤势 +2，已得主材和护脉法保留。养伤后可重试，未计作完成。";
     }
     return;

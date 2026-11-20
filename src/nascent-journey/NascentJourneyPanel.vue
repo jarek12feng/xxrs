@@ -1,0 +1,258 @@
+<script setup lang="ts">
+import { oldSiteRecord } from "./old-site-record";
+import OldSiteField from "./OldSiteField.vue";
+import { siteHere, oldPoints } from "./old-site-points";
+import type { OldSite } from "./old-sites";
+import { sparringTell } from "./old-acquaintances";
+import { peoplePoints } from "./people-points";
+import { computed, ref, watch } from "vue";
+import type { State } from "../world";
+import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import { useSceneApproach } from "../scene2d/use-scene-approach";
+import { nascentLandmark } from "./landmark";
+import { nascentCap } from "./growth";
+import { type NascentJourneyAction, type NascentJourneyMove } from "./rules";
+import { forgePoints, quayPoints, placeArt, placePoints, starts, terraceArt, type JourneyPoint } from "./scene-points";
+import { nascentJourneyView } from "./view";
+import { nascentEvidenceCount } from "./growth";
+import { voyageDescription } from "./voyage-view";
+import { worksGoal } from "./works-view";
+import { ridgeSkiffRecord, ridgeSkiffTell } from "./gate";
+import { gateRoad } from "./gate-ui";
+import { innerMouth, isSuMove, suReading } from "./su-return";
+import { trialReadings } from "./tide-readings";
+import StarBridge from "./StarBridge.vue";
+import RidgeFord from "./RidgeFord.vue";
+import WorksChooser from "./WorksChooser.vue";
+import { atSuWater } from "./su-return";
+import { afterReading } from "./su-afterword";
+import SuReturnBoat from "./SuReturnBoat.vue";
+import EndingStage from "./EndingStage.vue";
+import JourneyWorld from "./JourneyWorld.vue";
+
+const props = withDefaults(defineProps<{ game: State; busy?: boolean }>(), { busy: false });
+const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; cultivate: []; sea: [] }>();
+const j = computed(() => props.game.nascentJourney);
+const view = computed(() => nascentJourneyView(props.game));
+const location = computed(() => j.value.location);
+const selected = ref("");
+const field=ref<OldSite>();
+const endingOpen = ref(false);
+const atSnowPass = ref(false);
+const mustFinishEnding = computed(()=>!!j.value.ending.snapshot || ["teach","ascend"].includes(j.value.ending.outcome));
+const hasDesk = computed(()=>j.value.pilgrimage.monument && ["home","gate"].includes(location.value));
+const endingDesk = computed<JourneyPoint>(()=>({id:"ending-desk",label:j.value.ending.outcome === "stay" ? "此生归卷" : location.value === "home" ? "归卷书案" : "门前勘尺",
+  x:location.value==="home"?58:70,y:location.value==="home"?69:52,foot:{x:55,y:83},actions:[]}));
+const nearForge = ref(location.value === "furnace" && (j.value.furnace.fixed || j.value.furnace.reading));
+const atQuay = ref(location.value === "ferry" && j.value.voyage.pair !== "none");
+const trialOpen = computed(() => j.value.growth.cultivation >= 600 && nascentEvidenceCount(j.value) >= 2);
+const tidalScene = computed(() => (location.value === "ferry" && atQuay.value) || location.value === "trialBank");
+const readings = computed(() => trialReadings(j.value));
+const description = computed(() => atQuay.value && location.value === "ferry" ? j.value.gate.opened ? view.value.description : voyageDescription(j.value) : view.value.description);
+const remote = computed(() => props.game.outerSea.location !== "ferry");
+const away = computed(() => remote.value ? nascentLandmark(props.game) : undefined);
+const image = computed(() => {
+  if (away.value) return away.value.image;
+  if (atQuay.value && location.value === "ferry") return "/art/nascent-journey/trial-quay.webp";
+  if (location.value === "trialBank" && j.value.voyage.bank === "orchard") return "/art/nascent-journey/orchard-bank.webp";
+  if (nearForge.value && location.value === "furnace") return terraceArt;
+  return placeArt[location.value];
+});
+const response = ref("");
+const actor = useSceneApproach({ animated: () => true, initial: starts[location.value] });
+const { position, moving, frame, facing } = actor;
+
+const trail: JourneyPoint = { id:"trail", label:"未竟的行程", x:52,y:57,foot:{x:46,y:78},actions:["continueTravel"] };
+function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
+  const chart = j.value.ending.legacy.chart;
+  if (!chart || chart.station !== "sounding" || chart.grounded || !view.value.actions.some(a => a.kind === "suPostInner")) return points;
+  return points.flatMap(p => p.id !== "su-station" ? [p] : [
+    {...p, id:"su-inner",label:"旧驿 · 内眼",x:50,y:57,foot:{x:49,y:79},actions:["suPostInner"]},
+    {...p, id:"su-outer",label:"旧驿 · 外口",x:73,y:45,foot:{x:67,y:76},actions:["suPostOuter"]},
+  ]);
+}
+const landmarks = computed(() => {
+  if (remote.value) return [placePoints.home.find(p=>p.id==="dispatch")!];
+  if (j.value.travel) return [trail];
+  if (atQuay.value && location.value === "ferry") {
+    const road = gateRoad(j.value);
+    return surveyMouths([...quayPoints,...oldPoints(j.value),...peoplePoints(props.game)]).map(p => p.id === "works-road" && road ? {...p, label:road.label, actions:road.moves} : p)
+      .filter(p => p.id === "old-landmark" || p.id === "quay-return" || p.id === "works-plan" && j.value.gate.solved && !j.value.works.complete || view.value.actions.some(a => p.actions.includes(a.kind)));
+  }
+  const points = nearForge.value && location.value === "furnace" ? forgePoints : placePoints[location.value];
+  const situated = surveyMouths(points).map(p => {
+    if (location.value === "trialBank" && p.id === "downstream" && j.value.voyage.pair === "forgeRoot") return {...p, x: j.value.voyage.bank === "orchard" ? 78 : 31, y:55, label:"水下根须"};
+    if (location.value === "gate" && p.id === "gate-skiff" && j.value.gate.ridgeSkiff && j.value.gate.ridgeSkiff!=="drifting") {
+      const moored=j.value.gate.ridgeSkiff==="moored";
+      return {...p,label:moored?"系回的测流艇":"闸脚碎艇",x:moored?40:73,y:moored?59:64};
+    }
+    if (location.value === "gate" && p.id === "gate-bank") return { ...p, x:j.value.voyage.bank === "ridge" ? 24 : 78, label:j.value.voyage.bank === "ridge" ? "古渡岸工" : "药乡岸工" };
+    return p;
+  });
+  situated.push(...oldPoints(j.value),...peoplePoints(props.game));
+  if (hasDesk.value) situated.push(endingDesk.value);
+  return situated.filter(p => p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
+    || view.value.actions.some(a => p.actions.includes(a.kind)));
+});
+const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
+const rows = computed(() => view.value.actions.filter(a => chosen.value?.actions.includes(a.kind)));
+const chartReading = computed(() => {
+  if (selected.value==="su-after") return afterReading(j.value);
+  if (selected.value === "su-inner" || selected.value === "su-outer") {
+    const inside = selected.value === "su-inner";
+    return inside === innerMouth(j.value) ? "贴近水面，一丝黑油从石缝里翻上来。闻着像古渡旧驿的灯芯。" :
+      inside ? "去年枯叶还贴在石眼上。水漫过叶尖，叶梗却没动过。" : "芦花只贴着水面往下游漂，没有浮沫从石口底下翻上来。";
+  }
+  for (const row of rows.value) {
+    if (!isSuMove(row.kind)) continue;
+    const reading = suReading(props.game, row.kind);
+    if (reading) return reading;
+  }
+  return "";
+});
+const stageTitle = computed(() => away.value?.title ?? (atQuay.value && location.value === "ferry" ? "古渡 · 试航石埠" : nearForge.value && location.value === "furnace" ? "云外铸天炉 · 炉前承台" : view.value.title));
+
+function choose(id:string) {
+  const point = landmarks.value.find(p => p.id === id);
+  if (!point) return;
+  response.value = "";
+  if (id==="old-landmark") {field.value=siteHere(j.value);selected.value="";return;}
+  if (id === "ridge-ford" && j.value.voyage.ridgeSurvey) {selected.value="";atSnowPass.value=false;return;}
+  if (id === "ending-desk") {selected.value="";actor.skip();endingOpen.value=true;return;}
+  if (id === "quay-approach" || id === "quay-return") {
+    selected.value = "";
+    actor.walkTo(point.foot, () => {
+      atQuay.value = id === "quay-approach";
+      actor.reset(atQuay.value ? {x:29,y:87} : starts.ferry);
+    }, point.x);
+    return;
+  }
+  if (id === "approach") {
+    selected.value = "";
+    actor.walkTo(point.foot, () => {
+      nearForge.value = true;
+      actor.reset({ x:35,y:80 });
+    }, point.x);
+    return;
+  }
+  selected.value = id;
+  actor.walkTo(point.foot, undefined, point.x);
+}
+function perform(kind:NascentJourneyMove) {
+  if (props.busy || !rows.value.some(a => a.kind === kind && !a.error)) return;
+  actor.skip();
+  selected.value = "";
+  emit("act", { type:"nascentJourney", action:{kind} });
+}
+function closeInspector() {
+  selected.value = "";
+  actor.cancel();
+}
+function overlook() {
+  actor.cancel();
+  nearForge.value = false;
+  selected.value = "";
+  actor.reset(starts.furnace);
+}
+watch(location, place => {
+  field.value=undefined;
+  endingOpen.value=false;
+  atSnowPass.value=false;
+  nearForge.value = false;
+  atQuay.value = place === "ferry" && j.value.voyage.launched;
+  selected.value = "";
+  actor.reset(atQuay.value ? {x:29,y:87} : starts[place]);
+});
+watch(() => j.value.note, note => {
+  response.value = note;
+});
+</script>
+
+<template>
+  <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="endingOpen=false"/>
+  <StarBridge v-else-if="j.starRecovery?.fight" :game="game" :busy="busy" @act="emit('act',$event)"/>
+  <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="field=undefined"/>
+  <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="atSnowPass=true"/>
+  <NarrativeStage v-else class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace', 'with-receipt': !!response }"
+    :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
+    :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
+    @select="choose" @close="closeInspector">
+    <template #world>
+      <JourneyWorld :game="game" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing"/>
+      <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
+        <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
+      </div>
+      <SuReturnBoat v-if="location==='ferry' && j.ending.outcome==='stay' && j.ending.legacy.suAfter && atSuWater(game)" :journey="j"/>
+      <Transition name="receipt">
+        <aside v-if="response && !selected" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
+      </Transition>
+    </template>
+    <template #notes>
+      <p v-if="oldSiteRecord(j)">{{oldSiteRecord(j)}}</p>
+      <p v-if="tidalScene && readings.nearText && j.growth.cultivation < 1800">{{readings.nearText}} {{readings.farText}}</p>
+      <p v-if="j.note">{{j.note}}</p>
+      <p>元婴修为 {{j.growth.cultivation}} · 此段可积至 {{nascentCap(j.growth.cultivation)}}。</p>
+    </template>
+    <p v-if="chosen?.id==='young-sword' && j.people?.duel" class="tide-reading">{{sparringTell(j)}}</p>
+    <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j) : ridgeSkiffRecord(j)}}</p>
+    <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
+    <p v-if="chartReading" class="tide-reading">{{chartReading}}</p>
+    <p v-else-if="tidalScene && readings.nearText && chosen && !chosen.id.startsWith('su-') && chosen.id !== 'signal' && !j.gate.opened" class="tide-reading">{{readings.nearText}} {{readings.farText}}</p>
+    <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>
+    <p v-if="chosen?.id === 'public-bell' && j.fullWorks.sounded && !j.fullWorks.failed && j.fullWorks.phase === 1" class="tide-reading">{{view.description}}</p>
+    <p v-if="chosen?.id === 'full-plan' || chosen?.id === 'works-yard' && j.growth.cultivation >= 1800" class="tide-reading">{{view.description}}</p>
+    <p v-if="chosen?.id === 'rings' && !j.furnace.turned" class="forge-reading">{{view.description}}</p>
+    <template v-if="chosen?.id === 'mat'">
+      <p>元婴修为 {{j.growth.cultivation}} / {{nascentCap(j.growth.cultivation)}}<span v-if="j.growth.insight"> · {{ j.growth.cultivation === 2400 ? "行录留存心得" : "待炼心得" }} {{j.growth.insight}}</span></p>
+      <button v-if="j.growth.cultivation < nascentCap(j.growth.cultivation)" :disabled="busy" @click="emit('cultivate')">坐上蒲团修炼</button>
+    </template>
+    <button v-if="chosen?.id === 'bridge'" :disabled="busy" @click="overlook">退至断桥纵览云海</button>
+    <WorksChooser v-if="chosen?.id==='works-plan'" :selected="j.works.plan" :paid="j.works.paid" :busy="busy" :stones="game.stones" :actions="rows" @select="perform"/>
+    <article v-for="row in (remote || chosen?.id==='works-plan' ? [] : rows)" :key="row.kind" class="journey-action">
+      <button :disabled="busy || !!row.error" :data-journey-action="row.kind" @click="perform(row.kind)">
+        {{row.label}}<small v-if="row.months">{{row.months}} 月</small>
+      </button>
+      <p v-if="row.detail">{{row.detail}}</p>
+      <p v-if="row.error" class="action-error">{{row.error}}</p>
+    </article>
+    <template v-if="remote && chosen?.id === 'dispatch'">
+      <p>古渡船工捎来半截沾盐的旧缆。上回测绘队立杆的地方，昨夜搁浅了一艘没有来路的舟。</p>
+      <button :disabled="busy" @click="emit('sea')">循外海旧航路</button>
+    </template>
+  </NarrativeStage>
+</template>
+
+<style scoped>
+.nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
+.nascent-journey-stage :deep(.narrative-inspector .inspector-goal) { display:none; }
+.nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
+.tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
+.nascent-journey-stage.with-receipt :deep(.narrative-hint) { display:none; }
+.journey-action { display:grid; gap:5px; }
+.journey-action button { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.journey-action button small { white-space:nowrap; margin:0; opacity:.9; }
+.journey-action p { font-size:13px; color:#d8d2bd; }
+.journey-action .action-error { color:#f1c39b; }
+.journey-receipt { position:absolute; left:2.6%; bottom:7.5%; max-width:min(42%,490px); padding:11px 16px; border-left:2px solid #ceb57d; background:linear-gradient(95deg,#112c28f2,#162b27e8); color:#f1e9d3; text-shadow:0 1px 3px #142823; font-size:clamp(13px,1vw,16px); line-height:1.7; }
+.receipt-enter-active { transition:opacity .3s ease; }
+.receipt-enter-from { opacity:0; }
+@media(min-width:901px) {
+ .nascent-journey-stage :deep(.narrative-inspector) { left:2.6%; right:auto; top:auto !important; bottom:clamp(56px,9%,82px) !important; width:clamp(260px,29%,420px); max-height:49%; }
+ .nascent-journey-stage.forge-field :deep(.narrative-goal) { left:2.6%; top:auto; bottom:7.5%; right:auto; }
+ .nascent-journey-stage :deep(.narrative-inspector.narrative-notes) { bottom:8%; }
+}
+@media(max-width:900px) {
+ .nascent-journey-stage :deep(.narrative-goal) { width:min(47%,260px); }
+ .journey-receipt { bottom:7%; max-width:75%; }
+}
+@media(prefers-reduced-motion:reduce) { .receipt-enter-active {transition:none;} }
+</style>
+
+<style scoped>
+.station-mouths {position:absolute;inset:0;pointer-events:none}
+.station-mouths i {position:absolute;width:4%;height:1.4%;border-radius:50%;border-bottom:2px dashed #c5a362;box-shadow:inset 0 -2px 4px #3c655b88}
+.near-mouth {left:48%;top:61%}.outer-mouth {left:71%;top:49%}
+.station-mouths .oily {border:1px solid #6a8588;background:#15232ae0;box-shadow:0 2px 3px #c2b78588;animation:well-swell 3s infinite alternate}
+@keyframes well-swell {to{transform:scaleX(.73);opacity:.75}}
+@media(prefers-reduced-motion:reduce){.station-mouths .oily{animation:none}}
+</style>

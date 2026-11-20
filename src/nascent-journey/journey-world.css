@@ -1,0 +1,71 @@
+.journey-world { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.journey-world.hidden :deep(*) { animation-play-state:paused !important; }
+.journey-actor { height:30%; width:13%; z-index:3; }
+[data-place="ferry"] .journey-actor { height:21%; width:10%; }
+[data-place="furnace"] .journey-actor { height:12%; width:6.5%; }
+[data-place="furnace"][data-near="true"] .journey-actor { height:24%; width:13%; }
+[data-place="orchard"] .journey-actor { height:31%; width:14%; }
+.shore-lights i,.paired-lights i { position:absolute; width:.45%; min-width:4px; aspect-ratio:1; border-radius:50%; background:#fff5b3; box-shadow:0 0 6px 2px #ffd773,0 0 15px 5px #f89d40aa; transition:opacity .4s var(--delay,0ms); }
+.shore-lights i:first-child { width:.7%; height:2.3%; border-radius:40%; }
+.shore-lights.dark i { opacity:0; }
+.wake { position:absolute; left:0; top:40%; width:32%; height:18%; background:repeating-linear-gradient(175deg,transparent 0 13%,#b0e1df55 14% 15%,transparent 16% 24%); mask-image:radial-gradient(ellipse,#0008,transparent 65%); }
+.ferry-boat { position:absolute; top:39%; left:5%; width:5.5%; filter:brightness(.75) saturate(.7); transform:scaleX(-1); }
+.blade-light { position:absolute; left:28.3%; top:39%; width:2px; height:6.5%; background:#effcf2; box-shadow:0 0 10px 3px #a3dfd799; transform:rotate(28deg); }
+.cloud-veils { position:absolute; inset:0; overflow:hidden; }
+.cloud-veils i { position:absolute; height:13%; width:68%; left:-15%; top:54%; border-radius:50%; background:radial-gradient(ellipse,#e5ede94d,transparent 68%); filter:blur(5px); }
+.cloud-veils i+i { top:68%; left:14%; width:77%; opacity:.75; }
+.forge-light i,.foot-ward,.return-mark,.bridge-fall,.spirit-trail { position:absolute; }
+.inner-heat { left:57%; top:20%; width:29%; height:8%; background:radial-gradient(ellipse,#ffcc665c,transparent 67%); }
+[data-aligned="true"] .inner-heat { height:11%; background:radial-gradient(ellipse,#fff6b294,#ffc46255,transparent 72%); }
+[data-cooled="true"] .inner-heat { opacity:.3; }
+.leak { width:8%; height:.45%; top:35%; border-radius:100%; background:#ffe2a5; box-shadow:0 0 9px 2px #ffb94b; left:57%; transform:rotate(-12deg); }
+[data-seam="mountain"] .leak { left:76%; transform:rotate(12deg); }
+.copper-drop { top:35%; left:57%; width:.6%; height:1.5%; border-radius:60% 40% 65% 35%; background:#ffde95; box-shadow:0 0 7px #ffb94b; animation:forge-drip 1.9s ease-in infinite; }
+[data-seam="mountain"] .copper-drop { left:83.5%; }
+[data-dispersed="true"] :is(.leak,.copper-drop) { opacity:.4; }
+@keyframes forge-drip { 70%,100% { transform:translateY(140%); opacity:.2; } }
+@media(prefers-reduced-motion:reduce) { .copper-drop { animation:none; } }
+.foot-ward,.return-mark { border:1px solid #f4dd99aa; height:2%; width:7%; left:53%; top:54.5%; border-radius:50%; box-shadow:0 0 10px #ffc14e; }
+.return-mark { left:55%; top:84%; width:13%; height:3%; border-color:#daffe2; box-shadow:0 0 7px #a7ffc9; }
+.bridge-fall { left:19%; top:60%; width:22%; height:20%; background:radial-gradient(ellipse,#c4cfcde8 0,#d2dcd9b8 25%,transparent 72%); }
+.forge-guest { position:absolute; object-fit:contain; left:76%; top:62%; width:9%; height:23%; filter:drop-shadow(0 4px 3px #101b1980); }
+.forge-spirit { position:absolute; top:26%; height:13%; width:8%; transform:translateX(-50%); object-fit:contain; opacity:.84; filter:brightness(1.2) drop-shadow(0 0 2px #d8ffec) drop-shadow(0 0 5px #4cebc8); }
+.forge-spirit.dispersed { opacity:.35; filter:brightness(2) blur(2px); }
+.spirit-trail { inset:0; background:linear-gradient(180deg,#8cf1e888,#f7ffc9dd); }
+.spirit-trail.dispersed { opacity:.45; }
+.drug-cart { position:absolute; bottom:22%; left:30%; width:16%; transform:scaleX(-1); transition:left 1.8s ease, bottom 1.8s ease, width 1.8s ease; }
+.drug-cart img:first-child { display:block; width:100%; }
+.drug-cart .load { position:absolute; width:42%; left:33%; bottom:36%; }
+.drug-cart i { position:absolute; top:16%; left:45%; width:8px; height:8px; background:#d4ffd2; box-shadow:0 0 16px 4px #a4fed9; border-radius:50%; }
+[data-clear="true"] .drug-cart { left:60%; bottom:36%; width:9%; }
+.pass-wind { position:absolute; inset:0; }
+.pass-wind i { position:absolute; left:30%; top:51%; width:45%; height:8%; border-top:3px solid #eef8ffd9; border-radius:50%; transform:skewX(-30deg) rotate(6deg); filter:blur(2px); }
+.pass-wind i+i { left:23%; top:54%; } .pass-wind i:last-child { left:45%; top:60%; }
+[data-clear="true"] .pass-wind { opacity:.15; }
+.paired-lights i:first-child { left:29%; top:60%; }
+.paired-lights i+i { left:77%; top:48%; }
+@media(prefers-reduced-motion:no-preference) {
+  .cloud-veils i { animation:cloud-veer 18s ease-in-out infinite alternate; }
+  .cloud-veils i+i { animation-duration:11s; animation-direction:alternate-reverse; }
+  .ferry-boat { animation:cross-shallows 19s linear infinite alternate; }
+  .ferry-boat.moored { animation-play-state:paused; }
+  .wake,.inner-heat,.spirit-trail { animation:murmur 3.6s ease-in-out infinite alternate; }
+  .pass-wind i { animation:snow-drift 2.8s ease-in-out infinite alternate; }
+  .pass-wind i+i { animation-delay:-1s; }
+  @keyframes cloud-veer { to { transform:translateX(28%); } }
+  @keyframes cross-shallows { to { transform:translateX(110%) scaleX(-1); } }
+  @keyframes murmur { from { opacity:.45; } to { opacity:.95; } }
+  @keyframes snow-drift { to { transform:translateX(8%) skewX(-30deg) rotate(-2deg); opacity:.55; } }
+}
+@media(prefers-reduced-motion:reduce) { .drug-cart,.shore-lights i {transition:none;} }
+@media(max-width:650px) { .journey-actor { min-width:9%; } }
+
+[data-place="valley"] .journey-actor,[data-place="steles"] .journey-actor { height:24%; width:11%; }
+[data-place="trialBank"] .journey-actor,[data-place="ferry"][data-quay="true"] .journey-actor { height:22%; width:10%; }
+
+[data-place="gate"] .journey-actor {width:8%;height:18%;}
+.returning-cart {position:absolute;left:55%;bottom:39%;width:7%;transition:left 2.6s ease-out,bottom 2.6s ease-out,width 2.6s ease-out}
+.returning-cart img {width:100%;display:block}
+.returning-cart.through {left:37%;bottom:20%;width:12%}
+[data-place="pass"] .drug-cart.departed {left:64%;bottom:29%;width:9%;transform:scaleX(-1);transition:left 2s ease-out,bottom 2s,width 2s}
+@media(prefers-reduced-motion:reduce){[data-place="pass"] .drug-cart.departed,.returning-cart{transition:none}}

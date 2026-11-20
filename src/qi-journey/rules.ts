@@ -1,4 +1,4 @@
-import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, valleyObservation } from "./valley-trial";
+import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation } from "./valley-trial";
 import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
@@ -225,6 +225,8 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   if (q.route === "array" && move === "discern" && expected === move) {
     adjustments.push({ phase: "power", damage: 3, armor: 2 });
   }
+  const spring = springStrikeAdjustment(s, move);
+  if (spring) adjustments.push(spring);
   const correct = expected === move;
   if (
     e.identity === "redback-badger" &&
@@ -314,7 +316,7 @@ export function runQiJourney(
     q.duel = null;
     q.valleyTrial = null;
     q.trial = null;
-    q.last = "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+    q.last = input.qiJourney.valleyTrial ? springReturn.withdraw : "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
   } else if (isPersonAction(a)) {
     if (!settlePerson(s, a)) return input;
   } else if (isPreparationAction(a)) {
@@ -339,16 +341,18 @@ export function runQiJourney(
   } else if (q.duel) {
     const d = q.duel;
     const fieldAction = isValleyAction(a);
+    const glancing = fieldAction ? undefined : springStrikeAdjustment(s, a as Move);
     const expected=qiExpectedMove(s,qiEnemy(s)!.identity,qiEnemy(s)!.pattern);
     const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => fieldAction ? valleyExchange(s, a) : qiPreview(s, a as Move, art));
     if (!turn) return input;
     const p = turn.exchange;
     const damage = turn.damage;
+    if (fieldAction) applyValleyAction(s, a);
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     q.last = fieldAction ? p.note ?? '' : `${art ? combatArts[art].name + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
-    if (fieldAction) applyValleyAction(s, a);
-    else if (q.valleyTrial?.lured) q.valleyTrial.lured = false;
+    if (glancing?.note) q.last = glancing.note + q.last;
+    if (!fieldAction && q.valleyTrial?.lured) q.valleyTrial.lured = false;
     if(q.trial && !q.valleyTrial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
     const objective=q.valleyTrial ? a === "valley:harvest" : q.trial && q.trialProgress>=qiTrialTarget(s);
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
@@ -379,14 +383,14 @@ export function runQiJourney(
       }
     } else {
       d.effect = fieldAction ? "none" : a;
-      q.last += `自身气势 −${p.incoming}${p.healing ? `、回气 +${p.healing}` : ""}。${fieldAction ? "" : p.note}`;
+      q.last += `自身气势 −${p.incoming}${p.healing ? `、回气 +${p.healing}` : ""}。${fieldAction ? "" : glancing?.note ? p.note?.replace(glancing.note, "") : p.note}`;
       if (turn.outcome === "loss") {
         q.duel = null;
         q.node = 0;
         q.valleyTrial = null;
         q.trial = null;
         s.injury = Math.min(6, s.injury + 1);
-        q.last += "败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。";
+        q.last += input.qiJourney.valleyTrial ? springReturn.loss : "败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。";
       }
     }
   } else if (q.node === 2) {

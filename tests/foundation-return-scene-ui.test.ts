@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, nextTick, type App as VueApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from '../src/App.vue';
-import type { State } from '../src/core';
+import { migrateSave } from '../src/core';
 import { load, save } from '../src/save';
 vi.mock('../src/save', () => ({load:vi.fn(),save:vi.fn()}));
 let app: VueApp;
@@ -12,7 +12,7 @@ const flush=async()=>{for(let i=0;i<12;i++)await nextTick();};
 async function click(label:string){const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));expect(button).toBeDefined();button!.click();await flush();}
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.clearAllMocks();});
 it('从修行页贯通周天后回到古道现场，不打开默认目的地地图',async()=>{
- const s=JSON.parse(readFileSync('docs/pact-continuation-20261113/normal-save-month978.json','utf8')) as State;
+ const s=migrateSave(JSON.parse(readFileSync('docs/pact-continuation-20261113/normal-save-month978.json','utf8')));
  s.foundationJourney.cultivation=500;
  vi.mocked(load).mockResolvedValue({state:s,recovered:false});vi.mocked(save).mockResolvedValue();
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();

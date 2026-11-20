@@ -54,10 +54,11 @@ export function nascentInteractions(s: State) {
       ["mind", "守神调息"],
       ["break", "破开禁纹"],
     ] as const) {
-      const p = nascentTrialPreview(s, move)!;
+      const { powerCost, recover } = nascentTrialPreview(s, move)!;
+      const cost = recover ? `运转需丹元 ${powerCost}，回元 ${recover}` : `耗丹元 ${powerCost}`;
       add(
         "trial",
-        `${label} · 耗丹元${p.powerCost} 回丹元${p.recover} / 身损${p.bodyLoss} 神损${p.mindLoss} / 破印${p.seals}`,
+        `${label} · ${cost}${n.trial.power < powerCost ? "，丹元不足，强行催动将受反震" : ""}`,
         { kind: "trialMove", move },
       );
     }

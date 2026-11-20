@@ -27,6 +27,7 @@ const props = withDefaults(
     goal?: string;
     body?: string;
     stageKey: string;
+    eyebrow?: string;
     hotspots: SceneHotspot[];
     active?: string;
     battle?: boolean;
@@ -37,6 +38,7 @@ const props = withDefaults(
   }>(),
   {
     active: "",
+    eyebrow: "青玄界 · 此间行旅",
     battle: false,
     goal: "",
     body: "",
@@ -195,7 +197,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="narrative-overview">
       <header class="narrative-heading">
-        <small>青玄界 · 此间行旅</small>
+        <small>{{eyebrow}}</small>
         <h2>{{ title }}</h2>
         <button
           :disabled="battle"

@@ -152,6 +152,22 @@ describe("金丹圆满和凝婴真实领域命令", () => {
     s = complete(s);
     expect(s.conclave.stage).toBe(3);
   });
+  it("循珠声引出连纹、错过后追余光和空手等纹都能开门", () => {
+    const base = fixture();
+    const play = (s: State, moves: ("body" | "mind" | "break")[]) => {
+      let next = act(s, { kind: "trial" });
+      for (const move of moves) next = act(next, { kind: "trialMove", move });
+      return next;
+    };
+    const fast = play(base, ["body", "mind", "break", "break"]);
+    expect(fast.nascentSoul.last).toContain("第4轮，六印尽开");
+    const recovered = play(base, ["body", "mind", "body", "break", "mind", "break"]);
+    expect(recovered.nascentSoul.last).toContain("1枚禁印应声裂开");
+    expect(recovered.nascentSoul.last).toContain("第6轮，六印尽开");
+    const bare = dispatch(base, { type: "treasure", action: { kind: "withdraw", item: "spiritPearl" }, id: "unseat-pearl" });
+    expect(bare.treasures.artifacts).not.toContain("spiritPearl");
+    expect(play(bare, ["body", "mind", "break", "body", "mind", "break"]).nascentSoul.trialWon).toBe(true);
+  });
   it("另一护体偏重方案也能通关，预览是纯查询", () => {
     let s = act(fixture(), { kind: "trial" });
     const before = structuredClone(s);

@@ -18,6 +18,7 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
       </div>
     </dl>
     <p v-else>此番已结算，当前数值未有变化。</p>
+    <slot />
     <footer>{{running ? '随本轮已完成的行动累计，可随时暂停' : '结果已保存，可继续行动或查看其他场景'}}</footer>
   </section>
 </template>

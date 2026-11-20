@@ -1,3 +1,4 @@
+import { nascentRetreatAvailable } from "./nascent-journey/growth";
 import { earlyRetreatSchedule, type EarlyRetreatState } from "./early-retreat-schedule";
 import { limitBySchedule } from "./timeline";
 import { seaSchedule } from "./outer-sea/calendar";
@@ -12,10 +13,10 @@ export type RetreatPace = "short" | "regular" | "long";
 export function retreatDurations(
   s: Cultivator,
 ): { pace: RetreatPace; label: string; months: number }[] {
-  if (s.realm < 0 || s.realm > 2) return [];
+  if (s.realm < 0 || s.realm > 3 || (s.realm === 3 && !nascentRetreatAvailable(s))) return [];
   const early = cultivationStageIndex(s) === 0;
   const months =
-    s.realm === 2
+    s.realm >= 2
       ? [12, 60, 120]
       : s.realm === 0
         ? early

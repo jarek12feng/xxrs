@@ -1,0 +1,38 @@
+存档	分路	行动顺序	结束月份	裂界分	护婴分	定标分	留存养神丹	伤势	结局
+lamp	clean	startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4755	83.25	84.25	73	0	0	ascend
+lamp	tied	proveReturnLine → startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4756	78.25	84.25	78	0	0	ascend
+lamp	rush	startKnock → splitRush → abandonTrace → guardPress → anchorReverse → landBeyond → sendRoot → receiveSkyReply	4755	63.25	84.25	78	0	0	ascend
+lamp	spent	startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → spillNursery → landBeyond → sendRoot → receiveSkyReply	4755	83.25	78	78	0	0	ascend
+lamp	wounded	startKnock → splitSeam → guardPress → abandonTrace → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4755	83.25	59.25	73	0	1	ascend
+lamp	withdraw	proveReturnLine → startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	4756	78.25	78	68	0	1	teach
+lamp	linear-v83	startKnock → splitRush → recoverTrace → guardRecall → abandonTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	4755	73.25	59.25	63	0	2	teach
+lamp	linear-tied	proveReturnLine → startKnock → splitRush → recoverTrace → guardRecall → recoverTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	4756	73.25	78	68	0	1	teach
+beacon	clean	startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendStar → receiveSkyReply	4774	83.25	84.25	78	0	0	ascend
+beacon	tied	proveReturnLine → startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendStar → receiveSkyReply	4775	78.25	84.25	78	0	0	ascend
+beacon	rush	startKnock → splitRush → abandonTrace → guardPress → anchorReverse → landBeyond → sendStar → receiveSkyReply	4774	63.25	84.25	88	0	0	ascend
+beacon	spent	startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → pinSurveyMap → landBeyond → sendStar → receiveSkyReply	4774	83.25	78	83	0	0	ascend
+beacon	wounded	startKnock → splitSeam → guardPress → abandonTrace → anchorGlare → recoverTrace → landBeyond → sendStar → receiveSkyReply	4774	83.25	59.25	78	0	1	ascend
+beacon	withdraw	proveReturnLine → startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	4775	78.25	78	68	0	1	teach
+beacon	linear-v83	startKnock → splitRush → recoverTrace → guardRecall → abandonTrace → anchorWait → abandonTrace → teachArchive → seeTeaching	4774	73.25	59.25	68	0	2	teach
+beacon	linear-tied	proveReturnLine → startKnock → splitRush → recoverTrace → guardRecall → recoverTrace → anchorWait → abandonTrace → teachArchive → seeTeaching	4775	73.25	78	68	0	1	teach
+bottle	clean	startKnock → splitBrace → guardPress → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	5174	96.25	96.25	85	0	0	ascend
+bottle	tied	proveReturnLine → startKnock → splitBrace → guardPress → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	5175	91.25	96.25	90	0	0	ascend
+bottle	rush	startKnock → splitRush → abandonTrace → guardPress → anchorReverse → landBeyond → sendRoot → receiveSkyReply	5174	76.25	96.25	90	0	0	ascend
+bottle	spent	startKnock → splitBrace → guardRecall → recoverTrace → anchorGlare → drawSkyWater → landBeyond → sendRoot → receiveSkyReply	5174	96.25	90	90	0	0	ascend
+bottle	wounded	startKnock → splitBrace → guardRecall → abandonTrace → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	5174	96.25	71.25	85	0	1	ascend
+bottle	withdraw	proveReturnLine → startKnock → splitBrace → guardRecall → recoverTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	5175	91.25	90	80	0	1	teach
+bottle	linear-v83	startKnock → splitRush → recoverTrace → guardRecall → abandonTrace → anchorReverse → landBeyond → sendRoot → receiveSkyReply	5174	91.25	71.25	90	0	1	ascend
+bottle	linear-tied	proveReturnLine → startKnock → splitRush → recoverTrace → guardRecall → recoverTrace → anchorReverse → landBeyond → sendRoot → receiveSkyReply	5175	91.25	90	100	0	0	ascend
+blade	clean	startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendBlade → receiveSkyReply	5175	96.25	96.25	85	0	0	ascend
+blade	tied	proveReturnLine → startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendBlade → receiveSkyReply	5176	91.25	96.25	90	0	0	ascend
+blade	rush	startKnock → splitRush → guardPress → anchorWait → landBeyond → sendBlade → receiveSkyReply	5175	91.25	96.25	90	0	0	ascend
+blade	spent	startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → spliceSkyRope → landBeyond → sendBlade → receiveSkyReply	5175	96.25	90	90	0	0	ascend
+blade	wounded	startKnock → splitSeam → guardPress → abandonTrace → anchorGlare → recoverTrace → landBeyond → sendBlade → receiveSkyReply	5175	96.25	71.25	85	0	1	ascend
+blade	withdraw	proveReturnLine → startKnock → splitSeam → guardPress → recoverTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	5176	91.25	90	80	0	1	teach
+blade	linear-v83	startKnock → splitRush → guardRecall → abandonTrace → anchorReverse → abandonTrace → teachArchive → seeTeaching	5175	91.25	71.25	75	0	2	teach
+blade	linear-tied	proveReturnLine → startKnock → splitRush → guardRecall → recoverTrace → anchorReverse → abandonTrace → teachArchive → seeTeaching	5176	91.25	90	80	0	1	teach
+lamp	drug-held	startKnock → splitSeam → guardRecall → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4763	83.25	84.25	73	1	0	ascend
+lamp	drug-prepared	startKnock → splitSeam → guardDraught → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4763	83.25	84.25	73	0	0	ascend
+lamp	drug-rescue	startKnock → splitSeam → guardPress → guardDraught → anchorGlare → recoverTrace → landBeyond → sendRoot → receiveSkyReply	4763	83.25	84.25	73	0	0	ascend
+lamp	drug-nomark	startKnock → splitRush → recoverTrace → guardRecall → guardDraught → anchorGlare → spillNursery → landBeyond → sendRoot → receiveSkyReply	4763	73.25	84.25	78	0	0	ascend
+lamp	nomark-wound	startKnock → splitRush → recoverTrace → guardRecall → abandonTrace → anchorGlare → abandonTrace → teachArchive → seeTeaching	4755	73.25	59.25	63	0	2	teach

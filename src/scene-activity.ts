@@ -1,9 +1,10 @@
+import { nascentJourneyBusy } from "./nascent-journey/state";
 import { nascentActive } from "./nascent-soul/rules";
 import { qiNarrativeActive, qiNarrativeBattle } from "./qi-journey/narrative";
 import { pactActivity } from "./secret-pact/state";
 import type { State } from "./core";
 export type EncounterOwner =
-  "lizhao" | "nascent" | "qi" | "road" | "foundation" | "contest" | "golden" | "sea" | "conclave";
+  "nascentJourney" | "lizhao" | "nascent" | "qi" | "road" | "foundation" | "contest" | "golden" | "sea" | "conclave";
 /** Read-only ownership shared by navigation and feedback. Not command authorization. */
 export function combatOwner(s: State): EncounterOwner | "arena" | null {
   if (s.itemGrowth?.golden?.duel) return s.lizhao.location === "harbor" ? "lizhao" : "sea";
@@ -24,6 +25,7 @@ export function combatOwner(s: State): EncounterOwner | "arena" | null {
   return null;
 }
 export function sceneOwner(s: State): EncounterOwner | null {
+  if(nascentJourneyBusy(s))return "nascentJourney";
   if(s.qiJourney.cultivation?.work)return "qi";
   if(s.treasures.auction?.entered && !s.treasures.auction.closed)return s.treasures.auction.venue === "golden" ? "sea" : s.treasures.auction.venue === "market" ? "road" : "foundation";
   if (s.itemGrowth?.golden?.duel) return s.lizhao.location === "harbor" ? "lizhao" : "sea";
@@ -47,10 +49,11 @@ export function sceneOwner(s: State): EncounterOwner | null {
   return null;
 }
 /** Places where a monthly activity must wait for an explicit player response. */
-export function activityInterruption(s: State, options: { allowWhileMoored?: boolean } = {}): string {
+export function activityInterruption(s: State, options: { allowWhileMoored?: boolean; allowNascentJourney?: boolean } = {}): string {
   if (s.status !== "alive") return "此生已结束，可读取进度或回看履历";
   if (s.qiJourney.cultivation.work) return "先完成眼前行功、炼丹或师门事务，也可就眼前之事收手";
   if (s.pending || s.social.scene) return "先回应眼前的事件，再继续修行";
+  if (!options.allowNascentJourney && nascentJourneyBusy(s)) return "先在元婴行旅现场收念返航，再安顿修行";
   if (combatOwner(s)) return "当前交锋尚未结束，请先了结此番交锋，或循现场退路撤离";
   if (s.wayfaring.trip || (s.wayfaring.passage && !options.allowWhileMoored))
     return "行程尚未结束，请继续行程，或循现场退路折返";

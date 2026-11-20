@@ -1,3 +1,5 @@
+import { tendFurnace } from "./pill-furnace";
+import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
 import { dutyIncome } from "../preparation-rates";
 import { dutySituations, isDuty } from "./duties";
 import type { State } from "../world";
@@ -115,14 +117,17 @@ export function cultivationQuote(s: State, a: CultivationAction) {
     const allowed: Record<Undertaking, string[]> = {
       alchemy: ["heat", "coolFire", "extract", "blend", "condense"],
       circulation: ["circulate", "spread", "ease"],
-      relic: ["circulate", "spread", "ease"],
+      relic: ["circulate", "spread", "ease", "wash"],
       herb: ["brace", "harvest", "wash", "discern"],
       herbs: ["warm", "cool", "bind"],
       watch: ["shelter", "detour", "rope"],
       copy: ["restore", "omit", "annotate"],
     };
     if (!allowed[w.kind].includes(k)) error ||= "此处不能这样做";
-    if (k === "wash" && w.kind === "herb") cost.herbs = 2;
+    if (k === "wash" && (w.kind === "herb" || w.kind === "relic")) {
+      if (w.kind === "relic" && !crossedSeal(w)) error ||= "石匣纹路相合，草汁还渗不进去";
+      cost.herbs = 2;
+    }
     if (k === "discern" && w.kind === "herb" && s.sense < 8)
       error ||= "辨清地下灵流需要神识8；也可布绳护根或用药液缓流";
   }
@@ -203,7 +208,9 @@ export function runCultivation(
   }
   w.turn++;
   let text = "";
-  if (w.kind === "circulation" || w.kind === "relic") {
+  if (crossedSeal(w) && (k === "circulate" || k === "spread" || k === "wash")) {
+    text = loosenCrossedSeal(w, k, s.memories.crossing);
+  } else if (w.kind === "circulation" || w.kind === "relic") {
     if (k === "circulate") {
       w.progress += 2;
       w.pressure += 2;
@@ -253,29 +260,7 @@ export function runCultivation(
       w.pressure++;
     }
   } else if (w.kind === "alchemy") {
-    w.vigor--;
-    if (k === "heat") {
-      w.pressure++;
-      text = "炉火渐旺，丹液的温度随之升高。";
-    } else if (k === "coolFire") {
-      w.pressure = Math.max(0, w.pressure - 1);
-      text = "你收小炉口，缓缓降低丹液温度。";
-    } else {
-      const steps = ["extract", "blend", "condense"],
-        heat = [2, 1, 3];
-      if (k === steps[w.progress] && w.pressure === heat[w.progress]) {
-        w.progress++;
-        text = [
-          "主药精华已经析出。辅药遇旺火会散，需要文火调和。",
-          "药性已经相融，需要旺火收拢成丹。",
-          "丹香凝而不散，你收火封瓶。",
-        ][w.progress - 1]!;
-      } else {
-        w.vigor -= 3;
-        text =
-          "药性与火候不合，丹液翻涌，炉中余力额外损失3。及时调火仍可挽回。";
-      }
-    }
+    text = tendFurnace(w, k);
   } else if (isDuty(w.kind)) {
     const situation = dutySituations[w.kind][w.pressure]!;
     w.vigor--;

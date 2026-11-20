@@ -5,6 +5,7 @@ import { computed, ref, watch } from "vue";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import { nascentSetbackFeedback } from './setback-feedback';
 import ThunderPreparation from "./ThunderPreparation.vue";
+import FieldLoadout from "../equipment/FieldLoadout.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
@@ -237,6 +238,8 @@ const sceneImage = computed(() =>
       <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
+    <p v-if="selected === 'trial' && !n.trial && !n.trialWon">六轮内须拆尽六印。定神珠能映出回声里的暗印；空手入阵，也能凭石缝的明灭寻机。败退伤势 +2，离照所得保留。</p>
+    <FieldLoadout v-if="selected === 'trial' && !nascentActive(game) && !n.trialWon" :game="game" :busy="busy" @act="emit('act', $event)" />
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
     </p>
@@ -278,7 +281,7 @@ const sceneImage = computed(() =>
     <template #notes>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
       <p v-else-if="game.realm === 3">{{ n.emerged ? '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
-      <p v-else>禁室六轮，丹火、回震、露纹依次更替。护住身神，还须破开六道印。长关之前，可先安顿家书与旧约。</p>
+      <p v-else>定神珠能映出回声里的暗印。空手也能等到火退纹开，六轮内须拆尽六印。长关之前，可先安顿家书与旧约。</p>
       <p v-if="!onWater && n.guests.length">来客：{{ n.guests.join("、") }}</p>
     </template>
   </NarrativeStage>

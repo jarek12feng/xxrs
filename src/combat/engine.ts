@@ -1,3 +1,4 @@
+import { spiritExchange, spiritOrders, type SpiritOrder, type SpiritPool } from "./spirit-order";
 import { tacticalEffects as bonuses } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { combatText } from "./format";
@@ -16,6 +17,7 @@ import type {
 export interface ActionContext {
   units?: { player: number; enemy: number };
   move: Move;
+  spirit?: {pool:SpiritPool;order:SpiritOrder};
   art?: { id: CombatArt; context: ArtContext };
   encounter: CombatEncounter;
   battle: Readonly<BattleState>;
@@ -33,6 +35,7 @@ export interface ActionContext {
 /** Pure calculation. Does not mutate inputs, spend resources or consume RNG. */
 export function previewAction({
   move,
+  spirit,
   art,
   encounter: originalEncounter,
   battle: originalBattle,
@@ -140,6 +143,12 @@ export function previewAction({
     incoming += pressure.incomingExtra;
     if (pressure.gap) note += pressure.description;
   }
+  const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
+  if (channel && spirit) {
+    damage*=channel.counter;
+    incoming*=channel.body;
+    note+=`${spiritOrders[spirit.order]}，神念余${channel.pool.points}。`;
+  }
   incoming =
     d.enemy <= damage && !retaliateOnDefeat
       ? 0
@@ -164,6 +173,7 @@ export function previewAction({
     note += adjustment.note ?? "";
   }
   return {
+    ...(channel ? {spirit:channel.pool}:{}),
     correct,
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),

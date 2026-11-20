@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import type { State } from "../world";
+import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import WalkingActor from "../scene2d/WalkingActor.vue";
+import { heroArt, characterArt } from "../presentation/art";
+import { useSceneApproach } from "../scene2d/use-scene-approach";
+import { nascentJourneyQuote, type NascentJourneyAction, type NascentJourneyMove } from "./rules";
+import { endingTrialView } from "./ending-trials";
+import { legacyView, legacyCopy } from "./ending-legacy";
+import { atSuWater } from "./su-return";
+import { pulseInBody } from "./guard-pulse";
+import { mooringTool } from "./sky-mooring";
+import { endingScene } from "./ending-scene";
+import { afterPage } from "./su-afterword";
+import SuReturnBoat from "./SuReturnBoat.vue";
+import SuChartFigure from "./SuChartFigure.vue";
+import EndingPreview from "./EndingPreview.vue";
+
+const breachArt = {flow:"vial-refined",edge:"sword-refined",vial:"vial",sword:"sword",bare:""} as const;
+const props = defineProps<{game:State;busy:boolean}>();
+const emit = defineEmits<{act:[intent:{type:"nascentJourney";action:NascentJourneyAction}];close:[]}>();
+const j = computed(()=>props.game.nascentJourney);
+const ending = computed(()=>j.value.ending);
+const bodyShakes=computed(()=>{
+  const {snapshot,rounds}=ending.value;
+  return !!(snapshot?.guardPulse && rounds[0] && rounds.length===1 && pulseInBody(snapshot,rounds[0]));
+});
+const trial = computed(()=>endingTrialView(props.game));
+const legacy = computed(()=>legacyView(props.game));
+const preview = computed(()=>!ending.value.snapshot && ending.value.outcome === "none");
+const atHome = computed(()=>j.value.location === "home");
+const scene = computed(()=>endingScene(props.game));
+const selected = ref(preview.value || ending.value.outcome === "stay" ? "ending-focus" : "");
+const confirm = ref<NascentJourneyMove|null>(null);
+const character = computed(()=>heroArt(props.game.social.gender,props.game.realm));
+const actor = useSceneApproach({animated:()=>true,initial:{x:37,y:85}});
+const {position,moving,frame,facing} = actor;
+const locked = computed(()=>ending.value.outcome === "teach" || ending.value.outcome === "ascend" || !!ending.value.snapshot);
+const showHero = computed(()=>!(ending.value.outcome === "ascend" && ending.value.legacy.gift !== "none") &&
+  !(ending.value.outcome === "teach" && ending.value.legacy.recipient !== "none"));
+const suPresent = computed(() => atSuWater(props.game));
+const suScene = computed(() => {
+  if (!suPresent.value) return null;
+  const e = ending.value, l = e.legacy;
+  if (l.suAfter && e.outcome==="teach" && l.pilot!=="returned" && !l.witnessed) return "desk";
+  if (e.outcome === "ascend") {
+    if (l.gift !== "none") return l.pact === "map" ? "letter" : null;
+    if (l.pact === "together") return "crossing";
+  }
+  if (preview.value && atHome.value && l.pilot === "returned" && l.chart) return "desk";
+  return null;
+});
+const stageTitle = computed(()=>preview.value ? atHome.value ? "古渡静室 · 去留案" : "旧界闸 · 门前勘尺" :
+  ending.value.outcome === "none" ? trial.value.title : legacy.value.title);
+const suAtDesk = computed(() => {
+  const l = ending.value.legacy;
+  if (!suPresent.value || !preview.value || !atHome.value || !l.chart || l.pilot !== "returned") return "";
+  if (l.pact === "map") return "苏婉宁收起古渡药驿那一半信签：“你那边若有潮，也量一段寄我。”";
+  if (l.pact === "together") return "苏婉宁把两半图对好，又各自收起：“门外的水，我到了自己量。”";
+  if (l.pact === "later") return "她把后一班的泊期写进图角：“我领完这班船，就照这笔来找你。”";
+  return l.chart.handoff === "ready" ? "苏婉宁把当值簿推到你面前：“我看着学徒自己接过船。往后，人间这道水有人量了。我想量一量门外第一道潮。你愿意各掌一舟么？”" :
+    "苏婉宁把值班木签留在自己手边：“归图印多少本都成，可初掌舟的人还得学着认潮。我想留在古渡，把他们教会。你若过门，照药驿的旧址给我写信。”";
+});
+const description = computed(()=>preview.value ? atHome.value ? "案上留着巡游带回的物件。可在这里看清此刻的底子，留界立传，或再赴天门。" : "门外仍有一步退路。你能在勘尺上预演三关，也能回去更换行装。" :
+  ending.value.outcome === "none" ? trial.value.description : legacy.value.description);
+const hotspots = computed(()=>[{id:"ending-focus",label:ending.value.legacy.suAfter && ending.value.legacy.gift==="none" && !ending.value.legacy.witnessed ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus,x:scene.value.x,y:scene.value.y}]);
+const rows = computed(()=>[...trial.value.moves,...legacy.value.moves.map(kind=>{
+  const [label,detail] = legacyCopy(props.game,kind);return {kind,label,detail};
+})].map(row=>({...row,...nascentJourneyQuote(props.game,row.kind)})));
+const receipt = computed(() => {
+  if (preview.value) return "";
+  const note = j.value.note;
+  const clue = description.value;
+  return clue && note.endsWith(clue) ? note.slice(0, -clue.length).trim() : note;
+});
+const lastRound = computed(()=>ending.value.rounds.at(-1));
+const phaseNames = ["裂界","护婴","定标"];
+const key = computed(()=>[ending.value.outcome,ending.value.rounds.length,ending.value.misstep,ending.value.legacy.suAfter,ending.value.legacy.landed,ending.value.legacy.recipient,ending.value.legacy.gift].join("-"));
+function choose(){
+  selected.value="ending-focus";
+  actor.walkTo({x:Math.min(scene.value.x-13,64),y:85},undefined,scene.value.x);
+}
+function close(){
+  confirm.value=null; selected.value="";
+}
+function perform(kind:NascentJourneyMove){
+  if (props.busy || !rows.value.some(row=>row.kind===kind && !row.error)) return;
+  if ((kind==="startKnock" || kind==="leaveChronicle") && confirm.value!==kind) {confirm.value=kind;return;}
+  actor.skip();close();emit("act",{type:"nascentJourney",action:{kind}});
+}
+watch(key,()=>{close();actor.reset({x:37,y:85});});
+</script>
+<template>
+  <NarrativeStage class="ending-stage" :class="{evaluating:preview, receipted:receipt}" :stage-key="'ending-'+j.location"
+    :eyebrow="ending.outcome === 'ascend' && ending.legacy.landed && ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="description" :hotspots="hotspots"
+    :active="selected" compact-inspector @select="choose" @close="close">
+    <template #world>
+      <div class="ending-field" :class="[scene.pressure,{misstep:ending.misstep}]">
+        <div v-if="scene.pressure==='seam'" class="sky-seam" role="img" aria-label="云层收束时露出一道窄缝"/>
+        <img v-if="scene.pressure==='seam' && ending.snapshot?.breach && breachArt[ending.snapshot.breach.tool]" class="moor-relic breach-relic" :src="'/art/items/'+breachArt[ending.snapshot.breach.tool]+'.webp'" :alt="trial.description">
+        <i v-if="scene.pressure==='seam' && ending.snapshot?.breach?.tied" class="seam-line" role="img" aria-label="副绳从手腕牵回旧岸"/>
+        <img v-if="scene.pressure==='guard'" class="loose-spirit" :class="{settled:bodyShakes}" :src="characterArt(character,'guard')" :alt="trial.description">
+        <i v-if="scene.pressure==='guard' && bodyShakes" class="guard-dust" role="img" aria-label="婴影贴身，靴底石粉向外震出两圈"/>
+        <div v-if="scene.pressure==='star'" class="gate-stars" role="img" aria-label="门前两点反光一明一暗，暗处的归星仍系着旧路"><i/><i/></div>
+        <div v-if="scene.pressure==='star' && ending.snapshot?.tideWindow" class="shore-echo" :class="{late:ending.snapshot.tideWindow===4}" role="img" :aria-label="trial.description">
+          <span>三<i/></span><span>四<i/></span>
+        </div>
+        <div v-if="suPresent && scene.pressure==='star' && ending.legacy.chart && ending.legacy.pact!=='none' && !ending.misstep"
+          class="pilot-signal" :class="{across:ending.legacy.pact==='together', high:j.voyage.bank==='orchard'}"
+          role="img" :aria-label="(ending.legacy.pact==='together'?'门外侧的测舟':'古渡归航台')+'正送来独航时用过的灯讯'"><i/></div>
+        <div v-if="scene.pressure==='star' && ending.snapshot?.projectAnchor" class="anchor-reading" :class="ending.snapshot.projectAnchor" aria-hidden="true">
+          <span v-if="ending.snapshot.projectAnchor==='mirror'">碑阴 <i/> 门背</span>
+          <template v-else><span>近渠<i/></span><span>远渠<i/></span></template>
+        </div>
+        <img v-if="scene.pressure==='star' && ending.snapshot?.projectAnchor" class="moor-relic" :src="ending.snapshot.projectAnchor==='mirror' ? '/art/items/route-map.webp' : '/art/items/ziyun-root.webp'" :alt="ending.snapshot.projectAnchor==='mirror' ? '星盘上倒映着碑阴的错刻' : '根标伸向分岔的水路'">
+        <img v-if="scene.pressure==='star' && ending.snapshot?.tideWindow && mooringTool(game)" class="moor-relic" :src="mooringTool(game)==='sword'?'/art/items/sword-refined.webp':'/art/items/vial-refined.webp'" alt="出战主器映着岸上的钟声">
+        <SuReturnBoat v-if="suPresent && ending.legacy.suAfter && !ending.legacy.witnessed && ending.legacy.gift==='none'" :journey="j"/>
+        <SuChartFigure v-if="suScene" class="su-ending-figure" :class="suScene"
+          :pose="suScene==='letter' ? 'unfold' : 'trace'"
+          :label="suScene==='desk' ? '苏婉宁带着亲航图来商议去留' : suScene==='crossing' ? '苏婉宁独立校准天外归向' : '苏婉宁在归航台展开来信与旧图'"/>
+        <img v-if="scene.prop" class="legacy-object" :style="{left:scene.x+'%',top:(scene.y+6)+'%'}" :src="scene.prop" :alt="scene.focus">
+        <WalkingActor v-if="showHero" :character="character" :label="game.name" class="ending-hero"
+          :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="scene.pressure?'guard':'idle'"/>
+        <img v-if="ending.outcome==='teach' && ending.legacy.recipient!=='none'" class="next-keeper" src="/art/foundation-journey/qu-heir.webp" alt="接下手稿的后学正在翻阅批注">
+        <aside v-if="!selected && (receipt || lastRound && ending.outcome==='none')" class="field-receipt" role="status">
+          <strong v-if="lastRound && ending.outcome==='none'">{{phaseNames[ending.rounds.length-1]}}已定 · 处置 {{lastRound.operation}} · 关分 {{lastRound.score.toFixed(1)}} / 100</strong>
+          {{receipt}}
+        </aside>
+      </div>
+      <button v-if="!locked" class="out-of-ending" @click="emit('close')">{{preview?'再游历一程':'回到人间继续游历'}}</button>
+    </template>
+    <template #notes><p v-for="line in legacy.review" :key="line">{{line}}</p></template>
+    <template v-if="confirm">
+      <p>{{confirm==='startKnock'?'跨过门槛会另存一份「正式叩门前」存档。三关沿用入门时的装配、伤势和准备。失手退回人界后，将亲自传法。':'将此生正式记为留界立传。结卷后仍可回人间自由游历，此生的去留决定就此写定。'}}</p>
+      <button :disabled="busy" :data-journey-action="confirm" data-confirm-ending @click="perform(confirm)">{{confirm==='startKnock'?'封存门前档 · 正式叩门':'落印 · 留界立传'}}</button>
+      <button @click="confirm=null">收手再想想</button>
+    </template>
+    <template v-else>
+      <p v-if="suAtDesk" class="field-tell">{{suAtDesk}}</p>
+      <EndingPreview v-if="preview" :game="game"/>
+      <p v-if="preview && atHome">若决意叩门，从古渡沿旧界闸云路去门前勘尺。</p>
+      <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
+      <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
+      <article v-for="row in rows" :key="row.kind">
+        <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
+        <p v-if="row.detail">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
+      </article>
+      <details v-if="ending.rounds.length"><summary>三关实际读数</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
+      <div v-if="ending.legacy.witnessed"><p v-for="line in legacy.review" :key="line">{{line}}</p></div>
+    </template>
+  </NarrativeStage>
+</template>
+<style scoped src="./ending-stage.css"></style>

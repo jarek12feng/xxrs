@@ -1,3 +1,4 @@
+import { springHarvestRoute } from "./qi-journey/valley-trial";
 import { isCrossingAction } from "./nascent-soul/crossing";
 import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
@@ -43,7 +44,7 @@ export interface ActionReceipt {
   sceneLocal?: boolean;
   marketBoard?: boolean;
   storageWork?: boolean;
-  valleyHarvest?: 'lure' | 'steady' | 'repel';
+  valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
   returnImpression?: string;
@@ -194,6 +195,8 @@ function baseActionReceipt(
   );
   add("神识上限", senseLimit(before.realm,before.spirit), senseLimit(after.realm,after.spirit));
   add("识海创伤", before.spirit.trauma, after.spirit.trauma, true);
+  if (before.realm === 3 && after.realm === 3)
+    add("婴元修为", before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
   add("金丹修行", before.outerSea.cultivation, after.outerSea.cultivation);
   add("道友信任", before.story.trust, after.story.trust);
   add("好感", before.social.affection, after.social.affection);
@@ -381,6 +384,12 @@ function baseActionReceipt(
       : "宝物与拍卖会";
     growthNotes.push(after.treasures.last);
   }
+  const enteringUnity = effective.type === "nascentJourney" && effective.action.kind === "prepareUnity" &&
+    before.nascentJourney.growth.cultivation === 1799 && after.nascentJourney.growth.cultivation === 1800;
+  if (enteringUnity) {
+    title = "归一之法已定";
+    growthNotes.push("元婴后期 · 归一准备。小试读数已收入修行案，静室可继续修炼至2399。");
+  }
   const localPactStory = effective.type === "secretPact" && ["observeScale", "replyHome", "keepHome", "foreignNews", "askBoatman"].includes(effective.action);
   if (effective.type === "secretPact" && !dead) {
     const site = after.foundationJourney.location;
@@ -439,10 +448,10 @@ function baseActionReceipt(
           ? "arena"
           : "world"
         : undefined,
-    sceneLocal: localPactStory,
+    sceneLocal: localPactStory || (effective.type === "nascentJourney" && !dead && !enteringUnity && !advancement.length),
     storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
     spotlight:
-      chapterComplete ||
+      enteringUnity || chapterComplete ||
       completedPreparation ||
       inherited ||
       ranked ||
@@ -512,9 +521,9 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     const result = mergeBattleReceipt(before,after,battle,receipt);
     if (before.qiJourney.valleyTrial && before.qiJourney.preparations[1]?.medicine === 2 &&
         after.qiJourney.preparations[1]?.medicine === 3 && intent.type === 'qiJourney') {
-      const route = intent.action !== 'valley:harvest' ? 'repel' : before.qiJourney.valleyTrial.lured ? 'lure' : 'steady';
+      const route = intent.action !== 'valley:harvest' ? 'repel' : springHarvestRoute(before) ?? 'steady';
       if (before.social.gender !== 'female') result.valleyHarvest = route;
-      const ending = {lure:'青蟒循香游向下游', steady:'你辨清泉涌，稳住脚下', repel:'青蟒退入深潭'}[route];
+      const ending = {press:'你趁蛇首退开取到草根', lure:'青蟒循香游向下游', steady:'你辨清泉涌，稳住脚下', repel:'青蟒退入深潭'}[route];
       const study = after.study - before.study;
       result.notes = result.notes.map(note => note === battle.body
         ? `${ending}，药草已连根收妥。药谷守势 · 气血上限 +6。${study > 0 ? `收势心得 +${study}。` : ''}`
@@ -546,6 +555,9 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.title=after.crafted>before.crafted?'筑基丹 · 开炉成丹':after.qiJourney.cultivation.relic&&!before.qiJourney.cultivation.relic?'遗府封纹 · 破禁成功':after.qiJourney.cultivation.middle&&!before.qiJourney.cultivation.middle?'炼气中期 · 小周天贯通':after.qiJourney.cultivation.roots>before.qiJourney.cultivation.roots?'玉髓芝已收入药匣':after.journey.duties>before.journey.duties?'师门委托 · 验收完成':'收势退回';
     receipt.spotlight=true;receipt.notes=[after.qiJourney.cultivation.last];
     if (receipt.title === '收势退回') receipt.next='本次未领取成果；可以休整后重新尝试。';
+    if (receipt.title === '收势退回' && before.qiJourney.cultivation.work.kind === 'alchemy' && intent.type === 'qiJourney' && intent.action !== 'cultivation:withdraw') {
+      receipt.title='筑基丹 · 这一炉毁了';receipt.tone='warning';receipt.next='丹方仍在。下炉要另备玉髓芝与辅药。';
+    }
     if (receipt.title === '收势退回' && ['herbs','watch','copy'].includes(before.qiJourney.cultivation.work.kind) && intent.type==='qiJourney' && intent.action!=='cultivation:withdraw') {
       receipt.title='师门差事 · 未能交付';receipt.tone='warning';receipt.next='本次没有报酬与贡献；已用年月不退，休整后可以重新领差。';
     }
@@ -608,6 +620,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
     receipt.sceneLocal = true;
   }
+  if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
+  if (receipt && intent.type === 'secretPact' && after.secretPact.trial === 'crossing' && after.secretPact.hazard) receipt.sceneLocal = true;
   if (receipt && intent.type==='foundationJourney' && ['sideInvestigate','sideResolve','revisit'].includes(intent.action.kind)) receipt.sceneLocal=true;
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.

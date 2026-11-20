@@ -47,7 +47,7 @@ export function recognitionView(s: State) {
   if (currentOffice(s) === 2)
     next = "可主持远路、循熟路办差，也可交还行牌，专心闭关。";
   if (s.realm >= 3)
-    next = "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
+    next = s.nascentSoul.ability === "done" ? "古渡测绘队已经安稳上岸；今日旧职与行旅可由自己取舍。" : "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
   const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
   const latestDeed = [...r.deeds].reverse().find(d=>d.affiliation===s.journey.branch);
   const handedBack = !currentOffice(s) && r.deferred && r.appointments.some(a => a.affiliation === s.journey.branch);
@@ -91,6 +91,15 @@ export function recognitionView(s: State) {
   };
 }
 export function advancementPromise(s: State) {
+  if (s.realm === 3 && s.nascentSoul.ability === 'done') {
+    const cultivation = s.nascentJourney.growth.cultivation;
+    if (cultivation === 2400) return s.nascentJourney.ending.outcome === "stay" ? "留界的行卷已落款，仍可重访两岸。" : s.nascentJourney.pilgrimage.monument ? "人界工程已立碑。古渡静室可查验三关强弱，旧闸可正式叩门。" : "元婴圆满。工程现场可立碑，旧地还能亲自回去走走。";
+    if (cultivation >= 1800) return "元婴后期，已进入归一准备。静室中能依小试读数再修，并核对叩门底子。";
+    if (cultivation >= 1200) return s.nascentJourney.works.complete ? "工程小试已有实测。婴元积至1799，可在静室定下归一之法。" :
+      s.nascentJourney.gate.solved ? "已查清活地脉承压，可选一项工程做小试。" : "后期已能定域。试航空舟已回，可循古渡云路去旧闸，亲看开门时两岸的变化。";
+    if (cultivation >= 600) return "元婴中期可分念守两处。在两岸试航中合用两份所得，接回空船，再于静室叩后期关。";
+    return "在天炉、药谷或碑林带回一份亲证，修到瓶颈时可合念入中期，让本体与神念各守一处。";
+  }
   if (s.realm >= 3) return "元婴初成：安顿出关、与故人相见，再以新成的神通亲自探路。";
   if(s.realm === 2) return s.conclave.stage===0?"金丹中期：凝炼丹元后可与诸宗修士斗法，争取凝婴秘境资格。":s.conclave.stage===1?"金丹后期：以护神宝物与新法融汇丹元，继续筹备凝婴。":s.conclave.stage === 2 ? "金丹圆满：亲历离照洞天，完成圆满试炼，明辨自身承诺。" : "凝婴：备齐化婴丹、灵地与护法安排，再行三段叩关。";
   if (!s.realm)
@@ -117,7 +126,13 @@ export function advancementChanges(before: State, after: State) {
     return [];
   return [
     `${realmStageLabel(before)} → ${realmStageLabel(after)}`,
-    after.realm >= 3
+    after.realm === 3 && before.realm === 3
+      ? (after.nascentJourney.growth.cultivation === 2400
+        ? "最后一念已归身。可以亲手立碑，再去看两岸的人怎样接手。"
+        : after.nascentJourney.growth.cultivation >= 1200
+        ? "如今能定住一小片空间。回试航接舟岸定住水阶，可护渡工踏过回潮。"
+        : "本体与神念可以分处两点。回青嶂关，可同时分开风雪、护住药车。")
+      : after.realm >= 3
       ? "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
       : after.realm === 2
       ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" : (after.conclave.stage === 1 ? "丹元凝炼已成，可赴诸宗会争取归潮入境资格。" : after.conclave.stage === 3 ? "圆满试炼已过，接下来备丹、择地，并安顿未尽的承诺。" : "护神宝物与凝婴法门已融入修行，继续金丹后期道途。"))

@@ -1,0 +1,146 @@
+照水 · Chrome 新建角色。按动作前的游戏月列出连续行程。
+0  qiJourney  entry:unload
+0  qiJourney  entry:steady
+0  qiJourney  origin:world
+0  adventure  inspect
+0  adventure  depart
+0  adventure  medicine
+0  adventure  prepare
+0  adventure  depart
+0  adventure  trail
+0  adventure  challenge
+0  adventure  return
+0  qiJourney  entry:seek
+0  qiJourney  entry:careful
+0  qiJourney  entry:defer
+0  qiJourney  entry:contract
+0  learning  spring
+0  advance  cultivate 12
+3  choose  promise
+3  advance  cultivate 12
+12  choose  listen
+12  advance  cultivate 12
+24  choose  herbs
+24  advance  cultivate 12
+36  advance  cultivate 12
+48  advance  cultivate 12
+60  advance  study 2
+62  equip  spring
+62  trainTechnique  spring
+62  qiJourney  cultivation:begin
+68  qiJourney  cultivation:circulate
+68  qiJourney  cultivation:circulate
+68  qiJourney  cultivation:ease
+68  qiJourney  cultivation:circulate
+68  advance  cultivate 12
+80  advance  cultivate 12
+92  supplies
+92  advance  cultivate 12
+104  advance  cultivate 12
+108  advance  work 12
+120  choose  go
+120  choose  decipher
+120  qiJourney  cultivation:relic
+120  qiJourney  cultivation:circulate
+120  qiJourney  cultivation:spread
+120  qiJourney  cultivation:circulate
+120  choose  gift
+123  advance  meditate 3
+126  advance  meditate 3
+129  supplies
+129  supplies
+129  forge  vial
+130  supplies
+130  equipRelic  vial
+130  prepare  retreat
+136  prepare  retreat
+142  advance  work 6
+148  prepare  retreat
+154  qiJourney  prep:wander:prepare
+155  qiJourney  prep:wander:careful
+156  qiJourney  prep:wander:trial
+157  qiJourney  discern
+157  qiJourney  guard
+157  qiJourney  strike
+157  supplies
+157  qiJourney  enter:medicine
+158  qiJourney  guard
+158  qiJourney  strike
+158  qiJourney  discern
+158  qiJourney  strike
+158  qiJourney  herbs
+158  qiJourney  discern
+158  qiJourney  guard
+158  qiJourney  strike
+158  qiJourney  guard
+158  qiJourney  strike
+158  qiJourney  refine
+159  advance  cultivate 12
+171  advance  work 6
+177  supplies
+177  supplies
+177  supplies
+177  advance  work 6
+183  learn  guard
+183  trainTechnique  guard
+183  advance  work 6
+189  supplies
+189  equip  guard
+189  qiJourney  prep:wander:prepare
+190  qiJourney  prep:wander:careful
+191  qiJourney  prep:wander:trial
+192  qiJourney  discern
+192  qiJourney  guard
+192  qiJourney  discern
+192  qiJourney  strike
+192  qiJourney  cave:depart
+193  qiJourney  cave:together
+193  qiJourney  cave:prepare:array
+193  qiJourney  cave:mark
+193  qiJourney  cave:challenge
+193  qiJourney  narrative:discern
+193  qiJourney  narrative:guard
+193  qiJourney  narrative:strike
+193  qiJourney  narrative:discern
+193  qiJourney  cave:process:separate
+193  qiJourney  cave:apply
+194  qiJourney  cave:notes:share
+194  qiJourney  cave:return
+194  supplies
+194  qiJourney  enter:medicine
+195  qiJourney  discern
+195  qiJourney  strike
+195  qiJourney  guard
+195  qiJourney  strike
+195  qiJourney  herbs
+195  qiJourney  guard
+195  qiJourney  discern
+195  qiJourney  strike
+195  qiJourney  guard
+195  qiJourney  guard
+195  qiJourney  strike
+195  qiJourney  refine
+196  qiJourney  cultivation:herb
+202  qiJourney  cultivation:brace
+202  qiJourney  cultivation:harvest
+202  qiJourney  cultivation:brace
+202  qiJourney  cultivation:harvest
+202  qiJourney  cultivation:brace
+202  qiJourney  cultivation:harvest
+202  advance  work 6
+208  supplies
+208  prepare  refine
+214  qiJourney  cultivation:heat
+214  qiJourney  cultivation:extract
+214  qiJourney  cultivation:coolFire
+214  qiJourney  cultivation:blend
+214  qiJourney  cultivation:heat
+214  qiJourney  cultivation:heat
+214  qiJourney  cultivation:condense
+214  advance  cultivate 12
+226  advance  cultivate 12
+238  advance  cultivate 12
+250  advance  cultivate 12
+262  advance  cultivate 12
+266  开始三段行功 → 以神识引导灵流 → 以根基与护持稳脉 → 循熟练功法凝聚 → 服丹
+267  刷新继续游戏，境界筑基。双星照渡：你与陆迟都已筑基，今后可并肩而行。那句青石之约，终于有了回音。

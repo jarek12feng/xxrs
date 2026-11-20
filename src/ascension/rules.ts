@@ -1,8 +1,9 @@
+import { foundationPulse } from "./foundation-pulse";
 import type { State, Command } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenChance, breakthroughDetails } from '../progression/breakthrough';
 import { goldenQuote } from '../golden-core/rules';
-export type AscensionAction = 'start' | 'method' | 'medicine' | 'press' | 'withdraw' | 'commit';
+export type AscensionAction = 'start' | 'split' | 'method' | 'medicine' | 'press' | 'withdraw' | 'commit';
 export const phaseNames = ['引气归流', '稳住经脉', '凝聚道基'] as const;
 export const phaseName = (realm:number, step:number) => realm === 1 && step === 2 ? '凝聚金丹' : phaseNames[step];
 export function ascensionOptions(s: State) {
@@ -16,8 +17,9 @@ export function ascensionOptions(s: State) {
   const strain = s.ascension?.strain ?? 0;
   const forced = {...s, ascension: {realm: (golden ? 1 : 0) as 0 | 1, step: 3, strain: strain + 2, history: []}};
   const forcedChance = golden ? goldenChance(forced) : breakthroughDetails(forced, true).chance;
+  const pulse = foundationPulse(s);
   return [
-    {id:'method' as const,label:step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，不新增紊乱。`,error:ready?'':`尚需${need}`,herbs:0,strain:0},
+    ...(pulse?.options ?? [{id:'method' as const,label:step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，不新增紊乱。`,error:ready?'':`尚需${need}`,herbs:0,strain:0}]),
     {id:'medicine' as const,label:'以灵草药气调和',detail:`灵草 ${herbs}；不新增紊乱，已有紊乱减少 1。`,error:s.herbs>=herbs?'':`缺少灵草，需要 ${herbs}`,herbs,strain:-1},
     {id:'press' as const,label:'强行推动灵流',detail:`不耗材料；紊乱 +2。若未调和，最终把握最多降至 ${forcedChance}%。`,error:'',herbs:0,strain:2},
   ];
@@ -57,7 +59,8 @@ export function runAscension(input: State, action: AscensionAction, id: string,
   const s = structuredClone(input), next = s.ascension!;
   s.herbs -= option.herbs;
   next.strain = Math.max(0,next.strain + option.strain);
-  next.history.push(`${phaseName(s.realm,next.step)}：${option.label}，${option.herbs ? `耗灵草 ${option.herbs}，` : ''}紊乱 ${next.strain}。`);
+  const outcome = 'outcome' in option ? option.outcome : option.label + '，';
+  next.history.push(`${phaseName(s.realm,next.step)}：${outcome}${option.herbs ? `耗灵草 ${option.herbs}，` : ''}紊乱 ${next.strain}。`);
   next.step++;
   s.seen = [...s.seen,id].slice(-512); return s;
 }

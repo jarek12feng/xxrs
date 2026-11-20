@@ -1,3 +1,4 @@
+import { halfGateLetters } from "../nascent-journey/field-letters";
 import { tideMessages } from "../tide-survey/messages";
 import { companionMessage, worldEventMessages } from "./events";
 import { personalReplies } from "./personal";
@@ -43,6 +44,22 @@ export function messageSources(s: State): MessageDraft[] {
       reliability,
       expires,
     });
+  if (s.realm === 3 && s.nascentSoul?.ability === "done" && s.nascentJourney) {
+    for (const l of halfGateLetters(s.nascentJourney)) add(l.id, "news", l.sender, l.title, l.body, "story");
+    if (!s.nascentJourney.boat.landed && s.outerSea.location === "home")
+      add("nascent:quay-news", "news", "古渡船工", "旧测杆边的动静",
+        "你亲手护舟时立下的测杆还在。近日杆底缆绳带着盐霜浮起，潮明明在退，天上却有舟影。你若从听松回来，到旧杆旁看一看。", "story");
+    if (s.nascentJourney.boat.landed) {
+      add("nascent:valley-order", "news", "断潮山采药人", "当年的药单少写了一座山",
+        "上次交药，朱笔记的是七峰。今年送药走了两趟，只数出六座。山阴旧渠还湿着，渠头的根尖却干了。你若从古渡向断潮山飞，烦替我看一眼高处的水究竟往哪里走。", "story");
+      add("nascent:stele-bearing", "news", "古渡更夫", "水里比岸上多一行碑影",
+        "换更时江面浮出一行星光，我以为是对岸举灯，熄了手里的灯，那一行还在。顺着旧界闸去，或能从碑脚辨出哪道影子属于这边。", "story");
+      add("nascent:blade-letter", "request", "衡璇院", "请留残刃炉痕",
+        "那艘旧舟的刃上可有铸痕？若你肯验它，只消将刃提起半寸，听一听回声。若不愿动刃，旧船签押上也常留有启航炉印。", "story");
+      add("nascent:lamp-letter", "request", "澄渊宗", "此岸的灯不宜久熄",
+        "那日潮声先到，旧测杆上的灯才灭了半息。若要试刃，请留意彼岸的舟；待灯都亮了，再让船工起篙。若此去只问旧舟上的人，也请替我们看看归者的姓名。", "story");
+    }
+  }
   for (const venue of venueIds) {
     const saved = venueAuction(s, venue);
     // Receipt of a real catalogue establishes this venue's correspondence route.

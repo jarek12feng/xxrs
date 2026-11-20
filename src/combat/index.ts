@@ -39,3 +39,5 @@ export { combatUnit, activeCombatScale, startRealmBattle, battleLimits, rawEnemy
 
 export { combatText } from "./format";
 export { tacticalEffects, arenaSpring } from "./technique-effects";
+
+export { freshSpirit, orderReason, spiritExchange, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool } from "./spirit-order";

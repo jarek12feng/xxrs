@@ -1,0 +1,58 @@
+.completion-field,.waters,.convoy,.star-passage,.sky-route,.rills,.opened-pass {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.completion-field {z-index:2}
+.rills {opacity:0;transition:opacity 1.1s}
+.rills.flow {opacity:.85}
+/* Reflections sit inside the painted sluice, cascade and lower stream. */
+.rills i {position:absolute;inset:0;background:repeating-linear-gradient(177deg,transparent 0 5px,#c7dfda54 6px,transparent 8px);animation:ripple 4s linear infinite;mix-blend-mode:soft-light}
+[data-site="estate"] .rills i:first-child {clip-path:polygon(43% 51%,51% 52%,55% 52.7%,58.7% 52%,60.6% 52.8%,58% 54%,51% 53.1%,42% 52%)}
+[data-site="estate"] .rills i:nth-child(2) {clip-path:polygon(63.1% 62.2%,68.4% 61.5%,66.7% 64.8%,69% 66.3%,71.1% 70%,71.6% 74.9%,64.6% 73.2%,64.8% 70.1%,63.8% 68.2%,66.2% 67.1%,63.4% 65.8%)}
+[data-site="estate"] .rills i:last-child {clip-path:polygon(65% 74.3%,72% 75%,75% 75.4%,79% 76.6%,85% 80.4%,91% 84.4%,99% 87%,100% 91.2%,93% 87.7%,87% 86.7%,83% 83.7%,78% 81.2%,73% 79.1%,69% 78.4%,62% 79.1%,60% 77%)}
+[data-site="orchard"] .rills i:first-child {clip-path:polygon(31% 70.8%,37% 70.6%,39.8% 68.8%,41.1% 69%,40.2% 71.4%,39.8% 73.2%,38% 74.1%,37% 73.6%,38.1% 71.6%,31% 71.7%)}
+[data-site="orchard"] .rills i:nth-child(2) {clip-path:polygon(36% 73.7%,39.5% 73%,43% 74.4%,47% 75.8%,52% 76.6%,56% 77.6%,51% 77.5%,47% 76.9%,42.7% 75.4%,38% 74.7%,35% 74.8%)}
+[data-site="orchard"] .rills i:last-child {display:none}
+@keyframes ripple {to{background-position:0 16px}}
+.village-lamp,.sky-mark {position:absolute;width:.45%;min-width:3px;aspect-ratio:1;border-radius:50%;background:#fff9c9;box-shadow:0 0 5px 2px #ffd271,0 0 12px 4px #bd7f28aa;animation:breathe 3.4s var(--wait) ease-in-out infinite alternate}
+.sluice {position:absolute;left:62.9%;top:55.8%;width:6.5%;height:6.4%;overflow:hidden}
+.sluice i {position:absolute;inset:0;background:repeating-linear-gradient(2deg,#453d2ce0 0 20%,#665a42d9 22% 25%);clip-path:polygon(0 5%,99% 0,98% 94%,2% 100%);box-shadow:inset 2px 0 7px #2b2a23;transition:transform 1.2s}
+.sluice.lift i {transform:translateY(-68%)}
+.farmer,.pear-keeper,.keeper,.wayfarer {position:absolute;object-fit:contain;object-position:bottom;filter:drop-shadow(2px 4px 2px #2228)}
+.farmer {left:73%;bottom:46%;height:16%}.pear-keeper {left:63%;bottom:21%;height:26%}
+.freighter {position:absolute;width:10%;left:30%;top:51%;filter:drop-shadow(0 3px 2px #283b3a99)}
+.freighter img {width:100%;display:block}.freighter i {position:absolute;width:70%;left:86%;bottom:14%;height:26%;border-bottom:2px solid #deecd7aa;border-radius:50%}
+.ship-2 {left:48%;top:47%;width:7%}.ship-3 {left:64%;top:43%;width:4%}
+[data-phase="1"] .freighter,[data-phase="2"] .freighter,[data-phase="3"] .freighter {animation:slow-cross 15s ease-in-out infinite alternate}
+.ship-2 {animation-delay:-5s!important}.ship-3 {animation-delay:-10s!important}.keeper {left:57%;height:21%;bottom:22%}
+.river-staff {position:absolute;left:62%;top:57%;height:13%;width:.65%;background:repeating-linear-gradient(#513a23 0 13%,#e8ca94 15% 19%);box-shadow:1px 1px 1px #342618}
+.sky-route {background:radial-gradient(ellipse at 42% -40%,#42547c4a,transparent 70%)}
+.sky-mark {background:#eafaff;box-shadow:0 0 5px 2px #c9f9ff,0 0 15px 5px #74b8cb7a}
+.sky-mark::after {content:"";position:absolute;left:-125%;top:45%;width:350%;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent)}
+.silver-leaf {position:absolute;left:47%;top:33%;width:1.4%;height:.6%;border-radius:100% 0;background:#f5ffe4;box-shadow:0 0 6px #fff7cd;transform:rotate(-22deg)}
+[data-phase="2"] .silver-leaf,[data-phase="3"] .silver-leaf {animation:sky-cross 8s ease-in-out infinite}
+.anchor-ring {position:absolute;left:56%;top:75%;width:8%;height:3%;border:2px double #dbecbd;border-radius:50%;box-shadow:0 0 12px #c4ebbd;transform:rotate(-6deg)}
+[data-site="gate"] .anchor-ring {left:48%;top:58%;width:4%}
+.wayfarer {left:55%;bottom:19%;height:18%}
+.standing-stone {position:absolute;left:43%;bottom:17%;width:5%;height:17%;display:grid;place-items:center;clip-path:polygon(5% 10%,20% 2%,63% 0,91% 6%,100% 97%,0 100%);background:linear-gradient(104deg,#b1b2a066 0 9%,#707c7355 11%,transparent 23%,#4a574e55 80%,#35423cdd 87%),linear-gradient(#63716b75,#4e5c54ad),url("/art/nascent-journey/star-steles.webp") 63% 66% / 1500% auto;box-shadow:inset 0 -8px 8px #273a30}
+.standing-stone b {writing-mode:vertical-rl;font:600 clamp(9px,1vw,16px)/1.1 serif;letter-spacing:.24em;color:#e6d6a6;text-shadow:1px 1px 1px #3b483d}
+[data-site="trialBank"] .standing-stone {left:40%;bottom:21%}
+.opened-pass i {position:absolute;left:22%;top:52%;width:31%;height:15%;border-radius:50%;background:radial-gradient(ellipse at 45% 65%,#eff5f9a6,transparent 68%);filter:blur(4px);animation:clearing-west 2.4s ease-out both}
+.opened-pass i+i {left:55%;top:49%;animation-name:clearing-east}
+@keyframes clearing-west {from{opacity:1;transform:translateX(18%)}to{opacity:0;transform:translate(-44%,-12%)}}
+@keyframes clearing-east {from{opacity:1;transform:translateX(-18%)}to{opacity:0;transform:translate(44%,-12%)}}
+@media(prefers-reduced-motion:reduce){.opened-pass i{display:none}}
+.failed .sky-mark,.failed .freighter,.failed .village-lamp {animation-play-state:paused;filter:saturate(.45)}
+@keyframes breathe {from{opacity:.52}to{opacity:1}}
+@keyframes slow-cross {to{transform:translate(-65%,14%)}}
+@keyframes sky-cross {0%{left:76%;top:16%;opacity:0}15%,78%{opacity:1}65%{left:49%;top:32%}100%{left:19%;top:38%;opacity:0}}
+@media(prefers-reduced-motion:reduce) {.completion-field * {animation:none!important;transition:none!important}}
+.return-chart,.schedule {position:absolute;left:70%;top:74%;width:3%;height:1.7%;background:linear-gradient(126deg,#b6aa88,#a29672 70%,#82765e);box-shadow:0 2px 2px #383b2f;transform:rotate(-11deg)}
+.return-chart::after {content:"";position:absolute;inset:20% 14%;background:repeating-linear-gradient(173deg,transparent 0 30%,#675e4b9c 35% 41%,transparent 50%)}
+.schedule {top:65%;left:65%;width:auto;height:auto;padding:.34em .6em;transform:rotate(-4deg);background:#56452f;color:#f0e5c7;font:600 clamp(9px,.8vw,13px)/1.5 serif}
+.witnessed .sluice i {transform:translateY(-80%)}.handed[data-site="orchard"] .rills,.witnessed[data-site="estate"] .rills {opacity:1}
+
+[data-site="furnace"] .sky-route {transform-origin:0 0;transform:scaleX(.68)}
+
+.side-skiff {position:absolute;left:62%;top:60%;width:7%;filter:drop-shadow(0 2px 2px #17292199)}
+.seed-freight {position:absolute;left:33%;top:54%;display:flex;width:4%;height:1.5%}
+.seed-freight.aboard {left:22%;top:52%;width:27%;height:9%}
+.seed-freight.ashore {left:73%;top:73%}
+.seed-freight b {flex:1;border-radius:35% 45% 30% 28%;background:linear-gradient(110deg,#b9a277,#786348);border-top:2px solid #544b32;box-shadow:0 1px 2px #26372b}
