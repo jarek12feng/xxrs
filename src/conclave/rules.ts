@@ -216,13 +216,17 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
   return { error, months, stones, herbs };
 }
-export function conclaveArtContext(s: State, useHerbs = true) {
+export function conclaveResponse(s: State): Move | null {
   const d = s.conclave.duel, phase = conclavePhase(s);
   if (!d || !phase) return null;
   // Use the visible phase, including half-health changes, never the old fixed pattern.
-  const tell: Move = d.kind === "vault" && d.index === 1 && phase.mode === "gather" ? "discern"
+  return d.kind === "vault" && d.index === 1 && phase.mode === "gather" ? "discern"
     : ["surge", "palm", "release", "quick"].includes(phase.mode) ? "guard"
     : ["gather", "windup", "recover"].includes(phase.mode) ? "strike" : "discern";
+}
+export function conclaveArtContext(s: State, useHerbs = true) {
+  const d = s.conclave.duel, tell = conclaveResponse(s);
+  if (!d || !tell) return null;
   return gameArtContext(s, {previous:d.effect, opponent:d.kind === "contest" ? "human" : "array", terrain:d.kind === "vault" ? "wet" : "plain", tell}, useHerbs);
 }
 export function conclaveArtTell(s: State) {

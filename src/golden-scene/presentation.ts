@@ -2,7 +2,7 @@ import { battleLimits } from "../combat";
 import { conclaveLessons } from "../conclave/victories";
 import type { State } from "../core";
 import { foundationPower } from "../foundation-journey/combat";
-import { conclaveFoe } from "../conclave/rules";
+import { conclaveFoe, conclaveResponse } from "../conclave/rules";
 import { seaFoe } from "../outer-sea/rules";
 export type GoldenDomain = "sea" | "conclave";
 export const rivalImages = [
@@ -24,6 +24,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
       domain === "sea"
         ? `sea-${s.outerSea.duel!.depth}`
         : `conclave-${s.conclave.duel!.kind}-${s.conclave.duel!.index}`,
+    tell: domain === "sea" ? foe.pattern[d.turn % foe.pattern.length] : conclaveResponse(s) ?? undefined,
     turn: d.turn,
     player: d.hp,
     enemy: d.enemy,

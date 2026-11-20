@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { expectedMove } from "./tactics";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
 import { foundationSetback } from "./setback-feedback";
@@ -125,7 +126,7 @@ const battleSnapshot = computed(() => {
     id: duel.id, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
     enemyMax: duel.maxEnemy ?? challenge.hp, enemyName: challenge.foe,
     enemyImage: flowOpponent.value || challenge.foe.endsWith("阵") ? undefined : challenge.image,
-    effect: duel.effect,
+    effect: duel.effect, tell: expectedMove(props.game),
   };
 });
 const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[

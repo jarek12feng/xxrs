@@ -1,43 +1,88 @@
 <script setup lang="ts">
 import type { ArtifactEffect } from './artifact-effects';
 import type { CombatPhase } from './sequence';
-defineProps<{effect: ArtifactEffect; phase: CombatPhase}>();
+defineProps<{ effect: ArtifactEffect; phase: CombatPhase; reflected?: boolean }>();
 </script>
+
 <template>
-    <div class="artifact-flight" :style="{color: effect.color}" aria-hidden="true">
-      <svg viewBox="0 0 320 220" class="artifact-aura" :style="{transform: phase === 'impact' ? effect.impactAura : 'none', opacity: phase === 'impact' ? 1 : .3}">
-        <ellipse class="air-ring ring-one" cx="160" cy="154" rx="112" ry="24" />
-        <ellipse class="air-ring ring-two" cx="160" cy="154" rx="80" ry="17" />
-        <path class="air-trail" d="M18 170 Q80 100 160 154 T302 128 M25 188 Q90 130 160 172 T296 146" />
-      </svg>
-      <svg v-if="effect.shape === 'seal'" class="flying-relic flying-seal" :style="{transform: effect.flight[phase]}" viewBox="0 0 120 120">
-        <path d="M28 64V42L60 24 92 42V64M38 44Q60 8 82 44M49 35V19H71V35" />
-        <path d="M20 61L60 48 100 61V91L60 108 20 91Z" />
-        <path class="relic-engraving" d="M32 73L60 84 88 73M32 83L60 94 88 83M60 84V104" />
-      </svg>
-      <svg v-else-if="effect.shape === 'sword'" class="flying-relic flying-sword" :style="{transform: effect.flight[phase]}" viewBox="0 0 160 80">
-        <path d="M43 34L135 30 153 40 135 50 43 46Z" />
-        <path d="M38 20L46 20 46 60 38 60Z M12 35H38V45H12Z" />
-        <path class="relic-engraving" d="M55 40H138" />
-      </svg>
-      <svg v-else class="flying-relic flying-pearl" :style="{transform: effect.flight[phase]}" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="27" />
-        <circle class="relic-engraving" cx="50" cy="50" r="19" />
-        <path class="relic-engraving" d="M35 50Q50 26 65 50Q50 74 35 50" />
-      </svg>
-      <div v-if="effect.ray" class="artifact-ray" :style="{opacity: phase === 'impact' ? 1 : 0}" />
+  <div class="artifact-flight" :data-shape="effect.shape" :class="phase" aria-hidden="true">
+    <svg class="relic-wake" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <g v-if="effect.shape === 'seal'">
+        <g class="pressure">
+          <ellipse cx="97" cy="54" rx="18" ry="3.3" />
+          <path d="M74 54q8-2 9-5m26 1q3 4 11 4" />
+        </g>
+        <path v-if="phase === 'impact'" class="seal-fall" d="M92 10v22m9-25v28" />
+      </g>
+      <g v-else-if="effect.shape === 'sword'">
+        <path v-if="phase === 'strike' || phase === 'impact'" class="blade-wake" pathLength="1" d="M9 52 Q48 25 95 45" />
+        <path v-if="phase === 'return'" class="blade-return" pathLength="1" d="M95 45 Q53 76 9 52" />
+      </g>
+      <g v-else>
+        <ellipse v-if="phase === 'impact' && !reflected" class="pearl-ward" cx="12" cy="47" rx="5" ry="13" />
+        <path v-if="phase === 'strike'" class="incoming" pathLength="1" d="M96 36 Q61 32 12 47" />
+        <g v-if="phase === 'impact'" v-show="reflected" class="reflection">
+          <path class="light-bloom" d="M12 47 Q51 38 96 34 Q56 46 12 47Z" />
+          <path class="reflected" pathLength="1" d="M12 47 Q59 40 96 34" />
+        </g>
+      </g>
+    </svg>
+    <div class="relic-position">
+      <img :src="effect.image" alt="" class="relic" />
     </div>
+  </div>
 </template>
+
 <style scoped>
-/* Phase-driven flight shares the cancellable combat timeline; no independent timer. */
-.artifact-flight {position:absolute;left:27%;top:23%;width:32%;height:38%;color:#b9f0ed;pointer-events:none;}
-.flying-relic {position:absolute;left:0;top:35%;width:90px;height:90px;overflow:visible;fill:#30565d;stroke:#e4d29b;stroke-width:3;filter:drop-shadow(0 0 9px #a6e7e9);transition:transform 240ms ease-out;transform-origin:center;}
-.relic-engraving {fill:none;stroke:#d4ffff;stroke-width:2;}
-.artifact-aura {position:absolute;width:100%;height:100%;overflow:visible;opacity:.3;transition:transform 240ms,opacity 240ms;}
-.air-ring,.air-trail {fill:none;stroke:currentColor;stroke-width:2;}
-.ring-two {stroke-dasharray:14 12;}
-.air-trail {stroke-width:3;opacity:.65;}
-.artifact-ray {position:absolute;left:24%;top:50%;width:95%;height:12%;opacity:0;transform-origin:left; background:linear-gradient(90deg,#d6ffffbb,#8edcdb44,transparent);filter:blur(3px);transition:opacity 180ms;}
-.flying-pearl {fill:#c5ede4;}
-@media (prefers-reduced-motion: reduce) {.flying-relic,.artifact-aura,.artifact-ray {transition:none;}}
+.artifact-flight {
+  position:absolute; left:32%; right:32%; top:25%; bottom:27%;
+  pointer-events:none;
+}
+@supports (left: anchor(--caster center)) {
+  .artifact-flight {
+    left:anchor(--caster center,32%); right:anchor(--foe center,32%);
+    top:anchor(--caster top,25%); bottom:anchor(--foe bottom,27%);
+  }
+}
+.relic-wake {position:absolute;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;}
+.relic-wake path,.relic-wake ellipse {vector-effect:non-scaling-stroke;}
+.relic-position {position:absolute;left:9%;top:52%;width:clamp(38px,18%,96px);aspect-ratio:1;translate:-50% -50%;}
+.relic {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 3px 2px #192319aa);}
+[data-shape="seal"] .relic-position {width:clamp(38px,15%,85px);transition:left 210ms ease-out,top 170ms ease-in,scale 170ms;}
+[data-shape="seal"].approach .relic-position {top:30%;animation:lift 180ms ease-out;}
+[data-shape="seal"].strike .relic-position {left:97%;top:8%;scale:1.35;}
+[data-shape="seal"].impact .relic-position {left:97%;top:34%;scale:1.45;transition-duration:105ms;}
+[data-shape="seal"].return .relic-position {scale:.55;opacity:0;transition:opacity 190ms,scale 190ms;}
+.pressure {opacity:0;stroke:#ead39c;stroke-width:2;transform-origin:97% 54%;}
+.strike .pressure {opacity:.58;scale:.65;}
+.impact .pressure {animation:pressure-wave 300ms ease-out both;}
+.seal-fall {stroke:#fbdf9a;stroke-width:2;animation:fade 240ms ease-out both;}
+[data-shape="sword"] .relic-position {width:clamp(48px,21%,115px);offset-rotate:0deg;left:0;top:0;translate:none;offset-path:shape(from 9% 52%,curve to 95% 45% with 48% 25%);}
+[data-shape="sword"] .relic {rotate:56deg;}
+[data-shape="sword"].strike .relic-position,[data-shape="sword"].impact .relic-position {offset-distance:100%;transition:offset-distance 225ms ease-in;}
+[data-shape="sword"].return .relic-position {offset-path:shape(from 95% 45%,curve to 9% 52% with 53% 76%);animation:fly-back 220ms ease-out both;}
+[data-shape="sword"].return .relic {rotate:224deg;}
+.blade-wake,.blade-return,.incoming,.reflected {stroke-dasharray:1;animation:trace 220ms both;}
+.blade-wake {stroke:#b8f5e5;stroke-width:3;filter:drop-shadow(0 2px 2px #388780);}
+.blade-return {stroke:#82c9b9;stroke-width:2;}
+[data-shape="pearl"] .relic-position {left:12%;top:47%;width:clamp(25px,9%,48px);transition:scale 140ms,opacity 180ms;}
+[data-shape="pearl"].strike .relic-position {scale:.84;}
+[data-shape="pearl"].impact .relic {filter:drop-shadow(0 0 7px #effff3) brightness(1.3);}
+[data-shape="pearl"].return .relic-position {scale:.65;opacity:0;}
+.pearl-ward {stroke:#cee5cf;stroke-width:2;animation:fade 300ms both;}
+.incoming {stroke:#c3b1a4;stroke-width:2;}
+.light-bloom {fill:#ddfce496;stroke:none;}
+.reflected {stroke:#f1ffeb;stroke-width:2.5;animation-duration:120ms;}
+@keyframes lift {from {transform:translateY(50%) scale(.65);}}
+@keyframes pressure-wave {from {opacity:.95;scale:.55;}to {opacity:.15;scale:1.35;}}
+@keyframes fade {to {opacity:0;}}
+@keyframes fly-back {from {offset-distance:0%;}to {offset-distance:100%;}}
+@keyframes trace {from {stroke-dashoffset:1;}to {stroke-dashoffset:0;}}
+@supports not (offset-path:shape(from 9% 52%,curve to 95% 45% with 48% 25%)) {
+  [data-shape="sword"] .relic-position {left:9%;top:52%;translate:-50% -50%;transition:left 220ms,top 220ms;}
+  [data-shape="sword"].strike .relic-position,[data-shape="sword"].impact .relic-position {left:95%;top:45%;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .artifact-flight * {animation:none!important;transition:none!important;}
+}
 </style>

@@ -8,6 +8,8 @@ export interface CombatSnapshot {
   enemyMax?: number;
   enemyName: string;
   enemyImage?: string;
+  /** Response to the incoming move, captured before the turn advances. */
+  tell?: import("../../combat").Move;
   /** Field actions have their own movement but still update the combat baseline. */
   fieldwork?: boolean;
   effect: string;
@@ -16,6 +18,7 @@ export type CombatPhase = "approach" | "strike" | "impact" | "return";
 export interface CombatBeat {
   phase: CombatPhase;
   snapshot: CombatSnapshot;
+  incomingTell?: CombatSnapshot["tell"];
   playerLost: number;
   enemyLost: number;
 }
@@ -32,6 +35,7 @@ export function combatExchange(
     return null;
   return {
     snapshot: { ...after },
+    incomingTell: before.tell,
     playerLost: Math.max(0, before.player - after.player),
     enemyLost: Math.max(0, before.enemy - after.enemy),
   };

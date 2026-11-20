@@ -28,7 +28,10 @@ watch(() => props.snapshot, now => {
 const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);
 const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
 const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot);
-const battlePose = computed(() => artifact.value && ["approach", "strike"].includes(beat.value?.phase ?? "") ? "guard" : pose.value);
+const battlePose = computed(() => {
+  if (!beat.value || !artifact.value) return pose.value;
+  return artifact.value.poses[beat.value.phase];
+});
 watch(
   () => props.snapshot?.enemyImage,
   () => (failed.value = false),
@@ -41,6 +44,7 @@ defineExpose({ stop });
     class="combat-field"
     :data-medium="medium"
     :data-art="art"
+    :data-relic="artifact?.shape"
     :data-phase="beat?.phase || 'ready'"
     :class="{
       'enemy-hit': beat?.phase === 'impact' && beat.enemyLost,
@@ -71,7 +75,7 @@ defineExpose({ stop });
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </aside>
-    <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" />
+    <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite"><i /><span>{{ combatArts[art].name }}</span></div>
     <div v-if="beat" class="combat-skip">
       <button @click="stop">跳过招式演出</button>
@@ -83,6 +87,7 @@ defineExpose({ stop });
   position: absolute;
   inset: 0;
   pointer-events: none;
+  anchor-scope: --caster, --foe;
   --combat-reach: 80px;
 }
 .combat-player,
@@ -99,9 +104,11 @@ defineExpose({ stop });
   transition: transform 180ms ease-out;
 }
 .combat-player {
+  anchor-name: --caster;
   left: 21%;
 }
 .combat-enemy {
+  anchor-name: --foe;
   right: 21%;
 }
 .combat-player :deep(.character-sprite) {
@@ -173,6 +180,20 @@ defineExpose({ stop });
 [data-medium="binding"][data-phase="strike"] .combat-player { transform:none; }
 [data-art="tideCut"] .combat-art i,[data-art="sealAnchor"] .combat-art i,[data-art="pearlReflect"] .combat-art i {visibility:hidden;}
 [data-art="tideCut"] .combat-player,[data-art="sealAnchor"] .combat-player,[data-art="pearlReflect"] .combat-player {transform:none;}
+/* Apply weight to the figures while names and damage stay level. */
+[data-relic] .character-sprite,[data-relic] .combat-enemy img {
+  transform-origin:50% 96%;transition:rotate 130ms,translate 130ms,scale 130ms;
+}
+[data-relic] .combat-enemy {transform:none;}
+[data-relic="seal"][data-phase="strike"] .character-sprite {translate:0 -3%;rotate:-3deg;}
+[data-relic="seal"][data-phase="impact"] .character-sprite {rotate:5deg;}
+[data-relic].player-hit .character-sprite {translate:-2% 0;}
+[data-relic="seal"].enemy-hit .combat-enemy img {scale:1.03 .93;rotate:2deg;}
+[data-relic="sword"][data-phase="strike"] .character-sprite {rotate:6deg;}
+[data-relic="sword"][data-phase="return"] .character-sprite {rotate:-4deg;}
+[data-relic="sword"].enemy-hit .combat-enemy img {translate:6% 0;rotate:4deg;}
+[data-relic="pearl"][data-phase="strike"] .character-sprite {rotate:-4deg;scale:.98;}
+[data-relic="pearl"].enemy-hit .combat-enemy img {filter:drop-shadow(0 0 5px #ccf6df);}
 .combat-skip {
   position: absolute;
   left: 50%;
@@ -188,6 +209,7 @@ defineExpose({ stop });
   background: #112821d9;
 }
 @media (prefers-reduced-motion: reduce) {
+  [data-relic] .character-sprite,[data-relic] .combat-enemy img,
   .combat-player,
   .combat-enemy {
     transition: none;

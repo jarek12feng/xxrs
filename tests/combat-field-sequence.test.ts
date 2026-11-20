@@ -51,6 +51,7 @@ it("only the next saved turn in the same fight produces a hit with actual net lo
   expect(combatExchange(null, next)).toBeNull();
   expect(combatExchange(initial, { ...next, id: "other" })).toBeNull();
   expect(combatExchange(initial, { ...next, turn: 3 })).toBeNull();
+  expect(combatExchange({ ...initial, tell: "discern" }, { ...next, tell: "guard" })?.incomingTell).toBe("discern");
   expect(combatExchange(initial, next)).toMatchObject({
     playerLost: 6,
     enemyLost: 16,
