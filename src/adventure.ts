@@ -187,7 +187,7 @@ export function adventureOptions(
       ];
     case "shrine":
       return [
-        ...(a.ready ? [{action:"confront" as const,label:"亲自抵住阵流 · 逐合救援"}] : []),
+        ...(a.ready ? [{action:"confront" as const,label:"亲自抵阵，给药工开路"}] : []),
         {
           action: "challenge",
           label: a.ready
@@ -236,7 +236,7 @@ export function runAdventure(
     case "confront":
       a.attempts++;
       startRescue(s);
-      a.result="你踏入断门，目标是稳住失控阵流、打开救人的退路。守祠妖修仍在撑门，不是敌人；随时可牵绳撤回。";
+      a.result="你踏进断门。守祠妖修把肩膀又往门下送了一寸，药工攥着红绳，正等你清出一条退路。";
       break;
     case "enter":
       a.step = "ferry";

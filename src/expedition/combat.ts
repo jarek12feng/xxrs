@@ -23,9 +23,8 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   });
 }
 
-export function moveHint(s: State, move: Move) {
-  if (s.expedition.duel) {
-    const p = exchangePreview(s, move)!;
+export function moveHint(s: State, move: Move, p = exchangePreview(s, move)) {
+  if (p) {
     return (
       `伤敌 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 耗草 ${p.herbs} 回 ${p.healing}` : ""}；` +
       (s.expedition.cleared === 2

@@ -18,9 +18,9 @@ export function rescuePreview(s:State,move:Move,art?:CombatArt){
     art:art?{id:art,context:rescueContext(s)!}:undefined});
 }
 export const rescueTell=(s:State)=> !s.adventure.rescue ? '' : [
-  '断门下沉，阵流正面压来；守祠妖修正替药工撑住另一侧。',
+  '门轴吱响，断门裹着阵流当头压下。',
   '两道阵光交错，红绳却只朝左侧震动。',
-  '阵光短暂回落，可以切断阻住退路的残纹。',
+  '阵光一暗，横在门槛上的残纹露了出来。',
 ][s.adventure.rescue.turn%3]!;
 export function startRescue(s:State){s.adventure.rescue={...startBattle(rescuePower.hp,rescueEnemy.hp),effect:'none'};}
 export function rescueTurn(s:State,move:Move,art?:CombatArt){

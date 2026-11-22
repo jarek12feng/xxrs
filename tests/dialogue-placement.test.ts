@@ -137,3 +137,25 @@ it('keeps goal, scene state and choices as separate reading blocks', async () =>
   expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('先备药材');
  } finally {app.unmount();host.remove();}
 });
+
+ it('keeps left-hand dialogue below the measured HUD and chapter navigation',()=>{
+  for(const height of [656,720,1080]) {
+   const safeTop=220;
+   const style=speechBubbleStyle({x:17,y:35},1280,height,{left:800,top:270,right:1260,bottom:height-50},safeTop);
+   const bottom=height-parseFloat(style['--bubble-bottom']);
+   const content=parseFloat(style['--bubble-content-height']);
+   expect(bottom-content-66).toBeGreaterThanOrEqual(safeTop+16);
+   expect(parseFloat(style['--bubble-left'])+460).toBeLessThan(800);
+  }
+ });
+
+
+it('moves a framed scroll to the side when the header leaves too little space above the face', () => {
+  const panel = {left:180, top:500, right:1100, bottom:644};
+  const layout = speechBubbleStyle({x:22,y:44}, 1280, 720, panel, 210, 152);
+  expect(layout['--bubble-side']).toBe('left');
+  expect(parseFloat(layout['--bubble-left'])).toBeGreaterThan(1280 * .22 + 100);
+  const top = parseFloat(layout['--bubble-top']!);
+  expect(top).toBeGreaterThanOrEqual(226);
+  expect(top + 108 + parseFloat(layout['--bubble-content-height'])).toBeLessThanOrEqual(484);
+});

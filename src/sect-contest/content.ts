@@ -4,7 +4,7 @@ export const contestFoes = [
   {
     name: "许砚舟",
     art: "/art/sect-contest/xu-yanzhou-v1.webp",
-    goal: "常替药队守后路，想用这次成绩争取带队远行。",
+    opening: "从前押药，我总走在队尾。下趟想领队，今日先请你试试我的掌力。",
     hp: 108,
     attack: 18,
     pattern: ["guard", "strike", "discern"] as Move[],
@@ -18,7 +18,7 @@ export const contestFoes = [
   {
     name: "温序",
     art: "/art/sect-contest/wen-xu-v1.webp",
-    goal: "钻研持久行功，希望自己的药理也能经得住斗法。",
+    opening: "我换了个回气的法子。独自打坐倒是顺当，就看接你一招会不会乱。",
     hp: 136,
     attack: 20,
     pattern: ["discern", "strike", "guard"] as Move[],
@@ -32,7 +32,7 @@ export const contestFoes = [
   {
     name: "沈砺",
     art: "/art/sect-contest/shen-li-v1.webp",
-    goal: "将去山外访剑，临行前想知道自己的快剑还有什么破绽。",
+    opening: "过几日我就下山访剑。你若瞧见我哪一剑收得慢，只管刺过来。",
     hp: 150,
     attack: 23,
     pattern: ["guard", "discern", "strike"] as Move[],

@@ -116,7 +116,7 @@ const intentText: Record<Stance, string> = {
 </script>
 <template>
   <div class="social-content desktop-scene" :data-mood="mood">
-    <nav v-if="mode === 'arena'" aria-label="试剑榜境界分组">
+    <nav v-if="mode === 'arena' && !duel" aria-label="试剑榜境界分组">
       <button :aria-pressed="boardRealm === 'qi'" @click="boardRealm = 'qi'">
         炼气组</button
       ><button
@@ -144,8 +144,12 @@ const intentText: Record<Stance, string> = {
       炼气、筑基分榜记名；金丹组另设于诸宗会。
     </p>
     <template v-else>
+      <div v-if="mode === 'arena' && duel" class="arena-field" aria-label="擂台上的交锋">
+        <CombatField :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+        <p v-if="!duel.turn" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
+      </div>
       <SceneBackdrop
-        v-if="mode === 'arena' || companionPresent(game)"
+        v-else-if="mode === 'arena' || companionPresent(game)"
         :key="mood"
         :image="backdrop"
         :title="
@@ -160,18 +164,14 @@ const intentText: Record<Stance, string> = {
         "
         :body="
           mode === 'arena'
-            ? duel
-              ? intentText[duelIntent(game)!]
-              : '松声越过擂台，台边有人低声议论上一场的剑势。你可以先观摩，也可以准备好之后，再报上自己的名字。'
+            ? '松声越过擂台，台边有人低声议论上一场的剑势。你可以先观摩，也可以准备好之后，再报上自己的名字。'
             : who?.goal ||
               '暮色沿着山路落下。旅人的故事，往往从一次愿意停下来的相逢开始。'
         "
         :speaker="
           mode === 'relationship'
             ? who?.name
-            : duel
-              ? rivals[duel.opponent].name
-              : undefined
+            : undefined
         "
         :portrait="mode === 'relationship' ? who?.portrait : undefined"
         :speech-turns="mode === 'relationship' ? conversation : undefined"
@@ -194,14 +194,7 @@ const intentText: Record<Stance, string> = {
           {{ who?.name }}记得你们一起走过的路；下一次的远行，也想与你一起商量。
         </p>
         <p
-          v-if="mode === 'arena' && duel?.log.length"
-          class="scene-result"
-          role="status"
-        >
-          {{ duel.log.at(-1) }}
-        </p>
-        <p
-          v-else-if="mode === 'arena' && !duel && game.social.arena.last"
+          v-if="mode === 'arena' && !duel && game.social.arena.last"
           class="scene-result"
           role="status"
         >
@@ -212,7 +205,7 @@ const intentText: Record<Stance, string> = {
         class="scene-controls"
         :aria-label="mode === 'arena' ? '擂台操作区' : '人物互动操作区'"
       >
-        <h3 class="controls-heading">
+        <h3 v-if="mode !== 'arena' || !duel" class="controls-heading">
           {{ mode === "arena" ? "观摩与交锋" : "相识与相处" }}
         </h3>
         <template v-if="mode === 'relationship'">
@@ -391,8 +384,8 @@ const intentText: Record<Stance, string> = {
           </template>
         </template>
         <template v-else>
-          <p class="muted">
-            本届试剑榜上有三位有名有姓的道友，散修也可报名。每场一月、灵石
+          <p v-if="!duel" class="muted">
+            本届试剑榜上有三位道友，散修也可报名。每场一月、灵石
             4，最多交锋六合；第四合起对手承接上一轮招式、伤害
             +2。先将对手气势归零且自身仍站稳才获胜，同归或六合未破均判负。
           </p>
@@ -405,7 +398,7 @@ const intentText: Record<Stance, string> = {
             </p>
             <p v-else>{{ ranking.requirement }}</p>
           </section>
-          <p>
+          <p v-if="!duel">
             胜场 {{ game.social.arena.wins }} / 3 · 败场
             {{ game.social.arena.losses }}
             <strong v-if="game.social.arena.wins === 3"
@@ -420,14 +413,13 @@ const intentText: Record<Stance, string> = {
             aria-live="polite"
           >
             <span class="eyebrow"
-              >交锋中 · 时间暂停 · 灵草 {{ game.herbs }}</span
+              >随身灵草 {{ game.herbs }}</span
             >
             <h3>
               {{ rivals[duel.opponent].name }} ·
               {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
-              {{ duel.turn + 1 }} 合
+              {{ duel.turn + 1 }} 合 / 六合
             </h3>
-            <div class="arena-field"><CombatField :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" /></div>
             <div class="combatants">
               <div>
                 <span
@@ -470,30 +462,9 @@ const intentText: Record<Stance, string> = {
                 </div>
               </div>
             </div>
-            <p>
-              {{ realmPressure(game, rivals[duel.opponent]!).description }}
-              本场独自应战。
-            </p>
-            <p v-if="!duel.turn" class="combat-receipt">
-              已付灵石 4。本场不再扣报名费，不推进月份；招式耗草另行结算。
-            </p>
-            <p
-              v-else
-              :key="duel.turn"
-              class="combat-receipt"
-              :class="{'combat-impact':resolving}"
-              role="status"
-            >
-              {{ duel.log.at(-1) }}
-            </p>
-            <p class="combat-intent">
-              <strong>下一合 · 看清对手</strong
-              >{{ intentText[duelIntent(game)!] }}
-            </p>
-            <p class="combat-phase">
-              {{ resolving ? "招式落定，稳住气息……" : "轮到你 · 选择应对" }}
-            </p>
-            <div v-if="activeArts.length" class="combat-tabs"><button @click="artsOpen=false">基础攻守</button><button @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
+            <p class="combat-intent" aria-live="polite">{{ intentText[duelIntent(game)!] }}</p>
+            <small>{{ duel.turn >= 3 ? "对手已提劲，伤害 +2" : "第四合起，对手伤害 +2" }} · 六合未胜或双方同时倒下，均记负</small>
+            <div v-if="activeArts.length" class="combat-tabs"><button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button><button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
             <div v-if="artsOpen" class="stance-options">
               <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><small v-if="a.preview">伤敌 {{a.preview.damage}}–{{a.preview.damage+2}} · 承伤 {{a.preview.incomingMin}}–{{a.preview.incomingMax}} · 耗草 {{a.preview.herbs}}</small></button>
             </div>
@@ -524,7 +495,8 @@ const intentText: Record<Stance, string> = {
                 </small>
               </button>
             </div>
-            <details v-if="duel.log.length">
+            <p v-if="duel.turn && duel.log.length" :key="duel.turn" class="combat-receipt" :class="{ 'combat-impact': resolving }" role="status">{{ duel.log.at(-1) }}</p>
+            <details v-if="duel.log.length > 1">
               <summary>回看本场交锋</summary>
               <p v-for="(line, index) in duel.log" :key="index">{{ line }}</p>
             </details>
@@ -532,7 +504,7 @@ const intentText: Record<Stance, string> = {
               :disabled="locked || resolving"
               @click="emit('act', { type: 'arenaWithdraw' })"
             >
-              主动认负 · 不新增伤势 / 费用不退
+              主动认负 · 免受伤，报名费不退
             </button>
           </div>
           <template v-else
@@ -597,7 +569,7 @@ const intentText: Record<Stance, string> = {
               >
             </article></template
           >
-          <details class="arena-builds">
+          <details v-if="!duel" class="arena-builds">
             <summary>怎样调整功法与灵器？</summary>
             <p>
               听松剑经：破势伤害 +4；若本合击倒对手，不受反击，否则承伤
@@ -844,4 +816,10 @@ const intentText: Record<Stance, string> = {
 }
 </style>
 
-<style scoped>.arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>
+<style scoped>
+.duel-board .combat-tabs { display: flex; gap: 8px; margin: 8px 0; }
+.duel-board .combat-tabs [aria-pressed="true"] { border-color: #dfc385; }
+.duel-board .combat-numbers > span { display: block; }
+.arena-opening{position:absolute;top:12px;left:5%;right:5%;margin:0;padding:8px 12px;color:#f4e8cb;background:#15271fe6;}
+@media(min-width:901px){.social-content > .arena-field{height:clamp(340px,60vh,620px);position:sticky;top:12px;}}
+.arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>

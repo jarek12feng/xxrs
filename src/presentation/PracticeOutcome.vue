@@ -9,16 +9,16 @@ const changes=computed(()=>props.outcome.changes.filter(c=>c.before!==c.after));
 const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n);
 </script>
 <template>
-  <section class="practice-outcome" aria-label="本次修行结算" aria-live="polite" aria-atomic="true">
-    <header><div><span>{{outcome.automatic ? '本轮累计' : '此番所得'}} · 已过{{retreatSpan(outcome.months)}}</span><h3>{{practiceOutcomeNames[outcome.activity]}} · {{running ? '行功中' : '本次结算'}}</h3></div><button aria-label="收起本次结算" @click="$emit('close')">×</button></header>
+  <section class="practice-outcome" aria-label="修行所得" aria-live="polite" aria-atomic="true">
+    <header><div><span>{{outcome.automatic ? '闭关所得' : '此番所得'}} · 已过{{retreatSpan(outcome.months)}}</span><h3>{{practiceOutcomeNames[outcome.activity]}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
     <dl v-if="changes.length" class="practice-outcome-changes">
       <div v-for="change in changes" :key="change.label" :class="{benefit:change.good}">
         <dt>{{change.label}}</dt>
         <dd><strong>{{change.after>change.before?'+':'−'}}{{amount(change.label,Math.abs(change.after-change.before))}}</strong><small>{{amount(change.label,change.before)}} → {{amount(change.label,change.after)}}</small></dd>
       </div>
     </dl>
-    <p v-else>此番已结算，当前数值未有变化。</p>
-    <footer>{{running ? '随本轮已完成的行动累计，可随时暂停' : '结果已保存，可继续行动或查看其他场景'}}</footer>
+    <p v-else>此番修行，尚无新的进益。</p>
+    <footer>{{running ? '行功未歇，可随时出关' : '静功已毕，且行前路。'}}</footer>
   </section>
 </template>
 <style scoped>

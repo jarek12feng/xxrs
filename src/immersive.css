@@ -1097,9 +1097,23 @@ body:has(.story-scenes[data-chapter="practice"]) .receipt-dock { top:92px; botto
 body:has(.story-scenes[data-chapter="practice"]) .receipt-dock :is(.eyebrow,h2,.receipt-brief,.receipt-time,.receipt-changes) { display:none; }
 body:has(.story-scenes[data-chapter="practice"]) .receipt-dock .receipt-body { padding:10px 14px; }
 
-/* Keep opening follow-up scenes usable when the app side panel is narrow. */
+/* Narrow story navigation scrolls with the scene so it cannot cover
+   the scene heading when the player returns from the dialogue below. */
 @media (max-width: 900px) {
- .story-exploring:not(.scene-first) .narrative-stage { height:calc(100dvh - 170px); min-height:440px; }
+  .story-exploring:not(.scene-first) .journey > nav {
+    position: static;
+    z-index: auto;
+    flex-wrap: wrap;
+    margin: 8px 0 12px;
+  }
+  .large-reading .story-exploring:not(.scene-first) .journey > nav > button {
+    font-size: 16px;
+    white-space: normal;
+  }
+  .story-exploring:not(.scene-first) .narrative-stage {
+    height: calc(100dvh - 170px);
+    min-height: 440px;
+  }
 }
 
 /* Ending actions stay before the potentially long life review. */

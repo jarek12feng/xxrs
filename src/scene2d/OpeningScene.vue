@@ -49,7 +49,7 @@ const locked = computed(
 const selected = ref(arriving.value ? "origin" : props.game.adventure.step === "home" ? "herbs" : "");
 const root = ref<HTMLElement>();
 const interaction = ref<HTMLElement>();
-const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value);
+const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value, 152);
 const responseTarget = ref("");
 const firstMeetingReply = ref(false);
 let askingLuchi = false;
@@ -313,7 +313,7 @@ function act(action: AdventureAction) {
       >
     </aside>
     <aside v-if="!performance && target?.kind === 'person' && target.speech"
-      class="speech-bubble npc-speech" :style="bubbleStyle" aria-label="人物对白">
+      class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
       <SpokenDialogue :key="target.id" :lines="firstMeeting ? firstMeetingLines : (responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech).split('\n')" />
     </aside>

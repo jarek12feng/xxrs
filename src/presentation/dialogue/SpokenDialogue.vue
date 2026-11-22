@@ -16,21 +16,23 @@ const { turn, lines, skipped, complete, more, full, visible, advance, skip } = u
       <span class="spoken-accessible" aria-live="polite" aria-atomic="true">{{ full }}</span>
     </div>
     <div class="spoken-controls">
-      <span>{{ skipped ? '对白已完整显示' : !complete ? '点击文字即显 · 可直接行动' : more ? `点击继续 ${turn + 1}/${lines.length}` : '可直接回应或行动' }}</span>
-      <button type="button" class="spoken-skip" :disabled="skipped" @click.stop="skip">跳过渐显</button>
+      <span>{{ skipped ? '' : !complete ? '点击文字继续' : more ? `点击继续 ${turn + 1}/${lines.length}` : '' }}</span>
+      <button type="button" class="spoken-skip" :disabled="skipped" @click.stop="skip">显示全文</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.spoken-dialogue .speech-content { max-height:min(var(--bubble-content-height, 380px), var(--bubble-dialogue-height, 380px)); }
-.spoken-line { display:grid; width:100%; padding:0; border:0; background:transparent; box-shadow:none; text-align:left; color:inherit; font:inherit; font-size:15px; line-height:1.85; white-space:pre-line; cursor:pointer; }
+.spoken-dialogue { min-width:0; }
+.spoken-dialogue .speech-content { min-width:0; overflow-x:hidden; overflow-y:auto; max-height:min(var(--bubble-content-height, 380px), var(--bubble-dialogue-height, 380px)); }
+.spoken-line { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; width:100%; padding:0; border:0; background:transparent; box-shadow:none; text-align:left; color:inherit; font:inherit; font-size:15px; line-height:1.85; white-space:pre-line; cursor:pointer; }
 .spoken-line:disabled { opacity:1; cursor:default; color:inherit; background:transparent; }
-.spoken-line > span { grid-area:1/1; }
+.spoken-line > span { grid-area:1/1; min-width:0; overflow-wrap:anywhere; }
 .spoken-layout { visibility:hidden; }
 .spoken-line:focus-visible { outline:2px solid #7d3f26; outline-offset:3px; }
-.spoken-controls { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; white-space:nowrap; margin-top:8px; font-size:12px; line-height:1.5; color:#664b2e; overflow-x:auto; }
-.spoken-controls > * { flex-shrink:0; }
+.spoken-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; white-space:normal; margin-top:8px; font-size:12px; line-height:1.5; color:#664b2e; }
+.spoken-controls > span { flex:1 1 140px; }
+.spoken-controls > button { flex:0 0 auto; margin-left:auto; }
 .spoken-controls button { margin:0; padding:3px 6px; min-height:28px; font-size:12px; color:#533a25; border:1px solid #b69b70; background:#fff8e6; border-radius:4px; }
 .spoken-accessible { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .spoken-dark .spoken-controls { color:#d8c99f; }

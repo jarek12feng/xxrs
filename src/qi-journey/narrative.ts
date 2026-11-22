@@ -331,12 +331,12 @@ export function qiNarrativeTell(s: State) {
   return n.location === "cave"
     ? {
         guard: "药气沿旧阵正面涌来，经脉随之震颤。",
-        discern: "阵槽忽明忽暗，辨清哪一道是真流。",
-        strike: "药气回落，正好切断逆流。",
+        discern: "两道阵槽一齐泛亮，草叶只朝其中一道伏倒。",
+        strike: "药气回落，逆流的阵纹露出了缺口。",
       }[move]
     : {
-        guard: "段厉压步劈来，先收势护身。",
-        discern: "他虚晃一招，留意侧面的短刃。",
+        guard: "段厉前脚踏实，刀背一沉，当头劈下。",
+        discern: "正面的刀光一晃，他另一只袖口露出半寸寒芒。",
         strike: "他收刀换气，胸前短暂露出空隙。",
       }[move];
 }
@@ -392,7 +392,7 @@ export function runQiNarrative(
   } else if (a === "ambush:depart") {
     n.location = "branch";
     n.last =
-      "你循药路抵达青嶂支路，见到新折的草茎和截断的撤离绳。段厉已公开索要额外札记；核心药法与晋升材料不在交涉之列。";
+      "你循药路抵达青嶂支路，见到新折的草茎和截断的撤离绳。段厉横刀拦在路中：“我只要那本札记。旁的东西，你自己收好。”";
   } else if (a === "cave:return" || a === "ambush:return") {
     if (n.phase === "challenge") n.phase = "prepared";
     if (n.pursuit === "fighting" || n.pursuit === "defeated")
@@ -508,9 +508,9 @@ export function runQiNarrative(
         "ambush:escort":
           "卢雁回按守退路的约定陪你走正路，药队见证段厉截路。护路执事接管这一段，他不再尾随。她仍不认可你独占札记，也没有替你战斗。",
         "ambush:capture":
-          "你将弃刀的段厉押交护路执事，留下截路证据。他被看押，不再复用为追兵；卢雁回只为亲眼所见作证。",
+          "你将弃刀的段厉押交护路执事，留下截路证据。执事收了他的刀，将人带走，叫你留下截路的地点和时辰。",
         "ambush:release":
-          "段厉签下停止截路的回执，弃刀离去。此番恩怨收束，不会在筑基篇无故变强再来。",
+          "段厉签下停止截路的回执，弃刀离去。你将签押收好，看着他的背影消失在山路尽头。",
       } as Record<string, string>
     )[a]!;
   }

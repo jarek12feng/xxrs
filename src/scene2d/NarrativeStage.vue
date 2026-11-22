@@ -51,7 +51,7 @@ const actorHeight = ref(560);
 const bubbleStyle = useSpeechBubble(root, () => target.value?.speechAnchor ?? (target.value ? {
   x: target.value.foot?.x ?? target.value.x,
   y: target.value.foot ? target.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, target.value.y),
-} : undefined), () => inspector.value);
+} : undefined), () => inspector.value, 74);
 const notes = ref(false);
 const width = ref(0);
 const hidden = ref(false);
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
       <slot name="notes" />
     </section>
     <aside v-if="!notes && !battle && target?.kind === 'person' && (target.speech || target.speechTurns?.length)"
-      class="speech-bubble npc-speech" :style="bubbleStyle" :data-speaker="target.id" aria-label="人物对白">
+      class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="target.id" aria-label="人物对白">
       <strong>{{ target.speaker || target.label }}</strong>
       <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
     </aside>
@@ -695,6 +695,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .narrative-stage.inspecting .narrative-heading > small{display:none}
-.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(56%,540px);height:auto;width:min(760px,56%)}
+.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(66%,580px);height:auto;width:min(720px,50%)}
 @media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:46%}}
 </style>

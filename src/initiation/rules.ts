@@ -67,8 +67,8 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
     case 'entry:force': n.last='你急着把气息压进胸口，反而听不清那一缕灵气。忆起运药遇险时老药师的话：先把呼吸放稳。他只懂养息，往后的修行还得自己求学。放缓气息，可以再试。';break;
     case 'entry:steady': n.arrival='sensed'; n.last='你依照老药师教的节律呼吸，终于辨出风雨间一缕清凉。温蘅说过，这只是引气的开端；学会真正的功法，才有可能跨过凡人的百年。你是自己辞别家人、乘这条船来求道的。这一趟，你想求什么？';break;
     case 'entry:seek': n.admission='seeking'; n.last='温蘅认出你带来的引荐纸：“你来时只会调息，如今肯先看清险处再出手，可以留在山下求学。先说说那日你是怎么救人的，再试给我看。”季衡摆出旧药篓与护路绳阵：一根绳承重，另一根标记退路。阵线有松有紧；先辨清受力，还是一把拉紧？这次只试判断与配合，不借你尚未学过的神功。';break;
-    case 'entry:rush':n.practice='retry';n.last='你一把拉紧两根绳，空药篓随阵线倾斜，退路也被自己绷死。季衡及时卸下阵力：“先看承重落在哪边，别把退路当主绳。”没有损失物资，松开绳结后可以重试。';break;
-    case 'entry:careful':n.practice='passed';n.last='你先辨清药篓的受力，把承重绳绕过石桩，留松另一根归绳，再示意同伴缓缓收力。空篓平稳通过阵线，退路仍在手中。温蘅点头：初学者不必逞强，能看清险处、运用所学并与人配合，才有继续受教的根基。';break;
+    case 'entry:rush':n.practice='retry';n.last='你一把拉紧两根绳，空药篓随阵线倾斜，退路也被自己绷死。季衡及时卸下阵力：“先看承重落在哪边，别把退路当主绳。”没有损失物资。季衡把空篓扶正，将绳头递回你手里。';break;
+    case 'entry:careful':n.practice='passed';n.last='你先辨清药篓的受力，把承重绳绕过石桩，留松另一根归绳，再示意同伴缓缓收力。空篓平稳通过阵线，退路仍在手中。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;
     case 'entry:contract':grantKit(s,'independent');n.last='药工与药队把营救、辨药和试阵的酬劳合为下品灵石二十四枚，另交一只修补过的粗制储物袋。温蘅准你从可外传的基础抄本中选一册，药队日后有差事另行商议；此契不立宗籍，也不强迫你接下所有委托。袋中不能装活物，眼下只够收纳随身物资。你接过契纸，正式开始自筹修行。';break;
     case 'entry:review': n.admission='recommended';n.witness=admissionWitness(s);n.last=`${{rescue:'温蘅核过药工生还与药坪试阵的经过，季衡也见你留下了退路',escort:'季衡核过药车平安抵达的回执',valley:'温蘅听过许照岚带回的护药经过',ruins:'执事核对你勘路破阵的亲历'}[n.witness as 'rescue'|'escort'|'valley'|'ruins']}：“遇险肯先看退路，动手也有分寸。我愿替你引荐。只是入门以后该守什么规矩、担什么差事，你须先听明白。”`;break;
     case 'entry:terms': n.admission='pledged';n.last='执事展开门册：丹堂与剑院同属听松宗，入门可受传授、承接师门差事，须护持药路，不可侵夺凡人药资；贡献来自实际付出，不凭名分白取资源。丹堂重药理，剑院重护送，功法仍可兼学。听松有凝丹传承，更远的道途仍须自己寻访。你可以选择堂口正式行礼，也可以暂缓。';break;

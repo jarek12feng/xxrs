@@ -13,6 +13,7 @@ import { encounters, moves, type Move } from "./content";
 import { expeditionError, type ExpeditionAction } from "./rules";
 import { readiness } from "../combat/game";
 import { preparationAdvice, battleMeters } from "./presentation";
+import { movePurpose } from '../player-guidance';
 import { moveHint } from "./combat";
 import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
@@ -54,7 +55,10 @@ const actions = computed<
 const requestedArt=ref<CombatArt>(), lastArt=ref<CombatArt>();
 watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
 const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',effect:q.value.effect}:null);
-const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>({id,label,preview:moveHint(props.game,id as Move)})),...artOptions(expeditionArts(props.game),id=>exchangePreview(props.game,combatArts[id].move,id))]);
+const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
+  const preview=exchangePreview(props.game,id as Move);
+  return {id,label,detail:movePurpose[id] + (preview?.herbs ? ' · 耗草 ' + preview.herbs : ''),preview:moveHint(props.game,id as Move,preview)};
+}),...artOptions(expeditionArts(props.game),id=>exchangePreview(props.game,combatArts[id].move,id))]);
 function combatMove(id:string){if(props.busy)return;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
 </script>
 <template>
@@ -67,15 +71,14 @@ function combatMove(id:string){if(props.busy)return;const a=selectedArt(expediti
     <template v-if="q.duel">
       <header class="battle-heading">
         <h3>
-          {{ encounter.foe }} · {{ opponentRealmName(encounter) }} · 第
-          {{ q.duel.turn + 1 }} 合
+          {{ encounter.name }} · {{ opponentRealmName(encounter) }}
         </h3>
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
         <CombatField :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-        <p class="escort-report" role="status">{{q.last}}</p>
-        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
+        <p v-if="!q.duel.turn" class="escort-report">{{ encounter.story }}</p>
+        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :last-exchange="q.duel.turn ? q.last : undefined" retreat-label="撤回整备 · 已用补给不退" :tell="encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="emit('act',{type:'expedition',action:'withdraw'})" />
       </div>
     </template>
     <template v-else>

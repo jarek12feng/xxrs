@@ -61,7 +61,7 @@ const points = computed(() =>
               id: "rival",
               kind: "person" as const,
               speaker: "段厉",
-              speech: n.value.pursuit === "defeated" ? "刀已放下。你要问什么，就问。" : "站住。洞里带出来的东西，先让我看一眼。",
+              speech: n.value.pursuit === "defeated" ? "刀已放下。你要问什么，就问。" : "站住。把药床旁那本札记留下，你学了什么方子，我不管。",
               label:
                 n.value.pursuit === "defeated" ? "弃刀的段厉" : "截路的段厉",
               x: 58,
@@ -208,9 +208,10 @@ watch(
         ? '问清山门与药路，再为自己的凝元前路做准备。'
         : qiNarrativeGoal(game)
     "
-    :hotspots="points"
+    :hotspots="n.duel ? [] : points"
     :active="active"
     :battle="!!n.duel"
+    :battle-inspector="false"
     @select="select"
     @close="
       active = '';
@@ -260,7 +261,7 @@ watch(
               : "药性已调匀 · 待试用"
         }}
       </div>
-      <div v-if="n.location === 'branch'" class="rival-marker">
+      <div v-if="!n.duel && n.location === 'branch'" class="rival-marker">
         段厉 · {{ n.pursuit === "defeated" ? "弃刀退让" : "持刀截路"
         }}<small>炼气后期 · 只索额外札记</small>
       </div>
@@ -289,7 +290,7 @@ watch(
     </template>
     <template #notes
       ><p>
-        石涧是废弃育药地，核心所学是处理混杂药性。卢雁回是凭实测线索谋生的炼气散修；她需要额外札记，不会无条件替你闯关。药法与凝元材料分开，缺医术也能凭护体或辨阵通过。
+        石涧的旧药床荒了多年，几股药气还缠在阵槽里。卢雁回打听的是前人留下的试药札记。药气太冲时，可以护住经脉，也可以循阵槽辨清来路。
       </p>
       <p>{{ n.last }}</p></template
     >
@@ -399,6 +400,7 @@ watch(
 .cave-current i:nth-child(3) {
   inset: 30%;
 }
+.in-combat .cave-current { left: 60%; top: 20%; width: 16%; height: 24%; }
 .cave-current.settled {
   opacity: 0.3;
 }

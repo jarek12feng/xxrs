@@ -55,3 +55,21 @@
   line-height: 1.85;
 }
 .speech-bubble .speaker-portrait { display: none; }
+
+.speech-bubble.speech-bubble.speech-bubble[data-tail-side] {
+  top: var(--bubble-top);
+  bottom: auto;
+}
+.speech-bubble[data-tail-side]::after {
+  top: var(--bubble-tail-top);
+  bottom: auto;
+}
+.speech-bubble[data-tail-side="left"]::after {
+  left: -9px;
+  transform: rotate(135deg);
+}
+.speech-bubble[data-tail-side="right"]::after {
+  left: auto;
+  right: -9px;
+  transform: rotate(-45deg);
+}

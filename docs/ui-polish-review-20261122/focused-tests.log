@@ -1,0 +1,12 @@
+
+> cultivation-life@0.15.0 test
+> vitest run --run tests/dialogue-placement.test.ts tests/early-dialogue-rollout.test.ts tests/handoff-scene-ui.test.ts tests/spoken-dialogue.test.ts
+
+
+ RUN  v5.0.5 D:/xxrs
+
+
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+   Start at  20:30:43
+   Duration  13.19s (tests 45%, transform 25%, environment 20%, import 10%)
