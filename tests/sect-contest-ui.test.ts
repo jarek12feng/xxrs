@@ -57,6 +57,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
       }
       await click("松间石台");
       await click("行礼上台");
+      expect(host.querySelector("[data-hotspot]")).toBeNull();
+      expect(host.querySelector(".tell")?.textContent).toContain(contestFoes[i]!.tells[0]);
       expect(host.querySelector(".combat-player")).not.toBeNull();
       expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe(contestFoes[i]!.name);
       expect(host.querySelector(".combat-enemy img")?.getAttribute("src")).toBe(contestFoes[i]!.art);

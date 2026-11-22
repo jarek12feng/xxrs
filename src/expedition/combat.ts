@@ -30,14 +30,13 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   return { ...quote, cargo };
 }
 
-export function moveHint(s: State, move: Move) {
-  if (s.expedition.duel) {
-    const p = exchangePreview(s, move)!;
+export function moveHint(s: State, move: Move, p = exchangePreview(s, move)) {
+  if (p) {
     return (
       `伤敌 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 耗草 ${p.herbs} 回 ${p.healing}` : ""}；` +
       (s.expedition.cleared === 2
         ? move === "guard"
-          ? `蓄势，下合反击 +${effects.array.counter * (s.expedition.duel.combatScale ?? 1)}`
+          ? `蓄势，下合反击 +${effects.array.counter * (s.expedition.duel?.combatScale ?? 1)}`
           : move === "discern"
             ? "探阵，下合增伤减伤"
             : "立即抢攻"

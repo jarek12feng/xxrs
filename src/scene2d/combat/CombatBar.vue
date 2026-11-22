@@ -20,6 +20,8 @@ const props = withDefaults(
     enemyMax: number;
     enemyName: string;
     tell: string;
+    objective?: string;
+    lastExchange?: string;
     help?: string;
     options: CombatOption[];
     busy?: boolean;
@@ -48,22 +50,13 @@ function keyboard(event: KeyboardEvent) {
 </script>
 <template>
   <section class="combat-bar" aria-label="战场招式与来势" @keydown="keyboard">
+    <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b> {{ tell }}</p>
     <div class="combat-vitals">
       <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
-      ><span>第 {{ turn + 1 }} 合</span
+      ><span v-if="objective">{{ objective }}</span
       ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
     </div>
     <slot name="result" />
-    <p v-if="tell" class="combat-tell">来势 · {{ tell }}</p>
-    <details v-if="help" :key="enemyName" class="combat-help">
-      <summary>查看应对提示（可选）</summary>
-      <p>{{ help }}</p>
-    </details>
-    <details v-if="options.some(option => option.preview)" :key="`${enemyName}-forecast`" class="combat-help">
-      <summary>查看本合推演（可选）</summary>
-      <slot name="forecast" />
-      <p v-for="option in options.filter(o => o.preview)" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
-    </details>
     <slot v-if="!fieldLabel" name="preparation" />
     <div v-if="fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
       <button v-if="fieldLabel" :aria-pressed="fieldOpen" @click="fieldOpen = true">{{ fieldLabel }}</button>
@@ -88,6 +81,18 @@ function keyboard(event: KeyboardEvent) {
         {{ retreatLabel }}
       </button>
     </div>
+    <div class="combat-reference">
+      <details v-if="lastExchange" class="combat-help"><summary>上一合</summary><p>{{ lastExchange }}</p></details>
+      <details v-if="help" :key="enemyName" class="combat-help">
+        <summary>应对提示</summary>
+        <p>{{ help }}</p>
+      </details>
+      <details v-if="visibleOptions.some(option => option.preview)" :key="`${enemyName}-forecast`" class="combat-help">
+        <summary>本合推演</summary>
+        <slot name="forecast" />
+        <p v-for="option in visibleOptions.filter(o => o.preview)" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
+      </details>
+    </div>
   </section>
 </template>
 <style scoped>
@@ -98,6 +103,9 @@ function keyboard(event: KeyboardEvent) {
   bottom: 2%;
   z-index: 6;
   pointer-events: auto;
+  max-height: 56%;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 12px 18px;
   color: #f4ead3;
   background: linear-gradient(100deg, #0b201af7, #18392df5);
@@ -117,6 +125,9 @@ function keyboard(event: KeyboardEvent) {
   margin: 8px 0;
   color: #f7e9c9;
 }
+.combat-tell b { margin-right: 8px; color: #ebcc88; }
+.combat-vitals { margin-bottom: 8px; }
+.combat-reference { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .combat-help { margin: 6px 0; font-size: 13px; }
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }

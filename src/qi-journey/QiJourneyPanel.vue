@@ -133,7 +133,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
   <template v-if="q.cultivation.work"><CultivationScene v-if="game.pending?.kind !== 'relic'" :game="game" :busy="busy" @act="emit('act',$event)" /></template>
   <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy" @act="emit('act',$event)" @close="narrativeOpen=false" />
   <NarrativeStage compact-inspector class="qi-stage" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
-    :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="hotspots" :active="active" :battle="!!q.duel"
+    :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="q.duel ? [] : hotspots" :active="active" :battle="!!q.duel" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!q.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" ref="world" :game="game" @performed="active = ''" />
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
@@ -141,7 +141,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
-      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
+      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
     <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span><span v-if="returned" aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span></template>
@@ -419,4 +419,10 @@ summary {
 .commission-offer button { width:100%; }
 .commission-offer p { margin:8px 0; line-height:1.6; }
 .commission-offer small { display:block; }
+@media (min-width: 901px) {
+  /* Keep the collapsed market list and the adjacent dialogue in view. */
+  .qi-stage :deep(.narrative-inspector.conversation-actions) {
+    max-height: min(70%, 610px);
+  }
+}
 </style>

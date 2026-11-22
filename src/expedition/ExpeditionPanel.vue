@@ -15,6 +15,7 @@ import { encounters, moves, type Move } from "./content";
 import { expeditionError, type ExpeditionAction } from "./rules";
 import { readiness } from "../combat/game";
 import { preparationAdvice, battleMeters } from "./presentation";
+import { movePurpose } from '../player-guidance';
 import { moveHint } from "./combat";
 import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
@@ -74,10 +75,13 @@ watch(q, (next, previous) => {
 });
 const atTail = computed(() => q.value.cargo === "tied" && q.value.duel?.turn === 0);
 const combatOptions = computed(() => {
-  const base = Object.entries(moves).map(([id, label]) => ({
-    id, label, detail: atTail.value ? ({ guard: "贴住车尾", strike: "迎向持刀人", discern: "掩护郁青" }[id as Move]) : undefined,
-    preview: moveHint(props.game, id as Move),
-  }));
+  const base = Object.entries(moves).map(([id, label]) => {
+    const preview = exchangePreview(props.game, id as Move);
+    return {
+    id, label, detail: atTail.value ? ({ guard: "贴住车尾", strike: "迎向持刀人", discern: "掩护郁青" }[id as Move]) : movePurpose[id] + (preview?.herbs ? " · 耗草 " + preview.herbs : ""),
+    preview: moveHint(props.game, id as Move, preview),
+    };
+  });
   const arts = artOptions(expeditionArts(props.game), id => exchangePreview(props.game, combatArts[id].move, id));
   return [...base, ...arts.map(option =>
     atTail.value && option.id === "swordRush" && props.game.journey.equipped === "sword"
@@ -95,8 +99,7 @@ function combatMove(id:string){if(props.busy)return;withdrawing=false;const a=se
     <template v-if="q.duel">
       <header class="battle-heading">
         <h3>
-          {{ encounter.foe }} · {{ opponentRealmName(encounter) }} · 第
-          {{ q.duel.turn + 1 }} 合
+          {{ encounter.name }} · {{ opponentRealmName(encounter) }}
         </h3>
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
@@ -107,8 +110,8 @@ function combatMove(id:string){if(props.busy)return;withdrawing=false;const a=se
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
-        </div><p class="escort-report" role="status">{{q.last}}</p>
-        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
+        </div><p v-if="!q.duel.turn" class="escort-report">{{ encounter.story }}</p>
+        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :last-exchange="q.duel.turn ? q.last : undefined" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
       </div>
     </template>
     <template v-else>

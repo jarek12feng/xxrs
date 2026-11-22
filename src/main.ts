@@ -10,3 +10,5 @@ import "./immersive.css";
 import "./readability.css";
 
 import "./start-screen.css";
+
+import "./panel-surfaces.css";

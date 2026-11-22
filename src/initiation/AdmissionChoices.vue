@@ -13,7 +13,8 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
     <p v-if="n.admission === 'none'">温蘅替你拂去引荐纸上的草屑。季衡把空药篓搁在石桩旁，等你开口。</p>
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
     <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
-        <p>护路绳阵一边承重，一边留作归绳。你准备怎样把空药篓送过去？</p>
+        <p v-if="n.admission === 'deferred'">立约前，先与药队试一回护路绳阵；这不算拜师，也不立宗籍。</p>
+        <p>空药篓一挂上去，左绳便绷直了。季衡握着另一根绳，在石桩那头等你动手。</p>
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">先辨受力，稳住主绳并留退路</button>
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">一把拉紧两根绳</button>
     </template>

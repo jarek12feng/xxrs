@@ -27,7 +27,7 @@ it('apothecary speech uses the shared player and skip never changes resources', 
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
   document.querySelector<HTMLButtonElement>('[data-object="medicine"]')!.click(); await flush();
   expect(document.querySelector('.spoken-dialogue')).not.toBeNull();
-  await click('跳过渐显');
+  await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toContain('药');
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });
@@ -44,7 +44,7 @@ it('quiet visit reveals replies without blocking the next topic or changing the 
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
   expect(document.querySelector('.quiet-speech .spoken-dialogue')).not.toBeNull();
   await click('看看她手边的图'); await click('坐一会儿，不谈行程');
-  await click('跳过渐显');
+  await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toContain('缓坡');
   expect(document.querySelector('.quiet-observation')?.textContent).not.toContain('缓坡');
   expect(JSON.stringify(game)).toBe(before);
@@ -70,7 +70,7 @@ it('sect mentor speaks once with a separate name while appointment requirements 
   expect(document.querySelectorAll('.spoken-dialogue')).toHaveLength(1);
   expect(document.querySelector('.recognition')?.textContent).toContain(view.next);
   expect(document.querySelector('.recognition')?.textContent).not.toContain(view.speech);
-  await click('跳过渐显');
+  await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toBe(view.speech);
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });

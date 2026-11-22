@@ -1,0 +1,9 @@
+
+> cultivation-life@0.15.0 test
+> vitest run
+
+
+ RUN  v5.0.5 D:/xxrs
+
+ ❯ |rules| tests/expedition-styles.test.ts (10 tests | 1 failed) 197878ms
+   × replays 180 style/path/aptitude/seed combinations with bounded herbs and no blocked route 182595ms

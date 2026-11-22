@@ -75,7 +75,7 @@ const swordOffer = computed(() => {
     @close="emit('close')"
   >
     <template #status
-      ><span>药坪切磋 · 不耗年月与物资，不留伤势，无奖励</span></template
+      ><span>自由试招 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
     <template #world
       ><div class="practice-actors" :class="playback.frame.value" :key="stroke">
@@ -91,16 +91,8 @@ const swordOffer = computed(() => {
       </div></template
     >
     <div class="practice-console">
-      <div class="practice-direction">
-        <strong>{{ techniques[main].name }}</strong>
-        <p>{{ style.description }}</p>
-        <button class="practice-exit" @click="emit('close')">
-          {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
-        </button>
-        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里还有一张通往山外的旧航图。</p>
-        <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
-      </div>
       <div>
+        <p class="practice-tell">阵影贴地扫来，直取你的脚踝。</p>
         <div class="practice-moves">
           <button
             v-for="[id, label] in moves"
@@ -115,12 +107,20 @@ const swordOffer = computed(() => {
         <PracticeComparison v-if="comparison" :comparison="comparison" />
         <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
         <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
-        <small>箭头前为未装主修，箭头后为当前功法；真正交锋时方才应验。</small>
+        <small v-if="comparison">招式对照：未运功 → 运起主修。</small>
+        <details><summary>{{ techniques[main].name }}的用法</summary><p>{{ style.description }}</p></details>
+      </div>
+      <div class="practice-departure">
+        <button class="practice-exit" @click="emit('close')">
+          {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
+        </button>
+        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里那张旧航图，画着出山的路。</p>
+        <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
       </div>
     </div>
     <template #notes
       ><p>
-        这里只试演，不消耗灵草、不留伤势、不推进年月，也不领取奖励。阵影散后，你仍可回山居修炼，或去药路上寻人。
+        绳阵扫到身前便会收住。你可以换个招式再试，练熟了再下山。
       </p></template
     >
   </NarrativeStage>
@@ -161,7 +161,7 @@ const swordOffer = computed(() => {
       <PracticeComparison v-if="comparison" :comparison="comparison" />
       <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
       <small
-        >箭头前为未装主修，箭头后为当前功法。这里只试演，不消耗灵草、不留伤势、不推进年月；正式交锋会实际结算。</small
+        >招式对照：未运功 → 运起主修。此地试演不耗灵草和年月，也不会受伤。</small
       >
     </div>
   </section>
@@ -320,9 +320,11 @@ const swordOffer = computed(() => {
 .practice-stage :deep(.inspector-status) { padding: 6px 0; margin-bottom: 8px; }
 .practice-console {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 32px;
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
+.practice-departure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.practice-console .practice-departure button { width: auto; }
 .practice-console p {
   margin: 8px 0;
 }
@@ -368,13 +370,24 @@ const swordOffer = computed(() => {
     gap: 14px;
     grid-template-columns: 1fr;
   }
-  .practice-direction > p:not(.practice-next) {
-    display: none;
-  }
+
   .practice-stage :deep(.narrative-inspector) {
     max-height: 42%;
     padding: 14px;
   }
+}
+@media (min-width: 901px) {
+  .practice-stage :deep(.narrative-inspector) {
+    left: auto;
+    right: 2%;
+    bottom: 3%;
+    width: min(440px, 41%);
+    max-height: 84%;
+    box-sizing: border-box;
+    padding: 14px 18px;
+  }
+  .practice-actors > img { left: 12%; bottom: 25%; height: 47%; }
+  .practice-target { left: 36%; bottom: 28%; width: 17%; height: 29%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .practice-actors.strike > img {

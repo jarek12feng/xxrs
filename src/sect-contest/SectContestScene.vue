@@ -79,9 +79,14 @@ const hotspots = computed(() => t.value.duel ? [] : [
             : '同门带来了内比的口信。'
       "
       :stage-key="stageKey"
-      :hotspots="finishing ? [] : hotspots"
+      :hotspots="t.duel || finishing ? [] : hotspots"
       :active="active"
       :battle="!!t.duel"
+      :activity-title="
+        foe && t.duel
+          ? foe.name + ' · 第 ' + (t.duel.turn + 1) + ' 合'
+          : undefined
+      "
       @select="active = $event"
       @close="active = ''"
     >
@@ -93,7 +98,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
           {{ Math.max(0, t.starts - game.month) }} 月后 · 会期一年
         </p></template
       >
-      <template #status
+      <template v-if="!t.duel" #status
         ><span
           >第 {{ t.edition }} 届 ·
           {{ wins }} 胜</span
@@ -158,6 +163,18 @@ const hotspots = computed(() => t.value.duel ? [] : [
         <p v-if="t.stage === 'entered' && !t.duel && active === 'arena'">
           第 {{ t.results.length + 1 }} 场，共三场。场间可调整功法、器物和补给。
         </p>
+
+<template v-if="!t.duel">
+          <h3>松间石台 · 第 {{ t.edition }} 届同门内比</h3>
+          <p>
+            三场点到为止。认输免伤，落败伤势加一。每场整备一月、灵石
+            2；场间可调整功法、器物和补给。
+          </p>
+          <p v-if="t.results.length">
+            已赛 {{ t.results.length }} 场 ·
+            {{ t.results.filter((x) => x === "win").length }} 胜
+          </p>
+        </template>
         <template
           v-if="
             t.stage === 'entered' &&
@@ -169,37 +186,45 @@ const hotspots = computed(() => t.value.duel ? [] : [
               active === 'road')
           "
         >
-          <h4 v-if="active !== 'road' && active !== 'host'">{{ foe.name }}</h4>
           <p v-if="!t.duel && active === 'host'">“{{ foe.greeting }}”</p>
-          <p v-else-if="!t.duel && active === 'arena'">{{ foe.goal }}</p>
           <template v-if="t.duel">
-            <p>
-              第 {{ t.duel.turn + 1 }} 合 / 最多 12 合 · 你的气势
-              {{ t.duel.hp }} · 对手气势 {{ t.duel.enemy }}
+            <p class="tell" aria-live="polite">
+              {{ foe.tells[t.duel.turn % foe.tells.length] }}
             </p>
-            <p class="tell">{{ foe.tells[t.duel.turn % foe.tells.length] }}</p>
+            <p class="duel-vitals">
+              你的气势 {{ t.duel.hp }} · {{ foe.name }} {{ t.duel.enemy }} ·
+              限十二合
+            </p>
             <div class="contest-moves">
-            <button
-              v-for="o in options"
-              :key="o.move"
-              :disabled="busy || !!err({ kind: 'move', move: o.move })"
-              @click="send({ kind: 'move', move: o.move })"
-            >
-              {{ o.label
-              }}<small v-if="o.preview"
-                >伤敌 {{ o.preview.damage }} / 承伤 {{ o.preview.incoming
-                }}<span v-if="o.preview.herbs">
-                  / 耗草 {{ o.preview.herbs }} 回气
-                  {{ o.preview.healing }}</span
-                ></small
+              <button
+                v-for="o in options"
+                :key="o.move"
+                :disabled="busy || !!err({ kind: 'move', move: o.move })"
+                @click="send({ kind: 'move', move: o.move })"
               >
-            </button>
+                {{ o.label
+                }}<small v-if="o.preview"
+                  >伤敌 {{ o.preview.damage }} / 承伤 {{ o.preview.incoming
+                  }}<span v-if="o.preview.herbs">
+                    / 耗草 {{ o.preview.herbs }} 回气
+                    {{ o.preview.healing }}</span
+                  ></small
+                >
+              </button>
             </div>
-            <button :disabled="busy" @click="send({ kind: 'withdraw' })">
-              收势认输 · 本场记负，不新增伤势
+            <button
+              class="concede"
+              :disabled="busy"
+              @click="send({ kind: 'withdraw' })"
+            >
+              收招认输 · 记一负，免受伤
             </button>
           </template>
           <template v-else>
+            <template v-if="active === 'arena'"
+              ><h4>{{ foe.name }}</h4>
+              <p>“{{ foe.opening }}”</p></template
+            >
             <details v-if="active === 'arena'">
               <summary>赛前听来的招法</summary>
               <p v-for="tell in foe.tells" :key="tell">{{ tell }}</p>
@@ -255,6 +280,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
             <li v-if="t.claimed < 2 && t.best >= 2">两胜主药 · 凝露芝心 1 份</li>
             <li v-if="t.claimed < 3 && t.best >= 3">魁首礼 · 凝丹筹备时可选灵地或一次护持</li>
           </ul>
+          <p v-if="t.best > t.claimed">执事翻开名册：“都照名册给。灵草和回春散，你再挑一样。”</p>
           <template v-if="active === 'host' && t.best > t.claimed">
             <button
               :disabled="busy"
@@ -278,10 +304,15 @@ const hotspots = computed(() => t.value.duel ? [] : [
             与同门道别，离开石台
           </button>
         </template>
-        <p v-if="t.duel" role="status">{{ t.last }}</p>
+        <details v-if="t.duel && t.duel.turn">
+          <summary>上一合</summary>
+          <p>{{ t.last }}</p>
+        </details>
+        <p v-else-if="!t.duel" role="status">{{ t.last }}</p>
       </template>
       <p v-if="active === 'prepare' && !t.duel">
-        伤势 {{ game.injury }} · 灵石 {{ formatStones(game.stones) }}。每场整备一月、灵石
+        伤势 {{ game.injury }} · 灵石
+        {{ formatStones(game.stones) }}。每场整备一月、灵石
         2；可先从随身功法与储物袋调整装备。
       </p>
     </NarrativeStage>
@@ -343,6 +374,30 @@ const hotspots = computed(() => t.value.duel ? [] : [
 }
 .contest-scene small {
   display: block;
+}
+.duel-moves {
+  display: grid;
+  gap: 4px;
+}
+.duel-moves button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  margin: 0;
+}
+.contest-scene .concede {
+  width: fit-content;
+  background: transparent;
+  margin: 0;
+}
+@media (min-width: 901px) {
+  .contest-scene :deep(.battle-inspector) {
+    width: min(430px, 40%);
+    top: auto;
+    bottom: 16px;
+  }
 }
 .tell {
   border-left: 3px solid #d5b46f;
