@@ -1,3 +1,4 @@
+import { pavilionKeeperLine } from "./road-ledger";
 import { hasEquippedRelic } from "./equipment";
 import type { State } from "./world";
 import type { PassSolution } from "./road";
@@ -141,12 +142,12 @@ export function passEcho(
     medicine: market
       ? "药摊新添了送往青嶂关的药箱。药工说，青嶂已经把空亭改成药站；货车仍绕山走，挑担的人却有了歇脚处。"
       : pavilion
-        ? "路簿旁多了一张药站位置图。背药篓的旅人先问哪段草根不能踩，才沿窄径下山。"
+        ? "油灯旁压着一张药站位置图。挑担的人把扁担放在门外，想问清下山时哪边可以落脚。"
         : "活过来的镇风草连成一条窄径。青嶂在旧亭里替药工换药，石阶上的旧名字仍清晰可见。远处货车沿山下长路绕行。",
     sword: market
       ? "地图摊旁停着第一辆满载药材的货车。郁青组织起直达青嶂关的商队，另用一页纸记下无法复原的刻痕。"
       : pavilion
-        ? "旅亭多了卸货的车辙。路簿上画着新开的宽路，另一页却只留着几行无法辨全的旧名字。"
+        ? "栈道尽头有刚卸过货的车辙。守簿人找出一张照旧刻痕画的残图，想问还有哪些标记可用。"
         : "货车驶过斩开的风口。旧阵已经沉入云海，青嶂为后来人补好护栏，见你回来只点了点头，没有摆出茶碗。",
     array: market
       ? "郁青在航图旁挂出通行时刻。药队按时集合，也有赶路人不耐烦地等候；旧阵的约定已经成了山下人的日常。"
@@ -167,14 +168,8 @@ export function passEcho(
   }[r.solution];
   return {
     body,
-    quote: pavilion
-      ? {
-          medicine: "药站在关前旧亭，挑担者请循草根外侧行走，勿碾压活根。",
-          sword: "货车可走新道。旧刻痕已失，请见过原石的人来补录名字。",
-          array: "听三声木杖再过关，未到时刻请在亭中等候。",
-        }[r.solution]
-      : quote,
-    name: market ? "郁青" : pavilion ? "行路手记" : "青嶂",
+    quote: pavilion ? pavilionKeeperLine(r) : quote,
+    name: market ? "郁青" : pavilion ? "守簿人" : "青嶂",
     image: pavilion
       ? null
       : market

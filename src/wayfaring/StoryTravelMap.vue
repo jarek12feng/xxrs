@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PassAftermath from "../scene2d/PassAftermath.vue";
+import { pavilionRoad } from "../scene2d/pavilion-road";
 import RoadChartOnJourney from "./RoadChartOnJourney.vue";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
@@ -44,6 +46,12 @@ const name = (id: string) =>
   props.route.sites.find((p) => p.id === id)?.name ?? id;
 const firstDescent = computed(() => props.route.domain === "road" && props.route.from === "home" && props.route.to === "market" && !props.game.adventure.road.met);
 const followingChart = computed(() => props.route.domain === "road" && props.route.from === "market" && props.route.to === "pass" && props.game.adventure.road.map);
+const toPavilion = computed(() => props.route.domain === "road" && props.route.from === "beyond" && props.route.to === "lookout");
+const walkingRoad = computed(() => followingChart.value || toPavilion.value);
+const openedRoute = computed(() => {
+  const solution = props.game.adventure.road.solution;
+  return toPavilion.value && solution !== "legacy" && solution !== "none" ? solution : undefined;
+});
 const serviceStop = computed(() => props.route.domain === "service" ? name("site") : "");
 const scenery = computed(() => {
   const base = travelScenery({
@@ -51,6 +59,10 @@ const scenery = computed(() => {
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
     viaName: props.route.sites.find(site => site.id === "site")?.name,
   });
+  if (toPavilion.value) {
+    const { cruise, verse } = pavilionRoad(props.game.adventure.road.solution);
+    return { ...base, panorama: base.departure, cruise, verse };
+  }
   if (!followingChart.value) return base;
   return { ...base, panorama: "/art/foundation-journey/journey-fork.webp", cruise: "行营外的岔口",
     verse: props.game.adventure.road.ally
@@ -93,8 +105,11 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': followingChart }" v-if="arrived && (scenery.mode !== 'walk' || followingChart)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
+      <template v-if="openedRoute" #roadside="{ progress }">
+        <PassAftermath :route="openedRoute" stage="beyond" :style="{ opacity: Math.min(1, Math.max(0, (.82 - progress) / .2)) }" />
+      </template>
       <template v-if="followingChart && game.adventure.road.ally" #walking-companion>
         <img class="road-travel-companion" :src="characterArt('yuqing')" alt="" />
       </template>
@@ -220,6 +235,10 @@ function pause() {
   </section>
 </template>
 <style scoped>
+.pavilion-walk :deep(.root-path),.pavilion-walk :deep(.open-pass),.pavilion-walk :deep(.restored-array){left:20%;bottom:20%;width:clamp(105px,16vw,235px);height:clamp(72px,17vh,150px)}
+.pavilion-walk :deep(.open-pass){left:12%;width:clamp(125px,17vw,235px);height:auto;aspect-ratio:1.65}
+@media(max-width:700px){.pavilion-walk :deep(.pass-aftermath > div){left:7%;bottom:18%}}
+.pavilion-walk :deep(.flight-departure),.pavilion-walk :deep(.flight-panorama){background-position:center bottom}
 .charted-pass :deep(.flight-rider){margin-top:5vh}
 @media(max-width:700px){.charted-pass :deep(.flight-caption){bottom:42%;left:5%;right:5%;text-align:left}}
 .road-travel-companion{position:absolute;left:0;bottom:1%;transform:translateX(-28%);height:92%;width:52%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 4px 3px #19221d66)}

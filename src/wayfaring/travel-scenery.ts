@@ -1,3 +1,4 @@
+import { mistScenes } from "../mist";
 import { roadScenes } from "../road";
 import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
 import type { Destination } from "../foundation-journey/state";
@@ -91,16 +92,16 @@ export const travelSceneryPlaces: Readonly<
     market: place(roadScenes.market.image, "settlement"),
     camp: home,
     pass: place(roadScenes.pass.image, "mountain"),
-    beyond: mountain,
-    lookout: mountain,
+    beyond: place(roadScenes.beyond.image, "mountain"),
+    lookout: place(roadScenes.lookout.image, "mountain"),
   },
   mist: {
-    home: mountain,
-    camp: home,
+    home: place(mistScenes.letter.image, "settlement"),
+    camp: place(mistScenes.camp.image, "forest"),
     garden,
     station,
     gate: station,
-    archive: station,
+    archive: place(mistScenes.archive.image, "ruins"),
     shrine: place("/scenes/shrine-relit.jpg", "ruins"),
   },
   qiNarrative: {
@@ -228,7 +229,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       return place("/art/outer-sea/inner.webp", "ruins");
     // Mist's initial letter departs from the cloud pavilion, while its resolved
     // homecoming actually lands at the market tea stall (mistScenes.home).
-    if (input.domain === "mist" && id === "home" && arriving)
+    if (input.domain === "mist" && id === "home" && (arriving || name === "坊市茶摊"))
       return place("/scenes/mountain-market.jpg", "settlement");
     return endpoint(input.domain, id, name);
   }

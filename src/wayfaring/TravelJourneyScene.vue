@@ -250,6 +250,7 @@ onUnmounted(() => {
           opacity: frame.mist,
         }"
       ></div>
+      <slot name="roadside" :progress="progress" />
       <div
         class="flight-rider"
         :style="{

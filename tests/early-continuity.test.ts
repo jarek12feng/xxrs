@@ -78,7 +78,7 @@ it.each(["luchi", "solo", "companion"] as const)(
     expect(s).toEqual(before);
     const n = dispatch(s, { type: "mist", action: "share", id: "home-reply" });
     expect(n.adventure.mist.settled).toBe(true);
-    expect(n.adventure.mist.result.includes("共同查到")).toBe(
+    expect(n.adventure.mist.result.includes("这一段我同你走过")).toBe(
       partner === "luchi",
     );
     expect(dispatch(n, { type: "mist", action: "share", id: "repeat" })).toBe(

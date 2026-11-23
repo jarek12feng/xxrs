@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import MistRecordReading from "./MistRecordReading.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {sceneSpeakerArt} from './presentation/art';
-import {mistSpeakerFoot} from "./scene2d/actor-anchors";
+import {mistMarketFoot, mistSpeakerFoot} from "./scene2d/actor-anchors";
 import { senseLimit } from "./spirit";
+import MistLetter from "./scene2d/MistLetter.vue";
+import MistTrace from "./scene2d/MistTrace.vue";
 import MistWorld from "./scene2d/MistWorld.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import NarrativeStage from "./scene2d/NarrativeStage.vue";
+import NarrativeStage, { type SceneHotspot } from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
 import type { ActionReceipt } from "./action-feedback";
 import {
@@ -67,7 +70,10 @@ const scene = computed(() => {
     };
   return base;
 });
-const person = computed(() => mistPartner(props.game));
+const person = computed(() => m.value.stage === "garden"
+  ? { name: "石角", portrait: "/art/scene2d/shijiao-gardener-v1.webp" } : mistPartner(props.game));
+const witnessFoot = computed(() => m.value.stage === "garden" ? {x:46, y:85} : m.value.stage === "home" ? mistMarketFoot : mistSpeakerFoot);
+const atTrace = computed(() => m.value.stage === "garden" || m.value.stage === "station");
 const companionName = computed(() =>
   props.game.social.met
     ? companion(props.game)?.name || "相识的同行者"
@@ -102,7 +108,7 @@ const choices = computed<Choice[]>(() => {
         {
           action: "accept",
           label: "把信收进行囊",
-          hint: "与谁同行、先查哪条线索，由你决定；不强制清完两条路",
+          hint: "收好半枚护路印，从旅亭动身去雾岭",
         },
       ];
     case "camp":
@@ -113,14 +119,14 @@ const choices = computed<Choice[]>(() => {
             {
               action: "gate",
               label: "带引灯叶前往回声阵",
-              hint: "另一条旧迹不必再探；也可回营补查",
+              hint: "把引灯叶系在归绳上",
             },
           ]
         : [
             {
               action: "tend",
-              label: "以灵草救治引灯草",
-              hint: "灵草 −4；换取药队当年的目击证言",
+              label: "将四株灵草揉进渠泥",
+              hint: "用去灵草 4 株，先保住细根",
             },
             {
               action: "attune",
@@ -146,13 +152,13 @@ const choices = computed<Choice[]>(() => {
             {
               action: "gate",
               label: "循归阵节拍前往雾海",
-              hint: "另一条旧迹不必再探；也可回营问药圃的往事",
+              hint: "把两道灵脉的节拍带进阵门",
             },
           ]
         : [
             {
               action: "decode",
-              label: "分辨送信与归家的灵脉",
+              label: "按住阵心，对照两道灵脉",
               hint:
                 props.game.adventure.road.solution === "array"
                   ? "沿用青嶂关归阵手法；独自辨阵，不需同行或额外资源"
@@ -163,12 +169,12 @@ const choices = computed<Choice[]>(() => {
       return [
         {
           action: "steady",
-          label: "先护住大家的归路",
+          label: r.partner === "solo" ? "先把归绳系在阵外" : "先护住大家的归路",
           hint: "补给灵石 6，把握 +10；失败安全撤回，无新增伤势",
         },
         {
           action: "pursue",
-          label: "约好信号，趁回声追信",
+          label: r.partner === "solo" ? "沿绳留记，趁回声追信" : "约好信号，趁回声追信",
           hint: "补给灵石 3；失败伤势 +1，但保留线索并带回情报",
         },
         ...(r.vow !== "none"
@@ -195,13 +201,13 @@ const choices = computed<Choice[]>(() => {
           ? [
               {
                 action: "share" as const,
-                label: "坐下来，讲讲我们走过的路",
+                label: props.game.journey.maps.sea === 3 ? "合抄记录，托药船捎去陆家" : r.partner === "solo" ? "把带回的记录递给陆迟" : "坐下来，合抄护送名单",
                 hint:
                   r.partner === "companion"
-                    ? "记下一段同行的经历，好感 +8；是否结契，仍由双方心意决定"
+                    ? "记下这次同行的约定，好感最多增加 8"
                     : r.partner === "luchi"
-                      ? "陆迟记住这次分工与约定，道友信任 +1"
-                      : "独行的经历，也有人愿意听；不强迫恋爱",
+                      ? "陆迟记住这次分工与约定，道友信任最多增加 1"
+                      : "陆迟在坊市等这份记录，归灯旁留着一张空凳",
               },
             ]
           : []),
@@ -247,7 +253,7 @@ const partners = computed<Choice[]>(() => [
   {
     action: "solo",
     label: "独行，留下归程",
-    hint: "自己准备药理与识阵；仍能完整通关，回来有人听你讲述",
+    hint: "把归程交给陆迟，药囊和归绳自己带",
   },
 ]);
 const paths = computed<Choice[]>(() => [
@@ -321,28 +327,51 @@ const growth = computed(() => [
   },
 ]);
 const active = ref("");
+const examiningTrace = computed(() => atTrace.value && ['object','person','road'].includes(active.value));
+const openingInspection = computed(() => !!active.value && ["letter", "camp"].includes(m.value.stage));
+const readingRecord = computed(() => active.value === "object" && ["archive","home","shrine"].includes(m.value.stage));
 const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
   active.value='';
   // Garden's right half is cliff and distant terrace: stay on the near path.
-  const x=({person:mistSpeakerFoot.x-9,object:m.value.stage==='garden'?43:52,prepare:22,road:m.value.stage==='garden'?44:65} as Record<string,number>)[id]??32;
+  const x=({person:witnessFoot.value.x-9,channel:30,object:m.value.stage==='letter'?28:m.value.stage==='garden'?43:m.value.stage==='home'?60:52,prepare:22,road:m.value.stage==='garden'?44:65} as Record<string,number>)[id]??32;
   mistWorld.value?.approach({x,y:87},()=>{if(!locked.value)active.value=id;});
 }
 watch(locked,value=>{if(value){mistWorld.value?.cancel();mistWorld.value?.stop();}});
-const hotspots = computed(() => [
-  { id: "person", kind: person.value.portrait ? "person" as const : undefined, actor: person.value.name !== "陆迟" ? sceneSpeakerArt[person.value.name] : undefined, foot: mistSpeakerFoot, label: m.value.stage === "camp" ? "同行约定" : person.value.name, speech: !person.value.portrait || (m.value.stage === "home" && props.game.journey.maps.sea === 3) || (m.value.stage === "camp" && m.value.partner === "none") ? undefined : mistQuote(props.game), x: mistSpeakerFoot.x, y: 52 },
-  { id: "object", label: ({ letter: "来信", camp: "护归阵图", garden: "引灯草与石渠", station: "送信旧阵", gate: "回声阵", archive: "旧日记录", home: "探灵灯", shrine: "旧石墙", dormant: "来信" })[m.value.stage], x: 55, y: 43 },
-  { id: "prepare", label: "行装与补给", x: 18, y: 75 },
-  { id: "road", label: "山径与归路", x: 80, y: 57 },
-]);
+const hotspots = computed<SceneHotspot[]>(() => {
+  const { stage, partner, ward, passed, insight } = m.value;
+  const { name, portrait } = person.value;
+  const foot = witnessFoot.value;
+  const spots: SceneHotspot[] = [];
+  if (!["station", "gate", "archive", "shrine"].includes(stage) || portrait) {
+    spots.push({
+      id: "person", kind: portrait ? "person" : undefined,
+      actor: stage === "garden" ? portrait || undefined : name !== "陆迟" ? sceneSpeakerArt[name] : undefined,
+      foot, label: stage === "camp" && partner === "solo" ? "留下的归程" : name,
+      speech: portrait ? mistQuote(props.game) : undefined,
+      x: foot.x, y: stage === "garden" ? 55 : ["home","gate","archive","shrine"].includes(stage) ? 58 : 52,
+    });
+  }
+  if (stage !== "camp" || (!ward && !passed && (insight || props.game.adventure.road.solution === "sword"))) {
+    const labels = { letter: "灯案上的旧信", camp: "护归阵图", garden: "引灯草与石渠", station: "信阵里的旧信", gate: "回声阵", archive: "旧日记录", home: "探灵灯", shrine: "旧石墙", dormant: "来信" };
+    spots.push({ id: "object", label: labels[stage], x: stage === "letter" ? 28 : stage === "home" ? 71 : 55,
+      y: atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
+  }
+  if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 32, y: 47 });
+  if (stage !== "letter") {
+    spots.push({ id: "prepare", label: "行装与补给", x: 18, y: 75 },
+      { id: "road", label: stage === "camp" ? "雾岭岔口" : "山径与归路", x: 80, y: 57 });
+  }
+  return spots;
+});
 watch(() => m.value.stage, () => { active.value = ""; });
 const choiceGroup = (action: MistAction) => ["gate", "home", "shrine"].includes(action) ? "road" : action === "share" ? "person" : "object";
 function invoke(action: MistAction) {
   if(locked.value || mistError(props.game,action))return;
   const commit=()=>{if(!locked.value && !mistError(props.game,action))emit('act',{type:'mist',action});};
   if(['camp','gate','home','shrine','garden','station'].includes(action)) {
-    active.value='';mistWorld.value?.approach({x:action==='camp'?20:m.value.stage==='garden'?44:65,y:87},commit);
+    active.value='';mistWorld.value?.approach({x:action==='camp'?20:m.value.stage==='camp' && action==='garden'?30:m.value.stage==='garden'?44:65,y:87},commit);
   } else {mistWorld.value?.cancel();mistWorld.value?.stop();commit();}
 }
 </script>
@@ -353,14 +382,19 @@ function invoke(action: MistAction) {
     class="adventure-panel mist-panel world-story-panel"
     aria-label="雾海来信主线"
   >
-    <NarrativeStage :image="scene.image" :title="scene.title" :body="scene.body" :goal="mistGoal(game)"
+    <NarrativeStage :class="{ 'unlit-shrine': m.stage === 'shrine' && !m.revisited, 'mist-return-stage': ['archive','shrine','gate','home'].includes(m.stage) }" :image="scene.image" :title="scene.title" :body="scene.body" :goal="readingRecord || examiningTrace || openingInspection ? '' : mistGoal(game)"
       :stage-key="`mist-${m.stage}-${m.revisited}`" :hotspots="hotspots" :active="active" @select="selectHotspot" @close="active = ''; mistWorld?.cancel()">
-      <p v-if="active === 'person' && ((m.stage === 'home' && game.journey.maps.sea === 3) || (m.stage === 'camp' && m.partner === 'none'))">{{ mistQuote(game) }}</p>
+      <p v-if="active === 'person' && (m.stage === 'home' && game.journey.maps.sea === 3 && !person.portrait)">{{ mistQuote(game) }}</p>
       <template #world><MistWorld ref="mistWorld" :game="game" @performing="active = ''" /></template>
-      <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
+      <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
-      <SceneResponse v-if="m.result" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
+      <MistRecordReading v-if="readingRecord" :mist="m" />
+      <SceneResponse v-if="!readingRecord && m.result && !examiningTrace && m.stage !== 'letter' && (m.stage !== 'camp' || active === 'person' && m.partner !== 'none')" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">
+      <MistLetter v-if="m.stage === 'letter' && active === 'object'" />
+      <button v-if="m.stage === 'letter' && active === 'person'" @click="selectHotspot('object')">借灯读信<WoodenArrow /></button>
+      <MistTrace v-if="atTrace && active === 'object'" detail :mist="m" :garden="m.stage === 'garden'" />
+      <button v-if="m.stage === 'garden' && active === 'person'" @click="selectHotspot('object')">{{ m.garden ? '低头看看引灯叶' : '俯身看渠口的细根' }}<WoodenArrow /></button>
       <div v-if="m.stage === 'camp'" class="mist-camp">
         <details
           v-if="active === 'person' && !m.passed"
@@ -373,7 +407,7 @@ function invoke(action: MistAction) {
           </summary>
           <div class="adventure-actions">
             <button
-              v-for="c in partners"
+              v-for="c in partners.filter(c => c.action !== 'companion' || game.social.met)"
               :key="c.action"
               :disabled="locked || !!mistError(game, c.action)"
               :aria-pressed="m.partner === c.action"
@@ -386,9 +420,11 @@ function invoke(action: MistAction) {
             </button>
           </div>
         </details>
-        <template v-if="active === 'road'">
-        <h3>{{ m.passed ? "你还想去看看哪里？" : "你想先追哪条线索？" }}</h3>
-        <p class="mist-route-note">
+        <button v-if="active === 'person' && m.partner !== 'none'" @click="selectHotspot('road')">去岔口看看<WoodenArrow /></button>
+        <template v-if="active === 'road' || active === 'channel'">
+        <h3>{{ active === "channel" ? "循渠上山" : m.passed ? "你还想去看看哪里？" : "你想先追哪条线索？" }}</h3>
+        <button v-if="m.partner === 'none'" @click="selectHotspot('person')">找陆迟商量归程<WoodenArrow /></button>
+        <p v-if="active === 'road'" class="mist-route-note">
           {{
             m.passed
               ? "旧路不必重走。你可以补探未走过的路，也可以回到有人等你的地方。"
@@ -397,7 +433,7 @@ function invoke(action: MistAction) {
         </p>
         <div class="mist-routes">
           <button
-            v-for="c in paths"
+            v-for="c in paths.filter(c => active !== 'channel' || c.action === 'garden')"
             :key="c.action"
             :disabled="locked || !!mistError(game, c.action)"
             @click="invoke(c.action)"
@@ -479,7 +515,7 @@ function invoke(action: MistAction) {
       </section>
       <div class="adventure-actions">
         <button
-          v-for="c in choices.filter(c => choiceGroup(c.action) === active)"
+          v-for="c in choices.filter(c => choiceGroup(c.action) === active || (atTrace && active === 'object' && ['gate','home'].includes(c.action)))"
           :key="c.action"
           :disabled="locked || !!mistError(game, c.action)"
           :aria-pressed="
@@ -566,7 +602,7 @@ function invoke(action: MistAction) {
           查看完整修行、师门与人物关系 <WoodenArrow /></button
         ><button @click="emit('road')">回看青嶂行路 · 坊市与云路 <WoodenArrow /></button>
       </div>
-      <p class="adventure-footnote">
+      <p v-if="!examiningTrace && m.stage !== 'letter' && m.stage !== 'camp'" class="adventure-footnote">
         在雾海中探查、入阵不耗年月；唯有修行会推着时光走，遇来信或赴约便会停下。所行之事自会记下。
       </p>
     </section>
@@ -577,5 +613,11 @@ function invoke(action: MistAction) {
 <style scoped>
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
+.mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .hotspot-actor[alt="石角"]){height:clamp(88px,16vh,145px);width:auto;max-width:128px}
 .mist-person img { float: left; width: 90px; height: 110px; object-fit: cover; margin: 0 14px 8px 0; }
+</style>
+
+<style scoped>
+.unlit-shrine :deep(.scene-landscape) { filter:brightness(.59) saturate(.65); }
+.mist-return-stage :deep(.hotspot-actor) { height:30%; width:auto; }
 </style>

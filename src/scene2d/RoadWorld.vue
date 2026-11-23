@@ -7,10 +7,11 @@ import CharacterSprite from '../presentation/CharacterSprite.vue';
 import PassWind from "./PassWind.vue";
 import RoadMapPaper from "./RoadMapPaper.vue";
 import MarketMapFolio from './MarketMapFolio.vue';
+import PavilionDeskInk from "./PavilionDeskInk.vue";
 import PassAftermath from "./PassAftermath.vue";
 import WalkingActor from './WalkingActor.vue';
 import {useSceneApproach} from './use-scene-approach';
-import {heroArt,itemArt} from '../presentation/art';
+import {heroArt} from '../presentation/art';
 import {roadSceneSnapshot,roadSceneTransition,roadWorldState} from './road-performance';
 const props=defineProps<{game:State}>();
 const emit=defineEmits<{performed:[]}>();
@@ -28,7 +29,8 @@ function foot(target:string) {
     ? {entry:[54,93],objects:[37,88],prepare:[50,92],work:[54,90],road:[64,86],forward:[68,83],back:[49,93]}
     : stage==='pass'
     ? {entry:[57,91],person:[53,85],objects:[55,81],prepare:[57,90],road:[53,77],forward:[52,73],back:[58,92]}
-    : stage==='beyond' || stage==='lookout'
+    : stage==='lookout' ? {entry:[66,86],objects:[35,79],road:[69,77],forward:[75,74],back:[70,81]}
+    : stage==='beyond'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
       : stage==='camp'
         ? {entry:[50,90],person:[42,88],objects:[55,85],prepare:[46,92],road:[68,91],forward:[72,92],back:[44,93]}
@@ -37,7 +39,7 @@ function foot(target:string) {
   return {x:point[0]!,y:point[1]!};
 }
 const walk=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male' && props.game.realm<=1,initial:foot('entry')});
-function approach(target:string,arrived?:()=>void){retreatPose.value=undefined;skip();walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:target==='work'?59:target==='objects' && props.game.adventure.road.stage==='home'?52:undefined);}
+function approach(target:string,arrived?:()=>void){retreatPose.value=undefined;skip();walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:target==='objects' && props.game.adventure.road.stage==='lookout'?28:target==='work'?59:target==='objects' && props.game.adventure.road.stage==='home'?52:undefined);}
 watch(sheet,()=>{walk.cancel();walkReady.value=false;});
 const skip=playback.stop;
 watch(()=>roadSceneSnapshot(props.game),(next,before)=>{
@@ -56,6 +58,8 @@ defineExpose({skip,approach,cancel:walk.cancel});
 <template>
   <div class="road-world" :class="{'world-paused':paused}" :data-route="field.route" :data-stage="game.adventure.road.stage">
     <PassWind v-if="field.wind" :obstacle="game.adventure.road.obstacle" :marks="game.adventure.road.discoveries.includes('marks')" />
+    <PavilionDeskInk v-if="game.adventure.road.stage === 'lookout'" :signed="game.adventure.road.surveyed" />
+    <img v-if="game.adventure.road.stage === 'lookout'" class="pavilion-keeper" :style="{left:roadSpeakerFoot('lookout').x+'%',bottom:(100-roadSpeakerFoot('lookout').y)+'%'}" src="/art/scene2d/cloud-pavilion-keeper-v1.webp" alt="在案旁等候的守簿人" />
     <PassAftermath v-if="field.route !== 'none' && field.route !== 'legacy'" :route="field.route" :stage="game.adventure.road.stage" />
     <img v-if="game.adventure.road.stage === 'pass' && !game.adventure.road.passed && game.expedition.cleared === 0" class="waiting-cart" :src="'/art/escort/cart.webp'" alt="待装货的药车" />
     <CharacterSprite v-if="field.wind && game.adventure.road.ally" class="pass-companion" character="yuqing" label="在药车旁等候的郁青" />
@@ -68,7 +72,6 @@ defineExpose({skip,approach,cancel:walk.cancel});
     <CharacterSprite v-if="field.person" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :class="{'pass-npc':game.adventure.road.stage==='pass'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
     <img v-if="game.adventure.road.stage==='market'" class="market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" />
     <MarketMapFolio v-if="game.adventure.road.stage === 'market'" display="stall" :joined="game.adventure.road.map" :met="game.adventure.road.met" />
-    <img v-else-if="field.map" class="road-map" :src="itemArt('map')" alt="已补全的行路图" />
     <div v-if="cue" class="road-cue" role="status"><span>{{cue.label}}</span><button @click.stop="skip">跳过演出</button></div>
   </div>
 </template>
@@ -80,12 +83,12 @@ defineExpose({skip,approach,cancel:walk.cancel});
 .home-healer{left:14%;bottom:19%;height:28%;object-fit:contain}
 .road-world[data-stage="home"] .walking-actor{height:32%;width:auto;aspect-ratio:3/4}
 .road-world .pass-companion{position:absolute;left:23%;bottom:22%;height:22%;width:auto;aspect-ratio:2/3;filter:drop-shadow(0 5px 4px #18140e66)}
+.pavilion-keeper{position:absolute;height:32%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #201c1655)}
 .waiting-cart{position:absolute;left:16%;bottom:13%;width:clamp(96px,20%,270px);filter:drop-shadow(0 5px 4px #0005)}
 .road-world{position:absolute;inset:0;pointer-events:none}
 .road-npc{position:absolute;transform:translateX(-50%);left:35%;bottom:17%;width:190px;height:270px;filter:drop-shadow(0 10px 8px #0009)}
 .road-world[data-stage="pass"] .pass-npc{width:auto;height:30%;aspect-ratio:2/3;transform:translateX(-50%) scaleX(-1)}
 .road-world[data-stage="pass"] .walking-actor{width:auto;height:32%;aspect-ratio:3/4}
-.road-map{position:absolute;left:48%;bottom:20%;width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 6px 8px #0009)}
 .road-world[data-stage="beyond"] .walking-actor,.road-world[data-stage="lookout"] .walking-actor { height:31%; width:auto; aspect-ratio:3/4; }
 .road-world[data-stage="beyond"] .road-npc { height:30%; width:auto; aspect-ratio:2/3; transform:translateX(-50%) scaleX(-1); }
 .road-cue{position:absolute;left:31%;bottom:5%;display:flex;align-items:center;gap:15px;padding:10px 16px;background:#102b24ef;border:1px solid #bca26b99;color:#f4ead3}

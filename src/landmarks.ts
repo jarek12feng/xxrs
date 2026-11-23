@@ -88,7 +88,7 @@ export const presences: Record<string, Presence> = {
     weather: "moon",
   },
   云栈旅亭: {
-    detail: "木栏外是无边云海。路簿摊在灯旁，未干的墨迹留着另一个旅人的体温。",
+    detail: "檐下亮着一盏油灯。守簿人正压着书角等墨干，听见栈道上有脚步，便抬起头。",
     sound: "风过栏杆 · 翻页 · 远瀑",
     weather: "moon",
   },

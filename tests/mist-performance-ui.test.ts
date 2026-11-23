@@ -18,7 +18,7 @@ function mount(completed = false) {
   };
   return { host, game, save, performing, app };
 }
-it('初始完成只有最终现场；保存前无成功反馈；新保存后可跳过且不修改结果', async () => {
+it('初始完成只有最终现场；保存前无成功反馈；短反馈自行结束且不修改结果', async () => {
   vi.useFakeTimers(); const loaded = mount(true);
   expect(loaded.host.querySelector('[role=status]')).toBeNull();
   expect(loaded.host.querySelector('.restored')).not.toBeNull();
@@ -32,7 +32,8 @@ it('初始完成只有最终现场；保存前无成功反馈；新保存后可�
   expect(performing).toHaveBeenCalledOnce();
   expect(host.textContent).toContain('水流接上石渠');
   const persisted = JSON.stringify(game.value);
-  host.querySelector<HTMLButtonElement>('.mist-performance button')!.dispatchEvent(new MouseEvent('click')); await nextTick();
+  expect(host.querySelector('.mist-performance button')).toBeNull();
+  vi.advanceTimersByTime(1800); await nextTick();
   expect(host.querySelector('[role=status]')).toBeNull();
   expect(host.querySelector('.restored')).not.toBeNull();
   expect(JSON.stringify(game.value)).toBe(persisted);
@@ -41,12 +42,12 @@ it('初始完成只有最终现场；保存前无成功反馈；新保存后可�
 it('阶段切换成功反馈，失败不显示开门，切场景与卸载取消计时器', async () => {
   vi.useFakeTimers(); const {host,save,app} = mount();
   save({stage:'archive', passed:true, attempts:1}); await nextTick();
-  expect(host.querySelector('.opened')).not.toBeNull();
+  expect(host.querySelector('.record-table.archive')).not.toBeNull();
   expect(host.textContent).toContain('最后一道阵纹散开');
   save({stage:'camp'}); await nextTick(); expect(vi.getTimerCount()).toBe(0);
   save({stage:'gate',passed:false, attempts:2}); await nextTick();
   expect(host.textContent).toContain('退回阵门外');
-  expect(host.querySelector('.opened')).toBeNull();
+  expect(host.querySelector('.record-table.archive')).toBeNull();
   app.unmount(); apps.splice(apps.indexOf(app),1); expect(vi.getTimerCount()).toBe(0);
 });
 it('后台中止演出，恢复前台不重播；Escape 可跳过', async () => {
@@ -108,4 +109,23 @@ it('筑基雾海用筑基步态走近，未加载或女性无步态时直接可�
   female.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
   expect(female.textContent).not.toContain('略过走近');
   expect(female.querySelector('.narrative-inspector')).not.toBeNull();
+});
+
+it('独行时向石角问药，在无人的废驿查看旧信', async () => {
+  const s = createGame('雾里认人', 'wood', 42);
+  s.adventure.mist.stage = 'garden';
+  s.adventure.mist.partner = 'solo';
+  const game = shallowRef(s), host = document.createElement('div');
+  const app = createApp({ render: () => h(MistPanel, { game: game.value, busy: false }) });
+  app.mount(host); apps.push(app);
+  expect(host.querySelector('[data-hotspot="person"]')?.textContent).toContain('石角');
+  expect(host.querySelector('img[alt="石角"]')).not.toBeNull();
+  const station = structuredClone(s);
+  station.adventure.mist.stage = 'station';
+  station.adventure.mist.station = true;
+  station.adventure.mist.garden = true;
+  game.value = station; await nextTick();
+  expect(host.querySelector('[data-hotspot="person"]')).toBeNull();
+  host.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
+  expect(host.querySelector('.trace-detail')?.textContent).toContain('腰间的引灯叶');
 });

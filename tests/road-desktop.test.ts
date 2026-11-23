@@ -92,10 +92,10 @@ it('归路后果随观察出现，未调查的路线不预告结局', async()=>{
  expect(plans().textContent).toContain(passSolutions.medicine.requirement);
  expect(plans().textContent).not.toContain(passSolutions.sword.consequence);
 });
-it('旅亭行路手记直接提供记路行动', async()=>{
+it('旅亭的路簿可先看后署名', async()=>{
  const game=mistCheckpoint(42,'wood','male',true);game.adventure.road.stage='lookout';game.adventure.road.passed=true;game.adventure.road.surveyed=false;
  const act=vi.fn();app=createApp(RoadPanel,{game,busy:false,onAct:act});app.mount(document.body.appendChild(document.createElement('div')));
- document.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();await nextTick();
+ document.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!.click();await nextTick();
  const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.includes('将安全的归路记入路簿'))!;
  expect(button).toBeDefined();button.click();expect(act).toHaveBeenCalledWith({type:'road',action:'survey'});
 });

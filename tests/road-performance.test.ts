@@ -37,9 +37,9 @@ it('loading a completed route is quiet, skip preserves it, unmount cancels its t
   expect(host.querySelector('.restored-array')).not.toBeNull();expect(host.querySelector('.road-cue')).toBeNull();
   const next=structuredClone(s);next.adventure.road.stage='lookout';game.value=next;await nextTick();
   const recorded=structuredClone(next);recorded.adventure.road.surveyed=true;game.value=recorded;await nextTick();
-  expect(host.querySelector('.road-cue')).not.toBeNull();
-  host.querySelector<HTMLButtonElement>('.road-cue button')!.click();await nextTick();
-  expect(host.querySelector('.restored-array')).not.toBeNull();expect(host.querySelector('.road-cue')).toBeNull();
+  expect(host.querySelector('.pavilion-keeper')).not.toBeNull();
+  expect(host.querySelector('.restored-array')).toBeNull();
+  expect(host.querySelector('.road-cue')).toBeNull();
   expect(vi.getTimerCount()).toBe(timers);
  } finally {app.unmount();vi.useRealTimers();}
 });
@@ -50,12 +50,12 @@ it.each(['direct', 'sheltered'] as const)('only a new failed %s attempt gives a 
  expect(roadSceneTransition(before, after)?.pose).toBe(approach === 'direct' ? 'hurt' : 'guard');
  expect(roadSceneTransition(after, {...after})).toBeUndefined();
 });
-it('puts Qingzhang beside the road he agreed to keep, and leaves a remembered message unvoiced', () => {
+it('keeps Qingzhang beside each open road to see the traveler off', () => {
  const s = createGame('归路', 'wood');
  Object.assign(s.adventure.road, {stage: 'beyond', passed: true, solution: 'medicine'});
  expect(roadWorldState(s).person).toBe('qingzhang');
  s.adventure.road.solution = 'legacy';
- expect(roadWorldState(s).person).toBeUndefined();
+ expect(roadWorldState(s).person).toBe('qingzhang');
 });
 it('holds the injured stance after the failure receipt, until the next approach', async () => {
  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});

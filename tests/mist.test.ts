@@ -8,6 +8,7 @@ import {
   migrateSave,
   freshMist,
   mistDetails,
+  mistGoal,
   mistError,
   mistPartner,
   mistQuote,
@@ -286,8 +287,8 @@ it("acknowledges an already found father instead of erasing the earlier letter",
   p.act("receive");
   const found = structuredClone(p.state);
   found.journey.maps.sea = 3;
-  expect(mistQuote(found)).toContain("已经知道他在守灯");
-  expect(mistQuote(p.state)).toContain("去了哪里");
+  expect(mistQuote(found)).toContain("他在守灯，这我知道");
+  expect(mistQuote(p.state)).toContain("给药队押车");
 });
 it("replays both paths and three party choices across seeds, then resets chapter on reincarnation", () => {
   for (const path of ["wood", "sword"] as const)
@@ -321,4 +322,36 @@ it("replays both paths and three party choices across seeds, then resets chapter
         });
         expect(p.state.adventure.mist).toEqual(freshMist());
       }
+});
+
+it("keeps the evidence actually read when the first site visited was left unresolved", () => {
+  const p = camp("solo");
+  p.act("garden");
+  p.act("camp");
+  p.act("station");
+  p.act("decode");
+  p.act("gate");
+  p.act("steady");
+  p.act("challenge");
+  p.act("read");
+  expect(p.state.adventure.mist.firstRoute).toBe("garden");
+  expect(p.state.adventure.mist.result).toContain("你在废驿辨过这套节拍");
+  expect(p.state.adventure.mist.result).not.toContain("记起石角");
+  p.act("share");
+  expect(p.state.adventure.mist.result).toContain("废驿的两排刻线");
+});
+
+it("has Yuqing send a copy home when Luchi has already delivered his family letter", () => {
+  const p = camp("luchi");
+  for (const action of ["garden", "tend", "gate", "steady", "challenge", "read"] as const) p.act(action);
+  const later = structuredClone(p.state);
+  later.journey.maps.sea = 3;
+  expect(mistPartner(later).name).toBe("郁青");
+  expect(mistGoal(later)).toContain("托郁青捎去陆家");
+  const shared = dispatch(later, {type:"mist", action:"share", id:"copy-for-home"});
+  expect(shared.adventure.mist.result).toContain("捎去陆家");
+  const shrine = dispatch(shared, {type:"mist", action:"shrine", id:"later-shrine"});
+  expect(mistPartner(shrine).portrait).toBeNull();
+  const lit = dispatch(shrine, {type:"mist", action:"illuminate", id:"later-lamp"});
+  expect(lit.adventure.mist.result).toContain("完整带给陆迟");
 });

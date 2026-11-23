@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import { createSSRApp, createApp, nextTick } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { roadLedgerEntry } from "../src/road-ledger";
 import RoadEpilogue from "../src/RoadEpilogue.vue";
 import RoadPanel from "../src/RoadPanel.vue";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
@@ -15,14 +16,14 @@ const render = async (game: State) => {
 };
 it("shows the epilogue only after recording the return route", async () => {
   let s = mistCheckpoint(42, "wood", "male", true);
-  expect(await render(s)).not.toContain("Demo 篇章完成");
+  expect(await render(s)).not.toContain('id="road-ending-title"');
   let supply = 0;
   while (s.herbs < 6)
     s = dispatch(s, { type: "supplies", id: `ep-supply-${supply++}` });
   s = dispatch(s, { type: "road", action: "diagnoseRoots", id: "ep1" });
   s = dispatch(s, { type: "road", action: "healPass", id: "ep2" });
   expect(s.adventure.road.passed).toBe(true);
-  expect(await render(s)).not.toContain("Demo 篇章完成");
+  expect(await render(s)).not.toContain('id="road-ending-title"');
   s = dispatch(s, { type: "road", action: "lookout", id: "ep3" });
   s = dispatch(s, { type: "road", action: "survey", id: "ep4" });
   const before = JSON.stringify(s);
@@ -40,9 +41,10 @@ it.each(["medicine", "sword", "array", "legacy"] as const)(
     expect(html).toContain(
       solution === "legacy" ? "沿旧路过关" : passSolutions[solution].name,
     );
-    if (solution === "legacy")
-      expect(html).toContain("未得医道、剑道或识阵的破关之法");
-    else expect(html).toContain(passSolutions[solution].consequence);
+    expect(html).toContain(roadLedgerEntry(s.adventure.road));
+    expect(html).toContain({
+      medicine: "水渠", sword: "归桥", array: "辨读", legacy: "陈渡的信",
+    }[solution]);
     expect(html.match(/disabled/g)).toHaveLength(2);
   },
 );
@@ -61,4 +63,14 @@ it("explains why breakthrough is locked and points a prepared player back to the
   expect(await render(s)).toContain("修为已足，可以查看突破风险");
   s.adventure.road.passed = true;
   expect(await render(s)).not.toContain("camp-guidance");
+});
+
+it("records the actual old-road approach, even after learning the other route", () => {
+  const road = mistCheckpoint(42, "wood", "male", true).adventure.road;
+  Object.assign(road, {solution:"legacy", obstacle:"gale", discoveries:["ledger","marks"]});
+  expect(roadLedgerEntry(road)).toContain("正面石阶");
+  road.obstacle = "mist";
+  expect(roadLedgerEntry(road)).toContain("雾里");
+  road.lastApproach = "sheltered";
+  expect(roadLedgerEntry(road)).toContain("三道短线");
 });

@@ -1,3 +1,4 @@
+import { archiveMargin, homeAccount, shrineOath } from "./mist-return";
 import { combatSense } from "./spirit";
 import { evaluateEquipment } from "./equipment";
 import { companionPresent } from "./foundation-journey/progression";
@@ -83,28 +84,28 @@ export const mistScenes: Record<
 > = {
   dormant: {
     title: "旅亭来信",
-    image: "/scenes/cloud-frontier.jpg",
+    image: "/art/scene2d/cloud-pavilion-v1.webp",
     body: "你留下的归路迎来了第一位信使。他送来的信，落款竟是失踪药队里的陈渡。",
   },
   letter: {
     title: "不该到来的信",
-    image: "/scenes/cloud-frontier.jpg",
-    body: "信纸是旧的，封口的灵光却刚刚熄灭。陆迟认出半枚护路印：父亲的旧物上，也有同样的缺口。信中只写着：若归路重开，请到雾海驿站取灯。",
+    image: "/art/scene2d/cloud-pavilion-v1.webp",
+    body: "路簿还摊在灯下。信使把一封薄信搁在旁边，纸边已经起毛，封泥上却还有一线灵光。",
   },
   camp: {
     title: "灯下分路",
-    image: "/scenes/moon-terrace.png",
-    body: "你把信压在航图上。旧药圃还有人记得当年的信使；废驿保留着信阵的走向。先找人问清往事，还是先追查信从何处来？两条路都通往雾海，不必把每个地方走完才出发。",
+    image: "/art/scene2d/mist-fork-camp-v1.webp",
+    body: "木柱下盘着一捆归绳。左边的旧渠伸进药圃，渠底还留着湿泥；右边石道上缺了几级，雾散时，能望见废驿的屋脊。",
   },
   garden: {
     title: "雾生旧药圃",
     image: "/scenes/mist-herb-garden.jpg",
-    body: "药圃里的石角没有拔刀。他捧着一株枯萎的引灯草，望向断水的石渠：“陈渡答应回来修渠。后来信来了一封，人却没有回来。想问他的事，先帮我救下这些草。”",
+    body: "石角蹲在渠边，手心托着一团细根。他腾出一只手拨开泥巴，槽底只渗出指甲大的一点水。",
   },
   station: {
     title: "无人的废驿",
     image: "/scenes/mist-courier-station.jpg",
-    body: "雨水流过环形阵纹，信袋却没有沾湿。两条灵脉一进一出：一道送信，一道引人回家。强行拆阵会毁掉旧信，你需要辨清哪条才是归路。",
+    body: "檐下的木格空了大半。只剩一封信压在石阵中央，两个槽口，一处积水，一处干燥。",
   },
   gate: {
     title: "雾海回声阵",
@@ -113,8 +114,8 @@ export const mistScenes: Record<
   },
   archive: {
     title: "灯还在等人",
-    image: "/scenes/mist-courier-station.jpg",
-    body: "门后没有人，只有陈渡留下的寄信阵。你修通的山路使旧阵重新接上灵脉，这封迟到的信才终于送出。灯旁的记录写着：陆迟的父亲曾护送最后一支药队离开，他并没有独自逃走。",
+    image: "/art/foundation-journey/inheritance-room.webp",
+    body: "门后的石室里只有水滴声。灯座底下压着一本薄册，封皮发黑，最后几页却折得齐齐整整。",
   },
   home: {
     title: "有人等你归来",
@@ -123,7 +124,7 @@ export const mistScenes: Record<
   },
   shrine: {
     title: "再见那座山祠",
-    image: "/characters/luchi-relic.png",
+    image: "/scenes/shrine-relit.jpg",
     body: "你曾在这里救出药工。如今再看，倒塌的阵门背后还有一道浅浅的刻痕。过去你只看见一堵墙，这一次，也许能看见墙后的人留下了什么。",
   },
 };
@@ -144,38 +145,50 @@ export function mistPartner(s: State) {
       name: companions[s.social.gender].name,
       portrait: companions[s.social.gender].portrait,
     };
-  if (m.stage === "home" && s.journey.maps.sea === 3)
+  if (m.stage === "shrine" && s.journey.maps.sea === 3)
     return { name: "行路手记", portrait: null };
-  if (m.partner === "luchi" || m.stage === "letter" || m.stage === "home")
+  if (m.stage === "home" && s.journey.maps.sea === 3)
+    return { name: "郁青", portrait: "/characters/yuqing.jpg" };
+  if (m.partner === "luchi" || m.stage === "letter" || m.stage === "home" || (m.stage === "camp" && m.partner === "none"))
     return { name: "陆迟", portrait: "/characters/luchi-base.png" };
   return { name: "行路手记", portrait: null };
 }
 export function mistQuote(s: State): string {
   const m = s.adventure.mist;
-  if (m.stage === "home" && s.journey.maps.sea === 3)
-    return "亲笔信已送到家中，守灯人尚未归来。陆迟母亲托人备了回信，等下趟药船捎去。";
+  if (m.stage === "home" && s.journey.maps.sea === 3 && m.partner !== "companion")
+    return "陆迟捎了口信回来，说他娘连看了两遍家书。你把这页也抄一份，下趟船我替你捎去。";
+  if (m.stage === "garden")
+    return m.garden ? "那天他们转回山里，我在渠边看得清楚。陈渡说，还有人没出来。你带这片叶走，雾里也能认得归绳。"
+      : m.station ? "你说信在驿里搁了好些年？那就对了。我见他走那天，这渠里还有水。搭把手，先把草根托起来。"
+      : "陈渡说过要回来修这道渠。我等到现在，水快干了。你先帮我托一托这团根，别让它断了。";
+  if (m.stage === "station" && m.partner === "luchi")
+    return m.station ? "原来他很早就写了信。我把这两道纹路抄一份，带回去给母亲看。"
+      : "这纸角动的时候，檐下没有风。你看，它是被阵纹托起来的。";
+  if (m.stage === "station" && m.partner === "companion")
+    return m.station ? "我把应答的先后记下了。到了阵门，再听它合不合这个节拍。" : "我按住阵盘，你留意纸角。哪道先亮，哪道才把信接回来？";
   if (m.stage === "letter")
     return s.journey.maps.sea >= 2
-      ? "我们已经知道他在守灯。可他当年为什么留下来，家书里没有细说，也许答案就在这里。"
-      : "我想知道他去了哪里。但这一次，我不想把等我们回来的人也丢下。";
+      ? "印边缺了一角，跟父亲家书上的一样。他在守灯，这我知道。可他是哪一天留下的？"
+      : "你看这道缺口。我爹给药队押车时，用的就是这枚印。我能再看一眼落款么？";
   if (m.stage === "shrine")
     return m.revisited
-      ? m.partner === "luchi"
+      ? m.partner === "luchi" && s.journey.maps.sea !== 3
         ? "“先带其他人下山”……是父亲的字。这几行，容我再抄一遍。"
         : "灯下能避雨，往后赶路的人也有处歇脚。"
       : "灯举近些。这道刻痕从前看不清，如今能辨出纹路了。";
-  if (m.stage === "archive")
-    return m.partner === "luchi"
-      ? "这行字，是他写的……先别收起来，让我再看一会儿。"
-      : "我们追的那封信，原来一直在等一条能回去的路。";
+  if (m.stage === "archive") {
+    if (m.partner === "luchi") return "你看页脚这个印。小时候他写给家里的信，总要在末尾按一下。让我自己翻开吧。";
+    if (m.partner === "companion") return "我替你托住灯。纸脆，先从折角那边慢慢翻。";
+    return "右下角被许多人翻过，拢一拢灯芯就能看清。";
+  }
   if (m.stage === "camp" && m.partner === "none")
-    return "先看航图，备好行装，再决定独行还是邀人同行。";
+    return "归绳我带来了。你若肯带我，我去托药圃的草根；若想自己走，把折返的路留给我就好。";
   if (m.stage === "home" && m.partner === "companion")
     return m.settled
       ? m.vow === "steady"
         ? "那天你先系好归绳，才问我要不要往前走。我记得。下次也一起商量。"
         : "雾里看不见你，听见回讯，我才松了口气。"
-      : "先别急着整理战利品。那时你在阵门前想的是什么？我想听你说。";
+      : "这一页谁来念？你若从阵门讲起，我就补上手里归绳那一头的事。";
   if (m.stage === "home")
     return m.settled
       ? "这几页先收好。下次进山，我还想问问当年的药工。"
@@ -215,17 +228,19 @@ export function mistGoal(s: State): string {
     return s.journey.maps.sea === 3
       ? "归灯与家书都已完成。可补探尚未走过的旧迹，或回看人物旧事。"
       : "归灯已经点亮，本章已完成。其余旧迹仍可补探；陆迟家书的后续，见山河探索·道友寻亲。";
+  if (m.stage === "home" && s.journey.maps.sea === 3 && !m.settled)
+    return "把护送记录抄一份，托郁青捎去陆家。";
   if (m.stage === "home")
     return m.settled
       ? "带着探灵灯重访救过药工的山祠，看看旧墙后藏着什么。"
       : m.partner === "luchi"
         ? "与陆迟一起整理带回的记录，谈谈这一路。"
-        : "把来信真相告诉陆迟，与同行者谈谈这一路。";
+        : m.partner === "companion" ? "把来信真相告诉陆迟，与同行者谈谈这一路。" : "陆迟在茶摊等你，给他看看护送册上的名字。";
   if (m.stage === "garden")
     return m.garden
       ? m.passed
         ? "石角的证言补全了旧事。回坊市分享，或再看看其他旧路。"
-        : "石角已交出引灯草的记忆；可以去阵门，或补探废驿。"
+        : "石角把引灯叶给了你。带它去阵门，或回营走一趟废驿。"
       : s.adventure.rescueChoice === "roots"
         ? "山祠留下的护根手法在这里也能使用：独自疏通，不耗灵草。"
         : s.adventure.road.solution === "medicine"
@@ -256,8 +271,8 @@ export function mistGoal(s: State): string {
         ? "你已带回探灵灯。重访旧山祠，或用新本领补探药圃。"
         : "回坊市与等你的人分享真相，再带灯重访旧山祠。";
   return m.partner === "none"
-    ? "决定与谁同行，再选择先探旧药圃还是废驿。独行也能完整通关。"
-    : "选择你更在意的一条线索；找到一处证据即可前往阵门，另一条随时能补探。";
+    ? "陆迟在灯下等你。约好同行的人，或留一张独行的归程，再往雾里去。"
+    : "沿渠去问守药人，或循石道去查看旧驿。只要摸清一头，就能往阵门去。";
 }
 export function mistDetails(s: State) {
   const m = s.adventure.mist;
@@ -444,7 +459,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
     case "accept":
       m.stage = "camp";
       m.result =
-        "你将信收进行囊。信纸已经发脆，封口却还留着新近消散的灵光。得去寄信的地方看看。";
+        "你把信沿旧折痕叠好，护路印朝里，收进贴身的布囊。";
       break;
     case "camp":
       m.stage = "camp";
@@ -455,7 +470,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
       m.partner = action;
       m.result =
         action === "solo"
-          ? "你把归程留给陆迟，约定回来再一起读信。你检查药囊和识阵笔记，独自踏上山路。"
+          ? "你把折返的路画给陆迟。他收起纸条，把柱下盘好的归绳递给你。"
           : action === "luchi"
             ? "陆迟带来药囊：“药圃的根脉我能帮忙。父亲的事，我们一步步查。”"
             : `${mistPartner(s).name}收好行囊：“废驿的旧阵我可以帮你辨认。但我的心愿，是让这条路以后也有人能走。”`;
@@ -469,11 +484,11 @@ export function runMist(input: State, action: MistAction, id: string): State {
     case "attune":
       if (action === "tend") s.herbs -= 4;
       m.garden = true;
-      m.result = `${action === "tend" ? "你用四株灵草救活引灯草。" : s.adventure.rescueChoice === "roots" ? "石角认出你腕上的护根结：山祠的守卫曾提过留下成株的旅人。他让你独自循着旧手法疏通水渠，不耗灵草。" : s.adventure.road.solution === "medicine" ? "你用青嶂关救活镇风草的手法疏通根脉。石角认出了药站的包扎结，主动为你引水。" : m.lamp ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。" : "你们沿根脉疏通石渠，没有耗费灵草。"}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。`;
+      m.result = `${action === "tend" ? "你用四株灵草救活引灯草。" : s.adventure.rescueChoice === "roots" ? "石角认出你腕上的护根结：山祠的守卫曾提过留下成株的旅人。他让你独自循着旧手法疏通水渠，不耗灵草。" : s.adventure.road.solution === "medicine" ? "你用青嶂关救活镇风草的手法疏通根脉。石角认出了药站的包扎结，主动为你引水。" : m.lamp ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。" : m.partner === "luchi" ? "陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。" : "你托起草根，拨出堵水的碎石，渠水重新漫过细根。"}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。${m.station ? "你记起废驿里那封迟到的信。他们回山接人时，归路还没有通。" : ""}`;
       break;
     case "decode":
       m.station = true;
-      m.result = `${s.adventure.road.solution === "array" ? "你沿用与青嶂修阵时记下的归阵手法，独自对上旧阵的节拍。" : m.partner === "companion" ? `${mistPartner(s).name}扶住阵盘，你稳住灵气，两人让错位的阵纹重新咬合。` : "你闭目分辨灵脉，让自己的呼吸跟上旧阵。"}你发现信不是近日写的：它在等归路重新接通。抄下归阵节拍，可减轻回声阵的干扰。`;
+      m.result = `${s.adventure.road.solution === "array" ? "你沿用与青嶂修阵时记下的归阵手法，独自对上旧阵的节拍。" : m.partner === "companion" ? `${mistPartner(s).name}扶住阵盘，你稳住灵气，两人让错位的阵纹重新咬合。` : "你闭目分辨灵脉，让自己的呼吸跟上旧阵。"}你发现信不是近日写的：它在等归路重新接通。抄下归阵节拍，可减轻回声阵的干扰。${m.garden ? "腰间的引灯叶随归线亮了一下，石角所说的那趟折返，如今有了来处。" : ""}`;
       break;
     case "gate":
       m.stage = m.passed ? "archive" : "gate";
@@ -496,11 +511,17 @@ export function runMist(input: State, action: MistAction, id: string): State {
       if (m.roll <= m.chance) {
         m.passed = true;
         m.stage = "archive";
-        m.result = `${m.garden ? "引灯叶替你稳住归绳。" : "你循着旧阵节拍踏入阵门。"}${m.station && m.garden ? "废驿的节拍与引灯叶的光恰好相合。" : ""}${m.partner === "luchi" ? "陆迟没有追着回声跑，而是一直握着你交给他的绳索。" : m.partner === "companion" ? `${mistPartner(s).name}回应了你的撤退信号，然后与你一起跨过最后一道阵纹。` : "你按自己留下的记号，稳稳走过了最后一道阵纹。"}把握 ${m.chance}%，判定 ${m.roll}。阵门开了。`;
+        const opening = m.garden && m.station
+          ? m.firstRoute === "garden" ? "引灯叶先亮起来，废驿的节拍随即接上。" : "你按废驿的节拍落脚，引灯叶在绳结上亮了。"
+          : m.garden ? "引灯叶在回声里亮着，你循光拉紧归绳。" : "你按废驿的节拍数了三息，从回声的间隙迈过阵门。";
+        m.result = `${opening}${m.partner === "luchi" ? "陆迟没有追着回声跑，而是一直握着你交给他的绳索。" : m.partner === "companion" ? `${mistPartner(s).name}回应了你的撤退信号，然后与你一起跨过最后一道阵纹。` : "你按自己留下的记号，稳稳走过了最后一道阵纹。"}把握 ${m.chance}%，判定 ${m.roll}。阵门开了。`;
       } else {
+        const learned = !m.insight;
         m.insight = true;
         if (m.vow === "pursue") s.injury = Math.min(6, s.injury + 1);
-        m.result = `把握 ${m.chance}%，判定 ${m.roll}，你退回了阵门外。${m.vow === "steady" ? "归绳护住了你，没有新增伤势。" : "急转的灵流划伤经脉，伤势 +1。"}但这次你听清了阵眼的间歇：永久记下本章情报（把握 +10）。回营以心得 2 或师门认可研究护归法，可再提高 20；也可以补探另一处证据。线索和同行都保留。`;
+        const retreat = m.vow === "steady" ? "绳结吃紧，你顺着归绳退回阵外，身上没有添伤。" : "你避开迎面的回声，灵流仍擦过经脉，伤势 +1。";
+        const finding = learned ? "最后那声回音落得晚了一息。你记住这处空隙，下次入阵把握 +10。" : "这回再听，阵眼仍是那个节拍。你记下的空隙还管用。";
+        m.result = retreat + finding + `此行耗用灵石 ${d.cost}。把握 ${m.chance}%，判定 ${m.roll}。`;
       }
       break;
     }
@@ -513,29 +534,28 @@ export function runMist(input: State, action: MistAction, id: string): State {
     case "read":
       m.lamp = true;
       m.stage = "home";
-      m.result =
-        "陈渡的旧记录止于最后一次护送。你翻到早年的阵图：三声铃是撤离信号，阵门应当向外打开；如今断裂的灵路，却把护人的门变成了牢笼。旁边记着他教守祠妖修用药篓求援的办法。山祠那夜的异象终于有了来处，陆迟父亲最后一次入山，也在这份护送名单上。记录没有写他的归期，只有一盏探灵灯留在末页旁。灯火不灼人，映过旧阵时，却能照见肉眼看不见的灵痕。你想起救过药工的山祠，那堵墙，也许从来不是尽头。";
+      m.result = archiveMargin(m) + "你翻开最后一页。三声铃是撤离信号，阵门原应向外开。陆迟父亲的名字在最后一队护送人里，归期那栏却空着。册角还画着陈渡教守祠妖修用药篓求援的绳结。你提起探灵灯，照见纸背上透出的旧纹。山祠那堵墙，也值得再照一回。";
       break;
     case "home":
       m.stage = "home";
-      if (m.settled && m.station)
-        m.result =
-          "你将新核实的废驿记录补进手记。" + expeditionMistEcho(s, "share");
+      if (input.adventure.mist.stage === "shrine" && m.revisited)
+        m.result = "你把墙上的誓言拓页收进行路册。旧山祠的石壁挡得住风，下一回药队歇脚，便有灯可寻。";
+      else if (m.settled && m.station)
+        m.result = "你将废驿的归阵刻线摊在茶桌上，核对手记。" + expeditionMistEcho(s, "share");
       break;
     case "share":
       m.settled = true;
       if (m.partner === "companion")
         s.social.affection = Math.min(100, s.social.affection + 8);
       if (m.partner === "luchi") s.story.trust = Math.min(6, s.story.trust + 1);
-      m.result = `${m.partner === "luchi" ? "你与陆迟并肩坐下，把一路共同查到的记录逐页核对。" : `你把${m.firstRoute === "garden" ? "从石角的记忆开始" : "从废驿的阵纹开始"}的这段路讲给陆迟听。`}他把父亲的护路印放在探灵灯旁，终于肯慢慢喝完一杯茶。${m.partner === "companion" ? `${mistPartner(s).name}还记得你${m.vow === "steady" ? "宁可多备补给也先留退路" : "追信前仍约好撤退信号"}的约定：“下一段路，也一起商量。”共同经历：好感 +8（上限 100），不替代定情所需的相处。` : m.partner === "luchi" ? "陆迟把归绳收进自己的行囊。共同经历：道友信任 +1（上限 6）。" : "你独自走过的路，如今也有人愿意听。陆迟约你下次一起查剩下的线索。"}现在可以带灯重访旧山祠。`;
+      m.result = homeAccount(m, mistPartner(s).name, s.journey.maps.sea === 3);
       break;
     case "shrine":
       m.stage = "shrine";
       break;
     case "illuminate":
       m.revisited = true;
-      m.result =
-        "探灵灯亮起，石墙上的尘土没有消失，尘土下的阵纹却一寸寸浮现。墙后是药队留下的避难室，刻着陆迟父亲的字：若我未归，先带其他人下山。你把誓言拓下带回，又点亮避难室的归灯。以后路过的药工，多了一个能避雨的地方。第三卷·雾海来信完。";
+      m.result = shrineOath(m, mistPartner(s).name);
       break;
   }
   const expeditionEcho = expeditionMistEcho(s, action);

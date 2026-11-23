@@ -3,6 +3,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { createApp, nextTick } from "vue";
 
+import { roadLedgerEntry } from "../src/road-ledger";
 import RoadPanel from "../src/RoadPanel.vue";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 import {
@@ -99,9 +100,19 @@ it.each(keys)(
         expect(p.road(passSolutions[other].finish)).toBe(completed);
       }
       p.road("lookout");
+      if (path === "wood") p.road("examineNames");
+      const purse = p.state.stones;
       p.road("survey");
       const afterReward = p.state;
+      const entry = roadLedgerEntry(afterReward.adventure.road);
+      expect(afterReward.adventure.road.result).toContain(entry);
+      expect(afterReward.adventure.road.result).toContain("灵石 8");
+      expect(afterReward.adventure.road.result.includes("药工姓名")).toBe(path === "wood");
+      expect(afterReward.log[0]?.text).toContain(entry);
+      expect(afterReward.stones).toBe(purse + 8);
       expect(p.road("survey")).toBe(afterReward);
+      const resumed = migrateSave(JSON.parse(JSON.stringify(afterReward)));
+      expect(dispatch(resumed, { type:"road", action:"survey", id:"reopened-ledger" })).toBe(resumed);
       p.road("market");
       expect(passEcho(p.state)?.name).toBe("郁青");
       expect(p.state.adventure.road.result).toContain(
@@ -309,7 +320,8 @@ it("reveals observed tradeoffs before commitment and keeps characters after retu
   p.road("cutPass");
   html = await render("青嶂");
   expect(html).toContain("青嶂");
-  expect(html).toContain("茶……今日没烧");
+  expect(html).toContain("认得那些旧名字的人");
+  expect(html).toContain("把这截护栏钉牢");
   expect(html).not.toContain("选择留给后来人的归路");
 });
 

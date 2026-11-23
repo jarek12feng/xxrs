@@ -5,6 +5,7 @@ import {
   travelScenery,
   travelSceneryPlaces,
 } from "../src/wayfaring/travel-scenery";
+import { roadScenes } from "../src/road";
 import { sites } from "../src/wayfaring/routes";
 
 it("all registered chapter endpoints and inland destinations resolve to existing environment assets", () => {
@@ -147,7 +148,6 @@ it("sailing stays at sea, flight retains the mountain panorama, and short trips 
 });
 
 it("aligns chapter backgrounds with the actual owning scene rather than similarly named atlas cards", async () => {
-  const { roadScenes } = await import("../src/road");
   for (const id of [
     "home",
     "market",
@@ -226,4 +226,12 @@ it("内陆落点沿用现场入口，返程从右侧入场，药庄避开水渠"
   expect(travelScenery({domain:"inland",from:"home",to:"ferry",mode:"flight"}).landing).toEqual({x:24,y:88});
   expect(travelScenery({domain:"inland",from:"inn",to:"ferry",mode:"flight"}).landing).toEqual({x:82,y:88});
   expect(travelScenery({domain:"inland",from:"inn",to:"estate",mode:"flight"}).landing).toEqual({x:18,y:86});
+});
+
+
+it("寻信从落笔的旅亭起行，取灯后从茶摊重返营地", () => {
+  const trip = { domain: "mist", from: "home", to: "camp", mode: "walk" };
+  expect(travelScenery(trip).departure).toBe(roadScenes.lookout.image);
+  expect(travelScenery(trip).destination).toBe("/art/scene2d/mist-fork-camp-v1.webp");
+  expect(travelScenery({ ...trip, fromName: "坊市茶摊" }).departure).toBe("/scenes/mountain-market.jpg");
 });

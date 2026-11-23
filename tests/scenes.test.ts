@@ -25,8 +25,13 @@ it.each(Object.keys(mistScenes).filter((k) => k !== "dormant") as MistStage[])(
       createSSRApp({ render: () => h(MistPanel, { game, busy: false }) }),
     );
     expect(html).toContain(mistScenes[stage].title);
-    expect(html).toContain("山径与归路");
-    expect(html).toContain("行装与补给");
+    if (stage === "letter") {
+      expect(html).toContain("灯案上的旧信");
+      expect(html).not.toContain('data-hotspot="prepare"');
+    } else {
+      expect(html).toContain(stage === "camp" ? "雾岭岔口" : "山径与归路");
+      expect(html).toContain("行装与补给");
+    }
     expect(html).not.toContain('aria-label="雾海探索操作区"');
   },
 );

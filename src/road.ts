@@ -1,3 +1,4 @@
+import { roadLedgerEntry } from "./road-ledger";
 import { combatSense } from "./spirit";
 import { evaluateEquipment, hasEquippedRelic } from "./equipment";
 import { expeditionGoal } from "./expedition/progression";
@@ -148,9 +149,9 @@ export const roadScenes = {
   },
   lookout: {
     name: "云栈旅亭",
-    image: "/scenes/cloud-frontier.jpg",
+    image: "/art/scene2d/cloud-pavilion-v1.webp",
     mood: "warm",
-    body: "亭中有人晾着湿透的行囊。郁青的旧同伴留下了一本路簿：往东是药工营地，往北是常年无灯的雾海。你开始为后来的人补画第一段安全的归路。",
+    body: "灯芯刚剪过，路簿摊在靠窗的矮案上。守簿人压住叫山风翻起的旧页，把笔搁在空白的一面。",
   },
 } as const;
 function medicineRequest(s: State) {
@@ -504,11 +505,10 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "survey":
       r.surveyed = true;
       s.stones += 8;
-      r.result =
-        "你将背风石阶和假雾的位置画进路簿。旅亭给你灵石 8 作为谢礼。郁青的旧友托人捎话：下次运药，会走你留下的这条路。";
+      r.result = `你提笔写下这一段山路。“${roadLedgerEntry(r)}”`;
       if (r.discoveries.includes("names"))
-        r.result +=
-          " 你在末页记下失散药工的姓名。几处看不清的字留着空，等知情的人补上。";
+        r.result += " 你把旧页上还能辨认的药工姓名一并抄下，缺字处留了空。";
+      r.result += " 守簿人按住新写的这一页，递来灵石 8 作谢礼。";
       break;
     case "back":
       r.stage = "camp";
@@ -516,13 +516,10 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
         "归路已通。此后再过青嶂关，无须缴费，也无须再闯阵。";
       break;
   }
-  const echo = passEcho(s);
-  if (echo && ["market", "survey", "pass", "lookout", "back"].includes(action))
-    r.result =
-      echo.body +
-      " " +
-      echo.quote +
-      (action === "survey" ? " 旅亭谢礼：灵石 +8。" : "");
+  if (["market", "pass", "lookout", "back"].includes(action)) {
+    const echo = passEcho(s);
+    if (echo) r.result = echo.body + " " + echo.quote;
+  }
   s.seen = [...s.seen, id].slice(-512);
   s.log.unshift({
     month: s.month,

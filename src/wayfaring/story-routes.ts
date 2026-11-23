@@ -12,7 +12,7 @@ import { adventureOptions } from "../adventure";
 import { mistError } from "../mist";
 import { qiError } from "../qi-journey/rules";
 import { qiSites } from "../qi-journey/content";
-import { roadError } from "../road";
+import { roadError, roadScenes } from "../road";
 import { goldenQuote } from "../golden-core/rules";
 import { seaQuote } from "../outer-sea/rules";
 import { conclaveQuote } from "../conclave/rules";
@@ -38,7 +38,7 @@ const road: MapSite[] = [
   { id: "market", name: "山下坊市", x: 300, y: 360 },
   { id: "camp", name: "山口行营", x: 490, y: 310 },
   { id: "pass", name: "青嶂关", x: 660, y: 230 },
-  { id: "beyond", name: "关外旧路", x: 760, y: 320 },
+  { id: "beyond", name: roadScenes.beyond.name, x: 760, y: 320 },
   { id: "lookout", name: "云栈旅亭", x: 870, y: 160 },
 ];
 const coast: MapSite[] = [
@@ -279,7 +279,9 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
               : "gate"
             : "";
     if (!to || to === from) return null;
-    const sites = storyMapSites.mist;
+    const sites = s.adventure.mist.passed
+      ? storyMapSites.mist.map(site => site.id === "home" ? { ...site, name: "坊市茶摊" } : site)
+      : storyMapSites.mist;
     return {
       ...base,
       domain: "mist",

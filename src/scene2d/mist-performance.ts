@@ -26,9 +26,9 @@ export function mistWorld(s: State) {
   const m = s.adventure.mist;
   return {
     ...mistSnapshot(m),
-    luchi: m.stage === 'letter' || (m.stage === 'home'
+    luchi: m.stage === 'letter' || (m.stage === 'camp' && m.partner === 'none') || (m.stage === 'home'
       ? s.journey.maps.sea !== 3 && m.partner !== 'companion'
-      : m.partner === 'luchi' && !['dormant'].includes(m.stage)),
+      : m.partner === 'luchi' && m.stage !== 'dormant' && !(m.stage === 'shrine' && s.journey.maps.sea === 3)),
     lantern: m.stage === 'archive' || (m.lamp && ['camp', 'home', 'shrine'].includes(m.stage)),
     array: ['station', 'gate', 'archive'].includes(m.stage),
   };
