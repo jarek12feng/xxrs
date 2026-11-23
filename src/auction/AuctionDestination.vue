@@ -2,18 +2,19 @@
 import { computed } from "vue";
 import type { State } from "../world";
 import { auctionMapInfo } from "./map";
-const props = defineProps<{ game: State; place: string; months?: number }>();
+const props = defineProps<{ game: State; place: string; months?: number; compact?: boolean }>();
 const info = computed(() =>
   auctionMapInfo(props.game, props.place, props.months),
 );
 </script>
 <template>
-  <section
+  <component :is="compact ? 'details' : 'section'"
     v-if="info"
     class="auction-destination"
     aria-label="当地拍卖与赴会行程"
   >
-    <h4>{{ info.name }}</h4>
+    <summary v-if="compact">{{ info.name }} · 会期</summary>
+    <h4 v-else>{{ info.name }}</h4>
     <p>{{ info.cadence }}</p>
     <p>{{ info.timing }}</p>
     <p v-if="info.arrival" role="status">{{ info.arrival }}</p>
@@ -24,7 +25,7 @@ const info = computed(() =>
       }}
       厅内走动不另扣年月。
     </p></details>
-  </section>
+  </component>
 </template>
 <style scoped>
 .auction-destination {
@@ -34,6 +35,8 @@ const info = computed(() =>
   color: #eee2c9;
   margin: 12px 0;
 }
+.auction-destination:is(details) { padding:4px 0; border:0; background:transparent; }
+.auction-destination summary { cursor:pointer; }
 .auction-destination h4 {
   margin: 0 0 8px;
 }

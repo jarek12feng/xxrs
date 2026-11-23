@@ -13,7 +13,7 @@ function fixture(realm:0|1|2=0){
  return s;
 }
 function harness(realm:0|1|2=0){
- vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+ vi.stubGlobal('requestAnimationFrame',vi.fn((_cb: FrameRequestCallback)=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
  const game=shallowRef(fixture(realm)),busy=shallowRef(false),act=vi.fn(),host=document.createElement('div');
  app=createApp({render:()=>h(RoadPanel,{game:game.value,busy:busy.value,onAct:act})});app.mount(host);
  return {game,busy,act,host};
@@ -24,8 +24,8 @@ it('炼气与筑基使用各自步态，走近前不打开操作、不改年月�
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  const before=JSON.stringify(game.value);
  host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();
- expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).toContain('略过走近');
- host.querySelector<HTMLButtonElement>('.road-cue button')!.click();await flush();
+ expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).not.toContain('略过走近');
+ vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(act).not.toHaveBeenCalled();expect(JSON.stringify(game.value)).toBe(before);
  const feet=()=>{const {left,top}=host.querySelector<HTMLElement>('.walking-actor')!.style;return {left,top};};
  const arrived=feet();expect(arrived).toEqual({left:'54%',top:'89%'});
@@ -36,10 +36,10 @@ it('炼气与筑基使用各自步态，走近前不打开操作、不改年月�
 });
 it('道路在出口才发一次命令，未保存不提前切场，锁定清除待执行动作',async()=>{
  const {host,act,game,busy}=harness();host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
- host.querySelector<HTMLButtonElement>('[data-hotspot=road]')!.click();await flush();host.querySelector<HTMLButtonElement>('.road-cue button')!.click();await flush();
- [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('循图前往青嶂关'))!.click();await flush();
+ host.querySelector<HTMLButtonElement>('[data-hotspot=road]')!.click();await flush();vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
+ [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('独自前往青嶂关'))!.click();await flush();
  expect(act).not.toHaveBeenCalled();expect(host.querySelector('.narrative-inspector')).toBeNull();
- host.querySelector<HTMLButtonElement>('.road-cue button')!.click();await flush();expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'pass'});expect(game.value.adventure.road.stage).toBe('market');
+ vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'pass'});expect(game.value.adventure.road.stage).toBe('market');
  host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();busy.value=true;await flush();expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
 });
 it('关口脚点在石阶、云外脚点在保留的前景石阶，不沿空中热点直线穿越',async()=>{

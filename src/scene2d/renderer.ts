@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import { actorAppearance, type CharacterId } from "../presentation/art";
@@ -125,10 +126,43 @@ export function mountStage(
   class OpeningStage extends Phaser.Scene {
     private weather?: Phaser.GameObjects.Graphics;
     private preparation?: Phaser.GameObjects.Graphics;
+    private bell = bellPosition(width, height);
+    private bellSignalAt?: number;
+    private cordSignalAt?: number;
+    private drawReturnCord(g: Phaser.GameObjects.Graphics, time: number) {
+      const guide = people.get("luchi");
+      if (!guide || !actor) return;
+      const side = actor.x < guide.x ? -1 : 1;
+      const x = guide.x + side * guide.displayWidth * .18;
+      const y = guide.y - guide.displayHeight * .46;
+      g.lineStyle(3 * unit, 0xa34e38, 1);
+      g.strokeEllipse(x, y + 10 * unit, 13 * unit, 22 * unit);
+      if (Math.abs(actor.x - guide.x) > width * .15 || Math.abs(actor.y - guide.y) > height * .08) return;
+      const endX = actor.x - side * actor.displayWidth * .25;
+      const endY = actor.y - actor.displayHeight * .49;
+      if (performance?.active === "guide") this.cordSignalAt ??= time;
+      else this.cordSignalAt = undefined;
+      const elapsed = this.cordSignalAt === undefined ? Infinity : time - this.cordSignalAt;
+      // Two pulls in the first beat, then slack while Lu Chi answers.
+      const pull = elapsed < 700 ? Math.sin(Math.PI * elapsed / 350) ** 2 : 0;
+      const slack = (23 - 17 * pull) * unit;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let i = 1; i <= 12; i++) {
+        const t = i / 12;
+        g.lineTo(x + (endX - x) * t, y + (endY - y) * t + 4 * t * (1 - t) * slack);
+      }
+      g.strokePath();
+    }
     private drawPreparation(time: number) {
       if (!this.preparation) return;
       const g = this.preparation.clear();
-      if (!state.prepared || config.sceneKey !== "apothecary") return;
+      if (config.sceneKey !== "apothecary") return;
+      if (state.method === "guide") {
+        this.drawReturnCord(g, time);
+        return;
+      }
+      if (!state.prepared) return;
       if (state.method === "medicine") {
         // Warm vapor rises from the actual furnace in the pharmacy background.
         for (let i = 0; i < 7; i++) {
@@ -139,16 +173,25 @@ export function mountStage(
         }
         g.fillStyle(0xf9bf63, .12);
         g.fillEllipse(width * .17, height * .52, 55 * unit, 28 * unit);
-      } else if (state.method === "guide") {
-        // The agreed return cord stays visible; it is not a newly granted item.
-        g.lineStyle(3 * unit, 0xd9987e, .65);
-        g.beginPath();g.moveTo(width * .67, height * .79);
-        g.lineTo(width * .75, height * .84);g.lineTo(width * .85, height * .82);g.strokePath();
       } else if (state.method === "ward") {
-        const pulse = config.reduced ? 1 : .75 + Math.sin(time / 900) * .25;
-        g.lineStyle(2 * unit, 0xe9d9a3, .4 * pulse);
-        g.strokeCircle(width * .43, height * .35, 28 * unit);
-        g.strokeCircle(width * .43, height * .35, 40 * unit);
+        if (performance?.active === "ward") {
+          this.bellSignalAt ??= time;
+          drawBellResonance(g, this.bell, unit, time - this.bellSignalAt);
+        } else {
+          this.bellSignalAt = undefined;
+        }
+        if (actor) {
+          const shoulderY = actor.y - actor.displayHeight * .70;
+          g.lineStyle(2 * unit, 0xddeac7, .65);
+          for (const side of [-1, 1]) {
+            const edge = actor.x + side * actor.displayWidth * .18;
+            g.beginPath();
+            g.moveTo(edge - side * 8 * unit, shoulderY - 6 * unit);
+            g.lineTo(edge, shoulderY);
+            g.lineTo(edge + side * 5 * unit, shoulderY + 17 * unit);
+            g.strokePath();
+          }
+        }
       }
     }
     preload() {

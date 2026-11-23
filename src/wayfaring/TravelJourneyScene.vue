@@ -285,6 +285,7 @@ onUnmounted(() => {
         </div>
 
         <template v-if="mode === 'walk'">
+          <slot name="walking-companion" />
           <svg
             v-if="walking"
             class="journey-walker"
@@ -363,6 +364,7 @@ onUnmounted(() => {
       >
       <h2>{{ fromName }} <span>至</span> {{ toName }}</h2>
     </header>
+    <slot name="route-note" :phase="frame.phase" />
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
     <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
       <p>{{ phaseLabel }}</p>
@@ -378,10 +380,9 @@ onUnmounted(() => {
       </div>
       <div class="flight-buttons" v-if="progress < 1">
         <button @click="togglePause">
-          {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}</button
-        ><button @click="finish">略过行旅</button>
+          {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}</button>
       </div>
-      <button v-else autofocus @click="emit('close')">步入{{ toName }}</button>
+      <button @click="emit('close')">步入{{ toName }}</button>
     </footer>
   </section>
 </template>

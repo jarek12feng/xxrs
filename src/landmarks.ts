@@ -72,7 +72,7 @@ export const presences: Record<string, Presence> = {
   },
   青嶂关: {
     detail:
-      "罡风掠过石阶，衣袖瞬间绷直。青嶂横杖挡住你的去路，杖后留下的却是一段背风处。",
+      "旧图上并排的两点墨，原来是关楼和山腰的亭子。一块裂石挡在阶前，青嶂从背风处朝你招手。",
     sound: "山风 · 碎石 · 木杖点地",
     weather: "mist",
   },

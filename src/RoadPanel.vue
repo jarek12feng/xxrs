@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "./presentation/WoodenArrow.vue";
-import { roadClueText } from "./road";
+import { passWindReading, roadClueText } from "./road";
 import { formatStones } from "./economy";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
@@ -9,6 +9,9 @@ const auctionOpen = ref(false);
 import {roadSpeakerFoot} from "./scene2d/actor-anchors";
 import { treasureQuote } from "./treasures/rules";
 import { senseLimit } from "./spirit";
+import "./scene2d/road-home.css";
+import RoadHomeMap from "./scene2d/RoadHomeMap.vue";
+import MarketMapFolio from "./scene2d/MarketMapFolio.vue";
 import RoadWorld from "./scene2d/RoadWorld.vue";
 import OriginNotes from "./OriginNotes.vue";
 import { expeditionIntermission } from "./expedition/progression";
@@ -64,7 +67,7 @@ const active = ref("");
 /** The person's latest reply is shown only while their hotspot is the open one. */
 const spokenReply = computed(() =>
   active.value === "person"
-    ? dialogueLead(props.game.adventure.road.result, person.value.name)
+    ? dialogueLead(props.game.adventure.road.result, road.value.stage === "home" ? "药工" : person.value.name)
     : "",
 );
 const world = ref<InstanceType<typeof RoadWorld>>();
@@ -84,13 +87,17 @@ function continueMist(){
   if(locked.value)return;
   active.value='';world.value?.approach('forward',()=>{if(!locked.value)emit('mist');});
 }
+const atPass = computed(() => road.value.stage === "pass" && !road.value.passed);
+const windReading = computed(() => passWindReading(props.game));
+const talkingAtPass = computed(() => atPass.value && active.value === "person");
+const inspectingMarketMap = computed(() => road.value.stage === "market" && active.value === "objects");
 const hotspots = computed(() => [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:road.value.stage === "market" ? 51 : 68,y:36}] : []),
-  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "market" ? 58 : 52 },
-  { id: "objects", label: road.value.stage === "pass" ? "山口与阵纹" : "沿途痕迹", x: road.value.stage === "market" ? 31 : 56, y: 42 },
+  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speaker: road.value.stage === "home" ? "药工" : undefined, speech: person.value.name === "郁青留下的话" ? undefined : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "home" || road.value.stage === "pass" ? 62 : road.value.stage === "market" ? 58 : road.value.stage === "beyond" ? 43 : 52 },
+  { id: "objects", label: road.value.stage === "home" ? "缺角航图" : road.value.stage === "pass" ? "山口与阵纹" : road.value.stage === "market" ? (road.value.map ? "青嶂关行路图" : "摊上的残图") : "沿途痕迹", x: road.value.stage === "home" ? 52 : road.value.stage === "market" ? 31 : road.value.stage === "pass" ? 50 : 56, y: road.value.stage === "home" ? 73 : road.value.stage === "market" ? 67 : road.value.stage === "pass" ? 51 : 42 },
   ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 59, y: 56 }] : []),
-  { id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 },
-  { id: "road", label: "前路与归途", x: road.value.stage === "market" ? 62 : 79, y: road.value.stage === "market" ? 36 : 57 },
+  ...(road.value.stage === "home" ? [] : [{ id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 }]),
+  { id: "road", label: road.value.stage === "market" && road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x: road.value.stage === "market" ? 76 : 79, y: road.value.stage === "market" ? 61 : 57 },
 ]);
 watch(() => props.game.adventure.road.stage, () => { active.value = ""; });
 const choiceGroup = (action: RoadAction) =>
@@ -192,22 +199,22 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
   () =>
     ({
       home: [
-        { action: "thanks", label: "回访药工与温蘅 · 听听他们记住了什么" },
+        { action: "thanks", label: "替药工按住篓底，问问山下的路" },
         { action: "market", label: "带上缺角航图，前往坊市" },
       ],
       market: [
-        { action: "talk", label: "与行脚人郁青交谈" },
-        { action: "accept", label: "接下伤药委托" },
+        { action: "talk", label: "把旧图摊给郁青看" },
+        { action: "accept", label: "替脚夫备一包伤药" },
         { action: "deliver", label: "交付灵草 4，换取图角" },
         { action: "verify", label: "帮忙辨药 · 神识 6 / 心得 2" },
         { action: "invite", label: "邀请郁青一起探路" },
         {
           action: "pass",
-          label: road.value.passed ? "重访云外长路 · 免费" : "循图前往青嶂关",
+          label: road.value.passed ? "重访云外长路 · 免费" : road.value.ally ? "与郁青循图前往青嶂关" : "收起航图，独自前往青嶂关",
         },
       ],
       pass: [
-        { action: "inspect", label: "观察山风，询问守境妖修" },
+        { action: "inspect", label: "随青嶂看一阵山风" },
         {
           action: "challenge",
           label: road.value.passed
@@ -308,14 +315,9 @@ const person = computed(() =>
     ? { name: echo.value.name, image: echo.value.image, line: echo.value.quote }
     : road.value.stage === "home"
       ? {
-          name: "温蘅",
-          image: "/art/characters/wenheng.webp",
-          line:
-            props.game.adventure.method === "medicine"
-              ? "药气没走岔，伤口也收住了。那几味药的分量，你还记得吧？"
-              : props.game.adventure.method === "guide"
-                ? "陆迟来过了，说你们一路照应，没走散。锅里还有汤，自己盛。"
-                : "肩上磨破了吧？袖子挽起来，我给你敷点药。",
+          name: "药工与温蘅",
+          image: "/art/scene2d/opening-people-v1.png",
+          line: road.value.thanked ? "山下坊市里，你找郁青。把图展开给他看，他认得我的印。" : "这篓底裂了三次，每次都是她替我补的。来，帮我按一下，我自个儿把最后一扣系上。",
         }
       : road.value.stage === "pass"
         ? {
@@ -328,7 +330,9 @@ const person = computed(() =>
                   : "你们都到了。封阵一开，先稳住退路，再动阵核。"
                 : road.value.discoveries.includes("marks")
                   ? "那道刻痕通到背风处。脚踩石阶，别碰旁边的草根。"
-                  : "站住。听见石缝里那声响没有？下一阵风就要到了。",
+                  : road.value.obstacle === "mist" ? "眼熟的路最容易认错。你数数外阶有几级，等雾动一下，再数一遍。"
+                  : road.value.obstacle === "gale" ? "石缝里那层土还在。站到内弯去，看看同一阵风在那里是什么分量。"
+                  : "脚往里收半步。你听，风还在关楼外头，这里的砂子已经响了。",
           }
         : {
             name:
@@ -338,7 +342,9 @@ const person = computed(() =>
                 : "郁青留下的话",
             image: "/characters/yuqing.jpg",
             line:
-              road.value.discoveries.includes("names") &&
+              road.value.stage === "market" && !road.value.met
+                ? "慢些收图。你纸上这道墨痕，我在药工的案头见过。"
+                : road.value.discoveries.includes("names") &&
               road.value.stage === "market"
                 ? "原来这些年，是他替我们守着回来的路。"
                 : road.value.surveyed && road.value.stage === "market"
@@ -362,16 +368,16 @@ const person = computed(() =>
     aria-label="走出听松山主线"
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
-      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' ? '' : waitingCart ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work' }" :body="scene.body"
+      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' || inspectingMarketMap || (atPass && active) || (road.stage === 'home' && active) ? '' : waitingCart && road.obstacle !== 'none' ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work', 'pass-talk': talkingAtPass }" :body="scene.body"
         :stage-key="`road-${road.stage}`" :hotspots="hotspots" :active="active" :battle="!!game.expedition.duel"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
-        <template v-if="active !== 'work'" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
+        <template v-if="active !== 'work' && road.stage !== 'home' && !talkingAtPass && !inspectingMarketMap" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
         <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" />
-        <SceneResponse v-if="active !== 'work' && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+        <SceneResponse v-if="active !== 'work' && road.stage !== 'home' && !talkingAtPass && !inspectingMarketMap && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
       <section v-if="active !== 'work'" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
           v-if="
@@ -384,7 +390,18 @@ const person = computed(() =>
           @act="emit('act', $event)"
           @cultivate="emit('cultivate')"
         />
+        <template v-if="talkingAtPass">
+          <p v-if="windReading" class="pass-reading"><strong>{{ windReading.name }}</strong> · {{ windReading.skill }} {{ windReading.value }} / {{ windReading.threshold }}<br />
+            {{ windReading.bonus ? '已计入旧路过关把握 +5。' : '达到此值，旧路过关把握加算 5 点。' }}
+            <span v-if="game.realm === 0">风壁要等筑基后才能穿过。</span>
+          </p>
+          <button v-if="road.obstacle === 'none'" :disabled="locked || !!roadError(game,'inspect')" @click="invoke('inspect')">随青嶂看一阵山风<WoodenArrow /></button>
+          <button v-else :disabled="locked" @click="selectObject('objects')">走到裂石旁，看石阶上的痕迹<WoodenArrow /></button>
+        </template>
+        <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && road.roll > road.chance" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
+        <RoadHomeMap v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
         <div class="adventure-actions">
+          <button v-if="road.stage === 'home' && road.thanked && ['person', 'objects'].includes(active)" :disabled="locked || !!roadError(game, 'market')" @click="invoke('market')">带上缺角航图，前往坊市<WoodenArrow /></button>
           <button
             v-for="choice in visibleChoices.filter(c => choiceGroup(c.action) === active)"
             :key="choice.action"
@@ -431,14 +448,15 @@ const person = computed(() =>
             <WoodenArrow />
           </button>
         </section>
+        <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         <details
           v-if="active === 'objects' && observations.length"
-          :open="road.stage === 'pass' && !!game.shortLoops.completed.cart && road.obstacle !== 'none'"
+          :open="atPass && road.obstacle !== 'none' && !road.discoveries.includes('marks')"
           class="scene-investigation"
           aria-label="环顾四周调查区"
         >
-          <summary>{{ road.stage === 'pass' && game.shortLoops.completed.cart ? '山口石阶 · 寻找车把式说过的刻线' : '环顾四周 · 可选调查' }}</summary>
-          <p>
+          <summary>{{ road.stage === 'pass' && game.shortLoops.completed.cart ? '山口石阶 · 寻找车把式说过的刻线' : atPass ? '俯身看石阶' : '环顾四周 · 可选调查' }}</summary>
+          <p v-if="!atPass">
             可选调查，不推进月份。发现会留在手记里，也可能改变你过关的办法。
           </p>
           <button
@@ -469,7 +487,7 @@ const person = computed(() =>
           <p class="keyboard-hint">
             山风穿过草根、断崖与旧阵，三处各有不同的痕迹。
           </p>
-          <p>观察不耗月份与物资。筑基后可改变归路；动手前可查看所需代价，归路建成后不能改选。</p>
+          <p>可以逐处察看。筑基后才可动手，归路建成后不能改选。</p>
           <article
             v-for="key in solutionKeys"
             :key="key"
@@ -759,7 +777,7 @@ const person = computed(() =>
             <WoodenArrow />
           </button>
         </div>
-        <p class="adventure-footnote">
+        <p v-if="road.stage !== 'home' && !talkingAtPass && !(road.stage === 'market' && active === 'objects')" class="adventure-footnote">
           交谈、调查和山口解法不计修行月份；修炼按实际月份推进，遇事暂停。
           <span v-if="road.stage === 'pass' && !road.passed"
             >三种解法满足条件后必定成功，实施后不能改选；也可沿旧路按把握过关。</span

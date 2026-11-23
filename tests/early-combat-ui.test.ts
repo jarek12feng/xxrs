@@ -28,9 +28,16 @@ it('序章无正式功法时只展示救援攻守，发出真实救援命令',as
  await mounted(RescueCombat,rescueCheckpoint(),async(host,picked)=>{
    expect(button(host,'稳住断门').querySelector('small')?.textContent).toContain('撑住');
    expect(button(host,'功法与御器')).toBeUndefined();button(host,'稳住断门').click();await nextTick();
+   expect(host.querySelector('.shrine-threshold')?.getAttribute('data-current')).toBe('discern');
+   expect(host.querySelector('.worker-signal')?.textContent).toContain('篓底磕上石阶');
    const last = host.querySelector('.combat-reference details') as HTMLDetailsElement;
    expect(last.open).toBe(false);
    expect(last.textContent).toContain('阵流 −');
    expect(picked).toEqual([{type:'adventure',action:'guard'}]);expect(host.textContent).toContain('39 / 40');
+   button(host,'辨清阵流').click();await nextTick();
+   const remaining = Number(host.querySelector('.combat-vitals span:last-child')?.textContent?.match(/阵流 (\d+)/)?.[1]);
+   expect(remaining).toBeGreaterThan(0);
+   const forecast = host.querySelector('.combat-reference details:last-child');
+   expect(forecast?.textContent).toContain(`截断残纹：削减阵流 ${remaining} · 承伤 0`);
  });
 });

@@ -9,16 +9,16 @@ import { qiActionBeats } from '../src/qi-journey/scene-performance';
 let app:ReturnType<typeof createApp>;
 afterEach(()=>{app?.unmount();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
 const flush=async()=>{await nextTick();await nextTick();};
-it('热点先走近再打开，略过不发命令或改年月，锁定取消到达操作',async()=>{
+it('热点先走近再打开，到达不发命令或改年月，锁定取消到达操作',async()=>{
  const game=shallowRef(createGame('药谷','wood'));game.value.social.gender='male';game.value.qi=120;
  const busy=shallowRef(false),act=vi.fn(),host=document.createElement('div');
- vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+ vi.stubGlobal('requestAnimationFrame',vi.fn((_cb: FrameRequestCallback)=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
  app=createApp({render:()=>h(QiJourneyPanel,{game:game.value,busy:busy.value,onAct:act})});app.mount(host);
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  const before=JSON.stringify(game.value);
  host.querySelector<HTMLButtonElement>('[data-hotspot=people]')!.click();await flush();
- expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).toContain('略过走近');
- host.querySelector<HTMLButtonElement>('.field-caption button')!.click();await flush();
+ expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).not.toContain('略过走近');
+ vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(act).not.toHaveBeenCalled();expect(JSON.stringify(game.value)).toBe(before);
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();busy.value=true;await flush();
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
@@ -43,14 +43,14 @@ it('关键动作末段明确对应保存结果，无新动作结算接口',()=>{
 it('撤离先到出口再提交一次，保存未返回时不提前换场',async()=>{
  const s=createGame('撤离','wood');s.social.gender='male';s.qi=120;s.qiJourney.node=2;s.qiJourney.vigor=30;
  const host=document.createElement('div'),act=vi.fn();
- vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+ vi.stubGlobal('requestAnimationFrame',vi.fn((_cb: FrameRequestCallback)=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
  app=createApp({render:()=>h(QiJourneyPanel,{game:s,busy:false,onAct:act})});app.mount(host);
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();
- host.querySelector<HTMLButtonElement>('.field-caption button')!.click();await flush();
+ vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('撤回山下'))!.click();await flush();
  expect(act).not.toHaveBeenCalled();expect(host.querySelector('.narrative-inspector')).toBeNull();
- host.querySelector<HTMLButtonElement>('.field-caption button')!.click();await flush();
+ vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  expect(act).toHaveBeenCalledExactlyOnceWith({type:'qiJourney',action:'withdraw'});
  expect(host.querySelector('.narrative-stage')?.getAttribute('data-stage')).toContain('-2-');
  expect(s.qiJourney.node).toBe(2);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ForestClueLayer from "./ForestClueLayer.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import RescueCombat from "../opening-combat/RescueCombat.vue";
@@ -18,10 +19,11 @@ import {
 } from "../adventure";
 import { characterArt, heroArt } from "../presentation/art";
 import ArrivalChoices from '../initiation/ArrivalChoices.vue';
-import { arrivalActive } from '../initiation/rules';
+import { arrivalActive, hasCultivationKit } from '../initiation/rules';
 import QiOrigin from "../qi-journey/QiOrigin.vue";
 import OriginNotes from "../OriginNotes.vue";
 import { dialogueLead } from "../reading";
+import { bellPosition } from "./apothecary-bell";
 import { openingScene } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
@@ -66,7 +68,15 @@ const resultOpen = ref(false);
 const target = computed(() =>
   scene.value.objects.find((o) => o.id === selected.value),
 );
+const pharmacyConversation = computed(() => scene.value.key === 'apothecary' && target.value?.kind === 'person');
+const spokenLines = computed(() => {
+  if (!target.value?.speech) return [];
+  if (firstMeeting.value) return firstMeetingLines.value;
+  const reply = responseTarget.value === selected.value && dialogueLead(props.game.adventure.result, target.value.speaker);
+  return (reply || target.value.speech).split('\n');
+});
 const host = ref<HTMLElement>();
+const bellMarker = ref<{ left: string; top: string }>();
 let entry: {x:number;y:number} | undefined;
 const ready = ref(false),
   failed = ref(false);
@@ -83,6 +93,13 @@ async function boot(preservePosition = false) {
   ready.value = false;
   failed.value = false;
   if (!host.value) return;
+  if (scene.value.key === "apothecary") {
+    const { clientWidth, clientHeight } = host.value;
+    const bell = bellPosition(clientWidth, clientHeight);
+    bellMarker.value = clientWidth && clientHeight
+      ? { left: bell.x + "px", top: (bell.y + 28 * Math.min(clientWidth / 1200, clientHeight / 760)) + "px" }
+      : undefined;
+  }
   try {
     const { mountStage } = await import("./renderer");
     if (disposed || ticket !== revision || !host.value) return;
@@ -118,6 +135,7 @@ async function boot(preservePosition = false) {
           ready.value = true;
           stage?.settle(scene.value.calm);
           syncScene();
+          if (target.value?.kind === "person" || target.value?.id === "ward") approachSelected();
         }
       },
     );
@@ -227,7 +245,6 @@ onBeforeUnmount(() => {
   revision++;
   stage?.destroy();
 });
-function skipWalking() { stage?.skipWalk?.(); root.value?.focus({preventScroll:true}); }
 function walkGround(event: PointerEvent) {
   if (locked.value || event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
   const bounds=(event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -243,10 +260,14 @@ function select(id: string) {
   responseTarget.value = "";
   firstMeetingReply.value = false;
   askingLuchi = false;
+  approachSelected();
+}
+function approachSelected() {
   const o = target.value;
-  stage?.focus?.(id);
-  if (o?.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
-  else if (o) stage?.move(o.x, o.y);
+  if (!o) return;
+  stage?.focus?.(o.id);
+  if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
+  else stage?.move(o.x, o.y);
 }
 function act(action: AdventureAction) {
   if (locked.value) return;
@@ -258,7 +279,7 @@ function act(action: AdventureAction) {
 }
 </script>
 <template>
-  <section ref="root" class="opening-stage" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
+  <section ref="root" class="opening-stage" :class="{ 'rehearsing-cord': pharmacyConversation && target?.id === 'luchi' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
     <RescueCombat v-if="game.adventure.rescue" :game="game" :busy="busy" @act="emit('act',$event)" />
     <div
       class="stage-world"
@@ -267,31 +288,33 @@ function act(action: AdventureAction) {
     >
       <div ref="host" class="stage-canvas" :style="{visibility:game.adventure.rescue ? 'hidden' : undefined}" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
-      <button
-        v-for="o in game.adventure.rescue ? [] : scene.objects"
-        :key="o.id"
-        class="scene-object"
-        :class="{
-          selected: selected === o.id,
-          person: o.kind === 'person',
-          exit: o.kind === 'exit',
-        }"
-        :data-object="o.id"
-        :style="{ left: o.x + '%', top: o.y + '%' }"
-        :disabled="locked"
-        :aria-pressed="selected === o.id"
-        @click="
-          select(o.id);
-          notesOpen = false;
-        "
-      >
-        <WoodenArrow v-if="o.kind === 'exit'" signpost />
-        <span v-else class="object-dot" aria-hidden="true">{{ o.kind === "person" ? "· · ·" : "" }}</span>
-        <span>{{ o.name }}</span>
-      </button>
+      <component :is="scene.key === 'forest' ? ForestClueLayer : 'div'" :style="scene.key === 'forest' ? undefined : { display: 'contents' }">
+        <button
+          v-for="o in game.adventure.rescue ? [] : scene.objects"
+          :key="o.id"
+          class="scene-object"
+          :class="{
+            selected: selected === o.id,
+            person: o.kind === 'person',
+            exit: o.kind === 'exit',
+          }"
+          :data-object="o.id"
+          :style="o.id === 'ward' && bellMarker ? bellMarker : { left: o.x + '%', top: o.y + '%' }"
+          :disabled="locked"
+          :aria-pressed="selected === o.id"
+          @click="
+            select(o.id);
+            notesOpen = false;
+          "
+        >
+          <WoodenArrow v-if="o.kind === 'exit'" signpost />
+          <span v-else class="object-dot" aria-hidden="true">{{ o.kind === "person" ? "· · ·" : "" }}</span>
+          <span>{{ o.name }}</span>
+        </button>
+      </component>
     </div>
-    <div v-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
-    <div v-if="walking && !target" class="skip-walk" role="status"><span>正走近</span><button @click="skipWalking">略过走近</button></div>
+    <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellMarker">{{ performance }}</div>
+    <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <header v-if="!game.adventure.rescue" class="scene-heading">
       <span>听松山</span>
       <h2>{{ scene.title }}</h2>
@@ -306,7 +329,7 @@ function act(action: AdventureAction) {
         沿途见闻与现场详情
       </button>
     </header>
-    <aside v-if="!game.adventure.rescue" class="scene-objective" aria-label="眼前的事">
+    <aside v-if="!game.adventure.rescue && !pharmacyConversation && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
       <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
@@ -315,10 +338,10 @@ function act(action: AdventureAction) {
         >行装已备 · 可以入林</small
       >
     </aside>
-    <aside v-if="!performance && target?.kind === 'person' && target.speech"
+    <aside v-if="!pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
-      <SpokenDialogue :key="target.id" :lines="firstMeeting ? firstMeetingLines : (responseTarget === selected && game.adventure.result ? dialogueLead(game.adventure.result, target.speaker) || target.speech : target.speech).split('\n')" />
+      <SpokenDialogue :key="target.id" :lines="spokenLines" />
     </aside>
     <div
       v-show="!performance && !game.adventure.rescue"
@@ -326,6 +349,8 @@ function act(action: AdventureAction) {
       class="stage-interaction"
       :class="{
         'has-target': !!target,
+        'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
+        'rope-talk': pharmacyConversation && target?.id === 'luchi',
       }"
       aria-label="冒险操作区"
       aria-live="polite"
@@ -348,23 +373,19 @@ function act(action: AdventureAction) {
                   : "眼前所见"
             }}</small>
           </h3>
-          <!-- Walking feedback belongs in the panel header, not on top of the
-               panel's own text: an absolutely positioned skip button used to
-               cover the description and the choice labels. -->
-          <span v-if="walking" class="interaction-status" role="status"
-            >正走近<button @click="skipWalking">略过走近</button></span
-          >
           <button @click="closeInteraction" aria-label="收起现场操作">×</button>
         </div>
-        <p v-if="!arriving && target.detail" class="observation">{{ target.detail }}</p>
+        <SpokenDialogue v-if="pharmacyConversation" aria-label="人物对白" tone="dark" :lines="spokenLines" />
+        <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
         <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="emit('act',$event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p
-          v-if="(target.kind !== 'person' || !dialogueLead(game.adventure.result, target.speaker)) && responseTarget === selected && scene.briefResult"
+          v-if="!(game.adventure.step === 'home' && target.id === 'herbs') &&
+            (target.kind !== 'person' || !dialogueLead(game.adventure.result, target.speaker)) && responseTarget === selected && scene.briefResult"
           class="immediate-response"
           role="status"
         >
-          {{ scene.briefResult }}
+          {{ target.id === 'ward' ? game.adventure.result : scene.briefResult }}
         </p>
         <div class="object-actions">
           <button
@@ -387,7 +408,7 @@ function act(action: AdventureAction) {
             ><small v-if="game.adventure.step === 'home'">{{
               option.action === "return"
                 ? rescueChoices.roots.hint
-                : rescueChoices.supplies.hint
+                : hasCultivationKit(game) ? rescueChoices.supplies.hint : rescueChoices.supplies.deferredHint
             }}</small>
           </button>
         </div>
@@ -395,7 +416,7 @@ function act(action: AdventureAction) {
       <small v-if="failed">场景画面暂未载入，仍可通过标记完成行动。</small>
     </div>
     <div
-      v-if="game.adventure.result && !notesOpen"
+      v-if="game.adventure.result && !notesOpen && !game.adventure.rescue"
       class="opening-receipt"
       :class="{ 'receipt-open': resultOpen }"
     >
@@ -429,12 +450,41 @@ function act(action: AdventureAction) {
   </section>
 </template>
 <style scoped>
+.opening-stage > .stage-interaction.pharmacy-talk {
+  width: min(440px, calc(100% - 32px));
+  box-sizing: border-box;
+  left: auto;
+  right: 3%;
+  transform: none;
+  max-height: 46%;
+}
+@media (min-width: 901px) {
+  .opening-stage > .stage-interaction.rope-talk { left: 3%; right: auto; }
+}
+/* The dialogue already names Lu Chi. Leave his hands and the signal visible. */
+.rehearsing-cord [data-object="luchi"].selected:not(:focus-visible) > span {
+  opacity: 0;
+}
+.pharmacy-talk .spoken-dialogue { margin-top: 8px; }
+@media (max-width: 900px) {
+  .opening-stage > .stage-interaction.pharmacy-talk { right: 16px; }
+}
+
+.bell-caption {
+  position: absolute;
+  z-index: 3;
+  margin-top: 56px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(85%, 25em);
+  padding: 5px 12px;
+  color: #f6e9c8;
+  background: #192c25ed;
+  border-bottom: 1px solid #b79d68;
+  pointer-events: none;
+}
 .performance-caption {position:absolute;z-index:9;bottom:110px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;background:#102b25e8;border:1px solid #ad9768;padding:10px 20px;color:#efdfb9;}
 .performance-caption button {color:inherit;background:transparent;border:1px solid #ad9768;padding:8px;}
-.skip-walk {position:absolute;z-index:8;bottom:115px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#102b25e8;color:#efdfb9;border:1px solid #ad9768;padding:8px 16px;}
-.skip-walk button {background:transparent;color:inherit;border:1px solid #ad9768;padding:5px 12px;cursor:pointer;}
-.interaction-status {display:flex;align-items:center;gap:10px;margin-left:auto;margin-right:12px;font-size:13px;color:#d9cba5;flex-wrap:wrap;justify-content:flex-end;}
-.interaction-status button {min-width:0;min-height:32px;padding:5px 12px;background:transparent;border:1px solid #a58c57;color:inherit;cursor:pointer;}
 .opening-stage:focus {outline:none;}
 .opening-stage:focus-visible {box-shadow:inset 0 0 0 2px #c9b779;}
 .opening-stage {
@@ -766,6 +816,7 @@ button:disabled {
   }
   .stage-interaction.has-target ~ .opening-receipt {
     top: 205px;
+    bottom: auto;
   }
   .scene-notes {
     left: 12px;

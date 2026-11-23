@@ -66,7 +66,7 @@ it.each(["medicine", "guide", "ward"] as const)(
           action: "thanks",
         });
         expect(revisit.adventure.road.result).toContain(
-          action === "return" ? "护根" : "渡口伤者",
+          action === "return" ? "根边又冒了两片叶" : "渡口敷过药的几个人",
         );
       }
     }

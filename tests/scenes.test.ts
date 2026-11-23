@@ -72,7 +72,7 @@ it.each(["market", "pass"] as const)(
       }),
     );
     expect(html).toContain(stage === "market" ? "郁青" : "青嶂");
-    expect(html).toContain(stage === "market" ? "沿途痕迹" : "山口与阵纹");
+    expect(html).toContain(stage === "market" ? "青嶂关行路图" : "山口与阵纹");
     expect(html).not.toContain('aria-label="行路与准备操作区"');
   },
 );
@@ -141,5 +141,5 @@ it("puts the required market conversation before optional locked investigation",
   );
   expect(html.indexOf('data-hotspot="person"')).toBeGreaterThan(0);
   expect(html.indexOf('data-hotspot="person"')).toBeLessThan(html.indexOf('data-hotspot="objects"'));
-  expect(html).not.toContain("与行脚人郁青交谈");
+  expect(html).not.toContain("把旧图摊给郁青看");
 });

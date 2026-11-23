@@ -32,7 +32,7 @@ async function click(label: string) {
 }
 async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
-  await click("略过行旅");
+  expect(document.body.textContent).not.toContain("略过行旅");
   const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
     .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
   if (arrival) { arrival.click(); await flush(); }

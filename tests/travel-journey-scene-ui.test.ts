@@ -120,7 +120,8 @@ it("乘舟人物位于船中，略过保留目的地，完成不重复通知", a
   await s.tick(1400);
   expect(position()).toEqual(stopped);
   expect(s.host.querySelector(".flight-sword")).toBeNull();
-  await s.click("略过行旅");
+  await s.click("继续行旅");
+  await s.tick(10000);
   const last = s.host.querySelectorAll('.journey-inset circle:not(.locator)')[2]!;
   expect(position()).toEqual([last.getAttribute('cx'), last.getAttribute('cy')]);
   await s.tick(10000);

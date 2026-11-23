@@ -56,8 +56,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
       <path class="wall" d="M30 210 L30 45 L80 20 L220 35 L220 210 Z" />
       <g class="inscription"><path d="M65 65 L130 65 M65 85 L170 85 M65 105 L145 105 M65 125 L160 125" /><path v-if="world.revisited" class="refuge" d="M165 210 L165 150 Q185 120 205 150 L205 210" /></g>
     </svg>
-    <div v-if="walk.moving.value" class="mist-performance" role="status"><span>沿来路走近</span><button @click="walk.skip">略过走近</button></div>
-    <div v-if="cue" class="mist-performance" role="status"><span>{{ mistCueText[cue] }}</span><button @click="stop">跳过演出</button></div>
+    <div v-if="cue" class="mist-performance" role="status"><span>{{ mistCueText[cue] }}</span><button v-if="cue !== 'retreat'" @click="stop">跳过演出</button></div>
   </div>
 </template>
 <style scoped>

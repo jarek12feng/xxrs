@@ -2,22 +2,31 @@
 import { computed, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { moves, combatArts, type Move, type CombatArt } from '../combat';
+import ShrineThreshold from './ShrineThreshold.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { heroArt } from '../presentation/art';
-import { rescueArts, rescuePreview, rescueTell, rescuePower, rescueEnemy } from './rules';
+import { rescueArts, rescueExchange, rescueTell, rescuePower, rescueEnemy } from './rules';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
 const d=computed(()=>props.game.adventure.rescue);
+const signal = computed(() => rescueEnemy.pattern[(d.value?.turn ?? 0) % rescueEnemy.pattern.length]!);
+const workerLine = computed(() => {
+  if (!d.value?.turn) return '守祠妖修用肩抵住另一扇门。药工攥紧篓沿：“我摸着绳了！”';
+  if (d.value.enemy <= rescueEnemy.hp / 3) return '药篓已经挪过门槛，他一只手还攥着绳。';
+  return d.value.enemy <= rescueEnemy.hp * 2 / 3
+    ? '药工沿绳挪了两步，篓底磕上石阶。'
+    : '药工把篓子抱紧，试着往门外探了一步。';
+});
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
-const snapshot=computed(()=>d.value?{id:`rescue-${props.game.adventure.attempts}`,turn:d.value.turn,player:d.value.hp,enemy:d.value.enemy,enemyName:'失控阵流',tell:rescueEnemy.pattern[d.value.turn%rescueEnemy.pattern.length],effect:d.value.effect}:null);
+const snapshot=computed(()=>d.value?{id:`rescue-${props.game.adventure.attempts}`,turn:d.value.turn,player:d.value.hp,enemy:d.value.enemy,enemyName:'失控阵流',tell:signal.value,effect:d.value.effect}:null);
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
-  const p=rescuePreview(props.game,id as Move);
+  const p=rescueExchange(props.game,id as Move)?.exchange;
   const purpose = {guard:'撑住断门，挡住冲力',discern:'循着红绳认出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
-  return {id,detail:purpose + (p?.herbs ? ' · 耗草 ' + p.herbs : ''),label:{guard:'稳住断门',strike:'截断残纹',discern:'辨清阵流'}[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming} · 耗草 ${p.herbs}`:''};
-}),...artOptions(rescueArts(props.game),id=>rescuePreview(props.game,combatArts[id].move,id))]);
+  return {id,detail:purpose + (p?.herbs ? ' · 耗草 ' + p.herbs : ''),label:{guard:'稳住断门',strike:'截断残纹',discern:'辨清阵流'}[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming}${p.healing ? ` · 回气 ${p.healing}` : ''}${p.herbs ? ` · 耗草 ${p.herbs}` : ''}`:''};
+}),...artOptions(rescueArts(props.game),id=>rescueExchange(props.game,combatArts[id].move,id)?.exchange ?? null)]);
 function move(id:string){
   if(props.busy)return;
   const a=selectedArt(rescueArts(props.game),id);
@@ -28,19 +37,33 @@ function move(id:string){
 </script>
 <template>
   <div v-if="d" class="rescue-combat">
-    <div class="broken-current" aria-hidden="true"><i/><i/><i/></div>
-    <CombatField :realm="game.realm" :snapshot="snapshot" :art="art" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-    <p v-if="!d.turn" class="rescue-report">守祠妖修撑住了另一扇门。药工的红绳还在门下。</p>
-    <CombatBar :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="牵绳撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})" />
+    <CombatField :realm="game.realm" :snapshot="snapshot" :art="art" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name">
+      <template #enemy><ShrineThreshold :tell="signal" :remaining="d.enemy" :maximum="rescueEnemy.hp" /></template>
+    </CombatField>
+    <CombatBar :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
+      <template #result><p class="worker-signal" role="status">{{ workerLine }}</p></template>
+    </CombatBar>
   </div>
 </template>
 <style scoped>
-.rescue-combat{position:absolute;inset:0;z-index:8;background:linear-gradient(#10221b55,#10221bb8);color:#f5e8cd}
-.rescue-combat :deep(.combat-enemy::before),.rescue-combat :deep(.combat-enemy::after) {
-  content:""; position:absolute; inset:10% 7% 20%; border:4px double #a6ddca;
-  border-radius:48% 24%; transform:rotate(30deg); filter:drop-shadow(0 0 10px #91d9c7);
+.rescue-combat { position:absolute; inset:0; z-index:8; background:linear-gradient(180deg,#141a1210 24%,#101e174d 70%,#0d1c17cc); color:#f5e8cd; }
+.rescue-combat :deep(.combat-enemy) { right:28%; bottom:38%; height:30%; width:23%; transform:none; }
+.rescue-combat :deep(.combat-player) { left:21%; bottom:36%; height:31%; }
+.rescue-combat :deep(.combat-name) { bottom:0; font-size:13px; padding:2px 8px; }
+.rescue-combat :deep(.combat-enemy .combat-name) { left:66%; }
+.rescue-combat :deep(.combat-bar) { left:5%; right:5%; bottom:68px; max-height:40%; border-top-color:#c2ae7e; }
+.rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3, minmax(0,1fr)) auto; }
+.rescue-combat :deep(.combat-retreat) { grid-column:auto; align-self:stretch; justify-self:stretch; align-content:center; }
+.worker-signal { margin:4px 0 10px; color:#e6d7af; font-size:14px; line-height:1.5; }
+@media(max-width:900px) {
+  .rescue-combat :deep(.combat-player) { left:7%; width:30%; height:25%; bottom:42%; }
+  .rescue-combat :deep(.combat-enemy) { right:19%; width:33%; height:21%; bottom:42%; }
+  .rescue-combat :deep(.combat-bar) { bottom:68px; left:2%; right:2%; max-height:43%; }
+  .rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .rescue-combat :deep(.combat-retreat) { grid-column:1/-1; justify-self:end; }
 }
-.rescue-combat :deep(.combat-enemy::after) {inset:23% 21% 32%;transform:rotate(-25deg);}
-.rescue-combat :deep(.enemy-hit .combat-enemy::before) {transform:rotate(46deg) scale(.85);}
-.rescue-report{position:absolute;left:8%;right:8%;top:11%;padding:10px;background:#12271edd;font-size:14px;line-height:1.6}
+@media(max-height:650px) {
+  .rescue-combat :deep(.combat-bar) { bottom:60px; max-height:42%; }
+  .rescue-combat :deep(.combat-player), .rescue-combat :deep(.combat-enemy) { bottom:49%; }
+}
 </style>

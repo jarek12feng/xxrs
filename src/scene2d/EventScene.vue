@@ -327,3 +327,38 @@ function toggleProse() {
 <style scoped>
 .event-dialogue.prose-folded{grid-template-columns:1fr;gap:10px}.prose-folded .event-voice{align-items:center;gap:12px}.prose-folded .event-read{padding:4px 2px}.prose-folded .event-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;padding-left:0;align-items:stretch}.prose-folded .event-options :deep(.choice){height:100%;box-sizing:border-box}.event-options :deep(.choice>span){min-width:0}.event-options :deep(.choice svg){flex-shrink:0}@media(max-width:700px){.event-dialogue.prose-folded{grid-template-rows:auto minmax(0,1fr)}.prose-folded .event-options{grid-template-columns:1fr}}
 </style>
+
+<style scoped>
+/* Revealing every line or expanding the account can grow either block. */
+.event-scene:has(> .event-speech) {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 4% 22px;
+}
+.event-scene:has(> .event-speech) > .event-scene-title,
+.event-scene > .event-speech,
+.event-scene:has(> .event-speech) > .event-dialogue {
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+.event-scene > .event-speech {
+  justify-self: end;
+  width: min(460px, 62%);
+}
+.event-scene:has(> .event-speech) > .event-dialogue {
+  width: 100%;
+  max-height: none;
+  grid-auto-rows: auto;
+  grid-template-rows: auto;
+}
+@media (max-width: 700px) {
+  .event-scene > .event-speech { width: 100%; }
+  .event-scene:has(> .event-speech) > .event-dialogue { grid-template-rows: auto auto; }
+}
+</style>

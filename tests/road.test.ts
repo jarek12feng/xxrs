@@ -232,6 +232,7 @@ it("requires the rescue and lets the returned world remember it without extra re
   expect(preparationError(p.state, "retreat")).toContain("第三月");
   p.road("thanks");
   expect(p.state.adventure.road.result).toContain("配药");
+  expect(p.state.adventure.road.result).toContain("根边又冒了两片叶");
   expect(p.state.stones).toBe(money);
   const s = p.state;
   expect(p.road("thanks")).toBe(s);

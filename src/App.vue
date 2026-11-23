@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
@@ -638,6 +639,9 @@ const modal = computed(() =>
           ? game.value.status
           : dialog.value,
 );
+const showPanelModal = computed(() =>
+  !!modal.value && !activeAscension.value && !receiptExpanded.value && !globalTravelRoute.value,
+);
 const details = computed(() =>
   game.value ? breakthroughDetails(game.value, true) : null,
 );
@@ -766,7 +770,10 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
-    receipt.value = scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    // The open herb stall already shows the saved quantity and remaining stones.
+    const stallPurchase = intent.type === 'supplies' && view.value === 'story' &&
+      audioChapter.value === 'qi' && !dialog.value;
+    receipt.value = stallPurchase || scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     const multiMonthPractice = intent.type === "advance" && (receipt.value?.retreat?.months ?? 0) > 1;
@@ -1113,10 +1120,7 @@ onUnmounted(() => {
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
-  <div v-if="notice && !activeAscension" class="notice">
-    <span role="alert">{{ notice }}</span>
-    <button type="button" aria-label="收起提示" @click="notice = ''">收起</button>
-  </div>
+  <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
@@ -1685,7 +1689,7 @@ onUnmounted(() => {
     />
   </div>
   <div
-    v-if="modal && !activeAscension && !receiptExpanded && !globalTravelRoute"
+    v-if="showPanelModal"
     class="overlay"
     :data-mood="heart ? eventMood : 'day'"
   >
@@ -1694,7 +1698,7 @@ onUnmounted(() => {
       class="modal"
       :data-panel="dialog"
       :class="{
-        'event-plane': !!event && !titleScreen && !dialog,
+        'event-plane': !!event && !titleScreen && !systemOverlay,
         'story-dialog':
           !!event ||
           dialog === 'break' ||
@@ -1704,6 +1708,7 @@ onUnmounted(() => {
       aria-modal="true"
       aria-labelledby="modal-title"
     >
+      <SessionNotice v-if="notice" :message="notice" @dismiss="notice = ''" />
       <template
         v-if="
           dialog &&

@@ -2,7 +2,6 @@ import { combatSense } from "./spirit";
 import { evaluateEquipment, hasEquippedRelic } from "./equipment";
 import { expeditionGoal } from "./expedition/progression";
 import { expeditionBlocksPass } from "./expedition/rules";
-import { rescueEcho } from "./adventure";
 import type { State } from "./world";
 import {
   passActionError,
@@ -29,7 +28,7 @@ export const roadClues = {
     action: "examineMarks",
     name: "石阶上的刻痕",
     hint: "风声骤紧时，石缝里的草为何没有动？",
-    text: "你蹲下查看，发现刻痕一直朝向背风石阶。青嶂终于放下横着的木杖：“那是我替上一支药队刻的。风歇的时候，沿这几级石阶走。”结合药队账册的歇脚时刻，可循避风路谨慎过关。",
+    text: "裂石上并排刻着三道短线，豁口都朝着内弯。青嶂说：“那年雾大，最后一个挑担的看不见前头的人。我一边走，一边给他留记号。”",
   },
   names: {
     stage: "lookout",
@@ -42,6 +41,10 @@ export const roadClues = {
 export function roadClueText(s: State, clue: RoadClue): string {
   if (clue === "marks" && s.shortLoops.completed.cart)
     return "石阶上也刻着三道短线。你认出渡口车把式教你的记号：等风把最外侧的草压低，就贴着内弯过。青嶂侧身让你看清那条背风路。";
+  if (clue === "marks")
+    return roadClues.marks.text + (s.adventure.road.discoveries.includes("ledger")
+      ? " 你记起郁青账册里的歇脚时刻：路和时辰都对上了。"
+      : " 石上只记了路。那一队人是什么时辰歇脚的，得问走过这里的人。");
   return roadClues[clue].text;
 }
 export type PassSolution = "medicine" | "sword" | "array";
@@ -117,19 +120,19 @@ export const roadScenes = {
     name: "有人记得你",
     image: "/scenes/apothecary.jpg",
     mood: "warm",
-    body: "药工把门前的灯挑亮了些。他见你进门，先给你添了一碗热汤，才从柜底取出那张缺角航图。图角上还沾着柜底的药末。",
+    body: "温蘅把炉火拨小。药工正在膝上补篓，听见脚步，往旁边让了让。那张缺角的旧航图摊在手边。",
   },
   market: {
     name: "山下坊市",
     image: "/scenes/mountain-market.jpg",
     mood: "warm",
-    body: "药香、茶汽与叫卖声混在一起。地图摊前的年轻行脚人郁青认出药工的印记。他手里恰有缺失的图角，却还有一批送往山口的伤药没有备齐。",
+    body: "街口的脚夫歇下扁担，朝图摊望了两回。郁青拂开秤盘里的碎叶，一角旧纸从秤砣下露了出来。",
   },
   pass: {
     name: "青嶂关",
-    image: "/scenes/mist-path.jpg",
+    image: "/art/scene2d/qingzhang-pass-v1.webp",
     mood: "mist",
-    body: "青角妖修青嶂横杖拦路：“退到石阶里来！这风能剥掉护体灵气。你看那块岩壁——昨日还没裂。”",
+    body: "关楼下，一块裂石把石阶分成两股。外侧的草伏得贴地，内弯还留着一层薄土。青嶂在裂石前停下，等你站稳。",
   },
   camp: {
     name: "山口行营",
@@ -186,7 +189,9 @@ export function roadGoal(s: State): string {
         ? "决定是否帮郁青备齐山口伤药，换取图角。"
         : !r.map
           ? medicineRequest(s).goal
-          : "航图补全了。可以邀郁青同行，去青嶂关看看。";
+          : r.ally
+            ? "郁青已经收好了行囊，在街口等你一起去青嶂关。"
+            : "航图补全了。可以邀郁青同行，去青嶂关看看。";
   if (r.stage === "beyond")
     return r.surveyed
       ? "沿熟悉的归路重访旅亭，或展开山河见闻，继续追寻未完的故事。"
@@ -195,10 +200,18 @@ export function roadGoal(s: State): string {
     return r.surveyed
       ? "归路已记入路簿。回访坊市看看回应，或继续现有山河见闻。"
       : "辨认路簿上的安全标记，将你的过关经验留给后来的人。";
-  if (r.obstacle === "none") return "先观察守境妖修与山风，别急着闯关。";
+  if (r.obstacle === "none") return "青嶂守在裂石前。两侧石阶上，草叶动得并不一样。";
   if (s.realm === 0)
     return "准备筑基：积累修为、赴陆迟旧约、凝神固本，再挑战山口。";
   return "疏通青嶂归路，让后来的人也能过山；草根、断崖与旧阵都留下了线索。";
+}
+export function passWindReading(s: State) {
+  const obstacle = s.adventure.road.obstacle;
+  if (obstacle === "none") return null;
+  const fog = obstacle === "mist";
+  const value = fog ? s.sense : s.foundation;
+  const threshold = fog ? 8 : 12;
+  return { name: fog ? "识破迷雾" : "抵御罡风", skill: fog ? "神识" : "根基", value, threshold, bonus: value >= threshold ? 5 : 0 };
 }
 export function roadDetails(
   s: State,
@@ -213,6 +226,7 @@ export function roadDetails(
         : r.route === "friend" && r.ally
           ? 20
           : 0;
+  const wind = passWindReading(s);
   const terms = [
     { name: "稳住气息", value: 14 + Math.floor(s.root / 2) },
     { name: "神识", value: combatSense(s.sense) * 2 },
@@ -220,12 +234,8 @@ export function roadDetails(
     { name: "识路心得", value: s.study * 4 },
     { name: "所选准备", value: routeBonus },
     {
-      name: r.obstacle === "mist" ? "识破迷雾" : "抵御罡风",
-      value:
-        (r.obstacle === "mist" && s.sense >= 8) ||
-        (r.obstacle === "gale" && s.foundation >= 12)
-          ? 5
-          : 0,
+      name: wind?.name ?? "抵御罡风",
+      value: wind?.bonus ?? 0,
     },
     { name: "伤势", value: -s.injury * 8 },
   ];
@@ -375,17 +385,17 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
   switch (action) {
     case "thanks":
       r.thanked = true;
-      r.result =
-        {
-          medicine:
-            "温蘅认出了你配药的手法：“那株幼草后来活了，今早才冒出新叶。药工还问起你呢。”",
-          guide:
-            "药工记得你和陆迟的分工。他说：“陆迟在前面牵绳，你在后面托着我。那段滑坡，我一辈子忘不了。”",
-          ward: "药工摸着补好的药篓：“背我出来时，你的手在发抖，却没有松。”",
-          none: "药工记得那盏归家的灯。",
-        }[s.adventure.method] +
-        rescueEcho(s.adventure) +
-        " 他指向航图的印记：山下坊市，去找行脚人郁青。";
+      r.result = ({
+        medicine: "温蘅把你配药用过的小秤挂回柜边。",
+        guide: "陆迟留下的那段红绳，就系在药篓提手上。",
+        ward: "檐下铜铃又响了两声，药工抬头听了一会儿。",
+        none: "",
+      }[s.adventure.method]) + (s.adventure.rescueChoice === "roots"
+        ? "药工把一封山里捎来的信折好：“你留下的那丛草，根边又冒了两片叶。等养足了，我带你去看。”"
+        : s.adventure.rescueChoice === "supplies"
+          ? "药工抬起手腕，给你看指节上淡下去的青痕：“那日渡口敷过药的几个人，今早已经能下地了。”"
+          : "药工把篓绳绕回掌心：“在山里盼了那么久，如今连这根磨手的绳子都舍不得换。”") +
+        " 药工用指甲在旧航图上划过一道折痕：“下山找郁青。他跟着药队走过这段路，缺的图角在他手里。”";
       break;
     case "market":
       r.stage = "market";
@@ -404,7 +414,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "talk":
       r.met = true;
       r.result =
-        "郁青不是卖图的。他靠替商队记路谋生，只想让运药的人少走一趟险路。郁青摊开图角：“你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？”";
+        "纸角上也有几点墨迹，一点记一处落脚的地方。郁青将它挪到你的图旁：“你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？”";
       break;
     case "accept":
       r.commission = true;
@@ -415,12 +425,12 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       s.herbs -= 4;
       r.map = true;
       r.result =
-        "郁青将伤药包好，交给等在街口的脚夫。他把图角与你的航图拼在一起：青嶂关，在这里。";
+        "脚夫接过包好的伤药，挑担出了街口。郁青把纸角贴上撕口：“看，这几点墨连起来，就是去青嶂关的路。”";
       break;
     case "verify":
       r.map = true;
       r.result =
-        "你挑出混在灵草里的毒叶，保住了这批伤药。郁青郑重交出图角：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”";
+        "你挑出混在灵草里的毒叶，保住了这批伤药。郁青把图角贴上撕口，指给你看山口旁的小印：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”";
       break;
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";
@@ -429,8 +439,8 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       r.obstacle = roll(s) <= 50 ? "mist" : "gale";
       r.result =
         r.obstacle === "mist"
-          ? "山雾会让近路看起来更安全。神识达到 8，能辨出其中的假象；但穿过风壁仍需筑基。"
-          : "罡风会连续冲击护体。根基达到 12，能稳住第一轮冲击；但穿过风壁仍需筑基。";
+          ? "雾漫过外阶。你刚看清的一道石缝，转眼竟在雾里多出了一道。青嶂说：“盯着石根。影子会走，石头不会。”神识达到 8 能辨清假路，穿过风壁仍需筑基。"
+          : "外阶的砂砾先跳了一下，紧接着又被推远半尺。青嶂说：“第一阵只掀衣角。站稳了，后面那阵才吃劲。”根基达到 12 能稳住第一轮冲击，穿过风壁仍需筑基。";
       break;
     case "camp":
       r.stage = "camp";
@@ -478,9 +488,13 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
             : "你依照药队歇脚的时刻，在刻痕旁等风回落，再沿背风石阶前行。青嶂点头：“风回落了。就是现在，贴着石壁走。”") + " " + r.result;
       } else {
         if (!sheltered) s.injury = Math.min(6, s.injury + 1);
-        r.result = sheltered
-          ? `风势比预计更急。把握 ${r.chance}%，判定 ${r.roll}。你及时退入避风石缝，没有新增伤势，但灵石 6 的补给已用去。提高神识或根基后再来，比继续冒险更稳妥。`
-          : `山风逼退了你。把握 ${r.chance}%，判定 ${r.roll}；伤势 +1。航图、同行约定和装备都还在。回行营提升神识、根基或换一种准备，再来。`;
+        const retreat = sheltered
+          ? "你退进石缝，肩背贴住了岩壁。等砂声停下，手脚都还能使力，没有新增伤势。"
+          : s.injury >= 3
+            ? `你撑着岩壁才站稳。伤势已到 ${s.injury}，先回行营养伤再来。`
+            : "第二阵风压过来，你膝头一软，沿原路退了下来。回行营稳住气息，还能换一种准备再来。";
+        r.result = retreat + (sheltered ? "此行用去灵石 6。" : "此行用去灵石 4，伤势 +1。") +
+          `把握 ${r.chance}%，判定 ${r.roll}。航图、同行约定和装备都还在。`;
       }
       break;
     }

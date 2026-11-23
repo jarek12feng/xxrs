@@ -50,6 +50,8 @@ it("谢礼木匣观察不领取；保存回传前不消失，成功后只领取�
     await nextTick();
     expect(commands).toEqual([]);
     expect(JSON.stringify(game.value)).toBe(before);
+    expect([...host.querySelectorAll(".manual-gifts .heading > span")].map(el => el.textContent)).toEqual(["守势", "反击", "辨影"]);
+    expect(host.querySelector(".manual-gifts details")?.hasAttribute("open")).toBe(false);
     const learn = [
       ...host.querySelectorAll<HTMLButtonElement>(".gift-option button"),
     ][1]!;
@@ -134,4 +136,25 @@ it("独立试招在busy状态不能启动招式", async () => {
   } finally {
     app.unmount();
   }
+});
+
+it("缺草时可以借草重试守势，同招显示回气差异，换招后收起模拟", async () => {
+  const game = dispatch(rescued(), { type: "learning", choice: "spring", equip: true, id: "compare-herb" });
+  const before = JSON.stringify(game);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(Practice, { game, busy: false, standalone: true }) });
+  app.mount(host);
+  try {
+    const click = async (text: string) => {
+      [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === text)!.click();
+      await nextTick();
+    };
+    await click("守势");
+    await click("借一株草再守");
+    expect(host.querySelector(".exchange-reading thead")?.textContent).toContain("带草守势");
+    expect(host.querySelector(".exchange-reading tbody tr:last-child")?.textContent).toBe("回气07");
+    await click("辨影");
+    expect(host.querySelector(".herb-trial")).toBeNull();
+    expect(JSON.stringify(game)).toBe(before);
+  } finally { app.unmount(); }
 });

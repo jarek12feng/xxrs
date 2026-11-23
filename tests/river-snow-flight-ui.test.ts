@@ -113,7 +113,7 @@ it("完整飞行、暂停、后台恢复与略过均不改变领域状态，退�
   await s.tick(25300);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("landing");
   expect(s.host.querySelector(".caption-left")).not.toBeNull();
-  await s.click("略过行旅");
+  await s.tick(29000);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.callbacks.size).toBe(0);
   expect(s.close).not.toHaveBeenCalled();

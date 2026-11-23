@@ -270,9 +270,6 @@ watch(
       <button v-if="n.location === 'home'" class="back" @click="emit('close')">
         回到山下街口
       </button>
-      <button v-if="walk.moving.value" class="skip" @click="walk.skip">
-        略过走近
-      </button>
       <CombatBar :battle="n.duel ?? undefined"
         v-if="n.duel"
         :turn="n.duel.turn"
@@ -368,8 +365,7 @@ watch(
 .cave-stage p {
   line-height: 1.7;
 }
-.back,
-.skip {
+.back {
   position: absolute;
   left: 25px;
   bottom: 25px;
@@ -378,9 +374,6 @@ watch(
   color: #f6e8c9;
   border: 1px solid #ab9564;
   pointer-events: auto;
-}
-.skip {
-  left: 36%;
 }
 /* Keep the array, its name, received hit and outgoing cast on the same target. */
 .cave-stage[data-place="cave"] :deep(.combat-enemy::before) {

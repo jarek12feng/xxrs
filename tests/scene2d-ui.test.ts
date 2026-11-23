@@ -187,7 +187,7 @@ it("skipping a scene performance restores controls without emitting another game
   } finally {app.unmount();}
 });
 
-it("walking feedback sits in the open panel's header and never covers its text; a closed panel keeps the floating cue", async () => {
+it("walking stays quiet with the interaction panel open or closed", async () => {
   vi.clearAllMocks();
   const state = createGame("走近", "wood", 42), act = vi.fn();
   const host = document.createElement("div");
@@ -210,16 +210,7 @@ it("walking feedback sits in the open panel's header and never covers its text; 
     await flush();
     const panel = host.querySelector(".stage-interaction")!;
     expect(panel.classList.contains("has-target")).toBe(true);
-    const status = panel.querySelector(".interaction-title .interaction-status")!;
-    expect(status.textContent).toContain("略过走近");
-    // The old floating control used to paint on top of the panel body.
-    expect(host.querySelector(".skip-walk")).toBeNull();
-    expect(host.querySelector(".stage-help")).toBeNull();
-    [...status.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("略过走近"))!
-      .click();
-    expect(renderer.skipWalk).toHaveBeenCalledTimes(1);
-
+    expect(host.textContent).not.toContain("略过走近");
     config.onMotion(false);
     await flush();
     expect(panel.querySelector(".interaction-status")).toBeNull();
@@ -228,11 +219,8 @@ it("walking feedback sits in the open panel's header and never covers its text; 
     expect(host.querySelector(".stage-interaction")?.classList.contains("has-target")).toBe(false);
     config.onMotion(true);
     await flush();
-    const floating = host.querySelector(".skip-walk")!;
-    expect(floating.textContent).toContain("略过走近");
+    expect(host.textContent).not.toContain("略过走近");
     expect(host.querySelector(".stage-help")).toBeNull();
-    floating.querySelector("button")!.click();
-    expect(renderer.skipWalk).toHaveBeenCalledTimes(2);
     expect(act).not.toHaveBeenCalled();
   } finally {
     app.unmount();

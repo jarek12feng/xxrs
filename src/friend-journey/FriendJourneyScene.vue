@@ -40,7 +40,6 @@ const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
 <template>
  <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="present?'她已返渡，可到石台旁问候。':'沿旧记号查看去向，信路仍通。'" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
-<button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
     <div v-if="present" class="visit-partner" :data-pose="pose">
@@ -79,5 +78,4 @@ const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
 p{line-height:1.8}button{padding:10px;margin:10px 0}small{display:block}
 .visit-hero { bottom:auto; width:20%; height:56%; transform:translate(-50%,-100%); }
 .visit-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
-.approach-skip{position:absolute;top:18%;left:42%;z-index:9;pointer-events:auto}
 </style>

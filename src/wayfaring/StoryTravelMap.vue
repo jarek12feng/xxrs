@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RoadChartOnJourney from "./RoadChartOnJourney.vue";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
 import AuctionDestination from "../auction/AuctionDestination.vue";
@@ -41,8 +42,22 @@ const edges = computed(() =>
 );
 const name = (id: string) =>
   props.route.sites.find((p) => p.id === id)?.name ?? id;
+const firstDescent = computed(() => props.route.domain === "road" && props.route.from === "home" && props.route.to === "market" && !props.game.adventure.road.met);
+const followingChart = computed(() => props.route.domain === "road" && props.route.from === "market" && props.route.to === "pass" && props.game.adventure.road.map);
 const serviceStop = computed(() => props.route.domain === "service" ? name("site") : "");
-const scenery = computed(() => travelScenery({context:{gender:props.game.social.gender ?? undefined,companionshipStage:props.game.companionship.stage,seaCleared:props.game.outerSea.cleared},...props.route, fromName:name(props.route.from), toName:name(props.route.to), viaName:props.route.sites.find(site=>site.id==="site")?.name}));
+const scenery = computed(() => {
+  const base = travelScenery({
+    context: {gender: props.game.social.gender ?? undefined, companionshipStage: props.game.companionship.stage, seaCleared: props.game.outerSea.cleared},
+    ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
+    viaName: props.route.sites.find(site => site.id === "site")?.name,
+  });
+  if (!followingChart.value) return base;
+  return { ...base, panorama: "/art/foundation-journey/journey-fork.webp", cruise: "行营外的岔口",
+    verse: props.game.adventure.road.ally
+      ? "郁青走在你身旁。到了岔口，他伸手一指，正是图上两峰相夹的地方。"
+      : "你沿着图上的墨点往前走。隔着一层薄雾，那两道山脊渐渐对上了。",
+  };
+});
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
@@ -78,7 +93,12 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')" />
+    <TravelJourneyScene :class="{ 'charted-pass': followingChart }" v-if="arrived && (scenery.mode !== 'walk' || followingChart)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
+      <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
+      <template v-if="followingChart && game.adventure.road.ally" #walking-companion>
+        <img class="road-travel-companion" :src="characterArt('yuqing')" alt="" />
+      </template>
+    </TravelJourneyScene>
     <template v-else>
     <header>
       <div>
@@ -116,7 +136,7 @@ function pause() {
       <aside>
         <p v-if="seaReport" class="passage-report" role="status">{{ seaReport }}</p>
         <AuctionTiming v-if="!arrived" :game="game" :months="remaining" />
-        <AuctionDestination v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
+        <AuctionDestination :compact="firstDescent" v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
         <p class="route-line">{{ route.path.map(name).join(" → ") }}</p>
         <p>
           路程 {{ route.distance.toLocaleString() }} 里 ·
@@ -168,12 +188,11 @@ function pause() {
         </template>
         <template v-else>
           <p role="status">
-            {{ finished ? "已抵达，可进入现场。" : "正在前往目的地。" }}
+            {{ firstDescent ? (finished ? "石阶尽头就是坊市。茶棚边有人摊开了一张图。" : "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。") : finished ? "已抵达，可进入现场。" : "正在前往目的地。" }}
           </p>
           <div v-if="!finished">
             <button @click="pause">
-              {{ paused ? "继续演出" : "暂停演出" }}</button
-            ><button @click="actor?.finish()">略过行旅</button>
+              {{ paused ? "继续演出" : "暂停演出" }}</button>
           </div>
           <button @click="emit('close')">进入{{ name(route.to) }}</button>
         </template>
@@ -201,6 +220,10 @@ function pause() {
   </section>
 </template>
 <style scoped>
+.charted-pass :deep(.flight-rider){margin-top:5vh}
+@media(max-width:700px){.charted-pass :deep(.flight-caption){bottom:42%;left:5%;right:5%;text-align:left}}
+.road-travel-companion{position:absolute;left:0;bottom:1%;transform:translateX(-28%);height:92%;width:52%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 4px 3px #19221d66)}
+
 .story-travel {
   background: #0d2522;
   color: #f0e5ca;

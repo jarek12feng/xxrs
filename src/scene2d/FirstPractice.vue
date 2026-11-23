@@ -21,7 +21,10 @@ const emit = defineEmits<{ close: []; cultivate: []; forge: [] }>();
 const stroke = ref(0);
 const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
-function practice(id: Move) {
+const borrowedHerb = ref(false);
+function practice(id: Move, borrow = false) {
+  if (props.busy) return;
+  borrowedHerb.value = borrow;
   move.value = id;
   stroke.value++;
   // Reduced motion skips the lunge but still holds the chosen pose long enough to read.
@@ -29,15 +32,26 @@ function practice(id: Move) {
 }
 
 const move = ref<Move | null>(null);
+const reply = {
+  guard: "你沉下重心，阵影的锋沿在身前顿了一顿。",
+  strike: "你迎着剑影抢进半步，两道锋芒一错而过。",
+  discern: "你定睛看住阵影的后脚，扫来的剑路渐渐分明。",
+};
+const practiceTell = computed(() => {
+  if (borrowedHerb.value && move.value === "guard") return "你借草气稳住脚跟，吐息又接上了一轮。";
+  return move.value ? reply[move.value] : "坪上浮起一道剑影，剑尖压低，横扫你的脚踝。";
+});
 const open = ref(false);
 watch(
   () => props.game.journey.main,
   () => {
     playback.stop();
     move.value = null;
+    borrowedHerb.value = false;
     open.value = false;
   },
 );
+watch(() => props.game.herbs, () => { borrowedHerb.value = false; });
 const main = computed(() => props.game.journey.main);
 const style = computed(() => combatStyle(props.game));
 const moves = [
@@ -64,12 +78,11 @@ const swordOffer = computed(() => {
 <template>
   <NarrativeStage
     v-if="standalone && main && game.journey.learning.book"
-    class="practice-stage"
+    class="practice-stage first-practice-yard"
     aria-label="第一册功法试招"
     stage-key="first-practice"
     image="/art/initiation/tingsong-admission-court.webp"
     :title="`${techniques[main].name} · 药坪试招`"
-    goal="练习阵影横扫而来，试试用新学的功法应对。"
     :hotspots="[]"
     active="practice"
     @close="emit('close')"
@@ -78,7 +91,7 @@ const swordOffer = computed(() => {
       ><span>自由试招 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
     <template #world
-      ><div class="practice-actors" :class="playback.frame.value" :key="stroke">
+      ><div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb }]" :key="stroke">
         <img
           :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
@@ -86,13 +99,14 @@ const swordOffer = computed(() => {
         <div class="practice-target">
           <div class="target-shadow"></div>
           <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
-          <span>练习阵影 · 横扫来势</span>
+          <span>练习阵影</span>
         </div>
+        <i v-if="playback.frame.value" class="practice-trace" aria-hidden="true"></i>
       </div></template
     >
     <div class="practice-console">
       <div>
-        <p class="practice-tell">阵影贴地扫来，直取你的脚踝。</p>
+        <p class="practice-tell">{{ practiceTell }}</p>
         <div class="practice-moves">
           <button
             v-for="[id, label] in moves"
@@ -104,10 +118,8 @@ const swordOffer = computed(() => {
             {{ label }}
           </button>
         </div>
-        <PracticeComparison v-if="comparison" :comparison="comparison" />
-        <p v-else>试着守住这一合，也可以比较抢攻与辨影。</p>
+        <PracticeComparison v-if="comparison && move" :comparison="comparison" :move="move" :technique="techniques[main].name" :borrowed-herb="borrowedHerb" :busy="busy" @compare-herb="practice('guard', $event)" />
         <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
-        <small v-if="comparison">招式对照：未运功 → 运起主修。</small>
         <details><summary>{{ techniques[main].name }}的用法</summary><p>{{ style.description }}</p></details>
       </div>
       <div class="practice-departure">
@@ -138,15 +150,16 @@ const swordOffer = computed(() => {
       {{ open ? "收起试招" : "在药坪试一招 · 可选" }}
     </button>
     <div v-if="open" class="practice-area">
-      <div class="practice-picture" :class="playback.frame.value" :key="stroke">
+      <div class="practice-picture" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb }]" :key="stroke">
         <img
           :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
         <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
-        <span>练习阵影 · 横扫来势</span>
+        <span>练习阵影</span>
+        <i v-if="playback.frame.value" class="practice-trace" aria-hidden="true"></i>
       </div>
-      <p>试着守住这一合，也可以比较抢攻与辨影。</p>
+      <p>{{ practiceTell }}</p>
       <div class="practice-moves">
         <button
           v-for="[id, label] in moves"
@@ -158,10 +171,10 @@ const swordOffer = computed(() => {
           {{ label }}
         </button>
       </div>
-      <PracticeComparison v-if="comparison" :comparison="comparison" />
+      <PracticeComparison v-if="comparison && move" :comparison="comparison" :move="move" :technique="techniques[main].name" :borrowed-herb="borrowedHerb" :busy="busy" @compare-herb="practice('guard', $event)" />
       <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
       <small
-        >招式对照：未运功 → 运起主修。此地试演不耗灵草和年月，也不会受伤。</small
+        >药坪试演不耗灵草和年月，也不会受伤。</small
       >
     </div>
   </section>
@@ -357,41 +370,52 @@ const swordOffer = computed(() => {
   outline: 2px solid #edcf89;
   outline-offset: 3px;
 }
-@media (min-width: 901px) {
-  .practice-stage :deep(.narrative-inspector) {
-    left:auto;right:2%;bottom:12%;width:38%;max-height:68%;padding:16px 20px;
-  }
-  .practice-actors > img {left:12%;bottom:17%;height:39%}
-  .practice-target {left:36%;bottom:18%;height:30%}
-  .practice-console {display:flex;flex-direction:column-reverse;gap:12px}
+/* Align the footwork and its response in the open yard. */
+.practice-trace {
+  pointer-events:none;
+  position:absolute;
+  left:38%; bottom:42%; width:22%; height:5%;
+  border-bottom:2px solid #ede0b1; border-radius:50%;
+  filter:drop-shadow(0 0 3px #f1d596);
+  transform-origin:left bottom;
 }
-@media (max-width: 900px) {
-  .practice-console {
-    gap: 14px;
-    grid-template-columns: 1fr;
-  }
-
+.guard .practice-trace { width:12%; border-left:3px solid #b7dbbb; transform:rotate(-7deg); }
+.strike .practice-trace { border-color:#f1cf8f; transform:rotate(-16deg); }
+.discern .practice-trace { border-color:#c5e0d8; border-style:none none dashed; }
+.practice-picture .practice-trace { left:36%; bottom:18%; }
+.borrowed-herb.guard .practice-trace { border-color:#bfdca4; box-shadow:0 7px 12px -7px #aee29e; }
+.practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
+.practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
+.practice-departure .practice-next { flex-basis:100%; margin:0; }
+@media (min-width:901px) {
   .practice-stage :deep(.narrative-inspector) {
-    max-height: 42%;
-    padding: 14px;
+    left:auto; right:3%; top:auto; bottom:72px;
+    width:min(430px,39%); max-height:calc(100% - 178px);
+    box-sizing:border-box; padding:18px 22px;
   }
+  .practice-actors > img { left:16%; bottom:23%; height:35%; }
+  .practice-target { left:38%; bottom:23%; width:17%; height:31%; }
+  .practice-trace { left:28%; bottom:28%; width:17%; }
+  .strike .practice-trace { left:31%; bottom:49%; width:12%; height:1%; transform:rotate(-2deg); }
 }
-@media (min-width: 901px) {
-  .practice-stage :deep(.narrative-inspector) {
-    left: auto;
-    right: 2%;
-    bottom: 3%;
-    width: min(440px, 41%);
-    max-height: 84%;
-    box-sizing: border-box;
-    padding: 14px 18px;
+@media (max-width:900px) {
+  .first-practice-yard.first-practice-yard {
+    display:grid; grid-template-rows:clamp(240px,36dvh,345px) auto; height:auto; min-height:0; overflow:visible;
+    background:#122b23;
   }
-  .practice-actors > img { left: 12%; bottom: 25%; height: 47%; }
-  .practice-target { left: 36%; bottom: 28%; width: 17%; height: 29%; }
+  .first-practice-yard > :deep(.narrative-world) { grid-row:1; grid-column:1; position:relative; inset:auto; height:100%; overflow:hidden; }
+  .first-practice-yard > :deep(.narrative-overview) { position:absolute; inset:12px auto auto 12px; }
+  .first-practice-yard :deep(.narrative-heading) { position:static; padding:0; }
+  .first-practice-yard > :deep(.narrative-inspector) {
+    position:relative; grid-row:2; grid-column:1; inset:auto; width:auto; max-height:none; box-sizing:border-box;
+    overflow:visible; margin:0 8px 8px; padding:14px 16px;
+  }
+  .practice-actors > img { left:20%; bottom:8%; height:55%; width:25%; object-position:bottom; }
+  .practice-target { left:55%; bottom:8%; height:50%; width:25%; }
+  .practice-trace { left:34%; bottom:16%; width:25%; }
+  .strike .practice-trace { left:37%; bottom:43%; width:22%; height:2%; transform:rotate(-2deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .practice-actors.strike > img {
-    animation: none;
-  }
+@media(prefers-reduced-motion:reduce) {
+  .practice-actors.strike > img { animation:none; }
 }
 </style>

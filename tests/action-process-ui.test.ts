@@ -68,3 +68,7 @@ it("reduced motion skips the process without losing the result", async () => {
   expect(document.body.textContent).toContain("归路已成");
   expect(document.querySelector(".playing")).toBeNull();
 });
+it('tells the direct and sheltered wind crossings apart before their outcome', () => {
+  expect(actionProcess({ type: 'road', action: 'challenge' })?.title).toBe('试过风口');
+  expect(actionProcess({ type: 'road', action: 'shelteredChallenge' })?.title).toBe('贴壁候风');
+});

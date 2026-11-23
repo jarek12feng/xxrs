@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { deliveryScene } from "./expedition/cargo";
-import { techniqueHint } from "./techniques/catalog";
+import ManualGiftChoices from "./ManualGiftChoices.vue";
 
 import { computed, ref } from "vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
-import { techniques, relics, type State, type Intent } from "./core";
+import { relics, type State, type Intent } from "./core";
 import { rescueEcho } from "./adventure";
 import { hasCultivationKit } from './initiation/rules';
 import { learningBlocked } from "./learning";
@@ -48,7 +48,7 @@ function inspect(id: string) {
     :title="bookAvailable ? '听松药坪 · 入门抄本' : delivery ? '青嶂关 · 药车抵达' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
-        ? '入道行装已收好，从基础抄本中选一册修习。'
+        ? selected === 'book' ? '' : '药坪上备了三册抄本，凭引荐或药队契纸可取一册。'
         : relicAvailable
           ? delivery?.text || '药队留下两件法器，请你从中挑一件。'
           : '谢礼已收妥，可以继续上路了。'
@@ -76,32 +76,7 @@ function inspect(id: string) {
         </div></div
     ></template>
     <template v-if="selected === 'book' && bookAvailable">
-      <h3>选一册入门功法</h3>
-      <p>凭引荐或药队契纸任选一册，无需灵石，当场学会并设为主修。日后可更换。</p>
-      <p v-if="game.journey.main">
-        将替换当前主修：{{ techniques[game.journey.main].name }}；原功法仍保留。
-      </p>
-      <div
-        v-for="t in ['spring', 'blade', 'breath'] as const"
-        :key="t"
-        class="gift-option"
-      >
-        <img :src="`/art/items/manual-${t}.webp`" :alt="techniques[t].name" />
-        <div>
-          <p>
-            {{ techniqueHint(game, t)
-            }}<span v-if="game.journey.known.includes(t)"
-              >；已学此书，折为灵石 20</span
-            >
-          </p>
-          <button
-            :disabled="busy || learningBlocked(game)"
-            @click="emit('act', { type: 'learning', choice: t, equip: true })"
-          >
-            学会并主修 · {{ techniques[t].name }}
-          </button>
-        </div>
-      </div>
+      <ManualGiftChoices :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
     <template v-else-if="selected === 'relic' && relicAvailable">
       <h3>选一件护送谢礼</h3>
@@ -125,7 +100,7 @@ function inspect(id: string) {
       ><p>已收进随身行囊。</p>
       <button @click="emit('close')">继续上路</button></template
     >
-    <template #status><p v-if="selected !== 'book'" class="gift-echo">{{ rescueEcho(game.adventure) }}</p></template>
+    <template v-if="selected !== 'book'" #status><p class="gift-echo">{{ rescueEcho(game.adventure) }}</p></template>
     <template #notes
       ><p>{{ rescueEcho(game.adventure) }}</p>
       <p>
@@ -141,24 +116,7 @@ function inspect(id: string) {
     >
       <h3>初入修行 · 选一册基础功法</h3>
       <p>{{ rescueEcho(game.adventure) }}</p>
-      <p>选一册学会并设为主修，马上就能运用。以后仍可兼修或更换。</p>
-      <p v-if="game.journey.main">
-        将替换当前主修：{{ techniques[game.journey.main].name }}；原功法仍保留。
-      </p>
-      <button
-        v-for="t in ['spring', 'blade', 'breath'] as const"
-        :key="t"
-        :disabled="busy || learningBlocked(game)"
-        @click="emit('act', { type: 'learning', choice: t, equip: true })"
-      >
-        学会并主修 · {{ techniques[t].name
-        }}<small
-          >{{ techniqueHint(game, t)
-          }}{{
-            game.journey.known.includes(t) ? "；已学此书，折为灵石 20" : ""
-          }}</small
-        >
-      </button>
+      <ManualGiftChoices :game="game" :busy="busy" @act="emit('act', $event)" />
     </section>
     <section
       v-if="game.expedition.cleared >= 1 && !game.journey.learning.relic"
@@ -238,9 +196,30 @@ function inspect(id: string) {
   align-items: flex-end;
   filter: drop-shadow(0 10px 6px #0008);
 }
+/* The cloth-bound copies rest inside a shallow wooden case on the courtyard stones. */
 .book-gift {
-  left: 30%;
+  box-sizing: border-box;
+  left: 39%;
+  top: 63%;
+  width: clamp(138px, 13vw, 200px);
+  height: clamp(70px, 6vw, 96px);
+  align-items: center;
+  justify-content: center;
+  gap: 2%;
+  padding: 5px;
+  background: linear-gradient(110deg, #3e2e22, #594231 65%, #36281d);
+  border: 4px solid #775a40;
+  border-top-color: #a18763;
+  border-radius: 2px;
+  box-shadow: inset 0 4px 9px #241a15, 0 5px #4c3828, 0 9px #34271e, 0 13px 9px #1e1a1599;
+  transform: translate(-50%, -54%) perspective(260px) rotateX(44deg) rotateZ(-5deg);
 }
+.gift-display .book-gift img {
+  width: 31%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .relic-gift {
   left: 50%;
 }
@@ -265,6 +244,12 @@ function inspect(id: string) {
 }
 .gift-option p {
   font-size: 13px;
+}
+@media (max-width: 900px) {
+  .learning-scene.inspecting :deep(.narrative-inspector:has(.manual-gifts)) {
+    top: auto;
+    max-height: calc(100% - 92px);
+  }
 }
 .learning-scene button {
   font-size: 14px;

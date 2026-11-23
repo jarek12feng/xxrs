@@ -77,7 +77,6 @@ defineExpose({skip,approachObject,cancelMovement});
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>
     <div v-if="sequence==='supply' || (mode==='journey' && game.foundationJourney.location==='frontier' && game.foundationJourney.heroine.supplied && game.foundationJourney.rescue<4 && !showRescueSignal)" class="rescue-line" aria-label="已送达补给的归绳"><span></span></div>
-    <div v-if="moving" class="performance-caption" role="status"><span>正走向选定的位置</span><button @click="approach.skip">直接抵达</button><button @click="approach.cancel">停步</button></div>
     <div v-if="frame" class="performance-caption" role="status"><span>{{frame.label}}</span><button @click="skip">跳过演出</button></div>
     </template>
   </div>

@@ -23,14 +23,28 @@ export const rescueTell=(s:State)=> !s.adventure.rescue ? '' : [
   '阵光一暗，横在门槛上的残纹露了出来。',
 ][s.adventure.rescue.turn%3]!;
 export function startRescue(s:State){s.adventure.rescue={...startBattle(rescuePower.hp,rescueEnemy.hp),effect:'none'};}
+export function rescueExchange(s:State,move:Move,art?:CombatArt) {
+  const d=s.adventure.rescue;
+  return d ? executeBattleAction(d,s.herbs,{turnLimit:12,resolution:'journey'},()=>rescuePreview(s,move,art)) : null;
+}
 export function rescueTurn(s:State,move:Move,art?:CombatArt){
   const d=s.adventure.rescue;
   if(!d)return null;
-  const t=executeBattleAction(d,s.herbs,{turnLimit:12,resolution:'journey'},()=>rescuePreview(s,move,art));
+  const t=rescueExchange(s,move,art);
   if(!t)return null;
   s.herbs=t.remainingHerbs;
   s.adventure.rescue={...t.battle,effect:move};
-  s.adventure.result=`阵流 −${t.damage}，自身气势 −${t.incoming}${t.healing?`，回气 +${t.healing}`:''}。${t.exchange.note}`;
+  const answered = rescueEnemy.pattern[d.turn % rescueEnemy.pattern.length] === move;
+  const response = answered ? {
+    guard: '你架住门轴，正往下坠的石门顿了一顿。',
+    discern: '你沿红绳认出真流，另一道虚光擦着石壁过去。',
+    strike: '阵光回落的一瞬，你截断了横在门槛上的残纹。',
+  }[move] : {
+    guard: '你顶着石门稳住脚跟，余下的阵流仍从门缝里挤过。',
+    discern: '你盯住红绳认路，横过门槛的阵光还在。',
+    strike: '你削下一截亮纹，旁边的裂缝又涌出阵光。',
+  }[move];
+  s.adventure.result=`${response}阵流 −${t.damage}，自身气势 −${t.incoming}${t.healing?`，回气 +${t.healing}`:''}。${t.exchange.note}`;
   if(t.outcome==='win'){
     s.adventure.rescue=null;s.adventure.step='home';
     s.adventure.result+='你稳住断门，与守祠妖修一同护着药工退到祠外。它放下另一截篓绳：原来是它送药篓下山求救。';

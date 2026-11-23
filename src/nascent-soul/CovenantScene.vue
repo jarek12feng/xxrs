@@ -87,7 +87,6 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
  <OccasionScene v-if="mealOpen && meal" v-bind="meal" :busy="busy" @close="mealOpen=false"/>
  <NarrativeStage class="covenant-scene" image="/art/important-scenes/covenant-courtyard.webp" :title="phase" stage-key="covenant" :goal="goal" :body="n.last" :hotspots="hotspots" :active="selected" @select="select" @close="selected='';approach.cancel()">
   <template #world>
-<button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
 <WalkingActor class="covenant-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
 
    <img v-if="present" class="covenant-partner" :class="{'face-player':game.social.gender==='male','vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
@@ -116,7 +115,6 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 @media(max-width:900px){.covenant-hero{left:18%;height:45%;width:28%}.covenant-partner{left:43%;height:45%;width:28%}}
 .covenant-hero { bottom:auto; width:23%; height:57%; transform:translate(-50%,-100%); }
 .covenant-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
-.approach-skip{position:absolute;top:18%;left:42%;z-index:9;pointer-events:auto}
 .covenant-partner.face-player{transform:scaleX(-1)}
 .covenant-partner.face-player.vow-complete{transform:translateX(-8%) scaleX(-1)}
 @media(min-width:901px){

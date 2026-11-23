@@ -170,7 +170,8 @@ it("邀约经古渡对象进入，返回石道保留人物且不发规则命令"
     app.unmount();
   }
 });
-it("会谷走近可略过，忙碌时停止，局部移动不改规则状态", async () => {
+it("会谷自然走近，忙碌时停止，局部移动不改规则状态", async () => {
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
   const s = checkpoint();
   s.conclave.duel = null;
   const before = JSON.stringify(s);
@@ -197,9 +198,7 @@ it("会谷走近可略过，忙碌时停止，局部移动不改规则状态", a
     expect(
       host.querySelector(".walking-actor")?.getAttribute("data-moving"),
     ).toBe("true");
-    [...host.querySelectorAll<HTMLButtonElement>("button")]
-      .find((b) => b.textContent === "略过走近")!
-      .click();
+    frame.mock.calls.at(-1)![0](performance.now() + 3000);
     await nextTick();
     expect(
       host.querySelector(".walking-actor")?.getAttribute("data-moving"),
@@ -216,7 +215,7 @@ it("会谷走近可略过，忙碌时停止，局部移动不改规则状态", a
     ).toBe("false");
     expect(JSON.stringify(s)).toBe(before);
   } finally {
-    app.unmount();
+    frame.mockRestore(); app.unmount();
   }
 });
 it("后台中断成功反馈，回来与重新读取不重播", async () => {
@@ -480,7 +479,8 @@ it("进出秘境与整备只响应新状态，不把重读行装当成新准备"
     goldenPerformance(before, { ...before, place: "ruins", pending: true }),
   ).toBeNull();
 });
-it("入境走近与收起面板相容，可跳过，准备行装在现场可见且不改状态", async () => {
+it("入境走近与收起面板相容，不弹提示，准备行装在现场可见且不改状态", async () => {
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
   const state = shallowRef(conclaveCheckpoint());
   state.value.conclave.location = "court";
   state.value.conclave.supplies = true;
@@ -509,8 +509,8 @@ it("入境走近与收起面板相容，可跳过，准备行装在现场可见�
     expect(
       host.querySelector(".walking-actor")?.getAttribute("data-moving"),
     ).toBe("true");
-    expect(host.querySelectorAll(".golden-caption")).toHaveLength(1);
-    host.querySelector<HTMLButtonElement>(".golden-caption button")!.click();
+    expect(host.querySelector(".golden-caption")).toBeNull();
+    frame.mock.calls.at(-1)![0](performance.now() + 3000);
     await nextTick();
     expect(
       host.querySelector(".walking-actor")?.getAttribute("data-moving"),
@@ -518,11 +518,12 @@ it("入境走近与收起面板相容，可跳过，准备行装在现场可见�
     expect(host.querySelector(".golden-caption")).toBeNull();
     expect(JSON.stringify(state.value)).toBe(unchanged);
   } finally {
-    app.unmount();
+    frame.mockRestore(); app.unmount();
   }
 });
 
-it("会谷交谈停步看向人物，不沿用来路方向，略过也保持一致", async () => {
+it("会谷交谈停步看向人物，不沿用来路方向", async () => {
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
   const s = checkpoint();
   s.conclave.duel = null;
   const before = JSON.stringify(s);
@@ -536,10 +537,10 @@ it("会谷交谈停步看向人物，不沿用来路方向，略过也保持一�
     for (const [person, flip] of [["ye", "scaleX(1)"], ["gu", "scaleX(-1)"]] as const) {
       focus.value = person;
       await nextTick();
-      [...host.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === "略过走近")!.click();
+      frame.mock.calls.at(-1)![0](performance.now() + 3000);
       await nextTick();
       expect((host.querySelector(".walking-actor .character-sprite img") as HTMLElement).style.transform).toBe(flip);
     }
     expect(JSON.stringify(s)).toBe(before);
-  } finally { app.unmount(); }
+  } finally { frame.mockRestore(); app.unmount(); }
 });

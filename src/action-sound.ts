@@ -286,6 +286,8 @@ function defaultActionSound(
           : "hurt"
         : (intent.action as SoundCue);
   }
+  if (intent.type === "adventure" && intent.action === "prepare" && !before.adventure.ready &&
+      after.adventure.ready && after.adventure.method === "ward") return "apothecary-bell";
   if (before.adventure.rescueChoice !== after.adventure.rescueChoice)
     return "choice";
   // On-site repeatable work must report its own outcome, not a generic step.

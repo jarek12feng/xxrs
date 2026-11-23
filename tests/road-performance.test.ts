@@ -43,3 +43,38 @@ it('loading a completed route is quiet, skip preserves it, unmount cancels its t
   expect(vi.getTimerCount()).toBe(timers);
  } finally {app.unmount();vi.useRealTimers();}
 });
+it.each(['direct', 'sheltered'] as const)('only a new failed %s attempt gives a retreat cue', approach => {
+ const s = createGame('归路', 'wood');
+ const before = roadSceneSnapshot(s);
+ const after = {...before, attempts: 1, approach};
+ expect(roadSceneTransition(before, after)?.pose).toBe(approach === 'direct' ? 'hurt' : 'guard');
+ expect(roadSceneTransition(after, {...after})).toBeUndefined();
+});
+it('puts Qingzhang beside the road he agreed to keep, and leaves a remembered message unvoiced', () => {
+ const s = createGame('归路', 'wood');
+ Object.assign(s.adventure.road, {stage: 'beyond', passed: true, solution: 'medicine'});
+ expect(roadWorldState(s).person).toBe('qingzhang');
+ s.adventure.road.solution = 'legacy';
+ expect(roadWorldState(s).person).toBeUndefined();
+});
+it('holds the injured stance after the failure receipt, until the next approach', async () => {
+ vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
+ const state = createGame('风口', 'wood');
+ state.adventure.road.stage = 'pass';
+ const game = shallowRef(state), host = document.createElement('div');
+ const world = shallowRef<InstanceType<typeof RoadWorld>>();
+ const app = createApp({render:()=>h(RoadWorld, {ref:world,game:game.value})});
+ app.mount(host);
+ try {
+  const failed = structuredClone(state);
+  failed.adventure.road.attempts++;
+  game.value = failed;
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(2500);
+  const pose = () => host.querySelector('.walking-actor .character-sprite')?.getAttribute('data-pose');
+  expect(pose()).toBe('hurt');
+  world.value?.approach('person');
+  await nextTick();
+  expect(pose()).toBe('idle');
+ } finally {app.unmount();vi.useRealTimers();}
+});

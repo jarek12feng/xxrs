@@ -120,3 +120,13 @@ it('筑基凝丹有不同短乐，失败、原档重读与未突破不触发庆�
  expect(breakthroughMusic(b,c)).toBeNull();
  expect(actionSound(b,c,{type:'ascension',action:'commit'})).toBe('death');
 });
+
+it("药庐铜铃只在护体准备成功时响起", () => {
+  let [s] = pair();
+  for (const action of ["inspect", "depart", "ward", "rush"] as const)
+    s = dispatch(s, { type: "adventure", action, id: action });
+  const intent = { type: "adventure", action: "prepare" } as const;
+  const ready = dispatch(s, { ...intent, id: "bell-practice" });
+  expect(actionSound(s, ready, intent)).toBe("apothecary-bell");
+  expect(actionSound(ready, ready, intent)).not.toBe("apothecary-bell");
+});

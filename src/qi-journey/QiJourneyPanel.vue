@@ -27,6 +27,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { qiArts, qiGoal, qiError, qiEnemy, qiPower, qiEnemyTell } from "./rules";
 import { qiTacticalCue } from "./tactics";
+import MarketWares from './MarketWares.vue';
 import CommissionRecords from "./CommissionRecords.vue";
 import { qiSites, qiRoutes, commissions, type QiAction } from "./content";
 import { moves, type Move } from "../expedition/content";
@@ -54,29 +55,48 @@ const canHarvest = computed(() => !valleyActionError(props.game, 'valley:harvest
 const tacticsOpen = ref(false);
 watch(canHarvest, () => { tacticsOpen.value = false; });
 const enemy = computed(() => qiEnemy(props.game));
+const herbReceipt = ref('');
 const purchaseReply = ref('');
-let pendingPurchase: { before: State; reply: string } | undefined;
+type StallOrder = 'herbs' | 'buy:healing' | 'buy:sword' | 'buy:vial';
+const merchantReplies: Record<StallOrder, string> = {
+  herbs: '四株灵草，根叶都在。拿好。',
+  'buy:healing': '这罐回春散盖紧了。受了伤再开，用时取一份。',
+  'buy:sword': '灵剑归你了。先把剑系在顺手的一边，临阵好拔。',
+  'buy:vial': '灵瓶的系带在这儿。系在身上，那层护气才跟着你。',
+};
+let pendingPurchase: { before: State; order: StallOrder } | undefined;
+function quantity(s: State, order: StallOrder) {
+  switch (order) {
+    case 'herbs': return s.herbs;
+    case 'buy:healing': return s.growth.medicines.healing;
+    case 'buy:sword': return s.journey.relics.sword;
+    case 'buy:vial': return s.journey.relics.vial;
+  }
+}
 watch(() => props.game, after => {
   const request = pendingPurchase;
   pendingPurchase = undefined;
   if (!request) return;
-  const { before, reply } = request;
+  const { before, order } = request;
   if (active.value === 'supplies' && after.month === before.month &&
-    after.seen.at(-1) !== before.seen.at(-1) && after.stones < before.stones) purchaseReply.value = reply;
+    after.seen.at(-1) !== before.seen.at(-1) && after.stones < before.stones &&
+    quantity(after, order) === quantity(before, order) + (order === 'herbs' ? 4 : 1)) {
+    purchaseReply.value = merchantReplies[order];
+    herbReceipt.value = order === 'herbs'
+      ? `已收四株 · 袋中共 ${after.herbs} 株` : '';
+  }
 });
 function buyHerbs() {
   if (props.busy || props.game.pending) return;
-  pendingPurchase = { before: props.game, reply: '灵草称好了，道友收妥。入山记得留些余粮。' };
+  pendingPurchase = { before: props.game, order: 'herbs' };
   emit('act', { type: 'supplies' });
 }
 const locked = (a: QiAction) => props.busy || !!qiError(props.game, a);
 function act(action: QiAction, art?: CombatArt) {
   if(locked(action))return;
   const commit=()=>{if(!locked(action)){
-    const reply = action === 'buy:healing' ? '药已包好，道友收妥。还缺什么，尽管看。'
-      : action === 'buy:sword' ? '灵剑归你了。先佩好，再试试是否趁手。'
-      : action === 'buy:vial' ? '灵瓶收妥。出门前记得装配好，莫只搁在袋里。' : '';
-    pendingPurchase = reply ? { before: props.game, reply } : undefined;
+    pendingPurchase = action === 'buy:healing' || action === 'buy:sword' || action === 'buy:vial'
+      ? { before: props.game, order: action } : undefined;
     if(action==='buy:healing') handoff.arm('merchant', (before, after) =>
       after.seen.at(-1)!==before.seen.at(-1) && after.month===before.month &&
       after.growth.medicines.healing===before.growth.medicines.healing+1 && after.stones<before.stones);
@@ -93,7 +113,7 @@ const passages = computed(() =>
   })),
 );
 const active = ref("");
-watch(active, () => { purchaseReply.value = ''; pendingPurchase = undefined; });
+watch(active, () => { herbReceipt.value = ''; purchaseReply.value = ''; pendingPurchase = undefined; });
 const narrativeOpen=ref(false);
 const handoff=useHandoffFeedback(()=>props.game,()=>active.value==='supplies' && !q.value.node && !q.value.duel && !narrativeOpen.value && !props.game.realm && props.game.status==='alive');
 const handoffFrame=handoff.frame;
@@ -112,7 +132,7 @@ const stageKey = computed(() => `qi-${q.value.gates}-${q.value.node}-${!!q.value
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
   { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
   { id: "prepare", label: "山道与历练", x: 35, y: 50 },
-  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || (q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3 ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。" : "道友需要什么？备好行装再进山，别到了险处才想起缺药。")], x: 19, y: 72 },
+  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || (q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3 ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。" : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。")], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
   { id: "people", kind:"person" as const, label: "许照岚与裴铸", ...peopleSceneReply(props.game), x: 78, y: 65 },
 ]);
@@ -132,7 +152,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
 <template>
   <template v-if="q.cultivation.work"><CultivationScene v-if="game.pending?.kind !== 'relic'" :game="game" :busy="busy" @act="emit('act',$event)" /></template>
   <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy" @act="emit('act',$event)" @close="narrativeOpen=false" />
-  <NarrativeStage compact-inspector class="qi-stage" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
+  <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies' }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="qiGoal(game) || ''" :hotspots="q.duel ? [] : hotspots" :active="active" :battle="!!q.duel" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!q.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!q.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!q.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" ref="world" :game="game" @performed="active = ''" />
@@ -255,6 +275,14 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
       撤回山下 · 保留修为，已用补给不退
     </button>
     <template v-else-if="active === 'supplies' && game.qi >= 120">
+      <div class="herb-offer">
+        <img src="/art/items/herbs.webp" alt="" width="56" height="56" />
+        <div><strong>灵草一束</strong><small>四株 · 八枚下品灵石</small></div>
+        <button :disabled="busy || !!game.pending || game.stones < 8" @click="buyHerbs">买下四株</button>
+        <small class="offer-balance">{{ game.pending ? "先处理眼前的事" : game.stones < 8 ? "还差 " + formatStones(8 - game.stones) + "灵石" : "买后余 " + formatStones(game.stones - 8) + "灵石" }} · 当场交付</small>
+        <small v-if="herbReceipt" class="offer-receipt" role="status">{{ herbReceipt }}</small>
+      </div>
+      <MarketWares :game="game" :busy="busy" @buy="act" @inventory="emit('inventory')" />
       <details v-if="q.commissions.length"><summary>已交清的委托 · {{ q.commissions.length }} 份</summary><CommissionRecords :game="game" /></details>
       <details :open="game.stones < 24">
         <summary>筹措物资 · 山下委托</summary>
@@ -269,33 +297,7 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
           </article>
         </div>
       </details>
-      <details>
-        <summary>坊市成品 · 花灵石省去自制准备</summary>
-        <p>
-          成品即时交付；买到法器后须在储物袋装配。回春散只能治疗伤势，不能在秘境中恢复气势。
-        </p>
-        <button
-          v-for="a in ['buy:healing', 'buy:sword', 'buy:vial'] as const"
-          :disabled="locked(a)"
-          @click="act(a)"
-        >
-          {{
-            a === "buy:healing"
-              ? "回春散 · 灵石 12"
-              : a === "buy:sword"
-                ? "听松灵剑 · 灵石 40"
-                : "归元灵瓶 · 灵石 40"
-          }}<small>{{ qiError(game, a) }}</small>
-        </button>
-      </details>
       <div class="qi-actions">
-        <button
-          :disabled="busy || !!game.pending || game.stones < 8"
-          @click="buyHerbs"
-        >
-          坊市购草 · 灵石 8 换灵草 4
-          <small>{{ game.pending ? "先处理眼前的事" : game.stones < 8 ? "灵石不足，需 8 下品灵石" : "即时交付，不耗月份" }}</small>
-        </button>
         <button :disabled="busy" @click="emit('facilities')">功法研修</button>
         <button :disabled="busy" @click="emit('gear')">
           丹药与法器 · 自制、采购、委托
@@ -323,6 +325,12 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
   </NarrativeStage>
 </template>
 <style scoped>
+.herb-offer { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 12px; border-block:1px solid #9e946366; padding:10px 0; margin:8px 0 12px; }
+.herb-offer img { object-fit:contain; }
+.herb-offer small { display:block; color:#d6c9ac; }
+.herb-offer .offer-balance, .herb-offer .offer-receipt { grid-column:2 / -1; }
+.herb-offer .offer-receipt { color:#dce6ae; }
+
 .harvest-bar {position:absolute;bottom:3%;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:8px;background:#142c25ed;pointer-events:auto}
 .harvest-bar button {white-space:nowrap;padding:9px 14px;color:#ddd5bd;background:transparent;border:1px solid #9a895f;cursor:pointer}
 .harvest-bar button:first-of-type {color:#fff1c4;background:#365840;border-color:#d5b371;font-weight:700}
@@ -423,6 +431,46 @@ summary {
   /* Keep the collapsed market list and the adjacent dialogue in view. */
   .qi-stage :deep(.narrative-inspector.conversation-actions) {
     max-height: min(70%, 610px);
+  }
+}
+@media (min-width: 901px) {
+  /* The merchant and player stand side by side. Put speech above the goods so
+     its height can grow with the text without entering either portrait. */
+  .qi-stage.market-conversation:has(> .speech-bubble) {
+    display: grid;
+    grid-template-columns: 1fr min(50%, 720px) 22px;
+    grid-template-rows: 206px auto minmax(0, 1fr) 88px;
+  }
+  .market-conversation :deep(.speech-bubble[data-speaker="supplies"].speech-bubble.speech-bubble) {
+    position: static;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 12px;
+    grid-area: 2 / 2;
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 12px 24px;
+    border-image-width: 30px;
+  }
+  .market-conversation :deep(.speech-bubble[data-speaker="supplies"]::after) { content: none; }
+  .market-conversation :deep(.speech-bubble .spoken-dialogue) { display: contents; }
+  .market-conversation :deep(.speech-bubble .spoken-controls) { grid-area: 1 / 2; justify-self: end; margin: 0; }
+  .market-conversation :deep(.speech-bubble[data-speaker="supplies"] .speech-content) { grid-area: 2 / 1 / 3 / -1; max-height: 100px; }
+  .market-conversation :deep(.narrative-inspector.conversation-actions) {
+    position: static;
+    grid-area: 3 / 2;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+}
+@media (min-width: 901px) and (max-height: 690px) {
+  .qi-stage.market-conversation:has(> .speech-bubble) {
+    grid-template-columns: 1fr min(46%, 720px) 18px;
+    grid-template-rows: 104px auto minmax(0, 1fr) 76px;
   }
 }
 </style>

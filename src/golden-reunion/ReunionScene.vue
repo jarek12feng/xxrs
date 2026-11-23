@@ -152,7 +152,6 @@ const rows = computed(() => {
   >
     <template #world>
       <p v-if="greeting && present" class="reunion-greeting" role="status">{{ reunionDialogue(r)[0] }}</p>
-<button v-if="approach.moving.value" class="approach-skip" @click="approach.skip()">略过走近</button>
 <HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
   <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 </HandoffReceiver>
@@ -294,7 +293,6 @@ const rows = computed(() => {
 }
 .reunion-hero { bottom:auto; width:20%; height:56%; transform:translate(-50%,-100%); }
 .reunion-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
-.approach-skip{position:absolute;top:18%;left:42%;z-index:9;pointer-events:auto}
 @media (min-width: 901px) {
   :global(body:has(.reunion-scene) .receipt-dock) {
     top: 60px;

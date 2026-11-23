@@ -39,8 +39,7 @@ function button(label: string) {
 }
 async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
-  button("略过行旅").click();
-  await flush();
+  expect(document.body.textContent).not.toContain("略过行旅");
   const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
     .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
   if (arrival) { arrival.click(); await flush(); }
@@ -194,7 +193,7 @@ it("first guidance equips earned power before returning to the promised revisit"
   expect(document.querySelector('[aria-label="走出听松山主线"]')).not.toBeNull();
   button("温蘅").click();
   await flush();
-  button("回访药工与温蘅").click();
+  button("替药工按住篓底").click();
   await flush();
   expect(vi.mocked(save).mock.calls.at(-1)![0].adventure.road.thanked).toBe(
     true,

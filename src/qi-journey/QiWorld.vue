@@ -60,8 +60,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
       <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
       <span>{{material.includes('condensed') ? '凝元晶髓' : '凝露草'}} · {{cue?.kind==='refine' ? '化入灵息' : '待炼化'}}</span>
     </div>
-    <div v-if="walk.moving.value" class="field-caption" role="status"><span>沿山道走近</span><button @click.stop="walk.skip">略过走近</button></div>
-    <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span><button v-if="cue.kind!=='exchange'" @click.stop="stop">跳过演出</button></div>
+    <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span><button v-if="cue.kind !== 'exchange' && cue.kind !== 'retreat'" @click.stop="stop">跳过演出</button></div>
   </div>
 </template>
 <style scoped>

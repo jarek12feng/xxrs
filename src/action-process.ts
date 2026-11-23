@@ -24,6 +24,22 @@ const array: ActionProcess = {
 };
 export function actionProcess(intent: Intent): ActionProcess | undefined {
   if (intent.type === "road") {
+    if (intent.action === "challenge" || intent.action === "shelteredChallenge") {
+      const sheltered = intent.action === "shelteredChallenge";
+      return {
+        kind: "investigate",
+        title: sheltered ? "贴壁候风" : "试过风口",
+        beats: sheltered ? [
+          "你摸到石壁上的刻线，在内弯停步。",
+          "最外一簇草伏下来。你循着背风的一侧挪步。",
+          "下一阵风撞上石壁，你稳住脚下。",
+        ] : [
+          "青嶂把木杖往回一收。石阶上的砂砾滚过你的鞋面。",
+          "你提气走进风口，听见身后的杖声远去。",
+          "衣袖忽然绷紧，迎面的山风到了。",
+        ],
+      };
+    }
     if (intent.action === "healPass") return medicine;
     if (intent.action === "cutPass")
       return {

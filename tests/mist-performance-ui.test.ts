@@ -6,7 +6,7 @@ import MistWorld from '../src/scene2d/MistWorld.vue';
 import MistPanel from '../src/MistPanel.vue';
 
 const apps: ReturnType<typeof createApp>[] = [];
-afterEach(() => { apps.splice(0).forEach(app => app.unmount()); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { apps.splice(0).forEach(app => app.unmount()); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function mount(completed = false) {
   const s = createGame('归途','wood',42);
   s.adventure.mist.stage = 'garden'; s.adventure.mist.garden = completed;
@@ -98,9 +98,9 @@ it('筑基雾海用筑基步态走近，未加载或女性无步态时直接可�
   expect(crop.getAttribute('src')).toContain('foundation-walk/hero-male');
   crop.dispatchEvent(new Event('load')); await nextTick();
   male.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
-  expect(male.textContent).toContain('略过走近');
+  expect(male.textContent).not.toContain('略过走近');
   expect(male.querySelector('.narrative-inspector')).toBeNull();
-  male.querySelector<HTMLButtonElement>('.mist-performance button')!.click(); await nextTick();
+  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000); await nextTick();
   expect(male.textContent).not.toContain('略过走近');
   expect(male.querySelector('.narrative-inspector')).not.toBeNull();
 

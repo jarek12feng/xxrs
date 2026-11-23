@@ -12,6 +12,12 @@ async function click(text: string) {
   const button = [...document.querySelectorAll('button')].find(b => b.textContent?.includes(text));
   expect(button, text).toBeTruthy(); button!.click(); await nextTick();
 }
+async function buy(name: string) {
+  const button = document.querySelector<HTMLButtonElement>(`[aria-label="买下${name}"]`);
+  expect(button, name).toBeTruthy();
+  button!.click();
+  await nextTick();
+}
 function mount(initial: State, heroine = false, persist = true) {
   vi.useFakeTimers(); const game = shallowRef(initial); let serial = 0;
   const app = createApp({ render: () => h(heroine ? ReunionScene : QiJourneyPanel, {
@@ -31,12 +37,12 @@ it('market purchase keeps repeat purchase usable and turns hero left toward the 
   expect(document.querySelector('.spoken-dialogue')).toBeTruthy();
   const facing = document.querySelector('.qi-field .walking-actor') as HTMLElement;
   expect(facing?.getAttribute('data-facing')).toBe('-1');
-  await click('回春散 ·');
+  await buy('回春散');
   await click('显示全文');
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('药已包好');
+  expect(document.querySelector('.spoken-visible')?.textContent).toContain('这罐回春散盖紧了');
   expect(document.querySelector('.handoff-actor')?.getAttribute('data-phase')).toBe('prepare');
   const before = game.value.growth.medicines.healing;
-  await click('回春散 ·');
+  await buy('回春散');
   expect(game.value.growth.medicines.healing).toBe(before + 1);
   expect(document.querySelector('.handoff-actor')?.getAttribute('data-phase')).toBe('offer');
   expect(game.value.month).toBe(initial.month);
@@ -46,23 +52,39 @@ it('market purchase keeps repeat purchase usable and turns hero left toward the 
 it('a save that does not publish success cannot show an item handoff', async () => {
   const initial = createCultivator('交接', 'wood', 42); initial.stones = 200; initial.qi = 120; initial.social.gender = 'male';
   const game = mount(initial, false, false);
-  await click('坊市摊位'); await click('回春散 ·');
+  await click('坊市摊位'); await buy('回春散');
   await click('显示全文');
-  expect(document.querySelector('.spoken-visible')?.textContent).not.toContain('药已包好');
+  expect(document.querySelector('.spoken-visible')?.textContent).not.toContain('这罐回春散盖紧了');
   expect(game.value).toBe(initial);
   expect(document.querySelector('.handoff-actor')?.getAttribute('data-phase')).toBe('idle');
 });
 it('merchant responds to equipment and herb purchases without waiting for speech', async () => {
   const initial = createCultivator('交易', 'wood', 42); initial.stones = 200; initial.qi = 120;
   const game = mount(initial);
-  await click('坊市摊位'); await click('听松灵剑 ·'); await click('显示全文');
+  await click('坊市摊位'); await buy('听松灵剑'); await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toContain('灵剑');
-  await click('归元灵瓶 ·'); await click('显示全文');
+  await buy('归元灵瓶'); await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toContain('灵瓶');
-  await click('坊市购草'); await click('显示全文');
+  await click('买下四株'); await click('显示全文');
   expect(document.querySelector('.spoken-visible')?.textContent).toContain('灵草');
   expect(game.value.herbs).toBe(initial.herbs + 4);
   expect(game.value.month).toBe(initial.month);
+});
+it('shelf separates usable stock, a stone shortfall, and a relic already worn', async () => {
+  const initial = createCultivator('看货', 'wood', 42);
+  initial.qi = 120; initial.stones = 16;
+  initial.journey.relics.vial = 1; initial.journey.equipped = 'vial';
+  const game = mount(initial);
+  await click('坊市摊位');
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-ware="${id}"]`)!;
+  expect(row('sword').textContent).toContain('还差 24 下品灵石');
+  expect(row('sword').querySelector('button')!.disabled).toBe(true);
+  expect(row('vial').textContent).toContain('已佩用');
+  expect(row('vial').querySelector('[aria-label="买下归元灵瓶"]')).toBeNull();
+  await buy('回春散');
+  expect(game.value.stones).toBe(4);
+  expect(row('healing').textContent).toContain('袋中 1 份');
+  expect(row('healing').textContent).toContain('还差 8 下品灵石');
 });
 it('Su transfers public herb reward only, faces the hero, and skipping never repeats rewards', async () => {
   let initial = goldenLateCheckpoint();

@@ -160,8 +160,7 @@ function pause() {
           <p v-else>{{ game.wayfaring.last }}</p>
           <div v-if="playing">
             <button @click="pause">
-              {{ paused ? "继续演出" : "暂停演出" }}</button
-            ><button @click="traveler?.finish()">略过行旅</button>
+              {{ paused ? "继续演出" : "暂停演出" }}</button>
           </div>
           <button @click="emit('close')">
             进入{{ sites[shown.to].name }}

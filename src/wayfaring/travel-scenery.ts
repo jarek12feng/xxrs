@@ -1,3 +1,4 @@
+import { roadScenes } from "../road";
 import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
 import type { Destination } from "../foundation-journey/state";
 import type { StoryRoute } from "./story-routes";
@@ -87,9 +88,9 @@ export const travelSceneryPlaces: Readonly<
   },
   road: {
     home: place("/scenes/apothecary.jpg", "settlement"),
-    market: place("/scenes/mountain-market.jpg", "settlement"),
+    market: place(roadScenes.market.image, "settlement"),
     camp: home,
-    pass: forest,
+    pass: place(roadScenes.pass.image, "mountain"),
     beyond: mountain,
     lookout: mountain,
   },

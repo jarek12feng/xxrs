@@ -23,14 +23,14 @@ it('matching foundation gait approaches before opening; exit arrival opens the m
  v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();
  expect(v.host.querySelector('[aria-label="现场操作"]')).toBeNull();expect(v.host.querySelector('[data-moving="true"]')).not.toBeNull();
- await v.click('直接抵达');expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.commands).toEqual([]);expect(v.state.value).toEqual(before);
- v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();await v.click('直接抵达');
- await v.click('晴川药庄');expect(v.commands).toEqual([]);expect(v.host.textContent).toContain('正走向');
- await v.click('直接抵达');v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.host.querySelector('.travel-map')).not.toBeNull();await v.click('动身前往');expect(v.commands).toEqual([{type:'foundationJourney',action:{kind:'travel',destination:'estate',mode:'land'}}]);expect(v.state.value).toEqual(before);
+ v.tick(3000);await nextTick();expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.commands).toEqual([]);expect(v.state.value).toEqual(before);
+ v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();v.tick(3000);await nextTick();
+ await v.click('晴川药庄');expect(v.commands).toEqual([]);expect(v.host.textContent).not.toContain('正走向');
+ v.tick(3000);await nextTick();v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.host.querySelector('.travel-map')).not.toBeNull();await v.click('动身前往');expect(v.commands).toEqual([{type:'foundationJourney',action:{kind:'travel',destination:'estate',mode:'land'}}]);expect(v.state.value).toEqual(before);
 });
 it('cancel and externally replaced state never deliver a queued travel command',async()=>{
  const v=mount();v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
- v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();await v.click('直接抵达');await v.click('晴川药庄');
+ v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();v.tick(3000);await nextTick();await v.click('晴川药庄');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));v.tick(3000);await nextTick();expect(v.commands).toEqual([]);
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();await v.click('晴川药庄');
  v.state.value=structuredClone(v.state.value);await nextTick();v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.callbacks.size).toBe(0);
@@ -56,7 +56,7 @@ it('foundation battle uses field commands and never depicts an array trial as a 
 
 it('busy interruption cancels exit and female actors never animate the male sheet',async()=>{
  const v=mount();v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
- v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();await v.click('直接抵达');await v.click('晴川药庄');
+ v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();v.tick(3000);await nextTick();await v.click('晴川药庄');
  v.busy.value=true;await nextTick();v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.callbacks.size).toBe(0);
  const female=structuredClone(v.state.value);female.social.gender='female';v.state.value=female;v.busy.value=false;await nextTick();
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();expect(v.host.querySelector('[data-moving="true"]')).toBeNull();expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.commands).toEqual([]);
@@ -72,7 +72,7 @@ it('locked battle disables withdrawal and does not emit a move',async()=>{
 
 it('same-place successful save keeps the approached feet; only changing place resets them',async()=>{
  const v=mount();v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
- v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();await v.click('直接抵达');
+ v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();v.tick(3000);await nextTick();
  const actor=()=>v.host.querySelector<HTMLElement>('.foundation-player')!;
  expect(actor().style.left).toBe('38%');expect(actor().style.top).toBe('88%');
  const next=dispatch(v.state.value,{type:'foundationJourney',action:{kind:'mapPlan',plan:'detour'},id:'position-save'});expect(next.foundationJourney.heroine.map).toBe('detour');

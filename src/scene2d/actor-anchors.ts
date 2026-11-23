@@ -1,9 +1,9 @@
 import type { RoadStage } from '../road';
 /** Feet are centered; sprite widths must never shift interaction targets. */
 export function roadSpeakerFoot(stage:RoadStage) {
-  return stage==='market' ? {x:47,y:89} : stage==='pass' ? {x:62,y:85}
+  return stage==='market' ? {x:47,y:89} : stage==='pass' ? {x:46,y:85}
     : stage==='beyond'||stage==='lookout' ? {x:59,y:87}
-    : stage==='camp' ? {x:51,y:88} : {x:44,y:85};
+    : stage==='camp' ? {x:51,y:88} : {x:37,y:85};
 }
 export const mistSpeakerFoot={x:36,y:87};
 export const foundationSpeakerFoot={x:47,y:88};

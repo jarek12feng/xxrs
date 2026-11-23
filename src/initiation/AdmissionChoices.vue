@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
-import { initiationError, joinError, hasCultivationKit, type InitiationAction } from './rules';
+import { initiationError, joinError, hasCultivationKit, starterReward, type InitiationAction } from './rules';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
 const n=computed(()=>props.game.qiJourney.narrative.initiation);
@@ -18,6 +18,7 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">先辨受力，稳住主绳并留退路</button>
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">一把拉紧两根绳</button>
     </template>
+    <p v-if="!hasCultivationKit(game) && starterReward(game).herbs && (n.admission === 'pledged' || (n.admission === 'deferred' && n.practice === 'passed'))" class="kept-herbs">温蘅取出一个纸包，你认出了山祠的草叶。她把包压在袋口：“四株都在，拿好。”</p>
     <template v-if="n.admission === 'pledged'">
       <p><template v-if="!hasCultivationKit(game)">桌上摆着给新人的粗制储物袋。袋内有下品灵石24枚，连同药队酬谢一并交给你。行礼后，还可从木匣里选一册入门功法。</template><template v-else>你先前领过入道行装。这回只需选定堂口，在门册上署名。</template></p>
       <button :disabled="busy || !!joinError(game)" @click="emit('act',{type:'join',branch:'dan'})">向温蘅行礼，拜入丹堂</button>
@@ -36,5 +37,5 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
   <p v-else role="status">你已正式拜入{{ game.journey.branch === 'dan' ? '丹堂' : '剑院' }}。药路上的来往有了师门之谊，师门与委托现可查看；此后的功法仍可兼修。</p>
 </template>
 <style scoped>
-p{line-height:1.65}button{margin:.3rem;padding:.6rem .8rem;background:#29453c;color:#f5ead3;border:1px solid #b6a16c;border-radius:4px}small{display:block;color:#eed6ab}button:focus-visible{outline:2px solid #ffe5ac}
+.kept-herbs{border-left:2px solid #a69765;padding-left:12px}p{line-height:1.65}button{margin:.3rem;padding:.6rem .8rem;background:#29453c;color:#f5ead3;border:1px solid #b6a16c;border-radius:4px}small{display:block;color:#eed6ab}button:focus-visible{outline:2px solid #ffe5ac}
 </style>

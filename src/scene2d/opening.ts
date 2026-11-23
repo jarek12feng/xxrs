@@ -119,8 +119,8 @@ export function openingScene(a: Adventure) {
           67,
           79,
           a.method === "guide"
-            ? "扯两下就是退，别在雾里喊，声音传不远。"
-            : "我跟你进山。到阵门前，我稳住阵，你去扶人；别各走各的。",
+            ? a.ready ? "还记得吧？绳子一紧、一紧，就往回走。我守着阵门等你。" : "雾里喊不应。你轻轻扯两下，看看我这头知不知道。"
+            : "我爹进雾林，绳头总留一截给岸上的人。今天你拿这头，我跟你去。",
           [
             "guide",
             ...(a.method === "guide"
@@ -134,7 +134,11 @@ export function openingScene(a: Adventure) {
           "铜铃 · 调息",
           43,
           35,
-          "铃声搅乱气息。试着稳住呼吸，而不是用灵力压过它。",
+          a.method !== "ward"
+            ? "风穿过圆窗，檐铃碰了三响。头两声挨得紧，第三声迟迟才落。"
+            : a.ready
+              ? "铜铃又响了三声。你听得分明，胸中那口气仍缓缓走完了一周。"
+              : "第二声刚落，你已急着换气。指腹下的脉搏比最后一声铃快了一拍。",
           [
             "ward",
             ...(a.method === "ward"
@@ -162,21 +166,21 @@ export function openingScene(a: Adventure) {
         object(
           "rope",
           "枝上的红绳",
+          48,
           28,
-          43,
-          "红绳系在离地半人高的枝上，绳尾指向深处。",
+          "松枝被细绳勒出一道白痕。结扣往里收，和渡口药篓上那个一样。再往上，石阶转弯处还露着一线红。",
           ["trail"],
         ),
         object(
           "prints",
           "泥中的脚印",
-          72,
-          62,
-          "脚印密集，却找不到清楚的回程；雾深处传来重复的铃声。",
+          52.5,
+          46,
+          "湿泥里有新鲜的布鞋印。两枚左脚印的后跟都缺一角，缺口前都横着一根松针。坡上忽然响了三声铃。",
           ["shortcut"],
         ),
       );
-      lead = "两条路分入雾中。辨清痕迹，再决定往哪走。";
+      lead = "雾漫过石阶，远处有铃响。路上刚有人经过。";
       break;
     case "shrine":
     case "home":
@@ -198,7 +202,7 @@ export function openingScene(a: Adventure) {
           77,
           66,
           a.step === "home"
-            ? "幼株不动。成株可以带回救急，也可以留下养根。"
+            ? "药工把篓子放在成株旁，伸手护住脚边的嫩芽。山下等着这味药，坡上能留种的也只有这一丛。"
             : "幼株贴着石阶生长，守祠者始终护着它们。",
           a.step === "home" ? ["return", "takeHerbs"] : [],
           "/art/items/herbs.webp",
@@ -263,16 +267,16 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     if (a.ready) return "准备已妥";
     return {
       medicine: "文火温药",
-      guide: "约定分工",
-      ward: "随铃调息",
+      guide: "轻扯两下",
+      ward: "等余音落尽",
       none: "做好准备",
     }[a.method];
   }
   if (action === "rush")
     return {
       medicine: "猛火加药",
-      guide: "各凭本事",
-      ward: "强催灵气",
+      guide: "试着喊他一声",
+      ward: "运气压住铃声",
       none: "直接尝试",
     }[a.method];
   if (action === "depart")
@@ -291,7 +295,7 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     enter: "前往渡口",
     inspect: "检查药篓",
     ask: "问起铃声",
-    medicine: "请教配药",
+    medicine: "跟温蘅学配药",
     guide: "邀陆迟同行",
     ward: "练习护体",
     trail: "循红绳走",

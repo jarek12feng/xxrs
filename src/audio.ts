@@ -188,13 +188,13 @@ export function createSoundscape(
         voices.delete(voice); voice.stop(); voice.disconnect();
       }
       if (voices.size > 8) return;
-      const { notes, wave, duration, spacing } =
-        soundCues[kind as keyof typeof soundCues] ?? soundCues.discovery;
+      const pattern = soundCues[kind as keyof typeof soundCues] ?? soundCues.discovery;
+      const { notes, wave, duration, spacing } = pattern;
       notes.forEach((frequency, i) => {
         const c = ctx!,
           voice = c.createOscillator(),
           gain = c.createGain(),
-          start = c.currentTime + i * spacing;
+          start = c.currentTime + ("starts" in pattern ? pattern.starts[i]! : i * spacing);
         voice.type = wave;
         voice.frequency.value = frequency;
         gain.gain.setValueAtTime(0, start);

@@ -2289,3 +2289,14 @@ button:disabled {
     min-height: 420px;
   }
 }
+
+/* A notice shares the active dialog's scroll area and focus order. */
+.overlay .modal.event-plane:has(> .notice) {
+  overflow: auto;
+}
+.overlay .modal.event-plane:has(> .notice):has(> .event-scene) {
+  display: flex;
+  flex-direction: column;
+}
+.modal > .notice { flex: none; }
+.modal > .notice + .event-scene { min-height: 0; overflow: auto; }

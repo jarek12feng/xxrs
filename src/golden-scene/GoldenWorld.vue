@@ -239,9 +239,6 @@ onMounted(() => {
         decoding="sync"
       />
     </div>
-    <div v-if="walk.moving.value && !cue" class="golden-caption">
-      <span>沿石台走近</span><button @click.stop="walk.skip">略过走近</button>
-    </div>
     <div v-if="friends && court" class="court-people">
       <button v-for="person in [{ id: 'gu-cangyao', key: 'gu', name: '顾沧遥' }, { id: 'ye-wenling', key: 'ye', name: '叶问苓' }]"
         :key="person.id" class="court-person" :class="person.id"
@@ -331,13 +328,13 @@ onMounted(() => {
       </template>
     </CombatField>
     <div
-      v-if="cue"
+      v-if="cue && performance?.kind !== 'arrival'"
       class="golden-caption"
       :class="{ 'retreat-caption': performance?.kind === 'defeat' }"
       role="status"
     >
       <span>{{ cue }}</span
-      ><button @click.stop="stop">跳过演出</button>
+      ><button v-if="performance?.kind !== 'retreat'" @click.stop="stop">跳过演出</button>
     </div>
   </div>
 </template>

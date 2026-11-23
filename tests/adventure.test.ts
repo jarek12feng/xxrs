@@ -67,6 +67,8 @@ it("requires a clue, permits failure, and supports informed recovery", () => {
   s = act(s, "guide");
   s = act(s, "rush");
   expect(s.adventure.ready).toBe(false);
+  expect(s.adventure.result).toContain("陆迟");
+  expect(s.adventure.result).not.toContain("温蘅");
   s = act(s, "prepare");
   s = act(s, "depart");
   s = act(s, "trail");
