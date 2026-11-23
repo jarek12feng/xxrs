@@ -27,7 +27,7 @@ import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
 import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
 import ConclavePanel from '../conclave/ConclavePanel.vue';
 const props=defineProps<{game:State;busy:boolean;showRoad:boolean;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
-const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
+const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];familyTrail:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
@@ -69,7 +69,7 @@ defineExpose({ choose });
   <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
   <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" />
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" />
-  <MistPanel v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
+  <MistPanel @family-trail="emit('familyTrail')" v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
   <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" />
   <FoundationPanel @road="preferred='road'" v-else-if="chapter==='foundation'" :game="game" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" />
   <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="travel.act($event)" />

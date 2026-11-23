@@ -241,6 +241,12 @@ it("keeps legacy exploration available from the new route atlas", async () => {
   button("道友寻亲").click();
   await flush();
   for (const title of ["回春谷", "雾岭古道", "雾海孤灯"]) {
+    const atlas = document.querySelector<HTMLDetailsElement>(".family-atlas")!;
+    atlas.open = true;
+    atlas.dispatchEvent(new Event("toggle"));
+    await flush();
+    atlas.querySelector<HTMLButtonElement>(`button[aria-label^="${title}，"]`)!.click();
+    await flush();
     expect(
       document.querySelector(`[aria-label="${title}探索操作区"]`),
     ).not.toBeNull();

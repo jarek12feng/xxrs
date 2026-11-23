@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
-import { dispatch, validState } from '../src/core';
+import { dispatch, migrateSave, validState } from '../src/core';
 import { explorationReviewCheckpoint } from '../docs/feedback-exploration-review-20261118/checkpoint';
 import { explorationClosure } from '../src/exploration/closure';
 import WorldPanel from '../src/WorldPanel.vue';
@@ -47,4 +47,34 @@ it('全屏成长地图将旧迹切换放在自身可见header里，点击后能�
  const back=[...document.querySelectorAll('nav[aria-label="地图路线"] button')].find(b=>b.textContent?.trim()==='成长行路') as HTMLButtonElement;
  back.click();await nextTick();
  expect(document.querySelector('.travel-map header nav[aria-label="地图路线"]')).not.toBeNull();
+});
+
+it('重读雾岭只认当初怎么过阵，后续药圃往来不会把闯阵改成旧交放行', () => {
+  const state = explorationReviewCheckpoint('peak');
+  const encounter = state.journey.encounters.peak!;
+  encounter.kind = 'guardian';
+  encounter.outcome = 'win';
+  const after = dispatch(state, {type:'explore', place:'peak', id:'记下山路'});
+  expect(explorationClosure(after, 'peak')?.body).toContain('闯过去');
+  const oldFriend = structuredClone(after);
+  oldFriend.adventure.mist.garden = true;
+  expect(explorationClosure(oldFriend, 'peak')).toEqual(explorationClosure(after, 'peak'));
+  encounter.outcome = 'peace';
+  const peaceful = dispatch(state, {type:'explore', place:'peak', id:'记下山路'});
+  expect(explorationClosure(peaceful, 'peak')?.body).toContain('亲手撤了瘴阵');
+});
+
+it.each(['luchi', 'mentor', 'none'] as const)('灯塔护持 %s 只按此次遭遇记录决定谁带信进家门', aid => {
+  const before = explorationReviewCheckpoint('sea');
+  before.journey.encounters.sea!.aid = aid;
+  const after = dispatch(before, {type:'explore', place:'sea', id:'交家书'});
+  expect(after.stones).toBe(before.stones + 20);
+  expect(after.journey.maps.sea).toBe(3);
+  expect(after.log.some(e => e.text.includes('是爹亲手交给我的'))).toBe(aid === 'luchi');
+  const reading = explorationClosure(after, 'sea')!;
+  expect(reading.body.includes('亲手接过父亲的信')).toBe(aid === 'luchi');
+  expect(reading.body.includes('执事守住灯塔的阵眼')).toBe(aid === 'mentor');
+  const reloaded = migrateSave(JSON.parse(JSON.stringify(after)));
+  expect(explorationClosure(reloaded,'sea')).toEqual(reading);
+  expect(dispatch(reloaded,{type:'explore',place:'sea',id:'又回陆家'})).toBe(reloaded);
 });

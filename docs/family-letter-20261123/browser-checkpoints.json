@@ -1,0 +1,361 @@
+{
+  "rescue": {
+    "old": {
+      "month": 283,
+      "maps": {
+        "valley": 0,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "none",
+      "herbs": 14,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "arrive valley": {
+      "month": 284,
+      "maps": {
+        "valley": 1,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "none",
+      "herbs": 14,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "choice": {
+      "month": 285,
+      "maps": {
+        "valley": 2,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "valley complete": {
+      "month": 286,
+      "maps": {
+        "valley": 3,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb"
+      ]
+    },
+    "peak encounter": {
+      "month": 287,
+      "maps": {
+        "valley": 3,
+        "peak": 1,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": {
+          "kind": "guardian",
+          "attempts": 0,
+          "aid": "luchi",
+          "passed": false,
+          "lastRoll": 0,
+          "lastChance": 0,
+          "outcome": "none"
+        },
+        "sea": null
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb"
+      ]
+    },
+    "peak crossing": {
+      "month": 288,
+      "maps": {
+        "valley": 3,
+        "peak": 2,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": {
+          "kind": "guardian",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 0,
+          "lastChance": 0,
+          "outcome": "peace"
+        },
+        "sea": null
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb"
+      ]
+    },
+    "sea crossing": {
+      "month": 291,
+      "maps": {
+        "valley": 3,
+        "peak": 3,
+        "sea": 2
+      },
+      "encounters": {
+        "peak": {
+          "kind": "guardian",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 0,
+          "lastChance": 0,
+          "outcome": "peace"
+        },
+        "sea": {
+          "kind": "raider",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 57,
+          "lastChance": 90,
+          "outcome": "win"
+        }
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 946,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb",
+        "lantern"
+      ]
+    },
+    "delivered": {
+      "month": 292,
+      "maps": {
+        "valley": 3,
+        "peak": 3,
+        "sea": 3
+      },
+      "encounters": {
+        "peak": {
+          "kind": "guardian",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 0,
+          "lastChance": 0,
+          "outcome": "peace"
+        },
+        "sea": {
+          "kind": "raider",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 57,
+          "lastChance": 90,
+          "outcome": "win"
+        }
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 966,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb",
+        "lantern"
+      ]
+    },
+    "reread": {
+      "month": 292,
+      "maps": {
+        "valley": 3,
+        "peak": 3,
+        "sea": 3
+      },
+      "encounters": {
+        "peak": {
+          "kind": "guardian",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 0,
+          "lastChance": 0,
+          "outcome": "peace"
+        },
+        "sea": {
+          "kind": "raider",
+          "attempts": 1,
+          "aid": "luchi",
+          "passed": true,
+          "lastRoll": 57,
+          "lastChance": 90,
+          "outcome": "win"
+        }
+      },
+      "approach": "rescue",
+      "herbs": 12,
+      "stones": 966,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb",
+        "lantern"
+      ]
+    }
+  },
+  "trace": {
+    "old": {
+      "month": 283,
+      "maps": {
+        "valley": 0,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "none",
+      "herbs": 14,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "arrive valley": {
+      "month": 284,
+      "maps": {
+        "valley": 1,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "none",
+      "herbs": 14,
+      "stones": 950,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "choice": {
+      "month": 285,
+      "maps": {
+        "valley": 2,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "trace",
+      "herbs": 14,
+      "stones": 958,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard"
+      ]
+    },
+    "valley complete": {
+      "month": 286,
+      "maps": {
+        "valley": 3,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "trace",
+      "herbs": 14,
+      "stones": 958,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb"
+      ]
+    },
+    "reloaded trace": {
+      "month": 286,
+      "maps": {
+        "valley": 3,
+        "peak": 0,
+        "sea": 0
+      },
+      "encounters": {
+        "peak": null,
+        "sea": null
+      },
+      "approach": "trace",
+      "herbs": 14,
+      "stones": 958,
+      "trust": 6,
+      "known": [
+        "spring",
+        "guard",
+        "herb"
+      ]
+    }
+  }
+}

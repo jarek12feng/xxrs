@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MistRecordReading from "./MistRecordReading.vue";
+import { familyQuestPlace } from "./expedition/progression";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {sceneSpeakerArt} from './presentation/art';
@@ -32,9 +33,20 @@ const props = defineProps<{
   busy: boolean;
   receipt?: ActionReceipt | null;
 }>();
-const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; road: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; familyTrail: []; road: [] }>();
 const panel = ref<HTMLElement>();
 const m = computed(() => props.game.adventure.mist);
+const familyTrailNote = computed(() => {
+  if (props.game.journey.maps.sea === 3) return "亲笔信已经送到陆家。拓纸收在身边，还可以翻看那天的回话。";
+  if (props.game.journey.maps.sea === 2) return "守灯人的信已写好，回信的地址就在封上。再走一程，陆家人便能拆信了。";
+  if (props.game.journey.maps.peak === 2 && props.game.journey.maps.sea === 0) return "雾岭的阵已经过了，石壁上的航线还等着抄进图里。";
+  if (props.game.journey.maps.valley === 2 && props.game.journey.maps.peak === 0) return "谷中的笔记已经保住。旧营的药篓上还有三道刻痕，等你回去比对。";
+  switch (familyQuestPlace(props.game)) {
+    case "valley": return "墙上只刻了当年的约定。要问陆家人如今的下落，还得从回春谷药队歇过脚的那处营地查起。";
+    case "peak": return "谷中留下的刻痕已经抄清。把拓纸贴着旧图折好，下一段去雾岭找航线。";
+    case "sea": return "雾岭的航图已经在手。旧墙上的字可以带到海上，问问那盏孤灯下的人。";
+  }
+});
 const reveal = async () => {
   await nextTick();
   if (!panel.value?.closest(".immersive-shell"))
@@ -389,6 +401,10 @@ function invoke(action: MistAction) {
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
       <MistRecordReading v-if="readingRecord" :mist="m" />
+      <div v-if="m.revisited && ['shrine','home'].includes(m.stage) && ['object','road'].includes(active)" class="family-trail-turn">
+        <p>{{ familyTrailNote }}</p>
+        <button :disabled="locked" @click="emit('familyTrail')">{{ game.journey.maps.sea === 3 ? '重读陆家的回话' : '循拓文查陆家旧信' }}<WoodenArrow /></button>
+      </div>
       <SceneResponse v-if="!readingRecord && m.result && !examiningTrace && m.stage !== 'letter' && (m.stage !== 'camp' || active === 'person' && m.partner !== 'none')" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">
       <MistLetter v-if="m.stage === 'letter' && active === 'object'" />
@@ -611,6 +627,8 @@ function invoke(action: MistAction) {
 </template>
 
 <style scoped>
+.family-trail-turn { margin-block:10px; padding:4px 0 12px; border-bottom:1px solid #a992634d; }
+.family-trail-turn p { margin:0 0 9px; line-height:1.65; }
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
 .mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .hotspot-actor[alt="石角"]){height:clamp(88px,16vh,145px);width:auto;max-width:128px}

@@ -115,6 +115,18 @@ export function enrichReceipt(
   }
   if (intent.type === "explore" || intent.type === "challenge")
     r.returnTo = "exploration";
+  if (intent.type === "challenge" && intent.mode === "parley" &&
+      after.journey.encounters[intent.place]?.outcome === "peace" &&
+      before.journey.maps[intent.place] === 1 && after.journey.maps[intent.place] === 2) {
+    r.title = "石角撤去瘴阵";
+    r.tone = "success";
+    r.scene = {
+      from: places[intent.place].name, to: places[intent.place].name, chapter: "world", place: intent.place,
+      body: before.adventure.mist.garden ? "石角从草根旁移开石头，让出一条窄路。“你救过这片药圃。收好药囊，走吧。”"
+        : "石角接过灵草，拨开瘴雾。你沿着他让出的路走了过去。",
+      unlocks: [],
+    };
+  }
   if (intent.type === "forge") r.returnTo = "gear";
   if (
     intent.type === "explore" &&

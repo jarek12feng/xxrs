@@ -24,6 +24,7 @@ import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
 import { storyRoute, storyArrived } from "./wayfaring/story-routes";
 import { additionalStoryRoute } from "./wayfaring/additional-story";
+import { familyQuestPlace } from "./expedition/progression";
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import { advanceStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
@@ -445,6 +446,14 @@ function inspectPracticeSword() {
   }
 }
 const journalPlace = ref("");
+function openFamilyTrail() {
+  if (!game.value) return;
+  openPanel("world");
+  if (dialog.value === "world") {
+    selectedPlace.value = familyQuestPlace(game.value);
+    atlasMode.value = "explore";
+  }
+}
 function openPanel(id: string) {
   if (id === "sect" && game.value?.journey.branch === "none") return;
   if(game.value && !hasCultivationKit(game.value) && ['inventory','skills','gear','queue','arena','break'].includes(id))return;
@@ -1304,7 +1313,7 @@ onUnmounted(() => {
           </button>
         </nav>
         <StoryScenes @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -1720,7 +1729,7 @@ onUnmounted(() => {
         "
       >
         <div class="panel-heading">
-          <h2 id="modal-title" tabindex="-1">{{ dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
+          <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
           <button aria-label="关闭面板" @click="dialog = ''">✕</button>
         </div>
         <button v-if="completedAfterBattle && battleReportPanel === dialog" class="quiet" @click="globalTravel.viewReturn">查看归途</button>
@@ -1840,6 +1849,7 @@ onUnmounted(() => {
           @act="worldAct"
           @run-queue="runQueue"
           @travel="travelFromMap"
+          @family-dossier="openPanel('npc')"
           @resume-story="resumeStory"
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @open="dialog = $event" />

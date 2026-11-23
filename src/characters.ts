@@ -3,7 +3,7 @@ import type { State } from "./chapter";
 // Projection only: presentation never changes the story or its random seed.
 export function luchiView(
   s: Omit<State, "version"> & {
-    journey?: { maps: { sea: number; peak: number } };
+    journey?: { maps: { sea: number; peak: number }; encounters?: { sea: { aid: string } | null } };
     adventure?: {
       step: string;
       mist: { stage: string; partner: string; settled: boolean };
@@ -55,7 +55,7 @@ export function luchiView(
                     : "山下集市 · 为赴约奔走";
   const delivered = s.journey?.maps.sea === 3;
   const known = delivered
-    ? "你已带回父亲的亲笔来信。他仍在雾海守护引航阵，陆迟与母亲终于知道了他的下落。"
+    ? "父亲的亲笔来信已经送到陆家。他仍在雾海守着引航阵，母亲已让陆迟铺纸写回信。"
     : s.memories.confided
       ? "他想筑基，是为了入山寻找失踪的父亲，让守灯的母亲不必再等。"
       : s.story.stage === "unmet"
@@ -88,18 +88,16 @@ export function luchiView(
         ? m?.stage === "home"
           ? "山下坊市 · 与你整理归途记录"
           : "雾海归路 · 与你同行"
-        : s.journey?.maps.sea === 3
-          ? "故乡 · 与母亲读父亲的来信"
-          : whereabouts,
+        : whereabouts,
     known,
     quote: delivered
-      ? "“她终于肯把窗边的灯放下了。谢谢你，把这封信带回来。”"
+      ? s.journey?.encounters?.sea?.aid === "luchi"
+        ? "“我爹把信塞给我时，灯油都沾在纸边上了。我娘说留着，别擦。”"
+        : "“这封信我替娘回。写到家门那句，她叫我把字写大些。”"
       : together
         ? "“还没查完。我陪你。”"
-        : s.journey?.maps.sea === 3
-          ? "“她终于肯把窗边的灯放下了。谢谢你，把这封信带回来。”"
-          : s.journey?.maps.peak === 3
-            ? "“原来他还活着。你去雾海时，替我把这封信带上。”"
-            : quote,
+        : s.journey?.maps.peak === 3
+          ? "“海那么大，好在如今知道该往哪一盏灯去找了。”"
+          : quote,
   };
 }

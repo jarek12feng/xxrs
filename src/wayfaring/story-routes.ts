@@ -135,7 +135,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
   });
   if (intent.type==='explore' && s.journey.maps[intent.place]===0) {
     return pair(intent.place==='sea'?'oldSea':intent.place,'旧事探访 · '+places[intent.place].name,'home','site',
-      [intent.place==='sea'?'雾岭旧渡':'听松山居',places[intent.place].name],intent.place==='valley'?120:intent.place==='peak'?600:900,
+      [intent.place==='sea'?'雾岭旧渡':intent.place==='peak'?'雾岭山脚':'谷口药道',places[intent.place].name],intent.place==='valley'?120:intent.place==='peak'?600:900,
       {error:explorationError(s,intent.place),months:1},intent.place==='sea'?'sail':'walk');
   }
   if ((intent.type === "wayfaring" && intent.action.kind === "visit") ||

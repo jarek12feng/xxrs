@@ -47,6 +47,18 @@ const name = (id: string) =>
 const firstDescent = computed(() => props.route.domain === "road" && props.route.from === "home" && props.route.to === "market" && !props.game.adventure.road.met);
 const followingChart = computed(() => props.route.domain === "road" && props.route.from === "market" && props.route.to === "pass" && props.game.adventure.road.map);
 const toPavilion = computed(() => props.route.domain === "road" && props.route.from === "beyond" && props.route.to === "lookout");
+const familyJourney = computed(() => {
+  switch (props.route.domain) {
+    case "valley": return { cruise:"谷口药道", verse:props.game.adventure.mist.revisited
+      ? "拓纸折进衣襟。坡下两道车辙渐渐变窄，到一丛湿草前，只剩挑担人的脚印。"
+      : "车辙到坡下便断了。担绳磨过的树皮上，还沾着细细的草屑。" };
+    case "peak": return { cruise:"雾岭山脚", verse:props.game.journey.approach === "rescue"
+      ? "照着采药人指过的方向翻上山梁，果然在石背后找到了避风的小道。"
+      : props.game.journey.approach === "trace" ? "旧笔记上的墨晕开了一角。隔着山雾比对两道岭脊，缺的那一弯便对上了。"
+      : "药篓上拓下的几道刻痕，对得上山脊转折的方向。" };
+    case "oldSea": return { cruise:"旧渡外的潮口", verse:"你按航图将船头偏过暗礁。白浪背后，一点灯火忽明忽暗，始终守在原处。" };
+  }
+});
 const walkingRoad = computed(() => followingChart.value || toPavilion.value);
 const openedRoute = computed(() => {
   const solution = props.game.adventure.road.solution;
@@ -59,6 +71,7 @@ const scenery = computed(() => {
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
     viaName: props.route.sites.find(site => site.id === "site")?.name,
   });
+  if (familyJourney.value) return { ...base, ...familyJourney.value };
   if (toPavilion.value) {
     const { cruise, verse } = pavilionRoad(props.game.adventure.road.solution);
     return { ...base, panorama: base.departure, cruise, verse };
@@ -105,7 +118,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
       <template v-if="openedRoute" #roadside="{ progress }">
         <PassAftermath :route="openedRoute" stage="beyond" :style="{ opacity: Math.min(1, Math.max(0, (.82 - progress) / .2)) }" />

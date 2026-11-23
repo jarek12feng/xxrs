@@ -1,5 +1,5 @@
 import { foundationGoal } from "../foundation";
-import type { State } from "../world";
+import type { Place, State } from "../world";
 
 // One read-only objective for the cave, route and expedition. Existing checkpoints
 // encode the intermission; no additional persisted flag or fabricated elapsed time.
@@ -23,6 +23,12 @@ export function expeditionIntermission(s: State): string | null {
   return s.realm === 0
     ? "药车和伤者已经送回坊市。青嶂封住阵口，暂止灵息外泄；郁青带药签下山核对旧账。你们约定：待你筑基能承受阵核反噬，再以药队传信重返此地。这段休整里，各自修行、查证，救援线索不会遗失。"
     : "你筑基后的消息已由药队送到坊市。郁青携药签与你重新会合，青嶂准备解开封阵；这一次，可以一起取出旧阵里的转运册。";
+}
+
+/** Reopen the first unfinished site, or the delivered letter once all three are complete. */
+export function familyQuestPlace(s: State): Place {
+  if (s.journey.maps.valley < 3) return "valley";
+  return s.journey.maps.peak < 3 ? "peak" : "sea";
 }
 
 export function familyQuestGoal(s: State): string {

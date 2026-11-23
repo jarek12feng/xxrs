@@ -433,10 +433,15 @@ it("returns to the selected exploration place after a modal result", async () =>
   await mount(s);
   await click("地图");
   await click("道友寻亲");
-  await click("雾海孤灯");
+  const atlas = document.querySelector<HTMLDetailsElement>(".family-atlas")!;
+  atlas.open = true;
+  atlas.dispatchEvent(new Event("toggle"));
+  await flush();
+  atlas.querySelector<HTMLButtonElement>('button[aria-label^="雾海孤灯，"]')!.click();
+  await flush();
   const explore = [
     ...document.querySelectorAll<HTMLButtonElement>(".map-card button"),
-  ].find((b) => b.textContent?.includes("继续追寻") && !b.disabled)!;
+  ].find((b) => b.textContent?.includes("把亲笔信送回陆家") && !b.disabled)!;
   explore.click();
   await flush();
   expect(text()).toContain("一封终于到家的信");
@@ -444,10 +449,8 @@ it("returns to the selected exploration place after a modal result", async () =>
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
     "家书已到，家门仍在",
   );
-  expect(
-    document.querySelector('.map-card:not([style*="display: none"])')
-      ?.textContent,
-  ).toContain("雾海孤灯");
+  const returnScene = document.querySelector('[data-family-site="sea"][data-step="3"]');
+  expect(returnScene?.querySelector("h2")?.textContent).toBe("陆家灯下");
 });
 it("foundation ranking shows actual reward after save, returns to its group and retains the receipt", async () => {
   const { journeyCheckpoint, journeyPlayer } =

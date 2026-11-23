@@ -4,8 +4,7 @@ import { techniqueHint } from "./techniques/catalog";
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
 import { cultivationGain, refineCost } from "./core";
 import SectDuties from './initiation/SectDuties.vue';
-import { explorationClosure } from "./exploration/closure";
-import ExplorationClosure from "./exploration/ExplorationClosure.vue";
+import FamilySearchScene from "./exploration/FamilySearchScene.vue";
 import { inlandViewAvailable } from "./wayfaring/inland-view";
 import AuctionDestination from "./auction/AuctionDestination.vue";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
@@ -22,16 +21,13 @@ import { currentOffice, eligibleOffice } from "./recognition/rules";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import WorkshopPanel from "./workshop/WorkshopPanel.vue";
 import type { CombatFeedback } from "./foundation-journey/feedback";
-import FoundationPanel from "./foundation-journey/FoundationPanel.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import { familyQuestGoal } from "./expedition/progression";
 import { computed, ref, watch } from "vue";
 import {
   places,
   trainingError,
-  encounterDescription,
   techniques,
-  explorationError,
   promotionError,
   queueActions,
   actionError,
@@ -55,7 +51,6 @@ import { foundationGoal } from "./foundation-journey/progression";
 const selectedPlace = defineModel<Place>("selectedPlace", {
   default: "valley",
 });
-import ChallengeCard from "./ChallengeCard.vue";
 import SocialPanel from "./SocialPanel.vue";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import SceneResponse from "./SceneResponse.vue";
@@ -75,6 +70,7 @@ const emit = defineEmits<{
   runQueue: [];
   travel: [intent: Intent];
   resumeStory: [];
+  familyDossier: [];
   equipment: [];
 }>();
 const storyTravel=useStoryTravel(()=>props.game,()=>props.busy || props.running,intent=>emit("act",intent));
@@ -82,12 +78,20 @@ const {route:storyTravelRoute,arrived:storyTravelArrived}=storyTravel;
 const atlasMode = defineModel<"story" | "explore">("atlasMode", {
   default: "story",
 });
+const familyAtlas = ref<HTMLDetailsElement>();
+const showFamilyAtlas = ref(false);
+function selectFamilySite(place: Place) {
+  selectedPlace.value = place;
+  if (familyAtlas.value) {
+    familyAtlas.value.open = false;
+    familyAtlas.value.querySelector("summary")?.focus();
+  }
+}
 const orderedTechniques = computed(() => (Object.keys(techniques) as (keyof typeof techniques)[])
   .sort((a,b) => {
     const score=(id:keyof typeof techniques)=>props.game.journey[techniques[id].slot]===id?2:props.game.journey.known.includes(id)?1:0;
     return score(b)-score(a);
   }).map(id=>({id,t:techniques[id]})));
-const explorationClosures = computed(() => ({valley:explorationClosure(props.game,"valley"),peak:explorationClosure(props.game,"peak"),sea:explorationClosure(props.game,"sea")}));
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
 const hasOfficeBusiness = computed(() => currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0);
@@ -170,11 +174,7 @@ const room = computed(() =>
     ? rooms[tab.value]
     : null,
 );
-const mapImages = {
-  valley: "/scenes/apothecary.jpg",
-  peak: "/scenes/mist-path.jpg",
-  sea: "/characters/luchi-relic.png",
-};
+
 </script>
 
 <template>
@@ -237,15 +237,7 @@ const mapImages = {
       :running="running"
       @act="storyTravel.act($event)"
     />
-    <div v-else-if="tab === 'world'" class="world-content">
-      <FoundationPanel
-        :combat-feedback="combatFeedback"
-        v-if="inlandViewAvailable(game) && atlasMode !== 'story'"
-        :game="game"
-        :busy="busy || running"
-        @act="storyTravel.act($event)"
-        @equipment="emit('equipment')"
-      />
+    <div v-else-if="tab === 'world'" class="world-content" :class="{ 'family-route': atlasMode === 'explore' }">
       <nav v-if="!inlandViewAvailable(game) || atlasMode !== 'story'" aria-label="地图路线">
         <button
           :aria-pressed="atlasMode === 'story'"
@@ -259,17 +251,9 @@ const mapImages = {
           道友寻亲
         </button>
       </nav>
-      <p class="atlas-objective">
-        <template v-if="atlasMode === 'story'"
-          >主线现场 · {{ inlandViewAvailable(game) ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br /><small>{{
-            inlandViewAvailable(game) ? foundationGoal(game) : current.goal
-          }}</small></template
-        >
-        <template v-else
-          >可选旧迹 · {{ places[selectedPlace].name }}<br /><small>{{
-            familyGoal
-          }}</small></template
-        >
+      <p v-if="atlasMode === 'story'" class="atlas-objective">
+        主线现场 · {{ inlandViewAvailable(game) ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br />
+        <small>{{ inlandViewAvailable(game) ? foundationGoal(game) : current.goal }}</small>
       </p>
       <TravelMap v-if="inlandViewAvailable(game) && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')">
         <template #navigation>
@@ -279,15 +263,15 @@ const mapImages = {
           </nav>
         </template>
       </TravelMap>
-      <WorldAtlas
-        v-else
-        :game="game"
-        :selected="selectedPlace"
-        :story="atlasMode === 'story'"
-        :selected-story="selectedRoute"
-        @select="selectedPlace = $event"
+      <WorldAtlas v-else-if="atlasMode === 'story'"
+        :game="game" :selected="selectedPlace" story :selected-story="selectedRoute"
         @select-story="selectedRoute = $event"
       />
+      <details v-else ref="familyAtlas" class="family-atlas" @toggle="showFamilyAtlas = !!familyAtlas?.open">
+        <summary>{{ showFamilyAtlas ? "收起" : "摊开" }}寻亲舆图 · {{ places[selectedPlace].name }}</summary>
+        <p v-if="showFamilyAtlas">{{ familyGoal }}</p>
+        <WorldAtlas v-if="showFamilyAtlas" :game="game" :selected="selectedPlace" @select="selectFamilySite" />
+      </details>
       <section
         v-if="atlasMode === 'story' && !inlandViewAvailable(game)"
         class="route-preview"
@@ -335,100 +319,8 @@ const mapImages = {
           </button>
         </div>
       </section>
-      <template v-if="atlasMode === 'explore'">
-        <p class="muted">
-          可选寻亲：替陆迟寻找父亲，送一封家书。回春谷 → 筑基后的雾岭 →
-          雾海孤灯。每次探索用时一月；先处理待决事件，伤势不超过 2。
-        </p>
-        <article
-          v-for="(place, id) in places"
-          v-show="selectedPlace === id"
-          :key="id"
-          class="map-card scene-map desktop-scene"
-          :class="{ finished: game.journey.maps[id] === 3 }"
-        >
-          <SceneBackdrop
-            :image="mapImages[id]"
-            :title="place.name"
-            eyebrow="山河见闻"
-            :speaker="explorationClosures[id]?.speaker"
-            :quote="explorationClosures[id]?.quote"
-            :body="
-              explorationClosures[id]?.body || (id === 'valley' && game.journey.maps.valley === 1
-                ? '崖边有人呼救，雨水正冲淡另一侧的足迹。你先做什么？'
-                : id !== 'valley' &&
-                    game.journey.maps[id] === 1 &&
-                    game.journey.encounters[id]
-                  ? encounterDescription(
-                      game,
-                      game.journey.encounters[id]!.kind,
-                    )
-                  : place.goal)
-            "
-            compact
-            ><SceneResponse
-              text=""
-              :receipt="receipt?.scene?.place === id ? receipt : null"
-          /></SceneBackdrop>
-          <section
-            class="scene-controls"
-            :aria-label="place.name + '探索操作区'"
-          >
-            <div class="panel-heading">
-              <h3 class="controls-heading">探索与应对</h3>
-              <span
-                >{{ game.journey.maps[id] }} / 3 ·
-                {{ place.realm ? "筑基" : "炼气" }}</span
-              >
-            </div>
-            <ExplorationClosure v-if="explorationClosures[id]" :closure="explorationClosures[id]!" />
-            <small v-else>{{ place.reward }}</small>
-            <p v-if="!explorationClosures[id] && explorationError(game, id)" class="muted">
-              {{ explorationError(game, id) }}
-            </p>
-            <ChallengeCard
-              v-if="id !== 'valley' && game.journey.maps[id] === 1"
-              :game="game"
-              :place="id"
-              :locked="locked"
-              @act="storyTravel.act($event)"
-            />
-            <template
-              v-else-if="id === 'valley' && game.journey.maps.valley === 1"
-            >
-              <button
-                :disabled="
-                  locked || !!explorationError(game, id) || game.herbs < 2
-                "
-                @click="
-                  storyTravel.act({
-                    type: 'explore',
-                    place: id,
-                    approach: 'rescue',
-                  })
-                "
-              >
-                先救人 · 灵草 −2 / 陆迟信任 +1
-              </button>
-              <button
-                :disabled="locked || !!explorationError(game, id)"
-                @click="
-                  storyTravel.act({ type: 'explore', place: id, approach: 'trace' })
-                "
-              >
-                先追查笔记 · 灵石 +8 / 错过见闻
-              </button>
-            </template>
-            <button
-              v-else-if="!explorationClosures[id]"
-              :disabled="locked || !!explorationError(game, id)"
-              @click="storyTravel.act({ type: 'explore', place: id })"
-            >
-              {{ game.journey.maps[id] === 0 ? "动身探访" : "继续追寻" }} · 一月
-            </button>
-          </section>
-        </article>
-      </template>
+      <FamilySearchScene v-if="atlasMode === 'explore'" :game="game" :place="selectedPlace" :locked="locked" :receipt="receipt"
+        @act="storyTravel.act($event)" @select="selectedPlace=$event" @dossier="emit('familyDossier')" />
       <details v-if="game.journey.settled" class="retirement">
         <summary>回顾本卷</summary>
         <p>查看这段行旅的成果与未竟之事，之后可以继续当前角色的修行。</p>
@@ -646,6 +538,13 @@ const mapImages = {
 
 
 <style scoped>
+.family-route { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 10px; }
+.family-route > nav { grid-column:1; margin:0; }
+.family-route > .family-atlas { grid-column:2; }
+.family-route > .family-atlas[open], .family-route > :not(nav,.family-atlas) { grid-column:1 / -1; }
+@media(max-width:640px){.family-route { display:block; }}
+.family-atlas summary { cursor:pointer; width:fit-content; padding:8px 12px; color:#dfcfa5; }
+.family-atlas[open] { margin-bottom:10px; }
 .queue-form { display:grid; grid-template-columns:minmax(160px,1fr) 90px auto; align-items:end; gap:12px; margin:16px 0; }
 .queue-form > label { display:grid; grid-template-rows:auto 42px; gap:6px; margin:0; min-width:0; }
 .queue-form select, .queue-form input { box-sizing:border-box; width:100%; height:42px; min-width:0; margin:0; padding:8px; border:1px solid #8e8062; border-radius:5px; color:#f1e4c6; background:#17262b; }

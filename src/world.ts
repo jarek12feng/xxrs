@@ -1,3 +1,4 @@
+import { familyDelivery, keeperEntrustsLetter, peakLead } from "./exploration/closure";
 import { activityInterruption } from "./scene-activity";
 import { nascentBaseGain, nascentBlock, nascentCap, nascentPracticeMonth } from "./nascent-journey/growth";
 import { lifeEfficiency } from "./progression/cultivation";
@@ -1165,11 +1166,7 @@ function dispatchCommand(input: State, c: Command): State {
         s.journey.maps[c.place] = 2;
         log(
           s,
-          c.place === "peak"
-            ? s.journey.approach === "rescue"
-              ? "获救采药人的路标指向海边：陆迟的父亲还活着，是雾海的守灯人。"
-              : "越过阻拦，你在石壁读到一行刻字：去雾海，找守灯人。"
-            : "灯塔内，守灯人认出了旧剑刻痕。他受托维持引航阵，尚不能离开，却能托你带信回家。",
+          c.place === "peak" ? peakLead(s.journey.approach) : keeperEntrustsLetter(s),
         );
       }
       return accept();
@@ -1345,13 +1342,13 @@ function dispatchCommand(input: State, c: Command): State {
             s.story.trust = Math.min(6, s.story.trust + 1);
             log(
               s,
-              "你先救起受伤的采药人。他认出了刻痕，愿替你向陆迟报平安。信任 +1。",
+              "你用两株灵草裹住采药人的伤口。他抓住篓耳给你看：“三道杠，长的那道朝海。见着陆迟，告诉他我好好地回来了。”" + (s.story.trust > input.story.trust ? "道友信任 +1。" : ""),
             );
           } else {
             s.stones += 8;
             log(
               s,
-              "你先保住被雨水侵蚀的笔记，拾得灵石 8。返回时采药人已由同伴救走，你没能问出他的见闻。",
+              "你把受潮的笔记塞进油布。夹页落出八枚灵石，还有半个被雨洇开的“岭”字。再回崖边，同伴已经接走采药人，那段见闻终究没问到。灵石 +8。",
             );
           }
         }
@@ -1367,9 +1364,10 @@ function dispatchCommand(input: State, c: Command): State {
         if (step === 0)
           log(
             s,
-            s.journey.rank === 1
-              ? "外门令牌换来守山人的信任，他指给你一条隐秘栈道。"
-              : "你用神识辨认山瘴与阵纹，以研读所得独自走过栈道。散修也有自己的路。",
+            s.recognition.innerMonth !== null
+              ? "守山人认出你的内门凭信，指向崖壁上窄窄一线：“旧栈道在那儿，过亭再收令。”"
+              : s.journey.rank === 1 ? "守山人看过外门令牌，用杖尖挑开垂藤，后面露出一截窄栈道。"
+              : "你顺着阵纹试了两步。山瘴看似截住了前路，指下却还能摸到栈道扶索。",
           );
         if (step === 2) {
           learn(s, "lantern");
@@ -1383,9 +1381,9 @@ function dispatchCommand(input: State, c: Command): State {
         if (step === 0)
           log(
             s,
-            s.story.choice === "gift"
-              ? "陆迟与你并肩登船。他第一次主动说起父亲教他握剑的模样。"
-              : "你独自登船，把那封旧家书收进衣襟。此行也是为了兑现自己说过的话。",
+            s.journey.encounters.sea?.aid === "luchi" || s.story.choice === "gift"
+              ? "陆迟与你并肩登船。船身刚离岸，他就学着父亲从前握剑的样子，比给你看。"
+              : "你把雾岭抄来的航图折好收进衣襟。撑船人指向雾里那点火光：“等它从暗礁后头露出来，就靠岸。”",
           );
         if (step === 2) {
           if (s.realm === 3 && s.nascentSoul.ability === "done") {
@@ -1394,7 +1392,7 @@ function dispatchCommand(input: State, c: Command): State {
           s.stones += 20;
           log(
             s,
-            "你把守灯人的亲笔信交到陆迟母亲手里。她先摸了摸落款，才将信展开：“这个收笔，还是老样子。”陆迟没有催她。读到父亲仍须留守，她把窗边的灯挪到桌上：“既然信能送来，就替我回一句，家里的门没换。”陆迟接过空白信纸，终于不再望着山路等一个影子。家书已送达。灵石 +20。"+(s.nascentJourney.people?.postDeliveredAt===s.month?"陆迟接下下一年的古渡代收席，约你顺路时来一起拆回函。":""),
+            familyDelivery(s) + "家书已送达。灵石 +20。"+(s.nascentJourney.people?.postDeliveredAt===s.month?"陆迟接下下一年的古渡代收席，约你顺路时来一起拆回函。":""),
           );
         }
       }

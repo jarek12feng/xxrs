@@ -19,71 +19,53 @@ const encounter = computed(() => props.game.journey.encounters[props.place]);
 const details = computed(() => challengeDetails(props.game, props.place));
 </script>
 <template>
-  <div v-if="encounter && details" class="challenge-card">
-    <span class="eyebrow">前路遇阻 · 可退回准备</span>
+  <section v-if="encounter && details" class="challenge-card" aria-label="商量过阵">
     <h3>{{ opponents[encounter.kind].name }}</h3>
-    <strong>当前闯关把握 {{ details.chance }}%</strong>
-    <details>
-      <summary>查看实力与准备如何影响把握</summary>
-      <p v-for="term in details.terms" :key="term.name">
-        {{ term.name }} {{ term.value >= 0 ? "+" : "" }}{{ term.value }}%
-      </p>
-      <p>总把握限制 5–100%。备得周全，把握自可至 100%，不必一味仰仗天机。</p>
-    </details>
-    <p>
-      闯关用时一月，消耗灵石 4；失败伤势 +{{
-        details.damage
-      }}，保留线索、灵器和本关援助。
-    </p>
-    <p v-if="encounter.outcome === 'loss'" role="status">
-      上次未过：判定 {{ encounter.lastRoll }}/100，把握
-      {{
-        encounter.lastChance
-      }}%。可去洞府养伤、凝神或固本，在「灵器准备」炼制灵器，或请人同行。
+    <p v-if="encounter.outcome === 'loss'" class="setback" role="status">
+      上次未过阵。判定 {{ encounter.lastRoll }}/100，当时把握 {{ encounter.lastChance }}%。你记得退路，养好伤还可以再来。
     </p>
     <p v-if="encounter.aid !== 'none'">
-      {{ encounter.aid === "mentor" ? "执事" : "陆迟" }}已答应同行，本关把握
-      +20%。
+      {{ encounter.aid === 'mentor' ? '执事守住阵外，替你压住乱流。' : '陆迟将归绳在腕上绕了两圈。“你先走，我在这头接你。”' }}
+      护持已计入把握（+20%）。
     </p>
-    <button
-      :disabled="locked || !!explorationError(game, place) || game.stones < 4"
-      @click="emit('act', { type: 'challenge', place, mode: 'fight' })"
-    >
-      准备好了，挑战 · {{ details.chance }}%
-    </button>
-    <button
-      v-if="encounter.kind === 'guardian'"
-      :disabled="
-        locked ||
-        !!explorationError(game, place) ||
-        (!game.adventure.mist.garden && (game.herbs < 6 || game.study < 2))
-      "
-      @click="emit('act', { type: 'challenge', place, mode: 'parley' })"
-    >
-      {{
-        game.adventure.mist.garden
-          ? "凭救草旧交通行 · 不耗灵草"
-          : "带药交涉 · 灵草 −6 / 需心得 2 / 必过"
-      }}
-    </button>
-    <div class="aid-options">
-      <p>寻求帮助（本关限一位，不消耗好感）</p>
-      <button
-        :disabled="locked || !!aidError(game, place, 'mentor')"
-        @click="emit('act', { type: 'aid', place, helper: 'mentor' })"
-      >
-        请执事护持</button
-      ><small>{{
-        aidError(game, place, "mentor") || "执事认可后可请其护阵"
-      }}</small
-      ><br /><button
-        :disabled="locked || !!aidError(game, place, 'luchi')"
-        @click="emit('act', { type: 'aid', place, helper: 'luchi' })"
-      >
-        与陆迟商定护阵</button
-      ><small>{{
-        aidError(game, place, "luchi") || "赠丹与信任，现在有了回响"
-      }}</small>
+    <div class="crossings">
+      <button :disabled="locked || !!explorationError(game, place) || game.stones < 4"
+        @click="emit('act', { type: 'challenge', place, mode: 'fight' })">
+        {{ encounter.kind === 'guardian' ? '从瘴阵中闯过去' : '破开乌灯客的劫阵' }} · {{ details.chance }}%
+        <small>一月 · 灵石 4 · {{ details.damage ? "失手伤势 +" + details.damage : "失手不添伤" }}{{ game.stones < 4 ? ' · 灵石不足' : '' }}</small>
+      </button>
+      <button v-if="encounter.kind === 'guardian'"
+        :disabled="locked || !!explorationError(game, place) || (!game.adventure.mist.garden && (game.herbs < 6 || game.study < 2))"
+        @click="emit('act', { type: 'challenge', place, mode: 'parley' })">
+        {{ game.adventure.mist.garden ? '凭救草旧交，请石角撤阵' : '带药向石角借道' }}
+        <small>一月 · {{ game.adventure.mist.garden ? '不耗灵草' : '灵草 6 株 · 需心得 2' }} · 稳妥通行</small>
+      </button>
     </div>
-  </div>
+    <details><summary>细看闯阵把握</summary>
+      <p v-for="term in details.terms" :key="term.name">{{ term.name }} {{ term.value >= 0 ? "+" : "" }}{{ term.value }}%</p>
+      <p>闯阵把握最低 5%，最高 100%。</p>
+    </details>
+    <details v-if="encounter.aid === 'none'" class="aid-options">
+      <summary>找人护阵 · 可邀一人</summary>
+      <div class="crossings">
+        <button :disabled="locked || !!aidError(game, place, 'mentor')" @click="emit('act', {type:'aid',place,helper:'mentor'})">
+          请执事护持<small>{{ aidError(game, place, 'mentor') || '替你稳住阵脚 · 把握 +20%' }}</small>
+        </button>
+        <button :disabled="locked || !!aidError(game, place, 'luchi')" @click="emit('act', {type:'aid',place,helper:'luchi'})">
+          与陆迟商定护阵<small>{{ aidError(game, place, 'luchi') || '替你守住归绳 · 把握 +20%' }}</small>
+        </button>
+      </div>
+    </details>
+  </section>
 </template>
+<style scoped>
+.challenge-card { border:0; border-top:1px solid #97825577; border-radius:0; }
+.challenge-card h3 { margin:0 0 6px; color:#efdfbc; }
+.challenge-card p { margin:6px 0; line-height:1.6; }
+.crossings { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px; }
+.crossings button { display:grid; gap:4px; text-align:left; padding:9px 12px; color:#f1e4c6; border:1px solid #a89468; background:#223c32; }
+.crossings button:disabled { opacity:.68; }
+.crossings small { font-size:.84em; color:#d3cbb5; }
+.challenge-card summary { padding:5px 0; cursor:pointer; color:#dfcfae; }
+.setback { border-left:2px solid #c99869; padding-left:8px; }
+</style>

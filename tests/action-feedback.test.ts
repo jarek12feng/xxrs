@@ -151,3 +151,22 @@ it("distinguishes a sword in the bag from its equipped damage and armor tradeoff
   expect(receipt?.title).toContain("听松灵剑");
   expect(receipt?.notes[0]).toMatch(/基础伤害 .+ → .+，基础减伤 .+ → /);
 });
+
+it("石角交涉放行时现场保留回应，不播交锋；闯阵仍按判定显示结果", async () => {
+  const { explorationReviewCheckpoint } = await import('../docs/feedback-exploration-review-20261118/checkpoint');
+  const valley = explorationReviewCheckpoint('valley');
+  const route = send(valley, { type:'explore', place:'valley' });
+  const peak = send(route, { type:'explore', place:'peak' });
+  peak.journey.encounters.peak!.kind = 'guardian';
+  peak.adventure.mist.garden = true;
+  const parley = { type:'challenge', place:'peak', mode:'parley' } as const;
+  const after = send(peak,parley);
+  const receipt = actionReceipt(peak,after,parley)!;
+  expect(receipt.ritual).toBeNull();
+  expect(receipt.title).toBe('石角撤去瘴阵');
+  expect(receipt.scene?.body).toContain('救过这片药圃');
+  expect(after.month).toBe(peak.month+1);
+  expect(after.herbs).toBe(peak.herbs);
+  const fight = { ...parley,mode:'fight' } as const;
+  expect(actionReceipt(peak,send(peak,fight),fight)?.ritual).toBe('challenge');
+});

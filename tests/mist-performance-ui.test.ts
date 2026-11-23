@@ -129,3 +129,33 @@ it('独行时向石角问药，在无人的废驿查看旧信', async () => {
   host.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
   expect(host.querySelector('.trace-detail')?.textContent).toContain('腰间的引灯叶');
 });
+
+it('点亮旧祠后可沿拓文续查家书，重读时按已有地图进度接续', async () => {
+  const s = createGame('灯下家书', 'wood', 42);
+  s.adventure.mist.stage = 'shrine';
+  const game = shallowRef(s);
+  const openTrail = vi.fn(), act = vi.fn();
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(MistPanel, { game: game.value, busy: false, onFamilyTrail: openTrail, onAct: act }) });
+  app.mount(host); apps.push(app);
+  const readWall = async () => {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click();
+    await nextTick();
+  };
+  await readWall();
+  expect(host.querySelector('.family-trail-turn')).toBeNull();
+  const lit = structuredClone(s);
+  lit.adventure.mist.revisited = true;
+  game.value = lit; await nextTick();
+  await readWall();
+  expect(host.querySelector('.family-trail-turn')?.textContent).toContain('回春谷');
+  for (const [place, hint] of [['valley', '去雾岭'], ['peak', '旧墙上的字'], ['sea', '重读陆家的回话']] as const) {
+    const next = structuredClone(game.value);
+    next.journey.maps[place] = 3;
+    game.value = next; await nextTick();
+    expect(host.querySelector('.family-trail-turn')?.textContent).toContain(hint);
+  }
+  host.querySelector<HTMLButtonElement>('.family-trail-turn button')!.click();
+  expect(openTrail).toHaveBeenCalledOnce();
+  expect(act).not.toHaveBeenCalled();
+});

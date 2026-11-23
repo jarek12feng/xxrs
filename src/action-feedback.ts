@@ -151,7 +151,8 @@ function baseActionReceipt(
         ? effective.kind
         : effective.type === "forge"
           ? "forge"
-          : effective.type === "challenge" ||
+          : (effective.type === "challenge" && effective.mode === "fight" &&
+              (after.journey.encounters[effective.place]?.attempts ?? 0) > (before.journey.encounters[effective.place]?.attempts ?? 0)) ||
               ((effective.type === "road" ||
                 effective.type === "adventure" ||
                 effective.type === "mist") &&
