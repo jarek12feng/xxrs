@@ -117,9 +117,15 @@
 }
 
 
-/* Narrow windows give the scene and the dialogue separate rows. The page
-   (or the scene-first viewport) scrolls once as the options grow. */
+/* Short desktop windows need the stacked layout in the opening scene.
+   Other desktop scenes retain their own navigation and inspector layout. */
 @media (max-width: 900px) {
+  .immersive-shell { --stack-scene-dialogue: yes; }
+}
+@media (max-height: 650px) {
+  .immersive-shell.scene-first { --stack-scene-dialogue: yes; }
+}
+@container style(--stack-scene-dialogue: yes) {
   .immersive-shell :is(.opening-stage, .narrative-stage):has(> .speech-bubble) {
     --conversation-scene-height: clamp(320px, 48dvh, 460px);
     height: auto;
@@ -170,9 +176,6 @@
   .immersive-shell .opening-stage:has(> .speech-bubble) > .scene-heading {
     top: 12px;
   }
-  .immersive-shell.scene-first .opening-stage:has(> .speech-bubble) > .scene-heading {
-    top: 78px;
-  }
   .immersive-shell .opening-stage:has(> .speech-bubble) > .stage-interaction.has-target {
     --bronze-edge: 30px;
   }
@@ -186,7 +189,9 @@
 
   .immersive-shell.scene-first:has(.opening-stage > .speech-bubble) .game-layout {
     overflow-y: auto;
-    padding-bottom: 72px;
+    top: 88px;
+    bottom: 72px;
+    padding-bottom: 0;
   }
   .immersive-shell.scene-first:has(.opening-stage > .speech-bubble) .journey {
     height: auto;

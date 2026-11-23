@@ -84,7 +84,7 @@ it("shows future combo effects and lethal risk before emitting a single move com
     )!;
     expect(guard.textContent).not.toContain("下合反击伤害 +10");
     const forecast = [...host.querySelectorAll("details")].find((detail) =>
-      detail.querySelector("summary")?.textContent?.includes("查看本合推演"),
+      detail.querySelector("summary")?.textContent?.trim() === "本合推演",
     )!;
     expect(forecast.open).toBe(false);
     forecast.querySelector("summary")!.click();

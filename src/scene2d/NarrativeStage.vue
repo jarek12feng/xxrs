@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useHotspotCaptions } from "./hotspot-captions";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
@@ -50,6 +51,8 @@ const props = withDefaults(
 const emit = defineEmits<{ select: [id: string]; close: [] }>();
 const root = ref<HTMLElement>();
 const inspector = ref<HTMLElement>();
+const world = ref<HTMLElement>();
+useHotspotCaptions(world, () => props.hotspots);
 const actorHeight = ref(560);
 const bubbleStyle = useSpeechBubble(root, () => target.value?.speechAnchor ?? (target.value ? {
   x: target.value.foot?.x ?? target.value.x,
@@ -166,7 +169,7 @@ onBeforeUnmount(() => {
     :aria-label="title"
     :data-stage="stageKey"
   >
-    <div class="narrative-world" :style="composition">
+    <div ref="world" class="narrative-world" :style="composition">
       <Transition name="place" mode="default"
         ><div
           :key="backdrop"

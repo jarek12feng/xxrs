@@ -783,6 +783,15 @@ button:disabled {
   }
 }
 
+/* The bell hangs above the people at the apothecary. Keep its caption on
+   the upper side of the marker while a desktop conversation is open. */
+@media (min-width: 901px) and (min-height: 651px) {
+  .opening-stage:has(> .speech-bubble) [data-object="ward"] > span:last-child {
+    top: auto;
+    bottom: calc(100% - 4px);
+  }
+}
+
 /* PC dialogue is an overlay on the scene, not a new page. */
 .speaker-portrait {
   float: left;

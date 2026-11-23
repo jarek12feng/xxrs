@@ -127,19 +127,33 @@ header {
   padding: 10px 5px;
   font-size: 12px;
 }
+#app:has(> .notice + .immersive-shell.playing) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+#app > .notice + .immersive-shell.playing {
+  flex: 1;
+  min-height: 0;
+}
 .notice {
-  position: fixed;
-  top: 10px;
-  left: 5%;
-  right: 5%;
+  position: relative;
   z-index: 40;
-  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
   background: #f4dfbc;
   color: #70502a;
-  margin-top: 15px;
+}
+.notice > span {
+  max-height: 20dvh;
+  overflow-y: auto;
 }
 .notice button {
-  float: right;
+  flex: none;
+  color: inherit;
   background: transparent;
 }
 .eyebrow {

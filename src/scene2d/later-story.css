@@ -1,0 +1,136 @@
+/* Keep the chapter tabs, play field and reading controls in their own space.
+   The battle HUD and full-screen performances own their layouts. */
+.immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
+  position: relative;
+  inset: auto;
+  overflow: auto;
+  margin-bottom: 64px;
+}
+.later-story:not(.scene-combat) .game-layout .journey,
+.later-story:not(.scene-combat) .journey .story-scenes,
+.later-story:not(.scene-combat) .story-scenes .story-location {
+  display: block;
+  height: auto;
+}
+.later-story:not(.scene-combat) .journey > nav,
+.later-story:not(.scene-combat) .story-location > .story-chapters {
+  position: relative;
+  inset: auto;
+  margin: 4px 16px;
+  max-width: none;
+  flex-wrap: wrap;
+}
+
+.later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(295px, 31%, 470px);
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  align-items: start;
+  min-height: clamp(430px, 70dvh, 850px);
+  height: auto;
+  padding: 0;
+  background: #112921;
+
+  > .narrative-world {
+    grid-area: 1 / 1 / -1 / 2;
+    inset: 0;
+    height: auto;
+    overflow: clip;
+    /* The inspector has its own column. Keep the field on its authored framing. */
+    transform: none !important;
+  }
+  > .narrative-overview,
+  > .speech-bubble,
+  > .narrative-inspector,
+  > .narrative-hint {
+    position: relative;
+    grid-column: 2;
+    inset: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 8px 12px;
+    transform: none;
+  }
+  > .narrative-overview {
+    grid-row: 1;
+    display: grid;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+  }
+  .narrative-overview > :is(.narrative-heading,.narrative-goal) {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  > .speech-bubble {
+    grid-row: 2;
+    max-height: none;
+  }
+  > .speech-bubble::after { content: none; }
+  > .speech-bubble .speech-content { max-height: 30dvh; overflow: auto; }
+  > .narrative-inspector {
+    grid-row: 3;
+    /* Some cinematic variants anchor both edges of this panel. */
+    top: auto !important;
+    bottom: auto !important;
+    max-height: max(240px, 48dvh);
+    overflow: auto;
+  }
+  > .narrative-hint {
+    grid-row: 4;
+    align-self: end;
+    text-align: left;
+  }
+}
+@media (max-width: 700px) {
+  .later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(300px, 45dvh, 460px) repeat(4, auto);
+    > .narrative-world { grid-area: 1 / 1 / 2 / 2; }
+    > .narrative-overview { grid-area: 2 / 1; }
+    > .speech-bubble { grid-area: 3 / 1; }
+    > .narrative-inspector { grid-area: 4 / 1; max-height: none; }
+    > .narrative-hint { grid-area: 5 / 1; }
+  }
+}
+
+/* Sparring and the post-tribulation performance can run outside combat mode. */
+.later-story:not(.scene-combat) .story-location .narrative-stage:is(.in-combat,.practice-stage,.thunder-stage) {
+  min-height: max(440px, 70dvh);
+}
+.later-story .narrative-goal > span { color: #72522e; }
+
+.later-story .narrative-hotspot[style*="--caption-left"] > .hotspot-label {
+  left: var(--caption-left);
+  top: var(--caption-top);
+  transform: none;
+}
+
+/* An active formation can retain inspectable markers alongside its moves. */
+.later-story.scene-combat:has(.battle-inspector):has(.narrative-hotspot) .game-layout.story-mode {
+  position: relative;
+  inset: auto;
+  margin-top: 60px;
+  overflow: auto;
+}
+
+/* Mist companions and route choices are already inside the framed inspector. */
+.later-story .narrative-inspector .inspector-actions .scene-controls {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.later-story .narrative-inspector .scene-controls .adventure-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 6px 0;
+}
+.later-story .narrative-inspector .scene-controls .adventure-actions button {
+  gap: 6px;
+  padding: 10px;
+}

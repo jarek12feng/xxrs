@@ -65,7 +65,11 @@ export function speechBubbleStyle(point: Anchor, width=1280, height=720, avoid?:
       if (card.width < 260 || card.left < EDGE || card.left + card.width > width - EDGE) return [];
       const crossesPanel = avoid && card.left < avoid.right + GAP && card.left + card.width > avoid.left - GAP;
       const end = crossesPanel ? avoid.top - GAP : height - EDGE;
-      const top = card.above ? Math.max(EDGE, hudTop + GAP) : Math.max(topLimit, Math.min(y - 130, end - SIDE_CHROME - 94));
+      // Keep a wide portrait's side card near the speaker's eye line so
+      // raised scene markers above the actor remain available.
+      const preferredTop = y - (faceClearance > 100 ? 60 : 130);
+      const minimumBody = faceClearance > 100 ? 56 : 94;
+      const top = card.above ? Math.max(EDGE, hudTop + GAP) : Math.max(topLimit, Math.min(preferredTop, end - SIDE_CHROME - minimumBody));
       const body = Math.min(220, end - top - SIDE_CHROME);
       return body < 56 ? [] : [{ ...card, top, body }];
     });
