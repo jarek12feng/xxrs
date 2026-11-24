@@ -1,3 +1,4 @@
+import { ferryAfterPassage, wellForms } from "./ferry-passage";
 import type { State } from "../world";
 import type { Side } from "./state";
 import { sideChoices } from "./content";
@@ -6,14 +7,14 @@ import { sideChoices } from "./content";
 export function ferryScene(s: State): string {
   const q = s.foundationJourney;
   if (q.ferry === 4)
-    return "渡船终于离开了石阶，水面拖出一条长长的白线。沉井所得仍在你的经脉间运转。你可以启程，也可以留下再问问未了的事。";
+    return ferryAfterPassage(s)?.scene ?? "渡船已经离岸，下一班正靠近石阶。";
   if (q.ferry === 3)
     return "执卫退到渡牌后，空船仍系在岸边。有人试着拎起行囊，却不敢先走。祝庭看着你，没有再提那张空名籍。";
   if (q.ferry === 2)
     return q.inheritance === "none"
       ? "石偶停在阶下。石壁上三条运功痕迹在此处分开，一条绵长，一条凌厉，一条在回流中始终不动。你将手贴上石壁，选一条继续推演。"
-      : "你已记下井中的行功法。出门时，渡口执卫拦在石阶上，递来一张空名籍：“祝先生说，先签了，再走。”";
-  return "井口的水声从地下传来，石壁灵流沿旧刻痕缓缓上行。你按住腕脉，想起闭关时屡次受阻的那一线。渡头却有人攥着还清药债的凭单，第三次被执卫赶回。祝庭替他扶起药筐，将凭单压在名册下：“船小，下一班。”那人没再争，只望着空了半边的渡船。";
+      : `「${wellForms[q.inheritance].name}」的拓纸已收进衣襟。石阶顶上一杆长枪拦住去路。执卫把空名籍推向你：“祝先生说，先签了，再走。”`;
+  return "井口石阶湿了半截。水往下落，一缕灵流却贴着刻痕上行。你也试着逆转腕间那口气，仍旧卡在老地方。渡头的铜铃响了，船空着半边，一位背药筐的渡客还攥着凭单站在岸上。";
 }
 
 export function sideScene(s: State, side: Side): string {

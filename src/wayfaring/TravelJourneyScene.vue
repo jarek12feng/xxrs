@@ -616,6 +616,12 @@ onUnmounted(() => {
     0 2px 8px #142f35,
     0 0 18px #142f35;
 }
+.ferry-bank[data-mode="walk"] .flight-caption {
+  top: 23%;
+  bottom: auto;
+  max-width: min(25em, 86%);
+  text-align: left;
+}
 .flight-caption.caption-left {
   left: 5%;
   right: auto;

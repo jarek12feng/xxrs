@@ -4,7 +4,7 @@ import { awaitingFerryConversation } from "./heroine";
 
 export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
-  if (awaitingFerryConversation(s)) return "你想从这座沉井里找到什么？";
+  if (awaitingFerryConversation(s)) return "水底还有一级台阶。我留在这里量水，替你看着绳。你惦记这口井一路了，想在底下找什么？";
   if (q.epilogue) return "人回来了就好。行囊先搁下，今夜不赶路。";
   if (q.whereabouts === "rescued")
     return "先歇一歇。等气息稳下来，我们再把后面的路说清楚。";

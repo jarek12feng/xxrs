@@ -451,6 +451,9 @@ it("returns to the selected exploration place after a modal result", async () =>
   );
   const returnScene = document.querySelector('[data-family-site="sea"][data-step="3"]');
   expect(returnScene?.querySelector("h2")?.textContent).toBe("陆家灯下");
+  await click("收好行囊");
+  expect(document.querySelector('[data-chapter="foundation"] .foundation-panel')).toBeTruthy();
+  expect(document.querySelector('[data-family-site="sea"]')).toBeNull();
 });
 it("foundation ranking shows actual reward after save, returns to its group and retains the receipt", async () => {
   const { journeyCheckpoint, journeyPlayer } =

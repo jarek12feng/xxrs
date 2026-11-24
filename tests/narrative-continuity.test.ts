@@ -11,6 +11,7 @@ import {
   journeyOptions,
   journeyPresentation,
 } from "../src/foundation-journey/view";
+import { ferryKin } from "../src/foundation-journey/ferry-inquiry";
 import { sisterNote, sideScene } from "../src/foundation-journey/narrative";
 import { companionScene } from "../src/companion-scenes";
 import JourneyResult from "../src/foundation-journey/JourneyResult.vue";
@@ -38,7 +39,8 @@ it("does not name the missing sister's location in actions or hints; meeting sur
   const met = migrateSave(JSON.parse(JSON.stringify(p.state)));
   expect(sisterNote(met)).toContain("当面重逢");
   expect(sisterNote(met)).not.toMatch(/平安.*未确认|近况仍待/);
-  expect(journeyPresentation(met).speaker).toBe("郁晚舟");
+  expect(ferryKin(met, true).speaker).toBe("郁晚舟");
+  expect(ferryKin(met, false).actor).toBeUndefined();
   // Knowledge from the reunion must win even when the optional old ledger was never read.
   met.adventure.mist.station = false;
   expect(sisterNote(met)).toContain("当面重逢");

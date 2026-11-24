@@ -1,3 +1,4 @@
+import { wellForms } from "./ferry-passage";
 import { activeCombatScale } from "../combat";
 import { sharedRouteRecall } from "./continuity";
 import type { State } from "../world";
@@ -87,8 +88,12 @@ export function completeChallenge(s: State) {
   }
   if (d.id === "frontier" && q.rescue === 0)
     q.last += "外缘石偶停下，归元阵髓已可取用。阵路渐次亮起，通向古道深处。";
-  if (d.id === "application")
-    q.last += "阵中乱流渐息，你收功时，灵元仍循周天平稳流转。通往中期的瓶颈已开，可积累至 399 修为；达到 200 时晋入中期。";
+  if (d.id === "application") {
+    q.last += q.inheritance !== "none" && q.inheritance === s.journey.main
+      ? `你按「${wellForms[q.inheritance].name}」的行功路线收息，阵里的水纹渐渐平了。`
+      : "你沿自己熟悉的心法收息，井里的另一道传承仍记在拓纸上。";
+    q.last += "收功时，灵元仍循周天平稳流转。可积累至 399 修为；达到 200 时晋入中期。";
+  }
   if (d.id === "steady")
     q.last += `稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
   if (d.id === "salamander")

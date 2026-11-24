@@ -49,7 +49,13 @@ const traveler = ref<InstanceType<typeof PathTraveler> | null>(null);
 const shown = computed(() =>
   arrived.value && departure.value ? departure.value : quote.value,
 );
-const scenery = computed(() => travelScenery({context:{gender:props.game.social.gender ?? undefined,companionshipStage:props.game.companionship.stage,seaCleared:props.game.outerSea.cleared},domain:"inland", ...shown.value, fromName:sites[shown.value.from].name, toName:sites[shown.value.to].name}));
+const scenery = computed(() => travelScenery({
+  domain: "inland",
+  ...shown.value,
+  fromName: sites[shown.value.from].name,
+  toName: sites[shown.value.to].name,
+  context: { ferryMeeting: props.game.foundationJourney.heroine.meeting },
+}));
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
   quote.value.path.map((id) => sites[id].name).join(" → "),
@@ -115,7 +121,7 @@ function pause() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <TravelJourneyScene :class="{ 'ferry-bank': scenery.ferryBank }" v-if="arrived && (scenery.mode !== 'walk' || scenery.ferryBank)" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
     <template v-else>
     <header>
       <div>

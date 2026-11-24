@@ -1,0 +1,7 @@
+# 无名渡侧院药棚
+
+内置 imagegen 生成底图，原文件为 `/Users/admin/.codex/generated_images/01a205ee-d3bc-7d62-be94-1e2db7d4feb2/exec-d3a6dd99-6c0a-4f43-b58e-b8919230a946.png`。用 cwebp 以原尺寸、质量 85 转存为 `public/art/foundation-journey/ferry-infirmary-v1.webp`。郁青、郁晚舟与主角使用游戏中既有的独立人物立绘。
+
+## 原始提示词
+
+Wide 16:9 game background, Chinese historical xianxia painted environmental keyframe for an intimate grounded story. The side courtyard infirmary behind an old wooden ferry landing on a mountain river in late autumn, Chinese grey roof tiles, aged timber, low warm daylight through paper lattice. View from the threshold at eye level. Left foreground and lower center are open stone pavers, allowing two separately rendered full body characters to stand on them, empty. Midground on right side under a low roof, a wooden medicine table fitted with a hand lever mortar, freshly folded strips of unbleached linen, a little dark earthenware water jug and shallow wooden bowls. Beyond it a low small cot behind a half-lowered plain linen curtain. A gap to distant river light through worn grey courtyard wall at upper left; soft muted green river and yellowing leaves, warm earth and muted jade, quiet, human, worked-in. Painterly realism, fine brush textures, warm shafts of light against cool penumbra, period Chinese construction. No visible people, no readable writing, no graphics, no HUD, no fantasy effects, no European utensils. Foreground feet plane at 85% height; no objects cluttering the floor at x25-50%, keep the important medicine table near x66 y48 so that it survives widescreen crop.

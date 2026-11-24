@@ -10,6 +10,7 @@ import { monthlyWorkIncome } from "../preparation-rates";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
+import FerryPassageRecord from "./FerryPassageRecord.vue";
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
 import { retreatWindow } from "./sword-pursuit";
@@ -51,6 +52,8 @@ import { pactView } from "../secret-pact/view";
 import { boatmanSpeech, boatmanNote, hasFreightPapers } from '../secret-pact/foreign-ledger';
 import { pactQuote } from '../secret-pact/rules';
 import { foundationStoryObjects } from "./local-story";
+import FerryEvidence from "./FerryEvidence.vue";
+import { ferryKin } from "./ferry-inquiry";
 import { foundationActionObject } from "./scene-objects";
 import CombatFeedbackView from "./CombatFeedback.vue";
 import type { CombatFeedback } from "./feedback";
@@ -143,6 +146,20 @@ const presentation = computed(() => {
   const base=journeyPresentation(props.game, props.mode === "relationship");
   return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
 });
+const active = ref("");
+const atFerry = computed(() => props.mode === "journey" && q.value.location === "ferry" && props.game.secretPact.site === "away" && !q.value.duel);
+const ferrySide = computed(() => atFerry.value && (active.value === "ferry-kin" || active.value === "ferry-records"));
+const ferryImage = computed(() => {
+  if (ferrySide.value) return active.value === "ferry-kin" && q.value.sister === "reunited"
+    ? "/art/foundation-journey/ferry-infirmary-v1.webp" : "/art/foundation-journey/wuming-ferry.webp";
+  if (atFerry.value && active.value === "encounter" && q.value.ferry === 1 && !presentation.value.speaker)
+    return "/art/foundation-journey/sunken-entry.webp";
+  return presentation.value.image;
+});
+const inInfirmary = computed(() => ferrySide.value && active.value === "ferry-kin" && q.value.sister === "reunited");
+const inquiryReceipt = ref("");
+watch(active, () => { inquiryReceipt.value = ""; });
+watch(() => q.value.last, value => { if (ferrySide.value) inquiryReceipt.value = value; });
 const scene = computed(() =>
   props.mode === "board"
     ? "/scenes/sect-arena.png"
@@ -150,7 +167,7 @@ const scene = computed(() =>
 );
 const field = useFoundationBattleField(() => props.game, () => props.combatFeedback,
   () => q.value.duel?.id === "steady" ? challenges.steady.image :
-    props.mode === "board" || props.game.secretPact.site !== "away" ? scene.value : presentation.value.image);
+    props.mode === "board" || props.game.secretPact.site !== "away" ? scene.value : ferryImage.value);
 const fieldDuel = computed(() => field.game.value.foundationJourney.duel);
 const rescueLine = computed(() => {
   const d = fieldDuel.value;
@@ -164,7 +181,6 @@ const rescueLine = computed(() => {
   return d.effect === "guard" ? "held" : recordedRescueLine(q.value.last);
 });
 const flowOpponent = computed(() => fieldDuel.value?.id === "rescue" || fieldDuel.value?.id === "steady");
-const active = ref("");
 const sparring = ref(false);
 const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
 const lossRound = computed(() => zhouAtBoard.value ? zhouLossRound(props.game) : undefined);
@@ -253,7 +269,7 @@ const hotspots = computed(() => [
           : presentation.value.speaker ||
             {
               home: "行前居",
-              ferry: "沉井与渡客",
+              ferry: q.value.ferry === 1 ? "沉井石阶" : q.value.ferry === 2 && q.value.inheritance === "none" ? "井底古刻" : "离渡石阶",
               estate: "药庄",
               snow: "雪线",
               inn: "旅亭",
@@ -274,10 +290,14 @@ const hotspots = computed(() => [
     speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
     x:frontierBoatmanFoot.x, y:45, foot:frontierBoatmanFoot, actor:sceneSpeakerArt['陶泊'],
   }] : []),
+  ...(atFerry.value ? [
+    ferryKin(props.game, active.value === "ferry-kin" || (q.value.sister !== "reunited" && ferryImage.value.endsWith("/wuming-ferry.webp"))),
+    { id: "ferry-records", label: "渡口凭据桌", x: 84, y: 57 },
+  ] : []),
   ...storyObjects.value,
   ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:36}] : []),
   ...(props.mode === "journey" && spiritSite(props.game) === "well" ? [{id:"spirit",label:props.game.spirit.manual==='learned'?"回声石壁 · 分念诀已通":"沉井回声 · 炼神残篇",x:62,y:42}] : []),
-]);
+].filter(spot => !inInfirmary.value || spot.id === "ferry-kin"));
 const selectedOptions = computed(() =>
   props.mode === "board"
     ? []
@@ -350,7 +370,7 @@ function act(action: JourneyAction) {
       @close="closeObject"
     >
       <template #world>
-        <FoundationWorld ref="world" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <FoundationWorld ref="world" :at-ferry-side="ferrySide" :in-infirmary="inInfirmary" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
         <CombatField :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
@@ -582,6 +602,7 @@ function act(action: JourneyAction) {
       <template v-else>
         <template v-if="mode === 'journey'">
           <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || (active==='encounter' && !atDeerChallenge))" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
+          <FerryEvidence v-if="atFerry && active === 'ferry-records'" :game="game" />
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
           <template v-if="active === 'prepare'">
@@ -627,6 +648,7 @@ function act(action: JourneyAction) {
             </nav>
           </template>
           <template v-if="active === 'encounter'">
+            <FerryPassageRecord v-if="q.location === 'ferry' && q.ferry >= 2" :game="game" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
@@ -635,7 +657,7 @@ function act(action: JourneyAction) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <details v-if="presentation.speech || snowApproach"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
+            <details v-if="presentation.speech || snowApproach || (q.location === 'ferry' && q.ferry >= 2)"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
             <p v-else>{{ presentation.body || destinations[q.location].intro }}</p>
           </template>
           <template v-if="active === 'prepare'">
@@ -730,6 +752,7 @@ function act(action: JourneyAction) {
           "
           :text="q.last"
         />
+        <JourneyResult v-if="ferrySide && inquiryReceipt" :text="inquiryReceipt" />
       </template>
       <template v-if="active === 'prepare' && mode !== 'journey' && !q.duel"
         ><button :disabled="busy" @click="emit('equipment')">

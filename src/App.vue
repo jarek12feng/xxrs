@@ -298,6 +298,7 @@ const selectedPlace = ref<"valley" | "peak" | "sea">("valley");
 const view = ref<"story" | "cultivation">("story");
 const cultivationPane = ref<"" | "practice" | "chores" | "prepare" | "notes">("");
 const storyEntry = ref("");
+const storyScenes = ref<InstanceType<typeof StoryScenes>>();
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
 watch(view, (next) => { cultivationPane.value = ""; if (next === "cultivation") storyEntry.value = ""; });
 async function sitAtJourneyMat() {
@@ -832,6 +833,13 @@ async function advance(months: number) {
   queueMode.value = false;
   await act({ type: "advance", activity: activity.value, months });
 }
+async function resumeFoundationJourney() {
+  if (!game.value || game.value.realm !== 1 || ui.busy || receiptExpanded.value) return;
+  storyEntry.value = "foundation";
+  resumeStory();
+  await nextTick();
+  storyScenes.value?.choose("foundation");
+}
 function resumeStory() {
   dialog.value = "";
   view.value = "story";
@@ -1312,7 +1320,7 @@ onUnmounted(() => {
             人生卷宗
           </button>
         </nav>
-        <StoryScenes @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        <StoryScenes ref="storyScenes" @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1849,7 +1857,7 @@ onUnmounted(() => {
           @act="worldAct"
           @run-queue="runQueue"
           @travel="travelFromMap"
-          @family-dossier="openPanel('npc')"
+          @family-dossier="openPanel('npc')" @foundation="resumeFoundationJourney"
           @resume-story="resumeStory"
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @open="dialog = $event" />

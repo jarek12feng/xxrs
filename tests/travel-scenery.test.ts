@@ -235,3 +235,14 @@ it("寻信从落笔的旅亭起行，取灯后从茶摊重返营地", () => {
   expect(travelScenery(trip).destination).toBe("/art/scene2d/mist-fork-camp-v1.webp");
   expect(travelScenery({ ...trip, fromName: "坊市茶摊" }).departure).toBe("/scenes/mountain-market.jpg");
 });
+
+it("remembers the stone bridge on foot from home to Wuming Ferry", () => {
+  const route = { domain: "inland", from: "home", to: "ferry", mode: "walk" };
+  const passages = (["strength", "insight", "supplies", "none"] as const).map(ferryMeeting =>
+    travelScenery({ ...route, context: { ferryMeeting } }),
+  );
+  expect(new Set(passages.map(scene => scene.verse)).size).toBe(4);
+  expect(existsSync(resolve("public", passages[0].panorama.slice(1)))).toBe(true);
+  expect(travelScenery({ ...route, mode: "flight" }).panorama).not.toBe(passages[0].panorama);
+  expect(travelScenery({ ...route, from: "ferry", to: "home" }).panorama).not.toBe(passages[0].panorama);
+});

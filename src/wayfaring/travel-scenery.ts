@@ -15,6 +15,7 @@ export interface TravelScenery {
   verse: string;
   mode: "flight" | "walk" | "sail";
   duration: number;
+  ferryBank?: boolean;
   landing?: { x: number; y: number };
 }
 export interface TravelSceneryRequest {
@@ -33,6 +34,7 @@ export interface TravelSceneryRequest {
     gender?: string;
     companionshipStage?: string;
     seaCleared?: number;
+    ferryMeeting?: import("../foundation-journey/heroine").HeroineJourney["meeting"];
   };
 }
 interface PlaceScenery {
@@ -266,6 +268,19 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
     terrain,
     ...sceneryText[terrain],
+    ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
+      ? {
+          ferryBank: true,
+          panorama: "/art/foundation-journey/wuming-riverbank.webp",
+          cruise: "无名渡上游",
+          verse: {
+            strength: "过石梁时，你松开扶着岩壁的手。身后的挑夫踩过那块松石，担子只轻轻晃了一下。河湾里有人在收缆。",
+            insight: "你沿着石梁承重的那一侧过了河。回头看，后来人也循着尺绳留下的记号，一步步踩到了实处。",
+            supplies: "石缝里的细根还带着药草的湿气。你踏过梁面，桥下没有再往下掉泥。沿堤走出半里，船棚露出一角。",
+            none: "河水把堤脚的青石洗得发亮。绕过最后一株老松，乌篷船贴在木桩旁，缆绳随水一松一紧。",
+          }[input.context?.ferryMeeting ?? "none"],
+        }
+      : {}),
     ...(input.domain === "service" && input.viaName
       ? { cruise: `循路往返 · 途经${input.viaName}` }
       : {}),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FerryPassageProps from "./FerryPassageProps.vue";
 import CompletionWorld from "../nascent-journey/CompletionWorld.vue";
 import SideClosureProps from "./SideClosureProps.vue";
 import { foundationCompanionArt } from "./companion-art";
@@ -12,9 +13,9 @@ import WalkingActor from '../scene2d/WalkingActor.vue';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
 import { foundationArrivalPoint } from './scene-approach';
 import type { Point } from '../scene2d/navigation';
-import { heroArt, itemArt } from '../presentation/art';
+import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean}>();
+const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atFerrySide?:boolean;inInfirmary?:boolean}>();
 const emit=defineEmits<{start:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
@@ -62,11 +63,13 @@ defineExpose({skip,approachObject,cancelMovement});
 </script>
 <template>
   <div  class="foundation-world" :data-performance="sequence" :data-phase="index">
+    <img v-if="inInfirmary" class="infirmary-brother" :src="characterArt('yuqing')" alt="郁青在药案旁陪着姐姐" />
+    <FerryPassageProps v-if="mode === 'journey' && game.secretPact.site === 'away' && !inInfirmary && game.foundationJourney.location === 'ferry' && game.foundationJourney.ferry === 4 && !game.foundationJourney.duel" :outcome="game.foundationJourney.ferryOutcome" />
     <SideClosureProps v-if="mode==='journey'" :game="game" />
     <CompletionWorld v-if="mode === 'journey' && game.foundationJourney.location === 'estate' && !game.foundationJourney.duel && game.secretPact.site === 'away' && game.nascentJourney.works.plan === 'lamp' && game.nascentJourney.fullWorks.phase === 3" :j="game.nascentJourney" site="estate" :near-forge="false" :at-quay="false" />
     <div v-if="game.secretPact.site === 'away' && site.estate" class="estate-channel site-result" role="img" aria-label="老根下已露出的育苗细渠与木签"><i></i><i></i><i></i><b></b><b></b></div>
     <div v-if="game.secretPact.site === 'away' && site.snow" class="snow-guide site-result" role="img" aria-label="已经试通的西门绳槽留引"><i></i><i></i><i></i><span></span></div>
-    <div v-if="game.secretPact.site === 'away' && site.well" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>
+    <div v-if="game.secretPact.site === 'away' && site.well && !atFerrySide" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>
     <div v-if="game.secretPact.site === 'away' && site.circulation" class="settled-circulation site-result" role="img" aria-label="归于平稳的古道周天灵流"><i></i><i></i><i></i></div>
     <div v-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
@@ -84,6 +87,7 @@ defineExpose({skip,approachObject,cancelMovement});
 <style scoped>
 .foundation-world {position:absolute;inset:0;pointer-events:none;--field-actor-height:clamp(260px,32vh,380px);}
 .site-result {position:absolute;pointer-events:none;}
+.infirmary-brother {position:absolute;left:63%;bottom:20%;height:calc(var(--field-actor-height) * .82);width:18%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:drop-shadow(0 5px 5px #30271e60);}
 .estate-channel {left:61%;bottom:12%;width:14%;height:5%;transform:rotate(9deg);background:radial-gradient(ellipse,#bbd7cc28,transparent 70%);}
 .estate-channel i {position:absolute;left:10%;top:50%;width:30%;height:2px;background:linear-gradient(90deg,transparent,#d1e4d348,transparent);border-radius:50%;}
 .estate-channel i:nth-child(2){left:40%;top:64%;width:32%;}.estate-channel i:nth-child(3){left:55%;top:34%;width:20%;}

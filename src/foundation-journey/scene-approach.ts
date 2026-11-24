@@ -5,6 +5,8 @@ import type { Point } from '../scene2d/navigation';
 export function foundationApproachPoint(location:Destination,object:string):Point {
  const local:Record<string,Point>={'zhou-practice':{x:60,y:87},'freight-boatman':{x:frontierBoatmanFoot.x+10,y:frontierBoatmanFoot.y},'sect-handover':{x:51,y:86},'well-marks':{x:54,y:86},'foreign-ledger':{x:54,y:86},'home-letter':{x:63,y:88}};
  if(local[object])return {...local[object]};
+ if(object==='ferry-kin')return {x:38,y:86};
+ if(object==='ferry-records')return {x:77,y:88};
  if(object==='old-friends')return {x:38,y:88};
  if(object==='closure')return {x:36,y:88};
  if(object==='prepare')return {x:24,y:88};

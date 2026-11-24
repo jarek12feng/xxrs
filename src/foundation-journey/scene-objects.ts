@@ -3,8 +3,10 @@ import type { JourneyAction } from "./state";
 /** Read-only UI routing: selecting an object never dispatches a game command. */
 export function foundationActionObject(
   action: JourneyAction,
-): "encounter" | "prepare" | "road" {
+): "encounter" | "prepare" | "road" | "ferry-kin" | "ferry-records" {
   if (action.kind === "battle" && action.battle === "steady") return "prepare";
+  if (action.kind === "evidence") return "ferry-records";
+  if (action.kind === "sister" || action.kind === "reuniteSister" || action.kind === "consent") return "ferry-kin";
   if (action.kind === "travel") return "road";
   if (
     [

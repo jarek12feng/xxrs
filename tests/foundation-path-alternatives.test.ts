@@ -1,3 +1,4 @@
+import { wellForms, ferryAfterPassage } from "../src/foundation-journey/ferry-passage";
 import { expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import { grantTechnique } from "../src/techniques";
@@ -59,4 +60,30 @@ it.each([['blade','spring'],['spring','breath'],['breath','blade']] as const)("%
   expect(p.state.foundationJourney.last).not.toContain('修行 +0');
   expect(p.state.foundationJourney.last).toContain('灵元仍循周天平稳流转');
   expect(migrateSave(JSON.parse(JSON.stringify(p.state)))).toEqual(p.state);
+});
+
+it.each([['spring','escort'],['blade','break'],['breath','break']] as const)('%s 沉井所得与 %s 离渡后可重读，补证追责不会再次送人或抹平副联来历', (technique, outcome) => {
+  const p = journeyPlayer(journeyCheckpoint());
+  p.act({kind:'travel', destination:'ferry'});
+  p.fight('well');
+  p.act({kind:'inherit', technique});
+  expect(p.state.foundationJourney.last).toContain(wellForms[technique].name);
+  p.fight('application');
+  p.fight('exit');
+  p.act({kind:'sister'}); p.act({kind:'reuniteSister'}); p.act({kind:'consent'});
+  for (const evidence of ['paper','registry','control'] as const) p.act({kind:'evidence',evidence});
+  p.act({kind:'ferryOutcome',outcome});
+  const state = p.state;
+  expect(state.foundationJourney.ferryOutcome).toBe(outcome);
+  expect(ferryAfterPassage(migrateSave(JSON.parse(JSON.stringify(state))))).toEqual(ferryAfterPassage(state));
+  expect(ferryAfterPassage(state)?.note).toContain(outcome==='break' ? '维护副联' : '证词');
+  if (outcome === 'break') {
+    expect(state.foundationJourney.evidence).not.toContain('control');
+    p.act({kind:'evidence',evidence:'control'});
+    expect(p.state.foundationJourney.last).toContain('原簿已损');
+    expect(ferryAfterPassage(p.state)?.note).toContain('受损的原簿仍缺字');
+  }
+  p.act({kind:'ferryOutcome',outcome:'open'});
+  expect(p.state.foundationJourney.last).toContain(outcome==='break' ? '原簿损在哪里' : '上回先送走的渡客');
+  expect(ferryAfterPassage(p.state)?.note).toContain('遮去了病人');
 });

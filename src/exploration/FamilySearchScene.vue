@@ -10,10 +10,14 @@ import { explorationClosure } from "./closure";
 import { familySearchView } from "./family-search-view";
 
 const props = defineProps<{ game: State; place: Place; locked: boolean; receipt?: ActionReceipt | null }>();
-const emit = defineEmits<{ act: [intent: Intent]; select: [place: Place]; dossier: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; select: [place: Place]; dossier: []; foundation: [] }>();
 const step = computed(() => props.game.journey.maps[props.place]);
 const scene = computed(() => familySearchView(props.game, props.place));
 const closure = computed(() => explorationClosure(props.game, props.place));
+const leavingForFerry = computed(() =>
+  props.game.foundationJourney.location === "home" &&
+  props.game.foundationJourney.ferry === 0 && props.game.adventure.road.surveyed,
+);
 const error = computed(() => explorationError(props.game, props.place));
 const blocked = computed(() => props.locked || !!error.value);
 const opponent = computed(() => props.place === "valley" || step.value !== 1 ? null : props.game.journey.encounters[props.place]);
@@ -57,12 +61,21 @@ function explore(approach?: "rescue" | "trace") {
       <ExplorationClosure :closure="closure" />
       <details class="trail-record"><summary>重读这段见闻</summary><p>{{ closure.body }}</p></details>
       <button v-if="place !== 'sea'" class="next-site" @click="emit('select',place === 'valley' ? 'peak' : 'sea')">{{ place === 'valley' ? '翻到雾岭古道' : '翻到雾海孤灯' }} ›</button>
-      <button v-else class="next-site" @click="emit('dossier')">翻看陆迟近况 ›</button>
+      <div v-else class="letter-farewell">
+        <template v-if="game.realm === 1 && !game.foundationJourney.epilogue">
+          <p v-if="leavingForFerry">陆迟母亲把回信晾在灯下，腾出桌角让你打点行囊。往无名渡去的路，要从听松山下转过去。</p>
+          <button class="next-site" :disabled="locked" @click="emit('foundation')">{{ leavingForFerry ? '收好行囊，往无名渡' : '收好行囊，续走筑基旧路' }} ›</button>
+        </template>
+        <button class="next-site" @click="emit('dossier')">翻看陆迟近况 ›</button>
+      </div>
     </template>
   </article>
 </template>
 
 <style scoped>
+.letter-farewell { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; padding:6px 16px 14px; }
+.letter-farewell p { flex-basis:100%; margin:0 0 3px; line-height:1.6; color:#e0d5bc; }
+.letter-farewell .next-site { margin:0; }
 .passage-response { margin:0; padding:8px 16px; border-left:2px solid #ab9866; background:#23392e; color:#f0e2c2; }
 .family-search.map-card{margin:8px 0 0;padding:0;border:1px solid #8d806054;background:#142720;border-radius:3px;overflow:hidden;color:#ece4cd}
 .family-field{position:relative;isolation:isolate;min-height:clamp(285px,55dvh,580px);background-size:cover;background-position:center 60%}

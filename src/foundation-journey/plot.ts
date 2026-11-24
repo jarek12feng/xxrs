@@ -1,3 +1,4 @@
+import { inheritanceUse, wellForms } from "./ferry-passage";
 import { activeCombatScale } from "../combat";
 import { grantTechnique } from "../techniques";
 import { maleMainline } from "./heroine";
@@ -31,12 +32,15 @@ export function advancePlot(s: State, a: JourneyAction) {
       if (firstFerry) q.ferry = 1;
       q.last = `你来到${destinations[a.destination].name}。` + (firstFerry ? `井口寒气扑面，你运转筑基灵元便将它压回石沿。守渡修士收起原本要递来的护符，将通往井底的石阶让给你。进入沉井后，前两合灵元初运伤害 +${6 * unit}、承伤 −${6 * unit}；渡边旧图还标着晴川药庄、雪线旧门与云外古道，三条路都在听雨旅亭分岔。你照着渡夫的指点，将方位抄入随身路图。` : "");
       return;
-    case "inherit":
+    case "inherit": {
       q.inheritance = a.technique;
       grantTechnique(s, a.technique);
       s.growth.training[a.technique] = 2;
-      q.last = `${{ spring: "长春续脉", blade: "剑经分流", breath: "归元定枢" }[a.technique]}传承已领悟，对应主修研修至通达。装配它，在筑基挑战使用${{ spring: "守势", blade: "反击", breath: "辨影" }[a.technique]}时额外伤害 +${4 * unit}、承伤 −${2 * unit}。你循着古院铭记走完一遍行功路线，曾经淤在腕脉的灵息顺着指尖散开。门外却响起了催你登记名籍的铜铃。出口执卫是筑基中期，装配传承后可尝试越阶。若要先稳步修至中期，石壁回声中还封着分念诀：探阵取法、研修护神，再亲自试运新法。试法阵检验的是灵元运转，可沿用自己的主修；沉井传承的加成则随对应主修生效。`;
+      const form = wellForms[a.technique];
+      q.last = form.impression + `你把这一路「${form.name}」拓下，对应功法研修至通达。` + inheritanceUse(s)
+        + "井门外，筑基中期的执卫已在催办名籍。你可以去试他的枪，也可先循另一侧石壁的回声取得分念诀，研修后用原主修试运灵元。";
       return;
+    }
     case "sister":
       q.sister = "promised";
       q.last =
@@ -58,8 +62,9 @@ export function advancePlot(s: State, a: JourneyAction) {
           "送信人认得封口的针孔，取来今年的邮递存根。你将讣帖贴在灯前，新药纸透出的水纹也与存根相同。郁青盯着那个三年前的日期：“为什么今年才做一张旧讣帖？”送信人摇头，只记得信是从渡口收的。",
         registry:
           "一个渡客将还清药债的凭据摊在桌上，离渡申请却连盖三次“缓行”。祝庭伸手要收，渡客按住纸角：“你上回说，付清就能走。”你把两张纸对在一起。祝庭改口说船期未定，窗外却正有人登船。",
-        control:
-          "古院石刻只教人导流行功，通向名籍房的铜线却压在新灰下面。你循线找到被扣的信，又将维护副簿与救济凭证相对：补药已入库，却被祝庭转记到了私账。你抄好副本，封住接线处，留下能复查的原样。",
+        control: q.ferryOutcome === "break"
+          ? "副联上有一行被河水洇开了。郁青取来当日的救济凭证，入库数目正好补上缺字。你将两张纸并封，记明原簿已损，复核时须看这两份。"
+          : "古院石刻只教人导流行功，通向名籍房的铜线却压在新灰下面。你循线找到被扣的信，又将维护副簿与救济凭证相对：补药已入库，却被祝庭转记到了私账。你抄好副本，封住接线处，留下能复查的原样。",
       }[a.evidence];
       return;
     case "consent":
@@ -67,14 +72,19 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.last =
         "郁晚舟将自己的证言推过来，却按住病人的那一页：“我的名字可以写。他们住哪里，先别传出去。”郁青想替旁人一并答应，她摇了摇头，挨个走到床前询问。你留下遮去姓名住处的副本，将原页封好。";
       return;
-    case "ferryOutcome":
+    case "ferryOutcome": {
+      const previous = q.ferryOutcome;
       q.ferry = 4;
       q.ferryOutcome = a.outcome;
       if (a.outcome === "break")
         q.evidence = q.evidence.filter((x) => x !== "control");
       q.last =
         {
-          open: "祝庭还想拿药债拦人，渡客已将还清的凭据举到他面前。丹堂与剑院来的见证人各收一份副本，逐项记下扣人、截信和挪用救济的凭据；公示中隐去病人身份。执卫卸下强制留渡的牌子时，郁青先扶一个背药筐的老人上了船。",
+          open: previous === "break"
+            ? "郁青把晾干的维护副联连同救济凭据递给两堂见证人，先说明原簿损在哪里。证词依约遮去病人姓名住处，两堂各签了一份收据。上回断开的铜线仍垂在阶下。"
+            : previous === "escort"
+              ? "上回先送走的渡客已在对岸。今日两堂来人，为扣信、私账和药债逐项签收副本。郁晚舟按住病人的住处，见那一行遮严了，才把公示放上渡牌。"
+              : "祝庭还想拿药债拦人，渡客已将还清的凭据举到他面前。丹堂与剑院来的见证人各收一份副本，逐项记下扣人、截信和挪用救济的凭据；公示中隐去病人身份。执卫卸下强制留渡的牌子时，郁青先扶一个背药筐的老人上了船。",
           escort:
             "“先让他们上船。”你站到石阶前，郁青带愿离开的人依次过渡。祝庭喊着还有账没清，已经没人替他拦路。药队接手短途接应，收好尚待核查的记录；未答应公开姓名的人，也安静地坐进了船舱。",
           break:
@@ -84,6 +94,7 @@ export function advancePlot(s: State, a: JourneyAction) {
           ? "郁晚舟约初七写信，郁青说：“别省那张新纸。”"
           : "郁青收起行囊，还想再去侧院问一次消息。");
       return;
+    }
     case "sideInvestigate":
       q.sides[a.side].step = a.side === "inn" ? 2 : 1;
       q.last = {

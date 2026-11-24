@@ -74,9 +74,9 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         add("青嶂同路 · 灵草 4 护根开路（一月）",{kind:"meetHeroine",method:"supplies"});
       }
       if(q.location === "ferry" && h.purpose === "none") {
-        add("谈入井来意：想走得比寿数更远",{kind:"journeyPurpose",purpose:"longevity"});
-        add("谈入井来意：不愿再被旧阵挡住",{kind:"journeyPurpose",purpose:"strength"});
-        add("暂不细说，听她讲测渡计划",{kind:"journeyPurpose",purpose:"private"});
+        add("我想多活些年，去看看百年后的山河。",{kind:"journeyPurpose",purpose:"longevity"});
+        add("上回一道旧阵就挡住了我。我还想再试一次。",{kind:"journeyPurpose",purpose:"strength"});
+        add("我的事往后再说。你要量哪一段水路？",{kind:"journeyPurpose",purpose:"private"});
       }
       if(q.location === "home" && h.route !== "none" && h.map === "none") {
         add("图上与图外：只公开干道，药工引路 · 一月",{kind:"mapPlan",plan:"public"});
@@ -162,18 +162,18 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       ] as const)
         add(`领悟${label}传承`, { kind: "inherit", technique });
     if (q.ferry === 2 && q.inheritance !== "none") fight("exit");
-    if (q.sister === "none") add("可选：答应郁青寻姐", { kind: "sister" });
+    if (q.sister === "none") add("接过讣帖，答应留意他姐姐的下落", { kind: "sister" });
     if (q.sister === "promised")
-      add("可选：去侧院打听消息", { kind: "reuniteSister" });
+      add("陪郁青到侧院问一声", { kind: "reuniteSister" });
     if (q.sister === "reunited" && !q.consent)
-      add("可选：询问证言公开范围", { kind: "consent" });
+      add("问郁晚舟愿意让谁看证言", { kind: "consent" });
     for (const [evidence, label] of [
       ["paper", "核对讣帖与邮递存根"],
       ["registry", "核对离渡申请与药债"],
       ["control", "保全阵法副簿与救济凭证"],
     ] as const)
       if (!q.evidence.includes(evidence))
-        add(`可选：${label}`, { kind: "evidence", evidence });
+        add(label, { kind: "evidence", evidence });
     if (q.ferry >= 3 && q.ferryOutcome !== "open") {
       if (q.ferry === 3) {
         add("先护送离渡 · 保留补查机会", {
@@ -288,7 +288,7 @@ export function journeyPresentation(s: State, relationship = false) {
   } else if (q.location === "ferry") {
     image =
       q.ferry === 1
-        ? "sunken-entry"
+        ? (q.duel?.id === "well" ? "sunken-entry" : "wuming-ferry")
         : q.ferry === 2
           ? "inheritance-room"
           : q.ferry === 3
@@ -296,8 +296,6 @@ export function journeyPresentation(s: State, relationship = false) {
             : "wuming-ferry";
     body = ferryScene(s);
     if (q.sister === "reunited") {
-      speaker = "郁晚舟";
-      portrait = "healer-sister";
       body +=
         "侧院还传来捣药声。郁晚舟低头换药，郁青坐在门槛上，替她将干净的药布叠好。";
     }
@@ -368,7 +366,7 @@ export function journeyPresentation(s: State, relationship = false) {
   }
   if(!relationship && awaitingFerryConversation(s)) {
     speaker="苏婉宁";portrait="shentinglan-growth";
-    body="苏婉宁将尺绳系在井口，俯身试了试水位。她看向你：“你想从这座沉井里找到什么？”等你说过来意，她便留在渡边核对水位、看守退路。";
+    body="苏婉宁把尺绳一头拴在石栏上。绳尾没入水里，过了片刻，又从下一级石阶旁浮起来。她把这个位置记在图上。";
   }
   const estate = q.growth.routes.estate;
   const awaitingCanal = estate.choice && !q.won.includes("estate") && !q.won.includes("salamander");
@@ -401,7 +399,6 @@ export function journeyPresentation(s: State, relationship = false) {
         : q.sides.estate.step === 1
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
           : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。'))
-      : speaker === '郁晚舟' ? '小声些，伤者才歇下。药布我来换，你有什么想问的，坐下说。'
       : speaker === '程砚' || speaker === '陶泊' ? frontierSpeech(s) : undefined,
     portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,

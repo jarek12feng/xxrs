@@ -1870,3 +1870,13 @@ v74 保留一期工程与读数，新添的二期与巡游从未开工开始。�
 - [旧祠拓文](family-letter-20261123/shrine-entry.jpg) · [谷口药道](family-letter-20261123/valley-journey.jpg) · [崖下两条去路](family-letter-20261123/field-fork-1440.jpg) · [石角让路](family-letter-20261123/ridge-open-path.jpg) · [灯塔托信](family-letter-20261123/field-keeper-1440.jpg) · [重读陆家回话](family-letter-20261123/family-reply.jpg) · [实玩存档数值摘录](family-letter-20261123/browser-checkpoints.json)。
 - 另用未救雾海药圃的旧祠存档复走雾岭。玩家选择带药借道，灵草从 12 株减至 6 株，种子保持原值。与救过药圃的旧档对照，两次都由石角撤阵放行。[带药借道](family-letter-20261123/ridge-medicine-path.jpg) · [本轮美术来源](family-letter-20261123/art.md)。
 - 整合后 406 个测试文件、2480 项测试全部通过，生产构建与 git diff --check 通过。
+
+### 2026-11-24　陆家收信之后 · 无名渡
+
+- 陆家灯下可以收好行囊，接回角色原有的筑基行旅。听松行前居到无名渡的步行经过山下河堤，能看见石梁开路时留下的印记。没有石梁记录的角色看到沿堤景物。展开章节与走过沿途动画均不额外结算年月。[河堤实景](ferry-after-letter-20261124/riverbank-walk.jpg) · [河堤美术来源](ferry-after-letter-20261124/riverbank-art.md)
+- 无名渡将入井处、郁青和渡口凭据桌分开。苏婉宁在井边收绳时问起入井来意，可谈长生、再试旧阵，也可暂时不谈自己。跟郁青找到郁晚舟后，可以进侧院药棚听她说明哪些证词可以公开；已核对的投递存根、离渡凭单与维护副簿可在桌边重读。[渡头问话](ferry-after-letter-20261124/purpose-1440.jpg) · [侧院药棚](ferry-after-letter-20261124/infirmary-1440.jpg) · [凭据桌](ferry-after-letter-20261124/counter-1440.jpg) · [药棚美术来源](ferry-after-letter-20261124/infirmary-art.md)
+- 石偶身后的三道井痕各有行功经过，选择后留下随身拓本，写明主修条件、对应招式和增益。渡口按先行护送、破禁放人、交证公示留下不同的物件与重访文字。破禁后补证须从维护副联和救济凭据核对缺字；后续公开时会提及此前的处置。[守府石偶](ferry-after-letter-20261124/stone-battle.jpg) · [长春续脉](ferry-after-letter-20261124/well-spring-1440.jpg) · [破禁后重读](ferry-after-letter-20261124/return-break-breath-600.jpg)
+- 浏览器从收信旧档第 292 月、966 灵石出发，在第 295 月抵达无名渡。选求长生，第 296 月四合击败石偶并拓取长春续脉，第 297 月五合击败执卫，先护送渡客，再重读名单。重载保有两场首胜、拓本与 1126 灵石；继续走到听雨旅亭，重载仍在第 298 月的旅亭。另在分支存档核过三门传承和两种先行离渡的重访反馈，分别检查了 1440 与 600 像素宽的界面。本轮实走从已收信的角色起算。[离渡选择](ferry-after-letter-20261124/exit-choice.jpg) · [重访名单](ferry-after-letter-20261124/ferry-escort.jpg)
+- 在 1440、1280、600 像素宽的浏览器分别说完三种来意，年月停在原月，寻姐委托仍可自行决定。另从井口分别在桌面和窄窗依次核对讣帖、答应寻人、侧院重逢、取得公开许可并集齐三份凭据，核对前后月份相同。
+- 从先护送的离渡存档在正式界面补齐三证、取得郁晚舟许可，再向两堂交证。即时回执提到此前已送走的渡客；重新进场可见遮去病人姓名与住处的公示副本，随身拓本仍在。[渡牌公示](ferry-after-letter-20261124/return-open-after-escort-1440.jpg)
+- 整合后全量通过 406 个测试文件、2484 项测试，生产构建及 git diff --check 通过。
