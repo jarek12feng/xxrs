@@ -246,3 +246,30 @@ it("remembers the stone bridge on foot from home to Wuming Ferry", () => {
   expect(travelScenery({ ...route, mode: "flight" }).panorama).not.toBe(passages[0].panorama);
   expect(travelScenery({ ...route, from: "ferry", to: "home" }).panorama).not.toBe(passages[0].panorama);
 });
+
+it("渡后药路保留离渡选择，步行和御剑各用沿河视角", () => {
+  const trip = { domain: "inland", from: "ferry", to: "inn" };
+  for (const mode of ["land", "flight"]) {
+    const views = (["escort", "break", "open", "none"] as const).map(ferryOutcome =>
+      travelScenery({ ...trip, mode, context: { ferryOutcome } }));
+    expect(views.map(view => view.leavingFerry)).toEqual(["escort", "break", "open", "none"]);
+    expect(views.map(view => view.verse)).toEqual([
+      expect.stringContaining("药筐"), expect.stringContaining("铜线"),
+      expect.stringContaining("公示"), expect.stringContaining("渡工收回"),
+    ]);
+    expect(views.every(view => view.pavilionRoute && view.terrain === "river")).toBe(true);
+    expect(views[0].panorama).toContain(mode === "land" ? "wuming-riverbank" : "river-panorama");
+  }
+});
+
+it("听雨亭的三条路有各自的步行、御剑风景，返程不会重播出亭情景", () => {
+  const all = ["estate", "snow", "frontier"].flatMap(to =>
+    ["land", "flight"].map(mode => travelScenery({ domain: "inland", from: "inn", to, mode })));
+  expect(new Set(all.map(view => view.panorama)).size).toBe(6);
+  expect(new Set(all.map(view => view.verse)).size).toBe(6);
+  for (const view of all) {
+    expect(view.scenicWalk).toBe(true);
+    expect(existsSync(resolve("public", view.panorama.slice(1)))).toBe(true);
+  }
+  expect(travelScenery({ domain: "inland", from: "estate", to: "inn", mode: "land" }).pavilionRoute).toBeUndefined();
+});

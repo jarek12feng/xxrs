@@ -178,7 +178,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
       return "先到对应地点";
     const side = q.sides[a.side];
     if (a.kind === "sideInvestigate")
-      return side.step === 0 ? "" : "已核实这段线索";
+      return side.step === 0 || (a.side === "inn" && side.step === 1) ? "" : "已核实这段线索";
     if (side.step !== 2 || !Object.hasOwn(sideChoices[a.side], a.outcome))
       return "先完成现场历险或跟随阿团";
     return "";

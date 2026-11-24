@@ -35,12 +35,6 @@ const closure=computed(()=>sideClosure(props.game));
       <path d="M80 65Q132 102 187 57M80 75Q132 110 187 67" fill="none" stroke="#cfb98a" stroke-width="4"/>
       <circle cx="84" cy="72" r="9" fill="none" stroke="#d9c89e" stroke-width="3"/>
     </g>
-    <g v-else-if="closure.side==='inn' && closure.outcome==='roof'">
-      <path d="M14 79L182 30 231 74 59 125Z" fill="#796d4e" stroke="#b5a07b" stroke-width="2"/>
-      <path v-for="n in 12" :key="n" :d="`M${17+n*13} ${78-n*3.7}l44 43`" stroke="#c2ac7e" stroke-width="3" opacity=".75"/>
-      <path d="M30 91L197 44M45 107L213 59" stroke="#6c5940" stroke-width="5"/>
-      <path d="M30 89L197 42M45 105L213 57" stroke="#aa916a" stroke-width="2"/>
-    </g>
     <g v-else>
       <path d="M99 140V40m45 100V40" stroke="#705f43" stroke-width="7"/>
       <path d="M52 36h137v57H52z" fill="#a88e61" stroke="#d7c493" stroke-width="3"/>
@@ -50,7 +44,6 @@ const closure=computed(()=>sideClosure(props.game));
   </svg>
 </template>
 <style scoped>
-.closure-props[data-side="inn"][data-outcome="roof"]{left:68%;bottom:54%;width:14%;opacity:.72;filter:drop-shadow(0 3px 2px #201f1990)}
 .closure-props{position:absolute;width:clamp(150px,19vw,260px);height:auto;left:17%;bottom:16%;pointer-events:none;filter:drop-shadow(0 5px 4px #09120b88);animation:closure-appear .65s ease-out}
 @keyframes closure-appear{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.closure-props{animation:none}}

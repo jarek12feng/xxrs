@@ -68,6 +68,7 @@ const serviceStop = computed(() => props.route.domain === "service" ? name("site
 const scenery = computed(() => {
   const base = travelScenery({
     context: {
+      ferryOutcome: props.game.foundationJourney.ferryOutcome,
       ferryMeeting: props.game.foundationJourney.heroine.meeting,
       gender: props.game.social.gender ?? undefined,
       companionshipStage: props.game.companionship.stage,
@@ -123,7 +124,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion, 'ferry-bank': scenery.ferryBank }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney || scenery.ferryBank)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney || scenery.scenicWalk)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
       <template v-if="openedRoute" #roadside="{ progress }">
         <PassAftermath :route="openedRoute" stage="beyond" :style="{ opacity: Math.min(1, Math.max(0, (.82 - progress) / .2)) }" />

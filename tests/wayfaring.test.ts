@@ -8,8 +8,9 @@ import {
   migrateSave,
   type State,
 } from "../src/core";
-import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { inlandTravel, routeBetween, sites } from "../src/wayfaring/routes";
+import { innRoad } from "../src/foundation-journey/inn-roads";
 import { travelQuote } from "../src/wayfaring/rules";
 import { measurePath, pointAt } from "../src/presentation/movement/path";
 const initial = journeyCheckpoint("male", false, "wood", "spring");
@@ -182,4 +183,28 @@ it("reusable path geometry handles zero-length segments and a turn at constant d
   expect(pointAt(path, 0.75)).toMatchObject({ x: 100, y: 50 });
   expect(pointAt(path, 2)).toMatchObject({ x: 100, y: 100 });
   expect(pointAt(measurePath([]), 0.5)).toMatchObject({ x: 0, y: 0 });
+});
+
+it("records the chosen turn at Tingyu only on arrival and keeps the other roads open", () => {
+  const player = journeyPlayer(fresh());
+  player.act({ kind: "travel", destination: "ferry" });
+  player.fight("well");
+  player.act({ kind: "inherit", technique: "spring" });
+  player.fight("exit");
+  player.act({ kind: "ferryOutcome", outcome: "escort" });
+  const atInn = player.act({ kind: "travel", destination: "inn" });
+  expect(atInn.foundationJourney.location).toBe("inn");
+
+  for (const destination of ["estate", "snow", "frontier"] as const) {
+    const quote = travelQuote(atInn, destination);
+    expect(quote.error).toBe("");
+    const command = { id: "leave-inn", type: "foundationJourney", action: { kind: "travel", destination } } as const;
+    const arrived = dispatch(atInn, command);
+    expect(arrived.month - atInn.month).toBe(quote.months);
+    expect(arrived.foundationJourney.location).toBe(destination);
+    expect(arrived.foundationJourney.sides.inn).toEqual(atInn.foundationJourney.sides.inn);
+    expect(arrived.wayfaring.last).toContain(innRoad(destination)!.arrival);
+    expect(migrateSave(arrived).log[0]?.text).toBe(arrived.wayfaring.last);
+    expect(dispatch(arrived, command)).toEqual(arrived);
+  }
 });

@@ -1,7 +1,7 @@
 import { mistScenes } from "../mist";
 import { roadScenes } from "../road";
 import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
-import type { Destination } from "../foundation-journey/state";
+import type { Destination, FoundationJourney } from "../foundation-journey/state";
 import type { StoryRoute } from "./story-routes";
 
 export type TravelTerrain =
@@ -15,7 +15,9 @@ export interface TravelScenery {
   verse: string;
   mode: "flight" | "walk" | "sail";
   duration: number;
-  ferryBank?: boolean;
+  scenicWalk?: boolean;
+  pavilionRoute?: boolean;
+  leavingFerry?: FoundationJourney["ferryOutcome"];
   landing?: { x: number; y: number };
 }
 export interface TravelSceneryRequest {
@@ -34,6 +36,7 @@ export interface TravelSceneryRequest {
     gender?: string;
     companionshipStage?: string;
     seaCleared?: number;
+    ferryOutcome?: FoundationJourney["ferryOutcome"];
     ferryMeeting?: import("../foundation-journey/heroine").HeroineJourney["meeting"];
   };
 }
@@ -207,6 +210,49 @@ const groundPanorama: Record<TravelTerrain, string> = {
   ruins: "/scenes/mist-courier-station.jpg",
 };
 
+const ferryDeparture: Record<FoundationJourney["ferryOutcome"], string> = {
+  escort: "岸上有人把药筐举过头顶，向已经过河的渡客招了招手。",
+  break: "两截铜线还垂在石阶下。渡工把跳板搭过原先拦人的地方。",
+  open: "风掀起渡牌上的公示，两堂的签印露了出来。读信人伸手压住纸角。",
+  none: "渡工收回跳板，一声篙响从石驳岸传来。",
+};
+
+function pavilionPassage(input: TravelSceneryRequest, flight: boolean) {
+  if (input.domain !== "inland") return;
+  if (input.from === "ferry" && input.to === "inn") {
+    const outcome = input.context?.ferryOutcome ?? "none";
+    return {
+      terrain: "river" as const, leavingFerry: outcome,
+      panorama: flight ? flightPanorama.river : "/art/foundation-journey/wuming-riverbank.webp",
+      cruise: "渡后药路",
+      verse: ferryDeparture[outcome] + (flight
+        ? "你沿河湾上空掠过，听雨亭的瓦顶先露出了树梢。"
+        : "水声渐远，前面亭檐下有人正抖落斗笠上的雨。"),
+    };
+  }
+  if (input.from !== "inn") return;
+  switch (input.to) {
+    case "estate": return {
+      panorama: flight ? flightPanorama.river : "/art/foundation-growth/estate-marsh.webp",
+      cruise: "晴川药路",
+      verse: flight ? "溪流在脚下分成几股细渠，一直通到成排的药畦。你循着渠线压低剑尖。"
+        : "田埂窄得只能落下一只脚。你沿水渠走，先闻见湿泥，再闻见庄里翻晒的草药。",
+    };
+    case "snow": return {
+      panorama: flight ? flightPanorama.snow : "/art/foundation-journey/signal-refuge.webp",
+      cruise: "雪岭山路",
+      verse: flight ? "岭南的云擦过靴底。越过山脊，背阴处白了一整面，旧门埋在长长的雪影里。"
+        : "石径绕到山阴，你把衣襟拢紧。再拐一道弯，前面人的鞋印已经落在薄雪上。",
+    };
+    case "frontier": return {
+      panorama: flight ? flightPanorama.mountain : "/scenes/mist-path.jpg",
+      cruise: "云外支路",
+      verse: flight ? "栈道贴着崖壁，一段入云，一段又见天光。你放慢剑势，在断开的地方认出对岸的路。"
+        : "树根把石径顶得高低不齐。你扶树绕过一处缺口，隔谷望见古道又露出了山腰。",
+    };
+  }
+}
+
 /** Pure scene projection, called once per itinerary. Animation never reprices it. */
 export function travelScenery(input: TravelSceneryRequest): TravelScenery {
   function currentEndpoint(
@@ -261,6 +307,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       : mode === "sail"
         ? 8000
         : 9000;
+  const passage = pavilionPassage(input, mode === "flight");
   return {
     departure: departure.image,
     destination: destination.image,
@@ -270,7 +317,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     ...sceneryText[terrain],
     ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
       ? {
-          ferryBank: true,
+          scenicWalk: true,
           panorama: "/art/foundation-journey/wuming-riverbank.webp",
           cruise: "无名渡上游",
           verse: {
@@ -281,6 +328,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
           }[input.context?.ferryMeeting ?? "none"],
         }
       : {}),
+    ...(passage && { ...passage, scenicWalk: true, pavilionRoute: true }),
     ...(input.domain === "service" && input.viaName
       ? { cruise: `循路往返 · 途经${input.viaName}` }
       : {}),

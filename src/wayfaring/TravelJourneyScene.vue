@@ -11,6 +11,7 @@ import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
+import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
 const props = defineProps<{
   game: State;
@@ -199,7 +200,7 @@ onUnmounted(() => {
 <template>
   <section
     class="river-flight"
-    :class="{ 'is-moving': moving }"
+    :class="{ 'is-moving': moving, 'scenic-walk': scenery.scenicWalk, 'pavilion-route': scenery.pavilionRoute }"
     :data-phase="frame.phase"
     :data-flight-kind="airborne ? flight.kind : undefined"
     :data-mode="mode"
@@ -233,7 +234,7 @@ onUnmounted(() => {
           opacity: frame.departure,
           transform: `scale(${1 + progress * 0.8}) translateY(${progress * (airborne ? 35 : 0)}%)`,
         }"
-      ></div>
+      ><FerryPassageProps v-if="scenery.leavingFerry" :outcome="scenery.leavingFerry" /></div>
       <div
         class="flight-destination"
         :style="{
@@ -369,7 +370,7 @@ onUnmounted(() => {
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
     <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
       <p>{{ phaseLabel }}</p>
-      <span v-if="frame.phase !== 'arrived'">{{ scenery.verse }}</span>
+      <span v-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
     </div>
     <footer class="flight-controls">
       <div class="flight-route">
@@ -616,12 +617,13 @@ onUnmounted(() => {
     0 2px 8px #142f35,
     0 0 18px #142f35;
 }
-.ferry-bank[data-mode="walk"] .flight-caption {
+.scenic-walk[data-mode="walk"] .flight-caption {
   top: 23%;
   bottom: auto;
   max-width: min(25em, 86%);
   text-align: left;
 }
+.pavilion-route .flight-caption { max-width: min(26em, 86%); text-align: left; line-height: 1.55; }
 .flight-caption.caption-left {
   left: 5%;
   right: auto;

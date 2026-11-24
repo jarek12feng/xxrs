@@ -33,9 +33,9 @@ export function sideClosure(s: State) {
     split: done ? '新配的回春散已收入行囊；药箱已经交清，药站往后的事由许芦作主。' : '救急灵草已收入行囊；最后一箱药还等着送到新药站。',
   };
   return { ...entry, side, outcome, done, speech:done?entry.after:entry.before,
-    scene:side==='estate' && outcome==='split' && done ? '最后一箱药已送到新站，门边只留下收讫的空箱；许芦挂起的灯照着新药站的路口。' : entry.scene,
+    scene:side==='inn' && done ? (outcome==='leave' ? '空面碗沥在窗沿。桥头的路标已淋过几场雨，溪边的灯还亮着。' : '旅人把你画的浅滩折进包袱。火边的草鞋快烘干了，石坎上还留着能坐人的地方。') : side==='estate' && outcome==='split' && done ? '最后一箱药已送到新站，门边只留下收讫的空箱；许芦挂起的灯照着新药站的路口。' : entry.scene,
     followup:aftermathScene(s,side)!,
     portrait:side==='estate'?'/art/foundation-journey/qu-heir.webp':side==='snow'?`/characters/${entry.speaker==='季衡'?'jiheng':'wenheng'}.png`:undefined,
-    kept:side==='snow' ? (done ? aftermathScene(s,side)!.result : '照夜篇已记下此次心得；在功法中比较、装配后用于后续行路。') : side==='estate' ? estateKept[outcome as keyof typeof estateKept] : (done ? '这处歇脚地会留在这里。下次路过可以看看近况，无需再替老人办事。' : '热汤与歇脚可以缓解已有伤势；即使无伤，也可以留下来聊聊。'),
+    kept:side==='snow' ? (done ? aftermathScene(s,side)!.result : '照夜篇已记下此次心得；在功法中比较、装配后用于后续行路。') : side==='estate' ? estateKept[outcome as keyof typeof estateKept] : '',
   };
 }

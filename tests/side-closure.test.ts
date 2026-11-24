@@ -2,7 +2,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { dispatch, type State } from '../src/core';
 import { sideClosure } from '../src/foundation-journey/side-closure';
 import { actionReceipt } from '../src/action-feedback';
-import { journeyPresentation } from '../src/foundation-journey/view';
+import { journeyOptions, journeyPresentation } from '../src/foundation-journey/view';
 import { foundationSiteCheckpoint } from '../tools/foundation-sites-checkpoint';
 import { journeyPlayer } from '../tools/foundation-journey-checkpoint';
 let estate:State, snow:State, inn:State;
@@ -40,4 +40,20 @@ it('无伤者喝汤不虚报伤势减少',()=>{
  const returned=dispatch(done,{type:'foundationJourney',action:{kind:'revisit',side:'inn'},id:'soup'});
  expect(returned.foundationJourney.last).not.toContain('伤势 −1');
  expect(returned.injury).toBe(0);
+ expect(journeyPresentation(returned).body).not.toContain('伤势 −1');
+ expect(journeyPresentation(returned).image).toContain('inn-mended-shelter');
+});
+
+it('旅亭旧档停在第一步时仍可循脚印，查看现场不会代选留灯', () => {
+  const saved = structuredClone(inn);
+  saved.foundationJourney.sides.inn = { step: 1, outcome: '' };
+  const before = structuredClone(saved);
+  expect(journeyPresentation(saved).image).toContain('roadside-pavilion');
+  const investigate = journeyOptions(saved, 'journey').find(option => option.action.kind === 'sideInvestigate');
+  expect(investigate?.error).toBe('');
+  expect(saved).toEqual(before);
+  const next = dispatch(saved, {type:'foundationJourney', action:{kind:'sideInvestigate',side:'inn'}, id:'find-wet-trail'});
+  expect(next.foundationJourney.sides.inn).toEqual({step:2,outcome:''});
+  expect(journeyPresentation(next).image).toContain('inn-old-shelter');
+  expect(journeyOptions(next, 'journey').filter(o => o.action.kind === 'sideResolve' && !o.error)).toHaveLength(2);
 });

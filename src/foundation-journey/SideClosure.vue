@@ -8,13 +8,14 @@ defineProps<{ closure:NonNullable<ReturnType<typeof sideClosure>>; receipt?:Acti
   <section class="side-closure" aria-label="此地留下的变化">
     <div class="scene-response"><img v-if="closure.side==='snow' && closure.portrait" :src="closure.portrait" :alt="closure.speaker" /><p>{{closure.scene}}</p></div>
     <div v-if="receipt" class="handover" role="status">
-      <strong>本次交接</strong>
+      <strong>{{ closure.side === 'inn' ? '歇脚之后' : '本次交接' }}</strong>
       <ul v-if="receipt.changes.length"><li v-for="c in receipt.changes" :key="c.label">{{c.label}}：{{c.label==='灵石'?formatStones(c.before):c.before}} → {{c.label==='灵石'?formatStones(c.after):c.after}}</li></ul>
+      <p v-else-if="closure.side === 'inn'">你原本无伤，热汤下肚，手指也暖了。</p>
       <p v-else>这次相助已记下，没有额外物资进出。</p>
       <p v-for="u in receipt.unlocks" :key="u">{{u}}</p>
     </div>
-    <p class="kept">{{closure.kept}}</p>
-    <p v-if="closure.done" class="settled">交接已毕 · 可以继续自己的行程，也可随时回来看望</p>
+    <p v-if="closure.kept" class="kept">{{closure.kept}}</p>
+    <p v-if="closure.done && closure.side !== 'inn'" class="settled">交接已毕 · 可以继续自己的行程，也可随时回来看望</p>
   </section>
 </template>
 <style scoped>

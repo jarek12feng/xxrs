@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { innRoad } from "../foundation-journey/inn-roads";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
 import AuctionDestination from "../auction/AuctionDestination.vue";
@@ -54,7 +55,10 @@ const scenery = computed(() => travelScenery({
   ...shown.value,
   fromName: sites[shown.value.from].name,
   toName: sites[shown.value.to].name,
-  context: { ferryMeeting: props.game.foundationJourney.heroine.meeting },
+  context: {
+    ferryOutcome: props.game.foundationJourney.ferryOutcome,
+    ferryMeeting: props.game.foundationJourney.heroine.meeting,
+  },
 }));
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
@@ -121,7 +125,7 @@ function pause() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'ferry-bank': scenery.ferryBank }" v-if="arrived && (scenery.mode !== 'walk' || scenery.ferryBank)" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && (scenery.mode !== 'walk' || scenery.scenicWalk)" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
     <template v-else>
     <header>
       <div>
@@ -205,6 +209,7 @@ function pause() {
           >
           <small v-if="game.wayfaring.swordFlight === 'none'">御剑尚未习得，可回行前居研习；当前可沿陆路前往。</small>
           <h3>{{ sites[quote.from].name }} → {{ sites[selected].name }}</h3>
+          <p v-if="quote.from === 'inn' && innRoad(selected)" class="inn-direction" aria-live="polite">{{ innRoad(selected)?.direction }}</p>
           <details><summary>途经地点与行速</summary><p>{{ pathLabel }}</p><p>路程 {{ quote.distance }} 里 · 行速 {{ quote.speed }} 里／月</p></details>
           <p>
             本次{{ game.wayfaring.trip ? "剩余" : "耗时" }}

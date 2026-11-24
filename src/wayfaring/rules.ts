@@ -7,6 +7,7 @@ import { arrivePactSite, pactDestinationError } from "../secret-pact/rules";
 import { pactPackingCount } from "../secret-pact/values";
 import { pactActivity } from "../secret-pact/state";
 import { journeyActionError } from "../foundation-journey/progression";
+import { innRoad } from "../foundation-journey/inn-roads";
 import { advancePlot } from "../foundation-journey/plot";
 import { inlandTravel, sites, type TravelMode } from "./routes";
 export type WayfaringAction = { kind: "study" } | { kind: "cancel" } | {kind:"visit";site:"zhaoxuan"|"brokenStele";mode?:TravelMode};
@@ -161,7 +162,8 @@ export function runTravel(
     s.secretPact.site = "away";
     advancePlot(s, { kind: "travel", destination: to });
   }
-  const arrivalStory = firstFerry ? s.foundationJourney.last : "";
+  const arrivalStory = firstFerry ? s.foundationJourney.last
+    : quote.from === "inn" ? innRoad(to)?.arrival ?? "" : "";
   s.wayfaring.trip = null;
   const first = mode === "flight" && s.wayfaring.swordFlight === "practiced";
   if (first) s.wayfaring.swordFlight = "learned";

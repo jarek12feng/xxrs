@@ -1,0 +1,5 @@
+# 听雨旅亭三岔路牌
+
+内置 ImageGen 生成透明场景物件，以 WebP 质量 85 缩至 450 像素高。游戏文件为 `public/art/foundation-journey/tingyu-waypost.webp`，原稿为 `exec-d4d20b65-dbd8-4690-9d1c-a15b377a72f7.png`。路牌叠放在亭边，地点名和行程随界面呈现。
+
+> One isolated Chinese roadside waypost, full length single 2D game prop sprite centered on genuinely transparent alpha. A sturdy damp chestnut timber post stands straight, three irregular weathered cedar direction planks lashed at the head using hemp cord, each cut to a simple directional tip, two pointing to the right at different slight angles and the middle pointing left. Pale worn chisel lines in grain but NO text or pictograms. Carved timber base slimly braced with two small river stones. Ordinary Ming-era rural Chinese mountain relay station, understated hand-painted realism in mineral pigments, desaturated warm gray wood, warm light from upper left, accurate perspective looking straight at it from eye height, readable clean silhouette, slightly taller than an adult when placed in the scene. No surrounding environment, no horizon, no dramatic shadow, no signs of fantasy, no frame. All three planks and foot fully inside square image; crop near subject.

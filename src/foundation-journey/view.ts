@@ -12,6 +12,7 @@ import type { State } from "../world";
 import type { JourneyAction, BattleId, Destination, Side } from "./state";
 import { victoryCultivation, challenges, rankIds, sideChoices, rankPrizeStep } from "./content";
 import { aftermathScene } from "./aftermath";
+import { innScene } from "./inn-scene";
 import { ferryScene, sideScene, homeScene } from "./narrative";
 import { journeyActionError } from "./progression";
 export const rankNames = [
@@ -196,7 +197,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       step = q.sides[side].step;
     if (step === 3 && !q.aftermath[side])
       add(aftermathScene(s, side)!.label, { kind: "revisit", side });
-    if (step === 0)
+    if (step === 0 || (side === "inn" && step === 1))
       add(side === "inn" ? "循泥脚印跟随阿团" : "了解现场与旧记录", {
         kind: "sideInvestigate",
         side,
@@ -299,6 +300,9 @@ export function journeyPresentation(s: State, relationship = false) {
       body +=
         "侧院还传来捣药声。郁晚舟低头换药，郁青坐在门槛上，替她将干净的药布叠好。";
     }
+  } else if (q.location === "inn") {
+    image = innScene(s).image;
+    if (q.sides.inn.step < 3) { speaker = "亭中老人"; portrait = "inn-elder"; }
   } else if (q.location === "estate") {
     speaker = "阙明棠";
     portrait = "qu-heir";
@@ -331,7 +335,9 @@ export function journeyPresentation(s: State, relationship = false) {
   if (!relationship && ["estate", "snow", "inn"].includes(q.location)) {
     const side = q.location as Side;
     const followup = aftermathScene(s, side);
-    if (followup) body = q.aftermath[side] ? followup.result : followup.scene;
+    if (followup) body = q.aftermath[side]
+      ? (side === "inn" ? sideClosure(s)?.scene ?? followup.scene : followup.result)
+      : followup.scene;
     else body = sideScene(s, side);
   }
   if (
@@ -389,6 +395,7 @@ export function journeyPresentation(s: State, relationship = false) {
         : '你走过青嶂关么？我这张图缺了回程的落脚处。先去旅亭核一核路簿，别让背粮的人照着旧图踏空。'
       : speaker === '苏婉宁'
       ? companionSpeech(s)
+      : speaker === '亭中老人' ? innScene(s).speech
       : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
       : speaker === '岑霁' ? (q.growth.routes.estate.revisited
         ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。许芦把救急的份额留足了，余下的再往外送。")
