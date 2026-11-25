@@ -1,5 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { dispatch, type State } from '../src/core';
+import { snowWitnesses } from '../src/foundation-journey/snow-witnesses';
+import { foundationActionObject } from '../src/foundation-journey/scene-objects';
 import { sideClosure } from '../src/foundation-journey/side-closure';
 import { actionReceipt } from '../src/action-feedback';
 import { journeyOptions, journeyPresentation } from '../src/foundation-journey/view';
@@ -56,4 +58,19 @@ it('旅亭旧档停在第一步时仍可循脚印，查看现场不会代选留�
   expect(next.foundationJourney.sides.inn).toEqual({step:2,outcome:''});
   expect(journeyPresentation(next).image).toContain('inn-old-shelter');
   expect(journeyOptions(next, 'journey').filter(o => o.action.kind === 'sideResolve' && !o.error)).toHaveLength(2);
+});
+
+it('雪线问话随核对旧令和试绳改变，交接后由结局当事人带领回访', () => {
+  const trial = structuredClone(snow);
+  trial.foundationJourney.sides.snow = { step: 0, outcome: '' };
+  const first = snowWitnesses(trial);
+  expect(first.map(witness => witness.speaker)).toEqual(['季衡', '温蘅']);
+  const investigated = dispatch(trial, { type:'foundationJourney', action:{kind:'sideInvestigate',side:'snow'}, id:'read-old-orders' });
+  expect(snowWitnesses(investigated)[0].speech).not.toBe(first[0].speech);
+  expect(investigated.month).toBe(trial.month);
+  expect(snowWitnesses(snow)[1].speech).toContain('住处');
+  const protectedPage = dispatch(snow, { type:'foundationJourney', action:{kind:'sideResolve',side:'snow',outcome:'protect'}, id:'protect-the-address' });
+  expect(snowWitnesses(protectedPage)).toEqual([]);
+  expect(sideClosure(protectedPage)?.speaker).toBe('温蘅');
+  expect(foundationActionObject({kind:'revisit',side:'snow'})).toBe('closure');
 });

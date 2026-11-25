@@ -4,6 +4,7 @@ import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CharacterSprite from "../presentation/CharacterSprite.vue";
 import { heroArt } from "../presentation/art";
+import WellEcho from "./WellEcho.vue";
 import SpiritSummary from "./SpiritSummary.vue";
 import { spiritSite, spiritQuote, spiritTrialPreview, spiritPressure, type SpiritAction } from "./rules";
 const props=defineProps<{game:State;busy:boolean}>();
@@ -11,9 +12,17 @@ const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('');
 const trial=computed(()=>props.game.spirit.trial);
 const source=computed(()=>trial.value?.source??spiritSite(props.game));
+const wellWall = computed(() => {
+ const manual = props.game.spirit.manual;
+ if (manual === 'found') return '夹在石缝里的纸已经取出来了。墨色很淡，还能辨出两行相互照应的小字。';
+ if (manual === 'learned') return '你背过身去听。水滴落进槽里，石壁回了两声，你已能把它们分开。';
+ return '一滴水落下，石壁却先后响了三声。最深的那道刻痕里，露出一角发黄的纸。';
+});
+const wellPressure = ['水声叠在一起，石缝里还藏着一道细响。','水顺着槽壁倒涌，方才听清的回声忽然挤到了一处。','水面落平，最深的一道刻痕露了出来。','水又涨上来，只剩最后一息。'] as const;
 const goal=computed(()=>{
  if(trial.value)return '四轮内取纹至少6，保住心神；念力不足时强探会回震。';
  const p=props.game.spirit;
+ if(source.value==='well' && props.game.foundationJourney.won.includes('application'))return '井边水声如旧。你收放两股灵息，体内的周天仍自行流转。';
  if(source.value==='well')return p.manual==='learned'?'分念诀已通。回到试法阵，以自己的主修检验护神与行功所得。':p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
  return p.jade==='refined'?'澄神玉髓已融入识海。带着护神所得，继续圆满与凝婴的准备。':p.jade==='found'?'澄神玉髓已收入玉匣。到调息石台炼化半年，永久拓展识海。':'归潮拓本指向潮隙中的灵物。此行自愿，取出后还须亲自炼化。';
 });
@@ -38,7 +47,7 @@ const rows=computed(()=>{
 });
 </script>
 <template>
- <NarrativeStage :compact-inspector="true" :image="source==='well'?'/art/foundation-journey/inheritance-room.webp':'/art/nascent-crossing/tidal-channel-v1.webp'" :title="source==='well'?'沉井内室 · 回声取法':'古渡潮隙 · 澄神玉髓'" :stage-key="`spirit-${source}`" :goal="goal" :hotspots="trial?[]:[{id:'array',label:source==='well'?'回声石壁':'拓本与潮隙',x:source==='tide'?32:55,y:source==='tide'?61:49},{id:'rest',label:'调息石台',x:source==='tide'?18:30,y:source==='tide'?74:70},{id:'exit',label:'返回现场',x:82,y:66}]" :active="selected" :battle="!!trial" activity-title="识海探阵" @select="id=>id==='exit'?emit('close'):selected=id" @close="selected=''">
+ <NarrativeStage :class="{ 'well-array': source==='well' && trial }" :compact-inspector="true" :image="source==='well'?'/art/foundation-journey/well-echo-chamber.webp':'/art/nascent-crossing/tidal-channel-v1.webp'" :title="source==='well'?'沉井内室 · 回声取法':'古渡潮隙 · 澄神玉髓'" :stage-key="`spirit-${source}`" :goal="goal" :hotspots="trial?[]:[{id:'array',label:source==='well'?'回声石壁':'拓本与潮隙',x:source==='tide'?32:55,y:source==='tide'?61:49},{id:'rest',label:'调息石台',x:source==='tide'?18:30,y:source==='tide'?74:70},{id:'exit',label:'返回现场',x:82,y:66}]" :active="selected" :battle="!!trial" activity-title="识海探阵" @select="id=>id==='exit'?emit('close'):selected=id" @close="selected=''">
  <template #status>
   <div v-if="trial" class="array-status" role="status">
    <strong>第{{trial.turn+1}} / 4轮 · {{spiritPressure[trial.turn]}}</strong>
@@ -47,21 +56,23 @@ const rows=computed(()=>{
   <span v-else>神识 {{game.sense}} · 识海创伤 {{game.spirit.trauma}} / 3</span>
  </template>
  <template #world>
-  <template v-if="source==='tide'">
+  <WellEcho v-if="source==='well'" :game="game" :resting="selected==='rest'" />
+  <template v-else-if="source==='tide'">
    <CharacterSprite class="tide-cultivator" :character="heroArt(game.social.gender,game.realm)" :pose="trial || selected==='rest' ? 'meditate' : 'idle'" :facing="1" :label="game.name"/>
    <i v-if="trial" :key="trial.turn" class="tide-current" aria-hidden="true"></i>
   </template>
  </template>
  <template v-if="trial || selected==='array'">
-  <p v-if="!trial">{{source==='well'?'旧主人的神念沿石壁分成三股，彼此照应。残篇就在回声尽处，蛮力触碰只会将杂音引入识海。':'拓本上的断纹与潮隙暗流逐一吻合。玉髓伏在乱流深处，须护住自己的神念才能取出。'}}</p>
+  <p v-if="!trial">{{source==='well'?wellWall:'拓本上的断纹与潮隙暗流逐一吻合。玉髓伏在乱流深处，须护住自己的神念才能取出。'}}</p>
   <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
   <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>
+  <p v-if="trial && source==='well'" class="pressure-line">{{wellPressure[trial.turn]}}</p>
   <div :class="{'trial-choices':trial}">
   <button v-for="row in rows" :key="JSON.stringify(row.action)" :disabled="busy||!!row.quote.error" @click="emit('act',{type:'spirit',action:row.action})">{{row.label}}<small v-if="row.quote.months">准备{{row.quote.months}}月</small><small>{{row.quote.error}}</small></button>
   </div>
   <p v-if="trial && trial.turn>0" class="last-exchange">上一轮 · {{game.spirit.last}}</p>
  </template>
- <SpiritSummary v-if="!trial&&(selected==='rest'||selected==='array')" :game="game" :busy="busy" @act="emit('act',$event)"/>
+ <SpiritSummary v-if="!trial&&(selected==='rest'||selected==='array')" :game="game" :busy="busy" :at-well="source==='well'" @act="emit('act',$event)"/>
  <template #notes><p>{{game.spirit.last}}</p><p>取法、研修和永久破限随存档保留。失败不扣永久神识；装备不会被卸下。</p></template>
  </NarrativeStage>
 </template>
@@ -72,9 +83,14 @@ small {display:block;}
 .trial-choices button {margin:0;}
 .trial-choices button:last-child {background:transparent;color:#dccbac;}
 @media(min-width:901px) {.trial-choices {grid-template-columns:repeat(2,minmax(0,1fr));}}
+.pressure-line { border-left:2px solid #b4aa79; padding-left:10px; line-height:1.65; }
 .array-status {display:grid;gap:3px;color:#eadfc1;font-size:15px;}
 .tide-cultivator {position:absolute;left:0;bottom:10%;width:18%;height:40%;filter:drop-shadow(1px 4px 3px #18252880);}
 .tide-current {position:absolute;left:25%;top:62%;width:13%;height:4%;border:2px solid #d4ece0aa;border-radius:50%;box-shadow:0 0 10px #a1cdb977,inset 0 0 7px #b5d6b0aa;transform:rotate(-6deg);animation:tide-response 650ms ease-out;}
 @keyframes tide-response {from {opacity:.35;transform:rotate(-6deg) scale(.65);}to {opacity:1;transform:rotate(-6deg) scale(1);}}
 @media (prefers-reduced-motion: reduce) {.tide-current {animation:none;}}
+@media(max-width:900px) {
+  .well-array :deep(.narrative-world) { inset:0 0 45%; width:100%; height:auto; transform:none !important; }
+  .well-array :deep(.trial-choices) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 </style>

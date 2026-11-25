@@ -783,7 +783,10 @@ async function executeAct(intent: Intent) {
     // The open herb stall already shows the saved quantity and remaining stones.
     const stallPurchase = intent.type === 'supplies' && view.value === 'story' &&
       audioChapter.value === 'qi' && !dialog.value;
-    receipt.value = stallPurchase || scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    const wellResponse = intent.type === 'spirit' && view.value === 'story' &&
+      audioChapter.value === 'foundation' && !dialog.value && !ui.history &&
+      n.status === 'alive' && !n.pending && !n.social.scene && !settledReceipt?.milestone && !settledReceipt?.advancement;
+    receipt.value = wellResponse || stallPurchase || scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     const multiMonthPractice = intent.type === "advance" && (receipt.value?.retreat?.months ?? 0) > 1;

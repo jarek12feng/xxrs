@@ -4,6 +4,8 @@ import { createApp, h, nextTick, shallowRef } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import { dispatch } from "../src/core";
 import { journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
+import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
+import { foundationSiteCheckpoint } from '../tools/foundation-sites-checkpoint';
 import FoundationWorld from '../src/foundation-journey/FoundationWorld.vue';
 import { foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition } from '../src/foundation-journey/scene-performance';
 afterEach(()=>vi.useRealTimers());
@@ -73,14 +75,13 @@ it('leaving the page cancels the timeline and returning does not replay it',asyn
 });
 it.each([
  ['estate','estateFlow','.estate-channel','老根下的细渠露出'],
- ['snow','snowLine','.snow-guide','绳槽接起西门留引'],
  ['ferry','wellOpen','.well-opening','石偶垂下手臂'],
  ['frontier','circulation','.settled-circulation','三股乱流归于一息'],
 ] as const)('saved %s victory leaves persistent scenery after skipping and reloading',async(location,kind,selector,label)=>{
  vi.useFakeTimers();const s=initial();s.foundationJourney.location=location;
  const view=mount(s);
  const completed=structuredClone(s);
- if(location==='estate'||location==='snow')completed.foundationJourney.sides[location].step=2;
+ if(location==='estate')completed.foundationJourney.sides[location].step=2;
  if(location==='ferry')completed.foundationJourney.ferry=2;
  if(location==='frontier')completed.foundationJourney.won.push('culmination');
  try {
@@ -92,6 +93,36 @@ it.each([
  view.state.value=completed;await nextTick();expect(view.host.querySelector(selector)).not.toBeNull();expect(view.host.querySelector('[role=status]')).toBeNull();
  }finally{view.close();}
  const loaded=mount(completed);try{expect(loaded.host.querySelector(selector)).not.toBeNull();expect(loaded.host.querySelector('[role=status]')).toBeNull();expect(vi.getTimerCount()).toBe(0);}finally{loaded.close();}
+});
+it('雪线胜后可直接走近西门石案，留引与月份在查看和重进后保持', async () => {
+ const before = foundationSiteCheckpoint('snow', false);
+ const completed = foundationSiteCheckpoint('snow', true);
+ const state = shallowRef(before);
+ const host = document.createElement('div');
+ document.body.append(host);
+ const app = createApp({render: () => h(FoundationPanel, {game:state.value, busy:false})});
+ app.mount(host);
+ try {
+   expect(host.querySelector('.snow-guide')).toBeNull();
+   state.value = completed;
+   await nextTick();
+   expect(host.querySelector('.performance-caption')?.textContent).toContain('绳槽接起西门留引');
+   expect(host.querySelector('.performance-caption button')).toBeNull();
+   const month = completed.month;
+   const stone = host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!;
+   expect(stone.textContent).toContain('西门石案');
+   stone.click();
+   await nextTick();
+   expect(host.querySelector('.performance-caption')).toBeNull();
+   expect(host.querySelector('.snow-records')?.textContent).toContain('从西门带回的绳头');
+   expect(host.querySelector('.snow-guide')).not.toBeNull();
+   expect(state.value.month).toBe(month);
+ } finally { app.unmount(); host.remove(); }
+ const loaded = mount(completed);
+ try {
+   expect(loaded.host.querySelector('.snow-guide')).not.toBeNull();
+   expect(loaded.host.querySelector('.performance-caption')).toBeNull();
+ } finally { loaded.close(); }
 });
 it('unwon battle exit cannot open a site; completed well does not follow the player back to the ferry',async()=>{
  const s=initial();s.foundationJourney.location='ferry';s.foundationJourney.ferry=1;

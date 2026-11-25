@@ -11,6 +11,9 @@ import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
 import { innScene } from "./inn-scene";
+import { frontierAnchor } from "./frontier-anchor";
+import { estateWitness, isEstateCaseAction } from "./estate-accounts";
+import EstateOldAccounts from "./EstateOldAccounts.vue";
 import FerryPassageRecord from "./FerryPassageRecord.vue";
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
@@ -57,6 +60,9 @@ import { pactQuote } from '../secret-pact/rules';
 import { foundationStoryObjects } from "./local-story";
 import FerryEvidence from "./FerryEvidence.vue";
 import { ferryKin } from "./ferry-inquiry";
+import SnowGatePapers from "./SnowGatePapers.vue";
+import SnowGateRecords from "./SnowGateRecords.vue";
+import { snowWitnessArt, snowWitnesses } from "./snow-witnesses";
 import { foundationActionObject } from "./scene-objects";
 import CombatFeedbackView from "./CombatFeedback.vue";
 import type { CombatFeedback } from "./feedback";
@@ -150,7 +156,11 @@ const presentation = computed(() => {
   return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
 });
 const active = ref("");
+const frontierStone = computed(() => props.mode === "journey" && q.value.location === "frontier" && props.game.secretPact.site === "away" && !q.value.duel ? frontierAnchor(q.value) : undefined);
 const atFerry = computed(() => props.mode === "journey" && q.value.location === "ferry" && props.game.secretPact.site === "away" && !q.value.duel);
+const atEstate = computed(() => props.mode === "journey" && q.value.location === "estate" && props.game.secretPact.site === "away" && !q.value.duel);
+const worker = computed(() => atEstate.value ? estateWitness(props.game) : undefined);
+const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
 const atInn = computed(() => props.mode === "journey" && q.value.location === "inn" && props.game.secretPact.site === "away" && !q.value.duel);
 const ferrySide = computed(() => atFerry.value && (active.value === "ferry-kin" || active.value === "ferry-records"));
 const innField = computed(() => innScene(props.game));
@@ -168,6 +178,7 @@ function changeInnPlace() {
   active.value = "";
 }
 const fieldBackdrop = computed(() => {
+  if (atNursery.value) return q.value.sides.estate.step === 1 ? "/art/foundation-journey/estate-nursery-sluice-v1.webp" : "/art/foundation-journey/estate-root-channel-v1.webp";
   if (atInn.value) return "/art/foundation-journey/" + (innAtGate.value ? "roadside-pavilion" : q.value.sides.inn.outcome === "roof" ? "inn-mended-shelter-v1" : "inn-old-shelter-v1") + ".webp";
   if (ferrySide.value) return active.value === "ferry-kin" && q.value.sister === "reunited"
     ? "/art/foundation-journey/ferry-infirmary-v1.webp" : "/art/foundation-journey/wuming-ferry.webp";
@@ -235,8 +246,11 @@ function selectObject(id: string) {
     else active.value=id;
   };
   const target = hotspots.value.find(spot => spot.id === id);
-  const faceX = id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
-  if (world.value) world.value.approachObject(foundationApproachPoint(q.value.location, id), arrived, faceX);
+  const faceX = q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
+  const destination = id === "estate-worker" && worker.value
+    ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
+    : foundationApproachPoint(q.value.location, id);
+  if (world.value) world.value.approachObject(destination, arrived, faceX);
   else arrived();
 }
 function closeObject(){world.value?.cancelMovement();world.value?.skip();active.value='';}
@@ -257,6 +271,7 @@ watch(active, () => { storyReceipt.value = ''; });
 watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyReceipt.value = value; });
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
+const snowPayoffAvailable = computed(() => props.mode === "journey" && q.value.location === "snow" && q.value.won.includes("deer") && props.game.secretPact.site === "away" && !q.value.duel);
 const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
 const boatmanPresent = computed(() => props.mode === 'journey' && !q.value.duel &&
   q.value.location === 'frontier' && props.game.secretPact.site === 'away' && hasFreightPapers(props.game.secretPact.story.news));
@@ -268,12 +283,16 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
   boatmanSpeaking.value = asked && boatmanSelected.value;
 });
 const hotspots = computed(() => [
+  ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
+  ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "别急着下台。你站回那块青砖，我把刚才的步子再走一次。" : "榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
+  ...(worker.value ? [worker.value] : []),
+  ...(atEstate.value && q.value.sides.estate.step >= 1 ? [{ id:"estate-channel", label:q.value.sides.estate.step === 1 ? "育苗渠闸" : "老根下的细渠", x:62,y:61 }] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
-    actor:closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
+    actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
@@ -294,12 +313,12 @@ const hotspots = computed(() => [
               home: "行前居",
               ferry: q.value.ferry === 1 ? "沉井石阶" : q.value.ferry === 2 && q.value.inheritance === "none" ? "井底古刻" : "离渡石阶",
               estate: "药庄",
-              snow: "雪线",
+              snow: ["碑脚旧令", "西门留引", "西门石案", "雪线阵口"][q.value.sides.snow.step],
               inn: "旅亭",
               frontier: "古道",
             }[q.value.location],
-    x: snowApproach.value ? 53 : foundationSpeakerFoot.x,
-    y: snowApproach.value ? 43 : q.value.location === "frontier" ? 45 : q.value.location === "estate" ? 51 : 57,
+    x: snowApproach.value ? 51 : foundationSpeakerFoot.x,
+    y: snowApproach.value ? (q.value.sides.snow.step < 3 ? 68 : 42) : q.value.location === "frontier" ? 45 : q.value.location === "estate" ? 51 : 57,
   },
   { id: "prepare", label: "随身行囊", x: 23, y: 76 },
   ...(props.mode !== "board"
@@ -313,6 +332,7 @@ const hotspots = computed(() => [
     speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
     x:frontierBoatmanFoot.x, y:45, foot:frontierBoatmanFoot, actor:sceneSpeakerArt['陶泊'],
   }] : []),
+  ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label, x: 40, y: 69 }] : []),
   ...(atFerry.value ? [
     ferryKin(props.game, active.value === "ferry-kin" || (q.value.sister !== "reunited" && fieldBackdrop.value.endsWith("/wuming-ferry.webp"))),
     { id: "ferry-records", label: "渡口凭据桌", x: 84, y: 57 },
@@ -325,6 +345,7 @@ const hotspots = computed(() => [
   ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:36}] : []),
   ...(props.mode === "journey" && spiritSite(props.game) === "well" ? [{id:"spirit",label:props.game.spirit.manual==='learned'?"回声石壁 · 分念诀已通":"沉井回声 · 炼神残篇",x:62,y:42}] : []),
 ].filter(spot => {
+  if (atNursery.value) return spot.id === "estate-channel";
   if (inInfirmary.value) return spot.id === "ferry-kin";
   if (!atInn.value) return true;
   if (!innAtGate.value) {
@@ -342,7 +363,11 @@ const selectedOptions = computed(() =>
     ? []
     : options.value.filter(
         (option) => active.value === 'closure' ? option.action.kind === 'revisit'
-          : foundationActionObject(option.action) === active.value ||
+          : active.value === 'estate-worker' ? isEstateCaseAction(option.action)
+          : active.value === 'estate-channel' ? option.action.kind === 'battle' && option.action.battle === 'estate'
+          : active.value === "frontier-anchor"
+            ? ("route" in option.action && option.action.route === "frontier") || (option.action.kind === "battle" && option.action.battle === "frontier" && q.value.rescue !== 2)
+            : foundationActionObject(option.action) === active.value ||
             (active.value === 'encounter' && option.action.kind === 'routeProcess' && option.action.route === 'estate'),
       ),
 );
@@ -401,7 +426,7 @@ function act(action: JourneyAction) {
         fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
-      :goal="fieldDuel ? '' : atInn && !active ? innOverview : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
+      :goal="fieldDuel ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
       :hotspots="fieldDuel ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
@@ -409,9 +434,10 @@ function act(action: JourneyAction) {
       @close="closeObject"
     >
       <template #world>
+        <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
         <img v-if="innAtGate" class="inn-waypost" src="/art/foundation-journey/tingyu-waypost.webp" alt="" />
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
-        <FoundationWorld ref="world" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide" :in-infirmary="inInfirmary" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide" :in-infirmary="inInfirmary" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
         <CombatField :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
@@ -642,8 +668,15 @@ function act(action: JourneyAction) {
       </template>
       <template v-else>
         <template v-if="mode === 'journey'">
-          <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || (active==='encounter' && !atDeerChallenge))" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
+          <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || active==='snow-marrow' || (active==='encounter' && !atDeerChallenge && !snowPayoffAvailable))" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
+          <p v-if="active === 'snow-jiheng'">季衡把拇指按在印底缺了一角的地方。两张令纸上，只有主门令钤着这方印。</p>
+          <p v-if="active === 'snow-wenheng'">温蘅用手护着诊页的边角。几行姓名旁各有脉记，抄给山门的那份却空着。</p>
           <p v-if="atInn && active === 'inn-trace'">{{ innField.observation }}</p>
+          <p v-if="frontierStone && active === 'frontier-anchor'" class="frontier-inscription">{{ frontierStone.text }}</p>
+          <template v-if="atEstate && active === 'estate-channel'">
+            <p>{{ q.sides.estate.step === 1 ? '上闸一紧，水反倒漫过了老根。下头几垄苗还干着，许芦用脚尖划出一条早已填平的旧渠。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
+          </template>
+          <EstateOldAccounts v-if="atEstate && active === 'estate-worker'" :game="game" />
           <FerryEvidence v-if="atFerry && active === 'ferry-records'" :game="game" />
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
@@ -692,6 +725,7 @@ function act(action: JourneyAction) {
           </template>
           <template v-if="active === 'encounter'">
             <FerryPassageRecord v-if="q.location === 'ferry' && q.ferry >= 2" :game="game" />
+            <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
@@ -754,6 +788,10 @@ function act(action: JourneyAction) {
             }}。闭关与现实离线不会损害关系。
           </p></template
         >
+        <details v-if="atEstate && active === 'closure'">
+          <summary>重看遗嘱与育苗簿留底</summary>
+          <EstateOldAccounts :game="game" />
+        </details>
         <SideClosure v-if="active==='closure' && closure" :closure="closure" :receipt="closureReceipt" />
         <div class="foundation-options">
           <article
@@ -1062,5 +1100,11 @@ function act(action: JourneyAction) {
   .breathing-duel :deep(.combat-player) { left: 52%; bottom: 38%; height: 34%; }
   .breathing-duel :deep(.combat-enemy) { right: -3%; bottom: 21%; }
   .side-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
+}
+</style>
+
+<style>
+@media (min-width: 601px) {
+  body:has(.foundation-panel .frontier-inscription) .receipt-dock { left: 20px; right: auto; bottom: 70px; width: min(340px, 40vw); }
 }
 </style>

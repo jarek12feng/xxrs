@@ -197,7 +197,7 @@ export function advancePlot(s: State, a: JourneyAction) {
     case "supply":
       s.herbs -= 2;
       q.heroine.supplied = true;
-      q.last = "你将灵草 2 与补给逐包送入，内侧回了两次灯讯。归绳一轻，补给已被接走。程砚接过外旗，示意你坐下调息。";
+      q.last = "你取出两株灵草，用布角把细根裹好，扣在绳头。绳子绷紧又松开，内侧回了两次灯讯。程砚收回绳头，上面的扣结已经解了。灵草 −2。";
       return;
     case "mentor":
       q.rescue = 3;

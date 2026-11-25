@@ -1,6 +1,7 @@
 import { realmPrice } from "../economy/realm";
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
+import { frontierChoices } from "./frontier-anchor";
 import { routeCompanionPresent } from "./presence";
 import { snowHerbSaving } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
@@ -12,7 +13,7 @@ import { resourceRoutes, type ResourceRoute, hasSteady } from './growth-state';
 export const routeInfo = {
   estate: {name:'药庄养元',material:'养元药心',foe:'salamander',intro:'岑霁正在核对药性：成熟药心仍在药床深处，护圃阵旁盘踞着药泽玄鳞螈。',careful:'保全根床 · 灵草 3；后续药量保留',swift:'取成熟药心 · 不额外耗材；当季订单减量'},
   snow: {name:'雪线淬元',material:'寒髓晶',foe:'deer',intro:'霜角鹿守着采髓点。备好护寒物资，辨清蹄声与霜纹，逼退它后取晶。',careful:'绕行缓坡 · 多一月；交锋承伤 −2',swift:'抢过风口 · 节省一月；交锋承伤 +2'},
-  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'裴铸指向外缘阵枢：归元阵髓仍被石偶守住，灵器或通达主修可作行前准备。',careful:'修复回流支点 · 灵石 80；本路线外缘每次入场免补给',swift:'开单向裂隙 · 不额外耗材；外缘每次入场照常补给'},
+  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'你将阵具平放在石槽边。回流抬起一角，又被你按了回去。外缘的石偶循声转过头，身后的阵髓露出了半截。',careful:'修复回流支点 · 灵石 80；本路线外缘每次入场免补给',swift:'开单向裂隙 · 不额外耗材；外缘每次入场照常补给'},
 } as const;
 export type GrowthAction = Extract<JourneyAction, {kind:'routePrepare'|'routeChoose'|'routeProcess'|'routeRevisit'|'steadyStudy'|'rankGift'}>;
 /** Auxiliary herbs to hand-process one main material; snow packing may reduce it. */
@@ -99,7 +100,12 @@ export function applyGrowth(s: State,a: GrowthAction) {
   } else {
     const p=g.routes[a.route],info=routeInfo[a.route];
     if(a.kind==='routePrepare'){p.prepared=true;q.last=`${info.name}整备完成。${a.route==='snow' && a.method==='supplies' && snowHerbSaving(s)?'你沿用药谷护药时学会的分配手法，护寒辅草由2减为1，护脉丹仍需一瓶。':''}${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;}
-    if(a.kind==='routeChoose'){p.choice=a.choice;q.last=`你选择${combatText(a.choice==='careful'?info.careful:info.swift,activeCombatScale(s))}。此番安排已定，败退后仍可循此路再来。`;}
+    if (a.kind === "routeChoose") {
+      p.choice = a.choice;
+      q.last = a.route === "frontier"
+        ? frontierChoices[a.choice]
+        : `你选择${combatText(info[a.choice], activeCombatScale(s))}。此番安排已定，败退后仍可循此路再来。`;
+    }
     if(a.kind==='routeProcess'){
       const alreadyRefined = g.refined;
       p.processed = true;
@@ -110,7 +116,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
       } else if (alreadyRefined) {
         q.last = a.route === 'snow'
           ? '寒髓晶的寒性已经化开。先前凝练的灵元依然稳定。药队将这次采髓的绳路记下，盼你再来时领他们过山。'
-          : '裴铸收好了阵髓的断面，把阵枢接法留进工单。先前凝练的灵元依然稳定，回头还可找陶泊交接勘路报酬。';
+          : '你把阵髓处理前拓下的断纹折好，夹进行路簿。先前凝练的灵元依然稳定，回头还可找陶泊交接勘路报酬。';
       } else if (a.route === "estate") {
         q.last = combatText("药心的热意沿经脉散开，灵元凝练已成。岑霁诊过脉才松手。赴照玄之约可检验这股灵元能否承住逆流，完成后可修至 400 入后期。此后在古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
       } else q.last=combatText(`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?`你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}；这门手法已用在自己的修行上。`:''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`, activeCombatScale(s));}
@@ -119,7 +125,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
     if(a.kind==='routeRevisit'){
       p.revisited=true;
       const reward=cost.settlement.reward.stones!;
-      q.last=a.route==='estate'?`岑霁收下两份灵草补齐药性记录。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，许芦先留下救急的份额。'}本次药材报酬灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`裴铸看过阵髓的断面，将${p.choice==='careful'?'修复支点的接法':'单向裂隙的危险'}记在工单上。陶泊付你勘路报酬灵石 +${reward}。`;
+      q.last=a.route==='estate'?`岑霁收下两份灵草补齐药性记录。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，许芦先留下救急的份额。'}本次药材报酬灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`你将阵髓断面的拓印压平。${p.choice==='careful'?'渡工在两个支点旁各画一笔，去路与回路连上了。':'渡工圈起单向裂隙，在回程的一头划了道横杠。'}陶泊收下工单，付你勘路报酬灵石 +${reward}。`;
     }
   }
   if(routeCompanionPresent(s) && 'route' in a && ['routePrepare','routeChoose'].includes(a.kind))

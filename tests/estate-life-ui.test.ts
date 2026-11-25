@@ -118,7 +118,7 @@ it("寒髓所得默认可见、细则折叠，现场处理通过父组件命令�
     }
   })});
   app.mount(document.body.appendChild(document.createElement("div")));
-  await click("雪线");
+  await click("雪线采髓处");
   expect(document.querySelector(".snow-reward")?.textContent).toContain("尚待处理");
   expect((document.querySelector(".snow-supply") as HTMLDetailsElement).open).toBe(false);
   const before=structuredClone(game.value);
@@ -129,7 +129,7 @@ it("寒髓所得默认可见、细则折叠，现场处理通过父组件命令�
   expect(validState(game.value)).toBe(true);
   game.value=migrateSave(JSON.parse(JSON.stringify(game.value)));
   await nextTick();
-  await click("雪线");
+  await click("雪线采髓处");
   expect(document.querySelector(".snow-reward")?.textContent).toContain("寒髓已入灵元");
   expect(document.querySelector(".snow-reward button")).toBeNull();
 });

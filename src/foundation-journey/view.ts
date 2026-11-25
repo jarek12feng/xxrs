@@ -198,7 +198,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     if (step === 3 && !q.aftermath[side])
       add(aftermathScene(s, side)!.label, { kind: "revisit", side });
     if (step === 0 || (side === "inn" && step === 1))
-      add(side === "inn" ? "循泥脚印跟随阿团" : "了解现场与旧记录", {
+      add(side === "inn" ? "循泥脚印跟随阿团" : side === "snow" ? "展开两道旧令，核对原诊页" : "请两人同看匣中遗嘱", {
         kind: "sideInvestigate",
         side,
       });
@@ -210,11 +210,11 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
   if (q.location === "frontier") {
     if (q.rescue === 0)
       add(
-        maleMainline(s)
+        maleMainline(s) && q.heroine.expedition
           ? "核实苏婉宁所在队伍的失联消息"
           : q.bond === "covenant" && q.reunion
           ? "继续约好的探路 · 核实道侣所在队伍失联消息"
-          : "核实探索队事故，寻找稳脉机缘",
+          : "问陶泊近日可有探路船回来",
         { kind: "report" },
       );
     if (q.rescue === 1) add("辨认信号，确认内部避险处", { kind: "signal" });
@@ -247,11 +247,19 @@ function frontierSpeech(s: State) {
     if (!maleMainline(s)) return "照川刚找我借了纸笔，说是怕忘了阵盘最后那一扣。茶给你们留着，去歇歇手。";
     return "人都安顿好了。归绳我来收，你去忙自己的事。";
   }
-  if (q.rescue >= 2) return "看，内侧还在回灯号。绳不能松，咱们先商量怎么把人接出来。";
-  if (q.rescue === 1) return "你的灯举得高，山里头看得见。且听听，这次回的是几声？";
+  if (q.rescue === 3) return "我在这里看外旗。等里面那盏灯亮两次，你就顺着归绳过去。";
+  if (q.rescue === 2) {
+    if (q.heroine.supplied) return "绳头轻了，药包到他们手里了。把手摊开，别叫这股逆流一直顶着腕子。";
+    if (q.won.includes("frontier")) return "你先前清出的那段路还能走。药包扎牢些，里头只腾得出一只手接。";
+    return "里头有人回灯。你听，脚步却在绳的这一头，是石偶。得先让它停下来。";
+  }
+  if (q.rescue === 1) return "刚才那声是山壁送回来的。等一等。你听，石头后头回的是几声？";
   if (q.heroine.expedition || !journeyActionError(s, {kind: "report"}))
     return "昨晚还能瞧见那队人的灯。今早我绕了两趟，船底都快刮穿了，还是没见人。你也来寻他们？";
-  return "想去试归流阵？沿石阶上去就是。风口急，先站稳，再运气。";
+  if (q.growth.routes.frontier.revisited) return q.growth.routes.frontier.choice === "careful"
+    ? "照你留下的工单，来去都有地方搭手。山货也敢往回背了。"
+    : "进山那道口我认得。回程我叫他们走旧阶，你画的那根横杠，谁也别抹。";
+  return "见着岸边那片叶子了么？别处的叶子顺水走，偏那一片往上翻。头回来的人，多半在那儿湿了鞋。";
 }
 
 export function journeyPresentation(s: State, relationship = false) {
@@ -330,7 +338,9 @@ export function journeyPresentation(s: State, relationship = false) {
                 ? "外缘石偶已经停下，石室里的人却还等着补给。程砚把归绳递给你，示意你把药包系在绳头。"
                 : "第一批补给已沿归绳送入石室，内侧灯号仍在回应。程砚守着外侧阵旗，请你先稳住经脉，再商议接应。"
             : "内侧灯号未断，众人暂在石室避险，补给却快用尽。程砚守着外侧阵旗，等你商议接应。"
-          : "";
+          : q.rescue === 1
+            ? "陶泊将断裂的行牌搁在船沿。你举起问讯灯，对岸闪了一下，山壁间传回几个相叠的响声。"
+            : "";
   }
   if (!relationship && ["estate", "snow", "inn"].includes(q.location)) {
     const side = q.location as Side;
@@ -387,7 +397,7 @@ export function journeyPresentation(s: State, relationship = false) {
         : routeInfo.estate.intro+"岑霁将药性逐条记在册上：“取哪一床药心，你随我看看。这季若把成熟的都取尽，就少一批送出去的药。”";
   }
   return {
-    image: q.duel?.id === "salamander" ? "/art/foundation-growth/estate-marsh.webp" : `/art/foundation-journey/${image}.webp`,
+    image: q.duel?.id === "estate" ? "/art/foundation-journey/estate-nursery-sluice-v1.webp" : q.duel?.id === "salamander" ? "/art/foundation-growth/estate-marsh.webp" : `/art/foundation-journey/${image}.webp`,
     speaker,
     speech: !speaker ? undefined : speaker === '青嶂勘路人'
       ? s.adventure.road.surveyed

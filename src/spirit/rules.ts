@@ -82,7 +82,7 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
   switch (a.kind) {
     case "enter":
       p.trial = { source: a.source, turn: 0, stability: Math.min(12, 8 + spiritReadiness(s).breakthroughBonus), energy: Math.min(12, 6 + Math.floor(spiritReadiness(s).effectiveSense / 12)), progress: 0 };
-      record(a.source === "well" ? "沉井内室的石偶已倒，壁上却仍传出三道脚步声。旧主人留下的分念诀封在回声阵中：四轮内辨开六重纹路，守住心神便能取出；可随时收念撤回。苏婉宁在井口留下归绳，取法由你自己应对。" : "归潮拓本上的断线与古渡潮隙相合。一缕澄神玉髓伏在乱流之后：四轮内穿过六重纹路，护住心神才能取出；收念撤回不会丢失已有法门。");
+      record(a.source === "well" ? "你把归绳绕在腕上，手掌贴住井壁。石偶早已停下，掌心深处却还有三声轻响。" : "归潮拓本上的断线与古渡潮隙相合。一缕澄神玉髓伏在乱流之后：四轮内穿过六重纹路，护住心神才能取出；收念撤回不会丢失已有法门。");
       break;
     case "move": {
       const t = p.trial!, v = spiritTrialPreview(s, a.move)!;
@@ -102,7 +102,16 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
       break;
     }
     case "withdraw": p.trial = null; record("你收拢神念，循已探明的退路离开。未添创伤；已用的准备年月与药材不返还，之后仍可重试。"); break;
-    case "study": p.manual = "learned"; s.sense = Math.min(senseLimit(s.realm, p), s.sense + 3); record("三月间，你将分念诀的残缺行文补成自己的行功次序。神识上限永久+6、神识+3、护神抗性+1。沉井主法的逆流如今有了落脚处；此法随你继续修行，不占主修或辅修槽。"); break;
+    case "study": {
+      const previousSense = s.sense;
+      const previousLimit = senseLimit(s.realm, p);
+      const previousResistance = spiritReadiness(s).resistance;
+      p.manual = "learned";
+      const limit = senseLimit(s.realm, p);
+      s.sense = Math.min(limit, previousSense + 3);
+      record(`三月后，你合起残篇，一念听水，一念守息。水声停了，腕间的灵流仍走得稳。神识${previousSense}→${s.sense}，永久上限${previousLimit}→${limit}，护神抗性${previousResistance}→${spiritReadiness(s).resistance}。`);
+      break;
+    }
     case "refine": {
       const previousSense = s.sense;
       const previousLimit = senseLimit(s.realm, p);

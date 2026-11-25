@@ -18,7 +18,11 @@ it('沉井现场热点取法、研修与重新装载中的阵势均可操作',as
  // Re-mount with the saved state, without restoring UI selection.
  app.unmount();document.body.innerHTML='';mount();await nextTick();
  expect(document.body.textContent).toContain('第1 / 4轮');
- for(const label of ['辨读回声','收念守神','深入取纹','辨读回声'])await click(label);
+ await click('辨读回声');
+ expect(document.querySelectorAll('.echo-water .clear').length).toBe(game.value.spirit.trial!.progress);
+ app.unmount();document.body.innerHTML='';mount();await nextTick();
+ expect(document.querySelectorAll('.echo-water .clear')).toHaveLength(2);
+ for(const label of ['收念守神','深入取纹','辨读回声'])await click(label);
  expect(game.value.spirit.manual).toBe('found');
  await click('调息石台');await click('研修分念诀');expect(game.value.spirit.manual).toBe('learned');expect(document.body.textContent).toContain('永久上限+6');
  await click('返回现场');expect(document.body.textContent).toContain('沉井');
