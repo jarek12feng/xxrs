@@ -13,9 +13,9 @@ const cues: Record<BattleId, Record<Move, string>> = {
   deer: {guard:"霜角发亮，鹿蹄向你压来。",discern:"蹄声停了一息，雪纹指向另一侧。",strike:"冲势已尽，采髓点露出空隙。"},
   steady: {guard:"逆流压向经脉，呼吸渐急。",discern:"两股灵流交错，去向藏在明暗之间。",strike:"滞涩松动，经脉间露出空隙。"},
   culmination: {
-    guard: "三股乱流压向经脉，护阵旗已收起。",
-    discern: "经脉渐稳，交错的灵光各有去向。",
-    strike: "灵流贯通，阵心已向你敞开。",
+    guard: "三股风贴阶而下，枯叶压在脚边。腕脉跟着一沉。",
+    discern: "两股风在石阶上交叉。脚边的叶子翻了面，石缝里的草尖却还指向下坡。",
+    strike: "逆风并入正流，枯叶在风口停了一瞬。你蓄住的那口气正好送出去。",
   },
   well: {
     guard: "石偶双臂合拢，石梁般的重击正面压来。",

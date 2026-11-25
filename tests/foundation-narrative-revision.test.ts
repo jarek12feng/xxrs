@@ -230,6 +230,15 @@ describe("broken stele and ordinary foundation scenes", () => {
     expect(ending).toContain("凝丹主药");
     expect(ending).toContain("不要求两边都做");
   });
+  it.each([
+    ["mentor", "程砚卷起护阵旗"], ["medicine", "岑霁教过你"], ["practice", "你在古道练了三个月"], ["none", "解开腕上的绑带"],
+  ] as const)("归山按存档回想稳脉经过 %s", (method, detail) => {
+    const s = ready();
+    s.foundationJourney.growth.steady = method;
+    const account = chapterEnding(s)[1]!;
+    expect(account).toContain(detail);
+    expect(account.includes("程砚")).toBe(method === "mentor");
+  });
   function dispute(choice: "insist" | "seize") {
     let s = act(entered(), choice);
     s.foundationJourney.won.push("pactRival");

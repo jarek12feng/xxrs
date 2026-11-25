@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { actorAppearance, heroArt, type Pose } from "../presentation/art";
 import { opponentFlip } from "../scene2d/combat/facing";
+import WalkingActor from "../scene2d/WalkingActor.vue";
+import { useSceneApproach } from "../scene2d/use-scene-approach";
+import { pactCompany } from "./pact-company";
 import TravelMap from "../wayfaring/TravelMap.vue";
 import { pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -67,25 +70,60 @@ watch(() => props.game.secretPact, (now, before) => {
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm),
   exchange.frame.value?.pose ?? (props.game.secretPact.hazard ? "guard" : "idle"), 1));
 const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixes/duty-envoy.webp" : "/art/secret-pact/he-chong-combat.webp");
+const company = computed(() => pactCompany(props.game.secretPact));
+const outerGate = computed(() => inside.value && !["division", "escape", "stabilize"].includes(props.game.secretPact.trial) && props.game.secretPact.stage !== "betrayed");
+const division = computed(() => inside.value && props.game.secretPact.trial === "division" && props.game.secretPact.stage === "inside");
+const onCompany = computed(() => company.value.some(person => person.id === active.value));
+const fieldElement = ref<HTMLElement>();
+const walkReady = ref(false);
+const approach = useSceneApproach({animated:() => walkReady.value && props.game.social.gender === "male", initial:{x:16,y:88}});
+const {position, moving, frame, facing} = approach;
+const termsLabel = computed(() => {
+  const pact = props.game.secretPact;
+  if (atInn.value) return "院中旧约";
+  if (!inside.value) return company.value.length ? "石门拓图" : "照玄来信";
+  if (pact.trial === "complete") return "石阶上的旧约";
+  return pact.stage === "promised" ? "石门拓图" : "封简石台";
+});
 const hotspots = computed(() => [
-  { id: "terms", label: atInn.value ? "院中旧约" : inside.value ? "封简石台" : "照玄来信", x: 47, y: 50 },
+  ...company.value,
+  { id: "terms", label: termsLabel.value, x: 49, y: inside.value ? 63 : 49 },
   { id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 },
   { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", x: 78, y: 62 },
 ]);
 const actionObject = (action: string) =>
-  ["leave", "decline"].includes(action)
+  action === "leave"
     ? "leave"
     : ["enterAnchor", "enterLight"].includes(action) || (atInn.value && action === "preparePursuit")
       ? "preparation"
       : "terms";
-const shownActions = computed(() =>
-  view.value.actions.filter(
-    (option) => actionObject(option.action) === active.value,
-  ),
-);
+const discussion = computed(() => {
+  if (active.value === "ye-zhao" && props.game.secretPact.stage === "promised") return "preparation";
+  return onCompany.value ? "terms" : active.value;
+});
+function selectObject(id: string) {
+  if (props.game.secretPact.hazard || props.busy) return;
+  if (!company.value.length) { active.value = id; return; }
+  const point = hotspots.value.find(spot => spot.id === id);
+  if (!point) return;
+  active.value = "";
+  approach.walkTo({x:point.x < 50 ? point.x - 10 : point.x + 10, y:87}, async () => {
+    active.value = id;
+    await nextTick();
+    if (active.value === id && window.matchMedia?.("(max-width: 700px)").matches)
+      fieldElement.value?.querySelector(".npc-speech, .narrative-inspector")?.scrollIntoView?.({block:"center"});
+  }, point.x);
+}
+function closeObject() { approach.cancel(); active.value = ""; }
+watch(() => props.game.secretPact.site, () => approach.reset({x:16,y:88}));
+watch(() => props.game.secretPact.stage, () => approach.cancel());
+const shownActions = computed(() => view.value.actions.filter(option =>
+  actionObject(option.action) === discussion.value ||
+  (discussion.value === "terms" && (division.value || props.game.secretPact.stage === "betrayed") && option.action === "leave")
+));
 </script>
 <template>
-  <section v-if="view.visible" class="secret-pact" aria-label="照玄之约">
+  <section v-if="view.visible" ref="fieldElement" class="secret-pact" aria-label="照玄之约">
     <TravelMap
       v-if="mapDestination"
       :game="game"
@@ -96,16 +134,17 @@ const shownActions = computed(() =>
     />
     <NarrativeStage
       v-else
+      compact-inspector
       :image="
         game.secretPact.site === 'brokenStele'
           ? '/art/world-story/foundation/broken-stele-inn.webp'
           : inside
-            ? '/art/secret-pact/zhaoxuan-chamber.webp'
+            ? (outerGate ? '/art/secret-pact/zhaoxuan-outer-gate-v1.webp' : '/art/secret-pact/zhaoxuan-chamber.webp')
             : '/art/foundation-journey/' +
               destinations[game.foundationJourney.location].image +
               '.webp'
       "
-      :class="{crossing: current, 'yard-hit': exchange.frame.value?.pushed}"
+      :class="{'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed}"
       :activity-title="current ? '照玄阵门' : undefined"
       :title="
         game.secretPact.site === 'brokenStele'
@@ -118,13 +157,16 @@ const shownActions = computed(() =>
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
-      :hotspots="atInn && game.secretPact.hazard ? [] : hotspots"
+      :hotspots="game.secretPact.hazard ? [] : hotspots"
       :active="active"
       :battle="!!game.secretPact.hazard"
-      @select="active = $event"
-      @close="active = ''"
+      @select="selectObject"
+      @close="closeObject"
     >
-      <template v-if="atInn" #world>
+      <template v-if="company.length" #world>
+        <WalkingActor class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" pose="idle" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+      </template>
+      <template v-else-if="atInn" #world>
         <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
         <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
       </template>
@@ -143,30 +185,17 @@ const shownActions = computed(() =>
         }}</span>
         <small v-if="flowResult && !active" class="scene-recent" role="status">{{ flowResult }}</small></template
       >
-      <template v-if="active === 'terms'">
-        <div class="companions" v-if="game.secretPact.stage !== 'resolved' && !current">
-          <figure>
-            <img
-              src="/art/secret-pact/he-chong-dialogue.webp"
-              alt="贺崇，寻补脉法的剑修"
-              loading="lazy"
-            />
-            <figcaption>贺崇 · 寻法补旧伤</figcaption>
-          </figure>
-          <figure>
-            <img
-              class="ye-zhao-portrait"
-              src="/art/secret-pact/ye-zhao-dialogue.webp"
-              alt="叶照，重契约与退路的阵修"
-              loading="lazy"
-            />
-            <figcaption>叶照 · 勘阵留归路</figcaption>
-          </figure>
+      <template v-if="discussion === 'terms'">
+        <div v-if="division" class="inscription">
+          <small>玉简底款</small>
+          <strong>一人受诀，简随脉解。</strong>
+          <p>筑基交锋中，{{ view.manualEffect }}</p>
         </div>
-        <p v-if="termsDetail">{{ termsDetail }}</p>
-        <p v-if="receipt && (!current || game.secretPact.hazard?.turn)" role="status">
-          {{ receipt }}
-        </p>
+        <p v-else-if="termsDetail">{{ termsDetail }}</p>
+        <details v-if="division && receipt" class="division-receipt">
+          <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
+        </details>
+        <p v-else-if="receipt && (!current || game.secretPact.hazard?.turn)" role="status">{{ receipt }}</p>
         <p v-if="game.secretPact.manual">
           <img
             class="jade"
@@ -179,10 +208,10 @@ const shownActions = computed(() =>
       </template>
       <p v-if="atInn && active === 'preparation'">{{ game.secretPact.settled ? '旧约已了，院中不再比剑。' : game.secretPact.pursuitPrepared ? '应战药包已备，失招时少受10点冲击。' : '院中比剑，可先花两株灵草备药，失招承伤由45降到35。' }}</p>
       <template
-        v-else-if="active === 'preparation' || (active === 'terms' && view.fight)"
+        v-else-if="discussion === 'preparation' || (discussion === 'terms' && view.fight)"
       >
-        <section class="pact-readiness">
-          <h3>争宝与退路</h3>
+        <details class="pact-readiness">
+          <summary>查看对手与退路</summary>
           <p>
             贺崇 · 筑基中期：气势 {{ view.rival.hp }}，攻势
             {{ view.rival.attack }}。你：气势 {{ view.power.hp }}，攻势
@@ -195,7 +224,7 @@ const shownActions = computed(() =>
           <ul>
             <li v-for="hint in view.preparation" :key="hint">{{ hint }}</li>
           </ul>
-        </section>
+        </details>
       </template>
       <template v-if="active === 'leave'">
         <p>{{ view.next }}</p>
@@ -225,7 +254,7 @@ const shownActions = computed(() =>
         </button>
       </template>
       <div class="pact-actions">
-        <template v-if="packingCount && active === 'terms'">
+        <template v-if="packingCount && discussion === 'terms'">
           <p>囊中放不下这笔灵石。叶照守着玉简，等你腾出位置再分。</p>
           <button v-if="!buyMaterialError(game, 1, packingCount)" :disabled="busy"
             @click="emit('act', { type: 'buyMaterials', tier: 1, count: packingCount })">
@@ -245,7 +274,7 @@ const shownActions = computed(() =>
           ><small v-if="option.error">{{ option.action === 'yield' && packingCount ? '须先腾出灵石的位置，再收补偿。' : option.error }}</small>
         </button>
         <button
-          v-if="view.fight && active === 'terms'"
+          v-if="view.fight && discussion === 'terms'"
           :disabled="busy || !!fightError"
           @click="
             emit('act', {
@@ -274,49 +303,23 @@ const shownActions = computed(() =>
 .yard-hit .yard-opponent { translate:10% 0; }
 @media (prefers-reduced-motion:reduce) { .yard-opponent { transition:none; } }
 
-.chamber {
-  width: 100%;
-  max-height: 260px;
-  object-fit: contain;
-  background: #17292b;
-  border-radius: 6px;
-  margin-top: 12px;
-}
-.companions {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
-}
-.companions figure {
-  margin: 8px 0;
-  text-align: center;
-  flex: 0 1 160px;
-}
-.companions img {
-  height: 130px;
-  width: 100%;
-  object-fit: contain;
-}
-.companions figcaption {
-  font-size: 13px;
-}
+.inscription {padding:9px 14px;border-left:3px solid #9eaa83;background:#2e4438;color:#ede7d3;}
+.inscription small {color:#c0c7aa;}
+.inscription strong {font-family:serif;letter-spacing:.11em;}
+.inscription p {margin:3px 0;font-size:.88em;}
+.pact-traveler {z-index:1;width:175px;height:270px;}
+.secret-pact :deep(.hotspot-actor[alt="叶照"]) {transform:translate(-50%,-100%) scaleX(-1);}
+.pact-conversation :deep(.inspector-goal), .pact-conversation :deep(.inspector-status) {display:none;}
+.pact-conversation :deep(.inspector-actions) {display:flex;flex-direction:column;}
+.pact-conversation :is(.pact-readiness,.division-receipt) {order:2;}
+.pact-readiness summary {cursor:pointer;padding:7px 0;color:inherit;}
 .jade {
   width: 48px;
   height: 48px;
   object-fit: contain;
   vertical-align: middle;
 }
-@media (max-width: 480px) {
-  .companions img {
-    height: 96px;
-  }
-  .chamber {
-    max-height: 200px;
-  }
-}
-
-.ye-zhao-portrait { transform: scaleX(-1); }
-
+@media(max-width:900px){.pact-traveler{width:140px;height:200px;}}
 .secret-pact {
   height: 100%;
   min-height: 0;

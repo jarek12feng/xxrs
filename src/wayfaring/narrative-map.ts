@@ -91,7 +91,7 @@ export function narrativeMapNodes(s: State): RouteNode[] {
         to === "pact"
           ? {
               name: "照玄遗府",
-              image: "/art/secret-pact/zhaoxuan-chamber.webp",
+              image: "/art/secret-pact/zhaoxuan-outer-gate-v1.webp",
             }
           : to === "stele"
             ? {

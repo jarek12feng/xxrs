@@ -92,8 +92,8 @@ export function applyGrowth(s: State,a: GrowthAction) {
   if (cost.error || settleResources(s, cost.settlement.cost, cost.settlement.reward).error) return false;
   if(a.kind==='rankGift') {
     g.rankGift=true;
-    if(a.reward==='medicine'){q.last='记名执事交给你两瓶护脉丹，可留作历练整备。';}
-    else {q.last='你领下灵石 160、灵草 4，准备下一程。';}
+    if(a.reward==='medicine'){q.last='记名执事把两瓶护脉丹装进药囊，再在前八补给签上盖了领讫印。';}
+    else {q.last='记名执事数过灵石 160，又把灵草 4 扎成一束交给你，在前八补给签上盖了领讫印。';}
   } else if(a.kind==='steadyStudy') {
     g.steadyStudy=a.method;
     q.last=a.method==='medicine'?'岑霁让你按药性缓急运气：“先稳住，再辨逆流。”疗程已备，亲自完成调息考验才能学会稳脉。':'你照着古道阵纹练了三月，将乱流引向空处。行功之法已记下，还需独自调息一试。';

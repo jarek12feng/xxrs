@@ -71,7 +71,7 @@ it("yield gives compensation and follow-up, never the exclusive method", async (
     await click("护住阵脚");
     await click("辨明回流");
     await click("切开阵隙");
-    await click("封简石台");
+    await click("石阶上的旧约");
     await click("收取贺崇");
     expect(state.value.growth.medicines.healing).toBe(before + 2);
     expect(

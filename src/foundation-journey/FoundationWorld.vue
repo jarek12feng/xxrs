@@ -9,6 +9,8 @@ import {useActorPlayback} from "../presentation/actor-action/use-actor-playback"
 import {foundationSpeakerFoot} from "../scene2d/actor-anchors";
 import { computed, ref, watch } from 'vue';
 import type { State } from '../world';
+import LongwindCurrents from "./LongwindCurrents.vue";
+import { expectedMove } from "./tactics";
 import { challenges, formationOpponent } from './content';
 import WalkingActor from '../scene2d/WalkingActor.vue';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
@@ -73,7 +75,8 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-if="game.secretPact.site === 'away' && site.snow" class="snow-guide site-result" role="img" aria-label="已经试通的西门绳槽留引"><i></i><i></i><i></i><span></span></div>
     <div v-if="game.secretPact.site === 'away' && site.well && !atFerrySide" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>
     <div v-if="game.secretPact.site === 'away' && site.circulation" class="settled-circulation site-result" role="img" aria-label="归于平稳的古道周天灵流"><i></i><i></i><i></i></div>
-    <div v-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
+    <LongwindCurrents v-if="game.foundationJourney.duel?.id === 'culmination' && game.foundationJourney.duel.ruleset === 2" :current="expectedMove(game)" />
+    <div v-else-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
     <img v-if="pulseContact" class="estate-pulse-contact" src="/art/foundation-growth/cen-ji-pulse.webp" alt="岑霁以两指搭在你的腕脉上" />
     <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />

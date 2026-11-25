@@ -11,10 +11,12 @@ export function foundationApproachPoint(location:Destination,object:string):Poin
  if(object==='snow-wenheng')return {x:58,y:89};
  if(location==='frontier' && object==='frontier-anchor')return {x:33,y:86};
  if(object==='estate-channel')return {x:49,y:85};
+ if(object==='rank-gift')return {x:37,y:87};
  if(object==='inn-cross')return {x:18,y:85};
  if(object==='inn-trace')return {x:53,y:87};
  if(object==='ferry-kin')return {x:38,y:86};
  if(object==='ferry-records')return {x:77,y:88};
+ if(object==='camp-witness')return {x:57,y:87};
  if(object==='old-friends')return {x:38,y:88};
  if(object==='closure')return {x:36,y:88};
  if(object==='prepare')return {x:24,y:88};

@@ -6,6 +6,7 @@ import { dispatch } from "../src/core";
 import { journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
 import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
 import { foundationSiteCheckpoint } from '../tools/foundation-sites-checkpoint';
+import { rescueCampWitness } from '../src/foundation-journey/rescue-camp';
 import FoundationWorld from '../src/foundation-journey/FoundationWorld.vue';
 import { foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition } from '../src/foundation-journey/scene-performance';
 afterEach(()=>vi.useRealTimers());
@@ -165,4 +166,29 @@ it("旧女性角色接回尹照川，在普通小队结局不放置道侣", asyn
   v.state.value=party;await nextTick();
   expect(v.host.querySelector('.foundation-companion')).toBeNull();
  } finally {v.close();}
+});
+
+it('the frontier camp only presents the traveler brought out of the inner formation', () => {
+  const state = initial();
+  const journey = state.foundationJourney;
+  journey.location = 'frontier';
+  journey.target = 'companion';
+  journey.whereabouts = 'shelter';
+  journey.rescue = 3;
+  expect(rescueCampWitness(state)).toBeUndefined();
+  journey.rescue = 4;
+  expect(rescueCampWitness(state)).toBeUndefined();
+  journey.whereabouts = 'rescued';
+  expect(rescueCampWitness(state)?.name).toBe('苏婉宁');
+  state.social.gender = 'female';
+  expect(rescueCampWitness(state)?.name).toBe('尹照川');
+  journey.target = 'party';
+  journey.whereabouts = 'home';
+  expect(rescueCampWitness(state)?.name).toBe('闻岑');
+  expect(foundationCompanionPresent(state, 'journey')).toBe(false);
+  journey.target = 'none';
+  expect(rescueCampWitness(state)).toBeUndefined();
+  journey.target = 'party';
+  journey.location = 'home';
+  expect(rescueCampWitness(state)).toBeUndefined();
 });

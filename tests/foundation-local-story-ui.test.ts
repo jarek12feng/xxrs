@@ -55,3 +55,35 @@ it('keeps Tao Bo and his answer separate from Cheng Yan at the rescue landing', 
     expect(panel.querySelector('button')).toBeNull();
   } finally { app.unmount(); }
 });
+
+it.each(["medicine", "supplies"] as const)("筑基试剑榜的补给签按原报价结算 %s，领讫后收起选项", async reward => {
+  const { journeyPlayer } = await import("../tools/foundation-journey-checkpoint");
+  const { migrateSave } = await import("../src/core");
+  const { default: backup } = await import("../docs/frontier-review-20261119/normal-save-month969.json");
+  const player = journeyPlayer(migrateSave(backup));
+  player.fight("rank1"); player.fight("rank2"); player.fight("rank3");
+  const s = player.state;
+  const state = shallowRef(s);
+  const host = document.createElement("div");
+  const app = createApp({render: () => h(FoundationPanel, {
+    game: state.value, busy: false, mode: "board",
+    onAct: (intent: Intent) => { state.value = dispatch(state.value, {...intent,id:"rank-slip"}); },
+  })});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="rank-gift"]')!.click();
+    await nextTick();
+    const choices = host.querySelectorAll<HTMLButtonElement>(".rank-register button");
+    expect([...choices].map(button => button.textContent)).toEqual(["护脉丹 2 瓶","灵石 160、灵草 4"]);
+    choices[reward === "medicine" ? 0 : 1]!.click();
+    await nextTick();
+    expect(validState(state.value)).toBe(true);
+    expect(state.value.foundationJourney.growth.rankGift).toBe(true);
+    expect(state.value.month).toBe(s.month);
+    expect(state.value.workshop.ward - s.workshop.ward).toBe(reward === "medicine" ? 2 : 0);
+    expect(state.value.herbs - s.herbs).toBe(reward === "supplies" ? 4 : 0);
+    expect(state.value.stones - s.stones).toBe(reward === "supplies" ? 160 : 0);
+    expect(host.querySelector(".rank-register button")).toBeNull();
+    expect(host.querySelector(".slip")?.textContent).toContain("领讫");
+  } finally { app.unmount(); }
+});

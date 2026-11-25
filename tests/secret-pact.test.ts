@@ -378,3 +378,31 @@ it("同一阵门，阵钉承压显出药线；轻装错过绳头后可依回弹�
   expect(lost.secretPact.hazard).toBeNull();
   expect(lost.injury).toBe(before.injury+2);
 });
+
+it("分取与离府回执分开结算，重读仍能认清哪一方先毁约", () => {
+  const division = enter(prepare(ready()), "enterLight");
+  for (const [choice, phrase] of [["yield", "贺崇受法"], ["leave", "玉简还在石台正中"],
+    ["insist", "他先夺简"], ["seize", "你伸手夺简"]] as const) {
+    let route = send(division, choice);
+    if (choice === "insist" || choice === "seize") {
+      expect(pactView(route).relationship).toContain(choice === "seize" ? "失信于叶照" : "贺崇先夺简");
+      route = send(route, "leave");
+    }
+    expect(route.secretPact.trial).toBe("escape");
+    const before = {month:route.month, stones:route.stones};
+    for (const action of ["guardFlow", "readFlow", "breakFlow"] as const) route = send(route, action);
+    expect(route.secretPact.trial).toBe("complete");
+    expect(route.secretPact.last).toContain(phrase);
+    const saved = migrateSave(JSON.parse(JSON.stringify(route)));
+    expect(pactView(saved).next).toContain(phrase);
+    expect({month:saved.month, stones:saved.stones}).toEqual(before);
+    if (choice === "insist") {
+      const settled = send(saved, "settle");
+      expect(settled.secretPact.settled).toBe(true);
+      expect(settled.secretPact.manual).toBe(false);
+      expect(settled.secretPact.last).toContain("玉简留在贺崇手里");
+      expect(settled.secretPact.last).not.toContain("法门保留");
+      expect(settled.stones).toBe(saved.stones);
+    }
+  }
+});

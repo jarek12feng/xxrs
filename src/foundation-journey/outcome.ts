@@ -55,10 +55,13 @@ export function completeChallenge(s: State) {
       q.board.wins.length - 1
     ];
     s.stones += q.board.wins.length * rankPrizeStep;
-    q.last = `听松试剑榜 · 筑基组：${old} → ${rank}。${e.foe}认下这一场，记名执事当面更换榜签。${d.turn} 合获胜，首胜灵石 +${e.prize + q.board.wins.length * rankPrizeStep}、筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;
+    const onBoard = d.id === "rank3" ? "孟照野把最后一枚阵石拾起，给你的榜签让了位置。"
+      : d.id === "rank4" ? "江问荷松开剑诀，等你把这口长息吐尽，才将第三名的榜签递到你手里。"
+      : `${e.foe}认下这一场，记名执事当面更换榜签。`;
+    q.last = `听松试剑榜 · 筑基组：${old} → ${rank}。${onBoard}${d.turn} 合获胜，首胜灵石 +${e.prize + q.board.wins.length * rankPrizeStep}、筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;
     if (q.board.wins.length === 3) {
       s.growth.medicines.healing += 2;
-      q.last += "入围前八：回春散 2 瓶已入储物袋。";
+      q.last += "回春散 2 瓶已入储物袋。记名执事另留了一张前八补给签，凭签可择一份行装。";
     }
     if (q.board.wins.length === 5) {
       s.growth.medicines.clarity += 2;

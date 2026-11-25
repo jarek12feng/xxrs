@@ -54,8 +54,13 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await nextTick();
     expect(host.textContent).toContain("守药禁制已破");
     await click("采下凝露芝心");
+    expect(state.value.goldenCore.gathered).toBeGreaterThan(0);
     await click("自行合药");
-    expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
+    expect(host.querySelector('[aria-label="炉边药签"]')?.textContent).toContain("凝露药圃");
+    expect(host.querySelector('[aria-label="炉边药签"]')?.textContent).toContain("封好的凝丹药瓶");
+    const monthAfterBrewing = state.value.month;
+    await click("带药去静室");
+    expect(state.value.month).toBe(monthAfterBrewing);
     await click("租用凝丹静室");
     await click("备护脉阵");
     host.querySelector<HTMLButtonElement>("[data-hotspot=chamber]")!.click();
@@ -108,4 +113,28 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
   } finally {
     app.unmount();
   }
+});
+
+it("内比药签可重读，混合药源只记来路，空瓶时提示重新备药", async () => {
+  const Record = (await import("../src/golden-core/CondensationPreparation.vue")).default;
+  const {freshGoldenCore} = await import("../src/golden-core/state");
+  const core = shallowRef({...freshGoldenCore(), medicine:1, contestMedicine:true});
+  const place = shallowRef<"furnace" | "chamber">("furnace");
+  const host = document.createElement("div");
+  const app = createApp({render:()=>h(Record,{core:core.value,place:place.value})});
+  app.mount(host);
+  try {
+    expect(host.textContent).toContain("师门内比的印");
+    core.value = {...core.value,gathered:1,medicine:0,pills:1,attempts:1};
+    await nextTick();
+    expect(host.textContent).toContain("也记着从凝露药圃采回的芝心");
+    expect(host.textContent).toContain("封好的凝丹药瓶");
+    core.value = {...core.value, pills:0, attempts:2, site:"repaired"};
+    await nextTick();
+    expect(host.textContent).toContain("先取一份凝露芝心");
+    place.value = "chamber";
+    await nextTick();
+    expect(host.textContent).toContain("上回的丹药已经用尽");
+    expect(host.textContent).toContain("石壁上的灵纹还亮着");
+  } finally { app.unmount(); }
 });

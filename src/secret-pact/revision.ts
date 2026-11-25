@@ -72,12 +72,36 @@ export function arrivePactSite(
   if (pactDestinationError(s, site)) return false;
   s.secretPact.site = site;
   s.secretPact.last =
-    site === "zhaoxuan"
-      ? "你抵达照玄外的石阶。叶照指着退路，等你决定怎样备阵。"
-      : "你走进断碑驿。驿主留出空院，要求先说清旧约，再论争端。";
+    site === "brokenStele"
+      ? "你走进断碑驿。驿主留出空院，将原信平铺在廊下：“先认一认字，再谈你们的事。”"
+      : s.secretPact.trial === "division"
+        ? "你沿已经走通的阵门回到内室。玉简仍在，贺崇的钱袋也没动。叶照把分取簿递回你手里。"
+        : s.secretPact.stage === "promised"
+          ? "你抵达照玄外的石阶。叶照指着退路，等你决定怎样备阵。"
+          : "风口还在两级石阶之间。你踩回原来的落脚处，把行囊扣紧。";
   return true;
 }
 export { flowMistakeDamage } from './values';
+/** The stone-platform record can be reread even after a later letter replaces the last receipt. */
+export function pactDivisionRecord(p: SecretPact): string {
+  switch (p.outcome) {
+    case "yield":
+      return `叶照的分取簿上有两行：贺崇受法，你收下 ${pactCompensation} 枚下品灵石。末尾是贺崇左手写的名字。`;
+    case "exchange":
+      return "分取簿记着当年的议价。你受了照玄护脉法，贺崇收了治伤的补偿。";
+    case "won":
+      return "你已学得照玄护脉法。叶照在旧约末尾补了一句：“议价未毕，贺崇先拔剑。”";
+    case "seized":
+      return "你已学得照玄护脉法。旧约末尾记着你先动了玉简。见证人一栏里，叶照的名字还在。";
+    case "retreated":
+      return p.aggressor === "player" ? "玉简留在贺崇手里。叶照记下了你伸手夺简、又空手退开的经过。"
+        : "玉简留在贺崇手里。叶照记下了他先夺简的经过，旧约上没有你答应赔付的字样。";
+    case "left":
+      return "你退出分取时，玉简还在石台正中。叶照收起你的那份旧约，没给谁记下一笔欠账。";
+    default:
+      return "";
+  }
+}
 export function flowCue(s: State) {
   const p = s.secretPact,
     h = p.hazard;
@@ -90,19 +114,19 @@ export function flowCue(s: State) {
       expected,
       text:
         expected === "guardFlow"
-          ? "对手横剑压来，先护住身前。"
+          ? "剑脊横在你胸前，又向下沉了半寸。你脚后就是门槛。"
           : expected === "readFlow"
-            ? "剑影绕向侧面，辨清实招再应对。"
-            : "来招已尽，趁空隙反击迫他退开。",
+            ? "两道剑影掠过院墙，左边的影子先动，右边的鞋底却碾响了砂石。"
+            : "剑尖扫过门柱，木屑还在落。对方手腕外翻，一时收不回剑。",
     };
   return {
     expected,
     text:
       expected === "guardFlow"
-        ? "逆流正压向归绳，先护住阵脚。"
+        ? "归绳贴地绷直，迎面的风推得你靴跟往后滑。"
         : expected === "readFlow"
-          ? "两道回流相交，须辨出仍与出口相连的细流。"
-          : "阵隙已露，趁回流未合切开出口。",
+          ? "两股风在石阶上打旋。一股卷着石粉往里走，另一股从门缝里带来草腥气。"
+          : "两股风错开了一瞬。门外一线天光落在你脚边，正一点点收窄。",
   };
 }
 export function revisionQuote(s: State, a: PactRevisionAction) {
@@ -226,7 +250,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
           ? "你接住这一招，逼对手退开一步；驿主在旁记下交锋。"
           : "你误判了来剑，护体被切开；仍可收剑退回院门整备。"
         : correct
-          ? "你顺着来势稳住灵元，护着身后的人向出口挪了一段。"
+          ? "你稳住灵元，沿着归绳往外挪了一段。"
           : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。");
     if (h.progress >= 3) {
       p.hazard = null;
@@ -241,12 +265,10 @@ export function applyRevision(s: State, a: PactRevisionAction) {
       } else if (p.trial === "crossing") {
         p.trial = "division";
         p.last = (crossing?.text ?? "") +
-          "叶照接住归绳，贺崇挡住最后一股回流。三人进入内室，石台只有一枚受法即碎的玉简，无法分抄。贺崇按着旧伤：“此法能补我的经脉，我不能轻易让。”";
+          "叶照接住归绳，贺崇挡住最后一股回流。三人进入内室。玉简底下刻着八个字：“一人受诀，简随脉解。”贺崇把右手往袖里藏了藏，用左手解下钱袋：“我的剑还能握几年，全看这一回。我带了二百四十枚灵石。能把这门法让给我么？”";
       } else {
         p.trial = "complete";
-        p.last = p.manual
-          ? "你用自己的灵元接续内外逆流，稳住离府通路。护脉法仍归你，持续运转的实测也已完成。"
-          : "你虽未得到玉简，仍将归绳稳在阵隙中，循着回流走出风口。灵元在持续逆流中运转不散，这番功夫没有白费。";
+        p.last = "你踏上门外石台，绷紧的归绳忽然松了。腕间那一股灵元仍循着方才的路转了一周。照玄逆流历练已成。" + pactDivisionRecord(p);
       }
     } else if (h.hp <= 0 || h.turn >= 6) {
       p.hazard = null;
@@ -260,7 +282,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     p.hazard = null;
     p.last = p.site === "brokenStele"
       ? "你收剑退回院门。驿主收起笔，止争约尚未签定。此番较量用去的一月已过，未添伤势。"
-      : "你沿预留归绳退到安全石台，没有新增伤势；已用月份不退。险阵尚未完成，整备后可重试。";
+      : "你循归绳退到安全石台，没有新增伤势；已用月份不退。险阵尚未完成，整备后可重试。";
     return;
   }
   if (a === "retryFlow" || a === "confront") {

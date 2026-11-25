@@ -64,7 +64,7 @@ const frontier = place(
   "/art/foundation-journey/frontier-valley.webp",
   "mountain",
 );
-const pact = place("/art/secret-pact/zhaoxuan-chamber.webp", "ruins");
+const pact = place("/art/secret-pact/zhaoxuan-outer-gate-v1.webp", "ruins");
 const court = place("/art/conclave/court-empty-v1.webp", "settlement");
 const vault = place("/art/conclave/vault.webp", "ruins");
 const guild = place("/art/auction/golden-hall.webp", "settlement");

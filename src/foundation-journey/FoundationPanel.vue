@@ -2,6 +2,7 @@
 import { useFoundationBattleField } from "./battle-presentation";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
+import { rescueCampWitness } from "./rescue-camp";
 import RescueSignal from "./RescueSignal.vue";
 import { recordedRescueLine } from "./rescue-line";
 import { foundationSetback } from "./setback-feedback";
@@ -14,6 +15,7 @@ import { innScene } from "./inn-scene";
 import { frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
+import BoardGiftSlip from "./BoardGiftSlip.vue";
 import FerryPassageRecord from "./FerryPassageRecord.vue";
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
@@ -85,7 +87,7 @@ import { foundationBoard, journeyOptions, journeyPresentation } from "./view";
 import JourneyResult from "./JourneyResult.vue";
 import ZhouSparring from "./ZhouSparring.vue";
 import { canSparWithZhou, zhouLossRound } from "./zhou-sparring";
-import { chapterEnding } from "./aftermath";
+import { homecoming } from "./aftermath";
 import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "./battle-cues";
@@ -107,7 +109,7 @@ watch(() => props.game.spirit.trial, trial => { if(trial?.source === "well") spi
 const preparation = computed(() =>
   journeyPreparation(props.game, props.mode === "board"),
 );
-const ending = computed(() => chapterEnding(props.game));
+const ending = computed(() => homecoming(props.game));
 const q = computed(() => props.game.foundationJourney);
 const board = computed(() => foundationBoard(props.game));
 const boardReward = computed(
@@ -270,6 +272,7 @@ const storyReceipt = ref('');
 watch(active, () => { storyReceipt.value = ''; });
 watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyReceipt.value = value; });
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
+const campWitness = computed(() => props.mode === "journey" ? rescueCampWitness(props.game) : undefined);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
 const snowPayoffAvailable = computed(() => props.mode === "journey" && q.value.location === "snow" && q.value.won.includes("deer") && props.game.secretPact.site === "away" && !q.value.duel);
 const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
@@ -285,11 +288,14 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
 const hotspots = computed(() => [
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
+  ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "别急着下台。你站回那块青砖，我把刚才的步子再走一次。" : "榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [{ id:"estate-channel", label:q.value.sides.estate.step === 1 ? "育苗渠闸" : "老根下的细渠", x:62,y:61 }] : []),
+  ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
+    speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
@@ -426,7 +432,7 @@ function act(action: JourneyAction) {
         fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
-      :goal="fieldDuel ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
+      :goal="fieldDuel || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
       :hotspots="fieldDuel ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
@@ -435,6 +441,7 @@ function act(action: JourneyAction) {
     >
       <template #world>
         <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
+        <div v-if="mode === 'board' && q.board.wins.length >= 3 && !fieldDuel" class="board-gift-marker" aria-hidden="true"><span>前八补给</span></div>
         <img v-if="innAtGate" class="inn-waypost" src="/art/foundation-journey/tingyu-waypost.webp" alt="" />
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
         <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide" :in-infirmary="inInfirmary" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
@@ -468,7 +475,7 @@ function act(action: JourneyAction) {
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
         </small>
-        <template v-if="mode === 'board' && !q.duel && q.board.last">
+        <template v-if="mode === 'board' && active !== 'rank-gift' && !q.duel && q.board.last">
           <div v-if="lossRound" class="zhou-retry">
             <button :disabled="busy" @click="sparring=true">与周雁回拆第 {{ lossRound }} 合 · 免费试一招</button>
             <button :disabled="busy || !!journeyActionError(game,retryZhou)" @click="act(retryZhou)">再上试剑榜 · 一月 / {{ board.entryCost }} 灵石</button>
@@ -493,6 +500,7 @@ function act(action: JourneyAction) {
         :result="combatFeedback"
       />
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
+      <p v-if="campWitness && active === 'camp-witness'" class="camp-scene">{{ campWitness.scene }}</p>
       <QiPeoplePanel v-if="oldFriends && active==='old-friends' && !q.duel" :game="game" :busy="busy" inline-tools @act="emit('act',$event)" />
       <section v-if="boatmanSelected" aria-label="回船货损">
         <p v-if="game.secretPact.story.askedBoatman" role="status">{{ boatmanNote }}</p>
@@ -595,11 +603,20 @@ function act(action: JourneyAction) {
         class="chapter-ending"
         aria-label="筑基篇尾声"
       >
-        <small>你的道途 · 已完成筑基篇</small>
-        <h2>{{ ending[0] }}</h2>
-        <p v-for="line in ending.slice(1)" :key="line">{{ line }}</p>
+        <h2>{{ ending.title }}</h2>
+        <p>{{ ending.circulation }}</p>
+        <p>{{ ending.inheritance }}</p>
+        <details class="return-recollections">
+          <summary>回想沿途的人和事</summary>
+          <p v-for="line in ending.recollections" :key="line">{{ line }}</p>
+        </details>
+        <details class="return-recollections">
+          <summary>听掌门说起凝丹</summary>
+          <p>{{ ending.council }}</p>
+        </details>
+        <p>{{ ending.closing }}</p>
         <p class="ending-scope">
-          筑基篇终。可继续修行、回访故人或再赴试剑榜。可在凝丹筹备中争取主药、炼丹并叩关。
+          可在凝丹筹备中争取主药、炼丹并叩关。
         </p>
       </article>
 
@@ -607,7 +624,9 @@ function act(action: JourneyAction) {
         <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
         <button :disabled="busy" @click="sparring=true">与周雁回复练</button>
       </template>
+      <BoardGiftSlip v-else-if="mode === 'board' && active === 'rank-gift'" :game="game" :busy="busy" :rank="board.title" @claim="act" />
       <template v-else-if="mode === 'board' && active === 'encounter'">
+        <button v-if="q.board.wins.length >= 3 && !q.growth.rankGift" @click="selectObject('rank-gift')">查看记名执事留下的补给签</button>
         <p>
           筑基修行 {{ q.cultivation }}/600 ·
           {{ cultivationStage(game) }}。每场行前一月、灵石 {{ board.entryCost }}；最多 12
@@ -828,7 +847,7 @@ function act(action: JourneyAction) {
             !(
               q.epilogue &&
               q.location === 'home' &&
-              q.last.startsWith(ending[0]!)
+              q.last.startsWith(ending.title)
             )
           "
           :text="q.last"
@@ -852,6 +871,8 @@ function act(action: JourneyAction) {
   border-radius: 12px;
   background: #20382e;
 }
+.return-recollections { border-block-start: 1px solid #84795688; padding: .55em 0; }
+.return-recollections summary { color: #e8d4a7; cursor: pointer; }
 .chapter-ending h2 {
   color: #ffe5a5;
 }
@@ -1063,6 +1084,7 @@ function act(action: JourneyAction) {
 </style>
 
 <style scoped>
+.foundation-panel :deep(.world-figures > .hotspot-actor[alt="闻岑"]),
 .foundation-panel :deep(.world-figures > .hotspot-actor[alt="岑霁"]) {transform:translate(-50%, -100%) scaleX(-1);}
 .foundation-panel :deep(.world-figures:has(.estate-pulse-contact) > .hotspot-actor[alt="岑霁"]),
 .foundation-panel :deep(.narrative-world:has(.estate-pulse-contact) [data-hotspot="encounter"]:not(:focus-visible)) {opacity:0;}
@@ -1107,4 +1129,9 @@ function act(action: JourneyAction) {
 @media (min-width: 601px) {
   body:has(.foundation-panel .frontier-inscription) .receipt-dock { left: 20px; right: auto; bottom: 70px; width: min(340px, 40vw); }
 }
+</style>
+
+<style scoped>
+.board-gift-marker { position:absolute; left:27.5%; top:53%; width:3%; min-width:20px; height:21%; display:grid; place-items:center; color:#44371f; border-block:3px solid #776447; background:linear-gradient(95deg,#ab946e,#e5d3a4 20%,#d6bf8c 88%,#8d7954); box-shadow:2px 3px 4px #28261b88; transform:rotate(-3deg); pointer-events:none; }
+.board-gift-marker span { writing-mode:vertical-rl; font:600 clamp(10px,1vw,16px)/1.05 serif; letter-spacing:.18em; }
 </style>

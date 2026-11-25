@@ -1,4 +1,4 @@
-import { homeCouncil, sharedRouteRecall } from "./continuity";
+import { homeCouncil, pactHomecoming, sharedRouteRecall } from "./continuity";
 import { combatText } from "../combat/index";
 import { combatUnit } from "../combat/index";
 import type { State } from "../world";
@@ -92,27 +92,39 @@ export function revisit(s: State, side: Side) {
   }
   if (side === "inn") s.injury = Math.max(0, s.injury - 1);
 }
-export function chapterEnding(s: State) {
+export function homecoming(s: State) {
   const q = s.foundationJourney;
-  return [
-    "长风归山 · 筑基篇终",
-    "你独自走完归流阵，将沉井的传承与你练成的稳脉法接成一个周天。最后一道灵流从指间散去时，程砚收起一直未用的护阵旗：“这条路，往后你能自己走了。”",
-    q.inheritance === "spring"
+  return {
+    title: "长风归山 · 筑基篇终",
+    circulation: "你独自走完归流阵。" + ({
+      mentor: "程砚卷起护阵旗。你伸手去接，他却取下旗脚的一截细绳，叫你握着。绳梢一动不动，腕底的灵息已经走完一周。他这才松手。",
+      medicine: "岑霁教过你，药力退得最快时，莫急着追。阵里最后一道急流过腕，你也等了半息。等它回到掌心，脉息仍稳。",
+      practice: "你在古道练了三个月，起初每逢逆流都要停步。出阵时，脚下的碎石滚了几级，你一步跨过，体内的周天连一息都没断。",
+      none: "阵里的风歇了。你低头解开腕上的绑带，指节松开，那股暖流仍循着经脉往前走。",
+    })[q.growth.steady],
+    inheritance: q.inheritance === "spring"
       ? "你以长春续脉接住回流，掌心枯叶重新舒开。"
       : q.inheritance === "blade"
         ? "剑上余光收而不散，锋芒终于随你的呼吸停下。"
         : "纷乱阵纹在你眼中各归其位，吐息之间再无滞涩。",
-    q.target === "companion" && q.rescue === 4
-      ? s.social.gender === "male"
-        ? "苏婉宁把新图摊在你膝前，指着尚未画完的一角。今夜先不赶路，你替她压住被风掀起的纸。"
-        : "尹照川把备用阵盘留在门外，进屋时两手空空。他问你茶放在哪里，这回没有急着回去值夜。"
-      : q.rescue === 4 ? "闻岑托人送来一根磨得发亮的绳扣。他已带小队换了条稳妥些的路，信末画着一只歪歪扭扭的小船。" : "古道落脚处有人在整理行装，陶泊撑起船篙，向归山的你挥了挥手。",
-    q.board.wins.length === 5
-      ? "山门榜前有人认出本届魁首，侧身为你让路。"
-      : "听松山门仍有新弟子在练剑，你从他们身旁走过，想起自己初来时的脚步。",
-    ...(s.secretPact.stage === "resolved" ? [s.secretPact.settled ? "照玄府的旧怨已了。那封止争的回信，你仍收在行囊底。" : s.secretPact.aggressor === "player" ? "归来的名帖里没有叶照。照玄府先伸手夺简的那一刻，你也失去了一位同道。" : s.secretPact.aggressor === "rival" ? "叶照寄来一张新路图，避开了贺崇常走的渡口。照玄府的争执尚未了结。" : ["exchange","yield"].includes(s.secretPact.outcome) ? "贺崇托人报了平安，叶照寄来照玄府的阵图抄本。那场分取没有散掉这段交情。" : "照玄府的机缘留给了别人，你仍记得自己为何离开。"] : []),
-    ...(!["away", "missing", "shelter"].includes(q.whereabouts) ? [sharedRouteRecall(s)] : []),
-    homeCouncil(s),
-    "你将行囊放回窗下。山中暮钟响起，明日再续修行。",
-  ];
+    recollections: [
+      q.target === "companion" && q.rescue === 4
+        ? s.social.gender === "male"
+          ? "苏婉宁把新图摊在你膝前，指着尚未画完的一角。今夜先不赶路，你替她压住被风掀起的纸。"
+          : "尹照川把备用阵盘留在门外，进屋时两手空空。他问你茶放在哪里，这回没有急着回去值夜。"
+        : q.rescue === 4 ? "闻岑托人送来一根磨得发亮的绳扣。他已带小队换了条稳妥些的路，信末画着一只歪歪扭扭的小船。" : "古道落脚处有人在整理行装，陶泊撑起船篙，向归山的你挥了挥手。",
+      q.board.wins.length === 5
+        ? "山门榜前有人认出本届魁首，侧身为你让路。"
+        : "听松山门仍有新弟子在练剑，你从他们身旁走过，想起自己初来时的脚步。",
+      pactHomecoming(s),
+      ...(!["away", "missing", "shelter"].includes(q.whereabouts) ? [sharedRouteRecall(s)] : []),
+    ].filter(Boolean),
+    council: homeCouncil(s),
+    closing: "你将行囊放回窗下。山中暮钟响起，明日再续修行。",
+  };
+}
+
+export function chapterEnding(s: State) {
+  const scene = homecoming(s);
+  return [scene.title, scene.circulation, scene.inheritance, ...scene.recollections, scene.council, scene.closing];
 }

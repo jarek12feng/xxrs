@@ -46,6 +46,16 @@ export function foundationBoard(s: State) {
     })),
   };
 }
+export function boardGiftChoices(s: State) {
+  if (s.foundationJourney.board.wins.length < 3 || s.foundationJourney.growth.rankGift) return [];
+  return (["medicine", "supplies"] as const).map(reward => {
+    const action = {kind: "rankGift", reward} as const;
+    const amounts = growthQuote(s, action).settlement.reward;
+    const label = reward === "medicine" ? `护脉丹 ${amounts.ward} 瓶` : `灵石 ${amounts.stones}、灵草 ${amounts.herbs}`;
+    return {action, label, error: journeyActionError(s, action)};
+  });
+}
+
 export function journeyOptions(s: State, mode: "journey" | "relationship") {
   const q = s.foundationJourney,
     actions: { label: string; action: JourneyAction; error: string; cost?: string; reward?: string }[] = [];
@@ -63,10 +73,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     });
   };
   if (mode === "journey") {
-    if(q.board.wins.length>=3 && !q.growth.rankGift) {
-      add("榜单前八择一：护脉丹 2 瓶",{kind:"rankGift",reward:"medicine"});
-      add(`榜单前八择一：灵石 ${growthQuote(s,{kind:"rankGift",reward:"supplies"}).settlement.reward.stones}、灵草 4`,{kind:"rankGift",reward:"supplies"});
-    }
+    for (const option of boardGiftChoices(s)) actions.push({...option, label: "榜单前八择一：" + option.label});
     if(maleMainline(s)) {
       const h=q.heroine;
       if(q.location === "home" && h.meeting === "none") {
@@ -152,7 +159,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     return actions;
   }
   if (q.location === "home" && q.won.includes("culmination") && !q.epilogue)
-    add("归山 · 翻开筑基篇尾声", { kind: "epilogue" });
+    add("归山 · 在窗下卸下行囊", { kind: "epilogue" });
   if (q.location === "ferry") {
     if (q.ferry === 1) fight("well");
     if (q.ferry === 2 && q.inheritance === "none")

@@ -55,11 +55,11 @@ export function tacticalCue(s: State): string {
         ? "邱星罗翻转阵盘，后半场阵步已变；连续沿旧招走，会被他封住。"
         : "他记着你的上一招，同招连用会被阵盘截住。";
     case "culmination":
-      return rawEnemy(d) > (challenges.culmination.hp * 2) / 3
-        ? "第一重：乱流压脉，先稳住自己，再借换招贯通周天。"
-        : rawEnemy(d) > challenges.culmination.hp / 3
-          ? "第二重：两股灵流交错，须辨清去向；换招贯流仍然有效。"
-          : "最后一重：归流已通，放出所蓄之力，结束这一周天。";
+      return {
+        guard: "第一重：先稳住经脉，接住下压的乱流。",
+        discern: "第二重：辨清两股风的去向，换招时顺势贯流。",
+        strike: "最后一重：趁灵流合到一处，放出所蓄之力。",
+      }[expectedMove(s)];
     default:
       return "";
   }

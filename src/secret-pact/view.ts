@@ -2,7 +2,7 @@ import { foreignLedgers } from './foreign-ledger';
 import { activeCombatScale, combatUnit } from "../combat";
 import { pactCompensation, pactManualEffect } from "./values";
 import { projectInteractions } from "../story-interactions";
-import { flowCue, flowMistakeDamage, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
+import { pactDivisionRecord, flowCue, flowMistakeDamage, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
 import { pactQuote } from "./rules";
 import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
@@ -17,7 +17,7 @@ export function pactView(s: State) {
     q = s.foundationJourney;
   const materialReady = hasPactMaterial(s);
   let next =
-    `叶照带来古道支脉的石门拓图，贺崇说内中或藏补脉古法。三人须到筑基中期，才能抵住门内罡风；照玄护脉法可接续守势与识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。贺崇也为此而来，能入府，未必争得过他。`;
+    `叶照摊开古道支脉的石门拓图。贺崇用左手压住纸角，给你看“补脉”两字：“我右腕的伤，十几年了。”门内的罡风须到筑基中期才能抵住。照玄护脉法可接续守势与识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
   const actions: { action: PactAction; label: string; detail: string }[] = [];
   const add = (action: PactAction, label: string, detail = "") =>
     actions.push({ action, label, detail });
@@ -54,7 +54,7 @@ export function pactView(s: State) {
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =
-      `玉简仅可传法一人。照玄护脉法：筑基交锋中，守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+      `石台只容一枚玉简。贺崇的钱袋搁在一旁，叶照把三人署过名的拓图翻到背面：“先议价，再动手。你怎么说？”照玄护脉法只能传一人，筑基交锋中守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
     add(
       "yield",
       "让他受法，收下补偿",
@@ -78,8 +78,8 @@ export function pactView(s: State) {
   } else if (p.stage === "betrayed") {
     next =
       p.aggressor === "rival"
-        ? "贺崇先毁约夺简。可应战夺回，也可带着已有主材退出，日后再定追索与否。"
-        : "你先破约，叶照不再护阵。可继续争夺，也可就此退走。";
+        ? "贺崇把玉简扣进掌心。叶照攥住归绳：“我看见了，是他先伸的手。”你的材料袋还在身边。"
+        : "贺崇横剑拦住石台。叶照将阵盘收入袖中：“我只答应帮守约的人。”";
     add(
       "leave",
       "保全所得退出",
@@ -87,15 +87,17 @@ export function pactView(s: State) {
     );
   } else {
     const enemy = ["won", "seized", "retreated"].includes(p.outcome);
-    next = p.settled
+    const division = pactDivisionRecord(p);
+    const afterDivision = p.settled
       ? "旧怨已了，双方不再追索，交情亦未恢复。继续自己的修行，无须重复回府。"
       : enemy
-        ? "夺宝旧怨尚在。追索只涉及这份传承，不封锁晋升与主线。可应对旧怨，也可继续自己的道途。"
+        ? "断碑驿可见证止争，也可先走自己的修行路。"
         : p.trial === "complete"
           ? q.growth.refined
-            ? "照玄历练已成，可返回住处继续修炼。此前炼化的主材仍然保留，不必重走取材路线。"
-            : "照玄历练已成，可继续凝练已得主材。此前的取材所得仍然保留，不必重走取材路线。"
+            ? "逆流已经走通，炼化过的主材还在。可回住处继续修炼。"
+            : "逆流已经走通，可带着这次行路的体会，继续凝练已得主材。"
           : "此番分取已定，先循归绳走出险阵。此前的取材所得仍然保留。";
+    next = division + afterDivision;
     if (["exchange", "yield"].includes(p.outcome) && !p.supplies)
       add(
         "supplies",
@@ -145,7 +147,7 @@ export function pactView(s: State) {
     next =
       p.trial === "crossing"
         ? "门外逆流尚未走通。可以先静养整备，再重新护阵。"
-        : "分宝已定，离府逆流尚未完成。稳住循环才能晋后期；让宝与夺宝都不能跳过。";
+        : "分取已经记下。出口还横着一道逆流，须亲自走通，才算完成照玄历练。";
     add(
       "retryFlow",
       p.trial === "crossing" ? "重入门前逆流" : "稳住离府通路",
@@ -216,9 +218,9 @@ export function pactView(s: State) {
     relationship: p.settled
       ? "旧怨已了"
       : p.aggressor === "player"
-        ? "贺崇结怨 · 叶照失信"
+        ? "你先夺简 · 失信于叶照"
         : p.aggressor === "rival"
-          ? "贺崇结怨 · 叶照作证"
+          ? "贺崇先夺简 · 叶照作证"
           : ["exchange", "yield"].includes(p.outcome)
             ? "分取守约 · 同行情谊尚在"
             : p.stage === "resolved"

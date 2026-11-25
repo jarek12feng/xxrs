@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
 import { materialText } from "../economy/realm";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
@@ -136,6 +137,7 @@ const hotspots = computed(() => {
     options.value.map((o) => goldenObject(o.action.kind)),
   );
   if (gameScene.value === "home") ids.add("chamber");
+  if (gameScene.value === "home" && g.value.expedition === "idle" && g.value.pills) ids.add("furnace");
   return [
     {
       id: "path",
@@ -150,7 +152,7 @@ const hotspots = computed(() => {
       x: 54,
       y: 43,
     },
-    { id: "furnace", label: "合药炉", x: 27, y: 60 },
+    { id: "furnace", label: g.value.pills ? "炉旁的凝丹药瓶" : "合药炉", x: 27, y: 60 },
     {
       id: "elder",
       label: g.value.champion === "pending" ? "师门传讯" : "护关阵台",
@@ -196,6 +198,8 @@ watch(hotspots, (objects) => {
         ? '/scenes/cloud-frontier.jpg'
         : gameScene === 'garden' || finishing
           ? '/scenes/mist-herb-garden.jpg'
+          : selected === 'furnace' ? '/scenes/apothecary.jpg'
+          : selected === 'chamber' && (g.site === 'rented' || g.site === 'sect') ? '/art/scene2d/apothecary-floor-v1.png'
           : '/scenes/moon-terrace.png'
     "
     :title="
@@ -223,7 +227,8 @@ watch(hotspots, (objects) => {
     @close="selected = ''"
   >
     <template #world
-      ><CondensationWorld v-if="game.realm === 1" :game="game" :last-move="lastMove" @finishing="finishing = $event" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
+      ><img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !finishing" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
+      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :game="game" :last-move="lastMove" @finishing="finishing = $event" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
     <template #status
       ><span v-if="game.realm === 1 && !g.duel"
@@ -238,6 +243,8 @@ watch(hotspots, (objects) => {
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
       石偶气势 {{ g.duel.enemy }} · 出招不耗年月<br />{{ goldenTells[g.duel.turn % 3] }}
     </p>
+    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && (selected === 'furnace' || selected === 'chamber')" :place="selected" :core="g" />
+    <button v-if="selected === 'furnace' && g.pills" @click="selected = 'chamber'">带药去静室</button>
     <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
       <p>
         筑基修行 {{ game.foundationJourney.cultivation }}/600 ·
@@ -315,6 +322,8 @@ watch(hotspots, (objects) => {
   </NarrativeStage>
 </template>
 <style scoped>
+.home-furnace {position:absolute;left:27%;bottom:18%;width:18%;height:26%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:brightness(.84) drop-shadow(3px 4px 2px #2d291f77);pointer-events:none}
+
 @media (min-width: 601px) {
   .golden-core :deep(.battle-inspector .inspector-actions) {
     display: grid;

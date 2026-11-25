@@ -355,7 +355,7 @@ export function runGolden(
     g.medicine--;
     g.pills++;
     record(
-      `凝丹丹药一枚已成。${a.method === "self" ? "你按药谱缓缓合药。" : "丹师核验主药后完成委托。"}消耗灵石 ${cost.stones}、${cost.materialCount ? materialText(1, cost.materialCount) : `灵草 ${cost.herbs}`}，用时 ${cost.months} 月；主药已炼入丹中。`,
+      `凝丹丹药一枚已成。${a.method === "self" ? "你守着炉火，等芝心最后一点白丝化尽，才将丹收入瓶。" : "丹师拆开药纱辨过芝心，将炼好的丹装瓶递还：“药蜡留着，进静室再开。”"}消耗灵石 ${cost.stones}、${cost.materialCount ? materialText(1, cost.materialCount) : `灵草 ${cost.herbs}`}，用时 ${cost.months} 月；主药已炼入丹中。`,
     );
   }
   if (a.kind === "site") {
@@ -393,7 +393,7 @@ export function runGolden(
     } else {
       s.injury = Math.min(6, s.injury + 2);
       record(
-        `凝丹未成：判定 ${g.lastRoll}/100，成功把握 ${chance}%。消耗丹药一枚、六个月，伤势 +2；灵地、功法和筑基成果保留。静养后可从药圃补取主药，已有灵地保留；下次可用主修、护持或灵草稳住行功，基础把握提高 5（累计最多 10）。`,
+        `凝丹未成：判定 ${g.lastRoll}/100，成功把握 ${chance}%。消耗丹药一枚、六个月，伤势 +2；灵地、功法和筑基成果保留。${g.medicine ? "药囊里还有凝露芝心，静养后可以重新开炉。" : "药瓶空了，静养后可从药圃补取主药。"}下次可用主修、护持或灵草稳住行功，基础把握提高 5（累计最多 10）。`,
       );
     }
   }
