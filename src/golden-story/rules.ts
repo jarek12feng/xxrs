@@ -1,3 +1,4 @@
+import { directionPapers } from "./direction";
 import { realmPrice } from "../economy/realm";
 import { freshMaterialPractice, materialPracticeQuote } from './material-practice';
 import {reunionQuote, reunionTeaching, applyReunion, reunionAvailable, type ReunionAction} from '../golden-reunion';
@@ -190,12 +191,7 @@ export function runGoldenStory(
     case "reunion": record(applyReunion(s,a.action)); break;
     case "direction":
       g.direction = a.choice;
-      record(
-        (a.choice === "sect"
-          ? "你接过听松旧传承的缺页目录。"
-          : "你请药路引荐人核验公开传承目录，仍保留散修身份。") +
-          "听松是青玄界内陆的中小宗门，有完整凝丹传承，却无在世元婴坐镇。旧册所载掌门陆怀真为金丹后期，受困于凝婴资料残缺；这是当年的记载，如今宗务由谁执掌，还须向山门问讯。缺页后篇可向外海同道与论法席打听，这封书只作引荐，你仍可自择去留。",
-      );
+      record(directionPapers[a.choice].receipt);
       break;
     case "observe":
       g.observations.push(a.point);

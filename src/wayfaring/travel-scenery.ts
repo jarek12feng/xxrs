@@ -1,3 +1,4 @@
+import { cloudLedgeImage } from "../golden-core/cloud-ledge";
 import { mistScenes } from "../mist";
 import { roadScenes } from "../road";
 import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
@@ -17,6 +18,7 @@ export interface TravelScenery {
   duration: number;
   scenicWalk?: boolean;
   pavilionRoute?: boolean;
+  arrivalNote?: string;
   leavingFerry?: FoundationJourney["ferryOutcome"];
   landing?: { x: number; y: number };
 }
@@ -36,6 +38,7 @@ export interface TravelSceneryRequest {
     gender?: string;
     companionshipStage?: string;
     seaCleared?: number;
+    goldenDirection?: import("../golden-story/state").GoldenStory["direction"];
     ferryOutcome?: FoundationJourney["ferryOutcome"];
     ferryMeeting?: import("../foundation-journey/heroine").HeroineJourney["meeting"];
   };
@@ -54,6 +57,7 @@ const mountain = place("/scenes/cloud-frontier.jpg", "mountain");
 const garden = place("/scenes/mist-herb-garden.jpg", "forest");
 const station = place("/scenes/mist-courier-station.jpg", "ruins");
 const oldFerry = place("/art/foundation-journey/wuming-ferry.webp", "river");
+const cloudLedge = place(cloudLedgeImage, "mountain");
 const seaFerry = place("/art/outer-sea/ferry.webp", "sea");
 const inner = place("/art/qi-progression/qingshi-inner-platform.webp", "ruins");
 const spring = place(
@@ -118,10 +122,10 @@ export const travelSceneryPlaces: Readonly<
     home: place("/scenes/mountain-market.jpg", "settlement"),
     site: spring,
   },
-  golden: { home, path: garden, wall: mountain },
+  golden: { home, path: garden, wall: cloudLedge },
   sea: {
-    home: mountain,
-    wall: mountain,
+    home: cloudLedge,
+    wall: cloudLedge,
     ferry: seaFerry,
     ruins: place("/art/outer-sea/ruins.webp", "ruins"),
     guild,
@@ -253,6 +257,26 @@ function pavilionPassage(input: TravelSceneryRequest, flight: boolean) {
   }
 }
 
+function coastalScenery(input: TravelSceneryRequest) {
+  if (input.domain === "golden" && input.to === "wall") {
+    const direction = input.context?.goldenDirection;
+    return {
+      cruise: "云壁风口",
+      verse: direction === "sect" ? "旧册翻到缺页处，风从指间穿过。你将它收回怀里，敛住丹光，迎着横风往前。"
+        : direction === "independent" ? "引荐人的话说到山口就尽了。你试着收窄护体的丹光，直到横风从两肩滑过去。"
+        : "横风扑来，你收窄周身的丹光。雾里响起碎石滚落的声音，山外还有一处落脚地。",
+      arrivalNote: "雾在身后合拢。石台边缘刻着几道浅槽，向海的一头磨得最深。",
+    };
+  }
+  if (input.domain !== "sea") return;
+  if (input.from === "home" && input.to === "ferry") return {
+    cruise: "云壁外海",
+    verse: "起初回头还望得见云壁，后来连山影也沉了下去。船头转过礁背，浪声里多了一声木桩的轻响。",
+    arrivalNote: "缆绳擦过桩头，甲板慢慢靠稳。堤脚有人蹲着看水。",
+  };
+
+}
+
 /** Pure scene projection, called once per itinerary. Animation never reprices it. */
 export function travelScenery(input: TravelSceneryRequest): TravelScenery {
   function currentEndpoint(
@@ -260,6 +284,8 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     name: string | undefined,
     arriving: boolean,
   ): PlaceScenery {
+    if (input.domain === "golden" && input.from === "home" && input.to === "wall" && id === "home")
+      return mountain;
     if (input.domain === "companion" && id === "site") {
       const image =
         input.context?.gender === "female"
@@ -315,6 +341,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
     terrain,
     ...sceneryText[terrain],
+    ...coastalScenery(input),
     ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
       ? {
           scenicWalk: true,

@@ -47,7 +47,10 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
       point!.click();
       await nextTick();
     };
-    await hotspot("golden-story");
+    await hotspot("friends");
+    const meetMonth = s.value.month;
+    await click("随两人到堤边观潮");
+    expect(s.value.month).toBe(meetMonth);
     expect(host.querySelectorAll(".narrative-stage")).toHaveLength(1);
     await hotspot("gauge");
     await click("刻下今日满潮线");
@@ -66,8 +69,12 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     await hotspot("exit");
     expect(host.querySelectorAll(".narrative-stage")).toHaveLength(1);
     expect(host.querySelector(".outer-sea")).toBeTruthy();
+    await hotspot("friends");
+    expect(host.textContent).toContain("你手里的绳才松");
     await click("共享潮图");
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
+    await hotspot("friends");
+    expect(host.textContent).toContain("潮图上的接应处");
     await click("筹备避潮");
     await click("踏上退潮");
     await click("应对镇潮");
@@ -138,5 +145,23 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('先说好怎么回来');
     expect(JSON.stringify(s)).toBe(before);
+  } finally { app.unmount(); }
+});
+
+it('手头船资不足时仍可读勘路旧刻，查看实价与缺口', async () => {
+  const game = outerSeaCheckpoint();
+  game.stones = 242;
+  const host = document.createElement('div');
+  const app = createApp({render: () => h(Panel, {game, busy:false})});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="survey"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain('你添的那一道穿过云壁');
+    host.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain('手头灵石 242，船资还差 958');
+    expect(host.textContent).toContain('案几接劳作');
+    expect(host.querySelector('.scene-choice button:disabled')).toBeTruthy();
   } finally { app.unmount(); }
 });

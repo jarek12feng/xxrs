@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import {characterArt,heroArt} from "../presentation/art";
+import { directionPapers } from "./direction";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import {
   goldenStoryQuote,
@@ -29,6 +30,12 @@ const g = computed(() => props.game.goldenStory);
 const receipt = ref("");
 watch(() => g.value.last, text => { receipt.value = text; });
 watch(() => props.place, () => { receipt.value = ""; selected.value = ""; });
+const paper = computed(() => g.value.direction === "none" ? undefined : directionPapers[g.value.direction]);
+const paperElement = ref<HTMLElement>();
+watch(paperElement, element => {
+  if (element && window.matchMedia?.("(max-width: 700px)").matches)
+    element.scrollIntoView?.({block:"center"});
+}, {flush:"post"});
 const materialActive = computed(() => !!g.value.practice && g.value.practice.topic !== 'spirit');
 const materialScene = computed(() => ({ method: MethodPracticeScene, pill: PillPracticeScene, ground: GroundPracticeScene })[g.value.practice?.topic === 'spirit' ? 'method' : g.value.practice?.topic ?? 'method']);
 function practiceMove(move: string) {
@@ -43,8 +50,8 @@ const hotspots = computed(() =>
     {id:'exit',label:props.place === 'conclave' ? '回会谷石台' : '回古渡',x:92,y:88},
   ] : props.place === "home"
     ? [
-        { id: "direction", label: "远行引荐与传承目录", x: 40, y: 53 },
-        { id: "letters", label: "旧友来信", x: 68, y: 65 },
+        { id: "direction", label: paper.value?.title ?? "远行引荐与传承目录", x: 50, y: 55 },
+        { id: "letters", label: "旧友来信", x: 79, y: 52 },
         { id: "exit", label: "回凝丹旧居", x: 90, y: 56 },
       ]
     : [
@@ -91,7 +98,7 @@ const rows = computed(() => {
         action: { kind: "direction", choice: "sect" },
       },
       {
-        label: "以散修身份请人引荐",
+        label: props.game.journey.branch === "none" ? "以散修身份请人引荐" : "托药路引荐人写信",
         action: { kind: "direction", choice: "independent" },
       },
     );
@@ -163,7 +170,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     class="golden-story"
     :class="{'teacher-present':teacherPresent,'material-active':materialActive}"
     :image="
-      tide
+      place === 'home' ? '/art/golden-core/wayfarer-study.webp' : tide
         ? '/art/world-story/golden/tide-dike-council.webp'
         : '/art/important-scenes/dao-demonstration.webp'
     "
@@ -176,11 +183,12 @@ const cooperation = computed(() => goldenCooperation(props.game));
             ? '诸宗会 · 问法席'
             : '古渡 · 公开论法处'
     "
+    :compact-inspector="place === 'home'"
     :stage-key="`golden-story-${place}`"
     :hotspots="hotspots"
     :active="selected"
     :goal="
-      tide
+      place === 'home' ? (paper ? (game.goldenCore.farShore ? '出门的来路已经记下。窗下还留着当初问路的凭据。' : '引荐已备。出门到云壁前，试试新成的丹元。') : '窗下的旧册里，凝婴篇只剩卷名。想找后篇，得先问清该去哪里。') : tide
         ? '核实潮堤的水势，留下可供药船通行的实测记录。'
         : '将修行中的疑处带到石案前，亲手试过，再问前路。'
     "
@@ -188,7 +196,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     @close="selected = ''"
   >
     <template #world
-      ><img v-if="teacherPresent" class="teaching-elder" :class="{'demonstrating':!!g.practice,'responding':g.practice?.step===1}" src="/art/review-fixes/shen-guanwei-teaching-v1.webp" alt="沈观微站在问法席旁，持卷向你示意" /><img v-if="g.practice && !tide" class="teaching-hero" :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="你在石案旁演法" /><div v-if="g.practice?.topic === 'spirit' && !tide" class="practice-table" :class="[`practice-${g.practice.topic}`, `step-${g.practice.step}`]" aria-live="polite">
+      ><img v-if="place === 'home'" class="desk-reader" :src="characterArt(heroArt(game.social.gender,game.realm),'idle')" :alt="game.name" /><span v-if="place === 'home' && paper" class="desk-bookmark" aria-hidden="true"></span><img v-if="teacherPresent" class="teaching-elder" :class="{'demonstrating':!!g.practice,'responding':g.practice?.step===1}" src="/art/review-fixes/shen-guanwei-teaching-v1.webp" alt="沈观微站在问法席旁，持卷向你示意" /><img v-if="g.practice && !tide" class="teaching-hero" :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="你在石案旁演法" /><div v-if="g.practice?.topic === 'spirit' && !tide" class="practice-table" :class="[`practice-${g.practice.topic}`, `step-${g.practice.step}`]" aria-live="polite">
         <span class="practice-title">{{ exercise?.title }}</span>
         <div v-if="g.practice.spirit" class="spirit-state" :class="{'anchored':g.practice.spirit.anchored,'overloaded':g.practice.spirit.pressure===2}" aria-label="听潮试阵状态">
           <b>{{ g.practice.spirit.anchored ? '本念已稳' : '本念未稳' }}</b>
@@ -203,7 +211,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
       ><span v-if="tide" class="named-person ye">叶问苓 · 校图</span></template
     >
     <template #status
-      ><span v-if="tide"
+      ><span v-if="place === 'home'">{{ paper ? '引荐已备' : '行前居书案' }}</span><span v-else-if="tide"
         >测读 {{ g.observations.length }}/2 · 分工
         {{
           g.duty === "ward" ? "护堤" : g.duty === "survey" ? "校图" : "未定"
@@ -213,9 +221,12 @@ const cooperation = computed(() => goldenCooperation(props.game));
         {{ g.rubbings.length }}/2</span
       ></template
     >
-    <p v-if="selected === 'direction'">
-      听松旧册只录到凝丹一篇。后面的路，还须带着这些缺页去外海问一问。
-    </p>
+    <template v-if="selected === 'direction'">
+      <article v-if="paper" ref="paperElement" class="direction-paper" :class="g.direction" :aria-label="paper.title">
+        <h3>{{ paper.title }}</h3><p>{{ paper.entry }}</p><small>{{ paper.signature }}</small>
+      </article>
+      <p v-else>书页边上写着一个“缺”字。你可以照着听松的目录抄下卷次，也可以把想问的事托药路上的熟人带到古渡。</p>
+    </template>
     <p v-if="selected === 'duty'">
       顾沧遥须保药船，叶问苓要校旧图。读完两处刻度，再选一项分工；各备所需，复测一月。
     </p>
@@ -249,7 +260,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
         @click="emit('act', { type: 'goldenStory', action: row.action })"
       >
         {{ row.label }}</button
-      ><small v-if="!g.practice || row.quote.herbs || row.quote.error"
+      ><small v-if="(row.action.kind !== 'direction' && !g.practice) || row.quote.herbs || row.quote.error"
         >{{ row.quote.months }} 月 · 灵石 {{ row.quote.stones }} · 灵草
         {{ row.quote.herbs
         }}<template v-if="row.quote.error">
@@ -287,6 +298,13 @@ const cooperation = computed(() => goldenCooperation(props.game));
   </NarrativeStage>
 </template>
 <style scoped>
+.desk-reader { position:absolute; left:11%; bottom:10%; width:21%; height:59%; object-fit:contain; object-position:bottom; pointer-events:none; filter:drop-shadow(1px 4px 3px #382c2640); }
+.desk-bookmark { position:absolute; left:52%; top:54%; width:1%; height:5%; background:#875643; transform:rotate(14deg); pointer-events:none; }
+.direction-paper { margin:8px 0; padding:12px 16px; background:#e4d7b7; color:#392e23; border-inline-start:3px solid #8d5642; font-family:serif; }
+.direction-paper.independent { background:#d9cead; border-inline-start-color:#5f7261; }
+.direction-paper h3,.direction-paper p { margin:.3em 0; color:#392e23; }
+.direction-paper small { display:block; text-align:right; color:#70513b; }
+
 .story-choice {
   margin: 12px 0;
 }

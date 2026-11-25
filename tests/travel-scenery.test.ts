@@ -168,7 +168,7 @@ it("aligns chapter backgrounds with the actual owning scene rather than similarl
   expect(
     travelScenery({ domain: "sea", from: "ferry", to: "home", mode: "sail" })
       .destination,
-  ).toBe("/scenes/cloud-frontier.jpg");
+  ).toBe("/art/golden-core/cloud-survey-ledge-v1.webp");
   expect(
     travelScenery({
       domain: "qiNarrative",
@@ -272,4 +272,16 @@ it("听雨亭的三条路有各自的步行、御剑风景，返程不会重播�
     expect(existsSync(resolve("public", view.panorama.slice(1)))).toBe(true);
   }
   expect(travelScenery({ domain: "inland", from: "estate", to: "inn", mode: "land" }).pavilionRoute).toBeUndefined();
+});
+
+it("两种引荐共抵云外石台，初航循潮靠上古渡木桩", () => {
+  const wall = { domain: "golden", from: "home", to: "wall", mode: "flight" };
+  const cross = (goldenDirection: "sect" | "independent") => travelScenery({ ...wall, context: { goldenDirection } });
+  expect(cross("sect").verse).toContain("旧册");
+  expect(cross("independent").verse).toContain("引荐人");
+  expect(cross("sect").destination).toBe(travelSceneryPlaces.sea.wall!.image);
+  expect(cross("independent").arrivalNote).toContain("石台");
+  const sail = (from: string, to: string) => travelScenery({ domain: "sea", from, to, mode: "sail" });
+  expect(sail("home", "ferry").cruise).toBe("云壁外海");
+  expect(sail("home", "ferry").arrivalNote).toContain("缆绳");
 });

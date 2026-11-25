@@ -370,7 +370,8 @@ onUnmounted(() => {
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
     <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
       <p>{{ phaseLabel }}</p>
-      <span v-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
+      <span v-if="frame.phase === 'arrived' && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
+      <span v-else-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
     </div>
     <footer class="flight-controls">
       <div class="flight-route">

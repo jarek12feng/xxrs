@@ -6,6 +6,7 @@ import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import SceneResponse from "../SceneResponse.vue";
 const storyOpen = ref(false);
 import CloudCrossing from "./CloudCrossing.vue";
+import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView } from "./cloud-ledge";
 import { projectInteractions } from "../story-interactions";
 import { computed, ref, watch } from "vue";
 import { goldenObject } from "../scene2d/golden-objects";
@@ -133,6 +134,12 @@ const gameScene = computed(() =>
       : "home",
 );
 const hotspots = computed(() => {
+  if (gameScene.value === "cloud") return [
+    ...(g.value.farShore
+      ? [surveyMark, offshoreSail]
+      : [{ id: "path", label: "山门间的云壁", x: 54, y: 48 }]),
+    { id: "golden-story", label: g.value.farShore ? "回看行前居书信" : "行前居问路与旧友来信", x: 81, y: 76 },
+  ];
   const ids = new Set<string>(
     options.value.map((o) => goldenObject(o.action.kind)),
   );
@@ -142,9 +149,7 @@ const hotspots = computed(() => {
     {
       id: "path",
       label:
-        gameScene.value === "cloud"
-          ? "云壁"
-          : gameScene.value === "garden"
+        gameScene.value === "garden"
             ? g.value.expedition === "won"
               ? "凝露芝心"
               : "守药石偶"
@@ -195,7 +200,7 @@ watch(hotspots, (objects) => {
     :stage-key="stageKey"
     :image="
       gameScene === 'cloud'
-        ? '/scenes/cloud-frontier.jpg'
+        ? g.farShore ? cloudLedgeImage : '/scenes/cloud-frontier.jpg'
         : gameScene === 'garden' || finishing
           ? '/scenes/mist-herb-garden.jpg'
           : selected === 'furnace' ? '/scenes/apothecary.jpg'
@@ -204,20 +209,13 @@ watch(hotspots, (objects) => {
     "
     :title="
       game.realm === 2
-        ? '金丹初成 · 云壁之外'
+        ? g.farShore ? '云外石台' : '金丹初成 · 云壁山门'
         : gameScene === 'garden' || finishing
           ? '凝露药圃'
           : '听松行前居 · 凝丹筹备'
     "
     :goal="g.duel || finishing ? '' : goal"
-    :hotspots="
-      finishing ? [] : game.realm === 2 && !g.duel
-        ? [
-            ...hotspots,
-            { id: 'golden-story', label: '问路与旧友来信', x: 82, y: 58 },
-          ]
-        : hotspots
-    "
+    :hotspots="finishing ? [] : hotspots"
     :active="selected"
     :battle="!!g.duel"
     activity-title="守药石偶"
@@ -239,6 +237,11 @@ watch(hotspots, (objects) => {
       ></template
     >
 
+    <template v-if="game.realm === 2">
+      <p v-if="selected === 'path'">石门外的雾横着走。你把手伸出去，袖沿的薄光挨了第一阵风，贴着手背稳住了。</p>
+      <p v-if="selected === 'survey'">{{ surveyMemory }}</p>
+      <p v-if="selected === 'sea-view'">{{ offshoreView }}</p>
+    </template>
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
       石偶气势 {{ g.duel.enemy }} · 出招不耗年月<br />{{ goldenTells[g.duel.turn % 3] }}
@@ -310,12 +313,18 @@ watch(hotspots, (objects) => {
     </template>
     <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><SceneResponse label="刚才的经过" :text="g.last" /></details>
     <template #notes>
+      <template v-if="game.realm === 2">
+        <p v-if="g.farShore">初次以丹元护体越过云壁，你把山岬与海路记在了勘路图上。石台以东可前往外海古渡。</p>
+        <p v-else>筑基时，灵气一触山口的横风就散。如今指间能留住一层丹光。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
+      </template>
+      <template v-else>
       <p>
         宗门内比两胜固定授一份主药；散修、失利或错过会期者，可在筑基后期赴药圃。主药用途相同，也可先参赛再转路。
       </p>
       <p>
         重复取药不再发首通额外物资。修复灵穴较慢但便宜，可用额外护持补足把握。
       </p>
+      </template>
       <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ g.last }}</p></details>
 
     </template>

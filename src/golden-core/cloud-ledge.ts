@@ -1,0 +1,5 @@
+export const cloudLedgeImage = "/art/golden-core/cloud-survey-ledge-v1.webp";
+export const surveyMark = { id: "survey", label: "台边的勘路刻痕", x: 9, y: 59 };
+export const offshoreSail = { id: "sea-view", label: "岬外的帆影", x: 68, y: 44 };
+export const surveyMemory = "石上旧痕都止在山口。你添的那一道穿过云壁，收在朝海的一侧。先前交回的勘路记录，记的正是这一段。";
+export const offshoreView = "一张帆从两道山岬间露出来，慢慢转向外海。立在山门那头时，这里只有一片白。";

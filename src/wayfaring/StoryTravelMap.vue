@@ -72,6 +72,7 @@ const scenery = computed(() => {
       ferryMeeting: props.game.foundationJourney.heroine.meeting,
       gender: props.game.social.gender ?? undefined,
       companionshipStage: props.game.companionship.stage,
+      goldenDirection: props.game.goldenStory.direction,
       seaCleared: props.game.outerSea.cleared,
     },
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),

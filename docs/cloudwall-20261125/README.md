@@ -1,0 +1,7 @@
+# 云壁行前问路
+
+从正式界面读入第 1408 月、2 灵石的成丹存档，分别到书案抄听松缺页目录，或托药路引荐人写短札。选择与重读都停在第 1408 月，灵石、宗籍保持原值。重载回到书案，桌面能翻到抄下的卷目，窄窗能重读短札上的来意和落款。[听松目录](direction-sect.jpg) · [药路引荐](direction-independent.jpg)
+
+底图由内置 ImageGen 生成，原图为 `exec-713a7b01-88a4-48ce-83c7-b20d90ca928b.png`。角色与书签在游戏里分层显示。[书案底图](../../public/art/golden-core/wayfarer-study.webp)
+
+> Wide 16:9 environmental background painting for a polished Chinese historical cultivation RPG. A lived-in, quiet mountain study inside a modest old timber dwelling. Wide side-on establishing shot, human eye height, beautifully observed ink and mineral-pigment realist illustration, subdued jade green, warm old lacquer and ochre light. At the horizontal center around 47 percent width a sturdy wooden writing desk with a single half-open aged thread-bound register and dark inkstone, brass paperweight, an empty place to put a letter, in CLEAR VIEW. A separate low shelf with a tied bundle of letters further right around 68 percent width. Afternoon light through large handsome square lattice window onto wood surface. Beyond window mountains layered in mist, hints of a trail. Foreground a broad unobstructed footpath/floor enough for a standing character on left quarter of the picture; small desk and table feet visible. No people of any kind, no characters, no modern items, no readable text, no fantasy glow, no UI or border. A handsome room someone works in, not palatial; muted naturalistic hand-painted grain, tactile handmade paper. Keep desk, register and separate correspondence shelf distinct.

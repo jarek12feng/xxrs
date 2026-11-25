@@ -82,10 +82,14 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   expect(document.querySelector(".outer-sea")).toBeTruthy();
 });
-it("凝丹问路不叠加旧主场景，也不修改宗籍", async () => {
+it.each([
+  ["none", "sect", "向听松求教", "听松缺页目录"],
+  ["jian", "independent", "托药路引荐人", "药路引荐短札"],
+] as const)("凝丹问路保留%s宗籍与%s凭据", async (branch, choice, label, title) => {
   const game = shallowRef(fixture());
   game.value.outerSea.location = "home";
   game.value.goldenCore.farShore = false;
+  game.value.journey.branch = branch;
   app = createApp({
     render: () =>
       h(GoldenPanel, {
@@ -100,8 +104,10 @@ it("凝丹问路不叠加旧主场景，也不修改宗籍", async () => {
   await click("问路与旧友来信");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   await click("远行引荐");
-  await click("以散修身份");
-  expect(game.value.goldenStory.direction).toBe("independent");
+  await click(label);
+  expect(game.value.goldenStory.direction).toBe(choice);
+  expect(game.value.journey.branch).toBe(branch);
+  expect(document.querySelector(".direction-paper")?.textContent).toContain(title);
   await click("回凝丹旧居");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
 });

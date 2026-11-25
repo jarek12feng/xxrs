@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView } from '../golden-core/cloud-ledge';
 import { outerSeaDialogue } from "./dialogue";
 import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
@@ -157,7 +158,7 @@ const image = computed(() =>
       ? "/art/outer-sea/inner.webp"
       : "/art/outer-sea/ruins.webp"
     : o.value.location === "home"
-      ? "/scenes/cloud-frontier.jpg"
+      ? cloudLedgeImage
       : "/art/outer-sea/ferry.webp",
 );
 const hotspots = computed(() => {
@@ -180,7 +181,7 @@ const hotspots = computed(() => {
       y: 48,
     },
     {
-      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu'),
+      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu', props.game.goldenStory),
       label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士",
       x: 49,
       y: 83,
@@ -256,6 +257,9 @@ watch(
 );
 const sceneHotspots = computed(() => {
   const game = props.game;
+  if (game.realm === 2 && o.value.location === 'home') {
+    return [...hotspots.value.map(point => point.id === 'path' ? { ...offshoreSail, id: 'path' } : point), surveyMark];
+  }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
   const points = [...hotspots.value];
   if (tideKnown(game)) points.push({ id: "tide-survey", label: "潮隙侧廊 · 周期退潮", x: 81, y: 76 });
@@ -312,7 +316,7 @@ watch(sceneHotspots, (objects) => {
     :image="image"
     :title="
       o.location === 'home'
-        ? '云壁海路'
+        ? '云外石台'
         : o.location === 'ferry'
           ? '外海古渡 · 澄渊宗潮堤'
           : o.cleared
@@ -374,23 +378,20 @@ watch(sceneHotspots, (objects) => {
 
     <TideSurveyPanel v-if="selected==='tide-survey' && o.location==='ferry'" :game="game" :busy="busy" @act="emit('act',$event)"/>
     <RevisitPanel v-if="selected==='revisit' && o.location==='ferry'" :game="game" site="ferry" :busy="busy" @act="emit('act',$event)"/>
-    <button v-if="selected === 'friends'  && o.met && o.location==='ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
-    <p v-if="selected === 'friends'">
-      {{
-        o.cleared === 2
-          ? "顾沧遥依新图照看药船，叶问苓正校勘你带回的观潮记录。"
-          : o.met
-          ? "顾沧遥修缮潮堤，叶问苓寻找内府观潮记录。"
-          : "堤边有人修补石基，也有人持盘观潮。"
-      }}
+    <p v-if="o.location === 'home' && selected === 'survey'">{{ surveyMemory }}</p>
+    <p v-if="o.location === 'home' && selected === 'path'">{{ offshoreView }}</p>
+    <template v-if="selected === 'friends' && o.location === 'ferry'">
+      <p v-if="!o.met">药船的缆绳绕在修堤人腕上。案边的阵修按住一张卷角的图，目光还留在水面。</p>
+      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">顾沧遥要给药船找一处能靠稳的水面。叶问苓把旧图摊在堤边，等你一起对读潮尺和回流。</p>
+      <button v-if="o.met && o.pact === 'none' && !game.goldenStory.tideComplete" @click="storyOpen = true">随两人到堤边观潮</button>
+      <p v-else-if="o.pact === 'share'">潮图上的接应处留着顾沧遥的记号。两宗共用这张图修堤，你入府时由他接应。</p>
+      <p v-else-if="o.pact === 'private'">原有的观潮记录仍归衡璇院。新勘的支路由你收存，入府的行装和接应也由你自己照应。</p>
+    </template>
+    <p v-if="selected === 'path' && o.location === 'ferry' && o.pact !== 'none' && !o.cleared">
+      {{ o.prepared ? '避潮符和护脉药已经扎成一束。' : '外府门前这条石道只有退潮时才露出来，避潮符和护脉药都得带上。' }}
+      {{ o.pact === 'share' ? '顾沧遥留在潮口，替你守住回渡的路。' : '你将支路图收进衣襟，循自己勘出的路入府。' }}
     </p>
-    <p v-if="selected === 'friends' && o.pact !== 'none'">
-      {{
-        o.pact === "share"
-          ? "你答应共享潮图，两宗提供接应，成果用于修堤。"
-          : "你独自勘路，保留新支路；观潮卷交还衡璇院。"
-      }}
-    </p>
+    <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
     <div v-if="selected === 'treasure'" class="treasures">
       <figure v-if="o.seal">
         <img src="/art/outer-sea/seal.webp" alt="镇潮印" />
@@ -430,8 +431,10 @@ watch(sceneHotspots, (objects) => {
         >{{ option.quote.months }} 月 · 灵石 {{ option.quote.stones }} / 灵草
         {{ option.quote.herbs }}</small
       >
-      <small v-if="option.quote.error">{{ option.quote.error }}</small>
+      <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ game.stones }}，船资还差 {{ option.quote.stones - game.stones }}。可回洞府，在案几接劳作。</small>
+      <small v-else-if="option.quote.error">{{ option.quote.error }}</small>
     </div>
+    <button v-if="selected === 'friends' && o.met && o.location === 'ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
     <template
       v-if="
         selected === 'chamber' && o.met && o.location !== 'ruins' && !o.duel
