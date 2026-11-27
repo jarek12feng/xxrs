@@ -449,7 +449,7 @@ header {
   border-radius: 50%;
   margin-right: 6px;
 }
-.journey nav {
+.journey > nav {
   display: flex;
   border-bottom: 1px solid var(--line);
   height: 43px;
@@ -457,17 +457,17 @@ header {
   align-items: flex-start;
   margin-bottom: 20px;
 }
-.journey nav button {
+.journey > nav button {
   background: transparent;
   color: #8b9283;
   font-size: 13px;
   padding: 0 0 17px;
 }
-.journey nav button.active {
+.journey > nav button.active {
   color: var(--green);
   border-bottom: 2px solid var(--green);
 }
-.journey nav > span {
+.journey > nav > span {
   margin-left: auto;
   font-size: 11px;
   color: #929783;
@@ -1014,21 +1014,11 @@ footer i {
   font-size: 25px;
   margin: 10px 0;
 }
-.relationship-steps > article,
 .rival-card {
   padding: 18px;
   margin: 14px 0;
   border: 1px solid #d9ddcf;
   border-radius: 7px;
-}
-.relationship-steps > article {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-}
-.relationship-steps h4 {
-  margin: 0;
 }
 .identity-choice button {
   margin: 8px;
@@ -1126,9 +1116,6 @@ footer i {
   .relationship-card {
     grid-template-columns: 100px 1fr;
     gap: 14px;
-  }
-  .relationship-steps > article {
-    display: block;
   }
   .stance-options {
     grid-template-columns: 1fr;
@@ -1965,7 +1952,7 @@ button:disabled {
 .world-content button {
   margin: 6px 6px 0 0;
 }
-.world-panel button {
+.world-panel button:where(:not(.panel-fold-button)) {
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
@@ -1976,7 +1963,7 @@ button:disabled {
   border-radius: 7px;
   cursor: pointer;
 }
-.world-panel button:hover:not(:disabled) {
+.world-panel button:where(:not(.panel-fold-button)):hover:not(:disabled) {
   background: #d4dfc5;
 }
 .world-panel button:disabled {
@@ -2052,12 +2039,23 @@ button:disabled {
   border-radius: 8px;
 }
 .technique-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18em;
+  align-items: start;
+  gap: 8px 20px;
   padding: 14px 0;
   border-bottom: 1px solid #d9ddcc;
+}
+.technique-card > h3 {
+  grid-column: 1 / -1;
+}
+.technique-actions {
+  display: grid;
+  gap: 6px;
+}
+.modal[data-panel] .technique-actions > button {
+  margin: 0;
+  white-space: nowrap;
 }
 .technique-card p {
   margin: 6px 0;
@@ -2098,8 +2096,7 @@ button:disabled {
     height: 145px;
   }
   .technique-card {
-    align-items: start;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .road-plan {
@@ -2273,8 +2270,8 @@ button:disabled {
     font-size: 15px;
     line-height: 1.8;
   }
-  .desktop-scene .scene-controls button,
-  .desktop-room .scene-controls button {
+  .desktop-scene .scene-controls button:where(:not(.panel-fold-button)),
+  .desktop-room .scene-controls button:where(:not(.panel-fold-button)) {
     min-height: 44px;
     font-size: 15px;
   }

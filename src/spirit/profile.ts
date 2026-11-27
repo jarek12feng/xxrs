@@ -7,7 +7,8 @@ export function senseLimit(realm: number, spirit?: SpiritState) {
 }
 export const combatSense = (sense: number) => Math.min(12, sense);
 /** Both breakthroughs still leave a choice: all available items cost 24. */
-export const controlCapacity = (sense: number) => Math.min(22, 4 + Math.floor(sense / 3));
+export const maxControlCapacity = 22;
+export const controlCapacity = (sense: number) => Math.min(maxControlCapacity, 4 + Math.floor(sense / 3));
 export function spiritReadiness(s: SpiritContext) {
   const effectiveSense = Math.max(0, s.sense - (s.spirit?.trauma ?? 0) * 3);
   const resistance = Math.min(2, Number(s.spirit?.manual === "learned") + Number(s.spirit?.jade === "refined") + Number(!!s.conclave?.attuned));

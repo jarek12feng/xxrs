@@ -329,7 +329,6 @@ const swordOffer = computed(() => {
 .practice-stage :deep(.narrative-notes .narrative-inspector-heading) {
   display: flex;
 }
-.practice-stage :deep(.inspector-goal) { display: none; }
 .practice-stage :deep(.inspector-status) { padding: 6px 0; margin-bottom: 8px; }
 .practice-console {
   display: grid;

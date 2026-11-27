@@ -30,6 +30,15 @@
 :is(.story-travel,.travel-map) .route-canvas > rect { fill: #0c2925; opacity:.35; }
 :is(.story-travel,.travel-map) aside { max-height:100%; box-sizing:border-box; overflow:auto; background:#102d27df; border:1px solid #b8a06b88; }
 :is(.story-travel,.travel-map) footer { display:block; padding:10px 16px; background:#0a241fd9; border-radius:8px; }
+.travel-playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:is(.story-travel aside, .travel-map aside, .flight-controls) > .travel-playback-actions > button {
+  margin: 0;
+  white-space: nowrap;
+}
 @media(max-width:850px) {
  .story-travel.story-travel,.travel-map.travel-map {padding:12px;overflow:auto;}
  :is(.story-travel,.travel-map) :is(.travel-body,.travel-layout) {display:flex;flex-direction:column;overflow:auto;}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from "./presentation/dialogue/SpokenDialogue.vue";
+import DialoguePanel from "./presentation/dialogue/DialoguePanel.vue";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { speakerArt } from "./presentation/art";
 import { presences } from "./landmarks";
@@ -44,7 +45,7 @@ defineProps<{
       <LandmarkPresence v-if="!compact" :key="title" :title="title" />
       <p v-if="body" class="scene-prose">{{ body }}</p>
       <div v-if="speaker && speakerArt[speaker] && !compact" class="scene-standing"><CharacterSprite :character="speakerArt[speaker]!" :label="speaker" /></div>
-      <div v-if="speaker" class="scene-speaker">
+      <DialoguePanel :key="speaker" :content="speechTurns ?? quote ?? ''" v-if="speaker" class="scene-speaker">
         <img v-if="portrait" :src="portrait" :alt="speaker + '肖像'" />
         <span v-else class="scene-seal" aria-hidden="true">{{
           speaker[0]
@@ -54,7 +55,7 @@ defineProps<{
           <SpokenDialogue v-if="liveSpeech && (speechTurns?.length || quote)" :key="speaker" :lines="speechTurns ?? [quote!]" tone="dark" />
           <p v-else-if="quote">“{{ quote }}”</p>
         </div>
-      </div>
+      </DialoguePanel>
       <slot />
     </div>
   </div>

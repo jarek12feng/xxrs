@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it, vi } from "vitest";
 import LizhaoPanel from "../src/lizhao/LizhaoPanel.vue";
@@ -126,9 +127,7 @@ it("药船修士在合作后仍留在港口，可继续查看行前叮嘱", asyn
     expect(person).toBeTruthy();
     person!.click();
     await nextTick();
-    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
-    await nextTick();
-    expect(host.textContent).toContain("潮毒最会趁人逞强");
+    expect(await readDialogue(host)).toContain("潮毒最会趁人逞强");
     expect(host.querySelector('img[src="/art/scene-people/lizhao-apothecary-v1.webp"]')).toBeTruthy();
   } finally { app.unmount(); host.remove(); }
 });

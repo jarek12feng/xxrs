@@ -3,7 +3,7 @@ import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
 import { materialText } from "../economy/realm";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
-import SceneResponse from "../SceneResponse.vue";
+import { readingLead } from "../reading";
 const storyOpen = ref(false);
 import CloudCrossing from "./CloudCrossing.vue";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView } from "./cloud-ledge";
@@ -125,6 +125,10 @@ const send = (action: GoldenAction) => {
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
+const actionReceipt = ref("");
+watch([selected, () => g.value.last], ([place, last], [previousPlace, previousLast]) => {
+  actionReceipt.value = place && place === previousPlace && last !== previousLast ? last : "";
+});
 const stageKey = computed(() => gameScene.value);
 const gameScene = computed(() =>
   props.game.realm === 2
@@ -228,7 +232,7 @@ watch(hotspots, (objects) => {
       ><img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !finishing" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
       <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :game="game" :last-move="lastMove" @finishing="finishing = $event" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
-    <template #status
+    <template v-if="!selected || selected === 'furnace' || selected === 'chamber'" #status
       ><span v-if="game.realm === 1 && !g.duel"
         >主药 {{ g.medicine }} · 丹药 {{ g.pills }} · 灵地{{
           g.site === "none" ? "未备" : "已备"
@@ -268,9 +272,13 @@ watch(hotspots, (objects) => {
       </p>
     </template>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
-      {{ g.expedition === "won"
-        ? "石偶已止息，药床禁制散去。取药归山后即可开炉炼丹。"
-        : "取药必过守药石偶。探索途中可撤回；不能在阵中开炉、换装或接其他行程。" }}
+      {{
+        g.expedition === "won"
+          ? "守药禁制已破。取药归山后即可开炉炼丹。"
+          : g.expedition === "prepared"
+            ? "行装已备。取药须过守药石偶，可沿原路撤回。"
+            : "已抵凝露药圃。可迎战守药石偶，也可沿原路撤回。"
+      }}
     </p>
     <div v-for="o in shown" :key="o.id" class="scene-choice">
       <button :disabled="busy || !o.available" @click="send(o.action)">
@@ -311,7 +319,7 @@ watch(hotspots, (objects) => {
         劳作六个月筹资
       </button>
     </template>
-    <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><SceneResponse label="刚才的经过" :text="g.last" /></details>
+    <p v-if="actionReceipt && !g.duel" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <template v-if="game.realm === 2">
         <p v-if="g.farShore">初次以丹元护体越过云壁，你把山岬与海路记在了勘路图上。石台以东可前往外海古渡。</p>
@@ -325,7 +333,7 @@ watch(hotspots, (objects) => {
         重复取药不再发首通额外物资。修复灵穴较慢但便宜，可用额外护持补足把握。
       </p>
       </template>
-      <details v-if="g.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ g.last }}</p></details>
+      <details v-if="g.last" class="past-response"><summary>最近经过</summary><p>{{ g.last }}</p></details>
 
     </template>
   </NarrativeStage>

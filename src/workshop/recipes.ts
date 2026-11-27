@@ -129,6 +129,7 @@ export function planOrder(s: State, o: WorkshopOrder) {
     effect = `${saving} ${effect}`;
   }
   const materialCount = materialTier && method !== "buy" ? herbs : 0;
+  const prerequisite = reason;
   if (materialTier) {
     if (method !== "buy") stones = realmPrice(stones, materialTier);
     herbs = 0;
@@ -140,5 +141,5 @@ export function planOrder(s: State, o: WorkshopOrder) {
     ? Math.min(4, Math.max(1, s.realm + 1)) : 1;
   if (quantity > 1) { months = 0; effect += " 本境灵力可即时分炉炼成低阶药，不再耗用整月。"; }
   if (quantity > 1) effect += ` 灵力分炉，本炉产出${quantity}份；材料与炉火费用按整炉计。`;
-  return { name, effect, saving, stones, herbs, iron, months, study, reason, quantity, materialTier, materialCount };
+  return { name, effect, saving, stones, herbs, iron, months, study, reason, prerequisite, quantity, materialTier, materialCount };
 }

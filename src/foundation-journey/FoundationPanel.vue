@@ -11,7 +11,7 @@ import { monthlyWorkIncome } from "../preparation-rates";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
-import { innScene } from "./inn-scene";
+import { innScene, innWaymarkX } from "./inn-scene";
 import { frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
@@ -84,6 +84,7 @@ import {
   cultivationStage,
 } from "./progression";
 import { foundationBoard, journeyOptions, journeyPresentation } from "./view";
+import { readingLead } from "../reading";
 import JourneyResult from "./JourneyResult.vue";
 import ZhouSparring from "./ZhouSparring.vue";
 import { canSparWithZhou, zhouLossRound } from "./zhou-sparring";
@@ -189,9 +190,17 @@ const fieldBackdrop = computed(() => {
   return presentation.value.image;
 });
 const inInfirmary = computed(() => ferrySide.value && active.value === "ferry-kin" && q.value.sister === "reunited");
-const inquiryReceipt = ref("");
-watch(active, () => { inquiryReceipt.value = ""; });
-watch(() => q.value.last, value => { if (ferrySide.value) inquiryReceipt.value = value; });
+const encounterReceipt = ref("");
+watch(
+  [active, () => q.value.location, () => q.value.last],
+  ([target, location, last], [previousTarget, previousLocation, previousLast]) => {
+    if (target !== previousTarget || location !== previousLocation) {
+      encounterReceipt.value = "";
+    } else if (last !== previousLast && (target === "encounter" || ferrySide.value)) {
+      encounterReceipt.value = last;
+    }
+  },
+);
 const scene = computed(() =>
   props.mode === "board"
     ? "/scenes/sect-arena.png"
@@ -297,7 +306,7 @@ const hotspots = computed(() => [
   ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
     speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
-  ...(closure.value ? [{id:'closure',label:closure.value.title,x:27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
+  ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.side==='estate' && closure.value.speaker!==presentation.value.speaker?closure.value.portrait:undefined, foot:{x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,x:72,y:52}] : []),
@@ -416,13 +425,16 @@ function act(action: JourneyAction) {
     <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
     <template v-else>
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
-    <button v-if="!mapOpen && game.wayfaring.trip" @click="openTravel(game.wayfaring.trip.to)">展开途中路图 · 继续剩余行程</button>
     <div v-show="!mapOpen">
     <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !fieldDuel">
-      <button v-if="game.secretPact.site === 'away'" class="return-to-place" @click="active = ''">
-        返回{{ destinations[q.location].name }}
-      </button>
-      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" />
+      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)">
+        <template #heading-actions>
+          <button v-if="game.secretPact.site === 'away'" class="return-to-place" @click="active = ''">
+            返回{{ destinations[q.location].name }}
+          </button>
+          <button v-if="game.wayfaring.trip" @click="openTravel(game.wayfaring.trip.to)">展开途中路图</button>
+        </template>
+      </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
       :class="{'side-duel': fieldDuel?.id === 'rank2' || fieldDuel?.id === 'deer' || fieldDuel?.id === 'salamander' || fieldDuel?.id === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': fieldDuel?.id === 'steady'}"
@@ -432,6 +444,7 @@ function act(action: JourneyAction) {
         fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
+      :body="presentation.body || destinations[q.location].intro"
       :goal="fieldDuel || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
       :hotspots="fieldDuel ? [] : hotspots"
       :active="active"
@@ -439,6 +452,9 @@ function act(action: JourneyAction) {
       @select="selectObject"
       @close="closeObject"
     >
+      <template v-if="game.wayfaring.trip" #heading-actions>
+        <button @click="openTravel(game.wayfaring.trip.to)">展开途中路图</button>
+      </template>
       <template #world>
         <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
         <div v-if="mode === 'board' && q.board.wins.length >= 3 && !fieldDuel" class="board-gift-marker" aria-hidden="true"><span>前八补给</span></div>
@@ -458,7 +474,6 @@ function act(action: JourneyAction) {
         </details>
       </template>
       <template #notes>
-        <p>{{ presentation.body || destinations[q.location].intro }}</p>
         <p>
           {{ cultivationStage(game) }} · 修行 {{ q.cultivation }}/600 ·
           当前可积累至 {{ foundationCap(game) }}
@@ -466,12 +481,8 @@ function act(action: JourneyAction) {
         <p>{{ foundationBlock(game) }}</p>
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
-      <template #status
-        ><span
-          >{{ cultivationStage(game) }} ·
-          {{ q.duel ? "交锋中" : destinations[q.location].name }}</span
-        >
-        <small v-if="!q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
+      <template #status>
+        <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
         </small>
@@ -753,8 +764,7 @@ function act(action: JourneyAction) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <details v-if="presentation.speech || snowApproach || (q.location === 'ferry' && q.ferry >= 2)"><summary>眼前经过</summary><p>{{ presentation.body || destinations[q.location].intro }}</p></details>
-            <p v-else>{{ presentation.body || destinations[q.location].intro }}</p>
+            <p v-if="!presentation.speech && !(q.location === 'ferry' && q.ferry >= 2) && !(q.location === 'snow' && q.sides.snow.step < 3)">{{ presentation.body || destinations[q.location].intro }}</p>
           </template>
           <template v-if="active === 'prepare'">
             <p>行旅途中，也可随时回洞府修行。</p>
@@ -787,8 +797,7 @@ function act(action: JourneyAction) {
             :src="presentation.portrait"
             :alt="presentation.speaker || '同行的人'"
           />
-          <details v-if="presentation.speech"><summary>眼前经过</summary><p>{{ presentation.body }}</p></details>
-          <p v-else>{{ presentation.body }}</p>
+          <p v-if="!presentation.speech">{{ presentation.body }}</p>
 
           <p>
             {{
@@ -840,19 +849,8 @@ function act(action: JourneyAction) {
           </article>
         </div>
         <SnowSupplyPanel v-if="atDeerChallenge" :game="game" :busy="busy" @act="emit('act', $event)" @estate="openTravel('estate')"/>
-        <JourneyResult
-          v-if="
-            active === 'encounter' &&
-            q.last &&
-            !(
-              q.epilogue &&
-              q.location === 'home' &&
-              q.last.startsWith(ending.title)
-            )
-          "
-          :text="q.last"
-        />
-        <JourneyResult v-if="ferrySide && inquiryReceipt" :text="inquiryReceipt" />
+        <JourneyResult v-if="ferrySide && encounterReceipt" :text="encounterReceipt" />
+        <p v-else-if="encounterReceipt && !presentation.speech" class="scene-recent" role="status">{{ readingLead(encounterReceipt, 72, 1).lead }}</p>
       </template>
       <template v-if="active === 'prepare' && mode !== 'journey' && !q.duel"
         ><button :disabled="busy" @click="emit('equipment')">
@@ -1031,9 +1029,6 @@ function act(action: JourneyAction) {
   max-height: 180px;
   object-fit: contain;
   margin: 0 14px 8px 0;
-}
-.return-to-place {
-  justify-self: start;
 }
 .inn-badger {position:absolute;left:68%;bottom:8%;width:clamp(80px,13%,135px);height:auto;pointer-events:none;transform:translateX(-50%) scaleX(-1);filter:drop-shadow(0 3px 2px #27211466);}
 .inn-waypost {

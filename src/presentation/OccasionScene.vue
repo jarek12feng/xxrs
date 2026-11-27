@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from "./dialogue/SpokenDialogue.vue";
+import DialoguePanel from "./dialogue/DialoguePanel.vue";
 import { ref, onMounted, onBeforeUnmount, watch } from "vue";
 import type { OccasionChoice } from "./occasion";
 import { useActorPlayback } from "./actor-action/use-actor-playback";
@@ -140,10 +141,10 @@ function trap(event: KeyboardEvent) {
         <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
         <img v-else :src="partner" :alt="speaker" />
       </div>
-      <div class="occasion-speech">
+      <DialoguePanel :key="speaker + title" :content="speech" class="occasion-speech">
         <strong>{{ speaker }}</strong>
         <SpokenDialogue :key="speaker + title" :lines="speech.split('\n')" tone="dark" />
-      </div>
+      </DialoguePanel>
       <div class="occasion-options">
         <button
           v-for="choice in choices"

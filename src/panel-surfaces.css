@@ -52,11 +52,6 @@
   color: #55432e;
 }
 :is(.event-speech,.occasion-speech,.quiet-speech) .spoken-dark .spoken-controls {color:#705638}
-:is(.event-speech,.occasion-speech,.quiet-speech) .spoken-dark .spoken-controls button {
-  color: #5c4327;
-  background: #f9edcf;
-  border-color: #aa8656;
-}
 :is(.quest-tracker,.known-guidance) button { color: #5c4327; }
 .immersive-shell .practice-outcome {
   padding: 16px 20px;

@@ -12,13 +12,12 @@ export function useGameSession(
   const game = shallowRef<State | null>(null);
   const ready = ref(false),
     loadError = ref(false),
-    notice = ref(""),
-    saved = ref("");
+    notice = ref("");
   async function restore() {
     try {
       const result = await storage.load();
       game.value = result.state;
-      saved.value = result.recovered ? "已恢复上一份备份" : "存档已读取";
+      notice.value = result.recovered ? "已恢复上一份备份" : "";
       loadError.value = false;
     } catch (e) {
       loadError.value = true;
@@ -33,7 +32,6 @@ export function useGameSession(
     try {
       await storage.save(state, beforeKnock);
       game.value = state;
-      saved.value = "已自动保存";
       notice.value = "";
       accepted();
       return true;
@@ -47,5 +45,5 @@ export function useGameSession(
       busy.value = false;
     }
   }
-  return { game, ready, loadError, notice, saved, restore, persist };
+  return { game, ready, loadError, notice, restore, persist };
 }

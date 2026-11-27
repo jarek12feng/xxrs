@@ -7,7 +7,27 @@
   background: linear-gradient(110deg, #0c201ce6, #0c201c80 70%, transparent);
   border-left: 1px solid #d4b97980;
 }
-.title-screen h1 { font-size: clamp(46px, 5.6vw, 80px); }
+.title-screen h1 { font-size: clamp(32px, 4.6vw, 64px); }
+.title-figures {
+  position: absolute;
+  z-index: 1;
+  right: 12%;
+  bottom: 3%;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5vw;
+  height: min(37vh, 25vw);
+  pointer-events: none;
+  filter: brightness(.82) saturate(.76) drop-shadow(0 3px 2px #151a17aa);
+}
+.title-figures img { height: 100%; width: auto; }
+.title-figures img + img { height: 96%; margin-bottom: .5vh; }
+@media (max-width: 1000px) {
+  .title-figures { right: 3%; }
+}
+@media (max-width: 700px) {
+  .title-figures { display: none; }
+}
 .title-screen > p { margin: 0; }
 .title-screen .resume-note { overflow-wrap:anywhere; }
 .title-screen .resume-note small { color:#dccaa6; }

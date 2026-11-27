@@ -11,7 +11,15 @@ it('常设失利读档后，返场记录显示战绩，人物只回应自己所�
  for(const move of ['guard','discern','guard','discern','guard'] as const)s=dispatch(s,{type:'conclave',action:{kind:'move',move,useHerbs:false},id:`setback-ui-${id++}`});
  s=JSON.parse(JSON.stringify(s));
  app=createApp({render:()=>h(Panel,{game:s,busy:false})});app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
- expect(document.body.textContent).toContain('入境考核失利');expect(document.body.textContent).toContain('还需调息6月');
+ const review = document.querySelector('.defeat-review');
+ expect(review?.textContent).toContain('你败退离场，伤势 +2');
+ expect(review?.textContent).toContain('调息半年后可再登考核台');
+ const notes = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === '此地见闻')!;
+ notes.click(); await nextTick();
+ const overview = document.querySelector('[aria-label="此地见闻"]');
+ expect(overview?.textContent).toContain('入境考核失利');
+ expect(overview?.textContent).toContain('还需调息6月');
+ notes.click(); await nextTick();
  for(const [id,line] of [['gu','堤口'],['ye','拿石子摆'],['friends','拿石子摆']]){
   document.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
   await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();
@@ -21,7 +29,6 @@ it('常设失利读档后，返场记录显示战绩，人物只回应自己所�
   expect(bubble.querySelector('[aria-label="下一句"]')).toBeNull();
   const panel=document.querySelector('[aria-label="现场操作"]')!;
   expect(panel.querySelector('[aria-label="会谷返场记录"]')?.textContent).toContain('入境胜绩1/2');
-  expect(panel.textContent).toContain('当前伤势2');
   expect(panel.textContent).not.toContain(line);
  }
 });

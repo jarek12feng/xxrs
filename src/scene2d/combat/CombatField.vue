@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from "../../presentation/dialogue/SpokenDialogue.vue";
+import DialoguePanel from "../../presentation/dialogue/DialoguePanel.vue";
 import { computed, ref, watch } from "vue";
 import { battleSpeech, type BattleSpeech, type SpeechBattle } from "../../combat-dialogue";
 import { opponentFlip } from "./facing";
@@ -96,10 +97,10 @@ defineExpose({ stop });
     <slot name="field-effect" :phase="beat?.phase" />
     <PursuitBlades v-if="beat && pursuit && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
     <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
-    <aside v-if="speech" class="battle-speech" aria-label="对手对白">
+    <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
-    </aside>
+    </DialoguePanel>
     <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
     <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :phase="beat.phase" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite"><i v-if="!artifact && !handTool && !pursuit" /><span>{{ combatArts[art].name }}</span></div>

@@ -29,6 +29,7 @@ const g = computed(() => props.game.goldenStory);
 // Shared history remains in the notes; foreground receipts belong to this visit.
 const receipt = ref("");
 watch(() => g.value.last, text => { receipt.value = text; });
+watch(selected, () => { receipt.value = ""; });
 watch(() => props.place, () => { receipt.value = ""; selected.value = ""; });
 const paper = computed(() => g.value.direction === "none" ? undefined : directionPapers[g.value.direction]);
 const paperElement = ref<HTMLElement>();
@@ -210,8 +211,8 @@ const cooperation = computed(() => goldenCooperation(props.game));
       </div><img v-if="tide" class="tide-person gu-figure" src="/art/conclave/gu-cangyao-v1.webp" alt="顾沧遥守在潮堤旁" /><img v-if="tide" class="tide-person ye-figure" src="/art/conclave/ye-wenling-v1.webp" alt="叶问苓在图台旁校图" /><span v-if="tide" class="named-person gu">顾沧遥 · 守堤</span
       ><span v-if="tide" class="named-person ye">叶问苓 · 校图</span></template
     >
-    <template #status
-      ><span v-if="place === 'home'">{{ paper ? '引荐已备' : '行前居书案' }}</span><span v-else-if="tide"
+    <template v-if="place !== 'home' && (!selected || selected === 'duty' || selected === 'record')" #status
+      ><span v-if="tide"
         >测读 {{ g.observations.length }}/2 · 分工
         {{
           g.duty === "ward" ? "护堤" : g.duty === "survey" ? "校图" : "未定"

@@ -2,12 +2,15 @@
 import { computed } from 'vue';
 import type { State } from '../world';
 import { sideClosure } from './side-closure';
+import { innWaymarkX } from './inn-scene';
 const props=defineProps<{game:State}>();
 const closure=computed(()=>sideClosure(props.game));
+const innWaymarkLeft = innWaymarkX + '%';
 </script>
 <template>
   <svg v-if="closure" class="closure-props" viewBox="0 0 240 150" role="img" :aria-label="closure.scene" :data-outcome="closure.outcome" :data-side="closure.side">
-    <ellipse cx="120" cy="139" rx="103" ry="9" fill="#10271c" opacity=".45"/>
+    <ellipse v-if="closure.side === 'inn'" cx="120" cy="138" rx="69" ry="4" fill="#14241b" opacity=".32"/>
+    <ellipse v-else cx="120" cy="139" rx="103" ry="9" fill="#10271c" opacity=".45"/>
     <g v-if="closure.side==='estate' && closure.outcome==='shared'">
       <path d="M14 129L68 94 198 112 153 147Z" fill="#584f35" stroke="#a99864"/>
       <path d="M60 139L103 104M108 144L150 109" stroke="#acc3ba" stroke-width="4"/>
@@ -35,16 +38,34 @@ const closure=computed(()=>sideClosure(props.game));
       <path d="M80 65Q132 102 187 57M80 75Q132 110 187 67" fill="none" stroke="#cfb98a" stroke-width="4"/>
       <circle cx="84" cy="72" r="9" fill="none" stroke="#d9c89e" stroke-width="3"/>
     </g>
+    <g v-else-if="closure.side === 'inn'">
+      <image class="inn-rest-sign" href="/art/foundation-journey/tingyu-rest-sign-v1.webp" x="35" y="55" width="170" height="84" />
+      <text class="inn-rest-lettering" x="120" y="83" text-anchor="middle" dominant-baseline="central">旅亭歇脚</text>
+    </g>
     <g v-else>
       <path d="M99 140V40m45 100V40" stroke="#705f43" stroke-width="7"/>
       <path d="M52 36h137v57H52z" fill="#a88e61" stroke="#d7c493" stroke-width="3"/>
-      <text x="120" y="71" text-anchor="middle" font-size="17" fill="#342f23">{{closure.side==='inn'?'旅亭歇脚':'逐筐验药'}}</text>
+      <text x="120" y="71" text-anchor="middle" font-size="17" fill="#342f23">逐筐验药</text>
 
     </g>
   </svg>
 </template>
 <style scoped>
 .closure-props{position:absolute;width:clamp(150px,19vw,260px);height:auto;left:17%;bottom:16%;pointer-events:none;filter:drop-shadow(0 5px 4px #09120b88);animation:closure-appear .65s ease-out}
+.closure-props[data-side="inn"][data-outcome="leave"] {
+  left: v-bind(innWaymarkLeft);
+  width: clamp(110px, 19vw, 260px);
+  transform: translateX(-50%);
+}
+.inn-rest-lettering {
+  font-family: "Songti SC", "Noto Serif SC", serif;
+  font-size: 19px;
+  letter-spacing: 3px;
+  fill: #e1c797;
+  stroke: #392c20aa;
+  stroke-width: 1.1px;
+  paint-order: stroke fill;
+}
 @keyframes closure-appear{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.closure-props{animation:none}}
 </style>

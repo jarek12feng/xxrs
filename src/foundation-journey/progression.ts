@@ -257,7 +257,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   }
   if (["report", "signal", "supply", "mentor", "finish"].includes(a.kind)) {
     if (q.location !== "frontier" || q.ferry < 4) return "先到云外古道";
-    if (a.kind === "report" && !pactTrialComplete(s.secretPact)) return "先完成照玄逆流历练，再承接古道深入探路，免得接应中途另赴遗府";
+    if (a.kind === "report" && !pactTrialComplete(s.secretPact)) return "须先完成「照玄逆流」历练。";
     if (a.kind === "report") {
       if (q.rescue !== 0) return "已核实古道消息";
       const required = maleMainline(s) ? 400 : 240;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import "./travel-stage.css";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import {
   actorAppearance,
@@ -381,11 +382,12 @@ onUnmounted(() => {
         </div>
         <span>{{ toName }}</span>
       </div>
-      <div class="flight-buttons" v-if="progress < 1">
-        <button @click="togglePause">
-          {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}</button>
+      <div class="travel-playback-actions">
+        <button v-if="progress < 1" @click="togglePause">
+          {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}
+        </button>
+        <button @click="emit('close')">步入{{ toName }}</button>
       </div>
-      <button @click="emit('close')">步入{{ toName }}</button>
     </footer>
   </section>
 </template>
@@ -672,9 +674,9 @@ onUnmounted(() => {
   height: 100%;
   transform-origin: left;
 }
-.flight-buttons {
-  display: flex;
-  gap: 12px;
+.flight-controls .travel-playback-actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 .flight-controls button {
   background: #163537d9;

@@ -28,6 +28,11 @@ it("照玄入口不重放沉井旧回执，当前行动仍显示且重载后使�
     expect(host.textContent).not.toContain("记下同行之约");
     expect(host.textContent?.match(/叶照在拓图上圈出了会合的石门/g)).toHaveLength(1);
     expect(host.textContent).toContain("你已取过主材");
+    [...host.querySelectorAll("button")].find(button => button.textContent?.trim() === "此地见闻")!.click();
+    await nextTick();
+    const notes = host.querySelector('[aria-label="此地见闻"]');
+    expect(notes?.textContent?.match(/叶照在拓图上圈出了会合的石门/g)).toHaveLength(1);
+    expect(notes?.textContent).not.toContain("记下同行之约");
   } finally { app.unmount(); }
 });
 it("道别与联络同在人身上；雪线让宝完成后不引导重做古道主材", () => {

@@ -88,8 +88,7 @@
 .modal[data-panel] .atlas-pin.distant {
   background: #36463e;
 }
-.modal[data-panel] button:not(:disabled):hover,
-.modal[data-panel] button:not(:disabled):focus-visible {
+.modal[data-panel] button:where(:not(.panel-fold-button)):not(:disabled):is(:hover, :focus-visible) {
   background: #365448;
   color: #fff2cd;
   filter: none;
@@ -124,13 +123,6 @@
 .immersive-shell .creation .art-copy p {
   color: #435c4d;
 }
-/* Save feedback remains readable over both bright and dark scene artwork. */
-.immersive-shell .hud-save {
-  background: #10251e;
-  color: var(--read-text);
-  padding: 5px 8px;
-  border-radius: 4px;
-}
 .modal[data-panel] > .eyebrow,
 .modal[data-panel] .choice b {
   color: var(--read-muted);
@@ -157,7 +149,7 @@
   color: #fff2cd;
 }
 @media (min-width: 1000px) {
-  .immersive-shell .opening-guide {
+  .immersive-shell :where(.journey) > .opening-guide {
     padding-right: 270px;
   }
 }

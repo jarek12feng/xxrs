@@ -5,6 +5,47 @@ import { dispatch, validState, type Intent } from "../src/core";
 import SecretPactPanel from "../src/secret-pact/SecretPactPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { secretPactCheckpoint } from "../tools/secret-pact-checkpoint";
+it("约定同行后仍显示主角，并从场景标题区返回原地点", async () => {
+  const game = secretPactCheckpoint(false);
+  const host = document.createElement("div");
+  const app = createApp(FoundationPanel, { game, busy: false });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="pact"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".secret-pact")).not.toBeNull();
+    expect(host.querySelector(".secret-pact .pact-traveler .character-sprite img")?.getAttribute("alt")).toBe(game.name);
+    const back = host.querySelector<HTMLButtonElement>(".narrative-heading .return-to-place");
+    expect(back?.textContent ?? "").toContain("返回");
+    back!.click();
+    await nextTick();
+    expect(host.querySelector(".secret-pact")).toBeNull();
+    expect(host.querySelector('[data-hotspot="pact"]')).not.toBeNull();
+  } finally {
+    app.unmount();
+  }
+});
+it("照玄门前的人名标记靠近脚边，点选后打开对应人物", async () => {
+  const game = secretPactCheckpoint(false);
+  game.secretPact.site = "zhaoxuan";
+  const host = document.createElement("div");
+  const app = createApp(SecretPactPanel, { game, busy: false });
+  app.mount(host);
+  try {
+    for (const [id, name] of [["he-chong", "贺崇"], ["ye-zhao", "叶照"]]) {
+      const actor = host.querySelector<HTMLImageElement>(`img.hotspot-actor[alt="${name}"]`)!;
+      const marker = host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+      const distance = parseFloat(actor.style.top) - parseFloat(marker.style.top);
+      expect(distance).toBeGreaterThanOrEqual(0);
+      expect(distance).toBeLessThanOrEqual(10);
+      marker.click();
+      await nextTick();
+      expect(marker.getAttribute("aria-pressed")).toBe("true");
+    }
+  } finally {
+    app.unmount();
+  }
+});
 it("shows the early promise and real disabled realm gate", async () => {
   const s = secretPactCheckpoint(false),
     host = document.createElement("div");

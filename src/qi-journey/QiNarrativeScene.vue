@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatStones } from "../economy";
 import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import CombatField from "../scene2d/combat/CombatField.vue";
@@ -220,12 +219,6 @@ watch(
       walk.cancel();
     "
   >
-    <template #status
-      ><span
-        >灵草 {{ game.herbs }} · 灵石 {{ formatStones(game.stones) }} · 伤势
-        {{ game.injury }}</span
-      ></template
-    >
     <template #world>
       <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
       <WalkingActor v-if="!n.duel"

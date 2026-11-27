@@ -36,7 +36,7 @@ it.each(Object.keys(mistScenes).filter((k) => k !== "dormant") as MistStage[])(
   },
 );
 
-it("keeps long narrative and speaker on the artwork without embedding action buttons", async () => {
+it("keeps narrative on the artwork with only a dialogue dismissal control", async () => {
   const html = await renderToString(
     createSSRApp({
       render: () =>
@@ -56,7 +56,8 @@ it("keeps long narrative and speaker on the artwork without embedding action but
   expect(html).toContain('id="modal-title"');
   expect(html).toContain("长剧情".repeat(200));
   expect(html).toContain("等你一起回来");
-  expect(html).not.toContain("<button");
+  expect(html.match(/<button\b/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="收起对白"');
 });
 it.each(["market", "pass"] as const)(
   "shows a distinct %s portrait and separate investigation controls",

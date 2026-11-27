@@ -3,12 +3,14 @@ import { computed, ref, watch, onMounted } from "vue";
 import type { State } from "../world";
 import { quietVisit } from "./quiet-visit";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ speech: [text: string]; close: [] }>();
 const visit = computed(() => quietVisit(props.game));
 const scene = ref<HTMLElement>();
 onMounted(() => scene.value?.focus());
 const chosen = ref("");
+const conversationTurn = ref(0);
 const closed = ref(false);
 const reply = computed(() =>
   visit.value?.choices.find((c) => c.id === chosen.value),
@@ -36,6 +38,7 @@ watch(
 function choose(id: string) {
   if (props.busy || !visit.value) return;
   chosen.value = id;
+  conversationTurn.value++;
   emit("speech", reply.value?.speech ?? "");
 }
 function leave() {
@@ -63,10 +66,10 @@ function leave() {
       <span>听松行前居</span>
       <h2>归来，先歇歇脚</h2>
     </header>
-    <aside class="quiet-speech" aria-label="苏婉宁的对白">
+    <DialoguePanel as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
       <strong>苏婉宁</strong>
       <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '图已经交接了。茶还热着，坐一会儿吧。']" />
-    </aside>
+    </DialoguePanel>
     <footer>
       <p class="quiet-observation" role="status">
         {{ reply?.body || visit.intro }}

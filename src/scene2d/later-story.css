@@ -27,7 +27,7 @@
   grid-template-rows: auto auto auto 1fr;
   align-content: start;
   align-items: start;
-  min-height: clamp(430px, 70dvh, 850px);
+  min-height: var(--story-field-min-height, clamp(430px, 70dvh, 850px));
   height: auto;
   padding: 0;
   background: #112921;
@@ -133,4 +133,59 @@
 .later-story .narrative-inspector .scene-controls .adventure-actions button {
   gap: 6px;
   padding: 10px;
+}
+
+@media (min-width: 1100px) {
+  .immersive-shell:is(.later-story:not(.scene-combat), .cultivation-exploring) .game-hud {
+    flex: 0 0 auto;
+    height: auto;
+    gap: 12px;
+    padding: 6px 20px;
+  }
+  .scene-navigation-dock {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    background: var(--wood-surface) #10251ee8;
+    border: 1px solid #ae9a6b88;
+    border-radius: 6px;
+  }
+  .game-hud:has(.scene-navigation-dock > nav) :is(.avatar-entry, .scene-navigation-dock) {
+    align-self: flex-end;
+  }
+  .game-hud:has(.scene-navigation-dock > nav) .avatar-entry {
+    max-width: 32vw;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .game-hud:has(.scene-navigation-dock > nav) .avatar-detail-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .game-hud:has(.scene-navigation-dock > nav) .avatar-details small { margin-top: 0; }
+  :is(.later-story, .cultivation-exploring) .game-hud .scene-navigation-dock > nav {
+    display: contents;
+  }
+  .scene-navigation-dock .journey-navigation button { order: -1; }
+  .scene-navigation-dock > :is(.sound-toggle, .world-date, .location-entry, .system-entry) { order: 1; }
+  .game-hud .scene-navigation-dock :is(.sound-toggle, .location-entry button, .system-entry) {
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .scene-navigation-dock nav button { flex: none; padding: 5px 12px; }
+  .scene-navigation-dock .journey-navigation button:last-child { display: none; }
+  .scene-navigation-dock .journey-navigation button.active {
+    color: #0b1b15;
+    background: #9c8450;
+  }
+  .immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
+    container-type: size;
+    --story-field-min-height: max(430px, 100cqh);
+  }
 }

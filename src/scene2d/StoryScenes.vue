@@ -26,7 +26,7 @@ import SectContestScene from '../sect-contest/SectContestScene.vue';
 import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
 import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
 import ConclavePanel from '../conclave/ConclavePanel.vue';
-const props=defineProps<{game:State;busy:boolean;showRoad:boolean;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
+const props=defineProps<{game:State;busy:boolean;showRoad:boolean;navigationDock?:HTMLElement;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
 const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];familyTrail:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
@@ -59,10 +59,12 @@ defineExpose({ choose });
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">
   <StoryTravelMap v-if="travelRoute" :game="game" :route="travelRoute" :busy="busy" :arrived="travelArrived" @depart="travel.depart" @close="travel.close" @cancel="travel.cancel" />
   <div class="story-location" v-show="!travelRoute" :inert="!!travelRoute">
-  <nav v-if="chapters.length>1" class="story-chapters" aria-label="查看已有行旅">
+  <Teleport :to="navigationDock || 'body'" :disabled="!navigationDock">
+  <nav v-if="chapters.length>1" v-show="!travelRoute" class="story-chapters" aria-label="查看已有行旅">
    <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
   <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter)" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} <WoodenArrow /></button>
   </nav>
+  </Teleport>
   <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />

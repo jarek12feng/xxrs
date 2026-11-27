@@ -22,7 +22,6 @@ import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { peopleSceneReply } from "./people";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
 import { computed, ref, watch } from "vue";
-import SceneResponse from "../SceneResponse.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { qiArts, qiGoal, qiError, qiEnemy, qiPower, qiEnemyTell } from "./rules";
@@ -164,7 +163,10 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
       <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" retreat-label="撤回山下 · 已用补给不退" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
-    <template #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span><span v-if="returned" aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span></template>
+    <template v-if="returned && !active" #status><span aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span></template>
+    <template #notes>
+      <details v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last"><summary>最近经过</summary><p>{{ q.last }}</p></details>
+    </template>
   <section class="qi-journey" aria-label="炼气历练与晋升">
     <h3 v-if="!q.duel && active === 'journey'">
       炼气道途 ·
@@ -175,11 +177,10 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
 
     <CultivationPanel v-if="active==='journey'" :game="game" :busy="busy" @act="emit('act',$event)" />
     <CultivationPanel v-if="active==='journey' && q.gates===2" purpose="pill" :game="game" :busy="busy" @act="emit('act',$event)" />
-    <p v-if="game.qi < 120">
+    <p v-if="active === 'journey' && game.qi < 120">
       先打坐积累修为，熟悉功法。中期再准备药谷历练；灵石留给研修、法器与补给。
     </p>
     <p v-if="q.last.includes('暂缓') && !q.duel" role="status" class="interruption-note">{{ q.last }}</p>
-    <details v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last && !q.duel" class="previous-response"><summary>回看刚才的经过</summary><SceneResponse label="刚才的经过" :text="q.last" /></details>
     <QiPreparationPanel v-if="active === 'prepare'"
       :game="game"
       :busy="busy"
@@ -442,7 +443,9 @@ summary {
     grid-template-rows: 206px auto minmax(0, 1fr) 88px;
   }
   .market-conversation :deep(.speech-bubble[data-speaker="supplies"].speech-bubble.speech-bubble) {
-    position: static;
+    position: relative;
+    inset: auto;
+    transform: none;
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;

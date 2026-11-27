@@ -6,6 +6,7 @@ import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
 import { sentences } from "../reading";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 export interface SceneHotspot {
   kind?: "person";
   /** Only words spoken by this person; never scene narration or rule text. */
@@ -39,7 +40,6 @@ const props = withDefaults(
   }>(),
   {
     active: "",
-    eyebrow: "青玄界 · 此间行旅",
     battle: false,
     goal: "",
     body: "",
@@ -102,6 +102,10 @@ const target = computed(() =>
 );
 /** Goals often carry two separate obligations; each sentence gets its own line. */
 const goalLines = computed(() => sentences(props.goal));
+const notesGoalLines = computed(() => {
+  const bodyLines = new Set(sentences(props.body));
+  return goalLines.value.filter(line => !bodyLines.has(line));
+});
 watch(
   () => props.battle,
   (battle) => {
@@ -200,18 +204,20 @@ onBeforeUnmount(() => {
     </div>
     <div class="narrative-overview">
       <header class="narrative-heading">
-        <small>{{eyebrow}}</small>
+        <small v-if="eyebrow">{{ eyebrow }}</small>
         <h2>{{ title }}</h2>
-        <button
-          :disabled="battle"
-          :aria-expanded="notes"
-          @click="notes = !notes"
-        >
-          此地见闻
-        </button>
+        <div class="narrative-heading-actions">
+          <button
+            :disabled="battle"
+            :aria-expanded="notes"
+            @click="notes = !notes"
+          >
+            此地见闻
+          </button>
+          <slot name="heading-actions" />
+        </div>
       </header>
       <aside class="narrative-goal" v-if="goal && !active && !notes && !battle">
-        <span>眼前之事</span>
         <p v-for="line in goalLines" :key="line">{{ line }}</p>
         <slot name="status" />
       </aside>
@@ -221,18 +227,15 @@ onBeforeUnmount(() => {
       class="narrative-inspector narrative-notes"
       aria-label="此地见闻"
     >
-      <div class="narrative-inspector-heading">
-        <h3>此地见闻</h3>
-        <button @click="close" aria-label="收起此地见闻">×</button>
-      </div>
       <p v-if="body">{{ body }}</p>
+      <p v-for="line in notesGoalLines" :key="line">{{ line }}</p>
       <slot name="notes" />
     </section>
-    <aside v-if="!notes && !battle && target?.kind === 'person' && (target.speech || target.speechTurns?.length)"
+    <DialoguePanel as="aside" :key="target?.id + (target?.speaker || target?.label || '')" :content="target?.speechTurns ?? target?.speech ?? ''" v-if="!notes && !battle && target?.kind === 'person' && (target.speech || target.speechTurns?.length)"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="target.id" aria-label="人物对白">
       <strong>{{ target.speaker || target.label }}</strong>
       <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
-    </aside>
+    </DialoguePanel>
     <section
       v-if="!notes && (battle ? battleInspector : active)"
       ref="inspector"
@@ -248,11 +251,6 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="scene-observation">
-        <details v-if="goalLines.length && compactInspector" class="inspector-goal"><summary>查看当前修行目标</summary><p v-for="line in goalLines" :key="line">{{ line }}</p></details>
-        <div v-else-if="goalLines.length" class="inspector-goal">
-          <span>眼前之事</span>
-          <p v-for="line in goalLines" :key="line">{{ line }}</p>
-        </div>
         <div v-if="$slots.status" class="inspector-status">
           <slot name="status" />
         </div>
@@ -390,7 +388,13 @@ onBeforeUnmount(() => {
   margin: 6px 0 12px;
   font-weight: 500;
 }
-.narrative-heading button {
+.narrative-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.narrative-heading-actions button,
+.narrative-heading-actions :slotted(button) {
   padding: 7px 12px;
   background: #132b25d9;
   border: 1px solid #bca26b88;
@@ -535,26 +539,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
 }
-.inspector-goal {
-  padding: 10px 12px;
-  background: #0b211ab8;
-  border-left: 2px solid #c2a974;
-  border-radius: 0 4px 4px 0;
-}
-.inspector-goal > span {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #e0c793;
-}
-.inspector-goal p {
-  margin: 0;
-  color: #f0e4c8;
-}
-.inspector-goal p + p {
-  margin-top: 4px;
-}
+.inspector-status:empty { display: none; }
 .inspector-status {
   display: flex;
   flex-wrap: wrap;
@@ -727,6 +712,4 @@ onBeforeUnmount(() => {
 @media(min-width:901px){.compact-inspector .narrative-inspector:not(.conversation-actions):not(.battle-inspector){top:100px}}
 .compact-inspector .narrative-inspector-heading{position:sticky;top:-20px;padding:8px 0;background:#102720;z-index:2}
 .compact-inspector .scene-observation{gap:10px}
-.compact-inspector details.inspector-goal{margin:0;padding:6px 10px}
-.compact-inspector details.inspector-goal p{margin-top:8px}
 </style>

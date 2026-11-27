@@ -70,7 +70,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     expect(host.textContent).toContain("失败伤势");
     expect(host.textContent).toContain("六个月及已备护持");
     expect(host.querySelector('.action-cost')?.closest('details')).toBeNull();
-    expect(host.querySelector<HTMLDetailsElement>('.past-response')?.open).toBe(false);
+    expect(host.querySelector('[aria-label="现场操作"] .past-response')).toBeNull();
     expect(host.textContent).toContain("行功前基础把握 100%");
     const beforeDeadlineCheck = state.value;
     state.value = { ...beforeDeadlineCheck, age: beforeDeadlineCheck.limit - 6 };

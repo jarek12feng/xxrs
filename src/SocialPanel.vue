@@ -314,15 +314,13 @@ const intentText: Record<Stance, string> = {
                 }"
                 :key="outing"
               >
-                <div>
-                  <h4>{{ label }}</h4>
-                  <p class="muted">
-                    {{
-                      outingError(game, outing) ||
-                      "对方愿意赴约；交谈中的选择会影响彼此的了解。"
-                    }}
-                  </p>
-                </div>
+                <h4>{{ label }}</h4>
+                <p class="muted">
+                  {{
+                    outingError(game, outing) ||
+                    "对方愿意赴约；交谈中的选择会影响彼此的了解。"
+                  }}
+                </p>
                 <button
                   :disabled="locked || !!duel || !!outingError(game, outing)"
                   @click="emit('act', { type: 'outing', outing })"
@@ -804,5 +802,29 @@ const intentText: Record<Stance, string> = {
 .arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>
 
 <style scoped>
+.relationship-steps > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border: 1px solid #d9ddcf;
+  border-radius: 7px;
+}
+.relationship-steps h4 {
+  margin: 0;
+}
+.relationship-steps > article > p {
+  grid-column: 1 / -1;
+}
+.relationship-steps > article > button {
+  grid-area: 1 / 2;
+  min-width: 104px;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
 .relationship-steps > small { display:block; margin:8px 0; line-height:1.6; }
 </style>

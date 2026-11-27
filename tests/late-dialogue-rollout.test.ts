@@ -43,14 +43,14 @@ it('the visit never speaks for an absent friend and only recalls delivered herbs
   game.friendJourney.suppliedAt = null;
   expect(friendDialogue(game, true).join('')).toContain('擦伤');
 });
-it('auction speech can be skipped without dispatching or delaying the catalog action', async () => {
+it('auction speech can be dismissed without dispatching or delaying the catalog action', async () => {
   vi.useFakeTimers();
   const game = auctionFixture('market', 12), before = JSON.stringify(game), act = vi.fn();
   const host = document.body.appendChild(document.createElement('div'));
   const app = createApp({render: () => h(AuctionScene, {game, busy:false, venue:'market', onAct:act})});
   app.mount(host); dispose = () => app.unmount(); await nextTick();
   expect(host.querySelector('.spoken-dialogue')).not.toBeNull();
-  host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
+  host.querySelector<HTMLButtonElement>('.dialogue-close')!.click(); await nextTick();
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
   const catalog = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('领取目录'))!;
   expect(catalog.disabled).toBe(false);

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick, shallowRef } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import NarrativeStage from '../src/scene2d/NarrativeStage.vue';
@@ -14,8 +15,7 @@ it('existing explicit speech opts into gradual playback without hiding actions',
   app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
   expect(document.querySelector<HTMLButtonElement>('.real-action')?.disabled).toBe(false);
-  document.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('看看你的药');
+  expect(await readDialogue()).toContain('看看你的药');
   speaker.value='季衡'; await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
 });

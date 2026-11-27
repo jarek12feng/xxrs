@@ -2,6 +2,7 @@
 import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
 import { computed, ref, watch } from "vue";
+import { readingLead } from "../reading";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import { nascentSetbackFeedback } from './setback-feedback';
 import ThunderPreparation from "./ThunderPreparation.vue";
@@ -17,6 +18,7 @@ import NascentAfterWorld from "./NascentAfterWorld.vue";
 import { thunderSignal, thunderExchange } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
+import { spiritReadiness } from "../spirit";
 import { nascentGoal, nascentActive, nascentPromises } from "./rules";
 import {
   nascentHotspots,
@@ -35,6 +37,10 @@ const thunderScene = computed(
     !!n.value.thunder.battle || (n.value.thunder.cleared && !n.value.emerged),
 );
 const n = computed(() => props.game.nascentSoul);
+const actionReceipt = ref("");
+watch([selected, () => n.value.last], ([place, last], [previousPlace, previousLast]) => {
+  actionReceipt.value = place && place === previousPlace && last !== previousLast ? last : "";
+});
 const setback = computed(() => nascentSetbackFeedback(props.game));
 const visitingCourt = ref(false);
 const onWater = computed(() => n.value.ability !== 'none' && !visitingCourt.value);
@@ -182,12 +188,9 @@ const sceneImage = computed(() =>
     @close="selected = ''"
   >
     <template #status>
-      <span v-if="onWater">{{ crossing.boat }} · {{ n.ability === "done" ? "通行记录已留存" : "调整护持不耗月" }}</span>
-      <span v-else-if="game.realm === 3">
-        {{ n.emerged ? "礼庭" : "三重劫雷已渡" }} · 伤势 {{ game.injury }}
-        <template v-if="n.office !== 'none'"> · {{ n.office === 'accepted' ? "已应下护路职责" : "已谢绝新职务" }}</template>
-      </span>
-      <span v-else>主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }} · 化婴丹 {{ n.pills }} · 伤势 {{ game.injury }}</span>
+      <span v-if="onWater && n.ability !== 'done'">{{ crossing.boat }}</span>
+      <span v-else-if="game.realm === 2 && selected === 'furnace'">主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }}</span>
+      <span v-else-if="game.realm === 2 && selected === 'chamber'">化婴丹 {{ n.pills }} · 伤势 {{ game.injury }}</span>
     </template>
     <template #world>
       <ThunderClimax :inspecting="!!selected" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
@@ -211,7 +214,9 @@ const sceneImage = computed(() =>
           : selected === "current"
             ? "集中护持可压低浪墙；镇潮印能代你固定此处。"
             : selected === "landing"
-              ? "侧岸回流须由你护住；舟队到达后便能卸下测杆。"
+              ? crossing.shore
+                ? "侧岸回流已被护持分开，可以引舟靠岸。"
+                : "侧岸回流须由你护住。"
               : "可在安全处停舟等候。引航所需年月见操作，观察与调整不耗月。"
       }}
       <span v-if="crossing.seal && !crossing.fixed"
@@ -239,7 +244,10 @@ const sceneImage = computed(() =>
       <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
-    <p v-if="selected === 'trial' && !n.trial && !n.trialWon">六轮内须拆尽六印。定神珠能映出回声里的暗印；空手入阵，也能凭石缝的明灭寻机。败退伤势 +2，离照所得保留。</p>
+    <template v-if="selected === 'trial' && !n.trial && !n.trialWon">
+      <p>入阵心神 {{ spiritReadiness(game).trialMind }}</p>
+      <p>六轮内须拆尽六印。定神珠能映出回声里的暗印；空手入阵，也能凭石缝的明灭寻机。败退伤势 +2，离照所得保留。</p>
+    </template>
     <FieldLoadout v-if="selected === 'trial' && !nascentActive(game) && !n.trialWon" :game="game" :busy="busy" @act="emit('act', $event)" />
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
@@ -278,8 +286,9 @@ const sceneImage = computed(() =>
       </article>
     </div>
     <p v-if="n.last && nascentActive(game)" role="status">{{ n.last }}</p>
-    <details v-else-if="n.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ n.last }}</p></details>
+    <p v-else-if="actionReceipt" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
+      <details v-if="n.last" class="past-response"><summary>最近经过</summary><p>{{ n.last }}</p></details>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
       <p v-else-if="game.realm === 3">{{ n.emerged ? '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
       <p v-else>定神珠能映出回声里的暗印。空手也能等到火退纹开，六轮内须拆尽六印。长关之前，可先安顿家书与旧约。</p>

@@ -133,6 +133,17 @@ const propItem = computed(() =>
   isolation: isolate;
 }
 .practice-landscape { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 62%; z-index:-3; }
+.practice-stage.work { container-type: size; }
+/* Match the 1672 × 941 field's cover crop. Feet land at (50%, 68.5%) of the painting. */
+.practice-stage.work > .practice-figure {
+  --field-height: max(100cqh, calc(100cqw * 941 / 1672));
+  left: 50%;
+  right: auto;
+  bottom: calc(38% - var(--field-height) * 0.065);
+  translate: -50% 0;
+  width: calc(var(--field-height) * 0.26);
+  height: calc(var(--field-height) * 0.26);
+}
 .practice-daylight { position:absolute; inset:0; z-index:-2; pointer-events:none; background:linear-gradient(110deg,#f2d79925,transparent 65%); transition:background 1.1s; }
 [data-beat="1"] .practice-daylight { background:linear-gradient(135deg,#dca24638,transparent 50%,#243f6155); }
 [data-beat="2"] .practice-daylight { background:linear-gradient(135deg,#15264077,#28496655 55%,#a3693040); }

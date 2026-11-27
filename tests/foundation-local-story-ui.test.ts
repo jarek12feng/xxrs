@@ -33,6 +33,33 @@ it.each([
   } finally {app.unmount();}
 });
 
+it('keeps the gate on Tao Bo’s action and leaves the arrival account in the notes', async () => {
+  const { migrateSave } = await import('../src/core');
+  const { default: backup } = await import('../docs/frontier-review-20261119/normal-save-month969.json');
+  const game = migrateSave(backup);
+  game.foundationJourney.location = 'frontier';
+  game.foundationJourney.heroine.expedition = false;
+  game.secretPact.trial = 'none';
+  game.foundationJourney.last = '你从听雨旅亭御剑抵达云外古道，全程 1 月。';
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(FoundationPanel, { game, busy: false }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();
+    await nextTick();
+    const panel = host.querySelector('.conversation-actions')!;
+    expect(panel.querySelector('h3')?.textContent).toContain('陶泊');
+    const ask = [...panel.querySelectorAll('button')].find(button => button.textContent?.includes('打听探路船的消息'));
+    expect(ask?.disabled).toBe(true);
+    expect(panel.textContent).toContain('须先完成「照玄逆流」历练。');
+    expect(panel.textContent).not.toContain('御剑抵达');
+    expect(panel.querySelector('details')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.narrative-heading button')!.click();
+    await nextTick();
+    expect(host.querySelector('.narrative-notes')?.textContent).toContain(game.foundationJourney.last);
+  } finally { app.unmount(); }
+});
+
 it('keeps Tao Bo and his answer separate from Cheng Yan at the rescue landing', async () => {
   const { migrateSave } = await import('../src/core');
   const { default: backup } = await import('../docs/pact-continuation-20261113/normal-save-month978.json');

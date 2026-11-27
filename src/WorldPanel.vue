@@ -332,13 +332,13 @@ const room = computed(() =>
     </div>
     <div
       v-else-if="tab === 'gear'"
-      class="world-content scene-controls"
+      class="world-content workshop-content"
       aria-label="灵器操作区"
     >
+      <WorkshopPanel v-model:selection="preparationSelection" :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
       <details><summary>随身法宝 · 出战、收回与精炼</summary>
         <TreasurePanel :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
       </details>
-      <WorkshopPanel v-model:selection="preparationSelection" :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
@@ -405,12 +405,12 @@ const room = computed(() =>
         2，每本灵石 20。修为加成只在炼气阶段生效。下列攻守按当前交锋单位显示，炼气组试剑榜另有擂规。装配前可展开查看变化。
       </p>
       <article v-for="{t, id} in orderedTechniques" :key="id" class="technique-card">
+        <h3>
+          <ItemArt :id="id" />
+          {{ t.name }}
+          <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
+        </h3>
         <div>
-          <h3>
-            <ItemArt :id="id" />
-            {{ t.name }}
-            <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
-          </h3>
           <p>{{ techniqueHint(game, id) }}</p>
           <p v-if="game.journey[t.slot] !== id">{{ game.journey.known.includes(id) ? '已习得，尚未装配' : '尚未习得；求教后须装配才生效' }}</p>
           <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
@@ -432,21 +432,23 @@ const room = computed(() =>
             "心得已足，研修后保留。"
           }}</small>
         </div>
-        <button
-          v-if="game.journey.known.includes(id)"
-          :disabled="locked || game.journey[t.slot] === id"
-          @click="storyTravel.act({ type: 'equip', technique: id })"
-        >
-          {{ game.journey[t.slot] === id ? "已装配" : "装配" }}{{ t.name }}
-        </button>
-        <button
-          v-else
-          :disabled="locked || game.study < 2 || game.stones < 20"
-          @click="storyTravel.act({ type: 'learn', technique: id })"
-        >
-          坊市求教 · 20 灵石
-        </button>
-        <small v-if="!game.journey.known.includes(id)">{{ locked ? '先结束当前行程或交锋，再来求教。' : game.study < 2 ? '需心得 2，可先研读。' : game.stones < 20 ? '需灵石 20。' : '求教需心得 2；学会后可自行装配。' }}</small>
+        <div class="technique-actions">
+          <button
+            v-if="game.journey.known.includes(id)"
+            :disabled="locked || game.journey[t.slot] === id"
+            @click="storyTravel.act({ type: 'equip', technique: id })"
+          >
+            {{ game.journey[t.slot] === id ? "已装配" : "装配" }}{{ t.name }}
+          </button>
+          <button
+            v-else
+            :disabled="locked || game.study < 2 || game.stones < 20"
+            @click="storyTravel.act({ type: 'learn', technique: id })"
+          >
+            坊市求教 · 20 灵石 · 需心得 2
+          </button>
+          <small v-if="!game.journey.known.includes(id) && (locked || game.study < 2 || game.stones < 20)">{{ locked ? '先结束当前行程或交锋，再来求教。' : game.study < 2 ? '心得不足，可先研读。' : '灵石不足。' }}</small>
+        </div>
       </article>
     </div>
     <div

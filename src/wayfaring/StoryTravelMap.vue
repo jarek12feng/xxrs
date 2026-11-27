@@ -225,11 +225,12 @@ function pause() {
           <p role="status">
             {{ firstDescent ? (finished ? "石阶尽头就是坊市。茶棚边有人摊开了一张图。" : "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。") : finished ? "已抵达，可进入现场。" : "正在前往目的地。" }}
           </p>
-          <div v-if="!finished">
-            <button @click="pause">
-              {{ paused ? "继续演出" : "暂停演出" }}</button>
+          <div class="travel-playback-actions">
+            <button v-if="!finished" @click="pause">
+              {{ paused ? "继续演出" : "暂停演出" }}
+            </button>
+            <button @click="emit('close')">进入{{ name(route.to) }}</button>
           </div>
-          <button @click="emit('close')">进入{{ name(route.to) }}</button>
         </template>
       </aside>
     </div>

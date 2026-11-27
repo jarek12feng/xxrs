@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import { heroArt } from '../presentation/art';
 import type { State } from '../core';
@@ -19,9 +20,9 @@ const halls = {
       <CharacterSprite class="disciple" :character="heroArt(game.social.gender, game.realm)" :facing="1" :label="game.name" />
       <img class="mentor" :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
     </div>
-    <div class="greeting"><strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
+    <DialoguePanel :key="speaker" :content="speech" class="greeting"><strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
       <details v-if="halls[game.journey.branch].story"><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
-    </div>
+    </DialoguePanel>
   </section>
 </template>
 <style scoped>

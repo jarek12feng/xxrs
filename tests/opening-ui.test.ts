@@ -387,10 +387,8 @@ it("first relic coaching opens equipment and equips the earned item through a sa
   expect(
     document.querySelector('[role="dialog"]')?.getAttribute("data-panel"),
   ).toBe("gear");
-  const equip = [
-    ...document.querySelectorAll<HTMLButtonElement>("button"),
-  ].find((b) => b.textContent?.includes("装配灵器") && !b.disabled)!;
-  expect(equip).toBeDefined();
+  const equip = button("装配归元灵瓶");
+  expect(equip.disabled).toBe(false);
   equip.click();
   await flush();
   expect(vi.mocked(save).mock.calls.at(-1)![0].journey.equipped).toBe("vial");

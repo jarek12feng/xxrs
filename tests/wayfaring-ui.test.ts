@@ -3,6 +3,7 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { travelPlaybackDuration } from "../src/wayfaring/playback";
 import TravelMap from "../src/wayfaring/TravelMap.vue";
+import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import PathTraveler from "../src/presentation/movement/PathTraveler.vue";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { dispatch, type Intent } from "../src/core";
@@ -87,7 +88,7 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   expect(raf.queue.size).toBe(0);
   expect(commands).toHaveLength(1);
 });
-it("续行从途中开始，已收到的会讯不会再预告", () => {
+it("关闭途中路图后可从场景标题区续行，且不会重复预告已收到的会讯", async () => {
   const game = journeyCheckpoint("male", false, "wood", "spring");
   game.journey.branch = "dan";
   Object.assign(game.sectContest, {
@@ -100,11 +101,21 @@ it("续行从途中开始，已收到的会讯不会再预告", () => {
   });
   expect(stopped.wayfaring.trip?.remaining).toBe(2);
   const host = document.createElement("div");
-  const app = createApp(TravelMap, { game: stopped, busy: false });
+  const app = createApp(FoundationPanel, { game: stopped, busy: false });
   app.mount(host);
   cleanup = () => app.unmount();
   expect(host.querySelector(".where")?.textContent).toContain("已从听松行前居动身，正往无名渡去");
   expect(host.textContent).not.toContain("途中会在传讯时停下");
+  [...host.querySelectorAll<HTMLButtonElement>(".travel-map header button")]
+    .find(button => button.textContent?.trim() === "收起地图")!.click();
+  await nextTick();
+  expect(host.querySelector(".travel-map")).toBeNull();
+  const resume = [...host.querySelectorAll<HTMLButtonElement>(".narrative-heading button")]
+    .find(button => button.textContent?.trim() === "展开途中路图");
+  expect(resume).toBeDefined();
+  resume!.click();
+  await nextTick();
+  expect(host.querySelector(".where")?.textContent).toContain("已从听松行前居动身，正往无名渡去");
 });
 
 it("generic playback pauses, resumes and releases its frame and visibility listener", async () => {

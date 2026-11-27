@@ -26,7 +26,6 @@ const receipt = ref("");
 watch(() => props.game.secretPact.last, value => { receipt.value = value; });
 const current = computed(() => entranceCurrent(props.game.secretPact));
 const goal = computed(() => current.value?.text ?? view.value.next.split("。")[0] + "。");
-const termsDetail = computed(() => view.value.next.slice(goal.value.length));
 const fightError = computed(() =>
   journeyActionError(props.game, { kind: "battle", battle: "pactRival" }),
 );
@@ -154,6 +153,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
             : '同行与交接'
       "
       :goal="goal"
+      :body="view.next"
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
@@ -163,22 +163,20 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       @select="selectObject"
       @close="closeObject"
     >
-      <template v-if="company.length" #world>
-        <WalkingActor class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" pose="idle" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+      <template v-if="$slots['heading-actions']" #heading-actions>
+        <slot name="heading-actions" />
       </template>
-      <template v-else-if="atInn" #world>
-        <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
-        <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
-      </template>
-      <template v-else-if="current" #world>
-        <div class="gate-flow" :data-move="current.expected" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
+      <template #world>
+        <template v-if="atInn">
+          <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
+          <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+        </template>
+        <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" @ready="walkReady=$event" />
+        <div v-if="current" class="gate-flow" :data-move="current.expected" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
           <i class="line"></i><i class="trail"></i><i class="pin"></i>
         </div>
       </template>
-      <template #notes
-        ><p>{{ view.next }}</p>
-        <p v-if="receipt">{{ receipt }}</p></template
-      >
+      <template #notes><p v-if="receipt">{{ receipt }}</p></template>
       <template #status
         ><span>{{
           game.secretPact.manual ? "照玄护脉法已得" : view.relationship
@@ -191,7 +189,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           <strong>一人受诀，简随脉解。</strong>
           <p>筑基交锋中，{{ view.manualEffect }}</p>
         </div>
-        <p v-else-if="termsDetail">{{ termsDetail }}</p>
+        <p v-else-if="view.next">{{ view.next }}</p>
         <details v-if="division && receipt" class="division-receipt">
           <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
         </details>
@@ -309,7 +307,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 .inscription p {margin:3px 0;font-size:.88em;}
 .pact-traveler {z-index:1;width:175px;height:270px;}
 .secret-pact :deep(.hotspot-actor[alt="叶照"]) {transform:translate(-50%,-100%) scaleX(-1);}
-.pact-conversation :deep(.inspector-goal), .pact-conversation :deep(.inspector-status) {display:none;}
+.pact-conversation :deep(.inspector-status) {display:none;}
 .pact-conversation :deep(.inspector-actions) {display:flex;flex-direction:column;}
 .pact-conversation :is(.pact-readiness,.division-receipt) {order:2;}
 .pact-readiness summary {cursor:pointer;padding:7px 0;color:inherit;}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
+import DialoguePanel from "../presentation/dialogue/DialoguePanel.vue";
 import {sceneSpeakerArt} from "../presentation/art";
 import { computed, nextTick, ref, useId, watch } from "vue";
 const props = defineProps<{
@@ -65,9 +66,9 @@ function toggleProse() {
       <h2 ref="heading" id="modal-title" tabindex="-1">{{ title }}</h2>
     </div>
     <img v-if="standing" class="event-standing" :src="standing!" :alt="speaker" />
-    <aside v-if="speaker && spoken.length" class="event-speech" :class="{ 'beside-portrait': standing }" aria-label="人物对白">
+    <DialoguePanel as="aside" :key="revision" :content="spoken" v-if="speaker && spoken.length" class="event-speech" :class="{ 'beside-portrait': standing }" aria-label="人物对白">
       <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
-    </aside>
+    </DialoguePanel>
     <div :key="revision" class="event-dialogue" :class="{ 'prose-folded': spoken.length && !expanded }">
       <div class="event-voice">
         <div class="event-speaker">

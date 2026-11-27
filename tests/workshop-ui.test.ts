@@ -13,6 +13,49 @@ afterEach(() => {
 async function flush() {
   for (let i = 0; i < 5; i++) await nextTick();
 }
+
+function button(name: string, within: ParentNode = document) {
+  const match = [...within.querySelectorAll<HTMLButtonElement>("button")]
+    .find((candidate) => candidate.textContent?.trim() === name);
+  expect(match, name).toBeDefined();
+  return match!;
+}
+
+function itemButton(name: string) {
+  const match = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="物品列表"] button')]
+    .find((candidate) => candidate.querySelector("strong")?.textContent === name);
+  expect(match, name).toBeDefined();
+  return match!;
+}
+
+it("keeps the equipped relic selected and offers a direct swap from a max-rank relic", async () => {
+  const state = shallowRef(createGame("换装", "wood"));
+  state.value.realm = 1;
+  state.value.journey.relics = { sword: 2, vial: 1 };
+  state.value.journey.equipped = "vial";
+  app = createApp({
+    render: () => h(WorkshopPanel, {
+      game: state.value,
+      busy: false,
+      onAct: (intent: Intent) => {
+        state.value = dispatch(state.value, { ...intent, id: "workshop-swap" });
+      },
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  expect(itemButton("归元灵瓶").getAttribute("aria-pressed")).toBe("true");
+  itemButton("听松灵剑").click();
+  await flush();
+  const detail = document.querySelector('[aria-label="物品详情"]')!;
+  expect(detail.textContent).toContain("精炼 2/2");
+  expect(detail.textContent).toContain("器纹");
+  expect(detail.textContent).toContain("当前装配 归元灵瓶");
+  expect(detail.textContent).not.toMatch(/购买成品|自行精炼|委托精炼|查看筹备缺口/);
+  button("换上听松灵剑", detail).click();
+  await flush();
+  expect(state.value.journey.equipped).toBe("sword");
+});
 it("shows the same quote that commands settle and refreshes stock, costs and locked choices", async () => {
   const initial = createGame("制作界面", "wood");
   initial.qi = 120;
@@ -36,34 +79,26 @@ it("shows the same quote that commands settle and refreshes stock, costs and loc
   });
   app.mount(document.body.appendChild(document.createElement("div")));
   await flush();
-  const button = (name: string) =>
-    [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === name,
-    )!;
-  expect(button("自行炼制护脉丹").disabled).toBe(true);
-  expect(button("购买成品护脉丹").disabled).toBe(false);
+  itemButton("护脉丹").click();
+  await flush();
+  expect(button("自行炼制").disabled).toBe(true);
+  expect(button("购买成品").disabled).toBe(false);
   const quote = workshopQuote(state.value, { product: "ward", method: "buy" });
-  button("购买成品护脉丹").click();
+  button("购买成品").click();
   await flush();
   expect(state.value.workshop.ward).toBe(1);
   expect(state.value.stones).toBe(60 - quote.stones);
   expect(initial.workshop.ward).toBe(0);
-  expect(document.body.textContent).toContain("护脉丹 1");
+  expect(itemButton("护脉丹").textContent).toContain("现有 1 份");
   expect(document.body.textContent).toContain("回气 26");
   expect(document.body.textContent).toContain("不耗月份");
-  button("法器与刻纹").click();
+  button("法器").click();
   await flush();
-  expect(button("购买成品听松灵剑")).toBeDefined();
-  button("购买成品听松灵剑").click();
+  button("购买成品").click();
   await flush();
   expect(state.value.journey.relics.sword).toBe(1);
   expect(state.value.journey.equipped).toBeNull();
-  const equip = [...document.querySelectorAll("button")].find(
-    (b) =>
-      b.textContent?.includes("装配灵器") &&
-      b.textContent?.includes("听松灵剑"),
-  )!;
-  equip.click();
+  button("装配听松灵剑").click();
   await flush();
   expect(state.value.journey.equipped).toBe("sword");
   expect(document.body.textContent).toContain("筑基后可刻纹");
@@ -76,11 +111,48 @@ it("pending story disables every mutating workshop action while leaving category
   app = createApp(WorkshopPanel, { game: s, busy: false });
   app.mount(document.body.appendChild(document.createElement("div")));
   await flush();
-  expect(
-    [...document.querySelectorAll("button")]
-      .filter((b) => !b.disabled && b.textContent?.trim() !== "查看筹备缺口")
-      .map((b) => b.textContent?.trim()),
-  ).toEqual(["丹药", "法器与刻纹"]);
+  expect(document.querySelector('[aria-label="物品详情"] button:not(:disabled)')).toBeNull();
+  expect(button("法器").disabled).toBe(false);
+  expect(itemButton("护脉丹").disabled).toBe(false);
+});
+
+it("shows the exact cost gap when buying supplies from the materials list", async () => {
+  const state = shallowRef(createGame("补购材料", "wood"));
+  state.value.stones = 2;
+  app = createApp({
+    render: () => h(WorkshopPanel, {
+      game: state.value,
+      busy: false,
+      onAct: (intent: Intent) => {
+        state.value = dispatch(state.value, { ...intent, id: "workshop-funding" });
+      },
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  button("材料").click();
+  await flush();
+  const detail = document.querySelector('[aria-label="物品详情"]')!;
+  expect(detail.textContent).toContain("缺灵石 6 下品");
+  expect(button("购买灵草", detail).disabled).toBe(true);
+  button("劳作筹灵石", detail).click();
+  await flush();
+  expect(button("购买灵草", detail).disabled).toBe(false);
+  expect(detail.textContent).not.toContain("缺灵石");
+});
+
+it("retains the cost of a locked recipe without offering material preparation", async () => {
+  const state = createGame("炼气初期", "wood");
+  app = createApp(WorkshopPanel, { game: state, busy: false });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  itemButton("护脉丹").click();
+  await flush();
+  const detail = document.querySelector('[aria-label="物品详情"]')!;
+  expect(detail.textContent).toContain("炼气中期开始筹备护脉丹");
+  expect(detail.textContent).toContain(`花费 ${workshopQuote(state, { product: "ward", method: "buy" }).cost}`);
+  expect(button("购买成品", detail).disabled).toBe(true);
+  expect(detail.textContent).not.toContain("补齐缺口");
 });
 it("preparation is read-only until confirmed and refreshes the chosen budget after work", async () => {
   const initial=createGame('按需筹备','wood',42);initial.stones=2;
@@ -89,17 +161,16 @@ it("preparation is read-only until confirmed and refreshes the chosen budget aft
     intents.push(c);state.value=dispatch(state.value,{...c,id:`plan-${intents.length}`});
   }})});
   app.mount(document.body.appendChild(document.createElement('div')));await flush();
-  const card=[...document.querySelectorAll('details.workshop-card')].find(x=>x.querySelector('summary')?.textContent?.includes('回春散'))!;
-  const buy=[...card.querySelectorAll('.workshop-options > div')].find(x=>x.textContent?.includes('购买成品'))!;
-  [...buy.querySelectorAll('button')].find(b=>b.textContent?.includes('查看筹备'))!.click();await flush();
+  const buy = button("购买成品").closest("article")!;
+  expect(buy.textContent).toContain("缺灵石 10");
+  button("补齐缺口", buy).click(); await flush();
   expect(intents).toHaveLength(0);
-  const plan=()=>document.querySelector('[aria-label="当前筹备方案"]')!;
-  expect(plan().textContent).toContain('灵石 10');
-  [...plan().querySelectorAll('button')].find(b=>b.textContent?.includes('劳作筹灵石'))!.click();await flush();
+  const plan=()=>buy.querySelector('[aria-label="当前筹备方案"]')!;
+  button("劳作筹灵石", plan()).click(); await flush();
   expect(intents).toEqual([{type:'advance',activity:'work',months:2}]);
   expect(state.value.growth.medicines.healing).toBe(0);
-  expect(plan().textContent).toContain('灵石 0');
-  [...plan().querySelectorAll('button')].find(b=>b.textContent?.includes('购买成品 · 回春散'))!.click();await flush();
+  expect(plan().textContent).toContain('材料齐备');
+  button("购买成品", buy).click(); await flush();
   expect(state.value.growth.medicines.healing).toBe(1);
   expect(plan().textContent).toContain('本批已完成');
   expect(plan().textContent).not.toContain('劳作筹灵石');
@@ -109,10 +180,11 @@ it('retains a selected preparation across an event overlay unmount',async()=>{
   const selection=shallowRef<import('../src/workshop/preparation').PreparationSelection|null>(null);
   app=createApp({render:()=>shown.value?h(WorkshopPanel,{game:state,busy:false,selection:selection.value,'onUpdate:selection':value=>{selection.value=value;}}):h('div','待决事件')});
   app.mount(document.body.appendChild(document.createElement('div')));await flush();
-  [...document.querySelectorAll('button')].find(b=>b.textContent?.includes('查看筹备缺口'))!.click();await flush();
+  button("补齐缺口", button("自行炼制").closest("article")!).click(); await flush();
   expect(selection.value?.order).toEqual({product:'healing',method:'craft'});
   shown.value=false;await flush();shown.value=true;await flush();
-  expect(document.querySelector('[aria-label="当前筹备方案"]')?.textContent).toContain('自行炼制 · 回春散');
+  expect(itemButton("回春散").getAttribute("aria-pressed")).toBe("true");
+  expect(button("自行炼制").closest("article")?.querySelector('[aria-label="当前筹备方案"]')).not.toBeNull();
 });
 it('shows higher-realm batch output before crafting and displays the exact inventory gain', async()=>{
  const {condensationCheckpoint}=await import('../tools/golden-core-checkpoint');
@@ -121,11 +193,11 @@ it('shows higher-realm batch output before crafting and displays the exact inven
  app=createApp({render:()=>h(WorkshopPanel,{game:state.value,busy:false,onAct:(intent:Intent)=>{state.value=dispatch(state.value,{...intent,id:'batch-ui'});}})});
  app.mount(document.body.appendChild(document.createElement('div')));await flush();
  [...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='丹药')!.click();await flush();
- const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='自行炼制回春散')!;
- expect(button.disabled).toBe(false);
- expect(button.parentElement!.textContent).toContain('产出 2 份');
+ const craft = button("自行炼制");
+ expect(craft.disabled).toBe(false);
+ expect(craft.closest("article")?.textContent).toContain('产出 2 份');
  const before=state.value.growth.medicines.healing;
- button.click();await flush();
+ craft.click();await flush();
  expect(state.value.growth.medicines.healing).toBe(before+2);
- expect(document.querySelector("details.workshop-card summary")?.textContent).toContain(`现有 ${before+2} 份`);
+ expect(itemButton("回春散").textContent).toContain(`现有 ${before+2} 份`);
 });

@@ -224,7 +224,7 @@
 .immersive-shell .scene-controls p {
   color: inherit;
 }
-.immersive-shell .scene-controls button {
+.immersive-shell .scene-controls button:where(:not(.panel-fold-button)) {
   background: #233b31;
   color: #f2ead5;
   border: 1px solid #8f805d;
@@ -295,19 +295,29 @@
   z-index: 10;
   bottom: 16px;
   right: 32px;
+  left: 32px;
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
+.quick-dock .dock-cultivation { margin-inline-end: auto; }
+.quick-dock:has(.cultivation-objects) {
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+.quick-dock:has(.cultivation-objects) button { flex: none; white-space: nowrap; }
+.quick-dock:has(.cultivation-objects) .dock-cultivation { margin-inline-end: 0; }
+.quick-dock .cultivation-objects {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+  margin-inline-end: auto;
+}
+.quick-dock .dock-cultivation[aria-pressed="true"] { border-color: #d4b578; background: #365448; }
 .quick-dock kbd {
   opacity: 0.55;
   font-size: 10px;
-}
-.hud-save {
-  position: fixed;
-  bottom: 26px;
-  left: 32px;
-  color: #ddd4be;
-  font-size: 12px;
 }
 .facility-actions {
   display: flex;
@@ -339,11 +349,28 @@
   padding: 14px 0;
   margin-bottom: 18px;
 }
+.modal[data-panel="gear"] > .panel-heading {
+  padding: 6px 0;
+  margin-bottom: 8px;
+}
+.modal[data-panel="gear"] > .panel-heading h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+}
+.modal[data-panel="gear"] > .panel-heading button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 10px;
+}
+.modal[data-panel="gear"] .workshop-content {
+  display: grid;
+  gap: .75rem;
+}
 .modal[data-panel] :is(p, small, .muted) {
   color: #d3c9b1;
   line-height: 1.8;
 }
-.modal[data-panel] button {
+.modal[data-panel] button:where(:not(.panel-fold-button)) {
   background: #294236;
   color: #f4e6c1;
   border: 1px solid #8c7953;
@@ -483,9 +510,6 @@
   .quick-dock button {
     padding: 10px 9px;
     font-size: 12px;
-  }
-  .hud-save {
-    display: none;
   }
   .immersive-shell .scene-narrative {
     max-width: none;
@@ -719,8 +743,8 @@
   padding: 8px 0;
   color: #dbc797;
 }
-.immersive-shell .scene-controls button:hover:not(:disabled),
-.immersive-shell .scene-controls button:focus-visible {
+.immersive-shell .scene-controls button:where(:not(.panel-fold-button)):hover:not(:disabled),
+.immersive-shell .scene-controls button:where(:not(.panel-fold-button)):focus-visible {
   background: #365448;
   color: #fff2cd;
   border-color: #d4ba7c;
@@ -960,6 +984,8 @@
  .scene-first .game-hud { padding:8px 12px; }
  .scene-first .game-hud .avatar-entry { max-width:155px; }
  .scene-first .location-entry { display:none; }
+ .quick-dock { justify-content: flex-start; overflow-x: auto; }
+ .quick-dock button { flex: none; white-space: nowrap; }
  .scene-first .quick-dock { gap:2px; padding:6px; }
  .scene-first .quick-dock button { padding:8px 6px; font-size:11px; }
 }
@@ -1036,19 +1062,40 @@
 .cultivation-summary h2 { font-size:23px; margin:0 0 10px; }
 .cultivation-summary p { font-size:14px; line-height:1.7; }
 .cultivation-summary strong { font-size:14px; color:#d7c18c; }
-.cultivation-exploring .cultivation-objects { border:0; height:auto; margin:0; padding:0; background:none; align-items:center; position:absolute; left:5%; right:5%; bottom:115px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; z-index:4; }
 .cultivation-exploring .cultivation-objects button { min-height:44px; padding:10px 16px; color:#fff0c9; background:#123127; border:1px solid #cfb57a; cursor:pointer; box-shadow:0 3px 10px #0008; }
 .cultivation-exploring .cultivation-objects button[aria-pressed=true] { background:#3b5541; outline:1px solid #e3c281; }
-.cultivation-exploring .cultivation-panel.scene-controls { position:absolute; top:155px; right:24px; bottom:180px; width:min(470px,44%); max-height:none; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:16px 20px; margin:0; z-index:5; box-sizing:border-box; }
-.cultivation-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.cultivation-exploring .cultivation-panel.scene-controls { position:absolute; top:155px; right:24px; bottom:88px; width:min(470px,44%); max-height:none; display:flex; flex-direction:column; overflow:hidden; padding:16px 20px; margin:0; z-index:5; box-sizing:border-box; }
+.cultivation-panel-heading { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .cultivation-panel-heading h3 { margin:0; font-size:18px; }
-.cultivation-panel-heading button { min-height:36px; }
 .cultivation-exploring .cultivation-panel .progress-label h2 { font-size:16px; }
 .cultivation-exploring .cultivation-panel .next-goal { padding:8px 10px; font-size:13px; }
 .cultivation-exploring .cultivation-panel .activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .cultivation-exploring .cultivation-panel .activity-grid button { padding:10px; }
-.cultivation-exploring .cultivation-panel .cultivation-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.cultivation-exploring .cultivation-panel .cultivation-actions button { flex:1 1 100px; }
+.cultivation-panel-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.cultivation-panel-footer {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid #c3a36f66;
+  margin-top: 10px;
+  padding-top: 8px;
+  font-size: 12px;
+}
+.cultivation-panel-footer .cultivation-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cultivation-panel-footer .cultivation-actions button {
+  min-height: 36px;
+  padding-inline: 4px;
+}
 .cultivation-exploring .cultivation-panel .facility-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .cultivation-exploring .cultivation-panel .foundation-journey { padding:10px; }
 .cultivation-exploring .cultivation-panel .fineprint { font-size:12px; }
@@ -1061,9 +1108,8 @@
  .cultivation-exploring .cultivation-summary { top:150px; right:16px; width:210px; padding:12px; }
  .cultivation-exploring .practice-stage .practice-caption { top:150px; left:16px; }
  .cultivation-exploring .practice-stage .practice-figure { left:8%; bottom:32%; width:30%; height:38%; }
- .cultivation-exploring .cultivation-objects { bottom:100px; gap:6px; left:2%; right:2%; }
  .cultivation-exploring .cultivation-objects button { font-size:12px; padding:8px; }
- .cultivation-exploring .cultivation-panel.scene-controls { top:150px; bottom:220px; left:12px; right:12px; width:auto; }
+ .cultivation-exploring .cultivation-panel.scene-controls { top:150px; bottom:76px; left:12px; right:12px; width:auto; }
  .cultivation-exploring .cultivation-pause { top:110px; left:auto; right:16px; }
 }
 
@@ -1074,13 +1120,12 @@
 .immersive-shell.scene-combat .story-chapters,
 .immersive-shell.scene-combat .game-hud .avatar-entry,
 .immersive-shell.scene-combat .game-hud .location-entry,
-.immersive-shell.scene-combat .quest-tracker,
-.immersive-shell.scene-combat .hud-save { display:none; }
+.immersive-shell.scene-combat .quest-tracker { display:none; }
 .immersive-shell.scene-combat .game-hud { position:absolute; top:0; left:0; right:0; height:auto; min-height:0; justify-content:flex-end; pointer-events:none; background:linear-gradient(#091b1cc9,transparent); }
 .immersive-shell.scene-combat .game-hud button { pointer-events:auto; }
 .immersive-shell.scene-combat .narrative-heading { top:85px; }
 .immersive-shell.scene-combat .narrative-heading > small,
-.immersive-shell.scene-combat .narrative-heading > button { display:none; }
+.immersive-shell.scene-combat .narrative-heading-actions { display:none; }
 .combat-receipt-entry { position:fixed; z-index:12; top:84px; left:50%; transform:translateX(-50%); max-width:280px; }
 .combat-receipt-entry button { min-height:38px; padding:8px 16px; color:#fff0c9; background:#16382fee; border:1px solid #bca574; box-shadow:0 2px 8px #0007; cursor:pointer; }
 .combat-receipt-entry button:hover,.combat-receipt-entry button:focus-visible { background:#34563f; outline:2px solid #ebce94; outline-offset:2px; }

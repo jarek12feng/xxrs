@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick, shallowRef } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import EventScene from '../src/scene2d/EventScene.vue';
@@ -22,8 +23,7 @@ it('event speech advances in turns without duplicating full prose or locking pri
   expect(choice.disabled).toBe(false); expect(choice.textContent).toContain('一月');
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
-  document.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('这封信');
+  expect(await readDialogue()).toContain('这封信');
   expect(choose).not.toHaveBeenCalled();
   document.querySelector<HTMLButtonElement>('.event-read')!.click(); await nextTick();
   expect(document.querySelector('.event-prose')?.textContent).toContain('陆迟收起旧剑');
@@ -34,7 +34,7 @@ it('event speech advances in turns without duplicating full prose or locking pri
   timeouts.mock.calls.forEach((call,index)=>{ if(call[1]===35) expect(cancellations).toHaveBeenCalledWith(timeouts.mock.results[index]!.value); });
   timeouts.mockRestore(); cancellations.mockRestore();
 });
-it('occasion questions immediately replace unfinished speech; skip never selects a question', async () => {
+it('occasion questions immediately replace unfinished speech; reading never selects a question', async () => {
   setup(); const close=vi.fn();
   const app=createApp({render:()=>h(OccasionScene,{title:'灯下',background:'',speaker:'苏婉宁',opening:'先吃饭，路上的事慢慢说。',choices:[{id:'road',label:'问前路',speech:'我想再沿潮岸走走。\n有了打算，先给你捎信。'}],onClose:close})});
   app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
@@ -42,8 +42,7 @@ it('occasion questions immediately replace unfinished speech; skip never selects
   expect(question.disabled).toBe(false); question.click(); await nextTick();
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我想再沿潮岸走走。');
-  document.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('先给你捎信');
+  expect(await readDialogue()).toContain('先给你捎信');
   expect(close).not.toHaveBeenCalled();
   dispose(); dispose=()=>{}; expect(vi.getTimerCount()).toBe(0);
 });

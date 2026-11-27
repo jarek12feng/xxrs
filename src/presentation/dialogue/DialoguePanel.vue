@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import PanelFoldButton from '../PanelFoldButton.vue';
+import PanelFoldTransition from '../PanelFoldTransition.vue';
+
+const props = withDefaults(defineProps<{
+  as?: 'div' | 'aside';
+  content: string | readonly string[];
+}>(), { as: 'div' });
+
+const open = ref(true);
+watch(() => JSON.stringify(props.content), () => { open.value = true; });
+
+</script>
+
+<template>
+  <PanelFoldTransition>
+    <component :is="as" v-if="open" class="dialogue-panel">
+      <slot />
+      <PanelFoldButton class="dialogue-close" aria-label="收起对白" @click.stop="open = false" />
+    </component>
+  </PanelFoldTransition>
+</template>
+
+<style scoped>
+:where(.dialogue-panel) { position: relative; }
+.dialogue-panel {
+  --dialogue-close-width: 40px;
+  --dialogue-close-inset: 8px;
+  --dialogue-close-top: 6px;
+  /* Keep the entire hit area clear, including when scene frames set their own padding. */
+  padding-inline-end: calc(var(--dialogue-close-width) + var(--dialogue-close-inset) + 8px) !important;
+  overflow-wrap: anywhere;
+}
+.dialogue-panel.speech-bubble {
+  --dialogue-close-inset: 30px;
+  --dialogue-close-top: 23px;
+}
+.dialogue-panel > .dialogue-close {
+  position: absolute;
+  z-index: 1;
+  inset: var(--dialogue-close-top) var(--dialogue-close-inset) auto auto;
+}
+</style>

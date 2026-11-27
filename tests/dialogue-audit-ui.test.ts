@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it, vi } from "vitest";
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
@@ -22,9 +23,7 @@ it("问铃声后逐句呈现，跳过渐显仍保留全部安全路线提示", a
     [...host.querySelectorAll("button")].find(b => b.textContent?.includes("问起铃声"))!.click();
     await nextTick();
     expect(host.querySelector('.speech-content')?.textContent).not.toContain('我会在山口等你');
-    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
-    await nextTick();
-    const speech = host.querySelector(".speech-content")?.textContent;
+    const speech = await readDialogue(host);
     expect(speech).toContain("父亲说过，听见三声铃");
     expect(speech).toContain("脚印多的地方未必安全");
     expect(speech).toContain("我会在山口等你");

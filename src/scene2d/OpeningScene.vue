@@ -2,6 +2,7 @@
 import ForestClueLayer from "./ForestClueLayer.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import RescueCombat from "../opening-combat/RescueCombat.vue";
 import {
   computed,
@@ -338,11 +339,11 @@ function act(action: AdventureAction) {
         >行装已备 · 可以入林</small
       >
     </aside>
-    <aside v-if="!pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
+    <DialoguePanel as="aside" :key="target?.id" :content="spokenLines" v-if="!pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
       <SpokenDialogue :key="target.id" :lines="spokenLines" />
-    </aside>
+    </DialoguePanel>
     <div
       v-show="!performance && !game.adventure.rescue"
       ref="interaction"
@@ -365,17 +366,13 @@ function act(action: AdventureAction) {
         <div class="interaction-title">
           <h3>
             {{ target.speaker || target.name
-            }}<small>{{
-              target.kind === "person"
-                ? "交谈"
-                : target.kind === "exit"
-                  ? "行路"
-                  : "眼前所见"
-            }}</small>
+            }}
           </h3>
           <button @click="closeInteraction" aria-label="收起现场操作">×</button>
         </div>
-        <SpokenDialogue v-if="pharmacyConversation" aria-label="人物对白" tone="dark" :lines="spokenLines" />
+        <DialoguePanel v-if="pharmacyConversation" class="pharmacy-speech" :content="spokenLines">
+          <SpokenDialogue aria-label="人物对白" tone="dark" :lines="spokenLines" />
+        </DialoguePanel>
         <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
         <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="emit('act',$event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />

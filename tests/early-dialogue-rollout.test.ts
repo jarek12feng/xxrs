@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick, shallowRef, type App } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import OpeningScene from '../src/scene2d/OpeningScene.vue';
@@ -19,7 +20,7 @@ async function click(label: string) {
   const button = [...document.querySelectorAll('button')].find(b => b.textContent?.includes(label));
   expect(button, label).toBeTruthy(); button!.click(); await flush();
 }
-it('apothecary speech uses the shared player and skip never changes resources', async () => {
+it('apothecary speech uses the shared player without changing resources', async () => {
   let game = createCultivator('药庐', 'wood', 42);
   for (const action of ['inspect','depart'] as const) game = dispatch(game, {type:'adventure',action,id:action});
   const act = vi.fn(); const before = JSON.stringify(game);
@@ -27,8 +28,7 @@ it('apothecary speech uses the shared player and skip never changes resources', 
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
   document.querySelector<HTMLButtonElement>('[data-object="medicine"]')!.click(); await flush();
   expect(document.querySelector('.spoken-dialogue')).not.toBeNull();
-  await click('显示全文');
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('药');
+  expect(await readDialogue()).toContain('药');
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });
 it('admission speech belongs to the teacher actually shown', async () => {
@@ -43,9 +43,14 @@ it('quiet visit reveals replies without blocking the next topic or changing the 
   app = createApp({render:()=>h(QuietVisit,{game,busy:false})});
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
   expect(document.querySelector('.quiet-speech .spoken-dialogue')).not.toBeNull();
+  expect(document.querySelector('.quiet-speech')?.textContent).not.toContain('显示全文');
+  const reducedMotion = vi.spyOn(window, 'matchMedia').mockReturnValueOnce({ matches: true } as MediaQueryList);
+  document.querySelector<HTMLButtonElement>('.quiet-speech [aria-label="收起对白"]')!.click();
+  await flush();
+  reducedMotion.mockRestore();
+  expect(document.querySelector('.quiet-speech')).toBeNull();
   await click('看看她手边的图'); await click('坐一会儿，不谈行程');
-  await click('显示全文');
-  expect(document.querySelector('.spoken-visible')?.textContent).toContain('缓坡');
+  expect(await readDialogue()).toContain('缓坡');
   expect(document.querySelector('.quiet-observation')?.textContent).not.toContain('缓坡');
   expect(JSON.stringify(game)).toBe(before);
 });
@@ -70,7 +75,6 @@ it('sect mentor speaks once with a separate name while appointment requirements 
   expect(document.querySelectorAll('.spoken-dialogue')).toHaveLength(1);
   expect(document.querySelector('.recognition')?.textContent).toContain(view.next);
   expect(document.querySelector('.recognition')?.textContent).not.toContain(view.speech);
-  await click('显示全文');
-  expect(document.querySelector('.spoken-visible')?.textContent).toBe(view.speech);
+  expect(await readDialogue()).toBe(view.speech);
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });

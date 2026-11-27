@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { clickSceneAction, openSceneNotes } from "./golden-scene-navigation";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
@@ -141,9 +142,7 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');
-    host.querySelector<HTMLButtonElement>('.spoken-skip')!.click();
-    await nextTick();
-    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('先说好怎么回来');
+    expect(await readDialogue(host)).toContain('先说好怎么回来');
     expect(JSON.stringify(s)).toBe(before);
   } finally { app.unmount(); }
 });

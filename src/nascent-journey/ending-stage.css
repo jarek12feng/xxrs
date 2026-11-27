@@ -9,7 +9,6 @@
 .field-receipt {position:absolute;left:2.5%;bottom:8%;width:min(34%,460px);color:#f3edd8;background:#102322eb;padding:9px 13px;border-left:2px solid #cab989;line-height:1.6;font-size:14px}
 .out-of-ending {position:absolute;right:3%;bottom:8%;z-index:4;pointer-events:auto}
 .ending-stage :deep(.narrative-inspector) {padding:14px 18px}
-.ending-stage :deep(.narrative-inspector .inspector-goal) {display:none}
 .ending-stage :deep(.narrative-inspector article) {display:grid;gap:4px}.ending-stage :deep(.narrative-inspector article p){margin:0;font-size:13px;color:#d3d0c2}
 .ending-stage :deep(.narrative-inspector .blocked){color:#ebbd9b}
 .field-tell {border-left:2px solid #a8bfa3;padding-left:9px}

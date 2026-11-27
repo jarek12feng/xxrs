@@ -1,5 +1,7 @@
 import type { State } from "../world";
 
+export const innWaymarkX = 56;
+
 export function innScene(s: State) {
   const { step, outcome } = s.foundationJourney.sides.inn;
   if (step < 2) return {

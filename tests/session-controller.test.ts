@@ -42,7 +42,7 @@ it("failed writes keep the loaded state and stop automatic play", async () => {
     },
   });
   await session.restore();
-  expect(session.saved.value).toContain("恢复");
+  expect(session.notice.value).toContain("恢复");
   expect(await session.persist({ ...old, stones: 99 })).toBe(false);
   expect(session.game.value).toBe(old);
   expect(stop).toHaveBeenCalledOnce();

@@ -164,18 +164,17 @@ function pause() {
         />
       </RouteCanvas>
       <aside>
-        <template v-if="arrived"
-          ><h3>{{ sites[shown.from].name }} → {{ sites[shown.to].name }}</h3>
+        <template v-if="arrived">
+          <h3>{{ sites[shown.from].name }} → {{ sites[shown.to].name }}</h3>
           <p v-if="playing" role="status">正从{{ sites[shown.from].name }}沿路前往{{ sites[shown.to].name }}。</p>
           <p v-else>{{ game.wayfaring.last }}</p>
-          <div v-if="playing">
-            <button @click="pause">
-              {{ paused ? "继续演出" : "暂停演出" }}</button>
+          <div class="travel-playback-actions">
+            <button v-if="playing" @click="pause">
+              {{ paused ? "继续演出" : "暂停演出" }}
+            </button>
+            <button @click="emit('close')">进入{{ sites[shown.to].name }}</button>
           </div>
-          <button @click="emit('close')">
-            进入{{ sites[shown.to].name }}
-          </button></template
-        >
+        </template>
         <template v-else>
           <p class="where">
             <template v-if="game.wayfaring.trip">途中暂歇 · 已从{{ sites[game.wayfaring.trip.from].name }}动身，正往{{ sites[game.wayfaring.trip.to].name }}去</template>

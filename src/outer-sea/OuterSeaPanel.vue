@@ -55,7 +55,9 @@ const o = computed(() => props.game.outerSea);
 // Persistent history stays in the notes; foreground replies describe the latest action.
 const receipt = ref("");
 watch(() => props.game, (next, previous) => {
-  receipt.value = next.outerSea.last !== previous.outerSea.last ? next.outerSea.last : "";
+  receipt.value = next.outerSea.location === previous.outerSea.location && next.outerSea.last !== previous.outerSea.last
+    ? next.outerSea.last
+    : "";
 });
 watch(()=>props.game.treasures.auction,a=>{if(a?.venue==='golden' && a.entered && !a.closed)auctionOpen.value=true;},{immediate:true});
 const options = computed(() => {
@@ -146,6 +148,7 @@ const send = (action: SeaAction) => emit("act", { type: "outerSea", action });
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
 const speaking = ref("gu");
+watch([selected, speaking], () => { receipt.value = ""; });
 function selectObject(id: string) {
   speaking.value = id === "ye" ? "ye" : "gu";
   selected.value = id === "ye" ? "friends" : id;
@@ -337,14 +340,6 @@ watch(sceneHotspots, (objects) => {
     @close="selected = ''"
   >
     <AuctionDestination v-if="selected==='merchant' && game.treasures.goldenKnown" :game="game" place="guild" :months="seaQuote(game,{kind:'guild'}).months"/>
-    <template v-if="selected !== 'tide-survey'" #status
-      ><span
-        >{{ realmStageLabel(game) }}<template v-if="game.realm === 2"> · 修为 {{ o.cultivation }}/{{
-          goldenCap(game)
-        }}
-        · 遗迹 {{ o.cleared }}/2</template></span
-      ></template
-    >
     <template #world>
       <GoldenWorld
         :art="lastArt"
@@ -465,6 +460,7 @@ watch(sceneHotspots, (objects) => {
     </template>
     <SceneResponse v-if="receipt && selected !== 'tide-survey'" label="刚才的经过" :text="receipt" />
     <template #notes>
+      <details v-if="o.last"><summary>最近经过</summary><p>{{ o.last }}</p></details>
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>
         <p>

@@ -220,8 +220,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         maleMainline(s) && q.heroine.expedition
           ? "核实苏婉宁所在队伍的失联消息"
           : q.bond === "covenant" && q.reunion
-          ? "继续约好的探路 · 核实道侣所在队伍失联消息"
-          : "问陶泊近日可有探路船回来",
+          ? "核实探路队失联"
+          : "打听探路船的消息",
         { kind: "report" },
       );
     if (q.rescue === 1) add("辨认信号，确认内部避险处", { kind: "signal" });

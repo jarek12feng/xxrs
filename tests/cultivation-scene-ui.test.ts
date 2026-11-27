@@ -36,24 +36,41 @@ it('keeps the outer sea location when opening practice without travelling home',
  expect(save).not.toHaveBeenCalled();
 });
 it('starts in one home scene; only selected local controls expand and Escape restores the scene',async()=>{
+ expect(document.querySelector('.quick-dock > button:first-child')).toBe(button('洞府修行'));
+ const entries = document.querySelector('.quick-dock .cultivation-objects')!;
+ for (const label of ['蒲团 · 打坐修行','案几 · 修行与杂务','丹炉 · 突破筹备','灯下 · 道途见闻','山门 · 炼气历练']) {
+   expect(entries.contains(button(label))).toBe(true);
+ }
+ expect(button('当前冒险').closest('.quick-dock')).toBeNull();
+ expect(button('洞府修行').getAttribute('aria-pressed')).toBe('true');
+ expect(document.body.textContent).not.toContain('存档已读取');
  const panel=document.querySelector<HTMLElement>('.cultivation-panel')!;
  expect(panel.style.display).toBe('none');expect(document.querySelector('[aria-label="洞府当前目标"]')).not.toBeNull();
  expect(document.querySelector('.narrative-stage')).toBeNull();
  await click('蒲团 · 打坐修行');expect(panel.style.display).not.toBe('none');
  expect(document.querySelector<HTMLElement>('.activity-grid')?.style.display).toBe('none');
  expect(panel.textContent).toContain('出关年龄');expect(panel.textContent).toContain('已度过的年月不能撤回');
- document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await flush();expect(panel.style.display).toBe('none');expect(document.querySelector('[role=dialog]')).toBeNull();
+ const animation = { onfinish: () => {}, cancel: vi.fn() };
+ vi.spyOn(panel, 'animate').mockReturnValue(animation as unknown as Animation);
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await flush();
+ expect(panel.style.display).not.toBe('none');
+ animation.onfinish();expect(panel.style.display).toBe('none');expect(document.querySelector('[role=dialog]')).toBeNull();
  await click('丹炉 · 突破筹备');expect(document.querySelector<HTMLElement>('[aria-label="突破与固本准备"]')?.style.display).not.toBe('none');expect(panel.textContent).toContain('炼筑基丹 · 六月温养');
- await click('收起 ×');expect(panel.style.display).toBe('none');expect(save).not.toHaveBeenCalled();
+ panel.querySelector<HTMLButtonElement>('[aria-label="收起洞府操作"]')!.click();await flush();animation.onfinish();expect(panel.style.display).toBe('none');expect(save).not.toHaveBeenCalled();
 });
 it('exit opens the qi journey rather than the default road chapter',async()=>{
  await click('山门 · 炼气历练');expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('qi');expect(document.querySelector('.cultivation-room')).toBeNull();expect(save).not.toHaveBeenCalled();
 });
 it('chores keep the original one-month command and a permanent pause while automatic work runs',async()=>{
  await click('案几 · 修行与杂务');expect(document.querySelector<HTMLElement>('.activity-grid')?.style.display).not.toBe('none');
+ const footer = document.querySelector('.cultivation-panel-footer')!;
+ for (const label of ['自动行动', '行动一月', '行动三月']) {
+   expect(footer.contains(button(label))).toBe(true);
+ }
+ expect(footer.closest('.cultivation-panel-body')).toBeNull();
  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('劳作'))!;work.click();await flush();
  await click('行动一月');expect(save).toHaveBeenCalledTimes(1);await click('自动行动');
- expect(document.querySelector('.cultivation-pause')).not.toBeNull();await click('收起 ×');expect(document.querySelector('.cultivation-pause')).not.toBeNull();await click('暂停当前修行');expect(document.querySelector('.cultivation-pause')).toBeNull();
+ expect(document.querySelector('.cultivation-pause')).not.toBeNull();document.querySelector<HTMLButtonElement>('[aria-label="收起洞府操作"]')!.click();await flush();expect(document.querySelector('.cultivation-pause')).not.toBeNull();await click('暂停当前修行');expect(document.querySelector('.cultivation-pause')).toBeNull();
 });
 
 it('repeated real App and StoryScenes exits retain explicit qi entry after returning from another chapter',async()=>{

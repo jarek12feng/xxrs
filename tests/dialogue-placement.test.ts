@@ -1,5 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
+import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick } from 'vue';
 import { expect, it } from 'vitest';
 import NarrativeStage from '../src/scene2d/NarrativeStage.vue';
@@ -111,30 +112,31 @@ it('renders explicit full-body actors separately from narration and suppresses t
   expect(host.querySelector('.speech-bubble')?.textContent).toContain('阙明棠');
   expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('消耗');
   expect(host.querySelector('.narrative-goal')).toBeNull();
-  expect(host.querySelector('.scene-observation')?.textContent).toContain('先备药材');
+  expect(host.querySelector('.scene-observation')?.textContent).toContain('消耗灵草 2，耗时 1 月。');
+  expect(host.querySelector('.scene-observation')?.textContent).not.toContain('先备药材');
   expect(host.querySelector('.conversation-actions')).not.toBeNull();
  }finally{app.unmount();}
 });
 
-it('keeps goal, scene state and choices as separate reading blocks', async () => {
+it('keeps scene goals in the notes and preserves action-specific status', async () => {
  const host=document.createElement('div');
  const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'药庄',stageKey:'blocks',goal:'先备药材。再问护运。',hotspots:[{id:'npc',label:'药庄事务',speaker:'阙明棠',speech:'请坐。',x:47,y:55,kind:'person'}],active:'npc'},{
   default:()=>h('button','请教封药'),
-  status:()=>h('span','筑基中期 · 药庄'),
+  status:()=>h('span','护运需两份灵草'),
  })});
  app.mount(host); await nextTick();
  try {
-  const goal=host.querySelector('.inspector-goal')!;
-  expect([...goal.querySelectorAll('p')].map(line=>line.textContent)).toEqual(['先备药材。','再问护运。']);
-  expect(goal.textContent).toContain('眼前之事');
-  expect(host.querySelector('.inspector-status')?.textContent).toContain('筑基中期');
+  expect(host.querySelector('.scene-observation')?.textContent).not.toContain('先备药材');
+  expect(host.querySelector('.inspector-status')?.textContent).toContain('护运需两份灵草');
   const actions=host.querySelector('.inspector-actions')!;
   expect(actions.textContent).toContain('请教封药');
   expect(actions.textContent).not.toContain('先备药材');
   expect(host.querySelector('.speech-bubble > strong')?.textContent).toBe('阙明棠');
-  host.querySelector<HTMLButtonElement>('.spoken-skip')!.click(); await nextTick();
-  expect(host.querySelector('.spoken-visible')?.textContent).toBe('请坐。');
+  expect(await readDialogue(host)).toBe('请坐。');
   expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('先备药材');
+  host.querySelector<HTMLButtonElement>('.narrative-heading button')!.click();
+  await nextTick();
+  expect(host.querySelector('.narrative-notes')?.textContent).toContain('先备药材。再问护运。');
  } finally {app.unmount();host.remove();}
 });
 

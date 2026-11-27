@@ -15,7 +15,7 @@ import CultivationPanel from "./qi-cultivation/CultivationPanel.vue";
 import { hasCultivationKit } from "./initiation/rules";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
 import AscensionPanel from "./ascension/AscensionPanel.vue";
-import { senseLimit, controlCapacity } from "./spirit";
+import { senseLimit } from "./spirit";
 import { showBattleBeforeReport } from "./presentation/battle-report";
 import { combatOwner } from "./scene-activity";
 import { preparationOutcome, type PreparationSelection } from "./workshop/preparation";
@@ -194,6 +194,8 @@ const importantLetters = computed(() => game.value ? correspondenceHighlights(ga
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
 import SavePanel from "./SavePanel.vue";
+import PanelFoldButton from './presentation/PanelFoldButton.vue';
+import PanelFoldTransition from './presentation/PanelFoldTransition.vue';
 import MentorCourt from "./initiation/MentorCourt.vue";
 import { recognitionView } from "./recognition/view";
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
@@ -297,6 +299,8 @@ const atlasMode = ref<"story" | "explore">("story");
 const selectedPlace = ref<"valley" | "peak" | "sea">("valley");
 const view = ref<"story" | "cultivation">("story");
 const cultivationPane = ref<"" | "practice" | "chores" | "prepare" | "notes">("");
+// Keep the selected contents visible until the panel finishes folding.
+const displayedPane = computed<Exclude<typeof cultivationPane.value, "">>((previous) => cultivationPane.value || previous || "practice");
 const storyEntry = ref("");
 const storyScenes = ref<InstanceType<typeof StoryScenes>>();
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
@@ -314,7 +318,9 @@ function leaveCultivation() {
   view.value = "story";
 }
 let cultivationReturnFocus: HTMLElement | null = null;
-function closeCultivationPane() {
+const skipCultivationFold = ref(false);
+function closeCultivationPane(immediate = false) {
+  skipCultivationFold.value = immediate;
   cultivationPane.value = "";
   nextTick(() => { if (cultivationReturnFocus?.isConnected) cultivationReturnFocus.focus(); });
 }
@@ -473,6 +479,10 @@ function openPanel(id: string) {
   }
   dialog.value = id;
 }
+function closePanel() {
+  if (dialog.value === "gear") preparationSelection.value = null;
+  dialog.value = "";
+}
 function resetJourneyView() {
   hasShownRetreat = false;
   practiceResult.value=null;
@@ -535,9 +545,15 @@ const useSession = defineStore("session", {
 });
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
-const {game, ready, loadError, notice, saved, persist} = session;
+const {game, ready, loadError, notice, persist} = session;
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
+const navigationDock = ref<HTMLElement>();
+const desktopLayout = window.matchMedia?.("(min-width: 1100px)");
+const wideScene = ref(desktopLayout?.matches ?? false);
+function updateSceneWidth() { wideScene.value = desktopLayout?.matches ?? false; }
+const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history &&
+  (view.value === "cultivation" || (game.value.realm >= 1 && !sceneCombat.value)));
 const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.history && view.value === "story" && !!combatOwner(game.value) && combatOwner(game.value) !== 'arena');
 const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
@@ -576,7 +592,7 @@ function startAutomatic() {
     };
   }
   ui.running = true;
-  if (automaticRetreat.value) closeCultivationPane();
+  if (automaticRetreat.value) closeCultivationPane(true);
 }
 function followPause() {
   const target = pauseReason.value?.target;
@@ -754,7 +770,7 @@ async function executeAct(intent: Intent) {
     const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity
       ? practiceOutcome(ordinaryActivity,settledReceipt,practiceResult.value,automatic) : null;
     practiceResult.value=scenePractice;
-    if(scenePractice) closeCultivationPane();
+    if(scenePractice) closeCultivationPane(true);
     const delayedNascent = view.value === 'story' && audioChapter.value === 'nascent' &&
       old.nascentSoul.thunder.battle?.kind === 'tribulation' && !old.nascentSoul.thunder.cleared && n.nascentSoul.thunder.cleared && n.status === 'alive';
     if (
@@ -974,13 +990,13 @@ function keyboard(e: KeyboardEvent) {
     e.key === "Escape" &&
     (titleScreen.value || (!event.value && game.value?.status === "alive"))
   )
-    dialog.value = "";
+    closePanel();
   if (e.key === "Tab") {
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>(
         "[role=dialog] button:not(:disabled),[role=dialog] input:not(:disabled),[role=dialog] select,[role=dialog] summary",
       ),
-    );
+    ).filter((node) => node.getClientRects().length > 0);
     const first = nodes[0],
       last = nodes.at(-1);
     if (!first) return;
@@ -1025,6 +1041,7 @@ let stopAutomaticClock: (() => void) | undefined;
 let unmounted = false;
 const stopAudioWatches: (() => void)[] = [];
 onMounted(async () => {
+  desktopLayout?.addEventListener?.('change', updateSceneWidth);
   if (localMusicEnabled) {
     if (unmounted) return;
     music = createMusicPlayer(
@@ -1115,6 +1132,7 @@ onMounted(async () => {
   );
 });
 onUnmounted(() => {
+  desktopLayout?.removeEventListener?.('change', updateSceneWidth);
   unmounted = true;
   stopBreakthroughScore();
   stopAudioWatches.forEach((stop) => stop());
@@ -1150,7 +1168,13 @@ onUnmounted(() => {
       class="world-wallpaper"
       :style="{ backgroundImage: `url(${currentScene.image})` }"
       aria-hidden="true"
-    ></div>
+    >
+      <div v-if="ready && titleScreen && !creating && game" class="title-figures">
+        <img :src="game.social.gender === 'female' ? '/art/title/hero-female.webp' : '/art/title/hero-male.webp'" alt="" />
+        <img v-if="game.foundationJourney.bond === 'covenant'"
+          :src="game.social.gender === 'female' ? '/art/title/yinzhaochuan.webp' : '/art/title/suwanning.webp'" alt="" />
+      </div>
+    </div>
     <header class="game-hud">
       <button
         v-if="game && !titleScreen"
@@ -1159,17 +1183,19 @@ onUnmounted(() => {
         @click="openPanel('character')"
       >
         <span class="avatar-seal">{{ game.name.slice(0, 1) }}</span
-        ><span
-          >{{ game.name
-          }}<small
+        ><span class="avatar-details">
+          <span class="avatar-detail-row"><span>{{ game.name }}</span><small
             >{{ hasCultivationKit(game) ? realmStageLabel(game) : "药乡来客 · 初识灵气" }} · {{ game.journey.main ? techniques[game.journey.main].name : "尚未选定主修" }} · 伤势
             {{ game.injury }}</small
-          ><CultivationStatus v-if="hasCultivationKit(game)" :game="game" /><small class="life-remaining"
+          ></span>
+          <span class="avatar-detail-row"><CultivationStatus v-if="hasCultivationKit(game)" :game="game" /><small class="life-remaining"
             >余寿 {{ formatLifeMonths(remainingLifeMonths(game)) }}</small
-          ></span
-        >
+          ></span>
+        </span>
       </button>
       <span v-else class="brand">长生未央</span>
+      <div ref="navigationDock" v-show="dockNavigation" class="scene-navigation-dock"></div>
+      <Teleport :to="navigationDock || 'body'" :disabled="!dockNavigation || !navigationDock">
       <button
         class="sound-toggle"
         :aria-pressed="soundPrefs.enabled"
@@ -1190,6 +1216,7 @@ onUnmounted(() => {
       >
         ☰ 菜单
       </button>
+      </Teleport>
       <input
         ref="fileInput"
         type="file"
@@ -1300,7 +1327,8 @@ onUnmounted(() => {
           </button>
           <button class="quiet" @click="pauseReason = null">收起</button>
         </aside>
-        <nav v-if="!sceneCombat">
+        <Teleport :to="navigationDock || 'body'" :disabled="!dockNavigation || !navigationDock">
+        <nav v-if="!sceneCombat" class="journey-navigation" aria-label="游戏视图">
           <button
             :class="{ active: !ui.history && view === 'story' }"
             @click="
@@ -1310,20 +1338,12 @@ onUnmounted(() => {
           >
             当前冒险
           </button>
-          <button
-            v-if="hasCultivationKit(game)"
-            :class="{ active: !ui.history && view === 'cultivation' }"
-            @click="
-              ui.history = false;
-              view = 'cultivation';
-            "
-          >
-            洞府修行</button
-          ><button :class="{ active: ui.history }" @click="ui.history = true">
+          <button :class="{ active: ui.history }" @click="ui.history = true">
             人生卷宗
           </button>
         </nav>
-        <StoryScenes ref="storyScenes" @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        </Teleport>
+        <StoryScenes :navigation-dock="dockNavigation ? navigationDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1382,25 +1402,20 @@ onUnmounted(() => {
               <p>{{ nextGoal(game) }}</p>
               <button v-if="game.injury" @click="openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
-            <nav class="cultivation-objects" aria-label="洞府现场入口">
-              <button v-if="game.social.arena.duel" @click="openPanel('arena')">返回听松擂台 · 继续交锋</button>
-              <button :disabled="ui.busy || ui.running" :aria-pressed="cultivationPane === 'practice'" @click="openCultivationPane('practice')">蒲团 · 打坐修行</button>
-              <button :aria-pressed="cultivationPane === 'chores'" @click="openCultivationPane('chores')">案几 · 修行与杂务</button>
-              <button :aria-pressed="cultivationPane === 'prepare'" @click="openCultivationPane('prepare')">丹炉 · 突破筹备</button>
-              <button :aria-pressed="cultivationPane === 'notes'" @click="openCultivationPane('notes')">灯下 · 道途见闻</button>
-              <button :disabled="ui.busy || receiptExpanded" @click="leaveCultivation">山门 · {{ game.realm === 0 ? '炼气历练' : game.realm === 1 ? '筑基行旅' : game.realm === 3 ? '元婴行旅' : '外海行旅' }}</button>
-            </nav>
             <button v-if="ui.running" class="cultivation-pause" @click="ui.running = false">暂停当前修行</button>
+            <PanelFoldTransition :immediate="skipCultivationFold">
             <fieldset
               v-show="cultivationPane"
+              :inert="!cultivationPane"
               class="cultivation-panel scene-controls"
               :disabled="
                 !!game.social.arena.duel || !!game.foundationJourney.duel
               "
               aria-label="洞府修行"
             >
-              <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'道途见闻'}[cultivationPane || 'practice'] }}</h3><button aria-label="收起洞府操作" @click="closeCultivationPane">收起 ×</button></div>
-              <div v-show="cultivationPane === 'notes'" class="cultivation-notes">
+              <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'道途见闻'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
+              <div class="cultivation-panel-body">
+              <div v-show="displayedPane === 'notes'" class="cultivation-notes">
         <LearningChoices  :game="game" :busy="ui.busy" @act="worldAct" />
         <FirstPractice :game="game" :busy="ui.busy" @forge="inspectPracticeSword" />
         <details
@@ -1437,7 +1452,7 @@ onUnmounted(() => {
         </aside>
 
               </div>
-              <div v-show="cultivationPane !== 'notes'">
+              <div v-show="displayedPane !== 'notes'">
               <div class="progress-label">
                 <h2>
                   {{ game.realm === 3 ? "元婴修行" : game.realm === 2 ? realmStageLabel(game) + " · 外海道途" : game.realm ? "筑基已成 · 构筑与历练" : "炼气 → 筑基" }}
@@ -1481,7 +1496,7 @@ onUnmounted(() => {
               </p>
               <CultivationPanel :game="game" :busy="ui.busy" @act="act" />
                 <CultivationOutlook @standing="openPanel('sect')"
-                v-show="cultivationPane === 'practice'"
+                v-show="displayedPane === 'practice'"
                 v-if="activity === 'cultivate'"
                 compact
                 :game="game"
@@ -1491,8 +1506,8 @@ onUnmounted(() => {
                 @plan="plannedRetreatMonths = $event"
                 @act="act"
               />
-              <InjuryImpact v-show="cultivationPane === 'chores'" :game="game" :busy="ui.busy || ui.running" @act="act" />
-              <div v-show="cultivationPane === 'chores'" class="activity-grid">
+              <InjuryImpact v-show="displayedPane === 'chores'" :game="game" :busy="ui.busy || ui.running" @act="act" />
+              <div v-show="displayedPane === 'chores'" class="activity-grid">
                 <button
                   v-for="a in activities"
                   :key="a.id"
@@ -1518,35 +1533,8 @@ onUnmounted(() => {
                   }}</small>
                 </button>
               </div>
-              <details v-show="cultivationPane === 'practice' || cultivationPane === 'chores'" :open="cultivationPane === 'chores'" class="monthly-practice">
-                <summary>逐月行动与自动修行</summary>
-              <div class="cultivation-actions">
-                <button
-                  class="primary"
-                  :disabled="
-                    ui.busy || (!ui.running && !!actionError(game, activity))
-                  "
-                  @click="startAutomatic"
-                >
-                  {{ ui.running ? "暂停" : "自动行动" }}</button
-                ><button
-                  class="secondary"
-                  :disabled="
-                    ui.busy || ui.running || !!actionError(game, activity)
-                  "
-                  @click="advance(1)"
-                >
-                  行动一月</button
-                ><button
-                  class="secondary"
-                  :disabled="
-                    ui.busy || ui.running || !!actionError(game, activity)
-                  "
-                  @click="advance(3)"
-                >
-                  行动三月
-                </button>
-              </div>
+              <details v-show="displayedPane === 'practice' || displayedPane === 'chores'" class="monthly-practice">
+                <summary>自动行动说明</summary>
               <p class="fineprint">
                 {{
                   game.realm === 1 && activity === "cultivate"
@@ -1555,7 +1543,7 @@ onUnmounted(() => {
                 }}自动行动每 0.8 秒推进一月；遇关键剧情、修为已满或离开此间便停下。
               </p>
               </details>
-              <section v-if="game.realm === 0" v-show="cultivationPane === 'prepare'" aria-label="突破与固本准备">
+              <section v-if="game.realm === 0" v-show="displayedPane === 'prepare'" aria-label="突破与固本准备">
               <div class="preparations">
                 <button
                   class="secondary"
@@ -1590,20 +1578,52 @@ onUnmounted(() => {
                 叩问天关 · 尝试筑基 <WoodenArrow />
               </button>
               </section>
-              <section v-if="game.realm > 0" v-show="cultivationPane === 'prepare'" aria-label="当前境界筹备">
+              <section v-if="game.realm > 0" v-show="displayedPane === 'prepare'" aria-label="当前境界筹备">
                 <button :disabled="ui.busy" @click="openPanel('gear')">准备丹药与灵器</button>
                 <button :disabled="ui.busy" @click="openPanel('skills')">研修功法</button>
                 <button :disabled="ui.busy" @click="leaveCultivation">前往{{ game.realm === 1 ? '筑基' : '外海' }}行旅</button>
               </section>
               <details v-if="game.result" class="last-result"><summary>最近修行经过</summary><p>{{ game.result }}</p></details>
               </div>
-          <nav v-show="cultivationPane === 'chores'" class="facility-actions" aria-label="山居设施">
+          <nav v-show="displayedPane === 'chores'" class="facility-actions" aria-label="山居设施">
             <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button
             ><button @click="openPanel('gear')">丹药与法器准备</button
             ><button @click="openPanel('arena')">听松擂台</button
             ><button @click="openPanel('queue')">修行安排</button>
           </nav>
+              </div>
+              <div v-show="displayedPane === 'practice' || displayedPane === 'chores'" class="cultivation-panel-footer" role="group" aria-label="行动时长">
+                <span>当前行动 · {{ activities.find(option => option.id === activity)?.name }}</span>
+                <div class="cultivation-actions">
+                  <button
+                    class="primary"
+                    :disabled="
+                      ui.busy || (!ui.running && !!actionError(game, activity))
+                    "
+                    @click="startAutomatic"
+                  >
+                    {{ ui.running ? "暂停" : "自动行动" }}</button
+                  ><button
+                    class="secondary"
+                    :disabled="
+                      ui.busy || ui.running || !!actionError(game, activity)
+                    "
+                    @click="advance(1)"
+                  >
+                    行动一月</button
+                  ><button
+                    class="secondary"
+                    :disabled="
+                      ui.busy || ui.running || !!actionError(game, activity)
+                    "
+                    @click="advance(3)"
+                  >
+                    行动三月
+                  </button>
+                </div>
+              </div>
             </fieldset>
+            </PanelFoldTransition>
           </section>
 
         </template>
@@ -1653,7 +1673,18 @@ onUnmounted(() => {
           行迹与见闻
         </button>
       </aside>
-      <nav v-if="!sceneCombat" class="quick-dock" aria-label="随身之物">
+      <nav v-if="!sceneCombat" class="quick-dock" aria-label="场景快捷操作">
+        <button v-if="hasCultivationKit(game)" class="dock-cultivation"
+          :aria-pressed="!ui.history && view === 'cultivation'"
+          @click="ui.history = false; view = 'cultivation'">洞府修行</button>
+        <div v-if="!ui.history && view === 'cultivation'" class="cultivation-objects" role="group" aria-label="洞府现场入口">
+          <button v-if="game.social.arena.duel" @click="openPanel('arena')">返回听松擂台 · 继续交锋</button>
+          <button :disabled="ui.busy || ui.running" :aria-pressed="cultivationPane === 'practice'" @click="openCultivationPane('practice')">蒲团 · 打坐修行</button>
+          <button :aria-pressed="cultivationPane === 'chores'" @click="openCultivationPane('chores')">案几 · 修行与杂务</button>
+          <button :aria-pressed="cultivationPane === 'prepare'" @click="openCultivationPane('prepare')">丹炉 · 突破筹备</button>
+          <button :aria-pressed="cultivationPane === 'notes'" @click="openCultivationPane('notes')">灯下 · 道途见闻</button>
+          <button :disabled="ui.busy || receiptExpanded" @click="leaveCultivation">山门 · {{ game.realm === 0 ? '炼气历练' : game.realm === 1 ? '筑基行旅' : game.realm === 3 ? '元婴行旅' : '外海行旅' }}</button>
+        </div>
         <button v-if="hasCultivationKit(game)" @click="openPanel('inventory')">{{ game.itemGrowth.ring ? '储物戒' : '储物袋' }} <kbd>B</kbd></button
         ><button v-if="hasCultivationKit(game)" @click="openPanel('skills')">功法 <kbd>K</kbd></button
         ><button @click="openPanel('world')">地图 <kbd>M</kbd></button
@@ -1663,7 +1694,6 @@ onUnmounted(() => {
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
         <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
       </nav>
-      <span class="hud-save" role="status">{{ saved }}</span>
     </template>
   </div>
   <div v-if="receipt && receiptExpanded && globalTravelRoute?.domain !== 'service'" class="feedback-layer">
@@ -1741,7 +1771,7 @@ onUnmounted(() => {
       >
         <div class="panel-heading">
           <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
-          <button aria-label="关闭面板" @click="dialog = ''">✕</button>
+          <button aria-label="关闭面板" @click="closePanel">✕</button>
         </div>
         <button v-if="completedAfterBattle && battleReportPanel === dialog" class="quiet" @click="globalTravel.viewReturn">查看归途</button>
         <button v-if="receipt && battleReportPanel === dialog" class="quiet" @click="inspectReceipt">查看本场战报</button>
@@ -1803,21 +1833,14 @@ onUnmounted(() => {
                 <strong>{{ game.wisdom }}</strong
                 ><span>悟性</span
                 ><small>研读 +{{ game.wisdom >= 8 ? 2 : 1 }} 心得</small>
+                <small>研读心得 {{ game.study }} / 4</small>
               </div>
               <div>
-                <strong>{{ game.sense }}</strong
-                ><span>神识</span><small>本境上限 {{ senseLimit(game.realm, game.spirit) }} · 御器容量 {{ controlCapacity(game.sense) }}</small>
+                <strong>{{ game.sense }} / {{ senseLimit(game.realm, game.spirit) }}</strong>
+                <span>神识</span>
               </div>
             </div>
-            <p class="fineprint">
-              研读心得 {{ game.study }} / 4 · 根基是后天积累，不是根骨。{{
-                game.ward
-                  ? "护脉丹纹：可抵消一次失败的减寿，保留九成修为。"
-                  : ""
-              }}
-            </p>
-            <SpiritSummary :game="game" :busy="ui.busy || ui.running" @act="act" />
-            <p class="save-status">{{ saved }}</p>
+            <SpiritSummary class="character-spirit" :game="game" :busy="ui.busy || ui.running" hide-sense @act="act" />
             <button
               v-if="game.archive"
               class="quiet"
@@ -1826,9 +1849,11 @@ onUnmounted(() => {
               导出旧版原档
             </button>
           </div>
-          <button @click="dialog = 'inventory'">查看储物与装备</button
-          ><button v-if="hasCultivationKit(game)" @click="openPanel('skills')">查看功法</button></template
-        >
+          <div class="character-actions">
+            <button v-if="hasCultivationKit(game)" @click="openPanel('skills')">查看功法</button>
+            <button @click="dialog = 'inventory'">查看储物与装备</button>
+          </div>
+        </template>
         <CorrespondencePanel
           v-else-if="dialog === 'correspondence' && game"
           :game="game" :busy="ui.busy || ui.running" @act="worldAct"
@@ -2210,4 +2235,16 @@ onUnmounted(() => {
 </style>
 
 <style scoped>
+.character-spirit {
+  grid-column: 1 / -1;
+}
+.character-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.character-actions button {
+  margin: 0;
+}
 </style>

@@ -234,7 +234,6 @@ watch(() => j.value.note, note => {
 
 <style scoped>
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
-.nascent-journey-stage :deep(.narrative-inspector .inspector-goal) { display:none; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
 .tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
 .nascent-journey-stage.with-receipt :deep(.narrative-hint) { display:none; }
