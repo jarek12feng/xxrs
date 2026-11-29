@@ -1,4 +1,5 @@
 import { createPlayback } from "../../presentation/actor-action/playback";
+import type { CombatArt } from "../../combat";
 /** Presentation snapshots must come from successfully saved domain state. */
 export interface CombatSnapshot {
   id: string;
@@ -22,6 +23,23 @@ export interface CombatBeat {
   playerLost: number;
   enemyLost: number;
 }
+
+export function realmCastArt(realm = 0, art?: CombatArt) {
+  if (realm >= 2 && (art === "tideCut" || art === "sealAnchor" || art === "pearlReflect" ||
+      art === "qiWave" || art === "springBind" || art === "windSnare")) return art;
+}
+
+function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy">, wide = false): readonly number[] {
+  return wide && snapshot.player > 0 && snapshot.enemy > 0
+    ? [260, 280, 520, 260]
+    : [180, 240, 300, 220];
+}
+
+/** Keep a committed terminal snapshot visible for the same phases as the field. */
+export function combatExchangeDuration(snapshot: Pick<CombatSnapshot, "player" | "enemy">, realm: number, art?: CombatArt) {
+  return phaseDurations(snapshot, !!realmCastArt(realm, art)).reduce((total, duration) => total + duration, 0);
+}
+
 export function combatExchange(
   before: CombatSnapshot | null,
   after: CombatSnapshot | null,
@@ -66,8 +84,7 @@ export function createCombatSequence<T>(options: {
       if (!changed) return;
       if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
-      const wide = exchange.snapshot.player > 0 && exchange.snapshot.enemy > 0 && options.wideCast?.();
-      const durations = wide ? [260, 280, 520, 260] : [180, 240, 300, 220];
+      const durations = phaseDurations(exchange.snapshot, options.wideCast?.());
       player.play(phases.map((phase, index) => ({
         durationMs: durations[index]!, value: { ...exchange, phase },
       })));

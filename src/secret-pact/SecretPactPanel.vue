@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { actorAppearance, heroArt, type Pose } from "../presentation/art";
 import { opponentFlip } from "../scene2d/combat/facing";
@@ -7,8 +7,9 @@ import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { pactCompany } from "./pact-company";
 import TravelMap from "../wayfaring/TravelMap.vue";
-import { pactDestinationError } from "./revision";
+import { flowCue, pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import type { State, Intent } from "../core";
 import { destinations } from "../foundation-journey/content";
 import { buyMaterialError, materialPrice } from "../economy/realm";
@@ -16,9 +17,10 @@ import { pactPackingCount } from "./values";
 import { entranceCurrent } from "./entrance-current";
 import type { PactAction } from "./rules";
 import { pactView } from "./view";
+import type { SecretPact } from "./state";
 import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
 const view = computed(() => pactView(props.game));
 // `last` is shared with roadside stories. Only show receipts produced while
 // this scene is open; the persisted stage supplies the reload-safe guidance.
@@ -50,27 +52,42 @@ function act(action: PactAction) {
   flowAction = action;
   emit("act", {type:"secretPact", action});
 }
-const exchange = useActorPlayback<{pose: Pose; pushed: boolean}>();
+const exchange = useActorPlayback<{pose: Pose; pushed: boolean; move: PactAction}>();
+const finishing = computed(() => !props.game.secretPact.hazard && !!exchange.frame.value);
+const { holding: holdingSettlement } = useBattleSettlement("story");
+const closingTrial = ref<SecretPact["trial"]>();
+const shownTrial = computed(() =>
+  (finishing.value || holdingSettlement.value) && closingTrial.value || props.game.secretPact.trial,
+);
+watch(finishing, active => emit("finishing", active));
+onBeforeUnmount(() => emit("finishing", false));
 const flowResult = ref("");
 watch(() => props.game.secretPact, (now, before) => {
   const action = flowAction;
   flowAction = undefined;
   exchange.stop();
+  closingTrial.value = undefined;
   flowResult.value = "";
-  if (!before.hazard || now.site !== before.site || now.last === before.last) return;
-  if (!now.hazard) flowResult.value = now.last;
-  if (now.site !== "brokenStele") return;
-  // A released sword closes the bout without a final strike.
+  if (!before.hazard || now.site !== before.site) return;
+  if (!now.hazard) {
+    flowResult.value = now.last;
+    closingTrial.value = before.trial;
+  }
+  if (now.hazard && now.hazard.turn !== before.hazard.turn + 1) return;
   if (action !== "guardFlow" && action !== "readFlow" && action !== "breakFlow") return;
-  const pushed = now.settled || !!now.hazard && now.hazard.progress > before.hazard.progress;
-  const pose = pushed ? (before.hazard.progress === 2 ? "attack" : "guard") : "hurt";
-  exchange.play([{value:{pose,pushed},durationMs:450}]);
+  const pushed = now.settled || now.trial !== before.trial || !!now.hazard && now.hazard.progress > before.hazard.progress;
+  const pose = pushed ? (action === "breakFlow" ? "attack" : "guard") : "hurt";
+  exchange.play([{value:{pose,pushed,move:action},durationMs:450}]);
+});
+const flowMove = computed(() => {
+  const cue = flowCue(props.game);
+  return exchange.frame.value?.move ?? (cue ? cue.expected : undefined);
 });
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm),
   exchange.frame.value?.pose ?? (props.game.secretPact.hazard ? "guard" : "idle"), 1));
 const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixes/duty-envoy.webp" : "/art/secret-pact/he-chong-combat.webp");
 const company = computed(() => pactCompany(props.game.secretPact));
-const outerGate = computed(() => inside.value && !["division", "escape", "stabilize"].includes(props.game.secretPact.trial) && props.game.secretPact.stage !== "betrayed");
+const outerGate = computed(() => inside.value && !["division", "escape", "stabilize"].includes(shownTrial.value) && props.game.secretPact.stage !== "betrayed");
 const division = computed(() => inside.value && props.game.secretPact.trial === "division" && props.game.secretPact.stage === "inside");
 const onCompany = computed(() => company.value.some(person => person.id === active.value));
 const fieldElement = ref<HTMLElement>();
@@ -157,7 +174,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
-      :hotspots="game.secretPact.hazard ? [] : hotspots"
+      :hotspots="game.secretPact.hazard || finishing || holdingSettlement ? [] : hotspots"
       :active="active"
       :battle="!!game.secretPact.hazard"
       @select="selectObject"
@@ -171,8 +188,8 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
           <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
         </template>
-        <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" @ready="walkReady=$event" />
-        <div v-if="current" class="gate-flow" :data-move="current.expected" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
+        <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
+        <div v-if="inside && flowMove" class="gate-flow" :data-move="flowMove" :data-exchange="exchange.frame.value ? exchange.frame.value.pushed ? 'through' : 'hurt' : undefined" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
           <i class="line"></i><i class="trail"></i><i class="pin"></i>
         </div>
       </template>
@@ -375,6 +392,11 @@ small {
 .gate-flow .trail{inset:10% -2% 2% 16%;border-bottom:2px dashed #d6ccb0;opacity:.9;transform:rotate(11deg)}
 .gate-flow.tethered .line,.gate-flow[data-move="breakFlow"] .line{inset:65% 0 28%;transform:rotate(-9deg);border-radius:12%}
 .gate-flow.tethered .pin{position:absolute;left:1%;bottom:0;width:5px;height:27px;background:linear-gradient(90deg,#3e372f,#beac87,#4f473c);transform:rotate(14deg)}
+.gate-flow[data-exchange="through"] .trail{animation:flow-through .45s ease-out both}
+.gate-flow[data-exchange="hurt"] .trail{animation:flow-rebound .45s ease-out both}
+@keyframes flow-through{from{translate:-12% 4%;opacity:1}to{translate:14% -6%;opacity:0}}
+@keyframes flow-rebound{0%,100%{translate:0 0}45%{translate:-18% 13%;opacity:.5}}
+@media(prefers-reduced-motion:reduce){.gate-flow .trail{animation:none}}
 .crossing .pact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .crossing .pact-actions button{padding:7px 10px}
 </style>

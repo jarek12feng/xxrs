@@ -2,10 +2,11 @@ import { canReachEstate } from "./fullworks-state";
 import { destinations } from "../foundation-journey/content";
 import { travelLocation } from "../wayfaring/rules";
 import type { RouteNode } from "../landmarks";
-import { foundFurnace, knownOrchard, nascentJourneyBusy } from "./state";
+import { foundFurnace, knownOrchard, nascentJourneyBusy, type JourneyPlace } from "./state";
 import { nascentJourneyQuote } from "./rules";
 import type { State } from "../world";
 import { nascentJourneyGoal } from "./view";
+import { orchardBankArt } from "./scene-points";
 
 const sites = {
   swordyard:["swordyard","听松 · 旧剑院","/art/sect-contest/tingsong-empty-v1.webp"],
@@ -23,12 +24,16 @@ const sites = {
 
 function bankSite(s: State): readonly [string, string, string] {
   return s.nascentJourney.voyage.bank === "orchard"
-    ? ["trial-bank", "药乡 · 旧堤接舟岸", "/art/nascent-journey/orchard-bank.webp"]
+    ? ["trial-bank", "药乡 · 旧堤接舟岸", orchardBankArt]
     : ["trial-bank", "青嶂 · 背水湾", "/art/nascent-journey/ridge-bank.webp"];
 }
 
+export function nascentJourneySite(s: State, place: JourneyPlace) {
+  return place === "trialBank" ? bankSite(s) : sites[place];
+}
+
 function physicalSite(s: State): readonly [string, string, string] {
-  if (s.outerSea.location === "ferry") return s.nascentJourney.location === "trialBank" ? bankSite(s) : sites[s.nascentJourney.location];
+  if (s.outerSea.location === "ferry") return nascentJourneySite(s, s.nascentJourney.location);
   if (s.outerSea.location === "guild") return ["outer-guild", "沧澜会馆", "/art/auction/golden-hall.webp"];
   if (s.outerSea.location === "ruins") return ["outer-ruins", "退潮遗迹", "/art/outer-sea/ruins.webp"];
   const place = travelLocation(s);
@@ -64,7 +69,7 @@ export function addNascentMapSites(s: State, nodes: RouteNode[]) {
   ] as const;
   for (const site of discovered) {
     if (!site.known) continue;
-    const [key,title,image] = site.place === "trialBank" ? bankSite(s) : sites[site.place];
+    const [key,title,image] = nascentJourneySite(s, site.place);
     const old = result.findIndex(n => n.key === key);
     if (site.place === "estate" && old >= 0 && !atQuay) continue;
     const current = atQuay && j.location === site.place;

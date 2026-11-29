@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { readDialogue } from "./read-dialogue";
-import { clickSceneAction, openSceneNotes } from "./golden-scene-navigation";
+import { clickSceneAction, openSceneNotes, skipFinishingStrike } from "./golden-scene-navigation";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, validState, type Intent } from "../src/core";
@@ -79,8 +79,13 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     await click("筹备避潮");
     await click("踏上退潮");
     await click("应对镇潮");
-    while (s.value.outerSea.duel)
-      await click(["辨影", "守势", "反击"][s.value.outerSea.duel.turn % 3]!);
+    expect(s.value.outerSea.duel?.turn).toBe(0);
+    while (s.value.outerSea.duel) {
+      const { turn } = s.value.outerSea.duel;
+      await click(["辨影", "守势", "反击"][turn % 3]!);
+      if (s.value.outerSea.duel) expect(s.value.outerSea.duel.turn).toBe(turn + 1);
+    }
+    await skipFinishingStrike(host);
     await click("先取镇潮印");
     await click("交接潮图");
     await hotspot("friends");

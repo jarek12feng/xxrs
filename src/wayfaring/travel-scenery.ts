@@ -4,6 +4,8 @@ import { roadScenes } from "../road";
 import { foundationArrivalPoint } from "../foundation-journey/scene-approach";
 import type { Destination, FoundationJourney } from "../foundation-journey/state";
 import type { StoryRoute } from "./story-routes";
+import { orchardBankArt, placeArt as nascentArt, starts as nascentStarts } from "../nascent-journey/scene-points";
+import type { JourneyPlace } from "../nascent-journey/state";
 
 export type TravelTerrain =
   "river" | "snow" | "mountain" | "sea" | "forest" | "settlement" | "ruins";
@@ -41,6 +43,7 @@ export interface TravelSceneryRequest {
     goldenDirection?: import("../golden-story/state").GoldenStory["direction"];
     ferryOutcome?: FoundationJourney["ferryOutcome"];
     ferryMeeting?: import("../foundation-journey/heroine").HeroineJourney["meeting"];
+    nascentBank?: string;
   };
 }
 interface PlaceScenery {
@@ -133,6 +136,14 @@ export const travelSceneryPlaces: Readonly<
     vault,
   },
   conclave: { ferry: seaFerry, court, vault },
+  nascentJourney: {
+    home: place(nascentArt.home, "settlement"), ferry: place(nascentArt.ferry, "sea"),
+    orchard: place(nascentArt.orchard, "river"), furnace: place(nascentArt.furnace, "mountain"),
+    pass: place(nascentArt.pass, "snow"), valley: place(nascentArt.valley, "mountain"),
+    steles: place(nascentArt.steles, "ruins"), trialBank: place(nascentArt.trialBank, "river"),
+    gate: place(nascentArt.gate, "ruins"), estate: place(nascentArt.estate, "river"),
+    swordyard: place(nascentArt.swordyard, "settlement"),
+  },
   lizhao: {
     away: seaFerry,
     harbor: place("/art/world-story/golden/tide-dike-council.webp", "sea"),
@@ -284,6 +295,8 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     name: string | undefined,
     arriving: boolean,
   ): PlaceScenery {
+    if (input.domain === "nascentJourney" && id === "trialBank" && input.context?.nascentBank === "orchard")
+      return place(orchardBankArt, "river");
     if (input.domain === "golden" && input.from === "home" && input.to === "wall" && id === "home")
       return mountain;
     if (input.domain === "companion" && id === "site") {
@@ -361,9 +374,10 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       : {}),
     mode,
     duration,
-    landing: input.domain === "inland" && ["home", "ferry", "inn", "estate", "snow", "frontier"].includes(input.to)
-      ? foundationArrivalPoint(input.from as Destination, input.to as Destination)
-      : input.domain === "conclave" && input.to === "court"
-        ? { x: 28, y: 82 } : { x: 24, y: 87 },
+    landing: input.domain === "nascentJourney" ? nascentStarts[input.to as JourneyPlace]
+      : input.domain === "inland" && ["home", "ferry", "inn", "estate", "snow", "frontier"].includes(input.to)
+        ? foundationArrivalPoint(input.from as Destination, input.to as Destination)
+        : input.domain === "conclave" && input.to === "court"
+          ? { x: 28, y: 82 } : { x: 24, y: 87 },
   };
 }

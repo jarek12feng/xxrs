@@ -323,6 +323,12 @@ export function qiNarrativePreview(s: State, move: Move, art?: CombatArt) {
     ],
   });
 }
+export function qiNarrativeRound(s: State, move: Move, art?: CombatArt) {
+  const duel = s.qiJourney.narrative.duel;
+  return duel ? executeBattleAction(duel, s.herbs, {
+    turnLimit: 16, resolution: "journey",
+  }, () => qiNarrativePreview(s, move, art)) : null;
+}
 export function qiNarrativeTell(s: State) {
   const n = s.qiJourney.narrative;
   if (!n.duel) return "";
@@ -435,9 +441,7 @@ export function runQiNarrative(
         : "段厉堵住侧径，持刀来夺札记。你已留好退路，可以击退、擒送或撤离。";
   } else if (a.startsWith("narrative:")) {
     const move = a.slice(10) as Move;
-    const turn = executeBattleAction(n.duel!, s.herbs, {
-      turnLimit: 16, resolution: "journey",
-    }, () => qiNarrativePreview(s, move, art));
+    const turn = qiNarrativeRound(s, move, art);
     if (!turn) return input;
     const p = turn.exchange;
     n.duel = { ...turn.battle, effect: move };

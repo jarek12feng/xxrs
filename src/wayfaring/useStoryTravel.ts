@@ -1,5 +1,5 @@
 import { additionalDomains } from "./additional-story";
-import { completedStoryRoute } from "./completed-routes";
+import { completedStoryRoute, isBattleRetreat } from "./completed-routes";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import {
@@ -15,6 +15,7 @@ export function useStoryTravel(
   send: (i: Intent) => void,
   includeAdditional = false,
   finishBattleFirst = () => false,
+  battleIntent: () => Intent | undefined = () => undefined,
 ) {
   const completedAfterBattle = ref<StoryRoute | null>(null);
   const selected = ref<StoryRoute | null>(null),
@@ -52,8 +53,13 @@ export function useStoryTravel(
     send(route.value.intent);
   }
   function act(intent: Intent) {
-    if (busy() || !game()) return;
-    const next = storyRoute(game()!, intent);
+    const state = game();
+    if (busy() || !state) return;
+    if (isBattleRetreat(state, intent)) {
+      send(intent);
+      return;
+    }
+    const next = storyRoute(state, intent);
     if (!next || next.domain === "inland" || (!includeAdditional && additionalDomains.has(next.domain))) {
       send(intent);
       return;
@@ -88,7 +94,7 @@ export function useStoryTravel(
       return;
     }
     if (includeAdditional && old && !selected.value) {
-      const completed = completedStoryRoute(next, old);
+      const completed = completedStoryRoute(next, old, battleIntent());
       if (completed) {
         if (finishBattleFirst()) completedAfterBattle.value = completed;
         else {
@@ -101,6 +107,10 @@ export function useStoryTravel(
     if (!next || !old || !selected.value || !submitted.value || next === old)
       return;
     const plan = selected.value;
+    if (plan.domain === "nascentJourney" && next.nascentJourney.travel) {
+      clearRoute();
+      return;
+    }
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
       // The saved encounter presents its own full-screen arrival and turn controls.
       if (plan.domain === "escort" && next.expedition.duel) clearRoute();

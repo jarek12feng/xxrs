@@ -70,8 +70,9 @@ export const travelPreviewCases: readonly TravelPreviewCase[] = [
   example("inland", "pact", "stele", "照玄遗府", "断碑驿", "flight", 1800, 1),
   example("golden", "home", "wall", "听松行前居", "穿云壁", "flight", 7200, 1),
   example("golden", "home", "path", "听松行前居", "凝露药圃", "walk", 1200, 2),
+  example("nascentJourney", "ferry", "furnace", "古渡 · 天外归舟", "回星墟 · 云外铸天炉", "flight", 0, 3),
   example("sea", "home", "ferry", "听松行前居", "外海古渡", "sail", 54000, 6),
-  example("sea", "ferry", "ruins", "外海古渡", "退潮遗迹", "sail", 1800, 2),
+  example("sea", "ferry", "ruins", "外海古渡", "退潮遗迹", "walk", 1800, 2),
   example("sea", "ferry", "guild", "外海古渡", "沧澜会馆", "sail", 18000, 2),
   example("lizhao", "away", "harbor", "外海古渡", "离照泊岸", "sail", 36000, 6),
   example(

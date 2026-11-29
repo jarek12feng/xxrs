@@ -1,5 +1,14 @@
 import { nextTick } from "vue";
 import { expect } from "vitest";
+
+export async function skipFinishingStrike(host: HTMLElement) {
+  const skip = host.querySelector<HTMLButtonElement>(".combat-skip button");
+  expect(skip, "最后一合应保留出招演出").not.toBeNull();
+  skip!.click();
+  await nextTick();
+  expect(host.querySelector(".combat-field")).toBeNull();
+}
+
 /** Follow the same visible object -> action path as a player. */
 export async function clickSceneAction(host: HTMLElement, label: string) {
   const find = () =>

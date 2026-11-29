@@ -13,6 +13,7 @@ import FieldLoadout from "../equipment/FieldLoadout.vue";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { goldenCombat } from "../golden-scene/presentation";
+import { useGoldenBattlePresentation } from "../golden-scene/battle-presentation";
 
 import { computed, ref, watch } from "vue";
 import { conclaveObject } from "../scene2d/golden-objects";
@@ -35,6 +36,7 @@ import { conclavePhase } from "./phases";
 import { battleSignal } from "./battle-feedback";
 import { rivals } from "./content";
 import { conclaveCalendar } from "./calendar";
+import { ferryTournamentNotice } from "../outer-sea/ferry-calendar";
 import { tournamentFoe } from "./tournament";
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{
@@ -45,8 +47,9 @@ const props = defineProps<{
 const unit = computed(() => combatUnit(props.game.realm));
 const championOpen=ref(false);
 const championTalk=computed(()=>championConversation(props.game));
-const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
-const chengBattle = computed(() => props.game.conclave.duel?.kind === "contest" && props.game.conclave.duel.index === 2);
+const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finishing: [active: boolean] }>();
+const field = useGoldenBattlePresentation(() => props.game, "conclave", active => emit("finishing", active));
+const chengBattle = computed(() => field.game.value.conclave.duel?.kind === "contest" && field.game.value.conclave.duel.index === 2);
 const signal = computed(() => battleSignal(props.game));
 const setback = computed(()=>conclaveSetback(props.game));
 const defeat = computed(()=>setback.value?.outcome==='loss');
@@ -54,10 +57,12 @@ const useHerbs = ref(true);
 const lastArt = ref<CombatArt>();
 const lessons = computed(() => conclaveLessons(props.game));
 const calendar = computed(() => conclaveCalendar(props.game));
+const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calendar.value));
 const edition = computed(() => calendar.value.upcoming);
 const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.name).join('、') ?? '');
 const monthName = (m:number) => `修行第${Math.floor(m/12)+1}年${m%12+1}月`;
 const c = computed(() => props.game.conclave);
+const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
 const sealContact = ref("");
 watch(() => props.game, (next, previous) => {
@@ -183,7 +188,7 @@ const safe = computed(
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(props.entryObject ?? "");
 const stageKey = computed(
-  () => `conclave-${c.value.location}-${c.value.depth}`,
+  () => `conclave-${scene.value.location}-${scene.value.depth}`,
 );
 const actionObject = (action: ConclaveAction) =>
   action.kind === "training"
@@ -261,8 +266,9 @@ function move(id: string) {
   const row = choices.value.find(
     (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
   );
-  if (row && !props.busy && !row.quote.error) {
-    lastArt.value = row.action.kind === "move" ? row.action.art : undefined;
+  if (row?.action.kind === "move" && !props.busy && !row.quote.error) {
+    lastArt.value = row.action.art;
+    field.submit(row.action);
     emit("act", { type: "conclave", action: row.action });
   }
 }
@@ -300,19 +306,19 @@ watch(stageKey, () => {
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
     "
-    class="conclave" :class="{ 'side-field': combat?.array || chengBattle, 'cheng-duel': chengBattle }"
+    class="conclave" :class="{ 'side-field': combat?.array || field.snapshot.value?.array || chengBattle, 'cheng-duel': chengBattle }"
     aria-label="诸宗会与凝婴机缘"
     :stage-key="stageKey"
     :image="
-      c.location === 'vault'
+      scene.location === 'vault'
         ? '/art/conclave/vault.webp'
         : active
           ? '/art/conclave/court-empty-v1.webp'
           : '/art/outer-sea/ferry.webp'
     "
     :title="
-      c.location === 'vault'
-        ? (c.depth ? '归潮深殿 · 照神阵枢' : '归潮外殿 · 守珠石台')
+      scene.location === 'vault'
+        ? (scene.depth ? '归潮深殿 · 照神阵枢' : '归潮外殿 · 守珠石台')
         : active
           ? conclaveSupplement(game)
             ? '会谷 · 入境考核与下届大比'
@@ -323,7 +329,7 @@ watch(stageKey, () => {
     "
     :goal="setback ? `${setback.title}。${setback.recovery}${setback.guidance}` : conclaveGoal(game)"
     :hotspots="
-      game.realm === 2 && !c.duel && c.location !== 'vault'
+      field.held.value ? [] : game.realm === 2 && !c.duel && c.location !== 'vault'
         ? [
             ...hotspots,
             { id: 'golden-story', label: '问法席与拓本交接', x: 82, y: 58 },
@@ -331,7 +337,8 @@ watch(stageKey, () => {
         : hotspots
     "
     :active="selected"
-    :battle="!!c.duel"
+    :battle="!!c.duel || field.held.value"
+    :battle-inspector="!field.held.value"
     @select="
       $event === 'golden-story'
         ? (storyOpen = true)
@@ -345,8 +352,10 @@ watch(stageKey, () => {
       <GoldenWorld
         :art="lastArt"
         :busy="busy"
-        :game="game"
+        :game="field.game.value"
+        :terminal="field.snapshot.value"
         domain="conclave"
+        @skip="field.skip"
         :focus="selected"
         @performed="selected = defeat ? 'chamber' : ''"
         @select="$event === 'shore' ? emit('shore') : (selected = $event)"
@@ -489,6 +498,10 @@ watch(stageKey, () => {
     <p v-if="selected === 'letter'">
       会谷来信已到古渡。正会之后仍有各宗补试，已有胜绩不作废。
     </p>
+    <section v-if="ferryNotice && c.location === 'away' && game.outerSea.location === 'ferry' && ['letter', 'chamber'].includes(selected)" aria-label="古渡大比会讯">
+      <p>第{{ ferryNotice.edition }}届正式诸宗大比</p>
+      <p>第{{ ferryNotice.openAt }}月开场，最迟第{{ ferryNotice.lastRegistration }}月报名，第{{ ferryNotice.closeAt }}月散会。</p>
+    </section>
     <p v-if="selected === 'treasure'">
       定神珠{{
         c.attuned ? `已温养；出战后护体 +${5 * unit}` : "温养后抵御深处识海阵压"

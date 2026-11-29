@@ -1,6 +1,6 @@
 import { lizhaoRelicResponse } from "./relic-response";
 import type { State } from "../world";
-import type { Move, CombatEncounter } from "../combat";
+import { executeBattleAction, type Move, type CombatEncounter } from "../combat";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 export type LizhaoEncounter = "outer" | "inner" | "han";
@@ -197,4 +197,11 @@ export function lizhaoExchange(s: State, move: Move) {
       p.note + relicResponse.note +
       `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,
   };
+}
+
+export function lizhaoRound(s: State, move: Move) {
+  const duel = s.lizhao.duel;
+  return duel && executeBattleAction(duel, s.herbs, {
+    turnLimit: 18, resolution: "simultaneous",
+  }, () => lizhaoExchange(s, move));
 }

@@ -10,6 +10,64 @@ import {
 } from "../tools/lizhao-fixture";
 import { runLizhao } from "../src/lizhao/rules";
 import type { Intent } from "../src/core";
+
+it.each([
+  { kind: "outer", location: "outer", outcome: "win", foe: "分潮阵眼" },
+  { kind: "outer", location: "outer", outcome: "loss", foe: "分潮阵眼" },
+  { kind: "inner", location: "inner", outcome: "win", foe: "药池守炉傀儡" },
+  { kind: "inner", location: "inner", outcome: "death", foe: "药池守炉傀儡" },
+  { kind: "inner", location: "inner", outcome: "poison", foe: "药池守炉傀儡" },
+  { kind: "han", location: "bay", outcome: "win", foe: "韩砺舟 · 金丹后期" },
+  { kind: "han", location: "bay", outcome: "death", foe: "韩砺舟 · 金丹后期" },
+] as const)("$location $outcome 的最后一招仍在原战场收势", async ({ kind, location, outcome, foe }) => {
+  vi.useFakeTimers();
+  const checkpoint = lizhaoFixture();
+  checkpoint.lizhao = {
+    ...checkpoint.lizhao, location, route: "independent", preparation: "purify",
+    outerCleared: kind !== "outer", pursuit: kind === "han" ? "confront" : "none",
+    duel: { kind, hp: outcome === "win" || outcome === "poison" ? 120 : 1, enemy: outcome === "win" ? 1 : 300,
+      turn: 1, effect: "guard", toxin: outcome === "poison" ? 95 : 0 },
+  };
+  const game = shallowRef(JSON.parse(JSON.stringify(checkpoint)) as typeof checkpoint);
+  const finishing: boolean[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value, busy: false,
+    onFinishing: (active: boolean) => finishing.push(active),
+    onAct: (intent: Intent) => {
+      if (intent.type === "lizhao") game.value = runLizhao(game.value, intent.action, "last-lizhao-exchange", lizhaoTick);
+    },
+  }) });
+  app.mount(host);
+  try {
+    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(finishing).not.toContain(true);
+    const strike = [...host.querySelectorAll<HTMLButtonElement>('.combat-commands button')]
+      .find(button => button.textContent?.includes(kind === "han" ? "趁隙反击" : "破枢反击"))!;
+    expect(strike.disabled).toBe(false);
+    strike.click();
+    await nextTick();
+    expect(game.value.lizhao.duel).toBeNull();
+    expect(game.value.status).toBe(outcome === "death" || outcome === "poison" ? "dead" : "alive");
+    if (outcome === "poison") expect(game.value.result).toContain("潮毒攻入经脉");
+    expect(game.value.lizhao.recovery).toBe(outcome === "loss");
+    expect(game.value.month).toBe(checkpoint.month);
+    expect(finishing).toEqual([true]);
+    expect(host.querySelector(".lizhao-stage")?.getAttribute("data-stage")).toBe(`lizhao-${location}`);
+    expect(host.querySelector('.combat-commands')).toBeNull();
+    expect(host.textContent).toContain(foe);
+    await vi.advanceTimersByTimeAsync(180);
+    expect(host.querySelector('.lizhao-exchange.strike')).not.toBeNull();
+    const settled = game.value;
+    await vi.advanceTimersByTimeAsync(780);
+    expect(finishing).toEqual([true, false]);
+    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(game.value).toBe(settled);
+  } finally {
+    app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();
+  }
+});
+
 it("内层傀儡站立、出招、受击都面向左侧主角，收势保持方向", async () => {
   vi.useFakeTimers();
   const s = lizhaoFixture();

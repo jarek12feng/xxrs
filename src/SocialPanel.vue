@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
+import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
+import { useBattleSettlement } from "./scene2d/combat/battle-settlement";
+import { combatExchangeDuration, type CombatSnapshot } from "./scene2d/combat/sequence";
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
 import type { CombatArt, SpiritOrder } from "./combat";
-import { arenaArts, arenaMove as arenaResponse, artStance } from "./social";
+import { arenaArts, arenaMove as arenaResponse, arenaRound, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -18,7 +21,7 @@ import { trialBoard } from "./world-ambition";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
-import { computed, ref, watch, nextTick } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch, nextTick } from "vue";
 import { socialConversation } from "./social-conversation";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import {
@@ -42,7 +45,8 @@ const props = defineProps<{
   running: boolean;
   mode: "relationship" | "arena";
 }>();
-const emit = defineEmits<{ act: [intent: Intent]; equipment: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; equipment: []; finishing: [active: boolean] }>();
+const { result: arenaSettlement, continueBattle } = useBattleSettlement('arena');
 const artsOpen=ref(false);
 const spiritOrder=ref<SpiritOrder>("rest");
 watch(()=>props.game.social.arena.duel?.turn,()=>spiritOrder.value="rest");
@@ -78,22 +82,57 @@ watch(
   },
 );
 const duel = computed(() => props.game.social.arena.duel);
-const requestedArt=ref<CombatArt>(),lastArt=ref<CombatArt>();
-watch(()=>duel.value?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
-function arenaMove(stance:Stance,art?:CombatArt){if(locked.value || resolving.value)return;requestedArt.value=art;emit('act',{type:'arenaTurn',stance,...(props.game.social.arena.duel?.spirit?{order:spiritOrder.value}:{}),...(art?{art}:{})});}
-const arenaSnapshot=computed(()=>{
- const d=duel.value;if(!d)return null;
- const name=rivals[d.opponent].name,actor=rivalArt[name];
- return {id:`arena-${d.opponent}-${props.game.social.arena.losses}`,turn:d.turn,player:d.hp,enemy:d.enemyHp,enemyName:name,tell:arenaResponse(duelIntent(props.game)!),enemyImage:actor?characterArt(actor):undefined,effect:d.previous??'none'};
-});
+let requested: { before: State; stance: Stance; art?: CombatArt; order: SpiritOrder } | undefined;
+const lastArt = ref<CombatArt>();
+const terminal = useActorPlayback<CombatSnapshot>();
+const finishing = computed(() => !!terminal.frame.value);
+watch(finishing, active => emit('finishing', active));
+onBeforeUnmount(() => emit('finishing', false));
+function arenaMove(stance: Stance, art?: CombatArt) {
+  if (locked.value || resolving.value || finishing.value) return;
+  const order = duel.value?.spirit ? spiritOrder.value : 'rest';
+  requested = { before: props.game, stance, art, order };
+  emit('act', { type: 'arenaTurn', stance, ...(duel.value?.spirit ? { order } : {}), ...(art ? { art } : {}) });
+}
+function withdrawArena() {
+  requested = undefined;
+  emit('act', { type: 'arenaWithdraw' });
+}
+function battleSnapshot(s: State): CombatSnapshot | null {
+  const d = s.social.arena.duel;
+  if (!d) return null;
+  const name = rivals[d.opponent].name, actor = rivalArt[name];
+  return { id: `arena-${d.opponent}-${s.social.arena.losses}`, turn: d.turn, player: d.hp, enemy: d.enemyHp,
+    enemyName: name, tell: arenaResponse(duelIntent(s)!), enemyImage: actor ? characterArt(actor) : undefined,
+    effect: d.previous ?? 'none' };
+}
+const arenaAftermath = shallowRef<CombatSnapshot | null>(null);
+const arenaSnapshot = computed(() => terminal.frame.value ?? (arenaSettlement.value ? arenaAftermath.value : battleSnapshot(props.game)));
 const arrival = ref<{ foe: string; result: "win" | "loss" | "withdraw" }>();
 watch(() => props.game, (next, before) => {
   const current = next.social.arena, previous = before.social.arena;
+  const request = requested?.before === before ? requested : undefined;
+  requested = undefined;
+  terminal.stop();
+  arenaAftermath.value = null;
+  lastArt.value = request?.art;
   if (previous.duel && !current.duel && (current.wins > previous.wins || current.losses > previous.losses)) {
+    const past = battleSnapshot(before);
+    arenaAftermath.value = past;
+    const lost = !!request || next.injury > before.injury;
     arrival.value = {
       foe: rivals[previous.duel.opponent].name,
-      result: current.wins > previous.wins ? "win" : next.injury > before.injury ? "loss" : "withdraw",
+      result: current.wins > previous.wins ? "win" : lost ? "loss" : "withdraw",
     };
+    if (request) {
+      const round = arenaRound(before, request.stance, request.art, request.order);
+      if (round && past && round.outcome !== 'ongoing') {
+        const snapshot = { ...past, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
+          effect: arenaResponse(request.stance) };
+        arenaAftermath.value = snapshot;
+        terminal.play([{ value: snapshot, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) }]);
+      }
+    }
   } else if (current.duel || !current.last) arrival.value = undefined;
 });
 const board = ref<HTMLElement>();
@@ -132,7 +171,7 @@ const intentText: Record<Stance, string> = {
 </script>
 <template>
   <div class="social-content desktop-scene" :data-mood="mood">
-    <nav v-if="mode === 'arena' && !duel" aria-label="试剑榜境界分组">
+    <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
       <button :aria-pressed="boardRealm === 'qi'" @click="boardRealm = 'qi'">
         炼气组</button
       ><button
@@ -155,14 +194,16 @@ const intentText: Record<Stance, string> = {
       :busy="busy || running"
       @act="emit('act', $event)"
       @equipment="emit('equipment')"
+      @finishing="emit('finishing', $event)"
     />
     <p v-else-if="mode === 'arena' && boardRealm === 'gold'">
       炼气、筑基分榜记名；金丹组另设于诸宗会。
     </p>
     <template v-else>
-      <div v-if="mode === 'arena' && duel" class="arena-field" aria-label="擂台上的交锋">
-        <CombatField :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-        <p v-if="!duel.turn" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
+      <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
+        <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
+        <CombatField :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
       </div>
       <SceneBackdrop
         v-else-if="mode === 'arena' || companionPresent(game)"
@@ -217,7 +258,11 @@ const intentText: Record<Stance, string> = {
           {{ game.social.arena.last }}
         </p>
       </SceneBackdrop>
+      <div v-if="arenaSettlement" class="arena-settlement-position">
+        <BattleSettlement :receipt="arenaSettlement.receipt" :final="arenaSnapshot ?? undefined" :next-label="arenaSettlement.nextLabel" @continue="continueBattle" />
+      </div>
       <section
+        v-else-if="!finishing"
         class="scene-controls"
         :aria-label="mode === 'arena' ? '擂台操作区' : '人物互动操作区'"
       >
@@ -423,14 +468,14 @@ const intentText: Record<Stance, string> = {
             :class="{ 'duel-resolving': resolving }"
             aria-live="polite"
           >
-            <span class="eyebrow"
-              >随身灵草 {{ game.herbs }}</span
-            >
-            <h3>
-              {{ rivals[duel.opponent].name }} ·
-              {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
-              {{ duel.turn + 1 }} 合 / 六合
-            </h3>
+            <div class="arena-round">
+              <h3>
+                {{ rivals[duel.opponent].name }} ·
+                {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
+                {{ duel.turn + 1 }} 合 / 六合
+              </h3>
+              <span>灵草 {{ game.herbs }}</span>
+            </div>
             <div class="combatants">
               <div>
                 <span
@@ -474,14 +519,11 @@ const intentText: Record<Stance, string> = {
               </div>
             </div>
             <p class="combat-intent" aria-live="polite">{{ intentText[duelIntent(game)!] }}</p>
-            <small>{{ duel.turn >= 3 ? "对手已提劲，伤害 +2" : "第四合起，对手伤害 +2" }} · 六合未胜或双方同时倒下，均记负</small>
-            <p class="combat-phase">
-              {{ resolving ? "招式落定，稳住气息……" : "轮到你 · 选择应对" }}
-            </p>
+            <small v-if="duel.turn >= 3" class="arena-rule">对手已提劲，伤害 +2</small>
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
             <div v-if="activeArts.length" class="combat-tabs"><button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button><button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
-            <div v-if="artsOpen" class="stance-options">
-              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small>{{a.error || a.hint}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
+            <div v-if="artsOpen" class="stance-options arena-arts">
+              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small v-if="a.error">{{a.error}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
             </div>
             <div v-else class="stance-options">
               <button
@@ -494,17 +536,26 @@ const intentText: Record<Stance, string> = {
                 <ArenaForecast v-if="preview" :preview="preview" />
               </button>
             </div>
+            <button
+              class="arena-withdraw"
+              :disabled="locked || resolving"
+              @click="withdrawArena"
+            >
+              主动认负 · 免受伤，报名费不退
+            </button>
             <p v-if="duel.turn && duel.log.length" :key="duel.turn" class="combat-receipt" :class="{ 'combat-impact': resolving }" role="status">{{ duel.log.at(-1) }}</p>
             <details v-if="duel.log.length > 1">
               <summary>回看本场交锋</summary>
               <p v-for="(line, index) in duel.log" :key="index">{{ line }}</p>
             </details>
-            <button
-              :disabled="locked || resolving"
-              @click="emit('act', { type: 'arenaWithdraw' })"
-            >
-              主动认负 · 免受伤，报名费不退
-            </button>
+            <details v-if="artsOpen" class="arena-rule">
+              <summary>功法说明</summary>
+              <p v-for="art in activeArts" :key="art.id"><strong>{{ art.name }}</strong> {{ art.hint }}</p>
+            </details>
+            <details class="arena-rule">
+              <summary>交锋规则</summary>
+              <p>第四合起，对手伤害 +2。六合未胜或双方同时倒下，均记负。</p>
+            </details>
           </div>
           <template v-else
             ><article
@@ -670,10 +721,6 @@ const intentText: Record<Stance, string> = {
   color: #cbe0b8;
   margin-bottom: 6px;
 }
-.combat-phase {
-  font-size: 12px;
-  color: #cbe0b8;
-}
 .combat-impact {
   animation: combat-impact 0.6s ease-out;
 }
@@ -683,21 +730,18 @@ const intentText: Record<Stance, string> = {
 .duel-resolving .fighter-seal.enemy {
   animation-direction: reverse;
 }
-.duel-board .stance-options button {
-  min-height: 58px;
-}
 .duel-board .stance-options {
   gap: 8px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .duel-board .stance-options button {
-  padding: 12px 6px;
-  min-height: 88px;
+  padding: 8px 6px;
+  min-height: 80px;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--scene-panel-text, 16px);
 }
 .duel-board .stance-options small {
-  font-size: 12px;
+  font-size: var(--scene-panel-detail, 14px);
   line-height: 1.5;
   display: block;
   margin-top: 6px;
@@ -794,12 +838,40 @@ const intentText: Record<Stance, string> = {
 </style>
 
 <style scoped>
+.social-content[data-mood="arena"] > .scene-controls:has(> .duel-board) {
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: transparent;
+  box-shadow: none;
+}
+.social-content .duel-board { margin: 0; padding: 14px; }
+.arena-round { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.arena-round h3 { margin: 0; }
+.duel-board :is(.arena-round > span, .arena-rule, .combatants > div > span, .combat-receipt) { font-size: var(--scene-panel-detail, 14px); }
+.duel-board .stance-options button { font-size: var(--scene-panel-text, 16px); }
+.duel-board .stance-options button small { font-size: var(--scene-panel-detail, 14px); }
+.duel-board .arena-arts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
+.duel-board .combatants { margin: 8px 0; }
+.duel-board .combat-intent { margin: 8px 0; padding: 6px 10px; font-size: var(--scene-panel-text, 16px); }
+.duel-board .arena-withdraw { min-height: 44px; margin: 8px 0 0; font-size: var(--scene-panel-detail, 14px); white-space: normal; }
+.duel-board .arena-rule { margin-top: 8px; }
 .duel-board .combat-tabs { display: flex; gap: 8px; margin: 8px 0; }
 .duel-board .combat-tabs [aria-pressed="true"] { border-color: #dfc385; }
 .duel-board .combat-numbers > span { display: block; }
 .arena-opening{position:absolute;top:12px;left:5%;right:5%;margin:0;padding:8px 12px;color:#f4e8cb;background:#15271fe6;}
-@media(min-width:901px){.social-content > .arena-field{height:clamp(340px,60vh,620px);position:sticky;top:12px;}}
-.arena-field{position:relative;height:240px;background:linear-gradient(#132b1f66,#132b1faa),url(/scenes/sect-arena.png) center/cover}.arena-field :deep(.combat-player),.arena-field :deep(.combat-enemy){height:85%;bottom:5%}.arena-field :deep(.combat-name){bottom:15%}</style>
+@media(min-width:901px){
+  .social-content[data-mood="arena"] > .scene-controls:has(> .duel-board) { padding-inline-start: 10px; }
+  .social-content > .arena-field{height:clamp(340px,60vh,620px);position:sticky;top:12px;}
+}
+.arena-field { position: relative; height: 240px; background: #132b1f; }
+.arena-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .72; pointer-events: none; }
+.arena-field :deep(.combat-player), .arena-field :deep(.combat-enemy) { height: 85%; bottom: 5%; }
+.arena-field :deep(.combat-name) { bottom: 15%; }
+.arena-settlement-position :deep(.battle-settlement) { position:relative; left:auto; translate:none; width:100%; max-height:min(60dvh, 500px); }
+.social-content .arena-settlement-position :deep(.battle-settlement h3) { margin:0; }
+.social-content .arena-settlement-position :deep(.battle-settlement p) { line-height:1.45; }
+</style>
 
 <style scoped>
 .relationship-steps > article {

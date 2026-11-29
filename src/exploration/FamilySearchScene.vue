@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { explorationError, places, type State, type Place, type Intent } from "../core";
 import type { ActionReceipt } from "../action-feedback";
 import { characterArt } from "../presentation/art";
@@ -8,11 +8,17 @@ import ChallengeCard from "../ChallengeCard.vue";
 import ExplorationClosure from "./ExplorationClosure.vue";
 import { explorationClosure } from "./closure";
 import { familySearchView } from "./family-search-view";
+import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
+import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 
 const props = defineProps<{ game: State; place: Place; locked: boolean; receipt?: ActionReceipt | null }>();
-const emit = defineEmits<{ act: [intent: Intent]; select: [place: Place]; dossier: []; foundation: [] }>();
-const step = computed(() => props.game.journey.maps[props.place]);
-const scene = computed(() => familySearchView(props.game, props.place));
+const emit = defineEmits<{ act: [intent: Intent]; select: [place: Place]; dossier: []; foundation: []; finishing: [active: boolean] }>();
+const { holding } = useBattleSettlement('panel');
+const decision = useActorPlayback<'win' | 'loss'>();
+const battlefield = shallowRef<State>();
+const fieldGame = computed(() => battlefield.value ?? props.game);
+const step = computed(() => fieldGame.value.journey.maps[props.place]);
+const scene = computed(() => familySearchView(fieldGame.value, props.place));
 const closure = computed(() => explorationClosure(props.game, props.place));
 const leavingForFerry = computed(() =>
   props.game.foundationJourney.location === "home" &&
@@ -20,9 +26,22 @@ const leavingForFerry = computed(() =>
 );
 const error = computed(() => explorationError(props.game, props.place));
 const blocked = computed(() => props.locked || !!error.value);
-const opponent = computed(() => props.place === "valley" || step.value !== 1 ? null : props.game.journey.encounters[props.place]);
+const opponent = computed(() => props.place === "valley" || step.value !== 1 ? null : fieldGame.value.journey.encounters[props.place]);
 const challengeOpen = ref(false);
 watch(() => [props.place,step.value],() => { challengeOpen.value = false; });
+watch(() => props.game, (next, previous) => {
+  const place = props.place;
+  if (!holding.value || place === 'valley') return;
+  const before = previous.journey.encounters[place];
+  const encounter = next.journey.encounters[place];
+  const outcome = encounter?.outcome;
+  if (!before || !encounter || before.attempts >= encounter.attempts || (outcome !== 'win' && outcome !== 'loss')) return;
+  battlefield.value = previous;
+  decision.play([{ value: outcome, durationMs: 560 }]);
+});
+watch(holding, active => { if (!active) battlefield.value = undefined; });
+watch(() => !!decision.frame.value, active => emit('finishing', active), { flush: 'sync' });
+onBeforeUnmount(() => emit('finishing', false));
 function explore(approach?: "rescue" | "trace") {
   if (blocked.value) return;
   emit("act", {type:"explore", place:props.place, ...(approach ? {approach} : {})});
@@ -31,7 +50,7 @@ function explore(approach?: "rescue" | "trace") {
 
 <template>
   <article class="map-card family-search" :data-family-site="place" :data-step="step" :aria-label="places[place].name + '探索操作区'">
-    <div class="family-field" :style="{backgroundImage:'url('+scene.image+')'}">
+    <div class="family-field" :data-decision="decision.frame.value || undefined" :style="{backgroundImage:'url('+scene.image+')'}">
       <header class="site-title"><h2>{{ step === 3 && place === 'sea' ? '陆家灯下' : places[place].name }}</h2><span>{{ step === 3 && place === 'sea' ? '守灯人的亲笔信' : scene.landmark }}</span></header>
       <template v-if="place === 'valley' && step === 1">
         <img class="gatherer" src="/art/scene2d/family-gatherer-v1.webp" alt="采药人的脚被落石压住，药篓倒在身旁" />
@@ -44,7 +63,7 @@ function explore(approach?: "rescue" | "trace") {
         <small v-if="closure || scene.voice">{{ closure?.speaker || scene.voice }}</small>
         <p>{{ closure?.quote || scene.line }}</p>
       </blockquote>
-      <div v-if="!closure" class="site-actions" :class="{ fork:place === 'valley' && step === 1 }">
+      <div v-if="!closure && !battlefield" class="site-actions" :class="{ fork:place === 'valley' && step === 1 }">
         <template v-if="place === 'valley' && step === 1">
           <button :disabled="blocked || game.herbs < 2" @click="explore('rescue')">到崖下救人<small>{{ game.herbs < 2 ? '尚缺灵草 ' + (2-game.herbs) + ' 株' : '灵草 2 株' }} · 一月</small></button>
           <button :disabled="blocked" @click="explore('trace')">沿足迹抢救笔记<small>一月 · 雨水将至</small></button>
@@ -55,7 +74,7 @@ function explore(approach?: "rescue" | "trace") {
     </div>
     <p v-if="receipt?.scene?.place === place && step === 2 && place !== 'valley' && game.journey.encounters[place]?.outcome === 'peace'" role="status" class="passage-response">{{ receipt.scene.body }}</p>
     <details v-if="receipt?.scene?.place === place && !closure" class="trail-record"><summary>方才的经过</summary><SceneResponse text="" :receipt="receipt" /></details>
-    <ChallengeCard v-if="challengeOpen && place !== 'valley'" :game="game" :place="place" :locked="locked" @act="emit('act',$event)" />
+    <ChallengeCard v-if="challengeOpen && !battlefield && place !== 'valley'" :game="game" :place="place" :locked="locked" @act="emit('act',$event)" />
     <p v-if="!closure && error" class="site-condition">{{ error }}</p>
     <template v-if="closure">
       <ExplorationClosure :closure="closure" />
@@ -108,4 +127,9 @@ function explore(approach?: "rescue" | "trace") {
 .family-search :deep(.challenge-card){background:#20342b;color:#ede2c8;margin:0;padding:15px}
 .site-condition{margin:0;padding:7px 13px;color:#e3c89b}
 @media(max-width:720px){.family-field{min-height:clamp(310px,52dvh,460px)}.site-line{bottom:3%;max-width:88%;font-size:13px}.site-actions{bottom:30%;right:6%}.site-actions.fork{left:4%;right:4%;bottom:39%}.site-title{top:5%}.blocking-traveler{left:40%;bottom:23%}}
+.family-field[data-decision="win"] .blocking-traveler{animation:old-encounter-gives-way .56s ease-out}
+.family-field[data-decision="loss"] .blocking-traveler{animation:old-encounter-holds .56s ease-out}
+@keyframes old-encounter-gives-way{45%{translate:0 -4%;filter:brightness(1.35)}100%{translate:10% 0}}
+@keyframes old-encounter-holds{45%{translate:-10% 0;filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.family-field[data-decision] .blocking-traveler{animation:none}}
 </style>

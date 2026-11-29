@@ -5,11 +5,14 @@
 .loose-spirit {position:absolute;left:48%;top:39%;height:26%;width:13%;object-fit:contain;opacity:.66;filter:sepia(.6) drop-shadow(0 0 12px #c5f0e2);animation:shift-spirit 4s ease-in-out infinite alternate}
 .gate-stars {position:absolute;inset:0}.gate-stars i {position:absolute;left:60%;top:25%;width:1.2%;aspect-ratio:1;border-radius:50%;background:#fff7d0;box-shadow:0 0 12px 4px #f6edbe;animation:knock-seam 3s ease-in-out infinite}.gate-stars i+i {left:69%;top:29%;width:.45%;background:#b7dbd8;box-shadow:0 0 5px #a9d8d5;animation:none}
 .misstep .sky-seam,.misstep .loose-spirit,.misstep .gate-stars{filter:saturate(.5);opacity:.52}
+.ending-field[data-final-exchange] .gate-stars {animation:gate-star-final .65s ease-out both}
+.ending-field :deep(.battle-settlement) {bottom:5%}
+@keyframes gate-star-final {0%{opacity:.55}40%{opacity:1;filter:brightness(1.6)}100%{opacity:.65}}
 .legacy-object {position:absolute;width:7%;height:10%;object-fit:contain;transform:translate(-50%,-30%);filter:drop-shadow(0 4px 3px #181a16aa)}
 .field-receipt {position:absolute;left:2.5%;bottom:8%;width:min(34%,460px);color:#f3edd8;background:#102322eb;padding:9px 13px;border-left:2px solid #cab989;line-height:1.6;font-size:14px}
 .out-of-ending {position:absolute;right:3%;bottom:8%;z-index:4;pointer-events:auto}
 .ending-stage :deep(.narrative-inspector) {padding:14px 18px}
-.ending-stage :deep(.narrative-inspector article) {display:grid;gap:4px}.ending-stage :deep(.narrative-inspector article p){margin:0;font-size:13px;color:#d3d0c2}
+.ending-stage :deep(.narrative-inspector article) {display:grid;gap:4px}.ending-stage :deep(.narrative-inspector article p){margin:0;font-size:var(--scene-panel-detail, 14px);color:#d3d0c2}
 .ending-stage :deep(.narrative-inspector .blocked){color:#ebbd9b}
 .field-tell {border-left:2px solid #a8bfa3;padding-left:9px}
 @media(min-width:901px) {.ending-stage :deep(.narrative-inspector){left:2.5%;right:auto;top:auto!important;bottom:8%!important;width:clamp(320px,32%,475px);max-height:66%}.ending-stage.evaluating :deep(.narrative-inspector){max-height:72%}}
@@ -20,7 +23,6 @@
 
 .field-receipt {z-index:3}
 .field-receipt strong {display:block;color:#e4cea1;font-size:13px}
-.ending-stage.receipted :deep(.narrative-hint) {display:none}
 
 .shore-echo{position:absolute;left:54%;top:47%;display:flex;gap:1.5rem;color:#e7dab5;text-shadow:0 1px 3px #122626}
 .shore-echo span{display:grid;justify-items:center;gap:.3em}

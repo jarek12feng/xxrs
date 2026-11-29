@@ -11,6 +11,7 @@ import { projectInteractions } from "../story-interactions";
 import { computed, ref, watch } from "vue";
 import { goldenObject } from "../scene2d/golden-objects";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import { formatLifeMonths } from "../progression";
 import type { State, Intent } from "../core";
 import {
@@ -23,7 +24,7 @@ import {
   type GoldenAction,
 } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
 const g = computed(() => props.game.goldenCore);
 const visible = computed(
   () =>
@@ -112,6 +113,8 @@ const options = computed(() => {
   return projectInteractions(s, choices, goldenQuote);
 });
 const finishing = ref(false);
+const { holding: holdingSettlement } = useBattleSettlement("story");
+const resolvingGarden = computed(() => finishing.value || holdingSettlement.value);
 const lastMove = ref<"guard" | "discern" | "strike">();
 const send = (action: GoldenAction) => {
   lastMove.value = action.kind === "move" ? action.move : undefined;
@@ -205,7 +208,7 @@ watch(hotspots, (objects) => {
     :image="
       gameScene === 'cloud'
         ? g.farShore ? cloudLedgeImage : '/scenes/cloud-frontier.jpg'
-        : gameScene === 'garden' || finishing
+        : gameScene === 'garden' || resolvingGarden
           ? '/scenes/mist-herb-garden.jpg'
           : selected === 'furnace' ? '/scenes/apothecary.jpg'
           : selected === 'chamber' && (g.site === 'rented' || g.site === 'sect') ? '/art/scene2d/apothecary-floor-v1.png'
@@ -214,12 +217,12 @@ watch(hotspots, (objects) => {
     :title="
       game.realm === 2
         ? g.farShore ? '云外石台' : '金丹初成 · 云壁山门'
-        : gameScene === 'garden' || finishing
+        : gameScene === 'garden' || resolvingGarden
           ? '凝露药圃'
           : '听松行前居 · 凝丹筹备'
     "
-    :goal="g.duel || finishing ? '' : goal"
-    :hotspots="finishing ? [] : hotspots"
+    :goal="g.duel || resolvingGarden ? '' : goal"
+    :hotspots="resolvingGarden ? [] : hotspots"
     :active="selected"
     :battle="!!g.duel"
     activity-title="守药石偶"
@@ -229,8 +232,8 @@ watch(hotspots, (objects) => {
     @close="selected = ''"
   >
     <template #world
-      ><img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !finishing" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
-      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :game="game" :last-move="lastMove" @finishing="finishing = $event" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
+      ><img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !resolvingGarden" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
+      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
     /></template>
     <template v-if="!selected || selected === 'furnace' || selected === 'chamber'" #status
       ><span v-if="game.realm === 1 && !g.duel"

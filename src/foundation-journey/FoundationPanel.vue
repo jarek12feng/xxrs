@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFoundationBattleField } from "./battle-presentation";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
 import { rescueCampWitness } from "./rescue-camp";
@@ -54,7 +55,7 @@ import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import type { Move } from "../expedition/content";
 import { heroArt, sceneSpeakerArt } from "../presentation/art";
-import { computed, ref, watch, nextTick } from "vue";
+import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { pactView } from "../secret-pact/view";
 import { boatmanSpeech, boatmanNote, hasFreightPapers } from '../secret-pact/foreign-ledger';
@@ -103,7 +104,7 @@ const props = withDefaults(
   { mode: "journey" },
 );
 watch(() => props.game.treasures.auction?.venue === 'foundation' && props.game.treasures.auction.entered && !props.game.treasures.auction.closed, entered => { if(entered)auctionOpen.value=true; }, {immediate:true});
-const emit = defineEmits<{ act: [intent: Intent]; equipment: []; road: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; equipment: []; road: []; finishing: [active: boolean] }>();
 watch(() => cacheSite(props.game), available => { if(!available) cacheOpen.value = false; });
 watch(() => props.game.itemGrowth.trial, trial => { if(trial) cacheOpen.value = true; }, {immediate:true});
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "well") spiritOpen.value = true; }, {immediate:true});
@@ -202,14 +203,20 @@ watch(
   },
 );
 const scene = computed(() =>
-  props.mode === "board"
+  props.mode === "board" || q.value.duel?.id.startsWith("rank")
     ? "/scenes/sect-arena.png"
     : props.game.secretPact.site === "zhaoxuan" ? "/art/secret-pact/zhaoxuan-chamber.webp" : props.game.secretPact.site === "brokenStele" ? "/art/world-story/foundation/broken-stele-inn.webp" : `/art/foundation-journey/${destinations[q.value.location].image}.webp`,
 );
+const { holding: holdingSettlement } = useBattleSettlement(props.mode === "journey" ? "story" : "panel");
 const field = useFoundationBattleField(() => props.game, () => props.combatFeedback,
   () => q.value.duel?.id === "steady" ? challenges.steady.image :
-    props.mode === "board" || props.game.secretPact.site !== "away" ? scene.value : fieldBackdrop.value);
+    props.mode === "board" || q.value.duel?.id.startsWith("rank") || props.game.secretPact.site !== "away" ? scene.value : fieldBackdrop.value,
+  () => holdingSettlement.value);
+const pactFinishing = ref(false);
+watch(() => field.finishing.value || pactFinishing.value, active => emit("finishing", active));
+onBeforeUnmount(() => emit("finishing", false));
 const fieldDuel = computed(() => field.game.value.foundationJourney.duel);
+const sceneBattle = computed(() => fieldDuel.value?.id ?? field.closing.value?.id);
 const rescueLine = computed(() => {
   const d = fieldDuel.value;
   if (!d) return setback.value?.rescueLine;
@@ -221,7 +228,7 @@ const rescueLine = computed(() => {
   }
   return d.effect === "guard" ? "held" : recordedRescueLine(q.value.last);
 });
-const flowOpponent = computed(() => fieldDuel.value?.id === "rescue" || fieldDuel.value?.id === "steady");
+const flowOpponent = computed(() => sceneBattle.value === "rescue" || sceneBattle.value === "steady");
 const sparring = ref(false);
 const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
 const lossRound = computed(() => zhouAtBoard.value ? zhouLossRound(props.game) : undefined);
@@ -268,7 +275,7 @@ function closeObject(){world.value?.cancelMovement();world.value?.skip();active.
 watch(()=>props.busy,busy=>{if(busy)world.value?.cancelMovement();});
 const stageKey = computed(
   () =>
-    `${props.mode}:${q.value.location}:${atInn.value ? "pavilion" : presentation.value.image}:${q.value.duel?.id || "peace"}`,
+    `${props.mode}:${q.value.location}:${sceneBattle.value ?? (atInn.value ? "pavilion" : presentation.value.image)}`,
 );
 watch(stageKey, () => {
   active.value = "";
@@ -426,8 +433,8 @@ function act(action: JourneyAction) {
     <template v-else>
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
     <div v-show="!mapOpen">
-    <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !fieldDuel">
-      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)">
+    <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !sceneBattle">
+      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" @finishing="pactFinishing = $event">
         <template #heading-actions>
           <button v-if="game.secretPact.site === 'away'" class="return-to-place" @click="active = ''">
             返回{{ destinations[q.location].name }}
@@ -437,16 +444,16 @@ function act(action: JourneyAction) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'side-duel': fieldDuel?.id === 'rank2' || fieldDuel?.id === 'deer' || fieldDuel?.id === 'salamander' || fieldDuel?.id === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': fieldDuel?.id === 'steady'}"
+      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady'}"
       v-else
       :image="field.image.value"
       :title="
-        fieldDuel?.id === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || fieldDuel?.id.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
+        sceneBattle === 'salamander' ? '晴川药庄 · 药泽水渠' : mode === 'board' || sceneBattle?.startsWith('rank') ? '听松试剑榜 · 筑基组' : game.secretPact.site === 'zhaoxuan' ? '照玄遗府' : game.secretPact.site === 'brokenStele' ? '断碑驿' : destinations[q.location].name
       "
       :stage-key="stageKey"
       :body="presentation.body || destinations[q.location].intro"
-      :goal="fieldDuel || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
-      :hotspots="fieldDuel ? [] : hotspots"
+      :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
+      :hotspots="sceneBattle ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
       @select="selectObject"

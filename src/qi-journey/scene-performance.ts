@@ -1,4 +1,5 @@
 import type { State } from '../core';
+import type { PlaybackFrame } from '../presentation/actor-action/playback';
 import type { Pose } from '../presentation/art';
 
 export function qiSceneSnapshot(s: State) {
@@ -27,6 +28,14 @@ export function qiSceneTransition(before:ReturnType<typeof qiSceneSnapshot>,afte
 }
 
 export interface QiActionBeat { label:string; pose:Pose; frame?:number; material:boolean }
+export type SpringBaitPhase = 'cast' | 'eddy' | 'snap' | 'drift' | 'swim';
+export function springBaitBeats(drifts: boolean): readonly PlaybackFrame<SpringBaitPhase>[] {
+  return [
+    { value: 'cast', durationMs: 300 },
+    { value: drifts ? 'drift' : 'eddy', durationMs: 600 },
+    { value: drifts ? 'swim' : 'snap', durationMs: 720 },
+  ];
+}
 /** Complete short presentation, after the one existing command has already been saved. */
 export function qiActionBeats(cue:QiSceneCue):readonly QiActionBeat[] {
   if(cue.kind==='material') return [

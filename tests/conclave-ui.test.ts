@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { clickSceneAction, openSceneNotes } from "./golden-scene-navigation";
+import { clickSceneAction, openSceneNotes, skipFinishingStrike } from "./golden-scene-navigation";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, validState, type Intent } from "../src/core";
@@ -39,14 +39,18 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     }
   };
   const fight = async () => {
+    expect(s.value.conclave.duel?.turn).toBe(0);
     while (s.value.conclave.duel) {
+      const { turn } = s.value.conclave.duel;
       const move = chooseConclaveMove(s.value);
       await click(
         { guard: "守势 · 伤害", strike: "反击 · 伤害", discern: "辨影 · 伤害" }[
           move
         ],
       );
+      if (s.value.conclave.duel) expect(s.value.conclave.duel.turn).toBe(turn + 1);
     }
+    await skipFinishingStrike(host);
   };
   try {
     await openSceneNotes(host);
@@ -127,7 +131,7 @@ it("点击人物只打开现场，歇脚处换装走原命令且保留现场", a
   } finally {app.unmount();}
 });
 
-it('败退后直接显示复盘与原地整备，表现回调不关闭恢复面板', async()=>{
+it('败退收势后显示复盘与原地整备，表现回调不关闭恢复面板', async()=>{
  const {conclavePlayer}=await import('../tools/conclave-checkpoint');
  const p=conclavePlayer();p.arrive();
  const s=shallowRef(p.state),host=document.createElement('div');let id=0;
@@ -136,7 +140,7 @@ it('败退后直接显示复盘与原地整备，表现回调不关闭恢复面�
  try {
   await clickSceneAction(host,'登台争取');
   while(s.value.conclave.duel) await clickSceneAction(host,'反击 · 伤害');
-  await nextTick();
+  await skipFinishingStrike(host);
   expect(host.textContent).toContain('调息与再战');
   expect(host.textContent).toContain('本场复盘：');
   expect([...host.querySelectorAll('button')].some(b=>b.textContent?.includes('静养一月'))).toBe(true);
@@ -158,6 +162,7 @@ it('战中关闭用药会同步改变预览和实际命令，取胜后的对话�
   for(const label of ['辨影','反击','守势','反击','守势'])await clickSceneAction(host,label+' · 伤害');
   expect(s.value.herbs).toBe(herbs);expect(s.value.conclave.wins).toBe(1);
   expect(s.value.conclave.victories[0]?.herbs).toBe(0);
+  await skipFinishingStrike(host);
   host.querySelector<HTMLButtonElement>('[data-hotspot=gu]')!.click();await nextTick();
   expect(host.textContent).toContain('走背潮石道时起始气势再 +4');
  }finally{app.unmount();host.remove();}

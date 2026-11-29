@@ -38,6 +38,10 @@ const travelTargets: Partial<Record<NascentJourneyMove, JourneyPlace>> = {
   returnFerry: "ferry", returnHome: "home", visitPass: "pass",
 };
 
+export function nascentTravelDestination(j: NascentJourney, kind: NascentJourneyMove) {
+  return kind === "continueTravel" ? j.travel?.to : travelTargets[kind];
+}
+
 const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
   ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
   visitFerry: ["home"], examineBlade: ["ferry"], sheathBlade: ["ferry"], rubNames: ["ferry"],

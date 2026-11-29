@@ -880,6 +880,17 @@
 }
 
 /* Combat controls own their hover/focus contrast inside the dark panel. */
+@media (min-width: 901px) {
+  .modal[data-panel="arena"]:has(.duel-board) > .panel-heading {
+    height: auto;
+    min-height: 0;
+    padding: 4px 0;
+    margin-bottom: 8px;
+  }
+  .modal[data-panel="arena"]:has(.duel-board) > .panel-heading h2 {
+    margin: 0;
+  }
+}
 .modal[data-panel] .stance-options button {
   background: #233b31;
   color: #f4e6c1;
@@ -1020,7 +1031,18 @@
  .story-exploring:not(.scene-first) .narrative-goal { top:110px; }
  .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) .narrative-inspector:not(.speech-bubble) { top:220px; bottom:88px; }
  .story-exploring:not(.scene-first) .narrative-stage.compact-inspector:not(.practice-stage) .narrative-inspector:not(.speech-bubble):not(.conversation-actions):not(.battle-inspector) { top:110px; }
- .story-exploring:not(.scene-first) .narrative-hint { bottom:90px; }
+ .story-exploring:not(.scene-first, .later-story) .narrative-stage:not(.practice-stage, .thunder-stage)
+   > .narrative-inspector:not(.narrative-notes, .battle-inspector) {
+   --inspector-top: clamp(110px, 19dvh, 220px);
+   --story-inspector-limit: calc(100% - var(--inspector-top) - 88px);
+   top: var(--inspector-top);
+   bottom: auto;
+ }
+ .story-exploring:not(.scene-first, .later-story) .narrative-stage.compact-inspector:not(.practice-stage, .thunder-stage)
+   > .narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-actions) {
+   --inspector-top: 110px;
+   top: var(--inspector-top);
+ }
 }
 @media (min-width: 901px) {
  .story-exploring:not(.scene-first) .narrative-stage.inspecting .narrative-goal { visibility:hidden; }

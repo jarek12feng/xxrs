@@ -9,6 +9,7 @@ import { characterArt, heroArt } from "../presentation/art";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import type { CombatArt } from "../combat";
+import type { GoldenBattleSnapshot } from "./battle-presentation";
 import ChengSealField from "../conclave/ChengSealField.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { opponentFlip } from "../scene2d/combat/facing";
@@ -26,12 +27,13 @@ const props = defineProps<{
   art?: CombatArt;
   focus?: string;
   busy?: boolean;
+  terminal?: GoldenBattleSnapshot | null;
 }>();
-const emit = defineEmits<{ performed: []; select: [id: string] }>();
+const emit = defineEmits<{ performed: []; select: [id: string]; skip: [] }>();
 const hero = computed(() =>
   heroArt(props.game.social.gender, props.game.realm),
 );
-const combat = computed(() => goldenCombat(props.game, props.domain));
+const combat = computed(() => props.terminal ?? goldenCombat(props.game, props.domain));
 const shore = computed(
   () =>
     props.game.outerSea.location === "ferry" &&
@@ -319,7 +321,7 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name">
+    <CombatField :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
       </template>

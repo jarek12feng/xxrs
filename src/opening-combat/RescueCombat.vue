@@ -5,13 +5,16 @@ import { moves, combatArts, type Move, type CombatArt } from '../combat';
 import ShrineThreshold from './ShrineThreshold.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
+import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
+import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { heroArt } from '../presentation/art';
 import { rescueArts, rescueExchange, rescueTell, rescuePower, rescueEnemy } from './rules';
-const props=defineProps<{game:State;busy:boolean}>();
-const emit=defineEmits<{act:[intent:Intent]}>();
+import { rescueSnapshot, type RescueSnapshot } from './battle-presentation';
+const props=defineProps<{game:State;busy:boolean;terminal?:RescueSnapshot;terminalArt?:CombatArt}>();
+const emit=defineEmits<{act:[intent:Intent];skip:[]}>();
+const { result, continueBattle } = useBattleSettlement('rescue');
 const d=computed(()=>props.game.adventure.rescue);
-const signal = computed(() => rescueEnemy.pattern[(d.value?.turn ?? 0) % rescueEnemy.pattern.length]!);
 const workerLine = computed(() => {
   if (!d.value?.turn) return '守祠妖修用肩抵住另一扇门。药工攥紧篓沿：“我摸着绳了！”';
   if (d.value.enemy <= rescueEnemy.hp / 3) return '药篓已经挪过门槛，他一只手还攥着绳。';
@@ -21,7 +24,7 @@ const workerLine = computed(() => {
 });
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
-const snapshot=computed(()=>d.value?{id:`rescue-${props.game.adventure.attempts}`,turn:d.value.turn,player:d.value.hp,enemy:d.value.enemy,enemyName:'失控阵流',tell:signal.value,effect:d.value.effect}:null);
+const snapshot=computed(()=>props.terminal ?? rescueSnapshot(props.game));
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
   const p=rescueExchange(props.game,id as Move)?.exchange;
   const purpose = {guard:'撑住断门，挡住冲力',discern:'循着红绳认出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
@@ -36,13 +39,14 @@ function move(id:string){
 }
 </script>
 <template>
-  <div v-if="d" class="rescue-combat">
-    <CombatField :realm="game.realm" :snapshot="snapshot" :art="art" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name">
-      <template #enemy><ShrineThreshold :tell="signal" :remaining="d.enemy" :maximum="rescueEnemy.hp" /></template>
+  <div v-if="snapshot" class="rescue-combat">
+    <CombatField :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
+      <template #enemy><ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" /></template>
     </CombatField>
-    <CombatBar :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
+    <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
       <template #result><p class="worker-signal" role="status">{{ workerLine }}</p></template>
     </CombatBar>
+    <BattleSettlement v-if="result" :receipt="result.receipt" :final="terminal" :next-label="result.nextLabel" @continue="continueBattle" />
   </div>
 </template>
 <style scoped>
@@ -52,6 +56,7 @@ function move(id:string){
 .rescue-combat :deep(.combat-name) { bottom:0; font-size:13px; padding:2px 8px; }
 .rescue-combat :deep(.combat-enemy .combat-name) { left:66%; }
 .rescue-combat :deep(.combat-bar) { left:5%; right:5%; bottom:68px; max-height:40%; border-top-color:#c2ae7e; }
+.rescue-combat :deep(.battle-settlement) { bottom:68px; }
 .rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3, minmax(0,1fr)) auto; }
 .rescue-combat :deep(.combat-retreat) { grid-column:auto; align-self:stretch; justify-self:stretch; align-content:center; }
 .worker-signal { margin:4px 0 10px; color:#e6d7af; font-size:14px; line-height:1.5; }

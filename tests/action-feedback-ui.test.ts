@@ -5,7 +5,7 @@ import { createApp, nextTick, type App as VueApp } from "vue";
 import { createPinia } from "pinia";
 import App from "../src/App.vue";
 import { readFileSync } from "node:fs";
-import { dispatch, migrateSave, type State } from "../src/core";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { load, save } from "../src/save";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
@@ -304,19 +304,18 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
     await vi.advanceTimersByTimeAsync(650);
     await click(i === 0 ? "破势" : "守息");
   }
-  expect(document.querySelector(".arena-outcome")?.getAttribute("data-result")).toBe("win");
+  expect(document.querySelector(".arena-field .combat-field")?.getAttribute("data-phase")).toBe("approach");
+  expect(document.querySelector(".arena-outcome,.feedback-layer,.story-travel")).toBeNull();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(document.querySelector(".battle-settlement")?.getAttribute("data-tone")).toBe("success");
   expect(document.querySelector(".feedback-layer,.story-travel")).toBeNull();
-  await click("查看本场战报");
-  const resultDialog = document.querySelector<HTMLElement>(".feedback-layer [role=dialog]")!;
-  expect(resultDialog).not.toBeNull();
-  const skip = [...resultDialog.querySelectorAll("button")].find(b => b.textContent?.includes("跳过演出"))!;
-  skip.click();
-  await flush();
+  const resultDialog = document.querySelector<HTMLElement>(".battle-settlement")!;
   expect(resultDialog.textContent).toContain("初登试剑榜");
   expect(resultDialog.textContent).toContain("归元息");
   expect(resultDialog.textContent).toContain("赛后邀约");
+  expect(resultDialog.textContent).toContain("灵石 +4 下品");
+  expect(resultDialog.textContent).toContain("经过 1 月");
   const savesAfterBattle = vi.mocked(save).mock.calls.length;
-  await click("知晓结果");
   await click("查看归途");
   expect(document.querySelector(".story-travel")).not.toBeNull();
   await finishTravel();
@@ -455,6 +454,55 @@ it("returns to the selected exploration place after a modal result", async () =>
   expect(document.querySelector('[data-chapter="foundation"] .foundation-panel')).toBeTruthy();
   expect(document.querySelector('[data-family-site="sea"]')).toBeNull();
 });
+
+it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as const)(
+  'shows the saved one-attempt encounter result in %s (%s)', async (place, verdict, name) => {
+    const state = mistCheckpoint();
+    state.journey.maps.valley = 3;
+    state.journey.approach = 'trace';
+    if (place === 'sea') {
+      state.journey.maps.peak = 3;
+      state.journey.encounters.peak = { kind: 'raider', aid: 'none', passed: true, attempts: 1, lastRoll: 1, lastChance: 100, outcome: 'win' };
+    }
+    state.journey.maps[place] = 1;
+    state.journey.encounters[place] = { kind: 'raider', aid: 'none', passed: false, attempts: 0, lastRoll: 0, lastChance: 0, outcome: 'none' };
+    if (verdict === 'loss') state.injury = 2;
+    for (let index = 1; index < 200; index++) {
+      state.seed = 2936429 * index;
+      const preview = dispatch(state, { type: 'challenge', mode: 'fight', place, id: 'result-prediction' });
+      if (preview.journey.encounters[place]?.outcome === verdict) break;
+    }
+    expect(validState(state)).toBe(true);
+    await mount(state);
+    await click('地图');
+    await click('道友寻亲');
+    const atlas = document.querySelector<HTMLDetailsElement>('.family-atlas')!;
+    atlas.open = true;
+    atlas.dispatchEvent(new Event('toggle'));
+    await flush();
+    atlas.querySelector<HTMLButtonElement>(`button[aria-label^="${name}，"]`)!.click();
+    await flush();
+    await click('走近乌灯客');
+    await click('破开乌灯客的劫阵');
+    const saved = vi.mocked(save).mock.lastCall![0];
+    expect(saved.journey.encounters[place]?.outcome).toBe(verdict);
+    expect(saved.month).toBe(state.month + 1);
+    expect(document.querySelector('.battle-settlement')).toBeNull();
+    expect(document.querySelector('.family-field[data-decision] .blocking-traveler')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(700);
+    const result = document.querySelector('.battle-settlement');
+    expect(result?.textContent).toContain('判定');
+    expect(result?.textContent).toContain('经过 1 月');
+    expect(document.querySelector(`[data-family-site="${place}"]`)).not.toBeNull();
+    expect(document.querySelector(`[data-family-site="${place}"]`)?.getAttribute('data-step')).toBe('1');
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(document.querySelector('.battle-settlement')).toBe(result);
+    await click('回到现场');
+    expect(document.querySelector(`[data-family-site="${place}"]`)).not.toBeNull();
+    expect(document.querySelector(`[data-family-site="${place}"]`)?.getAttribute('data-step')).toBe(verdict === 'win' ? '2' : '1');
+    expect(save).toHaveBeenCalledTimes(1);
+  },
+);
 it("foundation ranking shows actual reward after save, returns to its group and retains the receipt", async () => {
   const { journeyCheckpoint, journeyPlayer } =
     await import("../tools/foundation-journey-checkpoint");
@@ -472,24 +520,16 @@ it("foundation ranking shows actual reward after save, returns to its group and 
   await click(moves[finalMove]);
   expect(document.querySelector(".feedback-layer")).toBeNull();
   expect(document.querySelector(".combat-field")).not.toBeNull();
-  await click("查看详情");
-  const result = document.querySelector('[role="dialog"]')?.textContent;
+  await vi.advanceTimersByTimeAsync(1100);
+  const result = document.querySelector('.battle-settlement')?.textContent;
   expect(result).toContain("筑基试剑榜 · 第三十名");
-  expect(document.querySelector(".combat-summary")?.textContent).toContain(
-    "获胜，未受反击",
-  );
-  expect(
-    document
-      .querySelector(".combat-fill.enemy")
-      ?.parentElement?.getAttribute("aria-valuenow"),
-  ).toBe("0");
   expect(result).toContain("灵石");
   expect(result).toContain("未入榜 → 第三十");
   expect(result).toContain("周雁回");
   const saved = vi.mocked(save).mock.calls.at(-1)![0];
   expect(saved.stones).toBe(before + 160);
   expect(saved.foundationJourney.board.wins).toEqual(["rank1"]);
-  await click("知晓结果");
+  await click("回到试剑榜");
   await vi.advanceTimersByTimeAsync(1100);
   expect(text()).toContain("听松试剑榜 · 筑基组");
   expect(text()).toContain("奖励已入袋");

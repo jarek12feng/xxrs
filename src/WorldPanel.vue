@@ -73,6 +73,7 @@ const emit = defineEmits<{
   familyDossier: [];
   foundation: [];
   equipment: [];
+  finishing: [active: boolean];
 }>();
 const storyTravel=useStoryTravel(()=>props.game,()=>props.busy || props.running,intent=>emit("act",intent));
 const {route:storyTravelRoute,arrived:storyTravelArrived}=storyTravel;
@@ -234,6 +235,7 @@ const room = computed(() =>
       :game="game"
       :mode="tab"
       @equipment="emit('equipment')"
+      @finishing="emit('finishing', $event)"
       :busy="busy"
       :running="running"
       @act="storyTravel.act($event)"
@@ -321,7 +323,7 @@ const room = computed(() =>
         </div>
       </section>
       <FamilySearchScene v-if="atlasMode === 'explore'" :game="game" :place="selectedPlace" :locked="locked" :receipt="receipt"
-        @act="storyTravel.act($event)" @select="selectedPlace=$event" @dossier="emit('familyDossier')" @foundation="emit('foundation')" />
+        @act="storyTravel.act($event)" @select="selectedPlace=$event" @dossier="emit('familyDossier')" @foundation="emit('foundation')" @finishing="emit('finishing', $event)" />
       <details v-if="game.journey.settled" class="retirement">
         <summary>回顾本卷</summary>
         <p>查看这段行旅的成果与未竟之事，之后可以继续当前角色的修行。</p>

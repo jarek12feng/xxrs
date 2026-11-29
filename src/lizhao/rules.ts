@@ -5,7 +5,6 @@ import {reagentTerms} from "../world-revisits/projection";
 import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
 import type { Move } from "../combat";
-import { executeBattleAction } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
 import { settleResources } from "../economy";
@@ -16,7 +15,7 @@ import {
   advancePassage,
 } from "../wayfaring/passage";
 import { lizhaoMoves } from "./state";
-import { lizhaoExchange, lizhaoFoe } from "./combat";
+import { lizhaoFoe, lizhaoRound } from "./combat";
 export { lizhaoExchange, lizhaoFoe, lizhaoTell } from "./combat";
 export type LizhaoAction =
   | {
@@ -399,9 +398,7 @@ export function runLizhao(
     }
     case "move": {
       const d = l.duel!;
-      const r = executeBattleAction(d, s.herbs, {
-        turnLimit: 18, resolution: "simultaneous",
-      }, () => lizhaoExchange(s, a.move))!;
+      const r = lizhaoRound(s, a.move)!;
       const p = r.exchange;
       Object.assign(d, r.battle);
       d.effect = a.move;

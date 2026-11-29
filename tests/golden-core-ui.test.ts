@@ -1,12 +1,46 @@
 // @vitest-environment happy-dom
 import { clickSceneAction, openSceneNotes } from "./golden-scene-navigation";
-import { createApp, h, nextTick, shallowRef } from "vue";
+import { computed, createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
+import { createCultivator } from "../tools/cultivator-fixture";
+import { actionReceipt } from "../src/action-feedback";
+import { battleSettlementKey, settlementReceipt } from "../src/scene2d/combat/battle-settlement";
 import Status from "../src/CultivationStatus.vue";
 import Ascension from "../src/ascension/AscensionPanel.vue";
 import Panel from "../src/golden-core/GoldenCorePanel.vue";
+
+it("药圃撤退的回执在药床前确认，之后才显示归山筹备", async () => {
+  const initial = createCultivator("药圃撤退", "wood", 42, "insightful");
+  initial.realm = 1;
+  initial.foundationJourney.cultivation = 400;
+  initial.goldenCore.expedition = "path";
+  initial.goldenCore.route = "share";
+  const fight = dispatch(initial, {type:"goldenCore", action:{kind:"fight"}, id:"garden-result-fight"});
+  const withdrawal = {type:"goldenCore", action:{kind:"withdraw"}, id:"garden-result-withdraw"} as const;
+  const after = dispatch(fight, withdrawal);
+  expect(after.goldenCore.expedition).toBe("idle");
+  const receipt = actionReceipt(fight, after, withdrawal)!;
+  expect(receipt.tone).toBe("neutral");
+  const game = shallowRef(fight);
+  const current = shallowRef<{field:"story"; receipt:ReturnType<typeof settlementReceipt>; nextLabel:string} | null>(null);
+  const host = document.createElement("div");
+  const app = createApp({render:() => h(Panel, {game:game.value, busy:!!current.value})});
+  app.provide(battleSettlementKey, {current, activeField:computed(() => current.value?.field ?? null), continueBattle:() => {current.value = null;}});
+  app.mount(host);
+  try {
+    game.value = after;
+    current.value = {field:"story", receipt:settlementReceipt("story", receipt, initial, after, false), nextLabel:"查看归途"};
+    await nextTick();
+    expect(host.querySelector(".narrative-heading h2")?.textContent).toBe("凝露药圃");
+    expect(host.querySelector("[data-hotspot=path]")).toBeNull();
+    current.value = null;
+    await nextTick();
+    expect(host.querySelector(".narrative-heading h2")?.textContent).toBe("听松行前居 · 凝丹筹备");
+  } finally { app.unmount(); }
+});
+
 it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重载保留成果", async () => {
   const state = shallowRef(condensationCheckpoint());
   // Resource-rich fixture isolates UI/dispatch wiring; the separate audit uses actual earned resources.

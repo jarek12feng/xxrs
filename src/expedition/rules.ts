@@ -1,10 +1,10 @@
 import { startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
-import { executeBattleAction, type CombatArt } from "../combat";
+import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
 import { encounters, type Move } from "./content";
-import { expeditionArtContext, exchangePreview } from "./combat";
+import { expeditionArtContext, expeditionRound } from "./combat";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
 import { cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
@@ -120,9 +120,7 @@ export function runExpedition(
   } else {
     const q = s.expedition,
       d = q.duel!;
-    const turn = executeBattleAction(d, s.herbs,
-      { turnLimit: 12, resolution: "journey" },
-      () => exchangePreview(s, a as Move, art));
+    const turn = expeditionRound(s, a as Move, art);
     if (!turn) return input;
     const { correct, damage, incoming, healing, herbs, note } = turn.exchange;
     Object.assign(d, turn.battle);

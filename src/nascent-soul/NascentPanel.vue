@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { readingLead } from "../reading";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import { nascentSetbackFeedback } from './setback-feedback';
@@ -13,6 +13,7 @@ import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
 import ThunderClimax from "./ThunderClimax.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
 import { thunderSignal, thunderExchange } from "./thunder";
@@ -26,17 +27,25 @@ import {
 } from "./view";
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
-const emit = defineEmits<{ conversation:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
+const emit = defineEmits<{ conversation:[active:boolean]; finishing:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
 const selected = ref("");
 
 const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office === 'accepted' ? 'accepted' : 'declined');
 const performing = ref(false);
 const climaxPerforming = ref(false);
+const n = computed(() => props.game.nascentSoul);
+const { holding } = useBattleSettlement("story");
+const thunderHeld = ref(false);
+watch([() => n.value.thunder.battle, holding], ([battle, active], [previous]) => {
+  if (battle || !active) thunderHeld.value = false;
+  else if (previous) thunderHeld.value = true;
+});
 const thunderScene = computed(
   () =>
-    !!n.value.thunder.battle || (n.value.thunder.cleared && !n.value.emerged),
+    !!n.value.thunder.battle || performing.value || thunderHeld.value || (n.value.thunder.cleared && !n.value.emerged),
 );
-const n = computed(() => props.game.nascentSoul);
+watch(() => (performing.value || climaxPerforming.value) && !n.value.thunder.battle, active => emit("finishing", active));
+onBeforeUnmount(() => emit("finishing", false));
 const actionReceipt = ref("");
 watch([selected, () => n.value.last], ([place, last], [previousPlace, previousLast]) => {
   actionReceipt.value = place && place === previousPlace && last !== previousLast ? last : "";
@@ -147,7 +156,7 @@ const sceneImage = computed(() =>
 <template>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act', $event)" @close="artifactOpen = false" />
   <CovenantScene
-    v-else-if="selected === 'companion' && !nascentActive(game)"
+    v-else-if="selected === 'companion' && !nascentActive(game) && !thunderHeld"
     :game="game"
     :busy="busy"
     @act="emit('act', $event)"
@@ -172,9 +181,10 @@ const sceneImage = computed(() =>
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
     :goal="visitingCourt ? '礼庭与潮隙相邻，可在这里再议礼仪。' : nascentGoal(game)"
-    :hotspots="nascentActive(game) ? [] : hotspots"
+    :hotspots="nascentActive(game) || performing || thunderHeld ? [] : hotspots"
     :active="selected"
-    :battle="nascentActive(game)"
+    :battle="nascentActive(game) || performing || thunderHeld"
+    :battle-inspector="nascentActive(game)"
     :activity-title="
       n.thunder.battle
         ? n.thunder.battle.kind === 'practice'
@@ -195,12 +205,14 @@ const sceneImage = computed(() =>
     <template #world>
       <ThunderClimax :inspecting="!!selected" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" :game="game" :experimental-film="experimentalFilm" @performing="climaxPerforming = $event" />
       <ThunderWorld
-        v-if="thunderScene"
+        v-show="thunderScene"
         :game="game"
         @performing="performing = $event"
       />
-      <NascentAfterWorld @conversation="emit('conversation', $event)" v-else-if="afterScene" :game="game" :visiting-court="visitingCourt" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
-      <NascentPracticeWorld v-else :game="game" :setback="setback" />
+      <template v-if="!thunderScene">
+        <NascentAfterWorld v-if="afterScene" @conversation="emit('conversation', $event)" :game="game" :visiting-court="visitingCourt" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
+        <NascentPracticeWorld v-else :game="game" :setback="setback" />
+      </template>
     </template>
     <p
       v-if="
@@ -302,7 +314,6 @@ const sceneImage = computed(() =>
 .climax-playing :deep(.thunder-readout.victory),
 .climax-playing :deep(.narrative-heading),
 .climax-playing :deep(.narrative-goal),
-.climax-playing :deep(.narrative-hint),
 .climax-playing :deep(.narrative-hotspot),
 .climax-playing :deep(.narrative-inspector) { visibility: hidden; }
 

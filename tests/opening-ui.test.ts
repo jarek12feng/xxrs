@@ -1,5 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
+import { rescueCheckpoint } from "../tools/early-combat-checkpoint";
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App as VueApp } from "vue";
@@ -7,6 +8,8 @@ import { createPinia } from "pinia";
 import App from "../src/App.vue";
 import {
   dispatch,
+  migrateSave,
+  validState,
   type AdventureAction,
   type State,
 } from "../src/core";
@@ -81,6 +84,59 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+it.each(["win", "loss"] as const)("keeps the last saved shrine rescue strike before the %s result", async outcome => {
+  const checkpoint = rescueCheckpoint();
+  const battle = checkpoint.adventure.rescue!;
+  expect(battle.turn).toBe(0);
+  if (outcome === "win") battle.enemy = 1;
+  else battle.hp = 1;
+  expect(validState(checkpoint)).toBe(true);
+  await mount(migrateSave(JSON.parse(JSON.stringify(checkpoint))));
+  expect(vi.mocked(save)).not.toHaveBeenCalled();
+  expect(document.querySelector(".combat-tell")?.textContent).toContain("第 1 合");
+  button("截断残纹").click();
+  await flush();
+
+  expect(save).toHaveBeenCalledTimes(1);
+  const saved = vi.mocked(save).mock.lastCall![0];
+  expect(saved.adventure.rescue).toBeNull();
+  expect(saved.adventure.step).toBe(outcome === "win" ? "home" : "shrine");
+  expect(document.querySelector(".rescue-combat .combat-field")?.getAttribute("data-phase")).toBe("approach");
+  expect(document.querySelector(".opening-stage .stage-world")?.getAttribute("style")).toContain("shrine");
+  expect(document.querySelector(".battle-settlement, .opening-receipt, .receipt-dock, .feedback-layer")).toBeNull();
+  expect(document.querySelector(".rescue-combat .combat-commands")).toBeNull();
+  if (outcome === "win") button("跳过招式演出").click();
+  else {
+    await vi.advanceTimersByTimeAsync(180);
+    expect(document.querySelector(".rescue-combat .combat-field")?.getAttribute("data-phase")).toBe("strike");
+    await vi.advanceTimersByTimeAsync(240);
+    expect(document.querySelector(".rescue-combat .combat-field")?.getAttribute("data-phase")).toBe("impact");
+    expect(document.querySelector(".battle-settlement, .opening-receipt, .receipt-dock, .feedback-layer")).toBeNull();
+    await vi.advanceTimersByTimeAsync(520);
+  }
+  await flush();
+
+  const result = document.querySelector('.rescue-combat .battle-settlement');
+  expect(result?.textContent).toContain(outcome === 'win' ? '药工脱险' : '营救受阻');
+  expect(result?.textContent).toContain(outcome === 'win' ? '护着药工退到祠外' : '这次未救出药工');
+  expect(document.querySelector('.receipt-dock, .feedback-layer')).toBeNull();
+  button(outcome === 'win' ? '照看药工' : '回到祠门').click();
+  await flush();
+  expect(document.querySelector(".rescue-combat")).toBeNull();
+  button("刚才发生的事").click();
+  await flush();
+  expect(document.querySelector(".opening-receipt .settled-response")?.textContent)
+    .toContain(outcome === "win" ? "护着药工退到祠外" : "这次未救出药工");
+  if (outcome === "win") expect(button("留下成株").disabled).toBe(false);
+  expect(save).toHaveBeenCalledTimes(1);
+  app.unmount();
+  document.body.innerHTML = "";
+  await mount(migrateSave(JSON.parse(JSON.stringify(saved))));
+  expect(document.querySelector(".rescue-combat")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
 it("shows both irreversible consequences before committing, and waits for persistence before sound and response", async () => {
   let finish!: () => void;
   vi.mocked(save).mockImplementation(

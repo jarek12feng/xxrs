@@ -55,7 +55,7 @@ const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   visitPass: ["赴青嶂山口", "让新得分念护住山口与行进中的药车。"],
   shelterCart: ["分念照住车灯", "神念随车，本体留在迎风处。"],
   partWind: ["本体分开关风", "药车仍在神念护持中，亲手放车过关。"],
-  continueTravel: ["续行余程", "从停下的航段继续。"],
+  continueTravel: ["续行余程", "沿原路线继续前往目的地。"],
 };
 
 export function nascentJourneyGoal(s: State) {

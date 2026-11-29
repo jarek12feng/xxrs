@@ -45,13 +45,13 @@ export function valleyActionError(s: State, action: ValleyAction) {
   if (action === 'valley:lure') return v.lured ? '青蟒已离开泉口' : s.herbs < baitHerbs ? `捻药引需要灵草 ${baitHerbs}` : '';
   return springHarvestRoute(s) ? '' : '蛇身遮住草根，脚下也站不稳';
 }
-function baitDrifts(s: State) {
+export function springBaitDrifts(s: State) {
   return s.qiJourney.valleyTrial!.observed > 0 || springBeat(s.qiJourney.duel!.turn).downstream;
 }
 export function valleyExchange(s: State, action: ValleyAction): TurnExchange & { note: string } {
   const v = s.qiJourney.valleyTrial!;
   if (action === 'valley:lure') {
-    const drifts = baitDrifts(s);
+    const drifts = springBaitDrifts(s);
     return { damage: 0, incoming: drifts ? 4 : 10, healing: 0, herbs: baitHerbs, note: drifts
       ? '碎草漂过外湾，青蟒掉头追着药叶游向下游。泉石边只剩一圈水纹。'
       : '回水把碎草卷回靴尖，青蟒一口扑向你脚边的药叶。两株药引都冲散了。' };
@@ -76,7 +76,7 @@ export function valleyObservation(s: State) {
 export function applyValleyAction(s: State, action: ValleyAction) {
   const v = s.qiJourney.valleyTrial!;
   if (action === 'valley:observe') v.observed++;
-  if (action === 'valley:lure' && baitDrifts(s)) {
+  if (action === 'valley:lure' && springBaitDrifts(s)) {
     v.observed = Math.max(1, v.observed);
     v.lured = true;
   }

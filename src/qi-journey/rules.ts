@@ -1,4 +1,4 @@
-import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation } from "./valley-trial";
+import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
 import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
@@ -276,6 +276,11 @@ export function qiEnemyTell(s: State) {
     ? qiTacticalCue(s, e.identity)
     : e.tells[d.turn % e.pattern.length];
 }
+export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
+  const duel = s.qiJourney.duel;
+  return duel ? executeBattleAction(duel, s.herbs, { turnLimit: 16, resolution: "journey" },
+    () => isValleyAction(action) ? valleyExchange(s, action) : qiPreview(s, action, art)) : null;
+}
 export function runQiJourney(
   input: State,
   a: QiAction,
@@ -343,7 +348,7 @@ export function runQiJourney(
     const fieldAction = isValleyAction(a);
     const glancing = fieldAction ? undefined : springStrikeAdjustment(s, a as Move);
     const expected=qiExpectedMove(s,qiEnemy(s)!.identity,qiEnemy(s)!.pattern);
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "journey" }, () => fieldAction ? valleyExchange(s, a) : qiPreview(s, a as Move, art));
+    const turn = qiRound(s, a as Move | ValleyAction, art);
     if (!turn) return input;
     const p = turn.exchange;
     const damage = turn.damage;
@@ -351,6 +356,9 @@ export function runQiJourney(
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     q.last = fieldAction ? p.note ?? '' : `${art ? combatArts[art].name + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
+    if (a === 'valley:harvest' && turn.outcome === 'loss') {
+      q.last = '你伸手探进石缝，脚下却失了力，未能取到泉草。';
+    }
     if (glancing?.note) q.last = glancing.note + q.last;
     if (!fieldAction && q.valleyTrial?.lured) q.valleyTrial.lured = false;
     if(q.trial && !q.valleyTrial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;

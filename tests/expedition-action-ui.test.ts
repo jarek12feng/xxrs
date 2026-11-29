@@ -53,3 +53,53 @@ it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打�
    expect(host.querySelector('[data-arrival="loss"]')).toBeNull();
  }finally{app.unmount();host.remove();}
 });
+
+it.each(['win', 'loss'] as const)('青嶂关续读守阵交锋后，场内显示 %s 收势', async outcome => {
+ const { default: RoadPanel } = await import('../src/RoadPanel.vue');
+ const { expeditionSession } = await import('../tools/expedition-simulation');
+ const { dispatch, validState } = await import('../src/core');
+ const { moves } = await import('../src/expedition/content');
+ const { actionReceipt } = await import('../src/action-feedback');
+ const route = expeditionSession();
+ route.prepare();
+ route.send({ type: 'expedition', action: 'accept' });
+ route.send({ type: 'expedition', action: 'enter' });
+ route.fight();
+ route.send({ type: 'expedition', action: 'studyArray' });
+ route.send({ type: 'expedition', action: 'enter' });
+ const before = structuredClone(route.state);
+ if (outcome === 'win') before.expedition.duel!.enemy = 1;
+ else before.expedition.duel!.hp = 1;
+ const game = shallowRef(before);
+ const host = document.createElement('div');
+ document.body.append(host);
+ vi.useFakeTimers();
+ const app = createApp({ render: () => h(RoadPanel, {
+  game: game.value,
+  busy: false,
+  onAct: intent => { game.value = dispatch(game.value, { ...intent, id: 'road-reload-finish' }); },
+ }) });
+ app.mount(host);
+ try {
+  host.querySelector('.road-panel')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await nextTick();
+  const strike = [...document.querySelectorAll<HTMLButtonElement>('.expedition-panel .combat-commands button')]
+   .find(button => button.textContent?.includes(moves.strike));
+  expect(strike).toBeDefined();
+  strike!.click();
+  await nextTick();
+  expect(game.value.expedition.duel).toBeNull();
+  expect(game.value.expedition.effect).toBe(outcome);
+  expect(validState(game.value)).toBe(true);
+  expect(document.querySelector('.expedition-panel .combat-field')?.getAttribute('data-phase')).toBe('approach');
+  expect(host.querySelector('[data-arrival]')).toBeNull();
+  const receipt = actionReceipt(before, game.value, { type: 'expedition', action: 'strike' });
+  expect(receipt?.battle).toBe(true);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(host.querySelector(`[data-arrival="${outcome}"]`)?.getAttribute('data-foe')).toBe('golem');
+ } finally {
+  app.unmount();
+  host.remove();
+  vi.useRealTimers();
+ }
+});

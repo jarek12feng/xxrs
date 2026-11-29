@@ -403,6 +403,16 @@ export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:Spir
   if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false))) return null;
   return previewArenaAction({...context,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
 }
+export function arenaRound(s: State, stance: Stance, art?: CombatArt, order: SpiritOrder = "rest") {
+  const d = s.social.arena.duel;
+  if (!d || !Object.hasOwn(stances, stance) || gameArtError(arenaArtContext(s), arenaMove(stance), art)) return null;
+  if (order !== "rest" && (!d.spirit || orderReason(d.spirit, order, s.nascentJourney.growth.cultivation, false))) return null;
+  return resolveArenaAction({
+    ...arenaContext(s, stance, rivals[d.opponent])!,
+    spirit: d.spirit ? { pool: d.spirit, order } : undefined,
+    art: art ? { id: art, context: arenaArtContext(s)! } : undefined,
+  }, s.seed);
+}
 function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
     d = a.duel!;
@@ -591,13 +601,10 @@ export function dispatchSocial(
     }
     case "arenaTurn": {
       const d = s.social.arena.duel;
-      if (!d || !Object.hasOwn(stances, c.stance) || gameArtError(arenaArtContext(s),arenaMove(c.stance),c.art)) return input;
+      if (!d) return input;
       const order=c.order??"rest";
-      if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false)))return input;
-      const result = resolveArenaAction(
-        {...arenaContext(s, c.stance, rivals[d.opponent])!,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:c.art?{id:c.art,context:arenaArtContext(s)!}:undefined},
-        s.seed,
-      );
+      const result = arenaRound(s, c.stance, c.art, order);
+      if (!result) return input;
       const { enemyLoss, playerLoss, healing } = result;
       const p = result;
       d.enemyHp = result.battle.enemy;

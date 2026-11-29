@@ -47,7 +47,7 @@ function perform(a:NascentJourneyAction["kind"]){
 }
 </script>
 <template>
- <NarrativeStage class="old-site-field" :class="{receipted:receipt}" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="data.opening" :goal="receipt ? '' : data.opening" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
+ <NarrativeStage class="old-site-field" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="data.opening" :goal="receipt ? '' : data.opening" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
   <template #world>
    <div class="field-objects" :class="[site,{measured:read?.measure, proved:read?.proved, reverse:read?.side, cracked:site==='snow'&&j.oldSites?.platform}]" aria-hidden="true">
     <i class="left"/><i class="right"/><i class="mark"/><i class="glint"/>
@@ -70,6 +70,5 @@ function perform(a:NascentJourneyAction["kind"]){
 .pear .mark{width:21%;height:4%;border-bottom:4px solid #c0ab74;border-radius:50%;transform:rotate(-12deg)}.pear.measured .left{background:linear-gradient(#c56149,#ae7956 35%,#695836)}.pear.measured .right{background:linear-gradient(#e6e2cc,#968d70 35%,#514d41)}.pear.reverse .right{filter:sepia(.8) saturate(3)}
 .ruler .left,.ruler .right{width:.9%;height:21%;background:repeating-linear-gradient(0deg,#89734e 0 14%,#513b29 15% 17%);transform:rotate(4deg)}.ruler img{width:16%;left:42%;top:56%;transition:transform 1.2s}.ruler.measured img{transform:translateX(28%)}.ruler.proved img{transform:translateX(66%)}
 .field-note{z-index:3;position:absolute;bottom:max(9%,64px);left:3%;max-width:min(65%,620px);padding:.55rem .8rem;background:#172426e8;color:#fff4d4;border-left:2px solid #cbb27d;font-size:.88rem;line-height:1.5;pointer-events:none}@keyframes sway{to{transform:rotate(13deg)}}@media(prefers-reduced-motion:reduce){.field-objects *{animation:none!important;transition:none!important}}
-.old-site-field.receipted :deep(.narrative-hint){display:none}
 .old-site-field.scene-paused .field-objects *{animation-play-state:paused!important}
 </style>

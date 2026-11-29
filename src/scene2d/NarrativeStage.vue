@@ -19,6 +19,7 @@ export interface SceneHotspot {
   foot?: {x:number;y:number};
   id: string;
   label: string;
+  status?: string;
   x: number;
   y: number;
 }
@@ -195,11 +196,13 @@ onBeforeUnmount(() => {
         :data-hotspot="point.id"
         :style="{ left: point.x + '%', top: point.y + '%' }"
         :aria-pressed="active === point.id"
+        :aria-label="point.status ? point.label : undefined"
+        :aria-description="point.status"
         @click="choose(point.id)"
         @keydown="navigate($event, point.id)"
       >
         <span class="hotspot-mark" aria-hidden="true"></span>
-        <strong class="hotspot-label">{{ point.label }}</strong>
+        <strong class="hotspot-label">{{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small></strong>
       </button>
     </div>
     <div class="narrative-overview">
@@ -257,9 +260,6 @@ onBeforeUnmount(() => {
         <div class="inspector-actions"><slot /></div>
       </div>
     </section>
-    <p v-else-if="!battle && !notes" class="narrative-hint">
-      场上人物、器物与道路，皆可走近细看 · Tab 选择，Enter 查看
-    </p>
   </section>
 </template>
 <style scoped>
@@ -485,6 +485,13 @@ onBeforeUnmount(() => {
   font-weight: 500;
   white-space: nowrap;
 }
+.hotspot-status {
+  display: block;
+  margin-top: 2px;
+  color: #e3d2a6;
+  font-size: inherit;
+  line-height: 1.3;
+}
 .narrative-hotspot[aria-pressed="true"] .hotspot-mark {
   background: #fffdf2;
   box-shadow:
@@ -503,6 +510,7 @@ onBeforeUnmount(() => {
   top: 150px;
   bottom: 22px;
   width: min(480px, 42%);
+  max-height: var(--story-inspector-limit, none);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -512,6 +520,10 @@ onBeforeUnmount(() => {
   border: 1px solid #ad976877;
   box-shadow: 0 12px 45px #0008;
   z-index: 3;
+}
+.narrative-inspector:not(.battle-inspector, .narrative-notes) {
+  --inspector-text-size: var(--scene-panel-text);
+  --inspector-detail-size: var(--scene-panel-detail);
 }
 .narrative-inspector-heading {
   display: flex;
@@ -524,6 +536,9 @@ onBeforeUnmount(() => {
   margin: 0;
   color: #e3c891;
   font-size: 17px;
+}
+.narrative-inspector:not(.battle-inspector) .narrative-inspector-heading h3 {
+  font-size: 20px;
 }
 .narrative-inspector-heading button {
   min-width: 34px;
@@ -547,7 +562,7 @@ onBeforeUnmount(() => {
   gap: 6px 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid #ad976842;
-  font-size: 13px;
+  font-size: var(--inspector-detail-size, 13px);
   color: #d9cfb4;
 }
 .inspector-status :deep(button) {
@@ -559,7 +574,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
 }
-.inspector-actions :deep(p) {
+.inspector-actions :deep(p),
+.inspector-actions > :deep(.scene-response) {
   margin: 0;
 }
 /* Every choice owns the full panel width; no narrow column with empty right side. */
@@ -576,8 +592,16 @@ onBeforeUnmount(() => {
   margin-top: 3px;
 }
 .narrative-inspector :deep(p) {
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: var(--inspector-text-size, 14px);
+  line-height: 1.65;
+}
+.narrative-inspector:not(.battle-inspector, .narrative-notes) .inspector-actions :deep(:where(button, summary)) {
+  font-size: var(--inspector-text-size);
+  line-height: 1.5;
+}
+.narrative-inspector:not(.battle-inspector, .narrative-notes) .inspector-actions :deep(:where(small, .fineprint, .response-rest summary, .scene-response .eyebrow)) {
+  font-size: var(--inspector-detail-size);
+  line-height: 1.5;
 }
 .narrative-inspector :deep(button) {
   max-width: 100%;
@@ -623,16 +647,6 @@ onBeforeUnmount(() => {
 .battle-inspector {
   width: min(600px, 48%);
   top: 100px;
-}
-.narrative-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 16px;
-  text-align: center;
-  font-size: 12px;
-  color: #e5d9bf;
-  text-shadow: 0 2px 6px #000;
 }
 @media (min-width: 1000px) {
   .narrative-world {
@@ -704,7 +718,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .narrative-stage.inspecting .narrative-heading > small{display:none}
-.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(66%,580px);height:auto;width:min(720px,50%)}
+.narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(var(--story-inspector-limit,66%),580px);height:auto;width:min(720px,50%)}
 @media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:46%}}
 </style>
 

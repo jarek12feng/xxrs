@@ -1,10 +1,10 @@
-import { computed, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import type { State } from "../world";
 import type { CombatSnapshot } from "../scene2d/combat/sequence";
 import { challenges, formationOpponent } from "./content";
 import { combatFeedback, type CombatFeedback } from "./feedback";
-import type { JourneyAction } from "./state";
+import type { BattleId, JourneyAction } from "./state";
 import { expectedMove } from "./tactics";
 
 function liveSnapshot(s: State): CombatSnapshot | null {
@@ -21,15 +21,22 @@ function liveSnapshot(s: State): CombatSnapshot | null {
 }
 
 /** The committed receipt outlives the duel. Retain the field through that exchange only. */
-export function useFoundationBattleField(game: () => State, receipt: () => CombatFeedback | null | undefined, image: () => string) {
+export function useFoundationBattleField(game: () => State, receipt: () => CombatFeedback | null | undefined, image: () => string, holding: () => boolean) {
   let command: {before: State; action: Extract<JourneyAction,{kind:"move"}>} | undefined;
   const live = computed(() => liveSnapshot(game()));
   const ending = useActorPlayback<{game: State; snapshot: CombatSnapshot; image: string}>();
-  watch([game, live, image], ([, current], [before, previous, backdrop]) => {
+  const closedField = shallowRef<{id: BattleId; image: string}>();
+  watch([game, live, image], ([now, current], [before, previous, backdrop]) => {
+    if (now === before) return;
     ending.stop();
     const sent = command;
     command = undefined;
-    if (current || !previous) return;
+    const duel = before.foundationJourney.duel;
+    if (current || !previous || !duel) {
+      closedField.value = undefined;
+      return;
+    }
+    closedField.value = {id:duel.id, image:backdrop};
     // Persistence publishes the state one render before the parent publishes the receipt.
     const r = sent?.before === before
       ? combatFeedback(before,game(),{type:"foundationJourney",action:sent.action})
@@ -39,10 +46,13 @@ export function useFoundationBattleField(game: () => State, receipt: () => Comba
     const snapshot = {...previous, turn:r.turn, player:r.player.after, enemy:r.enemy.after, effect:r.move};
     ending.play([{value:{game:before, snapshot, image:backdrop}, durationMs:960}]);
   });
+  const closing = computed(() => holding() ? closedField.value : undefined);
   return {
+    finishing: computed(() => !!ending.frame.value),
     snapshot: computed(() => live.value ?? ending.frame.value?.snapshot ?? null),
     game: computed(() => ending.frame.value?.game ?? game()),
-    image: computed(() => ending.frame.value?.image ?? image()),
+    image: computed(() => ending.frame.value?.image ?? closing.value?.image ?? image()),
+    closing,
     stop: ending.stop,
     submitted(action: JourneyAction) {
       command = action.kind === "move" ? {before:game(), action} : undefined;

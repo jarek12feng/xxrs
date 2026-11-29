@@ -24,6 +24,7 @@ export const placeArt: Record<JourneyPlace, string> = {
   pass: "/art/foundation-journey/snow-gates.webp",
 };
 export const terraceArt = "/art/nascent-journey/forge-terrace.webp";
+export const orchardBankArt = "/art/nascent-journey/orchard-bank.webp";
 
 // Feet stay on the nearest accessible bank or terrace when inspecting a distant object.
 export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {

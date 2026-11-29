@@ -4,6 +4,8 @@ import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import RescueCombat from "../opening-combat/RescueCombat.vue";
+import { useBattleSettlement } from './combat/battle-settlement';
+import { useRescueBattleField } from "../opening-combat/battle-presentation";
 import {
   computed,
   nextTick,
@@ -30,16 +32,27 @@ import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import type { StageHandle } from "./renderer";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; cultivate: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
+const { finish: rescueFinish, aftermath: rescueAftermath, skip: skipRescue, submit: submitRescue } = useRescueBattleField(
+  () => props.game, active => emit("finishing", active),
+);
+const { result: rescueSettlement } = useBattleSettlement('rescue');
+const rescueFrame = computed(() => rescueFinish.value ?? (rescueSettlement.value ? rescueAftermath.value : undefined));
+const rescueVisible = computed(() => !!props.game.adventure.rescue || !!rescueFrame.value);
+const visibleAdventure = computed(() => rescueFrame.value?.game.adventure ?? props.game.adventure);
+function rescueAction(intent: Intent) {
+  submitRescue(intent);
+  emit("act", intent);
+}
 const arriving = computed(() => arrivalActive(props.game));
 const scene = computed(() => {
-  const scene = openingScene(props.game.adventure);
+  const scene = openingScene(visibleAdventure.value);
   if (!arriving.value) return scene;
   return {...scene, title:'药乡启程 · 初到听松', lead:'送药抵岸，凭温蘅的引荐求学。先安顿药包，试一试自己的引气之法。', objects:scene.objects.filter(o=>o.id==='origin')};
 });
 const locked = computed(
   () =>
-    props.busy || !!props.game.adventure.rescue ||
+    props.busy || rescueVisible.value ||
     props.game.status !== "alive" ||
     !!(
       props.game.pending ||
@@ -181,7 +194,7 @@ watch(arriving, (now) => {
   void boot(true);
 });
 watch(
-  () => props.game.adventure.step,
+  () => visibleAdventure.value.step,
   (now, before) => {
     if (now === "home" && before === "shrine") selected.value = "herbs";
   },
@@ -281,17 +294,17 @@ function act(action: AdventureAction) {
 </script>
 <template>
   <section ref="root" class="opening-stage" :class="{ 'rehearsing-cord': pharmacyConversation && target?.id === 'luchi' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
-    <RescueCombat v-if="game.adventure.rescue" :game="game" :busy="busy" @act="emit('act',$event)" />
+    <RescueCombat v-if="rescueVisible" :game="game" :busy="busy" :terminal="rescueFrame?.snapshot" :terminal-art="rescueFrame?.art" @act="rescueAction" @skip="skipRescue" />
     <div
       class="stage-world"
       @pointerdown="walkGround"
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
-      <div ref="host" class="stage-canvas" :style="{visibility:game.adventure.rescue ? 'hidden' : undefined}" aria-hidden="true"></div>
+      <div ref="host" class="stage-canvas" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
       <component :is="scene.key === 'forest' ? ForestClueLayer : 'div'" :style="scene.key === 'forest' ? undefined : { display: 'contents' }">
         <button
-          v-for="o in game.adventure.rescue ? [] : scene.objects"
+          v-for="o in rescueVisible ? [] : scene.objects"
           :key="o.id"
           class="scene-object"
           :class="{
@@ -316,7 +329,7 @@ function act(action: AdventureAction) {
     </div>
     <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellMarker">{{ performance }}</div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
-    <header v-if="!game.adventure.rescue" class="scene-heading">
+    <header v-if="!rescueVisible" class="scene-heading">
       <span>听松山</span>
       <h2>{{ scene.title }}</h2>
       <button
@@ -330,7 +343,7 @@ function act(action: AdventureAction) {
         沿途见闻与现场详情
       </button>
     </header>
-    <aside v-if="!game.adventure.rescue && !pharmacyConversation && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
+    <aside v-if="!rescueVisible && !pharmacyConversation && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
       <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
@@ -339,17 +352,18 @@ function act(action: AdventureAction) {
         >行装已备 · 可以入林</small
       >
     </aside>
-    <DialoguePanel as="aside" :key="target?.id" :content="spokenLines" v-if="!pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
+    <DialoguePanel as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
       <SpokenDialogue :key="target.id" :lines="spokenLines" />
     </DialoguePanel>
     <div
-      v-show="!performance && !game.adventure.rescue"
+      v-show="!performance && !rescueVisible"
       ref="interaction"
       class="stage-interaction"
       :class="{
         'has-target': !!target,
+        'compact-target': target && target.id !== 'origin' && target.options.length <= 1,
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
         'rope-talk': pharmacyConversation && target?.id === 'luchi',
       }"
@@ -384,7 +398,7 @@ function act(action: AdventureAction) {
         >
           {{ target.id === 'ward' ? game.adventure.result : scene.briefResult }}
         </p>
-        <div class="object-actions">
+        <div v-if="target.options.length" class="object-actions">
           <button
             v-for="option in target.options"
             :key="option.action"
@@ -413,7 +427,7 @@ function act(action: AdventureAction) {
       <small v-if="failed">场景画面暂未载入，仍可通过标记完成行动。</small>
     </div>
     <div
-      v-if="game.adventure.result && !notesOpen && !game.adventure.rescue"
+      v-if="game.adventure.result && !notesOpen && !rescueVisible"
       class="opening-receipt"
       :class="{ 'receipt-open': resultOpen }"
     >
@@ -439,7 +453,7 @@ function act(action: AdventureAction) {
       <small>这段寻人不推进修行年月；走动和观察不消耗物资。</small>
     </section>
     <p
-      v-if="!target && !notesOpen && !game.adventure.rescue && !walking && !performance"
+      v-if="!target && !notesOpen && !rescueVisible && !walking && !performance"
       class="stage-help"
     >
       WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
@@ -457,6 +471,7 @@ function act(action: AdventureAction) {
 }
 @media (min-width: 901px) {
   .opening-stage > .stage-interaction.rope-talk { left: 3%; right: auto; }
+  .opening-stage > .stage-interaction.compact-target { max-width: 460px; margin-inline: auto; }
 }
 /* The dialogue already names Lu Chi. Leave his hands and the signal visible. */
 .rehearsing-cord [data-object="luchi"].selected:not(:focus-visible) > span {
@@ -669,7 +684,7 @@ function act(action: AdventureAction) {
 }
 .stage-interaction p {
   margin: 8px 0;
-  font-size: 14px;
+  font-size: var(--scene-panel-text);
   line-height: 1.65;
 }
 /* The object's description stands apart from the choices below it. */
@@ -690,12 +705,13 @@ function act(action: AdventureAction) {
   background: #294b3e;
   padding: 10px 14px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--scene-panel-text);
+  line-height: 1.5;
   text-align: left;
 }
 .object-actions small {
   display: block;
-  font-size: 12px;
+  font-size: var(--scene-panel-detail);
   margin-top: 5px;
   line-height: 1.6;
   color: #e1d7bf;
@@ -799,13 +815,6 @@ button:disabled {
   .object-actions button {
     flex-basis: 115px;
     padding: 8px;
-    font-size: 12px;
-  }
-  .object-actions small {
-    font-size: 11px;
-  }
-  .stage-interaction p {
-    font-size: 12px;
   }
   .opening-receipt {
     left: 12px;

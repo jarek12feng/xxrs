@@ -12,7 +12,7 @@ import ArtifactCast from "./ArtifactCast.vue";
 import { artifactEffects, handTools } from "./artifact-effects";
 import CharacterSprite from "../../presentation/CharacterSprite.vue";
 import { characterArt, type CharacterId } from "../../presentation/art";
-import type { CombatSnapshot } from "./sequence";
+import { realmCastArt, type CombatSnapshot } from "./sequence";
 import { useCombatPresentation } from "./use-combat-presentation";
 import { combatArts, type CombatArt } from "../../combat";
 const props = defineProps<{
@@ -23,6 +23,7 @@ const props = defineProps<{
   hero: CharacterId;
   heroName: string;
   restingPose?: "idle" | "meditate";
+  aftermath?: 'success' | 'warning' | 'neutral';
 }>();
 const emit = defineEmits<{ skip: [] }>();
 const failed = ref(false);
@@ -35,15 +36,11 @@ watch(() => props.snapshot, now => {
 }, {immediate:true,deep:true});
 const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);
 const handTool = computed(() => props.art ? handTools[props.art] : undefined);
-const realmArt = computed(() => {
-  if ((props.realm ?? 0) < 2) return undefined;
-  const art = props.art;
-  if (art === "tideCut" || art === "sealAnchor" || art === "pearlReflect" ||
-      art === "qiWave" || art === "springBind" || art === "windSnare") return art;
-});
+const realmArt = computed(() => realmCastArt(props.realm, props.art));
 const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
 const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot, () => !!realmArt.value);
 const battlePose = computed(() => {
+  if (!beat.value && props.aftermath === 'warning' && props.snapshot?.player === 0) return 'hurt';
   if (!beat.value || !artifact.value) return pose.value;
   return artifact.value.poses[beat.value.phase];
 });
@@ -68,10 +65,8 @@ defineExpose({ stop });
     :data-move="beat?.snapshot.effect"
     :data-relic="artifact?.shape"
     :data-phase="beat?.phase || 'ready'"
-    :class="{
-      'enemy-hit': beat?.phase === 'impact' && beat.enemyLost,
-      'player-hit': beat?.phase === 'impact' && beat.playerLost,
-    }"
+    :data-aftermath="aftermath"
+    :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && beat.playerLost }"
   >
     <div class="combat-player">
       <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" /><span
@@ -97,7 +92,7 @@ defineExpose({ stop });
     <slot name="field-effect" :phase="beat?.phase" />
     <PursuitBlades v-if="beat && pursuit && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
     <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
-    <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech" class="battle-speech" aria-label="对手对白">
+    <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech && !aftermath" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </DialoguePanel>
@@ -181,6 +176,11 @@ defineExpose({ stop });
 }
 [data-phase="impact"].player-hit .combat-player {
   transform: translateX(-12px);
+}
+.combat-field[data-phase="ready"].enemy-felled .combat-enemy { opacity:.58; rotate:6deg; transform-origin:50% 90%; }
+.combat-field[data-phase="ready"][data-aftermath="neutral"] .combat-player { translate:-12% 0; }
+@media (prefers-reduced-motion:no-preference) {
+  .combat-field[data-phase="ready"][data-aftermath="neutral"] .combat-player { transition:translate .18s ease-out; }
 }
 .combat-loss {
   position: absolute;

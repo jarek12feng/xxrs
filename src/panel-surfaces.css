@@ -16,7 +16,7 @@
 :is(.immersive-shell,.overlay,.modal,.feedback-layer) :is(
   .event-speech,.occasion-speech,.quiet-speech,.battle-speech,.practice-outcome,
   .scene-notes,.narrative-inspector.narrative-notes,.opening-receipt,
-  .action-feedback:not(.playing),.opening-guide,.narrative-goal,.narrative-hint,
+  .action-feedback:not(.playing),.opening-guide,.narrative-goal,
   .cultivation-summary,.scene-objective,.quest-tracker,.known-guidance,.practice-caption
 ),
 .notice {
@@ -66,7 +66,8 @@
    modal, with scene panels retaining their own frames inside scene wrappers. */
 :is(.immersive-shell,.overlay,.modal) :is(
   .stage-interaction.has-target,.narrative-inspector:not(.narrative-notes),
-  .scene-controls:not(.scene-controls .scene-controls),.event-dialogue,.occasion-options,
+  .scene-controls:not(.scene-controls .scene-controls):not(:where(.inspector-actions > .scene-controls)),
+  .event-dialogue,.occasion-options,
   .ritual-controls,.flight-controls
 ),
 .modal.modal:not(.event-plane) {
@@ -79,6 +80,11 @@
   scrollbar-width: thin;
   scrollbar-color: #a88d58 #142b24;
   overflow-wrap: anywhere;
+}
+:is(.immersive-shell .journey,.overlay,.modal) .narrative-inspector .inspector-actions > .scene-controls {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 :is(.immersive-shell,.overlay) :is(.stage-interaction.has-target,.narrative-inspector,.scene-controls) {
   min-width: 0;

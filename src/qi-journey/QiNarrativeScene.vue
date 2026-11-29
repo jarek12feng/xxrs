@@ -2,9 +2,11 @@
 import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import CombatField from "../scene2d/combat/CombatField.vue";
+import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { movePurpose } from "../player-guidance";
 import AdmissionChoices from "../initiation/AdmissionChoices.vue";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
@@ -13,21 +15,29 @@ import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { heroArt } from "../presentation/art";
 import { readiness } from "../combat/game";
 import { moves, type Move } from "../expedition/content";
+import { useQiBattleField } from "./battle-presentation";
 import {
   qiNarrativeDestinations,
   qiNarrativeQuote,
   qiNarrativeGoal,
   qiNarrativeEnemy,
   qiNarrativePreview,
+  qiNarrativeRound,
   qiNarrativeTell,
   qiNarrativeArts,
   type QiNarrativeAction,
 } from "./narrative";
 import QiOrigin from "./QiOrigin.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; close: []; finishing: [active: boolean] }>();
 const n = computed(() => props.game.qiJourney.narrative);
-const place = computed(() => n.value.location === 'home' ? {...qiNarrativeDestinations.home,image:'/art/initiation/tingsong-admission-court.webp'} : qiNarrativeDestinations[n.value.location]);
+const terminal = useActorPlayback<{ snapshot: CombatSnapshot; location: State["qiJourney"]["narrative"]["location"] }>();
+const { field: battleField, hold } = useQiBattleField<State["qiJourney"]["narrative"]["location"]>();
+const finishing = computed(() => !!terminal.frame.value);
+watch(finishing, value => emit("finishing", value));
+onBeforeUnmount(() => emit("finishing", false));
+const shownLocation = computed(() => battleField.value ?? terminal.frame.value?.location ?? n.value.location);
+const place = computed(() => shownLocation.value === 'home' ? {...qiNarrativeDestinations.home,image:'/art/initiation/tingsong-admission-court.webp'} : qiNarrativeDestinations[shownLocation.value]);
 const active = ref(n.value.location === 'home' && props.game.journey.branch === 'none' ? 'teacher' : '');
 const walkReady = ref(false);
 const walk = useSceneApproach({
@@ -39,7 +49,7 @@ const walk = useSceneApproach({
 });
 const enemy = computed(() => qiNarrativeEnemy(props.game));
 const points = computed(() =>
-  n.value.duel
+  battleResult.value
     ? []
     : n.value.location === "home"
       ? [
@@ -70,17 +80,18 @@ const points = computed(() =>
           ],
 );
 function select(id: string) {
-  if (props.busy || props.game.pending || n.value.duel) return;
+  if (props.busy || props.game.pending || battleResult.value) return;
   const p = points.value.find((p) => p.id === id);
   active.value = "";
   walk.walkTo({ x: Math.min(75, Math.max(25, p?.x ?? 35)), y: 84 }, () => {
     active.value = id;
   });
 }
+let submitted: { state: State; move?: Move; art?: CombatArt } | undefined;
 function act(action: QiNarrativeAction, art?:CombatArt) {
-  if (props.busy || qiNarrativeQuote(props.game, action).error) return;
+  if (props.busy || finishing.value || battleField.value || qiNarrativeQuote(props.game, action).error) return;
   walk.cancel();
-  requestedArt.value=art;
+  submitted = { state: props.game, move: action.startsWith("narrative:") ? action.slice(10) as Move : undefined, art };
   emit("act", { type: "qiJourney", action, ...(art ? {art} : {}) });
 }
 const labels: Partial<Record<QiNarrativeAction, string>> = {
@@ -111,7 +122,7 @@ const labels: Partial<Record<QiNarrativeAction, string>> = {
   "ambush:release": "收下止争回执，放其离开",
 };
 const available = computed<QiNarrativeAction[]>(() => {
-  if (n.value.duel) return [];
+  if (battleResult.value) return [];
   switch (active.value) {
     case "teacher":
       return ["origin:sect"];
@@ -154,11 +165,40 @@ const choices = computed(() =>
     ...qiNarrativeQuote(props.game, action),
   })),
 );
-const requestedArt=ref<CombatArt>();
 const lastArt=ref<CombatArt>();
-watch(()=>n.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
 function combatMove(id:string){const a=selectedArt(qiNarrativeArts(props.game),id);if(a)act(`narrative:${a.move}`,a.id);else if(id in moves)act(`narrative:${id as Move}`);}
-const combat=computed(()=>n.value.duel ? {id:`qi-narrative-${n.value.location}`,turn:n.value.duel.turn,player:n.value.duel.hp,enemy:n.value.duel.enemy,enemyName:enemy.value.name,tell:enemy.value.pattern[n.value.duel.turn%enemy.value.pattern.length],enemyImage:n.value.location==='branch'?'/art/characters/raider.webp':undefined,effect:n.value.duel.effect} : null);
+function combatSnapshot(game: State): CombatSnapshot | null {
+  const { duel, location } = game.qiJourney.narrative;
+  if (!duel) return null;
+  const foe = qiNarrativeEnemy(game);
+  return {
+    id: `qi-narrative-${location}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
+    tell: foe.pattern[duel.turn % foe.pattern.length],
+    enemyImage: location === "branch" ? "/art/characters/raider.webp" : undefined,
+    effect: duel.effect,
+  };
+}
+const combat = computed(() => terminal.frame.value?.snapshot ?? combatSnapshot(props.game));
+const battleResult = computed(() => !!combat.value || !!battleField.value);
+watch(() => props.game, (after, before) => {
+  const request = submitted?.state === before ? submitted : undefined;
+  submitted = undefined;
+  terminal.stop();
+  lastArt.value = request?.art;
+  if (!request || after.qiJourney.narrative.duel) return;
+  const previous = combatSnapshot(before);
+  if (!previous) return;
+  hold(before.qiJourney.narrative.location);
+  if (!request.move) return;
+  const round = qiNarrativeRound(before, request.move, request.art);
+  if (!round || round.outcome === "ongoing") return;
+  const snapshot = { ...previous, effect: request.move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
+  terminal.play([{
+    value: { snapshot, location: before.qiJourney.narrative.location },
+    durationMs: combatExchangeDuration(snapshot, before.realm, request.art),
+  }]);
+});
 const combatOptions = computed(() =>
   [...Object.entries(moves).map(([id, label]) => {
     const p = qiNarrativePreview(props.game, id as Move);
@@ -200,18 +240,18 @@ watch(
 <template>
   <NarrativeStage
     class="cave-stage"
-    :data-place="n.location"
-    :stage-key="`qi-narrative-${n.location}`"
+    :data-place="shownLocation"
+    :stage-key="`qi-narrative-${shownLocation}`"
     :image="place.image"
     :title="place.name"
     :goal="
-      n.location === 'home'
+      battleField ? '' : n.location === 'home'
         ? '问清山门与药路，再为自己的凝元前路做准备。'
         : qiNarrativeGoal(game)
     "
-    :hotspots="n.duel ? [] : points"
+    :hotspots="points"
     :active="active"
-    :battle="!!n.duel"
+    :battle="battleResult"
     :battle-inspector="false"
     @select="select"
     @close="
@@ -220,8 +260,8 @@ watch(
     "
   >
     <template #world>
-      <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-      <WalkingActor v-if="!n.duel"
+      <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+      <WalkingActor v-if="!combat"
         :character="heroArt(game.social.gender, game.realm)"
         :label="game.name"
         :position="walk.position.value"
@@ -234,7 +274,7 @@ watch(
         @ready="walkReady = $event"
       />
       <div
-        v-if="n.location === 'cave' && !n.duel"
+        v-if="shownLocation === 'cave' && !combat"
         class="cave-current"
         :class="{ settled: ['won', 'processed', 'applied'].includes(n.phase) }"
         aria-hidden="true"
@@ -256,11 +296,11 @@ watch(
               : "药性已调匀 · 待试用"
         }}
       </div>
-      <div v-if="n.location === 'branch' && !n.duel" class="rival-marker">
+      <div v-if="n.location === 'branch' && !combat" class="rival-marker">
         段厉 · {{ n.pursuit === "defeated" ? "弃刀退让" : "持刀截路"
         }}<small>炼气后期 · 只索额外札记</small>
       </div>
-      <button v-if="n.location === 'home'" class="back" @click="emit('close')">
+      <button v-if="n.location === 'home' && !battleResult" class="back" @click="emit('close')">
         回到山下街口
       </button>
       <CombatBar :battle="n.duel ?? undefined"

@@ -70,11 +70,11 @@ it("战败回执只保留一份战报及伤势变化，不混入筑基概率", (
   expect(receipt?.notes.filter((x) => x === n.qiJourney.last)).toHaveLength(1);
   expect(receipt?.notes.join()).not.toContain("突破把握");
   expect(receipt?.changes.find((x) => x.label === "伤势")?.after).toBe(1);
-  expect(receipt?.next).toContain("养伤");
+  expect(receipt?.next).toContain("疗伤");
   n.status = "dead";
   expect(
     actionReceipt(s, n, { type: "qiJourney", action: "guard" })?.next,
-  ).not.toContain("养伤");
+  ).not.toContain("疗伤");
 });
 
 it("摘要保留闭合引号且当次回答不被前置动作吞掉", () => {

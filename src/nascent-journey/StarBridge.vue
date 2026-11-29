@@ -5,24 +5,30 @@ import { moves, orderReason, type Move, type SpiritOrder } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { characterArt, characterFlip, heroArt, heroBattlePose } from "../presentation/art";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
+import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
+import type { journeyBattleReceipt } from './battle-aftermath';
 import {
   starTell,
   starError,
   needsEye,
   litEye,
   type StarAction,
+  type StarFight,
 } from "./star-recovery";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; finish?: { fight: StarFight; move?: Move; target?: StarAction["target"] }; outcome?: ReturnType<typeof journeyBattleReceipt> }>();
 const emit = defineEmits<{
   act: [{ type: "nascentJourney"; action: StarAction }];
+  continue: [];
 }>();
-const fight = computed(() => props.game.nascentJourney.starRecovery!.fight!);
+const activeFight = computed(() => props.game.nascentJourney.starRecovery?.fight);
+const fight = computed(() => activeFight.value ?? props.finish!.fight);
 const target = ref<"near" | "far">();
 const order = ref<SpiritOrder>("rest");
 const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
 const exchange = useActorPlayback<Move>();
 let chosen: Move | undefined;
-const pose = computed(() => exchange.frame.value ? heroBattlePose(exchange.frame.value) : "guard");
+const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value);
+const pose = computed(() => displayedMove.value ? heroBattlePose(displayedMove.value) : "guard");
 const step = computed(() => fight.value.step);
 const phase = computed(() =>
   fight.value.mode === "spar"
@@ -34,7 +40,7 @@ const phase = computed(() =>
         : "收回 · 归索与侧天",
 );
 watch(
-  () => fight.value?.turn,
+  () => activeFight.value?.turn,
   (next, previous) => {
     if (chosen && next === (previous ?? -2) + 1) exchange.play([{value:chosen, durationMs:560}]);
     chosen = undefined;
@@ -57,10 +63,10 @@ function body(move: Move) {
 }
 </script>
 <template>
-  <section class="star-bridge" :class="{sparring:fight.mode === 'spar'}" aria-label="回星墟回收试验">
+  <section class="star-bridge" :class="{sparring:fight.mode === 'spar'}" :data-exchange="displayedMove" aria-label="回星墟回收试验">
     <header>
       <h2>回星墟 · {{ phase }}</h2>
-      <span
+      <span v-if="!finish"
         >第 {{ fight.turn + 1 }} 合　气势 {{ fight.hp }}/{{ fight.maxHp }}</span
       >
     </header>
@@ -73,7 +79,7 @@ function body(move: Move) {
     >
       <i /><i /><i />
     </div>
-    <p class="condition" v-if="fight.mode === 'recovery'">
+    <p class="condition" v-if="!finish && fight.mode === 'recovery'">
       归索 {{ fight.stability }} 刻 ·
       {{
         step < 3
@@ -84,7 +90,7 @@ function body(move: Move) {
       }}
       {{ fight.carried ? " · 侧盘随身" : "" }}
     </p>
-    <p class="condition" v-else>石卫气势 {{ fight.shell }} / 145</p>
+    <p class="condition" v-else-if="!finish">石卫气势 {{ fight.shell }} / 145</p>
     <img
       class="bridge-body"
       :src="characterArt(actor, pose)"
@@ -94,19 +100,19 @@ function body(move: Move) {
     <img
       v-if="fight.mode === 'recovery'"
       class="bridge-soul"
-      :class="target"
+      :class="finish?.target ?? target"
       :src="characterArt(actor, 'guard')"
       :style="{transform: `scaleX(${characterFlip(actor,'guard',1)})`}"
       alt="分出的神念移向观测盘"
     />
-    <div v-else class="bridge-warden" :data-exchange="exchange.frame.value">
+    <div v-else class="bridge-warden" :data-exchange="displayedMove">
       <img src="/art/scene2d/platform-guardian-v1.png" alt="石卫在断桥上举槊" />
       <svg class="bronze-lance" viewBox="0 0 140 70" aria-hidden="true">
         <path d="M14 43 129 22" fill="none" stroke="#493c2b" stroke-width="4"/>
         <path d="M2 46 17 37 28 39 18 43Z" fill="#ae9b67" stroke="#655a3c"/>
       </svg>
     </div>
-    <aside>
+    <aside v-if="!finish">
       <p class="tell">{{ starTell(fight) }}</p>
       <SpiritOrderPicker
         v-model="order"
@@ -164,6 +170,7 @@ function body(move: Move) {
       </div>
       <p role="status">{{ game.nascentJourney.note }}</p>
     </aside>
+    <BattleSettlement v-if="outcome" :receipt="outcome" next-label="回到炉台" @continue="emit('continue')"/>
   </section>
 </template>
 <style scoped>

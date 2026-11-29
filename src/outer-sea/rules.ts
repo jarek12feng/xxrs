@@ -42,6 +42,12 @@ export type SeaAction =
   | { kind: "reward"; reward: "seal" | "manual" }
   | { kind: "method"; method: "continue" | "clear" }
   | { kind: "move"; move: Move; art?: CombatArt };
+
+export function seaRound(s: State, move: Move, art?: CombatArt) {
+  const duel = s.outerSea.duel;
+  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, move, art));
+}
+
 export const seaFoe = (depth: number) =>
   depth === 1
     ? {
@@ -347,7 +353,7 @@ export function runSea(
   }
   if (a.kind === "move") {
     const d = o.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, a.move, a.art));
+    const turn = seaRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);

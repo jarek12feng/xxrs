@@ -9,7 +9,7 @@ import type { State } from '../world';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import { heroArt } from '../presentation/art';
 import CombatField from '../scene2d/combat/CombatField.vue';
-const props = defineProps<{game: State; lastMove?: Move; atFurnace?: boolean}>();
+const props = defineProps<{game: State; lastMove?: Move; atFurnace?: boolean; atGarden?: boolean}>();
 const emit = defineEmits<{ finishing: [active: boolean] }>();
 const finish = shallowRef<CombatSnapshot | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,7 +29,7 @@ watch(() => props.game, (now, before) => {
 });
 onMounted(() => { environment = observeActionEnvironment(clearFinish); });
 onBeforeUnmount(() => { clearFinish(); environment?.dispose(); });
-const garden = computed(() => ['path', 'won'].includes(props.game.goldenCore.expedition));
+const garden = computed(() => props.atGarden || ['path', 'won'].includes(props.game.goldenCore.expedition));
 const snapshot = computed(() => {
   const d = props.game.goldenCore.duel;
   return d ? {id:'condensation-garden',turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:d.effect} : finish.value;

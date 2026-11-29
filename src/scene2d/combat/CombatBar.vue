@@ -34,6 +34,7 @@ const props = withDefaults(
 const artsOpen = ref(false);
 const fieldOpen = ref(!!props.fieldLabel);
 const visibleOptions = computed(() => props.options.filter(o => artsOpen.value ? o.category === "art" : o.category !== "art"));
+const forecasts = computed(() => visibleOptions.value.filter(option => option.preview));
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
 function choose(id: string) {
   const option = props.options.find((option) => option.id === id);
@@ -81,16 +82,16 @@ function keyboard(event: KeyboardEvent) {
         {{ retreatLabel }}
       </button>
     </div>
-    <div class="combat-reference">
+    <div v-if="lastExchange || help || forecasts.length" class="combat-reference">
       <details v-if="lastExchange" class="combat-help"><summary>上一合</summary><p>{{ lastExchange }}</p></details>
       <details v-if="help" :key="enemyName" class="combat-help">
         <summary>应对提示</summary>
         <p>{{ help }}</p>
       </details>
-      <details v-if="visibleOptions.some(option => option.preview)" :key="`${enemyName}-forecast`" class="combat-help">
+      <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help">
         <summary>本合推演</summary>
         <slot name="forecast" />
-        <p v-for="option in visibleOptions.filter(o => o.preview)" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
+        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
       </details>
     </div>
   </section>
@@ -103,6 +104,8 @@ function keyboard(event: KeyboardEvent) {
   bottom: 2%;
   z-index: 6;
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
   max-height: 56%;
   overflow-y: auto;
   box-sizing: border-box;
@@ -116,23 +119,34 @@ function keyboard(event: KeyboardEvent) {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--scene-panel-detail, 14px);
   color: #e0d2ab;
 }
 .combat-tell {
-  font-size: 14px;
+  font-size: var(--scene-panel-text, 16px);
   line-height: 1.45;
   margin: 8px 0;
   color: #f7e9c9;
 }
 .combat-tell b { margin-right: 8px; color: #ebcc88; }
 .combat-vitals { margin-bottom: 8px; }
-.combat-reference { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.combat-help { margin: 6px 0; font-size: 13px; }
+.combat-bar > :not(.combat-reference) { flex-shrink: 0; }
+.combat-reference {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  flex: 0 1 auto;
+  min-height: 2em;
+  max-height: min(128px, 18dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.combat-help { margin: 6px 0; font-size: var(--scene-panel-detail, 14px); }
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }
 .combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
-.combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;}
+.combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;font-size:var(--scene-panel-detail, 14px);}
 .combat-tabs button[aria-pressed="true"] {background:#4c6041;color:#fff3cd;}
 .combat-commands {
   display: grid;
@@ -156,12 +170,12 @@ function keyboard(event: KeyboardEvent) {
   cursor: not-allowed;
 }
 .combat-commands small {
-  font-size: 12px;
+  font-size: var(--scene-panel-detail, 14px);
   color: #ddd7c2;
   line-height: 1.4;
 }
 .combat-commands strong {
-  font-size: 15px;
+  font-size: var(--scene-panel-text, 16px);
 }
 .combat-commands .combat-retreat {
   grid-column: 1 / -1;
@@ -170,6 +184,7 @@ function keyboard(event: KeyboardEvent) {
   white-space: nowrap;
   background: #28342c;
   text-align: center;
+  font-size: var(--scene-panel-detail, 14px);
 }
 .combat-commands button:focus-visible {
   outline: 2px solid #f4d899;
@@ -188,12 +203,6 @@ function keyboard(event: KeyboardEvent) {
   .combat-commands .combat-retreat {
     grid-column: 1/-1;
     min-height: 34px;
-  }
-  .combat-vitals {
-    font-size: 11px;
-  }
-  .combat-tell {
-    font-size: 12px;
   }
 }
 .combat-commands .lethal-warning { color: #ffceac; font-weight: 700; }

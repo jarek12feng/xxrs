@@ -63,6 +63,7 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
     await click(labels[move]);
   }
   expect(game.value.qiJourney.narrative.phase).toBe("won");
+  await click("跳过招式演出");
   await click("分离燥烈药气");
   await click("用药液逆流调息");
   expect(game.value.qiJourney.narrative.phase).toBe("applied");

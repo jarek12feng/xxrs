@@ -16,7 +16,8 @@ import { hasCultivationKit } from "./initiation/rules";
 import SpiritSummary from "./spirit/SpiritSummary.vue";
 import AscensionPanel from "./ascension/AscensionPanel.vue";
 import { senseLimit } from "./spirit";
-import { showBattleBeforeReport } from "./presentation/battle-report";
+import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
+import { battleSettlementKey, settlementReceipt, type SettlementField } from "./scene2d/combat/battle-settlement";
 import { combatOwner } from "./scene-activity";
 import { preparationOutcome, type PreparationSelection } from "./workshop/preparation";
 import { rejectedActionReason } from "./action-diagnostics";
@@ -47,6 +48,7 @@ import {
   onUnmounted,
   watch,
   nextTick,
+  provide,
 } from "vue";
 const preparationSelection = ref<PreparationSelection | null>(null);
 const playtestEnabled = ref(
@@ -233,12 +235,56 @@ import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as Practice
 const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
 const receipt = shallowRef<ActionReceipt | null>(null);
 const receiptExpanded = ref(false);
+const storyBattleFinishing = ref(false);
+const localBattleHold = ref(false);
+const panelBattleFinishing = ref(false);
+const holdEarlyStoryReport = computed(() => game.value?.realm === 0 && storyBattleFinishing.value);
+const receiptWaitingFor = ref<"story" | "panel" | null>(null);
+const receiptBattleFinishing = computed(() => receiptWaitingFor.value === "panel"
+  ? panelBattleFinishing.value
+  : receiptWaitingFor.value === "story" && storyBattleFinishing.value);
+const showingReceipt = computed(() => receiptExpanded.value && !receiptBattleFinishing.value);
+const battleSettlement = shallowRef<{ field: SettlementField; receipt: ReturnType<typeof settlementReceipt> } | null>(null);
+const pendingBattleField = ref<SettlementField | null>(null);
+let battleStart: { start: State; last: State; resumed: boolean } | undefined;
+const activeEncounter = (state: State) => state.adventure.rescue ? 'rescue' : combatOwner(state);
+const visibleBattleSettlement = computed(() => {
+  const result = battleSettlement.value;
+  if (!result || receiptBattleFinishing.value) return null;
+  const nextLabel = result.field === 'rescue' ? (result.receipt.tone === 'success' ? '照看药工' : result.receipt.tone === 'warning' ? '回到祠门' : '回到药庐') :
+    completedAfterBattle.value ? '查看归途' :
+    result.field === 'expedition' ? (game.value?.adventure.road.stage === 'pass' ? '回到青嶂关' : '回到行营') :
+    result.field === 'arena' || result.receipt.returnTo === 'arena' ? '回到试剑榜' : '回到现场';
+  return { ...result, nextLabel };
+});
+provide(battleSettlementKey, {
+  current: visibleBattleSettlement,
+  activeField: computed(() => battleSettlement.value?.field ?? pendingBattleField.value ??
+    (receiptExpanded.value && receipt.value?.valleyHarvest ? 'story' : null)),
+  continueBattle,
+});
+async function continueBattle() {
+  const result = visibleBattleSettlement.value;
+  if (!result) return;
+  battleSettlement.value = null;
+  if (completedAfterBattle.value) {
+    globalTravel.viewReturn();
+    return;
+  }
+  receipt.value = result.receipt;
+  await closeReceipt();
+  await nextTick();
+  const target = document.querySelector<HTMLElement>(dialog.value ? '.modal h2' : '.story-location :is(.opening-stage, .road-panel, .narrative-heading h2)');
+  if (target) {
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }
+}
 const receiptSerial = ref(0);
 const arrivalFinished = ref(false);
 const practicePlayback=useActorPlayback<Activity>();
 const practice=practicePlayback.frame;
 const practiceSerial = ref(0);
-const battleReportPanel = ref("");
 let receiptTimer: ReturnType<typeof setTimeout> | undefined;
 let hasShownRetreat = false;
 let actionOrigin: HTMLElement | null = null;
@@ -248,6 +294,7 @@ async function closeReceipt() {
   const returnToStory = receipt.value?.returnToStory;
   const returnToPerson = !!returnPanel || receipt.value?.ritual === "duel";
   receiptExpanded.value = false;
+  receiptWaitingFor.value = null;
   receipt.value = null;
   clearTimeout(receiptTimer);
   if (
@@ -282,6 +329,7 @@ async function closeReceipt() {
 function inspectReceipt() {
   clearTimeout(receiptTimer);
   ui.running = false;
+  receiptWaitingFor.value = null;
   receiptExpanded.value = true;
   receiptSerial.value++;
 }
@@ -464,7 +512,7 @@ function openFamilyTrail() {
 function openPanel(id: string) {
   if (id === "sect" && game.value?.journey.branch === "none") return;
   if(game.value && !hasCultivationKit(game.value) && ['inventory','skills','gear','queue','arena','break'].includes(id))return;
-  if (ui.busy || receiptExpanded.value) return;
+  if (ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
   if (
     game.value && combatOwner(game.value) && !(id === "arena" && game.value.social.arena.duel) &&
     !["system", "saves", "settings", "backup", "feedback", "help"].includes(id)
@@ -480,6 +528,7 @@ function openPanel(id: string) {
   dialog.value = id;
 }
 function closePanel() {
+  if (panelBattleFinishing.value || battleSettlement.value) return;
   if (dialog.value === "gear") preparationSelection.value = null;
   dialog.value = "";
 }
@@ -499,19 +548,28 @@ function resetJourneyView() {
   queueMode.value = false;
   pauseReason.value = null;
   receipt.value = null;
+  battleSettlement.value = null;
+  battleStart = undefined;
+  localBattleHold.value = false;
+  pendingBattleField.value = null;
   receiptExpanded.value = false;
+  receiptWaitingFor.value = null;
   actionOrigin = null;
   arrivalFinished.value = false;
-  dialog.value = "";
+  const resumeArena = !!game.value?.social.arena.duel;
+  dialog.value = resumeArena ? "arena" : "";
   showRoad.value = false;
-  view.value = "story";
+  view.value = resumeArena ? "cultivation" : "story";
   activity.value = "cultivate";
   atlasMode.value = "story";
   selectedPlace.value = "valley";
   targetVisible.value = false;
 }
 async function restoreGame(state: State) {
-  if (await persist(state)) resetJourneyView();
+  if (await persist(state)) {
+    globalTravel.close();
+    resetJourneyView();
+  }
 }
 async function beginNew() {
   if (ui.busy) return;
@@ -552,13 +610,20 @@ const navigationDock = ref<HTMLElement>();
 const desktopLayout = window.matchMedia?.("(min-width: 1100px)");
 const wideScene = ref(desktopLayout?.matches ?? false);
 function updateSceneWidth() { wideScene.value = desktopLayout?.matches ?? false; }
+const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.history && view.value === "story" &&
+  (!!combatOwner(game.value) && combatOwner(game.value) !== 'arena' || storyBattleFinishing.value || localBattleHold.value || !!battleSettlement.value));
 const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history &&
   (view.value === "cultivation" || (game.value.realm >= 1 && !sceneCombat.value)));
-const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.history && view.value === "story" && !!combatOwner(game.value) && combatOwner(game.value) !== 'arena');
 const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
   activity = ref<Activity>("cultivate"),
   dialog = ref("");
+watch(receiptBattleFinishing, finishing => {
+  if (finishing || !receiptWaitingFor.value) return;
+  receiptWaitingFor.value = null;
+  if (receiptExpanded.value) dialog.value = "";
+  else if (receipt.value && !battleSettlement.value) receiptTimer = setTimeout(dismissReceipt, 6500);
+});
 watch(
   () => !titleScreen.value && !!game.value?.social.arena.duel,
   (active) => {
@@ -648,8 +713,8 @@ const desktopRuntime = window.location.protocol === "xxrs:";
 function quitGame() {
   if (!ui.busy && desktopRuntime) window.close();
 }
-let finishingVisibleBattle = false;
-const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => finishingVisibleBattle);
+let settlingIntent: Intent | undefined;
+const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => !!settlingIntent, () => settlingIntent);
 const {route:globalTravelRoute, arrived:globalTravelArrived,completedAfterBattle}=globalTravel;
 const activeAscension = computed(() => !titleScreen.value && !!game.value?.ascension && !game.value?.pending);
 const modal = computed(() =>
@@ -657,16 +722,17 @@ const modal = computed(() =>
   globalTravelRoute.value ? "travel" :
   titleScreen.value || systemOverlay.value
     ? dialog.value
-    : receiptExpanded.value
+    : showingReceipt.value
       ? "action-feedback"
+      : battleSettlement.value ? dialog.value
       : event.value
         ? activeEventId(game.value!)
-        : game.value?.status !== "alive" && game.value
+        : game.value?.status !== "alive" && game.value && !receiptBattleFinishing.value
           ? game.value.status
           : dialog.value,
 );
 const showPanelModal = computed(() =>
-  !!modal.value && !activeAscension.value && !receiptExpanded.value && !globalTravelRoute.value,
+  !!modal.value && !activeAscension.value && !showingReceipt.value && !globalTravelRoute.value,
 );
 const details = computed(() =>
   game.value ? breakthroughDetails(game.value, true) : null,
@@ -690,7 +756,7 @@ const activities: { id: Activity; name: string; hint: string }[] = [
 ];
 const regularRetreat = computed(() => game.value ? retreatPlan(game.value) : null);
 async function act(intent: Intent) {
-  if (!game.value || ui.busy || receiptExpanded.value) return false;
+  if (!game.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   // The saved arena settlement offers its return journey after the fighters leave stance.
   if (intent.type !== "arenaWithdraw" && additionalStoryRoute(game.value, intent)) {
     ui.running=false;
@@ -700,7 +766,7 @@ async function act(intent: Intent) {
   return executeAct(intent);
 }
 async function executeAct(intent: Intent) {
-  if (!game.value || ui.busy || receiptExpanded.value) return false;
+  if (!game.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   const automatic = ui.running;
   actionOrigin = document.activeElement as HTMLElement | null;
   const old = game.value,
@@ -726,12 +792,29 @@ async function executeAct(intent: Intent) {
   const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
   if (intent.type === "nascentJourney" && n.status === "complete" && old.status === "alive") freshSeal.value = n;
   const settledReceipt = actionReceipt(old, n, intent);
-  const battleStage = () => dialog.value ? document.querySelector(".overlay .modal") : document;
-  finishingVisibleBattle = showBattleBeforeReport(settledReceipt, n.status === "alive", battleStage(), true);
+  const settlementField: SettlementField | null = !settledReceipt?.battle || n.status !== 'alive' ||
+    settledReceipt.advancement || settledReceipt.milestone || settledReceipt.valleyHarvest ||
+    (old.nascentSoul.thunder.battle?.kind === 'tribulation' && n.nascentSoul.thunder.cleared) ? null :
+    old.adventure.rescue && view.value === 'story' && !dialog.value ? 'rescue' :
+    old.expedition.duel && view.value === 'story' && !dialog.value ? 'expedition' :
+    old.social.arena.duel && dialog.value === 'arena' ? 'arena' : dialog.value ? 'panel' : 'story';
+  pendingBattleField.value = settlementField ?? (settledReceipt?.valleyHarvest ? 'story' : null);
+  settlingIntent = settlementField ? intent : undefined;
   const ok = await persist(n, beforeKnock);
-  finishingVisibleBattle = false;
-  if (!ok) freshSeal.value = null;
+  settlingIntent = undefined;
+  if (!ok) {
+    freshSeal.value = null;
+    pendingBattleField.value = null;
+  }
   if (ok) {
+    const encounter = activeEncounter(old);
+    const continuing = battleStart?.last === old ? battleStart : undefined;
+    const start = continuing?.start ?? old;
+    const resumed = continuing?.resumed ?? !!encounter;
+    const nextEncounter = activeEncounter(n);
+    battleStart = nextEncounter ? { last: n, start: encounter === nextEncounter ? start : old, resumed: encounter === nextEncounter && resumed } : undefined;
+    // The mounted field observes the saved state before a result can cover it.
+    if (settledReceipt?.battle) await nextTick();
     const journey = storyRoute(old, intent);
     // The journey itself presents ordinary arrival; keep named/earned results above it.
     const journeyPresented = journey && !n.wayfaring.trip && !n.wayfaring.passage &&
@@ -796,6 +879,16 @@ async function executeAct(intent: Intent) {
     breakthroughScore.value = !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
+    if (settlementField && settledReceipt) {
+      const source = dialog.value ? 'panel' : 'story';
+      const finishing = source === 'panel' ? panelBattleFinishing.value : storyBattleFinishing.value;
+      receiptWaitingFor.value = finishing ? source : null;
+      receipt.value = null;
+      battleSettlement.value = { field: settlementField, receipt: settlementReceipt(settlementField, settledReceipt, start, n, resumed) };
+      pendingBattleField.value = null;
+      ui.running = false;
+      return ok;
+    }
     // The open herb stall already shows the saved quantity and remaining stones.
     const stallPurchase = intent.type === 'supplies' && view.value === 'story' &&
       audioChapter.value === 'qi' && !dialog.value;
@@ -809,19 +902,24 @@ async function executeAct(intent: Intent) {
     // Keep the first retreat in full, and keep results visible when a panel covers the dock.
     const expandRetreat = multiMonthPractice &&
       (!hasShownRetreat || !!dialog.value || !!receipt.value?.unlocks?.length);
-    const finishOnStage = showBattleBeforeReport(receipt.value, n.status === "alive", battleStage());
-    battleReportPanel.value = finishOnStage ? dialog.value : "";
     receiptExpanded.value =
-      !finishOnStage && !receipt.value?.marketBoard && (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
+      !receipt.value?.marketBoard && (!!receipt.value?.ritual || !!receipt.value?.spotlight || expandRetreat) &&
       (!automatic || !!receipt.value?.advancement) && intent.type !== "adventure";
+    const battleScene = dialog.value ? "panel" : "story";
+    const battleFinishing = battleScene === "panel" ? panelBattleFinishing.value : storyBattleFinishing.value;
+    const thunderRetreat = intent.type === "nascentSoul" && receipt.value?.battle &&
+      old.nascentSoul.thunder.battle?.kind === "tribulation" && !n.nascentSoul.thunder.battle &&
+      n.status === "alive" && !n.nascentSoul.thunder.cleared;
+    receiptWaitingFor.value = battleFinishing && (receiptExpanded.value || thunderRetreat) ? battleScene : null;
     if (receiptExpanded.value) {
       if (multiMonthPractice && !receipt.value?.advancement && !receipt.value?.milestone) hasShownRetreat = true;
       ui.running = false;
-      dialog.value = "";
+      if (!receiptWaitingFor.value) dialog.value = "";
     }
     // Ordinary actions stay non-blocking; the full details remain in the log.
-    else if (!finishOnStage && receipt.value && !receipt.value.scene)
+    else if (!receiptWaitingFor.value && receipt.value && !receipt.value.scene)
       receiptTimer = setTimeout(dismissReceipt, 6500);
+    pendingBattleField.value = null;
   }
   if (ok && automatic) {
     const reason = automaticPause(n, activity.value, queueMode.value, old);
@@ -947,6 +1045,7 @@ async function importSave(e: Event) {
 }
 function keyboard(e: KeyboardEvent) {
   if (activeAscension.value) return;
+  if (battleSettlement.value || localBattleHold.value) return;
   const target = e.target as HTMLElement | null;
   if (
     e.key === "Escape" &&
@@ -1162,7 +1261,7 @@ onUnmounted(() => {
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
-    :inert="!!modal"
+    :inert="!!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
       class="world-wallpaper"
@@ -1343,7 +1442,7 @@ onUnmounted(() => {
           </button>
         </nav>
         </Teleport>
-        <StoryScenes :navigation-dock="dockNavigation ? navigationDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        <StoryScenes :navigation-dock="dockNavigation ? navigationDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1696,7 +1795,10 @@ onUnmounted(() => {
       </nav>
     </template>
   </div>
-  <div v-if="receipt && receiptExpanded && globalTravelRoute?.domain !== 'service'" class="feedback-layer">
+  <div v-if="visibleBattleSettlement && ['story', 'panel'].includes(visibleBattleSettlement.field)" class="battle-settlement-layer">
+    <BattleSettlement :receipt="visibleBattleSettlement.receipt" :next-label="visibleBattleSettlement.nextLabel" @continue="continueBattle" />
+  </div>
+  <div v-if="receipt && showingReceipt && globalTravelRoute?.domain !== 'service'" class="feedback-layer">
     <ActionFeedback
       :key="receiptSerial"
       :receipt="receipt"
@@ -1715,6 +1817,8 @@ onUnmounted(() => {
   <SceneArrival
     v-else-if="
       receipt?.scene &&
+      !receiptExpanded &&
+      !holdEarlyStoryReport &&
       receipt.scene.from !== receipt.scene.to &&
       !(receipt.scene.chapter === 'adventure' && game?.adventure.step === 'home') &&
       !modal &&
@@ -1725,11 +1829,11 @@ onUnmounted(() => {
     :to="receipt.scene.to"
     @finish="arrivalFinished = true"
   />
-  <div v-else-if="receipt && !receipt.scene && !modal && sceneCombat" class="combat-receipt-entry">
+  <div v-else-if="receipt && !receiptExpanded && !receipt.scene && !modal && sceneCombat && !holdEarlyStoryReport" class="combat-receipt-entry">
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <button @click="inspectReceipt" aria-label="查看本合结果与消耗">本合结果 · 查看明细</button>
   </div>
-  <div v-else-if="!modal && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
+  <div v-else-if="!battleSettlement && !receiptExpanded && !receiptBattleFinishing && !modal && !holdEarlyStoryReport && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <ActionFeedback v-if="receipt"
       :key="receiptSerial"
@@ -1757,6 +1861,7 @@ onUnmounted(() => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
+      :inert="visibleBattleSettlement?.field === 'panel'"
     >
       <SessionNotice v-if="notice" :message="notice" @dismiss="notice = ''" />
       <template
@@ -1771,10 +1876,8 @@ onUnmounted(() => {
       >
         <div class="panel-heading">
           <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
-          <button aria-label="关闭面板" @click="closePanel">✕</button>
+          <button aria-label="关闭面板" :disabled="panelBattleFinishing || !!battleSettlement" @click="closePanel">✕</button>
         </div>
-        <button v-if="completedAfterBattle && battleReportPanel === dialog" class="quiet" @click="globalTravel.viewReturn">查看归途</button>
-        <button v-if="receipt && battleReportPanel === dialog" class="quiet" @click="inspectReceipt">查看本场战报</button>
         <template v-if="dialog === 'character' && game">
           <div class="character-sheet">
             <div class="life-label">
@@ -1872,6 +1975,7 @@ onUnmounted(() => {
           v-model:preparation-selection="preparationSelection"
           :combat-feedback="combatFeedback"
           @equipment="openPanel('skills')"
+          @finishing="panelBattleFinishing = $event"
           v-else-if="worldTab && game"
           :key="worldTab"
           :initial-tab="worldTab"
@@ -1880,7 +1984,7 @@ onUnmounted(() => {
           embedded
           :game="game"
           :receipt="receipt"
-          :busy="ui.busy"
+          :busy="ui.busy || receiptExpanded || !!battleSettlement"
           :running="ui.running"
           @act="worldAct"
           @run-queue="runQueue"
@@ -2235,6 +2339,7 @@ onUnmounted(() => {
 </style>
 
 <style scoped>
+.battle-settlement-layer { position:fixed; inset:0 0 24px; z-index:35; pointer-events:none; }
 .character-spirit {
   grid-column: 1 / -1;
 }

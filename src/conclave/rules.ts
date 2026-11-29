@@ -1,6 +1,6 @@
 import { startRealmBattle, activeCombatScale, tideCutForm } from "../combat";
 import { realmPrice } from "../economy/realm";
-import { conclaveCalendar } from './calendar';
+import { CONCLAVE_ROUND_MONTHS, conclaveCalendar, conclaveEdition } from './calendar';
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
 import type { CombatArt } from "../combat";
 import { gameArtContext, gameArtError, gameArts } from "../combat/game";
@@ -17,6 +17,7 @@ import {
   passageKey,
   passageError,
   passageMonths,
+  passageTotal,
   advancePassage,
 } from "../wayfaring/passage";
 import type { State } from "../world";
@@ -47,6 +48,12 @@ export type ConclaveAction =
   | { kind: "route"; route: "shelter" | "current" }
   | { kind: "method"; method: "inherit" | "still" }
   | { kind: "move"; move: Move; useHerbs?: boolean; art?: CombatArt };
+
+export function conclaveRound(s: State, move: Move, useHerbs?: boolean, art?: CombatArt) {
+  const duel = s.conclave.duel;
+  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, move, useHerbs, art));
+}
+
 export const conclaveActive = (s: State) => s.conclave.location !== "away";
 export const conclaveFoe = (s: State) =>
   s.conclave.duel?.kind === "contest"
@@ -123,12 +130,13 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     )
       error ||= goldenBlock(s);
   } else if (a.kind === "visit") {
-    months = 2;
+    months = passageTotal(s, "conclave:visit");
+    const first = conclaveEdition(s, 1);
     if (
       c.location !== "away" ||
       s.outerSea.location !== "ferry" ||
-      s.outerSea.notice === null ||
-      s.month < s.outerSea.notice + 598
+      !first ||
+      s.month + months < first.openAt
     )
       error ||= "先在古渡听闻会期，五十年后随道友赴会";
   } else if (a.kind === "meet") {
@@ -148,7 +156,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     )
       error ||= "先与各宗道友相识，选择尚未使用的备战方法";
   } else if (a.kind === "tournament") {
-    months=1;
+    months = CONCLAVE_ROUND_MONTHS;
     error ||= conclaveCalendar(s).registrationError;
     if(c.location!=="court" || !c.introduced)error ||= "先赴会谷，与来客相识后报名";
     if(s.injury>1)error ||= "先养伤至 1 或以下";
@@ -447,7 +455,7 @@ export function runConclave(
   }
   if (a.kind === "move") {
     const d = c.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, a.move, a.useHerbs, a.art));
+    const turn = conclaveRound(s, a.move, a.useHerbs, a.art);
     if (!turn) return input;
     const p = turn.exchange;
     const review = turn.outcome === "loss" ? defeatReview(s, a.move, p.damage, p.incoming, p.note, turn.battle.turn >= 18 && turn.battle.hp > 0) : "";

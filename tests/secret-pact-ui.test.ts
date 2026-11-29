@@ -1,10 +1,45 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { dispatch, validState, type Intent } from "../src/core";
 import SecretPactPanel from "../src/secret-pact/SecretPactPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { secretPactCheckpoint } from "../tools/secret-pact-checkpoint";
+import { createCultivator } from "../tools/cultivator-fixture";
+
+it("照玄开门前先完整演出末次破隙", async () => {
+  const initial = createCultivator("照玄门前", "wood", 42, "insightful");
+  initial.realm = 1;
+  initial.secretPact.stage = "inside";
+  initial.secretPact.site = "zhaoxuan";
+  initial.secretPact.trial = "crossing";
+  initial.secretPact.preparation = "anchor";
+  initial.secretPact.hazard = {hp:80, progress:2, turn:2};
+  const game = shallowRef(initial);
+  const host = document.createElement("div");
+  const finishing = vi.fn();
+  const app = createApp({render:() => h(SecretPactPanel, {
+    game:game.value,
+    busy:false,
+    onFinishing:finishing,
+    onAct:(intent:Intent) => { game.value = dispatch(game.value, {...intent, id:"pact-presentation-final"}); },
+  })});
+  vi.useFakeTimers();
+  app.mount(host);
+  try {
+    [...host.querySelectorAll<HTMLButtonElement>(".pact-actions button")].find(button => button.textContent?.includes("切开阵隙"))!.click();
+    await nextTick();
+    expect(game.value.secretPact.trial).toBe("division");
+    expect(finishing).toHaveBeenLastCalledWith(true);
+    expect(host.querySelector(".gate-flow")?.getAttribute("data-move")).toBe("breakFlow");
+    await vi.advanceTimersByTimeAsync(450);
+    expect(finishing).toHaveBeenLastCalledWith(false);
+    expect(host.querySelector(".gate-flow")).toBeNull();
+  } finally {
+    app.unmount();
+    vi.useRealTimers();
+  }
+});
 it("约定同行后仍显示主角，并从场景标题区返回原地点", async () => {
   const game = secretPactCheckpoint(false);
   const host = document.createElement("div");
@@ -92,6 +127,7 @@ it("yield gives compensation and follow-up, never the exclusive method", async (
         },
       }),
   });
+  vi.useFakeTimers();
   app.mount(host);
   const click = async (label: string) => {
     const button = [...host.querySelectorAll("button")].find((x) =>
@@ -112,6 +148,8 @@ it("yield gives compensation and follow-up, never the exclusive method", async (
     await click("护住阵脚");
     await click("辨明回流");
     await click("切开阵隙");
+    expect(host.textContent).not.toContain("石阶上的旧约");
+    await vi.advanceTimersByTimeAsync(450);
     await click("石阶上的旧约");
     await click("收取贺崇");
     expect(state.value.growth.medicines.healing).toBe(before + 2);
@@ -122,6 +160,7 @@ it("yield gives compensation and follow-up, never the exclusive method", async (
     ).toBe(false);
   } finally {
     app.unmount();
+    vi.useRealTimers();
   }
 });
 it("the actual journey panel starts a named human battle and retreat returns the pursuit choice", async () => {

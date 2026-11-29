@@ -70,7 +70,8 @@ export function mergeBattleReceipt(
       after.status === "dead" ||
       !receipt?.next ||
       receipt.next === "成果已稳妥记下，可以继续行事。" ||
-      receipt.next === "此事已了，可以继续上路或修行。"
+      receipt.next === "此事已了，可以继续上路或修行。" ||
+      receipt.next === "线索仍在。查看当前挑战提示，提升实力或寻求帮助后再来。"
         ? battle.next
         : `${battle.next} ${receipt.next}`,
   };

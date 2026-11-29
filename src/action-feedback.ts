@@ -624,7 +624,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.sceneLocal = true;
   }
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
-  if (receipt && intent.type === 'secretPact' && after.secretPact.trial === 'crossing' && after.secretPact.hazard) receipt.sceneLocal = true;
+  // The pact scene already shows the opening and each exchange while there is another move to choose.
+  if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;
   if (receipt && intent.type==='foundationJourney' && ['sideInvestigate','sideResolve','revisit'].includes(intent.action.kind)) receipt.sceneLocal=true;
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.

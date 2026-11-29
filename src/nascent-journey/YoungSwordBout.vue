@@ -1,25 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State } from "../world";
-import type { Move } from "../combat";
+import type { BattleState, Move } from "../combat";
 import { readiness } from "../combat/game";
 import { heroArt } from "../presentation/art";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
+import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
+import type { journeyBattleReceipt } from './battle-aftermath';
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { challenger } from "./people-history";
 import { peopleCopy, sparringTell, type PeopleMove } from "./old-acquaintances";
 import { placeArt } from "./scene-points";
 
-const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [{ type: "nascentJourney"; action: { kind: PeopleMove } }] }>();
+const props = defineProps<{ game: State; busy: boolean; finish?: { battle: BattleState; move?: Move }; outcome?: ReturnType<typeof journeyBattleReceipt> }>();
+const emit = defineEmits<{ act: [{ type: "nascentJourney"; action: { kind: PeopleMove } }]; skip: []; continue: [] }>();
 const moves = { guard: "answerYoungGuard", strike: "answerYoungStrike", discern: "answerYoungDiscern" } as const;
 const lastMove = ref<Move>();
-const duel = computed(() => props.game.nascentJourney.people!.duel!);
+const duel = computed(() => props.game.nascentJourney.people?.duel ?? props.finish!.battle);
 const battle = computed(() => ({
   id: "young-sword", turn: duel.value.turn, player: duel.value.hp, enemy: duel.value.enemy,
   enemyName: "守灯的后辈", enemyMax: challenger.hp, enemyImage: "/art/hero-male/foundation-guard.webp",
-  effect: lastMove.value ?? "none",
+  effect: props.finish?.move ?? lastMove.value ?? "none",
 }));
 const options = computed(() => Object.entries(moves).map(([key, kind]) => ({
   id: key, label: peopleCopy(props.game, kind)[0],
@@ -34,13 +36,14 @@ function play(id: string) {
   <NarrativeStage :image="placeArt.pass" title="青嶂雪廊 · 灯前约剑" stage-key="young-sword" :hotspots="[]" active="" goal="" battle :battle-inspector="false">
     <template #world>
       <i class="lamp" role="img" aria-label="后辈身后的值夜灯"/>
-      <CombatField :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)" :hero-name="game.name"/>
-      <CombatBar :turn="duel.turn" :player="duel.hp" :player-max="readiness(game,1).hp" :enemy="duel.enemy"
+      <CombatField :realm="game.realm" :snapshot="battle" :aftermath="outcome?.tone" :hero="heroArt(game.social.gender, game.realm)" :hero-name="game.name" @skip="emit('skip')"/>
+      <CombatBar v-if="!finish" :turn="duel.turn" :player="duel.hp" :player-max="readiness(game,1).hp" :enemy="duel.enemy"
         :enemy-max="challenger.hp" :enemy-name="battle.enemyName" :options="options" :busy="busy"
         :tell="sparringTell(game.nascentJourney, false)" retreat-label="收剑让他重新练过"
         @move="play" @retreat="emit('act',{type:'nascentJourney',action:{kind:'endYoungBout'}})">
         <template #result><p v-if="duel.turn" class="bout-receipt" role="status">{{ game.nascentJourney.note.replace(sparringTell(game.nascentJourney, false), '') }}</p></template>
       </CombatBar>
+      <BattleSettlement v-if="outcome" :receipt="outcome" :final="battle" next-label="回到雪廊" @continue="emit('continue')"/>
     </template>
   </NarrativeStage>
 </template>

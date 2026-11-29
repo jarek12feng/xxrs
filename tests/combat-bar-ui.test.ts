@@ -2,6 +2,18 @@
 import { createApp } from "vue";
 import { expect, it } from "vitest";
 import CombatBar from "../src/scene2d/combat/CombatBar.vue";
+it("omits the reference area when the fight has no notes or forecast", () => {
+  const host = document.createElement("div");
+  const app = createApp(CombatBar, {
+    turn: 0, player: 50, playerMax: 50, enemy: 50, enemyMax: 50,
+    enemyName: "守关者", tell: "准备出招", options: [{ id: "guard", label: "守势" }],
+  });
+  app.mount(host);
+  try {
+    expect(host.querySelector(".combat-reference")).toBeNull();
+    expect(host.querySelector(".combat-retreat")).not.toBeNull();
+  } finally { app.unmount(); }
+});
 it("shows exact previews and emits only requested commands, busy disables both move and retreat", () => {
   for (const busy of [false, true]) {
     const moves: string[] = [];

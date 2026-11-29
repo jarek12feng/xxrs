@@ -352,20 +352,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       p.challenge = "yielded";
       return "你横剑示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
   }
-  const move = youngSwordMoves[k]!,
-    d = p.duel!;
-  const exchange = tacticalPreview(s, {
-    battle: d,
-    power: readiness(s, 1),
-    encounter: challenger,
-    move,
-    effect: "none",
-    useHerbs: false,
-  })!;
-  const turn = resolveTurn(d, exchange, {
-    turnLimit: 6,
-    resolution: "journey",
-  });
+  const turn = youngSwordRound(s, youngSwordMoves[k]!)!;
   const receipt = `两剑相交，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
   if (turn.outcome === "ongoing") {
     p.duel = turn.battle;
@@ -379,4 +366,18 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       ? "他的木剑先落雪里，背后的灯却好好悬着。你替他掸去剑柄的雪，让他把这最后一式留下教人。"
       : "双方收剑喘息。他把刚才护灯时露出的脚位画在雪地，愿下次再请教。")
   );
+}
+
+export function youngSwordRound(s: State, move: Move) {
+  const duel = s.nascentJourney.people?.duel;
+  if (!duel) return null;
+  const exchange = tacticalPreview(s, {
+    battle: duel,
+    power: readiness(s, 1),
+    encounter: challenger,
+    move,
+    effect: "none",
+    useHerbs: false,
+  })!;
+  return resolveTurn(duel, exchange, { turnLimit: 6, resolution: "journey" });
 }

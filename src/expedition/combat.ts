@@ -1,6 +1,6 @@
 import { cargoBeat, cargoResponse } from "./cargo";
 import type { CombatArt } from "../combat";
-import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
+import { activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
@@ -28,6 +28,12 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
     return { ...quote, correct: true, incoming: 0, note: cargoBeat.pursued, cargo: "pursued" as const };
   }
   return { ...quote, cargo };
+}
+
+export function expeditionRound(s: State, move: Move, art?: CombatArt) {
+  const duel = s.expedition.duel;
+  return duel ? executeBattleAction(duel, s.herbs, { turnLimit: 12, resolution: "journey" },
+    () => exchangePreview(s, move, art)) : null;
 }
 
 export function moveHint(s: State, move: Move, p = exchangePreview(s, move)) {

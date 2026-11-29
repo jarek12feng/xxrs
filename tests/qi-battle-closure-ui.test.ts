@@ -1,0 +1,117 @@
+// @vitest-environment happy-dom
+import { createPinia } from 'pinia';
+import { createApp, nextTick } from 'vue';
+import { beforeAll, expect, it, vi } from 'vitest';
+import App from '../src/App.vue';
+import { dispatch, migrateSave, validState, type State } from '../src/core';
+import { moves } from '../src/expedition/content';
+import { qiTrialTarget } from '../src/qi-journey/preparation';
+import { qiEnemy, qiPreview } from '../src/qi-journey/rules';
+import { qiExpectedMove } from '../src/qi-journey/tactics';
+import { load, save } from '../src/save';
+import { createCultivator } from '../tools/cultivator-fixture';
+import { foundationStep } from '../tools/foundation-playthrough';
+
+vi.mock('../src/save', () => ({ load: vi.fn(), save: vi.fn() }));
+
+const checkpoints = new Map<string, State>();
+beforeAll(() => {
+  for (const route of ['medicine', 'sect', 'wander'] as const) {
+    let state = createCultivator('青禾', 'wood', 42);
+    for (let i = 0; i < 400 && state.qiJourney.gates < 2; i++) {
+      const q = state.qiJourney;
+      if (q.duel?.turn === 0) checkpoints.set(`${q.gates}:${q.node}:${q.trial ?? 'site'}`, state);
+      state = dispatch(state, { ...foundationStep(state, true, route), id: `qi-closure-fixture-${i}` });
+    }
+  }
+});
+
+it.each([
+  ['药谷护药', '0:1:medicine', 'win'],
+  ['淬脉泉路口', '0:1:site', 'loss'],
+  ['凝元内府守台', '1:3:site', 'win'],
+  ['青蟒逼退取草', '1:1:medicine', 'win'],
+  ['护送药车', '1:1:sect', 'objective'],
+  ['独闯古阵', '1:1:wander', 'objective'],
+  ['投药引蟒受伤', '1:1:medicine', 'loss', '投药引蟒'],
+  ['察水时受伤', '1:1:medicine', 'loss', '察看水脉'],
+] as const)('%s 保留最后一招再展示已保存结果', async (name, key, outcome, fieldAction?) => {
+  const initial = checkpoints.get(key);
+  expect(initial, name).toBeDefined();
+  const state = migrateSave(JSON.parse(JSON.stringify(initial)));
+  const enemy = qiEnemy(state)!;
+  const duel = state.qiJourney.duel!;
+  expect(duel.turn).toBe(0);
+  if (outcome === 'win') duel.enemy = 1;
+  else if (outcome === 'objective') state.qiJourney.trialProgress = qiTrialTarget(state) - 1;
+  else {
+    duel.hp = 1;
+    state.herbs = fieldAction === '投药引蟒' ? 2 : 0;
+  }
+  const move = outcome === 'objective' ? qiExpectedMove(state, enemy.identity, enemy.pattern) : (['strike', 'guard', 'discern'] as const).find(move => {
+    const quote = qiPreview(state, move)!;
+    return outcome === 'win' ? quote.damage >= duel.enemy : quote.incoming >= duel.hp && quote.damage < duel.enemy;
+  });
+  if (!fieldAction) expect(move).toBeDefined();
+  expect(validState(state)).toBe(true);
+
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  vi.mocked(save).mockClear().mockResolvedValue();
+  vi.useFakeTimers();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(App).use(createPinia());
+  const flush = async () => { for (let i = 0; i < 12; i++) await nextTick(); };
+  const click = async (label: string, scope: ParentNode = host) => {
+    const button = [...scope.querySelectorAll('button')].find(button => button.textContent?.trim().startsWith(label));
+    expect(button?.disabled, label).toBe(false);
+    button!.click();
+    await flush();
+  };
+  app.mount(host);
+
+  try {
+    await flush();
+    await click('继续游戏');
+    expect(host.querySelector('.combat-field')?.getAttribute('data-phase')).toBe('ready');
+    const arena = host.querySelector('.qi-stage .narrative-heading h2')?.textContent;
+    expect(arena, name).toBeTruthy();
+    expect(vi.mocked(save)).not.toHaveBeenCalled();
+    if (fieldAction) await click(fieldAction);
+    else {
+      if (key === '1:1:medicine') await click('基础攻守');
+      await click(moves[move!], host.querySelector<HTMLElement>('.combat-commands')!);
+    }
+
+    const saved = vi.mocked(save).mock.calls.at(-1)![0];
+    expect(saved.qiJourney.duel).toBeNull();
+    expect(saved.injury > state.injury).toBe(outcome === 'loss');
+    expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe(enemy.name);
+    const bait = fieldAction === '投药引蟒';
+    if (bait) expect(host.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('cast');
+    else expect(host.querySelector('.combat-field')?.getAttribute('data-phase')).toBe('approach');
+    expect(host.querySelector('.feedback-layer, .combat-receipt-entry, .receipt-dock')).toBeNull();
+    await vi.advanceTimersByTimeAsync(bait ? 900 : 420);
+    if (bait) expect(host.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('snap');
+    else expect(host.querySelector('.combat-field')?.getAttribute('data-phase')).toBe('impact');
+    expect(host.querySelector('.feedback-layer')).toBeNull();
+    await vi.advanceTimersByTimeAsync(bait ? 720 : 520);
+    expect(host.querySelector('.combat-field')).toBeNull();
+    expect(host.querySelector('.battle-settlement, .feedback-layer:has(.harvest-stage)')).not.toBeNull();
+    if (key === '1:1:medicine' && !fieldAction) expect(host.querySelector('.harvest-stage')?.getAttribute('data-route')).toBe('repel');
+    else {
+      expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe(arena);
+      expect(host.querySelector('.battle-next')?.textContent).toBeTruthy();
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(host.querySelector('.battle-settlement')).not.toBeNull();
+      const settlement = host.querySelector('.battle-settlement')!;
+      await click(settlement.querySelector('button')!.textContent!.trim(), settlement);
+      expect(host.querySelector('.battle-settlement')).toBeNull();
+      expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe('听松山下');
+    }
+    expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.useRealTimers();
+  }
+});

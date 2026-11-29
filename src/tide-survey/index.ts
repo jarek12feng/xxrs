@@ -17,16 +17,14 @@ export const deepSenseRequired = 24;
 export const tidePeriod = 120,
   tideWindow = 12,
   tideNotice = 12;
+export function tideEdition(edition: number) {
+  const opens = edition * tidePeriod;
+  return { edition, opens, closes: opens + tideWindow, announces: opens - tideNotice };
+}
 export function tideSchedule(month: number) {
   let edition = Math.max(1, Math.floor(month / tidePeriod));
   if (month >= edition * tidePeriod + tideWindow) edition++;
-  const opens = edition * tidePeriod;
-  return {
-    edition,
-    opens,
-    closes: opens + tideWindow,
-    announces: opens - tideNotice,
-  };
+  return tideEdition(edition);
 }
 export const tideKnown = (s: State) => s.realm >= 2 && s.outerSea.cleared === 2;
 export function validTideSurvey(s: State) {
@@ -50,9 +48,13 @@ export function validTideSurvey(s: State) {
   );
 }
 export type TideSurveyAction = "careful" | "deep";
+export const tideSurveyMonths = { careful: 3, deep: 4 } as const;
+export function tideDepartureDeadline(closes: number, action: TideSurveyAction) {
+  return closes - tideSurveyMonths[action];
+}
 export function tideQuote(s: State, a: TideSurveyAction) {
   const schedule = tideSchedule(s.month),
-    months = a === "careful" ? 3 : 4;
+    months = a === "careful" ? tideSurveyMonths.careful : tideSurveyMonths.deep;
   const cost = { stones: 6, herbs: 2 };
   let error = activityInterruption(s);
   if (!["careful", "deep"].includes(a)) error ||= "未知探查方式";
@@ -76,7 +78,7 @@ export function tideQuote(s: State, a: TideSurveyAction) {
     error ||= `${closed}。下次石道在第${schedule.opens + tidePeriod}月露出。`;
   } else if (s.month < schedule.opens)
     error ||= `潮水尚未退去，还需等${schedule.opens - s.month}个月。`;
-  else if (s.month + months >= schedule.closes)
+  else if (s.month >= tideDepartureDeadline(schedule.closes, a))
     error ||= `从现在出发，赶不及涨潮前返渡。下次退潮在第${schedule.opens + tidePeriod}月。`;
   if (s.injury > 1) error ||= "先静养至伤势不超过1，再走湿滑石道";
   const effectiveSense = spiritReadiness(s).effectiveSense;

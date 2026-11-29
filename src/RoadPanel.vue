@@ -20,6 +20,7 @@ import OriginNotes from "./OriginNotes.vue";
 import { expeditionIntermission } from "./expedition/progression";
 import { computed, ref, watch, nextTick, onMounted } from "vue";
 import ExpeditionPanel from "./expedition/ExpeditionPanel.vue";
+import { useBattleSettlement } from './scene2d/combat/battle-settlement';
 import RoadEpilogue from "./RoadEpilogue.vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
@@ -56,6 +57,7 @@ const emit = defineEmits<{
   map: [];
   breakthrough: [];
   mist: [];
+  finishing: [active: boolean];
 }>();
 const panel = ref<HTMLElement>();
 const reveal = async () => {
@@ -66,7 +68,10 @@ const reveal = async () => {
 };
 onMounted(reveal);
 watch(() => props.game.adventure.road.stage, reveal);
-const active = ref("");
+// Keep the same inspector through the last exchange, including after loading mid-battle.
+const active = ref(props.game.expedition.duel ? "prepare" : "");
+const expeditionFinishing = ref(false);
+const { result: expeditionSettlement } = useBattleSettlement('expedition');
 /** The person's latest reply is shown only while their hotspot is the open one. */
 const spokenReply = computed(() =>
   active.value === "person"
@@ -126,6 +131,7 @@ function keyboard(event: KeyboardEvent) {
   const target = event.target as HTMLElement;
   if (
     event.repeat ||
+    props.game.expedition.duel || expeditionFinishing.value ||
     event.altKey ||
     event.ctrlKey ||
     event.metaKey ||
@@ -376,7 +382,7 @@ const person = computed(() =>
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
       <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' || (inPavilion && active) || inspectingMarketMap || takingLeave || (atPass && active) || (road.stage === 'home' && active) ? '' : waitingCart && road.obstacle !== 'none' ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work', 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="scene.body"
-        :stage-key="`road-${road.stage}`" :hotspots="hotspots" :active="active" :battle="!!game.expedition.duel"
+        :stage-key="`road-${road.stage}`" :hotspots="expeditionFinishing || expeditionSettlement ? [] : hotspots" :active="active" :battle="!!game.expedition.duel || expeditionFinishing || !!expeditionSettlement"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
         <template v-if="active !== 'work' && road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !inspectingMarketMap" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
@@ -385,10 +391,10 @@ const person = computed(() =>
 
         <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" />
         <SceneResponse v-if="active !== 'work' && road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !inspectingMarketMap && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
-      <section v-if="active !== 'work' && !(active === 'road' && showEpilogue)" class="scene-controls" aria-label="行路与准备操作区">
+      <section v-if="expeditionFinishing || expeditionSettlement || (active !== 'work' && !(active === 'road' && showEpilogue))" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
           v-if="
-            (active === 'prepare' || !!game.expedition.duel) && ['pass', 'camp'].includes(road.stage) &&
+            (active === 'prepare' || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
             road.map &&
             (!road.passed || game.expedition.accepted)
           "
@@ -396,6 +402,7 @@ const person = computed(() =>
           :busy="busy"
           @act="emit('act', $event)"
           @cultivate="emit('cultivate')"
+          @finishing="expeditionFinishing = $event; emit('finishing', $event)"
         />
         <button v-if="inPavilion && active === 'person'" :disabled="locked" @click="selectObject('objects')">到灯下翻开路簿<WoodenArrow /></button>
         <PavilionLedger v-if="inPavilion && active === 'objects'" :road="road" :name="game.name" :busy="locked"

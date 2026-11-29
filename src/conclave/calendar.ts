@@ -2,6 +2,9 @@ import type { State } from "../world";
 import { tournamentRoster, tournamentReward } from "./tournament";
 export const CONCLAVE_PERIOD = 600;
 export const CONCLAVE_DURATION = 24;
+const noticeMonths = 24;
+export const CONCLAVE_ROUND_MONTHS = 1;
+export const CONCLAVE_TOURNAMENT_MONTHS = 3 * CONCLAVE_ROUND_MONTHS;
 export function conclaveEdition(s: Pick<State, "outerSea">, edition: number) {
   if (
     s.outerSea.notice === null ||
@@ -10,15 +13,30 @@ export function conclaveEdition(s: Pick<State, "outerSea">, edition: number) {
   )
     return null;
   const openAt = s.outerSea.notice + 600 + (edition - 1) * CONCLAVE_PERIOD;
+  const closeAt = openAt + CONCLAVE_DURATION;
   return {
     edition,
-    announceAt: openAt - 24,
+    announceAt: openAt - noticeMonths,
     openAt,
-    closeAt: openAt + CONCLAVE_DURATION,
+    closeAt,
+    registerBefore: closeAt - CONCLAVE_TOURNAMENT_MONTHS,
+    roundBefore: closeAt - CONCLAVE_ROUND_MONTHS,
     roster: tournamentRoster(edition),
     reward: tournamentReward(edition),
   };
 }
+export type ConclaveEdition = NonNullable<ReturnType<typeof conclaveEdition>>;
+
+export function conclaveAnnouncements(s: State, until: number): ConclaveEdition[] {
+  if (s.outerSea.notice === null) return [];
+  const firstAnnouncement = s.outerSea.notice + 600 - noticeMonths;
+  const first = Math.max(1, 2 + Math.floor((s.month - firstAnnouncement) / CONCLAVE_PERIOD));
+  const last = 1 + Math.floor((until - firstAnnouncement) / CONCLAVE_PERIOD);
+  const editions: ConclaveEdition[] = [];
+  for (let edition = first; edition <= last; edition++) editions.push(conclaveEdition(s, edition)!);
+  return editions;
+}
+
 export function conclaveCalendar(s: State) {
   const first = conclaveEdition(s, 1);
   const current =
@@ -45,7 +63,7 @@ export function conclaveCalendar(s: State) {
     registrationError = "本届尚未开场或已经散会，请等下届";
   else if (t.edition === current.edition && !active)
     registrationError = "本届已败退或退赛，请等下届";
-  else if (s.month + (active ? 1 : 3) >= current.closeAt)
+  else if (s.month >= (active ? current.roundBefore : current.registerBefore))
     registrationError = "本届余期不足，请等下届";
   return {
     current,

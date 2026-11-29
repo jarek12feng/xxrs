@@ -21,6 +21,7 @@ import { expeditionError } from "../expedition/rules";
 import { encounters } from "../expedition/content";
 import { preparationRoutes, type PreparationRoute } from "../qi-journey/preparation";
 import { passageIntent } from "./passage";
+import { nascentStoryRoute } from "./nascent-route";
 export interface MapSite {
   id: string;
   name: string;
@@ -68,7 +69,7 @@ export function coastalPassagePath(from: string, to: string) {
     ? [from, "wall", to] : [from, to];
 }
 export interface StoryRoute {
-  domain: "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "arena" | "service";
+  domain: "nascentJourney" | "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "arena" | "service";
   intent: Intent;
   from: string;
   to: string;
@@ -85,6 +86,7 @@ export interface StoryRoute {
   mode: "walk" | "flight" | "sail";
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
+  if (domain === "nascentJourney") return s.nascentJourney.location;
   if (domain === "lizhao") return s.lizhao.location;
   if (domain === "inland") return travelLocation(s);
   if (domain === "qiNarrative") return qiNarrativeLocation(s);
@@ -115,6 +117,7 @@ export function storyLocation(s: State, domain: StoryRoute["domain"]) {
 }
 /** Read-only adapters reuse the same domain quotes as command settlement. No speculative dispatch/RNG. */
 function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
+  if (intent.type === "nascentJourney") return nascentStoryRoute(s, intent);
   const base = {
     intent,
     startProgress: s.wayfaring.passage
@@ -262,7 +265,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
         .slice(Math.min(lo, hi), Math.max(lo, hi))
         .reduce((a, b) => a + b, 0),
       error: roadError(s, a),
-      note: "近郊通行不另扣月；青嶂开路仍须完成现场挑战。",
+      note: "青嶂开路仍须完成现场挑战。",
     };
   }
   if (intent.type === "mist") {
@@ -373,7 +376,8 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
               : "ferry";
     if (from === to) return null;
     const q = seaQuote(s, intent.action),
-      long = kind === "sail" || kind === "home";
+      long = kind === "sail" || kind === "home",
+      onFoot = kind === "enter" || kind === "return";
     const path = coastalPassagePath(from, to);
     return {
       ...base,
@@ -381,13 +385,13 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       domain: "sea",
       from,
       to,
-      title: "青玄外海 · 潮路",
+      title: onFoot ? "青玄外海 · 退潮石道" : "青玄外海 · 潮路",
       sites: coast.filter(
         (p) => path.includes(p.id) || (p.id === "guild" ? knowsLandmark(s,"outer-guild") : p.id === "court" ? knowsLandmark(s,"conclave-court") : p.id === "vault" ? knowsLandmark(s,"conclave-vault") : p.id === "ruins" ? knowsLandmark(s,"outer-ruins") : true),
       ),
       path,
       distance: kind === "guild" || kind === "guildReturn" ? goldenAuctionRoute.distance : long ? 54000 : 1800,
-      mode: "sail",
+      mode: onFoot ? "walk" : "sail",
       note: kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long
         ? "循已知海路行舟，金丹护体应对长潮；不以普通御剑速度替代航期。"
         : "入境两月、回渡一月包含候潮与探路；不会跳过遗迹守卫。",

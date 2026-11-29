@@ -91,6 +91,7 @@ const options = computed(() => {
     </p>
     <p v-if="inlineTools">随身工具仍可使用：储物袋查看报酬，功法比较并装配护身诀。</p>
   </section>
+  <p v-else>在「洞府修行」贯通小周天，修至炼气中期后，再回来向两位请教。</p>
 </template>
 <style scoped>
 .qi-people {

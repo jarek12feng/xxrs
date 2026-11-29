@@ -14,7 +14,7 @@ import {
   type ContestAction,
 } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
 const t = computed(() => props.game.sectContest);
 const visible = computed(
   () =>
@@ -90,7 +90,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><ContestWorld :game="game" :last-move="lastMove" @finishing="finishing = $event" /></template>
+      <template #world><ContestWorld :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>

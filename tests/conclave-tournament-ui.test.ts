@@ -6,7 +6,7 @@ import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { conclaveCalendar } from "../src/conclave/calendar";
 import { conclaveArts } from "../src/conclave/rules";
 import { tournamentMove } from "../tools/conclave-tournament-policy";
-import { clickSceneAction } from "./golden-scene-navigation";
+import { clickSceneAction, skipFinishingStrike } from "./golden-scene-navigation";
 import Panel from "../src/conclave/ConclavePanel.vue";
 it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖品", async () => {
   let initial = migrateSave(
@@ -64,6 +64,7 @@ it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖�
   try {
     for (let round = 0; round < 3; round++) {
       await clickSceneAction(host, round ? "继续第3届大比" : "报名诸宗大比");
+      expect(s.value.conclave.duel?.turn).toBe(0);
       expect(host.textContent).toContain(["纪闻霜", "叶问苓", "程砚舟"][round]);
       let guard = 0;
       while (s.value.conclave.duel && guard++ < 18) {
@@ -80,6 +81,7 @@ it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖�
           ? conclaveArts(s.value).find((a) => a.id === action.art)!.name
           : { guard: "守势", strike: "反击", discern: "辨影" }[action.move];
         await clickSceneAction(host, label);
+        if (s.value.conclave.duel) expect(s.value.conclave.duel.turn).toBe(guard);
         if (round === 1 && guard === 1) {
           app.unmount();
           s.value = migrateSave(JSON.parse(JSON.stringify(s.value)));
@@ -88,6 +90,7 @@ it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖�
         }
       }
       expect(s.value.conclave.tournament.wins).toBe(round + 1);
+      await skipFinishingStrike(host);
     }
     expect(s.value.stones - money).toBe(22000);
     expect(s.value.herbs).toBe(herbs + 16);

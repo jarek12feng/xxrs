@@ -1,17 +1,30 @@
-import type { State } from "../world";
+import type { Intent, State } from "../world";
 import { additionalStoryRoute } from "./additional-story";
 import { storyRoute, type StoryRoute } from "./story-routes";
+
+export function isBattleRetreat(s: State, intent: Intent) {
+  if (intent.type === 'adventure') return !!s.adventure.rescue && intent.action === 'retreat';
+  if (intent.type === 'expedition') return !!s.expedition.duel && intent.action === 'withdraw';
+  if (intent.type === 'qiJourney') {
+    return !!s.qiJourney.duel && intent.action === 'withdraw' ||
+      !!s.qiJourney.narrative.duel && ['cave:return', 'ambush:return'].includes(intent.action);
+  }
+  return false;
+}
 
 /** Project a saved return, never dispatch a second command. Ordinary quoted returns
  * stay with their chapter controller; only automatic or combat returns belong here. */
 export function completedStoryRoute(
   next: State,
   old: State,
+  intent?: Intent,
 ): StoryRoute | null {
   if (next === old || next.status !== "alive" || next.life !== old.life)
     return null;
   let route: StoryRoute | null = null;
-  if (old.social.arena.duel && !next.social.arena.duel) {
+  if (intent && isBattleRetreat(old, intent)) {
+    route = storyRoute(old, intent);
+  } else if (old.social.arena.duel && !next.social.arena.duel) {
     route = additionalStoryRoute(old, { type: "arenaWithdraw" });
   } else if (
     (old.goldenCore.duel ||

@@ -1,9 +1,10 @@
-import { computed, ref, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import type { Move } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { characterArt } from "../presentation/art";
-import type { CombatSnapshot } from "../scene2d/combat/sequence";
+import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import { isArtifactRite } from "./rites";
 import { artifactEnemy, artifactExchange, artifactRound } from "./rules";
 
@@ -19,26 +20,36 @@ function snapshot(game: State): CombatSnapshot | null {
 }
 
 export function useArtifactCombat(game: () => State) {
+  const { holding } = useBattleSettlement("story");
+  const retained = shallowRef<CombatSnapshot | null>(null);
   const terminal = useActorPlayback<CombatSnapshot>();
+  const shown = computed(() => terminal.frame.value ?? (holding.value ? retained.value : null));
   const bladeCast = ref(false);
   const result = ref("");
   let pending: { from: State; move: Move } | undefined;
   function remember(move?: Move) {
     pending = move ? {from:game(), move} : undefined;
   }
+  watch(holding, active => { if (!active) retained.value = null; });
   watch(game, (after, before) => {
     const previous = before.itemGrowth.golden.duel, current = after.itemGrowth.golden.duel;
     const move = pending?.from === before ? pending.move : undefined;
     pending = undefined;
     terminal.stop();
+    retained.value = null;
     bladeCast.value = false;
     if (previous && !current) {
       result.value = after.itemGrowth.golden.last;
-      if (!move || isArtifactRite(previous)) return;
-      const last = snapshot(before), round = artifactRound(before, move);
-      if (last && round && round.outcome !== "ongoing") {
+      const last = snapshot(before);
+      retained.value = last;
+      if (!move || !last) return;
+      const round = artifactRound(before, move);
+      if (round && round.outcome !== "ongoing") {
         bladeCast.value = round.exchange.breaking;
-        terminal.play([{value:{...last, effect:move, turn:round.battle.turn, player:round.battle.hp, enemy:round.battle.enemy},durationMs:1000}]);
+        const ending = { ...last, effect: move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
+        retained.value = ending;
+        const durationMs = combatExchangeDuration(ending, before.realm, bladeCast.value ? "tideCut" : undefined);
+        terminal.play([{ value: ending, durationMs }]);
       }
     } else {
       if (current || after.itemGrowth.golden.last !== before.itemGrowth.golden.last) result.value = "";
@@ -46,6 +57,6 @@ export function useArtifactCombat(game: () => State) {
         bladeCast.value = current.effect === "strike" && !!artifactExchange(before, "strike")?.breaking;
     }
   });
-  return {battle:computed(() => terminal.frame.value ?? snapshot(game())), bladeCast, result,
-    finishing:terminal.frame, skip:terminal.stop, remember};
+  return {battle:computed(() => shown.value ?? snapshot(game())), bladeCast, result,
+    finishing:terminal.frame, held:computed(() => !!shown.value), skip:terminal.stop, remember};
 }

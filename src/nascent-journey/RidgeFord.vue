@@ -98,7 +98,7 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
 }
 @media(prefers-reduced-motion:reduce){.drift-wood{display:none}.released path{animation:none}}
 .ford-actor{width:11%;height:26%}
-.ridge-ford :deep(.narrative-inspector article p){margin:3px 0 7px;font-size:13px}
+.ridge-ford :deep(.narrative-inspector article p){margin:3px 0 7px;font-size:var(--scene-panel-detail, 14px)}
 @media(min-width:901px){.ridge-ford :deep(.narrative-inspector){left:2%;right:auto;top:auto!important;bottom:8%!important;width:clamp(290px,31%,455px);max-height:52%}}
 @media(prefers-reduced-motion:reduce){.ford-cart{transition:none}}
 </style>

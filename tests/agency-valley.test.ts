@@ -132,3 +132,18 @@ it('药引在回水中冲散；顺流或辨出外湾都能引走青蟒', () => {
   expect(validState(carried)).toBe(true);
   expect(act(carried,'valley:lure')).toBe(carried);
 });
+
+it('沿缝取草时耗尽气势，存档和结算都记录未取得药草', () => {
+  const attempt = act(act(act(ready(), 'discern'), 'guard'), 'strike');
+  attempt.qiJourney.duel!.hp = 1;
+  expect(valleyActionError(attempt, 'valley:harvest')).toBe('');
+
+  const lost = act(attempt, 'valley:harvest');
+  expect(lost.herbs).toBe(attempt.herbs);
+  expect(lost.injury).toBe(attempt.injury + 1);
+  expect(lost.qiJourney.preparations[1]!.medicine).toBe(2);
+  expect(lost.qiJourney.last).toContain('未能取到泉草');
+  const receipt = actionReceipt(attempt, lost, { type: 'qiJourney', action: 'valley:harvest' });
+  expect(receipt?.tone).toBe('warning');
+  expect(receipt?.notes).toContain(lost.qiJourney.last);
+});

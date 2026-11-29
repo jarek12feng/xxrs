@@ -10,19 +10,26 @@ const props = defineProps<{ game: State }>();
 const emit = defineEmits<{ performing: [value: boolean] }>();
 const colors = ["#a6ecff", "#c4a9ff", "#ffe3a0"];
 // A cleared battle has no next turn, and a broken wave already shows its successor.
-const landed = ref<{ form?: "body" | "mind" | "unity"; illusion: boolean }>();
+const landed = ref<{ serial: number; form?: "body" | "mind" | "unity"; illusion: boolean }>();
 watch(() => props.game, (after, before) => {
   const old = before.nascentSoul.thunder, now = after.nascentSoul.thunder;
   if (now.last?.serial === old.last?.serial) return;
   const b = old.battle;
-  landed.value = b && phasedThunder(b)
-    ? { form: (["body", "mind", "unity"] as const)[b.wave], illusion: b.wave === 1 && b.turn % 3 === 0 }
-    : undefined;
+  if (!b || !now.last || now.last.serial !== (old.last?.serial ?? 0) + 1) {
+    landed.value = undefined;
+    return;
+  }
+  const phased = phasedThunder(b);
+  landed.value = {
+    serial: now.last.serial,
+    form: phased ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
+    illusion: phased && b.wave === 1 && b.turn % 3 === 0,
+  };
 });
 const scene = computed<TribulationPresentation>(() => {
   const n = props.game.nascentSoul.thunder,
     b = n.battle,
-    r = n.last,
+    r = n.last?.serial === landed.value?.serial ? n.last : null,
     id = heroArt(props.game.social.gender, props.game.realm);
   return {
     hero: characterArt(id),

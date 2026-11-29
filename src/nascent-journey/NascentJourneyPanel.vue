@@ -7,14 +7,19 @@ import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
 import YoungSwordBout from "./YoungSwordBout.vue";
 import { peoplePoints } from "./people-points";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
+import type { BattleState, Move } from "../combat";
+import { youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
+import { starExchange, type StarAction, type StarFight } from "./star-recovery";
+import { journeyBattleReceipt } from './battle-aftermath';
 import { nascentLandmark } from "./landmark";
 import { nascentCap } from "./growth";
 import { type NascentJourneyAction, type NascentJourneyMove } from "./rules";
-import { forgePoints, quayPoints, placeArt, placePoints, starts, terraceArt, type JourneyPoint } from "./scene-points";
+import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts, terraceArt, type JourneyPoint } from "./scene-points";
 import { nascentJourneyView } from "./view";
 import { nascentEvidenceCount } from "./growth";
 import { voyageDescription } from "./voyage-view";
@@ -33,7 +38,7 @@ import EndingStage from "./EndingStage.vue";
 import JourneyWorld from "./JourneyWorld.vue";
 
 const props = withDefaults(defineProps<{ game: State; busy?: boolean }>(), { busy: false });
-const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; cultivate: []; sea: [] }>();
+const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; cultivate: []; sea: []; outcomeHold: [active: boolean] }>();
 const j = computed(() => props.game.nascentJourney);
 const view = computed(() => nascentJourneyView(props.game));
 const location = computed(() => j.value.location);
@@ -41,6 +46,70 @@ const selected = ref("");
 const field=ref<OldSite>();
 const endingOpen = ref(false);
 const atSnowPass = ref(false);
+type ClosingExchange =
+  | { kind: "star"; fight: StarFight; move?: Move; target?: StarAction["target"] }
+  | { kind: "sword"; battle: BattleState; move?: Move };
+const closing = useActorPlayback<boolean>();
+const aftermath = shallowRef<{ exchange: ClosingExchange; receipt: ReturnType<typeof journeyBattleReceipt> }>();
+const gateHold = ref(false);
+watch(() => !!aftermath.value || gateHold.value, active => emit('outcomeHold', active), { flush: 'sync' });
+onBeforeUnmount(() => emit('outcomeHold', false));
+const closingStar = computed(() => aftermath.value?.exchange.kind === "star" ? aftermath.value.exchange : undefined);
+const closingSword = computed(() => aftermath.value?.exchange.kind === "sword" ? aftermath.value.exchange : undefined);
+const visibleOutcome = computed(() => closing.frame.value ? undefined : aftermath.value?.receipt);
+const liveFight = (game: State) => !!(game.nascentJourney.starRecovery?.fight || game.nascentJourney.people?.duel);
+let start = props.game;
+let resumed = liveFight(start);
+function continueFromBattle() {
+  aftermath.value = undefined;
+}
+let submitted: { game: State; action: NascentJourneyAction } | undefined;
+function fightAction(intent: { type: "nascentJourney"; action: NascentJourneyAction }) {
+  submitted = { game: props.game, action: intent.action };
+  emit("act", intent);
+}
+watch(() => props.busy, busy => { if (!busy) submitted = undefined; }, { flush: 'post' });
+watch(() => props.game, (next, previous) => {
+  const action = submitted?.game === previous ? submitted.action : undefined;
+  submitted = undefined;
+  closing.stop();
+  aftermath.value = undefined;
+  if (!liveFight(previous)) {
+    start = previous;
+    resumed = false;
+  }
+  if (!action) return;
+  const star = previous.nascentJourney.starRecovery?.fight;
+  if (star && !next.nascentJourney.starRecovery?.fight) {
+    if (action.kind === 'leaveStar') {
+      aftermath.value = { exchange: { kind: 'star', fight: star }, receipt: journeyBattleReceipt(start, next, resumed, star.mode, 'neutral') };
+    } else if (action.kind === 'starTurn' && action.move) {
+      const round = starExchange(previous, star, action);
+      const failed = star.mode === 'spar' ? round.afterHit + round.guardHeal <= 0 : /返标熄灭|标绳松脱/.test(next.nascentJourney.note);
+      aftermath.value = {
+        exchange: { kind: 'star', fight: star, move: action.move, target: action.target },
+        receipt: journeyBattleReceipt(start, next, resumed, star.mode, failed ? 'warning' : 'success'),
+      };
+      closing.play([{ value: true, durationMs: 560 }]);
+    }
+  }
+  const sword = previous.nascentJourney.people?.duel;
+  if (sword && !next.nascentJourney.people?.duel) {
+    if (action.kind === 'endYoungBout') {
+      aftermath.value = { exchange: { kind: 'sword', battle: sword }, receipt: journeyBattleReceipt(start, next, resumed, 'sword', 'neutral') };
+    } else {
+      const move = youngSwordMoves[action.kind as PeopleMove];
+      const final = move && youngSwordRound(previous, move);
+      if (final && final.outcome !== 'ongoing') {
+        aftermath.value = {
+          exchange: { kind: 'sword', battle: final.battle, move },
+          receipt: journeyBattleReceipt(start, next, resumed, 'sword', final.outcome === 'win' ? 'success' : 'warning'),
+        };
+        closing.play([{ value: true, durationMs: 960 }]);
+      }
+    }
+  }
+});
 const mustFinishEnding = computed(()=>!!j.value.ending.snapshot || ["teach","ascend"].includes(j.value.ending.outcome));
 const hasDesk = computed(()=>j.value.pilgrimage.monument && ["home","gate"].includes(location.value));
 const endingDesk = computed<JourneyPoint>(()=>({id:"ending-desk",label:j.value.ending.outcome === "stay" ? "此生归卷" : location.value === "home" ? "归卷书案" : "门前勘尺",
@@ -56,7 +125,7 @@ const away = computed(() => remote.value ? nascentLandmark(props.game) : undefin
 const image = computed(() => {
   if (away.value) return away.value.image;
   if (atQuay.value && location.value === "ferry") return "/art/nascent-journey/trial-quay.webp";
-  if (location.value === "trialBank" && j.value.voyage.bank === "orchard") return "/art/nascent-journey/orchard-bank.webp";
+  if (location.value === "trialBank" && j.value.voyage.bank === "orchard") return orchardBankArt;
   if (nearForge.value && location.value === "furnace") return terraceArt;
   return placeArt[location.value];
 });
@@ -178,12 +247,12 @@ watch(() => j.value.note, note => {
 </script>
 
 <template>
-  <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="endingOpen=false"/>
-  <StarBridge v-else-if="j.starRecovery?.fight" :game="game" :busy="busy" @act="emit('act',$event)"/>
-  <YoungSwordBout v-else-if="j.people?.duel" :game="game" :busy="busy" @act="emit('act',$event)"/>
+  <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="endingOpen=false" @outcome-hold="gateHold = $event"/>
+  <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
+  <YoungSwordBout v-else-if="j.people?.duel || closingSword" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
   <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="field=undefined"/>
   <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="atSnowPass=true"/>
-  <NarrativeStage v-else class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace', 'with-receipt': !!response }"
+  <NarrativeStage v-else class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
     :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
@@ -236,11 +305,10 @@ watch(() => j.value.note, note => {
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
 .tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
-.nascent-journey-stage.with-receipt :deep(.narrative-hint) { display:none; }
 .journey-action { display:grid; gap:5px; }
 .journey-action button { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .journey-action button small { white-space:nowrap; margin:0; opacity:.9; }
-.journey-action p { font-size:13px; color:#d8d2bd; }
+.journey-action p { font-size:var(--scene-panel-detail, 14px); color:#d8d2bd; }
 .journey-action .action-error { color:#f1c39b; }
 .journey-receipt { position:absolute; left:2.6%; bottom:7.5%; max-width:min(42%,490px); padding:11px 16px; border-left:2px solid #ceb57d; background:linear-gradient(95deg,#112c28f2,#162b27e8); color:#f1e9d3; text-shadow:0 1px 3px #142823; font-size:clamp(13px,1vw,16px); line-height:1.7; }
 .receipt-enter-active { transition:opacity .3s ease; }

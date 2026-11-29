@@ -1,0 +1,55 @@
+import type { State } from "../world";
+import { challenges, destinations, rankIds } from "./content";
+import { foundationBoard } from "./view";
+
+export function foundationBattleNext(before: State, after: State, outcome: "win" | "loss" | "withdraw") {
+  if (before.goldenCore.duel) {
+    return outcome === "win"
+      ? "石偶已经停手。到药床采下凝露芝心，再归山炼丹。"
+      : "查看归途回到听松行前居。可先静养或补给，再从山路整备行装，重赴药圃。";
+  }
+  if (before.sectContest.duel) {
+    const contest = after.sectContest;
+    if (contest.stage === "finished") {
+      return contest.best > contest.claimed
+        ? "本届赛签已收。到记名执事处查看成绩，领取这一届的补给。"
+        : "本届赛签已收，可以从下山路离开松间石台。";
+    }
+    return `回到石台，可整备后应战第 ${contest.results.length + 1} 场，也可交还赛签。`;
+  }
+
+  const duel = before.foundationJourney.duel;
+  if (!duel) return;
+  const journey = after.foundationJourney;
+  const { id } = duel;
+  if (rankIds.includes(id)) return foundationBoard(after).next;
+  if (id === "pactRival") {
+    if (after.secretPact.trial === "complete") {
+      return outcome === "win" ? "既有通路可用，带着护脉法离府。" : "既有通路可用，可离府休整，日后追索或传信止争。";
+    }
+    return "回到照玄遗府，沿归绳稳住离府通路。先前取得的晋升主材仍在。";
+  }
+  if (outcome !== "win") {
+    const preparation = after.injury > 2 ? "先静养至伤势不高于 2，再" : "可整备后再";
+    return `回到${destinations[journey.location].name}，${preparation}试${challenges[id].name}。`;
+  }
+  switch (id) {
+    case "well": return "沉井内室已经打开。查阅井底古刻，选择一门适合自己的传承。";
+    case "application": return "灵元已能继续积累。在修行中达到 200，便可迈入筑基中期。";
+    case "exit": return "渡口禁制已解。到离渡石阶交接去路，决定是否护送渡客。";
+    case "estate": return "护圃阵已稳。到老根下的细渠，与药庄众人交接渠水与药工旧账。";
+    case "snow": return "西门留引已试通。到西门石案，与季衡、温蘅商议旧记录的处置。";
+    case "salamander": return "养元药心已入手。回庄调匀药性，处理已经取到的主材。";
+    case "deer": return "霜角鹿已退。回雪线采髓处处理寒髓晶，化去寒性后再引入灵元。";
+    case "frontier": return journey.rescue === 2
+      ? "外缘已打通。回到绳桩，向程砚交接内侧补给与稳脉的事。"
+      : "外缘石偶已停。回古道取材处处理归元阵髓，再安排后续历练。";
+    case "rescue": return "队员已在落脚点安顿。可去看归绳和众人的近况，再继续贯通周天。";
+    case "steady": return journey.cultivation >= 500
+      ? "稳脉已学成。现在可到云外古道贯通周天。"
+      : "稳脉已学成。继续积累修行至 500，便可在云外古道贯通周天。";
+    case "culmination": return journey.cultivation >= 600
+      ? "长风归流已成。回听松行前居整理行装，接续凝丹筹备。"
+      : "长风归流已成。修至 600 圆满后，回听松行前居整理行装。";
+  }
+}

@@ -1,7 +1,7 @@
 import { focusedControlDescription } from "../src/equipment";
 import { foundationBoard, journeyPresentation } from "../src/foundation-journey/view";
 // @vitest-environment happy-dom
-import { createApp, nextTick, reactive, h } from "vue";
+import { createApp, nextTick, reactive, h, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import JourneyResult from "../src/foundation-journey/JourneyResult.vue";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "../src/foundation-journey/battle-cues";
@@ -9,6 +9,38 @@ import { foundationExchange } from "../src/foundation-journey/combat";
 import { challenges } from "../src/foundation-journey/content";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { moves } from "../src/expedition/content";
+import { dispatch } from "../src/core";
+import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
+import { battleSettlementKey } from "../src/scene2d/combat/battle-settlement";
+import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
+
+it("药泽引离撤出后在水渠原处确认结算", async () => {
+  const state = foundationCombatFixture("salamander", "spring", "vial");
+  state.foundationJourney.location = "estate";
+  const game = shallowRef(state);
+  const activeField = shallowRef<"story" | null>(null);
+  const host = document.createElement("div");
+  const app = createApp({render:() => h(FoundationPanel, {game:game.value, busy:!!activeField.value})});
+  app.provide(battleSettlementKey, {current:shallowRef(null), activeField, continueBattle:() => {activeField.value = null;}});
+  app.mount(host);
+  try {
+    const heading = () => host.querySelector(".narrative-heading h2")?.textContent;
+    const landscape = () => host.querySelector<HTMLElement>(".scene-landscape")?.style.backgroundImage;
+    const image = landscape();
+    expect(heading()).toBe("晴川药庄 · 药泽水渠");
+    expect(image).toBeTruthy();
+    activeField.value = "story";
+    game.value = dispatch(state, {type:"foundationJourney", action:{kind:"withdraw"}, id:"leave-estate-channel"});
+    expect(game.value.foundationJourney.duel).toBeNull();
+    await nextTick();
+    expect(heading()).toBe("晴川药庄 · 药泽水渠");
+    expect(landscape()).toBe(image);
+    activeField.value = null;
+    await nextTick();
+    expect(heading()).toBe("晴川药庄");
+  } finally { app.unmount(); }
+});
+
 it("keeps full receipts readable on demand and collapses a new outcome", async () => {
   const data = reactive({
     text: "筑基榜：第三 → 魁首。灵石 +30，清心丹 2 瓶已入袋。对手认下这一场。",

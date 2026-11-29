@@ -2,6 +2,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, shallowRef, type App } from 'vue';
 import ThunderClimax from '../src/nascent-soul/ThunderClimax.vue';
+import NascentPanel from '../src/nascent-soul/NascentPanel.vue';
+import { battleSettlementKey, type SettlementField } from '../src/scene2d/combat/battle-settlement';
 import type { State } from '../src/core';
 import { goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
 let app: App;
@@ -123,4 +125,59 @@ it('紫电首合依据出手前的虚雷，只显识海回声；下一合真雷�
     expect(!!document.querySelector('.sea-swell')).toBe(id === 1);
     expect(!!document.querySelector('.impact')).toBe(id === 1);
   }
+});
+
+it('切换到已结束的试雷存档不会重播旧末招', async () => {
+  const { default: ThunderWorld } = await import('../src/nascent-soul/ThunderWorld.vue');
+  const { balanceFixture } = await import('../tools/thunder-balance-audit');
+  const { startThunder } = await import('../src/nascent-soul/thunder');
+  const { dispatch } = await import('../src/core');
+  const active = balanceFixture('blade', 'sword', 'continuity');
+  startThunder(active, 'practice');
+  active.nascentSoul.thunder.battle!.enemy = 1;
+  const finished = dispatch(active, { type: 'nascentSoul', id: 'saved-practice-win', action: { kind: 'thunderMove', move: 'strike' } });
+  expect(finished.nascentSoul.thunder.last?.outcome).toBe('win');
+  const idle = structuredClone(active);
+  idle.nascentSoul.thunder.battle = null;
+  const state = shallowRef(idle);
+  app = createApp({ render: () => h(ThunderWorld, { game: state.value }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  state.value = finished;
+  await nextTick();
+  expect(document.querySelector('.thunder-world.playing')).toBeNull();
+});
+
+it.each(['withdraw', 'win', 'loss'] as const)('试雷 %s 保留试雷台直到确认战果', async (outcome) => {
+  vi.useFakeTimers();
+  const { balanceFixture } = await import('../tools/thunder-balance-audit');
+  const { startThunder } = await import('../src/nascent-soul/thunder');
+  const { dispatch } = await import('../src/core');
+  const initial = balanceFixture('blade', 'sword', 'continuity');
+  startThunder(initial, 'practice');
+  if (outcome === 'win') initial.nascentSoul.thunder.battle!.enemy = 1;
+  if (outcome === 'loss') initial.nascentSoul.thunder.battle!.hp = 1;
+  const state = shallowRef(initial);
+  const activeField = shallowRef<SettlementField | null>(null);
+  app = createApp({ render: () => h(NascentPanel, { game: state.value, busy: false }) });
+  app.provide(battleSettlementKey, { current: shallowRef(null), activeField, continueBattle: () => {} });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  expect(document.querySelector('.thunder-stage')).not.toBeNull();
+
+  activeField.value = 'story';
+  state.value = dispatch(initial, {
+    type: 'nascentSoul',
+    id: 'practice-settlement',
+    action: outcome === 'withdraw' ? { kind: 'withdraw' } : { kind: 'thunderMove', move: 'strike' },
+  });
+  expect(state.value.nascentSoul.thunder.battle).toBeNull();
+  if (outcome !== 'withdraw') expect(state.value.nascentSoul.thunder.last?.outcome).toBe(outcome);
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(1400);
+  expect(document.querySelector('.thunder-world.playing')).toBeNull();
+  expect(document.querySelector('.thunder-stage .scene-landscape[style*="tribulation-platform"]')).not.toBeNull();
+  expect(document.querySelector('.narrative-hotspot')).toBeNull();
+
+  activeField.value = null;
+  await nextTick();
+  expect(document.querySelector('.nascent-stage .narrative-heading h2')?.textContent).toContain('古渡静室');
 });

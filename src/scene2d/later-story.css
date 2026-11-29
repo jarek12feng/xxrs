@@ -42,8 +42,7 @@
   }
   > .narrative-overview,
   > .speech-bubble,
-  > .narrative-inspector,
-  > .narrative-hint {
+  > .narrative-inspector {
     position: relative;
     grid-column: 2;
     inset: auto;
@@ -80,21 +79,15 @@
     max-height: max(240px, 48dvh);
     overflow: auto;
   }
-  > .narrative-hint {
-    grid-row: 4;
-    align-self: end;
-    text-align: left;
-  }
 }
 @media (max-width: 700px) {
   .later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(300px, 45dvh, 460px) repeat(4, auto);
+    grid-template-rows: clamp(300px, 45dvh, 460px) repeat(3, auto);
     > .narrative-world { grid-area: 1 / 1 / 2 / 2; }
     > .narrative-overview { grid-area: 2 / 1; }
     > .speech-bubble { grid-area: 3 / 1; }
     > .narrative-inspector { grid-area: 4 / 1; max-height: none; }
-    > .narrative-hint { grid-area: 5 / 1; }
   }
 }
 

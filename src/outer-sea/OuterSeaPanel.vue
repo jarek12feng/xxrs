@@ -29,8 +29,11 @@ import { projectInteractions } from "../story-interactions";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { goldenCombat } from "../golden-scene/presentation";
+import { useGoldenBattlePresentation } from "../golden-scene/battle-presentation";
 
 import { goldenCap } from "../conclave/state";
+import { conclaveCalendar } from "../conclave/calendar";
+import { ferryTideStatus, ferryTournamentNotice } from "./ferry-calendar";
 import { realmStageLabel } from "../progression";
 import { computed, ref, watch } from "vue";
 import { seaObject } from "../scene2d/golden-objects";
@@ -48,7 +51,8 @@ import {
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel && props.game.lizhao.location === "away");
-const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finishing: [active: boolean] }>();
+const field = useGoldenBattlePresentation(() => props.game, "sea", active => emit("finishing", active));
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const o = computed(() => props.game.outerSea);
@@ -154,13 +158,14 @@ function selectObject(id: string) {
   selected.value = id === "ye" ? "friends" : id;
 }
 const unit = computed(() => combatUnit(props.game.realm));
-const stageKey = computed(() => `sea-${o.value.location}-${o.value.cleared}`);
+const scene = computed(() => field.game.value.outerSea);
+const stageKey = computed(() => `sea-${scene.value.location}-${scene.value.cleared}`);
 const image = computed(() =>
-  o.value.location === "ruins"
-    ? o.value.cleared
+  scene.value.location === "ruins"
+    ? scene.value.cleared
       ? "/art/outer-sea/inner.webp"
       : "/art/outer-sea/ruins.webp"
-    : o.value.location === "home"
+    : scene.value.location === "home"
       ? cloudLedgeImage
       : "/art/outer-sea/ferry.webp",
 );
@@ -180,6 +185,9 @@ const hotspots = computed(() => {
     {
       id: "letter",
       label: o.value.reminded ? "会谷来信" : "道友之约",
+      status: o.value.location === "ferry" && props.game.realm === 2
+        ? ferryTournamentNotice(props.game.month, conclaveCalendar(props.game))?.status
+        : undefined,
       x: 68,
       y: 48,
     },
@@ -237,8 +245,9 @@ function move(id: string) {
   const row = options.value.find(
     (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
   );
-  if (row && !props.busy && !row.quote.error) {
-    lastArt.value = row.action.kind === "move" ? row.action.art : undefined;
+  if (row?.action.kind === "move" && !props.busy && !row.quote.error) {
+    lastArt.value = row.action.art;
+    field.submit(row.action);
     emit("act", { type: "outerSea", action: row.action });
   }
 }
@@ -265,7 +274,7 @@ const sceneHotspots = computed(() => {
   }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
   const points = [...hotspots.value];
-  if (tideKnown(game)) points.push({ id: "tide-survey", label: "潮隙侧廊 · 周期退潮", x: 81, y: 76 });
+  if (tideKnown(game)) points.push({ id: "tide-survey", label: "潮隙侧廊 · 周期退潮", status: ferryTideStatus(game), x: 81, y: 76 });
   if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, x: 63, y: 69 });
   if (reunionKnown(game)) {
     const label = game.friendJourney.startedAt !== null
@@ -293,7 +302,7 @@ watch(sceneHotspots, (objects) => {
       <template v-if="selected==='exit'"><p>沿商盟航路返回外海古渡，单程两个月。</p><button :disabled="busy || !!seaQuote(game,{kind:'guildReturn'}).error" @click="send({kind:'guildReturn'})">循航路返回古渡</button><p>{{seaQuote(game,{kind:'guildReturn'}).error}}</p></template>
     </NarrativeStage>
   </template>
-  <ArtifactScene v-else-if="artifactOpen || (game.itemGrowth.golden.duel && game.lizhao.location==='away')" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false"/>
+  <ArtifactScene v-else-if="artifactOpen || (game.itemGrowth.golden.duel && game.lizhao.location==='away')" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false" @finishing="emit('finishing', $event)"/>
   <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='tide'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
   <template v-else>
   <FriendJourneyScene v-if="reunionOpen && game.friendJourney.startedAt!==null" :game="game" :busy="busy" @act="emit('act',$event)" @close="reunionOpen=false"/>
@@ -318,18 +327,19 @@ watch(sceneHotspots, (objects) => {
     :stage-key="stageKey"
     :image="image"
     :title="
-      o.location === 'home'
+      scene.location === 'home'
         ? '云外石台'
-        : o.location === 'ferry'
+        : scene.location === 'ferry'
           ? '外海古渡 · 澄渊宗潮堤'
-          : o.cleared
+          : scene.cleared
             ? '退潮遗迹 · 内府'
             : '退潮遗迹 · 外府'
     "
     :goal="selected === 'tide-survey' ? '' : seaGoal(game)"
-    :hotspots="sceneHotspots"
+    :hotspots="field.held.value ? [] : sceneHotspots"
     :active="selected"
-    :battle="!!o.duel"
+    :battle="!!o.duel || field.held.value"
+    :battle-inspector="!field.held.value"
     @select="
       $event === 'reunion' ? (reunionOpen=true) : $event === 'spirit' ? (spiritOpen=true) : $event === 'golden-story'
         ? (storyOpen = true)
@@ -344,8 +354,10 @@ watch(sceneHotspots, (objects) => {
       <GoldenWorld
         :art="lastArt"
         :busy="busy"
-        :game="game"
+        :game="field.game.value"
+        :terminal="field.snapshot.value"
         domain="sea"
+        @skip="field.skip"
         :focus="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
         @performed="selected = ''"
         @select="

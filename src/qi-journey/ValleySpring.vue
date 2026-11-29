@@ -2,14 +2,16 @@
 import { computed, watch } from 'vue';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { baitHerbs, springBeat, springHarvestRoute } from './valley-trial';
+import { springBaitBeats, type SpringBaitPhase } from './scene-performance';
 import SpringHerb from './SpringHerb.vue';
 import type { State } from '../world';
-const props = defineProps<{game: State; disabled?: boolean}>();
-const emit = defineEmits<{ harvest: [] }>();
+const props = withDefaults(defineProps<{game: State; disabled?: boolean; closingBait?: boolean}>(), {closingBait: undefined});
+const emit = defineEmits<{ harvest: []; skip: [] }>();
 const valley = computed(() => props.game.qiJourney.valleyTrial!);
-const playback = useActorPlayback<'cast' | 'eddy' | 'snap' | 'drift' | 'swim'>();
+const playback = useActorPlayback<SpringBaitPhase>();
 // A settled field action leaves no combat stance. Observing raises observed, and harvesting ends the duel.
 const scattered = computed(() => {
+  if (props.closingBait !== undefined) return !props.closingBait;
   const d = props.game.qiJourney.duel;
   return !!d && d.turn > 0 && d.effect === 'none' && valley.value.observed === 0 && !valley.value.lured;
 });
@@ -20,11 +22,10 @@ watch(() => props.game, (after, before) => {
   playback.stop();
   if (!last || !next || next.turn !== last.turn + 1 || next.effect !== 'none' ||
       before.herbs - after.herbs !== baitHerbs || !after.qiJourney.valleyTrial) return;
-  playback.play([
-    {value:'cast', durationMs:300},
-    {value:scattered.value ? 'eddy' : 'drift', durationMs:600},
-    {value:scattered.value ? 'snap' : 'swim', durationMs:720},
-  ]);
+  playback.play(springBaitBeats(!scattered.value));
+});
+watch(() => props.closingBait, drifts => {
+  if (drifts !== undefined) playback.play(springBaitBeats(drifts));
 });
 const phase = computed(() => playback.frame.value ?? (valley.value.lured ? 'downstream' : scattered.value ? 'bank' : 'watch'));
 const departed = computed(() => phase.value === 'swim' || phase.value === 'downstream');
@@ -37,9 +38,10 @@ const label = computed(() => departed.value || reachable.value ? '可沿缝取�
     <span v-if="!valley.lured" class="drifting-leaf" aria-hidden="true"></span>
     <div class="spring-roots"><SpringHerb :exposed="departed || reachable"/><span>{{label}}</span>
       <button v-if="departed || reachable" class="pick-herb" aria-label="采下泉眼中的药草" :disabled="disabled" @click="emit('harvest')"></button></div>
-    <div v-if="valley.lured || scattered" class="water-bait" role="img"
+    <div v-if="valley.lured || scattered || closingBait !== undefined" class="water-bait" role="img"
       :aria-label="scattered ? '碎草随回水卷向岸边' : '碎草随外湾水流漂向下游'">
       <i></i><i></i><i></i><span>{{ phase === 'bank' || phase === 'snap' ? '靴边的碎草' : '药引' }}</span></div>
+    <button v-if="closingBait !== undefined && playback.frame.value" class="bait-skip" @click="emit('skip')">跳过投药演出</button>
   </div>
 </template>
 <style scoped>
@@ -52,6 +54,7 @@ const label = computed(() => departed.value || reachable.value ? '可沿缝取�
 @media(prefers-reduced-motion:reduce){.drifting-leaf{animation:none!important}}
 .spring-roots { position:absolute; left:44%; bottom:max(47%,var(--spring-bank-bottom,324px)); width:clamp(100px,8vw,130px); transform:translateX(-50%); text-align:center; font-size:12px; color:#f3e7cb; }
 .pick-herb {position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:auto;cursor:pointer}
+.bait-skip {position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:4;pointer-events:auto;cursor:pointer;padding:7px 12px;color:#e8ddc1;border:1px solid #b39b69;background:#112821d9}
 .spring-roots:has(.pick-herb:is(:hover,:focus-visible)) span {background:#385d42;color:#fff5cf}
 .spring-roots span { display:inline-block; padding:3px 8px; background:#16342be6; }
 .water-bait { position:absolute; left:86.8%; bottom:calc(var(--spring-bank-bottom, 36%) + 3%); width:clamp(34px,3.2vw,52px); transition:left .8s ease-in-out, bottom .8s ease-in-out; }

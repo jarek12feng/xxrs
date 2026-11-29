@@ -2,6 +2,10 @@
 import { lizhaoDialogue, hanDialogue, pursuitAftermath } from "./dialogue";
 import { lizhaoSetbackFeedback } from './setback-feedback';
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
+import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
+import type { CombatSnapshot } from "../scene2d/combat/sequence";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
+import type { Move } from "../combat";
 import { opponentFlip } from "../scene2d/combat/facing";
 import { mortalWarning } from "../mortality";
 import {revisitView} from "../world-revisits/projection";
@@ -9,7 +13,7 @@ import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AssayPanel from "./AssayPanel.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
@@ -25,11 +29,51 @@ import {
   type LizhaoAction,
 } from "./rules";
 import { lizhaoMoves } from "./state";
+import { lizhaoRound, type LizhaoEncounter } from "./combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
-const emit = defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
 const l = computed(() => props.game.lizhao),
   selected = ref("");
+type Close = { snapshot: CombatSnapshot; kind: LizhaoEncounter; location: State["lizhao"]["location"] };
+const { holding } = useBattleSettlement("story");
+const retained = shallowRef<Close | null>(null);
+const terminal = useActorPlayback<Close>();
+const finishing = computed(() => !!terminal.frame.value);
+const shown = computed(() => terminal.frame.value ?? (holding.value ? retained.value : null));
+const held = computed(() => !!shown.value);
+watch(finishing, active => emit("finishing", active));
+watch(holding, active => { if (!active) retained.value = null; });
+onBeforeUnmount(() => emit("finishing", false));
+const visibleLocation = computed(() => shown.value?.location ?? l.value.location);
+const visibleOpponent = computed(() => shown.value?.kind ?? l.value.duel?.kind);
+let submitted: { state: State; move: Move } | undefined;
+function battleSnapshot(game: State): CombatSnapshot | null {
+  const duel = game.lizhao.duel;
+  return duel ? {
+    id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    enemyName: lizhaoFoe(duel.kind).name, effect: duel.effect,
+  } : null;
+}
+watch(() => props.game, (after, before) => {
+  const request = submitted;
+  submitted = undefined;
+  terminal.stop();
+  retained.value = null;
+  const previous = before.lizhao.duel;
+  if (!previous || after.lizhao.duel) return;
+  const snapshot = battleSnapshot(before)!;
+  const close = { snapshot, kind: previous.kind, location: before.lizhao.location };
+  retained.value = close;
+  if (request?.state !== before) return;
+  const { move } = request;
+  const round = lizhaoRound(before, move);
+  if (!round) return;
+  const { turn, hp, enemy } = round.battle;
+  const ending = { ...close, snapshot: { ...snapshot, turn, player: hp, enemy, effect: move } };
+  retained.value = ending;
+  terminal.play([{ value: ending, durationMs: 960 }]);
+});
 const rows = computed(() => lizhaoOptions(props.game));
 const setback = computed(() => lizhaoSetbackFeedback(props.game));
 const harborOutcome = computed(() => l.value.location === 'harbor' ? pursuitAftermath(l.value) : undefined);
@@ -42,7 +86,7 @@ const title = computed(
       inner: "离照内层 · 定性药池",
       chamber: "离照旧丹室",
       bay: "伏潮湾",
-    })[l.value.location],
+    })[visibleLocation.value],
 );
 const image = computed(
   () =>
@@ -53,7 +97,7 @@ const image = computed(
       inner: "/art/outer-sea/inner.webp",
       chamber: "/art/world-story/lizhao/chamber.webp",
       bay: "/art/review-fixes/fuchao-bay.webp",
-    })[l.value.location],
+    })[visibleLocation.value],
 );
 const points = computed(() => {
   const positions: Record<string, [number, number]> =
@@ -84,17 +128,12 @@ const points = computed(() => {
     y: positions[p.id]?.[1] ?? p.y,
   }));
 });
-const combat = useCombatPresentation(() => {
- const duel = l.value.duel;
- return duel && !artifactOpen.value && !props.game.itemGrowth.golden.duel ? {
-  id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-  enemyName: lizhaoFoe(duel.kind).name, effect: duel.effect,
- } : null;
-});
+const combat = useCombatPresentation(() => artifactOpen.value || props.game.itemGrowth.golden.duel
+  ? null : shown.value?.snapshot ?? battleSnapshot(props.game));
 const combatEffect = computed(() => ['strike','impact'].includes(combat.beat.value?.phase ?? '') ? combat.beat.value?.snapshot.effect : '');
-const awaitingDecision = computed(() => l.value.location === 'bay' && l.value.pursuit === 'defeated');
+const awaitingDecision = computed(() => !held.value && l.value.location === 'bay' && l.value.pursuit === 'defeated');
 const foeArt = computed(() =>
-  l.value.duel?.kind === "han" || l.value.location === "bay"
+  visibleOpponent.value === "han" || visibleLocation.value === "bay"
     ? "/art/review-fixes/han-lizhou.webp"
     : characterArt(
         "golem",
@@ -107,7 +146,7 @@ const foeArt = computed(() =>
 );
 const revisit = computed(()=>l.value.location==='harbor' ? revisitView(props.game,'lizhao') : null);
 const hotspots = computed(() =>
-  l.value.duel
+  visibleOpponent.value
     ? []
     : [...points.value.filter((p) => (p.id === 'friends' && l.value.location === 'harbor') || (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(revisit.value?[{id:'revisit',label:revisit.value.title,x:55,y:66}]:[])],
 );
@@ -126,8 +165,9 @@ watch(
   },
 );
 function send(action: LizhaoAction) {
-  if (!props.busy && !lizhaoQuote(props.game, action).error)
-    emit("act", { type: "lizhao", action });
+  if (props.busy || held.value || lizhaoQuote(props.game, action).error) return;
+  submitted = action.kind === "move" ? { state: props.game, move: action.move } : undefined;
+  emit("act", { type: "lizhao", action });
 }
 const combatOptions = computed(() =>
   lizhaoMoves.map((move) => {
@@ -157,18 +197,18 @@ const hero = computed(() =>
 );
 </script>
 <template>
-  <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false"/>
+  <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false" @finishing="emit('finishing', $event)"/>
   <NarrativeStage v-else
     class="lizhao-stage"
-    :class="{'pool-battle':l.duel?.kind === 'inner'}"
+    :class="{'pool-battle':visibleOpponent === 'inner'}"
     compact-inspector
     :image="image"
     :title="title"
-    :goal="lizhaoGoal(game)"
-    :stage-key="`lizhao-${l.location}`"
+    :goal="held ? '' : lizhaoGoal(game)"
+    :stage-key="`lizhao-${visibleLocation}`"
     :hotspots="hotspots"
     :active="selected"
-    :battle="!!l.duel"
+    :battle="!!visibleOpponent"
     :battle-inspector="false"
     @select="selected = $event"
     @close="selected = ''"
@@ -176,7 +216,7 @@ const hero = computed(() =>
     <template #world>
       <img class="lizhao-hero" decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
       <div
-        v-if="l.duel?.kind === 'outer'"
+        v-if="visibleOpponent === 'outer'"
         class="tide-array"
         :class="combatEffect"
         role="img"
@@ -185,17 +225,17 @@ const hero = computed(() =>
         <i></i><i></i><i></i><span>分潮阵眼</span>
       </div>
       <figure
-        v-else-if="l.duel || l.location === 'bay'"
+        v-else-if="visibleOpponent || visibleLocation === 'bay'"
         class="lizhao-enemy"
         :class="[combatEffect, { surrendered: awaitingDecision }]"
       >
         <img
           :src="foeArt"
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
-          :alt="l.duel ? lizhaoFoe(l.duel.kind).name : awaitingDecision ? '韩砺舟已收刀，在礁边等你发落' : '韩砺舟持刀守在礁前'"
+          :alt="visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? '韩砺舟已收刀，在礁边等你发落' : '韩砺舟持刀守在礁前'"
         />
         <figcaption>
-          {{ l.duel ? lizhaoFoe(l.duel.kind).name : awaitingDecision ? "韩砺舟 · 已收刀" : "韩砺舟" }}
+          {{ visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? "韩砺舟 · 已收刀" : "韩砺舟" }}
         </figcaption>
       </figure>
       <div
@@ -205,14 +245,14 @@ const hero = computed(() =>
         :class="combatEffect"
         aria-hidden="true"
       ></div>
-      <figure v-if="harborOutcome" class="harbor-outcome">
+      <figure v-if="!held && harborOutcome" class="harbor-outcome">
         <img :src="harborOutcome.prop" alt="" />
         <figcaption>{{ harborOutcome.marker }}</figcaption>
       </figure>
-      <span v-if="l.outerCleared && l.location === 'outer'" class="settled-cue"
+      <span v-if="!held && l.outerCleared && l.location === 'outer'" class="settled-cue"
         >分潮石道已开</span
       >
-      <span v-if="l.cleared && l.location === 'inner'" class="settled-cue"
+      <span v-if="!held && l.cleared && l.location === 'inner'" class="settled-cue"
         >药株已封瓶 · 旧丹室可通行</span
       >
       <span
@@ -266,7 +306,7 @@ const hero = computed(() =>
       </p></template
     >
     <p v-if="l.duel">{{ l.last }}</p>
-    <template v-else
+    <template v-else-if="!held"
       >
       <aside v-if="setback && l.location==='harbor' && (selected==='friends'||selected==='supplies')" aria-label="离照返港恢复" class="setback-note"><strong>{{setback.title}}</strong><p>{{setback.detail}}</p></aside>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>

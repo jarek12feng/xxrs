@@ -4,12 +4,16 @@ import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
+import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
+import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
+import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
-import { expeditionArts, exchangePreview } from './combat';
+import { expeditionArts, expeditionRound, exchangePreview } from './combat';
 import { heroArt } from '../presentation/art';
+import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { realmPressure, opponentRealmName } from "../realm-pressure";
 import SceneResponse from "../SceneResponse.vue";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import { encounters, moves, type Move } from "./content";
 import { expeditionError, type ExpeditionAction } from "./rules";
@@ -22,7 +26,8 @@ import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import { expeditionIntermission } from "./progression";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; cultivate: [] }>();
+const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
+const { result, continueBattle } = useBattleSettlement('expedition');
 const preparing = ref(false);
 const style = computed(() => combatStyle(props.game));
 const advice = computed(() => preparationAdvice(props.game));
@@ -54,12 +59,48 @@ const actions = computed<
             ]
           : [{ action: "enter", label: "备齐补给，开始交锋" }],
 );
-const requestedArt=ref<CombatArt>(), lastArt=ref<CombatArt>();
-watch(()=>q.value.duel?.turn,()=>{lastArt.value=requestedArt.value;requestedArt.value=undefined;});
-const snapshot=computed(()=>q.value.duel?{id:`escort-${q.value.attempts}`,turn:q.value.duel.turn,player:q.value.duel.hp,enemy:q.value.duel.enemy,enemyName:encounter.value.foe,enemyImage:q.value.cleared===2?'/art/characters/golem.webp':'/art/characters/raider.webp',tell:encounter.value.pattern[q.value.duel.turn % encounter.value.pattern.length],effect:q.value.effect}:null);
+let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
+const lastArt = ref<CombatArt>();
+type FinalFrame = { snapshot: CombatSnapshot; before: State };
+const terminal = useActorPlayback<FinalFrame>();
+const aftermath = shallowRef<FinalFrame>();
+const finishing = computed(() => !!terminal.frame.value);
+watch(finishing, active => emit('finishing', active));
+onBeforeUnmount(() => emit('finishing', false));
+function battleSnapshot(s: State): CombatSnapshot | null {
+  const { duel, attempts, cleared, effect } = s.expedition;
+  if (!duel) return null;
+  const foe = encounters[cleared]!;
+  return { id: `escort-${attempts}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/characters/golem.webp' : '/art/characters/raider.webp',
+    tell: foe.pattern[duel.turn % foe.pattern.length], effect };
+}
+const finalFrame = computed(() => terminal.frame.value ?? (result.value ? aftermath.value : undefined));
+const snapshot = computed(() => finalFrame.value?.snapshot ?? battleSnapshot(props.game));
+const fieldQuest = computed(() => finalFrame.value?.before.expedition ?? q.value);
+const fieldEncounter = computed(() => encounters[fieldQuest.value.cleared]!);
+watch(() => props.game, (after, before) => {
+  const request = submitted?.game === before ? submitted : undefined;
+  submitted = undefined;
+  terminal.stop();
+  aftermath.value = undefined;
+  lastArt.value = request?.art;
+  if (after.expedition.duel) return;
+  const previous = battleSnapshot(before);
+  if (!previous) return;
+  aftermath.value = { snapshot: previous, before };
+  if (!request) return;
+  const round = expeditionRound(before, request.move, request.art);
+  if (!round || round.outcome === 'ongoing') return;
+  const snapshot = { ...previous, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
+    effect: request.art || before.expedition.cleared === 2 || round.exchange.correct ? request.move : 'hurt' };
+  aftermath.value = { snapshot, before };
+  terminal.play([{ value: aftermath.value, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) }]);
+});
 const arrival = ref<"win" | "loss" | "withdraw">();
 let withdrawing = false;
 function withdraw() {
+  submitted = undefined;
   withdrawing = true;
   emit("act", { type: "expedition", action: "withdraw" });
 }
@@ -87,31 +128,40 @@ const combatOptions = computed(() => {
     atTail.value && option.id === "swordRush" && props.game.journey.equipped === "sword"
       ? { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" } : option)];
 });
-function combatMove(id:string){if(props.busy)return;withdrawing=false;const a=selectedArt(expeditionArts(props.game),id);if(!a && !(id in moves))return;requestedArt.value=a?.id;emit('act',{type:'expedition',action:a?.move??id as Move,...(a?{art:a.id}:{})});}
+function combatMove(id: string) {
+  if (props.busy) return;
+  const art = selectedArt(expeditionArts(props.game), id);
+  if (!art && !(id in moves)) return;
+  withdrawing = false;
+  const move = art?.move ?? id as Move;
+  submitted = { game: props.game, move, art: art?.id };
+  emit('act', { type: 'expedition', action: move, ...(art ? { art: art.id } : {}) });
+}
 </script>
 <template>
-  <Teleport to="body" :disabled="!q.duel">
+  <Teleport to="body" :disabled="!snapshot">
   <section
     class="expedition-panel"
-    :class="{ 'active-battle': q.duel, 'cart-battle': q.duel && q.cleared === 0 && q.cargo }"
+    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo }"
     aria-label="青嶂关冒险委托"
   >
-    <template v-if="q.duel">
+    <template v-if="snapshot">
       <header class="battle-heading">
         <h3>
-          {{ encounter.name }} · {{ opponentRealmName(encounter) }}
+          {{ fieldEncounter.name }} · {{ opponentRealmName(fieldEncounter) }}
         </h3>
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="q.cargo"><CombatField :realm="game.realm" :snapshot="snapshot" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
-        <div v-if="q.cleared === 0 && q.cargo" class="cart-prop" aria-hidden="true">
+        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :realm="game.realm" :snapshot="snapshot" :art="lastArt" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
-        </div><p v-if="!q.duel.turn" class="escort-report">{{ encounter.story }}</p>
-        <CombatBar :battle="q.duel ?? undefined" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :last-exchange="q.duel.turn ? q.last : undefined" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
+        </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
+        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : encounter.tells[q.duel.turn % encounter.tells.length]!" :last-exchange="q.duel.turn ? q.last : undefined" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
+        <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
       </div>
     </template>
     <template v-else>
