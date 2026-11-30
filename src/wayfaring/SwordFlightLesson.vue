@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import type { Intent, State } from '../core';
+import { actorAppearance, heroArt } from '../presentation/art';
+import NarrativeStage from '../scene2d/NarrativeStage.vue';
+import TravelJourneyScene from './TravelJourneyScene.vue';
+import { studyError } from './rules';
+import type { TravelScenery } from './travel-scenery';
+
+const props = withDefaults(defineProps<{ game: State; busy: boolean; returnLabel?: string }>(), { returnLabel: '回到行前居' });
+const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
+const phase = ref<'watch' | 'tilted' | 'steady' | 'flight'>('watch');
+const root = ref<HTMLElement>();
+const error = computed(() => studyError(props.game));
+const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), 'idle', -1));
+const slope = '/art/foundation-journey/journey-fork.webp';
+const scenery: TravelScenery = {
+  departure: slope,
+  destination: slope,
+  panorama: '/art/wayfaring/river-panorama.webp',
+  terrain: 'mountain',
+  mode: 'flight',
+  duration: 6300,
+  cruise: '剑身穿过第一阵山风',
+  verse: '近处松梢从脚下退开，谷底的旧路一下子变小了。',
+  arrivalNote: '御剑初试 · 起落已稳。今后出行可选御剑，亲自驾剑抵达一程即可熟习。',
+  landing: { x: 70, y: 86 },
+};
+const mentor = computed(() => [{
+  id: 'mentor', label: '季衡', speaker: '季衡', kind: 'person' as const,
+  actor: '/art/initiation/jiheng-standing.webp', x: 24, y: 53, foot: { x: 24, y: 86 },
+  speech: phase.value === 'steady' ? '剑平了。上去，踏过山风，到那边收剑。' :
+      '松梢还在响。先看绳梢，等它垂下来，再把剑托平。',
+}]);
+
+watch(() => props.game.wayfaring.swordFlight, (flight, previous) => {
+  if (phase.value === 'steady' && previous === 'none' && flight === 'practiced') phase.value = 'flight';
+});
+async function balance(steady: boolean) {
+  phase.value = steady ? 'steady' : 'tilted';
+  await nextTick();
+  if (steady) root.value?.querySelector<HTMLButtonElement>('.practice-flight')?.focus({ preventScroll: true });
+}
+async function land() {
+  await nextTick();
+  root.value?.querySelector<HTMLButtonElement>('.travel-playback-actions button')?.focus({ preventScroll: true });
+}
+function fly() {
+  if (props.busy || error.value || phase.value !== 'steady') return;
+  emit('act', { type: 'wayfaring', action: { kind: 'study' } });
+}
+function leave() {
+  if (!props.busy) emit('close');
+}
+</script>
+
+<template>
+  <section ref="root" class="sword-flight-lesson" aria-label="季衡教御剑" :data-lesson-phase="phase">
+    <TravelJourneyScene v-if="phase === 'flight'" :game="game" :scenery="scenery" sword-practice
+      from-name="试剑坡" to-name="对崖石台" close-label="跳过演出 · 收剑落地" @finished="land">
+      <template #arrival-actions>
+        <slot name="next" />
+        <button :disabled="busy" @click="leave">{{ returnLabel }}</button>
+      </template>
+    </TravelJourneyScene>
+    <NarrativeStage v-else compact-inspector :image="slope" title="听松行前居 · 试剑坡"
+      stage-key="sword-flight-lesson" :hotspots="mentor" active="mentor" @close="leave">
+      <template #heading-actions>
+        <button :disabled="busy" @click="leave">返回</button>
+      </template>
+      <template #world>
+        <img class="student" :src="hero.src" :style="{ transform: `scaleX(${hero.flipX ? -1 : 1})` }" :alt="game.name" />
+        <span class="wind-ribbon" aria-hidden="true"></span>
+        <img class="practice-sword" src="/art/items/sword.webp" alt="练习剑" />
+      </template>
+      <template v-if="phase === 'steady'">
+        <p>红绳垂下来，剑身离开石面，悬在你脚边。</p>
+        <button class="practice-flight" :disabled="busy || !!error" @click="fly">踏剑试飞 · 一月</button>
+        <p>{{ error || '借用练习剑，不费灵石或灵草。遇到待处理的事会暂停研习。' }}</p>
+      </template>
+      <template v-else>
+        <p role="status">{{ phase === 'tilted' ? '横风掀起剑尖，剑脊磕回了石面。红绳仍绷在风里。' : '季衡搁下一柄练习剑。崖边的红绳被横风扯得笔直。' }}</p>
+        <button v-if="phase === 'watch'" :disabled="busy" @click="balance(false)">趁风托剑</button>
+        <button :disabled="busy" @click="balance(true)">等绳落下，缓缓托剑</button>
+      </template>
+    </NarrativeStage>
+  </section>
+</template>
+
+<style scoped>
+.sword-flight-lesson { position: relative; }
+.student, .practice-sword, .wind-ribbon { position: absolute; pointer-events: none; }
+.student { left: 37%; bottom: 13%; width: 15%; height: 36%; object-fit: contain; object-position: center bottom; }
+.practice-sword { left: 47%; bottom: 11%; width: clamp(48px, 8vw, 128px); transform: rotate(42deg); transition: bottom 650ms ease, transform 500ms ease; }
+[data-lesson-phase='steady'] .practice-sword { bottom: 21%; transform: rotate(42deg) translateX(8%); filter: drop-shadow(0 0 9px #b5ebdf); }
+[data-lesson-phase='tilted'] .practice-sword { transform: rotate(15deg); }
+.wind-ribbon { left: 52%; bottom: 44%; width: 42px; height: 7px; background: #a64c3c; transform-origin: left center; transform: rotate(-11deg); transition: transform 600ms ease; box-shadow: 0 1px 3px #0b181da0; }
+[data-lesson-phase='steady'] .wind-ribbon { transform: rotate(79deg); }
+@media (prefers-reduced-motion: reduce) { .practice-sword, .wind-ribbon { transition: none; } }
+</style>

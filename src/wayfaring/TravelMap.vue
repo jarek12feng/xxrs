@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { innRoad } from "../foundation-journey/inn-roads";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
+import SwordFlightLesson from "./SwordFlightLesson.vue";
 import { travelScenery } from "./travel-scenery";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import {auctionVenueAt} from "../auction/map";
@@ -42,7 +43,8 @@ const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game.socia
 const quote = computed(() =>
   travelQuote(props.game, selected.value, mode.value),
 );
-const departure = ref<ReturnType<typeof travelQuote> | null>(null);
+const departure = ref<(ReturnType<typeof travelQuote> & { firstFlight: boolean }) | null>(null);
+const studying = ref(false);
 const arrived = ref(false),
   playing = ref(false),
   paused = ref(false);
@@ -50,16 +52,22 @@ const traveler = ref<InstanceType<typeof PathTraveler> | null>(null);
 const shown = computed(() =>
   arrived.value && departure.value ? departure.value : quote.value,
 );
-const scenery = computed(() => travelScenery({
-  domain: "inland",
-  ...shown.value,
-  fromName: sites[shown.value.from].name,
-  toName: sites[shown.value.to].name,
-  context: {
-    ferryOutcome: props.game.foundationJourney.ferryOutcome,
-    ferryMeeting: props.game.foundationJourney.heroine.meeting,
-  },
-}));
+const scenery = computed(() => {
+  const scene = travelScenery({
+    domain: "inland",
+    ...shown.value,
+    fromName: sites[shown.value.from].name,
+    toName: sites[shown.value.to].name,
+    context: {
+      ferryOutcome: props.game.foundationJourney.ferryOutcome,
+      ferryMeeting: props.game.foundationJourney.heroine.meeting,
+    },
+  });
+  if (arrived.value && departure.value?.firstFlight && props.game.wayfaring.swordFlight === 'learned') {
+    scene.arrivalNote = [scene.arrivalNote, '第一次驾剑远行完成 · 御剑术已掌握。'].filter(Boolean).join(' ');
+  }
+  return scene;
+});
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
   quote.value.path.map((id) => sites[id].name).join(" → "),
@@ -83,7 +91,7 @@ const deadline = computed(() => {
 });
 function depart() {
   if (props.busy || quote.value.error) return;
-  departure.value = { ...quote.value };
+  departure.value = { ...quote.value, firstFlight: mode.value === 'flight' && props.game.wayfaring.swordFlight === 'practiced' };
   if (selected.value === "pact" || selected.value === "stele") {
     emit("act", {type:"wayfaring",action:{kind:"visit",site:selected.value === "pact" ? "zhaoxuan" : "brokenStele",mode:mode.value}});
     return;
@@ -116,16 +124,31 @@ function pause() {
   paused.value = !paused.value;
   traveler.value?.pause();
 }
+async function closeLesson() {
+  studying.value = false;
+  if (props.game.wayfaring.swordFlight !== 'none') mode.value = preferredTravelMode(props.game);
+  await nextTick();
+  root.value?.focus({ preventScroll: true });
+}
 </script>
 <template>
+  <SwordFlightLesson v-if="studying" class="map-flight-lesson" :game="game" :busy="busy" return-label="看路图 · 选一程御剑"
+    @act="emit('act', $event)" @close="closeLesson" />
   <section
+    v-else
     ref="root"
     class="travel-map"
     tabindex="-1"
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && (scenery.mode !== 'walk' || scenery.scenicWalk)" :game="game" :scenery="scenery" :start-progress="progress" :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name" @close="emit('close')" />
+    <TravelJourneyScene v-if="arrived && (scenery.mode !== 'walk' || scenery.scenicWalk)" :game="game" :scenery="scenery" :start-progress="progress"
+      :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name"
+      :close-label="departure?.firstFlight ? '跳过演出 · 查看御剑结果' : undefined" @close="emit('close')">
+      <template v-if="departure?.firstFlight" #arrival-actions>
+        <button @click="emit('close')">步入{{ sites[shown.to].name }}</button>
+      </template>
+    </TravelJourneyScene>
     <template v-else>
     <header>
       <div>
@@ -236,32 +259,19 @@ function pause() {
           >
             放弃此行 · 已用年月不退，不另扣撤回时间
           </button>
-          <details
+          <div
             v-if="
-              game.foundationJourney.location === 'home' && !game.wayfaring.trip
+              game.realm >= 1 && travelLocation(game) === 'home' && !game.wayfaring.trip && game.wayfaring.swordFlight === 'none'
             "
             class="flight-study"
           >
-            <summary>行前居 · 御剑札记</summary>
-            <p>
-              {{
-                game.wayfaring.swordFlight === "none"
-                  ? "筑基后研习一月，练稳起落；再完成一次御剑远行，掌握御剑术。不占主修，不限剑道。"
-                  : game.wayfaring.swordFlight === "practiced"
-                    ? "起落已稳，可选御剑试行。"
-                    : "御剑术已掌握。"
-              }}
-            </p>
             <button
-              v-if="game.wayfaring.swordFlight === 'none'"
               :disabled="busy || !!studyError(game)"
-              @click="
-                emit('act', { type: 'wayfaring', action: { kind: 'study' } })
-              "
+              @click="studying = true"
             >
-              研习御剑 · 一月
-            </button><small v-if="game.wayfaring.swordFlight === 'none'">{{ studyError(game) || "不耗灵石与灵草；研习后可御剑试行。" }}</small>
-          </details>
+              去行前居试剑坡 · 跟季衡学御剑
+            </button><small v-if="studyError(game)">{{ studyError(game) }}</small>
+          </div>
           <p class="quiet">
             外海古渡在更远的海上，须先越过穿云壁，循航路前往。
           </p>

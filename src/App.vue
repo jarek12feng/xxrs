@@ -24,10 +24,11 @@ import { rejectedActionReason } from "./action-diagnostics";
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
 import { storyRoute, storyArrived } from "./wayfaring/story-routes";
+import { studyError } from "./wayfaring/rules";
 import { additionalStoryRoute } from "./wayfaring/additional-story";
 import { familyQuestPlace } from "./expedition/progression";
 import StoryScenes from "./scene2d/StoryScenes.vue";
-import { advanceStoryPreference } from './scene2d/story-preference';
+import { advanceStoryPreference, writeStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
 import EventScene from "./scene2d/EventScene.vue";
 import {goldenCap} from "./conclave/state";
@@ -290,6 +291,8 @@ let hasShownRetreat = false;
 let actionOrigin: HTMLElement | null = null;
 async function closeReceipt() {
   combatFeedback.value = null;
+  const practiceHandoff = receiptExpanded.value && view.value === 'story' && receipt.value?.practiceHandoff;
+  const flightHandoff = showFlightHandoff.value;
   const returnPanel = receipt.value?.returnTo;
   const returnToStory = receipt.value?.returnToStory;
   const returnToPerson = !!returnPanel || receipt.value?.ritual === "duel";
@@ -297,6 +300,7 @@ async function closeReceipt() {
   receiptWaitingFor.value = null;
   receipt.value = null;
   clearTimeout(receiptTimer);
+  if (flightHandoff) await resumeFoundationJourney();
   if (
     returnPanel &&
     !(returnPanel === "world" && view.value === "story") &&
@@ -315,6 +319,10 @@ async function closeReceipt() {
   await nextTick();
   if (modal.value)
     document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
+  else if (practiceHandoff)
+    document.querySelector<HTMLButtonElement>('.first-practice-yard .practice-borrow, .first-practice-yard .practice-moves button')?.focus({ preventScroll: true });
+  else if (flightHandoff)
+    document.querySelector<HTMLButtonElement>('[data-hotspot="flight-lesson"]')?.focus({ preventScroll: true });
   else if (actionOrigin?.isConnected) actionOrigin.focus();
   else if (returnToPerson) {
     const heading =
@@ -347,6 +355,7 @@ const atlasMode = ref<"story" | "explore">("story");
 const selectedPlace = ref<"valley" | "peak" | "sea">("valley");
 const view = ref<"story" | "cultivation">("story");
 const cultivationPane = ref<"" | "practice" | "chores" | "prepare" | "notes">("");
+const openingRetreatDetails = ref(false);
 // Keep the selected contents visible until the panel finishes folding.
 const displayedPane = computed<Exclude<typeof cultivationPane.value, "">>((previous) => cultivationPane.value || previous || "practice");
 const storyEntry = ref("");
@@ -376,6 +385,7 @@ function openCultivationPane(pane: "practice" | "chores" | "prepare" | "notes") 
   if (pane === "practice" && (ui.running || ui.busy)) return;
   cultivationReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   if (cultivationPane.value === pane) { closeCultivationPane(); return; }
+  openingRetreatDetails.value = false;
   cultivationPane.value = pane;
   if (pane === "practice") activity.value = "cultivate";
 }
@@ -467,11 +477,10 @@ async function followOpening() {
       storyEntry.value = "road";
       view.value = "story";
       showRoad.value = true;
-      if (game.value?.adventure.road.stage === "home")
-        await worldAct({
-          type: "road",
-          action: game.value.adventure.road.thanked ? "market" : "thanks",
-        });
+      if (game.value?.adventure.road.stage === "home") {
+        if (game.value.adventure.road.thanked) globalTravel.open({ type: "road", action: "market" });
+        else await worldAct({ type: "road", action: "thanks" });
+      }
       break;
     case "cultivate":
       view.value = "cultivation";
@@ -604,6 +613,8 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
+const showFlightHandoff = computed(() => receiptExpanded.value && receipt.value?.milestone?.kind === 'foundation' &&
+  !!game.value && hasCultivationKit(game.value) && !studyError(game.value));
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const navigationDock = ref<HTMLElement>();
@@ -755,6 +766,15 @@ const activities: { id: Activity; name: string; hint: string }[] = [
   { id: "rest", name: "养伤", hint: "每月伤势 −1" },
 ];
 const regularRetreat = computed(() => game.value ? retreatPlan(game.value) : null);
+const openingRetreat = computed(() => {
+  const state = game.value;
+  if (!state || displayedPane.value !== 'practice' || state.realm || !state.journey.learning.book ||
+      state.story.stage !== 'unmet' || state.pending || state.social.scene) return null;
+  const plan = regularRetreat.value;
+  if (!plan?.stopsForStory || !plan.batchMonths) return null;
+  return { months: plan.batchMonths, gain: plan.batchGain, visitMonth: state.month + plan.batchMonths };
+});
+const showOpeningRetreat = computed(() => !!openingRetreat.value && !openingRetreatDetails.value);
 async function act(intent: Intent) {
   if (!game.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   // The saved arena settlement offers its return journey after the fighters leave stance.
@@ -825,7 +845,9 @@ async function executeAct(intent: Intent) {
       automaticRetreat.value = { ...automaticRetreat.value, months: n.month - automaticRetreat.value.startMonth };
       if (automaticRetreat.value.months >= automaticRetreat.value.requestedMonths) ui.running = false;
     } else automaticRetreat.value = null;
-    advanceStoryPreference(old, n, localStorage);
+    if (old.realm === 0 && n.realm === 1 && hasCultivationKit(n) && !studyError(n))
+      writeStoryPreference(n, 'foundation', localStorage);
+    else advanceStoryPreference(old, n, localStorage);
     if(n.qiJourney.cultivation.work){ui.running=false;dialog.value="";view.value="story";}
     combatFeedback.value = projectCombatFeedback(old, n, intent);
     if (!automatic) pauseReason.value = null;
@@ -963,11 +985,20 @@ function resumeStory() {
   ui.history = false;
   showRoad.value = false;
 }
+function openTravelFromShortcut(intent: Intent) {
+  if (!globalTravel.open(intent)) return false;
+  resumeStory();
+  return true;
+}
 async function travelFromMap(intent: Intent) {
   if (!game.value || ui.busy || receiptExpanded.value) return;
   ui.running = false;
-  if (globalTravel.open(intent)) { resumeStory(); return; }
+  if (openTravelFromShortcut(intent)) return;
   if (await act(intent)) resumeStory();
+}
+async function cultivationOutlookAct(intent: Intent) {
+  if (ui.running || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
+  if (!openTravelFromShortcut(intent)) await act(intent);
 }
 async function worldAct(intent: Intent) {
   ui.running = false;
@@ -1507,6 +1538,7 @@ onUnmounted(() => {
               v-show="cultivationPane"
               :inert="!cultivationPane"
               class="cultivation-panel scene-controls"
+              :class="{ 'opening-retreat-card': showOpeningRetreat }"
               :disabled="
                 !!game.social.arena.duel || !!game.foundationJourney.duel
               "
@@ -1514,6 +1546,20 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'道途见闻'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div class="cultivation-panel-body">
+              <div v-if="openingRetreat" class="opening-retreat">
+                <template v-if="showOpeningRetreat">
+                  <p>先在蒲团上积攒灵息。第 {{ openingRetreat.visitMonth }} 月，陆迟会在渡口等你。</p>
+                  <button class="primary" :disabled="ui.busy || ui.running || !!actionError(game, 'cultivate')"
+                    @click="act({ type: 'advance', activity: 'cultivate', months: openingRetreat.months })">
+                    开始闭关 {{ formatLifeMonths(openingRetreat.months) }} · 预计修为 +{{ openingRetreat.gain }}
+                  </button>
+                  <p v-if="actionError(game, 'cultivate')" role="status">{{ actionError(game, 'cultivate') }}</p>
+                </template>
+                <button class="secondary" :aria-expanded="openingRetreatDetails" aria-controls="cultivation-pane-details"
+                  @click="openingRetreatDetails = !openingRetreatDetails">
+                  {{ openingRetreatDetails ? '收起完整修行安排' : '查看完整修行安排' }}
+                </button>
+              </div>
               <div v-show="displayedPane === 'notes'" class="cultivation-notes">
         <LearningChoices  :game="game" :busy="ui.busy" @act="worldAct" />
         <FirstPractice :game="game" :busy="ui.busy" @forge="inspectPracticeSword" />
@@ -1551,7 +1597,7 @@ onUnmounted(() => {
         </aside>
 
               </div>
-              <div v-show="displayedPane !== 'notes'">
+              <div v-show="displayedPane !== 'notes' && !showOpeningRetreat" id="cultivation-pane-details">
               <div class="progress-label">
                 <h2>
                   {{ game.realm === 3 ? "元婴修行" : game.realm === 2 ? realmStageLabel(game) + " · 外海道途" : game.realm ? "筑基已成 · 构筑与历练" : "炼气 → 筑基" }}
@@ -1603,7 +1649,7 @@ onUnmounted(() => {
                 automatic
                 :busy="ui.busy || ui.running"
                 @plan="plannedRetreatMonths = $event"
-                @act="act"
+                @act="cultivationOutlookAct"
               />
               <InjuryImpact v-show="displayedPane === 'chores'" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <div v-show="displayedPane === 'chores'" class="activity-grid">
@@ -1691,7 +1737,7 @@ onUnmounted(() => {
             ><button @click="openPanel('queue')">修行安排</button>
           </nav>
               </div>
-              <div v-show="displayedPane === 'practice' || displayedPane === 'chores'" class="cultivation-panel-footer" role="group" aria-label="行动时长">
+              <div v-show="!showOpeningRetreat && (displayedPane === 'practice' || displayedPane === 'chores')" class="cultivation-panel-footer" role="group" aria-label="行动时长">
                 <span>当前行动 · {{ activities.find(option => option.id === activity)?.name }}</span>
                 <div class="cultivation-actions">
                   <button
@@ -1802,6 +1848,8 @@ onUnmounted(() => {
     <ActionFeedback
       :key="receiptSerial"
       :receipt="receipt"
+      :continue-to-practice="view === 'story' && receipt.practiceHandoff"
+      :continue-label="showFlightHandoff ? '出关 · 去行前居学御剑' : undefined"
       @sound="sound.cue($event)" @stop-sound="stopSceneSound"
       expanded
       @equip="closeReceipt().then(() => openPanel('skills'))"

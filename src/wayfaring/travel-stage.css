@@ -45,3 +45,5 @@
  :is(.story-travel,.travel-map) .route-canvas {flex:1 0 40vh;min-height:40vh;}
  :is(.story-travel,.travel-map) aside {width:100%;max-height:35vh;flex-shrink:0;}
 }
+.map-flight-lesson.sword-flight-lesson { position: fixed; inset: 0; z-index: 25; }
+.map-flight-lesson .narrative-stage { height: 100dvh; min-height: 0; }

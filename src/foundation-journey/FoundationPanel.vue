@@ -46,7 +46,8 @@ const spiritOpen = ref(false);
 import InnRoadSigns from "./InnRoadSigns.vue";
 import { innRoad } from "./inn-roads";
 import TravelMap from "../wayfaring/TravelMap.vue";
-import { preferredTravelMode, travelQuote } from "../wayfaring/rules";
+import SwordFlightLesson from "../wayfaring/SwordFlightLesson.vue";
+import { preferredTravelMode, travelQuote, travelLocation, studyError } from "../wayfaring/rules";
 import { foundationApproachPoint } from "./scene-approach";
 import FoundationWorld from "./FoundationWorld.vue";
 import SecretPactPanel from "../secret-pact/SecretPactPanel.vue";
@@ -246,6 +247,12 @@ watch(()=>props.game,(after,before)=>{
  }
 });
 const quietOpen = ref(false);
+const flightLessonOpen = ref(false);
+const showFlightLesson = computed(() => props.mode === 'journey' && props.game.status === 'alive' && props.game.realm >= 1 &&
+  travelLocation(props.game) === 'home' && !props.game.wayfaring.trip && props.game.wayfaring.swordFlight === 'none');
+const firstFlightToFerry = computed(() => flightLessonOpen.value && !travelQuote(props.game, 'ferry', 'flight').error);
+const flightLessonHint = computed(() => showFlightLesson.value && !studyError(props.game) &&
+  !props.game.adventure.road.surveyed ? '山风仍紧，季衡在试剑坡等你。青嶂关的归路还得亲自去看。' : '');
 const quietAvailable = computed(() => props.mode === "journey" && !!quietVisit(props.game));
 const quietEntry = ref<HTMLButtonElement>();
 watch(quietAvailable, available => { if (!available) quietOpen.value = false; });
@@ -261,6 +268,7 @@ function selectObject(id: string) {
   const arrived=()=>{
     if(props.busy || q.value.duel)return;
     if(id === "inn-cross")changeInnPlace();
+    else if (id === 'flight-lesson') flightLessonOpen.value = true;
     else active.value=id;
   };
   const target = hotspots.value.find(spot => spot.id === id);
@@ -302,6 +310,7 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
   boatmanSpeaking.value = asked && boatmanSelected.value;
 });
 const hotspots = computed(() => [
+  ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 65, y: 64 }] : []),
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
@@ -412,6 +421,13 @@ function act(action: JourneyAction) {
   field.submitted(action);
   emit("act", { type: "foundationJourney", action });
 }
+function cultivationOutlookAct(intent: Intent) {
+  if (intent.type === "foundationJourney" && intent.action.kind === "travel") {
+    act(intent.action);
+    return;
+  }
+  emit("act", intent);
+}
 </script>
 <template>
   <section
@@ -426,6 +442,12 @@ function act(action: JourneyAction) {
     "
   >
     <ZhouSparring class="side-duel" v-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
+    <SwordFlightLesson v-else-if="flightLessonOpen" :game="game" :busy="busy" @act="emit('act', $event)" @close="flightLessonOpen = false">
+      <template #next>
+        <button v-if="firstFlightToFerry" :disabled="busy" @click="flightLessonOpen = false; openTravel('ferry')">查看无名渡航路 · 试行御剑</button>
+        <button v-else-if="!game.adventure.road.surveyed" :disabled="busy" @click="flightLessonOpen = false; emit('road')">继续勘青嶂归路</button>
+      </template>
+    </SwordFlightLesson>
     <AuctionScene v-else-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="cacheOpen=false" />
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
@@ -452,7 +474,7 @@ function act(action: JourneyAction) {
       "
       :stage-key="stageKey"
       :body="presentation.body || destinations[q.location].intro"
-      :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : foundationGoal(game)"
+      :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : flightLessonHint || foundationGoal(game)"
       :hotspots="sceneBattle ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
@@ -489,6 +511,8 @@ function act(action: JourneyAction) {
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
       <template #status>
+        <span v-if="showFlightLesson && !flightLessonHint && !studyError(game)">崖边红绳在风里作响，季衡备好了练习剑，正望向你。</span>
+        <span v-if="mode === 'journey' && q.location === 'home' && game.wayfaring.swordFlight === 'practiced'">御剑起落已稳，下一程可驾剑试行。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
@@ -562,7 +586,7 @@ function act(action: JourneyAction) {
           :target="preparation.target"
           :months="preparation.months"
           :busy="busy"
-          @act="emit('act', $event)"
+          @act="cultivationOutlookAct"
         />
         <button
           v-if="preparation.missing"

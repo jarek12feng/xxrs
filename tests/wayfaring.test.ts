@@ -135,6 +135,7 @@ it("death cannot arrive or complete flight; pending events block departure and s
 it("in-progress trip cannot change mode, and abandonment retains spent months", () => {
   const s = fresh();
   s.wayfaring.swordFlight = "learned";
+  expect(travel(s, "ferry", "land").month - s.month).toBe(3);
   const quote=inlandTravel.plan({from:'home',to:'ferry',mode:'land',traveler:{realm:1,speeds:{land:1200},effects:[]}});
   if(!quote.ok)throw Error(quote.error);
   s.wayfaring.trip = {
@@ -146,6 +147,14 @@ it("in-progress trip cannot change mode, and abandonment retains spent months", 
     remaining: 2,
   };
   expect(travel(s, "ferry", "flight", "switch")).toBe(s);
+  const resumed = dispatch(migrateSave(s), {
+    id: "resume",
+    type: "foundationJourney",
+    action: { kind: "travel", destination: "ferry" },
+  });
+  expect(resumed.foundationJourney.location).toBe("ferry");
+  expect(resumed.month - s.month).toBe(2);
+  expect(resumed.wayfaring.last).toContain("沿陆路");
   const n = dispatch(s, {
     id: "cancel",
     type: "wayfaring",

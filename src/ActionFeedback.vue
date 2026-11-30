@@ -10,14 +10,16 @@ import MilestoneStage from "./presentation/MilestoneStage.vue";
 import ItemArt from "./presentation/ItemArt.vue";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
-const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean }>();
+const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string }>();
 const emit = defineEmits<{ close: []; inspect: []; equip: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
 const activeSounds=new Set<import('./sound-cues').SoundCue>();
 function playSound(cue:import('./sound-cues').SoundCue){activeSounds.add(cue);emit('sound',cue);}
 function stopSounds(){for(const cue of activeSounds)emit('stopSound',cue);activeSounds.clear();}
 const playback=useActorPlayback<number>({onEnd:reason=>{
  if(reason!=='completed')stopSounds();
- if(reason!=='disposed'&&reason!=='replaced')void nextTick(()=>heading.value?.focus());
+ if (reason === 'disposed' || reason === 'replaced') return;
+ if (props.continueToPractice) emit('close');
+ else void nextTick(() => heading.value?.focus());
 }});
 const playing=computed(()=>playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
@@ -180,7 +182,7 @@ const ritualText = {
         </p>
         <div class="ritual-track"><i></i></div>
         <button class="secondary full" @click="reveal">
-          跳过演出 · 查看结果
+          {{ continueToPractice ? "跳过演出 · 去药坪试招" : "跳过演出 · 查看结果" }}
         </button>
         <small class="muted">Esc 跳过</small>
       </template>
@@ -260,7 +262,7 @@ const ritualText = {
             {{ receipt.techniqueAction }}
           </button>
           <button class="primary full" @click="emit('close')">
-            知晓结果 · 继续
+            {{ continueLabel || '知晓结果 · 继续' }}
           </button></template
         >
         <template v-else

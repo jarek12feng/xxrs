@@ -138,6 +138,32 @@ it.each([1, 123456])(
     expect(result).toContain("筑基已成");
     expect(result).toContain("1 → 0");
     expect(save).toHaveBeenCalledTimes(5);
+
+    const beforeLesson = vi.mocked(save).mock.lastCall![0];
+    await click("出关 · 去行前居学御剑");
+    expect(document.activeElement?.getAttribute('data-hotspot')).toBe('flight-lesson');
+    await click("崖边试剑坡");
+    await click("趁风托剑");
+    expect(text()).toContain("剑脊磕回了石面");
+    await click("等绳落下，缓缓托剑");
+    expect(save).toHaveBeenCalledTimes(5);
+    vi.mocked(save).mockRejectedValueOnce(new Error("试飞存档失败"));
+    await click("踏剑试飞 · 一月");
+    expect(text()).toContain("试飞存档失败");
+    expect(document.querySelector('.river-flight')).toBeNull();
+    await click("踏剑试飞 · 一月");
+    const afterLesson = vi.mocked(save).mock.lastCall![0];
+    expect(afterLesson.wayfaring.swordFlight).toBe('practiced');
+    expect(afterLesson.foundationJourney.location).toBe('home');
+    expect(afterLesson.month).toBe(beforeLesson.month + 1);
+    expect([afterLesson.herbs, afterLesson.stones]).toEqual([beforeLesson.herbs, beforeLesson.stones]);
+    expect(document.querySelector('.sword-flight-lesson .river-flight[data-mode="flight"]')).not.toBeNull();
+    await click("收剑落地");
+    expect(text()).toContain("御剑初试 · 起落已稳");
+    expect(document.querySelector('.sword-flight-lesson .river-flight[data-phase="arrived"]')).not.toBeNull();
+    expect(save).toHaveBeenCalledTimes(7);
+    await click("继续勘青嶂归路");
+    expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('road');
   },
 );
 it("shows interrupted alchemy before the pending letter and never advances that story automatically", async () => {

@@ -11,7 +11,6 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
     <div class="traveler">
       <img class="actor standing" :style="milestone.kind === 'covenant' ? {transform: `scaleX(${milestone.facing ?? 1})`} : undefined" :src="playing && phase < 2 ? milestone.beforeHero || milestone.hero : milestone.hero" alt="" />
       <img v-if="breakthrough()" class="actor seated" :src="milestone.beforeSeated || milestone.seated" alt="" />
-      <div v-if="milestone.kind === 'flight'" class="flying-sword"></div>
     </div>
     <div v-if="milestone.item" class="gift"><ItemArt :id="milestone.item" :size="128" /></div>
     <img v-if="milestone.companion" class="companion" :style="{scale: `${milestone.companionFacing ?? 1} 1`}" :src="milestone.companion" alt="" />
@@ -38,10 +37,6 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
 .breath-ring{position:absolute;left:43%;bottom:16%;width:180px;height:32px;border:2px solid #cfebcc;border-radius:50%;transform:translateX(-50%) scale(.4);opacity:0;box-shadow:0 0 24px #d6f6b4;transition:transform 1.3s,opacity 1.3s}
 [data-kind="golden"][data-step="1"] .breath-ring,[data-kind="foundation"][data-step="1"] .breath-ring{transform:translateX(-50%) scale(1.2);opacity:.8}
 [data-kind="golden"]:not([data-step="2"]) .standing,[data-kind="foundation"]:not([data-step="2"]) .standing,[data-step="2"] .seated{opacity:0}
-.flying-sword{position:absolute;bottom:-6px;left:-26px;width:170px;height:7px;background:linear-gradient(0deg,#649b9b,#e4f5ef,#8bb4b6);clip-path:polygon(0 35%,20% 35%,22% 0,26% 0,26% 30%,88% 30%,100% 50%,88% 80%,26% 80%,26% 100%,22% 100%,20% 65%,0 65%);filter:drop-shadow(0 0 8px #c9f9ed)}
-[data-kind="flight"][data-step="1"] .traveler{transform:translate(-50%,-26px)}
-[data-kind="flight"][data-step="2"] .traveler{transform:translate(-20%,-46px)}
-[data-kind="flight"][data-step="2"] .ground-shadow{opacity:.3;scale:.7}
 .gift{position:absolute;left:61%;top:34%;transform:translateY(25px) scale(.65);opacity:.35;transition:transform 1.3s,opacity 1.3s;filter:drop-shadow(0 0 20px #ffdf8a80)}
 [data-step="1"] .gift,[data-step="2"] .gift{transform:translateY(0) scale(1);opacity:1}
 .companion{position:absolute;left:60%;bottom:19%;height:180px;width:120px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 5px #10211f80);transition:transform 1.4s ease,opacity 1.4s}

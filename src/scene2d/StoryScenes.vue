@@ -30,6 +30,13 @@ const props=defineProps<{game:State;busy:boolean;showRoad:boolean;navigationDock
 const emit=defineEmits<{conversation:[active:boolean];finishing:[active:boolean];outcomeHold:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];familyTrail:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
 const {route:travelRoute,arrived:travelArrived}=travel;
+function actFromChapter(intent: Intent) {
+  if (intent.type === 'foundationJourney' && intent.action.kind === 'travel') {
+    travel.open(intent);
+    return;
+  }
+  travel.act(intent);
+}
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
 watch(() => props.entryChapter, (entry) => { if (entry && !encounter.value) preferred.value=entry; });
 // A completed inland journey changes the actual scene, regardless of the last opened preparation tab.
@@ -74,11 +81,11 @@ defineExpose({ choose });
   <MistPanel @family-trail="emit('familyTrail')" v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
   <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" @finishing="emit('finishing', $event)" />
   <FoundationPanel @road="preferred='road'" v-else-if="chapter==='foundation'" :game="game" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" @finishing="emit('finishing', $event)" />
-  <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
+  <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
   <LizhaoPanel v-else-if="chapter==='lizhao'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <NascentJourneyPanel v-else-if="chapter==='nascentJourney'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('practiceMat')" @sea="choose('sea')" @outcome-hold="emit('outcomeHold', $event)" />
   <NascentPanel @conversation="emit('conversation', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
-  <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
+  <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
   <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <ConclavePanel :entry-object="game.conclave.location==='away' ? game.outerSea.reminded ? 'letter' : 'chamber' : undefined" @shore="preferred='sea'" v-else-if="chapter==='conclave'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   </div>

@@ -21,6 +21,8 @@ const props = defineProps<{
   routePoints?: readonly { x: number; y: number; name: string }[];
   fromName: string;
   toName: string;
+  closeLabel?: string;
+  swordPractice?: boolean;
 }>();
 const emit = defineEmits<{ close: []; finished: [] }>();
 const ready = ref(false);
@@ -72,9 +74,12 @@ const hero = computed(() =>
     1,
   ),
 );
-const flight = computed(() =>
-  heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm)),
-);
+const flight = computed(() => {
+  if (props.swordPractice && props.game.realm > 1) {
+    return { ...heroFlightAppearance(heroArt(props.game.social.gender, 1)), src: hero.value.src, dedicated: false };
+  }
+  return heroFlightAppearance(heroId.value);
+});
 const specialPose = computed(() => flight.value.dedicated);
 const phaseLabel = computed(
   () =>
@@ -386,7 +391,10 @@ onUnmounted(() => {
         <button v-if="progress < 1" @click="togglePause">
           {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}
         </button>
-        <button @click="emit('close')">步入{{ toName }}</button>
+        <slot v-if="progress === 1 && $slots['arrival-actions']" name="arrival-actions" />
+        <button v-else @click="$slots['arrival-actions'] ? finish() : emit('close')">
+          {{ closeLabel ?? `步入${toName}` }}
+        </button>
       </div>
     </footer>
   </section>

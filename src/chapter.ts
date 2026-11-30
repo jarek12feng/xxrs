@@ -313,13 +313,13 @@ export function eventView(s: State): EventView | null {
           o(
             "aid",
             "买药相助，约定同行",
-            "灵石 −8 · 信任 2 · 约定开府之月赴约",
+            `灵石 −8 · 信任 2 · 第 ${s.story.deadline} 月赴约`,
             s.stones < 8 ? "灵石不足" : undefined,
           ),
           o(
             "promise",
             "替他送信，约定同行",
-            "不花灵石 · 信任 1 · 约定开府之月赴约",
+            `不花灵石 · 信任 1 · 第 ${s.story.deadline} 月赴约`,
           ),
         ],
       };

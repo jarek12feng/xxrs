@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { createCultivator } from '../tools/cultivator-fixture';
 import { milestoneFeedback } from '../src/milestone-feedback';
 import { actionReceipt } from '../src/action-feedback';
+import { dispatch } from '../src/core';
 it('celebrates actual foundation attainment, never a failed or repeated attempt', () => {
  const before=createCultivator('验景','wood',42), after=structuredClone(before);
  after.realm=1;
@@ -22,9 +23,14 @@ it('only presents a newly obtained first primary manual or relic, not compensati
 });
 it('separates first takeoff practice from travel mastery and does not change saved state',()=>{
  const before=createCultivator('验景','wood',42);before.realm=1;before.wayfaring.swordFlight='none';
- const after=structuredClone(before);after.wayfaring.swordFlight='practiced';
+ const intent={type:'wayfaring',action:{kind:'study'}} as const;
+ const after=dispatch(before,{...intent,id:'study-flight'});
  const snapshot=JSON.stringify(after);
- expect(milestoneFeedback(before,after)?.beats[2]).toContain('安全抵达');
+ const outcome=actionReceipt(before,after,intent);
+ expect(after.wayfaring.swordFlight).toBe('practiced');
+ expect(outcome?.sceneLocal).toBe(true);
+ expect(outcome?.unlocks).toContain('御剑初试 · 已可选择御剑行路');
+ expect(outcome?.milestone).toBeUndefined();
  expect(JSON.stringify(after)).toBe(snapshot);
  const learned=structuredClone(after);learned.wayfaring.swordFlight='learned';
  expect(milestoneFeedback(after,learned)).toBeUndefined();

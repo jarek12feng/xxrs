@@ -213,7 +213,7 @@ it("exposes independent sound controls without touching game saves", async () =>
   );
   expect(save).not.toHaveBeenCalled();
 });
-it("first guidance equips earned power before returning to the promised revisit", async () => {
+it.each(['skip', 'complete'] as const)("first guidance equips earned power and goes straight to practice after %s", async (playback) => {
   const s = dispatch(home(), {
     id: "chosen",
     type: "adventure",
@@ -232,15 +232,18 @@ it("first guidance equips earned power before returning to the promised revisit"
   const calls = vi.mocked(save).mock.calls.length;
 
   expect(document.querySelector('.milestone-stage[data-kind="manual"]')).not.toBeNull();
-  button("跳过演出").click();
+  if (playback === 'skip') button("跳过演出 · 去药坪试招").click();
+  else await vi.advanceTimersByTimeAsync(4200);
   await flush();
-  button("知晓结果").click();
-  await flush();
-  button("守势").click();
+  expect(document.querySelector('.feedback-layer')).toBeNull();
+  const borrow = button("借一株草，试守回气");
+  expect(document.activeElement).toBe(borrow);
+  borrow.click();
   await flush();
   expect(
     document.querySelector('[aria-label="第一册功法试招"]')?.textContent,
   ).toContain("不耗年月与物资");
+  expect(document.querySelector('.exchange-reading tbody tr:last-child')?.textContent).toBe('回气07');
   expect(document.querySelector('.practice-target img[alt="横剑扫来的练习阵影"]')).not.toBeNull();
   expect(vi.mocked(save).mock.calls).toHaveLength(calls);
   button("结束试招").click();
@@ -254,6 +257,34 @@ it("first guidance equips earned power before returning to the promised revisit"
   expect(vi.mocked(save).mock.calls.at(-1)![0].adventure.road.thanked).toBe(
     true,
   );
+});
+
+it("first retreat shows its real yield and visit before exposing the full controls", async () => {
+  let state = dispatch(home(), { type: 'adventure', action: 'return', id: 'opening-retreat-return' });
+  state = dispatch(state, { type: 'learning', choice: 'spring', equip: true, id: 'opening-retreat-book' });
+  await mount(state);
+  button('洞府修行').click();
+  await flush();
+  button('蒲团 · 打坐修行').click();
+  await flush();
+  const intro = document.querySelector<HTMLElement>('.opening-retreat')!;
+  const controls = document.querySelector<HTMLElement>('.cultivation-panel-footer')!;
+  expect(intro.textContent).toContain('第 3 月，陆迟会在渡口等你');
+  expect(controls.style.display).toBe('none');
+  button('查看完整修行安排').click();
+  await flush();
+  expect(controls.style.display).not.toBe('none');
+  button('收起完整修行安排').click();
+  await flush();
+  const quotedGain = Number(intro.textContent?.match(/预计修为 \+(\d+)/)?.[1]);
+  intro.querySelector('button')!.click();
+  await flush();
+  const saved = vi.mocked(save).mock.lastCall![0];
+  expect(saved.month).toBe(3);
+  expect(saved.qi - state.qi).toBe(quotedGain);
+  expect(saved.pending?.kind).toBe('meeting');
+  expect(intro.isConnected).toBe(false);
+  expect(document.body.textContent).toContain(`第 ${saved.story.deadline} 月赴约`);
 });
 it("travels from the map only after a successful save and exposes local scenery", async () => {
   const state = dispatch(createGame("行者", "wood", 42), {

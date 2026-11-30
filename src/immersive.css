@@ -1087,6 +1087,7 @@
 .cultivation-exploring .cultivation-objects button { min-height:44px; padding:10px 16px; color:#fff0c9; background:#123127; border:1px solid #cfb57a; cursor:pointer; box-shadow:0 3px 10px #0008; }
 .cultivation-exploring .cultivation-objects button[aria-pressed=true] { background:#3b5541; outline:1px solid #e3c281; }
 .cultivation-exploring .cultivation-panel.scene-controls { position:absolute; top:155px; right:24px; bottom:88px; width:min(470px,44%); max-height:none; display:flex; flex-direction:column; overflow:hidden; padding:16px 20px; margin:0; z-index:5; box-sizing:border-box; }
+.cultivation-exploring .cultivation-panel.scene-controls.opening-retreat-card { bottom:auto; max-height:calc(100% - 243px); }
 .cultivation-panel-heading { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .cultivation-panel-heading h3 { margin:0; font-size:18px; }
 .cultivation-exploring .cultivation-panel .progress-label h2 { font-size:16px; }
@@ -1100,6 +1101,13 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.opening-retreat {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.opening-retreat p { margin: 0; }
 .cultivation-panel-footer {
   flex: none;
   display: grid;

@@ -4,7 +4,7 @@ import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
 import { executeBattleAction } from "../combat";
-import { runTravel } from "../wayfaring/rules";
+import { preferredTravelMode, runTravel } from "../wayfaring/rules";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap, resourceRoutes } from "./growth-state";
 import { growthQuote, applyGrowth, isGrowthAction, routeInfo } from "./growth";
@@ -33,7 +33,7 @@ export function runFoundationJourney(
     return runTravel(
       input,
       action.destination,
-      action.mode ?? "land",
+      action.mode ?? preferredTravelMode(input),
       id,
       tick,
     );

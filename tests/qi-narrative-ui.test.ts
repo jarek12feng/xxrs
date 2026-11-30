@@ -73,6 +73,8 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(actions.textContent).toContain("沿退路回山下");
   expect(actions.textContent).not.toContain("独占额外札记");
   await click("沿退路回山下");
+  expect(document.querySelector('.narrative-heading-actions')?.textContent).toContain('回到山下街口');
+  expect(document.querySelector('.narrative-world')?.textContent).not.toContain('回到山下街口');
   await click("回到山下街口");
   expect(document.body.textContent).toContain("凝元内府");
 });

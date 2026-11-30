@@ -51,6 +51,7 @@ export interface ActionReceipt {
   returnImpression?: string;
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
+  practiceHandoff?: boolean;
   techniqueAction?: string;
   equipment?: { id: string; stage: string; artId?: string; benefit?: string };
   process?: ActionProcess;
@@ -617,12 +618,18 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     }
     receipt.techniqueAction = techniqueReceiptAction(before, after);
     receipt.milestone = milestoneFeedback(before, after);
+    if (receipt.milestone?.kind === 'manual' && intent.type === 'learning' &&
+        !before.journey.learning.book && after.journey.learning.book && after.journey.main === receipt.milestone.item && after.realm === 0) {
+      receipt.practiceHandoff = true;
+    }
     if (receipt.milestone) receipt.spotlight = true;
   }
   if (receipt?.milestone?.kind === 'reunion' && intent.type === 'goldenStory' &&
       intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
     receipt.sceneLocal = true;
   }
+  if (receipt && intent.type === 'wayfaring' && intent.action.kind === 'study' &&
+      before.wayfaring.swordFlight === 'none' && after.wayfaring.swordFlight === 'practiced') receipt.sceneLocal = true;
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
   // The pact scene already shows the opening and each exchange while there is another move to choose.
   if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;

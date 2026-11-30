@@ -145,12 +145,12 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       (intent.type === "foundationJourney" && intent.action.kind === "travel")) {
     const to = intent.type === "foundationJourney" ? intent.action.destination : intent.action.site === "zhaoxuan" ? "pact" : "stele";
     const q = travelQuote(s,to,intent.action.mode ?? preferredTravelMode(s));
-    return {...base,domain:"inland",title:"青玄内陆 · 循路赴约",from:q.from,to,
+    return {...base,domain:"inland",title:to === "home" ? "青玄内陆 · 归山" : "青玄内陆 · 行旅",from:q.from,to,
       sites:Object.entries(inlandSites).filter(([id])=>knowsInland(s,id as import("./routes").TravelDestination)||q.path.includes(id as import("./routes").TravelDestination)).map(([id,p])=>({id,...p})),path:q.path,
       distance:q.distance,months:q.remaining,error:q.error,
       startProgress:s.wayfaring.trip ? 1-s.wayfaring.trip.remaining/s.wayfaring.trip.total : 0,
       mode:q.mode === "flight" ? "flight" : "walk",
-      note:"按完整路程结算，抵达后另行整备与探府；途经古道不授予取材成果。"};
+      note:to === "pact" ? "按完整路程结算，抵达后另行整备与探府；途经古道不授予取材成果。" : "按完整路程结算，途中遇到要事会停下。"};
   }
   if (intent.type === "lizhao" && ["visit","leave"].includes(intent.action.kind)) {
     const back=intent.action.kind === "leave";

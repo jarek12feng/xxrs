@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import NarrativeStage from "./NarrativeStage.vue";
 import type { State } from "../core";
 import { techniques } from "../core";
@@ -22,6 +22,7 @@ const stroke = ref(0);
 const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
 const borrowedHerb = ref(false);
+const practiceMoves = ref<HTMLElement>();
 function practice(id: Move, borrow = false) {
   if (props.busy) return;
   borrowedHerb.value = borrow;
@@ -29,6 +30,12 @@ function practice(id: Move, borrow = false) {
   stroke.value++;
   // Reduced motion skips the lunge but still holds the chosen pose long enough to read.
   playback.play([{value:id,durationMs:650}],[{value:id,durationMs:1200}]);
+}
+
+async function borrowForFirstGuard() {
+  practice("guard", true);
+  await nextTick();
+  practiceMoves.value?.querySelector('button')?.focus({ preventScroll: true });
 }
 
 const move = ref<Move | null>(null);
@@ -59,7 +66,8 @@ const moves = [
   ["strike", "反击"],
   ["discern", "辨影"],
 ] as const;
-const comparison = computed(() => move.value ? practiceComparison(props.game, move.value) : null);
+const comparison = computed(() => move.value || main.value === "spring"
+  ? practiceComparison(props.game, move.value ?? "guard") : null);
 const swordOffer = computed(() => {
   const s = props.game;
   if (move.value !== "strike" || s.journey.main !== "blade" || s.realm || s.journey.relics.sword) return "";
@@ -107,7 +115,10 @@ const swordOffer = computed(() => {
     <div class="practice-console">
       <div>
         <p class="practice-tell">{{ practiceTell }}</p>
-        <div class="practice-moves">
+        <button v-if="move !== 'guard' && comparison?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
+          借一株草，试守回气
+        </button>
+        <div ref="practiceMoves" class="practice-moves">
           <button
             v-for="[id, label] in moves"
             :key="id"
@@ -384,6 +395,7 @@ const swordOffer = computed(() => {
 .practice-picture .practice-trace { left:36%; bottom:18%; }
 .borrowed-herb.guard .practice-trace { border-color:#bfdca4; box-shadow:0 7px 12px -7px #aee29e; }
 .practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
+.practice-console .practice-borrow { margin-bottom: 8px; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
 .practice-departure .practice-next { flex-basis:100%; margin:0; }
 @media (min-width:901px) {

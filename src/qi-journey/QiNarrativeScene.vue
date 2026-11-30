@@ -259,6 +259,9 @@ watch(
       walk.cancel();
     "
   >
+    <template v-if="n.location === 'home' && !battleResult" #heading-actions>
+      <button type="button" @click="emit('close')">回到山下街口</button>
+    </template>
     <template #world>
       <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
       <WalkingActor v-if="!combat"
@@ -300,9 +303,6 @@ watch(
         段厉 · {{ n.pursuit === "defeated" ? "弃刀退让" : "持刀截路"
         }}<small>炼气后期 · 只索额外札记</small>
       </div>
-      <button v-if="n.location === 'home' && !battleResult" class="back" @click="emit('close')">
-        回到山下街口
-      </button>
       <CombatBar :battle="n.duel ?? undefined"
         v-if="n.duel"
         :turn="n.duel.turn"
@@ -397,16 +397,6 @@ watch(
 }
 .cave-stage p {
   line-height: 1.7;
-}
-.back {
-  position: absolute;
-  left: 25px;
-  bottom: 25px;
-  padding: 12px;
-  background: #17352b;
-  color: #f6e8c9;
-  border: 1px solid #ab9564;
-  pointer-events: auto;
 }
 /* Keep the array, its name, received hit and outgoing cast on the same target. */
 .cave-stage[data-place="cave"] :deep(.combat-enemy::before) {
