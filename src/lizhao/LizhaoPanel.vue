@@ -2,6 +2,8 @@
 import { lizhaoDialogue, hanDialogue, pursuitAftermath } from "./dialogue";
 import { lizhaoSetbackFeedback } from './setback-feedback';
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
+import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
+import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import type { CombatSnapshot } from "../scene2d/combat/sequence";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
@@ -47,6 +49,7 @@ watch(holding, active => { if (!active) retained.value = null; });
 onBeforeUnmount(() => emit("finishing", false));
 const visibleLocation = computed(() => shown.value?.location ?? l.value.location);
 const visibleOpponent = computed(() => shown.value?.kind ?? l.value.duel?.kind);
+const discerned = ref(false);
 let submitted: { state: State; move: Move } | undefined;
 function battleSnapshot(game: State): CombatSnapshot | null {
   const duel = game.lizhao.duel;
@@ -61,6 +64,8 @@ watch(() => props.game, (after, before) => {
   terminal.stop();
   retained.value = null;
   const previous = before.lizhao.duel;
+  discerned.value = request?.state === before && request.move === "discern" &&
+    !!lizhaoExchange(before, request.move)?.correct;
   if (!previous || after.lizhao.duel) return;
   const snapshot = battleSnapshot(before)!;
   const close = { snapshot, kind: previous.kind, location: before.lizhao.location };
@@ -131,6 +136,11 @@ const points = computed(() => {
 const combat = useCombatPresentation(() => artifactOpen.value || props.game.itemGrowth.golden.duel
   ? null : shown.value?.snapshot ?? battleSnapshot(props.game));
 const combatEffect = computed(() => ['strike','impact'].includes(combat.beat.value?.phase ?? '') ? combat.beat.value?.snapshot.effect : '');
+const implement = computed(() => {
+  const effect = combat.beat.value?.snapshot.effect;
+  if (effect === "strike" || effect === "guard" || effect === "discern")
+    return battleImplement(props.game, effect, discerned.value);
+});
 const awaitingDecision = computed(() => !held.value && l.value.location === 'bay' && l.value.pursuit === 'defeated');
 const foeArt = computed(() =>
   visibleOpponent.value === "han" || visibleLocation.value === "bay"
@@ -239,12 +249,20 @@ const hero = computed(() =>
         </figcaption>
       </figure>
       <div
-        v-if="combatEffect"
+        v-if="combatEffect && !implement"
         :key="`effect-${combat.beat.value?.snapshot.turn}`"
         class="lizhao-exchange"
         :class="combatEffect"
         aria-hidden="true"
       ></div>
+      <EquipmentCast
+        v-if="implement && combat.beat.value"
+        class="lizhao-implement"
+        :tool="implement"
+        :image="battleImplementImage(implement, game)"
+        :phase="combat.beat.value.phase"
+        ordinary
+      />
       <figure v-if="!held && harborOutcome" class="harbor-outcome">
         <img :src="harborOutcome.prop" alt="" />
         <figcaption>{{ harborOutcome.marker }}</figcaption>
@@ -324,6 +342,7 @@ const hero = computed(() =>
   </NarrativeStage>
 </template>
 <style scoped>
+.lizhao-stage { anchor-scope: --caster, --foe; }
 .setback-note { border-left: 3px solid #baaa7b; padding: 8px 12px; margin: 8px 0; background: #cbb77e12; }
 .action-detail, .action-cost { display: block; margin: 4px 0; }
 .past-response summary { cursor: pointer; }
@@ -332,6 +351,7 @@ const hero = computed(() =>
   margin-bottom: 4px;
 }
 .lizhao-hero {
+  anchor-name: --caster;
   position: absolute;
   left: 23%;
   bottom: 15%;
@@ -342,6 +362,7 @@ const hero = computed(() =>
   filter: drop-shadow(0 12px 10px #0009);
 }
 .lizhao-enemy {
+  anchor-name: --foe;
   position: absolute;
   left: 49%;
   bottom: 28%;
@@ -376,6 +397,7 @@ const hero = computed(() =>
   animation: foe-advance 0.65s ease-out;
 }
 .tide-array {
+  anchor-name: --foe;
   position: absolute;
   left: 49%;
   bottom: 30%;
@@ -444,6 +466,7 @@ const hero = computed(() =>
 .lizhao-stage.in-combat .lizhao-hero {
   bottom: 28%;
 }
+.lizhao-implement { --cast-left: 32.5%; --cast-right: 38%; --cast-top: 28%; --cast-bottom: 28%; --held-tool-y: 43%; }
 .lizhao-stage :deep(.combat-bar p) {
   font-size: 12px;
   line-height: 1.5;
@@ -519,6 +542,7 @@ const hero = computed(() =>
     bottom: 34%;
     height: 42%;
   }
+  .lizhao-implement { --cast-top: 24%; --cast-bottom: 34%; }
 }
 @media (max-width: 900px) {
   .lizhao-hero {
@@ -531,6 +555,7 @@ const hero = computed(() =>
     left: 48%;
     font-size: 13px;
   }
+  .lizhao-implement { --cast-left: 23.5%; }
   .settled-cue {
     left: 20%;
     top: 44%;
@@ -543,6 +568,7 @@ const hero = computed(() =>
   .pool-battle .lizhao-hero { left: 7%; bottom: 14%; height: 44%; }
   .pool-battle .lizhao-enemy { left: 28%; bottom: 14%; width: 20%; height: 44%; }
   .pool-battle .lizhao-exchange { left: 18%; width: 22%; }
+  .pool-battle .lizhao-implement { --cast-left: 16.5%; --cast-right: 62%; }
 }
 .pool-last-round summary { cursor: pointer; color:#e2c991; }
 </style>

@@ -20,6 +20,11 @@ export interface TribulationPresentation {
     damage: number;
     incoming: number;
     ward: boolean;
+    implement?: {
+      image: string;
+      tool: string;
+      move: "strike" | "guard" | "discern";
+    };
     hero: string;
     color: string;
   } | null;

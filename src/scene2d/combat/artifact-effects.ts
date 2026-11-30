@@ -1,37 +1,38 @@
 import type { CombatArt } from "../../combat";
 import type { Pose } from "../../presentation/art";
 import type { CombatPhase } from "./sequence";
+import { itemArt } from "../../presentation/art";
 
 export interface ArtifactEffect {
   shape: "seal" | "sword" | "pearl";
-  image: string;
+  image?: string;
   poses: Record<CombatPhase, Pose>;
 }
 
 export const artifactEffects: Partial<Record<CombatArt, ArtifactEffect>> = {
   sealAnchor: {
     shape: "seal",
-    image: "/art/outer-sea/seal.webp",
+    image: itemArt("tideSeal"),
     poses: {
       approach: "guard",
       strike: "guard",
-      impact: "attack",
+      impact: "guard",
       return: "idle",
     },
   },
   tideCut: {
     shape: "sword",
-    image: "/art/golden-artifact/tide-blade.webp",
+    image: itemArt("tideBlade"),
     poses: {
       approach: "idle",
-      strike: "attack",
-      impact: "attack",
+      strike: "guard",
+      impact: "guard",
       return: "guard",
     },
   },
   pearlReflect: {
     shape: "pearl",
-    image: "/art/golden-artifact/spirit-pearl.webp",
+    image: itemArt("spiritPearl"),
     poses: {
       approach: "guard",
       strike: "guard",
@@ -40,8 +41,6 @@ export const artifactEffects: Partial<Record<CombatArt, ArtifactEffect>> = {
     },
   },
 };
-
-
 export type HandTool = "bell" | "mirror" | "cord" | "vial";
 export const handTools: Partial<Record<CombatArt, HandTool>> = {
   bellWard: "bell", mirrorRay: "mirror", windSnare: "cord", vialStream: "vial",

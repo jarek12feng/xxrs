@@ -20,6 +20,7 @@ export interface CombatBeat {
   phase: CombatPhase;
   snapshot: CombatSnapshot;
   incomingTell?: CombatSnapshot["tell"];
+  previousEffect: string;
   playerLost: number;
   enemyLost: number;
 }
@@ -54,6 +55,7 @@ export function combatExchange(
   return {
     snapshot: { ...after },
     incomingTell: before.tell,
+    previousEffect: before.effect,
     playerLost: Math.max(0, before.player - after.player),
     enemyLost: Math.max(0, before.enemy - after.enemy),
   };

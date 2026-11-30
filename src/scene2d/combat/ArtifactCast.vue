@@ -5,6 +5,7 @@ defineProps<{
   effect: ArtifactEffect;
   phase: CombatPhase;
   reflected?: boolean;
+  sheltered?: boolean;
 }>();
 </script>
 
@@ -13,6 +14,7 @@ defineProps<{
     class="artifact-flight cast-space"
     :data-shape="effect.shape"
     :class="phase"
+    :data-tide="effect.shape === 'sword' ? sheltered ? 'sheltered' : 'released' : undefined"
     aria-hidden="true"
   >
     <svg class="relic-wake" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -32,14 +34,15 @@ defineProps<{
           v-if="phase === 'strike' || phase === 'impact'"
           class="blade-wake"
           pathLength="1"
-          d="M9 52 Q48 25 95 45"
+          :d="sheltered ? 'M9 52 Q48 25 95 45' : 'M9 55 Q53 48 100 37'"
         />
         <path
           v-if="phase === 'return'"
           class="blade-return"
           pathLength="1"
-          d="M95 45 Q53 76 9 52"
+          :d="sheltered ? 'M95 45 Q53 76 9 52' : 'M100 37 Q60 57 9 52'"
         />
+        <path v-if="sheltered && phase === 'return'" class="tide-ward" d="M-7 73Q24 64 10 33" />
       </g>
       <g v-else>
         <ellipse
@@ -156,8 +159,23 @@ defineProps<{
   animation: cast-blade 225ms linear both;
 }
 [data-shape="sword"].impact .relic-position {
-  left: 95%;
-  top: 45%;
+  left: var(--blade-tip-x, 95%);
+  top: var(--blade-tip-y, 45%);
+}
+[data-tide="released"] {
+  --blade-tip-x: 100%;
+  --blade-tip-y: 37%;
+  --blade-mid-y: 48%;
+  --blade-back-y: 52%;
+}
+[data-tide="released"] .blade-wake {
+  stroke: #dbfff3;
+  stroke-width: 4;
+}
+.tide-ward {
+  stroke: #95e5d3;
+  stroke-width: 4;
+  animation: fade 220ms ease-out both;
 }
 [data-shape="sword"].return .relic-position {
   animation: recall-blade 220ms linear both;
@@ -245,37 +263,37 @@ defineProps<{
   }
   25% {
     left: 29%;
-    top: 41%;
+    top: var(--blade-mid-y, 41%);
   }
   50% {
     left: 50%;
-    top: 37%;
+    top: var(--blade-mid-y, 37%);
   }
   75% {
     left: 72%;
-    top: 38%;
+    top: var(--blade-tip-y, 38%);
   }
   to {
-    left: 95%;
-    top: 45%;
+    left: var(--blade-tip-x, 95%);
+    top: var(--blade-tip-y, 45%);
   }
 }
 @keyframes recall-blade {
   from {
-    left: 95%;
-    top: 45%;
+    left: var(--blade-tip-x, 95%);
+    top: var(--blade-tip-y, 45%);
   }
   25% {
     left: 74%;
-    top: 57%;
+    top: var(--blade-back-y, 57%);
   }
   50% {
     left: 52%;
-    top: 62%;
+    top: var(--blade-back-y, 62%);
   }
   75% {
     left: 31%;
-    top: 61%;
+    top: var(--blade-back-y, 61%);
   }
   to {
     left: 9%;

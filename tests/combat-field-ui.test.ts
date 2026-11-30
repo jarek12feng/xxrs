@@ -3,6 +3,8 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import CombatField from "../src/scene2d/combat/CombatField.vue";
 import type { CombatSnapshot } from "../src/scene2d/combat/sequence";
+import { createGame } from "../src/core";
+import type { EquipmentContext } from "../src/equipment/context";
 afterEach(() => vi.useRealTimers());
 const baseline: CombatSnapshot = {
   id: "badger",
@@ -13,8 +15,8 @@ const baseline: CombatSnapshot = {
   enemyImage: "/art/qi-people-beasts/redback-badger.webp",
   effect: "none",
 };
-function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt } = {}) {
-  const snapshot = shallowRef<CombatSnapshot | null>({ ...baseline }),
+function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt; equipment?: EquipmentContext } = {}, initial = baseline) {
+  const snapshot = shallowRef<CombatSnapshot | null>({ ...initial }),
     host = document.createElement("div");
   const app = createApp({
     render: () =>
@@ -68,6 +70,46 @@ it("mount is still; saved turn animates exact net damage; skip returns to still 
   } finally {
     x.close();
   }
+});
+
+it("ordinary guard shows the equipped bottle only during the committed exchange", async () => {
+  vi.useFakeTimers();
+  const equipment = createGame("守器", "wood", 42);
+  equipment.journey.relics.vial = 2;
+  equipment.journey.equipped = "vial";
+  const x = setup({ equipment });
+  try {
+    expect(x.host.querySelector(".tool-cast")).toBeNull();
+    x.snapshot.value = { ...baseline, turn: 1, effect: "guard", player: 96 };
+    await nextTick();
+    expect(x.host.querySelector(".tool-cast.ordinary img")?.getAttribute("src"))
+      .toBe("/art/items/vial-refined.webp");
+    expect(x.host.querySelector("[data-advance]")).toBeNull();
+    vi.advanceTimersByTime(420);
+    await nextTick();
+    expect(x.host.querySelector("[data-pose=guard]")).not.toBeNull();
+    expect(x.host.textContent).toContain("−4");
+    vi.advanceTimersByTime(520);
+    await nextTick();
+    expect(x.host.querySelector(".tool-cast")).toBeNull();
+  } finally { x.close(); }
+});
+
+it("tide sword reads the preceding saved guard and preserves the fatal hit pose", async () => {
+  vi.useFakeTimers();
+  const x = setup({ realm: 2, art: "tideCut" }, { ...baseline, effect: "guard" });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect: "strike", player: 0 };
+    await nextTick();
+    expect(x.host.querySelector(".artifact-flight")?.getAttribute("data-tide")).toBe("sheltered");
+    vi.advanceTimersByTime(420);
+    await nextTick();
+    expect(x.host.querySelector("[data-pose=hurt]")).not.toBeNull();
+    vi.advanceTimersByTime(300);
+    await nextTick();
+    expect(x.host.querySelector(".tide-ward")).not.toBeNull();
+    expect(x.host.querySelector("[data-pose=hurt]")).not.toBeNull();
+  } finally { x.close(); }
 });
 it("missing enemy image retains identity and end/unmount removes all callbacks", async () => {
   vi.useFakeTimers();

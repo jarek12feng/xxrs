@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ArtContext } from "../../combat";
 import type { CombatPhase } from "./sequence";
-defineProps<{ contact: NonNullable<ArtContext["swordPursuit"]>; phase: CombatPhase }>();
+defineProps<{ contact?: ArtContext["swordPursuit"]; phase: CombatPhase }>();
 </script>
 
 <template>
@@ -9,7 +9,7 @@ defineProps<{ contact: NonNullable<ArtContext["swordPursuit"]>; phase: CombatPha
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       <path v-if="phase === 'strike'" class="first" pathLength="1" d="M14 65 Q49 38 79 43"/>
       <template v-if="phase === 'impact'">
-        <path v-if="contact === 'intercept'" class="second" pathLength="1" d="M30 55 Q68 64 94 45"/>
+        <path v-if="!contact || contact === 'intercept'" class="second" pathLength="1" d="M30 55 Q68 64 94 45"/>
         <path v-else-if="contact === 'short'" class="short" pathLength="1" d="M29 54 Q51 53 65 49"/>
         <path v-else class="returning" pathLength="1" d="M94 45 Q60 35 20 57"/>
       </template>

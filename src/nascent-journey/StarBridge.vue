@@ -5,6 +5,8 @@ import { moves, orderReason, type Move, type SpiritOrder } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { characterArt, characterFlip, heroArt, heroBattlePose } from "../presentation/art";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
+import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
+import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import type { journeyBattleReceipt } from './battle-aftermath';
 import {
@@ -27,7 +29,8 @@ const order = ref<SpiritOrder>("rest");
 const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
 const exchange = useActorPlayback<Move>();
 let chosen: Move | undefined;
-const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value);
+const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value ?? undefined);
+const implement = computed(() => fight.value.mode === "spar" ? battleImplement(props.game, displayedMove.value) : undefined);
 const pose = computed(() => displayedMove.value ? heroBattlePose(displayedMove.value) : "guard");
 const step = computed(() => fight.value.step);
 const phase = computed(() =>
@@ -112,6 +115,15 @@ function body(move: Move) {
         <path d="M2 46 17 37 28 39 18 43Z" fill="#ae9b67" stroke="#655a3c"/>
       </svg>
     </div>
+    <EquipmentCast
+      v-if="implement"
+      :key="fight.turn"
+      class="bridge-implement"
+      :tool="implement"
+      :image="battleImplementImage(implement, game)"
+      phase="strike"
+      ordinary
+    />
     <aside v-if="!finish">
       <p class="tell">{{ starTell(fight) }}</p>
       <SpiritOrderPicker
@@ -369,6 +381,7 @@ function body(move: Move) {
 .bridge-warden img { width:100%; height:100%; object-fit:contain; }
 .bronze-lance { position:absolute; width:128%; left:-42%; top:40%; transform-origin:66% 45%; }
 .bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust .56s ease-out both;}
+.bridge-implement { --cast-left:20.5%; --cast-right:27.5%; --cast-top:37%; --cast-bottom:36%; z-index:-1; }
 @keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
 .sky-eyes.reading i:nth-child(2) { display: none; }
 .sky-eyes.reading.near i:first-child,
@@ -386,8 +399,10 @@ function body(move: Move) {
   .sparring aside {position:absolute;right:2%;bottom:7%;width:35%;max-height:78%;overflow:auto;}
   .sparring .bridge-body {left:10%;top:35%;width:16%;height:42%;}
   .sparring .bridge-warden {left:41%;top:28%;width:18%;height:48%;}
+  .bridge-implement { --cast-left:18%; --cast-right:50%; --cast-top:35%; --cast-bottom:23%; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .bridge-implement { display:none; }
   .bridge-warden[data-exchange] .bronze-lance,.sky-eyes.reading i { animation: none !important; }
   .bridge-soul {
     transition: none;

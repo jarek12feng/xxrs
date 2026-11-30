@@ -202,7 +202,7 @@ const intentText: Record<Stance, string> = {
     <template v-else>
       <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
         <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
-        <CombatField :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
         <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
       </div>
       <SceneBackdrop

@@ -98,7 +98,7 @@ function move(id: string) {
         :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), 'idle', p.duel ? 1 : -1)})` }"
         :alt="game.name"
       />
-      <CombatField :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)"
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)"
         :hero-name="game.name" :art="bladeCast ? 'tideCut' : undefined" @skip="skip" />
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
       <CombatBar :battle="p.duel ?? undefined"

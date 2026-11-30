@@ -4,15 +4,26 @@ import { computed, watch } from "vue";
 import { sealSituation } from "./seal-trial";
 import type { State } from "../world";
 import type { NascentSetback } from './setback-feedback';
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, heroArt, itemArt } from "../presentation/art";
 const props = defineProps<{ game: State; setback?: NascentSetback | null }>();
 const n = computed(() => props.game.nascentSoul);
-const playback=useActorPlayback<'trial'|'channel'>();
-watch(()=>[n.value.trial?.turn,n.value.attempt?.phase],(next,before)=>{
- if(next.every((value,index)=>value===before[index]))return;
- playback.stop();
- if(next[0]!==undefined && next[0]!==before[0])playback.play([{value:'trial',durationMs:800}]);
- else if(next[1]!==undefined && next[1]!==before[1])playback.play([{value:'channel',durationMs:800}]);
+const playback = useActorPlayback<"trial" | "pearl" | "channel">();
+const pearlImage = itemArt("spiritPearl");
+watch(() => props.game, (next, before) => {
+  const old = before.nascentSoul;
+  const current = next.nascentSoul;
+  const prior = old.trial;
+  const trial = current.trial;
+  const phase = current.attempt?.phase;
+  if (trial?.turn === prior?.turn && phase === old.attempt?.phase) return;
+  playback.stop();
+  // During an echo only a successful use of the pearl can open another seal.
+  const openedInEcho = prior && sealSituation(before)?.pearl &&
+    (trial ? trial.turn === prior.turn + 1 && trial.seals > prior.seals : current.trialWon && !old.trialWon);
+  if (openedInEcho) playback.play([{ value: "pearl", durationMs: 800 }]);
+  else if (trial && trial.turn !== prior?.turn) playback.play([{ value: "trial", durationMs: 800 }]);
+  else if (phase !== undefined && phase !== old.attempt?.phase)
+    playback.play([{ value: "channel", durationMs: 800 }]);
 });
 const field = computed(() => sealSituation(props.game));
 const phase = computed(() => n.value.attempt?.phase ?? -1);
@@ -48,9 +59,12 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
       v-if="n.trial"
       :key="n.trial.turn"
       class="trial-pressure"
-      :class="[`pressure-${field?.phase}`, {'phase-arriving':playback.frame.value==='trial'}]"
+      :class="[`pressure-${field?.phase}`, {'phase-arriving':playback.frame.value==='trial' || playback.frame.value==='pearl'}]"
       aria-hidden="true"
     ></div>
+    <div v-if="playback.frame.value === 'pearl'" class="seal-pearl" aria-hidden="true">
+      <img :src="pearlImage" alt="" />
+    </div>
     <svg
       v-if="n.trial || n.trialWon"
       class="six-seals"
@@ -174,6 +188,42 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
   object-fit: contain;
   object-position: bottom;
   filter: drop-shadow(0 12px 10px #0008);
+}
+.seal-pearl {
+  position: absolute;
+  left: calc(var(--seat-x) + var(--room-width) * .06);
+  top: calc(var(--seat-y) - var(--room-height) * .145);
+  width: clamp(32px, 4vw, 65px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: echo-pearl .8s ease-out both;
+}
+.seal-pearl img {
+  width: 100%;
+  filter: drop-shadow(0 0 9px #c8ffe7);
+}
+.seal-pearl::after {
+  content: "";
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  border: 1px solid #d2ffeb;
+  box-shadow: 0 0 10px #d2ffeb;
+  animation: echo-ring .8s ease-out both;
+}
+@keyframes echo-pearl {
+  0%, 100% { opacity: 0; transform: translateY(16%); }
+  30%, 65% { opacity: 1; transform: translateY(0); }
+}
+@keyframes echo-ring {
+  0%, 25% { opacity: 0; scale: .65; }
+  45% { opacity: .95; }
+  100% { opacity: 0; scale: 2.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-pearl { display: none; }
 }
 .ground-ring {
   position: absolute;

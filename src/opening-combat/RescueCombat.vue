@@ -40,7 +40,7 @@ function move(id:string){
 </script>
 <template>
   <div v-if="snapshot" class="rescue-combat">
-    <CombatField :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
       <template #enemy><ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" /></template>
     </CombatField>
     <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">

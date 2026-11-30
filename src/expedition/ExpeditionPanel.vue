@@ -153,7 +153,7 @@ function combatMove(id: string) {
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :realm="game.realm" :snapshot="snapshot" :art="lastArt" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />

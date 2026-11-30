@@ -322,7 +322,7 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :equipment="game" :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
       </template>

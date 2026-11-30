@@ -38,7 +38,7 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
-  <CombatField :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
+  <CombatField :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
    <img v-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>

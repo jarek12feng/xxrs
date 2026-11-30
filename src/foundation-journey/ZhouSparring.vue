@@ -54,7 +54,7 @@ function play(id: string) {
   <NarrativeStage stage-key="zhou-sparring" :title="round ? `拆第 ${round} 合 · 按当前行装重新起势` : '试剑石台 · 周雁回复练'" image="/scenes/sect-arena.png"
     :hotspots="[]" battle :battle-inspector="false">
     <template #world>
-      <CombatField :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"
+      <CombatField :equipment="view" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"
         :realm="game.realm" :art="art" :pursuit="contact" :data-retreat="retreatWindow(view)"/>
       <CombatBar v-if="outcome==='ongoing' && !(round && result)" :turn="duel.turn" :battle="duel" :player="duel.hp" :player-max="duel.maxHp!"
         :enemy="duel.enemy" :enemy-max="duel.maxEnemy!" enemy-name="周雁回" :options="choices"

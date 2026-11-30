@@ -1,16 +1,16 @@
 .cast-space {
   position: absolute;
-  left: 32%;
-  right: 32%;
-  top: 25%;
-  bottom: 27%;
+  left: var(--cast-left, 32%);
+  right: var(--cast-right, 32%);
+  top: var(--cast-top, 25%);
+  bottom: var(--cast-bottom, 27%);
   pointer-events: none;
 }
 @supports (left: anchor(--caster center)) {
   .cast-space {
-    left: anchor(--caster center, 32%);
-    right: anchor(--foe center, 32%);
-    top: anchor(--caster top, 25%);
-    bottom: anchor(--foe bottom, 27%);
+    left: anchor(--caster center, var(--cast-left, 32%));
+    right: anchor(--foe center, var(--cast-right, 32%));
+    top: anchor(--caster top, var(--cast-top, 25%));
+    bottom: anchor(--foe bottom, var(--cast-bottom, 27%));
   }
 }

@@ -36,7 +36,7 @@ function play(id: string) {
   <NarrativeStage :image="placeArt.pass" title="青嶂雪廊 · 灯前约剑" stage-key="young-sword" :hotspots="[]" active="" goal="" battle :battle-inspector="false">
     <template #world>
       <i class="lamp" role="img" aria-label="后辈身后的值夜灯"/>
-      <CombatField :realm="game.realm" :snapshot="battle" :aftermath="outcome?.tone" :hero="heroArt(game.social.gender, game.realm)" :hero-name="game.name" @skip="emit('skip')"/>
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :aftermath="outcome?.tone" :hero="heroArt(game.social.gender, game.realm)" :hero-name="game.name" @skip="emit('skip')"/>
       <CombatBar v-if="!finish" :turn="duel.turn" :player="duel.hp" :player-max="readiness(game,1).hp" :enemy="duel.enemy"
         :enemy-max="challenger.hp" :enemy-name="battle.enemyName" :options="options" :busy="busy"
         :tell="sparringTell(game.nascentJourney, false)" retreat-label="收剑让他重新练过"

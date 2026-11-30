@@ -37,7 +37,7 @@ const snapshot = computed(() => {
 </script>
 <template>
   <div class="condensation-world" :class="{'in-garden': garden || snapshot}" aria-label="凝丹筹备人物现场">
-    <CombatField :realm="game.realm" v-if="snapshot" @skip="clearFinish" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
+    <CombatField :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clearFinish" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" />
     <template v-else>
       <CharacterSprite class="preparation-hero" :character="heroArt(game.social.gender,game.realm)" :facing="atFurnace ? -1 : 1" :label="game.name" />
       <img v-if="garden && game.goldenCore.expedition === 'path'" class="garden-guardian" src="/art/characters/golem.webp" alt="守药石偶挡在药床前" />

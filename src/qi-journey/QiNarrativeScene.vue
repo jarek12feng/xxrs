@@ -263,7 +263,7 @@ watch(
       <button type="button" @click="emit('close')">回到山下街口</button>
     </template>
     <template #world>
-      <CombatField :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
       <WalkingActor v-if="!combat"
         :character="heroArt(game.social.gender, game.realm)"
         :label="game.name"

@@ -67,10 +67,15 @@ it("不同境界只提供演出投影，重载不重播，新增结算可略过�
     expect(JSON.parse(before).result.serial).toBe(40);
     scene.value = {
       ...scene.value,
-      result: { ...scene.value.result!, serial: 42 },
+      result: {
+        ...scene.value.result!, serial: 42,
+        implement: { tool: "tideSeal", move: "guard", image: "/seal.webp" },
+      },
     };
     await nextTick();
     expect(events.at(-1)).toBe(true);
+    expect(host.querySelector(".thunder-implement img")?.getAttribute("src")).toBe("/seal.webp");
+    expect(host.querySelector(".ward")).toBeNull();
   } finally {
     app.unmount();
     const afterUnmount=events.length;

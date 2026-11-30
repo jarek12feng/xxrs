@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ThunderHorizon from "./ThunderHorizon.vue";
+import ThunderImplement from "./ThunderImplement.vue";
 import { computed, watch } from "vue";
 import {useActorPlayback} from "../../presentation/actor-action/use-actor-playback";
 import type { TribulationPresentation } from "./presentation";
@@ -42,10 +43,15 @@ watch(()=>props.scene.result?.serial,()=>{
     />
     <img v-if="playing && !scene.result?.illusion" class="impact" :src="scene.assets.impact" alt="" />
     <img
-      v-if="playing && scene.result?.ward"
+      v-if="playing && scene.result?.ward && !scene.result.implement"
       class="ward"
       :src="scene.assets.ward"
       alt=""
+    />
+    <ThunderImplement
+      v-if="playing && scene.result?.implement"
+      :key="scene.result.serial"
+      :implement="scene.result.implement"
     />
     <div v-if="scene.phase" class="thunder-readout" aria-live="polite">
       <small>{{ scene.phase.title }} · 第{{ scene.phase.turn }}合</small
