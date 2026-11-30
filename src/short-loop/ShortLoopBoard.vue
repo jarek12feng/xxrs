@@ -62,6 +62,7 @@ function gainText(
       <span v-for="change in latest.changes" :key="change.label">{{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === '灵石' ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}</span>
       <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
     </div>
+    <slot v-if="!view.active && latest?.changes.some(change => change.after > change.before)" name="settled" />
     <template v-if="view.active">
       <div class="loop-head">
         <strong>{{ view.active.title }}</strong>

@@ -7,7 +7,7 @@ import type { State } from "../world";
 import type { Move } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
-import { settleResources } from "../economy";
+import { formatStones, settleResources } from "../economy";
 import {
   passageKey,
   passageError,
@@ -235,8 +235,13 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
   }
   months = passageMonths(s, passageKey("lizhao", a.kind), months);
   stones = realmPrice(stones, 2);
-  if (!error && (s.stones < stones || s.herbs < herbs))
-    error = `需灵石 ${stones}、灵草 ${herbs}；可先回古渡筹备`;
+  if (!error && (s.stones < stones || s.herbs < herbs)) {
+    const shortages = [
+      s.stones < stones ? `灵石 ${formatStones(stones - s.stones)}` : "",
+      s.herbs < herbs ? `灵草 ${herbs - s.herbs}` : "",
+    ].filter(Boolean);
+    error = `还缺${shortages.join("、")}。可先回古渡筹备。`;
+  }
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此次行动";
   return { months, stones, herbs, error };
 }

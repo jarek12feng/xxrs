@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { State } from "../world";
 import { foundationGoal } from "../foundation";
-import { playableScope } from "./build";
+import { build, playableScope } from "./build";
 defineProps<{ game: State | null }>();
 </script>
 <template>
-  <p>{{ playableScope }}此篇写罢，角色仍随你行事：可回访旧地、补完未竟之事，也可在试剑榜上再会群雄。</p>
+  <p>{{ playableScope }}</p>
+  <p v-if="build.edition === 'demo'">筑基后，到听松行前居找季衡试剑。走通青嶂归路并问到无名渡后，可在路图选择御剑。驾剑抵达目的地后完成试玩，结尾可导出存档。</p>
+  <p v-else>此篇写罢，角色仍随你行事：可回访旧地、补完未竟之事，也可在试剑榜上再会群雄。</p>
   <h3>如何突破筑基</h3>
   <p>
     炼气修为达到

@@ -2,14 +2,18 @@ const {
   app,
   BrowserWindow,
   dialog,
+  ipcMain,
   net,
   protocol,
+  screen,
   session,
 } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { resolveAsset } = require("./paths.cjs");
 const { mediaResponse } = require("./media.cjs");
+const { readWindowLayout, windowBounds, writeWindowLayout } = require("./window-layout.cjs");
+const gameURL = "xxrs://game/";
 
 app.setName("长生未央");
 
@@ -57,16 +61,19 @@ else {
         },
       });
     });
+    const layoutFile = path.join(app.getPath("userData"), "window-layout.json");
+    const layout = readWindowLayout(layoutFile);
+    const startingDisplay = layout
+      ? screen.getDisplayMatching(layout.bounds)
+      : screen.getPrimaryDisplay();
     window = new BrowserWindow({
-      width: 1440,
-      height: 960,
-      minWidth: 1000,
-      minHeight: 700,
+      ...windowBounds(startingDisplay.workArea, layout?.bounds),
       title: "长生未央 · 试玩版",
       backgroundColor: "#f4efe3",
       show: false,
       autoHideMenuBar: true,
       webPreferences: {
+        preload: path.join(__dirname, "preload.cjs"),
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
@@ -75,11 +82,65 @@ else {
     window.removeMenu();
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("will-navigate", (event, url) => {
-      if (url !== "xxrs://game/") event.preventDefault();
+      if (url !== gameURL) event.preventDefault();
     });
-    window.once("ready-to-show", () => window.show());
+    let fullscreenTarget;
+    function setFullscreen(value) {
+      if (fullscreenTarget !== undefined || value === window.isFullScreen()) return;
+      fullscreenTarget = value;
+      window.setFullScreen(value);
+    }
+    function fullscreenChanged(value) {
+      fullscreenTarget = undefined;
+      window.webContents.send("display:fullscreen-changed", value);
+    }
+    function fromGame(event) {
+      return event.sender === window.webContents &&
+        event.senderFrame === window.webContents.mainFrame &&
+        event.senderFrame?.url === gameURL;
+    }
+    ipcMain.handle("display:get-fullscreen", (event) => fromGame(event) && window.isFullScreen());
+    ipcMain.handle("display:set-fullscreen", (event, value) => {
+      if (fromGame(event) && typeof value === "boolean") setFullscreen(value);
+    });
+    window.webContents.on("before-input-event", (event, input) => {
+      if (input.type !== "keyDown" || input.key !== "F11" || input.control || input.alt || input.shift || input.meta) return;
+      event.preventDefault();
+      if (!input.isAutoRepeat) setFullscreen(!window.isFullScreen());
+    });
+    window.on("enter-full-screen", () => fullscreenChanged(true));
+    window.on("leave-full-screen", () => fullscreenChanged(false));
+    function adjustWindowSize(fit) {
+      const current = window.getNormalBounds();
+      const area = screen.getDisplayMatching(current).workArea;
+      const { minWidth, minHeight, ...bounds } = windowBounds(area, current);
+      window.setMinimumSize(minWidth, minHeight);
+      if (fit && window.isNormal()) window.setBounds(bounds);
+    }
+    const fitWorkingArea = () => adjustWindowSize(true);
+    window.on("moved", () => adjustWindowSize(false));
+    screen.on("display-metrics-changed", fitWorkingArea);
+    screen.on("display-removed", fitWorkingArea);
+    window.on("close", () => {
+      writeWindowLayout(layoutFile, {
+        bounds: window.getNormalBounds(),
+        mode: (fullscreenTarget ?? window.isFullScreen()) ? "fullscreen" : window.isMaximized() ? "maximized" : "windowed",
+      });
+    });
+    window.on("closed", () => {
+      screen.off("display-metrics-changed", fitWorkingArea);
+      screen.off("display-removed", fitWorkingArea);
+      ipcMain.removeHandler("display:get-fullscreen");
+      ipcMain.removeHandler("display:set-fullscreen");
+      window = undefined;
+    });
+    window.once("ready-to-show", () => {
+      window.show();
+      if (layout?.mode === "fullscreen") setFullscreen(true);
+      else if (layout?.mode === "maximized") window.maximize();
+    });
     try {
-      await window.loadURL("xxrs://game/");
+      await window.loadURL(gameURL);
     } catch (error) {
       dialog.showErrorBox(
         "启动失败",

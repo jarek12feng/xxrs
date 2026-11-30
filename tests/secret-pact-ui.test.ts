@@ -2,6 +2,8 @@
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it, vi } from "vitest";
 import { dispatch, validState, type Intent } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
+import { pactView } from "../src/secret-pact/view";
 import SecretPactPanel from "../src/secret-pact/SecretPactPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { secretPactCheckpoint } from "../tools/secret-pact-checkpoint";
@@ -18,18 +20,21 @@ it("照玄开门前先完整演出末次破隙", async () => {
   const game = shallowRef(initial);
   const host = document.createElement("div");
   const finishing = vi.fn();
+  const intent = { type: "secretPact", action: "breakFlow", id: "pact-presentation-final" } as const;
   const app = createApp({render:() => h(SecretPactPanel, {
     game:game.value,
     busy:false,
     onFinishing:finishing,
-    onAct:(intent:Intent) => { game.value = dispatch(game.value, {...intent, id:"pact-presentation-final"}); },
+    onAct: (action: Intent) => { game.value = dispatch(game.value, { ...action, id: intent.id }); },
   })});
   vi.useFakeTimers();
   app.mount(host);
   try {
+    expect(host.textContent).toContain("六回合内未能走通逆流");
     [...host.querySelectorAll<HTMLButtonElement>(".pact-actions button")].find(button => button.textContent?.includes("切开阵隙"))!.click();
     await nextTick();
     expect(game.value.secretPact.trial).toBe("division");
+    expect(actionReceipt(initial, game.value, intent)?.next).toBe(pactView(game.value).next);
     expect(finishing).toHaveBeenLastCalledWith(true);
     expect(host.querySelector(".gate-flow")?.getAttribute("data-move")).toBe("breakFlow");
     await vi.advanceTimersByTimeAsync(450);

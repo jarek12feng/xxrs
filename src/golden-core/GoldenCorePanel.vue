@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
-import { materialText } from "../economy/realm";
+import { formatStones } from "../economy";
+import { buyMaterialError, materialPrice, materialStock, materialText } from "../economy/realm";
+import { workshopLock } from "../workshop/rules";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import { readingLead } from "../reading";
 const storyOpen = ref(false);
@@ -110,7 +112,17 @@ const options = computed(() => {
       kind: "break",
     });
   }
-  return projectInteractions(s, choices, goldenQuote);
+  return projectInteractions(s, choices, goldenQuote).map(option => {
+    const count = option.action.kind === "brew" && s.foundationJourney.location === "home"
+      ? option.quote.materialCount - materialStock(s, 1)
+      : 0;
+    const purchase = count > 0 ? {
+      count,
+      price: formatStones(count * materialPrice(1)),
+      error: workshopLock(s) || buyMaterialError(s, 1, count),
+    } : undefined;
+    return { ...option, purchase };
+  });
 });
 const finishing = ref(false);
 const { holding: holdingSettlement } = useBattleSettlement("story");
@@ -224,7 +236,8 @@ watch(hotspots, (objects) => {
     :goal="g.duel || resolvingGarden ? '' : goal"
     :hotspots="resolvingGarden ? [] : hotspots"
     :active="selected"
-    :battle="!!g.duel"
+    :battle="!!g.duel || resolvingGarden"
+    :battle-inspector="!resolvingGarden"
     activity-title="守药石偶"
     @select="
       $event === 'golden-story' ? (storyOpen = true) : (selected = $event)
@@ -292,6 +305,14 @@ watch(hotspots, (objects) => {
       }}</small>
       <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
       <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
+      <button
+        v-if="o.purchase"
+        :disabled="busy || !!o.purchase.error"
+        @click="emit('act', { type: 'buyMaterials', tier: 1, count: o.purchase.count })"
+      >
+        补齐灵蕴草 {{ o.purchase.count }} 株 · {{ o.purchase.price }}灵石
+      </button>
+      <small v-if="o.purchase?.error" class="action-risk">{{ o.purchase.error }}</small>
     </div>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && g.expedition === 'idle'">

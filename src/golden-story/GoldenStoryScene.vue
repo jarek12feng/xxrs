@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
+import { formatStones } from "../economy";
 import {characterArt,heroArt} from "../presentation/art";
 import { directionPapers } from "./direction";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -44,6 +45,19 @@ function practiceMove(move: string) {
   if (!props.busy && !goldenStoryQuote(props.game, action).error) emit('act', { type: 'goldenStory', action });
 }
 const tide = computed(() => props.place === "sea" && !g.value.tideComplete && !g.value.practice);
+const tideHandoff = computed(() => props.place === "sea" && g.value.tideComplete && props.game.outerSea.pact === "none" && !g.value.practice);
+const tideScene = computed(() => tide.value || tideHandoff.value);
+const stageGoal = computed(() => {
+  if (props.place === "home") {
+    if (!paper.value) return "窗下的旧册里，凝婴篇只剩卷名。想找后篇，得先问清该去哪里。";
+    return props.game.goldenCore.farShore
+      ? "出门的来路已经记下。窗下还留着当初问路的凭据。"
+      : "引荐已备。出门到云壁前，试试新成的丹元。";
+  }
+  if (tideHandoff.value) return "药船已按复测的水势靠岸。回古渡找顾沧遥和叶问苓商议是否公开潮图。";
+  if (tide.value) return "核实潮堤的水势，留下可供药船通行的实测记录。";
+  return "将修行中的疑处带到石案前，亲手试过，再问前路。";
+});
 const teacherPresent = computed(() => props.place === "conclave" && props.game.realm === 2 && props.game.conclave.location === "court" && props.game.conclave.introduced && teachingSpeaker(props.game, "seat").present);
 const hotspots = computed(() =>
   materialActive.value ? [
@@ -69,8 +83,8 @@ const hotspots = computed(() =>
           speaker: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").name,
           speechTurns: teacherPresent.value ? (g.value.practice ? ["别急着照我的说法做。先看灵光在哪一处散了。", "你亲手试一回，我再听你说缘由。"] : ["坐近些。是哪一次行功，让你觉得不对？", "把当时的气息说清，比背十句口诀有用。古人的疑处，未必就是你的。"] ) : undefined,
           label: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").hotspot,
-          x: teacherPresent.value ? 29 : tide.value ? 48 : 40,
-          y: g.value.practice ? 82 : tide.value ? 77 : 48,
+          x: teacherPresent.value ? 29 : tideScene.value ? 48 : 40,
+          y: g.value.practice ? 82 : tideScene.value ? 77 : 48,
         },
         ...(props.game.outerSea.cleared === 2
           ? [{ id: "record", label: "退潮旧录", x: 26, y: 72 }]
@@ -81,7 +95,7 @@ const hotspots = computed(() =>
         { id: "letters", label: "旧友来信", x: 76, y: 77 },
         {
           id: "exit",
-          label: props.place === "conclave" ? "回会谷石台" : "回古渡",
+          label: props.place === "conclave" ? "回会谷石台" : tideHandoff.value ? "回古渡商议潮图" : "回古渡",
           x: 92,
           y: 55,
         },
@@ -111,18 +125,19 @@ const rows = computed(() => {
         point: selected.value === "gauge" ? "gauge" : "flow",
       },
     });
-  if (selected.value === "duty" && !g.value.tideComplete)
-    list.push(
-      {
-        label: "我来护堤 · 实测耗灵草2",
-        action: { kind: "duty", duty: "ward" },
-      },
-      {
-        label: "我来校图 · 实测耗灵石400",
-        action: { kind: "duty", duty: "survey" },
-      },
-      { label: "按分工复测一个潮期", action: { kind: "measure" } },
-    );
+  if (selected.value === "duty" && !g.value.tideComplete) {
+    for (const duty of ["ward", "survey"] as const) {
+      const { stones, herbs } = goldenStoryQuote(
+        { ...props.game, goldenStory: { ...g.value, duty } },
+        { kind: "measure" },
+      );
+      list.push({
+        label: duty === "ward" ? `我来护堤 · 复测耗灵草 ${herbs}` : `我来校图 · 复测耗灵石 ${formatStones(stones)}`,
+        action: { kind: "duty", duty },
+      });
+    }
+    list.push({ label: "按分工复测一个潮期", action: { kind: "measure" } });
+  }
   if (selected.value === "record" && !g.value.oldRecord)
     list.push({
       label: "用温养与研修所得核对旧录",
@@ -171,14 +186,14 @@ const cooperation = computed(() => goldenCooperation(props.game));
     class="golden-story"
     :class="{'teacher-present':teacherPresent,'material-active':materialActive}"
     :image="
-      place === 'home' ? '/art/golden-core/wayfarer-study.webp' : tide
+      place === 'home' ? '/art/golden-core/wayfarer-study.webp' : tideScene
         ? '/art/world-story/golden/tide-dike-council.webp'
         : '/art/important-scenes/dao-demonstration.webp'
     "
     :title="
       place === 'home'
         ? '凝丹后 · 问路'
-        : tide
+        : tideScene
           ? '古渡旁 · 潮堤议事'
           : place === 'conclave'
             ? '诸宗会 · 问法席'
@@ -188,11 +203,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     :stage-key="`golden-story-${place}`"
     :hotspots="hotspots"
     :active="selected"
-    :goal="
-      place === 'home' ? (paper ? (game.goldenCore.farShore ? '出门的来路已经记下。窗下还留着当初问路的凭据。' : '引荐已备。出门到云壁前，试试新成的丹元。') : '窗下的旧册里，凝婴篇只剩卷名。想找后篇，得先问清该去哪里。') : tide
-        ? '核实潮堤的水势，留下可供药船通行的实测记录。'
-        : '将修行中的疑处带到石案前，亲手试过，再问前路。'
-    "
+    :goal="stageGoal"
     @select="$event === 'exit' ? emit('close') : (selected = $event)"
     @close="selected = ''"
   >
@@ -208,8 +219,8 @@ const cooperation = computed(() => goldenCooperation(props.game));
       </div>
       <div v-if="materialActive" class="material-apparatus" aria-label="石案试法状态">
         <component :is="materialScene" :game="game" :busy="busy" @move="practiceMove" />
-      </div><img v-if="tide" class="tide-person gu-figure" src="/art/conclave/gu-cangyao-v1.webp" alt="顾沧遥守在潮堤旁" /><img v-if="tide" class="tide-person ye-figure" src="/art/conclave/ye-wenling-v1.webp" alt="叶问苓在图台旁校图" /><span v-if="tide" class="named-person gu">顾沧遥 · 守堤</span
-      ><span v-if="tide" class="named-person ye">叶问苓 · 校图</span></template
+      </div><img v-if="tideScene" class="tide-person gu-figure" src="/art/conclave/gu-cangyao-v1.webp" alt="顾沧遥守在潮堤旁" /><img v-if="tideScene" class="tide-person ye-figure" src="/art/conclave/ye-wenling-v1.webp" alt="叶问苓在图台旁校图" /><span v-if="tideScene" class="named-person gu">顾沧遥 · 守堤</span
+      ><span v-if="tideScene" class="named-person ye">叶问苓 · 校图</span></template
     >
     <template v-if="place !== 'home' && (!selected || selected === 'duty' || selected === 'record')" #status
       ><span v-if="tide"
@@ -217,7 +228,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
         {{
           g.duty === "ward" ? "护堤" : g.duty === "survey" ? "校图" : "未定"
         }}</span
-      ><span v-else
+      ><span v-else-if="!tideHandoff"
         >问法 {{ g.teachings.length }}/4 · 已分拓本
         {{ g.rubbings.length }}/2</span
       ></template
@@ -261,13 +272,11 @@ const cooperation = computed(() => goldenCooperation(props.game));
         @click="emit('act', { type: 'goldenStory', action: row.action })"
       >
         {{ row.label }}</button
-      ><small v-if="(row.action.kind !== 'direction' && !g.practice) || row.quote.herbs || row.quote.error"
-        >{{ row.quote.months }} 月 · 灵石 {{ row.quote.stones }} · 灵草
-        {{ row.quote.herbs
-        }}<template v-if="row.quote.error">
-          · {{ row.quote.error }}</template
-        ></small
       >
+      <small v-if="row.quote.months || row.quote.stones || row.quote.herbs">
+        {{ row.quote.months }} 月<template v-if="row.quote.stones"> · 灵石 {{ formatStones(row.quote.stones) }}</template><template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template>
+      </small>
+      <small v-if="row.quote.error">{{ row.quote.error }}</small>
     </div>
     <p
       v-if="
@@ -328,18 +337,21 @@ const cooperation = computed(() => goldenCooperation(props.game));
 }
 .named-person {
   position: absolute;
-  padding: 8px 12px;
+  top: 66%;
+  transform: translateX(-50%);
+  padding: 6px 8px;
   background: #142d29dd;
   border: 1px solid #d0b879;
   color: #ffedc8;
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .gu {
-  left: 47%;
-  top: 66%;
+  left: 52%;
 }
 .ye {
-  left: 36%;
-  top: 69%;
+  left: 38%;
 }
 .golden-story :deep(.scene-landscape) {
   background-size: 100% 100%;

@@ -12,6 +12,7 @@ import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
+import { holdForFlightPresentation } from "./flight-presentation";
 import { travelSounds, useTravelAudio } from "./travel-audio";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
@@ -40,6 +41,7 @@ const progress = ref(0),
 const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
 const mode = computed(() => props.scenery.mode);
 const airborne = computed(() => mode.value === "flight");
+if (airborne.value) holdForFlightPresentation();
 const travelAudio = useTravelAudio();
 const sound = props.scenery.sound ?? (airborne.value && (props.swordPractice || props.game.realm === 1) ? "sword" : undefined);
 const soundProfile = sound && travelSounds[sound];

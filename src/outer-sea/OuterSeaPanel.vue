@@ -4,6 +4,7 @@ import { outerSeaDialogue } from "./dialogue";
 import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
 import { mortalWarning } from "../mortality";
+import { formatStones } from "../economy";
 import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../friend-journey/presence";
@@ -46,6 +47,7 @@ import {
   seaGoal,
   seaExchange,
   seaFoe,
+  privateOuterVaultBonus,
   type SeaAction,
 } from "./rules";
 import CultivationOutlook from "../CultivationOutlook.vue";
@@ -102,7 +104,7 @@ const options = computed(() => {
     if (!t.met) add("与修堤者和观潮阵修交谈", { kind: "meet" });
     else if (t.pact === "none") {
       add(`共享潮图 · 接应气势 +${12 * combatUnit(s.realm)}，行装较省`, { kind: "pact", pact: "share" });
-      add("独自勘路 · 外府首通额外灵石 2400", { kind: "pact", pact: "private" });
+      add(`独自勘路 · 外府首通额外灵石 ${formatStones(privateOuterVaultBonus)}`, { kind: "pact", pact: "private" });
     }
     if (t.pact !== "none" && t.cleared < 2) {
       if (!t.prepared) add("筹备避潮行装", { kind: "prepare" });
@@ -435,10 +437,9 @@ watch(sceneHotspots, (objects) => {
       }}</small>
       <small
         v-if="option.quote.months || option.quote.stones || option.quote.herbs"
-        >{{ option.quote.months }} 月 · 灵石 {{ option.quote.stones }} / 灵草
-        {{ option.quote.herbs }}</small
+        >{{ option.quote.months }} 月<template v-if="option.quote.stones"> · 灵石 {{ formatStones(option.quote.stones) }}</template><template v-if="option.quote.herbs"> · 灵草 {{ option.quote.herbs }}</template></small
       >
-      <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ game.stones }}，船资还差 {{ option.quote.stones - game.stones }}。可回洞府，在案几接劳作。</small>
+      <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ formatStones(game.stones) }}，船资还差 {{ formatStones(option.quote.stones - game.stones) }}。可回洞府，在案几接劳作。</small>
       <small v-else-if="option.quote.error">{{ option.quote.error }}</small>
     </div>
     <button v-if="selected === 'friends' && o.met && o.location === 'ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>

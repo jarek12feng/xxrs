@@ -5,7 +5,7 @@ import { frontierChoices } from "./frontier-anchor";
 import { routeCompanionPresent } from "./presence";
 import { snowHerbSaving } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
-import { quoteSettlement, resourceNames, settleResources, type Resource, type ResourceAmounts } from "../economy";
+import { formatResourceAmount, formatStones, quoteSettlement, resourceNames, settleResources, type Resource, type ResourceAmounts } from "../economy";
 import { hasEquippedRelic, inspectEquipment } from "../equipment";
 import type { State } from '../world';
 import type { JourneyAction, BattleId } from './state';
@@ -82,9 +82,13 @@ export function growthQuote(s: State, a: GrowthAction) {
     }
   }
   stones = realmPrice(stones, 1);
-  if(!error && (s.stones<stones || s.herbs<herbs || s.workshop.ward<ward || s.journey.contribution<contribution)) error=`需灵石 ${stones}、灵草 ${herbs}、护脉丹 ${ward}、贡献 ${contribution}；可劳作、采药或到工坊筹备`;
   const settlement = { cost: { stones, herbs, ward, contribution }, reward: growthReward(s, a) };
-  error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
+  if (!error) {
+    const quote = quoteSettlement(s, settlement.cost, settlement.reward);
+    const missing = quote.lines.filter(line => line.cost > line.before)
+      .map(line => formatResourceAmount(line.resource, line.cost - line.before));
+    error = missing.length ? `还缺${missing.join("、")}。可在洞府劳作、采药，或到工坊筹备。` : quote.error;
+  }
   return {stones,herbs,ward,contribution,months,error,settlement};
 }
 export function applyGrowth(s: State,a: GrowthAction) {
@@ -133,7 +137,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
       ? a.choice==='careful' ? '苏婉宁折回支点，照着来路再走一趟：“回去这头也接得住，我把两头都标上。”' : '苏婉宁在裂隙旁补上止步记号：“这条不能画成来回都通。”'
       : '苏婉宁将归绳留在岩壁稳处，等你试过阵流，再记退路。'}[a.route];
   const paid = Object.entries(cost.settlement.cost).filter(([, amount]) => amount > 0);
-  const parts = paid.map(([resource, amount]) => `${resourceNames[resource as Resource]} −${amount}`);
+  const parts = paid.map(([resource, amount]) => `${resourceNames[resource as Resource]} −${resource === "stones" ? formatStones(amount) : amount}`);
   if (cost.months) parts.push(`${cost.months} 月`);
   if (parts.length) q.last += `（本次${parts.join("、")}）`;
   return true;

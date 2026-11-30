@@ -234,3 +234,27 @@ it("交差就地显示本步实际所得，重开面板只保留折叠历史", a
   expect(reload.querySelector(".loop-receipt")).toBeNull();
   expect(reload.querySelector<HTMLDetailsElement>(".work-history")?.open).toBe(false);
 });
+
+it("剑修领到坊市工钱后可直接去看第一把灵剑", async () => {
+  const game = shallowRef(market());
+  game.value.journey.main = "blade";
+  const receipt = shallowRef<ActionReceipt | null>(null);
+  const forge = vi.fn();
+  const host = document.createElement("div");
+  const app = createApp(() => h(RoadPanel, { game: game.value, busy: false, receipt: receipt.value, onForge: forge }));
+  app.mount(host);
+  apps.push(app);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!.click();
+  await nextTick();
+  for (const action of ["accept:ledger", "step:ledger:source", "step:ledger:omit"] as const) {
+    const before = game.value;
+    const intent = { type: "shortLoop", action } as const;
+    game.value = dispatch(before, { ...intent, id: action });
+    receipt.value = actionReceipt(before, game.value, intent);
+    await nextTick();
+  }
+  const next = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("去炉房看听松灵剑"));
+  expect(next).toBeDefined();
+  next!.click();
+  expect(forge).toHaveBeenCalledOnce();
+});

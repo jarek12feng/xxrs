@@ -259,6 +259,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="inspector-actions"><slot /></div>
       </div>
+      <slot name="inspector-footer" />
     </section>
   </section>
 </template>

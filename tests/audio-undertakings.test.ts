@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { dispatch, type Intent } from "../src/core";
-import { actionSound } from "../src/action-sound";
+import { actionSound, battleMoveSound } from "../src/action-sound";
 import type { Undertaking } from "../src/qi-cultivation/state";
 
 it.each([
@@ -49,6 +49,7 @@ it.each(["zhaoxuan", "brokenStele"] as const)("%s 逐手交锋与退场有对应
   }
   s.secretPact.hazard = { hp: 1, progress: 0, turn: 0 };
   const loss = { type: "secretPact", action: "breakFlow" } as const;
+  expect(battleMoveSound(loss)).toBe("strike");
   const lost = dispatch(s, { ...loss, id: "flow-loss" });
   expect(lost.secretPact.hazard).toBeNull();
   expect(actionSound(s, lost, loss)).toBe("failure");

@@ -37,7 +37,7 @@ const active = computed({
   set: (value: string) => { selected.value = value; },
 });
 const packingCount = computed(() => pactPackingCount(props.game));
-const mapDestination = ref<"pact" | "stele" | "frontier" | null>(null);
+const mapDestination = ref<"pact" | "stele" | "frontier" | "home" | null>(null);
 watch(
   () =>
     `${props.game.secretPact.stage}:${props.game.secretPact.trial}:${!!props.game.secretPact.hazard}`,
@@ -47,6 +47,11 @@ watch(
 );
 const inside = computed(() => props.game.secretPact.site === "zhaoxuan");
 const atInn = computed(() => props.game.secretPact.site === "brokenStele");
+const activityTitle = computed(() => {
+  if (!props.game.secretPact.hazard) return;
+  if (atInn.value) return "断碑驿比剑";
+  return current.value ? "照玄阵门" : "循归绳出府";
+});
 let flowAction: PactAction | undefined;
 function act(action: PactAction) {
   flowAction = action;
@@ -117,6 +122,11 @@ const discussion = computed(() => {
   if (active.value === "ye-zhao" && props.game.secretPact.stage === "promised") return "preparation";
   return onCompany.value ? "terms" : active.value;
 });
+const showZhaoxuanRoute = computed(() => props.game.secretPact.trial !== "complete" && (
+  active.value === "leave" ||
+  (active.value === "terms" && !inside.value && !atInn.value && props.game.secretPact.stage === "promised")
+));
+const zhaoxuanRouteError = computed(() => pactDestinationError(props.game, "zhaoxuan"));
 function selectObject(id: string) {
   if (props.game.secretPact.hazard || props.busy) return;
   if (!company.value.length) { active.value = id; return; }
@@ -161,7 +171,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
               '.webp'
       "
       :class="{'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed}"
-      :activity-title="current ? '照玄阵门' : undefined"
+      :activity-title="activityTitle"
       :title="
         game.secretPact.site === 'brokenStele'
           ? '断碑驿对质'
@@ -241,17 +251,15 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           </ul>
         </details>
       </template>
+      <p v-if="active === 'leave'">{{ view.next }}</p>
+      <button
+        v-if="showZhaoxuanRoute"
+        :disabled="busy || !!zhaoxuanRouteError"
+        @click="mapDestination = 'pact'"
+      >
+        查看赴照玄路程<small v-if="zhaoxuanRouteError">{{ zhaoxuanRouteError }}</small>
+      </button>
       <template v-if="active === 'leave'">
-        <p>{{ view.next }}</p>
-        <button
-          v-if="game.secretPact.trial !== 'complete'"
-          :disabled="busy || !!pactDestinationError(game, 'zhaoxuan')"
-          @click="mapDestination = 'pact'"
-        >
-          查看赴照玄路程<small>{{
-            pactDestinationError(game, "zhaoxuan")
-          }}</small>
-        </button>
         <button
           v-if="!atInn && game.secretPact.pursuit === 'notified'"
           :disabled="busy || !!pactDestinationError(game, 'brokenStele')"
@@ -263,7 +271,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         </button>
         <button
           v-if="!game.secretPact.hazard && game.secretPact.trial !== 'division'"
-          @click="mapDestination = 'pact'"
+          @click="mapDestination = inside && game.secretPact.trial === 'complete' ? 'home' : 'pact'"
         >
           展开行旅地图 · 选择去向
         </button>
@@ -399,4 +407,11 @@ small {
 @media(prefers-reduced-motion:reduce){.gate-flow .trail{animation:none}}
 .crossing .pact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .crossing .pact-actions button{padding:7px 10px}
+@media(min-width:901px){
+  .secret-pact .narrative-stage.crossing.compact-inspector :deep(.narrative-inspector.battle-inspector){
+    top:auto;
+    bottom:22px;
+    max-height:60%;
+  }
+}
 </style>

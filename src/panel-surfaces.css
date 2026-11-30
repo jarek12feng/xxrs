@@ -48,7 +48,7 @@
   .event-speech,.occasion-speech,.quiet-speech,.battle-speech,.practice-outcome,
   .scene-notes,.narrative-notes,.opening-receipt,.action-feedback:not(.playing),
   .opening-guide,.narrative-goal,.cultivation-summary,.scene-objective,.quest-tracker,.known-guidance,.practice-caption
-) :is(h2,h3,p,small,strong,summary,.eyebrow,.muted,dt,dd,header span) {
+) :is(h2,h3,p,small,strong,summary,.eyebrow,.muted,dt,dd,header span):where(:not(.advancement-stage *)) {
   color: #55432e;
 }
 :is(.event-speech,.occasion-speech,.quiet-speech) .spoken-dark .spoken-controls {color:#705638}

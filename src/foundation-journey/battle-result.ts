@@ -1,6 +1,8 @@
 import type { State } from "../world";
 import { challenges, destinations, rankIds } from "./content";
 import { foundationBoard } from "./view";
+import { foundationGoal } from "./progression";
+import { resourceRouteGoal } from "./route-goal";
 
 export function foundationBattleNext(before: State, after: State, outcome: "win" | "loss" | "withdraw") {
   if (before.goldenCore.duel) {
@@ -34,15 +36,15 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
     return `回到${destinations[journey.location].name}，${preparation}试${challenges[id].name}。`;
   }
   switch (id) {
-    case "well": return "沉井内室已经打开。查阅井底古刻，选择一门适合自己的传承。";
-    case "application": return "灵元已能继续积累。在修行中达到 200，便可迈入筑基中期。";
-    case "exit": return "渡口禁制已解。到离渡石阶交接去路，决定是否护送渡客。";
-    case "estate": return "护圃阵已稳。到老根下的细渠，与药庄众人交接渠水与药工旧账。";
+    case "well": return "守府石偶让开了，沉井传承室已经打开。";
+    case "application":
+    case "exit": return foundationGoal(after);
+    case "estate": return "护圃阵已稳。找许芦或阙明棠，商议如何处理药工旧账。也可查看老根下露出的细渠。";
     case "snow": return "西门留引已试通。到西门石案，与季衡、温蘅商议旧记录的处置。";
-    case "salamander": return "养元药心已入手。回庄调匀药性，处理已经取到的主材。";
+    case "salamander": return resourceRouteGoal(after) || "养元药心已入手。找岑霁，在药庄调匀药性。";
     case "deer": return "霜角鹿已退。回雪线采髓处处理寒髓晶，化去寒性后再引入灵元。";
     case "frontier": return journey.rescue === 2
-      ? "外缘已打通。回到绳桩，向程砚交接内侧补给与稳脉的事。"
+      ? foundationGoal(after)
       : "外缘石偶已停。回古道取材处处理归元阵髓，再安排后续历练。";
     case "rescue": return "队员已在落脚点安顿。可去看归绳和众人的近况，再继续贯通周天。";
     case "steady": return journey.cultivation >= 500

@@ -241,8 +241,8 @@ export function nascentInteractions(s: State) {
 export const nascentHotspots = [
   { id: "method", label: "元婴玉简与试雷台", x: 30, y: 32 },
   { id: "trial", label: "试丹禁室", x: 29, y: 48 },
-  { id: "letters", label: "信函与旧约", x: 18, y: 73 },
-  { id: "companion", label: "行前约书", x: 44, y: 66 },
+  { id: "letters", label: "行前约书", x: 29, y: 73 },
+  { id: "companion", label: "故人来信与约见", x: 44, y: 66 },
   { id: "furnace", label: "丹炉与药匣", x: 65, y: 64 },
   { id: "chamber", label: "灵地与护持", x: 77, y: 43 },
   { id: "gate", label: "出关石门", x: 50, y: 33 },

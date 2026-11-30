@@ -15,6 +15,7 @@ import { aftermathScene } from "./aftermath";
 import { innScene } from "./inn-scene";
 import { ferryScene, sideScene, homeScene } from "./narrative";
 import { journeyActionError } from "./progression";
+import { formatStones } from "../economy";
 export const rankNames = [
   "未入榜",
   "第三十名",
@@ -105,9 +106,9 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       const p=q.growth.routes[route],info=routeInfo[route];
       if(!p.prepared) {
         const supply = growthQuote(s, {kind:"routePrepare",route,method:"supplies"});
-        add(`${info.name}：自备护脉丹 ${supply.ward}、灵草 ${supply.herbs}、灵石 ${supply.stones} · ${supply.months}月`,{kind:"routePrepare",route,method:"supplies"});
+        add(`${info.name}：自备护脉丹 ${supply.ward}、灵草 ${supply.herbs}、灵石 ${formatStones(supply.stones)} · ${supply.months}月`,{kind:"routePrepare",route,method:"supplies"});
         const service = growthQuote(s, {kind:"routePrepare",route,method:"service"});
-        add(`${info.name}：租用阵具并购补给 · 灵石 ${service.stones}、${service.months}月`,{kind:"routePrepare",route,method:"service"});
+        add(`${info.name}：租用阵具并购补给 · 灵石 ${formatStones(service.stones)}、${service.months}月`,{kind:"routePrepare",route,method:"service"});
         if(route === "snow") {
           add(`灵器隔寒 · 已装配二阶灵器，灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"relic"}).stones}、一月；省下药物`,{kind:"routePrepare",route,method:"relic"});
           add(`行功御寒 · 已装配通达主修，灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"training"}).stones}、六月；省下药物`,{kind:"routePrepare",route,method:"training"});
@@ -123,9 +124,9 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       } else if(!p.processed) {
         const self = growthQuote(s, {kind:"routeProcess",route,method:"self"});
         const saving = route === "snow" ? packingMaterialSaving(s.estateLife) : 0;
-        add(`自行处理${info.material} · 灵草 ${self.herbs}、灵石 ${self.stones}、两月${saving ? ` · 分层封药省草${saving}` : ""}`,{kind:"routeProcess",route,method:"self"});
+        add(`自行处理${info.material} · 灵草 ${self.herbs}、灵石 ${formatStones(self.stones)}、两月${saving ? ` · 分层封药省草${saving}` : ""}`,{kind:"routeProcess",route,method:"self"});
         const service = growthQuote(s, {kind:"routeProcess",route,method:"service"});
-        add(`${route === "estate" ? "请岑霁" : "请当地修士"}处理${info.material} · 灵石 ${service.stones}、${service.months}月`,{kind:"routeProcess",route,method:"service"});
+        add(`${route === "estate" ? "请岑霁" : "请当地修士"}处理${info.material} · 灵石 ${formatStones(service.stones)}、${service.months}月`,{kind:"routeProcess",route,method:"service"});
         const pharmacy = {kind:"routeProcess", route, method:"sect"} as const;
         const quote = growthQuote(s, pharmacy);
         const rate = s.recognition.innerMonth !== null ? "内门用炉" : "用炉";

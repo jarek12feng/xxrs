@@ -11,6 +11,7 @@ import {
   conclaveQuote,
   conclaveExchange,
   conclaveFoe,
+  conclaveGoal,
   conclaveSupplement,
 } from "../src/conclave/rules";
 import { freshConclave, goldenCap } from "../src/conclave/state";
@@ -20,6 +21,7 @@ import {
   cultivationStageIndex,
 } from "../src/progression";
 import { currentLandmark, routeNodes } from "../src/landmarks";
+import goldenCompletion from "../docs/lizhao-continuation-20261113/normal-save-month2921.json";
 const start = conclaveCheckpoint();
 const send = (
   s: State,
@@ -38,6 +40,12 @@ function qualify() {
   return p;
 }
 describe("诸宗会与凝婴机缘", () => {
+  it("shows current completion preparation after the sealed trial and elixir are done", () => {
+    const game = migrateSave(goldenCompletion);
+    expect(game.nascentSoul.trialWon).toBe(true);
+    expect(game.nascentSoul.pills).toBeGreaterThan(0);
+    expect(conclaveGoal(game)).toContain("900 / 1200");
+  });
   it("新角色在五十年内备好中期，无法用闭关越过阶段门槛", () => {
     expect(validState(start)).toBe(true);
     expect(start.month - start.outerSea.notice!).toBeLessThan(600);
@@ -87,6 +95,7 @@ describe("诸宗会与凝婴机缘", () => {
         .map((n) => n.key),
     ).toEqual(["conclave-court"]);
     p.act({ kind: "route", route: "shelter" });
+    expect(p.state.conclave.last).toContain("行装灵石 10 中品");
     p.work(10);
     p.herbs(2);
     p.act({ kind: "prepare" });
@@ -108,6 +117,7 @@ describe("诸宗会与凝婴机缘", () => {
   it("取宝、温养、深处取法、转修及后期突破形成真实成长", () => {
     const p = qualify();
     p.act({ kind: "route", route: "current" });
+    expect(p.state.conclave.last).toContain("行装灵石 6 中品");
     p.work(30);
     p.herbs(12);
     p.act({ kind: "prepare" });

@@ -122,6 +122,16 @@ function ascend(
   return s;
 }
 describe("金丹圆满和凝婴真实领域命令", () => {
+  it("静室按已完成的准备指向积累丹元、配药和服丹地点", () => {
+    const s = prepare(fixture());
+    s.outerSea.cultivation = 900;
+    expect(nascentGoal(s)).toContain("丹元 900 / 1200");
+    expect(nascentGoal(s)).not.toContain("试雷");
+    s.outerSea.cultivation = 1200;
+    expect(nascentGoal(s)).toContain("灵地与护持入关服丹");
+    s.nascentSoul.pills = 0;
+    expect(nascentGoal(s)).toContain("还缺一枚化婴丹");
+  });
   it.each(["spring", "blade", "breath"] as const)(
     "%s单身散修可完成试炼、准备、三段与能力兑现",
     (main) => {

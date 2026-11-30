@@ -177,6 +177,7 @@ it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹�
     host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]')!.click();await nextTick();
     expect(host.textContent).toContain('起始气势再 +400');
     expect(host.textContent).toContain('气势 +2000');
+    expect(host.textContent).toContain('两场胜绩已入册。可与叶问苓择定入境路线。');
     s.value={...s.value,conclave:{...s.value.conclave,location:'vault',route:'shelter',supplies:true}};await nextTick();
     host.querySelector<HTMLButtonElement>('[data-hotspot="arena"]')!.click();await nextTick();
     expect(host.textContent).toContain('迎战守珠傀儡');

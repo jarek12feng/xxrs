@@ -25,15 +25,23 @@ export function foundationGoal(s: State) {
   if (q.ferry === 1)
     return "准备功法与灵器，挑战沉井守府石偶。寻姐与取证可自由选择。";
   if (q.inheritance === "none")
-    return "选择一条适合自己打法的沉井传承，然后亲手试用。";
+    return "查阅井底古刻，选择一条适合自己打法的传承。";
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
-  if (!q.won.includes("application")) return "分念诀已研修，可在无名渡试法阵中检验灵元运转。用自己熟悉的主修应对乱流；沉井传承可助力，无须为此换装。";
-  if (q.ferry === 2) return "中期已可积累；准备好后挑战离渡执卫，打通三地药路。";
-  if (q.ferry === 3) return "可护送渡客或破禁离渡，也可留下寻亲、查证。";
+  if (!q.won.includes("application")) return "分念诀已研修，可在沉井传承室的试法阵里检验灵元运转。沿用自己熟悉的主修应对乱流，无须为此换装。";
+  if (q.ferry === 2) return "已可修至 200 晋入筑基中期。准备好后可回码头，在离渡石阶挑战执卫，打通三地药路。";
+  if (q.ferry === 3) return "渡口禁制已解。到离渡石阶决定是先护送渡客、破禁开放出口，还是留下查证。";
   if (q.cultivation < 200) return `再积累 ${200-q.cultivation} 点到筑基中期，前往三地择一取材。`;
-  if(!maleMainline(s) && q.rescue === 1)return "先辨认信号，确认内部避险处。";
-  if(!maleMainline(s) && q.rescue === 2)return q.heroine.supplied ? "补给已送达，向程砚学稳脉，再安排内层接应。" : q.won.includes("frontier") ? "外缘已打通，将补给送入石室。" : "击退外缘石偶，送入第一批补给。";
-  if(!maleMainline(s) && q.rescue === 3)return "比较境界差距与越阶准备，再完成内层接应；晋后期需另行炼化机缘主材。";
+  if (q.rescue === 1) return "先辨认信号，确认内部避险处。";
+  if (q.rescue === 2) {
+    if (q.heroine.supplied) return hasSteady(q)
+      ? "补给已送达。回到绳桩，与程砚试绳，商量内侧接应。"
+      : "补给已送达。回到绳桩，向程砚学稳脉，再安排内层接应。";
+    if (q.won.includes("frontier")) return "外缘已打通。回到绳桩，将补给送入石室。";
+    return "击退外缘石偶，送入第一批补给。";
+  }
+  if (q.rescue === 3) return q.growth.refined
+    ? "内层禁制是筑基后期。查看越阶准备，再与程砚接出石室中的同伴。"
+    : "内层禁制是筑基后期。查看越阶准备后再入内接应。晋后期仍需炼化机缘主材。";
   if (!q.growth.refined) return resourceRouteGoal(s) || foundationBlock(s);
   if (!pactTrialComplete(s.secretPact)) return "灵元已凝练，照玄旧府仍有一场检验修行的历练。药庄、雪线所得主材同样有效，无需重做古道取材。";
   if (q.cultivation < 400) return `照玄的逆流已走通。再积累 ${400-q.cultivation} 点到后期，便可着手稳脉、贯通周天。`;

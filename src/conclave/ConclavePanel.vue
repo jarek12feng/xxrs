@@ -10,6 +10,7 @@ import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 const storyOpen = ref(false);
 import { projectInteractions } from "../story-interactions";
 import FieldLoadout from "../equipment/FieldLoadout.vue";
+import InjuryImpact from "../InjuryImpact.vue";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { goldenCombat } from "../golden-scene/presentation";
@@ -53,6 +54,12 @@ const chengBattle = computed(() => field.game.value.conclave.duel?.kind === "con
 const signal = computed(() => battleSignal(props.game));
 const setback = computed(()=>conclaveSetback(props.game));
 const defeat = computed(()=>setback.value?.outcome==='loss');
+const retryWait = computed(() => {
+  const s = props.game;
+  return s.conclave.location === "court" && s.conclave.wins < 2 && s.month < s.conclave.retryAt
+    ? conclaveQuote(s, { kind: "wait" })
+    : null;
+});
 const useHerbs = ref(true);
 const lastArt = ref<CombatArt>();
 const lessons = computed(() => conclaveLessons(props.game));
@@ -219,7 +226,7 @@ const hotspots = computed(() => {
       id: "friends", kind: "person" as const, speaker: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.introduced ? ["先别急着各走各的。谁看落点，谁守退路，咱们当面说妥。"] : ["道友也是来赴会的？坐吧，这边还空着。", "我叫叶问苓。入境前认个面，遇事也好叫得出名字。"],
       label: c.value.introduced ? "商议入境路线" : "与会谷来客相识",
       x: c.value.location === "court" ? 50 : 43,
-      y: c.value.location === "court" ? 88 : 63,
+      y: c.value.location === "court" ? 42 : 63,
     },
     {
       id: "arena",
@@ -307,7 +314,7 @@ watch(stageKey, () => {
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
     "
-    class="conclave" :class="{ 'side-field': combat?.array || field.snapshot.value?.array || chengBattle, 'cheng-duel': chengBattle }"
+    class="conclave" :class="{ 'side-field': combat?.array || field.snapshot.value?.array || chengBattle, 'cheng-duel': chengBattle, recovering: !!setback && selected === 'chamber' }"
     aria-label="诸宗会与凝婴机缘"
     :stage-key="stageKey"
     :image="
@@ -444,7 +451,9 @@ watch(stageKey, () => {
         c.introduced
           ? c.route !== 'none'
             ? `已约定${c.route === 'shelter' ? '背潮石道' : '循主流抢渡'}，可在归潮秘境入口查看行装与出发安排。`
-            : "可与道友推演守势和潮阵；取得两胜后，再商议入境路线。"
+            : c.wins >= 2
+              ? "两场胜绩已入册。可与叶问苓择定入境路线。"
+              : "可与道友推演守势和潮阵。取得两胜后，再商议入境路线。"
           : "石台旁，各宗来客正在商议入境之约。"
       }}
     </p>
@@ -474,18 +483,33 @@ watch(stageKey, () => {
         +2，半年后可再试；主动撤回不加伤。
       </p>
     </template>
-    <div v-if="defeat && selected === 'chamber'" class="defeat-review">
+    <div v-if="setback && selected === 'chamber'" class="defeat-review">
       <h3>调息与再战</h3>
-      <p>{{ setback?.record || c.last }}</p>
+      <p v-if="game.injury">伤势 {{ game.injury }} · 养至 1 或以下可再交锋。</p>
+      <p v-if="!retryWait">{{ setback.guidance }}</p>
+      <InjuryImpact v-if="safe" :game="game" :busy="busy" compact @act="emit('act', $event)" />
+      <template v-if="safe && retryWait">
+        <button :disabled="busy || !!retryWait.error"
+          @click="emit('act', { type: 'conclave', action: { kind: 'wait' } })">
+          候至可再登台 · {{ retryWait.months }} 月
+        </button>
+        <small v-if="retryWait.error">{{ retryWait.error }}</small>
+      </template>
       <button
         @click="
-          selected = setback?.kind === 'vault' ? 'path' : 'arena'
+          selected = setback.kind === 'vault' ? 'path' : 'arena'
         "
       >
         查看再战条件
       </button>
-      <button @click="selected = 'gu'">查看守势演练</button>
-      <button @click="selected = 'ye'">查看潮阵推演</button>
+      <details>
+        <summary>本场复盘与备战选项</summary>
+        <p>{{ setback.record }}</p>
+        <template v-if="c.location === 'court'">
+          <button @click="selected = 'gu'">查看守势演练</button>
+          <button @click="selected = 'ye'">查看潮阵推演</button>
+        </template>
+      </details>
     </div>
     <p v-if="selected === 'chamber'">
       灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}
@@ -552,7 +576,7 @@ watch(stageKey, () => {
         />
       </details>
       <button
-        v-if="game.injury"
+        v-if="game.injury && !setback"
         :disabled="busy || !!actionError(game, 'rest')"
         @click="emit('act', { type: 'advance', activity: 'rest', months: 1 })"
       >
@@ -581,11 +605,11 @@ watch(stageKey, () => {
         {{ conclaveQuote(game, { kind: 'wait' }).months % 12 }} 月，消耗同等寿元
       </button>
       <button
-        v-if="active && c.wins < 2 && game.month < c.retryAt"
-        :disabled="busy || !!conclaveQuote(game, { kind: 'wait' }).error"
+        v-if="retryWait && !setback"
+        :disabled="busy || !!retryWait.error"
         @click="emit('act', { type: 'conclave', action: { kind: 'wait' } })"
       >
-        候至可再登台 · 入境考核，最多六月
+        候至可再登台 · {{ retryWait.months }} 月
       </button>
     </template>
 
@@ -646,6 +670,12 @@ watch(stageKey, () => {
 }
 .conclave.in-combat :deep(.narrative-goal) {
   display: none;
+}
+@media (min-width: 901px) {
+  .conclave.recovering :deep(.narrative-inspector:not(.narrative-notes)) {
+    max-height: 56%;
+    width: min(480px, 40%);
+  }
 }
 @media (max-width: 900px) {
   .conclave :deep(.narrative-inspector:not(.narrative-notes)) {

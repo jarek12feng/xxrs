@@ -12,6 +12,18 @@ afterEach(() => {
   app?.unmount();
   document.body.innerHTML = "";
 });
+it("offers a way back to practice before the first preparation threshold", async () => {
+  const game = createGame("初访山道", "wood");
+  let returned = false;
+  app = createApp({ render: () => h(Panel, { game, busy: false, onFacilities: () => { returned = true; } }) });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  document.querySelector<HTMLButtonElement>('[data-hotspot="prepare"]')!.click();
+  await nextTick();
+  const options = document.querySelector('[aria-label="现场操作"]')!;
+  expect(options.textContent).toContain("修为 0 / 120");
+  [...options.querySelectorAll("button")].find(button => button.textContent?.includes("回洞府修行"))!.click();
+  expect(returned).toBe(true);
+});
 it("shows three routes, keeps entry blocked and makes the first choices clickable", async () => {
   const s = createGame("界面", "wood");
   s.qi = 120;

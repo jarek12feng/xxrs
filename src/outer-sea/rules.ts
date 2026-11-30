@@ -6,7 +6,7 @@ import type { CombatArt, ArtContext } from "../combat";
 import { gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
-import { settleResources } from "../economy";
+import { formatStones, settleResources, stoneValue } from "../economy";
 import { advanceMonths } from "../timeline";
 import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
@@ -23,6 +23,7 @@ import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
+export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
       kind:
@@ -320,7 +321,7 @@ export function runSea(
     record(
       a.pact === "share"
         ? "你答应公开观潮记录供两宗修堤。顾沧遥提供潮路接应，行装较省，交锋初始气势 +1200；叶问苓留在外阵测算退潮。"
-        : "你约定独自探路，保留自己勘出的支路，仍交还原有观潮记录。两人尊重界线；行装自筹，外府首通另得灵石 2400。",
+        : `你约定独自探路，保留自己勘出的支路，仍交还原有观潮记录。两人尊重界线；行装自筹，外府首通另得灵石 ${formatStones(privateOuterVaultBonus)}。`,
     );
   }
   if (a.kind === "prepare") {
@@ -378,10 +379,10 @@ export function runSea(
         o.cultivation + (o.cleared === 1 ? 30 : 45),
       );
       if (o.cleared === 1) {
-        if (o.pact === "private") s.stones += 2400;
+        if (o.pact === "private") s.stones += privateOuterVaultBonus;
         record(
           "外府石卫归位，你取回封存的镇潮印与澄息篇，退回古渡。修行 +30；按约先选一件参悟，另一件仍须内府记录校验封印。" +
-            (o.pact === "private" ? "你独自勘出的支路另得灵石 2400。" : ""),
+            (o.pact === "private" ? `你独自勘出的支路另得灵石 ${formatStones(privateOuterVaultBonus)}。` : ""),
         );
       } else {
         o.seal = true;

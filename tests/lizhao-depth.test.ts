@@ -9,6 +9,7 @@ it('试炉先观察再分潮定性，误判、回港与读档保留试液，不�
  let s=lizhaoDepthCheckpoint();const initial=structuredClone(s);let serial=0;
  const act=(action:LizhaoAction)=>{const before=s,cmd={type:'lizhao' as const,id:`assay-${++serial}`,action};expect(lizhaoQuote(s,action).error).toBe('');s=dispatch(s,cmd);expect(dispatch(before,cmd)).toEqual(s);expect(dispatch(s,cmd)).toBe(s);expect(validState(s)).toBe(true);expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);};
  act({kind:'verify'});expect(s.lizhao.recipeVerified).toBe(false);expect(s.herbs).toBe(initial.herbs-2);
+ expect(lizhaoQuote({...s,herbs:1},{kind:'assay',move:'herbFilter'}).error).toBe('还缺灵草 3。可先回古渡筹备。');
  act({kind:'assay',move:'bind'});expect(s.lizhao.assay).toMatchObject({phase:'cloudy',mistakes:1});
  act({kind:'assay',move:'drain'});expect(s.lizhao.assay.phase).toBe('clear');
  act({kind:'return'});expect(lizhaoQuote(s,{kind:'assay',move:'bind'}).error).not.toBe('');

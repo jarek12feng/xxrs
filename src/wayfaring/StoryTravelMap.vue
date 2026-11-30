@@ -13,6 +13,7 @@ import type { State } from "../world";
 import type { StoryRoute } from "./story-routes";
 import { characterArt, heroArt, heroFlightAppearance } from "../presentation/art";
 import { formatLifeMonths } from "../progression";
+import { formatStones } from "../economy";
 import PathTraveler from "../presentation/movement/PathTraveler.vue";
 import RouteCanvas from "../presentation/movement/RouteCanvas.vue";
 import { travelWalkSheet } from "../presentation/movement/appearance";
@@ -192,7 +193,7 @@ function pause() {
             }}</strong>
           </p>
           <p v-if="route.stones || route.herbs">
-            灵石 {{ route.stones }} · 灵草 {{ route.herbs }}（抵达时结算）
+            <template v-if="route.stones">灵石 {{ formatStones(route.stones) }}</template><template v-if="route.stones && route.herbs"> · </template><template v-if="route.herbs">灵草 {{ route.herbs }}</template>（抵达时结算）
           </p>
           <p>
             预计抵达年龄 {{ formatLifeMonths(game.age + remaining) }}<br />余寿

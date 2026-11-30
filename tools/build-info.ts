@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-export function buildInfo() {
+import { SAVE_VERSION } from "../src/save-version";
+export function buildInfo(edition: "full" | "demo") {
   function files(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const path = join(dir, entry.name);
@@ -20,6 +21,7 @@ export function buildInfo() {
     ])
     .sort();
   const hash = createHash("sha256");
+  hash.update(edition).update("\0");
   for (const path of inputs)
     hash.update(path).update("\0").update(readFileSync(path)).update("\0");
   const sourceSha256 = hash.digest("hex");
@@ -33,6 +35,8 @@ export function buildInfo() {
   }
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
   return {
+    edition,
+    saveVersion: SAVE_VERSION,
     version: version as string,
     id: `playtest-${sourceSha256.slice(0, 12)}`,
     sourceSha256,

@@ -187,6 +187,36 @@ it("shows interrupted alchemy before the pending letter and never advances that 
     "letter",
   );
 });
+it("returns to a submitted commission after the first letter, then offers manual first-relic fitting", async () => {
+  const initial = createGame("炉房试剑", "wood", 42);
+  initial.stones = 30;
+  initial.herbs = 4;
+  const scene = dispatch(initial, { type: "advance", activity: "work", months: 2, id: "before-first-letter" });
+  await mount(scene);
+  await click("储物袋");
+  await click("前往丹药与法器准备");
+  [...document.querySelectorAll<HTMLButtonElement>(".workshop-toolbar button")]
+    .find(b => b.textContent?.trim() === "法器")!.click();
+  await flush();
+  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("听松灵剑");
+  await click("委托炼制");
+  const interrupted = vi.mocked(save).mock.lastCall![0];
+  expect(interrupted.pending?.kind).toBe("meeting");
+  expect(interrupted.stones).toBe(scene.stones);
+  expect(interrupted.herbs).toBe(scene.herbs);
+  expect(interrupted.journey.relics.sword).toBe(0);
+  await click("替他送信");
+  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("听松灵剑");
+  await click("委托炼制");
+  expect(vi.mocked(save).mock.lastCall![0].journey.equipped).toBe(null);
+  if (text().includes("跳过演出")) await click("跳过演出");
+  await click("查看并装配灵器");
+  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("听松灵剑");
+  const beforeEquip = vi.mocked(save).mock.calls.length;
+  await click("装配听松灵剑");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(beforeEquip + 1);
+  expect(vi.mocked(save).mock.lastCall![0].journey.equipped).toBe("sword");
+});
 it("ordinary actions keep animation non-blocking and show saved deltas after it ends", async () => {
   await mount();
   await click("行动一月");

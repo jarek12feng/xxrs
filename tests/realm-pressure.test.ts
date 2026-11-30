@@ -11,6 +11,7 @@ import { challenges } from "../src/foundation-journey/content";
 import { battleError } from "../src/foundation-journey/progression";
 import { findCombatRoute } from "../tools/foundation-tactics-audit";
 import { realmPressure } from "../src/realm-pressure";
+import { foundationArtContext, foundationArtTell } from "../src/foundation-journey/combat-arts";
 
 function duel() {
   const p = journeyPlayer(journeyCheckpoint());
@@ -22,6 +23,8 @@ function duel() {
 }
 it("the same stronger enemy defeats ordinary preparation but earned inheritance enables a solo victory", () => {
   const trained = duel();
+  expect(foundationArtContext(trained)?.opponent).toBe("human");
+  expect(foundationArtTell(trained)).not.toContain("无形灵流");
   expect(trained.foundationJourney.cultivation).toBeLessThan(200);
   expect(findCombatRoute(trained)).not.toBeNull();
   const ordinary = structuredClone(trained);

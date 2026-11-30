@@ -7,6 +7,7 @@ import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { applyGrowth, growthQuote } from "../src/foundation-journey/growth";
 import { snowPreparationPlan } from "../src/estate-life/snow-planning";
 import { snowHerbSaving } from "../src/foundation-journey/fieldcraft";
+import { formatStones } from "../src/economy";
 let departure: State;
 beforeAll(() => {
   departure = estateSnowDepartureCheckpoint();
@@ -16,6 +17,18 @@ const action = {
   route: "snow",
   method: "supplies",
 } as const;
+it("lists only the actual resource shortfall for route supplies", () => {
+  const p = journeyPlayer(departure);
+  p.act({ kind: "travel", destination: "snow" });
+  const game = structuredClone(p.state);
+  game.stones = 200;
+  game.herbs = 9;
+  game.workshop.ward = 0;
+  const quote = growthQuote(game, action);
+  expect(quote.error).toContain("还缺护脉丹 1。");
+  expect(quote.error).not.toContain("灵石");
+  expect(quote.error).not.toContain("贡献");
+});
 it("行前比较只读，目的地报价与真正抵达后的四种准备一致", () => {
   const before = structuredClone(departure),
     plan = snowPreparationPlan(departure);
@@ -106,11 +119,11 @@ it("取材服务的按钮金额与实际结算报价一致", () => {
     const p = s.foundationJourney.growth.routes[route];
     p.prepared = false;
     const prepare = journeyOptions(s,"journey").find(o => o.action.kind === "routePrepare" && o.action.method === "service")!;
-    expect(prepare.label).toContain(`灵石 ${growthQuote(s,{kind:"routePrepare",route,method:"service"}).stones}、`);
+    expect(prepare.label).toContain(`灵石 ${formatStones(growthQuote(s,{kind:"routePrepare",route,method:"service"}).stones)}、`);
     p.prepared = true; p.choice = "careful"; p.processed = false;
     s.foundationJourney.won.push({estate:"salamander",snow:"deer",frontier:"frontier"}[route] as "salamander"|"deer"|"frontier");
     const process = journeyOptions(s,"journey").find(o => o.action.kind === "routeProcess" && o.action.method === "service")!;
-    expect(process.label).toContain("灵石 280、");
+    expect(process.label).toContain("灵石 2 中品 80 下品、");
   }
 });
 

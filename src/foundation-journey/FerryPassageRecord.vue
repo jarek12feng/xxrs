@@ -4,10 +4,10 @@ import { computed } from "vue";
 import type { State } from "../world";
 import { itemArt } from "../presentation/art";
 import { ferryAfterPassage, inheritanceUse, wellForms } from "./ferry-passage";
-const props = defineProps<{ game: State }>();
+const props = defineProps<{ game: State; showPassage: boolean }>();
 const journey = computed(() => props.game.foundationJourney);
 const form = computed(() => journey.value.inheritance === "none" ? undefined : wellForms[journey.value.inheritance]);
-const passage = computed(() => ferryAfterPassage(props.game));
+const passage = computed(() => props.showPassage ? ferryAfterPassage(props.game) : undefined);
 </script>
 <template>
   <section class="ferry-record" aria-label="沉井所得与离渡记录">

@@ -133,14 +133,16 @@ const swordOffer = computed(() => {
         <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
         <details><summary>{{ techniques[main].name }}的用法</summary><p>{{ style.description }}</p></details>
       </div>
+    </div>
+    <template #inspector-footer>
       <div class="practice-departure">
         <button class="practice-exit" @click="emit('close')">
           {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
         </button>
-        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里那张旧航图，画着出山的路。</p>
         <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
+        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里那张旧航图，画着出山的路。</p>
       </div>
-    </div>
+    </template>
     <template #notes
       ><p>
         绳阵扫到身前便会收住。你可以换个招式再试，练熟了再下山。
@@ -346,8 +348,7 @@ const swordOffer = computed(() => {
   grid-template-columns: 1fr;
   gap: 12px;
 }
-.practice-departure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.practice-console .practice-departure button { width: auto; }
+.practice-departure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .practice-console p {
   margin: 8px 0;
 }
@@ -366,7 +367,7 @@ const swordOffer = computed(() => {
   min-height: 44px;
   cursor: pointer;
 }
-.practice-console .practice-exit {
+.practice-departure .practice-exit {
   padding: 7px 12px;
   min-height: 36px;
   font-size: 13px;
@@ -376,7 +377,8 @@ const swordOffer = computed(() => {
   opacity: 0.55;
   cursor: default;
 }
-.practice-console button:focus-visible {
+.practice-console button:focus-visible,
+.practice-departure button:focus-visible {
   outline: 2px solid #edcf89;
   outline-offset: 3px;
 }
@@ -403,6 +405,13 @@ const swordOffer = computed(() => {
     left:auto; right:3%; top:auto; bottom:72px;
     width:min(430px,39%); max-height:calc(100% - 178px);
     box-sizing:border-box; padding:18px 22px;
+  }
+  .practice-stage :deep(.narrative-inspector:not(.narrative-notes)) {
+    display:grid; grid-template-rows:minmax(0,auto) auto; gap:8px;
+    overflow:hidden;
+  }
+  .practice-stage :deep(.narrative-inspector:not(.narrative-notes) .scene-observation) {
+    min-height:0; overflow:auto; scrollbar-width:thin; padding-inline-end:4px;
   }
   .practice-actors > img { left:16%; bottom:23%; height:35%; }
   .practice-target { left:38%; bottom:23%; width:17%; height:31%; }

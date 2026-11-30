@@ -9,7 +9,7 @@ const domTests = testFiles.filter((f) =>
   readFileSync(resolve("tests", f), "utf8").includes("vitest-environment happy-dom"),
 );
 export default defineConfig(({ command, mode }) => {
-  const info = buildInfo();
+  const info = buildInfo(mode === "demo" ? "demo" : "full");
   return {
     define: { __BUILD_INFO__: JSON.stringify(info) },
     test: {

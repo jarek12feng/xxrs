@@ -258,6 +258,17 @@ it.each(["self", "commission"] as const)("%s 炼丹回执与实际灵材扣除�
   expect(n.goldenCore.last).not.toContain("灵草 0");
 });
 
+it("药圃整备只提示实际缺少的物资", () => {
+  const s = funded(condensationCheckpoint());
+  s.stones = 59;
+  s.herbs = 2;
+  const quote = goldenQuote(s, { kind: "prepare" });
+  expect(quote).toMatchObject({ stones: 120, herbs: 2 });
+  expect(quote.error).toBe("还缺灵石 61。可劳作筹资，或到工坊补给。");
+  s.herbs--;
+  expect(goldenQuote(s, { kind: "prepare" }).error).toContain("还缺灵石 61、灵草 1");
+});
+
 it("retains a failed garden expedition's re-equipment quote through recovery and clears it on retry", () => {
   let s = funded(condensationCheckpoint());
   expect(gardenDefeatRecovery(s)).toBe("");

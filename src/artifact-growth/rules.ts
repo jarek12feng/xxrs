@@ -1,7 +1,7 @@
 import { startRealmBattle } from "../combat";
 import { combatText, combatUnit } from "../combat/index";
 import { formatStones } from "../economy";
-import { realmPrice, materialError, spendMaterials } from "../economy/realm";
+import { realmPrice, materialError, materialStock, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
@@ -110,10 +110,11 @@ export function artifactQuote(s: State, a: ArtifactAction) {
   }
   stones = realmPrice(stones, 2);
   const materialCount = a.kind === "cultivate" ? herbs : 0;
+  const materialShortfall = error ? 0 : Math.max(0, materialCount - materialStock(s, 2));
   if (materialCount) { error ||= materialError(s, 2, materialCount); herbs = 0; }
   need(s.stones < stones, `需灵石 ${formatStones(stones)}`);
   need(s.herbs < herbs, `需灵草${herbs}`);
-  return { error, months, stones, herbs, materialCount };
+  return { error, months, stones, herbs, materialCount, materialShortfall };
 }
 export function artifactEnemy(s: State) {
   return {

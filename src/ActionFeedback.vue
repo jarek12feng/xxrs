@@ -277,11 +277,11 @@ const ritualText = {
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
           <p v-if="!championship && milestone?.kind !== 'covenant'" class="receipt-next">{{ receipt.next }}</p>
           <button
-            v-if="receipt.techniqueAction"
+            v-if="receipt.techniqueAction || milestone?.kind === 'relic'"
             class="primary full"
             @click="emit('equip')"
           >
-            {{ receipt.techniqueAction }}
+            {{ receipt.techniqueAction || '查看并装配灵器' }}
           </button>
           <button class="primary full" @click="emit('close')">
             {{ continueLabel || (championship?.venue === 'sect' ? '回松间石台 · 找执事' : championship ? '回会谷斗法台' : milestone?.kind === 'covenant' ? '礼成 · 回到灯下' : '知晓结果 · 继续') }}

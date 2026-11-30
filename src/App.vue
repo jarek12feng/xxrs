@@ -4,6 +4,7 @@ import EventChoices from './scene2d/EventChoices.vue';
 import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
+import DesktopDisplaySettings from './presentation/DesktopDisplaySettings.vue';
 import { useDialoguePreferences } from './presentation/dialogue/preferences';
 useDialoguePreferences();
 import { formatStones } from "./economy";
@@ -58,6 +59,8 @@ const playtestEnabled = ref(
 import FeedbackPanel from "./feedback/FeedbackPanel.vue";
 import GameHelp from "./feedback/GameHelp.vue";
 import { build, playableScope } from "./feedback/build";
+import { demoBoundary } from "./demo/scope";
+import DemoEnding from "./demo/DemoEnding.vue";
 const PlaytestRecorder = defineAsyncComponent(
   () => import("./playtest/PlaytestRecorder.vue"),
 );
@@ -66,7 +69,7 @@ import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
-import { gameAudioScene } from "./audio-scene";
+import { foundationAudioScene, gameAudioScene } from "./audio-scene";
 import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
 import { breakthroughError } from "./foundation";
@@ -98,6 +101,7 @@ import { createFileEffects } from "./file-effects";
 import { nascentLandmark } from "./nascent-journey/landmark";
 import { provideEndingAudio } from "./nascent-journey/ending-audio";
 import { coastalTravelSound, provideTravelAudio } from "./wayfaring/travel-audio";
+import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
@@ -111,6 +115,7 @@ const travelOnStage = provideTravelAudio(
   cue => sound.cue(cue, { channel: "travel-actions" }),
   () => sound.stopChannel("travel-actions"),
 );
+const flightPresentation = provideFlightPresentation();
 const quietEndingMusic = computed(() => {
   if (titleScreen.value) return false;
   const ending = game.value?.nascentJourney.ending;
@@ -254,6 +259,7 @@ const receiptBattleFinishing = computed(() => receiptWaitingFor.value === "panel
 const showingReceipt = computed(() => receiptExpanded.value && !receiptBattleFinishing.value);
 const battleSettlement = shallowRef<{ field: SettlementField; receipt: ReturnType<typeof settlementReceipt>; cue?: SoundCue } | null>(null);
 const pendingBattleField = ref<SettlementField | null>(null);
+const closingFoundationAudio = shallowRef<ReturnType<typeof foundationAudioScene>>(null);
 let battleStart: { start: State; last: State; resumed: boolean } | undefined;
 const activeEncounter = (state: State) => state.adventure.rescue ? 'rescue' : combatOwner(state);
 const visibleBattleSettlement = computed(() => {
@@ -516,13 +522,20 @@ async function followOpening() {
       break;
   }
 }
-function inspectPracticeSword() {
+function openRelicWorkshop(relic: "sword" | "vial") {
   if (!game.value) return;
   openPanel("gear");
   if (dialog.value === "gear") {
-    const order = {product: "sword", method: "commission"} as const;
+    const order = {product: relic, method: "commission"} as const;
     preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
+}
+async function reviewReceiptEquipment() {
+  const milestone = receipt.value?.milestone;
+  await closeReceipt();
+  if (milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial"))
+    openRelicWorkshop(milestone.item);
+  else openPanel("skills");
 }
 const journalPlace = ref("");
 function openFamilyTrail() {
@@ -618,6 +631,12 @@ function setTextSize(large: boolean) {
 function resumeGame() {
   titleScreen.value = false;
   creating.value = false;
+}
+function returnToTitle() {
+  ui.running = false;
+  titleScreen.value = true;
+  creating.value = false;
+  dialog.value = "";
 }
 
 import { useGameSession } from "./session/use-game-session";
@@ -742,8 +761,12 @@ function quitGame() {
 let settlingIntent: Intent | undefined;
 const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => !!settlingIntent, () => settlingIntent);
 const {route:globalTravelRoute, arrived:globalTravelArrived,completedAfterBattle}=globalTravel;
-const activeAscension = computed(() => !titleScreen.value && !!game.value?.ascension && !game.value?.pending);
+const demoLimit = computed(() => demoBoundary(game.value));
+const demoEnding = computed(() => !titleScreen.value && !ui.busy && !globalTravelRoute.value &&
+  !flightPresentation.value && !dialog.value && !showingReceipt.value ? demoLimit.value : null);
+const activeAscension = computed(() => !titleScreen.value && !demoLimit.value && !!game.value?.ascension && !game.value?.pending);
 const modal = computed(() =>
+  demoEnding.value ? "demo" :
   activeAscension.value ? "ascension" :
   globalTravelRoute.value ? "travel" :
   titleScreen.value || systemOverlay.value
@@ -758,7 +781,7 @@ const modal = computed(() =>
           : dialog.value,
 );
 const showPanelModal = computed(() =>
-  !!modal.value && !activeAscension.value && !showingReceipt.value && !globalTravelRoute.value,
+  !!modal.value && !demoEnding.value && !activeAscension.value && !showingReceipt.value && !globalTravelRoute.value,
 );
 const details = computed(() =>
   game.value ? breakthroughDetails(game.value, true) : null,
@@ -791,7 +814,7 @@ const openingRetreat = computed(() => {
 });
 const showOpeningRetreat = computed(() => !!openingRetreat.value && !openingRetreatDetails.value);
 async function act(intent: Intent) {
-  if (!game.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
+  if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   // The saved arena settlement offers its return journey after the fighters leave stance.
   if (intent.type !== "arenaWithdraw" && additionalStoryRoute(game.value, intent)) {
     ui.running=false;
@@ -801,11 +824,16 @@ async function act(intent: Intent) {
   return executeAct(intent);
 }
 async function executeAct(intent: Intent) {
-  if (!game.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
+  if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   const automatic = ui.running;
   actionOrigin = document.activeElement as HTMLElement | null;
   const old = game.value,
     n = dispatch(old, { ...intent, id: crypto.randomUUID() });
+  if (demoBoundary(n) === "beyond") {
+    ui.running = false;
+    notice.value = "凝丹可在本体继续。试玩的最后一程是筑基后驾剑远行。";
+    return false;
+  }
   if (n === old) {
     if (automatic) {
       ui.running = false;
@@ -834,6 +862,8 @@ async function executeAct(intent: Intent) {
     old.expedition.duel && view.value === 'story' && !dialog.value ? 'expedition' :
     old.social.arena.duel && dialog.value === 'arena' ? 'arena' : dialog.value ? 'panel' : 'story';
   pendingBattleField.value = settlementField ?? (settledReceipt?.valleyHarvest ? 'story' : null);
+  // Keep the battle score while the last exchange is still playing on the field.
+  closingFoundationAudio.value = settlementField && old.foundationJourney.duel ? foundationAudioScene(old, dialog.value) : null;
   settlingIntent = settlementField ? intent : undefined;
   const ok = await persist(n, beforeKnock);
   settlingIntent = undefined;
@@ -842,6 +872,10 @@ async function executeAct(intent: Intent) {
     pendingBattleField.value = null;
   }
   if (ok) {
+    if (intent.type === "workshop" && dialog.value === "gear" && n.pending && !old.pending) {
+      const order = intent.order;
+      preparationSelection.value = { order, outcome: preparationOutcome(old, order) };
+    }
     const encounter = activeEncounter(old);
     const continuing = battleStart?.last === old ? battleStart : undefined;
     const start = continuing?.start ?? old;
@@ -1101,6 +1135,11 @@ async function importSave(e: Event) {
 function keyboard(e: KeyboardEvent) {
   if (activeAscension.value) return;
   if (battleSettlement.value || localBattleHold.value) return;
+  if (demoEnding.value && e.key === "Escape") {
+    e.preventDefault();
+    returnToTitle();
+    return;
+  }
   const target = e.target as HTMLElement | null;
   if (
     e.key === "Escape" &&
@@ -1214,7 +1253,7 @@ onMounted(async () => {
           score: !titleScreen.value && game.value?.status === "alive" ? breakthroughScore.value : null,
           travel: titleScreen.value ? undefined : travelOnStage.value,
           scene: currentScene.value,
-          audio: gameAudioScene(
+          audio: ((pendingBattleField.value || receiptBattleFinishing.value) && closingFoundationAudio.value) || gameAudioScene(
             titleScreen.value ? null : game.value,
             dialog.value,
             currentScene.value.name,
@@ -1307,6 +1346,8 @@ onUnmounted(() => {
 });
 </script>
 <template>
+  <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"
+    @download="download(game, '-试玩存档')" @title="returnToTitle" />
   <AscensionPanel v-if="game && activeAscension" :game="game" :busy="ui.busy" :notice="notice" @act="act" />
   <div v-if="globalTravelRoute && game" class="overlay" role="dialog" aria-modal="true" aria-label="剧情旅行">
     <StoryTravelMap :game="game" :route="globalTravelRoute" :busy="ui.busy" :arrived="globalTravelArrived" @depart="globalTravel.depart" @close="globalTravel.close" @cancel="globalTravel.cancel" />
@@ -1499,7 +1540,7 @@ onUnmounted(() => {
         </nav>
         </Teleport>
         <StoryScenes :navigation-dock="dockNavigation ? navigationDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="inspectPracticeSword" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -1587,7 +1628,7 @@ onUnmounted(() => {
               </div>
               <div v-show="displayedPane === 'notes'" class="cultivation-notes">
         <LearningChoices  :game="game" :busy="ui.busy" @act="worldAct" />
-        <FirstPractice :game="game" :busy="ui.busy" @forge="inspectPracticeSword" />
+        <FirstPractice :game="game" :busy="ui.busy" @forge="openRelicWorkshop('sword')" />
         <details
           v-if="horizon && game.realm < 2 && !ui.history && game.adventure.step === 'done' && game.journey.learning.book"
           class="opening-guide"
@@ -1877,7 +1918,7 @@ onUnmounted(() => {
       :continue-label="showFlightHandoff ? '出关 · 去行前居学御剑' : undefined"
       @sound="sound.cue($event)" @stop-sound="stopSceneSound"
       expanded
-      @equip="closeReceipt().then(() => openPanel('skills'))"
+      @equip="reviewReceiptEquipment"
       @close="closeReceipt"
       ><template #combat
         ><CombatFeedbackView
@@ -2091,7 +2132,8 @@ onUnmounted(() => {
           ><button @click="fileInput?.click()">导入备份</button></template
         >
         <template v-else-if="dialog === 'settings'"
-          ><p>阅读字号</p>
+          ><DesktopDisplaySettings />
+          <p>阅读字号</p>
           <button @click="setTextSize(false)">标准</button
           ><button @click="setTextSize(true)">大字</button>
           <DialogueSettings />
@@ -2173,12 +2215,7 @@ onUnmounted(() => {
           ><button @click="dialog = 'backup'">备份与迁移</button
           ><button
             v-if="!titleScreen"
-            @click="
-              ui.running = false;
-              titleScreen = true;
-              creating = false;
-              dialog = '';
-            "
+            @click="returnToTitle"
           >
             返回标题</button
           ><button

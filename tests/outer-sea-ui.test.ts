@@ -142,7 +142,7 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('叶问苓');
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('堤后的回水');
     expect(host.textContent).toContain('接应气势 +1200');
-    expect(host.textContent).toContain('外府首通额外灵石 2400');
+    expect(host.textContent).toContain('外府首通额外灵石 24 中品');
     for (const img of host.querySelectorAll<HTMLImageElement>('.shore-people img')) expect(img.style.transform).toBe('scaleX(-1)');
     host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
     await nextTick();
@@ -164,7 +164,7 @@ it('手头船资不足时仍可读勘路旧刻，查看实价与缺口', async (
     expect(host.textContent).toContain('你添的那一道穿过云壁');
     host.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
     await nextTick();
-    expect(host.textContent).toContain('手头灵石 242，船资还差 958');
+    expect(host.textContent).toContain('手头灵石 2 中品 42 下品，船资还差 9 中品 58 下品');
     expect(host.textContent).toContain('案几接劳作');
     expect(host.querySelector('.scene-choice button:disabled')).toBeTruthy();
   } finally { app.unmount(); }

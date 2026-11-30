@@ -97,6 +97,7 @@ import {
   type QiAction,
 } from "./qi-journey/rules";
 import { cultivationMonthlyGain } from "./progression";
+import { breakthroughError as foundationBreakthroughError } from "./foundation";
 import {
   freshFoundationJourney,
   type FoundationJourney,
@@ -490,7 +491,9 @@ export const actionError = (s: State, a: chapter.Activity) =>
     : s.qiJourney.node
     ? "先结束秘境历练或撤回"
     : a === "cultivate" && !s.realm && s.qi >= qiCap(s)
-      ? !s.qiJourney.cultivation.middle ? "灵息已满，回洞府贯通小周天，方可晋入中期" : "修为已抵瓶颈，先去历练取得晋升材料"
+      ? s.qi >= chapter.MAX_QI
+        ? foundationBreakthroughError(s) || "修为已圆满，可去丹炉准备突破"
+        : !s.qiJourney.cultivation.middle ? "灵息已满，回洞府贯通小周天，方可晋入中期" : "修为已抵瓶颈，先去历练取得晋升材料"
       : s.foundationJourney.duel
         ? "先结束筑基交锋"
         : a === "cultivate" && s.realm === 1

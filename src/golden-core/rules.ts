@@ -199,11 +199,14 @@ export function goldenQuote(s: State, a: GoldenAction) {
   stones = realmPrice(stones, 1);
   const materialCount = a.kind === "brew" ? herbs : 0;
   if (materialCount) { error ||= materialError(s, 1, materialCount); herbs = 0; }
-  if (
-    !error &&
-    (s.stones < stones || s.herbs < herbs || s.workshop.ward < ward)
-  )
-    error = `需灵石 ${stones}、灵草 ${herbs}、护脉丹 ${ward}；可劳作、采药或在工坊筹备`;
+  if (!error) {
+    const shortages = [
+      s.stones < stones ? `灵石 ${stones - s.stones}` : "",
+      s.herbs < herbs ? `灵草 ${herbs - s.herbs}` : "",
+      s.workshop.ward < ward ? `护脉丹 ${ward - s.workshop.ward}` : "",
+    ].filter(Boolean);
+    if (shortages.length) error = `还缺${shortages.join("、")}。可劳作筹资，或到工坊补给。`;
+  }
   if (!error && months && s.limit - s.age <= months)
     error = `此行需 ${months} 月，余寿不足以完成；不可跨过寿尽继续结算`;
   return { stones, herbs, ward, months, error, materialCount };

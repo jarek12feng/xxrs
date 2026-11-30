@@ -72,7 +72,9 @@ export function foundationPreparation(s: State) {
     ).chance - breakthroughDetails(s, true).chance;
   return {
     trainingHint: `本次历练：剑意 +${s.mastery < 12 ? 1 : 0}、修为 +${s.mastery < 12 ? trainQi : 0}、伤势 +${s.mastery < 12 ? trainInjury : 0}；当前把握净变化 ${s.mastery < 12 ? trainChance : 0} 个百分点。每四重剑意增加一层伤势（装配护身诀可避免）；可免费静养一月恢复一层伤势。`,
-    timing: waiting
+    timing: s.foundation >= 24
+      ? waiting ? `根基已圆满。距赴约还有 ${s.story.deadline - s.month} 月，可继续修炼、整备或候约。` : "根基已圆满。"
+      : waiting
       ? `距赴约还有 ${s.story.deadline - s.month} 月。固本一次需六月、灵石 8，根基 +${foundationGain}、修为 +${qiGain}；结束在约定开府之月或更晚会失约。提前积满修为，可把余下月份用于固本、历练或劳作，也可直接候约，不必练满。`
       : `${hasFoundationRecipe(s) || s.pills ? "取丹后" : "探府前"}固本需六月、灵石 8；根基 +${foundationGain}、修为 +${qiGain}。准备会消耗月份，提高把握与尽早叩关请自行权衡。`,
     optional:

@@ -18,7 +18,7 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
       : '行路记录放在案上，师长等你商议今后的护药合作。是否承担职责，由你决定。',
   });
   if (q.location === 'ferry' && q.ferry >= 2) result.push({
-    id: 'well-marks', label: '沉井旧刻', x: 59, y: 65,
+    id: 'well-marks', label: '沉井旧刻', x: 79, y: 54,
     actions: ['observeScale'],
     body: p.story.scale ? '摊开拓痕，今日的水痕正对着井壁旧刻。水位一样，旧刻记的灵潮却高出一截。'
       : '井壁上，湿漉漉的石面挨着几道褪了色的潮纹。',

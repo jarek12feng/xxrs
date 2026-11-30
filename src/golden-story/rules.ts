@@ -10,7 +10,7 @@ export { companionNews } from "./companion";
 import type { State } from "../world";
 import { advanceMonths } from "../timeline";
 import { activityInterruption } from "../scene-activity";
-import { settleResources } from "../economy";
+import { formatStones, settleResources } from "../economy";
 import type { TeachingTopic, RubbingRecipient } from "./state";
 export type GoldenStoryAction =
   | {kind:"reunion"; action:ReunionAction}
@@ -78,9 +78,11 @@ export function goldenStoryQuote(s: State, a: GoldenStoryAction) {
       months = 1;
       herbs = g.duty === "ward" ? 2 : 0;
       stones = g.duty === "survey" ? 4 : 0;
-      if (!atSea(s) || g.observations.length !== 2 || g.duty === "none")
-        error ||= "先读潮尺、测回流并确定分工";
       if (g.tideComplete) error ||= "本次观潮已完成";
+      if (!atSea(s)) error ||= "回古渡潮堤复测";
+      if (!g.observations.includes("gauge")) error ||= "先到潮尺刻下满潮线";
+      if (!g.observations.includes("flow")) error ||= "先到堤缘阵石测读回流";
+      if (g.duty === "none") error ||= "先选护堤或校图";
       break;
     case "oldRecord":
       if (s.outerSea.cleared !== 2 || !atSea(s))
@@ -201,14 +203,16 @@ export function runGoldenStory(
           : "你沿堤缘测回流，记录护潮阵石后的流向；背流比主流迟缓。顾沧遥要保药船，叶问苓要校旧图，所需不是同一条线。",
       );
       break;
-    case "duty":
+    case "duty": {
       g.duty = a.duty;
+      const { stones, herbs } = goldenStoryQuote(s, { kind: "measure" });
       record(
         a.duty === "ward"
-          ? "你负责护堤留绳，顾沧遥看药船，叶问苓测主流。实测需一月、灵草2；你会保留护堤的受力记录。"
-          : "你负责沿安全石道校图，叶问苓定刻度，顾沧遥守堤。实测需一月、灵石400；你会保留潮流前后对照。",
+          ? `你负责护堤留绳，顾沧遥看药船，叶问苓测主流。复测需一月和 ${herbs} 株灵草，你会保留护堤的受力记录。`
+          : `你负责沿安全石道校图，叶问苓定刻度，顾沧遥守堤。复测需一月和 ${formatStones(stones)}灵石，你会保留潮流前后对照。`,
       );
       break;
+    }
     case "measure":
       g.tideComplete = true;
       record(

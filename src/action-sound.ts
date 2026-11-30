@@ -1,12 +1,13 @@
 import { nascentJourneySound } from "./nascent-journey/action-sound";
 import { cultivationStageIndex } from './progression';
-import { journeySound } from "./journey-sound";
+import { journeySound, pactFlowSound } from "./journey-sound";
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
 import { battleConclusion } from "./battle-conclusion";
 import { artifactCastSound } from "./presentation/battle-sound";
 
 export function battleMoveSound(intent: Intent): SoundCue | undefined {
+  if (intent.type === "secretPact") return pactFlowSound(intent.action);
   const action = 'action' in intent ? intent.action : intent;
   const move = typeof action === 'object' && 'move' in action ? action.move : action;
   if (move === 'strike' || move === 'guard' || move === 'discern') return move;

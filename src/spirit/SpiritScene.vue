@@ -65,6 +65,9 @@ const rows=computed(()=>{
  <template v-if="trial || selected==='array'">
   <p v-if="!trial">{{source==='well'?wellWall:'拓本上的断纹与潮隙暗流逐一吻合。玉髓伏在乱流深处，须护住自己的神念才能取出。'}}</p>
   <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
+  <p v-if="source==='well' && rows.length && !trial && rows.every(row => row.quote.error)">
+   随身灵草 {{ game.herbs }} 株。可在洞府修行的案几选择采药，备足 4 株后回井，也可先凝神。
+  </p>
   <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>
   <p v-if="trial && source==='well'" class="pressure-line">{{wellPressure[trial.turn]}}</p>
   <div :class="{'trial-choices':trial}">

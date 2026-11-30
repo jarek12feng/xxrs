@@ -315,8 +315,13 @@ export function conclaveGoal(s: State) {
     ? "定神珠与行装已备，重返归潮秘境直接进入深处。"
     : "定神珠已能护持神识，补齐下一层行装，再重返归潮深处。";
   if (c.method === "none") return "参悟抱元凝神录，选择承接旧法或转修守神法。";
-  if (c.stage > 1 && s.lizhao.recipeVerified)
-    return "宝物、凝婴法门与离照药理已备，可在古渡筹备圆满考验和化婴丹。";
+  if (c.stage > 1 && s.lizhao.recipeVerified) {
+    const n = s.nascentSoul;
+    if (!n.trialWon) return "离照药理已备，可到「圆满与凝婴」查看试丹禁室与入室条件。";
+    if (c.stage === 2) return "试丹禁室已通过，可到「圆满与凝婴」融汇丹元。";
+    if (s.outerSea.cultivation < 1200) return `金丹圆满 · 丹元 ${s.outerSea.cultivation} / 1200。可在洞府闭关积累，再往「圆满与凝婴」接续。`;
+    return "丹元已满。到「圆满与凝婴」核对试雷与叩关所需。";
+  }
   return c.stage === 1
     ? goldenBlock(s)
     : `宝物与凝婴法门已备；${c.location === "away" && s.outerSea.location === "ferry" ? "从古渡" : "返回古渡，"}循潮路赴离照取药、验证丹方，再筹备圆满与凝婴。`;
@@ -407,13 +412,16 @@ export function runConclave(
   }
   if (a.kind === "route") {
     c.route = a.route;
+    const { stones, herbs } = conclaveQuote(s, { kind: "prepare" });
+    const suppliesCost = `行装灵石 ${formatStones(stones)}、灵草 ${herbs}`;
+    const lessons = conclaveLessons(s);
+    const benefit = [lessons.gu, lessons.ye].filter(Boolean).join(" ");
     record(
-      a.route === "shelter"
-        ? `你与叶问苓约定绕行背潮石道：入境六个月，行装灵石 1000、灵草 ${2-conclaveLessons(s).herbsSaved}，秘境初始气势 +${(16+conclaveLessons(s).shelterHp)*activeCombatScale(s)}。图中险流会公开标注，后来药船也能避开。`
-        : `你选择循主流抢渡：入境两个月，行装灵石 600、灵草 ${4-conclaveLessons(s).herbsSaved}，秘境反击伤害 +${(5+conclaveLessons(s).currentDamage)*activeCombatScale(s)}。答应带回实测水位，供衡璇院修正潮阵。`,
+      (a.route === "shelter"
+        ? `你与叶问苓约定绕行背潮石道：入境六个月，${suppliesCost}，秘境初始气势 +${(16 + lessons.shelterHp) * activeCombatScale(s)}。图中险流会公开标注，后来药船也能避开。`
+        : `你选择循主流抢渡：入境两个月，${suppliesCost}，秘境反击伤害 +${(5 + lessons.currentDamage) * activeCombatScale(s)}。答应带回实测水位，供衡璇院修正潮阵。`) + (benefit ? ` ${benefit}` : ""),
     );
   }
-  if(a.kind === "route"){const lessons=conclaveLessons(s);record(c.last + " " + [lessons.gu,lessons.ye].filter(Boolean).join(" "));}
   if (a.kind === "prepare") {
     c.supplies = true;
     record(

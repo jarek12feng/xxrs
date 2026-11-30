@@ -135,10 +135,15 @@ function select(id:string) {
 }
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
+const merchantGreeting = computed(() => props.game.qi < 120
+  ? "我这摊备的是进药谷的行装。先把小周天走顺了，再来找我。"
+  : q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3
+    ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
+    : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
   { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
   { id: "prepare", label: "山道与历练", x: 35, y: 50 },
-  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || (q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3 ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。" : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。")], x: 19, y: 72 },
+  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
   { id: "people", kind:"person" as const, label: "许照岚与裴铸", ...peopleSceneReply(props.game), x: 78, y: 65 },
 ]);
@@ -188,6 +193,11 @@ const combatOptions=computed(()=>[...Object.entries(moves).map(([id,label])=>{
       先打坐积累修为，熟悉功法。中期再准备药谷历练；灵石留给研修、法器与补给。
     </p>
     <p v-if="q.last.includes('暂缓') && !q.duel" role="status" class="interruption-note">{{ q.last }}</p>
+    <div v-if="active === 'prepare' && (game.qi < 120 || q.gates === 2)" class="qi-actions">
+      <p v-if="game.qi < 120">修为 {{ game.qi }} / 120。先在洞府积累灵息、贯通小周天，再从药谷、护送和古阵中择一条路。</p>
+      <p v-else>淬脉、凝元已成。回洞府查看筑基筹备。</p>
+      <button :disabled="busy" @click="emit('facilities')">回洞府修行</button>
+    </div>
     <QiPreparationPanel v-if="active === 'prepare'"
       :game="game"
       :busy="busy"

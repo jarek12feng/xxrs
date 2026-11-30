@@ -25,6 +25,7 @@ import RoadEpilogue from "./RoadEpilogue.vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
 import ShortLoopBoard from "./short-loop/ShortLoopBoard.vue";
+import { build } from "./feedback/build";
 import type { ActionReceipt } from "./action-feedback";
 import {
   roadScenes,
@@ -54,6 +55,9 @@ watch(() => props.game.treasures.auction?.venue === 'market' && props.game.treas
 const emit = defineEmits<{
   act: [intent: Intent];
   cultivate: [];
+  equipment: [];
+  forge: [];
+  foundation: [];
   map: [];
   breakthrough: [];
   mist: [];
@@ -389,7 +393,12 @@ const person = computed(() =>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
-        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" />
+        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)">
+          <template #settled>
+            <button v-if="game.realm === 0 && game.journey.main === 'blade' && !game.journey.relics.sword"
+              :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>
+          </template>
+        </ShortLoopBoard>
         <SceneResponse v-if="active !== 'work' && road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !inspectingMarketMap && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
       <section v-if="expeditionFinishing || expeditionSettlement || (active !== 'work' && !(active === 'road' && showEpilogue))" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
@@ -407,6 +416,8 @@ const person = computed(() =>
         <button v-if="inPavilion && active === 'person'" :disabled="locked" @click="selectObject('objects')">到灯下翻开路簿<WoodenArrow /></button>
         <PavilionLedger v-if="inPavilion && active === 'objects'" :road="road" :name="game.name" :busy="locked"
           @write="invoke('survey')" @read-names="invoke('examineNames')" @finish="epilogueDismissed = false; selectObject('road')" />
+        <button v-if="build.edition === 'demo' && inPavilion && active === 'objects' && road.surveyed && game.realm === 1"
+          :disabled="locked" @click="emit('foundation')">继续筑基行旅 · 准备御剑远行<WoodenArrow /></button>
         <template v-if="talkingAtPass">
           <p v-if="windReading" class="pass-reading"><strong>{{ windReading.name }}</strong> · {{ windReading.skill }} {{ windReading.value }} / {{ windReading.threshold }}<br />
             {{ windReading.bonus ? '已计入旧路过关把握 +5。' : '达到此值，旧路过关把握加算 5 点。' }}
@@ -651,6 +662,9 @@ const person = computed(() =>
             }}
           </p>
           <div class="road-preparations">
+            <button v-if="road.stage === 'market'" :disabled="locked" @click="emit('equipment')">
+              查看丹药与法器
+            </button>
             <button
               v-if="road.stage === 'camp' && game.realm === 0"
               :disabled="locked || !!preparationError(game, 'refine')"
@@ -789,7 +803,7 @@ const person = computed(() =>
             {{
               road.surveyed
                 ? "展开山河见闻，寻访回春谷与雾海"
-                : "查看功法、灵器与修行的全貌"
+                : "打开洞府修行"
             }}
             <WoodenArrow />
           </button>

@@ -70,3 +70,24 @@ it('雷前回气提示使用金丹战斗量级', async () => {
   const { thunderRecoveryGuidance }=await import('../src/nascent-soul/recovery-guidance');
   expect(thunderRecoveryGuidance(lizhaoFixture())).toContain('最多700点');
 });
+
+it('行前约书打开叩关前的托付，故人来信另有入口', async () => {
+  const game = lizhaoFixture();
+  game.conclave.stage = 3;
+  game.foundationJourney.epilogue = true;
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(NascentPanel, { game, busy: false }) });
+  app.mount(host);
+  try {
+    const agreements = [...host.querySelectorAll('button')].find(button => button.textContent?.trim() === '行前约书');
+    expect(agreements).toBeTruthy();
+    expect(host.querySelector('[data-hotspot="companion"]')?.textContent).toContain('故人来信与约见');
+    agreements!.click();
+    await nextTick();
+    expect(host.textContent).toContain('循药路寄出家书');
+    expect(host.textContent).not.toContain('沿信路约见，等候回音');
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});

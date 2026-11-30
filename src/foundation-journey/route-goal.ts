@@ -3,12 +3,14 @@ import type { State } from "../world";
 export function resourceRouteGoal(s: State): string {
   const q = s.foundationJourney;
   if (
-    q.location !== "snow" ||
     q.cultivation < 200 ||
     q.ferry < 4 ||
     q.growth.refined
   )
     return "";
+  if (q.location === "estate" && q.won.includes("salamander"))
+    return "养元药心已入手。找岑霁，在药庄调匀药性，凝练灵元。";
+  if (q.location !== "snow") return "";
   const snow = q.growth.routes.snow;
   if (q.won.includes("deer"))
     return "寒髓晶已到手，但寒性仍与经脉相冲。化去寒性，这份主材就能用来凝练灵元。";

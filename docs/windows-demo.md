@@ -1,5 +1,7 @@
 # Windows 免费试玩候选版
 
+2026-11-30 候选 v0.15.1，存档 v84。试玩版从听松入道开始，收束于筑基后第一次御剑远行的落地。离开结尾前可导出备份，在完整构建的「备份与迁移」中导入，继续同一角色。
+
 2026-11-16 验收更新：应用v0.15.0、存档v66。已提交42c1cea的Windows云端全量1928项、桌面存档四阶段、安装包生成、安装后读档及原生EXE启动/退出通过，见[工作流](https://github.com/jarek12feng/xxrs/actions/runs/43798898892)。修复版f04e77a在Windows云端1931项及中文路径安装、源/包内媒体解码播放定位也已通过，[追加工作流](https://github.com/jarek12feng/xxrs/actions/runs/43799787147)。桌面媒体协议补修与追加验收见[本轮记录](desktop-media-20261116/README.md)。云端运行不代表实体声卡、显示缩放或Steam客户端通过。此前v18的旧包属于历史记录，分发须核对当前构建指纹。
 
 目标 Windows 10/11 x64，本地单机，无需 Node、网页服务器或账号。尚未发布到 Steam，没有付费功能。
@@ -17,7 +19,7 @@ node tools/package-release-manifest.mjs
 git diff --check
 ```
 
-Windows 包位于 `release/`：`ChangShengWeiYang-Demo-0.15.0-Windows-x64-Setup.exe` 与同版本完整 ZIP。构建时把源码、公共资源、桌面入口和锁文件生成同一内容指纹，标题页、菜单 → 版本与反馈、`dist/build-info.json` 和交付清单共用标识。应用版本相同但内容指纹不同，应分别记录反馈。
+Windows 包位于 `release/`，文件名为 `ChangShengWeiYang-Demo-0.15.1-Windows-x64-Setup.exe` 和同版本完整 ZIP。`package:win` 使用 Demo 构建模式，普通 `npm run build` 使用完整内容。标题页、版本与反馈、包内 `build-info.json` 和交付清单共用内容指纹。
 
 `release/试玩说明.txt` 和 `release/release-manifest.json` 由当前构建生成。ZIP 必须全部解压后运行 `cultivation-life.exe`，不能只复制 EXE。`package:playtest` 生成的 `release/playtest-<指纹>/web/` 是网页包，不能当作 Windows 安装包。
 

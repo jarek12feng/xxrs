@@ -24,7 +24,7 @@ export function foundationArtContext(s: State): ArtContext | null {
     swordPursuit: swordPursuit(s),
     herbs: s.herbs,
     opponent:
-      d.id.startsWith("rank") || d.id === "pactRival"
+      d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
         ? "human"
         : d.id === "deer" || d.id === "salamander"
           ? "beast"

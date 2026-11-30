@@ -6,6 +6,43 @@ import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import CompanionshipPanel from "../src/companionship/CompanionshipPanel.vue";
 import { type Intent } from "../src/core";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import { localStoryCheckpoint } from "../docs/narrative-implementation/foundation/local-story-checkpoint";
+
+it("keeps the trial in the transmission chamber and the guard and witnesses on the quay", async () => {
+  const game = localStoryCheckpoint("ferry");
+  const before = structuredClone(game);
+  const commands: Intent[] = [];
+  const host = document.createElement("div");
+  const app = createApp(FoundationPanel, { game, busy: false, onAct: (intent: Intent) => commands.push(intent) });
+  const hotspot = (id: string) => host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`);
+  const press = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+    expect(button).toBeTruthy();
+    button!.click();
+    await nextTick();
+  };
+  app.mount(host);
+  try {
+    expect(hotspot("encounter")?.textContent).toContain("试法阵");
+    expect(hotspot("road")).toBeNull();
+    expect(hotspot("well-marks")).not.toBeNull();
+    hotspot("encounter")!.click();
+    await nextTick();
+    expect(host.textContent).toContain("试运新法");
+    expect(host.textContent).not.toContain("挑战离渡执卫");
+    await press("回无名渡码头");
+    expect(hotspot("encounter")?.textContent).toContain("离渡石阶");
+    expect(hotspot("road")).not.toBeNull();
+    expect(hotspot("ferry-kin")).not.toBeNull();
+    expect(hotspot("well-marks")).toBeNull();
+    await press("入沉井传承室");
+    expect(hotspot("encounter")?.textContent).toContain("试法阵");
+    expect(commands).toEqual([]);
+    expect(game).toEqual(before);
+  } finally {
+    app.unmount();
+  }
+});
 
 it("world objects reveal only their actions, observing is free, and moving to another place closes the inspector", async () => {
   const initial = journeyCheckpoint("male", true);

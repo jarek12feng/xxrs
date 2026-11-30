@@ -22,6 +22,8 @@ import {
   type ArtifactAction,
 } from "./rules";
 import { combatUnit } from "../combat/index";
+import { formatStones } from "../economy";
+import { buyMaterialError, materialNames, materialPrice } from "../economy/realm";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: []; finishing: [active: boolean] }>();
 const selected = ref("forge");
@@ -32,6 +34,9 @@ const apothecaryReply = computed(() => [
   props.game.injury > 2 ? '先把伤养轻些，再进器室。' : '如今可以再备一程。你若想换件器物，温养台就在这里。'
 ]);
 const rows = computed(() => artifactActions(props.game));
+const cultivationRows = computed(() => rows.value.filter(row => row.action.kind === "cultivate"));
+const missingGrass = computed(() => Math.max(0, ...cultivationRows.value.map(row => row.quote.materialShortfall)));
+const grassPurchaseError = computed(() => missingGrass.value ? buyMaterialError(props.game, 2, missingGrass.value) : "");
 const benchArt = computed(() => p.value.blade === "none" ? undefined : itemArt(p.value.blade === "embryo" ? "tide-embryo" : "tideBlade"));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
 const { battle, bladeCast, result, finishing, held, skip, remember } = useArtifactCombat(() => props.game);
@@ -62,6 +67,10 @@ function act(action: ArtifactAction) {
 }
 function move(id: string) {
   if (id in moves) act({ kind: "move", move: id as Move });
+}
+function buyRiteGrass() {
+  if (props.busy || held.value || !missingGrass.value || grassPurchaseError.value) return;
+  emit("act", { type: "buyMaterials", tier: 2, count: missingGrass.value });
 }
 </script>
 <template>
@@ -164,7 +173,14 @@ function move(id: string) {
         <p>{{ usageText }}</p>
       </details>
       <p v-if="!p.seal || !p.pearl">印珠续炼须亲自行功：六月布阵、24中品灵石与4株凝露灵草，三处皆稳才获成果。心力耗尽伤势+1，可主动撤回；材料不退，旧宝保留。</p>
-      <ArtifactActionList :rows="rows.filter(row => row.action.kind === 'cultivate')" :busy="busy" @act="act" />
+      <ArtifactActionList :rows="cultivationRows" :busy="busy" @act="act" />
+      <div v-if="missingGrass">
+        <button :disabled="busy || held || !!grassPurchaseError" @click="buyRiteGrass">
+          补齐一次续炼所缺的{{ materialNames[2] }} · {{ missingGrass }} 株
+        </button>
+        <small>灵石 {{ formatStones(materialPrice(2) * missingGrass) }} · 不耗月份</small>
+        <p v-if="grassPurchaseError">{{ grassPurchaseError }}</p>
+      </div>
       <details v-if="p.last"><summary>回看上次经过</summary><p>{{ p.last }}</p></details>
     </template>
   </NarrativeStage>

@@ -31,6 +31,14 @@ it("取药和验方后返回古渡不再重复要求寻找辅药", () => {
   expect(lizhaoGoal(s)).toContain("筹备圆满考验");
   expect(lizhaoGoal(s)).not.toContain("寻找使凝婴灵髓");
 });
+it("离照备装只提示实际未备齐的材料", () => {
+  const p = player();
+  p.act({ kind: "visit" });
+  p.act({ kind: "route", route: "cooperate" });
+  const game = { ...p.state, herbs: 1 };
+  const quote = lizhaoQuote(game, { kind: "prepare", preparation: "purify" });
+  expect(quote).toMatchObject({ herbs: 4, stones: 1200, error: "还缺灵草 3。可先回古渡筹备。" });
+});
 function player(initial = lizhaoFixture()) {
   initial.stones=60000; initial.materials={foundation:0,golden:100,nascent:0};
   let s = initial,

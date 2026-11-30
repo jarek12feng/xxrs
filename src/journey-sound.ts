@@ -2,6 +2,12 @@ import { currentOffice } from './recognition/rules';
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
 
+export function pactFlowSound(action: string): SoundCue | undefined {
+  if (action === "guardFlow") return "guard";
+  if (action === "readFlow") return "discern";
+  if (action === "breakFlow") return "strike";
+}
+
 // Presentation of committed results; never infer victory from a vanished duel alone.
 export function journeySound(
   before: State,
@@ -57,10 +63,11 @@ export function journeySound(
       const a = before.secretPact, b = after.secretPact;
       if (!a.hazard) break;
       if (intent.action === "withdrawFlow") return "rest";
-      if (intent.action === "guardFlow" || intent.action === "readFlow" || intent.action === "breakFlow") {
+      const move = pactFlowSound(intent.action);
+      if (move) {
         if (!b.hazard)
           return b.trial !== a.trial || (b.settled && !a.settled) ? "victory" : "failure";
-        return { guardFlow: "guard", readFlow: "discern", breakFlow: "strike" }[intent.action] as SoundCue;
+        return move;
       }
       break;
     }

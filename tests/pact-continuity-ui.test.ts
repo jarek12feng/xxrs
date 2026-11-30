@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { dispatch, type State } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import { localStoryCheckpoint } from "../docs/narrative-implementation/foundation/local-story-checkpoint";
@@ -52,6 +52,51 @@ it("照玄地图所在地与实际行程起点一致", () => {
   const app=createApp(TravelMap,{game:s,busy:false}); app.mount(host);
   try { expect(host.querySelector(".where")?.textContent).toContain("照玄遗府"); }
   finally { app.unmount(); }
+});
+
+it("照玄来信原地打开路程预览，未取材时原地告知解锁条件", async () => {
+  const initial = saved();
+  initial.secretPact.stage = "promised";
+  const game = shallowRef({ ...initial, foundationJourney: { ...initial.foundationJourney, won: [] } } as State);
+  const host = document.createElement("div");
+  const onAct = vi.fn();
+  const app = createApp({ render: () => h(SecretPactPanel, { game: game.value, busy: false, onAct }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="terms"]')!.click();
+    await nextTick();
+    const route = [...host.querySelectorAll("button")].find(button => button.textContent?.includes("查看赴照玄路程"))!;
+    expect(route.disabled).toBe(true);
+    expect(route.textContent).toContain("筑基中期完成三地任一路取材");
+    game.value = initial;
+    await nextTick();
+    expect(route.disabled).toBe(false);
+    route.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="青玄内陆旅行地图"]')).not.toBeNull();
+    expect(onAct).not.toHaveBeenCalled();
+  } finally {
+    app.unmount();
+  }
+});
+
+it("照玄通关后打开归路时预览返回行前居", async () => {
+  const game = saved();
+  Object.assign(game.secretPact, { site: "zhaoxuan", stage: "resolved", trial: "complete", outcome: "yield" });
+  const host = document.createElement("div");
+  const app = createApp(SecretPactPanel, { game, busy: false });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="leave"]')!.click();
+    await nextTick();
+    const map = [...host.querySelectorAll("button")].find(button => button.textContent?.includes("展开行旅地图"))!;
+    map.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="听松行前居"][aria-pressed="true"]')).not.toBeNull();
+    expect(host.querySelector(".where")?.textContent).toContain("照玄遗府");
+  } finally {
+    app.unmount();
+  }
 });
 
 it.each([

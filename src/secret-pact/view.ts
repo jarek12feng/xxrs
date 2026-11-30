@@ -122,7 +122,8 @@ export function pactView(s: State) {
   if (p.hazard) {
     actions.length = 0;
     const cue = flowCue(s);
-    next = `${cue ? cue.text : ""} 护体 ${p.hazard.hp}/100，${atInn ? `第${p.hazard.turn + 1}合 · 拆招` : "通路"} ${p.hazard.progress}/3。失误承伤 ${flowMistakeDamage(p)}；六合未完成或护体耗尽即败退，伤势 +2。`;
+    const objective = atInn ? "拆完三招" : "走通逆流";
+    next = `${cue ? cue.text : ""} 护体 ${p.hazard.hp}/100，${atInn ? `第${p.hazard.turn + 1}合 · 拆招` : "通路"} ${p.hazard.progress}/3。失误承伤 ${flowMistakeDamage(p)}。六回合内未能${objective}，或护体耗尽，都会败退，伤势 +2。`;
     add(
       "guardFlow",
       p.site === "brokenStele" ? "守势接招" : "护住阵脚",

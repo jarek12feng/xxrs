@@ -35,9 +35,39 @@ it("药圃撤退的回执在药床前确认，之后才显示归山筹备", asyn
     await nextTick();
     expect(host.querySelector(".narrative-heading h2")?.textContent).toBe("凝露药圃");
     expect(host.querySelector("[data-hotspot=path]")).toBeNull();
+    expect(host.querySelector(".narrative-stage.in-combat")).not.toBeNull();
+    expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
     current.value = null;
     await nextTick();
     expect(host.querySelector(".narrative-heading h2")?.textContent).toBe("听松行前居 · 凝丹筹备");
+    expect(host.querySelector(".narrative-stage.in-combat")).toBeNull();
+  } finally { app.unmount(); }
+});
+
+it("按炼制法补齐灵蕴草后，玩家仍须自行开炉", async () => {
+  const initial = condensationCheckpoint();
+  initial.stones = 400;
+  initial.goldenCore.medicine = 1;
+  initial.materials = { foundation: 1, golden: 0, nascent: 0 };
+  const game = shallowRef(initial);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(Panel, {
+    game: game.value,
+    busy: false,
+    onAct: (intent: Intent) => {
+      game.value = dispatch(game.value, { ...intent, id: "furnace-supply" });
+    },
+  }) });
+  app.mount(host);
+  try {
+    await clickSceneAction(host, "补齐灵蕴草 7 株");
+    expect(game.value.stones).toBe(260);
+    expect(game.value.materials?.foundation).toBe(8);
+    expect(game.value.goldenCore.medicine).toBe(1);
+    expect(game.value.goldenCore.pills).toBe(0);
+    expect(game.value.month).toBe(initial.month);
+    const brew = [...host.querySelectorAll("button")].find(button => button.textContent?.trim() === "自行合药");
+    expect(brew?.disabled).toBe(false);
   } finally { app.unmount(); }
 });
 

@@ -62,11 +62,16 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   await click("堤缘阵石");
   await click("测读堤后回流");
   await click("图台");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("我来校图 · 复测耗灵石 4 中品");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("先选护堤或校图");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("灵石 0");
   await click("我来护堤");
   await click("按分工复测");
   expect(game.value.goldenStory.tideComplete).toBe(true);
   expect(document.querySelector("[aria-label=现场操作]")).toBeNull();
   expect(game.value.herbs).toBe(18);
+  expect(document.body.textContent).toContain("回古渡商议潮图");
+  expect(document.body.textContent).toContain("商议是否公开潮图");
   const saved = JSON.stringify(game.value);
   app.unmount();
   document.body.innerHTML = "";

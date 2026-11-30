@@ -492,7 +492,20 @@ export function nascentGoal(s: State) {
     const medicine = n.pills ? `药匣里还有${n.pills}枚化婴丹。` : "化婴丹已耗，可到丹炉查看重新配药所需的材料。";
     return `圆满修为与试雷所得仍在。${injury}${medicine}`;
   }
-  return "静室可容长关。待丹元积满、续篇修成、试雷归来，再备好化婴丹与外护，就能入关。";
+  if (s.outerSea.cultivation < 1200)
+    return `丹元 ${s.outerSea.cultivation} / 1200。可在洞府蒲团闭关积累，圆满后再来静室叩关。`;
+  if (!n.thunder.practiced || n.thunder.method === "none")
+    return "丹元已经积满。到元婴玉简与试雷台核对续篇、研修验法，便知如何接雷。";
+  if (!s.conclave.attuned || s.conclave.method === "none")
+    return "丹元与试雷皆已齐备。叩关前还须温养定神珠、掌握凝婴法门。";
+  if (unsettledNascentPromises(s).length)
+    return "丹元与试雷皆已齐备。到行前约书安排尚未了结的托付与约定。";
+  if (!n.pills) return "药匣里还缺一枚化婴丹，可到丹炉查看配药。";
+  if (n.land === "none" || n.protection === "none")
+    return "到灵地与护持备好静室和外护，再入关服丹。";
+  if (s.injury) return "叩关准备已齐，先在静室调息养伤。";
+  if (s.limit - s.age <= 30) return "凝婴行功共需30个月，须至少余寿31个月才可服丹。";
+  return "凝婴所需已齐备。可到灵地与护持入关服丹，开始凝婴。";
 }
 export function runNascent(
   input: State,
