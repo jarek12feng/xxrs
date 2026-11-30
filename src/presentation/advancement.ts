@@ -28,8 +28,9 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
   add('神识上限', senseLimit(before.realm, before.spirit), senseLimit(after.realm, after.spirit), true);
   const cap = (s: State) => s.realm === 3 ? nascentCap(s.nascentJourney.growth.cultivation) : s.realm === 0 ? qiCap(s) : s.realm === 1 ? foundationCap(s) : goldenCap(s);
   const completed = after.realm === 3 && after.nascentJourney.growth.cultivation === 2400;
-  if (completed) add('婴元', before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
-  else add('修行上限', cap(before), cap(after), true);
+  if (after.realm === 3)
+    add('婴元', before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
+  if (!completed) add(after.realm === 3 ? '婴元上限' : '修行上限', cap(before), cap(after), true);
   const project = after.nascentJourney.works.plan;
   const completionScene = completed && project !== 'none' ? ({
     lamp:'/art/foundation-journey/herb-estate.webp',

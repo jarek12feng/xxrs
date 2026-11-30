@@ -226,6 +226,7 @@ const hotspots = computed(() => {
       label:
         c.value.location === "vault"
           ? conclaveFoe(props.game).name
+          : championTalk.value ? championTalk.value.speaker + " · 赛后相谈"
           : calendar.value.active ? tournamentFoe(c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
           : c.value.wins < 2
             ? rivals[c.value.wins]!.name + " · 入境考核台"

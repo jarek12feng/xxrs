@@ -4,7 +4,7 @@ import { advancementValue, advancementStatProgress, advancementPercent, type Adv
 const props = defineProps<{ growth: AdvancementPresentation; progress: number; playing: boolean }>();
 const progressNow = computed(() => props.playing ? props.progress : 1);
 const released = computed(() => progressNow.value >= .32);
-const standing = computed(() => progressNow.value >= .9);
+const standing = computed(() => progressNow.value >= .82);
 </script>
 <template>
   <section class="advancement-stage" :style="growth.completionScene ? {backgroundImage: `linear-gradient(90deg,#0b1b2260,#0c201ca8),url('${growth.completionScene}')`} : undefined" :class="{ released, standing, channeling: playing && !released }" aria-label="境界精进与属性变化">
@@ -30,12 +30,11 @@ const standing = computed(() => progressNow.value >= .9);
 <style scoped>
 .advancement-stage{position:relative;isolation:isolate;min-height:360px;overflow:hidden;color:#f0e6cf;background:linear-gradient(90deg,#0b1b2280,#0c201cbd),url('/scenes/moon-terrace.png') center 55%/cover}
 .advancement-heading{position:absolute;top:26px;left:28px;display:grid;gap:8px;text-shadow:0 2px 10px #000}.advancement-heading small{color:#bbccc3;font-size:13px}.advancement-heading span{font-size:12px;letter-spacing:5px;color:#d2c294}.advancement-heading strong{font:28px serif;letter-spacing:3px}
-.advancement-actor{position:absolute;left:8%;bottom:35px;width:36%;height:245px;filter:drop-shadow(0 8px 15px #0009)}.advancement-actor img{position:absolute;width:100%;height:100%;object-fit:contain;transition:opacity .3s,transform .5s}.awakening{opacity:0;transform:translateY(6px)}.released .awakening{opacity:1;transform:none}.released .meditating{opacity:0}
+.advancement-actor{position:absolute;left:8%;bottom:35px;width:36%;height:245px;filter:drop-shadow(0 8px 15px #0009)}.advancement-actor img{position:absolute;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:center bottom;transition:opacity .3s,transform .5s}.awakening{opacity:0;transform:translateY(6px)}.released .awakening{opacity:1;transform:none}.released .meditating{opacity:0}
 .advancement-halo{position:absolute;left:12%;bottom:70px;width:28%;height:150px;border-radius:50%;background:radial-gradient(ellipse,#dae6af60,transparent 68%);opacity:.25;transform:scale(.7);transition:transform 1s,opacity 1s}.released .advancement-halo{opacity:1;transform:scale(1.5)}
 .advancement-stats{position:relative;margin:28px 24px 60px 49%;display:grid;gap:8px;min-height:250px;align-content:center}.advancement-stat{padding:8px 12px;background:#0a211cce;border-left:2px solid #b1d5ab;color:#d8ecd2;font-variant-numeric:tabular-nums}.advancement-stat>span{font-size:13px;display:flex;justify-content:space-between;gap:8px}.advancement-stat small{font-size:11px;color:#b1c4ba}.advancement-stat strong{font-size:30px;font-weight:600;display:inline-block;min-width:3ch}.advancement-stat em{font-size:13px;font-style:normal;margin-left:12px;color:#c6e7a5;opacity:0;transition:opacity .5s}.advancement-stat.settled em{opacity:1}.advancement-stat.capacity{border-color:#e1c58d}.capacity strong{color:#efdbad}.loss{border-color:#cb9b86}.loss em{color:#e6ad97}.capacity-track{height:3px;background:#f3e8b620;margin-top:5px;overflow:hidden}.capacity-track i{display:block;height:100%;background:#e3c582;transform-origin:left}
 .advancement-footnote{position:absolute;bottom:12px;left:24px;right:24px;color:#b9c8be;font-size:11px;line-height:1.6;margin:0}.advancement-use{font-size:15px;line-height:1.9}
-.standing-figure{opacity:0;transform:translateY(8px)}.standing .standing-figure{opacity:1;transform:none}.standing .awakening{opacity:0}
-.advancement-stage.standing .advancement-actor{height:270px}
+.standing-figure{opacity:0;transform:translateY(8px) scale(1.04)}.standing .standing-figure{opacity:1;transform:scale(1.1)}.standing .awakening{opacity:0}
 .advancement-stat em small{display:inline-block;margin-left:6px;color:#d3eab6}
 .advancement-stat{transition:border-color .25s,background .25s}.advancement-stat.rising{background:#24402ce8;border-color:#ead797}.advancement-stat.settled{background:#132e24e8}
 .advancement-heading .revealed{animation:advancement-title .55s ease-out}

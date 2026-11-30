@@ -1,5 +1,19 @@
 import type { State } from '../world';
 import { qiSites } from './content';
+import { preparationTrialStep, qiRoutePower } from './preparation';
+
+export function qiPreparationResult(before: State, after: State) {
+  const { trial, gates, preparations } = before.qiJourney;
+  if (!trial || preparations[gates]?.[trial] === 3 || after.qiJourney.preparations[gates]?.[trial] !== 3) return;
+  const prior = qiRoutePower(before);
+  const current = qiRoutePower(after);
+  const benefit = {
+    medicine: `药谷守势 · 气血上限 +${current.hp - prior.hp}`,
+    sect: `护送护甲 · 基础护甲 +${current.armor - prior.armor}`,
+    wander: `内府辨影 · 基础伤害 +${current.damage - prior.damage}`,
+  }[trial];
+  return { title: `${preparationTrialStep(before, trial)} · 已通过`, unlock: benefit };
+}
 
 export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss' | 'withdraw') {
   if (after.status !== 'alive') return undefined;

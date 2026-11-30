@@ -7,6 +7,7 @@ import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
+import { milestoneRevealSounds } from "./milestone-feedback";
 import ItemArt from "./presentation/ItemArt.vue";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
@@ -23,13 +24,24 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
 }});
 const playing=computed(()=>playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
-const majorCue = props.receipt.milestone?.kind === 'foundation' ? 'breakthrough' : props.receipt.milestone?.kind === 'golden' ? 'golden-breakthrough' : null;
-let majorSoundPlayed = false;
+const milestone = props.receipt.milestone;
+const championship = milestone?.championship;
+const championBeats = [1100, 1600, 1800];
+const championGains = championship?.venue === 'conclave' ? props.receipt.changes.filter(
+  change => ['灵石', '灵草', '养神丹'].includes(change.label) && change.after > change.before,
+) : [];
+const revealSound = milestone && milestoneRevealSounds[milestone.kind];
+const openingTitle = milestone && ({
+  foundation: '凝神叩关',
+  golden: '周天归一',
+  covenant: '灯前相对',
+  champion: '收剑待榜',
+} as Partial<Record<typeof milestone.kind, string>>)[milestone.kind];
 const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const isRetreat = !!props.receipt.retreat && !props.receipt.milestone && !isAdvancement;
 const progress = computed(() => playback.frame.value ?? 1);
 const phase=computed(()=>(isRetreat || isAdvancement) ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
-const duration = isAdvancement ? advancementDuration : isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
+const duration = championship ? championBeats.reduce((total, beat) => total + beat, 0) : isAdvancement ? advancementDuration : isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
   ? props.receipt.process.kind === "talk"
     ? 1200
     : 2700
@@ -46,7 +58,7 @@ const harvestCaption = computed(() => props.receipt.valleyHarvest
 const heading = ref<HTMLElement>();
 let lastSoundBeat = -1;
 watch(playback.frame, value => {
-  if (majorCue && value === 1 && !majorSoundPlayed) { majorSoundPlayed = true; playSound(majorCue); }
+  if (revealSound && value === 1) playSound(revealSound);
   if (!isAdvancement || value === null) return;
   advancementSoundBeats.forEach((beat, index) => {
     if (index > lastSoundBeat && value >= beat.at) { lastSoundBeat = index; playSound(beat.cue); }
@@ -71,8 +83,8 @@ onMounted(() => {
   }
   else if (isRetreat) playback.play(retreatFrames(props.receipt.retreat!.months));
   else if(props.receipt.milestone || props.receipt.ritual || props.receipt.process) {
-    playback.play([0,1,2].map(value=>({value,durationMs:duration/3})));
-    if (majorCue && playback.reduced.value && !document.hidden) playSound('minor-settle');
+    playback.play([0,1,2].map(value => ({value, durationMs: championship ? championBeats[value]! : duration / 3})));
+    if (revealSound && playback.reduced.value && !document.hidden) playSound('minor-settle');
   }
 });
 onUnmounted(() => {
@@ -168,9 +180,9 @@ const ritualText = {
       >
         {{
           playing
-            ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || receipt.milestone?.title || receipt.process?.title ||
+            ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || (phase === 0 && openingTitle) || milestone?.title || receipt.process?.title ||
               ritualText[receipt.ritual || "retreat"][0]
-            : receipt.title
+            : milestone?.kind === 'covenant' || milestone?.kind === 'champion' ? milestone.title : receipt.title
         }}
       </h2>
       <template v-if="playing">
@@ -180,6 +192,11 @@ const ritualText = {
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
           }}
         </p>
+        <ul v-if="championGains.length && phase === 2" class="champion-gains" aria-label="已入袋奖品">
+          <li v-for="gain in championGains" :key="gain.label">
+            {{ gain.label }} +{{ gain.label === '灵石' ? formatStones(gain.after - gain.before) : gain.after - gain.before }}
+          </li>
+        </ul>
         <div class="ritual-track"><i></i></div>
         <button class="secondary full" @click="reveal">
           {{ continueToPractice ? "跳过演出 · 去药坪试招" : "跳过演出 · 查看结果" }}
@@ -189,6 +206,7 @@ const ritualText = {
       <template v-else>
         <template v-if="isAdvancement">
           <p class="receipt-next">{{ receipt.advancement?.use }}</p>
+          <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
           <p class="receipt-time">{{ receipt.months ? `本次用时 ${receipt.months} 个月` : '本次行动不推进月份' }}</p>
           <details class="advancement-details">
             <summary>查看本次修行收支</summary>
@@ -252,8 +270,12 @@ const ritualText = {
               <p v-for="(note,index) in receipt.notes.slice(1)" :key="index" class="receipt-note">{{ note }}</p>
             </details>
           </template>
+          <details v-else-if="championship && receipt.notes.length" class="advancement-details">
+            <summary>查看决胜经过</summary>
+            <p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p>
+          </details>
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
-          <p class="receipt-next">{{ receipt.next }}</p>
+          <p v-if="!championship && milestone?.kind !== 'covenant'" class="receipt-next">{{ receipt.next }}</p>
           <button
             v-if="receipt.techniqueAction"
             class="primary full"
@@ -262,7 +284,7 @@ const ritualText = {
             {{ receipt.techniqueAction }}
           </button>
           <button class="primary full" @click="emit('close')">
-            {{ continueLabel || '知晓结果 · 继续' }}
+            {{ continueLabel || (championship?.venue === 'sect' ? '回松间石台 · 找执事' : championship ? '回会谷斗法台' : milestone?.kind === 'covenant' ? '礼成 · 回到灯下' : '知晓结果 · 继续') }}
           </button></template
         >
         <template v-else
@@ -292,6 +314,10 @@ const ritualText = {
 .advancing .receipt-next{margin:10px 0}
 .advancing .ritual-caption{min-height:0;letter-spacing:1px}
 .advancing .ritual-track{margin:14px 0}
+.advancing.playing .receipt-body > .eyebrow{display:none}
+.advancing.playing .receipt-body > h2{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
 
 .action-feedback.expanded.cinematic.playing{position:relative;width:min(1200px,calc(100vw - 40px));height:min(760px,calc(100dvh - 40px));overflow:hidden;border-radius:4px}
 .cinematic.playing .milestone-stage{position:absolute;inset:0;height:100%}
@@ -305,6 +331,7 @@ const ritualText = {
 .cinematic.playing .receipt-body .ritual-caption{margin:8px auto;max-width:760px}
 .cinematic.playing .receipt-body .full{width:auto;min-width:220px;margin:4px auto}
 .cinematic.playing .receipt-body .muted{display:block}
+.champion-gains{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;margin:8px auto;padding:0;list-style:none;color:#f2d798;font-variant-numeric:tabular-nums}
 
 .feedback-layer {
   position: fixed;

@@ -2,7 +2,7 @@ import { swordPursuit } from "./foundation-journey/sword-pursuit";
 import { conclaveSetback } from "./conclave/setback";
 import { isArtifactRite } from "./artifact-growth/rites";
 import { pactView } from './secret-pact/view';
-import { qiBattleNext } from './qi-journey/battle-result';
+import { qiBattleNext, qiPreparationResult } from './qi-journey/battle-result';
 import { foundationBattleNext } from './foundation-journey/battle-result';
 import { goldenBattleNext } from './golden-scene/battle-result';
 import { opponents } from './world';
@@ -126,13 +126,13 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       next: "程砚还守在古道口。回到外桩，可以看看归绳另一头的动静。",
     };
   }
-  if (lost && before.conclave.duel?.tournament && before.conclave.duel.index === 2) {
+  if (lost && before.conclave.duel?.tournament) {
     const returnToCourt = conclaveSetback(after);
     if (returnToCourt) return {
       title: returnToCourt.title,
       tone: "warning" as const,
-      body: current.last,
-      next: returnToCourt.guidance,
+      body: returnToCourt.kept,
+      next: `${returnToCourt.recovery} ${returnToCourt.guidance}`,
     };
   }
   const gathered = previous.id === 'qi' && action === 'valley:harvest' &&
@@ -140,11 +140,12 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
   const foundationWin = previous.id === 'foundation' && !lost && !withdrew;
   const foundationTitle = foundationWin && before.foundationJourney.duel?.id === 'application' ? '灵元运转自如 · 中期瓶颈已开' : foundationWin && before.foundationJourney.duel?.id === 'culmination' ? '长风归流 · 周天已通' : '';
   const outcome = lost ? 'loss' : withdrew ? 'withdraw' : 'win';
+  const preparation = previous.id === 'qi' && outcome === 'win' ? qiPreparationResult(before, after) : undefined;
   const fieldNext = after.status === 'alive'
     ? qiBattleNext(before, after, outcome) ?? foundationBattleNext(before, after, outcome) ?? goldenBattleNext(before, after, outcome)
     : undefined;
   return {
-    title: gathered ? '泉草入囊 · 此行有获' : foundationTitle ? foundationTitle : previous.id === "rescue" ? (withdrew ? "沿绳撤回" : lost ? "救援受阻 · 可再尝试" : "药工脱险 · 营救完成") :
+    title: gathered ? '泉草入囊 · 此行有获' : preparation ? preparation.title : foundationTitle ? foundationTitle : previous.id === "rescue" ? (withdrew ? "沿绳撤回" : lost ? "救援受阻 · 可再尝试" : "药工脱险 · 营救完成") :
       after.status === "dead"
         ? "身陨 · 此战终结"
         : withdrew
@@ -158,6 +159,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
         ? ("neutral" as const)
         : ("success" as const),
     body: current.last,
+    unlock: preparation?.unlock,
     next: fieldNext ?? (gathered ? '水脉与药性已亲手试过，下一程可准备凝元内府。' : previous.id === 'rescue' ? (after.adventure.step === 'home' ? '药工已经脱险，接下来决定祠边成株的去留，再一起回山。' : '线索与准备保留。可再试稳阵，或沿原路回药庐调整办法。') : after.status === 'dead'
       ? "此段旅程已结束。可读取此前存档，或另起一段独立旅程。"
       : lost

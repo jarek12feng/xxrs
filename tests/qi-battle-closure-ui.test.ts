@@ -13,6 +13,14 @@ import { createCultivator } from '../tools/cultivator-fixture';
 import { foundationStep } from '../tools/foundation-playthrough';
 
 vi.mock('../src/save', () => ({ load: vi.fn(), save: vi.fn() }));
+const { cue } = vi.hoisted(() => ({ cue: vi.fn() }));
+vi.mock('../src/audio', async original => ({
+  ...(await original<typeof import('../src/audio')>()),
+  createSoundscape: () => ({
+    settings: vi.fn(), scene: vi.fn(), cue, unlock: vi.fn(), hidden: vi.fn(),
+    duck: vi.fn(), stopCue: vi.fn(), stopChannel: vi.fn(), dispose: vi.fn(),
+  }),
+}));
 
 const checkpoints = new Map<string, State>();
 beforeAll(() => {
@@ -76,6 +84,7 @@ it.each([
     const arena = host.querySelector('.qi-stage .narrative-heading h2')?.textContent;
     expect(arena, name).toBeTruthy();
     expect(vi.mocked(save)).not.toHaveBeenCalled();
+    cue.mockClear();
     if (fieldAction) await click(fieldAction);
     else {
       if (key === '1:1:medicine') await click('基础攻守');
@@ -90,6 +99,7 @@ it.each([
     if (bait) expect(host.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('cast');
     else expect(host.querySelector('.combat-field')?.getAttribute('data-phase')).toBe('approach');
     expect(host.querySelector('.feedback-layer, .combat-receipt-entry, .receipt-dock')).toBeNull();
+    if (key === '1:1:sect') expect(cue.mock.calls.map(([sound]) => sound)).not.toContain('victory');
     await vi.advanceTimersByTimeAsync(bait ? 900 : 420);
     if (bait) expect(host.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('snap');
     else expect(host.querySelector('.combat-field')?.getAttribute('data-phase')).toBe('impact');
@@ -101,6 +111,11 @@ it.each([
     else {
       expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe(arena);
       expect(host.querySelector('.battle-next')?.textContent).toBeTruthy();
+      if (key === '1:1:sect') {
+        expect(cue.mock.calls.map(([sound]) => sound).filter(sound => sound === 'victory')).toHaveLength(1);
+        expect(host.querySelector('.battle-settlement h3')?.textContent).toContain('护送考校 · 已通过');
+        expect(host.querySelector('.battle-unlock')?.textContent).toContain('基础护甲 +1');
+      }
       await vi.advanceTimersByTimeAsync(7000);
       expect(host.querySelector('.battle-settlement')).not.toBeNull();
       const settlement = host.querySelector('.battle-settlement')!;

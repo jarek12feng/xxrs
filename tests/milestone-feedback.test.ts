@@ -72,6 +72,11 @@ it('covenant follows chosen token and actual witnesses, never discussion or repe
  const after=structuredClone(before);after.nascentSoul.ceremony='witnessed';Object.assign(after.nascentSoul.covenant,{form:'quiet',token:'map',promise:'letters',witnesses:[]});
  const m=milestoneFeedback(before,after)!;
  expect(m.kind).toBe('covenant');expect(m.token).toBe('map');expect(m.guests).toEqual([]);expect(m.hero).toContain('golden-idle');expect(m.beats[2]).toContain('信路');
+ const witness = actionReceipt(before, after, {type:'nascentSoul',action:{kind:'ceremony',choice:'witness'}});
+ expect(witness?.milestone?.kind).toBe('covenant');
+ expect(witness?.sceneLocal).not.toBe(true);
+ const meal = {...after,nascentSoul:{...after.nascentSoul,ceremony:'married' as const,last:'礼成后共餐。'}};
+ expect(actionReceipt(after,meal,{type:'nascentSoul',action:{kind:'ceremony',choice:'meal'}})?.sceneLocal).toBe(true);
  expect(milestoneFeedback(after,structuredClone(after))).toBeUndefined();
 });
 it('only real first championships trigger the celebration; second place and unclaimed sect prizes stay truthful',()=>{

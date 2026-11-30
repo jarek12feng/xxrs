@@ -47,6 +47,7 @@ export function mergeBattleReceipt(
   return {
     ...receipt,
     battle: true,
+    ...(battle.unlock ? { unlocks: [...new Set([...(receipt?.unlocks ?? []), battle.unlock])] } : {}),
     ...(delivery ? { escortDelivery: delivery } : {}),
     title,
     tone: battle.tone,

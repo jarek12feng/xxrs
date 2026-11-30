@@ -43,6 +43,18 @@ it('keeps cultivation promotion visible and leaves major breakthroughs on their 
   after.realm = 2;
   expect(minorAdvancement(before, after)).toBeUndefined();
 });
+it('shows the point earned for nascent advancement separately from the new capacity', () => {
+  const before = createCultivator('定域', 'wood', 42);
+  before.realm = 3;
+  before.nascentJourney.growth.cultivation = 1199;
+  const after = structuredClone(before);
+  after.nascentJourney.growth.cultivation = 1200;
+  const result = minorAdvancement(before, after)!;
+  expect(result.stats).toEqual(expect.arrayContaining([
+    { label: '婴元', before: 1199, after: 1200, capacity: false },
+    { label: '婴元上限', before: 1199, after: 1799, capacity: true },
+  ]));
+});
 it('animated values are bounded and settle exactly, including decreases', () => {
   for (const [before, after] of [[100,130],[130,100]]) {
     const stat = {label:'气势',before:before!,after:after!,capacity:false};

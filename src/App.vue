@@ -63,7 +63,9 @@ const PlaytestRecorder = defineAsyncComponent(
 );
 import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
-import { actionAudio, breakthroughMusic } from "./action-sound";
+import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
+import { milestoneRevealSounds } from "./milestone-feedback";
+import type { SoundCue } from "./sound-cues";
 import { gameAudioScene } from "./audio-scene";
 import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
@@ -250,7 +252,7 @@ const receiptBattleFinishing = computed(() => receiptWaitingFor.value === "panel
   ? panelBattleFinishing.value
   : receiptWaitingFor.value === "story" && storyBattleFinishing.value);
 const showingReceipt = computed(() => receiptExpanded.value && !receiptBattleFinishing.value);
-const battleSettlement = shallowRef<{ field: SettlementField; receipt: ReturnType<typeof settlementReceipt> } | null>(null);
+const battleSettlement = shallowRef<{ field: SettlementField; receipt: ReturnType<typeof settlementReceipt>; cue?: SoundCue } | null>(null);
 const pendingBattleField = ref<SettlementField | null>(null);
 let battleStart: { start: State; last: State; resumed: boolean } | undefined;
 const activeEncounter = (state: State) => state.adventure.rescue ? 'rescue' : combatOwner(state);
@@ -262,6 +264,9 @@ const visibleBattleSettlement = computed(() => {
     result.field === 'expedition' ? (game.value?.adventure.road.stage === 'pass' ? '回到青嶂关' : '回到行营') :
     result.field === 'arena' || result.receipt.returnTo === 'arena' ? '回到试剑榜' : '回到现场';
   return { ...result, nextLabel };
+});
+watch(visibleBattleSettlement, (result, previous) => {
+  if (result?.cue && result.receipt !== previous?.receipt) sound.cue(result.cue, { channel: 'combat' });
 });
 provide(battleSettlementKey, {
   current: visibleBattleSettlement,
@@ -298,6 +303,7 @@ async function closeReceipt() {
   combatFeedback.value = null;
   const practiceHandoff = receiptExpanded.value && view.value === 'story' && receipt.value?.practiceHandoff;
   const flightHandoff = showFlightHandoff.value;
+  const championship = receiptExpanded.value ? receipt.value?.milestone?.championship : undefined;
   const returnPanel = receipt.value?.returnTo;
   const returnToStory = receipt.value?.returnToStory;
   const returnToPerson = !!returnPanel || receipt.value?.ritual === "duel";
@@ -328,6 +334,10 @@ async function closeReceipt() {
     document.querySelector<HTMLButtonElement>('.first-practice-yard .practice-borrow, .first-practice-yard .practice-moves button')?.focus({ preventScroll: true });
   else if (flightHandoff)
     document.querySelector<HTMLButtonElement>('[data-hotspot="flight-lesson"]')?.focus({ preventScroll: true });
+  else if (championship)
+    document.querySelector<HTMLButtonElement>(championship.venue === 'sect'
+      ? '.contest-scene [data-hotspot="host"]'
+      : '.conclave [data-hotspot="arena"]')?.focus({ preventScroll: true });
   else if (actionOrigin?.isConnected) actionOrigin.focus();
   else if (returnToPerson) {
     const heading =
@@ -886,15 +896,21 @@ async function executeAct(intent: Intent) {
     const travelOwnsSound =
       (intent.type === 'wayfaring' && intent.action.kind === 'study' && old.wayfaring.swordFlight === 'none' && n.wayfaring.swordFlight === 'practiced') ||
       (journeyPresented && (coastalTravelSound(journey) || (journey.domain === 'inland' && journey.mode === 'flight' && n.realm === 1)));
+    const milestoneKind = settledReceipt?.milestone?.kind;
+    const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind && !!milestoneRevealSounds[milestoneKind];
+    let settlementSound: SoundCue | undefined;
     if (
       !automatic || !!settledReceipt?.advancement ||
       (old.status !== n.status && ["dead", "complete"].includes(n.status))
     )
-      if (!travelOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure') &&
-          !(!automatic && intent.type !== 'adventure' && ['foundation', 'golden'].includes(settledReceipt?.milestone?.kind ?? '')))
+      if (!travelOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure'))
         {
           const {cue, cast} = actionAudio(old, n, intent);
-          if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
+          if (settlementField || milestoneOwnsSound) {
+            if (settlementField) settlementSound = cue;
+            const impact = settledReceipt?.battle ? cast ?? battleMoveSound(intent) : undefined;
+            if (impact && impact !== cue) sound.cue(impact, { channel: 'combat' });
+          } else if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
           else if (endingAudioFiles.has(cue)) sound.cue(cue, {channel: 'ending-moment'});
           else if (settledReceipt?.battle || ["strike", "guard", "discern", "hurt"].includes(cue) || cast) {
             if (cast && cast !== cue && soundPrefs.value.enabled && !document.hidden) {
@@ -914,7 +930,7 @@ async function executeAct(intent: Intent) {
       const finishing = source === 'panel' ? panelBattleFinishing.value : storyBattleFinishing.value;
       receiptWaitingFor.value = finishing ? source : null;
       receipt.value = null;
-      battleSettlement.value = { field: settlementField, receipt: settlementReceipt(settlementField, settledReceipt, start, n, resumed) };
+      battleSettlement.value = { field: settlementField, receipt: settlementReceipt(settlementField, settledReceipt, start, n, resumed), cue: settlementSound };
       pendingBattleField.value = null;
       ui.running = false;
       return ok;

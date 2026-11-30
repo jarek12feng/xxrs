@@ -84,7 +84,13 @@ it.each(['complete','skip','reduced'] as const)('shows the champion report after
    await flush();
   }
   expect(host.querySelector('.combat-field')).toBeNull();
+  expect(host.querySelector('.milestone-landscape')?.getAttribute('style')).toContain('sect-contest/tingsong-empty-v1.webp');
+  if(mode!=='reduced'){
+   expect(host.querySelector('.feedback-layer h2')?.textContent).toBe('收剑待榜');
+   await vi.advanceTimersByTimeAsync(1100);
+  }
   expect(host.querySelector('.feedback-layer')?.textContent).toContain('本届魁首');
+  expect(host.querySelector('.honor-banner span')?.textContent).toBe(state.name);
  }finally{
   app.unmount();host.remove();media.mockRestore();vi.useRealTimers();
  }

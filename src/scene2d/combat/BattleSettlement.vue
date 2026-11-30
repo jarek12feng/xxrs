@@ -39,7 +39,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
             {{ change.label }} {{ amount(change.label, change.after - change.before) }}
           </li>
           <li v-if="receipt.months">经过 {{ receipt.months }} 月</li>
-          <li v-for="unlock in receipt.unlocks" :key="unlock">{{ unlock }}</li>
+          <li v-for="unlock in receipt.unlocks" :key="unlock" class="battle-unlock">{{ unlock }}</li>
         </ul>
         <span v-else>无新增收支或伤势。</span>
       </div>
@@ -62,9 +62,25 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
   border-radius:5px; box-shadow:0 8px 28px #0008;
   animation:settlement-arrive .18s ease-out;
 }
-.battle-settlement[data-tone="warning"] { border-top-color:#d78c77; }
+.battle-settlement[data-tone="warning"] {
+  border-top-color:#d78c77;
+  background:linear-gradient(150deg,#35241f,#142420 65%);
+  animation:settlement-fade .3s ease-out both;
+}
 .battle-settlement[data-tone="neutral"] { border-top-color:#96a9a5; }
 .battle-settlement h3 { margin:0; font-size:clamp(20px,2.3vw,26px); color:inherit; }
+.battle-settlement[data-tone="success"] h3 { color:#f4deb0; }
+.battle-settlement[data-tone="warning"] h3 { color:#ffc4ae; }
+.battle-settlement:is([data-tone="success"],[data-tone="warning"]) h3::after {
+  content:""; display:block; width:min(100%, 15rem); height:1px; margin:5px 0 1px;
+}
+.battle-settlement[data-tone="success"] h3::after {
+  background:linear-gradient(90deg,#dac189,transparent);
+  transform-origin:left; animation:result-line .5s ease-out both;
+}
+.battle-settlement[data-tone="warning"] h3::after {
+  background:linear-gradient(90deg,#d78c77,transparent);
+}
 .battle-settlement p { margin:6px 0; color:inherit; line-height:1.45; }
 .settlement-reading { min-height:0; overflow:auto; overflow-wrap:anywhere; }
 .battle-final-vitals { font-size:.9em; font-variant-numeric:tabular-nums; }
@@ -73,10 +89,13 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
 .battle-gains li { font-variant-numeric:tabular-nums; }
 .battle-gains [data-good="true"] { color:#c5e5bd; }
 .battle-gains [data-good="false"] { color:#ffc2ac; }
+.battle-gains .battle-unlock { color:#f4deb0; font-weight:600; }
 .settlement-actions { margin-top:8px; }
 .settlement-actions button { width:auto; padding:6px 15px; background:#d5bd85; color:#13241f; border:1px solid #e1cc9d; border-radius:4px; }
 .settlement-actions button:hover, .settlement-actions button:focus-visible { background:#edd5a0; color:#13241f; }
 .settlement-reading summary { cursor:pointer; color:#e1c992; }
 @keyframes settlement-arrive { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
-@media (prefers-reduced-motion:reduce) { .battle-settlement { animation:none; } }
+@keyframes settlement-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes result-line { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@media (prefers-reduced-motion:reduce) { .battle-settlement, .battle-settlement h3::after { animation:none; } }
 </style>

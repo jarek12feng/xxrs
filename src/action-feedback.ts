@@ -628,6 +628,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
     receipt.sceneLocal = true;
   }
+  // The courtyard shows each choice in context and the meal opens its own dialogue.
+  if (receipt && !receipt.milestone && intent.type === 'nascentSoul' &&
+      (intent.action.kind === 'covenant' || (intent.action.kind === 'ceremony' &&
+        (intent.action.choice === 'discuss' || intent.action.choice === 'meal')))) receipt.sceneLocal = true;
   if (receipt && intent.type === 'wayfaring' && intent.action.kind === 'study' &&
       before.wayfaring.swordFlight === 'none' && after.wayfaring.swordFlight === 'practiced') receipt.sceneLocal = true;
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;

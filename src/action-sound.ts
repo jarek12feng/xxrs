@@ -6,6 +6,12 @@ import type { SoundCue } from "./sound-cues";
 import { battleConclusion } from "./battle-conclusion";
 import { artifactCastSound } from "./presentation/battle-sound";
 
+export function battleMoveSound(intent: Intent): SoundCue | undefined {
+  const action = 'action' in intent ? intent.action : intent;
+  const move = typeof action === 'object' && 'move' in action ? action.move : action;
+  if (move === 'strike' || move === 'guard' || move === 'discern') return move;
+}
+
 /** Project the audible result and any preceding artifact impact from one committed turn. */
 export function actionAudio(before: State, after: State, intent: Intent): { cue: SoundCue; cast?: SoundCue } {
   const base = defaultActionSound(before, after, intent);

@@ -117,9 +117,16 @@ describe("循环诸宗大比", () => {
     expect(conclaveQuote(migrateSave(s), { kind: "contest" }).error).toBe("");
     s = act(fixture(), { kind: "tournament" });
     s.conclave.duel!.hp = 1;
-    s = act(s, { kind: "move", move: "strike", useHerbs: false });
+    const beforeLoss = s;
+    const finalMove = { kind: "move", move: "strike", useHerbs: false } as const;
+    s = act(s, finalMove);
     expect(s.conclave.tournament.result).toBe("lost");
     expect(s.injury).toBe(2);
+    const defeat = actionReceipt(beforeLoss, s, { type: 'conclave', action: finalMove });
+    expect(defeat?.tone).toBe('warning');
+    expect(defeat?.notes[0]).toContain('入境胜绩');
+    expect(defeat?.next).toContain('歇脚处静养');
+    expect(defeat?.milestone).toBeUndefined();
     expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("等下届");
   });
   it("两胜保留入境资格，正式第三轮更强，夺魁奖原子结算且永久退籍", () => {
@@ -145,6 +152,7 @@ describe("循环诸宗大比", () => {
           if (round === 2) {
             expect(feedback?.milestone?.hero).toContain('golden-idle');
             expect(feedback?.milestone?.title).toContain('第3届');
+            expect(feedback?.milestone?.championship).toEqual({winner: s.name, venue: 'conclave'});
             expect(feedback?.changes.some(change => change.label === '灵石')).toBe(true);
             expect(actionReceipt(s, structuredClone(s), {type:'conclave', action})?.milestone).toBeUndefined();
           }

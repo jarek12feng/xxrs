@@ -54,7 +54,10 @@ it('keeps the old realm during gathering and synchronizes three sound beats with
   expect(document.querySelector('.advancement-heading strong')?.textContent).toBe('金丹中期');
   expect(sound.mock.calls.flat()).toEqual(['minor-gather','minor-break']);
   expect(document.querySelectorAll('.advancement-stat.settled')).toHaveLength(0);
-  await vi.advanceTimersByTimeAsync(2100);await nextTick();
+  await vi.advanceTimersByTimeAsync(1750);
+  expect(sound.mock.calls.flat()).toEqual(['minor-gather','minor-break']);
+  expect(document.querySelector('.advancement-stage.standing')).not.toBeNull();
+  await vi.advanceTimersByTimeAsync(350);
   expect(sound.mock.calls.flat()).toEqual(['minor-gather','minor-break','minor-settle']);
   expect(document.querySelector('.advancement-stage.standing')).not.toBeNull();
   expect(document.querySelectorAll('.advancement-stat.settled')).toHaveLength(4);
@@ -73,11 +76,13 @@ it('early skip cancels future sound beats; reduced motion has only one completio
 
 it('major breakthrough sound waits for condensation, skip cancels it, reduced motion uses a short completion',async()=>{
   const sound=vi.fn(); await mount(false,sound,true);
+  expect(document.querySelector('#feedback-title')?.textContent).toBe('凝神叩关');
   expect(sound).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(2399);
   expect(sound).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   expect(sound.mock.calls.flat()).toEqual(['breakthrough']);
+  expect(document.querySelector('#feedback-title')?.textContent).toBe('道基初成');
   app.unmount();sound.mockClear();await mount(false,sound,true);
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   await vi.advanceTimersByTimeAsync(8000);
