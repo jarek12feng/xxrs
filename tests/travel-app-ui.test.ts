@@ -109,6 +109,7 @@ it("real App sea exit opens a quote, persists through its public command and ret
   expect(document.querySelector(".story-travel")!.textContent).toContain(
     "54,000",
   );
+  expect(document.querySelector(".story-travel h2")?.textContent).toContain("云外石台 → 外海古渡");
   await click("动身前往");
   expect(save).toHaveBeenCalledOnce();
   const saved = vi.mocked(save).mock.calls[0]![0];

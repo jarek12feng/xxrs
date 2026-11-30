@@ -6,6 +6,8 @@ import type { Destination, FoundationJourney } from "../foundation-journey/state
 import type { StoryRoute } from "./story-routes";
 import { orchardBankArt, placeArt as nascentArt, starts as nascentStarts } from "../nascent-journey/scene-points";
 import type { JourneyPlace } from "../nascent-journey/state";
+import { goldenSceneEntry } from "../golden-scene/entry-points";
+import { coastalTravelSound } from "./travel-audio";
 
 export type TravelTerrain =
   "river" | "snow" | "mountain" | "sea" | "forest" | "settlement" | "ruins";
@@ -20,6 +22,9 @@ export interface TravelScenery {
   duration: number;
   scenicWalk?: boolean;
   pavilionRoute?: boolean;
+  sound?: ReturnType<typeof coastalTravelSound>;
+  departureNote?: string;
+  disembark?: { x: number; y: number };
   arrivalNote?: string;
   leavingFerry?: FoundationJourney["ferryOutcome"];
   landing?: { x: number; y: number };
@@ -268,8 +273,8 @@ function pavilionPassage(input: TravelSceneryRequest, flight: boolean) {
   }
 }
 
-function coastalScenery(input: TravelSceneryRequest) {
-  if (input.domain === "golden" && input.to === "wall") {
+function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound"]) {
+  if (sound === "cloud") {
     const direction = input.context?.goldenDirection;
     return {
       cruise: "云壁风口",
@@ -279,11 +284,13 @@ function coastalScenery(input: TravelSceneryRequest) {
       arrivalNote: "雾在身后合拢。石台边缘刻着几道浅槽，向海的一头磨得最深。",
     };
   }
-  if (input.domain !== "sea") return;
-  if (input.from === "home" && input.to === "ferry") return {
+  if (sound === "coast") return {
+    departure: groundPanorama.sea,
+    departureNote: "从石台下的泊点登舟，渡工松开了系在岬边的缆绳。",
+    disembark: { x: 37, y: 66 },
     cruise: "云壁外海",
     verse: "起初回头还望得见云壁，后来连山影也沉了下去。船头转过礁背，浪声里多了一声木桩的轻响。",
-    arrivalNote: "缆绳擦过桩头，甲板慢慢靠稳。堤脚有人蹲着看水。",
+    arrivalNote: "船贴近栈桥边的泊船，缆绳擦过桩头。你顺搭板上岸，堤脚有人蹲着看水。",
   };
 
 }
@@ -347,6 +354,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
         ? 8000
         : 9000;
   const passage = pavilionPassage(input, mode === "flight");
+  const sound = coastalTravelSound(input);
   return {
     departure: departure.image,
     destination: destination.image,
@@ -354,7 +362,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
     terrain,
     ...sceneryText[terrain],
-    ...coastalScenery(input),
+    ...coastalScenery(input, sound),
     ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
       ? {
           scenicWalk: true,
@@ -373,8 +381,10 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       ? { cruise: `循路往返 · 途经${input.viaName}` }
       : {}),
     mode,
+    sound,
     duration,
-    landing: input.domain === "nascentJourney" ? nascentStarts[input.to as JourneyPlace]
+    landing: sound ? goldenSceneEntry
+      : input.domain === "nascentJourney" ? nascentStarts[input.to as JourneyPlace]
       : input.domain === "inland" && ["home", "ferry", "inn", "estate", "snow", "frontier"].includes(input.to)
         ? foundationArrivalPoint(input.from as Destination, input.to as Destination)
         : input.domain === "conclave" && input.to === "court"

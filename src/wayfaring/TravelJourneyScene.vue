@@ -12,7 +12,8 @@ import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
-import { useFlightAudio } from "./flight-audio";
+import { travelSounds, useTravelAudio } from "./travel-audio";
+import WalkingActor from "../scene2d/WalkingActor.vue";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
 const props = defineProps<{
@@ -39,11 +40,12 @@ const progress = ref(0),
 const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
 const mode = computed(() => props.scenery.mode);
 const airborne = computed(() => mode.value === "flight");
-const flightAudio = useFlightAudio();
-const leaveFlightAudio = airborne.value && (props.swordPractice || props.game.realm === 1)
-  ? flightAudio?.enter()
-  : undefined;
-let liftPlayed = false;
+const travelAudio = useTravelAudio();
+const sound = props.scenery.sound ?? (airborne.value && (props.swordPractice || props.game.realm === 1) ? "sword" : undefined);
+const soundProfile = sound && travelSounds[sound];
+const leaveTravelAudio = soundProfile && travelAudio?.enter(soundProfile);
+let startPlayed = false;
+let dockPlayed = false;
 const heroId = computed(() =>
   heroArt(props.game.social.gender, props.game.realm),
 );
@@ -63,16 +65,22 @@ const gait = computed(
 const walking = computed(
   () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived",
 );
-const rider = computed(() =>
-  airborne.value
-    ? frame.value
-    : {
-        ...frame.value,
-        x: mode.value === "sail" ? 28 + progress.value * 27 : 44 + progress.value * 14,
-        y: mode.value === "sail" ? 79 : 80,
-        scale: 1,
-      },
-);
+const rider = computed(() => {
+  if (airborne.value) return frame.value;
+  if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
+  const x = 28 + progress.value * 27;
+  const dock = props.scenery.disembark ? frame.value.destination : 0;
+  // The painted ferry already has a moored boat. The arriving hull pulls up alongside it.
+  return { ...frame.value, x: x + (84 - x) * dock, y: 79 - 7 * dock, scale: 1 - 0.42 * dock };
+});
+const ashore = computed(() => {
+  const { disembark, landing } = props.scenery;
+  if (!disembark || !landing) return;
+  return {
+    x: disembark.x + (landing.x - disembark.x) * frame.value.landed,
+    y: disembark.y + (landing.y - disembark.y) * frame.value.landed,
+  };
+});
 const hero = computed(() =>
   actorAppearance(
     heroArt(props.game.social.gender, props.game.realm),
@@ -124,6 +132,10 @@ const clock = createFrameClock({
   now: () => performance.now(),
   advance: (elapsed) => {
     progress.value = Math.min(1, progress.value + elapsed / duration.value);
+    if (leaveTravelAudio && sound === "coast" && !dockPlayed && (frame.value.phase === "landing" || frame.value.phase === "arrived")) {
+      dockPlayed = true;
+      travelAudio?.cue(travelSounds.coast.arrive);
+    }
     if (progress.value >= 1) finish(true);
     return progress.value < 1;
   },
@@ -131,15 +143,15 @@ const clock = createFrameClock({
 function sync() {
   clock.stop();
   if (!moving.value) return;
-  if (!liftPlayed && leaveFlightAudio && !props.startProgress) {
-    liftPlayed = true;
-    flightAudio?.cue("sword-lift");
+  if (!startPlayed && leaveTravelAudio && soundProfile && !props.startProgress) {
+    startPlayed = true;
+    travelAudio?.cue(soundProfile.start);
   }
   clock.start();
 }
 function togglePause() {
   paused.value = !paused.value;
-  if (paused.value && leaveFlightAudio) flightAudio?.stop();
+  if (paused.value && leaveTravelAudio) travelAudio?.stop();
   sync();
 }
 function finish(landed = false) {
@@ -148,9 +160,9 @@ function finish(landed = false) {
   paused.value = false;
   if (!finished) {
     finished = true;
-    if (leaveFlightAudio) {
-      if (landed) flightAudio?.cue("sword-touchdown");
-      else flightAudio?.stop();
+    if (leaveTravelAudio && soundProfile) {
+      if (!landed) travelAudio?.stop();
+      else if (sound !== "coast") travelAudio?.cue(soundProfile.arrive);
     }
     emit("finished");
   }
@@ -209,9 +221,9 @@ onMounted(() => {
 });
 onUnmounted(() => {
   disposed = true;
-  if (leaveFlightAudio) {
-    flightAudio?.stop();
-    leaveFlightAudio();
+  if (leaveTravelAudio) {
+    travelAudio?.stop();
+    leaveTravelAudio();
   }
   if (loadingTimer) clearTimeout(loadingTimer);
   for (const image of loaders) {
@@ -359,7 +371,7 @@ onUnmounted(() => {
           />
         </div>
         <img
-          v-if="mode === 'sail'"
+          v-if="mode === 'sail' && !ashore"
           class="flight-landed"
           :src="hero.src"
           :style="{
@@ -369,6 +381,8 @@ onUnmounted(() => {
           alt=""
         />
       </div>
+      <WalkingActor v-if="ashore && frame.landed > 0" class="voyage-landing" :character="heroId" :label="game.name"
+        :position="ashore" :moving="moving" :frame="gait" :facing="progress < 1 ? -1 : 1" :style="{ opacity: frame.landed }" />
       <div v-if="airborne" class="flight-grounded"
         :style="{ left: `${frame.x}%`, top: `${frame.y}%`, opacity: frame.landed }">
         <span class="landing-shadow" :style="{ opacity: frame.grounded }"></span>
@@ -397,6 +411,7 @@ onUnmounted(() => {
     <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
       <p>{{ phaseLabel }}</p>
       <span v-if="frame.phase === 'arrived' && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
+      <span v-else-if="frame.phase === 'takeoff' && scenery.departureNote">{{ scenery.departureNote }}</span>
       <span v-else-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
     </div>
     <footer class="flight-controls">

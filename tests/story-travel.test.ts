@@ -30,6 +30,9 @@ it("sea and conclave map quotes use the actual domain costs and hide unrevealed 
   const p = storyRoute(sea, intent)!;
   expect(p).toMatchObject(seaQuote(sea, intent.action));
   expect(p.distance).toBe(54000);
+  expect(p.path).toEqual(["home", "ferry"]);
+  expect(p.sites.find(site => site.id === "home")?.name).toBe("云外石台");
+  expect(p.sites.some(site => site.id === "wall")).toBe(false);
   expect(p.sites.some((s) => s.id === "court")).toBe(false);
   const meeting = conclaveCheckpoint(),
     visit = { type: "conclave" as const, action: { kind: "visit" as const } };
@@ -57,6 +60,7 @@ it("first golden flight includes both cloud-wall endpoints despite unrelated coa
   const route = storyRoute(s,intent)!;
   expect(route).toMatchObject({from:'home',to:'wall',months:1,mode:'flight',error:''});
   expect(route.sites.map(site=>site.id)).toEqual(['home','wall']);
+  expect(route.sites.find(site => site.id === "wall")?.name).toBe("云外石台");
   const next = dispatch(s,{...intent,id:'first-cloud-wall'});
   expect(next.goldenCore.farShore).toBe(true);
   expect(next.month).toBe(s.month+1);

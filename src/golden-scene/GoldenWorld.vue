@@ -9,6 +9,7 @@ import { characterArt, heroArt } from "../presentation/art";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import type { CombatArt } from "../combat";
+import { goldenSceneEntry } from "./entry-points";
 import type { GoldenBattleSnapshot } from "./battle-presentation";
 import ChengSealField from "../conclave/ChengSealField.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
@@ -72,7 +73,7 @@ const walk = useSceneApproach({
     !props.busy &&
     !combat.value,
   initial: props.domain === "conclave" && props.game.conclave.location === "court"
-    ? { x: 28, y: 82 } : { x: 24, y: 87 },
+    ? { x: 28, y: 82 } : goldenSceneEntry,
 });
 watch(
   () => [props.busy, !!combat.value, !!props.game.pending, props.game.status],
@@ -91,7 +92,7 @@ watch(
     props.domain === "sea"
       ? props.game.outerSea.location
       : props.game.conclave.location,
-  () => walk.reset(court.value ? { x: 28, y: 82 } : { x: 24, y: 87 }),
+  () => walk.reset(court.value ? { x: 28, y: 82 } : goldenSceneEntry),
 );
 const friends = computed(() => !combat.value && (shore.value || court.value));
 const playback=useActorPlayback<{result:NonNullable<ReturnType<typeof goldenPerformance>>;phase:'gather'|'settle'|'rest'}>({onEnd:()=>walk.cancel()});

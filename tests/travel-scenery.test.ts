@@ -169,6 +169,11 @@ it("aligns chapter backgrounds with the actual owning scene rather than similarl
     travelScenery({ domain: "sea", from: "ferry", to: "home", mode: "sail" })
       .destination,
   ).toBe("/art/golden-core/cloud-survey-ledge-v1.webp");
+  expect(travelScenery({ domain: "sea", from: "home", to: "ferry", mode: "sail" })).toMatchObject({
+    departure: "/art/wayfaring/sea-panorama.webp",
+    destination: "/art/outer-sea/ferry.webp",
+    landing: { x: 24, y: 87 },
+  });
   expect(
     travelScenery({
       domain: "qiNarrative",

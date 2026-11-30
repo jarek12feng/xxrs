@@ -125,7 +125,8 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney || scenery.scenicWalk)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney || scenery.scenicWalk)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :close-label="scenery.sound ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
+      <template v-if="scenery.sound" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
       <template v-if="openedRoute" #roadside="{ progress }">
         <PassAftermath :route="openedRoute" stage="beyond" :style="{ opacity: Math.min(1, Math.max(0, (.82 - progress) / .2)) }" />

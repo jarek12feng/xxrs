@@ -350,7 +350,8 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       from,
       to,
       title: wall ? "金丹初行 · 穿云壁" : "凝丹筹备 · 凝露药圃",
-      sites: wall ? coast.filter(site => site.id === "home" || site.id === "wall") : dew,
+      sites: wall ? coast.filter(site => site.id === "home" || site.id === "wall")
+        .map(site => site.id === "wall" ? { ...site, name: "云外石台" } : site) : dew,
       path: [from, to],
       distance: wall ? 7200 : 1200,
       mode: wall ? "flight" : "walk",
@@ -378,7 +379,8 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     const q = seaQuote(s, intent.action),
       long = kind === "sail" || kind === "home",
       onFoot = kind === "enter" || kind === "return";
-    const path = coastalPassagePath(from, to);
+    const outbound = kind === "sail";
+    const path = outbound ? [from, to] : coastalPassagePath(from, to);
     return {
       ...base,
       ...q,
@@ -388,11 +390,12 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       title: onFoot ? "青玄外海 · 退潮石道" : "青玄外海 · 潮路",
       sites: coast.filter(
         (p) => path.includes(p.id) || (p.id === "guild" ? knowsLandmark(s,"outer-guild") : p.id === "court" ? knowsLandmark(s,"conclave-court") : p.id === "vault" ? knowsLandmark(s,"conclave-vault") : p.id === "ruins" ? knowsLandmark(s,"outer-ruins") : true),
-      ),
+      ).filter(p => !outbound || p.id !== "wall")
+        .map(p => outbound && p.id === "home" ? { ...p, name: "云外石台", x: 280, y: 300 } : p),
       path,
       distance: kind === "guild" || kind === "guildReturn" ? goldenAuctionRoute.distance : long ? 54000 : 1800,
       mode: onFoot ? "walk" : "sail",
-      note: kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long
+      note: outbound ? "从云外石台下到岬边登舟，循长潮赴外海古渡。" : kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long
         ? "循已知海路行舟，金丹护体应对长潮；不以普通御剑速度替代航期。"
         : "入境两月、回渡一月包含候潮与探路；不会跳过遗迹守卫。",
     };

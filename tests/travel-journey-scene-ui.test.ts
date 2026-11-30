@@ -2,7 +2,7 @@
 import { createApp, h, nextTick } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import TravelJourneyScene from "../src/wayfaring/TravelJourneyScene.vue";
-import { provideFlightAudio } from "../src/wayfaring/flight-audio";
+import { provideTravelAudio, travelSounds } from "../src/wayfaring/travel-audio";
 import { travelScenery } from "../src/wayfaring/travel-scenery";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 const game = journeyCheckpoint();
@@ -16,6 +16,7 @@ async function mount(
   mode: "walk" | "flight" | "sail",
   startProgress = 0,
   reduced = false,
+  route = { domain: "inland", from: "estate", to: "snow" },
 ) {
   let serial = 0,
     now = 0;
@@ -46,14 +47,14 @@ async function mount(
     close = vi.fn(),
     cue = vi.fn(),
     stop = vi.fn();
-  let onStage!: ReturnType<typeof provideFlightAudio>;
+  let onStage!: ReturnType<typeof provideTravelAudio>;
   const scenery = {
-    ...travelScenery({ domain: "inland", from: "estate", to: "snow", mode }),
+    ...travelScenery({ ...route, mode }),
     duration: 2000,
   };
   const app = createApp({
     setup() {
-      onStage = provideFlightAudio(cue, stop);
+      onStage = provideTravelAudio(cue, stop);
       return () => h(TravelJourneyScene, {
         game,
         scenery,
@@ -107,7 +108,7 @@ it("步行使用对应行走图集且落地停止；只通知表现完成不改�
   expect(s.finished).toHaveBeenCalledOnce();
   expect(s.callbacks.size).toBe(0);
   expect(s.cue).not.toHaveBeenCalled();
-  expect(s.onStage.value).toBe(false);
+  expect(s.onStage.value).toBeUndefined();
   expect(s.host.querySelector(".journey-walker image")).toBeNull();
   expect(JSON.stringify(game)).toBe(before);
   expect(s.close).not.toHaveBeenCalled();
@@ -155,7 +156,7 @@ it("恢复剩余行程缩短表现但从起行开始，减少动态只发一次�
 
 it("御剑音效跟随动作，暂停不重播起飞，进场后结束飞行声场", async () => {
   const s = await mount("flight");
-  expect(s.onStage.value).toBe(true);
+  expect(s.onStage.value).toBe(travelSounds.sword);
   expect(s.cue.mock.calls).toEqual([["sword-lift"]]);
   await s.tick(500);
   await s.click("暂停");
@@ -166,9 +167,33 @@ it("御剑音效跟随动作，暂停不重播起飞，进场后结束飞行声�
   await s.tick(2600);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.cue.mock.calls).toEqual([["sword-lift"], ["sword-touchdown"]]);
-  expect(s.onStage.value).toBe(true);
+  expect(s.onStage.value).toBe(travelSounds.sword);
   cleanup();
   cleanup = () => {};
-  expect(s.onStage.value).toBe(false);
+  expect(s.onStage.value).toBeUndefined();
   expect(s.stop).toHaveBeenCalledTimes(2);
+});
+
+it("金丹穿云壁以丹元声起行，落地后才播放触地反馈", async () => {
+  const s = await mount("flight", 0, false, {domain: "golden", from: "home", to: "wall"});
+  expect(s.onStage.value).toBe(travelSounds.cloud);
+  expect(s.cue.mock.calls).toEqual([["dan-lift"]]);
+  await s.tick(1850);
+  expect(s.cue.mock.calls).toEqual([["dan-lift"]]);
+  await s.tick(2000);
+  expect(s.cue.mock.calls).toEqual([["dan-lift"], ["cloud-touchdown"]]);
+});
+
+it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
+  const s = await mount("sail", 0, false, {domain: "sea", from: "home", to: "ferry"});
+  expect(s.onStage.value).toBe(travelSounds.coast);
+  expect(s.cue.mock.calls).toEqual([["boat-cast-off"]]);
+  expect(s.host.querySelector(".voyage-landing")).toBeNull();
+  await s.tick(1740);
+  expect(s.cue.mock.calls).toEqual([["boat-cast-off"], ["boat-dock"]]);
+  expect(s.host.querySelector(".voyage-landing")).toBeNull();
+  await s.tick(2000);
+  const ashore = s.host.querySelector<HTMLElement>(".voyage-landing")!;
+  expect([ashore.style.left, ashore.style.top]).toEqual(["24%", "87%"]);
+  expect(s.cue.mock.calls).toEqual([["boat-cast-off"], ["boat-dock"]]);
 });
