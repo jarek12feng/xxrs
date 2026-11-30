@@ -36,13 +36,17 @@ export const foundationAmbience = [
 ] as const;
 export type FoundationEffect = (typeof foundationEffects)[number];
 export type AmbientCue = (typeof foundationAmbience)[number];
+const flightEffects = ["sword-lift", "sword-touchdown"] as const;
+export type FlightEffect = (typeof flightEffects)[number];
 const files = new Set<string>([
   ...Object.keys(foundationMusic),
   ...foundationEffects,
   ...foundationAmbience,
 ]);
 const artifactFiles = new Set(Object.keys(artifactSoundCues));
+const flightFiles = new Set<string>(flightEffects);
 export function audioUrl(cue: string) {
+  if (flightFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/flight-v1/${cue}.ogg`;
   if (artifactFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-artifacts-v1/${cue}.ogg`;
   if (endingAudioFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/nascent-endings-v1/${cue}.ogg`;
   if (cue === "routine-cultivate") return `${import.meta.env.BASE_URL}audio/routine-v1/${cue}.ogg`;

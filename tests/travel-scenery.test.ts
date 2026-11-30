@@ -223,7 +223,7 @@ it("flight landscapes vary by geography rather than displaying snow peaks on eve
 });
 
 it("内陆落点沿用现场入口，返程从右侧入场，药庄避开水渠", () => {
-  expect(travelScenery({domain:"inland",from:"home",to:"ferry",mode:"flight"}).landing).toEqual({x:24,y:88});
+  expect(travelScenery({domain:"inland",from:"home",to:"ferry",mode:"flight"}).landing).toEqual({x:16,y:88});
   expect(travelScenery({domain:"inland",from:"inn",to:"ferry",mode:"flight"}).landing).toEqual({x:82,y:88});
   expect(travelScenery({domain:"inland",from:"inn",to:"estate",mode:"flight"}).landing).toEqual({x:18,y:86});
 });

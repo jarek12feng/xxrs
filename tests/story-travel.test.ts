@@ -45,7 +45,7 @@ it("sea and conclave map quotes use the actual domain costs and hide unrevealed 
 });
 it("arrival feet reflect the safe destination entrance without changing rule coordinates", () => {
   expect(foundationArrivalPoint("ferry", "home")).toEqual({ x: 82, y: 88 });
-  expect(foundationArrivalPoint("home", "ferry")).toEqual({ x: 24, y: 88 });
+  expect(foundationArrivalPoint("home", "ferry")).toEqual({ x: 16, y: 88 });
   expect(foundationArrivalPoint("snow", "estate")).toEqual({ x: 18, y: 86 });
 });
 

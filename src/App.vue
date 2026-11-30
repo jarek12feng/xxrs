@@ -95,6 +95,7 @@ function stopBreakthroughScore() {
 import { createFileEffects } from "./file-effects";
 import { nascentLandmark } from "./nascent-journey/landmark";
 import { provideEndingAudio } from "./nascent-journey/ending-audio";
+import { provideFlightAudio } from "./wayfaring/flight-audio";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
@@ -104,6 +105,10 @@ function cancelCombatResult() {
   combatResultTimer = undefined;
 }
 const endingAudio = provideEndingAudio(cue => sound.cue(cue, {channel: "ending-moment"}));
+const flightOnStage = provideFlightAudio(
+  cue => sound.cue(cue, { channel: "sword-flight" }),
+  () => sound.stopChannel("sword-flight"),
+);
 const quietEndingMusic = computed(() => {
   if (titleScreen.value) return false;
   const ending = game.value?.nascentJourney.ending;
@@ -878,11 +883,14 @@ async function executeAct(intent: Intent) {
     if(scenePractice) closeCultivationPane(true);
     const delayedNascent = view.value === 'story' && audioChapter.value === 'nascent' &&
       old.nascentSoul.thunder.battle?.kind === 'tribulation' && !old.nascentSoul.thunder.cleared && n.nascentSoul.thunder.cleared && n.status === 'alive';
+    const flightOwnsSound =
+      (intent.type === 'wayfaring' && intent.action.kind === 'study' && old.wayfaring.swordFlight === 'none' && n.wayfaring.swordFlight === 'practiced') ||
+      (journeyPresented && journey.domain === 'inland' && journey.mode === 'flight' && n.realm === 1);
     if (
       !automatic || !!settledReceipt?.advancement ||
       (old.status !== n.status && ["dead", "complete"].includes(n.status))
     )
-      if (!delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure') &&
+      if (!flightOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure') &&
           !(!automatic && intent.type !== 'adventure' && ['foundation', 'golden'].includes(settledReceipt?.milestone?.kind ?? '')))
         {
           const {cue, cast} = actionAudio(old, n, intent);
@@ -1188,6 +1196,7 @@ onMounted(async () => {
       watch(
         () => ({
           score: !titleScreen.value && game.value?.status === "alive" ? breakthroughScore.value : null,
+          inFlight: !titleScreen.value && flightOnStage.value,
           scene: currentScene.value,
           audio: gameAudioScene(
             titleScreen.value ? null : game.value,
@@ -1197,16 +1206,16 @@ onMounted(async () => {
             endingAudio.stage.value,
           ),
         }),
-        ({ scene, audio, score }) => {
-          const cue = score ?? audio.music;
+        ({ scene, audio, score, inFlight }) => {
+          const cue = score ?? (inFlight ? "vista" : audio.music);
           const mood =
             presences[scene.name]?.weather ??
             ("mood" in scene ? scene.mood : "moon");
-          sound.scene(mood as SoundMood, audio.ambient);
+          sound.scene(mood as SoundMood, inFlight ? "mountain-wind" : audio.ambient);
           musicTitle.value = musicNames[cue];
           music?.scene(cue);
         },
-        { immediate: true },
+        { immediate: true, flush: "post" },
       ),
     );
     stopAudioWatches.push(

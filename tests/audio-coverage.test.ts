@@ -219,6 +219,6 @@ it("发布的音频只用压缩文件，母带不再进入安装包", () => {
     readdirSync("public/audio", { recursive: true }) as string[]
   ).filter((f) => f.endsWith(".wav"));
   expect(shipped).toEqual([]);
-  for (const cue of ["home", "step", "waterside", "market-hum"])
+  for (const cue of ["home", "step", "waterside", "market-hum", "sword-lift", "sword-touchdown"])
     expect(existsSync(`public${audioUrl(cue)}`)).toBe(true);
 });

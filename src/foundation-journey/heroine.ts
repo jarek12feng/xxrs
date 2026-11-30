@@ -62,7 +62,9 @@ export function heroineGoal(s: State): string {
   const q=s.foundationJourney,h=q.heroine;
   if(!s.adventure.road.surveyed)return '';
   if(h.meeting==='none')return '回听松行前居，商议青嶂石梁的勘路之事。';
-  if(h.purpose==='none')return '与苏婉宁同往无名渡，在入井前交流各自来意。';
+  if(h.purpose==='none')return q.location==='ferry'
+    ? '苏婉宁已在渡边，去和她谈谈各自入井的来意。'
+    : '与苏婉宁同往无名渡，在入井前交流各自来意。';
   if(q.growth.refined && h.map==='none')return '主材已炼化，回行前居与苏婉宁修订路图，避开沿途人家的住处。';
   if(h.map!=='none' && !q.reunion) {
     if(q.whereabouts==='away') {

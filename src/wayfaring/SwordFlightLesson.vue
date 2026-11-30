@@ -14,7 +14,7 @@ const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), 'idle', -1));
 const slope = '/art/foundation-journey/journey-fork.webp';
-const scenery: TravelScenery = {
+const scenery = computed<TravelScenery>(() => ({
   departure: slope,
   destination: slope,
   panorama: '/art/wayfaring/river-panorama.webp',
@@ -23,9 +23,11 @@ const scenery: TravelScenery = {
   duration: 6300,
   cruise: '剑身穿过第一阵山风',
   verse: '近处松梢从脚下退开，谷底的旧路一下子变小了。',
-  arrivalNote: '御剑初试 · 起落已稳。今后出行可选御剑，亲自驾剑抵达一程即可熟习。',
+  arrivalNote: props.game.adventure.road.surveyed
+    ? '御剑初试 · 起落已稳。今后出行可选御剑，亲自驾剑抵达一程即可熟习。'
+    : '御剑初试 · 起落已稳。先走通青嶂归路、问清无名渡去向，再驾剑远行。',
   landing: { x: 70, y: 86 },
-};
+}));
 const mentor = computed(() => [{
   id: 'mentor', label: '季衡', speaker: '季衡', kind: 'person' as const,
   actor: '/art/initiation/jiheng-standing.webp', x: 24, y: 53, foot: { x: 24, y: 86 },

@@ -32,5 +32,6 @@ export function foundationApproachPoint(location:Destination,object:string):Poin
 export function foundationArrivalPoint(from:Destination,to:Destination):Point {
  const east:Record<Destination,number>={home:0,ferry:1,inn:2,snow:3,estate:4,frontier:5};
  if(to==='estate')return {x:18,y:86};
+ if(from==='home' && to==='ferry')return {x:16,y:88};
  return {x:east[from]>east[to]?82:24,y:88};
 }

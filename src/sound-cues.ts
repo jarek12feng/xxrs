@@ -106,4 +106,5 @@ export const soundCues = {
 export type SoundCue =
   | keyof typeof soundCues
   | import("./foundation-audio").FoundationEffect
+  | import("./foundation-audio").FlightEffect
   | import("./nascent-journey/ending-sound-cues").EndingEffect;

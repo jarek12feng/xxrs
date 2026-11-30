@@ -12,6 +12,7 @@ import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
+import { useFlightAudio } from "./flight-audio";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
 const props = defineProps<{
@@ -38,6 +39,11 @@ const progress = ref(0),
 const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
 const mode = computed(() => props.scenery.mode);
 const airborne = computed(() => mode.value === "flight");
+const flightAudio = useFlightAudio();
+const leaveFlightAudio = airborne.value && (props.swordPractice || props.game.realm === 1)
+  ? flightAudio?.enter()
+  : undefined;
+let liftPlayed = false;
 const heroId = computed(() =>
   heroArt(props.game.social.gender, props.game.realm),
 );
@@ -118,24 +124,34 @@ const clock = createFrameClock({
   now: () => performance.now(),
   advance: (elapsed) => {
     progress.value = Math.min(1, progress.value + elapsed / duration.value);
-    if (progress.value >= 1) finish();
+    if (progress.value >= 1) finish(true);
     return progress.value < 1;
   },
 });
 function sync() {
   clock.stop();
-  if (moving.value) clock.start();
+  if (!moving.value) return;
+  if (!liftPlayed && leaveFlightAudio && !props.startProgress) {
+    liftPlayed = true;
+    flightAudio?.cue("sword-lift");
+  }
+  clock.start();
 }
 function togglePause() {
   paused.value = !paused.value;
+  if (paused.value && leaveFlightAudio) flightAudio?.stop();
   sync();
 }
-function finish() {
+function finish(landed = false) {
   clock.stop();
   progress.value = 1;
   paused.value = false;
   if (!finished) {
     finished = true;
+    if (leaveFlightAudio) {
+      if (landed) flightAudio?.cue("sword-touchdown");
+      else flightAudio?.stop();
+    }
     emit("finished");
   }
 }
@@ -193,6 +209,10 @@ onMounted(() => {
 });
 onUnmounted(() => {
   disposed = true;
+  if (leaveFlightAudio) {
+    flightAudio?.stop();
+    leaveFlightAudio();
+  }
   if (loadingTimer) clearTimeout(loadingTimer);
   for (const image of loaders) {
     image.onload = null;
@@ -686,7 +706,7 @@ onUnmounted(() => {
   justify-content: flex-end;
   margin-inline-start: auto;
 }
-.flight-controls button {
+.flight-controls :deep(button) {
   background: #163537d9;
   border: 1px solid #d8cba4;
   color: #fff0d0;
@@ -695,7 +715,7 @@ onUnmounted(() => {
   cursor: pointer;
   font: inherit;
 }
-.flight-controls button:focus-visible {
+.flight-controls :deep(button:focus-visible) {
   outline: 3px solid #fff;
   outline-offset: 4px;
 }
