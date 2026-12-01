@@ -122,6 +122,19 @@ function ascend(
   return s;
 }
 describe("金丹圆满和凝婴真实领域命令", () => {
+  it("在丹元未满时就指向可办的续篇与试雷，仍须修满才能服丹", () => {
+    let s = complete(fixture());
+    s.outerSea.cultivation = 900;
+    expect(nascentGoal(s)).toContain("核对续篇");
+    s = act(s, { kind: "discoverMethod" });
+    s = act(s, { kind: "studyMethod", method: "continuity" });
+    expect(nascentGoal(s)).toContain("近岸试雷");
+    s = thunder(act(s, { kind: "practiceThunder" }));
+    expect(s.nascentSoul.thunder.practiced).toBe(true);
+    expect(nascentGoal(s)).toContain("还缺一枚化婴丹");
+    expect(s.outerSea.cultivation).toBe(900);
+    expect(nascentQuote(s, { kind: "begin" }).error).toContain("1200");
+  });
   it("静室按已完成的准备指向积累丹元、配药和服丹地点", () => {
     const s = prepare(fixture());
     s.outerSea.cultivation = 900;

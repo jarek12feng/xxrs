@@ -620,8 +620,8 @@ function cultivationOutlookAct(intent: Intent) {
           }}
           {{ preparation.target }}，还差 {{ preparation.missing }}。{{
             preparation.optionalBattle ? "也可凭机缘直接越阶挑战。" : ""
-          }}本次最多吐纳
-          {{ formatLifeMonths(preparation.months) }}，剧情出现时会停下。也可到洞府蒲团安排长关。
+          }}下方常规闭关最多
+          {{ formatLifeMonths(preparation.months) }}，剧情出现时会停下。
         </p>
         <CultivationOutlook
           v-if="preparation.missing"
@@ -629,6 +629,7 @@ function cultivationOutlookAct(intent: Intent) {
           :target="preparation.target"
           :months="preparation.months"
           :busy="busy"
+          :show-foundation-middle="mode === 'journey'"
           @act="cultivationOutlookAct"
         />
         <button
@@ -642,7 +643,7 @@ function cultivationOutlookAct(intent: Intent) {
             })
           "
         >
-          积累修行 · 最多 {{ formatLifeMonths(preparation.months) }}
+          常规闭关 · 最多 {{ formatLifeMonths(preparation.months) }}
         </button>
         <button
           v-if="preparation.injury"

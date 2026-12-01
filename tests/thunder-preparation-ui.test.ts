@@ -3,6 +3,38 @@ import { createApp, h, nextTick } from 'vue';
 import { expect, it } from 'vitest';
 import NascentPanel from '../src/nascent-soul/NascentPanel.vue';
 import { lizhaoFixture } from '../tools/lizhao-fixture';
+import { migrateSave, type Intent } from '../src/core';
+import { freshThunderPath } from '../src/nascent-soul/thunder-state';
+import roundCore from '../docs/lizhao-continuation-20261113/normal-save-month2921.json';
+
+it('丹元未满时备劫入口能导航到续篇，闭关另外确认且不会服丹', async () => {
+  const game = migrateSave(roundCore);
+  game.nascentSoul.thunder = freshThunderPath();
+  const before = structuredClone(game), intents: Intent[] = [];
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(NascentPanel, { game, busy: false, onAct: (intent: Intent) => intents.push(intent) });
+  app.mount(host);
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!;
+    expect(button).toBeTruthy();
+    button.click();
+    await nextTick();
+  };
+  try {
+    await click('查看备劫安排');
+    expect(host.textContent).toContain('到元婴玉简核对续篇');
+    await click('查看元婴玉简与试雷台');
+    expect(host.textContent).toContain('携归潮与离照所得，核对元婴续篇');
+    expect(intents).toEqual([]);
+    await click('查看备劫安排');
+    await click('闭关至 1200 丹元');
+    expect(intents).toEqual([{ type: 'advance', activity: 'cultivate', until: 'nascentPreparation', months: expect.any(Number) }]);
+    expect(game).toEqual(before);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 it('雷前问法能进入既有器谱，查看不自动发宝或改变存档，器室主角使用实际图像', async () => {
   const s = lizhaoFixture();
   s.nascentSoul.thunder.discovered = true;

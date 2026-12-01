@@ -1,7 +1,8 @@
 import { pactEarnedTrust } from "../secret-pact/rules";
 import { recentDutyResponse } from './duty-response';
 import type { State } from "../world";
-import { cultivationStageIndex, realmStageLabel } from "../progression";
+import { cultivationStageIndex, formatLifeMonths, realmStageLabel } from "../progression";
+import { seaSchedule } from "../outer-sea/calendar";
 import {
   currentOffice,
   eligibleOffice,
@@ -124,6 +125,11 @@ export function advancementChanges(before: State, after: State) {
     cultivationStageIndex(before) >= cultivationStageIndex(after)
   )
     return [];
+  const meeting = after.realm === 2 && after.conclave.stage === 1 ? seaSchedule(after)[0] : undefined;
+  const waiting = meeting && meeting.month > after.month;
+  const goldenMiddleUse = waiting
+    ? `丹元凝炼已成。距会谷开场还有 ${formatLifeMonths(meeting.month - after.month)}，可在临海静修处边修行边候会。`
+    : "丹元凝炼已成，可赴诸宗会争取归潮入境资格。";
   return [
     `${realmStageLabel(before)} → ${realmStageLabel(after)}`,
     after.realm === 3 && before.realm === 3
@@ -135,7 +141,7 @@ export function advancementChanges(before: State, after: State) {
       : after.realm >= 3
       ? "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
       : after.realm === 2
-      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" : (after.conclave.stage === 1 ? "丹元凝炼已成，可赴诸宗会争取归潮入境资格。" : after.conclave.stage === 3 ? "圆满试炼已过，接下来备丹、择地，并安顿未尽的承诺。" : "护神宝物与凝婴法门已融入修行，继续金丹后期道途。"))
+      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入修行，继续金丹后期道途。"))
       : after.realm === 1 && before.realm === 0
       ? "从前须避开的旧阵，如今可亲自重返。完成青嶂归路后，师门可受录内门，散修可主持药运。"
       : !after.realm && cultivationStageIndex(after) === 1

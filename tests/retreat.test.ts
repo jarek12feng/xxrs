@@ -1,14 +1,65 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { actionReceipt } from "../src/action-feedback";
-import { dispatch, migrateSave, actionError } from "../src/core";
+import { dispatch, migrateSave, actionError, validState } from "../src/core";
 import {
   retreatDurations,
   retreatPlan,
   type RetreatPace,
 } from "../src/retreat";
-import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
+import { foundationMiddleRetreat } from "../src/foundation-journey/middle-retreat";
+
+function departedFerry() {
+  const p = journeyPlayer(journeyCheckpoint());
+  p.act({ kind: "travel", destination: "ferry" });
+  p.fight("well");
+  p.act({ kind: "inherit", technique: "spring" });
+  p.fight("exit");
+  p.act({ kind: "ferryOutcome", outcome: "escort" });
+  expect(p.state.foundationJourney.cultivation).toBeLessThan(200);
+  return p.state;
+}
+
+it("reaches middle foundation in one planned advance with the same monthly results as ordinary batches", () => {
+  const s = departedFerry();
+  const plan = foundationMiddleRetreat(s)!;
+  expect(plan.error).toBe("");
+  expect(plan.batchMonths).toBeGreaterThan(120);
+  const ordinary = { id: "unbounded", type: "advance", activity: "cultivate", months: plan.batchMonths } as const;
+  const toMiddle = { ...ordinary, until: "foundationMiddle" } as const;
+  expect(dispatch(s, ordinary)).toBe(s);
+  expect(dispatch(s, { ...toMiddle, months: plan.batchMonths + 1 })).toBe(s);
+  expect(dispatch(s, { ...toMiddle, activity: "work" })).toBe(s);
+  const next = dispatch(s, toMiddle);
+  let batches = s;
+  for (let done = 0; done < plan.batchMonths; done += 60)
+    batches = dispatch(batches, { ...ordinary, id: `batch-${done}`, months: Math.min(60, plan.batchMonths - done) });
+  expect(next.foundationJourney.cultivation).toBe(200);
+  expect(next).toEqual({ ...batches, seen: next.seen });
+  expect(validState(next)).toBe(true);
+  expect(foundationMiddleRetreat(next)).toBeNull();
+  expect(dispatch(next, toMiddle)).toBe(next);
+});
+
+it("stops at an upcoming mandatory event and preserves the other time boundaries", () => {
+  const s = departedFerry();
+  s.sectContest = { ...s.sectContest, stage: "preparing", starts: s.month + 2, reminded: false };
+  const plan = foundationMiddleRetreat(s)!;
+  expect(plan).toMatchObject({ batchMonths: 2, stopsForStory: true, error: "" });
+  const command = { id: "open-contest", type: "advance", activity: "cultivate", until: "foundationMiddle", months: 2 } as const;
+  const interrupted = dispatch(s, command);
+  expect(interrupted.month).toBe(s.month + 2);
+  expect(interrupted.foundationJourney.cultivation).toBe(s.foundationJourney.cultivation + plan.batchGain);
+  expect(interrupted.sectContest.reminded).toBe(true);
+  expect(dispatch(interrupted, { ...command, id: "past-opening" })).toBe(interrupted);
+  const veryOld = { ...s, age: s.limit - 2 };
+  expect(foundationMiddleRetreat(veryOld)).toMatchObject({ monthsToTarget: null });
+  expect(dispatch(veryOld, { ...command, months: 1 })).toBe(veryOld);
+  const beforeLeaving = { ...s, foundationJourney: { ...s.foundationJourney, ferry: 3 as const } };
+  expect(dispatch(beforeLeaving, command)).toBe(beforeLeaving);
+});
 
 it("forecasts the known gathering letter interruption instead of the full retreat", () => {
   const s = conclaveCheckpoint();

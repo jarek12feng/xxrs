@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
           >
             此地见闻
           </button>
-          <slot name="heading-actions" />
+          <slot name="heading-actions" :choose="choose" />
         </div>
       </header>
       <aside class="narrative-goal" v-if="goal && !active && !notes && !battle">

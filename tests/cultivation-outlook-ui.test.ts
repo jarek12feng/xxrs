@@ -11,6 +11,38 @@ import {
   formatLifeMonths,
 } from "../src/progression";
 import { challenges } from "../src/foundation-journey/content";
+import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
+
+it("lets a departing cultivator review an outing or confirm one retreat to middle foundation", () => {
+  const player = journeyPlayer(journeyCheckpoint());
+  player.act({ kind: "travel", destination: "ferry" });
+  player.fight("well");
+  player.act({ kind: "inherit", technique: "spring" });
+  player.fight("exit");
+  player.act({ kind: "ferryOutcome", outcome: "escort" });
+  const game = player.state;
+  const before = structuredClone(game);
+  const expectedMonths = cultivationProjection(game, 200).monthsToTarget;
+  const commands: unknown[] = [];
+  const host = document.createElement("div");
+  const app = createApp(CultivationOutlook, { game, automatic: true, onAct: (c: unknown) => commands.push(c) });
+  app.mount(host);
+  try {
+    const section = host.querySelector('[aria-label="筑基中期筹备"]')!;
+    expect(section.textContent).toContain(formatLifeMonths(expectedMonths!));
+    expect(section.textContent).toContain("首胜得 16 点筑基修为");
+    const buttons = [...section.querySelectorAll("button")];
+    buttons.find(b => b.textContent?.includes("晴川药庄"))!.click();
+    buttons.find(b => b.textContent?.includes("闭关至筑基中期"))!.click();
+    expect(commands).toEqual([
+      { type: "foundationJourney", action: { kind: "travel", destination: "estate", mode: "land" } },
+      { type: "advance", activity: "cultivate", months: expectedMonths, until: "foundationMiddle" },
+    ]);
+    expect(game).toEqual(before);
+  } finally {
+    app.unmount();
+  }
+});
 
 it("shows actual life-adjusted gains and changes from a forecast to an explicit lifetime warning", async () => {
   const initial = createGame("试修", "wood", 42);

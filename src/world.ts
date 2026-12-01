@@ -85,6 +85,8 @@ import { runRecognition, type RecognitionAction } from "./recognition/rules";
 import { cultivationMonth, incidentalQiGain } from "./progression";
 import { freshHeroine } from "./foundation-journey/heroine";
 import { foundationCap, foundationBlock, freshFoundationGrowth } from "./foundation-journey/growth-state";
+import { foundationMiddleRetreat, foundationMiddleTarget } from "./foundation-journey/middle-retreat";
+import { goldenRetreat, type GoldenRetreatGoal } from "./growth-continuity/golden-retreat";
 import { freshWorkshop, validWorkshop, type Workshop } from "./workshop/state";
 import { runWorkshop, workshopQuote, type WorkshopCommand } from "./workshop/rules";
 import {
@@ -292,6 +294,9 @@ export interface State extends Omit<chapter.State, "version"> {
   journey: Journey;
   social: SocialState;
 }
+type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
+  until?: "foundationMiddle" | GoldenRetreatGoal;
+};
 export type Command =
   | PersonalNoteCommand
   | {id:string;type:"estateLife";action:EstateAction}
@@ -322,7 +327,8 @@ export type Command =
   | WorkshopCommand
   | GrowthCommand
   | { id: string; type: "expedition"; action: ExpeditionAction; art?: import("./combat").CombatArt }
-  | chapter.Command
+  | Exclude<chapter.Command, { type: "advance" }>
+  | AdvanceCommand
   | SocialCommand
   | { id: string; type: "mist"; action: MistAction }
   | { id: string; type: "road"; action: RoadAction }
@@ -906,12 +912,18 @@ function dispatchCommand(input: State, c: Command): State {
       "beginChapter",
     ].includes(c.type)
   ) {
-    const command = c as chapter.Command;
-    if (command.type === "advance") {
+    if (c.type === "advance") {
+      const command = c;
+      const planned = command.until && command.activity === "cultivate"
+        ? command.until === "foundationMiddle" ? foundationMiddleRetreat(input) : goldenRetreat(input, command.until)
+        : null;
+      const monthLimit = command.until === undefined
+        ? (command.activity === "cultivate" ? 120 : 12)
+        : planned && !planned.error ? planned.batchMonths : 0;
       if (
         !Number.isInteger(command.months) ||
         command.months < 1 ||
-        command.months > (command.activity === "cultivate" ? 120 : 12)
+        command.months > monthLimit
       )
         return input;
       let n = input;
@@ -1017,6 +1029,7 @@ function dispatchCommand(input: State, c: Command): State {
         if(n.outerSea.reminded && !old.outerSea.reminded) break;
         if (
           (!old.sectContest.reminded && n.sectContest.reminded) ||
+          (command.until === "foundationMiddle" && n.foundationJourney.cultivation >= foundationMiddleTarget) ||
           n.pending ||
           n.status !== "alive" ||
           (n.realm === 0 && old.qi < 360 && n.qi === 360)
@@ -1027,6 +1040,7 @@ function dispatchCommand(input: State, c: Command): State {
       n.seen = [...input.seen, c.id].slice(-512);
       return n;
     }
+    const command = c as chapter.Command;
     const b = base(input),
       result = chapter.dispatch(b, command);
     if (result === b) return input;

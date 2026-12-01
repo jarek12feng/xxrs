@@ -921,7 +921,8 @@ async function executeAct(intent: Intent) {
       if (!continuing) practiceSerial.value++;
       practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
-    const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity
+    const plannedGoldenRetreat = old.realm === 2 && intent.type === "advance" && !!intent.until;
+    const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity && !plannedGoldenRetreat
       ? practiceOutcome(ordinaryActivity,settledReceipt,practiceResult.value,automatic) : null;
     practiceResult.value=scenePractice;
     if(scenePractice) closeCultivationPane(true);

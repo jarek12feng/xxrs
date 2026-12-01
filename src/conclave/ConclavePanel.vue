@@ -5,6 +5,7 @@ import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
 import { combatUnit, type CombatArt } from "../combat";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
+import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import SceneResponse from "../SceneResponse.vue";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 const storyOpen = ref(false);
@@ -511,14 +512,12 @@ watch(stageKey, () => {
         </template>
       </details>
     </div>
+    <template v-if="safe && selected === 'chamber'">
+      <GoldenRetreatPlan v-if="c.stage === 0" :game="game" :busy="busy" goal="goldenMiddle" @act="emit('act', $event)" />
+      <MeetingObjective v-else :game="game" :busy="busy" @act="emit('act', $event)" />
+    </template>
     <p v-if="selected === 'chamber'">
       灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}
-    </p>
-    <p v-if="game.outerSea.notice !== null && !due && selected === 'chamber'">
-      距约定会期还有
-      {{ Math.floor((game.outerSea.notice + 600 - game.month) / 12) }} 年
-      {{ (game.outerSea.notice + 600 - game.month) % 12 }}
-      月。可先修行、温养与备战。
     </p>
     <p v-if="selected === 'letter'">
       会谷来信已到古渡。正会之后仍有各宗补试，已有胜绩不作废。
@@ -564,7 +563,6 @@ watch(stageKey, () => {
       @act="emit('act', $event)"
     />
     <template v-if="safe && selected === 'chamber'">
-      <MeetingObjective :game="game" :busy="busy" @act="emit('act', $event)" />
       <details class="retreat-plan">
         <summary>安排闭关</summary>
         <CultivationOutlook
@@ -572,6 +570,7 @@ watch(stageKey, () => {
           :busy="busy"
           automatic
           :meeting-plan="false"
+          :show-golden-retreat="false"
           @act="emit('act', $event)"
         />
       </details>

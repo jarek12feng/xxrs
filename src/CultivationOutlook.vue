@@ -11,6 +11,9 @@ import {nascentBaseGain, nascentBlock, nascentEvidenceCount, nascentGateAction} 
 import {goldenBlock} from "./conclave/state";
 import { advancementPromise } from "./recognition/view";
 import { foundationBlock } from "./foundation-journey/growth-state";
+import { foundationMiddleRetreat } from "./foundation-journey/middle-retreat";
+import MiddleRetreat from "./foundation-journey/MiddleRetreat.vue";
+import GoldenRetreatPlan from "./growth-continuity/GoldenRetreatPlan.vue";
 import { computed, ref, watch } from "vue";
 import { retreatDurations, retreatPlan, type RetreatPace } from "./retreat";
 import type { Intent } from "./core";
@@ -26,8 +29,10 @@ const props = withDefaults(
     busy?: boolean;
     compact?: boolean;
     meetingPlan?: boolean;
+    showFoundationMiddle?: boolean;
+    showGoldenRetreat?: boolean;
   }>(),
-  { months: 3, meetingPlan: true },
+  { months: 3, meetingPlan: true, showGoldenRetreat: true },
 );
 const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number] }>();
 const pace = ref<RetreatPace>(props.game.realm === 3 ? "long" : "regular");
@@ -43,7 +48,9 @@ const retreat = computed(() =>
   retreatPlan(props.game, pace.value, target.value,
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
-const outlook = computed(() => cultivationProjection(props.game, target.value));
+const middleRetreat = computed(() => props.automatic || props.showFoundationMiddle
+  ? foundationMiddleRetreat(props.game) : null);
+const outlook = computed(() => middleRetreat.value ?? cultivationProjection(props.game, target.value));
 const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(props.game) : null);
 const unity = computed(() => unityOutlook(props.game));
 const cultivationError = computed(() => actionError(props.game, 'cultivate'));
@@ -52,6 +59,10 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
 </script>
 <template>
   <aside class="cultivation-outlook" aria-label="吐纳耗时与寿元">
+    <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
+    <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
+      :goal="game.conclave.stage === 0 ? 'goldenMiddle' : 'nascentPreparation'"
+      :busy="busy" @act="emit('act', $event)" />
     <section v-if="objective" aria-label="此番修行的用途" class="growth-objective">
       <strong>{{ objective.title }}</strong>
       <p>{{ objective.purpose }}</p>
@@ -94,7 +105,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
       <p>定标已有古渡至{{ unity.returnRoute }}的往返实证，半门两岸与支脉的读数已归档。</p>
       <p>护婴 · {{ unity.ward }}。有效神识 {{ unity.sense }}，根基 {{ unity.foundation }}。</p>
     </details>
-    <p v-if="outlook.missing">
+    <p v-if="outlook.missing && !middleRetreat">
       {{ meeting ? "若继续修炼至" : "修至" }} {{ outlook.target }} 还差 {{ outlook.missing }}；
       <template v-if="outlook.monthsToTarget !== null"
         >预计需 {{ formatLifeMonths(outlook.monthsToTarget) }}，届时剩余寿元
@@ -104,15 +115,15 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         >{{ outlook.remainingMonths <= 1 ? "余寿不足以完成一次行功，下一月便是此生终点。可先回望卷宗、保存这段旅程。" : "按当前功法继续吐纳，寿尽前无法达到；可探险取得修为与功法机缘，但仍须留足往返和整备年月。" }}</template
       >
     </p>
-    <p v-else-if="objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
-    <p v-else-if="outlook.bottleneck">
+    <p v-else-if="!middleRetreat && objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
+    <p v-else-if="!middleRetreat && outlook.bottleneck">
       {{
         game.realm === 3 ? nascentBlock(game) : game.realm === 2 ? goldenBlock(game) : game.realm === 1
           ? foundationBlock(game)
           : !game.qiJourney.cultivation.middle ? "灵息已满，先在洞府贯通小周天。" : "修为已抵当前瓶颈，出门历练取得材料并炼化后，才能继续晋升。"
       }}
     </p>
-    <p v-else>
+    <p v-else-if="!middleRetreat">
       当前修行目标已达到。
       <template v-if="game.realm === 1 && outlook.current >= 600"
         >可筹备凝丹主药、丹药与灵地，尝试突破金丹。</template
@@ -127,7 +138,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
       :disabled="busy || !!nascentJourneyQuote(game, nascentGate).error" @click="emit('act', {type:'nascentJourney', action:{kind:nascentGate}})">
       {{ nascentGate === 'prepareUnity' ? "依小试定法 · 进入归一准备" : nascentGate === 'advanceLate' ? "合域收功 · 晋入元婴后期" : "合念收功 · 晋入元婴中期" }}
     </button>
-    <p v-if="!compact">
+    <p v-if="!compact && !middleRetreat">
       <template v-if="game.realm === 2">闭关按所定年月逐月结算，到目标或会期来信时自会提前出关。</template>
       <template v-else-if="automatic"
         >逐月行动每次

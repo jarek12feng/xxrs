@@ -3,6 +3,7 @@ import ValleyHarvestStage from './qi-journey/ValleyHarvestStage.vue';
 import AdvancementStage from './presentation/AdvancementStage.vue';
 import { advancementDuration, advancementFrames, advancementSoundBeats } from './presentation/advancement';
 import { formatStones } from "./economy";
+import { formatLifeMonths } from "./progression";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
@@ -19,6 +20,7 @@ function stopSounds(){for(const cue of activeSounds)emit('stopSound',cue);active
 const playback=useActorPlayback<number>({onEnd:reason=>{
  if(reason!=='completed')stopSounds();
  if (reason === 'disposed' || reason === 'replaced') return;
+ if (props.receipt.retreatRevealCue && !document.hidden) playSound(props.receipt.retreatRevealCue);
  if (props.continueToPractice) emit('close');
  else void nextTick(() => heading.value?.focus());
 }});
@@ -39,6 +41,12 @@ const openingTitle = milestone && ({
 } as Partial<Record<typeof milestone.kind, string>>)[milestone.kind];
 const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const isRetreat = !!props.receipt.retreat && !props.receipt.milestone && !isAdvancement;
+const receiptTime = computed(() => {
+  const { months, retreat } = props.receipt;
+  if (!months) return "本次行动不推进月份";
+  const span = retreat && months >= 120 ? formatLifeMonths(months) : `${months} 个月`;
+  return `本次用时 ${span}`;
+});
 const progress = computed(() => playback.frame.value ?? 1);
 const phase=computed(()=>(isRetreat || isAdvancement) ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
 const duration = championship ? championBeats.reduce((total, beat) => total + beat, 0) : isAdvancement ? advancementDuration : isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
@@ -82,6 +90,7 @@ onMounted(() => {
     if (playback.reduced.value && !document.hidden) playSound('minor-settle');
   }
   else if (isRetreat) playback.play(retreatFrames(props.receipt.retreat!.months));
+  else if (props.receipt.retreatRevealCue) playSound(props.receipt.retreatRevealCue);
   else if(props.receipt.milestone || props.receipt.ritual || props.receipt.process) {
     playback.play([0,1,2].map(value => ({value, durationMs: championship ? championBeats[value]! : duration / 3})));
     if (revealSound && playback.reduced.value && !document.hidden) playSound('minor-settle');
@@ -207,7 +216,7 @@ const ritualText = {
         <template v-if="isAdvancement">
           <p class="receipt-next">{{ receipt.advancement?.use }}</p>
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
-          <p class="receipt-time">{{ receipt.months ? `本次用时 ${receipt.months} 个月` : '本次行动不推进月份' }}</p>
+          <p class="receipt-time">{{ receiptTime }}</p>
           <details class="advancement-details">
             <summary>查看本次修行收支</summary>
             <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
@@ -242,7 +251,7 @@ const ritualText = {
           关系 · {{ receipt.person.relation }}
         </p>
         <p v-if="expanded || receipt.months" class="receipt-time">
-          {{ receipt.months ? `本次用时 ${receipt.months} 个月` : '本次行动不推进月份' }}
+          {{ receiptTime }}
         </p>
         <p v-if="expanded && receipt.changes.length" class="receipt-cost">
           {{ receipt.cost }}

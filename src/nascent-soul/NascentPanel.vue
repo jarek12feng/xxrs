@@ -8,6 +8,8 @@ import { nascentSetbackFeedback } from './setback-feedback';
 import ThunderPreparation from "./ThunderPreparation.vue";
 import FieldLoadout from "../equipment/FieldLoadout.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
+import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
+import { nascentPreparation } from "./preparation";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
@@ -34,6 +36,8 @@ const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office 
 const performing = ref(false);
 const climaxPerforming = ref(false);
 const n = computed(() => props.game.nascentSoul);
+const preparing = computed(() => props.game.realm === 2 && props.game.conclave.stage === 3 && !nascentActive(props.game));
+const unfinished = computed(() => preparing.value ? nascentPreparation(props.game) : []);
 const { holding } = useBattleSettlement("story");
 const thunderHeld = ref(false);
 watch([() => n.value.thunder.battle, holding], ([battle, active], [previous]) => {
@@ -197,6 +201,9 @@ const sceneImage = computed(() =>
     @select="selectPlace"
     @close="selected = ''"
   >
+    <template #heading-actions="{ choose }">
+      <button v-if="preparing" :disabled="busy" @click="choose('chamber')">查看备劫安排</button>
+    </template>
     <template #status>
       <span v-if="onWater && n.ability !== 'done'">{{ crossing.boat }}</span>
       <span v-else-if="game.realm === 2 && selected === 'furnace'">主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }}</span>
@@ -264,6 +271,21 @@ const sceneImage = computed(() =>
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
     </p>
+    <template v-if="selected === 'chamber' && preparing">
+      <GoldenRetreatPlan class="nascent-retreat-plan" :game="game" :busy="busy" goal="nascentPreparation" @act="emit('act', $event)" />
+      <section v-if="unfinished.length" class="nascent-preparation" aria-label="尚待完成的备劫事项">
+        <strong>闭关前后都可准备</strong>
+        <div class="preparation-places">
+          <template v-for="step in unfinished" :key="step.label">
+            <button v-if="step.object !== 'chamber'" :disabled="busy" @click="selectPlace(step.object)">查看{{ step.label }}</button>
+          </template>
+        </div>
+        <details>
+          <summary>查看尚缺的准备</summary>
+          <ul><li v-for="step in unfinished" :key="step.label">{{ step.guidance }}</li></ul>
+        </details>
+      </section>
+    </template>
     <p v-if="selected === 'chamber' && game.realm === 2 && !n.thunder.battle && !n.attempt">
       备好化婴丹，修成元婴续篇并完成试雷后，便可叩关。三段行功每段半年，共用丹元与心神；耗尽后强行继续会失稳。行功失败消耗本枚丹药、伤势 +3；免费静养每月减伤1。之后仍须亲渡三重劫雷。
     </p>
@@ -359,4 +381,9 @@ const sceneImage = computed(() =>
   display: block;
   margin-top: 5px;
 }
+.nascent-preparation { display: grid; gap: 6px; }
+.nascent-retreat-plan { margin-block: 6px; }
+.preparation-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.preparation-places button { padding-inline: 8px; }
+.nascent-preparation ul { margin: 6px 0; padding-left: 20px; }
 </style>

@@ -51,6 +51,8 @@ import {
   type SeaAction,
 } from "./rules";
 import CultivationOutlook from "../CultivationOutlook.vue";
+import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
+import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel && props.game.lizhao.location === "away");
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finishing: [active: boolean] }>();
@@ -453,12 +455,17 @@ watch(sceneHotspots, (objects) => {
         :disabled="busy"
         @click="emit('meeting')"
       >凝炼丹元 · 查看破境准备</button>
+      <GoldenRetreatPlan v-if="game.conclave.stage === 0" :game="game" :busy="busy"
+        goal="goldenMiddle" @act="emit('act', $event)" />
+      <MeetingObjective v-else :game="game" :busy="busy" @act="emit('act', $event)" />
       <details class="retreat-plan">
         <summary>安排闭关</summary>
         <CultivationOutlook
           :game="game"
           :busy="busy"
           automatic
+          :show-golden-retreat="false"
+          :meeting-plan="false"
           :target="o.cultivation < 60 ? 60 : goldenCap(game)"
           @act="emit('act', $event)"
         />

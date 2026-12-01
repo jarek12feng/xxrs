@@ -319,7 +319,7 @@ export function conclaveGoal(s: State) {
     const n = s.nascentSoul;
     if (!n.trialWon) return "离照药理已备，可到「圆满与凝婴」查看试丹禁室与入室条件。";
     if (c.stage === 2) return "试丹禁室已通过，可到「圆满与凝婴」融汇丹元。";
-    if (s.outerSea.cultivation < 1200) return `金丹圆满 · 丹元 ${s.outerSea.cultivation} / 1200。可在洞府闭关积累，再往「圆满与凝婴」接续。`;
+    if (s.outerSea.cultivation < 1200) return `金丹圆满 · 丹元 ${s.outerSea.cultivation} / 1200。到「圆满与凝婴」查看试雷、配药和闭关安排。`;
     return "丹元已满。到「圆满与凝婴」核对试雷与叩关所需。";
   }
   return c.stage === 1

@@ -23,6 +23,7 @@ import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
 import {
   actionError,
+  nextGoal,
   queueActions,
   refineCost,
   type Activity,
@@ -38,6 +39,7 @@ import { enrichReceipt } from "./journey-feedback";
 
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
+import type { SoundCue } from "./sound-cues";
 export interface ActionReceipt {
   battle?: true;
   escortDelivery?: { image: string; text: string };
@@ -48,6 +50,7 @@ export interface ActionReceipt {
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
+  retreatRevealCue?: SoundCue;
   returnImpression?: string;
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
@@ -589,6 +592,13 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.notes.unshift(`${passage}实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
   }
   if (receipt && intent.type === "advance" && intent.activity === "cultivate") {
+    if (intent.until && before.realm === 2 && after.status === "alive" && !after.pending && !after.social.scene) {
+      const meetingArrived = !before.outerSea.reminded && after.outerSea.reminded;
+      receipt.spotlight = true;
+      receipt.title = meetingArrived ? "闭关收功 · 会期来信" : "闭关收功";
+      receipt.next = meetingArrived ? after.outerSea.last : nextGoal(after);
+      if (meetingArrived) receipt.retreatRevealCue = "signal-reply";
+    }
     const returnNotes = retreatReturn(before, after);
     if (returnNotes.length) {
       receipt.notes = [receipt.notes[0]!, ...returnNotes];
@@ -613,7 +623,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
           after.status !== "alive" || after.pending || after.social.scene ||
           receipt.tone === "warning" || blocked || meetingArrived) receipt.spotlight = true;
       if (meetingArrived) receipt.next = after.outerSea.last;
-      else if (blocked && after.status === "alive" && !after.pending && !after.social.scene && !receipt.advancement)
+      else if (blocked && after.status === "alive" && !after.pending && !after.social.scene && !receipt.advancement &&
+        !(intent.type === "advance" && intent.until && before.realm === 2))
         receipt.next = blocked;
     }
     receipt.techniqueAction = techniqueReceiptAction(before, after);
