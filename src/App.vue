@@ -53,10 +53,7 @@ import {
   provide,
 } from "vue";
 const preparationSelection = ref<PreparationSelection | null>(null);
-const playtestEnabled = ref(
-  new URLSearchParams(window.location.search).get("playtest") === "1",
-);
-import FeedbackPanel from "./feedback/FeedbackPanel.vue";
+const playtestEnabled = new URLSearchParams(window.location.search).get("playtest") === "1";
 import GameHelp from "./feedback/GameHelp.vue";
 import { build, playableScope } from "./feedback/build";
 import { demoBoundary } from "./demo/scope";
@@ -100,7 +97,7 @@ function stopBreakthroughScore() {
 import { createFileEffects } from "./file-effects";
 import { nascentLandmark } from "./nascent-journey/landmark";
 import { provideEndingAudio } from "./nascent-journey/ending-audio";
-import { coastalTravelSound, provideTravelAudio } from "./wayfaring/travel-audio";
+import { provideTravelAudio, type TravelBed } from "./wayfaring/travel-audio";
 import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
@@ -111,9 +108,13 @@ function cancelCombatResult() {
   combatResultTimer = undefined;
 }
 const endingAudio = provideEndingAudio(cue => sound.cue(cue, {channel: "ending-moment"}));
+let departureAudio: TravelBed = { music: "home", ambient: null };
+let travelScore: symbol | undefined;
 const travelOnStage = provideTravelAudio(
   cue => sound.cue(cue, { channel: "travel-actions" }),
   () => sound.stopChannel("travel-actions"),
+  () => departureAudio,
+  cue => music?.cut(cue),
 );
 const flightPresentation = provideFlightPresentation();
 const quietEndingMusic = computed(() => {
@@ -139,7 +140,9 @@ function stopSceneSound(cue: import('./sound-cues').SoundCue) {
 }
 const soundPrefs = ref(soundSettings(null));
 const soundNotice = ref("");
+let audioInactive = document.hidden;
 function blurSound() {
+  audioInactive = true;
   cancelCombatResult();
   stopBreakthroughScore();
   sound.hidden(true);
@@ -428,7 +431,6 @@ const panelTitles: Record<string, string> = {
   journal: "行迹与见闻",
   correspondence: "传讯与旧信",
   system: "案头诸事",
-  feedback: "版本与反馈",
   help: "修行要略",
   saves: "保存与读取",
   backup: "备份与迁移",
@@ -552,7 +554,7 @@ function openPanel(id: string) {
   if (ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
   if (
     game.value && combatOwner(game.value) && !(id === "arena" && game.value.social.arena.duel) &&
-    !["system", "saves", "settings", "backup", "feedback", "help"].includes(id)
+    !["system", "saves", "settings", "backup", "help"].includes(id)
   )
     return;
   ui.running = false;
@@ -750,7 +752,7 @@ const freshSeal = shallowRef<State | null>(null);
 const sealedEnding = computed(() => game.value?.status === "complete" && game.value.nascentJourney.ending.legacy.witnessed);
 const event = computed(() => (game.value ? eventView(game.value) : null));
 const systemOverlay = computed(() =>
-  ["system", "saves", "settings", "backup", "feedback", "help"].includes(
+  ["system", "saves", "settings", "backup", "help"].includes(
     dialog.value,
   ),
 );
@@ -930,7 +932,7 @@ async function executeAct(intent: Intent) {
       old.nascentSoul.thunder.battle?.kind === 'tribulation' && !old.nascentSoul.thunder.cleared && n.nascentSoul.thunder.cleared && n.status === 'alive';
     const travelOwnsSound =
       (intent.type === 'wayfaring' && intent.action.kind === 'study' && old.wayfaring.swordFlight === 'none' && n.wayfaring.swordFlight === 'practiced') ||
-      (journeyPresented && (coastalTravelSound(journey) || (journey.domain === 'inland' && journey.mode === 'flight' && n.realm === 1)));
+      journeyPresented;
     const milestoneKind = settledReceipt?.milestone?.kind;
     const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind && !!milestoneRevealSounds[milestoneKind];
     let settlementSound: SoundCue | undefined;
@@ -1219,9 +1221,10 @@ watch(modal, async (value) => {
   }
 });
 function hidden() {
+  audioInactive = document.hidden;
   if (document.hidden) { cancelCombatResult(); stopBreakthroughScore(); }
   sound.hidden(document.hidden);
-  music?.hidden(document.hidden);
+  music?.hidden(audioInactive || !!travelOnStage.value?.paused);
   if (document.hidden && ui.running) {
     ui.running = false;
     pauseReason.value = {
@@ -1264,19 +1267,24 @@ onMounted(async () => {
         }),
         ({ scene, audio, score, travel }) => {
           const cue = score ?? travel?.music ?? audio.music;
+          const ambient = travel ? travel.ambient : audio.ambient;
+          if (!travel) departureAudio = { music: cue, ambient };
           const mood =
             presences[scene.name]?.weather ??
             ("mood" in scene ? scene.mood : "moon");
-          sound.scene(mood as SoundMood, travel?.ambient ?? audio.ambient);
+          sound.scene(mood as SoundMood, ambient);
           musicTitle.value = musicNames[cue];
-          music?.scene(cue);
+          const id = !score && travel?.score ? travel.id : undefined;
+          music?.scene(cue, id !== undefined && id !== travelScore);
+          travelScore = id;
+          music?.hidden(audioInactive || !!travel?.paused);
         },
         { immediate: true, flush: "post" },
       ),
     );
     stopAudioWatches.push(
       watch(
-        () =>
+        () => [
           Boolean(
             !titleScreen.value &&
             (sceneConversation.value || event.value ||
@@ -1284,7 +1292,9 @@ onMounted(async () => {
               dialog.value === "npc" ||
               (receiptExpanded.value && receipt.value?.person)),
           ),
-        (value) => { music?.duck(value); sound.duck(value); },
+          !!travelOnStage.value?.landing,
+        ] as const,
+        ([dialogue, landing]) => { music?.duck(dialogue || landing); sound.duck(dialogue); },
         { immediate: true },
       ),
     );
@@ -2194,14 +2204,6 @@ onUnmounted(() => {
           <p v-if="soundNotice" role="status">{{ soundNotice }}</p></template
         >
         <GameHelp v-else-if="dialog === 'help'" :game="game" />
-        <FeedbackPanel
-          v-else-if="dialog === 'feedback'"
-          :game="game"
-          @recording="
-            playtestEnabled = true;
-            dialog = '';
-          "
-        />
         <div v-else class="system-options">
           <p>{{ playableScope }}</p>
           <small>版本 {{ build.version }} · {{ build.id }}</small>
@@ -2211,7 +2213,6 @@ onUnmounted(() => {
           ><button v-if="desktopRuntime" :disabled="ui.busy" @click="quitGame">
             退出游戏</button
           ><button @click="dialog = 'settings'">画面与声音</button
-          ><button @click="dialog = 'feedback'">版本与反馈</button
           ><button @click="dialog = 'help'">修行要略</button
           ><button @click="dialog = 'backup'">备份与迁移</button
           ><button

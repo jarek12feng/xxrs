@@ -13,7 +13,7 @@ import { observeActionEnvironment } from "../presentation/actor-action/environme
 import type { TravelScenery } from "./travel-scenery";
 import { flightFrame } from "./flight-scene";
 import { holdForFlightPresentation } from "./flight-presentation";
-import { travelSounds, useTravelAudio } from "./travel-audio";
+import { journeySound, useTravelAudio } from "./travel-audio";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
@@ -26,6 +26,7 @@ const props = defineProps<{
   toName: string;
   closeLabel?: string;
   swordPractice?: boolean;
+  firstSwordFlight?: boolean;
 }>();
 const emit = defineEmits<{ close: []; finished: [] }>();
 const ready = ref(false);
@@ -43,11 +44,10 @@ const mode = computed(() => props.scenery.mode);
 const airborne = computed(() => mode.value === "flight");
 if (airborne.value) holdForFlightPresentation();
 const travelAudio = useTravelAudio();
-const sound = props.scenery.sound ?? (airborne.value && (props.swordPractice || props.game.realm === 1) ? "sword" : undefined);
-const soundProfile = sound && travelSounds[sound];
-const leaveTravelAudio = soundProfile && travelAudio?.enter(soundProfile);
+const sound = journeySound(props.scenery, props.game.realm, !!props.firstSwordFlight && !props.startProgress, !!props.swordPractice);
+const audioStage = travelAudio?.enter(sound);
 let startPlayed = false;
-let dockPlayed = false;
+let landingStarted = false;
 const heroId = computed(() =>
   heroArt(props.game.social.gender, props.game.realm),
 );
@@ -134,9 +134,10 @@ const clock = createFrameClock({
   now: () => performance.now(),
   advance: (elapsed) => {
     progress.value = Math.min(1, progress.value + elapsed / duration.value);
-    if (leaveTravelAudio && sound === "coast" && !dockPlayed && (frame.value.phase === "landing" || frame.value.phase === "arrived")) {
-      dockPlayed = true;
-      travelAudio?.cue(travelSounds.coast.arrive);
+    if (!landingStarted && (frame.value.phase === "landing" || frame.value.phase === "arrived")) {
+      landingStarted = true;
+      audioStage?.phase("landing");
+      if (mode.value === "sail" && sound.arrive) travelAudio?.cue(sound.arrive);
     }
     if (progress.value >= 1) finish(true);
     return progress.value < 1;
@@ -145,15 +146,19 @@ const clock = createFrameClock({
 function sync() {
   clock.stop();
   if (!moving.value) return;
-  if (!startPlayed && leaveTravelAudio && soundProfile && !props.startProgress) {
+  audioStage?.phase(landingStarted ? "landing" : "playing");
+  if (!startPlayed && sound.start && !props.startProgress) {
     startPlayed = true;
-    travelAudio?.cue(soundProfile.start);
+    travelAudio?.cue(sound.start);
   }
   clock.start();
 }
 function togglePause() {
   paused.value = !paused.value;
-  if (paused.value && leaveTravelAudio) travelAudio?.stop();
+  if (paused.value) {
+    if (ready.value) audioStage?.phase("paused");
+    travelAudio?.stop();
+  }
   sync();
 }
 function finish(landed = false) {
@@ -162,10 +167,10 @@ function finish(landed = false) {
   paused.value = false;
   if (!finished) {
     finished = true;
-    if (leaveTravelAudio && soundProfile) {
-      if (!landed) travelAudio?.stop();
-      else if (sound !== "coast") travelAudio?.cue(soundProfile.arrive);
-    }
+    if (!landed) {
+      travelAudio?.stop();
+      audioStage?.leave(true);
+    } else if (mode.value !== "sail" && sound.arrive) travelAudio?.cue(sound.arrive);
     emit("finished");
   }
 }
@@ -223,9 +228,9 @@ onMounted(() => {
 });
 onUnmounted(() => {
   disposed = true;
-  if (leaveTravelAudio) {
+  if (audioStage) {
     travelAudio?.stop();
-    leaveTravelAudio();
+    audioStage.leave(!finished);
   }
   if (loadingTimer) clearTimeout(loadingTimer);
   for (const image of loaders) {

@@ -84,6 +84,7 @@ export interface StoryRoute {
   note: string;
   startProgress: number;
   mode: "walk" | "flight" | "sail";
+  firstSwordFlight?: boolean;
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
   if (domain === "nascentJourney") return s.nascentJourney.location;
@@ -150,6 +151,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       distance:q.distance,months:q.remaining,error:q.error,
       startProgress:s.wayfaring.trip ? 1-s.wayfaring.trip.remaining/s.wayfaring.trip.total : 0,
       mode:q.mode === "flight" ? "flight" : "walk",
+      firstSwordFlight:q.mode === "flight" && s.realm === 1 && s.wayfaring.swordFlight === "practiced",
       note:to === "pact" ? "按完整路程结算，抵达后另行整备与探府；途经古道不授予取材成果。" : "按完整路程结算，途中遇到要事会停下。"};
   }
   if (intent.type === "lizhao" && ["visit","leave"].includes(intent.action.kind)) {

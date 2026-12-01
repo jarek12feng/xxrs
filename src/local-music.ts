@@ -1,5 +1,5 @@
 import { endingScores } from "./nascent-journey/ending-sound-cues";
-import { foundationMusic, audioUrl } from "./foundation-audio";
+import { foundationMusic, travelMusic, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
 export type MusicCue =
   | "last-lamp" | "lost-tide" | "silent-thunder"
@@ -12,9 +12,11 @@ export type MusicCue =
   | "vista"
   | "mystery"
   | keyof typeof endingScores
+  | keyof typeof travelMusic
   | keyof typeof foundationMusic;
 export const musicNames: Record<MusicCue, string> = {
   ...foundationMusic,
+  ...travelMusic,
   ...endingScores,
   "last-lamp": "灯尽山中 · 未竟长生",
   "lost-tide": "潮深未归 · 遗憾",
@@ -162,12 +164,17 @@ export function createLoopPlayer<Cue extends string>(
   }
   const timer = setInterval(tick, 40);
   return {
-    scene(cue: Cue) {
-      if (cue !== selected) {
+    scene(cue: Cue, restart = false) {
+      if (cue !== selected || restart) {
+        if (restart) for (const voice of voices) if (voice.cue === cue) remove(voice);
         selected = cue;
         failed = undefined;
         start();
       }
+    },
+    cut(cue: Cue) {
+      for (const voice of voices) if (voice.cue === cue) remove(voice);
+      if (selected === cue) playback(null);
     },
     settings(on: boolean, level: number) {
       enabled = on;
@@ -230,6 +237,6 @@ export function createMusicPlayer(
     factory,
     report,
     playback,
-    cue => cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
+    cue => !Object.hasOwn(travelMusic, cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
   );
 }

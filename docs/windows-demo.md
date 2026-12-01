@@ -19,17 +19,15 @@ node tools/package-release-manifest.mjs
 git diff --check
 ```
 
-Windows 包位于 `release/`，文件名为 `ChangShengWeiYang-Demo-0.15.1-Windows-x64-Setup.exe` 和同版本完整 ZIP。`package:win` 使用 Demo 构建模式，普通 `npm run build` 使用完整内容。标题页、版本与反馈、包内 `build-info.json` 和交付清单共用内容指纹。
+Windows 包位于 `release/`，文件名为 `ChangShengWeiYang-Demo-0.15.1-Windows-x64-Setup.exe` 和同版本完整 ZIP。`package:win` 使用 Demo 构建模式，普通 `npm run build` 使用完整内容。标题页、系统菜单、包内 `build-info.json` 和交付清单共用内容指纹。
 
 `release/试玩说明.txt` 和 `release/release-manifest.json` 由当前构建生成。ZIP 必须全部解压后运行 `cultivation-life.exe`，不能只复制 EXE。`package:playtest` 生成的 `release/playtest-<指纹>/web/` 是网页包，不能当作 Windows 安装包。
 
-## 保存与反馈
+## 保存与迁移
 
 - 自动存档、手动档及备份导入导出继续可用；升级前先在“备份与迁移”导出。
 - 数据目录 `%APPDATA%\cultivation-life`，应用 ID `com.xxrs.cultivationlife`，来源 `xxrs://game/` 不变；安装目录与存档分离，卸载配置保留用户数据。
 - 网页版与桌面版存储独立，请使用 JSON 导出、导入迁移；不要复制单个 LevelDB 文件。
-- 菜单 → 版本与反馈可复制、导出简短反馈；不包含姓名、种子或完整存档，不自动上传。
-- 记录试玩过程需要额外主动同意，仅当前会话内存记录，刷新前导出。没有新增遥测或后台收集。
 
 ## 自动检查与真实 Windows 验收
 

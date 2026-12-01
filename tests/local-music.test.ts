@@ -92,6 +92,19 @@ it("crossfades only once the new track can play and does not restart on repeated
   expect(audios[1].volume).toBeCloseTo(0.5, 2);
   player.dispose();
 });
+it("travel cues play once and a new journey can restart the same cue", async () => {
+  const { player, audios } = setup();
+  player.settings(true, 0.5);
+  player.unlock();
+  player.scene("first-sword-flight", true);
+  player.scene("first-sword-flight");
+  expect(audios).toHaveLength(2);
+  expect(audios[1].loop).toBe(false);
+  player.scene("first-sword-flight", true);
+  expect(audios).toHaveLength(3);
+  expect(audios[1].pause).toHaveBeenCalledOnce();
+  player.dispose();
+});
 it("prevents late playback after mute, background and disposal; missing audio is recoverable", async () => {
   const { player, audios, pending, report } = setup(true);
   player.settings(true, 0.5);

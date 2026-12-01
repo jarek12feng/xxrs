@@ -36,9 +36,17 @@ export const foundationAmbience = [
 ] as const;
 export type FoundationEffect = (typeof foundationEffects)[number];
 export type AmbientCue = (typeof foundationAmbience)[number] | "open-sea";
+export const travelMusic = {
+  "first-sword-flight": "一剑出山 · 初次远行",
+  "sword-road": "一剑出山 · 御剑",
+  "cloud-road": "一剑出山 · 凌云",
+  "void-road": "一剑出山 · 踏虚",
+  "sailing-road": "潮生帆影 · 舟行",
+} as const;
 const flightEffects = ["sword-lift", "sword-touchdown"] as const;
 const coastalEffects = ["dan-lift", "cloud-touchdown", "boat-cast-off", "boat-dock"] as const;
-export type TravelEffect = (typeof flightEffects)[number] | (typeof coastalEffects)[number];
+const journeyEffects = ["trail-step", "void-lift", "void-touchdown"] as const;
+export type TravelEffect = (typeof flightEffects)[number] | (typeof coastalEffects)[number] | (typeof journeyEffects)[number];
 const files = new Set<string>([
   ...Object.keys(foundationMusic),
   ...foundationEffects,
@@ -47,7 +55,9 @@ const files = new Set<string>([
 const artifactFiles = new Set(Object.keys(artifactSoundCues));
 const flightFiles = new Set<string>(flightEffects);
 const coastalFiles = new Set<string>([...coastalEffects, "open-sea"]);
+const journeyFiles = new Set<string>([...Object.keys(travelMusic), ...journeyEffects]);
 export function audioUrl(cue: string) {
+  if (journeyFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/journey-v1/${cue}.ogg`;
   if (coastalFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/coastal-travel-v1/${cue}.ogg`;
   if (flightFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/flight-v1/${cue}.ogg`;
   if (artifactFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-artifacts-v1/${cue}.ogg`;

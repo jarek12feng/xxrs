@@ -4,6 +4,7 @@ import { pavilionRoad } from "../scene2d/pavilion-road";
 import RoadChartOnJourney from "./RoadChartOnJourney.vue";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
+import { useMapWalkingAudio } from "./travel-audio";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import AuctionTiming from "../auction/AuctionTiming.vue";
 import "./travel-stage.css";
@@ -91,6 +92,8 @@ const scenery = computed(() => {
       : "你沿着图上的墨点往前走。隔着一层薄雾，那两道山脊渐渐对上了。",
   };
 });
+const scenic = computed(() => scenery.value.mode !== "walk" || walkingRoad.value || !!familyJourney.value || !!scenery.value.scenicWalk);
+useMapWalkingAudio(() => props.arrived && !scenic.value, () => scenery.value.terrain);
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
@@ -126,7 +129,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && (scenery.mode !== 'walk' || walkingRoad || familyJourney || scenery.scenicWalk)" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :close-label="scenery.sound ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :close-label="scenery.sound ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
       <template v-if="scenery.sound" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
       <template v-if="openedRoute" #roadside="{ progress }">

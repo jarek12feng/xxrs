@@ -3,6 +3,7 @@ import { innRoad } from "../foundation-journey/inn-roads";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import SwordFlightLesson from "./SwordFlightLesson.vue";
 import { travelScenery } from "./travel-scenery";
+import { useMapWalkingAudio } from "./travel-audio";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import {auctionVenueAt} from "../auction/map";
 import {auctionVenues} from "../auction";
@@ -68,6 +69,7 @@ const scenery = computed(() => {
   }
   return scene;
 });
+useMapWalkingAudio(() => arrived.value && scenery.value.mode === "walk" && !scenery.value.scenicWalk, () => scenery.value.terrain);
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
   quote.value.path.map((id) => sites[id].name).join(" → "),
@@ -144,6 +146,7 @@ async function closeLesson() {
   >
     <TravelJourneyScene v-if="arrived && (scenery.mode !== 'walk' || scenery.scenicWalk)" :game="game" :scenery="scenery" :start-progress="progress"
       :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name"
+      :first-sword-flight="departure?.firstFlight"
       :close-label="departure?.firstFlight ? '跳过演出 · 查看御剑结果' : undefined" @close="emit('close')">
       <template v-if="departure?.firstFlight" #arrival-actions>
         <button @click="emit('close')">步入{{ sites[shown.to].name }}</button>
