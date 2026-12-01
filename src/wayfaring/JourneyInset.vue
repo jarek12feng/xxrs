@@ -4,6 +4,7 @@ const props = defineProps<{
   points: readonly { x: number; y: number; name: string }[];
   progress: number;
   sea: boolean;
+  viaName?: string;
 }>();
 const collapsed = ref(false);
 const chart = computed(() => {
@@ -48,7 +49,7 @@ const marker = computed(() => {
         <circle v-for="(point,index) in chart.nodes" :key="index" :cx="point.x" :cy="point.y" r="3" fill="#173333" stroke="#edcd87"><title>{{ point.name }}</title></circle>
         <circle class="locator" :cx="marker.x" :cy="marker.y" r="4" fill="#fff6ce" stroke="#9e7336" stroke-width="2"/>
       </svg>
-      <div class="legend">{{ points[0]?.name }} → {{ points[points.length - 1]?.name }}</div>
+      <div class="legend">{{ points[0]?.name }} {{ viaName ? '↔' : '→' }} {{ viaName || points[points.length - 1]?.name }}</div>
     </template>
   </div>
 </template>

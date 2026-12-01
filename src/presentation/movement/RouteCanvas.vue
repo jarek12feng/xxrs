@@ -20,8 +20,9 @@ const props = withDefaults(
     theme?: "land" | "sea";
     title: string;
     flight?: boolean;
+    distanceShown?: boolean;
   }>(),
-  { theme: "land", selectable: false },
+  { theme: "land", selectable: false, distanceShown: true },
 );
 const emit = defineEmits<{ select: [id: string] }>();
 const lookup = computed(() => new Map(props.sites.map((p) => [p.id, p])));
@@ -112,7 +113,7 @@ function select(id: string) {
       <text v-if="site.subtitle" y="50" text-anchor="middle" class="site-subtitle">{{ site.subtitle }}</text>
     </g>
     <slot />
-    <text x="30" y="515" class="context">路线示意 · 里程见行程</text>
+    <text x="30" y="515" class="context">{{ distanceShown ? "路线示意 · 里程见行程" : "路线示意" }}</text>
   </svg>
 </template>
 <style scoped>

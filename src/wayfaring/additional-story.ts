@@ -156,6 +156,7 @@ export function additionalStoryRoute(
     r.sites.push({ id: "return", name: "听松山居（交接）", x: r.sites[0]!.x, y: r.sites[0]!.y });
     r.path = ["home", "site", "return"];
     r.to = "return";
+    r.roundTripVia = "site";
     r.distance *= 2;
     const method = a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
     r.note = `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;

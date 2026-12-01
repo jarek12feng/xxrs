@@ -6,7 +6,7 @@ import { opponentFlip } from "../scene2d/combat/facing";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { pactCompany } from "./pact-company";
-import TravelMap from "../wayfaring/TravelMap.vue";
+import type { TravelDestination } from "../wayfaring/routes";
 import { flowCue, pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
@@ -20,7 +20,7 @@ import { pactView } from "./view";
 import type { SecretPact } from "./state";
 import { journeyActionError } from "../foundation-journey/progression";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
+const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean]; travel: [destination: TravelDestination] }>();
 const view = computed(() => pactView(props.game));
 // `last` is shared with roadside stories. Only show receipts produced while
 // this scene is open; the persisted stage supplies the reload-safe guidance.
@@ -37,7 +37,6 @@ const active = computed({
   set: (value: string) => { selected.value = value; },
 });
 const packingCount = computed(() => pactPackingCount(props.game));
-const mapDestination = ref<"pact" | "stele" | "frontier" | "home" | null>(null);
 watch(
   () =>
     `${props.game.secretPact.stage}:${props.game.secretPact.trial}:${!!props.game.secretPact.hazard}`,
@@ -47,6 +46,11 @@ watch(
 );
 const inside = computed(() => props.game.secretPact.site === "zhaoxuan");
 const atInn = computed(() => props.game.secretPact.site === "brokenStele");
+const roadDestination = computed<TravelDestination>(() => {
+  if (atInn.value) return "inn";
+  if (!inside.value) return "pact";
+  return props.game.secretPact.trial === "complete" ? "home" : "frontier";
+});
 const activityTitle = computed(() => {
   if (!props.game.secretPact.hazard) return;
   if (atInn.value) return "断碑驿比剑";
@@ -150,16 +154,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 </script>
 <template>
   <section v-if="view.visible" ref="fieldElement" class="secret-pact" aria-label="照玄之约">
-    <TravelMap
-      v-if="mapDestination"
-      :game="game"
-      :busy="busy"
-      :destination="mapDestination"
-      @act="emit('act', $event)"
-      @close="mapDestination = null"
-    />
     <NarrativeStage
-      v-else
       compact-inspector
       :image="
         game.secretPact.site === 'brokenStele'
@@ -255,7 +250,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       <button
         v-if="showZhaoxuanRoute"
         :disabled="busy || !!zhaoxuanRouteError"
-        @click="mapDestination = 'pact'"
+        @click="emit('travel', 'pact')"
       >
         查看赴照玄路程<small v-if="zhaoxuanRouteError">{{ zhaoxuanRouteError }}</small>
       </button>
@@ -263,7 +258,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         <button
           v-if="!atInn && game.secretPact.pursuit === 'notified'"
           :disabled="busy || !!pactDestinationError(game, 'brokenStele')"
-          @click="mapDestination = 'stele'"
+          @click="emit('travel', 'stele')"
         >
           查看断碑驿路程<small>{{
             pactDestinationError(game, "brokenStele")
@@ -271,7 +266,8 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         </button>
         <button
           v-if="!game.secretPact.hazard && game.secretPact.trial !== 'division'"
-          @click="mapDestination = inside && game.secretPact.trial === 'complete' ? 'home' : 'pact'"
+          :disabled="busy"
+          @click="emit('travel', roadDestination)"
         >
           展开行旅地图 · 选择去向
         </button>
@@ -283,7 +279,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
             @click="emit('act', { type: 'buyMaterials', tier: 1, count: packingCount })">
             向贺崇买灵蕴草<small>灵石 −{{ packingCount * materialPrice(1) }}，灵蕴草 +{{ packingCount }}；就地结账。</small>
           </button>
-          <button :disabled="busy" @click="mapDestination = 'frontier'">
+          <button :disabled="busy" @click="emit('travel', 'frontier')">
             回古道整顿行囊<small>往返按路程耗月；回来仍可分宝，无须重过阵门。</small>
           </button>
         </template>

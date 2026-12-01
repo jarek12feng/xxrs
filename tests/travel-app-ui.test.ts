@@ -10,6 +10,8 @@ import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
+import { innerFeedbackCheckpoint } from "../docs/late-inner-feedback-20261118/checkpoint";
+import { lizhaoQuote, type LizhaoAction } from "../src/lizhao/rules";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
@@ -56,6 +58,61 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it.each([
+  { label: "雇伴同行", action: { kind: "respond", response: "company" }, destination: "伏潮湾", outcome: "同船作证" },
+  { label: "先赴浅礁设伏", action: { kind: "respond", response: "ambush" }, destination: "伏潮湾", outcome: "回潮礁位" },
+  { label: "绕北侧旧航道", action: { kind: "bypass" }, destination: "离照港", outcome: "此次截药就此落空" },
+] satisfies { label: string; action: LizhaoAction; destination: string; outcome: string }[])("$label按原报价保存后播放行舟并保留落地反馈", async ({ label, action, destination, outcome }) => {
+  const s = innerFeedbackCheckpoint("han");
+  const quote = lizhaoQuote(s, action);
+  await mount(s);
+  await click("药船修士与分药台");
+  await click(label);
+  expect(save).not.toHaveBeenCalled();
+  expect(document.querySelector(".story-travel")?.textContent).not.toMatch(/路程 0 里|里程见行程/);
+  if (action.kind === "bypass")
+    expect(document.querySelector(".story-travel h2")?.textContent).toContain("离照港 往返 北侧旧航道");
+  await click("动身前往");
+  expect(save).toHaveBeenCalledOnce();
+  const atDestination = vi.mocked(save).mock.calls[0]![0];
+  expect(atDestination.month - s.month).toBe(quote.months);
+  expect(s.stones - atDestination.stones).toBe(quote.stones);
+  expect(validState(atDestination)).toBe(true);
+  expect(document.querySelector('.river-flight[data-mode="sail"][data-phase="arrived"] .flight-caption')?.textContent).toContain(outcome);
+  await click(`步入${destination}`);
+  expect(document.querySelector(".story-travel")).toBeNull();
+
+  if (action.kind !== "respond") return;
+  if (action.response === "ambush") {
+    await click("韩砺舟 · 人族修士");
+    await click("应战韩砺舟");
+    const beforeRetreat = vi.mocked(save).mock.calls.at(-1)![0];
+    expect(beforeRetreat.lizhao.duel?.kind).toBe("han");
+    await click("撤回港口 · 不加伤、不丢材料");
+    expect(document.querySelector(".story-travel")).toBeNull();
+    await click("查看归途");
+    expect(document.querySelector('.river-flight[data-mode="sail"] .flight-caption')?.textContent).toContain("不新增伤势与材料损失");
+    const afterRetreat = vi.mocked(save).mock.calls.at(-1)![0];
+    expect(afterRetreat).toMatchObject({ month: beforeRetreat.month, injury: beforeRetreat.injury,
+      herbs: beforeRetreat.herbs, lizhao: { location: "harbor", pursuit: "warned", duel: null } });
+    await click("步入离照港");
+    expect(save).toHaveBeenCalledTimes(3);
+    return;
+  }
+  await click("归港航路");
+  await click("循退路回港");
+  expect(save).toHaveBeenCalledTimes(2);
+  const returned = vi.mocked(save).mock.calls[1]![0];
+  expect(returned).toMatchObject({ month: atDestination.month, injury: atDestination.injury,
+    stones: atDestination.stones, herbs: atDestination.herbs, lizhao: {
+      location: "harbor", pursuit: "warned", reagent: atDestination.lizhao.reagent,
+    } });
+  expect(document.querySelector('.river-flight[data-mode="sail"] .flight-caption')?.textContent).toContain("不新增伤势与材料损失");
+  await click("步入离照港");
+  expect(document.querySelector(".story-travel")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(2);
 });
 it("real App saves departure once, withholds arrival on failed storage, and Esc never opens system menu", async () => {
   await mount(foundationMapCheckpoint());
@@ -202,6 +259,28 @@ it("洞府修行的诸宗会赴约入口按海路结算并播放行舟", async (
   await click("步入诸宗会谷");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".story-scenes")?.getAttribute("data-chapter")).toBe("conclave");
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it("照玄遗府归山时地图保留至御剑抵达，退出不再消费月份", async () => {
+  const s = migrateSave(JSON.parse(readFileSync("docs/zhaoxuan-crossing-20261120/before-entry.json", "utf8")));
+  s.wayfaring.swordFlight = "learned";
+  expect(validState(s)).toBe(true);
+  await mount(s);
+  document.querySelector<HTMLButtonElement>('[data-hotspot="leave"]')!.click();
+  await flush();
+  await click("展开行旅地图");
+  const destination = document.querySelector<HTMLSelectElement>(".travel-map select")!;
+  destination.value = "home";
+  destination.dispatchEvent(new Event("change", { bubbles: true }));
+  await flush();
+  await click("动身前往");
+  const saved = vi.mocked(save).mock.calls[0]![0];
+  expect(saved.secretPact.site).toBe("away");
+  expect(saved.foundationJourney.location).toBe("home");
+  expect(document.querySelector('.travel-map .river-flight[data-mode="flight"]')).not.toBeNull();
+  await click("步入听松行前居");
+  expect(document.querySelector(".travel-map")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
 });
 

@@ -289,4 +289,5 @@ it("两种引荐共抵云外石台，初航循潮靠上古渡木桩", () => {
   const sail = (from: string, to: string) => travelScenery({ domain: "sea", from, to, mode: "sail" });
   expect(sail("home", "ferry").cruise).toBe("云壁外海");
   expect(sail("home", "ferry").arrivalNote).toContain("缆绳");
+  expect(sail("ferry", "home")).toMatchObject({ sound: "coast", disembark: expect.any(Object) });
 });

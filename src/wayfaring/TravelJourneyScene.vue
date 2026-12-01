@@ -24,6 +24,7 @@ const props = defineProps<{
   routePoints?: readonly { x: number; y: number; name: string }[];
   fromName: string;
   toName: string;
+  viaName?: string;
   closeLabel?: string;
   swordPractice?: boolean;
   firstSwordFlight?: boolean;
@@ -35,7 +36,8 @@ let disposed = false,
 let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 const loaders = new Set<HTMLImageElement>();
 const sheetFailed = ref(false);
-const progress = ref(0),
+const initialProgress = Math.max(0, Math.min(1, props.startProgress ?? 0));
+const progress = ref(initialProgress),
   paused = ref(false),
   hidden = ref(false),
   reduced = ref(false);
@@ -54,15 +56,9 @@ const heroId = computed(() =>
 const sheet = computed(() =>
   mode.value === "walk" ? heroWalkSheet(heroId.value) : undefined,
 );
-const duration = computed(() =>
-  Math.max(
-    800,
-    props.scenery.duration *
-      (1 - Math.max(0, Math.min(1, props.startProgress ?? 0))),
-  ),
-);
+const duration = computed(() => Math.max(800, props.scenery.duration * (1 - initialProgress)));
 const gait = computed(
-  () => Math.floor((progress.value * duration.value) / 110) % 8,
+  () => Math.floor((progress.value * props.scenery.duration) / 110) % 8,
 );
 const walking = computed(
   () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived",
@@ -71,7 +67,7 @@ const rider = computed(() => {
   if (airborne.value) return frame.value;
   if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
   const x = 28 + progress.value * 27;
-  const dock = props.scenery.disembark ? frame.value.destination : 0;
+  const dock = props.scenery.disembark && !props.scenery.boatLeavesOnApproach ? frame.value.destination : 0;
   // The painted ferry already has a moored boat. The arriving hull pulls up alongside it.
   return { ...frame.value, x: x + (84 - x) * dock, y: 79 - 7 * dock, scale: 1 - 0.42 * dock };
 });
@@ -133,7 +129,7 @@ const clock = createFrameClock({
   cancel: (id) => cancelAnimationFrame(id),
   now: () => performance.now(),
   advance: (elapsed) => {
-    progress.value = Math.min(1, progress.value + elapsed / duration.value);
+    progress.value = Math.min(1, progress.value + elapsed / duration.value * (1 - initialProgress));
     if (!landingStarted && (frame.value.phase === "landing" || frame.value.phase === "arrived")) {
       landingStarted = true;
       audioStage?.phase("landing");
@@ -188,7 +184,8 @@ onMounted(() => {
     if (!disposed) {
       if (loadingTimer) clearTimeout(loadingTimer);
       ready.value = true;
-      sync();
+      if (initialProgress === 1) finish();
+      else sync();
     }
   };
   loadingTimer = setTimeout(loaded, 2500);
@@ -250,7 +247,7 @@ onUnmounted(() => {
     :data-flight-kind="airborne ? flight.kind : undefined"
     :data-mode="mode"
     :data-terrain="scenery.terrain"
-    :aria-label="`${fromName}至${toName}行旅`"
+    :aria-label="viaName ? `${fromName}往返${viaName}行旅` : `${fromName}至${toName}行旅`"
   >
     <div class="flight-world" aria-hidden="true">
       <div
@@ -308,7 +305,7 @@ onUnmounted(() => {
         <div
           v-if="airborne"
           class="flight-sprite"
-          :style="{ opacity: 1 - frame.landed }"
+          :style="{ opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed) }"
         >
           <img
             v-if="specialPose"
@@ -411,11 +408,11 @@ onUnmounted(() => {
           airborne ? flight.title : mode === "sail" ? "循潮行舟" : "山河行路"
         }}</small
       >
-      <h2>{{ fromName }} <span>至</span> {{ toName }}</h2>
+      <h2>{{ fromName }} <span>{{ viaName ? "往返" : "至" }}</span> {{ viaName || toName }}</h2>
     </header>
     <slot name="route-note" :phase="frame.phase" />
-    <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="(startProgress ?? 0) + (1 - (startProgress ?? 0)) * progress" />
-    <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft }">
+    <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="progress" :via-name="viaName" />
+    <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft, 'caption-ashore': ashore && ashore.x < 50 && frame.phase === 'arrived' }">
       <p>{{ phaseLabel }}</p>
       <span v-if="frame.phase === 'arrived' && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
       <span v-else-if="frame.phase === 'takeoff' && scenery.departureNote">{{ scenery.departureNote }}</span>
@@ -427,7 +424,7 @@ onUnmounted(() => {
         <div class="flight-track">
           <i :style="{ transform: `scaleX(${progress})` }"></i>
         </div>
-        <span>{{ toName }}</span>
+        <span>{{ viaName ? `回${toName}` : toName }}</span>
       </div>
       <div class="travel-playback-actions">
         <button v-if="progress < 1" @click="togglePause">
@@ -681,6 +678,11 @@ onUnmounted(() => {
   left: 5%;
   right: auto;
   text-align: left;
+}
+.flight-caption.caption-ashore {
+  max-width: min(38em, 52%);
+  text-align: left;
+  line-height: 1.5;
 }
 .flight-caption p {
   font-size: clamp(20px, 2vw, 32px);

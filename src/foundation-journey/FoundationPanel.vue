@@ -489,7 +489,7 @@ function cultivationOutlookAct(intent: Intent) {
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
     <div v-show="!mapOpen">
     <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !sceneBattle">
-      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" @finishing="pactFinishing = $event">
+      <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" @travel="openTravel" @finishing="pactFinishing = $event">
         <template #heading-actions>
           <button v-if="game.secretPact.site === 'away'" class="return-to-place" @click="active = ''">
             返回{{ destinations[q.location].name }}

@@ -5,6 +5,7 @@ import { storyRoute, type StoryRoute } from "./story-routes";
 export function isBattleRetreat(s: State, intent: Intent) {
   if (intent.type === 'adventure') return !!s.adventure.rescue && intent.action === 'retreat';
   if (intent.type === 'expedition') return !!s.expedition.duel && intent.action === 'withdraw';
+  if (intent.type === "lizhao") return s.lizhao.duel?.kind === "han" && intent.action.kind === "withdraw";
   if (intent.type === 'qiJourney') {
     return !!s.qiJourney.duel && intent.action === 'withdraw' ||
       !!s.qiJourney.narrative.duel && ['cave:return', 'ambush:return'].includes(intent.action);
@@ -26,6 +27,8 @@ export function completedStoryRoute(
     route = storyRoute(old, intent);
   } else if (old.social.arena.duel && !next.social.arena.duel) {
     route = additionalStoryRoute(old, { type: "arenaWithdraw" });
+  } else if (old.lizhao.duel?.kind === "han" && !next.lizhao.duel && next.lizhao.location === "harbor") {
+    route = storyRoute(old, { type: "lizhao", action: { kind: "withdraw" } });
   } else if (
     (old.goldenCore.duel ||
       (old.goldenCore.expedition === "won" &&

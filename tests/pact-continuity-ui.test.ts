@@ -60,7 +60,8 @@ it("照玄来信原地打开路程预览，未取材时原地告知解锁条件"
   const game = shallowRef({ ...initial, foundationJourney: { ...initial.foundationJourney, won: [] } } as State);
   const host = document.createElement("div");
   const onAct = vi.fn();
-  const app = createApp({ render: () => h(SecretPactPanel, { game: game.value, busy: false, onAct }) });
+  const onTravel = vi.fn();
+  const app = createApp({ render: () => h(SecretPactPanel, { game: game.value, busy: false, onAct, onTravel }) });
   app.mount(host);
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="terms"]')!.click();
@@ -73,7 +74,7 @@ it("照玄来信原地打开路程预览，未取材时原地告知解锁条件"
     expect(route.disabled).toBe(false);
     route.click();
     await nextTick();
-    expect(host.querySelector('[aria-label="青玄内陆旅行地图"]')).not.toBeNull();
+    expect(onTravel).toHaveBeenCalledExactlyOnceWith("pact");
     expect(onAct).not.toHaveBeenCalled();
   } finally {
     app.unmount();
@@ -84,7 +85,8 @@ it("照玄通关后打开归路时预览返回行前居", async () => {
   const game = saved();
   Object.assign(game.secretPact, { site: "zhaoxuan", stage: "resolved", trial: "complete", outcome: "yield" });
   const host = document.createElement("div");
-  const app = createApp(SecretPactPanel, { game, busy: false });
+  const onTravel = vi.fn();
+  const app = createApp(SecretPactPanel, { game, busy: false, onTravel });
   app.mount(host);
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="leave"]')!.click();
@@ -92,8 +94,7 @@ it("照玄通关后打开归路时预览返回行前居", async () => {
     const map = [...host.querySelectorAll("button")].find(button => button.textContent?.includes("展开行旅地图"))!;
     map.click();
     await nextTick();
-    expect(host.querySelector('[aria-label="听松行前居"][aria-pressed="true"]')).not.toBeNull();
-    expect(host.querySelector(".where")?.textContent).toContain("照玄遗府");
+    expect(onTravel).toHaveBeenCalledExactlyOnceWith("home");
   } finally {
     app.unmount();
   }

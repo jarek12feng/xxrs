@@ -7,6 +7,8 @@ import {
 import { runLizhao, lizhaoQuote, lizhaoGoal, type LizhaoAction } from "../src/lizhao/rules";
 import { validLizhao } from "../src/lizhao/state";
 import { lizhaoExchange } from "../src/lizhao/combat";
+import { completedStoryRoute } from "../src/wayfaring/completed-routes";
+import { storyArrived, storyRoute } from "../src/wayfaring/story-routes";
 import type { State } from "../src/core";
 
 it("离照目标随正常择路、备装、入境推进，不要求重复准备", () => {
@@ -191,8 +193,7 @@ describe("离照实战、取药与有限追索", () => {
         lizhaoQuote(p.state, { kind: "respond", response: "ambush" }).error,
       ).toBeTruthy();
       p.act({ kind: "rumor" });
-      if (end === "bypass") p.act({ kind: end });
-      else {
+      if (end !== "bypass") {
         p.act({
           kind: "respond",
           response: end === "kill" ? "ambush" : "company",
@@ -201,8 +202,16 @@ describe("离照实战、取药与有限追索", () => {
           p.battle();
           expect(p.state.lizhao.pursuit).toBe("defeated");
         }
-        p.act({ kind: end });
       }
+      const before = p.state;
+      const action = { kind: end };
+      const route = storyRoute(before, { type: "lizhao", action })!;
+      expect(route).toMatchObject({ ...lizhaoQuote(before, action), mode: "sail" });
+      if (end === "bypass") expect(route.path).toEqual(["harbor", "north", "return"]);
+      else expect(route.path).toEqual(["bay", "harbor"]);
+      expect(storyArrived(before, before, route)).toBe(false);
+      p.act(action);
+      expect(storyArrived(p.state, before, route)).toBe(true);
       expect(p.state.lizhao.location).toBe("harbor");
       expect(p.state.lizhao.reagent).toBe(3);
       expect(lizhaoQuote(p.state, { kind: "rumor" }).error).toBeTruthy();
@@ -232,6 +241,7 @@ describe("离照实战、取药与有限追索", () => {
     expect(loss.lizhao.pursuit).toBe("warned");
     expect(loss.lizhao.reagent).toBe(3);
     expect(validLizhao(loss)).toBe(true);
+    expect(completedStoryRoute(loss, weak)).toMatchObject({ from: "bay", to: "harbor", mode: "sail", months: 0, stones: 0, herbs: 0 });
     const q = player(loss);
     q.act({ kind: "recover" });
     q.act({ kind: "bypass" });

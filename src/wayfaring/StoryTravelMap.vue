@@ -66,7 +66,7 @@ const openedRoute = computed(() => {
   const solution = props.game.adventure.road.solution;
   return toPavilion.value && solution !== "legacy" && solution !== "none" ? solution : undefined;
 });
-const serviceStop = computed(() => props.route.domain === "service" ? name("site") : "");
+const roundTripStop = computed(() => props.route.roundTripVia ? name(props.route.roundTripVia) : "");
 const scenery = computed(() => {
   const base = travelScenery({
     context: {
@@ -78,8 +78,12 @@ const scenery = computed(() => {
       seaCleared: props.game.outerSea.cleared,
     },
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
-    viaName: props.route.sites.find(site => site.id === "site")?.name,
+    viaName: roundTripStop.value || props.route.sites.find(site => site.id === "site")?.name,
   });
+  if (props.arrived && props.route.domain === "lizhao" && base.disembark)
+    base.arrivalNote = props.game.lizhao.last;
+  if (props.arrived && props.route.firstSwordFlight && props.game.wayfaring.swordFlight === "learned")
+    base.arrivalNote = [base.arrivalNote, "第一次驾剑远行完成 · 御剑术已掌握。"].filter(Boolean).join(" ");
   if (familyJourney.value) return { ...base, ...familyJourney.value };
   if (toPavilion.value) {
     const { cruise, verse } = pavilionRoad(props.game.adventure.road.solution);
@@ -93,6 +97,8 @@ const scenery = computed(() => {
   };
 });
 const scenic = computed(() => scenery.value.mode !== "walk" || walkingRoad.value || !!familyJourney.value || !!scenery.value.scenicWalk);
+const landingHandoff = computed(() => props.route.firstSwordFlight || !!scenery.value.sound ||
+  props.route.domain === "lizhao" && !!scenery.value.disembark);
 useMapWalkingAudio(() => props.arrived && !scenic.value, () => scenery.value.terrain);
 const remaining = computed(
   () => (props.route.domain === "inland" ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
@@ -113,7 +119,7 @@ const progress = computed(() =>
 function complete() {
   finished.value = true;
   // Closing is presentation only; the destination was saved before playback began.
-  if (props.arrived && !props.route.months && !props.route.stones && !props.route.herbs)
+  if (props.arrived && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)
     void nextTick(() => { if (!props.busy) emit("close"); });
 }
 function pause() {
@@ -129,8 +135,8 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :close-label="scenery.sound ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
-      <template v-if="scenery.sound" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
+    <TravelJourneyScene :class="{ 'charted-pass': walkingRoad, 'pavilion-walk': toPavilion }" v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
+      <template v-if="landingHandoff" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
       <template v-if="followingChart" #route-note="{ phase }"><RoadChartOnJourney :phase="phase" /></template>
       <template v-if="openedRoute" #roadside="{ progress }">
         <PassAftermath :route="openedRoute" stage="beyond" :style="{ opacity: Math.min(1, Math.max(0, (.82 - progress) / .2)) }" />
@@ -143,7 +149,7 @@ function pause() {
     <header>
       <div>
         <small>{{ route.title }}</small>
-        <h2>{{ name(route.from) }} {{ serviceStop ? "往返" : "→" }} {{ serviceStop || name(route.to) }}</h2>
+        <h2>{{ name(route.from) }} {{ roundTripStop ? "往返" : "→" }} {{ roundTripStop || name(route.to) }}</h2>
       </div>
       <button v-if="!arrived" :disabled="busy" @click="emit('close')">
         返回现场
@@ -155,10 +161,11 @@ function pause() {
         :edges="edges"
         :path="route.path"
         :current="arrived ? route.to : route.from"
-        :hidden-marker="serviceStop ? (arrived ? route.from : route.to) : undefined"
+        :hidden-marker="roundTripStop ? (arrived ? route.from : route.to) : undefined"
         :title="route.title"
         :theme="route.mode === 'sail' ? 'sea' : 'land'"
         :flight="route.mode === 'flight'"
+        :distance-shown="route.distance > 0"
       >
         <PathTraveler
           ref="actor"
@@ -179,7 +186,7 @@ function pause() {
         <AuctionDestination :compact="firstDescent" v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
         <p class="route-line">{{ route.path.map(name).join(" → ") }}</p>
         <p>
-          路程 {{ route.distance.toLocaleString() }} 里 ·
+          <template v-if="route.distance">路程 {{ route.distance.toLocaleString() }} 里 · </template>
           {{
             route.mode === "sail"
               ? "循潮行舟"

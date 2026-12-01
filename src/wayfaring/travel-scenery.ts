@@ -25,6 +25,7 @@ export interface TravelScenery {
   sound?: ReturnType<typeof coastalTravelSound>;
   departureNote?: string;
   disembark?: { x: number; y: number };
+  boatLeavesOnApproach?: boolean;
   arrivalNote?: string;
   leavingFerry?: FoundationJourney["ferryOutcome"];
   landing?: { x: number; y: number };
@@ -284,6 +285,14 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
       arrivalNote: "雾在身后合拢。石台边缘刻着几道浅槽，向海的一头磨得最深。",
     };
   }
+  if (sound === "coast" && input.to === "home") return {
+    departureNote: "古渡的木桩渐渐退到船尾。船头循着岬角转向云壁。",
+    cruise: "归山海路",
+    verse: "云壁从海雾里现出轮廓。船绕入山脚的背风处，石阶从潮水边往上延伸。",
+    boatLeavesOnApproach: true,
+    disembark: { x: 39, y: 83 },
+    arrivalNote: "船已泊在岬脚。你沿石阶登上云外石台，循归山旧路回听松行前居。",
+  };
   if (sound === "coast") return {
     departure: groundPanorama.sea,
     departureNote: "从石台下的泊点登舟，渡工松开了系在岬边的缆绳。",
@@ -293,6 +302,23 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
     arrivalNote: "船贴近栈桥边的泊船，缆绳擦过桩头。你顺搭板上岸，堤脚有人蹲着看水。",
   };
 
+}
+
+function lizhaoPursuitVoyage(input: TravelSceneryRequest) {
+  if (input.domain !== "lizhao" || input.mode !== "sail") return;
+  const approach = { boatLeavesOnApproach: true, disembark: { x: 36, y: 78 } };
+  if (input.to === "bay") return { ...approach,
+    cruise: "伏潮湾外的浅礁",
+    verse: "船头擦过浅礁的白沫。趁回潮尚缓，你让船顺着岸边的系缆桩驶入湾内。",
+  };
+  if (input.to === "return") return { ...approach,
+    cruise: "绕行北侧旧航道",
+    verse: "药船驶过北侧潮口。相接的两船交换药匣后，各自掉头，沿旧航道驶回港口。",
+  };
+  if (input.from === "bay") return { ...approach,
+    cruise: "循浅礁外路回港",
+    verse: "你等回潮退过石脊，才让船驶出礁口。离照港的系缆桩渐渐分明。",
+  };
 }
 
 /** Pure scene projection, called once per itinerary. Animation never reprices it. */
@@ -325,7 +351,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     // homecoming actually lands at the market tea stall (mistScenes.home).
     if (input.domain === "mist" && id === "home" && (arriving || name === "坊市茶摊"))
       return place("/scenes/mountain-market.jpg", "settlement");
-    return endpoint(input.domain, id, name);
+    return endpoint(input.domain, input.domain === "lizhao" && id === "return" ? "harbor" : id, name);
   }
   const departure = currentEndpoint(input.from, input.fromName, false);
   const destination = currentEndpoint(input.to, input.toName, true);
@@ -355,6 +381,8 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
         : 9000;
   const passage = pavilionPassage(input, mode === "flight");
   const sound = coastalTravelSound(input);
+  const vaultPath = input.domain === "conclave" && [input.from, input.to].includes("vault");
+  const tidePath = input.domain === "sea" && [input.from, input.to].includes("ruins");
   return {
     departure: departure.image,
     destination: destination.image,
@@ -363,6 +391,15 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     terrain,
     ...sceneryText[terrain],
     ...coastalScenery(input, sound),
+    ...lizhaoPursuitVoyage(input),
+    ...(vaultPath && mode === "sail" && {
+      cruise: "循主流抢渡",
+      verse: "小舟顺着潮图标出的主流穿过水口。转过礁背，潮门的石阶露出水面。",
+      boatLeavesOnApproach: true,
+      disembark: { x: 37, y: 84 },
+      arrivalNote: "你在潮门下船，登上归潮外殿的石阶。",
+    }),
+    ...((vaultPath || tidePath) && mode === "walk" && { scenicWalk: true }),
     ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
       ? {
           scenicWalk: true,

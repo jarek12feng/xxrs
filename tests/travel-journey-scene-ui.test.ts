@@ -143,11 +143,18 @@ it("乘舟人物位于船中，略过保留目的地，完成不重复通知", a
   await s.click("步入雪线");
   expect(s.close).toHaveBeenCalledOnce();
 });
-it("恢复剩余行程缩短表现但从起行开始，减少动态只发一次完成", async () => {
+it("恢复余程从原进度继续，减少动态只发一次完成", async () => {
   const s = await mount("flight", 0.5);
-  expect(s.host.querySelector("section")?.dataset.phase).toBe("takeoff");
+  expect(s.host.querySelector("section")?.dataset.phase).toBe("cruise");
+  const travelled = s.host.querySelector('.journey-inset polyline[stroke="#edcd87"]');
+  expect(Number(travelled?.getAttribute("stroke-dasharray")?.split(" ")[0])).toBeCloseTo(0.5, 1);
+  expect(s.cue).not.toHaveBeenCalled();
   await s.tick(1000);
   expect(s.finished).toHaveBeenCalledOnce();
+  cleanup();
+  const arrived = await mount("sail", 1);
+  expect(arrived.finished).toHaveBeenCalledOnce();
+  expect(arrived.cue).not.toHaveBeenCalled();
   cleanup();
   const r = await mount("flight", 0, true);
   expect(r.finished).toHaveBeenCalledOnce();

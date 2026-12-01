@@ -51,7 +51,7 @@ export function studyError(s: State) {
 export function travelQuote(
   s: State,
   to: TravelDestination,
-  mode: TravelMode = "land",
+  mode: TravelMode = preferredTravelMode(s),
 ) {
   const t = s.wayfaring.trip,
     from = t?.from ?? travelLocation(s);
@@ -167,9 +167,10 @@ export function runTravel(
   s.wayfaring.trip = null;
   const first = mode === "flight" && s.wayfaring.swordFlight === "practiced";
   if (first) s.wayfaring.swordFlight = "learned";
+  const movement = mode === "land" ? "沿陆路" : s.realm >= 3 ? "踏虚" : s.realm === 2 ? "凌空" : "御剑";
   return accept(
     s,
     id,
-    `你从${sites[quote.from].name}${mode === "flight" ? "御剑" : "沿陆路"}抵达${sites[to].name}，全程 ${total} 月。${first ? "首次御剑远行完成，你已掌握御剑术。" : ""}${arrivalStory}`,
+    `你从${sites[quote.from].name}${movement}抵达${sites[to].name}，全程 ${total} 月。${first ? "首次御剑远行完成，你已掌握御剑术。" : ""}${arrivalStory}`,
   );
 }

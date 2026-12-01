@@ -40,7 +40,8 @@ export function coastalTravelSound({ domain, from, to, mode }: {
   mode: string;
 }) {
   if (domain === "golden" && to === "wall" && mode === "flight") return "cloud";
-  if (domain === "sea" && from === "home" && to === "ferry" && mode === "sail") return "coast";
+  if (domain === "sea" && mode === "sail" &&
+      (from === "home" && to === "ferry" || from === "ferry" && to === "home")) return "coast";
 }
 
 export type TravelBed = { music: MusicCue; ambient: AmbientCue | null };

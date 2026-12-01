@@ -1,5 +1,5 @@
 import { knowsInland, knowsLandmark } from './discovery';
-import { lizhaoQuote } from "../lizhao/rules";
+import { lizhaoRoundTripArrived, lizhaoStoryRoute } from "./lizhao-route";
 import { qiNarrativeTravel, qiNarrativeDestinations, qiNarrativeLocation } from "../qi-journey/narrative";
 import { travelQuote, travelLocation, preferredTravelMode } from "./rules";
 import { sites as inlandSites } from "./routes";
@@ -85,6 +85,7 @@ export interface StoryRoute {
   startProgress: number;
   mode: "walk" | "flight" | "sail";
   firstSwordFlight?: boolean;
+  roundTripVia?: string;
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
   if (domain === "nascentJourney") return s.nascentJourney.location;
@@ -119,6 +120,7 @@ export function storyLocation(s: State, domain: StoryRoute["domain"]) {
 /** Read-only adapters reuse the same domain quotes as command settlement. No speculative dispatch/RNG. */
 function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
   if (intent.type === "nascentJourney") return nascentStoryRoute(s, intent);
+  if (intent.type === "lizhao") return lizhaoStoryRoute(s, intent);
   const base = {
     intent,
     startProgress: s.wayfaring.passage
@@ -153,10 +155,6 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       mode:q.mode === "flight" ? "flight" : "walk",
       firstSwordFlight:q.mode === "flight" && s.realm === 1 && s.wayfaring.swordFlight === "practiced",
       note:to === "pact" ? "按完整路程结算，抵达后另行整备与探府；途经古道不授予取材成果。" : "按完整路程结算，途中遇到要事会停下。"};
-  }
-  if (intent.type === "lizhao" && ["visit","leave"].includes(intent.action.kind)) {
-    const back=intent.action.kind === "leave";
-    return {...pair("lizhao","外海 · 离照潮路",back?"harbor":"away",back?"away":"harbor",back?["离照泊岸","外海古渡"]:["外海古渡","离照泊岸"],36000,lizhaoQuote(s,intent.action)),mode:"sail",note:back?"循潮路返回外海古渡，整程六个月；途中若有来信，停舟处理后可续行。":"循潮路赴离照，整程六个月；途中若有来信，停舟处理后可续行。"};
   }
   if (intent.type === "qiJourney") {
     const trip = qiNarrativeTravel(s).find(r=>r.action === intent.action);
@@ -345,6 +343,8 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     const q = goldenQuote(s, intent.action),
       from = back ? "path" : "home",
       to = wall ? "wall" : back ? "home" : "path";
+    const solo = intent.action.kind === "route" ? intent.action.route === "alone" : s.goldenCore.route === "alone";
+    const fly = wall || solo && s.wayfaring.swordFlight === "learned";
     return {
       ...base,
       ...q,
@@ -356,7 +356,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
         .map(site => site.id === "wall" ? { ...site, name: "云外石台" } : site) : dew,
       path: [from, to],
       distance: wall ? 7200 : 1200,
-      mode: wall ? "flight" : "walk",
+      mode: fly ? "flight" : "walk",
       note: wall
         ? "此行包含丹元护体与穿越云壁，不叠加旅行月份。"
         : "此行沿用药圃既有费用，不重复计算路程；守药交锋仍在现场进行。",
@@ -420,6 +420,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     if (from === to || (kind === "withdraw" && from !== "vault")) return null;
     const q = conclaveQuote(s, intent.action),
       long = kind === "visit" || kind === "leave";
+    const rideCurrent = kind === "enter" && s.conclave.route === "current" && s.conclave.depth === 0;
     return {
       ...base,
       ...q,
@@ -430,7 +431,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       sites: coast.filter((p) => ["ferry", "court", "vault"].includes(p.id) && (p.id!=="vault" || from==="vault" || to==="vault" || knowsLandmark(s,"conclave-vault"))),
       path: [from, to],
       distance: long ? 18000 : 900,
-      mode: long ? "sail" : "walk",
+      mode: long || rideCurrent ? "sail" : "walk",
       note: long
         ? "古渡接驳与赴会引路共两月；会期已过仍可补试，旧胜绩保留。"
         : "背潮六月或主流两月包含探路与避险；返谷沿用原撤退费用。",
@@ -463,5 +464,6 @@ export function resumedStoryRoute(s: State) {
 }
 
 export function storyArrived(next:State,old:State,route:StoryRoute) {
+ if (route.intent.type === "lizhao" && route.intent.action.kind === "bypass") return lizhaoRoundTripArrived(next, old);
  return additionalArrival(next,old,route) ?? (storyLocation(next,route.domain)===route.to && storyLocation(old,route.domain)!==route.to);
 }

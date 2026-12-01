@@ -7,6 +7,8 @@ import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { seaQuote } from "../src/outer-sea/rules";
 import { conclaveQuote } from "../src/conclave/rules";
+import { goldenQuote } from "../src/golden-core/rules";
+import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 it("nearby routes name distinct sites, never charge a month or grant observation progress", () => {
   let s = createGame("寻路", "wood");
   s = dispatch(s, { id: "inspect", type: "adventure", action: "inspect" });
@@ -64,4 +66,33 @@ it("first golden flight includes both cloud-wall endpoints despite unrelated coa
   const next = dispatch(s,{...intent,id:'first-cloud-wall'});
   expect(next.goldenCore.farShore).toBe(true);
   expect(next.month).toBe(s.month+1);
+});
+
+it("凝露药圃独行按已掌握的御剑显示往返，旧报价保持一致", () => {
+  const s = condensationCheckpoint();
+  s.wayfaring.swordFlight = "learned";
+  s.goldenCore.expedition = "prepared";
+  const outbound = { kind: "route", route: "alone" } as const;
+  expect(storyRoute(s, { type: "goldenCore", action: outbound })).toMatchObject({
+    ...goldenQuote(s, outbound), mode: "flight",
+  });
+  const atGarden = dispatch(s, { type: "goldenCore", action: outbound, id: "garden-flight" });
+  const back = { kind: "withdraw" } as const;
+  expect(storyRoute(atGarden, { type: "goldenCore", action: back })).toMatchObject({
+    ...goldenQuote(atGarden, back), mode: "flight",
+  });
+});
+
+it("归潮第一程按玩家选的主流或石道表现，深殿沿已探明石道", () => {
+  const s = conclaveCheckpoint();
+  s.conclave.location = "court";
+  s.conclave.supplies = true;
+  const intent = { type: "conclave", action: { kind: "enter" } } as const;
+  s.conclave.route = "current";
+  expect(storyRoute(s, intent)).toMatchObject({ mode: "sail", months: 2 });
+  s.conclave.route = "shelter";
+  expect(storyRoute(s, intent)).toMatchObject({ mode: "walk", months: 6 });
+  s.conclave.route = "current";
+  s.conclave.depth = 1;
+  expect(storyRoute(s, intent)).toMatchObject({ mode: "walk", months: 2 });
 });

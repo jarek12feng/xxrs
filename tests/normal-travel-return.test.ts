@@ -18,10 +18,12 @@ it.each(['docs/growth-normal-play-20261116/normal-save-month1857.json','docs/nas
   s=dispatch(s,{type:'wayfaring',action:{kind:'study'},id:'study-flight'});
   const quote=travelQuote(s,'inn','flight');
   expect(quote.error).toBe('');
+  expect(travelQuote(s, 'inn')).toEqual(quote);
   const before=s.month;
   s=dispatch(s,{type:'foundationJourney',action:{kind:'travel',destination:'inn',mode:'flight'},id:'visit-inn'});
   expect(s.month-before).toBe(quote.months);
   expect(s.foundationJourney.location).toBe('inn');
+  expect(s.wayfaring.last).toContain(s.realm === 3 ? '踏虚抵达听雨旅亭' : '凌空抵达听雨旅亭');
   expect(storyChapter(s,'foundation')).toBe('foundation');
   expect(seaQuote(s,{kind:'sail'}).error).toContain('先回听松');
   expect(s.realm).toBe(original.realm);
