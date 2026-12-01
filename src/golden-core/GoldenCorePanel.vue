@@ -34,6 +34,8 @@ const visible = computed(
     props.game.realm >= 1 &&
     props.game.foundationJourney.cultivation >= 200,
 );
+const atCloudGate = computed(() => visible.value && props.game.realm === 2 && !g.value.farShore);
+const cloudsParted = ref(false);
 const exitAge = computed(
   () => props.game.age + goldenQuote(props.game, { kind: "break" }).months,
 );
@@ -46,7 +48,7 @@ const options = computed(() => {
   const add = (label: string, action: GoldenAction) =>
     choices.push({ label, action });
   if (s.realm === 2) {
-    if (!t.farShore) add("以丹元护体，独自越过云壁", { kind: "farShore" });
+    if (!t.farShore) add(cloudsParted.value ? "循石阶独自越过云壁" : "以丹元护体，独自越过云壁", { kind: "farShore" });
   } else if (t.duel) {
     for (const [move, label] of [
       ["guard", "守势"],
@@ -140,6 +142,10 @@ const send = (action: GoldenAction) => {
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
+const inspectingCloudGate = computed(() => atCloudGate.value && selected.value === "path" && !storyOpen.value);
+watch([() => props.game, inspectingCloudGate], () => {
+  cloudsParted.value = false;
+});
 const actionReceipt = ref("");
 watch([selected, () => g.value.last], ([place, last], [previousPlace, previousLast]) => {
   actionReceipt.value = place && place === previousPlace && last !== previousLast ? last : "";
@@ -156,7 +162,7 @@ const hotspots = computed(() => {
   if (gameScene.value === "cloud") return [
     ...(g.value.farShore
       ? [surveyMark, offshoreSail]
-      : [{ id: "path", label: "山门间的云壁", x: 54, y: 48 }]),
+      : [{ id: "path", label: cloudsParted.value ? "云隙中露出的石阶" : "山门间的云壁", x: 54, y: cloudsParted.value ? 64 : 48 }]),
     { id: "golden-story", label: g.value.farShore ? "回看行前居书信" : "行前居问路与旧友来信", x: 81, y: 76 },
   ];
   const ids = new Set<string>(
@@ -244,10 +250,11 @@ watch(hotspots, (objects) => {
     "
     @close="selected = ''"
   >
-    <template #world
-      ><img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !resolvingGarden" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
-      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" /><CloudCrossing v-if="!storyOpen && game.realm === 2" :game="game"
-    /></template>
+    <template #world>
+      <img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !resolvingGarden" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
+      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" />
+      <CloudCrossing v-if="game.realm === 2" :game="game" :parted="cloudsParted" />
+    </template>
     <template v-if="!selected || selected === 'furnace' || selected === 'chamber'" #status
       ><span v-if="game.realm === 1 && !g.duel"
         >主药 {{ g.medicine }} · 丹药 {{ g.pills }} · 灵地{{
@@ -258,7 +265,12 @@ watch(hotspots, (objects) => {
     >
 
     <template v-if="game.realm === 2">
-      <p v-if="selected === 'path'">石门外的雾横着走。你把手伸出去，袖沿的薄光挨了第一阵风，贴着手背稳住了。</p>
+      <template v-if="inspectingCloudGate">
+        <p role="status">{{ cloudsParted ? '丹光贴稳衣袖，横卷的云退向两侧，露出石阶。' : '横风卷着云气，吞没了门外的石阶。' }}</p>
+        <button class="cloud-ward" :disabled="busy || !!game.pending" :aria-pressed="cloudsParted" @click="cloudsParted = !cloudsParted">
+          敛丹元，压开云隙
+        </button>
+      </template>
       <p v-if="selected === 'survey'">{{ surveyMemory }}</p>
       <p v-if="selected === 'sea-view'">{{ offshoreView }}</p>
     </template>
@@ -347,7 +359,7 @@ watch(hotspots, (objects) => {
     <template #notes>
       <template v-if="game.realm === 2">
         <p v-if="g.farShore">初次以丹元护体越过云壁，你把山岬与海路记在了勘路图上。石台以东可前往外海古渡。</p>
-        <p v-else>筑基时，灵气一触山口的横风就散。如今指间能留住一层丹光。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
+        <p v-else>筑基时，灵气一触山口的横风就散。可在石门前敛住丹元，看看横风下的路。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
       </template>
       <template v-else>
       <p>
@@ -376,6 +388,7 @@ watch(hotspots, (objects) => {
 }
 .past-response { margin-top: 16px; font-size: 13px; }
 .past-response summary { cursor: pointer; }
+.cloud-ward[aria-pressed="true"] { border-color: #e5c987; background: #3b4939; }
 .scene-choice .action-cost { color: #f2dfac; }
 .scene-choice .action-risk { color: #ffd0a2; }
 .scene-choice {

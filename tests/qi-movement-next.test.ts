@@ -41,13 +41,20 @@ it('关键动作末段明确对应保存结果，无新动作结算接口',()=>{
  expect(qiActionBeats({kind:'refine',label:'晶髓凝入气海',pose:'meditate'}).at(-1)?.label).toBe('晶髓凝入气海');
 });
 it('撤离先到出口再提交一次，保存未返回时不提前换场',async()=>{
- const s=createGame('撤离','wood');s.social.gender='male';s.qi=120;s.qiJourney.node=2;s.qiJourney.vigor=30;
+ const s=createGame('撤离','wood');s.social.gender='male';s.qi=120;s.herbs=0;s.qiJourney.node=2;s.qiJourney.vigor=10;
  const host=document.createElement('div'),act=vi.fn();
  vi.stubGlobal('requestAnimationFrame',vi.fn((_cb: FrameRequestCallback)=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
  app=createApp({render:()=>h(QiJourneyPanel,{game:s,busy:false,onAct:act})});app.mount(host);
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
+ const inspector=host.querySelector('.narrative-inspector')!;
+ expect(inspector.textContent).toContain('眼下只有硬闯可通行');
+ expect(inspector.textContent).toContain('带着 1 气势迎战护泉青鳞蟒');
+ expect(inspector.textContent).toContain('撤回不添伤，也不再耗月');
+ expect(inspector.textContent).toContain('再入谷需一月、灵石 6');
+ expect(inspector.textContent).toContain('从赤背岩獾打起');
+ expect(act).not.toHaveBeenCalled();
  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('撤回山下'))!.click();await flush();
  expect(act).not.toHaveBeenCalled();expect(host.querySelector('.narrative-inspector')).toBeNull();
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();

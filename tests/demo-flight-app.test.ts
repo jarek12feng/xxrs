@@ -86,7 +86,12 @@ it("试玩在第一次驾剑的保存与落地演出之后收束", async () => {
   expect(document.querySelector(".demo-ending")).toBeNull();
 
   await click("步入无名渡");
-  expect(document.querySelector(".demo-ending")?.textContent).toContain("进度已保存");
+  const ending = document.querySelector(".demo-ending");
+  expect(ending?.querySelector(".demo-save")?.textContent).toContain("试玩完成");
+  expect(ending?.querySelector(".demo-save")?.textContent).toContain("进度已保存");
+  expect(ending?.textContent).toMatch(/完整构建.*云壁.*外海.*天门/);
+  expect(ending?.textContent).toMatch(/导出.*备份与迁移.*导入/);
+  expect(ending?.textContent).not.toMatch(/留界|叩门留法|失门传法|飞升传名/);
   expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
   await click("返回标题");
   expect(document.querySelector(".demo-ending")).toBeNull();

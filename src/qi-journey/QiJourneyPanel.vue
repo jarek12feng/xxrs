@@ -29,7 +29,7 @@ import { inFirstSpringExpedition, qiArts, qiGoal, qiError, qiEnemy, qiPower, qiE
 import { qiTacticalCue } from "./tactics";
 import MarketWares from './MarketWares.vue';
 import CommissionRecords from "./CommissionRecords.vue";
-import { qiSites, qiRoutes, commissions, type QiAction } from "./content";
+import { firstSpringRetry, qiSites, qiRoutes, commissions, type QiAction } from "./content";
 import { moves, type Move } from "../expedition/content";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
@@ -114,12 +114,21 @@ function act(action: QiAction, art?: CombatArt) {
     active.value=''; world.value?.approach({x:action==='withdraw'?12:87,y:87},commit);
   } else { world.value?.cancel(); world.value?.stop(); commit(); }
 }
-const passages = computed(() =>
-  passageIds.map((action) => ({
+const passages = computed(() => {
+  const maxVigor = qiPower(props.game).hp;
+  return passageIds.map((action) => ({
     action,
-    ...passagePlan(props.game, action, qiPower(props.game).hp),
-  })),
-);
+    ...passagePlan(props.game, action, maxVigor),
+  }));
+});
+const springPassageAdvice = computed(() => {
+  if (!firstSpring.value || q.value.node !== 2) return '';
+  const guardian = qiSites[0].enemies[1].name;
+  if (passages.value.some(p => p.action !== 'force' && !p.error))
+    return `穿过逆流便要迎战${guardian}，中间不会回满气势。看清每种办法能带多少气势过去，再决定用哪一种。`;
+  const force = passages.value.find(p => p.action === 'force')!;
+  return `眼下只有硬闯可通行。硬闯后，你将带着 ${force.vigor} 气势迎战${guardian}。也可先撤回整备。`;
+});
 const active = ref("");
 watch(active, () => { herbReceipt.value = ''; purchaseReply.value = ''; pendingPurchase = undefined; });
 const narrativeOpen=ref(qiNarrativeActive(props.game));
@@ -226,7 +235,8 @@ const combatOptions = computed(() => {
     />
     <template v-if="active === 'journey' && q.node === 2">
       <h4>灵流逆涌 · 剩余气势 {{ q.vigor }}</h4>
-      <p>守关者就在前方。护脉丹最多恢复 26 气势，灵瓶与熟练功法可省下耗材；看看哪种已够用，择一即可。</p>
+      <p v-if="springPassageAdvice">{{ springPassageAdvice }}</p>
+      <p v-else>守关者就在前方。护脉丹最多恢复 26 气势，灵瓶与熟练功法可省下耗材；看看哪种已够用，择一即可。</p>
       <div class="qi-actions">
         <button
           v-for="p in passages"
@@ -240,6 +250,7 @@ const combatOptions = computed(() => {
           >
         </button>
       </div>
+      <p v-if="firstSpring">撤回不添伤，也不再耗月。再入谷需一月、灵石 {{ qiSites[0].fee }}。{{ firstSpringRetry }}</p>
     </template>
     <template v-else-if="active === 'journey' && q.essence">
       <h4>

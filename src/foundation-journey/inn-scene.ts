@@ -16,6 +16,20 @@ export function innMedicineNote(s: State) {
   }
 }
 
+export function innSnowNote(s: State) {
+  const { sides, aftermath } = s.foundationJourney;
+  if (sides.snow.step !== 3 || !aftermath.snow) return;
+
+  switch (sides.snow.outcome) {
+    case "public":
+      return "路牌上系着季衡留下的西门检查记录。这次领队的是那日随你辨痕的新弟子，季衡只在末尾签了复核。";
+    case "protect":
+      return "温蘅托亭主转告过路的药队，西门避风石后那截备用引绳仍能受力。留话只记绳位，落款只有温蘅。";
+    case "repair":
+      return "路牌旁挂着一截换下的旧引绳。那日跟你试绳的弟子留了字：新绳已换，他留下来教下一班的人。";
+  }
+}
+
 export function innScene(s: State) {
   const { step, outcome } = s.foundationJourney.sides.inn;
   if (step < 2) return {

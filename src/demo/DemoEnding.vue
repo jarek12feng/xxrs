@@ -18,11 +18,12 @@ const backdrop = computed(() => (travelSceneryPlaces.inland[place.value] ?? trav
       <p class="demo-place">{{ outcome === "arrived" ? sites[place].name : "青玄行记" }}</p>
       <h2 id="demo-ending-title" tabindex="-1">{{ outcome === "arrived" ? "御剑归鞘，仙途方启" : "此存档已走过试玩范围" }}</h2>
       <template v-if="outcome === 'arrived'">
-        <p>你已筑基，并亲自驾剑走完第一程。山风还在袖间，下一段路已在脚下。</p>
+        <p>你已筑基，驾剑走完第一程。山风还在袖间。</p>
         <p class="demo-save">试玩完成 · 御剑术已掌握 · 进度已保存</p>
-        <p>结丹后可穿云壁、赴外海，寻自己的长生之路。你可以带着这段旅程在本体继续。</p>
+        <p>完整构建接续你的道途。筑基后可沿古道寻凝丹机缘，结丹后可穿云壁、探外海遗府。修至元婴圆满，天门前的去留由你决定。</p>
+        <p>导出这份存档后，可在完整构建的「备份与迁移」中导入，继续同一角色。</p>
       </template>
-      <p v-else>此档可导出备份，也可回标题读取一份较早的进度再试。</p>
+      <p v-else>可导出此档，在完整构建的「备份与迁移」中导入后继续。也可返回标题，读取较早的存档继续试玩。</p>
       <div class="demo-actions">
         <button @click="$emit('download')">导出存档</button>
         <button @click="$emit('title')">返回标题</button>

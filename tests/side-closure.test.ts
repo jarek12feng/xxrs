@@ -74,3 +74,15 @@ it('雪线问话随核对旧令和试绳改变，交接后由结局当事人带�
   expect(sideClosure(protectedPage)?.speaker).toBe('温蘅');
   expect(foundationActionObject({kind:'revisit',side:'snow'})).toBe('closure');
 });
+
+it('照夜篇已通达时，雪线结算只说明纪实，不虚报研修增长', () => {
+  const trained = structuredClone(snow);
+  if (!trained.journey.known.includes('lantern')) trained.journey.known.push('lantern');
+  trained.growth.training.lantern = 2;
+  const done = dispatch(trained, {
+    type: 'foundationJourney', action: { kind: 'sideResolve', side: 'snow', outcome: 'public' }, id: 'snow-record-at-cap',
+  });
+  expect(done.growth.training.lantern).toBe(2);
+  expect(done.foundationJourney.last).toContain('照夜篇已经通达');
+  expect(done.foundationJourney.last).not.toContain('研修提升一阶');
+});

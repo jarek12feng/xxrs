@@ -46,9 +46,13 @@ it("lets a departing cultivator review an outing or confirm one retreat to middl
     expect(offers).toHaveLength(2);
     expect(offers[0]?.textContent).toContain("交锋需灵石 40");
     expect(offers[0]?.textContent).toContain("首胜得灵石 120");
+    expect(offers[0]?.textContent).toContain("许芦和阙明棠");
+    expect(offers[0]?.textContent).toContain("交接后可得灵草 6");
     expect(offers[0]?.textContent).toContain("若首战取胜");
     expect(offers[0]?.textContent).toContain("比直接闭关少");
     expect(offers[1]?.textContent).toContain("阵势相当于筑基中期");
+    expect(offers[1]?.textContent).toContain("季衡和温蘅");
+    expect(offers[1]?.textContent).toContain("作证后可习得或研修照夜篇");
     const buttons = [...section.querySelectorAll("button")];
     buttons.find(b => b.textContent?.includes("晴川药庄"))!.click();
     buttons.find(b => b.textContent?.includes("闭关至筑基中期"))!.click();

@@ -6,7 +6,7 @@ import App from '../src/App.vue';
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { moves } from '../src/expedition/content';
 import { qiTrialTarget } from '../src/qi-journey/preparation';
-import { qiEnemy, qiPreview, qiRound } from '../src/qi-journey/rules';
+import { qiEnemy, qiError, qiPreview, qiRound } from '../src/qi-journey/rules';
 import { qiExpectedMove } from '../src/qi-journey/tactics';
 import { qiReturnFeedback } from '../src/qi-journey/return-feedback';
 import { load, save } from '../src/save';
@@ -95,6 +95,13 @@ it.each([
     const saved = vi.mocked(save).mock.calls.at(-1)![0];
     expect(saved.qiJourney.duel).toBeNull();
     expect(saved.injury > state.injury).toBe(outcome === 'loss');
+    if (key === '0:1:site' && outcome === 'loss') {
+      const recovery = qiReturnFeedback(saved);
+      expect(recovery?.kind).toBe('loss');
+      expect(recovery?.guidance).toContain('从赤背岩獾打起');
+      expect(recovery?.speechTurns.join('')).toContain(`眼下伤势${saved.injury}`);
+      expect(recovery?.speechTurns.join('')).not.toContain('伤势没加重');
+    }
     expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe(enemy.name);
     const bait = fieldAction === '投药引蟒';
     if (bait) expect(host.querySelector('.valley-spring')?.getAttribute('data-lure')).toBe('cast');
@@ -112,6 +119,10 @@ it.each([
     else {
       expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe(arena);
       expect(host.querySelector('.battle-next')?.textContent).toBeTruthy();
+      if (key === '0:1:site') {
+        expect(host.querySelector('.battle-next')?.textContent).toContain('先静养疗伤');
+        expect(host.querySelector('.battle-next')?.textContent).toContain('从赤背岩獾打起');
+      }
       if (key === '1:1:sect') {
         expect(cue.mock.calls.map(([sound]) => sound).filter(sound => sound === 'victory')).toHaveLength(1);
         expect(host.querySelector('.battle-settlement h3')?.textContent).toContain('护送考校 · 已通过');
@@ -183,6 +194,23 @@ it('淬脉泉在出手前显示实际败退风险，主动撤回后可从谷口�
     expect(save).toHaveBeenCalledTimes(1);
     const reloaded = migrateSave(JSON.parse(JSON.stringify(saved)));
     expect(qiReturnFeedback(reloaded)?.guidance).toContain('从赤背岩獾打起');
+    const alternateReady = { ...reloaded, stones: 30, herbs: 0, mastery: 4, sense: 8, study: 2 };
+    expect(qiError(alternateReady, 'enter:sword')).toBe('');
+    expect(qiError(alternateReady, 'enter:array')).toBe('');
+    const alternateGuidance = qiReturnFeedback(alternateReady)?.guidance;
+    expect(alternateGuidance).toContain('若选「药理护身」需灵草 4');
+    expect(alternateGuidance).toContain('可用「剑意开路」或「识阵寻隙」');
+    expect(alternateGuidance).not.toContain('还差灵草');
+    const supplyReady = { ...reloaded, stones: 30, herbs: 4, mastery: 3, sense: 7 };
+    expect(qiReturnFeedback(supplyReady)?.guidance).toContain('到「洞府修行」采药');
+    expect(qiReturnFeedback(supplyReady)?.guidance).toContain('给逆流处的「草药护脉」另留 3 株灵草');
+    const readyToPass = { ...supplyReady, herbs: supplyReady.herbs + 3 };
+    expect(qiReturnFeedback(readyToPass)?.guidance).toContain('回到「药谷淬脉泉」选择入谷方式');
+    const shortOnStones = { ...readyToPass, stones: 0 };
+    expect(qiReturnFeedback(shortOnStones)?.guidance).toContain('到「洞府修行」劳作');
+    const injured = { ...readyToPass, injury: 3 };
+    expect(qiReturnFeedback(injured)?.guidance).toContain('到「洞府修行」养伤');
+    expect(qiReturnFeedback(injured)?.guidance).not.toContain('选择入谷方式');
     const retried = dispatch(reloaded, { type: 'qiJourney', action: `enter:${state.qiJourney.route!}`, id: 'retry-first-spring' });
     expect(retried.month).toBe(saved.month + 1);
     expect(retried.qiJourney.duel).toMatchObject({ turn: 0, enemy: duel.enemy });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { it, expect, afterEach } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
-import { dispatch, type Intent } from "../src/core";
+import { dispatch, migrateSave, type Intent } from "../src/core";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { estateRevisitCheckpoint } from "../tools/world-revisits-checkpoint";
@@ -79,6 +79,36 @@ it("在旅亭看见许芦后来的药签，先前未交接时不提前展示", a
   expect(document.querySelector(".inn-people-note")?.textContent).toContain("许芦");
   expect(document.querySelector(".inn-people-note")?.textContent).toContain("新药站");
   expect(document.querySelector(".inn-people-note")?.textContent).not.toContain("阙氏药庄送");
+  expect(emitted).toEqual([]);
+  expect(game.value).toEqual(before);
+});
+
+it("雪线亲自试过引绳后，旅亭的留话接着这份经历且保留证人隐私", async () => {
+  const traveler = journeyPlayer(estateRevisitCheckpoint());
+  traveler.act({ kind: 'travel', destination: 'snow' });
+  traveler.act({ kind: 'sideInvestigate', side: 'snow' });
+  traveler.fight('snow');
+  traveler.act({ kind: 'sideResolve', side: 'snow', outcome: 'protect' });
+  const beforeTrial = journeyPlayer(traveler.state);
+  beforeTrial.act({ kind: 'travel', destination: 'inn' });
+  traveler.act({ kind: 'revisit', side: 'snow' });
+  traveler.act({ kind: 'travel', destination: 'inn' });
+  const game = shallowRef(beforeTrial.state);
+  const emitted: Intent[] = [];
+  app = createApp({ render: () => h(FoundationPanel, {
+    game: game.value, mode: 'journey', busy: false,
+    onAct: (intent: Intent) => emitted.push(intent),
+  }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await click('檐下三岔路牌');
+  expect(document.querySelector('.inn-people-note')).toBeNull();
+  game.value = migrateSave(JSON.parse(JSON.stringify(traveler.state)));
+  await nextTick();
+  const before = structuredClone(game.value);
+  const note = document.querySelector('.inn-people-note')?.textContent;
+  expect(note).toContain('温蘅');
+  expect(note).toContain('备用引绳');
+  expect(note).toContain('留话只记绳位');
   expect(emitted).toEqual([]);
   expect(game.value).toEqual(before);
 });

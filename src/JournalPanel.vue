@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import type { State } from './core';
 import { growthGoals } from './growth';
 import { sisterNote } from './foundation-journey/narrative';
+import { foundationRevisitMemories } from './foundation-journey/side-closure';
 const props = defineProps<{ game: State; goal: string; busy?: boolean }>();
 const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc']; write: [text: string] }>();
 const recentCount = 3;
@@ -13,6 +14,7 @@ const older = computed(() => props.game.log.slice(recentCount, recentCount + old
 const remaining = computed(() => props.game.log.length - recentCount - olderCount.value);
 const goals = computed(() => growthGoals(props.game));
 const sister = computed(() => sisterNote(props.game));
+const revisitMemories = computed(() => foundationRevisitMemories(props.game));
 </script>
 <template>
   <section class="journal-panel" aria-label="行迹与见闻">
@@ -33,6 +35,13 @@ const sister = computed(() => sisterNote(props.game));
     </section>
     <div class="journal-actions"><button @click="emit('open','skills')">功法研修</button><button @click="emit('open','inventory')">装备与丹药</button></div>
     <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
+    <details v-if="revisitMemories.length" aria-label="旧地回应">
+      <summary>旧地回应 · {{ revisitMemories.length }} 则</summary>
+      <article v-for="entry in revisitMemories" :key="entry.side" class="journal-entry">
+        <strong>{{ entry.place }} · {{ entry.title }}</strong>
+        <p>{{ entry.speaker }}说：「{{ entry.speech }}」</p>
+      </article>
+    </details>
     <details><summary>成长进展 · {{ goals.length }} 项</summary><ul><li v-for="item in goals" :key="item">{{ item }}</li></ul></details>
     <details><summary>人物消息与旧约<template v-if="game.story.stage === 'waiting' && game.month < game.story.deadline"> · 第 {{ game.story.deadline }} 月回渡口赴约</template></summary>
       <p v-if="sister">{{ sister }}</p>

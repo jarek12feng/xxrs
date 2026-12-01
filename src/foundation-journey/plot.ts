@@ -4,7 +4,7 @@ import { grantTechnique } from "../techniques";
 import { maleMainline } from "./heroine";
 import type { State } from "../world";
 import { revisit, chapterEnding } from "./aftermath";
-import { destinations, sideChoices } from "./content";
+import { destinations, estateReliefHerbs, sideChoices, snowLanternTrainingCap } from "./content";
 import type { JourneyAction } from "./state";
 import { departureReceipt, reunionReceipt } from "./reunion";
 export function advancePlot(s: State, a: JourneyAction) {
@@ -108,15 +108,17 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.sides[a.side] = { step: 3, outcome: a.outcome };
       q.last = sideChoices[a.side][a.outcome]!.result;
       if (a.side === "estate") {
-        s.herbs += 6;
+        s.herbs += estateReliefHerbs;
         q.last +=
-          "灵草 6 已收入行囊。许芦抱着救急的药，与等在门外的同伴先行一步。";
+          `灵草 ${estateReliefHerbs} 已收入行囊。许芦抱着救急的药，与等在门外的同伴先行一步。`;
       }
       if (a.side === "snow") {
-        grantTechnique(s, "lantern");
-        s.growth.training.lantern = Math.min(2, s.growth.training.lantern + 1);
-        q.last +=
-          "你把雪中辨认阵痕的心得记入照夜篇。照夜篇已习得，研修提升一阶（上限通达）。";
+        const learned = grantTechnique(s, "lantern");
+        const canAdvance = s.growth.training.lantern < snowLanternTrainingCap;
+        s.growth.training.lantern = Math.min(snowLanternTrainingCap, s.growth.training.lantern + 1);
+        q.last += "你把雪中辨认阵痕的心得记入照夜篇。";
+        if (learned) q.last += "照夜篇已习得。";
+        q.last += canAdvance ? "研修提升一阶。" : "照夜篇已经通达。";
       }
       if (a.side === "inn") {
         const recovered = s.injury > 0;

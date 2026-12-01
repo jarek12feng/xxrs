@@ -33,7 +33,8 @@ import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
 import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
-import { qiSites, commissions, firstSpringWithdrawal, type QiAction } from "./content";
+import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
+import { qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import type { QiRoute } from "./state";
 export { freshQiJourney, validQiJourney, qiCap } from "./state";
 export type { QiJourney } from "./state";
@@ -128,15 +129,11 @@ function qiRequirementError(s: State, a: QiAction): string {
     if (s.qi < qiSites[q.gates]!.qi) return `需要修为 ${qiSites[q.gates]!.qi}`;
     if (q.gates === 1 && !hasFoundationRecipe(s))
       return s.story.choice === "missed" ? "旧约已过，可从洞府丹炉独自重返遗府取图" : "先赴青石遗府取得丹方与内府图";
-    if (s.injury >= 3) return "先养伤至 2 以下";
+    if (s.injury > qiEntryMaxInjury) return `先养伤至 ${qiEntryMaxInjury} 或更低`;
     if (!s.journey.main) return "先装配一门主修功法";
     if (s.stones < qiSites[q.gates]!.fee)
       return `行前补给需要灵石 ${qiSites[q.gates]!.fee}`;
-    if (r === "medicine" && s.herbs < 4) return "药理护身需要灵草 4";
-    if (r === "sword" && s.mastery < 4) return "剑意开路需要剑意 4";
-    if (r === "array" && (s.sense < 8 || s.study < 2))
-      return "识阵寻隙需要神识 8、心得 2";
-    return "";
+    return qiEntryRouteError(s, r);
   }
   if (["refine", "mentor", "artisan"].includes(a)) {
     if (!q.essence)
@@ -172,7 +169,7 @@ export function qiQuote(s: State, a: QiAction) {
   }
   if (a.startsWith("enter:")) {
     settlement.cost.stones = qiSites[s.qiJourney.gates]?.fee ?? 0;
-    if (a === "enter:medicine") settlement.cost.herbs = 4;
+    if (a === "enter:medicine") settlement.cost.herbs = qiEntryMedicineHerbs;
   }
   if (["refine", "mentor", "artisan"].includes(a)) {
     settlement.cost.stones = a === "refine" ? 24 : a === "mentor" ? 12 : 48;

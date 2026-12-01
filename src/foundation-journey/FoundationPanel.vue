@@ -12,7 +12,7 @@ import { monthlyWorkIncome } from "../preparation-rates";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
-import { innMedicineNote, innScene, innWaymarkX } from "./inn-scene";
+import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene";
 import { frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
@@ -189,7 +189,8 @@ const atNursery = computed(() => atEstate.value && active.value === "estate-chan
 const atInn = computed(() => props.mode === "journey" && q.value.location === "inn" && props.game.secretPact.site === "away" && !q.value.duel);
 const ferrySide = computed(() => atFerry.value && (active.value === "ferry-kin" || active.value === "ferry-records"));
 const innField = computed(() => innScene(props.game));
-const innNote = computed(() => innMedicineNote(props.game));
+const innNotes = computed(() => [innMedicineNote(props.game), innSnowNote(props.game)]
+  .filter(note => note !== undefined));
 const innPlace = ref<"gate" | "shelter">();
 const innAtGate = computed(() => atInn.value && (innPlace.value ? innPlace.value === "gate" : innField.value.image === "roadside-pavilion"));
 const innOverview = computed(() => {
@@ -820,7 +821,9 @@ function cultivationOutlookAct(intent: Intent) {
             </aside>
           </template>
           <template v-if="active === 'road'">
-            <p v-if="atInn && innNote" class="inn-people-note">{{ innNote }}</p>
+            <template v-if="atInn">
+              <p v-for="note in innNotes" :key="note" class="inn-people-note">{{ note }}</p>
+            </template>
             <InnRoadSigns v-if="atInn" :game="game" :busy="busy" @select="destination => act({ kind: 'travel', destination })" />
             <button :disabled="busy" @click="openTravel(q.location==='home'?'ferry':'home')">展开大地图 · 查看路程与御剑</button>
             <nav class="destination-list" aria-label="筑基行旅地点">

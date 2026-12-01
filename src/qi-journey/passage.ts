@@ -4,6 +4,7 @@ import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
 export const passageIds = ["herbs", "ward", "relic", "sense", "meridian", "force"] as const;
 export type Passage = (typeof passageIds)[number];
+export const passageHerbs = 3;
 export function passagePlan(s: State, action: Passage, maxVigor: number) {
   const medicine = quoteMedicineUse("ward", { scene: "between-battles", count: s.workshop.ward, month: s.month });
   const trained = !!s.journey.main && s.growth.training[s.journey.main] >= 1;
@@ -12,10 +13,10 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
       label: "草药护脉",
       recovery: 18,
       injury: 0,
-      herbs: 3,
+      herbs: passageHerbs,
       ward: 0,
-      cost: "灵草 3",
-      error: s.herbs < 3 ? "需要灵草 3；也可辨阵或强行通过" : "",
+      cost: `灵草 ${passageHerbs}`,
+      error: s.herbs < passageHerbs ? `需要灵草 ${passageHerbs}；也可辨阵或强行通过` : "",
     },
     ward: {
       label: "服护脉丹",

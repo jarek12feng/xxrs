@@ -1,6 +1,7 @@
 import type { State } from '../world';
 import type { Side } from './state';
 import { aftermathScene } from './aftermath';
+import { destinations } from './content';
 
 const endings = {
   estate: {
@@ -18,12 +19,28 @@ const endings = {
     roof: { title:'补好的歇脚檐', speaker:'亭中老人', scene:'漏雨处已补住，屋檐下添了干草垫，过路人把湿鞋放在火边。', before:'雨落不进来了。你瞧，已经有人来烤衣裳。空位还留着，坐下喝口热汤再走。', after:'他们把你说的浅滩记下了，还说下次带干柴来。你忙你的路，这里能遮一阵雨就好。' },
   },
 } as const;
+
+function sideEnding(s: State, side: Side) {
+  const progress = s.foundationJourney.sides[side];
+  if (progress.step !== 3) return;
+  const entries: Record<string, {title: string; speaker: string; scene: string; before: string; after: string}> = endings[side];
+  return entries[progress.outcome];
+}
+
+export function foundationRevisitMemories(s: State) {
+  const sides: Side[] = ['estate', 'snow', 'inn'];
+  return sides.flatMap(side => {
+    if (!s.foundationJourney.aftermath[side]) return [];
+    const entry = sideEnding(s, side);
+    return entry ? [{ side, place: destinations[side].name, title: entry.title, speaker: entry.speaker, speech: entry.after }] : [];
+  });
+}
+
 export function sideClosure(s: State) {
   const q=s.foundationJourney;
   if (q.duel || s.secretPact.site !== 'away' || !['estate','snow','inn'].includes(q.location)) return;
   const side=q.location as Side;
-  if(q.sides[side].step!==3)return;
-  const entry = (endings[side] as Record<string, {title:string;speaker:string;scene:string;before:string;after:string}>)[q.sides[side].outcome];
+  const entry = sideEnding(s, side);
   if(!entry)return;
   const done=q.aftermath[side];
   const outcome=q.sides[side].outcome;

@@ -5,7 +5,7 @@ import { cultivationProjection, formatLifeMonths, foundationCap, minorStageNames
 import { activityInterruption } from "../scene-activity";
 import { preferredTravelMode, travelLocation, travelQuote } from "../wayfaring/rules";
 import type { Intent, State } from "../world";
-import { battlePreparationMonths, challenges, destinations, victoryCultivation } from "./content";
+import { battlePreparationMonths, challenges, destinations, estateReliefHerbs, snowLanternTrainingCap, victoryCultivation } from "./content";
 import type { foundationMiddleRetreat } from "./middle-retreat";
 
 const props = defineProps<{
@@ -39,7 +39,11 @@ const outings = computed(() => {
       const timeToMiddle = afterWin === null ? null : elapsed + afterWin;
       const timeSaved = props.plan.monthsToTarget === null || timeToMiddle === null
         ? null : props.plan.monthsToTarget - timeToMiddle;
-      return { destination, trial, here, quote, stonesMissing, timeToMiddle, timeSaved };
+      const followup = destination === "estate"
+        ? `可帮许芦和阙明棠查清药圃的旧账，交接后可得灵草 ${estateReliefHerbs}。`
+        : `可随季衡和温蘅复查西门。${game.journey.known.includes("lantern") && game.growth.training.lantern >= snowLanternTrainingCap
+          ? "照夜篇已通达，仍可查证旧事。" : "作证后可习得或研修照夜篇。"}`;
+      return { destination, trial, here, quote, stonesMissing, timeToMiddle, timeSaved, followup };
     });
 });
 </script>
@@ -66,6 +70,7 @@ const outings = computed(() => {
       <div v-for="outing in outings" :key="outing.destination" class="middle-outing">
         <strong>{{ outing.trial.name }}</strong>
         <p>阵势相当于筑基{{ minorStageNames[outing.trial.stage] }}。交锋需灵石 {{ outing.trial.cost }}、{{ formatLifeMonths(battlePreparationMonths) }}；首胜得灵石 {{ outing.trial.prize }}。</p>
+        <p>{{ outing.followup }}</p>
         <p v-if="outing.stonesMissing">行囊还差灵石 {{ outing.stonesMissing }}。</p>
         <p v-else-if="game.injury > 2">先静养至伤势不超过 2 层，再入阵。</p>
         <p v-if="outing.timeToMiddle !== null">
