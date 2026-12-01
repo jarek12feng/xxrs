@@ -1,6 +1,6 @@
 import type { State } from "../world";
 import type { MessageDraft } from "../correspondence/sources";
-import { tideKnown, tideSchedule } from "./index";
+import { tideKnown, tideSchedule, tideSurveyMonths } from "./index";
 export const resultText = {
   none: "",
   careful: "你在浅廊采得灵草4，沿绳平安返渡。",
@@ -20,7 +20,7 @@ export function tideNoticeMessage(
     kind: "opportunity",
     sender: "古渡守潮人",
     title: "潮隙侧廊将露出石道",
-    body: `旧府侧廊本次在第${opens}月至第${closes}月前退潮。须先循航路回古渡，再备灵石6、灵草2的行装；往返需3至4月，务必留足退路。旧府法宝不再重现，可勘察潮纹、取少量材料。`,
+    body: `旧府侧廊第${opens}月露出石道，第${closes}月涨潮。先回古渡，备灵石6、灵草2。浅探往返${tideSurveyMonths.careful}个月，深探往返${tideSurveyMonths.deep}个月，均须在涨潮前返渡。`,
     destination: "world",
     reliability: "public",
     expires: closes,

@@ -1,6 +1,17 @@
 import type { Option, State as ChapterState } from "./chapter";
 type State = Omit<ChapterState, "version"> & { qiJourney?: { gates: number; cultivation?: { roots: number } } };
 
+export function foundationRetreatQuote(s: State) {
+  const months = 6;
+  return {
+    months,
+    stones: 8,
+    foundationGain: Math.min(6, 24 - s.foundation),
+    qiGain: Math.min(12, 360 - s.qi),
+    crossesAppointment: s.story.stage === "waiting" && s.month + months >= s.story.deadline,
+  };
+}
+
 // Progress is derived from durable chapter outcomes; no second quest ledger.
 export function hasFoundationRecipe(s: State) {
   return (

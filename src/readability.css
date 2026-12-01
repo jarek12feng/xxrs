@@ -1,5 +1,13 @@
 /* Readability pass: pair text with its surface, including disabled conditions.
    Keep selectors scoped: paper dialogs and dark scene panels coexist. */
+:root {
+  --scene-panel-text: 16px;
+  --scene-panel-detail: 14px;
+}
+:root.large-reading {
+  --scene-panel-text: 18px;
+  --scene-panel-detail: 16px;
+}
 .immersive-shell,
 .modal[data-panel] {
   --read-text: #f3ecda;

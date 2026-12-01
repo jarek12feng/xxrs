@@ -3,16 +3,40 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {createApp,h,nextTick,type App} from 'vue';
 import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
 import {qiReviewCheckpoint} from '../docs/feedback-qi-review-20261118/checkpoint';
-import {dispatch} from '../src/core';
+import {createGame,dispatch,type State} from '../src/core';
 let app:App;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.useRealTimers();});
+
+async function openHotspot(game: State, id: 'people' | 'supplies') {
+  vi.useFakeTimers();
+  app = createApp({ render: () => h(QiJourneyPanel, { game, busy: false }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  document.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(5000);
+  await nextTick();
+  const panel = document.querySelector('[aria-label="现场操作"]');
+  expect(panel).not.toBeNull();
+  return panel!;
+}
+
+it.each([
+  ['people', '向两位请教'],
+  ['supplies', '采购补给'],
+] as const)('炼气初期查看 %s 时，现场操作显示解锁条件', async (id, unlocks) => {
+  const panel = await openHotspot(createGame('山居客', 'wood', 42), id);
+  expect(panel.textContent).toContain('贯通小周天');
+  expect(panel.textContent).toContain('炼气中期');
+  expect(panel.textContent).toContain(unlocks);
+});
+
 it.each(['money','medicine'] as const)('交付蟒蜕%s后重载再访，现场对白直接回应所选报酬',async(reward)=>{
- vi.useFakeTimers();let s=qiReviewCheckpoint('scales');
+ let s=qiReviewCheckpoint('scales');
  s=dispatch(s,{type:'qiJourney',action:'person:scout',id:'scene-ui-meet'});
  s=dispatch(s,{type:'qiJourney',action:`reward:scales-${reward}`,id:'scene-ui-reward'});
  s=JSON.parse(JSON.stringify(s));
- app=createApp({render:()=>h(QiJourneyPanel,{game:s,busy:false})});app.mount(document.body.appendChild(document.createElement('div')));
- const hotspot=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('许照岚与裴铸'));expect(hotspot).toBeTruthy();hotspot!.click();await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();
+ const panel = await openHotspot(s, 'people');
+ expect(panel.textContent).toContain('认识许照岚');
  const speech=document.querySelector('[aria-label="人物对白"]');expect(speech).toBeTruthy();
  expect(speech?.textContent).toContain(reward==='money'?'二十四枚灵石已结清':'回春散和护身草都点清');
  expect(speech?.textContent).not.toContain('你这趟想往哪儿走');

@@ -129,54 +129,73 @@
 }
 
 @media (min-width: 1100px) {
-  .immersive-shell:is(.later-story:not(.scene-combat), .cultivation-exploring) .game-hud {
+  .immersive-shell .game-hud.has-docked-navigation {
     flex: 0 0 auto;
     height: auto;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 12px;
     padding: 6px 20px;
+    background: linear-gradient(#091b1cec, transparent);
   }
   .scene-navigation-dock {
-    flex: 1;
     min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content;
+    align-items: start;
     gap: 4px;
+    margin-block-start: 8px;
     padding: 3px 6px;
     background: var(--wood-surface) #10251ee8;
     border: 1px solid #ae9a6b88;
     border-radius: 6px;
   }
-  .game-hud:has(.scene-navigation-dock > nav) :is(.avatar-entry, .scene-navigation-dock) {
-    align-self: flex-end;
-  }
-  .game-hud:has(.scene-navigation-dock > nav) .avatar-entry {
+  .has-docked-navigation .avatar-entry {
     max-width: 32vw;
     padding: 6px 12px;
     gap: 8px;
   }
-  .game-hud:has(.scene-navigation-dock > nav) .avatar-detail-row {
+  .has-docked-navigation .avatar-seal { flex-shrink: 0; }
+  .has-docked-navigation .avatar-detail-row {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: 8px;
   }
-  .game-hud:has(.scene-navigation-dock > nav) .avatar-details small { margin-top: 0; }
-  :is(.later-story, .cultivation-exploring) .game-hud .scene-navigation-dock > nav {
-    display: contents;
-  }
-  .scene-navigation-dock .journey-navigation button { order: -1; }
-  .scene-navigation-dock > :is(.sound-toggle, .world-date, .location-entry, .system-entry) { order: 1; }
-  .game-hud .scene-navigation-dock :is(.sound-toggle, .location-entry button, .system-entry) {
+  .has-docked-navigation .avatar-details small { margin-top: 0; }
+  .scene-navigation-dock > .journey-navigation { display: contents; }
+  .scene-navigation-dock :is(.journey-navigation button, .sound-toggle, .world-date, .location-entry, .system-entry) { grid-row: 1; }
+  .scene-navigation-dock .journey-navigation button { grid-column: 1; }
+  .scene-navigation-dock .sound-toggle { grid-column: 2; }
+  .scene-navigation-dock .world-date { grid-column: 3; }
+  .scene-navigation-dock .location-entry { grid-column: 4; justify-self: start; min-width: 0; }
+  .scene-navigation-dock .system-entry { grid-column: 5; }
+  .game-hud .scene-navigation-dock :is(.journey-navigation button, .sound-toggle, .location-entry button, .system-entry) {
     padding: 5px 10px;
     white-space: nowrap;
   }
-  .scene-navigation-dock nav button { flex: none; padding: 5px 12px; }
+  .game-hud .scene-navigation-dock .location-entry button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .scene-navigation-dock .journey-navigation button:last-child { display: none; }
   .scene-navigation-dock .journey-navigation button.active {
     color: #0b1b15;
     background: #9c8450;
   }
+  .scene-chapter-dock { display: contents; }
+  .game-hud .scene-chapter-dock > .story-chapters {
+    grid-column: 1 / -1;
+    position: static;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    margin: 0;
+    padding: 2px;
+  }
+  .scene-chapter-dock .story-chapters > button { flex: none; white-space: nowrap; }
   .immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
     container-type: size;
     --story-field-min-height: max(430px, 100cqh);

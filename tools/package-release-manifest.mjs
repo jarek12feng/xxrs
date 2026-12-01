@@ -15,7 +15,7 @@ if (packaged.edition !== "demo" || packaged.id !== build.id || packaged.sourceSh
 const names = (await readdir("release"))
   .filter(
     (n) =>
-      n.startsWith(`ChangShengWeiYang-Demo-${build.version}-Windows-`) &&
+      n.startsWith(`QingXuanXingJi-Demo-${build.version}-Windows-`) &&
       /\.(exe|zip)$/.test(n),
   )
   .sort();
@@ -46,6 +46,6 @@ await writeFile(
 );
 await writeFile(
   "release/试玩说明.txt",
-  `长生未央 · 免费试玩 ${build.version}\n构建 ${build.id} · 存档 v${build.saveVersion}\n\n从听松入道，在炼气历练中获得筑基机缘。筑基后向季衡学御剑，并驾剑抵达一处目的地，即可完成试玩。试剑坡的练习飞行是远行之前的准备。\n安装 Setup.exe 或完整解压 Windows-x64.zip 后运行 cultivation-life.exe；不要单独复制 exe。\n无需 Node 或网页服务器，自动保存在当前用户的 AppData/Roaming/cultivation-life。\n标题页和系统菜单均可查看版本与构建编号。\n试玩结尾可导出存档。可在本体的「备份与迁移」导入，继续同一角色。升级前请先备份。\n这是未签名候选包，尚未完成真实 Windows 设备验收；遇系统拦截请记录提示，不要关闭安全防护。\n`,
+  `青玄行记 · 免费试玩 ${build.version}\n构建 ${build.id} · 存档 v${build.saveVersion}\n\n从听松入道，在炼气历练中获得筑基机缘。筑基后向季衡学御剑，并驾剑抵达一处目的地，即可完成试玩。试剑坡的练习飞行是远行之前的准备。\n安装 Setup.exe 或完整解压 Windows-x64.zip 后运行 cultivation-life.exe；不要单独复制 exe。\n无需 Node 或网页服务器，自动保存在当前用户的 AppData/Roaming/cultivation-life。\n标题页和系统菜单均可查看版本与构建编号。\n试玩结尾可导出存档。可在本体的「备份与迁移」导入，继续同一角色。升级前请先备份。\n这是未签名候选包，尚未完成真实 Windows 设备验收；遇系统拦截请记录提示，不要关闭安全防护。\n`,
 );
 console.log(JSON.stringify({ ...build, artifacts }, null, 2));

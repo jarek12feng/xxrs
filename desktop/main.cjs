@@ -15,7 +15,7 @@ const { mediaResponse } = require("./media.cjs");
 const { readWindowLayout, windowBounds, writeWindowLayout } = require("./window-layout.cjs");
 const gameURL = "xxrs://game/";
 
-app.setName("长生未央");
+app.setName("青玄行记");
 
 // Keep this identity and origin stable: IndexedDB belongs to this profile/origin.
 app.setPath("userData", path.join(app.getPath("appData"), "cultivation-life"));
@@ -68,7 +68,7 @@ else {
       : screen.getPrimaryDisplay();
     window = new BrowserWindow({
       ...windowBounds(startingDisplay.workArea, layout?.bounds),
-      title: "长生未央 · 试玩版",
+      title: "青玄行记 · 试玩版",
       backgroundColor: "#f4efe3",
       show: false,
       autoHideMenuBar: true,

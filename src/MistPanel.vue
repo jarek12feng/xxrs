@@ -7,6 +7,7 @@ import {sceneSpeakerArt} from './presentation/art';
 import {mistMarketFoot, mistSpeakerFoot} from "./scene2d/actor-anchors";
 import { senseLimit } from "./spirit";
 import MistLetter from "./scene2d/MistLetter.vue";
+import MistGateControls from "./scene2d/MistGateControls.vue";
 import MistTrace from "./scene2d/MistTrace.vue";
 import MistWorld from "./scene2d/MistWorld.vue";
 import ItemArt from "./presentation/ItemArt.vue";
@@ -20,7 +21,6 @@ import {
   mistPartner,
   mistQuote,
   mistGoal,
-  mistDetails,
   mistError,
   companion,
   actionError,
@@ -178,27 +178,7 @@ const choices = computed<Choice[]>(() => {
             },
           ];
     case "gate":
-      return [
-        {
-          action: "steady",
-          label: r.partner === "solo" ? "先把归绳系在阵外" : "先护住大家的归路",
-          hint: "补给灵石 6，把握 +10；失败安全撤回，无新增伤势",
-        },
-        {
-          action: "pursue",
-          label: r.partner === "solo" ? "沿绳留记，趁回声追信" : "约好信号，趁回声追信",
-          hint: "补给灵石 3；失败伤势 +1，但保留线索并带回情报",
-        },
-        ...(r.vow !== "none"
-          ? [
-              {
-                action: "challenge" as const,
-                label: `按约定入阵 · 把握 ${mistDetails(props.game).chance}%`,
-                hint: `本次灵石 −${mistDetails(props.game).cost}；不高于把握即成功，准备充分可达 100%`,
-              },
-            ]
-          : []),
-      ];
+      return [];
     case "archive":
       return [
         {
@@ -379,6 +359,12 @@ const hotspots = computed<SceneHotspot[]>(() => {
 });
 watch(() => m.value.stage, () => { active.value = ""; });
 const choiceGroup = (action: MistAction) => ["gate", "home", "shrine"].includes(action) ? "road" : action === "share" ? "person" : "object";
+const activeChoices = computed(() => choices.value.filter(({ action }) =>
+  choiceGroup(action) === active.value || (atTrace.value && active.value === "object" && ["gate", "home"].includes(action)),
+));
+const atGate = computed(() => active.value === "object" && m.value.stage === "gate");
+const showResponse = computed(() => !readingRecord.value && m.value.result && !examiningTrace.value &&
+  m.value.stage !== "letter" && (m.value.stage !== "camp" || active.value === "person" && m.value.partner !== "none"));
 function invoke(action: MistAction) {
   if(locked.value || mistError(props.game,action))return;
   const commit=()=>{if(!locked.value && !mistError(props.game,action))emit('act',{type:'mist',action});};
@@ -405,8 +391,13 @@ function invoke(action: MistAction) {
         <p>{{ familyTrailNote }}</p>
         <button :disabled="locked" @click="emit('familyTrail')">{{ game.journey.maps.sea === 3 ? '重读陆家的回话' : '循拓文查陆家旧信' }}<WoodenArrow /></button>
       </div>
-      <SceneResponse v-if="!readingRecord && m.result && !examiningTrace && m.stage !== 'letter' && (m.stage !== 'camp' || active === 'person' && m.partner !== 'none')" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
+      <SceneResponse v-if="showResponse && !atGate" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">
+      <MistGateControls v-if="atGate" :game="game" :locked="locked" @choose="invoke" />
+      <details v-if="atGate && showResponse">
+        <summary>刚才的经过</summary>
+        <SceneResponse :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
+      </details>
       <MistLetter v-if="m.stage === 'letter' && active === 'object'" />
       <button v-if="m.stage === 'letter' && active === 'person'" @click="selectHotspot('object')">借灯读信<WoodenArrow /></button>
       <MistTrace v-if="atTrace && active === 'object'" detail :mist="m" :garden="m.stage === 'garden'" />
@@ -503,42 +494,11 @@ function invoke(action: MistAction) {
           </button>
         </section>
       </div>
-      <section v-if="active === 'object' && m.stage === 'gate'" class="road-plan">
-        <h3>
-          {{
-            m.hazard === "echo"
-              ? "回声扰识 · 神识达到 8 更从容"
-              : "风脉断续 · 根基达到 12 更稳妥"
-          }}
-        </h3>
-        <p>
-          {{
-            m.vow === "none"
-              ? "先商量如何入阵"
-              : m.vow === "steady"
-                ? "当前约定：先护归路"
-                : "当前约定：趁回声追信"
-          }}
-          · 当前把握 <strong>{{ mistDetails(game).chance }}%</strong>
-        </p>
-        <details>
-          <summary>把握来自哪里 · 风险完全公开</summary>
-          <p v-for="term in mistDetails(game).terms" :key="term.name">
-            {{ term.name }}：{{ term.value >= 0 ? "+" : "" }}{{ term.value }}
-          </p>
-          <p>阵势自有定数，退出再入也不会另起一副。准备周全，把握可达 100%。</p>
-        </details>
-      </section>
-      <div class="adventure-actions">
+      <div v-if="activeChoices.length" class="adventure-actions">
         <button
-          v-for="c in choices.filter(c => choiceGroup(c.action) === active || (atTrace && active === 'object' && ['gate','home'].includes(c.action)))"
+          v-for="c in activeChoices"
           :key="c.action"
           :disabled="locked || !!mistError(game, c.action)"
-          :aria-pressed="
-            ['steady', 'pursue'].includes(c.action)
-              ? m.vow === c.action
-              : undefined
-          "
           @click="invoke(c.action)"
         >
           <span
@@ -618,9 +578,6 @@ function invoke(action: MistAction) {
           查看完整修行、师门与人物关系 <WoodenArrow /></button
         ><button @click="emit('road')">回看青嶂行路 · 坊市与云路 <WoodenArrow /></button>
       </div>
-      <p v-if="!examiningTrace && m.stage !== 'letter' && m.stage !== 'camp'" class="adventure-footnote">
-        在雾海中探查、入阵不耗年月；唯有修行会推着时光走，遇来信或赴约便会停下。所行之事自会记下。
-      </p>
     </section>
     </NarrativeStage>
   </section>

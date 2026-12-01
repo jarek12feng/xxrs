@@ -145,8 +145,9 @@ export const rewardArt: Readonly<Record<string, string>> = {
 };
 
 /** Flight sprites keep realm clothing and native right-facing orientation. */
-export function heroFlightAppearance(id: CharacterId) {
-  const kind = id === 'hero-male-nascent' ? 'nascent' : id === 'hero-male-golden' ? 'golden' : 'foundation';
+export function heroFlightAppearance(id: CharacterId, realm?: number) {
+  const kind = id === 'hero-male-nascent' || id === 'hero-female' && realm === 3 ? 'nascent'
+    : id === 'hero-male-golden' || id === 'hero-female' && realm === 2 ? 'golden' : 'foundation';
   const dedicated = ['hero-male', 'hero-male-golden', 'hero-male-nascent'].includes(id);
   return { kind, src: dedicated ? `/art/wayfaring/${kind}-flight.webp` : characterArt(id), dedicated,
     title: kind === 'nascent' ? '踏虚凌风' : kind === 'golden' ? '丹元凌空' : '御剑行旅',

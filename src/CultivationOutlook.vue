@@ -40,6 +40,7 @@ const continueAccumulating = ref(false);
 const stopForCommitments = ref(props.game.realm === 3);
 const preparationMonths = ref(3);
 const appointmentPlan = computed(() => commitmentRetreatLimit(props.game, preparationMonths.value));
+const plansForTide = computed(() => appointmentPlan.value.next?.commitment.window?.kind === "tide");
 const meeting = computed(() => meetingObjective(props.game));
 const objective = computed(() => foundationObjective(props.game));
 const target = computed(() => props.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
@@ -170,17 +171,18 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         <legend>本次会期安排</legend>
         <label><input v-model="stopForCommitments" type="checkbox" :disabled="busy" />为关注会期提前出关</label>
         <label v-if="stopForCommitments">整备余量
-          <select v-model.number="preparationMonths" :disabled="busy" aria-label="赴会整备余量">
+          <select v-model.number="preparationMonths" :disabled="busy" :aria-label="plansForTide ? '探潮整备余量' : '赴会整备余量'">
             <option :value="1">1 个月</option><option :value="3">3 个月</option><option :value="6">6 个月</option>
           </select>
         </label>
         <p v-if="stopForCommitments && appointmentPlan.warning" role="status">{{ appointmentPlan.warning }}</p>
         <p v-else-if="stopForCommitments && appointmentPlan.next">
           为{{ appointmentPlan.next.commitment.title }}最晚在第{{ appointmentPlan.next.month }}月出关，
-          留出至少{{ appointmentPlan.next.commitment.travelMonths }}月行程和{{ preparationMonths }}月整备。
+          留出{{ appointmentPlan.next.commitment.travelMonths }}月行程、{{ preparationMonths }}月整备<template v-if="appointmentPlan.next.commitment.window">和{{ appointmentPlan.next.commitment.window.months }}月{{ appointmentPlan.next.commitment.window.kind === "tide" ? "探查及返渡" : "交锋" }}</template>。
           目标、剧情或瓶颈可能使你更早出关。
         </p>
-        <small>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
+        <small v-if="plansForTide">仅安排本次闭关，返渡后请在古渡现场选择探查方式。</small>
+        <small v-else>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
       </fieldset>
       <p v-if="retreat.batchMonths > 0">
         预计闭关 {{ formatLifeMonths(retreat.batchMonths) }}，修为 +{{
@@ -214,7 +216,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         "
       >
         <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{ retreat.batchGain }}</template>
-        <template v-else>{{ stopForCommitments && appointmentPlan.count ? '先安排赴会或调整整备余量' : '当前无可安排的修行年月' }}</template>
+        <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
       </button>
       <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
         {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>

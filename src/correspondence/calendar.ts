@@ -5,10 +5,13 @@ import { settleWorldMonth, type WorldTransition } from "../world-evolution";
 import { auctionVenues } from "../auction/venues";
 import { venueAuction } from "../auction";
 import { companionMessage } from "./events";
+import { canReceiveTournamentNotice, tournamentNotice } from "./conclave";
 import { LETTER_LIMIT } from "./state";
 import type { MessageDraft } from "./sources";
 /** Propagation policy, deliberately separate from the world's occurrence calendar. */
 function report(before: State, event: WorldTransition): MessageDraft | null {
+  if (event.kind === "conclave")
+    return canReceiveTournamentNotice(before) ? tournamentNotice(event.event) : null;
   if (event.kind === "tide")
     return before.realm === 2 &&
       tideKnown(before) &&

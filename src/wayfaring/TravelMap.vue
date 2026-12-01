@@ -40,7 +40,7 @@ const selected = ref<TravelDestination>(
 const mode = ref<TravelMode>(
   preferredTravelMode(props.game),
 );
-const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm)).title);
+const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm), props.game.realm).title);
 const quote = computed(() =>
   travelQuote(props.game, selected.value, mode.value),
 );
@@ -69,7 +69,7 @@ const scenery = computed(() => {
   }
   return scene;
 });
-useMapWalkingAudio(() => arrived.value && scenery.value.mode === "walk" && !scenery.value.scenicWalk, () => scenery.value.terrain);
+useMapWalkingAudio(() => arrived.value && scenery.value.mode === "walk", () => scenery.value.terrain);
 const points = computed(() => shown.value.path.map((id) => sites[id]));
 const pathLabel = computed(() =>
   quote.value.path.map((id) => sites[id].name).join(" → "),
@@ -144,7 +144,7 @@ async function closeLesson() {
     aria-label="青玄内陆旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && (scenery.mode !== 'walk' || scenery.scenicWalk)" :game="game" :scenery="scenery" :start-progress="progress"
+    <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress"
       :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name"
       :first-sword-flight="departure?.firstFlight"
       :close-label="departure?.firstFlight ? '跳过演出 · 查看御剑结果' : undefined" @close="emit('close')">
@@ -181,6 +181,7 @@ async function closeLesson() {
           :points="points"
           :image="characterArt(heroArt(game.social.gender, game.realm))"
           :character="heroArt(game.social.gender, game.realm)"
+          :realm="game.realm"
           :walk-sheet="travelWalkSheet(game)"
           :mode="shown.mode === 'flight' ? 'flight' : 'walk'"
           :duration="travelPlaybackDuration(shown.distance, shown.mode, game.realm)"
@@ -194,12 +195,7 @@ async function closeLesson() {
           <h3>{{ sites[shown.from].name }} → {{ sites[shown.to].name }}</h3>
           <p v-if="playing" role="status">正从{{ sites[shown.from].name }}沿路前往{{ sites[shown.to].name }}。</p>
           <p v-else>{{ game.wayfaring.last }}</p>
-          <div class="travel-playback-actions">
-            <button v-if="playing" @click="pause">
-              {{ paused ? "继续演出" : "暂停演出" }}
-            </button>
-            <button @click="emit('close')">进入{{ sites[shown.to].name }}</button>
-          </div>
+          <p v-if="scenery.scenicWalk">{{ scenery.verse }}</p>
         </template>
         <template v-else>
           <p class="where">
@@ -235,11 +231,9 @@ async function closeLesson() {
           <small v-if="game.wayfaring.swordFlight === 'none'">御剑尚未习得，可回行前居研习；当前可沿陆路前往。</small>
           <h3>{{ sites[quote.from].name }} → {{ sites[selected].name }}</h3>
           <p v-if="quote.from === 'inn' && innRoad(selected)" class="inn-direction" aria-live="polite">{{ innRoad(selected)?.direction }}</p>
-          <details><summary>途经地点与行速</summary><p>{{ pathLabel }}</p><p>路程 {{ quote.distance }} 里 · 行速 {{ quote.speed }} 里／月</p></details>
-          <p>
-            本次{{ game.wayfaring.trip ? "剩余" : "耗时" }}
-            <strong>{{ formatLifeMonths(quote.remaining) }}</strong
-            ><br />预计抵达年龄
+          <details><summary>途经地点与行速</summary><p>{{ pathLabel }}</p><p>路程 {{ quote.distance }} 里 · 行速 {{ quote.speed }} 里／月</p><p>若有要事，会在途中停下。</p></details>
+          <p v-if="quote.remaining">
+            预计抵达年龄
             {{ formatLifeMonths(game.age + quote.remaining) }} · 余寿
             {{
               formatLifeMonths(
@@ -247,21 +241,9 @@ async function closeLesson() {
               )
             }}
           </p>
-          <p>沿途无需灵石或灵草。若有要事，会在途中停下。</p>
           <AuctionDestination :game="game" :place="selected" :months="arrived ? 0 : quote.error ? undefined : quote.remaining" />
           <p v-if="deadline" role="status">{{ deadline }}</p>
           <AuctionTiming v-if="!arrived" :game="game" :months="quote.remaining" />
-          <p v-if="quote.error">{{ quote.error }}</p>
-
-          <button
-            v-if="game.wayfaring.trip"
-            :disabled="busy || !!game.pending || game.status !== 'alive'"
-            @click="
-              emit('act', { type: 'wayfaring', action: { kind: 'cancel' } })
-            "
-          >
-            放弃此行 · 已用年月不退，不另扣撤回时间
-          </button>
           <div
             v-if="
               game.realm >= 1 && travelLocation(game) === 'home' && !game.wayfaring.trip && game.wayfaring.swordFlight === 'none'
@@ -275,18 +257,30 @@ async function closeLesson() {
               去行前居试剑坡 · 跟季衡学御剑
             </button><small v-if="studyError(game)">{{ studyError(game) }}</small>
           </div>
+          <details
+            v-else-if="game.realm >= 1 && travelLocation(game) === 'home' && !game.wayfaring.trip"
+            class="flight-study"
+          >
+            <summary>行前居 · 御剑札记</summary>
+            <p>{{ game.wayfaring.swordFlight === "practiced" ? "起落已稳，可选御剑试行。" : "御剑术已掌握。" }}</p>
+          </details>
           <p class="quiet">
             外海古渡在更远的海上，须先越过穿云壁，循航路前往。
           </p>
         </template>
       </aside>
     </div>
-    <footer>
+    <footer aria-label="行程操作">
       <div v-if="!arrived" class="travel-actions">
-        <span
-          >{{ sites[selected].name }} · {{ formatLifeMonths(quote.remaining)
-          }}<small v-if="quote.error"> · {{ quote.error }}</small></span
-        >
+        <div class="travel-quote-summary">
+          <strong>{{ sites[selected].name }} · {{ game.wayfaring.trip ? "剩余" : "耗时" }} {{ formatLifeMonths(quote.remaining) }}</strong>
+          <span>不耗灵石与灵草</span>
+          <p v-if="quote.error" role="status" class="travel-quote-error">{{ quote.error }}</p>
+        </div>
+        <button v-if="game.wayfaring.trip" :disabled="busy || !!game.pending || game.status !== 'alive'"
+          @click="emit('act', { type: 'wayfaring', action: { kind: 'cancel' } })">
+          放弃此行 · 已用年月不退，不另扣撤回时间
+        </button>
         <button
           class="depart"
           :disabled="busy || !!quote.error"
@@ -295,9 +289,10 @@ async function closeLesson() {
           {{ game.wayfaring.trip ? "继续剩余路程" : "动身前往" }}
         </button>
       </div>
-      <span class="key-hint"
-        >Tab 切换焦点 · Enter / 空格选定地点 · Esc 收起地图</span
-      >
+      <div v-else class="travel-playback-actions">
+        <button v-if="playing" @click="pause">{{ paused ? "继续演出" : "暂停演出" }}</button>
+        <button @click="emit('close')">进入{{ sites[shown.to].name }}</button>
+      </div>
     </footer>
     </template>
   </section>
@@ -354,6 +349,7 @@ async function closeLesson() {
   padding: 8px;
   background: #203d32;
   color: #f6e9c9;
+  font: inherit;
 }
 .travel-map button {
   background: #294d3d;
@@ -380,7 +376,7 @@ async function closeLesson() {
   margin-top: 18px;
 }
 .quiet {
-  font-size: 13px;
+  font-size: var(--scene-panel-detail, 14px);
   color: #bac5b5;
 }
 .travel-map button:focus-visible,
@@ -392,24 +388,20 @@ async function closeLesson() {
   width: auto;
   flex-shrink: 0;
   background: #4c6040;
-  font-size: 16px;
+  font-size: var(--scene-panel-text, 16px);
   font-weight: 700;
 }
 .travel-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
 }
-.key-hint {
-  font-size: 12px;
-}
 .travel-map footer {
-  padding: 0;
   border: 0;
   margin-top: 16px;
   color: #c2cdbb;
-  font-size: 13px;
 }
 .travel-map {
   min-width: 0;
@@ -433,7 +425,6 @@ async function closeLesson() {
   }
   .travel-map p {
     margin: 6px 0;
-    font-size: 14px;
   }
   .travel-map h3 {
     font-size: 16px;
@@ -450,7 +441,6 @@ async function closeLesson() {
     margin-top: 10px;
   }
   .travel-map footer {
-    padding: 0;
     border: 0;
     margin-top: 8px;
   }

@@ -12,6 +12,7 @@ import {
   relicJourneyError,
   foundationGoal,
   foundationPassages,
+  foundationRetreatQuote,
 } from "./foundation";
 export {
   hasFoundationRecipe,
@@ -533,7 +534,8 @@ export function preparationError(s: State, kind: "refine" | "retreat") {
   } else {
     if (s.story.stage === "unmet") return "先去渡口相识";
     if (s.foundation >= 24) return "根基已圆满";
-    if (s.stones < 8) return "需要灵石 8";
+    const { stones } = foundationRetreatQuote(s);
+    if (s.stones < stones) return `需要灵石 ${stones}`;
   }
   return "";
 }
@@ -783,14 +785,14 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
         hooks(s);
       }
     } else {
-      s.stones -= 8;
-      for (let i = 0; i < 6; i++) if (!month(s)) break;
+      const quote = foundationRetreatQuote(s);
+      s.stones -= quote.stones;
+      for (let i = 0; i < quote.months; i++) if (!month(s)) break;
       if (s.status === "alive") {
-        const previousFoundation = s.foundation, previousQi = s.qi;
-        s.foundation = Math.min(24, s.foundation + 6);
-        s.qi = Math.min(MAX_QI, s.qi + 12);
-        record(s, `闭关六个月：根基 +${s.foundation - previousFoundation}、修为 +${s.qi - previousQi}。世间约期仍在流逝。`);
-        if (s.story.stage === "waiting" && s.month >= s.story.deadline) missed(s);
+        s.foundation += quote.foundationGain;
+        s.qi += quote.qiGain;
+        record(s, `闭关六个月：根基 +${quote.foundationGain}、修为 +${quote.qiGain}。世间约期仍在流逝。`);
+        if (quote.crossesAppointment) missed(s);
         maybeFinish(s);
         hooks(s);
       }

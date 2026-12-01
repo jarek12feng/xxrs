@@ -69,7 +69,8 @@ import type { SoundCue } from "./sound-cues";
 import { foundationAudioScene, gameAudioScene } from "./audio-scene";
 import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
-import { breakthroughError } from "./foundation";
+import { breakthroughError, foundationRetreatQuote } from "./foundation";
+import { workshopQuote } from "./workshop/rules";
 import PreparationValues from "./PreparationValues.vue";
 import SealedEndingScene from "./nascent-journey/SealedEndingScene.vue";
 import LifeReview from "./LifeReview.vue";
@@ -190,7 +191,6 @@ import {
   aptitudes,
   activeEventId,
   companion,
-  refineCost,
   type Aptitude,
   createGame,
   dispatch,
@@ -654,13 +654,14 @@ const showFlightHandoff = computed(() => receiptExpanded.value && receipt.value?
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const navigationDock = ref<HTMLElement>();
+const chapterDock = ref<HTMLElement>();
 const desktopLayout = window.matchMedia?.("(min-width: 1100px)");
 const wideScene = ref(desktopLayout?.matches ?? false);
 function updateSceneWidth() { wideScene.value = desktopLayout?.matches ?? false; }
 const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.history && view.value === "story" &&
   (!!combatOwner(game.value) && combatOwner(game.value) !== 'arena' || storyBattleFinishing.value || localBattleHold.value || !!battleSettlement.value));
-const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history &&
-  (view.value === "cultivation" || (game.value.realm >= 1 && !sceneCombat.value)));
+const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history && !sceneCombat.value &&
+  (view.value === "cultivation" || game.value.realm >= 1 || hasCultivationKit(game.value)));
 const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
   activity = ref<Activity>("cultivate"),
@@ -740,7 +741,8 @@ const eventScene = computed(() =>
         : "/scenes/mist-path.jpg"
     : npc.value?.scene,
 );
-const costs = computed(() => (game.value ? refineCost(game.value) : null));
+const foundationPill = computed(() => game.value && workshopQuote(game.value, { product: "foundation", method: "craft" }));
+const foundationRetreat = computed(() => game.value && foundationRetreatQuote(game.value));
 const fileInput = ref<HTMLInputElement>();
 const currentEventSpeech = computed(() => game.value ? eventSpeech(game.value) : null);
 const soloRelic = computed(
@@ -751,6 +753,17 @@ const soloRelic = computed(
 const freshSeal = shallowRef<State | null>(null);
 const sealedEnding = computed(() => game.value?.status === "complete" && game.value.nascentJourney.ending.legacy.witnessed);
 const event = computed(() => (game.value ? eventView(game.value) : null));
+const eventChoices = computed(() => {
+  const options = event.value?.options ?? [];
+  if (game.value?.pending?.kind !== "crossing") return { options, exit: [] };
+  return {
+    options: options.filter(option => option.id !== "withdraw"),
+    exit: options.filter(option => option.id === "withdraw"),
+  };
+});
+function chooseEventOption(option: string) {
+  if (game.value) return act({ type: "choose", instanceId: activeEventId(game.value), option });
+}
 const systemOverlay = computed(() =>
   ["system", "saves", "settings", "backup", "help"].includes(
     dialog.value,
@@ -1083,11 +1096,7 @@ function runQueue() {
 }
 async function prepare(kind: "refine" | "retreat") {
   ui.running = false;
-  if (
-    kind === "retreat" &&
-    game.value?.story.stage === "waiting" &&
-    game.value.month + 6 >= 36
-  ) {
+  if (kind === "retreat" && foundationRetreat.value?.crossesAppointment) {
     dialog.value = "retreat";
     return;
   }
@@ -1106,7 +1115,7 @@ function download(value: unknown, suffix = "") {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = "长生未央" + suffix + ".json";
+  a.download = "青玄行记" + suffix + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1382,7 +1391,7 @@ onUnmounted(() => {
           :src="game.social.gender === 'female' ? '/art/title/yinzhaochuan.webp' : '/art/title/suwanning.webp'" alt="" />
       </div>
     </div>
-    <header class="game-hud">
+    <header class="game-hud" :class="{ 'has-docked-navigation': dockNavigation }">
       <button
         v-if="game && !titleScreen"
         class="avatar-entry"
@@ -1400,7 +1409,7 @@ onUnmounted(() => {
           ></span>
         </span>
       </button>
-      <span v-else class="brand">长生未央</span>
+      <span v-else class="brand">青玄行记</span>
       <div ref="navigationDock" v-show="dockNavigation" class="scene-navigation-dock"></div>
       <Teleport :to="navigationDock || 'body'" :disabled="!dockNavigation || !navigationDock">
       <button
@@ -1424,6 +1433,7 @@ onUnmounted(() => {
         ☰ 菜单
       </button>
       </Teleport>
+      <div ref="chapterDock" v-show="dockNavigation" class="scene-chapter-dock"></div>
       <input
         ref="fileInput"
         type="file"
@@ -1434,7 +1444,7 @@ onUnmounted(() => {
     </header>
     <main v-if="ready && titleScreen && !creating" class="title-screen">
       <p class="eyebrow">青玄界 · 听松山</p>
-      <h1>长生未央</h1>
+      <h1>青玄行记</h1>
       <p>{{ playableScope }}</p>
       <small>版本 {{ build.version }} · {{ build.id }}</small>
       <p>
@@ -1550,7 +1560,7 @@ onUnmounted(() => {
           </button>
         </nav>
         </Teleport>
-        <StoryScenes :navigation-dock="dockNavigation ? navigationDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        <StoryScenes :navigation-dock="dockNavigation ? chapterDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1700,7 +1710,7 @@ onUnmounted(() => {
                   }"
                 ></i>
               </div>
-              <p class="next-goal">{{ nextGoal(game) }}</p>
+              <p v-if="displayedPane !== 'prepare' || game.realm" class="next-goal">{{ nextGoal(game) }}</p>
               <button
                 v-if="game.realm === 1 && opening?.action === 'road'"
                 :disabled="ui.busy || receiptExpanded"
@@ -1708,15 +1718,7 @@ onUnmounted(() => {
               >
                 {{ opening.label }}
               </button>
-              <p v-if="game.realm === 0" class="fineprint">
-                {{
-                  game.qi < MAX_QI
-                    ? `还差 ${MAX_QI - game.qi} 修为可尝试筑基。`
-                    : "修为已满，可查看把握后决定是否突破。"
-                }}
-                须完成淬脉、凝元，备好筑基丹，固本至根基12并养好伤势；更深的根基与同道护法能提高把握。
-              </p>
-              <CultivationPanel :game="game" :busy="ui.busy" @act="act" />
+              <CultivationPanel v-if="displayedPane === 'practice'" :game="game" :busy="ui.busy" @act="act" />
                 <CultivationOutlook @standing="openPanel('sect')"
                 v-show="displayedPane === 'practice'"
                 v-if="activity === 'cultivate'"
@@ -1766,15 +1768,15 @@ onUnmounted(() => {
               </p>
               </details>
               <section v-if="game.realm === 0" v-show="displayedPane === 'prepare'" aria-label="突破与固本准备">
+              <p class="next-goal">{{ breakthroughError(game) || '筑基条件已齐，可查看把握。' }}</p>
               <div class="preparations">
                 <button
                   class="secondary"
-                  :disabled="ui.busy || !!preparationError(game, 'refine')"
+                  :disabled="ui.busy || !!foundationPill?.error"
                   @click="prepare('refine')"
                 >
                   炼筑基丹 · 六月温养后亲手掌火<small>{{
-                    preparationError(game, "refine") ||
-                    `灵草 −${costs?.herbs} / 灵石 −${costs?.stones} / 筑基丹 +1`
+                    foundationPill?.error || `玉髓芝 1 株、${foundationPill?.cost}`
                   }}</small></button
                 ><button
                   class="secondary"
@@ -1783,15 +1785,10 @@ onUnmounted(() => {
                 >
                   闭关固本 · 六月<small>{{
                     preparationError(game, "retreat") ||
-                    `灵石 −8 / 根基 +${Math.min(6, 24 - game.foundation)}${game.realm ? "" : " / 修为 +" + Math.min(30, 360 - game.qi)}`
+                    `灵石 −${foundationRetreat?.stones} / 根基 +${foundationRetreat?.foundationGain} / 修为 +${foundationRetreat?.qiGain}`
                   }}</small>
                 </button>
               </div>
-              <FoundationJourney
-                :game="game"
-                :busy="ui.busy || ui.running"
-                @command="foundationCommand"
-              />
               <button
                 class="break-button full"
                 :disabled="ui.busy || game.realm >= 1 || game.qi < MAX_QI"
@@ -1799,6 +1796,13 @@ onUnmounted(() => {
               >
                 叩问天关 · 尝试筑基 <WoodenArrow />
               </button>
+              <details>
+                <summary>查看青石遗府与取药</summary>
+                <FoundationJourney v-if="displayedPane === 'prepare'"
+                  in-cultivation-room :game="game" :busy="ui.busy || ui.running"
+                  @command="foundationCommand"
+                />
+              </details>
               </section>
               <section v-if="game.realm > 0" v-show="displayedPane === 'prepare'" aria-label="当前境界筹备">
                 <button :disabled="ui.busy" @click="openPanel('gear')">准备丹药与灵器</button>
@@ -2243,7 +2247,10 @@ onUnmounted(() => {
           :speaker="currentEventSpeech?.speaker"
           :speech-turns="currentEventSpeech?.lines"
         >
-          <EventChoices :options="event.options" :busy="ui.busy" @choose="act({ type: 'choose', instanceId: activeEventId(game), option: $event })" />
+          <template v-if="eventChoices.exit.length" #exit>
+            <EventChoices :options="eventChoices.exit" :busy="ui.busy" @choose="chooseEventOption" />
+          </template>
+          <EventChoices :options="eventChoices.options" :busy="ui.busy" @choose="chooseEventOption" />
         </EventScene></template
       >
       <template v-else-if="game?.status === 'legacy'"
@@ -2387,13 +2394,13 @@ onUnmounted(() => {
           </button>
         </section></template
       >
-      <template v-else-if="dialog === 'retreat'"
+      <template v-else-if="dialog === 'retreat' && game"
         ><h2 id="modal-title" tabindex="-1">这次闭关将错过约期</h2>
         <p class="event-body">
           闭关六个月无法中途出关。陆迟会独行，同行与护法机会将失去；之后仍可独自重返遗府取丹。确定仍要闭关吗？
         </p>
         <p class="event-body">
-          若想守约，先取消闭关，再用劳作或凝神推进到第三十六个月；寻常行事遇上赴约之期，自会停下。
+          若想守约，先取消闭关，再用劳作或凝神推进到第 {{ game.story.deadline }} 月。寻常行事遇上赴约之期，自会停下。
         </p>
         <button
           class="primary full"
@@ -2420,7 +2427,7 @@ onUnmounted(() => {
           {{
             game.story.stage === "unmet"
               ? "你们尚未相识。"
-              : "你们在渡口相识，定下第三十六个月之约。"
+              : `你们在渡口相识，约在第 ${game.story.deadline} 月会合。`
           }}
         </p>
         <p v-if="game.memories.confided">

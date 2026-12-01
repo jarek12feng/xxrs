@@ -159,3 +159,24 @@ it('点亮旧祠后可沿拓文续查家书，重读时按已有地图进度接�
   expect(openTrail).toHaveBeenCalledOnce();
   expect(act).not.toHaveBeenCalled();
 });
+
+it('雾海阵门把耗时写在入阵选项旁，同时保留灵石消耗和伤势风险', async () => {
+  const game = createGame('雾海阵门', 'wood', 42);
+  Object.assign(game.adventure.mist, { stage: 'gate', partner: 'solo', hazard: 'echo', vow: 'steady' });
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(MistPanel, { game, busy: false }) });
+  app.mount(host);
+  apps.push(app);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click();
+  await nextTick();
+  const inspector = host.querySelector('[aria-label="现场操作"]')!;
+  const challenge = [...inspector.querySelectorAll('button')].find(button => button.textContent?.includes('按约定入阵'));
+  const priority = inspector.querySelector('[aria-label="当前入阵方案"]');
+  expect(priority?.contains(challenge!)).toBe(true);
+  expect(priority?.textContent).toContain('失败不新增伤势');
+  expect(inspector.querySelector('.mist-gate-options')?.hasAttribute('open')).toBe(false);
+  expect(challenge?.textContent).toContain('灵石');
+  expect(challenge?.textContent).toContain('不耗月份');
+  expect(inspector.textContent).toContain('失败伤势 +1');
+  expect(inspector.querySelector('.adventure-footnote')).toBeNull();
+});

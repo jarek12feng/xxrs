@@ -137,6 +137,53 @@ it.each(["win", "loss"] as const)("keeps the last saved shrine rescue strike bef
   expect(save).toHaveBeenCalledTimes(1);
 });
 
+it("uses a compact opening panel for one action", async () => {
+  await mount(createGame("陆迟问路", "wood", 42));
+  document.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click();
+  await flush();
+  const panel = document.querySelector(".stage-interaction.has-target")!;
+  expect(panel.querySelectorAll(".object-actions button")).toHaveLength(1);
+  expect(panel.classList.contains("compact-target")).toBe(true);
+  expect(button("问起铃声")).toBeTruthy();
+});
+
+it("keeps the selected destination and its action next to the early world map", async () => {
+  let game = dispatch(home(), { id: "map-return", type: "adventure", action: "return" });
+  game = dispatch(game, { id: "map-book", type: "learning", choice: "blade", equip: true });
+  await mount(game);
+  button("地图").click();
+  await flush();
+  const layout = document.querySelector(".story-atlas-layout");
+  const map = document.querySelector(".world-atlas");
+  const selection = document.querySelector('[aria-label="主线地标详情"]');
+  expect(layout?.contains(map)).toBe(true);
+  expect(layout?.contains(selection)).toBe(true);
+  expect(selection?.querySelector("button")?.textContent).toContain("收起地图");
+  expect(map?.querySelector<HTMLDetailsElement>(".atlas-regions")?.open).toBe(false);
+});
+
+it("puts currently trainable manuals first and keeps unlearned manuals available on demand", async () => {
+  let game = dispatch(home(), { id: "skills-return", type: "adventure", action: "return" });
+  game = dispatch(game, { id: "skills-book", type: "learning", choice: "blade", equip: true });
+  game.journey.known.push("guard");
+  game.growth.training.blade = 1;
+  game.study = 2;
+  game.stones = 30;
+  game.herbs = 2;
+  await mount(game);
+  button("功法 K").click();
+  await flush();
+  const skills = document.querySelector('[aria-label="功法操作区"]')!;
+  expect(skills.querySelector(".technique-card")?.textContent).toContain("研修护身诀");
+  const unlearned = skills.querySelector<HTMLDetailsElement>(".unlearned-techniques")!;
+  expect(unlearned.open).toBe(false);
+  unlearned.open = true;
+  expect(unlearned.textContent).toContain("坊市求教");
+  expect(button("研修护身诀").disabled).toBe(false);
+  button("研修护身诀").click();
+  await flush();
+  expect(vi.mocked(save).mock.lastCall?.[0].growth.training.guard).toBe(1);
+});
 it("shows both irreversible consequences before committing, and waits for persistence before sound and response", async () => {
   let finish!: () => void;
   vi.mocked(save).mockImplementation(
@@ -146,6 +193,7 @@ it("shows both irreversible consequences before committing, and waits for persis
       }),
   );
   await mount(home());
+  expect(document.querySelector(".stage-interaction.has-target")?.classList.contains("compact-target")).toBe(false);
   expect(button("留下成株").textContent).toContain("山下伤者需等下一队送药");
   expect(button("带回成株").textContent).toContain("灵草 4");
   button("带回成株").click();
@@ -512,17 +560,16 @@ it("completes the companion field test through persisted UI commands and the act
   button("打开功法，装配护身诀").click();
   await flush();
   expect(document.querySelector('[data-panel="skills"]')).not.toBeNull();
-  const guard = [...document.querySelectorAll("article")].find(
-    (a) =>
-      a.querySelector("h3")?.textContent?.includes("护身诀") &&
-      a.querySelector("button"),
+  const guard = [...document.querySelectorAll(".technique-card")].find(card =>
+    card.querySelector("h3")?.textContent?.includes("护身诀"),
   );
-  const equip = [...(guard?.querySelectorAll("button") || [])].find((b) =>
-    b.textContent?.includes("装配"),
-  );
-  expect(equip).toBeDefined();
-  equip!.click();
-  await flush();
+  expect(guard).toBeDefined();
+  if (vi.mocked(save).mock.lastCall?.[0].journey.support === "guard") {
+    expect(guard?.textContent).toContain("装配中");
+  } else {
+    button("装配护身诀").click();
+    await flush();
+  }
   expect(vi.mocked(save).mock.calls.at(-1)![0].journey.support).toBe("guard");
   document
     .querySelector<HTMLButtonElement>('button[aria-label="关闭面板"]')!

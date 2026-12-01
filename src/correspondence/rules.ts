@@ -9,6 +9,8 @@ import {
   runGoldenStory,
 } from "../golden-story/rules";
 import { messageSources } from "./sources";
+import { tournamentLetterEdition, tournamentLetterStatus } from "./conclave";
+import { tideLetterEdition, tideLetterStatus } from "./tide";
 import { LETTER_LIMIT, type Letter } from "./state";
 import {
   personalQuote,
@@ -46,6 +48,10 @@ export function deliverMessages(s: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  const tournament = tournamentLetterEdition(s, l.id);
+  if (tournament) return tournamentLetterStatus(s, tournament);
+  const tide = tideLetterEdition(l.id);
+  if (tide) return tideLetterStatus(s, tide);
   if (l.id.startsWith("conclave:") && s.realm !== 2)
     return "此为金丹诸宗会旧信，当前境界不具备参赛资格";
   if(l.id.startsWith("friend:su:")) {

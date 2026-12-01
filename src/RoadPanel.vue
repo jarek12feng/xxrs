@@ -130,7 +130,6 @@ const showEpilogue = computed(
     road.value.stage === "lookout" &&
     !epilogueDismissed.value,
 );
-const readingSize = ref("standard");
 function keyboard(event: KeyboardEvent) {
   const target = event.target as HTMLElement;
   if (
@@ -327,6 +326,25 @@ const visibleChoices = computed(() =>
     return true;
   }),
 );
+const activeChoices = computed(() => visibleChoices.value
+  .filter(({ action }) => choiceGroup(action) === active.value || (active.value === "person" && action === "lookout"))
+  .map(choice => ({ ...choice, error: roadError(props.game, choice.action) })),
+);
+const homeDeparture = computed(() => road.value.stage === "home" && road.value.thanked && ["person", "objects"].includes(active.value));
+const showRoadControls = computed(() => {
+  if (props.game.expedition.duel || expeditionFinishing.value || expeditionSettlement.value) return true;
+  if (active.value === "person")
+    return activeChoices.value.length > 0 || homeDeparture.value || talkingAtPass.value || inPavilion.value;
+  return !!active.value && active.value !== "work" && !(active.value === "road" && showEpilogue.value);
+});
+const showRoadContext = computed(() =>
+  active.value !== "work" && road.value.stage !== "home" && !inPavilion.value &&
+  !talkingAtPass.value && !takingLeave.value && !inspectingMarketMap.value,
+);
+const marketConversation = computed(() => road.value.stage === "market" && active.value === "person");
+const showResources = computed(() => showRoadContext.value &&
+  (!marketConversation.value || (road.value.commission && !road.value.map)),
+);
 const person = computed(() =>
   road.value.stage === "beyond" ? { name: "青嶂", image: "/characters/qingzhang.jpg", line: pavilionRoad(road.value.solution).farewell } : echo.value
     ? { name: echo.value.name, image: echo.value.image, line: echo.value.quote }
@@ -380,16 +398,15 @@ const person = computed(() =>
     tabindex="0"
     class="adventure-panel road-panel world-story-panel"
     :data-weather="scene.mood"
-    :data-reading-size="readingSize"
     @keydown="keyboard"
     aria-label="走出听松山主线"
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
-      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' || (inPavilion && active) || inspectingMarketMap || takingLeave || (atPass && active) || (road.stage === 'home' && active) ? '' : waitingCart && road.obstacle !== 'none' ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work', 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="scene.body"
+      <NarrativeStage v-else :image="scene.image" :title="scene.name" :goal="active === 'work' || (inPavilion && active) || inspectingMarketMap || takingLeave || (atPass && active) || (road.stage === 'home' && active) ? '' : waitingCart && road.obstacle !== 'none' ? '回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。' : roadGoal(game)" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work', 'market-person': marketConversation, 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="scene.body"
         :stage-key="`road-${road.stage}`" :hotspots="expeditionFinishing || expeditionSettlement ? [] : hotspots" :active="active" :battle="!!game.expedition.duel || expeditionFinishing || !!expeditionSettlement"
         @select="selectObject" @close="active = ''; world?.cancel()">
       <template #world><RoadWorld v-show="!game.expedition.duel" ref="world" :game="game" @performed="active = ''" /></template>
-        <template v-if="active !== 'work' && road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !inspectingMarketMap" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
+        <template v-if="showResources" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
@@ -399,8 +416,8 @@ const person = computed(() =>
               :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>
           </template>
         </ShortLoopBoard>
-        <SceneResponse v-if="active !== 'work' && road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !inspectingMarketMap && road.result" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
-      <section v-if="expeditionFinishing || expeditionSettlement || (active !== 'work' && !(active === 'road' && showEpilogue))" class="scene-controls" aria-label="行路与准备操作区">
+        <SceneResponse v-if="showRoadContext && road.result && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+      <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
           v-if="
             (active === 'prepare' || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
@@ -428,19 +445,17 @@ const person = computed(() =>
         </template>
         <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && road.roll > road.chance" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
         <RoadHomeMap v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
-        <div class="adventure-actions">
-          <button v-if="road.stage === 'home' && road.thanked && ['person', 'objects'].includes(active)" :disabled="locked || !!roadError(game, 'market')" @click="invoke('market')">带上缺角航图，前往坊市<WoodenArrow /></button>
+        <div v-if="homeDeparture || activeChoices.length" class="adventure-actions">
+          <button v-if="homeDeparture" :disabled="locked || !!roadError(game, 'market')" @click="invoke('market')">带上缺角航图，前往坊市<WoodenArrow /></button>
           <button
-            v-for="choice in visibleChoices.filter(c => choiceGroup(c.action) === active || (active === 'person' && c.action === 'lookout'))"
+            v-for="choice in activeChoices"
             :key="choice.action"
-            :disabled="locked || !!roadError(game, choice.action)"
+            :disabled="locked || !!choice.error"
             @click="invoke(choice.action)"
           >
             <span
               >{{ choice.label
-              }}<small v-if="roadError(game, choice.action)">{{
-                roadError(game, choice.action)
-              }}</small></span
+              }}<small v-if="choice.error">{{ choice.error }}</small></span
             ><WoodenArrow />
           </button>
         </div>
@@ -515,7 +530,7 @@ const person = computed(() =>
           <p class="keyboard-hint">
             山风穿过草根、断崖与旧阵，三处各有不同的痕迹。
           </p>
-          <p>可以逐处察看。筑基后才可动手，归路建成后不能改选。</p>
+          <p>可以逐处察看。筑基后满足条件即可建成归路，建成后不能改选。</p>
           <article
             v-for="key in solutionKeys"
             :key="key"
@@ -525,8 +540,7 @@ const person = computed(() =>
             <h4>{{ passSolutions[key].name }}</h4>
             <p v-if="road.prepared === key">{{ passSolutions[key].consequence }}</p>
             <p v-if="road.prepared === key" class="fineprint">
-              {{ passSolutions[key].requirement }}均需筑基、伤势低于
-              3；不推进月份。
+              {{ passSolutions[key].requirement }}伤势须低于 3。实施不耗月份。
             </p>
             <button
               v-if="road.prepared !== key"
@@ -648,7 +662,7 @@ const person = computed(() =>
           <h3>
             {{
               road.stage === "market"
-                ? "坊市便民与委托准备"
+                ? "坊市补给与修行"
                 : "为眼前的山口安排修行"
             }}
           </h3>
@@ -798,23 +812,16 @@ const person = computed(() =>
             >
           </button>
         </section>
-        <div class="adventure-actions">
-          <button v-if="active === 'prepare' || active === 'road'" @click="road.surveyed ? emit('map') : emit('cultivate')">
+        <div v-if="active === 'prepare' || active === 'road'" class="adventure-actions">
+          <button @click="road.surveyed ? emit('map') : emit('cultivate')">
             {{
               road.surveyed
-                ? "展开山河见闻，寻访回春谷与雾海"
-                : "打开洞府修行"
+                ? "查看山河见闻"
+                : "回洞府修行"
             }}
             <WoodenArrow />
           </button>
         </div>
-        <p v-if="road.stage !== 'home' && !inPavilion && !talkingAtPass && !takingLeave && !(road.stage === 'market' && active === 'objects')" class="adventure-footnote">
-          交谈、调查和山口解法不计修行月份；修炼按实际月份推进，遇事暂停。
-          <span v-if="road.stage === 'pass' && !road.passed"
-            >三种解法满足条件后必定成功，实施后不能改选；也可沿旧路按把握过关。</span
-          >
-          <span v-if="road.passed">青嶂关已通，可免费往返。</span>
-        </p>
       </section>
       </NarrativeStage>
   </section>
@@ -824,46 +831,12 @@ const person = computed(() =>
 .field-traveler { position: absolute; left: 34%; bottom: 10%; width: 190px; height: 250px; filter: drop-shadow(0 10px 8px #0009); }
 .road-person img { float: left; width: 90px; height: 110px; object-fit: cover; margin: 0 14px 8px 0; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
-.road-panel {
-  padding: 0; max-width: none; border: 0; background: transparent;
-  --road-reading: 16px;
-}
-.road-panel[data-reading-size="large"] {
-  --road-reading: 18px;
-}
-.road-panel[data-reading-size="largest"] {
-  --road-reading: 20px;
-}
-.road-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  background: #ebe5d6;
-  border-radius: 10px 10px 0 0;
-}
-.road-toolbar label {
-  display: flex;
-  align-items: center;
+.road-panel { padding: 0; max-width: none; border: 0; background: transparent; }
+.road-panel .scene-controls .adventure-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-}
-.road-toolbar select {
-  padding: 6px 10px;
-  color: inherit;
-  background: #faf7ef;
-  border: 1px solid #a9b5a2;
-  border-radius: 6px;
-}
-.road-panel :deep(.scene-prose),
-.road-panel :deep(.scene-speaker p),
-.road-panel :deep(.scene-response p),
-.scene-controls p,
-.scene-controls button,
-.scene-controls button small,
-.scene-controls .fineprint {
-  font-size: var(--road-reading);
-  line-height: 1.8;
+  padding: 0;
 }
 .pass-solutions > .road-plan {
   margin: 0;
@@ -874,9 +847,6 @@ const person = computed(() =>
 @media (max-width: 600px) {
   .keyboard-hint {
     display: none;
-  }
-  .road-toolbar {
-    padding: 10px 12px;
   }
 }
 
@@ -907,6 +877,7 @@ const person = computed(() =>
 <style scoped>
 @media (min-width: 901px) {
   .market-work :deep(.narrative-inspector) { width: clamp(360px, 32vw, 490px); }
+  .market-person :deep(.narrative-inspector.conversation-actions) { width: min(540px, 46%); }
 }
 </style>
 

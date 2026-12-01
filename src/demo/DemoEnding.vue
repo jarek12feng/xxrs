@@ -15,7 +15,7 @@ const backdrop = computed(() => (travelSceneryPlaces.inland[place.value] ?? trav
   <div class="demo-ending" role="dialog" aria-modal="true" aria-labelledby="demo-ending-title">
     <img :src="backdrop" alt="" />
     <section>
-      <p class="demo-place">{{ outcome === "arrived" ? sites[place].name : "长生未央" }}</p>
+      <p class="demo-place">{{ outcome === "arrived" ? sites[place].name : "青玄行记" }}</p>
       <h2 id="demo-ending-title" tabindex="-1">{{ outcome === "arrived" ? "御剑归鞘，仙途方启" : "此存档已走过试玩范围" }}</h2>
       <template v-if="outcome === 'arrived'">
         <p>你已筑基，并亲自驾剑走完第一程。山风还在袖间，下一段路已在脚下。</p>

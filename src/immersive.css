@@ -990,7 +990,7 @@
 .scene-first .journey { height:100%; margin:0; padding:0; max-width:none; }
 .scene-first .journey>nav,.scene-first .quest-tracker { display:none; }
 .scene-first .quick-dock { z-index:6; background:#0c2422c9; backdrop-filter:blur(12px); }
-.scene-first .avatar-entry .cultivation-status,.scene-first .avatar-entry .life-remaining { display:none; }
+.scene-first .game-hud:not(.has-docked-navigation) .avatar-entry :is(.cultivation-status,.life-remaining) { display:none; }
 @media(max-width:600px) {
  .scene-first .game-hud { padding:8px 12px; }
  .scene-first .game-hud .avatar-entry { max-width:155px; }
@@ -1091,9 +1091,10 @@
 .cultivation-panel-heading { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .cultivation-panel-heading h3 { margin:0; font-size:18px; }
 .cultivation-exploring .cultivation-panel .progress-label h2 { font-size:16px; }
-.cultivation-exploring .cultivation-panel .next-goal { padding:8px 10px; font-size:13px; }
+.cultivation-exploring .cultivation-panel .next-goal { padding:8px 10px; font-size:var(--scene-panel-detail); }
 .cultivation-exploring .cultivation-panel .activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.cultivation-exploring .cultivation-panel .activity-grid button { padding:10px; }
+.cultivation-exploring .cultivation-panel .activity-grid button { padding:10px; font-size:var(--scene-panel-text); }
+.cultivation-exploring .cultivation-panel .activity-grid small { font-size:var(--scene-panel-detail); }
 .cultivation-panel-body {
   min-height: 0;
   flex: 1;
@@ -1115,7 +1116,7 @@
   border-top: 1px solid #c3a36f66;
   margin-top: 10px;
   padding-top: 8px;
-  font-size: 12px;
+  font-size: var(--scene-panel-detail);
 }
 .cultivation-panel-footer .cultivation-actions {
   display: grid;
@@ -1128,7 +1129,7 @@
 }
 .cultivation-exploring .cultivation-panel .facility-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .cultivation-exploring .cultivation-panel .foundation-journey { padding:10px; }
-.cultivation-exploring .cultivation-panel .fineprint { font-size:12px; }
+.cultivation-exploring .cultivation-panel .fineprint { font-size:var(--scene-panel-detail); }
 .cultivation-exploring .cultivation-panel .monthly-practice { padding:8px 0; }
 .cultivation-exploring .cultivation-panel .monthly-practice summary { cursor:pointer; }
 .cultivation-exploring .cultivation-pause { position:absolute; top:102px; left:45%; z-index:8; padding:10px 18px; background:#694c29; color:#fff0cb; border:1px solid #e5c07d; }

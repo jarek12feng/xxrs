@@ -70,6 +70,9 @@ function toggleProse() {
       <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
     </DialoguePanel>
     <div :key="revision" class="event-dialogue" :class="{ 'prose-folded': spoken.length && !expanded }">
+      <div v-if="$slots.exit" class="event-exit">
+        <slot name="exit" />
+      </div>
       <div class="event-voice">
         <div class="event-speaker">
           <span>眼前所见</span>
@@ -154,6 +157,16 @@ function toggleProse() {
   overflow: hidden;
   animation: dialogue-arrive 180ms ease-out;
 }
+.event-dialogue:has(> .event-exit) {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 14px;
+}
+.event-exit {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
 .event-voice {
   display: flex;
   gap: 20px;
@@ -226,7 +239,7 @@ function toggleProse() {
   border-left: 1px solid #bba06b44;
   padding-left: 24px;
 }
-.event-options :deep(.choice) {
+:is(.event-options, .event-exit) :deep(.choice) {
   flex: none;
   display: flex;
   align-items: flex-start;
@@ -241,16 +254,19 @@ function toggleProse() {
   color: #f5ead4;
   cursor: pointer;
 }
-.event-options :deep(.choice:hover:not(:disabled)) {
+.event-exit :deep(.choice) {
+  max-width: 100%;
+}
+:is(.event-options, .event-exit) :deep(.choice:hover:not(:disabled)) {
   background: #365d49;
   border-color: #e0c48c;
 }
-.event-options :deep(.choice:disabled) {
+:is(.event-options, .event-exit) :deep(.choice:disabled) {
   opacity: 1;
   color: #c4cbbb;
   cursor: not-allowed;
 }
-.event-options :deep(.choice small) {
+:is(.event-options, .event-exit) :deep(.choice small) {
   color: #e0d5bd;
   font-size: 13px;
   line-height: 1.6;
@@ -259,7 +275,7 @@ function toggleProse() {
 }
 .event-read:focus-visible,
 .event-prose:focus-visible,
-.event-options :deep(.choice:focus-visible) {
+:is(.event-options, .event-exit) :deep(.choice:focus-visible) {
   outline: 2px solid #f3d494;
   outline-offset: -2px;
 }
@@ -286,6 +302,9 @@ function toggleProse() {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     gap: 14px;
+  }
+  .event-dialogue:has(> .event-exit) {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
   }
   .event-speaker {
     flex-basis: 64px;

@@ -19,6 +19,14 @@ export function commitmentTiming(s: State, c: Commitment): string {
   if (c.deadline === null) return '无硬性截止，可按自己的安排前往。';
   const remaining = c.deadline - s.month;
   if (remaining <= 0) return '本届入场已截止，旧信仍可回看。';
+  if (c.window && c.travelMonths !== null) {
+    const lastDeparture = c.deadline - c.travelMonths - 1;
+    const tide = c.window.kind === 'tide';
+    const activity = tide ? `涨潮前须留${c.window.months}个月探查和返渡。` : `散会前须留${c.window.months}个月交锋。`;
+    if (lastDeparture < s.month) return tide ? '按当前航程已赶不上涨潮前返渡，可候下次。' : `按当前航程已赶不上本届报名，可候下届。${activity}`;
+    const action = c.travelMonths ? '启程' : tide ? '从古渡动身' : '报名';
+    return `最迟第${lastDeparture}月${action}，另留整备余量。${activity}`;
+  }
   if (c.travelMonths === null) return `距截止还有${remaining}月；完整路程待核对，暂不能保证赶得上。`;
   const spare = remaining - c.travelMonths;
   if (spare <= 0) return `尚需至少${c.travelMonths}月行程，当前已赶不上本届入场，可候下届。`;
