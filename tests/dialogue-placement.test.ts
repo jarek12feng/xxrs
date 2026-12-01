@@ -85,7 +85,8 @@ it('measures the rendered action panel before placing the quote', async () => {
 
 it('places the scene mark on its authored point and hangs the caption below', async () => {
  const host=document.createElement('div');
- const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'现场',stageKey:'marks',hotspots:[{id:'herbs',label:'祠边药圃',x:77,y:66}]})});
+ const selected: string[] = [];
+ const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'现场',stageKey:'marks',hotspots:[{id:'herbs',label:'祠边药圃',x:77,y:66}],onSelect:id=>selected.push(id)})});
  app.mount(host); await nextTick();
  try {
   const button=host.querySelector<HTMLElement>('[data-hotspot="herbs"]')!;
@@ -94,6 +95,9 @@ it('places the scene mark on its authored point and hangs the caption below', as
   expect(button.querySelector('.hotspot-mark')).not.toBeNull();
   expect(button.querySelector('.hotspot-label')?.textContent).toBe('祠边药圃');
   expect(button.textContent?.trim()).toBe('祠边药圃');
+  expect(host.querySelector('.narrative-hint')).toBeNull();
+  button.click();
+  expect(selected).toEqual(['herbs']);
  } finally {app.unmount();host.remove();}
 });
 

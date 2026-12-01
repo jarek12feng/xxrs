@@ -6,6 +6,8 @@ defineProps<{ game: State | null }>();
 </script>
 <template>
   <p>{{ playableScope }}此篇写罢，角色仍随你行事：可回访旧地、补完未竟之事，也可在试剑榜上再会群雄。</p>
+  <h3>场景操作</h3>
+  <p>点击人物、器物或道路的标记查看。也可按 Tab 切换焦点，再按 Enter 打开。</p>
   <h3>如何突破筑基</h3>
   <p>
     炼气修为达到

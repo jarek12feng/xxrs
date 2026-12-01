@@ -183,7 +183,7 @@
   .large-reading .immersive-shell :is(
     .stage-interaction.has-target, .narrative-inspector.conversation-actions
   ) button {
-    font-size: 16px;
+    font-size: var(--scene-panel-text, 18px);
     line-height: 1.45;
     white-space: normal;
   }

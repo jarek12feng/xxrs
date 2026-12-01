@@ -62,12 +62,20 @@ it("the compact landmark list selects the same place without travel or save muta
   expect(game).toEqual(before);
 });
 
-it("reveals current-world geography without pretending distant lands are open or discovering another world", () => {
+it("opens the current-world geography reference without revealing unknown regions or changing travel", async () => {
   const game = createGame("初入山", "wood", 42);
   const before = structuredClone(game);
   const select = mount(game);
-  expect(document.querySelector("h3")?.textContent).toBe("青玄界 · 本界全图");
-  const catalogue = document.querySelector(".atlas-regions")!;
+  const atlas = document.querySelector('[aria-label="青玄界本界地图"]')!;
+  expect(atlas.querySelector("h3")?.textContent).toBe("青玄界 · 本界全图");
+  const catalogue = atlas.querySelector<HTMLDetailsElement>(".atlas-regions")!;
+  expect(catalogue.open).toBe(false);
+  const summary = catalogue.querySelector("summary")!;
+  expect(summary.textContent).toBe("查看本界地域");
+  summary.click();
+  await nextTick();
+  expect(catalogue.open).toBe(true);
+  expect(catalogue.textContent).toContain("距离与时日以行程为准");
   expect(catalogue.textContent).toContain("听松山及山下药路");
   expect(catalogue.textContent).not.toContain("青嶂关与云栈");
   expect(catalogue.textContent).not.toContain("雾岭与雾海");
@@ -76,9 +84,6 @@ it("reveals current-world geography without pretending distant lands are open or
   expect(catalogue.textContent).not.toContain("筑基内陆六地");
   expect(catalogue.textContent).not.toContain("穿云壁与外海");
   expect(catalogue.textContent).not.toContain("随金丹行旅展开");
-  expect(document.querySelector(".atlas-boundary")?.textContent).toContain(
-    "发现新的界域",
-  );
   expect(select).not.toHaveBeenCalled();
   expect(game).toEqual(before);
 });

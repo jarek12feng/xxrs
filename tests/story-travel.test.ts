@@ -29,6 +29,7 @@ it("sea and conclave map quotes use the actual domain costs and hide unrevealed 
     intent = { type: "outerSea" as const, action: { kind: "sail" as const } };
   const p = storyRoute(sea, intent)!;
   expect(p).toMatchObject(seaQuote(sea, intent.action));
+  expect(p.mode).toBe("sail");
   expect(p.distance).toBe(54000);
   expect(p.sites.some((s) => s.id === "court")).toBe(false);
   const meeting = conclaveCheckpoint(),
@@ -42,6 +43,21 @@ it("sea and conclave map quotes use the actual domain costs and hide unrevealed 
       action: { kind: "training", style: "ward" },
     }),
   ).toBeNull();
+});
+it("plays both directions of the exposed reef road as walking travel", () => {
+  let s = outerSeaCheckpoint();
+  Object.assign(s.outerSea, { location: "ferry", met: true, pact: "share", prepared: true });
+  for (const [kind, from, to, months] of [
+    ["enter", "ferry", "ruins", 2],
+    ["return", "ruins", "ferry", 1],
+  ] as const) {
+    const intent = { type: "outerSea" as const, action: { kind } };
+    expect(storyRoute(s, intent)).toMatchObject({ mode: "walk", path: [from, to], months, error: "" });
+    const next = dispatch(s, { ...intent, id: `reef-road-${kind}` });
+    expect(next.outerSea.location).toBe(to);
+    expect(next.month - s.month).toBe(months);
+    s = next;
+  }
 });
 it("arrival feet reflect the safe destination entrance without changing rule coordinates", () => {
   expect(foundationArrivalPoint("ferry", "home")).toEqual({ x: 82, y: 88 });

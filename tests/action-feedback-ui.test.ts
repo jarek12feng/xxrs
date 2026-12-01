@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { load, save } from "../src/save";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
+import { formatLifeMonths } from "../src/progression";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 let app: VueApp;
 const text = () => document.body.textContent || "";
@@ -338,7 +339,8 @@ it("ordinary scene results stay readable beyond the toast timeout", async () => 
 it("cancels an appointment-crossing retreat without advancing time and explains the safe alternative", async () => {
   let s = state();
   let id = 0;
-  while (s.month < 30) {
+  const startingMonth = s.story.deadline - 6;
+  while (s.month < startingMonth) {
     s = dispatch(
       s,
       s.pending
@@ -351,7 +353,7 @@ it("cancels an appointment-crossing retreat without advancing time and explains 
         : {
             type: "advance",
             activity: "work",
-            months: Math.min(12, 30 - s.month),
+            months: Math.min(12, startingMonth - s.month),
             id: `retreat-help-${id++}`,
           },
     );
@@ -365,7 +367,7 @@ it("cancels an appointment-crossing retreat without advancing time and explains 
   await click("暂不闭关 · 保留约定");
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(save).not.toHaveBeenCalled();
-  expect(text()).toContain("修行 2 年 6 月");
+  expect(text()).toContain(`修行 ${formatLifeMonths(startingMonth)}`);
 });
 it("opens character and inventory overlays without advancing the world", async () => {
   await mount();

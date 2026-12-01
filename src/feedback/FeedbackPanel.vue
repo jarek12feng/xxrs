@@ -26,7 +26,7 @@ function download() {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = `长生未央反馈-${build.id}.txt`;
+  a.download = `青玄行记反馈-${build.id}.txt`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   note.value = "已生成包含填写内容的本机反馈文件，请检查后自行发送给开发者。";

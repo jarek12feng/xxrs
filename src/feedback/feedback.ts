@@ -12,7 +12,7 @@ export function feedbackSummary(
   },
 ) {
   return [
-    "长生未央 · 试玩反馈",
+    "青玄行记 · 试玩反馈",
     `版本：${build.version} / ${build.id}`,
     `运行方式：${runtime}`,
     playableScope,

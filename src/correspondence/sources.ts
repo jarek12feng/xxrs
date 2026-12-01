@@ -1,7 +1,9 @@
 import { halfGateLetters } from "../nascent-journey/field-letters";
+import { conclaveCalendar } from "../conclave/calendar";
 import { tideMessages } from "../tide-survey/messages";
 import { companionMessage, worldEventMessages } from "./events";
 import { personalReplies } from "./personal";
+import { canReceiveTournamentNotice, tournamentNotice } from "./conclave";
 import { reunionAvailable, reunionFollowup } from "../golden-reunion";
 import type { State } from "../world";
 import {
@@ -164,6 +166,10 @@ export function messageSources(s: State): MessageDraft[] {
         "五十年之约已至，道友的会谷来信留在古渡。你可安排赴会，也可先完成手边的修行。",
         "story",
       );
+  }
+  if (canReceiveTournamentNotice(s)) {
+    const event = conclaveCalendar(s).upcoming;
+    if (event && s.month >= event.announceAt && s.month < event.registerBefore) out.push(tournamentNotice(event));
   }
   const t = s.sectContest;
   if (t.stage !== "unheard")

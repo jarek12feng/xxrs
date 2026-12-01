@@ -2,6 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import {createApp,h,nextTick,shallowRef} from 'vue';
 import {afterEach,expect,it,vi} from 'vitest';
+import { dispatch } from '../src/core';
 
 import RoadPanel from '../src/RoadPanel.vue';
 import RoadWorld from '../src/scene2d/RoadWorld.vue';
@@ -58,4 +59,39 @@ it('无适用步态直接可操作；Escape与后台取消走近，不补发到�
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
  host.querySelector<HTMLButtonElement>('[data-hotspot=objects]')!.click();await flush();vi.spyOn(document,'hidden','get').mockReturnValue(true);document.dispatchEvent(new Event('visibilitychange'));await flush();
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
+});
+
+it('回坊市看望郁青时只呈现当前回音，未完的伤药委托仍显示资源和办理入口', async () => {
+  const { game, host, act } = harness();
+  const returnState = structuredClone(game.value);
+  Object.assign(returnState.adventure.road, { stage: 'pass', met: true, commission: true, ally: true });
+  game.value = dispatch(returnState, { type: 'road', action: 'market', id: 'visit-market-again' });
+  await flush();
+  const visit = async () => {
+    host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();
+    await flush();
+    return host.querySelector<HTMLElement>('[aria-label="现场操作"]')!;
+  };
+  const inspector = await visit();
+  expect(inspector.textContent).toContain('郁青替你留着茶');
+  expect(inspector.querySelector('.scene-controls')).toBeNull();
+  expect(inspector.querySelector('.inspector-status')).toBeNull();
+  expect(act).not.toHaveBeenCalled();
+
+  host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+  await flush();
+  host.querySelector<HTMLButtonElement>('[data-hotspot=prepare]')!.click();
+  await flush();
+  const preparations = host.querySelector('[aria-label="现场操作"]')!;
+  expect(preparations.textContent).toContain('购灵草');
+  expect(preparations.textContent).not.toContain('郁青替你留着茶');
+
+  const pending = structuredClone(game.value);
+  Object.assign(pending.adventure.road, { map: false, ally: false });
+  game.value = pending;
+  await flush();
+  const commission = await visit();
+  expect(commission.querySelector('.inspector-status')?.textContent).toContain('灵草');
+  expect(commission.querySelector('.scene-controls')?.textContent).toContain('交付灵草 4');
+  expect(commission.querySelector('.scene-controls')?.textContent).toContain('需要神识 6、心得 2');
 });

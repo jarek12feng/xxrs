@@ -2,11 +2,13 @@ import { tidePeriod, tideWindow, tideNotice } from "../tide-survey";
 import type { State } from "../world";
 import { auctionVenues, venueIds } from "../auction/venues";
 import type { Venue } from "../auction/catalog";
+import { conclaveAnnouncements, type ConclaveEdition } from "../conclave/calendar";
 import {
   companionChronology,
   companionMilestone,
 } from "../golden-story/companion";
 export type WorldTransition =
+  | { kind: "conclave"; id: string; month: number; event: ConclaveEdition }
   | {
       kind: "tide";
       id: string;
@@ -39,6 +41,9 @@ export function worldTransitions(s: State, until: number): WorldTransition[] {
     throw new RangeError("Invalid world interval");
   const out: WorldTransition[] = [];
   if (s.status !== "alive" || until === s.month) return out;
+  for (const event of conclaveAnnouncements(s, until)) {
+    out.push({ kind: "conclave", id: `conclave-tournament:${event.edition}:announced`, month: event.announceAt, event });
+  }
   for (const venue of venueIds) {
     const d = auctionVenues[venue];
     const first = Math.max(1, Math.floor((s.month - d.window) / d.period));

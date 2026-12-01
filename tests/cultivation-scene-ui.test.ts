@@ -61,6 +61,63 @@ it('starts in one home scene; only selected local controls expand and Escape res
 it('exit opens the qi journey rather than the default road chapter',async()=>{
  await click('山门 · 炼气历练');expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('qi');expect(document.querySelector('.cultivation-room')).toBeNull();expect(save).not.toHaveBeenCalled();
 });
+it('洞府丹炉先给当前缺口，小周天行功说明只在蒲团出现一次', async () => {
+ const { state } = await load();
+ const early = structuredClone(state!);
+ early.qiJourney.cultivation.middle = false;
+ early.qiJourney.cultivation.relic = false;
+ expect(validState(early)).toBe(true);
+ app.unmount();
+ document.body.innerHTML = '';
+ vi.mocked(load).mockResolvedValue({ state: early, recovered: false });
+ app = createApp(App).use(createPinia());
+ app.mount(document.body.appendChild(document.createElement('div')));
+ await flush(); await click('继续游戏'); await click('洞府修行');
+ await click('丹炉 · 突破筹备');
+ const panel = document.querySelector('.cultivation-panel-body')!;
+ const preparation = panel.querySelector('[aria-label="突破与固本准备"]')!;
+ expect(preparation.textContent).toContain('先完成淬脉与内府凝元');
+ expect(panel.textContent).not.toContain('平日吐纳，先在丹田蓄气');
+ const journey = preparation.querySelector('details')!;
+ expect(journey.open).toBe(false);
+ expect(journey.textContent).toContain('青石遗府');
+ await click('蒲团 · 打坐修行');
+ expect(panel.textContent?.match(/平日吐纳，先在丹田蓄气/g)).toHaveLength(1);
+ expect(save).not.toHaveBeenCalled();
+});
+it('keeps the same desktop status and view switch when alternating qi adventure and cultivation', async () => {
+ app.unmount();
+ document.body.innerHTML = '';
+ const matchMedia = window.matchMedia.bind(window);
+ const desktop = vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+   const media = matchMedia(query);
+   if (query === '(min-width: 1100px)') Object.defineProperty(media, 'matches', { value: true });
+   return media;
+ });
+ try {
+   app = createApp(App).use(createPinia());
+   app.mount(document.body.appendChild(document.createElement('div')));
+   await flush();
+   await click('继续游戏');
+   const hud = document.querySelector('.game-hud')!;
+   const status = hud.querySelector('.avatar-entry');
+   const adventure = button('当前冒险');
+   const controls = hud.querySelector('.scene-navigation-dock')!;
+   expect(controls.contains(adventure)).toBe(true);
+   expect(hud.querySelector('.scene-chapter-dock .story-chapters')?.contains(button('当前行旅'))).toBe(true);
+   await click('洞府修行');
+   expect(hud.querySelector('.avatar-entry')).toBe(status);
+   expect(controls.contains(adventure)).toBe(true);
+   expect(hud.querySelector('.story-chapters')).toBeNull();
+   expect(button('蒲团 · 打坐修行').closest('.quick-dock')).not.toBeNull();
+   await click('当前冒险');
+   expect(controls.contains(adventure)).toBe(true);
+   expect(hud.querySelector('.scene-chapter-dock .story-chapters')).not.toBeNull();
+   expect(save).not.toHaveBeenCalled();
+ } finally {
+   desktop.mockRestore();
+ }
+});
 it('chores keep the original one-month command and a permanent pause while automatic work runs',async()=>{
  await click('案几 · 修行与杂务');expect(document.querySelector<HTMLElement>('.activity-grid')?.style.display).not.toBe('none');
  const footer = document.querySelector('.cultivation-panel-footer')!;

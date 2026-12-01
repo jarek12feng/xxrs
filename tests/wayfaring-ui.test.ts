@@ -3,6 +3,8 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { travelPlaybackDuration } from "../src/wayfaring/playback";
 import TravelMap from "../src/wayfaring/TravelMap.vue";
+import StoryTravelMap from "../src/wayfaring/StoryTravelMap.vue";
+import { storyRoute } from "../src/wayfaring/story-routes";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import PathTraveler from "../src/presentation/movement/PathTraveler.vue";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
@@ -75,18 +77,42 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   await nextTick();
   await nextTick();
   await new Promise(resolve => setTimeout(resolve, 0));
-  expect(host.querySelector('.river-flight[data-mode="walk"]')).not.toBeNull();
-  expect(host.querySelector('.flight-panorama')?.getAttribute('style')).toContain('wuming-riverbank.webp');
+  expect(host.querySelector('.river-flight')).toBeNull();
+  expect(actor()).toBe(origin);
+  expect(host.textContent).toContain('你沿着石梁承重的那一侧过了河');
   expect(raf.queue.size).toBe(1);
-  raf.tick(performance.now() + 1000);
+  const began = performance.now();
+  raf.tick(began + 1000);
   await nextTick();
-  expect(host.querySelector('[data-phase="arrived"]')).toBeNull();
-  raf.tick(performance.now() + 6000);
+  expect(actor()).not.toBe(origin);
+  expect(host.textContent).toContain('沿路前行');
+  raf.tick(began + travelPlaybackDuration(3600, 'land', game.value.realm) + 1000);
   await nextTick();
-  expect(host.querySelector('[data-phase="arrived"]')).not.toBeNull();
-  expect(host.textContent).toContain('步入无名渡');
+  expect(host.textContent).toContain('行程已抵达');
+  expect(host.textContent).toContain('进入无名渡');
+  expect(host.querySelector(':scope > .travel-map > footer .travel-playback-actions')).not.toBeNull();
+  expect(host.querySelector('.travel-layout aside .travel-playback-actions')).toBeNull();
   expect(raf.queue.size).toBe(0);
   expect(commands).toHaveLength(1);
+});
+it("shows story travel cost beside the departure button and keeps arrival actions in the footer", async () => {
+  frames();
+  const game = journeyCheckpoint();
+  const route = storyRoute(game, { type: "road", action: "market" });
+  expect(route).not.toBeNull();
+  const arrived = shallowRef(false);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(StoryTravelMap, {
+    game, route: { ...route!, stones: 6, mode: "walk" }, arrived: arrived.value, busy: false,
+  }) });
+  app.mount(host);
+  cleanup = () => app.unmount();
+  const footer = host.querySelector("footer")!;
+  expect(footer.textContent).toContain("灵石 6");
+  expect(footer.querySelector(".depart")).not.toBeNull();
+  expect(host.querySelector("aside")?.textContent).not.toContain("抵达时结算");
+  arrived.value = true; await nextTick();
+  expect(footer.querySelector(".travel-playback-actions")?.textContent).toContain("进入");
 });
 it("关闭途中路图后可从场景标题区续行，且不会重复预告已收到的会讯", async () => {
   const game = journeyCheckpoint("male", false, "wood", "spring");

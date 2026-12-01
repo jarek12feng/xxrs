@@ -73,7 +73,7 @@ const hero = computed(() =>
   ),
 );
 const flight = computed(() =>
-  heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm)),
+  heroFlightAppearance(heroId.value, props.game.realm),
 );
 const specialPose = computed(() => flight.value.dedicated);
 const phaseLabel = computed(
@@ -277,7 +277,7 @@ onUnmounted(() => {
               class="fallback-rider"
               :src="hero.src"
               :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }"
-              alt="" /><span class="flight-sword"></span
+              alt="" /><span v-if="flight.kind === 'foundation'" class="flight-sword"></span
           ></template>
           <span
             v-if="flight.kind !== 'foundation'"
@@ -660,7 +660,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 18px;
-  font-size: 14px;
+  font-size: var(--scene-panel-detail, 14px);
 }
 .flight-track {
   width: clamp(80px, 20vw, 300px);
@@ -686,6 +686,7 @@ onUnmounted(() => {
   border-radius: 4px;
   cursor: pointer;
   font: inherit;
+  font-size: var(--scene-panel-text, 16px);
 }
 .flight-controls button:focus-visible {
   outline: 3px solid #fff;

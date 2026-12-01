@@ -1,8 +1,14 @@
 import type { State } from "../world";
 import type { Letter } from "./state";
 import { seaQuote } from "../outer-sea/rules";
+import { tournamentLetterEdition, tournamentLetterLead } from "./conclave";
+import { tideLetterEdition, tideLetterLead } from "./tide";
 /** Re-evaluates existing rules; a historical report never grants passage or a reward. */
 export function messageLead(s: State, l: Letter): string {
+  const tournament = tournamentLetterEdition(s, l.id);
+  if (tournament) return tournamentLetterLead(s, tournament);
+  const tide = tideLetterEdition(l.id);
+  if (tide) return tideLetterLead(s, tide);
   if (l.id.startsWith("friend:su:")) {
     const j=s.friendJourney;
     const latest=j.facts.filter(f=>f.learnedAt!==null).at(-1);

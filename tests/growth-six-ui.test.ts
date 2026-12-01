@@ -6,6 +6,7 @@ import App from "../src/App.vue";
 import { load, save } from "../src/save";
 import { expeditionSession } from "../tools/expedition-simulation";
 import type { State } from "../src/core";
+import { workshopQuote } from "../src/workshop/rules";
 vi.mock("../src/audio", async (original) => ({
   ...(await original<typeof import("../src/audio")>()),
   createSoundscape: () => ({
@@ -24,12 +25,27 @@ let app: VueApp;
 async function flush() {
   for (let i = 0; i < 10; i++) await nextTick();
 }
-function button(label: string) {
-  const found = [...document.querySelectorAll("button")].find((b) =>
+function button(label: string, scope: ParentNode = document) {
+  const found = [...scope.querySelectorAll("button")].find((b) =>
     b.textContent?.includes(label),
   );
   if (!found) throw new Error(`Missing ${label}`);
   return found;
+}
+async function openPreparation() {
+  button("丹炉 · 突破筹备").click();
+  await flush();
+  const panel = document.querySelector<HTMLElement>('[aria-label="突破与固本准备"]')!;
+  expect(panel.style.display).not.toBe("none");
+  return panel;
+}
+async function openRelicDetails(panel: HTMLElement) {
+  const summary = [...panel.querySelectorAll("summary")].find(item => item.textContent?.includes("查看青石遗府与取药"))!;
+  summary.click();
+  await flush();
+  const details = summary.closest("details")!;
+  expect(details.open).toBe(true);
+  return details.querySelector<HTMLElement>('[aria-label="筑基机缘"]')!;
 }
 async function mount(s: State) {
   vi.mocked(load).mockResolvedValue({ state: s, recovered: false });
@@ -164,9 +180,8 @@ it("explains the mandatory relic pill and blocks breakthrough without it", async
 });
 
 it("offers a sword cultivator the earned recipe, with material costs and real command", async () => {
-  const s = expeditionSession().state;
+  const s = expeditionSession(42, "sword").state;
   s.qiJourney.cultivation.middle=true;
-  s.path = "sword";
   s.qiJourney.gates = 2;
   s.story.stage = "resolved";
   s.story.choice = "gift";
@@ -175,15 +190,21 @@ it("offers a sword cultivator the earned recipe, with material costs and real co
   s.herbs = 6;
   s.stones = 30;s.study=4;s.sense=8;s.qiJourney.cultivation.roots=1;
   await mount(s);
-  expect(
-    document.querySelector('[aria-label="筑基机缘"]')?.textContent,
-  ).toContain("剑修也可");
-  button("丹炉 · 突破筹备").click();
+  const preparation = await openPreparation();
+  const relic = await openRelicDetails(preparation);
+  expect(relic.textContent).toContain("剑修也可依方炼制");
+  const quote = workshopQuote(s, { product: "foundation", method: "craft" });
+  const craft = button("炼筑基丹 · 六月温养后亲手掌火", preparation);
+  expect(craft.disabled).toBe(false);
+  expect(craft.textContent).toContain("玉髓芝 1 株");
+  expect(craft.textContent).toContain(quote.cost);
+  expect(craft.textContent).not.toContain("筑基丹 +1");
+  craft.click();
   await flush();
-  button("依方补炼筑基丹").click();
-  await flush();
-  expect(vi.mocked(save).mock.calls.at(-1)?.[0].pills).toBe(0);
-  expect(vi.mocked(save).mock.lastCall?.[0].qiJourney.cultivation.work?.kind).toBe("alchemy");
+  expect(save).toHaveBeenCalledTimes(1);
+  const saved = vi.mocked(save).mock.lastCall![0];
+  expect(saved).toMatchObject({ month: s.month + quote.months, stones: s.stones - quote.stones, herbs: s.herbs - quote.herbs, pills: 0 });
+  expect(saved.qiJourney.cultivation).toMatchObject({ roots: 0, work: { kind: "alchemy", turn: 0 } });
 });
 
 it("foundation preparation submits a bounded command and persists only to the next story beat", async () => {
@@ -199,11 +220,11 @@ it("foundation preparation submits a bounded command and persists only to the ne
   s.memories.letter = s.memories.visit = true;
   s.pending = null;
   await mount(s);
-  const panel = document.querySelector('[aria-label="筑基机缘"]')!;
-  expect(panel.textContent).toContain("破阵手段已具备");
-  button("丹炉 · 突破筹备").click();
-  await flush();
-  button("边劳作边候约").click();
+  const relic = await openRelicDetails(await openPreparation());
+  expect(relic.textContent).toContain("破阵手段已具备");
+  const wait = button("边劳作边候约", relic);
+  expect(wait.textContent).toContain("最多 2 月");
+  wait.click();
   await flush();
   const saved = vi.mocked(save).mock.calls.at(-1)![0];
   expect(saved.month).toBe(120);
@@ -214,11 +235,12 @@ it("foundation preparation submits a bounded command and persists only to the ne
   expect(vi.mocked(save).mock.calls.length).toBe(count);
 });
 
-it("foundation shortcut confirms crossing the appointment and cancelling never spends resources", async () => {
+it.each([36, 120])("foundation retreat confirms crossing the month %s appointment and cancelling preserves the save", async deadline => {
   const s = expeditionSession().state;
   s.qiJourney.cultivation.middle=true;
-  s.month = 30;
-  s.age = 222;
+  s.story.deadline = deadline;
+  s.month = deadline - 6;
+  s.age = 192 + s.month;
   s.qi = 350;
   s.foundation = 0;
   s.story.stage = "waiting";
@@ -227,18 +249,48 @@ it("foundation shortcut confirms crossing the appointment and cancelling never s
   s.pending = null;
   s.memories.letter = s.memories.visit = true;
   await mount(s);
-  const before = vi.mocked(save).mock.calls.length;
-  button("丹炉 · 突破筹备").click();
+  button("闭关固本", await openPreparation()).click();
   await flush();
-  button("自行闭关固本").click();
+  expect(save).not.toHaveBeenCalled();
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain(`第 ${deadline} 月`);
+  expect(dialog.textContent).toContain("陆迟会独行");
+  expect(button("仍然闭关", dialog).disabled).toBe(false);
+  button("暂不闭关 · 保留约定", dialog).click();
   await flush();
-  expect(vi.mocked(save).mock.calls.length).toBe(before);
-  expect(document.body.textContent).toContain("陆迟");
-  expect(document.body.textContent).toContain("仍然闭关");
-  button("暂不闭关 · 保留约定").click();
+  expect(save).not.toHaveBeenCalled();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  button("闭关固本").click();
   await flush();
-  expect(vi.mocked(save).mock.calls.length).toBe(before);
-  expect(document.body.textContent).not.toContain("这次闭关将错过约期");
+  button("仍然闭关").click();
+  await flush();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(save).mock.lastCall![0]).toMatchObject({ month: deadline, stones: s.stones - 8, story: { choice: "missed" } });
+});
+
+it("quotes and settles safe foundation retreat without a false warning on a month 120 appointment", async () => {
+  const s = expeditionSession().state;
+  s.qiJourney.cultivation.middle = true;
+  s.month = 113;
+  s.age = 192 + s.month;
+  s.qi = 200;
+  s.foundation = 3;
+  s.story.stage = "waiting";
+  s.story.luchi = "companion";
+  s.pending = null;
+  s.memories.letter = s.memories.visit = true;
+  expect(s.story.deadline).toBe(120);
+  await mount(s);
+  const retreat = button("闭关固本", await openPreparation());
+  expect(retreat.disabled).toBe(false);
+  const quote = retreat.textContent;
+  retreat.click();
+  await flush();
+  expect(document.querySelector("[data-panel='retreat']")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(1);
+  const saved = vi.mocked(save).mock.lastCall![0];
+  expect(quote).toContain("灵石 −8 / 根基 +6 / 修为 +12");
+  expect(saved).toMatchObject({ month: 119, stones: s.stones - 8, foundation: 9, qi: 212, story: { stage: "waiting", deadline: 120 }, pending: null });
 });
 
 it("learning swordplay alongside medicine shows the training injury warning", async () => {
@@ -257,8 +309,13 @@ it("learning swordplay alongside medicine shows the training injury warning", as
   s.journey.support = null;
   s.memories.letter = s.memories.visit = true;
   await mount(s);
-  const panel = document.querySelector('[aria-label="筑基机缘"]')!;
-  expect(panel.textContent).toContain("自行历练剑意一月");
-  expect(panel.textContent).toContain("伤势 +1；当前把握净变化 -4");
-  expect(panel.textContent).toContain("免费静养");
+  const relic = await openRelicDetails(await openPreparation());
+  expect(relic.textContent).toContain("伤势 +1；当前把握净变化 -4");
+  expect(relic.textContent).toContain("免费静养");
+  const train = button("自行历练剑意一月", relic);
+  expect(train.disabled).toBe(false);
+  train.click();
+  await flush();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(save).mock.lastCall![0]).toMatchObject({ mastery: 4, injury: s.injury + 1, month: s.month + 1 });
 });

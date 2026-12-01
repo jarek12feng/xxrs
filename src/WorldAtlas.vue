@@ -40,28 +40,9 @@ const points: Record<Place, { x: number; y: number }> = {
 <template>
   <section class="world-atlas" :aria-label="worldMap.name + '本界地图'">
     <header class="atlas-heading">
-      <div>
-        <span>山河万里 · 一念长生</span>
-        <h3>{{ worldMap.name }} · 本界全图</h3>
-      </div>
-      <p>所在界域 · {{ worldMap.name }}</p>
+      <h3>{{ worldMap.name }} · 本界全图</h3>
+      <span v-if="story" class="atlas-key">◉ 你在此处 · ◆ 可前往 · ◇ 暂不可直达</span>
     </header>
-    <div class="atlas-scope">
-      <p>{{ game.realm === 3 && game.nascentJourney.boat.landed ? "踏虚俯看，古渡的水路细如一线。亲自辨出的云路与旧地已记在图上。" : game.realm >= 2 ? "穿云壁外潮路纵横，循来信与旧图，渐知海上山川。" : game.realm >= 1 ? "山门之外，江河雪岭相接；随同行指点，将走过的路记入图中。" : "眼前是听松山下的药路。远方山河，尚待日后亲行。" }}</p>
-      <p class="atlas-scope-note">
-        循地标看去，可知去路与行前准备。此图只作地域示意，距离与时日以出发后的行程为准。
-      </p>
-      <details class="atlas-regions">
-        <summary>本界地域一览 · 听松山之外还有什么</summary>
-        <div class="atlas-region-grid">
-          <article v-for="region in regions" :key="region.name">
-            <strong>{{ region.name }}</strong
-            ><small>{{ region.status }} · 按进展前往</small>
-            <p>{{ region.detail }}</p>
-          </article>
-        </div>
-      </details>
-    </div>
     <nav class="atlas-list" aria-label="窄屏地标列表">
       <template v-if="story">
         <button
@@ -177,6 +158,7 @@ const points: Record<Place, { x: number; y: number }> = {
             }"
             :style="{ left: node.x + '%', top: node.y + '%' }"
             :aria-pressed="selectedStory === node.key"
+            :title="node.label || landmarkLabel(node.title)"
             :aria-label="
               (node.label || landmarkLabel(node.title)) +
               '，' +
@@ -191,31 +173,28 @@ const points: Record<Place, { x: number; y: number }> = {
             @click="emit('selectStory', node.key)"
           >
             <span class="atlas-pin-dot" aria-hidden="true">{{
-              node.current ? "◉" : "◇"
-            }}</span
-            ><strong>{{ node.label || landmarkLabel(node.title) }}</strong
-            ><small>{{
-              node.current
-                ? "你在此处"
-                : node.visited
-                  ? "已探访"
-                  : node.intent
-                    ? "可前往"
-                    : "循线索开启"
-            }}</small><small v-if="node.auction">{{auctionVenues[node.auction].name}}</small>
+              node.current ? "◉" : node.intent ? "◆" : "◇"
+            }}</span>
+            <strong v-if="selectedStory === node.key" class="atlas-selection">{{ node.label || landmarkLabel(node.title) }}</strong>
           </button>
         </template>
-        <span class="atlas-inscription">山海未尽，仙途方始</span>
       </div>
     </div>
-    <footer class="atlas-legend">
-      <span>{{ story ? "◉ 你在此处 · ◆ 可前往" : "◆ 可探索" }}</span
+    <footer v-if="!story" class="atlas-legend">
+      <span>◆ 可探索</span
       ><span>✓ 见闻已全</span><span class="unseen">◇ 待解锁 / 待探险</span
       ><small>循地标查看条件 · 地标位置固定，亮线即当前行程</small>
     </footer>
-    <p class="atlas-boundary">
-      界外的山河尚无图可循。待日后发现新的界域，再另展一卷地图。
-    </p>
+    <details class="atlas-scope atlas-regions">
+      <summary>查看本界地域</summary>
+      <p class="atlas-scope-note">此图只作地域示意，距离与时日以行程为准。</p>
+      <div class="atlas-region-grid">
+        <article v-for="region in regions" :key="region.name">
+          <strong>{{ region.name }}</strong><small>{{ region.status }}</small>
+          <p>{{ region.detail }}</p>
+        </article>
+      </div>
+    </details>
   </section>
 </template>
 
@@ -231,23 +210,18 @@ const points: Record<Place, { x: number; y: number }> = {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 22px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  height: auto;
+  min-height: 0;
   gap: 12px;
 }
-.atlas-heading span {
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  color: #bca579;
-}
+.atlas-key { font-size: var(--scene-panel-detail, 14px); }
 .modal[data-panel] .atlas-heading h3 {
   font-family: serif;
   font-size: 25px;
   letter-spacing: 0.15em;
-  margin: 6px 0 0;
-}
-.modal[data-panel] .atlas-heading p {
-  font-size: 12px;
-  color: #c1b494;
+  margin: 0;
 }
 .atlas-scroll {
   overflow-x: auto;
@@ -297,11 +271,11 @@ const points: Record<Place, { x: number; y: number }> = {
 }
 .atlas-pin strong {
   font-family: serif;
-  font-size: 16px;
+  font-size: var(--scene-panel-text, 16px);
   letter-spacing: 0.1em;
 }
 .modal[data-panel] .atlas-pin small {
-  font-size: 10px;
+  font-size: var(--scene-panel-detail, 14px);
   color: #e0d3af;
   line-height: 1.5;
 }
@@ -341,16 +315,7 @@ const points: Record<Place, { x: number; y: number }> = {
 }
 .atlas-home small {
   display: block;
-  font-size: 10px;
-}
-.atlas-inscription {
-  position: absolute;
-  bottom: 4%;
-  right: 4%;
-  font-family: serif;
-  letter-spacing: 0.3em;
-  color: #3a5448;
-  font-size: 12px;
+  font-size: var(--scene-panel-detail, 14px);
 }
 .atlas-legend {
   display: flex;
@@ -359,7 +324,7 @@ const points: Record<Place, { x: number; y: number }> = {
   flex-wrap: wrap;
   padding: 12px 18px;
   color: #ddc794;
-  font-size: 12px;
+  font-size: var(--scene-panel-detail, 14px);
 }
 .atlas-legend .unseen {
   color: #a6afa8;
@@ -374,9 +339,6 @@ const points: Record<Place, { x: number; y: number }> = {
   .atlas-heading {
     padding: 12px;
   }
-  .atlas-heading p {
-    display: none;
-  }
   .atlas-legend {
     gap: 9px;
   }
@@ -388,6 +350,9 @@ const points: Record<Place, { x: number; y: number }> = {
     padding: 16px;
     width: calc(100vw - 20px);
   }
+}
+@media (min-width: 901px) {
+  .story-atlas-layout .story-atlas { width: min(100%, 89dvh); min-width: 0; margin-inline: auto; }
 }
 </style>
 
@@ -420,7 +385,7 @@ const points: Record<Place, { x: number; y: number }> = {
     width: 100%;
     min-width: 0;
     padding: 8px 5px;
-    font-size: 12px;
+    font-size: var(--scene-panel-text, 16px);
     background: #1b392e;
     color: #f3e4be;
     border: 1px solid #ad9869;
@@ -430,7 +395,7 @@ const points: Record<Place, { x: number; y: number }> = {
   }
   .atlas-list small {
     display: block;
-    font-size: 10px;
+    font-size: var(--scene-panel-detail, 14px);
     margin-top: 4px;
   }
   .atlas-scroll {
@@ -440,11 +405,10 @@ const points: Record<Place, { x: number; y: number }> = {
 </style>
 
 <style>
-.atlas-scope,
-.atlas-boundary {
+.atlas-scope {
   padding: 0 18px 14px;
   color: #eee2c5;
-  font-size: 13px;
+  font-size: var(--scene-panel-detail, 14px);
   line-height: 1.7;
 }
 .atlas-scope p {
@@ -475,9 +439,6 @@ const points: Record<Place, { x: number; y: number }> = {
   display: block;
   margin: 4px 0;
 }
-.atlas-boundary {
-  margin: 0;
-}
 @media (max-width: 650px) {
   .atlas-region-grid {
     grid-template-columns: 1fr;
@@ -500,6 +461,27 @@ const points: Record<Place, { x: number; y: number }> = {
 .world-atlas .atlas-pin.inactive {
   background: #243b32ed;
   border-style: dashed;
+}
+.world-atlas .story-atlas .atlas-pin {
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+}
+.story-atlas .atlas-pin.selected { z-index: 1; }
+.atlas-selection {
+  position: absolute;
+  inset: auto auto calc(100% + 7px) 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 3px 8px;
+  color: #fff0c6;
+  background: #173d32;
+  border: 1px solid #bba371;
+  border-radius: 5px;
+  pointer-events: none;
 }
 @media (max-width: 650px) {
   .story-atlas {

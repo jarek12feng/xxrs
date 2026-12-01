@@ -5,6 +5,9 @@ import { auctionLocationError, auctionVenues } from "../auction/venues";
 import { venueAuction, auctionTimingWarnings } from "../auction";
 import { travelQuote } from "../wayfaring/rules";
 import { pactDestinationError } from "../secret-pact/revision";
+import { tournamentCommitment, tournamentLetterEdition } from "./conclave";
+import { tideCommitment, tideLetterEdition } from "./tide";
+import { tideDepartureDeadline, tideSurveyMonths } from "../tide-survey";
 export function correspondenceThread(id: string): string {
   if (id.startsWith("friend:su:")) return "friend:su";
   if (id.startsWith("tide:")) return id.split(":").slice(0, 2).join(":");
@@ -58,6 +61,7 @@ export interface Commitment {
   place: string;
   deadline: number | null;
   travelMonths: number | null;
+  window?: { kind: "tournament" | "tide"; months: number };
   preparation: string;
   destination: Letter["destination"];
 }
@@ -150,6 +154,13 @@ export function commitments(s: State): Commitment[] {
       destination: "world",
     });
   }
+  for (const letter of letters) {
+    if (!letter.followed || letter.expires === null || letter.expires <= s.month) continue;
+    const edition = tournamentLetterEdition(s, letter.id);
+    const tide = tideLetterEdition(letter.id);
+    const entry = edition ? tournamentCommitment(s, edition) : tide ? tideCommitment(s, tide, letter.id) : null;
+    if (entry) result.push(entry);
+  }
   const t = s.sectContest;
   if (
     letters.some((l) => l.id === `contest:${t.edition}` && l.followed) &&
@@ -204,6 +215,18 @@ export function commitmentWarnings(s: State, months: number): string[] {
   for (const c of entries) {
     if (c.deadline === null) continue;
     const exit = s.month + months;
+    if (c.window && exit + (c.travelMonths ?? 0) >= c.deadline) {
+      const route = c.travelMonths ? `及${c.travelMonths}月航程` : "";
+      if (c.window.kind === "tournament") {
+        warnings.push(`按本次出关年月${route}，将错过${c.title}第${c.deadline - 1}月的最晚报名日。散会前须留足三轮交锋时间。`);
+      } else {
+        const deep = c.window.months === tideSurveyMonths.deep;
+        const shallowDeadline = tideDepartureDeadline(c.deadline + c.window.months, "careful");
+        const canShallow = deep && c.travelMonths !== null && exit + c.travelMonths < shallowDeadline;
+        warnings.push(`按本次出关年月${route}，将错过${c.title}第${c.deadline - 1}月的最晚${deep ? "深探" : "浅探"}日。${canShallow ? "仍可改为浅探，须在涨潮前返渡。" : `涨潮前须留足${c.window.months}个月探查和返渡。`}`);
+      }
+      continue;
+    }
     if (exit >= c.deadline)
       warnings.push(
         `${c.title}：本次安排至第${exit}月，已到或超过第${c.deadline}月截止。若要赴会，请缩短安排；继续则可能错过本届。`,

@@ -6,33 +6,62 @@ import { growthGoals } from './growth';
 import { sisterNote } from './foundation-journey/narrative';
 const props = defineProps<{ game: State; goal: string; busy?: boolean }>();
 const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc']; write: [text: string] }>();
-const count = ref(20);
-const entries = computed(() => props.game.log.slice(0, count.value));
+const recentCount = 3;
+const olderCount = ref(20);
+const recent = computed(() => props.game.log.slice(0, recentCount));
+const older = computed(() => props.game.log.slice(recentCount, recentCount + olderCount.value));
+const remaining = computed(() => props.game.log.length - recentCount - olderCount.value);
 const goals = computed(() => growthGoals(props.game));
 const sister = computed(() => sisterNote(props.game));
 </script>
 <template>
-  <section aria-label="行迹与见闻">
-    <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
+  <section class="journal-panel" aria-label="行迹与见闻">
     <h3>眼下的方向</h3><p>{{ goal }}</p>
-    <details><summary>成长进展 · {{ goals.length }} 项</summary><ul><li v-for="item in goals" :key="item">{{ item }}</li></ul></details>
+    <section aria-label="近期记录">
+      <h3>近期记录</h3>
+      <p v-if="!recent.length">此后经历会记在这里。</p>
+      <article v-for="(entry, i) in recent" :key="i" class="journal-entry">
+        <small>第 {{ entry.month }} 月</small>
+        <details v-if="entry.text.length > 72" class="recent-entry">
+          <summary>
+            <span class="recent-entry-text">{{ entry.text }}</span>
+            <span class="recent-entry-expand">查看全文</span><span class="recent-entry-collapse">收起</span>
+          </summary>
+        </details>
+        <p v-else>{{ entry.text }}</p>
+      </article>
+    </section>
     <div class="journal-actions"><button @click="emit('open','skills')">功法研修</button><button @click="emit('open','inventory')">装备与丹药</button></div>
-    <details><summary>人物消息与旧约<template v-if="game.story.stage !== 'resolved' && game.month < 36"> · 第36月回渡口赴约</template></summary>
+    <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
+    <details><summary>成长进展 · {{ goals.length }} 项</summary><ul><li v-for="item in goals" :key="item">{{ item }}</li></ul></details>
+    <details><summary>人物消息与旧约<template v-if="game.story.stage === 'waiting' && game.month < game.story.deadline"> · 第 {{ game.story.deadline }} 月回渡口赴约</template></summary>
       <p v-if="sister">{{ sister }}</p>
       <p v-if="game.journey.maps.sea < 3">陆迟家书：可选寻亲，可在地图的「道友寻亲」继续。</p>
       <p v-else>陆迟家书已送达；父亲仍在守引航阵，尚未团聚。</p>
-      <p>{{ game.story.stage === 'resolved' ? '青石之约已有结局。' : '旧约记在第三十六个月：回渡口见陆迟。当前进展可查看陆迟往事。' }}</p>
+      <p v-if="game.story.stage === 'resolved'">青石之约已有结局。</p>
+      <p v-else-if="game.story.stage !== 'unmet'">开府约在第 {{ game.story.deadline }} 月。当前进展可查看陆迟往事。</p>
       <button @click="emit('open','npc')">查看陆迟往事</button>
     </details>
-    <h3>行路记录 · 最近在前</h3>
-    <p v-if="!entries.length">此后经历会记在这里。</p>
-    <article v-for="(entry,i) in entries" :key="i" class="journal-entry"><small>第 {{ entry.month }} 月</small><p>{{ entry.text }}</p></article>
-    <button v-if="count < game.log.length" @click="count += 20">再看较早的记录 · 还有 {{ game.log.length-count }} 条</button>
-    <p v-else-if="entries.length">已展示全部 {{ game.log.length }} 条留存记录。</p>
+    <details v-if="older.length" class="journal-history">
+      <summary>较早的行路记录 · {{ game.log.length - recentCount }} 条</summary>
+      <article v-for="(entry, i) in older" :key="i" class="journal-entry"><small>第 {{ entry.month }} 月</small><p>{{ entry.text }}</p></article>
+      <button v-if="remaining > 0" @click="olderCount += 20">再看较早的记录 · 还有 {{ remaining }} 条</button>
+    </details>
   </section>
 </template>
 <style scoped>
 summary { cursor:pointer; padding:10px 0; }
 .journal-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .journal-entry { border-top:1px solid #a48e5c55; padding:10px 0; }
+.journal-entry p { margin:4px 0 0; }
+.journal-panel .journal-entry p, .recent-entry-text { font-size:var(--scene-panel-text, 16px); }
+.recent-entry summary { display:block; padding:4px 0 0; line-height:1.65; }
+.recent-entry:not([open]) .recent-entry-text {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+.recent-entry-expand, .recent-entry-collapse { color:#e4ce9f; font-size:var(--scene-panel-detail, 14px); }
+.recent-entry[open] .recent-entry-expand, .recent-entry:not([open]) .recent-entry-collapse { display:none; }
 </style>

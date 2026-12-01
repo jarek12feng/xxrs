@@ -8,15 +8,19 @@ import {
   hasFoundationRecipe,
   relicJourneyError,
 } from "./foundation";
-import { preparationError, refineCost, type State, type Intent } from "./core";
-const props = defineProps<{ game: State; busy: boolean }>();
+import { workshopQuote } from "./workshop/rules";
+import type { State, Intent } from "./core";
+const props = defineProps<{ game: State; busy: boolean; inCultivationRoom?: boolean }>();
 const emit = defineEmits<{ command: [intent: Intent] }>();
 const plan = computed(() => foundationPreparation(props.game));
-const cost = computed(() => refineCost(props.game));
+const optional = computed(() => props.inCultivationRoom
+  ? plan.value.optional.filter(({ intent }) => intent.type !== "prepare" || intent.kind !== "retreat")
+  : plan.value.optional);
+const cost = computed(() => workshopQuote(props.game, { product: "foundation", method: "craft" }));
 </script>
 <template>
   <section v-if="!game.realm" class="foundation-journey" aria-label="筑基机缘">
-    <CultivationPanel :game="game" :busy="busy" @act="emit('command',$event)" />
+    <CultivationPanel v-if="!inCultivationRoom" :game="game" :busy="busy" @act="emit('command',$event)" />
     <CultivationPanel v-if="hasFoundationRecipe(game)" purpose="pill" :game="game" :busy="busy" @act="emit('command',$event)" />
     <h3>筑基机缘 · 青石遗府</h3>
     <p>{{ foundationGoal(game) }}</p>
@@ -52,11 +56,11 @@ const cost = computed(() => refineCost(props.game));
         </ul>
       </details>
     </template>
-    <template v-if="plan.optional.length">
+    <template v-if="optional.length">
       <p>{{ plan.timing }}</p>
       <p
         v-if="
-          plan.optional.some(
+          optional.some(
             (choice) =>
               choice.intent.type === 'advance' &&
               choice.intent.activity === 'train',
@@ -65,7 +69,7 @@ const cost = computed(() => refineCost(props.game));
       >
         {{ plan.trainingHint }} 可用功法与灵器调整攻守。
       </p>
-      <div v-for="choice in plan.optional" :key="choice.label">
+      <div v-for="choice in optional" :key="choice.label">
         <button
           :disabled="busy || choice.disabled"
           @click="emit('command', choice.intent)"
@@ -94,20 +98,21 @@ const cost = computed(() => refineCost(props.game));
       {{ game.story.choice === "missed" ? "独自重返遗府" : "重返青石阵前" }}
     </button>
     <template v-if="hasFoundationRecipe(game) && !game.pills">
-      <p>当前持有：灵草 {{ game.herbs }}、灵石 {{ formatStones(game.stones) }}。</p>
-      <p>
-        补炼一枚：玉髓芝1株、六个月、灵草 {{ cost.herbs }}、灵石
-        {{ cost.stones }}。失败后丹方仍在。
-      </p>
-      <button
-        :disabled="busy || !!preparationError(game, 'refine')"
-        @click="emit('command', { type: 'prepare', kind: 'refine' })"
-      >
-        依方补炼筑基丹
-      </button>
-      <p v-if="preparationError(game, 'refine')">
-        {{ preparationError(game, "refine") }}
-      </p>
+      <template v-if="!inCultivationRoom">
+        <p>当前持有：灵草 {{ game.herbs }}、灵石 {{ formatStones(game.stones) }}。</p>
+        <p>
+          每炉消耗玉髓芝 1 株、{{ cost.cost }}。温养 {{ cost.months }} 个月后亲手掌火，失败后丹方仍在。
+        </p>
+        <button
+          :disabled="busy || !!cost.error"
+          @click="emit('command', { type: 'prepare', kind: 'refine' })"
+        >
+          依方补炼筑基丹
+        </button>
+        <p v-if="cost.error">
+          {{ cost.error }}
+        </p>
+      </template>
       <button
         v-if="game.herbs < cost.herbs"
         :disabled="busy || game.stones < 8"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { techniqueHint } from "./techniques/catalog";
+import TechniqueCard from "./techniques/TechniqueCard.vue";
+import { techniqueIds } from "./techniques";
 
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
 import { cultivationGain, refineCost } from "./core";
@@ -13,7 +14,6 @@ const preparationSelection = defineModel<PreparationSelection | null>("preparati
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
 import LearningChoices from "./LearningChoices.vue";
-import GrowthPreview from "./GrowthPreview.vue";
 import MentorCourt from './initiation/MentorCourt.vue';
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
 import { recognitionView } from "./recognition/view";
@@ -21,7 +21,6 @@ import { currentOffice, eligibleOffice } from "./recognition/rules";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import WorkshopPanel from "./workshop/WorkshopPanel.vue";
 import type { CombatFeedback } from "./foundation-journey/feedback";
-import ItemArt from "./presentation/ItemArt.vue";
 import { familyQuestGoal } from "./expedition/progression";
 import { computed, ref, watch } from "vue";
 import {
@@ -89,11 +88,15 @@ function selectFamilySite(place: Place) {
     familyAtlas.value.querySelector("summary")?.focus();
   }
 }
-const orderedTechniques = computed(() => (Object.keys(techniques) as (keyof typeof techniques)[])
-  .sort((a,b) => {
-    const score=(id:keyof typeof techniques)=>props.game.journey[techniques[id].slot]===id?2:props.game.journey.known.includes(id)?1:0;
-    return score(b)-score(a);
-  }).map(id=>({id,t:techniques[id]})));
+const knownTechniques = computed(() => techniqueIds
+  .filter(id => props.game.journey.known.includes(id))
+  .map(id => ({
+    id,
+    error: trainingError(props.game, id),
+    equipped: props.game.journey[techniques[id].slot] === id,
+  }))
+  .sort((a, b) => Number(!!a.error) - Number(!!b.error) || Number(b.equipped) - Number(a.equipped)));
+const unlearnedTechniques = computed(() => techniqueIds.filter(id => !props.game.journey.known.includes(id)));
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
 const hasOfficeBusiness = computed(() => currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0);
@@ -266,62 +269,45 @@ const room = computed(() =>
           </nav>
         </template>
       </TravelMap>
-      <WorldAtlas v-else-if="atlasMode === 'story'"
-        :game="game" :selected="selectedPlace" story :selected-story="selectedRoute"
-        @select-story="selectedRoute = $event"
-      />
+      <div v-else-if="atlasMode === 'story'" class="story-atlas-layout">
+        <section class="route-preview" aria-label="主线地标详情">
+          <label class="route-select">
+            查看地标
+            <select v-model="selectedRoute">
+              <option v-for="node in nodes" :key="node.key" :value="node.key">{{ node.label || landmarkLabel(node.title) }}</option>
+            </select>
+          </label>
+          <p v-if="route.current" class="route-summary">你在此处</p>
+          <p v-else-if="route.condition" class="route-summary">
+            {{
+              route.condition === "不在对应地点"
+                ? game.adventure.mist.stage !== "dormant"
+                  ? "回行营后可前往药圃或废驿，已查明的证据会保留。"
+                  : "先回到现场，再沿相连的道路前往。"
+                : route.condition
+            }}
+          </p>
+          <button v-if="route.intent && !route.current" :disabled="locked" @click="emit('travel', route.intent)">
+            沿路前往 · {{ route.label || landmarkLabel(route.title) }}
+          </button>
+          <button v-else :disabled="locked" @click="emit('resumeStory')">
+            {{ route.current ? "收起地图，回到此处" : "回到现场，继续追寻线索" }}
+          </button>
+          <AuctionDestination :game="game" :place="route.key" />
+          <details>
+            <summary>查看地标远景</summary>
+            <img :src="route.image" :alt="route.title + '远景'" loading="lazy" />
+            <p v-if="route.current && presences[route.title]?.detail">{{ presences[route.title]?.detail }}</p>
+          </details>
+        </section>
+        <WorldAtlas :game="game" :selected="selectedPlace" story :selected-story="selectedRoute"
+          @select-story="selectedRoute = $event" />
+      </div>
       <details v-else ref="familyAtlas" class="family-atlas" @toggle="showFamilyAtlas = !!familyAtlas?.open">
         <summary>{{ showFamilyAtlas ? "收起" : "摊开" }}寻亲舆图 · {{ places[selectedPlace].name }}</summary>
         <p v-if="showFamilyAtlas">{{ familyGoal }}</p>
         <WorldAtlas v-if="showFamilyAtlas" :game="game" :selected="selectedPlace" @select="selectFamilySite" />
       </details>
-      <section
-        v-if="atlasMode === 'story' && !inlandViewAvailable(game)"
-        class="route-preview"
-        aria-label="主线地标详情"
-      >
-        <img :src="route.image" :alt="route.title + '远景'" />
-        <div>
-          <span class="eyebrow">{{
-            route.current ? "你在此处" : "地图上的远景"
-          }}</span>
-          <h3>{{ route.label || landmarkLabel(route.title) }}</h3>
-          <AuctionDestination :game="game" :place="route.key" />
-          <p>
-            {{
-              route.current
-                ? presences[route.title]?.detail
-                : "山河并不只在纸上。沿线索走到这里，才会听见当地人的故事。"
-            }}
-          </p>
-          <p>
-            {{
-              route.condition === "不在对应地点"
-                ? game.adventure.mist.stage !== "dormant"
-                  ? "先回到现场，返回行营后选择药圃或废驿；已查明的证据会保留。"
-                  : "先回到当前现场，再沿坊市、行营、山口的连接前往。"
-                : route.condition
-            }}
-          </p>
-          <button
-            v-if="route.current"
-            :disabled="locked"
-            @click="emit('resumeStory')"
-          >
-            收起地图，回到此处
-          </button>
-          <button
-            v-else-if="route.intent"
-            :disabled="locked"
-            @click="emit('travel', route.intent)"
-          >
-            沿路前往 · {{ route.label || landmarkLabel(route.title) }}
-          </button>
-          <button v-else :disabled="locked" @click="emit('resumeStory')">
-            回到现场，继续追寻线索
-          </button>
-        </div>
-      </section>
       <FamilySearchScene v-if="atlasMode === 'explore'" :game="game" :place="selectedPlace" :locked="locked" :receipt="receipt"
         @act="storyTravel.act($event)" @select="selectedPlace=$event" @dossier="emit('familyDossier')" @foundation="emit('foundation')" @finishing="emit('finishing', $event)" />
       <details v-if="game.journey.settled" class="retirement">
@@ -386,12 +372,9 @@ const room = computed(() =>
     </div>
     <div
       v-else-if="tab === 'skills'"
-      class="world-content scene-controls"
+      class="world-content skills-panel"
       aria-label="功法操作区"
     >
-      <h3 class="controls-heading">功法研习与装配</h3>
-      <SpiritSummary v-if="game.spirit.manual !== 'none' || game.spirit.jade !== 'none' || game.spirit.trauma" :game="game" :busy="busy" @act="emit('act',$event)" />
-      <LearningChoices :game="game" :busy="busy" @act="storyTravel.act($event)" />
       <p>
         心得 {{ game.study }} / 4 · 主修：{{
           game.journey.main ? techniques[game.journey.main].name : "未装配"
@@ -402,56 +385,23 @@ const room = computed(() =>
             : "未装配"
         }}
       </p>
-      <p class="muted">
-        每类同时生效一本。宗门与探索可授予功法；坊市也出售全部六本，需心得
-        2，每本灵石 20。修为加成只在炼气阶段生效。下列攻守按当前交锋单位显示，炼气组试剑榜另有擂规。装配前可展开查看变化。
-      </p>
-      <article v-for="{t, id} in orderedTechniques" :key="id" class="technique-card">
-        <h3>
-          <ItemArt :id="id" />
-          {{ t.name }}
-          <small>{{ t.slot === "main" ? "主修" : "辅修" }}</small>
-        </h3>
-        <div>
-          <p>{{ techniqueHint(game, id) }}</p>
-          <p v-if="game.journey[t.slot] !== id">{{ game.journey.known.includes(id) ? '已习得，尚未装配' : '尚未习得；求教后须装配才生效' }}</p>
-          <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
-          <GrowthPreview v-if="game.journey.known.includes(id) && game.growth.training[id] < (game.realm ? 2 : 1)" :game="game" :request="{ kind: 'training', id }" compact />
-          <p v-if="game.journey.known.includes(id)">
-            研修层级：{{
-              ["入门", "熟练", "通达"][game.growth.training[id]]
-            }}。{{ t.slot === 'main' ? '研修可增强攻势。' : id === 'herb' ? '研修可增强护体与采药所得。' : '研修可增强护体。' }}
-          </p>
-          <button
-            v-if="game.journey.known.includes(id)"
-            :disabled="locked || !!trainingError(game, id)"
-            @click="storyTravel.act({ type: 'trainTechnique', technique: id })"
-          >
-            研修{{ t.name }} · 灵石 12 / 灵草 2
-          </button>
-          <small v-if="game.journey.known.includes(id)">{{
-            trainingError(game, id) ||
-            "心得已足，研修后保留。"
-          }}</small>
-        </div>
-        <div class="technique-actions">
-          <button
-            v-if="game.journey.known.includes(id)"
-            :disabled="locked || game.journey[t.slot] === id"
-            @click="storyTravel.act({ type: 'equip', technique: id })"
-          >
-            {{ game.journey[t.slot] === id ? "已装配" : "装配" }}{{ t.name }}
-          </button>
-          <button
-            v-else
-            :disabled="locked || game.study < 2 || game.stones < 20"
-            @click="storyTravel.act({ type: 'learn', technique: id })"
-          >
-            坊市求教 · 20 灵石 · 需心得 2
-          </button>
-          <small v-if="!game.journey.known.includes(id) && (locked || game.study < 2 || game.stones < 20)">{{ locked ? '先结束当前行程或交锋，再来求教。' : game.study < 2 ? '心得不足，可先研读。' : '灵石不足。' }}</small>
-        </div>
-      </article>
+      <LearningChoices :game="game" :busy="busy" @act="storyTravel.act($event)" />
+      <section v-if="knownTechniques.length" aria-label="已习得功法">
+        <h3>已习得</h3>
+        <TechniqueCard v-for="item in knownTechniques" :key="item.id" :id="item.id" :game="game"
+          :locked="locked" :training-error="item.error" @act="storyTravel.act($event)" />
+      </section>
+      <SpiritSummary v-if="game.spirit.manual !== 'none' || game.spirit.jade !== 'none' || game.spirit.trauma" :game="game" :busy="busy" @act="emit('act',$event)" />
+      <details v-if="unlearnedTechniques.length" class="unlearned-techniques" :open="!knownTechniques.length">
+        <summary>可求教功法 · {{ unlearnedTechniques.length }} 册</summary>
+        <TechniqueCard v-for="id in unlearnedTechniques" :key="id" :id="id" :game="game"
+          :locked="locked" @act="storyTravel.act($event)" />
+      </details>
+      <details class="skills-reference">
+        <summary>查看装配与研修规则</summary>
+        <p>主修与辅修各生效一本。宗门与探索也可授予功法；研修所需心得会保留。</p>
+        <p>修为加成只在炼气阶段生效。攻守预览按当前境界计算，炼气组试剑榜另有擂规。</p>
+      </details>
     </div>
     <div
       v-else
@@ -515,34 +465,62 @@ const room = computed(() =>
 <style>
 .atlas-map-navigation { display:flex; flex-wrap:wrap; gap:8px; }
 .atlas-objective {
-  padding: 10px 14px;
+  padding: 7px 10px;
+  margin: 8px 0 10px;
   border-left: 2px solid #c3a365;
+  font-size: var(--scene-panel-text, 16px);
+}
+.atlas-objective small { font-size: var(--scene-panel-detail, 14px); }
+.story-atlas-layout {
+  display: grid;
+  gap: 14px;
+  align-items: start;
 }
 .route-preview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: center;
-}
-.route-preview > img {
-  width: 100%;
-  max-height: 320px;
-  object-fit: cover;
+  min-width: 0;
+  padding: 12px 14px;
+  background: #142e27;
+  border: 1px solid #a38e64;
   border-radius: 8px;
+  font-size: var(--scene-panel-text, 16px);
 }
-@media (max-width: 650px) {
-  .route-preview {
-    grid-template-columns: 1fr;
+.route-select { display: grid; gap: 4px; margin-bottom: 12px; font-size: var(--scene-panel-detail, 14px); }
+.route-select select {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  font: inherit;
+  color: #f6e9c9;
+  background: #203d32;
+  border: 1px solid #a38e64;
+}
+.route-preview > .route-summary { margin: 4px 0 8px; }
+.modal[data-panel="world"] .route-preview > button { white-space: normal; min-height: 44px; margin: 0; font-size: var(--scene-panel-text, 16px); }
+.route-preview details { margin-top: 10px; }
+.route-preview summary { cursor: pointer; }
+.route-preview img {
+  width: 100%;
+  max-height: 180px;
+  margin-top: 8px;
+  object-fit: cover;
+}
+@media (min-width: 901px) {
+  .modal[data-panel="world"]:has(.story-atlas-layout) > .panel-heading { height: auto; min-height: 0; padding: 4px 0; margin-bottom: 8px; }
+  .modal[data-panel="world"]:has(.story-atlas-layout) > .panel-heading h2 { margin: 0; }
+  .story-atlas-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 340px);
   }
-  .route-preview > img {
-    max-height: 180px;
-  }
+  .story-atlas-layout > .world-atlas { grid-area: 1 / 1; min-width: 0; }
+  .story-atlas-layout > .route-preview { grid-area: 1 / 2; }
 }
 </style>
 
 
 
 <style scoped>
+.skills-panel { font-size: var(--scene-panel-text, 16px); }
+.unlearned-techniques, .skills-reference { margin-block: 12px; }
+.unlearned-techniques > summary, .skills-reference > summary { cursor: pointer; }
 .family-route { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 10px; }
 .family-route > nav { grid-column:1; margin:0; }
 .family-route > .family-atlas { grid-column:2; }

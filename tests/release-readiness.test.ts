@@ -2,7 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { SAVE_VERSION } from "../src/save-version";
 import { afterEach, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, reactive, type App as VueApp } from "vue";
+import { createApp, h, nextTick, shallowRef, type App as VueApp } from "vue";
 import { createPinia } from "pinia";
 import App from "../src/App.vue";
 import RoadPanel from "../src/RoadPanel.vue";
@@ -12,6 +12,7 @@ import { dispatch, type Intent } from "../src/core";
 import { feedbackSummary } from "../src/feedback/feedback";
 import { journeyPreparation } from "../src/foundation-journey/preparation";
 import { load, save } from "../src/save";
+import { mistCheckpoint } from "../tools/mist-checkpoint";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 let app: VueApp;
 const host = () => document.body.appendChild(document.createElement("div"));
@@ -118,16 +119,18 @@ it("system help and feedback remain available during a pending story without cha
 it("homecoming does not explain future pass rules; the actual pass does", async () => {
   const s = createGame("检查", "wood", 42);
   s.adventure.step = "done";
-  const props = reactive({ game: s, busy: false });
-  app = createApp({ render: () => h(RoadPanel, props) });
+  const game = shallowRef(s);
+  const plans = () => document.querySelector('[aria-label="选择留给后来人的归路"]');
+  app = createApp({ render: () => h(RoadPanel, { game: game.value, busy: false }) });
   app.mount(host());
   await flush();
-  expect(document.body.textContent).not.toContain("三种解法满足条件后必定成功");
+  expect(plans()).toBeNull();
   expect(document.body.textContent).not.toContain("第二卷");
-  props.game.adventure.road.stage = "pass";
+  game.value = mistCheckpoint(42, "wood", "male", true);
   await flush();
   await click("山口与阵纹");
-  expect(document.body.textContent).toContain("三种解法满足条件后必定成功");
+  expect(plans()?.querySelectorAll(".road-plan")).toHaveLength(3);
+  expect(plans()?.textContent).toContain("建成后不能改选");
 });
 it("recovery button remains usable with more than twelve injuries and respects command limits", async () => {
   const s = createGame("检查", "wood", 42);

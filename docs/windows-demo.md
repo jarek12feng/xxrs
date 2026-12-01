@@ -17,7 +17,7 @@ node tools/package-release-manifest.mjs
 git diff --check
 ```
 
-Windows 包位于 `release/`：`ChangShengWeiYang-Demo-0.15.0-Windows-x64-Setup.exe` 与同版本完整 ZIP。构建时把源码、公共资源、桌面入口和锁文件生成同一内容指纹，标题页、菜单 → 版本与反馈、`dist/build-info.json` 和交付清单共用标识。应用版本相同但内容指纹不同，应分别记录反馈。
+Windows 构建产物输出到 `release/`，包含 `QingXuanXingJi-Demo-0.15.0-Windows-x64-Setup.exe` 和同版本完整 ZIP。构建时把源码、公共资源、桌面入口和锁文件生成同一内容指纹，标题页、菜单 → 版本与反馈、`dist/build-info.json` 和交付清单共用标识。应用版本相同但内容指纹不同，应分别记录反馈。
 
 `release/试玩说明.txt` 和 `release/release-manifest.json` 由当前构建生成。ZIP 必须全部解压后运行 `cultivation-life.exe`，不能只复制 EXE。`package:playtest` 生成的 `release/playtest-<指纹>/web/` 是网页包，不能当作 Windows 安装包。
 
