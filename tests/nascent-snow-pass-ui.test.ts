@@ -107,3 +107,22 @@ it("减少动态时成功出剑立即显示通路和车队，角色留在关石�
   expect(document.querySelector(".journey-actor.airborne")).toBeNull();
   expect(document.querySelectorAll(".medicine-wagon")).toHaveLength(3);
 });
+
+it("漫水桥可直接回到掌尺棚所在的山口，读档时仍能找到回路", async () => {
+  let s = migrateSave(middleRealm);
+  for (const kind of ["visitPass", "shelterCart", "partWind", "learnBackwater"] as const) {
+    s = dispatch(s, { type: "nascentJourney", action: { kind }, id: `ui-old-ruler:${kind}` });
+  }
+  expect(s.nascentJourney.voyage.ridgeSurvey).toBeTruthy();
+  const reloaded = migrateSave(JSON.parse(JSON.stringify(s)));
+  const { state, intents } = mount(reloaded);
+  expect(document.querySelector(".ridge-ford")).not.toBeNull();
+  await click('[data-ridge-exit]');
+  const ruler = document.querySelector<HTMLButtonElement>('[data-hotspot="yu-scale"]');
+  expect(ruler).not.toBeNull();
+  expect(document.activeElement).toBe(ruler);
+  await click('[data-hotspot="yu-scale"]');
+  await click('[data-journey-action="readYuRuler"]');
+  expect(intents).toEqual([{ type: "nascentJourney", action: { kind: "readYuRuler" } }]);
+  expect(state.value).toBe(reloaded);
+});

@@ -9,7 +9,10 @@ import {
 } from "../src/retreat";
 import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
-import { foundationMiddleRetreat } from "../src/foundation-journey/middle-retreat";
+import { foundationMiddleRetreat, foundationRetreat } from "../src/foundation-journey/middle-retreat";
+import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
+import { finishPactTrial } from "../tools/foundation-pact-policy";
+import { admissionStep } from "../tools/initiation-policy";
 
 function departedFerry() {
   const p = journeyPlayer(journeyCheckpoint());
@@ -59,6 +62,43 @@ it("stops at an upcoming mandatory event and preserves the other time boundaries
   expect(dispatch(veryOld, { ...command, months: 1 })).toBe(veryOld);
   const beforeLeaving = { ...s, foundationJourney: { ...s.foundationJourney, ferry: 3 as const } };
   expect(dispatch(beforeLeaving, command)).toBe(beforeLeaving);
+});
+
+it("settles a plan after 照玄 through the ordinary monthly rules and stops at 筑基后期", () => {
+  const player = journeyPlayer(foundationMapCheckpoint());
+  finishPactTrial(player, true);
+  const s = player.state;
+  expect(validState(s)).toBe(true);
+  const plan = foundationRetreat(s, "foundationLate")!;
+  expect(plan).toMatchObject({ target: 400, error: "" });
+  expect(plan.batchMonths).toBeGreaterThan(120);
+  const planned = { id: "plan-foundation-late", type: "advance", activity: "cultivate", months: plan.batchMonths, until: "foundationLate" } as const;
+  expect(dispatch(s, { ...planned, months: plan.batchMonths + 1 })).toBe(s);
+  const untested = { ...s, secretPact: { ...s.secretPact, trial: "crossing" as const } };
+  expect(dispatch(untested, planned)).toBe(untested);
+  const next = dispatch(s, planned);
+  let batches = s;
+  for (let done = 0; done < plan.batchMonths; done += 120)
+    batches = dispatch(batches, { type: "advance", activity: "cultivate", id: `ordinary-late-${done}`, months: Math.min(120, plan.batchMonths - done) });
+  expect(next.foundationJourney.cultivation).toBe(400);
+  expect(next).toEqual({ ...batches, seen: next.seen });
+  expect(dispatch(next, planned)).toBe(next);
+
+  const member = journeyPlayer(s);
+  for (let i = 0; i < 4 && member.state.journey.branch === "none"; i++)
+    member.send(admissionStep(member.state, "dan")!);
+  expect(member.state.journey.branch).toBe("dan");
+  const invited = {
+    ...member.state,
+    sectContest: { ...member.state.sectContest, stage: "invited" as const, starts: member.state.month + 2, reminded: false },
+  };
+  const beforeMeet = foundationRetreat(invited, "foundationLate")!;
+  expect(beforeMeet).toMatchObject({ batchMonths: 2, stopsForStory: true, error: "" });
+  const interrupted = dispatch(invited, { ...planned, id: "foundation-late-interrupted", months: beforeMeet.batchMonths });
+  expect(interrupted.sectContest.reminded).toBe(true);
+  expect(foundationRetreat(interrupted, "foundationLate")?.error).toContain("先决定赴会");
+  const resuming = dispatch(interrupted, { id: "foundation-late-defer", type: "sectContest", action: { kind: "defer" } });
+  expect(foundationRetreat(resuming, "foundationLate")).toMatchObject({ target: 400, error: "", stopsForStory: false });
 });
 
 it("forecasts the known gathering letter interruption instead of the full retreat", () => {

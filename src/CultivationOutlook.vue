@@ -11,8 +11,9 @@ import {nascentBaseGain, nascentBlock, nascentEvidenceCount, nascentGateAction} 
 import {goldenBlock} from "./conclave/state";
 import { advancementPromise } from "./recognition/view";
 import { foundationBlock } from "./foundation-journey/growth-state";
-import { foundationMiddleRetreat } from "./foundation-journey/middle-retreat";
+import { foundationMiddleRetreat, foundationRetreat } from "./foundation-journey/middle-retreat";
 import MiddleRetreat from "./foundation-journey/MiddleRetreat.vue";
+import LatePreparation from "./foundation-journey/LatePreparation.vue";
 import GoldenRetreatPlan from "./growth-continuity/GoldenRetreatPlan.vue";
 import { computed, ref, watch } from "vue";
 import { retreatDurations, retreatPlan, type RetreatPace } from "./retreat";
@@ -43,15 +44,16 @@ const appointmentPlan = computed(() => commitmentRetreatLimit(props.game, prepar
 const plansForTide = computed(() => appointmentPlan.value.next?.commitment.window?.kind === "tide");
 const meeting = computed(() => meetingObjective(props.game));
 const objective = computed(() => foundationObjective(props.game));
-const target = computed(() => props.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
+const foundationPlans = computed(() => props.automatic || props.showFoundationMiddle);
+const lateRetreat = computed(() => foundationPlans.value ? foundationRetreat(props.game, "foundationLate") : null);
+const target = computed(() => props.target ?? lateRetreat.value?.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
 const durations = computed(() => retreatDurations(props.game));
 const retreat = computed(() =>
   retreatPlan(props.game, pace.value, target.value,
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
-const middleRetreat = computed(() => props.automatic || props.showFoundationMiddle
-  ? foundationMiddleRetreat(props.game) : null);
-const outlook = computed(() => middleRetreat.value ?? cultivationProjection(props.game, target.value));
+const middleRetreat = computed(() => foundationPlans.value ? foundationMiddleRetreat(props.game) : null);
+const outlook = computed(() => middleRetreat.value ?? lateRetreat.value ?? cultivationProjection(props.game, target.value));
 const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(props.game) : null);
 const unity = computed(() => unityOutlook(props.game));
 const cultivationError = computed(() => actionError(props.game, 'cultivate'));
@@ -61,10 +63,11 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
 <template>
   <aside class="cultivation-outlook" aria-label="吐纳耗时与寿元">
     <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
+    <LatePreparation v-if="foundationPlans && game.realm === 1 && !middleRetreat" :game="game" :plan="lateRetreat" :busy="busy" @act="emit('act', $event)" />
     <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
       :goal="game.conclave.stage === 0 ? 'goldenMiddle' : 'nascentPreparation'"
       :busy="busy" @act="emit('act', $event)" />
-    <section v-if="objective" aria-label="此番修行的用途" class="growth-objective">
+    <section v-if="objective && !lateRetreat" aria-label="此番修行的用途" class="growth-objective">
       <strong>{{ objective.title }}</strong>
       <p>{{ objective.purpose }}</p>
       <template v-if="objective.next">
@@ -106,7 +109,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
       <p>定标已有古渡至{{ unity.returnRoute }}的往返实证，半门两岸与支脉的读数已归档。</p>
       <p>护婴 · {{ unity.ward }}。有效神识 {{ unity.sense }}，根基 {{ unity.foundation }}。</p>
     </details>
-    <p v-if="outlook.missing && !middleRetreat">
+    <p v-if="outlook.missing && !middleRetreat && !lateRetreat">
       {{ meeting ? "若继续修炼至" : "修至" }} {{ outlook.target }} 还差 {{ outlook.missing }}；
       <template v-if="outlook.monthsToTarget !== null"
         >预计需 {{ formatLifeMonths(outlook.monthsToTarget) }}，届时剩余寿元
@@ -116,15 +119,15 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         >{{ outlook.remainingMonths <= 1 ? "余寿不足以完成一次行功，下一月便是此生终点。可先回望卷宗、保存这段旅程。" : "按当前功法继续吐纳，寿尽前无法达到；可探险取得修为与功法机缘，但仍须留足往返和整备年月。" }}</template
       >
     </p>
-    <p v-else-if="!middleRetreat && objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
-    <p v-else-if="!middleRetreat && outlook.bottleneck">
+    <p v-else-if="!middleRetreat && !lateRetreat && objective?.ready">此番积累已可付诸实用，可按眼前的去路继续。</p>
+    <p v-else-if="!middleRetreat && !lateRetreat && outlook.bottleneck">
       {{
         game.realm === 3 ? nascentBlock(game) : game.realm === 2 ? goldenBlock(game) : game.realm === 1
           ? foundationBlock(game)
           : !game.qiJourney.cultivation.middle ? "灵息已满，先在洞府贯通小周天。" : "修为已抵当前瓶颈，出门历练取得材料并炼化后，才能继续晋升。"
       }}
     </p>
-    <p v-else-if="!middleRetreat">
+    <p v-else-if="!middleRetreat && !lateRetreat">
       当前修行目标已达到。
       <template v-if="game.realm === 1 && outlook.current >= 600"
         >可筹备凝丹主药、丹药与灵地，尝试突破金丹。</template

@@ -8,7 +8,7 @@ import type { ShortLoopAction } from "./rules";
 import { shortLoopView } from "./view";
 import SceneResponse from "../SceneResponse.vue";
 const props = defineProps<{ game: State; busy: boolean; receipt?: ActionReceipt | null }>();
-const emit = defineEmits<{ act: [Intent] }>();
+const emit = defineEmits<{ act: [Intent]; pause: [] }>();
 const view = computed(() => shortLoopView(props.game));
 const board = ref<HTMLElement>();
 const latest = shallowRef<ActionReceipt | null>(null);
@@ -88,9 +88,10 @@ function gainText(
           <WoodenArrow />
         </button>
       </div>
-      <button class="loop-leave" :disabled="busy" @click="send('leave')">
-        交还活计 · 不领工钱，已用物资不退
-      </button>
+      <div class="loop-exits">
+        <button class="loop-leave" :disabled="busy" @click="emit('pause')">暂放活计 · 进度保留</button>
+        <button class="loop-leave" :disabled="busy" @click="send('leave')">交还活计 · 不领工钱，已用物资不退</button>
+      </div>
     </template>
     <template v-else-if="view.stranded">
       <p class="loop-empty">
@@ -164,6 +165,7 @@ function gainText(
   border: 1px solid #a59060;
   cursor: pointer;
 }
+.loop-exits { display: flex; flex-wrap: wrap; gap: 8px; }
 .loop-head {
   display: flex;
   flex-wrap: wrap;

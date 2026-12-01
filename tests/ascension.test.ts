@@ -7,6 +7,7 @@ import { foundationStep } from '../tools/foundation-playthrough';
 import { ascensionOptions } from '../src/ascension/rules';
 import { breakthroughDetails, goldenChance } from '../src/progression';
 import { outerSeaCheckpoint } from '../tools/outer-sea-checkpoint';
+import goldenReady from '../docs/promotion-save-play-20261116/golden-ready.json';
 function foundationReady() {
  let s=createGame('行功验收','wood',847293);
  for(let i=0;i<600;i++) {
@@ -90,4 +91,66 @@ it('筑基稳脉按已取得的丹纹及入脉紊乱判断；错接可用药挽�
  untrained.growth.training[untrained.journey.main!] = 0;
  expect(dispatch(untrained,{type:'ascension',action:'split',id:'untrained'})).toBe(untrained);
  expect(dispatch(missed,{type:'ascension',action:'split',id:'wrong-stage'})).toBe(missed);
+});
+
+const commit = {type:'ascension',action:'commit'} as const;
+
+it('筑基行功已稳但判定掷出100时，给出真实成关线与后续调养', () => {
+  let s = foundationReady();
+  s.seed = 15872;
+  s = send(s,{type:'ascension',action:'start'});
+  for (let step = 0; step < 3; step++) {
+    const action = ascensionOptions(s).find(o => !o.error && o.strain === 0)!.id;
+    s = send(s,{type:'ascension',action});
+  }
+  const after = send(s,commit);
+  expect(after.realm).toBe(0);
+  expect(after.pills).toBe(s.pills-1);
+  expect(after.seed).toBe(4291264992);
+  const receipt = actionReceipt(s,after,commit)!;
+  expect(receipt.notes[0]).toContain('判定 100/100，成关范围 1–89');
+  expect(receipt.notes[0]).toContain('灵流已稳');
+  expect(receipt.notes.join()).not.toContain('下次以神识');
+  expect(receipt.next).toContain('先静养');
+  expect(receipt.next).toContain(`补回 ${360-after.qi} 修为`);
+});
+
+it('筑基遇约期先回应，保留丹药、行功与原种子', () => {
+  const s = foundationReady();
+  s.story.stage = 'waiting';
+  s.story.deadline = s.month + 1;
+  s.ascension = {realm:0,step:3,strain:0,history:['引气','稳脉','凝聚']};
+  const after = dispatch(s,{...commit,id:'appointment-at-breakthrough'});
+  expect(after.pending?.kind).toBe('departure');
+  expect(after.ascension).toEqual(s.ascension);
+  expect(after.pills).toBe(s.pills);
+  expect(after.seed).toBe(s.seed);
+  const receipt = actionReceipt(s,after,commit)!;
+  expect(receipt.title).toBe('行功暂歇 · 丹药仍在');
+  expect(receipt.tone).toBe('neutral');
+  expect(receipt.notes.join()).not.toContain('判定');
+  expect(receipt.next).toContain('回应');
+});
+
+it('凝丹把握满百时判定100仍成，失手只在判定超过当次成关线时结算', () => {
+  const s = migrateSave(goldenReady)!;
+  s.seed = 15872;
+  s.ascension = {realm:1,step:3,strain:0,history:['引气','稳脉','凝聚']};
+  const success = send(s,commit);
+  expect(success.realm).toBe(2);
+  expect(success.goldenCore.lastRoll).toBe(100);
+  expect(success.goldenCore.lastChance).toBe(100);
+  expect(actionReceipt(s,success,commit)?.notes[0]).toContain('判定 100/100，成关范围 1–100');
+
+  s.ascension.strain = 2;
+  const failed = send(s,commit);
+  expect(failed.realm).toBe(1);
+  expect(failed.goldenCore.lastRoll).toBe(100);
+  expect(failed.goldenCore.lastChance).toBe(goldenChance(s));
+  expect(failed.goldenCore.guard).toBe(false);
+  const receipt = actionReceipt(s,failed,commit)!;
+  expect(receipt.notes[0]).toContain(`判定 100/100，成关范围 1–${failed.goldenCore.lastChance}`);
+  expect(receipt.notes[0]).toContain('紊乱 2 层');
+  expect(receipt.next).toContain('先静养至伤势归零');
+  expect(receipt.next).toContain('凝露药圃');
 });

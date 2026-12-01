@@ -27,14 +27,15 @@ const props = defineProps<{
   game: State;
   busy: boolean;
   receipt?: ActionReceipt | null;
+  initialRelic?: "sword" | "vial";
 }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   forge: [];
   breakthrough: [];
 }>();
-const category = ref("全部"),
-  selected = ref("herbs");
+const category = ref(props.initialRelic ? "装备" : "全部"),
+  selected = ref<string>(props.initialRelic ?? "herbs");
 const includeMissing = ref(false);
 const realmMaterials = [
   { tier: 1, purpose: "凝丹用药", description: "筑基期采药可得，也可在炉房购入。炼制凝丹丹药时用来辅佐主药。" },
@@ -194,13 +195,13 @@ const craft = computed(() =>
         }}<template v-if="item.purpose"> · {{ item.purpose }}</template></small
       >
       <h3>{{ item.name }}</h3>
-      <p>{{ item.description }}</p>
+      <p>{{ initialRelic && item.id === initialRelic ? item.description.split('，', 1)[0] + '。' : item.description }}</p>
       <template v-if="item.id === 'vial' || item.id === 'sword'">
-        <p>
+        <p v-if="item.id !== initialRelic">
           器纹：{{ temperInfo(game.workshop, item.id).name }} ·
           {{ temperInfo(game.workshop, item.id).hint }}
         </p>
-        <p>
+        <p v-if="item.id !== initialRelic">
           {{
             game.journey.relics[item.id] === 2 ? "二阶精炼灵器" : "一阶普通灵器"
           }}
@@ -213,7 +214,7 @@ const craft = computed(() =>
           "
           @click="emit('act', { type: 'equipRelic', relic: item.id })"
         >
-          {{ game.journey.equipped === item.id ? "已装备" : "装备" }}
+          {{ game.journey.equipped === item.id ? "已装备" : item.id === initialRelic ? `装配${item.name}` : "装备" }}
         </button>
         <small>{{
           treasureQuote(game, { kind: "deploy", item: item.id }).error

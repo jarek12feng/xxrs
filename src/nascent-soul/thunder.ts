@@ -135,9 +135,7 @@ export function startThunder(
 export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
   const t = s.nascentSoul.thunder,
     b = t.battle!;
-  const r = executeBattleAction(b, s.herbs,
-    { turnLimit: 12, resolution: "simultaneous" },
-    () => thunderExchange(s, move, useHerbs))!;
+  const r = thunderRound(s, move, useHerbs)!;
   const p = r.exchange;
   s.herbs = r.remainingHerbs;
   Object.assign(b, r.battle);
@@ -186,4 +184,10 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
     herbs: r.herbs,
     note: p.note,
   };
+}
+
+export function thunderRound(s: State, move: Move, useHerbs = true) {
+  const battle = s.nascentSoul.thunder.battle;
+  return battle && executeBattleAction(battle, s.herbs,
+    { turnLimit: 12, resolution: 'simultaneous' }, () => thunderExchange(s, move, useHerbs));
 }

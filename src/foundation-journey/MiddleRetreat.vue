@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import CommitmentTiming from "../correspondence/CommitmentTiming.vue";
-import { formatLifeMonths } from "../progression";
+import { cultivationProjection, formatLifeMonths, foundationCap, minorStageNames } from "../progression";
+import { activityInterruption } from "../scene-activity";
 import { preferredTravelMode, travelLocation, travelQuote } from "../wayfaring/rules";
 import type { Intent, State } from "../world";
-import { challenges, destinations, victoryCultivation } from "./content";
+import { battlePreparationMonths, challenges, destinations, victoryCultivation } from "./content";
 import type { foundationMiddleRetreat } from "./middle-retreat";
 
 const props = defineProps<{
@@ -14,17 +15,32 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 
+const firstWinGain = computed(() => Math.min(victoryCultivation, foundationCap(props.game) - props.plan.current));
+const outingChoices = computed(() => (["estate", "snow"] as const)
+  .filter(destination => !props.game.foundationJourney.won.includes(destination)));
+const comparing = ref(false);
 const outings = computed(() => {
-  const mode = preferredTravelMode(props.game);
-  return (["estate", "snow"] as const)
-    .filter(destination => !props.game.foundationJourney.won.includes(destination))
-    .map(destination => ({
-      destination,
-      name: destinations[destination].name,
-      trial: challenges[destination].name,
-      here: travelLocation(props.game) === destination,
-      quote: travelQuote(props.game, destination, mode),
-    }));
+  const game = props.game;
+  const mode = preferredTravelMode(game);
+  return outingChoices.value
+    .map(destination => {
+      const trial = challenges[destination];
+      const here = travelLocation(game) === destination && !game.wayfaring.trip;
+      const quote = travelQuote(game, destination, mode);
+      const elapsed = (here ? 0 : quote.remaining) + battlePreparationMonths;
+      const stonesMissing = Math.max(0, trial.cost - game.stones);
+      const canCompare = (here ? !activityInterruption(game) : !quote.error) &&
+        !stonesMissing && game.injury <= 2 && elapsed < props.plan.remainingMonths;
+      const afterWin = canCompare ? cultivationProjection({
+        ...game,
+        age: game.age + elapsed,
+        foundationJourney: { ...game.foundationJourney, cultivation: props.plan.current + firstWinGain.value },
+      }, props.plan.target, 0).monthsToTarget : null;
+      const timeToMiddle = afterWin === null ? null : elapsed + afterWin;
+      const timeSaved = props.plan.monthsToTarget === null || timeToMiddle === null
+        ? null : props.plan.monthsToTarget - timeToMiddle;
+      return { destination, trial, here, quote, stonesMissing, timeToMiddle, timeSaved };
+    });
 });
 </script>
 
@@ -32,9 +48,9 @@ const outings = computed(() => {
   <section class="middle-retreat" aria-label="筑基中期筹备">
     <strong>筑基中期 · {{ plan.current }} / {{ plan.target }}</strong>
     <p v-if="plan.monthsToTarget !== null">
-      本次预计闭关 {{ formatLifeMonths(plan.batchMonths) }}，修为 +{{ plan.batchGain }}。
-      出关年龄 {{ formatLifeMonths(game.age + plan.batchMonths) }}，余寿 {{ formatLifeMonths(plan.remainingMonths - plan.batchMonths) }}。
-      行功无须另备灵石或丹药。
+      闭关 {{ formatLifeMonths(plan.batchMonths) }} · 修为 +{{ plan.batchGain }}<br />
+      出关年龄 {{ formatLifeMonths(game.age + plan.batchMonths) }} · 余寿 {{ formatLifeMonths(plan.remainingMonths - plan.batchMonths) }}<br />
+      无需灵石或丹药。
     </p>
     <p v-if="plan.stopsForStory">到要事发生的月份先收功。处理后可重新安排余下的修行。</p>
     <CommitmentTiming v-if="!plan.error" :game="game" :months="plan.batchMonths" />
@@ -44,17 +60,31 @@ const outings = computed(() => {
       {{ plan.stopsForStory ? '闭关至下一桩要事' : '闭关至筑基中期' }}
     </button>
     <p v-if="plan.error" role="status">{{ plan.error }}</p>
-    <details v-if="outings.length">
-      <summary>也可先出门历练</summary>
-      <p>药庄护圃与雪线留引各有一场交锋，首胜得 {{ victoryCultivation }} 点筑基修为，可缩短此番闭关。中期后可在药庄、雪线、古道中择一路取材。</p>
-      <div v-for="outing in outings" :key="outing.destination">
-        <span v-if="outing.here">已到{{ outing.name }}，可在当地接触「{{ outing.trial }}」。</span>
-        <button v-else :disabled="busy || !!outing.quote.error"
-          @click="emit('act', { type: 'foundationJourney', action: { kind: 'travel', destination: outing.destination, mode: outing.quote.mode } })">
-          {{ outing.name }} · 查看{{ outing.trial }}的路程{{ outing.quote.error ? '' : `（${formatLifeMonths(outing.quote.remaining)}）` }}
-        </button>
-        <small v-if="!outing.here && outing.quote.error">{{ outing.quote.error }}</small>
+    <details v-if="outingChoices.length" @toggle="comparing = ($event.currentTarget as HTMLDetailsElement).open">
+      <summary>先出门历练 · 首胜得 {{ firstWinGain }} 点筑基修为</summary>
+      <template v-if="comparing">
+      <div v-for="outing in outings" :key="outing.destination" class="middle-outing">
+        <strong>{{ outing.trial.name }}</strong>
+        <p>阵势相当于筑基{{ minorStageNames[outing.trial.stage] }}。交锋需灵石 {{ outing.trial.cost }}、{{ formatLifeMonths(battlePreparationMonths) }}；首胜得灵石 {{ outing.trial.prize }}。</p>
+        <p v-if="outing.stonesMissing">行囊还差灵石 {{ outing.stonesMissing }}。</p>
+        <p v-else-if="game.injury > 2">先静养至伤势不超过 2 层，再入阵。</p>
+        <p v-if="outing.timeToMiddle !== null">
+          若首战取胜、途中顺利，约 {{ formatLifeMonths(outing.timeToMiddle) }} 可到中期<template v-if="outing.timeSaved !== null">{{
+            outing.timeSaved === 0 ? '，与直接闭关用时相同' : `，比直接闭关${outing.timeSaved > 0 ? '少' : '多'} ${formatLifeMonths(Math.abs(outing.timeSaved))}`
+          }}</template>。
+        </p>
+        <span v-if="outing.here">{{ game.foundationJourney.sides[outing.destination].step === 0
+          ? (outing.destination === 'estate' ? '已到药庄。先找许芦问问药圃的事。' : '已到雪线。先去碑脚查看旧令。')
+          : (outing.destination === 'estate' ? '去育苗渠闸入阵。' : '去西门留引入阵。') }}</span>
+        <template v-else>
+          <button :disabled="busy || !!outing.quote.error"
+            @click="emit('act', { type: 'foundationJourney', action: { kind: 'travel', destination: outing.destination, mode: outing.quote.mode } })">
+            查看去{{ destinations[outing.destination].name }}的路{{ outing.quote.error ? '' : ` · ${formatLifeMonths(outing.quote.remaining)}` }}
+          </button>
+          <small v-if="outing.quote.error">{{ outing.quote.error }}</small>
+        </template>
       </div>
+      </template>
     </details>
   </section>
 </template>
@@ -62,7 +92,8 @@ const outings = computed(() => {
 <style scoped>
 .middle-retreat { display:grid; gap:8px; margin:0 0 16px; }
 .middle-retreat p { margin:0; }
-.middle-retreat details > div { margin-top:6px; }
+.middle-outing { display:grid; gap:5px; margin-top:10px; padding:8px 0; border-top:1px solid #b7aa7c55; }
 .middle-retreat button { justify-self:start; }
 .middle-retreat small { display:block; }
+.middle-retreat summary:focus-visible, .middle-retreat button:focus-visible { outline:2px solid #ffe5a2; outline-offset:2px; }
 </style>

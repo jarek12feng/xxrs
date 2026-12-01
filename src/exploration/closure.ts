@@ -1,4 +1,5 @@
 import type { Encounter, Place, State } from "../world";
+import { luPostDeadline } from "../nascent-journey/people-history";
 
 export function peakLead(approach: State["journey"]["approach"]): string {
   if (approach === "rescue")
@@ -62,6 +63,8 @@ export function explorationClosure(s: State, place: Place) {
     kept: j.known.includes("lantern") ? "《照夜篇》和雾海航图已收妥。" : "航图上留着通往孤灯的航线。",
     next: j.maps.sea === 3 ? "这条航线后来送回了一封家书。" : "下一站是雾海孤灯。",
   };
+  const deliveredAt = s.nascentJourney.people?.postDeliveredAt;
+  const postDeadline = deliveredAt === undefined ? undefined : luPostDeadline(deliveredAt);
   return {
     title: "家书已到，家门仍在", speaker: "陆迟母亲留下的话",
     body: j.encounters.sea?.aid === "luchi" ? "陆迟在灯塔亲手接过父亲的信，又亲手递给母亲。信纸上说海里还有船，父亲得留下守灯。"
@@ -69,6 +72,8 @@ export function explorationClosure(s: State, place: Place) {
       : "守灯人的亲笔信已经送到了陆家。母亲读到他仍须留守，陆迟已替她铺开回信纸。",
     quote: "既然信能送来，就替我回一句，家里的门没换。",
     kept: "送信谢礼 20 灵石已领。",
-    next: s.nascentJourney.people?.postDeliveredAt !== undefined ? "古渡代收家信的约定已经记下。" : "陆迟与母亲的近况，可在人物档案中重看。",
+    next: postDeadline === undefined ? "陆迟与母亲的近况，可在人物档案中重看。"
+      : s.month <= postDeadline ? `最晚第 ${postDeadline} 月，可去外海古渡找陆迟一起拆回函。`
+      : "代收的约期已过，仍可去外海古渡请掌簿人查陆家的信。",
   };
 }

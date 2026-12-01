@@ -18,7 +18,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
-import { thunderSignal, thunderExchange } from "./thunder";
+import { thunderSignal, thunderExchange, thunderMethodNames } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
 import { spiritReadiness } from "../spirit";
@@ -247,7 +247,11 @@ const sceneImage = computed(() =>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
       <p v-for="row in thunderNotes" :key="row.label">{{ row.label }}：{{ row.note || '本合没有额外衔接效果。' }}</p>
     </details>
-    <ThunderPreparation v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)" :game="game" :busy="busy" @inspect="artifactOpen = true" />
+    <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
+      <p v-if="n.thunder.method !== 'none'">{{ thunderMethodNames[n.thunder.method] }} · {{ n.thunder.practiced ? "已通过试雷" : "待试雷" }}</p>
+      <FieldLoadout v-if="preparing" :game="game" :busy="busy" @act="emit('act', $event)" />
+      <ThunderPreparation :game="game" :busy="busy" @inspect="artifactOpen = true" />
+    </template>
     <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
       <summary>查看护渡提示（可选）</summary>
       <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
@@ -259,7 +263,7 @@ const sceneImage = computed(() =>
         {{ n.commitments[key] === "none" ? "待安排" : "已安排" }}
       </p>
     </div>
-    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴失稳与重备">
+    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
       <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
@@ -312,9 +316,10 @@ const sceneImage = computed(() =>
       <small>选定礼仪并确认后生效。</small>
     </fieldset>
     <div class="choices">
-      <article v-for="row in displayRows" :key="row.id">
-        <button :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
+      <article v-for="(row, index) in displayRows" :key="row.id">
+        <button :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
         <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
+        <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
         <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
         <small v-if="row.error" class="action-error">{{ row.error }}</small>
       </article>
@@ -373,6 +378,7 @@ const sceneImage = computed(() =>
 }
 .choices article { display: grid; gap: 4px; }
 .action-error { color: #ffd0a2; }
+.choices .lethal-warning { color: #ffceac; font-weight: 700; }
 .past-response summary { cursor: pointer; }
 .choices button {
   text-align: left;

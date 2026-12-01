@@ -33,11 +33,16 @@ import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
 import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
-import { qiSites, commissions, type QiAction } from "./content";
+import { qiSites, commissions, firstSpringWithdrawal, type QiAction } from "./content";
 import type { QiRoute } from "./state";
 export { freshQiJourney, validQiJourney, qiCap } from "./state";
 export type { QiJourney } from "./state";
 export type { QiAction } from "./content";
+
+export function inFirstSpringExpedition({ qiJourney: q }: State) {
+  return q.gates === 0 && q.node > 0 && !q.trial;
+}
+
 export function qiGoal(s: State) {
   const q = s.qiJourney;
   if (s.realm || !q) return null;
@@ -321,7 +326,9 @@ export function runQiJourney(
     q.duel = null;
     q.valleyTrial = null;
     q.trial = null;
-    q.last = input.qiJourney.valleyTrial ? springReturn.withdraw : "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+    q.last = input.qiJourney.valleyTrial ? springReturn.withdraw :
+      inFirstSpringExpedition(input) ? firstSpringWithdrawal :
+        "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
   } else if (isPersonAction(a)) {
     if (!settlePerson(s, a)) return input;
   } else if (isPreparationAction(a)) {

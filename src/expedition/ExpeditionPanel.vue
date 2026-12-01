@@ -13,6 +13,8 @@ import { heroArt } from '../presentation/art';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { realmPressure, opponentRealmName } from "../realm-pressure";
 import SceneResponse from "../SceneResponse.vue";
+import LearningChoices from "../LearningChoices.vue";
+import { actionError } from "../world";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import { encounters, moves, type Move } from "./content";
@@ -33,6 +35,9 @@ const style = computed(() => combatStyle(props.game));
 const advice = computed(() => preparationAdvice(props.game));
 const meters = computed(() => battleMeters(props.game));
 const q = computed(() => props.game.expedition);
+const firstRecovery = computed(() => q.value.cleared === 0 && q.value.effect === "loss"
+  ? advice.value.find(tip => tip.intent.type === "advance" && tip.intent.activity === "rest") : undefined);
+const recoveryError = computed(() => firstRecovery.value ? actionError(props.game, "rest") : "");
 const encounter = computed(() => encounters[Math.min(q.value.cleared, 2)]!);
 const power = computed(() => readiness(props.game));
 const beforeRealm = computed(() => readiness({ ...props.game, realm: 0 }));
@@ -166,6 +171,14 @@ function combatMove(id: string) {
     </template>
     <template v-else>
       <h3>青嶂关 · 护送与旧阵</h3>
+      <div v-if="firstRecovery" class="expedition-recovery">
+        <p>车把式替你把药车停稳。现有伤势 {{ game.injury }}，静养后还可继续护车。</p>
+        <button :disabled="busy || !!recoveryError" @click="emit('act', firstRecovery.intent)">
+          {{ firstRecovery.label }}<small v-if="recoveryError">{{ recoveryError }}</small>
+        </button>
+      </div>
+      <LearningChoices v-if="q.cleared === 1 && !game.journey.learning.relic" :game="game" :busy="busy" relic-only
+        @act="emit('act', $event)" />
       <BattleStage v-if="arrival && (arrival !== 'win' || q.cleared !== 1 || !q.cargo)"
         :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
         :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
@@ -259,7 +272,7 @@ function combatMove(id: string) {
         </button>
         <button :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
         <template v-if="preparing"><button
-          v-for="tip in advice"
+          v-for="tip in advice.filter(tip => tip !== firstRecovery)"
           :key="tip.label"
           :disabled="busy || !!game.pending || game.status !== 'alive'"
           @click="emit('act', tip.intent)"

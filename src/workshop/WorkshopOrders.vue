@@ -42,6 +42,7 @@ const choices = computed(() => props.orders.map((order) => {
     order,
     quote,
     label: actionLabel(order),
+    interrupted: selected && !!selection.value?.interrupted,
     shortfall,
     completed,
     plan: selected && !completed && !quote.blocker ? preparationPlan(props.game, order, quote) : null,
@@ -98,15 +99,19 @@ async function togglePreparation(order: WorkshopOrder, expanded: boolean) {
           <template v-else>
             <button :id="`${ordersId}-${choice.order.method}-action`" type="button" :disabled="busy || !!choice.quote.error"
               @click="emit('act', { type: 'workshop', order: choice.order })">
-              {{ choice.label }}
+              {{ choice.interrupted ? `重新${choice.label}` : choice.label }}
             </button>
-            <button v-if="choice.shortfall || choice.plan" type="button" class="quiet" :disabled="busy"
+            <button v-if="!choice.interrupted && (choice.shortfall || choice.plan)" type="button" class="quiet" :disabled="busy"
               :aria-expanded="!!choice.plan" :aria-controls="choice.plan ? `${ordersId}-${choice.order.method}-prep` : undefined"
               @click="togglePreparation(choice.order, !!choice.plan)">
               {{ choice.plan ? "收起补料" : "补齐缺口" }}
             </button>
           </template>
         </div>
+      </div>
+      <div v-if="choice.interrupted" class="interrupted-order">
+        <p>筹备在来信或赴约时暂停。已过年月计入寿元，材料仍在。重新开炉按上方报价结算。</p>
+        <button type="button" class="quiet" :disabled="busy" @click="selection = null">先搁下这次筹备</button>
       </div>
       <section v-if="choice.plan || choice.completed" :id="`${ordersId}-${choice.order.method}-prep`" tabindex="-1"
         class="order-preparation" aria-label="当前筹备方案">
@@ -145,6 +150,8 @@ async function togglePreparation(order: WorkshopOrder, expanded: boolean) {
 .order-actions button, .preparation-option button { margin: 0; }
 .order-reason { color: var(--workshop-warm, #f2cea0); }
 .order-preparation { border-inline-start: 2px solid var(--line, #706249); padding: .35rem .75rem; margin-top: .55rem; }
+.interrupted-order { margin-top: .45rem; color: var(--workshop-warm, #f2cea0); }
+.interrupted-order p { margin: 0 0 .3rem; }
 .preparation-option { margin-bottom: .3rem; }
 .preparation-option small { color: var(--workshop-warm, #f2cea0); }
 @media (max-width: 600px) {

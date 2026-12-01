@@ -1,12 +1,14 @@
 import { beforeAll, expect, it } from 'vitest';
-import { dispatch, type State } from '../src/core';
+import { dispatch, migrateSave, type State } from '../src/core';
 import { actionReceipt } from '../src/action-feedback';
+import { battleConclusion } from '../src/battle-conclusion';
 import { finishGoldenCompletion, goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
 import { thunderRecoveryGuidance } from '../src/nascent-soul/recovery-guidance';
 import { nascentInteractions } from '../src/nascent-soul/view';
-import { nascentGoal } from '../src/nascent-soul/rules';
+import { nascentGoal, nascentQuote } from '../src/nascent-soul/rules';
 import { thunderExchange } from '../src/nascent-soul/thunder';
 import { channelingSituation } from '../src/nascent-soul/channeling';
+import { nascentSetbackFeedback } from '../src/nascent-soul/setback-feedback';
 let checkpoints: ReturnType<typeof finishGoldenCompletion>['checkpoints'];
 beforeAll(() => { checkpoints = finishGoldenCompletion(goldenLateCheckpoint()).checkpoints; });
 it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗草', () => {
@@ -57,14 +59,43 @@ it('末重第十二合区分带伤退关、破雷与陨落，回静室按现有�
   const b = s.nascentSoul.thunder.battle!;
   Object.assign(b, {wave:2, turn:11, hp:b.maxHp, enemy:24000, maxEnemy:36000});
   const guard = () => nascentInteractions(s).find(row => row.action.kind === 'thunderMove' && row.action.move === 'guard')!;
-  expect(guard().label).toContain('将带伤退关');
+  expect(guard().warning).toContain('将带伤退关');
   const after = dispatch(s, {type:'nascentSoul',action:{kind:'thunderMove',move:'guard'},id:'last-wave-timeout'});
   expect(after.nascentSoul.last).toContain('第3重「合劫归一」十二合');
   expect(nascentGoal(after)).toContain('圆满修为与试雷所得仍在');
+  const loaded = migrateSave(JSON.parse(JSON.stringify(after)));
+  expect(nascentSetbackFeedback(loaded)).toMatchObject({ title: '雷势未散，伤退静室', months: 30 });
   b.enemy = 1;
   expect(guard().label).toContain('削雷1 /');
-  expect(guard().label).not.toContain('退关');
+  expect(guard().warning).toBe('');
   s.herbs = 0; b.hp = 1;
-  expect(guard().label).toContain('致命');
-  expect(guard().label).not.toContain('退关');
+  expect(guard().warning).toContain('致命');
+  expect(guard().warning).not.toContain('退关');
+});
+
+it.each([2, 32, 33])('散功留下备用丹，退劫时余寿 %i 月按伤愈后的门槛指路', remaining => {
+  const s = structuredClone(checkpoints['thunder-start']!);
+  s.limit = s.age + remaining;
+  s.nascentSoul.pills = 1;
+  const retreat = {type:'nascentSoul', action:{kind:'withdraw'}} as const;
+  const after = dispatch(s, {...retreat, id:'life-boundary-withdraw'});
+  const next = battleConclusion(s, after, retreat)?.next;
+  expect(after.injury).toBe(2);
+  expect(next).toContain('已有化婴丹1枚');
+  if (remaining > 2) {
+    const rest = {type:'nascentSoul', action:{kind:'recover'}} as const;
+    const healed = [0, 1].reduce((game, i) => dispatch(game, {...rest, id:`life-boundary-rest-${i}`}), after);
+    expect(healed.injury).toBe(0);
+    expect(healed.age).toBe(s.age + 2);
+    expect(nascentQuote(healed, {kind:'begin'}).error === '').toBe(remaining === 33);
+  }
+  if (remaining === 33) {
+    expect(next).toContain('免费静养2月');
+    expect(next).toContain('可在「灵地与护持」重新叩关');
+    return;
+  }
+  expect(next).toContain('已无法重新叩关');
+  expect(next).not.toContain('先在');
+  expect(nascentGoal(after)).toContain('已无法重新叩关');
+  expect(nascentSetbackFeedback(after)?.recovery).toContain('已无法重新叩关');
 });

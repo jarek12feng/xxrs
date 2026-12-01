@@ -18,7 +18,7 @@ const points=[
   {id:"ridge-drift",label:"桩背的浮叶",x:46,y:63,actions:["castRidgeFloats"]},
   {id:"ridge-rule",label:"棚下旧渡尺",x:89,y:42,actions:["alignRidgeRule"]},
   {id:"ridge-cart",label:"试渡空车",x:30,y:73,actions:["mendRidgeAxle","driveRidgeSpan","driveRidgeMiddle","driveRidgeSouth"]},
-  {id:"pass-road",label:"沿车辙回山道",x:11,y:63,actions:["returnHome"]},
+  {id:"pass-road",label:"通往行前居的山路",x:11,y:63,actions:["returnHome"]},
 ];
 const hotspots=computed(()=>points.map(p=>p.id==="ridge-cart" && survey.value.crossed ? {...p,x:77,y:45,label:"南岸卸车棚"} : p));
 const selected=ref("");
@@ -53,6 +53,7 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
   <NarrativeStage class="ridge-ford" stage-key="ridge-ford" image="/art/nascent-journey/ridge-ford.webp"
     title="青嶂 · 漫水旧桥" :body="ridgeField(j)" :goal="j.note || ridgeField(j)" :hotspots="hotspots" :active="selected"
     compact-inspector @select="select" @close="selected='';actor.cancel()">
+    <template #heading-actions><button type="button" data-ridge-exit :disabled="busy" @click="emit('exit')">回青嶂山口</button></template>
     <template #world>
       <svg v-if="survey.floated || survey.crossed" class="float-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" :aria-label="survey.floated ? ridgeSurveyReading(j,'castRidgeFloats') : '空车在南岸留下过河的轮印'">
         <g v-if="survey.floated" :class="{released}">
@@ -78,7 +79,6 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
       <p v-if="row.detail">{{row.detail}}</p>
       <p v-if="row.error">{{row.error}}</p>
     </article>
-    <button v-if="selected==='pass-road'" @click="emit('exit')">走回青嶂山口</button>
   </NarrativeStage>
 </template>
 <style scoped>

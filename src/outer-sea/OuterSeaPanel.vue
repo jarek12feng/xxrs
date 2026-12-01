@@ -3,8 +3,10 @@ import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView }
 import { outerSeaDialogue } from "./dialogue";
 import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
-import { mortalWarning } from "../mortality";
+import { injuryCost, mortalCombatRisk } from "../mortality";
 import { formatStones } from "../economy";
+import { controlCosts, equipmentControl, getEquipment } from "../equipment";
+import { treasureQuote } from "../treasures/rules";
 import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../friend-journey/presence";
@@ -45,11 +47,12 @@ import {
   seaArts,
   seaQuote,
   seaGoal,
-  seaExchange,
+  seaRound,
   seaFoe,
   privateOuterVaultBonus,
   type SeaAction,
 } from "./rules";
+import { innerVaultReentry } from "./reentry";
 import CultivationOutlook from "../CultivationOutlook.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
@@ -60,6 +63,11 @@ const field = useGoldenBattlePresentation(() => props.game, "sea", active => emi
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const o = computed(() => props.game.outerSea);
+const deploySeal = { kind: "deploy", item: "tideSeal" } as const;
+const sealActive = computed(() => props.game.treasures.artifacts.includes("tideSeal"));
+const sealSlot = computed(() => equipmentControl(props.game));
+const sealDeployment = computed(() => treasureQuote(props.game, deploySeal));
+const tideSeal = getEquipment("tideSeal");
 // Persistent history stays in the notes; foreground replies describe the latest action.
 const receipt = ref("");
 watch(() => props.game, (next, previous) => {
@@ -78,26 +86,7 @@ const options = computed(() => {
     if (t.location === "ferry") add("回山整备与探望故人", {kind:"home"});
     return projectInteractions(s, a, seaQuote);
   }
-  if (t.duel) {
-    for (const [move, name] of [
-      ["discern", "辨影"],
-      ["guard", "守势"],
-      ["strike", "反击"],
-    ] as const) {
-      const p = seaExchange(s, move)!;
-      add(
-        `${name} · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 灵草 ${p.herbs}` : ""}${t.duel.depth === 2 ? mortalWarning(t.duel, p, 16) : ""}`,
-        { kind: "move", move },
-      );
-    }
-    for (const art of seaArts(s)) {
-      const p = seaExchange(s, art.move, art.id);
-      add(`${art.name} · ${art.error || art.hint}${p ? ` · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 灵草 ${p.herbs}` : ""}${t.duel.depth === 2 ? mortalWarning(t.duel, p, 16) : ""}` : ""}`,
-        {kind: "move", move: art.move, art: art.id});
-    }
-    add("撤回古渡 · 不新增伤势", { kind: "withdraw" });
-    return projectInteractions(s, a, seaQuote);
-  }
+  if (t.duel) return [];
   if (t.location === "home") add("循海路前往外海古渡", { kind: "sail" });
   if(t.location === 'guild')add('循商盟航路返回古渡',{kind:'guildReturn'});
   if (t.location === "ferry") {
@@ -179,6 +168,7 @@ const hotspots = computed(() => {
     options.value.map((row) => seaObject(row.action.kind)),
   );
   if (props.game.realm === 2 && o.value.location === "ferry") ids.add("friends");
+  if (props.game.realm === 2 && o.value.location === "ferry" && (o.value.seal || o.value.manual)) ids.add("treasure");
   if (props.game.realm === 2 && o.value.met && o.value.location !== "ruins") ids.add("chamber");
   if (
     props.game.realm === 2 && o.value.location === "ferry" &&
@@ -234,22 +224,34 @@ const seaTell = computed(() => {
       : "石卫回身归位，胸前石缝短暂露出。";
 });
 const combat = computed(() => goldenCombat(props.game, "sea"));
-const combatOptions = computed(() =>
-  options.value
-    .filter((row) => row.action.kind === "move")
-    .map((row) => ({
-      id: row.action.kind === "move" ? row.action.art ?? row.action.move : "",
-      category: row.action.kind === "move" && row.action.art ? "art" as const : undefined,
-      label: row.label.split(" · ")[0]!,
-      detail: row.label.split(" · ").slice(1).join(" · "),
-      disabled: !row.available,
-    })),
-);
+const combatOptions = computed(() => {
+  if (!o.value.duel) return [];
+  const s = props.game;
+  const inner = o.value.duel.depth === 2;
+  const basics = [
+    { move: "discern", label: "辨影" }, { move: "guard", label: "守势" }, { move: "strike", label: "反击" },
+  ] as const;
+  const arts = seaArts(s).map(art => ({ move: art.move, label: art.name, id: art.id, hint: art.error || art.hint }));
+  return [...basics, ...arts].map(choice => {
+    const art = 'id' in choice ? choice.id : undefined;
+    const action = { kind: 'move', move: choice.move, ...(art ? { art } : {}) } as const;
+    const round = seaRound(s, choice.move, art);
+    const p = round?.exchange;
+    return {
+      action,
+      id: art ?? choice.move,
+      category: art ? 'art' as const : undefined,
+      label: choice.label,
+      detail: [ 'hint' in choice ? choice.hint : '', p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}${p.herbs ? ` / 灵草 ${p.herbs}` : ''}` : '' ].filter(Boolean).join(' · '),
+      warning: inner && round ? mortalCombatRisk(round, { timeout: `十六合未破阵，将伤退（${injuryCost(s.injury, 2)}）` }) : '',
+      disabled: !!seaQuote(s, action).error,
+    };
+  });
+});
+const retreatQuote = computed(() => seaQuote(props.game, { kind: 'withdraw' }));
 function move(id: string) {
-  const row = options.value.find(
-    (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
-  );
-  if (row?.action.kind === "move" && !props.busy && !row.quote.error) {
+  const row = combatOptions.value.find((row) => row.id === id);
+  if (row && !props.busy && !row.disabled) {
     lastArt.value = row.action.art;
     field.submit(row.action);
     emit("act", { type: "outerSea", action: row.action });
@@ -376,15 +378,18 @@ watch(sceneHotspots, (objects) => {
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="seaTell + (o.duel.depth === 2 ? ' 内府气势耗尽会陨落，同归于尽亦然；可出招前撤离。' : ' 外府败退受伤，可整备重试。')"
+        :tell="seaTell + (o.duel.depth === 2 ? ' 内府限十六合，气势耗尽即陨落。' : ' 外府败退受伤，可整备重试。')"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="收势撤回 · 保留此前所得"
+        :retreat-label="`撤回古渡 · ${retreatQuote.months ? `${retreatQuote.months}月` : '不耗年月'}、不加伤`"
+        :retreat-disabled="!!retreatQuote.error"
         @move="move"
-        @retreat="
-          emit('act', { type: 'outerSea', action: { kind: 'withdraw' } })
-        "
-      />
+        @retreat="send({ kind: 'withdraw' })"
+      >
+        <template v-if="o.duel.depth === 2" #preparation>
+          <p class="combat-retreat-note">主动撤离可保命，外府通路与行装保留，内府须从首合重打。</p>
+        </template>
+      </CombatBar>
     </template>
 
     <TideSurveyPanel v-if="selected==='tide-survey' && o.location==='ferry'" :game="game" :busy="busy" @act="emit('act',$event)"/>
@@ -402,15 +407,23 @@ watch(sceneHotspots, (objects) => {
       {{ o.prepared ? '避潮符和护脉药已经扎成一束。' : '外府门前这条石道只有退潮时才露出来，避潮符和护脉药都得带上。' }}
       {{ o.pact === 'share' ? '顾沧遥留在潮口，替你守住回渡的路。' : '你将支路图收进衣襟，循自己勘出的路入府。' }}
     </p>
+    <p v-if="selected === 'path' && o.location === 'ferry' && o.cleared === 1 && o.prepared">{{ innerVaultReentry(game) }}</p>
     <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
     <div v-if="selected === 'treasure'" class="treasures">
       <figure v-if="o.seal">
         <img src="/art/outer-sea/seal.webp" alt="镇潮印" />
         <figcaption>
           镇潮印 ·
-          {{ o.attuned ? `已温养；出战后伤害 +${4 * unit} / 护体 +${3 * unit}` : "待温养" }}
+          {{ sealActive ? "已出战" : o.attuned ? "已温养 · 待出战" : "待温养" }}
         </figcaption>
       </figure>
+      <template v-if="o.attuned && o.location === 'ferry'">
+        <p>镇潮印占 {{ controlCosts.tideSeal }} 点御器容量，出战后提供伤害 +{{ tideSeal.damage * unit }}、护体 +{{ tideSeal.armor * unit }}。</p>
+        <template v-if="!sealActive">
+          <button :disabled="busy || !!sealDeployment.error" @click="emit('act', { type: 'treasure', action: deploySeal })">让镇潮印出战</button>
+          <small class="seal-control">御器 {{ sealSlot.used }} / {{ sealSlot.capacity }}<template v-if="sealDeployment.error"> · {{ sealDeployment.error }}</template></small>
+        </template>
+      </template>
       <figure v-if="o.manual">
         <img src="/art/outer-sea/manual.webp" alt="澄息篇" />
         <figcaption>
@@ -533,6 +546,7 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.combat-retreat-note { margin: 0 0 8px; }
 .outer-sea :deep(.battle-inspector) {
   display: none;
 }
@@ -580,6 +594,7 @@ watch(sceneHotspots, (objects) => {
   height: 64px;
   object-fit: contain;
 }
+.seal-control { display: block; color: #dfcfaa; line-height: 1.5; }
 .scene-choice {
   margin: 12px 0;
 }

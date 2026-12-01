@@ -34,11 +34,12 @@ export function queRemaining(s: State) {
   // He starts at 620 of his original thousand years. One dose carries him sixty further years.
   return queLastMonth(s.nascentJourney) - s.month;
 }
+export const luPostDeadline = (deliveredAt: number) => deliveredAt + 12;
 /** The old family route really put the letter in Lu's hands this month. Older saves carry the delivery but no dated invitation. */
 export function luAtPost(s: State) {
   const last = s.nascentJourney.people?.postDeliveredAt;
   return (
-    (last !== undefined && s.month >= last && s.month - last <= 12) ||
+    (last !== undefined && s.month >= last && s.month <= luPostDeadline(last)) ||
     (s.month < firstRosterEnds &&
       ["companion", "foundation"].includes(s.story.luchi))
   );

@@ -258,3 +258,33 @@ it("剑修领到坊市工钱后可直接去看第一把灵剑", async () => {
   next!.click();
   expect(forge).toHaveBeenCalledOnce();
 });
+
+it("短差收起不交还，读档后可从同一步续做", async () => {
+  let s = dispatch(market(), { id: "pause-take", type: "shortLoop", action: "accept:ledger" });
+  s = dispatch(s, { id: "pause-start", type: "shortLoop", action: "step:ledger:source" });
+  const commands: Intent[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const state = shallowRef(JSON.parse(JSON.stringify(s)) as State);
+  const app = createApp(() => h(RoadPanel, { game: state.value, busy: false, onAct: intent => commands.push(intent) }));
+  app.mount(host);
+  apps.push(app);
+  const hotspot = host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!;
+  expect(hotspot.textContent).toContain("续办代校药单");
+  hotspot.click();
+  await nextTick();
+  expect(host.textContent).toContain("第 2 / 2 步");
+  const pause = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("暂放活计"))!;
+  pause.click();
+  await nextTick();
+  expect(host.querySelector('[aria-label="坊市短差"]')).toBeNull();
+  expect(document.activeElement).toBe(hotspot);
+  expect(commands).toEqual([]);
+  expect(state.value.shortLoops.work).toEqual(s.shortLoops.work);
+  hotspot.click();
+  await nextTick();
+  expect(host.textContent).toContain("第 2 / 2 步");
+  const finish = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("留出缺文"))!;
+  finish.click();
+  expect(commands).toEqual([{ type: "shortLoop", action: "step:ledger:omit" }]);
+  host.remove();
+});

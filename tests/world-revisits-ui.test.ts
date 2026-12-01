@@ -3,6 +3,9 @@ import { it, expect, afterEach } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
 import { dispatch, type Intent } from "../src/core";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { estateRevisitCheckpoint } from "../tools/world-revisits-checkpoint";
+import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import SeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 let app: App;
 afterEach(() => {
@@ -48,4 +51,34 @@ it("古渡旧图为独立现场对象，选择只读、补给扣款且不跳转�
   expect(game.value.stones).toBe(before.stones - 6);
   expect(game.value.outerSea.cleared).toBe(2);
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
+});
+
+it("在旅亭看见许芦后来的药签，先前未交接时不提前展示", async () => {
+  const estate = estateRevisitCheckpoint();
+  const worker = journeyPlayer(estate);
+  worker.act({ kind: "sideResolve", side: "estate", outcome: "split" });
+  const beforeHandover = journeyPlayer(worker.state);
+  beforeHandover.act({ kind: "travel", destination: "inn" });
+  worker.act({ kind: "revisit", side: "estate" });
+  worker.act({ kind: "travel", destination: "inn" });
+  expect(worker.state.foundationJourney.location).toBe("inn");
+  const game = shallowRef(beforeHandover.state);
+  const emitted: Intent[] = [];
+  app = createApp({
+    render: () => h(FoundationPanel, {
+      game: game.value, mode: "journey", busy: false,
+      onAct: (intent: Intent) => emitted.push(intent),
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await click("檐下三岔路牌");
+  expect(document.querySelector(".inn-people-note")).toBeNull();
+  game.value = worker.state;
+  await nextTick();
+  const before = structuredClone(game.value);
+  expect(document.querySelector(".inn-people-note")?.textContent).toContain("许芦");
+  expect(document.querySelector(".inn-people-note")?.textContent).toContain("新药站");
+  expect(document.querySelector(".inn-people-note")?.textContent).not.toContain("阙氏药庄送");
+  expect(emitted).toEqual([]);
+  expect(game.value).toEqual(before);
 });

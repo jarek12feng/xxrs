@@ -9,14 +9,14 @@ import { rescueEcho } from "./adventure";
 import { hasCultivationKit } from './initiation/rules';
 import { learningBlocked } from "./learning";
 const props = withDefaults(
-  defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
+  defineProps<{ game: State; busy: boolean; standalone?: boolean; relicOnly?: boolean }>(),
   { standalone: false },
 );
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
 const bookAvailable = computed(
   () =>
-    hasCultivationKit(props.game) && props.game.adventure.step === "done" && !props.game.journey.learning.book,
+    !props.relicOnly && hasCultivationKit(props.game) && props.game.adventure.step === "done" && !props.game.journey.learning.book,
 );
 const relicAvailable = computed(
   () =>
@@ -130,8 +130,7 @@ function inspect(id: string) {
         :disabled="busy || learningBlocked(game)"
         @click="emit('act', { type: 'learning', choice: r })"
       >
-        {{ relics[r].name
-        }}<small
+        收下{{ relics[r].name }}<small
           >{{ relics[r].hint
           }}{{ game.journey.relics[r] ? "；已有此物，折为灵石 12" : "" }}</small
         >

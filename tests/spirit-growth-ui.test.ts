@@ -28,7 +28,20 @@ it('沉井现场热点取法、研修与重新装载中的阵势均可操作',as
  await click('调息石台');await click('研修分念诀');expect(game.value.spirit.manual).toBe('learned');
  expect(document.querySelector('.spirit-summary')?.textContent).toContain('分念诀已习得');
  expect(document.querySelector('.spirit-summary [role="status"]')?.textContent).toContain('神识12→15');
- await click('返回现场');expect(document.body.textContent).toContain('沉井');
+ const trained=game.value;
+ await click('去试法阵');
+ expect(game.value).toBe(trained);
+ expect(document.activeElement?.textContent).toContain('试法阵');
+ const inspector = document.querySelector('.narrative-inspector')!;
+ expect(inspector.querySelector('.foundation-options')?.textContent).toContain('试运新法');
+ expect(inspector.querySelector('.foundation-options')?.nextElementSibling?.classList.contains('ferry-record')).toBe(true);
+ await click('试运新法');
+ expect(game.value.month).toBe(trained.month+1);
+ expect(document.querySelector('.combat-tell')?.textContent).toContain('先守势，再辨影');
+ await click('守势');
+ expect(document.querySelector('.combat-tell')?.textContent).toContain('这时辨影');
+ await click('辨影');
+ expect(game.value.foundationJourney.last).toContain('分念诀稳住逆流');
 });
 
 it('常驻神识面板独立显示属性与习得成果，折叠旧回执并按需显示有效神识', async () => {

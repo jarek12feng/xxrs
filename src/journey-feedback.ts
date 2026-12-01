@@ -279,6 +279,7 @@ export function enrichReceipt(
           ? b.road.result
           : b.mist.result;
     r.scene = { from, to, body, unlocks, chapter: intent.type };
+    if (intent.type === "road" && intent.action === "holdWindTrace") r.scene.effect = "windTrace";
     if (!r.ritual)
       r.title = unlocks.length
         ? a.ready && !b.ready

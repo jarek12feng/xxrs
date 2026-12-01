@@ -69,10 +69,16 @@ it('fieldwork respects funds, mortality, retreat, event lock and retry without r
   const lost=act(fragile,'valley:observe');
   expect(lost.injury).toBe(fragile.injury+1);expect(lost.qiJourney.valleyTrial).toBeNull();
   expect(lost.qiJourney.preparations[1]!.medicine).toBe(2);expect(validState(lost)).toBe(true);
+  expect(lost.qiJourney.last).toContain('行前整备与沿途选择保留');
   const out=act(s,'withdraw');expect(out.qiJourney.valleyTrial).toBeNull();
+  expect(out.qiJourney.last).toContain('已用补给不退');
+  expect(out.qiJourney.last).not.toContain('留在水里');
   expect(qiReturnFeedback(out)?.title).toBe('收势退出药泉');
+  expect(qiReturnFeedback(out)?.guidance).toContain('可重新辨水');
   expect(qiReturnFeedback(lost)?.title).toBe('从药泉败退');
   expect(act(out,'prep:medicine:trial').qiJourney.valleyTrial).toEqual({observed:0,lured:false});
+  const old = { ...out, qiJourney: { ...out.qiJourney, last: '你收势退出药泉。已经投出的药引留在水里，此前辨泉的功课仍在。' } };
+  expect(qiReturnFeedback(migrateSave(JSON.parse(JSON.stringify(old))))).toEqual(qiReturnFeedback(out));
   s.status='dead';expect(act(s,'valley:observe')).toBe(s);
 });
 it('v66 active trial keeps its old counter and battle, completed routes gain no invented experience', () => {

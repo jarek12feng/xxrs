@@ -9,6 +9,7 @@ import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import { milestoneRevealSounds } from "./milestone-feedback";
+import { relics } from "./equipment";
 import ItemArt from "./presentation/ItemArt.vue";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
@@ -27,6 +28,8 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
 const playing=computed(()=>playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
 const milestone = props.receipt.milestone;
+const earnedRelic = milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")
+  ? relics[milestone.item] : null;
 const championship = milestone?.championship;
 const championBeats = [1100, 1600, 1800];
 const championGains = championship?.venue === 'conclave' ? props.receipt.changes.filter(
@@ -286,11 +289,11 @@ const ritualText = {
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
           <p v-if="!championship && milestone?.kind !== 'covenant'" class="receipt-next">{{ receipt.next }}</p>
           <button
-            v-if="receipt.techniqueAction || milestone?.kind === 'relic'"
+            v-if="receipt.techniqueAction || earnedRelic"
             class="primary full"
             @click="emit('equip')"
           >
-            {{ receipt.techniqueAction || '查看并装配灵器' }}
+            {{ receipt.techniqueAction || `查看并装配${earnedRelic?.name}` }}
           </button>
           <button class="primary full" @click="emit('close')">
             {{ continueLabel || (championship?.venue === 'sect' ? '回松间石台 · 找执事' : championship ? '回会谷斗法台' : milestone?.kind === 'covenant' ? '礼成 · 回到灯下' : '知晓结果 · 继续') }}

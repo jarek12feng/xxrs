@@ -530,6 +530,62 @@ it("first relic coaching opens equipment and equips the earned item through a sa
   expect(document.body.textContent).not.toContain("药队送来的灵器，还未装配");
 });
 
+it.each(["sword", "vial"] as const)("the escort thank-you opens the earned %s in the bag and waits for a saved equip command", async relic => {
+  const { expeditionSession } = await import("../tools/expedition-simulation");
+  const { encounters } = await import("../src/expedition/content");
+  const p = expeditionSession();
+  p.send({ type: "equip", technique: "spring" });
+  p.send({ type: "expedition", action: "accept" });
+  p.send({ type: "expedition", action: "enter" });
+  let state = p.state;
+  for (let i = 0; state.expedition.duel && i < 12; i++) {
+    const pattern = encounters[0]!.pattern;
+    state = dispatch(state, { type: "expedition", action: pattern[i % pattern.length]!, id: `escort-gift-turn-${i}` });
+  }
+  expect(state.expedition.cleared).toBe(1);
+  expect(state.journey.learning.relic).toBe(false);
+  await mount(state);
+  document.querySelector<HTMLButtonElement>('.road-panel [data-hotspot="prepare"]')!.click();
+  await flush();
+  const name = relic === "sword" ? "听松灵剑" : "归元灵瓶";
+  button(`收下${name}`).click();
+  await flush();
+  expect(vi.mocked(save).mock.lastCall![0].journey.relics[relic]).toBe(1);
+  expect(vi.mocked(save).mock.lastCall![0].journey.equipped).toBeNull();
+  const skip = [...document.querySelectorAll<HTMLButtonElement>(".feedback-layer button")].find(b => b.textContent?.includes("跳过"));
+  skip?.click();
+  await vi.advanceTimersByTimeAsync(4300);
+  await flush();
+
+  const review = button(`查看并装配${name}`);
+  review.click();
+  review.click();
+  await flush();
+  expect(document.querySelector('[role="dialog"]')?.getAttribute("data-panel")).toBe("inventory");
+  const detail = document.querySelector(".inventory-layout .item-detail")!;
+  expect(detail.querySelector("h3")?.textContent).toBe(name);
+  expect(detail.querySelector(".growth-preview")?.textContent).toContain(relic === "sword" ? "交锋基础伤害" : "交锋基础减伤");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
+
+  vi.mocked(save).mockRejectedValueOnce(Error("equip save rejected"));
+  button(`装配${name}`).click();
+  await flush();
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
+  expect(button(`装配${name}`).disabled).toBe(false);
+  button(`装配${name}`).click();
+  await flush();
+  const equipped = vi.mocked(save).mock.lastCall![0];
+  expect(equipped.journey.equipped).toBe(relic);
+  expect(equipped.month).toBe(state.month);
+  expect(equipped.stones).toBe(state.stones);
+
+  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await flush();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.querySelector(".expedition-panel")?.textContent).toContain("温养草根");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(3);
+});
+
 it("completes the companion field test through persisted UI commands and the actual skill panel", async () => {
   await mount(mistCheckpoint(42, "wood", "female"));
   const relation = [

@@ -13,6 +13,7 @@ import { combatUnit, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
 import { nascentRiteMonths, nascentState } from "./state";
+import { nascentRetryTiming } from "./recovery-guidance";
 import { nascentPreparation } from "./preparation";
 import { advanceMonths } from "../timeline";
 import { quoteSettlement, settleResources, formatStones } from "../economy";
@@ -489,6 +490,8 @@ export function nascentGoal(s: State) {
     return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
   if (Number(s.conclave.stage) < 3) return "禁室已通，融汇丹元抵达金丹圆满。";
   if (n.failures && s.outerSea.cultivation >= 1200 && n.thunder.practiced) {
+    const { error } = nascentRetryTiming(s);
+    if (error) return `圆满修为与试雷所得仍在。${error}`;
     const injury = s.injury ? `先在静室调息，养好这${s.injury}层伤。` : "伤势已平。";
     const medicine = n.pills ? `药匣里还有${n.pills}枚化婴丹。` : "化婴丹已耗，可到丹炉查看重新配药所需的材料。";
     return `圆满修为与试雷所得仍在。${injury}${medicine}`;

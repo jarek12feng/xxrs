@@ -6,8 +6,9 @@ import App from '../src/App.vue';
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { moves } from '../src/expedition/content';
 import { qiTrialTarget } from '../src/qi-journey/preparation';
-import { qiEnemy, qiPreview } from '../src/qi-journey/rules';
+import { qiEnemy, qiPreview, qiRound } from '../src/qi-journey/rules';
 import { qiExpectedMove } from '../src/qi-journey/tactics';
+import { qiReturnFeedback } from '../src/qi-journey/return-feedback';
 import { load, save } from '../src/save';
 import { createCultivator } from '../tools/cultivator-fixture';
 import { foundationStep } from '../tools/foundation-playthrough';
@@ -124,6 +125,69 @@ it.each([
       expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe('听松山下');
     }
     expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.useRealTimers();
+  }
+});
+
+it('淬脉泉在出手前显示实际败退风险，主动撤回后可从谷口重走', async () => {
+  const state = structuredClone(checkpoints.get('0:1:site')!);
+  const duel = state.qiJourney.duel!;
+  duel.hp = 1;
+  const strike = qiRound(state, 'strike')!;
+  expect(strike.outcome).toBe('loss');
+  expect(validState(state)).toBe(true);
+
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  vi.mocked(save).mockClear().mockResolvedValue();
+  vi.useFakeTimers();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(App).use(createPinia());
+  const flush = async () => { for (let i = 0; i < 12; i++) await nextTick(); };
+  const button = (label: string, scope: ParentNode = host) => {
+    const result = [...scope.querySelectorAll('button')].find(node => node.textContent?.trim().startsWith(label));
+    expect(result?.disabled, label).toBe(false);
+    return result!;
+  };
+  app.mount(host);
+
+  try {
+    await flush();
+    button('继续游戏').click();
+    await flush();
+    const controls = host.querySelector('.combat-commands')!;
+    expect(button(moves.strike, controls).textContent).toContain(`承伤 ${strike.incoming}`);
+    expect(button(moves.strike, controls).textContent).toContain('本合将败退');
+    const exit = button('撤回山下', controls);
+    expect(exit.textContent).toContain('无新增伤势');
+    expect(exit.textContent).toContain('已用补给不退');
+    expect(save).not.toHaveBeenCalled();
+
+    exit.click();
+    await flush();
+    const settlement = host.querySelector('.battle-settlement')!;
+    expect(settlement.textContent).toContain('主动撤离');
+    expect(settlement.querySelector('.battle-summary')?.textContent).toContain('行前历练保留');
+    expect(settlement.querySelector('.battle-summary')?.textContent).toContain('未取到凝露草');
+    expect(settlement.querySelector('.battle-next')?.textContent).toContain('已付灵石和已用补给不退');
+    expect(settlement.querySelector('.battle-next')?.textContent).toContain('从赤背岩獾打起');
+    expect(save).toHaveBeenCalledTimes(1);
+    const saved = vi.mocked(save).mock.calls[0]![0];
+    expect(saved).toMatchObject({ month: state.month, stones: state.stones, herbs: state.herbs, injury: state.injury, qi: state.qi, seed: state.seed, status: 'alive' });
+    expect(saved.qiJourney).toMatchObject({ node: 0, duel: null, essence: false, preparations: state.qiJourney.preparations });
+
+    button('查看归途', settlement).click();
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    const reloaded = migrateSave(JSON.parse(JSON.stringify(saved)));
+    expect(qiReturnFeedback(reloaded)?.guidance).toContain('从赤背岩獾打起');
+    const retried = dispatch(reloaded, { type: 'qiJourney', action: `enter:${state.qiJourney.route!}`, id: 'retry-first-spring' });
+    expect(retried.month).toBe(saved.month + 1);
+    expect(retried.qiJourney.duel).toMatchObject({ turn: 0, enemy: duel.enemy });
+    expect(retried.qiJourney.duel!.hp).toBeGreaterThan(duel.hp);
+    expect(qiReturnFeedback(retried)).toBeNull();
   } finally {
     app.unmount();
     host.remove();

@@ -2,6 +2,11 @@ import type { State } from '../world';
 import type { CombatAdjustment, Move, TurnExchange } from '../combat';
 
 export const springReturn = {
+  withdraw: '你收势退出药泉，伤势没有增加。行前整备与沿途选择保留，已用补给不退。',
+  loss: '你从药泉败退，伤势 +1。行前整备与沿途选择保留。',
+} as const;
+
+export const oldSpringReturn = {
   withdraw: '你收势退出药泉。已经投出的药引留在水里，此前辨泉的功课仍在。',
   loss: '你从药泉败退，伤势 +1。先前辨泉的功课仍在。',
 } as const;

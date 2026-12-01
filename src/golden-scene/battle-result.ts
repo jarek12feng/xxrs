@@ -1,4 +1,7 @@
 import { conclaveSetback } from "../conclave/setback";
+import { lizhaoReentry } from "../lizhao/setback-feedback";
+import { nascentRetryRoute } from "../nascent-soul/setback-feedback";
+import { innerVaultReentry } from "../outer-sea/reentry";
 import type { State } from "../core";
 
 type Outcome = "win" | "loss" | "withdraw";
@@ -13,10 +16,10 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
         : after.outerSea.notice === null
           ? "回到外海古渡，与顾沧遥和叶问苓交接潮图，再参悟新得机缘。"
           : "回到外海古渡，在随身法宝与功法处参悟已解封的两件机缘。";
-    const ruin = before.outerSea.duel.depth === 1 ? "外府" : "内府";
+    if (before.outerSea.duel.depth === 2) return innerVaultReentry(after);
     return outcome === "loss"
-      ? `回古渡静养，伤势恢复后沿退潮石道重返${ruin}。`
-      : `回古渡点验行装，准备好后可沿退潮石道重返${ruin}。`;
+      ? "回古渡静养，伤势恢复后沿退潮石道重返外府。"
+      : "回古渡点验行装，准备好后可沿退潮石道重返外府。";
   }
 
   const conclave = before.conclave.duel;
@@ -49,11 +52,7 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
         : lizhao === "inner"
           ? "带上封瓶的定性辅药，沿药池前路去旧丹室互验药方。"
           : "在分潮石道继续深入定性药池，或先回离照港补给。";
-    if (lizhao === "han") return "回离照港，可重新安排伏潮湾赴约、赔偿或绕行。";
-    const site = lizhao === "inner" ? "定性药池" : "分潮石道";
-    return outcome === "loss"
-      ? `回离照港找药船调息，伤势恢复后再去${site}。`
-      : `回离照港点验行装，准备好可再去${site}。`;
+    return lizhaoReentry(after);
   }
 
   const artifact = before.itemGrowth.golden.duel?.kind;
@@ -77,5 +76,5 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
       ? "回古渡静室，核对丹元、化婴丹与护持准备。"
       : "回古渡静室调息，备好法宝和护持后，可再到引雷台试雷。";
   if (thunder === "tribulation" && outcome !== "win")
-    return "回古渡静室免费静养，再到丹炉补炼化婴丹。";
+    return nascentRetryRoute(after);
 }

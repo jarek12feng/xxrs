@@ -25,7 +25,8 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     next = tone === 'success' ? '本场胜绩已记入听松试剑榜。' : tone === 'neutral' ? '可观摩来招或重新整备，再决定是否登台。' : '先回山居养伤，整备后再登台。';
   } else if (field === 'expedition') {
     title = receipt.escortDelivery ? '药车抵达青嶂关' : tone === 'success' ? '战斗胜利 · 守阵已破' : tone === 'neutral' ? '撤离阵前' : '战败 · 守阵未破';
-    next = tone === 'success' ? (after.expedition.cleared === 3 ? '与药队会合，查阅取出的转运册。' : '和郁青一起核对药签，准备下一段路。') : '回行营检查伤势与补给，准备好再入阵。';
+    next = tone === 'success' ? (after.expedition.cleared === 3 ? '与药队会合，查阅取出的转运册。' : '可在药队与行装处收下护送谢礼，再和郁青一起核对药签。')
+      : after.expedition.cleared === 0 && after.injury ? '先在药队与行装处静养，再检查补给，决定何时继续护车。' : '回行营检查伤势与补给，准备好再出发。';
   }
   const fallback = '查看本场所得与前路，确认后继续。';
   if (next.startsWith(fallback)) next = next.slice(fallback.length).trim();

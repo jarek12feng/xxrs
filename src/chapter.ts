@@ -2,7 +2,7 @@ import type { SpiritState } from "./spirit";
 import { senseLimit } from "./spirit";
 import { preparationRates, monthlyStudy, monthlyWorkIncome, monthlyGatherBase } from "./preparation-rates";
 import { quoteMedicineUse } from "./medicines";
-import { breakthroughDetails, breakthroughSuccess, foundationFailure } from "./progression";
+import { breakthroughDetails, breakthroughRuling, breakthroughSuccess, foundationFailure } from "./progression";
 export { breakthroughDetails, breakthroughSuccess } from "./progression";
 import { foundationCost } from "./workshop/catalog";
 import { cultivationGainAtAge, cultivationMonthlyGain } from "./progression";
@@ -806,18 +806,19 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
     s.stones = previousStones;
     hooks(s);
     if (s.pending) return accept();
-    const chance = breakthroughDetails(s, c.pill).chance,
+    const odds = breakthroughDetails(s, c.pill),
       roll = Math.floor(rng(s) * 100) + 1;
     if (c.pill) s.pills = quoteMedicineUse("foundation", { scene: "foundation-breakthrough", count: s.pills, month: s.month }).remaining;
-    if (roll <= chance) {
+    const ruling = breakthroughRuling(roll, odds);
+    if (roll <= odds.chance) {
       Object.assign(s, breakthroughSuccess(s));
-      s.result = `筑基成功：判定 ${roll}/100，成功率 ${chance}%。寿元 +100 年。`;
+      s.result = `道基初成。${ruling}寿元上限增一百年。`;
       record(s, s.result, "major");
       maybeFinish(s);
     } else {
-      const protectedFailure = s.ward;
+      const protectedFailure = s.ward, injury = s.injury;
       Object.assign(s, foundationFailure(s));
-      s.result = `突破未成：判定 ${roll}/100，成功率 ${chance}%。${protectedFailure ? "护脉丹纹消耗：保留九成修为、不减寿" : "修为保留七成、寿元上限 −1 年"}，伤势 +2；养伤、补回修为后可再叩关。下次以神识、根基或熟练功法稳住灵流；若强推留下紊乱，可在后续阶段用灵草调和。`;
+      s.result = `${ruling}${protectedFailure ? "护脉丹纹散去，保住九成修为。" : "修为保留七成，寿元上限减一年。"}伤势 +${s.injury - injury}。`;
       record(s, s.result, "warning");
       if (s.age >= s.limit) finish(s, true);
     }

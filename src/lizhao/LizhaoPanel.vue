@@ -9,7 +9,7 @@ import type { CombatSnapshot } from "../scene2d/combat/sequence";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import type { Move } from "../combat";
 import { opponentFlip } from "../scene2d/combat/facing";
-import { mortalWarning } from "../mortality";
+import { injuryCost, mortalCombatRisk } from "../mortality";
 import {revisitView} from "../world-revisits/projection";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AssayPanel from "./AssayPanel.vue";
@@ -181,16 +181,22 @@ function send(action: LizhaoAction) {
 }
 const combatOptions = computed(() =>
   lizhaoMoves.map((move) => {
-    const p = lizhaoExchange(props.game, move);
+    const duel = l.value.duel;
+    const round = lizhaoRound(props.game, move);
+    const p = round?.exchange;
+    const han = duel?.kind === 'han';
     return {
       id: move,
-      label: l.value.duel?.kind === "han" ? { guard: "接刀稳守", strike: "趁隙反击", discern: "辨步截路" }[move] : { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[
+      label: han ? { guard: "接刀稳守", strike: "趁隙反击", discern: "辨步截路" }[move] : { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[
         move
       ],
       detail: p
-        ? `伤害 ${p.damage} / 承伤 ${p.incoming} / 回气 ${p.healing} / 灵草 ${p.herbs}${l.value.duel?.kind === "han" ? "" : ` / 积毒 ${p.toxin}`}`
+        ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}${p.herbs ? ` / 灵草 ${p.herbs}` : ''}${han ? '' : ` / 积毒 ${p.toxin}`}`
         : "",
-      warning: p && l.value.duel && l.value.duel.kind !== "outer" ? mortalWarning(l.value.duel, p, 18, p.toxin >= 100) : "",
+      warning: duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
+        toxin: round.exchange.toxin >= 100,
+        timeout: `十八合未决，将伤退（${injuryCost(props.game.injury, 2)}），须回港调息`,
+      }) : '',
       disabled: !!lizhaoQuote(props.game, { kind: "move", move }).error,
     };
   }),
@@ -291,25 +297,17 @@ const hero = computed(() =>
         :tell="lizhaoTell(game)"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="撤回港口 · 不加伤、不丢材料"
+        retreat-label="撤回港口 · 不耗年月、不加伤"
+        :retreat-disabled="!!lizhaoQuote(game, { kind: 'withdraw' }).error"
+        :last-exchange="l.duel.turn ? l.last : ''"
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
-        <template #result>
-          <details v-if="l.duel.kind === 'inner' && l.duel.turn" class="pool-last-round">
-            <summary>上一合 · {{ l.last.split('。')[0] }}</summary>
-            <p>{{ l.last.slice(l.last.indexOf('。') + 1) }}</p>
-          </details>
+        <template #preparation>
+          <p class="combat-risk-summary" v-if="l.duel.kind === 'han'">限十八合，气势耗尽即陨落。撤回后主药、辅药保留，赴约须重新安排。</p>
+          <p class="combat-risk-summary" v-else-if="l.duel.kind === 'inner'">积毒 {{ l.duel.toxin }} / 100。毒满或气势耗尽即陨落。撤回后外层通路与行装保留。</p>
+          <p class="combat-risk-summary" v-else>积毒 {{ l.duel.toxin }} / 100。外层败退伤势 +2，材料与已开道路保留。</p>
         </template>
-        <template #preparation
-          ><p>
-            <span v-if="l.duel.kind !== 'inner'" class="combat-receipt" role="status">{{ l.last }}</span>
-            <template v-if="l.duel.kind === 'han'">气势耗尽会陨落，可在出招前撤回。</template>
-            <template v-else>积毒 {{ l.duel.toxin }} / 100 ·
-            {{ l.duel.kind === "outer" ? "外层败退伤势 +2，材料与已开道路保留。" : "气势耗尽或积毒100会陨落，同归于尽亦然；可出招前主动撤离。" }}
-            辨影排毒开路、守势蓄力，趁开口反击。十八合仍能自持则伤退。</template>
-          </p></template
-        >
       </CombatBar>
     </template>
     <template #status
@@ -346,10 +344,7 @@ const hero = computed(() =>
 .setback-note { border-left: 3px solid #baaa7b; padding: 8px 12px; margin: 8px 0; background: #cbb77e12; }
 .action-detail, .action-cost { display: block; margin: 4px 0; }
 .past-response summary { cursor: pointer; }
-.combat-receipt {
-  display: block;
-  margin-bottom: 4px;
-}
+.combat-risk-summary { margin: 0 0 8px; }
 .lizhao-hero {
   anchor-name: --caster;
   position: absolute;
@@ -570,5 +565,4 @@ const hero = computed(() =>
   .pool-battle .lizhao-exchange { left: 18%; width: 22%; }
   .pool-battle .lizhao-implement { --cast-left: 16.5%; --cast-right: 62%; }
 }
-.pool-last-round summary { cursor: pointer; color:#e2c991; }
 </style>

@@ -15,6 +15,9 @@ import ready from "../docs/project-anchor-20261120/gate-lamp.json";
 import later from "../docs/wenlan-sky-gate-20261120/gate-bottle.json";
 import stay from "../docs/nascent-endings-20261120/lamp-stay.json";
 import late from "../docs/nascent-voyage-20261120/normal-late.json";
+import { peoplePoints } from "../src/nascent-journey/people-points";
+import { peopleCopy } from "../src/nascent-journey/old-acquaintances";
+import { explorationClosure } from "../src/exploration/closure";
 
 let serial = 0;
 function walk(s: State, ...actions: NascentJourneyMove[]) {
@@ -139,9 +142,13 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.postDeliveredAt).toBe(done.month);
     expect(oldWitness(done, "post")).toContain("陆迟坐在代收席");
+    expect(explorationClosure(done, "sea")?.next).toContain(`第 ${done.month + 12} 月`);
+    expect(peopleCopy(done, "readLuPost")[0]).toBe("和陆迟一起拆回函");
     done.month += 13;
     expect(oldWitness(done, "post")).toContain("掌簿人从陆家");
     expect(oldWitness(done, "post")).toContain("从雾海带回的亲笔");
+    expect(explorationClosure(done, "sea")?.next).toContain("掌簿人");
+    expect(peopleCopy(done, "readLuPost")[0]).toBe("请掌簿人翻找陆家回函");
     expect(base.journey.maps.sea).toBe(2);
   });
   it("元婴在无名渡当面认亲后，两年尺班期满才换人，已核过的签信仍在", () => {
@@ -154,9 +161,13 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.sisterReunitedAt).toBe(done.month);
     expect(oldWitness(done, "ruler")).toContain("郁青把自己画错");
+    expect(peopleCopy(done, "readYuRuler")[0]).toBe("和郁青核对药队旧签");
     done.month += 25;
     expect(oldWitness(done, "ruler")).toContain("掌尺人把药队旧图");
     expect(oldWitness(done, "ruler")).toContain("郁晚舟");
+    expect(peopleCopy(done, "readYuRuler")[0]).toBe("请掌尺人指认郁家旧签");
+    const pass = walk(migrateSave(stay), "visitPass");
+    expect(peoplePoints(pass).find(point => point.id === "yu-scale")?.status).toBe("查看药队旧签");
   });
   it("留界后雪关邀战可收剑重约，战中不能离场、结算或伪造血量", () => {
     const base = walk(

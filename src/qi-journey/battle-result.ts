@@ -1,5 +1,5 @@
 import type { State } from '../world';
-import { qiSites } from './content';
+import { firstSpringRetry, firstSpringWithdrawal, qiSites } from './content';
 import { preparationTrialStep, qiRoutePower } from './preparation';
 
 export function qiPreparationResult(before: State, after: State) {
@@ -31,6 +31,8 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   if (!previous.duel || current.duel) return undefined;
   const site = qiSites[previous.gates]!;
   if (outcome !== 'win') {
+    if (outcome === 'withdraw' && current.last === firstSpringWithdrawal)
+      return `入谷的一月、已付灵石和已用补给不退。${firstSpringRetry}`;
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :
       `${recover}回到山下整顿补给，再进入${site.name}。`;
   }

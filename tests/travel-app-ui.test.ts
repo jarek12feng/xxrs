@@ -90,7 +90,8 @@ it.each([
     await click("应战韩砺舟");
     const beforeRetreat = vi.mocked(save).mock.calls.at(-1)![0];
     expect(beforeRetreat.lizhao.duel?.kind).toBe("han");
-    await click("撤回港口 · 不加伤、不丢材料");
+    expect(button("撤回港口").textContent).toContain("不耗年月、不加伤");
+    await click("撤回港口");
     expect(document.querySelector(".story-travel")).toBeNull();
     await click("查看归途");
     expect(document.querySelector('.river-flight[data-mode="sail"] .flight-caption')?.textContent).toContain("不新增伤势与材料损失");

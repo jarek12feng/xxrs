@@ -1,9 +1,9 @@
 import { combatUnit } from "../combat";
-import { mortalWarning } from "../mortality";
+import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
 import { spiritReadiness } from "../spirit";
-import { thunderExchange, thunderMethodNames } from "./thunder";
+import { thunderRound, thunderMethodNames } from "./thunder";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
 import {
@@ -21,9 +21,10 @@ export function nascentInteractions(s: State) {
     label: string;
     action: NascentAction;
     object: NascentObject;
+    warning?: string;
   }[] = [];
-  const add = (object: NascentObject, label: string, action: NascentAction) =>
-    rows.push({ object, label, action });
+  const add = (object: NascentObject, label: string, action: NascentAction, warning?: string) =>
+    rows.push({ object, label, action, warning });
   const battle = n.thunder.battle;
   if (battle) {
     for (const [move, label] of [
@@ -31,20 +32,22 @@ export function nascentInteractions(s: State) {
       ["strike", "破开雷脉"],
       ["discern", "辨势导雷"],
     ] as const) {
-      const p = thunderExchange(s, move, true)!;
-      let warning = battle.kind === "tribulation" ? mortalWarning(battle, p, 12) : "";
-      if (!warning && battle.kind === "tribulation" && battle.turn === 11 && p.damage < battle.enemy)
-        warning = " · 末合雷势未散，将带伤退关（伤势 +3）";
+      const round = thunderRound(s, move, true)!;
+      const p = round.exchange;
+      const warning = battle.kind === "tribulation" ? mortalCombatRisk(round, {
+        timeout: `末合雷势未散，将带伤退关（${injuryCost(s.injury, 3)}）`,
+      }) : '';
       add(
         "chamber",
-        `${label} · 削雷${Math.min(p.damage, battle.enemy)} / 承伤${p.incoming}${p.healing ? ` / 耗草${p.herbs}回气${p.healing}` : ""}${warning}`,
+        `${label} · 削雷${p.damage} / 承伤${p.incoming}${p.healing ? ` / 耗草${p.herbs}回气${p.healing}` : ""}`,
         { kind: "thunderMove", move, useHerbs: true },
+        warning,
       );
     }
     add(
       "chamber",
       battle.kind === "tribulation"
-        ? "散功退劫 · 丹药已耗，伤势2"
+        ? `散功退劫 · 不耗年月，${injuryCost(s.injury, 2)}。已服的化婴丹不返还，圆满修为、续篇与试雷成果保留。`
         : "退出试雷 · 可调整准备后重试",
       { kind: "withdraw" },
     );
@@ -122,13 +125,16 @@ export function nascentInteractions(s: State) {
       if (n.thunder.method !== method)
         add(
           "method",
-          `研习${thunderMethodNames[method]} · ${method === "continuity" ? `接续原主修，破雷+${8 * combatUnit(s.realm)}` : `守神护体，护体+${6 * combatUnit(s.realm)}`}`,
+          `研习${thunderMethodNames[method]} · ${method === "continuity" ? `接续原主修，破雷+${8 * combatUnit(s.realm)}` : `守神护体，护体+${6 * combatUnit(s.realm)}`}${n.thunder.practiced ? "；换法后须重新试雷" : ""}`,
           { kind: "studyMethod", method },
         );
-    if (!n.thunder.practiced)
-      add("method", "登近岸试雷台，以自身功法法宝验法", {
+    if (!n.thunder.practiced) {
+      if (s.injury && s.conclave.stage === 3 && n.thunder.method !== "none")
+        add("method", "免费静养一月 · 伤势减1", { kind: "recover" });
+      add("method", "登近岸试雷台 · 用当前续篇与出战法宝验法，无需化婴丹", {
         kind: "practiceThunder",
       });
+    }
     if (!n.trialWon)
       add("trial", "开启禁室综合考验 · 六轮破六印", { kind: "trial" });
     if (n.trialWon && s.conclave.stage === 2)

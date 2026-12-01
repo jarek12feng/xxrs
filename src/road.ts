@@ -104,6 +104,7 @@ export type RoadAction =
   | "verify"
   | "pass"
   | "inspect"
+  | "holdWindTrace"
   | "camp"
   | "art"
   | "relic"
@@ -296,6 +297,7 @@ export function roadError(s: State, action: RoadAction): string {
     verify: ["market"],
     pass: ["market", "camp"],
     inspect: ["pass"],
+    holdWindTrace: ["pass"],
     camp: ["pass", "market"],
     art: ["camp"],
     relic: ["camp"],
@@ -339,6 +341,10 @@ export function roadError(s: State, action: RoadAction): string {
   if (action === "invite" && r.ally) return "郁青已经答应同行";
   if (action === "inspect" && r.obstacle !== "none")
     return "险情已探明";
+  if (action === "holdWindTrace") {
+    if (r.passed) return "归路已通";
+    if (s.realm < 1) return "筑基后才能稳住外阶的风。眼下可从内弯辨认刻痕。";
+  }
   if (r.passed && ["art", "relic", "friend"].includes(action))
     return "归路已经留下，无需重新准备";
   if (["art", "relic", "friend"].includes(action) && r.route === action)
@@ -436,8 +442,22 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";
       break;
+    case "holdWindTrace":
     case "inspect":
-      r.obstacle = roll(s) <= 50 ? "mist" : "gale";
+      if (r.obstacle === "none") r.obstacle = roll(s) <= 50 ? "mist" : "gale";
+      if (action === "holdWindTrace") {
+        const parted = r.obstacle === "mist" ? "雾里的假石阶散了" : "卷来的碎砂落了地";
+        r.result = `你以灵元牵住阵痕，${parted}。你踩上外阶的背风处，松手时，身后的风声又紧了。`;
+        if (!r.discoveries.includes("marks")) {
+          r.discoveries.push("marks");
+          r.result += "脚边三道短线都朝着内弯。" + (s.shortLoops.completed.cart
+            ? "这是渡口车把式说的记号，草梢伏低时，贴着内弯走。"
+            : r.discoveries.includes("ledger")
+              ? "你记起郁青账册里的歇脚时刻，辨出了背风路。"
+              : "药队何时歇脚，还得找走过这里的人问问。");
+        }
+        break;
+      }
       r.result =
         r.obstacle === "mist"
           ? "雾漫过外阶。你刚看清的一道石缝，转眼竟在雾里多出了一道。青嶂说：“盯着石根。影子会走，石头不会。”神识达到 8 能辨清假路，穿过风壁仍需筑基。"

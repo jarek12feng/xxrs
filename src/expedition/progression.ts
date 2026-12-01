@@ -7,7 +7,11 @@ export function expeditionGoal(s: State): string | null {
   const q = s.expedition;
   if (!q.accepted || q.cleared >= 3) return null;
   if (q.duel) return "留意来招，选择守势、反击或辨影；也可主动撤回准备。";
+  if (q.cleared === 0 && q.effect === "loss" && s.injury)
+    return `伤势 ${s.injury}。到药队与行装处先静养一月，再检查补给，决定何时继续护送药车。`;
   if (q.cleared === 0) return "护送药车通过山道；准备好补给后开始交锋。";
+  if (q.cleared === 1 && !s.journey.learning.relic)
+    return "药车已经抵达。可在药队与行装处收下谢礼，再沿药签查探旧阵。";
   if (q.cleared === 1) return "探明药签所指的古阵，找出乱流与草根下的旧物。";
   if (s.realm === 1)
     return "筑基已成：重返青嶂关，与药队会合，挑战蚀阵傀儡并取出转运册。功法通达与灵器精炼已开放，可按交锋需要准备，不是入阵条件。";

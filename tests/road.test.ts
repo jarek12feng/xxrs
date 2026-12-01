@@ -4,6 +4,7 @@ import { SAVE_VERSION } from "../src/save-version";
 
 import { foundationStep } from "../tools/foundation-playthrough";
 import { expect, it } from "vitest";
+import { actionAudio } from "../src/action-sound";
 import {
   dispatch,
   validState,
@@ -115,6 +116,40 @@ it("requires meeting the ledger owner and inspecting danger before reading marks
   p.road("deliver");
   p.road("pass");
   expect(roadError(p.state, "examineMarks")).toContain("观察");
+});
+it("筑基能踏上外阶一次读清风势和刻痕，普通查路仍可照旧进行", () => {
+  const p = atPass(42);
+  const qi = p.state;
+  const intent = { type: "road", action: "holdWindTrace" } as const;
+  const command = { ...intent, id: "hold-wind" };
+  expect(roadError(qi, intent.action)).toContain("筑基");
+  expect(dispatch(qi, command)).toBe(qi);
+  expect(roadError(qi, "examineMarks")).toBe("");
+
+  const foundation = { ...qi, realm: 1 as const };
+  expect(roadError(foundation, intent.action)).toBe("");
+  expect(hasShelteredRoute(foundation)).toBe(false);
+  const returned = dispatch(foundation, command);
+  expect(returned.adventure.road.discoveries).toEqual(["marks"]);
+  expect(hasShelteredRoute(returned)).toBe(true);
+  expect(returned.adventure.road.result).toContain("踩上外阶");
+  expect(returned.adventure.road.result).toContain("车把式");
+  expect(returned.seed).toBe(foundation.seed);
+  expect(actionAudio(foundation, returned, intent).cue).toBe("guard");
+
+  const unobserved = structuredClone(foundation);
+  unobserved.adventure.road.obstacle = "none";
+  const scout = dispatch(unobserved, command);
+  const observed = dispatch(unobserved, { id: "inspect", type: "road", action: "inspect" });
+  expect(scout.adventure.road.obstacle).toBe(observed.adventure.road.obstacle);
+  expect(scout.seed).toBe(observed.seed);
+  expect(scout.adventure.road.discoveries).toEqual(["marks"]);
+  expect(scout.adventure.road).toMatchObject({ stage: "pass", passed: false, solution: "none", surveyed: false });
+  for (const key of ["month", "age", "stones", "herbs", "injury"] as const)
+    expect(scout[key]).toBe(unobserved[key]);
+  expect(validState(scout)).toBe(true);
+  expect(migrateSave(scout)).toEqual(scout);
+  expect(dispatch(unobserved, command)).toEqual(scout);
 });
 it("trades two extra stones for a stronger safer attempt, with identical deterministic rolls", () => {
   const s = shelteredState();

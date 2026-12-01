@@ -21,12 +21,16 @@ export function ascensionOptions(s: State) {
   return [
     ...(pulse?.options ?? [{id:'method' as const,label:step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，不新增紊乱。`,error:ready?'':`尚需${need}`,herbs:0,strain:0}]),
     {id:'medicine' as const,label:'以灵草药气调和',detail:`灵草 ${herbs}；不新增紊乱，已有紊乱减少 1。`,error:s.herbs>=herbs?'':`缺少灵草，需要 ${herbs}`,herbs,strain:-1},
-    {id:'press' as const,label:'强行推动灵流',detail:`不耗材料；紊乱 +2。若未调和，最终把握最多降至 ${forcedChance}%。`,error:'',herbs:0,strain:2},
+    {id:'press' as const,label:'强行推动灵流',detail:`紊乱 +2，不耗材料。若带着这些紊乱叩关，把握 ${forcedChance}%。`,error:'',herbs:0,strain:2},
   ];
 }
 export function ascensionError(s: State) {
   if (s.ascension) return '正在行功';
   if (s.wayfaring.trip || s.wayfaring.passage || s.social.scene || s.social.arena.duel || s.expedition.duel || s.qiJourney.node || s.foundationJourney.duel || s.sectContest.duel || s.goldenCore.expedition !== 'idle' || s.outerSea.location !== 'home' || s.conclave.location !== 'away' || (s.treasures.auction?.entered && !s.treasures.auction.closed)) return '先结束眼前行程，再安排行功';
+  return ascensionCommitError(s);
+}
+
+export function ascensionCommitError(s: State) {
   return s.realm === 0 ? breakthroughError(s) : s.realm === 1 ? goldenQuote(s,{kind:'break'}).error : '此境无需筑基或凝丹';
 }
 export function runAscension(input: State, action: AscensionAction, id: string,

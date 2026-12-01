@@ -7,6 +7,7 @@ import { workshopQuote, type WorkshopOrder } from "./rules";
 export interface PreparationSelection {
   order: WorkshopOrder;
   outcome: string | number;
+  interrupted?: true;
 }
 export function preparationShortfall(s: State, quote: ReturnType<typeof workshopQuote>) {
   return {

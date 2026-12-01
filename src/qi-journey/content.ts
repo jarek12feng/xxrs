@@ -92,6 +92,8 @@ export const qiSites = [
     ],
   },
 ] as const;
+export const firstSpringWithdrawal = '你沿石径撤回，修为和行前历练保留，未取到凝露草。';
+export const firstSpringRetry = `再入谷要从${qiSites[0].enemies[0].name}打起。`;
 export const qiRoutes = {
   medicine: {
     name: "药理护身",

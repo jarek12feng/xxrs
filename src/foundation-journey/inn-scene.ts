@@ -2,6 +2,20 @@ import type { State } from "../world";
 
 export const innWaymarkX = 56;
 
+export function innMedicineNote(s: State) {
+  const { sides, aftermath } = s.foundationJourney;
+  if (sides.estate.step !== 3 || !aftermath.estate) return;
+
+  switch (sides.estate.outcome) {
+    case "heir":
+      return "路牌背面压着阙明棠的送药签。签上添了许芦的押印，药筐送来前，两人已经验过。";
+    case "shared":
+      return "路牌背面夹着药工合署的送药签。许芦把自己那畦的分成换了几包药，托亭主留给赶夜路的人。";
+    case "split":
+      return "路牌背面夹着新药站的送药签。落款是许芦，纸角还沾着他挂在站门口那盏灯的灯油。";
+  }
+}
+
 export function innScene(s: State) {
   const { step, outcome } = s.foundationJourney.sides.inn;
   if (step < 2) return {

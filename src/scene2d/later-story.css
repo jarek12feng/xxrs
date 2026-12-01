@@ -142,8 +142,8 @@
   .scene-navigation-dock {
     min-width: 0;
     display: grid;
-    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content;
-    align-items: start;
+    grid-template-columns: max-content minmax(0, max-content) max-content max-content minmax(0, 1fr) max-content;
+    align-items: center;
     gap: 4px;
     margin-block-start: 8px;
     padding: 3px 6px;
@@ -164,13 +164,14 @@
     column-gap: 8px;
   }
   .has-docked-navigation .avatar-details small { margin-top: 0; }
-  .scene-navigation-dock > .journey-navigation { display: contents; }
-  .scene-navigation-dock :is(.journey-navigation button, .sound-toggle, .world-date, .location-entry, .system-entry) { grid-row: 1; }
-  .scene-navigation-dock .journey-navigation button { grid-column: 1; }
-  .scene-navigation-dock .sound-toggle { grid-column: 2; }
-  .scene-navigation-dock .world-date { grid-column: 3; }
-  .scene-navigation-dock .location-entry { grid-column: 4; justify-self: start; min-width: 0; }
-  .scene-navigation-dock .system-entry { grid-column: 5; }
+  .scene-navigation-dock > * { grid-row: 1; }
+  .scene-navigation-dock .scene-view-dock { grid-column: 1; }
+  .scene-view-dock > .journey-navigation { display: contents; }
+  .scene-navigation-dock .scene-chapter-dock { grid-column: 2; min-width: 0; }
+  .scene-navigation-dock .sound-toggle { grid-column: 3; }
+  .scene-navigation-dock .world-date { grid-column: 4; }
+  .scene-navigation-dock .location-entry { grid-column: 5; justify-self: start; min-width: 0; }
+  .scene-navigation-dock .system-entry { grid-column: 6; }
   .game-hud .scene-navigation-dock :is(.journey-navigation button, .sound-toggle, .location-entry button, .system-entry) {
     padding: 5px 10px;
     white-space: nowrap;
@@ -185,17 +186,19 @@
     color: #0b1b15;
     background: #9c8450;
   }
-  .scene-chapter-dock { display: contents; }
   .game-hud .scene-chapter-dock > .story-chapters {
-    grid-column: 1 / -1;
     position: static;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    flex-wrap: wrap;
+    gap: 4px;
     margin: 0;
-    padding: 2px;
+    padding: 0;
   }
-  .scene-chapter-dock .story-chapters > button { flex: none; white-space: nowrap; }
+  .scene-chapter-dock .story-chapters > button {
+    flex: none;
+    max-width: 100%;
+    padding: 5px 9px;
+    overflow-wrap: anywhere;
+  }
   .immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
     container-type: size;
     --story-field-min-height: max(430px, 100cqh);

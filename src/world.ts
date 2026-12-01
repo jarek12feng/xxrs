@@ -85,7 +85,7 @@ import { runRecognition, type RecognitionAction } from "./recognition/rules";
 import { cultivationMonth, incidentalQiGain } from "./progression";
 import { freshHeroine } from "./foundation-journey/heroine";
 import { foundationCap, foundationBlock, freshFoundationGrowth } from "./foundation-journey/growth-state";
-import { foundationMiddleRetreat, foundationMiddleTarget } from "./foundation-journey/middle-retreat";
+import { foundationRetreat, type FoundationRetreatGoal } from "./foundation-journey/middle-retreat";
 import { goldenRetreat, type GoldenRetreatGoal } from "./growth-continuity/golden-retreat";
 import { freshWorkshop, validWorkshop, type Workshop } from "./workshop/state";
 import { runWorkshop, workshopQuote, type WorkshopCommand } from "./workshop/rules";
@@ -295,7 +295,7 @@ export interface State extends Omit<chapter.State, "version"> {
   social: SocialState;
 }
 type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
-  until?: "foundationMiddle" | GoldenRetreatGoal;
+  until?: FoundationRetreatGoal | GoldenRetreatGoal;
 };
 export type Command =
   | PersonalNoteCommand
@@ -914,9 +914,11 @@ function dispatchCommand(input: State, c: Command): State {
   ) {
     if (c.type === "advance") {
       const command = c;
-      const planned = command.until && command.activity === "cultivate"
-        ? command.until === "foundationMiddle" ? foundationMiddleRetreat(input) : goldenRetreat(input, command.until)
-        : null;
+      const goal = command.until;
+      const foundationPlan = command.activity === "cultivate" && (goal === "foundationMiddle" || goal === "foundationLate")
+        ? foundationRetreat(input, goal) : null;
+      const planned = goal && goal !== "foundationMiddle" && goal !== "foundationLate" && command.activity === "cultivate"
+        ? goldenRetreat(input, goal) : foundationPlan;
       const monthLimit = command.until === undefined
         ? (command.activity === "cultivate" ? 120 : 12)
         : planned && !planned.error ? planned.batchMonths : 0;
@@ -1029,7 +1031,7 @@ function dispatchCommand(input: State, c: Command): State {
         if(n.outerSea.reminded && !old.outerSea.reminded) break;
         if (
           (!old.sectContest.reminded && n.sectContest.reminded) ||
-          (command.until === "foundationMiddle" && n.foundationJourney.cultivation >= foundationMiddleTarget) ||
+          (foundationPlan && n.foundationJourney.cultivation >= foundationPlan.target) ||
           n.pending ||
           n.status !== "alive" ||
           (n.realm === 0 && old.qi < 360 && n.qi === 360)

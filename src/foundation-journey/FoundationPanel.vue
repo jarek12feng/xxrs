@@ -12,7 +12,7 @@ import { monthlyWorkIncome } from "../preparation-rates";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {personReply} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
-import { innScene, innWaymarkX } from "./inn-scene";
+import { innMedicineNote, innScene, innWaymarkX } from "./inn-scene";
 import { frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
@@ -95,6 +95,7 @@ import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "./battle-cues";
 import CultivationOutlook from "../CultivationOutlook.vue";
+import { canPlanFoundationMiddle } from "./middle-retreat";
 const props = withDefaults(
   defineProps<{
     game: State;
@@ -112,6 +113,7 @@ watch(() => props.game.spirit.trial, trial => { if(trial?.source === "well") spi
 const preparation = computed(() =>
   journeyPreparation(props.game, props.mode === "board"),
 );
+const middlePreparation = computed(() => props.mode === "journey" && canPlanFoundationMiddle(props.game));
 const ending = computed(() => homecoming(props.game));
 const q = computed(() => props.game.foundationJourney);
 const board = computed(() => foundationBoard(props.game));
@@ -161,6 +163,7 @@ const presentation = computed(() => {
   return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
 });
 const active = ref("");
+const foundationScene = ref<HTMLElement>();
 const frontierStone = computed(() => props.mode === "journey" && q.value.location === "frontier" && props.game.secretPact.site === "away" && !q.value.duel ? frontierAnchor(q.value) : undefined);
 const atFerry = computed(() => props.mode === "journey" && q.value.location === "ferry" && props.game.secretPact.site === "away" && !q.value.duel);
 const canEnterWellRoom = computed(() => atFerry.value && q.value.ferry >= 2);
@@ -170,12 +173,23 @@ const inWellRoom = computed(() => canEnterWellRoom.value &&
 watch([() => q.value.location, () => q.value.ferry], () => { ferryPlace.value = undefined; });
 const wellEncounterLabel = computed(() => q.value.inheritance === "none" ? "井底古刻"
   : q.value.won.includes("application") ? "沉井拓本" : "试法阵");
+async function openWellDestination() {
+  if (props.busy || props.game.pending || !canEnterWellRoom.value) return;
+  spiritOpen.value = false;
+  ferryPlace.value = "well";
+  await nextTick();
+  if (!inWellRoom.value) return;
+  active.value = "encounter";
+  await nextTick();
+  foundationScene.value?.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')?.focus({ preventScroll: true });
+}
 const atEstate = computed(() => props.mode === "journey" && q.value.location === "estate" && props.game.secretPact.site === "away" && !q.value.duel);
 const worker = computed(() => atEstate.value ? estateWitness(props.game) : undefined);
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
 const atInn = computed(() => props.mode === "journey" && q.value.location === "inn" && props.game.secretPact.site === "away" && !q.value.duel);
 const ferrySide = computed(() => atFerry.value && (active.value === "ferry-kin" || active.value === "ferry-records"));
 const innField = computed(() => innScene(props.game));
+const innNote = computed(() => innMedicineNote(props.game));
 const innPlace = ref<"gate" | "shelter">();
 const innAtGate = computed(() => atInn.value && (innPlace.value ? innPlace.value === "gate" : innField.value.image === "roadside-pavilion"));
 const innOverview = computed(() => {
@@ -374,7 +388,7 @@ const hotspots = computed(() => [
     x: inWellRoom.value ? 56 : snowApproach.value ? 51 : foundationSpeakerFoot.x,
     y: inWellRoom.value ? 33 : snowApproach.value ? (q.value.sides.snow.step < 3 ? 68 : 42) : q.value.location === "frontier" ? 45 : q.value.location === "estate" ? 51 : 57,
   },
-  { id: "prepare", label: "随身行囊", x: inWellRoom.value ? 31 : 23, y: 76 },
+  { id: "prepare", label: "随身行囊", x: inWellRoom.value ? 31 : atFerry.value ? 36 : 23, y: 76 },
   ...(props.mode !== "board"
     ? [{ id: "road", label: atInn.value ? "檐下三岔路牌" : "山路与去向", x: 77, y: 49 }]
     : []),
@@ -463,7 +477,7 @@ function cultivationOutlookAct(intent: Intent) {
 }
 </script>
 <template>
-  <section
+  <section ref="foundationScene"
     class="foundation-panel"
     :class="{'field-battle':!!q.duel || sparring}"
     :aria-label="
@@ -483,7 +497,7 @@ function cultivationOutlookAct(intent: Intent) {
     </SwordFlightLesson>
     <AuctionScene v-else-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="cacheOpen=false" />
-    <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" />
+    <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" @try-form="openWellDestination" />
     <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
     <template v-else>
     <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
@@ -612,9 +626,10 @@ function cultivationOutlookAct(intent: Intent) {
             preparation.needsHerbs)
         "
         class="foundation-preparation"
+        :class="{ 'foundation-preparation--middle': middlePreparation }"
         aria-label="当前挑战准备"
       >
-        <p v-if="preparation.missing">
+        <p v-if="preparation.missing && !middlePreparation">
           {{
             preparation.optionalBattle ? "同阶应战参考修行" : "下一段需要修行"
           }}
@@ -805,6 +820,7 @@ function cultivationOutlookAct(intent: Intent) {
             </aside>
           </template>
           <template v-if="active === 'road'">
+            <p v-if="atInn && innNote" class="inn-people-note">{{ innNote }}</p>
             <InnRoadSigns v-if="atInn" :game="game" :busy="busy" @select="destination => act({ kind: 'travel', destination })" />
             <button :disabled="busy" @click="openTravel(q.location==='home'?'ferry':'home')">展开大地图 · 查看路程与御剑</button>
             <nav class="destination-list" aria-label="筑基行旅地点">
@@ -830,7 +846,7 @@ function cultivationOutlookAct(intent: Intent) {
             </nav>
           </template>
           <template v-if="active === 'encounter'">
-            <FerryPassageRecord v-if="inWellRoom || (atFerry && q.ferry === 4)" :game="game" :show-passage="!inWellRoom" />
+            <FerryPassageRecord v-if="atFerry && !inWellRoom && q.ferry === 4" :game="game" show-passage />
             <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
@@ -924,6 +940,7 @@ function cultivationOutlookAct(intent: Intent) {
               </details>
           </article>
         </div>
+        <FerryPassageRecord v-if="mode === 'journey' && active === 'encounter' && inWellRoom" :game="game" :show-passage="false" />
         <SnowSupplyPanel v-if="atDeerChallenge" :game="game" :busy="busy" @act="emit('act', $event)" @estate="openTravel('estate')"/>
         <JourneyResult v-if="ferrySide && encounterReceipt" :text="encounterReceipt" />
         <p v-else-if="encounterReceipt && !presentation.speech" class="scene-recent" role="status">{{ readingLead(encounterReceipt, 72, 1).lead }}</p>
@@ -947,6 +964,7 @@ function cultivationOutlookAct(intent: Intent) {
 }
 .return-recollections { border-block-start: 1px solid #84795688; padding: .55em 0; }
 .return-recollections summary { color: #e8d4a7; cursor: pointer; }
+.inn-people-note { padding-inline-start: 10px; border-inline-start: 2px solid #b8a777; }
 .chapter-ending h2 {
   color: #ffe5a5;
 }
@@ -961,6 +979,11 @@ function cultivationOutlookAct(intent: Intent) {
 }
 .foundation-preparation button {
   margin: 4px;
+}
+.foundation-preparation--middle :deep(.cultivation-outlook) {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .foundation-panel {

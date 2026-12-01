@@ -80,7 +80,11 @@ export function foundationBattleCue(s: State) {
   const move = expectedMove(s);
   const phase = d.ruleset === 2 && d.id === "culmination"
     ? ({guard:"第一重：",discern:"第二重：",strike:"最后一重："} as const)[move] : "";
-  return phase + cues[d.id][move];
+  const firstUse = d.id === "application" && s.spirit.manual === "learned"
+    ? d.effect === "guard" ? "这时辨影，可用分念诀分开逆流。"
+      : d.turn === 0 ? "先守势，再辨影，便能用上分念诀。" : ""
+    : "";
+  return phase + cues[d.id][move] + firstUse;
 }
 
 /** Optional explanation, separate from the observable enemy tell. */

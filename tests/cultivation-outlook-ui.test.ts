@@ -12,8 +12,13 @@ import {
 } from "../src/progression";
 import { challenges } from "../src/foundation-journey/content";
 import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
+import { finishPactTrial } from "../tools/foundation-pact-policy";
+import { migrateSave, type Intent } from "../src/core";
+import { growthQuote } from "../src/foundation-journey/growth";
+import { formatStones } from "../src/economy";
 
-it("lets a departing cultivator review an outing or confirm one retreat to middle foundation", () => {
+it("lets a departing cultivator review an outing or confirm one retreat to middle foundation", async () => {
   const player = journeyPlayer(journeyCheckpoint());
   player.act({ kind: "travel", destination: "ferry" });
   player.fight("well");
@@ -31,6 +36,19 @@ it("lets a departing cultivator review an outing or confirm one retreat to middl
     const section = host.querySelector('[aria-label="筑基中期筹备"]')!;
     expect(section.textContent).toContain(formatLifeMonths(expectedMonths!));
     expect(section.textContent).toContain("首胜得 16 点筑基修为");
+    expect(section.querySelector('summary')?.textContent).toContain("首胜得 16 点筑基修为");
+    const details = section.querySelector('details')!;
+    expect(section.querySelectorAll('.middle-outing')).toHaveLength(0);
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await nextTick();
+    const offers = [...section.querySelectorAll('.middle-outing')];
+    expect(offers).toHaveLength(2);
+    expect(offers[0]?.textContent).toContain("交锋需灵石 40");
+    expect(offers[0]?.textContent).toContain("首胜得灵石 120");
+    expect(offers[0]?.textContent).toContain("若首战取胜");
+    expect(offers[0]?.textContent).toContain("比直接闭关少");
+    expect(offers[1]?.textContent).toContain("阵势相当于筑基中期");
     const buttons = [...section.querySelectorAll("button")];
     buttons.find(b => b.textContent?.includes("晴川药庄"))!.click();
     buttons.find(b => b.textContent?.includes("闭关至筑基中期"))!.click();
@@ -39,6 +57,60 @@ it("lets a departing cultivator review an outing or confirm one retreat to middl
       { type: "advance", activity: "cultivate", months: expectedMonths, until: "foundationMiddle" },
     ]);
     expect(game).toEqual(before);
+  } finally {
+    app.unmount();
+  }
+});
+
+it("shows the existing steadying tradeoff after 照玄 and resumes at the next local action after reloading", async () => {
+  const player = journeyPlayer(foundationMapCheckpoint());
+  finishPactTrial(player, true);
+  let p = player;
+  const state = shallowRef(p.state);
+  const host = document.createElement("div");
+  const app = createApp({
+    render: () => h(CultivationOutlook, {
+      game: state.value,
+      automatic: true,
+      onAct: (intent: Intent) => { state.value = p.send(intent); },
+    }),
+  });
+  app.mount(host);
+  try {
+    const section = () => host.querySelector('[aria-label="照玄归来与稳脉"]')!;
+    const button = (label: string) => [...section().querySelectorAll("button")].find(b => b.textContent?.trim().startsWith(label));
+    expect(button("闭关至筑基后期")?.disabled).toBe(false);
+    expect(button("前往晴川药庄")).toBeUndefined();
+    button("闭关至筑基后期")!.click();
+    await nextTick();
+    expect(p.state.foundationJourney.cultivation).toBe(400);
+    const routes = [...section().querySelectorAll(".steady-option")];
+    const medicine = growthQuote(p.state, { kind: "steadyStudy", method: "medicine" });
+    const practice = growthQuote(p.state, { kind: "steadyStudy", method: "practice" });
+    expect(routes[0]?.textContent).toContain(`灵石 ${formatStones(medicine.stones + challenges.steady.cost)}`);
+    expect(routes[0]?.textContent).toContain(`灵草 ${medicine.herbs}`);
+    expect(routes[1]?.textContent).toContain(`灵石 ${formatStones(practice.stones + challenges.steady.cost)}`);
+    expect(routes[1]?.textContent).not.toContain("灵草");
+    button("前往云外古道")!.click();
+    while (p.state.wayfaring.trip)
+      p.act({ kind: "travel", destination: "frontier", mode: p.state.wayfaring.trip.mode });
+    state.value = p.state;
+    await nextTick();
+    expect(p.state.foundationJourney.location).toBe("frontier");
+    const { month, stones } = p.state;
+    button("研习古道调息法")!.click();
+    await nextTick();
+    expect(p.state.month).toBe(month + practice.months);
+    expect(p.state.stones).toBe(stones - practice.stones);
+    p = journeyPlayer(migrateSave(JSON.parse(JSON.stringify(p.state))));
+    state.value = p.state;
+    await nextTick();
+    expect(section().querySelectorAll(".steady-option")).toHaveLength(1);
+    expect(button("开始调息考验")?.disabled).toBe(false);
+    button("开始调息考验")!.click();
+    await nextTick();
+    expect(p.state.foundationJourney.duel?.id).toBe("steady");
+    expect(host.querySelector('[aria-label="照玄归来与稳脉"]')).toBeNull();
   } finally {
     app.unmount();
   }

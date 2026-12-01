@@ -8,6 +8,7 @@ import {
   luAtPost,
   oldWitness,
   queRemaining,
+  yuKeepsRuler,
   challenger,
   type Witness,
 } from "./people-history";
@@ -199,6 +200,14 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
   const j = s.nascentJourney,
     p = j.people,
     w = queues[k];
+  if (w === "post") return [
+    luAtPost(s) ? (s.journey.maps.sea === 3 ? "和陆迟一起拆回函" : "和陆迟核对寄信的地址") : "请掌簿人翻找陆家回函",
+    p?.memories?.includes(w) ? oldWitness(s, w) : "翻一翻代收席的驿簿，看看陆家的信后来寄到了哪里。",
+  ];
+  if (w === "ruler") return [
+    yuKeepsRuler(s) ? "和郁青核对药队旧签" : titles[k],
+    p?.memories?.includes(w) ? oldWitness(s, w) : "旧渡尺上留着药队的押记，棚里还有从前的收签簿。",
+  ];
   if (w)
     return [
       titles[k],

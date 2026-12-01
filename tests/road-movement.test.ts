@@ -3,6 +3,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import {createApp,h,nextTick,shallowRef} from 'vue';
 import {afterEach,expect,it,vi} from 'vitest';
 import { dispatch } from '../src/core';
+import { actionReceipt, type ActionReceipt } from '../src/action-feedback';
 
 import RoadPanel from '../src/RoadPanel.vue';
 import RoadWorld from '../src/scene2d/RoadWorld.vue';
@@ -50,6 +51,71 @@ it('关口脚点在石阶、云外脚点在保留的前景石阶，不沿空中�
  expect(actor().style.left).toBe('57%');expect(actor().style.top).toBe('91%');
  const next=structuredClone(state);next.adventure.road.stage='beyond';game.value=next;await flush();
  expect(actor().style.left).toBe('48%');expect(actor().style.top).toBe('90%');
+});
+it('同一处阵痕显示炼气限制，筑基后亲自踏上外阶', async () => {
+  const { game, host, act } = harness();
+  document.body.append(host);
+  const pass = structuredClone(game.value);
+  pass.adventure.road.stage = 'pass';
+  pass.adventure.road.obstacle = 'gale';
+  game.value = pass;
+  await flush();
+  const actor = () => host.querySelector<HTMLElement>('.walking-actor')!;
+  const mark = () => [...host.querySelectorAll('button')].find(button => button.textContent?.includes('牵住阵痕，踏上外阶'))!;
+  host.querySelector<HTMLButtonElement>('[data-hotspot=objects]')!.click();
+  await flush();
+  const before = actor().style.cssText;
+  expect(mark().disabled).toBe(true);
+  expect(mark().textContent).toContain('筑基');
+  mark().click();
+  expect(act).not.toHaveBeenCalled();
+  expect(actor().style.cssText).toBe(before);
+
+  game.value = { ...game.value, realm: 1 };
+  await flush();
+  expect(mark().disabled).toBe(false);
+  mark().focus();
+  expect(document.activeElement).toBe(mark());
+  actor().querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));
+  await flush();
+  mark().click();
+  expect(act).not.toHaveBeenCalled();
+  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);
+  await flush();
+  expect(act).toHaveBeenCalledExactlyOnceWith({ type: 'road', action: 'holdWindTrace' });
+  expect({ left: actor().style.left, top: actor().style.top }).toEqual({ left: '34%', top: '56%' });
+  host.remove();
+});
+it.each(['female', 'reduced'] as const)('无需走路动画也会在外阶显示本次牵引反馈 (%s)', async mode => {
+  const state = fixture(1), game = shallowRef(state), host = document.createElement('div');
+  state.adventure.road.stage = 'pass';
+  state.adventure.road.obstacle = 'gale';
+  if (mode === 'female') state.social.gender = 'female';
+  if (mode === 'reduced') vi.spyOn(window, 'matchMedia').mockReturnValue({
+    matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  } as unknown as MediaQueryList);
+  const intent = {type:'road', action:'holdWindTrace'} as const;
+  const after = dispatch(state, { ...intent, id:'wind-trace' });
+  const receipt = shallowRef<ActionReceipt | null>(null);
+  const render = () => h(RoadPanel, {game:game.value,busy:false,receipt:receipt.value,onAct:() => {
+    game.value = after;
+    receipt.value = actionReceipt(state, after, intent);
+  }});
+  app = createApp(render);
+  app.mount(host);
+  host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
+  await flush();
+  host.querySelector<HTMLButtonElement>('[data-hotspot=objects]')!.click();
+  await flush();
+  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('牵住阵痕，踏上外阶'))!.click();
+  await flush();
+  expect(host.querySelector<HTMLElement>('.walking-actor')!.style.left).toBe('34%');
+  expect(host.querySelector('.wind-trace')).not.toBeNull();
+  app.unmount();
+  app = createApp(render);
+  app.mount(host);
+  await flush();
+  expect(host.querySelector('.wind-trace')).toBeNull();
 });
 it('无适用步态直接可操作；Escape与后台取消走近，不补发到达动作',async()=>{
  const {host}=harness();host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();

@@ -8,10 +8,15 @@ import WellEcho from "./WellEcho.vue";
 import SpiritSummary from "./SpiritSummary.vue";
 import { spiritSite, spiritQuote, spiritTrialPreview, spiritPressure, type SpiritAction } from "./rules";
 const props=defineProps<{game:State;busy:boolean}>();
-const emit=defineEmits<{act:[intent:Intent];close:[]}>();
+const emit=defineEmits<{act:[intent:Intent];close:[];tryForm:[]}>();
 const selected=ref('');
 const trial=computed(()=>props.game.spirit.trial);
 const source=computed(()=>trial.value?.source??spiritSite(props.game));
+const wellDestination = computed(() => {
+  if (source.value !== "well" || trial.value || props.game.spirit.manual !== "learned" ||
+    props.game.foundationJourney.won.includes("application")) return "";
+  return props.game.foundationJourney.inheritance === "none" ? "去看井底古刻" : "去试法阵";
+});
 const wellWall = computed(() => {
  const manual = props.game.spirit.manual;
  if (manual === 'found') return '夹在石缝里的纸已经取出来了。墨色很淡，还能辨出两行相互照应的小字。';
@@ -23,7 +28,12 @@ const goal=computed(()=>{
  if(trial.value)return '四轮内取纹至少6，保住心神；念力不足时强探会回震。';
  const p=props.game.spirit;
  if(source.value==='well' && props.game.foundationJourney.won.includes('application'))return '井边水声如旧。你收放两股灵息，体内的周天仍自行流转。';
- if(source.value==='well')return p.manual==='learned'?'分念诀已通。回到试法阵，以自己的主修检验护神与行功所得。':p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
+ if(source.value==='well'){
+  if (p.manual === "learned") return props.game.foundationJourney.inheritance === "none"
+    ? "分念诀已通。先到井底古刻选一门传承，再去试法阵。"
+    : "分念诀已通。试法阵里先守势，再辨影，便能用此诀分开两股逆流。";
+  return p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
+ }
  return p.jade==='refined'?'澄神玉髓已融入识海。带着护神所得，继续圆满与凝婴的准备。':p.jade==='found'?'澄神玉髓已收入玉匣。到调息石台炼化半年，永久拓展识海。':'归潮拓本指向潮隙中的灵物。此行自愿，取出后还须亲自炼化。';
 });
 watch(()=>props.game.spirit.trial,(now,before)=>{if(before&&!now)selected.value='rest';});
@@ -48,6 +58,7 @@ const rows=computed(()=>{
 </script>
 <template>
  <NarrativeStage :class="{ 'well-array': source==='well' && trial }" :compact-inspector="true" :image="source==='well'?'/art/foundation-journey/well-echo-chamber.webp':'/art/nascent-crossing/tidal-channel-v1.webp'" :title="source==='well'?'沉井内室 · 回声取法':'古渡潮隙 · 澄神玉髓'" :stage-key="`spirit-${source}`" :goal="goal" :hotspots="trial?[]:[{id:'array',label:source==='well'?'回声石壁':'拓本与潮隙',x:source==='tide'?32:55,y:source==='tide'?61:49},{id:'rest',label:'调息石台',x:source==='tide'?18:30,y:source==='tide'?74:70},{id:'exit',label:'返回现场',x:82,y:66}]" :active="selected" :battle="!!trial" activity-title="识海探阵" @select="id=>id==='exit'?emit('close'):selected=id" @close="selected=''">
+ <template #heading-actions><button v-if="wellDestination" :disabled="busy || !!game.pending" @click="emit('tryForm')">{{ wellDestination }}</button></template>
  <template #status>
   <div v-if="trial" class="array-status" role="status">
    <strong>第{{trial.turn+1}} / 4轮 · {{spiritPressure[trial.turn]}}</strong>

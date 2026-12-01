@@ -12,6 +12,15 @@ export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
   return { ...turn, potential: quote.damage };
 }
 
+export function springActionRisk(forecast: ReturnType<typeof qiBattleForecast> | undefined) {
+  if (!forecast) return {};
+  const herbs = forecast.herbs ? ` · 耗草 ${forecast.herbs}` : '';
+  return {
+    detail: `承伤 ${forecast.incoming} · 气势余 ${forecast.battle.hp}${herbs}`,
+    warning: forecast.outcome === 'loss' ? '本合将败退' : undefined,
+  };
+}
+
 export function swordLoadoutHint(s: State) {
   const sword = evaluateEquipment(s, {kind:'base'}).sources.find(item => item.source === 'sword');
   const blade = s.journey.main === 'blade';

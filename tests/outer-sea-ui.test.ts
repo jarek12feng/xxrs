@@ -3,9 +3,36 @@ import { readDialogue } from "./read-dialogue";
 import { clickSceneAction, openSceneNotes, skipFinishingStrike } from "./golden-scene-navigation";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
-import { dispatch, validState, type Intent } from "../src/core";
+import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
+import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import Panel from "../src/outer-sea/OuterSeaPanel.vue";
+
+it("温养后的镇潮印可在古渡随身法宝中出战，重载仍保留实际状态", async () => {
+  const ready = conclaveCheckpoint();
+  const before = dispatch(ready, { type: "treasure", action: { kind: "withdraw", item: "tideSeal" }, id: "dock-hold-seal" });
+  expect(before.treasures.artifacts).not.toContain("tideSeal");
+  const game = shallowRef(before);
+  const host = document.createElement("div");
+  const app = createApp({
+    render: () => h(Panel, { game: game.value, busy: false, onAct: (intent: Intent) => {
+      game.value = dispatch(game.value, { ...intent, id: "dock-deploy-seal" });
+    } }),
+  });
+  app.mount(host);
+  try {
+    await clickSceneAction(host, "让镇潮印出战");
+    expect(game.value.treasures.artifacts).toContain("tideSeal");
+    expect(game.value.month).toBe(before.month);
+    expect(game.value.stones).toBe(before.stones);
+    expect(game.value.herbs).toBe(before.herbs);
+    expect(game.value.seed).toBe(before.seed);
+    game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+    await nextTick();
+    expect(host.querySelector(".treasures")?.textContent).toContain("镇潮印 · 已出战");
+    expect(host.querySelector(".treasures")?.textContent).not.toContain("让镇潮印出战");
+  } finally { app.unmount(); }
+});
 it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五十年约定", async () => {
   const s = shallowRef(outerSeaCheckpoint());
   s.value.stones += 20000;

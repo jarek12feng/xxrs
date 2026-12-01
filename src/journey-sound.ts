@@ -17,6 +17,9 @@ export function journeySound(
   if (before === after) return null;
   if(before.wayfaring.swordFlight!==after.wayfaring.swordFlight && after.wayfaring.swordFlight!=='none')return 'upgrade';
   switch (intent.type) {
+    case "road":
+      if (intent.action === "holdWindTrace") return "guard";
+      break;
     case 'recognition':
       if((before.recognition.innerMonth===null && after.recognition.innerMonth!==null) || currentOffice(after)>currentOffice(before))return 'promotion';
       break;

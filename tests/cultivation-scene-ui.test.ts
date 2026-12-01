@@ -104,7 +104,10 @@ it('keeps the same desktop status and view switch when alternating qi adventure 
    const adventure = button('当前冒险');
    const controls = hud.querySelector('.scene-navigation-dock')!;
    expect(controls.contains(adventure)).toBe(true);
-   expect(hud.querySelector('.scene-chapter-dock .story-chapters')?.contains(button('当前行旅'))).toBe(true);
+   expect(controls.querySelector('.scene-chapter-dock .story-chapters')?.contains(button('当前行旅'))).toBe(true);
+   const sound = button('开启声音');
+   expect(adventure.compareDocumentPosition(button('当前行旅')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+   expect(button('当前行旅').compareDocumentPosition(sound) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
    await click('洞府修行');
    expect(hud.querySelector('.avatar-entry')).toBe(status);
    expect(controls.contains(adventure)).toBe(true);
@@ -112,7 +115,7 @@ it('keeps the same desktop status and view switch when alternating qi adventure 
    expect(button('蒲团 · 打坐修行').closest('.quick-dock')).not.toBeNull();
    await click('当前冒险');
    expect(controls.contains(adventure)).toBe(true);
-   expect(hud.querySelector('.scene-chapter-dock .story-chapters')).not.toBeNull();
+   expect(controls.querySelector('.scene-chapter-dock .story-chapters')).not.toBeNull();
    expect(save).not.toHaveBeenCalled();
  } finally {
    desktop.mockRestore();

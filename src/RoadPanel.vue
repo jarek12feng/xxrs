@@ -25,6 +25,7 @@ import RoadEpilogue from "./RoadEpilogue.vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
 import ShortLoopBoard from "./short-loop/ShortLoopBoard.vue";
+import { loopDef } from "./short-loop/content";
 import { build } from "./feedback/build";
 import type { ActionReceipt } from "./action-feedback";
 import {
@@ -83,15 +84,27 @@ const spokenReply = computed(() =>
     : "",
 );
 const world = ref<InstanceType<typeof RoadWorld>>();
+watch(() => props.receipt, receipt => {
+  if (receipt?.scene?.effect === "windTrace") world.value?.showWindTrace();
+}, { flush: "post" });
 function selectObject(id:string){
   if(locked.value)return;
   if(id==='auction'){auctionOpen.value=true;return;}
   active.value='';world.value?.approach(id,()=>{if(!locked.value)active.value=id;});
 }
+async function pauseMarketWork() {
+  active.value = "";
+  world.value?.cancel();
+  await nextTick();
+  panel.value?.querySelector<HTMLButtonElement>('[data-hotspot="work"]')?.focus({ preventScroll: true });
+}
+const marketWorkTitle = computed(() => loopDef(props.game.shortLoops.work?.def ?? "")?.title);
 function invoke(action:RoadAction){
   if(locked.value || roadError(props.game,action))return;
   const commit=()=>{if(!locked.value && !roadError(props.game,action))emit('act',{type:'road',action});};
-  if(['market','pass','camp','lookout','back'].includes(action)){
+  if(action==='holdWindTrace'){
+    world.value?.approach('windShelf',commit);
+  }else if(['market','pass','camp','lookout','back'].includes(action)){
     active.value='';world.value?.approach(['market','camp','back'].includes(action)?'back':'forward',commit);
   }else{world.value?.cancel();world.value?.skip();commit();}
 }
@@ -113,14 +126,14 @@ const hotspots = computed(() => inPavilion.value ? [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:road.value.stage === "market" ? 51 : 68,y:36}] : []),
   { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speaker: road.value.stage === "home" ? "药工" : undefined, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "home" || road.value.stage === "pass" ? 62 : road.value.stage === "market" ? 58 : road.value.stage === "beyond" ? 62 : 52 },
   { id: "objects", label: road.value.stage === "home" ? "缺角航图" : road.value.stage === "pass" ? "山口与阵纹" : road.value.stage === "market" ? (road.value.map ? "青嶂关行路图" : "摊上的残图") : "沿途痕迹", x: road.value.stage === "home" ? 52 : road.value.stage === "market" ? 31 : road.value.stage === "pass" ? 50 : 56, y: road.value.stage === "home" ? 73 : road.value.stage === "market" ? 67 : road.value.stage === "pass" ? 51 : 42 },
-  ...(road.value.stage === "market" ? [{ id: "work", label: "坊市里的活计", x: 59, y: 56 }] : []),
+  ...(road.value.stage === "market" ? [{ id: "work", label: marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计", x: 59, y: 56 }] : []),
   ...(road.value.stage === "home" ? [] : [{ id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 }]),
   { id: "road", label: road.value.stage === "market" && road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x: road.value.stage === "market" ? 76 : 79, y: road.value.stage === "market" ? 61 : 57 },
 ]);
 watch(() => props.game.adventure.road.stage, () => { active.value = ""; });
 const choiceGroup = (action: RoadAction) =>
   ["thanks", "talk", "accept", "deliver", "verify", "invite"].includes(action) ? "person" :
-  ["inspect", "challenge", "shelteredChallenge"].includes(action) ? "objects" :
+  ["inspect", "holdWindTrace", "challenge", "shelteredChallenge"].includes(action) ? "objects" :
   ["art", "relic", "friend"].includes(action) ? "prepare" : "road";
 const showLegacy = ref(false);
 const epilogueDismissed = ref(false);
@@ -233,6 +246,7 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
       ],
       pass: [
         { action: "inspect", label: "随青嶂看一阵山风" },
+        { action: "holdWindTrace", label: "以灵元牵住阵痕，踏上外阶" },
         {
           action: "challenge",
           label: road.value.passed
@@ -322,6 +336,7 @@ const visibleChoices = computed(() =>
       return r.commission && !r.map;
     if (action === "invite") return r.map && !r.ally;
     if (action === "inspect") return r.obstacle === "none";
+    if (action === "holdWindTrace") return !r.passed;
     if (action === "shelteredChallenge") return r.obstacle !== "none";
     return true;
   }),
@@ -410,7 +425,7 @@ const person = computed(() =>
         <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist" />
 
-        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)">
+        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" @pause="pauseMarketWork">
           <template #settled>
             <button v-if="game.realm === 0 && game.journey.main === 'blade' && !game.journey.relics.sword"
               :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>

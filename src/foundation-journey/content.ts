@@ -48,6 +48,7 @@ export function formationOpponent(id: BattleId) {
 
 export const rankPrizeStep = 40;
 export const victoryCultivation = 16;
+export const battlePreparationMonths = 1;
 export const challenges: Record<BattleId, Challenge> = {
   pactRival: {...battle(1,"照玄夺简","贺崇",200,28,200,["guard","discern","strike"],"/art/secret-pact/he-chong-combat.webp","贺崇横剑护住玉简。先护住自身，再辨清剑路；可随时撤出，既有主材不失。"),cost:0,prize:0},
   application: {...battle(0,"试运新法","沉井试法阵",145,23,120,["guard","discern","strike"],"/art/characters/golem.webp","以熟悉的功法稳住灵元，穿过阵中乱流。沉井传承可助力，也可沿用原主修。",true),prize:0},

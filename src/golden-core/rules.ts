@@ -4,7 +4,7 @@ import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
 import { quoteMedicineUse } from "../medicines";
 import { advanceMonths } from "../timeline";
-import { goldenChance, goldenBreakthroughError, goldenSuccess } from "../progression";
+import { breakthroughRuling, goldenBreakthroughDetails, goldenChance, goldenBreakthroughError, goldenSuccess } from "../progression";
 import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
@@ -376,27 +376,29 @@ export function runGolden(
     );
   }
   if (a.kind === "break") {
-    const chance = goldenChance(s);
+    const odds = goldenBreakthroughDetails(s);
+    const usedGuard = g.guard;
     g.pills = quoteMedicineUse("goldenCore", { scene: "golden-breakthrough", count: g.pills, month: s.month }).remaining;
     g.guard = false;
     g.attempts++;
-    g.lastChance = chance;
+    g.lastChance = odds.chance;
     let seed = s.seed;
     seed ^= seed << 13;
     seed ^= seed >>> 17;
     seed ^= seed << 5;
     s.seed = seed >>> 0;
     g.lastRoll = Math.floor((s.seed / 4294967296) * 100) + 1;
-    if (g.lastRoll <= chance) {
+    const ruling = breakthroughRuling(g.lastRoll, odds);
+    if (g.lastRoll <= odds.chance) {
       g.formedAt = s.month;
       Object.assign(s, goldenSuccess(s));
       record(
-        `丹元凝成，金丹前期。判定 ${g.lastRoll}/100，成功把握 ${chance}%。寿元总上限基准 500 年，既有减寿保留。你已能以丹元护体穿过云壁，独自走到云外石台。`,
+        `丹元凝成，金丹前期。${ruling}寿元上限增三百年，可用丹元护体穿过云壁。`,
       );
     } else {
       s.injury = Math.min(6, s.injury + 2);
       record(
-        `凝丹未成：判定 ${g.lastRoll}/100，成功把握 ${chance}%。消耗丹药一枚、六个月，伤势 +2；灵地、功法和筑基成果保留。${g.medicine ? "药囊里还有凝露芝心，静养后可以重新开炉。" : "药瓶空了，静养后可从药圃补取主药。"}下次可用主修、护持或灵草稳住行功，基础把握提高 5（累计最多 10）。`,
+        `${ruling}灵地仍可再用。${usedGuard ? "这一次的护持已经用完。" : ""}`,
       );
     }
   }

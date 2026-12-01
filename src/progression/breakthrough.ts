@@ -1,4 +1,26 @@
 import { type Ascension } from "../ascension/state";
+
+function breakthroughOdds(
+  parts: { label: string; value: number }[],
+  maximum: number,
+  ascension?: Ascension | null,
+) {
+  const subtotal = parts.reduce((sum, part) => sum + part.value, 0);
+  const strain = ascension?.step === 3 ? ascension.strain : null;
+  const strainPenalty = (strain ?? 0) * 15;
+  const clamp = (value: number) => Math.max(10, Math.min(maximum, value));
+  const chance = clamp(subtotal - strainPenalty);
+  return { parts, chance, maximum, strain, strainPenalty, strainLoss: clamp(subtotal) - chance };
+}
+
+export function breakthroughRuling(roll: number, odds: ReturnType<typeof breakthroughOdds>) {
+  const judgment = `判定 ${roll}/100，成关范围 1–${odds.chance}。`;
+  if (roll <= odds.chance || odds.strain === null) return judgment;
+  if (!odds.strain) return judgment + "灵流已稳，这一关仍未叩开。";
+  const loss = odds.strainLoss ? `，把握少 ${odds.strainLoss} 点` : "";
+  return judgment + `行功留有紊乱 ${odds.strain} 层${loss}。`;
+}
+
 export interface FoundationBreakthroughContext {
   ascension?: Ascension | null;
   foundation: number;
@@ -25,16 +47,7 @@ export function breakthroughDetails(
     { label: "伤势", value: -s.injury * 5 },
     { label: "筑基丹", value: pill ? 20 : 0 },
   ];
-  return {
-    parts,
-    chance: Math.max(
-      10,
-      Math.min(
-        95,
-        parts.reduce((n, p) => n + p.value, 0) - (s.ascension?.step === 3 ? s.ascension.strain*15 : 0),
-      ),
-    ),
-  };
+  return breakthroughOdds(parts, 95, s.ascension);
 }
 
 export function foundationFailure(s: {
@@ -95,19 +108,19 @@ export function goldenBreakthroughError(s: GoldenBreakthroughContext) {
             ? "先静养至伤势归零，再行凝丹"
             : "";
 }
+export function goldenBreakthroughDetails(s: GoldenBreakthroughContext, ascension = s.ascension) {
+  const { site, guard, attempts } = s.goldenCore;
+  return breakthroughOdds([
+    { label: "筑基圆满", value: 55 },
+    { label: "根基", value: Math.floor(s.foundation / 2) },
+    { label: "主修", value: s.journey.main ? s.growth.training[s.journey.main] * 4 : 0 },
+    { label: "灵地", value: site === "none" ? 0 : site === "repaired" ? 8 : 12 },
+    { label: "护持", value: guard ? 15 : 0 },
+    { label: "叩关体悟", value: Math.min(10, attempts * 5) },
+    { label: "三段行功", value: ascension?.step === 3 ? 10 : 0 },
+  ], 100, ascension);
+}
+
 export function goldenChance(s: GoldenBreakthroughContext, ascension = s.ascension) {
-  return Math.max(10, Math.min(
-    100,
-    55 +
-      Math.floor(s.foundation / 2) +
-      (s.journey.main ? s.growth.training[s.journey.main] * 4 : 0) +
-      (s.goldenCore.site === "none"
-        ? 0
-        : s.goldenCore.site === "repaired"
-          ? 8
-          : 12) +
-      (s.goldenCore.guard ? 15 : 0) +
-      Math.min(10, s.goldenCore.attempts * 5) +
-      (ascension?.step === 3 ? 10 - ascension.strain * 15 : 0),
-  ));
+  return goldenBreakthroughDetails(s, ascension).chance;
 }

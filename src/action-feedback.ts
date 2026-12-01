@@ -21,6 +21,8 @@ import { recognitionView, advancementChanges } from "./recognition/view";
 import { foundationGoal } from "./foundation-journey/progression";
 import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
+import { MAX_QI } from "./chapter";
+import { hasFoundationRecipe } from "./foundation";
 import {
   actionError,
   nextGoal,
@@ -71,6 +73,7 @@ export interface ActionReceipt {
     unlocks: string[];
     chapter: "adventure" | "road" | "mist" | "world";
     place?: "valley" | "peak" | "sea";
+    effect?: "windTrace";
   };
   person?: {
     name: string;
@@ -102,18 +105,38 @@ function baseActionReceipt(
   if (intent.type === "qiJourney" && intent.action.startsWith("entry:") && intent.action !== "entry:contract") return null;
   if (intent.type === "ascension" && intent.action !== "withdraw") {
     if (intent.action !== "commit") return null;
-    const result = actionReceipt(before, after, before.realm === 0 ? {type:"break",pill:true} : {type:"goldenCore",action:{kind:"break"}});
-    if (result && before.ascension) {
-      result.notes = [...before.ascension.history, ...result.notes.filter(note => note !== "闭关行功耗时一月，寿元随之流逝。")];
-      if (before.realm === 1) {
-        result.title = after.realm === 2 ? "金丹已成 · 云壁之外" : after.pending ? "行功暂歇 · 先回应来信" : "凝丹未成 · 收势再备";
-        result.spotlight = true;
-        result.next = after.realm === 2 ? "以丹元护体独自越过云壁，踏上外海道途。" : "已保留灵地与历练成果，可养伤补药后再行功。";
+    const golden = before.realm === 1;
+    const result = actionReceipt(before, after, golden ? {type:"goldenCore",action:{kind:"break"}} : {type:"break",pill:true});
+    if (!result || !before.ascension) return result;
+    const notes = result.notes.filter(note => note !== "闭关行功耗时一月，寿元随之流逝。");
+    const ruling = notes.find(note => note.includes("成关范围"));
+    result.notes = [...(ruling ? [ruling] : []), ...notes.filter(note => note !== ruling), ...before.ascension.history];
+    if (after.status !== "alive") return result;
+    result.spotlight = true;
+    if (after.ascension) {
+      result.title = "行功暂歇 · 丹药仍在";
+      result.ritual = null;
+      result.tone = "neutral";
+      result.next = "先回应眼前之事，再接续行功。";
+    } else if (after.realm === before.realm) {
+      result.tone = "warning";
+      if (golden) {
+        result.title = "凝丹未成 · 收势再备";
+        const g = after.goldenCore;
+        const next = g.pills ? "已有丹药可供下次叩关。" : g.medicine ? "再用余下的芝心开炉。" : "再到凝露药圃补取芝心。";
+        result.next = "先静养至伤势归零。" + next;
+      } else {
+        const next = after.pills ? "手边还有丹药。" : hasFoundationRecipe(after) ? "再依丹方补炼筑基丹。" : "再往青石遗府寻筑基丹。";
+        result.next = `先静养，再补回 ${MAX_QI - after.qi} 修为。${next}`;
       }
-      if (after.realm > before.realm) {
-        const a = growthPower(before), b = growthPower(after);
-        result.payoff = [...(result.payoff ?? []), `同一套功法器物：基础伤害 ${a.damage} → ${b.damage}，护体 ${a.armor} → ${b.armor}。下一程仍按实际敌人与招式结算。`];
+      if (after.pending || after.social.scene) result.next = "先回应眼前之事，再静养伤势。";
+    } else {
+      if (golden) {
+        result.title = "金丹已成 · 云壁之外";
+        result.next = "以丹元护体独自越过云壁，踏上外海道途。";
       }
+      const a = growthPower(before), b = growthPower(after);
+      result.payoff = [...(result.payoff ?? []), `同一套功法器物：基础伤害 ${a.damage} → ${b.damage}，护体 ${a.armor} → ${b.armor}。下一程仍按实际敌人与招式结算。`];
     }
     return result;
   }

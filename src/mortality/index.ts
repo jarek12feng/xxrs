@@ -46,6 +46,22 @@ export function deathView(s: State) {
 }
 /** Uses the settlement's simultaneous-resolution rule, including healing and retaliation. */
 export function mortalWarning(b: BattleState, p: TurnExchange, turnLimit: number, toxin = false) {
-  const r = resolveTurn(b, p, { turnLimit, resolution: 'simultaneous' });
-  return r.battle.hp <= 0 || toxin ? '【致命】此招将导致陨落；请改招或撤离整备。' : '';
+  return mortalCombatRisk(resolveTurn(b, p, { turnLimit, resolution: 'simultaneous' }), { toxin });
+}
+
+export function mortalCombatRisk(
+  round: Pick<ReturnType<typeof resolveTurn>, 'battle' | 'outcome'>,
+  { toxin = false, timeout = '' }: { toxin?: boolean; timeout?: string } = {},
+) {
+  const fatal = round.battle.hp <= 0;
+  if (fatal || toxin) {
+    const cause = [fatal ? '气势耗尽' : '', toxin ? '积毒达到 100' : ''].filter(Boolean).join('、');
+    return `致命 · ${cause}，将陨落`;
+  }
+  return round.outcome === 'loss' ? timeout : '';
+}
+
+export function injuryCost(current: number, added: number) {
+  const increase = Math.min(6, current + added) - current;
+  return increase ? `伤势 +${increase}` : '伤势已达上限';
 }

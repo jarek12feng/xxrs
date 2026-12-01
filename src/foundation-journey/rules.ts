@@ -15,7 +15,7 @@ import {
   maleMainline,
 } from "./heroine";
 import type { State } from "../world";
-import { challenges, rankIds, sideChoices } from "./content";
+import { battlePreparationMonths, challenges, rankIds, sideChoices } from "./content";
 import {
   foundationPower,
   foundationExchange,
@@ -45,7 +45,9 @@ export function runFoundationJourney(
       ? action.kind === "journeyPurpose"
         ? 0
         : 1
-      : ["battle", "supply"].includes(action.kind)
+      : action.kind === "battle"
+        ? battlePreparationMonths
+        : action.kind === "supply"
         ? 1
         : 0;
   const elapsed = advanceMonths(s, months, {

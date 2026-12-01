@@ -19,6 +19,7 @@ const field=computed(()=>roadWorldState(props.game));
 const playback=useActorPlayback<NonNullable<ReturnType<typeof roadSceneTransition>>>();
 const cue=playback.frame, paused=playback.hidden;
 const walkReady=ref(false);
+const windApproach=ref(false);
 const retreatPose = ref<"guard" | "hurt">();
 const sheet=computed(()=>props.game.realm===1?'/art/scene2d/foundation-walk/hero-male-v1.png':'/art/scene2d/hero-qi-walk-v2.png');
 function foot(target:string) {
@@ -28,7 +29,7 @@ function foot(target:string) {
   const places=stage==='market'
     ? {entry:[54,93],objects:[37,88],prepare:[50,92],work:[54,90],road:[64,86],forward:[68,83],back:[49,93]}
     : stage==='pass'
-    ? {entry:[57,91],person:[53,85],objects:[55,81],prepare:[57,90],road:[53,77],forward:[52,73],back:[58,92]}
+    ? {entry:[57,91],person:[53,85],objects:[55,81],prepare:[57,90],road:[53,77],forward:[52,73],back:[58,92],windShelf:[34,56]}
     : stage==='lookout' ? {entry:[66,86],objects:[35,79],road:[69,77],forward:[75,74],back:[70,81]}
     : stage==='beyond'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
@@ -39,9 +40,19 @@ function foot(target:string) {
   return {x:point[0]!,y:point[1]!};
 }
 const walk=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male' && props.game.realm<=1,initial:foot('entry')});
-function approach(target:string,arrived?:()=>void){retreatPose.value=undefined;skip();walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:target==='objects' && props.game.adventure.road.stage==='lookout'?28:target==='work'?59:target==='objects' && props.game.adventure.road.stage==='home'?52:undefined);}
+function approach(target:string,arrived?:()=>void){
+  retreatPose.value=undefined;
+  windApproach.value=target==='windShelf';
+  skip();
+  walk.walkTo(foot(target),arrived,target==='person'?roadSpeakerFoot(props.game.adventure.road.stage).x:target==='objects' && props.game.adventure.road.stage==='lookout'?28:target==='work'?59:target==='objects' && props.game.adventure.road.stage==='home'?52:undefined);
+}
 watch(sheet,()=>{walk.cancel();walkReady.value=false;});
 const skip=playback.stop;
+function showWindTrace() {
+  if (!field.value.wind) return;
+  const steady = [{value:{label:'',pose:'guard',windTrace:true} as const,durationMs:1500}];
+  playback.play(steady, steady);
+}
 watch(()=>roadSceneSnapshot(props.game),(next,before)=>{
   skip();
   if (next.stage !== before.stage) walk.reset(foot('entry'));
@@ -53,11 +64,12 @@ watch(()=>roadSceneSnapshot(props.game),(next,before)=>{
   playback.play([{ value:nextCue, durationMs:1800 }]);
   if (!retreated) emit('performed');
 });
-defineExpose({skip,approach,cancel:walk.cancel});
+defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
 </script>
 <template>
   <div class="road-world" :class="{'world-paused':paused}" :data-route="field.route" :data-stage="game.adventure.road.stage">
     <PassWind v-if="field.wind" :obstacle="game.adventure.road.obstacle" :marks="game.adventure.road.discoveries.includes('marks')" />
+    <span v-if="field.wind && (cue?.windTrace || (windApproach && walk.moving.value))" class="wind-trace" aria-hidden="true" />
     <PavilionDeskInk v-if="game.adventure.road.stage === 'lookout'" :signed="game.adventure.road.surveyed" />
     <img v-if="game.adventure.road.stage === 'lookout'" class="pavilion-keeper" :style="{left:roadSpeakerFoot('lookout').x+'%',bottom:(100-roadSpeakerFoot('lookout').y)+'%'}" src="/art/scene2d/cloud-pavilion-keeper-v1.webp" alt="在案旁等候的守簿人" />
     <PassAftermath v-if="field.route !== 'none' && field.route !== 'legacy'" :route="field.route" :stage="game.adventure.road.stage" />
@@ -72,7 +84,7 @@ defineExpose({skip,approach,cancel:walk.cancel});
     <CharacterSprite v-if="field.person" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :class="{'pass-npc':game.adventure.road.stage==='pass'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
     <img v-if="game.adventure.road.stage==='market'" class="market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" />
     <MarketMapFolio v-if="game.adventure.road.stage === 'market'" display="stall" :joined="game.adventure.road.map" :met="game.adventure.road.met" />
-    <div v-if="cue" class="road-cue" role="status"><span>{{cue.label}}</span><button @click.stop="skip">跳过演出</button></div>
+    <div v-if="cue?.label" class="road-cue" role="status"><span>{{cue.label}}</span><button @click.stop="skip">跳过演出</button></div>
   </div>
 </template>
 <style scoped>
@@ -89,6 +101,9 @@ defineExpose({skip,approach,cancel:walk.cancel});
 .road-npc{position:absolute;transform:translateX(-50%);left:35%;bottom:17%;width:190px;height:270px;filter:drop-shadow(0 10px 8px #0009)}
 .road-world[data-stage="pass"] .pass-npc{width:auto;height:30%;aspect-ratio:2/3;transform:translateX(-50%) scaleX(-1)}
 .road-world[data-stage="pass"] .walking-actor{width:auto;height:32%;aspect-ratio:3/4}
+.wind-trace{position:absolute;left:29%;top:51%;width:13%;height:4%;border-block:1px solid #e0d2a6;border-radius:50%;filter:drop-shadow(0 0 4px #dedac0);transform:rotate(-17deg);animation:wind-trace .45s ease-out both}
+@keyframes wind-trace{from{opacity:0;transform:rotate(-17deg) scaleX(.45)}to{opacity:.8;transform:rotate(-17deg) scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.wind-trace{animation:none}}
 .road-world[data-stage="beyond"] .walking-actor,.road-world[data-stage="lookout"] .walking-actor { height:31%; width:auto; aspect-ratio:3/4; }
 .road-world[data-stage="beyond"] .road-npc { height:30%; width:auto; aspect-ratio:2/3; transform:translateX(-50%) scaleX(-1); }
 .road-cue{position:absolute;left:31%;bottom:5%;display:flex;align-items:center;gap:15px;padding:10px 16px;background:#102b24ef;border:1px solid #bca26b99;color:#f4ead3}

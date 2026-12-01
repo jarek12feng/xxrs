@@ -3,6 +3,7 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import ExpeditionPanel from "../src/expedition/ExpeditionPanel.vue";
 import { expeditionSession } from "../tools/expedition-simulation";
+import { dispatch, migrateSave, roadGoal } from "../src/core";
 it("shows the real telegraph, costs and three response commands", async () => {
   const p = expeditionSession();
   p.prepare();
@@ -23,4 +24,23 @@ it("shows the real telegraph, costs and three response commands", async () => {
   expect(html).toContain("破绽反击");
   expect(html).toContain("凝神辨影");
   expect(html).not.toContain("回洞府准备 ·");
+});
+
+it("surfaces the committed one-month recovery after the first defeat and on reload", async () => {
+  const p = expeditionSession();
+  p.send({ type: "expedition", action: "accept" });
+  p.send({ type: "expedition", action: "enter" });
+  p.fight(false);
+  const saved = migrateSave(JSON.parse(JSON.stringify(p.state)));
+  expect(saved.expedition.effect).toBe("loss");
+  expect(saved.expedition.cleared).toBe(0);
+  expect(saved.injury).toBe(1);
+  expect(roadGoal(saved)).toContain("先静养一月");
+  const html = await renderToString(createSSRApp(ExpeditionPanel, { game: saved, busy: false }));
+  expect(html).toMatch(/class="expedition-recovery"[^>]*>[\s\S]*静养一月 · 伤势 −1/);
+  const rested = dispatch(saved, { type: "advance", activity: "rest", months: 1, id: "expedition-recovery-test" });
+  expect(rested.injury).toBe(0);
+  expect(rested.month).toBe(saved.month + 1);
+  expect(rested.expedition.cleared).toBe(saved.expedition.cleared);
+  expect(roadGoal(rested)).toContain("护送药车");
 });

@@ -57,13 +57,13 @@ function state() {
     id: "b",
   });
 }
-async function mount(s = state()) {
+async function mount(s = state(), showCave = true) {
   vi.mocked(load).mockResolvedValue({ state: s, recovered: false });
   app = createApp(App).use(createPinia());
   app.mount(document.body.appendChild(document.createElement("div")));
   await flush();
   await click("继续游戏");
-  if (!s.qiJourney.cultivation.work && !s.foundationJourney.duel && !s.qiJourney.duel) {
+  if (showCave && !s.qiJourney.cultivation.work && !s.foundationJourney.duel && !s.qiJourney.duel) {
     await click("洞府修行");
     await click("丹炉 · 突破筹备");
   }
@@ -71,6 +71,7 @@ async function mount(s = state()) {
 async function finishFire(){for(const label of ['添火','析出主药精华','收小炉口','调和辅药','添火','添火','收拢成丹'])await click(label);}
 beforeEach(() => {
   vi.useFakeTimers();
+  localStorage.clear();
   vi.mocked(save).mockReset().mockResolvedValue();
 });
 afterEach(() => {
@@ -131,7 +132,7 @@ it.each([1, 123456])(
     await click("叩问天关");
     await click("凝神，开始三段行功");
     for(let n=0;n<3;n++) await click("以灵草药气调和");
-    await click("服丹，完成突破");
+    await click("服丹叩关");
     expect(document.querySelector('#feedback-title')?.textContent).toBe('凝神叩关');
     expect(document.querySelector('.milestone-stage[data-kind="foundation"]')).not.toBeNull();
     await click("跳过演出");
@@ -211,12 +212,67 @@ it("returns to a submitted commission after the first letter, then offers manual
   await click("委托炼制");
   expect(vi.mocked(save).mock.lastCall![0].journey.equipped).toBe(null);
   if (text().includes("跳过演出")) await click("跳过演出");
-  await click("查看并装配灵器");
-  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("听松灵剑");
+  await click("查看并装配听松灵剑");
+  expect(document.querySelector(".item-detail h3")?.textContent).toBe("听松灵剑");
   const beforeEquip = vi.mocked(save).mock.calls.length;
   await click("装配听松灵剑");
   expect(vi.mocked(save)).toHaveBeenCalledTimes(beforeEquip + 1);
   expect(vi.mocked(save).mock.lastCall![0].journey.equipped).toBe("sword");
+});
+
+it.each(["resume", "decline"] as const)("the exact interrupted vial commission survives reload through the letter, with an explicit %s choice", async answer => {
+  const initial = createGame("药坪制瓶", "wood", 42);
+  initial.stones = 28;
+  initial.herbs = 4;
+  const scene = dispatch(initial, { type: "advance", activity: "cultivate", months: 2, id: "commission-next-month" });
+  expect(scene.month).toBe(2);
+  expect(scene.stones).toBe(28);
+  await mount(scene, false);
+  await click("储物袋");
+  await click("前往丹药与法器准备");
+  await click("法器");
+  await click("归元灵瓶");
+  await click("委托炼制");
+  const interrupted = vi.mocked(save).mock.lastCall![0];
+  expect(interrupted.pending?.kind).toBe("meeting");
+  expect(interrupted.stones).toBe(scene.stones);
+  expect(interrupted.herbs).toBe(scene.herbs);
+  expect(interrupted.journey.relics.vial).toBe(0);
+  app.unmount();
+  await mount(migrateSave(JSON.parse(JSON.stringify(interrupted))), false);
+  await click("买药相助");
+  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("归元灵瓶");
+  expect(document.querySelector(".workshop-order:has(.interrupted-order)")?.textContent).toContain("委托炼制");
+  const replied = vi.mocked(save).mock.lastCall![0];
+  expect(replied.journey.relics.vial).toBe(0);
+  expect(replied.stones).toBe(20);
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
+  app.unmount();
+  await mount(migrateSave(JSON.parse(JSON.stringify(replied))), false);
+  expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("归元灵瓶");
+  if (answer === "decline") {
+    await click("先搁下这次筹备");
+    expect(document.querySelector(".interrupted-order")).toBeNull();
+    expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
+    app.unmount();
+    await mount(replied, false);
+    expect(document.querySelector(".workshop-item-heading")).toBeNull();
+  } else {
+    expect(button("重新委托炼制").disabled).toBe(true);
+    await click("劳作筹灵石");
+    const funded = vi.mocked(save).mock.lastCall![0];
+    expect(funded.stones).toBeGreaterThanOrEqual(28);
+    expect(funded.journey.relics.vial).toBe(0);
+    expect(button("重新委托炼制").disabled).toBe(false);
+    app.unmount();
+    await mount(migrateSave(JSON.parse(JSON.stringify(funded))), false);
+    await click("重新委托炼制");
+    const completed = vi.mocked(save).mock.lastCall![0];
+    expect(completed.journey.relics.vial).toBe(1);
+    expect(completed.month).toBe(funded.month + 1);
+    expect(completed.stones).toBe(funded.stones - 28);
+    expect(completed.herbs).toBe(funded.herbs - 4);
+  }
 });
 it("ordinary actions keep animation non-blocking and show saved deltas after it ends", async () => {
   await mount();

@@ -69,6 +69,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
             : label,
       x,
       y,
+      ...(id === "yu-scale" && !s.nascentJourney.people?.memories?.includes("ruler") ? { status: "查看药队旧签" } : {}),
       foot: {
         x: id === "young-sword" ? 43 : id === "que-gate" ? 37 : x,
         y: 82,

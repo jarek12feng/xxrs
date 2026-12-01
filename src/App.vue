@@ -21,6 +21,7 @@ import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
 import { battleSettlementKey, settlementReceipt, type SettlementField } from "./scene2d/combat/battle-settlement";
 import { combatOwner } from "./scene-activity";
 import { preparationOutcome, type PreparationSelection } from "./workshop/preparation";
+import { continuesWorkshopPreparation, forgetInterruptedPreparation, interruptedPreparation, readInterruptedPreparation, rememberInterruptedPreparation } from "./workshop/interrupted-order";
 import { rejectedActionReason } from "./action-diagnostics";
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
@@ -53,6 +54,7 @@ import {
   provide,
 } from "vue";
 const preparationSelection = ref<PreparationSelection | null>(null);
+const inventoryRelic = ref<"sword" | "vial">();
 const playtestEnabled = new URLSearchParams(window.location.search).get("playtest") === "1";
 import GameHelp from "./feedback/GameHelp.vue";
 import { build, playableScope } from "./feedback/build";
@@ -533,11 +535,13 @@ function openRelicWorkshop(relic: "sword" | "vial") {
   }
 }
 async function reviewReceiptEquipment() {
+  if (!receipt.value) return;
   const milestone = receipt.value?.milestone;
   await closeReceipt();
-  if (milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial"))
-    openRelicWorkshop(milestone.item);
-  else openPanel("skills");
+  if (milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")) {
+    openPanel("inventory");
+    if (dialog.value === "inventory") inventoryRelic.value = milestone.item;
+  } else openPanel("skills");
 }
 const journalPlace = ref("");
 function openFamilyTrail() {
@@ -568,8 +572,13 @@ function openPanel(id: string) {
 }
 function closePanel() {
   if (panelBattleFinishing.value || battleSettlement.value) return;
-  if (dialog.value === "gear") preparationSelection.value = null;
+  if (dialog.value === "gear") setPreparationSelection(null);
   dialog.value = "";
+}
+function setPreparationSelection(selection: PreparationSelection | null) {
+  if (!selection?.interrupted && preparationSelection.value?.interrupted && game.value)
+    forgetInterruptedPreparation(game.value, localStorage);
+  preparationSelection.value = selection;
 }
 function resetJourneyView() {
   hasShownRetreat = false;
@@ -606,6 +615,7 @@ function resetJourneyView() {
 }
 async function restoreGame(state: State) {
   if (await persist(state)) {
+    forgetInterruptedPreparation(state, localStorage);
     globalTravel.close();
     resetJourneyView();
   }
@@ -633,6 +643,12 @@ function setTextSize(large: boolean) {
 function resumeGame() {
   titleScreen.value = false;
   creating.value = false;
+  if (!game.value) return;
+  const interrupted = readInterruptedPreparation(game.value, localStorage);
+  if (interrupted) {
+    openPanel("gear");
+    if (dialog.value === "gear") preparationSelection.value = interrupted;
+  }
 }
 function returnToTitle() {
   ui.running = false;
@@ -654,6 +670,7 @@ const showFlightHandoff = computed(() => receiptExpanded.value && receipt.value?
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const navigationDock = ref<HTMLElement>();
+const viewDock = ref<HTMLElement>();
 const chapterDock = ref<HTMLElement>();
 const desktopLayout = window.matchMedia?.("(min-width: 1100px)");
 const wideScene = ref(desktopLayout?.matches ?? false);
@@ -666,6 +683,9 @@ const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
   activity = ref<Activity>("cultivate"),
   dialog = ref("");
+watch(dialog, (next, previous) => {
+  if (previous === "inventory" && next !== "inventory") inventoryRelic.value = undefined;
+});
 watch(receiptBattleFinishing, finishing => {
   if (finishing || !receiptWaitingFor.value) return;
   receiptWaitingFor.value = null;
@@ -888,8 +908,15 @@ async function executeAct(intent: Intent) {
   }
   if (ok) {
     if (intent.type === "workshop" && dialog.value === "gear" && n.pending && !old.pending) {
-      const order = intent.order;
-      preparationSelection.value = { order, outcome: preparationOutcome(old, order) };
+      preparationSelection.value = interruptedPreparation(n, intent.order);
+      rememberInterruptedPreparation(n, intent.order, localStorage);
+    } else if (preparationSelection.value?.interrupted) {
+      const { order } = preparationSelection.value;
+      forgetInterruptedPreparation(old, localStorage);
+      if (continuesWorkshopPreparation(intent) && n.status === "alive") {
+        preparationSelection.value = interruptedPreparation(n, order);
+        rememberInterruptedPreparation(n, order, localStorage);
+      } else preparationSelection.value = null;
     }
     const encounter = activeEncounter(old);
     const continuing = battleStart?.last === old ? battleStart : undefined;
@@ -936,8 +963,9 @@ async function executeAct(intent: Intent) {
       if (!continuing) practiceSerial.value++;
       practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
-    const plannedGoldenRetreat = old.realm === 2 && intent.type === "advance" && !!intent.until;
-    const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity && !plannedGoldenRetreat
+    const structuredRetreat = intent.type === "advance" &&
+      ((old.realm === 2 && !!intent.until) || intent.until === "foundationLate");
+    const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity && !structuredRetreat
       ? practiceOutcome(ordinaryActivity,settledReceipt,practiceResult.value,automatic) : null;
     practiceResult.value=scenePractice;
     if(scenePractice) closeCultivationPane(true);
@@ -1133,6 +1161,7 @@ async function importSave(e: Event) {
       confirm("以此存档替换当前进度？建议先导出备份。") &&
       (await persist(s))
     ) {
+      forgetInterruptedPreparation(s, localStorage);
       loadError.value = false;
       dialog.value = "";
       receipt.value = null;
@@ -1410,7 +1439,10 @@ onUnmounted(() => {
         </span>
       </button>
       <span v-else class="brand">青玄行记</span>
-      <div ref="navigationDock" v-show="dockNavigation" class="scene-navigation-dock"></div>
+      <div ref="navigationDock" v-show="dockNavigation" class="scene-navigation-dock">
+        <div ref="viewDock" class="scene-view-dock"></div>
+        <div ref="chapterDock" class="scene-chapter-dock"></div>
+      </div>
       <Teleport :to="navigationDock || 'body'" :disabled="!dockNavigation || !navigationDock">
       <button
         class="sound-toggle"
@@ -1433,7 +1465,6 @@ onUnmounted(() => {
         ☰ 菜单
       </button>
       </Teleport>
-      <div ref="chapterDock" v-show="dockNavigation" class="scene-chapter-dock"></div>
       <input
         ref="fileInput"
         type="file"
@@ -1544,7 +1575,7 @@ onUnmounted(() => {
           </button>
           <button class="quiet" @click="pauseReason = null">收起</button>
         </aside>
-        <Teleport :to="navigationDock || 'body'" :disabled="!dockNavigation || !navigationDock">
+        <Teleport :to="viewDock || 'body'" :disabled="!dockNavigation || !viewDock">
         <nav v-if="!sceneCombat" class="journey-navigation" aria-label="游戏视图">
           <button
             :class="{ active: !ui.history && view === 'story' }"
@@ -2093,6 +2124,7 @@ onUnmounted(() => {
         />
         <InventoryPanel
           v-else-if="dialog === 'inventory' && game"
+          :initial-relic="inventoryRelic"
           :receipt="receipt"
           :game="game"
           :busy="ui.busy"
@@ -2101,7 +2133,8 @@ onUnmounted(() => {
           @breakthrough="dialog = 'break'"
         />
         <WorldPanel
-          v-model:preparation-selection="preparationSelection"
+          :preparation-selection="preparationSelection"
+          @update:preparation-selection="setPreparationSelection"
           :combat-feedback="combatFeedback"
           @equipment="openPanel('skills')"
           @finishing="panelBattleFinishing = $event"

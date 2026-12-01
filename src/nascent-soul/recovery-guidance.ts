@@ -1,6 +1,17 @@
 import { activeCombatScale, tacticalEffects as effects } from '../combat';
 import type { State } from '../world';
 import { techniqueCombatProfile } from '../techniques';
+import { preparationRates } from '../preparation-rates';
+import { nascentRiteMonths } from './state';
+
+export function nascentRetryTiming(s: State) {
+  const restMonths = Math.ceil(s.injury / preparationRates.healing);
+  const remaining = s.limit - s.age;
+  const minimum = nascentRiteMonths + 1;
+  const current = restMonths ? `余寿${remaining}月，伤愈需${restMonths}月。` : `余寿${remaining}月。`;
+  const error = remaining - restMonths < minimum ? `${current}凝婴至少须余寿${minimum}月，已无法重新叩关。` : '';
+  return { restMonths, minimum, error };
+}
 /** Mirrors the shared tactical guard recovery eligibility; never grants healing. */
 export function thunderRecoveryGuidance(s: State) {
   const p = techniqueCombatProfile(s);

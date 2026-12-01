@@ -11,7 +11,7 @@ export function roadSceneSnapshot(s: State) {
   };
 }
 export type RoadSnapshot = ReturnType<typeof roadSceneSnapshot>;
-type RoadCue = { label: string; pose: Pose };
+type RoadCue = { label: string; pose: Pose; windTrace?: true };
 const opened: Record<PassSolution, RoadCue> = {
   medicine: { label: "镇风草重新攀住石阶，药工踏上窄径。", pose: "guard" },
   sword: { label: "碎石落入云海，风口传来第一阵车轮声。", pose: "attack" },

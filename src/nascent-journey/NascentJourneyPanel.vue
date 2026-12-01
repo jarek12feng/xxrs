@@ -7,7 +7,7 @@ import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
 import YoungSwordBout from "./YoungSwordBout.vue";
 import { peoplePoints } from "./people-points";
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
@@ -46,6 +46,14 @@ const selected = ref("");
 const field=ref<OldSite>();
 const endingOpen = ref(false);
 const atSnowPass = ref(false);
+const journeyStage = ref<InstanceType<typeof NarrativeStage>>();
+async function returnToSnowPass() {
+  atSnowPass.value = true;
+  await nextTick();
+  const scene = journeyStage.value?.$el as HTMLElement | undefined;
+  const ruler = scene?.querySelector<HTMLButtonElement>('[data-hotspot="yu-scale"]');
+  (ruler ?? scene?.querySelector<HTMLButtonElement>('[data-hotspot="ridge-ford"]'))?.focus({ preventScroll: true });
+}
 type ClosingExchange =
   | { kind: "star"; fight: StarFight; move?: Move; target?: StarAction["target"] }
   | { kind: "sword"; battle: BattleState; move?: Move };
@@ -251,8 +259,8 @@ watch(() => j.value.note, note => {
   <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
   <YoungSwordBout v-else-if="j.people?.duel || closingSword" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
   <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="field=undefined"/>
-  <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="atSnowPass=true"/>
-  <NarrativeStage v-else class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
+  <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="returnToSnowPass"/>
+  <NarrativeStage v-else ref="journeyStage" class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
     :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
