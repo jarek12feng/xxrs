@@ -1,6 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
-import { dispatch } from "../src/core";
+import { dispatch, migrateSave } from "../src/core";
 import { storyRoute, storyLocation } from "../src/wayfaring/story-routes";
 import { foundationArrivalPoint } from "../src/foundation-journey/scene-approach";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
@@ -9,6 +9,29 @@ import { seaQuote } from "../src/outer-sea/rules";
 import { conclaveQuote } from "../src/conclave/rules";
 import { goldenQuote } from "../src/golden-core/rules";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
+import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+
+it("cloud wall choices quote distinct travel modes but award the first survey only once", () => {
+  const gate = migrateSave(oldCloudGate);
+  const steps = { type: "goldenCore", action: { kind: "farShoreBySteps" } } as const;
+  const flight = { type: "goldenCore", action: { kind: "farShore" } } as const;
+  expect(storyRoute(gate, steps)?.error).toContain("问明外海");
+  expect(dispatch(gate, { ...steps, id: "premature-steps" })).toBe(gate);
+  const ready = dispatch(gate, { id: "ask-outer-sea", type: "goldenStory", action: { kind: "direction", choice: "independent" } });
+  expect(storyRoute(ready, flight)).toMatchObject({ mode: "flight", months: 1, stones: 0, path: ["home", "wall"], error: "" });
+  expect(storyRoute(ready, steps)).toMatchObject({ mode: "walk", months: 1, stones: 0, path: ["home", "wall"], error: "" });
+  const crossed = dispatch(ready, { ...steps, id: "actual-steps" });
+  expect(crossed.goldenCore).toMatchObject({ farShore: true, cloudSteps: true });
+  expect(crossed.month).toBe(ready.month + 1);
+  expect(crossed.stones).toBe(ready.stones + 240);
+  expect(crossed.seed).toBe(ready.seed);
+  expect(dispatch(crossed, { ...flight, id: "repeat-first-crossing" })).toBe(crossed);
+  const flown = dispatch(ready, { ...flight, id: "ordinary-crossing" });
+  expect(flown.goldenCore).toMatchObject({ farShore: true });
+  expect(flown.goldenCore.cloudSteps).toBeUndefined();
+  expect(flown.month).toBe(crossed.month);
+  expect(flown.stones).toBe(crossed.stones);
+});
 it("nearby routes name distinct sites, never charge a month or grant observation progress", () => {
   let s = createGame("寻路", "wood");
   s = dispatch(s, { id: "inspect", type: "adventure", action: "inspect" });

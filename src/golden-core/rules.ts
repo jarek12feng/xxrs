@@ -19,7 +19,9 @@ export type GoldenAction =
         | "take"
         | "guard"
         | "break"
-        | "farShore";
+        | "farShore"
+        | "farShoreBySteps"
+        | "surveyCloudSteps";
     }
   | { kind: "route"; route: "share" | "alone" }
   | { kind: "move"; move: Move }
@@ -100,6 +102,8 @@ export function goldenQuote(s: State, a: GoldenAction) {
       "guard",
       "break",
       "farShore",
+      "farShoreBySteps",
+      "surveyCloudSteps",
       "route",
       "move",
       "brew",
@@ -119,7 +123,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
       return { stones, herbs, ward, months, error, materialCount: 0 };
     error ||= "先结束药圃交锋";
   } else if (a.kind === "move") error ||= "尚未开始药圃交锋";
-  if (s.realm >= 2 && a.kind !== "farShore")
+  if (s.realm >= 2 && !["farShore", "farShoreBySteps", "surveyCloudSteps"].includes(a.kind))
     error ||= "金丹已成，先越过云壁试用新能力";
   if (a.kind === "champion") {
     if (g.champion !== "pending" || !["haven", "guard"].includes(a.reward))
@@ -177,10 +181,15 @@ export function goldenQuote(s: State, a: GoldenAction) {
   } else if (a.kind === "break") {
     months = 6;
     error ||= goldenBreakthroughError(s);
-  } else if (a.kind === "farShore") {
+  } else if (a.kind === "farShore" || a.kind === "farShoreBySteps") {
     months = 1;
     if (s.realm !== 2 || g.farShore) error ||= "金丹初成后可首次越过云壁";
     if (s.goldenStory.direction === "none") error ||= "先在行前居问明外海与后续修行的去向";
+  } else if (a.kind === "surveyCloudSteps") {
+    if (s.realm < 2 || !g.farShore || s.outerSea.location !== "home" || q.location !== "home" ||
+        s.wayfaring.trip || s.wayfaring.passage || s.lizhao.location !== "away" || s.conclave.location !== "away")
+      error ||= "须亲自站到云外石台，再从刻痕边辨认背风石阶";
+    if (g.cloudSteps) error ||= "这条归山石阶已经勘明";
   }
   if (
     !["prepare", "route", "fight", "withdraw", "take", "move"].includes(
@@ -402,12 +411,20 @@ export function runGolden(
       );
     }
   }
-  if (a.kind === "farShore") {
+  if (a.kind === "farShore" || a.kind === "farShoreBySteps") {
     g.farShore = true;
+    if (a.kind === "farShoreBySteps") g.cloudSteps = true;
     s.stones += 240;
     record(
-      "云压到肩头时，你收住向外散的灵光，让丹元贴着衣袖流过。再迈一步，脚下已是云外石台。你在旧刻旁添上海路的走向，交回勘路记录，获酬灵石 240。",
+      (a.kind === "farShoreBySteps"
+        ? "你让丹元贴住石壁，掀开几重滞云，循台阶登上云外石台。回身看时，窄阶能直通背风泊点。你在第三阶留下一道浅刻，把这条近道一并记下。"
+        : "云压到肩头时，你收住向外散的灵光，让丹元贴着衣袖流过。再迈一步，脚下已是云外石台。") +
+        "你在旧刻旁添上海路的走向，交回勘路记录，获酬灵石 240。",
     );
+  }
+  if (a.kind === "surveyCloudSteps") {
+    g.cloudSteps = true;
+    record("你敛住丹元，从石台刻痕边压开贴壁的云。窄阶折向背风泊点，循它可直穿山门。你在第三阶留下一道浅刻，把这条近道补入路记。");
   }
   return finish();
   function record(text: string) {

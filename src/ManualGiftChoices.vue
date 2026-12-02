@@ -2,6 +2,7 @@
 import { useId } from "vue";
 import { techniques, type Intent, type State } from "./core";
 import { learningBlocked } from "./learning";
+import { springMedicineHerbs } from "./road";
 import { techniqueHint } from "./techniques/catalog";
 
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -29,7 +30,7 @@ const manuals = [
         <img :src="`/art/items/manual-${manual.id}.webp`" alt="" />
         <span class="entry">
           <span class="heading"><strong><span class="visually-hidden">学会并主修 · </span>{{ techniques[manual.id].name }}</strong><span>{{ manual.move }}</span></span>
-          <span :id="prefix + '-' + manual.id" class="use">{{ manual.use }}<em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
+          <span :id="prefix + '-' + manual.id" class="use">{{ manual.use }}<template v-if="manual.id === 'spring' && !game.adventure.road.map">补图前可在坊市续养受潮的伤药，只需补 {{ springMedicineHerbs }} 株灵草。</template><em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
         </span>
       </button>
     </div>

@@ -24,6 +24,7 @@ export interface TravelScenery {
   pavilionRoute?: boolean;
   sound?: ReturnType<typeof coastalTravelSound>;
   departureNote?: string;
+  boatDeparture?: { x: number; y: number };
   disembark?: { x: number; y: number };
   boatLeavesOnApproach?: boolean;
   arrivalNote?: string;
@@ -47,6 +48,7 @@ export interface TravelSceneryRequest {
     companionshipStage?: string;
     seaCleared?: number;
     goldenDirection?: import("../golden-story/state").GoldenStory["direction"];
+    cloudStepReturn?: boolean;
     ferryOutcome?: FoundationJourney["ferryOutcome"];
     ferryMeeting?: import("../foundation-journey/heroine").HeroineJourney["meeting"];
     nascentBank?: string;
@@ -80,7 +82,7 @@ const frontier = place(
 const pact = place("/art/secret-pact/zhaoxuan-outer-gate-v1.webp", "ruins");
 const court = place("/art/conclave/court-empty-v1.webp", "settlement");
 const vault = place("/art/conclave/vault.webp", "ruins");
-const guild = place("/art/auction/golden-hall.webp", "settlement");
+const guildQuay = place("/art/auction/golden-guild-quay.webp", "sea");
 
 /** Domain-qualified endpoints: "home" and "ferry" are not global place IDs.
  * Existing chapter backdrops are reused; old domains without an empty dedicated
@@ -137,7 +139,7 @@ export const travelSceneryPlaces: Readonly<
     wall: cloudLedge,
     ferry: seaFerry,
     ruins: place("/art/outer-sea/ruins.webp", "ruins"),
-    guild,
+    guild: guildQuay,
     court,
     vault,
   },
@@ -274,7 +276,12 @@ function pavilionPassage(input: TravelSceneryRequest, flight: boolean) {
   }
 }
 
-function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound"]) {
+function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound"]): Partial<TravelScenery> | undefined {
+  if (input.domain === "golden" && input.to === "wall" && input.mode === "walk") return {
+    scenicWalk: true,
+    cruise: "雾下石阶",
+    verse: "丹光贴着石壁往前，一道阶沿着一道显出来。走到背风处，你回身记下崖脚可以系缆的地方。",
+  };
   if (sound === "cloud") {
     const direction = input.context?.goldenDirection;
     return {
@@ -285,6 +292,41 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
       arrivalNote: "雾在身后合拢。石台边缘刻着几道浅槽，向海的一头磨得最深。",
     };
   }
+  if (sound === "coast" && input.to === "guild") return {
+    boatDeparture: { x: 76, y: 65 },
+    disembark: { x: 65, y: 60 },
+    landing: { x: 37, y: 71 },
+    departureNote: "渡工把引航灯挂上船头，解开系缆。",
+    cruise: "循灯赴馆",
+    verse: "舵手绕过露水的礁背。前方青瓦下的铜灯还亮着，渡工抬手示意近岸。",
+    arrivalNote: "船已系在会馆外的木栈上。沿青石阶上去，就能查阅金丹会讯。",
+  };
+  if (sound === "coast" && input.from === "guild" && input.to === "ruins") return {
+    boatDeparture: { x: 78, y: 70 },
+    boatLeavesOnApproach: true,
+    disembark: { x: 53, y: 60 },
+    landing: { x: 44, y: 78 },
+    departureNote: "你把潮图递给渡工。船头转向画着两道水纹的礁口。",
+    cruise: "循图穿外礁",
+    verse: "左边的石牙仍在冲浪。渡工让过露出水面的石脊，朝外府门前的石台划去。",
+    arrivalNote: "船在外府石台下系稳。你带上避潮行装，沿露出水面的石阶登岸。",
+  };
+  if (sound === "coast" && input.from === "guild") return {
+    boatDeparture: { x: 78, y: 70 },
+    disembark: { x: 37, y: 66 },
+    departureNote: "会馆的石阶退到船尾，船头重新转向古渡。",
+    cruise: "寻潮归渡",
+    verse: "舵手循潮回到北岸。古渡的几根旧木桩越过浪头，又露了出来。",
+    arrivalNote: "船已靠回古渡。上岸便是通往堤边的小径。",
+  };
+  if (sound === "coast" && input.context?.cloudStepReturn) return {
+    departureNote: "船家照着你的勘路记号，向云壁背风的一侧转舵。",
+    cruise: "背风泊点",
+    verse: "船擦着岬角绕到背风面。侧壁的窄阶刚好露出，第三阶旁是你勘路时留下的记号。",
+    boatLeavesOnApproach: true,
+    disembark: { x: 39, y: 83 },
+    arrivalNote: "船已在背风泊点系好。你敛住丹元，沿熟悉的窄阶穿回山门。",
+  };
   if (sound === "coast" && input.to === "home") return {
     departureNote: "古渡的木桩渐渐退到船尾。船头循着岬角转向云壁。",
     cruise: "归山海路",
@@ -344,7 +386,8 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     if (
       input.domain === "sea" &&
       id === "ruins" &&
-      (input.context?.seaCleared ?? 0) > 0
+      (input.context?.seaCleared ?? 0) > 0 &&
+      !(input.from === "guild" && input.mode === "sail")
     )
       return place("/art/outer-sea/inner.webp", "ruins");
     // Mist's initial letter departs from the cloud pavilion, while its resolved
@@ -381,6 +424,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
         : 9000;
   const passage = pavilionPassage(input, mode === "flight");
   const sound = coastalTravelSound(input);
+  const coastal = coastalScenery(input, sound);
   const vaultPath = input.domain === "conclave" && [input.from, input.to].includes("vault");
   const tidePath = input.domain === "sea" && [input.from, input.to].includes("ruins");
   return {
@@ -390,7 +434,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
     terrain,
     ...sceneryText[terrain],
-    ...coastalScenery(input, sound),
+    ...coastal,
     ...lizhaoPursuitVoyage(input),
     ...(vaultPath && mode === "sail" && {
       cruise: "循主流抢渡",
@@ -420,11 +464,11 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     mode,
     sound,
     duration,
-    landing: sound ? goldenSceneEntry
+    landing: coastal?.landing ?? (sound ? goldenSceneEntry
       : input.domain === "nascentJourney" ? nascentStarts[input.to as JourneyPlace]
       : input.domain === "inland" && ["home", "ferry", "inn", "estate", "snow", "frontier"].includes(input.to)
         ? foundationArrivalPoint(input.from as Destination, input.to as Destination)
         : input.domain === "conclave" && input.to === "court"
-          ? { x: 28, y: 82 } : { x: 24, y: 87 },
+          ? { x: 28, y: 82 } : { x: 24, y: 87 }),
   };
 }

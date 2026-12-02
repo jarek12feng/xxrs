@@ -1,0 +1,163 @@
+// @vitest-environment happy-dom
+import { createApp, h, nextTick, shallowRef } from "vue";
+import { expect, it } from "vitest";
+import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
+import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
+import { preferredTravelMode, travelQuote } from "../src/wayfaring/rules";
+import type { ResourceRoute } from "../src/foundation-journey/growth-state";
+import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import beforeExit from "../docs/agency-review-20261118/application-start.json";
+
+function mount(initial: State) {
+  const state = shallowRef(initial);
+  const commands: Intent[] = [];
+  const sounds: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(FoundationPanel, {
+    game: state.value, busy: false,
+    onSound: cue => sounds.push("play:" + cue),
+    onStopSound: cue => sounds.push("stop:" + cue),
+    onAct(intent: Intent) {
+      commands.push(intent);
+      state.value = dispatch(state.value, { ...intent, id: `ferry-roads-ui-${commands.length}` });
+      expect(validState(state.value)).toBe(true);
+    },
+  }) });
+  app.mount(host);
+  async function click(label: string) {
+    const button = Array.from(host.querySelectorAll("button"))
+      .find(element => element.getClientRects().length && element.textContent?.trim().includes(label));
+    expect(button, label).toBeDefined();
+    expect(button?.disabled, label).toBe(false);
+    button!.click();
+    await nextTick();
+    await nextTick();
+  }
+  return { host, state, commands, sounds, click, close() { app.unmount(); host.remove(); } };
+}
+
+it("shows what lies beyond the ford before fighting and keeps the roads closed", async () => {
+  const initial = migrateSave(beforeExit);
+  const view = mount(initial);
+  try {
+    await view.click("回无名渡码头");
+    await view.click("离渡石阶");
+    expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).toContain("过了这道口");
+    await view.click("看渡口路图");
+    const roads = view.host.querySelector('[aria-label="渡口三条去路"]');
+    expect(roads?.textContent).toContain("养元药心");
+    expect(roads?.textContent).toContain("寒髓晶");
+    expect(roads?.textContent).toContain("归元阵髓");
+    expect(roads?.querySelector("button")).toBeNull();
+    expect(travelQuote(view.state.value, "snow").error).toContain("打通药路");
+    expect(view.state.value).toBe(initial);
+    expect(view.commands).toEqual([]);
+  } finally { view.close(); }
+});
+
+it.each([
+  ["先护送离渡", "escort", "船篙下的渡客名单", "晴川药庄", "estate"],
+  ["先破禁开放出口", "break", "船板上晾过的副联", "雪线旧门", "snow"],
+] as const)("%s shows the saved outcome and opens same-shore onward travel", async (choice, outcome, trace, journey, destination) => {
+  const player = journeyPlayer(migrateSave(beforeExit));
+  player.fight("exit");
+  const initial = player.state;
+  const view = mount(initial);
+  try {
+    expect(initial.foundationJourney.ferry).toBe(3);
+    await view.click("到离渡石阶");
+    await view.click(choice);
+    expect(view.state.value.foundationJourney.ferryOutcome).toBe(outcome);
+    expect(view.state.value.month).toBe(initial.month);
+    expect(view.host.querySelector(".ferry-roads [role=status]")?.textContent).toContain(trace);
+    expect(view.host.querySelectorAll(".ferry-roads button:not(:disabled)")).toHaveLength(3);
+    const quote = travelQuote(view.state.value, destination);
+    expect(quote.error).toBe("");
+    await view.click(journey);
+    expect(view.host.querySelector<HTMLSelectElement>('.travel-map select')?.value).toBe(destination);
+    expect(view.commands).toHaveLength(1);
+    await view.click("收起地图");
+    expect(view.host.querySelector(".travel-map")).toBeNull();
+    await view.click(journey);
+    const departure = view.state.value;
+    await view.click("动身前往");
+    expect(view.commands[1]).toEqual({ type: "foundationJourney", action: { kind: "travel", destination, mode: preferredTravelMode(departure) } });
+    expect(view.state.value.foundationJourney.location).toBe(destination);
+    expect(view.state.value.month - departure.month).toBe(quote.remaining);
+    expect(migrateSave(JSON.parse(JSON.stringify(view.state.value))).foundationJourney.ferryOutcome).toBe(outcome);
+  } finally { view.close(); }
+});
+
+function arrive(destination: ResourceRoute) {
+  const p = journeyPlayer(migrateSave(beforeExit));
+  p.fight("exit");
+  p.act({ kind: "ferryOutcome", outcome: "break" });
+  p.act({ kind: "travel", destination });
+  return p.state;
+}
+
+it("药庄到岸可从水痕接实况查证，现场打开护圃阵", async () => {
+  const initial = arrive("estate");
+  const view = mount(initial);
+  try {
+    await view.click("育苗渠口");
+    const clue = view.host.querySelector('[aria-label="眼前地势"]');
+    expect(clue?.textContent).toContain("土面却已发白");
+    expect(view.commands).toEqual([]);
+    await view.click("请两人同看匣中遗嘱");
+    expect(view.commands).toEqual([{ type: "foundationJourney", action: { kind: "sideInvestigate", side: "estate" } }]);
+    expect(view.state.value.foundationJourney.sides.estate.step).toBe(1);
+    expect(view.state.value.month).toBe(initial.month);
+    expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).toContain("药庄引水试炼");
+    expect(view.host.querySelector('[data-hotspot="estate-waterline"]')).toBeNull();
+  } finally { view.close(); }
+});
+
+it("雪线两股引绳揭示不同落脚条件，低修为也可接旧门查证", async () => {
+  const initial = arrive("snow");
+  const view = mount(initial);
+  try {
+    await view.click("坡口引绳");
+    const clue = view.host.querySelector('[aria-label="眼前地势"]');
+    await view.click("拉西坡绳");
+    expect(clue?.querySelector('[role="status"]')?.textContent).toContain("交锋时脚下却稳");
+    await view.click("拉风口绳");
+    expect(clue?.querySelector('[role="status"]')?.textContent).toContain("更难护身");
+    await view.click("拉风口绳");
+    expect(view.sounds).toEqual(["play:wind-cord", "stop:wind-cord", "play:wind-cord"]);
+    expect(view.state.value).toBe(initial);
+    await view.click("到碑脚核对旧令");
+    expect(view.sounds.at(-1)).toBe("stop:wind-cord");
+    await view.click("展开两道旧令，核对原诊页");
+    expect(view.state.value.foundationJourney.sides.snow.step).toBe(1);
+    expect(view.state.value.month).toBe(initial.month);
+    expect(view.commands).toEqual([{ type: "foundationJourney", action: { kind: "sideInvestigate", side: "snow" } }]);
+  } finally { view.close(); }
+});
+
+it("古道投叶本身不耗时，实际备阵和修复仍由公开命令结算", async () => {
+  const p = journeyPlayer(estateSnowDepartureCheckpoint(false));
+  p.act({ kind: "travel", destination: "frontier" });
+  while (p.state.stones < 800) p.send({ type: "advance", activity: "work", months: 3 });
+  const initial = p.state;
+  const view = mount(initial);
+  try {
+    await view.click("岸边回流石");
+    await view.click("将枯叶放进石槽");
+    expect(view.sounds).toEqual(["play:furrow-water"]);
+    expect(view.host.querySelector(".frontier-stones.float-leaf")).not.toBeNull();
+    expect(view.host.querySelector('[aria-label="眼前地势"] [role="status"]')?.textContent).toContain("归绳来回都能借力");
+    expect(view.state.value).toBe(initial);
+    await view.click("租用阵具并购补给");
+    expect(view.sounds.at(-1)).toBe("stop:furrow-water");
+    expect(view.state.value.foundationJourney.growth.routes.frontier.prepared).toBe(true);
+    expect(view.host.querySelector('[aria-label="眼前地势"]')).toBeNull();
+    const prepared = view.state.value;
+    await view.click("修复回流支点");
+    expect(prepared.stones - view.state.value.stones).toBe(80);
+    expect(view.state.value.foundationJourney.growth.routes.frontier.choice).toBe("careful");
+    expect(view.host.querySelector(".frontier-stones.careful")).not.toBeNull();
+  } finally { view.close(); }
+});

@@ -66,10 +66,13 @@ const walking = computed(
 const rider = computed(() => {
   if (airborne.value) return frame.value;
   if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
-  const x = 28 + progress.value * 27;
+  const origin = props.scenery.boatDeparture;
+  const underwayX = 28 + progress.value * 27;
+  const x = origin ? underwayX + (origin.x - underwayX) * frame.value.departure : underwayX;
+  const y = origin ? 79 + (origin.y - 79) * frame.value.departure : 79;
   const dock = props.scenery.disembark && !props.scenery.boatLeavesOnApproach ? frame.value.destination : 0;
   // The painted ferry already has a moored boat. The arriving hull pulls up alongside it.
-  return { ...frame.value, x: x + (84 - x) * dock, y: 79 - 7 * dock, scale: 1 - 0.42 * dock };
+  return { ...frame.value, x: x + (84 - x) * dock, y: y - 7 * dock, scale: 1 - 0.42 * dock };
 });
 const ashore = computed(() => {
   const { disembark, landing } = props.scenery;

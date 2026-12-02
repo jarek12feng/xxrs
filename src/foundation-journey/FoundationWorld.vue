@@ -18,7 +18,7 @@ import { foundationArrivalPoint } from './scene-approach';
 import type { Point } from '../scene2d/navigation';
 import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean}>();
+const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean}>();
 const emit=defineEmits<{start:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
@@ -67,7 +67,7 @@ defineExpose({skip,approachObject,cancelMovement});
 <template>
   <div  class="foundation-world" :data-performance="sequence" :data-phase="index">
     <img v-if="inInfirmary" class="infirmary-brother" :src="characterArt('yuqing')" alt="郁青在药案旁陪着姐姐" />
-    <FrontierStones v-if="mode === 'journey' && game.secretPact.site === 'away' && game.foundationJourney.location === 'frontier' && game.foundationJourney.rescue < 2 && !game.foundationJourney.duel" :route="game.foundationJourney.growth.routes.frontier" />
+    <FrontierStones v-if="mode === 'journey' && game.secretPact.site === 'away' && game.foundationJourney.location === 'frontier' && game.foundationJourney.rescue < 2 && !game.foundationJourney.duel" :route="game.foundationJourney.growth.routes.frontier" :floating-leaf="frontierLeaf" />
     <FerryPassageProps v-if="mode === 'journey' && game.secretPact.site === 'away' && !inInfirmary && !inWellRoom && game.foundationJourney.location === 'ferry' && game.foundationJourney.ferry === 4 && !game.foundationJourney.duel" :outcome="game.foundationJourney.ferryOutcome" />
     <SideClosureProps v-if="mode==='journey' && !atEstateChannel && (game.foundationJourney.location!=='inn' || (innAtGate && game.foundationJourney.sides.inn.outcome==='leave'))" :game="game" />
     <CompletionWorld v-if="mode === 'journey' && game.foundationJourney.location === 'estate' && !game.foundationJourney.duel && game.secretPact.site === 'away' && game.nascentJourney.works.plan === 'lamp' && game.nascentJourney.fullWorks.phase === 3" :j="game.nascentJourney" site="estate" :near-forge="false" :at-quay="false" />

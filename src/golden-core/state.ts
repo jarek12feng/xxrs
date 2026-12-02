@@ -13,6 +13,7 @@ export interface GoldenCore {
   lastRoll: number;
   formedAt: number | null;
   farShore: boolean;
+  cloudSteps?: true;
   expedition: "idle" | "prepared" | "path" | "won";
   route: "none" | "share" | "alone";
   gathered: number;
@@ -72,6 +73,7 @@ export function validGoldenCore(s: State) {
     (g.guardCredit && g.champion !== "guard")
   )
     return false;
+  if (Object.hasOwn(g, "cloudSteps") && (g.cloudSteps !== true || !g.farShore)) return false;
   if (
     g.medicine + g.pills + g.attempts !==
     g.gathered + Number(g.contestMedicine)

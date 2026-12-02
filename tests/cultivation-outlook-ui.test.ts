@@ -35,9 +35,11 @@ it("lets a departing cultivator review an outing or confirm one retreat to middl
   try {
     const section = host.querySelector('[aria-label="筑基中期筹备"]')!;
     expect(section.textContent).toContain(formatLifeMonths(expectedMonths!));
-    expect(section.textContent).toContain("首胜得 16 点筑基修为");
-    expect(section.querySelector('summary')?.textContent).toContain("首胜得 16 点筑基修为");
-    const details = section.querySelector('details')!;
+    const summaries = [...section.querySelectorAll('summary')];
+    expect(summaries.some(item => item.textContent?.includes('查看两地春约'))).toBe(true);
+    const outingSummary = summaries.find(item => item.textContent?.includes('先出门历练'));
+    expect(outingSummary?.textContent).toContain("首胜得 16 点筑基修为");
+    const details = outingSummary!.closest('details')!;
     expect(section.querySelectorAll('.middle-outing')).toHaveLength(0);
     details.open = true;
     details.dispatchEvent(new Event('toggle'));

@@ -17,7 +17,7 @@ const info = computed(() =>
     <h4 v-else>{{ info.name }}</h4>
     <p>{{ info.cadence }}</p>
     <p>{{ info.timing }}</p>
-    <p v-if="info.arrival" role="status">{{ info.arrival }}</p>
+    <p v-if="info.arrival || info.arrivalOpportunity" role="status">{{ info.arrivalOpportunity || info.arrival }}</p>
     <p v-if="info.admission">{{ info.admission }}</p>
     <details><summary>如何进入会场</summary><p>
       {{

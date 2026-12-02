@@ -16,9 +16,9 @@ it("郁青初识与旧名字回访的实际结果能显示人物对白", () => {
   s.adventure.road.stage = "market";
   expect(roadError(s, "talk")).toBe("");
   const first = runRoad(s, "talk", "first-talk");
-  expect(dialogueLead(first.adventure.road.result, "郁青")).toBe(
-    "你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？",
-  );
+  const direction = dialogueLead(first.adventure.road.result, "郁青");
+  expect(direction).toContain("青嶂关前还走得通的药道");
+  expect(direction).toContain("若你肯帮我备好，我便把这截图给你");
   first.adventure.road.stage = "lookout";
   first.adventure.road.passed = true;
   first.adventure.road.discoveries.push("names");

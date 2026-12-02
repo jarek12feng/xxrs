@@ -10,7 +10,7 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
 </script>
 <template>
   <section v-if="game.journey.branch === 'none'" aria-label="药坪求学与引荐">
-    <p v-if="n.admission === 'none'">温蘅替你拂去引荐纸上的草屑。季衡把空药篓搁在石桩旁，等你开口。</p>
+    <p v-if="n.admission === 'none'">温蘅把引荐纸和缺角航图并在一起：“风壁横在青嶂关。关前那段药道，炼气便能走。你若想看看墨线断在哪里，先到坊市找郁青补图。”</p>
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
     <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
         <p v-if="n.admission === 'deferred'">立约前，先与药队试一回护路绳阵；这不算拜师，也不立宗籍。</p>

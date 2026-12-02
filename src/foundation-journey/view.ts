@@ -16,6 +16,7 @@ import { innScene } from "./inn-scene";
 import { ferryScene, sideScene, homeScene } from "./narrative";
 import { journeyActionError } from "./progression";
 import { formatStones } from "../economy";
+import { firstTrialCultivation } from "./spring-appointments";
 export const rankNames = [
   "未入榜",
   "第三十名",
@@ -64,7 +65,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     actions.push({ label, action, error: journeyActionError(s, action) });
   const fight = (id: BattleId) => {
     const challenge = challenges[id];
-    const gain = Math.max(0, Math.min(id === "application" || id === "steady" ? 0 : victoryCultivation, foundationCap(s) - q.cultivation));
+    const gain = id === "application" || id === "steady" ? 0 : firstTrialCultivation(s, id);
     actions.push({
       label: challenge.name,
       action: { kind: "battle", battle: id },

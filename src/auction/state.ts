@@ -41,7 +41,7 @@ export function validAuctions(s: State, legacy = false): boolean {
   if (
     !legacy &&
     t.goldenKnown &&
-    (s.realm < 2 || !s.outerSea.met || !s.goldenCore.farShore)
+    (s.realm < 2 || !s.goldenCore.farShore)
   )
     return false;
   if (

@@ -140,7 +140,7 @@ const swordOffer = computed(() => {
           {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
         </button>
         <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
-        <p v-if="!game.adventure.road.thanked" class="practice-next">药工手里那张旧航图，画着出山的路。</p>
+        <p v-if="!game.adventure.road.thanked" class="practice-next">药工的旧图指向青嶂关前的药道。图角在坊市郁青手里。</p>
       </div>
     </template>
     <template #notes

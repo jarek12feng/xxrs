@@ -1827,6 +1827,10 @@ onUnmounted(() => {
               >
                 叩问天关 · 尝试筑基 <WoodenArrow />
               </button>
+              <details v-if="game.foundationSetback && 'note' in game.foundationSetback" class="last-result">
+                <summary>重读丹炉夹页</summary>
+                <p>{{ game.foundationSetback.note }}</p>
+              </details>
               <details>
                 <summary>查看青石遗府与取药</summary>
                 <FoundationJourney v-if="displayedPane === 'prepare'"

@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { seaQuote } from "../src/outer-sea/rules";
-import { storyRoute } from "../src/wayfaring/story-routes";
+import { resumedStoryRoute, storyRoute } from "../src/wayfaring/story-routes";
 const initial = conclaveCheckpoint();
 function beforeNotice(offset = 1) {
   const s = structuredClone(initial);
@@ -67,6 +67,40 @@ it("abandoning an interrupted voyage keeps paid months and never grants destinat
   expect(end.wayfaring.passage).toBeNull();
   expect(end.stones).toBe(n.stones);
   expect(validState(end)).toBe(true);
+});
+it("keeps the five-month cloud-steps return distinct from the six-month old course across a saved interruption", () => {
+  const departure = beforeNotice();
+  const shortcut = { type: "outerSea", action: { kind: "homeBySteps" } } as const;
+  expect(seaQuote(departure, shortcut.action).error).toContain("勘明归山石阶");
+  expect(dispatch(departure, { ...shortcut, id: "unseen-steps" })).toBe(departure);
+  departure.goldenCore.cloudSteps = true;
+  expect(seaQuote(departure, { kind: "home" }).months).toBe(6);
+  expect(storyRoute(departure, shortcut)).toMatchObject({
+    months: 5, stones: 0, mode: "sail", path: ["ferry", "wall", "home"], error: "",
+  });
+
+  const moored = dispatch(departure, { ...shortcut, id: "short-way-home" });
+  expect(moored.wayfaring.passage).toEqual({ route: "sea:homeBySteps", total: 5, remaining: 4 });
+  expect(moored.month).toBe(departure.month + 1);
+  expect(moored.outerSea.location).toBe("ferry");
+  expect(validState(moored)).toBe(true);
+  const invalid = structuredClone(moored);
+  delete invalid.goldenCore.cloudSteps;
+  expect(validState(invalid)).toBe(false);
+  const saved = migrateSave(JSON.parse(JSON.stringify(moored)));
+  expect(() => migrateSave({ ...saved, version: 85 })).toThrow();
+  expect(resumedStoryRoute(saved)).toMatchObject({ intent: shortcut, months: 4, error: "" });
+  expect(dispatch(saved, { type: "outerSea", action: { kind: "home" }, id: "switch-way" })).toBe(saved);
+
+  const returned = dispatch(saved, { ...shortcut, id: "resume-short-way" });
+  expect(returned.month).toBe(departure.month + 5);
+  expect(returned.age).toBe(departure.age + 5);
+  expect(returned.stones).toBe(departure.stones);
+  expect(returned.seed).toBe(departure.seed);
+  expect(returned.outerSea.location).toBe("home");
+  expect(returned.wayfaring.passage).toBeNull();
+  expect(returned.outerSea.last).toContain("背风泊点");
+  expect(dispatch(returned, { ...shortcut, id: "repeat-short-way" })).toBe(returned);
 });
 it("validates route ownership, mutually exclusive travel and old v32 pending inland trips without granting flight", () => {
   const s = beforeNotice(),

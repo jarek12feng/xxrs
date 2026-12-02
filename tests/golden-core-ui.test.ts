@@ -180,7 +180,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
   }
 });
 
-it("旧档金丹初成可用丹元拨开云壁，按原报价踏新露出的石阶过关", async () => {
+it("旧档金丹初成能开云选择步行石阶，按原报价过壁并勘明归山近道", async () => {
   const game = shallowRef(migrateSave(oldCloudGate));
   const host = document.createElement("div");
   let serial = 0;
@@ -225,15 +225,22 @@ it("旧档金丹初成可用丹元拨开云壁，按原报价踏新露出的石�
     const beforeCrossing = game.value;
     await clickSceneAction(host, "敛丹元，压开云隙");
     expect(game.value).toBe(beforeCrossing);
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("以丹元护体，独自越过云壁");
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("勘明归山近道");
     await clickSceneAction(host, "循石阶独自越过云壁");
     expect(game.value.month).toBe(beforeCrossing.month + 1);
     expect(game.value.stones).toBe(beforeCrossing.stones + 240);
     expect(game.value.goldenCore.farShore).toBe(true);
+    expect(game.value.goldenCore.cloudSteps).toBe(true);
+    expect(game.value.seed).toBe(beforeCrossing.seed);
     game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
     await nextTick();
     expect(host.querySelector(".narrative-heading h2")?.textContent).toBe("云外石台");
     expect(host.querySelector('[data-hotspot="survey"]')).not.toBeNull();
     expect(host.querySelector('[data-hotspot="path"]')).toBeNull();
+    hotspot('survey').click();
+    await nextTick();
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("省去旧路绕行的一月");
   } finally { app.unmount(); }
 });
 

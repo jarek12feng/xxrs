@@ -69,7 +69,13 @@ watch(
 const deskX = computed(() => props.venue === "market" ? 33 : 25);
 const rostrumX = 38;
 const hotspots = computed(() => [
-  { id: "desk", kind:"person" as const, label: "拍卖管事", speechTurns: ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"], x: deskX.value, y: 58 },
+  {
+    id: "desk", kind: "person" as const, label: "拍卖管事",
+    speechTurns: notice.value.announced
+      ? ["目录在这里，道友先过目。", "合眼缘也要合用。灵石攒来不易，不必跟着旁人抬价。"]
+      : ["道友来得早。开场的日子已经定了，拍品得等张榜方能过目。"],
+    x: deskX.value, y: 58,
+  },
   { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
   {
     id: "rostrum",

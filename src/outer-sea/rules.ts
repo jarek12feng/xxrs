@@ -10,11 +10,13 @@ import { formatStones, settleResources, stoneValue } from "../economy";
 import { advanceMonths } from "../timeline";
 import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
+import { ruinsPreparationError } from "./state";
 import { executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
   passageMonths,
+  passageRoutes,
   advancePassage,
 } from "../wayfaring/passage";
 import { goldenCap, goldenBlock } from "../conclave/state";
@@ -27,7 +29,8 @@ export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
       kind:
-        | "auctionNews" | "guild" | "guildReturn"
+        | "auctionNews" | "guild" | "guildReturn" | "readGuildChart"
+        | "enterByChart" | "guildToRuins"
         | "sail"
         | "meet"
         | "prepare"
@@ -36,6 +39,7 @@ export type SeaAction =
         | "withdraw"
         | "return"
         | "home"
+        | "homeBySteps"
         | "attune"
         | "report";
     }
@@ -72,6 +76,16 @@ export const seaTells = [
   "石臂挟潮横扫，先守住来势。",
   "石卫回身归位，趁隙反击。",
 ];
+export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outerSea"]["duel"]> {
+  return {
+    depth,
+    ...startRealmBattle(s,
+      foundationPower(s).hp + (s.outerSea.pact === "share" ? 12 : 0) * activeCombatScale(s),
+      seaFoe(depth).hp, 2,
+    ),
+    effect: "",
+  };
+}
 const occupied = (s: State) =>
   s.status !== "alive" ||
   s.pending ||
@@ -90,7 +104,7 @@ export function seaQuote(s: State, a: SeaAction) {
     herbs = 0,
     error = "";
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
-  else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
+  else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "homeBySteps", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
     error = s.realm === 3 ? "先完成出关护渡；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
   if (o.duel)
     return {
@@ -105,10 +119,14 @@ export function seaQuote(s: State, a: SeaAction) {
           : "先结束石卫交锋或撤出遗迹"),
     };
   if (a.kind === "auctionNews") {
-    if(o.location!=="ferry" || !o.met || s.treasures.goldenKnown)error ||= "在古渡向商旅初次打听沧澜会讯";
+    if (o.location !== "ferry") error ||= "先抵达外海古渡，再到商盟泊船问路";
+    else if (s.treasures.goldenKnown) error ||= "沧澜航路已记下，可赴会馆查看会期";
   } else if(a.kind === "guild" || a.kind === "guildReturn") {
     months=goldenAuctionRoute.months;
     if(!s.treasures.goldenKnown || o.location !== (a.kind === "guild" ? "ferry" : "guild"))error ||= "须从已知的古渡与会馆泊岸沿航路往返";
+  } else if (a.kind === "readGuildChart") {
+    if (o.location !== "guild" || !s.treasures.goldenKnown) error ||= "到沧澜会馆的潮图桌勘读";
+    else if (o.guildChart) error ||= "退潮近路已记入行囊";
   } else if (a.kind === "sail") {
     months = 6;
     stones = o.met ? 0 : 12;
@@ -136,17 +154,12 @@ export function seaQuote(s: State, a: SeaAction) {
       o.cleared === 2
     )
       error ||= "先在古渡商定分取之约，或行装已经备妥";
-  } else if (a.kind === "enter") {
-    months = 2;
-    if (o.location !== "ferry" || !o.prepared || o.cleared === 2)
-      error ||= "先准备遗迹行装";
-    if (
-      o.cleared === 1 &&
-      (o.reward === "none" ||
-        o.cultivation < 60 ||
-        (!o.attuned && o.method === "none"))
-    )
-      error ||= "内府潮压更强：先分取机缘、修行至 60，并温养镇潮印或参悟澄息篇";
+  } else if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
+    const direct = a.kind === "guildToRuins";
+    months = passageRoutes[`sea:${a.kind}`].months;
+    if (o.location !== (direct ? "guild" : "ferry")) error ||= direct ? "须从沧澜会馆泊岸登船" : "须从外海古渡出发";
+    if (a.kind !== "enter" && !o.guildChart) error ||= "先在沧澜会馆勘明商盟潮图";
+    error ||= direct && !o.prepared && o.cleared < 2 ? "先在古渡备好避潮行装" : ruinsPreparationError(o);
   } else if (a.kind === "fight") {
     if (o.location !== "ruins" || !o.prepared || o.cleared === 2)
       error ||= "先进入退潮遗迹";
@@ -154,9 +167,11 @@ export function seaQuote(s: State, a: SeaAction) {
   } else if (a.kind === "withdraw" || a.kind === "return") {
     months = 1;
     if (o.location !== "ruins") error ||= "当前不在遗迹";
-  } else if (a.kind === "home") {
-    months = 6;
+  } else if (a.kind === "home" || a.kind === "homeBySteps") {
+    months = passageRoutes[`sea:${a.kind}`].months;
     if (o.location !== "ferry") error ||= "先回到古渡";
+    if (a.kind === "homeBySteps" && !s.goldenCore.cloudSteps)
+      error ||= "须先在云壁或云外石台开云，勘明归山石阶";
   } else if (a.kind === "reward") {
     if (
       o.location !== "ferry" ||
@@ -223,15 +238,17 @@ export function seaGoal(s: State) {
   if (s.realm === 3 && s.nascentSoul.ability === "done") return o.location === "home" ? "可沿熟悉的海路返回古渡，或在内陆旧游中回访山川。" : "护渡已成，可循归山海路探望故人，旧有成果仍在。";
   if (s.conclave.location !== "away") return conclaveGoal(s);
   if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通之处仍在。";
-  if(o.location === "guild")return "在沧澜会馆问询十年会期，筹备后参拍；也可沿航路返回古渡。";
+  if (o.location === "guild") return o.guildChart
+    ? "潮图已记下。可在拍卖厅查会期，或从泊岸接着出海。"
+    : "拍卖厅可问会期。潮图桌有退潮遗迹的水尺旧记，平日也能查阅。";
   if (o.location === "ruins")
     return "应对眼前石卫，取得封存机缘；退路仍然畅通。";
   return !s.goldenCore.farShore
     ? "先以丹元护体越过云壁，再循海路远行。"
     : !o.met
       ? o.location === "ferry"
-        ? "与古渡修士交谈，听清两宗所求。"
-        : "前往外海古渡，探听退潮遗迹与新的修行机缘。"
+        ? "沿潮堤可探退潮遗迹的来路，商盟泊船可赴会馆查会期与潮图。"
+        : "海路通向外海古渡。那里有人在找退潮遗迹，也有金丹修士才可乘坐的会馆船。"
       : o.pact === "none"
         ? s.goldenStory.tideComplete
           ? "与顾沧遥、叶问苓商议观潮记录的分取。"
@@ -281,10 +298,13 @@ export function runSea(
     s = result.state;
     if (result.stopped) {
       const left = s.wayfaring.passage!.remaining;
+      const onShore = ["enter", "enterByChart", "return"].includes(a.kind);
       const reason = s.outerSea.reminded && !input.outerSea.reminded
-        ? "顾沧遥的会谷来信送到了船上。船家系舟，等你定夺。"
-        : "船家暂且系舟，等你处理眼前的消息。";
-      record(reason + (left ? `再行${left}月便可抵达。` : "渡头已在眼前，解缆即可靠岸。") +
+        ? onShore ? "顾沧遥的会谷来信到了。你在石台上停步，等看完来信再走。"
+          : "顾沧遥的会谷来信送到了船上。船家系舟，等你定夺。"
+        : onShore ? "你在石台上停步，先处理眼前的消息。"
+          : "船家暂且系舟，等你处理眼前的消息。";
+      record(reason + (left ? `再行${left}月便可抵达。` : onShore ? "遗迹已在眼前，确认后即可继续。" : "渡头已在眼前，解缆即可靠岸。") +
         (quote.stones || quote.herbs ? "行装仍在囊中。" : ""));
       return finish();
     }
@@ -299,8 +319,15 @@ export function runSea(
   }
   if (settleResources(s, { stones: quote.stones, herbs: quote.herbs }).error) return input;
   const o = s.outerSea;
-  if(a.kind === 'auctionNews') {s.treasures.goldenKnown=true;record('古渡商旅指向沧澜会馆：金丹拍卖每十年一届，提前两年传讯，开场后半年截止入场。往返各需两个月，物资与研修札可先备灵石再来。');}
-  if(a.kind === 'guild') {o.location='guild';record('商盟引航灯越过潮脊，沧澜会馆到了。可在厅内询问会期，或沿原航路返回古渡。');}
+  if (a.kind === "auctionNews") {
+    s.treasures.goldenKnown = true;
+    record("商旅认出你的丹元，把商盟泊位指给你。循青灯行船，两月可到沧澜会馆。厅内可查会期，潮图桌上的水尺旧记平日也能查看。");
+  }
+  if (a.kind === "readGuildChart") {
+    o.guildChart = true;
+    record("你对上木桩上的低水记号与图里的石槽。古渡东侧的窄槽可以少等一月；从会馆走外礁航线，则能直接到遗迹石台。");
+  }
+  if(a.kind === 'guild') {o.location='guild';record('商盟引航灯越过潮脊，沧澜会馆到了。可查会期、勘读潮图，或沿原航路返回古渡。');}
   if(a.kind === 'guildReturn') {o.location='ferry';record('你沿商盟航路回到外海古渡，已知目录与竞得宝物随身保留。');}
   if (a.kind === "sail") {
     o.location = "ferry";
@@ -330,24 +357,20 @@ export function runSea(
       "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。",
     );
   }
-  if (a.kind === "enter") {
+  if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
     o.location = "ruins";
+    const arrival = a.kind === "guildToRuins" ? "你依图穿过外礁，泊在遗迹石台下。"
+      : a.kind === "enterByChart" ? "你沿潮图标出的低水石槽抵达遗迹，省去一月候潮。"
+        : "潮水退到石阶以下，你循石道抵达遗迹。";
     record(
-      o.cleared
-        ? "你再次踏上退潮石道，已知的外府不必重打。内府守枢石卫在断桥后起身，先守横扫、趁回身反击，再辨阵眼。"
-        : "潮水退到石阶以下，你循石道走到外府门前。镇潮石卫抬臂时，脚下的水向外翻开。先辨阵眼，横扫时守住，等它收臂归位再反击。",
+      arrival + (o.cleared
+        ? "已知的外府不必重打。内府守枢石卫在断桥后起身，先守横扫、趁回身反击，再辨阵眼。"
+        : "镇潮石卫在外府门前抬臂，脚下的水向外翻开。先辨阵眼，横扫时守住，等它收臂归位再反击。"),
     );
   }
   if (a.kind === "fight") {
     const depth = (o.cleared + 1) as 1 | 2;
-    o.duel = {
-      depth,
-      ...startRealmBattle(s,
-        foundationPower(s).hp + (o.pact === "share" ? 12 : 0) * activeCombatScale(s),
-        seaFoe(depth).hp, 2,
-      ),
-      effect: "",
-    };
+    o.duel = seaOpeningDuel(s, depth);
     record(
       `${seaFoe(depth).name} · 金丹前期。最多十六合；${depth === 2 ? "内府气势耗尽会陨落；超时尚有气势则伤退" : "外府败退伤势 +2"}，主动撤回不加伤。`,
     );
@@ -408,10 +431,12 @@ export function runSea(
     o.location = "ferry";
     record("你沿退潮石道撤回古渡，不新增伤势；已探明的去处与行装仍在。");
   }
-  if (a.kind === "home") {
+  if (a.kind === "home" || a.kind === "homeBySteps") {
     o.location = "home";
     record(
-      "你沿熟路回山，外海人物与遗迹见闻留在行囊中。旧友仍有自己的去处，这次归来不重置往事。",
+      a.kind === "homeBySteps"
+        ? "船在背风泊点靠岸。你认出勘路时刻在第三道石阶旁的记号，敛住丹元穿过窄峡，径直回到听松行前居。外海的见闻仍随身带着。"
+        : "你沿熟路回山，外海人物与遗迹见闻留在行囊中。旧友仍有自己的去处，这次归来不重置往事。",
     );
   }
   if (a.kind === "reward") {

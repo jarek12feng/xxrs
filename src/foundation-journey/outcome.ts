@@ -5,9 +5,10 @@ import type { State } from "../world";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap } from "./growth-state";
 import { sideTrialResult } from "./narrative";
-import { victoryCultivation, challenges, rankIds, rankPrizeStep } from "./content";
+import { challenges, rankIds, rankPrizeStep } from "./content";
 import { foundationPower } from "./combat";
 import { grantMarginReward } from "../battle-margin";
+import { firstTrialCultivation } from "./spring-appointments";
 
 // Chapter consequences stay outside the reusable battle engine.
 export function completeChallenge(s: State) {
@@ -19,6 +20,7 @@ export function completeChallenge(s: State) {
     !q.won.includes(d.id) && d.id !== "pactRival"
       ? grantMarginReward(s, d, foundationPower(s).hp, 12)
       : "";
+  const sideGain = d.id === "estate" || d.id === "snow" ? firstTrialCultivation(s, d.id) : null;
   q.won.push(d.id);
   if (d.id === "pactRival") {
     q.last = "贺崇收剑退开。";
@@ -30,13 +32,7 @@ export function completeChallenge(s: State) {
   if (d.id === "steady")
     q.growth.steady =
       q.growth.steadyStudy === "medicine" ? "medicine" : "practice";
-  const gain = Math.max(
-    0,
-    Math.min(
-      d.id === "application" || d.id === "steady" ? 0 : victoryCultivation,
-      foundationCap(s) - q.cultivation,
-    ),
-  );
+  const gain = d.id === "application" || d.id === "steady" ? 0 : sideGain ?? firstTrialCultivation(s, d.id);
   q.cultivation += gain;
   const rewards = [e.prize > 0 ? `首胜灵石 +${e.prize}` : '', gain > 0 ? `筑基修行 +${gain}` : ''].filter(Boolean);
   let result = d.id === "steady" ? "你将最后一股逆流引回周天" : `击败${e.foe}`;
@@ -83,6 +79,7 @@ export function completeChallenge(s: State) {
   if (d.id === "estate" || d.id === "snow") {
     q.sides[d.id].step = 2;
     q.last += sideTrialResult[d.id];
+    if (!gain && q.cultivation < 200) q.last += "入中期前，两地行功所得只计一次；本地历练与旧事仍照常记下。";
   }
   if (d.id === "frontier" && q.rescue === 2) {
     q.heroine.supplied = true;

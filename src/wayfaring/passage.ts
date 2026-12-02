@@ -1,6 +1,7 @@
 import { goldenAuctionRoute } from "./geography";
 import { advanceJourney } from './engine';
 import type { State, Intent } from "../world";
+import { ruinsPreparationError } from "../outer-sea/state";
 /** Long sea journeys retain their own command and remaining time across events/reloads.
  * No second position is stored: the chapter remains at its last safe origin. */
 export const passageRoutes = {
@@ -10,13 +11,17 @@ export const passageRoutes = {
   "lizhao:leave": {from:"harbor",to:"away",months:6},
   "sea:sail": { from: "home", to: "ferry", months: 6 },
   "sea:home": { from: "ferry", to: "home", months: 6 },
+  "sea:homeBySteps": { from: "ferry", to: "home", months: 5 },
   "sea:enter": { from: "ferry", to: "ruins", months: 2 },
+  "sea:enterByChart": { from: "ferry", to: "ruins", months: 1 },
+  "sea:guildToRuins": { from: "guild", to: "ruins", months: 2 },
   "sea:return": { from: "ruins", to: "ferry", months: 1 },
   "conclave:visit": { from: "away", to: "court", months: 2 },
   "conclave:leave": { from: "court", to: "away", months: 2 },
   "conclave:enter": { from: "court", to: "vault", months: 2 },
 } as const;
 export type PassageRoute = keyof typeof passageRoutes;
+export const isChartPassage = (route: unknown) => route === "sea:enterByChart" || route === "sea:guildToRuins";
 export interface Passage {
   route: PassageRoute;
   total: number;
@@ -74,7 +79,10 @@ export function validPassage(s: State) {
     !Object.hasOwn(passageRoutes, p.route) ||
     s.wayfaring.trip ||
     s.realm < 2 ||
-    !s.goldenCore.farShore
+    !s.goldenCore.farShore ||
+    (isChartPassage(p.route) && (s.realm !== 2 || !s.outerSea?.guildChart || !!ruinsPreparationError(s.outerSea))) ||
+    (p.route === "sea:homeBySteps" && (!s.goldenCore.cloudSteps ||
+      (s.realm === 3 && s.nascentSoul.ability !== "done")))
   )
     return false;
   const sea = p.route.startsWith("sea:");

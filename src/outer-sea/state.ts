@@ -14,6 +14,8 @@ export interface OuterSea {
   cultivation: number;
   notice: number | null;
   reminded: boolean;
+  /** Soundings personally copied at the guild's map table. */
+  guildChart?: true;
   duel: import("../combat").BattleState & {
     depth: 1 | 2;
     hp: number;
@@ -40,6 +42,13 @@ export const freshOuterSea = (): OuterSea => ({
   duel: null,
   last: "",
 });
+export function ruinsPreparationError(sea: OuterSea) {
+  if (!sea.prepared || sea.cleared === 2) return "先准备遗迹行装";
+  if (sea.cleared === 1 &&
+      (sea.reward === "none" || sea.cultivation < 60 || (!sea.attuned && sea.method === "none")))
+    return "内府潮压更强：先分取机缘、修行至 60，并温养镇潮印或参悟澄息篇";
+  return "";
+}
 export function validOuterSea(s: State) {
   const o = s.outerSea;
   const int = (n: unknown, max = 1e9) =>
@@ -61,6 +70,8 @@ export function validOuterSea(s: State) {
     return false;
   if (s.realm < 2)
     return JSON.stringify(o) === JSON.stringify(freshOuterSea());
+  if (Object.hasOwn(o, "guildChart") &&
+      (o.guildChart !== true || !s.treasures?.goldenKnown || !s.goldenCore?.farShore)) return false;
   if ((o.location !== "home" || o.met) && !s.goldenCore.farShore) return false;
   if (
     !o.met &&

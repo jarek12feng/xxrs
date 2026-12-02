@@ -119,6 +119,37 @@ it("never shows a successful receipt or applies resources on save failure", asyn
   expect(document.querySelector(".action-feedback")).toBeNull();
   expect(button("炼筑基丹").disabled).toBe(false);
 });
+it("shows the foundation reflection only after a failed attempt is saved and lets the player reread it after reload", async () => {
+  const s = state();
+  s.seed = 15872;
+  s.qi = 360;
+  s.qiJourney.gates = 2;
+  s.pills = 1;
+  s.foundationSetback = { streak: 1 };
+  s.ascension = { realm: 0, step: 3, strain: 2, history: ['引气', '稳脉', '凝聚'] };
+  await mount(s, false);
+
+  vi.mocked(save).mockRejectedValueOnce(new Error('试写未成功'));
+  await click('服丹叩关');
+  expect(text()).toContain('试写未成功');
+  expect(document.querySelector('[aria-label="丹炉夹页"]')).toBeNull();
+
+  await click('服丹叩关');
+  await click('跳过演出');
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain('判定 100/100');
+  expect(dialog.querySelector('[aria-label="丹炉夹页"]')?.textContent).toContain('用两株灵草调和一层');
+  const saved = vi.mocked(save).mock.lastCall![0];
+  expect(saved.foundationSetback?.streak).toBe(2);
+  app.unmount();
+  document.body.innerHTML = '';
+
+  await mount(migrateSave(JSON.parse(JSON.stringify(saved))));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  const summary = [...document.querySelectorAll('summary')].find(el => el.textContent === '重读丹炉夹页');
+  expect(summary?.parentElement?.textContent).toContain('用两株灵草调和一层');
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
+});
 it.each([1, 123456])(
   "makes seed %s breakthrough outcome visible after confirmation closes",
   async (seed) => {

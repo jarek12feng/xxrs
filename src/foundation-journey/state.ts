@@ -1,6 +1,7 @@
 import { freshHeroine, type HeroineJourney } from "./heroine";
 import { freshFoundationGrowth, type FoundationGrowth } from "./growth-state";
 import type { Move } from "../expedition/content";
+import type { AppointmentSite, SpringAppointments } from "./spring-appointments";
 export type Destination =
   "home" | "ferry" | "estate" | "snow" | "inn" | "frontier";
 export type BattleId =
@@ -20,6 +21,7 @@ export type BattleId =
   | "rank5";
 export type Side = "estate" | "snow" | "inn";
 export interface FoundationJourney {
+  springAppointments?: SpringAppointments;
   growth: FoundationGrowth;
   heroine: HeroineJourney;
   epilogue: boolean;
@@ -111,6 +113,8 @@ export type JourneyAction =
   | {kind:"rankGift"; reward:"medicine"|"supplies"}
 
   | { kind: "revisit"; side: Side }
+  | { kind: "springAppointmentWatch" }
+  | { kind: "springAppointment"; site: AppointmentSite; month: number }
   | { kind: "sharedMoment" | "epilogue" }
   | { kind: "travel"; destination: Destination; mode?: import("../wayfaring/routes").TravelMode }
   | { kind: "battle"; battle: BattleId }

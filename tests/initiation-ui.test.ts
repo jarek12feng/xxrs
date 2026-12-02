@@ -27,6 +27,7 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
 it.each(['sect','independent'])('unlocks earned kit through the %s scene and only displays sect entrance for members',async route=>{
  await mount(rescued());
  expect(document.body.textContent).toContain('药坪求学');
+ expect(document.body.textContent).toContain('关前那段药道，炼气便能走');
  expect(document.querySelector('.quick-dock')?.textContent).not.toContain('储物袋');
  await click('拿出引荐纸');await click('一把拉紧两根绳');expect(document.body.textContent).toContain('没有损失物资');
  expect(document.querySelector('.feedback-layer')).toBeNull();
@@ -38,6 +39,7 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  await click('入道功法木匣');
  expect(document.querySelector('.learning-scene h2')?.textContent).toContain('听松药坪');
  expect(document.body.textContent).toContain('无需灵石');
+ expect(document.body.textContent).toContain('只需补 2 株灵草');
  await click('学会并主修 · 长春诀');
  const saved=vi.mocked(save).mock.calls.at(-1)?.[0];expect(saved?.journey.main).toBe('spring');expect(saved?.stones).toBe(24);
 });

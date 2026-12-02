@@ -27,7 +27,7 @@ import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import { expeditionIntermission } from "./progression";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
 const { result, continueBattle } = useBattleSettlement('expedition');
 const preparing = ref(false);
@@ -64,6 +64,10 @@ const actions = computed<
             ]
           : [{ action: "enter", label: "备齐补给，开始交锋" }],
 );
+const quotedActions = computed(() => actions.value.map(action => ({
+  ...action,
+  error: expeditionError(props.game, action.action),
+})));
 let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
@@ -169,6 +173,22 @@ function combatMove(id: string) {
         <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
       </div>
     </template>
+    <template v-else-if="arrayInspection && q.cleared === 1">
+      <p>药签和阵边刻着同一枚印。乱流压着草根，底下露出旧物的一角。</p>
+      <p>寻阵需筹备一月、灵石 {{ encounter.cost }}。若此时遇到旧约，先停下处理。</p>
+      <div class="expedition-actions">
+        <button
+          v-for="a in quotedActions"
+          :key="a.action"
+          :disabled="busy || !!a.error"
+          @click="emit('act', { type: 'expedition', action: a.action })"
+        >
+          {{ a.label }}<small v-if="a.error">{{ a.error }}</small>
+        </button>
+        <button :disabled="busy" @click="emit('cultivate')">回洞府整备</button>
+      </div>
+      <p v-if="!game.journey.learning.relic">护送谢礼由药队保管，可以到药车边挑选。</p>
+    </template>
     <template v-else>
       <h3>青嶂关 · 护送与旧阵</h3>
       <div v-if="firstRecovery" class="expedition-recovery">
@@ -262,13 +282,13 @@ function combatMove(id: string) {
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
       <div class="expedition-actions">
         <button
-          v-for="a in actions"
+          v-for="a in quotedActions"
           :key="a.action"
-          :disabled="busy || !!expeditionError(game, a.action)"
+          :disabled="busy || !!a.error"
           @click="emit('act', { type: 'expedition', action: a.action })"
         >
           {{ a.label
-          }}<small>{{ expeditionError(game, a.action) || a.hint }}</small>
+          }}<small v-if="a.error || a.hint">{{ a.error || a.hint }}</small>
         </button>
         <button :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
         <template v-if="preparing"><button

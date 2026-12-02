@@ -291,3 +291,15 @@ it("两种引荐共抵云外石台，初航循潮靠上古渡木桩", () => {
   expect(sail("home", "ferry").arrivalNote).toContain("缆绳");
   expect(sail("ferry", "home")).toMatchObject({ sound: "coast", disembark: expect.any(Object) });
 });
+
+it("商盟船往返在会馆外栈解缆靠岸，沿用海路声场", () => {
+  const go = travelScenery({ domain: "sea", from: "ferry", to: "guild", mode: "sail" });
+  const back = travelScenery({ domain: "sea", from: "guild", to: "ferry", mode: "sail" });
+  expect(go).toMatchObject({
+    destination: "/art/auction/golden-guild-quay.webp", sound: "coast",
+    disembark: { x: 65, y: 60 }, landing: { x: 37, y: 71 },
+  });
+  expect(existsSync(resolve("public", go.destination.slice(1)))).toBe(true);
+  expect(back).toMatchObject({ departure: go.destination, destination: go.departure, sound: "coast" });
+  expect(back.boatDeparture).toBeDefined();
+});

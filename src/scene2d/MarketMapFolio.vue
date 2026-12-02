@@ -8,7 +8,7 @@ defineProps<{ joined:boolean; met:boolean; display:'stall'|'detail' }>();
     <RoadMapPaper :joined="joined" :met="met" />
     <figcaption v-if="display === 'detail'">
       <strong>{{ joined ? '青嶂关行路图' : '药工的缺角航图' }}</strong>
-      <p>{{ joined ? '两张纸的毛边咬合，墨点连成一条穿过山口的路。' : met ? '郁青把图角搁在秤边。纸上半截山脊的墨色，和你手里的那幅一样。' : '你把旧图摊平。山脊画到纸边便断了，撕口已经磨得起毛。' }}</p>
+      <p>{{ joined ? '纸边合拢。青嶂风壁之下，墨线从关前药道通到药队的驻脚处。' : met ? '郁青把图角搁在秤边。青嶂关下，半截药道穿过了纸的撕口。' : '你把旧图摊平。关前还有一截药道，古阵的位置却断在纸边。' }}</p>
     </figcaption>
   </figure>
 </template>

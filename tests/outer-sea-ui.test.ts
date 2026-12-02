@@ -7,6 +7,123 @@ import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import Panel from "../src/outer-sea/OuterSeaPanel.vue";
+import { actionSound } from "../src/action-sound";
+import { auctionQuote } from "../src/auction";
+import { seaQuote } from "../src/outer-sea/rules";
+import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+
+it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘潮修士", async () => {
+  const atGate = dispatch(migrateSave(oldCloudGate), { type: "goldenStory", action: { kind: "direction", choice: "independent" }, id: "first-guild-direction" });
+  const beforeSail = dispatch(atGate, { type: "goldenCore", action: { kind: "farShore" }, id: "first-guild-over-pass" });
+  const game = shallowRef(beforeSail);
+  const host = document.createElement("div");
+  let serial = 0;
+  const app = createApp({ render: () => h(Panel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => {
+      const before = game.value;
+      const next = dispatch(before, { ...intent, id: `first-guild-${++serial}` });
+      expect(next).not.toBe(before);
+      expect(validState(next)).toBe(true);
+      if (intent.type === "outerSea" && intent.action.kind === "auctionNews")
+        expect(actionSound(before, next, intent)).toBe("discovery");
+      game.value = next;
+    },
+  }) });
+  app.mount(host);
+  try {
+    expect(seaQuote(game.value, { kind: "auctionNews" }).error).toContain("先抵达外海古渡");
+    await clickSceneAction(host, "循海路前往外海古渡");
+    const firstArrival = game.value;
+    expect(host.textContent).toContain("退潮遗迹");
+    expect(host.querySelector('[data-hotspot="friends"]')).not.toBeNull();
+    expect(seaQuote(firstArrival, { kind: "guild" }).error).toBeTruthy();
+
+    host.querySelector<HTMLButtonElement>('[data-hotspot="merchant"]')!.click();
+    await nextTick();
+    expect(game.value).toBe(firstArrival);
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("道友丹元已成");
+    host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+    await nextTick();
+    expect(game.value).toBe(firstArrival);
+
+    await clickSceneAction(host, "请商旅指明沧澜航路");
+    expect(game.value).toMatchObject({
+      month: firstArrival.month, stones: firstArrival.stones, seed: firstArrival.seed,
+      outerSea: { met: false, location: "ferry", pact: "none" },
+      treasures: { goldenKnown: true, auction: null },
+    });
+    expect(seaQuote(game.value, { kind: "auctionNews" }).error).toContain("已记下");
+    const booking = host.querySelector(".narrative-inspector")?.textContent ?? "";
+    expect(booking).toContain("第 1635 月抵达 · 目录尚未公布（第 1656 月张榜）");
+    expect(booking.indexOf("第 1635 月")).toBeLessThan(booking.indexOf("乘商盟船赴沧澜会馆"));
+    game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+    await nextTick();
+    await clickSceneAction(host, "乘商盟船赴沧澜会馆");
+    expect(game.value.outerSea.location).toBe("guild");
+    expect(game.value.month).toBe(firstArrival.month + 2);
+    expect(game.value.stones).toBe(firstArrival.stones);
+    expect(game.value.seed).toBe(firstArrival.seed);
+    expect(auctionQuote(game.value, { kind: "catalog", venue: "golden" }).error).toContain("公布下届目录");
+    await clickSceneAction(host, "对照潮尺，记下两条近路");
+    expect(game.value.outerSea.guildChart).toBe(true);
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("可少候一月");
+    const direct = [...host.querySelectorAll<HTMLButtonElement>(".narrative-inspector button")]
+      .find(button => button.textContent?.includes("循外礁直航退潮遗迹"));
+    expect(direct?.disabled).toBe(true);
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("先在古渡备好避潮行装");
+    await clickSceneAction(host, "进入金丹拍卖厅");
+    expect(host.querySelector('[aria-label="拍卖会场"]')).not.toBeNull();
+    expect(host.textContent).toContain("领取目录");
+    await clickSceneAction(host, "返回当地场景");
+    await clickSceneAction(host, "循航路返回古渡");
+    expect(game.value.month).toBe(firstArrival.month + 4);
+    expect(game.value.outerSea).toMatchObject({ location: "ferry", met: false, pact: "none", guildChart: true });
+    expect(game.value.goldenStory.tideComplete).toBe(false);
+    await clickSceneAction(host, "与修堤者和观潮阵修交谈");
+    expect(game.value.outerSea.met).toBe(true);
+  } finally { app.unmount(); }
+});
+
+it("已过壁的旅人可在台边补勘石阶，重载后从古渡任选新旧归山路线", async () => {
+  const atGate = dispatch(migrateSave(oldCloudGate), { type: "goldenStory", action: { kind: "direction", choice: "independent" }, id: "old-survey-ask" });
+  const initial = dispatch(atGate, { type: "goldenCore", action: { kind: "farShore" }, id: "old-survey-flight" });
+  const game = shallowRef(initial);
+  const host = document.createElement("div");
+  let serial = 0;
+  const app = createApp({ render: () => h(Panel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => {
+      const next = dispatch(game.value, { ...intent, id: `old-survey-${++serial}` });
+      expect(next).not.toBe(game.value);
+      expect(validState(next)).toBe(true);
+      game.value = next;
+    },
+  }) });
+  app.mount(host);
+  try {
+    expect(initial.goldenCore.cloudSteps).toBeUndefined();
+    await clickSceneAction(host, "压开贴壁云气，勘认归山石阶");
+    expect(game.value).toMatchObject({ month: initial.month, seed: initial.seed, stones: initial.stones, goldenCore: { cloudSteps: true } });
+    expect(host.textContent).toContain("省去旧路绕行的一月");
+    game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+    await nextTick();
+    await clickSceneAction(host, "循海路前往外海古渡");
+    await clickSceneAction(host, "与修堤者和观潮阵修交谈");
+    const atFerry = game.value;
+    host.querySelector<HTMLButtonElement>('[data-hotspot="exit"]')!.click();
+    await nextTick();
+    const exits = [...host.querySelectorAll('.narrative-inspector .scene-choice')];
+    expect(exits.find(exit => exit.textContent?.includes("乘舟归山，沿云隙石阶抄近道"))?.textContent).toContain("5 月");
+    expect(exits.find(exit => exit.textContent?.includes("回山整备与探望故人"))?.textContent).toContain("6 月");
+    await clickSceneAction(host, "乘舟归山，沿云隙石阶抄近道");
+    expect(game.value.month).toBe(atFerry.month + 5);
+    expect(game.value.stones).toBe(atFerry.stones);
+    expect(game.value.seed).toBe(atFerry.seed);
+    expect(game.value.outerSea.location).toBe("home");
+    expect(game.value.outerSea.met).toBe(true);
+  } finally { app.unmount(); }
+});
 
 it("温养后的镇潮印可在古渡随身法宝中出战，重载仍保留实际状态", async () => {
   const ready = conclaveCheckpoint();

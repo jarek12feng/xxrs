@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { SAVE_VERSION } from "../src/save-version";
+import { actionSound } from "../src/action-sound";
 import {
   dispatch,
   migrateSave,
@@ -109,6 +110,35 @@ it("护车完成后保留竹签记录与盘缠，并在回到坊市时回响", (
   // Assert the earned callback, not the editable staging prose around it.
   expect(back.adventure.road.result).toContain("渡口竹签");
   expect(back.adventure.road.result).toContain("那趟车多亏有人搭手");
+});
+
+it("长春诀续药兑现首册功法，补图后可不耗时走到青嶂药道", () => {
+  const start = saves.commission;
+  const intent = { type: "road", action: "preserveMedicine" } as const;
+  expect(roadError(start, intent.action)).toContain("主修长春诀");
+  expect(send(start, intent)).toBe(start);
+  const prepared = send(start, { type: "learning", choice: "spring", equip: true });
+  expect(prepared.journey.main).toBe("spring");
+  const before = JSON.stringify(prepared);
+  expect(roadError({ ...prepared, herbs: 1 }, intent.action)).toContain("灵草 2");
+  const finished = send(prepared, intent);
+  expect(JSON.stringify(prepared)).toBe(before);
+  expect(finished.adventure.road.map).toBe(true);
+  expect(finished.adventure.road.result).toContain("湿药根");
+  expect(finished.herbs).toBe(prepared.herbs - 2);
+  expect(finished.stones).toBe(prepared.stones);
+  expect(finished.month).toBe(prepared.month);
+  expect(finished.seed).toBe(prepared.seed);
+  expect(actionSound(prepared, finished, intent)).toBe("medicine");
+  expect(send(finished, intent)).toBe(finished);
+  expect(migrateSave(JSON.parse(JSON.stringify(finished)))).toEqual(finished);
+  const reached = road(finished, "pass");
+  expect(validState(reached)).toBe(true);
+  expect(reached.adventure.road.stage).toBe("pass");
+  expect(reached.adventure.road.passed).toBe(false);
+  expect(reached.expedition.accepted).toBe(false);
+  expect(reached.adventure.road.obstacle).toBe("none");
+  expect(roadError(reached, intent.action)).toBe("不在对应地点");
 });
 
 it("直接交灵草的冻结档不伪造护车记录，也没有竹签回响", () => {

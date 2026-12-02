@@ -8,6 +8,8 @@ const golden: Record<GoldenAction["kind"], string> = {
   fight: "path",
   take: "path",
   farShore: "path",
+  farShoreBySteps: "path",
+  surveyCloudSteps: "survey",
   brew: "furnace",
   champion: "elder",
   guard: "elder",
@@ -18,6 +20,8 @@ const golden: Record<GoldenAction["kind"], string> = {
 };
 const sea: Record<SeaAction["kind"], string> = {
   auctionNews:"merchant", guild:"merchant", guildReturn:"exit",
+  readGuildChart: "guild-chart",
+  guildToRuins: "guild-chart",
   meet: "friends",
   pact: "friends",
   report: "friends",
@@ -26,10 +30,12 @@ const sea: Record<SeaAction["kind"], string> = {
   method: "treasure",
   prepare: "path",
   enter: "path",
+  enterByChart: "path",
   fight: "path",
   sail: "path",
   move: "path",
   home: "exit",
+  homeBySteps: "exit",
   return: "exit",
   withdraw: "exit",
 };

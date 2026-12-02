@@ -23,6 +23,7 @@ import {
 import { journeyActionError } from "./progression";
 import { advancePlot } from "./plot";
 import type { JourneyAction } from "./state";
+import { completeSpringAppointment, springAppointmentQuote, watchSpringAppointments } from "./spring-appointments";
 export function runFoundationJourney(
   input: State,
   action: JourneyAction,
@@ -39,7 +40,8 @@ export function runFoundationJourney(
     );
   if (!action || journeyActionError(input, action)) return input;
   let s = structuredClone(input);
-  const months = isGrowthAction(action)
+  const appointment = action.kind === "springAppointment" ? springAppointmentQuote(input, action.site, action.month) : null;
+  const months = appointment ? 1 : isGrowthAction(action)
     ? growthQuote(input, action).months
     : isHeroineAction(action)
       ? action.kind === "journeyPurpose"
@@ -56,14 +58,19 @@ export function runFoundationJourney(
   });
   s = elapsed.state;
   if (elapsed.stopped) {
-    s.foundationJourney.last =
-      s.status === "dead"
+    s.foundationJourney.last = appointment
+      ? "这次春约被眼前要事打断，已用年月照记。未领取谢礼，原有历练仍可再做。"
+      : s.status === "dead"
         ? "行前准备耗去最后一月寿元，此生已经结束。未扣挑战补给，也未开始交锋或领取奖励。"
         : "行前准备耗去一月，眼前之事打断了出发。尚未扣挑战补给，原处仍在；先处理眼前之事。";
     return accept(input, s, id);
   }
   const q = s.foundationJourney;
-  if (action.kind === "battle") {
+  if (action.kind === "springAppointment" && appointment) {
+    completeSpringAppointment(s, action.site, action.month, appointment.cultivation);
+  } else if (action.kind === "springAppointmentWatch") {
+    watchSpringAppointments(s);
+  } else if (action.kind === "battle") {
     const e = challenges[action.battle];
     const cost =
       action.battle === "frontier" &&

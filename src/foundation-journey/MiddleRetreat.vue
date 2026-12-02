@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import CommitmentTiming from "../correspondence/CommitmentTiming.vue";
-import { cultivationProjection, formatLifeMonths, foundationCap, minorStageNames } from "../progression";
+import { cultivationProjection, formatLifeMonths, minorStageNames } from "../progression";
 import { activityInterruption } from "../scene-activity";
 import { preferredTravelMode, travelLocation, travelQuote } from "../wayfaring/rules";
 import type { Intent, State } from "../world";
-import { battlePreparationMonths, challenges, destinations, estateReliefHerbs, snowLanternTrainingCap, victoryCultivation } from "./content";
+import { battlePreparationMonths, challenges, destinations, estateReliefHerbs, snowLanternTrainingCap } from "./content";
+import SpringAppointmentNotice from "./SpringAppointmentNotice.vue";
+import { firstTrialCultivation, springAppointments, type AppointmentSite } from "./spring-appointments";
 import type { foundationMiddleRetreat } from "./middle-retreat";
+import type { JourneyAction } from "./state";
 
 const props = defineProps<{
   game: State;
@@ -15,9 +18,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 
-const firstWinGain = computed(() => Math.min(victoryCultivation, foundationCap(props.game) - props.plan.current));
 const outingChoices = computed(() => (["estate", "snow"] as const)
   .filter(destination => !props.game.foundationJourney.won.includes(destination)));
+const firstWinGain = computed(() => Math.max(0, ...outingChoices.value.map(site => firstTrialCultivation(props.game, site))));
+const springNotice = computed(() => springAppointments(props.game));
+function useNotice(action: JourneyAction) {
+  emit("act", { type: "foundationJourney", action });
+}
+function showTravel(destination: AppointmentSite) {
+  emit("act", { type: "foundationJourney", action: { kind: "travel", destination, mode: preferredTravelMode(props.game) } });
+}
 const comparing = ref(false);
 const outings = computed(() => {
   const game = props.game;
@@ -28,13 +38,14 @@ const outings = computed(() => {
       const here = travelLocation(game) === destination && !game.wayfaring.trip;
       const quote = travelQuote(game, destination, mode);
       const elapsed = (here ? 0 : quote.remaining) + battlePreparationMonths;
+      const cultivation = firstTrialCultivation(game, destination);
       const stonesMissing = Math.max(0, trial.cost - game.stones);
       const canCompare = (here ? !activityInterruption(game) : !quote.error) &&
         !stonesMissing && game.injury <= 2 && elapsed < props.plan.remainingMonths;
       const afterWin = canCompare ? cultivationProjection({
         ...game,
         age: game.age + elapsed,
-        foundationJourney: { ...game.foundationJourney, cultivation: props.plan.current + firstWinGain.value },
+        foundationJourney: { ...game.foundationJourney, cultivation: props.plan.current + cultivation },
       }, props.plan.target, 0).monthsToTarget : null;
       const timeToMiddle = afterWin === null ? null : elapsed + afterWin;
       const timeSaved = props.plan.monthsToTarget === null || timeToMiddle === null
@@ -64,9 +75,14 @@ const outings = computed(() => {
       {{ plan.stopsForStory ? '闭关至下一桩要事' : '闭关至筑基中期' }}
     </button>
     <p v-if="plan.error" role="status">{{ plan.error }}</p>
+    <details v-if="springNotice">
+      <summary>查看两地春约 · 同月择一</summary>
+      <SpringAppointmentNotice :game="game" :busy="busy" @act="useNotice" @travel="showTravel" />
+    </details>
     <details v-if="outingChoices.length" @toggle="comparing = ($event.currentTarget as HTMLDetailsElement).open">
-      <summary>先出门历练 · 首胜得 {{ firstWinGain }} 点筑基修为</summary>
+      <summary>先出门历练<template v-if="firstWinGain"> · 首胜得 {{ firstWinGain }} 点筑基修为</template></summary>
       <template v-if="comparing">
+      <p>入中期前，两地首胜与春约共享一次行功所得。两场各自的谢礼与后续照常。</p>
       <div v-for="outing in outings" :key="outing.destination" class="middle-outing">
         <strong>{{ outing.trial.name }}</strong>
         <p>阵势相当于筑基{{ minorStageNames[outing.trial.stage] }}。交锋需灵石 {{ outing.trial.cost }}、{{ formatLifeMonths(battlePreparationMonths) }}；首胜得灵石 {{ outing.trial.prize }}。</p>

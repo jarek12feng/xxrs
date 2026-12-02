@@ -153,7 +153,7 @@ const ritualText = {
     <AdvancementStage v-else-if="expanded && receipt.advancement" :growth="receipt.advancement" :progress="progress" :playing="playing" />
     <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" />
     <div
-      v-else-if="expanded && (receipt.ritual || receipt.process)"
+      v-else-if="expanded && (receipt.ritual || receipt.process) && (playing || !receipt.foundationReflection)"
       class="ritual-sky"
       aria-hidden="true"
     >
@@ -286,6 +286,16 @@ const ritualText = {
             <summary>查看决胜经过</summary>
             <p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p>
           </details>
+          <template v-else-if="receipt.foundationReflection">
+            <p class="receipt-note">{{ receipt.notes[0] }}</p>
+            <aside class="foundation-reflection" aria-label="丹炉夹页">
+              <p>{{ receipt.foundationReflection }}</p>
+            </aside>
+            <details v-if="receipt.notes.length > 1" class="retreat-record">
+              <summary>查看行功经过</summary>
+              <p v-for="(note,index) in receipt.notes.slice(1)" :key="index" class="receipt-note">{{ note }}</p>
+            </details>
+          </template>
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
           <p v-if="!championship && milestone?.kind !== 'covenant'" class="receipt-next">{{ receipt.next }}</p>
           <button
@@ -324,6 +334,8 @@ const ritualText = {
 .advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}
 .advancing .receipt-body h2{font-size:22px;margin:6px 0 10px}
 .advancing .receipt-next{margin:10px 0}
+.foundation-reflection{margin:10px 0;padding:4px 12px;border-inline-start:2px solid #bca274;text-align:start}
+.foundation-reflection p{margin:0;line-height:1.6}
 .advancing .ritual-caption{min-height:0;letter-spacing:1px}
 .advancing .ritual-track{margin:14px 0}
 .advancing.playing .receipt-body > .eyebrow{display:none}

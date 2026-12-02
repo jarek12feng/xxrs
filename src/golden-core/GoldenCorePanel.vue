@@ -8,7 +8,7 @@ import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import { readingLead } from "../reading";
 const storyOpen = ref(false);
 import CloudCrossing from "./CloudCrossing.vue";
-import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView } from "./cloud-ledge";
+import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from "./cloud-ledge";
 import { projectInteractions } from "../story-interactions";
 import { computed, ref, watch } from "vue";
 import { goldenObject } from "../scene2d/golden-objects";
@@ -48,7 +48,10 @@ const options = computed(() => {
   const add = (label: string, action: GoldenAction) =>
     choices.push({ label, action });
   if (s.realm === 2) {
-    if (!t.farShore) add(cloudsParted.value ? "循石阶独自越过云壁" : "以丹元护体，独自越过云壁", { kind: "farShore" });
+    if (!t.farShore) {
+      if (cloudsParted.value) add("循石阶独自越过云壁 · 勘明归山近道", { kind: "farShoreBySteps" });
+      add("以丹元护体，独自越过云壁", { kind: "farShore" });
+    }
   } else if (t.duel) {
     for (const [move, label] of [
       ["guard", "守势"],
@@ -271,7 +274,7 @@ watch(hotspots, (objects) => {
           敛丹元，压开云隙
         </button>
       </template>
-      <p v-if="selected === 'survey'">{{ surveyMemory }}</p>
+      <p v-if="selected === 'survey'">{{ surveyMemory }}{{ g.cloudSteps ? cloudStepsMemory : '' }}</p>
       <p v-if="selected === 'sea-view'">{{ offshoreView }}</p>
     </template>
     <p v-if="g.duel" role="status">

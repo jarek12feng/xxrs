@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeAll, expect, it } from 'vitest';
-import { createApp, h } from 'vue';
-import { dispatch, migrateSave, validState, type State } from '../src/core';
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
 import { battleConclusion } from '../src/battle-conclusion';
 import { lizhaoSetbackFeedback } from '../src/lizhao/setback-feedback';
 import LizhaoPanel from '../src/lizhao/LizhaoPanel.vue';
@@ -9,7 +9,10 @@ import { nascentSetbackFeedback } from '../src/nascent-soul/setback-feedback';
 import NascentPanel from '../src/nascent-soul/NascentPanel.vue';
 import OuterSeaPanel from '../src/outer-sea/OuterSeaPanel.vue';
 import { finishGoldenCompletion, goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
-import { outerSeaCheckpoint } from '../tools/outer-sea-checkpoint';
+import { observeTide, outerSeaCheckpoint, seaPlayer } from '../tools/outer-sea-checkpoint';
+import { innerVaultRehearsal } from '../src/outer-sea/retreat-rehearsal';
+import { seaFoe, seaQuote, type SeaAction } from '../src/outer-sea/rules';
+import { clickSceneAction } from './golden-scene-navigation';
 
 let stages: Record<string, State>;
 beforeAll(() => { stages = finishGoldenCompletion(goldenLateCheckpoint()).checkpoints; });
@@ -68,6 +71,86 @@ it('退潮内府逐招标出致命与十六合伤退，战中撤回保留行装�
   expect(road.month).toBe(s.month + 2);
   const restarted = dispatch(road, { type: 'outerSea', action: { kind: 'fight' }, id: 'inner-fight-again' });
   expect(restarted.outerSea.duel).toMatchObject({ depth: 2, turn: 0 });
+});
+
+it('断桥外可演练首合致命征兆和撤回，却不发送命令或锁住正式开战', async () => {
+  const player = seaPlayer(outerSeaCheckpoint());
+  const act = (action: SeaAction) => player.send({ type: 'outerSea', action });
+  player.work(40);
+  player.herbs(16);
+  act({ kind: 'sail' });
+  act({ kind: 'meet' });
+  observeTide(player.send);
+  act({ kind: 'pact', pact: 'share' });
+  act({ kind: 'prepare' });
+  act({ kind: 'enter' });
+  act({ kind: 'fight' });
+  while (player.state.outerSea.duel) {
+    const duel = player.state.outerSea.duel;
+    act({ kind: 'move', move: seaFoe(duel.depth).pattern[duel.turn % 3]! });
+  }
+  act({ kind: 'reward', reward: 'manual' });
+  act({ kind: 'method', method: 'continue' });
+  while (player.state.outerSea.cultivation < 60)
+    player.send({ type: 'advance', activity: 'cultivate', months: 12 });
+  player.work(12);
+  player.herbs(6);
+  act({ kind: 'prepare' });
+  act({ kind: 'enter' });
+
+  const before = player.state;
+  const snapshot = structuredClone(before);
+  const preview = innerVaultRehearsal(before);
+  const shown = shallowRef(before);
+  const actions: string[] = [];
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(OuterSeaPanel, {
+    game: shown.value, busy: false,
+    onAct: (intent: Intent) => {
+      if (intent.type !== 'outerSea') return;
+      actions.push(intent.action.kind);
+      act(intent.action);
+      shown.value = player.state;
+    },
+  }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
+    await nextTick();
+    expect(host.querySelector('.inner-vault-warning')?.textContent).toContain(`离开需 ${seaQuote(before, { kind: 'return' }).months} 月`);
+    const rehearsal = host.querySelector<HTMLDetailsElement>('.inner-vault-rehearsal')!;
+    expect(rehearsal.open).toBe(false);
+    rehearsal.querySelector('summary')!.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await nextTick();
+    expect(rehearsal.textContent).toContain(preview.tell);
+    expect(rehearsal.textContent).toContain(`只剩 ${preview.vigor} 气势`);
+    await clickSceneAction(host, '演练反击');
+    expect(rehearsal.textContent).toContain('气势耗尽，将陨落');
+    await clickSceneAction(host, '演练撤回古渡');
+    expect(rehearsal.textContent).toContain('不耗年月、不加伤');
+    expect(rehearsal.textContent).toContain('2月重返内府');
+    expect(actions).toEqual([]);
+    expect(shown.value).toEqual(snapshot);
+    await clickSceneAction(host, '应对内府守枢石卫');
+    expect(actions).toEqual(['fight']);
+    expect(host.querySelector('.combat-tell')?.textContent).toContain(preview.tell);
+
+    const fight = structuredClone(shown.value);
+    fight.outerSea.duel!.hp = preview.vigor;
+    const fatal = dispatch(fight, { type: 'outerSea', action: { kind: 'move', move: 'strike' }, id: 'rehearsed-risk' });
+    expect(fatal.death?.cause).toBe('sea');
+    const back = dispatch(fight, { type: 'outerSea', action: { kind: 'withdraw' }, id: 'rehearsed-retreat' });
+    expect([back.month - fight.month, back.injury, back.herbs, back.stones]).toEqual([
+      preview.retreatMonths, fight.injury, fight.herbs, fight.stones,
+    ]);
+    expect(back.outerSea).toMatchObject({ location: 'ferry', cleared: 1, prepared: true, duel: null });
+    const retry = dispatch(back, { type: 'outerSea', action: { kind: 'enter' }, id: 'rehearsed-return' });
+    expect(retry.month - back.month).toBe(2);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });
 
 it('离照内层分别标明毒满与气势耗尽，同一轮仍允许辨影或撤回', () => {

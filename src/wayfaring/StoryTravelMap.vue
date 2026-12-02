@@ -73,6 +73,7 @@ const scenery = computed(() => {
       gender: props.game.social.gender ?? undefined,
       companionshipStage: props.game.companionship.stage,
       goldenDirection: props.game.goldenStory.direction,
+      cloudStepReturn: props.route.intent.type === "outerSea" && props.route.intent.action.kind === "homeBySteps",
       seaCleared: props.game.outerSea.cleared,
       nascentBank: nascentJourney.value?.voyage.bank,
     },

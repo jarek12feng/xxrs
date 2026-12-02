@@ -10,6 +10,7 @@ import { realmStageLabel } from "../progression";
 import type { State } from "../world";
 import { challenges, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
+import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
 export const companionPresent = (s: State) =>
   !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts);
 export const cultivationStage = realmStageLabel;
@@ -29,7 +30,7 @@ export function foundationGoal(s: State) {
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
   if (!q.won.includes("application")) return "分念诀已研修，可在沉井传承室的试法阵里检验灵元运转。沿用自己熟悉的主修应对乱流，无须为此换装。";
   if (q.ferry === 2) return "已可修至 200 晋入筑基中期。准备好后可回码头，在离渡石阶挑战执卫，打通三地药路。";
-  if (q.ferry === 3) return "渡口禁制已解。到离渡石阶决定是先护送渡客、破禁开放出口，还是留下查证。";
+  if (q.ferry === 3) return "执卫已退，渡牌禁光已灭。到离渡石阶决定如何放行，随后可在渡口选路启程。";
   if (q.cultivation < 200) return `再积累 ${200-q.cultivation} 点到筑基中期，前往三地择一取材。`;
   if (q.rescue === 1) return "先辨认信号，确认内部避险处。";
   if (q.rescue === 2) {
@@ -121,6 +122,8 @@ export function journeyActionError(s: State, a: JourneyAction): string {
       ? a.kind === "move" ? foundationArtError(s, a.move, a.art) : ""
       : "交锋中不能换装、旅行或另领奖励";
   if (a.kind === "move" || a.kind === "withdraw") return "当前没有交锋";
+  if (a.kind === "springAppointment") return springAppointmentQuote(s, a.site, a.month).error;
+  if (a.kind === "springAppointmentWatch") return springAppointmentWatchError(s);
   if (isHeroineAction(a)) return heroineError(s,a);
   if (isGrowthAction(a)) return growthQuote(s,a).error;
   if (a.kind === "battle") return battleError(s, a.battle);

@@ -19,6 +19,7 @@ export function journeySound(
   switch (intent.type) {
     case "road":
       if (intent.action === "holdWindTrace") return "guard";
+      if (intent.action === "preserveMedicine" && !before.adventure.road.map && after.adventure.road.map) return "medicine";
       break;
     case 'recognition':
       if((before.recognition.innerMonth===null && after.recognition.innerMonth!==null) || currentOffice(after)>currentOffice(before))return 'promotion';
@@ -139,6 +140,9 @@ export function journeySound(
     case "outerSea": {
       const a = before.outerSea,
         b = after.outerSea;
+      if (intent.action.kind === "auctionNews" && !before.treasures.goldenKnown && after.treasures.goldenKnown)
+        return "discovery";
+      if (!a.guildChart && b.guildChart) return "discovery";
       if (b.cleared > a.cleared) return "victory";
       if ((b.seal && !a.seal) || (b.manual && !a.manual)) return "inheritance";
       if ((b.attuned && !a.attuned) || b.method !== a.method) return "upgrade";

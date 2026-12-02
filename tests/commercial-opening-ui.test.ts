@@ -1,10 +1,12 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from "vue";
+import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { openingGuide } from "../src/opening-guide";
-import { type Intent } from "../src/core";
+import { dispatch, migrateSave, type Intent } from "../src/core";
+import RoadPanel from "../src/RoadPanel.vue";
+import commissionSave from "./fixtures/road-market-commission.json";
 import {
   journeyCheckpoint,
   journeyPlayer,
@@ -18,6 +20,42 @@ it("first earned main technique takes priority over another conversation, withou
   expect(openingGuide(s)?.action).toBe("skills");
   expect(openingGuide(s)?.label).toBe("装配第一册功法");
   expect(s).toEqual(before);
+});
+
+it("opens the actual first road from the same market inspector after a technique pays off", async () => {
+  const view = shallowRef(dispatch(migrateSave(commissionSave), {
+    type: "learning", choice: "spring", equip: true, id: "early-learn",
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  let serial = 0;
+  const app = createApp({
+    render: () => h(RoadPanel, {
+      game: view.value,
+      busy: false,
+      onAct: (intent: Intent) => { view.value = dispatch(view.value, { ...intent, id: `early-road-${++serial}` }); },
+    }),
+  });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+    await nextTick();
+    const byLabel = (label: string) => [...host.querySelectorAll("button")].filter(b => b.textContent?.includes(label));
+    expect(byLabel("循图走上青嶂药道")).toHaveLength(0);
+    const remedy = byLabel("用长春诀续养湿药")[0]!;
+    expect(remedy.disabled).toBe(false);
+    expect(byLabel("交付灵草 4，换取图角")[0]?.disabled).toBe(false);
+    remedy.click();
+    await nextTick();
+    const departure = byLabel("循图走上青嶂药道");
+    expect(departure).toHaveLength(1);
+    departure[0]!.click();
+    await nextTick();
+    expect(view.value.adventure.road.stage).toBe("pass");
+    expect(host.textContent).toContain("药车在裂石旁候着");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });
 it("the actual panel offers a bounded preparation command and a single homecoming narrative", async () => {
   const p = journeyPlayer(journeyCheckpoint("male", true));

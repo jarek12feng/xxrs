@@ -2,7 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { actionReceipt } from "../src/action-feedback";
 import { SAVE_VERSION } from "../src/save-version";
 import { describe,it,expect } from 'vitest';
-import { dispatch, validState, migrateSave, type State, type Intent } from "../src/core";
+import { createGame as createNewGame, dispatch, validState, migrateSave, type State, type Intent } from "../src/core";
 import { foundationStep } from '../tools/foundation-playthrough';
 import { ascensionOptions } from '../src/ascension/rules';
 import { breakthroughDetails, goldenChance } from '../src/progression';
@@ -56,6 +56,7 @@ describe('三段行功',()=>{
   const pills=s.pills;
   const n=dispatch(s,{type:'ascension',action:'commit',id:'last-month'});
   expect(n.status).toBe('dead');expect(n.realm).toBe(0);expect(n.pills).toBe(pills);expect(n.ascension).toBeNull();expect(validState(n)).toBe(true);
+    expect(n.foundationSetback).toBeUndefined();
  });
  it('旧35档保留装备并初始化行功，损坏与未来档拒绝',()=>{
   const s=outerSeaCheckpoint(),old={...s,version:35};
@@ -107,9 +108,11 @@ it('筑基行功已稳但判定掷出100时，给出真实成关线与后续调�
   expect(after.realm).toBe(0);
   expect(after.pills).toBe(s.pills-1);
   expect(after.seed).toBe(4291264992);
+  expect(after.foundationSetback).toEqual({ streak: 1 });
   const receipt = actionReceipt(s,after,commit)!;
   expect(receipt.notes[0]).toContain('判定 100/100，成关范围 1–89');
   expect(receipt.notes[0]).toContain('灵流已稳');
+  expect(receipt.foundationReflection).toBeUndefined();
   expect(receipt.notes.join()).not.toContain('下次以神识');
   expect(receipt.next).toContain('先静养');
   expect(receipt.next).toContain(`补回 ${360-after.qi} 修为`);
@@ -125,11 +128,82 @@ it('筑基遇约期先回应，保留丹药、行功与原种子', () => {
   expect(after.ascension).toEqual(s.ascension);
   expect(after.pills).toBe(s.pills);
   expect(after.seed).toBe(s.seed);
+  expect(after.foundationSetback).toBeUndefined();
   const receipt = actionReceipt(s,after,commit)!;
   expect(receipt.title).toBe('行功暂歇 · 丹药仍在');
   expect(receipt.tone).toBe('neutral');
   expect(receipt.notes.join()).not.toContain('判定');
   expect(receipt.next).toContain('回应');
+});
+
+it.each([
+  { mode: '强推', seed: 800000, rolls: [33, 58, 68, 77], steady: false, second: '用两株灵草调和一层', third: '成关线可到 95', finalRoll: 12 },
+  { mode: '稳脉', seed: 206069, rolls: [97, 98, 98], steady: true, second: '也会有叩不开的关', third: '把握已到 95%', finalRoll: 16 },
+])('$mode 筑基连续失手只回应两次，同档养伤、补丹、读档后仍可登阶', ({ seed, rolls, steady, second, third, finalRoll }) => {
+  let s = createNewGame('丹炉旧抄', 'wood', seed);
+  function prepareNext(state: State) {
+    for (let i = 0; i < 600; i++) {
+      const next = foundationStep(state, true, 'medicine');
+      if (next.type === 'break') return state;
+      state = send(state, next);
+    }
+    throw new Error('未能备齐筑基条件');
+  }
+  function performAscension(state: State, steady = false) {
+    const begin = { type: 'ascension', action: 'start' } as const;
+    state = send(state, begin);
+    for (let step = 0; step < 3; step++) {
+      const action = steady ? ascensionOptions(state).find(o => !o.error && o.strain === 0)!.id : 'press';
+      state = send(state, { type: 'ascension', action });
+    }
+    return state;
+  }
+
+  for (const [index, roll] of rolls.entries()) {
+    const before = performAscension(prepareNext(s), steady);
+    const attempt = { ...commit, id: `setback-${index}` };
+    const after = dispatch(before, attempt);
+    expect(validState(after)).toBe(true);
+    expect(dispatch(before, attempt)).toEqual(after);
+    expect(dispatch(after, attempt)).toBe(after);
+    expect(after).toMatchObject({
+      realm: 0, qi: before.ward ? 324 : 252, injury: 2, limit: before.limit - (before.ward ? 0 : 12),
+      month: before.month + 1, pills: before.pills - 1, herbs: before.herbs,
+    });
+    const receipt = actionReceipt(before, after, commit)!;
+    expect(receipt.notes[0]).toContain(`判定 ${roll}/100`);
+    if (steady) expect(receipt.notes[0]).toContain('灵流已稳');
+    expect(after.foundationSetback?.streak).toBe(Math.min(index + 1, 3));
+    if (index === 1) expect(receipt.foundationReflection).toContain(second);
+    else if (index === 2) expect(receipt.foundationReflection).toContain(third);
+    else expect(receipt.foundationReflection).toBeUndefined();
+    if (index === 3) expect(after.foundationSetback).toEqual(before.foundationSetback);
+    s = migrateSave(JSON.parse(JSON.stringify(after)));
+    expect(s.foundationSetback).toEqual(after.foundationSetback);
+  }
+
+  const ready = prepareNext(s);
+  const active = performAscension(ready, true);
+  const withdrawn = send(active, { type: 'ascension', action: 'withdraw' });
+  expect(withdrawn.foundationSetback).toEqual(active.foundationSetback);
+  const success = send(performAscension(withdrawn, true), commit);
+  expect(success.realm).toBe(1);
+  expect(success.foundationSetback).toBeUndefined();
+  expect(success.log.some(entry => entry.text.includes(`判定 ${finalRoll}/100`))).toBe(true);
+});
+
+it('v84 已有失手的档案原样接续，拒绝伪造的失手记录和不合法的当前记录', () => {
+  const ready = foundationReady();
+  ready.seed = 15872;
+  const settled = send(ready, { type: 'break', pill: true });
+  const { foundationSetback, ...snapshot } = settled;
+  const old = { ...snapshot, version: 84 };
+  const migrated = migrateSave(old);
+  expect(migrated).toEqual({ ...old, version: SAVE_VERSION });
+  expect(old.version).toBe(84);
+  expect(() => migrateSave({ ...old, foundationSetback })).toThrow();
+  expect(() => migrateSave({ ...migrated, foundationSetback: { streak: 2 } })).toThrow();
+  expect(() => migrateSave({ ...migrated, foundationSetback: { streak: 3, note: '' } })).toThrow();
 });
 
 it('凝丹把握满百时判定100仍成，失手只在判定超过当次成关线时结算', () => {

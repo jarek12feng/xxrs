@@ -102,6 +102,7 @@ export type RoadAction =
   | "accept"
   | "deliver"
   | "verify"
+  | "preserveMedicine"
   | "pass"
   | "inspect"
   | "holdWindTrace"
@@ -155,7 +156,13 @@ export const roadScenes = {
     body: "灯芯刚剪过，路簿摊在靠窗的矮案上。守簿人压住叫山风翻起的旧页，把笔搁在空白的一面。",
   },
 } as const;
+export const springMedicineHerbs = 2;
 function medicineRequest(s: State) {
+  if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
+    return {
+      goal: "可以用长春诀保全受潮药包，再补两株灵草换取图角。",
+      speech: "路上的药包淋了水。你若能以长春诀续养其中还活的药根，再补两株，就够送去关前了。",
+    };
   if (s.herbs >= 4) return {
     goal: "伤药已齐，可以交给郁青换图角。",
     speech: "你带来的灵草正好用得上。给我四株，我包好伤药就把图角给你。",
@@ -186,7 +193,7 @@ export function roadGoal(s: State): string {
     return "归路已经打通。可以在此休整，也可免费重访云栈旅亭。";
   if (r.stage === "market")
     return !r.met
-      ? "认识地图摊的郁青，打听缺角。"
+      ? "图角画着青嶂关前未封的药道。去图摊问问郁青。"
       : !r.commission
         ? "决定是否帮郁青备齐山口伤药，换取图角。"
         : !r.map
@@ -202,7 +209,7 @@ export function roadGoal(s: State): string {
     return r.surveyed
       ? "归路已记入路簿。回访坊市看看回应，或继续现有山河见闻。"
       : "辨认路簿上的安全标记，将你的过关经验留给后来的人。";
-  if (r.obstacle === "none") return "青嶂守在裂石前。两侧石阶上，草叶动得并不一样。";
+  if (r.obstacle === "none") return "沿图走到了关前药道。药车在裂石旁候着，可以先接护送，或跟青嶂去看风口。";
   if (s.realm === 0)
     return "准备筑基：积累修为、赴陆迟旧约、凝神固本，再挑战山口。";
   return "疏通青嶂归路，让后来的人也能过山；草根、断崖与旧阵都留下了线索。";
@@ -295,6 +302,7 @@ export function roadError(s: State, action: RoadAction): string {
     accept: ["market"],
     deliver: ["market"],
     verify: ["market"],
+    preserveMedicine: ["market"],
     pass: ["market", "camp"],
     inspect: ["pass"],
     holdWindTrace: ["pass"],
@@ -329,12 +337,16 @@ export function roadError(s: State, action: RoadAction): string {
   if (action === "talk" && r.met) return "已经认识郁青";
   if (action === "accept" && (!r.met || r.commission))
     return r.commission ? "已接下委托" : "先与郁青交谈";
-  if (["deliver", "verify"].includes(action)) {
+  if (action === "deliver" || action === "verify" || action === "preserveMedicine") {
     if (!r.commission || r.map) return r.map ? "已拿到图角" : "先接下委托";
     if (action === "deliver" && s.herbs < 4)
       return "需要灵草 4；坊市药铺可购药或分拣抵工";
     if (action === "verify" && (s.sense < 6 || s.study < 2))
       return "需要神识 6、心得 2";
+    if (action === "preserveMedicine") {
+      if (s.realm !== 0 || s.journey.main !== "spring") return "需在炼气期主修长春诀";
+      if (s.herbs < springMedicineHerbs) return `还需补足灵草 ${springMedicineHerbs}；坊市药铺可购药或分拣抵工`;
+    }
   }
   if (["pass", "camp", "invite"].includes(action) && !r.map)
     return "先补全航图";
@@ -421,7 +433,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "talk":
       r.met = true;
       r.result =
-        "纸角上也有几点墨迹，一点记一处落脚的地方。郁青将它挪到你的图旁：“你救过老药工，这张图角我愿给你。先帮我把这批伤药备齐，好吗？”";
+        "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。药队在那里等伤药。若你肯帮我备好，我便把这截图给你，你也能沿路亲自过去。”";
       break;
     case "accept":
       r.commission = true;
@@ -438,6 +450,12 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       r.map = true;
       r.result =
         "你挑出混在灵草里的毒叶，保住了这批伤药。郁青把图角贴上撕口，指给你看山口旁的小印：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”";
+      break;
+    case "preserveMedicine":
+      s.herbs -= springMedicineHerbs;
+      r.map = true;
+      r.result =
+        "你以长春诀续住湿药根中的灵息，剔去烂叶，再补上两株灵草。脚夫拎起药包，郁青手里的图角正好嵌进撕口：“这一道墨线通到关前，跟着药包去便是。”";
       break;
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";

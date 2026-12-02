@@ -2,6 +2,8 @@ import { familyDelivery, keeperEntrustsLetter, peakLead } from "./exploration/cl
 import { activityInterruption } from "./scene-activity";
 import { nascentBaseGain, nascentBlock, nascentCap, nascentPracticeMonth } from "./nascent-journey/growth";
 import { lifeEfficiency } from "./progression/cultivation";
+import { recordFoundationSetback, validFoundationSetback, type FoundationSetback } from "./progression/foundation-setback";
+import { validSpringAppointments } from "./foundation-journey/spring-appointments";
 import { validCombatScales, combatValidationState } from "./combat";
 import { buyMaterials, harvestMaterials, materialText, freshMaterials, validMaterials, type MaterialTier } from "./economy/realm";
 import { monthlyGatherIncome } from "./preparation-rates";
@@ -63,7 +65,7 @@ import { writePersonalNote, validPersonalNote, type PersonalNote, type PersonalN
 import { SAVE_VERSION } from './save-version';
 import { inlandTravel, routeBetween } from './wayfaring/routes';
 import { travelSpeeds } from './wayfaring/geography';
-import { isPassageContinuation } from "./wayfaring/passage";
+import { isChartPassage, isPassageContinuation } from "./wayfaring/passage";
 import { freshWayfaring, validWayfaring, type Wayfaring } from "./wayfaring/state";
 import { runWayfaring, type WayfaringAction } from "./wayfaring/rules";
 import { freshConclave, validConclave, goldenCap, goldenBlock, type Conclave } from "./conclave/state";
@@ -261,6 +263,7 @@ export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
   version: typeof SAVE_VERSION;
   personalNote?: PersonalNote;
+  foundationSetback?: FoundationSetback;
   materials?: ReturnType<typeof freshMaterials>;
   death: DeathRecord | null;
   friendJourney: FriendJourney;
@@ -379,6 +382,7 @@ const fresh = (): Journey => ({
 function base(s: State): chapter.State {
   const {
     personalNote: _personalNote,
+    foundationSetback: _foundationSetback,
     friendJourney: _friendJourney,
     estateLife: _estateLife,
     shortLoops: _shortLoops,
@@ -636,6 +640,8 @@ export function promotionError(s: State) {
 function normalize(n: State, old: State) {
   if (old.personalNote && n.life === old.life) n.personalNote = { ...old.personalNote };
   else delete n.personalNote;
+  if (old.foundationSetback && n.life === old.life && n.realm === 0 && n.status === "alive")
+    n.foundationSetback = { ...old.foundationSetback };
   n.death = n.life === old.life ? structuredClone(old.death) : null;
   n.friendJourney = n.life === old.life ? structuredClone(old.friendJourney) : freshFriendJourney();
   n.estateLife = n.life === old.life ? structuredClone(old.estateLife) : freshEstateLife();
@@ -731,6 +737,8 @@ export function dispatch(input: State, c: Command): State {
   if (next !== input) {
     if (next.status === "dead" && !next.death && next.age >= next.limit) next.death = { cause: "lifespan", month: next.month, age: next.age, realm: next.realm };
     if (next.realm !== input.realm || next.status !== "alive" || next.pills < input.pills || next.goldenCore.pills < input.goldenCore.pills) next.ascension = null;
+    if (next.status !== "alive" || next.realm !== 0) delete next.foundationSetback;
+    else if (c.type === "break" || (c.type === "ascension" && c.action === "commit")) recordFoundationSetback(input, next);
     updateSeaCalendar(next);
     updateContestCalendar(next);
     discoverContest(next,c);
@@ -801,7 +809,9 @@ function dispatchCommand(input: State, c: Command): State {
   if(!localEquipment && conclaveActive(input) && ["outerSea","goldenCore","foundationJourney","road","mist","explore","expedition","recognition","secretPact","treasure","sectContest","beginChapter","next"].includes(c.type)) return input;
   if(c.type === "outerSea") {
     const tick = c.action.kind === "guild" || c.action.kind === "guildReturn"
-      ? (s: State) => workshopMonth(s, "循商盟引航灯行舟") : workshopMonth;
+      ? (s: State) => workshopMonth(s, "循商盟引航灯行舟")
+      : c.action.kind === "guildToRuins" ? (s: State) => workshopMonth(s, "循潮图穿外礁")
+        : c.action.kind === "enterByChart" ? (s: State) => workshopMonth(s, "沿低水石槽行进") : workshopMonth;
     return runSea(input, c.action, c.id, tick);
   }
   if(input.outerSea.location === "ruins") return input;
@@ -1431,10 +1441,20 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (Object.hasOwn(x, "personalNote") && (version < 84 || !validPersonalNote((x as State).personalNote, (x as State).month))) return false;
+  const { foundationSetback, realm, status } = x as State;
+  if (Object.hasOwn(x, "foundationSetback") &&
+      (version < 85 || realm !== 0 || status !== "alive" || !validFoundationSetback(foundationSetback))) return false;
+  const savedJourney = (x as State).foundationJourney;
+  if (Object.hasOwn(savedJourney ?? {}, "springAppointments") &&
+      (version < 86 || !validSpringAppointments(savedJourney.springAppointments, x as State))) return false;
+  if (version < 86 && Object.hasOwn((x as State).goldenCore ?? {}, "cloudSteps")) return false;
+  if (version < 87 &&
+      (Object.hasOwn((x as State).outerSea ?? {}, "guildChart") ||
+        isChartPassage((x as State).wayfaring?.passage?.route))) return false;
   const expedition = (x as State).nascentJourney;
   if (version < 83 && (expedition?.ending?.snapshot?.guardPulse !== undefined || expedition?.ending?.missedGuard !== undefined)) return false;
   if (version < 83 && (expedition?.ending?.legacy?.suAfter !== undefined ||
@@ -1617,7 +1637,13 @@ function finishWorldMigration(next: State): State {
   return next;
 }
 export function migrateSave(x:unknown):State {
-  if (x && typeof x === "object" && "version" in x && typeof x.version === "number" && x.version < 84 && Object.hasOwn(x, "personalNote"))
+  if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
+      ((x.version < 84 && Object.hasOwn(x, "personalNote")) ||
+       (x.version < 85 && Object.hasOwn(x, "foundationSetback")) ||
+       (x.version < 86 && (Object.hasOwn((x as State).foundationJourney ?? {}, "springAppointments") ||
+                          Object.hasOwn((x as State).goldenCore ?? {}, "cloudSteps"))) ||
+       (x.version < 87 && (Object.hasOwn((x as State).outerSea ?? {}, "guildChart") ||
+                          isChartPassage((x as State).wayfaring?.passage?.route)))))
     throw new Error("旧存档损坏，原档未修改。");
   if(validState(x))return repairShortLoopSave(structuredClone(x));
   if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>SAVE_VERSION)
@@ -1632,7 +1658,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

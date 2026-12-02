@@ -53,6 +53,7 @@ export interface ActionReceipt {
   advancement?: AdvancementPresentation;
   retreat?: RetreatTimeline;
   retreatRevealCue?: SoundCue;
+  foundationReflection?: string;
   returnImpression?: string;
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
@@ -471,6 +472,10 @@ function baseActionReceipt(
   const payoff = routePayoff(before, after, intent);
   return enrichReceipt(before, after, intent, {
     title,
+    foundationReflection: effective.type === "break" &&
+      after.foundationSetback && "note" in after.foundationSetback &&
+      after.foundationSetback.streak !== before.foundationSetback?.streak
+        ? after.foundationSetback.note : undefined,
     returnToStory: effective.type === "foundationJourney" && !before.foundationJourney.duel?.id.startsWith("rank"),
     returnTo:
       effective.type === "secretPact" ? "world" : effective.type === "recognition" ? "sect" : effective.type === "foundationJourney"
@@ -577,6 +582,17 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       result.ritual = null;
     }
     return addGrowthAchievements(before,after,result);
+  }
+  if (receipt && (
+    intent.type === "foundationJourney" && intent.action.kind === "ferryOutcome" &&
+      before.foundationJourney.ferry === 3 && after.foundationJourney.ferry === 4 ||
+    intent.type === "outerSea" && (
+      intent.action.kind === "auctionNews" && !before.treasures.goldenKnown && after.treasures.goldenKnown ||
+      intent.action.kind === "readGuildChart" && !before.outerSea.guildChart && after.outerSea.guildChart
+    )
+  )) {
+    // Each discovery is shown at the scene's hotspot.
+    receipt.sceneLocal = true;
   }
   if(receipt && after.qiJourney.cultivation.work?.kind==='alchemy' && !before.qiJourney.cultivation.work){
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';

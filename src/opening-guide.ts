@@ -16,7 +16,7 @@ export function openingGuide(s: State) {
       label: "回到行路，重返旧阵",
     };
   }
-  if(!hasCultivationKit(s))return {title:'回药坪求学',body:'你尚无正式传承与修行行装。药坪的温蘅熟悉求学门路；入宗或以散修身份立约，由你决定。',action:'initiation' as const,label:'到药坪求教'};
+  if(!hasCultivationKit(s))return {title:'去青嶂，看看图上的药道',body:'缺角航图画着通往青嶂关前的路。先到药坪求学，入宗或以散修身份立约，由你决定。',action:'initiation' as const,label:'到药坪求教'};
   const echo = rescueEcho(s.adventure);
   if (!s.journey.learning.book) return {
     title: "挑选入门功法",
@@ -61,7 +61,7 @@ export function openingGuide(s: State) {
   if (!r.map)
     return {
       title: "坊市问路",
-      body: "补齐缺角航图，寻找通往山外的路。坊市的郁青或许认得图上的标记。",
+      body: "找到郁青手里的图角，就能沿药道走到青嶂关前，看看古阵的记号指向哪里。",
       action: "road" as const,
       label: "循缺角航图去坊市",
     };

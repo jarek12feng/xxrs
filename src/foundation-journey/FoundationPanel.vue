@@ -16,8 +16,13 @@ import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene
 import { frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
+import SpringAppointmentNotice from "./SpringAppointmentNotice.vue";
+import { springAppointments } from "./spring-appointments";
 import BoardGiftSlip from "./BoardGiftSlip.vue";
 import FerryPassageRecord from "./FerryPassageRecord.vue";
+import FerryRoadChoices from "./FerryRoadChoices.vue";
+import ArrivalFieldClue from "./ArrivalFieldClue.vue";
+import { arrivalField } from "./arrival-field";
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
 import { retreatWindow } from "./sword-pursuit";
@@ -73,6 +78,7 @@ import type { CombatFeedback } from "./feedback";
 import { opponentRealmName } from "../realm-pressure";
 import type { State, Intent } from "../world";
 import type { JourneyAction } from "./state";
+import type { SoundCue } from "../sound-cues";
 import { challenges, destinations } from "./content";
 import { moves } from "../expedition/content";
 import {
@@ -106,7 +112,7 @@ const props = withDefaults(
   { mode: "journey" },
 );
 watch(() => props.game.treasures.auction?.venue === 'foundation' && props.game.treasures.auction.entered && !props.game.treasures.auction.closed, entered => { if(entered)auctionOpen.value=true; }, {immediate:true});
-const emit = defineEmits<{ act: [intent: Intent]; equipment: []; road: []; finishing: [active: boolean] }>();
+const emit = defineEmits<{ act: [intent: Intent]; equipment: []; road: []; finishing: [active: boolean]; sound: [cue: SoundCue]; stopSound: [cue: SoundCue] }>();
 watch(() => cacheSite(props.game), available => { if(!available) cacheOpen.value = false; });
 watch(() => props.game.itemGrowth.trial, trial => { if(trial) cacheOpen.value = true; }, {immediate:true});
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "well") spiritOpen.value = true; }, {immediate:true});
@@ -170,6 +176,7 @@ const canEnterWellRoom = computed(() => atFerry.value && q.value.ferry >= 2);
 const ferryPlace = ref<"shore" | "well">();
 const inWellRoom = computed(() => canEnterWellRoom.value &&
   (ferryPlace.value === "well" || (!ferryPlace.value && q.value.ferry === 2)));
+const atFerryShore = computed(() => atFerry.value && !inWellRoom.value && props.game.realm === 1);
 watch([() => q.value.location, () => q.value.ferry], () => { ferryPlace.value = undefined; });
 const wellEncounterLabel = computed(() => q.value.inheritance === "none" ? "井底古刻"
   : q.value.won.includes("application") ? "沉井拓本" : "试法阵");
@@ -184,8 +191,23 @@ async function openWellDestination() {
   foundationScene.value?.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')?.focus({ preventScroll: true });
 }
 const atEstate = computed(() => props.mode === "journey" && q.value.location === "estate" && props.game.secretPact.site === "away" && !q.value.duel);
+const appointmentLocation = computed(() => {
+  const location = q.value.location;
+  return props.mode === "journey" && props.game.secretPact.site === "away" && !q.value.duel && springAppointments(props.game) &&
+    (location === "estate" || location === "snow" || (location === "inn" && props.game.realm === 1)) ? location : null;
+});
 const worker = computed(() => atEstate.value ? estateWitness(props.game) : undefined);
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
+const arrival = computed(() => props.mode === "journey" ? arrivalField(props.game) : undefined);
+const floatingLeaf = ref(false);
+const arrivalWind = ref<"lee" | "pass">();
+watch(active, () => { floatingLeaf.value = false; arrivalWind.value = undefined; });
+watch(() => q.value.sides.estate.step, step => {
+  if (step === 1 && active.value === "estate-waterline") active.value = "estate-channel";
+});
+watch(() => q.value.growth.routes.snow.choice, choice => {
+  if (choice && active.value === "snow-windline") active.value = "encounter";
+});
 const atInn = computed(() => props.mode === "journey" && q.value.location === "inn" && props.game.secretPact.site === "away" && !q.value.duel);
 const ferrySide = computed(() => atFerry.value && (active.value === "ferry-kin" || active.value === "ferry-records"));
 const innField = computed(() => innScene(props.game));
@@ -309,10 +331,12 @@ function selectObject(id: string) {
     else active.value=id;
   };
   const target = hotspots.value.find(spot => spot.id === id);
-  const faceX = q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
+  const faceX = id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
   const destination = id === "estate-worker" && worker.value
     ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
     : inWellRoom.value && id === "encounter" ? {x:53,y:86}
+      : atFerryShore.value && q.value.ferry >= 2 && id === "encounter" ? {x:49,y:87}
+      : id === "frontier-anchor" && arrival.value?.site === "frontier" ? {x:26,y:88}
       : foundationApproachPoint(q.value.location, id);
   if (world.value) world.value.approachObject(destination, arrived, faceX);
   else arrived();
@@ -349,6 +373,7 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
 });
 const hotspots = computed(() => [
   ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 65, y: 64 }] : []),
+  ...(arrival.value && arrival.value.site !== "frontier" ? [arrival.value] : []),
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
@@ -357,6 +382,8 @@ const hotspots = computed(() => [
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [{ id:"estate-channel", label:q.value.sides.estate.step === 1 ? "育苗渠闸" : "老根下的细渠", x:62,y:61 }] : []),
+  ...(appointmentLocation.value ? [{ id:"spring-appointment", label: appointmentLocation.value === "inn" ? "两地春约告示" : "春约告示",
+    x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 68 : 44, y: 67 }] : []),
   ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
     speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
   ...(oldFriends.value ? [{id:'old-friends',label:'山下故人 · 许照岚与裴铸',x:28,y:58,kind:'person' as const,speaker:'裴铸',speech:personReply(props.game,'smith'),actor:'/art/scene-people/pei-zhu-standing-v1.webp',foot:{x:28,y:88}}] : []),
@@ -391,7 +418,7 @@ const hotspots = computed(() => [
   },
   { id: "prepare", label: "随身行囊", x: inWellRoom.value ? 31 : atFerry.value ? 36 : 23, y: 76 },
   ...(props.mode !== "board"
-    ? [{ id: "road", label: atInn.value ? "檐下三岔路牌" : "山路与去向", x: 77, y: 49 }]
+    ? [{ id: "road", label: atInn.value ? "檐下三岔路牌" : atFerryShore.value ? "渡口路图" : "山路与去向", x: 77, y: 49 }]
     : []),
   ...(props.mode === "journey" && pact.value.visible
     ? [{ id: "pact", label: "照玄之约", x: 82, y: 67 }]
@@ -443,6 +470,8 @@ const selectedOptions = computed(() =>
       }
       return active.value === 'closure' ? option.action.kind === 'revisit'
           : active.value === 'estate-worker' ? isEstateCaseAction(option.action)
+          : active.value === 'estate-waterline' ? option.action.kind === 'sideInvestigate' && option.action.side === 'estate'
+          : active.value === 'snow-windline' ? option.action.kind === 'routeChoose' && option.action.route === 'snow'
           : active.value === 'estate-channel' ? option.action.kind === 'battle' && option.action.battle === 'estate'
           : active.value === "frontier-anchor"
             ? ("route" in option.action && option.action.route === "frontier") || (option.action.kind === "battle" && option.action.battle === "frontier" && q.value.rescue !== 2)
@@ -514,7 +543,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady'}"
+      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'ferry-settlement-stage': atFerryShore && q.ferry === 3}"
       v-else
       :image="field.image.value"
       :title="
@@ -529,7 +558,7 @@ function cultivationOutlookAct(intent: Intent) {
       "
       :stage-key="stageKey"
       :body="sceneBody"
-      :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : flightLessonHint || foundationGoal(game)"
+      :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (arrival?.goal || presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : atFerryShore && q.ferry === 4 ? '沿渡路出发，三条去路在听雨旅亭分开。' : arrival?.goal || flightLessonHint || foundationGoal(game)"
       :hotspots="sceneBattle ? [] : hotspots"
       :active="active"
       :battle="!!q.duel"
@@ -540,14 +569,17 @@ function cultivationOutlookAct(intent: Intent) {
         <button @click="openTravel(game.wayfaring.trip.to)">展开途中路图</button>
       </template>
       <template v-else-if="canEnterWellRoom && !sceneBattle" #heading-actions>
+        <button v-if="atFerryShore && q.ferry === 3" :disabled="busy" @click="selectObject('encounter')">到离渡石阶</button>
+        <button v-if="atFerryShore && q.ferry === 2 && q.inheritance !== 'none'" :disabled="busy" @click="selectObject('road')">看渡口路图</button>
         <button :disabled="busy" @click="changeFerryPlace">{{ inWellRoom ? '回无名渡码头' : '入沉井传承室' }}</button>
       </template>
       <template #world>
         <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
+        <div v-if="arrival?.site === 'snow' && !sceneBattle" class="arrival-windline" :data-pulled="arrivalWind" aria-hidden="true"><i></i><i></i></div>
         <div v-if="mode === 'board' && q.board.wins.length >= 3 && !fieldDuel" class="board-gift-marker" aria-hidden="true"><span>前八补给</span></div>
         <img v-if="innAtGate" class="inn-waypost" src="/art/foundation-journey/tingyu-waypost.webp" alt="" />
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
-        <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
+        <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :frontier-leaf="floatingLeaf" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
         <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
@@ -569,6 +601,7 @@ function cultivationOutlookAct(intent: Intent) {
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
       <template #status>
+        <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" compact @select="openTravel" />
         <span v-if="!active && showFlightLesson && !flightLessonHint && !studyError(game)">崖边红绳在风里作响，季衡备好了练习剑，正望向你。</span>
         <span v-if="!active && mode === 'journey' && q.location === 'home' && game.wayfaring.swordFlight === 'practiced'">御剑起落已稳，下一程可驾剑试行。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
@@ -790,10 +823,17 @@ function cultivationOutlookAct(intent: Intent) {
       <template v-else>
         <template v-if="mode === 'journey'">
           <SnowSupplyPanel v-if="q.location==='snow' && !q.duel && (active==='prepare' || active==='snow-marrow' || (active==='encounter' && !atDeerChallenge && !snowPayoffAvailable))" :game="game" :busy="busy" @act="emit('act',$event)" @estate="openTravel('estate')"/>
+          <SpringAppointmentNotice v-if="active === 'spring-appointment' && appointmentLocation"
+            :game="game" :site="appointmentLocation === 'inn' ? undefined : appointmentLocation" :busy="busy"
+            @act="act" @travel="openTravel" />
           <p v-if="active === 'snow-jiheng'">季衡把拇指按在印底缺了一角的地方。两张令纸上，只有主门令钤着这方印。</p>
           <p v-if="active === 'snow-wenheng'">温蘅用手护着诊页的边角。几行姓名旁各有脉记，抄给山门的那份却空着。</p>
           <p v-if="atInn && active === 'inn-trace'">{{ innField.observation }}</p>
-          <p v-if="frontierStone && active === 'frontier-anchor'" class="frontier-inscription">{{ frontierStone.text }}</p>
+          <ArrivalFieldClue v-if="arrival?.id === active" :key="arrival.site" :site="arrival.site"
+            :busy="busy" :middle="q.cultivation >= 200" :snow-prepared="q.growth.routes.snow.prepared"
+            @prepare="selectObject('prepare')" @records="selectObject('encounter')" @float="floatingLeaf = true"
+            @wind="arrivalWind = $event" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
+          <p v-else-if="frontierStone && active === 'frontier-anchor'" class="frontier-inscription">{{ frontierStone.text }}</p>
           <template v-if="atEstate && active === 'estate-channel'">
             <p>{{ q.sides.estate.step === 1 ? '上闸一紧，水反倒漫过了老根。下头几垄苗还干着，许芦用脚尖划出一条早已填平的旧渠。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
             <p v-if="q.sides.estate.step === 2">许芦和阙明棠在外头等你，旧欠怎么还，还要和他们谈。</p>
@@ -825,11 +865,12 @@ function cultivationOutlookAct(intent: Intent) {
               <p v-for="note in innNotes" :key="note" class="inn-people-note">{{ note }}</p>
             </template>
             <InnRoadSigns v-if="atInn" :game="game" :busy="busy" @select="destination => act({ kind: 'travel', destination })" />
+            <FerryRoadChoices v-else-if="atFerryShore" :game="game" :busy="busy" @select="openTravel" />
             <button :disabled="busy" @click="openTravel(q.location==='home'?'ferry':'home')">展开大地图 · 查看路程与御剑</button>
             <nav class="destination-list" aria-label="筑基行旅地点">
               <button
                 v-for="(place, id) in destinations"
-                v-show="knowsInland(game,id) && !(atInn && innRoad(id))"
+                v-show="knowsInland(game,id) && !((atInn || atFerryShore) && innRoad(id))"
                 :key="id"
                 :disabled="
                   busy ||
@@ -859,7 +900,9 @@ function cultivationOutlookAct(intent: Intent) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <p v-if="!presentation.speech && !inWellRoom && !(atFerry && q.ferry === 4) && !(q.location === 'snow' && q.sides.snow.step < 3)">{{ sceneBody }}</p>
+            <p v-if="atFerryShore && q.ferry === 2 && q.inheritance !== 'none'">执卫横枪封住渡路。过了这道口，便能走上听雨旅亭外的三条路。</p>
+            <p v-else-if="atFerryShore && q.ferry === 3">执卫收了枪，渡客还在岸边等你开口。</p>
+            <p v-else-if="!presentation.speech && !inWellRoom && !(atFerry && q.ferry === 4) && !(q.location === 'snow' && q.sides.snow.step < 3)">{{ sceneBody }}</p>
           </template>
           <template v-if="active === 'prepare'">
             <p>行旅途中，也可随时回洞府修行。</p>
@@ -959,6 +1002,13 @@ function cultivationOutlookAct(intent: Intent) {
   </section>
 </template>
 <style scoped>
+.arrival-windline { position: absolute; left: 16%; top: 69%; width: 11%; height: 4%; pointer-events: none; }
+.arrival-windline i { display: block; height: 75%; border-bottom: 2px solid #7a5a35; border-radius: 0 0 55% 42%; transform: rotate(-12deg); }
+.arrival-windline i + i { margin-top: -25%; transform: rotate(-27deg); }
+.arrival-windline[data-pulled="lee"] i:first-child, .arrival-windline[data-pulled="pass"] i:last-child { border-radius: 0; border-color: #af8b52; }
+:global(.scene-combat .ferry-settlement-stage .narrative-overview) {
+  padding-block-start: 58px;
+}
 .chapter-ending {
   padding: 22px;
   border: 1px solid #d8b96b;

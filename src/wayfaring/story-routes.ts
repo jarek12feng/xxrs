@@ -328,10 +328,11 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
   }
   if (
     intent.type === "goldenCore" &&
-    ["route", "farShore", "withdraw"].includes(intent.action.kind) &&
+    ["route", "farShore", "farShoreBySteps", "withdraw"].includes(intent.action.kind) &&
     !s.goldenCore.duel
   ) {
-    const wall = intent.action.kind === "farShore",
+    const steps = intent.action.kind === "farShoreBySteps",
+      wall = intent.action.kind === "farShore" || steps,
       back = intent.action.kind === "withdraw";
     // Prepared supplies are still at home; abandoning them is not a journey.
     if (
@@ -344,43 +345,51 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       from = back ? "path" : "home",
       to = wall ? "wall" : back ? "home" : "path";
     const solo = intent.action.kind === "route" ? intent.action.route === "alone" : s.goldenCore.route === "alone";
-    const fly = wall || solo && s.wayfaring.swordFlight === "learned";
+    const fly = wall ? !steps : solo && s.wayfaring.swordFlight === "learned";
     return {
       ...base,
       ...q,
       domain: "golden",
       from,
       to,
-      title: wall ? "金丹初行 · 穿云壁" : "凝丹筹备 · 凝露药圃",
+      title: steps ? "金丹初行 · 云隙石阶" : wall ? "金丹初行 · 穿云壁" : "凝丹筹备 · 凝露药圃",
       sites: wall ? coast.filter(site => site.id === "home" || site.id === "wall")
-        .map(site => site.id === "wall" ? { ...site, name: "云外石台" } : site) : dew,
+        .map(site => site.id === "wall" ? { ...site, name: "云外石台" }
+          : steps ? { ...site, name: "云壁山门" } : site) : dew,
       path: [from, to],
-      distance: wall ? 7200 : 1200,
+      distance: steps ? 900 : wall ? 7200 : 1200,
       mode: fly ? "flight" : "walk",
-      note: wall
+      note: steps
+        ? "沿丹元压出的云隙步行登阶，抵达后记下归山近道。"
+        : wall
         ? "此行包含丹元护体与穿越云壁，不叠加旅行月份。"
         : "此行沿用药圃既有费用，不重复计算路程；守药交锋仍在现场进行。",
     };
   }
   if (
     intent.type === "outerSea" &&
-    ["sail", "home", "enter", "return", "guild", "guildReturn"].includes(intent.action.kind) &&
+    ["sail", "home", "homeBySteps", "enter", "enterByChart", "return", "guild", "guildReturn", "guildToRuins"].includes(intent.action.kind) &&
     !s.outerSea.duel
   ) {
     const from = storyLocation(s, "sea"),
       kind = intent.action.kind,
+      stepReturn = kind === "homeBySteps",
+      homebound = kind === "home" || stepReturn,
+      shortStoneway = kind === "enterByChart",
+      guildDirect = kind === "guildToRuins",
+      exploring = kind === "enter" || shortStoneway || guildDirect,
       to =
         kind === "guild" ? "guild" : kind === "sail"
           ? "ferry"
-          : kind === "home"
+          : homebound
             ? "home"
-            : kind === "enter"
+            : exploring
               ? "ruins"
               : "ferry";
     if (from === to) return null;
     const q = seaQuote(s, intent.action),
-      long = kind === "sail" || kind === "home",
-      onFoot = kind === "enter" || kind === "return";
+      long = kind === "sail" || homebound,
+      onFoot = kind === "enter" || shortStoneway || kind === "return";
     const outbound = kind === "sail";
     const path = outbound ? [from, to] : coastalPassagePath(from, to);
     return {
@@ -389,15 +398,21 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       domain: "sea",
       from,
       to,
-      title: onFoot ? "青玄外海 · 退潮石道" : "青玄外海 · 潮路",
+      title: stepReturn ? "青玄外海 · 云阶近道" : shortStoneway ? "青玄外海 · 低水石槽"
+        : guildDirect ? "青玄外海 · 外礁航线" : onFoot ? "青玄外海 · 退潮石道" : "青玄外海 · 潮路",
       sites: coast.filter(
         (p) => path.includes(p.id) || (p.id === "guild" ? knowsLandmark(s,"outer-guild") : p.id === "court" ? knowsLandmark(s,"conclave-court") : p.id === "vault" ? knowsLandmark(s,"conclave-vault") : p.id === "ruins" ? knowsLandmark(s,"outer-ruins") : true),
       ).filter(p => !outbound || p.id !== "wall")
-        .map(p => outbound && p.id === "home" ? { ...p, name: "云外石台", x: 280, y: 300 } : p),
+        .map(p => outbound && p.id === "home" ? { ...p, name: "云外石台", x: 280, y: 300 }
+          : stepReturn && p.id === "wall" ? { ...p, name: "背风泊点 · 云阶" } : p),
       path,
-      distance: kind === "guild" || kind === "guildReturn" ? goldenAuctionRoute.distance : long ? 54000 : 1800,
+      distance: kind === "guild" || kind === "guildReturn" || guildDirect ? goldenAuctionRoute.distance
+        : long ? 54000 : shortStoneway ? 900 : 1800,
       mode: onFoot ? "walk" : "sail",
-      note: outbound ? "从云外石台下到岬边登舟，循长潮赴外海古渡。" : kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long
+      note: stepReturn ? "从古渡乘舟至背风泊点，沿勘明的云阶直穿山门。"
+        : shortStoneway ? "按商盟潮图循低水石槽，一月抵达遗迹，仍需避潮行装。"
+        : guildDirect ? "从会馆穿外礁，两月直抵遗迹石台。避潮行装仍须备妥，交锋留在遗迹现场。"
+        : outbound ? "从云外石台下到岬边登舟，循长潮赴外海古渡。" : kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long
         ? "循已知海路行舟，金丹护体应对长潮；不以普通御剑速度替代航期。"
         : "入境两月、回渡一月包含候潮与探路；不会跳过遗迹守卫。",
     };
