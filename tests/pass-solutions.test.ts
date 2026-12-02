@@ -311,7 +311,7 @@ it("reveals observed tradeoffs before commitment and keeps characters after retu
   let html = await render("山口与阵纹");
   for (const key of keys)
     expect(html).not.toContain(passSolutions[key].consequence);
-  expect(html).toContain("建成后不能改选");
+  expect(html).toContain("落定后不能改选");
   p.equip("sword");
   p.road("markCut");
   html = await render("山口与阵纹");

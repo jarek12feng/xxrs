@@ -2,6 +2,13 @@ import type { State, Intent } from "../core";
 import { encounters } from "./content";
 import { readiness } from "../combat/game";
 import { monthlyWorkIncome } from "../preparation-rates";
+export function awaitingArrayOpening(s: State): boolean {
+  const quest = s.expedition;
+  const road = s.adventure.road;
+  // A cleared investigation leaves a win; starting or leaving the duel replaces it.
+  return road.stage === "pass" && !road.passed && s.realm === 1 &&
+    quest.accepted && quest.cleared === 2 && !quest.duel && quest.effect === "win";
+}
 export function preparationAdvice(
   s: State,
 ): { text: string; label: string; intent: Intent }[] {

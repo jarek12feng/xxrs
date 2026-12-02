@@ -17,7 +17,7 @@ const { result, continueBattle } = useBattleSettlement('rescue');
 const d=computed(()=>props.game.adventure.rescue);
 const workerLine = computed(() => {
   if (!d.value?.turn) return '守祠妖修用肩抵住另一扇门。药工攥紧篓沿：“我摸着绳了！”';
-  if (d.value.enemy <= rescueEnemy.hp / 3) return '药篓已经挪过门槛，他一只手还攥着绳。';
+  if (d.value.enemy <= rescueEnemy.hp / 3) return '药工挪到了门槛内侧，一只手还攥着绳。';
   return d.value.enemy <= rescueEnemy.hp * 2 / 3
     ? '药工沿绳挪了两步，篓底磕上石阶。'
     : '药工把篓子抱紧，试着往门外探了一步。';
@@ -25,6 +25,12 @@ const workerLine = computed(() => {
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
 const snapshot=computed(()=>props.terminal ?? rescueSnapshot(props.game));
+const outcome = computed(() => {
+  if (!props.terminal) return;
+  const { step } = props.game.adventure;
+  if (step === 'home') return 'escaped';
+  return step === 'apothecary' ? 'withdrawn' : 'blocked';
+});
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
   const p=rescueExchange(props.game,id as Move)?.exchange;
   const purpose = {guard:'撑住断门，挡住冲力',discern:'循着红绳认出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
@@ -41,7 +47,9 @@ function move(id:string){
 <template>
   <div v-if="snapshot" class="rescue-combat">
     <CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
-      <template #enemy><ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" /></template>
+      <template #field-effect="{ beat }">
+        <ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
+      </template>
     </CombatField>
     <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
       <template #result><p class="worker-signal" role="status">{{ workerLine }}</p></template>
@@ -51,18 +59,35 @@ function move(id:string){
 </template>
 <style scoped>
 .rescue-combat { position:absolute; inset:0; z-index:8; background:linear-gradient(180deg,#141a1210 24%,#101e174d 70%,#0d1c17cc); color:#f5e8cd; }
-.rescue-combat :deep(.combat-enemy) { right:28%; bottom:38%; height:30%; width:23%; transform:none; }
+.rescue-combat :deep(.combat-enemy) { right:31%; bottom:40%; height:30%; width:17%; transform:none; }
 .rescue-combat :deep(.combat-player) { left:21%; bottom:36%; height:31%; }
 .rescue-combat :deep(.combat-name) { bottom:0; font-size:13px; padding:2px 8px; }
-.rescue-combat :deep(.combat-enemy .combat-name) { left:66%; }
-.rescue-combat :deep(.combat-bar) { left:5%; right:5%; bottom:68px; max-height:40%; border-top-color:#c2ae7e; }
+.rescue-combat :deep(.combat-enemy .combat-name),
+.rescue-combat :deep(.exchange-contact) { display:none; }
+.rescue-combat :deep(.combat-loss) { z-index:1; }
+.rescue-combat :deep(.combat-enemy .combat-loss) { top:26%; }
+.rescue-combat :deep(.combat-bar) {
+  left:5%; right:5%; bottom:68px; max-height:36%; padding:8px 14px;
+  border-top-color:#c2ae7e;
+}
+.rescue-combat:has(:deep(.combat-field[data-phase]:not([data-phase="ready"]))) :deep(.combat-bar) { visibility:hidden; }
+.rescue-combat :deep(.combat-tell) { margin:0 0 4px; }
+.rescue-combat :deep(.combat-vitals) { margin-bottom:3px; }
+.rescue-combat :deep(.combat-reference) { min-height:24px; max-height:min(72px, 10vh); }
+.rescue-combat :deep(.combat-help) { margin:3px 0; }
 .rescue-combat :deep(.battle-settlement) { bottom:68px; }
 .rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3, minmax(0,1fr)) auto; }
+.rescue-combat :deep(.combat-commands > button) { min-height:49px; padding:5px 10px; }
 .rescue-combat :deep(.combat-retreat) { grid-column:auto; align-self:stretch; justify-self:stretch; align-content:center; }
-.worker-signal { margin:4px 0 10px; color:#e6d7af; font-size:14px; line-height:1.5; }
+.worker-signal { margin:1px 0 5px; color:#e6d7af; font-size:14px; line-height:1.4; }
+@media(min-width:1100px) {
+  .rescue-combat :deep(.battle-settlement) {
+    left:auto; right:24px; width:min(340px, 27%); translate:none; box-sizing:border-box;
+  }
+}
 @media(max-width:900px) {
   .rescue-combat :deep(.combat-player) { left:7%; width:30%; height:25%; bottom:42%; }
-  .rescue-combat :deep(.combat-enemy) { right:19%; width:33%; height:21%; bottom:42%; }
+  .rescue-combat :deep(.combat-enemy) { right:19%; width:16%; height:21%; bottom:42%; }
   .rescue-combat :deep(.combat-bar) { bottom:68px; left:2%; right:2%; max-height:43%; }
   .rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .rescue-combat :deep(.combat-retreat) { grid-column:1/-1; justify-self:end; }

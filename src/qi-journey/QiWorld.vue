@@ -11,7 +11,7 @@ import { heroArt, heroBattlePose } from '../presentation/art';
 import { qiBattleSnapshot, type QiBattleClosing } from './battle-presentation';
 import { qiEnemy } from './rules';
 import { qiSceneSnapshot, qiSceneTransition, qiActionBeats, type QiSceneCue } from './scene-performance';
-const props=defineProps<{game:State;harvestDisabled?:boolean;art?:import("../combat").CombatArt;closing?:QiBattleClosing|null;battleField?:State|null}>();
+const props=defineProps<{game:State;harvestDisabled?:boolean;art?:import("../combat").CombatArt;healing?:number;closing?:QiBattleClosing|null;battleField?:State|null}>();
 const field=ref<HTMLElement>();
 const emit=defineEmits<{performed:[];harvest:[];skip:[]}>();
 const playback=useActorPlayback<{cue:QiSceneCue;index:number}>();
@@ -56,7 +56,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
     <WalkingActor v-if="!combat && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!combat && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
     <ValleySpring :disabled="harvestDisabled || !!closing || !!battleField" @harvest="emit('harvest')" v-if="q.valleyTrial" :game="visibleGame" :closing-bait="closing?.baitDrifts" @skip="emit('skip')" />
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')" />
+    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')" />
     <div v-if="q.essence || (cue?.kind==='refine' && beat?.material)" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
       <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
       <span>{{material.includes('condensed') ? '凝元晶髓' : '凝露草'}} · {{cue?.kind==='refine' ? '化入灵息' : '待炼化'}}</span>

@@ -11,6 +11,55 @@ import {
 import { runLizhao } from "../src/lizhao/rules";
 import type { Intent } from "../src/core";
 
+it("外层分潮阵眼跟随真实潮势，受击反馈可略过", async () => {
+  vi.useFakeTimers();
+  const s = lizhaoFixture();
+  s.lizhao.location = "outer";
+  s.lizhao.duel = { kind: "outer", hp: 120, enemy: 360, turn: 0, effect: "", toxin: 0 };
+  const game = shallowRef(s);
+  let serial = 0;
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value,
+    busy: false,
+    onAct: (intent: Intent) => {
+      if (intent.type === "lizhao") game.value = runLizhao(game.value, intent.action, `tide-array-impact-${++serial}`, lizhaoTick);
+    },
+  }) });
+  app.mount(host);
+  const array = () => host.querySelector<HTMLElement>(".tide-array");
+  const click = async (name: string) => {
+    const button = [...host.querySelectorAll<HTMLButtonElement>(".combat-commands button")]
+      .find(button => button.textContent?.includes(name));
+    expect(button?.disabled).toBe(false);
+    button!.click();
+    await nextTick();
+  };
+  try {
+    expect(array()?.getAttribute("data-tide")).toBe("discern");
+    expect(array()?.getAttribute("data-cast")).toBeNull();
+    expect(array()?.querySelectorAll("i")).toHaveLength(0);
+    await click("辨影排毒");
+    expect(game.value.lizhao.duel?.turn).toBe(1);
+    expect(array()?.getAttribute("data-tide")).toBe("guard");
+    expect(array()?.getAttribute("data-opening")).toBe("true");
+    await vi.advanceTimersByTimeAsync(180);
+    expect(array()?.getAttribute("data-cast")).toBe("discern");
+    expect(host.querySelector(".lizhao-exchange")).toBeNull();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await nextTick();
+    expect(array()?.getAttribute("data-cast")).toBeNull();
+    await click("破枢反击");
+    await vi.advanceTimersByTimeAsync(420);
+    expect(array()?.getAttribute("data-impact")).toBe("true");
+    expect(array()?.getAttribute("data-tide")).toBe("strike");
+    await vi.advanceTimersByTimeAsync(520);
+    expect(array()?.getAttribute("data-impact")).toBeNull();
+  } finally {
+    app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();
+  }
+});
+
 it.each([
   { kind: "outer", location: "outer", outcome: "win", foe: "分潮阵眼" },
   { kind: "outer", location: "outer", outcome: "loss", foe: "分潮阵眼" },
@@ -40,7 +89,8 @@ it.each([
   }) });
   app.mount(host);
   try {
-    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    const feedback = kind === "outer" ? '.tide-array[data-cast="strike"]' : '.lizhao-exchange.strike';
+    expect(host.querySelector(feedback)).toBeNull();
     expect(finishing).not.toContain(true);
     const strike = [...host.querySelectorAll<HTMLButtonElement>('.combat-commands button')]
       .find(button => button.textContent?.includes(kind === "han" ? "趁隙反击" : "破枢反击"))!;
@@ -57,11 +107,11 @@ it.each([
     expect(host.querySelector('.combat-commands')).toBeNull();
     expect(host.textContent).toContain(foe);
     await vi.advanceTimersByTimeAsync(180);
-    expect(host.querySelector('.lizhao-exchange.strike')).not.toBeNull();
+    expect(host.querySelector(feedback)).not.toBeNull();
     const settled = game.value;
     await vi.advanceTimersByTimeAsync(780);
     expect(finishing).toEqual([true, false]);
-    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(host.querySelector(feedback)).toBeNull();
     expect(game.value).toBe(settled);
   } finally {
     app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();
@@ -149,18 +199,18 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
       { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[move],
     );
     expect(state.value.lizhao.duel?.turn).toBe(1);
-    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(host.querySelector('.tide-array[data-cast]')).toBeNull();
     await vi.advanceTimersByTimeAsync(180);
-    expect(host.querySelector('.lizhao-exchange')).toBeTruthy();
+    expect(host.querySelector('.tide-array[data-cast]')).toBeTruthy();
     const saved = JSON.stringify(state.value);
     window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
     await nextTick();
-    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(host.querySelector('.tide-array[data-cast]')).toBeNull();
     expect(JSON.stringify(state.value)).toBe(saved);
     state.value = JSON.parse(JSON.stringify(state.value));
     await nextTick();
     expect(host.textContent).toContain("第 2 合");
-    expect(host.querySelector('.lizhao-exchange')).toBeNull();
+    expect(host.querySelector('.tide-array[data-cast]')).toBeNull();
     await click("撤回港口");
     expect(state.value.lizhao.location).toBe("harbor");
     expect(host.querySelector(".combat-bar")).toBeNull();

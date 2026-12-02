@@ -66,6 +66,7 @@ it.each(['win', 'loss'] as const)('青嶂关续读守阵交锋后，场内显示
  route.send({ type: 'expedition', action: 'enter' });
  route.fight();
  route.send({ type: 'expedition', action: 'studyArray' });
+ route.send({ type: 'road', action: 'pass' });
  route.send({ type: 'expedition', action: 'enter' });
  const before = structuredClone(route.state);
  if (outcome === 'win') before.expedition.duel!.enemy = 1;
@@ -97,9 +98,104 @@ it.each(['win', 'loss'] as const)('青嶂关续读守阵交锋后，场内显示
   expect(receipt?.battle).toBe(true);
   await vi.advanceTimersByTimeAsync(1000);
   expect(host.querySelector(`[data-arrival="${outcome}"]`)?.getAttribute('data-foe')).toBe('golem');
+  if (outcome === 'win') {
+   const panel = host.querySelector('.expedition-panel')!;
+   expect(panel.firstElementChild?.textContent).toContain('这次，不必替你拦着了');
+   const routeButton = [...panel.querySelectorAll('button')]
+    .find(button => button.textContent?.trim() === '查看山口归路');
+   expect(routeButton?.disabled).toBe(false);
+   const won = game.value;
+   routeButton!.click();
+   await nextTick();
+   expect(host.querySelector('.pass-solutions')).not.toBeNull();
+   expect(game.value).toBe(won);
+  }
  } finally {
   app.unmount();
   host.remove();
   vi.useRealTimers();
+ }
+});
+
+it('筑基重返时在青嶂关看到分工，开阵由玩家确认', async () => {
+ const { default: RoadPanel } = await import('../src/RoadPanel.vue');
+ const { expeditionSession } = await import('../tools/expedition-simulation');
+ const { dispatch } = await import('../src/core');
+ const route = expeditionSession();
+ route.send({ type: 'expedition', action: 'accept' });
+ route.send({ type: 'expedition', action: 'enter' });
+ route.fight();
+ route.send({ type: 'supplies' });
+ route.send({ type: 'expedition', action: 'healArray' });
+ route.send({ type: 'road', action: 'pass' });
+ expect(route.state.realm).toBe(0);
+ expect(route.state.expedition.cleared).toBe(2);
+ const game = shallowRef(route.state);
+ const host = document.body.appendChild(document.createElement('div'));
+ const act = vi.fn((intent: import('../src/core').Intent) => {
+  game.value = dispatch(game.value, { ...intent, id: `opening-array-${act.mock.calls.length}` });
+ });
+ const app = createApp({ render: () => h(RoadPanel, { game: game.value, busy: false, onAct: act }) });
+ const button = (label: string) => [...host.querySelectorAll('button')]
+  .find(node => node.textContent?.trim().startsWith(label));
+ const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+ app.mount(host);
+ try {
+  expect(host.querySelector('.narrative-goal')?.textContent).toContain('青嶂已封住旧阵');
+  expect(button('查看开阵准备')).toBeUndefined();
+  route.send({ type: 'road', action: 'camp' });
+  route.prepare();
+  game.value = route.state;
+  await nextTick();
+  host.querySelector<HTMLButtonElement>('[data-hotspot="prepare"]')!.click();
+  await nextTick();
+  expect(button('备齐补给，开始交锋')?.disabled).toBe(false);
+  expect(button('请青嶂开阵 · 开始交锋')).toBeUndefined();
+  route.send({ type: 'road', action: 'pass' });
+  expect(route.state.realm).toBe(1);
+  expect(route.state.adventure.road.stage).toBe('pass');
+  const before = { ...route.state, social: { ...route.state.social, gender: 'male' as const } };
+  game.value = before;
+  await nextTick();
+  expect(host.querySelector('.narrative-goal')?.textContent).toContain('青嶂去守退路，等你叫他开阵。阵核由你来对付。');
+  expect(host.querySelector('.narrative-inspector')).toBeNull();
+  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));
+  await nextTick();
+  button('此地见闻')!.click();
+  await nextTick();
+  button('查看开阵准备')!.click();
+  await nextTick();
+  expect(act).not.toHaveBeenCalled();
+  expect(game.value).toBe(before);
+  expect(host.querySelector('.walking-actor')?.getAttribute('data-moving')).toBe('true');
+  expect(host.querySelector('.expedition-panel')?.textContent ?? '').toMatch(/筹备一月.*灵石\s*40/);
+  const qingzhang = host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!;
+  frame.mockRestore();
+  qingzhang.click();
+  await vi.waitFor(() => expect(host.querySelector('.npc-speech')?.textContent).toContain('阵核交给你'));
+  expect(button('走到裂石旁，看石阶上的痕迹')).toBeUndefined();
+  button('到阵口查看开阵准备')!.click();
+  await nextTick();
+  expect(button('请青嶂开阵 · 开始交锋')?.disabled).toBe(false);
+  button('请青嶂开阵 · 开始交锋')!.click();
+  await nextTick();
+  expect(act).toHaveBeenCalledExactlyOnceWith({ type: 'expedition', action: 'enter' });
+  expect(game.value.expedition.duel?.turn).toBe(0);
+  expect(game.value.month).toBe(before.month + 1);
+  expect(game.value.stones).toBe(before.stones - 40);
+  const withdraw = [...document.querySelectorAll<HTMLButtonElement>('.expedition-panel button')]
+   .find(node => node.textContent?.trim().startsWith('撤回整备'));
+  expect(withdraw).toBeDefined();
+  withdraw!.click();
+  await nextTick();
+  expect(game.value.expedition.duel).toBeNull();
+  expect(host.querySelector('[data-arrival="withdraw"]')).not.toBeNull();
+  expect(host.textContent).toContain('阵核尚未打破');
+  expect(host.textContent).not.toContain('等你叫他开阵');
+  expect(button('查看开阵准备')).toBeUndefined();
+ } finally {
+  app.unmount();
+  host.remove();
+  frame.mockRestore();
  }
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BattleState } from "../../combat";
 import { computed, ref } from "vue";
+import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 export interface CombatOption {
   id: string;
   category?: "art";
@@ -32,25 +33,25 @@ const props = withDefaults(
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
 const artsOpen = ref(false);
+const controls = ref<HTMLElement>();
+const trackKeyboardCommand = useCombatCommandFocus(() => controls.value, () => props.busy);
 const fieldOpen = ref(!!props.fieldLabel);
 const visibleOptions = computed(() => props.options.filter(o => artsOpen.value ? o.category === "art" : o.category !== "art"));
 const forecasts = computed(() => visibleOptions.value.filter(option => option.preview));
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
-function choose(id: string) {
+function choose(id: string, event: MouseEvent) {
   const option = props.options.find((option) => option.id === id);
-  if (!props.busy && option && !option.disabled) emit("move", id);
+  if (!props.busy && option && !option.disabled) {
+    trackKeyboardCommand(event);
+    emit("move", id);
+  }
 }
 function retreat() {
   if (!props.busy && !props.retreatDisabled) emit("retreat");
 }
-// Holding a key must not spend successive turns after persistence unlocks the bar.
-function keyboard(event: KeyboardEvent) {
-  if (event.repeat && (event.key === "Enter" || event.key === " "))
-    event.preventDefault();
-}
 </script>
 <template>
-  <section class="combat-bar" aria-label="战场招式与来势" @keydown="keyboard">
+  <section ref="controls" class="combat-bar" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
     <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b> {{ tell }}</p>
     <div class="combat-vitals">
       <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
@@ -69,8 +70,9 @@ function keyboard(event: KeyboardEvent) {
       <button
         v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"
+        :data-combat-command="option.id"
         :disabled="busy || option.disabled"
-        @click="choose(option.id)"
+        @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
         ><small v-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button

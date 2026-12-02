@@ -13,6 +13,8 @@ import { goldenSceneEntry } from "./entry-points";
 import type { GoldenBattleSnapshot } from "./battle-presentation";
 import ChengSealField from "../conclave/ChengSealField.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
+import { ARRAY_CORE_X, ARRAY_CORE_Y } from "../scene2d/combat/artifact-effects";
+import ReflectionMonument from "./ReflectionMonument.vue";
 import { opponentFlip } from "../scene2d/combat/facing";
 import {
   goldenCombat,
@@ -212,6 +214,7 @@ onMounted(() => {
 <template>
   <div
     class="golden-world"
+    :style="{ '--array-shift': `${100 - ARRAY_CORE_X}%`, '--array-core-y': `${ARRAY_CORE_Y}%` }"
     :data-cue="cue"
     :data-phase="phase"
     :data-performance="performance?.kind"
@@ -285,14 +288,7 @@ onMounted(() => {
       :style="{ transform: `scaleX(${opponentFlip('/art/characters/golem.webp')})` }"
       :alt="guardian.name + '守在阵前'"
     />
-    <div
-      v-if="guardian?.array && !combat"
-      class="array-core waiting-array"
-      role="img"
-      aria-label="照神阵枢"
-    >
-      <i></i><i></i><i></i>
-    </div>
+    <ReflectionMonument v-if="guardian?.array && !combat" class="waiting-array" />
     <div
       v-if="ritual"
       class="ritual-light"
@@ -322,12 +318,17 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :snapshot="combat" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :equipment="game" :realm="game.realm" :art="art" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
       </template>
-      <template v-if="combat?.array" #enemy>
-        <div class="array-core fighting-array" role="img" aria-label="照神阵枢"><i/><i/><i/></div>
+      <template v-if="combat?.array" #enemy="{ beat }">
+        <ReflectionMonument
+          class="fighting-array"
+          :tell="beat && beat.phase !== 'return' ? beat.incomingTell : combat.tell"
+          :hit="beat?.phase === 'impact' && beat.enemyLost > 0"
+          :quiet="combat.enemy === 0 && (!beat || beat.phase === 'return')"
+        />
       </template>
     </CombatField>
     <div
@@ -535,41 +536,23 @@ onMounted(() => {
   }
 }
 .waiting-array {
-  position: absolute;
-  right: 24%;
-  bottom: 34%;
-  width: 150px;
-  height: 150px;
+  top: calc(25% + .48 * var(--array-core-y));
+  left: calc(68% - .36 * var(--array-shift));
+  width: min(15%, 172px);
 }
 .fighting-array {
-  position: absolute;
-  top: 38%; left: 50%;
-  width: clamp(66px, 55%, 164px); aspect-ratio: 1;
-  translate: -50% -50%;
+  top: var(--array-core-y);
+  left: var(--array-slot-x);
+  width: min(68%, 172px);
 }
-.array-core {
-  box-sizing: border-box;
-  border: 2px solid #b1d8d5;
-  border-radius: 50%;
-  box-shadow: 0 0 28px #a6d7cd88;
-  transform: rotate(25deg);
-}
-.array-core i {
-  position: absolute;
-  inset: 15%;
-  border: 2px solid #d5d4ad;
-  transform: rotate(45deg);
-}
-.array-core i:nth-child(2) {
-  inset: 30%;
-  transform: rotate(0);
-}
-.array-core i:nth-child(3) {
-  inset: 44%;
-  background: #d4eadc;
-  box-shadow: 0 0 24px #fff;
+.golden-world :deep(.combat-enemy:has(.fighting-array)) { --array-slot-x: calc(50% - 1.64 * var(--array-shift)); }
+.golden-world :deep(.combat-enemy:has(.fighting-array) .combat-name) { left: var(--array-slot-x); bottom: 27%; }
+@media (min-width: 1100px) {
+  .waiting-array { left:calc(43.52% - .23 * var(--array-shift)); width:min(9.57%, 172px); }
 }
 @media (max-width: 900px) {
+  .waiting-array { top:calc(27% + .35 * var(--array-core-y)); left:calc(72.5% - .45 * var(--array-shift)); width:min(19.7%, 172px); }
+  .golden-world :deep(.combat-enemy:has(.fighting-array)) { --array-slot-x: calc(50% - 1.55 * var(--array-shift)); }
   .golden-caption {
     left: 10%;
     max-width: 80%;

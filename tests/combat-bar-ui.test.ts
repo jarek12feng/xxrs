@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp } from "vue";
+import { createApp, h, nextTick, ref } from "vue";
 import { expect, it } from "vitest";
 import CombatBar from "../src/scene2d/combat/CombatBar.vue";
 it("omits the reference area when the fight has no notes or forecast", () => {
@@ -99,4 +99,46 @@ it("retreat rule lock and disabled options cannot emit commands, and held Enter 
   } finally {
     app.unmount();
   }
+});
+
+it.each([
+  { disabled: false, exit: "skip" }, { disabled: true, exit: "skip" },
+  { disabled: false, exit: "other action" }, { disabled: false, exit: "pointer" },
+])("restores the appropriate combat focus (disabled: $disabled, ends via $exit)", async ({ disabled, exit }) => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const phase = ref("ready"), turn = ref(0);
+  const app = createApp({ render: () => h("div", [
+    h("div", { class: "combat-field", "data-phase": phase.value }, phase.value === "ready" ? [] : [
+      h("button", { "data-combat-skip": "", onClick: () => { phase.value = "ready"; } }, "跳过"),
+    ]),
+    h(CombatBar, {
+      turn: turn.value, player: 10, playerMax: 10, enemy: 10, enemyMax: 10,
+      enemyName: "守关者", tell: "准备出招",
+      options: [{ id: "guard", label: "守势", disabled: disabled && turn.value > 0 }, { id: "strike", label: "反击" }],
+      onMove: () => { turn.value++; phase.value = "impact"; },
+    }),
+    h("button", { id: "other-action" }, "查看菜单"),
+  ]) });
+  const render = async () => { await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)); };
+  app.mount(host);
+  try {
+    const [guard, strike] = host.querySelectorAll(".combat-commands button") as NodeListOf<HTMLButtonElement>;
+    guard!.focus();
+    guard!.click();
+    await render();
+    const skip = host.querySelector<HTMLButtonElement>("[data-combat-skip]");
+    expect(document.activeElement).toBe(skip);
+    if (exit === "other action") {
+      host.querySelector<HTMLButtonElement>("#other-action")!.focus();
+      phase.value = "ready";
+    } else if (exit === "pointer") {
+      host.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      skip!.blur();
+      phase.value = "ready";
+    } else skip!.click();
+    await render();
+    const expected = exit === "other action" ? host.querySelector("#other-action") :
+      exit === "pointer" ? document.body : disabled ? strike : guard;
+    expect(document.activeElement).toBe(expected);
+  } finally { app.unmount(); host.remove(); }
 });

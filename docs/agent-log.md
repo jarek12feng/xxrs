@@ -2437,3 +2437,64 @@ v74 保留一期工程与读数，新添的二期与巡游从未开工开始。�
 - 隔离 Chrome 从[正常金丹档](zhaoxuan-crossing-20261120/golden-core.json)派生的首抵档验证第 1635 月可到馆、第 1656 月才张榜。抄图不推进年月，读档后第 1637 月返渡。另从已整备档分别走第 1637→1639 月会馆直航和第 1639→1640 月石槽近路，核对报价取消、位置、资源和未开战状态。正常直航录得一次解缆、一次靠岸。
 - 隔离 Chrome 另从新角色走完求学、散修立约与长春诀，坊市同月续养湿药，灵草 4→2。拼图后当场出发，第 1 月护车首胜。1280×720 与 1920×1080 复验胜果，1280×720 的寻踪与回洞府整备均在首屏。结算胜利音一次，刷新保留战果。
 - 最终整仓 427 文件、2743 项全部通过。完整版网页 `playtest-cab7de5cefdb`、Demo 网页 `playtest-8d57d1e3c85f` 与差异检查通过。浏览器走查覆盖本次路径和媒体起播，陌生玩家的前 30 分钟体验、真人听感及 Windows、Steam 客户端待验。
+
+### 2026-12-02　青嶂关与晴川药庄的位阶回应
+
+- 筑基后首次回到封住的青嶂阵口，青嶂接下守退路的差事，由玩家决定何时开阵。查准备与阵口热点共用原先的守阵交锋。准备立即可操作，走近动作照常播放。一月筹备与 40 灵石报价移到开战按钮旁。炼气时仍等筑基，已开阵撤回则交代阵核尚未打破。
+- 筑基灵元凝练后，岑霁在药案留意玩家平稳放下药篓，遂递来系绳。独行凝练同样能看到，封药求教仍看实际交接。药案保留一个标题，回应在面板内直接显示，短暂亮色遵循减少动态效果。两处都读取已有事实，沿用 v87 存档。
+- 隔离 Chrome 使用公开命令检查点和正常档派生记录经完整游戏界面导入。青嶂四组、晴川五组、金丹古渡三组通过，覆盖 1280×720、1920×1080 和减少动态效果。青嶂在打开准备及路图时整档一致，确认动身后第 277→278 月、986→946 灵石并进入首回合。晴川对照未凝练、在庄凝练和雪线凝练返庄，实点护运保持年月与收支，未做过合作的求教仍不可用。古渡商旅照常指点泊位并当场记下航路。
+- 最终位阶与药庄专项 5 文件、25 项和本批差异检查通过。网页生产构建 `playtest-e00086f4badb` 通过，保留既有大包提示。共享工作区整仓首跑 427 文件，2742 项通过、13 项失败。两条组合回放超时后单 worker 复跑 2 文件、25 项通过。另 11 项来自首跑期间并行改动的炼气与战斗界面用例，不计作本批通过。
+- 本次核验按钮实际命中、操作时机和已有规则的接续。玩家能否自行察觉角色变化，仍待陌生玩家试玩，Windows 和 Steam 客户端待验。
+
+### 2026-12-02　山祠救援、交锋反馈与战后接续
+
+- 山祠的阵纹依附门框与门槛，稳门、辨流、截纹分别显示落势、真假流向和残纹。药工沿红绳移动，撑门妖修与阵流分层。命中时收起控区，保留跳过。胜后阵纹暗下，药工已越过门槛，右侧回执接药圃成株取舍和陆迟归路。
+- 普通交锋加入起手剑光、着点、护势和辨影反馈，人物在命中时收身。潮纹剑的守后回潮、辨后放剑走不同轨迹，命中后对手踉跄至收势，飘字避开脸部。定神珠先截住虚招，再把连续光路送回人物躯干或照神阵枢中心。有形来势只显示近身护识。炼气历练和筑基战场的灵瓶回复光读取实际回气，伤害抵消回复时仍可显示。战斗演出使用已有回合时序和保存结果。
+- 石涧胜后可处置药性，段厉败下后可处置本人，两处由已保存的现场状态恢复入口。末招、结果确认、失败保存和冷读档的界面回归覆盖动作开放时机。此批沿用 v87。
+- 隔离 Chromium 检查 1280×720、1920×1080、跳过和减少动态。完整 App 山祠走完三合、药圃取舍及归路现场。潮纹剑从第 2976 月正常档副本进入第 3099 月大比，实点守后、辨后两式。归潮检查点实点虚招反照与有形来势下护识。部分取帧对四拍计时做过慢放，另用原速核对了代表性交锋。陌生玩家主观体验、Windows 和 Steam 客户端待验。
+- 根据截图复查山祠红绳端点。外端扣在石阶铁环，另一端与药工手同步移动，脱险后垂落。稳门亮纹缩回门框，辨势亮纹沿真实阵流，截纹只亮门槛断口。1280×720、1920×1080 实点三合并核对命中时绳端贴手，定向 3 文件、21 项通过。
+- 整仓 `npm test` 428 文件、2763 项通过。整仓启动后的改动以 14 文件、93 项集成定向回归和最终 4 文件、31 项相关回归复验。网页生产构建及 `git diff --check` 通过。
+- 山祠撑门妖修由内置 ImageGen 生成，运行时透明 WebP 为 501×548，约 62 KiB。[源图](art-candidates/shrine-guardian-20261202/shrine-guardian-brace-v1.png) · [运行素材](../public/art/scene2d/shrine-guardian-brace-v1.webp)
+
+> Create one new transparent-background full-body cutout game sprite, original character for the Chinese xianxia painted PC RPG 青玄行记. The character is a weathered mountain shrine guardian, a benevolent humanoid yaoxiu with restrained small tawny fox ears in tied-back charcoal hair, human facial features, and plain layered dark olive-brown hemp and mud-dyed linen Chinese old shrine-keeper robes, narrow sleeve wraps and cloth boots. No armor or weapon. Viewed in three-quarter side profile facing screen RIGHT, bent legs planted on two different stair heights, torso leaning to screen right, with right shoulder and raised bent forearm bracing against an off-screen heavy stone door on the right. The hand touches an imaginary vertical plane close to the right edge of character. The pose communicates strenuous selfless effort to hold a door for someone to pass. Detailed painted Chinese historical fantasy character sprite, believable anatomy and brushed textile detail, muted earthy tones, diffuse outdoor lighting with restrained warm amber lantern light from screen left on the face and shoulder. Camera roughly at waist level. Entire figure head to boots, close crop with small transparent margin. One subject only, no scenery, stones, shadows below feet, magic, ribbons, smoke, borders, lettering, or other elements. Use actual transparency, no backdrop. It must read against a realistic gray-green mossy rocky hillside with amber lantern light.
+
+### 2026-12-02　照神阵枢与山祠门洞光影
+
+- 归潮深殿的战前与战中共用带风化刻纹的石质阵枢。石座落在桥面，反照的来路和回落都对准石隙。命中时石缝溢光，末招过后余光消退。山祠以门内暖雾、斜掠的虚实微光和门槛余光区分三种来势，截断时门槛短亮，救出药工后熄去。
+- 1280×720 和 1920×1080 隔离 Chromium 实点归潮反照与山祠三合。核对照神石阵枢加载、反照光路落点、红绳随手和脱险。定向 7 文件、55 项，生产构建及差异检查通过。本次源码复查另发现离照分潮阵眼、筑基部分阵战和石涧药窟战前画面仍有悬浮圈框。Windows 和 Steam 客户端待验。
+- 照神阵枢由内置 ImageGen 生成。运行素材为 750×548 透明 WebP，约 134 KiB。[源图](art-candidates/reflection-monument-20261202/spirit-array-stone-v1.png) · [运行素材](../public/art/conclave/spirit-array-stone-v1.webp)
+
+> Generate a single original transparent 2D game prop sprite for the Chinese xianxia PC game 青玄行记, intended to sit on the gray ancient stone bridge in an overcast coastal ruin. It is a freestanding, real, heavy, small waist-high Chinese ritual stone altar and ancient array anchor ('照神阵枢'), weathered finely painted carved gray dark basalt, uneven old chipped stone, low broad stepped plinth visible on the perspective ground, a modest diagonal slanting broken crown. A few tasteful shallow archaic Chinese cloud-pattern incisions and fragmentary copper inlay carved into the stone surface. The front has one shallow narrow asymmetric crack or inset channel, with faint misty cool jade light leaking through it, more visible near geographical center of the cutout. Dim, eerie, and ancient. Authentic Chinese ritual site, subtly Sinic carved architecture, atmospheric realistic painterly matte-painting detail, believable moss and sea erosion. Front three-quarter view with a very slight downward angle matching a crossing in an outdoor Chinese ruin. Plain gray overcast daylight, mild cool bounce light. Complete prop, clearly silhouetted, rocky base cropped with tiny transparent margin but no missing edges. Real alpha transparent background, no scenery, ground plane beyond the prop, lettering, surrounding frame, floating shapes, geometry symbols, floating pieces, bright jewel, rings, HUD or graphic ornament. Soft restrained jade light is only a material accent so the base art works both lit and unlit.
+
+### 2026-12-02　从封阵到守阵胜出的连续试玩
+
+- 隔离 Chrome 导入第 264 月的炼气圆满封阵档。查看青嶂的约定，实点三段行功，以 95% 把握在第 265 月筑基。修正结算去路：已有待赴的旧阵约定时，出关直接回青嶂旧路；青嶂重逢对白的按钮改为到阵口查看开阵准备。原御剑引导有无旧阵约定两种情况分别回归。
+- 同一角色在第 266 月劳作补齐开阵费用，第 267 月三合击退蚀阵傀儡。修正战后首屏先被退场图占用的问题，先显示转运册、青嶂回应与查看归路按钮。名单详情仍可展开。1280×720 正常动态和 1920×1080 减少动态均实点通过。查看准备、进入归路选择均无额外保存结算。
+- 另导入晴川凝练前档，实点药心处理，从第 921 到 923 月，扣 40 灵石和 6 灵草。原药案由常规招呼变为岑霁递绳，接护运维持第 923 月，求教仍需真实合作记录。复验使用隔离档，属于开发者从检查点连续操作。
+- 10 个定向文件、106 项通过，生产构建和差异检查通过。v87 存档规则沿用。真人初次理解、全程游戏时长及 Windows、Steam 客户端体验仍待验。
+
+### 2026-12-02　战斗键盘焦点与三处阵景收尾
+
+- 键盘出招时跟随本合演出。收势和跳过后回到当前可用招式，原招被锁定时落到同组可用项。主动移开焦点或点场景时结束追踪，长按确认键只触发一次。擂台移除每合强滚，末合后聚焦继续按钮。Chrome 用实际空格事件检查炼气擂台跳过、筑基试剑榜自然收势、减少动态效果，以及正式 App 擂台末合、跳过和查看归途。
+- 离照分潮阵眼沿用石道旁的石柱，以浅水回光、压潮和露枢时的石缝亮光区分态势。两个桌面尺寸从第 2608 月有效检查点进入完整游戏，实点辨影和破枢后第 2 合结束，阵眼余 26400/36000，年月保持。
+- 沉井试法阵用石阶漫反光、湿石地倒影及阵隙微光表现来势。命中光按照实际结算出现在阵脚或角色落脚处。桌面命令栏放左侧并留出人物宽度。完整 App 复核 1280×720、1920×1080、撤回及减少动态效果。
+- 石涧战前的旧阵以贴药床、刻槽和石缝的低雾呈现。稳阵后只余刻槽微光，药液待试用时石案亮起，用药后熄灭。完整 App 复核两个桌面尺寸的战前构图与处置状态，1440×900 实点药床仍可挑战。
+- 集成定向 15 文件、139 项通过，末合焦点复验 4 文件、42 项通过。网页生产构建和差异检查通过，继续使用 v87。未做 Windows / Steam 客户端与窄屏实机验收。
+
+### 2026-12-02　青嶂医道归路、雾海来信与旧祠归灯
+
+- 延续第 267 月青嶂守阵胜档。把归路选项移到石阶观察前，同一条路线的发现只在报价旁出现一次。医道灵草不足时回洞府采药，第 268 月以灵草 6、灵石 4 留下药站，辞别青嶂，沿药工窄径抵亭。辨认名字后署名入簿，得灵石 8，归路和署名皆由界面实际保存。
+- 将旅亭结语的雾海来信与重访按钮移到路簿回顾之前。沿雾岭邀陆迟同行，到旧药圃同时看见山祠护根和青嶂引水，用已有命令疏通，灵草 1→1。入阵提示指向回声阵，陆迟对白可直接查看办法。选择护归路，耗灵石 6，实际把握 100%、判定 85，读取护送册取得探灵灯。回坊市合抄名单，再到旧石墙举灯，重访已保存。
+- 1280×720 正常动态核对归路、雾海续章和阵前对白的首屏实际点击。1920×1080 减少动态复测两处入口和举灯，重访前后月份同为 268。各段为隔离 Chrome 从同一角色的公开命令检查点和试玩存档实际操作。陌生玩家理解与 Steam 客户端待验。
+- 最终定向 6 个文件、55 项通过，网页生产构建 playtest-f3ea475ab664 与差异检查通过。存档格式沿用 v87。
+
+### 2026-12-02　退役运行素材清理
+
+- 从运行目录删除九个已退役图像，共 914244 字节。范围为六张旧主角姿态、贺崇与叶照的旧半身像、旧拍卖厅。主角现由 hero-v2 提供姿态，照玄现场使用全身立绘，拍卖按会场选择底图。照玄半身像的制作归档与旧拍卖厅源图仍在 art-candidates。
+- 清理三张被当前实拍取代的中间预览，并用新版图更新已发出的两条山祠图片链接。复核陆迟差分、沉井守卫及衣装、行旅图按规则构建资源路径。
+- 生产构建通过。确认生产输出已移除九项退役素材，现用山祠、照神阵枢及动态分支样本仍存在。素材相关回归 80 项通过。归路文案断言仍期望「建成后不能改选」，当前文案为「落定后不能改选」，该项在复跑中单独排除。
+
+### 2026-12-02　合并前完整回归
+
+- 三处归路回归断言已对齐「落定后不能改选」。素材测试的角色与物品目录总数更新为 39，现用素材逐项检查及 2 MiB 上限沿用。
+- 全量回归 431 个文件、2778 项通过。网页生产构建和暂存差异检查通过。该轮使用网页构建与自动化测试，Windows 安装包和 Steam 客户端沿用各项记录中的未验收状态。

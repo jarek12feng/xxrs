@@ -86,8 +86,13 @@ it('归路后果随观察出现，未调查的路线不预告结局', async()=>{
  app=createApp({render:()=>h(RoadPanel,props)});app.mount(document.body.appendChild(document.createElement('div')));
  document.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!.click();await nextTick();
  const plans=()=>document.querySelector('.pass-solutions')!;
+ const investigation=document.querySelector('.scene-investigation')!;
+ expect(plans().compareDocumentPosition(investigation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  expect(plans().textContent).not.toContain(passSolutions.sword.consequence);
- props.game.adventure.road.prepared='medicine';await nextTick();
+ props.game.adventure.road.prepared='medicine';
+ props.game.adventure.road.result=passSolutions.medicine.finding + ' 尚未动手，也可另寻办法。';
+ await nextTick();
+ expect(document.querySelector('.narrative-inspector')!.textContent?.split(passSolutions.medicine.finding)).toHaveLength(2);
  expect(plans().textContent).toContain(passSolutions.medicine.consequence);
  expect(plans().textContent).toContain(passSolutions.medicine.requirement);
  expect(plans().textContent).not.toContain(passSolutions.sword.consequence);

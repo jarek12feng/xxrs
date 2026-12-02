@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFoundationBattleField } from "./battle-presentation";
+import WellTrialLight from "./WellTrialLight.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import type {SpiritOrder} from "../combat";
@@ -261,6 +262,13 @@ const field = useFoundationBattleField(() => props.game, () => props.combatFeedb
   () => q.value.duel?.id === "steady" ? challenges.steady.image :
     props.mode === "board" || q.value.duel?.id.startsWith("rank") || props.game.secretPact.site !== "away" ? scene.value : fieldBackdrop.value,
   () => holdingSettlement.value);
+const committedExchange = computed(() => {
+  const reported = props.combatFeedback;
+  const snapshot = field.snapshot.value;
+  if (reported && snapshot && reported.turn === snapshot.turn && reported.foe === snapshot.enemyName) {
+    return reported;
+  }
+});
 const pactFinishing = ref(false);
 watch(() => field.finishing.value || pactFinishing.value, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
@@ -543,7 +551,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'ferry-settlement-stage': atFerryShore && q.ferry === 3}"
+      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'ferry-settlement-stage': atFerryShore && q.ferry === 3}"
       v-else
       :image="field.image.value"
       :title="
@@ -581,7 +589,11 @@ function cultivationOutlookAct(intent: Intent) {
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
         <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :frontier-leaf="floatingLeaf" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
-        <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" />
+        <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
+          <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
+            <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
+          </template>
+        </CombatField>
         <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" retreat-label="沿原路撤退 · 补给不退" @move="fieldMove" @retreat="act({kind:'withdraw'})"><template #preparation><SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy"/></template><template #result><p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{combatFeedback.pursuit}}</p><SnowPracticeFeedback :game="game" :feedback="combatFeedback" /></template></CombatBar>
         <details v-if="q.duel && foe" class="field-battle-details">
           <summary>交锋准备与本合明细</summary>
@@ -1251,6 +1263,9 @@ function cultivationOutlookAct(intent: Intent) {
   transform: rotate(-12deg);
 }
 .flow-duel :deep(.combat-enemy .combat-name) { bottom: 43%; }
+.well-trial :deep(.combat-enemy .combat-name) { bottom: 32%; }
+.well-trial :deep(.combat-enemy .combat-loss) { top: 32%; right: 12%; }
+.well-trial :deep(.combat-enemy .exchange-contact) { display: none; }
 @media (min-width: 1100px) {
   .side-duel :deep(.combat-bar) {
     left: 56%; right: 2%; bottom: 6%; max-height: 70%; overflow-y: auto;
@@ -1269,6 +1284,11 @@ function cultivationOutlookAct(intent: Intent) {
   .breathing-duel :deep(.combat-player) { left: 52%; bottom: 38%; height: 34%; }
   .breathing-duel :deep(.combat-enemy) { right: -3%; bottom: 21%; }
   .side-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
+  .well-trial :deep(.combat-bar) { left: 4%; right: auto; width: 33%; bottom: 6%; max-height: 64%; }
+  .well-trial :deep(.combat-commands) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .well-trial :deep(.combat-player) { left: 36%; bottom: 20%; height: 40%; width: 18%; }
+  .well-trial :deep(.combat-enemy) { right: 21%; bottom: 26%; height: 22%; width: 18%; }
+  .well-trial :deep(.combat-skip) { left: 82%; }
 }
 </style>
 

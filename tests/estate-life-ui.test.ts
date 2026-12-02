@@ -3,6 +3,8 @@ import { it, expect, afterEach } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
 import { dispatch, type Intent } from "../src/core";
 import { estateRevisitCheckpoint } from "../tools/world-revisits-checkpoint";
+import { estateSnowCheckpoint } from "../tools/estate-snow-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 let app: App;
 afterEach(() => {
@@ -37,6 +39,9 @@ it("场内进入只读；护运、奖励、求教持久命令驱动，忙碌阻�
   const before = structuredClone(game.value);
   await click("药案与护运");
   expect(game.value).toEqual(before);
+  expect(document.querySelector(".estate-refinement")?.textContent ?? "").toContain(
+    "凝练的灵元收放从容",
+  );
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   expect(document.body.textContent).toContain("灵草6或灵石12");
   await click("接三批护运");
@@ -88,6 +93,7 @@ it("药庄补给入口沿用工坊命令，缺料禁用，买齐后可自炼；�
   });
   app.mount(document.body.appendChild(document.createElement("div")));
   await click("药案与护运");
+  expect(document.querySelector(".estate-refinement")).toBeNull();
   const help = document.querySelector(".snow-supply") as HTMLDetailsElement;
   expect(help.open).toBe(false);
   help.querySelector("summary")!.click();
@@ -107,8 +113,40 @@ it("药庄补给入口沿用工坊命令，缺料禁用，买齐后可自炼；�
   expect(game.value.foundationJourney.growth.routes.snow.prepared).toBe(false);
 });
 
+it("自行在雪线凝练后返庄，岑霁认出收劲的变化，求教仍凭真实交接", async () => {
+  const player = journeyPlayer(estateSnowCheckpoint(false));
+  player.act({ kind: "routeProcess", route: "snow", method: "self" });
+  player.act({ kind: "travel", destination: "estate" });
+  const game = player.state;
+  expect(game.foundationJourney.growth.refined).toBe(true);
+  expect(game.foundationJourney.growth.routes.estate.processed).toBe(false);
+  const before = structuredClone(game);
+  const intents: Intent[] = [];
+  app = createApp({
+    render: () => h(FoundationPanel, {
+      game,
+      busy: false,
+      onAct: (intent: Intent) => intents.push(intent),
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+
+  await click("药案与护运");
+
+  const panel = document.querySelector(".estate-life")!;
+  expect(panel.querySelector(".estate-refinement")?.textContent ?? "").toContain("岑霁点头递来系绳");
+  expect(panel.querySelector(".settled-shelf")).toBeNull();
+  expect(panel.querySelector(".learned")).toBeNull();
+  const teach = [...panel.querySelectorAll("button")].find(
+    (button) => button.textContent?.includes("携记录向岑霁求教"),
+  );
+  expect(teach?.disabled).toBe(true);
+  await click("接三批护运");
+  expect(intents).toEqual([{ type: "estateLife", action: "escort" }]);
+  expect(game).toEqual(before);
+});
+
 it("寒髓所得默认可见、细则折叠，现场处理通过父组件命令结算并收起重复入口", async () => {
-  const { estateSnowCheckpoint } = await import("../tools/estate-snow-checkpoint");
   const { migrateSave, validState } = await import("../src/core");
   const game = shallowRef(estateSnowCheckpoint());
   let id=0;

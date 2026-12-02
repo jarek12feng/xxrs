@@ -2,12 +2,15 @@
 import { useId } from "vue";
 import type { CombatPhase } from "./sequence";
 import type { CombatArt } from "../../combat";
+import { ARRAY_CORE_X, ARRAY_CORE_Y } from "./artifact-effects";
 
 defineProps<{
   art: CombatArt;
   realm: number;
   phase: CombatPhase;
   reflected: boolean;
+  sheltered?: boolean;
+  arrayTarget?: boolean;
 }>();
 const dustId = useId();
 </script>
@@ -17,6 +20,7 @@ const dustId = useId();
     class="realm-cast"
     :data-art="art"
     :data-phase="phase"
+    :data-tide="art === 'tideCut' ? sheltered ? 'sheltered' : 'released' : undefined"
     :class="{ vast: realm >= 3 }"
     aria-hidden="true"
   >
@@ -58,8 +62,8 @@ const dustId = useId();
         </g>
       </svg>
       <template v-else-if="art === 'pearlReflect'">
-        <i class="mind-halo" />
-        <i v-if="reflected" class="far-halo" />
+        <i v-if="reflected && phase === 'strike'" class="mind-halo" />
+        <i v-if="reflected && phase === 'impact'" class="far-halo" :style="arrayTarget ? { left: `${ARRAY_CORE_X}%`, top: `${ARRAY_CORE_Y}%` } : undefined" />
       </template>
       <svg
         v-else-if="art === 'springBind'"
@@ -145,6 +149,17 @@ svg {
   opacity: 0.08;
   transform: translateX(-24%) scaleY(0.2);
 }
+[data-tide="sheltered"] .crest.near {
+  left: -65%;
+  top: 1%;
+  width: 150%;
+  height: 87%;
+}
+[data-tide="released"] .crest.near {
+  left: -18%;
+  top: 2%;
+  height: 91%;
+}
 [data-phase="strike"] .distant {
   opacity: 0.53;
   transform: translateX(3%) scaleY(0.86);
@@ -158,8 +173,14 @@ svg {
   transform: translateX(0%) scaleY(0.84);
 }
 [data-phase="impact"] .near {
-  opacity: 0.85;
-  transform: translateX(11%) scaleY(1.14);
+  opacity: 0.72;
+  transform: translateX(14%) scaleY(0.89);
+}
+[data-tide="sheltered"][data-phase="impact"] .near {
+  transform: translateX(5%) scaleY(0.84);
+}
+[data-tide="sheltered"][data-phase="return"] .near {
+  transform: translateX(-15%) scaleY(0.22);
 }
 [data-phase="return"] .crest {
   opacity: 0;
@@ -220,12 +241,10 @@ svg {
   }
 }
 [data-art="pearlReflect"] .air {
-  background: radial-gradient(
-    ellipse at 37% 48%,
-    transparent 8%,
-    #39394e50 53%,
-    #232b3d62
-  );
+  background: none;
+}
+[data-art="pearlReflect"] .spell-origin {
+  transform: none;
 }
 .mind-halo,
 .far-halo {
@@ -248,18 +267,14 @@ svg {
 [data-phase="strike"] .mind-halo {
   animation: draw-in 240ms ease-in both;
 }
-[data-phase="impact"] .mind-halo {
-  opacity: 0.28;
-  scale: 0.34;
-}
 .far-halo {
-  left: 96%;
-  top: 34%;
-  width: 78%;
-  height: 80%;
+  left: 100%;
+  top: 54%;
+  width: 48%;
+  height: 56%;
 }
 [data-phase="impact"] .far-halo {
-  animation: resonate 300ms ease-out both;
+  animation: resonate 280ms 110ms ease-out both;
 }
 @keyframes draw-in {
   from {
@@ -273,8 +288,12 @@ svg {
 }
 @keyframes resonate {
   from {
-    opacity: 0.8;
+    opacity: 0;
     scale: 0.08;
+  }
+  25% {
+    opacity: 0.8;
+    scale: 0.28;
   }
   to {
     opacity: 0;

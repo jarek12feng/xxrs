@@ -45,7 +45,7 @@ const q = computed(() => props.game.qiJourney);
 const firstSpring = computed(() => inFirstSpringExpedition(props.game));
 const retreatLabel = computed(() => firstSpring.value ? '撤回山下 · 无新增伤势 · 已用补给不退' : '撤回山下 · 已用补给不退');
 const battle = useQiBattlePresentation(() => props.game, active => emit('finishing', active));
-const { frame: closingBattle, field: battleField, finishing: battleFinishing } = battle;
+const { frame: closingBattle, field: battleField, finishing: battleFinishing, healing: battleHealing } = battle;
 const visibleQ = computed(() => (closingBattle.value?.game ?? battleField.value ?? props.game).qiJourney);
 const battleResult = computed(() => battleFinishing.value || !!battleField.value);
 const site = computed(() => qiSites[q.value.gates]);
@@ -195,7 +195,7 @@ const combatOptions = computed(() => {
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies' }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="battleResult ? '' : qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!visibleQ.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!visibleQ.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
+    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!visibleQ.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!visibleQ.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
         <span class="spring-opening">{{ valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>

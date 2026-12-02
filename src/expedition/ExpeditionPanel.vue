@@ -20,7 +20,7 @@ import type { State, Intent } from "../core";
 import { encounters, moves, type Move } from "./content";
 import { expeditionError, type ExpeditionAction } from "./rules";
 import { readiness } from "../combat/game";
-import { preparationAdvice, battleMeters } from "./presentation";
+import { awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
 import { movePurpose } from '../player-guidance';
 import { moveHint } from "./combat";
 import { combatStyle } from "../combat/game";
@@ -28,13 +28,14 @@ import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import { expeditionIntermission } from "./progression";
 const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
+const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean]; route: [] }>();
 const { result, continueBattle } = useBattleSettlement('expedition');
 const preparing = ref(false);
 const style = computed(() => combatStyle(props.game));
 const advice = computed(() => preparationAdvice(props.game));
 const meters = computed(() => battleMeters(props.game));
 const q = computed(() => props.game.expedition);
+const unopenedArray = computed(() => awaitingArrayOpening(props.game));
 const firstRecovery = computed(() => q.value.cleared === 0 && q.value.effect === "loss"
   ? advice.value.find(tip => tip.intent.type === "advance" && tip.intent.activity === "rest") : undefined);
 const recoveryError = computed(() => firstRecovery.value ? actionError(props.game, "rest") : "");
@@ -68,6 +69,7 @@ const quotedActions = computed(() => actions.value.map(action => ({
   ...action,
   error: expeditionError(props.game, action.action),
 })));
+const arrayOpeningError = computed(() => unopenedArray.value ? expeditionError(props.game, "enter") : "");
 let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
@@ -151,7 +153,7 @@ function combatMove(id: string) {
   <Teleport to="body" :disabled="!snapshot">
   <section
     class="expedition-panel"
-    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo }"
+    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo, 'compact-array': !snapshot && (unopenedArray || q.cleared === 3) }"
     aria-label="青嶂关冒险委托"
   >
     <template v-if="snapshot">
@@ -189,8 +191,23 @@ function combatMove(id: string) {
       </div>
       <p v-if="!game.journey.learning.relic">护送谢礼由药队保管，可以到药车边挑选。</p>
     </template>
+    <template v-else-if="q.cleared === 3">
+      <ExpeditionResolution :game="game" compact>
+        <button v-if="game.adventure.road.stage === 'pass' && !game.adventure.road.passed"
+          class="primary" :disabled="busy" @click="emit('route')">查看山口归路</button>
+      </ExpeditionResolution>
+      <BattleStage v-if="arrival === 'win'" :gender="game.social.gender" :realm="game.realm"
+        :quest="q" :arrival="arrival" :foe="encounters[2].foe" />
+      <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
+    </template>
     <template v-else>
-      <h3>青嶂关 · 护送与旧阵</h3>
+      <div v-if="unopenedArray" class="array-opening expedition-actions">
+        <p>筹备一月 · 灵石 {{ encounter.cost }}</p>
+        <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
+          请青嶂开阵 · 开始交锋<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
+        </button>
+      </div>
+      <h3 v-else>青嶂关 · 护送与旧阵</h3>
       <div v-if="firstRecovery" class="expedition-recovery">
         <p>车把式替你把药车停稳。现有伤势 {{ game.injury }}，静养后还可继续护车。</p>
         <button :disabled="busy || !!recoveryError" @click="emit('act', firstRecovery.intent)">
@@ -228,7 +245,7 @@ function combatMove(id: string) {
         <p v-if="q.cleared !== 1 && q.cleared < 3">
           {{ realmPressure(game, encounter).description }}
         </p>
-        <p>
+        <p v-if="!unopenedArray">
           {{
             q.cleared === 1
               ? "药签上的印记通往旧阵。阵眼被乱流和草根缠住，下面似乎压着一件旧物。"
@@ -236,8 +253,9 @@ function combatMove(id: string) {
           }}
         </p>
         <p v-if="!q.duel">
-          行前回山下休整、筹备一月（若遇旧约先赴约），灵石
-          {{ encounter.cost }}；首次完成奖励灵石 {{ encounter.reward }}、灵草
+          <template v-if="unopenedArray">若遇旧约先赴约。</template>
+          <template v-else>行前回山下休整、筹备一月（若遇旧约先赴约），灵石 {{ encounter.cost }}；</template>
+          首次完成奖励灵石 {{ encounter.reward }}、灵草
           2。失败保留已过小关，伤势 +1。
         </p>
         <p v-if="game.realm === 1" class="muted">
@@ -260,7 +278,7 @@ function combatMove(id: string) {
           </p>
         </details>
         <p v-if="q.cleared === 2">
-          需筑基。建议根基 6、神识 6、心得 2；建议不是必胜门槛，仍需看破招式。
+          <template v-if="game.realm === 0">需筑基。</template>建议根基 6、神识 6、心得 2；建议不是必胜门槛，仍需看破招式。
         </p>
         <BattleStage
           :gender="game.social.gender"
@@ -281,15 +299,17 @@ function combatMove(id: string) {
       />
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
       <div class="expedition-actions">
-        <button
-          v-for="a in quotedActions"
-          :key="a.action"
-          :disabled="busy || !!a.error"
-          @click="emit('act', { type: 'expedition', action: a.action })"
-        >
-          {{ a.label
-          }}<small v-if="a.error || a.hint">{{ a.error || a.hint }}</small>
-        </button>
+        <template v-if="!unopenedArray">
+          <button
+            v-for="a in quotedActions"
+            :key="a.action"
+            :disabled="busy || !!a.error"
+            @click="emit('act', { type: 'expedition', action: a.action })"
+          >
+            {{ a.label
+            }}<small v-if="a.error || a.hint">{{ a.error || a.hint }}</small>
+          </button>
+        </template>
         <button :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
         <template v-if="preparing"><button
           v-for="tip in advice.filter(tip => tip !== firstRecovery)"
@@ -307,10 +327,6 @@ function combatMove(id: string) {
           回洞府准备 · 每月修行消耗寿元
         </button>
       </div>
-      <ExpeditionResolution :game="game" />
-      <p v-if="q.cleared === 3">
-        护身诀已记入功法。如今可细看山口解法，决定救草、开山或修复旧阵；雾海中人会记得你走过的这条归路。
-      </p>
     </template>
   </section>
   </Teleport>
@@ -324,6 +340,8 @@ function combatMove(id: string) {
   color: #f2e8c8;
   margin: 16px 0;
 }
+.compact-array { padding: 12px; margin: 0; }
+.array-opening p { margin: 0; }
 h3,
 h4,
 p {

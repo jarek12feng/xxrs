@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import SceneResponse from "../src/SceneResponse.vue";
-import { dispatch, validState, migrateSave, passSolutions, type Intent, type PassSolution } from "../src/core";
+import { dispatch, validState, migrateSave, mistGoal, passSolutions, type Intent, type PassSolution } from "../src/core";
 import { readiness } from "../src/combat/game";
 import { turnPreview } from "../src/social";
 import { actionReceipt } from "../src/action-feedback";
@@ -260,12 +260,20 @@ it.each(["medicine", "sword", "array"] as const)(
     );
   },
 );
-it("does not misattribute the earlier rescue to the later medicine route or invent completed history", () => {
+it("remembers both ways the player learned to tend roots without treating the second as a required payoff", () => {
   const p = routeSession("medicine", "roots");
   p.send({ type: "mist", action: "garden" });
   const before = p.state,
     intent = { type: "mist", action: "attune" } as const;
-  expect(routePayoff(before, p.send(intent), intent)).toEqual([]);
+  const hint = mistGoal(before);
+  expect(hint).toContain("山祠");
+  expect(hint).toContain("青嶂");
+  const after = p.send(intent);
+  expect(after.adventure.mist.result).toContain("护根结");
+  expect(after.adventure.mist.result).toContain("青嶂");
+  expect(mistGoal(after)).toContain("青嶂引水");
+  expect(after.herbs).toBe(before.herbs);
+  expect(routePayoff(before, after, intent)).toEqual([]);
   const fresh = createGame("未完", "wood");
   expect(lifeReview(fresh).records.join()).not.toContain("击败守阵");
   expect(lifeReview(fresh).records.join()).not.toContain("夺得本届魁首");

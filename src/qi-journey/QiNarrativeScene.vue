@@ -16,6 +16,7 @@ import { heroArt } from "../presentation/art";
 import { readiness } from "../combat/game";
 import { moves, type Move } from "../expedition/content";
 import { useQiBattleField } from "./battle-presentation";
+import CaveAtmosphere from "./CaveAtmosphere.vue";
 import {
   qiNarrativeDestinations,
   qiNarrativeQuote,
@@ -217,19 +218,16 @@ watch(
     walk.reset({ x: 30, y: 84 });
   },
 );
-watch(
-  () => n.value.phase,
-  () => {
-    if (!n.value.duel && ["won", "processed"].includes(n.value.phase))
-      active.value = "table";
-  },
-);
-watch(
-  () => n.value.pursuit,
-  () => {
-    if (n.value.pursuit === "defeated") active.value = "rival";
-  },
-);
+const continuation = computed(() => {
+  if (battleResult.value || props.game.pending || props.game.status !== "alive") return "";
+  const { location, phase, pursuit } = n.value;
+  if (location === "cave" && (phase === "won" || phase === "processed")) return "table";
+  if (location === "branch" && pursuit === "defeated") return "rival";
+  return "";
+});
+watch(continuation, (hotspot) => {
+  if (hotspot) active.value = hotspot;
+}, { immediate: true, flush: "post" });
 watch(
   () => props.busy || !!props.game.pending || props.game.status !== "alive",
   (locked) => {
@@ -263,6 +261,7 @@ watch(
       <button type="button" @click="emit('close')">回到山下街口</button>
     </template>
     <template #world>
+      <CaveAtmosphere v-if="shownLocation === 'cave' && !battleResult" :phase="n.phase" />
       <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
       <WalkingActor v-if="!combat"
         :character="heroArt(game.social.gender, game.realm)"
@@ -276,14 +275,6 @@ watch(
         "
         @ready="walkReady = $event"
       />
-      <div
-        v-if="shownLocation === 'cave' && !combat"
-        class="cave-current"
-        :class="{ settled: ['won', 'processed', 'applied'].includes(n.phase) }"
-        aria-hidden="true"
-      >
-        <i></i><i></i><i></i>
-      </div>
       <div
         v-if="
           n.location === 'cave' && ['processed', 'applied'].includes(n.phase)
@@ -407,31 +398,6 @@ watch(
 }
 .cave-stage[data-place="cave"] :deep(.enemy-hit .combat-enemy::before) {
   transform:rotate(-27deg) scale(.84); filter:brightness(1.22);
-}
-.cave-current {
-  position: absolute;
-  left: 38%;
-  top: 46%;
-  width: 200px;
-  height: 140px;
-}
-.cave-current i {
-  position: absolute;
-  inset: 0;
-  border: 2px solid #b6d6aa99;
-  border-radius: 50%;
-  transform: rotate(-20deg);
-  box-shadow: 0 0 20px #c3d1a022;
-}
-.cave-current i:nth-child(2) {
-  inset: 15%;
-}
-.cave-current i:nth-child(3) {
-  inset: 30%;
-}
-.in-combat .cave-current { left: 60%; top: 20%; width: 16%; height: 24%; }
-.cave-current.settled {
-  opacity: 0.3;
 }
 .mixture {
   position: absolute;

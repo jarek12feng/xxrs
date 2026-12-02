@@ -15,7 +15,7 @@ const baseline: CombatSnapshot = {
   enemyImage: "/art/qi-people-beasts/redback-badger.webp",
   effect: "none",
 };
-function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt; equipment?: EquipmentContext } = {}, initial = baseline) {
+function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt; equipment?: EquipmentContext; healing?: number } = {}, initial = baseline) {
   const snapshot = shallowRef<CombatSnapshot | null>({ ...initial }),
     host = document.createElement("div");
   const app = createApp({
@@ -92,6 +92,59 @@ it("ordinary guard shows the equipped bottle only during the committed exchange"
     vi.advanceTimersByTime(520);
     await nextTick();
     expect(x.host.querySelector(".tool-cast")).toBeNull();
+  } finally { x.close(); }
+});
+
+it.each([
+  ["strike", "strike"], ["guard", "guard"], ["discern", "discern"],
+] as const)("ordinary %s has a distinct contact cue at impact", async (effect, cue) => {
+  vi.useFakeTimers();
+  const x = setup();
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, player: 91, enemy: 63, effect };
+    await nextTick();
+    expect(x.host.querySelector(".exchange-contact")).toBeNull();
+    vi.advanceTimersByTime(420);
+    await nextTick();
+    expect(x.host.querySelector(".exchange-contact")?.getAttribute("data-contact")).toBe(cue);
+    vi.advanceTimersByTime(300);
+    await nextTick();
+    expect(x.host.querySelector(".exchange-contact")).toBeNull();
+  } finally { x.close(); }
+});
+
+it("gives the tide sword a body-level recoil at contact and keeps it into the recovery beat", async () => {
+  vi.useFakeTimers();
+  const x = setup({ realm: 2, art: "tideCut" }, { ...baseline, effect: "discern" });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, enemy: 34, effect: "strike" };
+    await nextTick();
+    const opponent = x.host.querySelector(".combat-enemy");
+    expect(opponent?.getAttribute("data-recoil")).toBeNull();
+    vi.advanceTimersByTime(540);
+    await nextTick();
+    expect(opponent?.getAttribute("data-recoil")).toBe("tide");
+    vi.advanceTimersByTime(520);
+    await nextTick();
+    expect(opponent?.getAttribute("data-recoil")).toBe("tide");
+    vi.advanceTimersByTime(260);
+    await nextTick();
+    expect(opponent?.getAttribute("data-recoil")).toBeNull();
+  } finally { x.close(); }
+});
+
+it.each([
+  [6, 94, true], [0, 94, false], [0, 104, false], [6, 0, false],
+] as const)("uses separately committed spirit bottle recovery %i at %i vigor", async (healing, player, show) => {
+  vi.useFakeTimers();
+  const x = setup({ art: "vialStream", healing });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, player, enemy: 74, effect: "guard" };
+    await nextTick();
+    expect(x.host.querySelector(".vial-recovery")).toBeNull();
+    vi.advanceTimersByTime(420);
+    await nextTick();
+    expect(!!x.host.querySelector(".vial-recovery")).toBe(show);
   } finally { x.close(); }
 });
 

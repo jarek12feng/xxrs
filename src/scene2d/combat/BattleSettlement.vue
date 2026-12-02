@@ -3,10 +3,11 @@ import { computed, onMounted, ref, useId } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import type { CombatSnapshot } from './sequence';
 import { formatStones } from '../../economy';
+import { blockRepeatedCommand } from './command-focus';
 
 const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string }; nextLabel: string; final?: CombatSnapshot }>();
 const emit = defineEmits<{ continue: [] }>();
-const heading = ref<HTMLElement>();
+const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
 const notes = computed(() => props.receipt.notes.flatMap(note => note.split('本场交锋：')).filter(Boolean));
 const summary = computed(() => {
@@ -23,12 +24,21 @@ function amount(label: string, value: number) {
   const size = label === '灵石' ? formatStones(Math.abs(value)) : Math.abs(value);
   return `${value < 0 ? '−' : '+'}${size}`;
 }
-onMounted(() => heading.value?.focus({ preventScroll: true }));
+onMounted(() => {
+  const button = continueButton.value;
+  if (!button || button.closest('[inert]')) return;
+  const active = button.ownerDocument.activeElement;
+  const dialogHeading = button.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
+  if (!active || !active.isConnected || active === button.ownerDocument.body ||
+      active.hasAttribute('data-combat-skip') || (dialogHeading && active.id === dialogHeading)) {
+    button.focus({ preventScroll: true });
+  }
+});
 </script>
 
 <template>
   <section class="battle-settlement" :data-tone="receipt.tone" :aria-labelledby="titleId">
-    <h3 :id="titleId" ref="heading" tabindex="-1">{{ receipt.title }}</h3>
+    <h3 :id="titleId">{{ receipt.title }}</h3>
     <div class="settlement-reading">
       <p v-if="summary" class="battle-summary">{{ summary }}</p>
       <p v-if="final" class="battle-final-vitals">终局气势　你 {{ final.player }} · {{ final.enemyName }} {{ final.enemy }}</p>
@@ -47,7 +57,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
       <details v-if="details.length"><summary>查看战报</summary><p v-for="(note, index) in details" :key="index">{{ note }}</p></details>
     </div>
     <div class="settlement-actions">
-      <button @click="emit('continue')">{{ nextLabel }}</button>
+      <button ref="continueButton" :aria-describedby="titleId" @keydown="blockRepeatedCommand" @click="emit('continue')">{{ nextLabel }}</button>
     </div>
   </section>
 </template>

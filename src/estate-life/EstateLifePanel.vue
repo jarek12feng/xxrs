@@ -15,6 +15,8 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const life = computed(() => props.game.estateLife);
 const work = computed(() => life.value.work);
+const hasCompletedWork = computed(() => life.value.completed.medicine > 0 || life.value.completed.escort > 0);
+const refined = computed(() => props.game.realm === 1 && props.game.foundationJourney.growth.refined);
 const relation = computed(() => estateRelationship(props.game));
 const labels: Record<EstateAction, string> = {
   buy: "直接购药",
@@ -78,14 +80,16 @@ function buy() {
 </script>
 <template>
   <section class="estate-life" aria-label="药庄合作">
-    <h3>药案与护运</h3>
-    <p>{{ relation }}</p>
-    <div v-if="!work && (life.completed.medicine || life.completed.escort)" class="settled-shelf" aria-label="药庄交接记录">
+    <p>
+      <span v-if="refined" class="estate-refinement">你接过空药篓，凝练的灵元收放从容。篓底落案未晃，岑霁点头递来系绳。</span>
+      <template v-if="!refined || hasCompletedWork">{{ relation }}</template>
+    </p>
+    <div v-if="!work && hasCompletedWork" class="settled-shelf" aria-label="药庄交接记录">
       <span v-if="life.completed.medicine">封存药签 · 潮药已验收 {{life.completed.medicine}} 批</span>
       <span v-if="life.completed.escort">护运签 · 三批护运已交清 {{life.completed.escort}} 次</span>
     </div>
     <p v-if="!work">
-      为下一程备药，可以在药庄合作，也可直接买齐缺料。两类合作独立备货，交清后各需十二月才有下一批，不必等候。
+      两类合作各在交清十二月后补货，也可按需购药。
     </p>
     <p v-if="life.packing" class="learned">
       已领悟 · 分层封药：隔湿免耗草，短坡损耗减半；自行处理寒髓晶省辅草{{ PACKING_HERB_SAVING }}。
@@ -155,6 +159,18 @@ function buy() {
 .estate-life p {
   line-height: 1.65;
   margin: 8px 0;
+}
+.estate-refinement {
+  color: #ffedbb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .estate-refinement {
+    animation: estate-refinement-light 650ms ease-out;
+  }
+  @keyframes estate-refinement-light {
+    from { background-color: #c2b57936; }
+    to { background-color: transparent; }
+  }
 }
 .choices {
   display: grid;

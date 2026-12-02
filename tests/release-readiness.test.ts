@@ -67,7 +67,7 @@ it("homecoming does not explain future pass rules; the actual pass does", async 
   await flush();
   await click("山口与阵纹");
   expect(plans()?.querySelectorAll(".road-plan")).toHaveLength(3);
-  expect(plans()?.textContent).toContain("建成后不能改选");
+  expect(plans()?.textContent).toContain("落定后不能改选");
 });
 it("recovery button remains usable with more than twelve injuries and respects command limits", async () => {
   const s = createGame("检查", "wood", 42);

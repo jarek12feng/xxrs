@@ -16,6 +16,7 @@ import CharacterSprite from "../../presentation/CharacterSprite.vue";
 import { characterArt, type CharacterId } from "../../presentation/art";
 import { realmCastArt, type CombatSnapshot } from "./sequence";
 import { useCombatPresentation } from "./use-combat-presentation";
+import { blockRepeatedCommand } from "./command-focus";
 import { combatArts, type CombatArt } from "../../combat";
 const props = defineProps<{
   snapshot: CombatSnapshot | null;
@@ -23,6 +24,9 @@ const props = defineProps<{
   pursuit?: ArtContext["swordPursuit"];
   realm?: number;
   equipment?: EquipmentContext;
+  arrayTarget?: boolean;
+  /** Recovery reported separately by the committed turn, including after taking damage. */
+  healing?: number;
   hero: CharacterId;
   heroName: string;
   restingPose?: "idle" | "meditate";
@@ -57,6 +61,15 @@ const handTool = computed(() => {
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
 const advances = computed(() => move.value === "strike" &&
   (props.art === "swordRush" || (!props.art && handTool.value !== "tideBlade")));
+const basicTrail = computed(() => !props.art && advances.value &&
+  (!handTool.value || handTool.value === "sword"));
+const contact = computed(() => {
+  const exchange = beat.value;
+  if (props.art || exchange?.phase !== "impact") return;
+  if (move.value === "guard") {
+    if (exchange.playerLost || exchange.snapshot.enemy > 0) return "guard";
+  } else if (exchange.enemyLost) return move.value;
+});
 const battlePose = computed(() => {
   if (!beat.value && props.aftermath === 'warning' && props.snapshot?.player === 0) return 'hurt';
   if (!beat.value) return pose.value;
@@ -77,6 +90,13 @@ const enemyImage = computed(() => {
   return image;
 });
 watch(enemyImage, () => (failed.value = false));
+const imageAvailable = computed(() => !!enemyImage.value && !failed.value);
+const enemyRecoil = computed(() => {
+  const exchange = beat.value;
+  if (!exchange?.enemyLost || !imageAvailable.value) return;
+  if (props.art === "tideCut" && (exchange.phase === "impact" || exchange.phase === "return")) return "tide";
+  if (exchange.phase === "impact") return props.art ? "art" : move.value;
+});
 function skip() { stop(); emit("skip"); }
 defineExpose({ stop });
 </script>
@@ -95,41 +115,45 @@ defineExpose({ stop });
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && beat.playerLost, 'opponent-presses': beat?.playerLost && beat.incomingTell === 'guard' && enemyImage }"
   >
     <div class="combat-player">
-      <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" /><span
+      <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" />
+      <i v-if="contact === 'guard'" class="exchange-contact" data-contact="guard" aria-hidden="true" />
+      <span
         class="combat-name"
         >{{ heroName }}</span
       ><b v-if="beat?.phase === 'impact' && beat.playerLost" class="combat-loss"
         >−{{ beat.playerLost }}</b
       >
     </div>
-    <div class="combat-enemy">
+    <div class="combat-enemy" :data-recoil="enemyRecoil">
       <img
-        v-if="enemyImage && !failed"
+        v-if="imageAvailable"
         :src="enemyImage"
         :alt="snapshot.enemyName"
         :style="{transform: `scaleX(${opponentFlip(enemyImage)})`}"
         @error="failed = true"
-      /><slot v-else name="enemy" />
+      /><slot v-else name="enemy" :beat="beat" />
+      <i v-if="contact && contact !== 'guard'" class="exchange-contact" :data-contact="contact" aria-hidden="true" />
       <span class="combat-name">{{ snapshot.enemyName }}</span
       ><b v-if="beat?.phase === 'impact' && beat.enemyLost" class="combat-loss"
         >−{{ beat.enemyLost }}</b
       >
     </div>
-    <slot name="field-effect" :phase="beat?.phase" />
+    <slot name="field-effect" :phase="beat?.phase" :beat="beat" />
+    <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
-    <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" />
+    <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
     <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech && !aftermath" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </DialoguePanel>
-    <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" />
-    <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" />
+    <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
+    <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && beat.snapshot.player > 0 && (healing ?? 0) > 0" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite">
       <i v-if="!realmArt && !artifact && !handTool && art !== 'swordRush' && (beat.phase === 'strike' || beat.phase === 'impact')" />
       <span>{{ combatArts[art].name }}</span>
     </div>
     <div v-if="beat" class="combat-skip">
-      <button @click="skip">跳过招式演出</button>
+      <button data-combat-skip @keydown="blockRepeatedCommand" @click="skip">跳过招式演出</button>
     </div>
   </div>
 </template>
@@ -175,6 +199,8 @@ defineExpose({ stop });
   min-height: 0;
   object-fit: contain;
   object-position: bottom;
+  transform-origin: 50% 96%;
+  transition: rotate 150ms ease-out, translate 150ms ease-out, scale 150ms ease-out;
 }
 .combat-name {
   /* Keep identity beside the figure, above a multi-line command bar. */
@@ -188,6 +214,7 @@ defineExpose({ stop });
   border-bottom: 1px solid #bda56c;
   white-space: nowrap;
   font-size: 14px;
+  z-index:1;
 }
 .combat-field[data-advance][data-phase="approach"] .combat-player {
   transform: translateX(calc(var(--combat-reach) * .34));
@@ -198,13 +225,24 @@ defineExpose({ stop });
 .combat-field[data-advance][data-phase="impact"] .combat-player {
   transform: translateX(calc(var(--combat-reach) * .72));
 }
+.combat-field[data-move="guard"][data-phase="strike"] .character-sprite {
+  scale:1 .97;
+  rotate:4deg;
+}
+.combat-field[data-move="discern"][data-phase="strike"] .character-sprite {
+  rotate:2deg;
+}
+.character-sprite { transform-origin:50% 95%; transition:scale 160ms ease-out, rotate 160ms ease-out; }
 .opponent-presses[data-phase="strike"] .combat-enemy {
   transform: translateX(calc(var(--combat-reach) * -.44));
 }
 [data-phase="impact"].enemy-hit .combat-enemy {
-  transform: translateX(18px);
-  filter: brightness(1.3) drop-shadow(0 14px 10px #0009);
+  filter: brightness(1.14) drop-shadow(0 14px 10px #0009);
 }
+.combat-enemy[data-recoil="strike"] img { translate:7% 0; rotate:7deg; }
+.combat-enemy[data-recoil="guard"] img { translate:2% 0; }
+.combat-enemy[data-recoil="discern"] img { translate:2% 0; rotate:3deg; }
+.combat-enemy[data-recoil="art"] img { translate:6% 0; rotate:4deg; }
 [data-phase="impact"].player-hit .combat-player {
   translate: -12px 0;
 }
@@ -223,8 +261,71 @@ defineExpose({ stop });
   color: #ffe0ad;
   text-shadow: 0 2px 4px #4d1d08;
   font-size: 25px;
+  z-index:1;
+  white-space:nowrap;
+}
+.combat-enemy[data-recoil="tide"] .combat-loss { left:92%; right:auto; top:4%; }
+.exchange-contact {
+  position:absolute;
+  top:45%;
+  left:50%;
+  width:clamp(34px, 5.5vw, 100px);
+  height:16%;
+  pointer-events:none;
+  animation:exchange-contact 260ms ease-out both;
+}
+.exchange-contact[data-contact="strike"] {
+  left:44%;
+  transform:translate(-55%,-50%) rotate(-23deg);
+  background:linear-gradient(90deg, transparent, #e3b981 30%, #fff2c6 66%, transparent);
+  clip-path:polygon(0 68%, 52% 25%, 100% 43%, 56% 53%);
+}
+.exchange-contact[data-contact="guard"] {
+  width:clamp(24px, 4vw, 70px);
+  height:32%;
+  left:64%;
+  top:37%;
+  border-radius:50%;
+  border-right:2px solid #ead5a0;
+  background:radial-gradient(ellipse at right, #cfad6655, transparent 73%);
+  transform:rotate(14deg);
+}
+.exchange-contact[data-contact="discern"] {
+  transform:translate(-50%,-40%);
+  background:radial-gradient(ellipse, #effff2 0 4%, #92cdb7bb 10%, #92cdb700 57%);
+  height:6%;
+}
+@keyframes exchange-contact {
+  from { opacity:.9; scale:.72; }
+  46% { opacity:.87; }
+  to { opacity:0; scale:1.16; }
+}
+.exchange-trail {
+  position:absolute;
+  top:52%;
+  left:41%;
+  width:23%;
+  height:7%;
+  rotate:-7deg;
+  background:linear-gradient(90deg, #d4a57400 4%, #d4a57477 52%, #ffebc8 93%, #fff2d200);
+  clip-path:polygon(0 77%, 45% 46%, 77% 36%, 100% 51%, 77% 53%, 46% 58%);
+  animation:exchange-trail 240ms ease-out both;
+}
+@keyframes exchange-trail {
+  0% { translate:-18% 7%; opacity:0; }
+  32% { opacity:.9; }
+  100% { translate:14% -5%; opacity:.3; }
+}
+@supports (left:anchor(--caster center)) {
+  .exchange-trail {
+    left:calc(anchor(--caster center, 38%) + 3%);
+    right:calc(anchor(--foe center, 36%) + 3%);
+    top:calc(anchor(--foe top, 25%) + anchor-size(--foe height, 48%) * .55);
+    width:auto;
+  }
 }
 .battle-speech {pointer-events:auto;position:absolute;right:18%;top:5%;width:min(340px,38%);box-sizing:border-box;padding:12px 16px;background:#f2ead8f5;color:#263c36;border:1px solid #b5a781;border-radius:8px;box-shadow:0 5px 18px #0004;z-index:4;}
+.combat-field:not([data-phase="ready"]) .battle-speech {visibility:hidden;}
 .battle-speech::after {content:"";position:absolute;right:28%;bottom:-9px;width:16px;height:16px;background:#f2ead8;transform:rotate(45deg);border-right:1px solid #b5a781;border-bottom:1px solid #b5a781;}
 .battle-speech strong {font-size:13px;color:#586249;}
 .battle-speech p {font-size:15px;line-height:1.6;margin:5px 0 0;}
@@ -247,7 +348,8 @@ defineExpose({ stop });
 [data-relic="seal"].enemy-hit .combat-enemy img {scale:1.03 .93;rotate:2deg;}
 [data-relic="sword"][data-phase="strike"] .character-sprite {rotate:6deg;}
 [data-relic="sword"][data-phase="return"] .character-sprite {rotate:-4deg;}
-[data-relic="sword"].enemy-hit .combat-enemy img {translate:6% 0;rotate:4deg;}
+[data-recoil="tide"] img {translate:15% 2%;rotate:15deg;scale:.98 .94;}
+[data-phase="return"] [data-recoil="tide"] img {translate:7% 1%;rotate:7deg;scale:1 .98;}
 [data-relic="pearl"][data-phase="strike"] .character-sprite {rotate:-4deg;scale:.98;}
 [data-relic="pearl"].enemy-hit .combat-enemy img {filter:drop-shadow(0 0 5px #ccf6df);}
 .combat-skip {
@@ -267,10 +369,13 @@ defineExpose({ stop });
 }
 @media (prefers-reduced-motion: reduce) {
   [data-relic] .character-sprite,[data-relic] .combat-enemy img,
+  .character-sprite,
+  .combat-enemy img,
   .combat-player,
   .combat-enemy {
     transition: none;
   }
+  .exchange-contact,.exchange-trail { animation:none; }
 }
 @media (max-width: 900px) {
   .combat-field {
@@ -288,6 +393,7 @@ defineExpose({ stop });
   .combat-enemy {
     right: 13%;
   }
+  .combat-enemy[data-recoil="tide"] .combat-loss { left:auto; right:0; top:-10%; }
 }
 
 /* Weight leaves the ground on a full retreat. A feint pivots on the planted foot. */

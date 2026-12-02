@@ -33,7 +33,7 @@ it("opening road objects is read-only and a commitment keeps its cost and irreve
   expect(act).not.toHaveBeenCalled();
   expect(game.value).toEqual(before);
   const plans = document.querySelector('[aria-label="选择留给后来人的归路"]')!;
-  expect(plans.textContent).toContain("建成后不能改选");
+  expect(plans.textContent).toContain("落定后不能改选");
   button(plans, "观察：标出断崖").click();
   await nextTick();
   expect(game.value.adventure.road.prepared).toBe("sword");

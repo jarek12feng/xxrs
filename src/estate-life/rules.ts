@@ -198,7 +198,7 @@ export function runEstateLife(
 export function estateRelationship(s: State) {
   const l = s.estateLife;
   if (l.packing && s.foundationJourney.growth.routes.snow.processed)
-    return "岑霁看过你已凝练的灵元，把封药记录推回你手边：“往后怎么用，由你自己定。今日若不接药，就坐下歇一会儿。”";
+    return "岑霁把封药记录推回你手边：“往后怎么用，由你自己定。”";
   if (l.packing && s.foundationJourney.won.includes("deer"))
     return "岑霁看向你带回的寒髓晶：“取回来了。寒性要分层引开，你学过的封药手法正用得上。”";
   if (l.packing)

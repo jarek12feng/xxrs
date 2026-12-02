@@ -35,7 +35,7 @@ const sequence=computed(()=>playback.frame.value?.kind);
 const index=computed(()=>playback.frame.value?.index ?? 0);
 const frame=computed(()=>sequence.value ? foundationPerformanceFrames[sequence.value][index.value] : undefined);
 const pulseContact = computed(() => sequence.value === 'estatePulse' && index.value > 0 && props.game.social.gender === 'male');
-const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && formationOpponent(id) ? challenges[id].foe : '';});
+const arrayBattle=computed(()=>{const id=props.game.foundationJourney.duel?.id;return id && id !== 'application' && formationOpponent(id) ? challenges[id].foe : '';});
 const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
 const companionFoot = computed(() => {

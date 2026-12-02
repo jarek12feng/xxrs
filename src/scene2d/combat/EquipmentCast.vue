@@ -8,6 +8,7 @@ defineProps<{
   phase: CombatPhase;
   ordinary?: boolean;
   pursuit?: boolean;
+  recovered?: boolean;
 }>();
 </script>
 
@@ -37,9 +38,15 @@ defineProps<{
         <path v-if="!ordinary && phase === 'impact'" class="mirror-glint" d="M94 30l6 11m0-11-6 11" />
       </g>
       <g v-else-if="tool === 'vial'" class="vial-stream">
-        <path pathLength="1" d="M18 47 C24 31 30 55 4 56 Q-6 56 -4 43" />
-        <path v-if="!ordinary" pathLength="1" d="M19 49 C32 48 21 65 -3 58" />
-        <ellipse v-if="phase === 'impact'" class="vial-drop" cx="0" cy="49" rx="7" ry="13" />
+        <path v-if="ordinary" pathLength="1" d="M18 46q11 0 5 11" />
+        <g v-else>
+          <path class="vial-spill-wake" d="M19 46C30 39 29 52 6 51Q-1 50 1 47" />
+          <path class="vial-spill-core" d="M18 47C26 42 26 51 6 50Q2 49 3 47" />
+          <g v-if="phase === 'impact' && recovered" class="vial-recovery">
+            <ellipse cx="7" cy="47" rx="10" ry="7" />
+            <path d="M0 50Q-4 43 0 38M14 49q5-3 4-9" />
+          </g>
+        </g>
       </g>
       <g v-else-if="tool === 'cord'" class="wind-cord">
         <path pathLength="1" :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : 'M14 51Q44 64 73 45T97 48'" />
@@ -160,13 +167,25 @@ ellipse {
 }
 .vial-stream {
   stroke: #b8ecd5;
-  stroke-width: 2.5;
+  stroke-width: 1.7;
 }
-.vial-drop {
-  fill: #a8e2bf3b;
-  stroke-width: 1;
+.vial-spill-wake {
+  stroke: #6bbfa278;
+  stroke-width: 5;
+}
+.vial-spill-core {
+  stroke: #c7f5df;
+  stroke-width: 2;
+}
+.vial-spill-wake,
+.vial-spill-core {
+  animation: pour 210ms ease-in both;
+}
+.vial-recovery {
+  stroke: #c7f5df;
+  fill: #89d5af29;
   animation: ring 300ms ease-out both;
-  transform-origin: 0 49%;
+  transform-origin: 7% 47%;
 }
 .wind-cord {
   stroke: #bfd4a9;
@@ -197,7 +216,7 @@ ellipse {
   stroke: #a3e9df;
 }
 .mirror-line,
-.vial-stream path,
+.vial-stream > path,
 .wind-cord path:first-child,
 .sword-edge {
   stroke-dasharray: 1;
@@ -213,6 +232,10 @@ ellipse {
 @keyframes draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+@keyframes pour {
+  from { clip-path: inset(-10% -10% -10% 20%); }
+  to { clip-path: inset(-10%); }
 }
 @keyframes glint {
   from { opacity: .95; }

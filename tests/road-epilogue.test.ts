@@ -27,7 +27,10 @@ it("shows the epilogue only after recording the return route", async () => {
   s = dispatch(s, { type: "road", action: "lookout", id: "ep3" });
   s = dispatch(s, { type: "road", action: "survey", id: "ep4" });
   const before = JSON.stringify(s);
-  expect(await render(s)).toContain("草木之间，有人歇脚");
+  const html = await render(s);
+  expect(html).toContain("草木之间，有人歇脚");
+  expect(html.indexOf("继续探索 · 雾海来信")).toBeGreaterThan(-1);
+  expect(html.indexOf("继续探索 · 雾海来信")).toBeLessThan(html.indexOf("云栈旅亭路簿"));
   expect(JSON.stringify(s)).toBe(before);
 });
 it.each(["medicine", "sword", "array", "legacy"] as const)(

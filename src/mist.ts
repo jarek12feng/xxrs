@@ -211,6 +211,32 @@ export function mistQuote(s: State): string {
       : "这次让我帮你守住归绳。无论信里写了什么，我们一起看。";
   return "先记清退路，再独自入阵。";
 }
+export function mistRootPractice(s: State) {
+  const fromShrine = s.adventure.rescueChoice === "roots";
+  const fromPass = s.adventure.road.solution === "medicine";
+  if (fromShrine && fromPass)
+    return {
+      label: "以山祠与青嶂的手法疏通",
+      hint: "山祠护根，青嶂引水。可独自疏通，不耗灵草。",
+      restored: "山祠护根，青嶂引水。石角递来一片引灯叶。",
+      result: "石角认出你腕上的护根结。你先按山祠的法子护住细根，再像在青嶂那样从渠底拨开淤泥。石角提桶引水，清水漫过根须。",
+    };
+  if (fromShrine)
+    return {
+      label: "用山祠学来的护根手法",
+      hint: "山祠留下的护根手法在这里也能使用：独自疏通，不耗灵草。",
+      restored: "山祠留下的护根手法救了引灯草。石角递来一片引灯叶。",
+      result: "石角认出你腕上的护根结：山祠的守卫曾提过留下成株的旅人。他让你独自循着旧手法疏通水渠，不耗灵草。",
+    };
+  if (fromPass)
+    return {
+      label: "沿用青嶂关救草手法",
+      hint: "沿用青嶂关救草手法，不耗灵草也能疏通根脉。",
+      restored: "青嶂的救草手法通了水渠。石角递来一片引灯叶。",
+      result: "你用青嶂关救活镇风草的手法疏通根脉。石角认出了药站的包扎结，主动为你引水。",
+    };
+}
+
 export function mistGoal(s: State): string {
   const m = s.adventure.mist;
   if (m.stage === "dormant") return "旅亭记路后，一封迟到的信将开启第三卷。";
@@ -236,18 +262,16 @@ export function mistGoal(s: State): string {
       : m.partner === "luchi"
         ? "与陆迟一起整理带回的记录，谈谈这一路。"
         : m.partner === "companion" ? "把来信真相告诉陆迟，与同行者谈谈这一路。" : "陆迟在茶摊等你，给他看看护送册上的名字。";
-  if (m.stage === "garden")
-    return m.garden
-      ? m.passed
-        ? "石角的证言补全了旧事。回坊市分享，或再看看其他旧路。"
-        : "石角把引灯叶给了你。带它去阵门，或回营走一趟废驿。"
-      : s.adventure.rescueChoice === "roots"
-        ? "山祠留下的护根手法在这里也能使用：独自疏通，不耗灵草。"
-        : s.adventure.road.solution === "medicine"
-          ? "沿用青嶂关救草手法，不耗灵草也能疏通根脉。"
-          : m.lamp
-            ? "探灵灯能照出堵塞的根脉，不耗灵草也能救下药圃。"
-            : "可用灵草 4 救治引灯草，或用辨草知识 / 同行援助疏通根脉。";
+  if (m.stage === "garden") {
+    const practice = mistRootPractice(s);
+    if (!m.garden)
+      return practice?.hint ?? (m.lamp
+        ? "探灵灯能照出堵塞的根脉，不耗灵草也能救下药圃。"
+        : "可用灵草 4 救治引灯草，或用辨草知识 / 同行援助疏通根脉。");
+    if (m.passed) return "石角的证言补全了旧事。回坊市分享，或再看看其他旧路。";
+    const outcome = practice && m.result.startsWith(practice.result) ? practice.restored : "石角把引灯叶给了你。";
+    return `${outcome}带它去阵门，或回营走一趟废驿。`;
+  }
   if (m.stage === "station")
     return m.station
       ? m.passed
@@ -260,7 +284,7 @@ export function mistGoal(s: State): string {
     return m.passed
       ? "阵门已开，信阵中的旧记录正等你阅读。"
       : m.vow === "none"
-        ? "与同行者商定追信或护归路，再决定是否尝试。"
+        ? "到回声阵前选定追信或护归路，再决定是否入阵。"
         : m.insight && !m.ward
           ? "失败带回了阵眼情报。回营研究护归法，或提高自身能力，再来验证准备。"
           : "把握与代价已明确，可以挑战，也可以回营调整准备。";
@@ -481,11 +505,19 @@ export function runMist(input: State, action: MistAction, id: string): State {
       if (m.firstRoute === "none") m.firstRoute = action;
       break;
     case "tend":
-    case "attune":
+    case "attune": {
       if (action === "tend") s.herbs -= 4;
       m.garden = true;
-      m.result = `${action === "tend" ? "你用四株灵草救活引灯草。" : s.adventure.rescueChoice === "roots" ? "石角认出你腕上的护根结：山祠的守卫曾提过留下成株的旅人。他让你独自循着旧手法疏通水渠，不耗灵草。" : s.adventure.road.solution === "medicine" ? "你用青嶂关救活镇风草的手法疏通根脉。石角认出了药站的包扎结，主动为你引水。" : m.lamp ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。" : m.partner === "luchi" ? "陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。" : "你托起草根，拨出堵水的碎石，渠水重新漫过细根。"}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。${m.station ? "你记起废驿里那封迟到的信。他们回山接人时，归路还没有通。" : ""}`;
+      const restored = action === "tend"
+        ? "你用四株灵草救活引灯草。"
+        : mistRootPractice(s)?.result ?? (m.lamp
+          ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。"
+          : m.partner === "luchi"
+            ? "陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。"
+            : "你托起草根，拨出堵水的碎石，渠水重新漫过细根。");
+      m.result = `${restored}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。${m.station ? "你记起废驿里那封迟到的信。他们回山接人时，归路还没有通。" : ""}`;
       break;
+    }
     case "decode":
       m.station = true;
       m.result = `${s.adventure.road.solution === "array" ? "你沿用与青嶂修阵时记下的归阵手法，独自对上旧阵的节拍。" : m.partner === "companion" ? `${mistPartner(s).name}扶住阵盘，你稳住灵气，两人让错位的阵纹重新咬合。` : "你闭目分辨灵脉，让自己的呼吸跟上旧阵。"}你发现信不是近日写的：它在等归路重新接通。抄下归阵节拍，可减轻回声阵的干扰。${m.garden ? "腰间的引灯叶随归线亮了一下，石角所说的那趟折返，如今有了来处。" : ""}`;

@@ -2,6 +2,7 @@
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
 import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
+import { blockRepeatedCommand, useCombatCommandFocus } from "./scene2d/combat/command-focus";
 import { useBattleSettlement } from "./scene2d/combat/battle-settlement";
 import { combatExchangeDuration, type CombatSnapshot } from "./scene2d/combat/sequence";
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
@@ -21,7 +22,7 @@ import { trialBoard } from "./world-ambition";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
-import { computed, onBeforeUnmount, ref, shallowRef, watch, nextTick } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { socialConversation } from "./social-conversation";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import {
@@ -88,8 +89,9 @@ const terminal = useActorPlayback<CombatSnapshot>();
 const finishing = computed(() => !!terminal.frame.value);
 watch(finishing, active => emit('finishing', active));
 onBeforeUnmount(() => emit('finishing', false));
-function arenaMove(stance: Stance, art?: CombatArt) {
+function arenaMove(event: MouseEvent, stance: Stance, art?: CombatArt) {
   if (locked.value || resolving.value || finishing.value) return;
+  trackKeyboardCommand(event);
   const order = duel.value?.spirit ? spiritOrder.value : 'rest';
   requested = { before: props.game, stance, art, order };
   emit('act', { type: 'arenaTurn', stance, ...(duel.value?.spirit ? { order } : {}), ...(art ? { art } : {}) });
@@ -138,14 +140,13 @@ watch(() => props.game, (next, before) => {
 const board = ref<HTMLElement>();
 const playback=useActorPlayback<boolean>();
 const resolving=computed(()=>playback.frame.value===true);
+const trackKeyboardCommand = useCombatCommandFocus(() => board.value, () => locked.value || resolving.value || finishing.value);
 watch(
   () => duel.value?.turn,
-  async (turn) => {
+  (turn) => {
     playback.stop();
     if (turn === undefined) return;
     playback.play([{value:true,durationMs:650}]);
-    await nextTick();
-    board.value?.scrollIntoView({ block: "start", behavior: "instant" });
   },
 );
 
@@ -170,7 +171,7 @@ const intentText: Record<Stance, string> = {
 };
 </script>
 <template>
-  <div class="social-content desktop-scene" :data-mood="mood">
+  <div class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
       <button :aria-pressed="boardRealm === 'qi'" @click="boardRealm = 'qi'">
         炼气组</button
@@ -467,6 +468,7 @@ const intentText: Record<Stance, string> = {
             class="duel-board"
             :class="{ 'duel-resolving': resolving }"
             aria-live="polite"
+            @keydown="blockRepeatedCommand"
           >
             <div class="arena-round">
               <h3>
@@ -523,14 +525,15 @@ const intentText: Record<Stance, string> = {
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
             <div v-if="activeArts.length" class="combat-tabs"><button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button><button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
             <div v-if="artsOpen" class="stance-options arena-arts">
-              <button v-for="a in activeArts" :key="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove(artStance(a.move),a.id)"><strong>{{a.name}}</strong><small v-if="a.error">{{a.error}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
+              <button v-for="a in activeArts" :key="a.id" :data-combat-command="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)"><strong>{{a.name}}</strong><small v-if="a.error">{{a.error}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
             </div>
             <div v-else class="stance-options">
               <button
                 v-for="{ stance, label, preview } in stanceChoices"
                 :key="stance"
+                :data-combat-command="stance"
                 :disabled="locked || resolving"
-                @click="arenaMove(stance)"
+                @click="arenaMove($event, stance)"
               >
                 <strong>{{ label }}</strong>
                 <ArenaForecast v-if="preview" :preview="preview" />

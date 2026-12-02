@@ -3,6 +3,10 @@ import type { Pose } from "../../presentation/art";
 import type { CombatPhase } from "./sequence";
 import { itemArt } from "../../presentation/art";
 
+/** Position of the crack in the array stone within the cast space, as percentages. */
+export const ARRAY_CORE_X = 94;
+export const ARRAY_CORE_Y = 51;
+
 export interface ArtifactEffect {
   shape: "seal" | "sword" | "pearl";
   image?: string;

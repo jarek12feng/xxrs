@@ -24,6 +24,8 @@ export function expeditionGoal(s: State): string | null {
 export function expeditionIntermission(s: State): string | null {
   if (!s.expedition.accepted || s.expedition.cleared !== 2 || s.expedition.duel)
     return null;
+  if (s.expedition.effect === "loss")
+    return "你和药队已撤到阵外。阵核尚未打破，备好补给后还可再入阵。";
   return s.realm === 0
     ? "药车和伤者已经送回坊市。青嶂封住阵口，暂止灵息外泄；郁青带药签下山核对旧账。你们约定：待你筑基能承受阵核反噬，再以药队传信重返此地。这段休整里，各自修行、查证，救援线索不会遗失。"
     : "你筑基后的消息已由药队送到坊市。郁青携药签与你重新会合，青嶂准备解开封阵；这一次，可以一起取出旧阵里的转运册。";

@@ -53,17 +53,29 @@ it.each(cases)('$field 的结算保留在战场，等待玩家选择去路', asy
   try {
     await flush();
     await click('继续游戏');
+    if (field === '.social-content') {
+      document.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')?.focus();
+    }
     await click(command);
     expect(save).toHaveBeenCalledTimes(1);
     const result = () => document.querySelector(`${field} .battle-settlement`);
     if (animated) {
       expect(document.querySelector(`${field} .combat-field`)?.getAttribute('data-phase')).toBe('approach');
       expect(result()).toBeNull();
+      if (field === '.social-content') {
+        await vi.advanceTimersByTimeAsync(1);
+        expect(document.activeElement?.hasAttribute('data-combat-skip')).toBe(true);
+      }
     }
     await vi.advanceTimersByTimeAsync(2000);
     expect(result()).not.toBeNull();
     expect(result()?.textContent).toContain(title);
     expect(result()?.textContent).toContain('本场得失');
+    const continueButton = result()?.querySelector('.settlement-actions button');
+    expect(document.activeElement).toBe(continueButton);
+    const heldEnter = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+    continueButton?.dispatchEvent(heldEnter);
+    expect(heldEnter.defaultPrevented).toBe(true);
     expect(document.querySelector('.receipt-dock, .feedback-layer')).toBeNull();
     await vi.advanceTimersByTimeAsync(10000);
     expect(result()).not.toBeNull();

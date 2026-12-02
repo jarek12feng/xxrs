@@ -4,6 +4,7 @@ import { it, expect } from 'vitest';
 import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
 import QiNarrativeScene from '../src/qi-journey/QiNarrativeScene.vue';
 import RescueCombat from '../src/opening-combat/RescueCombat.vue';
+import { useRescueBattleField } from '../src/opening-combat/battle-presentation';
 import { rescueCheckpoint,qiBattleCheckpoint,caveBattleCheckpoint } from '../tools/early-combat-checkpoint';
 import {dispatch,type State,type Intent} from '../src/core';
 async function mounted(component:Component,state:State,run:(host:HTMLElement,picked:Intent[])=>Promise<void>){
@@ -26,6 +27,10 @@ it.each([{name:'炼气试炼',component:QiJourneyPanel,checkpoint:qiBattleCheckp
 });
 it('序章无正式功法时只展示救援攻守，发出真实救援命令',async()=>{
  await mounted(RescueCombat,rescueCheckpoint(),async(host,picked)=>{
+   const threshold = host.querySelector('.shrine-threshold');
+   expect(threshold?.closest('.combat-field')).not.toBeNull();
+   expect(threshold?.closest('.combat-enemy')).toBeNull();
+   expect(host.querySelector('[role="img"][aria-label*="守祠妖修"]')).not.toBeNull();
    expect(button(host,'稳住断门').querySelector('small')?.textContent).toContain('撑住');
    expect(button(host,'功法与御器')).toBeUndefined();button(host,'稳住断门').click();await nextTick();
    expect(host.querySelector('.shrine-threshold')?.getAttribute('data-current')).toBe('discern');
@@ -40,4 +45,71 @@ it('序章无正式功法时只展示救援攻守，发出真实救援命令',as
    const forecast = host.querySelector('.combat-reference details:last-child');
    expect(forecast?.textContent).toContain(`截断残纹：削减阵流 ${remaining} · 承伤 0`);
  });
+});
+
+it('山祠红绳固定在石阶锚点，另一端随药工手移动', async () => {
+ await mounted(RescueCombat, rescueCheckpoint(), async (host) => {
+   const anchor = host.querySelector('.cord-anchor');
+   const path = () => host.querySelector('.guide-cord')?.getAttribute('d') ?? '';
+   const start = path();
+   expect(anchor).not.toBeNull();
+   expect(start).toMatch(new RegExp(`^M${anchor?.getAttribute('cx')} ${anchor?.getAttribute('cy')} `));
+   button(host, '稳住断门').click();
+   await nextTick();
+   host.querySelector<HTMLButtonElement>('.combat-skip button')?.click();
+   await nextTick();
+   expect(path()).toMatch(new RegExp(`^M${anchor?.getAttribute('cx')} ${anchor?.getAttribute('cy')} `));
+   expect(path()).not.toBe(start);
+ });
+});
+
+it('山祠三种来势各自在门洞内有对应的光影', async () => {
+ await mounted(RescueCombat, rescueCheckpoint(), async (host) => {
+   const ward = host.querySelector('.doorway-ward');
+   expect(ward).not.toBeNull();
+   expect(ward?.querySelector('.ward-falling')).not.toBeNull();
+   expect(ward?.querySelector('.ward-crossing')).not.toBeNull();
+   expect(ward?.querySelector('.ward-exposed')).not.toBeNull();
+   expect(ward?.querySelector('path')).toBeNull();
+ });
+});
+
+it.each([
+ { actions: ['稳住断门', '辨清阵流', '截断残纹'], outcome: 'escaped', step: 'home', exhausted: false },
+ { actions: ['截断残纹'], outcome: 'blocked', step: 'shrine', exhausted: true },
+ { actions: ['撤回药庐'], outcome: 'withdrawn', step: 'apothecary', exhausted: false },
+])('序章终局 $outcome 依据实际救援结果呈现阵门与药工', async ({actions, outcome, step, exhausted}) => {
+ const host = document.createElement('div');
+ const game = shallowRef(rescueCheckpoint());
+ if (exhausted) game.value.adventure.rescue!.hp = 1;
+ let intentNumber = 0;
+ const app = createApp({setup() {
+   const { aftermath, submit } = useRescueBattleField(() => game.value, () => {});
+   return () => h(RescueCombat, {
+     game: game.value, busy: false, terminal: aftermath.value?.snapshot,
+     onAct(intent: Intent) {
+       submit(intent);
+       game.value = dispatch(game.value, {...intent, id: `shrine-result-${++intentNumber}`});
+     },
+   });
+ }});
+ document.body.append(host);
+ app.mount(host);
+ try {
+   for (const label of actions) {
+     button(host, label).click();
+     await nextTick();
+   }
+   await nextTick();
+   host.querySelector<HTMLButtonElement>('.combat-skip button')?.click();
+   await nextTick();
+   expect(game.value.adventure.step).toBe(step);
+   expect(game.value.month).toBe(0);
+   expect(host.querySelector('.shrine-threshold')?.getAttribute('data-rescue')).toBe(outcome);
+   expect(host.querySelector('.ward-active') !== null).toBe(outcome !== 'escaped');
+   expect(host.querySelector('.trapped-worker')?.getAttribute('aria-label')).toContain(outcome === 'escaped' ? '已越过门槛' : '仍在门内');
+ } finally {
+   app.unmount();
+   host.remove();
+ }
 });

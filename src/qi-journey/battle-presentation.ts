@@ -50,6 +50,7 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
   const ending = useActorPlayback<QiBattleClosing>();
   const { field, hold } = useQiBattleField<State>();
   const finishing = computed(() => !!ending.frame.value);
+  const healing = shallowRef<number>();
   let submitted: { before: State; move: Move | ValleyAction | 'withdraw'; art?: CombatArt } | undefined;
   watch(finishing, onFinishing);
   onBeforeUnmount(() => onFinishing(false));
@@ -57,8 +58,18 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
   watch(game, (after, before) => {
     const action = submitted?.before === before ? submitted : undefined;
     submitted = undefined;
+    healing.value = undefined;
     ending.stop();
-    if (!action || after.qiJourney.duel) return;
+    if (!action) return;
+    const live = after.qiJourney.duel;
+    if (live) {
+      if (action.art !== 'vialStream' || action.move !== 'guard') return;
+      const round = qiRound(before, action.move, action.art);
+      if (round?.outcome === 'ongoing' && live.turn === round.battle.turn && live.hp === round.battle.hp &&
+          live.enemy === round.battle.enemy && live.effect === action.move && after.herbs === round.remainingHerbs)
+        healing.value = round.healing;
+      return;
+    }
     const old = qiBattleSnapshot(before);
     if (!old) return;
     hold(before);
@@ -81,5 +92,5 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
       ? { before: game(), move: action, art } : undefined;
   }
 
-  return { frame: ending.frame, field, finishing, submit, skip: ending.stop };
+  return { frame: ending.frame, field, finishing, healing, submit, skip: ending.stop };
 }

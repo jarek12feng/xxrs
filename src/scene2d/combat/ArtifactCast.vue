@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import type { ArtifactEffect } from "./artifact-effects";
+import { computed } from "vue";
+import { ARRAY_CORE_X, ARRAY_CORE_Y, type ArtifactEffect } from "./artifact-effects";
 import type { CombatPhase } from "./sequence";
-defineProps<{
+const props = defineProps<{
   effect: ArtifactEffect;
   phase: CombatPhase;
   reflected?: boolean;
   sheltered?: boolean;
+  arrayTarget?: boolean;
 }>();
+const pearlTargetY = computed(() => props.arrayTarget ? ARRAY_CORE_Y : 54);
+const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 </script>
 
 <template>
@@ -33,35 +37,37 @@ defineProps<{
         <path
           v-if="phase === 'strike' || phase === 'impact'"
           class="blade-wake"
-          pathLength="1"
           :d="sheltered ? 'M9 52 Q48 25 95 45' : 'M9 55 Q53 48 100 37'"
+        />
+        <path
+          v-if="!sheltered && phase === 'impact'"
+          class="released-shear"
+          d="M74 45 102 36M85 44 98 40 M96 33l6 3-5 5"
         />
         <path
           v-if="phase === 'return'"
           class="blade-return"
-          pathLength="1"
           :d="sheltered ? 'M95 45 Q53 76 9 52' : 'M100 37 Q60 57 9 52'"
         />
-        <path v-if="sheltered && phase === 'return'" class="tide-ward" d="M-7 73Q24 64 10 33" />
+        <g v-if="sheltered && phase === 'return'" class="tide-ward">
+          <path class="ward-curtain" d="M7 41Q28 53 21 67Q14 77-5 78Q12 68 14 56Z" />
+          <path d="M7 41Q29 53 20 68Q14 76-5 78M16 59Q14 68 2 73" />
+        </g>
       </g>
       <g v-else>
-        <ellipse
-          v-if="phase === 'impact' && !reflected"
-          class="pearl-ward"
-          cx="12"
-          cy="47"
-          rx="5"
-          ry="13"
-        />
-        <path
-          v-if="phase === 'strike'"
-          class="incoming"
-          pathLength="1"
-          d="M96 36 Q61 32 12 47"
-        />
-        <g v-if="phase === 'impact'" v-show="reflected" class="reflection">
-          <path class="light-bloom" d="M12 47 Q51 38 96 34 Q56 46 12 47Z" />
-          <path class="reflected" pathLength="1" d="M12 47 Q59 40 96 34" />
+        <g v-if="phase === 'impact' && !reflected" class="pearl-ward">
+          <path class="ward-light" d="M17 34Q28 47 18 64Q23 48 17 34Z" />
+          <path d="M17 34Q28 47 18 64 M20 39Q27 47 20 56" />
+        </g>
+        <g v-if="phase === 'strike' && reflected" class="incoming-travel">
+          <path class="incoming" :d="`M${pearlTargetX} ${pearlTargetY} Q56 65 12 47`" />
+        </g>
+        <g v-if="phase === 'impact' && reflected" class="reflection">
+          <g class="reflection-travel">
+            <path class="light-bloom" :d="`M12 47 Q54 38 ${pearlTargetX} ${pearlTargetY} Q54 46 12 47Z`" />
+            <path class="reflected" :d="`M12 47 Q57 42 ${pearlTargetX} ${pearlTargetY}`" />
+          </g>
+          <path class="reflection-tip" :transform="`translate(${pearlTargetX} ${pearlTargetY})`" d="M-9 -3 0 0-9 4 M4-6l2-4 M4 6l2 4" />
         </g>
       </g>
     </svg>
@@ -173,9 +179,19 @@ defineProps<{
   stroke-width: 4;
 }
 .tide-ward {
-  stroke: #95e5d3;
-  stroke-width: 4;
+  stroke: #a5ebd9;
+  stroke-width: 1.8;
   animation: fade 220ms ease-out both;
+}
+.ward-curtain {
+  fill: #529b8f78;
+  stroke: none;
+}
+.released-shear {
+  stroke: #e7fff7;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 2px #459f92);
+  animation: fade 255ms ease-out both;
 }
 [data-shape="sword"].return .relic-position {
   animation: recall-blade 220ms linear both;
@@ -183,21 +199,16 @@ defineProps<{
 [data-shape="sword"].return .relic {
   rotate: 224deg;
 }
-.blade-wake,
-.blade-return,
-.incoming,
-.reflected {
-  stroke-dasharray: 1;
-  animation: trace 220ms both;
-}
 .blade-wake {
   stroke: #b8f5e5;
   stroke-width: 3;
   filter: drop-shadow(0 2px 2px #388780);
+  animation: reveal-from-caster 220ms linear both;
 }
 .blade-return {
   stroke: #82c9b9;
   stroke-width: 2;
+  animation: reveal-from-foe 200ms linear both;
 }
 [data-shape="pearl"] .relic-position {
   left: 12%;
@@ -218,22 +229,40 @@ defineProps<{
   opacity: 0;
 }
 .pearl-ward {
-  stroke: #cee5cf;
+  stroke: #a0ede0;
   stroke-width: 2;
+  filter: drop-shadow(0 1px 2px #266858);
   animation: fade 300ms both;
 }
+.ward-light {
+  fill: #69c9b86b;
+  stroke: none;
+}
 .incoming {
-  stroke: #c3b1a4;
-  stroke-width: 2;
+  stroke: #dabdf2;
+  stroke-width: 2.3;
+  filter: drop-shadow(0 1px 2px #4d356b);
+}
+.incoming-travel {
+  animation: reveal-from-foe 190ms ease-in both;
+}
+.reflection-travel {
+  animation: reveal-from-caster 120ms ease-out both;
 }
 .light-bloom {
-  fill: #ddfce496;
+  fill: #defff06e;
   stroke: none;
+  animation: sparkle-out 210ms 80ms both;
 }
 .reflected {
   stroke: #f1ffeb;
-  stroke-width: 2.5;
-  animation-duration: 120ms;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 1px 2px #287f6e);
+}
+.reflection-tip {
+  stroke: #f1ffeb;
+  stroke-width: 1.8;
+  animation: sparkle-out 180ms 110ms ease-out both;
 }
 @keyframes lift {
   from {
@@ -254,6 +283,18 @@ defineProps<{
   to {
     opacity: 0;
   }
+}
+@keyframes sparkle-out {
+  0%, 100% { opacity: 0; }
+  25% { opacity: 1; }
+}
+@keyframes reveal-from-foe {
+  from { clip-path: inset(-8px -8px -8px 100%); }
+  to { clip-path: inset(-8px); }
+}
+@keyframes reveal-from-caster {
+  from { clip-path: inset(-8px 100% -8px -8px); }
+  to { clip-path: inset(-8px); }
 }
 /* Sample the two wake curves in battlefield coordinates so the blade stays on the crest. */
 @keyframes cast-blade {
@@ -298,14 +339,6 @@ defineProps<{
   to {
     left: 9%;
     top: 52%;
-  }
-}
-@keyframes trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

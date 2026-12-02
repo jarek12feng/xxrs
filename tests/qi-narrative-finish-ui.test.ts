@@ -5,6 +5,7 @@ import { beforeAll, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { moves } from "../src/expedition/content";
+import QiNarrativeScene from "../src/qi-journey/QiNarrativeScene.vue";
 import { qiNarrativeEnemy, qiNarrativeNext, type QiNarrativeAction } from "../src/qi-journey/narrative";
 import { qiError } from "../src/qi-journey/rules";
 import { load, save } from "../src/save";
@@ -13,12 +14,16 @@ import { foundationStep } from "../tools/foundation-playthrough";
 
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 
-let caveOpening: State, ambushOpening: State;
+let caveArrival: State, cavePrepared: State, caveOpening: State, ambushOpening: State;
 let serial = 0;
 function send(state: State, action: QiNarrativeAction) {
   const next = dispatch(state, { type: "qiJourney", action, id: `narrative-finish-${++serial}` });
   expect(next, action).not.toBe(state);
   return next;
+}
+
+async function flush() {
+  for (let i = 0; i < 12; i++) await nextTick();
 }
 
 function beforeWinningMove(opening: State) {
@@ -41,12 +46,42 @@ beforeAll(() => {
   let state = createCultivator("石涧复核", "wood", 42, "insightful");
   for (let i = 0; i < 450 && (qiNarrativeNext(state) !== "cave:depart" || qiError(state, "cave:depart")); i++)
     state = dispatch(state, { ...foundationStep(state), id: `narrative-prepare-${i}` });
-  caveOpening = (["cave:depart", "cave:together", "cave:prepare:array", "cave:mark", "cave:challenge"] as const)
-    .reduce(send, state);
+  caveArrival = send(state, "cave:depart");
+  cavePrepared = (["cave:together", "cave:prepare:array", "cave:mark"] as const).reduce(send, caveArrival);
+  caveOpening = send(cavePrepared, "cave:challenge");
   ambushOpening = (["cave:process:separate", "cave:apply", "cave:notes:claim", "cave:return", "ambush:depart", "ambush:fight"] as const)
     .reduce(send, beforeWinningMove(caveOpening).next);
   expect(caveOpening.qiJourney.narrative.duel?.turn).toBe(0);
   expect(ambushOpening.qiJourney.narrative.duel?.turn).toBe(0);
+});
+
+it("药窟的低雾随旧阵收束，只有待试用的药液照亮石案", async () => {
+  const won = beforeWinningMove(caveOpening).next;
+  const processed = send(won, "cave:process:separate");
+  const applied = send(processed, "cave:apply");
+  for (const [game, mist, medicine] of [
+    [caveArrival, true, false],
+    [cavePrepared, true, false],
+    [won, false, false],
+    [processed, false, true],
+    [applied, false, false],
+  ] as const) {
+    const host = document.body.appendChild(document.createElement("div"));
+    const app = createApp(QiNarrativeScene, { game, busy: false });
+    app.mount(host);
+    try {
+      await flush();
+      const light = host.querySelector(".cave-atmosphere");
+      expect(light?.getAttribute("data-phase")).toBe(game.qiJourney.narrative.phase);
+      expect(light?.getAttribute("aria-hidden")).toBe("true");
+      expect(!!light?.querySelector(".cave-low-mist")).toBe(mist);
+      expect(!!light?.querySelector(".cave-medicine-light")).toBe(medicine);
+      expect(host.querySelector(".cave-current")).toBeNull();
+    } finally {
+      app.unmount();
+      host.remove();
+    }
+  }
 });
 
 it.each([
@@ -72,15 +107,30 @@ it.each([
     expect(button, label).toBeDefined();
     expect(button!.disabled, label).toBe(false);
     button!.click();
-    for (let i = 0; i < 12; i++) await nextTick();
+    await flush();
   };
 
   app.mount(host);
   try {
-    for (let i = 0; i < 12; i++) await nextTick();
+    await flush();
     await click("继续游戏");
     expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("ready");
+    expect(host.querySelector(".cave-atmosphere")).toBeNull();
     const commands = host.querySelector(".combat-commands")!;
+    if (location === "cave" && outcome === "win") {
+      let rejectSave!: (reason: Error) => void;
+      vi.mocked(save).mockImplementationOnce(() => new Promise((_, reject) => {
+        rejectSave = reject;
+      }));
+      await click(moves[move], commands);
+      expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("ready");
+      expect(host.querySelector(".battle-settlement, .cave-actions button")).toBeNull();
+      rejectSave(new Error("本次战果写入失败"));
+      await flush();
+      expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("ready");
+      expect(host.querySelector(".battle-settlement, .cave-actions button")).toBeNull();
+      vi.mocked(save).mockClear();
+    }
     await click(outcome === "withdraw" ? "沿退路撤回" : moves[move], commands);
     expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
     const saved = vi.mocked(save).mock.calls[0]![0];
@@ -88,6 +138,7 @@ it.each([
     expect(saved.qiJourney.narrative.location).toBe(outcome === "win" ? location : "home");
     expect(host.querySelector(".cave-stage")?.getAttribute("data-place")).toBe(location);
     expect(host.querySelector(".combat-commands")).toBeNull();
+    expect(host.querySelector(".cave-actions button")).toBeNull();
 
     if (outcome !== "withdraw") {
       expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("approach");
@@ -101,6 +152,7 @@ it.each([
       }
     }
     expect(host.querySelector(".combat-field")).toBeNull();
+    expect(host.querySelector(".cave-atmosphere")).toBeNull();
     expect(host.querySelector(".cave-stage")?.getAttribute("data-place")).toBe(location);
     const title = { win: "战斗胜利", loss: "战败", withdraw: "主动撤离" }[outcome];
     expect(host.querySelector(".battle-settlement")?.textContent).toContain(title);
@@ -110,10 +162,53 @@ it.each([
     await click(continueButton.textContent!.trim(), host.querySelector(".battle-settlement")!);
     expect(host.querySelector(".battle-settlement")).toBeNull();
     expect(host.querySelector(".cave-stage")?.getAttribute("data-place")).toBe(saved.qiJourney.narrative.location);
+    if (outcome === "win") {
+      const action = host.querySelector<HTMLButtonElement>(".cave-actions button");
+      expect(action?.textContent).toContain(location === "cave" ? "分离燥烈药气" : "擒送护路执事");
+      expect(action?.disabled).toBe(false);
+    }
     expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
   } finally {
     app.unmount();
     host.remove();
     vi.useRealTimers();
+  }
+});
+
+it.each([
+  ["cave", "分离燥烈药气", "processed"],
+  ["branch", "擒送护路执事", "captured"],
+] as const)("重载 %s 的胜后存档时可直接接续现场处置", async (location, label, outcome) => {
+  const opening = location === "cave" ? caveOpening : ambushOpening;
+  const state = migrateSave(JSON.parse(JSON.stringify(beforeWinningMove(opening).next)));
+  expect(validState(state)).toBe(true);
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  vi.mocked(save).mockClear().mockResolvedValue();
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp(App).use(createPinia());
+  app.mount(host);
+  try {
+    await flush();
+    const resume = [...host.querySelectorAll("button")]
+      .find(button => button.textContent?.trim().startsWith("继续游戏"));
+    expect(resume?.disabled).toBe(false);
+    resume!.click();
+    await flush();
+    expect(host.querySelector(".cave-stage")?.getAttribute("data-place")).toBe(location);
+    expect(host.querySelector(".combat-field, .battle-settlement")).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    const action = [...host.querySelectorAll<HTMLButtonElement>(".cave-actions button")]
+      .find(button => button.textContent?.trim().startsWith(label));
+    expect(action?.disabled, label).toBe(false);
+    action!.click();
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    const saved = vi.mocked(save).mock.calls[0]![0];
+    expect(location === "cave" ? saved.qiJourney.narrative.phase : saved.qiJourney.narrative.pursuit).toBe(outcome);
+    expect([saved.month, saved.stones, saved.herbs, saved.injury])
+      .toEqual([state.month, state.stones, state.herbs, state.injury]);
+  } finally {
+    app.unmount();
+    host.remove();
   }
 });

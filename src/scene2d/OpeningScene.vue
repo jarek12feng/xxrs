@@ -210,7 +210,19 @@ function syncScene() {
     rescued: props.game.adventure.step === "home",
   });
 }
-watch(() => [props.game.adventure.ready, props.game.adventure.step, props.game.adventure.method], syncScene);
+watch(
+  () => [
+    props.game.adventure.ready,
+    props.game.adventure.step,
+    props.game.adventure.method,
+    !!props.game.adventure.rescue,
+  ] as const,
+  ([, step], [, , , foughtRescue]) => {
+    syncScene();
+    // Active rescue already plays its own departure in the battle field.
+    if (step === "home" && foughtRescue) stage?.skipPerformance?.();
+  },
+);
 watch(
   () => props.game.adventure.result,
   (result) => {
@@ -364,6 +376,7 @@ function act(action: AdventureAction) {
       :class="{
         'has-target': !!target,
         'compact-target': target && target.id !== 'origin' && target.options.length <= 1,
+        'shrine-herbs': game.adventure.step === 'home' && target?.id === 'herbs',
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
         'rope-talk': pharmacyConversation && target?.id === 'luchi',
       }"
@@ -922,6 +935,16 @@ button:disabled {
     width: 60px;
     height: 82px;
     margin-right: 12px;
+  }
+}
+@media (min-width: 1100px) {
+  .opening-stage > .stage-interaction.shrine-herbs {
+    left: auto;
+    right: 24px;
+    transform: none;
+    width: min(390px, 31%);
+    padding: 12px 16px;
+    box-sizing: border-box;
   }
 }
 </style>

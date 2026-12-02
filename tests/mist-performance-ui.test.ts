@@ -180,3 +180,21 @@ it('雾海阵门把耗时写在入阵选项旁，同时保留灵石消耗和伤�
   expect(inspector.textContent).toContain('失败伤势 +1');
   expect(inspector.querySelector('.adventure-footnote')).toBeNull();
 });
+
+it('从阵前同行者对白可以直接查看入阵办法，查看不结算', async () => {
+  const game = createGame('阵前问路', 'wood', 42);
+  Object.assign(game.adventure.mist, { stage: 'gate', partner: 'luchi', hazard: 'echo' });
+  const act = vi.fn();
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(MistPanel, { game, busy: false, onAct: act }) });
+  app.mount(host);
+  apps.push(app);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+  await nextTick();
+  const next = [...host.querySelectorAll('button')].find(button => button.textContent?.includes('到阵前查看入阵办法'));
+  expect(next?.disabled).toBe(false);
+  next!.click();
+  await nextTick();
+  expect(host.querySelector('.narrative-inspector')?.textContent).toContain('先选入阵方式');
+  expect(act).not.toHaveBeenCalled();
+});

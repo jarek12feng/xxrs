@@ -313,7 +313,7 @@ let actionOrigin: HTMLElement | null = null;
 async function closeReceipt() {
   combatFeedback.value = null;
   const practiceHandoff = receiptExpanded.value && view.value === 'story' && receipt.value?.practiceHandoff;
-  const flightHandoff = showFlightHandoff.value;
+  const foundationHandoff = breakthroughHandoff.value;
   const championship = receiptExpanded.value ? receipt.value?.milestone?.championship : undefined;
   const returnPanel = receipt.value?.returnTo;
   const returnToStory = receipt.value?.returnToStory;
@@ -322,7 +322,12 @@ async function closeReceipt() {
   receiptWaitingFor.value = null;
   receipt.value = null;
   clearTimeout(receiptTimer);
-  if (flightHandoff) await resumeFoundationJourney();
+  if (foundationHandoff === "road") {
+    storyEntry.value = "road";
+    resumeStory();
+    await nextTick();
+    storyScenes.value?.choose("road");
+  } else if (foundationHandoff === "foundation") await resumeFoundationJourney();
   if (
     returnPanel &&
     !(returnPanel === "world" && view.value === "story") &&
@@ -343,8 +348,15 @@ async function closeReceipt() {
     document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
   else if (practiceHandoff)
     document.querySelector<HTMLButtonElement>('.first-practice-yard .practice-borrow, .first-practice-yard .practice-moves button')?.focus({ preventScroll: true });
-  else if (flightHandoff)
+  else if (foundationHandoff === "foundation")
     document.querySelector<HTMLButtonElement>('[data-hotspot="flight-lesson"]')?.focus({ preventScroll: true });
+  else if (foundationHandoff === "road") {
+    const heading = document.querySelector<HTMLElement>(".road-panel .narrative-heading h2");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
   else if (championship)
     document.querySelector<HTMLButtonElement>(championship.venue === 'sect'
       ? '.contest-scene [data-hotspot="host"]'
@@ -665,8 +677,14 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
-const showFlightHandoff = computed(() => receiptExpanded.value && receipt.value?.milestone?.kind === 'foundation' &&
-  !!game.value && hasCultivationKit(game.value) && !studyError(game.value));
+const breakthroughHandoff = computed(() => {
+  const state = game.value;
+  if (!receiptExpanded.value || receipt.value?.milestone?.kind !== "foundation" || !state) return;
+  const road = state.adventure.road;
+  if (state.expedition.accepted && state.expedition.cleared === 2 && road.map && !road.passed)
+    return "road";
+  if (hasCultivationKit(state) && !studyError(state)) return "foundation";
+});
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
 const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const navigationDock = ref<HTMLElement>();
@@ -1965,7 +1983,7 @@ onUnmounted(() => {
       :key="receiptSerial"
       :receipt="receipt"
       :continue-to-practice="view === 'story' && receipt.practiceHandoff"
-      :continue-label="showFlightHandoff ? '出关 · 去行前居学御剑' : undefined"
+      :continue-label="breakthroughHandoff === 'road' ? '出关 · 重返青嶂旧阵' : breakthroughHandoff === 'foundation' ? '出关 · 去行前居学御剑' : undefined"
       @sound="sound.cue($event)" @stop-sound="stopSceneSound"
       expanded
       @equip="reviewReceiptEquipment"

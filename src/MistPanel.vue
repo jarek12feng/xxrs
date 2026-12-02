@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MistRecordReading from "./MistRecordReading.vue";
 import { familyQuestPlace } from "./expedition/progression";
+import { mistRootPractice } from "./mist";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {sceneSpeakerArt} from './presentation/art';
@@ -36,6 +37,7 @@ const props = defineProps<{
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; familyTrail: []; road: [] }>();
 const panel = ref<HTMLElement>();
 const m = computed(() => props.game.adventure.mist);
+const rootPractice = computed(() => mistRootPractice(props.game));
 const familyTrailNote = computed(() => {
   if (props.game.journey.maps.sea === 3) return "亲笔信已经送到陆家。拓纸收在身边，还可以翻看那天的回话。";
   if (props.game.journey.maps.sea === 2) return "守灯人的信已写好，回信的地址就在封上。再走一程，陆家人便能拆信了。";
@@ -142,20 +144,10 @@ const choices = computed<Choice[]>(() => {
             },
             {
               action: "attune",
-              label:
-                props.game.adventure.rescueChoice === "roots"
-                  ? "用山祠学来的护根手法"
-                  : r.lamp
-                    ? "用探灵灯照见根脉"
-                    : "沿根脉疏通石渠",
-              hint:
-                props.game.adventure.rescueChoice === "roots"
-                  ? "入山时留下成株的回响；独自完成，不耗灵草"
-                  : props.game.adventure.road.solution === "medicine"
-                    ? "沿用青嶂关救草手法；可独自完成，不耗灵草"
-                    : r.lamp
-                      ? "新能力让旧问题有了新解法，不耗灵草"
-                      : "医道心得 2，或请同行陆迟协作；不耗灵草",
+              label: rootPractice.value?.label ?? (r.lamp ? "用探灵灯照见根脉" : "沿根脉疏通石渠"),
+              hint: rootPractice.value?.hint ?? (r.lamp
+                ? "以灯纹辨认堵塞处，不耗灵草"
+                : "医道心得 2，或请同行陆迟协作；不耗灵草"),
             },
           ];
     case "station":
@@ -224,7 +216,7 @@ const choices = computed<Choice[]>(() => {
             {
               action: "illuminate",
               label: "举灯照向旧石墙",
-              hint: "需要探灵灯，并先与等你的人分享来信真相",
+              hint: "循灯光查找石墙后的灵痕，不耗年月",
             },
           ];
     default:
@@ -254,11 +246,9 @@ const paths = computed<Choice[]>(() => [
     label: "旧药圃 · 找仍记得往事的人",
     hint: m.value.garden
       ? "已获引灯叶与证言，可以重访"
-      : m.value.lamp
+      : rootPractice.value?.hint ?? (m.value.lamp
         ? "探灵灯能照出根脉，不耗灵草也能解开石角的难题"
-        : props.game.adventure.road.solution === "medicine"
-          ? "沿用青嶂关救草手法；独行也不耗药材"
-          : "交涉与救草：灵草 4 / 医道心得 2 / 陆迟援手，三选一",
+        : "交涉与救草：灵草 4 / 医道心得 2 / 陆迟援手，三选一"),
   },
   {
     action: "station",
@@ -394,6 +384,7 @@ function invoke(action: MistAction) {
       <SceneResponse v-if="showResponse && !atGate" label="刚才的经过" :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />
     <section class="scene-controls" aria-label="雾海探索操作区">
       <MistGateControls v-if="atGate" :game="game" :locked="locked" @choose="invoke" />
+      <button v-if="m.stage === 'gate' && active === 'person'" :disabled="locked" @click="selectHotspot('object')">到阵前查看入阵办法<WoodenArrow /></button>
       <details v-if="atGate && showResponse">
         <summary>刚才的经过</summary>
         <SceneResponse :text="m.result" :receipt="receipt?.scene?.chapter === 'mist' ? receipt : null" />

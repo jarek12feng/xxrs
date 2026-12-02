@@ -46,6 +46,14 @@ const ending = computed(() => {
       <h2 id="road-ending-title">{{ ending.title }}</h2>
       <strong>{{ ending.route }}</strong>
     </div>
+    <div class="epilogue-actions">
+      <button class="primary" :disabled="locked" @click="$emit('continue')">
+        继续探索 · 雾海来信 <WoodenArrow />
+      </button>
+      <button :disabled="locked" @click="$emit('return')">
+        回到旅亭 · 重访故人
+      </button>
+    </div>
     <figure class="ledger-leaf">
       <figcaption>云栈旅亭路簿 · {{ game.name }} 记</figcaption>
       <blockquote>{{ roadLedgerEntry(game.adventure.road) }}</blockquote>
@@ -62,14 +70,6 @@ const ending = computed(() => {
     </div>
     <ExpeditionResolution :game="game" />
     <LifeReview :game="game" />
-    <div class="epilogue-actions">
-      <button :disabled="locked" @click="$emit('return')">
-        回到旅亭 · 重访故人
-      </button>
-      <button class="primary" :disabled="locked" @click="$emit('continue')">
-        继续探索 · 雾海来信 <WoodenArrow />
-      </button>
-    </div>
   </section>
 </template>
 <style scoped>
@@ -125,7 +125,7 @@ const ending = computed(() => {
   color: #263a30;
 }
 .epilogue-actions {
-  margin-top: 22px;
+  margin: 0 0 18px;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;

@@ -79,6 +79,32 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+it("筑基结果把已经立下的青嶂旧阵约定接到关口", async () => {
+  const { expeditionSession } = await import("../tools/expedition-simulation");
+  const { foundationStep } = await import("../tools/foundation-playthrough");
+  const route = expeditionSession();
+  route.send({ type: "expedition", action: "accept" });
+  route.send({ type: "expedition", action: "enter" });
+  route.fight();
+  route.send({ type: "supplies" });
+  route.send({ type: "expedition", action: "healArray" });
+  while (true) {
+    const step = foundationStep(route.state);
+    if (step.type === "break") break;
+    route.send(step);
+  }
+  route.send({ type: "road", action: "pass" });
+  await mount(route.state);
+  await click("叩问天关");
+  await click("凝神，开始三段行功");
+  for (const label of ["以神识引导灵流", "循诀分股", "循熟练功法凝聚", "服丹叩关", "跳过演出"])
+    await click(label);
+  expect(vi.mocked(save).mock.lastCall![0].realm).toBe(1);
+  const writes = vi.mocked(save).mock.calls.length;
+  await click("出关 · 重返青嶂旧阵");
+  expect(document.querySelector(".road-panel .narrative-goal")?.textContent).toContain("青嶂去守退路");
+  expect(vi.mocked(save).mock.calls).toHaveLength(writes);
+});
 it("shows committed ingredients, manual fire control, then the actual pill reward",async()=>{
  await mount();await click('炼筑基丹');
  expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(0);
