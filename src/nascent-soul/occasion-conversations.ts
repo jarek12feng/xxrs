@@ -15,10 +15,17 @@ export function covenantMeal(s: State, justMarried = false) {
     ] satisfies OccasionChoice[],
   };
 }
+export function courtGuests(s: State, visitingCourt = false): string[] {
+  const guests = s.nascentSoul.guests;
+  if (!visitingCourt) return guests;
+  const contact = companionContact(s);
+  if (contact.reliable && contact.availableForMeeting && (contact.present || contact.invitationCurrent)) return guests;
+  return guests.filter(name => name !== '苏婉宁' && name !== '尹照川');
+}
 export function ceremonyConversation(s: State,name:string, visitingCourt = false):OccasionChoice[] {
-  const { ability, celebration, emerged, guests, office } = s.nascentSoul;
+  const { ability, celebration, emerged, office } = s.nascentSoul;
   if (ability !== 'none' && !visitingCourt) return [];
-  if(s.status!=='alive'||s.pending||!emerged||!['formal','simple'].includes(celebration)||!guests.includes(name))return [];
+  if(s.status!=='alive'||s.pending||!emerged||!['formal','simple'].includes(celebration)||!courtGuests(s,visitingCourt).includes(name))return [];
   if (name === '苏婉宁' || name === '尹照川') {
     const wanning = name === '苏婉宁';
     return [

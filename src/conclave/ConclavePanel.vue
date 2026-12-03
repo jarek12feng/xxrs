@@ -49,7 +49,11 @@ const props = defineProps<{
 const unit = computed(() => combatUnit(props.game.realm));
 const championOpen=ref(false);
 const championTalk=computed(()=>championConversation(props.game));
-const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finishing: [active: boolean] }>();
+const visitingFinalist = computed(() => {
+  const guest = championTalk.value;
+  return guest && guest.speaker !== "顾沧遥" && guest.speaker !== "叶问苓" ? guest : null;
+});
+const emit = defineEmits<{ act: [intent: Intent]; shore: [person?: "gu" | "ye"]; meeting: []; finishing: [active: boolean] }>();
 const field = useGoldenBattlePresentation(() => props.game, "conclave", active => emit("finishing", active));
 const chengBattle = computed(() => field.game.value.conclave.duel?.kind === "contest" && field.game.value.conclave.duel.index === 2);
 const signal = computed(() => battleSignal(props.game));
@@ -72,6 +76,8 @@ const c = computed(() => props.game.conclave);
 const arenaRival = computed(() => calendar.value.active
   ? tournamentFoe(c.value.tournament.edition, c.value.tournament.wins)
   : c.value.wins < 2 ? rivals[c.value.wins] : undefined);
+const waitingRival = computed(() => c.value.location === "court" && c.value.introduced && !championTalk.value &&
+  (arenaRival.value?.name === "纪闻霜" || arenaRival.value?.name === "程砚舟") ? arenaRival.value : null);
 const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
 const sealContact = ref("");
@@ -200,6 +206,24 @@ const safe = computed(
 );
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(props.entryObject ?? "");
+const talkingToGuest = computed(() => selected.value === "gu" || selected.value === "ye");
+const guestName = computed(() => selected.value === "gu" ? "顾沧遥" : "叶问苓");
+function guestSpeech(person: "gu" | "ye") {
+  if (setback.value) return [setback.value[person]];
+  const gu = person === "gu";
+  if (!c.value.introduced) return [gu
+    ? "给你留了个位子。来，我带你认认同去归潮的几位。"
+    : "过来坐，图先搁在这儿。回头若在潮道里走散，得知道该喊谁的名字。"];
+  if (c.value.wins >= 2 && c.value.route === "none") return [gu
+    ? "走背潮面，我替你压住绳头。要抢主流也成，可别等我收了绳才说。"
+    : "手指按住这条浅线，绕石过去能避开潮头。要赶主流，就从这里切进去。你选哪一道？"];
+  if (gu) return [c.value.preparation === "ward"
+    ? "这回只退了半步，脚跟还在砖上。到了归潮，也照这半步退。"
+    : "守堤时脚跟贴石，潮过了再抬。来，你站这块砖，我推一次。"];
+  return [c.value.preparation === "insight"
+    ? "是这一股。把你刚才辨出的回流添进图里，进归潮便知道该沿哪一道走。"
+    : "这两条潮线画得一般深。拿尺压住图角，我把今早量到的回流画给你看。"];
+}
 const stageKey = computed(
   () => `conclave-${scene.value.location}-${scene.value.depth}`,
 );
@@ -219,28 +243,24 @@ const hotspots = computed(() => {
   if (safe.value) ids.add("chamber");
   if (c.value.location === "court") {
     ids.add("arena");
-    ids.add("friends");
     ids.add("gu");
     ids.add("ye");
     if (c.value.depth > 0) ids.add("treasure");
   }
-  if (c.value.location === "away") ids.add("shore");
+  if (c.value.location === "away") {
+    ids.add("shore");
+    if (props.game.outerSea.location === "ferry") { ids.add("gu"); ids.add("ye"); }
+  }
   return [
-    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu] : c.value.preparation === "ward" ? ["这回只退了半步，脚跟还在砖上。到了归潮，也照这半步退。"] : ["守堤时脚跟贴石，潮过了再抬。来，你站这块砖，我推一次。"], x: 44, y: 77 },
-    { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.preparation === "insight" ? ["是这一股。把你刚才辨出的回流添进图里，进归潮便知道该沿哪一道走。"] : ["这两条潮线画得一般深。拿尺压住图角，我把今早量到的回流画给你看。"], x: 56, y: 77 },
+    { id: "gu", actorControl:true, kind:"person" as const, label: "顾沧遥", speechTurns: guestSpeech("gu"), x: 44, y: 77 },
+    { id: "ye", actorControl:true, kind:"person" as const, label: "叶问苓", speechTurns: guestSpeech("ye"), x: 56, y: 77 },
     { id: "shore", label: "古渡石道", x: 78, y: 77 },
-    {
-      id: "friends", kind: "person" as const, speaker: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.introduced ? ["先别急着各走各的。谁看落点，谁守退路，咱们当面说妥。"] : ["道友也是来赴会的？坐吧，这边还空着。", "我叫叶问苓。入境前认个面，遇事也好叫得出名字。"],
-      label: c.value.introduced ? "商议入境路线" : "与会谷来客相识",
-      x: c.value.location === "court" ? 50 : 43,
-      y: c.value.location === "court" ? 42 : 63,
-    },
     {
       id: "arena",
       label:
         c.value.location === "vault"
           ? conclaveFoe(props.game).name
-          : championTalk.value ? championTalk.value.speaker + " · 赛后相谈"
+          : championTalk.value ? "斗法台 · 本届会册"
           : calendar.value.active ? tournamentFoe(c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
           : c.value.wins < 2
             ? rivals[c.value.wins]!.name + " · 入境考核台"
@@ -290,7 +310,11 @@ function move(id: string) {
 }
 const shown = computed(() => {
   if (c.value.duel) return [];
-  const rows = choices.value.filter(row => actionObject(row.action) === selected.value);
+  const rows = choices.value.filter(row => {
+    const object = actionObject(row.action);
+    return object === selected.value || (selected.value === "waiting-rival" && object === "arena") || (talkingToGuest.value && object === "friends");
+  });
+  if (talkingToGuest.value) rows.sort((a,b) => Number(b.action.kind === "route") - Number(a.action.kind === "route"));
   if (selected.value === "arena" && !calendar.value.active)
     rows.sort((left, right) => Number(right.action.kind === "contest") - Number(left.action.kind === "contest"));
   return rows;
@@ -348,6 +372,8 @@ watch(stageKey, () => {
       field.held.value ? [] : game.realm === 2 && !c.duel && c.location !== 'vault'
         ? [
             ...hotspots,
+            ...(waitingRival ? [{ id:'waiting-rival', label:waitingRival.name, speech:waitingRival.challenge, kind:'person' as const, actorControl:true, x:71, y:74 }] : []),
+            ...(visitingFinalist ? [{ id: 'post-match', label: visitingFinalist.speaker + ' · 赛后相谈', kind: 'person' as const, actorControl: true, x:71, y:74 }] : []),
             { id: 'golden-story', label: '问法席与拓本交接', x: 82, y: 58 },
           ]
         : hotspots
@@ -356,25 +382,28 @@ watch(stageKey, () => {
     :battle="!!c.duel || field.held.value"
     :battle-inspector="!field.held.value"
     @select="
-      $event === 'golden-story'
+      $event === 'post-match' ? (championOpen = true) : $event === 'golden-story'
         ? (storyOpen = true)
+        : c.location === 'away' && ($event === 'gu' || $event === 'ye')
+          ? emit('shore', $event)
         : $event === 'shore'
           ? emit('shore')
           : (selected = $event)
     "
     @close="selected = ''"
   >
-    <template #world>
+    <template #world="{ choose }">
       <GoldenWorld
         :art="lastArt"
         :busy="busy"
+        :post-match="visitingFinalist"
         :game="field.game.value"
         :terminal="field.snapshot.value"
         domain="conclave"
         @skip="field.skip"
         :focus="selected"
         @performed="selected = defeat ? 'chamber' : ''"
-        @select="$event === 'shore' ? emit('shore') : (selected = $event)"
+        @select="choose"
       />
       <div
         v-if="signal"
@@ -425,7 +454,7 @@ watch(stageKey, () => {
     </template>
 
     <div v-if="shown.length" class="conclave-actions"
-      :class="{ 'route-choices': selected === 'friends' && c.wins >= 2 && c.route === 'none' }">
+      :class="{ 'route-choices': talkingToGuest && c.wins >= 2 && c.route === 'none' }">
       <div v-for="row in shown" :key="row.id" class="scene-choice">
         <button
           :disabled="busy || !row.available"
@@ -452,16 +481,16 @@ watch(stageKey, () => {
       </div>
     </div>
 
-    <template v-if="selected === 'gu' || selected === 'ye'">
+    <template v-if="talkingToGuest">
+      <button v-if="championTalk?.speaker === guestName" @click="championOpen = true">当面回顾方才的斗法</button>
+      <button v-else-if="c.introduced && arenaRival?.name === guestName" @click="selected = 'arena'">同去斗法台查看会册</button>
       <p v-if="c.preparation === (selected === 'gu' ? 'ward' : 'insight')">
         本程已采用此项准备。
       </p>
-      <button @click="selected = 'friends'">
-        {{ c.introduced ? "一同商议入境路线" : "与两位道友相识" }}
-      </button>
     </template>
+    <button v-if="selected === 'waiting-rival'" @click="selected = 'arena'">看台边的会册与会规</button>
     <div
-      v-if="selected === 'gu' || selected === 'ye'"
+      v-if="talkingToGuest && c.introduced"
       class="preparation-tradeoffs"
     >
       <p>演练择一，不叠加，也不要求购买；切换不会返还此前耗费。</p>
@@ -475,22 +504,15 @@ watch(stageKey, () => {
       <p v-if="lessons.gu">{{ lessons.gu }}</p>
       <p v-if="lessons.ye">{{ lessons.ye }}</p>
     </div>
-    <p v-if="selected === 'friends'">
+    <p v-if="talkingToGuest && c.introduced">
       {{
-        c.introduced
-          ? c.route !== 'none'
+        c.route !== 'none'
             ? `已约定${c.route === 'shelter' ? '背潮石道' : '循主流抢渡'}，可在归潮秘境入口查看行装与出发安排。`
             : c.wins >= 2
-              ? "两场胜绩已入册。可与叶问苓择定入境路线。"
+              ? "两场胜绩已入册。潮图摊在两人之间，两条路都通往归潮。"
               : "可与道友推演守势和潮阵。取得两胜后，再商议入境路线。"
-          : "石台旁，各宗来客正在商议入境之约。"
       }}
     </p>
-    <details v-if="selected === 'friends' && (lessons.gu || lessons.ye)">
-      <summary>查看两位道友的行路心得</summary>
-      <p v-if="lessons.gu">{{ lessons.gu }}</p>
-      <p v-if="lessons.ye">{{ lessons.ye }}</p>
-    </details>
     <section v-if="selected === 'arena' && c.location === 'court' && !c.duel" aria-label="诸宗大比会册">
       <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>

@@ -22,7 +22,6 @@ export function foundationApproachPoint(location:Destination,object:string):Poin
  if(object==='ferry-records')return {x:77,y:88};
  if(object==='well-entry')return {x:55,y:85};
  if(object==='camp-witness')return {x:57,y:87};
- if(object==='old-friends')return {x:13,y:88};
  if(object==='flight-lesson')return {x:61,y:87};
  if(object==='closure')return {x:36,y:88};
  if(object==='prepare')return {x:24,y:88};

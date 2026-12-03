@@ -30,7 +30,7 @@ import { bellPosition } from "./apothecary-bell";
 import { openingScene } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
-import type { StageHandle } from "./renderer";
+import type { StageHandle, StagePersonBounds } from "./renderer";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
 const { finish: rescueFinish, aftermath: rescueAftermath, skip: skipRescue, submit: submitRescue } = useRescueBattleField(
@@ -70,6 +70,8 @@ const locked = computed(
 const selected = ref(arriving.value ? "origin" : props.game.adventure.step === "home" ? "herbs" : "");
 const root = ref<HTMLElement>();
 const interaction = ref<HTMLElement>();
+const fieldDialogue = ref<InstanceType<typeof DialoguePanel>>();
+const pharmacyDialogue = ref<InstanceType<typeof DialoguePanel>>();
 const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value, 152);
 const responseTarget = ref("");
 const firstMeetingReply = ref(false);
@@ -88,6 +90,8 @@ const target = computed(() =>
   scene.value.objects.find((o) => o.id === selected.value),
 );
 const pharmacyConversation = computed(() => scene.value.key === 'apothecary' && target.value?.kind === 'person');
+const speechOnly = computed(() => !pharmacyConversation.value && target.value?.kind === "person" &&
+  !!target.value.speech && !target.value.options.length);
 const spokenLines = computed(() => {
   if (!target.value?.speech) return [];
   if (firstMeeting.value) return firstMeetingLines.value;
@@ -95,6 +99,7 @@ const spokenLines = computed(() => {
   return (reply || target.value.speech).split('\n');
 });
 const host = ref<HTMLElement>();
+const personBounds = ref<StagePersonBounds>({});
 const bellMarker = ref<{ left: string; top: string }>();
 let entry: {x:number;y:number} | undefined;
 const ready = ref(false),
@@ -109,6 +114,7 @@ async function boot(preservePosition = false) {
   performance.value = "";
   stage?.destroy();
   stage = undefined;
+  personBounds.value = {};
   ready.value = false;
   failed.value = false;
   if (!host.value) return;
@@ -150,8 +156,9 @@ async function boot(preservePosition = false) {
         gate: s.key === "shrine",
         reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       },
-      () => {
+      (bounds) => {
         if (ticket === revision) {
+          personBounds.value = bounds;
           ready.value = true;
           stage?.settle(scene.value.calm);
           syncScene();
@@ -295,6 +302,10 @@ watch(locked, (value) => { if(value) {stage?.stop?.();stage?.skipPerformance?.()
 function select(id: string) {
   if (locked.value) return;
   stage?.skipPerformance?.();
+  if (id === selected.value && target.value?.kind === "person") {
+    (pharmacyConversation.value ? pharmacyDialogue.value : fieldDialogue.value)?.reopen();
+    return;
+  }
   selected.value = id;
   responseTarget.value = "";
   firstMeetingReply.value = false;
@@ -335,10 +346,12 @@ function act(action: AdventureAction) {
           :class="{
             selected: selected === o.id,
             person: o.kind === 'person',
+            'person-body': o.kind === 'person' && personBounds[o.id],
             exit: o.kind === 'exit',
           }"
           :data-object="o.id"
-          :style="o.id === 'ward' && bellMarker ? bellMarker : { left: o.x + '%', top: o.y + '%' }"
+          :style="(o.kind === 'person' && personBounds[o.id]) || (o.id === 'ward' && bellMarker) || { left: o.x + '%', top: o.y + '%' }"
+          :aria-label="o.kind === 'person' ? o.name : undefined"
           :disabled="locked"
           :aria-pressed="selected === o.id"
           @click="
@@ -347,7 +360,7 @@ function act(action: AdventureAction) {
           "
         >
           <WoodenArrow v-if="o.kind === 'exit'" signpost />
-          <span v-else class="object-dot" aria-hidden="true">{{ o.kind === "person" ? "· · ·" : "" }}</span>
+          <span v-else-if="o.kind === 'object'" class="object-dot" aria-hidden="true"></span>
           <span>{{ o.name }}</span>
         </button>
       </component>
@@ -368,7 +381,7 @@ function act(action: AdventureAction) {
         沿途见闻与现场详情
       </button>
     </header>
-    <aside v-if="!rescueVisible && !pharmacyConversation && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
+    <aside v-if="!rescueVisible && !pharmacyConversation && !speechOnly && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
       <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
@@ -377,13 +390,13 @@ function act(action: AdventureAction) {
         >行装已备 · 可以入林</small
       >
     </aside>
-    <DialoguePanel as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
+    <DialoguePanel ref="fieldDialogue" as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
       <strong>{{ target.speaker || target.name }}</strong>
       <SpokenDialogue :key="target.id" :lines="spokenLines" />
     </DialoguePanel>
     <div
-      v-show="!performance && !rescueVisible"
+      v-show="!performance && !rescueVisible && !speechOnly"
       ref="interaction"
       class="stage-interaction"
       :class="{
@@ -411,7 +424,7 @@ function act(action: AdventureAction) {
           </h3>
           <button @click="closeInteraction" aria-label="收起现场操作">×</button>
         </div>
-        <DialoguePanel v-if="pharmacyConversation" class="pharmacy-speech" :content="spokenLines">
+        <DialoguePanel v-if="pharmacyConversation" ref="pharmacyDialogue" class="pharmacy-speech" :content="spokenLines">
           <SpokenDialogue aria-label="人物对白" tone="dark" :lines="spokenLines" />
         </DialoguePanel>
         <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
@@ -900,15 +913,9 @@ button:disabled {
 .object-actions {
   clear: both;
 }
-.opening-stage .scene-object.person .object-dot {
-  font-size: 19px;
-  letter-spacing: 2px;
-  border: 1px solid #e2ca8d;
-  border-radius: 50%;
-  width: 36px;
-  height: 26px;
-  background: #18362cc9;
-}
+.opening-stage .scene-object.person-body { transform: none; }
+.scene-object.person-body > span { opacity: 0; pointer-events: none; }
+.scene-object.person-body:is(:hover, :focus-visible) > span { opacity: 1; }
 .opening-stage .scene-object.exit {
   width: 64px;
   height: 62px;

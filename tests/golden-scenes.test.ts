@@ -36,7 +36,8 @@ it.each([
         ...host.querySelectorAll<HTMLButtonElement>("[data-hotspot]"),
       ];
       expect(points.length).toBeGreaterThan(0);
-      for (const point of points.filter(p=>p.dataset.hotspot!=="shore"&&p.dataset.hotspot!=="letter"&&p.dataset.hotspot!=="golden-story")) {
+      const exits = Panel === Conclave && game.conclave.location === "away" ? ["gu", "ye", "shore", "letter", "golden-story"] : ["shore", "letter", "golden-story"];
+      for (const point of points.filter(p => !exits.includes(p.dataset.hotspot!))) {
         point.click();
         await nextTick();
         expect(host.querySelector(".narrative-inspector")).not.toBeNull();

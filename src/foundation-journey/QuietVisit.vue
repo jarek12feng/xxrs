@@ -10,6 +10,7 @@ const visit = computed(() => quietVisit(props.game));
 const scene = ref<HTMLElement>();
 onMounted(() => scene.value?.focus());
 const chosen = ref("");
+const speechPanel = ref<InstanceType<typeof DialoguePanel>>();
 const conversationTurn = ref(0);
 const closed = ref(false);
 const reply = computed(() =>
@@ -37,6 +38,7 @@ watch(
 );
 function choose(id: string) {
   if (props.busy || !visit.value) return;
+  if (chosen.value === id) { speechPanel.value?.reopen(); return; }
   chosen.value = id;
   conversationTurn.value++;
   emit("speech", reply.value?.speech ?? "");
@@ -62,11 +64,12 @@ function leave() {
       src="/art/foundation-journey/quiet-window-v1.webp"
       alt="苏婉宁坐在木窗边，手中拢着尺绳；桌上铺着路图，放着茶杯与茶壶，窗外是松山。"
     />
+    <button class="window-companion" type="button" aria-label="苏婉宁" :disabled="busy" @click="speechPanel?.reopen()"></button>
     <header>
       <span>听松行前居</span>
       <h2>归来，先歇歇脚</h2>
     </header>
-    <DialoguePanel as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
+    <DialoguePanel ref="speechPanel" as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
       <strong>苏婉宁</strong>
       <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '图已经交接了。茶还热着，坐一会儿吧。']" />
     </DialoguePanel>
@@ -110,6 +113,7 @@ function leave() {
   object-fit: cover;
   z-index: -1;
 }
+.window-companion { position:absolute; left:24%; top:10%; width:16%; height:45%; padding:0; border:0; background:transparent; }
 header {
   display: block;
   position: absolute;
@@ -205,6 +209,7 @@ small {
     height: 65%;
     object-position: 42% center;
   }
+  .window-companion { left:12%; top:8%; width:28%; height:28%; }
   header {
     top: 2%;
   }

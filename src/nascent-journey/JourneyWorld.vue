@@ -67,7 +67,7 @@ const lamps = [{ x: 9.8, y: 49.3 }, { x: 9.2, y: 32.5 }, { x: 14.7, y: 35.3 }, {
       </div>
       <div v-if="inForge && f.fixed" class="foot-ward" role="img" aria-label="楔石旁的承力纹已稳住炉脚"></div>
       <div v-if="f.bridgeBroken" class="bridge-fall" role="img" aria-label="外桥崩落处被翻起的云浪遮断"></div>
-      <img v-if="inForge && f.turned && !f.recalled && queRemaining(game)>0" class="forge-guest" src="/art/nascent-journey/que-xingzhou.webp" alt="阙行舟在炉盘旁执着半幅炉图">
+      <img v-if="inForge && f.turned && f.outcome !== 'none' && !f.recalled && queRemaining(game)>0" class="forge-guest" src="/art/nascent-journey/que-xingzhou.webp" alt="阙行舟在炉盘旁执着半幅炉图">
       <template v-if="spiritAway">
         <div class="spirit-trail" :style="thread" :class="{ dispersed: f.dispersed }" aria-hidden="true"></div>
         <img class="forge-spirit" :style="{left:spiritX+'%'}" :class="{ dispersed: f.dispersed }" :src="characterArt(character,'guard')" alt="神念伏在盘背，本体仍守着炉脚">

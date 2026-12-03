@@ -42,11 +42,12 @@ export interface StageHandle {
   sync?(state: StageState): void;
   destroy(): void;
 }
+export type StagePersonBounds = Record<string, {left: string; top: string; width: string; height: string}>;
 // Renderer owns only pixels and ephemeral movement. It cannot dispatch or mutate a State.
 export function mountStage(
   parent: HTMLElement,
   config: StageConfig,
-  onReady: () => void,
+  onReady: (people: StagePersonBounds) => void,
 ): StageHandle {
   const width = Math.max(1, parent.clientWidth || 1200);
   const height = Math.max(1, parent.clientHeight || 760);
@@ -301,7 +302,17 @@ export function mountStage(
         restore:(sequence,reason)=>{
           if(sequence === "rescue" && reason !== "disposed" && reason !== "replaced") motion.reset({x:width*.41,y:height*.82});
           actor?.setTexture("hero");placeActor();applyState();}});
-      onReady();
+      const bounds: StagePersonBounds = {};
+      for (const [id, person] of people) {
+        const body = person.getBounds();
+        bounds[id] = {
+          left: body.x / width * 100 + "%",
+          top: body.y / height * 100 + "%",
+          width: body.width / width * 100 + "%",
+          height: body.height / height * 100 + "%",
+        };
+      }
+      onReady(bounds);
       if (document.hidden) this.game.loop.sleep();
     }
     update(time: number, delta: number) {

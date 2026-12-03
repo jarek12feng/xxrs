@@ -35,10 +35,8 @@ const present = computed(
     reunionAvailable(props.game) &&
     !["none", "invited", "departed"].includes(r.value.stage),
 );
-const greeting = ref(r.value.stage === 'met');
 watch(() => r.value.stage, (stage, before) => {
-  greeting.value = stage === 'met';
-  if (greeting.value) selected.value = '';
+  if (stage === 'met') selected.value = 'person';
   if (stage === 'resolved' && (before === 'planned' || before === 'anchored')) {
     measurement.value = before === 'planned' ? '实测完成 · 用时一月，耗灵草 2' : '实测完成 · 用时一月';
     if (selected.value !== 'person') select('person');
@@ -69,15 +67,14 @@ const goal = computed(
     })[r.value.stage],
 );
 const walkReady=ref(false);
-const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:{x:25,y:83}});
+const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:25,y:83}});
 function select(id:string) {
- greeting.value = false;
  handoff.cancel();
  approach.cancel();
  if(id==='exit'){emit('close');return;}
- selected.value='';
+ selected.value=id;
  const target=id==='tide' || id==='rope' ? {x:id==='rope'?53:61,y:85,face:id==='rope'?52:68}:{x:27,y:84,face:39};
- approach.walkTo({x:target.x,y:target.y},()=>{selected.value=id;},target.face);
+ approach.walkTo({x:target.x,y:target.y},undefined,target.face);
 }
 watch(present,()=>{approach.cancel();});
 const rows = computed(() => {
@@ -127,18 +124,18 @@ const rows = computed(() => {
   <NarrativeStage
     class="reunion-scene"
     compact-inspector
-    :class="{ greeting, 'partner-present': present }"
     image="/art/world-story/golden/tide-dike-council.webp"
     title="古渡侧堤 · 故人重逢"
     stage-key="golden-reunion"
-    :goal="greeting ? '' : goal"
+    :goal="goal"
     :active="selected"
     :hotspots="[
       {
         id: 'person',
         kind: present ? 'person' : undefined,
+        hitArea: present ? { x: 39, y: 55, width: 15, height: 54 } : undefined,
         speaker: '苏婉宁',
-        speechTurns: present ? (r.stage === 'met' ? reunionDialogue(r).slice(1) : reunionDialogue(r)) : undefined,
+        speechTurns: present ? reunionDialogue(r) : undefined,
         speechAnchor: { x: 43, y: 32 },
         label: present
           ? (r.stage === 'met' ? '苏婉宁' : '苏婉宁 · 药路新图')
@@ -159,7 +156,6 @@ const rows = computed(() => {
     @close="selected = ''; approach.cancel(); handoff.cancel()"
   >
     <template #world>
-      <p v-if="greeting && present" class="reunion-greeting" role="status">{{ reunionDialogue(r)[0] }}</p>
 <HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
   <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 </HandoffReceiver>
@@ -173,6 +169,8 @@ const rows = computed(() => {
         label="苏婉宁在侧堤与你相对而立"
         :facing="-1" :fallback-facing="1"
       />
+      <img v-else-if="r.stage === 'departed'" class="reunion-chart-copy" src="/art/items/route-map.webp"
+        :alt="r.sharing === 'public' ? '渡工留下的安全落点抄页' : '标着险点的薄页，完整底图已收走'"/>
       <div v-if="handoffFrame" class="handoff-caption" role="status">
         <span>{{handoffFrame.phase==='receive' ? '你托住灵草包，她松开手，目光仍落在你这边' : handoffFrame.phase==='settle' ? '你将灵草收回身前，两人点头作别' : handoffContent['su-tide-work'].labels[handoffFrame.index]}}</span>
         <button @click="handoff.cancel">略过交接</button>
@@ -244,10 +242,7 @@ const rows = computed(() => {
   </NarrativeStage>
 </template>
 <style scoped>
-/* Extend the existing keyboard-accessible hotspot up to her face and shoulders. */
-.partner-present :deep([data-hotspot="person"]::before) {content:"";position:absolute;bottom:50%;left:50%;width:clamp(64px,8vw,130px);height:28vh;transform:translateX(-38%)}
-.greeting :deep([data-hotspot="person"]:not(:hover,:focus-visible) .hotspot-label) {opacity:0}
-.reunion-greeting {position:absolute;left:38%;top:21%;max-width:min(21em,48%);margin:0;padding:10px 14px;color:#fff0d0;background:#18332be8;border-left:2px solid #cbb88b;line-height:1.6}
+.reunion-chart-copy {position:absolute;left:35%;bottom:23%;width:7%;transform:rotate(-9deg) scaleY(.58);pointer-events:none}
 
 .reunion-hero,
 .reunion-partner {

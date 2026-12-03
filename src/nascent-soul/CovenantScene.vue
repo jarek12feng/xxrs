@@ -29,33 +29,34 @@ const partnerArt=computed(()=>props.game.social.gender==='male' && ['witnessed',
  ? '/art/foundation-journey/shentinglan-vow.webp'
  : `/art/companionship/${props.game.social.gender==='male'?'shentinglan':'yinzhaochuan'}-${n.value.ceremony==='discussed'?'work':'travel'}.webp`);
 const partner=computed(()=>partnerName(props.game));
-const present=computed(()=>companionContact(props.game).availableForMeeting && companionContact(props.game).reliable && (companionContact(props.game).present || companionContact(props.game).invitationCurrent));
+const contact=computed(()=>companionContact(props.game));
+const present=computed(()=>contact.value.availableForMeeting && contact.value.reliable && (contact.value.present || contact.value.invitationCurrent));
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
 const renewing=computed(()=>props.game.foundationJourney.bond==='covenant' && ['none','deferred','solitary'].includes(n.value.ceremony));
 const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐':n.value.ceremony==='married'||n.value.ceremony==='renewed'?'旧约新灯':n.value.ceremony==='discussed'?'同心之约 · 筹备':'古渡小院 · 重逢');
 const speechTurns=computed(()=>!present.value ? [] :
  n.value.ceremony==='married' ? ['饭还温着，先坐下吃。', '长关也好，远行也好，等吃完这顿，咱们慢慢商量。'] :
  n.value.ceremony==='witnessed' ? ['约书收好了，灯也还亮着。', '旁的事明日再说，今夜陪我把这顿饭吃完。'] :
- n.value.ceremony==='discussed' ? ['礼不必做给旁人看。你我往后能守住的，才值得写在约书上。'] :
+ n.value.ceremony==='discussed' ? ['约书还空着一行。若是你要闭长关，叫谁捎个信回来？'] :
  n.value.ceremony==='renewed' ? ['旧约收好了。茶还是热的，再坐一会儿？'] :
  renewing.value ? ['你看，纸上的折痕还在。坐近些，我们把旧约摊开。'] :
  lover.value ? ['坐一会儿吧，这回不赶路。', '这些年见面总在说下一程，今日也让我听听，你过得好不好。'] :
  ['坐吧，茶还热着。', '难得在这儿碰面，说说你近来的见闻？']);
 const hotspots=computed(()=>[
- {id:'companion',kind:present.value?'person' as const:undefined,label:present.value?partner.value:'约见与来信',speaker:partner.value,speechTurns:speechTurns.value,x:52,y:50},
+ {id:'companion',kind:present.value?'person' as const:undefined,hitArea:present.value?{x:55,y:62,width:14,height:50}:undefined,label:present.value?partner.value:'约见与来信',speaker:partner.value,speechAnchor:{x:55,y:39},speechTurns:speechTurns.value,x:52,y:50},
  ...(present.value&&lover.value?[{id:'table',label:n.value.ceremony==='witnessed'?'灯下饭桌':'信物与约书',x:46,y:73},{id:'lantern',label:'院中灯火',x:25,y:40}]:[]),
  {id:'exit',label:'回古渡静室',x:86,y:84},
 ]);
 const walkReady=ref(false);
-const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:{x:36.5,y:90}});
+const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:36.5,y:90}});
 function select(id:string) {
  approach.cancel();
  if(id==='exit'){emit('close');return;}
- selected.value='';
+ selected.value=id;
  const target=id==='lantern'?{x:33,y:90,face:25}:id==='table'?{x:38,y:90,face:46}:{x:39,y:90,face:55.5};
- approach.walkTo({x:target.x,y:target.y},()=>{selected.value=id;},target.face);
+ approach.walkTo({x:target.x,y:target.y},undefined,target.face);
 }
-watch(present,()=>{approach.cancel();});
+watch(present,available=>{approach.cancel();if(!available){selected.value='companion';renewalReceipt.value='';}});
 const rows=computed(()=>{
  const rows:{label:string;action:NascentAction}[]=[];
  const add=(label:string,action:NascentAction)=>rows.push({label,action});

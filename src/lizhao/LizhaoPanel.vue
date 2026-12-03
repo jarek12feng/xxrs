@@ -132,7 +132,7 @@ const points = computed(() => {
     { id: "supplies", label: "药囊与静养处", x: 26, y: 67 },
     { id: "path", label: "前方道路", x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },
-    { id: "opponent", kind: hanDialogue(l.value).length ? "person" as const : undefined, speaker: "韩砺舟", label: "韩砺舟 · 人族修士", speechTurns: hanDialogue(l.value), x: 64, y: 69 },
+    { id: "opponent", kind: "person" as const, actorControl: true, speaker: "韩砺舟", label: "韩砺舟 · 人族修士", speechTurns: hanDialogue(l.value), x: 64, y: 69 },
     { id: "exit", label: "归港航路", x: 12, y: 76 },
   ].map((p) => ({
     ...p,
@@ -275,7 +275,7 @@ const hero = computed(() =>
     @select="selected = $event"
     @close="selected = ''"
   >
-    <template #world>
+    <template #world="{ choose }">
       <TideArray
         v-if="visibleOpponent === 'outer' && tideWindow"
         :tide="tideWindow.tide"
@@ -294,6 +294,9 @@ const hero = computed(() =>
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
           :alt="visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? '韩砺舟已收刀，在礁边等你发落' : '韩砺舟持刀守在礁前'"
         />
+        <button v-if="!visibleOpponent && hotspots.some(p => p.id === 'opponent')"
+          type="button" class="han-person" data-hotspot="opponent" aria-label="韩砺舟 · 人族修士"
+          :aria-pressed="selected === 'opponent'" @click="choose('opponent')"></button>
         <figcaption v-if="!l.duel">
           {{ visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? "韩砺舟 · 已收刀" : "韩砺舟" }}
         </figcaption>
@@ -423,6 +426,10 @@ const hero = computed(() =>
   object-position: bottom;
 }
 .lizhao-enemy.surrendered { transform: translate(6%, 3%) scale(.95); }
+.han-person {position:absolute;inset:0;border:0;padding:0;background:transparent;pointer-events:auto;cursor:pointer;}
+.han-person:focus-visible {outline:2px solid #ead29a;}
+.lizhao-enemy:has(.han-person) figcaption {opacity:0;pointer-events:none;}
+.lizhao-enemy:has(.han-person:is(:hover,:focus-visible)) figcaption {opacity:1;}
 .lizhao-enemy figcaption {
   position: absolute;
   bottom: 0;

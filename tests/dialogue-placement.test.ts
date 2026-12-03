@@ -4,6 +4,26 @@ import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick } from 'vue';
 import { expect, it } from 'vitest';
 import NarrativeStage from '../src/scene2d/NarrativeStage.vue';
+it('lets the same portrait reopen its folded line without selecting the scene action again', async () => {
+ const host = document.body.appendChild(document.createElement('div'));
+ let selections = 0;
+ const app = createApp({ render: () => h(NarrativeStage, {
+   image: '', title: '渡头', stageKey: 'pier', active: 'keeper',
+   hotspots: [{ id: 'keeper', label: '守灯人', kind: 'person', actor: '/keeper.png',
+     x: 78, y: 52, foot: { x: 78, y: 85 }, speech: '灯油在船头。' }],
+   onSelect: () => { selections++; },
+ }) });
+ app.mount(host);
+ try {
+   expect(host.querySelector('.conversation-actions')?.classList.contains('panel-left')).toBe(true);
+   host.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click();
+   await nextTick();
+   host.querySelector<HTMLButtonElement>('button[data-hotspot="keeper"]')!.click();
+   await nextTick();
+   expect(host.querySelector('.npc-speech')?.textContent).toContain('灯油在船头');
+   expect(selections).toBe(0);
+ } finally { app.unmount(); host.remove(); }
+});
 it('anchors an NPC conversation to its own hotspot without moving the camera', async () => {
  const host=document.createElement('div'); document.body.append(host);
  const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'交谈',stageKey:'test',hotspots:[{id:'a',label:'甲',x:25,y:55,kind:'person'},{id:'b',label:'乙',speech:'道友，别来无恙。',x:72,y:50,kind:'person'}],active:'b'},()=>h('p','系统说明：消耗灵石 12，耗时 1 月。'))});

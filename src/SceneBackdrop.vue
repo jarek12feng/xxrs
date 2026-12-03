@@ -2,9 +2,11 @@
 import SpokenDialogue from "./presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "./presentation/dialogue/DialoguePanel.vue";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
+import { ref } from "vue";
 import { speakerArt } from "./presentation/art";
 import { presences } from "./landmarks";
 import LandmarkPresence from "./LandmarkPresence.vue";
+const dialogue = ref<InstanceType<typeof DialoguePanel>>();
 defineProps<{
   image: string;
   title: string;
@@ -45,7 +47,11 @@ defineProps<{
       <LandmarkPresence v-if="!compact" :key="title" :title="title" />
       <p v-if="body" class="scene-prose">{{ body }}</p>
       <div v-if="speaker && speakerArt[speaker] && !compact" class="scene-standing"><CharacterSprite :character="speakerArt[speaker]!" :label="speaker" /></div>
-      <DialoguePanel :key="speaker" :content="speechTurns ?? quote ?? ''" v-if="speaker" class="scene-speaker">
+      <button v-if="speaker && dialogue && !dialogue.open" type="button" class="recall-speaker"
+        @click="dialogue.reopen()">
+        <img v-if="portrait" :src="portrait" alt="" />重听{{ speaker }}的话
+      </button>
+      <DialoguePanel ref="dialogue" :key="speaker" :content="speechTurns ?? quote ?? ''" v-if="speaker" class="scene-speaker">
         <img v-if="portrait" :src="portrait" :alt="speaker + '肖像'" />
         <span v-else class="scene-seal" aria-hidden="true">{{
           speaker[0]
@@ -65,4 +71,6 @@ defineProps<{
 .scene-standing { float: right; width: 110px; height: 160px; margin: 0 0 12px 12px; }
 .scene-narrative { display: flow-root; }
 .scene-speaker > div { min-width:0; flex:1; }
+.recall-speaker { display:inline-flex; align-items:center; gap:8px; min-height:36px; cursor:pointer; }
+.recall-speaker img { width:32px; height:36px; object-fit:cover; object-position:top; }
 </style>

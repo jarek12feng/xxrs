@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import HeartImages from "../proof-chronicle/HeartImages.vue";
 import { proofGate } from "../proof-chronicle/reflection";
-import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import NarrativeStage, { type SceneHotspot } from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { heroArt, characterArt } from "../presentation/art";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
@@ -96,9 +96,14 @@ const suAtDesk = computed(() => {
   if (l.pact === "map") return "苏婉宁收起古渡药驿那一半信签：“你那边若有潮，也量一段寄我。”";
   if (l.pact === "together") return "苏婉宁把两半图对好，又各自收起：“门外的水，我到了自己量。”";
   if (l.pact === "later") return "她把后一班的泊期写进图角：“我领完这班船，就照这笔来找你。”";
-  return l.chart.handoff === "ready" ? "苏婉宁把当值簿推到你面前：“我看着学徒自己接过船。往后，人间这道水有人量了。我想量一量门外第一道潮。你愿意各掌一舟么？”" :
-    "苏婉宁把值班木签留在自己手边：“归图印多少本都成，可初掌舟的人还得学着认潮。我想留在古渡，把他们教会。你若过门，照药驿的旧址给我写信。”";
+  return l.chart.handoff === "ready" ? "她合上当值簿：“学徒接过舵了。门外头一道潮，你我各掌一舟，去量量？”" :
+    "她收起值班木签：“这班新手还得我带。你若过门，寄封信到古渡药驿，可好？”";
 });
+const pactReplies: Partial<Record<NascentJourneyMove,string>> = {
+  agreeSuTogether:"一人一舟，同去。",
+  agreeSuLater:"我先行，渡头见。",
+  agreeSuMap:"好，信就寄到古渡。",
+};
 const description = computed(() => {
   if (!preview.value) return ending.value.outcome === 'none' ? trial.value.description : legacy.value.description;
   if (reflecting.value && proof.value.next) return '旧物摊在案上。指尖碰到一处旧痕，耳边又传来当时的响动。';
@@ -106,15 +111,24 @@ const description = computed(() => {
   if (atHome.value) return '案上留着巡游带回的物件。可在这里看清此刻的底子，留界立传，或再赴天门。';
   return '门外仍有一步退路。你能在勘尺上预演三关，也能回去更换行装。';
 });
-const hotspots = computed(()=>gateAftermath.value || submittedRound.value ? [] : [{id:"ending-focus",label:ending.value.legacy.suAfter && ending.value.legacy.gift==="none" && !ending.value.legacy.witnessed ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus,x:scene.value.x,y:scene.value.y}]);
+const hotspots = computed<SceneHotspot[]>(()=>{
+  if (gateAftermath.value || submittedRound.value) return [];
+  const focus = ending.value.legacy.suAfter && ending.value.legacy.gift==="none" && !ending.value.legacy.witnessed
+    ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus;
+  const points: SceneHotspot[] = [{id:"ending-focus",label:focus,x:scene.value.x,y:scene.value.y}];
+  if (suAtDesk.value) points.push({id:"su-desk",kind:"person",label:"苏婉宁",x:64.5,y:81,hitArea:{x:64.5,y:68.5,width:11,height:25}});
+  return points;
+});
 const rows = computed(()=>[...trial.value.moves,...legacy.value.moves.map(kind=>{
   const [label,detail] = legacyCopy(props.game,kind);return {kind,label,detail};
 })].map(row=>({...row,...nascentJourneyQuote(props.game,row.kind)})));
 const sceneRows = computed(() => {
-  if (!reflecting.value) return rows.value;
+  if (selected.value === "su-desk") return reflecting.value && proof.value.next ? [] : rows.value.filter(row => pactReplies[row.kind]);
+  const deskRows = suAtDesk.value ? rows.value.filter(row => !pactReplies[row.kind]) : rows.value;
+  if (!reflecting.value) return deskRows;
   if (proof.value.next) return [];
   const stay = proof.value.direction === 'stay';
-  const available = rows.value.filter(row => !stay || (row.kind !== 'startKnock' && row.kind !== 'proveReturnLine'));
+  const available = deskRows.filter(row => !stay || (row.kind !== 'startKnock' && row.kind !== 'proveReturnLine'));
   // Read the decision and its next action before optional preparations.
   const decisive = available.find(row => row.kind === (stay ? 'leaveChronicle' : 'startKnock'));
   return decisive ? [decisive, ...available.filter(row => row !== decisive)] : available;
@@ -128,18 +142,22 @@ const receipt = computed(() => {
 const lastRound = computed(()=>ending.value.rounds.at(-1));
 const phaseNames = ["裂界","护婴","定标"];
 const key = computed(()=>[ending.value.outcome,ending.value.rounds.length,ending.value.misstep,ending.value.legacy.suAfter,ending.value.legacy.landed,ending.value.legacy.recipient,ending.value.legacy.gift].join("-"));
-function choose(){
-  selected.value="ending-focus";
+function choose(id:string){
+  confirm.value=null;
+  selected.value=id;
+  if(id==="su-desk"){actor.walkTo({x:55,y:85},undefined,64.5);return;}
   actor.walkTo(atBeacon.value ? {x:35,y:67} : {x:Math.min(scene.value.x-13,64),y:85},undefined,scene.value.x);
 }
 function close(){
-  confirm.value=null; selected.value="";
+  actor.cancel();confirm.value=null; selected.value="";
 }
 function perform(kind:NascentJourneyMove){
   if (props.busy || !sceneRows.value.some(row=>row.kind===kind && !row.error)) return;
   if ((kind==="startKnock" || kind==="leaveChronicle") && confirm.value!==kind) {confirm.value=kind;return;}
   if (ending.value.snapshot && ending.value.outcome === 'none') submittedRound.value = props.game;
-  actor.skip();close();emit("act",{type:"nascentJourney",action:{kind}});
+  actor.skip();
+  if (selected.value !== "su-desk") close();
+  emit("act",{type:"nascentJourney",action:{kind}});
 }
 watch(() => props.game, (next, before) => {
   const trial = before.nascentJourney.ending;
@@ -228,21 +246,22 @@ watch(key,()=>{close();actor.reset(entrance.value);});
       <button @click="confirm=null">收手再想想</button>
     </template>
     <template v-else>
-      <HeartImages v-if="preview" :game="game" :busy="busy" @act="emit('act', $event)" />
-      <p v-if="suAtDesk && !(reflecting && proof.next)" class="field-tell">{{suAtDesk}}</p>
+      <HeartImages v-if="preview && selected!=='su-desk'" :game="game" :busy="busy" @act="emit('act', $event)" />
+      <p v-if="selected==='su-desk'" class="field-tell">{{suAtDesk}}</p>
+      <button v-else-if="suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">与苏婉宁商量去留</button>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
-      <component v-if="sceneRows.length" :is="preview && !reflecting ? EndingPreview : 'div'" v-bind="preview && !reflecting ? { game } : undefined">
-        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'recipient-options': choosingRecipient }">
+      <component v-if="sceneRows.length" :is="preview && !reflecting && selected!=='su-desk' ? EndingPreview : 'div'" v-bind="preview && !reflecting && selected!=='su-desk' ? { game } : undefined">
+        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
           <article v-for="row in sceneRows" :key="row.kind">
-            <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
-            <p v-if="row.detail">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
+            <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{selected==='su-desk' ? pactReplies[row.kind] : row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
+            <p v-if="row.detail && selected!=='su-desk'">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
           </article>
         </div>
       </component>
-      <p v-if="preview && atHome && (!reflecting || (!proof.next && proof.direction !== 'stay'))">从古渡沿旧界闸云路去门前勘尺。</p>
-      <details v-if="reflecting && !proof.next && proof.direction !== 'stay'" class="knock-preparations">
+      <p v-if="preview && atHome && selected!=='su-desk' && (!reflecting || (!proof.next && proof.direction !== 'stay'))">从古渡沿旧界闸云路去门前勘尺。</p>
+      <details v-if="selected!=='su-desk' && reflecting && !proof.next && proof.direction !== 'stay'" class="knock-preparations">
         <summary>查看行装与三关推演</summary>
         <EndingPreview :game="game" />
       </details>

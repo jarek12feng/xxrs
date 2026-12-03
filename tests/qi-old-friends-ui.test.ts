@@ -10,15 +10,23 @@ it('筑基行前居能交阵枢亲习，读档回访保留回应与通达，不�
  vi.useFakeTimers();
  const game=shallowRef(qiReviewCheckpoint('training'));let calls=0;
  const mount=()=>{app=createApp({render:()=>h(FoundationPanel,{game:game.value,busy:false,onAct:(intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:`qi-home-${++calls}`});}})});app.mount(document.body.appendChild(document.createElement('div')));};
- const click=async(name:string)=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(name));expect(b,name).toBeTruthy();expect(b!.disabled).toBe(false);b!.click();await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();};
+ const click=async(name:string)=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute("aria-label") ?? b.textContent)?.includes(name));expect(b,name).toBeTruthy();expect(b!.disabled).toBe(false);b!.click();await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();};
  mount();expect(game.value.foundationJourney.location).toBe('home');
- await click('山下故人');
+ const who=async(name:string)=>{
+   const figure=document.querySelector<HTMLImageElement>(`.scene-actor[data-hotspot] > img[alt="${name}"]`);
+   expect(figure,name).not.toBeNull();figure!.click();await nextTick();
+   expect(document.querySelector('.npc-speech > strong')?.textContent).toBe(name);
+ };
+ await who('许照岚');
+ expect(document.querySelector('[aria-label="山下故人与成长委托"]')?.textContent).not.toContain('裴铸');
+ await who('裴铸');
+ expect(document.querySelector('[aria-label="山下故人与成长委托"]')?.textContent).not.toContain('许照岚');
  if(!game.value.qiJourney.people.smith)await click('认识裴铸');
  await click('保留至筑基后交付');
  expect(game.value.growth.training.guard).toBe(2);expect(game.value.qiJourney.people.core).toBe(false);
  expect(document.body.textContent).toContain('卸力');
  expect(document.body.textContent).not.toContain('药谷、宗门、散修，择一路');
  const before=JSON.stringify(game.value);app.unmount();document.body.innerHTML='';game.value=JSON.parse(before);mount();
- await click('山下故人');expect(JSON.stringify(game.value)).toBe(before);expect(document.body.textContent).toContain('卸力');
+ await who('裴铸');expect(JSON.stringify(game.value)).toBe(before);expect(document.body.textContent).toContain('卸力');
  const reward=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('保留至筑基后交付'));expect(!reward||reward.disabled).toBe(true);
 });

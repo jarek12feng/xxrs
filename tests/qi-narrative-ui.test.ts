@@ -35,7 +35,7 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   app.mount(document.body.appendChild(document.createElement("div")));
   async function click(text: string) {
     const b = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes(text),
+      (b.getAttribute("aria-label") ?? b.textContent)?.includes(text),
     );
     expect(b, text).toBeTruthy();
     expect(b!.disabled, text).toBe(false);

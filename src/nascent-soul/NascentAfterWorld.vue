@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import OccasionScene from "../presentation/OccasionScene.vue";
-import {ceremonyConversation, ceremonyOpening} from "./occasion-conversations";
+import {ceremonyConversation, ceremonyOpening, courtGuests} from "./occasion-conversations";
 import { computed, ref, watch, onBeforeUnmount } from "vue";
 import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
@@ -35,8 +35,8 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
  : crossing.value.shore ? '落脚处稳了，测杆都收好。' : '主潮已低，准备入水道。';
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
 });
-// The saved attendance list is authoritative. An anonymous envoy never impersonates a named elder.
-const guests = computed(() => ceremonyGuests(n.value.guests));
+const guestNames = computed(() => courtGuests(props.game, props.visitingCourt));
+const guests = computed(() => ceremonyGuests(guestNames.value));
 </script>
 <template>
   <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="guestCourtesy" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
@@ -155,7 +155,7 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
                 : "出关庭前 · 待定礼仪"
         }}</strong
         ><span>{{
-          n.guests.length ? "到场：" + n.guests.join("、") : "庭中暂未入席。"
+          guestNames.length ? "到场：" + guestNames.join("、") : "庭中暂未入席。"
         }}</span>
       </div>
     </template>
@@ -199,9 +199,10 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
 }
 .ceremony-guest figcaption {
   position: absolute;
-  top: 3%;
+  top: 100%;
+  opacity: 0;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   pointer-events: none;
   font-size: 12px;
   white-space: nowrap;
@@ -209,6 +210,7 @@ const guests = computed(() => ceremonyGuests(n.value.guests));
   background: #182d25dc;
   padding: 3px 8px;
 }
+.guest-talk:is(:hover,:focus-visible) + figcaption { opacity: 1; }
 .ceremony-runner {
   position: absolute;
   left: 42%;

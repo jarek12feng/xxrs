@@ -52,7 +52,7 @@ export function useHotspotCaptions(world: Ref<HTMLElement | undefined>, points: 
     const field = world.value;
     if (!observer || !field) return;
     observer.disconnect();
-    buttons = Array.from(field.querySelectorAll(':scope > [data-hotspot]'));
+    buttons = Array.from(field.querySelectorAll(':scope > .narrative-hotspot:not(.person-point)'));
     observer.observe(field);
     buttons.forEach(b => observer!.observe(b.querySelector('.hotspot-label')!));
     measure();

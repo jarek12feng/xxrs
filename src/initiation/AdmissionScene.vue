@@ -10,7 +10,7 @@ const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const active=ref('teacher');
 </script>
 <template>
-  <NarrativeStage compact-inspector stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[{id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speech:game.qiJourney.narrative.initiation.admission === 'none' ? '先坐下歇口气。你既来求学，就说说自己的打算。' : undefined,speechAnchor:{x:24,y:48},x:24,y:82},{id:'swordsman',label:'季衡 · 护路绳阵',kind:'person',speaker:'季衡',speech:'护路的人得看得见前头的险，也得记得身后还有人。',speechAnchor:{x:35,y:50},x:35,y:87}]" :active="active" @select="active=$event" @close="active=''">
+  <NarrativeStage compact-inspector stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[{id:'teacher',hitArea:{x:24,y:65,width:10,height:33},label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speech:game.qiJourney.narrative.initiation.admission === 'none' ? '先坐下歇口气。你既来求学，就说说自己的打算。' : undefined,speechAnchor:{x:24,y:48},x:24,y:82},{id:'swordsman',hitArea:{x:35,y:69,width:10,height:33},label:'季衡 · 护路绳阵',kind:'person',speaker:'季衡',speech:'护路的人得看得见前头的险，也得记得身后还有人。',speechAnchor:{x:35,y:50},x:35,y:87}]" :active="active" @select="active=$event" @close="active=''">
     <template #world>
       <CharacterSprite class="seeker" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name" />
       <img class="teacher" src="/art/characters/wenheng.webp" alt="温蘅" />

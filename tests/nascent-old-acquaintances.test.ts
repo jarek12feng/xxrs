@@ -53,6 +53,10 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
   it("存药使门前能并肩、也可强拦；迟到只接遗案，寿限边界用月", () => {
     const live = migrateSave(ready),
       dead = migrateSave(later);
+    expect(peoplePoints(live).find(p => p.id === "que-gate")).toMatchObject({ kind: "person", speaker: "阙行舟" });
+    const bequest = peoplePoints(dead).find(p => p.id === "que-gate");
+    expect(bequest?.actions).toContain("openQueBequest");
+    expect(bequest?.actor).toBeUndefined();
     expect(walk(live, "joinQueOnGate").nascentJourney.people?.que?.result).toBe(
       "together",
     );
@@ -203,7 +207,9 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(oldWitness(done, "ruler")).toContain("郁晚舟");
     expect(peopleCopy(done, "readYuRuler")[0]).toBe("请掌尺人指认郁家旧签");
     const pass = walk(migrateSave(stay), "visitPass");
-    expect(peoplePoints(pass).find(point => point.id === "yu-scale")?.status).toBe("查看药队旧签");
+    expect(peoplePoints(pass).find(point => point.id === "yu-scale")).toMatchObject({
+      kind: "person", speaker: "掌尺人", status: "查看药队旧签",
+    });
   });
   it("留界后雪关邀战可收剑重约，战中不能离场、结算或伪造血量", () => {
     const base = walk(

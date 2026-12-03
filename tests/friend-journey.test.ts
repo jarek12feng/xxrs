@@ -10,7 +10,7 @@ import { companionContact } from "../src/nascent-soul/contact";
 import { nascentQuote } from "../src/nascent-soul/rules";
 import PersonalContacts from "../src/correspondence/PersonalContacts.vue";
 import type { Intent } from "../src/core";
-import { beforeAll, expect, it, vi } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { settleFriendJourney, knownFriendJourney } from "../src/friend-journey";
@@ -198,10 +198,9 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
  try{
   expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).not.toBeNull();
   const hotspot=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('苏婉宁 · 返渡休养'))!;
+  host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
   hotspot.click();await nextTick();
-  await vi.waitFor(()=>expect([...host.querySelectorAll('button')].some(b=>b.textContent?.includes('走近问候'))).toBe(true),{timeout:2500});
-  const visit=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('走近问候'))!;
-  visit.click();await nextTick();expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
+  expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
   expect(host.textContent).toContain('纸湿了两页');
   expect(host.textContent).toContain('再看测记');
   expect(host.textContent).not.toContain('听她亲述勘潮经过');
@@ -210,6 +209,7 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
   expect(friendSiteText(advance(base, 22))).not.toContain('她指给你看的浅滩');
   state.value=advance(base,5);await nextTick();
   expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).toBeNull();
+  expect(host.querySelector('.visit-trace')?.getAttribute('aria-label')).toContain('空绳架');
  }finally{app.unmount();}
 });
 

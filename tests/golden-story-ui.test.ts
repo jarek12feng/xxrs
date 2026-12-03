@@ -55,6 +55,11 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   mount();
   await click("潮堤与公开问法");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
+  for (const [id, words] of [["gu", "系船的桩"], ["ye", "潮尺"]]) {
+    document.querySelector<HTMLButtonElement>(`button.scene-actor[data-hotspot="${id}"]`)!.click();
+    await nextTick();
+    expect(document.querySelector('.spoken-dialogue')?.textContent).toContain(words);
+  }
   await click("潮尺");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("先前在行前居收到的引荐");
   await click("刻下今日满潮线");

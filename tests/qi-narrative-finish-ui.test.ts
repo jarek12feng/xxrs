@@ -14,7 +14,7 @@ import { foundationStep } from "../tools/foundation-playthrough";
 
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 
-let caveArrival: State, cavePrepared: State, caveOpening: State, ambushOpening: State;
+let caveArrival: State, cavePrepared: State, caveOpening: State, ambushArrival: State, ambushOpening: State;
 let serial = 0;
 function send(state: State, action: QiNarrativeAction) {
   const next = dispatch(state, { type: "qiJourney", action, id: `narrative-finish-${++serial}` });
@@ -49,10 +49,35 @@ beforeAll(() => {
   caveArrival = send(state, "cave:depart");
   cavePrepared = (["cave:together", "cave:prepare:array", "cave:mark"] as const).reduce(send, caveArrival);
   caveOpening = send(cavePrepared, "cave:challenge");
-  ambushOpening = (["cave:process:separate", "cave:apply", "cave:notes:claim", "cave:return", "ambush:depart", "ambush:fight"] as const)
+  ambushArrival = (["cave:process:separate", "cave:apply", "cave:notes:claim", "cave:return", "ambush:depart"] as const)
     .reduce(send, beforeWinningMove(caveOpening).next);
+  ambushOpening = send(ambushArrival, "ambush:fight");
   expect(caveOpening.qiJourney.narrative.duel?.turn).toBe(0);
   expect(ambushOpening.qiJourney.narrative.duel?.turn).toBe(0);
+});
+
+it("截路时点段厉持刀立绘，弃刀后点头像，两处只打开相应处置", async () => {
+  for (const [game, defeated] of [[ambushArrival, false], [beforeWinningMove(ambushOpening).next, true]] as const) {
+    const host = document.body.appendChild(document.createElement("div"));
+    const onAct = vi.fn();
+    const app = createApp(QiNarrativeScene, {game, busy:false, onAct});
+    app.mount(host);
+    try {
+      await flush();
+      const actor = host.querySelector<HTMLImageElement>('.scene-actor[data-hotspot="rival"] > img[src="/art/characters/raider.webp"]');
+      expect(actor).not.toBeNull();
+      expect(host.querySelector('.rival-marker')).toBeNull();
+      expect(!!host.querySelector('.disarmed-rival .scene-actor[data-hotspot="rival"]')).toBe(defeated);
+      actor!.click();await flush();
+      const inspector = host.querySelector('[aria-label="现场操作"]');
+      expect(inspector?.textContent).toContain("炼气后期");
+      expect(inspector?.textContent).toContain("只索额外札记");
+      expect(inspector?.textContent).toContain(defeated ? "擒送护路执事" : "设伏迎战");
+      expect(onAct).not.toHaveBeenCalled();
+    } finally {
+      app.unmount();host.remove();
+    }
+  }
 });
 
 it("药窟的低雾随旧阵收束，只有待试用的药液照亮石案", async () => {

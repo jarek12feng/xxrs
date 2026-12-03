@@ -20,7 +20,12 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
 <template>
   <section v-if="tideKnown(game)" aria-label="潮隙侧廊" class="tide-survey">
     <p v-if="together">苏婉宁将潮尺探入石缝：「我量水线，你定走多远。浅处贴壁，深处靠你辨潮纹。」</p>
-    <p v-else-if="encounter === 'waiting' && game.suAgenda?.reply?.answer !== 'declined'">苏婉宁在潮隙口试尺。她的邀约仍在传讯中，答应后可在这里同往。</p>
+    <template v-else-if="encounter === 'waiting' && game.suAgenda">
+      <p v-if="game.suAgenda.interruptedAt !== undefined">苏婉宁抚平湿页上的折痕：「上回量到这儿。余下那截，我再走一趟。」</p>
+      <p v-else-if="game.suAgenda.reply?.answer === 'declined'">苏婉宁将绳头系回腰间：「信收到了。你忙你的，近壁这几笔我自己量。」</p>
+      <p v-else-if="alreadyExplored">{{ surveyStatus }}。</p>
+      <p v-else>苏婉宁拿指甲在潮尺上掐住一格：「要一道走，回我那封信。我给你留一股绳。」</p>
+    </template>
     <p v-else-if="encounter === 'away'">湿石上搁着她的副图夹。守潮人指向刚露出的水线，她已沿近壁下去。</p>
     <div v-else-if="encounter === 'returned' && game.suAgenda && surveyResult" class="survey-record" role="status">
       <p>{{ suAgendaShoreText(game.suAgenda) }}</p>

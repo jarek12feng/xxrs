@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { queRemaining } from "./old-acquaintances";
 import { computed, ref, watch } from "vue";
 import { characterArt, heroArt } from "../presentation/art";
 import type { State } from "../world";
@@ -67,7 +66,6 @@ const boatPhase = computed(() => far.value
     <i v-if="j.valley.surveyed" class="root-ripple" aria-label="泉眼仍然通向根床"></i>
     <template v-if="j.valley.held && j.valley.outcome === 'none'"><img class="root-spirit" :src="spirit" alt="神念正守着泉下的活根"></template>
     <img class="marten" src="/art/qi-people-beasts/herb-marten.webp" :alt="j.valley.lured ? '守兽已沿声音退到山径深处' : '守药兽蹲在根床旁'">
-    <img v-if="queRemaining(game)>0 && j.people?.trail!=='tracks' && j.valley.lured && j.valley.outcome === 'none'" class="valley-guest" src="/art/nascent-journey/que-xingzhou.webp" alt="阙行舟在上坡药路等候">
     <div v-if="j.valley.outcome === 'seed'" class="sprouts" role="img" aria-label="留下的药种在泉边抽芽"><i></i><i></i><i></i></div>
   </div>
 

@@ -13,10 +13,10 @@ async function click(label:string){
  const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));
  expect(button,label).toBeTruthy();expect(button!.disabled,label).toBe(false);button!.click();await nextTick();await nextTick();
 }
-function mount(s:State,scene:'conclave'|'sea'|'covenant'){
+function mount(s:State,scene:'conclave'|'sea'|'covenant',onClose?:()=>void){
  const game=shallowRef(s);let serial=0;
  const onAct=(intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:`narrative-ui-${++serial}`});};
- const app=createApp({render:()=>scene==='covenant'?h(CovenantScene,{game:game.value,busy:false,onAct}):h(StoryScene,{game:game.value,place:scene,busy:false,onAct})});
+ const app=createApp({render:()=>scene==='covenant'?h(CovenantScene,{game:game.value,busy:false,onAct}):h(StoryScene,{game:game.value,place:scene,busy:false,onAct,onClose})});
  const host=document.body.appendChild(document.createElement('div'));app.mount(host);clean=()=>{app.unmount();host.remove();};return game;
 }
 it('晚年会谷热点和实际问法同为当值传讲人，亲习照常完成',async()=>{
@@ -30,11 +30,29 @@ it('晚年会谷热点和实际问法同为当值传讲人，亲习照常完成'
  expect(game.value.goldenStory.practice?.feedback).toContain('当值传讲人展开沈观微留下的论法实录');
  for (const move of teachingSolution('method')) await clickPractice('method', move);expect(game.value.goldenStory.teachings).toContain('method');
 });
-it('潮堤显示两位实际相识同道全身图',()=>{
+it('点潮堤两位同道的人像可查看各自的测读、分工与交接，只在确认时离开',async()=>{
  const s=createGame('潮堤','wood');s.realm=2;s.outerSea.met=true;s.outerSea.location='ferry';
- mount(s,'sea');const figures=document.querySelectorAll('.tide-person');expect(figures).toHaveLength(2);
- expect(figures[0]?.getAttribute('src')).toBe('/art/conclave/gu-cangyao-v1.webp');
- expect(figures[1]?.getAttribute('src')).toBe('/art/conclave/ye-wenling-v1.webp');
+ let departures=0;
+ const game=mount(s,'sea',()=>{departures++;});
+ for (const [id,art,work] of [['gu','gu-cangyao','测读堤后回流'],['ye','ye-wenling','刻下今日满潮线']]) {
+  const actor=document.querySelector<HTMLImageElement>(`.scene-actor[data-hotspot="${id}"] > img`);
+  expect(actor?.getAttribute('src')).toContain(art);
+  actor!.click();await nextTick();
+  const panel=document.querySelector('[aria-label="现场操作"]')!;
+  expect(panel.textContent).toContain(work);
+  expect(panel.textContent).toContain('我来护堤');
+  expect(game.value).toBe(s);
+ }
+ expect(document.querySelector('.named-person')).toBeNull();
+ const done=structuredClone(s); done.goldenStory.tideComplete=true; game.value=done;await nextTick();
+ await click('顾沧遥');
+ expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain('回古渡商议潮图');
+ expect(game.value).toBe(done);
+ expect(departures).toBe(0);
+ const leave=[...document.querySelectorAll<HTMLButtonElement>('[aria-label="现场操作"] button')]
+  .find(button=>button.textContent?.trim()==='回古渡商议潮图');
+ expect(leave?.disabled).toBe(false);leave!.click();
+ expect(departures).toBe(1);
 });
 it('已商定的结契暂缓后可以从庭院续议，信物和礼式保留',async()=>{
  let s=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints['covenant-prepared']!;

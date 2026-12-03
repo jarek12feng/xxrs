@@ -13,13 +13,13 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import type { BattleState, Move } from "../combat";
-import { youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
+import { queRemaining, youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
 import { starExchange, type StarAction, type StarFight } from "./star-recovery";
 import { journeyBattleReceipt } from './battle-aftermath';
 import { nascentLandmark } from "./landmark";
 import { nascentCap } from "./growth";
 import { type NascentJourneyAction, type NascentJourneyMove } from "./rules";
-import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts, terraceArt, type JourneyPoint } from "./scene-points";
+import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts, terraceArt, withJourneyActor, type JourneyPoint } from "./scene-points";
 import { nascentJourneyView } from "./view";
 import { nascentEvidenceCount } from "./growth";
 import { voyageDescription } from "./voyage-view";
@@ -151,6 +151,11 @@ const { casting, airborne } = useSnowPassCast(openedPass, moving);
 const trail: JourneyPoint = { id:"trail", label:"未竟的行程", x:52,y:57,foot:{x:46,y:78},actions:["continueTravel"] };
 function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
   const chart = j.value.ending.legacy.chart;
+  if (!chart && view.value.actions.some(a => a.kind === "inspectSuStation")) {
+    return points.map(p => p.id === "su-station"
+      ? withJourneyActor(p, "苏婉宁", "/art/companionship/shentinglan-work.webp", atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
+      : p);
+  }
   if (!chart || chart.station !== "sounding" || chart.grounded || !view.value.actions.some(a => a.kind === "suPostInner")) return points;
   return points.flatMap(p => p.id !== "su-station" ? [p] : [
     {...p, id:"su-inner",label:"旧驿 · 内眼",x:50,y:57,foot:{x:49,y:79},actions:["suPostInner"]},
@@ -162,11 +167,23 @@ const landmarks = computed(() => {
   if (j.value.travel) return [trail];
   if (atQuay.value && location.value === "ferry") {
     const road = gateRoad(j.value);
-    return surveyMouths([...quayPoints,...oldPoints(j.value),...peoplePoints(props.game)]).map(p => p.id === "works-road" && road ? {...p, label:road.label, actions:road.moves} : p)
+    return surveyMouths([...quayPoints,...oldPoints(j.value),...peoplePoints(props.game)]).map(p => {
+      if (p.id === "works-road" && road) return {...p, label:road.label, actions:road.moves};
+      if (p.id === "su-helm" && j.value.ending.legacy.chart && j.value.ending.legacy.pilot === "none" && atSuWater(props.game)) {
+        if (j.value.fullWorks.phase >= 3) return withJourneyActor(p, "苏婉宁", "/art/companionship/shentinglan-work.webp", 58, 90);
+        return { ...p, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
+      }
+      return p;
+    })
       .filter(p => p.id === "old-landmark" || p.id === "quay-return" || p.id === "works-plan" && j.value.gate.solved && !j.value.works.complete || view.value.actions.some(a => p.actions.includes(a.kind)));
   }
   const points = nearForge.value && location.value === "furnace" ? forgePoints : placePoints[location.value];
-  const situated = surveyMouths(points).map(p => {
+  const situated = surveyMouths(points).filter(p => p.id !== "que-forge" || queRemaining(props.game) > 0).map(p => {
+    if (p.id === "que-forge") return withJourneyActor(p, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 80, 85);
+    if (p.id === "mouth" && queRemaining(props.game) <= 0) return { ...p, actions: [...p.actions, "shareFlame"] };
+    if (p.id === "remedy-trader" && j.value.valley.lured && j.value.valley.outcome === "none" && queRemaining(props.game) > 0)
+      return withJourneyActor(p, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 42, 68);
+    if (p.id === "su-watch") return withJourneyActor(p, "掌舟学徒", "/art/nascent-journey/stay-apprentice-wait.webp", 42, 83);
     if (location.value === "trialBank" && p.id === "downstream" && j.value.voyage.pair === "forgeRoot") return {...p, x: j.value.voyage.bank === "orchard" ? 78 : 31, y:55, label:"水下根须"};
     if (location.value === "gate" && p.id === "gate-skiff" && j.value.gate.ridgeSkiff && j.value.gate.ridgeSkiff!=="drifting") {
       const moored=j.value.gate.ridgeSkiff==="moored";
@@ -202,10 +219,11 @@ const stageTitle = computed(() => away.value?.title ?? (atQuay.value && location
 function choose(id:string) {
   const point = landmarks.value.find(p => p.id === id);
   if (!point) return;
+  actor.cancel();
   response.value = "";
   if (id==="old-landmark") {field.value=siteHere(j.value);selected.value="";return;}
   if (id === "ridge-ford" && j.value.voyage.ridgeSurvey) {selected.value="";atSnowPass.value=false;return;}
-  if (id === "ending-desk") {selected.value="";actor.skip();endingOpen.value=true;return;}
+  if (id === "ending-desk") {selected.value="";endingOpen.value=true;return;}
   if (id === "quay-approach" || id === "quay-return") {
     selected.value = "";
     actor.walkTo(point.foot, () => {
@@ -223,7 +241,7 @@ function choose(id:string) {
     return;
   }
   selected.value = id;
-  actor.walkTo(point.foot, undefined, point.x);
+  actor.walkTo(point.approach ?? point.foot, undefined, point.kind === "person" && point.actor ? point.foot.x : point.x);
 }
 function perform(kind:NascentJourneyMove) {
   if (props.busy || !rows.value.some(a => a.kind === kind && !a.error)) return;
@@ -317,6 +335,8 @@ watch(() => j.value.note, note => {
 
 <style scoped>
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
+.nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
+.nascent-journey-stage :deep(.scene-actor[data-hotspot="remedy-trader"]) { height: 16%; width: 8%; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
 .tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
 .journey-action { display:grid; gap:5px; }

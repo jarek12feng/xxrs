@@ -57,6 +57,7 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct:act})});app.mount(host);clean=()=>{app.unmount();host.remove();};
  const old=structuredClone(state.value);
+ host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
  (host.querySelector('[data-hotspot="lantern"]') as HTMLButtonElement).click();await nextTick();
  expect(state.value).toEqual(old);expect(host.querySelector('.covenant-partner')).not.toBeNull();
  const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('只留两盏灯'))!;choose.click();await nextTick();

@@ -30,7 +30,7 @@ it('keeps the defeated named opponent for the settled final strike, then shows t
   expect(host.querySelector('.combat-enemy .combat-loss')?.textContent).toContain('140');
   await vi.advanceTimersByTimeAsync(600);
   expect(host.querySelector('.combat-field')).toBeNull();
-  expect(host.querySelector('.contest-opponent')?.getAttribute('alt')).toBe('温序');
+  expect(host.querySelector('[data-hotspot="host"] img')?.getAttribute('alt')).toBe('温序');
   expect(JSON.stringify(game.value)).toBe(settled);
  }finally{app.unmount();vi.useRealTimers();}
 });

@@ -33,7 +33,6 @@
 .lured .marten { left:48%; top:54%; width:5%; }
 .root-spirit { left:82%; top:45%; } .root-ripple { position:absolute; left:78%; top:54%; width:12%; height:3%; border:1px solid #e3efb9aa; border-radius:50%; }
 .held .root-ripple { box-shadow:0 0 8px #b4f8b5; }
-.valley-guest { position:absolute; left:38%; top:52%; height:16%; width:8%; object-fit:contain; }
 .sprouts { position:absolute; left:76%; top:59%; width:5%; height:3%; } .sprouts i { position:absolute; width:33%; border:2px solid #b2d27e; transform:rotate(-45deg); border-radius:100% 0; } .sprouts i+i { left:25%; top:12%; } .sprouts i:last-child { left:63%; top:31%; }
 .stone-cord { position:absolute; left:30%; top:70%; width:31%; height:5%; border:1px solid transparent; border-bottom-color:#e6d8afaa; border-radius:40%; transform:rotate(6deg); }
 .stone-stars { position:absolute; left:63%; top:18%; width:11%; height:36%; background:radial-gradient(ellipse,#c1eaff33,transparent 73%); }
@@ -74,6 +73,7 @@
 .pilot-hull {position:absolute;width:100%;bottom:0;z-index:1}
 .aboard {position:absolute;width:31%;height:83%;left:54%;bottom:24%}
 .at-gauge {position:absolute;left:53%;bottom:19%;width:10%;height:27%}
+.tidal-field:not(.far) .at-gauge {bottom:10%}
 @keyframes pilot-swell {to{transform:translate(-3%,4%) rotate(-2deg)}}
 @media(prefers-reduced-motion:reduce){.pilot-skiff{animation:none}}
 .pilot-skiff.grounded {animation:none;transform:rotate(-5deg)}

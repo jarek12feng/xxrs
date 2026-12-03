@@ -7,6 +7,7 @@ import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { pactCompany } from "./pact-company";
 import { pactSparAtInn, pactSparUnlocked } from "./sparring";
+import HeChongSparActor from "./HeChongSparActor.vue";
 import type { TravelDestination } from "../wayfaring/routes";
 import { flowCue, pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -28,7 +29,6 @@ const view = computed(() => pactView(props.game));
 const receipt = ref("");
 watch(() => props.game.secretPact.last, value => { receipt.value = value; });
 const current = computed(() => entranceCurrent(props.game.secretPact));
-const goal = computed(() => current.value?.text ?? view.value.next.split("。")[0] + "。");
 const fightError = computed(() =>
   journeyActionError(props.game, { kind: "battle", battle: "pactRival" }),
 );
@@ -68,6 +68,7 @@ function act(action: PactAction) {
 const exchange = useActorPlayback<{pose: Pose; pushed: boolean; counter: boolean; move: PactAction}>();
 const finishing = computed(() => !props.game.secretPact.hazard && !!exchange.frame.value);
 const { holding: holdingSettlement } = useBattleSettlement("story");
+const canSelect = computed(() => !props.game.secretPact.hazard && !finishing.value && !holdingSettlement.value);
 const closingTrial = ref<SecretPact["trial"]>();
 const shownTrial = computed(() =>
   (finishing.value || holdingSettlement.value) && closingTrial.value || props.game.secretPact.trial,
@@ -75,6 +76,16 @@ const shownTrial = computed(() =>
 watch(finishing, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
 const flowResult = ref("");
+const sparStance = computed(() => {
+  const pact = props.game.secretPact;
+  if (pact.hazard) return "ready";
+  if (pact.sparred) return "finished";
+  if (flowResult.value) return "rest";
+  return active.value === "terms" ? "ready" : "practice";
+});
+const yardAtRest = computed(() => friendly.value && sparStance.value === "rest");
+const fieldText = computed(() => yardAtRest.value ? "贺崇收剑站在砖线外，给你让出半步。" : view.value.next);
+const goal = computed(() => current.value?.text ?? fieldText.value.split("。")[0] + "。");
 watch(() => props.game.secretPact, (now, before) => {
   const action = flowAction;
   flowAction = undefined;
@@ -118,7 +129,8 @@ const termsLabel = computed(() => {
 });
 const hotspots = computed(() => [
   ...company.value,
-  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : 49, y: inside.value ? 63 : 49 },
+  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : 49, y: friendly.value ? 79 : inside.value ? 63 : 49,
+    kind: friendly.value ? "person" as const : undefined, actorControl: friendly.value },
   ...(friendly.value ? [] : [{ id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 }]),
   { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", x: 78, y: 62 },
 ]);
@@ -143,12 +155,15 @@ function selectObject(id: string) {
   const point = hotspots.value.find(spot => spot.id === id);
   if (!point) return;
   active.value = "";
-  approach.walkTo({x:point.x < 50 ? point.x - 10 : point.x + 10, y:87}, async () => {
+  const open = async () => {
     active.value = id;
     await nextTick();
     if (active.value === id && window.matchMedia?.("(max-width: 700px)").matches)
       fieldElement.value?.querySelector(".npc-speech, .narrative-inspector")?.scrollIntoView?.({block:"center"});
-  }, point.x);
+  };
+  const speaking = "kind" in point && point.kind === "person";
+  if (speaking) void open();
+  approach.walkTo({x:point.x < 50 ? point.x - 10 : point.x + 10, y:87}, speaking ? undefined : open, point.x);
 }
 function closeObject() { approach.cancel(); active.value = ""; }
 watch(() => props.game.secretPact.site, () => approach.reset({x:16,y:88}));
@@ -181,11 +196,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
             : '同行与交接'
       "
       :goal="goal"
-      :body="view.next"
+      :body="fieldText"
       :stage-key="
         game.secretPact.site + game.secretPact.trial + game.secretPact.stage
       "
-      :hotspots="game.secretPact.hazard || finishing || holdingSettlement ? [] : hotspots"
+      :hotspots="canSelect ? hotspots : []"
       :active="active"
       :battle="!!game.secretPact.hazard"
       @select="selectObject"
@@ -194,10 +209,16 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       <template v-if="$slots['heading-actions']" #heading-actions>
         <slot name="heading-actions" />
       </template>
-      <template #world>
+      <template #world="{ choose }">
         <template v-if="atInn">
           <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
-          <img v-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+          <button v-if="friendly && canSelect" type="button" class="yard-actor yard-opponent spar-control"
+            data-hotspot="terms" aria-label="贺崇" :aria-pressed="active === 'terms'" :disabled="busy" @click="choose('terms')">
+            <HeChongSparActor :stance="sparStance"/>
+            <span class="spar-name">贺崇</span>
+          </button>
+          <HeChongSparActor v-else-if="friendly" class="yard-actor yard-opponent" :stance="sparStance"/>
+          <img v-else-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
         </template>
         <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
         <div v-if="inside && flowMove" class="gate-flow" :data-move="flowMove" :data-exchange="exchange.frame.value ? exchange.frame.value.pushed ? 'through' : 'hurt' : undefined" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
@@ -211,6 +232,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         }}</span>
         <small v-if="flowResult && !active" class="scene-recent" role="status">{{ flowResult }}</small></template
       >
+      <p v-if="friendly && discussion === 'terms' && !game.secretPact.hazard">{{ fieldText }}</p>
       <template v-if="discussion === 'terms' && game.secretPact.hazard">
         <p v-if="view.next">{{ view.next }}</p>
         <p v-if="receipt && (!current || game.secretPact.hazard.turn)" role="status">{{ receipt }}</p>
@@ -293,7 +315,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           <strong>一人受诀，简随脉解。</strong>
           <p>筑基交锋中，{{ view.manualEffect }}</p>
         </div>
-        <p v-else-if="view.next">{{ view.next }}</p>
+        <p v-else-if="!friendly && fieldText">{{ fieldText }}</p>
         <details v-if="division && receipt" class="division-receipt">
           <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
         </details>
@@ -328,7 +350,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           </ul>
         </details>
       </template>
-      <p v-if="active === 'leave'">{{ view.next }}</p>
+      <p v-if="active === 'leave'">{{ fieldText }}</p>
     </NarrativeStage>
   </section>
 </template>
@@ -336,6 +358,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 .yard-actor { position:absolute; bottom:21%; height:39%; width:18%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 5px 3px #30271e66); }
 .yard-hero { left:7%; }
 .yard-opponent { left:27%; transition:translate 150ms ease-out; }
+.spar-control { padding:0; margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; pointer-events:auto; cursor:pointer; }
+.spar-control .spar-partner { display:block; height:100%; width:100%; }
+.spar-control:is(:hover,:focus-visible) { background:transparent; filter:drop-shadow(0 0 3px #efda96); }
+.spar-name { visibility:hidden; position:absolute; left:50%; bottom:0; transform:translateX(-50%); padding:2px 7px; color:#fff0c7; background:#112921ed; pointer-events:none; }
+.spar-control:is(:hover,:focus-visible) .spar-name { visibility:visible; }
 .yard-hit .yard-opponent { translate:10% 0; }
 .yard-counter .yard-opponent { translate:-14% 0; }
 @media (prefers-reduced-motion:reduce) { .yard-opponent { transition:none; } }
@@ -345,7 +372,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 .inscription strong {font-family:serif;letter-spacing:.11em;}
 .inscription p {margin:3px 0;font-size:.88em;}
 .pact-traveler {z-index:1;width:175px;height:270px;}
-.secret-pact :deep(.hotspot-actor[alt="叶照"]) {transform:translate(-50%,-100%) scaleX(-1);}
+.secret-pact :deep(.hotspot-actor[alt="叶照"]) {transform:scaleX(-1);}
 .pact-conversation :deep(.inspector-status) {display:none;}
 .pact-conversation :deep(.inspector-actions) {display:flex;flex-direction:column;}
 .pact-conversation :is(.pact-readiness,.division-receipt) {order:2;}

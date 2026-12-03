@@ -11,7 +11,7 @@ import { resolveTurn } from '../combat';
 import {contestFoes} from './content';
 import {contestExchange} from './rules';
 const props=defineProps<{game:State;lastMove?:Move}>();
-const emit=defineEmits<{finishing:[active:boolean]}>();
+const emit=defineEmits<{finishing:[active:boolean]; talk:[]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
 let timer:ReturnType<typeof setTimeout>|undefined;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
@@ -41,7 +41,12 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
   <CombatField :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
-   <img v-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
+   <button v-if="game.sectContest.stage === 'entered'" type="button" class="contest-opponent opponent-talk"
+     data-hotspot="host" :aria-label="opponent.name" @click="emit('talk')">
+     <img :src="opponent.art" :alt="opponent.name"/>
+     <span>{{ opponent.name }}</span>
+   </button>
+   <img v-else-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
   </template>
  </div>
 </template>
@@ -49,6 +54,10 @@ const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.
 .contest-world{position:absolute;inset:0 50% 0 0;pointer-events:none;}
 .contest-hero,.contest-opponent{position:absolute;bottom:28%;height:40%;width:30%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 7px #0006);}
 .contest-hero{left:30%;}.contest-opponent{right:0;}
+.opponent-talk { padding:0; margin:0; background:transparent; border:0; cursor:pointer; pointer-events:auto; }
+.opponent-talk img { width:100%; height:100%; object-fit:contain; object-position:bottom; }
+.opponent-talk span { position:absolute; bottom:0; left:50%; transform:translateX(-50%); padding:2px 6px; background:#112921ed; color:#f4e5bd; visibility:hidden; }
+.opponent-talk:is(:hover,:focus-visible) span { visibility:visible; }
 .on-stage .contest-hero,.on-stage .contest-opponent{bottom:45%;}
 .contest-world :deep(.combat-field){--combat-reach:40px;}
 .contest-world :deep(.combat-skip){top:8%;}

@@ -17,6 +17,12 @@ export interface PeopleRecord {
 }
 // The first five-yearly rota runs for twelve terms. Later registers identify the duty holder rather than assume a named person's fate.
 const firstRosterEnds = 5 * 12 * 12;
+export function jiAtWatch(s: State) {
+  return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.practice === "passed";
+}
+export function wenAtCase(s: State) {
+  return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.kit === "independent";
+}
 const witnessNames = ["post", "ruler", "watch", "case"] as const;
 export type Witness = (typeof witnessNames)[number];
 const pattern = ["discern", "guard", "strike"] as const;
@@ -145,8 +151,7 @@ export function oldWitness(s: State, which: Witness) {
       );
     case "watch":
       return (
-        (s.month < firstRosterEnds &&
-        s.qiJourney.narrative.initiation.practice === "passed"
+        (jiAtWatch(s)
           ? "季衡把木剑搁回架上，亲自替值夜弟子压低灯芯，让回身的人不至于花眼。"
           : "值夜弟子把灯挂到第二根柱上，第一根留给回头护队的人。") +
         (s.qiJourney.narrative.initiation.practice === "passed"
@@ -155,8 +160,7 @@ export function oldWitness(s: State, which: Witness) {
       );
     case "case":
       return (
-        (s.month < firstRosterEnds &&
-        s.qiJourney.narrative.initiation.kit === "independent"
+        (wenAtCase(s)
           ? "温蘅将教席让给年轻药工，自己从矮椅底下抽出旧底方，指给你看两味药改煎的缘故。"
           : "掌药人抽出温蘅署名的底方。旧配伍把烈根与寒叶同煎，新一辈另添了伤者服后的实记。") +
         (s.qiJourney.narrative.initiation.kit === "independent"

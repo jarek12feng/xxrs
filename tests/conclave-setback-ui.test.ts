@@ -20,7 +20,7 @@ it('常设失利读档后，返场记录显示战绩，人物只回应自己所�
  expect(overview?.textContent).toContain('入境考核失利');
  expect(overview?.textContent).toContain('还需调息6月');
  notes.click(); await nextTick();
- for(const [id,line] of [['gu','堤口'],['ye','拿石子摆'],['friends','拿石子摆']]){
+ for(const [id,line] of [['gu','堤口'],['ye','拿石子摆']]){
   document.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
   await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();
   const bubble=document.querySelector('[aria-label="人物对白"]')!;

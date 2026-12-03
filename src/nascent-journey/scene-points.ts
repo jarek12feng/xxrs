@@ -4,7 +4,12 @@ import type { JourneyPlace } from "./state";
 
 export interface JourneyPoint extends SceneHotspot {
   foot: Point;
+  approach?: Point;
   actions: readonly string[];
+}
+export function withJourneyActor(point: JourneyPoint, speaker: string, actor: string, x: number, y: number): JourneyPoint {
+  const label = point.label.includes(speaker) ? point.label : `${speaker} · ${point.label}`;
+  return { ...point, kind: "person", speaker, actor, label, approach: point.foot, foot: { x, y } };
 }
 function point(id: string, label: string, x: number, y: number, footX: number, footY: number, actions: readonly string[]): JourneyPoint {
   return { id, label, x, y, foot: { x: footX, y: footY }, actions };
@@ -47,7 +52,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
     point("rill", "古水槽", 29,68,46,83,["openRill","divideSpring"]),
     point("root-bed","泉下活根",86,51,75,74,["cutFruit","holdRoots","pickRipe","tendSeed","soundSideVein"]),
     point("valley-beast","守药兽",62,65,57,80,["lureBeast","lureRidge","settleBeast"]),
-    point("remedy-trader","山道来人",42,60,47,79,["shareRemedy"]),
+    point("remedy-trader","上坡药路",42,60,47,79,["shareRemedy","offerTrailMedicine"]),
     point("valley-return","归渡山道",18,77,34,88,["returnFerry"]),
   ],
   steles: [
@@ -142,7 +147,8 @@ export const forgePoints = [
   point("foot", "承炉石脚", 56, 54, 49, 85, ["fixFoot", "steadyMind"]),
   point("rings", "三重炉盘", 69, 37, 54, 86, ["readVein", "turnSea", "turnMountain"]),
   point("pattern-table", "桥外刻纹台", 32, 52, 36, 76, ["forgeKeen","forgeArray","forgeShell","forgeFlow"]),
-  point("mouth", "铸剑炉口", 83, 23, 62, 87, ["claimBlade", "shareFlame", "traceRune"]),
+  point("mouth", "铸剑炉口", 83, 23, 62, 87, ["claimBlade", "traceRune"]),
+  point("que-forge", "阙行舟 · 炉盘余火", 79, 68, 68, 85, ["shareFlame"]),
   point("seal", "返识阵", 68, 85, 61, 88, ["recall"]),
   point("beacon-main","望星主标",72,41,52,86,["sendToken","removeMainMark","recallByMain"]),
   point("beacon-spare","阵背副标",82,51,60,87,["setSpareMark","recallBySpare","repairWorks"]),

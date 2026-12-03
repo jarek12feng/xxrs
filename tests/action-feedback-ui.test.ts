@@ -690,7 +690,10 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     const siteLine = () => document.querySelector('.family-field .site-line')?.textContent;
     const openingLine = place === 'peak' ? '那张图留在石头上' : '船靠岸之前';
     expect(siteLine()).not.toContain(openingLine);
-    await click('走近乌灯客');
+    const traveler = document.querySelector<HTMLButtonElement>('button.blocking-traveler')!;
+    expect(traveler.getAttribute('aria-label')).toContain('乌灯客');
+    traveler.click();
+    await flush();
     expect(siteLine()).toContain(openingLine);
     await click('破开乌灯客的劫阵');
     const saved = vi.mocked(save).mock.lastCall![0];

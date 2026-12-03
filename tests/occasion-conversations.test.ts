@@ -22,6 +22,9 @@ it('礼庭交谈只包含真实来客，护渡开始后不把人留在旧庭院'
  expect(ceremonyOpening(s,'苏婉宁',true)).toContain('留了一角空着');
  expect(ceremonyConversation(s,'苏婉宁',true)[0]?.speech).toContain('彼岸的新标');
  expect(ceremonyConversation(s,'尹照川',true)).toEqual([]);
+ s.foundationJourney.whereabouts='missing';
+ expect(ceremonyConversation(s,'苏婉宁',true)).toEqual([]);
+ expect(s.nascentSoul.guests).toContain('苏婉宁');
 });
 it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖励重发',()=>{
  const s=base();s.outerSea.notice=0;s.conclave.location='court';s.conclave.tournament={edition:1,wins:3,result:'champion',championEdition:1};

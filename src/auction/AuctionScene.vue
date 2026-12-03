@@ -70,19 +70,25 @@ watch(
 );
 const deskX = computed(() => props.venue === "market" ? 33 : 25);
 const rostrumX = 38;
+const stewardAtRostrum = computed(() => active.value === 'rostrum' || (live.value && active.value !== 'desk'));
+const rostrumLabel = computed(() => live.value && lot.value && auction.value
+  ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}`
+  : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍");
 const hotspots = computed(() => [
   {
-    id: "desk", kind: "person" as const, label: "拍卖管事",
+    id: "desk", kind: stewardAtRostrum.value ? undefined : "person" as const,
+    actorControl: !stewardAtRostrum.value, label: stewardAtRostrum.value ? "管事案" : "拍卖管事",
     speech: auctionDeskSpeech(props.venue, notice.value.announced),
     x: deskX.value, y: 58,
   },
   { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
   {
     id: "rostrum",
-    kind:"person" as const,
+    kind: stewardAtRostrum.value ? "person" as const : undefined,
+    actorControl: stewardAtRostrum.value,
     speaker: "司拍",
     speech: auctionRostrumSpeech(props.venue, auction.value, props.game.month),
-    label: live.value && lot.value && auction.value ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}` : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍",
+    label: rostrumLabel.value,
     x: rostrumX + 6,
     y: 68,
     speechAnchor: { x: rostrumX, y: 46 },
@@ -106,7 +112,13 @@ const hotspots = computed(() => [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><img class="auction-steward" src="/art/characters/market-steward.webp" alt="拍卖管事" :style="{left:(active === 'rostrum' || live ? rostrumX : deskX) + '%'}" /></template>
+      <template #world="{ choose }">
+        <button class="auction-steward" type="button" :data-hotspot="stewardAtRostrum ? 'rostrum' : 'desk'"
+          :aria-label="stewardAtRostrum ? '司拍 · ' + rostrumLabel : '拍卖管事'" :aria-pressed="active === (stewardAtRostrum ? 'rostrum' : 'desk')"
+          :style="{left:(stewardAtRostrum ? rostrumX : deskX) + '%'}" @click="choose(stewardAtRostrum ? 'rostrum' : 'desk')">
+          <img src="/art/characters/market-steward.webp" alt="" /><span>{{ stewardAtRostrum ? '司拍' : '拍卖管事' }}</span>
+        </button>
+      </template>
       <template #status
         ><span v-if="!live || active !== 'rostrum'"
           >灵石 {{ formatStones(game.stones) }} · 当前第 {{ game.month }} 月</span
@@ -320,10 +332,15 @@ const hotspots = computed(() => [
 }
 </style>
 
-<style scoped>.auction-steward{position:absolute;bottom:13%;height:41%;transform:translateX(-50%);object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 6px #0007)}</style>
+<style scoped>
+.auction-world button.auction-steward {position:absolute;bottom:13%;height:41%;transform:translateX(-50%);padding:0;margin:0;border:0;background:transparent;pointer-events:auto;filter:drop-shadow(0 8px 6px #0007)}
+.auction-steward img {display:block;height:100%;width:auto}
+.auction-steward span {position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#142c25;color:#f4e6be;opacity:0;pointer-events:none}
+.auction-steward:is(:hover,:focus-visible) span {opacity:1}
+</style>
 
 <style scoped>
-.auction-world[data-venue="market"] .auction-steward { bottom: 8%; height: 33%; }
+.auction-world[data-venue="market"] button.auction-steward { bottom: 8%; height: 33%; }
 .bid-reply { border-left: 2px solid #b99e68; padding-left: 9px; color: #efdcac; }
 .budget-controls{display:grid;grid-template-columns:minmax(120px,1fr) auto;gap:8px;align-items:stretch}.budget-controls label{grid-column:1/-1;line-height:1.6}.budget-controls input{box-sizing:border-box;width:100%;min-width:0;margin:0}.budget-controls button,.bid-controls button{margin:0;white-space:nowrap}.bid-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lot-card>div{min-width:0}.lot-card :deep(img){flex-shrink:0}.auction-world button{max-width:100%;line-height:1.5;word-break:normal}.action-reason{color:#edc78e}
 </style>

@@ -16,6 +16,7 @@ const standing=computed(()=>props.speaker ? sceneSpeakerArt[props.speaker] : und
 const spoken = computed(() => props.speechTurns ?? (props.quote ? props.quote.split("\n") : []));
 const expanded = ref(false);
 const scene = ref<HTMLElement>();
+const dialogue = ref<InstanceType<typeof DialoguePanel>>();
 const heading = ref<HTMLElement>();
 const prose = ref<HTMLElement>();
 const options = ref<HTMLElement>();
@@ -57,16 +58,18 @@ function toggleProse() {
   <section
     ref="scene"
     class="event-scene"
+    :class="{ 'with-dialogue': speaker && spoken.length }"
     :style="{ backgroundImage: `url(${image})` }"
     :aria-label="title + '场景'"
   >
     <div class="event-scene-shade" aria-hidden="true"></div>
     <div class="event-scene-title">
-      <small>此刻 · 时光暂驻</small>
       <h2 ref="heading" id="modal-title" tabindex="-1">{{ title }}</h2>
     </div>
-    <img v-if="standing" class="event-standing" :src="standing!" :alt="speaker" />
-    <DialoguePanel as="aside" :key="revision" :content="spoken" v-if="speaker && spoken.length" class="event-speech" :class="{ 'beside-portrait': standing }" aria-label="人物对白">
+    <button v-if="standing && dialogue && !dialogue.open" type="button" class="event-standing recall-portrait"
+      :aria-label="'重听' + speaker + '的话'" @click="dialogue.reopen()"><img :src="standing" alt="" /></button>
+    <img v-else-if="standing" class="event-standing" :src="standing" :alt="speaker" />
+    <DialoguePanel ref="dialogue" as="aside" :key="revision" :content="spoken" v-if="speaker && spoken.length" class="event-speech" :class="{ 'beside-portrait': standing }" aria-label="人物对白">
       <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
     </DialoguePanel>
     <div :key="revision" class="event-dialogue" :class="{ 'prose-folded': spoken.length && !expanded }">
@@ -82,7 +85,7 @@ function toggleProse() {
             ref="prose"
             :id="proseId"
             class="event-prose"
-            tabindex="0"
+            :tabindex="expanded || !spoken.length ? 0 : -1"
             aria-label="眼前经过"
           >
 
@@ -96,6 +99,9 @@ function toggleProse() {
             @click="toggleProse"
           >
             {{ expanded ? "收起经过" : spoken.length ? "查看经过" : "读完整段" }}
+          </button>
+          <button v-if="dialogue && !dialogue.open" type="button" class="event-read event-recall" @click="dialogue.reopen()">
+            重听{{ speaker }}的话
           </button>
         </div>
       </div>
@@ -350,7 +356,7 @@ function toggleProse() {
 
 <style scoped>
 /* Revealing every line or expanding the account can grow either block. */
-.event-scene:has(> .event-speech) {
+.event-scene.with-dialogue {
   display: grid;
   grid-template-rows: auto 1fr auto;
   align-items: start;
@@ -360,9 +366,9 @@ function toggleProse() {
   overflow: auto;
   padding: 18px 4% 22px;
 }
-.event-scene:has(> .event-speech) > .event-scene-title,
+.event-scene.with-dialogue > .event-scene-title,
 .event-scene > .event-speech,
-.event-scene:has(> .event-speech) > .event-dialogue {
+.event-scene.with-dialogue > .event-dialogue {
   position: relative;
   inset: auto;
   transform: none;
@@ -371,7 +377,8 @@ function toggleProse() {
   justify-self: end;
   width: min(460px, 62%);
 }
-.event-scene:has(> .event-speech) > .event-dialogue {
+.event-scene.with-dialogue > .event-dialogue {
+  grid-row: 3;
   width: 100%;
   max-height: none;
   grid-auto-rows: auto;
@@ -379,6 +386,10 @@ function toggleProse() {
 }
 @media (max-width: 700px) {
   .event-scene > .event-speech { width: 100%; }
-  .event-scene:has(> .event-speech) > .event-dialogue { grid-template-rows: auto auto; }
+  .event-scene.with-dialogue > .event-dialogue { grid-template-rows: auto auto; }
 }
+.event-recall { margin-inline-start: 12px; }
+.recall-portrait { padding:0; border:0; background:none; cursor:pointer; }
+.recall-portrait img { display:block; max-width:100%; height:100%; object-fit:contain; object-position:bottom; }
+.recall-portrait:focus-visible { outline:2px solid #e9ce92; }
 </style>

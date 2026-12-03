@@ -200,6 +200,19 @@ export function personReply(s: State, who: "scout" | "smith") {
   else if (known && s.recognition.deeds.some(d => d.tier === 0)) greeting = who === "scout" ? "“听说这趟是你领队。下次带新人，先把退路指给他们。”" : "“能独当一面了。出门前仍得验器，别嫌麻烦。”";
   return greeting + basePersonReply(s, who);
 }
+export function oldFriendAt(s: State, who: keyof typeof qiPeople, x: number) {
+  const speaker = qiPeople[who].name;
+  const returned = s.realm ? undefined : qiReturnFeedback(s);
+  const paid = who === "scout" ? s.qiJourney.people.scoutReward : s.qiJourney.people.smithReward;
+  const words = paid === "none" ? personReply(s, who) : basePersonReply(s, who);
+  const quotes = Array.from(words.matchAll(/“([^”]+)”/gu), match => match[1]!);
+  const speechTurns = returned?.speaker === speaker ? returned.speechTurns.map(line => line.replace(/^“|”$/gu, ""))
+    : quotes.length ? quotes : [who === "scout"
+      ? "你看这片草叶，背上还粘着细鳞。进谷前认一认，别一脚踩到蛇蜕上。"
+      : "器物要修就搁在砧边，别压着炉钳。带了阵枢么？让我看看刻纹。"];
+  return { id:who, label:speaker, speaker, speechTurns, kind:"person" as const, x, y:65, foot:{x,y:88},
+    actor:who === "scout" ? "/art/scene-people/xu-zhaolan-standing-v1.webp" : "/art/scene-people/pei-zhu-standing-v1.webp" };
+}
 /** The shared scene greets the player with the consequences of completed exchanges. */
 export function peopleSceneReply(s: State) {
   const returned=qiReturnFeedback(s);

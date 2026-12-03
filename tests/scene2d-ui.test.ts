@@ -35,7 +35,17 @@ it('opening speech can be read without a command and asking produces ordered tur
   const app = createApp({ render: () => h(OpeningScene, { game: game.value, busy: false, onAct: act }) });
   app.mount(host); await flush();
   try {
-    host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
+    const person = host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!;
+    expect(person.querySelector('.object-dot')).toBeNull();
+    expect(host.querySelector('[data-object="basket"] .object-dot')).not.toBeNull();
+    expect(person.getAttribute('aria-label')).toBe('陆迟');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const ready = renderer.mount.mock.calls.at(-1)![2] as (boxes: Record<string, object>) => void;
+    ready({ luchi: { left: '55%', top: '42%', width: '10%', height: '30%' } });
+    await flush();
+    expect([person.style.left, person.style.top, person.style.width, person.style.height])
+      .toEqual(['55%', '42%', '10%', '30%']);
+    person.click(); await flush();
     const before = JSON.stringify(game.value);
     expect(await readDialogue(host)).toContain('这铃');
     expect(act).not.toHaveBeenCalled();

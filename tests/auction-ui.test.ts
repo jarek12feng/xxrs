@@ -46,6 +46,8 @@ it.each(["market", "foundation"] as const)(
     };
     try {
       const spoken = () => host.querySelector(".spoken-accessible")?.textContent;
+      expect(host.querySelector('button[data-hotspot="desk"] img')).not.toBeNull();
+      expect(host.querySelector('[data-hotspot="rostrum"] .hotspot-mark')).not.toBeNull();
       expect(spoken()).toContain(venue === "market" ? "木牌" : "封签");
       await click("领取目录");
       const saved = structuredClone(state.value.treasures.auction);
@@ -57,6 +59,8 @@ it.each(["market", "foundation"] as const)(
       await click("拍品陈列");
       expect(host.textContent).toContain("常规来源参考价");
       await click("入席参拍");
+      expect(host.querySelector('button[data-hotspot="rostrum"] img')).not.toBeNull();
+      expect(host.querySelector('[data-hotspot="desk"] .hotspot-mark')).not.toBeNull();
       const input = host.querySelector("input")!;
       const beforeInvalid = structuredClone(state.value);
       input.value = "-1";

@@ -80,10 +80,14 @@ const active = ref(props.game.expedition.duel ? "prepare" : "");
 const justJoinedMap = ref(false);
 const expeditionFinishing = ref(false);
 const { result: expeditionSettlement } = useBattleSettlement('expedition');
-/** The person's latest reply is shown only while their hotspot is the open one. */
+const personResult = ref("");
+watch(active, () => { personResult.value = ""; });
+watch(() => props.game.adventure.road.result, result => {
+  if (active.value === "person") personResult.value = result;
+});
 const spokenReply = computed(() =>
   active.value === "person"
-    ? dialogueLead(props.game.adventure.road.result, road.value.stage === "home" ? "药工" : person.value.name)
+    ? dialogueLead(personResult.value, road.value.stage === "home" ? "药工" : person.value.name)
     : "",
 );
 const world = ref<InstanceType<typeof RoadWorld>>();
@@ -94,7 +98,8 @@ function selectObject(id:string){
   if(locked.value)return;
   if (id === "work" && cartStep.value !== undefined) return;
   if(id==='auction'){auctionOpen.value=true;return;}
-  if (id === 'objects' && (atSealedArray.value || (atPass.value && props.game.expedition.cleared === 3))) {
+  if ((id === 'person' && person.value.name !== '郁青留下的话') ||
+      (id === 'objects' && (atSealedArray.value || (atPass.value && props.game.expedition.cleared === 3)))) {
     active.value = id;
     world.value?.approach(id);
     return;
@@ -138,12 +143,12 @@ const inPavilion = computed(() => road.value.stage === "lookout");
 const hotspots = computed(() => cartStep.value !== undefined ? [
   { id:"work", label:cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
 ] : inPavilion.value ? [
-  { id:"person", kind:"person" as const, label:"守簿人", speech:pavilionKeeperLine(road.value), x:roadSpeakerFoot("lookout").x, y:62 },
+  { id:"person", hitArea: {x:roadSpeakerFoot("lookout").x,y:61,width:10,height:38}, kind:"person" as const, label:"守簿人", speech:pavilionKeeperLine(road.value), x:roadSpeakerFoot("lookout").x, y:62 },
   { id:"objects", label:"灯下的路簿", x:28.5, y:46 },
   { id:"road", label:"前路与归途", x:79, y:55 },
 ] : [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:road.value.stage === "market" ? 51 : 68,y:36}] : []),
-  { id: "person", kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speaker: road.value.stage === "home" ? "药工" : undefined, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "home" || road.value.stage === "pass" ? 62 : road.value.stage === "market" ? 58 : road.value.stage === "beyond" ? 62 : 52 },
+  { id: "person", hitArea: person.value.name === "郁青留下的话" ? undefined : {x:roadSpeakerFoot(road.value.stage).x,y:roadSpeakerFoot(road.value.stage).y-20,width:11,height:37}, kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speaker: road.value.stage === "home" ? "药工" : undefined, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "home" || road.value.stage === "pass" ? 62 : road.value.stage === "market" ? 58 : road.value.stage === "beyond" ? 62 : 52 },
   { id: "objects", label: road.value.stage === "home" ? "缺角航图" : road.value.stage === "pass" ? (atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹") : road.value.stage === "market" ? (road.value.map ? "青嶂关行路图" : "摊上的残图") : "沿途痕迹", x: road.value.stage === "home" ? 52 : road.value.stage === "market" ? 31 : road.value.stage === "pass" ? 50 : 56, y: road.value.stage === "home" ? 73 : road.value.stage === "market" ? 67 : road.value.stage === "pass" ? 51 : 42 },
   ...(road.value.stage === "market" ? [{ id: "work", label: marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计", x: 59, y: 56 }] : []),
   ...(road.value.stage === "home" ? [] : [{ id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 }]),
@@ -489,7 +494,10 @@ const person = computed(() =>
           <button v-else-if="inPavilion && !active && pavilionFoundation" :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
         </template>
         <template v-if="showResources" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
-        <template #notes><OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" /></template>
+        <template #notes>
+          <details v-if="road.result"><summary>回看上次行路的经过</summary><p>{{ road.result }}</p></details>
+          <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
+        </template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist">
           <template v-if="pavilionFoundation" #foundation-action>
             <button class="primary" :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
@@ -506,7 +514,7 @@ const person = computed(() =>
           <span>航图已合，能沿关前药道前行。</span>
           <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与郁青循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
         </div>
-        <SceneResponse v-if="showRoadContext && road.result && !repeatsPassFinding && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+        <SceneResponse v-if="showRoadContext && road.result && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
         <button v-if="cartFromCommission" class="full" :disabled="locked" @click="selectObject('work')">
           去看下坡的药车<small>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
         </button>

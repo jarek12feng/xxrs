@@ -17,7 +17,7 @@ it("在周雁回首胜后练她的回风剑，换招、结束与再来都不写�
   const host = document.body.appendChild(document.createElement("div"));
   const app = createApp({render: () => h(FoundationPanel, {game:game.value, mode:"board", busy:false, onAct:a => actions.push(a)})});
   const click = async (part:string) => {
-    const button = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.includes(part));
+    const button = Array.from(host.querySelectorAll("button")).find(b => (b.getAttribute("aria-label") ?? b.textContent)?.includes(part));
     expect(button,part).toBeDefined();
     button!.click();
     await nextTick();

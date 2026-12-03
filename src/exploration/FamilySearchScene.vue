@@ -60,7 +60,11 @@ function explore(approach?: "rescue" | "trace") {
           <img class="trail-notes" src="/art/items/manual-herb.webp" alt="雨水正漫过旧营地的笔记" />
         </template>
         <img v-if="place === 'sea' && step === 2 && game.journey.encounters.sea?.aid === 'luchi'" class="keeper-son" :src="characterArt('luchi')" alt="在灯下收好亲笔信的陆迟" />
-        <img v-if="opponent" class="blocking-traveler" :src="opponent.kind === 'guardian' ? '/art/scene2d/shijiao-gardener-v1.webp' : characterArt('raider')" :alt="scene.voice" />
+        <button v-if="opponent" type="button" class="blocking-traveler" :aria-label="'与' + scene.voice + '交谈'"
+          :aria-expanded="challengeOpen" :disabled="!!battlefield" @click="challengeOpen = !challengeOpen">
+          <img :src="opponent.kind === 'guardian' ? '/art/scene2d/shijiao-gardener-v1.webp' : characterArt('raider')" alt="" />
+          <span>{{ scene.voice }}</span>
+        </button>
         <img v-if="place === 'peak' && step === 2" class="ridge-map" src="/art/items/route-map.webp" alt="石壁下摊开的航图" />
         <blockquote v-if="!scene.context" class="site-line">
           <small v-if="closure || (scene.voice && (!opponent || challengeOpen))">{{ closure?.speaker || scene.voice }}</small>
@@ -71,8 +75,7 @@ function explore(approach?: "rescue" | "trace") {
             <button :disabled="blocked || game.herbs < 2" @click="explore('rescue')">到崖下救人<small>{{ game.herbs < 2 ? '尚缺灵草 ' + (2-game.herbs) + ' 株' : '灵草 2 株' }} · 一月</small></button>
             <button :disabled="blocked" @click="explore('trace')">沿足迹抢救笔记<small>一月 · 雨水将至</small></button>
           </template>
-          <button v-else-if="opponent" :aria-expanded="challengeOpen" @click="challengeOpen = !challengeOpen">{{ challengeOpen ? '收起应对' : '走近' + scene.voice }}<small v-if="!challengeOpen">查看应对与援助</small></button>
-          <button v-else :disabled="blocked" @click="explore()">{{ scene.action }}<small>一月</small></button>
+          <button v-else-if="!opponent" :disabled="blocked" @click="explore()">{{ scene.action }}<small>一月</small></button>
         </div>
       </div>
       <ChallengeCard v-if="challengeOpen && opponent && place !== 'valley'" :game="fieldGame" :place="place" :locked="locked || !!battlefield" @act="emit('act',$event)" />
@@ -133,7 +136,11 @@ function explore(approach?: "rescue" | "trace") {
 .keeper-son,.gatherer,.trail-notes,.blocking-traveler,.ridge-map{position:absolute;pointer-events:none;filter:drop-shadow(0 4px 3px #10191569)}
 .gatherer{left:21%;bottom:20%;height:29%;max-width:27%;object-fit:contain}
 .trail-notes{left:74%;bottom:26%;width:9%;transform:rotate(-10deg) scaleY(.65)}
-.blocking-traveler{height:48%;left:51%;bottom:13%;max-width:28%;object-fit:contain}
+.blocking-traveler{height:48%;aspect-ratio:2/3;left:51%;bottom:13%;max-width:28%;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0}
+.blocking-traveler img{display:block;height:100%;width:100%;object-fit:contain}
+.blocking-traveler span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);visibility:hidden;white-space:nowrap;background:#132b24;color:#f5e7bd;padding:2px 7px}
+.blocking-traveler:is(:focus-visible,:hover) span{visibility:visible}
+.blocking-traveler:focus-visible{outline:2px solid #f4da95}
 .keeper-son{left:34%;bottom:13%;height:53%;max-width:22%;object-fit:contain;scale:-1 1}
 .ridge-map{width:12%;left:59%;bottom:16%;transform:rotate(-11deg) scaleY(.7)}
 .family-search :deep(.exploration-closure){border:0;margin:0;padding:12px 16px;color:#d7d7be}

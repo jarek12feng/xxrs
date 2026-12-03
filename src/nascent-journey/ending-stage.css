@@ -26,6 +26,9 @@
 .ending-stage :deep(.narrative-inspector) {padding:14px 18px}
 .ending-stage :deep(.narrative-inspector article) {display:grid;gap:4px}.ending-stage :deep(.narrative-inspector article p){margin:0;font-size:var(--scene-panel-detail, 14px);color:#d3d0c2}
 .ending-options {display:grid;gap:10px}
+.pact-replies {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pact-replies > :only-child {grid-column:1/-1}
+.pact-replies button {height:100%;min-height:44px;line-height:1.45;padding:8px}
 .knock-options article {align-content:start}
 .knock-options article p {font-size:13px}
 @media (min-width:901px) {

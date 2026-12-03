@@ -38,6 +38,8 @@ function actFromChapter(intent: Intent) {
   travel.act(intent);
 }
 const preferred=ref(props.entryChapter || readStoryPreference(props.game, localStorage) || (props.game.adventure.step === 'done' && !props.game.journey.learning.book ? 'rewards' : props.showRoad ? 'road' : ''));
+const shorePerson=ref<"gu" | "ye">();
+function openShore(person?: "gu" | "ye") { shorePerson.value=person; preferred.value='sea'; }
 watch(() => props.entryChapter, (entry) => { if (entry && !encounter.value) preferred.value=entry; });
 // A completed inland journey changes the actual scene, regardless of the last opened preparation tab.
 watch(() => props.game.foundationJourney.location, (place, previous) => {
@@ -51,6 +53,7 @@ watch(() => props.game.journey.learning.book, (book,old) => { if(book&&!old) pre
 const chapters=computed(()=>storyChapters(props.game,props.showRoad).filter(item=>item.id!=='conclave'));
 const chapter=computed(()=>storyChapter(props.game,preferred.value,props.showRoad));
 watch(chapter, value => emit('scene', value), { immediate: true });
+watch(chapter, value => { if (value !== 'sea') shorePerson.value=undefined; });
 const encounter=computed(()=>!!sceneOwner(props.game));
 // Loading or mounting mid-encounter must also retain that journey after its final turn.
 // Otherwise the temporary forced chapter would fall back to the old road preference.
@@ -105,8 +108,8 @@ defineExpose({ choose, travelRoute, openFoundationFlightLesson });
   <NascentJourneyPanel v-else-if="chapter==='nascentJourney'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('practiceMat')" @sea="choose('sea')" @outcome-hold="emit('outcomeHold', $event)" />
   <NascentPanel @conversation="emit('conversation', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
-  <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
-  <ConclavePanel :entry-object="game.conclave.location==='away' ? game.outerSea.reminded ? 'letter' : 'chamber' : undefined" @shore="preferred='sea'" v-else-if="chapter==='conclave'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
+  <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :entry-person="shorePerson" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
+  <ConclavePanel :entry-object="game.conclave.location==='away' ? game.outerSea.reminded ? 'letter' : 'chamber' : undefined" @shore="openShore" v-else-if="chapter==='conclave'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   </div>
  </div>
 </template>

@@ -1,4 +1,4 @@
-import { tideEdition, tideSurveyMonths } from "../tide-survey";
+import { tideEdition, tideSurveyMonths } from "../tide-survey/calendar";
 
 export const suAgendaFirstMeet = (edition: number) => tideEdition(edition).opens;
 export const suAgendaLastMeet = (edition: number) => suAgendaFirstMeet(edition) + 2;

@@ -172,7 +172,7 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
   app.mount(host);
   const click = async (label: string) => {
     const b = [...host.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes(label),
+      b.textContent?.includes(label) || b.getAttribute('aria-label') === label,
     );
     expect(b, label).toBeTruthy();
     expect(b!.disabled).toBe(false);
@@ -222,6 +222,20 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
   }
 });
 
+it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
+  const s = lizhaoFixture();
+  s.lizhao.location = 'bay';
+  s.lizhao.pursuit = 'defeated';
+  const host = document.createElement('div');
+  const app = createApp({render:()=>h(LizhaoPanel,{game:s,busy:false})});
+  app.mount(host);
+  try {
+    const person = host.querySelector<HTMLButtonElement>('.lizhao-enemy [data-hotspot="opponent"]');
+    expect(person).toBeTruthy();
+    person!.click(); await nextTick();
+    expect(await readDialogue(host)).toContain('我输了');
+  } finally {app.unmount();}
+});
 it("药船修士在合作后仍留在港口，可继续查看行前叮嘱", async () => {
   const s = lizhaoFixture();
   s.lizhao.location = "harbor";

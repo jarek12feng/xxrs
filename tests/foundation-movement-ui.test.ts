@@ -18,11 +18,14 @@ function mount(){
  const click=async(text:string)=>{const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes(text));expect(button).toBeDefined();button!.click();await nextTick();};
  return {state,busy,commands,host,tick,click,callbacks};
 }
-it('matching foundation gait approaches before opening; exit arrival opens the map and only confirmed departure dispatches travel',async()=>{
+it('同行人立刻回应并同时走近，出口仍在到达后打开路图并确认启程',async()=>{
  const v=mount(),before=structuredClone(v.state.value);expect(validState(before)).toBe(true);
  v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
- v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();
- expect(v.host.querySelector('[aria-label="现场操作"]')).toBeNull();expect(v.host.querySelector('[data-moving="true"]')).not.toBeNull();
+ const companion=v.host.querySelector<HTMLButtonElement>('button[data-hotspot="encounter"]:has(.foundation-companion)');
+ expect(companion).not.toBeNull();
+ expect(v.host.querySelector('.narrative-hotspot[data-hotspot="encounter"]')).toBeNull();
+ companion!.click();await nextTick();
+ expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.host.querySelector('[data-moving="true"]')).not.toBeNull();
  v.tick(3000);await nextTick();expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.commands).toEqual([]);expect(v.state.value).toEqual(before);
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();v.tick(3000);await nextTick();
  await v.click('晴川药庄');expect(v.commands).toEqual([]);expect(v.host.textContent).not.toContain('正走向');
@@ -75,7 +78,7 @@ it('same-place successful save keeps the approached feet; only changing place re
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();v.tick(3000);await nextTick();
  const actor=()=>v.host.querySelector<HTMLElement>('.foundation-player')!;
  const feet=[actor().style.left,actor().style.top];
- const companion=v.host.querySelector<HTMLElement>('.foundation-companion')!;
+ const companion=v.host.querySelector<HTMLElement>('.companion-figure')!;
  expect(parseFloat(feet[0])).toBeGreaterThan(parseFloat(companion.style.left));
  expect(actor().dataset.facing).toBe('-1');
  const next=dispatch(v.state.value,{type:'foundationJourney',action:{kind:'mapPlan',plan:'detour'},id:'position-save'});expect(next.foundationJourney.heroine.map).toBe('detour');

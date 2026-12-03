@@ -5,6 +5,7 @@ import {
   suAgendaLastMeet, suAgendaReplyId, suAgendaShoreText, suAgendaStatus,
 } from "../src/friend-journey/agenda";
 import { friendOnJourney } from "../src/friend-journey/presence";
+import { socialConversation } from "../src/social-conversation";
 import { knownWorldMessages } from "../src/world-dispatch";
 import { tideEdition, tideQuote } from "../src/tide-survey";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
@@ -61,6 +62,8 @@ it("答应后到潮隙口同探，复用浅廊真实耗时和结算，读档不�
   const restored = migrateSave(JSON.parse(JSON.stringify(ready)));
   expect(suAgendaEncounter(restored)).toBe("waiting");
   expect(friendOnJourney(restored)).toBe(true);
+  expect(socialConversation(restored)).toEqual([]);
+  expect(run(restored, { type: "background" })).toBe(restored);
   expect(canJoinSuSurvey(restored)).toBe(true);
   const q = tideQuote(restored, "careful");
   expect(q.error).toBe("");

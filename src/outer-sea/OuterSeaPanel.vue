@@ -10,6 +10,7 @@ import { controlCosts, equipmentControl, getEquipment } from "../equipment";
 import { treasureQuote } from "../treasures/rules";
 import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
+import SuShoreWork from "../friend-journey/SuShoreWork.vue";
 import { friendPresence } from "../friend-journey/presence";
 import { canJoinSuSurvey, suAgendaEncounter } from "../friend-journey/agenda";
 import {tideKnown} from "../tide-survey";
@@ -45,7 +46,7 @@ import { ferryTideStatus, ferryTournamentNotice } from "./ferry-calendar";
 import { realmStageLabel } from "../progression";
 import { computed, ref, watch } from "vue";
 import { seaObject } from "../scene2d/golden-objects";
-import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import NarrativeStage, { type SceneHotspot } from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { actionError } from "../core";
 import {
@@ -65,7 +66,7 @@ import { seaBattleTell } from "./retreat-rehearsal";
 import CultivationOutlook from "../CultivationOutlook.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; entryPerson?: "gu" | "ye" }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel && props.game.lizhao.location === "away");
 const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finishing: [active: boolean] }>();
 const field = useGoldenBattlePresentation(() => props.game, "sea", active => emit("finishing", active));
@@ -75,6 +76,8 @@ const o = computed(() => props.game.outerSea);
 const agendaEncounter = computed(() => suAgendaEncounter(props.game));
 const agendaHere = computed(() => o.value.location === "ferry" &&
   (agendaEncounter.value === "waiting" || agendaEncounter.value === "returned"));
+const agendaStatus = computed(() => agendaEncounter.value === "waiting"
+  ? (canJoinSuSurvey(props.game) ? "可赴同探之约" : "她正候潮") : "她已返渡");
 const canReview = computed(() => canReviewInnerVault(props.game));
 const guildArrival = computed(() => {
   const s = props.game;
@@ -176,8 +179,8 @@ const options = computed(() => {
 const send = (action: SeaAction) => emit("act", { type: "outerSea", action });
 
 // The selected object is presentation state; opening it never dispatches a command.
-const selected = ref("");
-const speaking = ref("gu");
+const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
+const speaking = ref<"gu" | "ye">(props.entryPerson ?? "gu");
 watch([selected, speaking], () => { receipt.value = ""; });
 function selectObject(id: string) {
   speaking.value = id === "ye" ? "ye" : "gu";
@@ -200,7 +203,7 @@ const hotspots = computed(() => {
   const ids = new Set<string>(
     options.value.map((row) => seaObject(row.action.kind)),
   );
-  if (props.game.realm === 2 && o.value.location === "ferry") ids.add("friends");
+  if (props.game.realm === 2 && o.value.location === "ferry") { ids.add("friends"); ids.add("ye"); }
   if (props.game.realm === 2 && o.value.location === "ferry" && (o.value.seal || o.value.manual)) ids.add("treasure");
   if (props.game.realm === 2 && o.value.met && o.value.location !== "ruins") ids.add("chamber");
   if (
@@ -218,12 +221,14 @@ const hotspots = computed(() => {
       x: 68,
       y: 48,
     },
-    {
-      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: ferrySurveyReply(props.game, speaking.value === 'ye' ? 'ye' : 'gu') ?? outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu', props.game.goldenStory),
-      label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士 · 退潮遗迹",
-      x: 49,
-      y: 83,
-    },
+    ...(["gu", "ye"] as const).map(person => ({
+      id: person === "gu" ? "friends" : "ye", kind: "person" as const, actorControl: true,
+      label: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者 · 退潮遗迹" : "观潮阵修"),
+      speaker: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者" : "观潮阵修"),
+      speechAnchor: { x: person === "gu" ? 43 : 57, y: 53 },
+      speechTurns: ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory),
+      x: person === "gu" ? 43 : 57, y: 70,
+    })),
     {
       id: "path",
       label:
@@ -235,7 +240,7 @@ const hotspots = computed(() => {
       x: 59,
       y: 43,
     },
-    { id: "merchant", label: "商盟泊船 · 沧澜会馆", x: 71, y: 47 },
+    { id: "merchant", landmark: true, label: "商盟泊船 · 沧澜会馆", x: 71, y: 47 },
     { id: "treasure", label: "随身法宝与功法", x: 51, y: 76 },
     { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined, x: 22, y: 47 },
     {
@@ -304,11 +309,12 @@ const sceneHotspots = computed(() => {
     return [...hotspots.value.map(point => point.id === 'path' ? { ...offshoreSail, id: 'path' } : point), surveyMark];
   }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
-  const points = [...hotspots.value];
+  const points: SceneHotspot[] = [...hotspots.value];
   if (tideKnown(game)) points.push({
     id: "tide-survey", label: agendaHere.value ? "潮隙口 · 苏婉宁" : "潮隙侧廊 · 周期退潮",
-    status: agendaEncounter.value === "waiting" ? (canJoinSuSurvey(game) ? "可赴同探之约" : "她正候潮")
-      : agendaEncounter.value === "returned" ? "她已返渡" : ferryTideStatus(game), x: 81, y: 76,
+    ...(agendaHere.value ? { kind: "person", actorControl: true } as const : {}),
+    status: agendaHere.value ? agendaStatus.value : ferryTideStatus(game),
+    x: agendaEncounter.value === "away" ? 91 : 81, y: agendaEncounter.value === "away" ? 91 : 76,
   });
   if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : undefined, x: 63, y: 69 });
   if (reunionKnown(game)) {
@@ -380,7 +386,7 @@ watch(sceneHotspots, (objects) => {
       ? '再入内府前，可到临海静修处试一招。'
       : seaGoal(game)"
     :hotspots="field.held.value ? [] : sceneHotspots"
-    :active="selected"
+    :active="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
     :battle="!!o.duel || field.held.value"
     :battle-inspector="!field.held.value"
     @select="
@@ -392,7 +398,7 @@ watch(sceneHotspots, (objects) => {
     "
     @close="selected = ''"
   >
-    <template #world>
+    <template #world="{ choose }">
       <GoldenWorld
         :art="lastArt"
         :busy="busy"
@@ -402,11 +408,11 @@ watch(sceneHotspots, (objects) => {
         @skip="field.skip"
         :focus="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
         @performed="selected = ''"
-        @select="
-          $event === 'golden-story' ? (storyOpen = true) : selectObject($event)
-        "
+        @select="choose"
       />
-      <img v-if="agendaHere && !o.duel" class="agenda-scout" src="/art/companionship/shentinglan-work.webp" alt="苏婉宁在潮隙口持尺"/>
+      <SuShoreWork v-if="o.location === 'ferry' && !o.duel && agendaEncounter"
+        :encounter="agendaEncounter" :result="game.suAgenda?.result" :status="agendaStatus"
+        :active="selected === 'tide-survey'" @select="choose('tide-survey')" />
       <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart" :src="revisit.trace.image" alt=""/>
       <CombatBar
         v-if="combat && o.duel"
@@ -645,17 +651,6 @@ watch(sceneHotspots, (objects) => {
   height: 37%;
   display: flex;
   pointer-events: none;
-}
-.agenda-scout {
-  position: absolute;
-  left: 81%;
-  bottom: 24%;
-  height: 32%;
-  max-width: 18%;
-  object-fit: contain;
-  transform: translateX(-50%);
-  pointer-events: none;
-  filter: drop-shadow(0 6px 4px #05120cbf);
 }
 .agenda-chart {
   position: absolute;

@@ -17,6 +17,20 @@ it('行功使用器物与三处进度，不出现遮挡操作的旧战斗面板�
   expect(sent).toEqual([{type:'artifactGrowth',action:{kind:'move',move:'discern'}}]);
  }finally{app.unmount();host.remove();}
 });
+it('温养台平时是器物，器室败退后可直接点药船修士',async()=>{
+ const game = shallowRef(lizhaoFixture());
+ const host = document.createElement('div');
+ const app = createApp({render:()=>h(ArtifactScene,{game:game.value,busy:false})});
+ app.mount(host);
+ try {
+  expect(host.querySelector('[data-hotspot="forge"] .hotspot-mark')).not.toBeNull();
+  const setback = structuredClone(game.value);
+  setback.itemGrowth.golden.last = '器室阵势将你逼退';
+  game.value = setback;
+  await nextTick();
+  expect(host.querySelector('[data-hotspot="forge"] img')?.getAttribute('src')).toContain('lizhao-apothecary');
+ }finally{app.unmount();}
+});
 it('器室交锋保留对手与来势，将战报折叠且不再覆盖右侧人物',()=>{
  const s=lizhaoFixture();s.outerSea.met=true;s.itemGrowth.golden.duel={kind:'proof',hp:86,enemy:186,turn:1,effect:'guard',broken:false,preparation:'sense'};
  const host=document.createElement('div');document.body.append(host);

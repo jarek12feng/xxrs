@@ -22,11 +22,13 @@ const emit = defineEmits<{
   sound: [cue: SoundCue];
   stopSound: [cue: SoundCue];
 }>();
+const dialogue = ref<InstanceType<typeof DialoguePanel>>();
 const { frame, play, stop } = useActorPlayback<"greeting" | "reply">({
   onEnd: () => emit("stopSound", "study"),
 });
 function choose(choice: OccasionChoice) {
   if (props.busy) return;
+  dialogue.value?.reopen();
   stop();
   speech.value = choice.speech;
   if (!props.courtesy) return;
@@ -141,7 +143,7 @@ function trap(event: KeyboardEvent) {
         <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
         <img v-else :src="partner" :alt="speaker" />
       </div>
-      <DialoguePanel :key="speaker + title" :content="speech" class="occasion-speech">
+      <DialoguePanel ref="dialogue" :key="speaker + title" :content="speech" class="occasion-speech">
         <strong>{{ speaker }}</strong>
         <SpokenDialogue :key="speaker + title" :lines="speech.split('\n')" tone="dark" />
       </DialoguePanel>
@@ -153,7 +155,8 @@ function trap(event: KeyboardEvent) {
           @click="choose(choice)"
         >
           {{ choice.label }}</button
-        ><button @click="emit('close')">回到现场 · Esc</button>
+        ><button v-if="dialogue && !dialogue.open" type="button" @click="dialogue.reopen()">重听{{ speaker }}的话</button>
+        <button @click="emit('close')">回到现场 · Esc</button>
       </div>
     </section>
   </Teleport>
@@ -255,16 +258,16 @@ h2 {
   background-repeat: no-repeat;
 }
 .occasion-hero {
-  left: 23%;
+  left: 8%;
   transform: scaleX(-1);
 }
 .occasion-partner {
-  left: 52%;
+  left: 33%;
 }
 @media (max-width: 800px) {
   .occasion-speech {
-    top: 10%;
-    width: 50%;
+    top: 3%;
+    width: 39%;
     font-size: 14px;
   }
   .occasion-options {

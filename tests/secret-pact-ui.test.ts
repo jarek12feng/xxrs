@@ -7,6 +7,7 @@ import { pactView } from "../src/secret-pact/view";
 import SecretPactPanel from "../src/secret-pact/SecretPactPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { secretPactCheckpoint } from "../tools/secret-pact-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { createCultivator } from "../tools/cultivator-fixture";
 
 it("照玄开门前先完整演出末次破隙", async () => {
@@ -65,7 +66,7 @@ it("约定同行后仍显示主角，并从场景标题区返回原地点", asyn
     app.unmount();
   }
 });
-it("照玄门前的人名标记靠近脚边，点选后打开对应人物", async () => {
+it("照玄门前直接点贺崇和叶照的人像，分别打开对应人物", async () => {
   const game = secretPactCheckpoint(false);
   game.secretPact.site = "zhaoxuan";
   const host = document.createElement("div");
@@ -73,14 +74,12 @@ it("照玄门前的人名标记靠近脚边，点选后打开对应人物", asyn
   app.mount(host);
   try {
     for (const [id, name] of [["he-chong", "贺崇"], ["ye-zhao", "叶照"]]) {
-      const actor = host.querySelector<HTMLImageElement>(`img.hotspot-actor[alt="${name}"]`)!;
-      const marker = host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
-      const distance = parseFloat(actor.style.top) - parseFloat(marker.style.top);
-      expect(distance).toBeGreaterThanOrEqual(0);
-      expect(distance).toBeLessThanOrEqual(10);
-      marker.click();
+      const actor = host.querySelector<HTMLImageElement>(`button.scene-actor[data-hotspot="${id}"] > img.hotspot-actor[alt="${name}"]`)!;
+      expect(actor).not.toBeNull();
+      expect(host.querySelector(`.narrative-hotspot[data-hotspot="${id}"]`)).toBeNull();
+      actor.click();
       await nextTick();
-      expect(marker.getAttribute("aria-pressed")).toBe("true");
+      expect(actor.parentElement?.getAttribute("aria-pressed")).toBe("true");
     }
   } finally {
     app.unmount();
@@ -227,6 +226,7 @@ it('shows the actual broken-stele location and closes an aggressor-specific disp
   const app=createApp({render:()=>h(FoundationPanel,{game:current.value,busy:false,onAct:(intent:Intent)=>{current.value=dispatch(current.value,{...intent,id:`stele-ui-${++serial}`});expect(validState(current.value)).toBe(true);}})});app.mount(host);
   try {
     expect(host.querySelector('.scene-landscape')?.getAttribute('style')).toContain('broken-stele-inn');
+    expect(host.querySelector('.spar-partner')).toBeNull();
     expect(host.querySelector('.return-to-place')).toBeNull();
     host.querySelector<HTMLButtonElement>('[data-hotspot="terms"]')!.click();await nextTick();
     const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('请见证人核对旧约'))!;
@@ -234,4 +234,61 @@ it('shows the actual broken-stele location and closes an aggressor-specific disp
     expect(current.value.secretPact.settled).toBe(true);expect(current.value.secretPact.pursuit).toBe('closed');
     expect(current.value.secretPact.last).toContain('仍拒绝同行');expect(current.value.secretPact.manual).toBe(false);
   } finally {app.unmount();}
+});
+
+it("友好赴驿时先见右腕试回锋，失手可退，拆完三招再到仍已收剑", async () => {
+  const traveler = journeyPlayer(secretPactCheckpoint());
+  for (const action of ["yield", "guardFlow", "readFlow", "breakFlow"] as const)
+    traveler.send({type:"secretPact", action});
+  const atInn = traveler.send({type:"wayfaring", action:{kind:"visit",site:"brokenStele",mode:"land"}});
+  const state = shallowRef(atInn);
+  const host = document.createElement("div");
+  const mount = () => createApp({render:() => h(FoundationPanel, {
+    game:state.value, busy:false, onAct:(intent:Intent) => {state.value=traveler.send(intent);},
+  })});
+  let app = mount();
+  vi.useFakeTimers();
+  app.mount(host);
+  const pose = () => host.querySelector(".spar-partner")?.getAttribute("aria-label");
+  const click = async (label:string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.includes(label) || b.getAttribute("aria-label") === label);
+    expect(button?.disabled, label).toBe(false);
+    button!.click();
+    await nextTick();
+  };
+  try {
+    expect(pose()).toContain("右腕");
+    expect(host.querySelector(".narrative-inspector")).toBeNull();
+    expect(host.querySelector('[data-hotspot="leave"]')).not.toBeNull();
+    expect(host.querySelector('button[data-hotspot="terms"] .spar-partner')).not.toBeNull();
+    expect(host.querySelector('.narrative-hotspot[data-hotspot="terms"]')).toBeNull();
+    await click("贺崇");
+    expect(pose()).toContain("持剑");
+    expect(state.value).toBe(atInn);
+    const inspector = host.querySelector(".inspector-actions")!;
+    expect(inspector.textContent!.indexOf("陪我拆三招")).toBeLessThan(inspector.textContent!.indexOf("与贺崇拆三招"));
+    await click("与贺崇拆三招");
+    expect(pose()).toContain("持剑");
+    await click("趁隙反击");
+    expect(state.value.secretPact.hazard?.hp).toBe(55);
+    await click("收剑退回院门");
+    expect(pose()).toContain("收剑");
+    await click("贺崇");
+    await click("与贺崇拆三招");
+    await click("守势接招");
+    await click("辨明剑影");
+    await click("辨明剑影");
+    await vi.advanceTimersByTimeAsync(450);
+    expect(pose()).toContain("归鞘");
+    expect(state.value.secretPact.sparred).toBe(true);
+    app.unmount();
+    app = mount();
+    app.mount(host);
+    expect(pose()).toContain("归鞘");
+    await click("驿道与归路");
+    expect(host.textContent).toContain("展开行旅地图");
+  } finally {
+    app.unmount();
+    vi.useRealTimers();
+  }
 });

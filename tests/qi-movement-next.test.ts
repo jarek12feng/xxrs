@@ -9,15 +9,21 @@ import { qiActionBeats } from '../src/qi-journey/scene-performance';
 let app:ReturnType<typeof createApp>;
 afterEach(()=>{app?.unmount();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
 const flush=async()=>{await nextTick();await nextTick();};
-it('热点先走近再打开，到达不发命令或改年月，锁定取消到达操作',async()=>{
+it('药谷故人当场回应，走动不发命令或改年月，锁定取消后续地点操作',async()=>{
  const game=shallowRef(createGame('药谷','wood'));game.value.social.gender='male';game.value.qi=120;
  const busy=shallowRef(false),act=vi.fn(),host=document.createElement('div');
  vi.stubGlobal('requestAnimationFrame',vi.fn((_cb: FrameRequestCallback)=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
  app=createApp({render:()=>h(QiJourneyPanel,{game:game.value,busy:busy.value,onAct:act})});app.mount(host);
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  const before=JSON.stringify(game.value);
- host.querySelector<HTMLButtonElement>('[data-hotspot=people]')!.click();await flush();
- expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).not.toContain('略过走近');
+ const scout=host.querySelector<HTMLImageElement>('[data-hotspot=scout] > img[alt="许照岚"]');
+ const smith=host.querySelector<HTMLImageElement>('[data-hotspot=smith] > img[alt="裴铸"]');
+ expect(scout).not.toBeNull();expect(smith).not.toBeNull();
+ smith!.click();await flush();
+ expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('裴铸');
+ scout!.click();await flush();
+ expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('许照岚');
+ expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(host.textContent).not.toContain('略过走近');
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(act).not.toHaveBeenCalled();expect(JSON.stringify(game.value)).toBe(before);
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();busy.value=true;await flush();

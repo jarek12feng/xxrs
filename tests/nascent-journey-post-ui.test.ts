@@ -28,6 +28,7 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
   }
   app.mount(host);
   try {
+    expect(host.querySelector('button.scene-actor[data-hotspot="lu-post"] img')?.getAttribute("src")).toBe("/art/characters/luchi.webp");
     await click('[data-hotspot="lu-post"]');
     await click('[data-journey-action="answerLuPost"]');
     expect(host.querySelector('[data-hotspot="lu-post"]')?.getAttribute("aria-description")).toBe("托信已记");
@@ -38,6 +39,11 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
       await click('[data-journey-action="readLuPost"]', "请陆迟翻到回话的那一页");
       expect(host.querySelector(".journey-receipt:not(.receipt-leave-active)")?.textContent).toContain("你托的那页，记在这儿");
     }
+    state.value = { ...state.value, month: state.value.month + 13 };
+    await nextTick();
+    const clerk = host.querySelector('button.scene-actor[data-hotspot="lu-post"]');
+    expect(clerk?.textContent).toContain("掌簿人");
+    expect(clerk?.querySelector("img")?.getAttribute("src")).not.toBe("/art/characters/luchi.webp");
   } finally {
     app.unmount();
     host.remove();

@@ -79,6 +79,20 @@
     max-height: max(240px, 48dvh);
     overflow: auto;
   }
+  /* The frame and title stay clear of the scrollable replies. */
+  > .conversation-actions {
+    display: flex;
+    flex-direction: column;
+    max-height: max(280px, calc(100dvh - 220px));
+    overflow: hidden;
+  }
+  > .conversation-actions > .narrative-inspector-heading { flex: none; }
+  > .conversation-actions > .scene-observation {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scroll-padding-block: 4px;
+  }
 }
 @media (max-width: 700px) {
   .later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
@@ -202,5 +216,14 @@
   .immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
     container-type: size;
     --story-field-min-height: max(430px, 100cqh);
+  }
+  .later-story:not(.scene-combat) .story-location .narrative-stage:not(.in-combat,.practice-stage,.thunder-stage):has(> .conversation-actions) {
+    box-sizing: border-box;
+    height: var(--story-field-min-height);
+    grid-template-rows: auto auto minmax(160px, 1fr);
+    > .conversation-actions {
+      box-sizing: border-box;
+      max-height: calc(100% - 16px);
+    }
   }
 }

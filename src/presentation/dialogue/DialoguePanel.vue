@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
 }>(), { as: 'div' });
 
 const open = ref(true);
+function reopen() { open.value = true; }
+defineExpose({ open, reopen });
 watch(() => JSON.stringify(props.content), () => { open.value = true; });
 
 </script>

@@ -14,24 +14,26 @@ import { correspondenceQuote } from '../correspondence/rules';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('');
-const present=computed(()=>friendPresence(props.game)==='resting');
+const presence=computed(()=>friendPresence(props.game));
+const present=computed(()=>presence.value==='resting');
 const walkReady=ref(false);
-const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:{x:28,y:82}});
+const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:28,y:82}});
 const performance=useVisitPerformance(()=>props.game.friendJourney.visitedAt,()=>present.value);
 const phase=performance.phase;
-const moving=approach.moving;
 const pose=computed(()=>visitPose(phase.value,props.game.friendJourney.visitedAt!==null,props.game.friendJourney.suppliedAt!==null));
 const frame=computed(()=>visitPoseFrames[pose.value]);
 const atlasReady=ref(false);
 const atlasFailed=ref(false);
 const poseClipId=useId();
 
-const caption=computed(()=>moving.value?'你沿石台走近，停在她身旁。':phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.suppliedAt!==null?'她指给你看：这几处潮纹都保住了。':'她指向浸损的空白，未核实的水路暂不落笔。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
+const caption=computed(()=>phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.suppliedAt!==null?'她指尖划过浅滩，停在最窄的一格。':'她将两页泡软的纸掀开，指了指断线处。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
 function select(id:string){
  if(id==='exit'){approach.cancel();performance.skip();emit('close');return;}
  if(id!=='friend')return;
- if(!present.value){selected.value=id;return;}
- approach.walkTo({x:43,y:82},()=>{selected.value='friend';},57);
+ selected.value=id;
+ if(!present.value)return;
+ approach.walkTo({x:43,y:82},undefined,57);
+ if(!props.busy&&!quote.value)emit('act',{type:'correspondence',action:{kind:'visitFriend'}});
 }
 function skipPerformance(){approach.skip();performance.skip();}
 watch(present,()=>{approach.cancel();performance.skip();});
@@ -40,7 +42,7 @@ const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍�
   : props.game.friendJourney.visitedAt === null ? '她已返渡，可到石台旁问候。' : '测记还摊在石台上。');
 </script>
 <template>
- <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
+ <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,hitArea:present?{x:57,y:54,width:15,height:50}:undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechAnchor:{x:57,y:32},speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
@@ -51,14 +53,19 @@ const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍�
       <image :href="visitPoseAtlas" width="2172" height="724" :clip-path="`url(#${poseClipId})`" @load="atlasReady=true" @error="atlasFailed=true" />
      </svg>
     </div>
+    <div v-else-if="presence === 'away' || presence === 'preparing'" class="visit-trace drying-rack" role="img"
+      :aria-label="presence === 'away' ? '石台旁只剩空绳架' : '测潮绳已经重新结在架上'"><i v-if="presence === 'preparing'"></i></div>
+    <img v-else-if="presence === 'departed'" class="visit-trace left-note"
+      :src="game.friendJourney.visitedAt === null ? '/art/items/family-letter.webp' : '/art/items/route-map.webp'"
+      :alt="game.friendJourney.visitedAt === null ? '石台上的去向字条' : '石台上留着当面看过的浅滩测页'"/>
    </div>
    <div v-if="caption" class="visit-caption" role="status">{{caption}} <button @click="skipPerformance">略过动作</button></div>
   </template>
   <template v-if="selected==='friend'">
    <details v-if="present && game.friendJourney.visitedAt!==null"><summary>这趟勘潮的经过</summary><p>{{friendSiteText(game)}}</p></details>
    <p v-else role="status">{{friendSiteText(game)}}</p>
-   <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="emit('act',{type:'correspondence',action:{kind:'visitFriend'}})">走近问候，听她亲述勘潮经过</button>
-   <button v-if="present && game.friendJourney.visitedAt!==null" :disabled="busy || phase!=='idle' || moving" @click="performance.replay()">再看测记</button>
+   <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="select('friend')">问起这趟勘潮</button>
+   <button v-if="present && game.friendJourney.visitedAt!==null" :disabled="busy" @click="performance.replay()">再看测记</button>
    <p v-if="present && game.friendJourney.visitedAt===null && quote">{{quote}}</p>
 
   </template>
@@ -66,6 +73,11 @@ const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍�
 </template>
 <style scoped>
 .friend-actors{position:absolute;inset:0;pointer-events:none}
+.visit-trace { position:absolute;left:54%;bottom:20%;filter:drop-shadow(1px 3px 2px #24251888); }
+.left-note {width:7%;transform:rotate(-8deg) scaleY(.6)}
+.drying-rack {width:12%;height:13%;border-inline:5px solid #766449;transform:skewX(-6deg)}
+.drying-rack::before {content:"";position:absolute;inset:8% -10% auto;height:7%;background:#947b57;box-shadow:0 2px #4d4334}
+.drying-rack i {position:absolute;left:20%;top:8%;width:28%;height:69%;border:4px double #beaa7e;border-radius:50%}
 .visit-hero,.visit-partner{position:absolute;width:20%;height:56%;transform:translate(-50%,-100%);filter:drop-shadow(0 10px 8px #0008)}
 .visit-partner{left:57%;top:82%}
 .visit-hero img,.visit-partner img{width:100%;height:100%;object-fit:contain;object-position:bottom;transform-origin:50% 90%}

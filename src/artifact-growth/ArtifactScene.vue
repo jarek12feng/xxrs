@@ -89,7 +89,9 @@ function buyRiteGrass() {
       p.duel || held
         ? []
         : [
-            { id: 'forge', label: '旧器谱与温养台', x: 28, y: 60, ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply } : {}) },
+            { id: 'forge', label: claimSetback ? '温养台旁的药船修士' : '旧器谱与温养台', x: 28, y: 60,
+              ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply,
+                actor: '/art/scene-people/lizhao-apothecary-v1.webp', foot: { x: 15, y: 78 } } : {}) },
             { id: 'exit', label: '返回药船', x: 57, y: 51 },
           ]
     "

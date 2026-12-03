@@ -47,13 +47,15 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   await click("循新记号相见");
   expect(actionReceipt(invited, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "meet"}}})?.sceneLocal).toBe(true);
   expect(document.querySelector(".reunion-partner")).toBeTruthy();
-  expect(document.querySelector(".reunion-greeting")).toBeTruthy();
-  expect(document.querySelector(".narrative-inspector")).toBeNull();
-  await click("苏婉宁");
+  expect(document.querySelector(".reunion-scene .narrative-inspector")?.textContent).toContain("辨清双影");
+  expect(document.querySelector('.reunion-scene .spoken-dialogue')).not.toBeNull();
   const met = game.value;
   await click("辨清双影");
   expect(actionReceipt(met, game.value, { type: "goldenStory", action: { kind: "reunion", action: { kind: "plan", approach: "survey" } } })?.sceneLocal).toBe(true);
+  document.querySelector('.reunion-hero .walk-crop img')?.dispatchEvent(new Event('load'));
+  await click("水尺");
   await click("侧堤归绳");
+  expect(document.querySelector('.narrative-inspector')?.textContent).toContain('先系归绳');
   const planned = game.value;
   await click("先系归绳");
   expect(actionReceipt(planned, game.value, { type: "goldenStory", action: { kind: "reunion", action: { kind: "anchor" } } })?.sceneLocal).toBe(true);
@@ -76,6 +78,7 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   await click("互留信路");
   expect(game.value.goldenStory.reunion.stage).toBe("departed");
   expect(document.querySelector(".reunion-partner")).toBeNull();
+  expect(document.querySelector(".reunion-chart-copy")).not.toBeNull();
   await click("留下的共同批注");
   expect(document.body.textContent).toContain("完整底图仍由苏婉宁收着");
   expect(document.body.textContent).toContain("问法席上，这一法已经亲手试成");

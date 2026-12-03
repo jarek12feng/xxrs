@@ -29,6 +29,9 @@ it('apothecary speech uses the shared player without changing resources', async 
   document.querySelector<HTMLButtonElement>('[data-object="medicine"]')!.click(); await flush();
   expect(document.querySelector('.spoken-dialogue')).not.toBeNull();
   expect(await readDialogue()).toContain('药');
+  document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click();await flush();
+  document.querySelector<HTMLButtonElement>('[data-object="medicine"]')!.click();await flush();
+  expect(document.querySelector('.spoken-dialogue')).not.toBeNull();
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });
 it('admission speech belongs to the teacher actually shown', async () => {
@@ -37,11 +40,24 @@ it('admission speech belongs to the teacher actually shown', async () => {
   expect(document.querySelector('.speech-bubble > strong')?.textContent).toBe('温蘅');
   expect(document.querySelector('.speech-bubble')?.textContent).not.toContain('温蘅与季衡');
 });
+it('山祠获救药工只说眼前的话，不另挡一层空操作区',async()=>{
+  const game=createCultivator('山祠','wood',42);
+  game.adventure.step='home';
+  app=createApp(OpeningScene,{game,busy:false});app.mount(document.body.appendChild(document.createElement('div')));await flush();
+  const worker=document.querySelector<HTMLButtonElement>('[data-object="worker"]');
+  expect(worker).not.toBeNull();worker!.click();await flush();
+  expect(document.querySelector('.npc-speech > strong')?.textContent).toBe('药工');
+  expect(document.querySelector<HTMLElement>('.stage-interaction')?.style.display).toBe('none');
+});
 it('quiet visit reveals replies without blocking the next topic or changing the journey', async () => {
   const p = journeyPlayer(foundationMapCheckpoint()); p.act({kind:'mapPlan',plan:'public'});
   const game = p.state; const before = JSON.stringify(game);
   app = createApp({render:()=>h(QuietVisit,{game,busy:false})});
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
+  expect(document.querySelector('.quiet-speech .spoken-dialogue')).not.toBeNull();
+  document.querySelector<HTMLButtonElement>('.quiet-speech [aria-label="收起对白"]')!.click();await flush();
+  const speakerButton=document.querySelector<HTMLButtonElement>('.quiet-visit-scene button[aria-label="苏婉宁"]');
+  expect(speakerButton).not.toBeNull();speakerButton!.click();await flush();
   expect(document.querySelector('.quiet-speech .spoken-dialogue')).not.toBeNull();
   expect(document.querySelector('.quiet-speech')?.textContent).not.toContain('显示全文');
   const reducedMotion = vi.spyOn(window, 'matchMedia').mockReturnValueOnce({ matches: true } as MediaQueryList);
@@ -63,6 +79,7 @@ it('companionship uses the current conflict and keeps mixed prose folded', async
   expect(document.querySelector('.speech-bubble')?.textContent).toContain('名字');
   const prose = document.querySelector('.companion-prose');
   expect(prose?.closest('details')?.open).toBe(false);
+  expect(document.querySelector('.narrative-inspector .dialogue-portrait')).toBeNull();
 });
 it('sect mentor speaks once with a separate name while appointment requirements remain visible', async () => {
   const game = createCultivator('求教', 'wood', 42); game.journey.branch = 'jian';
@@ -75,6 +92,10 @@ it('sect mentor speaks once with a separate name while appointment requirements 
   expect(document.querySelectorAll('.spoken-dialogue')).toHaveLength(1);
   expect(document.querySelector('.recognition')?.textContent).toContain(view.next);
   expect(document.querySelector('.recognition')?.textContent).not.toContain(view.speech);
+  expect(await readDialogue()).toBe(view.speech);
+  document.querySelector<HTMLButtonElement>('.greeting [aria-label="收起对白"]')!.click();await flush();
+  const mentor=document.querySelector<HTMLButtonElement>('.mentor-court button[aria-label="季衡"]');
+  expect(mentor).not.toBeNull();mentor!.click();await flush();
   expect(await readDialogue()).toBe(view.speech);
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
 });

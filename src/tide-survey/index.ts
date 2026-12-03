@@ -3,6 +3,8 @@ import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
+import { tidePeriod, tideWindow, tideSchedule, tideSurveyMonths } from "./calendar";
+export { tidePeriod, tideWindow, tideNotice, tideEdition, tideSchedule, tideSurveyMonths } from "./calendar";
 export interface TideSurvey {
   edition: number;
   finished: number;
@@ -14,18 +16,6 @@ export const freshTideSurvey = (): TideSurvey => ({
   outcome: "none",
 });
 export const deepSenseRequired = 24;
-export const tidePeriod = 120,
-  tideWindow = 12,
-  tideNotice = 12;
-export function tideEdition(edition: number) {
-  const opens = edition * tidePeriod;
-  return { edition, opens, closes: opens + tideWindow, announces: opens - tideNotice };
-}
-export function tideSchedule(month: number) {
-  let edition = Math.max(1, Math.floor(month / tidePeriod));
-  if (month >= edition * tidePeriod + tideWindow) edition++;
-  return tideEdition(edition);
-}
 export const tideKnown = (s: State) => s.realm >= 2 && s.outerSea.cleared === 2;
 export function validTideSurvey(s: State) {
   const t = s.tideSurvey;
@@ -48,7 +38,6 @@ export function validTideSurvey(s: State) {
   );
 }
 export type TideSurveyAction = "careful" | "deep";
-export const tideSurveyMonths = { careful: 3, deep: 4 } as const;
 export function tideDepartureDeadline(closes: number, action: TideSurveyAction) {
   return closes - tideSurveyMonths[action];
 }

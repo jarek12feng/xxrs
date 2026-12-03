@@ -58,8 +58,15 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(host.textContent).toContain("会期还有");
     await click("留居候会");
     await click("循道友来信");
+    expect(host.querySelector('[data-hotspot=friends]')).toBeNull();
+    for (const person of ['gu', 'ye']) {
+      host.querySelector<HTMLButtonElement>(`button[data-hotspot=${person}]`)!.click();
+      await nextTick();
+      expect(host.querySelector('.narrative-inspector .scene-choice button')?.textContent).toContain('与各宗来客');
+      expect(s.value.conclave.introduced).toBe(false);
+    }
     await click("与各宗来客");
-    expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain("演练择一");
+    expect(s.value.conclave.introduced).toBe(true);
     await herbs(16);
     await fund(12);
     await click("随顾沧遥");
@@ -69,6 +76,10 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(arenaActions[0]?.textContent).toContain("登台争取");
     await click("登台争取");
     await fight();
+    host.querySelector<HTMLButtonElement>("[data-hotspot=waiting-rival]")!.click();
+    await nextTick();
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("剑上有霜");
+    expect(host.querySelector('.narrative-inspector')?.textContent).toContain("登台争取");
     await click("登台争取");
     await fight();
     expect(s.value.conclave.wins).toBe(2);
@@ -76,8 +87,11 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     await nextTick();
     expect(host.textContent).toContain("诸宗大比");
     expect(host.textContent).not.toContain("自愿争优");
-    host.querySelector<HTMLButtonElement>("[data-hotspot=friends]")!.click();
-    await nextTick();
+    for (const person of ['ye', 'gu']) {
+      host.querySelector<HTMLButtonElement>(`[data-hotspot=${person}]`)!.click();
+      await nextTick();
+      expect(host.querySelector('.conclave-actions.route-choices')?.textContent).toContain('循主流抢渡');
+    }
     const routes = host.querySelector(".conclave-actions.route-choices")!;
     expect(routes.textContent).toContain("背潮石道");
     expect(routes.textContent).toContain("循主流抢渡");
@@ -195,10 +209,10 @@ it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹�
   s.value.conclave.victories=[{kind:'contest',index:0,turns:3,moves:{guard:2,strike:1,discern:0},herbs:0}];
   const host=document.createElement('div');const app=createApp({render:()=>h(Panel,{game:s.value,busy:false})});app.mount(host);
   try {
-    host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]')!.click();await nextTick();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="ye"]')!.click();await nextTick();
     expect(host.textContent).toContain('起始气势再 +400');
     expect(host.textContent).toContain('气势 +2000');
-    expect(host.textContent).toContain('两场胜绩已入册。可与叶问苓择定入境路线。');
+    expect(host.textContent).toContain('两场胜绩已入册');
     s.value={...s.value,conclave:{...s.value.conclave,location:'vault',route:'shelter',supplies:true}};await nextTick();
     host.querySelector<HTMLButtonElement>('[data-hotspot="arena"]')!.click();await nextTick();
     expect(host.textContent).toContain('迎战守珠傀儡');
@@ -229,8 +243,9 @@ it("从斗法台回访程砚舟，指出阵钉后当面接话，散会后不再�
     await nextTick();
   };
   try {
-    await click(host, "程砚舟 · 赛后相谈");
-    await click(host, "走到台边，与程砚舟相谈");
+    const winner = host.querySelector<HTMLButtonElement>('button[data-hotspot="post-match"]');
+    expect(winner?.querySelector('img')?.getAttribute('alt')).toContain('程砚舟');
+    winner!.click(); await nextTick();
     const conversation = document.querySelector('[aria-label="诸宗大比 · 赛后相谈"]')!;
     const spoken = () => conversation.querySelector(".spoken-accessible")!.textContent;
     expect(spoken()).toContain("阵钉还在");
@@ -244,6 +259,7 @@ it("从斗法台回访程砚舟，指出阵钉后当面接话，散会后不再�
     expect(issued).toEqual([]);
     game.value = { ...game.value, month: meeting.closeAt };
     await nextTick();
+    expect(host.querySelector('[data-hotspot="post-match"]')).toBeNull();
     expect(host.textContent).not.toContain("走到台边，与程砚舟相谈");
   } finally {
     app.unmount();

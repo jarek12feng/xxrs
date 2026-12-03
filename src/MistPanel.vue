@@ -318,10 +318,11 @@ const readingRecord = computed(() => active.value === "object" && ["archive","ho
 const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
-  active.value='';
+  const speaking = id === 'person' && !!person.value.portrait;
+  active.value = speaking ? id : '';
   // Garden's right half is cliff and distant terrace: stay on the near path.
   const x=({person:witnessFoot.value.x-9,channel:30,object:m.value.stage==='letter'?28:m.value.stage==='garden'?43:m.value.stage==='home'?60:52,prepare:22,road:m.value.stage==='garden'?44:65} as Record<string,number>)[id]??32;
-  mistWorld.value?.approach({x,y:87},()=>{if(!locked.value)active.value=id;});
+  mistWorld.value?.approach({x,y:87},speaking ? undefined : ()=>{if(!locked.value)active.value=id;});
 }
 watch(locked,value=>{if(value){mistWorld.value?.cancel();mistWorld.value?.stop();}});
 const hotspots = computed<SceneHotspot[]>(() => {
@@ -333,6 +334,7 @@ const hotspots = computed<SceneHotspot[]>(() => {
     spots.push({
       id: "person", kind: portrait ? "person" : undefined,
       actor: stage === "garden" ? portrait || undefined : name !== "陆迟" ? sceneSpeakerArt[name] : undefined,
+      hitArea: portrait && name === "陆迟" ? { x: foot.x, y: foot.y - 19, width: 12, height: 38 } : undefined,
       foot, label: stage === "camp" && partner === "solo" ? "留下的归程" : name,
       speech: portrait ? mistQuote(props.game) : undefined,
       x: foot.x, y: stage === "garden" ? 55 : ["home","gate","archive","shrine"].includes(stage) ? 58 : 52,
@@ -582,11 +584,11 @@ function invoke(action: MistAction) {
 .family-trail-turn p { margin:0 0 9px; line-height:1.65; }
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
-.mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .hotspot-actor[alt="石角"]){height:clamp(88px,16vh,145px);width:auto;max-width:128px}
+.mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .scene-actor:has([alt="石角"])){height:clamp(88px,16vh,145px);width:128px}
 .mist-person img { float: left; width: 90px; height: 110px; object-fit: cover; margin: 0 14px 8px 0; }
 </style>
 
 <style scoped>
 .unlit-shrine :deep(.scene-landscape) { filter:brightness(.59) saturate(.65); }
-.mist-return-stage :deep(.hotspot-actor) { height:30%; width:auto; }
+.mist-return-stage :deep(.scene-actor) { height:30%; }
 </style>

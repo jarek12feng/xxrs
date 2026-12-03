@@ -24,6 +24,9 @@ it('event speech advances in turns without duplicating full prose or locking pri
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
   expect(await readDialogue()).toContain('这封信');
+  document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click(); await nextTick();
+  document.querySelector<HTMLButtonElement>('.event-recall')!.click(); await nextTick();
+  expect(await readDialogue()).toContain('这封信');
   expect(choose).not.toHaveBeenCalled();
   document.querySelector<HTMLButtonElement>('.event-read')!.click(); await nextTick();
   expect(document.querySelector('.event-prose')?.textContent).toContain('陆迟收起旧剑');
@@ -43,6 +46,9 @@ it('occasion questions immediately replace unfinished speech; reading never sele
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我想再沿潮岸走走。');
   expect(await readDialogue()).toContain('先给你捎信');
+  document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click(); await nextTick();
+  question.click(); await nextTick();
+  expect(await readDialogue()).toContain('我想再沿潮岸走走');
   expect(close).not.toHaveBeenCalled();
   dispose(); dispose=()=>{}; expect(vi.getTimerCount()).toBe(0);
 });

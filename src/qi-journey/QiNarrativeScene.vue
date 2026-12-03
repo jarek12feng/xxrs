@@ -71,6 +71,9 @@ const points = computed(() =>
               id: "rival",
               kind: "person" as const,
               speaker: "段厉",
+              actor: "/art/characters/raider.webp",
+              foot: { x: 58, y: n.value.pursuit === "defeated" ? 72 : 86 },
+              speechAnchor: n.value.pursuit === "defeated" ? { x:58, y:57 } : undefined,
               speech: n.value.pursuit === "defeated" ? "刀已放下。你要问什么，就问。" : "站住。把药床旁那本札记留下，你学了什么方子，我不管。",
               label:
                 n.value.pursuit === "defeated" ? "弃刀的段厉" : "截路的段厉",
@@ -83,8 +86,9 @@ const points = computed(() =>
 function select(id: string) {
   if (props.busy || props.game.pending || battleResult.value) return;
   const p = points.value.find((p) => p.id === id);
-  active.value = "";
-  walk.walkTo({ x: Math.min(75, Math.max(25, p?.x ?? 35)), y: 84 }, () => {
+  const speaking = p && "kind" in p && p.kind === "person";
+  active.value = speaking ? id : "";
+  walk.walkTo({ x: Math.min(75, Math.max(25, p?.x ?? 35)), y: 84 }, speaking ? undefined : () => {
     active.value = id;
   });
 }
@@ -238,6 +242,7 @@ watch(
 <template>
   <NarrativeStage
     class="cave-stage"
+    :class="{'disarmed-rival': n.location === 'branch' && n.pursuit === 'defeated'}"
     :data-place="shownLocation"
     :stage-key="`qi-narrative-${shownLocation}`"
     :image="place.image"
@@ -290,10 +295,6 @@ watch(
               : "药性已调匀 · 待试用"
         }}
       </div>
-      <div v-if="n.location === 'branch' && !combat" class="rival-marker">
-        段厉 · {{ n.pursuit === "defeated" ? "弃刀退让" : "持刀截路"
-        }}<small>炼气后期 · 只索额外札记</small>
-      </div>
       <CombatBar :battle="n.duel ?? undefined"
         v-if="n.duel"
         :turn="n.duel.turn"
@@ -324,6 +325,7 @@ watch(
       @act="emit('act', $event)"
     />
     <AdmissionChoices v-if="active === 'teacher'" :game="game" :busy="busy" @act="emit('act',$event)" />
+    <p v-if="active === 'rival'">段厉 · 炼气后期，只索额外札记。</p>
     <p v-if="active === 'teacher' && game.journey.branch !== 'none'">
       药棚下正按运送去向分药。你已在师门受录，仍可自行选择药路上的历练与合作。
     </p>
@@ -408,17 +410,27 @@ watch(
   color: #f6e8c9;
   border: 1px solid #b5a16d;
 }
-.rival-marker {
-  position: absolute;
-  left: 54%;
-  top: 56%;
-  padding: 20px;
-  background: #302a20e8;
-  border: 1px solid #b59b68;
-  color: #f6e8c9;
+.cave-stage:not(.disarmed-rival) :deep(.scene-actor[data-hotspot="rival"] .hotspot-actor) {
+  transform:scaleX(-1);
 }
-.rival-marker small {
-  display: block;
-  margin-top: 8px;
+.disarmed-rival :deep(.scene-actor[data-hotspot="rival"]) {
+  width:clamp(70px,7vw,104px);
+  height:clamp(80px,8vw,118px);
+  overflow:hidden;
+  border:2px solid #aa9466;
+  border-radius:5px;
+  background:linear-gradient(145deg,#5e5646,#252a23);
+  box-shadow:0 2px 6px #14181199;
+  pointer-events:auto;
+}
+.disarmed-rival :deep(.scene-actor[data-hotspot="rival"] .hotspot-actor) {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center top;
+  transform:scale(2.15);
+  transform-origin:52% top;
 }
 </style>

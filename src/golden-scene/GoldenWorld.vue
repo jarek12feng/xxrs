@@ -31,6 +31,7 @@ const props = defineProps<{
   focus?: string;
   busy?: boolean;
   terminal?: GoldenBattleSnapshot | null;
+  postMatch?: { speaker: string; partner: string } | null;
 }>();
 const emit = defineEmits<{ performed: []; select: [id: string]; skip: [] }>();
 const hero = computed(() =>
@@ -247,25 +248,33 @@ onMounted(() => {
     </div>
     <div v-if="friends && court" class="court-people">
       <button v-for="person in [{ id: 'gu-cangyao', key: 'gu', name: '顾沧遥' }, { id: 'ye-wenling', key: 'ye', name: '叶问苓' }]"
-        :key="person.id" class="court-person" :class="person.id"
+        :key="person.id" class="court-person" :class="person.id" :data-hotspot="person.key"
         :aria-label="'与' + person.name + '交谈'" :aria-pressed="focus === person.key"
         :disabled="busy" @click.stop="emit('select', person.key)">
         <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
+        <span class="person-name">{{ person.name }}</span>
       </button>
     </div>
     <div v-else-if="friends" class="shore-people">
-      <button v-for="person in [{ id: 'gu-cangyao', name: game.outerSea.met ? '顾沧遥' : '修堤者' }, { id: 'ye-wenling', name: game.outerSea.met ? '叶问苓' : '观潮阵修' }]"
+      <button v-for="person in [{ id: 'gu-cangyao', key:domain === 'sea' ? 'friends' : 'gu', name: game.outerSea.met ? '顾沧遥' : '修堤者' }, { id: 'ye-wenling', key:'ye', name: game.outerSea.met ? '叶问苓' : '观潮阵修' }]"
         :key="person.id" class="court-person" :class="person.id"
+        :data-hotspot="person.key" :aria-pressed="focus === person.key"
         :aria-label="'与' + person.name + '交谈'" :disabled="busy"
-        @click.stop="emit('select', domain === 'sea' ? (person.id === 'ye-wenling' ? 'ye' : 'friends') : 'shore')">
+        @click.stop="emit('select', person.key)">
         <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
+        <span class="person-name">{{ person.name }}</span>
       </button>
     </div>
+    <button v-if="court && !combat && postMatch" type="button" class="court-person waiting-rival"
+      data-hotspot="post-match" :disabled="busy" :aria-label="postMatch.speaker + ' · 赛后相谈'" @click.stop="emit('select','post-match')">
+      <img :src="postMatch.partner" :alt="postMatch.speaker + '留在台边'" />
+      <span class="person-name">{{ postMatch.speaker }}</span>
+    </button>
     <button
-      v-if="court && !combat && game.conclave.introduced && arenaGuest && arenaGuest.index !== 0 && arenaGuest.index !== 3"
-      class="court-person waiting-rival" :disabled="busy"
+      v-else-if="court && !combat && game.conclave.introduced && arenaGuest && arenaGuest.index !== 0 && arenaGuest.index !== 3"
+      class="court-person waiting-rival" data-hotspot="waiting-rival" :disabled="busy"
       :aria-label="`与${arenaGuest!.name}交谈`"
-      :aria-pressed="focus === 'arena'" @click.stop="emit('select', 'arena')">
+      :aria-pressed="focus === 'waiting-rival'" @click.stop="emit('select', 'waiting-rival')">
       <img :src="rivalImages[arenaGuest!.index]"
         :alt="arenaGuest!.name + '候场'" />
     </button>
@@ -379,6 +388,8 @@ onMounted(() => {
   content: ""; position: absolute; bottom: 0; left: 23%; width: 54%; height: 5%;
   border-radius: 50%; background: #13241f55; filter: blur(4px); z-index: -1;
 }
+.person-name { position:absolute; left:50%; bottom:0; transform:translateX(-50%); white-space:nowrap; padding:2px 6px; color:#f4e5bd; background:#112921ed; visibility:hidden; pointer-events:none; }
+.court-person:is(:hover,:focus-visible) .person-name { visibility:visible; }
 .court-person img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .court-person:is(:hover, :focus-visible), .court-person[aria-pressed="true"] {
   filter: drop-shadow(0 0 6px #ebd69999);

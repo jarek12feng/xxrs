@@ -24,6 +24,7 @@ it('已保存的选择在原现场接续回应与实际收支，回访后还能�
  expect(document.body.textContent).not.toContain('与药工试种分圃 · 收取灵草');
  const count=calls;
  document.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();await nextTick();
- await click('分圃木签');expect(calls).toBe(count);
+ expect(document.querySelector('.narrative-world [data-hotspot="closure"]')).toBeNull();
+ await click('阙明棠');await click('分圃木签');expect(calls).toBe(count);
  expect(document.querySelector('[aria-label="此地留下的变化"]')).toBeTruthy();
 });

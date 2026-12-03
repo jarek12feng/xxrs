@@ -59,9 +59,34 @@ const stageGoal = computed(() => {
   return "将修行中的疑处带到石案前，亲手试过，再问前路。";
 });
 const teacherPresent = computed(() => props.place === "conclave" && props.game.realm === 2 && props.game.conclave.location === "court" && props.game.conclave.introduced && teachingSpeaker(props.game, "seat").present);
+const teachingPoint = computed(() => {
+  const speaker = teachingSpeaker(props.game, teacherPresent.value ? "seat" : "public");
+  const foot = materialActive.value ? { x:76.5, y:57 } : { x:28, y:88 };
+  return {
+    id: "teaching", label: teacherPresent.value ? speaker.hotspot : materialActive.value ? "问法石案" : "问法石案 · " + speaker.hotspot,
+    kind: teacherPresent.value ? "person" as const : undefined,
+    speaker: speaker.name,
+    actor: teacherPresent.value ? "/art/review-fixes/shen-guanwei-teaching-v1.webp" : undefined,
+    foot,
+    speechTurns: teacherPresent.value && !materialActive.value
+      ? (g.value.practice ? ["别急着照我的说法做。先看灵光在哪一处散了。", "你亲手试一回，我再听你说缘由。"] : ["坐近些。是哪一次行功，让你觉得不对？", "把当时的气息说清，比背十句口诀有用。古人的疑处，未必就是你的。"]) : undefined,
+    x: materialActive.value ? 79 : tideScene.value ? 48 : 40,
+    y: materialActive.value ? 45 : g.value.practice ? 82 : tideScene.value ? 77 : 48,
+  };
+});
+const dikeWorkers = computed(() => [
+  { id:"gu", label:"顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
+    speech: tideHandoff.value ? "你听，船家在收绳了。走，回古渡把这道靠岸的水线画给他们。" : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
+  { id:"ye", label:"叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
+    speech: tideHandoff.value ? "今次的水痕都在这张图上。要留在堤上，还是另抄一份，回古渡再议。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
+]);
+const withWorker = computed(() => tideScene.value && (selected.value === "gu" || selected.value === "ye"));
+const discussingDuty = computed(() => tide.value && (selected.value === "duty" || withWorker.value));
+const reading = computed(() => selected.value === "gauge" || (tide.value && selected.value === "ye") ? "gauge"
+  : selected.value === "flow" || (tide.value && selected.value === "gu") ? "flow" : undefined);
 const hotspots = computed(() =>
   materialActive.value ? [
-    {id:'teaching',label:'问法石案',x:79,y:45},
+    teachingPoint.value,
     {id:'exit',label:props.place === 'conclave' ? '回会谷石台' : '回古渡',x:92,y:88},
   ] : props.place === "home"
     ? [
@@ -70,6 +95,7 @@ const hotspots = computed(() =>
         { id: "exit", label: "回凝丹旧居", x: 90, y: 56 },
       ]
     : [
+        ...(tideScene.value ? dikeWorkers.value : []),
         ...(tide.value
           ? [
               { id: "gauge", label: "潮尺 · 对照水位", x: 79, y: 48 },
@@ -77,15 +103,7 @@ const hotspots = computed(() =>
               { id: "duty", label: "图台 · 商议分工", x: 33, y: 59 },
             ]
           : []),
-        {
-          id: "teaching",
-          kind: teacherPresent.value ? "person" as const : undefined,
-          speaker: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").name,
-          speechTurns: teacherPresent.value ? (g.value.practice ? ["别急着照我的说法做。先看灵光在哪一处散了。", "你亲手试一回，我再听你说缘由。"] : ["坐近些。是哪一次行功，让你觉得不对？", "把当时的气息说清，比背十句口诀有用。古人的疑处，未必就是你的。"] ) : undefined,
-          label: teachingSpeaker(props.game, props.place === "conclave" ? "seat" : "public").hotspot,
-          x: teacherPresent.value ? 29 : tideScene.value ? 48 : 40,
-          y: g.value.practice ? 82 : tideScene.value ? 77 : 48,
-        },
+        teachingPoint.value,
         ...(props.game.outerSea.cleared === 2
           ? [{ id: "record", label: "退潮旧录", x: 26, y: 72 }]
           : []),
@@ -117,15 +135,15 @@ const rows = computed(() => {
         action: { kind: "direction", choice: "independent" },
       },
     );
-  if (selected.value === "gauge" || selected.value === "flow")
+  if (reading.value)
     list.push({
-      label: selected.value === "gauge" ? "刻下今日满潮线" : "测读堤后回流",
+      label: reading.value === "gauge" ? "刻下今日满潮线" : "测读堤后回流",
       action: {
         kind: "observe",
-        point: selected.value === "gauge" ? "gauge" : "flow",
+        point: reading.value,
       },
     });
-  if (selected.value === "duty" && !g.value.tideComplete) {
+  if (discussingDuty.value) {
     if (g.value.duty !== "none")
       list.push({ label: "按分工复测一个潮期", action: { kind: "measure" } });
     for (const duty of ["ward", "survey"] as const) {
@@ -186,7 +204,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
 <template>
   <NarrativeStage
     class="golden-story"
-    :class="{'teacher-present':teacherPresent,'material-active':materialActive,'choice-grid':selected === 'rubbings' || (selected === 'teaching' && !g.practice)}"
+    :class="{'teacher-present':teacherPresent,'material-active':materialActive,demonstrating:!!g.practice,responding:g.practice?.step===1,'choice-grid':selected === 'rubbings' || (selected === 'teaching' && !g.practice)}"
     :image="
       place === 'home' ? '/art/golden-core/wayfarer-study.webp' : tideScene
         ? '/art/world-story/golden/tide-dike-council.webp'
@@ -210,7 +228,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     @close="selected = ''"
   >
     <template #world
-      ><img v-if="place === 'home'" class="desk-reader" :src="characterArt(heroArt(game.social.gender,game.realm),'idle')" :alt="game.name" /><span v-if="place === 'home' && paper" class="desk-bookmark" aria-hidden="true"></span><img v-if="teacherPresent" class="teaching-elder" :class="{'demonstrating':!!g.practice,'responding':g.practice?.step===1}" src="/art/review-fixes/shen-guanwei-teaching-v1.webp" alt="沈观微站在问法席旁，持卷向你示意" /><img v-if="g.practice && !tide" class="teaching-hero" :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="你在石案旁演法" /><div v-if="g.practice?.topic === 'spirit' && !tide" class="practice-table" :class="[`practice-${g.practice.topic}`, `step-${g.practice.step}`]" aria-live="polite">
+      ><img v-if="place === 'home'" class="desk-reader" :src="characterArt(heroArt(game.social.gender,game.realm),'idle')" :alt="game.name" /><span v-if="place === 'home' && paper" class="desk-bookmark" aria-hidden="true"></span><img v-if="g.practice && !tide" class="teaching-hero" :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="你在石案旁演法" /><div v-if="g.practice?.topic === 'spirit' && !tide" class="practice-table" :class="[`practice-${g.practice.topic}`, `step-${g.practice.step}`]" aria-live="polite">
         <span class="practice-title">{{ exercise?.title }}</span>
         <div v-if="g.practice.spirit" class="spirit-state" :class="{'anchored':g.practice.spirit.anchored,'overloaded':g.practice.spirit.pressure===2}" aria-label="听潮试阵状态">
           <b>{{ g.practice.spirit.anchored ? '本念已稳' : '本念未稳' }}</b>
@@ -221,10 +239,9 @@ const cooperation = computed(() => goldenCooperation(props.game));
       </div>
       <div v-if="materialActive" class="material-apparatus" aria-label="石案试法状态">
         <component :is="materialScene" :game="game" :busy="busy" @move="practiceMove" />
-      </div><img v-if="tideScene" class="tide-person gu-figure" src="/art/conclave/gu-cangyao-v1.webp" alt="顾沧遥守在潮堤旁" /><img v-if="tideScene" class="tide-person ye-figure" src="/art/conclave/ye-wenling-v1.webp" alt="叶问苓在图台旁校图" /><span v-if="tideScene" class="named-person gu">顾沧遥 · 守堤</span
-      ><span v-if="tideScene" class="named-person ye">叶问苓 · 校图</span></template
-    >
-    <template v-if="place !== 'home' && (!selected || selected === 'duty' || selected === 'record')" #status
+      </div>
+    </template>
+    <template v-if="place !== 'home' && (!selected || discussingDuty || selected === 'record')" #status
       ><span v-if="tide"
         >测读 {{ g.observations.length }}/2 · 分工
         {{
@@ -241,7 +258,11 @@ const cooperation = computed(() => goldenCooperation(props.game));
       </article>
       <p v-else>书页边上写着一个“缺”字。你可以照着听松的目录抄下卷次，也可以把想问的事托药路上的熟人带到古渡。</p>
     </template>
-    <p v-if="selected === 'duty'">
+    <template v-if="withWorker && tideHandoff">
+      <p>{{ stageGoal }}</p>
+      <button :disabled="busy" @click="emit('close')">回古渡商议潮图</button>
+    </template>
+    <p v-if="discussingDuty">
       {{ g.duty === "none"
         ? "顾沧遥须保药船，叶问苓要校旧图。读完两处刻度，先选护堤或校图，各备所需复测一月。"
         : g.duty === "ward"
@@ -350,24 +371,6 @@ const cooperation = computed(() => goldenCooperation(props.game));
   color: #e0ceaa;
   margin-top: 5px;
 }
-.named-person {
-  position: absolute;
-  top: 66%;
-  transform: translateX(-50%);
-  padding: 6px 8px;
-  background: #142d29dd;
-  border: 1px solid #d0b879;
-  color: #ffedc8;
-  font-size: clamp(11px, 1vw, 14px);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.gu {
-  left: 52%;
-}
-.ye {
-  left: 38%;
-}
 .golden-story :deep(.scene-landscape) {
   background-size: 100% 100%;
 }
@@ -378,8 +381,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
   height: auto;
   max-height: 54%;
 }
- .tide-person{position:absolute;bottom:18%;height:48%;width:20%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 8px #0008);pointer-events:none}
-.gu-figure{left:42%}.ye-figure{left:28%}
+.golden-story :deep(.scene-actor:is([data-hotspot="gu"],[data-hotspot="ye"])) {width:20%;height:48%;}
 </style>
 
 <style scoped>
@@ -394,11 +396,10 @@ const cooperation = computed(() => goldenCooperation(props.game));
 </style>
 
 <style scoped>
-.teaching-elder{position:absolute;left:16%;bottom:12%;height:62%;width:24%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 8px #0007);pointer-events:none;transition:filter .4s ease}
-.teaching-elder.demonstrating{filter:drop-shadow(0 10px 8px #0007) drop-shadow(0 0 9px #83d8cb55)}
-.teaching-elder.responding{filter:drop-shadow(0 10px 8px #0007) drop-shadow(0 0 12px #e2ca8766)}
+.teacher-present :deep(.scene-actor[data-hotspot="teaching"]) {width:24%;height:62%;}
+.demonstrating :deep([data-hotspot="teaching"] .hotspot-actor) {filter:drop-shadow(0 10px 8px #0007) drop-shadow(0 0 9px #83d8cb55);}
+.responding :deep([data-hotspot="teaching"] .hotspot-actor) {filter:drop-shadow(0 10px 8px #0007) drop-shadow(0 0 12px #e2ca8766);}
 .teacher-present .practice-table{left:36%;top:40%;width:23%;height:31%}
-@media(prefers-reduced-motion:reduce){.teaching-elder{transition:none}}
 </style>
 
 <style scoped>
@@ -417,7 +418,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
 .material-apparatus{position:absolute;left:3%;top:20%;width:64%;max-height:70%;overflow:auto;pointer-events:auto;z-index:2;scrollbar-width:thin}
 .material-apparatus :deep(section){width:100%;max-width:none;box-sizing:border-box}
 .material-active .teaching-hero{left:81%;bottom:43%;height:36%;width:16%;pointer-events:none}
-.material-active .teaching-elder{left:68%;bottom:43%;height:38%;width:17%}
+.material-active :deep(.scene-actor[data-hotspot="teaching"]) {width:17%;height:38%;}
 .material-active :deep(.narrative-inspector:not(.narrative-notes)){width:28%;max-height:35%;bottom:12%;font-size:13px}
 @media(max-width:760px){.material-apparatus{left:2%;width:73%;top:20%;max-height:68%}.material-active :deep(.narrative-inspector:not(.narrative-notes)){width:24%;font-size:11px}}
 </style>

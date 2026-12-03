@@ -54,6 +54,8 @@ const candidate = computed(() => t.value.stage === "entered" ? foe.value : undef
 const hotspots = computed(() => t.value.duel ? [] : [
   {
     id: "host",
+    kind: candidate.value ? "person" as const : undefined,
+    actorControl: !!candidate.value,
     label: t.value.stage === "finished" ? "记名与补给" : candidate.value?.name ?? "同门口信",
     x: candidate.value ? 43 : 27,
     y: 56,
@@ -90,7 +92,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world><ContestWorld :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" /></template>
+      <template #world="{ choose }"><ContestWorld :game="game" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>

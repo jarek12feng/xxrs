@@ -20,13 +20,13 @@ function harness(realm:0|1|2=0){
  app=createApp({render:()=>h(RoadPanel,{game:game.value,busy:busy.value,onAct:act})});app.mount(host);
  return {game,busy,act,host};
 }
-it('炼气与筑基使用各自步态，走近前不打开操作、不改年月资源',async()=>{
+it('炼气与筑基使用各自步态，人物回应无需等走近且不改年月资源',async()=>{
  const {game,host,act}=harness(1);
  expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('foundation-walk/hero-male');
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  const before=JSON.stringify(game.value);
  host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();
- expect(host.querySelector('.narrative-inspector')).toBeNull();expect(host.textContent).not.toContain('略过走近');
+ expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(host.textContent).not.toContain('略过走近');
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  expect(host.querySelector('.narrative-inspector')).not.toBeNull();expect(act).not.toHaveBeenCalled();expect(JSON.stringify(game.value)).toBe(before);
  const feet=()=>{const {left,top}=host.querySelector<HTMLElement>('.walking-actor')!.style;return {left,top};};
@@ -42,7 +42,18 @@ it('道路在出口才发一次命令，未保存不提前切场，锁定清除�
  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('独自前往青嶂关'))!.click();await flush();
  expect(act).not.toHaveBeenCalled();expect(host.querySelector('.narrative-inspector')).toBeNull();
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'pass'});expect(game.value.adventure.road.stage).toBe('market');
- host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();busy.value=true;await flush();expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
+ busy.value=true;await flush();host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
+});
+it('回访郁青时旧回执仍可在见闻里查到，不在当面重说',async()=>{
+ const {host,game}=harness();
+ const restored=structuredClone(game.value);
+ restored.adventure.road.result='郁青收起空篓：“这笔药钱已经结清。”';
+ game.value=restored;await flush();
+ host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();
+ expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain('这笔药钱已经结清');
+ expect(host.querySelector('.npc-speech')?.textContent).not.toContain('这笔药钱已经结清');
+ [...host.querySelectorAll('button')].find(b=>b.textContent?.trim()==='此地见闻')!.click();await flush();
+ expect(host.querySelector('.narrative-notes')?.textContent).toContain('这笔药钱已经结清');
 });
 it('关口脚点在石阶、云外脚点在保留的前景石阶，不沿空中热点直线穿越',async()=>{
  const state=fixture(),game=shallowRef(state),host=document.createElement('div');state.adventure.road.stage='pass';
@@ -162,7 +173,8 @@ it('回坊市看望郁青时只呈现当前回音，未完的伤药委托仍显�
     return host.querySelector<HTMLElement>('[aria-label="现场操作"]')!;
   };
   const inspector = await visit();
-  expect(inspector.textContent).toContain('郁青替你留着茶');
+  expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('郁青');
+  expect(inspector.textContent).not.toContain('郁青替你留着茶');
   expect(inspector.querySelector('.scene-controls')).toBeNull();
   expect(inspector.querySelector('.inspector-status')).toBeNull();
   expect(act).not.toHaveBeenCalled();

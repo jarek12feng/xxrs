@@ -20,7 +20,7 @@ import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { passageIds, passagePlan } from "./passage";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
-import { peopleSceneReply } from "./people";
+import { oldFriendAt } from "./people";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -138,11 +138,12 @@ const world = ref<InstanceType<typeof QiWorld>>();
 function select(id:string) {
   if(id==="narrative" && !props.busy && !props.game.pending && !q.value.node){narrativeOpen.value=true;return;}
   if(props.busy || props.game.pending || props.game.status!=='alive' || q.value.duel)return;
-  active.value='';
-  const positions:Record<string,number>={journey:53,prepare:37,supplies:27,people:73};
-  world.value?.approach({x:positions[id]??35,y:87},()=>{
+  const speaking = id === 'scout' || id === 'smith' || id === 'supplies';
+  active.value=speaking ? id : '';
+  const positions:Record<string,number>={journey:53,prepare:37,supplies:27,scout:65,smith:77};
+  world.value?.approach({x:positions[id]??35,y:87},speaking ? undefined : ()=>{
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
-  },id==='supplies'?19:undefined);
+  },id==='supplies'?19:id==='scout'?74:id==='smith'?85:undefined);
 }
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
@@ -154,9 +155,10 @@ const merchantGreeting = computed(() => props.game.qi < 120
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
   { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
   { id: "prepare", label: "山道与历练", x: 35, y: 50 },
-  { id: "supplies", kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
+  { id: "supplies", hitArea: {x:19,y:68,width:12,height:38}, kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
-  { id: "people", kind:"person" as const, label: "许照岚与裴铸", ...peopleSceneReply(props.game), x: 78, y: 65 },
+  oldFriendAt(props.game,"scout",74),
+  oldFriendAt(props.game,"smith",85),
 ]);
 watch(stageKey, () => { active.value = ""; });
 watch(()=>!!visibleQ.value.node, entered=>world.value?.reset({x:entered?18:30,y:87}));
@@ -195,7 +197,7 @@ const combatOptions = computed(() => {
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies' }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="battleResult ? '' : qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><img v-if="!visibleQ.node" class="valley-scout" src="/art/scene-people/xu-zhaolan-standing-v1.webp" alt="许照岚" /><img v-if="!visibleQ.node" class="valley-smith" src="/art/scene-people/pei-zhu-standing-v1.webp" alt="裴铸" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
+    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
         <span class="spring-opening">{{ valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
@@ -365,7 +367,8 @@ const combatOptions = computed(() => {
     <p v-else-if="active === 'supplies'">在「洞府修行」贯通小周天，修至炼气中期后，可在此采购补给、查看委托。</p>
   </section>
   <QiPeoplePanel
-    v-if="active === 'people' && !q.node"
+    v-if="(active === 'scout' || active === 'smith') && !q.node"
+    :who="active"
     :game="game"
     :busy="busy"
     @act="emit('act', $event)"
@@ -470,7 +473,7 @@ summary {
 }
 </style>
 
-<style scoped>.market-steward,.valley-scout,.valley-smith{position:absolute;bottom:12%;height:34%;transform:translateX(-50%);object-fit:contain;pointer-events:none}.market-steward{left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.valley-scout{left:74%}.valley-smith{left:85%}</style>
+<style scoped>.market-steward{position:absolute;transform:translateX(-50%);pointer-events:none;left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:34%;width:14%}</style>
 
 <style scoped>
 .commission-offer { min-width:0; padding:10px; border:1px solid #a48e5c66; border-radius:6px; }

@@ -24,6 +24,7 @@ import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { socialConversation } from "./social-conversation";
+import { friendOnJourney } from "./friend-journey/presence";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import {
   companion,
@@ -61,6 +62,8 @@ const stanceChoices = computed(() =>
 );
 const ranking = computed(() => trialBoard(props.game));
 const conversation = computed(() => socialConversation(props.game));
+const atHome = computed(() => companionPresent(props.game));
+const outSurveying = computed(() => props.game.social.gender === 'male' && props.game.realm >= 2 && friendOnJourney(props.game));
 const who = computed(() => companion(props.game));
 const patternLabel = (pattern: Stance[]) =>
   pattern.map((p) => stances[p]).join(" → ");
@@ -207,27 +210,23 @@ const intentText: Record<Stance, string> = {
         <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
       </div>
       <SceneBackdrop
-        v-else-if="mode === 'arena' || companionPresent(game)"
+        v-else-if="mode === 'arena' || atHome"
         :key="mood"
         :image="backdrop"
         :title="
           mode === 'arena'
             ? '听松试剑榜'
             : mood === 'moon'
-              ? '灯下，有人等你'
-              : '山路上的相逢'
-        "
-        :eyebrow="
-          mode === 'arena' ? '擂台交锋 · 胜负之外' : '一段缘分 · 一起走过的路'
+              ? '山居灯下'
+              : '听松山路'
         "
         :body="
           mode === 'arena'
-            ? '松声越过擂台，台边有人低声议论上一场的剑势。你可以先观摩，也可以准备好之后，再报上自己的名字。'
-            : who?.goal ||
-              '暮色沿着山路落下。旅人的故事，往往从一次愿意停下来的相逢开始。'
+            ? '两柄木剑在台上磕了一声。榜边的执事提起笔，等人报名。'
+            : !game.social.met ? '山道绕过松根，石阶上还积着昨夜的雨。' : undefined
         "
         :speaker="
-          mode === 'relationship'
+          mode === 'relationship' && conversation.length
             ? who?.name
             : undefined
         "
@@ -249,7 +248,6 @@ const intentText: Record<Stance, string> = {
               ? "那一次，你先系好大家的归绳，才决定往前走。"
               : "那一次，你追查来信，也记得回应约好的撤退信号。"
           }}
-          {{ who?.name }}记得你们一起走过的路；下一次的远行，也想与你一起商量。
         </p>
         <p
           v-if="mode === 'arena' && !duel && game.social.arena.last"
@@ -285,10 +283,11 @@ const intentText: Record<Stance, string> = {
               <p>前往洞府的“山下故人”，可练习或交付战利品。</p>
             </details>
           </template>
+          <p v-if="outSurveying" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
           <FoundationPanel
             :combat-feedback="combatFeedback"
             v-if="
-              game.social.met &&
+              !outSurveying && game.social.met &&
               game.realm >= 1 &&
               game.companionship.stage === 'done'
             "
@@ -298,11 +297,11 @@ const intentText: Record<Stance, string> = {
             @act="emit('act', $event)"
             @equipment="emit('equipment')"
           />
-          <p v-if="companionPresent(game)" class="next-goal">
+          <p v-if="atHome" class="next-goal">
             {{ relationshipGoal(game) }}
           </p>
           <CompanionshipPanel
-            v-if="game.social.gender !== 'male' && game.social.met && game.realm >= 1 && companionPresent(game)"
+            v-if="game.social.gender !== 'male' && game.social.met && game.realm >= 1 && atHome"
             :game="game"
             :busy="locked || !!duel"
             @act="emit('act', $event)"
@@ -324,7 +323,7 @@ const intentText: Record<Stance, string> = {
             </template>
             <p v-else>此卷沿用原有渡口经历，可以继续修行。</p>
           </div>
-          <template v-else-if="who && companionPresent(game)">
+          <template v-else-if="who && (game.social.met || atHome)">
             <article>
               <span class="eyebrow"
                 >{{ who.gender }}修 · 相识时 {{ who.age }} 岁</span
@@ -345,7 +344,7 @@ const intentText: Record<Stance, string> = {
               去山门外相识 · 一月 / 成年且筑基后开放
             </button>
             <p v-else-if="!game.social.met">筑基后沿山河地图的主线前往青嶂，和苏婉宁共同开路。</p>
-            <div v-else class="relationship-steps">
+            <div v-else-if="atHome" class="relationship-steps">
               <button
                 :disabled="locked || !!duel"
                 @click="emit('act', { type: 'background' })"
@@ -361,12 +360,7 @@ const intentText: Record<Stance, string> = {
                 :key="outing"
               >
                 <h4>{{ label }}</h4>
-                <p class="muted">
-                  {{
-                    outingError(game, outing) ||
-                    "对方愿意赴约；交谈中的选择会影响彼此的了解。"
-                  }}
-                </p>
+                <p v-if="outingError(game, outing)" class="muted">{{ outingError(game, outing) }}</p>
                 <button
                   :disabled="locked || !!duel || !!outingError(game, outing)"
                   @click="emit('act', { type: 'outing', outing })"

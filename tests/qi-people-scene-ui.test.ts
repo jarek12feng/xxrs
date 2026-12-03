@@ -7,7 +7,7 @@ import {createGame,dispatch,type State} from '../src/core';
 let app:App;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.useRealTimers();});
 
-async function openHotspot(game: State, id: 'people' | 'supplies') {
+async function openHotspot(game: State, id: 'scout' | 'smith' | 'supplies') {
   vi.useFakeTimers();
   app = createApp({ render: () => h(QiJourneyPanel, { game, busy: false }) });
   app.mount(document.body.appendChild(document.createElement('div')));
@@ -21,7 +21,8 @@ async function openHotspot(game: State, id: 'people' | 'supplies') {
 }
 
 it.each([
-  ['people', '向两位请教'],
+  ['scout', '回来请教'],
+  ['smith', '回来请教'],
   ['supplies', '采购补给'],
 ] as const)('炼气初期查看 %s 时，现场操作显示解锁条件', async (id, unlocks) => {
   const panel = await openHotspot(createGame('山居客', 'wood', 42), id);
@@ -35,7 +36,7 @@ it.each(['money','medicine'] as const)('交付蟒蜕%s后重载再访，现场�
  s=dispatch(s,{type:'qiJourney',action:'person:scout',id:'scene-ui-meet'});
  s=dispatch(s,{type:'qiJourney',action:`reward:scales-${reward}`,id:'scene-ui-reward'});
  s=JSON.parse(JSON.stringify(s));
- const panel = await openHotspot(s, 'people');
+ const panel = await openHotspot(s, 'scout');
  expect(panel.textContent).toContain('认识许照岚');
  const speech=document.querySelector('[aria-label="人物对白"]');expect(speech).toBeTruthy();
  expect(speech?.textContent).toContain(reward==='money'?'二十四枚灵石已结清':'回春散和护身草都点清');

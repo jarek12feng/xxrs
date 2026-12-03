@@ -18,12 +18,12 @@ import { foundationArrivalPoint } from './scene-approach';
 import type { Point } from '../scene2d/navigation';
 import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean}>();
-const emit=defineEmits<{start:[]}>();
+const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;busy?:boolean}>();
+const emit=defineEmits<{start:[]; talk:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;
-function approachObject(point: Point, arrived: () => void, faceX?: number) {
+function approachObject(point: Point, arrived?: () => void, faceX?: number) {
   skip();
   approach.walkTo(point, arrived, faceX);
 }
@@ -80,7 +80,14 @@ defineExpose({skip,approachObject,cancelMovement});
     <template v-if="!game.foundationJourney.duel">
     <img v-if="pulseContact" class="estate-pulse-contact" src="/art/foundation-growth/cen-ji-pulse.webp" alt="岑霁以两指搭在你的腕脉上" />
     <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
-    <img v-if="companion" class="foundation-companion" :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%',transform:`translateX(-50%) scaleX(${position.x < companionFoot.x ? -1 : 1})`}" :src="companionArt" :alt="game.social.gender === 'female' ? '尹照川在现场' : game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
+    <component v-if="companion" :is="companionTarget ? 'button' : 'div'" class="companion-figure"
+      :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%'}"
+      :type="companionTarget ? 'button' : undefined" :data-hotspot="companionTarget ? 'encounter' : undefined"
+      :aria-label="companionTarget" :aria-pressed="companionTarget ? companionSelected : undefined"
+      :disabled="companionTarget && busy || undefined" @click="companionTarget && emit('talk')">
+      <img class="foundation-companion" :style="{transform:position.x < companionFoot.x ? 'scaleX(-1)' : undefined}" :src="companionArt" :alt="game.social.gender === 'female' ? '尹照川在现场' : game.foundationJourney.heroine.meeting==='none' ? '青嶂勘路人正在测路' : '苏婉宁在现场'" />
+      <span v-if="companionTarget" class="companion-name">{{ companionTarget }}</span>
+    </component>
     <div v-if="sequence && frame?.prop" class="performance-prop" :style="{left:(position.x+8)+'%'}" :class="[`prop-${frame?.prop}`,`phase-${index}`]" aria-hidden="true">
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>
@@ -115,7 +122,11 @@ defineExpose({skip,approachObject,cancelMovement});
 .battle-array b {position:absolute;left:50%;top:-24%;transform:translateX(-50%);white-space:nowrap;font-weight:400;font-size:14px;color:#f0e5c7;text-shadow:0 2px 4px #07150d;background:#12281cbb;padding:3px 9px;border-bottom:1px solid #baaa7e88;}
 .estate-pulse-contact {position:absolute;left:42%;bottom:12%;height:var(--field-actor-height);max-width:34%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:drop-shadow(0 9px 7px #18221f66);}
 .foundation-player {z-index:2;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);}
-.foundation-companion {position:absolute;transform:translateX(-50%);left:38%;bottom:12%;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);object-fit:contain;object-position:bottom;filter:drop-shadow(0 14px 12px #0009);}
+.companion-figure {position:absolute;transform:translateX(-50%);width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);padding:0;margin:0;border:0;background:transparent;box-shadow:none;}
+button.companion-figure {pointer-events:auto;cursor:pointer;}
+.foundation-companion {display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 14px 12px #0009);}
+.companion-name {visibility:hidden;position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;color:#f7e9ca;background:#17271fe6;padding:2px 8px;}
+.companion-figure:is(:hover,:focus-visible) .companion-name {visibility:visible;}
 .performance-prop {position:absolute;left:29%;bottom:24%;width:90px;height:90px;display:grid;place-items:center;}
 .performance-prop img {position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 6px #000a);}
 .prop-halo {position:absolute;inset:-15px;border:1px solid #dfd5a3aa;border-radius:50%;background:radial-gradient(ellipse,#d7d6a02e,transparent 70%);animation:light-breathe 850ms ease-in-out alternate infinite;}

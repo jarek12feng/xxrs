@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { SuAgenda, suAgendaEncounter } from "./agenda";
+import { visitPoseAtlas, visitPoseFrames } from "./visit-poses";
+
+const props = defineProps<{
+  encounter: NonNullable<ReturnType<typeof suAgendaEncounter>>;
+  result?: SuAgenda["result"];
+  active: boolean;
+  status: string;
+}>();
+const emit = defineEmits<{ select: [] }>();
+const foldsMap = computed(() => props.result?.outcome === "together" && props.result.survey === "deep");
+const label = computed(() => {
+  if (props.encounter === "away") return "石沿上留着一只空的副图夹";
+  if (props.encounter === "waiting") return "苏婉宁低头对照潮尺与手里的旧图";
+  return foldsMap.value ? "苏婉宁将深处的测页卷回图夹" : "苏婉宁展开测页，指尖停在近壁的水线上";
+});
+const pose = computed(() => {
+  const waiting = props.encounter === "waiting";
+  const start = waiting ? visitPoseFrames.greet : visitPoseFrames.unfold;
+  const end = waiting ? visitPoseFrames.unfold : foldsMap.value ? visitPoseFrames.close : visitPoseFrames.trace;
+  return { x: -end.x, offset: `${end.x - start.x}px` };
+});
+</script>
+
+<template>
+  <div class="su-shore-work" :data-encounter="encounter">
+    <div class="shore-illustration" role="img" :aria-label="label">
+      <template v-if="encounter !== 'away'">
+        <svg :key="encounter" viewBox="0 0 440 724" aria-hidden="true">
+          <svg width="440" height="724" overflow="hidden">
+            <image :href="visitPoseAtlas" :x="pose.x" width="2172" height="724"
+              :style="{ '--starting-offset': pose.offset }" />
+          </svg>
+        </svg>
+        <span v-if="encounter === 'waiting'" class="shore-gauge" aria-hidden="true"></span>
+      </template>
+      <span v-if="encounter !== 'waiting'" class="shore-folio" aria-hidden="true">
+        <i v-if="encounter === 'returned'"></i>
+      </span>
+    </div>
+    <template v-if="encounter !== 'away'">
+      <button type="button" class="shore-person" data-hotspot="tide-survey"
+        aria-label="苏婉宁" :aria-description="status" :aria-pressed="active" @click="emit('select')"></button>
+      <span class="shore-name" aria-hidden="true">苏婉宁</span>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.su-shore-work {
+  position: absolute;
+  left: 91%;
+  bottom: 9%;
+  height: 30%;
+  aspect-ratio: 440 / 724;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 2px #18211ab3);
+}
+.su-shore-work svg { display: block; width: 100%; height: 100%; }
+.shore-illustration { position: absolute; inset: 0; }
+.su-shore-work .shore-person {
+  position: absolute; inset: 0 6% 0 13%; margin: 0; padding: 0;
+  border: 0; border-radius: 40% 40% 18% 18%;
+  background: transparent; box-shadow: none; cursor: pointer; pointer-events: auto;
+}
+.shore-name {
+  position: absolute; left: 50%; bottom: 101%; transform: translateX(-50%);
+  white-space: nowrap; padding: 3px 7px; background: #122b24ef; color: #f5e3bb;
+  border-bottom: 1px solid #b19a68; font-size: 13px; opacity: 0;
+}
+.shore-person:is(:hover, :focus-visible) + .shore-name { opacity: 1; }
+.shore-person:focus-visible { outline: 2px solid #ddc185; outline-offset: 2px; }
+.shore-gauge {
+  position: absolute;
+  bottom: 2%;
+  right: 9%;
+  width: 4%;
+  height: 67%;
+  border-radius: 2px;
+  transform: rotate(9deg);
+  transform-origin: bottom;
+  background:
+    repeating-linear-gradient(to top, transparent 0 7%, #513b2b 7% 8.5%) right / 70% 100% no-repeat,
+    linear-gradient(to top, #66583c 0 15%, transparent 25%),
+    linear-gradient(90deg, #795a36, #e1c58b 42%, #b49968 76%, #5b412c);
+}
+.shore-folio {
+  position: absolute;
+  bottom: -1%;
+  left: 55%;
+  width: 46%;
+  height: 9%;
+  transform: rotate(-7deg) skewX(-20deg);
+  border: 1px solid #72593d;
+  border-radius: 2px;
+  background: repeating-linear-gradient(3deg, #796147 0 2px, #927450 3px 4px);
+  box-shadow: 0 2px #42372b, 1px 4px 3px #1c221cb3;
+}
+.shore-folio::before {
+  content: "";
+  position: absolute;
+  right: 93%;
+  bottom: 30%;
+  width: 92%;
+  height: 104%;
+  border: 1px solid #84684b;
+  background: linear-gradient(95deg, #a4845c, #776049 86%, #43382c);
+  transform: skewY(13deg);
+}
+.shore-folio::after {
+  content: "";
+  position: absolute;
+  top: -3%;
+  left: 20%;
+  width: 9%;
+  height: 110%;
+  background: #5b4f3a;
+}
+.shore-folio i { position: absolute; inset: 6% 7% 8% 3%; background: #ccbf9e; }
+@media (prefers-reduced-motion: no-preference) {
+  .su-shore-work image { animation: turn-page 1.15s steps(1, end); }
+  @keyframes turn-page { from { transform: translateX(var(--starting-offset)); } to { transform: translateX(0); } }
+}
+</style>

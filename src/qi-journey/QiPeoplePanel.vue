@@ -2,9 +2,9 @@
 import { computed } from "vue";
 import { projectInteractions } from "../story-interactions";
 import type { State, Intent } from "../core";
-import { qiPeople, personReply, type PersonAction } from "./people";
+import { qiPeople, type PersonAction } from "./people";
 import { qiQuote } from "./rules";
-const props = defineProps<{ game: State; busy: boolean; inlineTools?: boolean }>();
+const props = defineProps<{ game: State; who: keyof typeof qiPeople; busy: boolean; inlineTools?: boolean }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   inventory: [];
@@ -24,10 +24,8 @@ const actions = {
     ["reward:core-training", "保留至筑基后交付 · 护身诀通达"],
   ],
 } as const;
-const options = computed(() => {
-  const project = (key: keyof typeof actions) => projectInteractions(props.game, actions[key].map(([action, label]) => ({ action, label })), qiQuote);
-  return { scout: project("scout"), smith: project("smith") };
-});
+const options = computed(() => projectInteractions(props.game,
+  actions[props.who].map(([action, label]) => ({action,label})), qiQuote));
 </script>
 <template>
   <section
@@ -35,41 +33,16 @@ const options = computed(() => {
     class="qi-people"
     aria-label="山下故人与成长委托"
   >
-    <h3>山下故人</h3>
-    <p v-if="game.realm === 0">药谷、宗门、散修，择一路历练即可。若有余暇，也可向故人请教，或以战利品换些盘缠。</p>
-    <p v-else>行前居的灯还亮着。旧日留下的战利品，可以在这里交清；已经学过的手法，故人也仍记得。</p>
-    <details
-      v-for="(npc, key) in qiPeople"
-      :key="key"
-      :open="
-        key === 'scout'
-          ? game.qiJourney.people.scales
-          : game.qiJourney.people.core
-      "
-    >
-      <summary>
-        {{ npc.name }} · {{ npc.role
-        }}{{ game.qiJourney.people[key] ? " · 已相识" : " · 尚未相识" }}
-      </summary>
-      <div class="person-intro">
-        <img
-          :src="npc.image"
-          :alt="npc.name"
-          loading="lazy"
-          width="120"
-          height="160"
-        />
-        <p>{{ personReply(game, key) }}</p>
-      </div>
-      <p v-if="key === 'scout' && game.qiJourney.people.scales">
+      <p>{{ qiPeople[who].role }} · {{game.qiJourney.people[who] ? "已相识" : "尚未相识"}}</p>
+      <p v-if="who === 'scout' && game.qiJourney.people.scales">
         携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
       </p>
-      <p v-if="key === 'smith' && game.qiJourney.people.core">
+      <p v-if="who === 'smith' && game.qiJourney.people.core">
         携带：失灵阵枢 1。可换眼前灵石，也可保留到筑基后研修；只能选一种。
       </p>
       <div class="person-actions">
         <button
-          v-for="option in options[key]"
+          v-for="option in options"
           :key="option.id"
           :disabled="busy || !option.available"
           @click="
@@ -80,18 +53,17 @@ const options = computed(() => {
           }}<small>{{ option.error || "耗时一月" }}</small>
         </button>
       </div>
-    </details>
-    <p v-if="game.qiJourney.people.scoutReward === 'medicine' && !inlineTools">
+    <p v-if="who === 'scout' && game.qiJourney.people.scoutReward === 'medicine' && !inlineTools">
       <button :disabled="busy" @click="emit('inventory')">去储物袋服药</button>
     </p>
-    <p v-if="game.qiJourney.people.smithReward === 'training' && !inlineTools">
+    <p v-if="who === 'smith' && game.qiJourney.people.smithReward === 'training' && !inlineTools">
       <button :disabled="busy" @click="emit('facilities')">
         往功法中装配护身诀
       </button>
     </p>
     <p v-if="inlineTools">随身工具仍可使用：储物袋查看报酬，功法比较并装配护身诀。</p>
   </section>
-  <p v-else>在「洞府修行」贯通小周天，修至炼气中期后，再回来向两位请教。</p>
+  <p v-else>在「洞府修行」贯通小周天，修至炼气中期后，再回来请教。</p>
 </template>
 <style scoped>
 .qi-people {
@@ -101,33 +73,6 @@ const options = computed(() => {
   color: #f4ead3;
   border: 1px solid #a9986d;
   border-radius: 8px;
-}
-.qi-people h3 {
-  color: #f4dfaa;
-}
-.qi-people details {
-  padding: 10px 0;
-  border-top: 1px solid #64745d;
-}
-.qi-people summary {
-  cursor: pointer;
-  line-height: 1.6;
-}
-.person-intro {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  margin-top: 12px;
-}
-.person-intro img {
-  width: 90px;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 6px;
-}
-.person-intro p {
-  margin: 0;
-  line-height: 1.65;
 }
 .person-actions {
   display: grid;

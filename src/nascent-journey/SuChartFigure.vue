@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, useId } from "vue";
 import { visitPoseAtlas, visitPoseFrames } from "../friend-journey/visit-poses";
 
 const props = defineProps<{ pose:"unfold"|"trace"|"close"; label:string }>();
 const frame = computed(() => visitPoseFrames[props.pose]);
+const atlasReady = ref(false);
+const clip = useId();
 </script>
 
 <template>
   <svg class="chart-figure" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet"
     role="img" :aria-label="label" focusable="false">
-    <image :href="visitPoseAtlas" width="2172" height="724"/>
+    <defs><clipPath :id="clip"><rect :x="frame.x" y="0" width="440" height="724"/></clipPath></defs>
+    <image v-if="!atlasReady" href="/art/companionship/shentinglan-work.webp" :x="frame.x" width="440" height="724" preserveAspectRatio="xMidYMax meet"/>
+    <image :href="visitPoseAtlas" width="2172" height="724" :clip-path="`url(#${clip})`" @load="atlasReady=true" @error="atlasReady=false"/>
   </svg>
 </template>
 <style scoped>

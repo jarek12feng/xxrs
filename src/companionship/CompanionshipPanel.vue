@@ -19,7 +19,7 @@ const actionObject = computed(() =>
     : "companion",
 );
 const hotspots = computed(() => [
-  { id: "companion", kind: "person" as const, label: scene.value.name, speechTurns: scene.value.speechTurns, x: 52, y: 56 },
+  { id: "companion", kind: "person" as const, hitArea: { x: 55, y: 60, width: 15, height: 54 }, label: scene.value.name, speechTurns: scene.value.speechTurns, x: 52, y: 56 },
   {
     id: "route",
     label: props.game.social.gender === "male" ? "尺绳与归路" : "风标与归路",
@@ -59,12 +59,6 @@ const hotspots = computed(() => [
         }}</small></template
       >
       <template v-if="active === 'companion'">
-        <img
-          class="dialogue-portrait"
-          :src="scene.portrait"
-          :alt="scene.name"
-        />
-        <h3>{{ scene.name }}</h3>
         <details><summary>看看眼前的经过</summary><p class="companion-prose">{{ scene.body }}</p></details>
         <p
           v-if="
@@ -177,13 +171,6 @@ const hotspots = computed(() => [
   object-fit: contain;
   object-position: bottom;
   filter: drop-shadow(0 12px 14px #0007);
-}
-.dialogue-portrait {
-  float: left;
-  width: 120px;
-  height: 185px;
-  object-fit: contain;
-  margin: 0 14px 8px 0;
 }
 </style>
 
