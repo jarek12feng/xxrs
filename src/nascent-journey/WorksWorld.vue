@@ -5,6 +5,13 @@ import { prototypeTerms } from "./works-state";
 import type { NascentJourney } from "./state";
 const props = defineProps<{j: NascentJourney; nearForge:boolean; atQuay:boolean}>();
 const w = computed(() => props.j.works);
+const farBank = computed(() => props.j.location === "trialBank");
+const showLockTrial = computed(() =>
+  w.value.paid && w.value.plan === "locks" && w.value.installed === prototypeTerms.locks.months &&
+  (farBank.value
+    ? w.value.phase > 0
+    : props.j.location === "ferry" && props.atQuay && !w.value.failed && !w.value.complete),
+);
 const nearFirst = computed(() => firstLampEnd(props.j) === "near");
 const endGlow = (near:boolean) => {
   if (w.value.phase === 0 || w.value.complete || w.value.phase===2 && near===nearFirst.value) return "lit";
@@ -22,10 +29,10 @@ const endGlow = (near:boolean) => {
     <div class="star-marker spare" :class="{engraved:w.phase>=2}" role="img" :aria-label="w.phase>=2?'副架刻痕遥应':'副星偏离原位'"><i></i></div>
     <i class="silver-token" :class="{sent:w.phase>0 && !w.complete,back:w.complete}" role="img" :aria-label="w.complete?'银叶回到炉沿':'银叶随主标问路'"></i>
   </div>
-  <div v-if="w.paid && w.plan==='locks' && w.installed===prototypeTerms.locks.months && (j.location==='ferry' && atQuay || j.location==='trialBank')" class="prototype-field relay-field" :class="{far:j.location==='trialBank',stalled:w.failed}" :data-phase="w.phase">
+  <div v-if="showLockTrial" class="prototype-field relay-field" :class="{far:farBank,stalled:w.failed}" :data-phase="w.phase">
     <img class="sounder first" src="/art/nascent-journey/empty-skiff.webp" alt="头舟尾部悬着白漆水尺">
     <img class="sounder second" src="/art/nascent-journey/empty-skiff.webp" alt="副闸应答的第二只量潮空舟">
-    <div v-if="j.location==='trialBank' && w.phase>0" class="clock-staff" role="img" :aria-label="'尾水退到第'+lockWindow(j)+'格露出干桩'">
+    <div v-if="farBank" class="clock-staff" role="img" :aria-label="'尾水退到第'+lockWindow(j)+'格露出干桩'">
       <i v-for="n in 3" :key="n" :class="{dry:n===lockWindow(j)}"></i>
     </div>
     <i class="bell-lamp" aria-hidden="true"></i>

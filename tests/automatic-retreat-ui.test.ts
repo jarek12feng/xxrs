@@ -173,3 +173,15 @@ it('单次闭关在收功后才显示结算', async () => {
   expect(document.querySelector('.practice-outcome')?.textContent).toContain('2年');
   expect(save).toHaveBeenCalledTimes(1);
 });
+
+
+it("在首屏组织闭关报价与动作，重开蒲团时回到顶部", async () => {
+  const retreat = document.querySelector(".retreat-start")!;
+  const details = document.querySelector('.cultivation-outlook summary')!;
+  expect(retreat.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const pane = document.querySelector<HTMLElement>(".cultivation-panel-body")!;
+  pane.scrollTop = 180;
+  await click("蒲团 · 打坐修行");
+  await click("蒲团 · 打坐修行");
+  expect(pane.scrollTop).toBe(0);
+});

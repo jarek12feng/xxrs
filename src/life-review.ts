@@ -47,7 +47,9 @@ export function lifeReview(s: State) {
   else if (s.adventure.mist.stage !== "dormant")
     unfinished.push("雾海来信仍有未完的追寻；归灯尚未点亮。");
   if (s.journey.maps.sea === 3)
-    records.push("陆迟父亲的亲笔信已经送回；他仍在守灯，父子尚未团聚。");
+    records.push(s.journey.encounters.sea?.aid === "luchi"
+      ? "陆迟在孤灯认出父亲，亲手把父亲的信交给母亲。父亲仍在雾海守灯。"
+      : "陆迟父亲的亲笔信已经送回陆家，他仍在雾海守灯。");
   if (s.social.arena.wins)
     records.push(
       `听松试剑榜：${trialBoard(s).title}，胜 ${s.social.arena.wins}/3 场。`,

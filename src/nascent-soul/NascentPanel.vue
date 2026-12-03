@@ -77,6 +77,41 @@ const rows = computed(() =>
   ),
 );
 const displayRows = computed(() => rows.value.filter(row => row.action.kind !== 'celebrate' || row.action.office === officeChoice.value));
+const missingGround = computed(() => n.value.land === "none" || n.value.protection === "none");
+const compactChoices = computed(() => props.game.realm === 2 && !nascentActive(props.game) &&
+  (selected.value === "chamber" || selected.value === "furnace" || selected.value === "method"));
+const crossingControls = computed(() => onWater.value && n.value.ability !== "done");
+const choiceGroups = computed(() => {
+  const visible = displayRows.value;
+  if (crossingControls.value) {
+    const departure = visible.find(row => row.action.kind === "crossing" && row.action.move === "advance" && !row.error);
+    return [{ rows: departure ? [departure, ...visible.filter(row => row !== departure)] : visible, summary: "" }];
+  }
+  if (!compactChoices.value) return [{ rows: visible, summary: "" }];
+  if (selected.value === "method") {
+    if (!n.value.thunder.discovered)
+      return [{ rows: visible.filter(row => row.action.kind === "discoverMethod"), summary: "" }];
+    if (n.value.thunder.method === "none")
+      return [{ rows: visible.filter(row => row.action.kind === "studyMethod"), summary: "" }];
+    return [
+      { rows: visible.filter(row => row.action.kind !== "studyMethod"), summary: "" },
+      { rows: visible.filter(row => row.action.kind === "studyMethod"), summary: "研习另一门续篇" },
+    ].filter(group => group.rows.length);
+  }
+  const furnace = selected.value === "furnace";
+  const optional = visible.filter(row => {
+    const kind = row.action.kind;
+    return furnace
+      ? kind === "review" || (kind === "renewMarrow" && n.value.marrow > 0)
+      : kind === "strategy" || (kind === "land" && n.value.land !== "none") ||
+        (kind === "protection" && n.value.protection !== "none");
+  });
+  return [
+    { rows: visible.filter(row => !optional.includes(row)), summary: "" },
+    { rows: optional, summary: furnace ? "复核药理与续取主药" : "调整灵地、护持与行功分配" },
+  ].filter(group => group.rows.length);
+});
+
 const hasCelebration = computed(() => rows.value.some(row => row.action.kind === 'celebrate'));
 const crossing = computed(() => crossingView(props.game));
 const hotspots = computed(() => {
@@ -184,6 +219,7 @@ const sceneImage = computed(() =>
     "
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
+    :inspector-key="n.attempt ? `nascent-channeling-${n.attempt.phase}` : undefined"
     :goal="visitingCourt ? '礼庭与潮隙相邻，可在这里再议礼仪。' : nascentGoal(game)"
     :hotspots="nascentActive(game) || performing || thunderHeld ? [] : hotspots"
     :active="selected"
@@ -249,13 +285,7 @@ const sceneImage = computed(() =>
     </details>
     <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
       <p v-if="n.thunder.method !== 'none'">{{ thunderMethodNames[n.thunder.method] }} · {{ n.thunder.practiced ? "已通过试雷" : "待试雷" }}</p>
-      <FieldLoadout v-if="preparing" :game="game" :busy="busy" @act="emit('act', $event)" />
-      <ThunderPreparation :game="game" :busy="busy" @inspect="artifactOpen = true" />
     </template>
-    <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
-      <summary>查看护渡提示（可选）</summary>
-      <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
-    </details>
     <div v-if="selected === 'letters'">
       <p v-if="!actualPromises.length">长关前已无待交接之事。</p>
       <p v-for="key in actualPromises" :key="key">
@@ -263,20 +293,56 @@ const sceneImage = computed(() =>
         {{ n.commitments[key] === "none" ? "待安排" : "已安排" }}
       </p>
     </div>
-    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
-      <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
-      <p v-for="line in setback.supply" :key="line">{{line}}</p>
-    </aside>
     <template v-if="selected === 'trial' && !n.trial && !n.trialWon">
       <p>入阵心神 {{ spiritReadiness(game).trialMind }}</p>
       <p>六轮内须拆尽六印。定神珠能映出回声里的暗印；空手入阵，也能凭石缝的明灭寻机。败退伤势 +2，离照所得保留。</p>
     </template>
     <FieldLoadout v-if="selected === 'trial' && !nascentActive(game) && !n.trialWon" :game="game" :busy="busy" @act="emit('act', $event)" />
-    <p v-if="selected === 'furnace'">
-      自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
+    <GoldenRetreatPlan
+      v-if="selected === 'chamber' && preparing && !missingGround && game.outerSea.cultivation < 1200"
+      class="nascent-retreat-plan"
+      :game="game"
+      :busy="busy"
+      goal="nascentPreparation"
+      @act="emit('act', $event)"
+    />
+    <p v-if="n.attempt" class="current-situation">
+      {{ channelingSituation(game) }}
     </p>
+    <p v-if="selected === 'companion'">
+      结契自愿，不增加凝婴成功率；已结契者保留旧约，单身同样可完成叩关。
+    </p>
+    <fieldset v-if="hasCelebration" class="office-choice"><legend>是否接任护路职责</legend>
+      <label><input v-model="officeChoice" type="radio" value="declined" />谢绝新职务</label>
+      <label><input v-model="officeChoice" type="radio" value="accepted" />承担有限护路职责</label>
+      <small>选定礼仪并确认后生效。</small>
+    </fieldset>
+    <component v-for="group in choiceGroups" :key="group.summary" :is="group.summary ? 'details' : 'div'" class="choice-group">
+      <summary v-if="group.summary">{{ group.summary }}</summary>
+      <div class="choices" :class="{ 'prep-choices': compactChoices || crossingControls }">
+        <article v-for="(row, index) in group.rows" :key="row.id"
+          :class="{ 'wide-choice': ['begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance') }">
+          <button :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
+          <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
+          <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
+          <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+          <small v-if="row.error" class="action-error">{{ row.error }}</small>
+        </article>
+      </div>
+    </component>
+    <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
+      <FieldLoadout v-if="preparing" :game="game" :busy="busy" @act="emit('act', $event)" />
+      <ThunderPreparation :game="game" :busy="busy" @inspect="artifactOpen = true" />
+    </template>
+    <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
+      <summary>查看护渡提示（可选）</summary>
+      <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
+    </details>
     <template v-if="selected === 'chamber' && preparing">
-      <GoldenRetreatPlan class="nascent-retreat-plan" :game="game" :busy="busy" goal="nascentPreparation" @act="emit('act', $event)" />
+      <details v-if="missingGround && game.outerSea.cultivation < 1200" class="retreat-entry">
+        <summary>安排静室闭关</summary>
+        <GoldenRetreatPlan class="nascent-retreat-plan" :game="game" :busy="busy" goal="nascentPreparation" @act="emit('act', $event)" />
+      </details>
       <section v-if="unfinished.length" class="nascent-preparation" aria-label="尚待完成的备劫事项">
         <strong>闭关前后都可准备</strong>
         <div class="preparation-places">
@@ -290,40 +356,23 @@ const sceneImage = computed(() =>
         </details>
       </section>
     </template>
+    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
+      <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
+      <p v-for="line in setback.supply" :key="line">{{line}}</p>
+    </aside>
+    <p v-if="selected === 'furnace'">
+      自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
+    </p>
     <p v-if="selected === 'chamber' && game.realm === 2 && !n.thunder.battle && !n.attempt">
       备好化婴丹，修成元婴续篇并完成试雷后，便可叩关。三段行功每段半年，共用丹元与心神；耗尽后强行继续会失稳。行功失败消耗本枚丹药、伤势 +3；免费静养每月减伤1。之后仍须亲渡三重劫雷。
     </p>
     <p v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="recovery-guidance">{{ thunderRecoveryGuidance(game) }}</p>
-    <details v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="optional-guidance"><summary>预看三段行功征象</summary>
-    <ol
-      class="channeling-forecast"
-      aria-label="三段行功征象"
-    >
-      <li v-for="phase in [0, 1, 2]" :key="phase">
-        {{ channelingSituation(game, phase) }}
-      </li>
-    </ol>
+    <details v-if="selected === 'chamber' && game.realm === 2 && !nascentActive(game)" class="optional-guidance">
+      <summary>预看三段行功征象</summary>
+      <ol class="channeling-forecast" aria-label="三段行功征象">
+        <li v-for="phase in [0, 1, 2]" :key="phase">{{ channelingSituation(game, phase) }}</li>
+      </ol>
     </details>
-    <p v-if="n.attempt" class="current-situation">
-      {{ channelingSituation(game) }}
-    </p>
-    <p v-if="selected === 'companion'">
-      结契自愿，不增加凝婴成功率；已结契者保留旧约，单身同样可完成叩关。
-    </p>
-    <fieldset v-if="hasCelebration" class="office-choice"><legend>是否接任护路职责</legend>
-      <label><input v-model="officeChoice" type="radio" value="declined" />谢绝新职务</label>
-      <label><input v-model="officeChoice" type="radio" value="accepted" />承担有限护路职责</label>
-      <small>选定礼仪并确认后生效。</small>
-    </fieldset>
-    <div class="choices">
-      <article v-for="(row, index) in displayRows" :key="row.id">
-        <button :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
-        <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
-        <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
-        <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
-        <small v-if="row.error" class="action-error">{{ row.error }}</small>
-      </article>
-    </div>
     <p v-if="n.last && nascentActive(game)" role="status">{{ n.last }}</p>
     <p v-else-if="actionReceipt" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
@@ -377,6 +426,12 @@ const sceneImage = computed(() =>
   gap: 9px;
 }
 .choices article { display: grid; gap: 4px; }
+.choice-group + .choice-group, .retreat-entry { margin-block: 8px; }
+.choice-group summary, .retreat-entry summary { cursor: pointer; }
+@media (min-width: 901px) {
+  .prep-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .prep-choices .wide-choice { grid-column: 1 / -1; }
+}
 .action-error { color: #ffd0a2; }
 .choices .lethal-warning { color: #ffceac; font-weight: 700; }
 .past-response summary { cursor: pointer; }

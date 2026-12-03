@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import App from "../src/App.vue";
 import { load, save } from "../src/save";
 import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
+import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
@@ -239,6 +240,28 @@ it.each([
   expect(save).toHaveBeenCalledOnce();
 });
 
+it("备妥归潮行装后打开航图，紧凑回执不再盖住动身按钮", async () => {
+  const s = conclaveCheckpoint();
+  s.month = s.outerSea.notice! + 600;
+  s.outerSea.reminded = true;
+  s.conclave = { ...s.conclave, location: "court", introduced: true, wins: 2, route: "shelter" };
+  s.stones = 2400;
+  s.herbs = 8;
+  expect(validState(s)).toBe(true);
+  await mount(s);
+  await click("归潮秘境入口");
+  await click("筹备归潮行装");
+  expect(document.querySelector(".receipt-dock")?.textContent).toContain("行装已备");
+  await click("归潮秘境入口");
+  await click("循已知路线入归潮秘境");
+  expect(document.querySelector(".receipt-dock")).toBeNull();
+  await click("动身前往");
+  expect(vi.mocked(save).mock.lastCall?.[0]).toMatchObject({
+    month: s.month + 8,
+    conclave: { location: "vault" },
+  });
+});
+
 it("洞府修行的诸宗会赴约入口按海路结算并播放行舟", async () => {
   const s = conclaveCheckpoint();
   s.month = s.outerSea.notice! + 600;
@@ -362,6 +385,32 @@ it("从标题导入另一份已归山的存档，直接继续该档，不播放�
     expect(document.querySelector('[aria-label="剧情旅行"]')).toBeNull();
     await click("继续游戏");
     expect(document.querySelector('[aria-label="剧情旅行"]')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+
+it("从无名渡游戏内导回另一快照，按该档重新定位传承室", async () => {
+  const player = journeyPlayer();
+  player.act({ kind: "travel", destination: "ferry" });
+  player.fight("well");
+  const older = player.state;
+  player.act({ kind: "sister" });
+  expect(player.state.foundationJourney.sister).toBe("promised");
+  await mount(player.state);
+  await click("回无名渡码头");
+  expect(document.querySelector('.story-scenes [aria-label="无名渡"]')).not.toBeNull();
+
+  const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
+  Object.defineProperty(input, "files", { value: [new File([JSON.stringify(older)], "角色.json")] });
+  vi.stubGlobal("confirm", () => true);
+  try {
+    input.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await flush();
+    expect(vi.mocked(save).mock.calls[0]?.[0].foundationJourney.sister).toBe("none");
+    expect(document.querySelector('.story-scenes [aria-label="沉井传承室"]')).not.toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }

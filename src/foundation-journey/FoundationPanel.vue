@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readFerryPlace, writeFerryPlace, type FerryPlace } from "../scene2d/story-preference";
 import { useFoundationBattleField } from "./battle-presentation";
 import WellTrialLight from "./WellTrialLight.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
@@ -174,17 +175,23 @@ const foundationScene = ref<HTMLElement>();
 const frontierStone = computed(() => props.mode === "journey" && q.value.location === "frontier" && props.game.secretPact.site === "away" && !q.value.duel ? frontierAnchor(q.value) : undefined);
 const atFerry = computed(() => props.mode === "journey" && q.value.location === "ferry" && props.game.secretPact.site === "away" && !q.value.duel);
 const canEnterWellRoom = computed(() => atFerry.value && q.value.ferry >= 2);
-const ferryPlace = ref<"shore" | "well">();
+const ferryPlace = ref(readFerryPlace(props.game, localStorage));
 const inWellRoom = computed(() => canEnterWellRoom.value &&
   (ferryPlace.value === "well" || (!ferryPlace.value && q.value.ferry === 2)));
 const atFerryShore = computed(() => atFerry.value && !inWellRoom.value && props.game.realm === 1);
-watch([() => q.value.location, () => q.value.ferry], () => { ferryPlace.value = undefined; });
+watch([() => q.value.location, () => q.value.ferry], () => {
+  ferryPlace.value = readFerryPlace(props.game, localStorage);
+});
+function chooseFerryPlace(place: FerryPlace) {
+  ferryPlace.value = place;
+  writeFerryPlace(props.game, place, localStorage);
+}
 const wellEncounterLabel = computed(() => q.value.inheritance === "none" ? "井底古刻"
   : q.value.won.includes("application") ? "沉井拓本" : "试法阵");
 async function openWellDestination() {
   if (props.busy || props.game.pending || !canEnterWellRoom.value) return;
   spiritOpen.value = false;
-  ferryPlace.value = "well";
+  chooseFerryPlace("well");
   await nextTick();
   if (!inWellRoom.value) return;
   active.value = "encounter";
@@ -323,7 +330,7 @@ async function closeQuietVisit() { quietOpen.value = false; await nextTick(); qu
 const world = ref<InstanceType<typeof FoundationWorld>>();
 function changeFerryPlace() {
   closeObject();
-  ferryPlace.value = inWellRoom.value ? "shore" : "well";
+  chooseFerryPlace(inWellRoom.value ? "shore" : "well");
 }
 function selectObject(id: string) {
   if(props.busy || q.value.duel)return;
@@ -436,6 +443,9 @@ const hotspots = computed(() => [
     speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
     x:frontierBoatmanFoot.x, y:45, foot:frontierBoatmanFoot, actor:sceneSpeakerArt['陶泊'],
   }] : []),
+  ...(props.mode === "journey" && q.value.location === "frontier" && q.value.condensation &&
+    !q.value.won.includes("culmination") && props.game.secretPact.site === "away"
+    ? [{ id: "culmination", label: "石阶上的归流阵", x: 64, y: 42 }] : []),
   ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label, x: 40, y: 69 }] : []),
   ...(atFerry.value ? [
     ferryKin(props.game, active.value === "ferry-kin" || (q.value.sister !== "reunited" && fieldBackdrop.value.endsWith("/wuming-ferry.webp"))),
@@ -489,6 +499,10 @@ const selectedOptions = computed(() =>
 );
 const atDeerChallenge = computed(() => props.mode === "journey" && q.value.location === "snow" && active.value === "encounter"
   && selectedOptions.value.some(({action}) => action.kind === "battle" && action.battle === "deer"));
+const hasLocalPreparation = computed(() => active.value === "prepare" && selectedOptions.value.some(
+  ({ action }) => (action.kind === "routePrepare" && action.route === "estate") ||
+    action.kind === "steadyStudy" || (action.kind === "battle" && action.battle === "steady"),
+));
 const mapOpen=ref(false),mapDestination=ref<import('../wayfaring/routes').TravelDestination>('ferry');
 watch(()=>props.game.wayfaring.trip,trip=>{if(trip){mapDestination.value=trip.to;mapOpen.value=true;}},{immediate:true});
 function openTravel(destination:import("../wayfaring/routes").TravelDestination){mapDestination.value=destination;mapOpen.value=true;}
@@ -614,7 +628,9 @@ function cultivationOutlookAct(intent: Intent) {
       </template>
       <template #status>
         <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" compact @select="openTravel" />
-        <span v-if="!active && showFlightLesson && !flightLessonHint && !studyError(game)">崖边红绳在风里作响，季衡备好了练习剑，正望向你。</span>
+        <button v-if="!active && mode === 'journey' && game.realm === 1 && !journeyActionError(game, { kind: 'epilogue' })"
+          :disabled="busy" @click="act({ kind: 'epilogue' })">归山 · 在窗下卸下行囊</button>
+        <span v-else-if="!active && showFlightLesson && !flightLessonHint && !studyError(game)">崖边红绳在风里作响，季衡备好了练习剑，正望向你。</span>
         <span v-if="!active && mode === 'journey' && q.location === 'home' && game.wayfaring.swordFlight === 'practiced'">御剑起落已稳，下一程可驾剑试行。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
@@ -847,14 +863,14 @@ function cultivationOutlookAct(intent: Intent) {
             @wind="arrivalWind = $event" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
           <p v-else-if="frontierStone && active === 'frontier-anchor'" class="frontier-inscription">{{ frontierStone.text }}</p>
           <template v-if="atEstate && active === 'estate-channel'">
-            <p>{{ q.sides.estate.step === 1 ? '上闸一紧，水反倒漫过了老根。下头几垄苗还干着，许芦用脚尖划出一条早已填平的旧渠。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
+            <p>{{ q.sides.estate.step === 1 ? '匣底补页要先偿工钱，育苗簿却和庄账对不上。眼下闸水漫过老根，下面几垄仍旧发白。许芦指出一条早已填平的旧渠，先稳住阵势才能看清。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
             <p v-if="q.sides.estate.step === 2">许芦和阙明棠在外头等你，旧欠怎么还，还要和他们谈。</p>
           </template>
-          <EstateOldAccounts v-if="atEstate && active === 'estate-worker'" :game="game" />
+          <EstateOldAccounts v-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />
           <FerryEvidence v-if="atFerry && active === 'ferry-records'" :game="game" />
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
-          <template v-if="active === 'prepare'">
+          <template v-if="active === 'prepare' && !hasLocalPreparation">
             <h3>筑基行旅 · 青玄界</h3>
             <p>
               {{ cultivationStage(game) }} · 修行 {{ q.cultivation }}/600 ·
@@ -901,8 +917,8 @@ function cultivationOutlookAct(intent: Intent) {
               </button>
             </nav>
           </template>
+          <p v-if="active === 'culmination'">{{ challenges.culmination.purpose }}</p>
           <template v-if="active === 'encounter'">
-            <FerryPassageRecord v-if="atFerry && !inWellRoom && q.ferry === 4" :game="game" show-passage />
             <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
@@ -917,6 +933,8 @@ function cultivationOutlookAct(intent: Intent) {
             <p v-else-if="!presentation.speech && !inWellRoom && !(atFerry && q.ferry === 4) && !(q.location === 'snow' && q.sides.snow.step < 3)">{{ sceneBody }}</p>
           </template>
           <template v-if="active === 'prepare'">
+            <component :is="hasLocalPreparation ? 'details' : 'div'" :class="{ 'inline-preparation-help': !hasLocalPreparation }">
+            <summary v-if="hasLocalPreparation">功法装配与通用补给说明</summary>
             <p>行旅途中，也可随时回洞府修行。</p>
             <button :disabled="busy" @click="emit('equipment')">
               装配传承与功法
@@ -938,6 +956,7 @@ function cultivationOutlookAct(intent: Intent) {
                 长春守势需有灵草，且承伤后仍存活才会回气；储物袋有药也不能在交锋中起死回生。
               </p>
             </details>
+            </component>
           </template>
         </template>
         <template v-else-if="mode === 'relationship' && active === 'encounter'">
@@ -966,11 +985,7 @@ function cultivationOutlookAct(intent: Intent) {
             }}。闭关与现实离线不会损害关系。
           </p></template
         >
-        <details v-if="atEstate && active === 'closure'">
-          <summary>重看遗嘱与育苗簿留底</summary>
-          <EstateOldAccounts :game="game" />
-        </details>
-        <SideClosure v-if="active==='closure' && closure" :closure="closure" :receipt="closureReceipt" />
+        <SideClosure v-if="active==='closure' && closure && closure.side !== 'estate'" :closure="closure" :receipt="closureReceipt" />
         <div class="foundation-options">
           <article
             v-for="option in selectedOptions"
@@ -998,7 +1013,14 @@ function cultivationOutlookAct(intent: Intent) {
               </details>
           </article>
         </div>
-        <FerryPassageRecord v-if="mode === 'journey' && active === 'encounter' && inWellRoom" :game="game" :show-passage="false" />
+        <SideClosure v-if="active==='closure' && closure?.side === 'estate'" :closure="closure" :receipt="closureReceipt" />
+        <details v-if="atEstate && (active === 'closure' || (active === 'estate-worker' && q.sides.estate.step === 2)
+          || (active === 'estate-channel' && q.sides.estate.step === 1))">
+          <summary>重看遗嘱与育苗簿留底</summary>
+          <EstateOldAccounts :game="game" />
+        </details>
+        <FerryPassageRecord v-if="mode === 'journey' && active === 'encounter' && (inWellRoom || atFerry && q.ferry === 4)"
+          :game="game" :show-passage="!inWellRoom" />
         <SnowSupplyPanel v-if="atDeerChallenge" :game="game" :busy="busy" @act="emit('act', $event)" @estate="openTravel('estate')"/>
         <JourneyResult v-if="ferrySide && encounterReceipt" :text="encounterReceipt" />
         <p v-else-if="encounterReceipt && !presentation.speech" class="scene-recent" role="status">{{ readingLead(encounterReceipt, 72, 1).lead }}</p>
@@ -1093,6 +1115,7 @@ function cultivationOutlookAct(intent: Intent) {
   display: grid;
   gap: 4px;
 }
+.inline-preparation-help { display: contents; }
 .foundation-result {
   padding: 14px;
   background: #283d37;

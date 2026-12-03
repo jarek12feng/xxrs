@@ -10,7 +10,7 @@ function opening(text:string):Kind|undefined{
  if(rivals.some(r=>text.startsWith(`${r.name}与你交锋。`)))return 'contest';
  if(wardens.some(r=>text.startsWith(`${r.name}与你交锋。`))||text.startsWith('定神珠映出深处阵纹')||text.startsWith('三宗验过会谷胜绩，打开潮门'))return 'vault';
 }
-function completed(text:string){return text.startsWith('顾沧遥收印认负')||text.startsWith('纪闻霜收剑。两场胜绩')||text.startsWith('你拆开程砚舟的阵势')||text.startsWith('你取得定神珠，修为')||text.startsWith('照神阵枢平息')||text.startsWith('三轮全胜，你夺得')||/收势认负。第\d+届已胜/.test(text);}
+function completed(text:string){return text.startsWith('顾沧遥收印认负')||text.startsWith('纪闻霜收剑。两场胜绩')||text.startsWith('你拆开程砚舟的阵势')||text.startsWith('你取得定神珠')||text.startsWith('照神阵枢平息')||text.startsWith('三轮全胜，你夺得')||/收势认负。第\d+届已胜/.test(text);}
 /** Saved log evidence only: injuries and ranks alone never manufacture a past defeat. */
 export function conclaveSetback(s:State){
  const c=s.conclave;

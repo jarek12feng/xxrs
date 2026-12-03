@@ -30,6 +30,7 @@ const props = withDefaults(
     goal?: string;
     body?: string;
     stageKey: string;
+    inspectorKey?: string;
     eyebrow?: string;
     hotspots: SceneHotspot[];
     active?: string;
@@ -242,7 +243,7 @@ onBeforeUnmount(() => {
     <section
       v-if="!notes && (battle ? battleInspector : active)"
       ref="inspector"
-      :key="active || stageKey"
+      :key="inspectorKey ?? (active || stageKey)"
       class="narrative-inspector"
       :class="{ 'battle-inspector': battle, 'conversation-actions': !battle && target?.kind === 'person' }"
       aria-label="现场操作"

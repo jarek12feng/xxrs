@@ -103,6 +103,8 @@ it("shows the existing steadying tradeoff after 照玄 and resumes at the next l
     state.value = p.state;
     await nextTick();
     expect(p.state.foundationJourney.location).toBe("frontier");
+    const currentMethod = section().querySelector(".steady-option");
+    expect(currentMethod?.textContent).toContain("研习古道调息法");
     const { month, stones } = p.state;
     button("研习古道调息法")!.click();
     await nextTick();

@@ -29,6 +29,7 @@ import { storyRoute, storyArrived } from "./wayfaring/story-routes";
 import { studyError } from "./wayfaring/rules";
 import { additionalStoryRoute } from "./wayfaring/additional-story";
 import { familyQuestPlace } from "./expedition/progression";
+import { forgetFamilySearch, readFamilySearch, rememberFamilySearch } from "./exploration/family-search-resume";
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import { advanceStoryPreference, writeStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
@@ -391,12 +392,42 @@ function dismissReceipt() {
 }
 const atlasMode = ref<"story" | "explore">("story");
 const selectedPlace = ref<"valley" | "peak" | "sea">("valley");
+let dossierFromFamilySearch = false;
+function setAtlasMode(mode: typeof atlasMode.value) {
+  if (atlasMode.value === "explore" && mode === "story") forgetFamilySearch(localStorage);
+  atlasMode.value = mode;
+}
+function showFamilyDossier() {
+  openPanel("npc");
+  dossierFromFamilySearch = dialog.value === "npc";
+}
+function restoreFamilySearch() {
+  if (!game.value) return;
+  const place = readFamilySearch(game.value, localStorage);
+  if (!place) return;
+  openPanel("world");
+  if (dialog.value !== "world") return;
+  selectedPlace.value = place;
+  atlasMode.value = "explore";
+}
 const view = ref<"story" | "cultivation">("story");
 const cultivationPane = ref<"" | "practice" | "chores" | "prepare" | "notes">("");
+const cultivationPanelBody = ref<HTMLElement>();
+watch([cultivationPane, receiptExpanded], ([pane, expanded], [previousPane, previousExpanded]) => {
+  if (pane && !expanded && (pane !== previousPane || previousExpanded) && cultivationPanelBody.value)
+    cultivationPanelBody.value.scrollTop = 0;
+}, { flush: "post" });
+
 const openingRetreatDetails = ref(false);
 // Keep the selected contents visible until the panel finishes folding.
 const displayedPane = computed<Exclude<typeof cultivationPane.value, "">>((previous) => cultivationPane.value || previous || "practice");
 const storyEntry = ref("");
+const storyViewRevision = ref(0);
+function remountStoryForLoadedSave() {
+  storyEntry.value = "";
+  showRoad.value = false;
+  storyViewRevision.value++;
+}
 const storyScenes = ref<InstanceType<typeof StoryScenes>>();
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
 watch(view, (next) => { cultivationPane.value = ""; if (next === "cultivation") storyEntry.value = ""; });
@@ -584,6 +615,12 @@ function openPanel(id: string) {
 }
 function closePanel() {
   if (panelBattleFinishing.value || battleSettlement.value) return;
+  if (dialog.value === "npc" && dossierFromFamilySearch) {
+    dossierFromFamilySearch = false;
+    dialog.value = "world";
+    return;
+  }
+  if (dialog.value === "world" && atlasMode.value === "explore") setAtlasMode("story");
   if (dialog.value === "gear") setPreparationSelection(null);
   dialog.value = "";
 }
@@ -623,13 +660,15 @@ function resetJourneyView() {
   activity.value = "cultivate";
   atlasMode.value = "story";
   selectedPlace.value = "valley";
+  dossierFromFamilySearch = false;
   targetVisible.value = false;
 }
 async function restoreGame(state: State) {
-  if (await persist(state)) {
+  if (await persist(state, undefined, remountStoryForLoadedSave)) {
     forgetInterruptedPreparation(state, localStorage);
     globalTravel.close();
     resetJourneyView();
+    restoreFamilySearch();
   }
 }
 async function beginNew() {
@@ -660,7 +699,7 @@ function resumeGame() {
   if (interrupted) {
     openPanel("gear");
     if (dialog.value === "gear") preparationSelection.value = interrupted;
-  }
+  } else restoreFamilySearch();
 }
 function returnToTitle() {
   ui.running = false;
@@ -701,6 +740,10 @@ const name = ref("沈青禾"),
   aptitude = ref<Aptitude>("insightful"),
   activity = ref<Activity>("cultivate"),
   dialog = ref("");
+watch([game, dialog, atlasMode, selectedPlace], ([state, panel, mode, place]) => {
+  if (state && panel === "world" && mode === "explore")
+    rememberFamilySearch(state, place, localStorage);
+});
 watch(dialog, (next, previous) => {
   if (previous === "inventory" && next !== "inventory") inventoryRelic.value = undefined;
 });
@@ -1100,6 +1143,7 @@ async function resumeFoundationJourney() {
   storyScenes.value?.choose("foundation");
 }
 function resumeStory() {
+  if (dialog.value === "world" && atlasMode.value === "explore") setAtlasMode("story");
   dialog.value = "";
   view.value = "story";
   ui.history = false;
@@ -1118,7 +1162,9 @@ async function travelFromMap(intent: Intent) {
 }
 async function cultivationOutlookAct(intent: Intent) {
   if (ui.running || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
-  if (!openTravelFromShortcut(intent)) await act(intent);
+  if (openTravelFromShortcut(intent)) return;
+  if (await act(intent) && intent.type === "foundationJourney" && intent.action.kind === "battle" &&
+    game.value?.foundationJourney.duel) resumeStory();
 }
 async function worldAct(intent: Intent) {
   ui.running = false;
@@ -1177,7 +1223,7 @@ async function importSave(e: Event) {
     if (ui.busy || receiptExpanded.value) return;
     if (
       confirm("以此存档替换当前进度？建议先导出备份。") &&
-      (await persist(s))
+      (await persist(s, undefined, remountStoryForLoadedSave))
     ) {
       forgetInterruptedPreparation(s, localStorage);
       loadError.value = false;
@@ -1609,7 +1655,7 @@ onUnmounted(() => {
           </button>
         </nav>
         </Teleport>
-        <StoryScenes :navigation-dock="dockNavigation ? chapterDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
+        <StoryScenes :key="storyViewRevision" :navigation-dock="dockNavigation ? chapterDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
           @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
@@ -1681,7 +1727,7 @@ onUnmounted(() => {
               aria-label="洞府修行"
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'道途见闻'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
-              <div class="cultivation-panel-body">
+              <div ref="cultivationPanelBody" class="cultivation-panel-body">
               <div v-if="openingRetreat" class="opening-retreat">
                 <template v-if="showOpeningRetreat">
                   <p>先在蒲团上积攒灵息。第 {{ openingRetreat.visitMonth }} 月，陆迟会在渡口等你。</p>
@@ -1759,7 +1805,7 @@ onUnmounted(() => {
                   }"
                 ></i>
               </div>
-              <p v-if="displayedPane !== 'prepare' || game.realm" class="next-goal">{{ nextGoal(game) }}</p>
+              <p v-if="displayedPane === 'notes' || (displayedPane === 'prepare' && game.realm)" class="next-goal">{{ nextGoal(game) }}</p>
               <button
                 v-if="game.realm === 1 && opening?.action === 'road'"
                 :disabled="ui.busy || receiptExpanded"
@@ -1779,6 +1825,7 @@ onUnmounted(() => {
                 @plan="plannedRetreatMonths = $event"
                 @act="cultivationOutlookAct"
               />
+              <p v-if="displayedPane === 'practice'" class="next-goal">{{ nextGoal(game) }}</p>
               <InjuryImpact v-show="displayedPane === 'chores'" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <div v-show="displayedPane === 'chores'" class="activity-grid">
                 <button
@@ -1806,6 +1853,7 @@ onUnmounted(() => {
                   }}</small>
                 </button>
               </div>
+              <p v-if="displayedPane === 'chores'" class="next-goal">{{ nextGoal(game) }}</p>
               <details v-show="displayedPane === 'practice' || displayedPane === 'chores'" class="monthly-practice">
                 <summary>自动行动说明</summary>
               <p class="fineprint">
@@ -2015,7 +2063,7 @@ onUnmounted(() => {
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <button @click="inspectReceipt" aria-label="查看本合结果与消耗">本合结果 · 查看明细</button>
   </div>
-  <div v-else-if="!battleSettlement && !receiptExpanded && !receiptBattleFinishing && !modal && !holdEarlyStoryReport && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
+  <div v-else-if="!globalTravelRoute && !storyScenes?.travelRoute && !battleSettlement && !receiptExpanded && !receiptBattleFinishing && !modal && !holdEarlyStoryReport && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <ActionFeedback v-if="receipt"
       :key="receiptSerial"
@@ -2163,7 +2211,8 @@ onUnmounted(() => {
           v-else-if="worldTab && game"
           :key="worldTab"
           :initial-tab="worldTab"
-          v-model:atlas-mode="atlasMode"
+          :atlas-mode="atlasMode"
+          @update:atlas-mode="setAtlasMode"
           v-model:selected-place="selectedPlace"
           embedded
           :game="game"
@@ -2173,7 +2222,7 @@ onUnmounted(() => {
           @act="worldAct"
           @run-queue="runQueue"
           @travel="travelFromMap"
-          @family-dossier="openPanel('npc')" @foundation="resumeFoundationJourney"
+          @family-dossier="showFamilyDossier" @foundation="resumeFoundationJourney"
           @resume-story="resumeStory"
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @open="dialog = $event" />
@@ -2472,7 +2521,10 @@ onUnmounted(() => {
         </button></template
       >
       <template v-else-if="dialog === 'npc' && game && npc">
-        <h2 id="modal-title" tabindex="-1">陆迟 · 人物档案</h2>
+        <div class="panel-heading">
+          <h2 id="modal-title" tabindex="-1">陆迟 · 人物档案</h2>
+          <button @click="closePanel">{{ dossierFromFamilySearch ? '返回陆家灯下' : '合上档案' }}</button>
+        </div>
         <img class="dossier-art" :src="npc.portrait" alt="陆迟人物立绘" />
         <p class="npc-quote">{{ npc.quote }}</p>
         <p class="eyebrow">{{ npc.whereabouts }}</p>
@@ -2500,7 +2552,6 @@ onUnmounted(() => {
         <p v-if="game.memories.crossing !== 'none'">
           青石遗府，你们曾共同穿过石阵。
         </p>
-        <button class="primary full" @click="dialog = ''">合上档案</button>
       </template>
     </section>
   </div>

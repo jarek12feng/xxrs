@@ -49,9 +49,11 @@ export function foundationGoal(s: State) {
   if (!hasSteady(q)) return "可请药庄岑霁助你行功，去古道自行调息，或接应后向程砚请教稳脉。";
   if (!q.condensation && q.cultivation >= 500) return "稳脉与积累已足，当前目标是在云外古道贯通周天。可自行整备，不必继续闭关。";
   if (!q.condensation) return `稳脉已成，当前目标是贯通周天；古道试运需修行至 500（当前 ${q.cultivation}）。`;
-  if (!q.won.includes("culmination")) return "到古道独自完成长风归流；已学贯流在换招时增伤减伤。";
+  if (!q.won.includes("culmination")) return "到古道石阶上的归流阵独自完成长风归流；已学贯流在换招时增伤减伤。";
   if (q.cultivation < 600) return `归流已通，凝丹是下一道大关。再积累 ${600-q.cultivation} 点至圆满；也可先筹备凝丹主药与灵地，出关后便有着落。`;
-  if (!q.epilogue) return "长风归流已成，回行前居整理行装，便可筹备凝丹。";
+  if (!q.epilogue) return q.location === "home"
+    ? "已回听松行前居。到窗下卸下行囊，收束这段筑基行旅。"
+    : "长风归流已成，回行前居整理行装，便可筹备凝丹。";
   return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
 }
 export function battleError(s: State, id: BattleId) {

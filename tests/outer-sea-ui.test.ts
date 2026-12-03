@@ -203,6 +203,7 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     await click("测读堤后回流");
     await hotspot("duty");
     await click("我来护堤");
+    expect(host.querySelector(".story-choice button")?.textContent).toContain("按分工复测一个潮期");
     const measuredAt = s.value.month;
     const herbsBefore = s.value.herbs;
     await click("按分工复测一个潮期");

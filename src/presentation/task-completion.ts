@@ -41,7 +41,7 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
     if (before.journey.maps[place] < 3 && after.journey.maps[place] === 3) return result(
       { valley: '回春谷 · 此行有获', peak: '雾岭古道 · 航图在手', sea: '一封终于到家的信' }[place],
       after.log[0]?.text || '',
-      { valley: '雾岭线索已记下，查看山河地图，按自身准备选择下一程。', peak: '雾海航图已取得，可在山河地图查看前往条件。', sea: '孤灯来信已读完，这段寻访已有收束，可以继续自己的道途。' }[place],
+      { valley: '雾岭线索已记下。回到寻亲舆图，可翻到雾岭古道。', peak: '雾海航图已收入行囊。回到寻亲舆图，可翻到雾海孤灯。', sea: '可回陆家灯下重读母亲的回话，或回去继续自己的道途。' }[place],
     );
   }
   if (!before.adventure.road.surveyed && after.adventure.road.surveyed) return result('青嶂归路 · 路簿已成', after.adventure.road.result, '安全归路已记下，可以回看这条路留下的变化，或接取雾海来信。');

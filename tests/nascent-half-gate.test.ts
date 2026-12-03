@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { gateScene } from "../src/nascent-journey/gate";
+import { nascentJourneyView } from "../src/nascent-journey/view";
 import lateSave from "../docs/nascent-voyage-20261120/normal-late.json";
 
 function act(start:State, ...kinds:NascentJourneyMove[]) {
@@ -25,11 +26,19 @@ describe("the half-open gate preserves actual bank and physical evidence", () =>
     expect(validState(forged)).toBe(false);
     s = act(s,response,"readGateArchive","returnFerry","readGateNear");
     if (response === "shieldGateBank") s = act(s,"recoverLampLog");
-    if (response === "brakeGate") s = act(s,"flySteles","rubGateCopy","returnFerry");
+    if (response === "brakeGate") {
+      expect(nascentJourneyView(s).actions.find(a => a.kind === "flySteles"))
+        .toMatchObject({ label:"赴碑林补拓副刻", months:4 });
+      s = act(s,"flySteles","rubGateCopy","returnFerry");
+    }
     s = act(s,"followBoat","readGateFar");
     if (response === "shieldGateBank") expect(s.nascentJourney.note).toContain("灯房两张更签对得上");
     if (response === "haulGateBoat") s = act(s,"salvageBoatGauge");
-    s = act(s,"returnFerry","flyValley","soundSideVein","returnFerry","visitGate");
+    expect(s.nascentJourney.note).toContain("循灯回古渡石埠");
+    s = act(s,"returnFerry");
+    expect(nascentJourneyView(s).actions.find(a => a.kind === "flyValley"))
+      .toMatchObject({ label:"赴断潮山测根泉", months:4 });
+    s = act(s,"flyValley","soundSideVein","returnFerry","visitGate");
     expect(gateScene(s.nascentJourney)).toMatchObject({nearDark:true,site:"valley"});
     expect(s.nascentJourney.gate.solved).toBe(false);
     const missing = structuredClone(s); missing.nascentJourney.gate.backup = false;
@@ -53,6 +62,8 @@ describe("the half-open gate preserves actual bank and physical evidence", () =>
     former.nascentJourney.boat.tree = former.nascentJourney.boat.letter = false;
     let s = act(migrateSave(former),"visitFerry","visitGate","halfOpen","shieldGateBank","returnFerry");
     expect(gateScene(s.nascentJourney)).toMatchObject({nearDark:false,site:"orchard"});
+    expect(nascentJourneyView(s).actions.find(a => a.kind === "visitOrchard"))
+      .toMatchObject({ label:"赴旧梨园测根井", months:2 });
     s=act(s,"visitOrchard","soundSideVein");
     expect(s.nascentJourney.boat.letter).toBe(false);
     expect(nascentJourneyQuote(s,"inspectTree").error).toBeTruthy();

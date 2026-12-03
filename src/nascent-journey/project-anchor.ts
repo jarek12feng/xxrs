@@ -2,6 +2,7 @@ import type { NascentJourney } from "./state";
 import { firstLampEnd } from "./works-rules";
 
 export type ProjectAnchor = "near" | "far" | "mirror";
+export const projectGlareLabel = "直追门心的强光";
 
 export function projectAnchor(j:NascentJourney):ProjectAnchor | undefined {
   if (j.works.plan === "lamp") return firstLampEnd(j);

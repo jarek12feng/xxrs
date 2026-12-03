@@ -201,52 +201,14 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       <template #notes><p v-if="receipt">{{ receipt }}</p></template>
       <template #status
         ><span>{{
-          game.secretPact.manual ? "照玄护脉法已得" : view.relationship
+          game.secretPact.manual ? "照玄护脉法已得" : division ? "一人受诀，简随脉解。" : view.relationship
         }}</span>
         <small v-if="flowResult && !active" class="scene-recent" role="status">{{ flowResult }}</small></template
       >
-      <template v-if="discussion === 'terms'">
-        <div v-if="division" class="inscription">
-          <small>玉简底款</small>
-          <strong>一人受诀，简随脉解。</strong>
-          <p>筑基交锋中，{{ view.manualEffect }}</p>
-        </div>
-        <p v-else-if="view.next">{{ view.next }}</p>
-        <details v-if="division && receipt" class="division-receipt">
-          <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
-        </details>
-        <p v-else-if="receipt && (!current || game.secretPact.hazard?.turn)" role="status">{{ receipt }}</p>
-        <p v-if="game.secretPact.manual">
-          <img
-            class="jade"
-            src="/art/secret-pact/zhaoxuan-jade-slip.webp"
-            alt="照玄玉简"
-            loading="lazy"
-          />
-          已得照玄护脉法：筑基交锋中，{{ view.manualEffect }}
-        </p>
+      <template v-if="discussion === 'terms' && game.secretPact.hazard">
+        <p v-if="view.next">{{ view.next }}</p>
+        <p v-if="receipt && (!current || game.secretPact.hazard.turn)" role="status">{{ receipt }}</p>
       </template>
-      <p v-if="atInn && active === 'preparation'">{{ game.secretPact.settled ? '旧约已了，院中不再比剑。' : game.secretPact.pursuitPrepared ? '应战药包已备，失招时少受10点冲击。' : '院中比剑，可先花两株灵草备药，失招承伤由45降到35。' }}</p>
-      <template
-        v-else-if="discussion === 'preparation' || (discussion === 'terms' && view.fight)"
-      >
-        <details class="pact-readiness">
-          <summary>查看对手与退路</summary>
-          <p>
-            贺崇 · 筑基中期：气势 {{ view.rival.hp }}，攻势
-            {{ view.rival.attack }}。你：气势 {{ view.power.hp }}，攻势
-            {{ view.power.damage }}，护持 {{ view.power.armor }}。
-          </p>
-          <p>
-            入府不等于得宝。胜负还看功法与临阵应对；败退伤势
-            +2，已用月份与补给不退。
-          </p>
-          <ul>
-            <li v-for="hint in view.preparation" :key="hint">{{ hint }}</li>
-          </ul>
-        </details>
-      </template>
-      <p v-if="active === 'leave'">{{ view.next }}</p>
       <button
         v-if="showZhaoxuanRoute"
         :disabled="busy || !!zhaoxuanRouteError"
@@ -272,7 +234,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           展开行旅地图 · 选择去向
         </button>
       </template>
-      <div class="pact-actions">
+      <div class="pact-actions" :class="{ 'pact-division-actions': division && discussion === 'terms' && !packingCount }">
         <template v-if="packingCount && discussion === 'terms'">
           <p>囊中放不下这笔灵石。叶照守着玉简，等你腾出位置再分。</p>
           <button v-if="!buyMaterialError(game, 1, packingCount)" :disabled="busy"
@@ -312,6 +274,48 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           ><small>{{ fightError }}</small>
         </button>
       </div>
+      <template v-if="discussion === 'terms' && !game.secretPact.hazard">
+        <div v-if="division" class="inscription">
+          <small>玉简底款</small>
+          <strong>一人受诀，简随脉解。</strong>
+          <p>筑基交锋中，{{ view.manualEffect }}</p>
+        </div>
+        <p v-else-if="view.next">{{ view.next }}</p>
+        <details v-if="division && receipt" class="division-receipt">
+          <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
+        </details>
+        <p v-else-if="receipt" role="status">{{ receipt }}</p>
+        <p v-if="game.secretPact.manual">
+          <img
+            class="jade"
+            src="/art/secret-pact/zhaoxuan-jade-slip.webp"
+            alt="照玄玉简"
+            loading="lazy"
+          />
+          已得照玄护脉法：筑基交锋中，{{ view.manualEffect }}
+        </p>
+      </template>
+      <p v-if="atInn && active === 'preparation'">{{ game.secretPact.settled ? '旧约已了，院中不再比剑。' : game.secretPact.pursuitPrepared ? '应战药包已备，失招时少受10点冲击。' : '院中比剑，可先花两株灵草备药，失招承伤由45降到35。' }}</p>
+      <template
+        v-else-if="discussion === 'preparation' || (discussion === 'terms' && view.fight)"
+      >
+        <details class="pact-readiness">
+          <summary>查看对手与退路</summary>
+          <p>
+            贺崇 · 筑基中期：气势 {{ view.rival.hp }}，攻势
+            {{ view.rival.attack }}。你：气势 {{ view.power.hp }}，攻势
+            {{ view.power.damage }}，护持 {{ view.power.armor }}。
+          </p>
+          <p>
+            入府不等于得宝。胜负还看功法与临阵应对；败退伤势
+            +2，已用月份与补给不退。
+          </p>
+          <ul>
+            <li v-for="hint in view.preparation" :key="hint">{{ hint }}</li>
+          </ul>
+        </details>
+      </template>
+      <p v-if="active === 'leave'">{{ view.next }}</p>
     </NarrativeStage>
   </section>
 </template>
@@ -338,7 +342,17 @@ const shownActions = computed(() => view.value.actions.filter(option =>
   object-fit: contain;
   vertical-align: middle;
 }
-@media(max-width:900px){.pact-traveler{width:140px;height:200px;}}
+@media (max-width:900px) { .pact-traveler { width:140px; height:200px; } }
+@media (min-width:901px) {
+  .secret-pact .narrative-stage.compact-inspector.inspecting:not(.in-combat):has(.pact-division-actions) :deep(.narrative-inspector) {
+    max-height: 62dvh;
+  }
+  .pact-actions.pact-division-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .pact-division-actions button { padding:7px 9px; }
+}
 .secret-pact {
   height: 100%;
   min-height: 0;

@@ -1,7 +1,7 @@
 import { afterCopy, afterError, afterSites, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
 import { guardLabels, guardReceipt, isGuardChoice, pulseInBody, spentGuardAnchor } from "./guard-pulse";
 import { hasSeamMark, splitLabel, splitChoice } from "./breach";
-import { anchorAction, projectAfterword, projectRescued, rescueDetails } from "./project-anchor";
+import { anchorAction, projectAfterword, projectGlareLabel, projectRescued, rescueDetails } from "./project-anchor";
 import { atSuWater, validSuChart, suMemory, suError, suCopy, suSites, isSuMove, resolveSu, type SuChart } from "./su-return";
 import { convoyWindow, landingRecord } from "./lock-convoy";
 import { skyBeatLabel, usedWharfGear } from "./sky-mooring";
@@ -184,7 +184,7 @@ const copy = {
   sendBlade:["斩开浮山航道 · 寄回舟楔","用亲自施展过的剑法给天舟开路，取一截留痕的石楔封入信匣。"],
   sendRoot:["救出瘴潮病舟 · 寄回药囊","用药谷带回的活根脉序救人，留下曾裹住药根的一只药囊。"],
   sendStar:["接引迷途天舟 · 寄回双标","用亲证的返标从错位星路接船，寄回船上用过的一对铜标。"],
-  receiveSkyReply:["随归舟信匣，回看人间开信","在旧渡的收信簿里，看当值的人怎样验出这件东西的来处。"],
+  receiveSkyReply:["随归舟信匣，回看人间开信","看当值的人怎样从信物上留下的痕迹验明来处。"],
 } satisfies Record<Exclude<LegacyMove,keyof typeof suSites|keyof typeof afterSites>,[string,string]>;
 export function legacyCopy(s:State,kind:LegacyMove):[string,string] {
   if (isAfterMove(kind)) return afterCopy(s,kind);
@@ -228,7 +228,7 @@ export function endingReview(s:State) {
         return "护婴 · "+guardLabels[r.choice]+"，"+guardReceipt(r)+"此关 "+r.score.toFixed(1)+" 分";
       const tidal=i===2 && !!e.snapshot?.tideWindow;
       const mark=i===2 && e.snapshot?.projectAnchor;
-      const action=i===0 && e.snapshot?.breach && splitChoice(r.choice) ? splitLabel(e.snapshot,r.choice) : mark && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? anchorAction(mark,r.choice==="anchorReverse") : tidal && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? skyBeatLabel(s,r.choice==="anchorReverse") : r.choice==="guardDraught" && !e.snapshot?.medicine ? "放缓吐息稳婴" : labels[r.choice];
+      const action=i===0 && e.snapshot?.breach && splitChoice(r.choice) ? splitLabel(e.snapshot,r.choice) : mark && r.choice==="anchorGlare" ? projectGlareLabel : mark && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? anchorAction(mark,r.choice==="anchorReverse") : tidal && (r.choice==="anchorReverse" || r.choice==="anchorWait") ? skyBeatLabel(s,r.choice==="anchorReverse") : r.choice==="guardDraught" && !e.snapshot?.medicine ? "放缓吐息稳婴" : labels[r.choice];
       const response=i===0 && hasSeamMark(e) ? "，双手在旧岸留印" : i===2 && r.operation===50 && hasSeamMark(e) && !spentGuardAnchor(e) ? "，循裂界掌印接回真岸" : i===0 && e.snapshot?.breach && r.operation===75 && e.snapshot.breach.tool==="flow" && r.choice!=="splitBrace" ? "，转瓶兜住回浪" : mark && projectRescued(j) ? "，"+rescueDetails(mark).label : tidal && usedWharfGear(r,e.snapshot!.tideWindow!) ? (j.fullWorks.wharfGear==="tube" ? "，拿护渡工时的竹筒接回旧岸" : "，拿护渡工时的长索接回旧岸") : r.operation===50 ? "，失手后救回" : r.operation===0 ? "，舍去失标处" : "";
       return `${names[i]} · ${action}${response}，${r.score.toFixed(1)}分`;
     }).join("；")+"。");
@@ -297,10 +297,10 @@ export function legacyView(s:State) {
   let description="";
   if (e.outcome === "teach") description = l.recipient === "none" ? "天门在身后合拢。膝上摊开一页未干的手稿。"+failedLesson(j)+"你想把它交给谁？" : "收卷人已在原稿旁按了指印。再往后翻，书角被许多双手摸黑了。";
   if (e.outcome === "ascend") description = !l.landed ? "门外是一条陌生的江。回头还有一线人间灯火，江对岸尚无人为这处渡头取名。" :
-    l.gift === "none" ? "陌生江岸有了落脚的石阶。几年后，回舟又来。你可以亲自做一件在这里办得到的事，把见证送回人间。" : "江上的回舟已经走远。人界的信匣里，压着一件"+skyGifts[l.gift].name+"。";
+    l.gift === "none" ? "陌生江岸有了落脚的石阶。一艘回舟正待开航。办一件力所能及的事，把亲历的物件托船带回人间。" : "江上的回舟已经走远。人界的信匣里，压着一件"+skyGifts[l.gift].name+"。";
   if (e.outcome==="ascend" && l.pact==="together" && atSuWater(s)) description=!l.landed
     ? "两艘测舟一前一后越过界隙。苏婉宁已经绕到对岸，把一端测绳抛给你。天外江岸空着第一块渡牌，正等你们分头勘定。"
-    : l.gift==="none" ? "她为新渡题下「回声津」，认出天外第一道回潮。你们各收半张归图，数年后回舟来时，岸上已能把你办成的事和她新测的水线一同寄回。"
+    : l.gift==="none" ? "她为新渡题下「回声津」，认出天外第一道回潮。你们各收半张归图。回舟正待开航，你办成的事和她新测的水线都能随船寄回。"
     : "苏婉宁掌过回潮的信舟已抵人间。带回来的"+skyGifts[l.gift].name+"和双署航记，正等古渡药驿拆封。";
   if (l.witnessed) description=review.body;
   if (afterPage(j) && !l.witnessed && l.suAfter && l.suAfter!=="moored") description=afterReading(j);

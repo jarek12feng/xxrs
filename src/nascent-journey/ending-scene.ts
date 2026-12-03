@@ -33,5 +33,5 @@ export function endingScene(s:State) {
   const mark=e.snapshot.projectAnchor;
   const guard=e.snapshot.guardPulse ? "婴影与本脉" : "离身婴影";
   const anchor=mark==="mirror" ? "倒字星盘" : mark ? "两岸分水根标" : "门背归星";
-  return {...still(placeArt.gate,e.misstep ? (phase===1 && e.snapshot.guardPulse ? "未稳的婴身" : "将断的归线") : ["云层内缝",guard,anchor][phase]!, [58,48,67][phase]!,[36,52,27][phase]!),pressure};
+  return {...still(placeArt.gate,e.misstep ? (phase===1 && e.snapshot.guardPulse ? "未稳的婴身" : "将断的归线") : ["云层内缝",guard,anchor][phase]!, [53,48,67][phase]!,[22,52,27][phase]!),pressure};
 }

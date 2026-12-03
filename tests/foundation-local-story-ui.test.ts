@@ -2,7 +2,9 @@
 import { createApp, h, nextTick, shallowRef } from 'vue';
 import { expect, it } from 'vitest';
 import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
-import { dispatch, validState, type Intent } from '../src/core';
+import { dispatch, migrateSave, validState, type Intent } from '../src/core';
+import { actionReceipt } from '../src/action-feedback';
+import beforeExit from '../docs/agency-review-20261118/application-start.json';
 import { localStoryCheckpoint } from '../docs/narrative-implementation/foundation/local-story-checkpoint';
 
 it.each([
@@ -113,4 +115,55 @@ it.each(["medicine", "supplies"] as const)("筑基试剑榜的补给签按原报
     expect(host.querySelector(".rank-register button")).toBeNull();
     expect(host.querySelector(".slip")?.textContent).toContain("领讫");
   } finally { app.unmount(); }
+});
+
+
+it('在侧院和凭据桌就地显示取证回执，保持下一步可操作', async () => {
+  const initial = migrateSave(beforeExit);
+  const state = shallowRef(initial);
+  const host = document.createElement('div');
+  const receipts: Array<ReturnType<typeof actionReceipt>> = [];
+  const app = createApp({render: () => h(FoundationPanel, {
+    game: state.value,
+    busy: false,
+    onAct(intent: Intent) {
+      const before = state.value;
+      const after = dispatch(before, {...intent, id: `ferry-inquiry-${receipts.length}`});
+      receipts.push(actionReceipt(before, after, intent));
+      state.value = after;
+    },
+  })});
+  app.mount(host);
+  async function click(label: string) {
+    const button = [...host.querySelectorAll('button')]
+      .find(element => (element.getAttribute('aria-label') ?? element.textContent)?.trim().startsWith(label));
+    expect(button?.disabled, label).toBe(false);
+    button!.click();
+    await nextTick();
+  }
+  try {
+    await click('回无名渡码头');
+    await click('渡边 · 郁青');
+    await click('接过讣帖');
+    expect(host.querySelector('.conversation-actions')?.textContent).toContain('新药的气味');
+    await click('陪郁青到侧院');
+    expect(host.querySelector('.conversation-actions')?.textContent).toContain('查看完整经过');
+    await click('问郁晚舟愿意让谁看证言');
+    expect(host.querySelector('.conversation-actions')?.textContent).toContain('他们住哪里，先别传出去');
+    await click('收起现场操作');
+    await click('渡口凭据桌');
+    await click('核对讣帖与邮递存根');
+    await click('核对离渡申请与药债');
+    await click('保全阵法副簿与救济凭证');
+    const records = host.querySelector('[aria-label="已核实的凭据"]');
+    expect(records?.textContent).toContain('维护副簿');
+    expect(state.value.month).toBe(initial.month);
+    expect(state.value.foundationJourney.sister).toBe('reunited');
+    expect(state.value.foundationJourney.consent).toBe(true);
+    expect(state.value.foundationJourney.evidence).toEqual(['paper', 'registry', 'control']);
+    expect(validState(state.value)).toBe(true);
+    expect(receipts.map(receipt => receipt?.sceneLocal)).toEqual(Array(6).fill(true));
+  } finally {
+    app.unmount();
+  }
 });

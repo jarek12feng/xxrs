@@ -70,7 +70,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
     point("snag","咬索的断桩",81,57,77,86,["freeTowline"]),
     point("freight","末舟种袋",36,60,56,85,["soundKeel","dropSeed","useWharfGear"]),
     point("catch","接舟缆桩",88,71,78,89,["receiveBoat","takeShadowReach","holdDomain","salvageBoatGauge"]),
-    point("lock-sluice","副闸刻漏",43,49,61,84,["releaseEarly","releaseAfterBell","repairWorks"]),
+    point("lock-sluice","副闸刻漏",73,47,72,86,["releaseEarly","releaseAfterBell","repairWorks"]),
     point("bank-return","循灯回古渡",66,24,72,84,["returnFerry"]),
   ],
   home: [

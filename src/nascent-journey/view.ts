@@ -8,7 +8,7 @@ import { bridgePatterns, isForgePattern, bridgePatternCopy } from "./forge-tempe
 import { gateMoves, gateActionCopy, isGateMove } from "./gate";
 import { gateFieldDescription, gateGoal, gateRoad } from "./gate-ui";
 import { wharfMove } from "./lock-convoy";
-import { fullWorksGoal, fullWorksOptions } from "./fullworks-view";
+import { fullWorksGoal, fullWorksOptions, lampWorksTravelCopy } from "./fullworks-view";
 import { pilgrimageView, pilgrimageCopy } from "./pilgrimage";
 import { worksActions, worksGoal } from "./works-view";
 import { furnaceReading } from "./furnace";
@@ -205,6 +205,11 @@ export function nascentJourneyView(s: State) {
     if(kind==="steadyMind" && j.starRecovery?.side) return {kind,label:"循侧盘迟潮收念",detail:"云炉仍向外泄火。按侧盘慢半息的实测回收散念，当天可重整。",...nascentJourneyQuote(s,kind)};
     const project = projects.find(a => a.kind === kind);
     if (project) return { ...project, ...nascentJourneyQuote(s, kind) };
+    const lampTravel = lampWorksTravelCopy(j, kind);
+    if (lampTravel) {
+      const [label, detail] = lampTravel;
+      return {kind,label,detail,...nascentJourneyQuote(s, kind)};
+    }
     const visit = pilgrimage.moves.find(action => action === kind);
     if (visit) {
       const [label, detail] = pilgrimageCopy(j,visit);
@@ -212,6 +217,10 @@ export function nascentJourneyView(s: State) {
     }
     if (isGateMove(kind)) {
       const [label, detail] = gateActionCopy(j, kind);
+      return { kind, label, detail, ...nascentJourneyQuote(s, kind) };
+    }
+    if (road?.visitCopy && road.moves.includes(kind)) {
+      const [label, detail] = road.visitCopy;
       return { kind, label, detail, ...nascentJourneyQuote(s, kind) };
     }
     if (kind === "fixFoot" && j.furnace.dispersed) return { kind, label: "楔炉牵回散念", detail: "用楔头承住返识绳。拢念后桥身会稳住，原先的火路也会挪位。", ...nascentJourneyQuote(s, kind) };

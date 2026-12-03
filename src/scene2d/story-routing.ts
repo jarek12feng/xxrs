@@ -87,5 +87,9 @@ export function storyChapter(
   const owner = sceneOwner(s);
   if (owner) return owner;
   const available = storyChapters(s, showRoad);
-  return available.find((x) => x.id === preferred)?.id ?? available[0].id;
+  const chosen = available.find((x) => x.id === preferred);
+  if (chosen) return chosen.id;
+  if (s.realm === 1 && s.foundationJourney.location !== "home" && available.some((x) => x.id === "foundation"))
+    return "foundation";
+  return available[0].id;
 }

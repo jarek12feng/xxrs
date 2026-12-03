@@ -288,6 +288,7 @@ watch(() => j.value.note, note => {
     <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>
     <p v-if="chosen?.id === 'public-bell' && j.fullWorks.sounded && !j.fullWorks.failed && j.fullWorks.phase === 1" class="tide-reading">{{view.description}}</p>
     <p v-if="chosen?.id === 'full-plan' || chosen?.id === 'works-yard' && j.growth.cultivation >= 1800" class="tide-reading">{{view.description}}</p>
+    <p v-if="j.works.plan === 'lamp' && j.fullWorks.phase < 3 && (chosen?.id === 'trunk' || chosen?.id === 'water-board')" class="tide-reading">{{view.description}}</p>
     <p v-if="chosen?.id === 'rings' && !j.furnace.turned" class="forge-reading">{{view.description}}</p>
     <template v-if="chosen?.id === 'mat'">
       <p>元婴修为 {{j.growth.cultivation}} / {{nascentCap(j.growth.cultivation)}}<span v-if="j.growth.insight"> · {{ j.growth.cultivation === 2400 ? "行录留存心得" : "待炼心得" }} {{j.growth.insight}}</span></p>

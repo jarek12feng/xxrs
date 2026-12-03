@@ -130,6 +130,10 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await click("备护脉阵");
     host.querySelector<HTMLButtonElement>("[data-hotspot=chamber]")!.click();
     await nextTick();
+    const chamber = host.querySelector('[aria-label="现场操作"]')!;
+    const entry = [...chamber.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.trim() === "凝丹行功")!;
+    const risk = [...chamber.querySelectorAll("p")].find(p => p.textContent?.includes("失败伤势"))!;
+    expect(entry.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(host.textContent).toContain("预计出关年龄");
     expect(host.textContent).toContain("届时余寿");
     expect(host.textContent).toContain("失败伤势");
@@ -240,6 +244,7 @@ it("旧档金丹初成能开云选择步行石阶，按原报价过壁并勘明�
     expect(host.querySelector('[data-hotspot="path"]')).toBeNull();
     hotspot('survey').click();
     await nextTick();
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("两道山岬间便是出海的水路");
     expect(host.querySelector(".narrative-inspector")?.textContent).toContain("省去旧路绕行的一月");
   } finally { app.unmount(); }
 });

@@ -13,6 +13,7 @@ import { injuryCost, mortalCombatRisk } from "../mortality";
 import {revisitView} from "../world-revisits/projection";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AssayPanel from "./AssayPanel.vue";
+import { canCollect } from "./assay";
 import TideArray from "./TideArray.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 
@@ -173,6 +174,27 @@ const hotspots = computed(() =>
 const visible = computed(() =>
   rows.value.filter((r) => r.object === selected.value),
 );
+const planningApproach = computed(() =>
+  l.value.location === "harbor" && l.value.route === "none" && selected.value === "friends",
+);
+const atFurnace = computed(() => l.value.location === "chamber" && selected.value === "furnace");
+const actionGroups = computed(() => {
+  if (!atFurnace.value || l.value.assay.phase === "idle" || l.value.recipeVerified)
+    return [{ label: "", rows: visible.value }];
+  const groups: { label: string; rows: typeof visible.value }[] = [
+    { label: "", rows: [] },
+    { label: "调炉、滤潮或放弃试液", rows: [] },
+  ];
+  for (const row of visible.value) {
+    const action = row.action;
+    if (action.kind === "assay" && action.move === "bind" && canCollect(l.value.assay)) groups[0]!.rows.unshift(row);
+    else {
+      const mainMove = action.kind === "assay" && ["drain", "divide", "bind"].includes(action.move);
+      groups[mainMove ? 0 : 1]!.rows.push(row);
+    }
+  }
+  return groups;
+});
 watch(
   () => l.value.location,
   () => (selected.value = ""),
@@ -226,7 +248,7 @@ const hero = computed(() =>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false" @finishing="emit('finishing', $event)"/>
   <NarrativeStage v-else
     class="lizhao-stage"
-    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner' }"
+    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace }"
     compact-inspector
     :image="image"
     :title="title"
@@ -334,16 +356,20 @@ const hero = computed(() =>
       >
       <aside v-if="setback && l.location==='harbor' && (selected==='friends'||selected==='supplies')" aria-label="离照返港恢复" class="setback-note"><strong>{{setback.title}}</strong><p>{{setback.detail}}</p></aside>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
-      <AssayPanel v-if="l.location==='chamber' && selected==='furnace'" :assay="l.assay" :verified="l.recipeVerified" />
+      <AssayPanel v-if="atFurnace" :assay="l.assay" :verified="l.recipeVerified" />
+      <component v-for="group in actionGroups" :key="group.label" :is="group.label ? 'details' : 'div'">
+        <summary v-if="group.label">{{ group.label }}</summary>
+        <div class="lizhao-choice-list" :class="{ 'compact-choices': atFurnace || planningApproach }">
+          <div v-for="row in group.rows" :key="row.id" class="lizhao-choice">
+            <button :disabled="busy || !row.available" @click="send(row.action)">{{ row.label.split(" · ")[0] }}</button>
+            <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
+            <small v-if="row.action.kind !== 'assay' || row.action.move === 'discard'" class="action-cost">{{ [row.months ? `${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${row.quote.stones}` : '', row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+            <p v-if="row.error">{{ row.error }}</p>
+          </div>
+        </div>
+      </component>
       <button v-if="l.location==='harbor' && (selected==='friends'||selected==='supplies')" @click="artifactOpen=true">旧器谱与器室侧路 · 法宝温养</button>
-      <div v-for="row in visible" :key="row.id" class="lizhao-choice">
-        <button :disabled="busy || !row.available" @click="send(row.action)">
-          {{ row.label.split(" · ")[0] }}</button
-        >
-        <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
-        <small class="action-cost">{{ [row.months ? `${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${row.quote.stones}` : '', row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
-        <p v-if="row.error">{{ row.error }}</p>
-      </div><details v-if="l.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ l.last }}</p></details></template
+      <details v-if="l.last" class="past-response"><summary>回看刚才的经过</summary><p>{{ l.last }}</p></details></template
     >
   </NarrativeStage>
 </template>
@@ -494,6 +520,19 @@ const hero = computed(() =>
 }
 .lizhao-choice small {
   font-size: 12px;
+}
+@media (min-width: 901px) {
+  .lizhao-stage.compact-inspector.inspecting.furnace-inspection:not(.in-combat) :deep(.narrative-inspector:not(.narrative-notes)) {
+    max-height: 62dvh;
+  }
+  .compact-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .compact-choices .lizhao-choice { gap: 2px; margin-bottom: 0; }
+  .compact-choices .lizhao-choice:only-child { grid-column: 1 / -1; }
+  .compact-choices :is(.action-detail, .action-cost) { margin: 0; }
 }
 @media (min-width: 901px) and (max-height: 800px) {
   .lizhao-stage.in-combat .lizhao-hero,

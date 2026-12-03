@@ -134,7 +134,9 @@ function baseActionReceipt(
     } else {
       if (golden) {
         result.title = "金丹已成 · 云壁之外";
-        result.next = "以丹元护体独自越过云壁，踏上外海道途。";
+        result.next = after.goldenStory.direction === "none"
+          ? "先在行前居问明外海去向，再以丹元护体越过云壁。"
+          : "以丹元护体独自越过云壁，踏上外海道途。";
       }
       const a = growthPower(before), b = growthPower(after);
       result.payoff = [...(result.payoff ?? []), `同一套功法器物：基础伤害 ${a.damage} → ${b.damage}，护体 ${a.armor} → ${b.armor}。下一程仍按实际敌人与招式结算。`];
@@ -678,6 +680,15 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
     receipt.sceneLocal = true;
   }
+  if (receipt && intent.type === "goldenStory" &&
+      (intent.action.kind === "measure" || (after.goldenStory.practice &&
+      (intent.action.kind === "ask" || intent.action.kind === "practice")))) {
+    receipt.sceneLocal = true;
+  }
+  if (receipt && intent.type === "lizhao" && !after.lizhao.recipeVerified &&
+      (intent.action.kind === "verify" || intent.action.kind === "assay")) {
+    receipt.sceneLocal = true;
+  }
   // The courtyard shows each choice in context and the meal opens its own dialogue.
   if (receipt && !receipt.milestone && intent.type === 'nascentSoul' &&
       (intent.action.kind === 'covenant' || (intent.action.kind === 'ceremony' &&
@@ -687,7 +698,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
   // The pact scene already shows the opening and each exchange while there is another move to choose.
   if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;
-  if (receipt && intent.type==='foundationJourney' && ['sideInvestigate','sideResolve','revisit'].includes(intent.action.kind)) receipt.sceneLocal=true;
+  if (receipt && intent.type === "foundationJourney" &&
+      ["sideInvestigate", "sideResolve", "revisit", "sister", "reuniteSister", "consent", "evidence"].includes(intent.action.kind)) {
+    receipt.sceneLocal = true;
+  }
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.
     if (!receipt.milestone && !receipt.advancement && ['estateLife', 'shortLoop', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))

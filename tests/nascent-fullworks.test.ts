@@ -3,6 +3,7 @@ import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { fullWorksTerms } from "../src/nascent-journey/fullworks-state";
 import { fullWorksGoal } from "../src/nascent-journey/fullworks-view";
+import { nascentJourneyView } from "../src/nascent-journey/view";
 import normalLamp from "../docs/nascent-half-gate-20261120/normal-unity-4405.json";
 import { prototypeTerms, type WorksPlan } from "../src/nascent-journey/works-state";
 
@@ -78,10 +79,22 @@ it("正常档在归一后仍须完成全域施工才能踏入药庄，后续到�
   const forged = structuredClone(start);
   forged.nascentJourney.travel = {to:"estate",total:3,remaining:1};
   expect(validState(forged)).toBe(false);
-  const end = go(start,"reviseNear","surveyFull","fundFull","buildFull","visitOrchard","cutTrunk","returnFerry","visitEstate","feedBeds","yieldRoots");
+  const built = go(start,"reviseNear","surveyFull","fundFull","buildFull");
+  const quay = nascentJourneyView(built);
+  expect(quay.description).toContain("药乡灯脉工地赴旧梨园");
+  expect(quay.actions.find(row => row.kind === "visitEstate")?.detail).toContain("末畦还接不到水");
+
+  const orchard = go(built,"visitOrchard");
+  expect(nascentJourneyView(orchard).description).toContain("两道细渠的水便一起退下去");
+  const split = go(orchard,"cutTrunk");
+  const returnTrail = nascentJourneyView(split);
+  expect(returnTrail.description).toContain("沿下河小径回古渡");
+  expect(returnTrail.actions.find(row => row.kind === "returnFerry")?.label).toBe("折返古渡转赴药庄");
+
+  const end = go(split,"returnFerry","visitEstate","feedBeds","yieldRoots");
   expect(fullWorksGoal(end.nascentJourney)).toContain("回古渡静室");
   end.nascentJourney.growth.cultivation = 2399;
-  expect(fullWorksGoal(end.nascentJourney)).toContain("晴川药庄");
+  expect(fullWorksGoal(end.nascentJourney)).toContain("晴川药庄的山泉分水石");
 });
 
 it("药乡浅岸的小试会改变改图和重舟放行的正确刻度", () => {

@@ -126,7 +126,10 @@ const rows = computed(() => {
       },
     });
   if (selected.value === "duty" && !g.value.tideComplete) {
+    if (g.value.duty !== "none")
+      list.push({ label: "按分工复测一个潮期", action: { kind: "measure" } });
     for (const duty of ["ward", "survey"] as const) {
+      if (duty === g.value.duty) continue;
       const { stones, herbs } = goldenStoryQuote(
         { ...props.game, goldenStory: { ...g.value, duty } },
         { kind: "measure" },
@@ -136,7 +139,6 @@ const rows = computed(() => {
         action: { kind: "duty", duty },
       });
     }
-    list.push({ label: "按分工复测一个潮期", action: { kind: "measure" } });
   }
   if (selected.value === "record" && !g.value.oldRecord)
     list.push({
@@ -184,7 +186,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
 <template>
   <NarrativeStage
     class="golden-story"
-    :class="{'teacher-present':teacherPresent,'material-active':materialActive}"
+    :class="{'teacher-present':teacherPresent,'material-active':materialActive,'choice-grid':selected === 'rubbings' || (selected === 'teaching' && !g.practice)}"
     :image="
       place === 'home' ? '/art/golden-core/wayfarer-study.webp' : tideScene
         ? '/art/world-story/golden/tide-dike-council.webp'
@@ -240,7 +242,11 @@ const cooperation = computed(() => goldenCooperation(props.game));
       <p v-else>书页边上写着一个“缺”字。你可以照着听松的目录抄下卷次，也可以把想问的事托药路上的熟人带到古渡。</p>
     </template>
     <p v-if="selected === 'duty'">
-      顾沧遥须保药船，叶问苓要校旧图。读完两处刻度，再选一项分工；各备所需，复测一月。
+      {{ g.duty === "none"
+        ? "顾沧遥须保药船，叶问苓要校旧图。读完两处刻度，先选护堤或校图，各备所需复测一月。"
+        : g.duty === "ward"
+          ? "你与顾沧遥照看堤线，叶问苓核对潮尺。可按分工复测，或改领另一项。"
+          : "你与叶问苓校图，顾沧遥照看堤线。可按分工复测，或改领另一项。" }}
     </p>
     <p v-if="selected === 'record'">
       旧主人研究的是潮息与护体。你自己的修行经历，或许能与旧录互相印证。
@@ -315,6 +321,15 @@ const cooperation = computed(() => goldenCooperation(props.game));
 .direction-paper h3,.direction-paper p { margin:.3em 0; color:#392e23; }
 .direction-paper small { display:block; text-align:right; color:#70513b; }
 
+@media (min-width: 920px) {
+  .choice-grid :deep(.inspector-actions) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .choice-grid :deep(.inspector-actions > :not(.story-choice)) { grid-column: 1 / -1; }
+  .choice-grid .story-choice { margin: 0; }
+}
 .story-choice {
   margin: 12px 0;
 }

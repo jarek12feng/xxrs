@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { lifeReview } from "../src/life-review";
-import { endingReview, legacyError, resolveLegacy, validLegacy } from "../src/nascent-journey/ending-legacy";
+import { endingReview, legacyError, legacyView, resolveLegacy, validLegacy } from "../src/nascent-journey/ending-legacy";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import lamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
 import locks from "../docs/nascent-completion-20261120/normal-locks-4756.json";
@@ -34,6 +34,10 @@ describe.each([[lamp,"药庄的分水板"],[locks,"接舟岸的双闸水尺"],[b
   it("失误后选定收卷人，后辈实际用出最低一关的补法",()=>{
     const failed=walk(ferry(),"visitGate","startKnock","splitRush","abandonTrace","guardRecall","abandonTrace","anchorGlare","abandonTrace");
     expect(failed.nascentJourney.ending.outcome).toBe("teach");
+    if (failed.nascentJourney.ending.snapshot?.projectAnchor) {
+      expect(failed.nascentJourney.note).toContain("直追门心的强光");
+      expect(endingReview(failed).records.join("")).toContain("直追门心的强光");
+    }
     const taught=walk(failed,"teachEstate","seeTeaching");
     const idx=failed.nascentJourney.ending.rounds.map(r=>r.score);
     const mark=failed.nascentJourney.ending.snapshot?.projectAnchor;
@@ -47,7 +51,10 @@ describe.each([[lamp,"药庄的分水板"],[locks,"接舟岸的双闸水尺"],[b
     const passed=walk(ferry(),"visitGate","startKnock","splitSeam","guardRecall","anchorReverse");
     expect(passed.nascentJourney.ending.outcome).toBe("ascend");
     expect(nascentJourneyQuote(passed,"sendRoot").error).toBeTruthy();
-    const sealed=walk(passed,"landBeyond","sendRoot","receiveSkyReply");
+    const landed=walk(passed,"landBeyond");
+    expect(legacyView(landed).description).toContain("回舟正待开航");
+    const sealed=walk(landed,"sendRoot","receiveSkyReply");
+    expect(sealed.month).toBe(passed.month);
     expect(lifeReview(sealed).records.join("")).toContain("界瘴褪色的根须药囊");
     expect(endingReview(sealed).body).toContain("根须");
     expect(endingReview(sealed).records.join("")).toContain(object);

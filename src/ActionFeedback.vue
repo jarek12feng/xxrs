@@ -44,6 +44,13 @@ const openingTitle = milestone && ({
 } as Partial<Record<typeof milestone.kind, string>>)[milestone.kind];
 const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const isRetreat = !!props.receipt.retreat && !props.receipt.milestone && !isAdvancement;
+const settledRetreat = computed(() => props.expanded && isRetreat && !playing.value);
+const continueCaption = computed(() => props.continueLabel || (
+  championship?.venue === "sect" ? "回松间石台 · 找执事"
+    : championship ? "回会谷斗法台"
+    : milestone?.kind === "covenant" ? "礼成 · 回到灯下"
+    : "知晓结果 · 继续"
+));
 const receiptTime = computed(() => {
   const { months, retreat } = props.receipt;
   if (!months) return "本次行动不推进月份";
@@ -135,9 +142,10 @@ const ritualText = {
 
 <template>
   <section
-    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement, harvesting: receipt.valleyHarvest }]"
+    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement, harvesting: receipt.valleyHarvest, 'retreat-settled': settledRetreat }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
+    :data-milestone="milestone?.kind"
     :data-multi-month-retreat="receipt.retreat && receipt.retreat.months > 1 && !receipt.ritual ? true : undefined"
     :data-process="receipt.process?.kind"
     :data-storage-work="receipt.storageWork || undefined"
@@ -235,7 +243,7 @@ const ritualText = {
           <span class="completion-seal" aria-hidden="true">成</span>
           <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
         </section>
-        <p v-if="receipt.milestone" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
+        <p v-if="receipt.milestone && milestone?.kind !== 'golden'" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
           <ItemArt :id="receipt.equipment.artId ?? receipt.equipment.id" :size="72" />
           <div><strong>{{ receipt.equipment.stage }}</strong><p v-if="receipt.equipment.benefit" class="equipment-benefit">{{ receipt.equipment.benefit }}</p></div>
@@ -286,6 +294,13 @@ const ritualText = {
             <summary>查看决胜经过</summary>
             <p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p>
           </details>
+          <template v-else-if="milestone?.kind === 'golden' && receipt.notes.length">
+            <p class="receipt-note">{{ receipt.notes[0] }}</p>
+            <details v-if="receipt.notes.length > 1" class="retreat-record">
+              <summary>查看行功经过与金丹变化</summary>
+              <p v-for="(note,index) in receipt.notes.slice(1)" :key="index" class="receipt-note">{{ note }}</p>
+            </details>
+          </template>
           <template v-else-if="receipt.foundationReflection">
             <p class="receipt-note">{{ receipt.notes[0] }}</p>
             <aside class="foundation-reflection" aria-label="丹炉夹页">
@@ -305,8 +320,8 @@ const ritualText = {
           >
             {{ receipt.techniqueAction || `查看并装配${earnedRelic?.name}` }}
           </button>
-          <button class="primary full" @click="emit('close')">
-            {{ continueLabel || (championship?.venue === 'sect' ? '回松间石台 · 找执事' : championship ? '回会谷斗法台' : milestone?.kind === 'covenant' ? '礼成 · 回到灯下' : '知晓结果 · 继续') }}
+          <button v-if="!settledRetreat" class="primary full" @click="emit('close')">
+            {{ continueCaption }}
           </button></template
         >
         <template v-else
@@ -325,10 +340,22 @@ const ritualText = {
         </template>
       </template>
     </div>
+    <footer v-if="settledRetreat" class="receipt-confirmation">
+      <button class="primary full" @click="emit('close')">{{ continueCaption }}</button>
+    </footer>
   </section>
 </template>
 
 <style>
+.action-feedback.expanded.retreat-settled {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.retreat-settled > .retreat-stage,
+.receipt-confirmation { flex: none; }
+.retreat-settled > .receipt-body { min-height: 0; overflow: auto; }
+.receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
 .action-feedback.expanded.advancing{width:min(860px,100%)}
 .advancing .receipt-body{padding:16px 24px}
 .advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}
@@ -531,6 +558,14 @@ const ritualText = {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+@media (min-width: 601px) {
+  .action-feedback.expanded[data-milestone="golden"] .receipt-changes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.action-feedback.expanded[data-milestone="golden"] .receipt-changes li span {
+  color: #53462f;
 }
 .receipt-changes li {
   padding: 10px 12px;

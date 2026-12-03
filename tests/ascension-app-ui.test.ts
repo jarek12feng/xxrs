@@ -109,3 +109,20 @@ it('正式末雷胜利交由凝婴演出，不叠加提前报喜的通用回执'
  expect(document.querySelector('.receipt-dock')).toBeNull();
  expect(document.querySelector('.feedback-layer')).toBeNull();
 });
+
+
+it('金丹结算直接显示判定和丹药收支，练功经过可折叠重看', async () => {
+ const { default: ready } = await import('../docs/promotion-save-play-20261116/golden-commit.json');
+ const state = migrateSave(ready)!;
+ vi.mocked(load).mockResolvedValue({state,recovered:false});
+ app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
+ for (const label of ['继续游戏','服丹叩关','跳过演出']) {button(label).click();await flush();}
+ const receipt = document.querySelector('.action-feedback.expanded')!;
+ expect(receipt.querySelector('.receipt-note')?.textContent).toContain('判定 98/100');
+ expect(receipt.querySelector('.receipt-changes')?.textContent).toContain('凝丹丹药');
+ expect(receipt.querySelector('.receipt-next')?.textContent).toContain('先在行前居问明外海去向');
+ const details = [...receipt.querySelectorAll('details')].find(item => item.textContent?.includes('稳住经脉'));
+ expect(details?.open).toBe(false);
+ expect(details?.querySelector('summary')?.textContent).toContain('行功经过');
+ expect(button('知晓结果').closest('details')).toBeNull();
+});

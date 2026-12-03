@@ -102,6 +102,12 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(q.location === "home" && q.reunion && !h.expedition)add("听取苏婉宁与闻岑小队的探路计划 · 一月",{kind:"expeditionPlan"});
     }
     if(q.location === "ferry" && q.inheritance !== "none" && !q.won.includes("application"))fight("application");
+    if(q.cultivation>=400 && !hasSteady(q)) {
+      if(q.growth.steadyStudy === "none") {
+        if(q.location === "estate")add(`岑霁行功疗程 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"medicine"}).stones}、灵草 2、一月，之后亲自调息`,{kind:"steadyStudy",method:"medicine"});
+        if(q.location === "frontier")add(`独立研习稳脉 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"practice"}).stones}、三月，之后亲自调息`,{kind:"steadyStudy",method:"practice"});
+      } else fight("steady");
+    }
     for(const route of resourceRoutes) {
       if(q.location !== route || q.cultivation<200)continue;
       const p=q.growth.routes[route],info=routeInfo[route];
@@ -133,12 +139,6 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         const rate = s.recognition.innerMonth !== null ? "内门用炉" : "用炉";
         add(`借师门丹房处理${info.material} · ${rate}需贡献 ${quote.contribution}、${quote.months} 月`, pharmacy);
       } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? `交灵草 2，药材订单报酬灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}` : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
-    }
-    if(q.cultivation>=400 && !hasSteady(q)) {
-      if(q.growth.steadyStudy === "none") {
-        if(q.location === "estate")add(`岑霁行功疗程 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"medicine"}).stones}、灵草 2、一月，之后亲自调息`,{kind:"steadyStudy",method:"medicine"});
-        if(q.location === "frontier")add(`独立研习稳脉 · 灵石 ${growthQuote(s,{kind:"steadyStudy",method:"practice"}).stones}、三月，之后亲自调息`,{kind:"steadyStudy",method:"practice"});
-      } else fight("steady");
     }
   }
   if (mode === "relationship") {
@@ -180,7 +180,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     for (const [evidence, label] of [
       ["paper", "核对讣帖与邮递存根"],
       ["registry", "核对离渡申请与药债"],
-      ["control", "保全阵法副簿与救济凭证"],
+      ["control", q.ferryOutcome === "break" ? "核对副联与救济凭证" : "保全阵法副簿与救济凭证"],
     ] as const)
       if (!q.evidence.includes(evidence))
         add(label, { kind: "evidence", evidence });
@@ -419,7 +419,10 @@ export function journeyPresentation(s: State, relationship = false) {
       : speaker === '岑霁' ? (q.growth.routes.estate.revisited
         ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。许芦把救急的份额留足了，余下的再往外送。")
         : q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。'
-          : q.won.includes('salamander') ? (s.journey.branch === 'none' ? '取回来了？把药心放到案上。你若自己调，辅草在这边；也可以托我来调。' : '我来调，或是你亲自守火，都行。若带回师门，记着慢火收汁。药液拿回来，我再替你看脉。') : '药心性烈，先辨清药性，莫伤了经脉。')
+          : q.won.includes('salamander') ? (s.journey.branch === 'none' ? '取回来了？把药心放到案上。你若自己调，辅草在这边；也可以托我来调。' : '我来调，或是你亲自守火，都行。若带回师门，记着慢火收汁。药液拿回来，我再替你看脉。')
+            : estate.choice
+              ? '药心就在浅滩的石隙下。别追玄鳞螈，等它离开药床，下水取药就好。'
+              : '成熟的药心还在水下。先看取哪一床，若采尽这季的药，送出去的药就得少一批。')
       : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1

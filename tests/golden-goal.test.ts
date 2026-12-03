@@ -26,6 +26,13 @@ describe('金丹目标只列尚未完成的准备', () => {
     expect(goldenBlock(s)).not.toContain('温养镇潮印');
     expect(goldenBlock(s)).toContain('参悟澄息篇');
   });
+  it('未交接潮图时先提示问会期，交接后才提示候约', () => {
+    const s = conclaveCheckpoint();
+    s.outerSea.notice = null;
+    expect(conclaveGoal(s)).toContain('交接潮图');
+    s.outerSea.notice = s.month;
+    expect(conclaveGoal(s)).toContain('按会期候约');
+  });
   it('中期同样按定神珠、秘境与法门的实际进度提示', () => {
     const s = conclaveCheckpoint();
     s.outerSea.cultivation = 599;

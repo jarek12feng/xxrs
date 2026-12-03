@@ -50,6 +50,7 @@ const dimensions = ["战力","根基","神识","准备"];
       <div v-for="(score,index) in preview.conservative" :key="index" :class="{weak:index===weak}"><small>{{names[index]}}</small><b>{{score.toFixed(1)}}</b><i :style="{width:score+'%'}"/></div>
     </div>
     <p>预计均分 <b>{{preview.average.toFixed(1)}}</b>。{{forecast}}</p>
+    <slot />
     <p>{{advice}}</p>
     <details><summary>查验装配、实证与三关分解</summary>
       <div class="dimensions"><span v-for="(score,index) in [base.w,base.b,base.s,base.p]" :key="index">{{dimensions[index]}} <b>{{score.toFixed(1)}}</b></span></div>

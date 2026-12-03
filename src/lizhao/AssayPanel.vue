@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { assayView, type AssayState } from "./assay";
+import { assayView, canCollect, type AssayState } from "./assay";
 const props = defineProps<{ assay: AssayState; verified: boolean }>();
 const view = computed(() =>
   props.verified && props.assay.phase === "idle"
     ? { title: "药理已有记录", clue: "先前验证的药理保留，不必重做试炉。" }
     : assayView(props.assay),
 );
+const working = computed(() => props.assay.phase !== "idle" && !props.verified);
 </script>
 <template>
   <section
@@ -27,7 +28,7 @@ const view = computed(() =>
     </div>
     <div role="status">
       <strong>{{ view.title }}</strong>
-      <p>{{ view.clue }}</p>
+      <p>{{ working ? (canCollect(assay) ? "药性已分，可合槽收药。" : "分离达到两层，潮息与负担合计不得超过两层。") : view.clue }}</p>
       <div
         v-if="assay.phase !== 'idle'"
         class="assay-readings"
@@ -41,14 +42,16 @@ const view = computed(() =>
           <meter min="0" max="2" :value="assay.separation"
         /></label>
         <label
-          >行炉负担 {{ assay.strain }}/2
-          <meter min="0" max="2" :value="assay.strain"
+          >负担 {{ assay.strain }}/2
+          <meter aria-label="行炉负担" min="0" max="2" :value="assay.strain"
         /></label>
       </div>
-      <details v-if="!verified" class="assay-help"><summary>查看试炉提示（可选）</summary><p>分槽缓炼稳妥省料；分念辨性较快，但会积累行炉负担。收念可消退负担，滤草或御印可处理潮息；每项操作的耗时与炉况变化，皆会立时显出。</p></details>
-      <small v-if="!verified"
-        >观察不耗时，可留炉回港。缓炼两月，其他行炉操作各一月；弃炉不耗月。操作后的炉况立时可见。行炉负担仅属本炉，不损伤识海。封存辅药不动用。</small
-      >
+      <details v-if="!verified" class="assay-help">
+        <summary>查看试炉提示（可选）</summary>
+        <p v-if="working">{{ view.clue }}</p>
+        <p>分槽缓炼需两月；分念辨性较快，但会积累行炉负担。收念可消退负担，滤草或御印可处理潮息。各项报价会预示月数和结果。</p>
+        <small>{{ working ? "备炉已投入普通灵草两株。" : "" }}缓炼两月，其他行炉操作各一月。观察、弃炉均不耗时，可留炉回港。行炉负担仅属本炉，不损伤识海。封存辅药不动用。</small>
+      </details>
       <small v-else
         >药理已经掌握。带好主药与定性辅药，可回古渡筹备化婴丹；不必重做试炉。</small
       >
@@ -57,13 +60,13 @@ const view = computed(() =>
 </template>
 <style scoped>
 .assay-observation {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid #b8aa7255;
   background: #142c27cc;
-  margin: 12px 0;
 }
 .assay-observation p {
   margin: 8px 0;
@@ -102,18 +105,19 @@ const view = computed(() =>
   box-shadow: 0 0 15px #d7d8a166;
 }
 .assay-readings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0;
 }
 .assay-readings label {
   display: grid;
   gap: 4px;
   color: #ece5cc;
+  font-size: var(--scene-panel-detail, 13px);
 }
 .assay-readings meter {
-  width: 100px;
+  width: 100%;
 }
 .tide-foam {
   position: absolute;

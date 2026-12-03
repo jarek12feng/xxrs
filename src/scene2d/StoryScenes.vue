@@ -60,7 +60,7 @@ watch(() => encounter.value ? chapter.value : null, (owner) => {
 watch([chapter, () => props.game], () => writeStoryPreference(props.game, chapter.value, localStorage), { immediate: true });
 function followGrowth(){ if(props.game.realm) { preferred.value=props.game.realm === 1 ? 'foundation' : props.game.realm === 3 ? 'nascent' : props.game.conclave.stage >= 2 ? 'nascent' : 'sea'; return; } if(props.game.qi < 120 || props.game.qiJourney.gates === 2) emit('cultivate'); else preferred.value='qi'; }
 function choose(id:string){if(!encounter.value&&!props.busy)preferred.value=id;}
-defineExpose({ choose });
+defineExpose({ choose, travelRoute });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">

@@ -1385,7 +1385,10 @@ function dispatchCommand(input: State, c: Command): State {
           learn(s, "herb");
           log(
             s,
-            "营地笔记指向雾岭。山门守卫提醒：炼气之躯难抵山瘴；筑基后凭通行令，或自行识阵，才能深入。",
+            (s.journey.approach === "rescue"
+              ? "你记下采药人指的三道刻痕，去雾岭对照岔路石。"
+              : "药篓的三道刻痕与营地笔记相合，余下半句得去雾岭找。") +
+              "要穿过山瘴，须筑基后凭通行令或自行识阵。",
           );
         }
       }

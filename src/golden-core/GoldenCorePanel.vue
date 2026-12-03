@@ -49,8 +49,8 @@ const options = computed(() => {
     choices.push({ label, action });
   if (s.realm === 2) {
     if (!t.farShore) {
-      if (cloudsParted.value) add("循石阶独自越过云壁 · 勘明归山近道", { kind: "farShoreBySteps" });
       add("以丹元护体，独自越过云壁", { kind: "farShore" });
+      if (cloudsParted.value) add("循石阶独自越过云壁 · 勘明归山近道", { kind: "farShoreBySteps" });
     }
   } else if (t.duel) {
     for (const [move, label] of [
@@ -94,7 +94,7 @@ const options = computed(() => {
     if (!t.medicine && !t.pills)
       add("整备行装，赴凝露药圃取结丹主药", { kind: "prepare" });
     if (t.medicine && !t.pills) {
-      add("自行合药 · 需心得 2，研读可备", { kind: "brew", method: "self" });
+      add(s.study >= 2 ? "自行合药" : "自行合药 · 需心得 2，研读可备", { kind: "brew", method: "self" });
       add("委托丹师炼制", { kind: "brew", method: "commission" });
     }
     if (t.site === "none") {
@@ -223,6 +223,8 @@ watch(hotspots, (objects) => {
   <NarrativeStage
     v-if="visible && !storyOpen"
     class="golden-core"
+    :class="{ 'preparation-choices': (inspectingCloudGate && cloudsParted) || (selected === 'furnace' && g.medicine && !g.pills)
+      || (selected === 'chamber' && game.realm === 1 && g.site === 'none') }"
     compact-inspector
     aria-label="凝丹机缘与金丹初行"
     :stage-key="stageKey"
@@ -281,27 +283,7 @@ watch(hotspots, (objects) => {
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
       石偶气势 {{ g.duel.enemy }} · 出招不耗年月<br />{{ goldenTells[g.duel.turn % 3] }}
     </p>
-    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && (selected === 'furnace' || selected === 'chamber')" :place="selected" :core="g" />
     <button v-if="selected === 'furnace' && g.pills" @click="selected = 'chamber'">带药去静室</button>
-    <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
-      <p>
-        筑基修行 {{ game.foundationJourney.cultivation }}/600 ·
-        {{
-          game.foundationJourney.epilogue
-            ? "本境考验与归山已完成"
-            : "还需完成稳脉、贯流、长风归流与归山"
-        }}
-      </p>
-      <p v-if="exitLife === 0">凝丹需闭关六个月。你的余寿撑不到出关，无法入定叩关。</p>
-      <p v-else>
-        预计出关年龄 {{ formatLifeMonths(exitAge) }}；按突破前寿限，届时余寿
-        {{ formatLifeMonths(exitLife) }}。成功后寿限再增三百年。
-      </p>
-      <p>
-        每次叩关消耗凝丹丹药 1 枚、六个月及已备护持。失败伤势
-        +2，保留灵地、功法与筑基成果；可重新取药再试。
-      </p>
-    </template>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
       {{
         g.expedition === "won"
@@ -311,25 +293,6 @@ watch(hotspots, (objects) => {
             : "已抵凝露药圃。可迎战守药石偶，也可沿原路撤回。"
       }}
     </p>
-    <div v-for="o in shown" :key="o.id" class="scene-choice">
-      <button :disabled="busy || !o.available" @click="send(o.action)">
-        {{ o.label.split(" · ")[0] }}
-      </button>
-      <small v-if="o.label.includes(' · ')">{{
-        o.label.split(" · ").slice(1).join(" · ")
-      }}</small>
-      <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
-      <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
-      <button
-        v-if="o.purchase"
-        :disabled="busy || !!o.purchase.error"
-        @click="emit('act', { type: 'buyMaterials', tier: 1, count: o.purchase.count })"
-      >
-        补齐灵蕴草 {{ o.purchase.count }} 株 · {{ o.purchase.price }}灵石
-      </button>
-      <small v-if="o.purchase?.error" class="action-risk">{{ o.purchase.error }}</small>
-    </div>
-    <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && g.expedition === 'idle'">
       <button
         v-if="game.realm === 1 && game.foundationJourney.location !== 'home'"
@@ -358,6 +321,47 @@ watch(hotspots, (objects) => {
         劳作六个月筹资
       </button>
     </template>
+    <div v-for="o in shown" :key="o.id" class="scene-choice">
+      <button :disabled="busy || !o.available" @click="send(o.action)">
+        {{ o.label.split(" · ")[0] }}
+      </button>
+      <small v-if="o.label.includes(' · ')">{{
+        o.label.split(" · ").slice(1).join(" · ")
+      }}</small>
+      <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <button
+        v-if="o.purchase"
+        class="ingredient-purchase"
+        :disabled="busy || !!o.purchase.error"
+        @click="emit('act', { type: 'buyMaterials', tier: 1, count: o.purchase.count })"
+      >
+        补齐灵蕴草 {{ o.purchase.count }} 株
+        <small>{{ o.purchase.price }}灵石</small>
+      </button>
+      <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
+      <small v-if="o.purchase?.error" class="action-risk">{{ o.purchase.error }}</small>
+    </div>
+    <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
+    <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
+      <p>
+        筑基修行 {{ game.foundationJourney.cultivation }}/600 ·
+        {{
+          game.foundationJourney.epilogue
+            ? "本境考验与归山已完成"
+            : "还需完成稳脉、贯流、长风归流与归山"
+        }}
+      </p>
+      <p v-if="exitLife === 0">凝丹需闭关六个月。你的余寿撑不到出关，无法入定叩关。</p>
+      <p v-else>
+        预计出关年龄 {{ formatLifeMonths(exitAge) }}；按突破前寿限，届时余寿
+        {{ formatLifeMonths(exitLife) }}。成功后寿限再增三百年。
+      </p>
+      <p>
+        每次叩关消耗凝丹丹药 1 枚、六个月及已备护持。失败伤势
+        +2，保留灵地、功法与筑基成果；可重新取药再试。
+      </p>
+    </template>
+    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && (selected === 'furnace' || selected === 'chamber')" :place="selected" :core="g" />
     <p v-if="actionReceipt && !g.duel" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <template v-if="game.realm === 2">
@@ -381,13 +385,21 @@ watch(hotspots, (objects) => {
 .home-furnace {position:absolute;left:27%;bottom:18%;width:18%;height:26%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:brightness(.84) drop-shadow(3px 4px 2px #2d291f77);pointer-events:none}
 
 @media (min-width: 601px) {
-  .golden-core :deep(.battle-inspector .inspector-actions) {
+  .golden-core :deep(.battle-inspector .inspector-actions),
+  .preparation-choices :deep(.inspector-actions) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 12px;
   }
-  .golden-core :deep(.battle-inspector .inspector-actions > :not(.scene-choice)) { grid-column: 1 / -1; }
-  .golden-core :deep(.battle-inspector) .scene-choice { margin: 0; }
+  .golden-core :deep(.battle-inspector .inspector-actions > :not(.scene-choice)),
+  .preparation-choices :deep(.inspector-actions > :not(.scene-choice)) { grid-column: 1 / -1; }
+  .golden-core :deep(.battle-inspector) .scene-choice,
+  .preparation-choices .scene-choice { margin: 0; }
+  .preparation-choices .ingredient-purchase {
+    width: 100%;
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
 }
 .past-response { margin-top: 16px; font-size: 13px; }
 .past-response summary { cursor: pointer; }

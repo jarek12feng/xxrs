@@ -12,6 +12,7 @@ import { pilgrimageView, pilgrimageSites, isPilgrimageMove, pilgrimageError, res
 import { settlePassage, useValleyTool, valleyTool, type ValleyTool } from "./voyage-equipment";
 import { bridgePatternError, isForgePattern, salvageBlade, temperOnBridge, type ForgePattern } from "./forge-tempering";
 import { gateError, gateSites, isGateMove, resolveGate, type GateMove } from "./gate";
+import { prototypeTerms } from "./works-state";
 import { worksError, worksSites, worksMonth, worksMonths, isWorksMove, resolveWorks, type WorksMove } from "./works-rules";
 import { recallFurnace, furnaceReading, probeFurnace, turnFurnace, wedgeFurnace } from "./furnace";
 import type { State } from "../world";
@@ -186,9 +187,13 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
     return "你沿倒过来的副星刻独自穿过云海。脚掌碰到炉沿时腕上的归标仍亮着，下一位问路的人站在星架旁。";
   if (to === "trialBank" && j.works.plan === "locks" && works.phase === 1)
     return "上闸隔山打来两声灯号。船边的春种袋压低了吃水线，岸上挂着一根带麻结的测绳。";
+  if (to === "trialBank" && j.works.plan === "locks" &&
+      j.works.installed === prototypeTerms.locks.months && j.works.phase === 0)
+    return "接舟岸的刻漏已经装好。首只带白漆水尺的量潮舟仍系在古渡；可循灯回古渡，在空舟系缆处放舟。";
   if (to === "trialBank") return (j.voyage.bank === "ridge" ? "青嶂关在云上，药道下方的背水湾被山影围成一圈。" : "梨树栽在药乡堤内，自古渡望不见的老根如今就在脚边。") + (j.voyage.returned ? "试航空舟已系于接舟桩。" : j.voyage.pair === "rootStele" ? "本体循远标落到下游接桩；途中神念已沿归绳折返，独守古渡上游药引。两端灯色互换，水势从未脱手。" : arrival.trialBank);
   if (to === "pass" && j.pass.cleared) return "药车已经抵达。沿你分开的山口，药铺的伙计把最后一箱药抬下车。";
   if (to === "ferry") {
+    if (j.voyage.returned) return "你落到古渡试航石埠。空舟已经系在接舟岸，手里的两岸水签仍可核对。";
     if (j.boat.landed) return "你落回测杆旁。归舟仍停在浅滩；船工沿着彼岸的灯火行船。";
     j.boat.landed = true;
   }

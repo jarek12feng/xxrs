@@ -71,6 +71,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   await click("将护持转到侧岸");
   expect(document.querySelector(".shore-ward")).toBeTruthy();
   expect(document.body.textContent).toContain("侧岸回流已被护持分开");
+  expect(document.querySelector(".choice-group .choices button")?.textContent).toContain("引舟靠岸");
   await click("引舟靠岸");
   expect(s.value.nascentSoul.ability).toBe("done");
   expect(document.querySelector(".crew-reply")?.textContent).toContain("先系牢舟");

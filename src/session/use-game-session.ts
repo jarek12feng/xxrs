@@ -26,11 +26,12 @@ export function useGameSession(
       ready.value = true;
     }
   }
-  async function persist(state: State, beforeKnock?: State) {
+  async function persist(state: State, beforeKnock?: State, beforePublish?: () => void) {
     if (busy.value) return false;
     busy.value = true;
     try {
       await storage.save(state, beforeKnock);
+      beforePublish?.();
       game.value = state;
       notice.value = "";
       accepted();

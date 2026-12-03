@@ -19,6 +19,7 @@ import StayEndingMoment from "./StayEndingMoment.vue";
 import TeachEndingMoment from "./TeachEndingMoment.vue";
 import { useEndingStageAudio } from "./ending-audio";
 import EndingPreview from "./EndingPreview.vue";
+import SkyRift from "./SkyRift.vue";
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { settlementReceipt } from '../scene2d/combat/battle-settlement';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
@@ -60,7 +61,8 @@ const entrance = computed(() => ({x:atBeacon.value ? 20 : 37, y:85}));
 const actor = useSceneApproach({animated:()=>true,initial:entrance.value});
 const {position,moving,frame,facing} = actor;
 const locked = computed(()=>ending.value.outcome === "teach" || ending.value.outcome === "ascend" || !!ending.value.snapshot);
-const showHero = computed(()=>!(ending.value.outcome === "teach" && ending.value.legacy.recipient !== "none"));
+const humanReply = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.witnessed);
+const showHero = computed(()=>!humanReply.value && !(ending.value.outcome === "teach" && ending.value.legacy.recipient !== "none"));
 const suPresent = computed(() => atSuWater(props.game));
 const suScene = computed(() => {
   if (!suPresent.value) return null;
@@ -73,8 +75,11 @@ const suScene = computed(() => {
   if (preview.value && atHome.value && l.pilot === "returned" && l.chart) return "desk";
   return null;
 });
+const choosingRecipient = computed(() => ending.value.outcome === "teach" && ending.value.legacy.recipient === "none");
 const teachingHandoff = computed(() => ending.value.outcome === "teach" && !ending.value.legacy.witnessed && ending.value.legacy.recipient !== "none" && !(suPresent.value && ending.value.legacy.suAfter && ending.value.legacy.suAfter !== "moored"));
-const shore = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.landed);
+const skyOpened = computed(() => ending.value.outcome === "ascend" && !ending.value.legacy.landed);
+const openingGate = computed(() => skyOpened.value && !!gatePlayback.frame.value);
+const shore = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.landed && !humanReply.value);
 const stay = computed(() => ending.value.outcome === "stay");
 const stageTitle = computed(()=>gateAftermath.value ? endingTrialView(gateAftermath.value.before).title : preview.value ? atHome.value ? "古渡静室 · 去留案" : "旧界闸 · 门前勘尺" :
   ending.value.outcome === "none" ? trial.value.title :
@@ -142,35 +147,36 @@ watch(() => props.game, (next, before) => {
       next: won ? '迈上门外第一阶，再走到天外渡头。' : '回到人间，将三关的经历写进未竟的手稿。',
     }, gateStart, next, resumedGate),
   };
-  gatePlayback.play([{ value: true, durationMs: 650 }]);
+  gatePlayback.play([{ value: true, durationMs: won ? 2800 : 650 }]);
 });
 watch(() => props.busy, busy => { if (!busy) submittedRound.value = undefined; }, { flush: 'post' });
 watch(key,()=>{close();actor.reset(entrance.value);});
 </script>
 <template>
   <NarrativeStage class="ending-stage" :class="{evaluating:preview}" :stage-key="'ending-'+j.location"
-    :eyebrow="shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || receipt ? '' : description" :hotspots="hotspots"
-    :active="selected" compact-inspector @select="choose" @close="close">
+    :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || receipt ? '' : description" :hotspots="hotspots"
+    :active="selected" :inspector-key="confirm ?? undefined" compact-inspector @select="choose" @close="close">
     <template #world>
-      <div class="ending-field" :data-final-exchange="gatePlayback.frame.value || undefined" :class="[scene.pressure,{misstep:ending.misstep, footfall:shore && !arrivedOnMount && ending.legacy.gift==='none'}]">
-        <div v-if="scene.pressure==='seam'" class="sky-seam" role="img" aria-label="云层收束时露出一道窄缝"/>
+      <div class="ending-field" :data-final-exchange="gatePlayback.frame.value || undefined" :data-ascension-flight="openingGate || undefined" :class="[scene.pressure,{misstep:ending.misstep, guided:skyOpened, footfall:shore && !arrivedOnMount && ending.legacy.gift==='none'}]">
+        <SkyRift v-if="scene.pressure === 'seam' || skyOpened" :beam="skyOpened" :opening="openingGate" :unstable="ending.misstep" />
+        <button v-if="openingGate" class="skip-guidance" @click="gatePlayback.stop()">略过接引演出</button>
         <img v-if="scene.pressure==='seam' && ending.snapshot?.breach && breachArt[ending.snapshot.breach.tool]" class="moor-relic breach-relic" :src="'/art/items/'+breachArt[ending.snapshot.breach.tool]+'.webp'" :alt="trial.description">
         <i v-if="scene.pressure==='seam' && ending.snapshot?.breach?.tied" class="seam-line" role="img" aria-label="副绳从手腕牵回旧岸"/>
         <img v-if="scene.pressure==='guard'" class="loose-spirit" :class="{settled:bodyShakes}" :src="characterArt(character,'guard')" :alt="trial.description">
         <i v-if="scene.pressure==='guard' && bodyShakes" class="guard-dust" role="img" aria-label="婴影贴身，靴底石粉向外震出两圈"/>
-        <div v-if="scene.pressure==='star'" class="gate-stars" role="img" aria-label="门前两点反光一明一暗，暗处的归星仍系着旧路"><i/><i/></div>
-        <div v-if="scene.pressure==='star' && ending.snapshot?.tideWindow" class="shore-echo" :class="{late:ending.snapshot.tideWindow===4}" role="img" :aria-label="trial.description">
+        <div v-if="scene.pressure==='star' && !skyOpened" class="gate-stars" role="img" aria-label="门前两点反光一明一暗，暗处的归星仍系着旧路"><i/><i/></div>
+        <div v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.tideWindow" class="shore-echo" :class="{late:ending.snapshot.tideWindow===4}" role="img" :aria-label="trial.description">
           <span>三<i/></span><span>四<i/></span>
         </div>
-        <div v-if="suPresent && scene.pressure==='star' && ending.legacy.chart && ending.legacy.pact!=='none' && !ending.misstep"
+        <div v-if="suPresent && scene.pressure==='star' && !skyOpened && ending.legacy.chart && ending.legacy.pact!=='none' && !ending.misstep"
           class="pilot-signal" :class="{across:ending.legacy.pact==='together', high:j.voyage.bank==='orchard'}"
           role="img" :aria-label="(ending.legacy.pact==='together'?'门外侧的测舟':'古渡归航台')+'正送来独航时用过的灯讯'"><i/></div>
-        <div v-if="scene.pressure==='star' && ending.snapshot?.projectAnchor" class="anchor-reading" :class="ending.snapshot.projectAnchor" aria-hidden="true">
+        <div v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.projectAnchor" class="anchor-reading" :class="ending.snapshot.projectAnchor" aria-hidden="true">
           <span v-if="ending.snapshot.projectAnchor==='mirror'">碑阴 <i/> 门背</span>
           <template v-else><span>近渠<i/></span><span>远渠<i/></span></template>
         </div>
-        <img v-if="scene.pressure==='star' && ending.snapshot?.projectAnchor" class="moor-relic" :src="ending.snapshot.projectAnchor==='mirror' ? '/art/items/route-map.webp' : '/art/items/ziyun-root.webp'" :alt="ending.snapshot.projectAnchor==='mirror' ? '星盘上倒映着碑阴的错刻' : '根标伸向分岔的水路'">
-        <img v-if="scene.pressure==='star' && ending.snapshot?.tideWindow && mooringTool(game)" class="moor-relic" :src="mooringTool(game)==='sword'?'/art/items/sword-refined.webp':'/art/items/vial-refined.webp'" alt="出战主器映着岸上的钟声">
+        <img v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.projectAnchor" class="moor-relic" :src="ending.snapshot.projectAnchor==='mirror' ? '/art/items/route-map.webp' : '/art/items/ziyun-root.webp'" :alt="ending.snapshot.projectAnchor==='mirror' ? '星盘上倒映着碑阴的错刻' : '根标伸向分岔的水路'">
+        <img v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.tideWindow && mooringTool(game)" class="moor-relic" :src="mooringTool(game)==='sword'?'/art/items/sword-refined.webp':'/art/items/vial-refined.webp'" alt="出战主器映着岸上的钟声">
         <SuReturnBoat v-if="suPresent && ending.legacy.suAfter && !ending.legacy.witnessed && ending.legacy.gift==='none'" :journey="j"/>
         <SuChartFigure v-if="suScene" class="su-ending-figure" :class="suScene"
           pose="trace"
@@ -185,7 +191,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         </div>
         <img v-if="scene.prop && !stay && !teachingHandoff" class="legacy-object" :style="{left:scene.x+'%',top:(scene.y+6)+'%'}" :src="scene.prop" :alt="scene.focus">
         <WalkingActor v-if="showHero" :character="character" :label="game.name" class="ending-hero"
-          :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="scene.pressure?'guard':'idle'"/>
+          :position="skyOpened && !openingGate ? { x: 55, y: 33 } : position" :moving="moving" :frame="frame" :facing="facing" :pose="scene.pressure?'guard':'idle'"/>
 
         <aside v-if="!gateAftermath && !submittedRound && !stay && !selected && (receipt || lastRound && ending.outcome==='none')" class="field-receipt" role="status">
           <strong v-if="lastRound && ending.outcome==='none'">{{phaseNames[ending.rounds.length-1]}}已定 · 处置 {{lastRound.operation}} · 关分 {{lastRound.score.toFixed(1)}} / 100</strong>
@@ -203,15 +209,18 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template v-else>
       <p v-if="suAtDesk" class="field-tell">{{suAtDesk}}</p>
-      <EndingPreview v-if="preview" :game="game"/>
-      <p v-if="preview && atHome">若决意叩门，从古渡沿旧界闸云路去门前勘尺。</p>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
-      <article v-for="row in rows" :key="row.kind">
-        <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
-        <p v-if="row.detail">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
-      </article>
+      <component :is="preview ? EndingPreview : 'div'" v-bind="preview ? { game } : undefined">
+        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'recipient-options': choosingRecipient }">
+          <article v-for="row in rows" :key="row.kind">
+            <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
+            <p v-if="row.detail">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
+          </article>
+        </div>
+      </component>
+      <p v-if="preview && atHome">若决意叩门，从古渡沿旧界闸云路去门前勘尺。</p>
       <details v-if="ending.rounds.length"><summary>三关实际读数</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
 
     </template>

@@ -4,6 +4,8 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { dispatch, migrateSave, validState } from '../src/core';
 import { explorationReviewCheckpoint } from '../docs/feedback-exploration-review-20261118/checkpoint';
 import { explorationClosure } from '../src/exploration/closure';
+import { familySearchView } from '../src/exploration/family-search-view';
+import { lifeReview } from '../src/life-review';
 import WorldPanel from '../src/WorldPanel.vue';
 let app:App|undefined;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';});
@@ -74,7 +76,28 @@ it.each(['luchi', 'mentor', 'none'] as const)('灯塔护持 %s 只按此次遭�
   const reading = explorationClosure(after, 'sea')!;
   expect(reading.body.includes('亲手接过父亲的信')).toBe(aid === 'luchi');
   expect(reading.body.includes('执事守住灯塔的阵眼')).toBe(aid === 'mentor');
+  expect(JSON.stringify(lifeReview(after)).includes('陆迟在孤灯认出父亲')).toBe(aid === 'luchi');
   const reloaded = migrateSave(JSON.parse(JSON.stringify(after)));
   expect(explorationClosure(reloaded,'sea')).toEqual(reading);
   expect(dispatch(reloaded,{type:'explore',place:'sea',id:'又回陆家'})).toBe(reloaded);
+});
+
+it('沿同一条营地线索接到雾岭，并在灯塔现场交代谁亲手接信', async () => {
+  const ridge = explorationReviewCheckpoint('peak');
+  ridge.journey.maps.peak = 0;
+  expect(familySearchView(ridge, 'peak').line).toContain('采药人');
+  ridge.journey.maps.peak = 2;
+  expect(familySearchView(ridge, 'peak').line).toContain('或许知道陆迟父亲的下落');
+  ridge.journey.maps.peak = 0;
+  ridge.journey.approach = 'trace';
+  expect(familySearchView(ridge, 'peak').line).toContain('营地笔记');
+  const sea = explorationReviewCheckpoint('sea');
+  sea.journey.encounters.sea!.aid = 'luchi';
+  app = createApp({render:() => h(WorldPanel, {game:sea,busy:false,running:false,atlasMode:'explore',selectedPlace:'sea',embedded:true})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  const room = document.querySelector('[data-family-site="sea"]')!;
+  expect(room.textContent).toContain('陆迟认出了父亲');
+  expect(room.textContent).toContain('回去给你娘。海上还有船。');
+  expect(room.textContent).toContain('陪陆迟送信回家');
 });

@@ -4,7 +4,7 @@ import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
 import { worksTerms } from "./works-state";
-import { fullWorksTerms } from "./fullworks-state";
+import { canReachEstate, fullWorksTerms } from "./fullworks-state";
 import { currentFullMoves, fullSurveys, fullWorksSites, type FullWorksMove } from "./fullworks";
 
 const names: Record<FullWorksMove,string> = {
@@ -15,15 +15,40 @@ const names: Record<FullWorksMove,string> = {
   enterChart:"从炉沿照向天门", steerMirror:"沿镜向错半寸转针", steerGlare:"照原图同向转针", leaveAnchor:"留下自己的归标", repairFull:"重校失准处",
 };
 const trialGoals = {
-  lamp:["梨园主干一开便能吞尽全线水。近渠与药庄新渠已接好，旧干仍横在分水石前。","梨园已经见水。沿山脊向旧药庄走，看看新渠最末一畦。","旧药庄的换水板上记着时辰。种药人能否在你收念后照料下一轮？"],
   locks:["重船在古渡上闸排成行。上游闸工朝你摊开手掌，下游还有一枚能独立挪动的铜齿。","船身沉过了样舟的旧泥线。岸边盘着测绳，闸柄旁的两道刻痕都还清楚。","末舟已过接舟岸。下一班船何时开闸，要看两岸能否自己递灯。"],
   beacon:["云外炉台已经能照进门隙。把信物送到门内，再亲赴旧闸看反面的星位。","旧闸内壁映出副标。炉沿刻度在你身后，这里是它的背面。","银叶已找到回程，云外炉台还有最后一环，那里等着第一次独自认星归航的人。"],
 };
+function lampTrialGoal(j: NascentJourney): string {
+  switch (j.fullWorks.phase) {
+    case 0:
+      return j.location === "orchard"
+        ? "梨园近渠与晴川远渠都已接好。旧干阀口一动，两道细渠的水便一起退下去。"
+        : "近渠与远渠已经接好。先从古渡的药乡灯脉工地赴旧梨园，看看旧干怎样牵动两条新渠。";
+    case 1:
+      return j.location === "estate"
+        ? "清水已从旧渠流到药庄，畦尾分水板还没有接通。"
+        : j.location === "orchard"
+          ? "梨园已经见水。沿下河小径回古渡，再循旧药渠赴晴川药庄查末畦。"
+          : "梨园已经见水。从古渡循水上药庄，去看新渠最末一畦。";
+    default:
+      return "晴川药庄的分水板上记着换水时辰。种药人能否在你收念后照料下一轮？";
+  }
+}
+export function lampWorksTravelCopy(j: NascentJourney, move: string): [string, string] | undefined {
+  const f = j.fullWorks;
+  if (!canReachEstate(j)) return;
+  if (move === "visitOrchard" && f.phase === 0)
+    return ["赴药乡旧梨园", "循灯脉工地赴旧梨园，到旧干分水口查看上游。"];
+  if (move === "returnFerry" && j.location === "orchard" && f.phase === 1)
+    return ["折返古渡转赴药庄", "从古渡循旧药渠赴晴川药庄，到畦尾接末段水。"];
+  if (move === "visitEstate" && f.phase === 0)
+    return ["循药渠赴晴川药庄", "可先去认路。梨园旧干尚未分流，末畦还接不到水。"];
+}
 export function fullWorksGoal(j: NascentJourney): string {
   const p = j.works.plan, f = j.fullWorks;
   if (p === "none" || !j.works.complete || j.growth.cultivation < 1800 || j.growth.cultivation === 2400) return "";
   if (f.phase === 3) {
-    const site = {lamp:"晴川药庄的分水板",locks:"接舟岸的下闸",beacon:"云外炉台的归标"}[p];
+    const site = {lamp:"晴川药庄的山泉分水石",locks:"接舟岸的双岸水则石",beacon:"云外炉台的炉沿界石"}[p];
     return j.growth.cultivation < 2399 ? `全域承压已通过。回古渡静室将婴元修至2399，再到${site}旁归一收念。`
       : `婴元已至2399，全域负载依然平稳。到${site}旁收回最后一缕神念。`;
   }
@@ -40,7 +65,7 @@ export function fullWorksGoal(j: NascentJourney): string {
   if (p === "locks" && f.failed) return "末舟横在闸槛上，进水快要漫到种袋。侧渡小艇就在船边。";
   if (p === "locks" && f.sounded && f.phase === 1) return convoyReading(j);
   if (f.failed) return "失准处留着两道不同的读数，可在原处重校一月，原有工段均保留。";
-  return trialGoals[p][f.phase] ?? "";
+  return p === "lamp" ? lampTrialGoal(j) : trialGoals[p][f.phase] ?? "";
 }
 const descriptions: Partial<Record<FullWorksMove,string>> = {
   reviseNear:"给故乡梨根刻一道宽槽，余流分给下游药畦。", reviseFar:"给药庄末畦刻一道宽槽，留下细渠润梨根。",

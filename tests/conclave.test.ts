@@ -114,6 +114,18 @@ describe("诸宗会与凝婴机缘", () => {
     expect(conclaveSupplement(late)).toBe(true);
     expect(send(late, { kind: "visit" }).conclave.last).toContain("补试");
   });
+  it("归潮取宝只报告瓶颈内实际增加的修为", () => {
+    const p = qualify();
+    p.act({ kind: "route", route: "shelter" });
+    p.work(10);
+    p.herbs(2);
+    p.act({ kind: "prepare" });
+    p.act({ kind: "enter" });
+    p.state.outerSea.cultivation = 570;
+    p.battle("fight");
+    expect(p.state.outerSea.cultivation).toBe(599);
+    expect(p.state.conclave.last).toContain("修为 +29");
+  });
   it("取宝、温养、深处取法、转修及后期突破形成真实成长", () => {
     const p = qualify();
     p.act({ kind: "route", route: "current" });

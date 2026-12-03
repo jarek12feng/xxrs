@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
+import { nascentJourneyView } from "../src/nascent-journey/view";
 import { prototypeTerms } from "../src/nascent-journey/works-state";
 import { retreatPlan } from "../src/retreat";
 import middleSave from "../docs/nascent-journey-20261120/normal-month3853.json";
@@ -31,16 +32,22 @@ it("按项目只付一期，正常档共闸早发一舟可付一月恢复且不�
   expect(s.stones).toBe(10449);
   expect(nascentJourneyQuote(s,"fundWorks").error).toBeTruthy();
   expect(nascentJourneyQuote(s,"planLamp").error).toBeTruthy();
-  s = go(s,"buildWorks","launchGaugeBoat","followBoat","releaseEarly");
+  s = go(s,"buildWorks","followBoat");
+  expect(s.nascentJourney.note).toContain("量潮舟仍系在古渡");
+  expect(nascentJourneyQuote(s,"releaseEarly").error).toContain("先从古渡发出");
+  s = go(s,"returnFerry","launchGaugeBoat","followBoat","releaseEarly");
   expect(s.nascentJourney.works.failed).toBe(true);
   s = go(migrateSave(s),"repairWorks","releaseAfterBell");
-  expect(s.month-month).toBe(6 + 10 + 4 + 1);
+  expect(s.month-month).toBe(6 + 10 + 4 + 4 + 4 + 1);
   expect(s.nascentJourney.works).toMatchObject({complete:true,phase:2,installed:10});
   expect(s.stones).toBe(10449);
 });
 it("断点必须按实测的失水次序续接，错调保住现有原型", () => {
-  const s = go(afterSurvey(),"planLamp","surveyWorks","fundWorks","buildWorks","visitOrchard",
-    "closeLampValve","graftFar","repairWorks","graftNear","graftFar");
+  const ready = go(afterSurvey(),"planLamp","surveyWorks","fundWorks","buildWorks");
+  expect(nascentJourneyView(ready).actions.find(action => action.kind === "visitOrchard")).toMatchObject({
+    label: "赴梨园试接细脉灯", months: 2,
+  });
+  const s = go(ready,"visitOrchard","closeLampValve","graftFar","repairWorks","graftNear","graftFar");
   expect(s.nascentJourney.works.complete).toBe(true);
   expect(s.stones).toBe(10449+8*20000 - prototypeTerms.lamp.cost);
 });

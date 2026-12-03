@@ -63,3 +63,29 @@ it('常驻神识面板独立显示属性与习得成果，折叠旧回执并按�
  expect(stats()).toEqual(['神识16 / 30', '御器容量9', '护神抗性1']);
  expect(summary.querySelector('button')?.textContent).toContain('调息');
 });
+
+it('回声石壁把可支付的护神安排放在展开提示之前', async () => {
+  const player = journeyPlayer(journeyCheckpoint());
+  player.act({kind:'travel', destination:'ferry'});
+  player.fight('well');
+  const game = {...player.state, sense:9, herbs:5};
+  const send = (intent: Intent) => { state.value = dispatch(state.value, {...intent, id:'well-entry-options'}); };
+  const state = shallowRef(game);
+  app = createApp({render:() => h(Panel, {game:state.value, busy:false, onAct:send})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  const button = (label:string) => [...document.querySelectorAll('button')].find(item => item.textContent?.includes(label))!;
+  button('沉井回声').click();
+  await nextTick();
+  button('回声石壁').click();
+  await nextTick();
+
+  const herbs = button('以灵草4护神入阵');
+  expect(button('自行护神入阵').disabled).toBe(true);
+  expect(herbs.disabled).toBe(false);
+  expect(herbs.compareDocumentPosition(document.querySelector('.spirit-help')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  herbs.click();
+  await nextTick();
+  expect(state.value.spirit.trial?.source).toBe('well');
+  expect(state.value.herbs).toBe(1);
+  expect(state.value.month).toBe(game.month+3);
+});

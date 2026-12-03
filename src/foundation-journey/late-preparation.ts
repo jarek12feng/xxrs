@@ -21,10 +21,13 @@ export function foundationSteadyOptions(s: State) {
   const ready = q.cultivation >= foundationLateTarget;
   const chosen = q.growth.steadyStudy;
   const trial = { kind: "battle", battle: "steady" } as const;
-  return methods.filter(({ method }) => chosen === "none" || chosen === method).map(row => {
+  const location = travelLocation(s);
+  const available = methods.filter(({ method }) => chosen === "none" || chosen === method);
+  available.sort((a, b) => Number(b.destination === location) - Number(a.destination === location));
+  return available.map(row => {
     const { method, destination, travelLabel } = row;
     const study = { kind: "steadyStudy", method } as const;
-    const here = travelLocation(s) === destination;
+    const here = location === destination;
     const mode = preferredTravelMode(s);
     const travel = here ? null : travelQuote(s, destination, mode);
     const cost = chosen === "none" ? growthQuote(s, study) : null;

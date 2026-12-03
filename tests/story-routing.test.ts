@@ -26,6 +26,21 @@ describe("read-only story scene selection", () => {
     s.outerSea.notice = 0;
     expect(storyChapter(s, "conclave")).toBe("conclave");
   });
+  it("continues at a saved foundation destination while keeping older chapters available", () => {
+    const s = createGame("续走筑基", "wood", 42);
+    s.adventure.step = "done";
+    s.adventure.mist.stage = "shrine";
+    s.realm = 1;
+    s.journey.learning.book = true;
+    s.foundationJourney.location = "ferry";
+    const before = structuredClone(s);
+
+    expect(storyChapter(s, "")).toBe("foundation");
+    expect(storyChapter(s, "mist")).toBe("mist");
+    expect(s).toEqual(before);
+    s.foundationJourney.location = "home";
+    expect(storyChapter(s, "")).toBe("mist");
+  });
   it("keeps ongoing journeys in control instead of navigating to a second full scene", () => {
     const s = createGame("场景", "wood", 42);
     s.realm = 2;

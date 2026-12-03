@@ -42,7 +42,10 @@ const familyTrailNote = computed(() => {
   if (props.game.journey.maps.sea === 3) return "亲笔信已经送到陆家。拓纸收在身边，还可以翻看那天的回话。";
   if (props.game.journey.maps.sea === 2) return "守灯人的信已写好，回信的地址就在封上。再走一程，陆家人便能拆信了。";
   if (props.game.journey.maps.peak === 2 && props.game.journey.maps.sea === 0) return "雾岭的阵已经过了，石壁上的航线还等着抄进图里。";
-  if (props.game.journey.maps.valley === 2 && props.game.journey.maps.peak === 0) return "谷中的笔记已经保住。旧营的药篓上还有三道刻痕，等你回去比对。";
+  if (props.game.journey.maps.valley === 2 && props.game.journey.maps.peak === 0)
+    return props.game.journey.approach === "rescue"
+      ? "采药人已经脱险。他指出药篓上的三道刻痕，顺着它们可以去雾岭。"
+      : "谷中的笔记已经保住。旧营的药篓上还有三道刻痕，等你回去比对。";
   switch (familyQuestPlace(props.game)) {
     case "valley": return "墙上只刻了当年的约定。要问陆家人如今的下落，还得从回春谷药队歇过脚的那处营地查起。";
     case "peak": return "谷中留下的刻痕已经抄清。把拓纸贴着旧图折好，下一段去雾岭找航线。";

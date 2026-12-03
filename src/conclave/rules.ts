@@ -297,7 +297,11 @@ export function conclaveGoal(s: State) {
     c.stage > 0 &&
     (c.wins < 2 || c.depth < 2 || c.method === "none")
   )
-    return s.outerSea.notice !== null && s.month < s.outerSea.notice + 600
+    return s.outerSea.notice === null
+      ? s.outerSea.location === "ferry"
+        ? "先找顾沧遥与叶问苓交接潮图，向两人问清诸宗会期。"
+        : "先回外海古渡，找顾沧遥与叶问苓交接潮图，问清诸宗会期。"
+      : s.month < s.outerSea.notice + 600
       ? "丹元已凝，已具备会谷登台所需境界，无须先修满599。可继续修炼增强实力，也可按会期候约；两胜便能争取归潮秘境资格。"
       : s.outerSea.location === "home"
         ? "回到外海古渡，循道友来信前往会谷；已有胜绩保留。"
@@ -504,14 +508,18 @@ export function runConclave(
         c.depth++;
         c.location = "court";
         c.supplies = false;
-        s.outerSea.cultivation = Math.min(
-          goldenCap(s),
-          s.outerSea.cultivation + (c.depth === 1 ? 45 : 60),
+        const cultivationGain = Math.min(
+          goldenCap(s) - s.outerSea.cultivation,
+          c.depth === 1 ? 45 : 60,
         );
+        s.outerSea.cultivation += cultivationGain;
+        const cultivationNote = cultivationGain > 0
+          ? `修为 +${cultivationGain}。`
+          : "丹元已到瓶颈。";
         record(
           c.depth === 1
-            ? `你取得定神珠，修为 +45。此珠能护持凝婴时的神识，却须先温养一年；温养后可出战，容量 6、护体 +${5 * activeCombatScale(s)}；温养也可抵住秘境深处的识海阵压。`
-            : "照神阵枢平息，你取得抱元凝神录与一份凝婴灵髓，修为 +60。灵髓是化婴丹主材，尚不是成丹。" +
+            ? `你取得定神珠。${cultivationNote}此珠能护持凝婴时的神识，却须先温养一年；温养后可出战，容量 6、护体 +${5 * activeCombatScale(s)}；温养也可抵住秘境深处的识海阵压。`
+            : `照神阵枢平息，你取得抱元凝神录与一份凝婴灵髓。${cultivationNote}灵髓是化婴丹主材，尚不是成丹。` +
                 (c.route === "shelter"
                   ? "叶问苓将你标明的险流补入公开海图。"
                   : "衡璇院依你的实测水位修正潮阵，药船多了一段可行航道。"),

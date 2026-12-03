@@ -3,7 +3,7 @@ import { luPostDeadline } from "../nascent-journey/people-history";
 
 export function peakLead(approach: State["journey"]["approach"]): string {
   if (approach === "rescue")
-    return "岔路石上也有三道刻痕。获救的采药人说过，最长的那一道朝着海。你顺着长痕登上岭头，海面果然亮着灯。采药人说，守灯的就是陆迟的父亲。";
+    return "岔路石上也有三道刻痕。获救的采药人说过，最长的那一道朝着海。你顺着长痕登上岭头，海面果然亮着灯。守灯人或许知道陆迟父亲的下落，得去灯下问他。";
   if (approach === "trace")
     return "你把营地笔记压在石壁旁。雨水冲掉的末行，在石上还留着后半句：去雾海，找守灯人。";
   return "石壁上刻着一行前人留下的小字：去雾海，找守灯人。";
@@ -20,17 +20,28 @@ function passageRecord(encounter: Encounter | null): string {
 }
 
 /** The person holding the letter when the lighthouse keeper returns to his post. */
-export function keeperEntrustsLetter(s: State): string {
-  const aid = s.journey.encounters.sea?.aid;
+export function keeperLetterScene(s: State) {
   const trail = s.journey.approach === "rescue"
     ? "你照采药人指的方向到了塔下。"
     : s.journey.approach === "trace" ? "你把从石壁上抄下的那行字递过去。" : "";
-  const recognition = trail + "灯火照到旧剑刻痕上，守灯人一眼就认了出来。";
-  if (aid === "luchi")
-    return recognition + "陆迟在灯下喊了一声爹。守灯人应了一声，手还扶着引航阵。等远船转过礁石，他才腾出手写信，把封口按进儿子掌心：“回去给你娘。海上还有船。”";
-  if (aid === "mentor")
-    return recognition + "执事替你稳住阵眼，你才腾出手接信。守灯人刚写完落款，远处就传来船铃。他转身添油，只来得及嘱咐：“劳你带回去，让她亲手拆。”";
-  return recognition + "守灯人借灯火写完一页纸，用掌心把折口压平。船铃又响了，他只送到门槛：“劳你替我带回去。还有船在外头。”";
+  const aid = s.journey.encounters.sea?.aid;
+  if (aid === "luchi") return {
+    context: trail + "陆迟认出了父亲。等远船转过礁石，守灯人腾出手写信，将封口按进儿子掌心。",
+    line: "回去给你娘。海上还有船。",
+  };
+  if (aid === "mentor") return {
+    context: trail + "执事替你稳住阵眼。守灯人把刚写好的信交给你，转身去添灯油。",
+    line: "劳你带回去，让她亲手拆。",
+  };
+  return {
+    context: trail + "守灯人把亲笔信交给你。海上又响起船铃，他只送到门槛。",
+    line: "劳你替我带回去。还有船在外头。",
+  };
+}
+
+export function keeperEntrustsLetter(s: State): string {
+  const { context, line } = keeperLetterScene(s);
+  return context + `守灯人嘱咐：“${line}”`;
 }
 
 export function familyDelivery(s: State): string {

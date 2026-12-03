@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { createApp, h } from "vue";
+import { createApp, h, nextTick } from "vue";
 import { migrateSave } from "../src/core";
 import EndingPreview from "../src/nascent-journey/EndingPreview.vue";
+import EndingStage from "../src/nascent-journey/EndingStage.vue";
 import { endingScene } from "../src/nascent-journey/ending-scene";
+import taught from "../docs/nascent-endings-20261120/lamp-teaching.json";
 import lamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
 import beacon from "../docs/nascent-endings-20261120/beacon-ascended.json";
+import gate from "../docs/project-anchor-20261120/gate-lamp.json";
 
 describe("圆满后的门尺与天外书信",()=>{
   it("守灯案前首屏指出未验的退路与当下能过的门槛",()=>{
@@ -25,5 +28,51 @@ describe("圆满后的门尺与天外书信",()=>{
     expect(endingScene(game)).toMatchObject({image:"/art/nascent-journey/spirit-landing.webp",focus:"目送归舟",prop:""});
     game.nascentJourney.ending.legacy.gift="none";
     expect(endingScene(game).image).toBe("/art/nascent-journey/spirit-landing.webp");
+  });
+  it("门前动作紧随简要试算，正式叩门仍须再次确认", async () => {
+    const host = document.createElement("div");
+    const events: string[] = [];
+    const app = createApp(EndingStage, {
+      game: migrateSave(gate), busy: false,
+      onAct: (intent: { action: { kind: string } }) => events.push(intent.action.kind),
+    });
+    app.mount(host);
+    const panel = host.querySelector(".knock-preview")!;
+    const readout = panel.textContent!;
+    expect(readout.indexOf("预计均分")).toBeLessThan(readout.indexOf("熄主标，实走副路"));
+    expect(readout.indexOf("正式叩天门")).toBeLessThan(readout.indexOf("查验装配、实证与三关分解"));
+    expect(panel.querySelector("details")?.open).toBe(false);
+    host.querySelector<HTMLButtonElement>("[data-journey-action=startKnock]")!.click();
+    await nextTick();
+    expect(events).toEqual([]);
+    host.querySelector<HTMLButtonElement>("[data-confirm-ending]")!.click();
+    expect(events).toEqual(["startKnock"]);
+    app.unmount();
+  });
+  it("未竟手稿的三个收卷选择并列出现，并保留各自的交付说明", async () => {
+    const game = migrateSave(taught);
+    Object.assign(game.nascentJourney.ending.legacy, { recipient: "none", witnessed: false, sealedAt: null });
+    game.status = "alive";
+    const host = document.createElement("div");
+    const app = createApp(EndingStage, { game, busy: false });
+    app.mount(host);
+    try {
+      host.querySelector<HTMLButtonElement>('[data-hotspot="ending-focus"]')!.click();
+      await nextTick();
+      const options = host.querySelector(".recipient-options")!;
+      expect([...options.querySelectorAll("button")].map(button => button.dataset.journeyAction)).toEqual(
+        ["teachDisciple", "teachEstate", "teachArchive"],
+      );
+      expect(options.textContent).toContain("把原卷交给抄书人");
+    } finally { app.unmount(); }
+  });
+  it("飞升开信换回人界场景，收起天外离舟和主角身影", () => {
+    const host = document.createElement("div");
+    const app = createApp(EndingStage, { game: migrateSave(beacon), busy: false });
+    app.mount(host);
+    expect(host.textContent).toContain("人界 · 开信");
+    expect(host.textContent).not.toContain("灵界 · 送舟");
+    expect(host.querySelector(".outbound-skiff, .ending-hero")).toBeNull();
+    app.unmount();
   });
 });

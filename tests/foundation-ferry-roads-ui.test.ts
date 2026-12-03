@@ -161,3 +161,34 @@ it("古道投叶本身不耗时，实际备阵和修复仍由公开命令结算"
     expect(view.host.querySelector(".frontier-stones.careful")).not.toBeNull();
   } finally { view.close(); }
 });
+
+it("破禁后按副联补证，将公开按钮放在已保存的通行回看之前", async () => {
+  const player = journeyPlayer(migrateSave(beforeExit));
+  player.fight("exit");
+  player.act({ kind: "ferryOutcome", outcome: "break" });
+  player.act({ kind: "sister" });
+  player.act({ kind: "reuniteSister" });
+  player.act({ kind: "consent" });
+  player.act({ kind: "evidence", evidence: "paper" });
+  player.act({ kind: "evidence", evidence: "registry" });
+  const view = mount(player.state);
+  try {
+    await view.click("渡口凭据桌");
+    await view.click("核对副联与救济凭证");
+    const evidence = view.host.querySelector('[aria-label="已核实的凭据"]');
+    expect(evidence?.textContent).toContain("维护副联");
+    expect(evidence?.textContent).toContain("原簿已损");
+    expect(evidence?.textContent).not.toContain("新接的铜线");
+    view.host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+    await nextTick();
+    await view.click("离渡石阶");
+    const record = view.host.querySelector(".ferry-record")!;
+    const publish = [...view.host.querySelectorAll("button")].find(button => button.textContent?.includes("隐去病人身份"))!;
+    expect(publish.disabled).toBe(false);
+    expect(publish.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await view.click("隐去病人身份");
+    expect(view.state.value.foundationJourney.ferryOutcome).toBe("open");
+    expect(view.state.value.foundationJourney.last).toContain("仍垂在阶下");
+    expect(view.state.value.month).toBe(player.state.month);
+  } finally { view.close(); }
+});

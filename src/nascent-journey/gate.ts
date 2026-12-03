@@ -48,7 +48,7 @@ const copies:Record<GateMove,[string,string]> = {
 
 export function gateActionCopy(j: NascentJourney, kind:GateMove):[string,string] {
   const field = gateScene(j);
-  if (kind === "soundSideVein") return ["测"+field.veinName+"的活脉", copies[kind][1]];
+  if (kind === "soundSideVein") return ["测"+field.veinName, copies[kind][1]];
   return copies[kind];
 }
 
@@ -124,6 +124,8 @@ export function ridgeSkiffRecord(j:NascentJourney) {
 }
 export function resolveGate(j:NascentJourney, kind:GateMove):string {
   const g = j.gate, field = gateScene(j);
+  const nextFromFar = () => g.nearRead && !g.veinRead && g.backup
+    ? `江面没有移低。循灯回古渡石埠，再沿支流去查${field.veinName}。` : "";
   let nextSurge="";
   if (j.voyage.ridgeAnchor && (kind==="haulGateBoat" || kind==="brakeGate" || kind==="shieldGateBank")) {
     g.ridgeSkiff="drifting";
@@ -149,9 +151,18 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
       g.backup=true;
       return "学徒揭开盘盖。先到的乌泥沿舟首向尾，后涌的红砂从底孔顶上盘心。你将两层泥痕依次拓下，补齐近岸折针缺掉的时序。两岸的水位仍须实地量。";
     case "readGateNear": g.nearRead=true; if(j.oldSites?.needle) return field.near+"你将完整测针的泥线同原钉相对，逆潮起落的时序都在。"; return field.near + (g.response === "boat" ? (g.backup ? "石埠原钉留下的湿线，与舟上的泥痕和起航水签合在一起，正好补全折针的刻度。" : "刻尺碎了，只能先录石埠上不会走移的原钉水痕。") : "你取下旧钉旁的湿痕，与放舟时的近岸水签并收。");
-    case "readGateFar": g.farRead=true; return field.far +ridgeSkiffRecord(j)+ (g.response === "bank" ? (g.backup ? "浮标已失，石桩上的水位与灯房两张更签对得上；你在远岸栏落下最后一笔。" : "浮标已失，石桩仍留下实地水位；彼岸回应的先后还得查更签。") : "你蘸下桩边的新泥，与当日接舟所记的刻度完全相合。");
+    case "readGateFar": {
+      g.farRead = true;
+      const reading = g.response === "bank"
+        ? g.backup ? "浮标已失，石桩上的水位与灯房两张更签对得上。" : "浮标已失，石桩仍留下实地水位；彼岸回应的先后还得查更签。"
+        : "你蘸下桩边的新泥，与当日接舟所记的刻度完全相合。";
+      const next = g.response === "boat" && !g.backup
+        ? "还可在接舟缆桩查舟底的朱线与泥痕，补齐折针的刻度。"
+        : nextFromFar();
+      return field.far + ridgeSkiffRecord(j) + reading + next;
+    }
     case "readGateArchive": g.archive=true; return "封闸簿上，江尺与根针分作两栏。末次通行，舟过而江面未降。" + (g.response === "brake" && !g.backup ? "骤合的门叶压死那一页的下半截，根针一栏只读得到第三节。档页夹缝里有副刻所在的外碑编号。" : "根针却从第三节蹿到第六节。旁注留了半句：“再开一次，下一季的根……”");
-    case "salvageBoatGauge": g.backup=true; return "两名舟工把你先前救下的船卯拆开。朱线是从古渡出发时划的，折针留下的青泥却来自根床深处。近岸测针损失的时序补齐了。";
+    case "salvageBoatGauge": g.backup=true; return "两名舟工把你先前救下的船卯拆开。朱线是从古渡出发时划的，折针留下的青泥却来自根床深处。近岸测针损失的时序补齐了。" + nextFromFar();
     case "rubGateCopy": g.backup=true; return "外碑侧面有一行被磨浅的刻记：“两岸水尺俱平，根节先裂。”闻照衡把它与门轴的停痕对上，末行原数复得。";
     case "recoverLampLog": g.backup=true; return "灯工取出两岸同刻传来的一对更签。浮标签虽沉，签上三短一长的灯号，还原了接舟岸回应和地脉顶起的先后。";
     case "soundSideVein": g.veinRead=true; return field.vein+"测针先被根底的灵流向上顶，岸水随后才拍下来。你把第六根节的泥封在旧签旁。";

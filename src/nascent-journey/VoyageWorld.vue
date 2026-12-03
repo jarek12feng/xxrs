@@ -36,7 +36,7 @@ const boatPhase = computed(() => far.value
   <div v-if="stream" class="tidal-field" :class="{ far, orchard: t.bank === 'orchard', fused:t.fused, adrift:t.adrift, sheltered:t.domain }" :data-boat="boatPhase">
     <div class="current-traces" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="remote-lamp" v-if="t.bank !== 'none' && !j.gate.opened" :class="{paired: t.guard || t.fused}" role="img" aria-label="对岸细小的接应灯隔江明灭"><i></i><i></i></div>
-    <div class="boat-position" :aria-label="({moored:'轻艇系在古渡石埠',away:'空舟已顺水驶向谷口',incoming:'空舟从远岸逐浪而来',lost:'空舟正偏进左侧回汊',close:'空舟已脱出回流，逼近接舟石阶',landed:'空舟已系上接舟桩'})[boatPhase]" role="img">
+    <div v-if="far || !t.returned" class="boat-position" :aria-label="({moored:'轻艇系在古渡石埠',away:'空舟已顺水驶向谷口',incoming:'空舟从远岸逐浪而来',lost:'空舟正偏进左侧回汊',close:'空舟已脱出回流，逼近接舟石阶',landed:'空舟已系上接舟桩'})[boatPhase]" role="img">
       <img src="/art/nascent-journey/empty-skiff.webp" alt=""><i></i><b v-if="t.pair === 'forgeRoot' && !t.fused" class="forge-blank" aria-label="舟侧缆绳吊着一枚器胎"></b>
     </div>
     <div v-if="afloat" class="pilot-skiff" :class="{approaching:far,grounded:legacy.chart?.grounded}" role="img"

@@ -75,15 +75,19 @@ const rows=computed(()=>{
  </template>
  <template v-if="trial || selected==='array'">
   <p v-if="!trial">{{source==='well'?wellWall:'拓本上的断纹与潮隙暗流逐一吻合。玉髓伏在乱流深处，须护住自己的神念才能取出。'}}</p>
-  <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
   <p v-if="source==='well' && rows.length && !trial && rows.every(row => row.quote.error)">
    随身灵草 {{ game.herbs }} 株。可在洞府修行的案几选择采药，备足 4 株后回井，也可先凝神。
   </p>
-  <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>
   <p v-if="trial && source==='well'" class="pressure-line">{{wellPressure[trial.turn]}}</p>
-  <div :class="{'trial-choices':trial}">
-  <button v-for="row in rows" :key="JSON.stringify(row.action)" :disabled="busy||!!row.quote.error" @click="emit('act',{type:'spirit',action:row.action})">{{row.label}}<small v-if="row.quote.months">准备{{row.quote.months}}月</small><small>{{row.quote.error}}</small></button>
+  <div v-if="rows.length" :class="trial ? 'trial-choices' : 'entry-choices'">
+   <button v-for="row in rows" :key="JSON.stringify(row.action)" :disabled="busy||!!row.quote.error" @click="emit('act',{type:'spirit',action:row.action})">
+    {{row.label}}
+    <small v-if="row.quote.months">准备{{row.quote.months}}月</small>
+    <small v-if="row.quote.error">{{row.quote.error}}</small>
+   </button>
   </div>
+  <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
+  <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>
   <p v-if="trial && trial.turn>0" class="last-exchange">上一轮 · {{game.spirit.last}}</p>
  </template>
  <SpiritSummary v-if="!trial&&(selected==='rest'||selected==='array')" :game="game" :busy="busy" :at-well="source==='well'" @act="emit('act',$event)"/>
@@ -93,10 +97,10 @@ const rows=computed(()=>{
 <style scoped>
 button {display:block;width:100%;text-align:left;margin:8px 0;}
 small {display:block;}
-.trial-choices {display:grid;gap:5px;}
-.trial-choices button {margin:0;}
+.trial-choices,.entry-choices {display:grid;gap:5px;}
+.trial-choices button,.entry-choices button {margin:0;}
 .trial-choices button:last-child {background:transparent;color:#dccbac;}
-@media(min-width:901px) {.trial-choices {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:901px) {.trial-choices,.entry-choices {grid-template-columns:repeat(2,minmax(0,1fr));}}
 .pressure-line { border-left:2px solid #b4aa79; padding-left:10px; line-height:1.65; }
 .array-status {display:grid;gap:3px;color:#eadfc1;font-size:15px;}
 .tide-cultivator {position:absolute;left:0;bottom:10%;width:18%;height:40%;filter:drop-shadow(1px 4px 3px #18252880);}

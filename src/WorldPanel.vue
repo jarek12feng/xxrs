@@ -21,7 +21,7 @@ import { currentOffice, eligibleOffice } from "./recognition/rules";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import WorkshopPanel from "./workshop/WorkshopPanel.vue";
 import type { CombatFeedback } from "./foundation-journey/feedback";
-import { familyQuestGoal } from "./expedition/progression";
+import { familyQuestGoal, familyQuestPlace } from "./expedition/progression";
 import { computed, ref, watch } from "vue";
 import {
   places,
@@ -81,6 +81,11 @@ const atlasMode = defineModel<"story" | "explore">("atlasMode", {
 });
 const familyAtlas = ref<HTMLDetailsElement>();
 const showFamilyAtlas = ref(false);
+function openFamilySearch() {
+  if (atlasMode.value === "explore") return;
+  selectedPlace.value = familyQuestPlace(props.game);
+  atlasMode.value = "explore";
+}
 function selectFamilySite(place: Place) {
   selectedPlace.value = place;
   if (familyAtlas.value) {
@@ -252,7 +257,7 @@ const room = computed(() =>
           成长行路</button
         ><button
           :aria-pressed="atlasMode === 'explore'"
-          @click="atlasMode = 'explore'"
+          @click="openFamilySearch"
         >
           道友寻亲
         </button>
@@ -265,7 +270,7 @@ const room = computed(() =>
         <template #navigation>
           <nav class="atlas-map-navigation" aria-label="地图路线">
             <button aria-pressed="true">成长行路</button>
-            <button :disabled="locked" aria-pressed="false" @click="atlasMode = 'explore'">道友寻亲</button>
+            <button :disabled="locked" aria-pressed="false" @click="openFamilySearch">道友寻亲</button>
           </nav>
         </template>
       </TravelMap>

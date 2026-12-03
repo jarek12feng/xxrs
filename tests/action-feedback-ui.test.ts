@@ -621,7 +621,10 @@ it("returns to the selected exploration place after a modal result", async () =>
   );
   const returnScene = document.querySelector('[data-family-site="sea"][data-step="3"]');
   expect(returnScene?.querySelector("h2")?.textContent).toBe("陆家灯下");
-  await click("收好行囊");
+  const returnLabel = s.foundationJourney.location === "home" && s.foundationJourney.ferry === 0 && s.adventure.road.surveyed
+    ? "回听松行前居"
+    : "续走筑基行旅";
+  await click(returnLabel);
   expect(document.querySelector('[data-chapter="foundation"] .foundation-panel')).toBeTruthy();
   expect(document.querySelector('[data-family-site="sea"]')).toBeNull();
 });
@@ -784,6 +787,8 @@ it("临海静修处只自动展开首次普通多月闭关，会期来信仍突�
   await setPace("short");
   await click("开始闭关");
   expect(document.querySelector(".feedback-layer .retreat-stage")).not.toBeNull();
+  const retreatFeedback = document.querySelector(".action-feedback.expanded");
+  expect(retreatFeedback?.querySelector(".receipt-confirmation")).toBeNull();
   await click("跳过演出");
   await click("知晓结果");
   await click("开始闭关");
@@ -799,6 +804,9 @@ it("临海静修处只自动展开首次普通多月闭关，会期来信仍突�
   expect(result?.textContent).toContain("本次用时 17 个月");
   expect(result?.textContent).toContain("313 → 321");
   expect(result?.querySelector(".receipt-next")?.textContent).toContain("顾沧遥来信");
+  const confirmation = result?.querySelector(".action-feedback.expanded > .receipt-confirmation button");
+  expect(confirmation?.textContent).toContain("知晓结果 · 继续");
+  expect(result?.querySelector(".receipt-body")?.contains(confirmation ?? null)).toBe(false);
   expect(save).toHaveBeenCalledTimes(3);
   expect(vi.mocked(save).mock.lastCall![0].month).toBe(1898);
 });

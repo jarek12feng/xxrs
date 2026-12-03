@@ -123,3 +123,35 @@ it('行前约书打开叩关前的托付，故人来信另有入口', async () =
     host.remove();
   }
 });
+
+it('化婴丹已备时先展示正式叩关与费用风险，换法整备仍可展开；入关清除旧操作区滚动', async () => {
+  const { dispatch } = await import('../src/core');
+  const { shallowRef } = await import('vue');
+  const { default: ready } = await import('../docs/promotion-save-play-20261116/nascent-ready.json');
+  const state = shallowRef(migrateSave(ready));
+  const host = document.createElement('div'); document.body.append(host);
+  const app = createApp({ render: () => h(NascentPanel, {
+    game: state.value,
+    busy: false,
+    onAct: (intent: Intent) => { state.value = dispatch(state.value, { ...intent, id: 'ui-nascent-order' }); },
+  }) });
+  app.mount(host);
+  const button = (label: string) => [...host.querySelectorAll('button')].find(node => node.textContent?.trim() === label)!;
+  try {
+    button('查看备劫安排').click(); await nextTick();
+    const inspector = host.querySelector<HTMLElement>('.narrative-inspector')!;
+    const commit = button('服一枚化婴丹');
+    const optional = [...inspector.querySelectorAll('details')].find(details => details.textContent?.includes('侧重丹元'))!;
+    expect(commit.disabled).toBe(false);
+    expect(commit.compareDocumentPosition(optional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(optional.open).toBe(false);
+    expect(commit.parentElement?.textContent).toContain('正式天劫气势耗尽会陨落');
+    inspector.scrollTop = 200;
+
+    commit.click(); await nextTick();
+    expect(state.value.nascentSoul.pills).toBe(0);
+    expect(state.value.nascentSoul.attempt?.phase).toBe(0);
+    expect(host.querySelector('.narrative-inspector')).not.toBe(inspector);
+    expect(button('直释丹元')).toBeTruthy();
+  } finally { app.unmount(); host.remove(); }
+});

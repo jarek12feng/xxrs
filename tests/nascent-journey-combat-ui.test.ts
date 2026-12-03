@@ -155,7 +155,16 @@ it.each(['ascend', 'teach'] as const)('holds the final gate result on the trial 
     expect(ground.classList.contains('star')).toBe(true);
     expect(ground.querySelector('.battle-settlement, .field-receipt')).toBeNull();
     const saved = ui.game.value;
-    await vi.advanceTimersByTimeAsync(1000);
+    if (outcome === "ascend") {
+      expect(ground.querySelector(".sky-rift.beam")).toBeTruthy();
+      const skip = [...ground.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.includes("略过接引演出"));
+      expect(skip).toBeTruthy();
+      skip!.click();
+      await nextTick();
+    } else {
+      expect(ground.querySelector(".sky-rift.beam")).toBeNull();
+      await vi.advanceTimersByTimeAsync(1000);
+    }
     const result = ground.querySelector('.battle-settlement');
     expect(result?.textContent).toContain(outcome === 'ascend' ? '三关已过' : '天门合拢');
     expect(result?.textContent).toContain('定标');
@@ -222,7 +231,7 @@ it('includes a pill spent during the same gate session in the final costs', asyn
     }
     expect(ui.game.value.growth.medicines.spirit).toBe(0);
     expect(ui.game.value.nascentJourney.ending.outcome).toBe('ascend');
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(3000);
     expect(ui.host.querySelector('.battle-settlement .battle-gains')?.textContent).toContain('养神丹 −1');
   } finally {
     ui.close();

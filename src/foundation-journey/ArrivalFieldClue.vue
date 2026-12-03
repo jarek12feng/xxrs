@@ -32,7 +32,7 @@ onBeforeUnmount(() => {
   <section class="arrival-field" aria-label="眼前地势">
     <template v-if="site === 'estate'">
       <p>上闸哗哗走水，低处几垄的土面却已发白。只有老根旁那条被泥埋住的渠，还洇着一条湿痕。</p>
-      <p>许芦认得种苗木签。把水痕和育苗簿对上，才知道从哪边稳住护圃阵。</p>
+      <p>许芦认得渠旁的育苗木签。请他和阙明棠打开旧匣，把两页遗嘱、育苗簿和眼前水痕对一对。</p>
     </template>
     <template v-else-if="site === 'snow'">
       <p>两股引绳，一股贴西坡，一股悬过风口。</p>

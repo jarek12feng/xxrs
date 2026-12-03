@@ -68,7 +68,6 @@ const calendar = computed(() => conclaveCalendar(props.game));
 const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calendar.value));
 const edition = computed(() => calendar.value.upcoming);
 const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.name).join('、') ?? '');
-const monthName = (m:number) => `修行第${Math.floor(m/12)+1}年${m%12+1}月`;
 const c = computed(() => props.game.conclave);
 const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
@@ -90,9 +89,9 @@ const due = computed(
 const choices = computed(() => {
   const s = props.game,
     t = c.value;
-  const rows: { label: string; action: ConclaveAction }[] = [];
-  const add = (label: string, action: ConclaveAction) =>
-    rows.push({ label, action });
+  const rows: { label: string; action: ConclaveAction; detail?: string }[] = [];
+  const add = (label: string, action: ConclaveAction, detail?: string) =>
+    rows.push({ label, action, detail });
   if (t.duel) {
     for (const [move, label] of [
       ["guard", "守势"],
@@ -107,8 +106,12 @@ const choices = computed(() => {
     }
     for (const art of conclaveArts(s, useHerbs.value)) {
       const p = conclaveExchange(s, art.move, useHerbs.value, art.id);
-      add(`${art.name} · ${art.error || art.hint}${p ? ` · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 耗草 ${p.herbs}` : ""}${p.healing ? ` / 回气 ${p.healing}` : ""}` : ""}`,
-        {kind:"move",move:art.move,art:art.id,useHerbs:useHerbs.value});
+      const detail = p
+        ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 耗草 ${p.herbs}` : ""}${p.healing ? ` / 回气 ${p.healing}` : ""}`
+        : art.error || art.hint;
+      add(`${art.name} · ${detail}`,
+        { kind: "move", move: art.move, art: art.id, useHerbs: useHerbs.value },
+        art.hint);
     }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
@@ -148,17 +151,16 @@ const choices = computed(() => {
           );
         if (t.wins >= 2) {
           if (t.route === "none") {
-            add(`背潮石道 · 六月入境，气势 +${(16 + lessons.value.shelterHp) * unit.value}`, {
-              kind: "route",
-              route: "shelter",
-            });
-            add(
-              `循主流抢渡 · 两月入境，反击伤害 +${(5 + lessons.value.currentDamage) * unit.value}`,
-              {
+            for (const option of [
+              { route: "shelter", name: "背潮石道", travel: "六月入境", benefit: `气势 +${(16 + lessons.value.shelterHp) * unit.value}` },
+              { route: "current", name: "循主流抢渡", travel: "两月入境", benefit: `反击伤害 +${(5 + lessons.value.currentDamage) * unit.value}` },
+            ] as const) {
+              const supplies = conclaveQuote({ ...s, conclave: { ...t, route: option.route } }, { kind: "prepare" });
+              add(`${option.name} · ${option.travel}，${option.benefit} · 整备 ${supplies.months} 月，灵石 ${formatStones(supplies.stones)}、灵草 ${supplies.herbs}`, {
                 kind: "route",
-                route: "current",
-              },
-            );
+                route: option.route,
+              });
+            }
           }
           if (t.route !== "none" && t.depth < 2)
             add(t.supplies ? "循已知路线入归潮秘境" : "筹备归潮行装", {
@@ -201,7 +203,7 @@ const stageKey = computed(
 const actionObject = (action: ConclaveAction) =>
   action.kind === "training"
     ? action.style === "none"
-      ? "friends"
+      ? c.value.preparation === "ward" ? "gu" : "ye"
       : action.style === "ward"
         ? "gu"
         : "ye"
@@ -217,6 +219,7 @@ const hotspots = computed(() => {
     ids.add("friends");
     ids.add("gu");
     ids.add("ye");
+    if (c.value.depth > 0) ids.add("treasure");
   }
   if (c.value.location === "away") ids.add("shore");
   return [
@@ -268,6 +271,7 @@ const combatOptions = computed(() =>
       category: row.action.kind === "move" && row.action.art ? "art" as const : undefined,
       label: row.label.split(" · ")[0]!,
       detail: row.label.split(" · ").slice(1).join(" · "),
+      preview: row.detail,
       disabled: !row.available,
     })),
 );
@@ -281,13 +285,13 @@ function move(id: string) {
     emit("act", { type: "conclave", action: row.action });
   }
 }
-const shown = computed(() =>
-  c.value.duel
-    ? []
-    : choices.value.filter(
-        (row) => actionObject(row.action) === selected.value,
-      ),
-);
+const shown = computed(() => {
+  if (c.value.duel) return [];
+  const rows = choices.value.filter(row => actionObject(row.action) === selected.value);
+  if (selected.value === "arena" && !calendar.value.active)
+    rows.sort((left, right) => Number(right.action.kind === "contest") - Number(left.action.kind === "contest"));
+  return rows;
+});
 watch(
   () => c.value.last,
   () => {
@@ -417,6 +421,34 @@ watch(stageKey, () => {
       <p v-if="setback" aria-label="会谷返场记录">{{ setback.kept }}</p>
     </template>
 
+    <div v-if="shown.length" class="conclave-actions"
+      :class="{ 'route-choices': selected === 'friends' && c.wins >= 2 && c.route === 'none' }">
+      <div v-for="row in shown" :key="row.id" class="scene-choice">
+        <button
+          :disabled="busy || !row.available"
+          @click="emit('act', { type: 'conclave', action: row.action })"
+        >
+          {{ row.label.split(" · ")[0] }}
+        </button>
+        <small v-if="row.label.includes(' · ')">{{
+          row.label.split(" · ").slice(1).join(" · ")
+        }}</small>
+        <small
+          v-if="
+            row.quote.months ||
+            row.quote.stones ||
+            row.quote.herbs ||
+            row.quote.error
+          "
+          >{{ row.quote.months }} 月 · 灵石 {{ formatStones(row.quote.stones) }} · 灵草
+          {{ row.quote.herbs
+          }}<template v-if="row.quote.error">
+            · {{ row.quote.error }}</template
+          ></small
+        >
+      </div>
+    </div>
+
     <template v-if="selected === 'gu' || selected === 'ye'">
       <p v-if="!setback">
         {{
@@ -433,7 +465,7 @@ watch(stageKey, () => {
       </button>
     </template>
     <div
-      v-if="selected === 'friends' || selected === 'gu' || selected === 'ye'"
+      v-if="selected === 'gu' || selected === 'ye'"
       class="preparation-tradeoffs"
     >
       <p>演练择一，不叠加，也不要求购买；切换不会返还此前耗费。</p>
@@ -458,6 +490,11 @@ watch(stageKey, () => {
           : "石台旁，各宗来客正在商议入境之约。"
       }}
     </p>
+    <details v-if="selected === 'friends' && (lessons.gu || lessons.ye)">
+      <summary>查看两位道友的行路心得</summary>
+      <p v-if="lessons.gu">{{ lessons.gu }}</p>
+      <p v-if="lessons.ye">{{ lessons.ye }}</p>
+    </details>
     <section v-if="selected === 'arena' && c.location === 'court' && !c.duel" aria-label="诸宗大比会册">
       <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
@@ -465,7 +502,7 @@ watch(stageKey, () => {
       <p v-else-if="c.tournament.edition">上次参赛：第{{ c.tournament.edition }}届，{{ c.tournament.wins }}胜，{{ c.tournament.result === 'lost' ? '败退' : c.tournament.result === 'retired' ? '主动退赛' : '已逾会期' }}。</p>
       <template v-if="edition">
         <h3>第{{ edition.edition }}届诸宗大比</h3>
-        <p>{{ monthName(edition.openAt) }}开场，{{ monthName(edition.closeAt) }}散会。每五十年一届；晚到须等下届。</p>
+        <p>第{{ edition.openAt }}月开场，第{{ edition.closeAt }}月散会。每五十年一届；晚到须等下届。</p>
         <p>本届来客：{{ rosterNames }}。三轮逐次增强，末轮为金丹圆满强手。</p>
         <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ formatStones(edition.reward.stones) }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
       </template>
@@ -532,32 +569,9 @@ watch(stageKey, () => {
       }}。抱元守神法与旧法招式不叠加；旧功法与研修保留。
     </p>
 
-    <div v-for="row in shown" :key="row.id" class="scene-choice">
-      <button
-        :disabled="busy || !row.available"
-        @click="emit('act', { type: 'conclave', action: row.action })"
-      >
-        {{ row.label.split(" · ")[0] }}
-      </button>
-      <small v-if="row.label.includes(' · ')">{{
-        row.label.split(" · ").slice(1).join(" · ")
-      }}</small>
-      <small
-        v-if="
-          row.quote.months ||
-          row.quote.stones ||
-          row.quote.herbs ||
-          row.quote.error
-        "
-        >{{ row.quote.months }} 月 · 灵石 {{ formatStones(row.quote.stones) }} · 灵草
-        {{ row.quote.herbs
-        }}<template v-if="row.quote.error">
-          · {{ row.quote.error }}</template
-        ></small
-      >
-    </div>
     <FieldLoadout
       v-if="safe && (selected === 'chamber' || selected === 'treasure')"
+      :focus="selected === 'treasure' && c.attuned ? 'spiritPearl' : undefined"
       :game="game"
       :busy="busy"
       @act="emit('act', $event)"
@@ -686,6 +700,8 @@ watch(stageKey, () => {
 .scene-choice {
   margin: 12px 0;
 }
+.route-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.route-choices button { width: 100%; }
 .scene-choice small {
   display: block;
   color: #dfcfaa;

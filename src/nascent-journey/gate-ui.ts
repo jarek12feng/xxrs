@@ -3,13 +3,25 @@ import type { NascentJourney } from "./state";
 import type { NascentJourneyMove } from "./rules";
 
 /** The quay leads to the actual site, even if the player never pursued its earlier optional story. */
-export function gateRoad(j: NascentJourney): { label: string; moves: NascentJourneyMove[] } | null {
+export function gateRoad(j: NascentJourney): { label: string; moves: NascentJourneyMove[]; visitCopy?: [string, string] } | null {
   const g = j.gate, w = j.works;
   if (!g.opened) return null;
-  if (g.response === "brake" && !g.backup) return {label:"循碑影寻副刻", moves:["flySteles"]};
+  if (g.response === "brake" && !g.backup) return {
+    label: "循碑影寻副刻", moves: ["flySteles"],
+    visitCopy: ["赴碑林补拓副刻", "按封闸簿中的编号去找外碑，补回石叶遮住的末行。"],
+  };
   if (g.response !== "none" && !g.solved && !g.veinRead)
-    return j.voyage.bank === "ridge" ? {label:"断潮山支流",moves:["flyValley"]} : {label:"药乡支流",moves:["visitOrchard"]};
-  if (w.paid && w.plan === "lamp") return {label:"药乡灯脉工地",moves:["visitOrchard"]};
+    return j.voyage.bank === "ridge"
+      ? { label: "断潮山支流", moves: ["flyValley"],
+          visitCopy: ["赴断潮山测根泉", "沿支流到药谷，从活根下取得半开闸后的压痕。"] }
+      : { label: "药乡支流", moves: ["visitOrchard"],
+          visitCopy: ["赴旧梨园测根井", "沿药乡支流进梨园，在老梨树下比对开闸前后的根井压痕。"] };
+  if (w.paid && w.plan === "lamp") return {
+    label: "药乡灯脉工地", moves: ["visitOrchard"],
+    visitCopy: w.complete
+      ? ["回梨园灯脉工地", "查看小试已接通的近根和远根。"]
+      : ["赴梨园试接细脉灯", "到旧梨园的引脉总阀试水，辨明两盏细脉灯的失水次序。"],
+  };
   if (w.paid && w.plan === "beacon") return {label:"回星墟标阵",moves:["flyFurnace"]};
   return null;
 }

@@ -1,7 +1,7 @@
 import { guardAnchor, guardLabels, guardMisstep, guardReceipt, guardTell, isGuardChoice, spentGuardAnchor, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitLabel, splitReceipt, splitRecovery, splitTell } from "./breach";
 import { atSuWater } from "./su-return";
-import { projectAnchor, anchorAction, anchorSigns, hasKeepers, rescueDetails } from "./project-anchor";
+import { projectAnchor, anchorAction, anchorSigns, hasKeepers, projectGlareLabel, rescueDetails } from "./project-anchor";
 import { rescueMooring, skyBeatLabel, skyTell, skyWindow } from "./sky-mooring";
 import { equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
@@ -110,7 +110,7 @@ export function endingTrialView(s:State) {
     }
   }
   return {title,description,moves:moves.map(kind=>{
-    if(kind==="proveReturnLine") return {kind,label:labels[kind][0],detail:"花一月亲系副绳。若护婴或定标失手，可抽绳自救一次。入门要留一手握绳，裂界时无法双手留印。"};
+    if(kind==="proveReturnLine") return {kind,label:labels[kind][0],detail:"失手可抽绳救婴或定标一次。裂界时须一手握绳，无法留掌印。"};
     if(i===0 && e.snapshot?.breach) {
       if(splitChoice(kind)) return {kind,label:splitLabel(e.snapshot,kind),detail:""};
       if(kind==="recoverTrace") return {kind,label:e.snapshot.breach.tool==="flow" ? "转瓶兜住回浪" : "收掌借浪过门",detail:"先保住本体，放掉身后尚未成形的印。"};
@@ -135,7 +135,7 @@ export function endingTrialView(s:State) {
       if(kind==="spillNursery" || kind==="pinSurveyMap") return {kind,...rescueDetails(mark)};
       if(kind==="recoverTrace") return {kind,label:"循亲手系下的副绳回标",detail:"放掉外层标位，从亲自试过的落点重来。人间的田与图都能留下，定标余量较小。"};
       if(kind==="abandonTrace") return {kind,label:"撤标退回人间",detail:"保住人间的旧工程，放弃此生肉身飞升。"};
-      if(kind==="anchorGlare") return {kind,label:"直追门心的强光",detail:"松开人间的标，趁门隙尚亮时冲过去。"};
+      if(kind==="anchorGlare") return {kind,label:projectGlareLabel,detail:"松开人间的标，趁门隙尚亮时冲过去。"};
     }
     if(e.snapshot?.tideWindow && (kind==="anchorReverse" || kind==="anchorWait")) return {kind,label:skyBeatLabel(s,kind==="anchorReverse"),detail:""};
     if(e.snapshot?.tideWindow && i===2 && kind==="abandonTrace") return {kind,label:"断绳退还人间",detail:"失去真岸的坐标，这一生将留在人间传法。"};
@@ -241,7 +241,7 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
     return splitReceipt(snapshot,choice,operation)+titles[i]+" "+score.toFixed(1)+" 分。"+
       (snapshot.guardPulse ? guardTell(snapshot,round) : signs[1]);
   }
-  const anchorName = snapshot.projectAnchor && (choice==="anchorReverse" || choice==="anchorWait") ? anchorAction(snapshot.projectAnchor,choice==="anchorReverse") : snapshot.tideWindow && (choice==="anchorReverse" || choice==="anchorWait") ? skyBeatLabel(s,choice==="anchorReverse") : "";
+  const anchorName = snapshot.projectAnchor && choice==="anchorGlare" ? projectGlareLabel : snapshot.projectAnchor && (choice==="anchorReverse" || choice==="anchorWait") ? anchorAction(snapshot.projectAnchor,choice==="anchorReverse") : snapshot.tideWindow && (choice==="anchorReverse" || choice==="anchorWait") ? skyBeatLabel(s,choice==="anchorReverse") : "";
   const actionName = anchorName || (choice==="guardDraught" && !snapshot.medicine ? "放缓吐息稳婴" : labels[choice][0]);
   const result = (kind==="spillNursery" || kind==="pinSurveyMap") ? (snapshot.projectAnchor==="mirror" ? "测路人送上原图。你循纸背找到真星，把这一页钉在门石上。石龛空了。" : "两岸一齐抽板，苗圃的水托起根标。末田仍绿着，苗床露出干泥。") : kind==="drawSkyWater" ? "瓶水循竹筒落入旧汊，药农从侧艇递来的草叶贴回真岸。竹筒留在了两界之间。" :
     kind==="spliceSkyRope" ? "你把剑横过舟楔，牵住渡工从侧艇抛来的长索。门石咬住绳结，人过去了，索留在门上。" :
