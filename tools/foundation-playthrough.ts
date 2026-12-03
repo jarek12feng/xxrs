@@ -1,3 +1,4 @@
+import { proofAtRitual } from '../src/proof-chronicle/rules';
 import {qiCultivationStep} from './qi-cultivation-policy';
 import { seekerStep } from './initiation-policy';
 import { qiNarrativeActive } from "../src/qi-journey/narrative";
@@ -99,5 +100,7 @@ export function foundationStep(
   }
   if(s.foundation<12)return s.stones<8?{type:"advance",activity:"work",months:3}:{type:"prepare",kind:"retreat"};
   if (s.qi < 360) return { type: "advance", activity: "cultivate", months: 12 };
+  if (proofAtRitual(s) === 'home') return { type: 'proofChronicle', action: { kind: 'home', choice: 'leaveHome' } };
+  if (proofAtRitual(s) === 'waitHome') return { type: 'proofChronicle', action: { kind: 'waitHome' } };
   return { type: "break", pill: true };
 }

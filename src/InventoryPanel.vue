@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ChronicleView from "./proof-chronicle/ChronicleView.vue";
+import { pouchName, pouchDescription } from "./proof-chronicle/content";
+import { hasFact } from "./proof-chronicle/rules";
 import { materialNames, materialStock } from "./economy/realm";
 import { formatStones } from "./economy";
 import ItemGrowthPanel from "./item-growth/ItemGrowthPanel.vue";
@@ -28,14 +31,15 @@ const props = defineProps<{
   busy: boolean;
   receipt?: ActionReceipt | null;
   initialRelic?: "sword" | "vial";
+  initialPouch?: boolean;
 }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   forge: [];
   breakthrough: [];
 }>();
-const category = ref(props.initialRelic ? "装备" : "全部"),
-  selected = ref<string>(props.initialRelic ?? "herbs");
+const category = ref(props.initialPouch ? "纪事物" : props.initialRelic ? "装备" : "全部"),
+  selected = ref<string>(props.initialPouch ? "proof-pouch" : props.initialRelic ?? "herbs");
 const includeMissing = ref(false);
 const realmMaterials = [
   { tier: 1, purpose: "凝丹用药", description: "筑基期采药可得，也可在炉房购入。炼制凝丹丹药时用来辅佐主药。" },
@@ -43,6 +47,7 @@ const realmMaterials = [
   { tier: 3, purpose: "元婴灵材", description: "元婴期采药可得，也可在炉房购入，收入袋中备用。" },
 ] as const;
 const items = computed(() => [
+  ...(hasFact(props.game, 'pouch') ? [{ id: 'proof-pouch', name: pouchName, category: '纪事物', purpose: '', count: 1, description: pouchDescription }] : []),
   ...realmMaterials
     .filter(({ tier }) => props.game.realm >= tier || materialStock(props.game, tier) > 0)
     .map(({ tier, purpose, description }) => ({
@@ -148,7 +153,7 @@ const craft = computed(() =>
   <details class="storage-tools"><summary>容器载荷与旧器重铸</summary><ItemGrowthPanel :game="game" :busy="busy" @act="emit('act',$event)" /></details>
   <nav class="panel-tabs" aria-label="物品分类">
     <button
-      v-for="tab in ['全部', '装备', '丹药', '材料', '法宝']"
+      v-for="tab in ['全部', '装备', '丹药', '材料', '法宝', ...(hasFact(game, 'pouch') ? ['纪事物'] : [])]"
       :aria-pressed="category === tab"
       @click="category = tab"
     >
@@ -206,7 +211,7 @@ const craft = computed(() =>
             game.journey.relics[item.id] === 2 ? "二阶精炼灵器" : "一阶普通灵器"
           }}
         </p>
-        <GrowthPreview :game="game" :request="{ kind: 'relic', id: item.id }" />
+        <GrowthPreview :game="game" :request="{ kind: 'relic', id: item.id }" :compact="item.id === initialRelic" />
         <button
           :disabled="
             busy ||
@@ -267,6 +272,7 @@ const craft = computed(() =>
         </button>
         <small>{{ medicineError(game, item.id, true) }}</small>
       </template>
+      <ChronicleView v-if="item.id === 'proof-pouch'" :game="game" pouch />
       <button
         v-if="item.id === 'pills'"
         :disabled="busy || game.realm > 0"

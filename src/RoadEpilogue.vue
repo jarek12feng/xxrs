@@ -40,14 +40,15 @@ const ending = computed(() => {
 });
 </script>
 <template>
-  <section class="road-epilogue" aria-labelledby="road-ending-title">
+  <section class="road-epilogue" :class="{ 'has-foundation-action': $slots['foundation-action'] }" aria-labelledby="road-ending-title">
     <div class="epilogue-heading">
       <span class="eyebrow">青嶂关 · 归路已通</span>
       <h2 id="road-ending-title">{{ ending.title }}</h2>
-      <strong>{{ ending.route }}</strong>
+      <strong v-if="!$slots['foundation-action']">{{ ending.route }}</strong>
     </div>
     <div class="epilogue-actions">
-      <button class="primary" :disabled="locked" @click="$emit('continue')">
+      <slot name="foundation-action" />
+      <button :class="{ primary: !$slots['foundation-action'] }" :disabled="locked" @click="$emit('continue')">
         继续探索 · 雾海来信 <WoodenArrow />
       </button>
       <button :disabled="locked" @click="$emit('return')">
@@ -55,7 +56,7 @@ const ending = computed(() => {
       </button>
     </div>
     <figure class="ledger-leaf">
-      <figcaption>云栈旅亭路簿 · {{ game.name }} 记</figcaption>
+      <figcaption>云栈旅亭路簿 · {{ game.name }} 记<span v-if="$slots['foundation-action']"> · {{ ending.route }}</span></figcaption>
       <blockquote>{{ roadLedgerEntry(game.adventure.road) }}</blockquote>
     </figure>
     <div class="epilogue-records">
@@ -131,7 +132,11 @@ const ending = computed(() => {
   flex-wrap: wrap;
   gap: 14px;
 }
-.epilogue-actions button {
+.epilogue-actions :deep(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px;
   padding: 12px 22px;
   font-size: var(--road-reading, 16px);
@@ -142,8 +147,15 @@ const ending = computed(() => {
     gap: 12px;
   }
   .epilogue-records article { padding: 12px 14px; }
-  .epilogue-actions button {
+  .epilogue-actions :deep(button) {
     width: 100%;
+  }
+  .has-foundation-action .epilogue-heading { margin-bottom: 10px; }
+  .has-foundation-action .epilogue-heading h2 { margin: 6px 0; }
+  .has-foundation-action .epilogue-actions { gap: 6px; }
+  .has-foundation-action .epilogue-actions :deep(button) {
+    min-height: 40px;
+    padding: 7px 12px;
   }
 }
 </style>

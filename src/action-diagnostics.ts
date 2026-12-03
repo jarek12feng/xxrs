@@ -1,3 +1,4 @@
+import { chronicleActionError, proofRitualError } from "./proof-chronicle/rules";
 import { buyMaterialError } from "./economy/realm";
 import { workshopLock } from "./workshop/rules";
 import { estateQuote } from "./estate-life/rules";
@@ -34,6 +35,7 @@ import { trainingError, medicineError } from "./growth";
 import { studyError } from "./wayfaring/rules";
 /** Explain a rejected command using existing domain quotes. Never execute or consume RNG. */
 export function rejectedActionReason(s: State, intent: Intent): string {
+  if (intent.type === "proofChronicle") return chronicleActionError(s, intent.action) || "这一笔已经落定";
   if(intent.type==="qiJourney" && isCultivationAction(intent.action))return cultivationQuote(s,intent.action).error||"当前事务不能执行此动作";
   if(s.qiJourney.cultivation.work)return "先完成当前行功或事务，也可在现场收手退回";
   if (intent.type === "correspondence") return correspondenceQuote(s, intent.action) || "暂无新的来信";
@@ -83,7 +85,7 @@ export function rejectedActionReason(s: State, intent: Intent): string {
         activityInterruption(s) ||
         (s.qiJourney.gates < 2
           ? "先完成淬脉与凝元历练，再准备筑基"
-          : breakthroughError(s));
+          : breakthroughError(s) || proofRitualError(s));
       break;
     case "qiJourney":
       error = qiError(s, intent.action);
@@ -92,7 +94,7 @@ export function rejectedActionReason(s: State, intent: Intent): string {
       error = journeyActionError(s, intent.action);
       break;
     case "goldenCore":
-      error = goldenQuote(s, intent.action).error;
+      error = goldenQuote(s, intent.action).error || (intent.action.kind === "break" ? proofRitualError(s) : "");
       break;
     case "outerSea":
       error = seaQuote(s, intent.action).error;

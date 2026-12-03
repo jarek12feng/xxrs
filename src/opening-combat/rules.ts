@@ -47,7 +47,7 @@ export function rescueTurn(s:State,move:Move,art?:CombatArt){
   s.adventure.result=`${response}阵流 −${t.damage}，自身气势 −${t.incoming}${t.healing?`，回气 +${t.healing}`:''}。${t.exchange.note}`;
   if(t.outcome==='win'){
     s.adventure.rescue=null;s.adventure.step='home';
-    s.adventure.result+='你稳住断门，与守祠妖修一同护着药工退到祠外。它放下另一截篓绳：原来是它送药篓下山求救。';
+    s.adventure.result+='你稳住断门，与守祠妖修一同护着药工退到祠外。妖修从腕上解下一截湿绳。你伸手一摸，绳尾也朝里收，和渡口的药篓一个打法。';
   } else if(t.outcome==='loss'){
     s.adventure.rescue=null;
     s.adventure.result+='陆迟牵绳接应，你退回祠门。线索和准备保留，可重新稳阵或返回药庐；这次未救出药工。';

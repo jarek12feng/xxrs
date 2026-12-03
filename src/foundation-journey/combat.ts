@@ -11,6 +11,12 @@ import type { Move, CombatAdjustment } from "../combat";
 import { expectedMove, tacticalAdjustment } from "./tactics";
 import { challenges } from "./content";
 import { qiRoutePower } from "../qi-journey/preparation";
+import { lineHeldAtWell } from "./well-entry";
+
+export function foundationDefeatInjury(s: State) {
+  return lineHeldAtWell(s) ? 1 : 2;
+}
+
 export function foundationCooperation(s: State, id: keyof typeof challenges) {
   const q = s.foundationJourney;
   return (

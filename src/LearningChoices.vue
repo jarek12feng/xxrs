@@ -14,6 +14,10 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
+const arrayGiftHint = {
+  sword: "交锋增伤。装配后可在古阵截断主涌。",
+  vial: "交锋减伤。装配后可在古阵耗一株灵草，引回水取签。",
+};
 const bookAvailable = computed(
   () =>
     !props.relicOnly && hasCultivationKit(props.game) && props.game.adventure.step === "done" && !props.game.journey.learning.book,
@@ -84,7 +88,7 @@ function inspect(id: string) {
         <img :src="`/art/items/${r}.webp`" :alt="relics[r].name" />
         <div>
           <p>
-            {{ relics[r].hint
+            {{ game.expedition.cleared === 1 ? arrayGiftHint[r] : relics[r].hint
             }}<span v-if="game.journey.relics[r]">；已有此物，折为灵石 12</span>
           </p>
           <button
@@ -95,6 +99,10 @@ function inspect(id: string) {
           </button>
         </div>
       </div>
+      <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
+        <summary>查看法器的精炼与远行效果</summary>
+        <p v-for="r in ['sword', 'vial'] as const" :key="r">{{ relics[r].name }} · {{ relics[r].hint }}</p>
+      </details>
     </template>
     <template v-else
       ><p>已收进随身行囊。</p>
@@ -130,11 +138,14 @@ function inspect(id: string) {
         :disabled="busy || learningBlocked(game)"
         @click="emit('act', { type: 'learning', choice: r })"
       >
-        收下{{ relics[r].name }}<small
-          >{{ relics[r].hint
-          }}{{ game.journey.relics[r] ? "；已有此物，折为灵石 12" : "" }}</small
-        >
+        收下{{ relics[r].name }}<small>{{
+          game.expedition.cleared === 1 ? arrayGiftHint[r] : relics[r].hint
+        }}{{ game.journey.relics[r] ? "；已有此物，折为灵石 12" : "" }}</small>
       </button>
+      <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
+        <summary>查看法器的精炼与远行效果</summary>
+        <p v-for="r in ['sword', 'vial'] as const" :key="r">{{ relics[r].name }} · {{ relics[r].hint }}</p>
+      </details>
     </section>
   </template>
 </template>

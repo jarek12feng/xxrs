@@ -16,7 +16,8 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
         : after.outerSea.notice === null
           ? "回到外海古渡，与顾沧遥和叶问苓交接潮图，再参悟新得机缘。"
           : "回到外海古渡，在随身法宝与功法处参悟已解封的两件机缘。";
-    if (before.outerSea.duel.depth === 2) return innerVaultReentry(after);
+    if (before.outerSea.duel.depth === 2)
+      return (after.outerSea.innerReview ? "到临海静修处可重练一合。" : "") + innerVaultReentry(after);
     return outcome === "loss"
       ? "回古渡静养，伤势恢复后沿退潮石道重返外府。"
       : "回古渡点验行装，准备好后可沿退潮石道重返外府。";

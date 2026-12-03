@@ -1,5 +1,7 @@
 import type { ResourceAmounts } from "../economy";
 import type { State } from "../world";
+import { combatArts, tacticalEffects } from "../combat";
+import { techniqueCombatProfile, type Technique } from "../techniques";
 
 /** Where a loop can be picked up and worked. Rules stay generic; only this table knows geography. */
 export type LoopPlace = "market";
@@ -16,11 +18,17 @@ export interface LoopOption {
   months: number;
   cost?: ResourceAmounts;
   strain?: number;
+  technique?: Technique;
   line: string;
 }
 export interface LoopStep {
   prompt: string;
   options: LoopOption[];
+}
+export function loopStepOptions(s: State, step: LoopStep) {
+  const { main, mainActive } = techniqueCombatProfile(s);
+  return step.options.filter(option => !option.technique ||
+    (mainActive && main === option.technique && s.journey.known.includes(option.technique)));
 }
 export interface LoopDef {
   id: string;
@@ -173,7 +181,7 @@ export const loopDefs: LoopDef[] = [
     place: "market",
     title: "护车到渡口",
     brief:
-      "药队雇你分两段护送往返药车，每段驻守一月，负责验绳、接车与窄道引行。末车还捎着郁青的一只竹筒；赶工交接能省月，也会增加护运风险。",
+      "郁青的伤药挤在渡口最后一辆车上。先接它下坡，再过窄弯。工钱可留作过关盘缠；车把式也认得青嶂关的刻线。",
     use: "车把式指着轮辙：“去年翻车就在那道弯。随我走，我教你认背风的记号，到了青嶂关也用得着。”",
     requires: (s) => s.adventure.road.commission && !s.adventure.road.map,
     retired: (s) => s.adventure.road.map,
@@ -181,33 +189,60 @@ export const loopDefs: LoopDef[] = [
     acceptMonths: 0,
     steps: [
       {
-        prompt: "首段要照看接连出坊的药车。药篓堆得高，下坡碎石路已有松绳的车。",
+        prompt: "湿坡上，断木卡住车轮。药车每滑一寸，篓子就往崖边倒一点。",
         options: [
           {
+            id: "cart:spring",
+            label: `使${combatArts.springBind.name}，缚住车轮`,
+            technique: "spring",
+            hint: "当场稳车 · 不耗月 · 不增压力",
+            months: 0,
+            cost: { herbs: tacticalEffects.spring.herbs },
+            line: "你捏碎一株灵草，青藤缠紧车轮。车把式拔出断木，把将倒的药篓重新压回车板。",
+          },
+          {
+            id: "cart:blade",
+            label: `使${combatArts.swordRush.name}，挑出断木`,
+            technique: "blade",
+            hint: "跃进车辙 · 不耗月 · 压力 +1",
+            months: 0,
+            strain: 1,
+            line: "你抢进车辙，第一剑挑开断木，第二剑将它拨向山壁。车轮回到原辙，车把式按住药篓，把它拉回车板。",
+          },
+          {
+            id: "cart:breath",
+            label: `先稳住身形，再用${combatArts.qiWave.name}削开断木`,
+            technique: "breath",
+            hint: "近轮蓄息 · 不耗月 · 压力 +1",
+            months: 0,
+            strain: 1,
+            line: "你把呼吸压稳，送出一道气刃。断木从贴着轮沿的地方裂开，车把式趁势回拉车头，那篓药也跟着落回车板。",
+          },
+          {
             id: "cart:ropes",
-            label: "逐车验绳，驻守坡道接运",
+            label: "停运验绳，拆轮后再走",
             hint: "稳妥 · 一月",
             months: 1,
-            line: "你驻守坡道一月，逐车收紧绳结、引导下坡，首段药车陆续送过。",
+            line: "你们先卸药篓，用木楔顶住轮轴。下一批车来前，车把式拆下断木，重新系好了侧绳。",
           },
           {
             id: "cart:rush",
-            label: "赶工交接，让车队自行下坡",
+            label: "让车把式接手，催后车下坡",
             hint: "省一月 · 压力 +2",
             months: 0,
             cost: stone(1),
             strain: 2,
-            line: "你赶着交接，未逐车验绳；几辆车借坡势冲下，药篓撞出闷响。",
+            line: "车把式手还在拽侧绳，你已经招呼后车下坡。几辆车借坡势冲下，药篓撞出闷响。",
           },
         ],
       },
       {
-        prompt: "到了翻车的窄弯，外侧草梢倒伏，内侧石上有三道短线。两辆牛车迎面而来，你打算怎么放行？",
+        prompt: "两车在窄弯相遇。外侧草梢伏低时，三道短线旁的砂砾纹丝不动。车把式勒住后车，等你喊放行。",
         options: [
           {
             id: "cart:wait",
-            label: "驻守窄道，逐批安排错车",
-            hint: "稳妥 · 一月",
+            label: "等外侧草梢伏低，领车沿刻线过弯",
+            hint: "驻守逐批放行 · 一月",
             months: 1,
             line: "你驻守窄道一月，等外侧草梢压低，便领车队沿三道刻线贴内弯过。",
           },

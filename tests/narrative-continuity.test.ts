@@ -69,7 +69,7 @@ it.each(["estate", "snow"] as const)(
     const saved = migrateSave(JSON.parse(JSON.stringify(p.state)));
     const snapshot = structuredClone(saved);
     expect(sideScene(saved, side)).toContain(
-      side === "snow" ? "西门却不是非封不可" : "老根下面露出",
+      side === "snow" ? "引绳还承得住一个人的分量" : "老根下面露出",
     );
     expect(saved).toEqual(snapshot);
     p.act({ kind: "travel", destination: "home" });

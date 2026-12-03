@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import {createApp, h, nextTick, shallowRef} from 'vue';
@@ -16,6 +17,7 @@ it('ceremony requires an actual shared plan and keeps it through save restoratio
  expect(dispatch(s,{id:'skip-plan',type:'nascentSoul',action:{kind:'ceremony',choice:'witness'}})).toBe(s);
  const prepared=checkpoints['covenant-prepared']!,married=checkpoints['covenant-married']!;
  expect(prepared.nascentSoul.covenant).toMatchObject({form:'friends',token:'map',promise:'return'});
+ expect(checkpoints['covenant-witnessed']!.nascentSoul.last).toContain('出关先来一封平安信');
  expect(married.foundationJourney.bond).toBe('covenant');
  expect(migrateSave(JSON.parse(JSON.stringify(married)))).toEqual(married);
  expect(validState(married)).toBe(true);
@@ -41,7 +43,7 @@ it('a missing partner cannot be invented for preparations',()=>{
 });
 it('v41 preserves old teachings and vows without inventing performance choices',()=>{
  for(const initial of [createGame('迁移','wood'),checkpoints['covenant-married']!]){
-  const old=structuredClone(initial) as any;old.version=41;delete old.goldenStory.practice;delete old.goldenStory.teachingPracticeResults;delete old.nascentSoul.covenant;
+  const old=structuredClone(withoutChronicle(initial)) as any;old.version=41;delete old.goldenStory.practice;delete old.goldenStory.teachingPracticeResults;delete old.nascentSoul.covenant;
   const before=JSON.stringify(old);const s=migrateSave(old);
   expect(s.goldenStory.practice).toBeNull();expect(s.goldenStory.teachingPracticeResults).toEqual([]);
   expect(s.goldenStory.teachings).toEqual(initial.goldenStory.teachings);
@@ -60,4 +62,30 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('只留两盏灯'))!;choose.click();await nextTick();
  expect(state.value.nascentSoul.covenant.form).toBe('quiet');expect(validState(state.value)).toBe(true);
  expect(host.textContent).toContain('不必把古渡都惊动');
+});
+it('旧约可听伴侣讲下一程，也可循原来约好的旅亭续话',async()=>{
+ const old=structuredClone(checkpoints['covenant-married']!);
+ old.nascentSoul.ceremony='none';
+ old.nascentSoul.covenant=freshCovenant();
+ old.foundationJourney.contact='station';
+ const state=shallowRef(migrateSave(old));
+ const onAct=vi.fn((intent:Intent)=>{state.value=dispatch(state.value,{...intent,id:'renew-listen'});});
+ const host=document.body.appendChild(document.createElement('div'));
+ const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct})});
+ app.mount(host);clean=()=>{app.unmount();host.remove();};
+ (host.querySelector('[data-hotspot="table"]') as HTMLButtonElement).click();await nextTick();
+ expect(host.textContent).toContain('将它压平');
+ expect(onAct).not.toHaveBeenCalled();
+ expect(host.textContent).toContain('指一指旧图上的旅亭，续下旧约');
+ const other=dispatch(state.value,{type:'nascentSoul',action:{kind:'ceremony',choice:'renew'},id:'renew-old'});
+ expect(other.nascentSoul.last).toContain('云栈旅亭');
+ const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('问起对方下一程'))!;
+ expect(choose.disabled).toBe(false);choose.click();await nextTick();
+ expect(state.value.nascentSoul.ceremony).toBe('renewed');
+ expect(host.querySelector('[role="status"]')?.textContent).toContain('这段要等低潮再量');
+ expect(state.value.nascentSoul.covenant).toEqual(freshCovenant());
+ expect(state.value.month).toBe(old.month);expect(state.value.stones).toBe(old.stones);
+ expect(validState(state.value)).toBe(true);
+ expect(migrateSave(JSON.parse(JSON.stringify(state.value)))).toEqual(state.value);
+ expect(dispatch(state.value,{type:'nascentSoul',action:{kind:'ceremony',choice:'renew'},id:'repeat-renew'})).toBe(state.value);
 });

@@ -8,8 +8,12 @@ import { pactDestinationError } from "../secret-pact/revision";
 import { tournamentCommitment, tournamentLetterEdition } from "./conclave";
 import { tideCommitment, tideLetterEdition } from "./tide";
 import { tideDepartureDeadline, tideSurveyMonths } from "../tide-survey";
+import { tideEdition } from "../tide-survey";
+import { ferryTravel } from "../outer-sea/ferry-travel";
+import { suAgendaInvitation, suAgendaLastMeet } from "../friend-journey/agenda";
 export function correspondenceThread(id: string): string {
   if (id.startsWith("friend:su:")) return "friend:su";
+  if (id.startsWith("su-agenda:")) return id.split(":").slice(0, 2).join(":");
   if (id.startsWith("tide:")) return id.split(":").slice(0, 2).join(":");
   if (id.startsWith("auction:")) return id.split(":").slice(0, 3).join(":");
   if (id.startsWith("sea:ruins")) return "sea:ruins";
@@ -75,6 +79,19 @@ function inlandTime(s: State, to: "estate" | "home" | "pact"): number | null {
 export function commitments(s: State): Commitment[] {
   const letters = s.correspondence.letters,
     result: Commitment[] = [];
+  const agenda = s.suAgenda;
+  if (s.realm === 2 && agenda?.reply?.answer === "accepted" && !agenda.result &&
+      s.tideSurvey.edition < agenda.edition && s.month <= suAgendaLastMeet(agenda.edition)) {
+    result.push({
+      id: suAgendaInvitation(agenda.edition),
+      title: "苏婉宁 · 同探侧廊",
+      place: "外海古渡 · 潮隙口",
+      deadline: suAgendaLastMeet(agenda.edition) + 1,
+      travelMonths: ferryTravel(s)?.months ?? null,
+      preparation: `第${tideEdition(agenda.edition).opens}至${suAgendaLastMeet(agenda.edition)}月可同往。请备灵石6、灵草2，可临场决定浅探或深入。`,
+      destination: "world",
+    });
+  }
   if (
     letters.some((l) => l.id.startsWith("pact:")) &&
     s.realm === 1 &&

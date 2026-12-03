@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { nascentCrossingCheckpoint } from "../tools/nascent-crossing-checkpoint";
@@ -196,7 +197,7 @@ it("连续引航按真实月结暂停，等旧约处理后再从原舟位出发"
 it.each(["none", "surveyed", "sheltered", "done"] as const)(
   "v53 %s 迁移保留真实成果，不编造中段行舟",
   (ability) => {
-    const old = structuredClone(initial) as any;
+    const old = structuredClone(withoutChronicle(initial)) as any;
     old.version = 53;
     old.nascentSoul.ability = ability;
     delete old.nascentSoul.crossing;

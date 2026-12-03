@@ -1,9 +1,10 @@
 import {expect,it} from 'vitest';
-import {dispatch,type Intent} from '../src/core';
+import {dispatch,migrateSave,type Intent} from '../src/core';
 import {commissionCheckpoint} from '../docs/feedback-commission-review-20261118/checkpoint';
 import {shortLoopView} from '../src/short-loop/view';
 import {qiCultivationStep} from '../tools/qi-cultivation-policy';
 import {actionReceipt} from '../src/action-feedback';
+import { recentDutyResponse } from '../src/recognition/duty-response';
 it('零灵石检查点由付费赶工可达，仍可用稳妥劳动重建收入',()=>{
  let s=commissionCheckpoint('market-low');expect(s.stones).toBe(0);expect(s.shortLoops.work).toBeNull();expect(s.pending).toBeNull();
  s=dispatch(s,{type:'shortLoop',action:'accept:ledger',id:'low-start'});
@@ -43,6 +44,29 @@ it('没有师门起步上下文的泛用退回不捏造交差失败',async()=>{
  const {recentDutyResponse}=await import('../src/recognition/duty-response');const s=commissionCheckpoint('qi');
  s.log=[{month:s.month,kind:'story',text:'你收手退回。已用物资与年月不退，未领取成果；可以休整后重新尝试。'}];
  expect(recentDutyResponse(s)).toBeNull();
+});
+it('校勘时可当场见到缺页，交差保留待查签并清掉上一趟回绝', () => {
+ let s = commissionCheckpoint('qi');
+ const send = (intent: Intent) => {
+  const next = dispatch(s, { ...intent, id: `copy-review-${s.seen.length}` });
+  expect(next).not.toBe(s);
+  s = next;
+ };
+ send({ type: 'duty', duty: 'copy' });
+ send({ type: 'qiJourney', action: 'cultivation:withdraw' });
+ expect(recentDutyResponse(s)).toContain('这趟你已交还');
+ send({ type: 'duty', duty: 'copy' });
+ const submitted = [];
+ for (let i = 0; i < 3; i++) {
+  const step = qiCultivationStep(s)!;
+  submitted.push(step.type === 'qiJourney' ? step.action : '');
+  send(step);
+ }
+ expect(submitted).toContain('cultivation:omit');
+ const resumed = migrateSave(JSON.parse(JSON.stringify(s)));
+ expect(resumed.qiJourney.cultivation.last).toContain('水损的那行');
+ expect(resumed.qiJourney.cultivation.last).toContain('待查的白签');
+ expect(recentDutyResponse(resumed)).toBeNull();
 });
 it('可出坊市检查点经实际分药交图到达，允许关口往返且保留未完短差',()=>{
  let s=commissionCheckpoint('market-exit');expect(s.adventure.road.map).toBe(true);

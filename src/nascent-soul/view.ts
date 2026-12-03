@@ -2,6 +2,7 @@ import { combatUnit } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
+import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
 import { thunderRound, thunderMethodNames } from "./thunder";
 import type { State } from "../world";
@@ -207,10 +208,7 @@ export function nascentInteractions(s: State) {
       const lover = s.social.bonded || s.foundationJourney.bond === "promised";
       if (["none", "deferred"].includes(n.ceremony) || (n.ceremony === "solitary" && (lover || bonded))) {
         if (bonded)
-          add("companion", "重温旧约，各自的远行仍由自己决定", {
-            kind: "ceremony",
-            choice: "renew",
-          });
+          for (const row of covenantRenewalChoices(s)) add("companion", row.label, row.action);
         else if (lover)
           add("companion", n.ceremony === "deferred" ? "再点院中灯，续议结契" : "商议结契", {
             kind: "ceremony",

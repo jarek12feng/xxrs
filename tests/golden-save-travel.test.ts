@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import {routeNodes} from '../src/landmarks';
 import {beforeAll,expect,it} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
@@ -10,7 +11,7 @@ import {storyRoute} from '../src/wayfaring/story-routes';
 let late:State;
 beforeAll(()=>{late=goldenLateCheckpoint();});
 it('v38 preserves earned Golden history without inventing new scenes or rewards',()=>{
- const {goldenStory:_a,lizhao:_b,nascentSoul:_c,...history}=structuredClone(late);
+ const {goldenStory:_a,lizhao:_b,nascentSoul:_c,...history}=structuredClone(withoutChronicle(late));
  const old={...history,version:38};const snapshot=JSON.stringify(old);const next=migrateSave(old);
  expect(next.version).toBe(SAVE_VERSION);expect(validState(next)).toBe(true);
  expect(next.conclave).toEqual(late.conclave);expect(next.outerSea).toEqual(late.outerSea);

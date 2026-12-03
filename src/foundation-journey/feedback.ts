@@ -3,6 +3,7 @@ import { combatArts, type CombatArt, type Move } from "../combat";
 import type { Intent, State } from "../world";
 import { foundationExchange, foundationPower } from "./combat";
 import { challenges } from "./content";
+import { wellOpening, wellOpeningWindow } from "./well-entry";
 
 export interface CombatFeedback {
   art?: CombatArt;
@@ -58,6 +59,8 @@ export function combatFeedback(
   if (p.effects.includes("array-discern")) effects.push("辨影破核");
   if (p.effects.includes("circulation")) effects.push("周天贯流");
   if (p.effects.includes("inheritance")) effects.push("沉井传承");
+  if (p.effects.includes("pact-manual")) effects.push("照玄护脉法");
+  if (wellOpeningWindow(before) && intent.action.move === "strike") effects.push(wellOpening.result);
   if (healing) effects.push(`回春 +${healing}`);
   return {
     swordContact: intent.action.art === "swordRush" ? swordPursuit(before) : undefined,

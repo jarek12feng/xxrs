@@ -1,4 +1,5 @@
 import { hasFreightPapers, type LedgerSite } from './foreign-ledger';
+import { pactSparAtInn } from "./sparring";
 
 export interface SecretPact {
   trial: "none" | "crossing" | "division" | "escape" | "stabilize" | "complete";
@@ -22,6 +23,7 @@ export interface SecretPact {
   manual: boolean;
   settled: boolean;
   supplies: boolean;
+  sparred?: true;
   promisedMonth: number | null;
   last: string;
 }
@@ -130,6 +132,8 @@ export function validSecretPact(
   if (p.settled && !["won", "seized", "retreated"].includes(p.outcome))
     return false;
   if (p.supplies && !["exchange", "yield"].includes(p.outcome)) return false;
+  if (Object.hasOwn(p, "sparred") &&
+      (p.sparred !== true || p.outcome !== "yield" || p.trial !== "complete" || p.hazard)) return false;
   if (
     duel === "pactRival" &&
     !(p.stage === "betrayed" || (p.outcome === "retreated" && !p.settled))
@@ -182,6 +186,7 @@ function validPactRevision(p: SecretPact) {
   if (p.pursuit !== "none" && p.aggressor === "none") return false;
   if (p.pursuit === "closed" && !p.settled) return false;
   if (p.settled && ["pending", "notified"].includes(p.pursuit)) return false;
+  if (pactSparAtInn(p) && p.trial !== "complete") return false;
   if (p.hazard !== null) {
     const h = p.hazard;
     if (
@@ -198,7 +203,7 @@ function validPactRevision(p: SecretPact) {
       !(
         (p.site === "zhaoxuan" &&
           ["crossing", "escape", "stabilize"].includes(p.trial)) ||
-        (p.site === "brokenStele" && p.pursuit === "notified")
+        (p.site === "brokenStele" && (p.pursuit === "notified" || pactSparAtInn(p)))
       )
     )
       return false;

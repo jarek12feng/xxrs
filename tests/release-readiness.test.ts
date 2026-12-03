@@ -65,7 +65,8 @@ it("homecoming does not explain future pass rules; the actual pass does", async 
   expect(document.body.textContent).not.toContain("第二卷");
   game.value = mistCheckpoint(42, "wood", "male", true);
   await flush();
-  await click("山口与阵纹");
+  document.querySelector<HTMLButtonElement>('button[data-hotspot="objects"]')!.click();
+  await flush();
   expect(plans()?.querySelectorAll(".road-plan")).toHaveLength(3);
   expect(plans()?.textContent).toContain("落定后不能改选");
 });

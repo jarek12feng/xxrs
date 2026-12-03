@@ -82,7 +82,7 @@ export function narrativeMapNodes(s: State): RouteNode[] {
     frontier: q.growth.routes.frontier.prepared || q.rescue > 0,
     pact: s.secretPact.trial !== "none",
     stele:
-      s.secretPact.site === "brokenStele" || s.secretPact.pursuit === "closed",
+      s.secretPact.site === "brokenStele" || s.secretPact.pursuit === "closed" || !!s.secretPact.sparred,
   };
   const inland = Object.entries(inlandAtlasSites).map(
     ([id, pos]): RouteNode => {
@@ -142,7 +142,14 @@ export function narrativeMapNodes(s: State): RouteNode[] {
   );
   const golden: RouteNode[] = s.realm >= 2 ? [
     {key:"lizhao-harbor",title:"离照洞天",label:"离照泊岸",image:"/art/world-story/lizhao/chamber.webp",x:61,y:46,active:s.realm===2&&s.conclave.stage>=2,current:s.lizhao.location!=="away"&&s.lizhao.location!=="bay",visited:s.lizhao.cleared||s.lizhao.location!=="away",intent:s.lizhao.location==="away"&&!lizhaoQuote(s,{kind:"visit"}).error?{type:"lizhao",action:{kind:"visit"}}:undefined,condition:s.lizhao.location!=="away"?"已在离照，沿现场通路探索、验证丹方或循潮路返回。":lizhaoQuote(s,{kind:"visit"}).error||"从外海古渡循潮路行舟六个月；抵达后仍须亲历洞天试炼。"},
-    {key:"fuchao-bay",title:"伏潮湾",label:"伏潮湾",image:"/art/outer-sea/ferry.webp",x:74,y:46,active:s.lizhao.pursuit!=="none",current:s.lizhao.location==="bay",visited:!["none","rumor","warned"].includes(s.lizhao.pursuit),condition:s.lizhao.pursuit==="none"?"离照近旁的一处潮湾，尚未听闻须往此地的消息。":"先在离照泊岸打听拦舟之人的来意，再决定赴湾、绕行或和解。"},
+    {
+      key: "fuchao-bay", title: "伏潮湾", label: "伏潮湾", image: "/art/outer-sea/ferry.webp",
+      x: 74, y: 46, active: s.lizhao.pursuit !== "none", current: s.lizhao.location === "bay",
+      visited: !["none", "rumor", "warned"].includes(s.lizhao.pursuit),
+      condition: s.lizhao.pursuit === "none" ? "离照近旁的一处潮湾，尚未听闻须往此地的消息。"
+        : s.lizhao.pursuit === "evaded" ? "你已循外礁带药离湾，韩砺舟的追索落空。"
+          : "先在离照泊岸打听拦舟之人的来意，再决定赴湾、绕行或和解。",
+    },
   ] : [];
   return [...qiPlaces, ...inland, ...golden];
 }

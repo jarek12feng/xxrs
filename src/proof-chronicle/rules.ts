@@ -1,0 +1,111 @@
+import type { State } from '../world';
+import { breakthroughError } from '../foundation';
+import { goldenBreakthroughError } from '../progression/breakthrough';
+import { activityInterruption } from '../scene-activity';
+import { choseToTeach } from '../nascent-journey/ending-resolution';
+import { heartImages, proofGate } from './reflection';
+import { chronicleFacts, deliberateReturn, vows, type Fact, type Vow } from './content';
+
+export type ChronicleAction =
+  | { kind: 'home'; choice: 'leaveHome' | 'returnHome' }
+  | { kind: 'waitHome' }
+  | { kind: 'vow'; choice: Vow }
+  | { kind: 'golden'; choice: 'shareCharts' | 'sealCharts' }
+  | { kind: 'reflect'; fact: Fact; keep: boolean };
+
+export function hasFact(s: State, fact: Fact) {
+  return !!s.proofChronicle?.entries.some(entry => entry.fact === fact);
+}
+
+export function recordFact(s: State, fact: Fact) {
+  if (hasFact(s, fact)) return;
+  (s.proofChronicle ??= { entries: [] }).entries.push({ fact, month: s.month, realm: s.realm });
+}
+
+export function swornVow(s: State) {
+  return s.proofChronicle?.entries.find(entry => Object.hasOwn(vows, entry.fact))?.fact as Vow | undefined;
+}
+
+export function awayMonths(s: State) {
+  return s.realm === 0 ? Math.max(0, (s.proofChronicle?.homeReturnAt ?? 0) - s.month) : 0;
+}
+
+export function proofAtRitual(s: State) {
+  if (s.realm === 0 && hasFact(s, 'pouch')) {
+    if (!hasFact(s, 'returnHome') && !hasFact(s, 'leaveHome')) return 'home';
+    if (awayMonths(s)) return 'waitHome';
+  }
+  if (s.realm === 1 && hasFact(s, 'foundation')) {
+    if (!swornVow(s)) return 'vow';
+    if (!hasFact(s, 'shareCharts') && !hasFact(s, 'sealCharts')) return 'golden';
+  }
+  return null;
+}
+
+export function proofRitualError(s: State) {
+  const need = proofAtRitual(s);
+  if (need === 'home') return '先回复阿禾，再服丹叩关';
+  if (need === 'waitHome') return `药乡尚有${awayMonths(s)}月归期，暂缓行功`;
+  if (need === 'vow') return '先立下筑基道誓';
+  if (need === 'golden') return '先交代共行旧稿的去处';
+  return '';
+}
+
+export function chronicleActionError(s: State, a: ChronicleAction) {
+  if (s.status !== 'alive' || s.pending || s.social.scene) return '先料理眼前之事';
+  if (a.kind === 'reflect') {
+    const j = s.nascentJourney;
+    return s.realm === 3 && (j.location === 'gate' || j.location === 'home') && j.pilgrimage.monument && !j.travel &&
+      !j.ending.snapshot && j.ending.outcome === 'none' && typeof a.keep === 'boolean' && proofGate(s).next?.fact === a.fact &&
+      !activityInterruption(s, { allowNascentJourney: true }) ? '' : '须到天门案前逐一辨认心象';
+  }
+  const rite = s.ascension?.step === 3;
+  if (a.kind === 'vow') {
+    const quietHome = s.foundationJourney.location === 'home' && !activityInterruption(s);
+    return s.realm === 1 && hasFact(s, 'foundation') && !swornVow(s) && (rite || quietHome) && Object.hasOwn(vows, a.choice) ? '' : '筑基后须在行前居立誓';
+  }
+  const ready = !s.ascension && !activityInterruption(s) && (s.realm === 0 ? !breakthroughError(s) : !goldenBreakthroughError(s));
+  if ((!rite && !ready && a.kind !== 'waitHome') || proofAtRitual(s) !== a.kind) return '须在破境前交代此事';
+  if (a.kind === 'home') return ['leaveHome', 'returnHome'].includes(a.choice) ? '' : '未识别的回信';
+  if (a.kind === 'golden') return ['shareCharts', 'sealCharts'].includes(a.choice) ? '' : '未识别的交代';
+  return a.kind === 'waitHome' ? '' : '未识别的纪事行动';
+}
+
+export function runChronicle(input: State, a: ChronicleAction, id: string, month: (s: State) => State) {
+  if (chronicleActionError(input, a)) return input;
+  let next = structuredClone(input);
+  if (a.kind === 'waitHome') {
+    const remaining = awayMonths(input);
+    for (let i = 0; i < remaining && next.status === 'alive' && !next.pending && !next.social.scene; i++) next = month(next);
+  } else if (a.kind === 'reflect') {
+    const record = next.proofChronicle!;
+    if (!record.images) {
+      record.images = heartImages(input).map(entry => entry.fact);
+      record.reflectionMode = 'intent';
+    }
+    (record.reflections ??= {})[a.fact] = a.keep;
+  } else {
+    recordFact(next, a.choice);
+    if (a.choice === 'returnHome') next.proofChronicle!.homeReturnAt = next.month + 3;
+  }
+  next.seen = [...input.seen, id].slice(-512);
+  return next;
+}
+
+export function vowRecoil(s: State, fact: Fact) {
+  const vow = swornVow(s);
+  return (fact === 'ferryBreak' && (vow === 'shelter' || vow === 'witness')) ||
+    (fact === 'pactSeize' && vow === 'keeping') ||
+    (fact === 'lizhaoSeize' && (vow === 'witness' || vow === 'keeping'));
+}
+
+export function chronicleView(s: State) {
+  return (s.proofChronicle?.entries ?? []).slice().reverse().map(entry => {
+    const [title, sentence, detail] = entry.fact === 'teach' && choseToTeach(s.nascentJourney.ending)
+      ? deliberateReturn : chronicleFacts[entry.fact];
+    const year = Math.floor(entry.month / 12) + 1;
+    const season = ['春', '夏', '秋', '冬'][Math.floor(entry.month % 12 / 3)];
+    return { ...entry, title, date: `道途第${year}年 · ${season}`, sentence: sentence.replace('{name}', () => s.name),
+      detail: entry.fact === 'returnHome' && awayMonths(s) ? '船票还在手里。阿禾把空晒架推到院中。' : detail };
+  });
+}

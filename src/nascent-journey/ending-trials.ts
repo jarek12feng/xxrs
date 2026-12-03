@@ -1,3 +1,4 @@
+import { proofGate } from "../proof-chronicle/reflection";
 import { guardAnchor, guardLabels, guardMisstep, guardReceipt, guardTell, isGuardChoice, spentGuardAnchor, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitLabel, splitReceipt, splitRecovery, splitTell } from "./breach";
 import { atSuWater } from "./su-return";
@@ -150,6 +151,11 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
   const j=s.nascentJourney,e=j.ending;
   if(!j.pilgrimage.monument || j.growth.cultivation!==2400) return "须圆满立碑才可走到最后一门。";
   if(e.outcome!=="none") return "这一生的去留已有定论。";
+  if(kind==="startKnock") {
+    const proof = proofGate(s);
+    if (proof.next) return "先看完门前的心象。";
+    if (proof.direction === 'stay') return "心象已收回人间，可在此地留界落款。";
+  }
   if(kind==="startKnock" || kind==="proveReturnLine") {
     if(e.snapshot) return "已经入门，不能重算准备。";
     if(kind==="proveReturnLine" && (projectAnchor(j) ? e.testedLine : hasVerifiedReturn(s))) return "备用归路已经亲自验证。";
@@ -182,6 +188,7 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
   }
   if(kind==="startKnock") {
     e.snapshot=makeSnapshot(s);
+    if (proofGate(s).direction === 'teach') e.snapshot.returnToTeach = true;
     const address=e.legacy.chart && e.legacy.pact==="none" ? "你先行叩门，把旧驿共勘时记下的古渡药驿抄到回舟信签上。" : "";
     return address+"你从人界最后一方门石跨出。"+splitTell(e.snapshot);
   }
@@ -252,7 +259,10 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
   const pulse=i===1 && snapshot.guardPulse;
   const receipt=(pulse ? guardReceipt(round) : retrieved+held)+titles[i]+" "+score.toFixed(1)+" 分。";
   if(i<2) return receipt+(pulse ? "" : operation ? successes[i] : "这段门路在身后合拢。")+(i===1 && snapshot.projectAnchor ? anchorSigns(snapshot.projectAnchor) : i===1 && snapshot.tideWindow ? skyTell(s) : signs[i+1]);
-  e.outcome=crossedGate(e)?"ascend":"teach";
-  if(e.outcome==="teach") s.injury=Math.min(6,s.injury+1);
-  return receipt+(e.outcome==="ascend"?"天门在脚下让出一步，陌生江岸已有风来。":"门石冷下，旧闸在你身后合拢。你带着失手的刻痕回到人间。");
+  const passed = crossedGate(e);
+  e.outcome = passed && !snapshot.returnToTeach ? "ascend" : "teach";
+  if (!passed) s.injury = Math.min(6, s.injury + 1);
+  return receipt + (e.outcome === "ascend" ? "天门在脚下让出一步，陌生江岸已有风来。" :
+    passed ? "天门已容一身过。你摸清门背的刻线，循归索踏回石阶，把护婴的第一笔画在手稿上。" :
+    "门石冷下，旧闸在你身后合拢。你带着失手的刻痕回到人间。");
 }

@@ -69,7 +69,9 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   }
   expect(host.querySelectorAll(".loop-job")).toHaveLength(3);
   expect(host.textContent).toContain("压力到 5 即失手");
-  expect(host.querySelectorAll("h4")[1]?.textContent).toContain("分拣潮药 · 得4灵草、2灵石");
+  const titles = [...host.querySelectorAll("h4")].map(heading => heading.textContent);
+  expect(titles[0]).toContain("护车到渡口");
+  expect(titles).toContain("分拣潮药 · 得4灵草、2灵石");
   expect(host.querySelector(".job-notes details")?.textContent).toContain("赶工每步");
   expect(host.textContent).toContain("工钱细则与差事缘由");
   expect(host.textContent).toContain("点校药单可积累心得");
@@ -79,7 +81,7 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
     .find((b) => b.textContent?.includes("接下这桩"))!
     .click();
   await nextTick();
-  expect(seen).toEqual([{ type: "shortLoop", action: "accept:ledger" }]);
+  expect(seen).toEqual([{ type: "shortLoop", action: "accept:cart" }]);
 });
 
 it("接下活计后按步提示选择，下一步把压力与工时摆在同一处", async () => {

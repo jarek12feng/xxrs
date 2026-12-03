@@ -11,9 +11,11 @@ import { treasureQuote } from "../treasures/rules";
 import SceneResponse from "../SceneResponse.vue";
 import FriendJourneyScene from "../friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../friend-journey/presence";
+import { canJoinSuSurvey, suAgendaEncounter } from "../friend-journey/agenda";
 import {tideKnown} from "../tide-survey";
 import TideSurveyPanel from "../tide-survey/TideSurveyPanel.vue";
 import {revisitView} from "../world-revisits/projection";
+import { ferrySurveyReply } from "../world-revisits/echoes";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import ReunionScene from "../golden-reunion/ReunionScene.vue";
 import {reunionKnown} from "../golden-reunion";
@@ -57,6 +59,8 @@ import {
 } from "./rules";
 import { innerVaultReentry } from "./reentry";
 import InnerVaultRehearsal from "./InnerVaultRehearsal.vue";
+import InnerVaultReview from "./InnerVaultReview.vue";
+import { canReviewInnerVault } from "./retreat-review";
 import { seaBattleTell } from "./retreat-rehearsal";
 import CultivationOutlook from "../CultivationOutlook.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
@@ -68,6 +72,10 @@ const field = useGoldenBattlePresentation(() => props.game, "sea", active => emi
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const o = computed(() => props.game.outerSea);
+const agendaEncounter = computed(() => suAgendaEncounter(props.game));
+const agendaHere = computed(() => o.value.location === "ferry" &&
+  (agendaEncounter.value === "waiting" || agendaEncounter.value === "returned"));
+const canReview = computed(() => canReviewInnerVault(props.game));
 const guildArrival = computed(() => {
   const s = props.game;
   return s.treasures.goldenKnown
@@ -138,7 +146,9 @@ const options = computed(() => {
       });
     }
     if (t.reward !== "none" && t.notice === null)
-      add("交接潮图，与道友说起日后相逢", { kind: "report" });
+      add(t.cleared === 2 ? "与两位道友同看诸宗会帖"
+        : t.pact === "share" ? "交接潮图，递上共用副图"
+          : "交接潮图，交还旧录并收好支路图", { kind: "report" });
     homeward();
   }
   if (t.location === "ruins") {
@@ -209,7 +219,7 @@ const hotspots = computed(() => {
       y: 48,
     },
     {
-      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu', props.game.goldenStory),
+      id: "friends", kind: "person" as const, speechAnchor: { x: speaking.value === "ye" ? 57 : 43, y: 53 }, speaker: speaking.value === "ye" ? "叶问苓" : "顾沧遥", speechTurns: ferrySurveyReply(props.game, speaking.value === 'ye' ? 'ye' : 'gu') ?? outerSeaDialogue(o.value, speaking.value === 'ye' ? 'ye' : 'gu', props.game.goldenStory),
       label: o.value.met ? "顾沧遥与叶问苓" : "堤边修士 · 退潮遗迹",
       x: 49,
       y: 83,
@@ -227,7 +237,7 @@ const hotspots = computed(() => {
     },
     { id: "merchant", label: "商盟泊船 · 沧澜会馆", x: 71, y: 47 },
     { id: "treasure", label: "随身法宝与功法", x: 51, y: 76 },
-    { id: "chamber", label: "临海静修处", x: 22, y: 47 },
+    { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined, x: 22, y: 47 },
     {
       id: "exit",
       label: o.value.location === "ruins" ? "回渡石道" : "归山海路",
@@ -295,8 +305,12 @@ const sceneHotspots = computed(() => {
   }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
   const points = [...hotspots.value];
-  if (tideKnown(game)) points.push({ id: "tide-survey", label: "潮隙侧廊 · 周期退潮", status: ferryTideStatus(game), x: 81, y: 76 });
-  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, x: 63, y: 69 });
+  if (tideKnown(game)) points.push({
+    id: "tide-survey", label: agendaHere.value ? "潮隙口 · 苏婉宁" : "潮隙侧廊 · 周期退潮",
+    status: agendaEncounter.value === "waiting" ? (canJoinSuSurvey(game) ? "可赴同探之约" : "她正候潮")
+      : agendaEncounter.value === "returned" ? "她已返渡" : ferryTideStatus(game), x: 81, y: 76,
+  });
+  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : undefined, x: 63, y: 69 });
   if (reunionKnown(game)) {
     const label = game.friendJourney.startedAt !== null
       ? (friendPresence(game) === "resting" ? "苏婉宁返渡" : "勘潮信路")
@@ -349,6 +363,7 @@ watch(sceneHotspots, (objects) => {
       game.conclave.location === 'away'
     "
     class="outer-sea"
+    :class="{ 'compact-inspector': selected === 'tide-survey' || (selected === 'chamber' && canReview) }"
     aria-label="金丹外海行旅"
     :stage-key="stageKey"
     :image="image"
@@ -361,7 +376,9 @@ watch(sceneHotspots, (objects) => {
             ? '退潮遗迹 · 内府'
             : '退潮遗迹 · 外府'
     "
-    :goal="selected === 'tide-survey' ? '' : seaGoal(game)"
+    :goal="selected === 'tide-survey' ? '' : canReview && !selected
+      ? '再入内府前，可到临海静修处试一招。'
+      : seaGoal(game)"
     :hotspots="field.held.value ? [] : sceneHotspots"
     :active="selected"
     :battle="!!o.duel || field.held.value"
@@ -389,6 +406,8 @@ watch(sceneHotspots, (objects) => {
           $event === 'golden-story' ? (storyOpen = true) : selectObject($event)
         "
       />
+      <img v-if="agendaHere && !o.duel" class="agenda-scout" src="/art/companionship/shentinglan-work.webp" alt="苏婉宁在潮隙口持尺"/>
+      <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart" :src="revisit.trace.image" alt=""/>
       <CombatBar
         v-if="combat && o.duel"
         :turn="combat.turn"
@@ -411,8 +430,8 @@ watch(sceneHotspots, (objects) => {
       </CombatBar>
     </template>
 
-    <TideSurveyPanel v-if="selected==='tide-survey' && o.location==='ferry'" :game="game" :busy="busy" @act="emit('act',$event)"/>
-    <RevisitPanel v-if="selected==='revisit' && o.location==='ferry'" :game="game" site="ferry" :busy="busy" @act="emit('act',$event)"/>
+    <TideSurveyPanel v-if="selected==='tide-survey' && o.location==='ferry'" :game="game" :busy="busy" :chart-available="!!revisit?.trace" @act="emit('act',$event)" @chart="selectObject('revisit')"/>
+    <RevisitPanel v-if="selected==='revisit' && o.location==='ferry'" :game="game" site="ferry" :busy="busy" @act="emit('act',$event)" @tide="selectObject('tide-survey')"/>
     <template v-if="o.location === 'home' && selected === 'survey'">
       <p>{{ surveyMemory }}</p>
       <p v-if="game.goldenCore.cloudSteps">{{ cloudStepsMemory }}</p>
@@ -430,6 +449,9 @@ watch(sceneHotspots, (objects) => {
       <p v-if="!o.met">药船的缆绳绕在修堤人腕上。案边的阵修按住一张卷角的图，目光还留在水面。</p>
       <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">顾沧遥要给药船找一处能靠稳的水面。叶问苓把旧图摊在堤边，等你一起对读潮尺和回流。</p>
       <button v-if="o.met && o.pact === 'none' && !game.goldenStory.tideComplete" @click="storyOpen = true">随两人到堤边观潮</button>
+      <p v-else-if="o.cleared === 2">{{ o.pact === 'share' ? '潮图上多了内府测出的两道刻线，岸上的旧堤已经补齐。' : '叶问苓合上装有内府原卷的木匣。你的支路图仍叠在自己手中。' }}</p>
+      <p v-else-if="o.notice !== null">{{ o.pact === 'share' ? '共用副图的卷角压在潮尺下，顾沧遥抄好的靠岸水线搁在一旁。' : '退回衡璇院的旧卷已封签。你新勘的支路图仍收在自己的行囊里。' }}</p>
+      <p v-else-if="o.cleared === 1">{{ o.pact === 'share' ? '叶问苓在旧图旁铺开一张纸，预备与两宗一同对读水线。' : '案上只摊着待交还的旧录，你的支路图仍在衣襟里。' }}</p>
       <p v-else-if="o.pact === 'share'">潮图上的接应处留着顾沧遥的记号。两宗共用这张图修堤，你入府时由他接应。</p>
       <p v-else-if="o.pact === 'private'">原有的观潮记录仍归衡璇院。新勘的支路由你收存，入府的行装和接应也由你自己照应。</p>
     </template>
@@ -437,7 +459,10 @@ watch(sceneHotspots, (objects) => {
       {{ o.prepared ? '避潮符和护脉药已经扎成一束。' : '外府门前这条石道只有退潮时才露出来，避潮符和护脉药都得带上。' }}
       {{ o.pact === 'share' ? '顾沧遥留在潮口，替你守住回渡的路。' : '你将支路图收进衣襟，循自己勘出的路入府。' }}
     </p>
-    <p v-if="selected === 'path' && o.location === 'ferry' && o.cleared === 1 && o.prepared">{{ innerVaultReentry(game) }}</p>
+    <template v-if="selected === 'path' && o.location === 'ferry' && o.cleared === 1 && o.prepared">
+      <p>{{ innerVaultReentry(game) }}</p>
+      <button v-if="canReview" type="button" @click="selectObject('chamber')">去临海静修处重练一合</button>
+    </template>
     <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
     <InnerVaultRehearsal v-if="selected === 'path' && o.location === 'ruins' && o.cleared === 1 && !o.duel" :game="game" />
     <div v-if="selected === 'treasure'" class="treasures">
@@ -469,6 +494,7 @@ watch(sceneHotspots, (objects) => {
         </figcaption>
       </figure>
       <p>两种运功不叠加，旧功法与研修保留。</p>
+      <button v-if="canReview" type="button" @click="selectObject('chamber')">回临海静修处试招</button>
     </div>
 
     <template v-if="selected === 'merchant'">
@@ -501,6 +527,7 @@ watch(sceneHotspots, (objects) => {
         selected === 'chamber' && o.met && o.location !== 'ruins' && !o.duel
       "
     >
+      <InnerVaultReview v-if="canReview" :game="game" @gear="selectObject('treasure')" />
       <button
         v-if="game.conclave.stage === 0 && o.cleared === 2"
         :disabled="busy"
@@ -599,6 +626,11 @@ watch(sceneHotspots, (objects) => {
 .outer-sea.in-combat :deep(.narrative-goal) {
   display: none;
 }
+@media (min-width: 901px) {
+  .outer-sea.compact-inspector :deep(.narrative-inspector:not(.narrative-notes)) {
+    max-height: 60%;
+  }
+}
 @media (max-width: 900px) {
   .outer-sea :deep(.narrative-inspector:not(.narrative-notes)) {
     width: auto;
@@ -612,6 +644,25 @@ watch(sceneHotspots, (objects) => {
   bottom: 25%;
   height: 37%;
   display: flex;
+  pointer-events: none;
+}
+.agenda-scout {
+  position: absolute;
+  left: 81%;
+  bottom: 24%;
+  height: 32%;
+  max-width: 18%;
+  object-fit: contain;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 4px #05120cbf);
+}
+.agenda-chart {
+  position: absolute;
+  left: 63%;
+  top: 64%;
+  width: clamp(27px, 4vw, 52px);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .shore-friends img {

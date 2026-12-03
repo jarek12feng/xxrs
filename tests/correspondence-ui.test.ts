@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutChronicle } from './legacy-world';
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
@@ -11,7 +12,7 @@ import { actionReceipt } from "../src/action-feedback";
 it("展开、回信、关注、筛选、导航与读档均经真实命令", async () => {
   const p = journeyPlayer(journeyCheckpoint());
   p.act({ kind: "travel", destination: "ferry" });
-  const state = shallowRef(p.state),
+  const state = shallowRef(withoutChronicle(p.state)),
     host = document.createElement("div");
   let serial = 0,
     destination = "";
@@ -103,7 +104,7 @@ it("展开、回信、关注、筛选、导航与读档均经真实命令", asyn
 it("主动写信保留已读发件，等待回音时禁用重复联络", async () => {
   const p = journeyPlayer(journeyCheckpoint());
   p.act({ kind: "travel", destination: "ferry" });
-  const state = shallowRef(p.state),
+  const state = shallowRef(withoutChronicle(p.state)),
     host = document.createElement("div");
   const app = createApp({
     render: () =>

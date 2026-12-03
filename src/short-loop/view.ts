@@ -1,6 +1,6 @@
 import { shortLoopQuote } from "./rules";
 import type { State } from "../world";
-import { loopDef, loopDefs, loopPlaces } from "./content";
+import { loopDef, loopDefs, loopPlaces, loopStepOptions } from "./content";
 import {
   currentFatigue,
   SHORT_LOOP_FATIGUE_MAX,
@@ -22,7 +22,7 @@ export function shortLoopView(s: State) {
           strain: currentFatigue(s),
           failedAt: def.failedAt,
           prompt: step.prompt,
-          options: step.options.map((o) => ({
+          options: loopStepOptions(s, step).map((o) => ({
             id: o.id,
             error: shortLoopQuote(s, `step:${o.id}`).error,
             label: o.label,

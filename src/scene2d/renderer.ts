@@ -8,7 +8,7 @@ import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
-interface StageState { prepared: boolean; rescued: boolean; method?: Adventure["method"] }
+interface StageState { prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
 export interface StageConfig {
   method?: Adventure["method"];
   image: string;
@@ -27,6 +27,7 @@ export interface StageConfig {
   sceneKey?: string;
   prepared?: boolean;
   rescued?: boolean;
+  hideSceneProps?: boolean;
 }
 export interface StageHandle {
   move(x: number, y: number): void;
@@ -63,10 +64,12 @@ export function mountStage(
     method: config.method,
     prepared: config.prepared ?? false,
     rescued: config.rescued ?? false,
+    hideSceneProps: config.hideSceneProps,
   };
   let floor = sceneWalkArea(config.sceneKey ?? "");
   const position = { x: width * (config.entry?.x ?? 35) / 100, y: height * (config.entry?.y ?? 84) / 100 };
   const people = new Map<string,Phaser.GameObjects.Image>();
+  const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
   let environment: ReturnType<typeof observeActionEnvironment> | undefined;
   const placeActor = () => {
     if (!actor) return;
@@ -101,6 +104,7 @@ export function mountStage(
     },
   });
   const applyState = () => {
+    for (const prop of sceneProps) prop.setVisible(!state.hideSceneProps);
     rescuedWorker?.setVisible(state.rescued);
     readiness?.setVisible(state.prepared).setAlpha(state.rescued ? 0.12 : 0.3);
     if (!ring || !current) return;
@@ -233,7 +237,7 @@ export function mountStage(
           y = ((o.foot?.y ?? o.y) * height) / 100;
         const scale = groundScale(y, height);
         const person = o.id === "luchi" || o.id === "exit";
-        this.add
+        const propShadow = this.add
           .ellipse(
             x,
             y - 2 * unit,
@@ -244,6 +248,7 @@ export function mountStage(
           )
           .setDepth(y - 2);
         const art = this.add.image(x, y, o.id).setOrigin(0.5, 1).setDepth(y);
+        sceneProps.push(art, propShadow);
         art.setScale(((person ? 230 : 90) * unit * scale) / art.height);
         if(person)people.set(o.id,art);
       }

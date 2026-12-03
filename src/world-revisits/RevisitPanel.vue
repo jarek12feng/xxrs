@@ -4,9 +4,11 @@ import type { State, Intent } from "../core";
 import { revisitView, type RevisitSite } from "./projection";
 import { revisitQuote } from "./rules";
 import { resourceNames, type ResourceAmounts, type Resource } from "../economy";
+import { tideSchedule } from "../tide-survey";
 const props = defineProps<{ game: State; site: RevisitSite; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent]; tide: [] }>();
 const view = computed(() => revisitView(props.game, props.site));
+const surveyedThisTide = computed(() => props.game.tideSurvey.edition === tideSchedule(props.game.month).edition);
 const offers = computed(
   () =>
     view.value?.offers.map((o) => ({
@@ -21,9 +23,26 @@ const amounts = (v: ResourceAmounts) =>
 </script>
 <template>
   <section v-if="view" class="revisit-panel" aria-label="旧地回应">
-    <h4>{{ view.title }}</h4>
-    <p>{{ view.account }}</p>
-    <p>{{ view.change }}</p>
+    <figure v-if="view.trace" class="survey-trace">
+      <img :src="view.trace.image" alt="" />
+      <figcaption>
+        <small>第 {{ view.trace.occurredAt }} 月所测 · 第 {{ view.trace.postedAt }} 月抄入图台</small>
+        <p>{{ view.trace.detail }}</p>
+        <button type="button" :disabled="busy" @click="emit('tide')">
+          {{ surveyedThisTide ? "查看下次退潮" : "对照本期潮时" }}
+        </button>
+      </figcaption>
+    </figure>
+    <details v-if="view.trace">
+      <summary>翻看原有潮图</summary>
+      <p>{{ view.account }}</p>
+      <p>{{ view.change }}</p>
+    </details>
+    <template v-else>
+      <h4>{{ view.title }}</h4>
+      <p>{{ view.account }}</p>
+      <p>{{ view.change }}</p>
+    </template>
     <details v-if="offers.length">
       <summary>按旧约筹备下一程</summary>
       <div v-for="offer in offers" :key="offer.id" class="revisit-offer">
@@ -54,6 +73,19 @@ const amounts = (v: ResourceAmounts) =>
   margin: 4px 0;
   color: #eddaad;
 }
+.survey-trace {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: start;
+  gap: .65rem;
+  margin: 0;
+}
+.survey-trace img {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+.survey-trace p { margin: .4rem 0; }
 .revisit-panel p {
   line-height: 1.65;
 }
@@ -65,7 +97,8 @@ const amounts = (v: ResourceAmounts) =>
 .revisit-offer {
   margin: 12px 0;
 }
-.revisit-offer button {
+.revisit-offer button,
+.survey-trace button {
   padding: 10px;
   color: #fff1d1;
   background: #25443d;

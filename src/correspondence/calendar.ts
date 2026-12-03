@@ -46,9 +46,12 @@ function report(before: State, event: WorldTransition): MessageDraft | null {
   };
 }
 /** Writes only to a command-owned result. Historical dates are delivery dates along known routes. */
-export function deliverWorldCalendar(before: State, after: State): void {
+export function deliverWorldCalendar(
+  before: State,
+  after: State,
+  events = settleWorldMonth(before, after),
+): void {
   if (after.status !== "alive") return;
-  const events = settleWorldMonth(before, after);
   if (!events.length) return;
   const ids = new Set(after.correspondence.letters.map((l) => l.id));
   for (const event of events) {

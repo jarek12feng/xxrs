@@ -25,6 +25,7 @@ import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
+import { rememberInnerRound } from "./inner-review-record";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -371,6 +372,7 @@ export function runSea(
   if (a.kind === "fight") {
     const depth = (o.cleared + 1) as 1 | 2;
     o.duel = seaOpeningDuel(s, depth);
+    delete o.innerReview;
     record(
       `${seaFoe(depth).name} · 金丹前期。最多十六合；${depth === 2 ? "内府气势耗尽会陨落；超时尚有气势则伤退" : "外府败退伤势 +2"}，主动撤回不加伤。`,
     );
@@ -380,6 +382,15 @@ export function runSea(
     const turn = seaRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
+    if (d.depth === 2 && turn.battle.hp > 0 && turn.outcome !== "win") {
+      rememberInnerRound(o, d, {
+        move: a.move,
+        ...(a.art ? { art: a.art } : {}),
+        matched: p.correct,
+        incoming: p.incoming,
+        remaining: turn.battle.hp,
+      });
+    }
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
@@ -388,6 +399,7 @@ export function runSea(
     );
     if (d.depth === 2 && turn.battle.hp <= 0) {
       o.duel = null;
+      delete o.innerReview;
       endLife(s, 'sea');
       o.last = s.result;
       return s;
@@ -395,6 +407,7 @@ export function runSea(
     if (turn.outcome === "win") {
       o.cleared = d.depth;
       o.duel = null;
+      delete o.innerReview;
       o.prepared = false;
       o.location = "ferry";
       o.cultivation = Math.min(
@@ -427,6 +440,8 @@ export function runSea(
     }
   }
   if (a.kind === "withdraw" || a.kind === "return") {
+    if (o.cleared === 1 && o.prepared && !o.innerReview)
+      o.innerReview = { kind: "opening", rounds: o.duel?.turn ?? 0 };
     o.duel = null;
     o.location = "ferry";
     record("你沿退潮石道撤回古渡，不新增伤势；已探明的去处与行装仍在。");
@@ -465,8 +480,15 @@ export function runSea(
   }
   if (a.kind === "report") {
     o.notice = s.month;
+    const handover = o.cleared === 2
+      ? o.pact === "share"
+        ? "顾沧遥沿着副图指到新补的堤段，把卷边折在靠岸的那道水线上，腾出案面给会帖。"
+        : "叶问苓将封好的原卷匣往案里推了推，腾出地方，一手将会帖转到你面前。"
+      : o.pact === "share"
+        ? "你将共用副图摊开。叶问苓将潮时写在刻线旁，顾沧遥指着靠岸的那一笔，把水线抄到堤上的用图里。"
+        : "顾沧遥翻到旧卷记下的泊处，用拇指一压，将你新勘的支路图推回你手边。叶问苓在旧卷上贴好封签，只将这一卷收回衡璇院。";
     record(
-      "交接观潮图时，顾沧遥提起五十年后的诸宗会：“照霜门也会来。争到名次，可求取法门与凝婴药材的机缘；各宗到时才定分配。”叶问苓约你届时带新见闻再叙。会期已记下，不替你报名。两场胜绩可争取入境资格，归潮秘境藏有凝婴宝物；这五十年可先凝炼丹元、温养法宝。",
+      handover + "顾沧遥把潮尺搁好：“再过五十年，照霜门也来赴诸宗会。”叶问苓在案角压了一张会帖：“拿到两场胜绩，就有资格进归潮秘境。各宗把准许带走的法门和凝婴药材写在会册上，到了看过再定。”会期已记下，报名由你亲自决定。这五十年可先凝炼丹元、温养法宝。",
     );
   }
   return finish();

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import type { State } from "../world";
+import type { State, Intent } from "../core";
+import HeartImages from "../proof-chronicle/HeartImages.vue";
+import { proofGate } from "../proof-chronicle/reflection";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { heroArt, characterArt } from "../presentation/art";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
-import { nascentJourneyQuote, type NascentJourneyAction, type NascentJourneyMove } from "./rules";
+import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
+import { choseToTeach } from "./ending-resolution";
 import { endingTrialView } from "./ending-trials";
 import { legacyView, legacyCopy } from "./ending-legacy";
 import { atSuWater } from "./su-return";
@@ -26,7 +29,7 @@ import { useActorPlayback } from '../presentation/actor-action/use-actor-playbac
 
 const breachArt = {flow:"vial-refined",edge:"sword-refined",vial:"vial",sword:"sword",bare:""} as const;
 const props = defineProps<{game:State;busy:boolean}>();
-const emit = defineEmits<{act:[intent:{type:"nascentJourney";action:NascentJourneyAction}];close:[];outcomeHold:[active:boolean]}>();
+const emit = defineEmits<{act:[intent:Intent];close:[];outcomeHold:[active:boolean]}>();
 useEndingStageAudio();
 const j = computed(()=>props.game.nascentJourney);
 const ending = computed(()=>j.value.ending);
@@ -42,9 +45,11 @@ const bodyShakes=computed(()=>{
   const {snapshot,rounds}=ending.value;
   return !!(snapshot?.guardPulse && rounds[0] && rounds.length===1 && pulseInBody(snapshot,rounds[0]));
 });
+const proof = computed(() => proofGate(props.game));
 const trial = computed(()=>endingTrialView(props.game));
 const legacy = computed(()=>legacyView(props.game));
 const preview = computed(()=>!ending.value.snapshot && ending.value.outcome === "none");
+const reflecting = computed(() => preview.value && proof.value.byIntent && proof.value.images.length > 0);
 const atHome = computed(()=>j.value.location === "home");
 const scene = computed(()=>endingScene(gateAftermath.value?.before ?? props.game));
 const stayReplay = ref(0);
@@ -94,12 +99,26 @@ const suAtDesk = computed(() => {
   return l.chart.handoff === "ready" ? "苏婉宁把当值簿推到你面前：“我看着学徒自己接过船。往后，人间这道水有人量了。我想量一量门外第一道潮。你愿意各掌一舟么？”" :
     "苏婉宁把值班木签留在自己手边：“归图印多少本都成，可初掌舟的人还得学着认潮。我想留在古渡，把他们教会。你若过门，照药驿的旧址给我写信。”";
 });
-const description = computed(()=>preview.value ? atHome.value ? "案上留着巡游带回的物件。可在这里看清此刻的底子，留界立传，或再赴天门。" : "门外仍有一步退路。你能在勘尺上预演三关，也能回去更换行装。" :
-  ending.value.outcome === "none" ? trial.value.description : legacy.value.description);
+const description = computed(() => {
+  if (!preview.value) return ending.value.outcome === 'none' ? trial.value.description : legacy.value.description;
+  if (reflecting.value && proof.value.next) return '旧物摊在案上。指尖碰到一处旧痕，耳边又传来当时的响动。';
+  if (proof.value.direction === 'stay') return '你合上旧卷。再落一笔，便留在此岸。';
+  if (atHome.value) return '案上留着巡游带回的物件。可在这里看清此刻的底子，留界立传，或再赴天门。';
+  return '门外仍有一步退路。你能在勘尺上预演三关，也能回去更换行装。';
+});
 const hotspots = computed(()=>gateAftermath.value || submittedRound.value ? [] : [{id:"ending-focus",label:ending.value.legacy.suAfter && ending.value.legacy.gift==="none" && !ending.value.legacy.witnessed ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus,x:scene.value.x,y:scene.value.y}]);
 const rows = computed(()=>[...trial.value.moves,...legacy.value.moves.map(kind=>{
   const [label,detail] = legacyCopy(props.game,kind);return {kind,label,detail};
 })].map(row=>({...row,...nascentJourneyQuote(props.game,row.kind)})));
+const sceneRows = computed(() => {
+  if (!reflecting.value) return rows.value;
+  if (proof.value.next) return [];
+  const stay = proof.value.direction === 'stay';
+  const available = rows.value.filter(row => !stay || (row.kind !== 'startKnock' && row.kind !== 'proveReturnLine'));
+  // Read the decision and its next action before optional preparations.
+  const decisive = available.find(row => row.kind === (stay ? 'leaveChronicle' : 'startKnock'));
+  return decisive ? [decisive, ...available.filter(row => row !== decisive)] : available;
+});
 const receipt = computed(() => {
   if (preview.value) return "";
   const note = j.value.note;
@@ -117,7 +136,7 @@ function close(){
   confirm.value=null; selected.value="";
 }
 function perform(kind:NascentJourneyMove){
-  if (props.busy || !rows.value.some(row=>row.kind===kind && !row.error)) return;
+  if (props.busy || !sceneRows.value.some(row=>row.kind===kind && !row.error)) return;
   if ((kind==="startKnock" || kind==="leaveChronicle") && confirm.value!==kind) {confirm.value=kind;return;}
   if (ending.value.snapshot && ending.value.outcome === 'none') submittedRound.value = props.game;
   actor.skip();close();emit("act",{type:"nascentJourney",action:{kind}});
@@ -133,18 +152,19 @@ watch(() => props.game, (next, before) => {
   }
   if (!submitted || !trial.snapshot || trial.outcome !== 'none' || (outcome.outcome !== 'ascend' && outcome.outcome !== 'teach')) return;
   const won = outcome.outcome === 'ascend';
+  const returned = choseToTeach(outcome);
   const pillsBefore = gateStart.growth.medicines.spirit;
   const pillsAfter = next.growth.medicines.spirit;
   gateAftermath.value = {
     before,
     receipt: settlementReceipt('story', {
-      title: won ? '三关已过 · 天门开启' : '天门合拢 · 携记归来',
-      tone: won ? 'success' : 'warning', ritual: null, months: 0,
+      title: won ? '三关已过 · 天门开启' : returned ? '三关已过 · 循索归来' : '天门合拢 · 携记归来',
+      tone: won || returned ? 'success' : 'warning', ritual: null, months: 0,
       changes: pillsBefore === pillsAfter ? [] : [{ label: '养神丹', before: pillsBefore, after: pillsAfter, good: pillsAfter > pillsBefore }],
       notes: [next.nascentJourney.note],
       payoff: outcome.rounds.map((round, index) => `${phaseNames[index]} · 关分 ${round.score.toFixed(1)} / 100`),
       cost: '本次叩门实际得失',
-      next: won ? '迈上门外第一阶，再走到天外渡头。' : '回到人间，将三关的经历写进未竟的手稿。',
+      next: won ? '迈上门外第一阶，再走到天外渡头。' : returned ? '循索回岸，依约把所见交给后来的人。' : '回到人间，将三关的经历写进未竟的手稿。',
     }, gateStart, next, resumedGate),
   };
   gatePlayback.play([{ value: true, durationMs: won ? 2800 : 650 }]);
@@ -153,7 +173,7 @@ watch(() => props.busy, busy => { if (!busy) submittedRound.value = undefined; }
 watch(key,()=>{close();actor.reset(entrance.value);});
 </script>
 <template>
-  <NarrativeStage class="ending-stage" :class="{evaluating:preview}" :stage-key="'ending-'+j.location"
+  <NarrativeStage class="ending-stage" :class="{evaluating:preview, reflecting}" :stage-key="'ending-'+j.location"
     :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || receipt ? '' : description" :hotspots="hotspots"
     :active="selected" :inspector-key="confirm ?? undefined" compact-inspector @select="choose" @close="close">
     <template #world>
@@ -203,24 +223,29 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template #notes><p v-for="line in legacy.review" :key="line">{{line}}</p></template>
     <template v-if="confirm">
-      <p>{{confirm==='startKnock'?'跨过门槛会另存一份「正式叩门前」存档。三关沿用入门时的装配、伤势和准备。失手退回人界后，将亲自传法。':'将此生正式记为留界立传。结卷后仍可回人间自由游历，此生的去留决定就此写定。'}}</p>
+      <p>{{confirm==='startKnock'?'跨过门槛会另存一份「正式叩门前」存档。三关沿用入门时的装配、伤势和准备。' + (proof.direction === 'teach' ? '你已决意循原路回人间亲授所学。' : '失手退回人界后，将亲自传法。'):'将此生正式记为留界立传。结卷后仍可回人间自由游历，此生的去留决定就此写定。'}}</p>
       <button :disabled="busy" :data-journey-action="confirm" data-confirm-ending @click="perform(confirm)">{{confirm==='startKnock'?'封存门前档 · 正式叩门':'落印 · 留界立传'}}</button>
       <button @click="confirm=null">收手再想想</button>
     </template>
     <template v-else>
-      <p v-if="suAtDesk" class="field-tell">{{suAtDesk}}</p>
+      <HeartImages v-if="preview" :game="game" :busy="busy" @act="emit('act', $event)" />
+      <p v-if="suAtDesk && !(reflecting && proof.next)" class="field-tell">{{suAtDesk}}</p>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
-      <component :is="preview ? EndingPreview : 'div'" v-bind="preview ? { game } : undefined">
+      <component v-if="sceneRows.length" :is="preview && !reflecting ? EndingPreview : 'div'" v-bind="preview && !reflecting ? { game } : undefined">
         <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'recipient-options': choosingRecipient }">
-          <article v-for="row in rows" :key="row.kind">
+          <article v-for="row in sceneRows" :key="row.kind">
             <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
             <p v-if="row.detail">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
           </article>
         </div>
       </component>
-      <p v-if="preview && atHome">若决意叩门，从古渡沿旧界闸云路去门前勘尺。</p>
+      <p v-if="preview && atHome && (!reflecting || (!proof.next && proof.direction !== 'stay'))">从古渡沿旧界闸云路去门前勘尺。</p>
+      <details v-if="reflecting && !proof.next && proof.direction !== 'stay'" class="knock-preparations">
+        <summary>查看行装与三关推演</summary>
+        <EndingPreview :game="game" />
+      </details>
       <details v-if="ending.rounds.length"><summary>三关实际读数</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
 
     </template>

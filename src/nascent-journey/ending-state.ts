@@ -1,3 +1,6 @@
+import { choseToTeach, crossedGate } from "./ending-resolution";
+export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
+import { proofGate } from "../proof-chronicle/reflection";
 import { guardOperation, isGuardChoice, spentGuardAnchor, validGuardRound, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitOperation, splitRecovery, type BreachRig, type SplitChoice } from "./breach";
 import { hasKeepers, projectAnchor, type ProjectAnchor } from "./project-anchor";
@@ -10,6 +13,7 @@ import type { State } from "../world";
 import type { NascentJourney } from "./state";
 
 export interface KnockSnapshot {
+  returnToTeach?: true;
   guardPulse?: true;
   breach?: BreachRig;
   projectAnchor?: ProjectAnchor;
@@ -44,9 +48,6 @@ export function trialScore(base:Pick<KnockSnapshot,"w"|"b"|"s"|"p"> & Partial<Pi
   const preparation=base.breach && index<2 && base.backup ? base.p-25 : base.p;
   return (w*base.w+b*base.b+s*base.s+p*preparation+o*op)/100;
 }
-export function passesKnock(scores:number[]) {
-  return scores.length === 3 && scores.every(score=>score>=55) && scores.reduce((a,b)=>a+b,0)>=210;
-}
 export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialChoice,opening?:TrialRound):Operation|null {
   if (index===1 && profile.guardPulse && isGuardChoice(choice)) return opening ? guardOperation(profile,opening,choice) : null;
   if (index===0 && profile.breach && splitChoice(choice)) return splitOperation(profile,choice);
@@ -64,11 +65,8 @@ export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialCh
   if (choice === "anchorReverse") return profile.backup ? 100 : 75;
   return choice===trialChoices[index]?.[0] ? 100 : 75;
 }
-export function crossedGate(e:EndingState) {
-  return passesKnock(e.rounds.map(r=>r.score)) && (!(e.snapshot?.tideWindow || e.snapshot?.projectAnchor) || e.rounds[2]?.operation !== 0);
-}
 function validSnapshot(a:KnockSnapshot) {
-  if (!a || ![a.w,a.b,a.s,a.p].every(n=>Number.isFinite(n)&&n>=0&&n<=100) ||
+  if (!a || (a.returnToTeach !== undefined && a.returnToTeach !== true) || ![a.w,a.b,a.s,a.p].every(n=>Number.isFinite(n)&&n>=0&&n<=100) ||
       ![a.foundation,a.sense,a.injury,a.medicine,a.hp,a.damage,a.net].every(n=>Number.isSafeInteger(n)&&n>=0) ||
       !a.hp || !a.net || !Array.isArray(a.sequence) || a.sequence.length<1 || a.sequence.length>3 || a.injury>6 || ![null,"spring","breath","blade"].includes(a.main) ||
       ![null,"guard","lantern","herb"].includes(a.support) || !Array.isArray(a.gear) ||
@@ -97,7 +95,10 @@ function snapshotMatchesWorld(j:NascentJourney,world:State,base:KnockSnapshot) {
     const guard=j.ending.rounds[1];
     const medicineSpent=base.medicine>0 && (guard?.choice==="guardDraught" || guard?.guardRescue==="medicine") ? 1 : 0;
     const guardWound=base.guardPulse && guard?.operation===0 ? 1 : 0;
-    const finalWound=j.ending.outcome==="teach" ? 1 : 0;
+    const finalWound=j.ending.outcome==="teach" && !choseToTeach(j.ending) ? 1 : 0;
+    const proof = proofGate(world);
+    if (world.proofChronicle?.reflectionMode === 'intent' && (proof.next || proof.direction === 'stay')) return false;
+    if (!!base.returnToTeach !== (proof.direction === 'teach')) return false;
     if (world.injury!==Math.min(6,base.injury+guardWound+finalWound) ||
         world.growth.medicines.spirit!==base.medicine-medicineSpent || base.ward!==wardAvailable(world) ||
         base.foundation!==world.foundation || base.sense!==spiritReadiness(world).effectiveSense ||
@@ -130,7 +131,10 @@ export function validEnding(j:NascentJourney,world?:State) {
       (e.rounds.length===2 && e.misstep && !e.missedBeat))) return false;
   if (e.snapshot?.tideWindow !== undefined && (e.snapshot.tideWindow!==skyWindow(j) ||
       (e.rounds.length===2 && e.misstep && !e.missedBeat))) return false;
-  if (!e.snapshot) return e.snapshot===null && (e.outcome==="none" || (e.outcome==="stay" && j.pilgrimage.monument)) && !e.misstep && !e.rounds.length;
+  if (!e.snapshot) {
+    if (world?.proofChronicle?.reflectionMode === 'intent' && e.outcome === 'stay' && proofGate(world).direction !== 'stay') return false;
+    return e.snapshot===null && (e.outcome==="none" || (e.outcome==="stay" && j.pilgrimage.monument)) && !e.misstep && !e.rounds.length;
+  }
   if (!j.pilgrimage.monument || j.location!=="gate" || j.travel || !validSnapshot(e.snapshot) ||
       !e.snapshot.pressure || !e.snapshot.returnProof || e.snapshot.backup!==verifiedReturn(j) || e.outcome==="stay" || (e.misstep && e.rounds.length===3)) return false;
   for (const [index,r] of e.rounds.entries()) {
@@ -154,5 +158,5 @@ export function validEnding(j:NascentJourney,world?:State) {
         r.score!==trialScore(e.snapshot,index,r.operation)) return false;
   }
   if (world && (!snapshotMatchesWorld(j,world,e.snapshot) || (e.outcome==="none" && world.status!=="alive"))) return false;
-  return e.rounds.length<3 ? e.outcome==="none" : e.outcome===(crossedGate(e)?"ascend":"teach");
+  return e.rounds.length<3 ? e.outcome==="none" : e.outcome===(crossedGate(e) && !e.snapshot.returnToTeach ? "ascend" : "teach");
 }

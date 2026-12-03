@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, it, expect } from "vitest";
 import { migrateSave, validState, type State } from "../src/core";
 import {
@@ -12,7 +13,7 @@ beforeAll(() => {
   done = result.state;
 });
 function old(s: State) {
-  const result = JSON.parse(JSON.stringify(s));
+  const result = JSON.parse(JSON.stringify(withoutChronicle(s)));
   result.version = 39;
   delete result.nascentSoul.thunder;
   delete result.spirit;

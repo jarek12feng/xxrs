@@ -11,6 +11,7 @@ import type { State } from "../world";
 import { challenges, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
 import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
+import { validWellApproach } from "./well-entry";
 export const companionPresent = (s: State) =>
   !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts);
 export const cultivationStage = realmStageLabel;
@@ -24,7 +25,7 @@ export function foundationGoal(s: State) {
     return "先以筑基之力走通青嶂关，在云栈旅亭留下归路。";
   if (!q.ferry) return "无名渡传来沉井旧府的消息，可争取适合筑基修行的传承。";
   if (q.ferry === 1)
-    return "准备功法与灵器，挑战沉井守府石偶。寻姐与取证可自由选择。";
+    return q.location === "ferry" ? "去沉井石阶看归绳和水纹，选好进退再下井。" : "前往无名渡的沉井遗府，争取筑基传承。";
   if (q.inheritance === "none")
     return "查阅井底古刻，选择一条适合自己打法的传承。";
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
@@ -56,10 +57,12 @@ export function foundationGoal(s: State) {
     : "长风归流已成，回行前居整理行装，便可筹备凝丹。";
   return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
 }
-export function battleError(s: State, id: BattleId) {
+export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   const q = s.foundationJourney,
     e = challenges[id];
   if (!Object.hasOwn(challenges, id)) return "未知挑战";
+  if (wellApproach !== undefined && (id !== "well" || !validWellApproach(s, wellApproach)))
+    return "须在无名渡井口与在场的苏婉宁分工。";
   if(s.outerSea && s.outerSea.location!=="home")return "从外海古渡沿归山海路回听松，再赴当地的交锋。";
   if (q.won.includes(id)) return "本场已胜，奖赏已领";
   if (s.injury > 2) return "先静养至伤势不高于 2";
@@ -83,7 +86,6 @@ export function battleError(s: State, id: BattleId) {
     return q.location === "frontier" && q.condensation
       ? ""
       : "先在古道贯通周天，再试长风归流";
-  if (id === "well" && maleMainline(s) && q.heroine.purpose === "none") return "先与苏婉宁交流入井来意";
   if (id === "well")
     return q.location === "ferry" && q.ferry === 1 ? "" : "先前往无名渡";
   if (id === "exit")
@@ -128,7 +130,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   if (a.kind === "springAppointmentWatch") return springAppointmentWatchError(s);
   if (isHeroineAction(a)) return heroineError(s,a);
   if (isGrowthAction(a)) return growthQuote(s,a).error;
-  if (a.kind === "battle") return battleError(s, a.battle);
+  if (a.kind === "battle") return battleError(s, a.battle, a.wellApproach);
   if (a.kind === "travel") {
     if (
       !["home", "ferry", "estate", "snow", "inn", "frontier"].includes(

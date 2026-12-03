@@ -18,7 +18,7 @@ defineProps<{ obstacle: Road["obstacle"]; marks: boolean }>();
 [data-wind="mist"] .bank { opacity:.83; height:30%; }
 [data-wind="mist"] .drift { opacity:.35; }
 [data-wind="gale"] .drift { height:5px; animation-duration:1.8s; }
-.notches { position:absolute; left:49%; top:52%; display:flex; gap:4px; transform:rotate(13deg); }
+.notches { position:absolute; left:var(--wind-marks-x,49%); top:var(--wind-marks-y,52%); display:flex; gap:4px; transform:rotate(13deg); }
 .notches i { width:2px; height:clamp(5px,1vw,14px); transform:skew(-22deg); background:#594b3d; box-shadow:1px 0 1px #e1d1aa; }
 @keyframes mountain-mist { from{transform:translateX(-12%)} to{transform:translateX(10%)} }
 @keyframes crosswind { 0%{opacity:0;transform:translate(-25%,8px) rotate(-7deg)} 38%{opacity:.65} 78%,100%{opacity:0;transform:translate(45%,-7px) rotate(-7deg)} }

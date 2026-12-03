@@ -2,6 +2,7 @@ import {expect,it} from 'vitest';
 import {createCultivator} from '../tools/cultivator-fixture';
 import {covenantMeal,ceremonyConversation,ceremonyOpening} from '../src/nascent-soul/occasion-conversations';
 import {championConversation} from '../src/conclave/champion-conversation';
+import {conclaveEdition} from '../src/conclave/calendar';
 function base(){const s=createCultivator('相见','wood',42);s.social.gender='male';s.pending=null;s.realm=2;s.month=606;s.social.met=true;s.social.metMonth=500;s.foundationJourney.whereabouts='returned';s.nascentSoul.ceremony='married';return s;}
 it('共餐只在礼后且对方确实可相见时提供，按境界取衣装，不写状态',()=>{
  const s=base(),snapshot=JSON.stringify(s);expect(covenantMeal(s)?.background).toContain('meal-golden');expect(JSON.stringify(s)).toBe(snapshot);
@@ -17,11 +18,35 @@ it('礼庭交谈只包含真实来客，护渡开始后不把人留在旧庭院'
  expect(ceremonyConversation(s,'苏婉宁',true)).toHaveLength(2);
  expect(ceremonyOpening(s,'苏婉宁',true)).not.toBe('');
  expect(ceremonyConversation(s,'尹照川',true)).toEqual([]);
+ s.nascentSoul.ability='done';
+ expect(ceremonyOpening(s,'苏婉宁',true)).toContain('留了一角空着');
+ expect(ceremonyConversation(s,'苏婉宁',true)[0]?.speech).toContain('彼岸的新标');
+ expect(ceremonyConversation(s,'尹照川',true)).toEqual([]);
 });
 it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖励重发',()=>{
  const s=base();s.outerSea.notice=0;s.conclave.location='court';s.conclave.tournament={edition:1,wins:3,result:'champion',championEdition:1};
  const snapshot=JSON.stringify(s);expect(championConversation(s)?.speaker).toBe('程砚舟');expect(JSON.stringify(s)).toBe(snapshot);
  s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
+});
+
+it.each([
+ [1, '程砚舟', '阵钉', '墨点'],
+ [2, '纪闻霜', '霜影', '霜声'],
+ [3, '程砚舟', '阵钉', '墨点'],
+ [4, '叶问苓', '阵盘', '刻度'],
+] as const)('第 %i 届末轮对手 %s 按自己的手法回应复盘动作', (edition, name, item, response) => {
+ const s = base();
+ s.outerSea.notice = 0;
+ s.month = conclaveEdition(s, edition)!.openAt + 3;
+ s.conclave.location = 'court';
+ s.conclave.tournament = { edition, wins: 3, result: 'champion', championEdition: edition };
+ const conversation = championConversation(s)!;
+ expect(conversation.speaker).toBe(name);
+ expect(conversation.opening).toContain(item);
+ const review = conversation.choices.find(choice => choice.id === 'reflect')!;
+ expect(review.label).toContain(item);
+ expect(review.speech).toContain(response);
+ expect(new Set([conversation.opening, ...conversation.choices.map(choice => choice.speech)]).size).toBe(4);
 });
 
 it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()=>{
@@ -60,4 +85,17 @@ it('听松执事带回各院近况，衡璇使者记得席间已答复的职责'
  expect(school!.speech).toContain('护路的灯');
  s.nascentSoul.office='accepted';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('应下');
  s.nascentSoul.office='declined';expect(ceremonyConversation(s,'衡璇院轮值使者')[1]!.speech).toContain('谢过');
+ s.nascentSoul.ability='done';
+ expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('带回剑院');
+ s.journey.branch='dan';
+ expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('药坪有过渡的药工');
+});
+
+it('舟队靠岸后仅回礼庭才谈回执，衡璇院记得玩家应下的护路职责', () => {
+  const s = base(), guest = '衡璇院轮值使者';
+  s.realm = 3;
+  Object.assign(s.nascentSoul, { emerged: true, celebration: 'formal', ability: 'done', office: 'accepted', guests: [guest] });
+  expect(ceremonyConversation(s, guest)).toEqual([]);
+  expect(ceremonyOpening(s, guest)).toBe('');
+  expect(ceremonyConversation(s, guest, true).find(choice => choice.id === 'duty')?.speech).toContain('席间应下的职事');
 });

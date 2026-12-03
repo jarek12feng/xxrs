@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
@@ -165,7 +166,7 @@ it("in-progress trip cannot change mode, and abandonment retains spent months", 
   expect(n.foundationJourney.location).toBe("home");
 });
 it("version 31 migrates only empty travel facts; malformed current travel and future saves are rejected", () => {
-  const old = { ...fresh(), treasures: legacyEquipment(fresh()), version: 31 };
+  const old = { ...withoutChronicle(fresh()), treasures: legacyEquipment(fresh()), version: 31 };
   delete (old as unknown as Partial<State>).wayfaring;
   const n = migrateSave(old);
   expect(n.version).toBe(SAVE_VERSION);

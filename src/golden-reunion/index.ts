@@ -1,3 +1,4 @@
+import { hasFact } from "../proof-chronicle/rules";
 import { reunionLetterEcho } from "../correspondence/history";
 import type { State } from "../world";
 import { companionChronology } from "../golden-story/companion";
@@ -33,6 +34,21 @@ export function reunionCapability(s: State, approach: ReunionApproach | null) {
 export function reunionSupport(s: State, approach: ReunionApproach | null) {
   return reunionCapability(s, approach)?.support ?? "";
 }
+
+/** Only both authors' navigable page reached the ferrymen; no private notes travelled. */
+export function hasPublicReunionChart(s: State) {
+  return s.foundationJourney.heroine.map !== "none" && hasFact(s, "shareCharts");
+}
+
+export function reunionAnchorPlan(s: State, approach: ReunionApproach | null) {
+  if (hasPublicReunionChart(s))
+    return { months: 1, note: "药船照合署路图标过外桩，只需一月校绳。" };
+  const support = reunionSupport(s, approach);
+  return support
+    ? { months: 1, note: support + "。" }
+    : { months: 2, note: "用普通绳尺沿堤布锚，需两月。" };
+}
+
 export function reunionQuote(s: State, a: ReunionAction) {
   const r = s.goldenStory.reunion;
   let error = "",
@@ -63,14 +79,14 @@ export function reunionQuote(s: State, a: ReunionAction) {
         error ||= "此时不能更换分工";
       break;
     case "anchor":
-      months = reunionSupport(s, r.approach) ? 1 : 2;
+      months = reunionAnchorPlan(s, r.approach).months;
       if (r.stage !== "planned") error ||= "先商定分工，归绳只需布设一次";
       break;
     case "useAbility":
       months = 1;
       herbs = 2;
       if (r.stage !== "planned") error ||= "先商定分工；已布归绳者沿原路实测即可";
-      if (!reunionSupport(s, r.approach)) error ||= "此分工尚无可用的法门或出战法宝；可换分工，也可用普通绳尺布锚";
+      if (!reunionSupport(s, r.approach)) error ||= "尚无可用的法门或法宝。换个分工，或先去系归绳。";
       break;
     case "cross":
       months = 1;
@@ -120,7 +136,11 @@ export function applyReunion(s: State, a: ReunionAction): string {
       r.stage = "met";
       r.metAt = s.month;
       r.last =
-        "苏婉宁把旧尺绳放在石台上，绳结换了，末端的旧记号却还在。“信里说得轻巧，第一炉散掉时，我也怕再没有下一次。”她停了停，推来新图：“如今能分神照住整段回潮，总算可以测这条侧堤了。从前隔着潮水，只能望着那头的空白发愁。今日你也在，咱们试试？”" + reunionLetterEcho(s);
+        "苏婉宁把尺绳搁上石台。旧绳结还在，尾端新接了一截线。她把新图转过来，让你看侧堤那一栏空着哪几格。" +
+        (hasPublicReunionChart(s)
+          ? "药船把你们合署的那页路图钉在船舱，船工替你们在外桩系了头一道绳。苏婉宁用指尖点着图上新添的墨圈：“今日量里边。外桩有人认过，省一趟。”"
+          : "苏婉宁把自己的图摊平：“先认外桩，再往里量。涨水前回来。”") +
+        reunionLetterEcho(s);
       break;
     case "plan":
       r.approach = a.approach;
@@ -134,10 +154,12 @@ export function applyReunion(s: State, a: ReunionAction): string {
       break;
     case "anchor":
       r.stage = "anchored";
-      r.last =
-        (reunionSupport(s, r.approach) ||
-          "你们按普通绳尺逐段布锚，往返校准两个月，稳稳留下了退路") +
-        "。苏婉宁把另一端系紧：“浪落了，沿绳走。我看着外侧，你留神脚下。”";
+      r.last = (hasPublicReunionChart(s)
+        ? "药船上的人把头一道归绳抛下来，你顺手接住，照合署图上的白记号系回外桩。你们用一月校过里侧的绳。"
+        : reunionSupport(s, r.approach)
+          ? reunionAnchorPlan(s, r.approach).note + "你们一月系好归绳。"
+          : "你们从外桩往里逐段布锚，往返两个月。") +
+        "苏婉宁往回拽了拽尺绳：“先别走。等浪再低一尺。”";
       break;
     case "useAbility":
       r.stage = "resolved";

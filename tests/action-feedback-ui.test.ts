@@ -200,8 +200,9 @@ it.each([1, 123456])(
 
     const beforeLesson = vi.mocked(save).mock.lastCall![0];
     await click("出关 · 去行前居学御剑");
-    expect(document.activeElement?.getAttribute('data-hotspot')).toBe('flight-lesson');
-    await click("崖边试剑坡");
+    expect(document.activeElement?.textContent).toContain("试剑坡");
+    expect(text()).toContain("等绳落下，缓缓托剑");
+    expect(save).toHaveBeenCalledTimes(5);
     await click("趁风托剑");
     expect(text()).toContain("剑脊磕回了石面");
     await click("等绳落下，缓缓托剑");
@@ -221,8 +222,17 @@ it.each([1, 123456])(
     expect(text()).toContain("御剑初试 · 起落已稳");
     expect(document.querySelector('.sword-flight-lesson .river-flight[data-phase="arrived"]')).not.toBeNull();
     expect(save).toHaveBeenCalledTimes(7);
-    await click("继续勘青嶂归路");
-    expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('road');
+    expect(document.activeElement?.textContent).toContain("接着走青嶂旧路");
+    expect(button("回行前居 · 去见山下故人").disabled).toBe(false);
+    if (seed === 1) {
+      await click("接着走青嶂旧路");
+      expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('road');
+    } else {
+      await click("回行前居 · 去见山下故人");
+      expect(document.querySelector('[aria-label="山下故人与成长委托"]')).not.toBeNull();
+      expect(document.querySelector('.river-flight')).toBeNull();
+    }
+    expect(save).toHaveBeenCalledTimes(7);
   },
 );
 it("shows interrupted alchemy before the pending letter and never advances that story automatically", async () => {
@@ -656,7 +666,11 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     await flush();
     atlas.querySelector<HTMLButtonElement>(`button[aria-label^="${name}，"]`)!.click();
     await flush();
+    const siteLine = () => document.querySelector('.family-field .site-line')?.textContent;
+    const openingLine = place === 'peak' ? '那张图留在石头上' : '船靠岸之前';
+    expect(siteLine()).not.toContain(openingLine);
     await click('走近乌灯客');
+    expect(siteLine()).toContain(openingLine);
     await click('破开乌灯客的劫阵');
     const saved = vi.mocked(save).mock.lastCall![0];
     expect(saved.journey.encounters[place]?.outcome).toBe(verdict);
@@ -674,6 +688,7 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     await click('回到现场');
     expect(document.querySelector(`[data-family-site="${place}"]`)).not.toBeNull();
     expect(document.querySelector(`[data-family-site="${place}"]`)?.getAttribute('data-step')).toBe(verdict === 'win' ? '2' : '1');
+    if (verdict === 'loss') expect(siteLine()).toContain('你上回退得倒快');
     expect(save).toHaveBeenCalledTimes(1);
   },
 );

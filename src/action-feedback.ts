@@ -6,6 +6,8 @@ import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
 import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
 import { growthAchievements } from './presentation/growth-achievements';
+import { chronicleFacts } from './proof-chronicle/content';
+import { hasFact } from './proof-chronicle/rules';
 import { minorAdvancement, type AdvancementPresentation } from './presentation/advancement';
 import { materialStock, materialNames } from "./economy/realm";
 import { retreatTimeline, type RetreatTimeline } from "./presentation/retreat/timeline";
@@ -51,6 +53,8 @@ export interface ActionReceipt {
   storageWork?: boolean;
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
+  chroniclePouch?: true;
+  proof?: string[];
   retreat?: RetreatTimeline;
   retreatRevealCue?: SoundCue;
   foundationReflection?: string;
@@ -104,6 +108,8 @@ function baseActionReceipt(
   if (intent.type === "correspondence") return null;
   // The arrival and admission panels already show the outcome next to the next choice.
   if (intent.type === "qiJourney" && intent.action.startsWith("entry:") && intent.action !== "entry:contract") return null;
+  if (intent.type === "qiJourney" && before.adventure.step === "ferry" &&
+      before.qiJourney.narrative.motive === "unspoken" && after.qiJourney.narrative.motive !== "unspoken") return null;
   if (intent.type === "ascension" && intent.action !== "withdraw") {
     if (intent.action !== "commit") return null;
     const golden = before.realm === 1;
@@ -552,6 +558,7 @@ function addGrowthAchievements(before:State,after:State,receipt:ActionReceipt) {
   return receipt;
 }
 export function actionReceipt(before:State,after:State,intent:Intent):ActionReceipt|null {
+  if (intent.type === 'proofChronicle' && after.status === 'alive') return null;
   const battle=battleConclusion(before,after,intent);
   const receipt=baseActionReceipt(before,after,intent,!!battle);
   if(battle) {
@@ -587,7 +594,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   }
   if (receipt && (
     intent.type === "foundationJourney" && intent.action.kind === "ferryOutcome" &&
-      before.foundationJourney.ferry === 3 && after.foundationJourney.ferry === 4 ||
+      after.status === "alive" && before.foundationJourney.ferryOutcome !== after.foundationJourney.ferryOutcome ||
     intent.type === "outerSea" && (
       intent.action.kind === "auctionNews" && !before.treasures.goldenKnown && after.treasures.goldenKnown ||
       intent.action.kind === "readGuildChart" && !before.outerSea.guildChart && after.outerSea.guildChart
@@ -676,9 +683,14 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     }
     if (receipt.milestone) receipt.spotlight = true;
   }
-  if (receipt?.milestone?.kind === 'reunion' && intent.type === 'goldenStory' &&
-      intent.action.kind === 'reunion' && intent.action.action.kind === 'meet') {
-    receipt.sceneLocal = true;
+  if (receipt && intent.type === 'goldenStory' && intent.action.kind === 'reunion') {
+    const action = intent.action.action.kind;
+    const stage = after.goldenStory.reunion.stage;
+    if (receipt.milestone?.kind === 'reunion' && action === 'meet' ||
+        action === 'plan' && stage === 'planned' ||
+        action === 'anchor' && stage === 'anchored' ||
+        (action === 'cross' || action === 'useAbility') && stage === 'resolved' ||
+        action === 'share' && stage === 'shared') receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "goldenStory" &&
       (intent.action.kind === "measure" || (after.goldenStory.practice &&
@@ -699,7 +711,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   // The pact scene already shows the opening and each exchange while there is another move to choose.
   if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;
   if (receipt && intent.type === "foundationJourney" &&
-      ["sideInvestigate", "sideResolve", "revisit", "sister", "reuniteSister", "consent", "evidence"].includes(intent.action.kind)) {
+      ["journeyPurpose", "sideInvestigate", "sideResolve", "revisit", "sister", "reuniteSister", "consent", "evidence"].includes(intent.action.kind)) {
     receipt.sceneLocal = true;
   }
   if (receipt) {
@@ -715,11 +727,18 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
     }
   }
-  if (receipt && intent.type === "treasure" && ["bid", "pass", "budget", "enter"].includes(intent.action.kind)) {
+  if (receipt && after.status === "alive" && intent.type === "treasure" &&
+      (intent.action.kind !== "wait" || !after.pending && !after.social.scene) &&
+      ["catalog", "wait", "bid", "pass", "budget", "enter"].includes(intent.action.kind)) {
     if (receipt.milestone || receipt.advancement) receipt.notes = [...new Set(receipt.notes)];
     else receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "shortLoop" && after.status === "alive" && !receipt.advancement && !receipt.milestone)
     receipt.marketBoard = true;
+  if (receipt && hasFact(after, 'pouch') && !hasFact(before, 'pouch')) receipt.chroniclePouch = true;
+  if (receipt && after.realm > before.realm) {
+    const detail = after.realm === 1 ? chronicleFacts.foundation[2] : after.realm === 2 ? chronicleFacts.golden[2] : chronicleFacts.nascent[2];
+    receipt.proof = [detail, ...(after.realm === 2 ? after.proofChronicle?.goldenVoices ?? [] : [])];
+  }
   return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

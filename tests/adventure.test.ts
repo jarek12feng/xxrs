@@ -40,7 +40,7 @@ it.each(["medicine", "guide", "ward"] as const)(
     s = act(s, "challenge");
     expect(s.adventure.step).toBe("home");
     expect(s.adventure.result).toContain(
-      { medicine: "妖修", guide: "陆迟", ward: "呼吸" }[method],
+      { medicine: "药气顺着阵纹散开", guide: "陆迟牵绳", ward: "等余音落尽才换气" }[method],
     );
     s = act(s, "return");
     expect(s.stones).toBe(money + 12);

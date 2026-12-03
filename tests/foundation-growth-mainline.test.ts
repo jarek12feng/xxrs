@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { finishPactTrial } from './foundation-pact-policy';
 import { expect, it } from 'vitest';
@@ -71,7 +72,7 @@ it.each(['estate','snow','frontier'] as const)('male %s route completes heroine 
 });
 it('replays the same actions deterministically',()=>expect(play('snow','blade')).toEqual(play('snow','blade')));
 it('can meet through shared work as a minor, but cannot confess or skip the heroine',()=>{
- const s=journeyCheckpoint();s.social=freshSocial('male');s.foundationJourney.heroine=freshHeroine();s.age=200;s.month=8;
+ const s=withoutChronicle(journeyCheckpoint());s.social=freshSocial('male');s.foundationJourney.heroine=freshHeroine();s.age=200;s.month=8;
  const skip=dispatch(s,{id:'skip',type:'foundationJourney',action:{kind:'travel',destination:'ferry'}});expect(skip).toBe(s);
  const n=dispatch(s,{id:'meet',type:'foundationJourney',action:{kind:'meetHeroine',method:'insight'}});
  expect(n.social.met).toBe(true);expect(n.social.answers.meet).toBe('bridge');expect(n.social.bonded).toBe(false);expect(validState(n)).toBe(true);

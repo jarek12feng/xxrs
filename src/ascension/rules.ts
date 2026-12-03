@@ -3,6 +3,7 @@ import type { State, Command } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenChance, breakthroughDetails } from '../progression/breakthrough';
 import { goldenQuote } from '../golden-core/rules';
+import { proofRitualError } from "../proof-chronicle/rules";
 export type AscensionAction = 'start' | 'split' | 'method' | 'medicine' | 'press' | 'withdraw' | 'commit';
 export const phaseNames = ['引气归流', '稳住经脉', '凝聚道基'] as const;
 export const phaseName = (realm:number, step:number) => realm === 1 && step === 2 ? '凝聚金丹' : phaseNames[step];
@@ -27,11 +28,14 @@ export function ascensionOptions(s: State) {
 export function ascensionError(s: State) {
   if (s.ascension) return '正在行功';
   if (s.wayfaring.trip || s.wayfaring.passage || s.social.scene || s.social.arena.duel || s.expedition.duel || s.qiJourney.node || s.foundationJourney.duel || s.sectContest.duel || s.goldenCore.expedition !== 'idle' || s.outerSea.location !== 'home' || s.conclave.location !== 'away' || (s.treasures.auction?.entered && !s.treasures.auction.closed)) return '先结束眼前行程，再安排行功';
-  return ascensionCommitError(s);
+  return ascensionReadiness(s);
 }
 
-export function ascensionCommitError(s: State) {
+function ascensionReadiness(s: State) {
   return s.realm === 0 ? breakthroughError(s) : s.realm === 1 ? goldenQuote(s,{kind:'break'}).error : '此境无需筑基或凝丹';
+}
+export function ascensionCommitError(s: State) {
+  return ascensionReadiness(s) || proofRitualError(s);
 }
 export function runAscension(input: State, action: AscensionAction, id: string,
   finish: (s: State, command: Command) => State, month: (s: State) => State): State {

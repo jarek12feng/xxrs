@@ -44,6 +44,63 @@ export function luAtPost(s: State) {
       ["companion", "foundation"].includes(s.story.luchi))
   );
 }
+export function luPostCopy(s: State): { action: [string, string]; witness: string; status?: string } {
+  const record = s.nascentJourney.people;
+  const stage = record?.luReply ?? (record?.memories?.includes("post") ? "read" : "first");
+  const present = luAtPost(s);
+  switch (stage) {
+    case "answered":
+      return {
+        status: "托信已记",
+        action: [
+          present ? "请陆迟翻到回话的那一页" : "请掌簿人核对托信记录",
+          "驿簿记着你托出去的近况。翻到那一页，再看看陆家的寄处和署名。",
+        ],
+        witness: present
+          ? "陆迟把驿簿转到你手边，指尖按住你写近况的那一行。「你托的那页，记在这儿。寄处和署名在旁边。」"
+          : "掌簿人摊开驿簿，沿着代寄栏找到你的名字。「这行是你托出去的回话。旁页有陆家的寄处和署名。」",
+      };
+    case "closed":
+      return {
+        status: "来访已记",
+        action: [
+          present ? "和陆迟重看来访那一笔" : "请掌簿人翻看来访栏",
+          "你上次只留了到访的一笔。信上的寄处和署名还可重看。",
+        ],
+        witness: present
+          ? "陆迟将压在案角的驿簿往你面前挪了挪。「上回你只留了来访的一笔。信可以再看。」"
+          : "掌簿人把来访栏指给你看。「这一笔是你上回来的日子。」他从匣中抽出陆家的封底，摆在簿边。",
+      };
+    case "read":
+      return {
+        status: "可再查阅",
+        action: [
+          present ? "和陆迟重看驿簿" : "请掌簿人重翻陆家那一页",
+          "再照一遍信上的寄处和署名。",
+        ],
+        witness: present
+          ? "陆迟把驿簿翻平，拿镇纸压住翘起的页角。「坐。咱们把寄处再对一遍。」"
+          : "掌簿人拨开匣口的木签，翻到陆家的寄处和署名，递到你眼前。",
+      };
+    case "first": {
+      const hasReturnLetter = s.journey.maps.sea === 3;
+      return {
+        action: [
+          !present
+            ? "请掌簿人翻找陆家回函"
+            : hasReturnLetter ? "和陆迟一起拆回函" : "和陆迟核对寄信的地址",
+          "翻一翻代收席的驿簿，看看陆家的信后来寄到了哪里。",
+        ],
+        witness: !present
+          ? "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。"
+          : hasReturnLetter
+            ? "陆迟坐在代收席，拆开那封回函，先翻给你看收信人的名字。"
+            : "陆迟坐在代收席，拿过两张转寄单，与你把收信人的名字逐一对过。",
+      };
+    }
+  }
+}
+
 /** After the reunion he accepts two years on the local medicine route. */
 export function yuKeepsRuler(s: State) {
   const when = s.nascentJourney.people?.sisterReunitedAt;
@@ -63,7 +120,7 @@ export function oldWitness(s: State, which: Witness) {
           : s.journey.maps.peak === 3
             ? "末封仍投雾海守灯处。名字对得上，当值人翻遍回函匣，却找不到送达家中的那一封。"
             : s.story.luchi === "distant"
-              ? "最后一封无人来领，投往山外的转寄栏空着。掌簿人把空栏也给你看了。"
+              ? "最后一封无人来领，投往山外的转寄栏空着。"
               : "同一个笔迹几度改投山路和渡口；末封托路过的药工转寄，回执栏没有写下父亲的归宿。";
       const pill =
         s.story.choice === "gift"
@@ -71,10 +128,7 @@ export function oldWitness(s: State, which: Witness) {
           : s.story.choice === "self"
             ? "分丹那页记着你带丹离府，他先归家陪母亲过冬。"
             : "青石小簿没有你赠丹给他的签字。";
-      const reader = luAtPost(s)
-        ? "陆迟坐在代收席，拆开你认得的那张纸，先翻给你看收信人的名字。"
-        : "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。";
-      return reader + father + pill;
+      return luPostCopy(s).witness + father + pill;
     }
     case "ruler":
       return (

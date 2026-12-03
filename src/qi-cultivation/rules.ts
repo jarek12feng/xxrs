@@ -1,7 +1,7 @@
 import { tendFurnace } from "./pill-furnace";
 import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
 import { dutyIncome } from "../preparation-rates";
-import { dutySituations, isDuty } from "./duties";
+import { dutyCompletions, dutySituations, isDuty } from "./duties";
 import type { State } from "../world";
 import { advanceMonths } from "../timeline";
 import {
@@ -270,7 +270,7 @@ export function runCultivation(
       w.pressure = (w.pressure + 1) % 3;
     } else {
       w.vigor -= 3;
-      text = "判断与现场不符，出了差错。你及时停下重新检查，余力额外减少3。";
+      text = `${situation.mistake}余力额外减少3。`;
     }
   }
   if (w.pressure >= 5 || w.vigor <= 0 || w.turn >= 30) {
@@ -310,7 +310,7 @@ export function runCultivation(
       s.journey.duties++;
       if (w.kind === "herbs") s.foundation = Math.min(24, s.foundation + 1);
       if (w.kind === "copy") s.study = Math.min(4, s.study + 1);
-      text = `${w.kind === "herbs" ? "三位病人服药后逐渐安稳，温蘅收到了回诊药签" : w.kind === "watch" ? "整队人平安走出夜路，季衡验过归程灯记" : "三处异文各有原签可查，藏卷执事验收了校本"}。灵石+${reward}，贡献+2。`;
+      text = `${dutyCompletions[w.kind]}。灵石+${reward}，贡献+2。`;
     }
     p.work = null;
   }

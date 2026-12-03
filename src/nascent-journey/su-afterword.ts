@@ -1,3 +1,4 @@
+import { choseToTeach } from "./ending-resolution";
 import type { State } from "../world";
 import { atSuWater } from "./su-return";
 import type { JourneyPlace, NascentJourney } from "./state";
@@ -25,6 +26,13 @@ const scenes = {
 } as const;
 export function afterPage(j:NascentJourney) {
   const route=voyage(j);
+  if (route === 'fleet' && choseToTeach(j.ending)) return { ...scenes.fleet,
+    tell: '手稿刚交到收卷人手上。苏婉宁沿亲航全图找到了你返界时的泊点，领来的头船把未装订的校本吊在篙尾。',
+    finish: '末舟也过了。她把全队实见的回水画在门背归索那页的空处，两人各署一行名。船队把校本带回古渡。',
+  };
+  if (route === 'school' && choseToTeach(j.ending)) return { ...scenes.school,
+    tell: '半图的尽头还留着白。她在古渡开了测潮学舍。十年后，弟子把样舟放进双渠，照你留下的归索图试着自行返航。',
+  };
   return route && scenes[route];
 }
 export function validSuAfter(j:NascentJourney) {
@@ -54,7 +62,7 @@ export function afterReading(j:NascentJourney) {
   if (!page) return "";
   if (a==="moored") return page.finish;
   const route=voyage(j);
-  if (route==="school" && a==="watch") return "拓纸焦处正好吞掉了一格。样舟贴着水尺走时，灯影把两道刻痕叠在一起；弟子刚用衣袖遮住一盏，湿线便显出高低。";
+  if (route==="school" && a==="watch") return "拓纸的折痕正好吞掉了一格。样舟贴着水尺走时，灯影把两道刻痕叠在一起；弟子刚用衣袖遮住一盏，湿线便显出高低。";
   if (route==="fleet" && a==="watch") return "头舟的篙只沉三尺，最后一船却压着两套绞盘，横梁几乎擦着倒浪。船尾的白绳迟迟没有露出水面。";
   if (route==="school" && a==="missed") return "弟子照着旧数报水深，样舟擦在尺底的石坎上。她把残页推回，让弟子自己重开一轮。";
   if (route==="fleet" && a==="missed") return "轻舟过了，重舟的篙却顶在浪里。苏婉宁挥旗令末舟复泊，留下它刚才压出的那道湿痕。";

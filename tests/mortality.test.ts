@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { battleConclusion } from '../src/battle-conclusion';
 import { beforeAll, expect, it } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type State } from '../src/core';
@@ -76,7 +77,7 @@ it('寿尽当月不发收益，记录自然终点；新建不继承死亡与旧�
  const fresh=createGame('新旅人','wood');expect(fresh.death).toBeNull();expect(lifeReview(fresh).records.join()).not.toContain('金丹');
 });
 it('v56保守迁移，不编造死因；未来版本和伪造死亡元数据拒绝',()=>{
- const old=JSON.parse(JSON.stringify(copy('late')));old.version=56;delete old.death;
+ const old=JSON.parse(JSON.stringify(withoutChronicle(copy('late'))));old.version=56;delete old.death;
  const n=migrateSave(old);expect(n.version).toBe(SAVE_VERSION);expect(n.death).toBeNull();expect(old.version).toBe(56);
  const dead={...old,status:'dead',result:'旧卷原文'};const restored=migrateSave(dead);expect(restored.death).toBeNull();expect(deathView(restored).text).toBe('旧卷原文');
  expect(()=>migrateSave({...n,version:SAVE_VERSION+1})).toThrow();

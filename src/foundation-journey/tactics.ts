@@ -6,11 +6,13 @@ import type { CombatEffect } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { challenges } from "./content";
+import { wellOpening, wellOpeningWindow } from "./well-entry";
 
 // Shared by cues and settlement. Existing v17 battles finish with their original rules.
 export function expectedMove(s: State): Move {
   const d = s.foundationJourney.duel!;
   const e = challenges[d.id];
+  if (wellOpeningWindow(s)) return "strike";
   if (d.ruleset === 2 && d.id === "deer") return snowResponse(s);
   if(d.id === "application") return ({spring:["guard","guard","strike"],blade:["discern","strike","guard"],breath:["discern","strike","discern"]} as const)[s.foundationJourney.inheritance === "none" ? "breath" : s.foundationJourney.inheritance][d.turn%3]!;
   if (d.ruleset === 2 && d.id === "culmination")
@@ -98,6 +100,13 @@ export function tacticalAdjustment(s: State, move: Move) {
     note += "连守失去腾挪：伤害 −8、承伤 +10；换招后可重新稳住。";
   }
   switch (d.id) {
+    case "well":
+      if (move === "strike" && wellOpeningWindow(s)) {
+        damage += wellOpening.damage;
+        incoming -= wellOpening.protection;
+        note += wellOpening.note;
+      }
+      break;
     case "exit":
       if (d.effect === "discern" && move === "strike") {
         damage += 12;
@@ -217,7 +226,12 @@ export function tacticalAdjustment(s: State, move: Move) {
       note += "稳守破障，伤害 +3。";
     }
   }
-  if(s.secretPact?.manual && d.effect === "guard" && move === "discern") {damage+=6;incoming-=3;note+="照玄护脉：守后识阵，伤害 +6、承伤 −3。";}
+  if (s.secretPact?.manual && d.effect === "guard" && move === "discern") {
+    damage += 6;
+    incoming -= 3;
+    effects.push("pact-manual");
+    note += "照玄护脉：守势后接辨影，伤害 +6、承伤 −3。";
+  }
   if(d.id === "pactRival" && d.turn === 0) {
     if(s.secretPact.aggressor === "rival" && s.secretPact.preparation === "anchor") {incoming-=4;note+="叶照护住预留阵钉，首合承伤 −4。";}
     if(s.secretPact.preparation === "light") {incoming+=3;note+="退路阵钉未稳，首合承伤 +3。";}

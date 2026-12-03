@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
 import { describe, it, expect } from "vitest";
@@ -268,7 +269,7 @@ effect: ""
     old.sense = Math.min(12, old.sense); // v30 predates realm-scaled spirit growth
     old.conclave = freshConclave();
     old.outerSea.cultivation = 299;
-    const v30 = { ...old, treasures: legacyEquipment(old), version: 30, conclave: undefined };
+    const v30 = { ...withoutChronicle(old), treasures: legacyEquipment(old), version: 30, conclave: undefined };
     const migrated = migrateSave(v30);
     expect(migrated.conclave).toEqual(freshConclave());
     expect(migrated.version).toBe(SAVE_VERSION);

@@ -69,6 +69,9 @@ const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calen
 const edition = computed(() => calendar.value.upcoming);
 const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.name).join('、') ?? '');
 const c = computed(() => props.game.conclave);
+const arenaRival = computed(() => calendar.value.active
+  ? tournamentFoe(c.value.tournament.edition, c.value.tournament.wins)
+  : c.value.wins < 2 ? rivals[c.value.wins] : undefined);
 const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
 const sealContact = ref("");
@@ -223,8 +226,8 @@ const hotspots = computed(() => {
   }
   if (c.value.location === "away") ids.add("shore");
   return [
-    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu] : ["台上尽管出手，我接着。", "到了险境，身后还站着同伴。该退的那一步，也要练熟。"], x: 44, y: 77 },
-    { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : ["我把带回的潮势记录摊开了，你也看看。", "台上能站稳的地方，秘境里未必肯容人。咱们别拿性命赌旧图没错。"], x: 56, y: 77 },
+    { id: "gu", kind:"person" as const, label: "顾沧遥", speechTurns: setback.value ? [setback.value.gu] : c.value.preparation === "ward" ? ["这回只退了半步，脚跟还在砖上。到了归潮，也照这半步退。"] : ["守堤时脚跟贴石，潮过了再抬。来，你站这块砖，我推一次。"], x: 44, y: 77 },
+    { id: "ye", kind:"person" as const, label: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.preparation === "insight" ? ["是这一股。把你刚才辨出的回流添进图里，进归潮便知道该沿哪一道走。"] : ["这两条潮线画得一般深。拿尺压住图角，我把今早量到的回流画给你看。"], x: 56, y: 77 },
     { id: "shore", label: "古渡石道", x: 78, y: 77 },
     {
       id: "friends", kind: "person" as const, speaker: "叶问苓", speechTurns: setback.value ? [setback.value.ye] : c.value.introduced ? ["先别急着各走各的。谁看落点，谁守退路，咱们当面说妥。"] : ["道友也是来赴会的？坐吧，这边还空着。", "我叫叶问苓。入境前认个面，遇事也好叫得出名字。"],
@@ -450,13 +453,6 @@ watch(stageKey, () => {
     </div>
 
     <template v-if="selected === 'gu' || selected === 'ye'">
-      <p v-if="!setback">
-        {{
-          selected === "gu"
-            ? "顾沧遥邀你演练守势，稳住阵前护体。"
-            : "叶问苓与你推演潮阵，辨认阵中虚实。"
-        }}
-      </p>
       <p v-if="c.preparation === (selected === 'gu' ? 'ward' : 'insight')">
         本程已采用此项准备。
       </p>
@@ -500,6 +496,7 @@ watch(stageKey, () => {
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
       <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(c.tournament.edition,c.tournament.wins).name }}。</p>
       <p v-else-if="c.tournament.edition">上次参赛：第{{ c.tournament.edition }}届，{{ c.tournament.wins }}胜，{{ c.tournament.result === 'lost' ? '败退' : c.tournament.result === 'retired' ? '主动退赛' : '已逾会期' }}。</p>
+      <p v-if="c.introduced && !championTalk && arenaRival"><strong>{{ arenaRival.name }} · {{ arenaRival.sect }}</strong>「{{ arenaRival.challenge }}」</p>
       <template v-if="edition">
         <h3>第{{ edition.edition }}届诸宗大比</h3>
         <p>第{{ edition.openAt }}月开场，第{{ edition.closeAt }}月散会。每五十年一届；晚到须等下届。</p>
@@ -512,7 +509,7 @@ watch(stageKey, () => {
     </section>
     <template
       v-if="
-        selected === 'arena' && c.location === 'court' && !c.duel && c.wins < 2
+        selected === 'arena' && c.location === 'court' && !c.duel && c.wins < 2 && !calendar.active
       "
     >
       <p>{{ rivals[c.wins]!.sect }} · {{ rivals[c.wins]!.aim }}</p>

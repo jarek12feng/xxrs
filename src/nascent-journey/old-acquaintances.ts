@@ -6,6 +6,7 @@ import { awardNascentInsight } from "./growth";
 
 import {
   luAtPost,
+  luPostCopy,
   oldWitness,
   queRemaining,
   yuKeepsRuler,
@@ -200,10 +201,7 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
   const j = s.nascentJourney,
     p = j.people,
     w = queues[k];
-  if (w === "post") return [
-    luAtPost(s) ? (s.journey.maps.sea === 3 ? "和陆迟一起拆回函" : "和陆迟核对寄信的地址") : "请掌簿人翻找陆家回函",
-    p?.memories?.includes(w) ? oldWitness(s, w) : "翻一翻代收席的驿簿，看看陆家的信后来寄到了哪里。",
-  ];
+  if (w === "post") return luPostCopy(s).action;
   if (w === "ruler") return [
     yuKeepsRuler(s) ? "和郁青核对药队旧签" : titles[k],
     p?.memories?.includes(w) ? oldWitness(s, w) : "旧渡尺上留着药队的押记，棚里还有从前的收签簿。",
@@ -258,9 +256,10 @@ export function resolvePeople(s: State, k: PeopleMove): string {
     p = (j.people ??= {});
   const w = queues[k];
   if (w) {
+    const note = oldWitness(s, w);
     const memories = (p.memories ??= []);
     if (!memories.includes(w)) memories.push(w);
-    return oldWitness(s, w);
+    return note;
   }
   switch (k) {
     case "answerLuPost":
@@ -270,7 +269,9 @@ export function resolvePeople(s: State, k: PeopleMove): string {
         ? luAtPost(s)
           ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自捎给她。」"
           : "你记下这一趟有惊无险的归程，将纸页交回驿手，只请他转给能收到的人。"
-        : "你把纸页原样夹回去。驿手在来访栏落了一笔，没有代你传信。";
+        : luAtPost(s)
+          ? "你把纸页原样夹回去。陆迟合上半边驿簿，在来访栏写下今日。「这一笔就够了。」"
+          : "你把纸页原样夹回去。驿手在来访栏落了一笔，收起了代寄用的空封套。";
     }
     case "seekMedicineSteps":
       p.trail = "tracks";

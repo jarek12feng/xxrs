@@ -15,10 +15,18 @@ export interface HeroineJourney {
 export const freshHeroine = (): HeroineJourney => ({meeting:'none',purpose:'none',route:'none',map:'none',expedition:false,supplied:false});
 export const maleMainline = (s: State) => s.social.gender === 'male';
 export const hasMainlineMeeting = (s: State) => maleMainline(s) && !!s.foundationJourney?.heroine && s.foundationJourney.heroine.meeting !== 'none';
-export const awaitingFerryConversation = (s: State) => hasMainlineMeeting(s) && s.foundationJourney.location === 'ferry' && s.foundationJourney.ferry <= 1 && s.foundationJourney.heroine.purpose === 'none' && !s.foundationJourney.duel;
+export function ferryCompanionPresent(s: State) {
+  const q = s.foundationJourney;
+  return hasMainlineMeeting(s) && q.location === 'ferry' && q.ferry <= 1 && !q.duel;
+}
 export const sharedJourneyDone = (s: State) => maleMainline(s) ? !!s.foundationJourney?.heroine && s.foundationJourney.heroine.map !== 'none' : s.companionship.stage === 'done';
 export const mainlineRomanceReady = (s: State) => hasMainlineMeeting(s) && sharedJourneyDone(s) && s.foundationJourney.reunion;
 export type HeroineAction = Extract<JourneyAction,{kind:'meetHeroine'|'journeyPurpose'|'mapPlan'|'expeditionPlan'}>;
+export const ferryPurposeReplies = {
+  longevity: '这块渡石上，百年前的水痕还在。我在尺绳上打个结，留给后来量水的人。',
+  strength: '井沿有道旧阵纹，水一涨就看不见了。先踩没长苔的那一级。绳子一紧，我就在这儿。',
+  private: '先量北桩到下阶这一段。你若下井，贴着石栏走。尺绳入水那一级窄，只容半只脚。',
+} satisfies Record<Extract<HeroineAction, { kind: 'journeyPurpose' }>['purpose'], string>;
 export const isHeroineAction = (a: JourneyAction): a is HeroineAction => ['meetHeroine','journeyPurpose','mapPlan','expeditionPlan'].includes(a.kind);
 export function heroineError(s: State,a: HeroineAction) {
   const q=s.foundationJourney,h=q.heroine;
@@ -28,7 +36,7 @@ export function heroineError(s: State,a: HeroineAction) {
     if(!['strength','insight','supplies'].includes(a.method)) return '未知开路方法';
     return methodError(s,a.method);
   }
-  if(a.kind==='journeyPurpose') return hasMainlineMeeting(s) && q.location==='ferry' && h.purpose==='none' && ['longevity','strength','private'].includes(a.purpose) ? '' : '相识后到无名渡，在入井前谈谈各自来意';
+  if(a.kind==='journeyPurpose') return ferryCompanionPresent(s) && h.purpose==='none' && ['longevity','strength','private'].includes(a.purpose) ? '' : '相识后到无名渡，在入井前谈谈各自来意';
   if(a.kind==='mapPlan') {
     if(q.location!=='home' || h.route==='none' || h.map!=='none' || !q.growth.refined || !['public','detour'].includes(a.plan)) return '择路同行并炼化主材后，回行前居交接路图';
     return s.stones<plans[a.plan].cost ? `需灵石 ${plans[a.plan].cost} 购置尺绳与路标；公开干道方案不耗灵石` : '';
@@ -43,11 +51,11 @@ export function applyHeroine(s: State,a: HeroineAction) {
     if(a.method==='supplies')s.herbs-=4;
     grantTechnique(s, 'guard');
     s.social.met=true;s.social.metMonth=s.month;s.social.affection=Math.max(8,s.social.affection);s.social.answers.meet='bridge';
-    q.last=({strength:'你卸去松石的力道，稳住石梁。',insight:'你循灵流辨出承力处，避开空壳石。',supplies:'你用灵草 4 护住根系，让石梁不再下沉。'}[a.method])+'崖下的女修收紧尺绳，测出能背粮通行的落脚处。“苏婉宁。”她将新标记画给你看，“我想画一张不用御剑也走得通的图。你若去无名渡，这段路我们正好同行。”'+(knewGuard?'你以已学的护身诀稳住灵流，与她核对了护根的手法。':'你记下护住周身灵流的方法，习得护身诀。')+(s.social.origins.includes('route-map')?'你认出了药庐旧图上同样的改线。她听你提起，笑着将错过的浅滩也补了上去。':'');
+    q.last=({strength:'你卸去松石的力道，稳住石梁。',insight:'你循灵流辨出承力处，避开空壳石。',supplies:'你用灵草 4 护住根系，让石梁不再下沉。'}[a.method])+'崖下的女修收紧尺绳，测出能背粮通行的落脚处。“苏婉宁。”她将新标记画给你看，“我先去无名渡量回水。昨夜潮低了半尺，驿簿还记着旧数。你若也去，到那儿搭把手。”'+(knewGuard?'你以已学的护身诀稳住灵流，与她核对了护根的手法。':'你记下护住周身灵流的方法，习得护身诀。')+(s.social.origins.includes('route-map')?'你认出了药庐旧图上同样的改线。她听你提起，笑着将错过的浅滩也补了上去。':'');
   } else if(a.kind==='journeyPurpose') {
     h.purpose=a.purpose;
     s.social.affection=Math.min(100,s.social.affection+4);
-    q.last=({longevity:'你说想求长生，看看百年之外的天地。她收住尺绳：“那可远得很。眼前这段，我先陪你走。”',strength:'你说不想再被一道旧阵挡住。她把尺绳递来：“我也不想只画别人走过的地方。”',private:'你暂时没有细说。她点点头，把自己的测渡计划摊开，没有继续追问。'}[a.purpose])+'她核对水位、留好撤退绳路，你独自去争沉井传承。';
+    q.last = `苏婉宁把尺绳绕过石栏：“${ferryPurposeReplies[a.purpose]}”她将湿绳尾搁在脚边，给通往井底的石阶让出一步。`;
   } else if(a.kind==='mapPlan') {
     s.social.affection=Math.min(100,s.social.affection+12);
     h.map=a.plan;s.stones-=plans[a.plan].cost;
@@ -62,9 +70,6 @@ export function heroineGoal(s: State): string {
   const q=s.foundationJourney,h=q.heroine;
   if(!s.adventure.road.surveyed)return '';
   if(h.meeting==='none')return '回听松行前居，商议青嶂石梁的勘路之事。';
-  if(h.purpose==='none')return q.location==='ferry'
-    ? '苏婉宁已在渡边，去和她谈谈各自入井的来意。'
-    : '与苏婉宁同往无名渡，在入井前交流各自来意。';
   if(q.growth.refined && h.map==='none')return '主材已炼化，回行前居与苏婉宁修订路图，避开沿途人家的住处。';
   if(h.map!=='none' && !q.reunion) {
     if(q.whereabouts==='away') {

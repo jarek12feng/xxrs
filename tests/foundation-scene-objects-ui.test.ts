@@ -142,8 +142,8 @@ it('offers a free explicit road exit before the foundation route is surveyed', a
   app.mount(host);
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();
-    expect(host.textContent).toContain('同行勘测需要可靠的青嶂归路，云栈旅亭留有往来路簿');
-    const exit=Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='前往青嶂旧路')!;
+    expect(host.textContent).toContain('旅亭核一核路簿');
+    const exit=Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='接着走青嶂旧路')!;
     exit.click();expect(exits).toBe(1);expect(commands).toEqual([]);expect(state).toEqual(before);
   } finally {app.unmount();}
 });

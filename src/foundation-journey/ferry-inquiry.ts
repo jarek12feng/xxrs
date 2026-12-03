@@ -1,13 +1,33 @@
 import type { State } from "../world";
 import { characterArt } from "../presentation/art";
+import { hasFact } from "../proof-chronicle/rules";
 import type { SceneHotspot } from "../scene2d/NarrativeStage.vue";
+
+function healerReply(s: State) {
+  const q = s.foundationJourney;
+  if (q.ferryOutcome === "open") {
+    const receipt = "渡牌上贴的是副页。两堂各收一份，姓名和住处都遮严了。病人的原页还在封里。";
+    if (hasFact(s, "ferryBreak")) return receipt + "原簿泡坏的地方，两堂也另记了一笔。";
+    if (hasFact(s, "ferryEscort")) return "先上船的那几位，药队已经在对岸接下了。" + receipt;
+    return receipt;
+  }
+  if (q.ferryOutcome === "escort")
+    return "先上船的那几位，药队已经在对岸接下了。渡上的账还在桌上，我先把病人的原页收好。";
+  if (q.ferryOutcome === "break")
+    return q.evidence.includes("control")
+      ? "入库的凭据和副联已经对过。原簿泡坏了哪一页，我请阿青单记一笔。"
+      : "阿青把船板上的副联晾干了。洇开的地方先空着，拿入库的凭据来对。";
+  return q.consent
+    ? "该遮的字都遮过了。两堂要核，带副页去。病人的原页还在封里。"
+    : "阿青，换下来的药布收到右手那只篮里。你们若要问渡上的事，把纸搁在凳上，案上这块还湿。";
+}
 
 export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const q = s.foundationJourney;
   const reunited = q.sister === "reunited";
   const speaker = reunited ? "郁晚舟" : "郁青";
   const speech = reunited
-    ? q.consent ? "我的那张可以给渡上人看。病人的原页，你替我收着。" : "阿青，替我压一压药布。你们要问渡上的事？等我把这只手包好。"
+    ? healerReply(s)
     : q.sister === "promised"
       ? q.evidence.includes("paper") ? "今年才送的信，落的却是三年前的日子。我再去问问，这封信都经过谁的手。" : "我去问送信人。你若经过侧院，帮我听一耳朵，就问当年那队人的下落。"
       : q.evidence.includes("paper") ? "这张纸是今年的。那她到底是几时……我想再问个明白。"

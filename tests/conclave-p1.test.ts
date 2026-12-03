@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { combatValidationState } from "../src/combat";
 import { SAVE_VERSION } from "../src/save-version";
 import {it,expect} from 'vitest';
@@ -57,7 +58,7 @@ it('三种备战互斥，可撤去演练而不退款，真实胜绩读档保留�
 });
 it('v36迁移保留破境与战斗现场，不编造旧打法；v37损坏记录与未来版本拒绝',()=>{
  const p=ready();p.act({kind:'contest'});p.act({kind:'move',move:'guard'});
- const current=p.state;const old=JSON.parse(JSON.stringify(combatValidationState(current)));old.version=36;delete old.conclave.victories;delete old.conclave.duel.effort;
+ const current=p.state;const old=JSON.parse(JSON.stringify(withoutChronicle(combatValidationState(current))));old.version=36;delete old.conclave.victories;delete old.conclave.duel.effort;
  const copy=JSON.stringify(old),n=migrateSave(old);
  expect(n.version).toBe(SAVE_VERSION);expect(n.conclave.duel!.hp).toBe(old.conclave.duel.hp);expect(n.conclave.duel!.effort).toBeNull();expect(n.conclave.victories).toEqual([]);expect(JSON.stringify(old)).toBe(copy);
  const corrupt=structuredClone(current);corrupt.conclave.duel!.effort!.moves.strike=19;expect(()=>migrateSave(corrupt)).toThrow();

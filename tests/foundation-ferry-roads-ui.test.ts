@@ -3,6 +3,7 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
 import { preferredTravelMode, travelQuote } from "../src/wayfaring/rules";
 import type { ResourceRoute } from "../src/foundation-journey/growth-state";
 import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
@@ -173,6 +174,10 @@ it("破禁后按副联补证，将公开按钮放在已保存的通行回看之�
   player.act({ kind: "evidence", evidence: "registry" });
   const view = mount(player.state);
   try {
+    await view.click("侧院 · 郁晚舟");
+    expect(view.host.querySelector('[aria-label="人物对白"]')?.textContent).toContain("洇开的地方先空着");
+    view.host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+    await nextTick();
     await view.click("渡口凭据桌");
     await view.click("核对副联与救济凭证");
     const evidence = view.host.querySelector('[aria-label="已核实的凭据"]');
@@ -186,9 +191,23 @@ it("破禁后按副联补证，将公开按钮放在已保存的通行回看之�
     const publish = [...view.host.querySelectorAll("button")].find(button => button.textContent?.includes("隐去病人身份"))!;
     expect(publish.disabled).toBe(false);
     expect(publish.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const beforePublish = view.state.value;
     await view.click("隐去病人身份");
     expect(view.state.value.foundationJourney.ferryOutcome).toBe("open");
     expect(view.state.value.foundationJourney.last).toContain("仍垂在阶下");
     expect(view.state.value.month).toBe(player.state.month);
+    expect(actionReceipt(beforePublish, view.state.value, view.commands.at(-1)!)?.sceneLocal).toBe(true);
+    expect(view.host.querySelector('.public-copy')).toBeTruthy();
+    expect(view.host.querySelector('.broken-circuit')?.getAttribute('aria-label')).toContain("仍分成两截");
+    const restored = mount(migrateSave(JSON.parse(JSON.stringify(view.state.value))));
+    try {
+      expect(restored.host.querySelector('.public-copy')).toBeTruthy();
+      expect(restored.host.querySelector('.broken-circuit:not(.reveal)')).toBeTruthy();
+      await restored.click("侧院 · 郁晚舟");
+      const reply = restored.host.querySelector('[aria-label="人物对白"]')?.textContent;
+      expect(reply).toContain("渡牌上贴的是副页");
+      expect(reply).toContain("两堂也另记了一笔");
+      expect(restored.commands).toEqual([]);
+    } finally { restored.close(); }
   } finally { view.close(); }
 });

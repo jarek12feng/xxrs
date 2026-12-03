@@ -64,7 +64,7 @@ watch(() => props.game.realm, () => {
 function selectPlace(id: string) {
   if (id === 'court' || id === 'water') {
     visitingCourt.value = id === 'court';
-    selected.value = 'gate';
+    selected.value = id === 'court' && n.value.celebration !== 'deferred' ? '' : 'gate';
   } else selected.value = id;
 }
 const rows = computed(() =>
@@ -117,7 +117,11 @@ const crossing = computed(() => crossingView(props.game));
 const hotspots = computed(() => {
   if (props.game.realm === 3 && onWater.value)
     return [
-      ...(n.value.celebration === "deferred" ? [{ id: "court", label: "回礼庭再议观礼", x: 22, y: 45 }] : []),
+      ...(n.value.celebration === "deferred"
+        ? [{ id: "court", label: "回礼庭再议观礼", x: 22, y: 45 }]
+        : n.value.ability === "done" && n.value.guests.length
+          ? [{ id: "court", label: "回礼庭见来客", x: 22, y: 45 }]
+          : []),
       { id: "current", label: "主潮 · 横截航道", x: 34, y: 53 },
       {
         id: "landing",
@@ -146,7 +150,13 @@ const hotspots = computed(() => {
   if (props.game.realm === 3 && !n.value.emerged)
     return [{ id: "gate", label: "渡劫台 · 收功出关", x: 54, y: 68 }];
   const teaSet = ["simple", "formal"].includes(n.value.celebration);
-  const courtGate = { id: "gate", label: "庭前礼案与来客", x: teaSet ? 37 : 48, y: teaSet ? 76 : 67 };
+  const headingToWater = !visitingCourt.value && n.value.ability === "none" && n.value.celebration !== "none";
+  const courtGate = {
+    id: "gate",
+    label: headingToWater ? teaSet ? "通往古渡潮隙" : "庭前礼案与通往潮隙的路" : "庭前礼案与来客",
+    x: teaSet ? 37 : 48,
+    y: teaSet ? 76 : 67,
+  };
   if (visitingCourt.value)
     return [courtGate,
       { id: "water", label: "回潮隙看舟队", x: 7, y: 69 }];
@@ -220,7 +230,7 @@ const sceneImage = computed(() =>
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
     :inspector-key="n.attempt ? `nascent-channeling-${n.attempt.phase}` : undefined"
-    :goal="visitingCourt ? '礼庭与潮隙相邻，可在这里再议礼仪。' : nascentGoal(game)"
+    :goal="visitingCourt ? n.celebration === 'deferred' ? '礼案还空着，可在这里再议观礼。' : '可与席前来客说话，或沿原路回潮隙。' : nascentGoal(game)"
     :hotspots="nascentActive(game) || performing || thunderHeld ? [] : hotspots"
     :active="selected"
     :battle="nascentActive(game) || performing || thunderHeld"
@@ -378,7 +388,7 @@ const sceneImage = computed(() =>
     <template #notes>
       <details v-if="n.last" class="past-response"><summary>最近经过</summary><p>{{ n.last }}</p></details>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
-      <p v-else-if="game.realm === 3">{{ n.emerged ? '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
+      <p v-else-if="game.realm === 3">{{ n.emerged ? n.ability === 'done' ? '测绘舟已系在彼岸，护渡的事可以同来客当面相叙。' : '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
       <p v-else>定神珠能映出回声里的暗印。空手也能等到火退纹开，六轮内须拆尽六印。长关之前，可先安顿家书与旧约。</p>
       <p v-if="!onWater && n.guests.length">来客：{{ n.guests.join("、") }}</p>
     </template>

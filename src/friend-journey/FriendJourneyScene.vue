@@ -36,9 +36,11 @@ function select(id:string){
 function skipPerformance(){approach.skip();performance.skip();}
 watch(present,()=>{approach.cancel();performance.skip();});
 const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
+const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍通。'
+  : props.game.friendJourney.visitedAt === null ? '她已返渡，可到石台旁问候。' : '测记还摊在石台上。');
 </script>
 <template>
- <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="present?'她已返渡，可到石台旁问候。':'沿旧记号查看去向，信路仍通。'" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
+ <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
@@ -55,9 +57,9 @@ const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
   <template v-if="selected==='friend'">
    <details v-if="present && game.friendJourney.visitedAt!==null"><summary>这趟勘潮的经过</summary><p>{{friendSiteText(game)}}</p></details>
    <p v-else role="status">{{friendSiteText(game)}}</p>
-   <button v-if="present" :disabled="busy || !!quote" @click="emit('act',{type:'correspondence',action:{kind:'visitFriend'}})">走近问候，听她亲述勘潮经过</button>
+   <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="emit('act',{type:'correspondence',action:{kind:'visitFriend'}})">走近问候，听她亲述勘潮经过</button>
    <button v-if="present && game.friendJourney.visitedAt!==null" :disabled="busy || phase!=='idle' || moving" @click="performance.replay()">再看测记</button>
-   <p v-if="present && quote">{{quote}}</p>
+   <p v-if="present && game.friendJourney.visitedAt===null && quote">{{quote}}</p>
 
   </template>
  </NarrativeStage>

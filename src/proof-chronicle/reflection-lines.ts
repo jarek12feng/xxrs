@@ -1,0 +1,82 @@
+import type { Fact } from './content';
+
+type Commitment = 'stay' | 'teach';
+interface ReflectionMoment {
+  weight: number;
+  commitment: Commitment;
+  keep: string;
+  entrust: string;
+}
+
+// A person, site or record can be left in established hands. An affirmative
+// response says what the player will personally take responsibility for.
+export const reflectionMoments: Partial<Record<Fact, ReflectionMoment>> = {
+  leaveHome: {
+    weight: 100, commitment: 'stay',
+    keep: '往后我来照应药乡的路', entrust: '让后来的药船各走各的路',
+  },
+  returnHome: {
+    weight: 100, commitment: 'stay',
+    keep: '往后我去帮药乡守晒场', entrust: '把晒药的瓦尺留给后来人',
+  },
+  shelter: {
+    weight: 80, commitment: 'stay',
+    keep: '往后仍由我亲手留退路', entrust: '把认归路的记号留在岸上',
+  },
+  witness: {
+    weight: 80, commitment: 'teach',
+    keep: '亲手教后来人辨别凭据', entrust: '把凭据留给当值的人',
+  },
+  keeping: {
+    weight: 80, commitment: 'stay',
+    keep: '去替往后的同行人守约', entrust: '将旧约收入路册，交后人照看',
+  },
+  ferryEscort: {
+    weight: 60, commitment: 'stay',
+    keep: '仍在无名渡接送末班船', entrust: '把护送的路签留给船工',
+  },
+  ferryBreak: {
+    weight: 76, commitment: 'teach',
+    keep: '把破闸伤簿的教训传下去', entrust: '把那半截铜线留在新簿旁',
+  },
+  ferryOpen: {
+    weight: 70, commitment: 'teach',
+    keep: '亲手教人如何护名留证', entrust: '把裁过姓名的副簿交给渡工',
+  },
+  pactSeize: {
+    weight: 90, commitment: 'teach',
+    keep: '把我先动手那一笔也写进手稿', entrust: '把当初的分取簿留在照玄',
+  },
+  suMap: {
+    weight: 55, commitment: 'teach',
+    keep: '亲授图上两个归路记号', entrust: '那半张图仍由她做主',
+  },
+  suRescue: {
+    weight: 85, commitment: 'stay',
+    keep: '往后我来守古道的外侧归绳', entrust: '把古道的归绳交给当值船工',
+  },
+  suSupplied: {
+    weight: 65, commitment: 'stay',
+    keep: '留在岸上，候每一班归船', entrust: '让下一班药船捎药，照常走',
+  },
+  suAlone: {
+    weight: 65, commitment: 'teach',
+    keep: '教后来人辨出图上的空白', entrust: '尚未测出的地方照旧留白',
+  },
+  shareCharts: {
+    weight: 75, commitment: 'teach',
+    keep: '照着公图，亲手领后来人走一趟', entrust: '把署过名的公图交给旧同道',
+  },
+  sealCharts: {
+    weight: 75, commitment: 'teach',
+    keep: '另教可传的法子，私记仍收好', entrust: '把行记收好，各自守原约',
+  },
+  lizhaoShare: {
+    weight: 70, commitment: 'teach',
+    keep: '亲手把排潮法教给下一班', entrust: '把排潮簿交给当值药工',
+  },
+  lizhaoSeize: {
+    weight: 90, commitment: 'teach',
+    keep: '教人排潮，也写下我扣药那一笔', entrust: '把当年的领药签留在原处',
+  },
+};

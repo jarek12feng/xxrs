@@ -1,5 +1,6 @@
 import { loopDefs } from '../short-loop/content';
 import type { State } from '../core';
+import { returnFromRidgeLabel } from '../foundation-journey/first-journey';
 import { commissions } from '../qi-journey/content';
 
 export interface TaskCompletion {
@@ -44,6 +45,11 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
       { valley: '雾岭线索已记下。回到寻亲舆图，可翻到雾岭古道。', peak: '雾海航图已收入行囊。回到寻亲舆图，可翻到雾海孤灯。', sea: '可回陆家灯下重读母亲的回话，或回去继续自己的道途。' }[place],
     );
   }
-  if (!before.adventure.road.surveyed && after.adventure.road.surveyed) return result('青嶂归路 · 路簿已成', after.adventure.road.result, '安全归路已记下，可以回看这条路留下的变化，或接取雾海来信。');
+  if (!before.adventure.road.surveyed && after.adventure.road.surveyed) {
+    const onward = returnFromRidgeLabel(after);
+    return result('青嶂归路 · 路簿已成', after.adventure.road.result, onward
+      ? `新路已落笔。可以「${onward}」，也可留下来拆雾海的信。`
+      : '安全归路已记下，可以回看这条路留下的变化，或接取雾海来信。');
+  }
   if (!before.adventure.mist.revisited && after.adventure.mist.revisited) return result('归灯长明 · 此事已了', after.adventure.mist.result, '旧山祠的归灯已点亮，这段同行已留下记录，可以继续修行与远行。');
 }

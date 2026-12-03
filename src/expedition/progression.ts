@@ -12,7 +12,7 @@ export function expeditionGoal(s: State): string | null {
   if (q.cleared === 0) return "护送药车通过山道；准备好补给后开始交锋。";
   if (q.cleared === 1 && !s.journey.learning.relic)
     return "药车已经抵达。可在药队与行装处收下谢礼，再沿药签查探旧阵。";
-  if (q.cleared === 1) return "探明药签所指的古阵，找出乱流与草根下的旧物。";
+  if (q.cleared === 1) return "沿药签查探古阵。留意石阶上的主涌和草根下的回流，决定怎样取出旧物。";
   if (s.realm === 1)
     return "筑基已成：重返青嶂关，与药队会合，挑战蚀阵傀儡并取出转运册。功法通达与灵器精炼已开放，可按交锋需要准备，不是入阵条件。";
   const preparation =

@@ -1,0 +1,169 @@
+import { beforeAll, expect, it } from "vitest";
+import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
+import {
+  canJoinSuSurvey, finishedSuSurvey, suAgendaEncounter, suAgendaInvitation,
+  suAgendaLastMeet, suAgendaReplyId, suAgendaShoreText, suAgendaStatus,
+} from "../src/friend-journey/agenda";
+import { friendOnJourney } from "../src/friend-journey/presence";
+import { knownWorldMessages } from "../src/world-dispatch";
+import { tideEdition, tideQuote } from "../src/tide-survey";
+import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
+
+let quiet: State, invited: State;
+let serial = 0;
+const run = (s: State, intent: Intent) => dispatch(s, { ...intent, id: `su-agenda-check-${++serial}` });
+const work = (s: State, months: number) => run(s, { type: "advance", activity: "work", months });
+const retreat = (s: State, months: number) => run(s, { type: "advance", activity: "cultivate", months });
+function reply(s: State, kind: "accept" | "decline") {
+  const letter = suAgendaInvitation(s.suAgenda!.edition);
+  const read = run(s, { type: "correspondence", action: { kind: "read", letter } });
+  const next = run(read, { type: "correspondence", action: { kind, letter } });
+  expect(read.suAgenda?.reply).toBeUndefined();
+  expect(next.month).toBe(s.month);
+  return next;
+}
+
+beforeAll(() => {
+  quiet = goldenLateCheckpoint();
+  for (const action of [
+    { kind: "invite" }, { kind: "meet" }, { kind: "plan", approach: "ward" },
+    { kind: "anchor" }, { kind: "cross" }, { kind: "share", sharing: "public" }, { kind: "depart" },
+  ] as const) {
+    const next = run(quiet, { type: "goldenStory", action: { kind: "reunion", action } });
+    expect(next).not.toBe(quiet);
+    quiet = next;
+  }
+  invited = quiet;
+  for (let i = 0; !invited.suAgenda && i < 140; i++) invited = work(invited, 1);
+  expect(invited.suAgenda).toBeTruthy();
+  expect(validState(invited)).toBe(true);
+}, 30_000);
+
+it("苏婉宁晚于守潮人的公告得知并来信，回信前不影响本人的行程", () => {
+  const a = invited.suAgenda!;
+  const fact = knownWorldMessages(invited, "su-wanning").find(
+    e => e.fact.kind === "tide-announced" && e.fact.edition === a.edition,
+  )!;
+  const letter = invited.correspondence.letters.find(l => l.id === suAgendaInvitation(a.edition))!;
+  expect(fact.knownAt).toBe(fact.fact.occurredAt + 1);
+  expect(a.heardAt).toBe(fact.knownAt);
+  expect(letter.received).toBe(a.invitedAt);
+  expect(letter.read).toBe(false);
+  expect(letter.body).toContain(`第${tideEdition(a.edition).opens}至${suAgendaLastMeet(a.edition)}月`);
+  expect(invited.tideSurvey.edition).toBeLessThan(a.edition);
+});
+
+it("答应后到潮隙口同探，复用浅廊真实耗时和结算，读档不补发奖励", () => {
+  const accepted = reply(invited, "accept");
+  expect(accepted.suAgenda?.reply?.answer).toBe("accepted");
+  const startsAt = tideEdition(accepted.suAgenda!.edition).opens;
+  const ready = startsAt > accepted.month ? work(accepted, startsAt - accepted.month) : accepted;
+  const restored = migrateSave(JSON.parse(JSON.stringify(ready)));
+  expect(suAgendaEncounter(restored)).toBe("waiting");
+  expect(friendOnJourney(restored)).toBe(true);
+  expect(canJoinSuSurvey(restored)).toBe(true);
+  const q = tideQuote(restored, "careful");
+  expect(q.error).toBe("");
+  const after = run(restored, { type: "tideSurvey", action: "careful" });
+  expect(after.month - restored.month).toBe(q.months);
+  expect(restored.stones - after.stones).toBe(q.cost.stones);
+  expect(after.herbs - restored.herbs).toBe(q.reward.herbs - q.cost.herbs);
+  expect(finishedSuSurvey(after)).toEqual({ edition: q.edition, occurredAt: after.month, outcome: "together" });
+  expect(after.correspondence.letters.some(l => l.id === suAgendaReplyId(q.edition))).toBe(false);
+  expect(suAgendaEncounter(after)).toBe("returned");
+  expect(suAgendaShoreText(after.suAgenda!)).toContain("你替我按住纸角");
+  expect(suAgendaStatus(after)).toContain("待图台誊抄");
+  expect(validState(after)).toBe(true);
+  expect(run(after, { type: "tideSurvey", action: "careful" })).toBe(after);
+  expect(migrateSave(JSON.parse(JSON.stringify(after)))).toEqual(after);
+  const delivered = work(after, 1).correspondence.letters.find(l => l.id === suAgendaReplyId(q.edition));
+  expect(delivered?.received).toBe(after.month + 1);
+  expect(delivered?.body).toContain("我抄了一页留在古渡");
+});
+
+it("婉拒后她自行进廊和返回，保留未核清的深处及玩家自己的探索机会", () => {
+  const refused = reply(invited, "decline");
+  const a = refused.suAgenda!;
+  const awayAt = suAgendaLastMeet(a.edition) + 1;
+  let away = refused;
+  while (away.month < awayAt) {
+    const next = work(away, Math.min(12, awayAt - away.month));
+    expect(next.month).toBeGreaterThan(away.month);
+    away = next;
+  }
+  expect(suAgendaEncounter(away)).toBe("away");
+  expect(canJoinSuSurvey(away)).toBe(false);
+  expect(friendOnJourney(away)).toBe(true);
+  const end = work(away, 5);
+  const done = finishedSuSurvey(end);
+  expect(done?.outcome).toBe("alone");
+  expect(end.tideSurvey).toEqual(invited.tideSurvey);
+  expect(end.herbs).toBe(invited.herbs);
+  expect(end.correspondence.letters.find(l => l.id === suAgendaReplyId(a.edition))?.body).toContain("我把那页空着");
+  expect(friendOnJourney(end)).toBe(true);
+  expect(friendOnJourney(work(end, 3))).toBe(false);
+  expect(validState(end)).toBe(true);
+});
+
+it("同探途中被旧约打断，后续独行回信保留先前同行这件事", () => {
+  const accepted = reply(invited, "accept");
+  const opens = tideEdition(accepted.suAgenda!.edition).opens;
+  const ready = structuredClone(opens > accepted.month ? work(accepted, opens - accepted.month) : accepted);
+  ready.story.stage = "waiting";
+  ready.journey.settled = false;
+  expect(validState(ready)).toBe(true);
+  const stopped = run(ready, { type: "tideSurvey", action: "careful" });
+  expect(stopped.pending?.kind).toBe("departure");
+  expect(stopped.suAgenda?.interruptedAt).toBe(stopped.month);
+  expect(finishedSuSurvey(stopped)).toBeUndefined();
+  expect(validState(stopped)).toBe(true);
+  const answered = run(migrateSave(stopped), { type: "choose", instanceId: stopped.pending!.id, option: "stay" });
+  const end = work(answered, 8);
+  expect(finishedSuSurvey(end)?.outcome).toBe("alone");
+  expect(end.correspondence.letters.find(l => l.id === suAgendaReplyId(ready.suAgenda!.edition))?.body).toContain("上回同行没走完");
+  expect(validState(end)).toBe(true);
+});
+
+it("答应后长关错过，普通闭关跨过会期，实际日期与逐月重放一致", () => {
+  const accepted = reply(invited, "accept");
+  const a = accepted.suAgenda!;
+  const endAt = suAgendaLastMeet(a.edition) + 6;
+  const months = endAt - accepted.month;
+  const long = retreat(accepted, months);
+  expect(long.month).toBe(endAt);
+  expect(long.pending).toBeNull();
+  let short = accepted;
+  for (let i = 0; i < months; i++) short = retreat(short, 1);
+  expect(short.suAgenda).toEqual(long.suAgenda);
+  expect(finishedSuSurvey(long)?.outcome).toBe("alone");
+  expect(long.correspondence.letters.find(l => l.id === suAgendaReplyId(a.edition))?.body).toContain("没碰上你");
+  expect(short.correspondence.letters.find(l => l.id === suAgendaReplyId(a.edition))).toEqual(
+    long.correspondence.letters.find(l => l.id === suAgendaReplyId(a.edition)),
+  );
+});
+
+it("一次长关可越过知晓、邀约、独行和回信，两个投递日均来自实际发生月", () => {
+  let start = quiet;
+  while (start.month < invited.month - 1) start = work(start, 1);
+  expect(start.suAgenda).toBeUndefined();
+  const a = invited.suAgenda!;
+  const endAt = suAgendaLastMeet(a.edition) + 8;
+  const advanced = retreat(start, endAt - start.month);
+  expect(advanced.month).toBe(endAt);
+  expect(finishedSuSurvey(advanced)?.outcome).toBe("alone");
+  expect(advanced.correspondence.letters.find(l => l.id === suAgendaInvitation(a.edition))?.received).toBe(a.invitedAt);
+  expect(advanced.correspondence.letters.find(l => l.id === suAgendaReplyId(a.edition))?.received)
+    .toBe(finishedSuSurvey(advanced)!.occurredAt + 1);
+  expect(validState(advanced)).toBe(true);
+});
+
+it("旧档没有新议程，未核验的联系人也不会被直接补发邀约", () => {
+  const old = structuredClone(quiet);
+  delete old.worldDispatch;
+  expect(migrateSave({ ...old, version: 92 }).suAgenda).toBeUndefined();
+  const unlinked = goldenLateCheckpoint();
+  unlinked.goldenStory.companionConfirmedAt = null;
+  unlinked.goldenStory.companionLetters = unlinked.goldenStory.companionLetters.filter(id => id !== 4);
+  expect(work(unlinked, 1).suAgenda).toBeUndefined();
+  expect(validState({ ...invited, suAgenda: { ...invited.suAgenda!, heardAt: invited.month + 1 } })).toBe(false);
+});

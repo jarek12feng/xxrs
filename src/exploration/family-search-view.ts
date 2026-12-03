@@ -1,5 +1,5 @@
 import { keeperLetterScene, peakLead } from "./closure";
-import { opponents, type Place, type State } from "../world";
+import { opponents, type Encounter, type Place, type State } from "../world";
 
 export function familySearchView(s: State, place: Place) {
   const step = s.journey.maps[place];
@@ -17,12 +17,16 @@ export function familySearchView(s: State, place: Place) {
     };
   }
   const encounter = s.journey.encounters[place];
-  const guardian = encounter?.kind === "guardian";
-  const obstacle = step === 1 && encounter;
+  const obstacle = step === 1 ? encounter : null;
+  const approach = obstacle?.kind === "guardian"
+    ? "瘴气贴着草根打转。守路人蹲在阵边，用手拨开一处压住新芽的碎石。"
+    : place === "peak" ? "石壁下露出半张潮湿的图。一人站在栈道最窄处，剑鞘横在身前。"
+      : "雾里传来船铃。栈板一响，有人用剑鞘抵住了船头，没准船继续往前。";
   if (place === "peak") return {
     image: "/scenes/mist-path.jpg", landmark: step === 0 ? "雾岭栈道" : "雾岭石壁",
-    voice: obstacle ? opponents[encounter.kind].name.split(" · ")[0] : "",
-    line: obstacle ? (guardian ? guardianGreeting(s) : "那张图留在石头上。你再往前走一步，我就收阵。")
+    approach: obstacle ? approach : undefined,
+    voice: obstacle ? opponents[obstacle.kind].name.split(" · ")[0] : "",
+    line: obstacle ? obstacleReply(s, place, obstacle)
       : step === 0 ? ridgeFootprint(s) : peakLead(s.journey.approach),
     action: step === 0 ? "循刻痕上栈道" : "抄下通往孤灯的航线",
   };
@@ -30,8 +34,9 @@ export function familySearchView(s: State, place: Place) {
   return {
     image: step < 2 ? "/art/outer-sea/ferry.webp" : step === 2 ? "/art/scene2d/family-beacon-room-v1.webp" : "/art/scene2d/family-reply-room-v1.webp",
     landmark: step < 2 ? "雾海渡头" : step === 2 ? "灯塔内室" : "故乡灯下",
-    voice: obstacle ? opponents[encounter.kind].name.split(" · ")[0] : step === 2 ? "守灯人" : "",
-    line: obstacle ? (guardian ? guardianGreeting(s) : "船靠岸之前，把怀里的图交给我。")
+    approach: obstacle ? approach : undefined,
+    voice: obstacle ? opponents[obstacle.kind].name.split(" · ")[0] : step === 2 ? "守灯人" : "",
+    line: obstacle ? obstacleReply(s, place, obstacle)
       : step === 0 ? (s.story.choice === "gift" ? "陆迟先解了缆绳，给你在船头留了个位子。" : "渡头只剩一条船。你把航图收到里襟，望了望海上的雾。")
       : letter?.line ?? "",
     context: letter?.context,
@@ -45,7 +50,13 @@ function ridgeFootprint(s: State) {
   return "雾把栈道拦腰截断。照着石上的三道刻痕，仍能辨认哪一段扶索通往岭头。";
 }
 
-function guardianGreeting(s: State) {
-  return s.adventure.mist.garden ? "认得我吗？你救下的引灯草，今年又发了一茬。"
-    : "药圃挨过一次糟蹋。你们带的是药，还是来取药的刀？";
+function obstacleReply(s: State, place: 'peak' | 'sea', encounter: Encounter) {
+  if (encounter.kind === "guardian") {
+    if (s.adventure.mist.garden) return "认得这片新叶么？你护过的那丛引灯草又抽了一茬。先把脚挪开，别踩着它。";
+    if (encounter.outcome === "loss") return "上回你踩断的根，我才用湿泥接上。且把脚留在石头上，有话就在那儿说。";
+    return "药圃挨过一次糟蹋。你们带的是药，还是来取药的刀？";
+  }
+  if (encounter.outcome === "loss") return "你上回退得倒快。图还揣着么？把手从剑柄上拿开，再递过来。";
+  return place === "peak" ? "那张图留在石头上。你再往前走一步，我就收阵。"
+    : "船靠岸之前，把怀里的图交给我。";
 }

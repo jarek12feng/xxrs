@@ -1,4 +1,5 @@
 import type { State } from '../world';
+import { suAgendaFirstMeet, suAgendaAloneReturns, suAgendaLeaveShore } from './agenda-calendar';
 /** Saved facts decide physical presence; old invitations never override an active trip. */
 export function friendPresence(s: State): 'none'|'preparing'|'away'|'resting'|'departed'|'unknown' {
   const j=s.friendJourney;
@@ -8,7 +9,10 @@ export function friendPresence(s: State): 'none'|'preparing'|'away'|'resting'|'d
   return phase==='preparing'?'preparing':phase==='traveling'?'away':phase==='returned'||phase==='resting'?'resting':phase==='complete'?'departed':'unknown';
 }
 export function friendOnJourney(s: State): boolean {
-  return ['preparing','away','resting'].includes(friendPresence(s));
+  const agenda = s.suAgenda;
+  const outSurveying = agenda && s.month >= suAgendaFirstMeet(agenda.edition) &&
+    (agenda.result ? s.month <= suAgendaLeaveShore(agenda.result.occurredAt) : s.month < suAgendaAloneReturns(agenda.edition));
+  return !!outSurveying || ['preparing','away','resting'].includes(friendPresence(s));
 }
 export function ceremonyInProgress(s:State):boolean {
   return ['discussed','witnessed'].includes(s.nascentSoul.ceremony) ||

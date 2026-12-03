@@ -1,5 +1,5 @@
 import type { JourneyPoint } from "./scene-points";
-import { luAtPost, yuKeepsRuler } from "./people-history";
+import { luAtPost, luPostCopy, yuKeepsRuler } from "./people-history";
 import type { State } from "../world";
 import { peopleActions, type PeopleMove } from "./old-acquaintances";
 const groups: [string, string, number, number, PeopleMove[]][] = [
@@ -69,6 +69,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
             : label,
       x,
       y,
+      ...(id === "lu-post" ? { status: luPostCopy(s).status } : {}),
       ...(id === "yu-scale" && !s.nascentJourney.people?.memories?.includes("ruler") ? { status: "查看药队旧签" } : {}),
       foot: {
         x: id === "young-sword" ? 43 : id === "que-gate" ? 37 : x,

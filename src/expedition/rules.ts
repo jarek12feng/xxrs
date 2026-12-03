@@ -3,13 +3,15 @@ import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
-import { encounters, type Move } from "./content";
+import { arrayTagRecognition, encounters, type Move } from "./content";
 import { expeditionArtContext, expeditionRound } from "./combat";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
 import { cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
+import { arrayApproachFor, arrayApproaches, arrayRelicError, type ArrayApproach, type ArrayRelicAction } from "./array-current";
 export interface Expedition {
   cargo?: EscortCargo;
+  arrayApproach?: ArrayApproach;
   accepted: boolean;
   cleared: number;
   attempts: number;
@@ -18,7 +20,7 @@ export interface Expedition {
   effect: "none" | "guard" | "strike" | "discern" | "hurt" | "win" | "loss";
 }
 export type ExpeditionAction =
-  "accept" | "enter" | "withdraw" | "studyArray" | "healArray" | Move;
+  "accept" | "enter" | "withdraw" | "studyArray" | "healArray" | ArrayRelicAction | Move;
 export const freshExpedition = (): Expedition => ({
   accepted: false,
   cleared: 0,
@@ -57,7 +59,12 @@ export function expeditionError(s: State, a: ExpeditionAction): string {
     return "尚未开始交锋";
   if (s.injury >= 3) return "伤势过重，先静养至 2 以下";
   if (q.cleared === 1) {
-    if (!["studyArray", "healArray"].includes(a)) return "选择辨阵或温养草根";
+    const approach = arrayApproachFor(a);
+    if (!approach && !["studyArray", "healArray"].includes(a)) return "先决定怎样取出药签";
+    if (approach) {
+      const error = arrayRelicError(s, approach);
+      if (error) return error;
+    }
     if (a === "studyArray" && (s.sense < 6 || s.study < 2))
       return "需要神识 6、心得 2；可回洞府凝神、研读";
     if (a === "healArray" && s.herbs < 4)
@@ -109,7 +116,12 @@ export function runExpedition(
       q.attempts++;
       q.effect = "none";
       if (q.cleared === 1) {
+        const approach = arrayApproachFor(a);
         if (a === "healArray") s.herbs -= 4;
+        if (approach) {
+          s.herbs -= arrayApproaches[approach].herbs;
+          q.arrayApproach = approach;
+        }
         complete(s);
       } else {
         q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
@@ -133,6 +145,8 @@ export function runExpedition(
     }
     if (turn.outcome === "win") {
       complete(s);
+      if ("arrayResponse" in turn.exchange && turn.exchange.arrayResponse)
+        q.last = arrayApproaches[turn.exchange.arrayResponse].opening + " " + q.last;
       if (herbs) q.last += `本合消耗灵草 ${herbs}。`;
     } else {
       if (incoming) q.last += `自身气势 −${incoming}。`;
@@ -167,7 +181,12 @@ function complete(s: State) {
     q.last +=
       "另获回春散一份，可在储物袋疗伤。袭击者遗落的药签却印着旧阵的纹样。";
   }
-  if (q.cleared === 2) q.last += e.story + expeditionIntermission(s);
+  if (q.cleared === 2) {
+    if (q.arrayApproach) {
+      q.last = arrayApproaches[q.arrayApproach].result + " " + q.last + arrayTagRecognition;
+    } else q.last += e.story;
+    q.last += expeditionIntermission(s);
+  }
   if (q.cleared === 3) {
     if (grantTechnique(s, "guard")) {
       q.last += "习得护身诀（可于功法中装配）。";
@@ -209,6 +228,11 @@ export function validExpedition(s: State): boolean {
   )
     return false;
   if (q.accepted && s.adventure.road.passed && q.cleared < 3) return false;
+  if (
+    q.arrayApproach !== undefined &&
+    (!q.accepted || q.cleared < 2 || typeof q.arrayApproach !== "string" || !Object.hasOwn(arrayApproaches, q.arrayApproach))
+  )
+    return false;
   if (q.cargo !== undefined) {
     if (!q.accepted || !["tied", "guarded", "pursued", "stopped", "scattered"].includes(q.cargo)) return false;
     if (q.cargo === "tied" ? q.cleared !== 0 || q.duel?.turn !== 0 :

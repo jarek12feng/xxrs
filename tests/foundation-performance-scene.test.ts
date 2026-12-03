@@ -2,7 +2,8 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
-import { dispatch } from "../src/core";
+import { dispatch, type Intent } from "../src/core";
+import { actionReceipt } from '../src/action-feedback';
 import { journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
 import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
 import { foundationSiteCheckpoint } from '../tools/foundation-sites-checkpoint';
@@ -10,13 +11,59 @@ import { rescueCampWitness } from '../src/foundation-journey/rescue-camp';
 import FoundationWorld from '../src/foundation-journey/FoundationWorld.vue';
 import { foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition } from '../src/foundation-journey/scene-performance';
 afterEach(()=>vi.useRealTimers());
-it('arrival keeps Su present for the required conversation, then she stays outside the well',()=>{
+it.each([
+ ['longevity', '我想多活些年', '我在尺绳上打个结'],
+ ['strength', '上回一道旧阵', '先踩没长苔的那一级'],
+ ['private', '我的事往后再说', '先量北桩到下阶'],
+] as const)('Su answers %s on the shore and stays outside the well',async(purpose, choice, reply)=>{
  const s=journeyCheckpoint('male',false);s.foundationJourney.heroine.purpose='none';
  const arrived=dispatch(s,{id:'arrive',type:'foundationJourney',action:{kind:'travel',destination:'ferry'}});
  expect(arrived).not.toBe(s);expect(arrived.foundationJourney.ferry).toBe(1);
  expect(foundationCompanionPresent(arrived,'journey')).toBe(true);
- const spoken=dispatch(arrived,{id:'speak',type:'foundationJourney',action:{kind:'journeyPurpose',purpose:'longevity'}});
- expect(foundationCompanionPresent(spoken,'journey')).toBe(false);
+ const state=shallowRef(arrived);
+ const host=document.body.appendChild(document.createElement('div'));
+ const app=createApp({render:()=>h(FoundationPanel,{game:state.value,busy:false,onAct:(intent:Intent)=>{
+  state.value=dispatch(state.value,{...intent,id:'speak'});
+ }})});
+ app.mount(host);
+ try {
+  host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();
+  await nextTick();
+  expect(host.querySelector('.speech-content')?.textContent).toContain('井里有什么值得你走这一趟');
+  [...host.querySelectorAll('button')].find(button=>button.textContent?.includes(choice))!.click();
+  await nextTick();
+  const spoken=state.value;
+  expect(spoken.foundationJourney.heroine.purpose).toBe(purpose);
+  expect(spoken.month).toBe(arrived.month);
+  expect(foundationCompanionPresent(spoken,'journey')).toBe(true);
+  expect(actionReceipt(arrived,spoken,{type:'foundationJourney',action:{kind:'journeyPurpose',purpose}})?.sceneLocal).toBe(true);
+  expect(host.querySelector('.speech-content')?.textContent).toContain(reply);
+  const inside=dispatch(spoken,{id:'descend',type:'foundationJourney',action:{kind:'battle',battle:'well'}});
+  expect(inside.foundationJourney.duel?.id).toBe('well');
+  expect(foundationCompanionPresent(inside,'journey')).toBe(false);
+ } finally { app.unmount();host.remove(); }
+});
+it('the well steps offer actions before any conversation and measured water changes the live opening',async()=>{
+ const arrived=dispatch(journeyCheckpoint('male',false),{id:'well-shore',type:'foundationJourney',action:{kind:'travel',destination:'ferry'}});
+ const state=shallowRef(arrived);
+ const host=document.body.appendChild(document.createElement('div'));
+ const app=createApp({render:()=>h(FoundationPanel,{game:state.value,busy:false,onAct:(intent:Intent)=>{
+  state.value=dispatch(state.value,{...intent,id:'well-measure'});
+ }})});
+ app.mount(host);
+ try {
+  host.querySelector<HTMLButtonElement>('[data-hotspot="well-entry"]')!.click();
+  await nextTick();
+  expect(host.querySelector('.well-entry-choices')?.textContent).toContain('旧绳槽磨得发白');
+  expect(host.querySelectorAll('[data-well-approach]')).toHaveLength(3);
+  const measure=host.querySelector<HTMLButtonElement>('[data-well-approach="measure"]')!;
+  expect(measure.disabled).toBe(false);
+  measure.click();
+  await nextTick();
+  expect(state.value.foundationJourney.heroine.purpose).toBe('none');
+  expect(state.value.foundationJourney.duel?.wellApproach).toBe('measure');
+  expect(host.querySelector('.combat-bar')?.textContent).toContain('第三道刻缝');
+ } finally { app.unmount();host.remove(); }
 });
 function initial(){const s=createGame('行者','wood',42);s.realm=1;s.social.gender='male';return s;}
 it('presence follows location and whereabouts, never a missing or inside-well companion',()=>{

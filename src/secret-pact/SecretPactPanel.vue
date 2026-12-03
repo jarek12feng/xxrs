@@ -6,6 +6,7 @@ import { opponentFlip } from "../scene2d/combat/facing";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { pactCompany } from "./pact-company";
+import { pactSparAtInn, pactSparUnlocked } from "./sparring";
 import type { TravelDestination } from "../wayfaring/routes";
 import { flowCue, pactDestinationError } from "./revision";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -46,6 +47,9 @@ watch(
 );
 const inside = computed(() => props.game.secretPact.site === "zhaoxuan");
 const atInn = computed(() => props.game.secretPact.site === "brokenStele");
+const friendly = computed(() => pactSparAtInn(props.game.secretPact));
+const showSparRoute = computed(() => !atInn.value && !props.game.secretPact.hazard &&
+  pactSparUnlocked(props.game.secretPact) && !props.game.secretPact.sparred);
 const roadDestination = computed<TravelDestination>(() => {
   if (atInn.value) return "inn";
   if (!inside.value) return "pact";
@@ -53,7 +57,7 @@ const roadDestination = computed<TravelDestination>(() => {
 });
 const activityTitle = computed(() => {
   if (!props.game.secretPact.hazard) return;
-  if (atInn.value) return "断碑驿比剑";
+  if (atInn.value) return friendly.value ? "贺崇 · 拆三招" : "断碑驿比剑";
   return current.value ? "照玄阵门" : "循归绳出府";
 });
 let flowAction: PactAction | undefined;
@@ -61,7 +65,7 @@ function act(action: PactAction) {
   flowAction = action;
   emit("act", {type:"secretPact", action});
 }
-const exchange = useActorPlayback<{pose: Pose; pushed: boolean; move: PactAction}>();
+const exchange = useActorPlayback<{pose: Pose; pushed: boolean; counter: boolean; move: PactAction}>();
 const finishing = computed(() => !props.game.secretPact.hazard && !!exchange.frame.value);
 const { holding: holdingSettlement } = useBattleSettlement("story");
 const closingTrial = ref<SecretPact["trial"]>();
@@ -84,9 +88,11 @@ watch(() => props.game.secretPact, (now, before) => {
   }
   if (now.hazard && now.hazard.turn !== before.hazard.turn + 1) return;
   if (action !== "guardFlow" && action !== "readFlow" && action !== "breakFlow") return;
-  const pushed = now.settled || now.trial !== before.trial || !!now.hazard && now.hazard.progress > before.hazard.progress;
+  const pushed = now.settled || (now.sparred && !before.sparred) ||
+    now.trial !== before.trial || !!now.hazard && now.hazard.progress > before.hazard.progress;
   const pose = pushed ? (action === "breakFlow" ? "attack" : "guard") : "hurt";
-  exchange.play([{value:{pose,pushed,move:action},durationMs:450}]);
+  const counter = !pushed && pactSparAtInn(before) && before.hazard.progress === 2;
+  exchange.play([{value:{pose,pushed,counter,move:action},durationMs:450}]);
 });
 const flowMove = computed(() => {
   const cue = flowCue(props.game);
@@ -105,15 +111,15 @@ const approach = useSceneApproach({animated:() => walkReady.value && props.game.
 const {position, moving, frame, facing} = approach;
 const termsLabel = computed(() => {
   const pact = props.game.secretPact;
-  if (atInn.value) return "院中旧约";
+  if (atInn.value) return friendly.value ? "贺崇" : "院中旧约";
   if (!inside.value) return company.value.length ? "石门拓图" : "照玄来信";
   if (pact.trial === "complete") return "石阶上的旧约";
   return pact.stage === "promised" ? "石门拓图" : "封简石台";
 });
 const hotspots = computed(() => [
   ...company.value,
-  { id: "terms", label: termsLabel.value, x: 49, y: inside.value ? 63 : 49 },
-  { id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 },
+  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : 49, y: inside.value ? 63 : 49 },
+  ...(friendly.value ? [] : [{ id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 }]),
   { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", x: 78, y: 62 },
 ]);
 const actionObject = (action: string) =>
@@ -165,11 +171,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
               destinations[game.foundationJourney.location].image +
               '.webp'
       "
-      :class="{'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed}"
+      :class="{'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed, 'yard-counter': exchange.frame.value?.counter}"
       :activity-title="activityTitle"
       :title="
         game.secretPact.site === 'brokenStele'
-          ? '断碑驿对质'
+          ? friendly ? '断碑驿 · 贺崇' : '断碑驿对质'
           : inside
             ? '照玄遗府'
             : '同行与交接'
@@ -215,6 +221,13 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         @click="emit('travel', 'pact')"
       >
         查看赴照玄路程<small v-if="zhaoxuanRouteError">{{ zhaoxuanRouteError }}</small>
+      </button>
+      <button
+        v-if="showSparRoute && (discussion === 'terms' || active === 'leave')"
+        :disabled="busy || !!pactDestinationError(game, 'brokenStele')"
+        @click="emit('travel', 'stele')"
+      >
+        看去断碑驿找贺崇的路程
       </button>
       <template v-if="active === 'leave'">
         <button
@@ -324,6 +337,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 .yard-hero { left:7%; }
 .yard-opponent { left:27%; transition:translate 150ms ease-out; }
 .yard-hit .yard-opponent { translate:10% 0; }
+.yard-counter .yard-opponent { translate:-14% 0; }
 @media (prefers-reduced-motion:reduce) { .yard-opponent { transition:none; } }
 
 .inscription {padding:9px 14px;border-left:3px solid #9eaa83;background:#2e4438;color:#ede7d3;}

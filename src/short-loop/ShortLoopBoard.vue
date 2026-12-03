@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { marketEcho } from '../proof-chronicle/settlement';
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { formatStones, stoneUnits } from "../economy";
 import { computed, ref, shallowRef, watch } from "vue";
@@ -18,7 +19,9 @@ watch(() => props.receipt, value => {
   const pane = board.value?.closest(".narrative-inspector");
   if (pane) pane.scrollTop = 0;
 }, { flush: "post" });
-const jobs = computed(() => [...view.value.here].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)));
+const jobs = computed(() => [...view.value.here].sort((a, b) =>
+  Number(!!a.locked) - Number(!!b.locked) ||
+  Number(b.id === "cart" && !b.locked) - Number(a.id === "cart" && !a.locked)));
 function send(action: ShortLoopAction) {
   if (props.busy) return;
   emit("act", { type: "shortLoop", action });
@@ -56,8 +59,9 @@ function gainText(
 }
 </script>
 <template>
-  <section ref="board" class="short-loop" aria-label="坊市短差">
-    <div v-if="latest" class="loop-receipt" role="status">
+  <section ref="board" class="short-loop" :class="{ 'short-loop-cart': view.active?.id === 'cart' }" aria-label="坊市短差">
+    <p v-if="!view.active && marketEcho(game)" class="loop-prompt">市口听闻 · {{ marketEcho(game) }}</p>
+    <div v-if="latest && (view.active?.id !== 'cart' || latest.changes.length || latest.months)" class="loop-receipt" role="status">
       <strong>{{ latest.title }}</strong>
       <span v-for="change in latest.changes" :key="change.label">{{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === '灵石' ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}</span>
       <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
@@ -76,6 +80,7 @@ function gainText(
         <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
         <template v-else>；失手不发工钱</template>
       </p>
+      <p v-if="view.active.id === 'cart' && view.active.step === 1" class="loop-prompt" role="status">{{ view.last }}</p>
       <p class="loop-prompt">{{ view.active.prompt }}</p>
       <div class="loop-options">
         <button
@@ -84,7 +89,7 @@ function gainText(
           :disabled="busy || !!option.error"
           @click="send(`step:${option.id}` as ShortLoopAction)"
         >
-          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · 垫付 {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template></small><small v-if="option.error">{{ option.error }}</small></span>
+          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · {{ option.cost.herbs ? '耗' : '垫付' }} {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template></small><small v-if="option.error">{{ option.error }}</small></span>
           <WoodenArrow />
         </button>
       </div>
@@ -133,6 +138,7 @@ function gainText(
   flex-direction: column;
   gap: 12px;
 }
+.short-loop-cart { gap: 8px; }
 .loop-job {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(72px, 25%);
@@ -189,6 +195,7 @@ function gainText(
   flex-direction: column;
   gap: 10px;
 }
+.short-loop-cart .loop-options { gap: 5px; }
 .loop-options button {
   display: flex;
   justify-content: space-between;
@@ -201,6 +208,7 @@ function gainText(
   margin-top: 4px;
   color: #cfc3a6;
 }
+.short-loop-cart .loop-options button { padding-block: 6px; }
 .loop-leave {
   align-self: flex-start;
   background: transparent;

@@ -14,10 +14,15 @@ export function pactPackingCount(s: State) {
 }
 export function pactManualEffect(s: State) {
   const unit = activeCombatScale(s);
-  return `守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+  return `守势化劲后接凝神辨影，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+}
+
+export function yeHoldsExitLine(p: SecretPact) {
+  return p.site === "zhaoxuan" && (p.trial === "escape" || p.trial === "stabilize") &&
+    (p.aggressor === "rival" || p.outcome === "yield" || p.outcome === "exchange");
 }
 
 export function flowMistakeDamage(p: SecretPact) {
   const prepared = p.site === "brokenStele" ? p.pursuitPrepared : p.preparation === "anchor";
-  return prepared ? 35 : 45;
+  return (prepared ? 35 : 45) - (yeHoldsExitLine(p) ? 10 : 0);
 }

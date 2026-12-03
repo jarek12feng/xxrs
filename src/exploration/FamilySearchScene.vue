@@ -63,8 +63,8 @@ function explore(approach?: "rescue" | "trace") {
         <img v-if="opponent" class="blocking-traveler" :src="opponent.kind === 'guardian' ? '/art/scene2d/shijiao-gardener-v1.webp' : characterArt('raider')" :alt="scene.voice" />
         <img v-if="place === 'peak' && step === 2" class="ridge-map" src="/art/items/route-map.webp" alt="石壁下摊开的航图" />
         <blockquote v-if="!scene.context" class="site-line">
-          <small v-if="closure || scene.voice">{{ closure?.speaker || scene.voice }}</small>
-          <p>{{ closure?.quote || scene.line }}</p>
+          <small v-if="closure || (scene.voice && (!opponent || challengeOpen))">{{ closure?.speaker || scene.voice }}</small>
+          <p>{{ closure?.quote || (opponent && !challengeOpen ? scene.approach : scene.line) }}</p>
         </blockquote>
         <div v-if="!closure && !battlefield && !scene.context" class="site-actions" :class="{ fork:place === 'valley' && step === 1 }">
           <template v-if="place === 'valley' && step === 1">

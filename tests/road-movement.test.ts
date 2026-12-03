@@ -86,6 +86,29 @@ it('同一处阵痕显示炼气限制，筑基后亲自踏上外阶', async () =
   expect({ left: actor().style.left, top: actor().style.top }).toEqual({ left: '34%', top: '56%' });
   host.remove();
 });
+it("通过护车认出刻线后，石阶操作直接给出背风路和实际报价", async () => {
+  const { game, host, act } = harness(1);
+  const pass = structuredClone(game.value);
+  Object.assign(pass.adventure.road, { stage: "pass", obstacle: "gale", route: "friend", ally: true });
+  pass.shortLoops.completed.cart = 1;
+  pass.stones = 10;
+  game.value = pass;
+  await flush();
+  const atMarks = host.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!;
+  expect(atMarks.textContent).toContain("石阶上的三道短线");
+  atMarks.click();
+  await flush();
+  const crossing = () => [...host.querySelectorAll("button")].find(button =>
+    button.textContent?.includes("循三道刻线走背风路"));
+  expect(crossing()).toBeUndefined();
+  const examined = dispatch(pass, { type: "road", action: "examineMarks", id: "cart-staircase" });
+  game.value = examined;
+  await flush();
+  expect(crossing()?.textContent).toContain("灵石 6");
+  expect(crossing()?.disabled).toBe(false);
+  crossing()?.click();
+  expect(act).toHaveBeenCalledExactlyOnceWith({ type: "road", action: "shelteredChallenge" });
+});
 it.each(['female', 'reduced'] as const)('无需走路动画也会在外阶显示本次牵引反馈 (%s)', async mode => {
   const state = fixture(1), game = shallowRef(state), host = document.createElement('div');
   state.adventure.road.stage = 'pass';

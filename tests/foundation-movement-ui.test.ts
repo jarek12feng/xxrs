@@ -74,12 +74,15 @@ it('same-place successful save keeps the approached feet; only changing place re
  const v=mount();v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();v.tick(3000);await nextTick();
  const actor=()=>v.host.querySelector<HTMLElement>('.foundation-player')!;
- expect(actor().style.left).toBe('38%');expect(actor().style.top).toBe('88%');
+ const feet=[actor().style.left,actor().style.top];
+ const companion=v.host.querySelector<HTMLElement>('.foundation-companion')!;
+ expect(parseFloat(feet[0])).toBeGreaterThan(parseFloat(companion.style.left));
+ expect(actor().dataset.facing).toBe('-1');
  const next=dispatch(v.state.value,{type:'foundationJourney',action:{kind:'mapPlan',plan:'detour'},id:'position-save'});expect(next.foundationJourney.heroine.map).toBe('detour');
- v.state.value=next;await nextTick();expect(actor().style.left).toBe('38%');expect(v.host.textContent).toContain('撤下旧刻样');
+ v.state.value=next;await nextTick();expect([actor().style.left,actor().style.top]).toEqual(feet);expect(v.host.textContent).toContain('撤下旧刻样');
  expect(v.host.querySelector('.narrative-goal')?.textContent).not.toContain('我没写名字');
- await v.click('跳过演出');expect(actor().style.left).toBe('38%');
- v.state.value=structuredClone(next);await nextTick();expect(actor().style.left).toBe('38%');
+ await v.click('跳过演出');expect([actor().style.left,actor().style.top]).toEqual(feet);
+ v.state.value=structuredClone(next);await nextTick();expect([actor().style.left,actor().style.top]).toEqual(feet);
  const moved=dispatch(next,{type:'foundationJourney',action:{kind:'travel',destination:'estate'},id:'position-travel'});expect(moved.foundationJourney.location).toBe('estate');v.state.value=moved;await nextTick();expect(actor().style.left).toBe('18%');expect(actor().style.top).toBe('86%');
 });
 

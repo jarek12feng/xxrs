@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { SAVE_VERSION } from "../src/save-version";
@@ -106,7 +107,7 @@ it("v85 history preserves already-earned wins and creates no missed visit or ext
   p.act({ kind: "travel", destination: "estate" });
   p.act({ kind: "sideInvestigate", side: "estate" });
   p.fight("estate");
-  const old = { ...p.state, version: 85 };
+  const old = { ...withoutChronicle(p.state), version: 85 };
   const upgraded = migrateSave(old);
   expect(upgraded.version).toBe(SAVE_VERSION);
   expect(upgraded.foundationJourney).toEqual(old.foundationJourney);

@@ -80,6 +80,8 @@ const lead = computed(() =>
 const current = computed(() =>
   letters.value.find((l) => l.id === selected.value),
 );
+const awaitingSurveyReply = computed(() => current.value?.kind === "invitation" &&
+  current.value.id.startsWith("su-agenda:") && current.value.response === "none");
 watch(filter, () => {
   page.value = 0;
 });
@@ -108,8 +110,8 @@ onMounted(() => {
 });
 </script>
 <template>
-  <section class="correspondence" aria-label="传讯与旧信">
-    <p class="mail-intro">
+  <section class="correspondence" :class="{ 'survey-invitation': awaitingSurveyReply }" aria-label="传讯与旧信">
+    <p v-if="!current" class="mail-intro">
       驿路捎信，洞府留笺。这里留着已经送到你手中的消息；回信与赴约由你决定。
     </p>
     <details v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息" :open="!current">
@@ -240,6 +242,17 @@ onMounted(() => {
           }}</span>
         </h3>
         <p class="mail-body">{{ current.body }}</p>
+        <template v-if="awaitingSurveyReply">
+          <div class="mail-actions">
+            <button :disabled="busy || !!error('accept')" @click="act({ kind: 'accept', letter: current.id })">
+              回信 · 同探侧廊
+            </button>
+            <button :disabled="busy || !!error('decline')" @click="act({ kind: 'decline', letter: current.id })">
+              回信 · 这次不同行
+            </button>
+          </div>
+          <small v-if="error('accept')">{{ error('accept') }}</small>
+        </template>
         <p class="mail-state">现况：{{ messageStatus(game, current) }}</p>
         <p v-if="lead" class="mail-lead">相关线索：{{ lead }}</p>
         <p v-if="current.response !== 'none'">
@@ -472,6 +485,8 @@ onMounted(() => {
   white-space: pre-line;
   line-height: 1.95;
 }
+.survey-invitation .mail-letter h3 { margin: 8px 0; }
+.survey-invitation .mail-body { margin: 8px 0; line-height: 1.65; }
 .mail-state {
   border-top: 1px solid #536064;
   padding-top: 15px;

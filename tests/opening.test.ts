@@ -176,7 +176,7 @@ it("shows relevant guidance without changing state or forcing a play duration", 
 it("resolves the opening mystery through playable discoveries and matches the rescue performance", () => {
   let s = createGame("察阵", "wood");
   s = dispatch(s, { id: "inspect", type: "adventure", action: "inspect" });
-  expect(s.adventure.result).toContain("结朝里");
+  expect(s.adventure.result).toContain("绳尾塞在里面");
   for (const [i, action] of (
     ["depart", "medicine", "prepare", "depart", "trail"] as AdventureAction[]
   ).entries())
@@ -188,7 +188,7 @@ it("resolves the opening mystery through playable discoveries and matches the re
     type: "adventure",
     action: "challenge",
   });
-  expect(next.adventure.result).toContain("送下山求救");
+  expect(next.adventure.result).toContain("正是渡口药篓上的打法");
   expect(
     actionReceipt(s, next, { type: "adventure", action: "challenge" })?.process
       ?.title,

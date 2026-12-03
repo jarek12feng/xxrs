@@ -3,8 +3,20 @@ import type { Letter } from "./state";
 import { seaQuote } from "../outer-sea/rules";
 import { tournamentLetterEdition, tournamentLetterLead } from "./conclave";
 import { tideLetterEdition, tideLetterLead } from "./tide";
+import { ferryTravel } from "../outer-sea/ferry-travel";
+import { suAgendaLastMeet } from "../friend-journey/agenda";
 /** Re-evaluates existing rules; a historical report never grants passage or a reward. */
 export function messageLead(s: State, l: Letter): string {
+  if (l.id.startsWith("su-agenda:") && s.suAgenda) {
+    const agenda = s.suAgenda;
+    if (agenda.result) return "到外海古渡，潮隙口及旧地图台可查看本期测记。";
+    if (agenda.reply?.answer === "declined" || s.month > suAgendaLastMeet(agenda.edition)) return "";
+    const travel = ferryTravel(s);
+    if (!travel) return "先核对回古渡的完整航程。她有自己的勘测安排。";
+    return s.month + travel.months > suAgendaLastMeet(agenda.edition)
+      ? `回古渡至少需${travel.months}个月，按当前航程已赶不上会合。`
+      : `${travel.route}${travel.months ? `，回古渡需${travel.months}个月` : ""}。到潮隙口相见，等候至第${suAgendaLastMeet(agenda.edition)}月。`;
+  }
   const tournament = tournamentLetterEdition(s, l.id);
   if (tournament) return tournamentLetterLead(s, tournament);
   const tide = tideLetterEdition(l.id);

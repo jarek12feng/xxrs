@@ -1,3 +1,4 @@
+import { choseToTeach } from "./ending-resolution";
 import { afterCopy, afterError, afterSites, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
 import { guardLabels, guardReceipt, isGuardChoice, pulseInBody, spentGuardAnchor } from "./guard-pulse";
 import { hasSeamMark, splitLabel, splitChoice } from "./breach";
@@ -5,6 +6,9 @@ import { anchorAction, projectAfterword, projectGlareLabel, projectRescued, resc
 import { atSuWater, validSuChart, suMemory, suError, suCopy, suSites, isSuMove, resolveSu, type SuChart } from "./su-return";
 import { convoyWindow, landingRecord } from "./lock-convoy";
 import { skyBeatLabel, usedWharfGear } from "./sky-mooring";
+import { proofGate } from "../proof-chronicle/reflection";
+import { chronicleFacts } from "../proof-chronicle/content";
+import { reflectionMoments } from "../proof-chronicle/reflection-lines";
 import { companionMilestone } from "../golden-story/companion";
 import type { State } from "../world";
 import type { JourneyPlace, NascentJourney } from "./state";
@@ -13,7 +17,7 @@ import type { WorksPlan } from "./works-state";
 
 export const legacySites = {
   ...afterSites, ...suSites, agreeSuTogether:["home"], agreeSuLater:["home"], agreeSuMap:["home"],
-  leaveChronicle:["home"], teachDisciple:["gate"], teachEstate:["gate"], teachArchive:["gate"], seeTeaching:["gate"],
+  leaveChronicle:["home", "gate"], teachDisciple:["gate"], teachEstate:["gate"], teachArchive:["gate"], seeTeaching:["gate"],
   landBeyond:["gate"], sendBlade:["gate"], sendRoot:["gate"], sendStar:["gate"], receiveSkyReply:["gate"],
 } satisfies Record<string, JourneyPlace[]>;
 export type LegacyMove = keyof typeof legacySites;
@@ -132,6 +136,7 @@ export function weakestGate(j:NascentJourney) {
 function failedLesson(j:NascentJourney) {
   const mark=j.ending.snapshot?.projectAnchor;
   const e=j.ending;
+  if (choseToTeach(e)) return "你将过门时最吃力的一关画在纸上，连归索从哪根指头绕过都一一标清。";
   if (e.snapshot?.guardPulse && weakestGate(j)===1 && pulseInBody(e.snapshot,e.rounds[0]!))
     return "护婴处的批注写着「影已贴身，碎石却随脉跳；先按住本脉再抬脚」。";
   if (mark && weakestGate(j)===2) return mark==="mirror" ? "定标批注上描着一对反字：门内炉图上的半寸错刻，到了门背，要从另一侧找。" : "定标批注里夹着一截白根：两道渠只够先灌一端，摸到干泥再开板。";
@@ -159,12 +164,18 @@ export function legacyError(s:State, kind:LegacyMove) {
     if (l.pilot !== "returned" || l.pact !== "none") return "要先见她独自归航，再在案前定约；已有的约书只写一次。";
     return kind === "agreeSuTogether" && !["married","renewed"].includes(s.nascentSoul.ceremony) ? "她想留在这边领航。两人尚未立共同过门的道侣之约。" : "";
   }
-  if (kind === "leaveChronicle") return e.outcome !== "none" || e.snapshot ? "此生已经叩门，须走完这段道途。" : "";
-  if (isTeaching(kind)) return e.outcome !== "teach" ? "门伤已定、退还人界，方能亲授此卷。" : l.recipient !== "none" ? "遗稿已有收卷人。" : "";
+  if (kind === "leaveChronicle") {
+    if (e.outcome !== "none" || e.snapshot) return "此生已经叩门，须走完这段道途。";
+    const proof = proofGate(s);
+    if (proof.next) return "先看完门前的心象。";
+    if (proof.direction && proof.direction !== 'stay') return "已辨明门前所愿，请从旧闸入门。";
+    return j.location === 'gate' && !proof.direction ? "请回静室案前留界落款。" : "";
+  }
+  if (isTeaching(kind)) return e.outcome !== "teach" ? "退还人界后，方能亲授此卷。" : l.recipient !== "none" ? "遗稿已有收卷人。" : "";
   if ((kind==="seeTeaching" || isSending(kind) || kind==="receiveSkyReply") && atSuWater(s) && afterPage(j) &&
       (l.suAfter==="watch" || l.suAfter==="missed" || l.pact==="later" && e.outcome==="ascend" && l.landed && l.gift==="none" && l.suAfter!=="moored"))
     return "约好的舟已在水上，接妥再合卷。";
-  if (kind === "seeTeaching") return e.outcome !== "teach" || l.recipient === "none" ? "先写下失手关口与补法，交给收卷人。" : "";
+  if (kind === "seeTeaching") return e.outcome !== "teach" || l.recipient === "none" ? "先在亲历的关口写下手稿，交给收卷人。" : "";
   if (e.outcome !== "ascend") return "须肉身跨过天门，才能踏上陌生江岸。";
   if (kind === "landBeyond") return l.landed ? "你已经踏上天外江岸。" : "";
   if (isSending(kind)) return !l.landed ? "先在灵界江岸落足。" : l.gift !== "none" ? "回信匣已经启航。" : !provenGift(j,arts[kind]) ? "这门本领还缺能带过天门的亲证。" : "";
@@ -189,6 +200,7 @@ const copy = {
 export function legacyCopy(s:State,kind:LegacyMove):[string,string] {
   if (isAfterMove(kind)) return afterCopy(s,kind);
   if (isSuMove(kind)) return suCopy(s,kind);
+  if (kind === "teachDisciple" && choseToTeach(s.nascentJourney.ending)) return ["写下归法，亲授守关弟子", "把门背的刻线和归索的结留给一个人，由他照此护持同门。"];
   if (isSending(kind) && projectRescued(s.nascentJourney)) {
     const joint=s.nascentJourney.ending.legacy.pact==="together" && atSuWater(s);
     const mirror=s.nascentJourney.ending.snapshot?.projectAnchor==="mirror";
@@ -239,7 +251,12 @@ export function endingReview(s:State) {
   if (e.outcome === "teach" && l.recipient !== "none") records.push("受卷人是"+heirs[l.recipient].name+"。"+failedLesson(j));
   if (e.outcome === "ascend" && l.gift !== "none") records.push(skyGifts[l.gift].name+"。"+skyGifts[l.gift].proof);
   if (l.chart && l.pact==="none" && e.snapshot) records.push("你自行叩门，回舟信签留的是共勘旧驿时两人抄下的古渡药驿。");
-  if (l.companion !== "none") records.push(companionPages[l.companion]);
+  const proof = proofGate(s);
+  const promised = proof.reason && reflectionMoments[proof.reason.fact];
+  if (promised && proof.reason) records.push(`卷末是你在「${chronicleFacts[proof.reason.fact][0]}」那一页应下的话。「${promised.keep}。」`);
+  if (l.companion === "waiting" && proof.byIntent && (proof.direction === "stay" || choseToTeach(e))) {
+    records.push("苏婉宁在案纸边上添了一行：「我照自己的潮期去量。哪日看清了归向，先给你寄图。」");
+  } else if (l.companion !== "none") records.push(companionPages[l.companion]);
   let body = "";
   if (l.witnessed) {
     if (e.outcome === "stay") body = w.stay;
@@ -264,7 +281,9 @@ export function endingReview(s:State) {
       if (l.companion==="mapsAtHome") body+="古渡药驿收到转来的信匣。苏婉宁在归航台摊开新印的《人间归程图》，把"+skyGifts[l.gift].name+"对上她独航留下的那道水线，提笔亲回：“你看，这一处的潮也能量。新招的学徒已把旧驿画到了第三版。”";
       if (l.companion==="joined") body+="药乡收到的双署航记盖着「回声津」新印。渡工摸到她画在尺背的归线，把旧驿拓纸覆上去，透光看见天外的潮从哪一道水门回来。";
     }
-    if (e.outcome==="teach") body+="她用旧驿亲航的水线重新校出坠回的泊点，将焦边批注与自己的归程图合订成校本。";
+    if (e.outcome==="teach") body+=choseToTeach(e)
+      ? "她沿旧驿亲航的水线重新校过归索的泊点，把你带回的门背图与自己的归程图合订成册。"
+      : "她用旧驿亲航的水线重新校出坠回的泊点，将焦边批注与自己的归程图合订成校本。";
     if (e.outcome==="stay") body+="苏婉宁把亲航那页交给古渡学徒掌印，最险一段仍留着空白：“明春，陪我再去量一趟？”";
   }
   if (l.chart && l.pilot!=="returned" && l.witnessed && atSuWater(s) && e.outcome==="ascend") {

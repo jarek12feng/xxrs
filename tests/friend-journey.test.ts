@@ -1,9 +1,11 @@
+import { withoutChronicle } from './legacy-world';
 import { messageLead } from "../src/correspondence/leads";
 import { SAVE_VERSION } from "../src/save-version";
 // @vitest-environment happy-dom
 import { createApp, h, shallowRef, nextTick } from "vue";
 import FriendJourneyScene from "../src/friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../src/friend-journey/presence";
+import { friendSiteText } from "../src/friend-journey/visit";
 import { companionContact } from "../src/nascent-soul/contact";
 import { nascentQuote } from "../src/nascent-soul/rules";
 import PersonalContacts from "../src/correspondence/PersonalContacts.vue";
@@ -83,7 +85,7 @@ it("寄药限出发前一次且真的扣草药；影响独立结果，重复命�
   expect(
     alone.correspondence.letters.find((l) => l.id === "friend:su:resting")
       ?.body,
-  ).toContain("伤了手臂");
+  ).toContain("臂上也擦破了，便从石桩后折回");
   expect(validState(end)).toBe(true);
 });
 it("阅读不确认，转述不能核验，本人回信核验此前经历", () => {
@@ -110,7 +112,7 @@ it("阅读不确认，转述不能核验，本人回信核验此前经历", () =
   expect(validState(s)).toBe(true);
 });
 it("旧档不回算过去行程，未来与坏时间记录拒绝", () => {
-  const old: any = structuredClone(base);
+  const old: any = structuredClone(withoutChronicle(base));
   old.version = 51;
   delete old.friendJourney;
   const migrated = migrateSave(old);
@@ -184,7 +186,7 @@ it('出行无人可见，旧约不能让她同时在结契庭院出现，错过�
  expect(advance(busy,5).friendJourney.startedAt).toBeNull();
 });
 it('v52迁移保留已经发生和核验的事实，只补未探望',()=>{
- const old:any=advance(base,20);old.version=52;delete old.friendJourney.visitedAt;
+ const old:any=withoutChronicle(advance(base,20));old.version=52;delete old.friendJourney.visitedAt;
  const next=migrateSave(old);expect(next.friendJourney.visitedAt).toBeNull();
  expect(next.friendJourney.facts).toEqual(old.friendJourney.facts);
 });
@@ -200,7 +202,12 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
   await vi.waitFor(()=>expect([...host.querySelectorAll('button')].some(b=>b.textContent?.includes('走近问候'))).toBe(true),{timeout:2500});
   const visit=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('走近问候'))!;
   visit.click();await nextTick();expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
-  expect(host.textContent).toContain('轻扶着伤臂');
+  expect(host.textContent).toContain('纸湿了两页');
+  expect(host.textContent).toContain('再看测记');
+  expect(host.textContent).not.toContain('听她亲述勘潮经过');
+  const left = advance(state.value, 12);
+  expect(friendSiteText(left)).toContain('她指给你看的浅滩');
+  expect(friendSiteText(advance(base, 22))).not.toContain('她指给你看的浅滩');
   state.value=advance(base,5);await nextTick();
   expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).toBeNull();
  }finally{app.unmount();}

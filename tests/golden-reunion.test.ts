@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   dispatch,
@@ -16,6 +17,7 @@ import {
 import { freshReunion } from "../src/golden-reunion/state";
 import { messageSources } from "../src/correspondence/sources";
 import { SAVE_VERSION } from "../src/save-version";
+import { revisitView } from "../src/world-revisits/projection";
 let base: State;
 let serial=0;
 beforeAll(() => {
@@ -121,10 +123,13 @@ describe("金丹重逢与同行", () => {
       s = act(s, { kind: "anchor" });
       s = act(s, { kind: "cross" });
       expect(s.month - month).toBe(q.months + 2);
+      expect(revisitView(s, "ferry")?.change).toContain("还等你们议定");
       const sharing = approach === "survey" ? "private" : "public";
       const stones = s.stones,
         herbs = s.herbs;
       s = act(s, { kind: "share", sharing });
+      const posted = revisitView(s, "ferry")?.change;
+      expect(posted).toContain(sharing === "public" ? "公开的安全落点" : "船工的险点");
       expect(s.stones).toBe(stones + (sharing === "private" ? 8 : 0));
       expect(s.herbs).toBe(herbs + (sharing === "public" ? 4 : 0));
       expect(
@@ -135,6 +140,7 @@ describe("金丹重逢与同行", () => {
         }),
       ).toBe(s);
       s = act(s, { kind: "depart" });
+      expect(revisitView(s, "ferry")?.change).toBe(posted);
       expect(s.social).toEqual(relation);
       expect(
         s.correspondence.letters.find((l) => l.id === "reunion:followup")?.body,
@@ -156,6 +162,29 @@ describe("金丹重逢与同行", () => {
     const snapshot = structuredClone(s);
     reunionQuote(s, { kind: "anchor" });
     expect(s).toEqual(snapshot);
+  });
+  it("合署的公图让药船先系好外桩，普通布锚少一月；独自抄录与封存沿用原价", () => {
+    const sealed = structuredClone(base);
+    expect(sealed.foundationJourney.heroine.map).not.toBe("none");
+    sealed.treasures.artifacts = sealed.treasures.artifacts.filter(id => id !== "tideBlade");
+    const published = structuredClone(sealed);
+    const delivery = published.proofChronicle!.entries.find(e => e.fact === "sealCharts");
+    expect(delivery).toBeDefined();
+    delivery!.fact = "shareCharts";
+    const compare = (s: State) => act(act(act(s, { kind: "invite" }), { kind: "meet" }), { kind: "plan", approach: "edge" });
+    const first = compare(published);
+    const other = compare(sealed);
+    expect(reunionQuote(first, { kind: "anchor" }).months).toBe(1);
+    expect(reunionQuote(other, { kind: "anchor" }).months).toBe(2);
+    expect(reunionQuote(first, { kind: "useAbility" }).error).toContain("尚无");
+    const next = act(first, { kind: "anchor" });
+    expect(next.month - first.month).toBe(1);
+    expect(next.goldenStory.reunion.last).toContain("药船上的人");
+    expect(next.herbs).toBe(first.herbs);
+    expect(act(next, { kind: "cross" }).goldenStory.reunion.stage).toBe("resolved");
+    const solo = structuredClone(first);
+    solo.foundationJourney.heroine.map = "none";
+    expect(reunionQuote(solo, { kind: "anchor" }).months).toBe(2);
   });
   it("中断不推进测读，寿尽/事件/交锋拒绝，满库存不吞成果", () => {
     let s = act(act(act(base, { kind: "invite" }), { kind: "meet" }), {
@@ -199,7 +228,7 @@ describe("金丹重逢与同行", () => {
     ).toBe(s);
   });
   it("v48保守迁移、跨阶段字段和未来版本保护", () => {
-    const old: any = structuredClone(base);
+    const old: any = structuredClone(withoutChronicle(base));
     old.version = 48;
     delete old.goldenStory.reunion;
     const snapshot = structuredClone(old);
@@ -207,7 +236,7 @@ describe("金丹重逢与同行", () => {
     expect(upgraded.version).toBe(SAVE_VERSION);
     expect(upgraded.goldenStory.reunion).toEqual(freshReunion());
     expect(old).toEqual(snapshot);
-    expect(upgraded.correspondence).toEqual(base.correspondence);
+    expect(upgraded.correspondence).toEqual(snapshot.correspondence);
     const broken = structuredClone(base);
     broken.goldenStory.reunion.stage = "departed";
     expect(validState(broken)).toBe(false);

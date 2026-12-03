@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { describe, it, expect } from "vitest";
 import {
   dispatch,
@@ -305,7 +306,7 @@ describe("遗戒、储物与旧器成长", () => {
   });
   it("43版仅补空域，保留已有入道与剧情，不补戒；未知版本不覆盖", () => {
     const s = ring();
-    const old = { ...s, version: 43 } as unknown as Record<string, unknown>;
+    const old = { ...withoutChronicle(s), version: 43 } as unknown as Record<string, unknown>;
     delete old.itemGrowth;
     const snapshot = structuredClone(old);
     const n = migrateSave(old);

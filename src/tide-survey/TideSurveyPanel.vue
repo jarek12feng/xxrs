@@ -4,27 +4,45 @@ import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
 import { deepSenseRequired, tideKnown, tideQuote } from "./index";
-const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
+import { canJoinSuSurvey, suAgendaEncounter, suAgendaShoreText, suAgendaStatus } from "../friend-journey/agenda";
+const props = defineProps<{ game: State; busy: boolean; chartAvailable?: boolean }>();
+const emit = defineEmits<{ act: [intent: Intent]; chart: [] }>();
 
 const shallow = computed(() => tideQuote(props.game, "careful"));
 const deep = computed(() => tideQuote(props.game, "deep"));
 const alreadyExplored = computed(() => props.game.tideSurvey.edition === shallow.value.edition);
 const sharedError = computed(() => shallow.value.error === deep.value.error ? shallow.value.error : "");
+const encounter = computed(() => suAgendaEncounter(props.game));
+const together = computed(() => canJoinSuSurvey(props.game));
+const surveyStatus = computed(() => suAgendaStatus(props.game));
+const surveyResult = computed(() => props.game.suAgenda?.result);
 </script>
 <template>
   <section v-if="tideKnown(game)" aria-label="潮隙侧廊" class="tide-survey">
+    <p v-if="together">苏婉宁将潮尺探入石缝：「我量水线，你定走多远。浅处贴壁，深处靠你辨潮纹。」</p>
+    <p v-else-if="encounter === 'waiting' && game.suAgenda?.reply?.answer !== 'declined'">苏婉宁在潮隙口试尺。她的邀约仍在传讯中，答应后可在这里同往。</p>
+    <p v-else-if="encounter === 'away'">湿石上搁着她的副图夹。守潮人指向刚露出的水线，她已沿近壁下去。</p>
+    <div v-else-if="encounter === 'returned' && game.suAgenda && surveyResult" class="survey-record" role="status">
+      <p>{{ suAgendaShoreText(game.suAgenda) }}</p>
+      <small v-if="game.month === surveyResult.occurredAt">测页刚带回古渡，图台次月可查。</small>
+    </div>
+    <p v-else-if="game.suAgenda && !game.suAgenda.result">{{ surveyStatus }}。</p>
+    <button v-if="chartAvailable && (encounter === 'returned' || alreadyExplored)" type="button" :disabled="busy" @click="emit('chart')">到图台查看测记</button>
     <p v-if="sharedError" class="availability">{{ sharedError }}</p>
     <template v-if="!alreadyExplored">
-      <p>石道在第{{ shallow.opens }}月露出，第{{ shallow.closes }}月前须返渡。每趟备灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</p>
-      <div>
-        <button :disabled="busy || !!shallow.error" @click="emit('act', { type: 'tideSurvey', action: 'careful' })">循旧绳勘察浅廊 · {{ shallow.months }}月</button>
-        <p>沿绳采草，可带回灵草{{ shallow.reward.herbs }}。</p>
+      <small>第{{ shallow.opens }}月退潮，第{{ shallow.closes }}月前返渡。<br />每趟耗灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</small>
+      <div class="survey-choice">
+        <button :disabled="busy || !!shallow.error" @click="emit('act', { type: 'tideSurvey', action: 'careful' })">
+          {{ together ? "与苏婉宁核测浅廊" : "循旧绳勘察浅廊" }} · {{ shallow.months }}月
+          <small>循绳平安返渡，带回灵草{{ shallow.reward.herbs }}。</small>
+        </button>
         <small v-if="shallow.error && !sharedError">{{ shallow.error }}</small>
       </div>
-      <div>
-        <button :disabled="busy || !!deep.error" @click="emit('act', { type: 'tideSurvey', action: 'deep' })">深入侧廊辨潮纹 · {{ deep.months }}月</button>
-        <p>辨纹需神识{{ deepSenseRequired }}，你眼下能用{{ deep.effectiveSense }}。{{ deep.success ? `可取灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `潮影难辨，只能带回灵草${deep.reward.herbs}，伤势 +1。` }}</p>
+      <div class="survey-choice">
+        <button :disabled="busy || !!deep.error" @click="emit('act', { type: 'tideSurvey', action: 'deep' })">
+          {{ together ? "与苏婉宁深入辨潮纹" : "深入侧廊辨潮纹" }} · {{ deep.months }}月
+          <small :class="{ 'survey-risk': !deep.success }">需神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。{{ deep.success ? `得灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `潮影难辨，得灵草${deep.reward.herbs}，伤势 +1。` }}</small>
+        </button>
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
       </div>
     </template>
@@ -33,8 +51,12 @@ const sharedError = computed(() => shallow.value.error === deep.value.error ? sh
 </template>
 <style scoped>
 .tide-survey p { margin: 4px 0; line-height: 1.45; }
-.tide-survey > div { margin-top: 8px; }
+.tide-survey > :not(:first-child) { margin-top: 8px; }
+.survey-choice button { padding-block: 6px; }
+.survey-choice button small { margin-top: 1px; }
+.survey-risk { color: #f5bd97; }
 .availability { color: #f0d89e; }
+.survey-record { color: #f1dfb3; }
 .tide-survey .last { margin-top: 12px; color: #e8d5a1; }
 button { min-height: 36px; }
 </style>

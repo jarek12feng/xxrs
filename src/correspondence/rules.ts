@@ -1,5 +1,6 @@
 import { friendVisitQuote, visitFriend } from "../friend-journey/visit";
 import { supplyQuote, friendConfirmQuote, confirmFriend } from "../friend-journey";
+import { answerSuAgenda, suAgendaReplyError, suAgendaStatus } from "../friend-journey/agenda";
 import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
 import { pactQuote, runPact } from "../secret-pact/rules";
@@ -37,7 +38,7 @@ export function deliverMessages(s: State): boolean {
     if (ids.has(source.id) || letters.length >= LETTER_LIMIT) continue;
     letters.push({
       ...source,
-      received: s.month,
+      received: source.received ?? s.month,
       read: false,
       followed: false,
       response: "none",
@@ -48,6 +49,7 @@ export function deliverMessages(s: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  if (l.id.startsWith("su-agenda:")) return suAgendaStatus(s) || "旧信留存";
   const tournament = tournamentLetterEdition(s, l.id);
   if (tournament) return tournamentLetterStatus(s, tournament);
   const tide = tideLetterEdition(l.id);
@@ -85,6 +87,9 @@ export function messageStatus(s: State, l: Letter): string {
   }
   if (l.expires !== null && s.month >= l.expires)
     return "已过入场日期，可候下届";
+  if (l.id === "pact:spar")
+    return s.secretPact.sparred ? "已在断碑驿拆过三招"
+      : s.realm === 1 ? "路过断碑驿可赴约，无固定期限" : "旧信留作见闻";
   if (l.id.startsWith("pact:")) {
     if (s.secretPact.trial === "complete") return "此行已完成";
     if (s.secretPact.stage === "resolved") return "分宝已定，仍须走出险阵";
@@ -144,6 +149,7 @@ export function correspondenceQuote(s: State, a: CorrespondenceAction): string {
   if (a.kind === "follow") return "";
   if (!l.read) return "先展开读信，再作回应";
   if (a.kind === "accept" || a.kind === "decline") {
+    if (l.id.startsWith("su-agenda:")) return suAgendaReplyError(s, l.id);
     if (l.id === "reunion:invitation" && a.kind === "accept")
       return goldenStoryQuote(s, {
         kind: "reunion",
@@ -193,7 +199,10 @@ export function runCorrespondence(
     if (!s.seen.includes(id)) s.seen = [...s.seen, id].slice(-100);
     return s;
   }
-  if (a.kind === "accept" && a.letter === "reunion:invitation") {
+  if ((a.kind === "accept" || a.kind === "decline") && a.letter.startsWith("su-agenda:")) {
+    s = structuredClone(input);
+    answerSuAgenda(s, a.kind === "accept" ? "accepted" : "declined");
+  } else if (a.kind === "accept" && a.letter === "reunion:invitation") {
     s = runGoldenStory(
       input,
       { kind: "reunion", action: { kind: "invite" } },

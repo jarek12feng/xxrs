@@ -27,6 +27,12 @@ const act = (
   action: GoldenAction,
   id = `gold-${s.month}-${s.seen.length}`,
 ) => dispatch(s, { id, type: "goldenCore", action });
+function entrustRecords(s: State) {
+  s = dispatch(s, { id: 'golden-vow', type: 'proofChronicle', action: { kind: 'vow', choice: 'shelter' } });
+  const next = dispatch(s, { id: 'golden-trust', type: 'proofChronicle', action: { kind: 'golden', choice: 'sealCharts' } });
+  expect(next).not.toBe(s);
+  return next;
+}
 function funded(s: State) {
   // Only resource-boundary tests use synthetic funds; route audit records real earnings separately.
   s.stones += 20000;
@@ -75,6 +81,7 @@ describe("凝丹双路与突破", () => {
         type: "goldenCore",
         action: { kind: "break" },
       } as const;
+      s = entrustRecords(s);
       const old = structuredClone(s);
       expect(goldenChance(s)).toBe(100);
       s = dispatch(s, c);
@@ -141,6 +148,7 @@ describe("凝丹双路与突破", () => {
     let s = gather(funded(condensationCheckpoint()), "alone");
     s = act(s, { kind: "brew", method: "commission" });
     s = act(s, { kind: "site", site: "repaired" });
+    s = entrustRecords(s);
     // Search seeds for a reproducible failure rather than hard-code a probabilistic assertion.
     let failed: State | undefined;
     for (let seed = 1; seed < 50000; seed += 137) {

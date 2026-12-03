@@ -24,8 +24,11 @@ import { upgradeMaterialPractice, validMaterialPractice } from './golden-story/m
 import { freshSpiritPractice, validSpiritPractice } from "./golden-story/spirit-practice";
 import { isCrossingAction, upgradeCrossing, validCrossing } from "./nascent-soul/crossing";
 import { freshFriendJourney, validFriendJourney, settleFriendJourney, type FriendJourney } from "./friend-journey";
+import { validSuAgenda, type SuAgenda } from "./friend-journey/agenda";
 import { freshTideSurvey,validTideSurvey,runTideSurvey,type TideSurvey,type TideSurveyAction } from "./tide-survey";
-import { deliverWorldCalendar } from "./correspondence/calendar";
+import { validWorldDispatch, type WorldDispatch } from "./world-dispatch";
+import { settleWorldEvolution } from "./world-evolution/settlement";
+import { validWorldEchoes } from "./world-revisits/echoes";
 import {runRevisit,type RevisitAction} from "./world-revisits/rules";
 import {freshReunion, validReunion} from './golden-reunion/state';
 import { freshAssay, upgradeAssay, validAssay } from "./lizhao/assay";
@@ -63,6 +66,9 @@ import { combatSense } from "./spirit";
 import { equipmentControl, artifactReady } from "./equipment";
 import { writePersonalNote, validPersonalNote, type PersonalNote, type PersonalNoteCommand } from "./journal/personal-note";
 import { SAVE_VERSION } from './save-version';
+import { validChronicle, type ProofChronicle } from "./proof-chronicle/state";
+import { awayMonths, proofRitualError, runChronicle, type ChronicleAction } from "./proof-chronicle/rules";
+import { captureChronicle, deliverChronicleEchoes } from "./proof-chronicle/settlement";
 import { inlandTravel, routeBetween } from './wayfaring/routes';
 import { travelSpeeds } from './wayfaring/geography';
 import { isChartPassage, isPassageContinuation } from "./wayfaring/passage";
@@ -262,6 +268,9 @@ import {
 export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
   version: typeof SAVE_VERSION;
+  proofChronicle?: ProofChronicle;
+  worldDispatch?: WorldDispatch;
+  suAgenda?: SuAgenda;
   personalNote?: PersonalNote;
   foundationSetback?: FoundationSetback;
   materials?: ReturnType<typeof freshMaterials>;
@@ -302,6 +311,7 @@ type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
 };
 export type Command =
   | PersonalNoteCommand
+  | { id: string; type: "proofChronicle"; action: ChronicleAction }
   | {id:string;type:"estateLife";action:EstateAction}
   | {id:string;type:"shortLoop";action:ShortLoopAction}
   | {id:string;type:"tideSurvey";action:TideSurveyAction}
@@ -382,6 +392,9 @@ const fresh = (): Journey => ({
 function base(s: State): chapter.State {
   const {
     personalNote: _personalNote,
+    proofChronicle: _proofChronicle,
+    worldDispatch: _worldDispatch,
+    suAgenda: _suAgenda,
     foundationSetback: _foundationSetback,
     friendJourney: _friendJourney,
     estateLife: _estateLife,
@@ -638,6 +651,9 @@ export function promotionError(s: State) {
   return "";
 }
 function normalize(n: State, old: State) {
+  if (old.proofChronicle && n.life === old.life) n.proofChronicle = structuredClone(old.proofChronicle);
+  if (old.worldDispatch && n.life === old.life) n.worldDispatch = structuredClone(old.worldDispatch);
+  if (old.suAgenda && n.life === old.life) n.suAgenda = structuredClone(old.suAgenda);
   if (old.personalNote && n.life === old.life) n.personalNote = { ...old.personalNote };
   else delete n.personalNote;
   if (old.foundationSetback && n.life === old.life && n.realm === 0 && n.status === "alive")
@@ -725,7 +741,7 @@ function normalize(n: State, old: State) {
     n.earned = old.earned;
   }
   settleFriendJourney(old,n);
-  deliverWorldCalendar(old,n);
+  settleWorldEvolution(old,n);
   return n;
 }
 function workshopMonth(s: State, label = "开炉筹备"): State {
@@ -743,8 +759,10 @@ export function dispatch(input: State, c: Command): State {
     updateContestCalendar(next);
     discoverContest(next,c);
     settleFriendJourney(input,next);
-    deliverWorldCalendar(input,next);
+    settleWorldEvolution(input,next);
     deliverMessages(next);
+    captureChronicle(input, next);
+    if (next.month > input.month) deliverChronicleEchoes(next);
     if (!next.realm) next.qi = Math.min(next.qi, qiCap(next));
     if ((!next.realm && next.qi === qiCap(next)) || (next.realm === 1 && next.foundationJourney.cultivation === foundationCap(next)) || (next.realm === 2 && next.outerSea.cultivation === goldenCap(next))) next.cultivationRemainder = 0;
   }
@@ -755,6 +773,9 @@ function dispatchCommand(input: State, c: Command): State {
   if (input.status === "complete" && input.nascentJourney.ending.legacy.witnessed &&
       !["next", "beginChapter"].includes(c.type)) return input;
   if (input.status === "dead" && !["next", "beginChapter"].includes(c.type)) return input;
+  if (c.type === "proofChronicle") return runChronicle(input, c.action, c.id, s => workshopMonth(s, "在药乡照看晒架"));
+  if (input.status === "alive" && awayMonths(input) && c.type !== "choose" &&
+      !(c.type === "correspondence" && (c.action.kind === "read" || c.action.kind === "follow"))) return input;
   if(c.type === "qiJourney" && c.art && !["guard","strike","discern","narrative:guard","narrative:strike","narrative:discern"].includes(c.action)) return input;
   if (input.status === "alive" && nascentJourneyBusy(input) && c.type !== "nascentJourney" && c.type !== "choose" &&
       !(c.type === "correspondence" && (c.action.kind === "read" || c.action.kind === "follow"))) return input;
@@ -816,7 +837,10 @@ function dispatchCommand(input: State, c: Command): State {
   }
   if(input.outerSea.location === "ruins") return input;
   if(!localEquipment && !guildAuction && input.outerSea.location !== "home" && ["foundationJourney","road","mist","explore","expedition","recognition","secretPact","treasure","sectContest"].includes(c.type)) return input;
-  if (c.type === "goldenCore") return runGolden(input,c.action,c.id,s=>workshopMonth(s,c.action.kind === "break" ? "闭关行功" : "凝丹筹备"));
+  if (c.type === "goldenCore") {
+    if (c.action.kind === "break" && proofRitualError(input)) return input;
+    return runGolden(input,c.action,c.id,s=>workshopMonth(s,c.action.kind === "break" ? "闭关行功" : "凝丹筹备"));
+  }
   if (input.goldenCore.expedition !== "idle") return input;
   if (c.type === "sectContest") return runContest(input,c.action,c.id,workshopMonth);
   if (input.sectContest.duel) return input;
@@ -840,7 +864,7 @@ function dispatchCommand(input: State, c: Command): State {
       c.art,
     );
   if (input.qiJourney.node) return input;
-  if (c.type === "break" && chapter.breakthroughError(input)) return input;
+  if (c.type === "break" && (chapter.breakthroughError(input) || proofRitualError(input))) return input;
   if (c.type === "foundationJourney")
     return runFoundationJourney(input, c.action, c.id, (s) =>
       normalize(
@@ -1444,9 +1468,15 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (version < 93 && hasWorldMessageSave(x as State)) return false;
+  if (version < 92 && hasRetreatRevisionSave(x as State)) return false;
+  if (version < 91 && hasEarlyAgencySave(x as State)) return false;
+  if (version < 90 && hasPactSparringSave(x as State)) return false;
+  if (Object.hasOwn(x, "proofChronicle") && (version < 88 || !validChronicle((x as State).proofChronicle, x as State))) return false;
+  if (version < 89 && Object.hasOwn((x as State).proofChronicle ?? {}, "reflectionMode")) return false;
   if (Object.hasOwn(x, "personalNote") && (version < 84 || !validPersonalNote((x as State).personalNote, (x as State).month))) return false;
   const { foundationSetback, realm, status } = x as State;
   if (Object.hasOwn(x, "foundationSetback") &&
@@ -1459,6 +1489,7 @@ function validWorldState(
       (Object.hasOwn((x as State).outerSea ?? {}, "guildChart") ||
         isChartPassage((x as State).wayfaring?.passage?.route))) return false;
   const expedition = (x as State).nascentJourney;
+  if (version < 88 && expedition?.ending?.snapshot?.returnToTeach !== undefined) return false;
   if (version < 83 && (expedition?.ending?.snapshot?.guardPulse !== undefined || expedition?.ending?.missedGuard !== undefined)) return false;
   if (version < 83 && (expedition?.ending?.legacy?.suAfter !== undefined ||
       expedition?.oldSites !== undefined ||
@@ -1542,6 +1573,7 @@ function validWorldState(
   if (version >= 46 && !validAuctions(s, version < 49)) return false;
   if (version >= 45 && !validArtifactState(s)) return false;
   if (version >= 35 && (equipmentControl(s).error || s.treasures.artifacts.some(id => !artifactReady(s, id)))) return false;
+  if (version >= 93 && (!validWorldDispatch(s) || !validSuAgenda(s) || !validWorldEchoes(s))) return false;
   const integer = (v: unknown, max = 1e9) =>
     Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= max;
   return (
@@ -1639,9 +1671,30 @@ function finishWorldMigration(next: State): State {
   if (!validState(next)) throw new Error('旧存档无法安全迁移，原档未修改。');
   return next;
 }
+function hasEarlyAgencySave(s: State) {
+  return Object.hasOwn(s.expedition ?? {}, "arrayApproach") ||
+    Object.hasOwn(s.foundationJourney?.duel ?? {}, "wellApproach");
+}
+function hasRetreatRevisionSave(s: State) {
+  return Object.hasOwn(s.outerSea ?? {}, "innerReview") || s.lizhao?.pursuit === "evaded";
+}
+function hasWorldMessageSave(s: State) {
+  return Object.hasOwn(s, "worldDispatch") || Object.hasOwn(s, "suAgenda");
+}
+function hasPactSparringSave(s: State) {
+  const p = s.secretPact;
+  return !!p && (Object.hasOwn(p, "sparred") ||
+    (p.site === "brokenStele" && p.outcome === "yield" && !!p.hazard));
+}
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version < 84 && Object.hasOwn(x, "personalNote")) ||
+      ((x.version < 93 && hasWorldMessageSave(x as State)) ||
+       (x.version < 92 && hasRetreatRevisionSave(x as State)) ||
+       (x.version < 91 && hasEarlyAgencySave(x as State)) ||
+       (x.version < 90 && hasPactSparringSave(x as State)) ||
+       (x.version < 89 && Object.hasOwn((x as State).proofChronicle ?? {}, "reflectionMode")) ||
+       (x.version < 88 && Object.hasOwn(x, "proofChronicle")) ||
+       (x.version < 84 && Object.hasOwn(x, "personalNote")) ||
        (x.version < 85 && Object.hasOwn(x, "foundationSetback")) ||
        (x.version < 86 && (Object.hasOwn((x as State).foundationJourney ?? {}, "springAppointments") ||
                           Object.hasOwn((x as State).goldenCore ?? {}, "cloudSteps"))) ||
@@ -1661,7 +1714,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

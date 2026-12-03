@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import {
@@ -13,8 +14,11 @@ import {
 import { pactQuote, runPact, type PactAction } from "../src/secret-pact/rules";
 import { freshSecretPact } from "../src/secret-pact/state";
 import { foundationExchange } from "../src/foundation-journey/combat";
+import { foundationMoveSetup } from "../src/foundation-journey/battle-cues";
+import { messageStatus } from "../src/correspondence/rules";
 import { eligibleOffice } from "../src/recognition/rules";
 import { pactView } from "../src/secret-pact/view";
+import { chronicleView } from "../src/proof-chronicle/rules";
 const send = (
   s: State,
   action: PactAction,
@@ -129,6 +133,77 @@ it("yield pays once and does not grant the exclusive method; exchange cannot spe
   expect(send(n, "yield")).toEqual(n);
   expect(validState(n)).toBe(true);
 });
+it("让出的照玄护脉法在断碑驿第三招出现，试剑可撤回、续档且不添伤", () => {
+  const yielded = send(enter(ready(), "enterAnchor"), "yield");
+  expect(yielded.correspondence.letters.some(l => l.id === "pact:spar")).toBe(false);
+  const exited = (["guardFlow", "readFlow", "breakFlow"] as const).reduce(
+    (s, action) => send(s, action), yielded,
+  );
+  expect(exited.secretPact.last).toContain("断碑驿");
+  expect(exited.correspondence.letters.some(l => l.id === "pact:spar")).toBe(false);
+  expect(send(exited, "spar")).toBe(exited);
+  const oldSave = migrateSave({ ...exited, version: 89 });
+  expect(oldSave.secretPact.sparred).toBeUndefined();
+  const traveler = journeyPlayer(oldSave);
+  traveler.send({ type: "wayfaring", action: { kind: "visit", site: "brokenStele", mode: "land" } });
+  const arrived = traveler.state;
+  expect(arrived.secretPact.site).toBe("brokenStele");
+  expect(arrived.month).toBeGreaterThan(exited.month);
+  const invitation = arrived.correspondence.letters.find(l => l.id === "pact:spar")!;
+  expect(invitation?.sender).toBe("贺崇");
+  expect(pactView(arrived).actions.some(a => a.action === "confront")).toBe(false);
+
+  const started = send(arrived, "spar");
+  const second = send(started, "guardFlow");
+  const third = send(second, "readFlow");
+  expect(pactView(third).next).toContain("如今他右腕在转");
+  expect(validState(third)).toBe(true);
+  expect(() => migrateSave({ ...third, version: 89 })).toThrow();
+  const rash = send(migrateSave(JSON.parse(JSON.stringify(third))), "breakFlow");
+  expect(rash.secretPact.hazard).toMatchObject({ hp: 55, progress: 2, turn: 3 });
+  expect(rash.secretPact.last).toContain("剑脊压住你的剑");
+  const withdrew = send(rash, "withdrawFlow");
+  expect(withdrew.secretPact.sparred).toBeUndefined();
+  expect(send(withdrew, "spar").secretPact.hazard?.progress).toBe(0);
+  const failed = send(send(rash, "breakFlow"), "breakFlow");
+  expect(failed.secretPact.hazard).toBeNull();
+  expect(failed.injury).toBe(arrived.injury);
+
+  const completed = send(rash, "readFlow");
+  expect(completed.secretPact.last).toContain("照玄护脉法接上了这记回锋");
+  expect(completed.secretPact.sparred).toBe(true);
+  expect(completed.secretPact.manual).toBe(false);
+  expect(completed.month).toBe(arrived.month);
+  expect(completed.herbs).toBe(arrived.herbs);
+  expect(completed.stones).toBe(arrived.stones);
+  expect(completed.seed).toBe(arrived.seed);
+  expect(completed.correspondence.letters.filter(l => l.id === invitation.id)).toHaveLength(1);
+  expect(messageStatus(completed, invitation)).toBe("已在断碑驿拆过三招");
+  expect(migrateSave(JSON.parse(JSON.stringify(completed)))).toEqual(completed);
+  expect(send(completed, "spar")).toBe(completed);
+});
+it("遵守照玄分取约定让叶照接绳，独自离府的失误保留原承伤", () => {
+  const entered = enter(ready(), "enterAnchor");
+  const yielded = send(entered, "yield");
+  const reachedForSlip = send(entered, "seize");
+  expect(reachedForSlip.secretPact.outcome).toBe("none");
+  const memory = chronicleView(reachedForSlip).find(entry => entry.fact === "pactSeize");
+  expect(memory?.detail).toContain("贺崇的剑就横在了石台上");
+  const seizedThenLeft = send(reachedForSlip, "leave");
+  expect(seizedThenLeft.secretPact.manual).toBe(false);
+  expect(chronicleView(migrateSave(seizedThenLeft)).find(entry => entry.fact === "pactSeize")).toEqual(memory);
+  expect(pactView(yielded).next).toContain("叶照在门外把绳收紧");
+  expect(pactView(yielded).next).toContain("失误承伤 25");
+  expect(pactView(seizedThenLeft).next).toContain("失误承伤 35");
+  const supported = send(migrateSave(yielded), "breakFlow");
+  const solo = send(migrateSave(seizedThenLeft), "breakFlow");
+  expect(supported.secretPact.hazard?.hp).toBe(75);
+  expect(solo.secretPact.hazard?.hp).toBe(65);
+  expect(supported.secretPact.last).toContain("叶照接稳绳尾");
+  expect(supported.month).toBe(solo.month);
+  expect(validState(supported)).toBe(true);
+  expect(validState(solo)).toBe(true);
+});
 it.each(["insist", "seize"] as const)(
   "%s leads to actual battle and durable, different relationships",
   (choice) => {
@@ -235,7 +310,7 @@ it("locks and interrupted travel cannot debit, award or enter; new records survi
     b = send(send(s, "enterAnchor"), "exchange");
   expect(a).toEqual(b);
   expect(migrateSave(JSON.parse(JSON.stringify(a)))).toEqual(a);
-  const old: any = structuredClone(s);
+  const old: any = structuredClone(withoutChronicle(s));
   old.version = 24;
   old.sense = Math.min(12, old.sense);
   delete old.spirit;
@@ -281,16 +356,24 @@ it("treasure mitigates a later battle only after guard into discern", () => {
   p.act({ kind: "travel", destination: "home" });
   p.act({ kind: "battle", battle: "rank1" });
   expect(p.state.foundationJourney.duel).not.toBeNull();
+  expect(foundationMoveSetup(p.state, "guard")).toContain("下合接凝神辨影");
   p.act({ kind: "move", move: "guard" });
+  expect(foundationMoveSetup(p.state, "discern")).toContain("照玄护脉法");
   const without = structuredClone(p.state);
   without.secretPact.manual = false;
   const actual = foundationExchange(p.state, "discern")!;
   const baseline = foundationExchange(without, "discern")!;
+  expect(actual.effects).toContain("pact-manual");
+  expect(baseline.effects).not.toContain("pact-manual");
   expect(actual.damage).toBe(baseline.damage + 60);
   expect(actual.incoming).toBe(Math.max(0, baseline.incoming - 30));
   expect(foundationExchange(p.state, "strike")).toEqual(
     foundationExchange(without, "strike"),
   );
+  expect(p.state.correspondence.letters.some(l => l.id === "pact:spar")).toBe(false);
+  const previous = p.state.foundationJourney.duel!;
+  p.act({ kind: "move", move: "discern" });
+  expect(p.state.foundationJourney.duel?.enemy ?? 0).toBe(Math.max(0, previous.enemy - actual.damage));
 });
 
 it("keeps compensation and mailed supplies unclaimed when storage is full", () => {

@@ -1,3 +1,4 @@
+import { vowRecoil } from "../proof-chronicle/rules";
 import { sideClosure } from './side-closure';
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
@@ -7,8 +8,9 @@ import { companionSpeech } from "./companion-speech";
 import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
 import { routeInfo, growthQuote, routeOrderStones } from "./growth";
 import { packingMaterialSaving } from "../estate-life/benefits";
-import { awaitingFerryConversation, maleMainline } from "./heroine";
+import { ferryCompanionPresent, maleMainline } from "./heroine";
 import type { State } from "../world";
+import { companionAtWell, wellApproaches, wellEntryChoices, type WellApproach } from "./well-entry";
 import type { JourneyAction, BattleId, Destination, Side } from "./state";
 import { victoryCultivation, challenges, rankIds, sideChoices, rankPrizeStep } from "./content";
 import { aftermathScene } from "./aftermath";
@@ -60,16 +62,19 @@ export function boardGiftChoices(s: State) {
 
 export function journeyOptions(s: State, mode: "journey" | "relationship") {
   const q = s.foundationJourney,
-    actions: { label: string; action: JourneyAction; error: string; cost?: string; reward?: string }[] = [];
+    actions: { label: string; action: JourneyAction; error: string; cost?: string; reward?: string; detail?: string }[] = [];
   const add = (label: string, action: JourneyAction) =>
     actions.push({ label, action, error: journeyActionError(s, action) });
-  const fight = (id: BattleId) => {
+  const fight = (id: BattleId, wellApproach?: WellApproach) => {
     const challenge = challenges[id];
     const gain = id === "application" || id === "steady" ? 0 : firstTrialCultivation(s, id);
+    const action = { kind: "battle", battle: id, ...(wellApproach ? { wellApproach } : {}) } as const;
+    const entry = id === "well" ? wellEntryChoices[wellApproach ?? "solo"] : undefined;
     actions.push({
-      label: challenge.name,
-      action: { kind: "battle", battle: id },
-      error: journeyActionError(s, { kind: "battle", battle: id }),
+      label: entry?.label ?? challenge.name,
+      ...(entry ? { detail: entry.detail } : {}),
+      action,
+      error: journeyActionError(s, action),
       cost: `一月 · 灵石 ${id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : challenge.cost}`,
       reward: [challenge.prize > 0 ? `首胜灵石 ${challenge.prize}` : '', gain > 0 ? `修行 ${gain}` : ''].filter(Boolean).join(' · '),
     });
@@ -83,7 +88,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         add("青嶂同路 · 辨清石梁承力处（一月）",{kind:"meetHeroine",method:"insight"});
         add("青嶂同路 · 灵草 4 护根开路（一月）",{kind:"meetHeroine",method:"supplies"});
       }
-      if(q.location === "ferry" && h.purpose === "none") {
+      if(ferryCompanionPresent(s) && h.purpose === "none") {
         add("我想多活些年，去看看百年后的山河。",{kind:"journeyPurpose",purpose:"longevity"});
         add("上回一道旧阵就挡住了我。我还想再试一次。",{kind:"journeyPurpose",purpose:"strength"});
         add("我的事往后再说。你要量哪一段水路？",{kind:"journeyPurpose",purpose:"private"});
@@ -163,7 +168,10 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
   if (q.location === "home" && q.won.includes("culmination") && !q.epilogue)
     add("归山 · 在窗下卸下行囊", { kind: "epilogue" });
   if (q.location === "ferry") {
-    if (q.ferry === 1) fight("well");
+    if (q.ferry === 1) {
+      if (companionAtWell(s)) for (const approach of wellApproaches) fight("well", approach);
+      fight("well");
+    }
     if (q.ferry === 2 && q.inheritance === "none")
       for (const [technique, label] of [
         ["spring", "长春续脉 · 守势"],
@@ -190,7 +198,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
           kind: "ferryOutcome",
           outcome: "escort",
         });
-        add("先破禁开放出口 · 原簿部分受损，可补查副联", {
+        add("先破禁开放出口 · 原簿部分受损，可补查副联" + (vowRecoil(s, 'ferryBreak') ? " · 违誓伤势 +1" : ""), {
           kind: "ferryOutcome",
           outcome: "break",
         });
@@ -389,9 +397,11 @@ export function journeyPresentation(s: State, relationship = false) {
     speaker = "苏婉宁"; portrait = "shentinglan-reunion";
     body = "苏婉宁已带着复测的路图回来，尺绳搁在桌边。见你进门，她挪开图筒，给你的行囊腾出一块地方。";
   }
-  if(!relationship && awaitingFerryConversation(s)) {
+  if(!relationship && ferryCompanionPresent(s)) {
     speaker="苏婉宁";portrait="shentinglan-growth";
-    body="苏婉宁把尺绳一头拴在石栏上。绳尾没入水里，过了片刻，又从下一级石阶旁浮起来。她把这个位置记在图上。";
+    body = q.heroine.purpose === "none"
+      ? "苏婉宁把尺绳一头拴在石栏上。绳尾没入水里，过了片刻，又从下一级石阶旁浮起来。"
+      : "苏婉宁收起绳尾，往旁边让了一步。水沿井阶往下淌。";
   }
   const estate = q.growth.routes.estate;
   const awaitingCanal = estate.choice && !q.won.includes("estate") && !q.won.includes("salamander");

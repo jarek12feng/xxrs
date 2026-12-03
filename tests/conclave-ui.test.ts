@@ -2,7 +2,8 @@
 import { clickSceneAction, openSceneNotes, skipFinishingStrike } from "./golden-scene-navigation";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
-import { dispatch, validState, type Intent } from "../src/core";
+import { dispatch, migrateSave, validState, type Intent } from "../src/core";
+import { conclaveEdition } from "../src/conclave/calendar";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { chooseConclaveMove } from "../tools/conclave-checkpoint";
 import Panel from "../src/conclave/ConclavePanel.vue";
@@ -203,4 +204,49 @@ it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹�
     expect(host.textContent).toContain('迎战守珠傀儡');
     expect(host.querySelector('[aria-label="诸宗大比会册"]')).toBeNull();
   } finally {app.unmount();}
+});
+
+it("从斗法台回访程砚舟，指出阵钉后当面接话，散会后不再出现", async () => {
+  const checkpoint = conclaveCheckpoint();
+  const meeting = conclaveEdition(checkpoint, 1)!;
+  const month = meeting.openAt + 3;
+  checkpoint.age += month - checkpoint.month;
+  checkpoint.month = month;
+  checkpoint.outerSea.reminded = true;
+  checkpoint.conclave.location = "court";
+  checkpoint.conclave.introduced = true;
+  checkpoint.conclave.wins = 2;
+  checkpoint.conclave.tournament = { edition: 1, wins: 3, result: "champion", championEdition: 1 };
+  const game = shallowRef(migrateSave(JSON.parse(JSON.stringify(checkpoint))));
+  const issued: Intent[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(Panel, { game: game.value, busy: false, onAct: (intent: Intent) => issued.push(intent) }) });
+  app.mount(host);
+  const click = async (root: ParentNode, label: string) => {
+    const button = [...root.querySelectorAll("button")].find(b => b.textContent?.includes(label));
+    expect(button, label).toBeDefined();
+    button!.click();
+    await nextTick();
+  };
+  try {
+    await click(host, "程砚舟 · 赛后相谈");
+    await click(host, "走到台边，与程砚舟相谈");
+    const conversation = document.querySelector('[aria-label="诸宗大比 · 赛后相谈"]')!;
+    const spoken = () => conversation.querySelector(".spoken-accessible")!.textContent;
+    expect(spoken()).toContain("阵钉还在");
+    await click(conversation, "循场边的脚印，指出阵钉的位置");
+    expect(spoken()).toContain("原处留个墨点");
+    await click(conversation, "拱手回礼");
+    expect(spoken()).toContain("台边的人走散");
+    await click(conversation, "回到现场");
+    expect(document.body.contains(conversation)).toBe(false);
+    expect(game.value).toEqual(checkpoint);
+    expect(issued).toEqual([]);
+    game.value = { ...game.value, month: meeting.closeAt };
+    await nextTick();
+    expect(host.textContent).not.toContain("走到台边，与程砚舟相谈");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });

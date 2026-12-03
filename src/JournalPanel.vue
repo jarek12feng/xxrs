@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import ChronicleView from './proof-chronicle/ChronicleView.vue';
+import ProofChoice from './proof-chronicle/ProofChoice.vue';
 import PersonalNoteEditor from "./journal/PersonalNoteEditor.vue";
 import { computed, ref } from 'vue';
-import type { State } from './core';
+import type { State, Intent } from './core';
 import { growthGoals } from './growth';
 import { sisterNote } from './foundation-journey/narrative';
 import { foundationRevisitMemories } from './foundation-journey/side-closure';
 const props = defineProps<{ game: State; goal: string; busy?: boolean }>();
-const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc']; write: [text: string] }>();
+const emit = defineEmits<{ open: [panel: 'skills' | 'inventory' | 'npc']; write: [text: string]; act: [intent: Intent] }>();
 const recentCount = 3;
 const olderCount = ref(20);
 const recent = computed(() => props.game.log.slice(0, recentCount));
@@ -18,7 +20,9 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
 </script>
 <template>
   <section class="journal-panel" aria-label="行迹与见闻">
-    <h3>眼下的方向</h3><p>{{ goal }}</p>
+    <ProofChoice :game="game" :busy="busy" context="home" @act="emit('act', $event)" />
+    <ChronicleView :game="game" />
+    <details><summary>眼下的方向</summary><p>{{ goal }}</p></details>
     <section aria-label="近期记录">
       <h3>近期记录</h3>
       <p v-if="!recent.length">此后经历会记在这里。</p>

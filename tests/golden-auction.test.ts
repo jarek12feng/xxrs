@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { it, expect } from "vitest";
 import {
   dispatch,
@@ -100,7 +101,7 @@ it("同届目录持久，候会与落槌交付真实温养材料且不能竞价�
   expect(s.outerSea.location).toBe("ferry");
 });
 it("v48只增加未知会馆与空记录，不发会讯奖励或修改原目录，未知未来档拒绝", () => {
-  const old = structuredClone(start) as any;
+  const old = structuredClone(withoutChronicle(start)) as any;
   old.version = 48;
   delete old.treasures.goldenKnown;
   delete old.treasures.auctionArchive.golden;
@@ -143,7 +144,7 @@ it("v48活动中低阶拍卖迁移保持原目录与竞价进度", async () => {
     action: { kind: "catalog", venue: "market" },
   });
   s = act(s, { type: "treasure", action: { kind: "enter" } });
-  const old = structuredClone(s) as any;
+  const old = structuredClone(withoutChronicle(s)) as any;
   old.version = 48;
   delete old.treasures.goldenKnown;
   delete old.treasures.auctionArchive.golden;

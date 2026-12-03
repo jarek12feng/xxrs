@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { expect, it } from 'vitest';
 import { innerFeedbackCheckpoint } from '../docs/late-inner-feedback-20261118/checkpoint';
 import { lateFailureCheckpoint } from '../docs/remaining-task-failures-20261118/late-checkpoint';
@@ -17,7 +18,7 @@ function returned(cause: 'timeout' | 'poison' | 'withdrawInner') {
 function previousVersion(state: State) {
   const old = structuredClone(state);
   delete old.lizhao.harborReturn;
-  return { ...old, version: 67 };
+  return { ...withoutChronicle(old), version: 67 };
 }
 
 it.each(['timeout', 'poison', 'withdrawInner'] as const)('%s comes from settlement and survives rewritten or expired logs', cause => {
@@ -25,7 +26,7 @@ it.each(['timeout', 'poison', 'withdrawInner'] as const)('%s comes from settleme
   expect(s.lizhao.harborReturn).toBe(cause);
   const old = previousVersion(s);
   const migrated = migrateSave(old);
-  expect(migrated).toEqual(s);
+  expect(migrated).toEqual(withoutChronicle(s));
   expect(old.lizhao.harborReturn).toBeUndefined();
   const feedback = lizhaoSetbackFeedback(s);
   s.log = [];

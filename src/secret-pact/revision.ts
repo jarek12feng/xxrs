@@ -1,14 +1,16 @@
 import { crossEntrance, entranceCurrent } from "./entrance-current";
 import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
-import { pactCompensation, flowMistakeDamage } from "./values";
+import { pactCompensation, flowMistakeDamage, yeHoldsExitLine } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
 import { pactActivity } from "./state";
+import { pactSparAtInn, pactSparCue, pactSparResponse, pactSparUnlocked } from "./sparring";
 export type PactRevisionAction =
   | "guardFlow"
   | "readFlow"
   | "breakFlow"
   | "retryFlow"
+  | "spar"
   | "withdrawFlow"
   | "notice"
   | "preparePursuit"
@@ -26,6 +28,7 @@ export const revisionActions: readonly string[] = [
   "readFlow",
   "breakFlow",
   "retryFlow",
+  "spar",
   "withdrawFlow",
   "notice",
   "preparePursuit",
@@ -60,7 +63,7 @@ export function pactDestinationError(
         : p.trial === "complete"
           && !(p.outcome === "retreated" && !p.settled) ? "照玄历练已完成"
           : ""
-    : p.pursuit !== "notified" || p.settled
+    : !pactSparUnlocked(p) && (p.pursuit !== "notified" || p.settled)
       ? "尚无待处理的断碑驿来信"
       : "";
 }
@@ -73,7 +76,9 @@ export function arrivePactSite(
   s.secretPact.site = site;
   s.secretPact.last =
     site === "brokenStele"
-      ? "你走进断碑驿。驿主留出空院，将原信平铺在廊下：“先认一认字，再谈你们的事。”"
+      ? pactSparAtInn(s.secretPact)
+        ? "院里响了一声收剑。贺崇右手提着剑，朝你抬了抬剑首。"
+        : "你走进断碑驿。驿主留出空院，将原信平铺在廊下：“先认一认字，再谈你们的事。”"
       : s.secretPact.trial === "division"
         ? "你沿已经走通的阵门回到内室。玉简仍在，贺崇的钱袋也没动。叶照把分取簿递回你手里。"
         : s.secretPact.stage === "promised"
@@ -108,6 +113,7 @@ export function flowCue(s: State) {
   if (!h) return "";
   const entrance = entranceCurrent(p);
   if (entrance) return entrance;
+  if (pactSparAtInn(p)) return pactSparCue(h.progress);
   const expected = ["guardFlow", "readFlow", "breakFlow"][h.progress]!;
   if (p.site === "brokenStele")
     return {
@@ -123,7 +129,9 @@ export function flowCue(s: State) {
     expected,
     text:
       expected === "guardFlow"
-        ? "归绳贴地绷直，迎面的风推得你靴跟往后滑。"
+        ? yeHoldsExitLine(p)
+          ? "叶照在门外把绳收紧。迎面的风往内推，归绳仍贴着石阶。"
+          : "归绳贴地绷直，迎面的风推得你靴跟往后滑。"
         : expected === "readFlow"
           ? "两股风在石阶上打旋。一股卷着石粉往里走，另一股从门缝里带来草腥气。"
           : "两股风错开了一瞬。门外一线天光落在你脚边，正一点点收窄。",
@@ -138,6 +146,9 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
     months = 0;
   if (["guardFlow", "readFlow", "breakFlow", "withdrawFlow"].includes(a))
     error = p.hazard ? "" : "眼前没有交锋或险阵";
+  else if (a === "spar")
+    error = pactSparAtInn(p) && pactSparUnlocked(p) && !p.sparred
+      ? "" : "只有让贺崇受法并出府后，才能到断碑驿与他切磋一次";
   else if (a === "retryFlow") {
     months = 1;
     error =
@@ -236,6 +247,9 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   if (["guardFlow", "readFlow", "breakFlow"].includes(a)) {
     const h = p.hazard!,
       cue = flowCue(s);
+    const progress = h.progress;
+    const heldOutside = yeHoldsExitLine(p);
+    const sparring = pactSparAtInn(p);
     const correct = !!cue && a === cue.expected;
     const crossing = crossEntrance(p,a);
     h.turn++;
@@ -244,17 +258,21 @@ export function applyRevision(s: State, a: PactRevisionAction) {
       h.hp -= crossing.damage;
     } else if (correct) h.progress++;
     else h.hp -= flowMistakeDamage(p);
-    p.last = crossing?.text ?? (
+    p.last = sparring ? pactSparResponse(progress, correct) : crossing?.text ?? (
       p.site === "brokenStele"
         ? correct
           ? "你接住这一招，逼对手退开一步；驿主在旁记下交锋。"
           : "你误判了来剑，护体被切开；仍可收剑退回院门整备。"
         : correct
           ? "你稳住灵元，沿着归绳往外挪了一段。"
-          : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。");
+          : heldOutside
+            ? "逆流打偏了你的脚步。外头的叶照接稳绳尾，你借着这一把力站住。"
+            : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。");
     if (h.progress >= 3) {
       p.hazard = null;
-      if (p.site === "brokenStele") {
+      if (sparring) {
+        p.sparred = true;
+      } else if (p.site === "brokenStele") {
         p.settled = true;
         p.pursuit = "closed";
         p.last =
@@ -268,21 +286,35 @@ export function applyRevision(s: State, a: PactRevisionAction) {
           "叶照接住归绳，贺崇挡住最后一股回流。三人进入内室。玉简底下刻着八个字：“一人受诀，简随脉解。”贺崇把右手往袖里藏了藏，用左手解下钱袋：“我的剑还能握几年，全看这一回。我带了二百四十枚灵石。能把这门法让给我么？”";
       } else {
         p.trial = "complete";
-        p.last = "你踏上门外石台，绷紧的归绳忽然松了。腕间那一股灵元仍循着方才的路转了一周。照玄逆流历练已成。" + pactDivisionRecord(p);
+        p.last = (heldOutside
+          ? "你踏上门外石台，叶照解开拴在桩上的绳结，将绳头抛还给你。"
+          : "你踏上门外石台，绷紧的归绳忽然松了。") +
+          "腕间那一股灵元仍循着方才的路转了一周。照玄逆流历练已成。" + pactDivisionRecord(p);
+        if (pactSparUnlocked(p)) p.last += "贺崇把剑插回鞘：「等我能用右手拔剑了，去断碑驿练。你路过就来试试。」";
       }
     } else if (h.hp <= 0 || h.turn >= 6) {
       p.hazard = null;
-      s.injury = Math.min(6, s.injury + 2);
-      p.last += crossing ? " 你们退回阵外，伤势 +2。先前的取材成果仍在，石门后的玉简尚未见到。" :
-        ` 本场败退，伤势 +2，${p.manual ? "已得主材和护脉法保留" : "此前所得主材保留"}。养伤后可重试，未计作完成。`;
+      if (sparring) {
+        p.last += " 贺崇收剑，退回砖线外。你可再试一次。";
+      } else {
+        s.injury = Math.min(6, s.injury + 2);
+        p.last += crossing ? " 你们退回阵外，伤势 +2。先前的取材成果仍在，石门后的玉简尚未见到。" :
+          ` 本场败退，伤势 +2，${p.manual ? "已得主材和护脉法保留" : "此前所得主材保留"}。养伤后可重试，未计作完成。`;
+      }
     }
     return;
   }
   if (a === "withdrawFlow") {
     p.hazard = null;
-    p.last = p.site === "brokenStele"
+    p.last = pactSparAtInn(p) ? "你放低剑尖。贺崇也收了剑。"
+      : p.site === "brokenStele"
       ? "你收剑退回院门。驿主收起笔，止争约尚未签定。此番较量用去的一月已过，未添伤势。"
       : "你循归绳退到安全石台，没有新增伤势；已用月份不退。险阵尚未完成，整备后可重试。";
+    return;
+  }
+  if (a === "spar") {
+    p.hazard = { hp: 100, progress: 0, turn: 0 };
+    p.last = "贺崇把左手背到身后，右手拇指顶开剑格：「还照府门前的路数。先接我三招。」";
     return;
   }
   if (a === "retryFlow" || a === "confront") {
@@ -291,7 +323,9 @@ export function applyRevision(s: State, a: PactRevisionAction) {
       a === "confront"
         ? (p.manual ? "贺崇败后仍在治伤，托同阶护路修士持原信对质。" : "贺崇能够自行赶路，持原信到驿中对质。") +
           (p.aggressor === "rival" ? "你指出先毁约者，约定只论胜负，胜后互不追索。" : "叶照只证明你先动手的事实。你接受院中止争较量；胜出不会恢复她的信任。")
-        : "你重新系好归绳，进入尚未完成的逆流通路。";
+        : yeHoldsExitLine(p)
+          ? "叶照在门外等你，手边是重系好的归绳。你等她扯紧绳尾，才重新踏进回风。"
+          : "你重新系好归绳，进入尚未完成的逆流通路。";
     return;
   }
   if (a === "notice") {

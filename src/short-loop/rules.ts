@@ -8,6 +8,7 @@ import {
 import { activityInterruption } from "../scene-activity";
 import {
   loopDef,
+  loopStepOptions,
   loopPlaces,
   placeNames,
   type LoopDef,
@@ -68,7 +69,7 @@ export function shortLoopQuote(s: State, action: ShortLoopAction): ShortLoopQuot
     if (!def) return { ...out, error: out.error || "这桩活计已不在册" };
     out.def = def;
     const step = def.steps[work.step];
-    const option = step?.options.find((o) => o.id === id);
+    const option = step && loopStepOptions(s, step).find((o) => o.id === id);
     if (!option)
       return { ...out, error: out.error || "此时此地做不了这一步" };
     out.option = option;

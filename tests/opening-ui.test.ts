@@ -567,12 +567,13 @@ it.each(["sword", "vial"] as const)("the escort thank-you opens the earned %s in
   expect(detail.querySelector(".growth-preview")?.textContent).toContain(relic === "sword" ? "交锋基础伤害" : "交锋基础减伤");
   expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
 
+  const equipButton = () => [...detail.querySelectorAll("button")].find(b => b.textContent?.trim() === `装配${name}`)!;
   vi.mocked(save).mockRejectedValueOnce(Error("equip save rejected"));
-  button(`装配${name}`).click();
+  equipButton().click();
   await flush();
   expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
-  expect(button(`装配${name}`).disabled).toBe(false);
-  button(`装配${name}`).click();
+  expect(equipButton().disabled).toBe(false);
+  equipButton().click();
   await flush();
   const equipped = vi.mocked(save).mock.lastCall![0];
   expect(equipped.journey.equipped).toBe(relic);
@@ -583,6 +584,7 @@ it.each(["sword", "vial"] as const)("the escort thank-you opens the earned %s in
   await flush();
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(document.querySelector(".expedition-panel")?.textContent).toContain("温养草根");
+  expect(button(relic === "sword" ? "截断主涌" : "接住回流").disabled).toBe(false);
   expect(vi.mocked(save)).toHaveBeenCalledTimes(3);
 });
 

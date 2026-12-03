@@ -305,20 +305,20 @@ it("reveals observed tradeoffs before commitment and keeps characters after retu
   const render = async (target: string) => {
     const host = document.createElement("div");
     const app = createApp(RoadPanel, { game: p.state, busy: false }); app.mount(host);
-    [...host.querySelectorAll("button")].find(b => b.textContent?.includes(target))?.click();
+    host.querySelector<HTMLButtonElement>(`button[data-hotspot="${target}"]`)!.click();
     await nextTick(); const html = host.innerHTML; app.unmount(); return html;
   };
-  let html = await render("山口与阵纹");
+  let html = await render("objects");
   for (const key of keys)
     expect(html).not.toContain(passSolutions[key].consequence);
   expect(html).toContain("落定后不能改选");
   p.equip("sword");
   p.road("markCut");
-  html = await render("山口与阵纹");
+  html = await render("objects");
   expect(html).toContain(passSolutions.sword.consequence);
   expect(html).toContain(passSolutions.sword.requirement);
   p.road("cutPass");
-  html = await render("青嶂");
+  html = await render("person");
   expect(html).toContain("青嶂");
   expect(html).toContain("认得那些旧名字的人");
   expect(html).toContain("把这截护栏钉牢");

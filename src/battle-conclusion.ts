@@ -2,6 +2,7 @@ import { swordPursuit } from "./foundation-journey/sword-pursuit";
 import { conclaveSetback } from "./conclave/setback";
 import { isArtifactRite } from "./artifact-growth/rites";
 import { pactView } from './secret-pact/view';
+import { pactSparAtInn } from "./secret-pact/sparring";
 import { qiBattleNext, qiPreparationResult } from './qi-journey/battle-result';
 import { foundationBattleNext } from './foundation-journey/battle-result';
 import { goldenBattleNext } from './golden-scene/battle-result';
@@ -86,7 +87,24 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
     (previous.id === "thunder" && after.nascentSoul.thunder.last?.outcome === "loss") ||
     (previous.id === "foundation" && after.foundationJourney.board.losses > before.foundationJourney.board.losses);
   const lost = after.status === "dead" || (!withdrew && defeated);
+  if (previous.id === "lizhao" && after.lizhao.pursuit === "evaded" &&
+      intent.type === "lizhao" && intent.action.kind === "withdraw" && intent.action.route === "shoal") {
+    return {
+      title: "带药离湾",
+      tone: "neutral" as const,
+      body: current.last,
+      next: "追索已落空，可带着药回去筹备凝婴。",
+    };
+  }
   if (previous.id === 'pact-flow' && after.status === 'alive') {
+    if (pactSparAtInn(before.secretPact)) {
+      return {
+        title: after.secretPact.sparred ? "拆完三招" : "两人收剑",
+        tone: after.secretPact.sparred ? "success" as const : "neutral" as const,
+        body: current.last,
+        next: after.secretPact.sparred ? "可从驿道继续行旅。" : "可再找贺崇试剑。",
+      };
+    }
     return {
       title: withdrew ? '沿原路撤回' : lost ? '交锋受阻' : before.secretPact.site === 'brokenStele' ? '收剑止争' : '逆流已过',
       tone: withdrew ? 'neutral' as const : lost ? 'warning' as const : 'success' as const,

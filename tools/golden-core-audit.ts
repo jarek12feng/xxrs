@@ -1,3 +1,4 @@
+import { proofAtRitual } from '../src/proof-chronicle/rules';
 import { admissionStep } from './initiation-policy';
 import { writeFileSync } from "node:fs";
 import { condensationCheckpoint } from "./golden-core-checkpoint";
@@ -119,6 +120,8 @@ for (const main of ["spring", "blade", "breath"] as const)
       );
     const chance = goldenChance(s),
       before = readiness(s);
+    if (proofAtRitual(s) === 'vow') send({ type: 'proofChronicle', action: { kind: 'vow', choice: 'shelter' } });
+    if (proofAtRitual(s) === 'golden') send({ type: 'proofChronicle', action: { kind: 'golden', choice: 'sealCharts' } });
     send({ type: "goldenCore", action: { kind: "break" } });
     if (s.realm !== 2) throw new Error("Expected prepared success");
     const power = readiness(s);

@@ -128,6 +128,15 @@ describe("旧地回访与原选择后果", () => {
       expect(reagentTerms(s).stones).toBe(32);
       expect(revisitView(s, "lizhao")?.change).toContain("32 中品");
     }
+    for (const [pursuit, evidence] of [
+      ["repelled", "伏潮湾护送签已撤"],
+      ["killed", "韩砺舟遗下的雇契"],
+      ["bypassed", "北侧旧航道"],
+    ] as const) {
+      s.lizhao.pursuit = pursuit;
+      expect(revisitView(s, "lizhao")?.account).toContain(evidence);
+      expect(reagentTerms(s).stones).toBe(32);
+    }
     for (const pursuit of ["settled", "exposed"] as const) {
       s.lizhao.pursuit = pursuit;
       expect(reagentTerms(s).stones).toBe(24);

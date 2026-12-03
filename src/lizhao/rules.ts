@@ -15,7 +15,7 @@ import {
   advancePassage,
 } from "../wayfaring/passage";
 import { lizhaoMoves } from "./state";
-import { lizhaoFoe, lizhaoRound } from "./combat";
+import { hanEscapeWindow, lizhaoFoe, lizhaoRound } from "./combat";
 export { lizhaoExchange, lizhaoFoe, lizhaoTell } from "./combat";
 export type LizhaoAction =
   | {
@@ -27,7 +27,6 @@ export type LizhaoAction =
         | "chamber"
         | "return"
         | "fight"
-        | "withdraw"
         | "verify"
         | "resupply"
         | "recover"
@@ -38,6 +37,7 @@ export type LizhaoAction =
         | "spare"
         | "kill";
     }
+  | { kind: "withdraw"; route?: "shoal" }
   | { kind: "assay"; move: AssayMove }
   | { kind: "route"; route: "cooperate" | "independent" }
   | { kind: "prepare"; preparation: "ward" | "purify" }
@@ -81,6 +81,8 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
   else if (s.conclave.location !== "away" || s.outerSea.location !== "ferry")
     error = "先离开会谷，在外海古渡接续离照航路";
   error ||= passageError(s, passageKey("lizhao", a.kind));
+  if (a.kind === "withdraw" && a.route === "shoal" && !hanEscapeWindow(s))
+    error ||= "等韩砺舟借浪换位，辨清脚步后才能从外礁离湾";
   if (l.duel)
     return {
       months,
@@ -249,7 +251,7 @@ export function lizhaoGoal(s: State) {
   const l = s.lizhao;
   if (l.duel)
     return l.duel.kind === "han"
-      ? "韩砺舟是受雇夺药的人族修士。气势耗尽会陨落；可在出招前主动撤回保命。"
+      ? "韩砺舟截断归路。气势耗尽会陨落；辨出外礁可以带药脱身，取雇契须胜过他。"
       : "辨影排毒并为下一合开路；守势蓄力，潮压退后可反击。趁开口破枢才能有效取药；外层可伤退；内层气势耗尽或积毒100会陨落，十八合未破阵但仍能自持则伤退。";
   if (!l.recovery && s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none" && l.outerCleared && ["away", "harbor"].includes(l.location))
     return l.location === "away"
@@ -267,7 +269,7 @@ export function lizhaoGoal(s: State) {
   if (l.location === "bay")
     return l.pursuit === "defeated"
       ? "雇契在韩砺舟身上。决定止争、交港口作证、放他离去或杀死他。"
-      : "韩砺舟截住去路。可以谈赔偿止争、应战或撤回港口。";
+      : "韩砺舟截住去路。可以赔偿止争、应战或撤回。应战时辨清外礁能带药离湾，取雇契须胜过他。";
   if (!l.cleared) {
     if (l.route === "none") return "与药船修士商议合作或独探，再决定入境准备。";
     if (l.preparation === "none") return "探路方式已定；在港口准备护潮符或净药囊，再踏上分潮石道。";
@@ -397,7 +399,7 @@ export function runLizhao(
         toxin: 0,
       };
       record(
-        kind === "han" ? "韩砺舟横刀起势。气势耗尽会陨落，可在出招前撤回，保住药材。" : `${lizhaoFoe(kind).name}已起势。最多十八合；${kind === "outer" ? "外层败退伤势 +2、需三月排毒" : "气势耗尽或积毒100会陨落；超时仍能自持则伤退"}。主动撤离不加伤、不丢药材。`,
+        kind === "han" ? "韩砺舟横刀起势。看准他借浪换位，辨清外礁，下一合可带药脱身。要拿那份雇契，须赢下整场。气势耗尽会陨落；也可随时撤回港口暂缓争执。" : `${lizhaoFoe(kind).name}已起势。最多十八合；${kind === "outer" ? "外层败退伤势 +2、需三月排毒" : "气势耗尽或积毒100会陨落；超时仍能自持则伤退"}。主动撤离不加伤、不丢药材。`,
       );
       break;
     }
@@ -472,13 +474,13 @@ export function runLizhao(
         l.pursuit = "rumor";
         l.reagent++;
         record(
-          "你明知剩余药株已由药商邵荃出资预订，仍将其划入自己的份额。对方拒绝今后私人接应；港口已有消息说他在打听你的归路。多得一份辅药；因港口需额外安排接应，后续补药加收8中品灵石，赔偿止争或公开雇契后恢复原价。",
+          "你把架上的余药封进匣子。药工捡起掉在台边的订签，上头盖着邵荃的印。随后邵荃撤了你的私船接应签，港口传开了他在打听你归路的消息。多得一份辅药；后续补药因额外接应加收8中品灵石，赔偿止争或公开雇契后恢复原价。",
         );
       } else
         record(
           a.allocation === "share"
-            ? "你公开可复制的排潮记录，余药按出力分取。合作者愿按原价继续供药，自己的两份辅药不交出。"
-            : "你保留独立勘探所得，不动他人预订的药株。各方按约散去，无人因这次分配追索你。",
+            ? "你把排潮那一页递到炉边，药工叫来下一班守火的人抄录。众人按出力分药，仍按原价供药。你先封好的两份辅药都在匣里。"
+            : "你合上自己的药匣。药工把带订签的药株一束束放回架上，等订户来领。各方按约交清，此后无人为这笔药追索。",
         );
       break;
     case "resupply":
@@ -500,7 +502,7 @@ export function runLizhao(
     case "rumor":
       l.pursuit = "warned";
       record(
-        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽会陨落；可主动撤回、谈赔偿或绕行。撤回保留主药和辅药，没有暗中限期。",
+        "药船管事带来确切消息：邵荃雇韩砺舟在伏潮湾夺药。结伴需灵石1200、两月；设伏需两月；绕行需灵石800、半年。应战气势耗尽会陨落。若在交锋中辨清外礁，可带着药脱身；要当面对质，还得胜他取契。也可暂撤、谈赔偿或绕行。",
       );
       break;
     case "respond":
@@ -551,6 +553,14 @@ export function runLizhao(
       );
       break;
     case "withdraw": {
+      if (a.route === "shoal") {
+        l.duel = null;
+        l.location = "harbor";
+        l.pursuit = "evaded";
+        l.response = "none";
+        record("你踩着水线外刚露出的礁脊，带药出了湾。回浪很快吞没了来路，韩砺舟没追上。原有主药、辅药俱在；此番追索落空，雇契仍在他手上，港口补药仍须另付护送工钱。");
+        break;
+      }
       const han = l.duel?.kind === "han" || l.location === "bay";
       const inner = l.duel?.kind === "inner";
       l.harborReturn = han ? "withdrawHan" : inner ? "withdrawInner" : "withdrawOuter";

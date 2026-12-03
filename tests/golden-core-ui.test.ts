@@ -155,6 +155,12 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
       b.click(); await nextTick();
       state.value=migrateSave(JSON.parse(JSON.stringify(state.value))); await nextTick();
     }
+    for (const label of ['护归', '将自己的行记封存']) {
+      const choice = [...host.querySelectorAll<HTMLButtonElement>('.ascension-overlay button')].find(button => button.textContent?.includes(label));
+      expect(choice, label).toBeDefined();
+      choice!.click(); await nextTick();
+      state.value = migrateSave(JSON.parse(JSON.stringify(state.value))); await nextTick();
+    }
     const finish=[...host.querySelectorAll<HTMLButtonElement>('.ascension-overlay button')].find(x=>x.textContent?.includes('服丹叩关'))!;
     finish.click(); await nextTick();
     state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));

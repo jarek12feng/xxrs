@@ -207,6 +207,40 @@ it("护车失手不发工钱且带伤，账房失手不添伤势", () => {
   desk = send(desk, "step:ledger:fill");
   expect(desk.injury).toBe(0);
 });
+it.each([
+  ["spring", "青木缚形", 1, 0],
+  ["blade", "追风连剑", 0, 1],
+  ["breath", "归元气刃", 0, 1],
+] as const)("装配 %s 后可当场稳车，并亲辨背风刻线", (main, name, herbs, strain) => {
+  const start = market();
+  start.herbs = 4;
+  start.journey.known.push(main);
+  const learned = send(start, "accept:cart");
+  const action = `step:cart:${main}` as const;
+  expect(send(learned, action)).toBe(learned);
+  const equipped = dispatch(learned, { id: "cart-equip", type: "equip", technique: main });
+  expect(shortLoopView(equipped).active?.options[0]).toMatchObject({
+    label: expect.stringContaining(name),
+    error: "",
+  });
+  if (herbs) {
+    expect(shortLoopQuote({ ...equipped, herbs: 0 }, action).error).toContain("灵草 1");
+  }
+  const saved = send(equipped, action);
+  expect(saved.shortLoops.work).toEqual({ def: "cart", step: 1, strain });
+  expect(saved.herbs).toBe(equipped.herbs - herbs);
+  expect(saved.month).toBe(equipped.month);
+  expect(saved.seed).toBe(equipped.seed);
+  const resumed = migrateSave(JSON.parse(JSON.stringify(saved)));
+  expect(shortLoopView(resumed).active?.prompt).toContain("三道短线");
+  const done = send(resumed, "step:cart:wait");
+  expect(done.shortLoops.completed.cart).toBe(1);
+  expect(done.injury).toBe(equipped.injury);
+  expect(done.month).toBe(equipped.month + 1);
+  expect(done.stones).toBe(equipped.stones + 10);
+  expect(done.shortLoops.last).toContain("山口也有三道短线");
+  expect(validState(done)).toBe(true);
+});
 it("压力到五就失手：不发报酬、不留活计，也不改已完成次数", () => {
   let s = send(market(), "accept:ledger");
   s = send(s, "step:ledger:guess");

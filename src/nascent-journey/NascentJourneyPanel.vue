@@ -87,6 +87,10 @@ watch(() => props.game, (next, previous) => {
     resumed = false;
   }
   if (!action) return;
+  if (action.kind === 'readLuPost') {
+    response.value = next.nascentJourney.note;
+    return;
+  }
   const star = previous.nascentJourney.starRecovery?.fight;
   if (star && !next.nascentJourney.starRecovery?.fight) {
     if (action.kind === 'leaveStar') {
@@ -225,6 +229,7 @@ function perform(kind:NascentJourneyMove) {
   if (props.busy || !rows.value.some(a => a.kind === kind && !a.error)) return;
   actor.skip();
   selected.value = "";
+  if (kind === "readLuPost") submitted = { game: props.game, action: { kind } };
   emit("act", { type:"nascentJourney", action:{kind} });
 }
 function closeInspector() {

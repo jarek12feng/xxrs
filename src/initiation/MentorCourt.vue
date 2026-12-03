@@ -8,8 +8,8 @@ import type { State } from '../core';
 defineProps<{ game: State; speaker: string; speech: string }>();
 const halls = {
   none: { name: '山下药集 · 车马行', story: '', image: '/scenes/mountain-market.jpg', actor: '/art/characters/market-steward.webp' },
-  dan: { name: '丹堂', story: '曾为寻找救治师父的药方远行，如今留在山门教人辨草。她记得每一位病人的名字。', image: '/scenes/apothecary.jpg', actor: '/art/characters/wenheng.webp' },
-  jian: { name: '剑院', story: '年轻时只求争胜，一次护送失利后，才明白剑锋的分量。如今亲自守每一班夜路。', image: '/scenes/sect-arena.png', actor: '/art/initiation/jiheng-standing.webp' },
+  dan: { name: '丹堂', story: '温蘅当年背着师父的旧方走了几处药乡。那张纸现压在药案下，三味药旁各添了一个地名。她教新弟子辨过叶背，再把今日来领药的名字逐个念给他们听。', image: '/scenes/apothecary.jpg', actor: '/art/characters/wenheng.webp' },
+  jian: { name: '剑院', story: '剑院的护送簿里，夹着季衡年轻时押药失利的旧签。后来每逢夜路换班，他都走到头一辆药车旁，亲手试过归绳：“这根留给后队。末车过了石梁，再解。”', image: '/scenes/sect-arena.png', actor: '/art/initiation/jiheng-standing.webp' },
 };
 </script>
 <template>

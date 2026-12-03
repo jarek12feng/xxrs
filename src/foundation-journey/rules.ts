@@ -17,6 +17,7 @@ import {
 import type { State } from "../world";
 import { battlePreparationMonths, challenges, rankIds, sideChoices } from "./content";
 import {
+  foundationDefeatInjury,
   foundationPower,
   foundationExchange,
 } from "./combat";
@@ -24,6 +25,7 @@ import { journeyActionError } from "./progression";
 import { advancePlot } from "./plot";
 import type { JourneyAction } from "./state";
 import { completeSpringAppointment, springAppointmentQuote, watchSpringAppointments } from "./spring-appointments";
+import { lineHeldAtWell, validWellApproach } from "./well-entry";
 export function runFoundationJourney(
   input: State,
   action: JourneyAction,
@@ -85,15 +87,23 @@ export function runFoundationJourney(
       ...startRealmBattle(s, foundationPower(s).hp, e.hp, e.realm),
       effect: "none",
       aid: q.aid,
+      ...(action.wellApproach ? { wellApproach: action.wellApproach } : {}),
     };
     q.aid = false;
-    q.last = `${e.purpose} 行前一月、灵石 −${cost}。最多交锋 12 合，失败新增伤势 2；主动撤退不新增伤势，已用时间与补给不退。`;
+    const opening = action.wellApproach === "rope"
+      ? "苏婉宁将绳从白槽里绕过来，另一头扣在你腰间。"
+      : action.wellApproach === "measure"
+        ? "苏婉宁把尺沉向井底。‘水一退，我敲两声。你看石偶的右臂。’"
+        : "";
+    q.last = `${opening}${e.purpose} 行前一月、灵石 −${cost}。最多交锋 12 合，失败新增伤势 ${foundationDefeatInjury(s)}；主动撤退不新增伤势，已用时间与补给不退。`;
   } else if (action.kind === "withdraw") {
     const pactDuel = q.duel!.id === "pactRival";
     const ranked = rankIds.includes(q.duel!.id);
+    const heldRope = lineHeldAtWell(s);
     q.duel = null;
-    q.last =
-      "你按原定退路撤回，没有新增伤势；已用补给不退，传承、线索与已完成的小关保留。";
+    q.last = heldRope
+      ? "你扯了一下归绳。苏婉宁在井栏收紧绳索，你借力跃回井沿。没有新增伤势，已用补给不退。"
+      : "你按原定退路撤回，没有新增伤势；已用补给不退，传承、线索与已完成的小关保留。";
     if (pactDuel) resolvePactBattle(s, false);
     if (ranked) q.board.last = q.last + "既有名次与首胜奖励保留。";
   } else if (action.kind === "move") {
@@ -119,10 +129,13 @@ export function runFoundationJourney(
     else {
       if (turn.outcome === "loss") {
         if (rankIds.includes(d.id)) q.board.losses++;
-        s.injury = Math.min(6, s.injury + 2);
+        const heldRope = lineHeldAtWell(s);
+        const injury = foundationDefeatInjury(s);
+        s.injury = Math.min(6, s.injury + injury);
         q.duel = null;
-        q.last +=
-          "本场败退，伤势 +2；免费静养、调整功法灵器后可再来。线索、已得传承与既有排名保留，不判人物死亡。";
+        q.last += heldRope
+          ? "井水刚漫过脚背，苏婉宁收紧归绳，将你拉上石阶。你避开了石偶后半掌，败退伤势 +1，静养后仍可再试。"
+          : "本场败退，伤势 +2；免费静养、调整功法灵器后可再来。线索、已得传承与既有排名保留，不判人物死亡。";
         if (d.id === "pactRival") resolvePactBattle(s, false);
         if (rankIds.includes(d.id)) q.board.last = q.last;
       }
@@ -363,6 +376,7 @@ export function validFoundationJourney(
       e = challenges[d.id];
     if (
       (!legacy && ![1, 2].includes(d.ruleset)) ||
+      (d.wellApproach !== undefined && (d.ruleset !== 2 || d.id !== "well" || !validWellApproach(s, d.wellApproach))) ||
       (d.spirit!==undefined && (s.realm!==3 || !validSpirit(d.spirit) || d.spirit.field!==0)) ||
       (legacy && d.id === "culmination") ||
       !Object.hasOwn(challenges, d.id) ||
@@ -454,23 +468,14 @@ function validGrowthProgress(s: State) {
   )
     return false;
   if (h.purpose !== "none" && h.meeting === "none") return false;
-  if (
-    h.route !== "none" &&
-    (h.purpose === "none" || !g.routes[h.route].processed)
-  )
-    return false;
+  if (h.route !== "none" && !g.routes[h.route].processed) return false;
   if (h.map !== "none" && h.route === "none") return false;
   if (h.expedition && (!q.reunion || h.map === "none" || q.cultivation < 400))
     return false;
   if (h.supplied && (!q.won.includes("frontier") || q.rescue < 2)) return false;
   if (q.rescue >= 3 && !h.supplied) return false;
   if (q.epilogue && q.cultivation !== 600) return false;
-  if (
-    maleMainline(s) &&
-    ((q.ferry > 0 && h.meeting === "none") ||
-      (q.won.includes("well") && h.purpose === "none"))
-  )
-    return false;
+  if (maleMainline(s) && q.ferry > 0 && h.meeting === "none") return false;
   if (
     s.realm === 0 &&
     (h.meeting !== "none" ||

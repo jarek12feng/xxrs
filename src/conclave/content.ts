@@ -2,7 +2,8 @@ export const rivals = [
   {
     name: "顾沧遥",
     sect: "澄渊宗",
-    aim: "他要争取新堤所需的灵材，守势稳健，转身换印时可抢先出手。",
+    aim: "顾沧遥将新堤的料单折进袖里，双脚在台线上站定。转身换印时，他的手肘会离开身侧。",
+    challenge: "澄渊守堤，脚下先得有根。道友请，打得动我这一步，再谈下一步。",
     realm: 2 as const,
     stage: 1,
     hp: 300,
@@ -12,7 +13,8 @@ export const rivals = [
   {
     name: "纪闻霜",
     sect: "照霜门",
-    aim: "她受托寻回失传的凝神法。剑光藏在霜影里，先辨真身，再接剑势。",
+    aim: "纪闻霜收好师门托她寻法的信，剑锋在台沿一掠，两道霜影落向不同的砖缝。",
+    challenge: "剑上有霜，地上也有。道友先看哪一道是我脚下踩出来的。",
     realm: 2 as const,
     stage: 1,
     hp: 340,
@@ -22,7 +24,8 @@ export const rivals = [
   {
     name: "程砚舟",
     sect: "衡璇院",
-    aim: "他要验证新阵的破绽，胜负之外更在意你如何拆解阵势。争优切磋，不影响入境资格。",
+    aim: "程砚舟布下新阵，特地在阵脚旁搁了半截墨笔。",
+    challenge: "道友若摸到破绽，先别擦掉脚印。等我起了阵钉，你指给我看。",
     realm: 2 as const,
     stage: 1,
     hp: 420,
@@ -31,7 +34,8 @@ export const rivals = [
   },
   {
     name: "叶问苓", sect: "衡璇院",
-    aim: "她带着新校潮图赴会，凝露蓄势后引潮，识破露纹才能避开连绵潮劲。",
+    aim: "叶问苓带着新校的潮图。阵盘引潮前，边缘的露珠先向一侧滚去。",
+    challenge: "这回我把落潮的方位调过了。道友看盘沿，头一滴往哪边走，潮就从哪边起。",
     realm: 2 as const, stage: 2, hp: 400, attack: 52,
     pattern: ["discern", "guard", "strike"] as const,
   },

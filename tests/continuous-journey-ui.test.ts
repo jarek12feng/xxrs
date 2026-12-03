@@ -100,7 +100,10 @@ it.each(["洞府修行", "人生卷宗"])(
     expect(document.querySelector('[aria-label="洞府场景与修行"]')).toBeNull();
     expect(
       document.querySelector('[aria-label="寻人主线"]')?.textContent,
-    ).toContain("药乡启程");
+    ).toContain("初到听松");
+    expect(
+      document.querySelector('[aria-label="药乡启程"]')?.textContent,
+    ).toContain("把家乡药包搬上石阶");
     expect(document.querySelector('[aria-label="修行暂停原因"]')).toBeNull();
   },
 );

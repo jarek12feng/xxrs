@@ -1,10 +1,12 @@
 import { reunionCompanionPresent } from "./presence";
 import type { State } from "../world";
-import { awaitingFerryConversation } from "./heroine";
+import { ferryCompanionPresent, ferryPurposeReplies } from "./heroine";
 
 export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
-  if (awaitingFerryConversation(s)) return "水底还有一级台阶。我留在这里量水，替你看着绳。你惦记这口井一路了，想在底下找什么？";
+  if (ferryCompanionPresent(s)) return q.heroine.purpose === "none"
+    ? "水底还有一级。你若下去，我给你看绳。井里有什么值得你走这一趟？"
+    : ferryPurposeReplies[q.heroine.purpose];
   if (q.epilogue) return "人回来了就好。行囊先搁下，今夜不赶路。";
   if (q.whereabouts === "rescued")
     return "先歇一歇。等气息稳下来，我们再把后面的路说清楚。";

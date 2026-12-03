@@ -5,6 +5,7 @@ import {createPinia} from 'pinia';
 import App from '../src/App.vue';
 import {createGame,dispatch,type State} from '../src/core';
 import {load,save} from '../src/save';
+import {foundationStep} from '../tools/foundation-playthrough';
 vi.mock('../src/save',()=>({load:vi.fn(),save:vi.fn()}));
 let app:VueApp;
 async function flush(){for(let i=0;i<12;i++)await nextTick();}
@@ -19,10 +20,25 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(dock()).not.toContain('储物袋');expect(dock()).not.toContain('功法');
  expect(document.body.textContent).toContain('十六岁');expect(document.body.textContent).toContain('药乡');
  expect([...document.querySelectorAll('button')].some(b=>b.textContent?.includes('洞府修行'))).toBe(false);
- await click('把家乡药包搬上石阶');await click('试着强压气息');expect(document.body.textContent).toContain('可以再试');
- await click('放缓呼吸');await click('想有能力护住牵挂的人');
+ await click('把家乡药包搬上石阶');
+ expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).toContain('阿禾');
+ expect(document.querySelector('[data-object="basket"]')).toBeNull();
+ await click('试着强压气息');expect(document.body.textContent).toContain('可以再试');
+ await click('放缓呼吸');
+ expect(document.body.textContent?.match(/你想求什么/g)).toHaveLength(1);
+ await click('想有能力护住牵挂的人');
  expect(document.querySelector('.stage-interaction')?.classList.contains('has-target')).not.toBe(true);
  expect(button('漂回的药篓')).toBeTruthy();expect(dock()).not.toContain('储物袋');
+ expect(document.querySelector('.feedback-layer')).toBeNull();
+ expect(document.activeElement?.getAttribute('data-object')).toBe('basket');
+ const saved=vi.mocked(save).mock.calls.at(-1)?.[0];
+ expect([saved?.version,saved?.month,saved?.seed]).toEqual([createGame('新旅人','wood').version,0,42]);
+ expect(saved?.adventure.clue).toBe(false);
+ await click('漂回的药篓');
+ expect(document.querySelector('.stage-interaction')?.textContent).not.toContain('青瘴粉');
+ await click('检查药篓');
+ expect(document.querySelector('.stage-interaction')?.textContent).toContain('青瘴粉便亮了一下');
+ expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure.clue).toBe(true);
 });
 it.each(['sect','independent'])('unlocks earned kit through the %s scene and only displays sect entrance for members',async route=>{
  await mount(rescued());
@@ -42,6 +58,16 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  expect(document.body.textContent).toContain('只需补 2 株灵草');
  await click('学会并主修 · 长春诀');
  const saved=vi.mocked(save).mock.calls.at(-1)?.[0];expect(saved?.journey.main).toBe('spring');expect(saved?.stones).toBe(24);
+ const skip=[...document.querySelectorAll('button')].find(item=>item.textContent?.includes('跳过演出 · 去药坪试招'));
+ if(skip) {skip.click();await flush();}
+ const saves=vi.mocked(save).mock.calls.length;
+ await click('借一株草，试守回气');
+ const guard=[...document.querySelectorAll<HTMLButtonElement>('.practice-moves button')].find(item=>item.textContent?.trim()==='守势')!;
+ guard.click();await flush();
+ expect(document.querySelector('.exchange-reading')?.textContent).toContain('借来的灵草只供药坪试演');
+ await click('收起灵草，空手再守');
+ expect(document.querySelector('.exchange-reading')?.textContent).toContain('袖中没有灵草');
+ expect(vi.mocked(save).mock.calls).toHaveLength(saves);
 });
 it('lets a newcomer defer joining before practicing and earn the independent kit without seeking admission',async()=>{
  await mount(rescued());
@@ -59,6 +85,27 @@ it('lets a newcomer defer joining before practicing and earn the independent kit
  expect(saved?.journey.branch).toBe('none');
  expect(saved?.stones).toBe(24);
  expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
+});
+
+it('opens the earned pouch from the first circulation receipt without spending another month', async () => {
+ let state=createGame('青檀','wood',42,'insightful','male');
+ for(let i=0;i<240;i++) {
+   const next=dispatch(state,{...foundationStep(state),id:`pouch-${i}`});
+   if(next.qiJourney.cultivation.middle)break;
+   expect(next).not.toBe(state);
+   state=next;
+ }
+ expect(state.qiJourney.cultivation.work).toMatchObject({kind:'circulation',progress:4});
+ await mount(state);
+ await click('整股行气');
+ const skip=[...document.querySelectorAll('button')].find(item=>item.textContent?.includes('跳过演出 · 查看结果'));
+ if(skip) {skip.click();await flush();}
+ await click('翻看青线药囊');
+ const inventory=document.querySelector('[aria-label="药囊记载"]');
+ expect(inventory?.textContent).toContain('青檀贯通小周天');
+ expect(button('纪事物').getAttribute('aria-pressed')).toBe('true');
+ expect(vi.mocked(save).mock.calls).toHaveLength(1);
+ expect(vi.mocked(save).mock.calls[0]?.[0].month).toBe(state.month);
 });
 
 it('keeps Ji Heng present at admission and on the first night-watch roster',async()=>{

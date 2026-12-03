@@ -1,6 +1,8 @@
 import { realmPrice } from "../economy/realm";
 import { formatStones } from "../economy/stones";
 import { planOrder } from "../workshop/recipes";
+import { pursuitAftermath } from "../lizhao/dialogue";
+import { ferrySurveyTrace } from "./echoes";
 import type { State } from "../world";
 import type { ResourceAmounts } from "../economy";
 export type RevisitSite = "estate" | "ferry" | "lizhao";
@@ -16,6 +18,7 @@ export interface RevisitView {
   account: string;
   change: string;
   offers: RevisitOffer[];
+  trace?: NonNullable<ReturnType<typeof ferrySurveyTrace>>;
 }
 /** Consequences come from the original chapter facts, never from truncated logs or UI visits. */
 export function revisitView(s: State, site: RevisitSite): RevisitView | null {
@@ -31,7 +34,7 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
         ? "那次你留下根床，药工仍按那份护根记录分畦采药。"
         : "那次你先取成熟药心，旧工单记着当季减量；如今先留足救急药，再接普通订单。",
       change:
-        (map === "public"
+        "旧尺换了青线，石缝里还卡着半截剪断的麻绳。" + (map === "public"
           ? "路站留着你们公开的干道图，住户井口仍未标在公图上。"
           : map === "detour"
             ? "路站沿用你们绕开住户的路图，没有把私井画成公共取水点。"
@@ -54,24 +57,27 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
   }
   if (site === "ferry") {
     if (s.outerSea.cleared !== 2 || s.outerSea.pact === "none") return null;
+    const trace = ferrySurveyTrace(s);
     const medicinePrice = planOrder(s, {
       product: "spirit",
       method: "buy",
     }).stones;
     const shared = s.outerSea.pact === "share",
       r = s.goldenStory.reunion;
-    const aftermath =
-      r.stage === "departed"
-        ? r.sharing === "public"
-          ? "侧堤图台还贴着你们公开的安全落点，私修批注没有张贴。"
-          : "侧堤图台只标了你们告知的险点；完整底图仍未公开。"
-        : "侧堤尚无你与苏婉宁此次共同测读的留档。";
+    const aftermath = r.sharing === "public"
+      ? "侧堤图台压着你们公开的安全落点。船工照着页边的校图年月重描了一笔。"
+      : r.sharing === "private"
+        ? "侧堤图台只记了你们告知船工的险点。完整底图仍由你们各自收着。"
+        : r.stage === "resolved"
+          ? "刚量好的落点并排写在尺绳旁，还等你们议定哪些交给船工。"
+          : "侧堤旧图的纸角卷了起来，船工用一块湿石把它压回去。";
     return {
-      title: "潮图留下的去路",
+      title: trace?.name ?? "潮图留下的去路",
+      ...(trace ? { trace } : {}),
       account: shared
         ? "修堤者把你们共享的潮图夹在当值册中，药船循已开的支流换班。"
         : "你的私有支路仍未公开；当值册只保留交还的观潮卷，完整测图仍由你保留。",
-      change: aftermath + "退潮内府的守枢已平，药船能沿旧路靠岸。",
+      change: aftermath + "图台底下搁着一只豁口土碗，潮退了，碗里还有水。退潮内府的守枢已平，药船能沿旧路靠岸。",
       offers: [
         {
           id: "herbs",
@@ -98,6 +104,7 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
     const l = s.lizhao;
     if (!l.recipeVerified || l.allocation === "none") return null;
     const terms = reagentTerms(s);
+    const aftermath = pursuitAftermath(l);
     const account =
       l.allocation === "share"
         ? "分药台留着你公开的排潮记录。后来轮值者能照着核验，各人的订药仍各归其主。"
@@ -107,11 +114,13 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
             ? "旧册同时记着扣药和后来赔偿解除雇契；这段争执没有被抹去，港口恢复常规轮取。"
             : l.pursuit === "exposed"
               ? "雇契已带回港口公开。私雇夺药的追索止住了，最初扣下订药的记录也仍在册上。"
-              : "扣下订药的争执尚未按赔偿或公开雇契的方式了结。私人接应不再提供，公共轮取仍可办理。";
+              : aftermath
+                ? `扣下的订药仍记在册。${aftermath.marker}。`
+                : "扣下的订药仍记在册。邵荃家的接应签已经撤下，柜上还发公船的号牌。";
     return {
       title: "分药台上的旧约",
       account,
-      change: `${terms.reason}下一份定性辅药需${terms.months}月、灵石 ${formatStones(realmPrice(terms.stones, 2))}、灵草${terms.herbs}。药池去路已通，验过的药理仍可沿用。`,
+      change: `分药台上新钉了一格抄纸，木缝里的旧封蜡还没刮净。${terms.reason}下一份定性辅药需${terms.months}月、灵石 ${formatStones(realmPrice(terms.stones, 2))}、灵草${terms.herbs}。药池去路已通，验过的药理仍可沿用。`,
       offers: [],
     };
   }
@@ -140,7 +149,7 @@ export function reagentTerms(s: State) {
     stones: disputed ? 32 : 24,
     herbs: 4,
     reason: disputed
-      ? "争执未清，公共轮取另计护送工钱。"
+      ? "公船照常取药，账上另记一笔护送工钱。"
       : "按港口原有轮次与工钱办理。",
   };
 }

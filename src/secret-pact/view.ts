@@ -1,6 +1,8 @@
+import { vowRecoil } from "../proof-chronicle/rules";
 import { foreignLedgers } from './foreign-ledger';
 import { activeCombatScale, combatUnit } from "../combat";
-import { pactCompensation, pactManualEffect } from "./values";
+import { pactCompensation, pactManualEffect, yeHoldsExitLine } from "./values";
+import { pactSparAtInn, pactSparUnlocked } from "./sparring";
 import { projectInteractions } from "../story-interactions";
 import { pactDivisionRecord, flowCue, flowMistakeDamage, hasPactMaterial, revisionQuote, type PactRevisionAction } from "./revision";
 import { pactQuote } from "./rules";
@@ -17,7 +19,7 @@ export function pactView(s: State) {
     q = s.foundationJourney;
   const materialReady = hasPactMaterial(s);
   let next =
-    `叶照摊开古道支脉的石门拓图。贺崇用左手压住纸角，给你看“补脉”两字：“我右腕的伤，十几年了。”门内的罡风须到筑基中期才能抵住。照玄护脉法可接续守势与识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+    `叶照摊开古道支脉的石门拓图。贺崇用左手压住纸角，给你看“补脉”两字：“我右腕的伤，十几年了。”门内的罡风须到筑基中期才能抵住。照玄护脉法：${pactManualEffect(s)}`;
   const actions: { action: PactAction; label: string; detail: string }[] = [];
   const add = (action: PactAction, label: string, detail = "") =>
     actions.push({ action, label, detail });
@@ -54,21 +56,21 @@ export function pactView(s: State) {
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =
-      `石台只容一枚玉简。贺崇的钱袋搁在一旁，叶照把三人署过名的拓图翻到背面：“先议价，再动手。你怎么说？”照玄护脉法只能传一人，筑基交锋中守势后接识阵，伤害 +${6 * unit}、承伤 −${3 * unit}。`;
+      `石台只容一枚玉简。贺崇的钱袋搁在一旁，叶照把三人署过名的拓图翻到背面：“先议价，再动手。你怎么说？”照玄护脉法只能传一人。${pactManualEffect(s)}`;
     add(
       "yield",
       "让他受法，收下补偿",
-      `灵石 +${pactCompensation}；不得护脉法，贺崇日后愿寄补给。`,
+      `得灵石 ${pactCompensation} 和离府时的接绳护持。玉简归贺崇，他日后会捎来补给。`,
     );
     add(
       "insist",
       "拒绝让宝，要求依约商议",
-      "贺崇不肯让宝，会毁约相争；可再选择应战或退走。",
+      "贺崇会争简。叶照照看离府的外桩，届时可应战，也可退出。",
     );
     add(
       "seize",
       "趁验阵先夺玉简",
-      "你先毁约，会引发交锋；叶照不再护阵或同行，即使胜出也无旧友补给。",
+      "你先动手，会引发交锋。叶照收回阵盘；须独自出府，贺崇也不会捎来补给。" + (vowRecoil(s, 'pactSeize') ? "违誓伤势 +1。" : ""),
     );
     add(
       "leave",
@@ -114,16 +116,29 @@ export function pactView(s: State) {
       );
   }
   const atInn = p.site === "brokenStele";
+  const friendly = pactSparAtInn(p);
+  if (!atInn && pactSparUnlocked(p) && !p.sparred) {
+    next += " 贺崇说，若路过断碑驿，可以去找他试剑。";
+  }
   if (atInn && !p.hazard) {
-    next = p.settled
+    next = friendly
+      ? p.sparred
+        ? "贺崇右手挽了个剑花，把剑挂回桌角：「照玄出来那天，我还得用左手拎它。」"
+        : "贺崇用右手拔出半截剑：「照玄门前，我用这一路剑挡风。你来，陪我拆三招。」"
+      : p.settled
       ? "止争约已经签定。驿主收起双方的原信，此后再无追索。"
       : `${p.manual ? "护路修士替贺崇送来原信" : "贺崇带着原信赴约"}，驿主已腾出空院。可请叶照作证核对旧约，也可到院中较量。`;
+    if (friendly && !p.sparred)
+      add("spar", "与贺崇拆三招", "当场切磋，不耗年月和物资，失手也不添伤。");
   }
   if (p.hazard) {
     actions.length = 0;
     const cue = flowCue(s);
     const objective = atInn ? "拆完三招" : "走通逆流";
-    next = `${cue ? cue.text : ""} 护体 ${p.hazard.hp}/100，${atInn ? `第${p.hazard.turn + 1}合 · 拆招` : "通路"} ${p.hazard.progress}/3。失误承伤 ${flowMistakeDamage(p)}。六回合内未能${objective}，或护体耗尽，都会败退，伤势 +2。`;
+    const rounds = `护体 ${p.hazard.hp}/100，${atInn ? `第${p.hazard.turn + 1}合 · 拆招` : "通路"} ${p.hazard.progress}/3。`;
+    next = `${cue ? cue.text : ""} ${rounds}` + (friendly
+      ? `失手扣 ${flowMistakeDamage(p)} 护体。六回合或护体耗尽时收剑，可重试。`
+      : `失误承伤 ${flowMistakeDamage(p)}${yeHoldsExitLine(p) ? "，叶照守外桩已减去10点" : ""}。六回合内未能${objective}，或护体耗尽，都会败退，伤势 +2。`);
     add(
       "guardFlow",
       p.site === "brokenStele" ? "守势接招" : "护住阵脚",
@@ -137,9 +152,10 @@ export function pactView(s: State) {
     add(
       "breakFlow",
       p.site === "brokenStele" ? "趁隙反击" : "切开阵隙",
-      atInn ? "趁对方收剑，逼他退开。" : "趁已辨明的阵隙打开通路。",
+      atInn ? "抓住空当递剑。" : "趁已辨明的阵隙打开通路。",
     );
-    add("withdrawFlow", atInn ? "收剑退回院门" : "沿归绳撤回", atInn ? "此番罢手，不添伤势；旧约仍待了结。" : "无新增伤势；未完成的历练不会算作通过。");
+    add("withdrawFlow", atInn ? "收剑退回院门" : "沿归绳撤回",
+      friendly ? "暂且收剑，改日还能再拆。" : atInn ? "此番罢手，不添伤势；旧约仍待了结。" : "无新增伤势；未完成的历练不会算作通过。");
   } else if (
     ["crossing", "escape", "stabilize"].includes(p.trial) &&
     p.site === "zhaoxuan"
@@ -152,7 +168,7 @@ export function pactView(s: State) {
     add(
       "retryFlow",
       p.trial === "crossing" ? "重入门前逆流" : "稳住离府通路",
-      "一月；三段实战，失误会受伤，已得主材与法门不丢。",
+      `一月；失误承伤 ${flowMistakeDamage(p)}${yeHoldsExitLine(p) ? "，叶照仍守着归绳" : ""}。败退添伤，已得主材与法门保留。`,
     );
   }
   if (!p.hazard && p.trial !== "division") {

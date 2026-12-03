@@ -2,6 +2,7 @@ import { freshHeroine, type HeroineJourney } from "./heroine";
 import { freshFoundationGrowth, type FoundationGrowth } from "./growth-state";
 import type { Move } from "../expedition/content";
 import type { AppointmentSite, SpringAppointments } from "./spring-appointments";
+import type { WellApproach } from "./well-entry";
 export type Destination =
   "home" | "ferry" | "estate" | "snow" | "inn" | "frontier";
 export type BattleId =
@@ -60,6 +61,7 @@ export interface FoundationJourney {
     turn: number;
     effect: string;
     aid: boolean;
+    wellApproach?: WellApproach;
   } | null;
   aid: boolean;
   condensation: boolean;
@@ -117,7 +119,7 @@ export type JourneyAction =
   | { kind: "springAppointment"; site: AppointmentSite; month: number }
   | { kind: "sharedMoment" | "epilogue" }
   | { kind: "travel"; destination: Destination; mode?: import("../wayfaring/routes").TravelMode }
-  | { kind: "battle"; battle: BattleId }
+  | { kind: "battle"; battle: BattleId; wellApproach?: WellApproach }
   | { kind: "move"; move: Move; art?: import("../combat").CombatArt; order?:import("../combat").SpiritOrder }
   | { kind: "withdraw" }
   | { kind: "inherit"; technique: "spring" | "blade" | "breath" }

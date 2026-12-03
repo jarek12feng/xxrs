@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { actionReceipt } from '../src/action-feedback';
 import { tournamentMove } from "../tools/conclave-tournament-policy";
 import { readFileSync } from "node:fs";
@@ -227,7 +228,7 @@ describe("循环诸宗大比", () => {
     expect(s.month).toBeGreaterThanOrEqual(conclaveEdition(s, 1)!.openAt);
   });
   it("v62进行中的旧第三场可收束，但不追认冠军、不允许新开第三场", () => {
-    const old: any = fixture();
+    const old: any = withoutChronicle(fixture());
     old.version = 62;
     old.conclave.wins = 2;
     delete old.conclave.tournament;
@@ -258,7 +259,7 @@ describe("循环诸宗大比", () => {
         id: "bad-realm",
       }),
     ).toBe(s);
-    const old: any = fixture();
+    const old: any = withoutChronicle(fixture());
     old.version = 62;
     old.conclave.wins = 3;
     delete old.conclave.tournament;

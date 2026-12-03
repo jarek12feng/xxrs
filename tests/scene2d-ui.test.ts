@@ -121,7 +121,7 @@ it("observation is read-only, persistence failure leaves the gate unchanged, loc
     state.value = dispatch(s, { ...intent!, id: "saved" });
     await flush();
     expect(host.textContent).toContain("药工已脱险");
-    expect(renderer.sync).toHaveBeenLastCalledWith({ prepared: true, rescued: true, method: "medicine" });
+    expect(renderer.sync).toHaveBeenLastCalledWith({ prepared: true, rescued: true, method: "medicine", hideSceneProps: false });
     expect(host.textContent).toContain("山下伤者需等下一队送药");
     expect(state.value.month).toBe(0);
     const result = host.querySelector<HTMLElement>(".settled-response")!;

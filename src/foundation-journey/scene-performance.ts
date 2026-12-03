@@ -1,7 +1,7 @@
 import { routeCompanionPresent, reunionCompanionPresent } from "./presence";
 import type { State } from '../world';
 import type { Pose } from '../presentation/art';
-import { awaitingFerryConversation } from './heroine';
+import { ferryCompanionPresent } from './heroine';
 export type FoundationPerformance = 'meeting' | 'map' | 'inherit' | 'refine' | 'supply' | 'rescue' | 'estatePulse' | 'estateFlow' | 'snowLine' | 'wellOpen' | 'circulation';
 export function foundationSceneSnapshot(s: State) {
   const q = s.foundationJourney;
@@ -49,8 +49,7 @@ export function foundationCompanionPresent(s: State, mode: string) {
     return q.target==='companion' && q.whereabouts==='rescued';
   if (s.social.gender!=='male') return false;
   if (mode==='relationship') return ['home','returned','rescued'].includes(q.whereabouts);
-  return reunionCompanionPresent(s) || routeCompanionPresent(s) || (q.location==='home' && !['away','missing','shelter'].includes(q.whereabouts)) ||
-    (q.location==='ferry' && q.ferry===0 && q.heroine.meeting!=='none') || awaitingFerryConversation(s);
+  return reunionCompanionPresent(s) || routeCompanionPresent(s) || (q.location==='home' && !['away','missing','shelter'].includes(q.whereabouts)) || ferryCompanionPresent(s);
 }
 
 /** Persistent scenery is location-bound; no historical prop follows the player elsewhere. */

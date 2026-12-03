@@ -1,5 +1,6 @@
 import { activeCombatScale } from "../combat";
 import { techniques } from "../techniques";
+import { hasFact } from "../proof-chronicle/rules";
 import type { State } from "../world";
 
 export const wellForms = {
@@ -22,10 +23,10 @@ export function ferryAfterPassage(s: State) {
       title:"船篙下的渡客名单", scene:"药筐先递过去，人再上船。药队把愿走的人送过了河，岸边的木凳上还有人坐着等下一班。", note:"未公开的证词仍由当事人保管。药队留有记录，可回来补证。",
     };
     case "break": return {
-      title:"船板上晾过的副联", scene:"名籍房外的铜线断在石阶下。渡工直接招呼人登船，湿过的维护原簿却缺了几页，再拼也拼不齐。", note:q.evidence.includes("control") ? "副联已与入库凭据核对，受损的原簿仍缺字。" : "郁青收起了晾干的维护副联，还能拿它同救济凭据核对。",
+      title:"船板上晾过的副联", scene:"铜线还垂在石阶下。渡工把捞起的原簿摊平，风一吹，泡软的纸角粘在他手背上。", note:q.evidence.includes("control") ? "副联已与入库凭据核对，受损的原簿仍缺字。" : "郁青收起了晾干的维护副联，还能拿它同救济凭据核对。",
     };
     case "open": return {
-      title:"渡牌旁的公示副本", scene:"执卫曾经挂牌拦人的地方，如今贴着两堂收讫的副本。有人在公示前停步，把自己的还债凭单重新折好。", note:"扣信与私账已有三份记录互证。公示依郁晚舟的约定遮去了病人姓名和住处。",
+      title:"渡牌旁的公示副本", scene:"执卫曾经挂牌拦人的地方，如今贴着两堂收讫的副本。有人在公示前停步，把自己的还债凭单重新折好。" + (hasFact(s, "ferryBreak") ? "渡牌下，断线还垂在阶边。" : ""), note:"扣信与私账已有三份记录互证。公示依郁晚舟的约定遮去了病人姓名和住处。",
     };
   }
 }

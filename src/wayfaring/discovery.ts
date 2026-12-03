@@ -1,12 +1,13 @@
 import type { State } from '../world';
 import type { TravelDestination } from './routes';
+import { pactSparUnlocked } from '../secret-pact/sparring';
 
 /** Geography is learned from durable story facts; rendering never grants knowledge. */
 export function knowsInland(s: State, to: TravelDestination): boolean {
   const q=s.foundationJourney, p=s.secretPact;
   if(s.wayfaring.trip && (s.wayfaring.trip.from===to || s.wayfaring.trip.to===to)) return true;
   if(to==='pact') return p.stage!=='none'||p.trial!=='none'||p.site==='zhaoxuan'||p.story.news.length>0||(['salamander','deer','frontier'] as const).some(k=>q.won.includes(k));
-  if(to==='stele') return p.pursuit==='notified'||p.pursuit==='closed'||p.site==='brokenStele';
+  if(to==='stele') return p.pursuit==='notified'||p.pursuit==='closed'||p.site==='brokenStele'||pactSparUnlocked(p);
   if(s.realm<1) return false;
   if(to==='home'||to==='ferry') return true;
   return q.ferry>0||q.inheritance!=='none'||q.location===to||(to!=='frontier' && q.sides[to].step>0);

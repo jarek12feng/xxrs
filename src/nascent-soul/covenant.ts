@@ -11,12 +11,38 @@ export type CovenantChoice =
   | {kind:'covenant'; topic:'form'; choice:'quiet'|'friends'}
   | {kind:'covenant'; topic:'token'; choice:'map'|'cord'}
   | {kind:'covenant'; topic:'promise'; choice:'return'|'letters'};
+export type CovenantRenewal = { kind: "ceremony"; choice: "renew"; reply?: "listen" };
 export const freshCovenant = ():Covenant => ({meeting:'none',form:'none',token:'none',promise:'none',witnesses:[]});
 export function validCovenant(c:Covenant) {
  return !!c && ['none','remember','listen'].includes(c.meeting) && ['none','quiet','friends'].includes(c.form) && ['none','map','cord'].includes(c.token) && ['none','return','letters'].includes(c.promise) && Array.isArray(c.witnesses) && c.witnesses.length<=12 && new Set(c.witnesses).size===c.witnesses.length && c.witnesses.every(x=>typeof x==='string'&&x.length<=80);
 }
 export const covenantReady = (c:Covenant) => [c.meeting,c.form,c.token,c.promise].every(v=>v!=='none');
 export const partnerName = (s:State) => s.social.gender==='male'?'苏婉宁':'尹照川';
+export function covenantRenewalChoices(s: State): { label: string; action: CovenantRenewal }[] {
+  const promise = s.nascentSoul.covenant.promise;
+  return [
+    {
+      label: promise === "return" ? "重提出关后寄平安信的约定"
+        : promise === "letters" ? "重提远行前互留信路的约定"
+        : s.foundationJourney.contact === "station" ? "指一指旧图上的旅亭，续下旧约"
+        : s.foundationJourney.contact === "letters" ? "对一对旧信的投递处，续下旧约"
+        : "对一对旧约上写的去处，续下旧约",
+      action: { kind: "ceremony", choice: "renew" },
+    },
+    {
+      label: "问起对方下一程，再一同收好旧约",
+      action: { kind: "ceremony", choice: "renew", reply: "listen" },
+    },
+  ];
+}
+
+export function covenantKeepsake(s: State) {
+  const { token } = s.nascentSoul.covenant;
+  if (token === "map") return "两份旧图";
+  if (token === "cord") return "两截素绳";
+  return "当年交换的信物";
+}
+
 export function covenantMemory(s:State) {
  if(s.social.gender!=='male') return '你们在灯下慢慢说起各自走过的路。';
  const q=s.foundationJourney;
@@ -39,14 +65,45 @@ export function covenantChoiceText(s:State,a:CovenantChoice):string {
   ? `你说：“每逢长关，先留下归处。出关后，先回一封平安信；能相见时，就坐下来吃顿饭。”${name}应下，又补道：“若遇险，不必逞强赶路。信里说实话。”`
   : `你说：“各自远行，也别让旧信替我们说一辈子的话。换了落脚处，就留新信路。”${name}把两个驿站记在纸上：“收不到信，先打听；不要一声不响地闯进险地。”`;
 }
-export function covenantCeremonyText(s:State,choice:string):string {
+export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRenewal["reply"]):string {
  const c=s.nascentSoul.covenant,name=partnerName(s);
- const token=c.token==='map'?'两份旧图':c.token==='cord'?'两截素绳':'旧日信物';
+ const token=covenantKeepsake(s);
  switch(choice){
- case 'discuss': return `${name}没有立刻伸手接约书，而是问：“${s.realm===3 && s.nascentSoul.emerged?'你如今平安出关，往后的路又宽了。':'你这次长关，不知要过多少年。'}你想好了，要与我结怎样的约？”你答：“往后有难处，我会早些告诉你。能一道担的，便一道担。”院中潮声渐缓，你们开始商议行礼与信物。`;
- case 'witness': return `${c.form==='friends'?(c.witnesses.length?c.witnesses.join('、')+'在案旁落座。':'旧友未能赶到，你们将回帖收好，仍在灯前行礼。'):'院门轻掩，潮声与两盏灯相伴。'}你们相向而立，将${token}交到彼此手中。${name}先开口：“往后的路，我愿与你相照。”你应道：“愿与你相守，长路共勉，归来相见。”两人的名字落在约书上。`;
+ case 'discuss': {
+  const greeting = s.realm === 3 && s.nascentSoul.emerged
+    ? "如今平安出关，先喝口茶。"
+    : "你这次长关，留个能收信的地方。";
+  return `${name}把两张纸铺开，推了一张到你面前：“${greeting}这张写请谁来。这张留给我们自己。若一时半会儿见不着面，有哪一句是你想先约好的？”案上压着旧图，灯芯还没剪。`;
+ }
+ case 'witness': {
+  const audience = c.form === "friends"
+    ? c.witnesses.length ? c.witnesses.join("、") + "在案旁落座。" : "你们将旧友的回帖收好，仍在灯前行礼。"
+    : "院门轻掩，潮声贴着墙根过去。";
+  const vow = c.promise === "return"
+    ? "“出关先来一封平安信。人到了，再敲门，我给你留饭。”"
+    : "“我换了落脚处，先给你寄新地址。你改了路，也记得把信路划给我看。”";
+  return `${audience}${name}和你交换了${token}，将约书上先前商定的那一行指给你看。${vow}你接过笔，在那一行下面落了名。${name}也在你名字旁落了款。`;
+ }
  case 'meal': return `灯下只剩你们两人。${name}把温着的饭推过来：“刚才说得郑重，饭倒险些凉了。”你们收起${token}与约书，吃完这顿饭。${c.promise==='return'?'长关之后，先报平安，再赴这一桌家常饭。':c.promise==='letters'?'旧图上又添了两处信驿；下次远行，先把新去向留给彼此。':'你们将旧约仔细收好，慢慢说起往后的打算。'}门外潮涨潮落，这回不必急着道别。`;
- case 'renew': return `你们将旧约摊在灯下。${name}问：“这些年过去，可有哪句话想重新说？”你答：“有。往后遇到难处，我会早些告诉你。”旧信物放回彼此掌心，灯火仍温。`;
+ case 'renew': {
+  const opening = `${name}把${token}放在案上，将两人的旧约摊开。`;
+  if (reply === "listen") {
+    const road = s.social.gender === "male"
+      ? "苏婉宁沿图上的支汊划了一道：“这段要等低潮再量。我到了渡边，就托人捎个信。”"
+      : "尹照川翻过修单，敲了敲角上的阵纹：“这一处还缺半纹。等我把阵补完，就从山下递信来。”";
+    return `${opening}你问起下一程。${road}等对方说完，你把旧约折回原来的折痕。你们各自收回信物。`;
+  }
+  const answer = c.promise === "return"
+    ? "你提起出关后的平安信。“信来就好。”对方把茶盏推近些，“人也到了，就来吃饭。”"
+    : c.promise === "letters"
+      ? "你指了指旧信上的投递处。对方翻到约书背面：“地址改了，就写在这儿。我换地方，也抄一份给你。”"
+      : s.foundationJourney.contact === "station"
+        ? "你指着旧图上的云栈旅亭。对方拿指背敲了敲亭名：“还是这儿。若我临时改道，照旧给亭主留话。”"
+        : s.foundationJourney.contact === "letters"
+          ? "你们把旧信封翻过来，封背的投递记号还认得。“这一处照旧。改了去处，就托药队捎信。”"
+          : "你顺着旧纸上的两行地名读下去。对方拿过笔：“我这一行添个渡口。你那一行，等你自己写。”";
+  return `${opening}${answer}你们将约书折好，各自拿回信物。`;
+ }
  case 'defer': return `${name}收好尚未落款的纸：“不急在今夜。等你我都想清楚，再来点这盏灯。”你们仍照原先的信路往来。`;
  default:return '你在灯前整理行囊，把长关的去向写清，交给渡口信驿。';
  }

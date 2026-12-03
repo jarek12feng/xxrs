@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { actionReceipt } from "../src/action-feedback";
 import { SAVE_VERSION } from "../src/save-version";
@@ -59,7 +60,7 @@ describe('三段行功',()=>{
     expect(n.foundationSetback).toBeUndefined();
  });
  it('旧35档保留装备并初始化行功，损坏与未来档拒绝',()=>{
-  const s=outerSeaCheckpoint(),old={...s,version:35};
+  const s=outerSeaCheckpoint(),old={...withoutChronicle(s),version:35};
   const n=migrateSave(old);expect(n.version).toBe(SAVE_VERSION);expect(n.treasures).toEqual(s.treasures);expect(n.ascension).toBeNull();
   expect(()=>migrateSave({...s,version:SAVE_VERSION + 1})).toThrow();
   expect(validState({...s,ascension:{realm:1,step:3,strain:-1,history:[]}})).toBe(false);

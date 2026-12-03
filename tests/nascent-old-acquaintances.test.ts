@@ -141,14 +141,50 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     });
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.postDeliveredAt).toBe(done.month);
-    expect(oldWitness(done, "post")).toContain("陆迟坐在代收席");
+    expect(oldWitness(done, "post")).toContain("陆迟把驿簿翻平");
     expect(explorationClosure(done, "sea")?.next).toContain(`第 ${done.month + 12} 月`);
-    expect(peopleCopy(done, "readLuPost")[0]).toBe("和陆迟一起拆回函");
+    const returned = dispatch(done, { type: "outerSea", action: { kind: "sail" }, id: "循海路找回函" });
+    expect(returned.outerSea.location).toBe("ferry");
+    const atPost = walk(returned, "visitFerry", "readLuPost");
+    expect(atPost.nascentJourney.note).toContain("寄处再对一遍");
+    expect(atPost.nascentJourney.note).toContain("从雾海带回的亲笔");
+    const firstVisit = structuredClone(returned);
+    delete firstVisit.nascentJourney.people!.memories;
+    expect(peopleCopy(firstVisit, "readLuPost")[0]).toBe("和陆迟一起拆回函");
+    const opened = walk(firstVisit, "visitFerry", "readLuPost");
+    expect(opened.nascentJourney.note).toContain("拆开那封回函");
+    expect(opened.nascentJourney.note).toContain("从雾海带回的亲笔");
+    expect(peopleCopy(opened, "readLuPost")[0]).toBe("和陆迟重看驿簿");
+    const reread = walk(opened, "readLuPost");
+    expect(reread.month).toBe(opened.month);
+    expect(reread.nascentJourney.people).toEqual(opened.nascentJourney.people);
+    expect(reread.nascentJourney.note).toContain("寄处再对一遍");
+    const answered = walk(atPost, "answerLuPost");
+    expect(explorationClosure(migrateSave(answered), "sea")?.next).toContain("已记下你托出去的回话");
+    expect(peopleCopy(answered, "readLuPost")[0]).toBe("请陆迟翻到回话的那一页");
+    expect(walk(answered, "readLuPost").nascentJourney.note).toContain("你托的那页，记在这儿");
+    expect(nascentJourneyQuote(answered, "closeLuPost").error).toBeTruthy();
+    const closed = walk(atPost, "closeLuPost");
+    expect(explorationClosure(migrateSave(closed), "sea")?.next).toContain("留着你到访的那一笔");
+    expect(peopleCopy(closed, "readLuPost")[0]).toBe("和陆迟重看来访那一笔");
+    expect(walk(closed, "readLuPost").nascentJourney.note).toContain("上回你只留了来访的一笔");
+    expect(nascentJourneyQuote(closed, "answerLuPost").error).toBeTruthy();
+    for (const [branch, label, recorded] of [
+      [answered, "请掌簿人核对托信记录", "代寄栏"],
+      [closed, "请掌簿人翻看来访栏", "来访栏"],
+    ] as const) {
+      const offDuty = migrateSave({ ...branch, month: branch.month + 13 });
+      expect(peopleCopy(offDuty, "readLuPost")[0]).toBe(label);
+      const { note } = walk(offDuty, "readLuPost").nascentJourney;
+      expect(note).toContain("掌簿人");
+      expect(note).toContain(recorded);
+      expect(note).toContain("从雾海带回的亲笔");
+    }
     done.month += 13;
-    expect(oldWitness(done, "post")).toContain("掌簿人从陆家");
+    expect(oldWitness(done, "post")).toContain("掌簿人拨开匣口");
     expect(oldWitness(done, "post")).toContain("从雾海带回的亲笔");
     expect(explorationClosure(done, "sea")?.next).toContain("掌簿人");
-    expect(peopleCopy(done, "readLuPost")[0]).toBe("请掌簿人翻找陆家回函");
+    expect(peopleCopy(done, "readLuPost")[0]).toBe("请掌簿人重翻陆家那一页");
     expect(base.journey.maps.sea).toBe(2);
   });
   it("元婴在无名渡当面认亲后，两年尺班期满才换人，已核过的签信仍在", () => {

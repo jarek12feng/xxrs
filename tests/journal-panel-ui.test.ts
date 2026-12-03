@@ -11,7 +11,8 @@ it('见闻分批显示旧记录且不改写存档', async () => {
  const before=structuredClone(game),host=document.createElement('div');
  const app=createApp(JournalPanel,{game,goal:'继续修行'});app.mount(host);
  try {
-  expect(host.querySelector('section > h3')?.textContent).toBe('眼下的方向');
+  expect(host.querySelector('section > h3')?.textContent).toBe('境界纪事');
+  expect([...host.querySelectorAll('summary')].find(node => node.textContent === '眼下的方向')).toBeDefined();
   const recent = host.querySelector('[aria-label="近期记录"]')!;
   expect(recent.querySelectorAll('.journal-entry')).toHaveLength(3);
   expect(recent.textContent).toContain('记录0');

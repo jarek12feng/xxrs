@@ -74,7 +74,8 @@ export function explorationClosure(s: State, place: Place) {
     kept: j.known.includes("lantern") ? "《照夜篇》和雾海航图已收妥。" : "航图上留着通往孤灯的航线。",
     next: j.maps.sea === 3 ? "这条航线后来送回了一封家书。" : "下一站是雾海孤灯。",
   };
-  const deliveredAt = s.nascentJourney.people?.postDeliveredAt;
+  const post = s.nascentJourney.people;
+  const deliveredAt = post?.postDeliveredAt;
   const postDeadline = deliveredAt === undefined ? undefined : luPostDeadline(deliveredAt);
   return {
     title: "家书已到，家门仍在", speaker: "陆迟母亲留下的话",
@@ -83,7 +84,9 @@ export function explorationClosure(s: State, place: Place) {
       : "守灯人的亲笔信已经送到了陆家。母亲读到他仍须留守，陆迟已替她铺开回信纸。",
     quote: "既然信能送来，就替我回一句，家里的门没换。",
     kept: "送信谢礼 20 灵石已领。",
-    next: postDeadline === undefined ? "陆迟与母亲的近况，可在人物档案中重看。"
+    next: post?.luReply === "answered" ? "古渡驿簿已记下你托出去的回话。陆家的寄处和署名可在代收席重看。"
+      : post?.luReply === "closed" ? "古渡驿簿留着你到访的那一笔。陆家的寄处和署名可在代收席重看。"
+      : postDeadline === undefined ? "陆迟与母亲的近况，可在人物档案中重看。"
       : s.month <= postDeadline ? `最晚第 ${postDeadline} 月，可去外海古渡找陆迟一起拆回函。`
       : "代收的约期已过，仍可去外海古渡请掌簿人查陆家的信。",
   };

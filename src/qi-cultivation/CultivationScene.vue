@@ -139,7 +139,8 @@ const reason = (id: string) =>
               ? '察看匣纹'
               : w.kind === 'herb'
               ? '玉髓芝与地脉'
-              : w.kind === 'alchemy' ? '查看丹炉' : '现场事务',
+              : w.kind === 'alchemy' ? '查看丹炉'
+                : w.kind === 'herbs' ? '看药碗与药签' : w.kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
         x: w.kind === 'relic' ? 48 : 57,
         y: w.kind === 'alchemy' ? 73 : w.kind === 'relic' ? 68 : 55,
       },

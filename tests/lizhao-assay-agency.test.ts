@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { lizhaoDepthCheckpoint } from "../tools/lizhao-depth-checkpoint";
@@ -125,7 +126,7 @@ it("炉况经回港与读档保留，回来可改用普通方法", () => {
 it.each(["idle", "cloudy", "clear", "stable"] as const)(
   "v50 %s 迁移不补发成果或清空世界日程",
   (phase) => {
-    const old = structuredClone(initial) as any;
+    const old = structuredClone(withoutChronicle(initial)) as any;
     old.version = 50;
     old.lizhao.assay = { phase, mistakes: 1 };
     old.lizhao.recipeVerified = phase === "stable";

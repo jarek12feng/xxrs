@@ -5,7 +5,7 @@ import { isCrossingAction, crossingQuote, crossingView, type CrossingMove } from
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
 import { channelingPreview, channelingSituation } from './channeling';
-import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturnText, type CovenantChoice } from './covenant';
+import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturnText, type CovenantChoice, type CovenantRenewal } from './covenant';
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
 import { applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
@@ -20,6 +20,7 @@ import { quoteSettlement, settleResources, formatStones } from "../economy";
 export type NascentAction =
   | { kind: "crossing"; move: CrossingMove }
   | CovenantChoice
+  | CovenantRenewal
   | { kind: "discoverMethod" | "practiceThunder" }
   | { kind: "studyMethod"; method: "continuity" | "stillness" }
   | { kind: "thunderMove"; move: Move; useHerbs?: boolean }
@@ -47,7 +48,7 @@ export type NascentAction =
     }
   | {
       kind: "ceremony";
-      choice: "discuss" | "witness" | "meal" | "renew" | "defer" | "solitary";
+      choice: "discuss" | "witness" | "meal" | "defer" | "solitary";
     }
   | { kind: "brew"; method: "self" | "commission"; fire: "steady" | "rush" }
   | { kind: "land"; choice: "shared" | "independent" }
@@ -282,12 +283,13 @@ export function nascentQuote(s: State, a: NascentAction) {
         need(n.ceremony !== "discussed" || !covenantReady(n.covenant), "先商定行礼、信物与往后的约定");
       else if (a.choice === "meal")
         need(n.ceremony !== "witnessed", "先完成见证");
-      else if (a.choice === "renew")
+      else if (a.choice === "renew") {
         need(
           !bonded || !["none", "deferred", "solitary"].includes(n.ceremony),
           "已有契约才可重温，且不重复行礼",
         );
-      else if (a.choice === "defer")
+        need(a.reply !== undefined && a.reply !== "listen", "先说清从哪件事谈起");
+      } else if (a.choice === "defer")
         need((!lover && !bonded) || !["none", "discussed"].includes(n.ceremony), "已相知定情才有待议仪式，行过的礼不再撤回");
       else if (a.choice === "solitary")
         need(lover || bonded || n.ceremony !== "none", "单身者可独自立愿");
@@ -705,7 +707,7 @@ export function runNascent(
           s.foundationJourney.contact = "letters";
       }
       if (a.choice==='witness') n.covenant.witnesses = n.covenant.form==='friends' ? nascentGuests(s).filter(name=>!['苏婉宁','尹照川'].includes(name)) : [];
-      record(covenantCeremonyText(s,a.choice));
+      record(covenantCeremonyText(s, a.choice, a.choice === "renew" ? a.reply : undefined));
       break;
     }
     case "claimMarrow":

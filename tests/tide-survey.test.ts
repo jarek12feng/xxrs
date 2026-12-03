@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -103,7 +104,7 @@ it("神识不足明确败退，耗材与轻伤可预估；中断不发奖励且�
 });
 it("v49迁移不补经历和奖励，未来版本及损坏记录拒绝", () => {
   const s = ready(),
-    old = JSON.parse(JSON.stringify(s));
+    old = JSON.parse(JSON.stringify(withoutChronicle(s)));
   old.version = 49;
   delete old.tideSurvey;
   const n = migrateSave(old);

@@ -23,7 +23,7 @@ const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
 const borrowedHerb = ref(false);
 const practiceMoves = ref<HTMLElement>();
-function practice(id: Move, borrow = false) {
+function practice(id: Move, borrow = borrowedHerb.value) {
   if (props.busy) return;
   borrowedHerb.value = borrow;
   move.value = id;
@@ -99,7 +99,7 @@ const swordOffer = computed(() => {
       ><span>自由试招 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
     <template #world
-      ><div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb }]" :key="stroke">
+      ><div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]" :key="stroke">
         <img
           :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
@@ -115,7 +115,7 @@ const swordOffer = computed(() => {
     <div class="practice-console">
       <div>
         <p class="practice-tell">{{ practiceTell }}</p>
-        <button v-if="move !== 'guard' && comparison?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
+        <button v-if="move !== 'guard' && !borrowedHerb && comparison?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
           借一株草，试守回气
         </button>
         <div ref="practiceMoves" class="practice-moves">
@@ -163,7 +163,7 @@ const swordOffer = computed(() => {
       {{ open ? "收起试招" : "在药坪试一招 · 可选" }}
     </button>
     <div v-if="open" class="practice-area">
-      <div class="practice-picture" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb }]" :key="stroke">
+      <div class="practice-picture" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]" :key="stroke">
         <img
           :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"

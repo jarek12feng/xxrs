@@ -10,14 +10,18 @@ import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import {heroArt} from '../presentation/art';
 import {nascentQuote,type NascentAction} from './rules';
 import {companionContact} from './contact';
-import {partnerName,covenantMemory,covenantReady} from './covenant';
+import {partnerName,covenantKeepsake,covenantMemory,covenantReady,covenantRenewalChoices} from './covenant';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('companion');
 const mealOpen=ref(false);
 const justMarried=ref(false);
+const renewalReceipt=ref("");
 const meal=computed(()=>covenantMeal(props.game,justMarried.value));
 watch(()=>props.game.nascentSoul.ceremony,(next,old)=>{if(next==='married' && old==='witnessed'){justMarried.value=true;mealOpen.value=true;}});
+watch(()=>props.game.nascentSoul.ceremony,(next,old)=>{
+ if(next==='renewed' && old!=='renewed') renewalReceipt.value=props.game.nascentSoul.last;
+});
 watch(()=>!!meal.value,available=>{if(!available)mealOpen.value=false;});
 const n=computed(()=>props.game.nascentSoul);
 const c=computed(()=>n.value.covenant);
@@ -27,11 +31,14 @@ const partnerArt=computed(()=>props.game.social.gender==='male' && ['witnessed',
 const partner=computed(()=>partnerName(props.game));
 const present=computed(()=>companionContact(props.game).availableForMeeting && companionContact(props.game).reliable && (companionContact(props.game).present || companionContact(props.game).invitationCurrent));
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
+const renewing=computed(()=>props.game.foundationJourney.bond==='covenant' && ['none','deferred','solitary'].includes(n.value.ceremony));
 const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐':n.value.ceremony==='married'||n.value.ceremony==='renewed'?'旧约新灯':n.value.ceremony==='discussed'?'同心之约 · 筹备':'古渡小院 · 重逢');
 const speechTurns=computed(()=>!present.value ? [] :
  n.value.ceremony==='married' ? ['饭还温着，先坐下吃。', '长关也好，远行也好，等吃完这顿，咱们慢慢商量。'] :
  n.value.ceremony==='witnessed' ? ['约书收好了，灯也还亮着。', '旁的事明日再说，今夜陪我把这顿饭吃完。'] :
  n.value.ceremony==='discussed' ? ['礼不必做给旁人看。你我往后能守住的，才值得写在约书上。'] :
+ n.value.ceremony==='renewed' ? ['旧约收好了。茶还是热的，再坐一会儿？'] :
+ renewing.value ? ['你看，纸上的折痕还在。坐近些，我们把旧约摊开。'] :
  lover.value ? ['坐一会儿吧，这回不赶路。', '这些年见面总在说下一程，今日也让我听听，你过得好不好。'] :
  ['坐吧，茶还热着。', '难得在这儿碰面，说说你近来的见闻？']);
 const hotspots=computed(()=>[
@@ -56,7 +63,9 @@ const rows=computed(()=>{
  if(!present.value) add('沿信路约见，等候回音',{kind:'contact'});
  if(present.value&&lover.value){
  if(['none','deferred','solitary'].includes(stage)){
-  if(props.game.foundationJourney.bond==='covenant') add('取出旧信物，重温当年的约定',{kind:'ceremony',choice:'renew'});
+  if(renewing.value) {
+   if(selected.value==='companion' || selected.value==='table') rows.push(...covenantRenewalChoices(props.game));
+  }
   else {
    add('说起我们曾一起走过的险路',{kind:'covenant',topic:'meeting',choice:'remember'});
    add('先问你，这些年过得如何',{kind:'covenant',topic:'meeting',choice:'listen'});
@@ -95,8 +104,10 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
    <div v-if="n.ceremony==='witnessed'&&c.witnesses.length" class="covenant-witnesses">{{c.witnesses.join(' · ')}}<small>在院中见证</small></div>
   </template>
   <template #status><p v-if="n.ceremony==='discussed'">{{c.form==='none'?'行礼未定':c.form==='quiet'?'两人简礼':'邀友相见'}} · {{c.token==='none'?'信物未选':c.token==='map'?'两份归路图':'一对素绳'}} · {{c.promise==='none'?'旧约待续':c.promise==='return'?'出关报平安':'远行留信路'}}</p></template>
-  <p v-if="present&&lover&&['none','deferred','solitary'].includes(n.ceremony)&&c.meeting==='none'" class="covenant-prologue">{{covenantMemory(game)}} {{partner}}把茶推近了些。</p>
-  <details v-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" class="covenant-dialogue"><summary>方才说过的话</summary><p>{{n.last}}</p></details>
+  <p v-if="present && renewing && selected==='table'" class="covenant-prologue">旧约的纸角翘着，{{partner}}用{{covenantKeepsake(game)}}将它压平。</p>
+  <p v-else-if="present && lover && !renewing && ['none','deferred','solitary'].includes(n.ceremony) && c.meeting==='none'" class="covenant-prologue">{{covenantMemory(game)}} {{partner}}把茶推近了些。</p>
+  <p v-if="renewalReceipt" class="covenant-dialogue" role="status">{{renewalReceipt}}</p>
+  <details v-else-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" class="covenant-dialogue"><summary>方才说过的话</summary><p>{{n.last}}</p></details>
   <button v-if="meal" :disabled="busy" @click="justMarried=false;mealOpen=true">在灯下坐一会儿</button>
   <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
   <p v-if="n.ceremony==='married'" class="covenant-receipt">信物已交换，约书已落名。{{partner}}仍会继续自己的修行。</p>

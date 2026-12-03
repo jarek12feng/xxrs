@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
+import { gateGlimpse } from "./proof-chronicle/content";
 import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
@@ -56,6 +57,7 @@ import {
 } from "vue";
 const preparationSelection = ref<PreparationSelection | null>(null);
 const inventoryRelic = ref<"sword" | "vial">();
+const inventoryPouch = ref(false);
 const playtestEnabled = new URLSearchParams(window.location.search).get("playtest") === "1";
 import GameHelp from "./feedback/GameHelp.vue";
 import { build, playableScope } from "./feedback/build";
@@ -328,7 +330,10 @@ async function closeReceipt() {
     resumeStory();
     await nextTick();
     storyScenes.value?.choose("road");
-  } else if (foundationHandoff === "foundation") await resumeFoundationJourney();
+  } else if (foundationHandoff === "foundation") {
+    await resumeFoundationJourney();
+    storyScenes.value?.openFoundationFlightLesson();
+  }
   if (
     returnPanel &&
     !(returnPanel === "world" && view.value === "story") &&
@@ -349,7 +354,7 @@ async function closeReceipt() {
     document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
   else if (practiceHandoff)
     document.querySelector<HTMLButtonElement>('.first-practice-yard .practice-borrow, .first-practice-yard .practice-moves button')?.focus({ preventScroll: true });
-  else if (foundationHandoff === "foundation")
+  else if (foundationHandoff === "foundation" && !document.querySelector('.sword-flight-lesson'))
     document.querySelector<HTMLButtonElement>('[data-hotspot="flight-lesson"]')?.focus({ preventScroll: true });
   else if (foundationHandoff === "road") {
     const heading = document.querySelector<HTMLElement>(".road-panel .narrative-heading h2");
@@ -580,8 +585,12 @@ function openRelicWorkshop(relic: "sword" | "vial") {
 async function reviewReceiptEquipment() {
   if (!receipt.value) return;
   const milestone = receipt.value?.milestone;
+  const pouch = receipt.value.chroniclePouch;
   await closeReceipt();
-  if (milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")) {
+  if (pouch) {
+    openPanel("inventory");
+    if (dialog.value === "inventory") inventoryPouch.value = true;
+  } else if (milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")) {
     openPanel("inventory");
     if (dialog.value === "inventory") inventoryRelic.value = milestone.item;
   } else openPanel("skills");
@@ -745,7 +754,10 @@ watch([game, dialog, atlasMode, selectedPlace], ([state, panel, mode, place]) =>
     rememberFamilySearch(state, place, localStorage);
 });
 watch(dialog, (next, previous) => {
-  if (previous === "inventory" && next !== "inventory") inventoryRelic.value = undefined;
+  if (previous === "inventory" && next !== "inventory") {
+    inventoryRelic.value = undefined;
+    inventoryPouch.value = false;
+  }
 });
 watch(receiptBattleFinishing, finishing => {
   if (finishing || !receiptWaitingFor.value) return;
@@ -1572,10 +1584,7 @@ onUnmounted(() => {
         <div class="art-copy">
           <span class="eyebrow">炼气篇 / 初入仙途</span>
           <h1>初入听松山</h1>
-          <p>
-            你想学会真正的功法，走出眼前这片群山。<br />
-            听松山下，一名药工迟迟未归。先备好行装，去试试自己能走多远。
-          </p>
+          <p>{{ gateGlimpse }}</p>
         </div>
       </div>
       <section class="creation-form">
@@ -2195,6 +2204,7 @@ onUnmounted(() => {
         <InventoryPanel
           v-else-if="dialog === 'inventory' && game"
           :initial-relic="inventoryRelic"
+          :initial-pouch="inventoryPouch"
           :receipt="receipt"
           :game="game"
           :busy="ui.busy"
@@ -2225,7 +2235,7 @@ onUnmounted(() => {
           @family-dossier="showFamilyDossier" @foundation="resumeFoundationJourney"
           @resume-story="resumeStory"
         />
-        <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @open="dialog = $event" />
+        <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @act="act" @open="dialog = $event" />
         <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
           <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" />
           <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />

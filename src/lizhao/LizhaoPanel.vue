@@ -20,7 +20,7 @@ import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
-import CombatBar from "../scene2d/combat/CombatBar.vue";
+import CombatBar, { type CombatOption } from "../scene2d/combat/CombatBar.vue";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 import { foundationPower } from "../foundation-journey/combat";
 import { lizhaoOptions } from "./view";
@@ -33,7 +33,7 @@ import {
   type LizhaoAction,
 } from "./rules";
 import { lizhaoMoves } from "./state";
-import { lizhaoRound, lizhaoWindow, type LizhaoEncounter } from "./combat";
+import { hanEscapeWindow, lizhaoRound, lizhaoWindow, type LizhaoEncounter } from "./combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
@@ -211,8 +211,8 @@ function send(action: LizhaoAction) {
   submitted = action.kind === "move" ? { state: props.game, move: action.move } : undefined;
   emit("act", { type: "lizhao", action });
 }
-const combatOptions = computed(() =>
-  lizhaoMoves.map((move) => {
+const combatOptions = computed(() => {
+  const commands = lizhaoMoves.map<CombatOption>((move) => {
     const duel = l.value.duel;
     const round = lizhaoRound(props.game, move);
     const p = round?.exchange;
@@ -231,9 +231,23 @@ const combatOptions = computed(() =>
       }) : '',
       disabled: !!lizhaoQuote(props.game, { kind: "move", move }).error,
     };
-  }),
-);
+  });
+  if (hanEscapeWindow(props.game)) {
+    commands.push({
+      id: "escape-shoal",
+      label: "踏外礁，带药离湾",
+      detail: "本合即可脱身，保住药材并结束追索。雇契留在他手里，回港补药仍加价。",
+      warning: "",
+      disabled: !!lizhaoQuote(props.game, { kind: "withdraw", route: "shoal" }).error,
+    });
+  }
+  return commands;
+});
 function move(id: string) {
+  if (id === "escape-shoal") {
+    send({ kind: "withdraw", route: "shoal" });
+    return;
+  }
   const m = lizhaoMoves.find((v) => v === id);
   if (m) send({ kind: "move", move: m });
 }
@@ -280,7 +294,7 @@ const hero = computed(() =>
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
           :alt="visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? '韩砺舟已收刀，在礁边等你发落' : '韩砺舟持刀守在礁前'"
         />
-        <figcaption>
+        <figcaption v-if="!l.duel">
           {{ visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? "韩砺舟 · 已收刀" : "韩砺舟" }}
         </figcaption>
       </figure>
@@ -327,14 +341,14 @@ const hero = computed(() =>
         :tell="lizhaoTell(game)"
         :options="combatOptions"
         :busy="busy"
-        retreat-label="撤回港口 · 不耗年月、不加伤"
+        :retreat-label="l.duel.kind === 'han' ? '暂撤回港口 · 追索未了 · 不耗年月、不加伤' : '撤回港口 · 不耗年月、不加伤'"
         :retreat-disabled="!!lizhaoQuote(game, { kind: 'withdraw' }).error"
         :last-exchange="l.duel.turn ? l.last : ''"
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
         <template #preparation>
-          <p class="combat-risk-summary" v-if="l.duel.kind === 'han'">限十八合，气势耗尽即陨落。撤回后主药、辅药保留，赴约须重新安排。</p>
+          <p class="combat-risk-summary" v-if="l.duel.kind === 'han'">限十八合，气势耗尽即陨落。暂撤时主药、辅药保留，取契须胜过韩砺舟。</p>
           <p class="combat-risk-summary" v-else-if="l.duel.kind === 'inner'">积毒 {{ l.duel.toxin }} / 100。毒满或气势耗尽即陨落。撤回后外层通路与行装保留。</p>
           <p class="combat-risk-summary" v-else>积毒 {{ l.duel.toxin }} / 100。外层败退伤势 +2，材料与已开道路保留。</p>
         </template>
@@ -379,6 +393,7 @@ const hero = computed(() =>
 .action-detail, .action-cost { display: block; margin: 4px 0; }
 .past-response summary { cursor: pointer; }
 .combat-risk-summary { margin: 0 0 8px; }
+.lizhao-stage :deep([data-combat-command="escape-shoal"]) { grid-column: 1 / -1; }
 .lizhao-hero {
   anchor-name: --caster;
   position: absolute;

@@ -279,7 +279,7 @@ onUnmounted(() => {
           opacity: frame.departure,
           transform: `scale(${1 + progress * 0.8}) translateY(${progress * (airborne ? 35 : 0)}%)`,
         }"
-      ><FerryPassageProps v-if="scenery.leavingFerry" :outcome="scenery.leavingFerry" /></div>
+      ><FerryPassageProps v-if="scenery.leavingFerry" :outcome="scenery.leavingFerry" :game="game" /></div>
       <div
         class="flight-destination"
         :style="{
@@ -415,7 +415,7 @@ onUnmounted(() => {
     </header>
     <slot name="route-note" :phase="frame.phase" />
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="progress" :via-name="viaName" />
-    <div class="flight-caption" role="status" :class="{ 'caption-left': captionLeft, 'caption-ashore': ashore && ashore.x < 50 && frame.phase === 'arrived' }">
+    <div class="flight-caption" :id="swordPractice ? 'trial-flight-landing' : undefined" role="status" :class="{ 'caption-left': captionLeft, 'caption-ashore': ashore && ashore.x < 50 && frame.phase === 'arrived' }">
       <p>{{ phaseLabel }}</p>
       <span v-if="frame.phase === 'arrived' && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
       <span v-else-if="frame.phase === 'takeoff' && scenery.departureNote">{{ scenery.departureNote }}</span>

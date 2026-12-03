@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { dispatch, validState, migrateSave, type Intent } from "../src/core";
 import { auctionFixture } from "../tools/auction-checkpoint";
+import { goldenAuctionFixture } from "../tools/golden-auction-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
 import AuctionScene from "../src/auction/AuctionScene.vue";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
@@ -44,6 +45,8 @@ it.each(["market", "foundation"] as const)(
       await nextTick();
     };
     try {
+      const spoken = () => host.querySelector(".spoken-accessible")?.textContent;
+      expect(spoken()).toContain(venue === "market" ? "木牌" : "封签");
       await click("领取目录");
       const saved = structuredClone(state.value.treasures.auction);
       const beforeReopen = structuredClone(state.value);
@@ -69,12 +72,25 @@ it.each(["market", "foundation"] as const)(
       await nextTick();
       await click("设定上限");
       await click("入席参拍");
+      expect(spoken()).toContain(venue === "market" ? "木台" : "报头价");
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
       expect(state.value.treasures.auction!.lots).toEqual(saved!.lots);
-      for (let i = 0; i < 40 && state.value.treasures.auction!.index === 0; i++)
+      const beforeBids = state.value;
+      for (let i = 0; i < 40 && state.value.treasures.auction!.index === 0; i++) {
         await click("出价 ");
+        if (state.value.treasures.auction!.index === 0) {
+          expect(spoken()).toContain("席上又添了一口");
+          expect(state.value.stones).toBe(beforeBids.stones);
+        }
+      }
       expect(state.value.treasures.auction!.lots[0].result).toBe("won");
+      expect(spoken()).toContain("已经落槌，记在道友名下");
+      const beforePass = state.value;
+      await click("放弃本拍");
+      expect(spoken()).toContain("上一件道友已让过");
+      expect(state.value.stones).toBe(beforePass.stones);
+      expect(state.value.month).toBe(beforeBids.month);
       await click("厅门");
       await click("正式退出本届");
       expect(state.value.treasures.auction!.closed).toBe(true);
@@ -88,6 +104,83 @@ it.each(["market", "foundation"] as const)(
     }
   },
 );
+it("连续让拍逐件报出新拍品，收起上一句仍能听见下一件", async () => {
+  const saved = dispatch(auctionFixture(), {
+    type: "treasure", action: { kind: "catalog", venue: "market" }, id: "catalog",
+  });
+  const game = shallowRef(dispatch(saved, {
+    type: "treasure", action: { kind: "enter" }, id: "enter",
+  }));
+  let serial = 0;
+  const host = document.createElement("div");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  Object.defineProperty(reducedMotion, "matches", { value: true });
+  const media = vi.spyOn(window, "matchMedia").mockReturnValue(reducedMotion);
+  const app = createApp({
+    render: () => h(AuctionScene, {
+      venue: "market", game: game.value, busy: false,
+      onAct: (intent: Intent) => {
+        game.value = dispatch(game.value, { ...intent, id: `pass-${++serial}` });
+      },
+    }),
+  });
+  app.mount(host);
+  try {
+    const pass = () => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === "放弃本拍")!;
+    const speech = () => host.querySelector(".spoken-accessible")?.textContent;
+    pass().click();
+    await nextTick();
+    expect(speech()).toContain("第 2 件");
+    host.querySelector<HTMLButtonElement>(".dialogue-close")!.click();
+    await nextTick();
+    expect(speech()).toBeUndefined();
+    pass().click();
+    await nextTick();
+    expect(speech()).toContain("第 3 件");
+    expect(game.value.treasures.auction!.lots.map(lot => lot.result)).toEqual(["passed", "passed", "waiting"]);
+  } finally {
+    app.unmount();
+    media.mockRestore();
+  }
+});
+
+it("从目录回到管事候会，显示场内反馈并能去拍台入席", async () => {
+  let start = goldenAuctionFixture();
+  start = dispatch(start, { type: "outerSea", id: "auction-news", action: { kind: "auctionNews" } });
+  start = dispatch(start, { type: "outerSea", id: "auction-guild", action: { kind: "guild" } });
+  const game = shallowRef(start);
+  const host = document.createElement("div");
+  let serial = 0;
+  const app = createApp({
+    render: () => h(AuctionScene, {
+      venue: "golden", game: game.value, busy: false,
+      onAct: (intent: Intent) => {
+        const before = game.value;
+        game.value = dispatch(before, { ...intent, id: `auction-handoff-${++serial}` });
+        expect(actionReceipt(before, game.value, intent)?.sceneLocal).toBe(true);
+      },
+    }),
+  });
+  app.mount(host);
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.includes(label))!;
+    expect(button.disabled).toBe(false);
+    button.click();
+    await nextTick();
+  };
+  try {
+    await click("领取目录");
+    await click("回管事处候会");
+    expect(game.value.month).toBe(start.month);
+    await click("在当地候会");
+    expect(game.value.month).toBe(start.month + 2);
+    expect(host.querySelector(".auction-receipt")?.textContent).toContain("候会结束");
+    await click("展开本届目录");
+    await click("去拍台入席");
+    expect(host.querySelector("[aria-label='现场操作']")?.textContent).toContain("入席参拍");
+    expect(game.value.treasures.auction?.entered).toBe(false);
+  } finally { app.unmount(); }
+});
 it("空手退席后司拍不误报成交，回访结算取自本届拍单", async () => {
   let s = dispatch(auctionFixture(), { type: "treasure", action: { kind: "catalog", venue: "market" }, id: "cat" });
   s = dispatch(s, { type: "treasure", action: { kind: "leave" }, id: "leave" });
@@ -100,6 +193,7 @@ it("空手退席后司拍不误报成交，回访结算取自本届拍单", asyn
     host.querySelector<HTMLButtonElement>('[data-hotspot="rostrum"]')!.click();
     await nextTick();
     expect(host.textContent).toContain("本届三拍均已让过，未付灵石");
+    expect(host.querySelector(".spoken-accessible")?.textContent).toContain("本届已封簿");
     expect(host.textContent).not.toContain("收好拍得的物件");
     expect(host.textContent).not.toContain("镇潮印已出战");
   } finally { app.unmount(); }

@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { describe, expect, it } from "vitest";
 import {
   createGame,
@@ -160,7 +161,7 @@ describe("传讯与旧信", () => {
       action: { kind: "catalog", venue: "market" },
       id: "catalog",
     });
-    const l = s.correspondence.letters[0]!;
+    const l = s.correspondence.letters.find(letter => letter.id.startsWith("auction:market:"))!;
     s = mail(s, { kind: "follow", letter: l.id });
     s = dispatch(s, {
       type: "treasure",
@@ -219,7 +220,7 @@ describe("传讯与旧信", () => {
   });
   it("迁移 v46 仅补空信册，不补历史；损坏和未来档拒绝", () => {
     const s = invitation();
-    const { correspondence: _, ...rest } = s;
+    const { correspondence: _, ...rest } = withoutChronicle(s);
     const old = { ...rest, version: 46 },
       copy = structuredClone(old);
     const n = migrateSave(old);
@@ -234,7 +235,7 @@ describe("传讯与旧信", () => {
   });
   it("拒绝重复ID、未来收信时间、伪响应和畸形信件", () => {
     const s = invitation(),
-      l = s.correspondence.letters[0]!;
+      l = s.correspondence.letters.find(letter => letter.id === "pact:invitation")!;
     expect(validCorrespondence({ letters: [l, l] }, s.month)).toBe(false);
     for (const change of [
       { received: s.month + 1 },
@@ -259,7 +260,7 @@ describe("传讯与旧信", () => {
         months: 1,
         id: "work",
       });
-      expect(s.correspondence.letters[0]!.followed).toBe(true);
+      expect(s.correspondence.letters.find(letter => letter.id === "pact:invitation")!.followed).toBe(true);
       return s;
     }
     expect(replay()).toEqual(replay());

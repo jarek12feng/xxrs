@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { Intent, State } from '../core';
 import { actorAppearance, heroArt } from '../presentation/art';
 import NarrativeStage from '../scene2d/NarrativeStage.vue';
@@ -7,7 +7,7 @@ import TravelJourneyScene from './TravelJourneyScene.vue';
 import { studyError } from './rules';
 import type { TravelScenery } from './travel-scenery';
 
-const props = withDefaults(defineProps<{ game: State; busy: boolean; returnLabel?: string }>(), { returnLabel: '回到行前居' });
+const props = withDefaults(defineProps<{ game: State; busy: boolean; returnLabel?: string; landingClue?: string }>(), { returnLabel: '回到行前居' });
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const phase = ref<'watch' | 'tilted' | 'steady' | 'flight'>('watch');
 const root = ref<HTMLElement>();
@@ -23,9 +23,10 @@ const scenery = computed<TravelScenery>(() => ({
   duration: 6300,
   cruise: '剑身穿过第一阵山风',
   verse: '近处松梢从脚下退开，谷底的旧路一下子变小了。',
-  arrivalNote: props.game.adventure.road.surveyed
-    ? '御剑初试 · 起落已稳。今后出行可选御剑，亲自驾剑抵达一程即可熟习。'
-    : '御剑初试 · 起落已稳。先走通青嶂归路、问清无名渡去向，再驾剑远行。',
+  arrivalNote: [
+    '御剑初试 · 起落已稳。下次出门可以驾剑。',
+    props.landingClue,
+  ].filter(Boolean).join(' '),
   landing: { x: 70, y: 86 },
 }));
 const mentor = computed(() => [{
@@ -35,13 +36,20 @@ const mentor = computed(() => [{
       '松梢还在响。先看绳梢，等它垂下来，再把剑托平。',
 }]);
 
+onMounted(() => {
+  const heading = root.value?.querySelector<HTMLElement>('.narrative-heading h2');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+});
 watch(() => props.game.wayfaring.swordFlight, (flight, previous) => {
   if (phase.value === 'steady' && previous === 'none' && flight === 'practiced') phase.value = 'flight';
 });
 async function balance(steady: boolean) {
   phase.value = steady ? 'steady' : 'tilted';
   await nextTick();
-  if (steady) root.value?.querySelector<HTMLButtonElement>('.practice-flight')?.focus({ preventScroll: true });
+  root.value?.querySelector<HTMLButtonElement>(steady ? '.practice-flight' : '.balance-slow')?.focus({ preventScroll: true });
 }
 async function land() {
   await nextTick();
@@ -61,8 +69,9 @@ function leave() {
     <TravelJourneyScene v-if="phase === 'flight'" :game="game" :scenery="scenery" sword-practice
       from-name="试剑坡" to-name="对崖石台" close-label="跳过演出 · 收剑落地" @finished="land">
       <template #arrival-actions>
-        <slot name="next" />
-        <button :disabled="busy" @click="leave">{{ returnLabel }}</button>
+        <slot name="arrival-actions">
+          <button :disabled="busy" @click="leave">{{ returnLabel }}</button>
+        </slot>
       </template>
     </TravelJourneyScene>
     <NarrativeStage v-else compact-inspector :image="slope" title="听松行前居 · 试剑坡"
@@ -83,7 +92,7 @@ function leave() {
       <template v-else>
         <p role="status">{{ phase === 'tilted' ? '横风掀起剑尖，剑脊磕回了石面。红绳仍绷在风里。' : '季衡搁下一柄练习剑。崖边的红绳被横风扯得笔直。' }}</p>
         <button v-if="phase === 'watch'" :disabled="busy" @click="balance(false)">趁风托剑</button>
-        <button :disabled="busy" @click="balance(true)">等绳落下，缓缓托剑</button>
+        <button class="balance-slow" :disabled="busy" @click="balance(true)">等绳落下，缓缓托剑</button>
       </template>
     </NarrativeStage>
   </section>
@@ -91,6 +100,8 @@ function leave() {
 
 <style scoped>
 .sword-flight-lesson { position: relative; }
+.sword-flight-lesson :deep(.flight-caption) { max-width: min(31em, 48%); line-height: 1.55; }
+.sword-flight-lesson :deep(.flight-return) { background: #1d3735; color: #f4ead3; border-color: #b6af8e; }
 .student, .practice-sword, .wind-ribbon { position: absolute; pointer-events: none; }
 .student { left: 37%; bottom: 13%; width: 15%; height: 36%; object-fit: contain; object-position: center bottom; }
 .practice-sword { left: 47%; bottom: 11%; width: clamp(48px, 8vw, 128px); transform: rotate(42deg); transition: bottom 650ms ease, transform 500ms ease; }
@@ -98,5 +109,10 @@ function leave() {
 [data-lesson-phase='tilted'] .practice-sword { transform: rotate(15deg); }
 .wind-ribbon { left: 52%; bottom: 44%; width: 42px; height: 7px; background: #a64c3c; transform-origin: left center; transform: rotate(-11deg); transition: transform 600ms ease; box-shadow: 0 1px 3px #0b181da0; }
 [data-lesson-phase='steady'] .wind-ribbon { transform: rotate(79deg); }
+@media (max-width: 700px) {
+  .sword-flight-lesson :deep(.flight-caption) { max-width: 86%; }
+  .sword-flight-lesson :deep(.flight-controls) { gap: 8px; }
+  .sword-flight-lesson :deep(.travel-playback-actions button) { padding: 8px 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .practice-sword, .wind-ribbon { transition: none; } }
 </style>

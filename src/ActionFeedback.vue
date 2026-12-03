@@ -227,12 +227,16 @@ const ritualText = {
         <template v-if="isAdvancement">
           <p class="receipt-next">{{ receipt.advancement?.use }}</p>
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
+          <p v-if="receipt.chroniclePouch" class="receipt-note">温蘅把补好的青线药囊交还给你，已收入储物袋。</p>
           <p class="receipt-time">{{ receiptTime }}</p>
           <details class="advancement-details">
             <summary>查看本次修行收支</summary>
             <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
           </details>
-          <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
+          <div class="advancement-actions">
+            <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
+            <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
+          </div>
         </template>
         <template v-else>
         <figure v-if="receipt.escortDelivery" class="escort-delivery">
@@ -243,6 +247,10 @@ const ritualText = {
           <span class="completion-seal" aria-hidden="true">成</span>
           <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
         </section>
+        <details v-if="receipt.proof?.length" class="advancement-details">
+          <summary>证道纪事</summary>
+          <p v-for="line in receipt.proof" :key="line" class="proof-imprint">{{ line }}</p>
+        </details>
         <p v-if="receipt.milestone && milestone?.kind !== 'golden'" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
           <ItemArt :id="receipt.equipment.artId ?? receipt.equipment.id" :size="72" />
@@ -361,6 +369,8 @@ const ritualText = {
 .advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}
 .advancing .receipt-body h2{font-size:22px;margin:6px 0 10px}
 .advancing .receipt-next{margin:10px 0}
+.advancement-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.advancement-actions button{margin:0}
 .foundation-reflection{margin:10px 0;padding:4px 12px;border-inline-start:2px solid #bca274;text-align:start}
 .foundation-reflection p{margin:0;line-height:1.6}
 .advancing .ritual-caption{min-height:0;letter-spacing:1px}
@@ -654,6 +664,13 @@ const ritualText = {
 }
 @media (min-width: 901px) {
   body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock { left: 20px; right: auto; bottom: 70px; }
+  body:has(.outer-sea :is(.inner-vault-review, .tide-survey)) .receipt-dock {
+    top: 78px;
+    left: 20px;
+    right: auto;
+    bottom: auto;
+  }
+  body:has(.outer-sea .tide-survey) .receipt-dock :is(.eyebrow, .receipt-brief) { display: none; }
   body:has(.after-world.voyage) .receipt-dock {
     left: 50%;
     top: 4px;

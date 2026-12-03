@@ -60,13 +60,15 @@ export function openingScene(a: Adventure) {
     case "ferry":
       image = "/art/initiation/herb-ferry-arrival.webp";
       objects.push(
-        object("origin", "家中药囊", 43, 78, "药囊缝边还留着家乡晒药的草屑。你带着初学的引气法来到听松，尚未拜入宗门。", []),
+        object("origin", "家中药囊", 43, 78, "", []),
         object(
           "basket",
           a.clue ? "药篓 · 已查明" : "漂回的药篓",
           25,
           67,
-          "湿布上泛着青光，篓口的绳结朝内收紧。",
+          a.clue
+            ? "红绳还压在篓底。篓口那个结的绳尾，从外头看不见。"
+            : "湿布贴在篓口，水正从竹篾缝里淌下来。",
           ["inspect"],
         ),
         object(
@@ -85,13 +87,13 @@ export function openingScene(a: Adventure) {
           38,
           a.clue
             ? "带着青瘴粉，去药庐问温蘅。"
-            : "你认得药队的绳结，先看看漂回的药篓。",
+            : "石阶没入雾里。渡边那只药篓还在滴水。",
           a.step === "invitation" ? ["enter"] : ["depart"],
         ),
       );
       lead = a.clue
         ? "青瘴粉留在篓中。沿石阶上山，去药庐问温蘅。"
-        : "你来听松求学，却认出漂回的药篓系着药队求援的结。药篓上的痕迹或许能说明他们的去向。";
+        : "山里响了三声铃。漂回的药篓碰着石阶，陆迟按住了篓沿。";
       break;
     case "apothecary":
       image = "/art/scene2d/apothecary-floor-v1.png";

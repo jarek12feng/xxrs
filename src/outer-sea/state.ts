@@ -1,5 +1,13 @@
 import { goldenCap } from "../conclave/state";
 import type { State } from "../world";
+import type { BattleState } from "../combat";
+import { validInnerReview, type InnerReview } from "./inner-review-record";
+
+export type SeaDuel = BattleState & {
+  depth: 1 | 2;
+  effect: string;
+};
+
 export interface OuterSea {
   location: "home" | "ferry" | "ruins" | "guild";
   met: boolean;
@@ -16,13 +24,8 @@ export interface OuterSea {
   reminded: boolean;
   /** Soundings personally copied at the guild's map table. */
   guildChart?: true;
-  duel: import("../combat").BattleState & {
-    depth: 1 | 2;
-    hp: number;
-    enemy: number;
-    turn: number;
-    effect: string;
-  } | null;
+  duel: SeaDuel | null;
+  innerReview?: InnerReview;
   last: string;
 }
 export const freshOuterSea = (): OuterSea => ({
@@ -102,6 +105,7 @@ export function validOuterSea(s: State) {
     return false;
   if ((o.attuned && !o.seal) || (o.method !== "none" && !o.manual))
     return false;
+  if (Object.hasOwn(o, "innerReview") && !validInnerReview(o)) return false;
   if (o.notice !== null && (!int(o.notice, s.month) || o.reward === "none"))
     return false;
   if (o.reminded && (o.notice === null || s.month < o.notice + 600))

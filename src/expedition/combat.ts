@@ -5,19 +5,35 @@ import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
+import { hasEquippedRelic } from "../equipment";
+import { arrayApproaches, arrayOpening } from "./array-current";
 export function expeditionArtContext(s:State) {
   const q=s.expedition,e=encounters[q.cleared];
-  return q.duel && e ? gameArtContext(s,{previous:q.effect,opponent:q.cleared===2?'array':'human',tell:e.pattern[q.duel.turn%e.pattern.length]!}) : null;
+  if (!q.duel || !e) return null;
+  const context = gameArtContext(s,{previous:q.effect,opponent:q.cleared===2?'array':'human',tell:e.pattern[q.duel.turn%e.pattern.length]!});
+  if (arrayOpening(s) === "sever" && hasEquippedRelic(s, 1, "sword"))
+    context.swordPursuit = "intercept";
+  return context;
 }
 export const expeditionArts=(s:State)=>gameArts(expeditionArtContext(s));
+export function expeditionTell(s: State) {
+  const opening = arrayOpening(s);
+  if (opening) return arrayApproaches[opening].tell;
+  const { cleared, duel } = s.expedition;
+  const encounter = encounters[cleared];
+  return duel && encounter ? encounter.tells[duel.turn % encounter.tells.length]! : "";
+}
 export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const q = s.expedition;
   if (!q.duel) return null;
   const context=art ? expeditionArtContext(s) : null;
+  const encounter = encounters[q.cleared]!;
+  const intercept = art === "swordRush" && context?.swordPursuit === "intercept";
+  const backflow = art === "vialStream" && arrayOpening(s) === "return";
   const quote = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
-    encounter: encounters[q.cleared]!,
+    encounter: intercept ? { ...encounter, responses: ["guard", "strike"] } : encounter,
     battle: q.duel,
     effect: q.effect,
     arrayCore: q.cleared === 2,
@@ -27,6 +43,16 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   if (cargo === "pursued") {
     return { ...quote, correct: true, incoming: 0, note: cargoBeat.pursued, cargo: "pursued" as const };
   }
+  if (intercept)
+    return { ...quote, incoming: 0, note: arrayApproaches.sever.opening, cargo, arrayResponse: "sever" as const };
+  if (backflow)
+    return {
+      ...quote,
+      damage: quote.damage + 8 * (q.duel.combatScale ?? 1),
+      note: quote.note + arrayApproaches.return.opening,
+      cargo,
+      arrayResponse: "return" as const,
+    };
   return { ...quote, cargo };
 }
 

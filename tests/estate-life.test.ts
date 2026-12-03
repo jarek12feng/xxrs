@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { estateRevisitCheckpoint } from "../tools/world-revisits-checkpoint";
@@ -187,7 +188,7 @@ it("最后一个月被事件或寿尽打断不记成果，不发报酬；已耗�
   expect(last.estateLife.completed.medicine).toBe(0);
 });
 it("v59保守补空记录，未知未来版本与损坏数据拒绝", () => {
-  const old = JSON.parse(JSON.stringify(base));
+  const old = JSON.parse(JSON.stringify(withoutChronicle(base)));
   old.version = 59;
   delete old.estateLife;
   const n = migrateSave(old);

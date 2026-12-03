@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import {expect,it} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
 import {conclaveCheckpoint} from '../tools/conclave-checkpoint';
@@ -49,7 +50,7 @@ it('全部局部状态均有无物资恢复路线，不会因试错锁死',()=>{
 it('v54保留已学与进行中的阶段，新版拒绝缺失或非法试阵数据',()=>{
  const base=start();
  for(const version of [53,54])for(const step of [0,1] as const){
-  const old=structuredClone(base) as any;old.version=version;if(version===53)delete old.nascentSoul.crossing;old.goldenStory.practice.step=step;delete old.goldenStory.practice.spirit;
+  const old=structuredClone(withoutChronicle(base)) as any;old.version=version;if(version===53)delete old.nascentSoul.crossing;old.goldenStory.practice.step=step;delete old.goldenStory.practice.spirit;
   const before=JSON.stringify(old),up=migrateSave(old);
   expect(up.goldenStory.practice!.step).toBe(step);expect(up.goldenStory.practice!.spirit).toEqual(freshSpiritPractice(step));
   expect(JSON.stringify(old)).toBe(before);expect(validState(up)).toBe(true);
@@ -58,7 +59,7 @@ it('v54保留已学与进行中的阶段，新版拒绝缺失或非法试阵数�
  expect(validState(bad)).toBe(false);expect(()=>migrateSave(bad)).toThrow();
  bad.goldenStory.practice.spirit={anchored:true,echoes:3,pressure:0};expect(validState(bad)).toBe(false);
  let done=base;for(const m of teachingSolution('spirit'))done=move(done,m);
- const old=structuredClone(done) as any;old.version=54;
+ const old=structuredClone(withoutChronicle(done)) as any;old.version=54;
  const up=migrateSave(old);expect(up.goldenStory.practice).toBeNull();expect(up.goldenStory.teachings).toEqual(done.goldenStory.teachings);
  expect(up.goldenStory.teachingPracticeResults).toEqual(done.goldenStory.teachingPracticeResults);
  expect(()=>migrateSave({...done,version:done.version+1})).toThrow();

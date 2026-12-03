@@ -45,10 +45,15 @@ function rescueAction(intent: Intent) {
   emit("act", intent);
 }
 const arriving = computed(() => arrivalActive(props.game));
+const opening = computed(() => openingScene(visibleAdventure.value));
+const arrivalRevealed = ref(false);
 const scene = computed(() => {
-  const scene = openingScene(visibleAdventure.value);
+  const scene = opening.value;
   if (!arriving.value) return scene;
-  return {...scene, title:'药乡启程 · 初到听松', lead:'送药抵岸，凭温蘅的引荐求学。先安顿药包，试一试自己的引气之法。', objects:scene.objects.filter(o=>o.id==='origin')};
+  const phase = props.game.qiJourney.narrative.initiation.arrival;
+  const lead = phase === 'landed' ? '船刚靠岸。先将药包搬上石阶。' :
+    phase === 'unloaded' ? '歇一口气，试着辨出雨里的灵息。' : '引气已成。石阶通往山门。';
+  return {...scene, title:'初到听松', lead, objects:scene.objects.filter(o=>o.id==='origin')};
 });
 const locked = computed(
   () =>
@@ -139,7 +144,8 @@ async function boot(preservePosition = false) {
         image: s.image,
         hero: characterArt(heroArt(props.game.social.gender, props.game.realm)),
         heroCharacter: heroArt(props.game.social.gender, props.game.realm),
-        objects: s.objects,
+        objects: opening.value.objects,
+        hideSceneProps: arriving.value,
         calm: s.calm,
         gate: s.key === "shrine",
         reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -179,6 +185,7 @@ watch(
   async (now, before) => {
     entry = now === "apothecary" && (before === "forest" || before === "shrine") ? {x:82,y:84} : now === "shrine" ? {x:16,y:84} : undefined;
     selected.value = "";
+    arrivalRevealed.value = false;
     notesOpen.value = false;
     resultOpen.value = false;
     responseTarget.value = "";
@@ -189,9 +196,14 @@ watch(
       ?.scrollTo({ top: 0, behavior: "instant" });
   },
 );
-watch(arriving, (now) => {
-  if (!now && selected.value === "origin") selected.value = "";
-  void boot(true);
+watch(arriving, async (now) => {
+  syncScene();
+  if (now || selected.value !== "origin" || scene.value.key !== "ferry") return;
+  selected.value = "";
+  arrivalRevealed.value = true;
+  await nextTick();
+  const basket = root.value?.querySelector<HTMLButtonElement>('[data-object="basket"]');
+  if (basket && !basket.closest('[inert]')) basket.focus({ preventScroll: true });
 });
 watch(
   () => visibleAdventure.value.step,
@@ -208,6 +220,7 @@ function syncScene() {
     prepared: props.game.adventure.ready,
     method: props.game.adventure.method,
     rescued: props.game.adventure.step === "home",
+    hideSceneProps: arriving.value,
   });
 }
 watch(
@@ -305,7 +318,7 @@ function act(action: AdventureAction) {
 }
 </script>
 <template>
-  <section ref="root" class="opening-stage" :class="{ 'rehearsing-cord': pharmacyConversation && target?.id === 'luchi' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
+  <section ref="root" class="opening-stage" :class="{ 'rehearsing-cord': pharmacyConversation && target?.id === 'luchi', 'arrival-revealed': arrivalRevealed }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
     <RescueCombat v-if="rescueVisible" :game="game" :busy="busy" :terminal="rescueFrame?.snapshot" :terminal-art="rescueFrame?.art" @act="rescueAction" @skip="skipRescue" />
     <div
       class="stage-world"
@@ -375,6 +388,7 @@ function act(action: AdventureAction) {
       class="stage-interaction"
       :class="{
         'has-target': !!target,
+        'arrival-interaction': arriving,
         'compact-target': target && target.id !== 'origin' && target.options.length <= 1,
         'shrine-herbs': game.adventure.step === 'home' && target?.id === 'herbs',
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
@@ -732,11 +746,11 @@ function act(action: AdventureAction) {
 .opening-receipt {
   position: absolute;
   left: 32px;
-  bottom: 16px;
+  bottom: 72px;
   z-index: 4;
 }
 .opening-receipt.receipt-open {
-  width: min(760px, calc(100% - 64px));
+  width: min(350px, calc(100% - 64px));
   max-height: 110px;
   overflow: auto;
   background: #102720fa;
@@ -746,10 +760,6 @@ function act(action: AdventureAction) {
 .settled-response {
   font-size: 14px;
   line-height: 1.8;
-}
-.stage-interaction.has-target ~ .opening-receipt {
-  bottom: 16px;
-  top: auto;
 }
 .opening-receipt .settled-response { margin: 4px 0 0; }
 
@@ -832,6 +842,9 @@ button:disabled {
   .opening-receipt {
     left: 12px;
     bottom: 75px;
+  }
+  .opening-receipt.receipt-open {
+    width: min(350px, calc(100% - 24px));
   }
   .stage-interaction.has-target ~ .opening-receipt {
     top: 205px;
@@ -946,5 +959,19 @@ button:disabled {
     padding: 12px 16px;
     box-sizing: border-box;
   }
+}
+@media (min-width: 1000px) {
+  .opening-stage > .stage-interaction.arrival-interaction {
+    left:auto;
+    right:24px;
+    transform:none;
+    width:min(490px, 42%);
+    padding:14px 16px;
+    box-sizing:border-box;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrival-revealed [data-object="basket"] { animation:arrival-clue-in .22s ease-out both; }
+  @keyframes arrival-clue-in { from { opacity:0; } to { opacity:1; } }
 }
 </style>

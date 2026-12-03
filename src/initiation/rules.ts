@@ -63,9 +63,9 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
   if(!id || input.seen.includes(id) || initiationError(input,a))return input;
   const s=structuredClone(input), n=s.qiJourney.narrative.initiation;
   switch(a) {
-    case 'entry:unload': n.arrival='unloaded'; n.last='你把家乡的药包搬上石阶。药乡种药、晒药，听松宗护路、收药炼丹；船上的人靠这条药路过活。长辈缝的药囊里压着温蘅留下的引荐纸：她认出你能感应灵气，叫你来山下求教，却还没有收你入门。';break;
-    case 'entry:force': n.last='你急着把气息压进胸口，反而听不清那一缕灵气。忆起运药遇险时老药师的话：先把呼吸放稳。他只懂养息，往后的修行还得自己求学。放缓气息，可以再试。';break;
-    case 'entry:steady': n.arrival='sensed'; n.last='你依照老药师教的节律呼吸，终于辨出风雨间一缕清凉。温蘅说过，这只是引气的开端；学会真正的功法，才有可能跨过凡人的百年。你是自己辞别家人、乘这条船来求道的。这一趟，你想求什么？';break;
+    case 'entry:unload': n.arrival='unloaded'; n.last='药包搁上石阶，药末还在从囊口漏。翻过来，缝边露出歪斜的「阿禾」二字。她把名字绣在这里，说药囊是借你的，回来还得还。温蘅的引荐纸就叠在囊里。';break;
+    case 'entry:force': n.last='你把气往里一压，喉头呛了一下。上回运药遇险，老药师让你数到三再换气。手还搭在药包上，可以再试。';break;
+    case 'entry:steady': n.arrival='sensed'; n.last='数到第三息，掌心先凉了一点。那股气绕过指缝，雨水还隔着一寸。你把引荐纸往怀里掖了掖。这一趟上山，你想求什么？';break;
     case 'entry:seek': n.admission='seeking'; n.last=n.practice === 'passed' ? '温蘅把你让进药棚：“那天你把归绳留在手里，我还记得。今天若想入门，就把救人的经过说给执事听，我替你作证。”' : '温蘅认出你带来的引荐纸：“你来时只会调息，如今肯先看清险处再出手，可以留在山下求学。先说说那日你是怎么救人的，再试给我看。”季衡摆出旧药篓与护路绳阵：一根绳承重，另一根标记退路。阵线有松有紧；先辨清受力，还是一把拉紧？';break;
     case 'entry:rush':n.practice='retry';n.last='你一把拉紧两根绳，空药篓随阵线倾斜，退路也被自己绷死。季衡及时卸下阵力：“先看承重落在哪边，别把退路当主绳。”没有损失物资。季衡把空篓扶正，将绳头递回你手里。';break;
     case 'entry:careful':n.practice='passed';n.last='你先辨清药篓的受力，把承重绳绕过石桩，留松另一根归绳，再示意同伴缓缓收力。空篓平稳通过阵线，退路仍在手中。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;

@@ -1,3 +1,4 @@
+import { proofAtRitual } from '../src/proof-chronicle/rules';
 import { prepareRealmAction } from "./realm-preparation";
 import { condensationCheckpoint } from "./golden-core-checkpoint";
 import {
@@ -86,6 +87,8 @@ export function outerSeaCheckpoint(
   p.send({ type: "goldenCore", action: { kind: "guard" } });
   while (p.state.injury)
     p.send({ type: "advance", activity: "rest", months: 1 });
+  if (proofAtRitual(p.state) === 'vow') p.send({ type: 'proofChronicle', action: { kind: 'vow', choice: 'shelter' } });
+  if (proofAtRitual(p.state) === 'golden') p.send({ type: 'proofChronicle', action: { kind: 'golden', choice: 'sealCharts' } });
   p.send({ type: "goldenCore", action: { kind: "break" } });
   p.send({ type: "goldenStory", action: { kind: "direction", choice: "independent" } });
   p.send({ type: "goldenCore", action: { kind: "farShore" } });

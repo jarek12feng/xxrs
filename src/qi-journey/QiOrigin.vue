@@ -12,7 +12,7 @@ const motive = computed(
 <template>
   <section aria-label="药乡来物与入道心意">
     <p>
-      药囊是家里缝的，缝边还留着晒药的草屑。你出身听松山外的药乡，随队遇险时由老药师教过调息；温蘅发现你能引气，劝你上山求教。你自己辞别了长辈和同龄旧友，来到渡口。
+      旧药囊的缝边还夹着晒药的草屑。阿禾把「禾」字的一撇绣得太斜，指腹一碰就能认出来。引荐纸压在囊底，是温蘅让你上山求教时亲手折的。
     </p>
     <template v-if="motive === 'unspoken'"
       ><p>这一趟，你想求什么？</p>
@@ -30,7 +30,7 @@ const motive = computed(
         >只记下此刻的心意，不影响功法或突破把握；也可以先去救人。</small
       ></template
     >
-    <p v-else>你记得启程时的心意：{{ motiveText[motive] }}。</p>
+    <p v-else-if="motive !== 'quiet'">启程时记下的一句「{{ motiveText[motive] }}」。</p>
   </section>
 </template>
 <style scoped>

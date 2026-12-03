@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { SAVE_VERSION } from "../src/save-version";
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
@@ -82,7 +83,7 @@ it('fieldwork respects funds, mortality, retreat, event lock and retry without r
   s.status='dead';expect(act(s,'valley:observe')).toBe(s);
 });
 it('v66 active trial keeps its old counter and battle, completed routes gain no invented experience', () => {
-  const old=ready();delete old.qiJourney.valleyTrial;
+  const old=withoutChronicle(ready());delete old.qiJourney.valleyTrial;
   const legacy={...old,version:66};
   const next=migrateSave(legacy);
   expect(next.version).toBe(SAVE_VERSION);expect(next.qiJourney).toEqual(old.qiJourney);

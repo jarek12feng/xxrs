@@ -55,7 +55,8 @@ export type CombatEffect =
   | "inheritance"
   | "blade-counter"
   | "spring-guard"
-  | "circulation";
+  | "circulation"
+  | "pact-manual";
 
 /** Ordered data contributions; chapters select conditions, the engine applies arithmetic. */
 export type CombatAdjustment =

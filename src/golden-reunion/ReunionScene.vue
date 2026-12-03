@@ -13,11 +13,12 @@ import { goldenStoryQuote } from "../golden-story/rules";
 import { reunionDialogue } from './dialogue';
 import {
   reunionAvailable,
-  reunionSupport,
+  reunionAnchorPlan,
   reunionCapability,
   reunionTeaching,
   reunionAbility,
   approachNames,
+  hasPublicReunionChart,
   type ReunionAction,
 } from "./index";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -25,6 +26,8 @@ const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
 const r = computed(() => props.game.goldenStory.reunion);
 const capability = computed(() => reunionCapability(props.game, r.value.approach));
+const publicChart = computed(() => hasPublicReunionChart(props.game));
+const measurement = ref("");
 const fieldTopic = computed(() => reunionTeaching(props.game));
 const fieldLesson = { ground: "护持", spirit: "护神", method: "运法" };
 const present = computed(
@@ -33,9 +36,13 @@ const present = computed(
     !["none", "invited", "departed"].includes(r.value.stage),
 );
 const greeting = ref(r.value.stage === 'met');
-watch(() => r.value.stage, stage => {
+watch(() => r.value.stage, (stage, before) => {
   greeting.value = stage === 'met';
   if (greeting.value) selected.value = '';
+  if (stage === 'resolved' && (before === 'planned' || before === 'anchored')) {
+    measurement.value = before === 'planned' ? '实测完成 · 用时一月，耗灵草 2' : '实测完成 · 用时一月';
+    if (selected.value !== 'person') select('person');
+  } else measurement.value = '';
 });
 const handoff=useHandoffFeedback(()=>props.game,()=>present.value && selected.value==='person');
 const handoffFrame=handoff.frame;
@@ -69,7 +76,7 @@ function select(id:string) {
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value='';
- const target=id==='tide' || id==='rope' ? {x:id==='rope'?47:55,y:83,face:id==='rope'?52:68}:{x:27,y:83,face:39};
+ const target=id==='tide' || id==='rope' ? {x:id==='rope'?53:61,y:85,face:id==='rope'?52:68}:{x:27,y:84,face:39};
  approach.walkTo({x:target.x,y:target.y},()=>{selected.value=id;},target.face);
 }
 watch(present,()=>{approach.cancel();});
@@ -119,6 +126,7 @@ const rows = computed(() => {
 <template>
   <NarrativeStage
     class="reunion-scene"
+    compact-inspector
     :class="{ greeting, 'partner-present': present }"
     image="/art/world-story/golden/tide-dike-council.webp"
     title="古渡侧堤 · 故人重逢"
@@ -172,6 +180,7 @@ const rows = computed(() => {
       <div
         class="tide-mark"
         :class="{
+          'crew-marked': publicChart && r.stage === 'planned',
           anchored: ['anchored', 'resolved', 'shared', 'departed'].includes(
             r.stage,
           ),
@@ -181,29 +190,32 @@ const rows = computed(() => {
         <i></i><i></i><i></i>
       </div>
     </template>
-    <template #status
-      ><span
-        >{{ r.approach ? `分工：${approachNames[r.approach]}` : "分工未定" }} ·
+    <template #status>
+      <span>{{ r.approach ? `分工：${approachNames[r.approach]}` : "分工未定" }} ·
         {{
           r.sharing === "public"
             ? "安全落点已公开"
             : r.sharing === "private"
               ? "完整底图暂留"
-              : "成果待议"
-        }}</span
-      ></template
-    >
-    <p v-if="selected === 'tide' && r.stage === 'anchored'">
-      尺绳留在石桩上。若有旁事，回来还可接着测。
+              : r.stage === "resolved" ? "实测已成" : "成果待议"
+        }}</span>
+      <strong v-if="measurement" class="reunion-receipt" role="status">{{ measurement }}</strong>
+      <strong v-if="r.stage === 'shared'" class="reunion-receipt" role="status">
+        {{ r.sharing === 'public' ? '药队已交酬谢 · 灵草 +4' : '船工已交勘路钱 · 灵石 +8' }}
+      </strong>
+    </template>
+    <p v-if="selected === 'rope' && r.stage === 'planned' && publicChart" class="crew-note">
+      头一道归绳已绕在外桩上。旁边的白布条，正对着你们合署图上的墨圈。
     </p>
-    <p v-if="selected === 'rope' && r.stage === 'planned' && capability">
+    <p v-else-if="selected === 'rope' && r.stage === 'planned' && capability">
       水尺前正好能用{{ capability.name }}直接实测；也可在这里布锚，留一条沿绳过堤的退路。
     </p>
-    <p v-if="selected === 'person' && r.sharing && fieldTopic">
-      {{ r.sharing === 'private' ? '船工记下了险点，完整底图仍由苏婉宁收着。' : '药队收到了安全落点，修行批注由你们各自留存。' }}
-      你那份批注记着「{{ approachNames[r.approach!] }}」的经过。{{ game.goldenStory.teachings.includes(fieldTopic) ? '问法席上，这一法已经亲手试成。' : '带去问法席请教' + fieldLesson[fieldTopic] + '，可免去首段核验的一月，直接接着练。' }}
+    <p v-else-if="r.stage === 'anchored' && selected !== 'person'">
+      归绳已稳。苏婉宁压着外桩，等你沿绳下去。
     </p>
-    <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
+    <p v-if="publicChart && rows.some(row => row.action.kind === 'plan')">
+      药船先系好了外桩。无论选哪处分工，沿绳布锚都只需一月。
+    </p>
     <div
       v-for="row in rows"
       :key="JSON.stringify(row.action)"
@@ -215,10 +227,15 @@ const rows = computed(() => {
       >
         {{ row.label }}
       </button>
-      <small v-if="row.action.kind === 'plan'">{{ reunionSupport(game, row.action.approach) || '用普通绳尺布锚，需两月。' }}</small>
+      <small v-if="!publicChart && row.action.kind === 'plan'">{{ reunionAnchorPlan(game, row.action.approach).note }}</small>
       <small v-if="row.quote.months">{{ row.quote.months }}月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template></small>
       <small v-if="row.quote.error">{{ row.quote.error }}</small>
     </div>
+    <p v-if="selected === 'person' && r.sharing && fieldTopic">
+      {{ r.sharing === 'private' ? '船工记下了险点，完整底图仍由苏婉宁收着。' : '药队收到了安全落点，修行批注由你们各自留存。' }}
+      你那份批注记着「{{ approachNames[r.approach!] }}」的经过。{{ game.goldenStory.teachings.includes(fieldTopic) ? '问法席上，这一法已经亲手试成。' : '带去问法席请教' + fieldLesson[fieldTopic] + '，可免去首段核验的一月，直接接着练。' }}
+    </p>
+    <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
 
     <template #notes
       ><p>{{ r.last }}</p>
@@ -271,6 +288,18 @@ const rows = computed(() => {
   border-bottom-style: solid;
   border-color: #b5edd7;
 }
+.tide-mark.crew-marked i:first-child {
+  border-left-color: #f2dfaf;
+}
+.tide-mark.crew-marked i:first-child::after {
+  content: '';
+  display: block;
+  width: 13px;
+  height: 8px;
+  margin: 2px 0 0 -4px;
+  background: #eee0bb;
+  transform: rotate(16deg);
+}
 .reunion-choice {
   margin: 12px 0;
 }
@@ -291,6 +320,7 @@ const rows = computed(() => {
 .reunion-choice button:disabled {
   opacity: 0.55;
 }
+.reunion-receipt { color: #eed69a; }
 .reunion-hero { bottom:auto; width:20%; height:56%; transform:translate(-50%,-100%); }
 .reunion-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
 @media (min-width: 901px) {

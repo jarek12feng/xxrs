@@ -150,7 +150,7 @@ it("温养后的镇潮印可在古渡随身法宝中出战，重载仍保留实�
     expect(host.querySelector(".treasures")?.textContent).not.toContain("让镇潮印出战");
   } finally { app.unmount(); }
 });
-it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五十年约定", async () => {
+it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交接与闭关均由现场操作，显示五十年约定", async (pact) => {
   const s = shallowRef(outerSeaCheckpoint());
   s.value.stones += 20000;
   s.value.herbs += 20;
@@ -217,10 +217,10 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     expect(host.querySelector(".outer-sea")).toBeTruthy();
     await hotspot("friends");
     expect(host.textContent).toContain("你手里的绳才松");
-    await click("共享潮图");
+    await click(pact === "share" ? "共享潮图" : "独自勘路");
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
     await hotspot("friends");
-    expect(host.textContent).toContain("潮图上的接应处");
+    expect(host.textContent).toContain(pact === "share" ? "潮图上的接应处" : "新勘的支路由你收存");
     await click("筹备避潮");
     await click("踏上退潮");
     await click("应对镇潮");
@@ -232,9 +232,17 @@ it("外海按钮从相识到探险、法宝与闭关均发送命令，显示五�
     }
     await skipFinishingStrike(host);
     await click("先取镇潮印");
-    await click("交接潮图");
+    const beforeReport = s.value.month;
+    await click(pact === "share" ? "交接潮图，递上共用副图" : "交接潮图，交还旧录并收好支路图");
+    expect(s.value.month).toBe(beforeReport);
+    expect(host.querySelector(".scene-response")?.textContent).toContain(pact === "share" ? "把水线抄到堤上的用图里" : "将你新勘的支路图推回你手边");
+    s.value = migrateSave(JSON.parse(JSON.stringify(s.value)));
+    await nextTick();
     await hotspot("friends");
-    expect(host.textContent).toContain("药船已照新图通行");
+    expect(await readDialogue(host)).toContain(pact === "share" ? "副图我带去潮堤" : "旧卷里记的靠岸处");
+    host.querySelector<HTMLButtonElement>('[aria-label="与叶问苓交谈"]')!.click();
+    await nextTick();
+    expect(await readDialogue(host)).toContain(pact === "share" ? "旁边标了潮时" : "新勘的支路，仍在你手里");
     expect(host.textContent).not.toContain("入府前，先说好怎样接应");
     await openSceneNotes(host);
     expect(host.textContent).toContain("尚余 600 月");

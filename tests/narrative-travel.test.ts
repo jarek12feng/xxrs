@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { SAVE_VERSION } from "../src/save-version";
@@ -130,7 +131,7 @@ it("地图所有新地点资源存在、连线端点有效；查看不会制造�
 });
 it("v37补齐新状态，不编造药窟或照玄；v38字段损坏与未来版本保留拒绝", () => {
   const s = ready(),
-    old = structuredClone(s) as unknown as Record<string, any>;
+    old = structuredClone(withoutChronicle(s)) as unknown as Record<string, any>;
   old.version = 37;
   delete old.qiJourney.narrative;
   for (const key of [

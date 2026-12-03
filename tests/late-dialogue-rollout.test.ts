@@ -18,17 +18,19 @@ it('Gu guards the return route while Ye speaks from measurements, without invent
   expect(outerSeaDialogue(sea, 'ye').join('')).toContain('湿痕');
   sea.met = true; sea.pact = 'private';
   expect(outerSeaDialogue(sea, 'gu').join('')).not.toContain('接应的事已说定');
+  sea.cleared = 1; sea.reward = 'manual'; sea.manual = true;
   sea.notice = 300;
-  expect(outerSeaDialogue(sea, 'gu')[0]).toContain('药船已照新图通行');
+  expect(outerSeaDialogue(sea, 'gu')[0]).toContain('旧卷里记的靠岸处');
+  expect(outerSeaDialogue(sea, 'ye')[0]).toContain('新勘的支路，仍在你手里');
 });
 it('harbor dialogue respects seized supplies and the rival never speaks after death', () => {
   const l = freshLizhao();
   l.allocation = 'seize';
-  expect(lizhaoDialogue(l).join('')).toContain('拿走');
-  expect(lizhaoDialogue(l).join('')).not.toContain('照约取用');
+  expect(lizhaoDialogue(l)[0]).toContain('邵荃的订签还挂着');
+  expect(lizhaoDialogue(l)[1]).toContain('私船撤了你的签');
   l.pursuit = 'killed'; expect(hanDialogue(l)).toEqual([]);
   expect(lizhaoDialogue(l).join('')).toContain('告一段落');
-  l.pursuit = 'settled'; expect(lizhaoDialogue(l).join('')).not.toContain('已经为这事起了争执');
+  l.pursuit = 'settled'; expect(lizhaoDialogue(l).join('')).toContain('原订户收了你的赔款');
   l.pursuit = 'defeated'; expect(hanDialogue(l).join('')).toContain('输了');
 });
 it('the visit never speaks for an absent friend and only recalls delivered herbs after a recorded visit', () => {

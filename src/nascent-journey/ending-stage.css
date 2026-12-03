@@ -88,3 +88,6 @@
 @keyframes last-light {0% {opacity:.86;transform:rotate(14deg) scaleX(1)} 80% {opacity:.45;transform:rotate(14deg) scaleX(.06)} 100% {opacity:0;transform:rotate(14deg) scaleX(0)}}
 .out-of-ending {min-height:36px;padding:.45em .95em;border:1px solid #a18c60;border-radius:4px;background:#172c25f2;color:#f3e7c5;cursor:pointer}
 .out-of-ending:is(:hover,:focus-visible) {background:#354d3e;outline:2px solid #d9c393;outline-offset:2px}
+
+.knock-preparations > summary { cursor:pointer; color:#e6ceb0; }
+.knock-preparations[open] > summary { margin-bottom:10px; }

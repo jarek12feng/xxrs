@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { actionReceipt } from "../src/action-feedback";
 import { combatValidationState } from "../src/combat";
 import { prepareRealmAction } from "../tools/realm-preparation";
@@ -94,7 +95,7 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
     expect(validState(bad)).toBe(false);
     expect(() => migrateSave(bad)).toThrow();
   }
-  const old = structuredClone(combatValidationState(battle)) as any;
+  const old = structuredClone(withoutChronicle(combatValidationState(battle))) as any;
   old.version = 45;
   delete old.treasures.auctionArchive;
   const upgraded = migrateSave(old);

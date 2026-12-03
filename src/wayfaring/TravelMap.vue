@@ -134,7 +134,7 @@ async function closeLesson() {
 }
 </script>
 <template>
-  <SwordFlightLesson v-if="studying" class="map-flight-lesson" :game="game" :busy="busy" return-label="看路图 · 选一程御剑"
+  <SwordFlightLesson v-if="studying" class="map-flight-lesson" :game="game" :busy="busy" return-label="回路图 · 查看行路方式"
     @act="emit('act', $event)" @close="closeLesson" />
   <section
     v-else

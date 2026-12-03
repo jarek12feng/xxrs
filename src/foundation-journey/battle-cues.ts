@@ -5,6 +5,8 @@ import { moves, type Move } from "../expedition/content";
 import { challenges } from "./content";
 import { expectedMove, tacticalCue } from "./tactics";
 import type { BattleId } from "./state";
+import { pactManualEffect } from "../secret-pact/values";
+import { wellOpening, wellOpeningWindow } from "./well-entry";
 // Match the same turn/pattern as combat. Descriptions never select a move or consume RNG.
 const cues: Record<BattleId, Record<Move, string>> = {
   pactRival: {guard:"贺崇沉肩逼近，剑锋正压向护体灵光。",discern:"他右腕微颤，剑影分开，真正的落点藏在左侧。",strike:"贺崇收剑换气，右腕旧伤令剑势停了一息。"},
@@ -76,6 +78,7 @@ const cues: Record<BattleId, Record<Move, string>> = {
 export function foundationBattleCue(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
+  if (wellOpeningWindow(s)) return wellOpening.cue;
   if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
   const move = expectedMove(s);
   const phase = d.ruleset === 2 && d.id === "culmination"
@@ -84,7 +87,11 @@ export function foundationBattleCue(s: State) {
     ? d.effect === "guard" ? "这时辨影，可用分念诀分开逆流。"
       : d.turn === 0 ? "先守势，再辨影，便能用上分念诀。" : ""
     : "";
-  return phase + cues[d.id][move] + firstUse;
+  const pactUse = d.ruleset === 2 && s.secretPact.manual
+    ? d.effect === "guard" ? "接「凝神辨影」，可使出照玄护脉法。"
+      : d.turn === 0 ? "照玄护脉法可在「守势化劲」后接「凝神辨影」用出。" : ""
+    : "";
+  return phase + cues[d.id][move] + firstUse + pactUse;
 }
 
 /** Optional explanation, separate from the observable enemy tell. */
@@ -109,6 +116,12 @@ export function foundationMoveSetup(s: State, move: Move): string {
     if (move === "discern") hints.push(`探阵：下合伤害 +${effects.array.exposedDamage * unit}、承伤 −${effects.array.exposedProtection * unit}`);
   }
   if (d.ruleset === 2) {
+    if (move === "strike" && wellOpeningWindow(s))
+      hints.push(`循测得的刻缝抢攻：伤害 +${wellOpening.damage * unit}、承伤 −${wellOpening.protection * unit}`);
+    if (s.secretPact.manual && move === "guard")
+      hints.push("下合接凝神辨影可使出照玄护脉法");
+    if (s.secretPact.manual && move === "discern" && d.effect === "guard")
+      hints.push("照玄护脉法：" + pactManualEffect(s));
     if (s.journey.main === "blade" && (move === "guard" || move === "discern"))
       hints.push(`剑经循隙：下合反击另增伤 ${2 * unit}、减伤 ${5 * unit}`);
     if (s.journey.main === "spring" && move === "guard" && d.effect !== "guard")

@@ -11,6 +11,7 @@ export type Pursuit =
   | "settled"
   | "exposed"
   | "killed"
+  | "evaded"
   | "bypassed";
 const harborReturns = ['poison', 'timeout', 'unknown', 'withdrawInner', 'withdrawOuter', 'withdrawHan'] as const;
 export type HarborReturn = typeof harborReturns[number];
@@ -85,6 +86,7 @@ export function validLizhao(s: State) {
       "settled",
       "exposed",
       "killed",
+      "evaded",
       "bypassed",
     ].includes(l.pursuit) ||
     !["none", "company", "ambush"].includes(l.response) ||
@@ -125,7 +127,7 @@ export function validLizhao(s: State) {
     return false;
   if (
     l.response !== "none" &&
-    ["none", "rumor", "warned", "bypassed"].includes(l.pursuit)
+    ["none", "rumor", "warned", "evaded", "bypassed"].includes(l.pursuit)
   )
     return false;
   const d = l.duel;

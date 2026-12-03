@@ -56,15 +56,26 @@ export function lizhaoWindow(s: State) {
             : "closed",
   };
 }
+/** 辨过韩砺舟借浪换位的脚步后，下一合才赶得上裸露的外礁。 */
+export function hanEscapeWindow(s: State) {
+  const d = s.lizhao.duel;
+  if (!d || d.kind !== "han" || d.turn < 1 || d.effect !== "discern") return false;
+  const pattern = lizhaoFoe("han").pattern;
+  return pattern[(d.turn - 1) % pattern.length] === "discern";
+}
+
 export function lizhaoTell(s: State) {
   const d = s.lizhao.duel;
   if (!d) return "";
-  if (d.kind === "han")
+  if (d.kind === "han") {
+    if (hanEscapeWindow(s))
+      return "浪头落了下去，刚看清的外礁已露出来。韩砺舟收刀换气，此合可以带药离湾，也可以趁隙反击，继续争那份雇契。";
     return {
       guard: "韩砺舟横刀压近，可守势卸力或辨清步法。",
-      discern: "韩砺舟借浪换位，可辨影截路或抢先反击。",
+      discern: "韩砺舟借浪换位，脚下那排礁石被浪遮住了。辨步可看清外礁退路，也可抢先反击。",
       strike: "韩砺舟收刀换气，可反击，也可稳守等下一合。",
     }[lizhaoFoe(d.kind).pattern[d.turn % 3]!];
+  }
   const w = lizhaoWindow(s)!;
   const tide = {
     guard: "毒潮压来",

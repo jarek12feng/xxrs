@@ -43,7 +43,7 @@ async function click(text: string) {
 }
 it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟位随实际保存状态变化", async () => {
   const s = mount();
-  await click("庭前礼案与来客");
+  await click("通往古渡潮隙");
   await click("赴古渡潮隙");
   const hero = document.querySelector<HTMLImageElement>(".after-hero")!;
   expect(hero.style.transform).toBe("scaleX(-1)");
@@ -80,6 +80,28 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   expect(document.querySelector(".shore-marker")).toBeTruthy();
   expect(document.querySelector<HTMLImageElement>(".shore-marker")?.alt).toContain("展开航图");
   expect(document.querySelector(".crossed")).toBeTruthy();
+  s.value = migrateSave(JSON.parse(JSON.stringify(s.value)));
+  await nextTick();
+  const landed = s.value;
+  await click("回礼庭见来客");
+  expect(document.querySelector(".survey-boat")).toBeNull();
+  for (const [name, opening, choice, reply] of [
+    ["澄渊宗轮值使者", "舟队都靠了岸", "请使者指出靠岸的水线", "回流贴着岸打转"],
+    ["衡璇院轮值使者", "已描进这册测绘簿", "对照测绘簿上的彼岸路标", "照席间所议留白"],
+  ]) {
+    const guest = document.querySelector<HTMLButtonElement>(`[aria-label="与${name}交谈"]`);
+    expect(guest, name).toBeTruthy();
+    guest!.click();
+    await nextTick();
+    const dialogue = document.querySelector(".occasion-speech")!;
+    expect(dialogue.textContent).toContain(opening);
+    await click(choice!);
+    expect(dialogue.textContent).toContain(reply);
+    await click("回到现场");
+  }
+  await click("回潮隙看舟队");
+  expect(document.querySelector(".shore-marker")).toBeTruthy();
+  expect(s.value).toBe(landed);
 });
 it("镇潮印使主潮保持平稳，护持移向侧岸后可连续引航；观察热点本身不结算", async () => {
   const s = mount();
@@ -90,7 +112,7 @@ it("镇潮印使主潮保持平稳，护持移向侧岸后可连续引航；观�
       action: { kind: "deploy", item: "tideSeal" },
     });
   await nextTick();
-  await click("庭前礼案与来客");
+  await click("通往古渡潮隙");
   await click("赴古渡潮隙");
   const snapshot = structuredClone(s.value);
   await click("主潮 ·");
@@ -123,7 +145,7 @@ it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与�
   const s = mount();
   s.value = { ...s.value, nascentSoul: { ...s.value.nascentSoul, celebration: 'deferred', guests: [] } };
   await nextTick();
-  await click('庭前礼案与来客');
+  await click('庭前礼案与通往潮隙的路');
   await click('赴古渡潮隙');
   const month = s.value.month;
   expect(document.querySelector('.office-choice')).toBeNull();
@@ -134,4 +156,22 @@ it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与�
   expect(document.querySelector('.survey-boat')).toBeTruthy();
   expect(s.value.month).toBe(month);
   expect(s.value.nascentSoul.crossing.position).toBe('near');
+
+  await click('铺开护持');
+  await click('引舟越过主潮');
+  await click('引舟靠岸');
+  const shoreMonth = s.value.month;
+  await click('回礼庭再议观礼');
+  const accept = document.querySelector<HTMLInputElement>('.office-choice input[value="accepted"]')!;
+  accept.click();
+  await nextTick();
+  await click('行简礼，承担有限护路职责');
+  expect(s.value.nascentSoul.celebration).toBe('simple');
+  expect(s.value.nascentSoul.office).toBe('accepted');
+  expect(s.value.nascentSoul.last).toContain('测绘队已平安靠岸');
+  await click('回潮隙看舟队');
+  await click('回礼庭见来客');
+  expect(document.querySelector('[aria-label="与衡璇院轮值使者交谈"]')).toBeTruthy();
+  expect(s.value.nascentSoul.crossing.position).toBe('shore');
+  expect(s.value.month).toBe(shoreMonth);
 });

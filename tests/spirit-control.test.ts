@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { combatValidationState } from "../src/combat";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
@@ -403,7 +404,7 @@ it("旧档神识不足时收回超载辅器但不丢失器物或赠送成长", (
   s.sense = 3;
   s.treasures.owned.mirror = 1;
   s.treasures.equipped = ["mirror"];
-  const old = { ...s, version: 34, treasures: legacyEquipment(s) };
+  const old = { ...withoutChronicle(s), version: 34, treasures: legacyEquipment(s) };
   const before = structuredClone(old);
   const n = migrateSave(old);
   expect(n.treasures.equipped).toEqual([]);
@@ -475,7 +476,7 @@ it("低血量旧战档提示法宝变化，仍可撤退重整并重新出战", (
   p.send({type:"outerSea",action:{kind:"enter"}});
   p.send({type:"outerSea",action:{kind:"fight"}});
   const old=combatValidationState(p.state); old.sense=12; old.outerSea.duel!.hp=1;
-  const migrated=migrateSave({...old,version:34,treasures:legacyEquipment(old)});
+  const migrated=migrateSave({...withoutChronicle(old),version:34,treasures:legacyEquipment(old)});
   expect(migrated.log[0]!.text).toContain("原自动战力加成已停止");
   expect(migrated.treasures.last).toContain("安全处");
   const n=seaPlayer(migrated);

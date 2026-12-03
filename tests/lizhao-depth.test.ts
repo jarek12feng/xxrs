@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import {expect,it} from 'vitest';
 import {dispatch,migrateSave,validState} from '../src/core';
 import {lizhaoDepthCheckpoint} from '../tools/lizhao-depth-checkpoint';
@@ -25,7 +26,7 @@ it('弃炉可重备；时间中断不扣料、不改变药液',()=>{
  expect(lizhaoQuote(n,{kind:'assay',move:'drain'}).error).not.toBe('');
 });
 it('旧档保留已验药理，未验证者不补经历；损坏新档拒绝',()=>{
- const s=lizhaoDepthCheckpoint();const old=structuredClone(s) as any;old.version=47;delete old.lizhao.assay;
+ const s=lizhaoDepthCheckpoint();const old=structuredClone(withoutChronicle(s)) as any;old.version=47;delete old.lizhao.assay;
  const snapshot=structuredClone(old);const n=migrateSave(old);expect(n.lizhao.assay).toEqual(freshAssay());expect(n.lizhao.recipeVerified).toBe(false);expect(old).toEqual(snapshot);
  old.lizhao.recipeVerified=true;expect(migrateSave(old).lizhao.recipeVerified).toBe(true);
  const bad=structuredClone(n);bad.lizhao.assay.phase='stable';expect(validState(bad)).toBe(false);expect(()=>migrateSave(bad)).toThrow();

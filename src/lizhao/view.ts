@@ -1,3 +1,4 @@
+import { vowRecoil } from "../proof-chronicle/rules";
 import { combatUnit } from "../combat";
 import { assayMoves, assayLabels, assayMethod } from "./assay";
 import type { State } from "../world";
@@ -96,14 +97,14 @@ export function lizhaoOptions(s: State) {
       kind: "allocate",
       allocation: "private",
     });
-    add("friends", "扣下邵荃订药 · 多得一份，可能遭追索；日后补药加价", {
+    add("friends", "扣下邵荃订药 · 多得一份，可能遭追索；日后补药加价" + (vowRecoil(s, 'lizhaoSeize') ? " · 违誓伤势 +1" : ""), {
       kind: "allocate",
       allocation: "seize",
     });
   }
   if (l.location === "bay") {
     if (l.pursuit === "confront")
-      add("opponent", "应战韩砺舟 · 气势耗尽会陨落，可主动撤离", { kind: "fight" });
+      add("opponent", "应战韩砺舟 · 辨清外礁可带药脱身，取雇契须击败他。气势耗尽会陨落，可主动撤回整备", { kind: "fight" });
     add("opponent", "赔偿原订户、当面解除雇契", { kind: "negotiate" });
     if (l.pursuit === "defeated") {
       add("opponent", "带雇契归港，揭露私雇夺药", { kind: "expose" });

@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import {qiCultivationStep} from '../tools/qi-cultivation-policy';
 import { admissionStep } from '../tools/initiation-policy';
 import { SAVE_VERSION } from "../src/save-version";
@@ -190,7 +191,7 @@ describe("剧情中的十年内比之约", () => {
   });
   it("v27 不补造参赛与邀约，更新后仍保留原进度", () => {
     const s = eligible();
-    const old = { ...s, sense:Math.min(12,s.sense), treasures: legacyEquipment(s), version: 27 } as Record<string, unknown>;
+    const old = { ...withoutChronicle(s), sense:Math.min(12,s.sense), treasures: legacyEquipment(s), version: 27 } as Record<string, unknown>;
     delete old.sectContest;
     delete old.spirit;
     const n = migrateSave(old);

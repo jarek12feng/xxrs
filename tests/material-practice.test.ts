@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { conclaveCheckpoint } from '../tools/conclave-checkpoint';
@@ -36,7 +37,7 @@ for (const topic of ['method', 'pill', 'ground'] as const) {
   });
   it(`${topic}v55至v57迁移保留来源、阶段、错误与旧试具成果`, () => {
     for (const version of [55, 56, 57]) for (const step of [0, 1] as const) {
-      const old: any = start(topic); old.version = version;
+      const old: any = withoutChronicle(start(topic)); old.version = version;
       old.goldenStory.practice.step = step; old.goldenStory.practice.errors = 3;
       const legacy = freshLegacyMaterialPractice(topic, step);
       if (version === 55) delete old.goldenStory.practice.material;
@@ -62,7 +63,7 @@ for (const topic of ['method', 'pill', 'ground'] as const) {
     bad.goldenStory.practice.material = freshMaterialPractice(topic === 'method' ? 'pill' : 'method', 0);
     expect(validState(bad)).toBe(false);
     let done = start(topic); for (const action of teachingSolution(topic)) done = move(done, action);
-    const up = migrateSave({ ...done, version: 57 });
+    const up = migrateSave({ ...withoutChronicle(done), version: 57 });
     expect(up.goldenStory.teachings).toEqual(done.goldenStory.teachings);
     expect(up.goldenStory.teachingPracticeResults).toEqual(done.goldenStory.teachingPracticeResults);
     expect(up.goldenStory.practice).toBeNull();
@@ -72,6 +73,6 @@ for (const topic of ['method', 'pill', 'ground'] as const) {
 it('v55进行中的神识状态穿过场景升级仍原样保留', () => {
   let s = dispatch(checkpoint, {id:'agency-spirit',type:'goldenStory',action:{kind:'ask',topic:'spirit',source:'public'}});
   s = move(s, 'anchor'); s = move(s, 'listen');
-  const up = migrateSave({...s,version:55});
+  const up = migrateSave({...withoutChronicle(s),version:55});
   expect(up.goldenStory.practice).toEqual(s.goldenStory.practice);
 });

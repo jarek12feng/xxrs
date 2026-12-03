@@ -1,3 +1,4 @@
+import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
@@ -57,7 +58,7 @@ it('saved departure survives profile changes and reload, consuming only the rema
 });
 it('migrates version 33 in-progress trips conservatively and rejects forged totals or future saves',()=>{
  const s=journeyCheckpoint('male',false);
- const old={...s,treasures:legacyEquipment(s),version:33,wayfaring:{...s.wayfaring,trip:{from:'home',to:'ferry',mode:'land',total:3,remaining:2}}};
+ const old={...withoutChronicle(s),treasures:legacyEquipment(s),version:33,wayfaring:{...s.wayfaring,trip:{from:'home',to:'ferry',mode:'land',total:3,remaining:2}}};
  const before=structuredClone(old), migrated=migrateSave(old);
  expect(migrated.version).toBe(SAVE_VERSION);expect(migrated.wayfaring.trip?.plan.speed).toBe(1200);
  expect(old).toEqual(before);

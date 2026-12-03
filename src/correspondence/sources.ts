@@ -14,11 +14,13 @@ import {
 } from "../auction";
 import { lotInfo } from "../auction/catalog";
 import { hasPactMaterial } from "../secret-pact/revision";
+import { suAgendaInvitation, suAgendaInvitationText, suAgendaLastMeet, suAgendaReplyId, suAgendaReturnText } from "../friend-journey/agenda";
+import { pactSparInvitation, pactSparUnlocked } from "../secret-pact/sparring";
 import type { Letter, MessageKind } from "./state";
 export type MessageDraft = Omit<
   Letter,
   "received" | "read" | "followed" | "response"
->;
+> & { received?: number };
 /** Read-only adapters: no random draws, rewards, knowledge unlocks or NPC growth. */
 export function messageSources(s: State): MessageDraft[] {
   const out: MessageDraft[] = [
@@ -26,6 +28,21 @@ export function messageSources(s: State): MessageDraft[] {
     ...personalReplies(s),
     ...worldEventMessages(s),
   ];
+  const agenda = s.suAgenda;
+  if (agenda) {
+    out.push({
+      id: suAgendaInvitation(agenda.edition), kind: "invitation", sender: "苏婉宁",
+      title: "趁退潮同探侧廊", body: suAgendaInvitationText(agenda),
+      destination: "world", reliability: "personal",
+      received: agenda.invitedAt, expires: suAgendaLastMeet(agenda.edition) + 1,
+    });
+    if (agenda.result && s.month > agenda.result.occurredAt)
+      out.push({
+        id: suAgendaReplyId(agenda.edition), kind: "reply", sender: "苏婉宁",
+        title: "侧廊测记已交古渡", body: suAgendaReturnText(agenda),
+        destination: "world", reliability: "personal", received: agenda.result.occurredAt + 1, expires: null,
+      });
+  }
   const add = (
     id: string,
     kind: MessageKind,
@@ -112,10 +129,12 @@ export function messageSources(s: State): MessageDraft[] {
       "news",
       "照玄同行记录",
       "照玄一行已有结果",
-      `你已经走出照玄险阵。${p.manual ? "所得护脉法已留在行囊，后续仍须自己研修。" : "此行未得独占传承，撤离险阵的经历仍在。"}分宝与旧怨以当时的决定为准。`,
+      `你已经走出照玄险阵。${p.manual ? "已受照玄护脉法。筑基交锋中，先用守势化劲，下一合接凝神辨影即可用出。" : "此行未得独占传承，撤离险阵的经历仍在。"}分宝与旧怨以当时的决定为准。`,
       "world",
       "public",
     );
+  if (s.realm === 1 && p.site !== "zhaoxuan" && pactSparUnlocked(p) && !p.sparred)
+    add("pact:spar", "news", "贺崇", "到断碑驿试剑", pactSparInvitation, "relationship");
   if (s.realm === 2 && s.social.met && q.contact !== "none") {
     const message = companionMessage(s);
     if (message) out.push(message);

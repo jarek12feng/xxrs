@@ -7,6 +7,9 @@ import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { estateRevisitCheckpoint } from "../tools/world-revisits-checkpoint";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import SeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
+import { publishWorldMessage } from "../src/world-dispatch";
+import { tideSchedule } from "../src/tide-survey";
+import { departedSuSurveyFixture } from "./world-echoes-fixture";
 let app: App;
 afterEach(() => {
   app?.unmount();
@@ -51,6 +54,54 @@ it("古渡旧图为独立现场对象，选择只读、补给扣款且不跳转�
   expect(game.value.stones).toBe(before.stones - 6);
   expect(game.value.outerSea.cleared).toBe(2);
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
+});
+
+it("侧廊测记送到后留在古渡，翻看测记可直接对照潮时且不推进世界", async () => {
+  const beforeDelivery = departedSuSurveyFixture();
+  const cycle = tideSchedule(beforeDelivery.month);
+  beforeDelivery.month = cycle.closes;
+  publishWorldMessage(beforeDelivery, {
+    id: `su-survey:${cycle.edition}:finished`,
+    kind: "su-survey-finished",
+    channel: "personal",
+    occurredAt: beforeDelivery.month,
+    edition: cycle.edition,
+    outcome: "alone",
+  });
+  const game = shallowRef(beforeDelivery);
+  const sent: Intent[] = [];
+  app = createApp({
+    render: () => h(SeaPanel, {
+      game: game.value, busy: false, onAct: (intent: Intent) => sent.push(intent),
+    }),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await click("潮图留下的去路");
+  expect(document.querySelector(".survey-trace")).toBeNull();
+
+  game.value = { ...game.value, month: game.value.month + 1 };
+  await nextTick();
+  const snapshot = structuredClone(game.value);
+  expect(document.querySelector(".survey-trace img")).not.toBeNull();
+  expect(document.querySelector(".survey-trace")?.textContent).toContain("深处那一栏还空着");
+  await click("对照本期潮时");
+  expect(document.querySelector('[aria-label="潮隙侧廊"]')).not.toBeNull();
+  expect(sent).toEqual([]);
+  expect(game.value).toEqual(snapshot);
+
+  const { edition, opens } = tideSchedule(game.value.month);
+  game.value = {
+    ...game.value,
+    month: opens + 3,
+    tideSurvey: { edition, finished: opens + 3, outcome: "careful" },
+  };
+  const surveyed = structuredClone(game.value);
+  await nextTick();
+  await click("到图台查看测记");
+  await click("查看下次退潮");
+  expect(document.querySelector('[aria-label="潮隙侧廊"]')?.textContent).toContain("本次潮隙已经探过");
+  expect(sent).toEqual([]);
+  expect(game.value).toEqual(surveyed);
 });
 
 it("在旅亭看见许芦后来的药签，先前未交接时不提前展示", async () => {
