@@ -8,6 +8,7 @@ import type { State } from "../world";
 
 import PeopleWorld from "./PeopleWorld.vue";
 import { queRemaining } from "./old-acquaintances";
+import { placeArt } from "./scene-points";
 import CompletionWorld from "./CompletionWorld.vue";
 import GateWorld from "./GateWorld.vue";
 import WorksWorld from "./WorksWorld.vue";
@@ -51,7 +52,12 @@ const lamps = [{ x: 9.8, y: 49.3 }, { x: 9.2, y: 32.5 }, { x: 14.7, y: 35.3 }, {
       <div class="shore-lights" :class="{ dark: j.boat.lifted || j.gate.opened && j.fullWorks.phase < 3 }" role="img" :aria-label="j.boat.lifted ? '测杆与远岸渡灯依次熄灭，潮舟暂泊' : '测杆及远岸渡灯沿水面亮起'">
         <i v-for="(lamp,i) in lamps" :key="lamp.x" :style="{left: lamp.x+'%',top: lamp.y+'%', '--delay': i*95+'ms'}"></i>
       </div>
-      <span v-if="j.boat.lifted" class="blade-light" aria-hidden="true"></span>
+      <div class="prow-blade" :data-lifted="j.boat.lifted" aria-hidden="true">
+        <div class="blade-plate">
+          <div class="blade-water"><img :src="placeArt.ferry" alt="" /></div>
+          <img class="steel" :src="placeArt.ferry" alt="" />
+        </div>
+      </div>
       <img class="ferry-boat" :class="{ moored: j.boat.lifted }" src="/art/review-fixes/survey-boat.webp" :alt="j.boat.lifted ? '远岸的测绘小舟收篙停泊' : '测绘小舟沿着灯影行船'">
     </template>
     <template v-else-if="place === 'furnace'">

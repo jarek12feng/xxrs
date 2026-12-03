@@ -69,6 +69,27 @@ async function mount(s = state(), showCave = true) {
   }
 }
 async function finishFire(){for(const label of ['添火','析出主药精华','收小炉口','调和辅药','添火','添火','收拢成丹'])await click(label);}
+it("渡劫后稳固半年先盘坐行功，再出现在礼庭", async () => {
+  const before = migrateSave(JSON.parse(readFileSync(
+    "docs/golden-mid-to-nascent-20261116/normal-save-month3520.json", "utf8",
+  )));
+  await mount(before, false);
+  await click("渡劫台 · 收功出关");
+  expect(vi.mocked(save)).not.toHaveBeenCalled();
+  await click("稳固半年");
+  const feedback = () => document.querySelector(".action-feedback.expanded")!;
+  expect(feedback().querySelector(".retreat-stage [data-pose='settle']")).not.toBeNull();
+  expect(feedback().querySelector(".milestone-stage")).toBeNull();
+  await vi.advanceTimersByTimeAsync(760);
+  expect(feedback().querySelector(".retreat-stage [data-pose='meditate'] img")?.getAttribute("src"))
+    .toBe("/art/hero-v2/nascent-meditate.webp");
+  await click("跳过演出");
+  expect(feedback().querySelector(".retreat-stage")).toBeNull();
+  expect(feedback().querySelector(".milestone-stage[data-kind='emergence'] .standing")).not.toBeNull();
+  expect(feedback().textContent).toContain("6 个月");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(save).mock.lastCall![0].month).toBe(before.month + 6);
+});
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();

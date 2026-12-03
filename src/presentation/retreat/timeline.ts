@@ -13,10 +13,13 @@ export interface RetreatTimeline {
 export function retreatTimeline(before: State, after: State, intent: Intent): RetreatTimeline | undefined {
   const cultivating = intent.type === 'advance' && intent.activity === 'cultivate';
   const fortifying = intent.type === 'prepare' && intent.kind === 'retreat';
-  if ((!cultivating && !fortifying) || after.month <= before.month) return;
+  const stabilizing = intent.type === 'nascentSoul' && intent.action.kind === 'emerge' &&
+    !before.nascentSoul.emerged && after.nascentSoul.emerged;
+  const months = after.month - before.month;
+  if ((!cultivating && !fortifying && !stabilizing) || months <= 0) return;
   return {
-    startMonth: before.month, startAge: before.age, months: after.month - before.month,
-    requestedMonths: cultivating ? intent.months : 6,
+    startMonth: before.month, startAge: before.age, months,
+    requestedMonths: cultivating ? intent.months : stabilizing ? months : 6,
     gender: before.social.gender, realm: before.realm,
   };
 }

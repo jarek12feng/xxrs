@@ -43,8 +43,10 @@ const openingTitle = milestone && ({
   champion: '收剑待榜',
 } as Partial<Record<typeof milestone.kind, string>>)[milestone.kind];
 const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
-const isRetreat = !!props.receipt.retreat && !props.receipt.milestone && !isAdvancement;
-const settledRetreat = computed(() => props.expanded && isRetreat && !playing.value);
+const emergence = milestone?.kind === 'emergence';
+const isRetreat = !!props.receipt.retreat && (!milestone || emergence) && !isAdvancement;
+const settledRetreat = computed(() => props.expanded && isRetreat && !milestone && !playing.value);
+const stabilizationBeats = ['你回静室坐定，缓缓收拢雷后灵息。', '婴息随吐纳渐稳，窗外光影更迭。', '你缓缓睁眼，起身赴庭报平安。'];
 const continueCaption = computed(() => props.continueLabel || (
   championship?.venue === "sect" ? "回松间石台 · 找执事"
     : championship ? "回会谷斗法台"
@@ -157,9 +159,9 @@ const ritualText = {
     aria-live="polite"
   >
     <ValleyHarvestStage v-if="expanded && receipt.valleyHarvest" :route="receipt.valleyHarvest" :phase="phase" :playing="playing" />
-    <MilestoneStage v-else-if="expanded && receipt.milestone" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
+    <MilestoneStage v-else-if="expanded && receipt.milestone && (!isRetreat || !playing)" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
     <AdvancementStage v-else-if="expanded && receipt.advancement" :growth="receipt.advancement" :progress="progress" :playing="playing" />
-    <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" />
+    <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" :ferry-chamber="emergence" />
     <div
       v-else-if="expanded && (receipt.ritual || receipt.process) && (playing || !receipt.foundationReflection)"
       class="ritual-sky"
@@ -200,7 +202,7 @@ const ritualText = {
       >
         {{
           playing
-            ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || (phase === 0 && openingTitle) || milestone?.title || receipt.process?.title ||
+            ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || (emergence && isRetreat ? '静室行功 · 稳固婴形' : undefined) || (phase === 0 && openingTitle) || milestone?.title || receipt.process?.title ||
               ritualText[receipt.ritual || "retreat"][0]
             : milestone?.kind === 'covenant' || milestone?.kind === 'champion' ? milestone.title : receipt.title
         }}
@@ -208,7 +210,7 @@ const ritualText = {
       <template v-if="playing">
         <p :key="phase" class="ritual-caption">
           {{
-            harvestCaption || (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
+            harvestCaption || (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || (emergence && isRetreat ? stabilizationBeats[phase] : undefined) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
           }}
         </p>
@@ -381,6 +383,7 @@ const ritualText = {
 }
 
 .action-feedback.expanded.cinematic.playing{position:relative;width:min(1200px,calc(100vw - 40px));height:min(760px,calc(100dvh - 40px));overflow:hidden;border-radius:4px}
+.action-feedback.expanded.cinematic.playing:has(> .ferry-chamber){height:min(540px,calc(100dvh - 40px))}
 .cinematic.playing .milestone-stage{position:absolute;inset:0;height:100%}
 .cinematic.playing .milestone-stage .traveler{width:22%;height:52%;bottom:25%}
 .cinematic.playing .milestone-stage .companion{width:22%;height:52%;bottom:25%}

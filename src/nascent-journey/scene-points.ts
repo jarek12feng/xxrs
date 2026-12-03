@@ -82,7 +82,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
   ferry: [
     point("su-after","药驿双灯",72,48,64,81,["suReadReturn","suCatchLow","suCatchHigh","suRelight"]),
     point("su-station","水下旧驿",60,39,52,62,["inspectSuStation","suPostInner","suPostOuter","suSavePilot","suCopyBearing","suRefloat"]),
-    point("prow", "船首残刃", 27, 43, 34, 51, ["examineBlade", "sheathBlade"]),
+    point("prow", "船首残刃", 21, 44, 34, 51, ["examineBlade", "sheathBlade"]),
     point("names", "舷侧签押", 62, 58, 58, 52, ["rubNames"]),
     point("cabin", "船尾舱口", 81, 42, 74, 44, ["readLetter"]),
     point("moor", "系舟石埠", 38, 72, 40, 84, ["visitOrchard", "returnHome"]),
