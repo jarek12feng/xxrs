@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" width="1536" height="1024">
+  <defs>
+    <!-- Torso motion falls off through the hips and legs, above both boot soles. -->
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="290" y2="798">
+      <stop stop-color="#f00"/><stop offset=".45" stop-color="#c00000"/>
+      <stop offset=".84" stop-color="#240000"/><stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <radialGradient id="knee">
+      <stop stop-color="#0f0"/><stop offset=".45" stop-color="#0f0" stop-opacity=".8"/><stop offset="1" stop-color="#0f0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="loose">
+      <stop stop-color="#00f"/><stop offset="1" stop-color="#00f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1536" height="1024" fill="url(#body)"/>
+  <g style="mix-blend-mode:screen">
+    <ellipse cx="964" cy="592" rx="177" ry="177" fill="url(#knee)"/>
+    <ellipse cx="185" cy="490" rx="290" ry="264" fill="url(#loose)"/>
+    <ellipse cx="400" cy="172" rx="240" ry="102" fill="url(#loose)"/>
+    <ellipse cx="105" cy="935" rx="115" ry="58" fill="url(#loose)"/>
+  </g>
+</svg>

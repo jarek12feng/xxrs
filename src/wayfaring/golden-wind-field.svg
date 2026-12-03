@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536" viewBox="0 0 1024 1536">
+  <!-- The three channels weight the hair tips, loose sleeve and trailing hem. -->
+  <defs>
+    <radialGradient id="hair">
+      <stop stop-color="red"/><stop offset=".45" stop-color="red" stop-opacity=".85"/><stop offset="1" stop-color="red" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sleeve">
+      <stop stop-color="lime"/><stop offset=".45" stop-color="lime" stop-opacity=".85"/><stop offset="1" stop-color="lime" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hem">
+      <stop stop-color="blue"/><stop offset=".45" stop-color="blue" stop-opacity=".85"/><stop offset="1" stop-color="blue" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1536" fill="black"/>
+  <ellipse cx="235" cy="382" rx="280" ry="226" fill="url(#hair)"/>
+  <ellipse cx="245" cy="760" rx="310" ry="245" fill="url(#sleeve)"/>
+  <ellipse cx="220" cy="1080" rx="405" ry="270" fill="url(#hem)"/>
+</svg>

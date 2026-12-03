@@ -11,12 +11,15 @@ import type { State } from "../core";
 import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import type { TravelScenery } from "./travel-scenery";
-import { flightFrame } from "./flight-scene";
+import { flightFrame, nascentStrideFrame, swordFlightPose } from "./flight-scene";
 import { holdForFlightPresentation } from "./flight-presentation";
 import { journeySound, useTravelAudio } from "./travel-audio";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
+import GoldenFlightActor from './GoldenFlightActor.vue';
+import FlightSpriteWarp from './FlightSpriteWarp.vue';
+import swordBalanceField from './sword-balance-field.svg?inline';
 const props = defineProps<{
   game: State;
   scenery: TravelScenery;
@@ -64,6 +67,8 @@ const walking = computed(
   () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived",
 );
 const rider = computed(() => {
+  if (swordPose.value && frame.value.phase === "takeoff")
+    return flightFrame(swordPose.value.liftProgress, props.scenery.landing);
   if (airborne.value) return frame.value;
   if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
   const origin = props.scenery.boatDeparture;
@@ -96,6 +101,19 @@ const flight = computed(() => {
   return heroFlightAppearance(heroId.value, props.game.realm);
 });
 const specialPose = computed(() => flight.value.dedicated);
+const swordPose = computed(() => airborne.value && specialPose.value && flight.value.kind === "foundation" && frame.value.landed < 1
+  ? swordFlightPose(progress.value, !!props.swordPractice) : undefined);
+const loadedStride = ref<string>();
+const stride = computed(() => {
+  const sheet = flight.value.strideSheet;
+  if (!airborne.value || !sheet || loadedStride.value !== sheet || frame.value.landed === 1) return;
+  const pose = nascentStrideFrame(progress.value);
+  return {
+    backgroundImage: `url(${sheet})`,
+    backgroundPosition: `${pose.column * 100 / 3}% ${pose.row * 100}%`,
+    transform: `translate(${-50 + pose.x}%, ${pose.y}%)`,
+  };
+});
 const phaseLabel = computed(
   () =>
     ({
@@ -180,6 +198,7 @@ onMounted(() => {
     props.scenery.panorama,
     hero.value.src,
     ...(airborne.value && specialPose.value ? [flight.value.src] : []),
+    ...(airborne.value && flight.value.strideSheet ? [flight.value.strideSheet] : []),
     ...(sheet.value ? [sheet.value] : []),
     ...(mode.value === "sail" ? ["/art/wayfaring/travel-boat.webp"] : []),
   ];
@@ -204,7 +223,10 @@ onMounted(() => {
             loaders.delete(image);
             resolve();
           };
-          image.onload = complete;
+          image.onload = () => {
+            if (!disposed && src === flight.value.strideSheet) loadedStride.value = src;
+            complete();
+          };
           image.onerror = () => {
             if (src === sheet.value) sheetFailed.value = true;
             complete();
@@ -308,10 +330,23 @@ onUnmounted(() => {
         <div
           v-if="airborne"
           class="flight-sprite"
-          :style="{ opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed) }"
+          :class="{ 'has-stride': stride, 'balancing-sword': swordPose }"
+          :style="{
+            opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed),
+            transform: swordPose ? `rotate(${swordPose.pitch}deg)` : undefined,
+          }"
         >
+          <span v-if="stride" class="void-stride" :style="stride"></span>
+          <FlightSpriteWarp v-else-if="swordPose" class="sword-rider" :src="flight.src" :field="swordBalanceField"
+            :matrix="swordPose.matrix" :width="1536" :height="1024" />
+          <GoldenFlightActor
+            v-else-if="specialPose && flight.kind === 'golden' && frame.landed < 1"
+            :src="flight.src"
+            :elapsed="progress * scenery.duration"
+            :strength="(1 - frame.departure) * (1 - frame.destination)"
+          />
           <img
-            v-if="specialPose"
+            v-else-if="specialPose"
             :src="flight.src"
             :class="{ 'upright-flight': flight.kind !== 'foundation' }"
             alt=""
@@ -569,6 +604,22 @@ onUnmounted(() => {
 [data-flight-kind="nascent"] .flight-sprite {
   animation-name: nascent-stride;
   animation-duration: 3.4s;
+}
+[data-flight-kind="nascent"] .flight-sprite.has-stride {
+  animation: none;
+}
+.flight-sprite.balancing-sword {
+  animation: none;
+  transform-origin: 47% 83%;
+}
+.sword-rider { width: 100%; height: 100%; }
+.void-stride {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 1;
+  background-size: 400% 200%;
+  background-repeat: no-repeat;
 }
 [data-flight-kind="nascent"] .flight-aura {
   box-shadow:

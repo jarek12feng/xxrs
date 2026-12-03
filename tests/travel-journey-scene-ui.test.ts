@@ -17,7 +17,7 @@ async function mount(
   startProgress = 0,
   reduced = false,
   route = { domain: "inland", from: "estate", to: "snow" },
-  options: { realm?: typeof game.realm; firstSwordFlight?: boolean; swordPractice?: boolean } = {},
+  options: { realm?: typeof game.realm; failStride?: boolean; firstSwordFlight?: boolean; swordPractice?: boolean } = {},
 ) {
   let serial = 0,
     now = 0;
@@ -33,8 +33,8 @@ async function mount(
     class {
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
-      set src(_: string) {
-        queueMicrotask(() => this.onload?.());
+      set src(url: string) {
+        queueMicrotask(() => options.failStride && url.includes("-stride") ? this.onerror?.() : this.onload?.());
       }
     },
   );
@@ -58,7 +58,8 @@ async function mount(
     setup() {
       onStage = provideTravelAudio(cue, stop, () => ({ music: "foundation", ambient: "waterside" }), cut);
       return () => h(TravelJourneyScene, {
-        ...options,
+        firstSwordFlight: options.firstSwordFlight,
+        swordPractice: options.swordPractice,
         game: options.realm === undefined ? game : { ...game, realm: options.realm },
         scenery,
         routePoints: [{ x: 10, y: 50, name: '药庄' }, { x: 30, y: 50, name: '河口' }, { x: 30, y: 10, name: '雪线' }],
@@ -235,4 +236,73 @@ it("元婴踏虚使用独立声场和落地声；中途离开不补播触地", a
   expect(skipped.onStage.value).toBeUndefined();
   expect(skipped.cut.mock.calls).toEqual([["void-road"]]);
   expect(skipped.cue.mock.calls).toEqual([["void-lift"]]);
+});
+
+it("元婴男主踏虚随行程换步，暂停保持姿态，落地收势", async () => {
+  const s = await mount("flight", 0.25, false, undefined, { realm: 3 });
+  const actor = s.host.querySelector<HTMLElement>(".void-stride")!;
+  expect(actor?.style.backgroundImage).toContain("/art/wayfaring/nascent-male-stride.webp");
+  const first = actor.style.backgroundPosition;
+  await s.tick(310);
+  expect(actor.style.backgroundPosition).not.toBe(first);
+  const pose = actor.style.cssText;
+  await s.click("暂停");
+  await s.tick(700);
+  expect(actor.style.cssText).toBe(pose);
+  await s.click("继续飞行");
+  await s.tick(2500);
+  expect(s.host.querySelector(".void-stride")).toBeNull();
+  expect(s.host.querySelector(".flight-grounded img")).toBeTruthy();
+});
+
+it("踏虚图集读取失败时沿用元婴飞行立绘", async () => {
+  const s = await mount("flight", 0.4, false, undefined, { realm: 3, failStride: true });
+  expect(s.host.querySelector(".void-stride")).toBeNull();
+  expect(s.host.querySelector(".upright-flight")?.getAttribute("src")).toContain("/nascent-flight.webp");
+});
+
+it("金丹负手凌空时衣发随风，暂停与收势跟随行程", async () => {
+  const s = await mount("flight", 0.3, false, undefined, { realm: 2 });
+  const field = s.host.querySelector(".golden-wind feColorMatrix");
+  expect(field).toBeTruthy();
+  const pose = () => field!.getAttribute("values");
+  const initial = pose();
+  await s.tick(300);
+  expect(pose()).not.toBe(initial);
+  const held = pose();
+  await s.click("暂停");
+  await s.tick(800);
+  expect(pose()).toBe(held);
+  await s.click("继续飞行");
+  await s.tick(2100);
+  expect(s.host.querySelector(".golden-wind")).toBeNull();
+  expect(s.host.querySelector(".flight-grounded img")?.getAttribute("src")).toContain("golden-idle");
+});
+
+it("筑基试飞先压膝再抬剑，迎风后回稳，暂停定住人和剑", async () => {
+  const s = await mount("flight", 0, false, undefined, { realm: 1, swordPractice: true });
+  const rider = s.host.querySelector(".sword-rider feColorMatrix");
+  const sprite = s.host.querySelector<HTMLElement>(".flight-sprite")!;
+  expect(rider).toBeTruthy();
+  const pose = () => rider!.getAttribute("values");
+  const level = sprite.style.transform;
+  await s.tick(120);
+  expect(sprite.style.transform).toBe(level);
+  const pressed = pose();
+  await s.tick(360);
+  expect(sprite.style.transform).not.toBe(level);
+  await s.tick(650);
+  expect(pose()).not.toBe(pressed);
+  await s.tick(860);
+  const gust = sprite.style.transform;
+  const braced = pose();
+  await s.click("暂停");
+  await s.tick(1190);
+  expect([sprite.style.transform, pose()]).toEqual([gust, braced]);
+  await s.click("继续飞行");
+  await s.tick(1700);
+  expect(sprite.style.transform).toBe(level);
+  await s.tick(2400);
+  expect(s.host.querySelector(".sword-rider")).toBeNull();
+  expect(s.finished).toHaveBeenCalledOnce();
 });

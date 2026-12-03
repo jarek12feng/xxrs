@@ -149,7 +149,8 @@ export function heroFlightAppearance(id: CharacterId, realm?: number) {
   const kind = id === 'hero-male-nascent' || id === 'hero-female' && realm === 3 ? 'nascent'
     : id === 'hero-male-golden' || id === 'hero-female' && realm === 2 ? 'golden' : 'foundation';
   const dedicated = ['hero-male', 'hero-male-golden', 'hero-male-nascent'].includes(id);
-  return { kind, src: dedicated ? `/art/wayfaring/${kind}-flight.webp` : characterArt(id), dedicated,
+  const strideSheet = id === 'hero-male-nascent' ? '/art/wayfaring/nascent-male-stride.webp' : undefined;
+  return { kind, src: dedicated ? `/art/wayfaring/${kind}-flight.webp` : characterArt(id), dedicated, strideSheet,
     title: kind === 'nascent' ? '踏虚凌风' : kind === 'golden' ? '丹元凌空' : '御剑行旅',
     takeoff: kind === 'nascent' ? '一步踏虚' : kind === 'golden' ? '丹元托身' : '引剑凌空',
     landing: kind === 'nascent' ? '敛去灵光 · 徐步落地' : kind === 'golden' ? '缓落丹元 · 衣袂归宁' : '放缓剑势 · 收剑落地',
