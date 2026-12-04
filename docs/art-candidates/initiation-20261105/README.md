@@ -31,3 +31,11 @@
 ```text
 Use case: stylized-concept. A single transparent 2D cutout game prop for the referenced Chinese cultivation RPG river landing. One humble hand-carried, low and broad rectangular bundle of dried herbs wrapped in natural unbleached tan flax cloth, with two soft folded corners and a clearly visible tied loop of muted dark red cotton cord. One small indigo stitched repair on the cloth, no writing. Three-quarter view from slightly above, resting flat, perspective and brushwork matching the wet stone foreground in the reference, soft cool daylight from upper left. Substantial, compact silhouette readable at 70 pixels. Worn handwoven cloth, muted ochre and cream, textured painterly realism. One bundle only with generous transparent margin. True transparent background and clean alpha. No ground plane, no cast shadow outside the object, no backdrop, no effects, no frame, no labels or text. The reference is only for the environment and style, generate the isolated prop as a new asset.
 ```
+
+## 2026-12-04　漂回的药篓
+
+用内置 ImageGen 生成竹篓透明道具，以渡口游戏实屏为光线和画风参考。[原图](originals/ferry-drift-basket-20261204.png) 为 1382×1138，裁去透明留边后导出 [288×258 WebP](../../../public/art/initiation/ferry-drift-basket.webp)。查过后显示的红绳由场景状态控制。
+
+```text
+Single transparent cutout game sprite, historical Chinese xianxia hand-painted realistic environment prop. A squat small old round bamboo medicine basket, wide mouth with a rough wet dark grey-blue cloth nearly covering the opening, soaked natural bamboo weave, darkened bottom with a few drips close to the weave, no large handle, no lid, no text. Three-quarter view slightly above, exactly for sitting on the rainy stone edge of the referenced herb boat landing. Quiet blue daylight, readable grey muted ochre contrast. One upright basket centered, naturally asymmetrical craft detail, isolated on true transparency, no floor or shadow outside the prop, no labels, no other objects. Reference only for light, scale and painterly style.
+```

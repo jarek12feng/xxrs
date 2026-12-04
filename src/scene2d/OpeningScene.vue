@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ForestClueLayer from "./ForestClueLayer.vue";
+import FerryBasket from "./FerryBasket.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
@@ -29,7 +30,8 @@ import { arrivalActive, hasCultivationKit } from '../initiation/rules';
 import QiOrigin from "../qi-journey/QiOrigin.vue";
 import OriginNotes from "../OriginNotes.vue";
 import { dialogueLead } from "../reading";
-import { bellPosition } from "./apothecary-bell";
+import { bellHitArea, bellPosition } from "./apothecary-bell";
+import { shrineGateArea, shrineGateCenter, shrineHerbsArea } from "./shrine-props";
 import { openingScene } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
@@ -103,7 +105,19 @@ const spokenLines = computed(() => {
 });
 const host = ref<HTMLElement>();
 const personBounds = ref<StagePersonBounds>({});
-const bellMarker = ref<{ left: string; top: string }>();
+const worldObjectBounds = ref<StagePersonBounds>({});
+const forestObjectBounds: StagePersonBounds = {
+  rope: { left: "46%", top: "18%", width: "max(44px, 7%)", height: "max(44px, 16%)" },
+  prints: { left: "46.9%", top: "47%", width: "max(44px, 6%)", height: "max(44px, 11%)" },
+};
+function pixelBounds(rect: { left: number; top: number; width: number; height: number }) {
+  return { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px" };
+}
+const objectBounds = computed(() => scene.value.key === "forest" ? forestObjectBounds : worldObjectBounds.value);
+const bellLayout = ref<{
+  caption: { left: string; top: string };
+  xPercent: number;
+}>();
 let entry: {x:number;y:number} | undefined;
 const ready = ref(false),
   failed = ref(false);
@@ -118,15 +132,24 @@ async function boot(preservePosition = false) {
   stage?.destroy();
   stage = undefined;
   personBounds.value = {};
+  worldObjectBounds.value = {};
+  bellLayout.value = undefined;
   ready.value = false;
   failed.value = false;
   if (!host.value) return;
-  if (scene.value.key === "apothecary") {
-    const { clientWidth, clientHeight } = host.value;
+  const { clientWidth, clientHeight } = host.value;
+  if (scene.value.key === "apothecary" && clientWidth && clientHeight) {
     const bell = bellPosition(clientWidth, clientHeight);
-    bellMarker.value = clientWidth && clientHeight
-      ? { left: bell.x + "px", top: (bell.y + 28 * Math.min(clientWidth / 1200, clientHeight / 760)) + "px" }
-      : undefined;
+    worldObjectBounds.value = { ward: pixelBounds(bellHitArea(clientWidth, clientHeight)) };
+    bellLayout.value = {
+      caption: { left: bell.x + "px", top: (bell.y + 28 * Math.min(clientWidth / 1200, clientHeight / 760)) + "px" },
+      xPercent: bell.x / clientWidth * 100,
+    };
+  }
+  if (scene.value.key === "shrine" && clientWidth && clientHeight) {
+    const herbs = scene.value.objects.find(object => object.id === "herbs");
+    worldObjectBounds.value = { gate: pixelBounds(shrineGateArea(clientWidth, clientHeight)) };
+    if (herbs) worldObjectBounds.value.herbs = pixelBounds(shrineHerbsArea(clientWidth, clientHeight, herbs));
   }
   try {
     const { mountStage } = await import("./renderer");
@@ -334,7 +357,13 @@ function approachSelected() {
   if (o.id === "origin") {
     const foot = ferryArrivalFoot(pouchOnLanding.value);
     stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(pouchOnLanding.value).x);
-  } else if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
+  } else if (o.id === "ward" && bellLayout.value) stage?.move(bellLayout.value.xPercent, o.y);
+  else if (o.id === "gate" && host.value?.clientWidth) {
+    const { clientWidth, clientHeight } = host.value;
+    const gate = shrineGateCenter(clientWidth, clientHeight);
+    stage?.move(gate.x / clientWidth * 100, o.y);
+  }
+  else if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
   else stage?.move(o.x, o.y);
 }
 function act(action: AdventureAction) {
@@ -374,6 +403,15 @@ function act(action: AdventureAction) {
             :disabled="locked"
             @inspect="select(o.id)"
           />
+          <FerryBasket
+            v-else-if="o.id === 'basket'"
+            :label="o.name"
+            :style="{ left: o.x + '%', top: o.y + '%' }"
+            :selected="selected === o.id"
+            :disabled="locked"
+            :searched="game.adventure.clue"
+            @inspect="select(o.id)"
+          />
           <button
             v-else
             class="scene-object"
@@ -381,23 +419,24 @@ function act(action: AdventureAction) {
               selected: selected === o.id,
               person: o.kind === 'person',
               'person-body': o.kind === 'person' && personBounds[o.id],
+              'physical-object': o.kind === 'object',
+              'object-bounds': objectBounds[o.id],
               exit: o.kind === 'exit',
             }"
             :data-object="o.id"
-            :style="(o.kind === 'person' && personBounds[o.id]) || (o.id === 'ward' && bellMarker) || { left: o.x + '%', top: o.y + '%' }"
+            :style="(o.kind === 'person' && personBounds[o.id]) || objectBounds[o.id] || { left: o.x + '%', top: o.y + '%' }"
             :aria-label="o.kind === 'person' ? o.name : undefined"
             :disabled="locked"
             :aria-pressed="selected === o.id"
             @click="select(o.id)"
           >
             <WoodenArrow v-if="o.kind === 'exit'" signpost />
-            <span v-else-if="o.kind === 'object'" class="object-dot" aria-hidden="true"></span>
             <span>{{ o.name }}</span>
           </button>
         </template>
       </component>
     </div>
-    <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellMarker">{{ performance }}</div>
+    <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <header v-if="!rescueVisible" class="scene-heading">
       <span>听松山</span>
@@ -436,6 +475,7 @@ function act(action: AdventureAction) {
         'has-target': !!target,
         'arrival-interaction': arriving,
         'compact-target': target && target.id !== 'origin' && target.options.length <= 1,
+        'physical-interaction': target?.kind === 'object' && target.id !== 'origin',
         'shrine-herbs': game.adventure.step === 'home' && target?.id === 'herbs',
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
         'rope-talk': pharmacyConversation && target?.id === 'luchi',
@@ -495,7 +535,7 @@ function act(action: AdventureAction) {
           </button>
         </div>
       </div>
-      <small v-if="failed">场景画面暂未载入，仍可通过标记完成行动。</small>
+      <small v-if="failed">场景画面暂未载入，仍可点现场名称继续。</small>
     </div>
     <div
       v-if="game.adventure.result && !scene.shrineResult && !notesOpen && !rescueVisible"
@@ -527,7 +567,7 @@ function act(action: AdventureAction) {
       v-if="!arriving && !target && !notesOpen && !rescueVisible && !walking && !performance"
       class="stage-help"
     >
-      WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
+      WASD / 方向键行走 · 点击人物、物件或路标 <span>· Tab 选择 / Enter 查看</span>
     </p>
   </section>
 </template>
@@ -688,7 +728,7 @@ function act(action: AdventureAction) {
     0 0 8px #000;
   white-space: nowrap;
 }
-/* The point sits on the object itself; the caption hangs below without shifting it. */
+/* Keep the caption outside the artwork's click area. */
 .scene-object > span:last-child {
   position: absolute;
   top: calc(100% - 4px);
@@ -697,30 +737,6 @@ function act(action: AdventureAction) {
   padding: 3px 8px;
   border-bottom: 1px solid #d8bd7f88;
   background: #0b2326a8;
-}
-.object-dot {
-  color: #ffe0a1;
-  font-size: 27px;
-  line-height: 1;
-  filter: drop-shadow(0 0 5px #ecc475);
-}
-.scene-object:not(.person):not(.exit) .object-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 36% 30%,
-    #fffdf2 0 16%,
-    #f2dea6 46%,
-    #c9a45c 100%
-  );
-  box-shadow:
-    0 0 0 3px #0b221ccc,
-    0 0 0 4px #dcc186aa,
-    0 0 12px 4px #e8cd8388;
-}
-.scene-object.selected .object-dot {
-  color: white;
 }
 .opening-stage button:focus-visible {
   outline: 2px solid #ffdb91;
@@ -956,6 +972,11 @@ button:disabled {
   clear: both;
 }
 .opening-stage .scene-object.person-body { transform: none; }
+.opening-stage .scene-object.object-bounds { transform: none; }
+.scene-object.physical-object:is(:hover, :focus-visible) > span:last-child {
+  background: #26453fed;
+  border-bottom-color: #e5cb8d;
+}
 .scene-object.person-body > span { opacity: 0; pointer-events: none; }
 .scene-object.person-body:is(:hover, :focus-visible) > span { opacity: 1; }
 .opening-stage .scene-object.exit {
@@ -999,14 +1020,25 @@ button:disabled {
     margin-right: 12px;
   }
 }
+.opening-stage > .stage-interaction.has-target.physical-interaction {
+  --bronze-edge: 16px;
+  padding-inline: 20px;
+}
 @media (min-width: 1100px) {
-  .opening-stage > .stage-interaction.shrine-herbs {
+  .opening-stage > .stage-interaction.has-target.shrine-herbs {
     left: auto;
     right: 24px;
     transform: none;
     width: min(390px, 31%);
-    padding: 12px 16px;
+    padding: 16px 20px;
     box-sizing: border-box;
+  }
+}
+@media (max-width: 600px) {
+  .opening-stage > .stage-interaction.has-target.shrine-herbs {
+    top: 205px;
+    bottom: auto;
+    max-height: min(36%, calc(72% - 205px));
   }
 }
 .opening-stage > .stage-interaction.has-target.arrival-interaction {

@@ -64,8 +64,8 @@ export function openingScene(a: Adventure) {
         object(
           "basket",
           a.clue ? "药篓 · 已查明" : "漂回的药篓",
-          25,
-          67,
+          31,
+          76,
           a.clue
             ? "红绳还压在篓底。篓口那个结的绳尾，从外头看不见。"
             : "湿布贴在篓口，水正从竹篾缝里淌下来。",
@@ -93,7 +93,7 @@ export function openingScene(a: Adventure) {
       );
       lead = a.clue
         ? "青瘴粉留在篓中。沿石阶上山，去药庐问温蘅。"
-        : "山里响了三声铃。漂回的药篓碰着石阶，陆迟按住了篓沿。";
+        : "山里响了三声铃。岸边的药篓还在滴水。";
       break;
     case "apothecary":
       image = "/art/scene2d/apothecary-floor-v1.png";
@@ -155,23 +155,23 @@ export function openingScene(a: Adventure) {
       );
       lead = a.ready
         ? "行装已备妥。门外就是雾林。"
-        : "温蘅指向药炉，陆迟放下归绳。选一种办法准备入山。";
+        : "温蘅守着药炉，陆迟手里盘着归绳。窗边铜铃还在响。";
       break;
     case "forest":
       objects.push(
         object(
           "rope",
           "枝上的红绳",
-          48,
-          28,
+          49.5,
+          26,
           "松枝被细绳勒出一道白痕。结扣往里收，和渡口药篓上那个一样。再往上，石阶转弯处还露着一线红。",
           ["trail"],
         ),
         object(
           "prints",
           "泥中的脚印",
+          49.9,
           52.5,
-          46,
           "湿泥里有新鲜的布鞋印。两枚左脚印的后跟都缺一角，缺口前都横着一根松针。坡上忽然响了三声铃。",
           ["shortcut"],
         ),
@@ -185,8 +185,8 @@ export function openingScene(a: Adventure) {
         object(
           "gate",
           a.step === "home" ? "阵门 · 已稳住" : "崩裂的阵门",
-          51,
-          38,
+          59.4,
+          39,
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
@@ -195,10 +195,10 @@ export function openingScene(a: Adventure) {
         object(
           "herbs",
           "祠边药圃",
-          77,
-          66,
+          64,
+          76,
           a.step === "home"
-            ? "药工把篓子放在成株旁，伸手护住脚边的嫩芽。山下等着这味药，坡上能留种的也只有这一丛。"
+            ? "药工紧了紧篓带，望向石阶旁的成株。山下等着这味药，坡上能留种的也只有这一丛。"
             : "幼株贴着石阶生长，守祠者始终护着它们。",
           a.step === "home" ? ["return", "takeHerbs"] : [],
           "/art/items/herbs.webp",

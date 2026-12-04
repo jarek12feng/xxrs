@@ -8,6 +8,7 @@ import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
+import { shrineGateCenter } from "./shrine-props";
 interface StageState { prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
 export interface StageConfig {
   method?: Adventure["method"];
@@ -142,7 +143,7 @@ export function mountStage(
       const y = guide.y - guide.displayHeight * .46;
       g.lineStyle(3 * unit, 0xa34e38, 1);
       g.strokeEllipse(x, y + 10 * unit, 13 * unit, 22 * unit);
-      if (Math.abs(actor.x - guide.x) > width * .15 || Math.abs(actor.y - guide.y) > height * .08) return;
+      if (state.method !== "guide" || Math.abs(actor.x - guide.x) > width * .15 || Math.abs(actor.y - guide.y) > height * .08) return;
       const endX = actor.x - side * actor.displayWidth * .25;
       const endY = actor.y - actor.displayHeight * .49;
       if (performance?.active === "guide") this.cordSignalAt ??= time;
@@ -163,10 +164,7 @@ export function mountStage(
       if (!this.preparation) return;
       const g = this.preparation.clear();
       if (config.sceneKey !== "apothecary") return;
-      if (state.method === "guide") {
-        this.drawReturnCord(g, time);
-        return;
-      }
+      this.drawReturnCord(g, time);
       if (!state.prepared) return;
       if (state.method === "medicine") {
         // Warm vapor rises from the actual furnace in the pharmacy background.
@@ -263,10 +261,12 @@ export function mountStage(
           rescuedWorker.setScale(215 * unit / (rescuedWorker.height*.97));people.set("worker",rescuedWorker);
         }
       }
-      if (config.gate)
+      if (config.gate) {
+        const gate = shrineGateCenter(width, height);
         ring = this.add
-          .circle(width * 0.51, height * 0.38, 106 * unit)
+          .circle(gate.x, gate.y, 106 * unit)
           .setDepth(0);
+      }
       if (this.textures.exists("hero")) {
         readiness = this.add.ellipse(
           position.x,
@@ -404,7 +404,8 @@ export function mountStage(
       // A single dispersing ring only after the persisted rescue transition.
       // Loading an already rescued save does not replay it.
       if (justRescued && current && config.gate && !config.reduced) {
-        const release = current.add.circle(width * .51, height * .38, 106 * unit)
+        const gate = shrineGateCenter(width, height);
+        const release = current.add.circle(gate.x, gate.y, 106 * unit)
           .setStrokeStyle(3 * unit, 0xe6d7a4, .8).setDepth(height);
         current.tweens.add({ targets: release, scale: 1.6, alpha: 0, duration: 700,
           onComplete: () => release.destroy() });

@@ -22,10 +22,35 @@ vi.mock("../src/scene2d/renderer", () => ({
   },
 }));
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
+import { bellHitArea, bellPosition } from "../src/scene2d/apothecary-bell";
+import { shrineGateArea, shrineGateCenter, shrineHerbsArea } from "../src/scene2d/shrine-props";
 import { dispatch, migrateSave, type Intent } from "../src/core";
 const flush = async () => {
   for (let i = 0; i < 8; i++) await nextTick();
 };
+it.each([[1280, 720], [1920, 1080], [390, 844]])(
+  "lines up the bell and shrine targets with their artwork at %i×%i",
+  (width, height) => {
+    const bell = bellPosition(width, height);
+    const hit = bellHitArea(width, height);
+    expect(hit.width).toBeGreaterThanOrEqual(44);
+    expect(hit.height).toBeGreaterThanOrEqual(44);
+    expect(bell.x).toBeGreaterThan(hit.left);
+    expect(bell.x).toBeLessThan(hit.left + hit.width);
+    expect(bell.y).toBeGreaterThan(hit.top);
+    expect(bell.y).toBeLessThan(hit.top + hit.height);
+    const gate = shrineGateCenter(width, height);
+    const doorway = shrineGateArea(width, height);
+    expect(gate.x).toBeGreaterThan(doorway.left);
+    expect(gate.x).toBeLessThan(doorway.left + doorway.width);
+    expect(gate.y).toBeGreaterThan(doorway.top);
+    expect(gate.y).toBeLessThan(doorway.top + doorway.height);
+    const herbs = shrineHerbsArea(width, height, { x: 64, y: 76 });
+    expect(herbs.width).toBeGreaterThanOrEqual(44);
+    expect(herbs.left + herbs.width / 2).toBeCloseTo(width * .64);
+    expect(herbs.top).toBeLessThan(height * .76);
+  },
+);
 it('opening speech can be read without a command and asking produces ordered turns only after saved response', async () => {
   const game = shallowRef(createGame('初遇', 'wood', 42));
   game.value = dispatch(game.value, { type: 'adventure', action: 'enter', id: 'dialogue-enter' });
@@ -37,7 +62,7 @@ it('opening speech can be read without a command and asking produces ordered tur
   try {
     const person = host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!;
     expect(person.querySelector('.object-dot')).toBeNull();
-    expect(host.querySelector('[data-object="basket"] .object-dot')).not.toBeNull();
+    expect(host.querySelector('[data-object="basket"] img')).not.toBeNull();
     expect(person.getAttribute('aria-label')).toBe('陆迟');
     await new Promise(resolve => setTimeout(resolve, 0));
     const ready = renderer.mount.mock.calls.at(-1)![2] as (boxes: Record<string, object>) => void;
@@ -251,9 +276,7 @@ it("walking stays quiet with the interaction panel open or closed", async () => 
     const config = renderer.mount.mock.calls.at(-1)![1] as {
       onMotion: (moving: boolean) => void;
     };
-    const object = [
-      ...host.querySelectorAll<HTMLButtonElement>(".scene-object"),
-    ].find((b) => b.textContent?.includes("漂回的药篓"))!;
+    const object = host.querySelector<HTMLButtonElement>('[data-object="basket"]')!;
     object.click();
     config.onMotion(true);
     await flush();
