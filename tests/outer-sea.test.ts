@@ -163,7 +163,7 @@ describe("外海开篇", () => {
       expect(p.state.outerSea.notice).toBe(reportMonth);
       expect(p.state.outerSea.last).toContain(pact === "share" ? "你将共用副图摊开" : "将你新勘的支路图推回你手边");
       expect(outerSeaDialogue(p.state.outerSea, "gu")[0]).toContain(pact === "share" ? "副图我带去潮堤" : "旧卷里记的靠岸处");
-      expect(outerSeaDialogue(p.state.outerSea, "ye")[0]).toContain(pact === "share" ? "旁边标了潮时" : "新勘的支路，仍在你手里");
+      expect(outerSeaDialogue(p.state.outerSea, "ye")[0]).toContain(pact === "share" ? "旁边标了潮时" : "要不要画给他们，由你定");
       const before = readiness(p.state);
       p.work(8);
       p.send({
@@ -197,7 +197,7 @@ describe("外海开篇", () => {
       win(p);
       expect(p.state.outerSea.cleared).toBe(2);
       expect(outerSeaDialogue(p.state.outerSea, "gu")[0]).toContain(pact === "share" ? "旧堤补齐" : "药船还是往旧桩上系");
-      expect(outerSeaDialogue(p.state.outerSea, "ye")[0]).toContain(pact === "share" ? "两宗往来册" : "内府原卷已收回匣中");
+      expect(outerSeaDialogue(p.state.outerSea, "ye")[0]).toContain(pact === "share" ? "两宗往来册" : "我叫他当面问你");
       expect(p.state.outerSea.seal && p.state.outerSea.manual).toBe(true);
       expect(validState(p.state)).toBe(true);
       expect(migrateSave(JSON.parse(JSON.stringify(p.state)))).toEqual(p.state);

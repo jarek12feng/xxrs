@@ -6,7 +6,7 @@ import { actionReceipt, type ActionReceipt } from "../src/action-feedback";
 import RoadPanel from "../src/RoadPanel.vue";
 import { loopDefs } from "../src/short-loop/content";
 import ShortLoopBoard from "../src/short-loop/ShortLoopBoard.vue";
-import { dispatch, type Intent, type State } from "../src/core";
+import { dispatch, migrateSave, type Intent, type State } from "../src/core";
 
 const apps: ReturnType<typeof createApp>[] = [];
 afterEach(() => {
@@ -113,6 +113,21 @@ it("疲累和接下活计时的初始压力在列表里写明", async () => {
   const { host } = mount(s);
   expect(host.textContent).toContain("疲累 2 / 4");
   expect(host.textContent).toContain("承接时压力 2");
+});
+
+it("原签与水损残页的失手经过在坊市现场出现，重载仍可读", () => {
+  let s = market();
+  for (const action of ["accept:ledger", "step:ledger:guess"] as const)
+    s = dispatch(s, { type: "shortLoop", action, id: `ledger-scene-${action}` });
+  expect(mount(s).host.querySelector('.loop-prompt[role="status"]')?.textContent).toContain("同日原签还压在木尺下");
+
+  const failed = dispatch(s, { type: "shortLoop", action: "step:ledger:fill", id: "ledger-scene-failed" });
+  const { host } = mount(migrateSave(JSON.parse(JSON.stringify(failed))));
+  const response = host.querySelector('.loop-prompt[role="status"]');
+  expect(response?.textContent).toContain("两处不同的署名");
+  expect(response?.textContent).toContain("扣下了工钱签");
+  expect(response?.closest("details")).toBeNull();
+  expect(failed.shortLoops.completed.ledger ?? 0).toBe(0);
 });
 
 it("心得已满时不再承诺重复所得，赶工会失手时先标明", async () => {

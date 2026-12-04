@@ -12,6 +12,7 @@ import {
   type ItemGrowthAction,
 } from "./rules";
 import { storageProfile } from "./state";
+import { cacheCues } from "./cache-cues";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("cache");
@@ -21,7 +22,7 @@ const reforge = computed(() =>
   itemGrowthQuote(props.game, { kind: "reforge", relic: "sword" }),
 );
 const rows = computed(() => {
-  const list: { label: string; action: ItemGrowthAction; effect?: string }[] =
+  const list: { label: string; action: ItemGrowthAction; effect?: string; forecast?: string }[] =
     [];
   if (p.value.trial) {
     for (const [move, label] of [
@@ -33,7 +34,10 @@ const rows = computed(() => {
       list.push({
         label,
         action: { kind: "move", move },
-        effect: `解禁+${v.progress}，稳定度${v.loss > 0 ? "−" : "+"}${Math.abs(v.loss)} → ${v.stability}`,
+        effect: !v.stability || (p.value.trial.turn === 2 && p.value.trial.progress + v.progress < 6)
+          ? "此举会伤退"
+          : undefined,
+        forecast: `解禁 +${v.progress}，余稳定度 ${v.stability}`,
       });
     }
     list.push({
@@ -87,7 +91,7 @@ function act(action: ItemGrowthAction) {
     stage-key="relic-cache"
     :goal="
       p.trial
-        ? '三段内解禁至少6，稳定度大于0；回卷时稳阵，匣口收束再取。'
+        ? ''
         : p.ring
           ? '栖尘戒已得。收取余材，回听松重铸旧器；内层空间可待分念诀研修后修复。'
           : '石偶倒下后，侧室露出一只石匣。旧戒与余材尚在，可探取，也可暂缓。'
@@ -117,12 +121,10 @@ function act(action: ItemGrowthAction) {
     @select="(id) => (id === 'exit' ? emit('close') : (selected = id))"
     @close="selected = ''"
   >
-    <template #status
-      ><span
-        >{{ storage.name }} · 大件载荷 {{ storage.used }} /
-        {{ storage.capacity }}</span
-      ></template
-    >
+    <template #status>
+      <p v-if="!p.trial && p.last" class="cache-receipt" role="status">{{ p.last }}</p>
+      <span>{{ storage.name }} · 大件载荷 {{ storage.used }} / {{ storage.capacity }}</span>
+    </template>
     <template #world
       ><WalkingActor
         class="cache-player"
@@ -148,9 +150,10 @@ function act(action: ItemGrowthAction) {
         src="/art/item-growth/sealed-cache.webp"
         alt="潮痕石匣内的暗银古戒"
       />
-      <p v-if="p.trial">
-        外环先辨纹，回卷须稳阵，匣口收束时可探入。失败伤势+1，戒与余材保留；静养后可重试。
-      </p>
+      <template v-if="p.trial">
+        <p class="cache-tell">{{ cacheCues[p.trial.turn]?.tell }}</p>
+        <p>三段内解开六重纹路。稳定度耗尽或未能解开都会伤退，伤势 +1。</p>
+      </template>
       <p v-else-if="!p.discovered">
         铭文被潮痕遮住，匣外的两块器材却仍有灵纹。先看清来历，再决定取什么。
       </p>
@@ -172,6 +175,7 @@ function act(action: ItemGrowthAction) {
       <p v-else>
         旧主人寿尽前留下遗戒与未用完的器材。栖尘戒外层可容大件载荷4；不是突破必需，可以先走自己的道途。
       </p>
+      <p v-if="p.trial && p.last" class="cache-receipt" role="status">{{ p.last }}</p>
       <button
         v-for="row in rows"
         :key="JSON.stringify(row.action)"
@@ -188,7 +192,10 @@ function act(action: ItemGrowthAction) {
           ></small
         ><small v-if="row.quote.error">{{ row.quote.error }}</small>
       </button>
-      <p v-if="p.last" class="cache-receipt" role="status">{{ p.last }}</p>
+      <details v-if="p.trial">
+        <summary>本段推演</summary>
+        <p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{ row.label }} · {{ row.forecast }}</p>
+      </details>
       <button v-if="!p.trial" @click="emit('close')">返回无名渡</button>
     </template>
     <template #notes

@@ -26,16 +26,16 @@ export function keeperLetterScene(s: State) {
     : s.journey.approach === "trace" ? "你把从石壁上抄下的那行字递过去。" : "";
   const aid = s.journey.encounters.sea?.aid;
   if (aid === "luchi") return {
-    context: trail + "陆迟认出了父亲。等远船转过礁石，守灯人腾出手写信，将封口按进儿子掌心。",
-    line: "回去给你娘。海上还有船。",
+    context: trail + "陆迟喊了声爹。守灯人提灯照了照他的脸，半晌才应。等远船绕过礁石，他写了封家书，亲手交给陆迟。",
+    line: "阿迟，给你娘。告诉她我好好的。她要是生我的气，也先把信看完。",
   };
   if (aid === "mentor") return {
-    context: trail + "执事替你稳住阵眼。守灯人把刚写好的信交给你，转身去添灯油。",
-    line: "劳你带回去，让她亲手拆。",
+    context: trail + "执事在塔下守着阵眼。守灯人封好信，又把陆家的门址写在封上。",
+    line: "劳道友跑一趟。陆迟他娘见了信，多半先问我伤没伤。你替我带句话，我好好的。",
   };
   return {
     context: trail + "守灯人把亲笔信交给你。海上又响起船铃，他只送到门槛。",
-    line: "劳你替我带回去。还有船在外头。",
+    line: "有劳道友。陆迟他娘若问我几时回去，你照实说，我得等人来替班。",
   };
 }
 
@@ -44,13 +44,15 @@ export function keeperEntrustsLetter(s: State): string {
   return context + `守灯人嘱咐：“${line}”`;
 }
 
+const motherReply = "你给他写，家里的门没换。等换了班，叫他自己回来，我还有话问他。";
+
 export function familyDelivery(s: State): string {
   const arrival = s.journey.encounters.sea?.aid === "luchi"
-    ? "陆迟一路把信攥在掌里。到了家门口，他松开手，把信递给母亲：“娘，是爹亲手交给我的。”"
+    ? "陆迟进门就把信递给母亲：“娘，是爹亲手交给我的。”她拆开信，读了两行，又抬头看他一眼。"
     : s.journey.encounters.sea?.aid === "mentor"
-      ? "在塔下，执事替你守住阵眼；到了陆家门前，亲笔信的封口还好好的。你把信交给陆迟母亲，她摸到落款才展开：“这个收笔，还是老样子。”"
-      : "你把守灯人的亲笔信交到陆迟母亲手里。她摸到落款才展开：“这个收笔，还是老样子。”陆迟把窗边的灯挪近了些。";
-  return arrival + "读到他还须守灯，她按住信纸，叫陆迟取笔：“既然信能送来，就替我回一句，家里的门没换。”";
+      ? "在塔下，执事替你守住阵眼。到了陆家，你把信递过去，陆迟母亲指着封上的门址：“他还记得这条巷子怎么写。”"
+      : "陆迟母亲接过亲笔信，先问你路上可有碰见风浪。读到落款，她把信凑近了些：“这个收笔，还是老样子。”";
+  return arrival + `看见他说还要守灯，她叫陆迟拿笔：“${motherReply}”`;
 }
 
 /** Rereads completed facts without spending time or issuing a second reward. */
@@ -80,9 +82,9 @@ export function explorationClosure(s: State, place: Place) {
   return {
     title: "家书已到，家门仍在", speaker: "陆迟母亲留下的话",
     body: j.encounters.sea?.aid === "luchi" ? "陆迟在灯塔亲手接过父亲的信，又亲手递给母亲。信纸上说海里还有船，父亲得留下守灯。"
-      : j.encounters.sea?.aid === "mentor" ? "执事守住灯塔的阵眼，让你把守灯人的亲笔信带回陆家。母亲抚过落款，叫陆迟取了回信纸。"
+      : j.encounters.sea?.aid === "mentor" ? "执事守住灯塔的阵眼，让你把守灯人的亲笔信带回陆家。母亲认得封上的字，叫陆迟取了回信纸。"
       : "守灯人的亲笔信已经送到了陆家。母亲读到他仍须留守，陆迟已替她铺开回信纸。",
-    quote: "既然信能送来，就替我回一句，家里的门没换。",
+    quote: motherReply,
     kept: "送信谢礼 20 灵石已领。",
     next: post?.luReply === "answered" ? "古渡驿簿已记下你托出去的回话。陆家的寄处和署名可在代收席重看。"
       : post?.luReply === "closed" ? "古渡驿簿留着你到访的那一笔。陆家的寄处和署名可在代收席重看。"

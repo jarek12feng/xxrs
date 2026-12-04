@@ -166,10 +166,9 @@ it("恢复余程从原进度继续，减少动态只发一次完成", async () =
   expect(r.finished).toHaveBeenCalledOnce();
 });
 
-it("御剑音效跟随动作，暂停不重播起飞，进场后结束飞行声场", async () => {
+it("御剑配乐可暂停续播，飞行以轻风衬底，进场后结束声场", async () => {
   const s = await mount("flight");
-  expect(s.onStage.value).toMatchObject({ music: travelSounds.sword.music, score: true });
-  expect(s.cue.mock.calls).toEqual([["sword-lift"]]);
+  expect(s.onStage.value).toMatchObject({ music: travelSounds.sword.music, score: true, ambient: "mountain-wind", quietAmbience: true });
   await s.tick(500);
   await s.click("暂停");
   expect(s.stop).toHaveBeenCalledOnce();
@@ -177,10 +176,9 @@ it("御剑音效跟随动作，暂停不重播起飞，进场后结束飞行声�
   await s.tick(1000);
   await s.click("继续飞行");
   expect(s.onStage.value?.paused).toBe(false);
-  expect(s.cue.mock.calls).toEqual([["sword-lift"]]);
   await s.tick(2600);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
-  expect(s.cue.mock.calls).toEqual([["sword-lift"], ["sword-touchdown"]]);
+  expect(s.cue).not.toHaveBeenCalled();
   expect(s.onStage.value).toMatchObject({ music: travelSounds.sword.music, landing: true });
   cleanup();
   cleanup = () => {};
@@ -188,19 +186,16 @@ it("御剑音效跟随动作，暂停不重播起飞，进场后结束飞行声�
   expect(s.stop).toHaveBeenCalledTimes(2);
 });
 
-it("金丹穿云壁以丹元声起行，落地后才播放触地反馈", async () => {
+it("金丹穿云壁由配乐和轻风贯穿起落", async () => {
   const s = await mount("flight", 0, false, {domain: "golden", from: "home", to: "wall"});
-  expect(s.onStage.value?.music).toBe(travelSounds.cloud.music);
-  expect(s.cue.mock.calls).toEqual([["dan-lift"]]);
-  await s.tick(1850);
-  expect(s.cue.mock.calls).toEqual([["dan-lift"]]);
+  expect(s.onStage.value).toMatchObject({ music: travelSounds.cloud.music, ambient: "mountain-wind", quietAmbience: true });
   await s.tick(2000);
-  expect(s.cue.mock.calls).toEqual([["dan-lift"], ["cloud-touchdown"]]);
+  expect(s.cue).not.toHaveBeenCalled();
 });
 
 it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
   const s = await mount("sail", 0, false, {domain: "sea", from: "home", to: "ferry"});
-  expect(s.onStage.value?.music).toBe(travelSounds.coast.music);
+  expect(s.onStage.value).toMatchObject({ music: travelSounds.coast.music, ambient: "open-sea", quietAmbience: false });
   expect(s.cue.mock.calls).toEqual([["boat-cast-off"]]);
   expect(s.host.querySelector(".voyage-landing")).toBeNull();
   await s.tick(1740);
@@ -214,18 +209,18 @@ it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
 
 it("正式首飞用独立配乐；试剑坡仍延用出发地配乐", async () => {
   const first = await mount("flight", 0, false, undefined, { firstSwordFlight: true });
-  expect(first.onStage.value?.music).toBe("first-sword-flight");
+  expect(first.onStage.value).toMatchObject({ music: "first-sword-flight", ambient: "mountain-wind", quietAmbience: true });
   cleanup();
   const lesson = await mount("flight", 0, false, undefined, { swordPractice: true });
-  expect(lesson.onStage.value).toMatchObject({ music: "foundation", score: false });
-  expect(lesson.cue.mock.calls).toEqual([["sword-lift"]]);
+  expect(lesson.onStage.value).toMatchObject({ music: "foundation", score: false, ambient: "mountain-wind", quietAmbience: true });
+  expect(lesson.cue).not.toHaveBeenCalled();
 });
 
-it("元婴踏虚使用独立声场和落地声；中途离开不补播触地", async () => {
+it("元婴踏虚以独立配乐和轻风播放，提前进入现场时收掉旅行配乐", async () => {
   const natural = await mount("flight", 0, false, undefined, { realm: 3 });
-  expect(natural.onStage.value).toMatchObject({ music: "void-road", ambient: null });
+  expect(natural.onStage.value).toMatchObject({ music: "void-road", ambient: "mountain-wind", quietAmbience: true });
   await natural.tick(2000);
-  expect(natural.cue.mock.calls).toEqual([["void-lift"], ["void-touchdown"]]);
+  expect(natural.cue).not.toHaveBeenCalled();
   cleanup();
   const skipped = await mount("flight", 0, false, undefined, { realm: 3 });
   await skipped.tick(500);
@@ -235,7 +230,7 @@ it("元婴踏虚使用独立声场和落地声；中途离开不补播触地", a
   cleanup = () => {};
   expect(skipped.onStage.value).toBeUndefined();
   expect(skipped.cut.mock.calls).toEqual([["void-road"]]);
-  expect(skipped.cue.mock.calls).toEqual([["void-lift"]]);
+  expect(skipped.cue).not.toHaveBeenCalled();
 });
 
 it("元婴男主踏虚随行程换步，暂停保持姿态，落地收势", async () => {

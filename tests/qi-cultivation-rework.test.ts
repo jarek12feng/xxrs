@@ -12,6 +12,7 @@ import { cultivationQuote } from "../src/qi-cultivation/rules";
 import { qiCultivationStep } from "../tools/qi-cultivation-policy";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { freshQiCultivation } from "../src/qi-cultivation/state";
+import { dutySituations } from "../src/qi-cultivation/duties";
 import { workshopQuote } from "../src/workshop/rules";
 import { battleConclusion } from "../src/battle-conclusion";
 import { qiEnemy } from "../src/qi-journey/rules";
@@ -146,6 +147,22 @@ describe("炼气修行整改的实际命令边界", () => {
       ).toBe(false);
     },
   );
+  it("送药以目下症状判断，误用温药时腕脉仍急且余力如实扣除", () => {
+    let s = ready();
+    s.journey.branch = "dan";
+    s.herbs = 10;
+    s = send(s, { type: "duty", duty: "herbs" });
+    s = send(s, { type: "qiJourney", action: "cultivation:warm" });
+    const work = s.qiJourney.cultivation.work!;
+    const clue = dutySituations.herbs[work.pressure]!.clue;
+    expect(clue).toContain("腕脉跳得很急");
+    expect(clue).not.toContain("温补");
+    const wrong = send(s, { type: "qiJourney", action: "cultivation:warm" });
+    expect(wrong.qiJourney.cultivation.last).toContain("腕脉仍在急跳");
+    expect(wrong.qiJourney.cultivation.work).toMatchObject({ progress: 1, vigor: work.vigor - 4 });
+    const treated = send(wrong, { type: "qiJourney", action: "cultivation:cool" });
+    expect(treated.qiJourney.cultivation.work?.progress).toBe(2);
+  });
   it("三段行功不再抹去根基差异变成无条件必成", () => {
     const s = {
       foundation: 12,

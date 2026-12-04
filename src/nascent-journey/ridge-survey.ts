@@ -81,6 +81,13 @@ export function ridgeField(j:NascentJourney):string {
   return "三座残墩上，旧桩的白痕没在江面下半寸。北岸车辙迎着水绕进来，南岸有两条刚出水的轮印；水色最浅的一线看上去几乎是直的。";
 }
 
+export function ridgeAxleMark(s: State) {
+  const axleAt=s.nascentJourney.voyage.ridgeSurvey?.axleAt;
+  if(axleAt==null) return "";
+  const failure=s.log.find(entry=>entry.month===axleAt && entry.text.includes('空车拖回岸上，车轴的榫头已经磕断。'));
+  return failure?.text.split('你拉住安全绳')[0] ?? '空车架在卸货棚前，安全绳上挂着断榫。';
+}
+
 export function resolveRidgeSurvey(s:State,k:RidgeMove):string {
   const j=s.nascentJourney, t=j.voyage;
   if (k==="learnBackwater") {
@@ -102,7 +109,9 @@ export function resolveRidgeSurvey(s:State,k:RidgeMove):string {
   }
   if (k==="driveRidgeSpan" || (k==="driveRidgeMiddle")!==(c.turn==="middle")) {
     c.axleAt=s.month;
-    return (k==="driveRidgeSpan" ? "桥影底下没有横梁，前轮直接下沉。" : "车头一折就吃了满侧的急水，辕把猛然弹回。")+
+    return (k==="driveRidgeSpan" ? "桥影底下没有横梁，前轮直接下沉。" : k==="driveRidgeMiddle"
+      ? "你在中桩背后转辕，车侧却还顶着急水。贴桩的浮叶擦过车轮，继续往南漂。"
+      : "你越过中桩才找回头水。浮叶早在中桩背后折回，越到南桩外，急水已经横着打到车辕。")+
       "你拉住安全绳，空车拖回岸上，车轴的榫头已经磕断。木匠要一月另配一根。药箱和等渡的人都还在岸上。";
   }
   c.crossed=true;

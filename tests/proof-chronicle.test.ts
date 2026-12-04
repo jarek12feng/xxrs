@@ -115,7 +115,7 @@ it.each([
     }
     failed = go(failed, 'startKnock', 'splitRush', 'abandonTrace', 'guardRecall', 'abandonTrace', 'anchorGlare', 'abandonTrace');
     expect(failed.nascentJourney.ending.outcome).toBe('teach');
-    expect(chronicleView(migrateSave(failed)).find(entry => entry.fact === 'teach')?.detail).toContain('失手的地方');
+    expect(chronicleView(migrateSave(failed)).find(entry => entry.fact === 'teach')?.detail).toContain('哪一步还来得及退');
   }
   const forged = structuredClone(s);
   forged.proofChronicle!.reflections = target === 'stay'

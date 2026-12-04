@@ -11,6 +11,7 @@ import { litEye, needsEye } from "../src/nascent-journey/star-recovery";
 import type { NascentJourneyAction } from "../src/nascent-journey/rules";
 import forge from "../docs/wenlan-cloud-forge-20261120/before-forge.json";
 import snow from "../docs/nascent-people-20261120/sparring.json";
+import snowWon from "../docs/nascent-people-20261120/after-duel.json";
 import lamp from '../docs/nascent-completion-20261120/normal-lamp-complete.json';
 
 let serial = 0;
@@ -112,6 +113,23 @@ it.each(["play", "skip"] as const)("keeps the last wooden-sword strike visible a
   } finally {
     ui.close();
     vi.useRealTimers();
+  }
+});
+
+it("雪廊在接剑前可听邀约，胜后续档仍可和守灯的后辈交谈", async () => {
+  for (const [game, line, canAccept] of [
+    [play(migrateSave(snow), { kind: "endYoungBout" }), "我又把灯绳系紧了", true],
+    [migrateSave(snowWon), "我想教给下一班守灯的人", false],
+  ] as const) {
+    const ui = await field(game);
+    try {
+      const loaded = ui.game.value;
+      ui.host.querySelector<HTMLButtonElement>('[data-hotspot="young-sword"]')!.click();
+      await nextTick();
+      expect(ui.host.querySelector(".npc-speech")?.textContent).toContain(line);
+      expect(!!ui.host.querySelector('[data-journey-action="inviteYoungSword"]')).toBe(canAccept);
+      expect(ui.game.value).toBe(loaded);
+    } finally { ui.close(); }
   }
 });
 

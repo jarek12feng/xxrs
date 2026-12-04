@@ -197,11 +197,12 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
  app.mount(host);
  try{
   expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).not.toBeNull();
-  const hotspot=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('苏婉宁 · 返渡休养'))!;
+  const hotspot=host.querySelector<HTMLButtonElement>('[data-hotspot="friend"][aria-label="苏婉宁"]')!;
+  expect(host.querySelector('.hotspot-mark')).toBeNull();
   host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
   hotspot.click();await nextTick();
   expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
-  expect(host.textContent).toContain('纸湿了两页');
+  expect(host.textContent).toContain('胳膊是在石桩后头擦伤的');
   expect(host.textContent).toContain('再看测记');
   expect(host.textContent).not.toContain('听她亲述勘潮经过');
   const left = advance(state.value, 12);
@@ -210,6 +211,8 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
   state.value=advance(base,5);await nextTick();
   expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).toBeNull();
   expect(host.querySelector('.visit-trace')?.getAttribute('aria-label')).toContain('空绳架');
+  expect(host.querySelector('[data-hotspot="friend"]')?.textContent).toContain('石台与旧信路');
+  expect(host.querySelector('.hotspot-mark')).toBeNull();
  }finally{app.unmount();}
 });
 

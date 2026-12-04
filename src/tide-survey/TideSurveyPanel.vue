@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resultText } from "./messages";
+import { resultText } from "./outcomes";
 import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
@@ -36,20 +36,24 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
     <p v-if="sharedError" class="availability">{{ sharedError }}</p>
     <template v-if="!alreadyExplored">
       <small>第{{ shallow.opens }}月退潮，第{{ shallow.closes }}月前返渡。<br />每趟耗灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</small>
+      <p v-if="!sharedError">绳钉顺着近壁的石阶排下去。过了深廊折角，两道水痕都往暗处收拢。</p>
       <div class="survey-choice">
         <button :disabled="busy || !!shallow.error" @click="emit('act', { type: 'tideSurvey', action: 'careful' })">
           {{ together ? "与苏婉宁核测浅廊" : "循旧绳勘察浅廊" }} · {{ shallow.months }}月
-          <small>循绳平安返渡，带回灵草{{ shallow.reward.herbs }}。</small>
         </button>
         <small v-if="shallow.error && !sharedError">{{ shallow.error }}</small>
       </div>
       <div class="survey-choice">
         <button :disabled="busy || !!deep.error" @click="emit('act', { type: 'tideSurvey', action: 'deep' })">
           {{ together ? "与苏婉宁深入辨潮纹" : "深入侧廊辨潮纹" }} · {{ deep.months }}月
-          <small :class="{ 'survey-risk': !deep.success }">需神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。{{ deep.success ? `得灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `潮影难辨，得灵草${deep.reward.herbs}，伤势 +1。` }}</small>
         </button>
+        <small class="survey-risk">辨不清深处回潮须折返，伤势 +1。</small>
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
       </div>
+      <details v-if="!sharedError">
+        <summary>查看神识与采获估算</summary>
+        <small>深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采灵草{{ shallow.reward.herbs }}；{{ deep.success ? `深廊可采灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
+      </details>
     </template>
     <p v-if="game.tideSurvey.edition" class="last">上回探潮 · 第{{ game.tideSurvey.finished }}月<br>{{ resultText[game.tideSurvey.outcome] }}</p>
   </section>

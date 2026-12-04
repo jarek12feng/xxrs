@@ -21,7 +21,7 @@ const copy = {
   watchEstateIrrigation:["放手让药农开渠","第一名药农掀开沟口的小板，后田的人尚在等水。看看你收回神念以后，末畦还能不能喝到这道水。"],
   handOverGauge:["把水尺交给当值船工","晨潮上来，头船装药，二船载客。船工在桩边举起旧水尺，等你把放行的位置让给他。"],
   receivePublicBoat:["在侧堤等第二班船","听见上游的钟声，堤脚已有挑担人等船。此番掌舵与接缆都由船工自己来。"],
-  lendStarAnchor:["把备用星锚留给后来人","新来的测路人站在炉台边，手里只有自己抄的星图。把归锚交给她，让她独自过旧闸。"],
+  lendStarAnchor:["把备用归锚借给测路人","她会带着手抄的星图，独自试过旧闸。"],
   seeTravelerReturn:["在旧闸候归程","旧闸背面的副标亮了一瞬。离开炉台的人正在辨别自己的来路。"],
   sweepSnowPass:["一剑分开满关风雪","近车停在旧关石边，山腰和关门下也各有一盏车灯。越过关石，剑锋便能照见两条山道。"],
 } satisfies Record<PilgrimageMove,[string,string]>;
@@ -100,7 +100,7 @@ export function resolvePilgrimage(j:NascentJourney, kind:PilgrimageMove):string 
       return "你把自己的归锚留在副星架，测路人把去程方位记在手腕上。主灯熄后，她独自越过旧闸；炉旁仍可看见副星架的亮点。";
     case "seeTravelerReturn":
       p.second=true;
-      return "过了错位星图最暗的那一段，测路人从副标一侧重新现身。她把亲手绘的归图留在闸边石龛，转身去接下一名问路的人。";
+      return "测路人从副标一侧走了回来，伸手在石龛边扶了一把。她朝你笑道：「主灯一灭，我差点掉头。再看一眼，背面那点光还在。」她将走过的那条线补到图上，留在石龛里，给下一位问路的人。";
     case "sweepSnowPass":
       p.pass=true;
       return "你越过旧关石，凌空一剑。雪浪一路分到远山。近车先从你脚下过，待你收剑，最远那盏药灯也穿过了关门。";
@@ -125,7 +125,7 @@ export function pilgrimageView(j:NascentJourney) {
     else if (plan === "lamp" && j.location === "estate") description = p.second ? "上田收口，末畦来水。药农轮流开板，药畦青到了坡脚。" : "原本总是先干的末畦，还有人守着一小块木板等水。";
     else if (plan === "locks" && j.location === "ferry") description = p.first ? "当值船工带着水尺，下一班船在岸边装药。" : "船工守在新刻的公用潮尺前，等头班晨潮。";
     else if (plan === "locks" && j.location === "trialBank") description = p.second ? "两班船的时辰晒在岸石上。药箱有人接，孩子从客舟上跳到堤边。" : p.first ? "上游两声钟相隔一阵。承药的头舟快到，客舟仍在下一道弯外。" : "侧堤已经铺好木板。古渡船工还在等第一班开航。";
-    else if (plan === "beacon" && j.location === "furnace") description = p.first ? "副标仍在炉台外亮着，石上多了一行别人的笔迹。" : "有人在炉外默读归航的碑文，等你把归锚留给她。";
+    else if (plan === "beacon" && j.location === "furnace") description = p.first ? "副标仍在炉台外亮着，石上多了一行别人的笔迹。" : "炉台风大，有人用两枚碎石压住纸角，伏在碑旁抄图。";
     else if (plan === "beacon" && j.location === "gate") description = p.second ? "石龛内收着独行者留下的新图，后来的访客已经翻过第一页。" : p.first ? "主标熄灭，副标在闸后微亮。测路人该从那一侧回来。" : "旧闸背后的副标仍朝向人间，等下一位自己找归路的人。";
     else if (p.first && p.second) {
       description = ({

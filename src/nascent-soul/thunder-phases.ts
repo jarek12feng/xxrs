@@ -12,8 +12,8 @@ export function phaseSignal(b: ThunderBattle) {
       {name:'雷根重落',tell:'雷根落回台心，石槽中的余电仍未散去。',hint:'可守住护体，也可出手拆雷；若前一手已察明雷路，再守会更稳。',responses:['guard','strike']},
     ],
     [
-      {name:'虚雷叩心',tell:'紫光先映入识海，石台却未被照亮；这一道是回声。',hint:'辨明回声可为下一合找出真雷；守神能避开冲击，但难以消解虚影。',responses:['discern','guard']},
-      {name:'真雷藏影',tell:'先前虚影之间掠过一线白光，真正的雷脉藏在其后。',hint:b.effect==='discern'?'你已辨出真雷，此刻反击可以破开雷影；也可守神保存气势。':'尚未辨出真雷，先辨影或守神；盲目追击会被虚影反噬。',responses:b.effect==='discern'?['strike','guard']:['discern','guard']},
+      {name:'虚雷叩心',tell:'识海里劈过一道紫光，脚下的石台却没有被照亮。',hint:'辨明回声可为下一合找出真雷；守神能避开冲击，但难以消解虚影。',responses:['discern','guard']},
+      {name:'真雷藏影',tell:b.effect==='discern'?'几道紫影都掠了过去，只有你上一息辨过的那道白线在石台上投下了影。':'几道光在眼前叠在一起。石台上并没有跟着亮起同样多的痕。',hint:b.effect==='discern'?'你已辨出真雷，此刻反击可以破开雷影；也可守神保存气势。':'尚未辨出真雷，先辨影或守神；盲目追击会被虚影反噬。',responses:b.effect==='discern'?['strike','guard']:['discern','guard']},
       {name:'双念合流',tell:'雷影分向两路神念，余声沿心脉回荡。',hint:'守神或辨势都能稳住本念；前一手辨清来路后再守，可进一步减轻冲击。',responses:['guard','discern']},
     ],
     [
@@ -24,6 +24,19 @@ export function phaseSignal(b: ThunderBattle) {
   ];
   const result = waves[b.wave]![stage]!;
   return {...result,responses:result.responses as Move[]};
+}
+
+export function thunderPhaseContact(b: ThunderBattle, move: Move, correct: boolean) {
+  const stage=b.turn%3;
+  if (!correct) return [
+    ["雷根还沉在台心。你迎上去时，整道青霆压在锋前，泄流槽还没接住它。", "雷根露在石槽外，你却把护光拢回身前；回冲过去，雷根又没入台心。", "雷根已经压回台心，你的神念还停在石槽余电上。青雷沿槽口回扑。"],
+    ["你劈向识海里那道紫光，石台上一点响也没有。雷声倒从眉心折了回来。", move==='strike' ? "你追着最亮的紫影出手，锋下却落空。石台上那道白光已擦过你身侧。" : "白雷已经把石台照亮，你的神念却还陷在前一道紫影里。", "两路紫光散开，你只追住一道。另一道已沿心脉回到眉心。"],
+    ["两股雷流仍交缠着。你抢在雷壁分开前出手，青紫两道力一齐拍回。", "你还在跟着两股光辨去向，中央那线空隙已经闭上了。", "正雷已经顺裂隙落下，你的神念还系在外侧残光上。"],
+  ][b.wave]![stage]!;
+  if (b.ruleset===3 && move==='guard' && b.effect==='guard') return "护光仍扣在上一道雷落下的位置。来雷挡住了，雷壁却又在护光之外合拢。";
+  if (b.wave===1 && stage===0 && move==='guard') return "你护住了眉心，台上却没有留下落雷的痕。识海里的紫影还在。";
+  if (b.wave===2 && move==='strike' && b.effect!=='guard' && b.effect!=='discern') return "你没收住上一次出手的余势。锋尖入雷，反震便顺着尚未合紧的护光拍回来。";
+  return "";
 }
 /** Existing equipment contributions still require deployment; phase rules do
  * not grant bonuses merely for owning a treasure or finishing its quest. */

@@ -183,7 +183,7 @@ it("试法错误有线索可改，不扣年月；保存续试、原地授法与�
   const bad=runGoldenStory(s,{kind:"practice",move:"pillVent"},"wrong",tick);
   expect(bad).toEqual(runGoldenStory(s,{kind:"practice",move:"pillVent"},"wrong",tick));
   expect(bad.goldenStory.practice?.errors).toBe(1);
-  expect(bad.goldenStory.practice?.feedback).toContain("混流");
+  expect(bad.goldenStory.practice?.feedback).toContain("灰浊还沉在盏底");
   s=run(bad,{kind:"practice",move:"pillReset"});
   s=JSON.parse(JSON.stringify(s));
   expect(validGoldenStory(s)).toBe(true);

@@ -11,7 +11,7 @@ function spentMonths(s:State, failure:number):number|null {
  for(let i=failure+1;i<s.log.length;i++){
   const text=s.log[i]!.text;
   if(text===monthly){months++;continue;}
-  if(!begin && (/^你(?:展开护体承雷|迎着雷隙破开雷脉|凝神辨势，将雷流导向空台)：/.test(text) || text.startsWith('身神相合，未稳的婴形')))continue;
+  if(!begin && (/^你(?:展开护体(?:承雷)?|迎着雷隙破开雷脉|迎雷出手|凝神辨势(?:，将雷流导向空台)?)：/.test(text) || text.startsWith('身神相合，未稳的婴形')))continue;
   if(!begin && /^(化丹归元|守识凝形|内外相合)：丹元余/.test(text))continue;
   if(!begin && text.startsWith('化婴丹已服下。')){begin=true;continue;}
   return begin&&months>0?months:null;
@@ -64,6 +64,9 @@ export function nascentSetbackFeedback(s:State){
  const history = kind === 'channeling'
   ? `上次行功服用的化婴丹不返还；${months!==null?`该次已耗${months}个月，`:'该次已耗年月不返还，'}未结婴。`
   : `本次服用的化婴丹已耗${months!==null?`，行功耗时${months}个月`:'，已用年月不返还'}。`;
- return {title,months,history,preparation,recovery,supply};
+ const exchange=s.log[failure+1]?.text ?? '';
+ const cause=kind==='channeling' ? exchange.match(/^(?:化丹归元|守识凝形|内外相合)：丹元余\d+，心神余\d+，稳定余\d+。(.+)/)?.[1]
+  : kind==='thunderTimeout' ? exchange.match(/^(.+?)削去雷势/)?.[1]?.replace(/^你[^：]+：/, '').trim() : undefined;
+ return {title,months,history,cause,preparation,recovery,supply};
 }
 export type NascentSetback = NonNullable<ReturnType<typeof nascentSetbackFeedback>>;

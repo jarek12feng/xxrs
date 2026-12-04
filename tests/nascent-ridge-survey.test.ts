@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
-import { ridgeSurveyReading } from "../src/nascent-journey/ridge-survey";
+import { ridgeAxleMark, ridgeSurveyReading } from "../src/nascent-journey/ridge-survey";
 import middle from "../docs/nascent-journey-20261120/normal-month3853.json";
 import monument from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
 
@@ -34,13 +34,15 @@ describe("青嶂的量水与试车",()=>{
   });
   it("认错桩或把旧桥影当桥面都会磕断轴；待过真实一月，不重复收工期",()=>{
     const base=act(fromHome(),"learnBackwater");
-    const broken=act(base,"driveRidgeMiddle");
+    const broken=act(base,"driveRidgeMiddle","castRidgeFloats");
+    expect(ridgeAxleMark(broken)).toContain('车侧却还顶着急水');
     expect(broken.nascentJourney.voyage.backwater).toBe(false);
     expect(nascentJourneyQuote(broken,"driveRidgeSouth").error).toBeTruthy();
     expect(nascentJourneyQuote(broken,"mendRidgeAxle").months).toBe(1);
     const repaired=act(broken,"mendRidgeAxle","driveRidgeSouth");
     expect(repaired.month).toBe(base.month+1);
     const revisit=act(base,"driveRidgeSpan","returnHome","visitPass");
+    expect(ridgeAxleMark(revisit)).toContain('桥影底下没有横梁');
     expect(nascentJourneyQuote(revisit,"mendRidgeAxle").months).toBe(0);
     const done=act(revisit,"mendRidgeAxle","driveRidgeSouth");
     expect(done.month).toBe(revisit.month);

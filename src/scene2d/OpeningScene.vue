@@ -17,11 +17,14 @@ import {
 import type { State, Intent } from "../core";
 import {
   adventureScenes,
+  ferryReply,
   rescueChoices,
   type AdventureAction,
 } from "../adventure";
 import { characterArt, heroArt } from "../presentation/art";
 import ArrivalChoices from '../initiation/ArrivalChoices.vue';
+import ArrivalPouch from "../initiation/ArrivalPouch.vue";
+import { ferryArrivalFoot, ferryPouchPoint } from "../initiation/arrival-presentation";
 import { arrivalActive, hasCultivationKit } from '../initiation/rules';
 import QiOrigin from "../qi-journey/QiOrigin.vue";
 import OriginNotes from "../OriginNotes.vue";
@@ -45,14 +48,16 @@ function rescueAction(intent: Intent) {
   emit("act", intent);
 }
 const arriving = computed(() => arrivalActive(props.game));
+const arrivalPhase = computed(() => props.game.qiJourney.narrative.initiation.arrival);
+const pouchOnLanding = computed(() => arriving.value && arrivalPhase.value === "landed");
+const heroImage = computed(() => characterArt(heroArt(props.game.social.gender, props.game.realm)));
 const opening = computed(() => openingScene(visibleAdventure.value));
 const arrivalRevealed = ref(false);
 const scene = computed(() => {
   const scene = opening.value;
   if (!arriving.value) return scene;
-  const phase = props.game.qiJourney.narrative.initiation.arrival;
-  const lead = phase === 'landed' ? '船刚靠岸。先将药包搬上石阶。' :
-    phase === 'unloaded' ? '歇一口气，试着辨出雨里的灵息。' : '引气已成。石阶通往山门。';
+  const lead = arrivalPhase.value === "landed" ? "船刚靠岸，药包还在踏板旁。" :
+    arrivalPhase.value === "unloaded" ? "药包已搁稳。歇一口气，辨辨雨里的灵息。" : "上山之前，想想自己为何来求道。";
   return {...scene, title:'初到听松', lead, objects:scene.objects.filter(o=>o.id==='origin')};
 });
 const locked = computed(
@@ -67,7 +72,7 @@ const locked = computed(
       props.game.foundationJourney.duel
     ),
 );
-const selected = ref(arriving.value ? "origin" : props.game.adventure.step === "home" ? "herbs" : "");
+const selected = ref(props.game.adventure.step === "home" ? "herbs" : "");
 const root = ref<HTMLElement>();
 const interaction = ref<HTMLElement>();
 const fieldDialogue = ref<InstanceType<typeof DialoguePanel>>();
@@ -77,11 +82,9 @@ const responseTarget = ref("");
 const firstMeetingReply = ref(false);
 let askingLuchi = false;
 const firstMeeting = computed(() => target.value?.id === 'luchi' && ['invitation', 'ferry'].includes(props.game.adventure.step));
-const firstMeetingLines = computed(() => firstMeetingReply.value ? [
-  '父亲说过，听见三声铃，要看绳，别追声音。可他那次没有回来。',
-  '脚印多的地方未必安全，旧阵会把人引回原地。',
-  '先找温蘅辨认瘴气，我会在山口等你。',
-] : [target.value?.speech ?? '']);
+const firstMeetingLines = computed(() => firstMeetingReply.value
+  ? dialogueLead(ferryReply, "陆迟").split("\n")
+  : [target.value?.speech ?? ""]);
 const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
@@ -133,7 +136,7 @@ async function boot(preservePosition = false) {
       host.value,
       {
         sceneKey: s.key,
-        entry: retainedPosition ?? entry,
+        entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot(pouchOnLanding.value) : undefined),
         prepared: props.game.adventure.ready,
     method: props.game.adventure.method,
         rescued: props.game.adventure.step === "home",
@@ -148,7 +151,7 @@ async function boot(preservePosition = false) {
           "guard",
         ),
         image: s.image,
-        hero: characterArt(heroArt(props.game.social.gender, props.game.realm)),
+        hero: heroImage.value,
         heroCharacter: heroArt(props.game.social.gender, props.game.realm),
         objects: opening.value.objects,
         hideSceneProps: arriving.value,
@@ -211,6 +214,12 @@ watch(arriving, async (now) => {
   await nextTick();
   const basket = root.value?.querySelector<HTMLButtonElement>('[data-object="basket"]');
   if (basket && !basket.closest('[inert]')) basket.focus({ preventScroll: true });
+});
+watch(arrivalPhase, (phase, before) => {
+  if (arriving.value && before === "landed" && phase === "unloaded") {
+    const foot = ferryArrivalFoot(false);
+    stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(false).x);
+  }
 });
 watch(
   () => visibleAdventure.value.step,
@@ -301,6 +310,7 @@ function walkGround(event: PointerEvent) {
 watch(locked, (value) => { if(value) {stage?.stop?.();stage?.skipPerformance?.();} });
 function select(id: string) {
   if (locked.value) return;
+  notesOpen.value = false;
   stage?.skipPerformance?.();
   if (id === selected.value && target.value?.kind === "person") {
     (pharmacyConversation.value ? pharmacyDialogue.value : fieldDialogue.value)?.reopen();
@@ -311,12 +321,20 @@ function select(id: string) {
   firstMeetingReply.value = false;
   askingLuchi = false;
   approachSelected();
+  if (id === "origin" && arriving.value) {
+    void nextTick(() => interaction.value?.querySelector<HTMLButtonElement>(
+      ".arrival-actions button:not(:disabled)",
+    )?.focus({ preventScroll: true }));
+  }
 }
 function approachSelected() {
   const o = target.value;
   if (!o) return;
   stage?.focus?.(o.id);
-  if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
+  if (o.id === "origin") {
+    const foot = ferryArrivalFoot(pouchOnLanding.value);
+    stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(pouchOnLanding.value).x);
+  } else if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
   else stage?.move(o.x, o.y);
 }
 function act(action: AdventureAction) {
@@ -337,32 +355,46 @@ function act(action: AdventureAction) {
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
       <div ref="host" class="stage-canvas" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
+      <img
+        v-if="arriving && !ready"
+        class="arrival-standin"
+        :src="heroImage"
+        :style="{ left: ferryArrivalFoot(pouchOnLanding).x + '%', top: ferryArrivalFoot(pouchOnLanding).y + '%' }"
+        alt=""
+        draggable="false"
+      />
       <div class="stage-shade" aria-hidden="true"></div>
       <component :is="scene.key === 'forest' ? ForestClueLayer : 'div'" :style="scene.key === 'forest' ? undefined : { display: 'contents' }">
-        <button
-          v-for="o in rescueVisible ? [] : scene.objects"
-          :key="o.id"
-          class="scene-object"
-          :class="{
-            selected: selected === o.id,
-            person: o.kind === 'person',
-            'person-body': o.kind === 'person' && personBounds[o.id],
-            exit: o.kind === 'exit',
-          }"
-          :data-object="o.id"
-          :style="(o.kind === 'person' && personBounds[o.id]) || (o.id === 'ward' && bellMarker) || { left: o.x + '%', top: o.y + '%' }"
-          :aria-label="o.kind === 'person' ? o.name : undefined"
-          :disabled="locked"
-          :aria-pressed="selected === o.id"
-          @click="
-            select(o.id);
-            notesOpen = false;
-          "
-        >
-          <WoodenArrow v-if="o.kind === 'exit'" signpost />
-          <span v-else-if="o.kind === 'object'" class="object-dot" aria-hidden="true"></span>
-          <span>{{ o.name }}</span>
-        </button>
+        <template v-for="o in rescueVisible ? [] : scene.objects" :key="o.id">
+          <ArrivalPouch
+            v-if="o.id === 'origin'"
+            :landed="pouchOnLanding"
+            :label="arriving ? '药包' : o.name"
+            :selected="selected === o.id"
+            :disabled="locked"
+            @inspect="select(o.id)"
+          />
+          <button
+            v-else
+            class="scene-object"
+            :class="{
+              selected: selected === o.id,
+              person: o.kind === 'person',
+              'person-body': o.kind === 'person' && personBounds[o.id],
+              exit: o.kind === 'exit',
+            }"
+            :data-object="o.id"
+            :style="(o.kind === 'person' && personBounds[o.id]) || (o.id === 'ward' && bellMarker) || { left: o.x + '%', top: o.y + '%' }"
+            :aria-label="o.kind === 'person' ? o.name : undefined"
+            :disabled="locked"
+            :aria-pressed="selected === o.id"
+            @click="select(o.id)"
+          >
+            <WoodenArrow v-if="o.kind === 'exit'" signpost />
+            <span v-else-if="o.kind === 'object'" class="object-dot" aria-hidden="true"></span>
+            <span>{{ o.name }}</span>
+          </button>
+        </template>
       </component>
     </div>
     <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellMarker">{{ performance }}</div>
@@ -383,6 +415,7 @@ function act(action: AdventureAction) {
     </header>
     <aside v-if="!rescueVisible && !pharmacyConversation && !speechOnly && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
       <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
+      <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
       <small
@@ -419,8 +452,7 @@ function act(action: AdventureAction) {
         />
         <div class="interaction-title">
           <h3>
-            {{ target.speaker || target.name
-            }}
+            {{ arriving ? "药包" : target.speaker || target.name }}
           </h3>
           <button @click="closeInteraction" aria-label="收起现场操作">×</button>
         </div>
@@ -428,10 +460,10 @@ function act(action: AdventureAction) {
           <SpokenDialogue aria-label="人物对白" tone="dark" :lines="spokenLines" />
         </DialoguePanel>
         <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
-        <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="emit('act',$event)" />
+        <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="stage?.skipWalk?.(); emit('act', $event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p
-          v-if="!(game.adventure.step === 'home' && target.id === 'herbs') &&
+          v-if="!scene.shrineResult && !(game.adventure.step === 'home' && target.id === 'herbs') &&
             (target.kind !== 'person' || !dialogueLead(game.adventure.result, target.speaker)) && responseTarget === selected && scene.briefResult"
           class="immediate-response"
           role="status"
@@ -452,8 +484,7 @@ function act(action: AdventureAction) {
             <small
               v-if="
                 option.label !== option.shortLabel &&
-                (['prepare', 'rush'].includes(option.action) ||
-                  (option.action === 'challenge' && !game.adventure.ready))
+                option.action === 'prepare'
               "
               >{{ option.label }}</small
             ><small v-if="game.adventure.step === 'home'">{{
@@ -467,7 +498,7 @@ function act(action: AdventureAction) {
       <small v-if="failed">场景画面暂未载入，仍可通过标记完成行动。</small>
     </div>
     <div
-      v-if="game.adventure.result && !notesOpen && !rescueVisible"
+      v-if="game.adventure.result && !scene.shrineResult && !notesOpen && !rescueVisible"
       class="opening-receipt"
       :class="{ 'receipt-open': resultOpen }"
     >
@@ -493,7 +524,7 @@ function act(action: AdventureAction) {
       <small>这段寻人不推进修行年月；走动和观察不消耗物资。</small>
     </section>
     <p
-      v-if="!target && !notesOpen && !rescueVisible && !walking && !performance"
+      v-if="!arriving && !target && !notesOpen && !rescueVisible && !walking && !performance"
       class="stage-help"
     >
       WASD / 方向键行走 · 走近人物或路标 <span>· Tab 选择 / Enter 查看</span>
@@ -558,6 +589,12 @@ function act(action: AdventureAction) {
   background-size: cover;
   background-position: center;
 }
+.arrival-standin {
+  position: absolute;
+  height: min(19.6vw, 31vh);
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
 .stage-canvas :deep(canvas) {
   display: block;
   width: 100% !important;
@@ -616,6 +653,7 @@ function act(action: AdventureAction) {
   border-right: 2px solid #c7ad75;
   padding: 0 14px;
   text-shadow: 0 2px 5px #000;
+  pointer-events: none;
 }
 .scene-objective > span {
   color: #ecd39c;
@@ -628,6 +666,10 @@ function act(action: AdventureAction) {
 }
 .scene-objective small {
   color: #e0edbe;
+}
+.scene-objective .shrine-result {
+  padding-left: 10px;
+  border-left: 2px solid #c7ad75;
 }
 .opening-stage .scene-object {
   position: absolute;
@@ -967,14 +1009,27 @@ button:disabled {
     box-sizing: border-box;
   }
 }
-@media (min-width: 1000px) {
-  .opening-stage > .stage-interaction.arrival-interaction {
+.opening-stage > .stage-interaction.has-target.arrival-interaction {
+  --bronze-edge: 20px;
+  width: min(440px, 40%);
+  padding: 16px 20px;
+  box-sizing: border-box;
+}
+@media (min-width: 801px) {
+  .opening-stage > .stage-interaction.has-target.arrival-interaction {
     left:auto;
     right:24px;
     transform:none;
-    width:min(490px, 42%);
-    padding:14px 16px;
-    box-sizing:border-box;
+  }
+}
+@media (max-width: 800px) {
+  .opening-stage > .stage-interaction.has-target.arrival-interaction {
+    --bronze-edge: 16px;
+    top: 205px;
+    bottom: auto;
+    width: min(440px, calc(100% - 24px));
+    max-height: min(42%, calc(76% - 205px));
+    padding: 14px 16px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

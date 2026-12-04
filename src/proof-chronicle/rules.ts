@@ -92,11 +92,18 @@ export function runChronicle(input: State, a: ChronicleAction, id: string, month
   return next;
 }
 
+export const vowInjuryLimit = 6;
+
 export function vowRecoil(s: State, fact: Fact) {
   const vow = swornVow(s);
   return (fact === 'ferryBreak' && (vow === 'shelter' || vow === 'witness')) ||
     (fact === 'pactSeize' && vow === 'keeping') ||
     (fact === 'lizhaoSeize' && (vow === 'witness' || vow === 'keeping'));
+}
+
+export function vowRecoilQuote(s: State, fact: Fact) {
+  if (!vowRecoil(s, fact)) return '';
+  return s.injury < vowInjuryLimit ? '违誓伤势 +1' : '违誓反噬，伤势已达上限';
 }
 
 export function chronicleView(s: State) {

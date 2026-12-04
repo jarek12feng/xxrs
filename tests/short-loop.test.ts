@@ -171,6 +171,7 @@ it("疲累高时赶工会失手，失手后封顶，稳妥做工逐月卸压", (
   expect(failed.shortLoops.work).toBeNull();
   expect(failed.shortLoops.completed.ledger ?? 0).toBe(0);
   expect(failed.shortLoops.fatigue).toBe(SHORT_LOOP_FATIGUE_MAX);
+  expect(failed.shortLoops.last).toContain("原签上的剂量是三钱");
   const rested = structuredClone(failed);
   rested.month += 2;
   expect(currentFatigue(rested)).toBe(2);
@@ -250,7 +251,7 @@ it("压力到五就失手：不发报酬、不留活计，也不改已完成次�
   expect(s.shortLoops.work).toBeNull();
   expect(s.shortLoops.completed.ledger ?? 0).toBe(0);
   expect(s.stones).toBe(before - 1);
-  expect(s.shortLoops.last).toContain("对不上");
+  expect(s.shortLoops.last).toContain("两处不同的署名");
 });
 it("不在坊市、手头有活、选错步骤都会给出可见原因", () => {
   const away = createGame("行路", "wood", 42, "insightful", "male");

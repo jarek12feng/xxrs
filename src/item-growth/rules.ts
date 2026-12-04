@@ -8,6 +8,7 @@ import { spiritReadiness } from "../spirit";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { storageProfile, validItemGrowthData, type CacheMove } from "./state";
+import { cacheCues } from "./cache-cues";
 export type ItemGrowthAction =
   | { kind: "inspect" | "withdraw" | "expand" | "restore" }
   | { kind: "enter"; preparation: "sense" | "iron" }
@@ -199,7 +200,7 @@ export function runItemGrowth(
     case "inspect":
       p.discovered = true;
       record(
-        "石匣铭文说，旧主人原想修复沉井的空间禁制，终在寿元将尽时留下栖尘戒与两块沉纹器髓：“稳住回卷，再取我未成之器。”戒的外层仍可收物，内层封闭；匣外器髓可重铸旧灵器。先辨松动外环，回卷时托住阵脚，待匣口收束再取戒。",
+        "匣盖上刻着旧主的字：『沉井未复。余年已尽，栖尘戒与沉纹髓留待来人。』两块器髓压在匣旁，水留下的潮痕从外环一直绕进匣底。",
       );
       break;
     case "enter":
@@ -210,12 +211,13 @@ export function runItemGrowth(
       break;
     case "move": {
       const v = cachePreview(s, a.move)!,
-        t = p.trial!;
+        t = p.trial!,
+        contact = cacheCues[t.turn]![a.move];
       t.stability = v.stability;
       t.progress += v.progress;
       t.turn++;
       record(
-        `${v.phase}：解禁+${v.progress}，稳定度${v.loss > 0 ? "−" : "+"}${Math.abs(v.loss)}；现余${t.stability}，纹路${t.progress}/6。`,
+        `${contact}${v.phase} · 解禁+${v.progress}，稳定度${v.loss > 0 ? "−" : "+"}${Math.abs(v.loss)}，现余${t.stability}，纹路${t.progress}/6。`,
       );
       if (t.stability === 0 || t.turn === 3) {
         if (t.stability > 0 && t.progress >= 6) {
@@ -226,7 +228,7 @@ export function runItemGrowth(
         } else {
           s.injury = Math.min(6, s.injury + 1);
           record(
-            "空间回卷将你的手推离石匣，伤势+1。戒与余材仍留在原处；现有家当未损，可静养后重新准备。",
+            `${contact}${t.stability === 0 ? "石匣彻底失稳，你的手被弹了出来。" : `还有${6 - t.progress}重纹路扣住戒座，匣口已经闭死。`}伤势+1。戒与余材仍留在原处，可静养后重新准备。`,
           );
         }
         p.trial = null;

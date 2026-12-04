@@ -66,6 +66,7 @@ function gainText(
       <span v-for="change in latest.changes" :key="change.label">{{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === '灵石' ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}</span>
       <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
     </div>
+    <p v-if="view.feedback && !view.active" class="loop-prompt" role="status">{{ view.feedback }}</p>
     <slot v-if="!view.active && latest?.changes.some(change => change.after > change.before)" name="settled" />
     <template v-if="view.active">
       <div class="loop-head">
@@ -80,7 +81,7 @@ function gainText(
         <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
         <template v-else>；失手不发工钱</template>
       </p>
-      <p v-if="view.active.id === 'cart' && view.active.step === 1" class="loop-prompt" role="status">{{ view.last }}</p>
+      <p v-if="view.feedback" class="loop-prompt" role="status">{{ view.feedback }}</p>
       <p class="loop-prompt">{{ view.active.prompt }}</p>
       <div class="loop-options">
         <button
@@ -125,9 +126,9 @@ function gainText(
       </p>
     </template>
     <p class="loop-fatigue">手头灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 疲累 {{ view.fatigue }} / {{ view.fatigueMax }} · 每过一月减 1</p>
-    <details v-if="view.last || game.adventure.road.result" class="work-history">
+    <details v-if="(view.last && !view.feedback) || (game.adventure.road.result && game.adventure.road.result !== view.last)" class="work-history">
       <summary>回看刚才的经过</summary>
-      <SceneResponse v-if="view.last" label="短差记录" :text="view.last" />
+      <SceneResponse v-if="view.last && !view.feedback" label="短差记录" :text="view.last" />
       <p v-if="game.adventure.road.result && game.adventure.road.result !== view.last">{{ game.adventure.road.result }}</p>
     </details>
   </section>

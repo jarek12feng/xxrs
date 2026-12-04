@@ -68,7 +68,7 @@ it('雪线问话随核对旧令和试绳改变，交接后由结局当事人带�
   const investigated = dispatch(trial, { type:'foundationJourney', action:{kind:'sideInvestigate',side:'snow'}, id:'read-old-orders' });
   expect(snowWitnesses(investigated)[0].speech).not.toBe(first[0].speech);
   expect(investigated.month).toBe(trial.month);
-  expect(snowWitnesses(snow)[1].speech).toContain('住处');
+  expect(snowWitnesses(snow)[1].speech).toContain('她家的门牌');
   const protectedPage = dispatch(snow, { type:'foundationJourney', action:{kind:'sideResolve',side:'snow',outcome:'protect'}, id:'protect-the-address' });
   expect(snowWitnesses(protectedPage)).toEqual([]);
   expect(sideClosure(protectedPage)?.speaker).toBe('温蘅');

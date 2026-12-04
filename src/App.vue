@@ -4,10 +4,14 @@ import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
 import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
+import HeroPortrait from "./presentation/HeroPortrait.vue";
 import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
 import DesktopDisplaySettings from './presentation/DesktopDisplaySettings.vue';
 import { useDialoguePreferences } from './presentation/dialogue/preferences';
+import { useReadingSize } from "./presentation/use-reading-size";
+import { randomCharacterName } from "./character-name";
 useDialoguePreferences();
+const { largeReading, readingNotice, setTextSize } = useReadingSize();
 import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { monthlyWorkIncome, monthlyGatherIncome } from "./preparation-rates";
@@ -89,7 +93,14 @@ import { createSoundscape, soundSettings, type SoundMood } from "./audio";
 const localMusicEnabled = true;
 let music:
   ReturnType<typeof import("./local-music").createMusicPlayer> | undefined;
-const musicVolume = ref(0.45);
+const soundPreferenceKey = "xxrs-sound-v1";
+const musicVolumeKey = "xxrs-local-music-volume";
+const defaultMusicVolume = 0.45;
+const musicVolume = ref(defaultMusicVolume);
+function readMusicVolume(raw: string | null) {
+  const value = raw?.trim() ? Number(raw) : defaultMusicVolume;
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : defaultMusicVolume;
+}
 const sceneConversation = ref(false);
 const musicNotice = ref("");
 const musicTitle = ref("");
@@ -146,7 +157,11 @@ function stopSceneSound(cue: import('./sound-cues').SoundCue) {
 }
 const soundPrefs = ref(soundSettings(null));
 const soundNotice = ref("");
+const soundPreferenceNotice = ref("");
 let audioInactive = document.hidden;
+function syncMusicPause(travelPaused: boolean) {
+  music?.hidden(audioInactive || travelPaused, !audioInactive && travelPaused && flightPresentation.value > 0);
+}
 function blurSound() {
   audioInactive = true;
   cancelCombatResult();
@@ -154,12 +169,20 @@ function blurSound() {
   sound.hidden(true);
   music?.hidden(true);
 }
-function syncSoundPreference(event: StorageEvent) {
-  if (event.key !== "xxrs-sound-v1") return;
-  soundPrefs.value = soundSettings(event.newValue);
+function applySoundPreference() {
   if (!soundPrefs.value.enabled) { stopBreakthroughScore(); cancelCombatResult(); }
   sound.settings(soundPrefs.value);
   syncMusicVolume();
+}
+function syncSoundPreference(event: StorageEvent) {
+  if (event.key === soundPreferenceKey || event.key === null) {
+    soundPrefs.value = soundSettings(event.newValue);
+    applySoundPreference();
+  }
+  if (event.key === musicVolumeKey || event.key === null) {
+    musicVolume.value = readMusicVolume(event.newValue);
+    syncMusicVolume();
+  }
 }
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
@@ -168,16 +191,21 @@ if (import.meta.hot)
     cancelCombatResult();
     sound.dispose();
   });
-function storeSound() {
-  if (!soundPrefs.value.enabled) { stopBreakthroughScore(); cancelCombatResult(); }
-  sound.settings(soundPrefs.value);
-  syncMusicVolume();
+function saveAudioPreference(key: string, value: string) {
   try {
-    localStorage.setItem("xxrs-sound-v1", JSON.stringify(soundPrefs.value));
-    localStorage.setItem("xxrs-local-music-volume", String(musicVolume.value));
+    localStorage.setItem(key, value);
+    soundPreferenceNotice.value = "";
   } catch {
-    /* Preferences are optional. */
+    soundPreferenceNotice.value = "声音设置已生效，本次未能记住设置。";
   }
+}
+function storeSound() {
+  applySoundPreference();
+  saveAudioPreference(soundPreferenceKey, JSON.stringify(soundPrefs.value));
+}
+function storeMusicVolume() {
+  syncMusicVolume();
+  saveAudioPreference(musicVolumeKey, String(musicVolume.value));
 }
 async function unlockSound() {
   if (soundPrefs.value.enabled) music?.unlock();
@@ -697,9 +725,6 @@ async function beginNew() {
     ui.busy = false;
   }
 }
-function setTextSize(large: boolean) {
-  document.documentElement.classList.toggle("large-reading", large);
-}
 function resumeGame() {
   titleScreen.value = false;
   creating.value = false;
@@ -862,9 +887,9 @@ const systemOverlay = computed(() =>
     dialog.value,
   ),
 );
-const desktopRuntime = window.location.protocol === "xxrs:";
+const desktopGame = (window as Window & { xxrsGame?: { quit(): void } }).xxrsGame;
 function quitGame() {
-  if (!ui.busy && desktopRuntime) window.close();
+  if (!ui.busy) desktopGame?.quit();
 }
 let settlingIntent: Intent | undefined;
 const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => !!settlingIntent, () => settlingIntent);
@@ -1338,7 +1363,7 @@ function hidden() {
   audioInactive = document.hidden;
   if (document.hidden) { cancelCombatResult(); stopBreakthroughScore(); }
   sound.hidden(document.hidden);
-  music?.hidden(audioInactive || !!travelOnStage.value?.paused);
+  syncMusicPause(!!travelOnStage.value?.paused);
   if (document.hidden && ui.running) {
     ui.running = false;
     pauseReason.value = {
@@ -1391,7 +1416,7 @@ onMounted(async () => {
           const id = !score && travel?.score ? travel.id : undefined;
           music?.scene(cue, id !== undefined && id !== travelScore);
           travelScore = id;
-          music?.hidden(audioInactive || !!travel?.paused);
+          syncMusicPause(!!travel?.paused);
         },
         { immediate: true, flush: "post" },
       ),
@@ -1407,8 +1432,12 @@ onMounted(async () => {
               (receiptExpanded.value && receipt.value?.person)),
           ),
           !!travelOnStage.value?.landing,
+          !!travelOnStage.value?.quietAmbience,
         ] as const,
-        ([dialogue, landing]) => { music?.duck(dialogue || landing); sound.duck(dialogue); },
+        ([dialogue, landing, quietAmbience]) => {
+          music?.duck(dialogue || landing);
+          sound.duck(dialogue || quietAmbience);
+        },
         { immediate: true },
       ),
     );
@@ -1417,18 +1446,14 @@ onMounted(async () => {
       (active, wasActive) => { if (wasActive && !active) sound.stopChannel('nascent-after'); },
     ));
     try {
-      const raw = localStorage.getItem("xxrs-local-music-volume");
-      const value = raw === null ? 0.45 : Number(raw);
-      musicVolume.value = Number.isFinite(value)
-        ? Math.max(0, Math.min(1, value))
-        : 0.45;
+      musicVolume.value = readMusicVolume(localStorage.getItem(musicVolumeKey));
     } catch {
       /* Optional local preference. */
     }
   }
 
   try {
-    soundPrefs.value = soundSettings(localStorage.getItem("xxrs-sound-v1"));
+    soundPrefs.value = soundSettings(localStorage.getItem(soundPreferenceKey));
   } catch {
     /* Optional settings. */
   }
@@ -1503,8 +1528,8 @@ onUnmounted(() => {
         aria-label="人物属性 C"
         @click="openPanel('character')"
       >
-        <span class="avatar-seal">{{ game.name.slice(0, 1) }}</span
-        ><span class="avatar-details">
+        <HeroPortrait class="avatar-seal" :gender="game.social.gender" :realm="game.realm" />
+        <span class="avatar-details">
           <span class="avatar-detail-row"><span>{{ game.name }}</span><small
             >{{ hasCultivationKit(game) ? realmStageLabel(game) : "药乡来客 · 初识灵气" }} · {{ game.journey.main ? techniques[game.journey.main].name : "尚未选定主修" }} · 伤势
             {{ game.injury }}</small
@@ -1579,8 +1604,7 @@ onUnmounted(() => {
     </main>
     <main v-else-if="ready && (creating || !game)" class="creation">
       <div class="creation-art">
-        <img class="creation-landscape" src="/art/scene2d/ferry.png" alt="渡舟停在听松山下，灯火照亮入山石阶" />
-        <img class="creation-traveler" src="/art/hero-v2/qi-idle.webp" alt="即将启程的少年修士" />
+        <img class="creation-landscape" src="/art/scene2d/creation-cloud-gate.webp" alt="药舟望去，云上石阶通向远处的门，江岸亮着一户灯火" />
         <div class="art-copy">
           <span class="eyebrow">炼气篇 / 初入仙途</span>
           <h1>初入听松山</h1>
@@ -1591,8 +1615,16 @@ onUnmounted(() => {
         <button class="quiet" @click="creating = false">返回标题</button>
         <span class="eyebrow">十六岁 · 初入仙途</span>
         <h2>写下这段旅程的名字</h2>
-        <label for="name">道号</label
-        ><input id="name" v-model="name" maxlength="16" class="name-input" />
+        <div class="creation-naming">
+          <HeroPortrait class="creation-portrait" alt="少年主角肖像" />
+          <div class="creation-name-field">
+            <label for="name">道号</label>
+            <div class="creation-name">
+              <input id="name" v-model="name" maxlength="16" class="name-input" />
+              <button type="button" @click="name = randomCharacterName(name)">随机道号</button>
+            </div>
+          </div>
+        </div>
         <p class="creation-identity">男修 · 十六岁启程<small>女修一途，尚待来日</small></p>
         <h3>选择先天资质</h3>
         <div class="aptitude-list">
@@ -2262,19 +2294,23 @@ onUnmounted(() => {
         >
         <template v-else-if="dialog === 'settings'"
           ><DesktopDisplaySettings />
-          <p>阅读字号</p>
-          <button @click="setTextSize(false)">标准</button
-          ><button @click="setTextSize(true)">大字</button>
+          <p id="reading-size-label">阅读字号</p>
+          <div class="panel-tabs" role="group" aria-labelledby="reading-size-label">
+            <button :aria-pressed="!largeReading" @click="setTextSize(false)">标准</button>
+            <button :aria-pressed="largeReading" @click="setTextSize(true)">大字</button>
+          </div>
+          <p v-if="readingNotice" role="status">{{ readingNotice }}</p>
           <DialogueSettings />
-          <p>演出可按 Esc 跳过；尊重系统的减少动态效果设置。</p>
+          <p>行动回执的演出可按 Esc 跳过。减少动态效果跟随系统设置。</p>
           <h3>山间声音</h3>
           <template v-if="localMusicEnabled">
             <p>场景配乐 · {{ musicTitle }}</p>
             <p role="status">
               {{
-                musicPlaying
-                  ? "正在播放 · " + musicPlaying
-                  : "音乐尚未播放，开启声音后随场景进入"
+                !soundPrefs.enabled ? "声音已关闭"
+                  : musicVolume === 0 ? "剧情配乐已静音"
+                  : musicPlaying ? "正在播放 · " + musicPlaying
+                  : "音乐尚未播放"
               }}
             </p>
             <label class="sound-volume"
@@ -2285,10 +2321,10 @@ onUnmounted(() => {
                 max="1"
                 step="0.05"
                 v-model.number="musicVolume"
-                @input="storeSound"
+                @input="storeMusicVolume"
               />
             </label>
-            <p>仅供本地试玩；对话时自动压低，离开对话后恢复。</p>
+            <p>对话时配乐自动压低，离开对话后恢复。</p>
             <p v-if="musicNotice" role="status">{{ musicNotice }}</p>
           </template>
           <button :aria-pressed="soundPrefs.enabled" @click="toggleSound">
@@ -2319,6 +2355,7 @@ onUnmounted(() => {
           <p>
             声音默认关闭，开启后记住偏好。切到后台时暂停；所有线索都有文字提示。
           </p>
+          <p v-if="soundPreferenceNotice" role="status">{{ soundPreferenceNotice }}</p>
           <p v-if="soundNotice" role="status">{{ soundNotice }}</p></template
         >
         <GameHelp v-else-if="dialog === 'help'" :game="game" />
@@ -2328,7 +2365,7 @@ onUnmounted(() => {
           <button v-if="game" @click="dialog = 'saves'">
             保存游戏 / 读取进度</button
           ><button v-else @click="dialog = 'saves'">读取进度</button
-          ><button v-if="desktopRuntime" :disabled="ui.busy" @click="quitGame">
+          ><button v-if="desktopGame" :disabled="ui.busy" @click="quitGame">
             退出游戏</button
           ><button @click="dialog = 'settings'">画面与声音</button
           ><button @click="dialog = 'help'">修行要略</button
@@ -2338,13 +2375,8 @@ onUnmounted(() => {
             @click="returnToTitle"
           >
             返回标题</button
-          ><button
-            @click="
-              dialog = '';
-              game && resumeGame();
-            "
-          >
-            返回游戏
+          ><button @click="closePanel">
+            {{ creating ? "返回创建角色" : titleScreen ? "关闭菜单" : "返回游戏" }}
           </button>
         </div>
       </template>

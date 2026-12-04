@@ -1,5 +1,5 @@
 import type { State } from '../world';
-import type { TeachingMove, TeachingPractice } from './teaching';
+import type { TeachingMove } from './teaching';
 import * as method from './practices/method';
 import * as pill from './practices/pill';
 import * as ground from './practices/ground';
@@ -19,7 +19,4 @@ export function materialPracticeQuote(s: State, move: TeachingMove) {
   const p = s.goldenStory.practice;
   if (!p || p.topic === 'spirit') return { error: '当前没有这项试法操作', herbs: 0, next: method.fresh(0) as MaterialPractice, failed: false, passed: false, note: '' };
   return domains[p.topic].quote(s, move);
-}
-export function materialPracticeView(p: TeachingPractice) {
-  return domains[p.topic === 'spirit' ? 'method' : p.topic].view({step:p.step,material:p.material});
 }

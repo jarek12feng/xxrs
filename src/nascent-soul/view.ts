@@ -40,7 +40,7 @@ export function nascentInteractions(s: State) {
       }) : '';
       add(
         "chamber",
-        `${label} · 削雷${p.damage} / 承伤${p.incoming}${p.healing ? ` / 耗草${p.herbs}回气${p.healing}` : ""}`,
+        `${label}${p.herbs ? ` · 耗灵草${p.herbs}回气` : ""}`,
         { kind: "thunderMove", move, useHerbs: true },
         warning,
       );
@@ -82,6 +82,7 @@ export function nascentInteractions(s: State) {
         "chamber",
         `${label} · 丹元${p.flow >= 0 ? "耗" : "回"}${Math.abs(p.flow)} / 心神${p.spirit >= 0 ? "耗" : "回"}${Math.abs(p.spirit)} / 稳定损${p.loss}`,
         { kind: "step", move },
+        p.warning,
       );
     }
     add("chamber", "中止叩关 · 丹药不返还，伤势2", { kind: "withdraw" });
@@ -145,10 +146,10 @@ export function nascentInteractions(s: State) {
         ["duty", "handover", "交接已受托的账册与职责"],
         ["duty", "decline", "说明暂不任新职，交还已领事项"],
         ["home", "letter", "循药路寄出家书"],
-        ["home", "remember", "收好旧物，承认已逝的年月"],
+        ["home", "remember", "重读家书，写下没说完的话"],
         ["promise", "entrust", "托付仍未完成的联络与线索"],
         ["promise", "carry", "记下旧约，出关后继续承担"],
-        ["companion", "explain", "向实际相识同道说明长关计划"],
+        ["companion", "explain", "写信说一声要入长关"],
         ["companion", "solitary", "独自立愿，留下急讯办法"],
       ] as const)
         if (nascentPromises(s)[topic]) add("letters", label, { kind: "commit", topic, choice });

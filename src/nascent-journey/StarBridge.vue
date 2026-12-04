@@ -8,6 +8,7 @@ import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
 import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
 import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
+import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 import type { journeyBattleReceipt } from './battle-aftermath';
 import {
   starTell,
@@ -33,6 +34,11 @@ const displayedMove = computed(() => props.outcome ? undefined : props.finish?.m
 const implement = computed(() => fight.value.mode === "spar" ? battleImplement(props.game, displayedMove.value) : undefined);
 const pose = computed(() => displayedMove.value ? heroBattlePose(displayedMove.value) : "guard");
 const step = computed(() => fight.value.step);
+const report = computed(() => {
+  const note = props.game.nascentJourney.note;
+  if (fight.value.mode !== 'recovery' || !note.includes('本体受冲 ')) return null;
+  return splitExchangeReport(note, note.includes('回纹偏去 ') ? '回纹偏去 ' : '本体受冲 ');
+});
 const phase = computed(() =>
   fight.value.mode === "spar"
     ? "守桥石卫"
@@ -126,6 +132,7 @@ function body(move: Move) {
     />
     <aside v-if="!finish">
       <p class="tell">{{ starTell(fight) }}</p>
+      <p v-if="report?.lead" class="star-contact" role="status">{{ report.lead }}</p>
       <SpiritOrderPicker
         v-model="order"
         :disabled="busy"
@@ -180,7 +187,8 @@ function body(move: Move) {
           {{ step >= 6 ? "舍侧盘急撤 · 伤势 +1" : "沿绳退回" }}
         </button>
       </div>
-      <p role="status">{{ game.nascentJourney.note }}</p>
+      <details v-if="report?.lead"><summary>本合结算</summary><p>{{ report.rest }}</p></details>
+      <p v-else role="status">{{ game.nascentJourney.note }}</p>
     </aside>
     <BattleSettlement v-if="outcome" :receipt="outcome" next-label="回到炉台" @continue="emit('continue')"/>
   </section>
@@ -219,6 +227,7 @@ function body(move: Move) {
 .tell {
   font-size: 16px;
 }
+.star-contact { border-left:2px solid #b4aa79; padding-left:10px; }
 .eyes {
   display: flex;
   gap: 8px;

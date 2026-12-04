@@ -7,6 +7,7 @@ import {dispatch,migrateSave,validState,type State,type Intent} from "../src/cor
 import {goldenLateCheckpoint,finishGoldenCompletion} from '../tools/golden-completion-checkpoint';
 import {nascentQuote} from '../src/nascent-soul/rules';
 import {freshCovenant} from '../src/nascent-soul/covenant';
+import {covenantMeal} from '../src/nascent-soul/occasion-conversations';
 import CovenantScene from '../src/nascent-soul/CovenantScene.vue';
 let checkpoints:Record<string,State>;
 beforeAll(()=>{checkpoints=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints;});
@@ -48,6 +49,9 @@ it('v41 preserves old teachings and vows without inventing performance choices',
   expect(s.goldenStory.practice).toBeNull();expect(s.goldenStory.teachingPracticeResults).toEqual([]);
   expect(s.goldenStory.teachings).toEqual(initial.goldenStory.teachings);
   expect(s.nascentSoul.covenant).toEqual(freshCovenant());expect(s.nascentSoul.ceremony).toBe(initial.nascentSoul.ceremony);
+  if (s.nascentSoul.ceremony === 'married') {
+   expect(covenantMeal(s)?.choices.find(choice => choice.id === 'promise')?.label).toBe('问往后把信寄到哪里');
+  }
   expect(JSON.stringify(old)).toBe(before);expect(validState(s)).toBe(true);
  }
 });
@@ -57,12 +61,32 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct:act})});app.mount(host);clean=()=>{app.unmount();host.remove();};
  const old=structuredClone(state.value);
+ expect(host.querySelector('.covenant-scene .hotspot-mark')).toBeNull();
  host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
  (host.querySelector('[data-hotspot="lantern"]') as HTMLButtonElement).click();await nextTick();
  expect(state.value).toEqual(old);expect(host.querySelector('.covenant-partner')).not.toBeNull();
  const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('只留两盏灯'))!;choose.click();await nextTick();
  expect(state.value.nascentSoul.covenant.form).toBe('quiet');expect(validState(state.value)).toBe(true);
  expect(host.textContent).toContain('不必把古渡都惊动');
+ const partner = () => host.querySelector<HTMLButtonElement>('[data-hotspot="companion"]')!;
+ partner().click();
+ await nextTick();
+ expect(host.querySelector('.npc-speech')?.textContent).toContain('我该往哪儿寄信');
+ expect(host.querySelector('.npc-speech')?.textContent).not.toContain('夫君');
+ state.value=checkpoints['covenant-married']!;
+ await nextTick();
+ partner().click();
+ await nextTick();
+ expect(host.querySelector('.npc-speech')?.textContent).toContain('夫君，路上还好么');
+ expect(host.querySelector('.npc-speech')?.textContent).not.toContain('今日真高兴');
+ state.value=checkpoints['covenant-witnessed']!;
+ await nextTick();
+ expect(host.querySelector('.npc-speech')?.textContent).toContain('来，坐我身边');
+ const celebrate = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('与对方坐下来吃饭'))!;
+ celebrate.click();
+ await nextTick();
+ expect(state.value.nascentSoul.ceremony).toBe('married');
+ expect(host.querySelector('.npc-speech')?.textContent).toContain('夫君，我今日真高兴');
 });
 it('旧约可听伴侣讲下一程，也可循原来约好的旅亭续话',async()=>{
  const old=structuredClone(checkpoints['covenant-married']!);
@@ -74,6 +98,7 @@ it('旧约可听伴侣讲下一程，也可循原来约好的旅亭续话',async
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct})});
  app.mount(host);clean=()=>{app.unmount();host.remove();};
+ expect(host.querySelector('[data-hotspot="lantern"]')).toBeNull();
  (host.querySelector('[data-hotspot="table"]') as HTMLButtonElement).click();await nextTick();
  expect(host.textContent).toContain('将它压平');
  expect(onAct).not.toHaveBeenCalled();

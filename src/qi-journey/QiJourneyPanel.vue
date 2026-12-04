@@ -20,7 +20,7 @@ import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { passageIds, passagePlan } from "./passage";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
-import { oldFriendAt } from "./people";
+import { oldFriendAt, qiPeople } from "./people";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -148,7 +148,7 @@ function select(id:string) {
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
 const merchantGreeting = computed(() => props.game.qi < 120
-  ? "我这摊备的是进药谷的行装。先把小周天走顺了，再来找我。"
+  ? "道友慢看。刚扎好的灵草还带潮气，掌心别按着叶子。"
   : q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3
     ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
     : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
@@ -366,6 +366,9 @@ const combatOptions = computed(() => {
     </template>
     <p v-else-if="active === 'supplies'">在「洞府修行」贯通小周天，修至炼气中期后，可在此采购补给、查看委托。</p>
   </section>
+  <p v-if="returned && (active === 'scout' || active === 'smith') && returned.speaker === qiPeople[active].name">
+    {{ returned.guidance }}
+  </p>
   <QiPeoplePanel
     v-if="(active === 'scout' || active === 'smith') && !q.node"
     :who="active"

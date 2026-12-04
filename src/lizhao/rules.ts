@@ -1,7 +1,7 @@
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
-import {reagentTerms} from "../world-revisits/projection";
+import { reagentEscortSurcharge, reagentTerms } from "../world-revisits/projection";
 import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
 import type { Move } from "../combat";
@@ -45,6 +45,7 @@ export type LizhaoAction =
   | { kind: "respond"; response: "company" | "ambush" }
   | { kind: "move"; move: Move };
 export const lizhaoActivity = (s: State) => s.lizhao.location !== "away";
+export const lizhaoEscortFee = `${formatStones(realmPrice(reagentEscortSurcharge, 2))}灵石`;
 function occupied(s: State) {
   return (
     s.status !== "alive" ||
@@ -253,6 +254,10 @@ export function lizhaoGoal(s: State) {
     return l.duel.kind === "han"
       ? "韩砺舟截断归路。气势耗尽会陨落；辨出外礁可以带药脱身，取雇契须胜过他。"
       : "辨影排毒并为下一合开路；守势蓄力，潮压退后可反击。趁开口破枢才能有效取药；外层可伤退；内层气势耗尽或积毒100会陨落，十八合未破阵但仍能自持则伤退。";
+  if (l.location === "harbor" && !l.recovery) {
+    if (l.pursuit === "rumor") return "到分药台找药船管事，问他得了什么消息。";
+    if (l.pursuit === "warned") return "韩砺舟守在伏潮湾。可雇伴同行、先去设伏，或循北侧旧航道绕行。";
+  }
   if (!l.recovery && s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none" && l.outerCleared && ["away", "harbor"].includes(l.location))
     return l.location === "away"
       ? "分潮石道已通。可循海路赴离照港，在药囊与静养处找药船修士，准备器室取剑；已开的药池不必重打。"
@@ -285,9 +290,8 @@ export function lizhaoGoal(s: State) {
   if (l.allocation === "none")
     return "自己的炼丹药份已封存；剩余药株与可复制记录仍待商定归属。";
   if (l.pursuit === "rumor")
-    return "港口药船管事带来一则与你的分配争议有关的消息。";
-  if (l.pursuit === "warned")
-    return "已知伏潮湾有人收买航线；可结伴、设伏或付出半年绕行，亦可暂缓。";
+    return "先循归港航路回去，再向药船管事打听追索。";
+  if (l.pursuit === "warned") return "可回港商量怎样避过伏潮湾。";
   return "药理与通路已掌握。可补取辅药，再回古渡准备圆满考验和化婴丹。";
 }
 export function runLizhao(
@@ -412,16 +416,19 @@ export function runLizhao(
       d.toxin = p.toxin;
       s.herbs = r.remainingHerbs;
       record(
-        `削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}${d.kind === "han" ? "" : `；积毒 ${p.toxin}/100`}。${p.note}`,
+        `${p.contact}削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}${d.kind === "han" ? "" : `；积毒 ${p.toxin}/100`}。${p.note}`,
       );
       const loss = p.toxin >= 100 || r.outcome === "loss" || (d.kind !== "outer" && r.battle.hp <= 0);
       if (loss) {
         l.duel = null;
         if (d.kind !== 'outer' && (r.battle.hp <= 0 || p.toxin >= 100)) {
-          if (d.kind === 'han') endLife(s, 'duel');
+          if (d.kind === 'han') {
+            if (p.contact) endLife(s, 'duel', `${p.contact}你气势耗尽，倒在伏潮湾的礁石间。`);
+            else endLife(s, 'duel');
+          }
           else {
             const cause = r.battle.hp > 0 ? '潮毒攻入经脉' : p.toxin >= 100 ? '护体气势耗尽，潮毒也已侵入经脉' : '护体气势耗尽';
-            endLife(s, 'lizhao', `第${d.turn}合，${cause}。药池里的药株仍在，你终究没能带它上岸。`);
+            endLife(s, 'lizhao', `${p.contact}第${d.turn}合，${cause}。药池里的药株仍在，你终究没能带它上岸。`);
           }
           l.last = s.result;
           return s;
@@ -434,8 +441,8 @@ export function runLizhao(
         l.harborReturn = d.turn >= 18 && r.battle.hp > 0 && p.toxin < 100 ? "timeout" : "poison";
         record(
           l.harborReturn === "timeout"
-            ? `${d.kind === 'han' ? '十八合未分胜负' : '十八合未破阵'}，你仍能自持，收势退回港口。丹元耗损，伤势 +2；需按港口调息疗程修复（三月、灵草2，与排毒疗程相同）。已通道路、主药、辅药、法门都保留。`
-            : "你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。",
+            ? `${d.kind === 'han' ? '十八合未分胜负' : '十八合未破阵'}，你仍能自持，收势退回港口。${p.contact}丹元耗损，伤势 +2；需按港口调息疗程修复（三月、灵草2，与排毒疗程相同）。已通道路、主药、辅药、法门都保留。`
+            : `你循退路回港，伤势 +2，需排出残毒。${p.contact}已通道路、主药、辅药、法门都保留；治伤后可再作选择。`,
         );
       } else if (r.outcome === "win") {
         l.duel = null;
@@ -474,7 +481,7 @@ export function runLizhao(
         l.pursuit = "rumor";
         l.reagent++;
         record(
-          "你把架上的余药封进匣子。药工捡起掉在台边的订签，上头盖着邵荃的印。随后邵荃撤了你的私船接应签，港口传开了他在打听你归路的消息。多得一份辅药；后续补药因额外接应加收8中品灵石，赔偿止争或公开雇契后恢复原价。",
+          `你把架上的余药封进匣子。药工捡起掉在台边的订签，上头盖着邵荃的印。随后邵荃撤了你的私船接应签，港口传开了他在打听你归路的消息。多得一份辅药；后续补药因额外接应加收${lizhaoEscortFee}，赔偿止争或公开雇契后恢复原价。`,
         );
       } else
         record(

@@ -167,6 +167,19 @@ it("gift text preserves the distinction between self-made reserve and the estate
     expect(text).toContain(pills ? "自备的 1 枚丹药仍留给自己" : "遗府中唯一");
   }
 });
+it.each(["gift", "self"] as const)("a cultivator already past foundation gets a fitting relic farewell after %s", (option) => {
+  const s = createGame("遗府赠丹", "wood", 42);
+  s.realm = 1;
+  s.story.stage = "relic";
+  s.story.luchi = "companion";
+  s.pending = { id: `${s.life}:${s.month}:relic`, kind: "relic" };
+  expect(validState(s)).toBe(true);
+  const n = dispatch(s, { id: `relic-${option}`, type: "choose", instanceId: s.pending.id, option });
+  expect(n.story.choice).toBe(option);
+  const farewell = n.log.slice(s.log.length).map((entry) => entry.text).join("");
+  expect(farewell).toContain(option === "gift" ? "雾岭那一趟，你还肯跟我去么" : "你若往雾岭去，替我打听打听我爹");
+  expect(farewell).not.toMatch(/等你过了这关|等你叩关/);
+});
 it("completed goals do not send players back to completed arena or shrine", () => {
   const s = prepared();
   s.expedition.cleared = 3;

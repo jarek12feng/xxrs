@@ -92,7 +92,7 @@ export function runCompanionship(
     n.stage = "prepare";
     n.last = femaleCompanion
       ? "你要为自己的远行勘一条安全路。苏婉宁带来尺绳：“我量坡度，你稳住上面的石梁。能御剑过去，不代表背粮的人也能走。”雨棚外有一道松动的落石，先准备好再动手。"
-      : "你想学会在紊乱灵流中护住自身，为远行作准备。尹照川请你到上游校验阵石，他在主灯处报信。旧工单漏记了风标半格的偏差；今晚先用空船试灯，失手便退到备用泊点，不拿药工试阵。";
+      : "你沿岸走到上游，尹照川留在主灯旁。试航的空船还没解缆，船工要等看到他的灯才能离岸。灯讯若有误，船就退回备用泊点。";
   } else if (["strength", "insight", "supplies"].includes(action)) {
     n.method = action as Method;
     if (action === "supplies") s.herbs -= 4;
@@ -128,7 +128,9 @@ export function runCompanionship(
     n.stage = "trial";
     n.last = femaleCompanion
       ? "“我没写名字。”苏婉宁看着药舍住户指出的井口与果树，终于放下刻刀：“可这些已经够找上门了。”门外那家人仍抱着孩子等消息。她亲自刮去刻样上的旧线，请你去复核新路，刻坊的人被她留在门外。"
-      : "尹照川又把自己的名字填进每个空班。“风标是我修的，漏写也是我的错。”你请他先让渡工试一回灯。他看了看排满的值夜簿，终于划去几处自己的名字。先让渡工独立报信，你去验备用泊点。";
+      : n.plan === "relay"
+        ? "两名渡工过来认灯谱。尹照川指给他们看新添的那半格，空出原先排给自己的两班，请他们签上姓名。你去试走这段水路。"
+        : "尹照川把余下的船班挪到天明。今夜当值的渡工拿了新灯谱，先试引一条船。你去验备用泊点。";
   } else if (action === "test") {
     // The same existing support technique that reduces combat damage now
     // protects this announced, deterministic field test. No new stat system.
@@ -141,15 +143,18 @@ export function runCompanionship(
       n.last =
         "护身诀已装配：归路试验的两股回流被护势化开，本次新增伤势 0（未装配时承受 2 层伤势并退回）。" +
         plans[n.plan!].result +
-        (s.social.bonded
-          ? "你们仍记得定情时各自的远方，约好下次出关后再来看看。"
-          : "你们以同行朋友的身份互相道谢，各自继续修行。") +
+        (femaleCompanion
+          ? s.social.bonded
+            ? "你们仍记得定情时各自的远方，约好下次出关后再来看看。"
+            : "你们以同行朋友的身份互相道谢，各自继续修行。"
+          : s.social.bonded
+            ? "临走，他低声问你：「下回出关，我过来接你，好不好？」"
+            : "") +
         "护身诀留在你的功法中，后续交锋与历练都能继续使用。";
     }
   } else {
-    const revisit = companionRevisitText(s);
-    if (n.last === revisit) return input;
-    n.last = revisit;
+    if (hasCompanionRevisited(s)) return input;
+    n.last = companionRevisitText(s);
   }
   s.seen = [...input.seen, id].slice(-512);
   s.log.unshift({ month: s.month, kind: "story", text: n.last });
@@ -178,7 +183,17 @@ export function validCompanionship(s: State): boolean {
     : q.plan !== null && availablePlans(s).includes(q.plan);
 }
 
-export function companionRevisitText(s: State) {
-  return s.companionship.plan ? plans[s.companionship.plan].result +
-    "你路过时，新接手的人正照着路簿做事。他认出你，招呼你坐下喝碗茶。" : '';
+const pastRevisitClosing = "你路过时，新接手的人正照着路簿做事。他认出你，招呼你坐下喝碗茶。";
+
+function companionRevisitText(s: State) {
+  const plan = s.companionship.plan;
+  if (plan === "relay") return "渡工在灯房交班，一人擦灯罩，一人翻灯谱。尹照川来巡过阵，值夜簿上只记着他巡查的时辰。";
+  if (plan === "backup") return "夜班的船已经进了备用泊点。渡工收了灯，余下几条药船还系在岸边，等天明。";
+  return plan ? plans[plan].result + pastRevisitClosing : "";
+}
+
+export function hasCompanionRevisited(s: State) {
+  const { last, plan, stage } = s.companionship;
+  return stage === "done" && plan !== null &&
+    (last === companionRevisitText(s) || last === plans[plan].result + pastRevisitClosing);
 }

@@ -32,8 +32,9 @@
 .knock-options article {align-content:start}
 .knock-options article p {font-size:13px}
 @media (min-width:901px) {
-  .knock-options {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .knock-options,.trial-options {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .knock-options > :only-child {grid-column:1/-1}
+  .trial-options > :last-child:nth-child(odd) {grid-column:1/-1}
   .recipient-options {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px}
   .recipient-options article button {min-height:70px;padding-inline:8px}
 }

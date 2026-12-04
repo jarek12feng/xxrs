@@ -25,6 +25,19 @@ it.each([{name:'炼气试炼',component:QiJourneyPanel,checkpoint:qiBattleCheckp
    expect(button(host,'灵瓶回流').disabled).toBe(true);
  });
 });
+it('药窟误接主流时，现场反馈回到脚边的枯叶，数值另可回看',async()=>{
+ await mounted(QiNarrativeScene,caveBattleCheckpoint(),async(host,picked)=>{
+   expect(host.querySelector('.combat-tell')?.textContent).toContain('药气沿旧阵正面涌来');
+   host.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')!.click();
+   await nextTick();
+   expect(picked).toEqual([{type:'qiJourney',action:'narrative:discern'}]);
+   expect(host.querySelector('.narrative-exchange')?.textContent).toContain('枯叶一齐被推到你脚边');
+   const report=host.querySelector<HTMLDetailsElement>('.combat-reference details');
+   expect(report?.open).toBe(false);
+   expect(report?.textContent).toContain('自身气势');
+   expect(report?.textContent).not.toContain('枯叶');
+ });
+});
 it('序章无正式功法时只展示救援攻守，发出真实救援命令',async()=>{
  await mounted(RescueCombat,rescueCheckpoint(),async(host,picked)=>{
    const threshold = host.querySelector('.shrine-threshold');
@@ -44,6 +57,18 @@ it('序章无正式功法时只展示救援攻守，发出真实救援命令',as
    expect(remaining).toBeGreaterThan(0);
    const forecast = host.querySelector('.combat-reference details:last-child');
    expect(forecast?.textContent).toContain(`截断残纹：削减阵流 ${remaining} · 承伤 0`);
+ });
+});
+
+it('山祠招式失手后展开眼前的来势反馈，气势结算仍可回看', async () => {
+ await mounted(RescueCombat, rescueCheckpoint(), async (host) => {
+   button(host, '截断残纹').click();
+   await nextTick();
+   expect(host.querySelector('.worker-signal')?.textContent).toContain('跟着石门一起下坠的阵光撞上你的肩');
+   const details = host.querySelector<HTMLDetailsElement>('.combat-reference details');
+   expect(details?.open).toBe(false);
+   expect(details?.textContent).toContain('阵流 −');
+   expect(details?.textContent).not.toContain('阵光撞上你的肩');
  });
 });
 

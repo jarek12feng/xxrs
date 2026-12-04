@@ -73,7 +73,9 @@ export function nascentTrialPreview(s: State, move: SealMove) {
       move === "break"
         ? seals
           ? `丹元透进亮缝，${seals}枚禁印应声裂开。`
-          : "丹元撞在合紧的印面上，石屑飞落，印纹仍在。"
+          : phase === "fire"
+            ? "火舌还贴在石阶上。你已催出丹元，力只打在合紧的印面上，火星顺衣摆窜起。"
+            : "你朝耳中回响处出手，斩到的却是印纹的重影。实印还合在石面上。"
         : move === "mind" && pearl
           ? "你循珠声定住重影，暗印从中裂开。"
           : move === "body" && phase === "fire"

@@ -18,7 +18,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
-import { thunderSignal, thunderExchange, thunderMethodNames } from "./thunder";
+import { thunderSignal, thunderRound, thunderMethodNames } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
 import { spiritReadiness } from "../spirit";
@@ -30,7 +30,9 @@ import {
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ conversation:[active:boolean]; finishing:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
-const selected = ref("");
+const sealSetback = computed(() => props.game.nascentSoul.last.includes('禁室熄火，你退回石阶。'));
+const selected = ref(sealSetback.value ? "trial" : "");
+watch(sealSetback, failed => { if (failed) selected.value = "trial"; });
 
 const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office === 'accepted' ? 'accepted' : 'declined');
 const performing = ref(false);
@@ -177,8 +179,18 @@ const hotspots = computed(() => {
 });
 const thunderNotes = computed(() => n.value.thunder.battle ? (["guard", "strike", "discern"] as const).map(move => ({
   label: {guard:"护体承雷",strike:"破开雷脉",discern:"辨势导雷"}[move],
-  note: thunderExchange(props.game, move)?.note,
+  exchange: thunderRound(props.game, move)!.exchange,
 })) : []);
+const currentContact = computed(() => {
+  const { attempt, last, thunder, trial } = n.value;
+  if (attempt) {
+    const exchange = last.match(/^((?:化丹归元|守识凝形|内外相合)：丹元余\d+，心神余\d+，稳定余\d+。)(.*)$/);
+    return exchange ? exchange[2] + exchange[1] : "";
+  }
+  if (thunder.battle) return last.match(/^你[^：]+：(.*?削去雷势[^。]+。)/)?.[1] ?? "";
+  if (trial?.turn || selected.value === 'trial' && sealSetback.value) return last;
+  return "";
+});
 const promises = computed(() => nascentPromises(props.game));
 const promiseLabels = {
   duty: "受托职责",
@@ -267,6 +279,11 @@ const sceneImage = computed(() =>
         <NascentPracticeWorld v-else :game="game" :setback="setback" />
       </template>
     </template>
+    <p v-if="currentContact" class="current-contact" role="status">{{ currentContact }}</p>
+    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
+      <strong>{{setback.title}}</strong><p v-if="setback.cause">{{setback.cause}}</p><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
+      <p v-for="line in setback.supply" :key="line">{{line}}</p>
+    </aside>
     <p
       v-if="
         onWater &&
@@ -291,7 +308,7 @@ const sceneImage = computed(() =>
     <details v-if="n.thunder.battle" :key="n.thunder.battle.kind" class="optional-guidance">
       <summary>查看接雷提示（可选）</summary>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
-      <p v-for="row in thunderNotes" :key="row.label">{{ row.label }}：{{ row.note || '本合没有额外衔接效果。' }}</p>
+      <p v-for="{label, exchange} in thunderNotes" :key="label">{{ label }}：削雷{{ exchange.damage }} / 承伤{{ exchange.incoming }}<template v-if="exchange.healing"> / 回气{{ exchange.healing }}</template>。{{ exchange.note }}</p>
     </details>
     <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
       <p v-if="n.thunder.method !== 'none'">{{ thunderMethodNames[n.thunder.method] }} · {{ n.thunder.practiced ? "已通过试雷" : "待试雷" }}</p>
@@ -366,10 +383,6 @@ const sceneImage = computed(() =>
         </details>
       </section>
     </template>
-    <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
-      <strong>{{setback.title}}</strong><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
-      <p v-for="line in setback.supply" :key="line">{{line}}</p>
-    </aside>
     <p v-if="selected === 'furnace'">
       自炼需心得4，稳火可确定成丹；委托不要求炼丹修为。每炉消耗主药、辅药各1。辅药不足可回离照丹室续取；失败不抹去已开渠道。
     </p>
@@ -383,8 +396,7 @@ const sceneImage = computed(() =>
         <li v-for="phase in [0, 1, 2]" :key="phase">{{ channelingSituation(game, phase) }}</li>
       </ol>
     </details>
-    <p v-if="n.last && nascentActive(game)" role="status">{{ n.last }}</p>
-    <p v-else-if="actionReceipt" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
+    <p v-if="!currentContact && !nascentActive(game) && actionReceipt" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <details v-if="n.last" class="past-response"><summary>最近经过</summary><p>{{ n.last }}</p></details>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>

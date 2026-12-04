@@ -81,7 +81,7 @@ const suScene = computed(() => {
   return null;
 });
 const choosingRecipient = computed(() => ending.value.outcome === "teach" && ending.value.legacy.recipient === "none");
-const teachingHandoff = computed(() => ending.value.outcome === "teach" && !ending.value.legacy.witnessed && ending.value.legacy.recipient !== "none" && !(suPresent.value && ending.value.legacy.suAfter && ending.value.legacy.suAfter !== "moored"));
+const teachingHandoff = computed(() => ending.value.outcome === "teach" && !ending.value.legacy.witnessed && ending.value.legacy.recipient !== "none" && !ending.value.legacy.suAfter);
 const skyOpened = computed(() => ending.value.outcome === "ascend" && !ending.value.legacy.landed);
 const openingGate = computed(() => skyOpened.value && !!gatePlayback.frame.value);
 const shore = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.landed && !humanReply.value);
@@ -89,15 +89,16 @@ const stay = computed(() => ending.value.outcome === "stay");
 const stageTitle = computed(()=>gateAftermath.value ? endingTrialView(gateAftermath.value.before).title : preview.value ? atHome.value ? "古渡静室 · 去留案" : "旧界闸 · 门前勘尺" :
   ending.value.outcome === "none" ? trial.value.title :
   ending.value.outcome === "ascend" && !ending.value.legacy.witnessed ? (shore.value ? (ending.value.legacy.gift === "none" ? "天外江岸 · 第一处渡头" : "回舟离岸") : "门外第一阶") :
-  teachingHandoff.value ? "原稿上的指印" : legacy.value.title);
+  teachingHandoff.value ? "交出去的手稿" : legacy.value.title);
 const suAtDesk = computed(() => {
   const l = ending.value.legacy;
   if (!suPresent.value || !preview.value || !atHome.value || !l.chart || l.pilot !== "returned") return "";
-  if (l.pact === "map") return "苏婉宁收起古渡药驿那一半信签：“你那边若有潮，也量一段寄我。”";
-  if (l.pact === "together") return "苏婉宁把两半图对好，又各自收起：“门外的水，我到了自己量。”";
-  if (l.pact === "later") return "她把后一班的泊期写进图角：“我领完这班船，就照这笔来找你。”";
-  return l.chart.handoff === "ready" ? "她合上当值簿：“学徒接过舵了。门外头一道潮，你我各掌一舟，去量量？”" :
-    "她收起值班木签：“这班新手还得我带。你若过门，寄封信到古渡药驿，可好？”";
+  if (l.pact === "map") return "信寄古渡药驿，我来收。你见着那边的潮，也画一段给我看。";
+  if (l.pact === "together") return "好，一人掌一舟。等都靠了岸，咱们再把图摊到一起。";
+  if (l.pact === "later") return "我领完这班船就去。你先找个能靠岸的地方，给我留个记号。";
+  return l.chart.handoff === "ready"
+    ? "他已经能自己接船了。我想亲眼看看门外第一道潮。你愿意同我去么？"
+    : "这一班我还放不下。你过了门，往古渡捎封信吧。我也想知道那边是什么样。";
 });
 const pactReplies: Partial<Record<NascentJourneyMove,string>> = {
   agreeSuTogether:"一人一舟，同去。",
@@ -106,7 +107,7 @@ const pactReplies: Partial<Record<NascentJourneyMove,string>> = {
 };
 const description = computed(() => {
   if (!preview.value) return ending.value.outcome === 'none' ? trial.value.description : legacy.value.description;
-  if (reflecting.value && proof.value.next) return '旧物摊在案上。指尖碰到一处旧痕，耳边又传来当时的响动。';
+  if (reflecting.value && proof.value.next) return '翻到这些旧事，想想还有哪一件愿意亲自做。';
   if (proof.value.direction === 'stay') return '你合上旧卷。再落一笔，便留在此岸。';
   if (atHome.value) return '案上留着巡游带回的物件。可在这里看清此刻的底子，留界立传，或再赴天门。';
   return '门外仍有一步退路。你能在勘尺上预演三关，也能回去更换行装。';
@@ -115,8 +116,10 @@ const hotspots = computed<SceneHotspot[]>(()=>{
   if (gateAftermath.value || submittedRound.value) return [];
   const focus = ending.value.legacy.suAfter && ending.value.legacy.gift==="none" && !ending.value.legacy.witnessed
     ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus;
-  const points: SceneHotspot[] = [{id:"ending-focus",label:focus,x:scene.value.x,y:scene.value.y}];
-  if (suAtDesk.value) points.push({id:"su-desk",kind:"person",label:"苏婉宁",x:64.5,y:81,hitArea:{x:64.5,y:68.5,width:11,height:25}});
+  const points: SceneHotspot[] = [teachingHandoff.value
+    ? {id:"ending-focus",label:focus,labelOnly:true,x:56,y:68}
+    : {id:"ending-focus",label:focus,x:scene.value.x,y:scene.value.y}];
+  if (suAtDesk.value) points.push({id:"su-desk",kind:"person",label:"苏婉宁",speech:suAtDesk.value,x:64.5,y:81,hitArea:{x:64.5,y:68.5,width:11,height:25}});
   return points;
 });
 const rows = computed(()=>[...trial.value.moves,...legacy.value.moves.map(kind=>{
@@ -134,7 +137,7 @@ const sceneRows = computed(() => {
   return decisive ? [decisive, ...available.filter(row => row !== decisive)] : available;
 });
 const receipt = computed(() => {
-  if (preview.value) return "";
+  if (preview.value || skyOpened.value && suScene.value === "crossing") return "";
   const note = j.value.note;
   const clue = description.value;
   return clue && note.endsWith(clue) ? note.slice(0, -clue.length).trim() : note;
@@ -192,7 +195,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
 </script>
 <template>
   <NarrativeStage class="ending-stage" :class="{evaluating:preview, reflecting}" :stage-key="'ending-'+j.location"
-    :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || receipt ? '' : description" :hotspots="hotspots"
+    :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || teachingHandoff || receipt || ending.misstep ? '' : description" :hotspots="hotspots"
     :active="selected" :inspector-key="confirm ?? undefined" compact-inspector @select="choose" @close="close">
     <template #world>
       <div class="ending-field" :data-final-exchange="gatePlayback.frame.value || undefined" :data-ascension-flight="openingGate || undefined" :class="[scene.pressure,{misstep:ending.misstep, guided:skyOpened, footfall:shore && !arrivedOnMount && ending.legacy.gift==='none'}]">
@@ -231,9 +234,9 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         <WalkingActor v-if="showHero" :character="character" :label="game.name" class="ending-hero"
           :position="skyOpened && !openingGate ? { x: 55, y: 33 } : position" :moving="moving" :frame="frame" :facing="facing" :pose="scene.pressure?'guard':'idle'"/>
 
-        <aside v-if="!gateAftermath && !submittedRound && !stay && !selected && (receipt || lastRound && ending.outcome==='none')" class="field-receipt" role="status">
-          <strong v-if="lastRound && ending.outcome==='none'">{{phaseNames[ending.rounds.length-1]}}已定 · 处置 {{lastRound.operation}} · 关分 {{lastRound.score.toFixed(1)}} / 100</strong>
-          {{receipt}}
+        <aside v-if="!gateAftermath && !submittedRound && !stay && !selected && (receipt || ending.misstep || lastRound && ending.outcome==='none')" class="field-receipt" role="status">
+          <strong v-if="lastRound && ending.outcome==='none' && !ending.misstep">{{phaseNames[ending.rounds.length-1]}}已定 · 处置 {{lastRound.operation}} · 关分 {{lastRound.score.toFixed(1)}} / 100</strong>
+          {{ending.misstep ? trial.description : receipt}}
         </aside>
         <BattleSettlement v-if="gateResult" :receipt="gateResult" :next-label="ending.outcome === 'ascend' ? '走向门外第一阶' : '回到人间'" @continue="gateAftermath = undefined" />
       </div>
@@ -247,13 +250,13 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template v-else>
       <HeartImages v-if="preview && selected!=='su-desk'" :game="game" :busy="busy" @act="emit('act', $event)" />
-      <p v-if="selected==='su-desk'" class="field-tell">{{suAtDesk}}</p>
-      <button v-else-if="suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">与苏婉宁商量去留</button>
+      <button v-if="selected!=='su-desk' && suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">与苏婉宁商量去留</button>
+      <button v-if="selected==='su-desk' && !sceneRows.length" @click="choose('ending-focus')">回到书案</button>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
       <component v-if="sceneRows.length" :is="preview && !reflecting && selected!=='su-desk' ? EndingPreview : 'div'" v-bind="preview && !reflecting && selected!=='su-desk' ? { game } : undefined">
-        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
+        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'trial-options': !preview && ending.outcome==='none', 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
           <article v-for="row in sceneRows" :key="row.kind">
             <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{selected==='su-desk' ? pactReplies[row.kind] : row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
             <p v-if="row.detail && selected!=='su-desk'">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>

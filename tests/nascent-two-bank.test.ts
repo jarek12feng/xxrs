@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { retreatPlan } from "../src/retreat";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
+import { nascentJourneyView } from "../src/nascent-journey/view";
 import middleSave from "../docs/nascent-journey-20261120/normal-month3853.json";
 import crossingSave from "../docs/nascent-after-20261116/normal-save-month3533.json";
 
@@ -95,6 +96,11 @@ it("碑背安全撤念保留已读层，炉符可绕开根床而不被误作伪�
   const retreat = go(lost,"enterStone","retreatStone");
   expect(retreat.nascentJourney.steles).toMatchObject({layers:2,inside:false,recalled:false});
   expect(retreat.nascentJourney.growth.cultivation).toBe(0);
+  for (const saved of [lost, retreat]) {
+    const view = nascentJourneyView(migrateSave(JSON.parse(JSON.stringify(saved))));
+    expect(view.description).toContain("已读到第二层");
+    expect(view.actions.find(a => a.kind === "enterStone")?.label).toBe("循旧绳重入碑阴");
+  }
   let s=go(migrateSave(crossingSave),"visitFerry","rubNames","flyFurnace","readVein","turnSea","traceRune","recall","returnFerry",...valley,"returnHome");
   for(let i=0; i<4 && s.nascentJourney.growth.cultivation < 599; i++){
     const plan=retreatPlan(s,"long");

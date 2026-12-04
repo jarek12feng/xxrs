@@ -22,6 +22,38 @@ it('旧战报只呈现状态，新一招及终局才播放，Esc不修改战果'
  }finally{app.unmount();vi.useRealTimers();}
 });
 
+it('首合专顾郁青时，药篓的后果与新一合一起显示，数值留在战报', async () => {
+ const { default: ExpeditionPanel } = await import('../src/expedition/ExpeditionPanel.vue');
+ const { expeditionSession } = await import('../tools/expedition-simulation');
+ const { dispatch, migrateSave } = await import('../src/core');
+ const route = expeditionSession(42, 'sword');
+ route.send({ type: 'expedition', action: 'accept' });
+ route.send({ type: 'expedition', action: 'enter' });
+ const game = shallowRef(route.state);
+ const host = document.createElement('div');
+ const app = createApp({ render: () => h(ExpeditionPanel, {
+  game: game.value, busy: false,
+  onAct: intent => { game.value = dispatch(game.value, { ...intent, id: 'cargo-round-one' }); },
+ }) });
+ app.mount(host);
+ try {
+  const field = document.querySelector<HTMLElement>('.expedition-panel.active-battle')!;
+  expect(field.querySelector('.combat-tell')?.textContent).toContain('靴底却贴着车辙');
+  field.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')!.click();
+  await nextTick();
+  expect(game.value.expedition.cargo).toBe('scattered');
+  expect(field.querySelector('.cargo-exchange')?.textContent).toContain('顺着车辙抢到车尾');
+  expect(field.querySelector('.cargo-exchange')?.closest('details')).toBeNull();
+  const report = field.querySelector<HTMLDetailsElement>('.combat-reference details');
+  expect(report?.open).toBe(false);
+  expect(report?.textContent).toContain('敌方气势');
+  expect(report?.textContent).not.toContain('半篓药');
+  game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+  await nextTick();
+  expect(field.querySelector('.cargo-exchange')?.textContent).toContain('半篓药');
+ } finally { app.unmount(); }
+});
+
 it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打开旧战报不重播',async()=>{
  const { default: ExpeditionPanel } = await import('../src/expedition/ExpeditionPanel.vue');
  const { expeditionSession } = await import('../tools/expedition-simulation');
@@ -34,6 +66,9 @@ it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打�
  route.send({type:'expedition',action:'studyArray'});
  route.send({type:'expedition',action:'enter'});
  const before=structuredClone(route.state);
+ const wrong=dispatch(before,{type:'expedition',action:'strike',id:'array-wrong-shadow'});
+ expect(wrong.expedition.duel?.turn).toBe(1);
+ expect(wrong.expedition.last).toContain('草根未动的那具石影');
  before.expedition.duel!.hp=1;
  const after=dispatch(before,{type:'expedition',action:'strike',id:'terminal-stage'});
  expect(validState(after)).toBe(true);
@@ -45,6 +80,10 @@ it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打�
  let app=mount();app.mount(host);
  try{
    expect(document.querySelector('.combat-field')).not.toBeNull();
+   game.value=wrong;await nextTick();
+   expect(document.querySelector('.expedition-panel .cargo-exchange')?.textContent).toContain('草根未动的那具石影');
+   expect(document.querySelector('.expedition-panel .combat-reference details')?.textContent).not.toContain('草根未动');
+   game.value=before;await nextTick();
    game.value=after;await nextTick();
    const end=host.querySelector('[data-arrival="loss"]');
    expect(end?.getAttribute('data-foe')).toBe('golem');

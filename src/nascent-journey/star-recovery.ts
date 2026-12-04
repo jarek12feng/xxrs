@@ -94,51 +94,60 @@ export function validStar(j: NascentJourney) {
         f.stability === 100))
   );
 }
-const beats: { tell: string; move: Move; success: string }[] = [
+const beats: { tell: string; move: Move; success: string; miss: string }[] = [
   {
     tell: "本体的影子不动，断桥下却有第二道影逆水上行。",
     move: "discern",
     success: "神念追到了逆行的那一道回流。",
+    miss: "你眼前的影子还贴着桥面，桥下逆水的那一道却已绕到归索背后。",
   },
   {
     tell: "灰壳背面张开，壳内返识绳正在被夹断。",
     move: "strike",
     success: "灰壳从背面裂开，露出第一枚旧铜环。",
+    miss: "灰壳张开的那一线又合上了。返识绳被咬得一紧，旧铜环没能露出来。",
   },
   {
     tell: "铜环开始发烫，返识绳紧绷着朝你脚边抽来。",
     move: "guard",
     success: "你稳住绳尾，第一枚返回标记钉牢了。",
+    miss: "铜环烫得一跳，没按住的绳尾已经抽过你脚边。",
   },
   {
     tell: "两阵眼相隔两座云山。近眼有两个倒影，只有一个影子带着回流的泡。",
     move: "discern",
     success: "带着回泡的实影映入掌心，上游回脉已换向。",
+    miss: "盘上的倒影一齐晃动，带着回泡的那一道从指下滑了过去。",
   },
   {
     tell: "远眼亮起，近眼仍咬着上一息的线。两端同开，长绳就要绞在一起。",
     move: "strike",
     success: "本体震开旧扣，神念把光引向应声的另一端。",
+    miss: "另一端已经鸣响，旧扣却还咬着上一息的绳线。两端刚一错动，长绳便绞紧了。",
   },
   {
     tell: "远端已回应。第二股回浪推向观测盘，新刻还没有凝定。",
     move: "guard",
     success: "你压住盘沿，收下当代观测。侧台还有一道从未量过的潮。",
+    miss: "新刻还没干，回浪沿着没压住的盘边抹过，留下了一线拖痕。",
   },
   {
     tell: "观测盘里升起两张一模一样的星图。只有真图上的返识线一直连着你。",
     move: "discern",
     success: "你在真图的返识线上系紧第三个绳结。",
+    miss: "两张图一同亮起，照到你掌心的那张却没有连着归索。",
   },
   {
     tell: "侧天一片黑，绳上传来本体的脉搏。桥腹石钩却嵌住了最后半截归绳。",
     move: "strike",
     success: "你挑开石钩，云下已能看清本体的肩头。",
+    miss: "绳上还传着本体的脉搏。末段归索重新绷直，原来还卡在桥腹石钩下。",
   },
   {
     tell: "元婴正沿绳回落。抢收会撞散观测盘，炉脚的稳石还没有落定。",
     move: "guard",
     success: "你沉肩守住归处，元婴携观测盘落回掌心。",
+    miss: "炉脚稳石还晃着，回落的元婴与盘沿碰在一起，绳头往外滑了半尺。",
   },
 ];
 export function starTell(f: StarFight) {
@@ -153,7 +162,7 @@ export function starTell(f: StarFight) {
     const lit = litEye(f) === "near" ? "脚边近盘" : "隔云远盘";
     return [
       `${lit}有两道影，一道逆水。${other}只映着天光。`,
-      `${lit}的旧扣绞紧。${other}刚送来接手的第二声鸣响。`,
+      `${other}的旧扣绞紧。${lit}刚送来接手的第二声鸣响。`,
       `${lit}铜面震动，未干的新刻进了回浪。${other}的刻线已经干透。`,
     ][f.step - 3]!;
   }
@@ -163,6 +172,17 @@ export const needsEye = (f: StarFight) =>
   f.mode === "recovery" && f.step >= 3 && f.step <= 5;
 export const litEye = (f: StarFight) =>
   f.step === 4 ? (f.tide === "near" ? "far" : "near") : f.tide;
+function starMiss(f: StarFight, target: StarAction["target"]) {
+  if (needsEye(f) && target !== litEye(f)) {
+    const wrong = target === 'near' ? '近盘' : '远盘';
+    return [
+      `你踏向${wrong}，盘面只有天光。带着回泡的倒影留在了另一端。`,
+      `你仍站在${wrong}的旧扣旁，另一端接手的第二声已经响过，长绳在两山之间绞住。`,
+      `你压住了${wrong}早已干透的刻线，另一端的回浪却抹到了尚湿的新刻。`,
+    ][f.step - 3]!;
+  }
+  return beats[f.step]!.miss;
+}
 export function starError(j: NascentJourney, k: StarKind) {
   const f = j.starRecovery?.fight;
   if (k === "enterStar" || k === "sparStar")
@@ -301,6 +321,7 @@ export function resolveStar(s: State, a: StarAction) {
   }
   const beat = beats[f.step]!;
   const shellBreak = f.step === 0 && move === "strike" && f.shell === 0;
+  const contact = !correct && !shellBreak ? starMiss(f, a.target) : "";
   const stress =
     correct || shellBreak ? (f.step === 2 || f.step === 5 ? 5 : 1) : 16;
   const loss = spell.held ? 0 : Math.ceil(stress * spell.anchor);
@@ -310,12 +331,11 @@ export function resolveStar(s: State, a: StarAction) {
     s.injury = Math.min(6, s.injury + 1);
     if (f.step >= 6) {
       r.core = true;
-      return "返标熄灭，你放掉侧盘，沿头一道旧绳脱身。先前已系在绳上的当代观测随你上岸，反冲使伤势加一。";
+      return contact + "返标熄灭，你放掉侧盘，沿头一道旧绳脱身。先前已系在绳上的当代观测随你上岸，反冲使伤势加一。";
     }
-    return "标绳松脱，守桥人将本体拖回稳石。墟里没带出观测。伤势加一，归索还在，可重新下桥。";
+    return contact + "标绳松脱，守桥人将本体拖回稳石。墟里没带出观测。伤势加一，归索还在，可重新下桥。";
   }
-  if (!correct && !shellBreak)
-    return `阵位没有接上，回纹偏去 ${loss} 刻。` + report;
+  if (contact) return contact + `回纹偏去 ${loss} 刻。` + report;
   f.step++;
   if (f.step === 9) {
     r.core = true;

@@ -69,6 +69,10 @@ it('event projection names current speakers and omits solo exploration and absen
   expect(eventSpeech(s)).toBeNull();
   s.pending={id:'meeting',kind:'meeting'};
   expect(eventSpeech(s)?.speaker).toBe('陆迟');
+  s.pending={id:'letter',kind:'letter'};
+  expect(eventSpeech(s)?.lines.join('')).toContain('得过了筑基这一关');
+  s.realm=1;
+  expect(eventSpeech(s)?.lines.join('')).not.toContain('得过了筑基这一关');
   s.pending={id:'relic',kind:'relic'}; s.story.choice='missed';
   expect(eventSpeech(s)).toBeNull();
   s.pending={id:'crossing',kind:'crossing'};

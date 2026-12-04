@@ -25,9 +25,19 @@ export function anchorAction(mark:ProjectAnchor, reverse:boolean) {
   return reverse ? "引第一股水入近渠" : "引第一股水入远渠";
 }
 
+export function projectAnchorMisstep(mark: ProjectAnchor, choice: "anchorReverse" | "anchorWait" | "anchorGlare") {
+  if(mark==="mirror") return choice==="anchorGlare"
+    ? "门心的强光随你转头滑开。针尖刺破一层星影，底下只有冰凉的图纸。"
+    : "你照着原图往左拨，门石上的背刻却是反的。针尖进了没有炉灰的那颗星，纸上的亮点顿时散了。";
+  if(choice==="anchorGlare") return "门心的灯影一晃就碎。你追光松了标，近远两渠都还没有接上根须。";
+  const wet=mark==="near" ? "远渠" : "近渠";
+  const dry=mark==="near" ? "近渠" : "远渠";
+  return `头一股水顺${wet}走了，灯花下只添了一层水。${dry}先露出来的白根仍干着，标尖落在根旁的干泥里。`;
+}
+
 export function rescueDetails(mark:ProjectAnchor) {
   return mark === "mirror"
-    ? {label:"把归图原页钉在门背",detail:"测路人捧起石龛里的原图。钉住它，你能过门，下一名独行客却得等人领路。"}
+    ? {label:"把归图原页钉在门背",detail:"守图人从石龛取出归图。原页留下能帮你定住天门，此后独行客得等她领路。"}
     : {label:"请两岸开苗圃的蓄水口",detail:"梨园和药庄各守一块分水板。放掉苗圃这茬水可以托回你的根标，末田的老药能保住，育的新苗要重种。"};
 }
 
@@ -38,20 +48,25 @@ export function projectRescued(j:NascentJourney) {
   return round.choice!==correct;
 }
 
+function beaconAfterword(j: NascentJourney) {
+  if (!projectRescued(j))
+    return "守图人把原图摊开。独行客从袖里抽出一张纸：「我自己拓。多走几趟，往后也好替人领路。」第二日，他带着自己拓的图过了闸。";
+  if (j.ending.outcome === "ascend" && j.ending.legacy.gift === "star")
+    return "原图还钉在天门。守图人依信匣里的双标补了一张：「让你久等了，新图晾干了。」独行客接过图：「我自己去一趟，回来还放这儿。」次日，他凭新图过了闸。";
+  return "石龛里空着原图的位置。守图人走到廊下：「等久了吧？里头风小些。」独行客收起空纸：「我只认得来时的路。劳道友领我一段。」她一程程领他过闸。";
+}
+
 export function projectAfterword(j:NascentJourney) {
   const e=j.ending, mark=e.snapshot?.projectAnchor;
   if (!mark || !e.legacy.witnessed) return "";
 
   if (!hasKeepers(j)) return "";
+  if (mark === "mirror" && (e.outcome === "teach" || e.outcome === "ascend")) return beaconAfterword(j);
   if (e.outcome==="teach") {
-    if (projectRescued(j)) return mark==="mirror" ? "那页原图还钉在门背，守图人得领着独行客过闸。" : "末田的老药活了下来，干掉的那床幼苗却要来春再种。";
-    return mark==="mirror" ? "守图人把原图摊在石龛里，来借图的人仍能自行过闸。" : "药农在卷边拓下两片叶子，一片出自末田，一片出自今春的苗床。";
+    if (projectRescued(j)) return "末田的老药活了下来，干掉的那床幼苗却要来春再种。";
+    return "药农在卷边拓下两片叶子，一片出自末田，一片出自今春的苗床。";
   }
   if (e.outcome!=="ascend") return "";
-  if (mark==="mirror") {
-    if (!projectRescued(j)) return "测路人把归图放回石龛。第二天，一名独行客带着自己拓的图过了闸。";
-    return e.legacy.gift==="star" ? "原图仍钉在天门。守图人照回匣里的双标重拓一张，独行客等到新图晾干，终于能自己过闸。" : "石龛里空着原图的位置。测路人收起信，把等在门外的独行客一程程领回去。";
-  }
   if (!projectRescued(j)) return "回札里夹了一片新叶。末田的老药和这一茬幼苗都喝到了水。";
   return e.legacy.gift==="root" ? "末田的老药保住了，苗床那一茬已经干死。药农把寄来的根须分栽进空床，在木牌上另记了播期。" : "末田的老药保住了。值水人随信捎来一张田图，苗床那一格仍空着，等来春再种。";
 }

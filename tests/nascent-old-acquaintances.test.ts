@@ -1,5 +1,6 @@
 import promise from "../docs/nascent-people-20261120/promised-sister.json";
 import family from "../docs/nascent-people-20261120/holding-father-letter.json";
+import atRuler from "../docs/nascent-people-20261120/yu-at-ruler.json";
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
@@ -57,6 +58,8 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     const bequest = peoplePoints(dead).find(p => p.id === "que-gate");
     expect(bequest?.actions).toContain("openQueBequest");
     expect(bequest?.actor).toBeUndefined();
+    expect(bequest?.speech).toBeUndefined();
+    expect(bequest?.labelOnly).toBe(true);
     expect(walk(live, "joinQueOnGate").nascentJourney.people?.que?.result).toBe(
       "together",
     );
@@ -121,6 +124,18 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     );
     expect(nascentJourneyQuote(opposed, "readQueWitness").error).toBeTruthy();
   });
+  it("只辨过残刃的来客照实记炉声，闸房和接舟岸按眼前缺证说话", () => {
+    const base = migrateSave(late);
+    base.nascentJourney.boat.inscription = false;
+    expect(validState(base)).toBe(true);
+    const ferry = walk(base, "visitFerry");
+    const person = (s: State, id: string) => peoplePoints(s).find(p => p.id === id);
+    expect(person(ferry, "wen-plate")).toMatchObject({ kind: "person", speaker: "衡璇执事", speech: expect.stringContaining("刃上听来的炉声") });
+    const visit = walk(ferry, "borrowRawPlate", "reserveEbb", "visitGate", "halfOpen", "brakeGate", "readGateArchive");
+    expect(person(visit, "wen-plate")?.speech).toContain("闸叶把末行压住了");
+    const boat = walk(ferry, "reserveEbb", "visitGate", "halfOpen", "shieldGateBank", "returnFerry", "followBoat");
+    expect(person(boat, "shen-boat")).toMatchObject({ kind: "person", speaker: "澄渊船工", speech: expect.stringContaining("浮标没找着") });
+  });
   it("未见的生死不靠猜；前期分丹和寻姐结果分别投映", () => {
     const s = migrateSave(stay);
     expect(oldWitness(s, "post")).toContain("你带丹离府");
@@ -150,7 +165,7 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     const returned = dispatch(done, { type: "outerSea", action: { kind: "sail" }, id: "循海路找回函" });
     expect(returned.outerSea.location).toBe("ferry");
     const atPost = walk(returned, "visitFerry", "readLuPost");
-    expect(atPost.nascentJourney.note).toContain("寄处再对一遍");
+    expect(atPost.nascentJourney.note).toContain("旧信和转寄单");
     expect(atPost.nascentJourney.note).toContain("从雾海带回的亲笔");
     const firstVisit = structuredClone(returned);
     delete firstVisit.nascentJourney.people!.memories;
@@ -162,7 +177,7 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     const reread = walk(opened, "readLuPost");
     expect(reread.month).toBe(opened.month);
     expect(reread.nascentJourney.people).toEqual(opened.nascentJourney.people);
-    expect(reread.nascentJourney.note).toContain("寄处再对一遍");
+    expect(reread.nascentJourney.note).toContain("旧信和转寄单");
     const answered = walk(atPost, "answerLuPost");
     expect(explorationClosure(migrateSave(answered), "sea")?.next).toContain("已记下你托出去的回话");
     expect(peopleCopy(answered, "readLuPost")[0]).toBe("请陆迟翻到回话的那一页");
@@ -200,8 +215,12 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     });
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.sisterReunitedAt).toBe(done.month);
+    expect(done.foundationJourney.last).toContain("我只等来了这个");
     expect(oldWitness(done, "ruler")).toContain("郁青把自己画错");
     expect(peopleCopy(done, "readYuRuler")[0]).toBe("和郁青核对药队旧签");
+    expect(peoplePoints(migrateSave(atRuler)).find(point => point.id === "yu-scale")).toMatchObject({
+      kind: "person", speaker: "郁青", speech: expect.stringContaining("我姐真给我来信了"),
+    });
     done.month += 25;
     expect(oldWitness(done, "ruler")).toContain("掌尺人把药队旧图");
     expect(oldWitness(done, "ruler")).toContain("郁晚舟");
@@ -209,6 +228,7 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     const pass = walk(migrateSave(stay), "visitPass");
     expect(peoplePoints(pass).find(point => point.id === "yu-scale")).toMatchObject({
       kind: "person", speaker: "掌尺人", status: "查看药队旧签",
+      speech: expect.stringContaining("刚从水里提起来"),
     });
   });
   it("留界后雪关邀战可收剑重约，战中不能离场、结算或伪造血量", () => {

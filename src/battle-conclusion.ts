@@ -1,5 +1,7 @@
 import { swordPursuit } from "./foundation-journey/sword-pursuit";
 import { conclaveSetback } from "./conclave/setback";
+import { conclaveContact } from "./conclave/battle-feedback";
+import { conclaveRound } from "./conclave/rules";
 import { isArtifactRite } from "./artifact-growth/rites";
 import { pactView } from './secret-pact/view';
 import { pactSparAtInn } from "./secret-pact/sparring";
@@ -144,12 +146,15 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       next: "程砚还守在古道口。回到外桩，可以看看归绳另一头的动静。",
     };
   }
-  if (lost && before.conclave.duel?.tournament) {
+  if (lost && intent.type === "conclave" && intent.action.kind === "move") {
+    const { move, useHerbs, art } = intent.action;
+    const round = conclaveRound(before, move, useHerbs, art);
+    const contact = round ? conclaveContact(before, move, round.exchange.incoming) : "";
     const returnToCourt = conclaveSetback(after);
-    if (returnToCourt) return {
-      title: returnToCourt.title,
+    if (returnToCourt && (returnToCourt.kind === "tournament" || contact)) return {
+      title: returnToCourt.kind === "tournament" ? returnToCourt.title : "战败 · 暂退整备",
       tone: "warning" as const,
-      body: returnToCourt.kept,
+      body: contact ? `${contact}本场交锋：${returnToCourt.record}` : returnToCourt.kept,
       next: `${returnToCourt.recovery} ${returnToCourt.guidance}`,
     };
   }

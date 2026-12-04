@@ -759,7 +759,7 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 30px 5%;
+  padding: clamp(8px, calc(6vh - 28px), 24px) 5%;
   background: linear-gradient(transparent, #0b262bdd);
 }
 .flight-route {

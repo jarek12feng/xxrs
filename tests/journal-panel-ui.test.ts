@@ -63,7 +63,7 @@ it('只重读亲历的旧地后续，从归档存档恢复也不依赖近期日�
     expect(memories()?.open).toBe(false);
     memories()!.open = true;
     expect(memories()?.textContent).toContain('晴川药庄 · 新药站交接箱');
-    expect(memories()?.textContent).toContain('许芦把灯挂好了');
+    expect(memories()?.textContent).toContain('许芦已经在里头招呼来领药的人了');
     expect(memories()?.textContent).not.toContain('雪线旧门');
     expect(game.value).toEqual(before);
   } finally {

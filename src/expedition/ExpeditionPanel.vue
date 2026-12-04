@@ -4,6 +4,7 @@ import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
+import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
@@ -24,6 +25,7 @@ import { expeditionError, type ExpeditionAction } from "./rules";
 import { readiness } from "../combat/game";
 import { awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
 import { movePurpose } from '../player-guidance';
+import { readingLead } from '../reading';
 import { moveHint } from "./combat";
 import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
@@ -136,6 +138,14 @@ watch(q, (next, previous) => {
   withdrawing = false;
 });
 const atTail = computed(() => q.value.cargo === "tied" && q.value.duel?.turn === 0);
+const cargoExchange = computed(() => q.value.cargo && q.value.cargo !== "tied" && q.value.duel?.turn === 1
+  ? readingLead(q.value.last, 90, 2)
+  : null);
+const exchangeReport = computed(() => {
+  const { cleared, duel, last } = q.value;
+  if (!duel?.turn) return null;
+  return cleared === 2 ? splitExchangeReport(last, `第 ${duel.turn} 合：`) : cargoExchange.value ?? { lead: "", rest: last };
+});
 const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => {
     const preview = exchangePreview(props.game, id as Move);
@@ -170,7 +180,7 @@ function combatMove(id: string) {
   <Teleport to="body" :disabled="!snapshot">
   <section
     class="expedition-panel"
-    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo, 'compact-array': !snapshot && (firstArray || arrayAftermath || unopenedArray || q.cleared === 3) }"
+    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo, 'array-battle': snapshot && fieldQuest.cleared === 2, 'compact-array': !snapshot && (firstArray || arrayAftermath || unopenedArray || q.cleared === 3) }"
     aria-label="青嶂关冒险委托"
   >
     <template v-if="snapshot">
@@ -188,7 +198,9 @@ function combatMove(id: string) {
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
         </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
-        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="q.duel.turn ? q.last : undefined" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw" />
+        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw">
+          <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }}</p></template>
+        </CombatBar>
         <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
       </div>
     </template>
@@ -505,13 +517,15 @@ small {
 
 <style scoped>
 .active-battle.cart-battle{inset:0;padding:clamp(8px,1.6vh,18px) max(12px,calc((100vw - 1080px)/2));border:0;border-radius:0;background:linear-gradient(#0b1a18c7,#0b1a18df),url(/scenes/mist-path.jpg) center/cover}
-.cart-battle .battle-heading{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0}
-.cart-battle .battle-heading h3{margin:0}
-.cart-battle .escort-field{height:auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #ad9d704d}
-.cart-battle .escort-actors{position:relative;display:block;order:1;flex:1;min-height:180px;overflow:hidden}
-.cart-battle .escort-report{position:static;order:0;margin:0;padding:8px 14px}
-.cart-battle :deep(.combat-bar){position:relative;inset:auto;order:2;flex:none}
-.cart-battle :deep(.combat-player),.cart-battle :deep(.combat-enemy){height:83%;bottom:3%}
-.cart-battle :deep(.combat-name){bottom:1%}
+:is(.cart-battle,.array-battle) .battle-heading{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0}
+:is(.cart-battle,.array-battle) .battle-heading h3{margin:0}
+:is(.cart-battle,.array-battle) .escort-field{height:auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #ad9d704d}
+:is(.cart-battle,.array-battle) .escort-actors{position:relative;display:block;order:1;flex:1;min-height:180px;overflow:hidden}
+:is(.cart-battle,.array-battle) .escort-report{position:static;order:0;margin:0;padding:8px 14px}
+.cargo-exchange{margin:0 0 6px;color:#eee0be;line-height:1.5}
+:is(.cart-battle,.array-battle) :deep(.combat-bar){position:relative;inset:auto;order:2;flex:none}
+.array-battle :deep(.combat-bar){max-height:none}
+:is(.cart-battle,.array-battle) :deep(.combat-player),:is(.cart-battle,.array-battle) :deep(.combat-enemy){height:83%;bottom:3%}
+:is(.cart-battle,.array-battle) :deep(.combat-name){bottom:1%}
 @media(min-width:901px){.cart-battle :deep(.combat-commands){display:flex;flex-wrap:wrap}.cart-battle :deep(.combat-commands button){flex:1}.cart-battle :deep(.combat-commands .combat-retreat){flex:0 1 auto;align-self:end}}
 </style>

@@ -20,13 +20,13 @@ const actionObject = computed(() =>
 );
 const hotspots = computed(() => [
   { id: "companion", kind: "person" as const, hitArea: { x: 55, y: 60, width: 15, height: 54 }, label: scene.value.name, speechTurns: scene.value.speechTurns, x: 52, y: 56 },
-  {
+  ...(actionObject.value === "route" ? [{
     id: "route",
     label: props.game.social.gender === "male" ? "尺绳与归路" : "风标与归路",
+    labelOnly: true,
     x: 30,
     y: 67,
-  },
-  { id: "equipment", label: "随身功法", x: 78, y: 73 },
+  }] : []),
 ]);
 </script>
 <template>
@@ -82,26 +82,16 @@ const hotspots = computed(() => [
           {{
             game.companionship.stage === "prepare"
               ? "选一条合力通过险段的办法。"
-              : game.companionship.stage === "trial"
-                ? "亲自走一遍归路，检验护身之法。"
-                : "归路的安排须先与同行的人商量。"
+              : "亲自走一遍归路，检验护身之法。"
           }}
         </p>
       </template>
-      <template v-if="active === 'equipment'">
-        <p>
-          此行不耗月份。可在此查看随身功法；合力开路后可习得护身诀，用于试走归路。
-        </p>
-        <button :disabled="busy" @click="emit('equipment')">
-          查看功法装配
-        </button>
-      </template>
       <button
-        v-if="game.companionship.stage === 'trial' && active === 'route'"
+        v-if="active === actionObject && game.companionship.stage !== 'unstarted'"
         :disabled="busy"
         @click="emit('equipment')"
       >
-        打开功法，装配护身诀
+        {{ game.companionship.stage === 'trial' ? '打开功法，装配护身诀' : '查看功法装配' }}
       </button>
       <div v-if="active === actionObject" class="companion-options">
         <button

@@ -36,7 +36,7 @@ export const choices = [
   { move: 'method-right', label: '接上新流' },
   { move: 'method-unhook', label: '收回新流接点' },
   { move: 'method-calm', label: '运澄息篇' },
-  { move: 'method-drain', label: '打开回流槽 · 排去回涌' },
+  { move: 'method-drain', label: '打开回流槽' },
   { move: 'method-release', label: '放流入玉环' },
 ] as const;
 
@@ -81,7 +81,10 @@ export function quote(s: State, move: string) {
   } else {
     passed = next.right && (next.buffer === 'charged' || (next.calm && next.left));
     failed = !passed; next.released = passed;
-    note = passed ? (next.calm && next.left ? '两股灵流始终相承，玉环亮起；旧脉没有中断。' : '盏中灵流徐徐接入新脉，玉环亮起；逐段接续已成。') : '玉环尚未得到完整来流；已有接点仍保留。';
+    note = passed ? (next.calm && next.left ? '两股灵流始终相承，玉环亮起；旧脉没有中断。' : '盏中灵流徐徐接入新脉，玉环亮起；逐段接续已成。')
+      : !next.right && next.buffer === 'charged' ? '盏沿有水光，右槽的接口却还合着。灵流停在盏里，玉环未亮。'
+      : !next.right ? '右槽还没接上，玉环外侧的槽纹一寸也没亮。'
+      : '右槽接上了，缓冲盏却是空的，也没有一股旧流接过来。玉环只亮了靠右的一角。';
   }
   return result();
 }

@@ -59,6 +59,7 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
     document.querySelector<HTMLButtonElement>(`button.scene-actor[data-hotspot="${id}"]`)!.click();
     await nextTick();
     expect(document.querySelector('.spoken-dialogue')?.textContent).toContain(words);
+    expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("我来校图");
   }
   await click("潮尺");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("先前在行前居收到的引荐");
@@ -68,7 +69,7 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   await click("测读堤后回流");
   await click("图台");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("我来校图 · 复测耗灵石 4 中品");
-  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("先选护堤或校图");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("等两处测数都齐了再出船");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("灵石 0");
   await click("我来护堤");
   await click("按分工复测");
@@ -83,7 +84,7 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   game.value = JSON.parse(saved);
   mount();
   await click("潮堤与公开问法");
-  await click("论法实录");
+  await click("当值传讲人");
   await click("画出灵流缺口");
   expect(game.value.goldenStory.teachings).not.toContain("ground");
   for(const move of teachingSolution('ground')) await clickPractice('ground',move);

@@ -6,7 +6,7 @@ import { finishGoldenCompletion, goldenLateCheckpoint } from '../tools/golden-co
 import { thunderRecoveryGuidance } from '../src/nascent-soul/recovery-guidance';
 import { nascentInteractions } from '../src/nascent-soul/view';
 import { nascentGoal, nascentQuote } from '../src/nascent-soul/rules';
-import { thunderExchange } from '../src/nascent-soul/thunder';
+import { thunderExchange, thunderRound } from '../src/nascent-soul/thunder';
 import { channelingSituation } from '../src/nascent-soul/channeling';
 import { nascentSetbackFeedback } from '../src/nascent-soul/setback-feedback';
 let checkpoints: ReturnType<typeof finishGoldenCompletion>['checkpoints'];
@@ -66,7 +66,8 @@ it('末重第十二合区分带伤退关、破雷与陨落，回静室按现有�
   const loaded = migrateSave(JSON.parse(JSON.stringify(after)));
   expect(nascentSetbackFeedback(loaded)).toMatchObject({ title: '雷势未散，伤退静室', months: 30 });
   b.enemy = 1;
-  expect(guard().label).toContain('削雷1 /');
+  expect(guard().label).not.toContain('削雷');
+  expect(thunderRound(s, 'guard')!.damage).toBe(1);
   expect(guard().warning).toBe('');
   s.herbs = 0; b.hp = 1;
   expect(guard().warning).toContain('致命');

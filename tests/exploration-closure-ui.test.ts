@@ -69,6 +69,9 @@ it('重读雾岭只认当初怎么过阵，后续药圃往来不会把闯阵改�
 it.each(['luchi', 'mentor', 'none'] as const)('灯塔护持 %s 只按此次遭遇记录决定谁带信进家门', aid => {
   const before = explorationReviewCheckpoint('sea');
   before.journey.encounters.sea!.aid = aid;
+  const handoff = familySearchView(before, 'sea');
+  expect(handoff.voice).toBe('守灯人');
+  expect(handoff.line.startsWith('阿迟')).toBe(aid === 'luchi');
   const after = dispatch(before, {type:'explore', place:'sea', id:'交家书'});
   expect(after.stones).toBe(before.stones + 20);
   expect(after.journey.maps.sea).toBe(3);
@@ -97,7 +100,7 @@ it('沿同一条营地线索接到雾岭，并在灯塔现场交代谁亲手接�
   app.mount(document.body.appendChild(document.createElement('div')));
   await nextTick();
   const room = document.querySelector('[data-family-site="sea"]')!;
-  expect(room.textContent).toContain('陆迟认出了父亲');
-  expect(room.textContent).toContain('回去给你娘。海上还有船。');
+  expect(room.textContent).toContain('陆迟喊了声爹');
+  expect(room.textContent).toContain('阿迟，给你娘');
   expect(room.textContent).toContain('陪陆迟送信回家');
 });

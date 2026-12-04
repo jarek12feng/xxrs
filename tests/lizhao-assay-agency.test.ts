@@ -67,7 +67,9 @@ it("普通缓炼不需要分念或法宝；分念保留潮息但能提前收药"
 });
 it("贸然收药后分念会失稳；可以收念、改缓炼、添药或御印恢复，分药进度不丢失", () => {
   const s = start();
-  const burdened = act(act(s, "bind"), "divide");
+  const mixed = act(s, "bind");
+  expect(mixed.lizhao.last).toContain("两股还缠在一起的药液");
+  const burdened = act(mixed, "divide");
   expect(canCollect(burdened.lizhao.assay)).toBe(false);
   expect(burdened.lizhao.assay).toMatchObject({
     tide: 1,
@@ -87,6 +89,7 @@ it("贸然收药后分念会失稳；可以收念、改缓炼、添药或御印�
     expect(act(repaired, "bind").lizhao.recipeVerified).toBe(true);
   }
   const failed = act(burdened, "bind");
+  expect(failed.lizhao.last).toContain("余下的黑沫顺着缝翻了回来");
   expect(failed.lizhao.recipeVerified).toBe(false);
   expect(failed.lizhao.assay.separation).toBe(2);
 });

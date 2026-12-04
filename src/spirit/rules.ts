@@ -4,6 +4,7 @@ import { qiNarrativeActive } from "../qi-journey/narrative";
 import { pactActivity } from "../secret-pact/state";
 import { controlCapacity, spiritReadiness, senseLimit, injureSpirit, restoreSpirit } from "./profile";
 import { validSpiritData, type SpiritSource, type SpiritMove } from "./state";
+import { spiritTrialContact, spiritTrialFailure } from "./trial-cues";
 export type SpiritAction =
   | { kind: "enter"; source: SpiritSource; preparation: "self" | "herbs" }
   | { kind: "move"; move: SpiritMove }
@@ -86,16 +87,17 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
       break;
     case "move": {
       const t = p.trial!, v = spiritTrialPreview(s, a.move)!;
+      const contact = spiritTrialContact(t.source, t.turn, a.move, v.shortage);
       t.energy = v.energyAfter;
       t.stability = Math.max(0, t.stability - v.loss); t.progress += v.progress; t.turn++;
-      record(`${v.pressure}：辨开${v.progress}重，心神损耗${v.loss}，余${t.stability}；念力余${t.energy}，纹路${t.progress}/6。${v.shortage ? "念力不足，强探引起回震。" : ""}`);
+      record(`${contact}辨开${v.progress}重，心神损耗${v.loss}，余${t.stability}，念力余${t.energy}，纹路${t.progress}/6。`);
       if (!t.stability || t.turn === 4) {
         if (t.stability > 0 && t.progress >= 6) {
           if (t.source === "well") p.manual = "found"; else p.jade = "found";
           record(t.source === "well" ? "回声归于一线，你亲手取出分念诀残篇。研修三月可拓展神识上限6，并增神识3；再试运沉井主法时，这番护神功夫会稳住逆流。" : "你护住最后一缕神念，将澄神玉髓收入玉匣。炼化半年可永久拓展神识上限6、增加神识6；圆满考验与凝婴时可抵御识海回震。");
         } else {
           injureSpirit(s);
-          record("回声反卷，你及时循归绳退出，留下识海创伤1。永久神识、器物和旧成果保留；可免费调息三月恢复，也可用养神药疗复，之后重试。");
+          record(contact + spiritTrialFailure(t.source, t.stability, t.progress));
         }
         p.trial = null;
       }

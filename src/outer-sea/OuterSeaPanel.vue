@@ -37,6 +37,7 @@ const storyOpen = ref(false);
 import { projectInteractions } from "../story-interactions";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { goldenCombat } from "../golden-scene/presentation";
 import { useGoldenBattlePresentation } from "../golden-scene/battle-presentation";
 
@@ -72,6 +73,7 @@ const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finish
 const field = useGoldenBattlePresentation(() => props.game, "sea", active => emit("finishing", active));
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
+const ferryChartPoint = { x: 72, y: 84 };
 const o = computed(() => props.game.outerSea);
 const agendaEncounter = computed(() => suAgendaEncounter(props.game));
 const agendaHere = computed(() => o.value.location === "ferry" &&
@@ -252,6 +254,7 @@ const hotspots = computed(() => {
   ].filter((row) => ids.has(row.id));
 });
 const seaTell = computed(() => o.value.duel ? seaBattleTell(o.value.duel) : "");
+const seaExchangeReport = computed(() => o.value.duel?.turn ? splitExchangeReport(o.value.last, "削去气势 ") : null);
 const combat = computed(() => goldenCombat(props.game, "sea"));
 const combatOptions = computed(() => {
   if (!o.value.duel) return [];
@@ -271,7 +274,8 @@ const combatOptions = computed(() => {
       id: art ?? choice.move,
       category: art ? 'art' as const : undefined,
       label: choice.label,
-      detail: [ 'hint' in choice ? choice.hint : '', p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}${p.herbs ? ` / 灵草 ${p.herbs}` : ''}` : '' ].filter(Boolean).join(' · '),
+      detail: [ 'hint' in choice ? choice.hint : '', p?.herbs ? `耗草 ${p.herbs}` : '' ].filter(Boolean).join(' · '),
+      preview: p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}` : '',
       warning: inner && round ? mortalCombatRisk(round, { timeout: `十六合未破阵，将伤退（${injuryCost(s.injury, 2)}）` }) : '',
       disabled: !!seaQuote(s, action).error,
     };
@@ -316,7 +320,7 @@ const sceneHotspots = computed(() => {
     status: agendaHere.value ? agendaStatus.value : ferryTideStatus(game),
     x: agendaEncounter.value === "away" ? 91 : 81, y: agendaEncounter.value === "away" ? 91 : 76,
   });
-  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : undefined, x: 63, y: 69 });
+  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : undefined, landmark: true, ...ferryChartPoint });
   if (reunionKnown(game)) {
     const label = game.friendJourney.startedAt !== null
       ? (friendPresence(game) === "resting" ? "苏婉宁返渡" : "勘潮信路")
@@ -413,7 +417,8 @@ watch(sceneHotspots, (objects) => {
       <SuShoreWork v-if="o.location === 'ferry' && !o.duel && agendaEncounter"
         :encounter="agendaEncounter" :result="game.suAgenda?.result" :status="agendaStatus"
         :active="selected === 'tide-survey'" @select="choose('tide-survey')" />
-      <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart" :src="revisit.trace.image" alt=""/>
+      <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart"
+        :style="{ left: `${ferryChartPoint.x}%`, top: `${ferryChartPoint.y}%` }" :src="revisit.trace.image" alt=""/>
       <CombatBar
         v-if="combat && o.duel"
         :turn="combat.turn"
@@ -423,6 +428,7 @@ watch(sceneHotspots, (objects) => {
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
         :tell="seaTell + (o.duel.depth === 2 ? ' 内府限十六合，气势耗尽即陨落。' : ' 外府败退受伤，可整备重试。')"
+        :last-exchange="seaExchangeReport?.rest"
         :options="combatOptions"
         :busy="busy"
         :retreat-label="`撤回古渡 · ${retreatQuote.months ? `${retreatQuote.months}月` : '不耗年月'}、不加伤`"
@@ -430,6 +436,7 @@ watch(sceneHotspots, (objects) => {
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
+        <template #result><p v-if="seaExchangeReport?.lead" class="sea-contact" role="status">{{ seaExchangeReport.lead }}</p></template>
         <template v-if="o.duel.depth === 2" #preparation>
           <p class="combat-retreat-note">主动撤离可保命，外府通路与行装保留，内府须从首合重打。</p>
         </template>
@@ -525,7 +532,7 @@ watch(sceneHotspots, (objects) => {
       <small v-else-if="option.quote.error">{{ option.quote.error }}</small>
     </div>
     <p v-if="selected === 'merchant' && game.treasures.goldenKnown">
-      {{ o.guildChart ? "商盟可由会馆直送遗迹。启程前可在古渡备好避潮行装。" : "会馆潮图桌平日开放，可勘明去退潮遗迹的近路。" }}
+      {{ o.cleared === 2 ? "会馆潮图桌平日开放，可查商船的旧航路。" : o.guildChart ? "商盟可由会馆直送遗迹。启程前可在古渡备好避潮行装。" : "会馆潮图桌平日开放，可勘明去退潮遗迹的近路。" }}
     </p>
     <button v-if="selected === 'friends' && o.met && o.location === 'ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
     <template
@@ -617,6 +624,7 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.sea-contact { margin: 0 0 6px; color: #eee0be; }
 .combat-retreat-note { margin: 0 0 8px; }
 .outer-sea :deep(.battle-inspector) {
   display: none;
@@ -654,10 +662,8 @@ watch(sceneHotspots, (objects) => {
 }
 .agenda-chart {
   position: absolute;
-  left: 63%;
-  top: 64%;
   width: clamp(27px, 4vw, 52px);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -90%);
   pointer-events: none;
 }
 .shore-friends img {

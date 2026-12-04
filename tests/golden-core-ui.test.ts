@@ -3,8 +3,7 @@ import { clickSceneAction, openSceneNotes } from "./golden-scene-navigation";
 import { computed, createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
-import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
-import { createCultivator } from "../tools/cultivator-fixture";
+import { condensationCheckpoint, goldenPlayer } from "../tools/golden-core-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
 import { battleSettlementKey, settlementReceipt } from "../src/scene2d/combat/battle-settlement";
 import Status from "../src/CultivationStatus.vue";
@@ -13,12 +12,13 @@ import Panel from "../src/golden-core/GoldenCorePanel.vue";
 import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
 
 it("药圃撤退的回执在药床前确认，之后才显示归山筹备", async () => {
-  const initial = createCultivator("药圃撤退", "wood", 42, "insightful");
-  initial.realm = 1;
-  initial.foundationJourney.cultivation = 400;
-  initial.goldenCore.expedition = "path";
-  initial.goldenCore.route = "share";
-  const fight = dispatch(initial, {type:"goldenCore", action:{kind:"fight"}, id:"garden-result-fight"});
+  const initial = condensationCheckpoint();
+  initial.stones = Math.max(initial.stones, 120);
+  initial.herbs = Math.max(initial.herbs, 2);
+  const player = goldenPlayer(initial);
+  player.act({ kind: "prepare" });
+  player.act({ kind: "route", route: "share" });
+  const fight = player.act({ kind: "fight" });
   const withdrawal = {type:"goldenCore", action:{kind:"withdraw"}, id:"garden-result-withdraw"} as const;
   const after = dispatch(fight, withdrawal);
   expect(after.goldenCore.expedition).toBe("idle");
@@ -31,6 +31,11 @@ it("药圃撤退的回执在药床前确认，之后才显示归山筹备", asyn
   app.provide(battleSettlementKey, {current, activeField:computed(() => current.value?.field ?? null), continueBattle:() => {current.value = null;}});
   app.mount(host);
   try {
+    const missed = dispatch(fight, { type:"goldenCore", action:{ kind:"move", move:"strike" }, id:"garden-missed-wind" });
+    game.value = migrateSave(JSON.parse(JSON.stringify(missed)));
+    await nextTick();
+    expect(host.querySelector('.garden-contact')?.textContent).toContain('压倒草尖的阵风先撞上');
+    expect([...host.querySelectorAll('.scene-choice button')].some(button => button.textContent?.includes('承伤'))).toBe(false);
     game.value = after;
     current.value = {field:"story", receipt:settlementReceipt("story", receipt, initial, after, false), nextLabel:"查看归途"};
     await nextTick();

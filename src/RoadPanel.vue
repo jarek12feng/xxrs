@@ -423,7 +423,9 @@ const showResources = computed(() => showRoadContext.value &&
   (!marketConversation.value || (road.value.commission && !road.value.map)),
 );
 const person = computed(() =>
-  road.value.stage === "beyond" ? { name: "青嶂", image: "/characters/qingzhang.jpg", line: pavilionRoad(road.value.solution).farewell } : echo.value
+  road.value.stage === "beyond" && (!road.value.surveyed || !echo.value)
+    ? { name: "青嶂", image: "/characters/qingzhang.jpg", line: pavilionRoad(road.value.solution).farewell }
+    : echo.value
     ? { name: echo.value.name, image: echo.value.image, line: echo.value.quote }
     : road.value.stage === "home"
       ? {

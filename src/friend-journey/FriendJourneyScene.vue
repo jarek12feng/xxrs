@@ -40,9 +40,16 @@ watch(present,()=>{approach.cancel();performance.skip();});
 const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
 const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍通。'
   : props.game.friendJourney.visitedAt === null ? '她已返渡，可到石台旁问候。' : '测记还摊在石台上。');
+const hotspots = computed(() => [
+  present.value
+    ? {id:'friend',kind:'person' as const,hitArea:{x:57,y:54,width:15,height:50},label:'苏婉宁',
+      speaker:'苏婉宁',speechAnchor:{x:57,y:32},speechTurns:friendDialogue(props.game,true),x:57,y:78}
+    : {id:'friend',label:'石台与旧信路',labelOnly:true,x:57,y:78},
+  {id:'exit',label:'回古渡',labelOnly:true,x:85,y:82},
+]);
 </script>
 <template>
- <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="[{id:'friend',kind:present?'person':undefined,hitArea:present?{x:57,y:54,width:15,height:50}:undefined,label:present?'苏婉宁 · 返渡休养':'石台与旧信路',speaker:'苏婉宁',speechAnchor:{x:57,y:32},speechTurns:friendDialogue(game,present),x:57,y:78},{id:'exit',label:'回古渡',x:85,y:82}]" @select="select" @close="selected='';approach.cancel();performance.skip()">
+ <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="hotspots" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />

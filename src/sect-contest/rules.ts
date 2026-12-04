@@ -5,7 +5,7 @@ import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
-import { contestFoes, contestRank, NOTICE_MONTHS } from "./content";
+import { contestFoes, contestRank, NOTICE_MONTHS, xuContestInvitation } from "./content";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
   | { kind: "move"; move: Move }
@@ -86,7 +86,7 @@ export function discoverContest(s: State, c: Command) {
   t.results = [];
   record(
     s,
-    `${t.source === "return" ? "回山交接行囊时，许砚舟向你提起" : "师门交接后，许砚舟与你同路，说起"}十年后的宗门内比：“我想试试带队之前，自己能守住多少招。你若有意，也留些时间备战。”定在${contestDate(t.starts)}，会期一年；两胜授凝露芝心，夺魁可另选凝丹培养；不参赛也可在后期赴凝露药圃取主药。`,
+    `${t.source === "return" ? "回山交接行囊时，许砚舟叫住你" : "师门交接后，许砚舟与你同路"}：“${xuContestInvitation}”内比定在${contestDate(t.starts)}，会期一年。`,
   );
 }
 export function contestError(s: State, a: ContestAction): string {
@@ -128,7 +128,7 @@ export function contestError(s: State, a: ContestAction): string {
             : "";
   if (a.kind === "leave")
     return t.stage === "finished" && t.claimed < t.best
-      ? "先选取本次新成绩奖励，再与同门道别"
+      ? "先领本次补给，再离开石台"
       : ["entered", "finished"].includes(t.stage)
         ? ""
         : "当前不在会场";
@@ -179,7 +179,7 @@ export function runContest(
     t.stage = "deferred";
     record(
       s,
-      "你暂不赴这届内比。许砚舟应下：“各有各的路，等你回山再说。”",
+      "你在山门留了口信：“这一届赶不上了。遇见许砚舟，替我问声好。”",
     );
   }
   if (a.kind === "enter") {
@@ -202,6 +202,8 @@ export function runContest(
   }
   if (a.kind === "move") {
     const d = t.duel!;
+    const foe = contestFoes[t.results.length]!;
+    const beat = d.turn % foe.pattern.length;
     const turn = executeBattleAction(d, s.herbs, {
       turnLimit: 12, resolution: "simultaneous",
     }, () => contestExchange(s, a.move))!;
@@ -209,12 +211,13 @@ export function runContest(
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
+    const miss = p.correct ? "" : foe.misses[beat]!;
     record(
       s,
-      `你化去对方 ${p.damage} 气势，承受 ${p.incoming}${p.healing ? `，耗灵草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `${miss}你化去对方 ${p.damage} 气势，承受 ${p.incoming}${p.healing ? `，耗灵草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (turn.outcome === "win") end("win", false);
-    else if (turn.outcome === "loss") end("loss", true);
+    else if (turn.outcome === "loss") end("loss", true, miss);
   }
   if (a.kind === "withdraw") end("loss", false);
   if (a.kind === "leave") {
@@ -245,7 +248,7 @@ export function runContest(
     );
   }
   return finish();
-  function end(result: "win" | "loss", hurt: boolean) {
+  function end(result: "win" | "loss", hurt: boolean, miss = "") {
     const t = s.sectContest,
       foe = contestFoes[t.results.length]!;
     t.results.push(result);
@@ -253,7 +256,7 @@ export function runContest(
     if (hurt) s.injury = Math.min(6, s.injury + 1);
     record(
       s,
-      `${foe.name}一场${result === "win" ? "由你取胜" : "你暂居下风"}。${hurt ? "伤势 +1，可在场间免费静养。" : ""}${foe.after}`,
+      `${miss}${foe.name}一场${result === "win" ? "由你取胜" : "你暂居下风"}。${hurt ? "伤势 +1，可在场间免费静养。" : ""}${foe.after}`,
     );
     if (t.results.length === 3) {
       t.stage = "finished";

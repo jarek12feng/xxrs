@@ -13,7 +13,7 @@ it('现场线索、识压随操作变化，失败后刷新可换法并完成横�
  const click=async(label:string)=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent?.includes(label))!;expect(b?.disabled).toBe(false);b.click();await nextTick();};
  await click('放开试阵');
  expect(document.body.textContent).toContain('识压 2/2');
- expect(document.body.textContent).toContain('余下进度仍可接续');
+ expect(document.body.textContent).toContain('石心的细光先被推离原位');
  game.value=migrateSave(JSON.parse(JSON.stringify(game.value)));await nextTick();
  await click('运分念诀');await click('守住本念');
  expect(document.body.textContent).toContain('已辨 2/2');

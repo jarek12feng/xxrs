@@ -9,6 +9,7 @@ import {
   luPostCopy,
   oldWitness,
   queRemaining,
+  queRemedyYears,
   yuKeepsRuler,
   challenger,
   type Witness,
@@ -49,6 +50,7 @@ const queues: Partial<Record<PeopleMove, Witness>> = {
   readJiWatch: "watch",
   readWenCase: "case",
 };
+export const isWitnessRead = (kind: string) => Object.hasOwn(queues, kind);
 export const youngSwordMoves: Partial<Record<PeopleMove, Move>> = {
   answerYoungGuard: "guard",
   answerYoungStrike: "strike",
@@ -123,7 +125,7 @@ export function peopleError(s: State, k: PeopleMove): string {
       : "闸房的全尺尚无旧档缺行待核。";
   if (k === "borrowRawPlate")
     return p.plate || (!j.boat.inscription && !j.boat.blade)
-      ? "衡璇院须见你的原始拓记才肯借盘。"
+      ? "衡璇院借盘须留下签押原拓或残刃炉声的原始记录。"
       : "";
   if (k === "compareRawPlate")
     return p.plate !== "loan" || !j.gate.archive
@@ -164,7 +166,7 @@ export function peopleLock(j: NascentJourney, k: string) {
 }
 const titles: Record<PeopleMove, string> = {
   seekMedicineSteps: "循沾泥的药果梗上坡",
-  offerTrailMedicine: "追上阙行舟，互换药引",
+  offerTrailMedicine: "替他分药，换取药引",
   readEmptyCalyx: "回泉底从空萼悟方",
   readQueWitness: "用空药瓶的回水线补折针",
   matchEbbSlip: "以副舟时签核对失标时辰",
@@ -172,7 +174,7 @@ const titles: Record<PeopleMove, string> = {
   joinQueOnGate: "与阙行舟并肩压住旁闸",
   blockQueOnGate: "封住他抢开的潮口",
   openQueBequest: "依旧案放还返流绳",
-  borrowRawPlate: "公开原始炉痕，借衡璇阵盘",
+  borrowRawPlate: "公开原记，借衡璇阵盘",
   compareRawPlate: "将借盘与原档并照归还",
   reserveEbb: "给岸民留退潮班，调空舟",
   receiveEbbBoat: "验空舟两道水签，交还船班",
@@ -180,8 +182,8 @@ const titles: Record<PeopleMove, string> = {
   answerLuPost: "在回函簿答一页近况",
   closeLuPost: "合上驿簿，各走自己的路",
   readYuRuler: "请掌尺人指认郁家旧签",
-  readJiWatch: "看守夜弟子的换灯簿",
-  readWenCase: "翻看温蘅的历年药案",
+  readJiWatch: "翻看剑院的换灯簿",
+  readWenCase: "翻看教席的旧药案",
   inviteYoungSword: "接下后辈的木剑约战",
   answerYoungGuard: "横剑守住脚步",
   answerYoungStrike: "趁其换手点腕",
@@ -204,15 +206,9 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
   if (w === "post") return luPostCopy(s).action;
   if (w === "ruler") return [
     yuKeepsRuler(s) ? "和郁青核对药队旧签" : titles[k],
-    p?.memories?.includes(w) ? oldWitness(s, w) : "旧渡尺上留着药队的押记，棚里还有从前的收签簿。",
+    "",
   ];
-  if (w)
-    return [
-      titles[k],
-      p?.memories?.includes(w)
-        ? oldWitness(s, w)
-        : "走近核对签记、旧物和今日当值的人。",
-    ];
+  if (w) return [titles[k], ""];
   if (
     k === "joinQueOnGate" &&
     p?.skiff === "returned" &&
@@ -226,22 +222,21 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
   if (k === "joinQueOnGate" || k === "blockQueOnGate")
     return [
       titles[k],
-      `残炉图的旧主人将手伸向侧闸，另一端通往凡舟。药簿所余约 ${Math.ceil(queRemaining(s) / 12)} 年。` +
-        (j.valley.outcome === "shared"
-          ? "瓶中是你给的药引。"
-          : "他的旧药囊已经空了。"),
+      k === "joinQueOnGate"
+        ? "用自己的归绳替下民舟上的旧绳，与阙行舟分守两边的闸轴。"
+        : "截住他伸向旁闸的手，先保岸下那班凡舟。",
     ];
   const detail: Partial<Record<PeopleMove, string>> = {
     openQueBequest: "门石下面压着半张旧炉图，绳上只系了一个空药瓶。",
-    borrowRawPlate: "把未删去坏读数的拓记留作公本；院中才将原盘借出。",
+    borrowRawPlate: j.boat.inscription
+      ? "启航签押的原拓收入公本，读不准的刻线也照录。"
+      : "将从残刃听得的炉声和方位照实写下，留作公本。",
     compareRawPlate: "盘背留着旧闸停轴的原刻；若档尾被石叶压住，可以借盘复读。",
     reserveEbb: "此班先让给岸民。等人过完，澄渊宗才会从侧汊放出无人测舟。",
-    receiveEbbBoat:
-      "放尽空载吃水后约定的船班物归原主；侧壁的暗印能核对卷失的浮标。",
-    inviteYoungSword:
-      "他把木剑递给你挑轻重。过招以实际装配和功法结算，药囊封好，点到即止。",
+    receiveEbbBoat: "验过舷上两道水印，再把空船交还岸班。浮标若被卷走，还可凭水签对出时辰。",
+    inviteYoungSword: "接约后他会换木剑。以当前功法和装配过招，不用丹药，点到即止。",
     seekMedicineSteps: "泉边少了一枚药果，山道转弯处却沾着湿泥和新断的果梗。",
-    offerTrailMedicine: "以稳婴之法为他分药，他会带走一半。",
+    offerTrailMedicine: `以稳婴之法为他分药。他带走的半剂可延寿${queRemedyYears}年，你得药引。`,
     readEmptyCalyx: "把神念顺着新断的果梗送入根须，自己试出同一种药性。",
   };
   return [titles[k], detail[k] ?? ""];
@@ -284,8 +279,8 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       awardNascentInsight(j.growth, 180);
       return (
         (exchanged
-          ? "他倒出半瓷瓶与你交换，将余药封入怀中。门前再见，他能多活六十年。"
-          : "你放走持药人，从断根尝出倒流的药性，旧根和种荚留给山民。") +
+          ? `阙行舟倒出药引递给你，把留给自己的半剂封入瓷瓶。这剂药可为他延寿${queRemedyYears}年。`
+          : "阙行舟带着熟药下山。你从空萼下的根须尝出倒流的药性，把旧根和种荚留给山民。") +
         "无春药谷亲证收入行卷。"
       );
     }
@@ -322,7 +317,9 @@ export function resolvePeople(s: State, k: PeopleMove): string {
           : "闸房抄本的压痕恰好接上石叶下那半行，停轴的时序复得。";
     case "borrowRawPlate":
       p.plate = "loan";
-      return "闻照衡的借盘簿收下你的原拓，连错读的刻线一并抄给后来人。衡璇原盘从架上取下，借单留在院中。";
+      return (j.boat.inscription
+        ? "衡璇执事把签押原拓夹进公本，淡痕一笔未改。"
+        : "衡璇执事把你从残刃记下的炉声和方位编进公本。") + "她从架上取下阵盘，把借单推到你面前。";
     case "compareRawPlate": {
       p.plate = "copied";
       const restores = j.gate.response === "brake" && !j.gate.backup;
@@ -331,13 +328,13 @@ export function resolvePeople(s: State, k: PeopleMove): string {
         p.receipt = "plate";
       }
       return (
-        "你把原盘压进旧档留痕，两道刻度重合。衡璇院取回阵盘，将这份全尺抄存闸房。" +
+        "你把原盘贴上旧档，两道刻度重合。衡璇执事接过阵盘，全尺留抄在闸房。" +
         (restores ? "石叶遮住的末行复得。" : "")
       );
     }
     case "reserveEbb":
       p.skiff = "reserved";
-      return "你把这一班退潮留给摆渡人。候过一月，岸民的末舟离埠，澄渊宗才从侧汊放出空船，把两枚泥水签放进船腹。";
+      return "你让出这班退潮，在渡口等了一月。岸民的末舟回了灯，澄渊船工才系好两道签，从侧汊放出空舟。";
     case "receiveEbbBoat": {
       p.skiff = "returned";
       const restores = j.gate.response === "bank" && !j.gate.backup;
@@ -346,17 +343,14 @@ export function resolvePeople(s: State, k: PeopleMove): string {
         p.receipt = "skiff";
       }
       return (
-        "空船在无人牵引时驶过潮线，你验过舷侧上下两印，把船原样还给岸班。" +
+        "你验过空舟舷边上下两印。澄渊船工牵走了船，把两道水签留在系缆石旁。" +
         (restores ? "失标那岸的时辰从第二签补回。" : "两枚时签留在接舟岸。")
       );
     }
     case "inviteYoungSword":
       p.duel = startBattle(readiness(s, 1).hp, challenger.hp);
       delete p.challenge;
-      return (
-        "后辈解下佩剑换木剑，道：「青嶂雪廊我走过。今日请前辈看看，我能护住身后那盏灯么？」" +
-        tells[0]
-      );
+      return "后辈解下佩剑，换了木剑。他往灯架前站定。" + tells[0];
     case "endYoungBout":
       delete p.duel;
       p.challenge = "yielded";

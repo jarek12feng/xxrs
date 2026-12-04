@@ -37,6 +37,8 @@ describe('炼神机缘与永久成长',()=>{
   s=act(s,{kind:'enter',source:'well',preparation:'herbs'});
   for(let i=0;s.spirit.trial&&i<4;i++)s=act(s,{kind:'move',move:'reach'});
   expect(s.spirit.manual).toBe('none');expect(s.spirit.trauma).toBe(1);expect(s.sense).toBe(3);expect(equipmentControl(s).capacity).toBe(capacity);
+  expect(migrateSave(JSON.parse(JSON.stringify(s))).spirit.last).toMatch(/断开的那一截撞回眉心|槽里尚未退去的水却反撞回来/);
+  expect(s.spirit.last).toContain('井口的归绳接住了你');
   expect(spiritQuote(s,{kind:'enter',source:'well',preparation:'herbs'}).error).toContain('创伤');
   const month=s.month;s=act(s,{kind:'recover'});expect(s.month-month).toBe(3);expect(s.spirit.trauma).toBe(0);
   s=win(act(s,{kind:'enter',source:'well',preparation:'herbs'}));expect(s.spirit.manual).toBe('found');

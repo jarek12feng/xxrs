@@ -1,6 +1,7 @@
 import { withJourneyActor, type JourneyPoint } from "./scene-points";
 import { jiAtWatch, luAtPost, luPostCopy, queRemaining, wenAtCase, yuKeepsRuler } from "./people-history";
 import type { State } from "../world";
+import type { JourneyPlace } from "./state";
 import { peopleActions, type PeopleMove } from "./old-acquaintances";
 const groups: [string, string, number, number, PeopleMove[]][] = [
   [
@@ -38,7 +39,7 @@ const groups: [string, string, number, number, PeopleMove[]][] = [
     57,
     ["readLuPost", "answerLuPost", "closeLuPost"],
   ],
-  ["yu-scale", "药队掌尺棚", 24, 53, ["readYuRuler"]],
+  ["yu-scale", "药队掌尺棚", 17, 53, ["readYuRuler"]],
   ["ji-watch", "剑院值夜灯", 25, 51, ["readJiWatch"]],
   ["wen-case", "教习药案", 46, 72, ["readWenCase"]],
   [
@@ -56,38 +57,126 @@ const groups: [string, string, number, number, PeopleMove[]][] = [
   ],
 ];
 const approachX: Readonly<Record<string, number>> = {
-  "young-sword": 43, "que-gate": 37, "yu-scale": 32, "lu-post": 34, "wen-case": 54, "ji-watch": 33,
+  "young-sword": 43, "que-gate": 37, "yu-scale": 29, "lu-post": 34, "wen-case": 54, "ji-watch": 33,
 };
+const charterPositions: Record<string, Partial<Record<JourneyPlace, Pick<JourneyPoint, "x" | "y" | "foot">>>> = {
+  "wen-plate": {
+    ferry: { x: 21, y: 83, foot: { x: 14, y: 92 } },
+    gate: { x: 34, y: 84, foot: { x: 29, y: 91 } },
+  },
+  "shen-boat": {
+    ferry: { x: 32, y: 80, foot: { x: 25, y: 92 } },
+    trialBank: { x: 75, y: 83, foot: { x: 67, y: 92 } },
+  },
+};
+
+function charterRecords(s: State) {
+  const { location, people, boat, ending } = s.nascentJourney;
+  const records: Record<string, { label: string; reading: string }> = {};
+  if (!boat.landed || ending.snapshot) return records;
+  if (location === "ferry" && people?.plate) {
+    records["wen-plate"] = { label: "衡璇借盘簿", reading: people.plate === "loan"
+      ? "公本收着当初交的原记。原盘仍在你手中，留待闸前对旧档。"
+      : "借单已销。原盘归了架，闸房留有你对过的全尺抄本。" };
+  } else if (location === "gate" && people?.plate === "copied") {
+    records["wen-plate"] = { label: "闸房全尺抄本", reading: "衡璇原盘已归还，全尺留抄在闸房。" +
+      (people.receipt === "plate" ? "石叶下压住的末行补在页尾，停轴先后的刻度连上了。" : "合过原盘的两道刻线仍留在纸上。") };
+  }
+  if (location === "ferry" && people?.skiff) {
+    records["shen-boat"] = { label: "澄渊船班簿", reading: people.skiff === "reserved"
+      ? "这班退潮让给了岸民。末舟离埠后，澄渊已放空船，两枚水签可到接舟岸查验。"
+      : "岸班收回了试船。舷上两道水签另留在接舟岸，随时能查。" };
+  } else if (location === "trialBank" && people?.skiff === "returned") {
+    records["shen-boat"] = { label: "副舟水签", reading: "试船已经交还岸班。系缆石旁夹着上下两枚水签。" +
+      (people.receipt === "skiff" ? "第二签补回了浮标卷走那一刻的时辰。" : "可以对照空舟经过两岸的时辰。") };
+  }
+  return records;
+}
+
 export function peoplePoints(s: State): JourneyPoint[] {
   const available = new Set(peopleActions(s));
+  const records = charterRecords(s);
+  const j = s.nascentJourney;
+  const keepingLamp = j.location === "pass" && j.ending.outcome === "stay" && j.pilgrimage.pass && j.people?.challenge === "won";
   return groups
-    .filter((g) => g[4].some((k) => available.has(k)))
+    .filter(([id, , , , actions]) => records[id] || id === "young-sword" && keepingLamp || actions.some((k) => available.has(k)))
     .map(([id, label, x, y, actions]) => {
       const p: JourneyPoint = {
         id, label, x, y, actions, foot: { x: approachX[id] ?? x, y: 82 },
-        ...(id === "lu-post" ? { status: luPostCopy(s).status } : {}),
         ...(id === "yu-scale" && !s.nascentJourney.people?.memories?.includes("ruler") ? { status: "查看药队旧签" } : {}),
       };
+      const charterPosition = charterPositions[id]?.[j.location];
+      if (charterPosition) {
+        const point = { ...p, ...charterPosition };
+        if (records[id]) return { ...point, ...records[id], labelOnly: true, landmark: true };
+        if (id === "wen-plate") {
+          const atFerry = j.location === "ferry";
+          const speech = atFerry
+            ? j.boat.inscription
+              ? "道友，这一行淡得很，还是留着吧。下一个翻书的人，兴许认得。原拓留在这里，阵盘你可以带走。"
+              : "刃上听来的炉声，你先照实记在这张纸上。辨不准的地方，我替你留白。记下来，便好借盘。"
+            : j.gate.response === "brake" && !j.gate.backup
+              ? "闸叶把末行压住了。盘先别收，我从侧边照一照，看能不能接上那几笔。"
+              : "门轴上这几道线，湿了反倒看得清。我们把盘和旧档对一遍，抄本就留在闸房。";
+          return withJourneyActor({ ...point, label: "衡璇执事", speech },
+            "衡璇执事", "/art/review-fixes/hengxuan-envoy-v1.webp", atFerry ? 17 : 25, atFerry ? 92 : 94);
+        }
+        const atFerry = j.location === "ferry";
+        const speech = atFerry
+          ? "对岸还有挑担的没过来。这回退潮先让他们走，等末班船回了灯，我们再放空舟。"
+          : j.gate.response === "bank" && !j.gate.backup
+            ? "那根浮标没找着。我把空舟的两道水签留着呢，来看看第二签。"
+            : "船空着，照样跑了一趟。你来认认舷边的两道水印，我好把船牵回去。";
+        return withJourneyActor({ ...point, label: "澄渊船工", speech },
+          "澄渊船工", "/art/review-fixes/chengyuan-envoy-v1.webp", atFerry ? 33 : 72, 92);
+      }
       switch (id) {
         case "lu-post": {
           const present = luAtPost(s);
-          return withJourneyActor({ ...p, label: present ? "陆迟 · 古渡代收席" : "掌簿人 · 古渡代收席" },
+          const post = luPostCopy(s);
+          return withJourneyActor({ ...p, label: present ? "陆迟 · 古渡代收席" : "掌簿人 · 古渡代收席",
+            status: post.status, speech: post.speech },
             present ? "陆迟" : "掌簿人", present ? "/art/characters/luchi.webp" : "/art/characters/market-steward.webp", 43, 92);
         }
         case "yu-scale": {
           const present = yuKeepsRuler(s);
-          return withJourneyActor({ ...p, label: present ? "郁青 · 药队掌尺棚" : "掌尺人 · 药队掌尺棚" },
-            present ? "郁青" : "掌尺人", present ? "/art/characters/yuqing.webp" : "/art/foundation-journey/frontier-boatman.webp", 25, 78);
+          const speech = present
+            ? s.foundationJourney.sister === "reunited"
+              ? "我姐真给我来信了。第一封我就在车边拆的，车把式喊了两遍，我都没听见。"
+              : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。"
+            : "道友往里站些。这根长尺刚从水里提起来，正往下滴呢。";
+          return withJourneyActor({ ...p, speech },
+            present ? "郁青" : "掌尺人", present ? "/art/characters/yuqing.webp" : "/art/foundation-journey/frontier-boatman.webp", x, 80);
         }
         case "ji-watch": return jiAtWatch(s)
-          ? withJourneyActor(p, "季衡", "/art/initiation/jiheng-standing.webp", 25, 80)
-          : withJourneyActor(p, "值夜弟子", "/art/hero-male/foundation-guard.webp", 25, 80);
+          ? withJourneyActor({ ...p, speech: "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。" },
+            "季衡", "/art/initiation/jiheng-standing.webp", 25, 80)
+          : withJourneyActor({ ...p, speech: "道友稍等，我叫后面的人先过去。灯举得太高，回来的人反倒看不清脚下。" },
+            "值夜弟子", "/art/hero-male/foundation-guard.webp", 25, 80);
         case "wen-case": return wenAtCase(s)
-          ? withJourneyActor(p, "温蘅", "/art/characters/wenheng.webp", 46, 83)
-          : withJourneyActor(p, "掌药人", "/art/scene-people/lizhao-apothecary-v1.webp", 46, 83);
-        case "young-sword": return withJourneyActor(p, "约剑后辈", "/art/hero-male/foundation-guard.webp", 56, 82);
-        case "que-gate": return !s.nascentJourney.people?.que && queRemaining(s) > 0
-          ? withJourneyActor(p, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 47, 81) : p;
+          ? withJourneyActor({ ...p, speech: "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。" },
+            "温蘅", "/art/characters/wenheng.webp", 46, 83)
+          : withJourneyActor({ ...p, speech: "案边的药罐还烫。要看旧方，来我这边。" },
+            "掌药人", "/art/scene-people/lizhao-apothecary-v1.webp", 46, 83);
+        case "young-sword": {
+          const speech = keepingLamp ? "那盏灯一直亮着。跟前辈过的那几招，我想教给下一班守灯的人。"
+            : j.people?.challenge === "yielded" ? "前辈，我又把灯绳系紧了。再试一回，这次别让那盏灯晃。"
+              : "我走过这条雪廊。今晚换我守灯，请前辈同我过几招。";
+          return withJourneyActor({ ...p, speech, ...(keepingLamp ? { label: "雪廊值夜", reading: "交过手的那盏值夜灯还亮着。" } : {}) },
+            keepingLamp ? "守灯的后辈" : "约剑后辈", "/art/hero-male/foundation-guard.webp", 56, 82);
+        }
+        case "que-gate": {
+          const journey = s.nascentJourney;
+          const remaining = queRemaining(s);
+          if (journey.people?.que || remaining <= 0) return { ...p, labelOnly: true };
+          const speech = journey.valley.outcome === "shared"
+            ? "无春谷那半瓶药，我还记着。把自己的绳递来，我下去压副轴。"
+            : journey.people?.skiff === "returned"
+              ? "你带的是空舟试过的签？给我看一眼。若那边走得通，我就松开这条绳。"
+              : "我只等得起这一回潮。先借旁闸的水过一趟，等我回来，船还照原处走。";
+          return withJourneyActor({ ...p, speech, status: `余寿约 ${Math.ceil(remaining / 12)} 年` },
+            "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 47, 81);
+        }
         default: return p;
       }
     });

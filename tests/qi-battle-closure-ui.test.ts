@@ -99,8 +99,8 @@ it.each([
       const recovery = qiReturnFeedback(saved);
       expect(recovery?.kind).toBe('loss');
       expect(recovery?.guidance).toContain('从赤背岩獾打起');
-      expect(recovery?.speechTurns.join('')).toContain(`眼下伤势${saved.injury}`);
-      expect(recovery?.speechTurns.join('')).not.toContain('伤势没加重');
+      expect(recovery?.speechTurns.join('')).toContain('伤在哪儿');
+      expect(recovery?.guidance).toContain(`当前伤势 ${saved.injury}`);
     }
     expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe(enemy.name);
     const bait = fieldAction === '投药引蟒';

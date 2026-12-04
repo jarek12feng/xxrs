@@ -9,6 +9,7 @@ import {
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 import { freshCompanionship, type CompanionAction, type Method } from "../src/companionship/rules";
 import { companionshipView } from "../src/companionship/view";
+import { plans } from "../src/companionship/content";
 const send = (s: State, action: CompanionAction) =>
   dispatch(s, {
     id: `companion-${s.seen.length}`,
@@ -30,11 +31,15 @@ it.each([
     const initial = ready(gender),
       snapshot = structuredClone(initial);
     let s = send(initial, "start");
+    expect(companionshipView(s).title).toBe("渡口试灯");
     s = send(s, "insight");
     expect(s.journey.known).toContain("guard");
     expect(s.companionship.stage).toBe("dispute");
     s = send(s, plan);
     expect(s.companionship.stage).toBe("trial");
+    expect(companionshipView(s).speechTurns.join("")).toContain(
+      plan === "relay" ? "看他们的灯" : "从备用泊点看一眼",
+    );
     const beforeTrial = migrateSave(JSON.parse(JSON.stringify(s)));
     expect(beforeTrial).toEqual(s);
     s = dispatch(beforeTrial, {
@@ -46,6 +51,9 @@ it.each([
     expect(s.companionship.stage).toBe("done");
     expect(s.injury).toBe(initial.injury);
     expect(s.companionship.plan).toBe(plan);
+    expect(companionshipView(s).speechTurns.join("")).toContain(
+      plan === "relay" ? "他们自己接了班" : "等天亮",
+    );
     expect(s.social).toEqual(initial.social);
     expect(s.seed).toBe(initial.seed);
     expect(s.month).toBe(initial.month);
@@ -55,8 +63,14 @@ it.each([
       study: s.study,
       known: [...s.journey.known],
     };
+    const oldRevisit = structuredClone(s);
+    oldRevisit.companionship.last = plans[plan].result +
+      "你路过时，新接手的人正照着路簿做事。他认出你，招呼你坐下喝碗茶。";
+    expect(send(oldRevisit, "revisit")).toBe(oldRevisit);
+    expect(companionshipView(oldRevisit).speechTurns.join("")).toContain("渡工当值");
     s = send(s, "revisit");
-    expect(s.companionship.last).toContain(plan === "relay" ? "按时出了灯房" : "等天明");
+    expect(s.companionship.last).toContain(plan === "relay" ? "渡工在灯房交班" : "等天明");
+    expect(companionshipView(s).speechTurns.join("")).toContain("渡工当值");
     expect(send(s, "revisit")).toBe(s);
     expect(send(s, "test")).toBe(s);
     expect(send(s, "insight")).toBe(s);
@@ -188,6 +202,6 @@ it("established pledges remain intact and an already learned technique never dup
   s = dispatch(s, { id: "pledged-equip", type: "equip", technique: "guard" });
   s = send(s, "test");
   expect(s.social).toEqual(old);
-  expect(s.companionship.last).toContain("定情");
+  expect(s.companionship.last).toContain("下回出关，我过来接你");
   expect(validState(s)).toBe(true);
 });

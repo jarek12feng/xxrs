@@ -126,7 +126,9 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
   }
   return null;
 }
-export function reagentTerms(s: State) {
+export const reagentEscortSurcharge = 8;
+
+export function reagentTerms(s: State, pursuit = s.lizhao.pursuit) {
   const l = s.lizhao;
   if (l.allocation === "share")
     return {
@@ -143,10 +145,10 @@ export function reagentTerms(s: State) {
       reason: "你自持药性记录，省去代查工钱，轮取仍须候满半年。",
     };
   const disputed =
-    l.allocation === "seize" && !["settled", "exposed"].includes(l.pursuit);
+    l.allocation === "seize" && !["settled", "exposed"].includes(pursuit);
   return {
     months: 6,
-    stones: disputed ? 32 : 24,
+    stones: 24 + (disputed ? reagentEscortSurcharge : 0),
     herbs: 4,
     reason: disputed
       ? "公船照常取药，账上另记一笔护送工钱。"

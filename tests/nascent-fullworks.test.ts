@@ -49,7 +49,10 @@ it.each(["lamp","locks","beacon"] as const)("%s 按小试校图、抵扣一期�
   expect(s.nascentJourney.fullWorks.installed).toBe(t.months);
   if (plan === "locks") {
     s=go(migrateSave(s),"handLock","followBoat");
-    s=go(s,s.nascentJourney.fullWorks.shiftedCurrent ? "delayFour" : "delayThree","repairFull","leaveHelm");
+    s=go(s,s.nascentJourney.fullWorks.shiftedCurrent ? "delayFour" : "delayThree");
+    expect(fullWorksGoal(migrateSave(JSON.parse(JSON.stringify(s))).nascentJourney))
+      .toContain(s.nascentJourney.fullWorks.shiftedCurrent ? '第四格才放舟' : '第三格放舟时');
+    s=go(s,"repairFull","leaveHelm");
     expect(s.nascentJourney.fullWorks.landing).toBe("lostSkiff");
   } else s = go(migrateSave(s),...r.end);
   expect(s.nascentJourney.fullWorks).toMatchObject({phase:3,failed:false});

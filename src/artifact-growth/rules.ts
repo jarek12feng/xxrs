@@ -129,6 +129,17 @@ export function artifactEnemy(s: State) {
     pattern: ["guard", "strike", "discern"] as const,
   };
 }
+export function artifactTell(s: State) {
+  const d = s.itemGrowth.golden.duel;
+  if (!d || isArtifactRite(d)) return "";
+  const motion = [
+    "石偶两臂下压，潮纹随之沉到石台。",
+    "石偶肩头一松，器枢在胸甲下震了一下。",
+    "两道潮影叠在胸前，石偶一侧肩头尚露在光外。",
+  ][d.turn % 3]!;
+  const seam = d.effect === "discern" ? "方才辨出的罡缝还留在肩侧。" : "罡衣仍贴着胸甲。";
+  return motion + seam;
+}
 export function artifactExchange(s: State, move: Move) {
   const d = s.itemGrowth.golden.duel;
   if (!d || isArtifactRite(d)) return null;
@@ -162,7 +173,10 @@ export function artifactExchange(s: State, move: Move) {
       },
     ],
   });
-  return quote ? { ...quote, breaking } : null;
+  const contact = move === "strike" && !open
+    ? "劲力撞上贴着胸甲的罡衣，沿石偶肩头反弹回来。"
+    : "";
+  return quote ? { ...quote, breaking, contact } : null;
 }
 /** The same settled amounts drive the command and its final on-field exchange. */
 export function artifactRound(s: State, move: Move) {
@@ -221,9 +235,9 @@ export function runArtifactGrowth(
         };
         record(
           (a.kind === "claim"
-            ? "你沿侧路走入器室。"
-            : "你来到药船旁的试罡石台，唤醒试剑石偶。") +
-            "傀儡护罡尚合；辨影后可沿缝出手，成器后也可守势蓄剑再反击。最多十八合，败退伤势+1，主动撤退不加伤，准备不退，可休养后重来。",
+            ? "你沿侧路走入器室。守匣傀儡抬臂，罡衣随即贴紧胸甲。"
+            : "你来到试罡石台。石偶转身时，肩甲下闪过一线潮光，转眼又被罡衣罩住。") +
+            "最多十八合，败退伤势+1，主动撤退不加伤，准备不退，可休养后重来。",
         );
         break;
       case "withdraw":
@@ -246,8 +260,8 @@ export function runArtifactGrowth(
       case "cultivate":
         p.duel = { hp: 8, enemy: 3, turn: 0, kind: a.artifact === "tideSeal" ? "seal" : "pearl", effect: "none", broken: false, preparation: "sense" };
         record(a.artifact === "tideSeal"
-          ? "药船修士依内府潮图布下三处泄流镇点：‘图是你带回的，印也须由你稳住。察流后引潮较稳，直接压印则要承受反冲。’六个月已用于布阵温养；接下来的现场操作不耗年月。心力8，三处皆稳才算续炼；心力耗尽伤势+1，可撤回重备，已用24中品灵石与4株凝露灵草不退。"
-          : "药船修士展开归潮拓本：‘珠能照声，却不会替你分清哪一道是自己的念头。’六个月已用于布阵温养；接下来不耗年月。心力8，须走过三重回声；先收心再辨声较稳，强辨与截声各有风险。耗尽伤势+1，可撤回重备，已用24中品灵石与4株凝露灵草不退。");
+          ? "药船修士把内府潮图摊在石阶上，按住被潮汽顶起的纸角。图上标了三处泄口，第一处就在印座下。"
+          : "药船修士在阵前展开归潮拓本。纸页刚停，你耳边却还有一声掀纸的响动。珠壁也跟着亮了一下，慢了半拍。");
         break;
       case "move": {
         if (isArtifactRite(p.duel)) {
@@ -257,7 +271,7 @@ export function runArtifactGrowth(
           if (result.outcome === "loss") {
             p.duel = null;
             s.injury = Math.min(6, s.injury + 1);
-            record("行功失守，药船修士收住阵息，将你接出。伤势+1；原法宝与温养保留，未获得续炼成果。养伤后可重新布阵，已用材料不退。");
+            record(result.text + "药船修士收住阵息，将你接出。伤势+1；原法宝与温养保留，未获得续炼成果。养伤后可重新布阵，已用材料不退。");
           } else if (result.outcome === "win") {
             p.duel = null;
             p[kind] = true;
@@ -272,7 +286,7 @@ export function runArtifactGrowth(
         d.effect = a.move;
         s.herbs = r.remainingHerbs;
         record(
-          `第${d.turn}合：伤敌${r.damage}，承伤${r.incoming}，回气${r.healing}。${r.exchange.note}`,
+          `${r.exchange.contact}第${d.turn}合：伤敌${r.damage}，承伤${r.incoming}，回气${r.healing}。${r.exchange.note}`,
         );
         if (r.outcome === "win") {
           p.duel = null;
@@ -294,8 +308,8 @@ export function runArtifactGrowth(
           s.injury = Math.min(6, s.injury + 1);
           record(
             d.kind === "claim"
-              ? `器室阵势将你逼退，伤势+1。剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。`
-              : "试罡石偶收势，你负伤退出（伤势+1）。已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。",
+              ? `器室阵势将你逼退，伤势+1。${r.exchange.contact}剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。`
+              : `试罡石偶收势，你负伤退出（伤势+1）。${r.exchange.contact}已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。`,
           );
         }
         break;

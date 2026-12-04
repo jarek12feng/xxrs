@@ -37,8 +37,8 @@ const lanterns = [[12,48],[22,42],[30,45],[36,38]];
     </div>
     <div v-if="beaconScene && j.fullWorks.installed" class="star-passage" role="img" :aria-label="stage>1?'副标贯穿门隙，银叶循反刻穿过层云':'主星旁的暗星偏离旧位，隔云相应'">
       <div class="sky-route"><i v-for="([x,y],i) in stars" :key="x" class="sky-mark" :style="{left:x+'%',top:y+'%', '--wait':i*.32+'s'}"/><i class="silver-leaf"/></div>
-      <div class="anchor-ring"/><span v-if="j.pilgrimage.second && place==='gate'" class="return-chart" role="img" aria-label="后来人把新画的星图留在闸边石龛"/>
-      <img v-if="publicUse && (place==='furnace' ? !j.pilgrimage.first : j.pilgrimage.second)" class="wayfarer" src="/art/characters/hero-female.webp" :alt="place==='gate'?'后来的行者循公共归星抵门':'炉旁行者正借用归标'">
+      <div class="anchor-ring"/><span v-if="j.pilgrimage.second && place==='gate'" class="return-chart" role="img" aria-label="测路人把自己绘的归图留在石龛"/>
+      <img v-if="publicUse && place==='gate' && j.pilgrimage.second" class="wayfarer" src="/art/characters/hero-female.webp" alt="从副标归来的测路人">
     </div>
     <div v-if="monumentSite && j.growth.cultivation === 2400" class="standing-stone" role="img" :aria-label="publicUse?'记下工程来历与行用之法的石碑':'尚待刻字的界石'" :class="{engraved:publicUse}">
       <b v-if="publicUse">{{plan==='lamp'?'守灯续脉':plan==='locks'?'开潮共闸':'问路远照'}}</b>

@@ -17,14 +17,13 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
 <template>
   <section ref="choices" aria-label="药乡启程">
     <template v-if="n.arrival === 'landed'">
-      <p>{{ game.name }}，十六岁。船板才搭稳，船工已在解第二根缆。你脚边是家里托来的药包，最轻的那个还沾着晒架上的灰。</p>
+      <p>红绳底下压着一角布，沾的是家里晒架上的灰。</p>
       <div class="arrival-actions"><button :disabled="busy || !!initiationError(game,'entry:unload')" @click="act('entry:unload')">把家乡药包搬上石阶</button></div>
     </template>
     <template v-else-if="n.arrival === 'unloaded'">
       <p>{{ n.last }}</p>
       <div class="arrival-actions">
         <button :disabled="busy" @click="act('entry:steady')">放缓呼吸，辨认那缕灵气</button>
-        <button :disabled="busy" @click="act('entry:force')">试着强压气息</button>
       </div>
     </template>
     <template v-else>

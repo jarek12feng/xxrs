@@ -33,8 +33,9 @@ export const challenger = {
   stage: 2,
   pattern,
 };
+export const queRemedyYears = 60;
 function queLastMonth(j: NascentJourney) {
-  return (1000 - 620 + (j.valley.outcome === "shared" ? 60 : 0)) * 12;
+  return (1000 - 620 + (j.valley.outcome === "shared" ? queRemedyYears : 0)) * 12;
 }
 export function queRemaining(s: State) {
   // He starts at 620 of his original thousand years. One dose carries him sixty further years.
@@ -50,17 +51,19 @@ export function luAtPost(s: State) {
       ["companion", "foundation"].includes(s.story.luchi))
   );
 }
-export function luPostCopy(s: State): { action: [string, string]; witness: string; status?: string } {
+export function luPostCopy(s: State): { action: [string, string]; witness: string; speech: string; status?: string } {
   const record = s.nascentJourney.people;
   const stage = record?.luReply ?? (record?.memories?.includes("post") ? "read" : "first");
   const present = luAtPost(s);
+  const hasReturnLetter = s.journey.maps.sea === 3;
   switch (stage) {
     case "answered":
       return {
         status: "托信已记",
+        speech: present ? "你写的那页，我替你捎回去。要是我娘问起你，我就念给她听。" : "你托出的回话在代寄栏，我给你翻。",
         action: [
           present ? "请陆迟翻到回话的那一页" : "请掌簿人核对托信记录",
-          "驿簿记着你托出去的近况。翻到那一页，再看看陆家的寄处和署名。",
+          "",
         ],
         witness: present
           ? "陆迟把驿簿转到你手边，指尖按住你写近况的那一行。「你托的那页，记在这儿。寄处和署名在旁边。」"
@@ -69,9 +72,10 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
     case "closed":
       return {
         status: "来访已记",
+        speech: present ? "你肯来就好。信的事，哪天想说了咱们再说。" : "你上回来过，我记得。那一笔写在来访栏。",
         action: [
           present ? "和陆迟重看来访那一笔" : "请掌簿人翻看来访栏",
-          "你上次只留了到访的一笔。信上的寄处和署名还可重看。",
+          "",
         ],
         witness: present
           ? "陆迟将压在案角的驿簿往你面前挪了挪。「上回你只留了来访的一笔。信可以再看。」"
@@ -80,22 +84,27 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
     case "read":
       return {
         status: "可再查阅",
+        speech: !present ? "陆家归在代寄栏，你要看的那页还在。"
+          : hasReturnLetter ? "那封信，我读了好几遍。读到末尾，还是想问他几时回来。"
+            : "我想再看看我爹的名字。你不赶路的话，陪我一会儿。",
         action: [
           present ? "和陆迟重看驿簿" : "请掌簿人重翻陆家那一页",
-          "再照一遍信上的寄处和署名。",
+          "",
         ],
         witness: present
-          ? "陆迟把驿簿翻平，拿镇纸压住翘起的页角。「坐。咱们把寄处再对一遍。」"
+          ? "陆迟把驿簿翻平，将旧信和转寄单摆在一处。"
           : "掌簿人拨开匣口的木签，翻到陆家的寄处和署名，递到你眼前。",
       };
     case "first": {
-      const hasReturnLetter = s.journey.maps.sea === 3;
       return {
+        speech: !present ? "问陆家的信么？他们托我代收，簿子在这边。"
+          : hasReturnLetter ? "你来了。我一直想当面谢你，那封信要不是你，哪能送回来。"
+            : "你也来查我爹的信？有你在，我倒敢往下翻了。",
         action: [
           !present
             ? "请掌簿人翻找陆家回函"
             : hasReturnLetter ? "和陆迟一起拆回函" : "和陆迟核对寄信的地址",
-          "翻一翻代收席的驿簿，看看陆家的信后来寄到了哪里。",
+          "",
         ],
         witness: !present
           ? "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。"

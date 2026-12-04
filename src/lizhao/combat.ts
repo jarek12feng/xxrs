@@ -64,32 +64,37 @@ export function hanEscapeWindow(s: State) {
   return pattern[(d.turn - 1) % pattern.length] === "discern";
 }
 
+const hanCues = {
+  guard: { tell: "韩砺舟前脚踏稳礁石，横刀向你肩头压来。", miss: "韩砺舟前脚仍钉在礁石上，横刀借着整步的力压上了你的肩。" },
+  discern: { tell: "韩砺舟借浪换位，刀仍在正前，右脚却已踏上外礁。", miss: "正面的刀光让浪头盖了过去，韩砺舟踩着外礁，从侧面把刀送了过来。" },
+  strike: { tell: "韩砺舟收刀换气，刀口朝下，侧肩空了一息。", miss: "韩砺舟侧肩露了半息，手上那口气随即接上，刀口重新横在胸前。" },
+};
+
 export function lizhaoTell(s: State) {
   const d = s.lizhao.duel;
   if (!d) return "";
   if (d.kind === "han") {
     if (hanEscapeWindow(s))
       return "浪头落了下去，刚看清的外礁已露出来。韩砺舟收刀换气，此合可以带药离湾，也可以趁隙反击，继续争那份雇契。";
-    return {
-      guard: "韩砺舟横刀压近，可守势卸力或辨清步法。",
-      discern: "韩砺舟借浪换位，脚下那排礁石被浪遮住了。辨步可看清外礁退路，也可抢先反击。",
-      strike: "韩砺舟收刀换气，可反击，也可稳守等下一合。",
-    }[lizhaoFoe(d.kind).pattern[d.turn % 3]!];
+    return hanCues[lizhaoFoe(d.kind).pattern[d.turn % 3]!].tell;
   }
   const w = lizhaoWindow(s)!;
   const tide = {
-    guard: "毒潮压来",
-    discern: "分流交错",
-    strike: "阵枢自行换息",
+    guard: "黑沫贴着石槽朝你涌来。",
+    discern: "两股水交错，一股青光沿石瓣背面掠过。",
+    strike: "石枢一震，两道石瓣自行错开。",
   }[w.tide];
-  return `${tide}。${w.source === "probe" ? "上一合辨出的药路尚未闭合，可反击破枢。" : w.source === "counter" ? "上一合守势蓄力，潮压已退，可反击。" : w.opening ? "阵枢露出，可直接反击。" : "阵枢闭合，抢攻易遭反震；辨影可为下一合开路，守势可候潮蓄力。"}辨影排毒、守势卸力均只少量削阵；一直探路或守势难以在十八合内破阵。`;
+  const seam = w.source === "probe" ? "上一合辨出的药路还透着一线青光。"
+    : w.source === "counter" ? "方才迎身的潮水已退，石瓣间露出阵枢。"
+      : w.opening ? "阵枢在那一缝水光里露了出来。" : "石瓣的边沿仍紧紧扣在一起。";
+  return tide + seam;
 }
 export function lizhaoExchange(s: State, move: Move) {
   const l = s.lizhao,
     d = l.duel;
   if (!d) return null;
   const foe = lizhaoFoe(d.kind),
-    expected = foe.pattern[d.turn % 3];
+    expected = foe.pattern[d.turn % 3]!;
   const w = lizhaoWindow(s);
   const responses: Move[] =
     d.kind === "han"
@@ -179,7 +184,7 @@ export function lizhaoExchange(s: State, move: Move) {
     let intervention = "";
     if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
     if (l.response === "ambush" && d.turn < 2) intervention = "韩砺舟在浅礁错了半步，你借先占的落脚处追上一击。";
-    return { ...p, toxin, note: p.note + intervention };
+    return { ...p, toxin, note: p.note + intervention, contact: p.correct ? "" : hanCues[expected].miss };
   }
   // Domain-specific allocation of the shared combat output. Supporting a ritual is
   // not a full attack; all main-technique/equipment power still comes from the adapter.
@@ -204,6 +209,9 @@ export function lizhaoExchange(s: State, move: Move) {
     healing: won ? 0 : p.healing,
     herbs: won ? 0 : p.herbs,
     toxin,
+    contact: move === "strike" && !w.opening && !won
+      ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
+      : "",
     note:
       p.note + relicResponse.note +
       `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,

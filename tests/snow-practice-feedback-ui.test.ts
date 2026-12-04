@@ -68,7 +68,9 @@ it.each([
   p.act({kind:'move',move:action});game.value=p.state;await nextTick();
   const after=p.state.foundationJourney.duel!;expect(after).toBeTruthy();
   expect(after.enemy).toBe(before.enemy-exchange.damage);
-  expect(result()?.textContent).toContain(`伤敌 ${exchange.damage}，承伤 ${exchange.incoming}`);
+  const fieldContact = document.querySelector('.combat-bar .pursuit-result');
+  const detailReport = document.querySelector('.field-battle-details');
+  expect((fieldContact ? detailReport : result())?.textContent).toContain(`伤敌 ${exchange.damage}，承伤 ${exchange.incoming}`);
   expect(result()?.classList.contains('active')).toBe(active);expect(result()?.textContent).toContain(detail);
   expect(result()?.closest('details')).toBeNull();
  };

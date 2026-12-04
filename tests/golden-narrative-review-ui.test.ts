@@ -2,12 +2,14 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import {createApp,h,nextTick,shallowRef} from 'vue';
 import {afterEach,expect,it} from 'vitest';
-import {dispatch,type State,type Intent} from "../src/core";
+import {dispatch,migrateSave,type State,type Intent} from "../src/core";
 import { teachingSolution } from '../src/golden-story/teaching';
 import { clickPractice } from './helpers/practice-scene';
 import StoryScene from '../src/golden-story/GoldenStoryScene.vue';
 import CovenantScene from '../src/nascent-soul/CovenantScene.vue';
 import {finishGoldenCompletion,goldenLateCheckpoint} from '../tools/golden-completion-checkpoint';
+import {conclaveCheckpoint} from '../tools/conclave-checkpoint';
+import {readDialogue} from './read-dialogue';
 let clean=()=>{};afterEach(()=>clean());
 async function click(label:string){
  const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));
@@ -25,10 +27,36 @@ it('晚年会谷热点和实际问法同为当值传讲人，亲习照常完成'
  s.conclave.location='court';s.conclave.introduced=true;
  s.goldenStory.teachings=[];s.goldenStory.teachingSources=[];s.goldenStory.teachingPracticeResults=[];
 
- const game=mount(s,'conclave');expect(document.querySelector('[data-hotspot="teaching"]')?.textContent).toContain('当值传讲人');
- await click('当值传讲人');await click('演示旧法滞涩');
+ const game=mount(s,'conclave');
+ const speaker=document.querySelector<HTMLButtonElement>('.scene-actor[data-hotspot="teaching"]')!;
+ expect(speaker?.getAttribute('aria-label')).toBe('当值传讲人');
+ expect(speaker.querySelector('img')?.getAttribute('src')).toContain('duty-envoy');
+ for (const id of ['teaching','record','rubbings','letters']) {
+  expect(document.querySelectorAll(`[data-hotspot="${id}"]`)).toHaveLength(1);
+  expect(document.querySelector(`[data-hotspot="${id}"] .hotspot-mark`)).toBeNull();
+ }
+ speaker.click();await nextTick();
+ expect(await readDialogue()).toContain('沈前辈那册讲录归我管');
+ expect(game.value).toBe(s);
+ await click('演示旧法滞涩');
  expect(game.value.goldenStory.practice?.feedback).toContain('当值传讲人展开沈观微留下的论法实录');
+ expect(document.querySelector('[aria-label="现场操作"]')).toBeNull();
+ expect(document.querySelector('[aria-label="人物对白"]')).not.toBeNull();
  for (const move of teachingSolution('method')) await clickPractice('method', move);expect(game.value.goldenStory.teachings).toContain('method');
+});
+it('古渡未完的试具只在原处续试，不挪到沈观微的问法席',async()=>{
+ const s=conclaveCheckpoint();
+ const publicPractice=dispatch(s,{type:'goldenStory',action:{kind:'ask',topic:'method',source:'public'},id:'public-practice'});
+ const saved=migrateSave(JSON.parse(JSON.stringify(publicPractice)));
+ expect(saved.goldenStory.practice?.source).toBe('public');
+ // Controlled placement to check the other venue with an unfinished practice.
+ saved.conclave.location='court';saved.conclave.introduced=true;
+ const game=mount(saved,'conclave');
+ await click('沈观微');
+ expect(await readDialogue()).toContain('这边避风些');
+ expect(document.querySelector('.material-apparatus')).toBeNull();
+ expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain('原来的试法还留在古渡公开论法处');
+ expect(game.value.goldenStory.practice).toEqual(saved.goldenStory.practice);
 });
 it('点潮堤两位同道的人像可查看各自的测读、分工与交接，只在确认时离开',async()=>{
  const s=createGame('潮堤','wood');s.realm=2;s.outerSea.met=true;s.outerSea.location='ferry';
@@ -40,9 +68,11 @@ it('点潮堤两位同道的人像可查看各自的测读、分工与交接，�
   actor!.click();await nextTick();
   const panel=document.querySelector('[aria-label="现场操作"]')!;
   expect(panel.textContent).toContain(work);
-  expect(panel.textContent).toContain('我来护堤');
+  expect(panel.textContent).not.toContain('我来护堤');
   expect(game.value).toBe(s);
  }
+ await click('图台');
+ expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain('我来护堤');
  expect(document.querySelector('.named-person')).toBeNull();
  const done=structuredClone(s); done.goldenStory.tideComplete=true; game.value=done;await nextTick();
  await click('顾沧遥');

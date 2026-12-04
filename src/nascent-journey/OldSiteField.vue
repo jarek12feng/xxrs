@@ -5,7 +5,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { heroArt } from "../presentation/art";
-import { discoveries, fieldMove, type OldSite } from "./old-sites";
+import { discoveries, fieldMove, oldSiteTrialReceipt, type OldSite } from "./old-sites";
 import type { NascentJourneyAction } from "./rules";
 import { nascentJourneyView } from "./view";
 const props=defineProps<{game:State;site:OldSite;busy:boolean}>();
@@ -13,7 +13,8 @@ const emit=defineEmits<{act:[intent:{type:"nascentJourney";action:NascentJourney
 const data=computed(()=>discoveries[props.site]),j=computed(()=>props.game.nascentJourney);
 const read=computed(()=>j.value.oldSites?.readings[props.site]);
 const selection=ref("");
-const receipt=ref("");
+const receipt=ref(oldSiteTrialReceipt(j.value, props.site));
+const trialReceipt = computed(() => oldSiteTrialReceipt(j.value, props.site));
 watch(()=>j.value.note, note=>{receipt.value=note;});
 const actor=useSceneApproach({animated:()=>true,initial:{x:29,y:86}});
 const {position,moving,frame,facing}=actor;
@@ -56,10 +57,17 @@ function perform(a:NascentJourneyAction["kind"]){
    <WalkingActor :character="heroArt(game.social.gender,game.realm)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
    <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}</aside>
   </template>
-  <p>{{reading}}</p>
+  <p v-if="selection!=='old-trial' || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
+  <template v-if="selection==='old-trial' && !read?.proved">
+    <p v-if="trialReceipt" class="trial-response" role="status">{{trialReceipt}}</p>
+    <p v-if="read?.inspect">{{data.inspection[read.side]}}</p>
+    <p v-if="read?.measure">{{data.measurement[read.side]}}</p>
+  </template>
   <p v-if="site==='snow'&&j.oldSites?.platform">无人台的雪从旧落脚处一直裂到了背风线外，药圃仍然完整。</p>
   <p v-if="site==='shed'&&j.oldSites?.shedLeft">木牌已经撤下，药棚挂着药工留下的三张蛇衣。</p>
-  <article v-for="row in rows" :key="row.kind"><button :data-journey-action="row.kind" :disabled="busy||!!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button><p v-if="row.error">{{row.error}}</p></article>
+  <div v-if="rows.length" :class="{ 'trial-choices': selection === 'old-trial' && !read?.proved }">
+    <article v-for="row in rows" :key="row.kind"><button :data-journey-action="row.kind" :disabled="busy||!!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button><p v-if="row.error">{{row.error}}</p></article>
+  </div>
  </NarrativeStage>
 </template>
 <style scoped>
@@ -71,4 +79,8 @@ function perform(a:NascentJourneyAction["kind"]){
 .ruler .left,.ruler .right{width:.9%;height:21%;background:repeating-linear-gradient(0deg,#89734e 0 14%,#513b29 15% 17%);transform:rotate(4deg)}.ruler img{width:16%;left:42%;top:56%;transition:transform 1.2s}.ruler.measured img{transform:translateX(28%)}.ruler.proved img{transform:translateX(66%)}
 .field-note{z-index:3;position:absolute;bottom:max(9%,64px);left:3%;max-width:min(65%,620px);padding:.55rem .8rem;background:#172426e8;color:#fff4d4;border-left:2px solid #cbb27d;font-size:.88rem;line-height:1.5;pointer-events:none}@keyframes sway{to{transform:rotate(13deg)}}@media(prefers-reduced-motion:reduce){.field-objects *{animation:none!important;transition:none!important}}
 .old-site-field.scene-paused .field-objects *{animation-play-state:paused!important}
+.trial-response { border-left:2px solid #cbb27d; padding-left:10px; }
+.old-site-field { --story-inspector-max-height: max(240px, 60dvh); }
+.trial-choices { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; }
+.trial-choices button { width:100%; height:100%; }
 </style>

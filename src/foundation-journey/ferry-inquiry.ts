@@ -5,6 +5,8 @@ import type { SceneHotspot } from "../scene2d/NarrativeStage.vue";
 
 function healerReply(s: State) {
   const q = s.foundationJourney;
+  if (!q.consent)
+    return "多谢你陪阿青来。见着他时，我光顾着问信，连他这些年过得好不好都没问。";
   if (q.ferryOutcome === "open") {
     const receipt = "渡牌上贴的是副页。两堂各收一份，姓名和住处都遮严了。病人的原页还在封里。";
     if (hasFact(s, "ferryBreak")) return receipt + "原簿泡坏的地方，两堂也另记了一笔。";
@@ -17,9 +19,7 @@ function healerReply(s: State) {
     return q.evidence.includes("control")
       ? "入库的凭据和副联已经对过。原簿泡坏了哪一页，我请阿青单记一笔。"
       : "阿青把船板上的副联晾干了。洇开的地方先空着，拿入库的凭据来对。";
-  return q.consent
-    ? "该遮的字都遮过了。两堂要核，带副页去。病人的原页还在封里。"
-    : "阿青，换下来的药布收到右手那只篮里。你们若要问渡上的事，把纸搁在凳上，案上这块还湿。";
+  return "该遮的字都遮过了。两堂要核，带副页去。病人的原页还在封里。";
 }
 
 export function ferryKin(s: State, atQuay: boolean): SceneHotspot {

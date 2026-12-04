@@ -26,7 +26,9 @@ it("侧廊面板展示成本风险，经公共命令行动后禁止本期重复"
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="tide-survey"]')!.click();
     await nextTick();
-    expect(host.textContent).toContain("神识24");
+    expect(host.querySelector<HTMLDetailsElement>(".tide-survey details")?.open).toBe(false);
+    expect(host.querySelector(".tide-survey details small")?.textContent).toContain("神识24");
+    expect(host.querySelector(".tide-survey .survey-risk")?.textContent).toContain("伤势 +1");
     expect(host.textContent).toContain("灵石6");
     const button = host.querySelector<HTMLButtonElement>(".tide-survey button")!;
     expect(button.disabled).toBe(false);

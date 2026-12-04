@@ -35,7 +35,7 @@ export function deathView(s: State) {
   if (cause) {
     const scene = deathScenes[cause];
     const prefix = scene.title + '：';
-    if (cause === 'lizhao' && s.result?.startsWith(prefix) && s.result.length > prefix.length)
+    if ((cause === 'lizhao' || cause === 'sea') && s.result?.startsWith(prefix) && s.result.length > prefix.length)
       return { ...scene, text: s.result.slice(prefix.length) };
     return scene;
   }

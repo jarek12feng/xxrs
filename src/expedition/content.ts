@@ -1,4 +1,5 @@
 import type { Move } from "../combat";
+import { arrayCues } from "./array-cues";
 export { moves, type Move } from "../combat";
 export const arrayTagRecognition = "郁青握紧了图夹：“这是我姐姐的字。她失踪前，让我别再跟着药队。”";
 export const encounters = [
@@ -44,12 +45,7 @@ export const encounters = [
     cost: 40,
     reward: 120,
     pattern: ["discern", "guard", "strike", "guard"] as Move[],
-    tells: [
-      "假身先动，真身藏在阵纹里。",
-      "双臂聚起石屑，准备重砸。",
-      "阵核露出，灵光暂熄。",
-      "地面震动，第二记重砸将至。",
-    ],
+    tells: arrayCues.map(cue => cue.tell),
     story:
       "青嶂没有拦你。他指向吞噬草根的石偶：“有人把守路之物改成了杀人之物。”郁青护住药签退到阵外，等你斩断傀儡与旧阵的联系。",
   },

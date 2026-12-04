@@ -14,21 +14,21 @@ export function conclavePhase(s: State) {
     mode=late?'palm':'seal';
     const open=d.effect===(late?'guard':'discern');
     title=late?(open?'掌势已接住':'散印推掌'):(open?'印隙已明':'护势未散');
-    next=late?(open?'上合守势稳住气机，本合可借势反击。':'他已散去护印；稳守接掌可为下合反击蓄势。'):(open?'本合可沿印隙反击；气势降至一半后会散印推掌。':'气势降至一半后会散印推掌；当前辨影可打开印隙。');
+    next=late?(open?'方才接住的掌风从你两肩分开，他收掌时肘下露了一线。':'护印散落在台面，顾沧遥的掌根却已经压到身前。'):(open?'护印缝里透出了一线天光，顾沧遥提腕仍未补上。':'顾沧遥抬腕，印光一层层合拢，贴在两臂之间。');
     responses=open?['strike','guard']:late?['guard','strike']:['guard','discern'];
   }else if(d.kind==='contest' && d.index===1){
     mode=late?(['quick','recover','feint'][d.turn%3]!):(d.turn%2===0?'windup':'release');
     const rows:Record<string,[string,string,Move[]]>={
-      windup:['霜剑蓄势','下合落剑；抢攻可打断，辨影可留出反击机会。',['strike','discern']],
-      release:['剑光落下','先前应对决定剑势；半血后改用短剑连势。',d.effect==='discern'?['strike','guard']:['guard']],
-      quick:['短剑近身','她已弃长蓄势；本合接近身剑，下一合会回气。',['guard','strike']],
-      recover:['回剑调息','本合可追击或辨影；下一合会以霜影试探。',['strike','discern']],
-      feint:['霜影试探','辨清虚实或稳住阵脚；下一合再次近身。',['discern','guard']],
+      windup:['霜剑蓄势','纪闻霜的剑尖还低着，霜线从石砖上往剑脊收。',['strike','discern']],
+      release:['剑光落下',d.effect==='strike'?'剑脊上的霜不及聚齐，落到半途已有一段散开。':d.effect==='discern'?'几道剑光一齐落下，只有你刚认出的那一道在砖上留了影。':'霜线在剑脊连成一股，照亮正对你肩头的石砖。',d.effect==='discern'?['strike','guard']:['guard']],
+      quick:['短剑近身','霜还没染上剑尖，纪闻霜已带着短剑跨进半步。',['guard','strike']],
+      recover:['回剑调息','纪闻霜将剑收至腰间，肩头随着换气放低了一寸。',['strike','discern']],
+      feint:['霜影试探','一缕霜影飘到你面前，两脚间的尘却还没被剑势带起来。',['discern','guard']],
     };[title,next,responses]=rows[mode]!;
   }else if(d.kind==='contest' && d.index===3){
     mode=d.turn%(late?2:3)===(late?1:2)?'surge':'gather';
     title=mode==='surge'?'引潮掌将至':'凝露织纹';
-    next=late?'露纹密集，每两合引潮；先辨清露纹，再守住潮掌。':'她先凝露织纹，再借潮发掌；辨影能削弱下一次掌劲，凝露时可抢攻。';
+    next=mode==='surge'?'盘沿的露珠滚进同一道槽，叶问苓的掌风顺着水线压了过来。':'叶问苓指下的露珠一粒粒沿盘聚拢，靠近你的一侧还露着干纹。';
     responses=mode==='surge'?['guard','discern']:['strike','discern'];
   }else if(d.kind==='contest'){
     mode=late && d.effort?'study':'repeat';
@@ -40,7 +40,7 @@ export function conclavePhase(s: State) {
     const period=late?2:3,surge=d.turn%period===period-1;
     mode=surge?'surge':'gather';
     title=surge?(d.index?'阵压将至':'潮击将至'):`${d.index?'阵压':'潮击'}前还有 ${period-1-d.turn%period} 合`;
-    next=late?'阵核过半，潮势加快至每两合；先前辨阵或稳守仍可铺垫。':'阵核过半后潮势会加快；提前辨阵、接潮或趁隙抢攻。';
+    next=surge?(d.index?'石槽里一滴水也没动，阵枢的震声却已抵在额前。':'浅槽里的泡沫一齐向后吸，傀儡身前的水抬成一道横脊。'):(d.index?'回声还未传到额前，阵枢底下露出一截暗纹。':'水贴着傀儡脚下的浅槽回转，尚未漫过脚踝。');
     responses=surge?(d.effect==='discern'?['guard','strike']:['guard','discern']):['strike','discern'];
   }
   return {late,title,next,responses,mode,sealed,seal};

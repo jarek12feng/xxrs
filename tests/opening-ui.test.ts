@@ -65,11 +65,14 @@ function home() {
     s = dispatch(s, { id: `home-${i}`, type: "adventure", action });
   return s;
 }
-async function mount(s: State) {
+async function mountTitle(s: State | null) {
   vi.mocked(load).mockResolvedValue({ state: s, recovered: false });
   app = createApp(App).use(createPinia());
   app.mount(document.body.appendChild(document.createElement("div")));
   await flush();
+}
+async function mount(s: State) {
+  await mountTitle(s);
   button("继续游戏").click();
   await flush();
 }
@@ -260,6 +263,89 @@ it("exposes independent sound controls without touching game saves", async () =>
     expect.objectContaining({ ambience: 0 }),
   );
   expect(save).not.toHaveBeenCalled();
+});
+it("restores the selected reading size when the game is reopened", async () => {
+  await mountTitle(null);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  button("大字").click();
+  await flush();
+  expect(document.documentElement.classList.contains("large-reading")).toBe(true);
+  app.unmount();
+  document.documentElement.classList.remove("large-reading");
+  await mountTitle(null);
+  expect(document.documentElement.classList.contains("large-reading")).toBe(true);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  expect(button("大字").getAttribute("aria-pressed")).toBe("true");
+  button("标准").click();
+  await flush();
+  expect(document.documentElement.classList.contains("large-reading")).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("updates music from another window and leaves that volume intact when adjusting ambience", async () => {
+  await mountTitle(null);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  const [music, ambience] = document.querySelectorAll<HTMLInputElement>('input[type="range"]');
+  localStorage.setItem("xxrs-local-music-volume", "0.2");
+  window.dispatchEvent(new StorageEvent("storage", { key: "xxrs-local-music-volume", newValue: "0.2" }));
+  await flush();
+  expect(music!.value).toBe("0.2");
+  ambience!.value = "0.65";
+  ambience!.dispatchEvent(new Event("input", { bubbles: true }));
+  expect(localStorage.getItem("xxrs-local-music-volume")).toBe("0.2");
+  expect(audio.settings).toHaveBeenLastCalledWith(expect.objectContaining({ ambience: 0.65 }));
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("returns from the system menu without leaving character creation", async () => {
+  await mountTitle(null);
+  button("新的旅程").click();
+  await flush();
+  const field = document.querySelector<HTMLInputElement>(".name-input")!;
+  field.value = "青山客";
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  button("菜单").click();
+  await flush();
+  button("返回创建角色").click();
+  await flush();
+  expect(field.isConnected).toBe(true);
+  expect(field.value).toBe("青山客");
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("offers another name on every roll and keeps the creation portrait when entering the game", async () => {
+  await mountTitle(null);
+  button("新的旅程").click();
+  await flush();
+  const field = document.querySelector<HTMLInputElement>(".name-input")!;
+  const portrait = document.querySelector(".creation-naming img")?.getAttribute("src");
+  expect(portrait).toBe("/art/hero-v2/qi-idle.webp");
+  const roll = button("随机道号");
+  const initial = field.value;
+  roll.click();
+  await flush();
+  const first = field.value;
+  expect(first).not.toBe(initial);
+  expect(first).toMatch(/^\p{Script=Han}{3}$/u);
+  roll.click();
+  await flush();
+  expect(field.value).not.toBe(first);
+  expect(save).not.toHaveBeenCalled();
+  field.value = "青山客";
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  button("踏入仙途").click();
+  await flush();
+  expect(vi.mocked(save).mock.lastCall?.[0].name).toBe("青山客");
+  expect(document.querySelector(".avatar-seal img")?.getAttribute("src")).toBe(portrait);
 });
 it.each(['skip', 'complete'] as const)("first guidance equips earned power and goes straight to practice after %s", async (playback) => {
   const s = dispatch(home(), {

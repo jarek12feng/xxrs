@@ -32,8 +32,12 @@ const scenery = computed<TravelScenery>(() => ({
 const mentor = computed(() => [{
   id: 'mentor', label: '季衡', speaker: '季衡', kind: 'person' as const,
   actor: '/art/initiation/jiheng-standing.webp', x: 24, y: 53, foot: { x: 24, y: 86 },
-  speech: phase.value === 'steady' ? '剑平了。上去，踏过山风，到那边收剑。' :
-      '松梢还在响。先看绳梢，等它垂下来，再把剑托平。',
+  speechTurns: {
+    watch: ['来，站我这边，石上干些。', '你看崖边那根红绳。风还没过去，咱们等一等。'],
+    tilted: ['方才那一下震着手了吧？缓一口气。', '绳还绷着，横风没过去。'],
+    steady: ['这回剑没颤。好，脚先踩实。', '我在坡上看着你落地。'],
+    flight: [],
+  }[phase.value],
 }]);
 
 onMounted(() => {

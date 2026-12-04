@@ -17,7 +17,7 @@ export const reflectionMoments: Partial<Record<Fact, ReflectionMoment>> = {
   },
   returnHome: {
     weight: 100, commitment: 'stay',
-    keep: '往后我去帮药乡守晒场', entrust: '把晒药的瓦尺留给后来人',
+    keep: '往后我去帮药乡守晒场', entrust: '晒药的事交给家里人照看',
   },
   shelter: {
     weight: 80, commitment: 'stay',
@@ -33,7 +33,7 @@ export const reflectionMoments: Partial<Record<Fact, ReflectionMoment>> = {
   },
   ferryEscort: {
     weight: 60, commitment: 'stay',
-    keep: '仍在无名渡接送末班船', entrust: '把护送的路签留给船工',
+    keep: '仍在无名渡接送末班船', entrust: '末班船以后托给当值的渡工',
   },
   ferryBreak: {
     weight: 76, commitment: 'teach',

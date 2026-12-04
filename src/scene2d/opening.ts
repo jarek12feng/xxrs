@@ -110,9 +110,7 @@ export function openingScene(a: Adventure) {
             : "这不是血，是旧阵落下的灵尘。手别碰眼睛，过来，我教你配一包避瘴药。",
           [
             "medicine",
-            ...(a.method === "medicine"
-              ? (["prepare", "rush"] as AdventureAction[])
-              : []),
+            ...(a.method === "medicine" && !a.ready ? ["prepare" as const] : []),
           ],
         ),
         object(
@@ -125,9 +123,7 @@ export function openingScene(a: Adventure) {
             : "我爹进雾林，绳头总留一截给岸上的人。今天你拿这头，我跟你去。",
           [
             "guide",
-            ...(a.method === "guide"
-              ? (["prepare", "rush"] as AdventureAction[])
-              : []),
+            ...(a.method === "guide" && !a.ready ? ["prepare" as const] : []),
           ],
           "/art/characters/luchi.webp",
         ),
@@ -143,9 +139,7 @@ export function openingScene(a: Adventure) {
               : "第二声刚落，你已急着换气。指腹下的脉搏比最后一声铃快了一拍。",
           [
             "ward",
-            ...(a.method === "ward"
-              ? (["prepare", "rush"] as AdventureAction[])
-              : []),
+            ...(a.method === "ward" && !a.ready ? ["prepare" as const] : []),
           ],
         ),
         object(
@@ -196,7 +190,7 @@ export function openingScene(a: Adventure) {
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
-          a.step === "shrine" ? (a.ready ? ["confront", "challenge"] : ["challenge"]) : [],
+          a.step === "shrine" && a.ready ? ["confront", "challenge"] : [],
         ),
         object(
           "herbs",
@@ -216,7 +210,7 @@ export function openingScene(a: Adventure) {
           66,
           a.step === "home"
             ? "药工已经脱险。等你决定好这些成株的去留，我们就下山。"
-            : "红绳仍连着来路，准备不足时可以撤回。",
+            : "石钉上的红绳朝里收着结，另一端沿石阶没入雾里。",
           a.step === "shrine" ? ["retreat"] : [],
           "/art/characters/luchi.webp",
         ),
@@ -226,7 +220,7 @@ export function openingScene(a: Adventure) {
           ? "药工已脱险，阵门稳住了。临走前，决定药圃成株的去留。"
           : a.ready
             ? "药工就在门里。走近阵门，看看如何用上刚学的办法。"
-            : "眼下尚未备妥，无法稳住阵门。可以沿归路回药庐，重新备药、约定分工或调息后再来。";
+            : "沿着外阶的红绳，可以回药庐。";
       break;
     case "done":
       break;
@@ -238,6 +232,7 @@ export function openingScene(a: Adventure) {
     title: a.step === "home" ? "山祠药圃" : adventureScenes[a.step].name,
     image,
     lead,
+    shrineResult: a.step === "shrine" && !a.ready ? a.result : "",
     briefResult: readingLead(a.result, 48, 1).lead,
     calm: a.step === "home" || (a.step !== "shrine" && a.ready),
     objects: objects.map((o) => ({
@@ -254,7 +249,7 @@ export function openingScene(a: Adventure) {
       options: legal
         .filter((x) => o.actions.includes(x.action))
         .filter((x) => !(a.step === "ferry" && a.clue && x.action === "inspect"))
-        .filter((x) => !(a.step === "apothecary" && (x.action === a.method || (a.ready && ["prepare", "rush"].includes(x.action)))))
+        .filter((x) => !(a.step === "apothecary" && x.action === a.method))
         .map((option) => ({
           ...option,
           shortLabel: shortAction(a, option.action),
@@ -274,13 +269,6 @@ function shortAction(a: Adventure, action: AdventureAction): string {
       none: "做好准备",
     }[a.method];
   }
-  if (action === "rush")
-    return {
-      medicine: "猛火加药",
-      guide: "试着喊他一声",
-      ward: "运气压住铃声",
-      none: "直接尝试",
-    }[a.method];
   if (action === "depart")
     return a.step === "ferry" ? "前往药庐" : a.ready ? "进入雾林" : "入林探路";
   if (action === "challenge")
@@ -301,7 +289,8 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     guide: "邀陆迟同行",
     ward: "练习护体",
     trail: "循红绳走",
-    shortcut: "走脚印近路",
+    shortcut: "沿脚印上坡",
+    rush: "仓促尝试",
     retreat: "撤回药庐",
     return: "留下成株",
     takeHerbs: "带回成株",

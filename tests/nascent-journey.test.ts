@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { freshNascentJourney, validNascentJourney } from "../src/nascent-journey/state";
+import { nascentJourneyView } from "../src/nascent-journey/view";
 
 const baseline = JSON.parse(readFileSync("docs/nascent-after-20261116/normal-save-month3533.json", "utf8"));
 const fresh = () => migrateSave(structuredClone(baseline));
@@ -34,11 +35,14 @@ describe("first Nascent chapter from the completed crossing", () => {
   });
 
   it.each([
-    ["claimBlade", "blade", true], ["shareFlame", "shared", false], ["traceRune", "rubbing", false],
-  ] as const)("earns one evidence by %s and bills the real way back", (choice, outcome, broken) => {
+    ["claimBlade", "blade", true, "外侧炉桥坠入云海"],
+    ["shareFlame", "shared", false, "两道余火已经分炉"],
+    ["traceRune", "rubbing", false, "引锋符拓"],
+  ] as const)("earns one evidence by %s and bills the real way back", (choice, outcome, broken, feedback) => {
     let s = play(fresh(), "visitFerry", "rubNames", "flyFurnace", "readVein", "turnSea", choice, "recall");
     expect(s.nascentJourney.growth.cultivation).toBe(180);
     expect(s.nascentJourney.furnace).toMatchObject({ recalled: true, outcome, bridgeBroken: broken });
+    expect(nascentJourneyView(migrateSave(JSON.parse(JSON.stringify(s)))).description).toContain(feedback);
     expect(nascentJourneyQuote(s, "recall").error).toBeTruthy();
     expect(nascentJourneyQuote(s, "returnFerry").months).toBe(broken ? 4 : 3);
     s = play(s, "returnFerry", "returnHome");

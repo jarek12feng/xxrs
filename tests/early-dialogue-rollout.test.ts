@@ -65,7 +65,7 @@ it('quiet visit reveals replies without blocking the next topic or changing the 
   await flush();
   reducedMotion.mockRestore();
   expect(document.querySelector('.quiet-speech')).toBeNull();
-  await click('看看她手边的图'); await click('坐一会儿，不谈行程');
+  await click('看看她手边的图'); await click('坐下喝茶');
   expect(await readDialogue()).toContain('缓坡');
   expect(document.querySelector('.quiet-observation')?.textContent).not.toContain('缓坡');
   expect(JSON.stringify(game)).toBe(before);

@@ -69,7 +69,7 @@ it.each([
   const s = innerFeedbackCheckpoint("han");
   const quote = lizhaoQuote(s, action);
   await mount(s);
-  await click("药船修士与分药台");
+  await click("药船修士");
   await click(label);
   expect(save).not.toHaveBeenCalled();
   expect(document.querySelector(".story-travel")?.textContent).not.toMatch(/路程 0 里|里程见行程/);

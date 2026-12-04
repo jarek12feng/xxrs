@@ -5,9 +5,9 @@ import { choices, fresh, quote, valid, view } from './index';
 const props = defineProps<{game: State; busy: boolean}>();
 const emit = defineEmits<{move: [string]}>();
 const selected = ref<'main'|'side'|'vent'|'bottle'|'herb'>('main');
-const practice = computed(() => props.game.goldenStory.practice as unknown as {step: 0|1; material: unknown} | null);
-const material = computed(() => valid(practice.value?.material) ? practice.value!.material as ReturnType<typeof fresh> : fresh(0));
-const scene = computed(() => view(practice.value ?? {step: 0, material: material.value}));
+const practice = computed(() => props.game.goldenStory.practice);
+const material = computed(() => valid(practice.value?.material) ? practice.value.material : fresh(0));
+const scene = computed(() => view({step: practice.value?.step ?? 0, material: material.value}));
 const groups = { main: ['pillWarm', 'pillSplit', 'pillReset'], side: ['pillHold'], vent: ['pillVent'], bottle: ['pillCollect'], herb: ['pillHerb'] };
 const actions = computed(() => choices.filter(c => groups[selected.value].includes(c.move)).map(c => ({...c, result: quote(props.game, c.move)})));
 function act(move: string) { if (!props.busy && !quote(props.game, move).error) emit('move', move); }
@@ -36,6 +36,7 @@ function act(move: string) { if (!props.busy && !quote(props.game, move).error) 
       <button class="object bottle" :aria-pressed="selected==='bottle'" @click="selected='bottle'">净药瓶 <small>{{material.collected?'清液已收':'从盏底收取'}}</small></button>
       <button class="object herb" :aria-pressed="selected==='herb'" @click="selected='herb'">灵草 <small>补救混流 · 2株</small></button>
     </div>
+    <p v-if="practice?.feedback" class="status" role="status">{{practice.feedback}}</p>
     <div class="object-actions" aria-label="所选器物操作">
       <div v-for="c in actions" :key="c.move"><button :data-move="c.move" :disabled="busy || !!c.result.error" @click="act(c.move)">{{c.label}}</button><small v-if="c.result.error">{{c.result.error}}</small></div>
     </div>

@@ -122,7 +122,13 @@ export function resolveVoyage(j: NascentJourney, kind: VoyageMove): string {
         "你留下母株与种荚，只取一线根须。稳婴清气沿须回到本体，明年山阴还能开花。") + "无春药谷实证。" + grant(j,180);
     case "tieCord": k.roped=true; return "你将绳一端系在实碑，一端缠腕。风吹过碑面，返路仍握在手中。";
     case "turnStone": k.layers=1; return "你把第一面石碑转向落星。正面显出启航年的江图，背面有一条河逆着星影流。";
-    case "enterStone": k.inside=true; k.layers=Math.max(2,k.layers); return "本体抵住石轴，神念循绳进入碑阴。水中的亮星随每一圈波纹向外飘，头顶那两颗暗星却始终夹着碑前留下的山影。";
+    case "enterStone": {
+      const returning = k.layers >= 2;
+      k.inside = true;
+      k.layers = Math.max(2, k.layers);
+      return (returning ? "神念循旧绳回到碑阴，先前辨出的刻线仍在。" : "本体抵住石轴，神念循绳进入碑阴。") +
+        (k.layers === 3 ? "第三层星孔仍对着闸外的灯。" : "水中的亮星随每一圈波纹向外飘，头顶那两颗暗星却始终夹着碑前留下的山影。");
+    }
     case "retreatStone": k.inside=false; return "你循绳收念，石背风声擦着绳尾而过。已辨的星层仍留在碑上，可再探或离开。";
     case "followReflection": k.inside=false; return "你追着水面那颗最亮的星越过闸影，一阵湿风却把你送回原碑。水里有几圈浪，亮星就有几道；碑面那双承着山影的暗星纹丝未动。第二层仍在，可循绳重入核对。";
     case "readStars": k.layers=3; return "你自碑背仰观，正面的山影正好填上碑阴的空星。第三层刻的是越闸后仍可重立的返识坐标。";

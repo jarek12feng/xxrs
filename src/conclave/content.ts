@@ -44,7 +44,7 @@ export const wardens = [
   {
     name: "归潮守珠傀儡",
     sect: "归潮秘境",
-    aim: "辨清回流、挡住潮击，再攻阵隙。",
+    aim: "傀儡脚下两道浅槽通着回水，水位稍一抬，石足便跟着移半步。",
     realm: 2 as const,
     stage: 1,
     hp: 360,
@@ -54,7 +54,7 @@ export const wardens = [
   {
     name: "照神阵枢",
     sect: "归潮秘境深处",
-    aim: "阵压直接撼动识海，先守住自身，再循阵隙反击。温养的定神珠能抵消阵压。",
+    aim: "照神阵枢一震，耳边先听见回音。温养过的定神珠能抵去一层阵压。",
     realm: 2 as const,
     stage: 1,
     hp: 400,

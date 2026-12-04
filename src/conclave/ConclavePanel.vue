@@ -34,7 +34,7 @@ import {
 } from "./rules";
 import { goldenCap } from "./state";
 import { conclaveLessons, victoryMemory } from "./victories";
-import { conclavePhase } from "./phases";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { battleSignal } from "./battle-feedback";
 import { rivals } from "./content";
 import { conclaveCalendar } from "./calendar";
@@ -80,13 +80,8 @@ const waitingRival = computed(() => c.value.location === "court" && c.value.intr
   (arenaRival.value?.name === "纪闻霜" || arenaRival.value?.name === "程砚舟") ? arenaRival.value : null);
 const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
-const sealContact = ref("");
+const exchangeReport = computed(() => c.value.duel?.turn ? splitExchangeReport(c.value.last, "削去气势 ") : null);
 watch(() => props.game, (next, previous) => {
-  const last = previous.conclave.duel, current = next.conclave.duel;
-  if (last && current && last.index === 2 && last.kind === "contest" && current.turn === last.turn + 1) {
-    const seal = conclavePhase(previous)?.seal;
-    sealContact.value = seal ? current.effect === seal.move ? seal.form.caught : seal.form.opening : "";
-  } else if (!current || current.turn !== last?.turn) sealContact.value = "";
   receipt.value = next.conclave.last !== previous.conclave.last ? next.conclave.last : "";
 });
 const active = computed(() => c.value.location !== "away");
@@ -109,18 +104,18 @@ const choices = computed(() => {
     ] as const) {
       const p = conclaveExchange(s, move, useHerbs.value)!;
       add(
-        `${label} · 伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 耗草 ${p.herbs} 回气 ${p.healing}` : ""}`,
+        p.herbs ? `${label} · 耗草 ${p.herbs}` : label,
         { kind: "move", move, useHerbs: useHerbs.value },
+        `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ""}`,
       );
     }
     for (const art of conclaveArts(s, useHerbs.value)) {
       const p = conclaveExchange(s, art.move, useHerbs.value, art.id);
-      const detail = p
-        ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 耗草 ${p.herbs}` : ""}${p.healing ? ` / 回气 ${p.healing}` : ""}`
-        : art.error || art.hint;
-      add(`${art.name} · ${detail}`,
+      const detail = art.error || (p?.herbs ? `耗草 ${p.herbs}` : "");
+      const forecast = p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ""}` : "";
+      add(detail ? `${art.name} · ${detail}` : art.name,
         { kind: "move", move: art.move, art: art.id, useHerbs: useHerbs.value },
-        art.hint);
+        [forecast, art.hint].filter(Boolean).join(' · '));
     }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
@@ -217,6 +212,9 @@ function guestSpeech(person: "gu" | "ye") {
   if (c.value.wins >= 2 && c.value.route === "none") return [gu
     ? "走背潮面，我替你压住绳头。要抢主流也成，可别等我收了绳才说。"
     : "手指按住这条浅线，绕石过去能避开潮头。要赶主流，就从这里切进去。你选哪一道？"];
+  if (c.value.depth > 0) return [gu
+    ? "回来了？先把脚底的泥蹭掉。台上那几位还当你在谷里歇着呢。"
+    : "珠台下的回水往哪儿去？我在岸上量到的，画进殿里就对不上了。"];
   if (gu) return [c.value.preparation === "ward"
     ? "这回只退了半步，脚跟还在砖上。到了归潮，也照这半步退。"
     : "守堤时脚跟贴石，潮过了再抬。来，你站这块砖，我推一次。"];
@@ -265,11 +263,13 @@ const hotspots = computed(() => {
           : c.value.wins < 2
             ? rivals[c.value.wins]!.name + " · 入境考核台"
             : "斗法台",
-      x: 71,
-      y: c.value.location === "court" ? 77 : 64,
+      labelOnly: c.value.location === "court",
+      x: c.value.location === "court" ? 84 : 71,
+      y: c.value.location === "court" ? 67 : 64,
     },
     { id: "path", label: "归潮秘境入口", x: 63, y: 65 },
-    { id: "treasure", label: "定神珠与抱元录", x: 45, y: 78 },
+    { id: "treasure", label: "定神珠与抱元录", labelOnly: c.value.location === "court",
+      x: c.value.location === "court" ? 16 : 45, y: c.value.location === "court" ? 66 : 78 },
     {
       id: "chamber",
       label: active.value ? "会谷歇脚处" : "临海静修处",
@@ -406,7 +406,7 @@ watch(stageKey, () => {
         @select="choose"
       />
       <div
-        v-if="signal"
+        v-if="signal && chengBattle"
         class="battle-signal"
         role="status"
         aria-label="敌方来势"
@@ -423,6 +423,7 @@ watch(stageKey, () => {
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
         :tell="(chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
+        :last-exchange="exchangeReport?.rest"
         :options="combatOptions"
         :busy="busy"
         :retreat-label="c.duel?.tournament ? '退出本届大比 · 下届再战' : '收势撤回 · 保留此前所得'"
@@ -432,10 +433,11 @@ watch(stageKey, () => {
         "
         >
         <template #result>
-          <p v-if="c.duel.turn && c.last" class="last-exchange" role="status">上一合 · {{ sealContact }}{{ c.last.split("。")[0] }}</p>
+          <p v-if="exchangeReport?.lead" class="last-exchange" role="status">{{ exchangeReport.lead }}</p>
         </template>
-        <template #preparation
-          ><label class="battle-medicine"
+        <template #preparation>
+          <small>最多十八合 · 败退伤势 +2</small>
+          <label class="battle-medicine"
             ><input
               v-model="useHerbs"
               type="checkbox"
@@ -489,10 +491,11 @@ watch(stageKey, () => {
       </p>
     </template>
     <button v-if="selected === 'waiting-rival'" @click="selected = 'arena'">看台边的会册与会规</button>
-    <div
-      v-if="talkingToGuest && c.introduced"
+    <details
+      v-if="talkingToGuest && c.introduced && shown.some(row => row.action.kind === 'training')"
       class="preparation-tradeoffs"
     >
+      <summary>比较两种演练</summary>
       <p>演练择一，不叠加，也不要求购买；切换不会返还此前耗费。</p>
       <p>
         自行备战：零费用，依靠已有功法与器物。守势演练：半年、灵石
@@ -503,15 +506,9 @@ watch(stageKey, () => {
       </p>
       <p v-if="lessons.gu">{{ lessons.gu }}</p>
       <p v-if="lessons.ye">{{ lessons.ye }}</p>
-    </div>
-    <p v-if="talkingToGuest && c.introduced">
-      {{
-        c.route !== 'none'
-            ? `已约定${c.route === 'shelter' ? '背潮石道' : '循主流抢渡'}，可在归潮秘境入口查看行装与出发安排。`
-            : c.wins >= 2
-              ? "两场胜绩已入册。潮图摊在两人之间，两条路都通往归潮。"
-              : "可与道友推演守势和潮阵。取得两胜后，再商议入境路线。"
-      }}
+    </details>
+    <p v-if="talkingToGuest && c.route !== 'none' && c.depth === 0">
+      已约定{{ c.route === 'shelter' ? '背潮石道' : '循主流抢渡' }}。行装与出发安排可到秘境入口查看。
     </p>
     <section v-if="selected === 'arena' && c.location === 'court' && !c.duel" aria-label="诸宗大比会册">
       <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>

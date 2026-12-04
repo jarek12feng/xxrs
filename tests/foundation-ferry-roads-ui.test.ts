@@ -7,7 +7,8 @@ import { actionReceipt } from "../src/action-feedback";
 import { preferredTravelMode, travelQuote } from "../src/wayfaring/rules";
 import type { ResourceRoute } from "../src/foundation-journey/growth-state";
 import { estateSnowDepartureCheckpoint } from "../tools/estate-snow-checkpoint";
-import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { ferryKin } from "../src/foundation-journey/ferry-inquiry";
 import beforeExit from "../docs/agency-review-20261118/application-start.json";
 
 function mount(initial: State) {
@@ -91,6 +92,38 @@ it.each([
   } finally { view.close(); }
 });
 
+it.each([
+  [0, 1, "违誓伤势 +1", "违誓反噬，伤势 +1"],
+  [6, 6, "伤势已达上限", "违誓反噬，伤势已达上限"],
+] as const)("shows committed recoil before onward travel with initial injury %i", async (injury, expected, quote, result) => {
+  const player = journeyPlayer(journeyCheckpoint());
+  player.send({ type: "proofChronicle", action: { kind: "vow", choice: "shelter" } });
+  player.act({ kind: "travel", destination: "ferry" });
+  player.fight("well");
+  player.act({ kind: "inherit", technique: "spring" });
+  player.fight("exit");
+  const initial = { ...player.state, injury };
+  const view = mount(initial);
+  try {
+    await view.click("到离渡石阶");
+    expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).toContain(quote);
+    await view.click("先破禁开放出口");
+    const recoil = view.host.querySelector(".ferry-break-recoil")!;
+    const road = view.host.querySelector(".ferry-roads button")!;
+    expect(recoil.textContent).toContain(result);
+    expect(recoil.compareDocumentPosition(road) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(view.state.value).toMatchObject({ injury: expected, month: initial.month });
+    expect(view.commands).toHaveLength(1);
+    const restored = mount(migrateSave(JSON.parse(JSON.stringify(view.state.value))));
+    try {
+      expect(restored.host.querySelector(".broken-circuit")).toBeTruthy();
+      expect(restored.host.querySelector(".ferry-break-recoil")).toBeNull();
+      expect(restored.state.value.injury).toBe(expected);
+      expect(restored.commands).toEqual([]);
+    } finally { restored.close(); }
+  } finally { view.close(); }
+});
+
 function arrive(destination: ResourceRoute) {
   const p = journeyPlayer(migrateSave(beforeExit));
   p.fight("exit");
@@ -131,10 +164,23 @@ it("雪线两股引绳揭示不同落脚条件，低修为也可接旧门查证"
     expect(view.state.value).toBe(initial);
     await view.click("到碑脚核对旧令");
     expect(view.sounds.at(-1)).toBe("stop:wind-cord");
+    async function meet(witness: "jiheng" | "wenheng") {
+      const person = view.host.querySelector<HTMLButtonElement>(`[data-hotspot="snow-${witness}"]`)!;
+      person.click();
+      await nextTick();
+      return view.host.querySelector('[aria-label="人物对白"]')?.textContent;
+    }
+    expect(await meet("jiheng")).toContain("我以为西门也是");
+    expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).not.toContain("两张令纸");
+    expect(await meet("wenheng")).toContain("原页我一直带着");
+    await view.click("碑脚旧令");
     await view.click("展开两道旧令，核对原诊页");
     expect(view.state.value.foundationJourney.sides.snow.step).toBe(1);
     expect(view.state.value.month).toBe(initial.month);
     expect(view.commands).toEqual([{ type: "foundationJourney", action: { kind: "sideInvestigate", side: "snow" } }]);
+    expect(await meet("jiheng")).toContain("我在上边听着");
+    expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).toContain("两张令纸");
+    expect(await meet("wenheng")).toContain("手冻僵了");
   } finally { view.close(); }
 });
 
@@ -169,6 +215,7 @@ it("破禁后按副联补证，将公开按钮放在已保存的通行回看之�
   player.act({ kind: "ferryOutcome", outcome: "break" });
   player.act({ kind: "sister" });
   player.act({ kind: "reuniteSister" });
+  expect(ferryKin(player.state, true).speech).toContain("他这些年过得好不好");
   player.act({ kind: "consent" });
   player.act({ kind: "evidence", evidence: "paper" });
   player.act({ kind: "evidence", evidence: "registry" });
@@ -209,5 +256,23 @@ it("破禁后按副联补证，将公开按钮放在已保存的通行回看之�
       expect(reply).toContain("两堂也另记了一笔");
       expect(restored.commands).toEqual([]);
     } finally { restored.close(); }
+  } finally { view.close(); }
+});
+
+it("姐弟相认后当场展开对话，玩家可以再问证言", async () => {
+  const player = journeyPlayer(migrateSave(beforeExit));
+  player.fight("exit");
+  player.act({ kind: "sister" });
+  const view = mount(player.state);
+  try {
+    await view.click("渡边 · 郁青");
+    await view.click("陪郁青到侧院问一声");
+    const dialogue = view.host.querySelector(".journey-result details[open]");
+    const consent = view.host.querySelector<HTMLButtonElement>(".journey-result + .foundation-options button");
+    expect(dialogue?.textContent).toContain("我只等来了这个");
+    expect(view.host.querySelector(".npc-speech")).toBeNull();
+    expect(view.state.value.foundationJourney.consent).toBe(false);
+    expect(consent?.textContent).toContain("问郁晚舟愿意让谁看证言");
+    expect(consent?.disabled).toBe(false);
   } finally { view.close(); }
 });

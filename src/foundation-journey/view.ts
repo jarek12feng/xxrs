@@ -1,4 +1,4 @@
-import { vowRecoil } from "../proof-chronicle/rules";
+import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { sideClosure } from './side-closure';
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
@@ -198,7 +198,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
           kind: "ferryOutcome",
           outcome: "escort",
         });
-        add("先破禁开放出口 · 原簿部分受损，可补查副联" + (vowRecoil(s, 'ferryBreak') ? " · 违誓伤势 +1" : ""), {
+        const recoil = vowRecoilQuote(s, 'ferryBreak');
+        add("先破禁开放出口 · 原簿部分受损，可补查副联" + (recoil ? ` · ${recoil}` : ""), {
           kind: "ferryOutcome",
           outcome: "break",
         });
@@ -259,20 +260,24 @@ export const whereaboutsText = {
 };
 function frontierSpeech(s: State) {
   const q = s.foundationJourney;
+  if (q.won.includes("culmination")) return q.rescue >= 2
+    ? "旗角不抖了。你在这儿歇口气吧，我还要等末一班船。"
+    : "回来了？石阶上都是水。等我把船拢近些，你踏船头下来。";
   if (q.rescue === 4) {
     if (q.target === "party") return "闻岑刚来数过人，一个也没落下。他那只行囊么？让它留在山里吧。";
-    if (!maleMainline(s)) return "照川刚找我借了纸笔，说是怕忘了阵盘最后那一扣。茶给你们留着，去歇歇手。";
-    return "人都安顿好了。归绳我来收，你去忙自己的事。";
+    if (!maleMainline(s)) return "尹道友方才来借纸，说趁手上还记得，把阵盘最后那一扣画下来。炉上有茶，给你们留着呢。";
+    return "苏道友方才还问，最后一条船回来没有。都回来了。你去陪她坐坐，绳子我来收。";
   }
-  if (q.rescue === 3) return "我在这里看外旗。等里面那盏灯亮两次，你就顺着归绳过去。";
+  if (q.rescue === 3) return "上一道回灯我也看见了，人在里头等着。你进去了，外头这截绳还在我手里。";
   if (q.rescue === 2) {
+    if (q.heroine.supplied && hasSteady(q)) return "里面把药收了，还有力气回来两下灯。你握一会儿绳，我看看这阵逆流到你手上是怎么走的。";
     if (q.heroine.supplied) return "绳头轻了，药包到他们手里了。把手摊开，别叫这股逆流一直顶着腕子。";
-    if (q.won.includes("frontier")) return "你先前清出的那段路还能走。药包扎牢些，里头只腾得出一只手接。";
-    return "里头有人回灯。你听，脚步却在绳的这一头，是石偶。得先让它停下来。";
+    if (q.won.includes("frontier")) return "脚步声停了，里头没停灯。药包要是系得太厚，过不了那道石缝。";
+    return "刚才那两闪，我也看见了。人还在里头。你听，绳这头有东西在走，那脚步重得不像人。";
   }
   if (q.rescue === 1) return "刚才那声是山壁送回来的。等一等。你听，石头后头回的是几声？";
   if (q.heroine.expedition || !journeyActionError(s, {kind: "report"}))
-    return "昨晚还能瞧见那队人的灯。今早我绕了两趟，船底都快刮穿了，还是没见人。你也来寻他们？";
+    return "你也在等闻岑那条船？昨晚还能瞧见他们的灯。今早我在石峡口绕了两趟，没见人回来。";
   if (q.growth.routes.frontier.revisited) return q.growth.routes.frontier.choice === "careful"
     ? "照你留下的工单，来去都有地方搭手。山货也敢往回背了。"
     : "进山那道口我认得。回程我叫他们走旧阶，你画的那根横杠，谁也别抹。";
@@ -343,10 +348,10 @@ export function journeyPresentation(s: State, relationship = false) {
     portrait = q.rescue >= 2 ? "frontier-mentor" : "frontier-boatman";
     body = q.won.includes("culmination")
       ? q.rescue >= 2
-        ? "谷口的灵流已平息，程砚正在卷起护阵旗。他望了望山门方向，笑着催你先走，自己还要等最后一班渡船。"
+        ? "谷口的灵流已平息，程砚正在卷起护阵旗。末一班船还没到。"
         : "谷口的灵流已平息。陶泊用船钩把小舟拢到岸边，给你留了半步下石阶的地方。"
       : q.rescue === 4
-        ? "接应已经完成，探索队回到落脚点。程砚收好归绳，向你指了指谷口的归流阵：“大家都已安顿。接下来，走你自己的路。”"
+        ? "探索队已回到棚下。程砚松开外桩上的归绳，听见棚里有人添柴。"
         : q.rescue === 2 || q.rescue === 3
           ? q.won.includes("frontier")
             ? q.rescue === 3

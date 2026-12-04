@@ -84,7 +84,7 @@ export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRene
     : "“我换了落脚处，先给你寄新地址。你改了路，也记得把信路划给我看。”";
   return `${audience}${name}和你交换了${token}，将约书上先前商定的那一行指给你看。${vow}你接过笔，在那一行下面落了名。${name}也在你名字旁落了款。`;
  }
- case 'meal': return `灯下只剩你们两人。${name}把温着的饭推过来：“刚才说得郑重，饭倒险些凉了。”你们收起${token}与约书，吃完这顿饭。${c.promise==='return'?'长关之后，先报平安，再赴这一桌家常饭。':c.promise==='letters'?'旧图上又添了两处信驿；下次远行，先把新去向留给彼此。':'你们将旧约仔细收好，慢慢说起往后的打算。'}门外潮涨潮落，这回不必急着道别。`;
+ case 'meal': return `你们收好${token}和约书，挨着坐下来吃饭。${c.promise==='letters'?'席间又对了一遍两处信驿的名字。':''}`;
  case 'renew': {
   const opening = `${name}把${token}放在案上，将两人的旧约摊开。`;
   if (reply === "listen") {

@@ -25,6 +25,10 @@ describe.each([
       try {
         expect(root.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain(finalLine);
         expect(root.querySelector(".closing")?.textContent).toContain(finalLine);
+        if (plan === "beacon") {
+          expect(root.querySelector(".opening")?.textContent).toContain("前辈，天黑了怎么走");
+          expect(root.querySelector(".waiting")?.textContent).toContain("守图人熄了主灯");
+        }
         for (const image of root.querySelectorAll("img"))
           expect(existsSync("public" + image.getAttribute("src"))).toBe(true);
         const beats = [...root.querySelectorAll(".beat")];

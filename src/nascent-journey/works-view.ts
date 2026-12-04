@@ -2,7 +2,7 @@ import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { riverSurveyIncome } from "../preparation-rates";
 import { worksTerms, type WorksPlan } from "./works-state";
-import { firstLampEnd, lockWindow, surveyNeeded, worksSites, type WorksMove } from "./works-rules";
+import { firstLampEnd, lockWindow, surveyNeeded, worksFailureObservation, worksSites, type WorksMove } from "./works-rules";
 
 const money = (n: number) => n.toLocaleString("zh-CN");
 const plans = { planLamp:"lamp", planLocks:"locks", planBeacon:"beacon" } as const;
@@ -20,7 +20,7 @@ export function worksGoal(j: NascentJourney) {
   const t = worksTerms(w.plan);
   if (!w.paid) return `古渡的《${t.name}》原型总需 ${money(t.cost)} 下品，首批器件需装配 ${t.months} 月。`;
   if (w.installed < t.months) return `《${t.name}》的料已入库，古渡尚余 ${t.months-w.installed} 个月的装配。`;
-  if (w.failed) return "方才小试失准，可花一个月在原处重校。料款、装配与已测的读数均保留。";
+  if (w.failed) return worksFailureObservation(j) + "可花一个月在原处重校，料款、装配与读数均保留。";
   if (w.plan === "lamp") {
     if (!w.phase) return "梨园的一对支脉灯对着故乡与药畦，小试先看主阀落下时哪头先暗。";
     if (w.phase === 1) return firstLampEnd(j) === "near" ? "梨园近灯先熄，远灯还拖着一尾余光。" : "药畦远灯已暗，近旁的灯芯还有一点红。";
@@ -78,7 +78,7 @@ export function worksActions(s: State): {kind:WorksMove; label:string; detail:st
     add("removeMainMark","撤去原坐标","原位还亮着，只有撤下主灯才能验出这一程是否有别的归路。");
   } else {
     add("recallByMain","循亮处收回银叶","主标已经撤去，原位仍留着一道明亮的旧影。");
-    add("recallBySpare","循副标错刻收念","副架在暗星交错处应光，用它接住从闸外返回的信物。");
+    add("recallBySpare","循副标错刻收念","副架的光比炉沿旧影晚了半息。");
   }
   return actions;
 }

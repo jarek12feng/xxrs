@@ -64,7 +64,10 @@
   font-size: 12px;
   margin-top: 4px;
 }
-.avatar-seal,
+.avatar-seal {
+  width: 44px;
+  border-radius: 50%;
+}
 .save-seal {
   display: grid;
   place-items: center;
@@ -783,7 +786,9 @@
     gap: 4px;
     font-size: 12px;
   }
-  .game-hud .avatar-seal,
+  .game-hud .avatar-seal {
+    width: 32px;
+  }
   .game-hud .sound-toggle,
   .game-hud .avatar-entry small {
     display: none;

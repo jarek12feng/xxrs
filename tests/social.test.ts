@@ -12,6 +12,7 @@ import {
   type Intent,
 } from "../src/core";
 import { createGame as createV4 } from "../src/legacy-v4";
+import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 let sequence = 0;
 function act(s: State, intent: Intent) {
   const before = structuredClone(s);
@@ -163,17 +164,13 @@ it.each(["female"] as ("male" | "female")[])(
       s = choose(act(s, { type: "outing", outing: "walk" }), "care");
       s = act(migrateSave(s), { type: "outing", outing: "night" });
       expect(eventView(s)?.body).toContain("替药工敷过药");
-      expect(eventView(s)?.body).toContain("闭关");
+      expect(eventSpeech(s)?.lines.join("")).toContain("闭关");
       s = choose(s, night);
       s.social.arena.losses = 2;
       s = choose(act(s, { type: "outing", outing: "watch" }), "thanks");
       s = act(migrateSave(s), { type: "confess" });
-      expect(eventView(s)?.body).toContain(
-        night === "promise"
-          ? "出关"
-          : gender === "male"
-            ? "不定什么时候回来"
-            : "不用定日子",
+      expect(eventSpeech(s)?.lines.join("")).toContain(
+        night === "promise" ? "出关来找我" : "我盼你来",
       );
       expect(eventView(s)?.body).toContain(
         gender === "male" ? "归途图" : "引路木符",

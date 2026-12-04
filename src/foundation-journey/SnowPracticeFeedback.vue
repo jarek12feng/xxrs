@@ -4,9 +4,15 @@ import type { State } from '../world';
 import { answeredLineMark, heldLineNote } from './rescue-line';
 import { snowPractice } from './snow-encounter';
 import type { CombatFeedback } from './feedback';
+import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 const props=defineProps<{game:State; feedback?:CombatFeedback|null}>();
-const lastExchange = computed(() => {
+const report = computed(() => {
  const {duel, last} = props.game.foundationJourney;
+ return duel?.turn ? splitExchangeReport(last, `第 ${duel.turn} 合：`) : null;
+});
+const lastExchange = computed(() => {
+ const {duel} = props.game.foundationJourney;
+ const last = report.value?.rest ?? '';
  if (!duel || !['deer', 'frontier', 'rescue', 'steady'].includes(duel.id) || !duel.turn || !last.startsWith(`第 ${duel.turn} 合：`)) return '';
  const feedback = props.feedback;
  const art = feedback?.turn === duel.turn && feedback.art ? feedback.effects[0] : '';
@@ -15,12 +21,12 @@ const lastExchange = computed(() => {
    ? (last.includes(answeredLineMark) ? '内侧回灯，你们一齐拆开了支点' : last.includes(heldLineNote) ? '白布结悬起，灯口露了出来' : '')
    : '';
  const learned = sentences.find(line => line.includes('凝练灵元抵住古道初涌'));
- return [art, sentences[0], rope, learned].filter(Boolean).join(' · ');
+ return [art, report.value?.lead ? '' : sentences[0], rope, learned].filter(Boolean).join(' · ');
 });
 // Only show a settled exchange from this battle, including after loading it.
 const result=computed(()=>{
  const q=props.game.foundationJourney,d=q.duel,practice=snowPractice(props.game);
- if(!d || !['deer','rescue'].includes(d.id) || d.ruleset!==2 || !d.turn || !['public','protect','repair'].includes(practice) || !q.last.startsWith(`第 ${d.turn} 合：`))return;
+ if(!d || !['deer','rescue'].includes(d.id) || d.ruleset!==2 || !d.turn || !['public','protect','repair'].includes(practice) || !report.value?.rest.startsWith(`第 ${d.turn} 合：`))return;
  const rescue=d.id==='rescue';
  const source=practice==='public' ? (rescue?'辨痕应援':'旧门辨痕法') : practice==='protect' ? (rescue?'备用引绳稳住外缘':'温蘅与你试过的引绳') : (rescue?'稳守破障':'试架留引时练过的借力');
  const sentences=q.last.split('。'),effect=sentences.find(line=>line.includes(source));

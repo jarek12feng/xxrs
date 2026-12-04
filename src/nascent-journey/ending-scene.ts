@@ -11,8 +11,11 @@ export function endingScene(s:State) {
   const projectProp = plan === "lamp" ? "/art/items/ziyun-root.webp" : plan === "locks" ? "/art/items/medicine-tag.webp" : "/art/items/route-map.webp";
   const still = (image:string, focus:string, x:number, y:number, prop="") => ({image,focus,x,y,prop,pressure:""});
   const after=afterPage(j);
-  if (after && e.legacy.suAfter && e.legacy.gift==="none" && !e.legacy.witnessed)
-    return still(e.outcome==="ascend" ? "/art/nascent-journey/spirit-landing.webp" : e.legacy.pilot==="returned" ? placeArt.ferry : placeArt.estate,after.focus,64,58,"/art/items/route-map.webp");
+  if (after && e.legacy.suAfter && e.legacy.gift==="none" && !e.legacy.witnessed) {
+    const bank = e.outcome === "ascend" ? "/art/nascent-journey/spirit-landing.webp"
+      : e.legacy.pilot === "returned" ? "/art/nascent-journey/trial-quay.webp" : placeArt.estate;
+    return still(bank,after.focus,64,58,"/art/items/route-map.webp");
+  }
   if (e.outcome === "stay") return still(projectArt,"碑下行录",68,66,projectProp);
   if (e.outcome === "teach") {
     if (e.legacy.recipient === "none") return still("/art/foundation-journey/recovery-stop.webp","未竟的手稿",68,62,"/art/items/manual-breath.webp");

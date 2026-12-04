@@ -56,8 +56,14 @@ it('迟收来信可回看三封带落款旧笺，未收信不提前确认或展�
  expect(JSON.stringify(n)).toBe(before);
 });
 it('晚年与公开席使用同一讲者投影，不冒充沈观微在场',()=>{
- const s=history();s.month=2399;expect(teachingSpeaker(s,'seat').name).toBe('沈观微');
+ const s=history();s.month=2399;
+ expect(teachingSpeaker(s,'seat').available).toBe(false);
+ s.conclave.location='court';s.conclave.introduced=true;
+ expect(teachingSpeaker(s,'seat').name).toBe('沈观微');
  expect(teachingSpeaker(s,'public').name).toBe('当值传讲人');
+ const begun=runGoldenStory(s,{kind:'ask',topic:'method',source:'seat'},'handoff',tick);
+ expect(begun.month).toBe(2400);
+ expect(begun.goldenStory.practice?.feedback).toContain('当值传讲人展开沈观微留下的论法实录');
  s.month=2400;expect(teachingSpeaker(s,'seat').name).toBe('当值传讲人');
  expect(teachingIntroduction(s,'method','seat')).toContain('当值传讲人展开沈观微留下的论法实录');
 });

@@ -57,7 +57,11 @@ export function quote(s: State, move: string) {
     result.passed = next.haze === 'clear' && !next.muddled && (p.step === 0 || next.breath !== 'joined');
     result.failed = !result.passed;
     next.collected = result.passed;
-    result.note = result.passed ? (p.step === 0 ? '清液入瓶，浮浊留在废盏。下一盏的两股药息会互相牵引。' : '清液入瓶，两股药息各自完整，浮浊没有随行。') : '瓶口显出浊影，药息未能完整入瓶；试药已退回原盏，没有损失。';
+    result.note = result.passed ? (p.step === 0 ? '清液入瓶，浮浊留在废盏。下一盏的两股药息会互相牵引。' : '清液入瓶，两股药息各自完整，浮浊没有随行。')
+      : next.muddled ? '开孔时混进去的浊丝浮上瓶颈，试药被你倒回原盏。'
+      : next.haze === 'mixed' ? '浊丝还沉在盏底，注入瓶口时先跟着药液出来。你把试药倒回原盏。'
+      : next.haze === 'floating' ? '灰雾还浮在盏沿。一倾盏，灰雾就裹住瓶口，你只得倒回。'
+      : '青、金两股药息在瓶口仍扭作一绺。你收住手，把试药退回原盏。';
   } else if (next.muddled) return reject('混流尚在；可合盏凉置重来，或用灵草保全已有分离成果');
   else if (move === 'pillWarm') {
     if (next.haze !== 'mixed') return reject('浮浊已经升起，无须反复温盏');
@@ -75,7 +79,10 @@ export function quote(s: State, move: string) {
     if (next.haze === 'clear') return reject('浮浊已排出，无须再开侧孔');
     if (next.haze !== 'floating' || (p.step === 1 && next.breath === 'joined')) {
       next.muddled = true; result.failed = true;
-      result.note = '侧孔卷起混流，药息裹住浊丝；孔口已合上，先前引入旁盏的药息仍在。';
+      result.note = (next.haze !== 'floating'
+        ? '灰浊还沉在盏底。侧孔一开，涌起的药液把浊丝卷进了药息。'
+        : '灰雾已经到了孔边，青、金两股却仍相牵。青息随灰雾一动，金息也把浊丝拖回了盏里。')
+        + (next.breath === 'sidecup' ? '旁盏里的青息仍在。' : '你合住了侧孔。');
     } else { next.haze = 'clear'; result.note = '灰雾沿侧孔落入废盏，清液仍在主盏。'; }
   }
   return result;

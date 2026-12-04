@@ -8,8 +8,88 @@ import {
   lizhaoTick,
   chooseLizhaoMove,
 } from "../tools/lizhao-fixture";
-import { runLizhao } from "../src/lizhao/rules";
-import type { Intent } from "../src/core";
+import { lizhaoGoal, lizhaoQuote, runLizhao } from "../src/lizhao/rules";
+import { dispatch, type Intent } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
+import { recordFact } from "../src/proof-chronicle/rules";
+import { lizhaoOptions } from "../src/lizhao/view";
+
+it.each([0, 6])("扣药后在原地交代接应、加价与实际伤势，初始伤势 %i", async injury => {
+  const initial = lizhaoFixture();
+  Object.assign(initial.lizhao, { location: "chamber", outerCleared: true, cleared: true, recipeVerified: true, reagent: 2 });
+  initial.injury = injury;
+  recordFact(initial, "keeping");
+  const game = shallowRef(initial);
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: "take-reserved-lizhao-herbs" }); },
+  }) });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]')!.click();
+    await nextTick();
+    const choices = host.querySelector('.allocation-choices')!;
+    const buttons = [...choices.querySelectorAll('button')];
+    expect(buttons).toHaveLength(3);
+    expect(choices.textContent).toContain(injury === 6 ? "伤势已达上限" : "违誓伤势 +1");
+    buttons[2]!.click();
+    await nextTick();
+    expect(game.value.lizhao).toMatchObject({ allocation: "seize", pursuit: "rumor", reagent: 3 });
+    expect(game.value.month).toBe(initial.month);
+    expect(game.value.injury).toBe(injury === 6 ? 6 : 1);
+    const result = host.querySelector('[aria-label="分药结果"]');
+    expect(result?.textContent).toContain('撤了私船接应');
+    expect(result?.textContent).toContain('加收8 中品灵石');
+    expect(result?.textContent).toContain(injury === 6 ? "伤势已达上限" : "伤势 +1");
+    expect(host.textContent).toContain("先循归港航路回去");
+    expect(actionReceipt(initial, game.value, { type: "lizhao", action: { kind: "allocate", allocation: "seize" } })?.sceneLocal).toBe(true);
+    const returned = structuredClone(game.value);
+    returned.lizhao.location = "harbor";
+    returned.itemGrowth.golden.heard = true;
+    expect(lizhaoGoal(returned)).toContain("到分药台找药船管事");
+    const rumor = { type: "lizhao", action: { kind: "rumor" }, id: "lizhao-harbor-rumor" } as const;
+    const warned = dispatch(returned, rumor);
+    expect(lizhaoGoal(warned)).toContain("北侧旧航道");
+    expect(actionReceipt(returned, warned, rumor)?.sceneLocal).toBe(true);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("旧丹炉先给实物线索与成本，合槽后在炉旁说明失手缘由", async () => {
+  const s = lizhaoFixture();
+  Object.assign(s.lizhao, { location: "chamber", cleared: true, outerCleared: true });
+  const game = shallowRef(s);
+  let serial = 0;
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => {
+      if (intent.type === "lizhao") game.value = runLizhao(game.value, intent.action, `assay-ui-${++serial}`, lizhaoTick);
+    },
+  }) });
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent?.trim() === label);
+    expect(button?.disabled).toBe(false);
+    button!.click();
+    await nextTick();
+  };
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="furnace"]')!.click();
+    await nextTick();
+    await click("备普通灵草试炉");
+    expect(host.querySelector(".assay-observation")?.textContent).toContain("两道药液还缠在槽口");
+    const bind = [...host.querySelectorAll(".lizhao-choice")].find(row => row.textContent?.startsWith("合槽收药"));
+    expect(bind?.textContent).toContain("1月");
+    expect(bind?.textContent).not.toMatch(/将失稳|药理验成/);
+    await click("合槽收药");
+    expect(host.querySelector('.assay-observation [role="status"] > p')?.textContent).toContain("两股还缠在一起的药液");
+    expect(host.querySelector(".past-response")?.textContent ?? "").not.toContain("浑涡");
+    await click("分槽缓炼");
+    await click("合槽收药");
+    expect(game.value.lizhao.recipeVerified).toBe(true);
+  } finally { app.unmount(); host.remove(); }
+});
 
 it("外层分潮阵眼跟随真实潮势，受击反馈可略过", async () => {
   vi.useFakeTimers();
@@ -58,6 +138,29 @@ it("外层分潮阵眼跟随真实潮势，受击反馈可略过", async () => {
   } finally {
     app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();
   }
+});
+
+it("分潮阵枢闭合时抢攻，反冲当场可见，精确推演留在选择之外", async () => {
+  const s = lizhaoFixture();
+  s.lizhao.location = "outer";
+  s.lizhao.duel = { kind: "outer", hp: 120, enemy: 360, turn: 0, effect: "", toxin: 0 };
+  const game = shallowRef(s);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => {
+      if (intent.type === "lizhao") game.value = runLizhao(game.value, intent.action, "closed-tide-strike", lizhaoTick);
+    },
+  }) });
+  app.mount(host);
+  try {
+    expect(host.querySelector(".combat-tell")?.textContent).toContain("石瓣的边沿仍紧紧扣在一起");
+    host.querySelector<HTMLButtonElement>('[data-combat-command="strike"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".lizhao-contact")?.textContent).toContain("黑沫顺着反冲扑回你腕间");
+    expect(host.querySelector(".combat-commands")?.textContent).not.toContain("承伤");
+    expect(host.querySelector(".combat-reference details")?.textContent).toContain("承伤");
+  } finally { app.unmount(); }
 });
 
 it.each([
@@ -181,7 +284,7 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
   };
   try {
     const before = JSON.stringify(state.value);
-    await click("药船修士与分药台");
+    await click("药船修士");
     expect(JSON.stringify(state.value)).toBe(before);
     await click("独立勘探");
     await click("药囊与静养处");
@@ -226,6 +329,9 @@ it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
   const s = lizhaoFixture();
   s.lizhao.location = 'bay';
   s.lizhao.pursuit = 'defeated';
+  s.lizhao.allocation = 'seize';
+  s.lizhao.cleared = true;
+  s.lizhao.recipeVerified = true;
   const host = document.createElement('div');
   const app = createApp({render:()=>h(LizhaoPanel,{game:s,busy:false})});
   app.mount(host);
@@ -234,22 +340,43 @@ it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
     expect(person).toBeTruthy();
     person!.click(); await nextTick();
     expect(await readDialogue(host)).toContain('我输了');
+    expect(host.querySelector('.npc-speech')?.textContent).toContain('是我自己应下的');
+    const rows = [...host.querySelectorAll('.compact-choices .lizhao-choice')];
+    expect(rows).toHaveLength(4);
+    expect(rows[0]?.textContent).toContain('18 中品');
+    expect(rows[3]?.textContent).toContain('私人接应断绝');
+    const choices = [['negotiate', 24], ['expose', 24], ['spare', 32], ['kill', 32]] as const;
+    for (const [index, [kind, rate]] of choices.entries()) {
+      const option = lizhaoOptions(s).find(row => row.action.kind === kind)!;
+      expect(rows[index]?.textContent).toContain(`${rate} 中品灵石`);
+      const settled = runLizhao(s, option.action, `bay-price-${kind}`, lizhaoTick);
+      expect(lizhaoQuote(settled, { kind:'resupply' }).stones).toBe(rate * 100);
+    }
   } finally {app.unmount();}
 });
-it("药船修士在合作后仍留在港口，可继续查看行前叮嘱", async () => {
+it.each([
+  ["cooperate", "上回走到的那块石头标在图上"],
+  ["independent", "道友自己走，那张图我便收了"],
+] as const)("离照港药船修士按 %s 分支开口，附近入口使用短标签", async (route, line) => {
   const s = lizhaoFixture();
   s.lizhao.location = "harbor";
-  s.lizhao.route = "cooperate";
+  s.lizhao.route = route;
   const host = document.createElement("div");
   document.body.append(host);
   const app = createApp({ render: () => h(LizhaoPanel, { game: s, busy: false }) });
   app.mount(host);
   try {
     const person = host.querySelector<HTMLButtonElement>('[data-hotspot="friends"]');
-    expect(person).toBeTruthy();
+    expect(person?.getAttribute('aria-label')).toBe('药船修士');
+    expect(person?.querySelector('img')).not.toBeNull();
+    expect(person?.querySelector('.hotspot-mark')).toBeNull();
+    for (const id of ['supplies', 'path']) {
+      expect(host.querySelector(`[data-hotspot="${id}"].label-point`)).not.toBeNull();
+      expect(host.querySelector(`[data-hotspot="${id}"] .hotspot-mark`)).toBeNull();
+    }
     person!.click();
     await nextTick();
-    expect(await readDialogue(host)).toContain("潮毒最会趁人逞强");
+    expect(await readDialogue(host)).toContain(line);
     expect(host.querySelector('img[src="/art/scene-people/lizhao-apothecary-v1.webp"]')).toBeTruthy();
   } finally { app.unmount(); host.remove(); }
 });

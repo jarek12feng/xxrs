@@ -3,6 +3,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { readWindowLayout } = require("../desktop/window-layout.cjs");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xxrs-desktop-"));
 const bundle = path.join(temp, "probe.js");
 const args = process.argv.slice(2);
@@ -19,12 +20,13 @@ try {
     platform: "browser",
   });
   for (let run = 0; run < repeat; run++) {
+    const profile = path.join(temp, `profile-${run}`);
     for (const phase of ["write", "read", "corrupt", "recovered"]) {
       const result = spawnSync(
         require("electron"),
         [
           "tools/desktop-smoke.cjs",
-          path.join(temp, `profile-${run}`),
+          profile,
           phase,
           bundle,
           ...(args[0] ? [path.resolve(args[0])] : []),
@@ -38,6 +40,10 @@ try {
             `Desktop ${phase} failed: status=${result.status}, signal=${result.signal}, error=${result.error?.message}`,
           )
         );
+      if (
+        phase === "write" &&
+        !readWindowLayout(path.join(profile, "cultivation-life", "window-layout.json"))
+      ) throw new Error("Quitting from the game did not save the window layout");
     }
     console.log(
       JSON.stringify({

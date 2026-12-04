@@ -21,7 +21,7 @@ it('Gu guards the return route while Ye speaks from measurements, without invent
   sea.cleared = 1; sea.reward = 'manual'; sea.manual = true;
   sea.notice = 300;
   expect(outerSeaDialogue(sea, 'gu')[0]).toContain('旧卷里记的靠岸处');
-  expect(outerSeaDialogue(sea, 'ye')[0]).toContain('新勘的支路，仍在你手里');
+  expect(outerSeaDialogue(sea, 'ye')[0]).toContain('要不要画给他们，由你定');
 });
 it('harbor dialogue respects seized supplies and the rival never speaks after death', () => {
   const l = freshLizhao();

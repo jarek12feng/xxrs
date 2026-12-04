@@ -325,7 +325,7 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
     verse: "船擦着岬角绕到背风面。侧壁的窄阶刚好露出，第三阶旁是你勘路时留下的记号。",
     boatLeavesOnApproach: true,
     disembark: { x: 39, y: 83 },
-    arrivalNote: "船已在背风泊点系好。你敛住丹元，沿熟悉的窄阶穿回山门。",
+    arrivalNote: "船已在背风泊点系好。你敛住丹元，沿留过记号的窄阶登上云外石台。",
   };
   if (sound === "coast" && input.to === "home") return {
     departureNote: "古渡的木桩渐渐退到船尾。船头循着岬角转向云壁。",
@@ -333,7 +333,7 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
     verse: "云壁从海雾里现出轮廓。船绕入山脚的背风处，石阶从潮水边往上延伸。",
     boatLeavesOnApproach: true,
     disembark: { x: 39, y: 83 },
-    arrivalNote: "船已泊在岬脚。你沿石阶登上云外石台，循归山旧路回听松行前居。",
+    arrivalNote: "船已泊在岬脚。你沿石阶登上云外石台，台后的旧路通往听松行前居。",
   };
   if (sound === "coast") return {
     departure: groundPanorama.sea,

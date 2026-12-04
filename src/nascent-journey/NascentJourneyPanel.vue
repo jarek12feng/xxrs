@@ -13,7 +13,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import type { BattleState, Move } from "../combat";
-import { queRemaining, youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
+import { isWitnessRead, queRemaining, youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
 import { starExchange, type StarAction, type StarFight } from "./star-recovery";
 import { journeyBattleReceipt } from './battle-aftermath';
 import { nascentLandmark } from "./landmark";
@@ -23,16 +23,17 @@ import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts,
 import { nascentJourneyView } from "./view";
 import { nascentEvidenceCount } from "./growth";
 import { voyageDescription } from "./voyage-view";
+import { furnaceOutcome } from "./furnace";
 import { worksGoal } from "./works-view";
 import { ridgeSkiffRecord, ridgeSkiffTell } from "./gate";
 import { gateRoad } from "./gate-ui";
-import { innerMouth, isSuMove, suReading } from "./su-return";
+import { atSuWater, innerMouth, isSuMove, suReading, suReturnReading, suStationReading, suWatchReading } from "./su-return";
 import { trialReadings } from "./tide-readings";
 import StarBridge from "./StarBridge.vue";
 import RidgeFord from "./RidgeFord.vue";
 import WorksChooser from "./WorksChooser.vue";
-import { atSuWater } from "./su-return";
-import { afterReading } from "./su-afterword";
+import { afterPage, afterReading } from "./su-afterword";
+import { beaconWorksReading, lockConvoyReading } from "./fullworks-view";
 import SuReturnBoat from "./SuReturnBoat.vue";
 import EndingStage from "./EndingStage.vue";
 import JourneyWorld from "./JourneyWorld.vue";
@@ -87,8 +88,9 @@ watch(() => props.game, (next, previous) => {
     resumed = false;
   }
   if (!action) return;
-  if (action.kind === 'readLuPost') {
-    response.value = next.nascentJourney.note;
+  if (isWitnessRead(action.kind)) {
+    witnessReadout.value = next.nascentJourney.note;
+    response.value = "";
     return;
   }
   const star = previous.nascentJourney.starRecovery?.fight;
@@ -142,6 +144,7 @@ const image = computed(() => {
   return placeArt[location.value];
 });
 const response = ref("");
+const witnessReadout = ref("");
 const actor = useSceneApproach({ animated: () => true, initial: starts[location.value] });
 const { position, moving, frame, facing } = actor;
 const openedPass = computed(() => !remote.value && location.value === "pass" && j.value.pilgrimage.monument
@@ -149,11 +152,34 @@ const openedPass = computed(() => !remote.value && location.value === "pass" && 
 const { casting, airborne } = useSnowPassCast(openedPass, moving);
 
 const trail: JourneyPoint = { id:"trail", label:"未竟的行程", x:52,y:57,foot:{x:46,y:78},actions:["continueTravel"] };
+function returnPoint(point: JourneyPoint): JourneyPoint {
+  if (point.id !== "su-after" || j.value.ending.outcome !== "stay") return point;
+  const page = afterPage(j.value);
+  if (!page) return point;
+  const { suAfter, chart } = j.value.ending.legacy;
+  const bank = { ...point, label: page.focus, foot: { x: 59, y: 93 } };
+  if (suAfter === "moored") return {
+    ...bank, x: 58, y: 91, label: chart?.handoff === "ready" ? "远测私图" : "药驿公图",
+    reading: afterReading(j.value), landmark: true,
+  };
+  if (suAfter && atSuWater(props.game)) return { ...bank, reading: afterReading(j.value), landmark: true };
+  return bank;
+}
+
 function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
   const chart = j.value.ending.legacy.chart;
   if (!chart && view.value.actions.some(a => a.kind === "inspectSuStation")) {
     return points.map(p => p.id === "su-station"
-      ? withJourneyActor(p, "苏婉宁", "/art/companionship/shentinglan-work.webp", atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
+      ? withJourneyActor({ ...p, speech: "我要找的是回来的水。你替我镇住一扇门，我下去看尺。" },
+        "苏婉宁", "/art/companionship/shentinglan-work.webp", atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
+      : p);
+  }
+  const record = suStationReading(props.game);
+  if (record) {
+    const copied = chart?.station === "copied" || chart?.station === "salvaged";
+    const chartPoint = atQuay.value ? { x: 67, y: 90, foot: { x: 61, y: 95 } } : { x: 56, y: 49 };
+    return points.map(p => p.id === "su-station"
+      ? { ...p, reading: record, landmark: true, ...(copied ? { ...chartPoint, label: "沉驿逆尺拓片" } : {}) }
       : p);
   }
   if (!chart || chart.station !== "sounding" || chart.grounded || !view.value.actions.some(a => a.kind === "suPostInner")) return points;
@@ -170,20 +196,64 @@ const landmarks = computed(() => {
     return surveyMouths([...quayPoints,...oldPoints(j.value),...peoplePoints(props.game)]).map(p => {
       if (p.id === "works-road" && road) return {...p, label:road.label, actions:road.moves};
       if (p.id === "su-helm" && j.value.ending.legacy.chart && j.value.ending.legacy.pilot === "none" && atSuWater(props.game)) {
-        if (j.value.fullWorks.phase >= 3) return withJourneyActor(p, "苏婉宁", "/art/companionship/shentinglan-work.webp", 58, 90);
-        return { ...p, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
+        const speech = "这趟我来掌舵。缆一松，你看好起航那盏灯。";
+        if (j.value.fullWorks.phase >= 3) return withJourneyActor({ ...p, speech }, "苏婉宁", "/art/companionship/shentinglan-work.webp", 58, 90);
+        return { ...p, speech, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
       }
       return p;
-    })
-      .filter(p => p.id === "old-landmark" || p.id === "quay-return" || p.id === "works-plan" && j.value.gate.solved && !j.value.works.complete || view.value.actions.some(a => p.actions.includes(a.kind)));
+    }).map(returnPoint)
+      .filter(p => p.reading || p.id === "old-landmark" || p.id === "quay-return" || p.id === "works-plan" && j.value.gate.solved && !j.value.works.complete || view.value.actions.some(a => p.actions.includes(a.kind)));
   }
   const points = nearForge.value && location.value === "furnace" ? forgePoints : placePoints[location.value];
-  const situated = surveyMouths(points).filter(p => p.id !== "que-forge" || queRemaining(props.game) > 0).map(p => {
-    if (p.id === "que-forge") return withJourneyActor(p, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 80, 85);
+  const f = j.value.furnace;
+  const queAtForge = f.turned && !f.recalled && queRemaining(props.game) > 0;
+  const situated = surveyMouths(points).map(returnPoint).filter(p => p.id !== "que-forge" || queAtForge).map(p => {
+    if (p.id === "beacon-traveler")
+      return withJourneyActor({ ...p, speechTurns: ["我抄了半天，一阵风险些把纸刮走。", "道友，碑背那条细线是你刻的么？我想自己走走看。"] },
+        "测路人", "/art/characters/hero-female.webp", 57, 81);
+    const worksReading = lockConvoyReading(j.value, p.id) ?? beaconWorksReading(j.value, p.id);
+    if (worksReading) return { ...p, reading: worksReading, landmark: true,
+      labelOnly: p.id === "star-foil" || p.id === "back-chart" || p.labelOnly };
+    if (p.id === "que-forge") {
+      const reading = furnaceOutcome(f);
+      const speech = reading ? "火落定了。你先把神念收回来，绳还在脚边。" : "这一炉火还没分。你想怎么用？我在这边守着另一盘。";
+      return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) }, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 80, 85);
+    }
+    if (p.id === "rings" && f.outcome !== "none") return { ...p, reading: furnaceOutcome(f), landmark: true };
+    if (p.id === "stone-back" && !j.value.steles.inside && j.value.steles.layers >= 2)
+      return { ...p, reading: voyageDescription(j.value), landmark: true };
     if (p.id === "mouth" && queRemaining(props.game) <= 0) return { ...p, actions: [...p.actions, "shareFlame"] };
-    if (p.id === "remedy-trader" && j.value.valley.lured && j.value.valley.outcome === "none" && queRemaining(props.game) > 0)
-      return withJourneyActor(p, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 42, 68);
-    if (p.id === "su-watch") return withJourneyActor(p, "掌舟学徒", "/art/nascent-journey/stay-apprentice-wait.webp", 42, 83);
+    if (p.id === "remedy-trader" && j.value.valley.lured && j.value.valley.outcome === "none" && queRemaining(props.game) > 0) {
+      const speech = j.value.people?.trail === "tracks"
+        ? "药在我手上，瓶还没封。你若能替我分稳药性，药引给你。"
+        : "泉边那枚药熟了。道友肯分我半枚么？药引我来给。";
+      return withJourneyActor({ ...p, speech }, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 42, 68);
+    }
+    if (p.id === "root-bed" && j.value.valley.outcome !== "none") return { ...p, reading: voyageDescription(j.value), landmark: true };
+    if (p.id === "su-signal") {
+      const reading = suReturnReading(props.game);
+      if (reading && j.value.ending.legacy.pilot !== "returned") return { ...p, reading, landmark: true };
+      if (reading) {
+        const { chart, pact } = j.value.ending.legacy;
+        const record = { ...p, reading, label: "归程图", x: 59, y: 82, foot: { x: 65, y: 91 } };
+        if (!atSuWater(props.game) || j.value.voyage.domain || j.value.fullWorks.phase >= 3) return { ...record, landmark: true };
+        const speech = pact === "none" && chart?.handoff === "ready"
+          ? "头一回交班，钟一响我差点又去拿篙。想起这一班归他，才又坐下。"
+          : pact === "none" && chart?.handoff === "missed"
+            ? "上一班我替他接回了船。舷板补好以后，再让他试一趟。"
+            : "来，替我按住图角。我给你指指回汊里最窄的一段。";
+        return { ...record, speech, label: "苏婉宁 · 归程图", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 67.5, width: 9, height: 27 } };
+      }
+    }
+    if (p.id === "su-watch") {
+      const handoff = j.value.ending.legacy.chart?.handoff;
+      const reading = suWatchReading(props.game);
+      if (handoff === "ready") return { ...p, reading, label: "药船轮值簿", x: 73, y: 85, foot: { x: 66, y: 92 }, labelOnly: true, landmark: true };
+      const speech = handoff === "missed" ? "船一响，我手都僵了。等把舷板补好，下回也让我自己看看船尾。"
+        : "苏师傅说这班让我自己接。头一回，劳你在岸上多看我一眼。";
+      return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) },
+        "掌舟学徒", "/art/nascent-journey/stay-apprentice-wait.webp", 42, 83);
+    }
     if (location.value === "trialBank" && p.id === "downstream" && j.value.voyage.pair === "forgeRoot") return {...p, x: j.value.voyage.bank === "orchard" ? 78 : 31, y:55, label:"水下根须"};
     if (location.value === "gate" && p.id === "gate-skiff" && j.value.gate.ridgeSkiff && j.value.gate.ridgeSkiff!=="drifting") {
       const moored=j.value.gate.ridgeSkiff==="moored";
@@ -195,13 +265,12 @@ const landmarks = computed(() => {
   situated.push(...oldPoints(j.value),...peoplePoints(props.game));
   if (hasDesk.value) situated.push(endingDesk.value);
   return situated.filter(p => !casting.value || !["young-sword", "pass-stone", "ridge-ford"].includes(p.id))
-    .filter(p => p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
+    .filter(p => p.reading || p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
     || view.value.actions.some(a => p.actions.includes(a.kind)));
 });
 const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
 const rows = computed(() => view.value.actions.filter(a => chosen.value?.actions.includes(a.kind)));
 const chartReading = computed(() => {
-  if (selected.value==="su-after") return afterReading(j.value);
   if (selected.value === "su-inner" || selected.value === "su-outer") {
     const inside = selected.value === "su-inner";
     return inside === innerMouth(j.value) ? "贴近水面，一丝黑油从石缝里翻上来。闻着像古渡旧驿的灯芯。" :
@@ -221,6 +290,7 @@ function choose(id:string) {
   if (!point) return;
   actor.cancel();
   response.value = "";
+  witnessReadout.value = "";
   if (id==="old-landmark") {field.value=siteHere(j.value);selected.value="";return;}
   if (id === "ridge-ford" && j.value.voyage.ridgeSurvey) {selected.value="";atSnowPass.value=false;return;}
   if (id === "ending-desk") {selected.value="";endingOpen.value=true;return;}
@@ -246,12 +316,14 @@ function choose(id:string) {
 function perform(kind:NascentJourneyMove) {
   if (props.busy || !rows.value.some(a => a.kind === kind && !a.error)) return;
   actor.skip();
-  selected.value = "";
-  if (kind === "readLuPost") submitted = { game: props.game, action: { kind } };
+  witnessReadout.value = "";
+  if (isWitnessRead(kind)) submitted = { game: props.game, action: { kind } };
+  else if (selected.value !== "wen-plate" && selected.value !== "shen-boat") selected.value = "";
   emit("act", { type:"nascentJourney", action:{kind} });
 }
 function closeInspector() {
   selected.value = "";
+  witnessReadout.value = "";
   actor.cancel();
 }
 function overlook() {
@@ -273,7 +345,7 @@ watch(location, place => {
   actor.reset(atQuay.value ? {x:29,y:87} : starts[place]);
 });
 watch(() => j.value.note, note => {
-  response.value = note;
+  if (!witnessReadout.value) response.value = note;
 });
 </script>
 
@@ -303,13 +375,14 @@ watch(() => j.value.note, note => {
       <p v-if="j.note">{{j.note}}</p>
       <p>元婴修为 {{j.growth.cultivation}} · 此段可积至 {{nascentCap(j.growth.cultivation)}}。</p>
     </template>
+    <p v-if="chosen?.id === 'que-gate' && chosen.kind === 'person'">{{ chosen.status }}</p>
     <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j) : ridgeSkiffRecord(j)}}</p>
     <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
     <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>
-    <p v-if="chartReading" class="tide-reading">{{chartReading}}</p>
+    <p v-if="chosen?.reading" class="tide-reading">{{chosen.reading}}</p>
+    <p v-else-if="chartReading" class="tide-reading">{{chartReading}}</p>
     <p v-else-if="tidalScene && readings.nearText && chosen && !chosen.id.startsWith('su-') && chosen.id !== 'signal' && !j.gate.opened" class="tide-reading">{{readings.nearText}} {{readings.farText}}</p>
     <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>
-    <p v-if="chosen?.id === 'public-bell' && j.fullWorks.sounded && !j.fullWorks.failed && j.fullWorks.phase === 1" class="tide-reading">{{view.description}}</p>
     <p v-if="chosen?.id === 'full-plan' || chosen?.id === 'works-yard' && j.growth.cultivation >= 1800" class="tide-reading">{{view.description}}</p>
     <p v-if="j.works.plan === 'lamp' && j.fullWorks.phase < 3 && (chosen?.id === 'trunk' || chosen?.id === 'water-board')" class="tide-reading">{{view.description}}</p>
     <p v-if="chosen?.id === 'rings' && !j.furnace.turned" class="forge-reading">{{view.description}}</p>
@@ -326,6 +399,7 @@ watch(() => j.value.note, note => {
       <p v-if="row.detail">{{row.detail}}</p>
       <p v-if="row.error" class="action-error">{{row.error}}</p>
     </article>
+    <p v-if="witnessReadout" class="witness-readout" role="status">{{ witnessReadout }}</p>
     <template v-if="remote && chosen?.id === 'dispatch'">
       <p>古渡船工捎来半截沾盐的旧缆。上回测绘队立杆的地方，昨夜搁浅了一艘没有来路的舟。</p>
       <button :disabled="busy" @click="emit('sea')">循外海旧航路</button>
@@ -337,6 +411,7 @@ watch(() => j.value.note, note => {
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
 .nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="remedy-trader"]) { height: 16%; width: 8%; }
+.nascent-journey-stage :deep(.scene-actor[data-hotspot="beacon-traveler"]) { height: 20%; width: 9%; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
 .tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
 .journey-action { display:grid; gap:5px; }

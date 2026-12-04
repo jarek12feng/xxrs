@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ProofChoice from "../proof-chronicle/ProofChoice.vue";
+import { vowRecoilText } from "../proof-chronicle/content";
+import { hasFact, vowRecoil } from "../proof-chronicle/rules";
 import { readFerryPlace, writeFerryPlace, type FerryPlace } from "../scene2d/story-preference";
 import { useFoundationBattleField } from "./battle-presentation";
 import WellTrialLight from "./WellTrialLight.vue";
@@ -63,6 +65,7 @@ import SecretPactPanel from "../secret-pact/SecretPactPanel.vue";
 import { foundationCap, foundationBlock } from "./growth-state";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import type { Move } from "../expedition/content";
 import { heroArt, sceneSpeakerArt } from "../presentation/art";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
@@ -129,6 +132,7 @@ const preparation = computed(() =>
 const middlePreparation = computed(() => props.mode === "journey" && canPlanFoundationMiddle(props.game));
 const ending = computed(() => homecoming(props.game));
 const q = computed(() => props.game.foundationJourney);
+const foundationReport = computed(() => q.value.duel?.turn ? splitExchangeReport(q.value.last, `第 ${q.value.duel.turn} 合：`) : null);
 const board = computed(() => foundationBoard(props.game));
 const boardReward = computed(
   () =>
@@ -190,6 +194,14 @@ const ferryPlace = ref(readFerryPlace(props.game, localStorage));
 const inWellRoom = computed(() => canEnterWellRoom.value &&
   (ferryPlace.value === "well" || (!ferryPlace.value && q.value.ferry === 2)));
 const atFerryShore = computed(() => atFerry.value && !inWellRoom.value && props.game.realm === 1);
+const freshFerryBreak = ref<{ recoil: string }>();
+watch(() => props.game, (after, before) => {
+  freshFerryBreak.value = undefined;
+  if (!atFerryShore.value || before.foundationJourney.location !== "ferry" ||
+      before.foundationJourney.ferryOutcome !== "none" || after.foundationJourney.ferryOutcome !== "break") return;
+  const recoiled = !hasFact(before, "ferryBreak") && hasFact(after, "ferryBreak") && vowRecoil(before, "ferryBreak");
+  freshFerryBreak.value = { recoil: recoiled ? vowRecoilText(after.injury > before.injury) : "" };
+});
 const atWellEntrance = computed(() => atFerryShore.value && q.value.ferry === 1);
 watch([() => q.value.location, () => q.value.ferry], () => {
   ferryPlace.value = readFerryPlace(props.game, localStorage);
@@ -259,9 +271,11 @@ const fieldBackdrop = computed(() => {
 });
 const inInfirmary = computed(() => ferrySide.value && active.value === "ferry-kin" && q.value.sister === "reunited");
 const encounterReceipt = ref("");
+const reunionReceipt = ref(false);
 watch(
-  [active, () => q.value.location, () => q.value.last],
-  ([target, location, last], [previousTarget, previousLocation, previousLast]) => {
+  [active, () => q.value.location, () => q.value.last, () => q.value.sister],
+  ([target, location, last, sister], [previousTarget, previousLocation, previousLast, previousSister]) => {
+    reunionReceipt.value = target === "ferry-kin" && sister === "reunited" && previousSister !== sister;
     if (target !== previousTarget || location !== previousLocation) {
       encounterReceipt.value = "";
     } else if (last !== previousLast && (target === "encounter" || ferrySide.value)) {
@@ -437,13 +451,13 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
   boatmanSpeaking.value = asked && boatmanSelected.value;
 });
 const hotspots = computed(() => [
-  ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 65, y: 64 }] : []),
+  ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 87, y: 61, landmark: true }] : []),
   ...(arrival.value && arrival.value.site !== "frontier" ? [arrival.value] : []),
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
-    speaker:"周雁回", speech:lossRound.value ? "别急着下台。你站回那块青砖，我把刚才的步子再走一次。" : "榜上的名次定了，我还在。方才你若还有一剑想试，便到线里来。",
+    speaker:"周雁回", speech:lossRound.value ? "先把握剑的手松一松。等你缓过劲，我再走一遍。你只管看我的脚。" : "你赢我的那一场，我还想再讨教两招。得空就来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [{ id:"estate-channel", label:q.value.sides.estate.step === 1 ? "育苗渠闸" : "老根下的细渠", x:62,y:61 }] : []),
@@ -461,6 +475,7 @@ const hotspots = computed(() => [
   {
     id: "encounter",
     kind: props.mode !== 'board' && presentation.value.speaker ? "person" as const : undefined,
+    labelOnly: atInn.value && q.value.sides.inn.step === 3,
     speech: boatmanSpeaking.value && presentation.value.speaker === '陶泊' ? boatmanSpeech : props.mode !== 'board' ? presentation.value.speech : undefined,
     speaker: presentation.value.speaker,
     actorControl: companionIsSpeaker.value,
@@ -477,7 +492,7 @@ const hotspots = computed(() => [
               ferry: inWellRoom.value ? wellEncounterLabel.value : q.value.ferry === 1 ? "沉井石阶" : "离渡石阶",
               estate: "药庄",
               snow: ["碑脚旧令", "西门留引", "西门石案", "雪线阵口"][q.value.sides.snow.step],
-              inn: "旅亭",
+              inn: q.value.sides.inn.step === 3 ? "行旅近况" : "旅亭",
               frontier: "古道",
             }[q.value.location],
     x: inWellRoom.value ? 56 : snowApproach.value ? 51 : foundationSpeakerFoot.x,
@@ -492,7 +507,7 @@ const hotspots = computed(() => [
     : []),
   ...(boatmanPresent.value && presentation.value.speaker !== '陶泊' ? [{
     id:'freight-boatman', label:'陶泊', kind:'person' as const, speaker:'陶泊',
-    speech:boatmanSpeaking.value ? boatmanSpeech : undefined,
+    speech:boatmanSpeaking.value ? boatmanSpeech : '且等我系好船。你找我有事？',
     x:frontierBoatmanFoot.x, y:45, foot:frontierBoatmanFoot, actor:sceneSpeakerArt['陶泊'],
   }] : []),
   ...(props.mode === "journey" && q.value.location === "frontier" && q.value.condensation &&
@@ -500,11 +515,14 @@ const hotspots = computed(() => [
     ? [{ id: "culmination", label: "石阶上的归流阵", x: 64, y: 42 }] : []),
   ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label, x: 40, y: 69 }] : []),
   ...(atFerry.value ? [
-    ferryKin(props.game, active.value === "ferry-kin" || (q.value.sister !== "reunited" && fieldBackdrop.value.endsWith("/wuming-ferry.webp"))),
+    {
+      ...ferryKin(props.game, active.value === "ferry-kin" || (q.value.sister !== "reunited" && fieldBackdrop.value.endsWith("/wuming-ferry.webp"))),
+      ...(reunionReceipt.value ? { speech: undefined } : {}),
+    },
     { id: "ferry-records", label: "渡口凭据桌", x: 84, y: 57 },
   ] : []),
   ...(atInn.value ? [
-    { id: "inn-trace", label: innField.value.trace, x: 68, y: q.value.sides.inn.step < 2 ? 72 : 64 },
+    { id: "inn-trace", label: innField.value.trace, labelOnly: true, x: 68, y: q.value.sides.inn.step < 2 ? 72 : 64 },
     ...(q.value.sides.inn.step >= 2 ? [{ id: "inn-cross", label: innAtGate.value ? "过桥去溪边小亭" : "过桥回驿门", x: 18, y: 48 }] : []),
   ] : []),
   ...storyObjects.value,
@@ -527,7 +545,11 @@ const hotspots = computed(() => [
   if (spot.id === "closure") return innAtGate.value === (q.value.sides.inn.outcome === "leave");
   if (spot.id === "road") return innAtGate.value;
   if (spot.id === "inn-trace" && q.value.sides.inn.step >= 2) return !innAtGate.value;
-  if (spot.id === "encounter" && q.value.sides.inn.step === 2) return !innAtGate.value;
+  if (spot.id === "encounter") {
+    if (q.value.sides.inn.step === 2) return !innAtGate.value;
+    if (q.value.sides.inn.step === 3)
+      return innAtGate.value && options.value.some(option => foundationActionObject(option.action) === "encounter");
+  }
   return true;
 }));
 const companionTarget = computed(() => !sceneBattle.value && companionIsSpeaker.value
@@ -670,6 +692,7 @@ function cultivationOutlookAct(intent: Intent) {
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>
           <template #result>
+            <p v-if="foundationReport?.lead" class="pursuit-result" role="status">{{ foundationReport.lead }}</p>
             <p v-if="committedExchange?.effects.includes('照玄护脉法')" class="pursuit-result" role="status">本合使出了照玄护脉法。</p>
             <p v-if="committedExchange?.effects.includes(wellOpening.result)" class="pursuit-result" role="status">{{ wellOpening.result }}</p>
             <p v-if="combatFeedback?.pursuit && combatFeedback.foe === foe.foe && combatFeedback.turn === q.duel.turn" class="pursuit-result" role="status">{{ combatFeedback.pursuit }}</p>
@@ -682,7 +705,7 @@ function cultivationOutlookAct(intent: Intent) {
           <p>基础伤害 {{foundationPower(game).damage}} · 护体 {{foundationPower(game).armor}}。主动撤退不新增伤势；败退伤势 +{{ foundationDefeatInjury(game) }}，排名与已得成果保留。</p>
           <p v-for="m in moveOptions" :key="m.move">{{m.label}}：{{m.preview?.note || '无额外效果'}}</p>
           <CombatFeedbackView :game="game" :result="combatFeedback" />
-          <p role="status">{{q.last}}</p>
+          <p>{{ foundationReport?.rest ?? q.last }}</p>
         </details>
       </template>
       <template #notes>
@@ -694,7 +717,7 @@ function cultivationOutlookAct(intent: Intent) {
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
       <template #status>
-        <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" compact @select="openTravel" />
+        <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" :fresh-break="freshFerryBreak" compact @select="openTravel" />
         <button v-if="!active && mode === 'journey' && game.realm === 1 && !journeyActionError(game, { kind: 'epilogue' })"
           :disabled="busy" @click="act({ kind: 'epilogue' })">归山 · 在窗下卸下行囊</button>
         <div v-else-if="!active && firstJourney" class="first-journey-actions">
@@ -924,7 +947,7 @@ function cultivationOutlookAct(intent: Intent) {
           <SpringAppointmentNotice v-if="active === 'spring-appointment' && appointmentLocation"
             :game="game" :site="appointmentLocation === 'inn' ? undefined : appointmentLocation" :busy="busy"
             @act="act" @travel="openTravel" />
-          <p v-if="active === 'snow-jiheng'">季衡把拇指按在印底缺了一角的地方。两张令纸上，只有主门令钤着这方印。</p>
+          <p v-if="active === 'snow-jiheng'">季衡把拇指按在印底缺了一角的地方。<template v-if="q.sides.snow.step > 0">两张令纸上，只有主门令钤着这方印。</template></p>
           <p v-if="active === 'snow-wenheng'">温蘅用手护着诊页的边角。几行姓名旁各有脉记，抄给山门的那份却空着。</p>
           <p v-if="atInn && active === 'inn-trace'">{{ innField.observation }}</p>
           <ArrivalFieldClue v-if="arrival?.id === active" :key="arrival.site" :site="arrival.site"
@@ -1056,6 +1079,7 @@ function cultivationOutlookAct(intent: Intent) {
           </p></template
         >
         <SideClosure v-if="active==='closure' && closure && closure.side !== 'estate'" :closure="closure" :receipt="closureReceipt" />
+        <JourneyResult v-if="reunionReceipt && encounterReceipt" :text="encounterReceipt" expanded />
         <div v-if="atWellEntrance && active === 'well-entry'" class="well-entry-choices">
           <p>{{ wellEntryClue }}</p>
           <small v-if="selectedOptions.length" class="action-cost">选定即下井 · {{ selectedOptions[0]?.cost }}</small>
@@ -1106,8 +1130,8 @@ function cultivationOutlookAct(intent: Intent) {
         <FerryPassageRecord v-if="mode === 'journey' && active === 'encounter' && (inWellRoom || atFerry && q.ferry === 4)"
           :game="game" :show-passage="!inWellRoom" />
         <SnowSupplyPanel v-if="atDeerChallenge" :game="game" :busy="busy" @act="emit('act', $event)" @estate="openTravel('estate')"/>
-        <JourneyResult v-if="ferrySide && encounterReceipt" :text="encounterReceipt" />
-        <p v-else-if="encounterReceipt && !presentation.speech" class="scene-recent" role="status">{{ readingLead(encounterReceipt, 72, 1).lead }}</p>
+        <JourneyResult v-if="ferrySide && !reunionReceipt && encounterReceipt" :text="encounterReceipt" />
+        <p v-else-if="!ferrySide && encounterReceipt && !presentation.speech" class="scene-recent" role="status">{{ readingLead(encounterReceipt, 72, 1).lead }}</p>
       </template>
       <template v-if="active === 'prepare' && mode !== 'journey' && !q.duel"
         ><button :disabled="busy" @click="emit('equipment')">

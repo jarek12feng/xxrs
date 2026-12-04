@@ -83,6 +83,10 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
       if (i === sequence.length - 1) activeField.value = "story";
       button(move).click();
       await nextTick();
+      if (i === 0) {
+        expect(root.querySelector('.artifact-contact[role="status"]')?.textContent).toContain('贴着胸甲的罡衣');
+        expect(root.querySelector('.combat-commands')?.textContent).not.toContain('承伤');
+      }
       expect(root.querySelector(".combat-field")?.getAttribute("data-art")).toBe(i === 4 ? "tideCut" : null);
     }
     expect(finishing).toEqual([true]);

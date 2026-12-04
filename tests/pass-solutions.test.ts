@@ -323,6 +323,11 @@ it("reveals observed tradeoffs before commitment and keeps characters after retu
   expect(html).toContain("认得那些旧名字的人");
   expect(html).toContain("把这截护栏钉牢");
   expect(html).not.toContain("选择留给后来人的归路");
+  for (const action of ["lookout", "survey", "market", "pass"] as const) p.road(action);
+  expect(p.state.adventure.road.stage).toBe("beyond");
+  html = await render("person");
+  expect(html).toContain("下去的时候扶着新栏");
+  expect(html).not.toContain("把这截护栏钉牢");
 });
 
 it("names only the array clues still missing, without losing acquired discoveries", () => {

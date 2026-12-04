@@ -53,6 +53,16 @@ export function currentFullMoves(j: NascentJourney): readonly FullWorksMove[] {
 function repairSite(j: NascentJourney) {
   return j.works.plan === "lamp" ? "orchard" : j.works.plan === "locks" ? "trialBank" : "gate";
 }
+export function fullWorksFailureObservation(j: NascentJourney) {
+  if (j.works.plan === 'lamp')
+    return '远近细渠同时见白，泉水全抢进最粗的旧干。药庄那头打来一只空桶。';
+  if (j.works.plan === 'beacon')
+    return '你循炉图正面的刻线转针，反光从指间漏过。银叶在门外打转，门石上照着左右相反的两道刻痕。';
+  const shutter = convoyWindow(j) === 4
+    ? '第三格放舟时，重舟的尾水还压在旧痕上。'
+    : '第四格才放舟，重舟吃水所需的那线深水已经退过闸槛。';
+  return shutter + '末舟横在闸槛上，春种尚干，舱底开始进水。';
+}
 export function fullWorksError(s: State, k: FullWorksMove) {
   const j = s.nascentJourney;
   if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "这一步与工程现况不合。";
@@ -92,7 +102,7 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
     case "buildFull": return p === "lamp" ? "山脊间的细渠相继接通。从故乡到药庄，沿线人家各领了一块分水板。梨园旧干还承着最后一股急流。"
       : p === "locks" ? "两岸的铜齿咬住闸轴，古渡排起一列重船。旧水签还挂在下闸边，船工等着接你的上闸手印。"
       : "最后一道星环送入云外。炉沿一线细光越过群山，照到半开天门的内侧；那里挂着反向的星图。";
-    case "floodTrunk": f.failed = true; return "远近细渠同时见白，泉水全抢进最粗的旧干。药庄打来空桶，你赶在根须裂开前合上总阀。";
+    case "floodTrunk": f.failed = true; return fullWorksFailureObservation(j) + "你赶在根须裂开前合上总阀。";
     case "cutTrunk": f.phase = 1; return "你亲手斩断最能吞吐灵压的旧干。远望数百里山脊，水光分成小段，院里水缸先满，最后一截还得去药庄接。";
     case "feedBeds": f.phase = 2; return "你在旧药庄掀开末段分水板。旧渠底露出第一线清泉，畦尾的泥先润，远处故乡的水灯并未变暗。种药人把下一轮换水的时辰写在板上。";
     case "yieldRoots": f.phase = 3; return "你收回照着分水板的神念。种药人依时换板；下一村照见水色，自行接开下一畦。直到暮色漫过故乡，两端灯芯都没落下。全域承压通过。";
@@ -107,13 +117,13 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
     case "delayThree": case "delayFour": {
       if ((k === "delayThree" ? 3 : 4) !== convoyWindow(j)) {
         f.failed = true;
-        return "两岸灯号与尾水错开，闸工及时抛下系桩，重船靠进侧汊。末舟横在闸槛上，春种尚干，舱底开始进水。";
+        return fullWorksFailureObservation(j) + "闸工及时抛缆，把其余重船靠进了侧汊。";
       }
       return "你错开下闸一枚铜齿。最后一艘重船带着白浪进喉，正好衔上退潮。远处的上闸已由闸工重新扣紧。" + landConvoy(j,"whole");
     }
     case "leaveHelm": f.phase = 3; return "你两手离闸。上游发灯，下游等重舟尾浪越过新刻再放下一班。群山间两道水门依次开合，第三班船已经用不着向你问时。全域承压通过。";
     case "enterChart": f.phase = 1; return "炉师留下作见证，你循副标放出银叶，本体赶往天门。云外看到的是炉图背面，副标的半寸偏差到了门外正好反向。";
-    case "steerGlare": f.failed = true; return "你循图上原向伸手，反光从指间漏过；银叶在门外打转。护绳止住偏航，门石上照着左右相反的两道刻痕。";
+    case "steerGlare": f.failed = true; return fullWorksFailureObservation(j) + "腕上的护绳止住了偏航。";
     case "steerMirror": f.phase = 2; return "你朝炉图背面的半寸处转针。满天亮星寂下，一点暗光穿过门隙，落到银叶背面，沿途的人都能看见它。";
     case "leaveAnchor": f.phase = 3; return "你在云外炉沿放下系在腕上的归标，自己退入石柱阴影。学徒循暗星独自唤回银叶，门外也亮起同样的回信。全域承压通过。";
     case "repairFull":

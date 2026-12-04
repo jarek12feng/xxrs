@@ -115,6 +115,7 @@ const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixe
 const company = computed(() => pactCompany(props.game.secretPact));
 const outerGate = computed(() => inside.value && !["division", "escape", "stabilize"].includes(shownTrial.value) && props.game.secretPact.stage !== "betrayed");
 const division = computed(() => inside.value && props.game.secretPact.trial === "division" && props.game.secretPact.stage === "inside");
+const stoneTable = computed(() => division.value || (inside.value && props.game.secretPact.stage === "betrayed"));
 const onCompany = computed(() => company.value.some(person => person.id === active.value));
 const fieldElement = ref<HTMLElement>();
 const walkReady = ref(false);
@@ -129,10 +130,14 @@ const termsLabel = computed(() => {
 });
 const hotspots = computed(() => [
   ...company.value,
-  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : 49, y: friendly.value ? 79 : inside.value ? 63 : 49,
-    kind: friendly.value ? "person" as const : undefined, actorControl: friendly.value },
-  ...(friendly.value ? [] : [{ id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路", x: 25, y: 70 }]),
-  { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", x: 78, y: 62 },
+  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : stoneTable.value ? 43 : 49, y: friendly.value ? 79 : inside.value ? 63 : 49,
+    kind: friendly.value ? "person" as const : undefined, actorControl: friendly.value, labelOnly: company.value.length > 0 },
+  ...(!friendly.value && (!inside.value || props.game.secretPact.stage === "promised")
+    ? [{ id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路",
+      labelOnly: company.value.length > 0, x: company.value.length ? 17 : 25, y: 70 }]
+    : []),
+  { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", labelOnly: friendly.value || company.value.length > 0,
+    x: company.value.length ? 88 : 78, y: 62 },
 ]);
 const actionObject = (action: string) =>
   action === "leave"
@@ -163,7 +168,9 @@ function selectObject(id: string) {
   };
   const speaking = "kind" in point && point.kind === "person";
   if (speaking) void open();
-  approach.walkTo({x:point.x < 50 ? point.x - 10 : point.x + 10, y:87}, speaking ? undefined : open, point.x);
+  const atStoneTable = id === "terms" && stoneTable.value;
+  const step = atStoneTable ? {x:52, y:93} : {x:point.x < 50 ? point.x - 10 : point.x + 10, y:87};
+  approach.walkTo(step, speaking ? undefined : open, point.x);
 }
 function closeObject() { approach.cancel(); active.value = ""; }
 watch(() => props.game.secretPact.site, () => approach.reset({x:16,y:88}));
@@ -228,7 +235,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       <template #notes><p v-if="receipt">{{ receipt }}</p></template>
       <template #status
         ><span>{{
-          game.secretPact.manual ? "照玄护脉法已得" : division ? "一人受诀，简随脉解。" : view.relationship
+          game.secretPact.manual ? "照玄护脉法已得" : view.relationship
         }}</span>
         <small v-if="flowResult && !active" class="scene-recent" role="status">{{ flowResult }}</small></template
       >
@@ -315,7 +322,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           <strong>一人受诀，简随脉解。</strong>
           <p>筑基交锋中，{{ view.manualEffect }}</p>
         </div>
-        <p v-else-if="!friendly && fieldText">{{ fieldText }}</p>
+        <p v-else-if="!friendly && !onCompany && fieldText">{{ fieldText }}</p>
         <details v-if="division && receipt" class="division-receipt">
           <summary>回想方才开门的经过</summary><p>{{ receipt }}</p>
         </details>

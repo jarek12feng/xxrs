@@ -90,3 +90,31 @@ it('major breakthrough sound waits for condensation, skip cancels it, reduced mo
   app.unmount();await mount(true,sound,true);
   expect(sound.mock.calls.flat()).toEqual(['minor-settle']);
 });
+
+it.each([
+  '苏婉宁把她画的那半页另署了名：「这一页随药船。」',
+  '苏婉宁把副图分开收好：「我的下一张图，我自己画。」',
+])('shows the chart reply on the settled Golden Core receipt before confirmation', async reply => {
+  vi.spyOn(window, 'matchMedia').mockReturnValue({matches:true,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
+  const before = createCultivator('验景','wood',42);
+  before.realm = 1;
+  const after = structuredClone(before);
+  after.realm = 2;
+  after.foundationJourney.heroine.meeting = 'insight';
+  after.foundationJourney.heroine.map = 'public';
+  const other = '贺崇寄来一只药盒。';
+  after.proofChronicle = { entries: [], goldenVoices: [reply, other] };
+  const receipt = actionReceipt(before, after, {type:'goldenCore',action:{kind:'break'}})!;
+  const onClose = vi.fn();
+  app = createApp({render: () => h(ActionFeedback, {receipt, expanded:true, onClose})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  expect(document.querySelector('.proof-reply')?.textContent).toBe(reply);
+  const record = document.querySelector<HTMLDetailsElement>('.advancement-details');
+  expect(record?.open).toBe(false);
+  expect(record?.textContent).toContain(other);
+  expect(record?.textContent).not.toContain(reply);
+  expect(document.querySelector('.receipt-confirmation .receipt-next')?.textContent).toBe(receipt.next);
+  document.querySelector<HTMLButtonElement>('.receipt-confirmation button')!.click();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

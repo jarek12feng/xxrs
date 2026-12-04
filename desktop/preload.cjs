@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 if (process.isMainFrame) {
+  contextBridge.exposeInMainWorld("xxrsGame", {
+    quit: () => ipcRenderer.send("game:quit"),
+  });
   contextBridge.exposeInMainWorld("xxrsDisplay", {
     getFullscreen: () => ipcRenderer.invoke("display:get-fullscreen"),
     setFullscreen: (value) => ipcRenderer.invoke("display:set-fullscreen", value),

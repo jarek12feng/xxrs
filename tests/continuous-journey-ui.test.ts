@@ -101,6 +101,8 @@ it.each(["洞府修行", "人生卷宗"])(
     expect(
       document.querySelector('[aria-label="寻人主线"]')?.textContent,
     ).toContain("初到听松");
+    expect(document.querySelector('[aria-label="药乡启程"]')).toBeNull();
+    await click("药包");
     expect(
       document.querySelector('[aria-label="药乡启程"]')?.textContent,
     ).toContain("把家乡药包搬上石阶");

@@ -107,6 +107,8 @@ describe("遗戒、储物与旧器成长", () => {
     expect(s.itemGrowth.trial).toBeNull();
     expect(s.itemGrowth.ring).toBe(0);
     expect(s.injury).toBe(1);
+    expect(s.itemGrowth.last).toContain("回卷便咬住你的腕子");
+    expect(s.itemGrowth.last).toContain("石匣彻底失稳");
     s = dispatch(s, {
       id: "cache-rest",
       type: "advance",

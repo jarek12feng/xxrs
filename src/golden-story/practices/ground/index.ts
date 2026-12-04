@@ -35,9 +35,9 @@ export function upgrade(old:unknown,step:0|1):PracticeState {
 export const choices:{move:string,label:string}[]=[
   {move:'ground-inner',label:'收阵护住内圈'},
   {move:'ground-outer',label:'沿通道布外护'},
-  {move:'ground-divide',label:'运分念诀 · 同护药架与通道'},
-  {move:'ground-open',label:'打开回流口 · 导向外渠'},
-  {move:'ground-close',label:'关闭回流口 · 潮水留在外场'},
+  {move:'ground-divide',label:'运分念诀布阵'},
+  {move:'ground-open',label:'打开回流口'},
+  {move:'ground-close',label:'关闭回流口'},
   {move:'ground-clear',label:'移开通道浮木'},
   {move:'ground-gather',label:'把药架收入内圈'},
   {move:'ground-transfer',label:'沿通道移往高台'},
@@ -81,7 +81,14 @@ export function quote(s:State,move:string) {
     case 'ground-test':
       result.passed=!next.soaked && (next.rack==='high' || (next.rack==='inner' && ['inner','divided'].includes(next.guard)));
       if(result.passed){next.outcome=next.rack==='high'?'transferred':'sheltered';result.note=next.outcome==='sheltered'?'试潮绕过内圈，药架留在原地仍然干燥。':'试潮淹过低处，药架已在高台，试药安然无损。';}
-      else {next.soaked=true;result.failed=true;result.note='试潮沾湿了未受保护的试药；药架和阵石没有损坏，布置仍然保留。';}
+      else {
+        result.note=next.soaked ? '上一股潮留下的水还在药叶间。试潮退尽，叶尖仍在滴水。'
+          : next.rack==='edge' ? '回潮漫过外沿的架脚，最下层试药先湿了。药架仍停在低处。'
+          : next.guard==='outer' ? '通道上的阵纹亮了，内圈却没有起光。水越过内圈的石边，浸到药架下层。'
+          : '内圈的阵石没有亮。水从石缘直接漫到药架下层。';
+        next.soaked=true;
+        result.failed=true;
+      }
       break;
   }
   return result;

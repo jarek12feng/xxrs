@@ -15,7 +15,6 @@ it.each(["medicine", "guide", "ward"] as const)(
       "inspect",
       "depart",
       method,
-      "rush",
       "prepare",
       "depart",
       "shortcut",
@@ -29,6 +28,7 @@ it.each(["medicine", "guide", "ward"] as const)(
       const before = structuredClone(state);
       const scene = openingScene(state.adventure);
       const options = scene.objects.flatMap((object) => object.options);
+      expect(options.some((option) => option.action === "rush")).toBe(false);
       for (const { action, label } of options)
         expect(adventureOptions(state.adventure)).toContainEqual({ action, label });
       expect(

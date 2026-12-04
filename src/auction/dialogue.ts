@@ -7,19 +7,19 @@ const greetings = {
     announced: "门边木牌上是本届目录。柜上的丹瓶也列在纸上，道友先看看。",
     early: "木牌还没挂出来。日期已定，张榜时来我这里取目录。",
     rostrum: "靠近木台瞧清楚，认准了再叫价。槌落才结灵石。",
-    first: "头一件上木台了。道友，价从这儿叫起。",
+    first: "来，都往木台上看。",
   },
   foundation: {
     announced: "目录搁在阵台边。先看清封签，再去隔席候拍。",
     early: "护物阵正开着，拍单还在核签。到张榜日再来取。",
     rostrum: "封签朝外摆着，诸位从席上验看。槌落才交接。",
-    first: "头一件的封签朝这边。请诸位看清，再报头价。",
+    first: "封签给诸位看过了。",
   },
   golden: {
     announced: "会馆的目录已开。请先过目，到了会期再登白玉台前的客席。",
     early: "船灯照旧点着，本届目录还没张出。开榜后，请来此取帖。",
     rostrum: "请往白玉台上看。护宝阵中所陈，槌落便照会簿交割。",
-    first: "白玉台上是头一件。诸位看准名目，请出头价。",
+    first: "请诸位看白玉台。",
   },
 } as const;
 
@@ -32,8 +32,8 @@ export function auctionRostrumSpeech(venue: Venue, auction: Auction | null, mont
   if (auction?.closed) {
     const final = auction.lots.at(-1);
     if (final?.result === "won")
-      return `末件${lotInfo(final.item).name}已经落槌，记在道友名下。本届封簿。`;
-    return "本届已封簿。道友若要查名目，拍单还在这里。";
+      return `${lotInfo(final.item).name}归道友。诸位，本届到此，封簿。`;
+    return "本届已经收槌。道友要看拍单？来，这边有。";
   }
   if (!auction?.entered) {
     return auction && month >= auction.closes
@@ -42,16 +42,19 @@ export function auctionRostrumSpeech(venue: Venue, auction: Auction | null, mont
   }
 
   const current = auction.lots[auction.index];
-  if (current && current.price >= current.opening)
-    return `席上又添了一口，现价 ${formatStones(current.price)}灵石。道友，可还跟么？`;
+  if (!current) return greetings[venue].rostrum;
+  if (current.price >= current.opening)
+    return `那位道友出了${formatStones(current.price, "speech")}。你还加么？`;
 
+  const name = lotInfo(current.item).name;
+  const opening = `${name}，${formatStones(current.opening, "speech")}起。哪位应一声？`;
   const prior = auction.lots[auction.index - 1];
-  if (current && prior) {
-    const next = `第 ${auction.index + 1} 件，${lotInfo(current.item).name}。诸位请看。`;
-    if (prior.result === "won")
-      return `${lotInfo(prior.item).name}已经落槌，记在道友名下。${next}`;
-    if (prior.result === "passed")
-      return `上一件道友已让过。${next}`;
-  }
-  return greetings[venue].first;
+  if (!prior) return `${greetings[venue].first}${opening}`;
+
+  const next = `第 ${auction.index + 1} 件，${opening}`;
+  if (prior.result === "won")
+    return `${lotInfo(prior.item).name}归道友。${next}`;
+  if (prior.result === "passed")
+    return `${prior.price < prior.opening ? "无人应价，撤下。" : "这位道友让了。"}${next}`;
+  return next;
 }

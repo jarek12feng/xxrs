@@ -11,6 +11,7 @@ import { actionSound } from "../src/action-sound";
 import { auctionQuote } from "../src/auction";
 import { seaQuote } from "../src/outer-sea/rules";
 import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+import oldClearedVault from "../docs/returning-tide-continuation-20261113/normal-save-month1922.json";
 
 it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘潮修士", async () => {
   const atGate = dispatch(migrateSave(oldCloudGate), { type: "goldenStory", action: { kind: "direction", choice: "independent" }, id: "first-guild-direction" });
@@ -82,6 +83,33 @@ it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘�
     expect(game.value.goldenStory.tideComplete).toBe(false);
     await clickSceneAction(host, "与修堤者和观潮阵修交谈");
     expect(game.value.outerSea.met).toBe(true);
+  } finally { app.unmount(); }
+});
+
+it("两层旧府都已走通时，会馆仍可抄潮图，入口和回执不再提示筹备行装", async () => {
+  const atFerry = dispatch(migrateSave(oldClearedVault), {
+    type: "conclave", action: { kind: "leave" }, id: "completed-chart-leave",
+  });
+  const informed = dispatch(atFerry, { type: "outerSea", action: { kind: "auctionNews" }, id: "completed-chart-news" });
+  const atGuild = dispatch(informed, { type: "outerSea", action: { kind: "guild" }, id: "completed-chart-sail" });
+  const game = shallowRef(atGuild);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(Panel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: "completed-chart-copy" }); },
+  }) });
+  app.mount(host);
+  try {
+    await clickSceneAction(host, "对照潮尺，记下两条近路");
+    expect(game.value).toMatchObject({ month: atGuild.month, stones: atGuild.stones, outerSea: { cleared: 2, guildChart: true } });
+    expect(game.value.outerSea.last).toContain("两条旧路都落在这张图上");
+    game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+    await nextTick();
+    const chart = host.querySelector(".guild-chart");
+    expect(chart?.textContent).toContain("外府和内府都已走通");
+    expect(chart?.textContent).toContain("古渡东侧的石槽和会馆外礁的水口");
+    expect(chart?.querySelector("button")).toBeNull();
+    expect(seaQuote(game.value, { kind: "guildToRuins" }).error).toContain("外府和内府都已走通");
   } finally { app.unmount(); }
 });
 
@@ -242,7 +270,7 @@ it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交
     expect(await readDialogue(host)).toContain(pact === "share" ? "副图我带去潮堤" : "旧卷里记的靠岸处");
     host.querySelector<HTMLButtonElement>('[aria-label="与叶问苓交谈"]')!.click();
     await nextTick();
-    expect(await readDialogue(host)).toContain(pact === "share" ? "旁边标了潮时" : "新勘的支路，仍在你手里");
+    expect(await readDialogue(host)).toContain(pact === "share" ? "旁边标了潮时" : "要不要画给他们，由你定");
     expect(host.textContent).not.toContain("入府前，先说好怎样接应");
     await openSceneNotes(host);
     expect(host.textContent).toContain("尚余 600 月");

@@ -1,4 +1,4 @@
-import { vowRecoil } from "../proof-chronicle/rules";
+import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { foreignLedgers } from './foreign-ledger';
 import { activeCombatScale, combatUnit } from "../combat";
 import { pactCompensation, pactManualEffect, yeHoldsExitLine } from "./values";
@@ -56,32 +56,33 @@ export function pactView(s: State) {
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =
-      `石台只容一枚玉简。贺崇的钱袋搁在一旁，叶照把三人署过名的拓图翻到背面：“先议价，再动手。你怎么说？”照玄护脉法只能传一人。${pactManualEffect(s)}`;
+      "玉简只有一枚，受法时简会裂开。贺崇解下钱袋，叶照在石台另一头摊开旧约。";
     add(
       "yield",
       "让他受法，收下补偿",
-      `得灵石 ${pactCompensation} 和离府时的接绳护持。玉简归贺崇，他日后会捎来补给。`,
+      `简归贺崇。得灵石 ${pactCompensation}，离府有人接绳，他日还会捎补给。`,
     );
     add(
       "insist",
       "拒绝让宝，要求依约商议",
-      "贺崇会争简。叶照照看离府的外桩，届时可应战，也可退出。",
+      "贺崇会争简，叶照仍守外桩。可应战，也可退出。",
     );
+    const recoil = vowRecoilQuote(s, 'pactSeize');
     add(
       "seize",
       "趁验阵先夺玉简",
-      "你先动手，会引发交锋。叶照收回阵盘；须独自出府，贺崇也不会捎来补给。" + (vowRecoil(s, 'pactSeize') ? "违誓伤势 +1。" : ""),
+      "引发交锋，叶照撤护。独自出府，贺崇断了补给。" + (recoil ? `${recoil}。` : ""),
     );
     add(
       "leave",
       "不争此物，保全所得离府",
-      "放弃玉简，不额外损失此前所得，双方不因此结仇。",
+      "放下玉简，保留此前所得，双方不结仇。",
     );
   } else if (p.stage === "betrayed") {
     next =
       p.aggressor === "rival"
-        ? "贺崇把玉简扣进掌心。叶照攥住归绳：“我看见了，是他先伸的手。”你的材料袋还在身边。"
-        : "贺崇横剑拦住石台。叶照将阵盘收入袖中：“我只答应帮守约的人。”";
+        ? "贺崇把玉简扣进掌心。叶照退到外桩旁，让出了石台。你的材料袋还在身边。"
+        : "贺崇横剑拦住石台。叶照把阵盘收了起来，手已离开归绳。";
     add(
       "leave",
       "保全所得退出",

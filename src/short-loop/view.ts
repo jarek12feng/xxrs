@@ -10,6 +10,7 @@ import {
 /** Read-only projection: what the player may take, and where the current job stands. */
 export function shortLoopView(s: State) {
   const work = s.shortLoops.work;
+  const last = s.shortLoops.last;
   const def = work ? loopDef(work.def) : undefined;
   const step = def && work ? def.steps[work.step] : undefined;
   const active =
@@ -38,6 +39,8 @@ export function shortLoopView(s: State) {
           injuryOnFail: !!def.injuryOnFail,
         }
       : null;
+  const showFeedback = active?.step === 1 && (active.id === "cart" || active.id === "ledger") ||
+    !work && loopDefs.some(job => last.includes(job.failed));
   return {
     here: loopDefs
       .filter((d) => loopPlaces[d.place](s) && !d.retired?.(s))
@@ -69,6 +72,7 @@ export function shortLoopView(s: State) {
     fatigue: currentFatigue(s),
     fatigueMax: SHORT_LOOP_FATIGUE_MAX,
     studyFull: s.study >= SHORT_LOOP_STUDY_MAX,
-    last: s.shortLoops.last,
+    last,
+    feedback: showFeedback ? last : "",
   };
 }

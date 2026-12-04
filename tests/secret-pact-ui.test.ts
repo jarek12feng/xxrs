@@ -9,6 +9,18 @@ import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { secretPactCheckpoint } from "../tools/secret-pact-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { createCultivator } from "../tools/cultivator-fixture";
+import { recordFact } from "../src/proof-chronicle/rules";
+
+it("照玄夺简的预告与满伤时的结算一致", () => {
+  const state = secretPactCheckpoint();
+  state.injury = 6;
+  recordFact(state, "keeping");
+  const choice = pactView(state).actions.find(action => action.action === "seize");
+  expect(choice?.detail).toContain("伤势已达上限");
+  const next = dispatch(state, { type: "secretPact", action: "seize", id: "pact-capped-recoil" });
+  expect(next.secretPact.last).toContain("伤势已达上限");
+  expect(next.injury).toBe(6);
+});
 
 it("照玄开门前先完整演出末次破隙", async () => {
   const initial = createCultivator("照玄门前", "wood", 42, "insightful");
@@ -73,6 +85,7 @@ it("照玄门前直接点贺崇和叶照的人像，分别打开对应人物", a
   const app = createApp(SecretPactPanel, { game, busy: false });
   app.mount(host);
   try {
+    expect(host.querySelector('.secret-pact .hotspot-mark')).toBeNull();
     for (const [id, name] of [["he-chong", "贺崇"], ["ye-zhao", "叶照"]]) {
       const actor = host.querySelector<HTMLImageElement>(`button.scene-actor[data-hotspot="${id}"] > img.hotspot-actor[alt="${name}"]`)!;
       expect(actor).not.toBeNull();
@@ -144,6 +157,7 @@ it("yield gives compensation and follow-up, never the exclusive method", async (
   };
   try {
     expect(host.textContent).not.toContain("出资助他治伤");
+    expect(host.querySelector('[data-hotspot="preparation"]')).toBeNull();
     await click("封简石台");
     await click("让他受法");
     expect(host.textContent).not.toContain("已得照玄护脉法");

@@ -1,9 +1,9 @@
 import { proofGate } from "../proof-chronicle/reflection";
 import { guardAnchor, guardLabels, guardMisstep, guardReceipt, guardTell, isGuardChoice, spentGuardAnchor, type GuardRescue } from "./guard-pulse";
-import { breachRig, hasSeamMark, splitChoice, splitLabel, splitReceipt, splitRecovery, splitTell } from "./breach";
+import { breachRig, hasSeamMark, splitChoice, splitLabel, splitMisstep, splitReceipt, splitRecovery, splitTell } from "./breach";
 import { atSuWater } from "./su-return";
-import { projectAnchor, anchorAction, anchorSigns, hasKeepers, projectGlareLabel, rescueDetails } from "./project-anchor";
-import { rescueMooring, skyBeatLabel, skyTell, skyWindow } from "./sky-mooring";
+import { projectAnchor, anchorAction, anchorSigns, hasKeepers, projectAnchorMisstep, projectGlareLabel, rescueDetails } from "./project-anchor";
+import { rescueMooring, skyBeatLabel, skyMisstep, skyTell, skyWindow } from "./sky-mooring";
 import { equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 import type { State } from "../world";
@@ -83,10 +83,10 @@ export function endingTrialView(s:State) {
     } else if (i<3) {
       title=titles[i]!;
       description=e.misstep ? losses[i]! : signs[i]!;
-      if (i===0 && e.snapshot.breach) description=e.misstep ? "第一股浪扑了个空，后一股已经拍回手边。本体还撑得住，身后留印的时机已过。" : splitTell(e.snapshot);
+      if (i===0 && e.snapshot.breach) description=e.missedSplit ? splitMisstep(e.snapshot,e.missedSplit) : splitTell(e.snapshot);
       if (i===1 && e.snapshot.guardPulse) description=e.misstep ? guardMisstep(e.missedGuard!) : guardTell(e.snapshot,e.rounds[0]!);
-      if (i===2 && e.snapshot.tideWindow) description=e.misstep ? "归线滑脱。真岸的人还在应钟；剪断最后一线，本体就只能退回人间。" : skyTell(s);
-      if (i===2 && e.snapshot.projectAnchor) description=e.misstep ? (e.snapshot.projectAnchor==="mirror" ? "针下的星影碎了。石龛和门背之间还隔着一张纸的距离。" : "根标搁上干岸，末田还连着苗圃的蓄水沟。") : anchorSigns(e.snapshot.projectAnchor);
+      if (i===2 && e.snapshot.tideWindow) description=e.misstep ? skyMisstep(s,e.missedBeat) : skyTell(s);
+      if (i===2 && e.snapshot.projectAnchor) description=e.missedBeat ? projectAnchorMisstep(e.snapshot.projectAnchor,e.missedBeat) : anchorSigns(e.snapshot.projectAnchor);
       if (i===2 && !e.misstep && e.legacy.chart && e.legacy.pilot==="returned" && e.legacy.pact!=="none" && atSuWater(s)) {
         const source=e.legacy.pact==="together" ? "她的测舟贴在外侧，船尾递来潮讯" : "古渡归航台还回一道潮讯";
         const signal=j.voyage.bank==="ridge" ? "青嶂那次贴水才见的白绳在信里打了个结" : "药乡那次举过芦梢的灯在信上落下一点黑油";
@@ -227,15 +227,15 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
       }
       if(i===0 && snapshot.breach && splitChoice(kind)) {
         e.missedSplit=kind;
-        return splitLabel(snapshot,kind)+"。掌下的云壁撞了回来，换一只手还够得着缝边。";
+        return splitMisstep(snapshot,kind);
       }
       if(i===2 && snapshot.projectAnchor && (kind==="anchorReverse" || kind==="anchorWait" || kind==="anchorGlare")) {
         e.missedBeat=kind;
-        return snapshot.projectAnchor==="mirror" ? "门关在了星影里，手伸过去，只摸到冰凉的图纸。人间那头还能听见你。" : "标尖触着干泥，灯影被水冲散。脚下还连着人间的蓄水沟。";
+        return projectAnchorMisstep(snapshot.projectAnchor,kind);
       }
       if(i===2 && snapshot.tideWindow && (kind==="anchorReverse" || kind==="anchorWait" || kind==="anchorGlare")) {
         e.missedBeat=kind;
-        return (kind==="anchorGlare" ? "亮灯跟着你的影子移开了。" : "岸索擦过空处，手里的标猛地一轻。") + "最后一截腕绳还在，渡工仍听得见你。";
+        return skyMisstep(s,kind);
       }
       return losses[i]!;
     }

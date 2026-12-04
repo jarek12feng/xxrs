@@ -4,6 +4,7 @@ import { createPinia } from "pinia";
 import { beforeAll, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
 import { moves } from "../src/expedition/content";
 import QiNarrativeScene from "../src/qi-journey/QiNarrativeScene.vue";
 import { qiNarrativeEnemy, qiNarrativeNext, type QiNarrativeAction } from "../src/qi-journey/narrative";
@@ -70,8 +71,8 @@ it("截路时点段厉持刀立绘，弃刀后点头像，两处只打开相应�
       expect(!!host.querySelector('.disarmed-rival .scene-actor[data-hotspot="rival"]')).toBe(defeated);
       actor!.click();await flush();
       const inspector = host.querySelector('[aria-label="现场操作"]');
-      expect(inspector?.textContent).toContain("炼气后期");
-      expect(inspector?.textContent).toContain("只索额外札记");
+      expect(inspector?.textContent).toContain(defeated ? "收下止争回执" : "已练成的护脉法保留");
+      expect(host.querySelector('.npc-speech')?.textContent).toContain(defeated ? "刀在地上" : "你把它搁下");
       expect(inspector?.textContent).toContain(defeated ? "擒送护路执事" : "设伏迎战");
       expect(onAct).not.toHaveBeenCalled();
     } finally {
@@ -102,11 +103,25 @@ it("药窟的低雾随旧阵收束，只有待试用的药液照亮石案", asyn
       expect(!!light?.querySelector(".cave-low-mist")).toBe(mist);
       expect(!!light?.querySelector(".cave-medicine-light")).toBe(medicine);
       expect(host.querySelector(".cave-current")).toBeNull();
+      expect(!!host.querySelector('[data-hotspot="table"]')).toBe(!mist);
+      expect(host.querySelector(".hotspot-mark")).toBeNull();
+      host.querySelector<HTMLButtonElement>('[data-hotspot="companion"]')!.click();
+      await flush();
+      expect(host.querySelector('.npc-speech')?.textContent).toContain(
+        game === caveArrival ? "谁留在外头看绳" : game === cavePrepared ? "你就拽绳" : "阵床不颤了",
+      );
     } finally {
       app.unmount();
       host.remove();
     }
   }
+});
+
+it("洞内立绳的回执留在当前操作旁，可继续点人物", async () => {
+  const before = send(caveArrival, "cave:together");
+  const intent = { type: "qiJourney", action: "cave:mark" } as const;
+  const after = send(before, intent.action);
+  expect(actionReceipt(before, after, intent)?.sceneLocal).toBe(true);
 });
 
 it.each([

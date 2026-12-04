@@ -1,20 +1,27 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { assayView, canCollect, type AssayState } from "./assay";
-const props = defineProps<{ assay: AssayState; verified: boolean }>();
+import { computed, ref, watch } from "vue";
+import { assayView, type AssayState } from "./assay";
+const props = defineProps<{ assay: AssayState; verified: boolean; result?: string }>();
+const observation = ref<HTMLElement>();
 const view = computed(() =>
   props.verified && props.assay.phase === "idle"
     ? { title: "药理已有记录", clue: "先前验证的药理保留，不必重做试炉。" }
     : assayView(props.assay),
 );
 const working = computed(() => props.assay.phase !== "idle" && !props.verified);
+watch(() => props.result, result => {
+  const inspector = observation.value?.closest(".narrative-inspector");
+  if (result && inspector) inspector.scrollTop = 0;
+}, { flush: "post" });
 </script>
 <template>
   <section
+    ref="observation"
     class="assay-observation"
     aria-label="试炉观察"
     :data-phase="assay.phase"
   >
+    <div v-if="result" class="assay-result" role="status"><p>{{ result }}</p></div>
     <div
       class="assay-vessel"
       :class="{ divided: assay.separation === 2, strained: assay.strain === 2 }"
@@ -26,9 +33,9 @@ const working = computed(() => props.assay.phase !== "idle" && !props.verified);
         :style="{ height: `${assay.tide * 12}px` }"
       />
     </div>
-    <div role="status">
-      <strong>{{ view.title }}</strong>
-      <p>{{ working ? (canCollect(assay) ? "药性已分，可合槽收药。" : "分离达到两层，潮息与负担合计不得超过两层。") : view.clue }}</p>
+    <div :role="result ? undefined : 'status'">
+      <strong v-if="!working">{{ view.title }}</strong>
+      <p>{{ view.clue }}</p>
       <div
         v-if="assay.phase !== 'idle'"
         class="assay-readings"
@@ -48,8 +55,8 @@ const working = computed(() => props.assay.phase !== "idle" && !props.verified);
       </div>
       <details v-if="!verified" class="assay-help">
         <summary>查看试炉提示（可选）</summary>
-        <p v-if="working">{{ view.clue }}</p>
-        <p>分槽缓炼需两月；分念辨性较快，但会积累行炉负担。收念可消退负担，滤草或御印可处理潮息。各项报价会预示月数和结果。</p>
+        <p v-if="working">收药须药性分离达到两层，且潮息与行炉负担合计不超过两层。</p>
+        <p>分槽缓炼需两月；分念辨性较快，但会积累行炉负担。收念可消退负担，滤草或御印可处理潮息。</p>
         <small>{{ working ? "备炉已投入普通灵草两株。" : "" }}缓炼两月，其他行炉操作各一月。观察、弃炉均不耗时，可留炉回港。行炉负担仅属本炉，不损伤识海。封存辅药不动用。</small>
       </details>
       <small v-else
@@ -69,8 +76,13 @@ const working = computed(() => props.assay.phase !== "idle" && !props.verified);
   background: #142c27cc;
 }
 .assay-observation p {
-  margin: 8px 0;
-  line-height: 1.7;
+  margin: 4px 0;
+  line-height: 1.55;
+}
+.assay-result {
+  grid-column: 1 / -1;
+  border-left: 2px solid #c7ad75;
+  padding-left: 10px;
 }
 .assay-observation small {
   color: #d3cfb9;

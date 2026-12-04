@@ -50,7 +50,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.sister = "reunited";
       if(s.realm===3 && s.nascentSoul.ability==="done") (s.nascentJourney.people??={}).sisterReunitedAt=s.month;
       q.last =
-        "你循药布的气味走进侧院。一个背对门口的女子正在替伤者换药，打结时将线头绕了三回。郁青停在门边，半晌才叫了一声“姐”。郁晚舟的手一顿，先压好伤口，才转身叫了弟弟的名字。郁青把讣帖放在案边：“上面落的日子，是三年前。”他没有接她递来的水。她把矮凳拉到弟弟脚边：“我跟药队到了废驿，在那儿给伤员换过药。刚走那阵，我一封信都没写。后来写了，交到渡头就再没见回音。”郁青这才坐下，双手捧住了杯子。" +
+        "你走进侧院，一个女子正背对着门替伤者换药。郁青在门口站了半晌：“姐。”郁晚舟的手一顿，把药布系好才回头：“阿青？”他把讣帖搁在案上。郁晚舟看了两眼：“我在废驿照料伤员，托渡头捎过信。你一封也没收到？”郁青低头看着案上：“我只等来了这个。”她把矮凳挪到他脚边。他坐下，双手捧住她递来的水。" +
         (s.adventure.mist.station
           ? "她说的那处废驿，正是你在交接簿上见到的驿名。"
           : "你在案角瞥见一枚旧药队木签，上头还刻着那处废驿的名字。") + (s.nascentJourney.people?.sisterReunitedAt===s.month?"郁青在药签背面押下两年青嶂的当值日期：「这两年我掌渡尺，给侧院捎信也方便。」":"");
@@ -174,17 +174,21 @@ export function advancePlot(s: State, a: JourneyAction) {
           : "他看了看你腰间的丹瓶：“你走得比我快些。下回见面，我也该拿点新本事给你看。”") +
         "他选择留在药路轮值一季，教新药工辨路；温蘅和季衡则把程砚的行路指点交给你，温蘅另包了些干药叶，嘱咐他别误了晚饭。";
       return;
-    case "report":
+    case "report": {
       q.rescue = 1;
       q.target = (maleMainline(s) || q.bond === "covenant") && q.reunion ? "companion" : "party";
       if (q.target === "companion") q.whereabouts = "missing";
       q.aid = false;
+      const missedContact = q.contact === "letters"
+        ? "约好的回信还没捎到。"
+        : q.contact === "station" ? "先前说好改道就去旅亭留信，亭里至今没有口信。" : "";
       q.last =
         q.target === "companion"
-          ? `${shen ? "苏婉宁带上新图" : "尹照川带上备用阵盘"}，在上次重逢后又随探索队进了古道。${q.contact === "letters" ? "药队没有带来约好的回信。" : "你先前去旅亭赴约，只见到了等候的亭主，连改道口信也没有。"}如今陶泊递来一枚断裂行牌，边缘还卡着新石屑：“山壁换了位置，船进不去。我只捡到这个，没见到人。”你攥住行牌，程砚却让你先把灯举高：“别跟着回声走。用你们自己的记号问。”`
-          : "你来古道寻找稳脉机缘，却在渡头捡到一枚断裂的行牌。陶泊认出是闻岑小队的东西：“昨晚还看见他们的灯，现在山里只剩回声。”";
+          ? `陶泊把半截行牌递给你，断口里还卡着石屑。上次重逢后，${shen ? "苏婉宁" : "尹照川"}随闻岑进了古道，带的正是同一队的牌子。${missedContact}陶泊说：“石峡口的山壁挪了，船进不去。我只捞到了这块牌，没见到人。”`
+          : "陶泊把半截行牌翻过来给你看：“是闻岑那条船的牌子。今早在石峡口捞的，刚捞起来，断口还夹着沙。”";
       q.last += "你在外围发出问讯灯号，等内侧回讯后再判断去向。";
       return;
+    }
     case "signal":
       q.rescue = 2;
       if (q.target === "companion") q.whereabouts = "shelter";

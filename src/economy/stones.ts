@@ -43,12 +43,12 @@ export function splitStones(value: number): Record<StoneGrade, number> {
   return result;
 }
 /** Keep every nonzero remainder so the displayed price is the exact settled price. */
-export function formatStones(value: number): string {
-  const parts = splitStones(value);
+export function formatStones(value: number, style: "compact" | "speech" = "compact"): string {
+  const parts = splitStones(value), spoken = style === "speech";
   return (
     denominations
       .filter(([grade]) => parts[grade] > 0)
-      .map(([grade, name]) => `${parts[grade]} ${name}`)
-      .join(" ") || "0 下品"
+      .map(([grade, name]) => spoken ? `${parts[grade]}枚${name}灵石` : `${parts[grade]} ${name}`)
+      .join(spoken ? "、" : " ") || (spoken ? "0枚下品灵石" : "0 下品")
   );
 }

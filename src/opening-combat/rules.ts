@@ -34,16 +34,16 @@ export function rescueTurn(s:State,move:Move,art?:CombatArt){
   if(!t)return null;
   s.herbs=t.remainingHerbs;
   s.adventure.rescue={...t.battle,effect:move};
-  const answered = rescueEnemy.pattern[d.turn % rescueEnemy.pattern.length] === move;
-  const response = answered ? {
+  const incoming = rescueEnemy.pattern[d.turn % rescueEnemy.pattern.length]!;
+  const response = incoming === move ? {
     guard: '你架住门轴，正往下坠的石门顿了一顿。',
     discern: '你沿红绳认出真流，另一道虚光擦着石壁过去。',
     strike: '阵光回落的一瞬，你截断了横在门槛上的残纹。',
   }[move] : {
-    guard: '你顶着石门稳住脚跟，余下的阵流仍从门缝里挤过。',
-    discern: '你盯住红绳认路，横过门槛的阵光还在。',
-    strike: '你削下一截亮纹，旁边的裂缝又涌出阵光。',
-  }[move];
+    guard: '门轴又是一声响，跟着石门一起下坠的阵光撞上你的肩。',
+    discern: '你迎住正面的亮光，红绳却猛地向左一扯，阵流沿左侧石缝擦过来。',
+    strike: '石门暂且稳住，门槛上那道暗纹却在脚下重新亮起。',
+  }[incoming];
   s.adventure.result=`${response}阵流 −${t.damage}，自身气势 −${t.incoming}${t.healing?`，回气 +${t.healing}`:''}。${t.exchange.note}`;
   if(t.outcome==='win'){
     s.adventure.rescue=null;s.adventure.step='home';

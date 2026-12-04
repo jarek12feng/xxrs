@@ -8,7 +8,7 @@ import { ferryAfterPassage } from "./ferry-passage";
 import { resourceRoutes, type ResourceRoute } from "./growth-state";
 import { routeInfo } from "./growth";
 
-const props = defineProps<{ game: State; busy: boolean; compact?: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; compact?: boolean; freshBreak?: { recoil: string } }>();
 defineEmits<{ select: [road: ResourceRoute] }>();
 
 const opportunities: Record<ResourceRoute, string> = {
@@ -30,7 +30,11 @@ const roads = computed(() => resourceRoutes.map(id => ({
 
 <template>
   <section class="ferry-roads" :class="{ compact }" aria-label="渡口三条去路">
-    <p v-if="open" role="status">{{ passage?.title || '渡客已离岸' }} · 渡路已通</p>
+    <div v-if="open" role="status">
+      <p>{{ passage?.title || '渡客已离岸' }} · 渡路已通</p>
+      <p v-if="freshBreak" class="ferry-break-feedback">铜线断在石桩下，回水浸坏了原簿。郁青把副联压在船板上。</p>
+      <p v-if="freshBreak?.recoil" class="ferry-break-recoil">{{ freshBreak.recoil }}</p>
+    </div>
     <p v-else>{{ phase === 3 ? '执卫已退。到离渡石阶完成放行，旅亭外的三条路便可通行。' : '三条路都从听雨旅亭分开，眼下还被渡口执卫封着。' }}</p>
     <small v-if="game.foundationJourney.cultivation < 200">筑基中期可择一取炼元主材。</small>
     <ul>
@@ -48,7 +52,12 @@ const roads = computed(() => resourceRoutes.map(id => ({
 
 <style scoped>
 .ferry-roads { display: grid; gap: 5px; }
-.ferry-roads > p { color: #f1e5c9; }
+.ferry-roads > p, .ferry-roads > [role="status"] { color: #f1e5c9; }
+.ferry-roads [role="status"] p { margin: 0; }
+.ferry-roads [role="status"] :is(.ferry-break-feedback, .ferry-break-recoil) { margin-top: 5px; }
+.ferry-break-recoil { color: #f4c2a5; }
+.ferry-roads.compact [role="status"] { color: inherit; }
+.ferry-roads.compact .ferry-break-recoil { color: #713c26; }
 .ferry-roads ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ferry-roads li > p, .ferry-roads button { padding: 6px 10px; border-inline-start: 2px solid #a68a58; }
 .ferry-roads li > p { background: #e3c8910e; }

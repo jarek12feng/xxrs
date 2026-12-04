@@ -217,7 +217,8 @@ it("入道动机、宗门/散修与家书不赠资源、不改变分丹", () => 
   expect(s.month).toBe(0);
   s.adventure.step = "done";
   s = send(s, "origin:sect");
-  expect(s.qiJourney.narrative.last).toContain("尚未入宗");
+  expect(s.qiJourney.narrative.last).toContain("药队照样有差托你");
+  expect(s.journey.branch).toBe("none");
   s.qiJourney.gates = 2;
   const choice = s.story.choice;
   s = send(s, "origin:entrust");

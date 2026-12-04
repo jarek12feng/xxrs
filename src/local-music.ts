@@ -56,6 +56,8 @@ export function sceneMusic(name: string, shrineRelit = false): MusicCue {
   };
   return cues[name] ?? "home";
 }
+const flightPauseFadeMs = 128;
+
 export function createLoopPlayer<Cue extends string>(
   initial: Cue,
   urlFor: (cue: Cue) => string,
@@ -81,6 +83,10 @@ export function createLoopPlayer<Cue extends string>(
     ducked = false,
     lastTime = Date.now();
   let failed: Cue | undefined;
+  let pauseFade: {
+    timer: ReturnType<typeof setInterval>;
+    tracks: Map<Voice, { gain: number; position: number }>;
+  } | undefined;
   const active = () =>
     enabled && unlocked && !hidden && !disposed && volume > 0;
   function start() {
@@ -145,6 +151,45 @@ export function createLoopPlayer<Cue extends string>(
     v.audio.removeAttribute("src");
     v.audio.load();
   }
+  function clearPauseFade() {
+    const fade = pauseFade;
+    if (fade) clearInterval(fade.timer);
+    pauseFade = undefined;
+    return fade?.tracks;
+  }
+  function pauseVoices() {
+    const fading = clearPauseFade();
+    playback(null);
+    for (const v of voices) {
+      // Invalidate pending plays before pause can reject them.
+      v.playId++;
+      v.audio.pause();
+      v.gain = 0;
+      v.audio.volume = 0;
+      const position = fading?.get(v)?.position;
+      // The short tail lets the sound settle after the visuals have frozen.
+      if (position !== undefined) v.audio.currentTime = position;
+    }
+  }
+  function fadeToPause() {
+    const tracks = new Map<Voice, { gain: number; position: number }>();
+    for (const v of voices) {
+      if (!v.pending && !v.audio.paused && v.gain > 0)
+        tracks.set(v, { gain: v.gain, position: v.audio.currentTime });
+    }
+    if (!tracks.size) { pauseVoices(); return; }
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const remaining = 1 - (Date.now() - started) / flightPauseFadeMs;
+      if (remaining <= 0) { pauseVoices(); return; }
+      for (const [v, { gain }] of tracks) {
+        if (!voices.has(v)) continue;
+        v.gain = gain * remaining;
+        v.audio.volume = v.gain;
+      }
+    }, 16);
+    pauseFade = { timer, tracks };
+  }
   function tick() {
     const dt = Math.min(0.1, (Date.now() - lastTime) / 1000);
     lastTime = Date.now();
@@ -180,6 +225,7 @@ export function createLoopPlayer<Cue extends string>(
       enabled = on;
       volume = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0.45;
       if (!on || volume === 0) {
+        clearPauseFade();
         playback(null);
         for (const v of voices) remove(v);
       } else start();
@@ -193,20 +239,17 @@ export function createLoopPlayer<Cue extends string>(
       failed = undefined;
       start();
     },
-    hidden(value: boolean) {
-      if (hidden === value) return;
+    hidden(value: boolean, fadeForFlight = false) {
+      if (hidden === value) {
+        if (hidden && !fadeForFlight && pauseFade) pauseVoices();
+        return;
+      }
       hidden = value;
       if (hidden) {
-        playback(null);
-        for (const v of voices) {
-          // pause() can reject the pending play promise after focus returns.
-          // Invalidate that attempt before a new play() can own this voice.
-          v.playId++;
-          v.audio.pause();
-          v.gain = 0;
-          v.audio.volume = 0;
-        }
+        if (fadeForFlight) fadeToPause();
+        else pauseVoices();
       } else if (active()) {
+        if (pauseFade) pauseVoices();
         for (const v of voices) if (v.cue !== selected) remove(v);
         for (const v of voices)
           play(v, () => {
@@ -220,6 +263,7 @@ export function createLoopPlayer<Cue extends string>(
     dispose() {
       disposed = true;
       playback(null);
+      clearPauseFade();
       clearInterval(timer);
       for (const v of voices) remove(v);
     },

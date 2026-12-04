@@ -3,7 +3,7 @@ import { dispatch,migrateSave,validState,type State } from "../src/core";
 import { nascentJourneyQuote,type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { endingReview } from "../src/nascent-journey/ending-legacy";
 import { endingTrialView } from "../src/nascent-journey/ending-trials";
-import { suCopy } from "../src/nascent-journey/su-return";
+import { suCopy, suReturnReading, suStationReading, suWatchReading } from "../src/nascent-journey/su-return";
 import vial from "../docs/wenlan-two-banks-20261120/valley-vial.json";
 import escort from "../docs/su-voyage-20261120/early-escort-start.json";
 import completed from "../docs/wenlan-sky-gate-20261120/gate-bottle.json";
@@ -23,21 +23,26 @@ it.each(["ridge","orchard"] as const)("两岸水门与灯位随%s航向改变。
   let s=act(migrateSave(vial),"divideSpring","lureRidge","tendSeed","returnFerry","pairForgeRoot",ridge?"chooseRidge":"chooseOrchard","readNear","inspectSuStation");
   const missed=act(s,ridge?"suPostOuter":"suPostInner");
   expect(missed.nascentJourney.ending.legacy.chart?.grounded).toBe(true);
+  expect(suStationReading(missed)).toContain("测舟搁浅");
   expect(nascentJourneyQuote(missed,"suCopyBearing").error).toBeTruthy();
   s=act(missed,"suRefloat");
   expect(s.month-missed.month).toBe(1);
   s=act(s,ridge?"suPostInner":"suPostOuter","suCopyBearing");
+  expect(suStationReading(s)).toContain("沉驿逆尺先拓了下来");
   expect(nascentJourneyQuote(s,"crewSuPilot").error).toBeTruthy();
   s=act(s,"escortSuPilot","launchBoat","followBoat","readFar",ridge?"suHighLamp":"meetSuPilot");
   expect(s.nascentJourney.ending.legacy.pilot).toBe("sailed");
+  expect(suReturnReading(s)).toContain("测舟搁在浅湾");
   s=act(s,"suRefloat",ridge?"meetSuPilot":"suHighLamp");
   expect(s.nascentJourney.ending.legacy.pilot).toBe("returned");
   const wrong=act(s,ridge?"suTeachTwo":"suTeachOne");
   expect(wrong.nascentJourney.ending.legacy.chart?.handoff).toBe("missed");
+  expect(suWatchReading(wrong)).toContain("药船刮过浅礁");
   expect(nascentJourneyQuote(wrong,ridge?"suTeachOne":"suTeachTwo").error).toBeTruthy();
   s=act(wrong,"suRetryWatch",ridge?"suTeachOne":"suTeachTwo");
   expect(s.month-wrong.month).toBe(1);
   expect(s.nascentJourney.ending.legacy.chart?.handoff).toBe("ready");
+  expect(suWatchReading(s)).toContain("学徒独自接回药船");
   expect(()=>migrateSave({...s,version:77})).toThrow();
 });
 
@@ -85,7 +90,7 @@ it("旧驿逆尺能单独指出天炉；一手见证留下的古渡旧桩不受�
 
 it("未练全归航法也能自行叩门；回舟按早年共勘的收信处找到她，绝不补造同渡",()=>{
   const s=act(migrateSave(completed),"returnFerry","inspectSuStation","visitGate","startKnock","splitBrace","guardPress","anchorReverse","landBeyond","sendRoot","receiveSkyReply");
-  expect(endingReview(s).body).toContain("还欠自己一次实航");
+  expect(endingReview(s).body).toContain("人间这段我还没亲自走完");
   expect(endingReview(s).records.join("")).toContain("共勘旧驿时两人抄下的古渡药驿");
   expect(s.nascentJourney.ending.legacy.pact).toBe("none");
   expect(s.nascentJourney.ending.legacy.pilot).toBe("none");

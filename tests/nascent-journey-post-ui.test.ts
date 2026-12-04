@@ -3,8 +3,296 @@ import { expect, it } from "vitest";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { dispatch, migrateSave, type Intent } from "../src/core";
 import atPost from "../docs/nascent-people-20261120/father-at-post.json";
+import atRuler from "../docs/nascent-people-20261120/yu-at-ruler.json";
 import afterCrossing from "../docs/nascent-after-20261116/normal-save-month3533.json";
+import beforeCharter from "../docs/nascent-voyage-20261120/normal-late.json";
+import returnedPlate from "../docs/nascent-people-20261120/restored-plate.json";
+import returnedSkiff from "../docs/nascent-people-20261120/restored-skiff.json";
+import valleyTracks from "../docs/nascent-people-20261120/tracks.json";
+import forgeArrival from "../docs/wenlan-cloud-forge-20261120/before-forge.json";
+import afterHandoff from "../docs/su-voyage-20261120/ridge-ready.json";
+import loadedLock from "../docs/wenlan-lock-convoy-20261120/lock-bottle.json";
+import beaconUnity from "../docs/project-anchor-20261120/unity-beacon.json";
+import privateReturn from "../docs/nascent-final-audit-20261120/stay-locks.json";
+import publicReturn from "../docs/nascent-final-audit-20261120/public-chart.json";
 import NascentJourneyPanel from "../src/nascent-journey/NascentJourneyPanel.vue";
+
+it.each([
+  ["远测私图", privateReturn, "她亲自走回的线", false],
+  ["药驿公图", publicReturn, "学徒独自接回药船", true],
+] as const)("留界回舟后的%s可从古渡现场复读", async (title, save, reading, apprentice) => {
+  const game = migrateSave(save);
+  const host = document.body.appendChild(document.createElement("div"));
+  const actions: Intent[] = [];
+  const app = createApp(NascentJourneyPanel, { game, busy: false, onAct: (intent: Intent) => actions.push(intent) });
+  app.mount(host);
+  try {
+    const point = host.querySelector<HTMLButtonElement>('[data-hotspot="su-after"]');
+    expect(point?.textContent).toContain(title);
+    point!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain(reading);
+    expect(!!host.querySelector('.return-water .apprentice')).toBe(apprentice);
+    expect(host.querySelector('[data-journey-action]')).toBeNull();
+    expect(actions).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("末舟测绳与春种去向仍能在下闸现场读档查看", async () => {
+  const before = migrateSave(loadedLock);
+  const sound = dispatch(before, { type: "nascentJourney", action: { kind: "soundKeel" }, id: "test-keel" });
+  const unload = dispatch(sound, { type: "nascentJourney", action: { kind: "dropSeed" }, id: "test-seed" });
+  const handoff = dispatch(unload, { type: "nascentJourney", action: { kind: "leaveHelm" }, id: "test-handoff" });
+  const game = shallowRef(before);
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, { game: game.value, busy: false }) });
+  const open = async (id: string) => {
+    host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+    await nextTick();
+    return host.querySelector(".tide-reading")?.textContent;
+  };
+  app.mount(host);
+  try {
+    expect(await open("freight")).toBeUndefined();
+    for (const [save, point, reading] of [
+      [sound, "freight", "四格的麻结拖过滩底"],
+      [unload, "public-bell", "割开的袋绳"],
+      [handoff, "public-bell", "下一班已经过闸"],
+    ] as const) {
+      game.value = migrateSave(JSON.parse(JSON.stringify(save)));
+      await nextTick();
+      expect(await open(point)).toContain(reading);
+      expect(game.value.herbs).toBe(before.herbs);
+    }
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("割开的袋绳");
+    expect(host.querySelector('[data-journey-action="leaveHelm"]')).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("远照承压完成后，旧档的炉台仍能查看学徒接回的银叶", async () => {
+  const game = migrateSave(beaconUnity);
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp(NascentJourneyPanel, { game, busy: false });
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="star-foil"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("学徒只照暗星就把它接了回来");
+    expect(host.querySelector(".tide-reading")?.textContent).not.toContain("后来借走归锚的人");
+    expect(host.querySelector('[data-journey-action="leaveAnchor"]')).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("测路人只在借锚前当面问话，等到她回闸才可复读归图", async () => {
+  const game = shallowRef(migrateSave(beaconUnity));
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, { game: game.value, busy: false }) });
+  app.mount(host);
+  let count = 0;
+  const act = async (kind: "raiseMonument" | "lendStarAnchor" | "returnFerry" | "visitGate" | "seeTravelerReturn") => {
+    const next = dispatch(game.value, { type: "nascentJourney", id: `beacon-traveler-${count++}`, action: { kind } });
+    expect(next).not.toBe(game.value);
+    game.value = migrateSave(next);
+    await nextTick();
+  };
+  const point = (id: string) => host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`);
+  try {
+    expect(point("beacon-traveler")).toBeNull();
+    await act("raiseMonument");
+    expect(point("star-foil")?.querySelector(".hotspot-mark")).toBeNull();
+    expect(point("beacon-traveler")?.querySelector("img")).toBeTruthy();
+    expect(point("beacon-traveler")?.querySelector(".hotspot-mark")).toBeNull();
+    expect(host.querySelector('.completion-field .wayfarer')).toBeNull();
+    point("beacon-traveler")!.click();
+    await nextTick();
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("我抄了半天");
+    expect(host.querySelector('[data-journey-action="lendStarAnchor"]')).toBeTruthy();
+    await act("lendStarAnchor");
+    expect(point("beacon-traveler")).toBeNull();
+    await act("returnFerry");
+    await act("visitGate");
+    expect(point("beacon-traveler")).toBeNull();
+    expect(point("back-chart")?.querySelector(".hotspot-mark")).toBeNull();
+    point("back-chart")!.click();
+    await nextTick();
+    expect(host.querySelector('[data-journey-action="seeTravelerReturn"]')).toBeTruthy();
+    expect(host.querySelector('.tide-reading')?.textContent).not.toContain("测路人亲绘的归图");
+    await act("seeTravelerReturn");
+    expect(game.value.nascentJourney.note).toContain("主灯一灭，我差点掉头");
+    expect(host.querySelector('.completion-field .wayfarer')?.getAttribute('alt')).toBe('从副标归来的测路人');
+    point("back-chart")!.click();
+    await nextTick();
+    expect(host.querySelector('.tide-reading')?.textContent).toContain("测路人亲绘的归图");
+    expect(host.querySelector('[data-journey-action="seeTravelerReturn"]')).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("接班完成后续档仍可查轮值簿和归程图，不重复试掌", async () => {
+  const game = migrateSave(afterHandoff);
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game, onAct: (intent: Intent) => intents.push(intent),
+  }) });
+  app.mount(host);
+  try {
+    expect(host.querySelector('[data-hotspot="su-watch"] .hotspot-mark')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="su-watch"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("学徒独自接回药船");
+    expect(host.querySelector("[data-journey-action]")).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="su-signal"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("钟一响我差点又去拿篙");
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("青嶂一格");
+    expect(intents).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("炉盘相合后可点阙行舟谈分火，分炉后只谈收念", async () => {
+  const game = shallowRef(dispatch(migrateSave(forgeArrival), {
+    type: "nascentJourney", action: { kind: "turnSea" }, id: "forge-talk-align",
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game: game.value,
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: "forge-talk-share" }); },
+  }) });
+  app.mount(host);
+  try {
+    const person = () => host.querySelector<HTMLButtonElement>('[data-hotspot="que-forge"]')!;
+    const aligned = game.value;
+    person().click();
+    await nextTick();
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("这一炉火还没分");
+    expect(game.value).toBe(aligned);
+    host.querySelector<HTMLButtonElement>('[data-journey-action="shareFlame"]')!.click();
+    await nextTick();
+    game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+    await nextTick();
+    person().click();
+    await nextTick();
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("你先把神念收回来");
+    expect(host.querySelector('[data-journey-action="shareFlame"]')).toBeNull();
+    expect(game.value.nascentJourney.furnace.outcome).toBe("shared");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("读回山梁脚印后只显示当前能做的换引，结果可以回泉边查看", async () => {
+  const state = shallowRef(migrateSave(valleyTracks));
+  const before = state.value;
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game: state.value,
+    onAct: (intent: Intent) => { state.value = dispatch(state.value, { ...intent, id: "mountain-trail-exchange-ui" }); },
+  }) });
+  app.mount(host);
+  try {
+    expect(host.textContent).toContain("熟药已被阙行舟摘走");
+    host.querySelector<HTMLButtonElement>('[data-hotspot="remedy-trader"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("药在我手上");
+    expect(state.value).toBe(before);
+    expect(host.querySelector('[data-journey-action="shareRemedy"]')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-journey-action="offerTrailMedicine"]')!.click();
+    await nextTick();
+    expect(state.value.nascentJourney.people?.trail).toBe("exchanged");
+    expect(state.value.month).toBe(before.month);
+    expect(host.querySelector('[data-hotspot="remedy-trader"]')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="root-bed"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("你得了药引");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it.each([
+  [returnedPlate, "wen-plate", "闸房全尺抄本", "停轴先后的刻度连上了"],
+  [returnedSkiff, "shen-boat", "副舟水签", "第二签补回了浮标卷走那一刻的时辰"],
+] as const)("归还旧物后可在现场重读见证", async (save, id, label, result) => {
+  const game = migrateSave(save);
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game, onAct: (intent: Intent) => intents.push(intent),
+  }) });
+  app.mount(host);
+  try {
+    const hotspot = host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`);
+    expect(hotspot?.textContent).toContain(label);
+    expect(hotspot?.querySelector(".hotspot-mark")).toBeNull();
+    hotspot!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain(result);
+    expect(host.querySelector(".npc-speech")).toBeNull();
+    expect(host.querySelector("[data-journey-action]")).toBeNull();
+    expect(intents).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("古渡借盘借舟直接点在场人，开口前后的记录按实际借约变化", async () => {
+  const state = shallowRef(dispatch(migrateSave(beforeCharter), {
+    type: "nascentJourney", id: "charter-ui-arrival", action: { kind: "visitFerry" },
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  let serial = 0;
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game: state.value,
+    onAct: (intent: Intent) => { state.value = dispatch(state.value, { ...intent, id: `charter-ui-${++serial}` }); },
+  }) });
+  app.mount(host);
+  try {
+    const before = state.value;
+    for (const [id, role, speech, move, label] of [
+      ["wen-plate", "衡璇执事", "这一行淡得很", "borrowRawPlate", "衡璇借盘簿"],
+      ["shen-boat", "澄渊船工", "对岸还有挑担的没过来", "reserveEbb", "澄渊船班簿"],
+    ]) {
+      const target = `[data-hotspot="${id}"]`;
+      const actor = host.querySelector<HTMLButtonElement>(`button.scene-actor${target}`)!;
+      expect(actor.getAttribute("aria-label")).toBe(role);
+      expect(host.querySelectorAll(target)).toHaveLength(1);
+      expect(actor.querySelector(".hotspot-mark")).toBeNull();
+      const atTalk = state.value;
+      actor.click();
+      await nextTick();
+      expect(host.querySelector(".npc-speech")?.textContent).toContain(speech);
+      expect(state.value).toBe(atTalk);
+      host.querySelector<HTMLButtonElement>(`[data-journey-action="${move}"]`)!.click();
+      await nextTick();
+      expect(host.querySelector(target)?.textContent).toContain(label);
+      expect(host.querySelector(`${target} .hotspot-mark`)).toBeNull();
+      expect(host.querySelector(".npc-speech")).toBeNull();
+    }
+    expect(state.value.month).toBe(before.month + 1);
+    expect(state.value.nascentJourney.people).toMatchObject({ plate: "loan", skiff: "reserved" });
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 
 it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家看", async () => {
   const state = shallowRef(migrateSave(atPost));
@@ -29,21 +317,29 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
   app.mount(host);
   try {
     expect(host.querySelector('button.scene-actor[data-hotspot="lu-post"] img')?.getAttribute("src")).toBe("/art/characters/luchi.webp");
+    const beforeTalk = state.value;
     await click('[data-hotspot="lu-post"]');
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("那封信，我读了好几遍");
+    expect(state.value).toBe(beforeTalk);
+    await click('[data-journey-action="readLuPost"]');
+    expect(host.querySelector(".witness-readout")?.textContent).toContain("陆迟把驿簿翻平");
     await click('[data-journey-action="answerLuPost"]');
     expect(host.querySelector('[data-hotspot="lu-post"]')?.getAttribute("aria-description")).toBe("托信已记");
+    expect(host.querySelector(".journey-receipt")?.textContent).toContain("这回我亲自捎给她");
     for (let read = 0; read < 2; read++) {
       await click('[data-hotspot="lu-post"]');
       expect(host.querySelector('[data-journey-action="answerLuPost"]')).toBeNull();
       expect(host.querySelector('[data-journey-action="closeLuPost"]')).toBeNull();
       await click('[data-journey-action="readLuPost"]', "请陆迟翻到回话的那一页");
-      expect(host.querySelector(".journey-receipt:not(.receipt-leave-active)")?.textContent).toContain("你托的那页，记在这儿");
+      expect(host.querySelector(".witness-readout")?.textContent).toContain("你托的那页，记在这儿");
     }
     state.value = { ...state.value, month: state.value.month + 13 };
     await nextTick();
     const clerk = host.querySelector('button.scene-actor[data-hotspot="lu-post"]');
     expect(clerk?.textContent).toContain("掌簿人");
     expect(clerk?.querySelector("img")?.getAttribute("src")).not.toBe("/art/characters/luchi.webp");
+    await click('[data-hotspot="lu-post"]');
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("回话在代寄栏");
   } finally {
     app.unmount();
     host.remove();
@@ -89,6 +385,38 @@ it("船首残刃可拔起和按回，重载沿用保存的刃身与岸灯状态"
     expect(blade()?.getAttribute("data-lifted")).toBe("false");
     expect(host.querySelector(".shore-lights.dark")).toBeNull();
     expect(state.value.month).toBe(month);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("同郁青说话不改档，两次翻阅同一张来签都有现场答复", async () => {
+  const state = shallowRef(migrateSave(atRuler));
+  const host = document.body.appendChild(document.createElement("div"));
+  let serial = 0;
+  const app = createApp({
+    render: () => h(NascentJourneyPanel, {
+      game: state.value,
+      onAct: (intent: Intent) => {
+        state.value = dispatch(state.value, { ...intent, id: `再查尺簿-${++serial}` });
+      },
+    }),
+  });
+  app.mount(host);
+  try {
+    for (let i = 0; i < 2; i++) {
+      const before = state.value;
+      host.querySelector<HTMLButtonElement>('[data-hotspot="yu-scale"]')!.click();
+      await nextTick();
+      expect(host.querySelector(".npc-speech")?.textContent).toContain("我姐真给我来信了");
+      expect(state.value).toBe(before);
+      host.querySelector<HTMLButtonElement>('[data-journey-action="readYuRuler"]')!.click();
+      await nextTick();
+      expect(host.querySelector(".witness-readout")?.textContent).toContain("郁晚舟");
+      expect(state.value.month).toBe(before.month);
+      expect(state.value.nascentJourney.people?.memories).toEqual(before.nascentJourney.people?.memories);
+    }
   } finally {
     app.unmount();
     host.remove();

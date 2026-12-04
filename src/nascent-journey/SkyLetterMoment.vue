@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State } from "../world";
+import { skyLetterReply } from "./ending-legacy";
 import { endingScene } from "./ending-scene";
+import { projectAfterword } from "./project-anchor";
 import SuChartFigure from "./SuChartFigure.vue";
 
 const props = defineProps<{ game: State; animate: boolean }>();
@@ -14,10 +16,10 @@ const gifts = {
   star: { name: "天舟返标", reading: "亮面被遮住，两枚铜标的背光在纸上合成了一条回舟的路。" },
 };
 const gift = computed(() => legacy.value.gift === "none" ? null : gifts[legacy.value.gift]);
-const reply = computed(() => {
-  if (chartAtHome.value) return "苏婉宁提笔亲回：“你看，这一处的潮也能量。”";
-  if (legacy.value.companion === "joined" && legacy.value.chart) return "渡工把旧驿拓纸覆在双署航记上。两岸的水线，在光里接到了一处。";
-  return "回札里夹着一张新拓：“我们这边，路还通着。”";
+const reply = computed(() => skyLetterReply(props.game));
+const mapHandoff = computed(() => {
+  const journey = props.game.nascentJourney;
+  return journey.works.plan === "beacon" ? projectAfterword(journey) : "";
 });
 </script>
 
@@ -34,6 +36,7 @@ const reply = computed(() => {
       <small>{{ gift.name }}</small>
       <p>{{ gift.reading }}</p>
       <p class="reply">{{ reply }}</p>
+      <p v-if="mapHandoff" class="reply map-handoff">{{ mapHandoff }}</p>
     </figcaption>
   </figure>
 </template>

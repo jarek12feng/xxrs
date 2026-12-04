@@ -111,7 +111,7 @@ export function goldenStoryQuote(s: State, a: GoldenStoryAction) {
       )
         error ||= "先在会谷与各宗来客相识";
       if (a.source === "public" && (!atSea(s) || !s.outerSea.met))
-        error ||= "先到古渡与当值传讲人相识";
+        error ||= "先在古渡与顾沧遥、叶问苓相识，再到公开问法席";
       if (g.teachings.includes(a.topic)) error ||= "这项问法已有实测批注";
       if (g.practice) error ||= "石案上的试法尚未收束，先辨清这一处";
       break;
@@ -231,9 +231,7 @@ export function runGoldenStory(
       const fieldProof = reunionTeaching(s) === a.topic;
       g.practice = {
         topic: a.topic, source: a.source, step: fieldProof ? 1 : 0, errors: 0,
-        feedback: fieldProof
-          ? "你摊开与苏婉宁在侧堤留下的实测批注。传讲人照着尺数运了一回灵流，点头道：“这一层你已亲手做过，不必再从头试。接下来，看看换势时该如何接住。”"
-          : teachingIntroduction(s, a.topic, a.source),
+        feedback: teachingIntroduction(s, a.topic, a.source, fieldProof),
       };
       if(a.topic==='spirit') g.practice.spirit=freshSpiritPractice(g.practice.step);
       else g.practice.material=freshMaterialPractice(a.topic,g.practice.step);

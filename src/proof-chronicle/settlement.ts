@@ -1,7 +1,7 @@
 import { LETTER_LIMIT } from '../correspondence/state';
 import type { State } from '../world';
-import type { Fact } from './content';
-import { hasFact, recordFact, vowRecoil } from './rules';
+import { vowRecoilText, type Fact } from './content';
+import { hasFact, recordFact, vowInjuryLimit, vowRecoil } from './rules';
 
 const ferryFacts = { escort: 'ferryEscort', break: 'ferryBreak', open: 'ferryOpen' } as const;
 
@@ -35,8 +35,8 @@ export function captureChronicle(before: State, after: State) {
     if (hasFact(after, fact)) return;
     recordFact(after, fact);
     if (!vowRecoil(after, fact)) return;
-    const injury = Math.min(6, after.injury + 1);
-    const text = injury > after.injury ? '立誓时按住过的腕脉骤紧。违誓反噬，伤势 +1。' : '立誓时按住过的腕脉骤紧。违誓反噬，伤势已达上限。';
+    const injury = Math.min(vowInjuryLimit, after.injury + 1);
+    const text = vowRecoilText(injury > after.injury);
     after.injury = injury;
     after.log = [{ month: after.month, text, kind: 'warning' }, ...after.log].slice(0, 180);
     recoilText?.(text);
@@ -81,7 +81,7 @@ const echoes = {
   suRescue: { sender: '陶泊', title: '归绳已换', body: '归绳上三股断了一股。你同苏道友用的双点还清楚，我照原样重打了两结。', rumor: '古道有人隔石识出两点，赶在回潮前接回了探路人。' },
   pactSeize: { sender: '叶照', title: '照玄分取簿副本', body: '三方原来的手印我留着。先伸手夺简那一笔，你看清再收。以后入阵，各备各的归绳。', rumor: '照玄的旧绳成了两截。纸上还有原先三人的手印。' },
   golden: { sender: '药队', title: '结丹后的第一班船', body: '送往古渡的那只药箱已封。你留在石台上的空药瓶，一直没人挪。', rumor: '听松上方三夜没见星。第四天有人下山，光着一只湿漉漉的鞋，说是新结丹的。' },
-  lizhaoSeize: { sender: '离照港药工', title: '留下的空药格', body: '药柜下面还粘着封蜡。邵荃来过一次，我们只能把他原来那张签还给他。', rumor: '离照药柜有一格空着。有人指着订药签，说药出了港，人还没拿到。' },
+  lizhaoSeize: { sender: '离照港药工', title: '邵荃来过了', body: '邵荃照旧日子来领药。我们这儿交不出，只好把签退给他。他问下回有药还按不按原来的价，我答不上来。', rumor: '离照药柜有一格空着。有人指着订药签，说药出了港，人还没拿到。' },
   nascent: { sender: '古渡船工', title: '石门外的一声橹响', body: '闭关那处昨夜听得见双橹。今早门槛是干的，我留了一只新瓢，等道友自己来看。', rumor: '古渡那盏闭关灯亮了。渡工说，石门没开，人影倒先落到了水上。' },
 } as const;
 type Echo = keyof typeof echoes;
@@ -105,7 +105,7 @@ export function deliverChronicleEchoes(s: State) {
   if (returned !== undefined && nextPost(returned) <= s.month && letters.length < LETTER_LIMIT &&
       !letters.some(letter => letter.id === 'proof:ah-he')) {
     letters.push({ id: 'proof:ah-he', title: '晒架又添了一根腿', sender: '阿禾', kind: 'news',
-      body: '晒架那条坏腿换掉了。白芷晒足了日头，爹分好两包。青线手巧的那个是温蘅，我拆开缝了一回也没她缝得细。药囊别贴着炉口放。',
+      body: '那副架子换了条腿。爹闲不住，又来翻药，我叫他坐下拣。下回走时，吃完饭再去赶船。药囊别贴着炉口放。',
       received: nextPost(returned), read: false, followed: false, response: 'none', destination: 'relationship',
       reliability: 'personal', expires: null });
   }

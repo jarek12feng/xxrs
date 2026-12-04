@@ -41,7 +41,11 @@ it.each([1, 6])(
     ).toBe(n);
     const restored = migrateSave(JSON.parse(JSON.stringify(n)));
     expect(seaQuote(restored, { kind: "home" }).months).toBe(6 - offset);
-    expect(storyRoute(restored, intent)?.months).toBe(6 - offset);
+    const route = resumedStoryRoute(restored);
+    expect(route?.months).toBe(6 - offset);
+    expect(route?.startProgress).toBeCloseTo(offset / 6);
+    expect(route?.sites.find(site => site.id === "wall")?.name).toBe("岬脚泊点");
+    expect(route?.sites.find(site => site.id === "home")?.name).toBe("云外石台");
     const end = dispatch(restored, { ...intent, id: "continue" });
     expect(end.month - s.month).toBe(6);
     expect(end.outerSea.location).toBe("home");
@@ -90,7 +94,10 @@ it("keeps the five-month cloud-steps return distinct from the six-month old cour
   expect(validState(invalid)).toBe(false);
   const saved = migrateSave(JSON.parse(JSON.stringify(moored)));
   expect(() => migrateSave({ ...saved, version: 85 })).toThrow();
-  expect(resumedStoryRoute(saved)).toMatchObject({ intent: shortcut, months: 4, error: "" });
+  const route = resumedStoryRoute(saved);
+  expect(route).toMatchObject({ intent: shortcut, months: 4, error: "" });
+  expect(route?.sites.find(site => site.id === "wall")?.name).toBe("背风泊点 · 云阶");
+  expect(route?.sites.find(site => site.id === "home")?.name).toBe("云外石台");
   expect(dispatch(saved, { type: "outerSea", action: { kind: "home" }, id: "switch-way" })).toBe(saved);
 
   const returned = dispatch(saved, { ...shortcut, id: "resume-short-way" });

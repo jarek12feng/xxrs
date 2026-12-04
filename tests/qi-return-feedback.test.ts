@@ -9,9 +9,11 @@ it('明确败退记录产生现场回应，养伤补给后更新指引，重新�
  expect(qiReturnFeedback(s)).toBeNull();
  while(s.qiJourney.duel)act({type:'qiJourney',action:'strike'});
  const reply=qiReturnFeedback(s)!;expect(reply.kind).toBe('loss');expect(reply.guidance).toContain('还差灵石2、还差灵草3');expect(reply.guidance).toContain('连同入山费用还差灵石10');
- expect(peopleSceneReply(s).speechTurns.join('')).toContain('眼下伤势1');
+ expect(reply.guidance).toContain('当前伤势 1');
+ expect(peopleSceneReply(s).speechTurns.join('')).toContain('手还疼么');
  expect(qiReturnFeedback(JSON.parse(JSON.stringify(s)))).toEqual(reply);
- act({type:'advance',activity:'rest',months:1});expect(peopleSceneReply(s).speechTurns.join('')).toContain('伤已经平复');
+ act({type:'advance',activity:'rest',months:1});expect(peopleSceneReply(s).speechTurns.join('')).toContain('伤可好透了');
+ expect(qiReturnFeedback(s)?.guidance).toContain('当前伤势 0');
  while(s.stones<18)act({type:'advance',activity:'work',months:3});
  expect(qiReturnFeedback(s)?.guidance).toContain('现有灵石够购药并再次入山');
  expect(qiReturnFeedback(s)?.guidance).not.toContain('劳作');
@@ -19,7 +21,7 @@ it('明确败退记录产生现场回应，养伤补给后更新指引，重新�
  expect(qiReturnFeedback(s)?.guidance).toContain('入山所需已备齐');
  act({type:'qiJourney',action:'enter:medicine'});expect(qiReturnFeedback(s)).toBeNull();
  act({type:'qiJourney',action:'withdraw'});expect(qiReturnFeedback(s)?.kind).toBe('withdraw');
- expect(peopleSceneReply(s).speechTurns.join('')).toContain('这趟没有新增伤势');
- expect(peopleSceneReply(s).speechTurns.join('')).not.toContain('眼下伤势1');
+ expect(peopleSceneReply(s).speechTurns.join('')).toContain('器先平放');
+ expect(qiReturnFeedback(s)?.guidance).toContain('撤回未新增伤势');
  const old={...s,log:[]};expect(qiReturnFeedback(old)).toBeNull();
 });

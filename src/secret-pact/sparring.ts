@@ -25,7 +25,9 @@ const sparResponses = [
 
 export function pactSparResponse(progress: number, correct: boolean) {
   if (correct) return sparResponses[progress]!;
-  return progress === 2
-    ? "你刚抬剑，贺崇右腕便翻了过来。剑脊压住你的剑，剑尖停在你袖口。他松开剑：「再看我这只手。」"
-    : "剑脊点在你持剑的袖上。贺崇收了半步，等你重新站稳。";
+  return [
+    "贺崇抬着的右肘仍往前送，重剑压到胸前，你脚跟在砖线上蹭出半道白痕。",
+    "左肩旁的剑影先散了。右边砂石又响一声，贺崇的实剑已擦到袖口。",
+    "你刚抬剑，贺崇右腕便翻了过来。剑脊压住你的剑，剑尖停在你袖口。他松开剑：「再看我这只手。」",
+  ][progress]!;
 }

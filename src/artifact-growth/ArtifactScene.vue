@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import ArtifactRite from "./ArtifactRite.vue";
 import { isArtifactRite, riteView } from "./rites";
 import ArtifactLoadout from "./ArtifactLoadout.vue";
@@ -18,6 +19,7 @@ import {
   artifactQuote,
   artifactExchange,
   artifactEnemy,
+  artifactTell,
   artifactUsageText,
   type ArtifactAction,
 } from "./rules";
@@ -39,6 +41,14 @@ const missingGrass = computed(() => Math.max(0, ...cultivationRows.value.map(row
 const grassPurchaseError = computed(() => missingGrass.value ? buyMaterialError(props.game, 2, missingGrass.value) : "");
 const benchArt = computed(() => p.value.blade === "none" ? undefined : itemArt(p.value.blade === "embryo" ? "tide-embryo" : "tideBlade"));
 const rite = computed(() => isArtifactRite(p.value.duel) ? p.value.duel : null);
+const riteConclusion = computed(() => !p.value.duel && (
+  p.value.last.includes("药船修士收住阵息，将你接出。")
+  || p.value.last.startsWith("三处镇点相继归稳")
+  || p.value.last.startsWith("三重回声渐次散去")
+));
+const exchangeReport = computed(() => p.value.duel?.turn && !rite.value
+  ? splitExchangeReport(p.value.last, `第${p.value.duel.turn}合：`)
+  : null);
 const { battle, bladeCast, result, finishing, held, skip, remember } = useArtifactCombat(() => props.game);
 watch(() => !!finishing.value, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
@@ -50,8 +60,9 @@ const options = computed(() =>
     return {
       id: move,
       label,
-      detail: v
-        ? `伤敌${v.damage} / 承伤${v.incoming} / 回气${v.healing} / 灵草${v.herbs}`
+      detail: v?.herbs ? `耗草 ${v.herbs}` : "",
+      preview: v
+        ? `伤敌 ${v.damage} / 承伤 ${v.incoming}${v.healing ? ` / 回气 ${v.healing}` : ""}`
         : "",
       disabled: !!artifactQuote(props.game, {
         kind: "move",
@@ -80,7 +91,7 @@ function buyRiteGrass() {
     stage-key="golden-artifact"
     :goal="
       rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
-        ? '罡衣合时先辨影；潮纹剑可守后反击破罡。十八合为限，败退伤势+1，可恢复重试。'
+        ? '十八合为限，败退伤势+1，可恢复重试。'
         : selected ? '' : p.proven
           ? '试罡已成。按神识容量选择剑、印、珠，带入下一程。'
           : progress.title
@@ -122,20 +133,16 @@ function buyRiteGrass() {
         :enemy-name="artifactEnemy(game).name"
         :options="options"
         :busy="busy"
-        :tell="
-          [
-            '傀儡抬臂压潮，守势可卸力。',
-            '罡衣换息，反击可击中器枢。',
-            '潮影交叠，辨影可找到下一合的罡隙。',
-          ][p.duel.turn % 3]
-        "
+        :tell="artifactTell(game)"
+        :last-exchange="exchangeReport?.rest"
         help="最多十八合；败退伤势+1，主动撤回不加伤，已用准备不退。罡衣合时可先辨影；潮纹剑出战后，也可守势蓄剑、趁换息反击破罡。"
         retreat-label="撤回药船 · 不新增伤势"
         @move="move"
         @retreat="act({ kind: 'withdraw' })"
       >
+        <template #result><p v-if="exchangeReport?.lead" class="artifact-contact" role="status">{{ exchangeReport.lead }}</p></template>
         <template #preparation
-          ><details class="artifact-exchange"><summary>查看本合器物作用与上一合战报</summary><p>{{ p.last }}</p>
+          ><details class="artifact-exchange"><summary>查看本合器物作用</summary>
           <p v-for="option in options" :key="option.id">
             {{ option.label }}：{{
               artifactExchange(game, option.id as Move)?.note
@@ -144,8 +151,8 @@ function buyRiteGrass() {
         >
       </CombatBar>
     </template>
-    <template v-if="result || p.duel || !selected" #status
-      ><p v-if="result" class="artifact-result" role="status">{{ result }}</p>
+    <template v-if="result || riteConclusion || p.duel || !selected" #status
+      ><p v-if="result || riteConclusion" class="artifact-result" role="status">{{ result || p.last }}</p>
       <span v-else
         >{{
           p.blade === "none"
@@ -183,11 +190,12 @@ function buyRiteGrass() {
         <small>灵石 {{ formatStones(materialPrice(2) * missingGrass) }} · 不耗月份</small>
         <p v-if="grassPurchaseError">{{ grassPurchaseError }}</p>
       </div>
-      <details v-if="p.last"><summary>回看上次经过</summary><p>{{ p.last }}</p></details>
+      <details v-if="p.last && !riteConclusion"><summary>回看上次经过</summary><p>{{ p.last }}</p></details>
     </template>
   </NarrativeStage>
 </template>
 <style scoped>
+.artifact-contact { margin: 0 0 6px; color: #eee0be; }
 .artifact-exchange { max-height: 160px; overflow-y: auto; }
 .artifact-exchange p { font-size: 13px; margin: 6px 0; }
 .artifact-progress {

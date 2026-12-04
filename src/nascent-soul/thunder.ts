@@ -1,5 +1,5 @@
 import { activeCombatScale, combatUnit } from "../combat";
-import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange } from "./thunder-phases";
+import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange, thunderPhaseContact } from "./thunder-phases";
 import { artifactReady } from "../equipment/control";
 import { endLife } from '../mortality';
 import type { State } from "../world";
@@ -137,6 +137,11 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
     b = t.battle!;
   const r = thunderRound(s, move, useHerbs)!;
   const p = r.exchange;
+  const cue = phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : [
+    "你在云根仍往台心收拢时出手，正撞上尚未散开的雷光。",
+    "护光拢住了身前，分出的雷枝却从两侧合回，擦过台边。",
+    "你还在辨台边的余光，主雷已经直落身前。",
+  ][(b.turn+b.wave)%3]!;
   s.herbs = r.remainingHerbs;
   Object.assign(b, r.battle);
   b.hp = Math.min(b.hp, b.maxHp);
@@ -182,6 +187,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
     incoming: r.incoming,
     healing: r.healing,
     herbs: r.herbs,
+    cue,
     note: p.note,
   };
 }

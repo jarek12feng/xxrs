@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { endingReview } from "../src/nascent-journey/ending-legacy";
+import { endingTrialView } from "../src/nascent-journey/ending-trials";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import bottle from "../docs/wenlan-sky-gate-20261120/gate-bottle.json";
 import blade from "../docs/wenlan-sky-gate-20261120/gate-blade.json";
@@ -31,6 +32,9 @@ it.each(["bottle","blade"])("同一%s门前档的水窗、退还与备具补救�
   expect(endingReview(lost).records.join("")).toContain("退还人间");
   const slip=act(window,wrong);
   expect(slip.nascentJourney.ending.missedBeat).toBe(wrong);
+  const actualClue = vial ? "瓶底的黄沙已经裹住归标" : "门索还绷着，索一回抽";
+  expect(endingTrialView(slip).description).toContain(actualClue);
+  expect(slip.nascentJourney.note).toContain(actualClue);
   const recovered=act(slip,tool,"landBeyond",gift,"receiveSkyReply");
   expect(recovered.nascentJourney.ending.rounds[2]).toMatchObject({choice:wrong,operation:75});
   expect(endingReview(recovered).body).toContain(vial?"空筒架":"旧长索");

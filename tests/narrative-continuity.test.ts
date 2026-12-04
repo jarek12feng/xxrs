@@ -158,7 +158,7 @@ it.each(["male", "female"] as const)(
   "%s loss of contact honors the agreed meeting method and explains the second departure",
   async (gender) => {
     const { advancePlot } = await import("../src/foundation-journey/plot");
-    for (const contact of ["letters", "station"] as const) {
+    for (const contact of ["letters", "station", "none"] as const) {
       // Boundary fixture for the narrative event; the public-command relationship gate is covered in foundation-late.
       const s = createGame("相约", "wood", 42);
       s.social.gender = gender;
@@ -166,13 +166,14 @@ it.each(["male", "female"] as const)(
       s.foundationJourney.reunion = true;
       s.foundationJourney.contact = contact;
       advancePlot(s, { kind: "report" });
-      expect(s.foundationJourney.last).toContain("上次重逢后又随探索队");
+      const name = gender === "male" ? "苏婉宁" : "尹照川";
+      expect(s.foundationJourney.last).toContain(`上次重逢后，${name}随闻岑进了古道`);
+      expect(s.foundationJourney.last).toContain("没见到人");
       expect(s.foundationJourney.last).toContain(
-        contact === "letters" ? "回信" : "旅亭赴约",
+        "等内侧回讯后再判断去向",
       );
-      expect(s.foundationJourney.last).not.toContain(
-        contact === "letters" ? "旅亭赴约" : "回信",
-      );
+      expect(s.foundationJourney.last.includes("回信")).toBe(contact === "letters");
+      expect(s.foundationJourney.last.includes("旅亭")).toBe(contact === "station");
       expect(s.foundationJourney.whereabouts).toBe("missing");
     }
   },

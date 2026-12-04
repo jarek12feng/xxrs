@@ -36,7 +36,16 @@ export function turnFurnace(f: Furnace, side: "sea" | "mountain", quePresent=tru
   f.turned = true;
   return (rushed ? "你直接转盘，神念随外盘探到背面，恰好接住下坠的熔铜。" : "本体把外盘送到亮痕下，盘背的神念看着那滴铜液穿过三层炉孔。")
     + (f.fixed ? "楔石稳稳托住桥身。" : "炉火已经相接，脚下桥索却还在抽紧。")
-    + (quePresent?"阙行舟将半张炉图压在石上：「怎么用这一炉火？」":"半张旧炉图压在石上。图角那枚药瓶只剩封蜡。");
+    + (quePresent ? "阙行舟将半张炉图压在石上，转身等你过去。" : "半张旧炉图压在石上。图角那枚药瓶只剩封蜡。");
+}
+
+export function furnaceOutcome(f: Furnace) {
+  if (f.outcome === "none") return "";
+  const trace = f.outcome === "shared" ? "两道余火已经分炉。半幅炉图上留着并流的刻线，悬桥仍通。"
+    : f.outcome === "rubbing" ? "盘底熔纹已拓成引锋符拓。外桥仍通，刻纹台还在对面。"
+      : f.bridgeBroken ? "残刃已淬出斩纹。外侧炉桥坠入云海，刻纹台断了通路，折返古渡多绕一月。"
+        : "残刃已淬出斩纹。楔石仍托住外桥，可以过桥换纹。";
+  return trace + (f.recalled ? "天炉亲证已收入行卷。" : "神念还在盘背，待循绳收回。");
 }
 
 export function recallFurnace(j:NascentJourney) {

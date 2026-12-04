@@ -76,6 +76,8 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(arenaActions[0]?.textContent).toContain("登台争取");
     await click("登台争取");
     await fight();
+    expect(host.querySelector('[data-hotspot="arena"] .hotspot-mark')).toBeNull();
+    expect(host.querySelector('[data-hotspot="arena"]')?.getAttribute('style')).not.toContain('left: 71%');
     host.querySelector<HTMLButtonElement>("[data-hotspot=waiting-rival]")!.click();
     await nextTick();
     expect(host.querySelector('.npc-speech')?.textContent).toContain("剑上有霜");
@@ -174,6 +176,11 @@ it('败退收势后显示复盘与原地整备，表现回调不关闭恢复面�
  app.mount(host);
  try {
   await clickSceneAction(host,'登台争取');
+  expect(host.querySelector('.combat-tell')?.textContent).toContain('印光一层层合拢');
+  await clickSceneAction(host,'反击');
+  expect(host.querySelector('.last-exchange')?.textContent).toContain('沿着印边散成了两股');
+  s.value = migrateSave(JSON.parse(JSON.stringify(s.value))); await nextTick();
+  expect(host.querySelector('.last-exchange')?.textContent).toContain('沿着印边散成了两股');
   while(s.value.conclave.duel) await clickSceneAction(host,'反击 · 伤害');
   await skipFinishingStrike(host);
   expect(host.textContent).toContain('调息与再战');
@@ -192,7 +199,8 @@ it('战中关闭用药会同步改变预览和实际命令，取胜后的对话�
   const herbs=s.value.herbs;
   const checkbox=host.querySelector<HTMLInputElement>('.battle-medicine input')!;checkbox.checked=false;checkbox.dispatchEvent(new Event('change',{bubbles:true}));await nextTick();
   expect(checkbox.checked).toBe(false);
-  const guard=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('守势')&&b.textContent?.includes('伤害'))!;
+  const guard=host.querySelector('[data-combat-command="guard"]')!;
+  expect(guard.textContent).not.toContain('伤害');
   expect(guard.textContent).not.toContain('耗草');
   for(const label of ['辨影','反击','守势','反击','守势'])await clickSceneAction(host,label+' · 伤害');
   expect(s.value.herbs).toBe(herbs);expect(s.value.conclave.wins).toBe(1);
@@ -212,7 +220,8 @@ it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹�
     host.querySelector<HTMLButtonElement>('[data-hotspot="ye"]')!.click();await nextTick();
     expect(host.textContent).toContain('起始气势再 +400');
     expect(host.textContent).toContain('气势 +2000');
-    expect(host.textContent).toContain('两场胜绩已入册');
+    expect(host.textContent).toContain('入境胜绩 2/2');
+    expect(host.querySelector('.preparation-tradeoffs')?.hasAttribute('open')).toBe(false);
     s.value={...s.value,conclave:{...s.value.conclave,location:'vault',route:'shelter',supplies:true}};await nextTick();
     host.querySelector<HTMLButtonElement>('[data-hotspot="arena"]')!.click();await nextTick();
     expect(host.textContent).toContain('迎战守珠傀儡');

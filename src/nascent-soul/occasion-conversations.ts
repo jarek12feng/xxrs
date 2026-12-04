@@ -4,14 +4,17 @@ import type { OccasionChoice } from "../presentation/occasion";
 export function covenantMeal(s: State, justMarried = false) {
   const contact=companionContact(s);
   if(s.status!=='alive'||s.pending||s.social.gender!=='male'||s.realm<2||s.nascentSoul.ceremony!=='married'||!contact.reliable||!contact.availableForMeeting||!(contact.present||contact.invitationCurrent))return null;
+  const promise = s.nascentSoul.covenant.promise;
   return {
     background:`/art/ceremony-life/meal-${s.realm===3?'nascent':'golden'}-v1.webp`,
     title:justMarried ? '灯下家常 · 礼后共餐' : '灯下家常 · 旧约重聚',speaker:'苏婉宁',
-    opening:justMarried ? '刚才说得郑重，饭倒险些凉了。先吃吧，今夜不赶路。' : '饭还温着。先坐下吃些，路上的事，我们慢慢说。',
+    opening:justMarried ? '来，趁热吃。我也饿了。' : '坐吧，我给你留了饭。',
     choices:[
-      {id:'road',label:'问起她下一程想去哪里',speech:'我还想沿着潮岸走一走。图上画得齐整的地方，脚下未必好走。等有了打算，我先告诉你。'},
-      {id:'promise',label:'说起灯前的约定',speech:s.nascentSoul.covenant.promise==='return'?'长关出来，先回一封信。路远也不妨事，知道你平安，这顿饭就等得。':'换了住处，记得留下信路。收不到信时先问清楚，别一个人急着闯险地。'},
-      {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'这道菜还热着。外头的潮声，留到吃完再听。'},
+      {id:'road',label:'问起她下一程想去哪里',speech:'我想等退潮再去一趟侧堤。水退下去，才看得清石桩底下冲成了什么样。'},
+      promise === 'none'
+        ? {id:'promise',label:'问往后把信寄到哪里',speech:'先寄到古渡吧。我要是走远了，就托船家捎话给你。'}
+        : {id:'promise',label:'说起灯前的约定',speech:promise==='return'?'等你出关，托人捎句话来。见了面，我想听听这回是怎么过的。':'我在哪儿落脚，就从哪儿给你寄信。你换了地方，也告诉我。'},
+      {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'你尝尝这盘。'},
     ] satisfies OccasionChoice[],
   };
 }
@@ -33,7 +36,9 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
         ? { id: 'safe', label: '与旧友对照护渡的航图', speech: wanning
           ? '替我按住图角。我把彼岸的新标描进来。下次走到这里，就从这一笔接着画。'
           : '这边画着水线，岸上那一划是测杆的刻口。下回去看河里的旧阵，我也先上岸找个准头。' }
-        : { id: 'safe', label: '向旧友报平安', speech: '能看见你站在这里，比听见多少贺词都好。先把气息养稳，路可以慢慢走。' },
+        : { id: 'safe', label: '向旧友报平安', speech: wanning
+          ? '那就好。我一直等你亲口说这句。'
+          : '听见你说没事，我便放心了。你若得空，同我说说关里的事。' },
       { id: 'road', label: '问起往后的路', speech: wanning
         ? '我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。'
         : '远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。' },
@@ -88,5 +93,7 @@ export function ceremonyOpening(s: State, name: string, visitingCourt = false): 
   if (name === '衡璇院轮值使者') return '衡璇院遣我带来贺函。道友亲历三重天劫，今日得见平安出关，可喜可贺。';
   if (name === '澄渊宗轮值使者') return '澄渊宗的贺函在此。岸边还有些潮务，今日先向道友道贺，待礼毕再谈。';
   if (name === '听松宗当值执事') return '门中托我来道一声贺。上山时带的茶还温着，你歇口气，听我说说近况。';
-  return '你终于出关了。先坐下说话，路上的事不急这一刻。';
+  if (name === '苏婉宁') return '恭喜你。听别人说了许多遍，我还是想自己来看看。';
+  if (name === '尹照川') return '恭喜。我一路上想着该怎么贺你，见着人了，倒只想问你还好么。';
+  return '';
 }

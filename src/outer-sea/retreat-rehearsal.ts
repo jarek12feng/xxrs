@@ -2,14 +2,11 @@ import type { State } from "../world";
 import { mortalCombatRisk } from "../mortality";
 import { innerVaultReentry } from "./reentry";
 import { seaFoe, seaOpeningDuel, seaQuote, seaRound } from "./rules";
+import { seaBattleCues } from "./battle-cues";
 
 export function seaBattleTell(duel: NonNullable<State["outerSea"]["duel"]>) {
-  const move = seaFoe(duel.depth).pattern[duel.turn % 3];
-  return move === "guard"
-    ? "石臂挟潮横扫，浪墙迎面压来。"
-    : move === "discern"
-      ? "阵眼轮流明灭，真正的灵流藏在暗处。"
-      : "石卫回身归位，胸前石缝短暂露出。";
+  const pattern = seaFoe(duel.depth).pattern;
+  return seaBattleCues[pattern[duel.turn % pattern.length]!].tell;
 }
 
 /** The rehearsal uses this character's real opening and a hypothetical low-vigor turn. */

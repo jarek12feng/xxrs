@@ -2,7 +2,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {createApp,h,nextTick,type App} from 'vue';
 import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
-import {qiReviewCheckpoint} from '../docs/feedback-qi-review-20261118/checkpoint';
+import {qiFailureCheckpoint,qiReviewCheckpoint} from '../docs/feedback-qi-review-20261118/checkpoint';
 import {createGame,dispatch,type State} from '../src/core';
 let app:App;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.useRealTimers();});
@@ -11,7 +11,11 @@ async function openHotspot(game: State, id: 'scout' | 'smith' | 'supplies') {
   vi.useFakeTimers();
   app = createApp({ render: () => h(QiJourneyPanel, { game, busy: false }) });
   app.mount(document.body.appendChild(document.createElement('div')));
-  document.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+  const point = `[data-hotspot="${id}"]`;
+  expect(document.querySelectorAll(point)).toHaveLength(1);
+  expect(document.querySelector(`${point} .hotspot-mark`)).toBeNull();
+  const target = id==='supplies' ? point : `.scene-actor${point} img`;
+  document.querySelector<HTMLElement>(target)!.click();
   await nextTick();
   await vi.advanceTimersByTimeAsync(5000);
   await nextTick();
@@ -29,6 +33,9 @@ it.each([
   expect(panel.textContent).toContain('贯通小周天');
   expect(panel.textContent).toContain('炼气中期');
   expect(panel.textContent).toContain(unlocks);
+  const speech=document.querySelector('[aria-label="人物对白"]');
+  expect(speech?.textContent).toContain(id==='scout'?'别蹭湿了衣裳':id==='smith'?'砧边还有铜屑':'灵草还带潮气');
+  expect(speech?.textContent).not.toContain('小周天');
 });
 
 it.each(['money','medicine'] as const)('交付蟒蜕%s后重载再访，现场对白直接回应所选报酬',async(reward)=>{
@@ -39,6 +46,21 @@ it.each(['money','medicine'] as const)('交付蟒蜕%s后重载再访，现场�
  const panel = await openHotspot(s, 'scout');
  expect(panel.textContent).toContain('认识许照岚');
  const speech=document.querySelector('[aria-label="人物对白"]');expect(speech).toBeTruthy();
- expect(speech?.textContent).toContain(reward==='money'?'二十四枚灵石已结清':'回春散和护身草都点清');
+ expect(speech?.textContent).toContain(reward==='money'?'够裁两双护袖':'双结就是药');
  expect(speech?.textContent).not.toContain('你这趟想往哪儿走');
+});
+
+it('点裴铸的立绘听败退后问伤，补给和重试费用留在现场操作中',async()=>{
+ let s=qiFailureCheckpoint(), id=0;
+ while(s.qiJourney.duel) {
+   const next=dispatch(s,{type:'qiJourney',action:'strike',id:`smith-return-${id++}`});
+   expect(next).not.toBe(s);
+   s=next;
+ }
+ const panel=await openHotspot(s,'smith');
+ const speech=document.querySelector('[aria-label="人物对白"]');
+ expect(speech?.textContent).toContain('护腕先松松');
+ expect(speech?.textContent).not.toContain('灵石');
+ expect(panel.textContent).toContain('当前伤势 1');
+ expect(panel.textContent).toContain('耗时一月');
 });

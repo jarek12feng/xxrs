@@ -16,6 +16,11 @@ it('沉井现场热点取法、研修与重新装载中的阵势均可操作',as
  const click=async(text:string)=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(text));expect(button,text).toBeTruthy();expect(button!.disabled,text).toBe(false);button!.click();await nextTick();await nextTick();};
  mount();await click('沉井回声');await click('回声石壁');await click('自行护神入阵');
  expect(game.value.spirit.trial).not.toBeNull();
+ expect(document.querySelector('.pressure-line')?.textContent).toContain('石壁连响三声');
+ const guess = [...document.querySelectorAll<HTMLButtonElement>('.trial-choices button')].find(button=>button.textContent?.includes('深入取纹'))!;
+ expect(guess.textContent).toContain('耗念力 3');
+ expect(guess.textContent).not.toContain('纹路+');
+ expect([...document.querySelectorAll('details')].find(details=>details.querySelector('summary')?.textContent==='本轮推演')?.open).toBe(false);
  // Re-mount with the saved state, without restoring UI selection.
  app.unmount();document.body.innerHTML='';mount();await nextTick();
  expect(document.body.textContent).toContain('第1 / 4轮');
@@ -37,9 +42,12 @@ it('沉井现场热点取法、研修与重新装载中的阵势均可操作',as
  expect(inspector.querySelector('.foundation-options')?.nextElementSibling?.classList.contains('ferry-record')).toBe(true);
  await click('试运新法');
  expect(game.value.month).toBe(trained.month+1);
- expect(document.querySelector('.combat-tell')?.textContent).toContain('先守势，再辨影');
+ expect(document.querySelector('.combat-tell')?.textContent).toContain('腕间的气息随第一道一沉');
+ const hint = document.querySelector<HTMLDetailsElement>('.combat-reference details')!;
+ expect(hint.open).toBe(false);
+ expect(hint.textContent).toContain('先守势，再辨影');
  await click('守势');
- expect(document.querySelector('.combat-tell')?.textContent).toContain('这时辨影');
+ expect(hint.textContent).toContain('这时辨影');
  await click('辨影');
  expect(game.value.foundationJourney.last).toContain('分念诀稳住逆流');
 });

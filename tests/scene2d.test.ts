@@ -109,7 +109,8 @@ it('已查线索和当前已选准备不重复占据开局行动区，仍可换�
   s = send(send(s, 'depart'), 'medicine');
   let actions = openingScene(s.adventure).objects.flatMap(o => o.options).map(o => o.action);
   expect(actions).not.toContain('medicine');
-  expect(actions).toEqual(expect.arrayContaining(['prepare','rush','guide','ward']));
+  expect(actions).not.toContain('rush');
+  expect(actions).toEqual(expect.arrayContaining(['prepare','guide','ward']));
   s = send(s, 'prepare');
   actions = openingScene(s.adventure).objects.flatMap(o => o.options).map(o => o.action);
   expect(actions).not.toContain('prepare');

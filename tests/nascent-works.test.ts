@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { nascentJourneyView } from "../src/nascent-journey/view";
+import { worksGoal } from "../src/nascent-journey/works-view";
 import { prototypeTerms } from "../src/nascent-journey/works-state";
 import { retreatPlan } from "../src/retreat";
 import middleSave from "../docs/nascent-journey-20261120/normal-month3853.json";
@@ -37,6 +38,9 @@ it("按项目只付一期，正常档共闸早发一舟可付一月恢复且不�
   expect(nascentJourneyQuote(s,"releaseEarly").error).toContain("先从古渡发出");
   s = go(s,"returnFerry","launchGaugeBoat","followBoat","releaseEarly");
   expect(s.nascentJourney.works.failed).toBe(true);
+  const reloaded = migrateSave(JSON.parse(JSON.stringify(s)));
+  reloaded.nascentJourney.note = '后来查了会册。';
+  expect(worksGoal(reloaded.nascentJourney)).toContain('第二格举灯时，尾涡还压着青泥线');
   s = go(migrateSave(s),"repairWorks","releaseAfterBell");
   expect(s.month-month).toBe(6 + 10 + 4 + 4 + 4 + 1);
   expect(s.nascentJourney.works).toMatchObject({complete:true,phase:2,installed:10});
@@ -47,7 +51,9 @@ it("断点必须按实测的失水次序续接，错调保住现有原型", () =
   expect(nascentJourneyView(ready).actions.find(action => action.kind === "visitOrchard")).toMatchObject({
     label: "赴梨园试接细脉灯", months: 2,
   });
-  const s = go(ready,"visitOrchard","closeLampValve","graftFar","repairWorks","graftNear","graftFar");
+  const failed = go(ready,"visitOrchard","closeLampValve","graftFar");
+  expect(worksGoal(failed.nascentJourney)).toContain('梨根旁的干泥没见一点湿色');
+  const s = go(failed,"repairWorks","graftNear","graftFar");
   expect(s.nascentJourney.works.complete).toBe(true);
   expect(s.stones).toBe(10449+8*20000 - prototypeTerms.lamp.cost);
 });
@@ -85,6 +91,7 @@ it("药乡比青嶂早一个刻格，照搬青嶂窗口会搁浅", () => {
   const s = go(afterSurvey(go(orchard,"advanceLate")),"planLocks","surveyWorks","fundWorks","buildWorks","launchGaugeBoat","followBoat");
   const late = go(s,"releaseAfterBell");
   expect(late.nascentJourney.note).toContain("淤浅");
+  expect(worksGoal(late.nascentJourney)).toContain('第三格才举灯，旧堤已经露出泥痕');
   const good = go(late,"repairWorks","releaseEarly");
   expect(good.nascentJourney.works.complete).toBe(true);
   expect(good.nascentJourney.note).toContain("两格安全间隔");

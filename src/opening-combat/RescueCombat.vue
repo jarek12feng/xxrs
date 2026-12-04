@@ -9,6 +9,7 @@ import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { heroArt } from '../presentation/art';
+import { readingLead } from '../reading';
 import { rescueArts, rescueExchange, rescueTell, rescuePower, rescueEnemy } from './rules';
 import { rescueSnapshot, type RescueSnapshot } from './battle-presentation';
 const props=defineProps<{game:State;busy:boolean;terminal?:RescueSnapshot;terminalArt?:CombatArt}>();
@@ -16,11 +17,17 @@ const emit=defineEmits<{act:[intent:Intent];skip:[]}>();
 const { result, continueBattle } = useBattleSettlement('rescue');
 const d=computed(()=>props.game.adventure.rescue);
 const workerLine = computed(() => {
-  if (!d.value?.turn) return '守祠妖修用肩抵住另一扇门。药工攥紧篓沿：“我摸着绳了！”';
+  if (!d.value?.turn) return '守祠妖修用肩抵住石门。药工攥紧篓沿：“我摸着绳了！”';
   if (d.value.enemy <= rescueEnemy.hp / 3) return '药工挪到了门槛内侧，一只手还攥着绳。';
   return d.value.enemy <= rescueEnemy.hp * 2 / 3
     ? '药工沿绳挪了两步，篓底磕上石阶。'
     : '药工把篓子抱紧，试着往门外探了一步。';
+});
+const previousExchange = computed(() => {
+  if (!d.value?.turn) return null;
+  const last = props.game.adventure.result;
+  const incoming = rescueEnemy.pattern[(d.value.turn - 1) % rescueEnemy.pattern.length];
+  return incoming === d.value.effect ? { lead: '', rest: last } : readingLead(last, 48, 1);
 });
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
@@ -51,8 +58,8 @@ function move(id:string){
         <ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
       </template>
     </CombatField>
-    <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="d.turn ? game.adventure.result : undefined" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
-      <template #result><p class="worker-signal" role="status">{{ workerLine }}</p></template>
+    <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="previousExchange?.rest" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
+      <template #result><p class="worker-signal" role="status">{{ previousExchange?.lead || workerLine }}</p></template>
     </CombatBar>
     <BattleSettlement v-if="result" :receipt="result.receipt" :final="terminal" :next-label="result.nextLabel" @continue="continueBattle" />
   </div>

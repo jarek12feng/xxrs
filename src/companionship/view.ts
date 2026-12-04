@@ -3,6 +3,7 @@ import type { State } from "../world";
 import {
   availablePlans,
   companionshipError,
+  hasCompanionRevisited,
   methodError,
   type CompanionAction,
   type Method,
@@ -88,13 +89,13 @@ export function companionshipView(s: State) {
     });
   const conflict = shen
     ? "试印图送到药舍，一家人为井口与果树的标记找来：他们拒绝了以孩子抵债的私约，不愿公开住处。苏婉宁起初说“我没写名字”，细看后却沉默了。运粮队正等公共路图；刻坊的人已在门外催稿，苏婉宁握着刻刀，没有答应交出去。"
-    : "空船归泊，尹照川又在值夜簿上填满自己的名字。学徒上回认错风标，是因那半格偏差漏记在灯谱外。“这事怪我。”他说着，仍不肯搁笔。你提醒他，你闭关时也来不了。他翻了翻簿子，笔尖停在自己的名字上。";
+    : "空船已经靠岸。尹照川翻到下一页，把余下几班的空格填上了自己的名字。";
   return {
-    title: shen ? "图上没有你的名字" : "留一盏不等人的灯",
+    title: shen ? "图上没有你的名字" : "渡口试灯",
     stage: {
       unstarted: "相约",
       prepare: "合力开路",
-      dispute: "路图之争",
+      dispute: shen ? "路图之争" : "值夜换班",
       trial: "试行归路",
       done: "归路已通",
     }[q.stage],
@@ -104,7 +105,7 @@ export function companionshipView(s: State) {
         : q.last ||
           (shen
             ? "为自己的远行勘路。你稳住险段，她量出凡人能走的坡度；共同历险后，再决定图该怎样公开。"
-            : "为自己的远行练习护身与稳阵。你在上游校验，他守主灯报信；让这条归路不再只靠一个人值守。"),
+            : "渡口系着一条试航用的空船。尹照川在主灯下收拾工具，见你过来，朝上游指了指。"),
     last: q.last,
     image: `/art/companionship/${shen ? (q.stage === "done" ? "print-workshop" : "survey-shelter") : "lamp-room"}.webp`,
     portrait: `/art/companionship/${shen ? "shentinglan" : "yinzhaochuan"}-${q.stage === "dispute" ? "disagree" : q.stage === "prepare" ? "travel" : "work"}.webp`,
@@ -118,9 +119,15 @@ export function companionshipView(s: State) {
     }[q.stage] : {
       unstarted: ['上游风标又偏了半格。我守着主灯，你肯去替我看一眼么？'],
       prepare: ['看见我的灯再动。风大时喊话听不清，咱们照灯讯来。'],
-      dispute: ['那半格偏差，是我漏记的。学徒认错风标，不能全怪他。', '可值夜簿上除了我，又该填谁？你也有闭关的时候，总不能回回都来。'],
-      trial: ['灯谱改过了。先照新灯讯走一遍，我在这头看着。'],
-      done: ['今夜这盏灯总算不只等着我了。你放心赶自己的路，有消息便捎回来。'],
+      dispute: ['他是照着旧谱点的灯。那半格是我漏写的。', '要我今晚就把灯交出去，我心里还没底。你看，这班怎么排？'],
+      trial: q.plan === 'relay'
+        ? ['我已经教他们认那半格了。待会儿看他们的灯，我退到后头去。']
+        : ['今夜船少些，靠错了也有地方退。你替我从备用泊点看一眼，灯照不照得到。'],
+      done: hasCompanionRevisited(s)
+        ? ['你来了。渡工当值，今日我得闲，进来坐。']
+        : q.plan === 'relay'
+          ? ['方才那声铃是他们敲的。我手都搭在门上了，还是让他们自己接了班。']
+          : ['这一班的船到了。余下那几条等天亮再开。走，饭还热着。'],
     }[q.stage],
     options,
     reward:

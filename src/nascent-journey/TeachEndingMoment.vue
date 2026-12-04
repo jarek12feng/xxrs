@@ -31,7 +31,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="moment && !witnessed" class="teach-handoff" :class="{ delivering:animate }" role="img" :aria-label="moment.name+'接过手稿，在原稿旁按下指印'">
+  <div v-if="moment && !witnessed" class="teach-handoff" :class="{ delivering:animate }" role="img" :aria-label="moment.name+'接过手稿'">
     <img class="handoff-person" :src="'/art/foundation-journey/'+moment.cast+'.webp'" alt="">
     <img class="handoff-page" src="/art/items/manual-breath.webp" alt="">
   </div>

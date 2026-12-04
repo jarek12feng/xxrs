@@ -232,10 +232,22 @@ it("古道回营后，程砚记得谁与探索队一起回来", () => {
   q.location = "frontier";
   q.rescue = 4;
   q.target = "companion";
-  expect(journeyPresentation(s).speech).toContain("照川");
+  expect(journeyPresentation(s).speech).toContain("尹道友");
   q.target = "party";
   expect(journeyPresentation(s).speech).toContain("闻岑");
   q.rescue = 1;
   expect(journeyPresentation(s).speaker).toBe("陶泊");
   expect(journeyPresentation(s).speech).toContain("回的是几声");
+});
+
+it("独行破了归流阵再见陶泊，已救援的则仍由程砚留在外桩", () => {
+  const s = journeyCheckpoint("male", true);
+  const q = s.foundationJourney;
+  q.won.push("culmination");
+  expect(journeyPresentation(s).speaker).toBe("程砚");
+  expect(journeyPresentation(s).speech).toContain("末一班船");
+  q.rescue = 0;
+  expect(journeyPresentation(s).speaker).toBe("陶泊");
+  expect(journeyPresentation(s).speech).toContain("把船拢近些");
+  expect(journeyPresentation(s).speech).not.toContain("没见人回来");
 });

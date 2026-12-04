@@ -154,7 +154,9 @@ it("让出的照玄护脉法在断碑驿第三招出现，试剑可撤回、续�
   expect(pactView(arrived).actions.some(a => a.action === "confront")).toBe(false);
 
   const started = send(arrived, "spar");
+  expect(send(started, "breakFlow").secretPact.last).toContain("右肘仍往前送");
   const second = send(started, "guardFlow");
+  expect(send(second, "breakFlow").secretPact.last).toContain("右边砂石又响一声");
   const third = send(second, "readFlow");
   expect(pactView(third).next).toContain("如今他右腕在转");
   expect(validState(third)).toBe(true);

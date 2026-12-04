@@ -21,7 +21,7 @@ export const cargoBeat = {
   guarded: "你贴住车尾架刀。车把式趁这一息把药篓拖回车板。",
   pursued: "你踏进车辙，两道剑光一先一后。实剑挑开刀背，那人退离车尾，刀没沾身。",
   stopped: "劫药客还没够到篓绳便已倒下。",
-  scattered: "郁青躲过刀锋。篓绳却从车板上滑脱，半篓药顺着车辙撒了下去。",
+  scattered: "郁青侧身避开刀尖，那人顺着车辙抢到车尾。他一把扯脱篓绳，半篓药洒进泥里。",
 };
 export function cargoResponse(s: State, move: Move, art: CombatArt | undefined, damage: number): Exclude<EscortCargo, "tied"> | undefined {
   const q = s.expedition;

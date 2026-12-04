@@ -14,9 +14,9 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
     <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
         <p v-if="n.admission === 'deferred'">立约前，先与药队试一回护路绳阵；这不算拜师，也不立宗籍。</p>
-        <p>空药篓一挂上去，左绳便绷直了。季衡握着另一根绳，在石桩那头等你动手。</p>
-        <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">先辨受力，稳住主绳并留退路</button>
-        <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">一把拉紧两根绳</button>
+        <p>空篓刚离地，左绳就在横木上磨出一声轻响。右绳垂在石桩脚边，季衡用指尖一拨，绳圈晃了两晃。</p>
+        <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">把左绳绕过石桩</button>
+        <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">把右绳绕过石桩</button>
     </template>
     <p v-if="!hasCultivationKit(game) && starterReward(game).herbs && (n.admission === 'pledged' || (n.admission === 'deferred' && n.practice === 'passed'))" class="kept-herbs">温蘅取出一个纸包，你认出了山祠的草叶。她把包压在袋口：“四株都在，拿好。”</p>
     <template v-if="n.admission === 'pledged'">

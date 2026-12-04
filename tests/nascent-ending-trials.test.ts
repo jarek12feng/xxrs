@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
-import { endingTrialPreview } from "../src/nascent-journey/ending-trials";
+import { endingTrialPreview, endingTrialView } from "../src/nascent-journey/ending-trials";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { passesKnock, trialScore } from "../src/nascent-journey/ending-state";
 import lamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
@@ -79,6 +79,7 @@ describe("formal sky gate",()=>{
     let s=go(atHome(lamp),"visitFerry","visitGate");
     s.growth.medicines.spirit=1;
     s=go(s,"startKnock","splitRush");
+    expect(endingTrialView(migrateSave(s)).description).toContain('撞在整片云壁上');
     const snap=structuredClone(s.nascentJourney.ending.snapshot);
     expect(nascentJourneyQuote(s,"returnFerry").error).toBeTruthy();
     expect(nascentJourneyQuote(s,"splitSeam").error).toBeTruthy();

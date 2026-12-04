@@ -22,7 +22,7 @@ vi.mock("../src/scene2d/renderer", () => ({
   },
 }));
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
-import { dispatch, type Intent } from "../src/core";
+import { dispatch, migrateSave, type Intent } from "../src/core";
 const flush = async () => {
   for (let i = 0; i < 8; i++) await nextTick();
 };
@@ -64,6 +64,47 @@ it('opening speech can be read without a command and asking produces ordered tur
     expect(await readDialogue(host)).toContain('先找温蘅');
   } finally { app.unmount(); }
 });
+
+it("shows the missed tracks and broken cord signal at the shrine on arrival and reload", async () => {
+  const game = shallowRef(createGame("雾林", "wood", 42));
+  const act = (intent: Intent) => {
+    game.value = dispatch(game.value, { ...intent, id: `mist-path-${game.value.seen.length}` });
+  };
+  for (const action of ["inspect", "depart", "guide", "prepare", "depart"] as const) {
+    act({ type: "adventure", action });
+  }
+  const host = document.createElement("div");
+  const mount = () => createApp({ render: () => h(OpeningScene, { game: game.value, busy: false, onAct: act }) });
+  const arrived = mount();
+  arrived.mount(host);
+  const visibleFailure = () => {
+    const status = host.querySelector('.scene-objective [role="status"]');
+    expect(status?.textContent).toContain("同一个缺角的左鞋印");
+    expect(status?.textContent).toContain("横在跟前的松针也还在原处");
+    expect(status?.textContent).toContain("没等到第二下");
+    expect(host.querySelector(".opening-receipt")).toBeNull();
+  };
+  try {
+    await flush();
+    host.querySelector<HTMLButtonElement>('[data-object="prints"]')!.click();
+    await flush();
+    expect(host.querySelector(".observation")?.textContent).toContain("一根松针");
+    host.querySelector<HTMLButtonElement>('[aria-label="沿着脚印往坡上走"]')!.click();
+    await flush();
+    visibleFailure();
+  } finally { arrived.unmount(); }
+
+  game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+  const resumed = mount();
+  resumed.mount(host);
+  try {
+    await flush();
+    visibleFailure();
+    expect(game.value.adventure.ready).toBe(false);
+    expect(game.value.month).toBe(0);
+  } finally { resumed.unmount(); }
+});
+
 it("observation is read-only, persistence failure leaves the gate unchanged, locks stop commands, and unmount releases renderer", async () => {
   let s = createGame("现场", "wood", 42);
   for (const action of [

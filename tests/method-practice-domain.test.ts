@@ -17,6 +17,8 @@ it('初试是短示范，续试零物资分段存盏；报价纯净且不重复�
     expect(quote(state(step, done), 'method-release').error).not.toBe('');
   }
   expect(solution(0)).toHaveLength(2); expect(solution(1)).toHaveLength(4);
+  expect(quote(state(0), 'method-release').note).toContain('右槽的接口却还合着');
+  expect(quote(state(1, {...fresh(1), right:true}), 'method-release').note).toContain('缓冲盏却是空的');
 });
 it('澄息篇保持双连接，缓冲路线收起旧连接；两法实际状态不同', () => {
   const continuous = run(1, ['method-calm', 'method-left', 'method-right', 'method-release'], 'clear');

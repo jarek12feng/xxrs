@@ -150,7 +150,7 @@ export function runShortLoop(
     );
     loop.fatigueAt = s.month;
     if (def.injuryOnFail) s.injury = Math.min(6, s.injury + 1);
-    return note(def.failed + (def.injuryOnFail ? " 伤势+1。" : ""));
+    return note((option.failure ?? "") + def.failed + (def.injuryOnFail ? " 伤势+1。" : ""));
   }
   work.strain = Math.max(0, work.strain - elapsed.elapsed);
   loop.fatigue = work.strain;

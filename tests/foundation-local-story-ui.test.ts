@@ -76,7 +76,10 @@ it('keeps Tao Bo and his answer separate from Cheng Yan at the rescue landing', 
     expect(host.querySelector('[data-hotspot="encounter"]')?.textContent).toContain('程砚');
     const boatman = host.querySelector<HTMLButtonElement>('[data-hotspot="freight-boatman"]')!;
     expect(boatman.textContent).toContain('陶泊');
+    expect(boatman.querySelector('.hotspot-mark')).toBeNull();
+    expect(host.querySelectorAll('[data-hotspot="freight-boatman"]')).toHaveLength(1);
     boatman.click(); await nextTick();
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('且等我系好船');
     const panel = host.querySelector('[aria-label="回船货损"]')!;
     panel.querySelector('button')!.click(); await nextTick();
     expect(panel.textContent).toContain('两筐海货');

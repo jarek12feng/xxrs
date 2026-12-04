@@ -7,6 +7,7 @@ import {
   type StarAction,
   litEye,
   needsEye,
+  starTell,
 } from "../src/nascent-journey/star-recovery";
 import {
   freshSpirit,
@@ -42,6 +43,7 @@ describe("回星墟元婴出神", () => {
     expect(music(fight)).toBe("trial");
     const miss = { kind: "starTurn", move: "guard" } as const;
     const retry = act(fight, miss);
+    expect(retry.nascentJourney.note).toContain('桥下逆水的那一道却已绕到归索背后');
     expect(actionSound(fight, retry, { type: "nascentJourney", action: miss })).toBe("failure");
     const read = { kind: "starTurn", move: "discern" } as const;
     const next = act(retry, read);
@@ -103,7 +105,11 @@ describe("回星墟元婴出神", () => {
       target: litEye(f) === "near" ? "far" : "near",
     });
     expect(s.nascentJourney.starRecovery!.fight!.step).toBe(3);
-    for (let i = 0; i < 3; i++) s = progress(s);
+    expect(s.nascentJourney.note).toContain('盘面只有天光');
+    s = progress(s);
+    const switching = s.nascentJourney.starRecovery!.fight!;
+    expect(starTell(switching)).toContain(litEye(switching) === 'near' ? '脚边近盘刚送来接手' : '隔云远盘刚送来接手');
+    for (let i = 0; i < 2; i++) s = progress(s);
     const emergency = act(s, { kind: "leaveStar" });
     expect(emergency.nascentJourney.starRecovery).toEqual({
       core: true,

@@ -35,12 +35,14 @@ export function innScene(s: State) {
   if (step < 2) return {
     image: "roadside-pavilion", trace: "叼灯的阿团",
     observation: "獾咬着提梁，从灶门边挤过去。地上落了一点灯油，两行湿脚印一直拐向溪边。",
-    speech: "面再滚一滚就好。咦，我挂在门边的灯呢？阿团！昨晚它也是一嘴灯油回来，偏不肯让我跟。",
+    speech: step === 0
+      ? "来檐下避避雨，面还在锅里。咦，我的灯呢？阿团，慢些，别又洒自己一身油！"
+      : "它叼着灯往溪边跑了。我才添的油，你瞧，这一路都滴在石头上。",
   };
   if (step === 2) return {
     image: "inn-old-shelter-v1", trace: "檐下的旧灯",
     observation: "阿团把旧灯往怀里拨了拨。两只山雀挤在它肚皮旁，檐上每漏下一滴，湿痕便往草窝近一点。",
-    speech: "原来这儿住了两只小的。你看，阿团连面汤都顾不上闻了。驿门得有人认路，这边也得能躲雨。你说，咱们怎么安置？",
+    speech: "轻点，窝里有两只小的。阿团，灯先放你这儿。待会儿天黑了，驿门也得让人看得见，我先看看这檐是从哪儿漏的。",
   };
   return outcome === "roof" ? {
     image: "inn-mended-shelter-v1", trace: "补过的竹檐",

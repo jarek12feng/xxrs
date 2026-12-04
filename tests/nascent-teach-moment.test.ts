@@ -51,7 +51,7 @@ describe("传法批注与后辈镜头", () => {
     const journey = migrateSave(teaching).nascentJourney;
     const legacy = journey.ending.legacy;
     for (const [recipient, phrase] of [
-      ["disciple","拇指印"],["estate","药篓"],["archive","人齐"],
+      ["disciple","两个人都过了关"],["estate","药篓"],["archive","又为师弟借了一份"],
     ] as const) {
       legacy.recipient = recipient;
       expect(teachEndingMoment(journey)?.close).toContain(phrase);

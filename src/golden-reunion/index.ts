@@ -136,10 +136,7 @@ export function applyReunion(s: State, a: ReunionAction): string {
       r.stage = "met";
       r.metAt = s.month;
       r.last =
-        "苏婉宁把尺绳搁上石台。旧绳结还在，尾端新接了一截线。她把新图转过来，让你看侧堤那一栏空着哪几格。" +
-        (hasPublicReunionChart(s)
-          ? "药船把你们合署的那页路图钉在船舱，船工替你们在外桩系了头一道绳。苏婉宁用指尖点着图上新添的墨圈：“今日量里边。外桩有人认过，省一趟。”"
-          : "苏婉宁把自己的图摊平：“先认外桩，再往里量。涨水前回来。”") +
+        "苏婉宁把尺绳搁在石台上。旧结还在，绳尾新接了一截线。" +
         reunionLetterEcho(s);
       break;
     case "plan":

@@ -73,6 +73,21 @@ it('退潮内府逐招标出致命与十六合伤退，战中撤回保留行装�
   expect(restarted.outerSea.duel).toMatchObject({ depth: 2, turn: 0 });
 });
 
+it('石卫错招续档后先显示潮头从哪里撞来，精确数值可展开', () => {
+  const s = seaFight();
+  s.outerSea.duel!.turn = 0;
+  s.outerSea.duel!.effect = '';
+  const next = dispatch(s, { type: 'outerSea', action: { kind: 'move', move: 'strike' }, id: 'read-stone-arm' });
+  expect(next.outerSea.duel?.turn).toBe(1);
+  inspect(OuterSeaPanel, migrateSave(JSON.parse(JSON.stringify(next))), host => {
+    expect(host.querySelector('.sea-contact')?.textContent).toContain('压在臂前的潮头');
+    expect(host.querySelector('.combat-commands')?.textContent).not.toContain('承伤');
+    const report = host.querySelector<HTMLDetailsElement>('.combat-reference details');
+    expect(report?.open).toBe(false);
+    expect(report?.textContent).toContain('削去气势');
+  });
+});
+
 it('断桥外可演练首合致命征兆和撤回，却不发送命令或锁住正式开战', async () => {
   const player = seaPlayer(outerSeaCheckpoint());
   const act = (action: SeaAction) => player.send({ type: 'outerSea', action });

@@ -71,7 +71,7 @@ function leave() {
     </header>
     <DialoguePanel ref="speechPanel" as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
       <strong>苏婉宁</strong>
-      <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '图已经交接了。茶还热着，坐一会儿吧。']" />
+      <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '来了？坐近些，窗边还有地方。']" />
     </DialoguePanel>
     <footer>
       <p class="quiet-observation" role="status">

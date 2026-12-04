@@ -95,7 +95,7 @@ it("摘要保留闭合引号且当次回答不被前置动作吞掉", () => {
   expect(dialogueLead("郁青点头。温蘅说：“先回去。”", "温蘅")).toBe("先回去。");
 });
 
-it("脚印近路后山祠明确提示准备不足和恢复去路", () => {
+it("脚印绕回原处后，山祠呈现误判、受潮的药包和归路", () => {
   let s = createCultivator("雾路", "wood", 42);
   for (const [i, action] of ([
     "inspect",
@@ -111,8 +111,11 @@ it("脚印近路后山祠明确提示准备不足和恢复去路", () => {
       action,
     });
   expect(s.adventure.ready).toBe(false);
-  expect(openingScene(s.adventure).lead).toContain("回药庐");
-  expect(openingScene(s.adventure).lead).toContain("尚未备妥");
+  const scene = openingScene(s.adventure);
+  expect(scene.lead).toContain("回药庐");
+  expect(scene.shrineResult).toContain("同一个缺角的左鞋印");
+  expect(scene.shrineResult).toContain("药末已黏成团");
+  expect(scene.objects.find(object => object.id === "gate")?.options).toEqual([]);
 });
 
 it("开篇约期预估与公共命令的实际年月和所得一致，已处理节点不重复截断", () => {

@@ -67,10 +67,40 @@ export function suReading(s:State,k:SuMove):string {
   if (k==="suTeachOne" || k==="suTeachTwo") return hand;
   return "";
 }
+
+export function suStationReading(s: State): string {
+  const l = s.nascentJourney.ending.legacy;
+  const c = l.chart;
+  if (!c) return "";
+  if (c.grounded && l.pilot === "none") return "测舟搁浅，泥滩上还留着擦过船底的印子。" +
+    (suMonths(s, "suRefloat") ? "须等下一轮大潮。" : "新潮已到，可以解浅重试。");
+  if (c.station === "entered") return "水门已稳。苏婉宁一手按住沉驿逆尺，一手握着药驳抛来的绳。药驳还卡在横梁后。";
+  if (c.station === "salvaged") return "药驳先出了横梁，获救的渡工跟她练过停篙。沉驿逆尺的拓记指向云外天炉。";
+  if (c.station === "copied") return "沉驿逆尺先拓了下来，药驳随后由慢水送出。拓片上的旧窗正对着云外天炉。";
+  return "";
+}
+
+export function suWatchReading(s: State): string {
+  const c = s.nascentJourney.ending.legacy.chart;
+  if (c?.handoff === "ready") return "轮值簿记着学徒独自接回药船的那一班。苏婉宁已把引舟、停篙的班次交给他。";
+  if (c?.handoff === "missed") return "药船刮过浅礁，苏婉宁接回了这一班。" +
+    (suMonths(s, "suRetryWatch") ? "要补舷板，再等一轮潮。" : "新一轮潮已到，学徒可以重新试掌。");
+  return "";
+}
+
+export function suReturnReading(s: State): string {
+  const j = s.nascentJourney;
+  const l = j.ending.legacy;
+  if (l.pilot === "sailed" && l.chart?.grounded) return "接舟的灯落进了倒影，测舟搁在浅湾。苏婉宁及时收舵，船上的人都平安。" +
+    (suMonths(s, "suRefloat") ? "等大潮再接船。" : "新潮已到，可先解浅再接船。");
+  const memory = suMemory(j);
+  return memory ? "苏婉宁独自认水靠岸，已在归程图上署名。" + memory : "";
+}
+
 export function suCopy(s:State,k:SuMove):[string,string] {
   const c=s.nascentJourney.ending.legacy.chart;
   switch(k) {
-    case "inspectSuStation":return ["随苏婉宁勘沉江旧驿","她从测舟抛来系绳：“我要找的是回来的水。你替我镇住一扇门，我下去看尺。”"];
+    case "inspectSuStation":return ["随苏婉宁勘沉江旧驿", "沿系绳到驿口，先看两扇水门。"];
     case "suPostInner":return ["镇住内眼",""];
     case "suPostOuter":return ["镇住外口",""];
     case "suSavePilot":return ["把水门撑到药驳过去","她先把活人带出来，自己过后再下驿学法。渡工能留下随她练船。"];
@@ -80,8 +110,8 @@ export function suCopy(s:State,k:SuMove):[string,string] {
     case "crewSuPilot":return ["交班给练过船的渡工","旧驿一同出来的渡工已认得她的手势。这程由他们随船。"];
     case "meetSuPilot":return [c ? "沿水线放低接舟灯" : "看她沿暗尺独自返航",""];
     case "suHighLamp":return ["把接舟灯举到高处",""];
-    case "suRefloat":return [suMonths(s,k) ? "候大潮解浅 · 一月" : "趁新潮解浅","坐滩处留下一次吃水错痕。潮水涨回来，她就能重新试航。"];
-    case "suRetryWatch":return [suMonths(s,k) ? "补舷候班 · 一月" : "在补好的药船上重开一班","下一班药船进湾前，学徒须补好舷板，等一轮潮重新试掌。"];
+    case "suRefloat":return [suMonths(s,k) ? "候大潮解浅" : "趁新潮解浅", ""];
+    case "suRetryWatch":return [suMonths(s,k) ? "补舷候班" : "在补好的药船上重开一班", ""];
     case "suTeachOne":return ["让学徒听一响松缆",""];
     case "suTeachTwo":return ["让学徒等两响松缆",""];
   }
@@ -116,12 +146,12 @@ export function resolveSu(s:State,k:SuMove) {
   if(k==="meetSuPilot" || k==="suHighLamp") {
     if ((k==="meetSuPilot")!==ridge(j)) {c.grounded=true;c.waitSince=s.month;return "接舟灯落在倒影里。她辨出两盏灯相对不动，截住船头，没有把一船人带上假岸。测舟搁进浅湾，要候一月才能再接。";}
     l.pilot="returned";
-    return "灯影错开了。苏婉宁独自把船横过尾潮，沿旧驿尺背的归线靠岸。她把第一张亲航全图按在桩上：“这才是我自己走回来的路。”"+suReading(s,"suTeachOne");
+    return "灯影错开了。苏婉宁独自把船横过尾潮，沿旧驿尺背的归线靠岸。缆绳系稳，她朝你笑了：“回来了。方才最后那一转，我还真捏了把汗。”";
   }
   if (k==="suRetryWatch") {c.handoff="none";delete c.waitSince;return "缝好舷板的药船又进了湾。她搭住船帮，让学徒重新试掌一班。";}
   if ((k==="suTeachOne")!==ridge(j)) {c.handoff="missed";c.waitSince=s.month;return "学徒一解缆，船尾便刮过浅礁。苏婉宁接回药船，下一个月还得亲自守岗。等药船修好，学徒才能再试。";}
   c.handoff="ready";
-  return "船尾自己脱开浅礁。苏婉宁没有伸手：学徒收索、认岸、接完了一整班。她把轮值簿交过去，另取一张空图：“人间这道水，你能掌了。我想去看看门外的潮。”";
+  return "船尾脱开浅礁。苏婉宁站在岸上，看学徒收索、认岸、接完一班。她把轮值簿递给他：“这班接得真稳。簿子收好，往后你来记。”";
 }
 export function suMemory(j:NascentJourney) {
   const l=j.ending.legacy,c=l.chart;

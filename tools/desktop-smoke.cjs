@@ -56,8 +56,24 @@ app.whenReady().then(async () => {
         assertionsPassed: true, // Parent checks the process exit separately.
       }),
     );
-    clearTimeout(timeout);
-    app.quit();
+    if (phase === "write") {
+      window.once("closed", () => clearTimeout(timeout));
+      const canQuit = await window.webContents.executeJavaScript(`(async () => {
+        const menu = document.querySelector(".title-screen button:last-child");
+        if (menu?.textContent.trim() !== "案头诸事") return false;
+        menu.click();
+        await Promise.resolve();
+        const quit = [...document.querySelectorAll(".system-options button")]
+          .find(button => button.textContent.trim() === "退出游戏");
+        if (!quit || quit.disabled) return false;
+        setTimeout(() => quit.click(), 0);
+        return true;
+      })()`);
+      if (!canQuit) throw new Error("Game quit button was unavailable");
+    } else {
+      clearTimeout(timeout);
+      app.quit();
+    }
   } catch (error) {
     console.error(error);
     clearTimeout(timeout);

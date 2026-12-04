@@ -6,15 +6,17 @@ import type { TravelScenery, TravelTerrain } from "./travel-scenery";
 interface TravelSound {
   music?: MusicCue;
   ambient?: AmbientCue;
+  quietAmbience?: boolean;
   start?: TravelEffect;
   arrive?: TravelEffect;
 }
+const flightWind = { ambient: "mountain-wind", quietAmbience: true } as const;
 export const travelSounds = {
-  firstSword: { music: "first-sword-flight", ambient: "mountain-wind", start: "sword-lift", arrive: "sword-touchdown" },
-  sword: { music: "sword-road", ambient: "mountain-wind", start: "sword-lift", arrive: "sword-touchdown" },
-  lesson: { ambient: "mountain-wind", start: "sword-lift", arrive: "sword-touchdown" },
-  cloud: { music: "cloud-road", ambient: "mountain-wind", start: "dan-lift", arrive: "cloud-touchdown" },
-  void: { music: "void-road", start: "void-lift", arrive: "void-touchdown" },
+  firstSword: { ...flightWind, music: "first-sword-flight" },
+  sword: { ...flightWind, music: "sword-road" },
+  lesson: flightWind,
+  cloud: { ...flightWind, music: "cloud-road" },
+  void: { ...flightWind, music: "void-road" },
   coast: { music: "sailing-road", ambient: "open-sea", start: "boat-cast-off", arrive: "boat-dock" },
 } as const satisfies Record<string, TravelSound>;
 
@@ -53,6 +55,7 @@ type TravelStage = TravelBed & {
   score: boolean;
   paused: boolean;
   landing: boolean;
+  quietAmbience: boolean;
 };
 interface TravelAudio {
   enter(sound: TravelSound): {
@@ -79,9 +82,14 @@ export function provideTravelAudio(cue: TravelAudio["cue"], stop: TravelAudio["s
       const change = (value: TravelPhase) => {
         if (value === phase) return;
         phase = value;
-        const score = value !== "waiting" && !!sound.music;
-        const bed = value === "waiting" ? origin : travel;
-        stages.set(id, { ...bed, id, score, paused: score && value === "paused", landing: score && value === "landing" });
+        const started = value !== "waiting";
+        const score = started && !!sound.music;
+        stages.set(id, {
+          ...(started ? travel : origin), id, score,
+          paused: score && value === "paused",
+          landing: score && value === "landing",
+          quietAmbience: started && !!sound.quietAmbience,
+        });
         publish();
       };
       change("waiting");

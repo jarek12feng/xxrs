@@ -123,8 +123,9 @@ export function resolveAssay(a: AssayState, move: AssayMove) {
       } else {
         next.strain = Math.min(2, a.strain + 1);
         next.mistakes = Math.min(100, a.mistakes + 1);
-        note =
-          "药液未能凝定，你及时松槽；行炉负担增加一层，已分出的药性没有丢失。可收念、排潮或借助滤草与镇潮印调整后再收药。";
+        note = a.separation < 2
+          ? "槽口刚拢，两股还缠在一起的药液便卷成一股浑涡。你只得重新拉开槽闸。"
+          : "槽闸一合便震得顶手，余下的黑沫顺着缝翻了回来。你松开槽闸，已分的药性仍在。";
       }
       break;
   }
@@ -133,11 +134,11 @@ export function resolveAssay(a: AssayState, move: AssayMove) {
   return { next, note };
 }
 export const assayLabels: Record<AssayMove, string> = {
-  drain: "分槽缓炼 · 排尽潮息并分药",
-  divide: "分念辨性 · 留住两股药息",
-  rest: "收念守温 · 保留药性、消退负担",
-  herbFilter: "添灵草滤潮 · 耗灵草4",
-  sealFlow: "御镇潮印 · 压住潮息",
+  drain: "分槽缓炼",
+  divide: "分念辨性",
+  rest: "收念守温",
+  herbFilter: "添灵草滤潮",
+  sealFlow: "御镇潮印",
   bind: "合槽收药",
   discard: "收火弃试液",
 };
@@ -175,10 +176,11 @@ export function assayView(a: AssayState) {
       title: "药液凝定 · 药理已证",
       clue: "你已亲手稳住药性。日后炼制化婴丹，仍须主药与定性辅药各一份。",
     };
+  const tide = ["槽里已看不见黑沫。", "一线黑沫还贴着槽沿。", "黑沫漫到了槽口。"][a.tide];
+  const strain = ["炉身稳稳压着石座。", "握着槽闸的指尖微微发颤。", "槽闸震得顶手。"][a.strain];
+  const layers = a.separation === 2 ? "一明一暗两道药液各走一槽。" : "一明一暗两道药液还缠在槽口。";
   return {
     title: a.tide ? "潮息尚存 · 药液可调" : "潮息已退 · 清液留炉",
-    clue: canCollect(a)
-      ? "药性已分，潮息与行炉负担合计不超过两层，可以合槽收药。也可继续调整，但会额外耗时。"
-      : "收药须药性分离达到两层，且潮息与行炉负担合计不超过两层。失稳不会抹去已分药性。",
+    clue: layers + tide + strain,
   };
 }

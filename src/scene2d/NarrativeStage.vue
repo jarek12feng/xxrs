@@ -22,6 +22,8 @@ export interface SceneHotspot {
   /** Centre and dimensions of a person drawn by the scene, in field percentages. */
   hitArea?: { x: number; y: number; width: number; height: number };
   landmark?: boolean;
+  /** Use a clickable caption for a named object in a conversation. */
+  labelOnly?: boolean;
   id: string;
   label: string;
   status?: string;
@@ -42,6 +44,7 @@ const props = withDefaults(
     battle?: boolean;
     activityTitle?: string;
     battleInspector?: boolean;
+    showInspector?: boolean;
     focusScene?: boolean;
     compactInspector?: boolean;
   }>(),
@@ -52,6 +55,7 @@ const props = withDefaults(
     body: "",
     activityTitle: "交锋之中",
     battleInspector: true,
+    showInspector: true,
     focusScene: false,
   },
 );
@@ -224,7 +228,8 @@ onBeforeUnmount(() => {
         v-for="point in fieldPoints"
         :key="point.id"
         class="narrative-hotspot"
-        :class="{ 'person-point': point.kind === 'person', 'body-point': !!point.hitArea, landmark: point.landmark || point.id === 'exit' || point.id === 'path' }"
+        :class="{ 'person-point': point.kind === 'person', 'body-point': !!point.hitArea, 'label-point': point.labelOnly,
+          landmark: point.landmark || point.id === 'exit' || point.id === 'path' }"
         :data-hotspot="point.id"
         :style="point.hitArea ? { left: point.hitArea.x + '%', top: point.hitArea.y + '%', width: point.hitArea.width + '%', height: point.hitArea.height + '%' } : { left: point.x + '%', top: point.y + '%' }"
         :aria-pressed="active === point.id"
@@ -232,7 +237,7 @@ onBeforeUnmount(() => {
         :aria-description="point.status"
         @click="choose(point.id)"
       >
-        <span v-if="point.kind !== 'person'" class="hotspot-mark" aria-hidden="true"></span>
+        <span v-if="point.kind !== 'person' && !point.labelOnly" class="hotspot-mark" aria-hidden="true"></span>
         <strong class="hotspot-label">{{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small></strong>
       </button>
     </div>
@@ -279,7 +284,7 @@ onBeforeUnmount(() => {
       <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
     </DialoguePanel>
     <section
-      v-if="!directory && !notes && (battle ? battleInspector : active)"
+      v-if="!directory && !notes && (battle ? battleInspector : showInspector && active)"
       ref="inspector"
       :key="inspectorKey ?? (active || stageKey)"
       class="narrative-inspector"
@@ -762,8 +767,11 @@ onBeforeUnmount(() => {
 .person-point:not(.body-point) .hotspot-label { position:static; transform:none; }
 .body-point .hotspot-label { visibility:hidden; pointer-events:none; top:100%; }
 .body-point:is(:hover,:focus-visible) .hotspot-label { visibility:visible; }
+.narrative-hotspot.label-point { width:auto; height:auto; min-height:44px; }
+.label-point .hotspot-label { position:static; transform:none; }
+.label-point:is(:hover,:focus-visible,[aria-pressed="true"]) .hotspot-label { background:#25443d; }
 .quiet-markers .world-figures, .quiet-markers .person-point { z-index:1; }
-.quiet-markers .narrative-hotspot:not(.person-point) .hotspot-label,
+.quiet-markers .narrative-hotspot:not(.person-point,.label-point) .hotspot-label,
 .quiet-markers .narrative-hotspot:not(.person-point,.landmark) .hotspot-mark { opacity:0; pointer-events:none; }
 .quiet-markers .narrative-hotspot:not(.person-point):is(:hover,:focus-visible) :is(.hotspot-label,.hotspot-mark) { opacity:1; }
 .quiet-markers .landmark .hotspot-mark { width:8px; height:8px; box-shadow:0 0 0 2px #203527,0 0 0 3px #dabf81; }

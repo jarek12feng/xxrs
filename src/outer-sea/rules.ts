@@ -1,6 +1,6 @@
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
-import { endLife } from '../mortality';
+import { deathScenes, endLife } from '../mortality';
 import {goldenAuctionRoute} from "../wayfaring/geography";
 import type { CombatArt, ArtContext } from "../combat";
 import { gameArtContext, gameArtError, gameArts } from "../combat/game";
@@ -26,6 +26,7 @@ import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { rememberInnerRound } from "./inner-review-record";
+import { seaBattleCues } from "./battle-cues";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -72,11 +73,6 @@ export const seaFoe = (depth: number) =>
         attack: 42,
         pattern: ["guard", "strike", "discern"] as const,
       };
-export const seaTells = [
-  "阵眼明灭，先辨清灵流。",
-  "石臂挟潮横扫，先守住来势。",
-  "石卫回身归位，趁隙反击。",
-];
 export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outerSea"]["duel"]> {
   return {
     depth,
@@ -326,7 +322,9 @@ export function runSea(
   }
   if (a.kind === "readGuildChart") {
     o.guildChart = true;
-    record("你对上木桩上的低水记号与图里的石槽。古渡东侧的窄槽可以少等一月；从会馆走外礁航线，则能直接到遗迹石台。");
+    record(o.cleared === 2
+      ? "你抄下外礁的船线，也认出了古渡石槽的记号。两条旧路都落在这张图上。"
+      : "你对上木桩上的低水记号与图里的石槽。古渡东侧的窄槽可以少等一月；从会馆走外礁航线，则能直接到遗迹石台。");
   }
   if(a.kind === 'guild') {o.location='guild';record('商盟引航灯越过潮脊，沧澜会馆到了。可查会期、勘读潮图，或沿原航路返回古渡。');}
   if(a.kind === 'guildReturn') {o.location='ferry';record('你沿商盟航路回到外海古渡，已知目录与竞得宝物随身保留。');}
@@ -365,8 +363,8 @@ export function runSea(
         : "潮水退到石阶以下，你循石道抵达遗迹。";
     record(
       arrival + (o.cleared
-        ? "已知的外府不必重打。内府守枢石卫在断桥后起身，先守横扫、趁回身反击，再辨阵眼。"
-        : "镇潮石卫在外府门前抬臂，脚下的水向外翻开。先辨阵眼，横扫时守住，等它收臂归位再反击。"),
+        ? "走过通开的外府，便是断桥。守枢石卫在桥后起身，半浸的石臂带起一线齐肩的白沫。"
+        : "镇潮石卫缓缓抬臂。水从门前几道石槽退去，只有靠墙那道还在往阵眼里流。"),
     );
   }
   if (a.kind === "fight") {
@@ -382,6 +380,8 @@ export function runSea(
     const turn = seaRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
+    const pattern = seaFoe(d.depth).pattern;
+    const contact = !p.correct && p.incoming > 0 ? seaBattleCues[pattern[d.turn % pattern.length]!].miss : "";
     if (d.depth === 2 && turn.battle.hp > 0 && turn.outcome !== "win") {
       rememberInnerRound(o, d, {
         move: a.move,
@@ -395,12 +395,12 @@ export function runSea(
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
     record(
-      `削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
+      `${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (d.depth === 2 && turn.battle.hp <= 0) {
       o.duel = null;
       delete o.innerReview;
-      endLife(s, 'sea');
+      endLife(s, 'sea', contact + deathScenes.sea.text);
       o.last = s.result;
       return s;
     }
@@ -435,7 +435,7 @@ export function runSea(
       o.location = "ferry";
       s.injury = Math.min(6, s.injury + 2);
       record(
-        "你退回古渡，伤势 +2。已通的外府、分取约定与行装保留，静养后可再来。",
+        `${contact}你退回古渡，伤势 +2。已通的外府、分取约定与行装保留，静养后可再来。`,
       );
     }
   }
@@ -450,7 +450,7 @@ export function runSea(
     o.location = "home";
     record(
       a.kind === "homeBySteps"
-        ? "船在背风泊点靠岸。你认出勘路时刻在第三道石阶旁的记号，敛住丹元穿过窄峡，径直回到听松行前居。外海的见闻仍随身带着。"
+        ? "船在背风泊点靠岸。你认出第三阶旁的刻痕，敛住丹元穿过窄峡，沿阶登上云外石台。外海的见闻仍随身带着。"
         : "你沿熟路回山，外海人物与遗迹见闻留在行囊中。旧友仍有自己的去处，这次归来不重置往事。",
     );
   }

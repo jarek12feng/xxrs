@@ -54,6 +54,7 @@ export interface ActionReceipt {
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
   chroniclePouch?: true;
+  proofReply?: string;
   proof?: string[];
   retreat?: RetreatTimeline;
   retreatRevealCue?: SoundCue;
@@ -697,14 +698,31 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       (intent.action.kind === "ask" || intent.action.kind === "practice")))) {
     receipt.sceneLocal = true;
   }
+  if (receipt && intent.type === "qiJourney" && intent.action.startsWith("cave:") &&
+      before.qiJourney.narrative.location === "cave" && after.qiJourney.narrative.location === "cave" &&
+      !after.qiJourney.narrative.duel && !after.pending && !after.social.scene && after.status === "alive" &&
+      before.qiJourney.narrative.last !== after.qiJourney.narrative.last) {
+    receipt.sceneLocal = true;
+  }
+  if (receipt && intent.type === "qiJourney" && intent.action === "origin:sect" &&
+      !before.qiJourney.narrative.sectBriefed && after.qiJourney.narrative.sectBriefed) {
+    receipt.sceneLocal = true;
+  }
   if (receipt && intent.type === "lizhao" && !after.lizhao.recipeVerified &&
       (intent.action.kind === "verify" || intent.action.kind === "assay")) {
     receipt.sceneLocal = true;
   }
+  if (receipt && intent.type === "lizhao" && (
+    intent.action.kind === "allocate" && before.lizhao.allocation !== after.lizhao.allocation ||
+    intent.action.kind === "rumor" && before.lizhao.pursuit === "rumor" && after.lizhao.pursuit === "warned"
+  )) receipt.sceneLocal = true;
   // The courtyard shows each choice in context and the meal opens its own dialogue.
   if (receipt && !receipt.milestone && intent.type === 'nascentSoul' &&
       (intent.action.kind === 'covenant' || (intent.action.kind === 'ceremony' &&
         (intent.action.choice === 'discuss' || intent.action.choice === 'meal')))) receipt.sceneLocal = true;
+  if (receipt && intent.type === 'nascentSoul' && intent.action.kind === 'trialMove' &&
+      before.nascentSoul.trial && !after.nascentSoul.trial && !after.nascentSoul.trialWon)
+    receipt.sceneLocal = true;
   if (receipt && intent.type === 'wayfaring' && intent.action.kind === 'study' &&
       before.wayfaring.swordFlight === 'none' && after.wayfaring.swordFlight === 'practiced') receipt.sceneLocal = true;
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
@@ -738,7 +756,19 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   if (receipt && hasFact(after, 'pouch') && !hasFact(before, 'pouch')) receipt.chroniclePouch = true;
   if (receipt && after.realm > before.realm) {
     const detail = after.realm === 1 ? chronicleFacts.foundation[2] : after.realm === 2 ? chronicleFacts.golden[2] : chronicleFacts.nascent[2];
-    receipt.proof = [detail, ...(after.realm === 2 ? after.proofChronicle?.goldenVoices ?? [] : [])];
+    receipt.proof = [detail];
+    if (after.realm === 2) {
+      const voices = after.proofChronicle?.goldenVoices ?? [];
+      const heroine = after.foundationJourney.heroine;
+      if (heroine.meeting !== 'none' && heroine.map !== 'none' && voices.length) {
+        receipt.proofReply = voices[0];
+        receipt.proof.push(...voices.slice(1));
+      } else {
+        if (hasFact(after, 'shareCharts')) receipt.proofReply = '案上留了一页给同道查用，信件和私记都收回匣里。';
+        if (hasFact(after, 'sealCharts')) receipt.proofReply = '你将自己的行记收回匣里。先前与人说定的旧约，仍照原话交接。';
+        receipt.proof.push(...voices);
+      }
+    }
   }
   return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

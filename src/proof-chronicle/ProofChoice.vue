@@ -16,7 +16,7 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
   <section v-if="section" class="proof-choice" aria-label="证道时刻">
     <template v-if="section === 'home'">
       <h3>药乡来的船票</h3>
-      <p>阿禾寄来的船票夹在信里，纸角沾着白芷粉。「晒架断了条腿，爹抬不起来。你赶得上就回来搭手。那只药囊若还在，带来，我给你装点新的。」</p>
+      <p>阿禾把船票夹在信里。「爹一个人抬不动晒架，白芷都堆在檐下了。你赶得上就回来搭手。坐早船，我到渡口等你。」</p>
       <div class="proof-options">
         <button :disabled="busy" @click="send({ kind: 'home', choice: 'leaveHome' })"><strong>把船票托人送回</strong><small>照常行功。阿禾另请帮工，这封之后不再有她的私信。</small></button>
         <button :disabled="busy" @click="send({ kind: 'home', choice: 'returnHome' })"><strong>回药乡替她晒药</strong><small>停修三月，寿元照扣。已备丹药与本次行功保留。</small></button>
@@ -24,7 +24,8 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
     </template>
     <template v-else-if="section === 'waitHome'">
       <h3>药乡的晒架</h3>
-      <p>旧瓦在架脚咯吱响。阿禾从廊下抱来下一簸箕白芷。</p>
+      <p v-if="awayMonths(game) === 3">阿禾抬起晒架离你远的那一头。「慢点，门槛高。」</p>
+      <p v-else>先晒的白芷已收进筐。阿禾腾出半边晒架，等你把余下的搬来。</p>
       <button :disabled="busy" @click="send({ kind: 'waitHome' })">照看晒架 · 余 {{ awayMonths(game) }} 月</button>
     </template>
     <template v-else-if="section === 'vow'">

@@ -14,6 +14,7 @@ import { computed, ref, watch } from "vue";
 import { goldenObject } from "../scene2d/golden-objects";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { formatLifeMonths } from "../progression";
 import type { State, Intent } from "../core";
 import {
@@ -22,7 +23,7 @@ import {
   goldenQuote,
   goldenChance,
   goldenExchange,
-  goldenTells,
+  goldenGardenCue,
   type GoldenAction,
 } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -41,6 +42,10 @@ const exitAge = computed(
 );
 const exitLife = computed(() => Math.max(0, props.game.limit - exitAge.value));
 const goal = computed(() => goldenGoal(props.game));
+const gardenMoves = computed(() => g.value.duel ? ([
+  ["guard", "守势"], ["discern", "辨影"], ["strike", "反击"],
+] as const).map(([move, label]) => ({ move, label, exchange: goldenExchange(props.game, move)! })) : []);
+const gardenReport = computed(() => g.value.duel?.turn ? splitExchangeReport(g.value.last, "破阵 ") : null);
 const options = computed(() => {
   const s = props.game,
     t = g.value;
@@ -53,17 +58,8 @@ const options = computed(() => {
       if (cloudsParted.value) add("循石阶独自越过云壁 · 勘明归山近道", { kind: "farShoreBySteps" });
     }
   } else if (t.duel) {
-    for (const [move, label] of [
-      ["guard", "守势"],
-      ["discern", "辨影"],
-      ["strike", "反击"],
-    ] as const) {
-      const p = goldenExchange(s, move)!;
-      add(
-        `${label} · 破阵 ${p.damage} / 承伤 ${p.incoming}${p.herbs ? ` / 耗草 ${p.herbs} 回气 ${p.healing}` : ""}`,
-        { kind: "move", move },
-      );
-    }
+    for (const { move, label, exchange } of gardenMoves.value)
+      add(exchange.herbs ? `${label} · 耗草 ${exchange.herbs}` : label, { kind: "move", move });
     add("撤回归山 · 不新增伤势", { kind: "withdraw" });
   } else if (t.expedition !== "idle") {
     if (t.expedition === "prepared") {
@@ -281,8 +277,9 @@ watch(hotspots, (objects) => {
     </template>
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
-      石偶气势 {{ g.duel.enemy }} · 出招不耗年月<br />{{ goldenTells[g.duel.turn % 3] }}
+      石偶气势 {{ g.duel.enemy }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
     </p>
+    <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>
     <button v-if="selected === 'furnace' && g.pills" @click="selected = 'chamber'">带药去静室</button>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
       {{
@@ -341,6 +338,12 @@ watch(hotspots, (objects) => {
       <small v-if="o.quote.error" class="action-risk">{{ o.quote.error }}</small>
       <small v-if="o.purchase?.error" class="action-risk">{{ o.purchase.error }}</small>
     </div>
+    <template v-if="g.duel">
+      <details v-if="gardenReport?.rest" class="past-response"><summary>上一合</summary><p>{{ gardenReport.rest }}</p></details>
+      <details class="past-response"><summary>本合推演</summary>
+        <p v-for="{ move, label, exchange } in gardenMoves" :key="move">{{ label }} · 破阵 {{ exchange.damage }} / 承伤 {{ exchange.incoming }}<template v-if="exchange.healing"> / 回气 {{ exchange.healing }}</template></p>
+      </details>
+    </template>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
       <p>
@@ -382,6 +385,7 @@ watch(hotspots, (objects) => {
   </NarrativeStage>
 </template>
 <style scoped>
+.golden-core.in-combat { --story-inspector-max-height: max(240px, 64dvh); }
 .home-furnace {position:absolute;left:27%;bottom:18%;width:18%;height:26%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:brightness(.84) drop-shadow(3px 4px 2px #2d291f77);pointer-events:none}
 
 @media (min-width: 601px) {
@@ -403,6 +407,7 @@ watch(hotspots, (objects) => {
 }
 .past-response { margin-top: 16px; font-size: 13px; }
 .past-response summary { cursor: pointer; }
+.garden-contact { border-left: 2px solid #b7a173; padding-left: 10px; }
 .cloud-ward[aria-pressed="true"] { border-color: #e5c987; background: #3b4939; }
 .scene-choice .action-cost { color: #f2dfac; }
 .scene-choice .action-risk { color: #ffd0a2; }

@@ -45,7 +45,9 @@ const openingTitle = milestone && ({
 const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const emergence = milestone?.kind === 'emergence';
 const isRetreat = !!props.receipt.retreat && (!milestone || emergence) && !isAdvancement;
-const settledRetreat = computed(() => props.expanded && isRetreat && !milestone && !playing.value);
+const confirmationFooter = computed(() => props.expanded && !playing.value && (
+  (isRetreat && !milestone) || milestone?.kind === 'golden'
+));
 const stabilizationBeats = ['你回静室坐定，缓缓收拢雷后灵息。', '婴息随吐纳渐稳，窗外光影更迭。', '你缓缓睁眼，起身赴庭报平安。'];
 const continueCaption = computed(() => props.continueLabel || (
   championship?.venue === "sect" ? "回松间石台 · 找执事"
@@ -144,7 +146,7 @@ const ritualText = {
 
 <template>
   <section
-    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement, harvesting: receipt.valleyHarvest, 'retreat-settled': settledRetreat }]"
+    :class="['action-feedback', { expanded, playing, cinematic, advancing: isAdvancement, harvesting: receipt.valleyHarvest, 'has-confirmation-footer': confirmationFooter }]"
     :data-tone="playing ? 'neutral' : receipt.tone"
     :data-ritual="receipt.ritual"
     :data-milestone="milestone?.kind"
@@ -249,6 +251,7 @@ const ritualText = {
           <span class="completion-seal" aria-hidden="true">成</span>
           <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
         </section>
+        <p v-if="receipt.proofReply" class="proof-reply">{{ receipt.proofReply }}</p>
         <details v-if="receipt.proof?.length" class="advancement-details">
           <summary>证道纪事</summary>
           <p v-for="line in receipt.proof" :key="line" class="proof-imprint">{{ line }}</p>
@@ -322,7 +325,7 @@ const ritualText = {
             </details>
           </template>
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
-          <p v-if="!championship && milestone?.kind !== 'covenant'" class="receipt-next">{{ receipt.next }}</p>
+          <p v-if="!championship && milestone?.kind !== 'covenant' && milestone?.kind !== 'golden'" class="receipt-next">{{ receipt.next }}</p>
           <button
             v-if="receipt.techniqueAction || earnedRelic"
             class="primary full"
@@ -330,7 +333,7 @@ const ritualText = {
           >
             {{ receipt.techniqueAction || `查看并装配${earnedRelic?.name}` }}
           </button>
-          <button v-if="!settledRetreat" class="primary full" @click="emit('close')">
+          <button v-if="!confirmationFooter" class="primary full" @click="emit('close')">
             {{ continueCaption }}
           </button></template
         >
@@ -350,22 +353,29 @@ const ritualText = {
         </template>
       </template>
     </div>
-    <footer v-if="settledRetreat" class="receipt-confirmation">
+    <footer v-if="confirmationFooter" class="receipt-confirmation">
+      <p v-if="milestone?.kind === 'golden' && receipt.next" class="receipt-next">{{ receipt.next }}</p>
       <button class="primary full" @click="emit('close')">{{ continueCaption }}</button>
     </footer>
   </section>
 </template>
 
 <style>
-.action-feedback.expanded.retreat-settled {
+.action-feedback.expanded.has-confirmation-footer {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.retreat-settled > .retreat-stage,
+.has-confirmation-footer > :is(.retreat-stage, .milestone-stage),
 .receipt-confirmation { flex: none; }
-.retreat-settled > .receipt-body { min-height: 0; overflow: auto; }
+.has-confirmation-footer > .receipt-body { min-height: 0; overflow: auto; }
 .receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
+.receipt-confirmation .receipt-next { margin: 0 0 8px; padding: 0 0 0 10px; }
+.proof-reply { margin: 8px 0; padding-inline-start: 12px; border-inline-start: 2px solid #a98a55; font-size: 14px; line-height: 1.65; }
+@media (max-height: 750px) {
+  .has-confirmation-footer[data-milestone="golden"] > .milestone-stage { height: 166px; }
+  .has-confirmation-footer[data-milestone="golden"] > .receipt-body { padding: 14px 24px 10px; }
+}
 .action-feedback.expanded.advancing{width:min(860px,100%)}
 .advancing .receipt-body{padding:16px 24px}
 .advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}

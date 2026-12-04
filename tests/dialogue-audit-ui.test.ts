@@ -9,7 +9,7 @@ import { dialogueLead } from "../src/reading";
 
 vi.mock("../src/scene2d/renderer", () => ({ mountStage: () => { throw new Error("use accessible scene"); } }));
 
-it("问铃声后逐句呈现，跳过渐显仍保留全部安全路线提示", async () => {
+it("问铃声后逐句呈现，跳过渐显仍能听完陆迟在渡口的见闻", async () => {
   const game = shallowRef(createCultivator("问路", "wood", 42));
   const host = document.body.appendChild(document.createElement("div"));
   const app = createApp({ render: () => h(OpeningScene, {
@@ -25,7 +25,7 @@ it("问铃声后逐句呈现，跳过渐显仍保留全部安全路线提示", a
     expect(host.querySelector('.speech-content')?.textContent).not.toContain('我会在山口等你');
     const speech = await readDialogue(host);
     expect(speech).toContain("父亲说过，听见三声铃");
-    expect(speech).toContain("脚印多的地方未必安全");
+    expect(speech).toContain("最后一声却像贴着船篷响");
     expect(speech).toContain("我会在山口等你");
   } finally { app.unmount(); host.remove(); }
 });

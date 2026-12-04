@@ -1,19 +1,113 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { dispatch, migrateSave, type Intent } from "../src/core";
+import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import EndingPreview from "../src/nascent-journey/EndingPreview.vue";
 import EndingStage from "../src/nascent-journey/EndingStage.vue";
+import SkyLetterMoment from "../src/nascent-journey/SkyLetterMoment.vue";
+import { endingReview } from "../src/nascent-journey/ending-legacy";
 import { endingScene } from "../src/nascent-journey/ending-scene";
+import type { NascentJourneyMove } from "../src/nascent-journey/rules";
 import taught from "../docs/nascent-endings-20261120/lamp-teaching.json";
 import lamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
 import beacon from "../docs/nascent-endings-20261120/beacon-ascended.json";
+import restoredBeacon from "../docs/project-anchor-20261120/recovered-beacon.json";
 import gate from "../docs/project-anchor-20261120/gate-lamp.json";
 import desk from "../docs/su-voyage-20261120/joined-at-desk.json";
+import later from "../docs/nascent-final-audit-20261120/later.json";
+import fleet from "../docs/nascent-final-audit-20261120/fleet.json";
+import school from "../docs/nascent-final-audit-20261120/school.json";
+import oldLetter from "../docs/nascent-final-audit-20261120/old-letter.json";
 
 describe("圆满后的门尺与天外书信",()=>{
+  it("旧约仍在但苏婉宁未赴渡时，验信首幕把新拓与旧信并陈", () => {
+    const host = document.createElement("div");
+    const app = createApp(SkyLetterMoment, { game: migrateSave(oldLetter), animate: false });
+    app.mount(host);
+    try {
+      expect(host.querySelector(".reply")?.textContent).toContain("新拓搁在那封旧信旁");
+      expect(host.querySelector(".letter-reader")).toBeNull();
+    } finally { app.unmount(); }
+  });
+
+  it("远照开信首幕保留守图人与独行客过闸的实际结果", () => {
+    const game = migrateSave(restoredBeacon);
+    const host = document.createElement("div");
+    const app = createApp(SkyLetterMoment, { game, animate: false });
+    app.mount(host);
+    try {
+      const handoff = host.querySelector(".map-handoff")!.textContent!;
+      expect(handoff).toContain("新图晾干了");
+      expect(handoff).toContain("他凭新图过了闸");
+      expect(endingReview(game).body).toContain(handoff);
+    } finally { app.unmount(); }
+  });
+
   it.each([
-    ["agreeSuTogether","together","门外的水，我到了自己量"],
+    ["先后渡", later, "等久了吧？上来，坐我旁边", "sendRoot"],
+    ["返界船队", fleet, "两人各署一行名", "seeTeaching"],
+    ["测潮学舍", school, "在第二卷上署名", "seeTeaching"],
+  ] as const)("%s接舟后打开现场仍显示落款，并可进入下一段", async (_route, save, receipt, next) => {
+    const game = migrateSave(save);
+    // Revisit the same scene just before sealing the already completed return.
+    game.status = "alive";
+    Object.assign(game.nascentJourney.ending.legacy, { gift: "none", witnessed: false, sealedAt: null, companion: "none" });
+    expect(validState(game)).toBe(true);
+    const host = document.createElement("div");
+    const app = createApp(EndingStage, { game, busy: false });
+    app.mount(host);
+    try {
+      host.querySelector<HTMLButtonElement>('[data-hotspot="ending-focus"]')!.click();
+      await nextTick();
+      expect(host.querySelector(".field-tell")?.textContent).toContain(receipt);
+      expect(host.querySelector(`[data-journey-action="${next}"]`)).not.toBeNull();
+      expect(host.querySelector('[data-journey-action="suCatchHigh"]')).toBeNull();
+    } finally { app.unmount(); }
+  });
+
+  it("开信由人界值船工回话，行卷只回顾确曾接舟的经过", () => {
+    const game = migrateSave(later);
+    const review = endingReview(game);
+    const host = document.createElement("div");
+    const app = createApp(SkyLetterMoment, { game, animate: false });
+    app.mount(host);
+    try {
+      const reply = host.querySelector(".reply")?.textContent ?? "";
+      expect(reply).toContain("末班药船刚到岸");
+      expect(review.body).toContain(reply);
+      expect(review.body).not.toContain("等久了吧");
+      expect(review.records.join("")).toContain("测舟从候舟石背面的水道靠岸");
+      expect(review.records.join("")).not.toContain("等久了吧");
+      delete game.nascentJourney.ending.legacy.suAfter;
+      expect(validState(game)).toBe(true);
+      const historic = endingReview(game).records.join("");
+      expect(historic).toContain("约好先后过门");
+      expect(historic).not.toContain("测舟从候舟石背面");
+    } finally { app.unmount(); }
+  });
+
+  it("同渡过门后首屏即可看到两舟靠岸的情形", () => {
+    const journey: NascentJourneyMove[] = [
+      "agreeSuTogether", "visitFerry", "visitGate", "startKnock",
+      "splitBrace", "guardPress", "anchorReverse",
+    ];
+    const crossed = journey.reduce((game, kind) => dispatch(game, {
+      type: "nascentJourney", action: { kind }, id: `together-crossing-${kind}`,
+    }), migrateSave(desk));
+    expect(crossed.nascentJourney.ending.outcome).toBe("ascend");
+    const game = migrateSave(JSON.parse(JSON.stringify(crossed)));
+    const host = document.createElement("div");
+    const app = createApp(EndingStage, { game, busy: false });
+    app.mount(host);
+    try {
+      expect(host.querySelector(".narrative-goal")?.textContent).toContain("两艘测舟一前一后越过界隙");
+      expect(host.querySelector(".narrative-goal")?.textContent).toContain("苏婉宁已经绕到对岸");
+      expect(host.querySelector(".narrative-goal")?.textContent).not.toContain("回声津");
+    } finally { app.unmount(); }
+  });
+
+  it.each([
+    ["agreeSuTogether","together","等都靠了岸，咱们再把图摊到一起"],
     ["agreeSuLater","later","我领完这班船"],
   ] as const)("古渡去留案先听邀约，只在答过 %s 后听她的回应", async (kind,pact,response) => {
     const game = shallowRef(migrateSave(desk));
@@ -36,14 +130,20 @@ describe("圆满后的门尺与天外书信",()=>{
       expect(choices.map(choice => choice.dataset.journeyAction)).toEqual(["agreeSuTogether","agreeSuLater"]);
       expect(choices.map(choice => choice.textContent?.trim())).toEqual(["一人一舟，同去。","我先行，渡头见。"]);
       const inspector=host.querySelector('.narrative-inspector')!;
-      expect(inspector.querySelectorAll('p')).toHaveLength(1);
-      expect(inspector.textContent).not.toContain(response);
+      const speech = () => host.querySelector('.npc-speech')?.textContent ?? "";
+      expect(speech()).toContain("门外第一道潮");
+      expect(speech()).not.toContain(response);
       choices.find(choice => choice.dataset.journeyAction === kind)!.click();
       await nextTick();
       expect(game.value.nascentJourney.ending.legacy.pact).toBe(pact);
-      expect(inspector.textContent).toContain(response);
+      expect(speech()).toContain(response);
       expect(inspector.querySelector('[data-journey-action]')).toBeNull();
       expect(host.querySelector('[data-confirm-ending]')).toBeNull();
+      const settled = game.value;
+      [...inspector.querySelectorAll("button")].find(button => button.textContent === "回到书案")!.click();
+      await nextTick();
+      expect(game.value).toBe(settled);
+      expect(host.querySelector('[data-hotspot="ending-focus"]')?.getAttribute("aria-pressed")).toBe("true");
     } finally { app.unmount(); }
   });
   it("守灯案前首屏指出未验的退路与当下能过的门槛",()=>{

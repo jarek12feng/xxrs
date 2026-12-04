@@ -404,12 +404,14 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
         (p) => path.includes(p.id) || (p.id === "guild" ? knowsLandmark(s,"outer-guild") : p.id === "court" ? knowsLandmark(s,"conclave-court") : p.id === "vault" ? knowsLandmark(s,"conclave-vault") : p.id === "ruins" ? knowsLandmark(s,"outer-ruins") : true),
       ).filter(p => !outbound || p.id !== "wall")
         .map(p => outbound && p.id === "home" ? { ...p, name: "云外石台", x: 280, y: 300 }
-          : stepReturn && p.id === "wall" ? { ...p, name: "背风泊点 · 云阶" } : p),
+          : homebound && p.id === "home" ? { ...p, name: "云外石台" }
+          : homebound && p.id === "wall" ? { ...p, name: stepReturn ? "背风泊点 · 云阶" : "岬脚泊点" }
+          : p),
       path,
       distance: kind === "guild" || kind === "guildReturn" || guildDirect ? goldenAuctionRoute.distance
         : long ? 54000 : shortStoneway ? 900 : 1800,
       mode: onFoot ? "walk" : "sail",
-      note: stepReturn ? "从古渡乘舟至背风泊点，沿勘明的云阶直穿山门。"
+      note: stepReturn ? "从古渡乘舟至背风泊点，沿勘明的云阶登上云外石台。"
         : shortStoneway ? "按商盟潮图循低水石槽，一月抵达遗迹，仍需避潮行装。"
         : guildDirect ? "从会馆穿外礁，两月直抵遗迹石台。避潮行装仍须备妥，交锋留在遗迹现场。"
         : outbound ? "从云外石台下到岬边登舟，循长潮赴外海古渡。" : kind === "guild" || kind === "guildReturn" ? "循商盟引航灯往返会馆，单程两个月；入厅不另扣年月，会期按抵达月核验。" : long

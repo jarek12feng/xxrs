@@ -6,7 +6,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { moves } from "../expedition/content";
 import type { Move } from "../expedition/content";
-import { contestFoes, contestRank } from "./content";
+import { contestFoes, contestRank, xuContestInvitation } from "./content";
 import {
   contestError,
   contestExchange,
@@ -24,6 +24,13 @@ const visible = computed(
 );
 const wins = computed(() => t.value.results.filter(result => result === "win").length);
 const foe = computed(() => contestFoes[t.value.results.length]);
+const lastMiss = computed(() => {
+  const duel = t.value.duel;
+  const opponent = foe.value;
+  if (!duel?.turn || !opponent) return "";
+  const beat = (duel.turn - 1) % opponent.pattern.length;
+  return opponent.pattern[beat] === duel.effect ? "" : opponent.misses[beat]!;
+});
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => ({
     move: move as Move,
@@ -50,19 +57,23 @@ const stageKey = computed(
 watch(stageKey, () => {
   active.value = "";
 });
-const candidate = computed(() => t.value.stage === "entered" ? foe.value : undefined);
+const inviting = computed(() => t.value.stage === 'invited' && !t.value.reminded &&
+  props.game.month === t.value.announced && props.game.foundationJourney.location === 'home');
+const host = computed(() => inviting.value ? contestFoes[0] : t.value.stage === 'entered' ? foe.value : undefined);
 const hotspots = computed(() => t.value.duel ? [] : [
   {
     id: "host",
-    kind: candidate.value ? "person" as const : undefined,
-    actorControl: !!candidate.value,
-    label: t.value.stage === "finished" ? "记名与补给" : candidate.value?.name ?? "同门口信",
-    x: candidate.value ? 43 : 27,
+    kind: host.value ? "person" as const : undefined,
+    actorControl: !!host.value,
+    labelOnly: !host.value,
+    label: t.value.stage === "finished" ? "记名与补给" : host.value?.name ?? "同门口信",
+    speech: inviting.value ? xuContestInvitation : host.value?.greeting,
+    x: host.value ? 43 : 27,
     y: 56,
   },
   ...(t.value.stage === "finished" ? [] : [
     { id: "arena", label: "松间石台", x: 49, y: 47 },
-    { id: "prepare", label: "台下整备", x: 29, y: 78 },
+    { id: "prepare", label: "台下整备", labelOnly: true, x: 29, y: 78 },
   ]),
   { id: "road", label: "下山路", x: 55, y: 73 },
 ]);
@@ -75,7 +86,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
       compact-inspector
       :goal="t.duel || finishing ? '' :
         t.stage === 'finished'
-          ? (t.best > t.claimed ? '赛签已收，去执事处领这一届的补给。' : '赛签已收，可以向同门道别了。')
+          ? (t.best > t.claimed ? '赛签已收，执事案上备好了这一届的补给。' : '赛签已收，石台可以离开了。')
           : t.stage === 'entered'
             ? '留意对手招法，逐场应战。'
             : '同门带来了内比的口信。'
@@ -92,7 +103,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world="{ choose }"><ContestWorld :game="game" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" /></template>
+      <template #world="{ choose }"><ContestWorld :game="game" :guest="host" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>
@@ -115,7 +126,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
         "
       >
         <h3>
-          {{ t.reminded ? "山门的开场口信" : "归途中，同门说起十年之约" }}
+          {{ inviting ? '同门闲谈' : t.reminded ? '山门的开场口信' : '同门留下的口信' }}
         </h3>
         <p>
           定于{{ contestDate(t.starts) }} · 届时约 {{ years }} 岁 ·
@@ -188,8 +199,8 @@ const hotspots = computed(() => t.value.duel ? [] : [
               active === 'road')
           "
         >
-          <p v-if="!t.duel && active === 'host'">“{{ foe.greeting }}”</p>
           <template v-if="t.duel">
+            <p v-if="lastMiss" class="contest-miss" role="status">{{ lastMiss }}</p>
             <p class="tell" aria-live="polite">
               {{ foe.tells[t.duel.turn % foe.tells.length] }}
             </p>
@@ -204,16 +215,15 @@ const hotspots = computed(() => t.value.duel ? [] : [
                 :disabled="busy || !!err({ kind: 'move', move: o.move })"
                 @click="send({ kind: 'move', move: o.move })"
               >
-                {{ o.label
-                }}<small v-if="o.preview"
-                  >伤敌 {{ o.preview.damage }} / 承伤 {{ o.preview.incoming
-                  }}<span v-if="o.preview.herbs">
-                    / 耗草 {{ o.preview.herbs }} 回气
-                    {{ o.preview.healing }}</span
-                  ></small
-                >
+                {{ o.label }}<small v-if="o.preview?.herbs">耗草 {{ o.preview.herbs }}</small>
               </button>
             </div>
+            <details :key="t.duel.turn">
+              <summary>本合推演</summary>
+              <p v-for="o in options" :key="o.move">
+                {{ o.label }} · 伤敌 {{ o.preview?.damage }} / 承伤 {{ o.preview?.incoming }}<template v-if="o.preview?.herbs"> / 回气 {{ o.preview.healing }}</template>
+              </p>
+            </details>
             <button
               class="concede"
               :disabled="busy"
@@ -303,12 +313,12 @@ const hotspots = computed(() => t.value.duel ? [] : [
             :disabled="busy || !!err({ kind: 'leave' })"
             @click="send({ kind: 'leave' })"
           >
-            与同门道别，离开石台
+            离开石台
           </button>
         </template>
         <details v-if="t.duel && t.duel.turn">
           <summary>上一合</summary>
-          <p>{{ t.last }}</p>
+          <p>{{ t.last.startsWith(lastMiss) ? t.last.slice(lastMiss.length) : t.last }}</p>
         </details>
         <p v-else-if="!t.duel" role="status">{{ t.last }}</p>
       </template>
@@ -405,6 +415,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
   border-left: 3px solid #d5b46f;
   padding-left: 12px;
 }
+.contest-miss { color: #f1d9a8; }
 @media (max-width: 480px) {
   .contest-scene {
     padding: 12px;

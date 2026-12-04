@@ -14,6 +14,8 @@ it('共餐只在礼后且对方确实可相见时提供，按境界取衣装，�
 it('礼庭交谈只包含真实来客，护渡开始后不把人留在旧庭院',()=>{
  const s=base();s.realm=3;s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';s.nascentSoul.guests=['苏婉宁'];
  expect(ceremonyConversation(s,'苏婉宁')).toHaveLength(2);expect(ceremonyConversation(s,'尹照川')).toEqual([]);
+ expect(ceremonyOpening(s,'苏婉宁')).toContain('恭喜你');
+ expect(ceremonyConversation(s,'苏婉宁')[0]?.speech).toContain('等你亲口说这句');
  s.nascentSoul.ability='surveyed';expect(ceremonyConversation(s,'苏婉宁')).toEqual([]);
  expect(ceremonyConversation(s,'苏婉宁',true)).toHaveLength(2);
  expect(ceremonyOpening(s,'苏婉宁',true)).not.toBe('');
@@ -55,11 +57,13 @@ it.each([
 it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()=>{
  const s=base();s.nascentSoul.covenant.promise='return';
  const saved=JSON.stringify(s);
- expect(covenantMeal(s,true)?.opening).toContain('刚才');
+ const firstMeal=covenantMeal(s,true);
+ expect(firstMeal?.title).toContain('礼后共餐');
+ expect(firstMeal?.opening).toContain('趁热吃');
  const reunion=covenantMeal(s);
  expect(reunion?.title).toContain('旧约重聚');
- expect(reunion?.opening).not.toContain('刚才');
- expect(reunion?.choices.find(c=>c.id==='promise')?.speech).toContain('长关出来');
+ expect(reunion?.opening).toContain('给你留了饭');
+ expect(reunion?.choices.find(c=>c.id==='promise')?.speech).toContain('等你出关，托人捎句话来');
  expect(JSON.stringify(s)).toBe(saved);
 });
 

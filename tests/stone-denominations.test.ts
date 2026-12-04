@@ -28,6 +28,10 @@ describe("灵石百进制与精确结算", () => {
   ])("%i 下品精确显示为 %s", (value, text) =>
     expect(formatStones(value)).toBe(text),
   );
+  it("报给人听时带上量词，零头照报", () => {
+    expect(formatStones(9, "speech")).toBe("9枚下品灵石");
+    expect(formatStones(102, "speech")).toBe("1枚中品灵石、2枚下品灵石");
+  });
   it("四档拆分可无损还原且不改变数量", () => {
     for (const amount of [0, 1, 99, 100, 10001, 987654321, 1000000000]) {
       const parts = splitStones(amount);

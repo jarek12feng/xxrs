@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProofChoice from '../proof-chronicle/ProofChoice.vue';
+import { chronicleFacts } from '../proof-chronicle/content';
 import { proofAtRitual, awayMonths } from '../proof-chronicle/rules';
 import { computed, ref, watch, nextTick } from 'vue';
 import { characterArt, heroArt } from '../presentation/art';
@@ -67,6 +68,7 @@ const send=(action:AscensionAction)=>emit('act',{type:'ascension',action});
       </template>
       <ProofChoice v-else-if="proof" :game="game" :busy="busy" context="ritual" @act="emit('act', $event)" />
       <template v-else>
+        <p v-if="game.realm === 0 && game.proofChronicle?.homeReturnAt === game.month">{{ chronicleFacts.returnHome[2] }}</p>
         <p v-if="commitError" class="option-error">{{ commitError }}</p>
         <template v-else>
         <p><strong>本次把握 {{ odds.chance }}%</strong> · 判定 1–{{ odds.chance }} 可成</p>

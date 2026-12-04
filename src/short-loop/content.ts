@@ -20,6 +20,7 @@ export interface LoopOption {
   strain?: number;
   technique?: Technique;
   line: string;
+  failure?: string;
 }
 export interface LoopStep {
   prompt: string;
@@ -86,7 +87,8 @@ export const loopDefs: LoopDef[] = [
             months: 0,
             cost: stone(1),
             strain: 2,
-            line: "你照后页的用量推断补上，账房看不出改过，却也无法复核。",
+            line: "你照后页的用量誊过，那张同日原签还压在木尺下。",
+            failure: "账房将同日原签压在药单旁。两页的收药人对得上，原签上的剂量是三钱，你却按后页另填了一个数。",
           },
         ],
       },
@@ -108,6 +110,7 @@ export const loopDefs: LoopDef[] = [
             cost: stone(1),
             strain: 3,
             line: "你补上一个常见的方子，纸面齐整了，药却未必对症。",
+            failure: "账房把水浸残页与邻页摊开，点过两处不同的署名。你补上的那一行，找不到这位病人的原签。",
           },
         ],
       },
@@ -116,7 +119,7 @@ export const loopDefs: LoopDef[] = [
     bonus: { study: 1 },
     cooldown: 0,
     failedAt: 5,
-    failed: "账房复核时看出两处对不上，收回这批药单另请人校正：“这批不结工钱。下次接新单，先把原签对清楚。”",
+    failed: "账房收回药单，扣下了工钱签。",
     done: "药单誊清交回兴和堂，账房按页点过，把工钱推到你面前。",
   },
   {

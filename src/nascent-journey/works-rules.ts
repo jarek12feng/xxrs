@@ -20,6 +20,21 @@ export function firstLampEnd(j: NascentJourney) {
 export function lockWindow(j: NascentJourney) {
   return j.voyage.bank === "ridge" ? 3 : 2;
 }
+export function worksFailureObservation(j: NascentJourney) {
+  const { plan, phase } = j.works;
+  if (plan === 'lamp') {
+    const dryNear = (firstLampEnd(j) === 'near') === (phase === 1);
+    return dryNear
+      ? '细流接到了远处药畦，转眼被旧干吸回。梨根旁的干泥没见一点湿色。'
+      : '细流接到了梨园近根，又沿旧干倒走。药畦那头的灯更冷了，渠底仍是白的。';
+  }
+  if (plan === 'locks') return lockWindow(j) === 3
+    ? '第二格举灯时，尾涡还压着青泥线。第二舟追进白水，两只舟在侧闸挤住。'
+    : '第三格才举灯，旧堤已经露出泥痕。第二舟没赶上出水口，横在淤浅处。';
+  return phase === 1
+    ? '原标一撤，银叶便在云里没了光。腕上护绳接住散念，副架上还没有独立的归刻。'
+    : '你只牵回了原位那道空辉，银叶仍在云外。副架上的半寸暗刻还亮着。';
+}
 export function surveyNeeded(s: State) {
   const w = s.nascentJourney.works;
   if (w.plan === "none") return 0;
@@ -93,16 +108,16 @@ export function resolveWorks(s: State, kind: WorksMove) {
         : "炉台旁装起一主一副两座微型星架。一枚银叶刻着今夜的归刻，可以借它试送一缕神念。";
     case "closeLampValve":
       w.phase = 1;
-      return firstLampEnd(j) === "near" ? "阀落。梨园的近灯先灭，远处药畦的青灯稍后才薄了一圈。给先失水的支脉引一线细流，再看另一盏。"
-        : "阀落。远处药畦的青灯先熄，梨园近灯仍亮了半息。给先失水的支脉引一线细流，再看另一盏。";
+      return firstLampEnd(j) === "near" ? "阀落。梨园的近灯先灭，远处药畦的青灯稍后才薄了一圈。"
+        : "阀落。远处药畦的青灯先熄，梨园近灯仍亮了半息。";
     case "graftNear": case "graftFar": {
       const nearFirst = firstLampEnd(j) === "near";
       if ((kind === "graftNear") !== (w.phase === 1 ? nearFirst : !nearFirst)) {
         w.failed = true;
-        return "错接的支脉把细流又夺回旧干，原本先暗的那盏灯反而更冷。你及时合阀，已经接好的断点和用料都保住了。";
+        return worksFailureObservation(j) + "你及时合阀，已经接好的断点和用料都保住了。";
       }
       w.phase++;
-      if (w.phase === 2) return "第一处断点的湿痕不再回缩，脉灯也稳了。另一端的灯芯还藏着一点红，剩下的水要从这里接过去。";
+      if (w.phase === 2) return "这一端的湿痕不再回缩，脉灯也稳了。另一端只剩灯芯一点红，渠底的湿痕还没连上。";
       w.complete = true;
       return "两盏灯先后复明。梨根留住第一线水，药畦末端随后渗出细泉。你把两段回流的迟速记进样图，留待扩大供水时改配。守灯续脉小试完成。";
     }
@@ -114,26 +129,24 @@ export function resolveWorks(s: State, kind: WorksMove) {
       const window = lockWindow(j);
       if (interval !== window) {
         w.failed = true;
-        return interval < window
-          ? "你在第二格举灯。第二舟追进前船尚未散去的尾涡，两只量潮舟在侧闸挤住。船工卸了压石，船壳没伤；首航的水签也没丢。"
-          : "第三格才举灯，旧堤的出水窗口已经合拢。第二舟迟到一个刻格，横在淤浅处。船工收住缆绳，首航水签还在。";
+        return worksFailureObservation(j) + "船工收住缆绳，首航的水签还在。";
       }
       w.phase = 2; w.complete = true;
       return `刻漏走到第${window === 2 ? "二" : "三"}格，你从下闸举灯。第二舟驶到闸喉时，正接上首舟散去的尾水。从首舟进闸到放第二舟，岸尺记下${window === 2 ? "两" : "三"}格安全间隔。灯号与刻漏交给看闸人，共闸小试完成。`;
     }
     case "sendToken":
       w.phase = 1;
-      return "一缕神念缀着银叶出炉。主标亮时叶尖指向山门；隔了云海，旁侧暗星却向外错了半寸。主标仍亮，此时可在暗星上另取归刻。";
+      return "一缕神念缀着银叶出炉。主标亮时叶尖指向山门。隔了云海，旁侧暗星却向外错了半寸。";
     case "setSpareMark":
       w.phase = 2;
-      return "你在暗星移过炉齿时刻下副标。主标和副标先后应了两次光；要知道副标是否真能接人，还得撤去主标。";
+      return "你在暗星移过炉齿时刻下副标。主标和副标先后应了两次光，银叶上仍叠着两道影。";
     case "removeMainMark":
-      if (w.phase === 1) { w.failed = true; return "原标一撤，银叶便在云里没了光。手腕的护绳接回散念，留在炉边的主标能复起；没有独立刻度的副架无法验路。"; }
+      if (w.phase === 1) { w.failed = true; return worksFailureObservation(j); }
       w.phase = 3;
       return "主灯撤下，亮处只剩旧影。副标在暗星移过炉齿处微闪；银叶正等你把这一缕神念领回来。";
     case "recallByMain":
       w.failed = true;
-      return "循最亮的旧影回头，只牵回云上的空辉。护绳拢住本体，副标的暗刻仍在原处；重新调准半寸便能再试。";
+      return worksFailureObservation(j);
     case "recallBySpare":
       w.phase = 4; w.complete = true;
       return "你舍了空亮的原位，沿副标那半寸错刻引念回身。银叶落在炉沿，叶背添了一道闸外风痕。第一条独立归路有了回信，远照小试完成。";

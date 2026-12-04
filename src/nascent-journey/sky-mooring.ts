@@ -37,6 +37,19 @@ export function skyBeatLabel(s:State,third:boolean) {
   return beat + (tool === "sword" ? "压剑钉索" : tool === "vial" ? "倾瓶送标" : "落绳定标");
 }
 
+export function skyMisstep(s: State, choice?: "anchorReverse" | "anchorWait" | "anchorGlare") {
+  const line = "最后一截腕绳还在，渡工仍听得见你。";
+  if (!choice) return "归线从手里滑了出去。" + line;
+  if (choice === "anchorGlare") return "你伸手追那盏灯，灯影也跟着你的手偏了出去。" + line;
+  const early = choice === "anchorReverse";
+  const sign = {
+    vial: early ? "第三声里的水仍往瓶口倒吸，送出的归标被扯回门缝。" : "第四声才倾瓶，瓶底的黄沙已经裹住归标。",
+    sword: early ? "第三声里的门索还绷着，索一回抽，剑脊跟着震开。" : "第四声才压剑，剑尖刮着浅滩的砂底，归索从刃下滑过去。",
+    rope: early ? "第三声里腕绳还被尾涡扯着，送下的绳结转眼便被卷走。" : "第四声才落绳，绳结擦过砂底，头一段归线没能搭住岸。",
+  }[mooringTool(s) ?? "rope"];
+  return sign + line;
+}
+
 export function usedWharfGear(round:TrialRound, window:3|4) {
   const beat=round.choice==="anchorReverse" ? 3 : round.choice==="anchorWait" ? 4 : undefined;
   return round.operation===75 && beat!==window;

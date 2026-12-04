@@ -49,6 +49,15 @@ export function splitLabel(s:KnockSnapshot, choice:TrialChoice) {
   const tool=s.breach?.tool;
   return beat+(tool==="flow" ? "倾瓶引流" : tool==="edge" ? "压剑入隙" : s.main==="blade" ? "放出剑意" : s.main==="spring" ? "送出生息" : s.main==="breath" ? "吐息穿云" : "踏入薄缝");
 }
+export function splitMisstep(s:KnockSnapshot, choice:SplitChoice) {
+  if(choice==="splitRush") return s.breach?.tool==="edge"
+    ? "剑脊抵住门心硬壳，反震却把持剑的手推离石壁。缝边还够得着。"
+    : "门心一亮便合紧，正面送去的力撞在整片云壁上。缝边还够得着。";
+  if(choice==="splitBrace") return "你等到云唇回卷才出手。两道绷直的云丝已松开，刚才透光的薄缝合上了。";
+  if(s.breach?.tool==="flow") return "你在缝口初张时倾瓶，瓶腹的水被吸向门外。第一滴回水尚未贴回流转纹。";
+  return s.main==="spring" ? "缝口一张，你便送出生息。青气被卷出掌纹，逆浪还没有回头。"
+    : "缝口一张，你便吐气。那一息全散在门外，胸口还没有接到回流。";
+}
 export function splitReceipt(s:KnockSnapshot, choice:SplitChoice, op:Operation) {
   if(op===0) return "你护着本体挤过门槛，来时的缝在身后封死。";
   if(splitOperation(s,choice)===null) return s.breach?.tool==="flow" ? "流转纹兜住拍回的碎浪。你扶正灵瓶，随最后一股水挤过缝口，没来得及留标。" : "你收回探出去的一掌，让逆浪把本体推过窄缝。身后已没有落手的地方。";

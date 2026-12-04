@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { dispatch,migrateSave,validState,type State } from "../src/core";
 import { nascentJourneyQuote,type NascentJourneyMove } from "../src/nascent-journey/rules";
-import { oldSiteKeys } from "../src/nascent-journey/old-sites";
+import { oldSiteKeys, oldSiteTrialReceipt } from "../src/nascent-journey/old-sites";
 import { oldSiteRecord } from "../src/nascent-journey/old-site-record";
 import home from "../docs/wenlan-lock-convoy-20261120/late-bottle.json";
 import ordinaryGate from "../docs/old-sites-20261120/ordinary-before-gate.json";
@@ -22,11 +22,15 @@ function move(s:State,...commands:NascentJourneyMove[]) {
 }
 describe("旧地发现的实际去向",()=>{
  it("剑院两处可分开看，误判不发招，人留灯的动作不靠首项",()=>{
-   let s=move(migrateSave(home),"visitSwordyard","old-lamp-first","old-lamp-inspect","old-lamp-measure");
+   let s=move(migrateSave(home),"visitSwordyard","old-lamp-first");
+   expect(oldSiteTrialReceipt(s.nascentJourney,"lamp")).toContain('桩上的剑痕还没同脚印对过');
+   expect(oldSiteTrialReceipt(s.nascentJourney,"shed")).toBe('');
+   s=move(s,"old-lamp-inspect","old-lamp-measure");
    expect(s.nascentJourney.oldSites?.readings.lamp).toMatchObject({missed:true,proved:false});
    const r=s.nascentJourney.oldSites!.readings.lamp!;
    s=move(s,r.side===0?"old-lamp-second":"old-lamp-first");
    expect(s.nascentJourney.oldSites?.readings.lamp?.proved).toBe(false);
+   expect(oldSiteTrialReceipt(migrateSave(JSON.parse(JSON.stringify(s))).nascentJourney,"lamp")).toContain('坠进沙盘');
    s=move(s,r.side===0?"old-lamp-first":"old-lamp-second");
    expect(s.month).toBe(home.month+3);
    expect(s.nascentJourney.oldSites?.readings.lamp?.proved).toBe(true);

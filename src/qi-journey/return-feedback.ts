@@ -35,7 +35,9 @@ export function qiReturnFeedback(s:State){
  if(trialLoss||q.last===springReturn.withdraw||q.last===oldSpringReturn.withdraw){
   const guidance='再试需一月。想循水取草，可重新辨水；想投药引，可带两株灵草。';
   return {kind:trialLoss?'loss' as const:'withdraw' as const,speaker:'许照岚',title:trialLoss?'从药泉败退':'收势退出药泉',
-   speechTurns:[trialLoss?'“伤口让我看看。歇过这一阵再下水也来得及。”':'“前面的路你已经走通了。再下水时，留意脚边的水往哪边流。”',guidance],guidance};
+   speechTurns:[trialLoss
+    ? (s.injury ? '回来就好。把篓放下，伤口让我看看。' : '伤处还疼么？来，先喝口水。')
+    : '回来就好，先把药篓放下。回头若还想去，沿岸听听那道回水。'],guidance};
  }
  let kind:'loss'|'withdraw'|undefined;
  let firstSpring=false;
@@ -53,8 +55,13 @@ export function qiReturnFeedback(s:State){
  }
  if(!kind)return null;
  const speaker=q.gates===1?'裴铸':'许照岚';
- const recovery=kind==='loss'?(s.injury?`“回来就好。眼下伤势${s.injury}，先静养或用回春散；这次没带回主材，修为和已经炼化的根基还在。”`:'“伤已经平复了。这次没带回主材，也没白走从前的路。把行装点清，再决定何时进山。”'):
-  firstSpring?'“你走石径回来的？伤势没加重，行前练好的本领还在。缺什么，就在山下补齐再走。”':'“肯在险处收势，是给自己留下一次再来的机会。这趟没有新增伤势；已经用掉的补给要重新备。”';
+ const recovery = speaker === '裴铸'
+  ? (kind === 'loss'
+    ? (s.injury ? '护腕先松松。手还疼么？来，凳子在这儿。' : '伤可好透了？来坐，炉边暖和些。')
+    : '你回来了。器先平放，等它凉一凉。炉上还有茶，我给你倒。')
+  : (kind === 'loss'
+    ? (s.injury ? '回来就好。你别弯腰，篓我替你放。伤在哪儿？' : '伤可好透了？来，先喝口水。')
+    : '你走石径回来的？再坐一会儿吧，水还温着。');
  const herbs=q.route==='medicine'?4:0;
  const shortages=[s.stones<site.fee?`还差灵石${site.fee-s.stones}`:'',herbs&&s.herbs<herbs?`还差灵草${herbs-s.herbs}`:''].filter(Boolean);
  const cost=`再进${site.name}耗时一月、灵石${site.fee}${firstSpring ? `。若选「药理护身」需灵草 ${qiEntryMedicineHerbs}` : herbs?'；沿药理护身还需灵草4':''}。`;
@@ -65,6 +72,8 @@ export function qiReturnFeedback(s:State){
   : missingStones ? '可先劳作筹齐入山费用。' : '';
  const next=firstSpring ? firstSpringNext(s) : shortages.length
   ? `${shortages.join('、')}。${supplyHint}` : '本次入山所需已备齐；可以再看功法与行装，也可以现在出发。';
- const guidance=`${cost}${firstSpring ? firstSpringRetry : ''}${next}`;
- return {kind,speaker,title:kind==='loss'?`从${site.name}败退`:'主动撤回山下',speechTurns:[recovery,`“${guidance}回春散能养伤，不能在交锋中补回气势。”`],guidance};
+ const outcome = kind === 'loss' ? `当前伤势 ${s.injury}。本次未取得${site.material}，修为与已炼化成果保留。`
+  : '撤回未新增伤势，已用补给不返还。';
+ const guidance=`${outcome}${cost}${firstSpring ? firstSpringRetry : ''}${next}回春散用于养伤，交锋中不能补回气势。`;
+ return {kind,speaker,title:kind==='loss'?`从${site.name}败退`:'主动撤回山下',speechTurns:[recovery],guidance};
 }

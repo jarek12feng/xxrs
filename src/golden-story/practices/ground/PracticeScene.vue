@@ -5,9 +5,9 @@ import {choices,fresh,quote,valid,view} from './index';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{move:[string]}>();
 const selected=ref<'rack'|'guard'|'outlet'|'path'|'tide'>('guard');
-const practice=computed(()=>props.game.goldenStory.practice as unknown as {step:0|1;material:unknown});
+const practice=computed(()=>props.game.goldenStory.practice);
 const local=computed(()=>valid(practice.value?.material)?practice.value.material:fresh(0));
-const display=computed(()=>view(practice.value??{step:0,material:local.value}));
+const display=computed(()=>view({step:practice.value?.step??0,material:local.value}));
 const objects={rack:'药架',guard:'护阵石',outlet:'回流口',path:'搬运通道',tide:'试潮闸'};
 const moves={rack:['ground-gather','ground-transfer','ground-dry'],guard:['ground-inner','ground-outer','ground-divide'],outlet:['ground-open','ground-close'],path:['ground-clear'],tide:['ground-test']};
 const actions=computed(()=>choices.filter(c=>moves[selected.value].includes(c.move)).map(c=>({...c,q:quote(props.game,c.move)})));
@@ -34,6 +34,7 @@ const rackX=computed(()=>local.value.rack==='inner'?26:local.value.rack==='high'
       <button class="object aisle" :aria-pressed="selected==='path'" @click="selected='path'">通道 · {{local.debris?'浮木':'畅通'}}</button>
       <button class="object tide" :aria-pressed="selected==='tide'" @click="selected='tide'">试潮闸</button>
     </div>
+    <p v-if="practice?.feedback" class="clue" role="status">{{practice.feedback}}</p>
     <div class="tools" :aria-label="objects[selected]+'操作'">
       <strong>{{objects[selected]}}</strong>
       <div v-for="a in actions" :key="a.move" class="action">

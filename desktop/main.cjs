@@ -85,20 +85,34 @@ else {
       if (url !== gameURL) event.preventDefault();
     });
     let fullscreenTarget;
+    let queuedFullscreen;
     function setFullscreen(value) {
-      if (fullscreenTarget !== undefined || value === window.isFullScreen()) return;
+      // The native transition is asynchronous on macOS.
+      if (fullscreenTarget !== undefined) {
+        queuedFullscreen = value;
+        return;
+      }
+      if (value === window.isFullScreen()) return;
       fullscreenTarget = value;
       window.setFullScreen(value);
     }
     function fullscreenChanged(value) {
       fullscreenTarget = undefined;
+      const next = queuedFullscreen;
+      queuedFullscreen = undefined;
       window.webContents.send("display:fullscreen-changed", value);
+      if (next !== undefined) setFullscreen(next);
     }
     function fromGame(event) {
       return event.sender === window.webContents &&
         event.senderFrame === window.webContents.mainFrame &&
         event.senderFrame?.url === gameURL;
     }
+    function quitGame(event) {
+      // Close through BrowserWindow so the window layout is saved by its close handler.
+      if (fromGame(event)) window.close();
+    }
+    ipcMain.on("game:quit", quitGame);
     ipcMain.handle("display:get-fullscreen", (event) => fromGame(event) && window.isFullScreen());
     ipcMain.handle("display:set-fullscreen", (event, value) => {
       if (fromGame(event) && typeof value === "boolean") setFullscreen(value);
@@ -106,7 +120,8 @@ else {
     window.webContents.on("before-input-event", (event, input) => {
       if (input.type !== "keyDown" || input.key !== "F11" || input.control || input.alt || input.shift || input.meta) return;
       event.preventDefault();
-      if (!input.isAutoRepeat) setFullscreen(!window.isFullScreen());
+      if (!input.isAutoRepeat)
+        setFullscreen(!(queuedFullscreen ?? fullscreenTarget ?? window.isFullScreen()));
     });
     window.on("enter-full-screen", () => fullscreenChanged(true));
     window.on("leave-full-screen", () => fullscreenChanged(false));
@@ -124,12 +139,13 @@ else {
     window.on("close", () => {
       writeWindowLayout(layoutFile, {
         bounds: window.getNormalBounds(),
-        mode: (fullscreenTarget ?? window.isFullScreen()) ? "fullscreen" : window.isMaximized() ? "maximized" : "windowed",
+        mode: (queuedFullscreen ?? fullscreenTarget ?? window.isFullScreen()) ? "fullscreen" : window.isMaximized() ? "maximized" : "windowed",
       });
     });
     window.on("closed", () => {
       screen.off("display-metrics-changed", fitWorkingArea);
       screen.off("display-removed", fitWorkingArea);
+      ipcMain.off("game:quit", quitGame);
       ipcMain.removeHandler("display:get-fullscreen");
       ipcMain.removeHandler("display:set-fullscreen");
       window = undefined;

@@ -15,6 +15,9 @@ it('筑基行前居能交阵枢亲习，读档回访保留回应与通达，不�
  const who=async(name:string)=>{
    const figure=document.querySelector<HTMLImageElement>(`.scene-actor[data-hotspot] > img[alt="${name}"]`);
    expect(figure,name).not.toBeNull();figure!.click();await nextTick();
+   const actor=figure!.closest('[data-hotspot]')!;
+   expect(document.querySelectorAll(`[data-hotspot="${actor.getAttribute('data-hotspot')}"]`)).toHaveLength(1);
+   expect(actor.querySelector('.hotspot-mark')).toBeNull();
    expect(document.querySelector('.npc-speech > strong')?.textContent).toBe(name);
  };
  await who('许照岚');

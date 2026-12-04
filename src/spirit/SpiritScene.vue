@@ -7,11 +7,15 @@ import { heroArt } from "../presentation/art";
 import WellEcho from "./WellEcho.vue";
 import SpiritSummary from "./SpiritSummary.vue";
 import { spiritSite, spiritQuote, spiritTrialPreview, spiritPressure, type SpiritAction } from "./rules";
+import { spiritTrialCues, spiritTrialSetback } from "./trial-cues";
+import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[];tryForm:[]}>();
-const selected=ref('');
 const trial=computed(()=>props.game.spirit.trial);
 const source=computed(()=>trial.value?.source??spiritSite(props.game));
+const setback = computed(() => !trial.value && source.value && spiritTrialSetback(source.value, props.game.spirit.last));
+const selected=ref(setback.value ? 'rest' : '');
+const exchangeReport = computed(() => trial.value?.turn ? splitExchangeReport(props.game.spirit.last, '辨开') : null);
 const wellDestination = computed(() => {
   if (source.value !== "well" || trial.value || props.game.spirit.manual !== "learned" ||
     props.game.foundationJourney.won.includes("application")) return "";
@@ -23,7 +27,6 @@ const wellWall = computed(() => {
  if (manual === 'learned') return '你背过身去听。水滴落进槽里，石壁回了两声，你已能把它们分开。';
  return '一滴水落下，石壁却先后响了三声。最深的那道刻痕里，露出一角发黄的纸。';
 });
-const wellPressure = ['水声叠在一起，石缝里还藏着一道细响。','水顺着槽壁倒涌，方才听清的回声忽然挤到了一处。','水面落平，最深的一道刻痕露了出来。','水又涨上来，只剩最后一息。'] as const;
 const goal=computed(()=>{
  if(trial.value)return '四轮内取纹至少6，保住心神；念力不足时强探会回震。';
  const p=props.game.spirit;
@@ -31,14 +34,14 @@ const goal=computed(()=>{
  if(source.value==='well'){
   if (p.manual === "learned") return props.game.foundationJourney.inheritance === "none"
     ? "分念诀已通。先到井底古刻选一门传承，再去试法阵。"
-    : "分念诀已通。试法阵里先守势，再辨影，便能用此诀分开两股逆流。";
+    : "井壁两声回响已经能听清。试法阵里，两股逆流仍贴着同一道槽往下走。";
   return p.manual==='found'?'分念诀残篇已取得。到调息石台研修三月，将法门化为自身神识。':'回声阵深处封着分念诀残篇，取出它能补上沉井新法的护神缺口。';
  }
  return p.jade==='refined'?'澄神玉髓已融入识海。带着护神所得，继续圆满与凝婴的准备。':p.jade==='found'?'澄神玉髓已收入玉匣。到调息石台炼化半年，永久拓展识海。':'归潮拓本指向潮隙中的灵物。此行自愿，取出后还须亲自炼化。';
 });
 watch(()=>props.game.spirit.trial,(now,before)=>{if(before&&!now)selected.value='rest';});
 const rows=computed(()=>{
- const list:{label:string;action:SpiritAction}[]=[];
+ const list:{label:string;action:SpiritAction;notice?:string;forecast?:string}[]=[];
  if(trial.value){
   for(const [move,label] of [['discern','辨读回声'],['guard','收念守神'],['reach','深入取纹']] as const){
    const p=spiritTrialPreview(props.game,move)!;
@@ -47,7 +50,9 @@ const rows=computed(()=>{
      p.loss > 0 && `心神−${Math.min(trial.value.stability,p.loss)}`,
      p.progress > 0 && `纹路+${p.progress}`,
    ].filter(Boolean);
-   list.push({label:`${label} · ${changes.join("、") || "守住心神"}${p.shortage?' · 念力不足，强探回震':''}`,action:{kind:'move',move}});
+   const fails = p.loss >= trial.value.stability || (trial.value.turn === 3 && trial.value.progress + p.progress < 6);
+   list.push({label,action:{kind:'move',move},forecast:changes.join("、") || "念力、心神及纹路无变化",
+    notice: [p.cost ? `耗念力 ${p.cost}` : '', p.shortage ? '念力不足，强探回震' : '', fails ? '此举会留下创伤' : ''].filter(Boolean).join(' · ')});
   }
   list.push({label:'收念撤回 · 不新增创伤',action:{kind:'withdraw'}});
  }else if(source.value && (source.value==='well'?props.game.spirit.manual:props.game.spirit.jade)==='none'){
@@ -65,6 +70,7 @@ const rows=computed(()=>{
    <span>心神 {{trial.stability}} · 念力 {{trial.energy}} · 纹路 {{trial.progress}} / 6</span>
   </div>
   <span v-else>神识 {{game.sense}} · 识海创伤 {{game.spirit.trauma}} / 3</span>
+  <p v-if="setback && selected === 'rest'" class="pressure-line" role="status">{{game.spirit.last}}</p>
  </template>
  <template #world>
   <WellEcho v-if="source==='well'" :game="game" :resting="selected==='rest'" />
@@ -78,17 +84,20 @@ const rows=computed(()=>{
   <p v-if="source==='well' && rows.length && !trial && rows.every(row => row.quote.error)">
    随身灵草 {{ game.herbs }} 株。可在洞府修行的案几选择采药，备足 4 株后回井，也可先凝神。
   </p>
-  <p v-if="trial && source==='well'" class="pressure-line">{{wellPressure[trial.turn]}}</p>
+  <p v-if="trial" class="pressure-line">{{spiritTrialCues[trial.source][trial.turn]}}</p>
+  <p v-if="exchangeReport?.lead" class="last-exchange" role="status">{{exchangeReport.lead}}</p>
   <div v-if="rows.length" :class="trial ? 'trial-choices' : 'entry-choices'">
    <button v-for="row in rows" :key="JSON.stringify(row.action)" :disabled="busy||!!row.quote.error" @click="emit('act',{type:'spirit',action:row.action})">
     {{row.label}}
+    <small v-if="row.notice">{{row.notice}}</small>
     <small v-if="row.quote.months">准备{{row.quote.months}}月</small>
     <small v-if="row.quote.error">{{row.quote.error}}</small>
    </button>
   </div>
+  <details v-if="trial" class="spirit-help"><summary>本轮推演</summary><p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{row.label}} · {{row.forecast}}</p></details>
+  <details v-if="exchangeReport?.rest" class="spirit-help"><summary>上一轮</summary><p>{{exchangeReport.rest}}</p></details>
   <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
   <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>
-  <p v-if="trial && trial.turn>0" class="last-exchange">上一轮 · {{game.spirit.last}}</p>
  </template>
  <SpiritSummary v-if="!trial&&(selected==='rest'||selected==='array')" :game="game" :busy="busy" :at-well="source==='well'" @act="emit('act',$event)"/>
  <template #notes><p>{{game.spirit.last}}</p><p>取法、研修和永久破限随存档保留。失败不扣永久神识；装备不会被卸下。</p></template>

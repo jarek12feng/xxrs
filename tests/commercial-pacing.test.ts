@@ -12,7 +12,7 @@ it.each([0, 1, 3])(
     s.story.stage = "relic";
     const view = eventView(s)!;
     expect(view.title).toBe(pills ? "丹药有余，归途同行" : "一丹，两条仙途");
-    if (pills) expect(view.body).toContain(`已有的 ${pills} 枚`);
+    if (pills) expect(view.body).toContain(`已有 ${pills} 枚筑基丹`);
     const gifted = dispatch(s, {
       type: "choose",
       id: "give",
@@ -22,6 +22,19 @@ it.each([0, 1, 3])(
     expect(gifted.pills).toBe(pills);
   },
 );
+
+it("only promises foundation assistance before the player has formed a foundation", () => {
+  const s = createGame("分丹", "wood");
+  s.pending = { id: "relic-choice", kind: "relic" };
+  s.story.stage = "relic";
+  const hints = () => eventView(s)?.options.map((option) => option.hint).join(" ");
+  expect(hints()).toContain("护脉丹纹");
+  expect(hints()).toContain("护法 +10%");
+
+  s.realm = 1;
+  expect(hints()).not.toMatch(/护脉丹纹|护法/);
+  expect(hints()).toContain("陆迟收下成丹");
+});
 it("routine investigation stays nonblocking and successful breakthrough calls cultivation a conversion", () => {
   const s = createGame("验收", "wood");
   const n = dispatch(s, {

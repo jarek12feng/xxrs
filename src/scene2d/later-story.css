@@ -23,7 +23,7 @@
 
 .later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(295px, 31%, 470px);
+  grid-template-columns: minmax(0, 1fr) var(--story-aside-width, clamp(295px, 31%, 470px));
   grid-template-rows: auto auto auto 1fr;
   align-content: start;
   align-items: start;
@@ -76,7 +76,7 @@
     /* Some cinematic variants anchor both edges of this panel. */
     top: auto !important;
     bottom: auto !important;
-    max-height: max(240px, 48dvh);
+    max-height: var(--story-inspector-max-height, max(240px, 48dvh));
     overflow: auto;
   }
   /* The frame and title stay clear of the scrollable replies. */

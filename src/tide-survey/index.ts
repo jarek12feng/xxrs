@@ -4,6 +4,7 @@ import { activityInterruption } from "../scene-activity";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { tidePeriod, tideWindow, tideSchedule, tideSurveyMonths } from "./calendar";
+import { resultText } from "./outcomes";
 export { tidePeriod, tideWindow, tideNotice, tideEdition, tideSchedule, tideSurveyMonths } from "./calendar";
 export interface TideSurvey {
   edition: number;
@@ -121,7 +122,7 @@ export function runTideSurvey(
         ? "你循旧潮路到侧廊，只采近壁灵草便循绳返渡，带回灵草4。"
         : s.tideSurvey.outcome === "deep"
           ? "你以神识辨明回潮纹路，深入侧廊取回灵草6、玄铁料2，随后沿旧路返渡。"
-          : "深处潮影难辨，你及时沿绳退回古渡，带回灵草2，擦伤增加1。";
+          : resultText.retreated;
   s.outerSea.last = text;
   s.log.unshift({ month: s.month, kind: "major", text });
   s.log = s.log.slice(0, 180);

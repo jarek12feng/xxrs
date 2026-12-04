@@ -7,6 +7,7 @@ import { executeBattleAction, type CombatArt } from "../combat";
 import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
+import { narrativeCombatCue } from "./narrative-combat-cues";
 export type QiNarrativeAction =
   | `origin:${"world" | "life" | "kin" | "quiet"}`
   | "origin:sect"
@@ -134,17 +135,19 @@ export function qiNarrativeGoal(s: State) {
   const n = s.qiJourney.narrative;
   if (n.location === "branch")
     return n.pursuit === "defeated"
-      ? "段厉已失去抵抗，决定如何收束。"
-      : "段厉盯上的是额外札记；可交出、结伴护送或正面应战。";
+      ? "段厉退到路边，刀掉在石径上。"
+      : "段厉横刀挡住石径，目光停在你收札记的地方。";
   if (n.phase === "applied")
-    return "杂气已经分开，护脉法已亲自用过。回山准备凝元，额外札记不影响晋升。";
+    return n.notes === "undecided"
+      ? "经脉已稳，阵台旁还留着前人的札记。右侧干地通回山下。"
+      : "护脉法已经试过。沿右侧干地回山，便可继续筹备凝元。";
   if (n.phase === "processed")
     return "把亲手调成的药液用于逆流调息，检验能否稳定经脉。";
   if (n.phase === "won")
     return "旧药床安静下来，药液中的杂气仍未化开。";
   if (n.phase === "challenge")
     return "药气沿旧阵翻涌；看清每一合来势，守住气息。";
-  return "旧药阵仍在运转，杂絮未清。既然来了，就亲手处理杂气；同行方式与行前准备由你决定。";
+  return "药床下还有阵在转，药气贴着石沿往外漫。";
 }
 function requirement(s: State, a: QiNarrativeAction) {
   const n = s.qiJourney.narrative;
@@ -334,17 +337,7 @@ export function qiNarrativeTell(s: State) {
   if (!n.duel) return "";
   const e = qiNarrativeEnemy(s);
   const move = e.pattern[n.duel.turn % e.pattern.length];
-  return n.location === "cave"
-    ? {
-        guard: "药气沿旧阵正面涌来，经脉随之震颤。",
-        discern: "两道阵槽一齐泛亮，草叶只朝其中一道伏倒。",
-        strike: "药气回落，逆流的阵纹露出了缺口。",
-      }[move]
-    : {
-        guard: "段厉前脚踏实，刀背一沉，当头劈下。",
-        discern: "正面的刀光一晃，他另一只袖口露出半寸寒芒。",
-        strike: "他收刀换气，胸前短暂露出空隙。",
-      }[move];
+  return narrativeCombatCue(n.location === "cave", move!).tell;
 }
 export function runQiNarrative(
   input: State,
@@ -383,7 +376,12 @@ export function runQiNarrative(
   if (a.startsWith("origin:")) {
     if (a === "origin:sect") {
       n.sectBriefed = true;
-      n.last = `药坪上，药队分出一半药草送往丹堂。温蘅道：“听松宗靠这条药路传法，也得护住运药的人。陆怀真掌门是金丹后期，能传凝丹之法，却没有在世元婴授业。”${s.journey.branch === "none" ? "你尚未入宗；她说明散修仍可求教、护药与同探秘境，不必拜师才有前路。" : s.journey.branch === "jian" ? "剑院与丹堂同属听松，你的护送修行也关系着药队的生计。" : "丹堂与剑院同属听松，炼药不能离开护送和供给。"}`;
+      const counsel = s.journey.branch === "jian"
+        ? "你在剑院护送过一趟，就知道丹堂为何天天等这辆车。"
+        : s.journey.branch === "dan"
+          ? "车要是误了时候，丹堂也得等药。碰见护车的人，记得打声招呼。"
+          : "你若还想在山下走走，药队照样有差托你。路上碰见听松的人，有不懂的也只管问。";
+      n.last = `温蘅替送往丹堂的药篓盖上布：“这几篓归丹堂，路上由剑院的人照看。${counsel}至于凝丹，本门陆怀真掌门教得，他是金丹后期。元婴之法，眼下宗里没人传得。”`;
     } else if (a === "origin:letter" || a === "origin:entrust") {
       n.homeReply = a === "origin:letter" ? "letter" : "entrust";
       n.last = a === "origin:letter"
@@ -416,8 +414,8 @@ export function runQiNarrative(
     n.company = a === "cave:together" ? "together" : "alone";
     n.last =
       n.company === "together"
-        ? "你与卢雁回说定互守退路，核心药法各自实测，额外札记另行分抄；她不会代你闯阵。"
-        : "你谢过卢雁回的线索，自己探路、自己担风险；核心药法不受宗籍限制。";
+        ? "卢雁回同你试了试绳长。你们说定轮流下阵，留在外头的人照看退路。"
+        : "卢雁回侧身让开干地。你谢过她指路，独自进窟。";
   } else if (a === "cave:mark") {
     n.retreatMarked = true;
     n.last =
@@ -446,9 +444,12 @@ export function runQiNarrative(
     const turn = qiNarrativeRound(s, move, art);
     if (!turn) return input;
     const p = turn.exchange;
+    const opponent = qiNarrativeEnemy(s);
+    const incoming = opponent.pattern[n.duel!.turn % opponent.pattern.length]!;
+    const miss = p.correct ? "" : narrativeCombatCue(n.location === "cave", incoming).miss;
     n.duel = { ...turn.battle, effect: move };
     s.herbs = turn.remainingHerbs;
-    n.last = `${qiNarrativeEnemy(s).name}气势 −${turn.damage}，自身气势 −${turn.incoming}${turn.healing ? `、回气 +${turn.healing}` : ""}。${p.note}`;
+    n.last = `${miss}${opponent.name}气势 −${turn.damage}，自身气势 −${turn.incoming}${turn.healing ? `、回气 +${turn.healing}` : ""}。${p.note}`;
     if (turn.outcome === "win") {
       n.duel = null;
       if (n.location === "cave") {
@@ -491,12 +492,12 @@ export function runQiNarrative(
     if (n.notes === "claimed") {
       n.pursuit = "warned";
       n.last =
-        "你带走完整额外札记，凝元内府伤害 +2。卢雁回没有同意你独占，故不替你应战；若此前结伴，她仍会守退路。段厉在出口露面，声称要在青嶂支路截取札记。可放弃札记、结伴走正路或设伏应战，核心药法不会被夺走。";
+        "你收起整本札记。卢雁回伸手要抄，见你合上了行囊，便把手收回去。段厉在出口瞧见了，丢下一句「青嶂路上见」。完整札记使凝元内府伤害 +2。";
     } else
       n.last =
         n.notes === "shared"
-          ? "你与卢雁回分抄药床观察，双方保留各自所得，分抄的阵路让凝元内府伤害 +1。她愿意继续交流；没有额外争端。"
-          : "你留下额外札记，只带亲手学会的药性处置法。此行没有分宝争端。";
+          ? "你与卢雁回各抄一份，核过阵槽走向才收本。分抄的阵路使凝元内府伤害 +1。"
+          : "你把札记留给卢雁回，带着亲手试过的药法回去。";
   } else {
     n.pursuit = (
       {

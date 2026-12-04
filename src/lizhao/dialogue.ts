@@ -46,17 +46,23 @@ export function pursuitAftermath(l: Lizhao) {
 export function lizhaoDialogue(l: Lizhao): readonly string[] {
   const aftermath = pursuitAftermath(l);
   if (aftermath) return aftermath.speech;
+  if (l.pursuit === 'warned') return ['邵荃雇了韩砺舟。旧航道从伏潮湾走，他就在湾里等你。'];
+  if (l.pursuit === 'rumor' && l.location === 'harbor') return ['这一路有人在打听你船上的药。先别开船，我跟你说清楚。'];
   if (l.allocation === 'seize') return ['邵荃的订签还挂着。来取药的人问这格，我拿什么给他？', '他家的私船撤了你的签。要坐公船，护送钱得另添一笔。'];
   if (l.allocation === 'share') return ['排潮那一页我抄在炉边了。下一班守火的进来就能照着开槽。', '两瓶都封好了。下回照旧价，拿你那张签来。'];
   if (l.allocation === 'private') return ['这两瓶归你。架上挂签的我照单留着，等订户自己来领。', '药匣封紧些，别沾上海雾。'];
-  if (l.route !== 'none' && !l.recipeVerified) return ['行装就在药囊旁，缺什么再添。', '潮毒最会趁人逞强。路不稳便回来，认准的石道不会跑。'];
-  if (l.recipeVerified) return ['你看，滴在盏上已经能站住了。你的两份都封好了。', '余药还在架上，邵荃的订签压在下面。排潮那一页，要不要留一份给下一班守火的？'];
-  return ['闻见这股涩气没有？药性叫海潮浸乱了。', '先辨清再入炉。药还没炼成，急着分也只是分一把废草。'];
+  if (l.recipeVerified) return ['这两瓶晾凉了，摸着不烫手了。', '架上那份有邵家的订签。你先看一眼，咱们再分。'];
+  if (l.cleared) return l.route === 'cooperate'
+    ? ['回来啦？先坐，凳子我擦过了。', '药瓶还封着就好。到了丹室，咱们再开。']
+    : ['道友回来了。先把药瓶放稳，歇一歇再走。', '带潮的药见了风容易坏，封口到丹室再开。'];
+  if (l.route === 'cooperate') return ['你来了。我把上回走到的那块石头标在图上了。', '路若不对，咱们回来再对图。药还没影，别先把人折在里头。'];
+  if (l.route === 'independent') return ['道友自己走，那张图我便收了。', '我这条船不挪。若是累了，照原路回就成。'];
+  return ['道友也是来寻药的？这包样草刚从水里捞上来，涩得很。', '外头有一段路我走过。你肯同去，我把图摊开给你看。'];
 }
 
 export function hanDialogue(l: Lizhao): readonly string[] {
   if (['killed', 'bypassed', 'evaded', 'repelled', 'settled', 'exposed'].includes(l.pursuit)) return [];
   return l.pursuit === 'defeated'
-    ? ['这场是我输了。', '要如何了结，你直说。别拿空话折辱我。']
-    : ['那份药材的账，还没说清。', '我既在这里等你，就不会听两句好话便让路。'];
+    ? ['我输了。雇契在我怀里。邵荃给了钱，是我自己应下的。']
+    : ['邵荃让我来讨他订的那几瓶药。灵石我收过了，空手回去没法交代。'];
 }

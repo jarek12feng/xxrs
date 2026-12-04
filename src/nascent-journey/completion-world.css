@@ -22,6 +22,7 @@
 .ship-2 {left:48%;top:47%;width:7%}.ship-3 {left:64%;top:43%;width:4%}
 [data-phase="1"] .freighter,[data-phase="2"] .freighter,[data-phase="3"] .freighter {animation:slow-cross 15s ease-in-out infinite alternate}
 .ship-2 {animation-delay:-5s!important}.ship-3 {animation-delay:-10s!important}.keeper {left:57%;height:21%;bottom:22%}
+[data-site="ferry"] .keeper {left:48%;bottom:8%}
 .river-staff {position:absolute;left:62%;top:57%;height:13%;width:.65%;background:repeating-linear-gradient(#513a23 0 13%,#e8ca94 15% 19%);box-shadow:1px 1px 1px #342618}
 .sky-route {background:radial-gradient(ellipse at 42% -40%,#42547c4a,transparent 70%)}
 .sky-mark {background:#eafaff;box-shadow:0 0 5px 2px #c9f9ff,0 0 15px 5px #74b8cb7a}

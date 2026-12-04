@@ -3,6 +3,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { afterEach, it, expect } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
 import { dispatch, type Intent } from "../src/core";
+import { actionReceipt } from "../src/action-feedback";
 import Panel from "../src/qi-journey/QiJourneyPanel.vue";
 import { qiNarrativeNext, qiNarrativeEnemy } from "../src/qi-journey/narrative";
 import { qiError } from "../src/qi-journey/rules";
@@ -44,10 +45,17 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
     await nextTick();
   }
   await click("药坪与药窟");
+  await click("药队与温蘅");
+  expect(document.querySelector('[data-stage="qi-narrative-home"] .hotspot-mark')).toBeNull();
+  expect(document.querySelector(".npc-speech")?.textContent).not.toContain("搭一搭脉");
+  const beforeBriefing = game.value;
+  await click("问药队与听松宗");
+  expect(document.querySelector(".cave-response")?.textContent).toContain("陆怀真");
+  expect(actionReceipt(beforeBriefing, game.value, { type: "qiJourney", action: "origin:sect" })?.sceneLocal).toBe(true);
   await click("石涧与青嶂支路");
   await click("沿药路前往石涧");
   expect(game.value.qiJourney.narrative.location).toBe("cave");
-  await click("卢雁回的约定");
+  await click("卢雁回");
   await click("互守退路");
   await click("废药床与旧阵");
   await click("刻录阵路");
@@ -73,6 +81,8 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(actions.textContent).toContain("沿退路回山下");
   expect(actions.textContent).not.toContain("独占额外札记");
   await click("沿退路回山下");
+  await click("药队与温蘅");
+  expect(document.querySelector(".npc-speech")?.textContent).toContain("搭一搭脉");
   expect(document.querySelector('.narrative-heading-actions')?.textContent).toContain('回到山下街口');
   expect(document.querySelector('.narrative-world')?.textContent).not.toContain('回到山下街口');
   await click("回到山下街口");

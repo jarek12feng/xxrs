@@ -569,13 +569,13 @@ export function runNascent(
       const wave = n.thunder.battle!.wave;
       const r = applyThunderTurn(s, a.move, a.useHerbs);
       record(
-        `你${a.move === "guard" ? "展开护体承雷" : a.move === "strike" ? "迎着雷隙破开雷脉" : "凝神辨势，将雷流导向空台"}：削去雷势${r.damage}，承伤${r.incoming}${r.healing ? `，耗灵草${r.herbs}回气${r.healing}` : ""}。${r.note}`,
+        `你${a.move === "guard" ? "展开护体" : a.move === "strike" ? "迎雷出手" : "凝神辨势"}：${r.cue}削去雷势${r.damage}，承伤${r.incoming}${r.healing ? `，耗灵草${r.herbs}回气${r.healing}` : ""}。${r.note}`,
       );
       if (s.status === 'dead') { n.last = s.result; break; }
       if (r.outcome === "loss")
         record(
           r.kind === "practice"
-            ? "试雷余势压破护体，你沿退路离台。伤势2；功法仍在，养伤、调整法宝或补给后可重新验法。"
+            ? `${r.cue}试雷余势压破护体，你沿退路离台。伤势2；功法仍在，养伤、调整法宝或补给后可重新验法。`
             : `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
         );
       if (r.outcome === "wave")
@@ -637,7 +637,7 @@ export function runNascent(
           if (t.mind === 0) injureSpirit(s);
           s.injury = Math.min(6, s.injury + 2);
           record(
-            `禁室熄火，你退回石阶。六印仅开${t.seals}，护体余${t.body}，心神余${t.mind}，丹元余${t.power}。伤势增加2，养伤后可重新挑战，离照药物与法门保留。`,
+            `${enough ? p.result : '丹元没能推到印前，倒卷的气流反冲身神。'}${t.body === 0 ? '护体已经散去。' : ''}${t.mind === 0 ? '印上回声压散了心神。' : ''}禁室熄火，你退回石阶。六印仅开${t.seals}，护体余${t.body}，心神余${t.mind}，丹元余${t.power}。伤势增加2，养伤后可重新挑战，离照药物与法门保留。`,
           );
         }
       }
@@ -680,7 +680,7 @@ export function runNascent(
           "你抚平旧信的折角，把来不及说的话记在页后，随后将它收回行囊。",
         entrust: "你将尚未接续的寻人线索封好，托渡口联络人留意新消息：‘这件事我记着，待出关再续。’",
         carry: "你在随身簿中记下尚未完成的寻人之约，将旧线索夹在页间。出关后，仍从这里接着找。",
-        explain: "你将长关的安排写进信中，也请对方留下下一程的信路。若有急事，仍循约好的记号传讯。",
+        explain: "你在信中写明闭关的去处，又在末尾添了几句：“有急事照旧捎话。我若回得迟，你先忙你的事。等我出关，再好好回一封。”",
         solitary: "你留下闭关处与急讯的送法，收好行囊，独自向静室走去。",
       };
       record(lines[a.choice]!);
@@ -794,7 +794,7 @@ export function runNascent(
       d.stability = Math.max(0, d.stability - p.loss);
       d.phase++;
       record(
-        `${p.phase}：丹元余${d.flow}，心神余${d.spirit}，稳定余${d.stability}。${p.warning}`,
+        `${p.phase}：丹元余${d.flow}，心神余${d.spirit}，稳定余${d.stability}。${p.cue}`,
       );
       if (d.stability === 0) {
         if (d.spirit === 0) injureSpirit(s);

@@ -1,9 +1,30 @@
-import { vowRecoil } from "../proof-chronicle/rules";
+import { vowRecoilText } from "../proof-chronicle/content";
+import { hasFact, vowRecoil, vowRecoilQuote } from "../proof-chronicle/rules";
 import { combatUnit } from "../combat";
-import { assayMoves, assayLabels, assayMethod } from "./assay";
+import { formatStones } from "../economy";
+import { realmPrice } from "../economy/realm";
+import { reagentTerms } from "../world-revisits/projection";
+import type { Pursuit } from "./state";
+import { assayMoves, assayLabels } from "./assay";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
-import { lizhaoQuote, type LizhaoAction } from "./rules";
+import { lizhaoEscortFee, lizhaoQuote, type LizhaoAction } from "./rules";
+
+export function lizhaoAllocationResult(before: State, after: State) {
+  if (before.lizhao.allocation !== "none" || after.lizhao.allocation === "none") return;
+  switch (after.lizhao.allocation) {
+    case "share": return { text: "药工把排潮法抄在炉边，余药按出力分取。以后轮取辅药只需四月。" };
+    case "private": return { text: "你带走自己封好的药，药工把邵家的订药留在架上。以后补药少付一笔代查工钱。" };
+    case "seize": {
+      const recoiled = !hasFact(before, "lizhaoSeize") && hasFact(after, "lizhaoSeize") && vowRecoil(before, "lizhaoSeize");
+      return {
+        text: `你多取一份辅药。邵荃撤了私船接应，往后补药加收${lizhaoEscortFee}。`,
+        recoil: recoiled ? vowRecoilText(after.injury > before.injury) : undefined,
+      };
+    }
+  }
+}
+
 export function lizhaoOptions(s: State) {
   const l = s.lizhao,
     rows: { label: string; action: LizhaoAction; object: string }[] = [];
@@ -54,7 +75,7 @@ export function lizhaoOptions(s: State) {
         kind: "respond",
         response: "ambush",
       });
-      add("friends", "绕北侧旧航道 · 半年，结束此次追索", { kind: "bypass" });
+      add("friends", "绕北侧旧航道 · 结束此次追索", { kind: "bypass" });
     }
     add("exit", "返回外海古渡", { kind: "leave" });
   }
@@ -74,12 +95,7 @@ export function lizhaoOptions(s: State) {
     if (!l.recipeVerified) {
       if(l.assay.phase==="idle")add("furnace", "备普通灵草试炉 · 不动封存辅药", {kind:"verify"});
       else {
-        for (const move of assayMoves) {
-          const q = assayMethod(s, move);
-          const forecast = move === "discard" ? "封存辅药保留" :
-            `${q.months}月 · 潮息${q.next.tide} / 分药${q.next.separation} / 负担${q.next.strain}${q.next.phase === "stable" ? " · 药理验成" : move === "bind" ? " · 将失稳，药性保留" : ""}`;
-          add("furnace", `${assayLabels[move]} · ${forecast}`, {kind:"assay",move});
-        }
+        for (const move of assayMoves) add("furnace", assayLabels[move], {kind:"assay",move});
       }
     }
     add("exit", "带着药瓶回港", { kind: "return" });
@@ -89,27 +105,29 @@ export function lizhaoOptions(s: State) {
     l.recipeVerified &&
     l.allocation === "none"
   ) {
-    add("friends", "公开排潮记录，余药按出力分取", {
+    add("friends", "公开排潮记录 · 余药按出力分取，轮取缩至四月", {
       kind: "allocate",
       allocation: "share",
     });
-    add("friends", "保留自己的所得，不动他人订药", {
+    add("friends", "只带自己的药份 · 余药留给订户，省代查工钱", {
       kind: "allocate",
       allocation: "private",
     });
-    add("friends", "扣下邵荃订药 · 多得一份，可能遭追索；日后补药加价" + (vowRecoil(s, 'lizhaoSeize') ? " · 违誓伤势 +1" : ""), {
+    const recoil = vowRecoilQuote(s, 'lizhaoSeize');
+    add("friends", `扣下邵荃订药 · 辅药 +1，招来追索；补药加收${lizhaoEscortFee}${recoil ? ` · ${recoil}` : ""}`, {
       kind: "allocate",
       allocation: "seize",
     });
   }
   if (l.location === "bay") {
+    const publicRate = (pursuit: Pursuit) => `${formatStones(realmPrice(reagentTerms(s, pursuit).stones, 2))}灵石`;
     if (l.pursuit === "confront")
       add("opponent", "应战韩砺舟 · 辨清外礁可带药脱身，取雇契须击败他。气势耗尽会陨落，可主动撤回整备", { kind: "fight" });
-    add("opponent", "赔偿原订户、当面解除雇契", { kind: "negotiate" });
+    add("opponent", `赔偿原订户，解除雇契 · 追索止。补药 ${publicRate("settled")}`, { kind: "negotiate" });
     if (l.pursuit === "defeated") {
-      add("opponent", "带雇契归港，揭露私雇夺药", { kind: "expose" });
-      add("opponent", "命他断约，放他负伤离去", { kind: "spare" });
-      add("opponent", "杀死韩砺舟 · 他不再出现，私人接应断绝", {
+      add("opponent", `带雇契归港作证 · 港口撤去护送资格。补药 ${publicRate("exposed")}`, { kind: "expose" });
+      add("opponent", `命他断约，放他离去 · 韩不再追。补药 ${publicRate("repelled")}`, { kind: "spare" });
+      add("opponent", `杀死韩砺舟 · 私人接应断绝。补药 ${publicRate("killed")}`, {
         kind: "kill",
       });
     }

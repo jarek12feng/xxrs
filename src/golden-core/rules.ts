@@ -10,6 +10,7 @@ import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
+import { gardenCues } from "./garden-cues";
 export type GoldenAction =
   | {
       kind:
@@ -68,11 +69,10 @@ export function goldenFoe(s: State) {
     coreOpen: false,
   };
 }
-export const goldenTells = [
-  "石偶双臂合拢，阵风向胸前聚起：先守住来势。",
-  "石偶转身封住药床，脚下三处阵眼轮流发亮：辨清真眼。",
-  "阵风散去，石偶抬臂露出肩下枢轴：此时反击。",
-];
+export function goldenGardenCue(s: State) {
+  const pattern = goldenFoe(s).pattern;
+  return gardenCues[pattern[(s.goldenCore.duel?.turn ?? 0) % pattern.length]!];
+}
 export function goldenExchange(s: State, move: Move) {
   return s.goldenCore.duel
     ? tacticalPreview(s, {
@@ -317,11 +317,12 @@ export function runGolden(
     const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => goldenExchange(s, a.move));
     if (!turn) return input;
     const p = turn.exchange;
+    const contact = !p.correct && p.incoming > 0 ? goldenGardenCue(s).miss : "";
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
     record(
-      `破阵 ${p.damage}、承伤 ${p.incoming}${p.healing ? `，耗草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `${contact}破阵 ${p.damage}、承伤 ${p.incoming}${p.healing ? `，耗草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (turn.outcome === "win") {
       g.duel = null;
@@ -333,7 +334,7 @@ export function runGolden(
       g.route = "none";
       s.injury = Math.min(6, s.injury + 1);
       record(
-        "你退出阵风，伤势 +1。药圃位置已知，静养后可重新备齐行装；未失去修行与主线成果。",
+        `你退出阵风，伤势 +1。${contact}药圃位置已知，静养后可重新备齐行装；未失去修行与主线成果。`,
       );
     }
   }

@@ -34,19 +34,36 @@ const present=computed(()=>contact.value.availableForMeeting && contact.value.re
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
 const renewing=computed(()=>props.game.foundationJourney.bond==='covenant' && ['none','deferred','solitary'].includes(n.value.ceremony));
 const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐':n.value.ceremony==='married'||n.value.ceremony==='renewed'?'旧约新灯':n.value.ceremony==='discussed'?'同心之约 · 筹备':'古渡小院 · 重逢');
-const speechTurns=computed(()=>!present.value ? [] :
- n.value.ceremony==='married' ? ['饭还温着，先坐下吃。', '长关也好，远行也好，等吃完这顿，咱们慢慢商量。'] :
- n.value.ceremony==='witnessed' ? ['约书收好了，灯也还亮着。', '旁的事明日再说，今夜陪我把这顿饭吃完。'] :
- n.value.ceremony==='discussed' ? ['约书还空着一行。若是你要闭长关，叫谁捎个信回来？'] :
- n.value.ceremony==='renewed' ? ['旧约收好了。茶还是热的，再坐一会儿？'] :
- renewing.value ? ['你看，纸上的折痕还在。坐近些，我们把旧约摊开。'] :
- lover.value ? ['坐一会儿吧，这回不赶路。', '这些年见面总在说下一程，今日也让我听听，你过得好不好。'] :
- ['坐吧，茶还热着。', '难得在这儿碰面，说说你近来的见闻？']);
+const preparing = computed(() => present.value && lover.value && n.value.ceremony === 'discussed');
+const speech = computed(() => {
+ if (!present.value) return "";
+ switch (n.value.ceremony) {
+  case 'married': {
+   const address = props.game.social.gender === 'male' ? '夫君' : '娘子';
+   return justMarried.value
+    ? `${address}，我今日真高兴。再坐一会儿吧。`
+    : `${address}，路上还好么？过来坐。`;
+  }
+  case 'witnessed': return '来，坐我身边。';
+  case 'discussed': return c.value.promise === 'none'
+   ? '你若去闭关，我该往哪儿寄信？'
+   : '';
+  case 'renewed': return '你从哪边来的？我送你走一段。';
+  default:
+   if (renewing.value) return '你看，纸上的折痕还在。坐近些，我们把旧约摊开。';
+   return lover.value ? '你来了。坐我这儿吧。' : '来，坐我这边。路上还顺当么？';
+ }
+});
 const hotspots=computed(()=>[
- {id:'companion',kind:present.value?'person' as const:undefined,hitArea:present.value?{x:55,y:62,width:14,height:50}:undefined,label:present.value?partner.value:'约见与来信',speaker:partner.value,speechAnchor:{x:55,y:39},speechTurns:speechTurns.value,x:52,y:50},
- ...(present.value&&lover.value?[{id:'table',label:n.value.ceremony==='witnessed'?'灯下饭桌':'信物与约书',x:46,y:73},{id:'lantern',label:'院中灯火',x:25,y:40}]:[]),
- {id:'exit',label:'回古渡静室',x:86,y:84},
+ {id:'companion',kind:present.value?'person' as const:undefined,hitArea:present.value?{x:55,y:62,width:14,height:50}:undefined,label:present.value?partner.value:'约见与来信',speaker:partner.value,speechAnchor:{x:55,y:39},speech:speech.value,x:52,y:50},
+ ...(present.value && (preparing.value || renewing.value || n.value.ceremony === 'witnessed')
+  ? [{id:'table',label:n.value.ceremony==='witnessed'?'灯下饭桌':'信物与约书',labelOnly:true,x:67,y:59}] : []),
+ ...(preparing.value ? [{id:'lantern',label:'院中灯火',labelOnly:true,x:30,y:28}] : []),
+ {id:'exit',label:'回古渡静室',labelOnly:true,x:86,y:84},
 ]);
+watch(hotspots, points => {
+ if(selected.value && !points.some(point => point.id === selected.value)) selected.value='companion';
+});
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:36.5,y:90}});
 function select(id:string) {
@@ -91,7 +108,7 @@ const rows=computed(()=>{
  if(['none','discussed'].includes(stage))add('这一回先不行礼',{kind:'ceremony',choice:lover.value?'defer':'solitary'});
  return rows.map(r=>({...r,quote:nascentQuote(props.game,r.action)}));
 });
-const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。相见须有双方约定。':n.value.ceremony==='discussed'?'一同筹备你们愿意的礼式，往后的约定由彼此商议。':n.value.ceremony==='witnessed'?'礼已成，饭还温着。坐下来，与对方说几句家常。':n.value.ceremony==='married'?'约书已收好，往后的长关与远行，都有一条可以报平安的信路。':'潮声在墙外，今夜先不急着告别。');
+const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。相见须有双方约定。':n.value.ceremony==='discussed'?'一同筹备你们愿意的礼式，往后的约定由彼此商议。':n.value.ceremony==='witnessed'?'礼已成，饭桌摆在檐下。':'');
 </script>
 <template>
  <OccasionScene v-if="mealOpen && meal" v-bind="meal" :busy="busy" @close="mealOpen=false"/>
@@ -101,7 +118,7 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 
    <img v-if="present" class="covenant-partner" :class="{'face-player':game.social.gender==='male','vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
    <div class="vow-lights" :class="{'lit':['witnessed','married','renewed'].includes(n.ceremony)}" aria-hidden="true"><i></i><i></i></div>
-   <div v-if="c.token!=='none'" class="covenant-keepsake" :class="[c.token,{exchanged:['witnessed','married'].includes(n.ceremony)}]" role="img" :aria-label="c.token==='map'?'你们选定的两份归路图':'你们选定的两截素绳'"><i/><i/></div>
+   <div v-if="c.token!=='none' && (preparing || n.ceremony==='witnessed')" class="covenant-keepsake" :class="[c.token,{exchanged:n.ceremony==='witnessed'}]" role="img" :aria-label="c.token==='map'?'你们选定的两份归路图':'你们选定的两截素绳'"><i/><i/></div>
    <div v-if="n.ceremony==='witnessed'&&c.witnesses.length" class="covenant-witnesses">{{c.witnesses.join(' · ')}}<small>在院中见证</small></div>
   </template>
   <template #status><p v-if="n.ceremony==='discussed'">{{c.form==='none'?'行礼未定':c.form==='quiet'?'两人简礼':'邀友相见'}} · {{c.token==='none'?'信物未选':c.token==='map'?'两份归路图':'一对素绳'}} · {{c.promise==='none'?'旧约待续':c.promise==='return'?'出关报平安':'远行留信路'}}</p></template>
@@ -111,7 +128,6 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
   <details v-else-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" class="covenant-dialogue"><summary>方才说过的话</summary><p>{{n.last}}</p></details>
   <button v-if="meal" :disabled="busy" @click="justMarried=false;mealOpen=true">在灯下坐一会儿</button>
   <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
-  <p v-if="n.ceremony==='married'" class="covenant-receipt">信物已交换，约书已落名。{{partner}}仍会继续自己的修行。</p>
   <template #notes><p>{{covenantMemory(game)}}</p><p v-if="c.witnesses.length">这一夜到场的旧识：{{c.witnesses.join('、')}}。</p><p v-if="c.promise!=='none'">{{c.promise==='return'?'你们约定，长关后先寄平安，再赴家常饭。':'你们约定，远行前互留新的信路。'}}</p></template>
  </NarrativeStage>
 </template>
@@ -122,7 +138,7 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 .covenant-keepsake{position:absolute;left:43%;bottom:24%;font-size:28px;color:#dec99b;text-shadow:0 2px 5px #000;transition:transform .7s}.covenant-keepsake img{width:90px;height:90px;object-fit:contain}.covenant-keepsake.exchanged{transform:translateY(-65px) scale(1.2)}
 .covenant-keepsake{display:flex;gap:12px}.covenant-keepsake i{display:block;transition:transform 1s}.covenant-keepsake.map i{width:30px;height:40px;background:repeating-linear-gradient(25deg,#d9c89d 0 8px,#b3a077 9px,#d9c89d 10px 18px);border:3px solid #78603d;box-shadow:0 3px 8px #0008}.covenant-keepsake.cord i{width:20px;height:36px;border:3px solid #bda781;border-radius:50%;box-shadow:0 0 0 1px #574633}.covenant-keepsake.exchanged i:first-child{transform:translateX(-28px)}.covenant-keepsake.exchanged i+i{transform:translateX(28px)}
 .covenant-witnesses{position:absolute;left:18%;bottom:5%;padding:8px 16px;background:#142727d9;color:#eadbbe;font-size:14px}.covenant-witnesses small{display:block}
-.covenant-dialogue,.covenant-prologue{line-height:1.9;white-space:pre-line}.covenant-actions{display:grid;gap:9px}.covenant-actions button{text-align:left;line-height:1.6}.covenant-actions small{display:block}.covenant-receipt{color:#e8cc8a}
+.covenant-dialogue,.covenant-prologue{line-height:1.9;white-space:pre-line}.covenant-actions{display:grid;gap:9px}.covenant-actions button{text-align:left;line-height:1.6}.covenant-actions small{display:block}
 @media(prefers-reduced-motion:reduce){.covenant-hero,.covenant-partner,.covenant-keepsake,.vow-lights i{transition:none}}
 @media(max-width:900px){.covenant-hero{left:18%;height:45%;width:28%}.covenant-partner{left:43%;height:45%;width:28%}}
 .covenant-hero { bottom:auto; width:23%; height:57%; transform:translate(-50%,-100%); }

@@ -49,7 +49,7 @@ export const companions = {
     goal: "修好山下废弃的引路阵，让夜归的人不用冒险穿过山瘴。",
     keepsake: "亲手刻的引路木符",
     first:
-      "石桥旁，一位男修把坏掉的阵盘拆得满地都是。他没有急着换新盘，而是记下每一道旧刻痕。“第三道纹又断了……昨晚药队摸黑走到这里，险些落水。”他抬头，向你借一份识阵心得。",
+      "石桥旁，一位男修把阵盘拆开，用石子按住拓纸。一只手的指节划破了，他换了只手去拿铜线。",
   },
 } as const;
 export const rivals = [
@@ -303,17 +303,17 @@ export function heartEvent(s: State): EventView | null {
     };
   if (kind === "night")
     return {
-      title: "灯下 · 各自的远方",
+      title: s.social.gender === "female" ? "灯下闲谈" : "灯下 · 各自的远方",
       body: companionScene(s, "night"),
       options: [
         {
           id: "promise",
-          label: "我们各自修行，出关那天，我来找你",
+          label: s.social.gender === "female" ? "等我出关，来找你喝茶" : "我们各自修行，出关那天，我来找你",
           hint: "记住彼此的心愿",
         },
         {
           id: "honest",
-          label: "我不能许下归期，但不想与你就此走散",
+          label: s.social.gender === "female" ? "我这趟说不准几时回来。得空便来见你" : "我不能许下归期，但不想与你就此走散",
           hint: "坦诚自己的不足",
         },
       ],
@@ -336,17 +336,17 @@ export function heartEvent(s: State): EventView | null {
       ],
     };
   return {
-    title: "月下 · 两心相许",
+    title: s.social.gender === "female" ? "月下赠符" : "月下 · 两心相许",
     body: companionScene(s, "pledge"),
     options: [
       {
         id: "yes",
-        label: "好，我收着。你出山时，也记得告诉我",
+        label: s.social.gender === "female" ? "好。我也等你来" : "好，我收着。你出山时，也记得告诉我",
         hint: "定情，珍藏信物；结契需日后另行商议",
       },
       {
         id: "later",
-        label: "让我再想一想，先珍惜现在的同行",
+        label: s.social.gender === "female" ? "再给我些时日，可好？" : "让我再想一想，先珍惜现在的同行",
         hint: "不扣好感、不影响擂台或修行，之后仍可谈心",
       },
     ],
@@ -554,7 +554,9 @@ export function dispatchSocial(
         s.social.bonded = true;
         note(
           s,
-          `你与${companion(s)!.name}两心相许，珍藏${companion(s)!.keepsake}。临别时，你又回头看了一眼，对方仍站在灯下。`,
+          s.social.gender === "female"
+            ? "你接过引路木符。尹照川低头笑了一下，才问你：「明日还来么？」"
+            : `你与${companion(s)!.name}两心相许，珍藏${companion(s)!.keepsake}。临别时，你又回头看了一眼，对方仍站在灯下。`,
         );
       }
       s.social.answers[kind] = c.option;

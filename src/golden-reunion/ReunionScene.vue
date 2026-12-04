@@ -5,12 +5,12 @@ import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback
 import { handoffContent } from '../presentation/handoff/content';
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { heroArt } from "../presentation/art";
 import { goldenStoryQuote } from "../golden-story/rules";
-import { reunionDialogue } from './dialogue';
+import { reunionDialogue, reunionGreeting, reunionRuler } from './dialogue';
 import {
   reunionAvailable,
   reunionAnchorPlan,
@@ -35,8 +35,20 @@ const present = computed(
     reunionAvailable(props.game) &&
     !["none", "invited", "departed"].includes(r.value.stage),
 );
+const greeting = ref<'knot' | 'ruler' | null>(r.value.stage === 'met' ? 'knot' : null);
+const greetingButton = ref<HTMLButtonElement>();
+const rulerLine = ref<HTMLElement>();
+async function loosenKnot() {
+  greeting.value = 'ruler';
+  await nextTick();
+  rulerLine.value?.focus({ preventScroll: true });
+}
 watch(() => r.value.stage, (stage, before) => {
-  if (stage === 'met') selected.value = 'person';
+  greeting.value = stage === 'met' ? 'knot' : null;
+  if (stage === 'met') {
+    selected.value = '';
+    void nextTick(() => greetingButton.value?.focus({ preventScroll: true }));
+  }
   if (stage === 'resolved' && (before === 'planned' || before === 'anchored')) {
     measurement.value = before === 'planned' ? '实测完成 · 用时一月，耗灵草 2' : '实测完成 · 用时一月';
     if (selected.value !== 'person') select('person');
@@ -58,7 +70,7 @@ const goal = computed(
     ({
       none: "托驿使约在古渡相见，手头的事可先做妥。",
       invited: "循绳尺上的新记号，到古渡石台与苏婉宁会面。",
-      met: "她要复测药路，你可借侧堤的潮势检验新法。商议彼此能承担的分工。",
+      met: "听苏婉宁说说，或到水尺和归绳旁看看。",
       planned: "完成约定的侧堤实测。水下落点被侧浪遮住，绳尺和已学本领各有用处。",
       anchored: "归绳已系紧，侧浪正在回落。你们可以分头接住这一段潮势。",
       resolved: "实测已成。安全落点和完整底图，公开到哪一步，由两人商议。",
@@ -69,11 +81,12 @@ const goal = computed(
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:25,y:83}});
 function select(id:string) {
+ greeting.value = null;
  handoff.cancel();
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value=id;
- const target=id==='tide' || id==='rope' ? {x:id==='rope'?53:61,y:85,face:id==='rope'?52:68}:{x:27,y:84,face:39};
+ const target=id==='tide' || id==='rope' ? {x:id==='rope'?53:79,y:85,face:id==='rope'?52:88}:{x:27,y:84,face:39};
  approach.walkTo({x:target.x,y:target.y},undefined,target.face);
 }
 watch(present,()=>{approach.cancel();});
@@ -127,7 +140,7 @@ const rows = computed(() => {
     image="/art/world-story/golden/tide-dike-council.webp"
     title="古渡侧堤 · 故人重逢"
     stage-key="golden-reunion"
-    :goal="goal"
+    :goal="greeting && present ? '' : goal"
     :active="selected"
     :hotspots="[
       {
@@ -147,15 +160,25 @@ const rows = computed(() => {
         y: 64,
       },
       ...(['met','planned','anchored'].includes(r.stage) ? [
-        { id: 'rope', label: '侧堤归绳', x: 52, y: 69 },
-        { id: 'tide', label: '水尺', x: 68, y: 60 },
+        { id: 'rope', label: '侧堤归绳', labelOnly: true, x: 52, y: 69 },
+        { id: 'tide', label: '水尺', labelOnly: true, x: 88, y: 61 },
       ] : []),
-      { id: 'exit', label: '回古渡 · 可暂缓后续', x: 14, y: 65 },
+      { id: 'exit', label: '回古渡', labelOnly: true, x: 14, y: 65 },
     ]"
     @select="select"
     @close="selected = ''; approach.cancel(); handoff.cancel()"
   >
     <template #world>
+      <div v-if="greeting && present" class="reunion-opening" :class="{ unbound: greeting === 'ruler' }">
+        <div class="ruler-detail" aria-hidden="true"><i></i><i></i></div>
+        <button v-if="greeting === 'knot'" ref="greetingButton" class="reunion-line" type="button" @click="loosenKnot">
+          <span>{{ reunionGreeting }}</span><small>下一句</small>
+        </button>
+        <div v-else ref="rulerLine" class="reunion-line" tabindex="-1">
+          <small>她按住尺身，抽出绳头，把尺递到你面前。</small>
+          <p>{{ reunionRuler }}</p>
+        </div>
+      </div>
 <HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
   <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 </HandoffReceiver>
@@ -202,6 +225,10 @@ const rows = computed(() => {
         {{ r.sharing === 'public' ? '药队已交酬谢 · 灵草 +4' : '船工已交勘路钱 · 灵石 +8' }}
       </strong>
     </template>
+    <p v-if="selected === 'tide' && r.stage === 'met'">前两处有尺数，侧堤这一栏还空着。两股回流撞在桩下，药船靠不过去。</p>
+    <p v-if="selected === 'rope' && r.stage === 'met'">
+      {{ publicChart ? '外桩的白布对着合署图的墨圈。船工已系好头一道绳，可以从里侧量起。' : '外桩下有浪，绳还没系。沿桩往里走，涨潮前得回来。' }}
+    </p>
     <p v-if="selected === 'rope' && r.stage === 'planned' && publicChart" class="crew-note">
       头一道归绳已绕在外桩上。旁边的白布条，正对着你们合署图上的墨圈。
     </p>
@@ -243,6 +270,42 @@ const rows = computed(() => {
 </template>
 <style scoped>
 .reunion-chart-copy {position:absolute;left:35%;bottom:23%;width:7%;transform:rotate(-9deg) scaleY(.58);pointer-events:none}
+.reunion-opening {
+  position:absolute; left:42%; top:24%; width:min(315px,44%); z-index:3;
+  color:#fff0d0; background:#102720f5; border-left:2px solid #cba971; pointer-events:auto;
+}
+.reunion-line {
+  display:block; width:100%; padding:10px 14px; background:none; border:0;
+  font:inherit; color:inherit; text-align:left; line-height:1.65;
+}
+.reunion-line p { margin:4px 0 0; }
+.reunion-line:focus-visible { outline:2px solid #f2d291; outline-offset:2px; }
+.reunion-line small { display:block; color:#e5cca1; }
+button.reunion-line { cursor:pointer; }
+button.reunion-line:hover { background:#284438; }
+button.reunion-line small { text-align:right; }
+.ruler-detail {
+  position:relative; width:110px; height:13px; margin:13px auto 0;
+  border:1px solid #997146; border-radius:2px; transform:rotate(-7deg);
+  background:repeating-linear-gradient(90deg,#68451f 0 1px,transparent 1px 8px) 4px 0/100% 5px no-repeat,
+    linear-gradient(#d0aa6b,#ad7d44);
+  transition:transform 360ms ease-out;
+}
+.ruler-detail i {
+  position:absolute; top:-4px; left:30%; width:20px; height:17px;
+  border:2px solid #e2c48e; border-radius:50%; transform:rotate(35deg);
+  transition:transform 260ms ease-out, width 260ms ease-out, height 260ms ease-out;
+}
+.ruler-detail i+i { transform:translateX(8px) rotate(-35deg); }
+.unbound .ruler-detail { transform:translateX(-16px) rotate(-2deg); }
+.unbound .ruler-detail i { width:32px; height:2px; border-width:1px; transform:translate(28px,-5px) rotate(-12deg); }
+.unbound .ruler-detail i+i { transform:translate(46px,-4px) rotate(14deg); }
+@media(prefers-reduced-motion:reduce) {
+  .ruler-detail,.ruler-detail i { transition:none; }
+}
+@media(max-width:650px) {
+  .reunion-opening { left:30%; top:22%; width:65%; }
+}
 
 .reunion-hero,
 .reunion-partner {

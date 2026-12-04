@@ -55,6 +55,8 @@ describe("无名渡井口分工", () => {
     expect(first.correct).toBe(true);
     expect(first.damage).toBeGreaterThan(normal.damage);
     expect(first.incoming).toBeLessThan(normal.incoming);
+    const missed = act(measured, { kind: "move", move: "guard" });
+    expect(migrateSave(JSON.parse(JSON.stringify(missed))).foundationJourney.last).toContain("第三道刻缝已经被水遮住");
     const next = act(measured, { kind: "move", move: "strike" });
     expect(next.foundationJourney.duel?.enemy).toBe(measured.foundationJourney.duel!.enemy - first.damage);
     expect(next.foundationJourney.last).toContain("截住了石偶抬臂");

@@ -10,7 +10,7 @@ import {observeActionEnvironment} from '../presentation/actor-action/environment
 import { resolveTurn } from '../combat';
 import {contestFoes} from './content';
 import {contestExchange} from './rules';
-const props=defineProps<{game:State;lastMove?:Move}>();
+const props=defineProps<{game:State;guest?:typeof contestFoes[number];lastMove?:Move}>();
 const emit=defineEmits<{finishing:[active:boolean]; talk:[]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
 let timer:ReturnType<typeof setTimeout>|undefined;
@@ -34,19 +34,18 @@ watch(()=>props.game,(now,before)=>{
 onMounted(()=>{environment=observeActionEnvironment(clear);});
 onBeforeUnmount(()=>{clear();environment?.dispose();});
 const snapshot=computed(()=>live(props.game)??finish.value);
-const opponent=computed(()=>contestFoes[Math.min(props.game.sectContest.results.length,2)]!);
+const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='entered' ? contestFoes[props.game.sectContest.results.length] : undefined));
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
   <CombatField :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
-   <button v-if="game.sectContest.stage === 'entered'" type="button" class="contest-opponent opponent-talk"
-     data-hotspot="host" :aria-label="opponent.name" @click="emit('talk')">
-     <img :src="opponent.art" :alt="opponent.name"/>
-     <span>{{ opponent.name }}</span>
+   <button v-if="visibleGuest" type="button" class="contest-opponent opponent-talk"
+     data-hotspot="host" :aria-label="visibleGuest.name" @click="emit('talk')">
+     <img :src="visibleGuest.art" :alt="visibleGuest.name"/>
+     <span>{{ visibleGuest.name }}</span>
    </button>
-   <img v-else-if="game.sectContest.stage !== 'finished'" class="contest-opponent" :src="opponent.art" :alt="opponent.name"/>
   </template>
  </div>
 </template>

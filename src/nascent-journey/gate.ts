@@ -136,8 +136,8 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
       g.opened = true;
       return "本体将闸齿举过半线。"+field.near+field.far+"脚底忽然向上一顶。探舟甩横，铁闸猛落，岸工还没来得及下灯架。";
     case "haulGateBoat": g.response="boat"; return "你松开刻尺，把探舟和两名舟工拉出涡眼。针在门石上折成两截。船工从舟腹抹下一线朱泥：“到了接舟岸，翻过来看便知道水从哪里来。”"+nextSurge;
-    case "brakeGate": g.response="brake"; return "你用肩抵死门轴，闸盘在半齿处刻下一道清晰的止痕。探舟搁浅，旧账末行被石叶压住。闻照衡望向碑林：“那代守闸人还在外碑留过一份底。”"+nextSurge;
-    case "shieldGateBank": g.response="bank"; return "小域笼住灯架和惊退的岸工，最后一人顺梯着地。远岸的标旗打了个旋就沉没。沈观微叫人留住古渡灯房的更签：“旗会失，接灯的时辰还在。”"+nextSurge;
+    case "brakeGate": g.response="brake"; return "你用肩抵死门轴，闸盘在半齿处刻下一道清晰的止痕。探舟搁浅，旧账末行被石叶压住。值闸人抬手拦住来翻书的人：“别往叶底伸手！这一页在外碑也刻过。”"+nextSurge;
+    case "shieldGateBank": g.response="bank"; return "小域笼住灯架和惊退的岸工，最后一人顺梯着地。远岸的标旗打了个旋就沉没。最后下梯的岸工扶住灯架：“标旗没了。快送句话到灯房，把两岸的更签都留下！”"+nextSurge;
     case "hookRidgeSkiff":
       g.ridgeSkiff="moored";
       return "锚爪随桩影下沉，背水把船尾送回索边；学徒抓绳绕紧横梁，带着铜流盘靠向内岸。"+ridgeSkiffRecord(j);
@@ -163,7 +163,7 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
     }
     case "readGateArchive": g.archive=true; return "封闸簿上，江尺与根针分作两栏。末次通行，舟过而江面未降。" + (g.response === "brake" && !g.backup ? "骤合的门叶压死那一页的下半截，根针一栏只读得到第三节。档页夹缝里有副刻所在的外碑编号。" : "根针却从第三节蹿到第六节。旁注留了半句：“再开一次，下一季的根……”");
     case "salvageBoatGauge": g.backup=true; return "两名舟工把你先前救下的船卯拆开。朱线是从古渡出发时划的，折针留下的青泥却来自根床深处。近岸测针损失的时序补齐了。" + nextFromFar();
-    case "rubGateCopy": g.backup=true; return "外碑侧面有一行被磨浅的刻记：“两岸水尺俱平，根节先裂。”闻照衡把它与门轴的停痕对上，末行原数复得。";
+    case "rubGateCopy": g.backup=true; return "外碑侧面有一行被磨浅的刻记：“两岸水尺俱平，根节先裂。”你取了拓片，与门轴停在半齿的痕迹对上，补回旧档末行。";
     case "recoverLampLog": g.backup=true; return "灯工取出两岸同刻传来的一对更签。浮标签虽沉，签上三短一长的灯号，还原了接舟岸回应和地脉顶起的先后。";
     case "soundSideVein": g.veinRead=true; return field.vein+"测针先被根底的灵流向上顶，岸水随后才拍下来。你把第六根节的泥封在旧签旁。";
     case "blameDarkBank": return "若江水被门吸走，灯灭一岸的旧湿线应当落下。你重合新旧两枚岸样，水线丝毫未挪；根下的压痕却比旧刻高。";

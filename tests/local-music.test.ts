@@ -34,6 +34,8 @@ function setup(deferred = false) {
     const audio = {
       src: url,
       volume: 1,
+      currentTime: 0,
+      paused: false,
       loop: false,
       preload: "",
       onerror: null,
@@ -104,6 +106,60 @@ it("travel cues play once and a new journey can restart the same cue", async () 
   expect(audios).toHaveLength(3);
   expect(audios[1].pause).toHaveBeenCalledOnce();
   player.dispose();
+});
+it("fades a flight pause and resumes the same cue from the moment of the click", async () => {
+  const { player, audios } = setup();
+  try {
+    player.scene("sword-road");
+    player.settings(true, 0.5);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(4000);
+    const score = audios[0];
+    const level = score.volume;
+    score.currentTime = 3.75;
+
+    player.hidden(true, true);
+    expect(score.volume).toBe(level);
+    await vi.advanceTimersByTimeAsync(64);
+    score.currentTime += 0.064;
+    expect(score.volume).toBeCloseTo(level / 2);
+    expect(score.pause).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(score.volume).toBe(0);
+    expect(score.pause).toHaveBeenCalledOnce();
+    expect(score.currentTime).toBe(3.75);
+
+    player.hidden(false);
+    expect(audios).toEqual([score]);
+    expect(score.play).toHaveBeenCalledTimes(2);
+    expect(score.currentTime).toBe(3.75);
+    expect(score.volume).toBe(0);
+    await vi.advanceTimersByTimeAsync(80);
+    expect(score.volume).toBeGreaterThan(0);
+    expect(score.volume).toBeLessThan(level);
+  } finally { player.dispose(); }
+});
+it.each([true, false])("settles an in-progress flight fade before another transport change (hidden: %s)", async (backgrounded) => {
+  const { player, audios } = setup();
+  try {
+    player.scene("cloud-road");
+    player.settings(true, 0.5);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(4000);
+    const score = audios[0];
+    score.currentTime = 3;
+    player.hidden(true, true);
+    await vi.advanceTimersByTimeAsync(32);
+    score.currentTime = 3.032;
+    player.hidden(backgrounded);
+    expect(score.volume).toBe(0);
+    expect(score.currentTime).toBe(3);
+    expect(score.pause).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(score.pause).toHaveBeenCalledOnce();
+    if (backgrounded) expect(score.volume).toBe(0);
+    else expect(score.volume).toBeGreaterThan(0);
+  } finally { player.dispose(); }
 });
 it("prevents late playback after mute, background and disposal; missing audio is recoverable", async () => {
   const { player, audios, pending, report } = setup(true);

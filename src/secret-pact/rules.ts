@@ -238,7 +238,7 @@ export function runPact(
   } else if (a === "supplies") {
     p.supplies = true;
     p.last =
-      "贺崇托药队送来两份回春散：“旧伤正在调治。下次行路，莫省这点护身药。”补给已收下，此信不另占行程。";
+      "贺崇托药队送来两份回春散：“我说过给你捎药。手还得养一阵，药先到了，你收好。”补给已收下，此信不另占行程。";
   }
   return finish();
   function finish() {

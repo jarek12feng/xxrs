@@ -46,7 +46,8 @@ export const freshOuterSea = (): OuterSea => ({
   last: "",
 });
 export function ruinsPreparationError(sea: OuterSea) {
-  if (!sea.prepared || sea.cleared === 2) return "先准备遗迹行装";
+  if (sea.cleared === 2) return "退潮遗迹的外府和内府都已走通";
+  if (!sea.prepared) return "先准备遗迹行装";
   if (sea.cleared === 1 &&
       (sea.reward === "none" || sea.cultivation < 60 || (!sea.attuned && sea.method === "none")))
     return "内府潮压更强：先分取机缘、修行至 60，并温养镇潮印或参悟澄息篇";

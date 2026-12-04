@@ -4,6 +4,7 @@ import type { NascentJourneyMove } from "./rules";
 
 import { nascentEvidenceCount } from "./growth";
 import { pilotageLabels } from "./pilotage";
+import { queRemedyYears } from "./people-history";
 
 type Copy = [string, string];
 export const voyageCopy = {
@@ -19,7 +20,7 @@ export const voyageCopy = {
   lureBeast: ["沿碎石涧引兽", "向下游碎石涧落足。干石能传声引兽，水漫过石头后脚下容易打滑。"],
   pickRipe: ["摘下熟药", "取走此季成熟的一株，辨出药性逆水时的走向。"],
   tendSeed: ["留果养根", "把药种送回泉眼，守到下一拨细根抽芽。"],
-  shareRemedy: ["与阙行舟换药引", "他要带熟药走。用一份药引交换，留下根床供山下人再种。"],
+  shareRemedy: ["与阙行舟换药引", `给阙行舟半枚熟药，可为他延寿${queRemedyYears}年。你换得药引，根床留给山民。`],
   tieCord: ["系下返识绳", "独行也能给神念留一条归路。"],
   turnStone: ["转动碑面迎星", "本体缓缓转碑，让第一层字在斜光里现形。"],
   enterStone: ["分念入碑背", "本体留在碑前，神念绕到碑阴，寻找纸上没有的第二层。"],
@@ -49,6 +50,8 @@ export const voyageCopy = {
 
 export function voyageActionCopy(j: NascentJourney, kind: keyof typeof voyageCopy): Copy {
   const v = j.voyage;
+  if (kind === "enterStone" && j.steles.layers >= 2)
+    return ["循旧绳重入碑阴", "已辨的刻线还在，可接着对照星位。"];
   if (kind === "receiveBoat" && v.ridgeAnchor==="aboard") return ["在石喉布锚接舟","铁爪咬石，双股索能顶过最后一道侧冲。这枚锚会留在石喉里。"];
   if (kind === "followBoat" && v.returned) return [v.bank === "ridge" ? "重访青嶂背水湾" : "重访药乡旧堤","空舟已系在对岸石桩。循先前量定的航路，回访渡工。"];
   if (v.pair === "forgeRoot" && kind === "recoverBoat") return ["弃器胎，拖舟进湾","截断吊索，仍能带回潮尺、晋入后期。这一炉器胎将沉底。"];
@@ -75,7 +78,7 @@ export function voyageMoves(j: NascentJourney): NascentJourneyMove[] {
     else if (!g.held) moves.push("holdRoots");
     else if (g.startled) moves.push("settleBeast");
     else if (!g.lured) moves.push("lureBeast","lureRidge");
-    else if (g.outcome === "none") moves.push("pickRipe","tendSeed","shareRemedy");
+    else if (g.outcome === "none" && j.people?.trail !== "tracks") moves.push("pickRipe","tendSeed","shareRemedy");
     if (g.surveyed && !g.lured && !g.startled && !g.rill) moves.push("openRill");
     return [...moves,"returnFerry"];
   }
@@ -134,10 +137,13 @@ export function voyageMoves(j: NascentJourney): NascentJourneyMove[] {
 export function voyageDescription(j: NascentJourney): string {
   const v = j.voyage, g = j.valley, t = j.steles;
   if (j.location === "valley") {
+    if (j.people?.trail === "tracks") return "熟药已被阙行舟摘走。山梁上还有他的脚印，泉水正从空萼往根里走。";
+    if (j.people?.trail === "root") return "阙行舟带熟药离了山。你从空萼下的根须辨出倒流药性，留下根床与种荚。药谷亲证已入行卷。";
+    if (j.people?.trail === "exchanged") return `阙行舟封起半瓶熟药下山，可延寿${queRemedyYears}年。你得了药引，泉边还留着活根。药谷亲证已入行卷。`;
     if (g.outcome === "ripe") return "药香留在指间，根床上空出一窝春泥。回望断潮山，旧水线还悬在高处。";
     if (g.outcome === "seed") return "根须旁留着新芽，泉水顺着你守住的根床流到下游药畦。";
-    if (g.outcome === "shared") return "阙行舟已带熟药下山。溪边的药根仍在，你手里留有一份药引。";
-    if (g.lured) return "守兽循香上坡。根床有熟药、有新种，山道人也在等一份药引。";
+    if (g.outcome === "shared") return `阙行舟带着分到的半枚熟药下山，可延寿${queRemedyYears}年。溪边的药根仍在，你得了药引。药谷亲证已入行卷。`;
+    if (g.lured) return "守兽循香上坡。泉边还剩一枚熟药，根床的嫩芽正浸在泉水里。";
     if (g.startled) return "守兽伏低头拦在泉边，趾爪正刨开湿土。先远离泉眼让它歇下。";
     if (g.held && g.rill) return "水已漫过碎石涧。神念守着泉根；上头石梁仍露出干燥的棱面。";
     if (g.held) return "神念在细根旁守住一捧泉。本体抬头，守兽的耳朵已转向上坡。";
@@ -145,9 +151,12 @@ export function voyageDescription(j: NascentJourney): string {
     return "对岸一线褪色的石痕高过峰头。去年此地还是山肩，今年药畦已露出水底。";
   }
   if (j.location === "steles") {
-    if (t.recalled) return "星孔已读通。即使站回碑前，神念仍记得碑背通往旧闸的方位。";
+    if (t.recalled) return "三层星孔已读通。你循绳收回神念，碑背的返识坐标已收入行卷，可在旧闸另一侧重立归标。";
     if (t.inside && t.layers >= 3) return "第三层星孔对准了闸外的灯。返识绳另一头，本体仍在等这一缕神念回来。";
     if (t.inside) return "碑阴的两颗天星不动，涧中的亮星随水摇晃。本体的刻线仍压在那道不动的光上。";
+    if (t.layers >= 2) return t.layers === 3
+      ? "第三层星序已经辨清。神念已退到碑前，可循绳重入，把返识坐标带回。"
+      : "已读到第二层，神念已退到碑前。返识绳还系着，碑阴留下的刻线可以接着对读。";
     if (t.layers > 0) return "碑面显出一层旧痕，第二层却藏在石背。远山已开始起风。";
     return "入夜后，空碑的棱线从山脊一直延伸到更远的山头。脚边有个系绳旧环。";
   }

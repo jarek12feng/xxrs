@@ -6,6 +6,7 @@ export interface JourneyPoint extends SceneHotspot {
   foot: Point;
   approach?: Point;
   actions: readonly string[];
+  reading?: string;
 }
 export function withJourneyActor(point: JourneyPoint, speaker: string, actor: string, x: number, y: number): JourneyPoint {
   const label = point.label.includes(speaker) ? point.label : `${speaker} · ${point.label}`;
@@ -90,7 +91,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
     point("prow", "船首残刃", 21, 44, 34, 51, ["examineBlade", "sheathBlade"]),
     point("names", "舷侧签押", 62, 58, 58, 52, ["rubNames"]),
     point("cabin", "船尾舱口", 81, 42, 74, 44, ["readLetter"]),
-    point("moor", "系舟石埠", 38, 72, 40, 84, ["visitOrchard", "returnHome"]),
+    point("moor", "系舟石埠", 53, 78, 53, 86, ["visitOrchard", "returnHome"]),
     point("valley-flight", "断潮山水痕", 74, 24, 57, 51, ["flyValley"]),
     point("stele-flight", "闸外星位", 30, 22, 35, 56, ["flySteles"]),
     point("gate-flight","旧界闸云路",62,24,47,76,["visitGate"]),
@@ -132,7 +133,7 @@ export const quayPoints = [
   point("gauge","起航岸潮尺",14,60,21,81,["readNear","readGateNear"]),
   point("gate-flight","旧界闸云路",62,28,40,86,["visitGate"]),
   point("works-plan","三家工图",36,62,34,85,["planLamp","planLocks","planBeacon"]),
-  point("works-yard","料棚与匠台",55,71,45,88,["surveyWorks","fundWorks","buildWorks","surveyFull","fundFull","buildFull"]),
+  point("works-yard","料棚与匠台",27,70,31,86,["surveyWorks","fundWorks","buildWorks","surveyFull","fundFull","buildFull"]),
   point("lamp-log","旧灯房",72,53,49,88,["recoverLampLog"]),
   point("works-road","循支流赴工地",50,42,38,86,[]),
   point("upstream","上游闸口",48,34,37,87,["guardReach"]),
@@ -142,7 +143,8 @@ export const quayPoints = [
 
 export const forgePoints = [
   point("star-bridge","下墟绳桥",16,42,27,80,["enterStar","sparStar"]),
-  point("star-foil","云外系星台",58,44,57,85,["enterChart","leaveAnchor","lendStarAnchor"]),
+  point("star-foil","云外系星台",58,44,57,85,["enterChart","leaveAnchor"]),
+  point("beacon-traveler","测路人",57,61,51,85,["lendStarAnchor"]),
   point("beacon-monument","炉沿界石",44,68,48,85,["gatherUnity","raiseMonument"]),
   point("foot", "承炉石脚", 56, 54, 49, 85, ["fixFoot", "steadyMind"]),
   point("rings", "三重炉盘", 69, 37, 54, 86, ["readVein", "turnSea", "turnMountain"]),

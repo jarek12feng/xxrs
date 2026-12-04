@@ -6,6 +6,7 @@ import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
 import { contestFoes } from "../src/sect-contest/content";
 import { moves } from "../src/expedition/content";
 import Scene from "../src/sect-contest/SectContestScene.vue";
+import { readDialogue } from "./read-dialogue";
 it("actual scene buttons announce, defer, attend, duel, reward and disappear; no permanent entry", async () => {
   const state = shallowRef(contestCheckpoint());
   const host = document.createElement("div");
@@ -35,7 +36,10 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await nextTick();
   };
   try {
-    await click("同门口信");
+    expect(host.querySelector('[data-hotspot="host"] img')?.getAttribute("alt")).toBe("许砚舟");
+    expect(host.querySelector('[data-hotspot="host"] .hotspot-mark')).toBeNull();
+    await click("许砚舟");
+    expect(await readDialogue(host)).toContain("下趟能不能领头");
     expect(host.textContent).toContain("十年");
     expect(host.textContent).toContain("120 月后");
     expect(host.textContent).toContain("一胜得灵石 240");
@@ -45,11 +49,13 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     expect(host.children.length).toBe(0);
     state.value = contestCheckpoint(true);
     await nextTick();
+    expect(host.querySelector(".opponent-talk")).toBeNull();
+    expect(host.querySelector('[data-hotspot="host"].label-point')).not.toBeNull();
     await click("同门口信");
     await click("前往松间石台");
     for (let i = 0; i < 3; i++) {
       await click(contestFoes[i]!.name);
-      expect(host.textContent).toContain(contestFoes[i]!.greeting);
+      expect(await readDialogue(host)).toContain(contestFoes[i]!.greeting);
       if (i === 2) {
         await click("下山路");
         expect(host.textContent).toContain("余下 1 场记作弃权");
@@ -64,8 +70,18 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
       expect(host.querySelector(".combat-enemy img")?.getAttribute("src")).toBe(contestFoes[i]!.art);
       expect(host.querySelector("[data-hotspot]")).toBeNull();
       expect(host.querySelectorAll(".contest-moves button")).toHaveLength(3);
+      if (i === 0) {
+        const forecast = [...host.querySelectorAll<HTMLDetailsElement>("details")]
+          .find(detail => detail.querySelector("summary")?.textContent === "本合推演");
+        expect(forecast?.open).toBe(false);
+        expect(forecast?.textContent).toContain("承伤");
+        expect(host.querySelector(".contest-moves")?.textContent).not.toContain("承伤");
+        await click(moves.discern);
+        expect(host.querySelector('.contest-miss[role="status"]')?.textContent).toBe(contestFoes[0].misses[0]);
+      }
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
+      if (i === 0) expect(host.querySelector(".contest-miss")?.textContent).toBe(contestFoes[0].misses[0]);
       while (state.value.sectContest.duel) {
         const t = state.value.sectContest;
         await click(moves[contestFoes[i]!.pattern[t.duel!.turn % 3]!]);
@@ -80,7 +96,7 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("领取灵草");
     expect(host.querySelector("[aria-label=随本次补给同领]")).toBeNull();
     await click("下山路");
-    await click("与同门道别");
+    await click("离开石台");
     expect(host.children.length).toBe(0);
   } finally {
     app.unmount();

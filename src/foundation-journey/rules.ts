@@ -26,6 +26,7 @@ import { advancePlot } from "./plot";
 import type { JourneyAction } from "./state";
 import { completeSpringAppointment, springAppointmentQuote, watchSpringAppointments } from "./spring-appointments";
 import { lineHeldAtWell, validWellApproach } from "./well-entry";
+import { foundationExchangeContact } from "./battle-cues";
 export function runFoundationJourney(
   input: State,
   action: JourneyAction,
@@ -111,12 +112,13 @@ export function runFoundationJourney(
     const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art, action.order));
     if (!turn) return input;
     const p = turn.exchange;
+    const contact = foundationExchangeContact(s, action.move, p.correct, p.incoming);
     const reading = pursuitReading(input, action.move, action.art, turn.outcome === "win");
     const rope = rescueExchangeReading(d, action.move);
     Object.assign(d, turn.battle);
     if(p.spirit)d.spirit=p.spirit;
     s.herbs = turn.remainingHerbs;
-    q.last = `第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${reading}${rope}${p.note}`;
+    q.last = `${contact}第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${reading}${rope}${p.note}`;
     d.effect = action.move;
     if (turn.outcome === "win") {
       completeChallenge(s);

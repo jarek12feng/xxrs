@@ -76,7 +76,7 @@ export const adventureScenes = {
     image: "/scenes/mist-path.jpg",
     mood: "mist",
     goal: "辨认药工的路线，找到山祠。",
-    body: "雾里传来断断续续的铃声。近路上有人留下脚印，另一侧却挂着药工用来标记归路的红绳。你要相信哪条线索？",
+    body: "坡上的湿泥还没把鞋印里的水吸干。石阶拐过去，看不见尽头，枝间却露着一点红。两边都能听见铃响。",
   },
   shrine: {
     name: "废弃山祠",
@@ -100,6 +100,8 @@ export const adventureScenes = {
     body: "你把航图摊在桌上，手指顺着山路移到云层之外。那里的灵流，炼气之身还承受不住。你记得背出药工时发抖的手，也想亲眼看看越过那片云是什么模样。",
   },
 } as const;
+export const ferryReply =
+  "陆迟把一枚缺角旧印攥回掌心：“父亲说过，听见三声铃，他便到了坡上。”陆迟抬头望向山里：“那天我在渡口等，最后一声却像贴着船篷响。他那次没回来。”陆迟收起旧印：“先找温蘅辨认瘴气，我会在山口等你。”";
 export function validAdventure(a: Adventure) {
   return (
     validAdventureV10(a) && validRescue(a.rescue) && (!a.rescue || (a.step === "shrine" && a.ready && a.attempts > 0)) &&
@@ -184,7 +186,7 @@ export function adventureOptions(
     case "forest":
       return [
         { action: "trail", label: "循红绳寻找药工" },
-        { action: "shortcut", label: "走脚印密集的近路" },
+        { action: "shortcut", label: "沿着脚印往坡上走" },
       ];
     case "shrine":
       return [
@@ -248,8 +250,7 @@ export function runAdventure(
         "你揭开湿布，第三声铃刚落，布上的青瘴粉便亮了一下。篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
       break;
     case "ask":
-      a.result =
-        "陆迟把一枚缺角旧印攥回掌心：“父亲说过，听见三声铃，要看绳，别追声音。可他那次没有回来。”陆迟指向湿地：“脚印多的地方未必安全，旧阵会把人引回原地。先找温蘅辨认瘴气，我会在山口等你。”";
+      a.result = ferryReply;
       break;
     case "depart":
       a.step = a.step === "ferry" ? "apothecary" : "forest";
@@ -291,20 +292,20 @@ export function runAdventure(
       break;
     case "shortcut":
       a.step = "shrine";
-      a.result = "那根松针又横在脚下。你在原地兜了好几圈，直到祠门落下的响声穿过铃声，才摸到门前。" +
+      a.result = "你沿脚印上坡，几次踩回同一个缺角的左鞋印，横在跟前的松针也还在原处。直到山祠的石门一声闷响，你才摸到祠前的石阶。" +
         (a.ready ? {
-          medicine: "伸手一摸，药包已经受潮，得回药庐重新温药。",
-          guide: "乱铃中你和陆迟各扯了一下绳，谁也没认出对方的信号。得回药庐再练一遍。",
-          ward: "一路追着铃响，先前练稳的吐息也乱了。回药庐还能重新调息。",
-          none: "山瘴搅乱了入林前的准备，可以沿来路回药庐。",
-        }[a.method] : "祠门后的呼声已经很近。来路上还能望见药炉的灯。");
+          medicine: "药包湿透了，隔着布一捏，药末已黏成团。",
+          guide: "陆迟攥着绳头：“坡上那阵乱铃里，绳只紧了一下。我等了半天，也没等到第二下。”",
+          ward: "你伸手探向门槛，肩背那口气已散在乱铃里。",
+          none: "衣襟沾满了湿冷的瘴气。",
+        }[a.method] : "门里有人咳了一声，来路上还能望见药炉的灯。");
       a.ready = false;
       break;
     case "challenge":
       a.attempts++;
       if (!a.ready) {
         a.result =
-          "山瘴打断了你的动作。你退回祠门，没有失去线索。回药庐配药、请人同行或练护体后再来。";
+          "你跟着最亮的一道阵纹伸手，门槛底下那道暗纹却先蹿了起来。守祠妖修一肩顶住石门，把你挡回了外阶。";
       } else {
         a.step = "home";
         a.result = {

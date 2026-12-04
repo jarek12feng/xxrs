@@ -3,18 +3,49 @@ import type { State } from '../world';
 import type { TeachingTopic } from './state';
 import type { SpiritPractice } from './spirit-practice';
 export type TeachingMove = `method-${string}` | `ground-${string}` | `pill${string}` | 'confirm'|'herb'|'ease'|'force'|'join'|'split'|'anchor'|'chase'|'listen'|'close'|'settle'|'mix'|'separate'|'drink'|'vent'|'seal'|'screen'|'stack';
-export interface TeachingPractice { topic: TeachingTopic; source:'seat'|'public'; step:0|1; errors:number; feedback:string; spirit?:SpiritPractice; material?:MaterialPractice }
+export type TeachingSource = 'seat' | 'public';
+export interface TeachingPractice { topic: TeachingTopic; source:TeachingSource; step:0|1; errors:number; feedback:string; spirit?:SpiritPractice; material?:MaterialPractice }
 export interface TeachingResult { topic:TeachingTopic; errors:number }
 export const teachingSolution=(topic:TeachingTopic):TeachingMove[]=>topic==='spirit' ? ['anchor','listen','listen','confirm','anchor','listen','ease','listen','confirm'] : [...materialSolution(topic,0),...materialSolution(topic,1)];
-export function teachingSpeaker(s: State, source: 'seat'|'public') {
- const present = source === 'seat' && s.month < 2400;
- return { present, name: present ? '沈观微' : '当值传讲人', hotspot: present ? '沈观微 · 问法席' : '当值传讲人 · 论法实录',
- introduction: present ? '沈观微听完你的疑处，将一缕灵光引到石案上。' : '当值传讲人展开沈观微留下的论法实录，照着旧录点亮石案。' };
+export function teachingSpeaker(s: State, source: TeachingSource) {
+  const atSeat = source === 'seat';
+  const available = s.realm === 2 && (atSeat
+    ? s.conclave.location === 'court' && s.conclave.introduced
+    : s.outerSea.location === 'ferry' && s.conclave.location === 'away' && s.outerSea.met);
+  const present = available && atSeat && s.month < 2400;
+  return {
+    available,
+    present,
+    name: present ? '沈观微' : '当值传讲人',
+    actor: present ? '/art/review-fixes/shen-guanwei-teaching-v1.webp' : '/art/review-fixes/duty-envoy.webp',
+  };
 }
-export function teachingIntroduction(s:State,topic:TeachingTopic,source:'seat'|'public') {
- const who=teachingSpeaker(s,source).introduction;
- const method=s.outerSea.method==='none'?'你依旧法行过一个周天。':`你将澄息篇运转一遍，${s.goldenStory.oldRecord?'又取出亲手核过的退潮旧录。':'把潮息接入自身丹元。'}`;
- const past=topic==='spirit'&&s.conclave.depth===2?'归潮深处的潮压，你曾亲身受过；那一瞬的散乱，此刻又浮上心头。':topic==='pill'&&s.conclave.depth===2?'你将带出的灵髓药性记在纸上，却不贸然开封。':method;
- const main=s.journey.main==='blade'?'剑气易锐，转折处尤其不可争先。':s.journey.main==='spring'?'长春生息绵长，更要辨清滋养与壅塞的分别。':'吐纳看似平缓，换息那一瞬才最见根基。';
- return who+past+main+'“先在此处试一回，看清缘由，再谈下一步。”';
+
+export function teachingGreeting(s: State, source: TeachingSource): string[] {
+  const { present } = teachingSpeaker(s, source);
+  if (s.goldenStory.practice?.source === source) return present
+    ? ['我在这儿。方才哪处没看清？']
+    : ['道友的试具还在。原册就摊在这一页，慢慢来。'];
+  const returned = s.goldenStory.teachingSources.includes(source);
+  if (present) return returned
+    ? ['你又来了。坐吧。上回那法子回去试了，可还顺手？']
+    : ['这边避风些。道友，坐。', '心里正琢磨着什么？慢慢说。'];
+  return returned
+    ? ['道友上回留下的批注，簿上收着呢。今日这一笔，要记在哪儿？']
+    : ['道友，案边还有个空座。沈前辈那册讲录归我管，想翻哪一页，我替你找。'];
+}
+
+export function teachingIntroduction(s: State, topic: TeachingTopic, source: TeachingSource, fieldProof = false) {
+  const { present, name } = teachingSpeaker(s, source);
+  if (fieldProof) return `你把与苏婉宁在侧堤量过的数摊在案上。${name}循着尺数运了一回灵流：“这段你走过了。方才换势时，可有哪里跟先前不一样？”`;
+  const setup = present ? '沈观微听完你的疑处，将一缕灵光引到石案上。' : '当值传讲人展开沈观微留下的论法实录，照着旧录点亮石案。';
+  const show = {
+    method: s.goldenStory.oldRecord ? '你将亲手核过的退潮旧录摊开，指给他看觉得滞涩的那一段。' : '你沿常用的功法行气，将觉得滞涩的地方指给他看。',
+    spirit: s.conclave.depth === 2 ? '你说起归潮深处那阵潮压，还有神念散开的那一瞬。' : '你说起屏息凝神时，身外的潮声如何忽远忽近。',
+    pill: s.conclave.depth === 2 ? '你把归潮所得灵髓的药性写在纸上，瓶口仍封着。' : '你把辨过的药性逐条写在纸上，留出一行还没看明白的药息。',
+    ground: '你在案上画出灵流折回的地方，圈出关门之后还能走的退路。',
+  }[topic];
+  return show + setup + (present
+    ? '“我瞧见了。你再做一遍，我在旁边看。”'
+    : '“这一处，沈前辈在页边也圈过。我把册子摊着，咱们对着看。”');
 }

@@ -5,7 +5,7 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import type { State } from "../world";
-import { ridgeField, ridgeSurveyReading, type RidgeMove } from "./ridge-survey";
+import { ridgeAxleMark, ridgeField, ridgeSurveyReading, type RidgeMove } from "./ridge-survey";
 import type { NascentJourneyAction, NascentJourneyMove } from "./rules";
 import { nascentJourneyView } from "./view";
 
@@ -31,7 +31,7 @@ const chosen=computed(()=>hotspots.value.find(p=>p.id===selected.value));
 const rows=computed(()=>nascentJourneyView(props.game).actions.filter(row=>chosen.value?.actions.includes(row.kind)));
 const reading=computed(()=>{
   const id=selected.value;
-  if(id==="ridge-cart" && survey.value.crossed) return ridgeField(j.value);
+  if(id==="ridge-cart") return survey.value.crossed ? ridgeField(j.value) : ridgeAxleMark(props.game);
   const kind: RidgeMove | undefined=id==="bridge-north"?"probeRidgeSpan":id==="ridge-drift"?"castRidgeFloats":id==="ridge-rule"?"alignRidgeRule":undefined;
   return kind ? ridgeSurveyReading(j.value,kind) : "";
 });

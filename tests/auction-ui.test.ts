@@ -6,6 +6,9 @@ import { auctionFixture } from "../tools/auction-checkpoint";
 import { goldenAuctionFixture } from "../tools/golden-auction-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
 import AuctionScene from "../src/auction/AuctionScene.vue";
+import { lotInfo } from "../src/auction/catalog";
+import { auctionRostrumSpeech } from "../src/auction/dialogue";
+import { formatStones } from "../src/economy";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
 import RoadPanel from "../src/RoadPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
@@ -76,7 +79,9 @@ it.each(["market", "foundation"] as const)(
       await nextTick();
       await click("设定上限");
       await click("入席参拍");
-      expect(spoken()).toContain(venue === "market" ? "木台" : "报头价");
+      const first = state.value.treasures.auction!.lots[0];
+      expect(spoken()).toContain(venue === "market" ? "木台" : "封签");
+      expect(spoken()).toContain(`${lotInfo(first.item).name}，${formatStones(first.opening, "speech")}起`);
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
       expect(state.value.treasures.auction!.lots).toEqual(saved!.lots);
@@ -84,15 +89,16 @@ it.each(["market", "foundation"] as const)(
       for (let i = 0; i < 40 && state.value.treasures.auction!.index === 0; i++) {
         await click("出价 ");
         if (state.value.treasures.auction!.index === 0) {
-          expect(spoken()).toContain("席上又添了一口");
+          const current = state.value.treasures.auction!.lots[0];
+          expect(spoken()).toContain(`那位道友出了${formatStones(current.price, "speech")}`);
           expect(state.value.stones).toBe(beforeBids.stones);
         }
       }
       expect(state.value.treasures.auction!.lots[0].result).toBe("won");
-      expect(spoken()).toContain("已经落槌，记在道友名下");
+      expect(spoken()).toContain(`${lotInfo(first.item).name}归道友`);
       const beforePass = state.value;
       await click("放弃本拍");
-      expect(spoken()).toContain("上一件道友已让过");
+      expect(spoken()).toContain("无人应价，撤下");
       expect(state.value.stones).toBe(beforePass.stones);
       expect(state.value.month).toBe(beforeBids.month);
       await click("厅门");
@@ -108,6 +114,19 @@ it.each(["market", "foundation"] as const)(
     }
   },
 );
+it("跟价后让拍，司拍知道有人应过价", () => {
+  let game = dispatch(auctionFixture(), {
+    type: "treasure", action: { kind: "catalog", venue: "market" }, id: "cat",
+  });
+  game = dispatch(game, { type: "treasure", action: { kind: "budget", value: 100 }, id: "budget" });
+  game = dispatch(game, { type: "treasure", action: { kind: "enter" }, id: "enter" });
+  game = dispatch(game, { type: "treasure", action: { kind: "bid" }, id: "bid" });
+  expect(game.treasures.auction!.index).toBe(0);
+  const first = game.treasures.auction!.lots[0];
+  expect(first.price).toBeGreaterThanOrEqual(first.opening);
+  game = dispatch(game, { type: "treasure", action: { kind: "pass" }, id: "pass" });
+  expect(auctionRostrumSpeech("market", game.treasures.auction, game.month)).toContain("这位道友让了。第 2 件");
+});
 it("连续让拍逐件报出新拍品，收起上一句仍能听见下一件", async () => {
   const saved = dispatch(auctionFixture(), {
     type: "treasure", action: { kind: "catalog", venue: "market" }, id: "catalog",
@@ -197,7 +216,7 @@ it("空手退席后司拍不误报成交，回访结算取自本届拍单", asyn
     host.querySelector<HTMLButtonElement>('[data-hotspot="rostrum"]')!.click();
     await nextTick();
     expect(host.textContent).toContain("本届三拍均已让过，未付灵石");
-    expect(host.querySelector(".spoken-accessible")?.textContent).toContain("本届已封簿");
+    expect(host.querySelector(".spoken-accessible")?.textContent).toContain("本届已经收槌");
     expect(host.textContent).not.toContain("收好拍得的物件");
     expect(host.textContent).not.toContain("镇潮印已出战");
   } finally { app.unmount(); }

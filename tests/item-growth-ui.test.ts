@@ -52,6 +52,10 @@ it("真实现场热点与按钮完成取戒，读档接续同一禁制，背包�
     expect(state.value.itemGrowth.discovered).toBe(true);
     // The command-built checkpoint has enough trained sense for the actual offered preparation.
     await click("以神识定阵");
+    expect(host.querySelector('.cache-tell')?.textContent).toContain('两道刻线在潮痕下露了出来');
+    const forecast = [...host.querySelectorAll('details')].find(d => d.querySelector('summary')?.textContent === '本段推演');
+    expect(forecast?.open).toBe(false);
+    expect(forecast?.textContent).toContain('辨读外环 · 解禁 +2');
     await click("辨读外环");
     state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
     app.unmount();
@@ -59,6 +63,8 @@ it("真实现场热点与按钮完成取戒，读档接续同一禁制，背包�
     app.mount(host);
     await nextTick();
     expect(host.textContent).toContain("暗流回卷");
+    expect(host.querySelector('.cache-receipt')?.textContent).toContain('潮痕摸到两道错开的刻线');
+    expect(host.querySelector('.cache-tell')?.textContent).toContain('石脚一下轻、一下重');
     await click("托住阵脚");
     await click("探入取戒");
     expect(state.value.itemGrowth.ring).toBe(1);

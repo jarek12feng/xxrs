@@ -5,7 +5,7 @@ import type { NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
 import { worksTerms } from "./works-state";
 import { canReachEstate, fullWorksTerms } from "./fullworks-state";
-import { currentFullMoves, fullSurveys, fullWorksSites, type FullWorksMove } from "./fullworks";
+import { currentFullMoves, fullSurveys, fullWorksFailureObservation, fullWorksSites, type FullWorksMove } from "./fullworks";
 
 const names: Record<FullWorksMove,string> = {
   reviseNear:"拓宽梨园近渠", reviseFar:"拓宽药庄远渠", reviseTwo:"以二格立闸齿", reviseThree:"以三格立闸齿",
@@ -62,11 +62,45 @@ export function fullWorksGoal(j: NascentJourney): string {
   if (!f.paid) return `古渡料账已扣除一期 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 月。余料 ${t.cost.toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
   if (f.installed < t.months) return `余料已齐，古渡尚有 ${t.months-f.installed} 个月的工段待装。`;
   if (p === "locks" && f.phase === 2 && f.landing) return landingRecord(j) + "闸工等你交出闸柄。";
-  if (p === "locks" && f.failed) return "末舟横在闸槛上，进水快要漫到种袋。侧渡小艇就在船边。";
+  if (p === "locks" && f.failed) return fullWorksFailureObservation(j) + "侧渡小艇就在船边。";
   if (p === "locks" && f.sounded && f.phase === 1) return convoyReading(j);
-  if (f.failed) return "失准处留着两道不同的读数，可在原处重校一月，原有工段均保留。";
+  if (f.failed) return fullWorksFailureObservation(j) + "可在原处重校一月，原有工段均保留。";
   return p === "lamp" ? lampTrialGoal(j) : trialGoals[p][f.phase] ?? "";
 }
+
+export function lockConvoyReading(j: NascentJourney, point: string): string | undefined {
+  if (j.works.plan !== "locks" || j.location !== "trialBank") return;
+  const f = j.fullWorks;
+  if (point === "freight" && f.phase === 1 && f.sounded && !f.failed) return convoyReading(j);
+  if (point !== "public-bell") return;
+  if (f.phase === 1 && (f.failed || f.sounded)) return fullWorksGoal(j);
+  if (f.phase === 2) return landingRecord(j) || undefined;
+  if (f.phase === 3) {
+    const landing = landingRecord(j);
+    if (!j.pilgrimage.second) return "下闸按上游的灯号自行放船，下一班已经过闸。" + landing;
+    const market = "药船和客船都已照着岸上的班次牌靠埠。";
+    if (!f.landing) return market;
+    if (f.landing === "lostSeed") return market + "农人把空筐扣在岸边，等下一批粮种。";
+    if (f.landing === "lostSkiff") return market + "侧渡的小艇已经拆了，客舟另停一趟，把外汊的人也接了回来。春种也收了头一茬。";
+    return market + landing + "春种已下地，头一茬药草也收了。";
+  }
+}
+
+export function beaconWorksReading(j: NascentJourney, point: string): string | undefined {
+  if (j.works.plan !== "beacon") return;
+  const f = j.fullWorks;
+  if (point === "back-chart") {
+    if (f.failed) return fullWorksGoal(j);
+    if (j.pilgrimage.second) return "石龛内收着测路人亲绘的归图。图背的半寸暗刻，正对她独自走回来的那一侧。";
+    if (f.phase === 2) return "门石的反刻错开半寸，暗星的光刚照到银叶背面，归线已经连回炉台。";
+    if (f.phase === 3) return "石龛外的暗星还亮着。炉台的学徒循着这道反刻，已经接回银叶。";
+  }
+  if (point === "star-foil" && f.phase === 3) {
+    const result = "银叶落在副星架下。你退开之后，学徒只照暗星就把它接了回来。";
+    return j.pilgrimage.first ? result + "后来借走归锚的人，也在架上留了自己的去程刻线。" : result;
+  }
+}
+
 const descriptions: Partial<Record<FullWorksMove,string>> = {
   reviseNear:"给故乡梨根刻一道宽槽，余流分给下游药畦。", reviseFar:"给药庄末畦刻一道宽槽，留下细渠润梨根。",
   reviseTwo:"以两格为两舟的基准间隔，给可动铜齿留下槽位。", reviseThree:"以三格为两舟的基准间隔，给可动铜齿留下槽位。",

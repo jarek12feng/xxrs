@@ -117,12 +117,10 @@ it("companion route keeps material costs and supports preparation without issuin
     host.querySelector<HTMLButtonElement>('[data-hotspot="route"]')!.click();
     await nextTick();
     expect(host.textContent).toContain("消耗灵草 4");
+    expect(host.querySelector('[data-hotspot="equipment"]')).toBeNull();
+    expect(host.querySelector('[data-hotspot="route"] .hotspot-mark')).toBeNull();
     expect(commands).toEqual([]);
     expect(state).toEqual(before);
-    host
-      .querySelector<HTMLButtonElement>('[data-hotspot="equipment"]')!
-      .click();
-    await nextTick();
     [...host.querySelectorAll("button")]
       .find((b) => b.textContent?.includes("查看功法装配"))!
       .click();

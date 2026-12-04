@@ -11,7 +11,7 @@ import { wharfMove } from "./lock-convoy";
 import { fullWorksGoal, fullWorksOptions, lampWorksTravelCopy } from "./fullworks-view";
 import { pilgrimageView, pilgrimageCopy } from "./pilgrimage";
 import { worksActions, worksGoal } from "./works-view";
-import { furnaceReading } from "./furnace";
+import { furnaceOutcome, furnaceReading } from "./furnace";
 import type { State } from "../world";
 import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
 import { foundFurnace, type JourneyPlace, type NascentJourney } from "./state";
@@ -161,7 +161,7 @@ function description(s: State) {
     case "orchard": return j.boat.tree ? "几道极窄的年轮与旧桩上的星位同年。晚风掠过青梨，园主在树下接回果筐。" :
       "坡下苔痕漫过旧桩，粗根上嫁接着新枝。家书所问的梨还挂在枝头。";
     case "furnace": return f.dispersed ? "盘纹碰撞时反震冲开神念，绳仍系在炉脚。散念可以就地拢回，也可撤守。" :
-      f.outcome !== "none" ? (f.recalled ? "余火已经冷却。你在云上放眼，炉脚下仍能望见古渡的一线灯火。" : "盘背的熔纹已经验明。神念还在炉内，返识绳一直系到脚下。") :
+      f.outcome !== "none" ? furnaceOutcome(f) :
       f.turned && queRemaining(s)<=0 ? "三层天光合在炉心。对岸石上压着半幅遗图。" : f.turned ? "三层天光合在炉心。阙行舟压着半张炉图，自己让开一侧的余火。" :
       f.reading ? furnaceReading(f) :
       f.fixed ? "炉脚已经垫平，靠帆影的铜唇比先前高了半寸。返识绳还通着盘背。" :

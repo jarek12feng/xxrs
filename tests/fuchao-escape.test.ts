@@ -22,7 +22,7 @@ it("辨清韩砺舟换位后可终结追索护药，继续交锋则须击败他�
   expect(hanEscapeWindow(wrongBeat.state)).toBe(false);
 
   p.lizhao({ kind: "move", move: "guard" });
-  expect(lizhaoTell(p.state)).toContain("辨步可看清外礁退路");
+  expect(lizhaoTell(p.state)).toContain("右脚却已踏上外礁");
   p.lizhao({ kind: "move", move: "discern" });
   const legacy = withoutWorldDispatch(p.state);
   const beforeFork = migrateSave({ ...structuredClone(legacy), version: 91 });

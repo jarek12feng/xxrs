@@ -1,14 +1,7 @@
 import type { State } from "../world";
 import type { MessageDraft } from "../correspondence/sources";
 import { tideKnown, tideSchedule, tideSurveyMonths } from "./index";
-export const resultText = {
-  none: "",
-  careful: "你在浅廊采得灵草4，沿绳平安返渡。",
-  deep: "你辨清深处潮纹，带回灵草6、玄铁料2。",
-  retreated: "你在深处及时撤回，带回灵草2，擦伤增加1。",
-  interrupted:
-    "探潮途中停了下来，行装已经用去，未能带回材料。",
-};
+import { resultText } from "./outcomes";
 
 export function tideNoticeMessage(
   edition: number,

@@ -5,6 +5,7 @@ import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
 import { arrayTagRecognition, encounters, type Move } from "./content";
 import { expeditionArtContext, expeditionRound } from "./combat";
+import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
 import { cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
@@ -135,18 +136,21 @@ export function runExpedition(
     const turn = expeditionRound(s, a as Move, art);
     if (!turn) return input;
     const { correct, damage, incoming, healing, herbs, note } = turn.exchange;
+    const usedArrayOpening = "arrayResponse" in turn.exchange && turn.exchange.arrayResponse;
+    const arrayContact = q.cleared === 2 && !correct && incoming > 0 && !usedArrayOpening
+      ? arrayCues[d.turn % arrayCues.length]!.miss
+      : "";
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
-    q.last = `第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
+    q.last = `${arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
     if (turn.exchange.cargo) {
       q.cargo = turn.exchange.cargo;
       q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。`;
     }
     if (turn.outcome === "win") {
       complete(s);
-      if ("arrayResponse" in turn.exchange && turn.exchange.arrayResponse)
-        q.last = arrayApproaches[turn.exchange.arrayResponse].opening + " " + q.last;
+      if (usedArrayOpening) q.last = arrayApproaches[usedArrayOpening].opening + " " + q.last;
       if (herbs) q.last += `本合消耗灵草 ${herbs}。`;
     } else {
       if (incoming) q.last += `自身气势 −${incoming}。`;

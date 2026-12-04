@@ -21,3 +21,13 @@
 导出采用 Pillow `ImageOps.fit` / LANCZOS，在极小居中裁切后放大至 1920×1080，WebP quality=93、method=6。原生生成分辨率并非 1920×1080；放大不增加原始细节。未进行内容重绘或合成。
 
 本次仅新增此目录内文件，已有其他工作区修改属于并行任务。未修改 src、public、存档或其他文档。资产制作未运行应用测试或构建，不作游戏功能验证声明。
+
+## 2026-12-04　渡口布药包
+
+用内置 ImageGen 生成透明道具，以游戏中渡口实屏为画风和光线参考。归档 [1536×1024 原图](originals/ferry-herb-pouch-20261204.png)。导出时裁去透明留边并缩至 384×223，发布文件为 [ferry-herb-pouch.webp](../../../public/art/initiation/ferry-herb-pouch.webp)。
+
+### 提示词
+
+```text
+Use case: stylized-concept. A single transparent 2D cutout game prop for the referenced Chinese cultivation RPG river landing. One humble hand-carried, low and broad rectangular bundle of dried herbs wrapped in natural unbleached tan flax cloth, with two soft folded corners and a clearly visible tied loop of muted dark red cotton cord. One small indigo stitched repair on the cloth, no writing. Three-quarter view from slightly above, resting flat, perspective and brushwork matching the wet stone foreground in the reference, soft cool daylight from upper left. Substantial, compact silhouette readable at 70 pixels. Worn handwoven cloth, muted ochre and cream, textured painterly realism. One bundle only with generous transparent margin. True transparent background and clean alpha. No ground plane, no cast shadow outside the object, no backdrop, no effects, no frame, no labels or text. The reference is only for the environment and style, generate the isolated prop as a new asset.
+```

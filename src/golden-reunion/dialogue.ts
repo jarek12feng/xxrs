@@ -1,12 +1,12 @@
 import type { Reunion } from './state';
 
+export const reunionGreeting = '你还认得这个结？第一炉散时，我攥着这根绳，手抖得解不开。';
+export const reunionRuler = '来，替我拿一下尺。';
+
 /** Reviewed direct speech, separate from narration, quotes and reward receipts. */
 export function reunionDialogue(r: Reunion): readonly string[] {
   switch (r.stage) {
-    case 'met': return [
-      '你还认得这个结？第一炉散时，我攥着这根绳，手抖得解不开。',
-      '如今我能照住两道回流。你瞧，侧堤这一栏还空着。来，替我拿一下尺。',
-    ];
+    case 'met': return [reunionRuler];
     case 'planned': return [{
       ward: '你稳住回流，我来校准水尺。各留一股灵力照看退路，莫逞强。',
       survey: '水下双影交给你，我撑住侧堤。看不清时，就退回绳结处。',

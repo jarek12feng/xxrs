@@ -9,7 +9,7 @@ import { travelLocation } from "./rules";
 import { arenaError, outingError } from "../social";
 import {
   companionshipError,
-  companionRevisitText,
+  hasCompanionRevisited,
 } from "../companionship/rules";
 import { recognitionQuote, jobName } from "../recognition/rules";
 
@@ -115,8 +115,7 @@ export function additionalStoryRoute(
       60,
       0,
       error ||
-        (intent.action === "revisit" &&
-        s.companionship.last === companionRevisitText(s)
+        (intent.action === "revisit" && hasCompanionRevisited(s)
           ? "此次重访已经记下"
           : ""),
     );
