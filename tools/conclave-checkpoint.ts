@@ -1,12 +1,16 @@
 import { outerSeaCheckpoint, seaPlayer, observeTide } from "./outer-sea-checkpoint";
+import { checkpointCache } from "./checkpoint-cache";
 import { seaFoe, type SeaAction } from "../src/outer-sea/rules";
 import {
   conclaveExchange,
   type ConclaveAction,
 } from "../src/conclave/rules";
-export function conclaveCheckpoint(
-  main: "spring" | "blade" | "breath" = "spring",
-) {
+type Build = "spring" | "blade" | "breath";
+const conclaveByBuild = checkpointCache<Build>();
+export function conclaveCheckpoint(main: Build = "spring") {
+  return conclaveByBuild(main, () => earnConclave(main));
+}
+function earnConclave(main: Build) {
   const p = seaPlayer(outerSeaCheckpoint(main));
   const sea = (action: SeaAction) => p.send({ type: "outerSea", action });
   p.work(40);

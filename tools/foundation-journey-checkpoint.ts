@@ -1,4 +1,5 @@
 import { finishSpiritManual } from "./spirit-policy";
+import { checkpointCache } from "./checkpoint-cache";
 import { finishPactTrial } from "./foundation-pact-policy";
 import { dispatch, validState, type Intent, type Gender, type Path } from "../src/core";
 import { cultivationProjection } from "../src/progression";
@@ -83,13 +84,19 @@ export function journeyPlayer(initial = mistCheckpoint()) {
     fight,
   };
 }
+type Build = "spring" | "blade" | "breath";
+const foundationRoutes = checkpointCache<string>();
 export function journeyCheckpoint(
   gender: Gender = "male",
   completed = false,
   path: Path = "wood",
-  technique: "spring" | "blade" | "breath" = "spring",
+  technique: Build = "spring",
   seed = 42,
 ) {
+  const play = () => earnJourney(gender, completed, path, technique, seed);
+  return seed === 42 ? foundationRoutes([gender, completed, path, technique].join('/'), play) : play();
+}
+function earnJourney(gender: Gender, completed: boolean, path: Path, technique: Build, seed: number) {
   const p = journeyPlayer(mistCheckpoint(seed, path, gender));
   if (!p.state.journey.known.includes(technique))
     p.send({ type: "learn", technique });

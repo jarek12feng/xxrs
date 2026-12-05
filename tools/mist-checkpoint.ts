@@ -1,4 +1,5 @@
 import { seekerStep } from "./initiation-policy";
+import { checkpointCache } from "./checkpoint-cache";
 import { foundationStep } from "./foundation-playthrough";
 // Pure public-command checkpoint shared by tests and the local browser preview.
 import {
@@ -11,13 +12,19 @@ import {
   type Gender,
   type Path,
 } from "../src/core";
+type RescueChoice = "roots" | "supplies";
+const mistRoutes = checkpointCache<string>();
 export function mistCheckpoint(
   seed = 42,
   path: Path = "wood",
   gender: Gender = "male",
   stopAtPass = false,
-  rescueChoice: "roots" | "supplies" = "supplies",
+  rescueChoice: RescueChoice = "supplies",
 ) {
+  const play = () => earnMist(seed, path, gender, stopAtPass, rescueChoice);
+  return seed === 42 ? mistRoutes([path, gender, stopAtPass, rescueChoice].join('/'), play) : play();
+}
+function earnMist(seed: number, path: Path, gender: Gender, stopAtPass: boolean, rescueChoice: RescueChoice) {
   let s = createGame("雾海行者", path, seed, "insightful", gender),
     id = 0;
   const send = (intent: Intent) => {
