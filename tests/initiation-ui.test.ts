@@ -25,6 +25,13 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(document.querySelector('[aria-label="药乡启程"]')).toBeNull();
  await click('药包');
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).toContain('晒架上的灰');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ await flush();
+ expect(document.activeElement).toBe(arrivalPouch());
+ arrivalPouch().click();
+ await flush();
+ expect(document.activeElement).toBe(arrivalPouch());
+ expect(arrivalPouch().dataset.pouchState).toBe('landed');
  expect(save).not.toHaveBeenCalled();
  await click('把家乡药包搬上石阶');
  expect(arrivalPouch().dataset.pouchState).toBe("placed");
@@ -56,10 +63,24 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  await click('把右绳绕过石桩');expect(document.body.textContent).toContain('左绳在横木上勒出一道白印');
  expect(document.querySelector('.feedback-layer')).toBeNull();
  await click('把左绳绕过石桩');
- if(route==='sect') {await click('请执事评议');await click('听取门规');await click('向温蘅行礼');}
- else {await click('暂不拜师');await click('与药队立约');}
+ if(route==='sect') {await click('请执事评议');await click('听取门规');}
+ else await click('暂不拜师');
+ const savesBeforeRereading = vi.mocked(save).mock.calls.length;
+ const person = button('季衡 · 护路绳阵');
+ person.click(); await flush();
+ document.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+ await flush();
+ expect(document.activeElement).toBe(person);
+ person.click(); await flush();
+ expect(document.querySelector('.npc-speech')?.textContent).toContain('这回送得稳');
+ expect(document.activeElement).toBe(person);
+ expect(save).toHaveBeenCalledTimes(savesBeforeRereading);
+ await click(route==='sect'?'向温蘅行礼':'与药队立约');
  expect(document.querySelector('.quick-dock')?.textContent).toContain('储物袋');expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
  expect(document.querySelector('.quick-dock')?.textContent.includes('师门与委托')).toBe(route==='sect');
+ const caseButton = button('入道功法木匣');
+ expect(caseButton.querySelectorAll('img')).toHaveLength(3);
+ expect(caseButton.querySelector('.hotspot-mark')).toBeNull();
  await click('入道功法木匣');
  expect(document.querySelector('.learning-scene h2')?.textContent).toContain('听松药坪');
  expect(document.body.textContent).toContain('无需灵石');
@@ -118,7 +139,9 @@ it('opens the earned pouch from the first circulation receipt without spending a
 
 it('keeps Ji Heng present at admission and on the first night-watch roster',async()=>{
  await mount(rescued());
- expect(document.querySelector('[data-stage="admission"] img[alt="季衡"]')).not.toBeNull();
+ for (const [id, name] of [['teacher', '温蘅'], ['swordsman', '季衡']]) {
+   expect(document.querySelector(`[data-hotspot="${id}"] img[alt="${name}"]`)).not.toBeNull();
+ }
  expect(document.querySelector('.npc-speech')?.textContent).toContain('救人的事，药工同我说了');
  await click('季衡 · 护路绳阵');
  expect(document.querySelector('.npc-speech')?.textContent).toContain('听听哪根绳在响');

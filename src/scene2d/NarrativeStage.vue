@@ -15,11 +15,13 @@ export interface SceneHotspot {
   speechTurns?: readonly string[];
   speechAnchor?: { x: number; y: number };
   speaker?: string;
+  /** An object may be explained by a person standing elsewhere in the same scene. */
+  speechFrom?: string;
   actor?: string;
   foot?: {x:number;y:number};
   /** A button in the world slot already owns this person's portrait. */
   actorControl?: boolean;
-  /** Centre and dimensions of a person drawn by the scene, in field percentages. */
+  /** Centre and dimensions of an existing figure or prop, in field percentages. */
   hitArea?: { x: number; y: number; width: number; height: number };
   landmark?: boolean;
   /** Use a clickable caption for a named object in a conversation. */
@@ -34,6 +36,7 @@ const props = withDefaults(
   defineProps<{
     image: string;
     title: string;
+    headingId?: string;
     goal?: string;
     body?: string;
     stageKey: string;
@@ -71,9 +74,15 @@ const directoryButton = ref<HTMLButtonElement>();
 watch(dense, enabled => { if (!enabled) directory.value = false; });
 useHotspotCaptions(world, () => fieldPoints.value.filter(p => p.kind !== "person"));
 const actorHeight = ref(560);
-const bubbleStyle = useSpeechBubble(root, () => target.value?.speechAnchor ?? (target.value ? {
-  x: target.value.foot?.x ?? target.value.x,
-  y: target.value.foot ? target.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, target.value.y),
+const target = computed(() => props.hotspots.find(point => point.id === props.active));
+const speaker = computed(() => {
+  const point = target.value;
+  if (point?.speechFrom) return props.hotspots.find(person => person.id === point.speechFrom && person.kind === "person");
+  return point?.kind === "person" ? point : undefined;
+});
+const bubbleStyle = useSpeechBubble(root, () => speaker.value?.speechAnchor ?? (speaker.value ? {
+  x: speaker.value.foot?.x ?? speaker.value.x,
+  y: speaker.value.foot ? speaker.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, speaker.value.y),
 } : undefined), () => inspector.value, 74);
 const notes = ref(false);
 const width = ref(0);
@@ -115,9 +124,6 @@ const backdrop = computed(() =>
   props.image === "/scenes/apothecary.jpg"
     ? "/art/scene2d/apothecary-floor-v1.png"
     : props.image,
-);
-const target = computed(() =>
-  props.hotspots.find((x) => x.id === props.active),
 );
 /** Goals often carry two separate obligations; each sentence gets its own line. */
 const goalLines = computed(() => sentences(props.goal));
@@ -211,7 +217,7 @@ onBeforeUnmount(() => {
         ><div
           :key="backdrop"
           class="scene-landscape"
-          :style="{ backgroundImage: `url(${backdrop})`, backgroundPosition: backdrop === '/scenes/cloud-frontier.jpg' ? 'center bottom' : 'center' }"
+          :style="{ backgroundImage: `url(${backdrop})`, backgroundPosition: backdrop === '/scenes/cloud-frontier.jpg' ? 'center bottom' : 'var(--landscape-position, center)' }"
           aria-hidden="true"
         ></div
       ></Transition>
@@ -228,23 +234,24 @@ onBeforeUnmount(() => {
         v-for="point in fieldPoints"
         :key="point.id"
         class="narrative-hotspot"
-        :class="{ 'person-point': point.kind === 'person', 'body-point': !!point.hitArea, 'label-point': point.labelOnly,
+        :class="{ 'person-point': point.kind === 'person', 'body-point': !!point.hitArea || !!$slots[`prop-${point.id}`], 'prop-point': !!$slots[`prop-${point.id}`], 'label-point': point.labelOnly,
           landmark: point.landmark || point.id === 'exit' || point.id === 'path' }"
         :data-hotspot="point.id"
         :style="point.hitArea ? { left: point.hitArea.x + '%', top: point.hitArea.y + '%', width: point.hitArea.width + '%', height: point.hitArea.height + '%' } : { left: point.x + '%', top: point.y + '%' }"
         :aria-pressed="active === point.id"
-        :aria-label="point.kind === 'person' || point.status ? point.label : undefined"
+        :aria-label="point.kind === 'person' || point.hitArea || $slots[`prop-${point.id}`] || point.status ? point.label : undefined"
         :aria-description="point.status"
         @click="choose(point.id)"
       >
-        <span v-if="point.kind !== 'person' && !point.labelOnly" class="hotspot-mark" aria-hidden="true"></span>
+        <slot v-if="$slots[`prop-${point.id}`]" :name="`prop-${point.id}`" />
+        <span v-else-if="point.kind !== 'person' && !point.labelOnly && !point.hitArea" class="hotspot-mark" aria-hidden="true"></span>
         <strong class="hotspot-label">{{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small></strong>
       </button>
     </div>
     <div class="narrative-overview">
       <header class="narrative-heading">
         <small v-if="eyebrow">{{ eyebrow }}</small>
-        <h2>{{ title }}</h2>
+        <h2 :id="headingId" :tabindex="headingId ? -1 : undefined">{{ title }}</h2>
         <div class="narrative-heading-actions">
           <button
             :disabled="battle"
@@ -278,9 +285,9 @@ onBeforeUnmount(() => {
       <p v-for="line in notesGoalLines" :key="line">{{ line }}</p>
       <slot name="notes" />
     </section>
-    <DialoguePanel ref="dialogue" as="aside" :key="target?.id + (target?.speaker || target?.label || '')" :content="target?.speechTurns ?? target?.speech ?? ''" v-if="!directory && !notes && !battle && target?.kind === 'person' && (target.speech || target.speechTurns?.length)"
-      class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="target.id" aria-label="人物对白">
-      <strong>{{ target.speaker || target.label }}</strong>
+    <DialoguePanel ref="dialogue" as="aside" :key="target.id + (speaker.speaker || speaker.label)" :content="target.speechTurns ?? target.speech ?? ''" v-if="!directory && !notes && !battle && speaker && target && (target.speech || target.speechTurns?.length)"
+      class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="speaker.id" aria-label="人物对白">
+      <strong>{{ speaker.speaker || speaker.label }}</strong>
       <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
     </DialoguePanel>
     <section
@@ -767,6 +774,18 @@ onBeforeUnmount(() => {
 .person-point:not(.body-point) .hotspot-label { position:static; transform:none; }
 .body-point .hotspot-label { visibility:hidden; pointer-events:none; top:100%; }
 .body-point:is(:hover,:focus-visible) .hotspot-label { visibility:visible; }
+.narrative-hotspot.body-point:not(.person-point) { min-width:44px; min-height:44px; }
+.narrative-hotspot.prop-point { width:max-content; height:auto; }
+.narrative-hotspot.prop-point:has(> .prop-art):focus-visible {
+  outline: none;
+}
+.prop-point:focus-visible > :deep(.prop-art) {
+  filter: drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
+.prop-point:has(> .prop-art):focus-visible > .hotspot-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .narrative-hotspot.label-point { width:auto; height:auto; min-height:44px; }
 .label-point .hotspot-label { position:static; transform:none; }
 .label-point:is(:hover,:focus-visible,[aria-pressed="true"]) .hotspot-label { background:#25443d; }

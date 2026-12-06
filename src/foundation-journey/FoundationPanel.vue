@@ -49,6 +49,7 @@ import {foundationSpeakerFoot, frontierBoatmanFoot} from "../scene2d/actor-ancho
 import { knowsInland } from "../wayfaring/discovery";
 import CacheScene from "../item-growth/CacheScene.vue";
 import { cacheSite } from "../item-growth/rules";
+import StoneCasket from "../item-growth/StoneCasket.vue";
 const cacheOpen = ref(false);
 import SpiritScene from "../spirit/SpiritScene.vue";
 import { spiritSite } from "../spirit/rules";
@@ -526,7 +527,7 @@ const hotspots = computed(() => [
     ...(q.value.sides.inn.step >= 2 ? [{ id: "inn-cross", label: innAtGate.value ? "过桥去溪边小亭" : "过桥回驿门", x: 18, y: 48 }] : []),
   ] : []),
   ...storyObjects.value,
-  ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:36}] : []),
+  ...(props.mode === "journey" && cacheSite(props.game) ? [{id:"cache",label:props.game.itemGrowth.ring?"侧室石匣 · 遗戒已得":"侧室石匣 · 前人遗物",x:73,y:62}] : []),
   ...(props.mode === "journey" && spiritSite(props.game) === "well" ? [{id:"spirit",label:props.game.spirit.manual==='learned'?"回声石壁 · 分念诀已通":"沉井回声 · 炼神残篇",x:39,y:47}] : []),
 ].filter(spot => {
   if (atWellEntrance.value && spot.id === "encounter" && !presentation.value.speaker) return false;
@@ -673,6 +674,7 @@ function cultivationOutlookAct(intent: Intent) {
         <button v-if="atFerryShore && q.ferry === 2 && q.inheritance !== 'none'" :disabled="busy" @click="selectObject('road')">看渡口路图</button>
         <button :disabled="busy" @click="changeFerryPlace">{{ inWellRoom ? '回无名渡码头' : '入沉井传承室' }}</button>
       </template>
+      <template #prop-cache><StoneCasket :open="!!game.itemGrowth.ring" /></template>
       <template #world="{ choose }">
         <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
         <div v-if="arrival?.site === 'snow' && !sceneBattle" class="arrival-windline" :data-pulled="arrivalWind" aria-hidden="true"><i></i><i></i></div>

@@ -49,8 +49,21 @@ it.each(["market", "foundation"] as const)(
     };
     try {
       const spoken = () => host.querySelector(".spoken-accessible")?.textContent;
-      expect(host.querySelector('button[data-hotspot="desk"] img')).not.toBeNull();
-      expect(host.querySelector('[data-hotspot="rostrum"] .hotspot-mark')).not.toBeNull();
+      const steward = () => host.querySelector<HTMLButtonElement>('button[data-hotspot="desk"]')!;
+      const platform = () => host.querySelector<HTMLButtonElement>('button[data-hotspot="rostrum"]')!;
+      const inspect = async (point: HTMLButtonElement) => {
+        const before = state.value;
+        point.click();
+        await nextTick();
+        expect(state.value).toBe(before);
+      };
+      expect(host.querySelectorAll('.narrative-goal p')).toHaveLength(1);
+      expect(host.querySelector('.narrative-inspector, .hotspot-mark')).toBeNull();
+      expect(steward().querySelector('img')).not.toBeNull();
+      const atDesk = steward().style.left;
+      await inspect(platform());
+      expect(host.querySelector('.bid-controls')).toBeNull();
+      await inspect(steward());
       expect(spoken()).toContain(venue === "market" ? "木牌" : "封签");
       await click("领取目录");
       const saved = structuredClone(state.value.treasures.auction);
@@ -61,9 +74,9 @@ it.each(["market", "foundation"] as const)(
       expect(state.value).toEqual(beforeReopen);
       await click("拍品陈列");
       expect(host.textContent).toContain("常规来源参考价");
-      await click("入席参拍");
-      expect(host.querySelector('button[data-hotspot="rostrum"] img')).not.toBeNull();
-      expect(host.querySelector('[data-hotspot="desk"] .hotspot-mark')).not.toBeNull();
+      await inspect(platform());
+      expect(host.querySelector('.lot-preview')?.textContent).toContain(lotInfo(saved!.lots[0].item).name);
+      expect(state.value.treasures.auction!.entered).toBe(false);
       const input = host.querySelector("input")!;
       const beforeInvalid = structuredClone(state.value);
       input.value = "-1";
@@ -80,7 +93,13 @@ it.each(["market", "foundation"] as const)(
       await click("设定上限");
       await click("入席参拍");
       const first = state.value.treasures.auction!.lots[0];
+      expect(steward().style.left).not.toBe(atDesk);
+      const onStage = steward().style.left;
+      await inspect(steward());
+      expect(steward().style.left).toBe(onStage);
+      await inspect(platform());
       expect(spoken()).toContain(venue === "market" ? "木台" : "封签");
+      expect(host.querySelector('.npc-speech')?.getAttribute('data-speaker')).toBe('desk');
       expect(spoken()).toContain(`${lotInfo(first.item).name}，${formatStones(first.opening, "speech")}起`);
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
@@ -92,6 +111,9 @@ it.each(["market", "foundation"] as const)(
           const current = state.value.treasures.auction!.lots[0];
           expect(spoken()).toContain(`那位道友出了${formatStones(current.price, "speech")}`);
           expect(state.value.stones).toBe(beforeBids.stones);
+          await inspect(steward());
+          await inspect(platform());
+          expect(host.querySelector('.bid-price')?.textContent).toContain(formatStones(current.price));
         }
       }
       expect(state.value.treasures.auction!.lots[0].result).toBe("won");
@@ -104,6 +126,7 @@ it.each(["market", "foundation"] as const)(
       await click("厅门");
       await click("正式退出本届");
       expect(state.value.treasures.auction!.closed).toBe(true);
+      expect(steward().style.left).toBe(atDesk);
       await click("本届去向");
       const results = host.querySelector('[aria-label="本届拍品去向"]')!;
       expect(results.children).toHaveLength(3);
@@ -151,6 +174,10 @@ it("连续让拍逐件报出新拍品，收起上一句仍能听见下一件", a
   try {
     const pass = () => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === "放弃本拍")!;
     const speech = () => host.querySelector(".spoken-accessible")?.textContent;
+    expect(host.querySelector('.bid-controls')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="rostrum"]')!.click();
+    await nextTick();
+    expect(game.value.treasures.auction?.index).toBe(0);
     pass().click();
     await nextTick();
     expect(speech()).toContain("第 2 件");
@@ -192,6 +219,7 @@ it("从目录回到管事候会，显示场内反馈并能去拍台入席", asyn
     await nextTick();
   };
   try {
+    await click("拍卖管事");
     await click("领取目录");
     await click("回管事处候会");
     expect(game.value.month).toBe(start.month);

@@ -32,7 +32,7 @@ import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import ArrayCurrent from "./ArrayCurrent.vue";
 import { expeditionIntermission } from "./progression";
-const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean; cartInspection?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean]; route: [] }>();
 const { result, continueBattle } = useBattleSettlement('expedition');
 const preparing = ref(false);
@@ -53,7 +53,7 @@ const actions = computed<
   { action: ExpeditionAction; label: string; hint?: string }[]
 >(() =>
   !q.value.accepted
-    ? [{ action: "accept", label: "接取护送与旧阵委托" }]
+    ? [{ action: "accept", label: props.cartInspection ? "接下护送与旧阵委托" : "接取护送与旧阵委托" }]
     : q.value.cleared === 3
       ? []
       : q.value.duel
@@ -73,7 +73,7 @@ const actions = computed<
               { action: "studyArray", label: "辨认阵纹 · 神识 6 / 心得 2" },
               { action: "healArray", label: "温养草根 · 消耗灵草 4" },
             ]
-          : [{ action: "enter", label: "备齐补给，开始交锋" }],
+          : [{ action: "enter", label: props.cartInspection ? "护送药车，动身迎战" : "备齐补给，开始交锋", hint: props.cartInspection ? `筹备一月 · 灵石 ${encounter.value.cost}，若遇旧约先赴约` : undefined }],
 );
 const quotedActions = computed(() => actions.value.map(action => ({
   ...action,
@@ -237,7 +237,7 @@ function combatMove(id: string) {
           请青嶂开阵 · 开始交锋<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
         </button>
       </div>
-      <h3 v-else>青嶂关 · 护送与旧阵</h3>
+      <h3 v-else-if="!cartInspection">青嶂关 · 护送与旧阵</h3>
       <div v-if="firstRecovery" class="expedition-recovery">
         <p>车把式替你把药车停稳。现有伤势 {{ game.injury }}，静养后还可继续护车。</p>
         <button :disabled="busy || !!recoveryError" @click="emit('act', firstRecovery.intent)">
@@ -249,7 +249,7 @@ function combatMove(id: string) {
       <BattleStage v-if="arrival && (arrival !== 'win' || q.cleared !== 1 || !q.cargo)"
         :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
         :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
-      <figure v-if="q.cleared === 0 && !arrival" class="cargo-vignette">
+      <figure v-if="q.cleared === 0 && !arrival && !cartInspection" class="cargo-vignette">
         <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
         <figcaption>车把式掸掉根须上的泥。“我看他冲着人来的，谁知道他擦着车身就过去了。”他起身，把你们车尾的绳结又紧了一扣。</figcaption>
       </figure>
@@ -257,6 +257,7 @@ function combatMove(id: string) {
         <img :src="q.cargo === 'scattered' ? '/art/escort/parcels.webp' : '/art/escort/handoff.webp'" alt="" />
         <figcaption>{{ cargoDelivery[q.cargo] }}</figcaption>
       </figure>
+      <template v-if="!cartInspection || preparing">
       <details><summary>药队行程</summary><ol>
         <li v-for="(e, i) in encounters" :key="e.name">
           {{ q.cleared > i ? "✓" : q.cleared === i ? "→" : "◇" }} {{ e.name }}
@@ -328,6 +329,7 @@ function combatMove(id: string) {
         :foe="encounters[Math.max(0, q.cleared - 1)]!.foe"
       />
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
+      </template>
       <div class="expedition-actions">
         <template v-if="!unopenedArray">
           <button

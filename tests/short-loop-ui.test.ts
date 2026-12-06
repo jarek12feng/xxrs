@@ -48,6 +48,15 @@ function mount(state: State, listens?: (intent: Intent) => void) {
   return { host, button };
 }
 
+async function hearStewardThenOpenJobs(host: HTMLElement) {
+  host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!.click();
+  await nextTick();
+  expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('坊市掌柜');
+  const jobs=host.querySelector<HTMLButtonElement>('.inspector-actions > button')!;
+  jobs.click();
+  await nextTick();
+}
+
 it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", async () => {
   const host = document.createElement("div");
   const seen: Intent[] = [];
@@ -61,8 +70,7 @@ it("坊市现场给出可选活计，报酬与失手门槛先于承接可见", a
   );
   expect(hotspot).toBeTruthy();
   expect(host.querySelector('[aria-label="坊市短差"]')).toBeNull();
-  hotspot!.click();
-  await nextTick();
+  await hearStewardThenOpenJobs(host);
   expect(host.querySelector('[aria-label="坊市短差"]')).not.toBeNull();
   for (const title of ["代校药单", "分拣潮药", "护车到渡口"]) {
     expect(host.textContent).toContain(title);
@@ -261,8 +269,7 @@ it("剑修领到坊市工钱后可直接去看第一把灵剑", async () => {
   const app = createApp(() => h(RoadPanel, { game: game.value, busy: false, receipt: receipt.value, onForge: forge }));
   app.mount(host);
   apps.push(app);
-  host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!.click();
-  await nextTick();
+  await hearStewardThenOpenJobs(host);
   for (const action of ["accept:ledger", "step:ledger:source", "step:ledger:omit"] as const) {
     const before = game.value;
     const intent = { type: "shortLoop", action } as const;
@@ -287,8 +294,7 @@ it("短差收起不交还，读档后可从同一步续做", async () => {
   apps.push(app);
   const hotspot = host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!;
   expect(hotspot.textContent).toContain("续办代校药单");
-  hotspot.click();
-  await nextTick();
+  await hearStewardThenOpenJobs(host);
   expect(host.textContent).toContain("第 2 / 2 步");
   const pause = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("暂放活计"))!;
   pause.click();
@@ -297,8 +303,7 @@ it("短差收起不交还，读档后可从同一步续做", async () => {
   expect(document.activeElement).toBe(hotspot);
   expect(commands).toEqual([]);
   expect(state.value.shortLoops.work).toEqual(s.shortLoops.work);
-  hotspot.click();
-  await nextTick();
+  await hearStewardThenOpenJobs(host);
   expect(host.textContent).toContain("第 2 / 2 步");
   const finish = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("留出缺文"))!;
   finish.click();

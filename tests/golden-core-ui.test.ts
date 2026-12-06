@@ -99,10 +99,33 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
   app.mount(host);
 
   const click = (text: string) => clickSceneAction(host, text);
+  const inspect = async (id: string) => {
+    const point = host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+    const before = state.value;
+    point.click();
+    await nextTick();
+    expect(state.value).toBe(before);
+    expect(host.querySelector('[aria-label="现场操作"]')).not.toBeNull();
+  };
+  const close = async () => {
+    host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+    await nextTick();
+  };
+  const furnaceArt = () => host.querySelector('[data-hotspot="furnace"] .home-furnace');
+  const scroll = () => host.querySelector('.narrative-goal');
   try {
+    expect(furnaceArt()).not.toBeNull();
+    expect(scroll()?.textContent).toContain("药签");
+    expect(scroll()?.querySelectorAll('p')).toHaveLength(1);
+    await inspect("furnace");
+    expect(host.querySelector('.narrative-inspector')?.textContent).toContain("整备行装");
+    expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain("自行合药");
+    await close();
     await openSceneNotes(host);
     expect(host.textContent).toContain("两胜固定授一份主药");
+    await inspect("furnace");
     await click("整备行装");
+    expect(furnaceArt()).toBeNull();
     expect(host.textContent).toContain("听松行前居 · 凝丹筹备");
     expect(host.textContent).toContain("行装已备");
     expect(host.querySelector("[data-hotspot=path]")?.textContent).toContain("柳知微来信");
@@ -123,11 +146,27 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     host.querySelector<HTMLButtonElement>(".combat-skip button")!.click();
     await nextTick();
     expect(host.textContent).toContain("守药禁制已破");
+    expect(host.querySelector('[data-hotspot="path"] .garden-heart')).not.toBeNull();
+    await inspect("path");
+    await close();
+    expect(state.value.goldenCore.medicine).toBe(0);
+    await inspect("path");
     await click("采下凝露芝心");
     expect(state.value.goldenCore.gathered).toBeGreaterThan(0);
+    expect(scroll()?.textContent).toContain("芝心已备");
+    await inspect("furnace");
+    expect(furnaceArt()).not.toBeNull();
+    expect(host.querySelector('.narrative-inspector')?.textContent).toContain("委托丹师炼制");
+    await close();
+    await inspect("furnace");
     await click("自行合药");
     expect(host.querySelector('[aria-label="炉边药签"]')?.textContent).toContain("凝露药圃");
     expect(host.querySelector('[aria-label="炉边药签"]')?.textContent).toContain("封好的凝丹药瓶");
+    await close();
+    expect(scroll()?.textContent).toContain("封好");
+    expect(host.querySelector('[data-hotspot="furnace"] img[src="/art/items/foundation-pill.webp"]')).not.toBeNull();
+    await inspect("furnace");
+    expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain("自行合药");
     const monthAfterBrewing = state.value.month;
     await click("带药去静室");
     expect(state.value.month).toBe(monthAfterBrewing);
@@ -270,11 +309,14 @@ it("内比药签可重读，混合药源只记来路，空瓶时提示重新备�
   app.mount(host);
   try {
     expect(host.textContent).toContain("师门内比的印");
-    core.value = {...core.value,gathered:1,medicine:0,pills:1,attempts:1};
+    core.value = {...core.value,gathered:1,medicine:1,pills:1};
     await nextTick();
     expect(host.textContent).toContain("也记着从凝露药圃采回的芝心");
     expect(host.textContent).toContain("封好的凝丹药瓶");
-    core.value = {...core.value, pills:0, attempts:2, site:"repaired"};
+    core.value = {...core.value, pills:0, attempts:1};
+    await nextTick();
+    expect(host.textContent).toContain("可以亲自守炉");
+    core.value = {...core.value, medicine:0, attempts:2, site:"repaired"};
     await nextTick();
     expect(host.textContent).toContain("先取一份凝露芝心");
     place.value = "chamber";

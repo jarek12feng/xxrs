@@ -9,6 +9,11 @@ import {
   type State,
 } from "../src/core";
 import { goldenExchange } from "../src/golden-core/rules";
+import { checkpointCache } from "./checkpoint-cache";
+import type { CheckpointTechnique } from "./foundation-journey-checkpoint";
+
+const outerSeaStates = checkpointCache<CheckpointTechnique>();
+
 export function seaPlayer(initial: State) {
   let s = initial,
     serial = 0;
@@ -18,9 +23,10 @@ export function seaPlayer(initial: State) {
     const n = dispatch(s, c);
     if (n === s) throw new Error(`Rejected ${JSON.stringify(i)}`);
     if (!validState(n)) throw new Error(`Invalid ${JSON.stringify(i)}`);
-    if (JSON.stringify(n) !== JSON.stringify(dispatch(s, c)))
+    const saved = JSON.stringify(n);
+    if (saved !== JSON.stringify(dispatch(s, c)))
       throw new Error("Replay differs");
-    s = migrateSave(JSON.parse(JSON.stringify(n)));
+    s = migrateSave(JSON.parse(saved));
   };
   const work = (n: number) => {
     let i = 0;
@@ -44,9 +50,11 @@ export function seaPlayer(initial: State) {
     herbs,
   };
 }
-export function outerSeaCheckpoint(
-  main: "spring" | "blade" | "breath" = "spring",
-) {
+export function outerSeaCheckpoint(main: CheckpointTechnique = "spring") {
+  return outerSeaStates(main, () => earnOuterSea(main));
+}
+
+function earnOuterSea(main: CheckpointTechnique) {
   const p = seaPlayer(condensationCheckpoint(main));
   p.work(12);
   p.herbs(10);

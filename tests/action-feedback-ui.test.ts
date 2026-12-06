@@ -69,7 +69,11 @@ async function mount(s = state(), showCave = true) {
     await click("丹炉 · 突破筹备");
   }
 }
-async function finishFire(){for(const label of ['添火','析出主药精华','收小炉口','调和辅药','添火','添火','收拢成丹'])await click(label);}
+async function finishFire() {
+  await click("查看丹炉");
+  for (const label of ["添火", "析出主药精华", "收小炉口", "调和辅药", "添火", "添火", "收拢成丹"])
+    await click(label);
+}
 it("渡劫后稳固半年先盘坐行功，再出现在礼庭", async () => {
   const before = migrateSave(JSON.parse(readFileSync(
     "docs/golden-mid-to-nascent-20261116/normal-save-month3520.json", "utf8",
@@ -132,6 +136,16 @@ it("shows committed ingredients, manual fire control, then the actual pill rewar
  expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(0);
  expect(text()).toContain('丹炉 · 筑基丹行炉');
  expect(vi.mocked(save).mock.lastCall?.[0].stones).toBe(4);
+ const stage = document.querySelector('[data-stage="practice-alchemy"]')!;
+ expect(stage.querySelector('.narrative-goal')?.textContent).toContain('芝片还硬');
+ expect(stage.querySelector('[data-hotspot="work"] .furnace')).not.toBeNull();
+ expect(stage.querySelector('.hotspot-mark, .narrative-inspector')).toBeNull();
+ const writes = vi.mocked(save).mock.calls.length;
+ await click('查看丹炉');
+ expect(stage.querySelector('.narrative-inspector')?.textContent).toContain('添火');
+ await click('收起现场操作');
+ expect(stage.querySelector('.narrative-inspector')).toBeNull();
+ expect(save).toHaveBeenCalledTimes(writes);
  await finishFire();
  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('开炉成丹');
  expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(1);
@@ -392,6 +406,28 @@ it("reduced motion still requires actual fire control before a pill exists",asyn
  try{await mount();await click('炼筑基丹');expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(0);await finishFire();expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(1);}finally{match.mockRestore();}
 });
 
+it("读回药脉后点芝草只看根脉，亲手采齐第三段才收下主药", async () => {
+  const s = state();
+  s.qiJourney.cultivation.work = { kind: "herb", progress: 2, pressure: 2, vigor: 8, prepared: false, turn: 4 };
+  await mount(s);
+  const stage = document.querySelector('[data-stage="practice-herb"]')!;
+  expect(stage.closest('.scene-first')).toBeNull();
+  expect(stage.querySelectorAll('.narrative-goal p')).toHaveLength(1);
+  expect(stage.querySelector('.narrative-inspector, .hotspot-mark')).toBeNull();
+  expect(stage.querySelector('[data-hotspot="work"] img')).not.toBeNull();
+  await click('查看玉髓芝根脉');
+  expect(stage.textContent).toContain('完整根段 2/3');
+  await click('收起现场操作');
+  await click('查看玉髓芝根脉');
+  expect(save).not.toHaveBeenCalled();
+  await click('布绳护根');
+  expect(vi.mocked(save).mock.lastCall![0].qiJourney.cultivation.roots).toBe(s.qiJourney.cultivation.roots);
+  await click('循根采取');
+  const end = vi.mocked(save).mock.lastCall![0];
+  expect(end.qiJourney.cultivation.roots).toBe(s.qiJourney.cultivation.roots + 1);
+  expect(end.month).toBe(s.month);
+});
+
 it("refresh during fire control resumes the committed furnace without duplicating ingredients", async () => {
   await mount();
   await click("炼筑基丹");
@@ -402,6 +438,7 @@ it("refresh during fire control resumes the committed furnace without duplicatin
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(save).toHaveBeenCalledTimes(1);
   expect(text()).toContain("筑基丹");
+  expect(document.querySelector('[data-stage="practice-alchemy"]')!.closest(".scene-first")).toBeNull();
   expect(committed.pills).toBe(0);expect(committed.qiJourney.cultivation.work?.kind).toBe("alchemy");
   await finishFire();expect(vi.mocked(save).mock.lastCall?.[0].pills).toBe(1);
 });

@@ -40,10 +40,14 @@ it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘�
     expect(host.querySelector('[data-hotspot="friends"]')).not.toBeNull();
     expect(seaQuote(firstArrival, { kind: "guild" }).error).toBeTruthy();
 
-    host.querySelector<HTMLButtonElement>('[data-hotspot="merchant"]')!.click();
+    const merchant = host.querySelector<HTMLButtonElement>('button[data-hotspot="merchant"]')!;
+    expect(merchant.querySelector('img')).not.toBeNull();
+    expect(merchant.querySelector('.hotspot-mark')).toBeNull();
+    expect(host.querySelectorAll('.narrative-goal p')).toHaveLength(1);
+    merchant.click();
     await nextTick();
     expect(game.value).toBe(firstArrival);
-    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("道友丹元已成");
+    expect(host.querySelector(".spoken-accessible")?.textContent).toContain("道友丹元已成");
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
     await nextTick();
     expect(game.value).toBe(firstArrival);
@@ -66,8 +70,20 @@ it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘�
     expect(game.value.stones).toBe(firstArrival.stones);
     expect(game.value.seed).toBe(firstArrival.seed);
     expect(auctionQuote(game.value, { kind: "catalog", venue: "golden" }).error).toContain("公布下届目录");
+    const atGuild = game.value;
+    expect(host.querySelectorAll('.narrative-goal p')).toHaveLength(1);
+    const scale = host.querySelector<HTMLButtonElement>('button[data-hotspot="guild-chart"]')!;
+    expect(scale.querySelector('.tide-ruler')).not.toBeNull();
+    expect(scale.querySelector('.hotspot-mark')).toBeNull();
+    for (let i = 0; i < 2; i++) {
+      scale.click(); await nextTick();
+      expect(host.querySelector('.guild-chart')?.textContent).toContain('两刻水纹');
+      expect(game.value).toBe(atGuild);
+      host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await nextTick();
+    }
     await clickSceneAction(host, "对照潮尺，记下两条近路");
     expect(game.value.outerSea.guildChart).toBe(true);
+    expect(host.querySelector('.guild-chart')?.textContent).toContain('两刻水纹');
     expect(host.querySelector(".narrative-inspector")?.textContent).toContain("可少候一月");
     const direct = [...host.querySelectorAll<HTMLButtonElement>(".narrative-inspector button")]
       .find(button => button.textContent?.includes("循外礁直航退潮遗迹"));
@@ -75,6 +91,8 @@ it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘�
     expect(host.querySelector(".narrative-inspector")?.textContent).toContain("先在古渡备好避潮行装");
     await clickSceneAction(host, "进入金丹拍卖厅");
     expect(host.querySelector('[aria-label="拍卖会场"]')).not.toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-hotspot="desk"]')!.click();
+    await nextTick();
     expect(host.textContent).toContain("领取目录");
     await clickSceneAction(host, "返回当地场景");
     await clickSceneAction(host, "循航路返回古渡");

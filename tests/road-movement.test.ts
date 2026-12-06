@@ -20,6 +20,79 @@ function harness(realm:0|1|2=0){
  app=createApp({render:()=>h(RoadPanel,{game:game.value,busy:busy.value,onAct:act})});app.mount(host);
  return {game,busy,act,host};
 }
+it('旧图和合拢的行路图都可直接查看，换场不会把查看算成办事', async () => {
+ const {game,host,act}=harness();
+ for(const stage of ['home','market'] as const){
+   const state=structuredClone(game.value);
+   state.adventure.road.stage=stage;
+   game.value=state;
+   await flush();
+   const map=host.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!;
+   expect(map.querySelector('.hotspot-mark')).toBeNull();
+   map.click();
+   await flush();
+   expect(host.querySelector('.narrative-inspector .map-sheet')).not.toBeNull();
+   expect(act).not.toHaveBeenCalled();
+ }
+});
+it('回访时两人各自开口，药篓先看，只有明确帮忙和动身才发命令', async () => {
+ const {game,host,act}=harness();
+ const visit=structuredClone(game.value);
+ Object.assign(visit.adventure.road,{stage:'home',thanked:false,map:false});
+ game.value=visit; await flush();
+ const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+ const choose=async(id:string)=>{point(id).click();await flush();};
+ await choose('healer');
+ expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('温蘅');
+ await choose('person');
+ expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('药工');
+ await choose('basket');
+ expect(host.querySelector('.npc-speech')).toBeNull();
+ expect(host.querySelector('.scene-controls')?.textContent).toContain('竹篾');
+ expect(act).not.toHaveBeenCalled();
+ const action=(text:string)=>[...host.querySelectorAll('button')].find(b=>b.textContent?.includes(text))!;
+ action('替药工按住篓底').click(); await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'thanks'});
+ expect(point('basket').getAttribute('aria-pressed')).toBe('true');
+ game.value=dispatch(game.value,{type:'road',action:'thanks',id:'asked-at-home'}); await flush();
+ expect(point('person').getAttribute('aria-pressed')).toBe('true');
+ const answer=host.querySelector('.npc-speech .spoken-accessible')!.textContent;
+ await choose('basket'); await choose('person');
+ expect(host.querySelector('.npc-speech .spoken-accessible')!.textContent).toBe(answer);
+ expect(act).toHaveBeenCalledTimes(1);
+ action('带上缺角航图，前往坊市').click(); await flush();
+ expect(act).toHaveBeenNthCalledWith(2,{type:'road',action:'market'});
+});
+it('坊市立绘与图纸接收点击，看图听人只打开对应内容，明确选法才拼合', async () => {
+ const {game,host,act}=harness();
+ const state=structuredClone(game.value);
+ Object.assign(state.adventure.road,{met:true,commission:true,map:false});
+ state.herbs=4;
+ game.value=state;await flush();
+ const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+ expect(point('person').querySelector('[data-character="yuqing"] img')).not.toBeNull();
+ expect(point('work').querySelector('img')).not.toBeNull();
+ expect(point('objects').querySelector('.map-sheet')).not.toBeNull();
+ for (const [id,speaker] of [['person','郁青'],['work','坊市掌柜']]) {
+   point(id).click();await flush();
+   expect(host.querySelector('.npc-speech > strong')?.textContent).toBe(speaker);
+ }
+ point('objects').click();await flush();
+ expect(host.querySelector('.market-folio.detail')?.textContent).toContain('撕口');
+ expect(act).not.toHaveBeenCalled();
+ const join=[...host.querySelectorAll<HTMLButtonElement>('.scene-controls button')].find(b=>b.textContent?.includes('交付灵草 4') && b.textContent.includes('拼合航图'))!;
+ join.click();await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'deliver'});
+ expect(host.querySelector('.market-departure')).toBeNull();
+ game.value=dispatch(state,{type:'road',action:'deliver',id:'join-at-map'});await flush();
+ point('person').click();await flush();
+ expect(host.querySelector('.npc-speech .spoken-accessible')?.textContent).toContain('这几点墨连起来');
+ point('objects').click();await flush();
+ expect(host.querySelector('.market-folio.detail')?.textContent).toContain('纸边合拢');
+ expect(act).toHaveBeenCalledTimes(1);
+ host.querySelector<HTMLButtonElement>('.market-departure button')!.click();await flush();
+ expect(act).toHaveBeenNthCalledWith(2,{type:'road',action:'pass'});
+});
 it('炼气与筑基使用各自步态，人物回应无需等走近且不改年月资源',async()=>{
  const {game,host,act}=harness(1);
  expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('foundation-walk/hero-male');
@@ -62,6 +135,65 @@ it('关口脚点在石阶、云外脚点在保留的前景石阶，不沿空中�
  expect(actor().style.left).toBe('57%');expect(actor().style.top).toBe('91%');
  const next=structuredClone(state);next.adventure.road.stage='beyond';game.value=next;await flush();
  expect(actor().style.left).toBe('48%');expect(actor().style.top).toBe('90%');
+});
+it('关前分别听车把式、看药车，接下委托与动身交锋各由玩家确认', async () => {
+ const {game,host,act}=harness();
+ const pass=structuredClone(game.value);
+ pass.adventure.road.stage='pass';
+ game.value=pass;await flush();
+ const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+ const choose=async(id:string)=>{point(id).click();await flush();};
+ const action=(label:string)=>[...host.querySelectorAll<HTMLButtonElement>('.expedition-actions button')].find(b=>b.textContent?.includes(label))!;
+ expect(point('driver')?.querySelector('.prop-art')).toBeTruthy();
+ expect(point('prepare').querySelector('img')?.getAttribute('src')).toBe('/art/escort/cart.webp');
+ // The hand and the shaft are drawn around the same point even when the viewport resizes.
+ expect([point('driver').style.left,point('driver').style.top]).toEqual([point('prepare').style.left,point('prepare').style.top]);
+ await choose('driver');
+ expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('车把式');
+ await choose('prepare');
+ expect(host.querySelector('.npc-speech')).toBeNull();
+ expect(host.querySelector('.cart-observation')?.textContent).toContain('篓绳');
+ expect(act).not.toHaveBeenCalled();
+ action('接下护送').click();await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'expedition',action:'accept'});
+ expect(action('动身迎战')).toBeUndefined();
+ game.value=dispatch(pass,{type:'expedition',action:'accept',id:'take-cart'});await flush();
+ for(const id of ['driver','prepare','driver'])await choose(id);
+ expect(act).toHaveBeenCalledTimes(1);
+ expect(game.value.expedition.duel).toBeNull();
+ expect(action('动身迎战').textContent).toContain('灵石 2');
+ game.value={...game.value,stones:0};await flush();
+ expect(action('动身迎战').disabled).toBe(true);
+ game.value={...game.value,stones:10};await flush();
+ action('动身迎战').click();await flush();
+ expect(act).toHaveBeenNthCalledWith(2,{type:'expedition',action:'enter'});
+});
+it('青嶂与石阶阵纹先听先看，重看不探风、不查刻痕也不过关', async () => {
+ const {game,host,act}=harness();
+ const pass=structuredClone(game.value);
+ pass.adventure.road.stage='pass';
+ game.value=pass;await flush();
+ const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+ const choose=async(id:string)=>{point(id).click();await flush();};
+ const inspect=()=>[...host.querySelectorAll<HTMLButtonElement>('.scene-controls button')].find(b=>b.textContent?.includes('随青嶂看一阵山风'))!;
+ expect(point('person').querySelector('[data-character=qingzhang] img')).not.toBeNull();
+ expect(point('objects').querySelector('.prop-art')).not.toBeNull();
+ expect(point('objects').querySelector('.hotspot-mark')).toBeNull();
+ for(let i=0;i<2;i++){
+   await choose('person');expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('青嶂');
+   await choose('objects');expect(host.querySelector('.pass-inscription')?.textContent).toContain('石纹');
+ }
+ expect(act).not.toHaveBeenCalled();
+ inspect().click();await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'inspect'});
+ expect(game.value.adventure.road.obstacle).toBe('none');
+ game.value=dispatch(pass,{type:'road',action:'inspect',id:'pass-wind'});await flush();
+ await choose('person');const line=host.querySelector('.spoken-accessible')?.textContent;
+ expect(line).toBeTruthy();expect(game.value.adventure.road.result).toContain(line!);
+ await choose('objects');await choose('person');
+ expect(host.querySelector('.spoken-accessible')?.textContent).toBe(line);
+ expect(game.value.adventure.road.discoveries).not.toContain('marks');
+ expect(act).toHaveBeenCalledTimes(1);
 });
 it('同一处阵痕显示炼气限制，筑基后亲自踏上外阶', async () => {
   const { game, host, act } = harness();
@@ -157,7 +289,7 @@ it('无适用步态直接可操作；Escape与后台取消走近，不补发到�
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  host.querySelector<HTMLButtonElement>('[data-hotspot=road]')!.click();await flush();window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await flush();
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
- host.querySelector<HTMLButtonElement>('[data-hotspot=objects]')!.click();await flush();vi.spyOn(document,'hidden','get').mockReturnValue(true);document.dispatchEvent(new Event('visibilitychange'));await flush();
+ host.querySelector<HTMLButtonElement>('[data-hotspot=prepare]')!.click();await flush();vi.spyOn(document,'hidden','get').mockReturnValue(true);document.dispatchEvent(new Event('visibilitychange'));await flush();
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
 });
 

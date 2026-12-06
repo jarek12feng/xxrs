@@ -1,6 +1,7 @@
 import { finishSpiritManual } from "./spirit-policy";
+import { checkpointCache } from "./checkpoint-cache";
 import { finishPactTrial } from "./foundation-pact-policy";
-import { dispatch, validState, type Intent, type Gender, type Path } from "../src/core";
+import { dispatch, validState, type Intent, type Gender, type Path, type State } from "../src/core";
 import { cultivationProjection } from "../src/progression";
 import { mistCheckpoint } from "./mist-checkpoint";
 import { challenges } from "../src/foundation-journey/content";
@@ -83,14 +84,20 @@ export function journeyPlayer(initial = mistCheckpoint()) {
     fight,
   };
 }
+export type CheckpointTechnique = "spring" | "blade" | "breath";
+const foundationRoutes = checkpointCache<string>();
 export function journeyCheckpoint(
   gender: Gender = "male",
   completed = false,
   path: Path = "wood",
-  technique: "spring" | "blade" | "breath" = "spring",
+  technique: CheckpointTechnique = "spring",
   seed = 42,
 ) {
-  const p = journeyPlayer(mistCheckpoint(seed, path, gender));
+  const play = () => replayJourney(mistCheckpoint(seed, path, gender), completed, technique);
+  return seed === 42 ? foundationRoutes([gender, completed, path, technique].join('/'), play) : play();
+}
+export function replayJourney(initial: State, completed: boolean, technique: CheckpointTechnique) {
+  const p = journeyPlayer(initial);
   if (!p.state.journey.known.includes(technique))
     p.send({ type: "learn", technique });
   p.send({ type: "equip", technique });
@@ -110,7 +117,7 @@ export function journeyCheckpoint(
   p.fight("deer");
   while(p.state.herbs<6)p.send({type:"supplies"});
   p.act({kind:"routeProcess",route:"snow",method:"self"});
-  if(gender === "male") {
+  if (initial.social.gender === "male") {
     p.act({kind:"travel",destination:"home"});
     p.act({kind:"mapPlan",plan:"public"});
     p.act({kind:"contact",contact:"letters"});

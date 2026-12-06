@@ -81,10 +81,8 @@ const fieldDialogue = ref<InstanceType<typeof DialoguePanel>>();
 const pharmacyDialogue = ref<InstanceType<typeof DialoguePanel>>();
 const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value, 152);
 const responseTarget = ref("");
-const firstMeetingReply = ref(false);
-let askingLuchi = false;
 const firstMeeting = computed(() => target.value?.id === 'luchi' && ['invitation', 'ferry'].includes(props.game.adventure.step));
-const firstMeetingLines = computed(() => firstMeetingReply.value
+const firstMeetingLines = computed(() => props.game.adventure.result === ferryReply
   ? dialogueLead(ferryReply, "陆迟").split("\n")
   : [target.value?.speech ?? ""]);
 const notesOpen = ref(false);
@@ -188,6 +186,7 @@ async function boot(preservePosition = false) {
           ready.value = true;
           stage?.settle(scene.value.calm);
           syncScene();
+          showKeyboardFocus(document.activeElement);
           if (target.value?.kind === "person" || target.value?.id === "ward") approachSelected();
         }
       },
@@ -281,18 +280,19 @@ watch(
     if (result) responseTarget.value = selected.value;
   },
 );
-watch(() => props.game, (after, before) => {
-  if (askingLuchi && firstMeeting.value && after.seen.at(-1) !== before.seen.at(-1)) firstMeetingReply.value = true;
-  askingLuchi = false;
-});
 function closeInteraction() {
   const previous = selected.value;
   selected.value = "";
-  nextTick(() =>
-    root.value
-      ?.querySelector<HTMLButtonElement>(`[data-object="${previous}"]`)
-      ?.focus(),
-  );
+  nextTick(() => {
+    const button = root.value?.querySelector<HTMLButtonElement>(`[data-object="${previous}"]`);
+    button?.focus({ preventScroll: true });
+    showKeyboardFocus(document.activeElement);
+  });
+}
+function showKeyboardFocus(target: EventTarget | null) {
+  const button = target instanceof HTMLButtonElement && root.value?.contains(target) &&
+    target.matches("[data-object]:focus-visible") ? target : undefined;
+  stage?.setKeyboardFocus?.(button?.dataset.object);
 }
 function sceneKeydown(event: KeyboardEvent) {
   const motion: Record<string, [number,number]> = {w:[0,-5],s:[0,5],a:[-5,0],d:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5],ArrowLeft:[-5,0],ArrowRight:[5,0]};
@@ -324,6 +324,7 @@ onBeforeUnmount(() => {
   stage?.destroy();
 });
 function walkGround(event: PointerEvent) {
+  stage?.setKeyboardFocus?.();
   if (locked.value || event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
   const bounds=(event.currentTarget as HTMLElement).getBoundingClientRect();
   if(!bounds.width || !bounds.height) return;
@@ -340,15 +341,8 @@ function select(id: string) {
     return;
   }
   selected.value = id;
-  responseTarget.value = "";
-  firstMeetingReply.value = false;
-  askingLuchi = false;
+  if (target.value?.kind !== "person" || responseTarget.value !== id) responseTarget.value = "";
   approachSelected();
-  if (id === "origin" && arriving.value) {
-    void nextTick(() => interaction.value?.querySelector<HTMLButtonElement>(
-      ".arrival-actions button:not(:disabled)",
-    )?.focus({ preventScroll: true }));
-  }
 }
 function approachSelected() {
   const o = target.value;
@@ -368,7 +362,6 @@ function approachSelected() {
 }
 function act(action: AdventureAction) {
   if (locked.value) return;
-  askingLuchi = action === 'ask';
   stage?.skipPerformance?.();
   stage?.skipWalk?.();
   if (action === "finish") emit("cultivate");
@@ -381,6 +374,8 @@ function act(action: AdventureAction) {
     <div
       class="stage-world"
       @pointerdown="walkGround"
+      @focusin="showKeyboardFocus($event.target)"
+      @focusout="stage?.setKeyboardFocus?.()"
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
       <div ref="host" class="stage-canvas" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
@@ -741,6 +736,25 @@ function act(action: AdventureAction) {
 .opening-stage button:focus-visible {
   outline: 2px solid #ffdb91;
   outline-offset: 4px;
+}
+.opening-stage .stage-world :deep(button[data-object]:focus-visible) {
+  outline: none;
+}
+.stage-world :deep(button[data-object]:focus-visible > span:last-child) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stage-world :deep(button[data-object]:focus-visible > :is(img, .wooden-arrow)) {
+  filter: drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
+/* These three objects are painted into the backdrop. Light the artwork in place. */
+.scene-object:is([data-object="rope"], [data-object="ward"], [data-object="gate"]):focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: brightness(1.22);
+  mask-image: radial-gradient(ellipse, black 35%, transparent 73%);
 }
 .stage-interaction {
   position: absolute;

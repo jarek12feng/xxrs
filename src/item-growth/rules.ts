@@ -8,7 +8,7 @@ import { spiritReadiness } from "../spirit";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { storageProfile, validItemGrowthData, type CacheMove } from "./state";
-import { cacheCues } from "./cache-cues";
+import { cacheCues, cacheInscription } from "./cache-cues";
 export type ItemGrowthAction =
   | { kind: "inspect" | "withdraw" | "expand" | "restore" }
   | { kind: "enter"; preparation: "sense" | "iron" }
@@ -200,7 +200,7 @@ export function runItemGrowth(
     case "inspect":
       p.discovered = true;
       record(
-        "匣盖上刻着旧主的字：『沉井未复。余年已尽，栖尘戒与沉纹髓留待来人。』两块器髓压在匣旁，水留下的潮痕从外环一直绕进匣底。",
+        `匣盖上刻着旧主的字：『${cacheInscription}』两块器髓压在匣旁，水留下的潮痕从外环一直绕进匣底。`,
       );
       break;
     case "enter":

@@ -28,6 +28,9 @@
   height: 9.2%;
   transform: rotate(4deg);
 }
+.forest-clues:has([data-object="prints"]:focus-visible) .mud-trail {
+  filter: drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
 .sole {
   position: absolute;
   width: 20%;

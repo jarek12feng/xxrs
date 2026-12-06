@@ -64,8 +64,43 @@ it('封丹石台入场不展示其他行功留下的旧回执',async()=>{
  vi.mocked(load).mockResolvedValue({state:s,recovered:false});
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
  button('继续游戏').click();await flush();
- expect(document.querySelector('.relic-seal-entry')?.textContent).toContain('六重封纹');
- expect(document.querySelector('.relic-seal-entry')?.textContent).not.toContain('小周天贯通');
+ const stage = document.querySelector('[data-stage="practice-relic"]')!;
+ expect(stage.querySelector('.narrative-goal')?.textContent).toContain('六重封纹');
+ expect(stage.querySelector('.narrative-inspector, .hotspot-mark')).toBeNull();
+ expect(stage.querySelector('[data-hotspot="work"] .pill-case')).not.toBeNull();
+ button('查看丹匣封纹').click();await flush();
+ expect(stage.textContent).not.toContain('小周天贯通');
+ expect(save).not.toHaveBeenCalled();
+ button('屏息入阵').click();await flush();
+ expect(vi.mocked(save).mock.lastCall![0].qiJourney.cultivation.work).toMatchObject({kind:'relic',progress:0,turn:0});
+ button('整股破禁').click();await flush();
+ expect(stage.textContent).toContain('两道光在匣角迎头相撞');
+ const writes = vi.mocked(save).mock.calls.length;
+ stage.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();await flush();
+ expect(stage.querySelectorAll('.narrative-goal p')).toHaveLength(1);
+ button('查看丹匣封纹').click();await flush();
+ expect(save).toHaveBeenCalledTimes(writes);
+ expect(vi.mocked(save).mock.lastCall![0].pills).toBe(s.pills);
+});
+
+it('重伤时仍可查看丹匣，再自行退出遗府', async () => {
+ const s = createGame('石台伤退', 'wood', 42);
+ s.pending = {kind:'relic', id:'seal-injured'};
+ s.qiJourney.cultivation.relic = false;
+ s.injury = 3;
+ vi.mocked(load).mockResolvedValue({state:s, recovered:false});
+ app = createApp(App).use(createPinia());
+ app.mount(document.body.appendChild(document.createElement('div'))); await flush();
+ button('继续游戏').click(); await flush();
+ button('查看丹匣封纹').click(); await flush();
+ expect(button('屏息入阵').disabled).toBe(true);
+ expect(button('屏息入阵').textContent).toContain('伤势已重');
+ expect(save).not.toHaveBeenCalled();
+ button('退出遗府 · 丹药未取').click(); await flush();
+ const end = vi.mocked(save).mock.lastCall![0];
+ expect(end.pending).toBeNull();
+ expect(end.qiJourney.cultivation.relic).toBe(false);
+ expect(end.pills).toBe(s.pills);
 });
 afterEach(() => {
   app?.unmount();

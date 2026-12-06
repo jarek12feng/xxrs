@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
+import { condensationFurnace } from "./furnace-view";
 import { formatStones } from "../economy";
 import { buyMaterialError, materialPrice, materialStock, materialText } from "../economy/realm";
 import { workshopLock } from "../workshop/rules";
@@ -157,6 +158,8 @@ const gameScene = computed(() =>
       ? "garden"
       : "home",
 );
+const furnacePresent = computed(() => props.game.realm === 1 && g.value.expedition === "idle");
+const furnace = computed(() => condensationFurnace(g.value));
 const hotspots = computed(() => {
   if (gameScene.value === "cloud") return [
     ...(g.value.farShore
@@ -168,7 +171,7 @@ const hotspots = computed(() => {
     options.value.map((o) => goldenObject(o.action.kind)),
   );
   if (gameScene.value === "home") ids.add("chamber");
-  if (gameScene.value === "home" && g.value.expedition === "idle" && g.value.pills) ids.add("furnace");
+  if (furnacePresent.value) ids.add("furnace");
   return [
     {
       id: "path",
@@ -178,10 +181,10 @@ const hotspots = computed(() => {
               ? "凝露芝心"
               : "守药石偶"
             : g.value.expedition === "prepared" ? "药圃路线与柳知微来信" : "凝露药圃山路",
-      x: 54,
-      y: 43,
+      x: g.value.expedition === "won" ? 60 : 54,
+      y: g.value.expedition === "won" ? 71 : 43,
     },
-    { id: "furnace", label: g.value.pills ? "炉旁的凝丹药瓶" : "合药炉", x: 27, y: 60 },
+    { id: "furnace", label: furnace.value.label, x: 28, y: 80 },
     {
       id: "elder",
       label: g.value.champion === "pending" ? "师门传讯" : "护关阵台",
@@ -196,7 +199,8 @@ const shown = computed(() =>
   g.value.duel
     ? options.value
     : options.value.filter(
-        (o) => goldenObject(o.action.kind) === selected.value,
+        (o) => goldenObject(o.action.kind) === selected.value ||
+          (selected.value === "furnace" && o.action.kind === "prepare"),
       ),
 );
 watch(stageKey, () => {
@@ -219,7 +223,7 @@ watch(hotspots, (objects) => {
   <NarrativeStage
     v-if="visible && !storyOpen"
     class="golden-core"
-    :class="{ 'preparation-choices': (inspectingCloudGate && cloudsParted) || (selected === 'furnace' && g.medicine && !g.pills)
+    :class="{ 'furnace-home': furnacePresent && !resolvingGarden, 'preparation-choices': (inspectingCloudGate && cloudsParted) || (selected === 'furnace' && g.medicine && !g.pills)
       || (selected === 'chamber' && game.realm === 1 && g.site === 'none') }"
     compact-inspector
     aria-label="凝丹机缘与金丹初行"
@@ -240,7 +244,7 @@ watch(hotspots, (objects) => {
           ? '凝露药圃'
           : '听松行前居 · 凝丹筹备'
     "
-    :goal="g.duel || resolvingGarden ? '' : goal"
+    :goal="g.duel || resolvingGarden ? '' : furnacePresent ? furnace.hint : goal"
     :hotspots="resolvingGarden ? [] : hotspots"
     :active="selected"
     :battle="!!g.duel || resolvingGarden"
@@ -251,12 +255,20 @@ watch(hotspots, (objects) => {
     "
     @close="selected = ''"
   >
+    <template v-if="furnacePresent" #prop-furnace>
+      <span class="furnace-props prop-art" aria-hidden="true">
+        <img class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="" />
+        <img class="furnace-item" :src="furnace.image" alt="" />
+      </span>
+    </template>
+    <template v-if="g.expedition === 'won' && gameScene === 'garden'" #prop-path>
+      <img class="garden-heart prop-art" src="/art/scene2d/spring-crack-herb.webp" alt="" />
+    </template>
     <template #world>
-      <img v-if="game.realm === 1 && gameScene === 'home' && g.expedition === 'idle' && (g.medicine || g.pills) && selected !== 'chamber' && !resolvingGarden" class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="煨着炭火的青铜药炉" />
       <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" />
       <CloudCrossing v-if="game.realm === 2" :game="game" :parted="cloudsParted" />
     </template>
-    <template v-if="!selected || selected === 'furnace' || selected === 'chamber'" #status
+    <template v-if="(!selected && !furnacePresent) || selected === 'furnace' || selected === 'chamber'" #status
       ><span v-if="game.realm === 1 && !g.duel"
         >主药 {{ g.medicine }} · 丹药 {{ g.pills }} · 灵地{{
           g.site === "none" ? "未备" : "已备"
@@ -280,6 +292,7 @@ watch(hotspots, (objects) => {
       石偶气势 {{ g.duel.enemy }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
     </p>
     <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>
+    <CondensationPreparation v-if="furnacePresent && selected === 'furnace'" place="furnace" :core="g" />
     <button v-if="selected === 'furnace' && g.pills" @click="selected = 'chamber'">带药去静室</button>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
       {{
@@ -364,7 +377,7 @@ watch(hotspots, (objects) => {
         +2，保留灵地、功法与筑基成果；可重新取药再试。
       </p>
     </template>
-    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && (selected === 'furnace' || selected === 'chamber')" :place="selected" :core="g" />
+    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber'" place="chamber" :core="g" />
     <p v-if="actionReceipt && !g.duel" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <template v-if="game.realm === 2">
@@ -372,6 +385,7 @@ watch(hotspots, (objects) => {
         <p v-else>筑基时，灵气一触山口的横风就散。可在石门前敛住丹元，看看横风下的路。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
       </template>
       <template v-else>
+      <p v-if="furnacePresent && (g.medicine || g.pills || gardenDefeatRecovery(game))">{{ goal }}</p>
       <p>
         宗门内比两胜固定授一份主药；散修、失利或错过会期者，可在筑基后期赴药圃。主药用途相同，也可先参赛再转路。
       </p>
@@ -386,7 +400,22 @@ watch(hotspots, (objects) => {
 </template>
 <style scoped>
 .golden-core.in-combat { --story-inspector-max-height: max(240px, 64dvh); }
-.home-furnace {position:absolute;left:27%;bottom:18%;width:18%;height:26%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:brightness(.84) drop-shadow(3px 4px 2px #2d291f77);pointer-events:none}
+.furnace-props {
+  position: relative;
+  display: block;
+  width: clamp(86px, 12vw, 168px);
+  filter: brightness(.91) drop-shadow(2px 4px 2px #211c1699);
+}
+.home-furnace { display: block; width: 77%; }
+.furnace-item { position: absolute; right: 0; bottom: 0; width: 33%; }
+.garden-heart {
+  display: block;
+  width: clamp(80px, 10vw, 144px);
+  filter: drop-shadow(1px 3px 2px #19211799);
+}
+@media (max-width: 700px) {
+  .furnace-home :deep(.preparation-hero) { left: 44%; bottom: 11%; }
+}
 
 @media (min-width: 601px) {
   .golden-core :deep(.battle-inspector .inspector-actions),

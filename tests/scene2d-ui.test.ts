@@ -85,8 +85,9 @@ it('opening speech can be read without a command and asking produces ordered tur
     expect(JSON.stringify(game.value)).toBe(saved);
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await flush();
     host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
-    host.querySelector<HTMLButtonElement>('[aria-label="询问陆迟 · 听他讲经过"]')!.click(); await flush();
     expect(await readDialogue(host)).toContain('先找温蘅');
+    expect(act).toHaveBeenCalledOnce();
+    expect(JSON.stringify(game.value)).toBe(saved);
   } finally { app.unmount(); }
 });
 

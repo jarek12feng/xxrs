@@ -53,8 +53,9 @@ it("拍卖下品输入与拆分预览一致，真实竞价扣原金额且可重�
   };
   try {
     app.mount(host);
+    await click("拍卖管事");
     await click("领取目录");
-    await click("入席参拍");
+    await click("查看拍品");
     const input = host.querySelector("input")!;
     expect(host.textContent).toContain("下品灵石等值");
     input.value = "12345";

@@ -184,7 +184,7 @@ watch(
       ) {
         const positions: Record<string, number> = inRuins.value
           ? { path: 52, arena: 31, exit: 18 }
-          : shore.value ? { friends: 32, gu: 32, ye: 35, merchant: 51, exit: 18 } : {
+          : shore.value ? { friends: 32, gu: 32, ye: 35, merchant: 64, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,
@@ -194,7 +194,7 @@ watch(
             };
         if (positions[value] !== undefined) {
           // Walking direction and conversational gaze are different: stop facing the person.
-          const personX: Record<string, number> = shore.value ? { gu: 43, ye: 57, friends: 43 } : { gu: 45, ye: 55, friends: 55, arena: 71 };
+          const personX: Record<string, number> = shore.value ? { gu: 43, ye: 57, friends: 43, merchant: 72 } : { gu: 45, ye: 55, friends: 55, arena: 71 };
           walk.walkTo(
             { x: positions[value]!, y: court.value ? 82 : 87 },
             undefined,

@@ -1,5 +1,7 @@
 import type { CacheMove } from "./state";
 
+export const cacheInscription = "沉井未复。余年已尽，栖尘戒与沉纹髓留待来人。";
+
 export const cacheCues = [
   {
     tell: "外环微微松动，两道刻线在潮痕下露了出来。戒还压在内沿。",

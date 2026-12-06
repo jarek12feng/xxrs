@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { heroArt } from "../presentation/art";
 import ItemArt from "../presentation/ItemArt.vue";
+import WoodenArrow from "../presentation/WoodenArrow.vue";
+import StoneCasket from "./StoneCasket.vue";
 import {
   itemGrowthQuote,
   cachePreview,
@@ -12,15 +14,27 @@ import {
   type ItemGrowthAction,
 } from "./rules";
 import { storageProfile } from "./state";
-import { cacheCues } from "./cache-cues";
+import { cacheCues, cacheInscription } from "./cache-cues";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
-const selected = ref("cache");
+const selected = ref(props.game.itemGrowth.trial ? "cache" : "");
 const p = computed(() => props.game.itemGrowth),
   storage = computed(() => storageProfile(p.value));
 const reforge = computed(() =>
   itemGrowthQuote(props.game, { kind: "reforge", relic: "sword" }),
 );
+const remaining = computed(() => 2 - p.value.collected);
+const hint = computed(() => {
+  if (!p.value.discovered) return "石匣盖上刻着一行字，两块青纹石压在匣旁。";
+  if (!remaining.value) return "匣旁只剩两道湿痕，匣盖上的刻字依然清晰。";
+  return remaining.value === 1
+    ? "石匣旁还压着一块器髓，青纹从石缝里透出来。"
+    : "石匣旁的两块器髓浸在浅水里，石面透出细细的青纹。";
+});
+const showReceipt = ref(false);
+watch(p, (current, previous) => {
+  if (current.last !== previous.last) showReceipt.value = previous.discovered;
+});
 const rows = computed(() => {
   const list: { label: string; action: ItemGrowthAction; effect?: string; forecast?: string }[] =
     [];
@@ -45,8 +59,8 @@ const rows = computed(() => {
       action: { kind: "withdraw" },
       effect: "不新增伤势；准备投入不退，之后可重试",
     });
-  } else if (!p.value.discovered) {
-    list.push({ label: "查看石匣铭文", action: { kind: "inspect" } });
+  } else if (selected.value === "cache" && !p.value.discovered) {
+    list.push({ label: "辨读匣盖刻字", action: { kind: "inspect" } });
   } else if (selected.value === "cache" && !p.value.ring) {
     list.push(
       {
@@ -60,7 +74,7 @@ const rows = computed(() => {
         effect: "消耗玄铁料1，无神识门槛",
       },
     );
-  } else if (selected.value === "ore" && p.value.collected < 2) {
+  } else if (selected.value === "ore" && p.value.discovered && remaining.value > 0) {
     list.push(
       {
         label: "将一块器髓收入容器",
@@ -83,48 +97,51 @@ function act(action: ItemGrowthAction) {
   if (!props.busy && !itemGrowthQuote(props.game, action).error)
     emit("act", { type: "itemGrowth", action });
 }
+function select(id: string) {
+  if (id === "exit") return emit("close");
+  selected.value = id;
+  showReceipt.value = false;
+  if (id === "cache" && !p.value.discovered) act({ kind: "inspect" });
+}
 </script>
 <template>
   <NarrativeStage
     image="/art/foundation-journey/inheritance-room.webp"
     title="沉井侧室 · 前人遗物"
     stage-key="relic-cache"
-    :goal="
-      p.trial
-        ? ''
-        : p.ring
-          ? '栖尘戒已得。收取余材，回听松重铸旧器；内层空间可待分念诀研修后修复。'
-          : '石偶倒下后，侧室露出一只石匣。旧戒与余材尚在，可探取，也可暂缓。'
-    "
+    :goal="hint"
     :hotspots="
       p.trial
         ? []
         : [
             {
               id: 'cache',
-              label: p.ring ? '已开启的石匣' : '潮痕石匣',
-              x: 55,
-              y: 49,
+              label: '查看石匣铭文',
+              x: 47,
+              y: 64,
             },
             {
               id: 'ore',
-              label: `沉纹器髓 · 余${2 - p.collected}块`,
-              x: 49,
-              y: 69,
+              label: remaining ? `沉纹器髓 · 余${remaining}块` : '器髓留下的凹痕',
+              x: 70,
+              y: 74,
             },
-            { id: 'exit', label: '返回无名渡', x: 21, y: 70 },
+            { id: 'exit', label: '返回无名渡', x: 13, y: 57 },
           ]
     "
     :active="selected"
     :battle="!!p.trial"
     activity-title="石匣解禁"
-    @select="(id) => (id === 'exit' ? emit('close') : (selected = id))"
+    @select="select"
     @close="selected = ''"
   >
-    <template #status>
-      <p v-if="!p.trial && p.last" class="cache-receipt" role="status">{{ p.last }}</p>
-      <span>{{ storage.name }} · 大件载荷 {{ storage.used }} / {{ storage.capacity }}</span>
+    <template #prop-cache><StoneCasket :open="!!p.ring" /></template>
+    <template #prop-ore>
+      <span class="marrow-bed prop-art" aria-hidden="true">
+        <i v-for="n in remaining" :key="n" class="marrow-piece"></i>
+      </span>
     </template>
+    <template #prop-exit><WoodenArrow signpost class="return-post" /></template>
     <template #world
       ><WalkingActor
         class="cache-player"
@@ -154,28 +171,23 @@ function act(action: ItemGrowthAction) {
         <p class="cache-tell">{{ cacheCues[p.trial.turn]?.tell }}</p>
         <p>三段内解开六重纹路。稳定度耗尽或未能解开都会伤退，伤势 +1。</p>
       </template>
-      <p v-else-if="!p.discovered">
-        铭文被潮痕遮住，匣外的两块器材却仍有灵纹。先看清来历，再决定取什么。
+      <p v-else-if="selected === 'ore' && !p.discovered">
+        两块石料上都带着青纹，石匣盖上似乎刻着它们的来历。
       </p>
+      <p v-else-if="selected === 'ore' && !remaining">两块器髓都已取走，浅水里只剩空凹痕。</p>
       <p v-else-if="selected === 'ore'">
-        {{ storage.name }}当前大件载荷 {{ storage.used }} /
-        {{
-          storage.capacity
-        }}。沉纹器髓可重铸二阶听松灵剑或归元灵瓶。每件需一块器髓、玄铁料{{
-          reforge.iron
-        }}、灵石{{ reforge.stones }}、{{
-          reforge.months
-        }}月；保留原精炼和器纹。余材总共两块，不会再生。
+        {{ storage.name }} · 大件载荷 {{ storage.used }} / {{ storage.capacity }}。每次取一块。
       </p>
-      <p v-else-if="p.ring">
+      <p v-else>匣盖上刻着：「{{ cacheInscription }}」</p>
+      <p v-if="!p.trial && selected === 'cache' && p.ring">
         <ItemArt
           id="relic-ring"
-        />栖尘戒外层已开，能一次收下两块器髓。研修分念诀、有效神识18后，可在听松修复内层。
+        />{{ p.ring === 1 ? "栖尘戒外层已开，能一次收下两块器髓。研修分念诀、有效神识18后，可在听松修复内层。" : "栖尘戒内外两层均已打开。" }}
       </p>
-      <p v-else>
-        旧主人寿尽前留下遗戒与未用完的器材。栖尘戒外层可容大件载荷4；不是突破必需，可以先走自己的道途。
+      <p v-else-if="!p.trial && selected === 'cache' && p.discovered">
+        水留下的潮痕从外环一直绕进匣底，栖尘戒还嵌在内沿。戒的外层可容大件载荷4。
       </p>
-      <p v-if="p.trial && p.last" class="cache-receipt" role="status">{{ p.last }}</p>
+      <p v-if="(p.trial || showReceipt) && p.last" class="cache-receipt" role="status">{{ p.last }}</p>
       <button
         v-for="row in rows"
         :key="JSON.stringify(row.action)"
@@ -192,6 +204,10 @@ function act(action: ItemGrowthAction) {
           ></small
         ><small v-if="row.quote.error">{{ row.quote.error }}</small>
       </button>
+      <details v-if="!p.trial && selected === 'ore' && p.discovered && remaining">
+        <summary>器髓能重铸什么？</summary>
+        <p>二阶听松灵剑或归元灵瓶各需器髓一块、玄铁料{{ reforge.iron }}、灵石{{ reforge.stones }}、{{ reforge.months }}月，保留原精炼和器纹。井中器髓共两块，取尽便无。</p>
+      </details>
       <details v-if="p.trial">
         <summary>本段推演</summary>
         <p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{ row.label }} · {{ row.forecast }}</p>
@@ -209,6 +225,24 @@ function act(action: ItemGrowthAction) {
   </NarrativeStage>
 </template>
 <style scoped>
+.return-post { transform: scaleX(-1); }
+.marrow-bed {
+  position: relative;
+  display: block;
+  width: clamp(62px, 8vw, 108px);
+  aspect-ratio: 1.9;
+  background: radial-gradient(ellipse at 26% 72%, #192a27 0%, #94a39888 14%, transparent 27%),
+    radial-gradient(ellipse at 73% 57%, #192a27 0%, #94a39888 14%, transparent 28%);
+}
+.marrow-piece {
+  position: absolute;
+  width: 52%; height: 76%; left: 0; bottom: 15%;
+  clip-path: polygon(0 67%, 19% 27%, 60% 2%, 79% 16%, 96% 58%, 82% 82%, 32% 99%, 9% 91%);
+  background: linear-gradient(121deg, transparent 36%, #bbd4b3 38%, #7d9f8f 40%, transparent 44%),
+    linear-gradient(149deg, transparent 48%, #91b3a6 49%, transparent 53%),
+    conic-gradient(from -34deg at 38% 47%, #64847b, #acc0a8 22%, #526c60 24%, #283f3a 60%, #688579 62%, #47544e);
+}
+.marrow-piece:nth-child(2) { left: 48%; bottom: 25%; transform: rotate(18deg) scale(.91); }
 .cache-player {
   height: clamp(260px, 32vh, 380px);
   width: calc(clamp(260px, 32vh, 380px) * 0.75);

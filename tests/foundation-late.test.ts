@@ -10,7 +10,9 @@ import {
 import {
   journeyCheckpoint,
   journeyPlayer,
+  replayJourney,
 } from "../tools/foundation-journey-checkpoint";
+import { replayMistCheckpoint } from "../tools/mist-checkpoint";
 
 import {
   challenges,
@@ -34,7 +36,7 @@ it("public-command solo path completes all pre-gold mainline without optional st
   expect(s.foundationJourney.bond).toBe("none");
   expect(s.realm).toBe(1);
   expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
-  expect(journeyCheckpoint("male", true)).toEqual(s);
+  expect(replayJourney(replayMistCheckpoint(), true, "spring")).toEqual(s);
 });
 it("five consecutive ranks settle actual rewards once, keep separate old results, and create visible receipts and history", () => {
   const p = journeyPlayer(journeyCheckpoint("male", true));

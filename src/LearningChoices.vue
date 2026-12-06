@@ -4,6 +4,7 @@ import ManualGiftChoices from "./ManualGiftChoices.vue";
 
 import { computed, ref } from "vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
+import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { relics, type State, type Intent } from "./core";
 import { rescueEcho } from "./adventure";
 import { hasCultivationKit } from './initiation/rules';
@@ -33,7 +34,7 @@ const hotspots = computed(() => [
     ? [{ id: "book", label: "入道功法木匣", x: 39, y: 63 }]
     : []),
   ...(relicAvailable.value
-    ? [{ id: "relic", label: "药队留下的法器木匣", x: 57, y: 65 }]
+    ? [{ id: "relic", label: "药队留下的法器木匣", x: bookAvailable.value ? 72 : 57, y: 65 }]
     : []),
   { id: "exit", label: "回到山路", x: 19, y: 78 },
 ]);
@@ -52,9 +53,9 @@ function inspect(id: string) {
     :title="bookAvailable ? '听松药坪 · 入门抄本' : delivery ? '青嶂关 · 药车抵达' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
-        ? selected === 'book' ? '' : '药坪上备了三册抄本，凭引荐或药队契纸可取一册。'
+        ? '药坪的木匣里放着三册抄本，你可以翻开挑一册。'
         : relicAvailable
-          ? delivery?.text || '药队留下两件法器，请你从中挑一件。'
+          ? '药队把剑和灵瓶放在木匣里，请你挑一件。'
           : '谢礼已收妥，可以继续上路了。'
     "
     :hotspots="hotspots"
@@ -62,23 +63,18 @@ function inspect(id: string) {
     @select="inspect"
     @close="selected = ''"
   >
-    <template #world
-      ><div class="gift-display" aria-hidden="true">
-        <div v-if="bookAvailable" class="book-gift">
-          <img
-            v-for="t in ['spring', 'blade', 'breath']"
-            :key="t"
-            :src="`/art/items/manual-${t}.webp`"
-            alt=""
-          />
-        </div>
-        <div v-if="relicAvailable" class="relic-gift">
-          <img src="/art/items/sword.webp" alt="" /><img
-            src="/art/items/vial.webp"
-            alt=""
-          />
-        </div></div
-    ></template>
+    <template #prop-exit><WoodenArrow signpost /></template>
+    <template #prop-book>
+      <span class="book-gift prop-art" aria-hidden="true">
+        <img v-for="t in ['spring', 'blade', 'breath']" :key="t" :src="`/art/items/manual-${t}.webp`" alt="" />
+      </span>
+    </template>
+    <template #prop-relic>
+      <span class="relic-gift" aria-hidden="true">
+        <img src="/art/items/sword.webp" alt="" />
+        <img src="/art/items/vial.webp" alt="" />
+      </span>
+    </template>
     <template v-if="selected === 'book' && bookAvailable">
       <ManualGiftChoices :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
@@ -108,7 +104,12 @@ function inspect(id: string) {
       ><p>已收进随身行囊。</p>
       <button @click="emit('close')">继续上路</button></template
     >
-    <template v-if="selected !== 'book'" #status><p class="gift-echo">{{ rescueEcho(game.adventure) }}</p></template>
+    <template v-if="selected !== 'book' && (delivery || rescueEcho(game.adventure))" #status>
+      <details class="gift-echo">
+        <summary>{{ delivery ? '药车到关时' : '回想山祠' }}</summary>
+        <p>{{ delivery?.text || rescueEcho(game.adventure) }}</p>
+      </details>
+    </template>
     <template #notes
       ><p>{{ rescueEcho(game.adventure) }}</p>
       <p>
@@ -193,15 +194,8 @@ function inspect(id: string) {
 </style>
 
 <style scoped>
-.gift-display {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
 .book-gift,
 .relic-gift {
-  position: absolute;
-  top: 48%;
   display: flex;
   align-items: flex-end;
   filter: drop-shadow(0 10px 6px #0008);
@@ -209,9 +203,7 @@ function inspect(id: string) {
 /* The cloth-bound copies rest inside a shallow wooden case on the courtyard stones. */
 .book-gift {
   box-sizing: border-box;
-  left: 39%;
-  top: 63%;
-  width: clamp(138px, 13vw, 200px);
+  width: clamp(94px, 13vw, 200px);
   height: clamp(70px, 6vw, 96px);
   align-items: center;
   justify-content: center;
@@ -222,20 +214,22 @@ function inspect(id: string) {
   border-top-color: #a18763;
   border-radius: 2px;
   box-shadow: inset 0 4px 9px #241a15, 0 5px #4c3828, 0 9px #34271e, 0 13px 9px #1e1a1599;
-  transform: translate(-50%, -54%) perspective(260px) rotateX(44deg) rotateZ(-5deg);
+  transform: perspective(260px) rotateX(44deg) rotateZ(-5deg);
 }
-.gift-display .book-gift img {
+.book-gift img {
   width: 31%;
   height: 100%;
   object-fit: contain;
 }
 
 .relic-gift {
-  left: 50%;
+  padding: 3px;
+  background: #513c2b;
+  border: 3px ridge #8c7150;
 }
-.gift-display img {
-  width: clamp(60px, 7vw, 110px);
-  height: 100px;
+.relic-gift img {
+  width: clamp(38px, 6vw, 88px);
+  height: clamp(45px, 7vw, 100px);
   object-fit: contain;
 }
 .gift-option {

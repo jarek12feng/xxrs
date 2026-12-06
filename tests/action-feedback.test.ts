@@ -2,8 +2,20 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { dispatch, type Intent, type State } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
+import { itemGrowthCheckpoint } from "../tools/item-growth-checkpoint";
 const send = (s: State, c: Intent) =>
   dispatch(s, { ...c, id: `feedback-${s.seen.length}` });
+
+it("石匣铭文在当地读，明确封装器髓才显示收取回执", () => {
+  const start = itemGrowthCheckpoint();
+  const inspect = { type: "itemGrowth", action: { kind: "inspect" } } as const;
+  const pack = { type: "itemGrowth", action: { kind: "collect", method: "pack" } } as const;
+  const read = send(start, inspect);
+  const packed = send(read, pack);
+  expect(actionReceipt(start, read, inspect)?.sceneLocal).toBe(true);
+  expect(packed.itemGrowth.packedOre).toBe(1);
+  expect(actionReceipt(read, packed, pack)?.sceneLocal).toBe(false);
+});
 function met() {
   const initial = createGame("验丹", "wood", 42);
   initial.journey.known = ["herb"]; // Alchemy fixture has learned gathering.

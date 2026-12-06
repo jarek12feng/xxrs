@@ -6,6 +6,7 @@ import { combatUnit, type CombatArt } from "../combat";
 const lastArt = ref<CombatArt>();
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { formatStones } from "../economy";
+import { sentences } from "../reading";
 import { controlCosts, equipmentControl, getEquipment } from "../equipment";
 import { treasureQuote } from "../treasures/rules";
 import SceneResponse from "../SceneResponse.vue";
@@ -87,9 +88,9 @@ const guildArrival = computed(() => {
     ? auctionMapInfo(s, "guild", seaQuote(s, { kind: "guild" }).months)?.arrivalOpportunity : "";
 });
 const guildHotspots = [
-  { id: "auction", label: "金丹拍卖厅", x: 60, y: 48 },
-  { id: "guild-chart", label: "商盟潮图桌", x: 10, y: 62 },
-  { id: "exit", label: "返渡航路", x: 18, y: 76 },
+  { id: "auction", label: "金丹拍卖厅", labelOnly: true, x: 60, y: 48 },
+  { id: "guild-chart", label: "商盟潮尺 · 查看刻度", x: 12, y: 62 },
+  { id: "exit", label: "返渡航路", labelOnly: true, x: 18, y: 76 },
 ];
 const cloudSurvey = { kind: "surveyCloudSteps" } as const;
 const cloudSurveyError = computed(() => goldenQuote(props.game, cloudSurvey).error);
@@ -191,6 +192,15 @@ function selectObject(id: string) {
 const unit = computed(() => combatUnit(props.game.realm));
 const scene = computed(() => field.game.value.outerSea);
 const stageKey = computed(() => `sea-${scene.value.location}-${scene.value.cleared}`);
+const seaHint = computed(() => {
+  if (selected.value === "tide-survey") return "";
+  if (canReview.value && !selected.value) return "再入内府前，可到临海静修处试一招。";
+  if (props.game.realm !== 2 || o.value.location !== "ferry" || o.value.duel) return seaGoal(props.game);
+  if (!o.value.met) return props.game.treasures.goldenKnown
+    ? "商旅指过的泊位亮着青灯，顺着灯火便是去沧澜会馆的航路。"
+    : "潮堤上有人勘察退潮遗迹，泊船旁的商旅也熟悉去沧澜会馆的航路。";
+  return sentences(seaGoal(props.game))[0];
+});
 const image = computed(() =>
   scene.value.location === "ruins"
     ? scene.value.cleared
@@ -242,7 +252,14 @@ const hotspots = computed(() => {
       x: 59,
       y: 43,
     },
-    { id: "merchant", landmark: true, label: "商盟泊船 · 沧澜会馆", x: 71, y: 47 },
+    {
+      id: "merchant", kind: "person" as const, label: "商盟行船的商旅", speaker: "商旅",
+      actor: "/art/foundation-journey/frontier-boatman.webp", foot: { x: 72, y: 77 },
+      x: 72, y: 66, speechAnchor: { x: 72, y: 53 },
+      speech: props.game.treasures.goldenKnown
+        ? "认准船头的青灯，从这儿到沧澜会馆是两个月的水路。道友可要搭船？"
+        : "道友丹元已成，过得了潮脊。若想去沧澜会馆查潮图和会期，我给你指泊位。",
+    },
     { id: "treasure", label: "随身法宝与功法", x: 51, y: 76 },
     { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined, x: 22, y: 47 },
     {
@@ -342,7 +359,15 @@ watch(sceneHotspots, (objects) => {
 <template>
   <template v-if="o.location==='guild'">
     <AuctionScene v-if="auctionOpen" venue="golden" :game="game" :busy="busy" @act="emit('act',$event)" @close="auctionOpen=false"/>
-    <NarrativeStage v-else compact-inspector image="/art/auction/golden-hall.webp" title="沧澜会馆 · 商盟泊岸" :goal="seaGoal(game)" stage-key="sea-guild" :hotspots="guildHotspots" :active="selected" @select="selected=$event" @close="selected=''">
+    <NarrativeStage v-else compact-inspector class="guild-quay" image="/art/auction/golden-hall.webp" title="沧澜会馆 · 商盟泊岸"
+      :goal="o.guildChart ? '行囊里的潮图已抄好，仍可到案前对照尺上的两道水痕。' : '泊岸的图桌上，一柄刻着水痕的潮尺压住了商船旧图。'"
+      :body="seaGoal(game)" stage-key="sea-guild" :hotspots="guildHotspots" :active="selected" @select="selected=$event" @close="selected=''">
+      <template #prop-guild-chart>
+        <span class="chart-and-ruler" aria-hidden="true">
+          <img src="/art/items/route-map.webp" alt="" />
+          <span class="tide-ruler"></span>
+        </span>
+      </template>
       <template v-if="selected === 'auction'">
         <button :disabled="busy" @click="auctionOpen = true">进入金丹拍卖厅</button>
         <AuctionDestination :game="game" place="guild" compact />
@@ -386,9 +411,8 @@ watch(sceneHotspots, (objects) => {
             ? '退潮遗迹 · 内府'
             : '退潮遗迹 · 外府'
     "
-    :goal="selected === 'tide-survey' ? '' : canReview && !selected
-      ? '再入内府前，可到临海静修处试一招。'
-      : seaGoal(game)"
+    :goal="seaHint"
+    :body="scene.location === 'ferry' ? seaGoal(game) : undefined"
     :hotspots="field.held.value ? [] : sceneHotspots"
     :active="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
     :battle="!!o.duel || field.held.value"
@@ -510,10 +534,7 @@ watch(sceneHotspots, (objects) => {
       <button v-if="canReview" type="button" @click="selectObject('chamber')">回临海静修处试招</button>
     </div>
 
-    <template v-if="selected === 'merchant'">
-      <p v-if="!game.treasures.goldenKnown">商旅朝你拱手：「道友丹元已成，过得了潮脊。若想去沧澜会馆查潮图和会期，我给你指泊位。」</p>
-      <p v-else-if="guildArrival">{{ guildArrival }}</p>
-    </template>
+    <p v-if="selected === 'merchant' && guildArrival">{{ guildArrival }}</p>
     <div v-for="option in shown" :key="option.id" class="scene-choice">
       <button
         :disabled="busy || !option.available"
@@ -624,6 +645,41 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.outer-sea :deep(.scene-actor[data-hotspot="merchant"]) { width: 14%; height: 30%; }
+.outer-sea :deep(.scene-actor[data-hotspot="merchant"]:focus-visible),
+.guild-quay :deep(.prop-point[data-hotspot="guild-chart"]:focus-visible) { outline: none; }
+.outer-sea :deep([data-hotspot="merchant"]:focus-visible .hotspot-actor),
+.guild-quay :deep([data-hotspot="guild-chart"]:focus-visible .tide-ruler) {
+  filter: drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
+.outer-sea :deep([data-hotspot="merchant"]:focus-visible .actor-name),
+.guild-quay :deep([data-hotspot="guild-chart"]:focus-visible .hotspot-label) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guild-quay { --landscape-position: 12% 62%; }
+.chart-and-ruler {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(66px, 8vw, 112px);
+  height: 48px;
+  filter: drop-shadow(0 3px 2px #231c19aa);
+}
+.chart-and-ruler img { width: 76%; height: 100%; transform: rotate(-8deg); }
+.tide-ruler {
+  position: absolute;
+  inset: 43% 0 auto;
+  height: 11px;
+  transform: rotate(-14deg);
+  border: 1px solid #533b27;
+  border-radius: 2px;
+  box-shadow: inset 0 -2px #705237, 0 1px 1px #342c24;
+  background:
+    linear-gradient(90deg, transparent 30%, #315d58 30% 33%, transparent 33% 65%, #315d58 65% 68%, transparent 68%),
+    repeating-linear-gradient(90deg, transparent 0 6px, #593d29 6px 7px) 4px top / calc(100% - 8px) 45% no-repeat,
+    linear-gradient(#ebd4a1, #b99969);
+}
 .sea-contact { margin: 0 0 6px; color: #eee0be; }
 .combat-retreat-note { margin: 0 0 8px; }
 .outer-sea :deep(.battle-inspector) {

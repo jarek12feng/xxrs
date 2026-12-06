@@ -22,3 +22,21 @@ watch(() => props.signed, (signed) => { freshInk.value = signed; });
 @keyframes trace-journey { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
 @media(prefers-reduced-motion:reduce){.fresh .route-line{animation:none}}
 </style>
+
+<style>
+/* Keep the desk in frame on a narrow field. Both ink and envelope use the
+   same 1672 × 941 cover projection as the painted ledger underneath. */
+.pavilion-field .narrative-world {
+  container-type: size;
+  --landscape-position: 28.5% center;
+}
+.pavilion-field .narrative-world :is(.desk-ink, .desk-letter) {
+  inset: auto;
+  left: 28.5%;
+  top: 50%;
+  width: max(100cqw, calc(100cqh * 1672 / 941));
+  height: max(100cqh, calc(100cqw * 941 / 1672));
+  transform: translate(-28.5%, -50%);
+  pointer-events: none;
+}
+</style>

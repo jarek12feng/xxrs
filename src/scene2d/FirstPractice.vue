@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, nextTick, ref, watch } from "vue";
-import NarrativeStage from "./NarrativeStage.vue";
+import NarrativeStage, { type SceneHotspot } from "./NarrativeStage.vue";
 import type { State } from "../core";
 import { techniques } from "../core";
 import { combatStyle } from "../combat/game";
@@ -13,6 +13,12 @@ import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
 // The yard projects a training silhouette, independent of the player's equipment.
 const targetArt = actorAppearance('hero-male-qi', 'attack', -1);
+const yardPoints: SceneHotspot[] = [
+  { id: "guide", kind: "person", label: "季衡", speaker: "季衡", actorControl: true, x: 9, y: 65,
+    speech: "看它的后脚。剑尖压下来，你可以先稳住脚，也可以抢进半步。想看清剑路，就再等一息。" },
+  { id: "target", label: "练习阵影", actorControl: true, x: 46, y: 65 },
+];
+const selected = ref("target");
 const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
   { standalone: false },
@@ -46,7 +52,7 @@ const reply = {
 };
 const practiceTell = computed(() => {
   if (borrowedHerb.value && move.value === "guard") return "你借草气稳住脚跟，吐息又接上了一轮。";
-  return move.value ? reply[move.value] : "坪上浮起一道剑影，剑尖压低，横扫你的脚踝。";
+  return move.value ? reply[move.value] : "阵影的剑尖压得很低，正对着你的脚踝。";
 });
 const open = ref(false);
 watch(
@@ -55,6 +61,7 @@ watch(
     playback.stop();
     move.value = null;
     borrowedHerb.value = false;
+    selected.value = "target";
     open.value = false;
   },
 );
@@ -91,27 +98,37 @@ const swordOffer = computed(() => {
     stage-key="first-practice"
     image="/art/initiation/tingsong-admission-court.webp"
     :title="`${techniques[main].name} · 药坪试招`"
-    :hotspots="[]"
-    active="practice"
-    @close="emit('close')"
+    goal="季衡在坪边候着，点他听指点，点阵影挑一招。"
+    :hotspots="yardPoints"
+    :active="selected"
+    :show-inspector="selected === 'target'"
+    @select="selected = $event"
+    @close="selected = ''"
   >
+    <template v-if="selected !== 'target'" #heading-actions>
+      <button @click="emit('close')">离开药坪</button>
+    </template>
     <template #status
       ><span>自由试招 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
-    <template #world
-      ><div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]" :key="stroke">
+    <template #world="{ choose }">
+      <div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]">
+        <button type="button" class="yard-point practice-guide" data-hotspot="guide" aria-label="季衡" :aria-pressed="selected === 'guide'" @click="choose('guide')">
+          <img src="/art/initiation/jiheng-standing.webp" alt="季衡" />
+          <span>季衡</span>
+        </button>
         <img
-          :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
+          :key="stroke" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
-        <div class="practice-target">
-          <div class="target-shadow"></div>
+        <button type="button" class="yard-point practice-target" data-hotspot="target" aria-label="练习阵影" :aria-pressed="selected === 'target'" @click="choose('target')">
+          <i class="target-shadow" aria-hidden="true"></i>
           <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
           <span>练习阵影</span>
-        </div>
+        </button>
         <i v-if="playback.frame.value" class="practice-trace" aria-hidden="true"></i>
-      </div></template
-    >
+      </div>
+    </template>
     <div class="practice-console">
       <div>
         <p class="practice-tell">{{ practiceTell }}</p>
@@ -244,7 +261,7 @@ const swordOffer = computed(() => {
 }
 .array-shadow {
   opacity:.63;
-  filter:grayscale(1) sepia(.6) hue-rotate(96deg) saturate(.85) drop-shadow(0 0 6px #97d4c1);
+  filter:grayscale(1) sepia(.6) hue-rotate(96deg) saturate(.85) drop-shadow(0 0 6px #97d4c1) var(--yard-focus, brightness(1));
 }
 .practice-picture img.array-shadow { left:auto; right:16%; }
 .practice-picture span {
@@ -286,6 +303,24 @@ const swordOffer = computed(() => {
   object-fit: contain;
   filter: drop-shadow(0 12px 8px #06130daa);
 }
+.yard-point {
+  position:absolute;
+  padding:0;
+  border:0;
+  background:transparent;
+  pointer-events:auto;
+  cursor:pointer;
+}
+.first-practice-yard button.yard-point:focus-visible {
+  outline:none;
+  --yard-focus:drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
+.yard-point:focus-visible span {text-decoration:underline; text-underline-offset:3px}
+.practice-guide {left:3%; bottom:23%; width:13%; height:30%}
+.practice-guide img {
+  width:100%; height:100%; object-fit:contain; object-position:bottom;
+  filter:drop-shadow(0 5px 3px #251d1a66) var(--yard-focus, brightness(1));
+}
 .practice-target {
   position: absolute;
   left: 57%;
@@ -302,10 +337,11 @@ const swordOffer = computed(() => {
   object-fit:contain;
   object-position:bottom;
 }
-.practice-target span {
+.yard-point span {
   position: absolute;
   bottom: 0;
-  left: 0;
+  left: 50%;
+  translate: -50% 0;
   white-space: nowrap;
   color: #f3dfb7;
   background: #142b24bf;
@@ -400,7 +436,11 @@ const swordOffer = computed(() => {
 .practice-console .practice-borrow { margin-bottom: 8px; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
 .practice-departure .practice-next { flex-basis:100%; margin:0; }
+.first-practice-yard :deep(.npc-speech[data-speaker="guide"]::after) {content:none}
 @media (min-width:901px) {
+  .first-practice-yard > :deep(.npc-speech.speech-bubble[data-speaker="guide"]) {
+    inset:auto 3% 23% auto; width:min(430px,38%);
+  }
   .practice-stage :deep(.narrative-inspector) {
     left:auto; right:3%; top:auto; bottom:72px;
     width:min(430px,39%); max-height:calc(100% - 178px);
@@ -423,14 +463,24 @@ const swordOffer = computed(() => {
     display:grid; grid-template-rows:clamp(240px,36dvh,345px) auto; height:auto; min-height:0; overflow:visible;
     background:#122b23;
   }
+  .first-practice-yard[data-stage="first-practice"]:has(> .speech-bubble) {
+    --conversation-scene-height:clamp(240px,36dvh,345px); padding:0;
+  }
   .first-practice-yard > :deep(.narrative-world) { grid-row:1; grid-column:1; position:relative; inset:auto; height:100%; overflow:hidden; }
-  .first-practice-yard > :deep(.narrative-overview) { position:absolute; inset:12px auto auto 12px; }
-  .first-practice-yard :deep(.narrative-heading) { position:static; padding:0; }
+  .first-practice-yard > :deep(.narrative-overview) { display:contents; }
+  .first-practice-yard :deep(.narrative-heading) { position:absolute; inset:12px auto auto 12px; padding:0; }
+  .first-practice-yard :deep(.narrative-goal) {
+    position:static; grid-area:2 / 1; align-self:start; width:auto; max-width:none; margin:0 8px 8px;
+  }
+  .first-practice-yard > :deep(.npc-speech.speech-bubble[data-speaker="guide"]) {
+    position:relative; grid-area:2 / 1; inset:auto; width:auto; margin:0 8px 8px;
+  }
   .first-practice-yard > :deep(.narrative-inspector) {
     position:relative; grid-row:2; grid-column:1; inset:auto; width:auto; max-height:none; box-sizing:border-box;
     overflow:visible; margin:0 8px 8px; padding:14px 16px;
   }
   .practice-actors > img { left:20%; bottom:8%; height:55%; width:25%; object-position:bottom; }
+  .practice-guide { left:0; bottom:8%; width:21%; height:45%; }
   .practice-target { left:55%; bottom:8%; height:50%; width:25%; }
   .practice-trace { left:34%; bottom:16%; width:25%; }
   .strike .practice-trace { left:37%; bottom:43%; width:22%; height:2%; transform:rotate(-2deg); }

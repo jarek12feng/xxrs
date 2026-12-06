@@ -492,7 +492,9 @@ function baseActionReceipt(
           ? "arena"
           : "world"
         : undefined,
-    sceneLocal: localPactStory || (effective.type === "nascentJourney" && !dead && !enteringUnity && !advancement.length),
+    sceneLocal: localPactStory ||
+      (effective.type === "itemGrowth" && effective.action.kind === "inspect" && after.itemGrowth.discovered) ||
+      (effective.type === "nascentJourney" && !dead && !enteringUnity && !advancement.length),
     storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
     spotlight:
       enteringUnity || chapterComplete ||

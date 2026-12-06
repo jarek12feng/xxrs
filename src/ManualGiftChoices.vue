@@ -20,18 +20,18 @@ const manuals = [
     <p class="terms">任选一册，无需灵石。领书即为主修，可去药坪试招，日后也可换修。</p>
     <p v-if="props.game.journey.main" class="terms">将换下{{ techniques[props.game.journey.main].name }}，原功法仍保留。</p>
     <div v-for="manual in manuals" :key="manual.id" class="gift-option">
+      <img :src="`/art/items/manual-${manual.id}.webp`" alt="" />
+      <div class="entry">
+        <div class="heading"><strong>{{ techniques[manual.id].name }}</strong><span>{{ manual.move }}</span></div>
+        <span :id="prefix + '-' + manual.id" class="use">{{ manual.use }}<template v-if="manual.id === 'spring' && !game.adventure.road.map">补图前可在坊市续养受潮的伤药，只需补 {{ springMedicineHerbs }} 株灵草。</template><em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
+      </div>
       <button
         type="button"
-        :aria-label="'学会并主修 · ' + techniques[manual.id].name"
         :aria-describedby="prefix + '-' + manual.id"
         :disabled="busy || learningBlocked(game)"
         @click="emit('act', { type: 'learning', choice: manual.id, equip: true })"
       >
-        <img :src="`/art/items/manual-${manual.id}.webp`" alt="" />
-        <span class="entry">
-          <span class="heading"><strong><span class="visually-hidden">学会并主修 · </span>{{ techniques[manual.id].name }}</strong><span>{{ manual.move }}</span></span>
-          <span :id="prefix + '-' + manual.id" class="use">{{ manual.use }}<template v-if="manual.id === 'spring' && !game.adventure.road.map">补图前可在坊市续养受潮的伤药，只需补 {{ springMedicineHerbs }} 株灵草。</template><em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
-        </span>
+        学会并主修<span class="visually-hidden"> · {{ techniques[manual.id].name }}</span>
       </button>
     </div>
     <details class="effects">
@@ -44,12 +44,10 @@ const manuals = [
 <style scoped>
 .manual-gifts { display: grid; gap: 7px; }
 .manual-gifts .terms { margin: 0 0 3px; color: #e8dcc1; line-height: 1.55; }
-.manual-gifts .gift-option button {
+.manual-gifts .gift-option {
   display: grid;
-  width: 100%;
-  margin: 0;
   padding: 7px 11px;
-  grid-template-columns: 43px minmax(0,1fr);
+  grid-template-columns: 43px minmax(0,1fr) auto;
   gap: 10px;
   align-items: center;
   text-align: left;
@@ -57,6 +55,14 @@ const manuals = [
   border-left: 2px solid #c9b17a;
   background: #233c30;
   color: #f2ead5;
+}
+.manual-gifts .gift-option button {
+  width:auto; margin:0; padding:6px 9px; min-height:40px;
+  background:#294839; color:#fff5dc; border:1px solid #b6a16c; border-radius:4px;
+}
+@media(max-width:600px) {
+  .manual-gifts .gift-option {grid-template-columns:43px minmax(0,1fr);row-gap:4px}
+  .manual-gifts .gift-option button {grid-column:2;justify-self:start}
 }
 .manual-gifts .gift-option button:hover:enabled,
 .manual-gifts .gift-option button:focus-visible { background: #34513e; border-color: #d5bb86; }

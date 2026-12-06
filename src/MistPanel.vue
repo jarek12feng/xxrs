@@ -325,6 +325,25 @@ function selectHotspot(id: string) {
   mistWorld.value?.approach({x,y:87},speaking ? undefined : ()=>{if(!locked.value)active.value=id;});
 }
 watch(locked,value=>{if(value){mistWorld.value?.cancel();mistWorld.value?.stop();}});
+// Field percentages follow the plants, envelope and tables in MistWorld.
+const mistPropAreas: Partial<Record<State["adventure"]["mist"]["stage"], NonNullable<SceneHotspot["hitArea"]>>> = {
+  letter: { x:27.5, y:48, width:7, height:7 },
+  garden: { x:53.5, y:75, width:14, height:8 },
+  station: { x:54, y:74, width:10, height:9 },
+  archive: { x:59, y:77, width:22, height:11 },
+  home: { x:70.5, y:80, width:19, height:12 },
+  gate: { x:50, y:81, width:8, height:11 },
+};
+const fieldHint = computed(() => {
+  const state = m.value;
+  if (state.stage === "letter") return "灯案上多了一封薄信，封泥还泛着光。";
+  if (state.stage === "archive") return "案上的旧册摊在灯座旁，纸边留着陈渡的字。";
+  if (state.stage === "station") return state.station
+    ? "旧信下的两道阵槽一长一短，亮过的次序还认得出来。"
+    : "檐下的地砖湿透了，两道阵槽之间却压着一封干信。";
+  if (state.stage === "garden" && !state.garden) return "渠口的泥已经开裂，几株引灯草还贴着湿土。";
+  return mistGoal(props.game);
+});
 const hotspots = computed<SceneHotspot[]>(() => {
   const { stage, partner, ward, passed, insight } = m.value;
   const { name, portrait } = person.value;
@@ -332,7 +351,7 @@ const hotspots = computed<SceneHotspot[]>(() => {
   const spots: SceneHotspot[] = [];
   if (!["station", "gate", "archive", "shrine"].includes(stage) || portrait) {
     spots.push({
-      id: "person", kind: portrait ? "person" : undefined,
+      id: "person", labelOnly: !portrait, kind: portrait ? "person" : undefined,
       actor: stage === "garden" ? portrait || undefined : name !== "陆迟" ? sceneSpeakerArt[name] : undefined,
       hitArea: portrait && name === "陆迟" ? { x: foot.x, y: foot.y - 19, width: 12, height: 38 } : undefined,
       foot, label: stage === "camp" && partner === "solo" ? "留下的归程" : name,
@@ -342,7 +361,7 @@ const hotspots = computed<SceneHotspot[]>(() => {
   }
   if (stage !== "camp" || (!ward && !passed && (insight || props.game.adventure.road.solution === "sword"))) {
     const labels = { letter: "灯案上的旧信", camp: "护归阵图", garden: "引灯草与石渠", station: "信阵里的旧信", gate: "回声阵", archive: "旧日记录", home: "探灵灯", shrine: "旧石墙", dormant: "来信" };
-    spots.push({ id: "object", label: labels[stage], x: stage === "letter" ? 28 : stage === "home" ? 71 : 55,
+    spots.push({ id: "object", hitArea: mistPropAreas[stage], label: labels[stage], x: stage === "letter" ? 28 : stage === "home" ? 71 : 55,
       y: atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
   }
   if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 32, y: 47 });
@@ -375,9 +394,10 @@ function invoke(action: MistAction) {
     class="adventure-panel mist-panel world-story-panel"
     aria-label="雾海来信主线"
   >
-    <NarrativeStage :class="{ 'unlit-shrine': m.stage === 'shrine' && !m.revisited, 'mist-return-stage': ['archive','shrine','gate','home'].includes(m.stage) }" :image="scene.image" :title="scene.title" :body="scene.body" :goal="readingRecord || examiningTrace || openingInspection ? '' : mistGoal(game)"
+    <NarrativeStage :class="{ 'pavilion-field': m.stage === 'letter', 'unlit-shrine': m.stage === 'shrine' && !m.revisited, 'mist-return-stage': ['archive','shrine','gate','home'].includes(m.stage) }" :image="scene.image" :title="scene.title" :body="scene.body" :goal="readingRecord || examiningTrace || openingInspection ? '' : fieldHint"
       :stage-key="`mist-${m.stage}-${m.revisited}`" :hotspots="hotspots" :active="active" @select="selectHotspot" @close="active = ''; mistWorld?.cancel()">
       <p v-if="active === 'person' && (m.stage === 'home' && game.journey.maps.sea === 3 && !person.portrait)">{{ mistQuote(game) }}</p>
+      <template #notes><p v-if="fieldHint !== mistGoal(game)">{{ mistGoal(game) }}</p></template>
       <template #world><MistWorld ref="mistWorld" :game="game" @performing="active = ''" /></template>
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 

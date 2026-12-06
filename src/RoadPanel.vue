@@ -6,20 +6,23 @@ import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
 import { auctionLocationError } from "./auction";
 const auctionOpen = ref(false);
-import {roadSpeakerFoot} from "./scene2d/actor-anchors";
+import CharacterSprite from "./presentation/CharacterSprite.vue";
+import {marketPositions,passPositions,roadHomePositions,roadSpeakerFoot} from "./scene2d/actor-anchors";
 import { treasureQuote } from "./treasures/rules";
 import { senseLimit } from "./spirit";
 import "./scene2d/road-home.css";
 import { pavilionKeeperLine } from "./road-ledger";
 import PavilionLedger from "./scene2d/PavilionLedger.vue";
 import RoadHomeMap from "./scene2d/RoadHomeMap.vue";
+import RoadHomeField from "./scene2d/RoadHomeField.vue";
 import MarketMapFolio from "./scene2d/MarketMapFolio.vue";
 import { pavilionRoad } from "./scene2d/pavilion-road";
 import RoadWorld from "./scene2d/RoadWorld.vue";
 import OriginNotes from "./OriginNotes.vue";
-import { expeditionIntermission } from "./expedition/progression";
+import { expeditionGoal, expeditionIntermission } from "./expedition/progression";
 import { awaitingArrayOpening } from "./expedition/presentation";
 import { computed, ref, watch, nextTick, onMounted } from "vue";
+import { roadsideCargo } from "./expedition/cargo";
 import ExpeditionPanel from "./expedition/ExpeditionPanel.vue";
 import { useBattleSettlement } from './scene2d/combat/battle-settlement';
 import RoadEpilogue from "./RoadEpilogue.vue";
@@ -81,13 +84,22 @@ const justJoinedMap = ref(false);
 const expeditionFinishing = ref(false);
 const { result: expeditionSettlement } = useBattleSettlement('expedition');
 const personResult = ref("");
+const marketReply = ref("");
+watch(() => props.game.adventure.road, (now, before) => {
+  if (now.stage !== "market" || before.stage !== "market") {
+    marketReply.value = "";
+  } else if (now.met !== before.met || now.commission !== before.commission ||
+             now.map !== before.map || now.ally !== before.ally) {
+    marketReply.value = dialogueLead(now.result, "郁青");
+  }
+});
 watch(active, () => { personResult.value = ""; });
 watch(() => props.game.adventure.road.result, result => {
   if (active.value === "person") personResult.value = result;
 });
 const spokenReply = computed(() =>
   active.value === "person"
-    ? dialogueLead(personResult.value, road.value.stage === "home" ? "药工" : person.value.name)
+    ? dialogueLead(personResult.value, person.value.name)
     : "",
 );
 const world = ref<InstanceType<typeof RoadWorld>>();
@@ -97,14 +109,30 @@ watch(() => props.receipt, receipt => {
 function selectObject(id:string){
   if(locked.value)return;
   if (id === "work" && cartStep.value !== undefined) return;
+  marketJobsOpen.value = false;
   if(id==='auction'){auctionOpen.value=true;return;}
-  if ((id === 'person' && person.value.name !== '郁青留下的话') ||
-      (id === 'objects' && (atSealedArray.value || (atPass.value && props.game.expedition.cleared === 3)))) {
+  if ((road.value.stage === 'market' && ['work','objects'].includes(id)) || road.value.stage === 'home' || (id === 'person' && person.value.name !== '郁青留下的话') ||
+      (id === 'objects' && atPass.value) || (cartOnSite.value && ['prepare','driver'].includes(id))) {
     active.value = id;
     world.value?.approach(id);
     return;
   }
   active.value='';world.value?.approach(id,()=>{if(!locked.value)active.value=id;});
+}
+const marketJobsOpen = ref(false);
+function openMarketJobs() {
+  if (locked.value) return;
+  marketJobsOpen.value = true;
+  active.value = "work";
+  world.value?.approach("work");
+}
+function closeInspector() {
+  if (active.value === "work" && marketJobsOpen.value) {
+    void pauseMarketWork();
+    return;
+  }
+  active.value = "";
+  world.value?.cancel();
 }
 async function pauseMarketWork() {
   active.value = "";
@@ -115,7 +143,7 @@ async function pauseMarketWork() {
 const marketWorkTitle = computed(() => loopDef(props.game.shortLoops.work?.def ?? "")?.title);
 const cartStep = computed(() => {
   const work = props.game.shortLoops.work;
-  return active.value === "work" && work?.def === "cart" ? work.step : undefined;
+  return active.value === "work" && marketJobsOpen.value && work?.def === "cart" ? work.step : undefined;
 });
 function invoke(action:RoadAction){
   if(locked.value || roadError(props.game,action))return;
@@ -140,19 +168,46 @@ const takingLeave = computed(() => road.value.stage === "beyond" && ["person", "
 const talkingAtPass = computed(() => atPass.value && active.value === "person");
 const inspectingMarketMap = computed(() => road.value.stage === "market" && active.value === "objects");
 const inPavilion = computed(() => road.value.stage === "lookout");
+const homePoints = computed(() => {
+  const { thanked, result } = road.value;
+  const reply = thanked && dialogueLead(result, "药工");
+  const workerLine = thanked ? "山下坊市里，你找郁青。把图展开给他看，他认得我的印。" : "这篓底裂了三次，每次都是她替我补的。来，帮我按一下，我自个儿把最后一扣系上。";
+  return [
+    { id:"healer", actorControl:true, kind:"person" as const, label:"温蘅", x:roadHomePositions.healer.x, y:60,
+      speech:thanked ? "把图沿着旧折痕叠好，路上别叫雨打湿了。" : "瞧，他把竹篾都劈好了，就差篓底这一扣。" },
+    { id:"person", actorControl:true, kind:"person" as const, label:"药工", x:roadSpeakerFoot("home").x, y:62, speechTurns:reply ? reply.split("\n") : [workerLine] },
+    { id:"basket", actorControl:true, label:"药工手里的药篓", x:roadHomePositions.worker.x, y:64 },
+    { id:"objects", actorControl:true, label:"缺角航图", ...roadHomePositions.chart },
+    { id:"road", label:"前路与归途", x:79, y:57 },
+  ];
+});
+const marketPoints = computed(() => [
+  ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:51,y:36}] : []),
+  { id:"person", kind:"person" as const, label:person.value.name, speech:spokenReply.value || marketReply.value || person.value.line, ...marketPositions.yuqing },
+  { id:"objects", label:road.value.map ? "青嶂关行路图" : "摊上的残图", ...marketPositions.chart },
+  { id:"work", kind:marketJobsOpen.value && active.value === "work" ? undefined : "person" as const,
+    speaker:"坊市掌柜", label:marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计",
+    speech:marketWorkTitle.value ? "上回那桩活还给你留着，账上记着做到哪一步了。" : "药单在这边，潮药还等着拣。你想接哪桩，先看看工钱。", ...marketPositions.steward },
+  { id:"prepare", label:"随身行装", x:18, y:83 },
+  { id:"road", label:road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x:88, y:60 },
+]);
 const hotspots = computed(() => cartStep.value !== undefined ? [
   { id:"work", label:cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
-] : inPavilion.value ? [
+] : road.value.stage === "home" ? homePoints.value : road.value.stage === "market" ? marketPoints.value : inPavilion.value ? [
   { id:"person", hitArea: {x:roadSpeakerFoot("lookout").x,y:61,width:10,height:38}, kind:"person" as const, label:"守簿人", speech:pavilionKeeperLine(road.value), x:roadSpeakerFoot("lookout").x, y:62 },
-  { id:"objects", label:"灯下的路簿", x:28.5, y:46 },
+  { id:"objects", hitArea:{x:30.5,y:45.5,width:9,height:8}, label:"灯下的路簿", x:28.5, y:46 },
   { id:"road", label:"前路与归途", x:79, y:55 },
 ] : [
-  ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:road.value.stage === "market" ? 51 : 68,y:36}] : []),
-  { id: "person", hitArea: person.value.name === "郁青留下的话" ? undefined : {x:roadSpeakerFoot(road.value.stage).x,y:roadSpeakerFoot(road.value.stage).y-20,width:11,height:37}, kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speaker: road.value.stage === "home" ? "药工" : undefined, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "home" || road.value.stage === "pass" ? 62 : road.value.stage === "market" ? 58 : road.value.stage === "beyond" ? 62 : 52 },
-  { id: "objects", label: road.value.stage === "home" ? "缺角航图" : road.value.stage === "pass" ? (atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹") : road.value.stage === "market" ? (road.value.map ? "青嶂关行路图" : "摊上的残图") : "沿途痕迹", x: road.value.stage === "home" ? 52 : road.value.stage === "market" ? 31 : road.value.stage === "pass" ? 50 : 56, y: road.value.stage === "home" ? 73 : road.value.stage === "market" ? 67 : road.value.stage === "pass" ? 51 : 42 },
-  ...(road.value.stage === "market" ? [{ id: "work", label: marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计", x: 59, y: 56 }] : []),
-  ...(road.value.stage === "home" ? [] : [{ id: "prepare", label: ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装", x: 22, y: 76 }]),
-  { id: "road", label: road.value.stage === "market" && road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x: road.value.stage === "market" ? 76 : 79, y: road.value.stage === "market" ? 61 : 57 },
+  road.value.stage === "pass" ? {
+    id:"person", kind:"person" as const, label:person.value.name,
+    speech:spokenReply.value || person.value.line, ...passPositions.qingzhang,
+  } : { id: "person", labelOnly: person.value.name === "郁青留下的话", hitArea: person.value.name === "郁青留下的话" ? undefined : {x:roadSpeakerFoot(road.value.stage).x,y:roadSpeakerFoot(road.value.stage).y-20,width:11,height:37}, kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "beyond" ? 62 : 52 },
+  { id: "objects",
+    label: road.value.stage === "pass" ? (atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹") : "沿途痕迹", ...(road.value.stage === "pass" ? passPositions.inscription : {x:56,y:42}) },
+  ...(cartOnSite.value ? [{ id:"driver", kind:"person" as const, label:"车把式", speech:cartReading.value.speech, ...passPositions.cartGrip }] : []),
+  { id: "prepare", label: cartOnSite.value ? "药车与行装" : ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装",
+    ...(cartOnSite.value ? passPositions.cartGrip : {x:22,y:76}) },
+  { id: "road", label: "前路与归途", x: road.value.stage === "pass" ? 90 : 79, y: road.value.stage === "pass" ? 63 : 57 },
 ]);
 watch(() => props.game.adventure.road.stage, () => {
   active.value = "";
@@ -160,10 +215,14 @@ watch(() => props.game.adventure.road.stage, () => {
 });
 watch(() => !!props.game.expedition.duel, inBattle => {
   // Keep the existing expedition inspector mounted for the outcome after the seal has opened.
-  if (inBattle && active.value === "objects") active.value = "prepare";
+  if (inBattle && ["objects","driver"].includes(active.value)) active.value = "prepare";
 });
-watch(() => props.game.adventure.road.map, (joined, previous) => {
+watch(() => props.game.adventure.road.map, async (joined, previous) => {
   justJoinedMap.value = joined && !previous && road.value.stage === "market";
+  if (justJoinedMap.value && ["person","objects"].includes(active.value)) {
+    await nextTick();
+    panel.value?.querySelector<HTMLButtonElement>(`[data-hotspot="${active.value}"]`)?.focus({ preventScroll:true });
+  }
 });
 const choiceGroup = (action: RoadAction) =>
   ["thanks", "talk", "accept", "deliver", "verify", "preserveMedicine", "invite"].includes(action) ? "person" :
@@ -218,15 +277,50 @@ function keyboard(event: KeyboardEvent) {
 const solutionKeys = Object.keys(passSolutions) as PassSolution[];
 const echo = computed(() => passEcho(props.game));
 const road = computed(() => props.game.adventure.road);
+watch(() => road.value.thanked, async (thanked, before) => {
+  if (!thanked || before || road.value.stage !== "home" || !["healer","person","basket"].includes(active.value)) return;
+  active.value = "person";
+  await nextTick();
+  panel.value?.querySelector<HTMLButtonElement>('[data-hotspot="person"]')?.focus({ preventScroll:true });
+});
 const waitingCart = computed(() => road.value.stage === "pass" && !road.value.passed &&
   props.game.expedition.cleared === 0 && !props.game.expedition.duel);
+const cartOnSite = computed(() => atPass.value && props.game.expedition.cleared <= 1 &&
+  !props.game.expedition.duel && !expeditionFinishing.value && !expeditionSettlement.value);
+const cartReading = computed(() => roadsideCargo(props.game.expedition));
+const inspectingEscort = computed(() => cartOnSite.value && ["driver","prepare"].includes(active.value));
+watch(() => props.game.expedition.accepted, async (accepted, previous) => {
+  if (!accepted || previous || !inspectingEscort.value) return;
+  const target = active.value;
+  await nextTick();
+  panel.value?.querySelector<HTMLButtonElement>(`[data-hotspot="${target}"]`)?.focus({ preventScroll:true });
+});
+const inscription = computed(() => {
+  const r = road.value;
+  if (atSealedArray.value) return "两道石纹在阵口扣紧，药签的旧印正落在接缝上。";
+  if (props.game.expedition.cleared === 1) return "药签压着半道石纹，签上的旧印与石缝相合。";
+  if (r.discoveries.includes("marks")) return "三道短线斜穿石纹，都指向石阶的内弯。";
+  if (r.obstacle === "mist") return "雾影漫过裂口，石纹时隐时现。";
+  if (r.obstacle === "gale") return "外阶的砂子擦过石纹，裂口里还积着薄土。";
+  return "石纹沿裂口折向两侧，外阶的草梢贴着石面。";
+});
 const sceneGoal = computed(() => {
   if (active.value === "work" || inspectingMarketMap.value || takingLeave.value ||
     (active.value && (inPavilion.value || atPass.value || road.value.stage === "home")))
     return "";
   if (atSealedArray.value) return "青嶂去守退路，等你叫他开阵。阵核由你来对付。";
+  if (waitingCart.value && props.game.expedition.accepted)
+    return props.game.expedition.effect === "loss" ? "车轮已经垫稳，车把式在车旁等你歇过脚。" : "药篓已经系牢，车把式扶着车辕等你动身。";
   if (waitingCart.value && road.value.obstacle !== "none")
-    return "回来的药车断了篓绳。车把式正从车辙里拣药，旁边那辆车还在等人装货。";
+    return "车把式把断绳绕回掌心，身旁的药车还等着人护送。";
+  const escort = expeditionGoal(props.game);
+  if (escort) return escort;
+  if (waitingCart.value) return "药车在裂石旁候着，青嶂俯身看着石阶上的砂子。";
+  if (road.value.stage === "home" && !road.value.thanked)
+    return "药工正在补篓，手边的矮凳上摊着一张缺角的航图。";
+  if (road.value.stage === "market" && !road.value.passed)
+    return road.value.map ? "摊上的航图已合，墨线从街口通往青嶂关。" : road.value.commission ? "图角压在药秤边，郁青等着这包伤药。" : "秤边露着半角旧纸，郁青就在图摊旁。";
+  if (inPavilion.value && !road.value.surveyed) return "灯下的路簿摊着，刚过的那段山路还空着一笔。";
   return roadGoal(props.game);
 });
 const scene = computed(() => {
@@ -282,9 +376,9 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
       market: [
         { action: "talk", label: "把旧图摊给郁青看" },
         { action: "accept", label: "替脚夫备一包伤药" },
-        { action: "preserveMedicine", label: `用长春诀续养湿药 · 补灵草 ${springMedicineHerbs}` },
-        { action: "deliver", label: "交付灵草 4，换取图角" },
-        { action: "verify", label: "帮忙辨药 · 神识 6 / 心得 2" },
+        { action: "preserveMedicine", label: `用长春诀续养湿药，拼合航图 · 补灵草 ${springMedicineHerbs}` },
+        { action: "deliver", label: "交付灵草 4，换取图角并拼合航图" },
+        { action: "verify", label: "帮忙辨药，拼合航图 · 神识 6 / 心得 2" },
         { action: "invite", label: "邀请郁青一起探路" },
         {
           action: "pass",
@@ -391,10 +485,13 @@ const visibleChoices = computed(() =>
   }),
 );
 const activeChoices = computed(() => visibleChoices.value
-  .filter(({ action }) => choiceGroup(action) === active.value || (active.value === "person" && action === "lookout"))
+  .filter(({ action }) => choiceGroup(action) === active.value ||
+    (inspectingMarketMap.value && ["deliver","verify","preserveMedicine"].includes(action)) ||
+    (action === "thanks" && ["healer","basket"].includes(active.value)) ||
+    (active.value === "person" && action === "lookout"))
   .map(choice => ({ ...choice, error: roadError(props.game, choice.action) })),
 );
-const homeDeparture = computed(() => road.value.stage === "home" && road.value.thanked && ["person", "objects"].includes(active.value));
+const homeDeparture = computed(() => road.value.stage === "home" && road.value.thanked && ["healer", "person", "objects"].includes(active.value));
 const marketDeparture = computed(() => road.value.stage === "market" && road.value.map && !road.value.passed &&
   (active.value === "objects" || (active.value === "person" && justJoinedMap.value)));
 const atFirstArray = computed(() => atPass.value && props.game.expedition.cleared === 1);
@@ -407,7 +504,7 @@ const showRoadControls = computed(() => {
 });
 const showRoadContext = computed(() =>
   active.value !== "work" && road.value.stage !== "home" && !inPavilion.value &&
-  !talkingAtPass.value && !takingLeave.value && !inspectingMarketMap.value,
+  !talkingAtPass.value && !takingLeave.value && !inspectingMarketMap.value && !inspectingEscort.value,
 );
 const showingPassPlans = computed(() =>
   active.value === "objects" && atPass.value && road.value.obstacle !== "none",
@@ -419,7 +516,8 @@ const repeatsPassFinding = computed(() => {
 const marketConversation = computed(() => road.value.stage === "market" && active.value === "person");
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && (!props.game.shortLoops.work || props.game.shortLoops.work.def === "cart"));
-const showResources = computed(() => showRoadContext.value &&
+const showResources = computed(() => showRoadContext.value && (road.value.stage !== "market" || !!active.value) &&
+  !(atPass.value && !active.value && (waitingCart.value || road.value.obstacle === "none")) &&
   (!marketConversation.value || (road.value.commission && !road.value.map)),
 );
 const person = computed(() =>
@@ -427,13 +525,7 @@ const person = computed(() =>
     ? { name: "青嶂", image: "/characters/qingzhang.jpg", line: pavilionRoad(road.value.solution).farewell }
     : echo.value
     ? { name: echo.value.name, image: echo.value.image, line: echo.value.quote }
-    : road.value.stage === "home"
-      ? {
-          name: "药工与温蘅",
-          image: "/art/scene2d/opening-people-v1.png",
-          line: road.value.thanked ? "山下坊市里，你找郁青。把图展开给他看，他认得我的印。" : "这篓底裂了三次，每次都是她替我补的。来，帮我按一下，我自个儿把最后一扣系上。",
-        }
-      : road.value.stage === "pass"
+    : road.value.stage === "pass"
         ? {
             name: "青嶂",
             image: "/characters/qingzhang.jpg",
@@ -446,9 +538,10 @@ const person = computed(() =>
                     : "阵核还在。再理一遍行装，准备好了就进去。"
                 : road.value.discoveries.includes("marks")
                   ? "那道刻痕通到背风处。脚踩石阶，别碰旁边的草根。"
-                  : road.value.obstacle === "mist" ? "眼熟的路最容易认错。你数数外阶有几级，等雾动一下，再数一遍。"
+                  : (road.value.obstacle !== "none" && dialogueLead(road.value.result,"青嶂")) ||
+                    (road.value.obstacle === "mist" ? "眼熟的路最容易认错。你数数外阶有几级，等雾动一下，再数一遍。"
                   : road.value.obstacle === "gale" ? "石缝里那层土还在。站到内弯去，看看同一阵风在那里是什么分量。"
-                  : "脚往里收半步。你听，风还在关楼外头，这里的砂子已经响了。",
+                  : "脚往里收半步。你听，风还在关楼外头，这里的砂子已经响了。"),
           }
         : {
             name:
@@ -483,19 +576,31 @@ const person = computed(() =>
     aria-label="走出听松山主线"
   >
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
-      <NarrativeStage v-else :image="cartStep === undefined ? scene.image : '/scenes/mist-path.jpg'" :title="cartStep === undefined ? scene.name : '渡口药道'" :goal="sceneGoal" :compact-inspector="active === 'work'" :class="{ 'market-work': active === 'work', 'cart-work': cartStep !== undefined, 'market-person': marketConversation, 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="cartStep === undefined ? scene.body : undefined"
-        :stage-key="`road-${road.stage}`" :hotspots="expeditionFinishing || expeditionSettlement ? [] : hotspots" :active="active" :battle="!!game.expedition.duel || expeditionFinishing || !!expeditionSettlement"
-        @select="selectObject" @close="active = ''; world?.cancel()">
-      <template #world>
+      <NarrativeStage v-else :image="cartStep === undefined ? scene.image : '/scenes/mist-path.jpg'" :title="cartStep === undefined ? scene.name : '渡口药道'" :goal="sceneGoal" :compact-inspector="active === 'work' && marketJobsOpen" :class="{ 'pavilion-field': inPavilion && cartStep === undefined, 'market-work': active === 'work' && marketJobsOpen, 'cart-work': cartStep !== undefined, 'market-person': marketConversation, 'market-map': inspectingMarketMap, 'cart-talk': inspectingEscort && active === 'driver', 'pass-cart': inspectingEscort && active === 'prepare', 'pass-mark': atPass && active === 'objects' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement, 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="cartStep === undefined ? scene.body : undefined"
+        :stage-key="`road-${road.stage}`" :hotspots="game.expedition.duel || expeditionFinishing || expeditionSettlement ? [] : hotspots" :active="active" :battle="!!game.expedition.duel || expeditionFinishing || !!expeditionSettlement"
+        @select="selectObject" @close="closeInspector">
+      <template v-if="cartOnSite" #prop-driver><span class="prop-art escort-driver" aria-hidden="true"></span></template>
+      <template v-if="cartOnSite" #prop-prepare><span class="prop-art escort-cart">
+        <img src="/art/escort/cart.webp" alt="" />
+        <img v-if="game.expedition.accepted && game.expedition.cleared === 0" class="cart-load" src="/art/items/herbs.webp" alt="" />
+      </span></template>
+      <template v-if="road.stage === 'pass'" #prop-person><CharacterSprite class="prop-art pass-keeper" character="qingzhang" :label="person.name" /></template>
+      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-person><CharacterSprite class="prop-art" character="yuqing" :label="person.name" /></template>
+      <template v-if="road.stage === 'market' && cartStep === undefined" #prop-work><img class="prop-art market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /></template>
+      <template v-if="atPass" #prop-objects><img class="prop-art pass-stone" src="/art/conclave/spirit-array-stone-v1.webp" alt="" /></template>
+      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
+      <template v-if="['home', 'market', 'pass'].includes(road.stage)" #prop-road><WoodenArrow signpost class="prop-art" /></template>
+      <template #world="{ choose }">
         <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :gender="game.social.gender" :realm="game.realm" />
         <RoadWorld v-else v-show="!game.expedition.duel" ref="world" :game="game" @performed="!marketDeparture && (active = '')" />
+        <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
       </template>
         <template #heading-actions="{ choose }">
           <button v-if="(atFirstArray || atSearchedArray || atSealedArray) && !active && !expeditionFinishing && !expeditionSettlement"
             :disabled="locked" @click="choose('objects')">{{ atSealedArray ? '查看开阵准备' : atSearchedArray ? '查看取出药签的阵眼' : '沿药签查看旧阵' }}<WoodenArrow /></button>
           <button v-else-if="inPavilion && !active && pavilionFoundation" :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
         </template>
-        <template v-if="showResources" #status><img v-if="waitingCart && !active" class="cart-glimpse" src="/art/escort/return.webp" alt="车把式在车轮旁捡拾落药" /><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
+        <template v-if="showResources" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes>
           <details v-if="road.result"><summary>回看上次行路的经过</summary><p>{{ road.result }}</p></details>
           <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
@@ -506,29 +611,35 @@ const person = computed(() =>
           </template>
         </RoadEpilogue>
 
-        <ShortLoopBoard v-if="active === 'work'" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" @pause="pauseMarketWork">
+        <button v-if="active === 'work' && !marketJobsOpen" @click="openMarketJobs">{{ marketWorkTitle ? '续办' + marketWorkTitle : '看看坊市里的活计' }}<WoodenArrow /></button>
+        <ShortLoopBoard v-if="active === 'work' && marketJobsOpen" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" @pause="pauseMarketWork">
           <template #settled>
             <button v-if="game.realm === 0 && game.journey.main === 'blade' && !game.journey.relics.sword"
               :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>
           </template>
         </ShortLoopBoard>
+        <SceneResponse v-if="showRoadContext && road.result && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+        <button v-if="cartFromCommission" class="full" :disabled="locked" @click="openMarketJobs">
+          去看下坡的药车<small>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
+        </button>
+      <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">
+        <p v-if="inspectingEscort && active === 'prepare'" class="cart-observation">{{ cartReading.observation }}</p>
+        <button v-if="inspectingEscort && active === 'driver' && game.expedition.cleared === 1" @click="selectObject('prepare')">到车边看看<WoodenArrow /></button>
+        <p v-if="atPass && active === 'objects' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" class="pass-inscription">{{ inscription }}</p>
+        <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         <div v-if="marketDeparture" class="market-departure">
           <span>航图已合，能沿关前药道前行。</span>
           <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与郁青循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
         </div>
-        <SceneResponse v-if="showRoadContext && road.result && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
-        <button v-if="cartFromCommission" class="full" :disabled="locked" @click="selectObject('work')">
-          去看下坡的药车<small>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
-        </button>
-      <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">
         <ExpeditionPanel
           v-if="
-            (active === 'prepare' || (active === 'objects' && (atFirstArray || atSearchedArray || atSealedArray)) || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
+            (active === 'prepare' || (active === 'driver' && game.expedition.cleared === 0) || (active === 'objects' && (atFirstArray || atSearchedArray || atSealedArray)) || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
             road.map &&
             (!road.passed || game.expedition.accepted)
           "
           :game="game"
           :busy="busy"
+          :cart-inspection="inspectingEscort && game.expedition.cleared === 0"
           :array-inspection="active === 'objects' && atFirstArray"
           @act="emit('act', $event)"
           @cultivate="emit('cultivate')"
@@ -551,6 +662,7 @@ const person = computed(() =>
         </template>
         <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && road.roll > road.chance" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
         <RoadHomeMap v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
+        <p v-if="road.stage === 'home' && active === 'basket'">{{ road.thanked ? '篓底的竹篾已扣紧，余下的篾头也压进了缝里。' : '篓底横着两道旧裂，药工的拇指抵着新穿的竹篾，最后一扣还松着。' }}</p>
         <div v-if="cartCrossing" class="road-plan">
           <p>外侧草梢伏低，内弯的砂砾纹丝不动。和渡口药道的风势一样。</p>
           <button class="primary" :disabled="locked || !!cartCrossingError" @click="invoke('shelteredChallenge')"
@@ -661,7 +773,6 @@ const person = computed(() =>
             <WoodenArrow />
           </button>
         </section>
-        <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         <details
           v-if="active === 'objects' && !inPavilion && observations.length"
           :open="atPass && road.obstacle !== 'none' && !road.discoveries.includes('marks')"
@@ -924,7 +1035,7 @@ const person = computed(() =>
             >
           </button>
         </section>
-        <div v-if="active === 'prepare' || active === 'road'" class="adventure-actions">
+        <div v-if="active === 'road' || (active === 'prepare' && !(inspectingEscort && game.expedition.cleared === 0 && game.expedition.accepted))" class="adventure-actions">
           <button @click="road.surveyed ? emit('map') : emit('cultivate')">
             {{
               road.surveyed
@@ -940,6 +1051,35 @@ const person = computed(() =>
 </template>
 
 <style scoped>
+.road-panel :deep(:is([data-stage="road-market"],[data-stage="road-pass"]) > .narrative-world) { container-type:inline-size; }
+.road-panel :deep(:is([data-stage="road-market"],[data-stage="road-pass"]).inspecting .prop-point:has(> .prop-art)) { opacity:1; }
+.road-panel :deep([data-stage="road-market"] .prop-point:is([data-hotspot="person"],[data-hotspot="work"])) {
+  height:min(24%,23cqw); width:auto; aspect-ratio:2/3; transform:translate(-50%,-100%);
+}
+.road-panel :deep([data-stage="road-market"] .prop-point[data-hotspot="work"]) { height:min(21%,22cqw); }
+.road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="person"]) { width:auto; height:min(30%,24cqw); aspect-ratio:2/3; transform:translate(-50%,-100%); }
+.pass-keeper { transform:scaleX(-1); }
+.road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="objects"]) { width:clamp(54px,7cqw,98px); }
+.pass-stone { display:block; width:100%; }
+.road-panel :deep([data-stage="road-pass"] > .narrative-world) { --escort-cart-width:clamp(86px,18cqw,240px); }
+/* Both buttons use the same world point: the driver's fist meets the near shaft here. */
+.road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="driver"]) {
+  width:calc(var(--escort-cart-width) * .74); height:auto; aspect-ratio:1; transform:translate(-65%,-60%);
+}
+.escort-driver { width:100%; height:100%; background:url("/art/escort/snow-porter.webp") left bottom / 200% 100% no-repeat; transform:scaleX(-1); }
+.road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="prepare"]:has(> .escort-cart)) {
+  width:var(--escort-cart-width); height:auto; min-height:0; aspect-ratio:2; transform:translate(-9%,-64%);
+}
+.escort-cart { position:relative; display:block; width:100%; transform-origin:9% 64%; transform:rotate(10deg); }
+.escort-cart img { display:block; width:100%; }
+.escort-cart .cart-load { position:absolute; right:8%; top:4%; width:25%; }
+.market-steward { width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:scaleX(-1); }
+.road-panel :deep([data-stage="road-market"] .prop-point[data-hotspot="objects"]) { width:clamp(48px,7cqw,104px); }
+@media (max-width:900px) {
+  .road-panel.world-story-panel .narrative-stage:is(.market-map,.pass-mark,.pass-cart) { --map-field-height:clamp(300px,44dvh,420px); height:auto; min-height:0; padding:var(--map-field-height) 12px 12px; }
+  .road-panel :is(.market-map,.pass-mark,.pass-cart) :deep(.narrative-world) { height:var(--map-field-height); bottom:auto; }
+  .road-panel.world-story-panel :is(.market-map,.pass-mark,.pass-cart).inspecting :deep(.narrative-inspector) { position:relative; inset:auto; width:100%; max-height:none; box-sizing:border-box; }
+}
 .market-departure { display:grid; gap:6px; color:#ead6ab; padding:6px 0; }
 .market-departure button { width:100%; text-align:left; }
 .field-traveler { position: absolute; left: 34%; bottom: 10%; width: 190px; height: 250px; filter: drop-shadow(0 10px 8px #0009); }
@@ -987,8 +1127,4 @@ const person = computed(() =>
   }
   .market-person :deep(.narrative-inspector.conversation-actions) { width: min(540px, 46%); }
 }
-</style>
-
-<style scoped>
-.cart-glimpse{display:block;width:clamp(86px,16vh,152px);aspect-ratio:1;object-fit:contain;border-radius:3px;margin:.3em 0}
 </style>

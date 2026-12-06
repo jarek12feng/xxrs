@@ -96,7 +96,7 @@
 .modal[data-panel] .atlas-pin.distant {
   background: #36463e;
 }
-.modal[data-panel] button:where(:not(.panel-fold-button)):not(:disabled):is(:hover, :focus-visible) {
+.modal[data-panel] button:where(:not(.panel-fold-button, .prop-point:has(> .prop-art))):not(:disabled):is(:hover, :focus-visible) {
   background: #365448;
   color: #fff2cd;
   filter: none;

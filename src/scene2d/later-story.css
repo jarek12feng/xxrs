@@ -102,6 +102,14 @@
     > .narrative-overview { grid-area: 2 / 1; }
     > .speech-bubble { grid-area: 3 / 1; }
     > .narrative-inspector { grid-area: 4 / 1; max-height: none; }
+    &:is(.furnace-home, .guild-quay, .outer-sea[data-stage^="sea-ferry-"]) {
+      > .narrative-overview { position: static; }
+      .narrative-overview > .narrative-goal {
+        position: absolute;
+        inset: 10px 12px auto;
+        width: auto;
+      }
+    }
   }
 }
 

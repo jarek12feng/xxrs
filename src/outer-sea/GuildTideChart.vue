@@ -15,8 +15,8 @@ const direct = computed(() => seaQuote(props.game, { kind: "guildToRuins" }));
 
 <template>
   <div class="guild-chart">
+    <p>潮尺下压着一张商船旧图。两刻水纹夹着外礁的水口，另一端接上古渡东侧露出水面的石槽。</p>
     <template v-if="!learned">
-      <p>潮尺下压着一张商船旧图。两刻水纹夹着外礁的水口，另一端接上古渡东侧露出水面的石槽。</p>
       <button type="button" :disabled="busy || !!read.error" @click="$emit('read')">对照潮尺，记下两条近路</button>
       <small v-if="read.error">{{ read.error }}</small>
       <p v-if="!completed" class="chart-detail">备妥避潮行装后，从会馆能直接登船赴遗迹，从古渡走石槽可少候一月。</p>

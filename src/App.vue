@@ -15,7 +15,6 @@ const { largeReading, readingNotice, setTextSize } = useReadingSize();
 import { formatStones } from "./economy";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { monthlyWorkIncome, monthlyGatherIncome } from "./preparation-rates";
-import {cultivationQuote} from "./qi-cultivation/rules";
 import CultivationScene from "./qi-cultivation/CultivationScene.vue";
 import CultivationPanel from "./qi-cultivation/CultivationPanel.vue";
 import { hasCultivationKit } from "./initiation/rules";
@@ -381,7 +380,7 @@ async function closeReceipt() {
   if (modal.value)
     document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
   else if (practiceHandoff)
-    document.querySelector<HTMLButtonElement>('.first-practice-yard .practice-borrow, .first-practice-yard .practice-moves button')?.focus({ preventScroll: true });
+    document.querySelector<HTMLButtonElement>('.first-practice-yard [data-hotspot="target"]')?.focus({ preventScroll: true });
   else if (foundationHandoff === "foundation" && !document.querySelector('.sword-flight-lesson'))
     document.querySelector<HTMLButtonElement>('[data-hotspot="flight-lesson"]')?.focus({ preventScroll: true });
   else if (foundationHandoff === "road") {
@@ -1507,7 +1506,7 @@ onUnmounted(() => {
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
-    :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
+    :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && !['alchemy', 'herb'].includes(game.qiJourney.cultivation.work?.kind ?? '') && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
     :inert="!!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
@@ -1664,7 +1663,7 @@ onUnmounted(() => {
       }"
     >
       <section class="journey">
-        <aside v-if="game.treasures.auction?.entered && !game.treasures.auction.closed" class="opening-guide" aria-label="拍卖正在进行">
+        <aside v-if="game.treasures.auction?.entered && !game.treasures.auction.closed" class="opening-guide auction-return" aria-label="拍卖正在进行">
           <p>你还在拍卖会场。结束竞拍或离场后，再继续修行与行旅。</p>
           <button @click="view='story'; storyEntry=game.treasures.auction?.venue==='golden'?'sea':game.treasures.auction?.venue==='market'?'road':'foundation'; dialog=''">返回拍卖会 · 继续竞拍或离场</button>
         </aside>
@@ -2381,10 +2380,8 @@ onUnmounted(() => {
         </div>
       </template>
       <template v-else-if="event && game && !titleScreen">
-        <template v-if="game.pending?.kind==='relic' && !game.qiJourney.cultivation.relic">
-          <CultivationScene v-if="game.qiJourney.cultivation.work" :game="game" :busy="ui.busy" @act="act" />
-          <section v-else class="relic-seal-entry"><h2 id="modal-title">青石遗府 · 封丹石台</h2><p>丹匣被六重封纹托在石台上。走到这里还不算取得丹药；须稳住阵压、剥离封纹，才能保住这枚孤丹。</p><p>{{cultivationQuote(game,'cultivation:relic').error}}</p><button :disabled="ui.busy||!!cultivationQuote(game,'cultivation:relic').error" @click="act({type:'qiJourney',action:'cultivation:relic'})">屏息入阵 · 亲手解开封丹阵</button><button :disabled="ui.busy" @click="act({type:'qiJourney',action:'cultivation:withdraw'})">退出遗府 · 丹药未取，可独自再来</button></section>
-        </template>
+        <CultivationScene v-if="game.pending?.kind === 'relic' && !game.qiJourney.cultivation.relic"
+          :game="game" :busy="ui.busy" heading-id="modal-title" @act="act" />
         <EventScene v-else
           :image="eventScene || '/scenes/mist-path.jpg'"
           :title="event.title"
@@ -2599,9 +2596,9 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>.relic-seal-entry{min-height:60vh;background:linear-gradient(#12271ecc,#12271ecc),url(/art/qi-progression/qingshi-inner-platform.webp) center/cover;padding:8vh 10vw;color:#f4ead3}.relic-seal-entry p{max-width:650px;line-height:1.8}.relic-seal-entry button{padding:14px;margin:10px}</style>
 
 <style scoped>
+.journey:has(.auction-world) > .auction-return { display: none; }
 .breakthrough-controls .break-details{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.breakthrough-controls .break-details span{white-space:nowrap}.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
 </style>
 

@@ -16,7 +16,7 @@ const signs = computed(() => furnaceSigns(props.work));
   </div>
 </template>
 <style scoped>
-.furnace {position:absolute;left:40%;bottom:24%;width:clamp(130px,17vw,230px);aspect-ratio:1.6;filter:drop-shadow(0 7px 5px #18140ddd);pointer-events:none}
+.furnace {position:relative;width:clamp(108px,17vw,230px);aspect-ratio:1.6;filter:drop-shadow(0 7px 5px #18140ddd);pointer-events:none}
 .bowl,.foot {background:linear-gradient(95deg,#30271e,#746947 22%,#494534 55%,#2b332a 75%,#75654a);border:1px solid #9a8961}
 .bowl {position:absolute;inset:24% 7% 19%;border-radius:16% 16% 44% 44%;box-shadow:inset 0 -4px 5px #372819,inset 0 7px 1px #947d50}
 .bowl::after {content:"";position:absolute;inset:27% 0 24%;border-block:2px ridge #82724a;background:repeating-linear-gradient(120deg,transparent 0 9px,#9d8a592b 10px 12px)}

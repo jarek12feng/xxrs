@@ -1,4 +1,5 @@
 import { prepareRealmAction } from "./realm-preparation";
+import { checkpointCache } from "./checkpoint-cache";
 import { teachingSolution } from "../src/golden-story/teaching";
 import {chooseThunderMove} from "./nascent-thunder-policy";
 /** Public-command journey evidence. No realm, progress or resource fixture edits. */
@@ -24,9 +25,10 @@ export function goldenCompletionPlayer(initial:State) {
   }
   const recentLog=next.log.slice(0,3);
   if(!validState(next))throw Error(`Invalid after ${JSON.stringify(intent)}: ${JSON.stringify(recentLog)}`);
-  if(JSON.stringify(next)!==JSON.stringify(dispatch(state,command)))throw Error('Deterministic replay differs');
-  const restored=migrateSave(JSON.parse(JSON.stringify(next)));
-  if(!restored||JSON.stringify(restored)!==JSON.stringify(next))throw Error(`Save differs after ${JSON.stringify(intent)}`);
+  const saved=JSON.stringify(next);
+  if(saved!==JSON.stringify(dispatch(state,command)))throw Error('Deterministic replay differs');
+  const restored=migrateSave(JSON.parse(saved));
+  if(!restored||JSON.stringify(restored)!==saved)throw Error(`Save differs after ${JSON.stringify(intent)}`);
   state=restored;
  };
  const until=(done:()=>boolean,step:()=>void,label:string,max=200)=>{for(let i=0;!done();i++){if(i>=max)throw Error(`Bound exceeded: ${label}`);step();}};
@@ -40,7 +42,11 @@ export function goldenCompletionPlayer(initial:State) {
  const remember=(name:string)=>{checkpoints[name]=structuredClone(state);};
  return {get state(){return state;},checkpoints,send,until,work,herbs,rest,cultivate,act,lizhao,nascent,remember};
 }
+const lateByBuild = checkpointCache<GoldenBuild>();
 export function goldenLateCheckpoint(main:GoldenBuild='spring') {
+ return lateByBuild(main, () => earnGoldenLate(main));
+}
+function earnGoldenLate(main:GoldenBuild) {
  const p=goldenCompletionPlayer(conclaveCheckpoint(main));
  p.until(()=>p.state.outerSea.reminded,()=>p.send({type:'advance',activity:'cultivate',months:120}),'conclave notice',10);
  p.act({kind:'visit'});p.act({kind:'meet'});

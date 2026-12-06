@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { GoldenCore } from "./state";
+import { condensationFurnace } from "./furnace-view";
 
 const props = defineProps<{ core: GoldenCore; place: "furnace" | "chamber" }>();
+const furnace = computed(() => condensationFurnace(props.core));
 const source = computed(() => {
   const g = props.core;
   if (g.contestMedicine && g.gathered) return "药簿上有师门内比的发药印，也记着从凝露药圃采回的芝心。";
@@ -18,11 +20,11 @@ const chamber = {
 <template>
   <section class="preparation-record" :aria-label="place === 'furnace' ? '炉边药签' : '静室筹备'">
     <template v-if="place === 'furnace'">
-      <img :src="core.pills ? '/art/items/foundation-pill.webp' : '/art/items/medicine-tag.webp'" alt="" />
+      <img :src="furnace.image" alt="" />
       <div>
-        <h3>{{ core.pills ? '封好的凝丹药瓶' : '炉边药签 · 凝露芝心' }}</h3>
-        <p v-if="source">{{ source }}</p>
-        <p>{{ core.pills ? '瓶里封着一枚成丹。开关行功前，药蜡要留完整。' : core.medicine ? '炉口铺着药纱。你可以亲自守火，也可以把一份芝心交给丹师。' : '药纱还是空的。先取一份凝露芝心，再开炉。' }}</p>
+        <h3>{{ furnace.heading }}</h3>
+        <p>{{ furnace.observation }}</p>
+        <details v-if="source"><summary>重读药簿</summary><p>{{ source }}</p></details>
       </div>
     </template>
     <template v-else>

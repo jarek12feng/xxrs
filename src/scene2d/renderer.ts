@@ -39,6 +39,7 @@ export interface StageHandle {
   skipPerformance?(): void;
   stop?(): void;
   focus?(id: string): void;
+  setKeyboardFocus?(id?: string): void;
   settle(calm: boolean): void;
   sync?(state: StageState): void;
   destroy(): void;
@@ -71,6 +72,8 @@ export function mountStage(
   let floor = sceneWalkArea(config.sceneKey ?? "");
   const position = { x: width * (config.entry?.x ?? 35) / 100, y: height * (config.entry?.y ?? 84) / 100 };
   const people = new Map<string,Phaser.GameObjects.Image>();
+  let shrineHerbs: Phaser.GameObjects.Image | undefined;
+  let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
   let environment: ReturnType<typeof observeActionEnvironment> | undefined;
   const placeActor = () => {
@@ -250,6 +253,7 @@ export function mountStage(
         sceneProps.push(art, propShadow);
         art.setScale(((person ? 230 : 90) * unit * scale) / art.height);
         if(person)people.set(o.id,art);
+        if(o.id === "herbs") shrineHerbs = art;
       }
       if(this.textures.exists("opening-people")) {
         if(config.sceneKey === "apothecary") {
@@ -379,6 +383,13 @@ export function mountStage(
     walkTo,
     skipPerformance(){performance?.skip();},
     getPosition(){return {x:position.x / width * 100,y:position.y / height * 100};},
+    setKeyboardFocus(id) {
+      const art = id === "herbs" ? shrineHerbs : id ? people.get(id) : undefined;
+      if (art === keyboardArt) return;
+      keyboardArt?.setBlendMode(Phaser.BlendModes.NORMAL);
+      keyboardArt = art;
+      keyboardArt?.setBlendMode(Phaser.BlendModes.SCREEN);
+    },
     focus(id){
       for(const [key,person] of people){
         person.clearTint();

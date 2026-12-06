@@ -5,6 +5,7 @@ import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import ItemArt from "../presentation/ItemArt.vue";
+import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { goldenGoods, lotInfo, type Venue } from "./catalog";
 import { auctionDeskSpeech, auctionRostrumSpeech } from "./dialogue";
 import {
@@ -17,7 +18,7 @@ import {
 import { formatLifeMonths } from "../progression";
 const props = defineProps<{ game: State; busy: boolean; venue: Venue }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
-const active = ref("desk"),
+const active = ref(""),
   budget = ref(0);
 const def = computed(() => auctionVenues[props.venue]);
 const notice = computed(() => auctionNotice(props.game, props.venue));
@@ -61,37 +62,45 @@ watch(
   (b) => (budget.value = b ?? 0),
   { immediate: true },
 );
-watch(
-  live,
-  (on) => {
-    if (on) active.value = "rostrum";
-  },
-  { immediate: true },
-);
-const deskX = computed(() => props.venue === "market" ? 33 : 25);
-const rostrumX = 38;
-const stewardAtRostrum = computed(() => active.value === 'rostrum' || (live.value && active.value !== 'desk'));
+// Fractions of the original hall paintings. Align the cover crop on the
+// platform itself so its centre stays at the same field percentage on resize.
+const platforms = {
+  market: { x: 45, y: 49, width: 25, height: 16, desk: 18, auctioneer: 67 },
+  foundation: { x: 36, y: 57, width: 41, height: 23, desk: 15, auctioneer: 66 },
+  golden: { x: 44, y: 56, width: 44, height: 20, desk: 15, auctioneer: 74 },
+} as const;
+const platform = computed(() => platforms[props.venue]);
+const stewardX = computed(() => live.value ? platform.value.auctioneer : platform.value.desk);
+const exhibit = computed(() => lot.value && (live.value || currentCatalog.value) ? lot.value : null);
+const hint = computed(() => {
+  if (live.value && lot.value) return `台上正拍${lotInfo(lot.value.item).name}，可先近看再决定是否叫价。`;
+  if (auction.value?.closed) return "拍槌已经搁下，本届拍品的去向都记在台前的拍单上。";
+  if (auction.value && !currentCatalog.value) return "这届已过入场时辰，管事处可问下届会期。";
+  if (exhibit.value) return `首拍的${lotInfo(exhibit.value.item).name}已列在目录上，可到拍台前细看。`;
+  return notice.value.announced ? "向管事领过本届目录，便可到拍台前看货。" : "拍台尚待陈货，管事在厅中候着来问会期的客人。";
+});
 const rostrumLabel = computed(() => live.value && lot.value && auction.value
   ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}`
-  : auction.value?.closed ? "拍台 · 本届去向" : "入席参拍");
+  : auction.value?.closed ? "拍台 · 本届去向" : "拍台 · 查看拍品");
 const hotspots = computed(() => [
   {
-    id: "desk", kind: stewardAtRostrum.value ? undefined : "person" as const,
-    actorControl: !stewardAtRostrum.value, label: stewardAtRostrum.value ? "管事案" : "拍卖管事",
-    speech: auctionDeskSpeech(props.venue, notice.value.announced),
-    x: deskX.value, y: 58,
+    id: "desk", kind: "person" as const, actorControl: true,
+    label: live.value ? "司拍 · 拍卖管事" : "拍卖管事", speaker: live.value ? "司拍" : "拍卖管事",
+    speech: live.value ? auctionRostrumSpeech(props.venue, auction.value, props.game.month) : auctionDeskSpeech(props.venue, notice.value.announced),
+    x: stewardX.value, y: 58, speechAnchor: { x: stewardX.value, y: props.venue === "market" ? 59 : 46 },
   },
-  { id: "catalog", label: "拍品陈列", x: 47, y: 44 },
   {
     id: "rostrum",
-    kind: stewardAtRostrum.value ? "person" as const : undefined,
-    actorControl: stewardAtRostrum.value,
-    speaker: "司拍",
+    speechFrom: "desk",
     speech: auctionRostrumSpeech(props.venue, auction.value, props.game.month),
     label: rostrumLabel.value,
-    x: rostrumX + 6,
-    y: 68,
-    speechAnchor: { x: rostrumX, y: 46 },
+    x: platform.value.x,
+    y: platform.value.y,
+  },
+  {
+    id: "catalog", label: "拍品陈列",
+    x: platform.value.x + platform.value.width * 0.34,
+    y: platform.value.y - platform.value.height * 0.2,
   },
   { id: "exit", label: "厅门", x: 86, y: 77 },
 ]);
@@ -100,11 +109,14 @@ const hotspots = computed(() => [
   <section class="auction-world" :class="{ bidding: live && active === 'rostrum' }" :data-venue="venue" aria-label="拍卖会场">
     <NarrativeStage
       compact-inspector
+      :style="{
+        '--landscape-position': platform.x + '% ' + platform.y + '%',
+        '--platform-width': `max(${platform.width}cqw, ${platform.width * 16 / 9}cqh)`,
+        '--platform-height': `max(${platform.height}cqh, ${platform.height * 9 / 16}cqw)`,
+      }"
       :image="def.image"
       :title="def.place + ' · ' + def.name"
-      :goal="
-        live ? '本场竞价中，落槌才付款' : auction?.closed && active === 'rostrum' ? '拍卖已散场，可查看本届拍品去向' : '询问会期、查看拍品，再决定是否赴会'
-      "
+      :goal="hint"
       :body="def.detail"
       :stage-key="'auction-' + venue"
       :hotspots="hotspots"
@@ -113,18 +125,26 @@ const hotspots = computed(() => [
       @close="active = ''"
     >
       <template #world="{ choose }">
-        <button class="auction-steward" type="button" :data-hotspot="stewardAtRostrum ? 'rostrum' : 'desk'"
-          :aria-label="stewardAtRostrum ? '司拍 · ' + rostrumLabel : '拍卖管事'" :aria-pressed="active === (stewardAtRostrum ? 'rostrum' : 'desk')"
-          :style="{left:(stewardAtRostrum ? rostrumX : deskX) + '%'}" @click="choose(stewardAtRostrum ? 'rostrum' : 'desk')">
-          <img src="/art/characters/market-steward.webp" alt="" /><span>{{ stewardAtRostrum ? '司拍' : '拍卖管事' }}</span>
+        <button class="auction-steward" type="button" data-hotspot="desk"
+          :aria-label="live ? '司拍 · 拍卖管事' : '拍卖管事'" :aria-pressed="active === 'desk'"
+          :style="{left: stewardX + '%'}" @click="choose('desk')">
+          <img src="/art/characters/market-steward.webp" alt="" /><span>{{ live ? '司拍' : '拍卖管事' }}</span>
         </button>
       </template>
-      <template #status
+      <template #prop-rostrum>
+        <span class="painted-platform" aria-hidden="true">
+          <ItemArt v-if="exhibit" :id="art(exhibit.item)" :size="52" />
+        </span>
+      </template>
+      <template #prop-catalog><img class="auction-catalog" src="/art/items/manual-herb.webp" alt="" /></template>
+      <template #prop-exit><WoodenArrow signpost /></template>
+      <template v-if="active" #status
         ><span v-if="!live || active !== 'rostrum'"
           >灵石 {{ formatStones(game.stones) }} · 当前第 {{ game.month }} 月</span
         ></template
       >
       <template v-if="active === 'desk'">
+        <button v-if="live" @click="active = 'rostrum'">查看台上拍品</button>
         <p>
           第 {{ notice.number }} 届：第 {{ notice.opens }} 月开场，第
           {{ notice.closes }} 月截止入场。
@@ -184,6 +204,14 @@ const hotspots = computed(() => [
         </article>
       </template>
       <template v-if="active === 'rostrum'">
+        <div v-if="exhibit" class="lot-preview">
+          <ItemArt :id="art(exhibit.item)" :size="48" />
+          <div>
+            <h4>{{ lotInfo(exhibit.item).name }}</h4>
+            <p>{{ lotInfo(exhibit.item).hint }}</p>
+            <small v-if="!live">起价 {{ formatStones(exhibit.opening) }}灵石 · 每口加 {{ formatStones(exhibit.step) }}灵石</small>
+          </div>
+        </div>
         <h3 v-if="auction?.closed">本届已散场</h3>
         <p v-if="auction?.closed" class="auction-receipt" role="status">
           {{ wonLots.length ? `竞得 ${wonLots.length} 拍，共付 ${formatStones(totalPaid)}灵石。` : "本届三拍均已让过，未付灵石。" }}
@@ -245,8 +273,6 @@ const hotspots = computed(() => [
               落槌即得 · 心得 {{ game.study }} → {{ game.study + 2 }}。研修功法另备灵石与灵草，心得保留。
             </p>
             <p class="bid-reply" role="status">{{ game.treasures.last }}</p>
-            <ItemArt :id="art(lot.item)" :size="72" />
-            <p v-if="lot.item !== 'cultivationNotes'">{{ lotInfo(lot.item).hint }}</p>
           </template>
         </template>
       </template>
@@ -288,6 +314,31 @@ const hotspots = computed(() => [
   height: 100%;
   min-height: 440px;
 }
+.auction-world :deep(.narrative-world) { container-type: size; }
+.auction-world :deep(.world-figures) { z-index: 1; }
+.painted-platform {
+  display: block;
+  position: relative;
+  width: var(--platform-width);
+  height: var(--platform-height);
+}
+.painted-platform .item-art {
+  position: absolute;
+  left: var(--exhibit-left, 50%);
+  bottom: 62%;
+  transform: translateX(-50%);
+  width: clamp(28px, 4vw, 52px);
+  height: auto;
+  filter: drop-shadow(0 2px 2px #28201d99);
+}
+.auction-world[data-venue="market"] { --exhibit-left: 24%; }
+.auction-catalog {
+  display: block;
+  width: clamp(44px, 4vw, 54px);
+  transform: perspective(140px) rotateX(52deg) rotateZ(-12deg);
+}
+.lot-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.lot-preview h4, .lot-preview p { margin: 0; }
 .lot-card {
   display: flex;
   gap: 12px;
@@ -335,8 +386,21 @@ const hotspots = computed(() => [
 <style scoped>
 .auction-world button.auction-steward {position:absolute;bottom:13%;height:41%;transform:translateX(-50%);padding:0;margin:0;border:0;background:transparent;pointer-events:auto;filter:drop-shadow(0 8px 6px #0007)}
 .auction-steward img {display:block;height:100%;width:auto}
-.auction-steward span {position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#142c25;color:#f4e6be;opacity:0;pointer-events:none}
+.auction-steward span {position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;background:#142c25;color:#f4e6be;opacity:0;pointer-events:none}
 .auction-steward:is(:hover,:focus-visible) span {opacity:1}
+.auction-world button.auction-steward:focus-visible,
+.auction-world :deep(.prop-point[data-hotspot="rostrum"]:focus-visible) {
+  outline: none;
+}
+.auction-steward:focus-visible img,
+.auction-world :deep([data-hotspot="rostrum"]:focus-visible .item-art) {
+  filter: drop-shadow(0 0 2px #fff3ca) drop-shadow(0 1px 3px #201c14);
+}
+.auction-steward:focus-visible span,
+.auction-world :deep([data-hotspot="rostrum"]:focus-visible .hotspot-label) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 </style>
 
 <style scoped>
@@ -349,6 +413,10 @@ const hotspots = computed(() => [
 
 <style scoped>
 @media (min-width: 901px) {
+  .auction-world.bidding[data-venue="market"] :deep(.narrative-inspector) {
+    left: 22px;
+    right: auto;
+  }
   .auction-world :deep(.narrative-inspector.conversation-actions) {
     width: min(520px, 42%);
     max-height: 72%;

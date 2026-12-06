@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PillFurnace from "./PillFurnace.vue";
+import SealedPillCase from "./SealedPillCase.vue";
 import { furnaceSigns } from "./pill-furnace";
 import { crossedSeal, sealClue } from "./relic-seal";
 import { dutySituations, dutyOptions, isDuty } from "./duties";
@@ -9,10 +10,13 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { heroArt } from "../presentation/art";
 import CharacterSprite from "../presentation/CharacterSprite.vue";
 import { cultivationQuote, type CultivationAction } from "./rules";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; headingId?: string }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
-const w = computed(() => props.game.qiJourney.cultivation.work!);
-const active = ref("work");
+const w = computed(() => props.game.qiJourney.cultivation.work);
+// At the sealed platform the pending event exists before the player enters the formation.
+const kind = computed(() => w.value?.kind ?? "relic");
+const physicalProp = computed(() => ["alchemy", "herb", "relic"].includes(kind.value));
+const active = ref(physicalProp.value ? "" : "work");
 const title = computed(
   () =>
     ({
@@ -23,22 +27,29 @@ const title = computed(
       herbs: "山下药舍 · 辨药施治",
       watch: "听松夜路 · 护灯引路",
       copy: "藏卷阁 · 校勘旧卷",
-    })[w.value.kind],
+    })[kind.value],
 );
 const image = computed(() =>
-  ["herb", "relic"].includes(w.value.kind)
+  ["herb", "relic"].includes(kind.value)
     ? "/art/qi-progression/qingshi-inner-platform.webp"
-    : w.value.kind === "watch"
+    : kind.value === "watch"
       ? "/scenes/mist-path.jpg"
-      : w.value.kind === "circulation"
+      : kind.value === "circulation"
         ? "/scenes/moon-terrace.png"
-        : w.value.kind === "copy"
+        : kind.value === "copy"
           ? "/art/foundation-journey/inheritance-room.webp"
           : "/scenes/apothecary.jpg",
 );
-const furnace = computed(() => w.value.kind === "alchemy" ? furnaceSigns(w.value) : null);
+const furnace = computed(() => w.value?.kind === "alchemy" ? furnaceSigns(w.value) : null);
+const crossed = computed(() => !!w.value && crossedSeal(w.value));
+const rootClue = computed(() => (w.value?.pressure ?? 0) > 1
+  ? "石缝里的水一阵阵上涌，芝草的细根被扯得笔直。"
+  : "水贴着石缝慢慢淌过，芝草的细根松了下来。");
+const sealHint = computed(() => crossed.value
+  ? "丹匣一角有两道封纹交叠，下面透出一线光。"
+  : w.value?.progress ? "丹匣上几道刻痕已暗，余下的纹光仍沿匣盖游走。" : "六重封纹扣住丹匣，一线微光沿着匣盖游走。");
 const state = computed(() =>
-  w.value.kind === "alchemy"
+  !w.value ? "" : w.value.kind === "alchemy"
     ? `${furnace.value!.name} · ${furnace.value!.fire} · 炉中余力 ${w.value.vigor}`
     : ["circulation", "relic"].includes(w.value.kind)
       ? `${w.value.kind === "relic" ? "封纹" : "周天"} ${w.value.progress}/6 · ${w.value.kind === "relic" ? "阵压" : "脉压"} ${w.value.pressure}/5 · 灵息 ${w.value.vigor}`
@@ -47,12 +58,13 @@ const state = computed(() =>
         : `已办妥 ${w.value.progress}/3 · 余力 ${w.value.vigor} · 请据现场决定处置`,
 );
 const situation = computed(() =>
-  isDuty(w.value.kind)
+  !w.value ? "石台上的六重封纹依次亮起，纹光沿着匣沿绕回原处。" : isDuty(w.value.kind)
     ? dutySituations[w.value.kind][w.value.pressure]!.clue
-    : w.value.kind === "relic" ? sealClue(w.value, props.game.memories.crossing) : furnace.value?.liquid ?? "",
+    : w.value.kind === "relic" ? sealClue(w.value, props.game.memories.crossing)
+      : w.value.kind === "herb" ? rootClue.value : furnace.value?.liquid ?? "",
 );
 const options = computed(() =>
-  isDuty(w.value.kind)
+  !w.value ? [["relic", "屏息入阵 · 亲手解开封丹阵", "剥离六重封纹，阵压达到5便会失手"]] : isDuty(w.value.kind)
     ? dutyOptions[w.value.kind].map((o) => [
         ...o,
         "每次处置余力−1；判断不当额外损失3",
@@ -66,10 +78,10 @@ const options = computed(() =>
           ["condense", "收拢成丹", "倾匙，将丹珠收入瓶中"],
         ],
         relic: [
-          ["circulate", "整股破禁", "灵息贯入相连的封纹，可以一气揭下两重"],
+          ["circulate", "整股破禁", crossed.value ? "整股灵息会撞上交叠的封纹" : "灵息贯入相连的封纹，可以一气揭下两重"],
           ["spread", "沿纹慢解", "从纹路边缘缓缓引开灵光"],
           ["ease", "疏导阵压", "阵压−3、灵息−1"],
-          ...(crossedSeal(w.value) ? [["wash", "草汁润纹", "捻碎两株灵草，将药汁滴入细缝"]] : []),
+          ...(crossed.value ? [["wash", "草汁润纹", "捻碎两株灵草，将药汁滴入细缝"]] : []),
         ],
         circulation: [
           ["circulate", "整股行气", "周天+2、脉压+2、灵息−2"],
@@ -115,62 +127,64 @@ const reason = (id: string) =>
 </script>
 <template>
   <NarrativeStage
+    :class="{ 'cultivation-prop-field': physicalProp }"
     :title="title"
+    :heading-id="headingId"
     :image="image"
-    :stage-key="'practice-' + w.kind"
+    :stage-key="'practice-' + kind"
     :goal="
-      w.kind === 'alchemy'
-        ? '药笺上写着：“芝吐白髓，二液牵丝，金珠断尾。”'
-        : w.kind === 'relic'
-          ? '保住丹匣，剥离六重封纹；阵压达到5便会失手。'
-          : w.kind === 'circulation'
+      furnace
+        ? furnace.liquid
+        : kind === 'relic'
+          ? sealHint
+          : kind === 'circulation'
             ? '贯通小周天，脉压达到5便会散功。'
-            : w.kind === 'herb'
-              ? '护住三段主根，再将玉髓芝收入药匣。'
+            : kind === 'herb'
+              ? rootClue
               : '完成眼前事务，验收后才有报酬。'
     "
     :hotspots="[
       {
         id: 'work',
         label:
-          w.kind === 'circulation'
+          kind === 'circulation'
             ? '经脉与灵息'
-            : w.kind === 'relic'
-              ? '察看匣纹'
-              : w.kind === 'herb'
-              ? '玉髓芝与地脉'
-              : w.kind === 'alchemy' ? '查看丹炉'
-                : w.kind === 'herbs' ? '看药碗与药签' : w.kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
-        x: w.kind === 'relic' ? 48 : 57,
-        y: w.kind === 'alchemy' ? 73 : w.kind === 'relic' ? 68 : 55,
+            : kind === 'relic'
+              ? '查看丹匣封纹'
+              : kind === 'herb'
+              ? '查看玉髓芝根脉'
+              : kind === 'alchemy' ? '查看丹炉'
+                : kind === 'herbs' ? '看药碗与药签' : kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
+        x: physicalProp ? 48 : 57,
+        y: kind === 'herb' ? 75 : physicalProp ? 68 : 55,
       },
     ]"
     :active="active"
     @select="active = $event"
     @close="active = ''"
   >
+    <template v-if="physicalProp" #prop-work>
+      <PillFurnace v-if="kind === 'alchemy' && w" class="prop-art" :work="w" />
+      <SealedPillCase v-else-if="kind === 'relic'" class="prop-art" :loosened="w?.progress ?? 0" :crossed="crossed" />
+      <img v-else class="jade-herb prop-art" src="/art/scene2d/valley-herb-roots.webp" alt="" />
+    </template>
+    <template v-if="furnace" #notes><p>药笺上写着：“芝吐白髓，二液牵丝，金珠断尾。”</p></template>
     <template #world>
       <CharacterSprite
         class="actor"
         :character="heroArt(game.social.gender, game.realm)"
-        :pose="w.kind === 'circulation' ? 'meditate' : 'idle'"
+        :pose="kind === 'circulation' ? 'meditate' : 'idle'"
         :facing="1"
         :label="game.name"
       />
-      <PillFurnace v-if="furnace" :work="w" />
-      <div v-else
+      <div v-if="w && !physicalProp"
         class="practice-object"
-        :class="[w.kind, { crossed: crossedSeal(w) }]"
+        :class="w.kind"
         :style="{ '--pressure': w.pressure }"
         aria-hidden="true"
       >
         <i v-for="n in 6" :key="n" :class="{ lit: n <= w.progress }"></i
         ><img
-          v-if="w.kind === 'herb'"
-          class="object-art"
-          src="/art/qi-progression/dew-herb.webp"
-          alt=""
-        /><img
           v-if="w.kind === 'watch'"
           class="object-art"
           src="/art/items/spirit-lantern.webp"
@@ -181,24 +195,18 @@ const reason = (id: string) =>
           src="/art/items/manual-herb.webp"
           alt=""
         /><span>{{
-          w.kind === "relic"
-              ? "封丹石匣"
-              : w.kind === "herb"
-                ? "玉髓芝"
-                : w.kind === "circulation"
-                  ? "小周天"
-                  : w.kind === "watch"
-                    ? "引路灯"
-                    : w.kind === "copy"
-                      ? "原签与校本"
-                      : "药碗与药签"
+          w.kind === "circulation"
+            ? "小周天"
+            : w.kind === "watch"
+              ? "引路灯"
+              : w.kind === "copy" ? "原签与校本" : "药碗与药签"
         }}</span>
       </div>
     </template>
-    <p class="state" role="status">{{ state }}</p>
-    <p v-if="furnace" class="situation" aria-live="polite">{{ situation }}</p>
-    <p>{{ game.qiJourney.cultivation.last }}</p>
-    <p v-if="!furnace" class="situation">{{ situation }}</p>
+    <p v-if="state" class="state" role="status">{{ state }}</p>
+    <p v-if="physicalProp" class="situation" aria-live="polite">{{ situation }}</p>
+    <p v-if="w">{{ game.qiJourney.cultivation.last }}</p>
+    <p v-if="!physicalProp && situation" class="situation">{{ situation }}</p>
     <div class="actions">
       <button
         v-for="o in options"
@@ -210,7 +218,7 @@ const reason = (id: string) =>
       </button>
     </div>
     <button :disabled="busy" @click="act('withdraw')">
-      收手退回 · 已用物资与年月不退
+      {{ w ? '收手退回 · 已用物资与年月不退' : '退出遗府 · 丹药未取，可独自再来' }}
     </button>
   </NarrativeStage>
 </template>
@@ -243,10 +251,17 @@ const reason = (id: string) =>
   border: 1px solid #a7c9b1;
   border-radius: 50%;
 }
-.practice-object.crossed i:nth-child(3), .practice-object.crossed i:nth-child(4) {
-  border-radius: 2px; transform: rotate(45deg); border-color: #f1c787;
+.jade-herb {
+  display: block;
+  width: clamp(86px, 10vw, 140px);
+  height: auto;
+  filter: drop-shadow(1px 3px 2px #192117a8);
 }
-.practice-object.crossed i:nth-child(4) { margin-left: -12px; }
+.cultivation-prop-field :deep(button.narrative-hotspot.prop-point) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .practice-object i.lit {
   background: #eed189;
   box-shadow: 0 0 12px #eed189;
@@ -280,5 +295,17 @@ const reason = (id: string) =>
 .actions small {
   display: block;
   margin-top: 6px;
+}
+@media (max-width: 600px) {
+  :is([data-stage="practice-herb"], [data-stage="practice-relic"]) .actor.character-sprite {
+    left: 7%;
+  }
+  .story-location > .narrative-stage.cultivation-prop-field {
+    min-height: max(440px, calc(100dvh - 210px));
+  }
+  .cultivation-prop-field :deep([data-hotspot="work"]) {
+    margin-left: 19%;
+    margin-top: 5%;
+  }
 }
 </style>

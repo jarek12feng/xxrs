@@ -371,7 +371,8 @@ it.each(['skip', 'complete'] as const)("first guidance equips earned power and g
   await flush();
   expect(document.querySelector('.feedback-layer')).toBeNull();
   const borrow = button("借一株草，试守回气");
-  expect(document.activeElement).toBe(borrow);
+  expect(document.activeElement).toBe(document.querySelector('.first-practice-yard [data-hotspot="target"]'));
+  expect(document.querySelector('.practice-moves [aria-pressed="true"]')).toBeNull();
   borrow.click();
   await flush();
   expect(

@@ -35,6 +35,10 @@ npm run dev
 
 打开终端显示的本地网址。生产构建输出到 `dist/`，可由静态服务器托管。
 
+日常改动可先运行 `npm run test:changed`，按当前工作区的变更和模块依赖选择用例。检查已提交的分支差异可运行 `npm run test:changed -- origin/main`。只改样式或素材时，另在游戏现场检查遮挡和点击范围。
+
+提交前运行全量回归与构建。
+
 ```sh
 npm test
 npm run typecheck

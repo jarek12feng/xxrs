@@ -17,6 +17,24 @@ export function deliveryScene(cargo: EscortCargo | undefined) {
     text: cargoDelivery[cargo],
   };
 }
+export function roadsideCargo(q: State["expedition"]) {
+  if (q.cleared === 1) return {
+    speech: q.cargo === "scattered" ? "剩的药刚分作两包，药童都接住了。你也歇歇脚。" : "过了这段山道，药童就能接手了。你也歇歇脚。",
+    observation: q.cargo === "scattered" ? "松开的篓绳垂在车板旁，板缝里落着几截药根。" : "药车停在山门边，车把上绕着解下的篓绳。",
+  };
+  if (q.effect === "loss") return {
+    speech: "车轮我垫住了。你先喘口气，要再走时叫我。",
+    observation: "车轮下垫着一块石头，篓绳重新系在车板上。",
+  };
+  if (q.accepted) return {
+    speech: "我扶车辕，你照看车尾。等你招呼，我再起车。",
+    observation: "药篓已经系牢，篓绳在车尾打了两道结，车轮还停在原处。",
+  };
+  return {
+    speech: "我看他冲着人来的，谁知道他擦着车身就过去了。下一趟，你肯跟车走一程么？",
+    observation: "车板上搁着一只竹篓，长长的篓绳从车辕绕到后轮旁。",
+  };
+}
 export const cargoBeat = {
   guarded: "你贴住车尾架刀。车把式趁这一息把药篓拖回车板。",
   pursued: "你踏进车辙，两道剑光一先一后。实剑挑开刀背，那人退离车尾，刀没沾身。",

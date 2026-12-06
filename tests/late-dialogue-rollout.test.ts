@@ -51,6 +51,8 @@ it('auction speech can be dismissed without dispatching or delaying the catalog 
   const host = document.body.appendChild(document.createElement('div'));
   const app = createApp({render: () => h(AuctionScene, {game, busy:false, venue:'market', onAct:act})});
   app.mount(host); dispose = () => app.unmount(); await nextTick();
+  expect(host.querySelector('.spoken-dialogue')).toBeNull();
+  host.querySelector<HTMLButtonElement>('[data-hotspot="desk"]')!.click(); await nextTick();
   expect(host.querySelector('.spoken-dialogue')).not.toBeNull();
   host.querySelector<HTMLButtonElement>('.dialogue-close')!.click(); await nextTick();
   expect(act).not.toHaveBeenCalled(); expect(JSON.stringify(game)).toBe(before);
