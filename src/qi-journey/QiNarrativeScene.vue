@@ -9,6 +9,8 @@ import AdmissionChoices from "../initiation/AdmissionChoices.vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
+import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
+import "./field-layout.css";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
@@ -55,6 +57,25 @@ const exchangeReport = computed(() => n.value.duel?.turn
   ? splitExchangeReport(n.value.last, `${enemy.value.name}气势`)
   : null);
 const bedSettled = computed(() => ["won", "processed", "applied"].includes(n.value.phase));
+const caveFixture = computed(() => bedSettled.value
+  ? { id: "table", label: "药性处置台", actorControl: true, x: 49, y: 34, width: 11, height: 9 }
+  : { id: "bed", label: "废药床与旧阵", actorControl: true, x: 30, y: 45, width: 19, height: 12 });
+const notebook = computed(() => ({ id: "notes", label: n.value.notes === "undecided" ? "额外札记" : "札记原处",
+  actorControl: true, x: 68, y: 43, width: 6, height: 7 }));
+const caveTargets = computed(() => bedSettled.value ? [caveFixture.value, notebook.value] : [caveFixture.value]);
+const paintedCave = ref<InstanceType<typeof PaintedSceneTargets>>();
+const caveStops: Record<string, [number, number]> = { bed:[41,56], table:[55,44], notes:[60,54] };
+const depth = computed(() => Math.max(.46, Math.min(1, (walk.position.value.y - 15) / 69)));
+const notesReading = computed(() => {
+  switch (n.value.notes) {
+    case "shared": return "卢雁回那一份已经抄好，你这份留着阵槽旁的批注。";
+    case "left": return "札记已交给卢雁回，石台上只剩一小片压纸的碎石。";
+    case "claimed": return n.value.pursuit === "yielded"
+      ? "石台已经空了。那本札记后来在青嶂支路交了出去。"
+      : "札记已经收进行囊，台面留着一块没沾灰的印子。";
+    default: return "石台旁压着一本薄册，页边写满了阵槽的深浅。";
+  }
+});
 const teacherSpeech = computed(() => {
   const { game } = props;
   if (n.value.phase === "applied") return "回来了。手给我，先搭一搭脉。石涧那股药气，回来路上可还翻过？";
@@ -86,17 +107,14 @@ const points = computed(() =>
     : n.value.location === "home"
       ? [
           { id: "teacher", kind: "person" as const, label: "药队与温蘅", speaker: "温蘅", actor: "/art/characters/wenheng.webp", foot: {x:17,y:84}, speech: teacherSpeech.value, x: 17, y: 55 },
-          { id: "home", label: "家中药囊与家书", labelOnly: true, x: 43, y: 75 },
+          { id: "home", label: "家中药囊与家书", x: 40, y: 85 },
           { id: "road", label: "石涧与青嶂支路", labelOnly: true, x: 75, y: 65 },
         ]
       : n.value.location === "cave"
         ? [
             { id: "companion", kind: "person" as const, label: "卢雁回", speaker: "卢雁回", actor: "/art/scene-people/lu-yanhui-standing-v1.webp",
               foot: {x:17,y:86}, speechAnchor: {x:18,y:28}, speech: caveCompanionSpeech.value, x: 17, y: 69 },
-            ...(bedSettled.value ? [
-              { id: "table", label: "药性处置台", labelOnly: true, x: 49, y: 41 },
-              { id: "notes", label: "额外札记", labelOnly: true, x: 64, y: 47 },
-            ] : [{ id: "bed", label: "废药床与旧阵", labelOnly: true, x: 40, y: 55 }]),
+            ...caveTargets.value,
             { id: "exit", label: "右侧退路", labelOnly: true, x: 85, y: 65 },
           ]
         : [
@@ -121,10 +139,15 @@ function select(id: string) {
   sceneResponse.value = "";
   const p = points.value.find((p) => p.id === id);
   const speaking = p && "kind" in p && p.kind === "person";
-  active.value = speaking ? id : "";
-  walk.walkTo({ x: Math.min(75, Math.max(25, p?.x ?? 35)), y: 84 }, speaking ? undefined : () => {
-    active.value = id;
-  });
+  if (!p) return;
+  active.value = id;
+  const floor = caveStops[id];
+  if (floor && paintedCave.value) {
+    walk.walkTo(paintedCave.value.floorPoint(...floor), undefined, paintedCave.value.floorPoint(p.x,p.y).x);
+  } else {
+    const stopX = speaking ? (id === "rival" ? 37 : 40) : Math.min(76, Math.max(35, p.x - 10));
+    walk.walkTo({ x: stopX, y: 86 }, undefined, p.x);
+  }
 }
 let submitted: { state: State; move?: Move; art?: CombatArt } | undefined;
 function act(action: QiNarrativeAction, art?:CombatArt) {
@@ -311,10 +334,18 @@ watch(
     <template v-if="n.location === 'home' && !battleResult" #heading-actions>
       <button type="button" @click="emit('close')">回到山下街口</button>
     </template>
+    <template v-if="n.location === 'home'" #prop-home>
+      <span class="prop-art family-pouch"><img src="/art/initiation/ferry-herb-pouch.webp" alt="" /><img src="/art/items/family-letter.webp" alt="" /></span>
+    </template>
     <template #world>
       <CaveAtmosphere v-if="shownLocation === 'cave' && !battleResult" :phase="n.phase" />
+      <PaintedSceneTargets v-if="shownLocation === 'cave' && !battleResult" ref="paintedCave" :points="caveTargets" :active="active" @select="select">
+        <template #notes><img v-if="n.notes === 'undecided'" class="cave-notebook" src="/art/items/manual-herb.webp" alt="" />
+          <i v-else class="paper-weight" aria-hidden="true"></i></template>
+      </PaintedSceneTargets>
       <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
       <WalkingActor v-if="!combat"
+        :style="{ '--cave-depth': shownLocation === 'cave' ? depth : 1 }"
         :character="heroArt(game.social.gender, game.realm)"
         :label="game.name"
         :position="walk.position.value"
@@ -376,7 +407,7 @@ watch(
     <p v-if="sceneResponse" role="status" class="cave-response">{{ sceneResponse }}</p>
     <AdmissionChoices v-if="active === 'teacher' && game.journey.branch === 'none'" :game="game" :busy="busy" @act="emit('act',$event)" />
     <p v-if="active === 'rival' && n.pursuit !== 'defeated'">段厉 · 炼气后期。交出额外札记会失去记卷加成，已练成的护脉法保留。</p>
-    <p v-if="!sceneResponse && active === 'notes' && n.notes !== 'undecided'">{{ n.last }}</p>
+    <p v-if="!sceneResponse && active === 'notes'">{{ notesReading }}</p>
     <p v-if="!sceneResponse && active === 'notes' && n.notes === 'undecided'">
       这里只分额外观察札记，不影响核心药法。分抄可让凝元内府伤害+1，保留完整札记则+2，交出札记会失去额外加成。独占会拒绝卢雁回的分抄要求，并招来段厉索取；之前结伴的守退路约定仍保留，但她不会替你打斗。
     </p>
@@ -416,6 +447,12 @@ watch(
 .cave-stage :deep(.battle-inspector) {
   display: none;
 }
+.family-pouch { display:block; position:relative; width:clamp(46px,6vw,82px); }
+.family-pouch img { display:block; width:100%; }
+.family-pouch img + img { position:absolute; width:43%; right:-11%; bottom:4%; transform:rotate(12deg) scaleY(.76); }
+.cave-notebook { display:block; width:100%; height:100%; object-fit:contain; transform:rotate(-9deg) scaleY(.65); filter:drop-shadow(1px 2px 1px #242017aa); }
+.cave-stage .walking-actor { transform:translate(-50%,-100%) scale(var(--cave-depth)); transform-origin:center bottom; }
+.paper-weight { display:block; margin:auto; width:42%; height:27%; border-radius:65% 40% 35% 30%; background:linear-gradient(155deg,#a29e89,#615e51 58%,#44433a); box-shadow:1px 2px 2px #2b281c88; }
 .cave-conversation :deep(.conversation-actions) {
   display: none;
 }

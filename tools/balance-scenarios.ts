@@ -64,19 +64,18 @@ export function recoveryRun(seed: number, path: Path, gift = false) {
       s.herbs < refineCost(s).herbs
     )
       shortages++;
-    const before = {
-      month: s.month,
-      qi: s.qi,
-      limit: s.limit,
-      ward: s.ward,
-      pills: s.pills,
-      chance: breakthroughDetails(s, true).chance,
-    };
     commands.push(c);
     p.send(c);
     if (c.type === "break")
       attempts.push({
-        before,
+        before: {
+          month: s.month,
+          qi: s.qi,
+          limit: s.limit,
+          ward: s.ward,
+          pills: s.pills,
+          chance: breakthroughDetails(s, true).chance,
+        },
         after: {
           month: p.state.month,
           qi: p.state.qi,

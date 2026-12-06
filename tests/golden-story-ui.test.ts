@@ -35,6 +35,38 @@ function fixture() {
   s.herbs = 20;
   return s;
 }
+it.each([["gu", "修堤者", "顾沧遥", "测读堤后回流"], ["ye", "观潮阵修", "叶问苓", "刻下今日满潮线"]] as const)(
+  "初到古渡可先登堤，与%s当面通名后再测潮",
+  async (person, role, name, measure) => {
+    const game = shallowRef(fixture());
+    game.value.outerSea.met = false;
+    const before = JSON.stringify(game.value);
+    let commands = 0;
+    app = createApp({ render: () => h(SeaPanel, {
+      game: game.value, busy: false,
+      onAct: (intent: Intent) => {
+        game.value = dispatch(game.value, { ...intent, id: `dike-intro-${++commands}` });
+      },
+    }) });
+    app.mount(document.body.appendChild(document.createElement("div")));
+    await click("潮堤与公开问法");
+    const actor = document.querySelector<HTMLButtonElement>(`button.scene-actor[data-hotspot="${person}"]`)!;
+    expect(actor.textContent).toContain(role);
+    actor.click();
+    await nextTick();
+    expect(document.body.textContent).not.toContain(name);
+    expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain(measure);
+    expect(JSON.stringify(game.value)).toBe(before);
+    await click("与两人互通姓名");
+    expect(game.value.outerSea.met).toBe(true);
+    expect(game.value.goldenStory.observations).toEqual([]);
+    expect(game.value.month).toBe(JSON.parse(before).month);
+    expect(actor.textContent).toContain(name);
+    await click(measure);
+    expect(game.value.goldenStory.observations).toEqual([person === "gu" ? "flow" : "gauge"]);
+    expect(commands).toBe(2);
+  },
+);
 it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场景", async () => {
   const game = shallowRef(fixture());
   game.value.goldenStory.last = "先前在行前居收到的引荐";

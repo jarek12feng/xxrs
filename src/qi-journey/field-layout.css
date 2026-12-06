@@ -1,0 +1,23 @@
+/* Leave the painting clear when the scroll, speech and choices share a narrow window. */
+@media (max-width:700px) {
+  .story-exploring .story-location :is(.qi-stage,.cave-stage):not(.in-combat) {
+    display:flex; flex-direction:column; gap:0; height:auto; min-height:0; overflow:visible; background:#132921;
+    padding-bottom:72px;
+  }
+  .story-exploring .story-location :is(.qi-stage,.cave-stage):not(.in-combat) > .narrative-world {
+    position:relative; inset:auto; width:100%; height:clamp(218px,59vw,335px); flex:none; overflow:clip; transform:none;
+  }
+  .story-exploring .story-location :is(.qi-stage,.cave-stage):not(.in-combat) > :is(.narrative-overview,.speech-bubble,.narrative-inspector) {
+    position:relative; inset:auto; box-sizing:border-box; width:calc(100% - 20px); height:auto; min-height:0;
+    max-height:none; margin:6px 10px; transform:none; flex:none; overflow:visible;
+  }
+  .story-exploring .story-location :is(.qi-stage,.cave-stage) .narrative-overview > :is(.narrative-heading,.narrative-goal) {
+    position:static; inset:auto; width:auto; margin:0;
+  }
+  .story-exploring .story-location :is(.qi-stage,.cave-stage) .speech-bubble::after { display:none; }
+  .cave-stage:not(.in-combat) .narrative-world .scene-actor:not([data-hotspot="rival"]) { height:42%; width:19%; }
+  .qi-stage:not(.in-combat) .narrative-world :is(.walking-actor,.market-steward),
+  .cave-stage:not(.in-combat) .narrative-world .walking-actor { height:43%; width:auto; aspect-ratio:3/4; }
+  .qi-stage:not(.in-combat) .narrative-world .field-material { bottom:20%; }
+  .qi-stage:not(.in-combat) .narrative-world .field-material img { width:clamp(38px,11vw,60px); height:auto; }
+}

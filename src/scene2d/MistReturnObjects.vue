@@ -13,9 +13,6 @@ defineProps<{ mist: Mist }>();
     <div class="open-record"><i></i><i></i></div>
     <img class="record-lamp" :src="itemArt('lamp')" alt="" />
   </div>
-  <div v-if="mist.stage === 'shrine'" class="old-wall" :class="{ lit:mist.revisited }" role="img" :aria-label="mist.revisited ? '避难室归灯长明，墙上誓言可辨' : '旧墙刻痕尚未照亮'">
-    <span v-if="mist.revisited" class="inscription">若我未归<br>先带其他人下山</span>
-  </div>
 </template>
 <style scoped>
 .gate-tether { position:absolute; left:46%; bottom:14%; width:34%; height:20%; }
@@ -33,6 +30,4 @@ defineProps<{ mist: Mist }>();
 .open-record i { width:50%; background:repeating-linear-gradient(90deg,transparent 0 13%,#806b4d77 14% 17%,transparent 18% 26%) center / 80% 62% no-repeat,linear-gradient(105deg,#b69a71,#ddc79b 85%,#9c805d); border-bottom:2px solid #8d7352; }
 .open-record i+i { transform:skewY(5deg); background-color:#a18c65; }
 .record-lamp { position:absolute; right:6%; bottom:46%; width:32%; height:90%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 0 5px #ffbb5366); }
-.old-wall { position:absolute; left:34%; top:29%; width:12%; height:31%; }
-.inscription { position:absolute; inset:5% 0 auto auto; writing-mode:vertical-rl; letter-spacing:.18em; font:600 clamp(9px,1.2vw,17px)/1.5 "Songti SC",serif; color:#e7d4a2; text-shadow:0 1px 2px #251a09; transform:rotate(3deg); }
 </style>

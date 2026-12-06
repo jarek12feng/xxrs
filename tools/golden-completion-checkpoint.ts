@@ -10,8 +10,8 @@ import { conclaveQuote, type ConclaveAction } from '../src/conclave/rules';
 import { lizhaoQuote, type LizhaoAction } from '../src/lizhao/rules';
 import { nascentQuote, nascentPromises, type NascentAction } from '../src/nascent-soul/rules';
 export type GoldenBuild = 'spring'|'blade'|'breath';
-export function goldenCompletionPlayer(initial:State) {
- let state=structuredClone(initial),serial=0;
+export function goldenCompletionPlayer(initial:State, serial=0) {
+ let state=structuredClone(initial);
  const checkpoints:Record<string,State>={};
  const send=(intent:Intent)=>{
   prepareRealmAction(()=>state,send,intent);
@@ -40,7 +40,7 @@ export function goldenCompletionPlayer(initial:State) {
  const lizhao=(action:LizhaoAction)=>send({type:'lizhao',action});
  const nascent=(action:NascentAction)=>send({type:'nascentSoul',action});
  const remember=(name:string)=>{checkpoints[name]=structuredClone(state);};
- return {get state(){return state;},checkpoints,send,until,work,herbs,rest,cultivate,act,lizhao,nascent,remember};
+ return {get state(){return state;},fork:()=>goldenCompletionPlayer(state,serial),checkpoints,send,until,work,herbs,rest,cultivate,act,lizhao,nascent,remember};
 }
 const lateByBuild = checkpointCache<GoldenBuild>();
 export function goldenLateCheckpoint(main:GoldenBuild='spring') {

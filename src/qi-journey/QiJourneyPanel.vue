@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
+import WoodenArrow from "../presentation/WoodenArrow.vue";
 import { qiReturnFeedback } from "./return-feedback";
 import { useQiBattlePresentation } from "./battle-presentation";
 import QiLessonFeedback from "./QiLessonFeedback.vue";
@@ -135,15 +137,24 @@ const narrativeOpen=ref(qiNarrativeActive(props.game));
 const handoff=useHandoffFeedback(()=>props.game,()=>active.value==='supplies' && !q.value.node && !q.value.duel && !narrativeOpen.value && !props.game.realm && props.game.status==='alive');
 const handoffFrame=handoff.frame;
 const world = ref<InstanceType<typeof QiWorld>>();
+const paintedRoute = ref<InstanceType<typeof PaintedSceneTargets>>();
 function select(id:string) {
   if(id==="narrative" && !props.busy && !props.game.pending && !q.value.node){narrativeOpen.value=true;return;}
   if(props.busy || props.game.pending || props.game.status!=='alive' || q.value.duel)return;
   const speaking = id === 'scout' || id === 'smith' || id === 'supplies';
-  active.value=speaking ? id : '';
-  const positions:Record<string,number>={journey:53,prepare:37,supplies:27,scout:65,smith:77};
-  world.value?.approach({x:positions[id]??35,y:87},speaking ? undefined : ()=>{
+  if (id === "journey" && q.value.node === 2 && paintedRoute.value) {
+    active.value = id;
+    const floor = q.value.gates === 0 ? paintedRoute.value.floorPoint(39,65) : paintedRoute.value.floorPoint(64,77);
+    const mark = paintedRoute.value.floorPoint(crossing.value.x, crossing.value.y);
+    world.value?.approach(floor, undefined, mark.x);
+    return;
+  }
+  const looking = speaking || (id === 'journey' && (q.value.node === 2 || q.value.essence));
+  active.value=looking ? id : '';
+  const positions:Record<string,number>={journey:53,prepare:55,supplies:27,scout:65,smith:77};
+  world.value?.approach({x:positions[id]??35,y:87},looking ? undefined : ()=>{
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
-  },id==='supplies'?19:id==='scout'?74:id==='smith'?85:undefined);
+  },id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);
 }
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
@@ -152,16 +163,24 @@ const merchantGreeting = computed(() => props.game.qi < 120
   : q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3
     ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
     : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
-const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [{ id: "journey", label: "灵流险地", x: 53, y: 45 }] : [
-  { id: "journey", label: q.value.essence ? "晋升灵材" : site.value?.name || "筑基前路", x: 60, y: 42 },
-  { id: "prepare", label: "山道与历练", x: 35, y: 50 },
+const crossing = computed(() => q.value.gates === 0
+  ? { id: "journey", label: "淬脉泉的回水", x: 62, y: 47, width: 30, height: 18, actorControl: true }
+  : { id: "journey", label: "石台前的阵纹", x: 51, y: 66, width: 28, height: 11, actorControl: true });
+const crossingReading = computed(() => q.value.gates === 0
+  ? "泉水翻过石沿，又贴着石缝倒卷回来。"
+  : "石阶尽头，几圈刻纹从台心往外一圈圈亮起。");
+const mountainRoad = computed(() => ({ id: "journey", label: site.value?.name || "筑基前路",
+  actorControl: true, x: 62, y: 80, width: 9, height: 10 }));
+const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [crossing.value] : [
+  q.value.essence ? { id:"journey", label:"晋升灵材", actorControl:true, x:49, y:68 } : mountainRoad.value,
+  { id: "prepare", label: "山道与历练", x: 49, y: 81 },
   { id: "supplies", hitArea: {x:19,y:68,width:12,height:38}, kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
   oldFriendAt(props.game,"scout",74),
   oldFriendAt(props.game,"smith",85),
 ]);
 watch(stageKey, () => { active.value = ""; });
-watch(()=>!!visibleQ.value.node, entered=>world.value?.reset({x:entered?18:30,y:87}));
+watch(()=>!!visibleQ.value.node, entered=>world.value?.reset({x:entered?18:55,y:87}));
 watch(()=>props.busy || !!props.game.pending || props.game.status!=='alive',locked=>{if(locked){world.value?.cancel();world.value?.stop();}});
 const requestedArt=ref<CombatArt>();
 const lastArt=ref<CombatArt>();
@@ -195,9 +214,11 @@ const combatOptions = computed(() => {
   <template v-if="q.cultivation.work"><CultivationScene v-if="game.pending?.kind !== 'relic'" :game="game" :busy="busy" @act="emit('act',$event)" /></template>
   <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy" @act="emit('act',$event)" @close="narrativeOpen=false" @finishing="emit('finishing', $event)" />
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies' }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
-    :title="location?.name || '听松山道'" :goal="battleResult ? '' : qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
+    :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
+    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
+      <PaintedSceneTargets v-if="!q.duel && !battleResult && !q.essence" ref="paintedRoute" :points="[q.node ? crossing : mountainRoad]"
+        :aspect="q.node ? 16/9 : 3/2" :active="active" @select="select" />
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
         <span class="spring-opening">{{ valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
@@ -206,6 +227,7 @@ const combatOptions = computed(() => {
       <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
+    <template v-if="!q.node" #prop-prepare><WoodenArrow class="prop-art" signpost /></template>
     <template v-if="returned && !active && !battleResult" #status><span aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span></template>
     <template #notes>
       <details v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last"><summary>最近经过</summary><p>{{ q.last }}</p></details>
@@ -236,6 +258,7 @@ const combatOptions = computed(() => {
       @sect="narrativeOpen=true"
     />
     <template v-if="active === 'journey' && q.node === 2">
+      <p>{{ crossingReading }}</p>
       <h4>灵流逆涌 · 剩余气势 {{ q.vigor }}</h4>
       <p v-if="springPassageAdvice">{{ springPassageAdvice }}</p>
       <p v-else>守关者就在前方。护脉丹最多恢复 26 气势，灵瓶与熟练功法可省下耗材；看看哪种已够用，择一即可。</p>

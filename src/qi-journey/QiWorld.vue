@@ -11,14 +11,14 @@ import { heroArt, heroBattlePose } from '../presentation/art';
 import { qiBattleSnapshot, type QiBattleClosing } from './battle-presentation';
 import { qiEnemy } from './rules';
 import { qiSceneSnapshot, qiSceneTransition, qiActionBeats, type QiSceneCue } from './scene-performance';
-const props=defineProps<{game:State;harvestDisabled?:boolean;art?:import("../combat").CombatArt;healing?:number;closing?:QiBattleClosing|null;battleField?:State|null}>();
+const props=defineProps<{game:State;materialSelected?:boolean;harvestDisabled?:boolean;art?:import("../combat").CombatArt;healing?:number;closing?:QiBattleClosing|null;battleField?:State|null}>();
 const field=ref<HTMLElement>();
-const emit=defineEmits<{performed:[];harvest:[];skip:[]}>();
+const emit=defineEmits<{performed:[];inspectMaterial:[];harvest:[];skip:[]}>();
 const playback=useActorPlayback<{cue:QiSceneCue;index:number}>();
 const cue=computed(()=>playback.frame.value?.cue);
 const beatIndex=computed(()=>playback.frame.value?.index ?? 0);
 const walkReady=ref(false), actionFailed=ref(false);
-const walk=useSceneApproach({animated:()=>props.game.realm===0 && props.game.social.gender==='male' && walkReady.value,initial:{x:30,y:87}});
+const walk=useSceneApproach({animated:()=>props.game.realm===0 && props.game.social.gender==='male' && walkReady.value,initial:{x:props.game.qiJourney.node?18:55,y:87}});
 const beat=computed(()=>cue.value ? qiActionBeats(cue.value)[beatIndex.value] : undefined);
 const actionFrame=computed(()=>props.game.social.gender==='male' && props.game.realm===0 && !actionFailed.value ? beat.value?.frame : undefined);
 const actionStyle=computed(()=>({backgroundPosition:`${((actionFrame.value??0)%4)*100/3}% ${Math.floor((actionFrame.value??0)/4)*100}%`}));
@@ -50,17 +50,19 @@ watch(()=>qiSceneSnapshot(visibleGame.value),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div ref="field" class="qi-field" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :class="{'is-fighting':combat, 'has-current':q.node===2,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :class="{'is-fighting':combat,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div v-if="q.node===2" class="spirit-current" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!combat && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!combat && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
     <ValleySpring :disabled="harvestDisabled || !!closing || !!battleField" @harvest="emit('harvest')" v-if="q.valleyTrial" :game="visibleGame" :closing-bait="closing?.baitDrifts" @skip="emit('skip')" />
     <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')" />
-    <div v-if="q.essence || (cue?.kind==='refine' && beat?.material)" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
+    <component :is="q.essence ? 'button' : 'div'" v-if="q.essence || (cue?.kind==='refine' && beat?.material)"
+      :type="q.essence ? 'button' : undefined" :data-hotspot="q.essence ? 'journey' : undefined"
+      :aria-label="q.essence ? '晋升灵材' : undefined" :aria-pressed="q.essence ? !!materialSelected : undefined"
+      @click="q.essence && emit('inspectMaterial')" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
       <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
       <span>{{material.includes('condensed') ? '凝元晶髓' : '凝露草'}} · {{cue?.kind==='refine' ? '化入灵息' : '待炼化'}}</span>
-    </div>
+    </component>
     <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span><button v-if="cue.kind !== 'exchange' && cue.kind !== 'retreat'" @click.stop="stop">跳过演出</button></div>
   </div>
 </template>
@@ -68,16 +70,17 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
 .refine-current{position:absolute;width:150px;height:220px;transform:translate(-50%,-100%)}.refine-current i{position:absolute;inset:30% -10% 0;border:1px solid #a7cbb280;border-radius:50%;animation:qi-breathe 1.4s ease-out both}.refine-current i:nth-child(2){inset:10% 8% 8%;animation-delay:.2s}.refine-current i:nth-child(3){inset:0 20% 20%;animation-delay:.4s}
 .qi-action-actor{position:absolute;width:195px;height:260px;transform:translate(-50%,-100%);background-image:url(/art/scene2d/hero-actions-v1.png);background-size:400% 200%;filter:drop-shadow(0 10px 8px #0008)}.qi-action-actor img{width:1px;height:1px;opacity:0}
 .qi-field{position:absolute;inset:0;pointer-events:none;--qi-glow:#9ee6cb}
+button.field-material { pointer-events:auto; background:transparent; border:0; padding:0; }
+.qi-field button.field-material:focus-visible { outline:none; }
+button.field-material:focus-visible span { text-decoration:underline; }
 .field-material span{white-space:nowrap;background:#102b24db;color:#fff0c7;padding:5px 12px;border-bottom:1px solid #c2a974;font-size:14px}
 .field-material{position:absolute;left:49%;bottom:24%;display:flex;flex-direction:column;align-items:center;gap:8px}
 .field-material img{width:100px;height:100px;object-fit:contain;filter:drop-shadow(0 0 16px #acdabd88)}
 .material-arrives{animation:qi-material 1.2s ease-out}
 .field-caption{position:absolute;bottom:7%;left:38%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 16px;background:#102b24ee;border:1px solid #bca26b99;color:#f4ead3;white-space:nowrap}
 .field-caption button{pointer-events:auto;background:transparent;color:inherit;border:1px solid #bca26b;padding:7px 12px;cursor:pointer}
-.spirit-current{position:absolute;left:42%;top:35%;width:23%;height:39%;transform:rotate(-15deg)}
-.spirit-current i{position:absolute;inset:0;border:2px solid #b6e9d477;border-radius:50%;box-shadow:0 0 20px #9ee6cb22;animation:qi-current 3s ease-in-out infinite}.spirit-current i:nth-child(2){inset:12%;animation-delay:-1s}.spirit-current i:nth-child(3){inset:24%;animation-delay:-2s}
 @keyframes qi-breathe{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-@keyframes qi-material{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}@keyframes qi-current{50%{opacity:.35;transform:scale(.9)}}
+@keyframes qi-material{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 .qi-paused *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.qi-field *{animation:none!important}}
 @media(max-width:900px){.qi-action-actor{width:143px;height:190px}.field-material{bottom:48%}.field-caption{bottom:46%;left:45%;max-width:85%;white-space:normal}}

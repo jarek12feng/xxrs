@@ -57,7 +57,10 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(game.value.qiJourney.narrative.location).toBe("cave");
   await click("卢雁回");
   await click("互守退路");
+  const beforeBed = game.value;
   await click("废药床与旧阵");
+  expect(document.querySelector('.painted-targets [data-hotspot="bed"]')).not.toBeNull();
+  expect(game.value).toBe(beforeBed);
   await click("刻录阵路");
   await click("右侧退路");
   await click("系绳试路");
@@ -75,8 +78,13 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   await click("分离燥烈药气");
   await click("用药液逆流调息");
   expect(game.value.qiJourney.narrative.phase).toBe("applied");
+  const beforeNotes = game.value;
   await click("额外札记");
+  expect(game.value).toBe(beforeNotes);
+  expect(document.querySelector('[data-hotspot="notes"] .cave-notebook')).not.toBeNull();
   await click("分抄札记");
+  expect(document.querySelector('[data-hotspot="notes"] .cave-notebook')).toBeNull();
+  expect(document.querySelector('[data-hotspot="notes"]')?.getAttribute("aria-label")).toBe("札记原处");
   const actions = document.querySelector(".cave-actions")!;
   expect(actions.textContent).toContain("沿退路回山下");
   expect(actions.textContent).not.toContain("独占额外札记");

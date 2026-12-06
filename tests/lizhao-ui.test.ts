@@ -14,6 +14,54 @@ import { actionReceipt } from "../src/action-feedback";
 import { recordFact } from "../src/proof-chronicle/rules";
 import { lizhaoOptions } from "../src/lizhao/view";
 
+it.each([
+  ["harbor", "外海古渡航路", "返回外海古渡", "6月", "away"],
+  ["outer", "分潮石道 · 回离照港", "沿石道回港", "不耗年月", "harbor"],
+  ["inner", "药池退路 · 回离照港", "沿石道回港", "不耗年月", "harbor"],
+] as const)("在%s重看出口不动身，确认才到目的地", async (location, label, depart, cost, destination) => {
+  const initial = lizhaoFixture();
+  Object.assign(initial.lizhao, { location, route: "cooperate", preparation: "ward", outerCleared: location === "inner" });
+  const game = shallowRef(initial);
+  const busy = shallowRef(false);
+  const host = document.body.appendChild(document.createElement("div"));
+  const act = vi.fn((intent: Intent) => {
+    if (intent.type === "lizhao") {
+      game.value = runLizhao(game.value, intent.action, "leave-lizhao-site", lizhaoTick);
+    }
+  });
+  const app = createApp({ render: () => h(LizhaoPanel, { game: game.value, busy: busy.value, onAct: act }) });
+  app.mount(host);
+  try {
+    const exit = host.querySelector<HTMLButtonElement>('button[data-hotspot="exit"]')!;
+    expect(exit.textContent).toContain(label);
+    exit.click();
+    await nextTick();
+    const inspector = () => host.querySelector<HTMLElement>('[aria-label="现场操作"]')!;
+    expect(inspector().textContent).toContain(cost);
+    expect(inspector().textContent).toContain(destination === "away" ? "外海古渡" : "离照港");
+    expect(act).not.toHaveBeenCalled();
+    const confirm = () => [...inspector().querySelectorAll("button")].find(b => b.textContent?.includes(depart))!;
+    busy.value = true;
+    await nextTick();
+    expect(confirm().disabled).toBe(true);
+    busy.value = false;
+    if (location === "harbor") {
+      game.value = { ...initial, limit: initial.age + 6 };
+      await nextTick();
+      expect(confirm().disabled).toBe(true);
+      expect(inspector().textContent).toContain("余寿不足以完成此次行动");
+      game.value = initial;
+    }
+    await nextTick();
+    confirm().click();
+    expect(game.value.lizhao.location).toBe(destination);
+    expect(game.value.month - initial.month).toBe(location === "harbor" ? 6 : 0);
+    expect(game.value.stones).toBe(initial.stones);
+    expect(game.value.herbs).toBe(initial.herbs);
+    expect(game.value.lizhao.outerCleared).toBe(initial.lizhao.outerCleared);
+  } finally { app.unmount(); host.remove(); }
+});
+
 it.each([0, 6])("扣药后在原地交代接应、加价与实际伤势，初始伤势 %i", async injury => {
   const initial = lizhaoFixture();
   Object.assign(initial.lizhao, { location: "chamber", outerCleared: true, cleared: true, recipeVerified: true, reagent: 2 });

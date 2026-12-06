@@ -124,7 +124,7 @@ const hotspots = computed(() => {
         : n.value.ability === "done" && n.value.guests.length
           ? [{ id: "court", label: "回礼庭见来客", x: 22, y: 45 }]
           : []),
-      { id: "current", label: "主潮 · 横截航道", x: 34, y: 53 },
+      { id: "current", label: "主潮 · " + crossing.value.currentLabel, x: 34, y: 53 },
       {
         id: "landing",
         label:
@@ -291,10 +291,10 @@ const sceneImage = computed(() =>
       "
     >
       {{
-        n.ability === "done"
-          ? "测绘队已在彼岸展开航图，路标与通行记录保留，无须再次护渡。"
-          : selected === "current"
-            ? "集中护持可压低浪墙；镇潮印能代你固定此处。"
+        selected === "current"
+          ? crossing.currentReading
+          : n.ability === "done"
+            ? "测绘队已在彼岸展开航图，路标与通行记录保留，无须再次护渡。"
             : selected === "landing"
               ? crossing.shore
                 ? "侧岸回流已被护持分开，可以引舟靠岸。"

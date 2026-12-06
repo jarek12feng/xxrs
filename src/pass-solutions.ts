@@ -134,7 +134,7 @@ export function passEcho(
   s: State,
 ): { body: string; quote: string; name: string; image: string | null } | null {
   const r = s.adventure.road;
-  if (!r.passed || r.solution === "none" || r.solution === "legacy")
+  if (!r.passed || r.stage === "camp" || r.solution === "none" || r.solution === "legacy")
     return null;
   const market = r.stage === "market",
     pavilion = r.stage === "lookout";

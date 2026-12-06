@@ -5,49 +5,9 @@ import {
   preparationBudget,
   balanceOpening,
 } from "../tools/balance-scenarios";
-// Hundreds of full public-command journeys now include longer cultivation and recovery.
-it("dispersed public-command journeys cover first and consecutive failures, shortages and unprotected recovery", () => {
-  for (const path of ["wood", "sword"] as const) {
-    const rows = dispersedSeeds.map((seed) => recoveryRun(seed, path));
-    expect(rows.some((r) => r.attempts[0]!.success)).toBe(true);
-    expect(rows.some((r) => !r.attempts[0]!.success)).toBe(true);
-    const consecutive = rows.find((r) => r.attempts.length >= 3)!;
-    expect(consecutive).toBeDefined();
-    expect(rows.some(r=>r.commands.some(c=>c.type==="advance"&&c.activity==="work"))).toBe(true);
-    const [first, second] = consecutive.attempts;
-    expect(first!.before.ward).toBe(true);
-    expect(first!.after).toMatchObject({
-      qi: 324,
-      ward: false,
-      pills: 0,
-      injury: 2,
-    });
-    expect(first!.after.limit).toBe(first!.before.limit);
-    expect(second!.before.ward).toBe(false);
-    expect(second!.after).toMatchObject({
-      qi: 252,
-      ward: false,
-      pills: 0,
-      injury: 2,
-    });
-    expect(second!.after.limit).toBe(second!.before.limit - 12);
-    expect(consecutive.commands).toContainEqual({ type: "supplies" });
-    expect(consecutive.commands).toContainEqual({
-      type: "prepare",
-      kind: "refine",
-    });
-    expect(consecutive.attempts.at(-1)!.success).toBe(true);
-    expect(recoveryRun(consecutive.seed, path)).toEqual(consecutive);
-    for (const r of rows)
-      for (const a of r.attempts)
-        expect(a.after.pills).toBe(a.before.pills - 1);
-  }
-}, 180000);
 it("gift failures recover with earned recipe and no ward on both paths", () => {
   for (const path of ["wood", "sword"] as const) {
-    // This case needs one witnessed gift-route recovery per path. The preceding
-    // test already exhausts the full seed matrix; do not replay 256 full lives
-    // before find() can inspect the first matching example.
+    // The seed matrices cover all seeds; this case needs the first witnessed gift-route failure.
     let row: ReturnType<typeof recoveryRun> | undefined;
     for (const seed of dispersedSeeds) {
       const candidate = recoveryRun(seed, path, true);

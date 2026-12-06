@@ -50,6 +50,26 @@ export const discoveries = {
 } as const;
 
 export type OldSite = keyof typeof discoveries;
+export function oldSiteScene(j: NascentJourney, site: OldSite) {
+  const data = discoveries[site];
+  if (site !== "shed" || !j.oldSites?.shedLeft) return data;
+  return {
+    ...data,
+    landmark: "立着测温草的泉口",
+    opening: "泉口的木牌已经拆下。两株测温草守着水线，药棚的绳上按年份晾着三张蛇衣。",
+    inspectLabel: "药棚晾着的蛇衣",
+    inspection: [
+      "三张蛇衣按年份排开，尾端都有同一道斜缺。药工把旧签系在棚柱上：那日尾印从白沙走到了黑石。",
+      "三张蛇衣按年份排开，尾端都有同一道斜缺。药工把旧签系在棚柱上：那日尾印从黑石走到了白沙。",
+    ],
+    measureLabel: "泉边的两株测温草",
+    measurement: [
+      "两株测温草还在。药工在草标上记了那一回的次序：白沙先合叶，青蟒从黑石边游出。",
+      "两株测温草还在。药工在草标上记了那一回的次序：黑石边先合叶，青蟒从白沙边游出。",
+    ],
+    proved: "水边还留着一道拖痕。这是那天青蟒守着暖泉蜕影、药工趁隙提回药篓的地方。",
+  };
+}
 export type FieldAction = "inspect"|"measure"|"first"|"second";
 export type FieldMove = `old-${OldSite}-${FieldAction}`;
 export interface OldReading { side:0|1; inspect:boolean; measure:boolean; proved:boolean; missed:boolean }

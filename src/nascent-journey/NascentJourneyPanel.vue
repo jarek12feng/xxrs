@@ -20,7 +20,7 @@ import { nascentLandmark } from "./landmark";
 import { nascentCap } from "./growth";
 import { type NascentJourneyAction, type NascentJourneyMove } from "./rules";
 import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts, terraceArt, withJourneyActor, type JourneyPoint } from "./scene-points";
-import { nascentJourneyView } from "./view";
+import { ferryDispatch, nascentJourneyView } from "./view";
 import { nascentEvidenceCount } from "./growth";
 import { voyageDescription } from "./voyage-view";
 import { furnaceOutcome } from "./furnace";
@@ -48,6 +48,19 @@ const field=ref<OldSite>();
 const endingOpen = ref(false);
 const atSnowPass = ref(false);
 const journeyStage = ref<InstanceType<typeof NarrativeStage>>();
+async function refocusLandmark(id: "old-landmark" | "ending-desk") {
+  await nextTick();
+  const scene = journeyStage.value?.$el as HTMLElement | undefined;
+  scene?.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)?.focus({ preventScroll: true });
+}
+function leaveOldSite() {
+  field.value = undefined;
+  void refocusLandmark("old-landmark");
+}
+function leaveEndingDesk() {
+  endingOpen.value = false;
+  void refocusLandmark("ending-desk");
+}
 async function returnToSnowPass() {
   atSnowPass.value = true;
   await nextTick();
@@ -133,9 +146,12 @@ const atQuay = ref(location.value === "ferry" && j.value.voyage.pair !== "none")
 const trialOpen = computed(() => j.value.growth.cultivation >= 600 && nascentEvidenceCount(j.value) >= 2);
 const tidalScene = computed(() => (location.value === "ferry" && atQuay.value) || location.value === "trialBank");
 const readings = computed(() => trialReadings(j.value));
-const description = computed(() => atQuay.value && location.value === "ferry" ? j.value.gate.opened ? view.value.description : voyageDescription(j.value) : view.value.description);
 const remote = computed(() => props.game.outerSea.location !== "ferry");
 const away = computed(() => remote.value ? nascentLandmark(props.game) : undefined);
+const description = computed(() => {
+  if (remote.value) return j.value.boat.landed ? "旧缆还在，一摸便有盐霜落下。循熟悉的海路可以回古渡。" : ferryDispatch(j.value);
+  return atQuay.value && location.value === "ferry" && !j.value.gate.opened ? voyageDescription(j.value) : view.value.description;
+});
 const image = computed(() => {
   if (away.value) return away.value.image;
   if (atQuay.value && location.value === "ferry") return "/art/nascent-journey/trial-quay.webp";
@@ -189,7 +205,11 @@ function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
   ]);
 }
 const landmarks = computed(() => {
-  if (remote.value) return [placePoints.home.find(p=>p.id==="dispatch")!];
+  const dispatchPoint = (point: JourneyPoint) => ({ ...point,
+    label: j.value.boat.landed ? "古渡旧缆" : point.label,
+    reading: ferryDispatch(j.value),
+  });
+  if (remote.value) return [dispatchPoint(placePoints.home.find(p=>p.id==="dispatch")!)];
   if (j.value.travel) return [trail];
   if (atQuay.value && location.value === "ferry") {
     const road = gateRoad(j.value);
@@ -208,6 +228,13 @@ const landmarks = computed(() => {
   const f = j.value.furnace;
   const queAtForge = f.turned && !f.recalled && queRemaining(props.game) > 0;
   const situated = surveyMouths(points).map(returnPoint).filter(p => p.id !== "que-forge" || queAtForge).map(p => {
+    if (p.id === "dispatch") return dispatchPoint(p);
+    if (p.id === "prow" && j.value.boat.blade && !j.value.boat.lifted)
+      return { ...p, reading: "残刃嵌回船骨上的旧痕。近岸与对岸的渡灯都亮着，船工又撑起了篙。" };
+    if (p.id === "names" && j.value.boat.inscription)
+      return { ...p, reading: "擦去盐霜的地方露着十一枚签押。拓本末行写着「归者一人」，旁边那枚炉印指向回星墟。" };
+    if (p.id === "cabin" && j.value.boat.letter)
+      return { ...p, reading: j.value.boat.tree ? "舱底是收过旧信的木匣。信里问的那棵梨树，你已经见过，旧根上接了新枝。" : "木匣里已没有信了。你收着的家书还有一句：「我走那年种下的梨树，今年还有人摘么？」" };
     if (p.id === "beacon-traveler")
       return withJourneyActor({ ...p, speechTurns: ["我抄了半天，一阵风险些把纸刮走。", "道友，碑背那条细线是你刻的么？我想自己走走看。"] },
         "测路人", "/art/characters/hero-female.webp", 57, 81);
@@ -350,10 +377,10 @@ watch(() => j.value.note, note => {
 </script>
 
 <template>
-  <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="endingOpen=false" @outcome-hold="gateHold = $event"/>
+  <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="leaveEndingDesk" @outcome-hold="gateHold = $event"/>
   <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
   <YoungSwordBout v-else-if="j.people?.duel || closingSword" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
-  <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="field=undefined"/>
+  <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="leaveOldSite"/>
   <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="returnToSnowPass"/>
   <NarrativeStage v-else ref="journeyStage" class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
@@ -401,7 +428,6 @@ watch(() => j.value.note, note => {
     </article>
     <p v-if="witnessReadout" class="witness-readout" role="status">{{ witnessReadout }}</p>
     <template v-if="remote && chosen?.id === 'dispatch'">
-      <p>古渡船工捎来半截沾盐的旧缆。上回测绘队立杆的地方，昨夜搁浅了一艘没有来路的舟。</p>
       <button :disabled="busy" @click="emit('sea')">循外海旧航路</button>
     </template>
   </NarrativeStage>

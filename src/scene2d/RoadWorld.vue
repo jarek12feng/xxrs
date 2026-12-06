@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import {marketPositions,passPositions,roadHomePositions,roadSpeakerFoot} from './actor-anchors';
+import {campMapPosition,campPouchPosition,marketPositions,passPositions,roadHomePositions,roadSpeakerFoot} from './actor-anchors';
+import {pavilionRoad} from './pavilion-road';
 import {computed,ref,watch} from 'vue';
 import type {State} from '../core';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
@@ -25,6 +26,10 @@ function foot(target:string) {
   if(stage==='home' && target==='healer')return {x:29,y:83};
   if(stage==='home' && (target==='basket' || target==='person'))return {x:33,y:87};
   if(target==='person' && stage!=='pass'){const npc=roadSpeakerFoot(stage);return {x:stage==='market'?54:npc.x-9,y:npc.y};}
+  if(target==='objects' && stage==='beyond'){
+    const mark = pavilionRoad(props.game.adventure.road.solution).mark;
+    if (mark) return { x: mark.x < 50 ? mark.x + 15 : mark.x - 15, y: 91 };
+  }
   // Reviewed foreground only: pass uses its central stair; cloud-frontier keeps the foreground stair visible.
   const places=stage==='market'
     ? {entry:[56,93],objects:[54,91],prepare:[55,92],work:[61,90],road:[60,83],forward:[60,74],back:[55,93]}
@@ -34,7 +39,7 @@ function foot(target:string) {
     : stage==='beyond'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
       : stage==='camp'
-        ? {entry:[50,90],person:[42,88],objects:[55,85],prepare:[46,92],road:[68,91],forward:[72,92],back:[44,93]}
+        ? {entry:[14,90],person:[42,88],objects:[campMapPosition.x+15,90],prepare:[18,92],road:[68,91],forward:[72,92],back:[44,93]}
         : {entry:[31,88],objects:[32,92],road:[34,79],back:[33,72]};
   const point=places[target as keyof typeof places]??places.entry;
   return {x:point[0]!,y:point[1]!};
@@ -48,6 +53,9 @@ function approach(target:string,arrived?:()=>void){
   let faceX: number | undefined;
   if (target === "person" || target === "basket") faceX = roadSpeakerFoot(stage).x;
   else if (stage === "pass" && (target === "driver" || target === "prepare")) faceX = passPositions.cartGrip.x;
+  else if (stage === "camp" && target === "prepare") faceX = campPouchPosition.x;
+  else if (stage === "camp" && target === "objects") faceX = campMapPosition.x;
+  else if (stage === "beyond" && target === "objects") faceX = pavilionRoad(props.game.adventure.road.solution).mark?.x;
   else if (target === "healer") faceX = roadHomePositions.healer.x;
   else if (target === "work") faceX = marketPositions.steward.x;
   else if (target === "objects" && stage === "pass") faceX = passPositions.inscription.x;
@@ -97,6 +105,9 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
 .road-world{position:absolute;inset:0;pointer-events:none}
 .road-npc{position:absolute;transform:translateX(-50%);left:35%;bottom:17%;width:190px;height:270px;filter:drop-shadow(0 10px 8px #0009)}
 .road-world[data-stage="pass"] {container-type:inline-size}
+.road-world[data-stage="camp"] {container-type:inline-size}
+.road-world[data-stage="camp"] .walking-actor { height:min(31%,25cqw); width:auto; aspect-ratio:3/4; }
+.road-world[data-stage="camp"] .road-npc { height:min(28%,23cqw); width:auto; aspect-ratio:2/3; }
 .road-world[data-stage="pass"] .walking-actor{width:auto;height:min(32%,24cqw);aspect-ratio:3/4}
 .wind-trace{position:absolute;left:29%;top:51%;width:13%;height:4%;border-block:1px solid #e0d2a6;border-radius:50%;filter:drop-shadow(0 0 4px #dedac0);transform:rotate(-17deg);animation:wind-trace .45s ease-out both}
 @keyframes wind-trace{from{opacity:0;transform:rotate(-17deg) scaleX(.45)}to{opacity:.8;transform:rotate(-17deg) scaleX(1)}}

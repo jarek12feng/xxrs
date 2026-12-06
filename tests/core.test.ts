@@ -1,5 +1,5 @@
 import * as world from "../src/core";
-import { foundationStep } from "../tools/foundation-playthrough";
+import { replayFoundationEndings } from "./helpers/foundation-endings";
 import { describe, it, expect } from "vitest";
 // Chapter rules plus current-world public-command journey replays.
 import {
@@ -198,27 +198,10 @@ describe("筑基篇", () => {
     ])
       expect(validState(bad)).toBe(false);
   });
-  it("replays 120 complete runs deterministically across routes and endings", () => {
-    function simulate(path: Path, seed: number, choice: string) {
-      let s = world.createGame("重放", path, seed);
-      let step = 0;
-      while (!s.journey.settled && s.status === "alive" && step < 400) {
-        let c = foundationStep(s, choice === "gift");
-        if (choice === "missed" && s.pending?.kind === "departure")
-          c = { type: "choose", instanceId: s.pending.id, option: "stay" };
-        s = world.dispatch(s, { ...c, id: String(++step) });
-        expect(world.validState(s)).toBe(true);
-      }
-      expect(s.journey.settled).toBe(true);
-      expect(s.story.choice).toBe(choice === "missed" ? "self" : choice);
-      if (choice === "missed") expect(s.story.luchi).toBe("distant");
-      return s;
+  it.each(Array.from({length:20}, (_, i) => i + 1))("replays both paths and all three endings for seed %i", seed => {
+    for (const path of ["wood", "sword"] as const) {
+      const run = () => replayFoundationEndings(world.createGame("重放", path, seed), "");
+      expect(run()).toEqual(run());
     }
-    for (const path of ["wood", "sword"] as const)
-      for (const choice of ["gift", "self", "missed"])
-        for (let seed = 1; seed <= 20; seed++)
-          expect(simulate(path, seed, choice)).toEqual(
-            simulate(path, seed, choice),
-          );
   }, 180000);
 });

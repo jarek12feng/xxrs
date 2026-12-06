@@ -80,6 +80,58 @@ it("route preview has a real keyboard focus entry", async () => {
   panel.focus();
   expect(document.activeElement).toBe(panel);
 });
+it("行营药囊可反复查看，只有主动购买才发出补给命令", async () => {
+  const game = mistCheckpoint(42, "wood", "male", true);
+  game.adventure.road.stage = "camp";
+  game.stones = 12;
+  const saved = JSON.stringify(game);
+  const act = vi.fn();
+  app = createApp(RoadPanel, { game, busy: false, onAct: act });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  const pouch = document.querySelector<HTMLButtonElement>('[data-hotspot="prepare"]')!;
+  expect(pouch.querySelector("img.prop-art")?.getAttribute("src")).toBe("/art/initiation/ferry-herb-pouch.webp");
+  pouch.click();
+  await nextTick();
+  const actor = document.querySelector<HTMLElement>(".road-world .walking-actor")!;
+  expect(parseFloat(actor.style.left)).toBeLessThan(parseFloat(pouch.style.left));
+  expect(actor.dataset.facing).toBe("1");
+  const close = document.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!;
+  close.click();
+  await nextTick();
+  expect(document.activeElement).toBe(pouch);
+  pouch.click();
+  await nextTick();
+  expect(JSON.stringify(game)).toBe(saved);
+  expect(act).not.toHaveBeenCalled();
+  const buy = [...document.querySelectorAll<HTMLButtonElement>(".road-plan button")]
+    .find(button => button.textContent?.includes("购灵草 4"))!;
+  buy.click();
+  expect(act).toHaveBeenCalledExactlyOnceWith({ type: "supplies" });
+});
+it.each(["medicine", "sword", "array", "legacy"] as const)("长路按 %s 解法呈现场景物件，归营仍由同行者接话", async solution => {
+  const game = mistCheckpoint(42, "wood", "male", true);
+  Object.assign(game.adventure.road, { stage:"beyond", solution, passed:true, surveyed:true });
+  const props = reactive({game, busy:false, onAct:vi.fn()});
+  app = createApp({render:()=>h(RoadPanel, props)});
+  app.mount(document.body.appendChild(document.createElement("div")));
+  const locate = (id:string) => document.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`);
+  expect(locate("prepare")).toBeNull();
+  if (solution === "legacy") expect(locate("objects")).toBeNull();
+  else {
+    expect(locate("objects")?.getAttribute("aria-label")).toBe({medicine:"石缝里的镇风草",sword:"过风口的药车",array:"三响通行石牌"}[solution]);
+    locate("objects")!.click();
+    await nextTick();
+    expect(document.querySelector(".narrative-inspector")).toBeTruthy();
+  }
+  props.game.adventure.road.stage = "camp";
+  await nextTick();
+  expect(locate("person")?.getAttribute("aria-label")).toBe("郁青");
+  expect(locate("objects")?.querySelector(".market-folio")).toBeTruthy();
+  locate("objects")!.click();
+  await nextTick();
+  expect(document.querySelector(".narrative-inspector")?.textContent).toContain("青嶂关行路图");
+  expect(props.onAct).not.toHaveBeenCalled();
+});
 it('归路后果随观察出现，未调查的路线不预告结局', async()=>{
  const props=reactive({game:mistCheckpoint(42,'wood','male',true),busy:false});
  props.game.adventure.road.prepared='none';

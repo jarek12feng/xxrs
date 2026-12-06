@@ -25,12 +25,20 @@ function boss(
   path: Path = "wood",
   aptitude: Aptitude = "insightful",
 ) {
+  return enterBoss(prepareBoss(seed, path, aptitude), technique);
+}
+
+function prepareBoss(seed: number, path: Path, aptitude: Aptitude) {
   const p = expeditionSession(seed, path, aptitude);
   p.prepare();
   p.send({ type: "expedition", action: "accept" });
   p.send({ type: "expedition", action: "enter" });
   p.fight();
   p.send({ type: "expedition", action: "studyArray" });
+  return p;
+}
+
+function enterBoss(p: ReturnType<typeof expeditionSession>, technique?: Technique) {
   if (technique) {
     p.send({ type: "learn", technique });
     if(!p.state.growth.training[technique])p.send({type:"trainTechnique",technique});
@@ -209,12 +217,15 @@ it("carries the discovered ledger into the real mist commands and does not repea
   expect(p.state).toBe(before);
 });
 it("replays 180 style/path/aptitude/seed combinations with bounded herbs and no blocked route", () => {
-  for (const style of ["blade", "spring", "breath"] as const)
-    for (const path of ["wood", "sword"] as const)
-      for (const aptitude of ["sturdy", "insightful", "perceptive"] as const)
-        for (let seed = 1; seed <= 10; seed++) {
-          const a = boss(style, seed, path, aptitude),
-            b = boss(style, seed, path, aptitude);
+  for (const path of ["wood", "sword"] as const)
+    for (const aptitude of ["sturdy", "insightful", "perceptive"] as const)
+      for (let seed = 1; seed <= 10; seed++) {
+        const first = prepareBoss(seed, path, aptitude);
+        const replay = prepareBoss(seed, path, aptitude);
+        expect(replay.state).toEqual(first.state);
+        for (const style of ["blade", "spring", "breath"] as const) {
+          const a = enterBoss(first.fork(), style);
+          const b = enterBoss(replay.fork(), style);
           a.fight();
           b.fight();
           expect(a.state).toEqual(b.state);
@@ -222,7 +233,8 @@ it("replays 180 style/path/aptitude/seed combinations with bounded herbs and no 
           expect(a.state.herbs).toBeGreaterThanOrEqual(0);
           expect(a.state.injury).toBe(0);
         }
-}, 180000); // 180 次完整建档与交锋，含药车短差两月；慢机满载时约 105–145 秒
+      }
+}, 180000);
 it("does not invent station evidence when the player only explored the garden", () => {
   const p = boss();
   p.fight();

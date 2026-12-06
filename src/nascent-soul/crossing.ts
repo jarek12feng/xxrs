@@ -58,6 +58,12 @@ export function crossingView(s: State) {
     fixed,
     main: !done && main,
     shore: !done && shore,
+    currentLabel: done ? "舟队已登岸" : fixed ? "印下浪平" : main ? "浪头已低" : c.position === "eddy" ? "舟队已过" : "横截航道",
+    currentReading: done ? "船都系在彼岸。隔着主潮，能看见新立的测杆。" :
+      fixed ? "镇潮印悬在浪头上，印下的水纹贴着船舷过去。" :
+      main ? "浪头低了下去，两道白沫之间露出一条水路。" :
+      c.position === "eddy" ? "主潮的浪又高了起来。舟队已经过了这道浪，正泊在回水湾。" :
+      "横浪截住了船头。前舟收了桨，在这边岸下等着。",
     boat:
       c.position === "near"
         ? "舟队在此岸候行"

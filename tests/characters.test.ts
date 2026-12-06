@@ -1,5 +1,5 @@
 import * as world from "../src/core";
-import { foundationStep } from "../tools/foundation-playthrough";
+import { replayFoundationEndings } from "./helpers/foundation-endings";
 import { describe, it, expect } from "vitest";
 // Aptitude/story rules; complete runs use the current public world commands.
 import {
@@ -228,31 +228,11 @@ describe("人物与资质", () => {
       expect(validState(bad)).toBe(false);
   });
   it("all 3 aptitudes × 2 paths × 3 endings × 10 seeds finish deterministically", () => {
-    function play(
-      aptitude: Aptitude,
-      path: "wood" | "sword",
-      ending: string,
-      seed: number,
-    ) {
-      let s = world.createGame("重放", path, seed, aptitude);
-      let i = 0;
-      while (!s.journey.settled && s.status === "alive" && i < 400) {
-        let c = foundationStep(s, ending === "gift");
-        if (ending === "missed" && s.pending?.kind === "departure")
-          c = { type: "choose", instanceId: s.pending.id, option: "stay" };
-        s = world.dispatch(s, { ...c, id: "play-" + ++i });
-        expect(world.validState(s)).toBe(true);
-      }
-      expect(s.journey.settled).toBe(true);
-      expect(s.story.choice).toBe(ending === "missed" ? "self" : ending);
-      if (ending === "missed") expect(s.story.luchi).toBe("distant");
-      return s;
-    }
-    for (const a of Object.keys(aptitudes) as Aptitude[])
-      for (const p of ["wood", "sword"] as const)
-        for (const ending of ["self", "gift", "missed"])
-          for (let seed = 1; seed <= 10; seed++)
-            expect(play(a, p, ending, seed)).toEqual(play(a, p, ending, seed));
-  // 360 complete command replays verify correctness, not a five-second performance budget.
+    for (const aptitude of Object.keys(aptitudes) as Aptitude[])
+      for (const path of ["wood", "sword"] as const)
+        for (let seed = 1; seed <= 10; seed++) {
+          const run = () => replayFoundationEndings(world.createGame("重放", path, seed, aptitude), "play-");
+          expect(run()).toEqual(run());
+        }
   }, 240000);
 });

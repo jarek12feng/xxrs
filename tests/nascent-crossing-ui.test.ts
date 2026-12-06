@@ -51,6 +51,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   const month = s.value.month;
   await click("主潮 ·");
   await click("集中护住主潮");
+  expect(document.querySelector('[data-hotspot="current"]')?.textContent).toContain("浪头已低");
   expect(s.value.month).toBe(month);
   expect(document.querySelector(".main-ward")).toBeTruthy();
   expect(document.querySelector(".crew-reply")?.textContent).toContain("主潮已低");
@@ -61,6 +62,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   expect(document.querySelector(".shore-marker")).toBeNull();
   const beforeRelease = s.value;
   await click("收势等候");
+  expect(document.querySelector('[data-hotspot="current"]')?.textContent).toContain("舟队已过");
   expect(journeySound(beforeRelease, s.value, { type: "nascentSoul", action: { kind: "crossing", move: "release" } })).toBe("rest");
   s.value = migrateSave(JSON.parse(JSON.stringify(s.value)));
   await nextTick();
@@ -73,6 +75,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   expect(document.body.textContent).toContain("侧岸回流已被护持分开");
   expect(document.querySelector(".choice-group .choices button")?.textContent).toContain("引舟靠岸");
   await click("引舟靠岸");
+  expect(document.querySelector('[data-hotspot="current"]')?.textContent).toContain("舟队已登岸");
   expect(s.value.nascentSoul.ability).toBe("done");
   expect(document.querySelector(".crew-reply")?.textContent).toContain("先系牢舟");
   expect(actionError(s.value, "cultivate")).toBe("");
@@ -118,6 +121,7 @@ it("镇潮印使主潮保持平稳，护持移向侧岸后可连续引航；观�
   await click("主潮 ·");
   expect(s.value).toEqual(snapshot);
   await click("镇潮印固定潮头");
+  expect(document.querySelector('[data-hotspot="current"]')?.textContent).toContain("印下浪平");
   expect(document.querySelector(".fixed-seal")).toBeTruthy();
   await click("侧岸 ·");
   await click("将护持转到侧岸");

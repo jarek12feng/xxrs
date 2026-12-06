@@ -15,7 +15,149 @@ import loadedLock from "../docs/wenlan-lock-convoy-20261120/lock-bottle.json";
 import beaconUnity from "../docs/project-anchor-20261120/unity-beacon.json";
 import privateReturn from "../docs/nascent-final-audit-20261120/stay-locks.json";
 import publicReturn from "../docs/nascent-final-audit-20261120/public-chart.json";
+import orchardWorks from "../docs/old-sites-20261120/lamp-platform.json";
+import homeDesk from "../docs/su-voyage-20261120/joined-at-desk.json";
+import gateDesk from "../docs/nascent-people-20261120/gate-allies.json";
+import inlandOldJourney from "../docs/nascent-people-20261120/promised-sister.json";
 import NascentJourneyPanel from "../src/nascent-journey/NascentJourneyPanel.vue";
+
+it.each([["静室", homeDesk], ["旧闸", gateDesk]] as const)("%s的去留案可重看，回到原地仍对准书案", async (_, save) => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp(NascentJourneyPanel, { game: migrateSave(save), onAct: (intent: Intent) => intents.push(intent) });
+  app.mount(host);
+  try {
+    const desk = () => host.querySelector<HTMLButtonElement>('[data-hotspot="ending-desk"]')!;
+    for (let visit = 0; visit < 2; visit++) {
+      desk().click();
+      await nextTick();
+      expect(document.activeElement?.getAttribute("data-hotspot")).toBe("ending-focus");
+      host.querySelector<HTMLButtonElement>(".out-of-ending")!.click();
+      await nextTick();
+      expect(document.activeElement).toBe(desk());
+    }
+    expect(intents).toEqual([]);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("内陆来讯与静室旧缆分清初来、已登舟和留存拓本", async () => {
+  const first = migrateSave(afterCrossing);
+  const inland = dispatch(first, { type: "outerSea", action: { kind: "home" }, id: "read-quay-letter-inland" });
+  expect(inland.outerSea.location).toBe("home");
+  const step = (s: typeof first, kind: "visitFerry" | "returnHome" | "rubNames") => dispatch(s, { type: "nascentJourney", action: { kind }, id: "quay-return-" + kind });
+  const landed = step(first, "visitFerry");
+  const states = [
+    [inland, "搁浅", true], [first, "搁浅", false],
+    [step(landed, "returnHome"), "旧测杆", false],
+    [step(step(landed, "rubNames"), "returnHome"), "签押拓本", false],
+    [migrateSave(inlandOldJourney), "签押拓本", true],
+  ] as const;
+  const game = shallowRef(first);
+  const intents: Intent[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, { game: game.value, onAct: (intent: Intent) => intents.push(intent) }) });
+  app.mount(host);
+  try {
+    for (const [state, clue, remote] of states) {
+      game.value = migrateSave(state);
+      await nextTick();
+      host.querySelector<HTMLButtonElement>('[data-hotspot="dispatch"]')!.click();
+      await nextTick();
+      const message = host.querySelector(".narrative-inspector")?.textContent ?? "";
+      expect(message).toContain(clue);
+      if (state.nascentJourney.boat.landed) expect(message).not.toContain("搁浅");
+      expect(message.includes("循外海旧航路")).toBe(remote);
+    }
+    expect(intents).toEqual([]);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("蜕皮泉留蜕后复看药棚、温草与旧试法，泉口不重挂警牌", async () => {
+  const before = migrateSave(valleyTracks);
+  const move = (s: typeof before, kind: "old-shed-inspect" | "old-shed-measure" | "old-shed-first" | "old-shed-second" | "leaveSnakeSkin") =>
+    dispatch(s, { type: "nascentJourney", action: { kind }, id: "shed-return-" + kind });
+  const measured = move(move(before, "old-shed-inspect"), "old-shed-measure");
+  const learned = move(measured, measured.nascentJourney.oldSites!.readings.shed!.side === 0 ? "old-shed-first" : "old-shed-second");
+  const game = shallowRef(before);
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp({ render: () => h(NascentJourneyPanel, { game: game.value, onAct: (intent: Intent) => intents.push(intent) }) });
+  app.mount(host);
+  const open = async (id: string) => {
+    host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+    await nextTick();
+  };
+  try {
+    await open("old-landmark");
+    expect(host.textContent).toContain("警牌");
+    await open("old-exit");
+    game.value = migrateSave(move(learned, "leaveSnakeSkin"));
+    await nextTick();
+    expect(host.querySelector('[data-hotspot="old-landmark"]')?.textContent).toContain("测温草");
+    await open("old-landmark");
+    expect(host.textContent).not.toContain("仍竖着");
+    expect(host.querySelectorAll('[data-hotspot="old-object"] .drying-line > i')).toHaveLength(3);
+    for (const [id, text] of [["old-object","三张"], ["old-reference","测温草"], ["old-trial","药篓"]] as const) {
+      await open(id);
+      expect(host.querySelector(".narrative-inspector")?.textContent).toContain(text);
+      expect(host.querySelector("[data-journey-action]")).toBeNull();
+    }
+    expect(intents).toEqual([]);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("回归舟可在原部位重看残刃、签押和家书，已做过的动作不再出现", async () => {
+  let game = migrateSave(afterCrossing);
+  for (const kind of ["visitFerry","examineBlade","sheathBlade","rubNames","readLetter","returnHome","visitFerry"] as const) {
+    game = dispatch(game, { type: "nascentJourney", action: { kind }, id: `reread-${kind}-${game.nascentJourney.boat.landed}` });
+  }
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp(NascentJourneyPanel, { game: migrateSave(game), onAct: (intent: Intent) => intents.push(intent) });
+  app.mount(host);
+  try {
+    for (const [id, trace, oldAction] of [["prow","旧痕","examineBlade"],["names","归者一人","rubNames"],["cabin","梨树","readLetter"]]) {
+      const object = host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`);
+      expect(object, id).toBeTruthy();
+      object!.click();
+      await nextTick();
+      expect(host.querySelector(".narrative-inspector")?.textContent).toContain(trace);
+      expect(host.querySelector(`[data-journey-action="${oldAction}"]`)).toBeNull();
+    }
+    expect(intents).toEqual([]);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it.each([
+  ["听松歪桩", () => dispatch(migrateSave(beforeCharter), { type: "nascentJourney", action: { kind: "visitSwordyard" }, id: "walk-to-swordyard" })],
+  ["蜕皮泉", () => migrateSave(valleyTracks)],
+  ["倒影峰", () => migrateSave(atRuler)],
+  ["春梨院", () => migrateSave(orchardWorks)],
+  ["无名侧尺", () => migrateSave(atPost)],
+] as const)("%s进场可直接查看实物，沿原路返回后可重进", async (_, start) => {
+  const game = start();
+  const intents: Intent[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp(NascentJourneyPanel, { game, onAct: (intent: Intent) => intents.push(intent) });
+  const point = (id: string) => host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+  app.mount(host);
+  try {
+    point("old-landmark").focus();
+    point("old-landmark").click();
+    await nextTick();
+    expect(document.activeElement?.getAttribute("data-hotspot")).toBe("old-object");
+    point("old-object").click();
+    await nextTick();
+    expect(host.querySelector(".narrative-inspector")).toBeTruthy();
+    point("old-exit").click();
+    await nextTick();
+    expect(document.activeElement?.getAttribute("data-hotspot")).toBe("old-landmark");
+    expect(intents).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 
 it.each([
   ["远测私图", privateReturn, "她亲自走回的线", false],

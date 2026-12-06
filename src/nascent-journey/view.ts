@@ -58,6 +58,16 @@ const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   continueTravel: ["续行余程", "沿原路线继续前往目的地。"],
 };
 
+export function ferryDispatch(j: NascentJourney) {
+  const boat = j.boat;
+  if (!boat.landed) return "船工捎来半截沾盐的旧缆，说旧测杆旁搁浅了一艘长舟。";
+  const traces = [];
+  if (boat.inscription) traces.push("舷侧的签押拓本上，末行还写着「归者一人」。");
+  if (boat.letter) traces.push(boat.tree ? "家书和梨根的拓记叠在一起，封上仍是药乡旧梨园的地址。" : "船上拾起的家书，封上写着药乡旧梨园。");
+  if (boat.blade && !boat.lifted && !traces.length) traces.push("船首残刃已经按回旧痕，当时是近岸的灯先亮起来。");
+  return traces.join("") || "你见过那条长舟了。旧测杆旁就是当时看船的浅滩。";
+}
+
 export function nascentJourneyGoal(s: State) {
   const j = s.nascentJourney;
   if (!j || s.nascentSoul.ability !== "done") return "亲自护送测绘舟到岸。";
@@ -95,10 +105,10 @@ export function nascentJourneyGoal(s: State) {
     const proof = j.furnace.recalled ? "天炉" : j.steles.recalled ? "碑林" : "药谷";
     return j.growth.cultivation >= 599 ? `${proof}实证与599修为俱足，可在静室合念晋入中期。` : `已带回${proof}实证。回静室积蓄修为，至599可合念晋入中期。`;
   }
-  if (s.outerSea.location !== "ferry") return "船工捎信：古渡的旧测杆旁落下一艘长舟。可循已开的海路往访。";
+  if (s.outerSea.location !== "ferry") return ferryDispatch(j) + "可循旧航路回古渡。";
   if (j.furnace.outcome !== "none") return "已从云外天炉得法，神念仍须循绳收回。";
   if (foundFurnace(j)) return "回星墟上空的炉影已有方位。可从古渡飞抵云外铸天炉。";
-  return "古渡测杆旁的浅滩传来异响。船工把一段沾盐的旧系缆带到了静室。";
+  return ferryDispatch(j);
 }
 
 function actionsAt(j: NascentJourney): NascentJourneyMove[] {

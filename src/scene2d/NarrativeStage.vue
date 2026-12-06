@@ -771,6 +771,8 @@ onBeforeUnmount(() => {
 .scene-actor:is(:hover,:focus-visible) .hotspot-actor { filter:drop-shadow(0 0 4px #e2cfa4); }
 .actor-name { position:absolute; bottom:0; justify-self:center; padding:2px 7px; background:#112921ed; white-space:nowrap; visibility:hidden; pointer-events:none; }
 .scene-actor:is(:hover,:focus-visible) .actor-name { visibility:visible; }
+.narrative-stage .scene-actor:focus-visible { outline:none; }
+.scene-actor:focus-visible .actor-name { text-decoration:underline; text-underline-offset:3px; }
 .person-point:not(.body-point) .hotspot-label { position:static; transform:none; }
 .body-point .hotspot-label { visibility:hidden; pointer-events:none; top:100%; }
 .body-point:is(:hover,:focus-visible) .hotspot-label { visibility:visible; }

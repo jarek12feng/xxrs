@@ -18,14 +18,14 @@ function mount(completed = false) {
   };
   return { host, game, save, performing, app };
 }
-it.each(['letter','garden','station','gate','archive','home'] as const)('雾海 %s 的现场物件可直接查看', async stage => {
+it.each(['letter','garden','station','gate','archive','home','shrine','camp'] as const)('雾海 %s 的现场物件可直接查看', async stage => {
   const game = createGame('寻信','wood',42);
   game.adventure.mist.stage = stage;
   const act = vi.fn();
   const host = document.createElement('div');
   const app = createApp({ render: () => h(MistPanel,{game,busy:false,onAct:act}) });
   app.mount(host); apps.push(app);
-  const clue = host.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!;
+  const clue = host.querySelector<HTMLButtonElement>(stage === 'camp' ? '[data-hotspot="channel"]' : '[data-hotspot="object"]')!;
   expect(clue.querySelector('.hotspot-mark')).toBeNull();
   clue.click();
   await nextTick();

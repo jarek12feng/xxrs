@@ -118,6 +118,15 @@ const image = computed(
       bay: "/art/review-fixes/fuchao-bay.webp",
     })[visibleLocation.value],
 );
+const exitPaths = {
+  harbor: { label: "外海古渡航路", detail: "船头朝着外海古渡。可先看航程，再解缆。" },
+  outer: { label: "分潮石道 · 回离照港", detail: "石道尽头，离照港的药船还系在岸边。" },
+  inner: { label: "药池退路 · 回离照港", detail: "池边石阶通回离照港。外层的禁阵已经破开。" },
+};
+const exitPath = computed(() => {
+  const place = l.value.location;
+  return place === "harbor" || place === "outer" || place === "inner" ? exitPaths[place] : undefined;
+});
 const points = computed(() => {
   const positions: Record<string, [number, number]> =
     l.value.location === "chamber"
@@ -140,7 +149,7 @@ const points = computed(() => {
     { id: "path", label: "前方道路", labelOnly: l.value.location === 'harbor', x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },
     { id: "opponent", kind: "person" as const, actorControl: true, speaker: "韩砺舟", label: "韩砺舟 · 人族修士", speechTurns: hanDialogue(l.value), x: 64, y: 69 },
-    { id: "exit", label: "归港航路", x: 12, y: 76 },
+    { id: "exit", label: exitPath.value?.label ?? "归港航路", x: 12, y: 76 },
   ].map((p) => ({
     ...p,
     x: positions[p.id]?.[0] ?? p.x,
@@ -274,7 +283,7 @@ const hero = computed(() =>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="artifactOpen=false" @finishing="emit('finishing', $event)"/>
   <NarrativeStage v-else
     class="lizhao-stage"
-    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit }"
+    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'exit-inspection': selected === 'exit' && exitPath }"
     compact-inspector
     :image="image"
     :title="title"
@@ -371,7 +380,7 @@ const hero = computed(() =>
         </template>
       </CombatBar>
     </template>
-    <template #status
+    <template v-if="selected !== 'exit' || !exitPath" #status
       ><div v-if="allocationResult && !selected" class="allocation-result" role="status" aria-label="分药结果">
         <p>{{ allocationResult.text }}</p>
         <p v-if="allocationResult.recoil">{{ allocationResult.recoil }}</p>
@@ -391,6 +400,7 @@ const hero = computed(() =>
       <aside v-if="setback && l.location==='harbor' && (selected==='friends'||selected==='supplies')" aria-label="离照返港恢复" class="setback-note"><strong>{{setback.title}}</strong><p>{{setback.detail}}</p></aside>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
       <AssayPanel v-if="atFurnace" :assay="l.assay" :verified="l.recipeVerified" :result="furnaceResult" />
+      <p v-if="selected === 'exit' && exitPath">{{ exitPath.detail }}</p>
       <component v-for="group in actionGroups" :key="group.label" :is="group.label ? 'details' : 'div'">
         <summary v-if="group.label">{{ group.label }}</summary>
         <div class="lizhao-choice-list" :class="{ 'compact-choices': atFurnace || planningApproach || allocating || planningPursuit || decidingPursuit, 'allocation-choices': allocating, 'pursuit-choices': planningPursuit }">
@@ -603,6 +613,11 @@ const hero = computed(() =>
     left: 20%;
     top: 44%;
     font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  :global(.later-story .story-location .narrative-stage.lizhao-stage.exit-inspection.inspecting:not(.in-combat)) {
+    grid-template-rows: clamp(180px, 28dvh, 300px) repeat(3, auto);
   }
 }
 @media (min-width: 1100px) {

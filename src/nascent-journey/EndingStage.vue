@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import HeartImages from "../proof-chronicle/HeartImages.vue";
 import { proofGate } from "../proof-chronicle/reflection";
@@ -66,6 +66,18 @@ const entrance = computed(() => ({x:atBeacon.value ? 20 : 37, y:85}));
 const actor = useSceneApproach({animated:()=>true,initial:entrance.value});
 const {position,moving,frame,facing} = actor;
 const locked = computed(()=>ending.value.outcome === "teach" || ending.value.outcome === "ascend" || !!ending.value.snapshot);
+const stage = ref<InstanceType<typeof NarrativeStage>>();
+onMounted(() => {
+  if (locked.value) return;
+  const scene = stage.value?.$el as HTMLElement | undefined;
+  scene?.querySelector<HTMLButtonElement>('[data-hotspot="ending-focus"]')?.focus({ preventScroll: true });
+});
+function leaveOnEscape(event: KeyboardEvent) {
+  if (locked.value || selected.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  emit("close");
+}
 const humanReply = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.witnessed);
 const showHero = computed(()=>!humanReply.value && !(ending.value.outcome === "teach" && ending.value.legacy.recipient !== "none"));
 const suPresent = computed(() => atSuWater(props.game));
@@ -194,7 +206,7 @@ watch(() => props.busy, busy => { if (!busy) submittedRound.value = undefined; }
 watch(key,()=>{close();actor.reset(entrance.value);});
 </script>
 <template>
-  <NarrativeStage class="ending-stage" :class="{evaluating:preview, reflecting}" :stage-key="'ending-'+j.location"
+  <NarrativeStage ref="stage" class="ending-stage" :class="{evaluating:preview, reflecting}" :stage-key="'ending-'+j.location" @keydown.esc="leaveOnEscape"
     :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || teachingHandoff || receipt || ending.misstep ? '' : description" :hotspots="hotspots"
     :active="selected" :inspector-key="confirm ?? undefined" compact-inspector @select="choose" @close="close">
     <template #world>

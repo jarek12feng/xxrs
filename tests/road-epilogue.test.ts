@@ -10,7 +10,8 @@ import { dispatch, passSolutions, type State } from "../src/core";
 const render = async (game: State) => {
   const host = document.createElement("div");
   const app = createApp(RoadPanel, { game, busy: false }); app.mount(host);
-  const hotspot = [...host.querySelectorAll("button")].find(b => b.textContent?.includes(game.adventure.road.surveyed ? "前路与归途" : "药队与行装"));
+  const target = game.adventure.road.surveyed ? "road" : game.adventure.road.stage === "camp" ? "objects" : "prepare";
+  const hotspot = host.querySelector<HTMLButtonElement>(`[data-hotspot="${target}"]`);
   hotspot?.click(); await nextTick();
   const html = host.innerHTML; app.unmount(); return html;
 };

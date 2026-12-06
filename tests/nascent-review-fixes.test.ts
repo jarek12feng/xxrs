@@ -50,23 +50,63 @@ it('无承诺的空栏可留空保存并叩关，真实未竟承诺仍拦截',()
  expect(nascentInteractions(promised).filter(r=>r.action.kind==='commit'&&r.action.topic==='promise')).toHaveLength(2);
  promised.foundationJourney.sister='reunited';expect(nascentQuote(promised,{kind:'begin'}).error).toBe('');
 });
-it('三段没有跨准备固定通路，危险选项仍给出真实报价',()=>{
- let common=new Set(Array.from({length:8},(_,i)=>i));
- for(const land of ['independent','shared'] as const)for(const method of ['stillness','continuity'] as const)for(const protection of ['array','friends'] as const)for(const strategy of ['balanced','flow','spirit'] as const){
-  const base=structuredClone(ready);Object.assign(base.nascentSoul,{land,protection,strategy,reviewed:false});base.nascentSoul.thunder.method=method;
-  const wins:number[]=[];
-  for(let mask=0;mask<8;mask++){
-   const p=goldenCompletionPlayer(base);p.nascent({kind:'begin'});
-   const moves=[channelingMoves[0][mask&1]!,channelingMoves[1][(mask>>1)&1]!,channelingMoves[2][(mask>>2)&1]!];
-   for(const move of moves){if(!p.state.nascentSoul.attempt)break;const preview=nascentStepPreview(p.state,move)!;
-    expect(nascentInteractions(p.state).some(r=>r.action.kind==='step'&&r.action.move===move)).toBe(true);
-    const old=p.state.nascentSoul.attempt!.stability;p.nascent({kind:'step',move});
-    if(p.state.nascentSoul.attempt)expect(p.state.nascentSoul.attempt.stability).toBe(Math.max(0,old-preview.loss));
-   }
-   if(p.state.nascentSoul.thunder.battle)wins.push(mask);
+function* channelSetups() {
+  for (const land of ['independent','shared'] as const)
+    for (const method of ['stillness','continuity'] as const)
+      for (const protection of ['array','friends'] as const)
+        for (const strategy of ['balanced','flow','spirit'] as const)
+          yield {land, method, protection, strategy};
+}
+
+const preparations = [...channelSetups()];
+type Preparation = (typeof preparations)[number];
+const results = new Map<Preparation, number[]>();
+
+function winningMasks(setup: Preparation) {
+  const cached = results.get(setup);
+  if (cached) return cached;
+
+  const start = goldenCompletionPlayer(ready);
+  const {land, method, protection, strategy} = setup;
+  Object.assign(start.state.nascentSoul, {land, protection, strategy, reviewed:false});
+  start.state.nascentSoul.thunder.method = method;
+  start.nascent({kind:'begin'});
+  let paths = [{player:start, mask:0}];
+  for (const [phase, moves] of channelingMoves.entries()) {
+    paths = paths.flatMap(({player, mask}) => {
+      const attempt = player.state.nascentSoul.attempt;
+      const offers = attempt ? nascentInteractions(player.state) : [];
+      return moves.map((move, index) => {
+        const branch = mask | (index << phase);
+        if (!attempt) return {player, mask:branch};
+
+        const preview = nascentStepPreview(player.state, move)!;
+        expect(offers.some(r => r.action.kind === 'step' && r.action.move === move)).toBe(true);
+        const next = index === moves.length - 1 ? player : player.fork();
+        next.nascent({kind:'step', move});
+        if (next.state.nascentSoul.attempt) {
+          expect(next.state.nascentSoul.attempt.stability).toBe(Math.max(0, attempt.stability - preview.loss));
+        }
+        return {player:next, mask:branch};
+      });
+    });
   }
-  expect(wins.length,JSON.stringify({land,method,protection,strategy})).toBeGreaterThan(0);
-  common=new Set([...common].filter(i=>wins.includes(i)));
- }
- expect([...common]).toEqual([]);
-},30000);
+  expect(paths).toHaveLength(8);
+  const wins = paths.filter(p => p.player.state.nascentSoul.thunder.battle).map(p => p.mask);
+  results.set(setup, wins);
+  return wins;
+}
+
+it.each(preparations)('凝婴 $land/$method/$protection/$strategy 可渡劫，危险选项报价与结算相符', setup => {
+  expect(winningMasks(setup).length).toBeGreaterThan(0);
+}, 30000);
+
+it('三段没有跨准备固定通路，危险选项仍给出真实报价', () => {
+  let common = Array.from({length:8}, (_, mask) => mask);
+  for (const setup of preparations) {
+    const wins = winningMasks(setup);
+    common = common.filter(mask => wins.includes(mask));
+    if (!common.length) break;
+  }
+  expect(common).toEqual([]);
+}, 30000);

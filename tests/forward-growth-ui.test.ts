@@ -20,8 +20,12 @@ it("the passage button displays the predicted vigor and submits a real command w
   }) });
   app.mount(host);
   try {
-    [...host.querySelectorAll("button")].find(b => b.textContent?.includes("灵流险地"))!.click();
+    const crossing = host.querySelector<HTMLButtonElement>('[data-hotspot="journey"]')!;
+    expect(crossing.getAttribute("aria-label")).toBe("石台前的阵纹");
+    crossing.click();
     await nextTick();
+    expect(submitted).toBeUndefined();
+    expect(host.querySelector(".qi-field .walking-actor")?.getAttribute("data-facing")).toBe("-1");
     const button = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("淬脉行气直穿"))!;
     expect(button.disabled).toBe(false); expect(button.textContent).toContain("22");
     button.click(); await nextTick();

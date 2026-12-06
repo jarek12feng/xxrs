@@ -18,8 +18,8 @@ import { foundationArrivalPoint } from './scene-approach';
 import type { Point } from '../scene2d/navigation';
 import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;busy?:boolean}>();
-const emit=defineEmits<{start:[]; talk:[]}>();
+const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;packVisible?:boolean;packOpen?:boolean;busy?:boolean}>();
+const emit=defineEmits<{start:[]; talk:[]; pack:[]}>();
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;
@@ -80,6 +80,11 @@ defineExpose({skip,approachObject,cancelMovement});
     <template v-if="!game.foundationJourney.duel">
     <img v-if="pulseContact" class="estate-pulse-contact" src="/art/foundation-growth/cen-ji-pulse.webp" alt="岑霁以两指搭在你的腕脉上" />
     <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+    <button v-if="packVisible && !pulseContact" class="traveller-pack" type="button" data-hotspot="prepare"
+      :style="{left:position.x+'%',top:position.y+'%', '--belt-side': facing < 0 ? 1 : -1}"
+      aria-label="随身行囊" :aria-pressed="!!packOpen" :disabled="busy" @click="emit('pack')">
+      <img src="/art/initiation/ferry-herb-pouch.webp" alt="" /><span>随身行囊</span>
+    </button>
     <component v-if="companion" :is="companionTarget ? 'button' : 'div'" class="companion-figure"
       :style="{left:companionFoot.x+'%',bottom:(100-companionFoot.y)+'%'}"
       :type="companionTarget ? 'button' : undefined" :data-hotspot="companionTarget ? 'encounter' : undefined"
@@ -121,6 +126,15 @@ defineExpose({skip,approachObject,cancelMovement});
 .battle-array span {position:absolute;left:34%;top:29%;width:32%;height:42%;border:1px solid #d5e0bb99;transform:rotate(12deg);}
 .battle-array b {position:absolute;left:50%;top:-24%;transform:translateX(-50%);white-space:nowrap;font-weight:400;font-size:14px;color:#f0e5c7;text-shadow:0 2px 4px #07150d;background:#12281cbb;padding:3px 9px;border-bottom:1px solid #baaa7e88;}
 .estate-pulse-contact {position:absolute;left:42%;bottom:12%;height:var(--field-actor-height);max-width:34%;object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:drop-shadow(0 9px 7px #18221f66);}
+.traveller-pack { position:absolute; z-index:3; width:calc(var(--field-actor-height) * .15); height:calc(var(--field-actor-height) * .16);
+  padding:0; border:0; background:transparent; box-shadow:none; pointer-events:auto;
+  transform:translate(calc(-50% + var(--belt-side) * var(--field-actor-height) * .05), calc(-1 * var(--field-actor-height) * .65)); }
+.traveller-pack img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(1px 2px 1px #322c23aa); }
+.traveller-pack span { position:absolute; left:50%; top:100%; transform:translateX(-50%); white-space:nowrap; visibility:hidden; color:#fff1cc; background:#142a20ee; padding:2px 6px; }
+.foundation-world .traveller-pack:focus-visible { outline:none; }
+.traveller-pack:is(:hover,:focus-visible) span { visibility:visible; }
+.traveller-pack:focus-visible span { text-decoration:underline; text-underline-offset:3px; }
+.traveller-pack:focus-visible img { filter:drop-shadow(0 0 2px #fff3ca); }
 .foundation-player {z-index:2;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);}
 .companion-figure {position:absolute;transform:translateX(-50%);width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);padding:0;margin:0;border:0;background:transparent;box-shadow:none;}
 button.companion-figure {pointer-events:auto;cursor:pointer;}

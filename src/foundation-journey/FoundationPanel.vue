@@ -61,6 +61,7 @@ import SwordFlightLesson from "../wayfaring/SwordFlightLesson.vue";
 import { firstFoundationJourney } from "./first-journey";
 import { preferredTravelMode, travelQuote, travelLocation, studyError } from "../wayfaring/rules";
 import { foundationApproachPoint } from "./scene-approach";
+import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import FoundationWorld from "./FoundationWorld.vue";
 import SecretPactPanel from "../secret-pact/SecretPactPanel.vue";
 import { foundationCap, foundationBlock } from "./growth-state";
@@ -231,6 +232,19 @@ const appointmentLocation = computed(() => {
 });
 const worker = computed(() => atEstate.value ? estateWitness(props.game) : undefined);
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
+const nurseryGate = computed(() => {
+  const drained = q.value.sides.estate.step >= 2;
+  const rootChannel = drained && atNursery.value;
+  const bounds = rootChannel ? { x: 72, y: 78, width: 14, height: 10 }
+    : atNursery.value ? { x: 64, y: 56, width: 17, height: 18 }
+    : { x: 67, y: 58, width: 17, height: 18 };
+  return {
+    id: "estate-channel", actorControl: true, ...bounds,
+    label: rootChannel ? "老根下的细渠" : drained ? "循渠去看老根" : "育苗渠闸",
+  };
+});
+const carriesPack = computed(() => props.mode === "journey" && props.game.secretPact.site === "away" &&
+  ["estate","snow","inn","frontier"].includes(q.value.location));
 const arrival = computed(() => props.mode === "journey" ? arrivalField(props.game) : undefined);
 const floatingLeaf = ref(false);
 const arrivalWind = ref<"lee" | "pass">();
@@ -393,6 +407,11 @@ function selectObject(id: string, focusOptions = false) {
   if(id === "auction"){auctionOpen.value=true;return;}
   if(id === "cache"){cacheOpen.value=true;return;}
   if(id === "spirit"){spiritOpen.value=true;return;}
+  if (id === "prepare" && carriesPack.value) {
+    world.value?.cancelMovement();
+    active.value = id;
+    return;
+  }
   active.value='';
   const arrived = () => {
     if (props.busy || q.value.duel) return;
@@ -416,8 +435,9 @@ function selectObject(id: string, focusOptions = false) {
       : id === "frontier-anchor" && arrival.value?.site === "frontier" ? {x:26,y:88}
       : foundationApproachPoint(q.value.location, id);
   const speaking = target && "kind" in target && target.kind === "person";
-  if (speaking || !world.value) arrived();
-  world.value?.approachObject(destination, speaking ? undefined : arrived, faceX);
+  const readOnClick = speaking || id === "estate-channel";
+  if (readOnClick || !world.value) arrived();
+  world.value?.approachObject(destination, readOnClick ? undefined : arrived, id === "estate-channel" ? nurseryGate.value.x : faceX);
 }
 function closeObject(){world.value?.cancelMovement();world.value?.skip();active.value='';}
 watch(()=>props.busy,busy=>{if(busy)world.value?.cancelMovement();});
@@ -461,7 +481,7 @@ const hotspots = computed(() => [
     speaker:"周雁回", speech:lossRound.value ? "先把握剑的手松一松。等你缓过劲，我再走一遍。你只管看我的脚。" : "你赢我的那一场，我还想再讨教两招。得空就来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
-  ...(atEstate.value && q.value.sides.estate.step >= 1 ? [{ id:"estate-channel", label:q.value.sides.estate.step === 1 ? "育苗渠闸" : "老根下的细渠", x:62,y:61 }] : []),
+  ...(atEstate.value && q.value.sides.estate.step >= 1 ? [nurseryGate.value] : []),
   ...(appointmentLocation.value ? [{ id:"spring-appointment", label: appointmentLocation.value === "inn" ? "两地春约告示" : "春约告示",
     x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 68 : 44, y: 67 }] : []),
   ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
@@ -499,7 +519,7 @@ const hotspots = computed(() => [
     x: inWellRoom.value ? 56 : snowApproach.value ? 51 : foundationSpeakerFoot.x,
     y: inWellRoom.value ? 33 : atWellEntrance.value ? 51 : snowApproach.value ? (q.value.sides.snow.step < 3 ? 68 : 42) : q.value.location === "frontier" ? 45 : q.value.location === "estate" ? 51 : 57,
   },
-  { id: "prepare", label: "随身行囊", x: inWellRoom.value ? 31 : atFerry.value ? 36 : 23, y: 76 },
+  { id: "prepare", label: "随身行囊", actorControl: carriesPack.value, x: inWellRoom.value ? 31 : atFerry.value ? 36 : 23, y: 76 },
   ...(props.mode !== "board"
     ? [{ id: "road", label: atInn.value ? "檐下三岔路牌" : atFerryShore.value ? "渡口路图" : "山路与去向", x: 77, y: 49 }]
     : []),
@@ -644,7 +664,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3}"
+      :class="{'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
       :image="field.image.value"
       :title="
@@ -676,13 +696,17 @@ function cultivationOutlookAct(intent: Intent) {
       </template>
       <template #prop-cache><StoneCasket :open="!!game.itemGrowth.ring" /></template>
       <template #world="{ choose }">
+        <PaintedSceneTargets v-if="atEstate && q.sides.estate.step >= 1 && !sceneBattle"
+          :points="[nurseryGate]" :active="active" @select="choose" />
         <SnowGatePapers v-if="mode === 'journey' && q.location === 'snow' && q.sides.snow.step < 3 && !q.duel && game.secretPact.site === 'away'" />
         <div v-if="arrival?.site === 'snow' && !sceneBattle" class="arrival-windline" :data-pulled="arrivalWind" aria-hidden="true"><i></i><i></i></div>
         <div v-if="mode === 'board' && q.board.wins.length >= 3 && !fieldDuel" class="board-gift-marker" aria-hidden="true"><span>前八补给</span></div>
         <img v-if="innAtGate" class="inn-waypost" src="/art/foundation-journey/tingyu-waypost.webp" alt="" />
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
         <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :frontier-leaf="floatingLeaf" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode"
-          :companion-target="companionTarget?.label" :companion-selected="active === 'encounter'" :busy="busy" @talk="choose('encounter')" @start="active = ''" />
+          :companion-target="companionTarget?.label" :companion-selected="active === 'encounter'" :busy="busy"
+          :pack-visible="carriesPack && !atNursery && !sceneBattle" :pack-open="active === 'prepare'" @pack="choose('prepare')"
+          @talk="choose('encounter')" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
         <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
           <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
@@ -1391,6 +1415,13 @@ function cultivationOutlookAct(intent: Intent) {
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="闻岑"]),
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="岑霁"]) {transform:scaleX(-1);}
 .foundation-panel :deep(.narrative-world:has(.estate-pulse-contact) [data-hotspot="encounter"]:not(:focus-visible)) {opacity:0;}
+@media (max-width: 700px) {
+  :global(.later-story .story-location .foundation-panel .narrative-stage.journey-object-open.inspecting:not(.in-combat)) {
+    grid-template-rows: clamp(215px, 31dvh, 270px) repeat(3, auto);
+  }
+  :global(.later-story .story-location .foundation-panel .narrative-stage.journey-object-open.inspecting:not(.in-combat) > .narrative-inspector) { grid-row: 2; }
+  :global(.later-story .story-location .foundation-panel .narrative-stage.journey-object-open.inspecting:not(.in-combat) > .narrative-overview) { grid-row: 3; }
+}
 .field-battle :deep(.battle-inspector) {display:none;}
 .field-battle-details {position:absolute;left:4%;top:20%;width:min(350px,40%);z-index:7;pointer-events:auto;color:#f4e7ca;background:#0c241eef;border:1px solid #b9a16d88;padding:8px 12px;}
 .field-battle-details summary {cursor:pointer;}

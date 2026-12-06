@@ -25,7 +25,7 @@ const walkSheet=computed(()=>travelWalkSheet(props.game));
 const entryPoint = () => ({x:world.value.stage === 'home' ? 40 : ['gate','archive','shrine'].includes(world.value.stage) ? 23 : 32,y:87});
 const walk=useSceneApproach({animated:()=>walkReady.value && !!walkSheet.value,initial:entryPoint()});
 watch(walkSheet,()=>{walk.cancel();walkReady.value=false;});
-function approach(point:Point, arrived?:()=>void){stop();const speakerX=world.value.stage==="garden"?46:world.value.stage==="home"?mistMarketFoot.x:mistSpeakerFoot.x;walk.walkTo(point,arrived,point.x===speakerX-9?speakerX:undefined);}
+function approach(point:Point, arrived?:()=>void, faceX?:number){stop();const speakerX=world.value.stage==="garden"?46:world.value.stage==="home"?mistMarketFoot.x:mistSpeakerFoot.x;walk.walkTo(point,arrived,faceX ?? (point.x===speakerX-9?speakerX:undefined));}
 const {hidden,reduced}=playback;
 const stop=playback.stop;
 defineExpose({ stop, approach, cancel:walk.cancel, reset:walk.reset });
@@ -69,7 +69,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
     </svg>
     <div v-if="world.lantern && world.stage === 'camp'" class="mist-lantern" :class="{ lit: world.lamp }"><img :src="itemArt('lamp')" :alt="world.lamp ? '探灵灯' : '等待带回的探灵灯'" /></div>
     <CharacterSprite v-if="world.stage === 'home' && game.adventure.mist.partner === 'companion' && game.journey.maps.sea !== 3" class="market-luchi" character="luchi" label="在茶摊等你带回记录的陆迟" />
-    <MistReturnObjects v-if="['gate','archive','home','shrine'].includes(world.stage)" :mist="game.adventure.mist" />
+    <MistReturnObjects v-if="['gate','archive','home'].includes(world.stage)" :mist="game.adventure.mist" />
     <div v-if="cue" class="mist-performance" role="status"><span>{{ mistCueText[cue] }}</span></div>
   </div>
 </template>
@@ -93,7 +93,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
 .mist-world:is([data-mist-state="gate"],[data-mist-state="archive"],[data-mist-state="home"],[data-mist-state="shrine"]) :is(.walking-actor,.mist-luchi) { height:31%; width:auto; aspect-ratio:3/4; }
 .mist-performance { position:absolute; left:50%; bottom:58px; transform:translateX(-50%); display:flex; align-items:center; gap:18px; max-width:80%; padding:12px 18px; color:#fff0ca; background:#102820ed; border:1px solid #c7ae7c; pointer-events:none; }
 .cue-garden .channel-water { stroke-dasharray:450; animation:mist-water 1.5s ease-out; }
-.cue-station .mist-array,.cue-passed .mist-array,.cue-ward .mist-array,.cue-revisited .inscription,.cue-lamp .mist-lantern { animation:mist-reveal 1.5s ease-out; }
+.cue-station .mist-array,.cue-passed .mist-array,.cue-ward .mist-array,.cue-lamp .mist-lantern { animation:mist-reveal 1.5s ease-out; }
 .cue-retreat .mist-array { animation:mist-retreat .65s ease-in-out; }
 @keyframes mist-water { from { stroke-dashoffset:450; } to { stroke-dashoffset:0; } }
 @keyframes mist-reveal { from { opacity:.1; filter:drop-shadow(0 0 25px #ffe9a6); } to { opacity:1; } }

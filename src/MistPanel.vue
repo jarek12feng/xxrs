@@ -319,10 +319,11 @@ const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
   const speaking = id === 'person' && !!person.value.portrait;
-  active.value = speaking ? id : '';
+  const painted = id === 'channel' || (m.value.stage === 'shrine' && id === 'object');
+  active.value = speaking || painted ? id : '';
   // Garden's right half is cliff and distant terrace: stay on the near path.
   const x=({person:witnessFoot.value.x-9,channel:30,object:m.value.stage==='letter'?28:m.value.stage==='garden'?43:m.value.stage==='home'?60:52,prepare:22,road:m.value.stage==='garden'?44:65} as Record<string,number>)[id]??32;
-  mistWorld.value?.approach({x,y:87},speaking ? undefined : ()=>{if(!locked.value)active.value=id;});
+  mistWorld.value?.approach({x,y:87},speaking || painted ? undefined : ()=>{if(!locked.value)active.value=id;}, painted ? (id === 'channel' ? 24 : 46) : undefined);
 }
 watch(locked,value=>{if(value){mistWorld.value?.cancel();mistWorld.value?.stop();}});
 // Field percentages follow the plants, envelope and tables in MistWorld.
@@ -361,10 +362,10 @@ const hotspots = computed<SceneHotspot[]>(() => {
   }
   if (stage !== "camp" || (!ward && !passed && (insight || props.game.adventure.road.solution === "sword"))) {
     const labels = { letter: "灯案上的旧信", camp: "护归阵图", garden: "引灯草与石渠", station: "信阵里的旧信", gate: "回声阵", archive: "旧日记录", home: "探灵灯", shrine: "旧石墙", dormant: "来信" };
-    spots.push({ id: "object", hitArea: mistPropAreas[stage], label: labels[stage], x: stage === "letter" ? 28 : stage === "home" ? 71 : 55,
-      y: atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
+    spots.push({ id: "object", hitArea: mistPropAreas[stage], label: stage === "shrine" && m.value.revisited ? "石墙上的誓言" : labels[stage], x: stage === "shrine" ? 46 : stage === "letter" ? 28 : stage === "home" ? 71 : 55,
+      y: stage === "shrine" ? 50 : atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
   }
-  if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 32, y: 47 });
+  if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 24, y: 50 });
   if (stage !== "letter") {
     spots.push({ id: "prepare", label: "行装与补给", x: 18, y: 75 },
       { id: "road", label: stage === "camp" ? "雾岭岔口" : "山径与归路", x: 80, y: 57 });
@@ -399,6 +400,12 @@ function invoke(action: MistAction) {
       <p v-if="active === 'person' && (m.stage === 'home' && game.journey.maps.sea === 3 && !person.portrait)">{{ mistQuote(game) }}</p>
       <template #notes><p v-if="fieldHint !== mistGoal(game)">{{ mistGoal(game) }}</p></template>
       <template #world><MistWorld ref="mistWorld" :game="game" @performing="active = ''" /></template>
+      <template v-if="m.stage === 'camp'" #prop-channel>
+        <svg class="prop-art channel-lip" viewBox="0 0 130 48" aria-hidden="true"><path d="M4 39 Q39 22 125 9 M6 43 Q48 26 126 13" /></svg>
+      </template>
+      <template v-if="m.stage === 'shrine'" #prop-object>
+        <span class="prop-art wall-marks" :class="{ lit:m.revisited }" aria-hidden="true"><span v-if="m.revisited">若我未归<br>先带其他人下山</span></span>
+      </template>
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
       <MistRecordReading v-if="readingRecord" :mist="m" />
@@ -610,5 +617,27 @@ function invoke(action: MistAction) {
 
 <style scoped>
 .unlit-shrine :deep(.scene-landscape) { filter:brightness(.59) saturate(.65); }
+.mist-panel :deep(:is([data-stage^="mist-camp-"],[data-stage^="mist-shrine-"]) > .narrative-world) { container-type:size; }
+.mist-panel :deep([data-stage^="mist-camp-"] .narrative-world) { --landscape-position:24% center; }
+.mist-panel :deep([data-stage^="mist-shrine-"] .narrative-world) { --landscape-position:46% center; }
+.mist-panel :deep(.prop-point:is([data-hotspot="channel"],[data-hotspot="object"]):is(:hover,:focus-visible,[aria-pressed="true"])) { background:transparent; }
+/* The channel at (24%,42%) and the jamb at (46%,44%) share the cover crop of the painted scenes. */
+.mist-panel :deep([data-stage^="mist-camp-"] [data-hotspot="channel"]) {
+  transform:translate(-50%,calc(-50% - max(8cqh,4.5cqw)));
+}
+.channel-lip { display:block; width:clamp(54px,12cqw,142px); height:44px; fill:none; stroke:#f2dfaa; stroke-width:2; opacity:0; }
+.mist-panel :deep([data-hotspot="channel"]:is(:hover,:focus-visible)) .channel-lip { opacity:.8; }
+.mist-panel :deep([data-stage^="mist-shrine-"] [data-hotspot="object"]) {
+  transform:translate(-50%,calc(-50% - max(6cqh,4cqw)));
+}
+.wall-marks {
+  display:grid; place-items:center; width:clamp(44px,5cqw,70px); height:clamp(60px,15cqh,100px);
+  writing-mode:vertical-rl; font:600 clamp(9px,1cqw,14px)/1.4 serif; color:#d8bf89; text-shadow:1px 1px #302715;
+}
+.wall-marks:not(.lit)::after { content:''; width:7px; height:55%; border-right:1px solid #c4b18c; border-left:1px dashed #53432f; transform:skewY(-23deg) rotate(5deg); }
+@media (prefers-reduced-motion:no-preference) {
+  .mist-panel :deep(.narrative-world:has(.cue-revisited)) .wall-marks.lit { animation:wall-lit 1.5s ease-out; }
+  @keyframes wall-lit { from { opacity:.15; text-shadow:0 0 12px #ffe2a7; } }
+}
 .mist-return-stage :deep(.scene-actor) { height:30%; }
 </style>

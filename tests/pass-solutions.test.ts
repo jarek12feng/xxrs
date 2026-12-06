@@ -113,6 +113,10 @@ it.each(keys)(
       expect(p.road("survey")).toBe(afterReward);
       const resumed = migrateSave(JSON.parse(JSON.stringify(afterReward)));
       expect(dispatch(resumed, { type:"road", action:"survey", id:"reopened-ledger" })).toBe(resumed);
+      const camp = dispatch(resumed, { type:"road", action:"back", id:"return-to-camp" });
+      expect(camp.adventure.road.stage).toBe("camp");
+      expect(passEcho(camp)).toBeNull();
+      expect(camp.adventure.road.result).toContain("无须再闯阵");
       p.road("market");
       expect(passEcho(p.state)?.name).toBe("郁青");
       expect(p.state.adventure.road.result).toContain(

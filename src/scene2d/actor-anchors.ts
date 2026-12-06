@@ -9,6 +9,8 @@ export const marketPositions = {
   steward: { x: 78, y: 85 },
   chart: { x: 45, y: 74 },
 } as const;
+export const campPouchPosition = { x: 36, y: 86 } as const;
+export const campMapPosition = { x: 71, y: 84 } as const;
 export const passPositions = {
   cartGrip: { x: 29, y: 79 },
   qingzhang: { x: 77, y: 85 },

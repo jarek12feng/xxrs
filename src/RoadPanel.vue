@@ -2,12 +2,13 @@
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { passWindReading, roadClueText, springMedicineHerbs } from "./road";
 import { formatStones } from "./economy";
+import { ferryPouchArt } from "./initiation/arrival-presentation";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
 import { auctionLocationError } from "./auction";
 const auctionOpen = ref(false);
 import CharacterSprite from "./presentation/CharacterSprite.vue";
-import {marketPositions,passPositions,roadHomePositions,roadSpeakerFoot} from "./scene2d/actor-anchors";
+import {campMapPosition,campPouchPosition,marketPositions,passPositions,roadHomePositions,roadSpeakerFoot} from "./scene2d/actor-anchors";
 import { treasureQuote } from "./treasures/rules";
 import { senseLimit } from "./spirit";
 import "./scene2d/road-home.css";
@@ -112,7 +113,8 @@ function selectObject(id:string){
   marketJobsOpen.value = false;
   if(id==='auction'){auctionOpen.value=true;return;}
   if ((road.value.stage === 'market' && ['work','objects'].includes(id)) || road.value.stage === 'home' || (id === 'person' && person.value.name !== '郁青留下的话') ||
-      (id === 'objects' && atPass.value) || (cartOnSite.value && ['prepare','driver'].includes(id))) {
+      (id === 'objects' && (atPass.value || ['camp','beyond'].includes(road.value.stage))) || (id === 'prepare' && road.value.stage === 'camp') ||
+      (cartOnSite.value && ['prepare','driver'].includes(id))) {
     active.value = id;
     world.value?.approach(id);
     return;
@@ -191,6 +193,15 @@ const marketPoints = computed(() => [
   { id:"prepare", label:"随身行装", x:18, y:83 },
   { id:"road", label:road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x:88, y:60 },
 ]);
+const roadObjects = computed(() => {
+  const r = road.value;
+  if (r.stage === "camp") return r.map ? [{ id: "objects", label: "青嶂关行路图", ...campMapPosition }] : [];
+  if (r.stage === "beyond") {
+    const mark = pavilionRoad(r.solution).mark;
+    return r.passed && mark ? [{ id: "objects", label: mark.label, x: mark.x, y: mark.y, hitArea: mark }] : [];
+  }
+  return [{ id: "objects", label: atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹", ...passPositions.inscription }];
+});
 const hotspots = computed(() => cartStep.value !== undefined ? [
   { id:"work", label:cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
 ] : road.value.stage === "home" ? homePoints.value : road.value.stage === "market" ? marketPoints.value : inPavilion.value ? [
@@ -202,11 +213,10 @@ const hotspots = computed(() => cartStep.value !== undefined ? [
     id:"person", kind:"person" as const, label:person.value.name,
     speech:spokenReply.value || person.value.line, ...passPositions.qingzhang,
   } : { id: "person", labelOnly: person.value.name === "郁青留下的话", hitArea: person.value.name === "郁青留下的话" ? undefined : {x:roadSpeakerFoot(road.value.stage).x,y:roadSpeakerFoot(road.value.stage).y-20,width:11,height:37}, kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "beyond" ? 62 : 52 },
-  { id: "objects",
-    label: road.value.stage === "pass" ? (atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹") : "沿途痕迹", ...(road.value.stage === "pass" ? passPositions.inscription : {x:56,y:42}) },
+  ...roadObjects.value,
   ...(cartOnSite.value ? [{ id:"driver", kind:"person" as const, label:"车把式", speech:cartReading.value.speech, ...passPositions.cartGrip }] : []),
-  { id: "prepare", label: cartOnSite.value ? "药车与行装" : ["pass", "camp"].includes(road.value.stage) ? "药队与行装" : "随身行装",
-    ...(cartOnSite.value ? passPositions.cartGrip : {x:22,y:76}) },
+  ...(road.value.stage === "beyond" ? [] : [{ id: "prepare", label: cartOnSite.value ? "药车与行装" : road.value.stage === "camp" ? "行营药囊" : "药队与行装",
+    ...(cartOnSite.value ? passPositions.cartGrip : road.value.stage === "camp" ? campPouchPosition : {x:22,y:76}) }]),
   { id: "road", label: "前路与归途", x: road.value.stage === "pass" ? 90 : 79, y: road.value.stage === "pass" ? 63 : 57 },
 ]);
 watch(() => props.game.adventure.road.stage, () => {
@@ -227,7 +237,7 @@ watch(() => props.game.adventure.road.map, async (joined, previous) => {
 const choiceGroup = (action: RoadAction) =>
   ["thanks", "talk", "accept", "deliver", "verify", "preserveMedicine", "invite"].includes(action) ? "person" :
   ["inspect", "holdWindTrace", "challenge", "shelteredChallenge"].includes(action) ? "objects" :
-  ["art", "relic", "friend"].includes(action) ? "prepare" : "road";
+  ["art", "relic", "friend"].includes(action) ? (road.value.stage === "camp" && road.value.map ? "objects" : "prepare") : "road";
 const showLegacy = ref(false);
 const pavilionFoundation = computed(() => returnFromRidgeLabel(props.game));
 const epilogueDismissed = ref(false);
@@ -277,6 +287,8 @@ function keyboard(event: KeyboardEvent) {
 const solutionKeys = Object.keys(passSolutions) as PassSolution[];
 const echo = computed(() => passEcho(props.game));
 const road = computed(() => props.game.adventure.road);
+const atCampMap = computed(() => road.value.stage === "camp" && active.value === "objects");
+const campTraining = computed(() => atCampMap.value || (road.value.stage === "camp" && !road.value.map && active.value === "prepare"));
 watch(() => road.value.thanked, async (thanked, before) => {
   if (!thanked || before || road.value.stage !== "home" || !["healer","person","basket"].includes(active.value)) return;
   active.value = "person";
@@ -309,6 +321,9 @@ const sceneGoal = computed(() => {
     (active.value && (inPavilion.value || atPass.value || road.value.stage === "home")))
     return "";
   if (atSealedArray.value) return "青嶂去守退路，等你叫他开阵。阵核由你来对付。";
+  if (road.value.stage === "camp" && road.value.map)
+    return active.value ? "" : "布药囊搁在脚边，青嶂关的航图摊在另一头的石面上。";
+  if (road.value.stage === "beyond") return active.value ? "" : pavilionRoad(road.value.solution).verse;
   if (waitingCart.value && props.game.expedition.accepted)
     return props.game.expedition.effect === "loss" ? "车轮已经垫稳，车把式在车旁等你歇过脚。" : "药篓已经系牢，车把式扶着车辕等你动身。";
   if (waitingCart.value && road.value.obstacle !== "none")
@@ -460,6 +475,12 @@ const growth = computed(() => [
     error: actionError(props.game, "rest"),
   },
 ]);
+const visibleGrowth = computed(() => growth.value.filter(({ intent }) => {
+  const activity = intent.type === "advance" ? intent.activity : "";
+  if (road.value.stage !== "camp") return ["study", "meditate", "work"].includes(activity);
+  if (!road.value.map) return true;
+  return campTraining.value ? activity !== "rest" : activity === "rest";
+}));
 const visibleChoices = computed(() =>
   choices.value.filter(({ action }) => {
     const r = road.value;
@@ -584,10 +605,12 @@ const person = computed(() =>
         <img src="/art/escort/cart.webp" alt="" />
         <img v-if="game.expedition.accepted && game.expedition.cleared === 0" class="cart-load" src="/art/items/herbs.webp" alt="" />
       </span></template>
+      <template v-else-if="road.stage === 'camp'" #prop-prepare><img class="prop-art camp-pouch" :src="ferryPouchArt" alt="" /></template>
       <template v-if="road.stage === 'pass'" #prop-person><CharacterSprite class="prop-art pass-keeper" character="qingzhang" :label="person.name" /></template>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-person><CharacterSprite class="prop-art" character="yuqing" :label="person.name" /></template>
       <template v-if="road.stage === 'market' && cartStep === undefined" #prop-work><img class="prop-art market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /></template>
       <template v-if="atPass" #prop-objects><img class="prop-art pass-stone" src="/art/conclave/spirit-array-stone-v1.webp" alt="" /></template>
+      <template v-else-if="road.stage === 'camp' && road.map" #prop-objects><MarketMapFolio class="prop-art camp-map" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-if="['home', 'market', 'pass'].includes(road.stage)" #prop-road><WoodenArrow signpost class="prop-art" /></template>
       <template #world="{ choose }">
@@ -602,6 +625,7 @@ const person = computed(() =>
         </template>
         <template v-if="showResources" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }}</span></template>
         <template #notes>
+          <p v-if="road.stage === 'camp' || road.stage === 'beyond'">{{ expeditionGoal(game) || roadGoal(game) }}</p>
           <details v-if="road.result"><summary>回看上次行路的经过</summary><p>{{ road.result }}</p></details>
           <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
         </template>
@@ -624,6 +648,10 @@ const person = computed(() =>
         </button>
       <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">
         <p v-if="inspectingEscort && active === 'prepare'" class="cart-observation">{{ cartReading.observation }}</p>
+        <p v-if="road.stage === 'camp' && active === 'prepare'">铺石上搁着一只布囊，红绳绕了两匝，打着活结。</p>
+        <MarketMapFolio v-if="atCampMap" display="detail" :joined="road.map" :met="road.met" />
+        <button v-if="road.stage === 'camp' && road.map && active === 'prepare'" @click="selectObject('objects')">到图边安排修行<WoodenArrow /></button>
+        <p v-if="road.stage === 'beyond' && active === 'objects'">{{ pavilionRoad(road.solution).verse }}</p>
         <button v-if="inspectingEscort && active === 'driver' && game.expedition.cleared === 1" @click="selectObject('prepare')">到车边看看<WoodenArrow /></button>
         <p v-if="atPass && active === 'objects' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" class="pass-inscription">{{ inscription }}</p>
         <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
@@ -800,7 +828,7 @@ const person = computed(() =>
             ><WoodenArrow />
           </button>
         </details>
-        <details v-if="active === 'objects' && !inPavilion && road.discoveries.length" class="road-journal">
+        <details v-if="(active === 'objects' || (active === 'road' && road.stage === 'beyond' && !pavilionRoad(road.solution).mark)) && !inPavilion && road.discoveries.length" class="road-journal">
           <summary>
             行路手记 · {{ road.discoveries.length }} 处发现{{
               hasShelteredRoute(game) ? " · 已找到避风路" : ""
@@ -820,7 +848,7 @@ const person = computed(() =>
           <p>{{ passSolutions[road.solution].consequence }}</p>
         </aside>
         <button
-          v-if="['prepare', 'objects'].includes(active) && ['pass', 'camp'].includes(road.stage) && !road.passed"
+          v-if="(campTraining || (road.stage === 'pass' && ['prepare', 'objects'].includes(active))) && !road.passed"
           class="quiet"
           :aria-expanded="showLegacy"
           @click="showLegacy = !showLegacy"
@@ -830,8 +858,7 @@ const person = computed(() =>
         </button>
         <div
           v-if="
-            ['prepare', 'objects'].includes(active) && showLegacy &&
-            ['pass', 'camp'].includes(road.stage) &&
+            (campTraining || (road.stage === 'pass' && ['prepare', 'objects'].includes(active))) && showLegacy &&
             road.obstacle !== 'none' &&
             !road.passed
           "
@@ -878,7 +905,7 @@ const person = computed(() =>
         </div>
 
         <section
-          v-if="active === 'prepare' && (road.stage === 'market' || road.stage === 'camp')"
+          v-if="atCampMap || (active === 'prepare' && (road.stage === 'market' || road.stage === 'camp'))"
           class="road-plan"
           aria-label="在场景中准备"
         >
@@ -886,10 +913,10 @@ const person = computed(() =>
             {{
               road.stage === "market"
                 ? "坊市补给与修行"
-                : "为眼前的山口安排修行"
+                : campTraining ? "行前修行" : "补给与歇脚"
             }}
           </h3>
-          <p v-if="road.stage === 'camp' && !road.passed" class="camp-guidance">
+          <p v-if="campTraining && !road.passed" class="camp-guidance">
             {{
               game.realm === 1
                 ? "你已经筑基。返回青嶂关观察一种解法，再按它的条件准备；不必练满神识、剑意或炼制全部灵器。"
@@ -903,7 +930,7 @@ const person = computed(() =>
               查看丹药与法器
             </button>
             <button
-              v-if="road.stage === 'camp' && game.realm === 0"
+              v-if="campTraining && game.realm === 0"
               :disabled="locked || !!preparationError(game, 'refine')"
               @click="emit('act', { type: 'prepare', kind: 'refine' })"
             >
@@ -914,12 +941,12 @@ const person = computed(() =>
               }}</small>
             </button>
             <button
-              :disabled="locked || game.stones < 8"
+              v-if="!atCampMap" :disabled="locked || game.stones < 8"
               @click="emit('act', { type: 'supplies' })"
             >
               购灵草 4 · 灵石 −8<small>用于交药、炼丹或炼器</small>
             </button>
-            <template v-if="road.stage === 'camp' && road.route === 'art'"
+            <template v-if="campTraining && road.route === 'art'"
               ><button
                 :disabled="
                   locked ||
@@ -943,7 +970,7 @@ const person = computed(() =>
                 装配护身诀
               </button></template
             >
-            <template v-if="road.stage === 'camp' && road.route === 'relic'"
+            <template v-if="campTraining && road.route === 'relic'"
               ><button
                 :disabled="locked || !!forgeError(game, 'vial')"
                 @click="emit('act', { type: 'forge', relic: 'vial' })"
@@ -964,7 +991,7 @@ const person = computed(() =>
               </button></template
             >
             <button
-              v-if="road.stage === 'camp' && road.route === 'friend'"
+              v-if="campTraining && road.route === 'friend'"
               :disabled="locked || !!roadError(game, 'invite')"
               @click="invoke('invite')"
             >
@@ -972,7 +999,7 @@ const person = computed(() =>
                 roadError(game, "invite") || "朋友辨路，你仍需自己筑基"
               }}</small>
             </button>
-            <template v-if="road.stage === 'camp' && !road.passed">
+            <template v-if="campTraining && !road.passed">
               <button
                 :disabled="
                   locked ||
@@ -999,13 +1026,7 @@ const person = computed(() =>
               </button>
             </template>
             <button
-              v-for="item in growth.filter(
-                (x) =>
-                  road.stage === 'camp' ||
-                  ['study', 'meditate', 'work'].includes(
-                    x.intent.type === 'advance' ? x.intent.activity : '',
-                  ),
-              )"
+              v-for="item in visibleGrowth"
               :key="item.label"
               :disabled="locked || !!item.error"
               @click="emit('act', item.intent)"
@@ -1014,7 +1035,7 @@ const person = computed(() =>
             </button>
           </div>
           <button
-            v-if="road.stage === 'camp' && !road.passed"
+            v-if="campTraining && !road.passed"
             class="primary full"
             :disabled="locked || game.realm === 1 || game.qi < 360"
             @click="emit('breakthrough')"
@@ -1072,6 +1093,12 @@ const person = computed(() =>
 }
 .escort-cart { position:relative; display:block; width:100%; transform-origin:9% 64%; transform:rotate(10deg); }
 .escort-cart img { display:block; width:100%; }
+.camp-pouch { display:block; width:clamp(54px,6vw,92px); }
+.road-panel :deep([data-stage="road-camp"] [data-hotspot="objects"]) { width:clamp(56px,7vw,100px) }
+.road-panel :deep([data-stage="road-camp"].inspecting .prop-point) { opacity:1; }
+.road-panel :deep([data-stage="road-beyond"] [data-hotspot="objects"]:focus-visible) {outline:0}
+.road-panel :deep([data-stage="road-beyond"] [data-hotspot="objects"]:focus-visible strong) {text-decoration:underline}
+.road-panel :deep(.narrative-world:has([data-hotspot="objects"]:focus-visible) .pass-aftermath[data-location="beyond"] :is(.root-path img,.open-pass .cart,.timetable)) {filter:drop-shadow(0 0 3px #f5dfaa)}
 .escort-cart .cart-load { position:absolute; right:8%; top:4%; width:25%; }
 .market-steward { width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:scaleX(-1); }
 .road-panel :deep([data-stage="road-market"] .prop-point[data-hotspot="objects"]) { width:clamp(48px,7cqw,104px); }

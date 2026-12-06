@@ -1,14 +1,44 @@
 import { seekerStep } from './initiation-policy';
 import { foundationStep } from "./foundation-playthrough";
-import { createGame, dispatch, validState, type Intent, type Path, type Aptitude, type AdventureAction, type RoadAction } from "../src/core";
+import { createGame, dispatch, validState, type State, type Intent, type Path, type Aptitude, type AdventureAction, type RoadAction } from "../src/core";
 import { encounters } from "../src/expedition/content";
 export function expeditionSession(
   seed = 42,
   path: Path = "wood",
   aptitude: Aptitude = "insightful",
 ) {
-  let state = createGame("护送验收", path, seed, aptitude),
-    id = 0;
+  const player = expeditionPlayer(createGame("护送验收", path, seed, aptitude), 0);
+  const { send } = player;
+  for (const action of [
+    "inspect",
+    "depart",
+    "medicine",
+    "prepare",
+    "depart",
+    "trail",
+    "challenge",
+    "return",
+  ] as AdventureAction[])
+    send({ type: "adventure", action });
+  for(let i=0;i<6;i++){const step=seekerStep(player.state);if(!step)break;send(step);}
+  send({ type: "learning", choice: path === "sword" ? "blade" : "spring" });
+  // The opening medicine route is available to both paths through its own preparation.
+  for (const action of ["thanks", "market", "talk", "accept"] as RoadAction[])
+    send({ type: "road", action });
+  send({ type: "supplies" });
+  for (const action of [
+    "accept:cart",
+    "step:cart:ropes",
+    "step:cart:wait",
+  ] as const)
+    send({ type: "shortLoop", action });
+  for (const action of ["deliver", "pass", "inspect", "camp"] as RoadAction[])
+    send({ type: "road", action });
+  return player;
+}
+
+function expeditionPlayer(state: State, id: number) {
+  const path = state.path;
   function send(intent: Intent) {
     if (++id > 800) throw Error("Simulation did not converge");
     state = dispatch(state, { ...intent, id: `expedition-sim-${id}` });
@@ -28,31 +58,6 @@ export function expeditionSession(
     }
     return state;
   }
-  for (const action of [
-    "inspect",
-    "depart",
-    "medicine",
-    "prepare",
-    "depart",
-    "trail",
-    "challenge",
-    "return",
-  ] as AdventureAction[])
-    send({ type: "adventure", action });
-  for(let i=0;i<6;i++){const step=seekerStep(state);if(!step)break;send(step);}
-  send({ type: "learning", choice: path === "sword" ? "blade" : "spring" });
-  // The opening medicine route is available to both paths through its own preparation.
-  for (const action of ["thanks", "market", "talk", "accept"] as RoadAction[])
-    send({ type: "road", action });
-  send({ type: "supplies" });
-  for (const action of [
-    "accept:cart",
-    "step:cart:ropes",
-    "step:cart:wait",
-  ] as const)
-    send({ type: "shortLoop", action });
-  for (const action of ["deliver", "pass", "inspect", "camp"] as RoadAction[])
-    send({ type: "road", action });
   function resolve() {
     while (state.pending) send(foundationStep(state));
   }
@@ -81,6 +86,7 @@ export function expeditionSession(
     get state() {
       return state;
     },
+    fork: () => expeditionPlayer(structuredClone(state), id),
     send,
     prepare,
     resolve,

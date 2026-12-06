@@ -2,11 +2,32 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import CompanionshipPanel from "../src/companionship/CompanionshipPanel.vue";
-import { type Intent } from "../src/core";
+import { migrateSave, type Intent } from "../src/core";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { localStoryCheckpoint } from "../docs/narrative-implementation/foundation/local-story-checkpoint";
+
+it("药庄退水后能沿渠口看老根，不再指回已合上的木闸", async () => {
+  const game = migrateSave(JSON.parse(readFileSync("docs/sword-pursuit-20261120/marsh-before.json", "utf8")));
+  const commands: Intent[] = [];
+  const host = document.createElement("div");
+  const app = createApp(FoundationPanel, { game, busy: false, onAct: (intent: Intent) => commands.push(intent) });
+  app.mount(host);
+  try {
+    const gate = () => host.querySelector<HTMLButtonElement>('.painting [data-hotspot="estate-channel"]')!;
+    const entrance = gate();
+    expect(entrance.getAttribute("aria-label")).toBe("循渠去看老根");
+    entrance.click();
+    await nextTick();
+    expect(gate().getAttribute("aria-label")).toBe("老根下的细渠");
+    expect(parseFloat(gate().style.left)).toBeGreaterThan(70);
+    expect(parseFloat(gate().style.top)).toBeGreaterThan(70);
+    expect(host.querySelector(".traveller-pack")).toBeNull();
+    expect(commands).toEqual([]);
+  } finally { app.unmount(); host.remove(); }
+});
 
 it("keeps the trial in the transmission chamber and the guard and witnesses on the quay", async () => {
   const game = localStoryCheckpoint("ferry");

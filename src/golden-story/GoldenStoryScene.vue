@@ -4,6 +4,8 @@ import type { State, Intent } from "../core";
 import { formatStones } from "../economy";
 import {characterArt,heroArt} from "../presentation/art";
 import { directionPapers } from "./direction";
+import { seaQuote } from "../outer-sea/rules";
+import { outerSeaDialogue } from "../outer-sea/dialogue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import {
   goldenStoryQuote,
@@ -50,6 +52,8 @@ function practiceMove(move: string) {
 const tide = computed(() => props.place === "sea" && !g.value.tideComplete && !practice.value);
 const tideHandoff = computed(() => props.place === "sea" && g.value.tideComplete && props.game.outerSea.pact === "none" && !practice.value);
 const tideScene = computed(() => tide.value || tideHandoff.value);
+const firstAtDike = computed(() => tideScene.value && !props.game.outerSea.met);
+const meetingError = computed(() => seaQuote(props.game, { kind: "meet" }).error);
 const stageGoal = computed(() => {
   if (props.place === "home") {
     if (!paper.value) return "窗下的旧册里，凝婴篇只剩卷名。想找后篇，得先问清该去哪里。";
@@ -58,6 +62,7 @@ const stageGoal = computed(() => {
       : "引荐已备。出门到云壁前，试试新成的丹元。";
   }
   if (tideHandoff.value) return "药船已按复测的水势靠岸。回古渡找顾沧遥和叶问苓商议是否公开潮图。";
+  if (firstAtDike.value) return "一人在替药船牵缆，一人在用旧图比对水痕。";
   if (tide.value) return "核实潮堤的水势，留下可供药船通行的实测记录。";
   return "";
 });
@@ -69,9 +74,11 @@ const teachingPoint = computed(() => {
     speechTurns: teachingGreeting(props.game, source.value), x: foot.x, y: foot.y };
 });
 const dikeWorkers = computed(() => [
-  { id:"gu", label:"顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
+  { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
+    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "gu") : undefined,
     speech: tideHandoff.value ? "最后那条药船也靠稳了。我还怕船老大又要骂我。你听，他这回只喊了收绳。" : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
-  { id:"ye", label:"叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
+  { id:"ye", label:firstAtDike.value ? "观潮阵修" : "叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
+    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "ye") : undefined,
     speech: tideHandoff.value ? "我把刚才靠船的位置画下来了。喘匀了再走，我等你。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
 ]);
 const withWorker = computed(() => tideScene.value && (selected.value === "gu" || selected.value === "ye"));
@@ -130,7 +137,7 @@ const rows = computed(() => {
         action: { kind: "direction", choice: "independent" },
       },
     );
-  if (reading.value && !g.value.observations.includes(reading.value))
+  if (reading.value && !firstAtDike.value && !g.value.observations.includes(reading.value))
     list.push({
       label: reading.value === "gauge" ? "刻下今日满潮线" : "测读堤后回流",
       action: {
@@ -138,7 +145,7 @@ const rows = computed(() => {
         point: reading.value,
       },
     });
-  if (discussingDuty.value) {
+  if (discussingDuty.value && !firstAtDike.value) {
     if (g.value.duty !== "none")
       list.push({ label: "按分工复测一个潮期", action: { kind: "measure" } });
     for (const duty of ["ward", "survey"] as const) {
@@ -257,10 +264,15 @@ const cooperation = computed(() => goldenCooperation(props.game));
     <template v-if="withWorker && tideHandoff">
       <button :disabled="busy" @click="emit('close')">回古渡商议潮图</button>
     </template>
+    <template v-if="firstAtDike && withWorker">
+      <button :disabled="busy || !!meetingError" @click="emit('act', { type: 'outerSea', action: { kind: 'meet' } })">与两人互通姓名</button>
+      <small v-if="meetingError">{{ meetingError }}</small>
+    </template>
+    <p v-else-if="firstAtDike && (reading || discussingDuty)">尺和水图都有人照看。修堤者牵着船缆，观潮阵修就站在图旁。</p>
     <p v-if="reading && g.observations.includes(reading) && !withWorker && !receipt">
       {{ reading === 'gauge' ? '今日满潮线已刻下。' : '堤后的回流已记入图。' }}
     </p>
-    <p v-if="discussingDuty">
+    <p v-if="discussingDuty && !firstAtDike">
       {{ g.duty === "none"
         ? "复测时要有人护船，也要有人校图。你可以先商量分工，等两处测数都齐了再出船。"
         : g.duty === "ward"
