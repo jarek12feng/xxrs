@@ -10,6 +10,8 @@ import { pactSparAtInn, pactSparUnlocked } from "./sparring";
 import HeChongSparActor from "./HeChongSparActor.vue";
 import type { TravelDestination } from "../wayfaring/routes";
 import { flowCue, pactDestinationError } from "./revision";
+import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
+import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import type { State, Intent } from "../core";
@@ -119,7 +121,8 @@ const stoneTable = computed(() => division.value || (inside.value && props.game.
 const onCompany = computed(() => company.value.some(person => person.id === active.value));
 const fieldElement = ref<HTMLElement>();
 const walkReady = ref(false);
-const approach = useSceneApproach({animated:() => walkReady.value && props.game.social.gender === "male", initial:{x:16,y:88}});
+const startingFoot = () => stoneTable.value ? {x:35,y:91} : {x:16,y:88};
+const approach = useSceneApproach({animated:() => walkReady.value && props.game.social.gender === "male", initial:startingFoot()});
 const {position, moving, frame, facing} = approach;
 const termsLabel = computed(() => {
   const pact = props.game.secretPact;
@@ -128,15 +131,18 @@ const termsLabel = computed(() => {
   if (pact.trial === "complete") return "石阶上的旧约";
   return pact.stage === "promised" ? "石门拓图" : "封简石台";
 });
+const writtenTerms = computed(() => !atInn.value && !stoneTable.value && !props.game.secretPact.hazard);
+const jadeTable = computed(() => ({ id:"terms", label:termsLabel.value, x:50, y:68, width:24, height:10 }));
+const chamberExit = { id:"leave", label:"府门与归路", x:53, y:44, width:16, height:14 };
 const hotspots = computed(() => [
   ...company.value,
-  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : stoneTable.value ? 43 : 49, y: friendly.value ? 79 : inside.value ? 63 : 49,
-    kind: friendly.value ? "person" as const : undefined, actorControl: friendly.value, labelOnly: company.value.length > 0 },
+  { id: "terms", label: termsLabel.value, x: friendly.value ? 36 : stoneTable.value ? 50 : 49, y: friendly.value ? 79 : writtenTerms.value ? 86 : 63,
+    kind: friendly.value ? "person" as const : undefined, actorControl: friendly.value || stoneTable.value, labelOnly: company.value.length > 0 },
   ...(!friendly.value && (!inside.value || props.game.secretPact.stage === "promised")
     ? [{ id: "preparation", label: atInn.value ? "应战药包" : "阵图与退路",
       labelOnly: company.value.length > 0, x: company.value.length ? 17 : 25, y: 70 }]
     : []),
-  { id: "leave", label: atInn.value ? "驿道与归路" : "府门与归路", labelOnly: friendly.value || company.value.length > 0,
+  { id: "leave", actorControl:stoneTable.value, label: atInn.value ? "驿道与归路" : "府门与归路", labelOnly: friendly.value || company.value.length > 0,
     x: company.value.length ? 88 : 78, y: 62 },
 ]);
 const actionObject = (action: string) =>
@@ -150,7 +156,7 @@ const discussion = computed(() => {
   return onCompany.value ? "terms" : active.value;
 });
 const showZhaoxuanRoute = computed(() => props.game.secretPact.trial !== "complete" && (
-  active.value === "leave" ||
+  (!inside.value && active.value === "leave") ||
   (active.value === "terms" && !inside.value && !atInn.value && props.game.secretPact.stage === "promised")
 ));
 const zhaoxuanRouteError = computed(() => pactDestinationError(props.game, "zhaoxuan"));
@@ -169,11 +175,12 @@ function selectObject(id: string) {
   const speaking = "kind" in point && point.kind === "person";
   if (speaking) void open();
   const atStoneTable = id === "terms" && stoneTable.value;
-  const step = atStoneTable ? {x:52, y:93} : {x:point.x < 50 ? point.x - 10 : point.x + 10, y:87};
-  approach.walkTo(step, speaking ? undefined : open, point.x);
+  const besideSpeaker = stoneTable.value && speaking ? (point.x < 50 ? 1 : -1) : (point.x < 50 ? -1 : 1);
+  const step = atStoneTable ? {x:35,y:93} : {x:Math.max(9, Math.min(91, point.x + besideSpeaker * 17)), y:89};
+  approach.walkTo(step, speaking ? undefined : open, atStoneTable ? jadeTable.value.x : point.x);
 }
 function closeObject() { approach.cancel(); active.value = ""; }
-watch(() => props.game.secretPact.site, () => approach.reset({x:16,y:88}));
+watch(() => props.game.secretPact.site, () => approach.reset(startingFoot()));
 watch(() => props.game.secretPact.stage, () => approach.cancel());
 const shownActions = computed(() => view.value.actions.filter(option =>
   actionObject(option.action) === discussion.value ||
@@ -193,7 +200,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
               destinations[game.foundationJourney.location].image +
               '.webp'
       "
-      :class="{'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed, 'yard-counter': exchange.frame.value?.counter}"
+      :class="{'pact-company': company.length > 0, 'pact-conversation': onCompany, crossing: current, 'yard-hit': exchange.frame.value?.pushed, 'yard-counter': exchange.frame.value?.counter}"
       :activity-title="activityTitle"
       :title="
         game.secretPact.site === 'brokenStele'
@@ -216,7 +223,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
       <template v-if="$slots['heading-actions']" #heading-actions>
         <slot name="heading-actions" />
       </template>
+      <template v-if="writtenTerms" #prop-terms>
+        <FieldWritingTable :image="termsLabel === '石门拓图' ? '/art/items/route-map.webp' : '/art/items/family-letter.webp'" />
+      </template>
       <template #world="{ choose }">
+        <PaintedSceneTargets v-if="stoneTable && canSelect" :points="[jadeTable, chamberExit]" :aspect="3/2" :active="active" @select="choose" />
         <template v-if="atInn">
           <img class="yard-actor yard-hero" :src="hero.src" alt="主角" :style="{transform: hero.flipX ? 'scaleX(-1)' : undefined}" />
           <button v-if="friendly && canSelect" type="button" class="yard-actor yard-opponent spar-control"
@@ -378,6 +389,10 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 .inscription small {color:#c0c7aa;}
 .inscription strong {font-family:serif;letter-spacing:.11em;}
 .inscription p {margin:3px 0;font-size:.88em;}
+.pact-company :deep(.narrative-world) { container-type:inline-size; }
+.pact-company :deep(.scene-actor) { width:clamp(56px,14cqw,145px); height:clamp(106px,31cqw,245px); grid-template-rows:minmax(0,1fr); }
+.pact-company :deep(.scene-actor .hotspot-actor) { width:100%; max-height:100%; }
+.pact-company .pact-traveler { width:clamp(63px,17cqw,160px); height:clamp(117px,33cqw,250px); }
 .pact-traveler {z-index:1;width:175px;height:270px;}
 .secret-pact :deep(.hotspot-actor[alt="叶照"]) {transform:scaleX(-1);}
 .pact-conversation :deep(.inspector-status) {display:none;}

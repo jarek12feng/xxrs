@@ -168,6 +168,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await inspect("furnace");
     expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain("自行合药");
     const monthAfterBrewing = state.value.month;
+    expect(host.querySelector('[data-hotspot="chamber"] .chamber-sign')).not.toBeNull();
     await click("带药去静室");
     expect(state.value.month).toBe(monthAfterBrewing);
     await click("租用凝丹静室");
@@ -176,6 +177,8 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     await nextTick();
     const chamber = host.querySelector('[aria-label="现场操作"]')!;
     const entry = [...chamber.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.trim() === "凝丹行功")!;
+    const reading = chamber.querySelector('[aria-label="静室筹备"]')!;
+    expect(reading.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const risk = [...chamber.querySelectorAll("p")].find(p => p.textContent?.includes("失败伤势"))!;
     expect(entry.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(host.textContent).toContain("预计出关年龄");

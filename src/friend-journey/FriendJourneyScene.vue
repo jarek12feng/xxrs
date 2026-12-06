@@ -33,6 +33,8 @@ function select(id:string){
  selected.value=id;
  if(!present.value)return;
  approach.walkTo({x:43,y:82},undefined,57);
+}
+function visit(){
  if(!props.busy&&!quote.value)emit('act',{type:'correspondence',action:{kind:'visitFriend'}});
 }
 function skipPerformance(){approach.skip();performance.skip();}
@@ -71,7 +73,7 @@ const hotspots = computed(() => [
   <template v-if="selected==='friend'">
    <details v-if="present && game.friendJourney.visitedAt!==null"><summary>这趟勘潮的经过</summary><p>{{friendSiteText(game)}}</p></details>
    <p v-else role="status">{{friendSiteText(game)}}</p>
-   <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="select('friend')">问起这趟勘潮</button>
+   <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="visit">问起这趟勘潮</button>
    <button v-if="present && game.friendJourney.visitedAt!==null" :disabled="busy" @click="performance.replay()">再看测记</button>
    <p v-if="present && game.friendJourney.visitedAt===null && quote">{{quote}}</p>
 

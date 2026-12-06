@@ -97,9 +97,10 @@ export function peoplePoints(s: State): JourneyPoint[] {
   const available = new Set(peopleActions(s));
   const records = charterRecords(s);
   const j = s.nascentJourney;
+  const gateMeeting = j.location === "gate" && !j.ending.snapshot ? j.people?.que?.result : undefined;
   const keepingLamp = j.location === "pass" && j.ending.outcome === "stay" && j.pilgrimage.pass && j.people?.challenge === "won";
   return groups
-    .filter(([id, , , , actions]) => records[id] || id === "young-sword" && keepingLamp || actions.some((k) => available.has(k)))
+    .filter(([id, , , , actions]) => records[id] || id === "que-gate" && gateMeeting || id === "young-sword" && keepingLamp || actions.some((k) => available.has(k)))
     .map(([id, label, x, y, actions]) => {
       const p: JourneyPoint = {
         id, label, x, y, actions, foot: { x: approachX[id] ?? x, y: 82 },
@@ -168,7 +169,14 @@ export function peoplePoints(s: State): JourneyPoint[] {
         case "que-gate": {
           const journey = s.nascentJourney;
           const remaining = queRemaining(s);
-          if (journey.people?.que || remaining <= 0) return { ...p, labelOnly: true };
+          if (gateMeeting) {
+            const reading = gateMeeting === "together" ? "那天你替下民舟的绳，他在旁闸压住副轴。留给守闸人的空瓶，瓶口还沾着旧蜡。"
+              : gateMeeting === "opposed" ? "旧刀的刀口在这道闸牙上崩过。民舟从下面过去以后，你同阙行舟各自收回了半张炉图。"
+              : "接班人收回的绳盘在门侧。那天系在绳尾的空瓶，瓶底藏着阙行舟留下的最后一笔水数。";
+            return { ...p, y: gateMeeting === "opposed" ? y : 75, label: gateMeeting === "opposed" ? "旁闸的刀痕" : gateMeeting === "together" ? "守闸人的空瓶" : "门侧旧炉绳",
+              labelOnly: true, landmark: true, reading: reading + (j.people?.receipt === "que" ? "瓶颈上的蜡和泥，恰好补齐了折针时的水序。" : "") };
+          }
+          if (remaining <= 0) return { ...p, y: 75, labelOnly: true };
           const speech = journey.valley.outcome === "shared"
             ? "无春谷那半瓶药，我还记着。把自己的绳递来，我下去压副轴。"
             : journey.people?.skiff === "returned"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
+import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import ContestWorld from "./ContestWorld.vue";
 import { formatStones } from "../economy";
 import { computed, ref, watch } from "vue";
@@ -60,6 +62,8 @@ watch(stageKey, () => {
 const inviting = computed(() => t.value.stage === 'invited' && !t.value.reminded &&
   props.game.month === t.value.announced && props.game.foundationJourney.location === 'home');
 const host = computed(() => inviting.value ? contestFoes[0] : t.value.stage === 'entered' ? foe.value : undefined);
+const arena = { id:"arena", label:"松间石台", x:57, y:57, width:21, height:9, actorControl:true };
+const road = { id:"road", label:"下山路", x:65, y:86, width:24, height:10, actorControl:true };
 const hotspots = computed(() => t.value.duel ? [] : [
   {
     id: "host",
@@ -68,14 +72,14 @@ const hotspots = computed(() => t.value.duel ? [] : [
     labelOnly: !host.value,
     label: t.value.stage === "finished" ? "记名与补给" : host.value?.name ?? "同门口信",
     speech: inviting.value ? xuContestInvitation : host.value?.greeting,
-    x: host.value ? 43 : 27,
-    y: 56,
+    x: host.value ? 43 : 24,
+    y: host.value ? 56 : 86,
   },
   ...(t.value.stage === "finished" ? [] : [
-    { id: "arena", label: "松间石台", x: 49, y: 47 },
-    { id: "prepare", label: "台下整备", labelOnly: true, x: 29, y: 78 },
+    arena,
+    ...(t.value.stage === "entered" ? [{ id: "prepare", label: "台下整备", x: 29, y: 84 }] : []),
   ]),
-  { id: "road", label: "下山路", x: 55, y: 73 },
+  road,
 ]);
 </script>
 <template>
@@ -89,7 +93,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
           ? (t.best > t.claimed ? '赛签已收，执事案上备好了这一届的补给。' : '赛签已收，石台可以离开了。')
           : t.stage === 'entered'
             ? '留意对手招法，逐场应战。'
-            : '同门带来了内比的口信。'
+            : inviting ? '许砚舟在台下等你。' : '台下留着一封听松内比的口信。'
       "
       :stage-key="stageKey"
       :hotspots="t.duel || finishing ? [] : hotspots"
@@ -103,7 +107,11 @@ const hotspots = computed(() => t.value.duel ? [] : [
       @select="active = $event"
       @close="active = ''"
     >
-      <template #world="{ choose }"><ContestWorld :game="game" :guest="host" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" /></template>
+      <template v-if="!host && !t.duel" #prop-host><FieldWritingTable :image="t.stage === 'finished' ? '/art/items/medicine-tag.webp' : '/art/items/family-letter.webp'" /></template>
+      <template v-if="t.stage === 'entered' && !t.duel" #prop-prepare><img class="prop-art contest-pack" src="/art/initiation/ferry-herb-pouch.webp" alt="" /></template>
+      <template #world="{ choose }">
+        <PaintedSceneTargets v-if="!t.duel && !finishing" :points="t.stage === 'finished' ? [road] : [arena, road]" :active="active" @select="choose" />
+        <ContestWorld :game="game" :guest="host" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" /></template>
       <template #notes
         ><p>{{ t.last }}</p>
         <p>
@@ -428,6 +436,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
 </style>
 
 <style scoped>
+.contest-pack { width:clamp(48px,6vw,77px); display:block; }
 .scene-recent[data-full="true"] { display: block; }
 .scene-recent {
   display: -webkit-box;

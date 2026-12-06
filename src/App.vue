@@ -2384,6 +2384,7 @@ onUnmounted(() => {
           :game="game" :busy="ui.busy" heading-id="modal-title" @act="act" />
         <EventScene v-else
           :image="eventScene || '/scenes/mist-path.jpg'"
+          :readable-portrait="game.pending?.kind === 'crossing' || game.pending?.kind === 'relic'"
           :title="event.title"
           :body="event.body"
           :portrait="soloRelic ? null : (heart?.portrait ?? npc?.portrait)"

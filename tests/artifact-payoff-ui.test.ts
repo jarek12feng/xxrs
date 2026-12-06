@@ -35,6 +35,16 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
       )!;
     expect(root.textContent).toContain("尚未出战");
     expect(root.querySelector(".bench-blade")?.getAttribute("src")).toContain("tide-blade");
+    const blade = root.querySelector<HTMLButtonElement>('button[data-hotspot="blade"]');
+    expect(blade?.contains(root.querySelector(".bench-blade"))).toBe(true);
+    blade!.click();
+    await nextTick();
+    expect(root.querySelector(".narrative-inspector h3")?.textContent).toContain("台上的潮纹剑");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await nextTick();
+    expect(document.activeElement).toBe(blade);
+    blade!.click();
+    await nextTick();
     expect(root.querySelector(".scene-landscape")?.getAttribute("style")).toContain("tide-dike-council");
     expect(root.textContent).toContain("灵石 24 中品");
     expect(

@@ -54,6 +54,8 @@ const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='
 .contest-hero,.contest-opponent{position:absolute;bottom:28%;height:40%;width:30%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 7px #0006);}
 .contest-hero{left:30%;}.contest-opponent{right:0;}
 .opponent-talk { padding:0; margin:0; background:transparent; border:0; cursor:pointer; pointer-events:auto; }
+.contest-world .opponent-talk:focus-visible { outline:none; }
+.opponent-talk:focus-visible span { text-decoration:underline; text-underline-offset:3px; }
 .opponent-talk img { width:100%; height:100%; object-fit:contain; object-position:bottom; }
 .opponent-talk span { position:absolute; bottom:0; left:50%; transform:translateX(-50%); padding:2px 6px; background:#112921ed; color:#f4e5bd; visibility:hidden; }
 .opponent-talk:is(:hover,:focus-visible) span { visibility:visible; }

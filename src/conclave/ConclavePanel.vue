@@ -14,7 +14,7 @@ import FieldLoadout from "../equipment/FieldLoadout.vue";
 import InjuryImpact from "../InjuryImpact.vue";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
-import { goldenCombat } from "../golden-scene/presentation";
+import { goldenCombat, goldenGuardian } from "../golden-scene/presentation";
 import { useGoldenBattlePresentation } from "../golden-scene/battle-presentation";
 
 import { computed, ref, watch } from "vue";
@@ -264,6 +264,7 @@ const hotspots = computed(() => {
             ? rivals[c.value.wins]!.name + " · 入境考核台"
             : "斗法台",
       labelOnly: c.value.location === "court",
+      actorControl: c.value.location === "vault" && !!goldenGuardian(props.game, "conclave"),
       x: c.value.location === "court" ? 84 : 71,
       y: c.value.location === "court" ? 67 : 64,
     },

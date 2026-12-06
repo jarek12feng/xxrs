@@ -19,7 +19,7 @@ export function deliveryScene(cargo: EscortCargo | undefined) {
 }
 export function roadsideCargo(q: State["expedition"]) {
   if (q.cleared === 1) return {
-    speech: q.cargo === "scattered" ? "剩的药刚分作两包，药童都接住了。你也歇歇脚。" : "过了这段山道，药童就能接手了。你也歇歇脚。",
+    speech: q.cargo === "scattered" ? "剩的药刚分作两包，药童都接住了。你也歇歇脚。" : q.cargo && q.cargo !== "tied" ? "满篓药已经交给药童了。你也歇歇脚。" : "车已经停稳了。你也歇歇脚。",
     observation: q.cargo === "scattered" ? "松开的篓绳垂在车板旁，板缝里落着几截药根。" : "药车停在山门边，车把上绕着解下的篓绳。",
   };
   if (q.effect === "loss") return {

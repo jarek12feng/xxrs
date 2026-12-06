@@ -234,7 +234,7 @@ function combatMove(id: string) {
       <div v-if="unopenedArray" class="array-opening expedition-actions">
         <p>筹备一月 · 灵石 {{ encounter.cost }}</p>
         <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
-          请青嶂开阵 · 开始交锋<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
+          {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
         </button>
       </div>
       <h3 v-else-if="!cartInspection">青嶂关 · 护送与旧阵</h3>
@@ -276,7 +276,7 @@ function combatMove(id: string) {
         <p v-if="q.cleared !== 1 && q.cleared < 3">
           {{ realmPressure(game, encounter).description }}
         </p>
-        <p v-if="!unopenedArray">
+        <p v-if="!unopenedArray || q.effect === 'loss'">
           {{
             q.cleared === 1
               ? "药签上的印记通往旧阵。阵眼被乱流和草根缠住，下面似乎压着一件旧物。"

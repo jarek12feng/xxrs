@@ -103,6 +103,7 @@ function buyRiteGrass() {
             { id: 'forge', label: claimSetback ? '温养台旁的药船修士' : '旧器谱与温养台', x: 28, y: 60,
               ...(claimSetback ? { kind: 'person' as const, speaker: '药船修士', speechTurns: apothecaryReply,
                 actor: '/art/scene-people/lizhao-apothecary-v1.webp', foot: { x: 15, y: 78 } } : {}) },
+            ...(benchArt ? [{ id: 'blade', label: p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑', actorControl: true, x: 26, y: 54 }] : []),
             { id: 'exit', label: '返回药船', x: 57, y: 51 },
           ]
     "
@@ -112,8 +113,10 @@ function buyRiteGrass() {
     @select="(id) => (id === 'exit' ? emit('close') : (selected = id))"
     @close="selected = ''"
   >
-    <template #world>
-      <img v-if="!p.duel && !held && benchArt" class="bench-blade" :src="benchArt" :alt="p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑'" />
+    <template #world="{ choose }">
+      <button v-if="!p.duel && !held && benchArt" class="bench-blade-target" type="button"
+        data-hotspot="blade" :aria-pressed="selected === 'blade'" :aria-label="p.blade === 'embryo' ? '台上的潮纹剑胚' : '台上的潮纹剑'"
+        @click="choose('blade')"><img class="bench-blade" :src="benchArt" alt="" /></button>
       <img
         v-if="!battle" class="artifact-hero" :class="{ 'at-bench': !p.duel }"
         :src="characterArt(heroArt(game.social.gender, game.realm))"
@@ -226,19 +229,29 @@ summary:focus-visible {
   height: 34%;
   filter: drop-shadow(2px 3px 2px #302d2870);
 }
-.bench-blade {
+.bench-blade-target {
   position: absolute;
   left: 26%;
   top: 54%;
-  width: 6%;
-  transform: translate(-50%, -50%) scaleY(.62) rotate(34deg);
+  width: max(6%, 38px);
+  translate: -50% -50%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+}
+.bench-blade {
+  display: block;
+  width: 100%;
+  transform: scaleY(.62) rotate(34deg);
   filter: drop-shadow(1px 2px 1px #31291ecc);
 }
 .artifact-result { border-left: 3px solid #ceb67d; padding: 6px 12px; }
 small {
   display: block;
 }
-button {
+button:not(.bench-blade-target) {
   margin-top: 0.6rem;
 }
 </style>

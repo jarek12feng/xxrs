@@ -4,7 +4,7 @@ import { it, expect, vi } from "vitest";
 import World from "../src/golden-scene/GoldenWorld.vue";
 import Scenes from "../src/scene2d/StoryScenes.vue";
 import Conclave from "../src/conclave/ConclavePanel.vue";
-import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
+import { chooseConclaveMove, conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import {
   goldenSnapshot,
   goldenCue,
@@ -12,7 +12,50 @@ import {
   goldenPerformance,
   goldenGuardian,
 } from "../src/golden-scene/presentation";
-import { dispatch, type Intent } from "../src/core";
+import { dispatch, migrateSave, type Intent } from "../src/core";
+import midway from "../docs/returning-tide-continuation-20261113/normal-save-month1922.json";
+import beforeQualifier from "../docs/golden-mid-continuation-20261113/normal-save-month1901.json";
+
+it.each([
+  { depth: 0, image: ".guardian-target img", label: "迎战守珠傀儡" },
+  { depth: 1, image: ".reflection-monument img", label: "以定神珠照阵" },
+])("归潮第 $depth 层守阵实物可查看，收卷回焦，主动迎战才开打", async ({depth, image, label}) => {
+  let state = migrateSave(depth ? midway : beforeQualifier)!;
+  if (!depth) {
+    state = dispatch(state, { type: "conclave", action: { kind: "contest" }, id: "qualify" });
+    for (let turn = 0; state.conclave.duel && turn < 18; turn++) {
+      state = dispatch(state, { type: "conclave", action: { kind: "move", move: chooseConclaveMove(state) }, id: "qualify-" + turn });
+    }
+    expect(state.conclave.wins).toBe(2);
+    state = dispatch(state, { type: "conclave", action: { kind: "route", route: "shelter" }, id: "select-route" });
+  }
+  state = dispatch(state, { type: "advance", activity: "work", months: 12, id: "stone-income" });
+  for (const kind of ["prepare", "enter"] as const)
+    state = dispatch(state, { type: "conclave", action: { kind }, id: "stone-" + kind });
+  expect(state.conclave.location).toBe("vault");
+  const act = vi.fn();
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(Conclave, { game: state, busy: false, onAct: act }) });
+  app.mount(host);
+  try {
+    const stone = host.querySelector<HTMLButtonElement>('button[data-hotspot="arena"]')!;
+    expect(host.querySelector(image)?.closest("button")).toBe(stone);
+    expect(host.querySelectorAll('[data-hotspot="arena"]')).toHaveLength(1);
+    stone.click();
+    await nextTick();
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain(label);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.activeElement).toBe(stone);
+    stone.click();
+    await nextTick();
+    expect(act).not.toHaveBeenCalled();
+    [...host.querySelectorAll("button")].find(button => button.textContent?.includes(label))!.click();
+    expect(act).toHaveBeenCalledWith({ type: "conclave", action: { kind: "fight" } });
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 function checkpoint() {
   let s = conclaveCheckpoint();
   let n = 0;

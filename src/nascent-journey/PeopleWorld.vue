@@ -1,19 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State } from "../world";
-import { peopleError } from "./old-acquaintances";
 const props = defineProps<{ game: State; openingPass?: boolean }>();
 const j = computed(() => props.game.nascentJourney);
-const bottle = computed(() => j.value.location === "gate" && (j.value.people?.que
-  ? j.value.people.que.result !== "opposed" : !peopleError(props.game, "openQueBequest")));
 </script>
 <template>
-  <img
-    v-if="bottle"
-    class="field-bottle"
-    src="/art/items/clarity-pill.webp"
-    alt="系在旧炉绳上的药瓶"
-  />
   <i
     v-if="
       j.location === 'pass' && j.ending.outcome === 'stay' && j.pilgrimage.pass && !openingPass
@@ -29,8 +20,7 @@ const bottle = computed(() => j.value.location === "gate" && (j.value.people?.qu
   />
 </template>
 <style scoped>
-.field-boat,
-.field-bottle {
+.field-boat {
   position: absolute;
   pointer-events: none;
   z-index: 3;
@@ -56,11 +46,5 @@ const bottle = computed(() => j.value.location === "gate" && (j.value.people?.qu
   width: 15%;
   left: 48%;
   top: 40%;
-}
-.field-bottle {
-  left: 47%;
-  top: 73%;
-  width: 3%;
-  filter: drop-shadow(1px 2px 2px #29251f);
 }
 </style>

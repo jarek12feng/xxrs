@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
 import { condensationFurnace } from "./furnace-view";
@@ -187,11 +188,11 @@ const hotspots = computed(() => {
     { id: "furnace", label: furnace.value.label, x: 28, y: 80 },
     {
       id: "elder",
-      label: g.value.champion === "pending" ? "师门传讯" : "护关阵台",
-      x: 40,
-      y: 62,
+      label: g.value.champion === "pending" ? "师门传讯" : "护关阵牌",
+      x: 12,
+      y: 72,
     },
-    { id: "chamber", label: "凝丹静室", x: 64, y: 58 },
+    { id: "chamber", label: g.value.site === "repaired" ? "旧灵穴" : "凝丹静室", x: 77, y: 85 },
     { id: "exit", label: g.value.expedition === "prepared" ? "收起行装" : "归山小径", x: 18, y: 78 },
   ].filter((o) => ids.has(o.id));
 });
@@ -255,6 +256,10 @@ watch(hotspots, (objects) => {
     "
     @close="selected = ''"
   >
+    <template v-if="furnacePresent" #prop-chamber>
+      <span class="prop-art chamber-sign"><img src="/art/foundation-journey/tingyu-rest-sign-v1.webp" alt="" /><b>{{ g.site === "repaired" ? "旧灵穴" : "静室" }}</b></span>
+    </template>
+    <template v-if="furnacePresent" #prop-elder><FieldWritingTable image="/art/items/manual-guard.webp" /></template>
     <template v-if="furnacePresent" #prop-furnace>
       <span class="furnace-props prop-art" aria-hidden="true">
         <img class="home-furnace" src="/art/golden-core/herbal-furnace-v1.webp" alt="" />
@@ -303,6 +308,7 @@ watch(hotspots, (objects) => {
             : "已抵凝露药圃。可迎战守药石偶，也可沿原路撤回。"
       }}
     </p>
+    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber'" place="chamber" :core="g" />
     <template v-if="selected === 'chamber' && g.expedition === 'idle'">
       <button
         v-if="game.realm === 1 && game.foundationJourney.location !== 'home'"
@@ -377,7 +383,6 @@ watch(hotspots, (objects) => {
         +2，保留灵地、功法与筑基成果；可重新取药再试。
       </p>
     </template>
-    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber'" place="chamber" :core="g" />
     <p v-if="actionReceipt && !g.duel" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <template v-if="game.realm === 2">
@@ -406,6 +411,9 @@ watch(hotspots, (objects) => {
   width: clamp(86px, 12vw, 168px);
   filter: brightness(.91) drop-shadow(2px 4px 2px #211c1699);
 }
+.chamber-sign { position:relative; display:block; width:clamp(58px,7vw,94px); }
+.chamber-sign img { display:block; width:100%; }
+.chamber-sign b { position:absolute; inset:10% 0 auto; color:#f3e1b5; font:600 clamp(12px,1vw,16px)/1.3 serif; letter-spacing:.12em; }
 .home-furnace { display: block; width: 77%; }
 .furnace-item { position: absolute; right: 0; bottom: 0; width: 33%; }
 .garden-heart {

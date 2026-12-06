@@ -29,8 +29,9 @@ function mount(initial: State) {
   }) });
   app.mount(host);
   async function click(label: string) {
-    const button = Array.from(host.querySelectorAll("button"))
-      .find(element => element.getClientRects().length && element.textContent?.trim().includes(label));
+    const visible = Array.from(host.querySelectorAll("button")).filter(element => element.getClientRects().length);
+    const button = visible.find(element => element.getAttribute("aria-label") === label)
+      ?? visible.find(element => element.textContent?.trim().includes(label));
     expect(button, label).toBeDefined();
     expect(button?.disabled, label).toBe(false);
     button!.click();

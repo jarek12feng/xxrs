@@ -32,6 +32,25 @@ it.each(['letter','garden','station','gate','archive','home','shrine','camp'] as
   expect(host.querySelector('.narrative-inspector')).not.toBeNull();
   expect(act).not.toHaveBeenCalled();
 });
+it('与道友同归可单独问陆迟，家书送达后茶摊不再站着陆迟', async () => {
+  const s = createGame('归途','wood',42,'insightful','male');
+  s.adventure.mist.stage = 'home';
+  s.adventure.mist.partner = 'companion';
+  const game = shallowRef(s);
+  const act = vi.fn();
+  const host = document.createElement('div');
+  const app = createApp({render:() => h(MistPanel,{game:game.value,busy:false,onAct:act})});
+  app.mount(host); apps.push(app);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="market-luchi"]')!.click();
+  await nextTick();
+  expect(host.querySelector('.npc-speech')?.textContent).toContain('父亲的名字');
+  expect(act).not.toHaveBeenCalled();
+  const returned = structuredClone(s);
+  returned.journey.maps.sea = 3;
+  game.value = returned;
+  await nextTick();
+  expect(host.querySelector('[data-hotspot="market-luchi"]')).toBeNull();
+});
 it('初始完成只有最终现场；保存前无成功反馈；短反馈自行结束且不修改结果', async () => {
   vi.useFakeTimers(); const loaded = mount(true);
   expect(loaded.host.querySelector('[role=status]')).toBeNull();

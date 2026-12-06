@@ -4,7 +4,7 @@ import { familyQuestPlace } from "./expedition/progression";
 import { mistRootPractice } from "./mist";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
-import {sceneSpeakerArt} from './presentation/art';
+import {actorAppearance, sceneSpeakerArt} from './presentation/art';
 import {mistMarketFoot, mistSpeakerFoot} from "./scene2d/actor-anchors";
 import { senseLimit } from "./spirit";
 import MistLetter from "./scene2d/MistLetter.vue";
@@ -66,12 +66,12 @@ const scene = computed(() => {
   if (m.value.stage === "garden" && m.value.garden)
     return {
       ...base,
-      body: "石渠重新有了水声，引灯草在雾里慢慢舒展开来。石角把药篓放到一旁，愿意坐下来讲陈渡的往事。你不再只是闯入药圃的陌生人。",
+      body: "水沿石渠流过草根，引灯草的叶子舒展开来。石角把药篓放在脚边，抬手指向陈渡当年折回的山径。",
     };
   if (m.value.stage === "station" && m.value.station)
     return {
       ...base,
-      body: "旧阵恢复了缓慢的呼吸。你认得哪道灵脉送信，哪道引人归来，檐下那些干燥的信袋也终于有了答案。这一次，废驿不再只是一处看不懂的遗迹。",
+      body: "石阵上，归线先亮，送信的那道槽随后应了一下。石上的旧信被轻轻托起，纸角离地片刻，又落回原处。",
     };
   if (m.value.stage === "camp" && m.value.passed)
     return {
@@ -318,6 +318,11 @@ const readingRecord = computed(() => active.value === "object" && ["archive","ho
 const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
+  if (id === "market-luchi") {
+    active.value = id;
+    mistWorld.value?.approach({x:78,y:87}, undefined, 88);
+    return;
+  }
   const speaking = id === 'person' && !!person.value.portrait;
   const painted = id === 'channel' || (m.value.stage === 'shrine' && id === 'object');
   active.value = speaking || painted ? id : '';
@@ -350,6 +355,11 @@ const hotspots = computed<SceneHotspot[]>(() => {
   const { name, portrait } = person.value;
   const foot = witnessFoot.value;
   const spots: SceneHotspot[] = [];
+  if (stage === "home" && partner === "companion" && props.game.journey.maps.sea !== 3) {
+    spots.push({id:"market-luchi", label:"陆迟", kind:"person", speaker:"陆迟",
+      actor:actorAppearance("luchi","idle").src, foot:{x:88,y:86}, x:88,y:70,
+      speech:m.value.settled ? "父亲的名字我已经抄下来了。这页暂且放我这里。" : "名单带回来了？坐吧。让我看看父亲的名字写在哪一行。"});
+  }
   if (!["station", "gate", "archive", "shrine"].includes(stage) || portrait) {
     spots.push({
       id: "person", labelOnly: !portrait, kind: portrait ? "person" : undefined,
@@ -378,7 +388,7 @@ const activeChoices = computed(() => choices.value.filter(({ action }) =>
   choiceGroup(action) === active.value || (atTrace.value && active.value === "object" && ["gate", "home"].includes(action)),
 ));
 const atGate = computed(() => active.value === "object" && m.value.stage === "gate");
-const showResponse = computed(() => !readingRecord.value && m.value.result && !examiningTrace.value &&
+const showResponse = computed(() => active.value !== "market-luchi" && !readingRecord.value && m.value.result && !examiningTrace.value &&
   m.value.stage !== "letter" && (m.value.stage !== "camp" || active.value === "person" && m.value.partner !== "none"));
 function invoke(action: MistAction) {
   if(locked.value || mistError(props.game,action))return;
@@ -640,4 +650,6 @@ function invoke(action: MistAction) {
   @keyframes wall-lit { from { opacity:.15; text-shadow:0 0 12px #ffe2a7; } }
 }
 .mist-return-stage :deep(.scene-actor) { height:30%; }
+.mist-return-stage :deep(.scene-actor .hotspot-actor) { width:100%; }
+.mist-return-stage :deep(.scene-actor[data-hotspot="market-luchi"]) { height:24%; width:auto; aspect-ratio:2/3; }
 </style>

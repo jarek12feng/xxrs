@@ -1,6 +1,7 @@
 import { foundationSpeakerFoot, frontierBoatmanFoot } from '../scene2d/actor-anchors';
 import type { Destination } from './state';
 import type { Point } from '../scene2d/navigation';
+export const wellSideFoot = { x: 38, y: 87 };
 /** Conservative foreground foot positions. No raw hotspot/sky coordinates or world time. */
 export function foundationApproachPoint(location:Destination,object:string):Point {
  const local:Record<string,Point>={'zhou-practice':{x:60,y:87},'freight-boatman':{x:frontierBoatmanFoot.x+10,y:frontierBoatmanFoot.y},'sect-handover':{x:51,y:86},'well-marks':{x:69,y:86},'foreign-ledger':{x:54,y:86},'home-letter':{x:63,y:88}};
@@ -18,9 +19,9 @@ export function foundationApproachPoint(location:Destination,object:string):Poin
  if(object==='rank-gift')return {x:37,y:87};
  if(object==='inn-cross')return {x:18,y:85};
  if(object==='inn-trace')return {x:53,y:87};
- if(object==='ferry-kin')return {x:38,y:86};
+ if(object==='ferry-kin')return {x:11,y:90};
  if(object==='ferry-records')return {x:77,y:88};
- if(object==='well-entry')return {x:55,y:85};
+ if(object==='well-entry')return { ...wellSideFoot };
  if(object==='camp-witness')return {x:57,y:87};
  if(object==='flight-lesson')return {x:84,y:86};
  if(object==='closure')return {x:36,y:88};

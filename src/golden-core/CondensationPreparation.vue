@@ -32,9 +32,9 @@ const chamber = {
         <h3>{{ chamber[core.site] }}</h3>
         <p v-if="core.attempts && !core.pills && !core.medicine">上回的丹药已经用尽。{{ core.site === 'repaired' ? '石壁上的灵纹还亮着。' : '静室仍替你留着。' }}等伤养好，再备一枚丹。</p>
         <p v-else-if="core.attempts && !core.pills && core.medicine">丹药已经用尽。药囊里另有芝心，可以回炉再炼，灵地仍在。</p>
-        <p v-else-if="core.site === 'repaired'">石壁原来缺了一截的纹路已经接上。你把手覆上去，灵气沿掌心缓缓聚拢。</p>
+        <p v-else-if="core.site === 'repaired'">那截断纹已经接好。指尖刚贴上石壁，便觉一丝灵气沿着纹路回转。</p>
         <p v-else-if="core.site !== 'none'">你推开静室的门，蒲团四角的阵纹依次亮起来。{{ core.pills ? '封好的药瓶可以放在手边了。' : '蒲团旁还空着放药瓶的位置。' }}</p>
-        <p v-else>{{ core.pills ? '你握着封好的药瓶，先要找一处灵气能聚得住的地方。' : '管事手里有空室的钥匙。山壁那头还留着一处旧灵穴，断纹尚待人去接。' }}</p>
+        <p v-else>{{ core.pills ? '你握着封好的药瓶，先要找一处灵气能聚得住的地方。' : '木牌背面记着静室的租钱。再往山壁走，还有一处阵纹断了的旧灵穴。' }}</p>
       </div>
     </template>
   </section>

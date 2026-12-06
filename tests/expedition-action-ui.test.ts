@@ -232,6 +232,18 @@ it('筑基重返时在青嶂关看到分工，开阵由玩家确认', async () =
   expect(host.textContent).toContain('阵核尚未打破');
   expect(host.textContent).not.toContain('等你叫他开阵');
   expect(button('查看开阵准备')).toBeUndefined();
+  const reloaded = document.createElement('div');
+  const reopened = createApp(RoadPanel, { game: game.value, busy: false, onAct: act });
+  reopened.mount(reloaded);
+  try {
+   reloaded.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!.click();
+   await nextTick();
+   const retry = [...reloaded.querySelectorAll('button')].find(node => node.textContent?.startsWith('请青嶂再开阵'));
+   expect(retry?.disabled).toBe(false);
+   expect(act).toHaveBeenCalledTimes(2);
+   retry!.click();
+   expect(act).toHaveBeenLastCalledWith({ type: 'expedition', action: 'enter' });
+  } finally { reopened.unmount(); }
  } finally {
   app.unmount();
   host.remove();

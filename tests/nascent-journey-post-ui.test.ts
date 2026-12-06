@@ -9,6 +9,7 @@ import beforeCharter from "../docs/nascent-voyage-20261120/normal-late.json";
 import returnedPlate from "../docs/nascent-people-20261120/restored-plate.json";
 import returnedSkiff from "../docs/nascent-people-20261120/restored-skiff.json";
 import valleyTracks from "../docs/nascent-people-20261120/tracks.json";
+import landedTrial from "../docs/ridge-backwater-20261120/ordinary-crossing.json";
 import forgeArrival from "../docs/wenlan-cloud-forge-20261120/before-forge.json";
 import afterHandoff from "../docs/su-voyage-20261120/ridge-ready.json";
 import loadedLock from "../docs/wenlan-lock-convoy-20261120/lock-bottle.json";
@@ -18,8 +19,49 @@ import publicReturn from "../docs/nascent-final-audit-20261120/public-chart.json
 import orchardWorks from "../docs/old-sites-20261120/lamp-platform.json";
 import homeDesk from "../docs/su-voyage-20261120/joined-at-desk.json";
 import gateDesk from "../docs/nascent-people-20261120/gate-allies.json";
+import gateDispute from "../docs/nascent-people-20261120/gate-refused.json";
+import gateBequest from "../docs/nascent-people-20261120/gate-bequest.json";
 import inlandOldJourney from "../docs/nascent-people-20261120/promised-sister.json";
 import NascentJourneyPanel from "../src/nascent-journey/NascentJourneyPanel.vue";
+
+it("在青嶂接回空舟后仍可从水尺重看两岸刻度", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const game = migrateSave(landedTrial);
+  expect(game.nascentJourney.voyage.returned).toBe(true);
+  const app = createApp(NascentJourneyPanel, {game});
+  app.mount(host);
+  try {
+    const mark = host.querySelector<HTMLButtonElement>('[data-hotspot="far-gauge"]');
+    expect(mark).toBeTruthy();
+    mark!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("青嶂接舟尺");
+    expect(host.querySelector('[data-journey-action="readFar"]')).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it.each([[gateDesk, "空瓶"], [gateDispute, "刀口"], [gateBequest, "最后一笔水数"]] as const)("重回旧闸时，阙行舟一事能按存档重读", async (save, detail) => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const intents: Intent[] = [];
+  const app = createApp(NascentJourneyPanel, {game: migrateSave(save), onAct: (intent: Intent) => intents.push(intent)});
+  app.mount(host);
+  try {
+    const record = host.querySelector<HTMLButtonElement>('[data-hotspot="que-gate"]');
+    expect(record).toBeTruthy();
+    record!.click();
+    await nextTick();
+    expect(host.querySelector(".tide-reading")?.textContent).toContain(detail);
+    expect(host.querySelector(".npc-speech")).toBeNull();
+    expect(host.querySelector('[data-journey-action="openQueBequest"]')).toBeNull();
+    expect(intents).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 
 it.each([["静室", homeDesk], ["旧闸", gateDesk]] as const)("%s的去留案可重看，回到原地仍对准书案", async (_, save) => {
   const host = document.body.appendChild(document.createElement("div"));
@@ -332,6 +374,13 @@ it("炉盘相合后可点阙行舟谈分火，分炉后只谈收念", async () =
     expect(host.querySelector(".npc-speech")?.textContent).toContain("你先把神念收回来");
     expect(host.querySelector('[data-journey-action="shareFlame"]')).toBeNull();
     expect(game.value.nascentJourney.furnace.outcome).toBe("shared");
+    game.value = dispatch(game.value, { type: "nascentJourney", action: { kind: "recall" }, id: "forge-return-rope" });
+    await nextTick();
+    expect(person().querySelector(".forge-rope")).toBeTruthy();
+    person().click();
+    await nextTick();
+    expect(host.querySelector(".npc-speech")).toBeNull();
+    expect(host.querySelector(".narrative-inspector")?.textContent).toContain("并流的刻线");
   } finally {
     app.unmount();
     host.remove();

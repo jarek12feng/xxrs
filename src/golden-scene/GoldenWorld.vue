@@ -290,14 +290,20 @@ onMounted(() => {
     >
       <i></i>
     </div>
+    <button v-if="domain === 'conclave' && guardian && !guardian.array" type="button" class="waiting-guardian guardian-target"
+      data-hotspot="arena" :aria-label="guardian.name" :aria-pressed="focus === 'arena'" :disabled="busy"
+      @click.stop="emit('select', 'arena')"><img src="/art/characters/golem.webp" alt=""
+        :style="{ transform: `scaleX(${opponentFlip('/art/characters/golem.webp')})` }" /></button>
     <img
-      v-if="guardian && !guardian.array"
+      v-else-if="guardian && !guardian.array"
       class="waiting-guardian"
       src="/art/characters/golem.webp"
       :style="{ transform: `scaleX(${opponentFlip('/art/characters/golem.webp')})` }"
       :alt="guardian.name + '守在阵前'"
     />
-    <ReflectionMonument v-if="guardian?.array && !combat" class="waiting-array" />
+    <button v-if="guardian?.array && !combat" type="button" class="waiting-array"
+      data-hotspot="arena" :aria-label="guardian.name" :aria-pressed="focus === 'arena'" :disabled="busy"
+      @click.stop="emit('select', 'arena')"><ReflectionMonument /></button>
     <div
       v-if="ritual"
       class="ritual-light"
@@ -477,6 +483,13 @@ onMounted(() => {
   object-fit: contain;
   filter: drop-shadow(0 12px 10px #001e20aa);
 }
+.guardian-target {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+.guardian-target img { width: 100%; height: 100%; object-fit: contain; }
 .held-artifacts {
   position: absolute;
   display: flex;
@@ -547,9 +560,21 @@ onMounted(() => {
   }
 }
 .waiting-array {
+  position: absolute;
+  aspect-ratio: 1.36;
+  translate: -51% -49%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
   top: calc(25% + .48 * var(--array-core-y));
   left: calc(68% - .36 * var(--array-shift));
   width: min(15%, 172px);
+}
+.waiting-array :deep(.reflection-monument) {
+  inset: 0;
+  width: 100%;
+  translate: none;
 }
 .fighting-array {
   top: var(--array-core-y);

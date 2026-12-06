@@ -53,7 +53,7 @@ const boatPhase = computed(() => far.value
       <img class="reach-spirit" :src="spirit" alt="神念与本体分处，两岸各有守处">
       <i class="signal-arc" aria-hidden="true"></i>
     </template>
-    <b v-if="(far ? t.farRead : t.nearRead)" class="scale-mark" :title="far ? read.farText : read.nearText" role="img" :aria-label="far ? read.farText : read.nearText"></b>
+    <b v-if="j.gate.opened && (far ? t.farRead : t.nearRead)" class="scale-mark" :title="far ? read.farText : read.nearText" role="img" :aria-label="far ? read.farText : read.nearText"></b>
     <div v-if="far && t.returned" class="worker-shelter" :class="{saved:t.domain}">
       <b v-if="j.fullWorks.wharfGear && j.fullWorks.landing !== 'spentTube' && j.fullWorks.landing !== 'spentRope'" class="wharf-gear" :class="j.fullWorks.wharfGear" role="img" :aria-label="j.fullWorks.wharfGear==='tube'?'渡工收起的排水竹筒':'渡工盘好的牵舟长索'"></b>
       <i v-if="showingDomain" aria-label="小域隔开回潮"></i>

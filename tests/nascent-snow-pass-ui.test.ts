@@ -117,6 +117,9 @@ it("漫水桥可直接回到掌尺棚所在的山口，读档时仍能找到回�
   const reloaded = migrateSave(JSON.parse(JSON.stringify(s)));
   const { state, intents } = mount(reloaded);
   expect(document.querySelector(".ridge-ford")).not.toBeNull();
+  expect(document.activeElement?.getAttribute("data-hotspot")).toBe("ridge-rule");
+  expect(document.querySelector('.survey-rule')?.closest("[data-hotspot]")?.getAttribute("data-hotspot")).toBe("ridge-rule");
+  expect(document.querySelector('.ford-cart')?.closest("[data-hotspot]")?.getAttribute("data-hotspot")).toBe("ridge-cart");
   await click('[data-ridge-exit]');
   const ruler = document.querySelector<HTMLButtonElement>('[data-hotspot="yu-scale"]');
   expect(ruler).not.toBeNull();

@@ -243,6 +243,14 @@ it.each([1, 123456])(
     expect(mentor.getAttribute("aria-label")).toBe("季衡");
     expect(mentor.querySelector(".hotspot-mark")).toBeNull();
     expect(await readDialogue(lesson)).toContain("来，站我这边，石上干些");
+    (lesson.querySelector('[aria-label="收起现场操作"]') as HTMLButtonElement).click();
+    await flush();
+    expect(lesson.isConnected).toBe(true);
+    expect(document.activeElement).toBe(mentor);
+    expect(mentor.getAttribute('aria-pressed')).toBe('false');
+    (mentor as HTMLButtonElement).click();
+    await flush();
+    expect(await readDialogue(lesson)).toContain("来，站我这边，石上干些");
     expect(save).toHaveBeenCalledTimes(5);
     await click("趁风托剑");
     expect(text()).toContain("剑脊磕回了石面");

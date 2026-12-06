@@ -10,6 +10,30 @@ const first = {
   body: "同门递来一封信。山门的比试将近！信尾还写着各自的约定。你可以先问清来意。",
 };
 
+it("旧约对白收起后回焦陆迟，同一人可重听", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp(EventScene, { ...first, readablePortrait:true, speaker:"陆迟", speechTurns:["让我看看。"] });
+  app.mount(host);
+  try {
+    await nextTick();
+    const close = host.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!;
+    close.focus();
+    const key = new KeyboardEvent("keydown", {key:"Escape", bubbles:true, cancelable:true});
+    close.dispatchEvent(key);
+    await nextTick();
+    const actor = host.querySelector<HTMLButtonElement>(".recall-portrait")!;
+    expect(key.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(actor);
+    expect(actor.getAttribute("aria-pressed")).toBe("false");
+    actor.click();
+    await nextTick();
+    expect(actor.getAttribute("aria-pressed")).toBe("true");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
 function mountScene() {
   const event = shallowRef(first);
   const choose = vi.fn();

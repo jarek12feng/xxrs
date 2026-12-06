@@ -56,6 +56,13 @@ it('the well steps offer actions before any conversation and measured water chan
   await nextTick();
   expect(host.querySelector('.well-entry-choices')?.textContent).toContain('旧绳槽磨得发白');
   expect(host.querySelectorAll('[data-well-approach]')).toHaveLength(3);
+  expect(host.querySelector('.painting [data-hotspot="well-entry"]')).toBeTruthy();
+  const choices = host.querySelectorAll('[data-well-approach]');
+  for (const choice of choices) {
+    expect(choice.querySelector('span')?.textContent).toBeTruthy();
+    expect(choice.querySelector('small')?.textContent).toBeTruthy();
+  }
+  expect(state.value).toBe(arrived);
   const measure=host.querySelector<HTMLButtonElement>('[data-well-approach="measure"]')!;
   expect(measure.disabled).toBe(false);
   measure.click();

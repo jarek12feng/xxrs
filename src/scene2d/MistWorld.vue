@@ -68,7 +68,6 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
       <path v-if="!world.passed" class="gate-seam" d="M125 145 L125 30 Q170 0 215 30 L215 145 M170 15 L170 145" />
     </svg>
     <div v-if="world.lantern && world.stage === 'camp'" class="mist-lantern" :class="{ lit: world.lamp }"><img :src="itemArt('lamp')" :alt="world.lamp ? '探灵灯' : '等待带回的探灵灯'" /></div>
-    <CharacterSprite v-if="world.stage === 'home' && game.adventure.mist.partner === 'companion' && game.journey.maps.sea !== 3" class="market-luchi" character="luchi" label="在茶摊等你带回记录的陆迟" />
     <MistReturnObjects v-if="['gate','archive','home'].includes(world.stage)" :mist="game.adventure.mist" />
     <div v-if="cue" class="mist-performance" role="status"><span>{{ mistCueText[cue] }}</span></div>
   </div>
@@ -76,7 +75,6 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
 <style scoped>
 .desk-letter { position:absolute; inset:0; width:100%; height:100%; }
 .mist-world { position:absolute; inset:0; pointer-events:none; }
-.market-luchi { position:absolute; left:80%; bottom:14%; height:24%; width:auto; aspect-ratio:2/3; transform:translateX(-50%); }
 .mist-luchi { position:absolute;transform:translateX(-50%); bottom:10%; width:190px; height:250px; filter:drop-shadow(0 10px 8px #0009); }
 .mist-luchi { left:17%; height:220px; }
 /* Integrate a few highlights into the existing painted terrace, not a new oversized garden. */

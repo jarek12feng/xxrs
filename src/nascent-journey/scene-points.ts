@@ -113,7 +113,7 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
   ],
   pass: [
     point("ridge-ford","山脚漫水旧桥",53,67,50,83,["learnBackwater"]),
-    point("pass-stone","青嶂旧关石",11,60,17,78,[]),
+    point("pass-stone","青嶂旧关石",11,43,28,78,[]),
     point("snow-ridge","照雪山脊",58,38,49,80,["sweepSnowPass"]),
     point("cart", "雪中药车", 35, 64, 28, 79, ["shelterCart"]),
     point("wind", "山隘横风", 65, 50, 52, 77, ["partWind"]),
@@ -133,7 +133,7 @@ export const quayPoints = [
   point("gauge","起航岸潮尺",14,60,21,81,["readNear","readGateNear"]),
   point("gate-flight","旧界闸云路",62,28,40,86,["visitGate"]),
   point("works-plan","三家工图",36,62,34,85,["planLamp","planLocks","planBeacon"]),
-  point("works-yard","料棚与匠台",27,70,31,86,["surveyWorks","fundWorks","buildWorks","surveyFull","fundFull","buildFull"]),
+  point("works-yard","料棚与匠台",35,43,43,86,["surveyWorks","fundWorks","buildWorks","surveyFull","fundFull","buildFull"]),
   point("lamp-log","旧灯房",72,53,49,88,["recoverLampLog"]),
   point("works-road","循支流赴工地",50,42,38,86,[]),
   point("upstream","上游闸口",48,34,37,87,["guardReach"]),

@@ -164,7 +164,8 @@ const atPass = computed(() => road.value.stage === "pass" && !road.value.passed)
 const cartMarks = computed(() => atPass.value && road.value.obstacle !== "none" && !!props.game.shortLoops.completed.cart);
 const cartCrossing = computed(() => active.value === "objects" && cartMarks.value && hasShelteredRoute(props.game));
 const cartCrossingError = computed(() => cartCrossing.value ? roadError(props.game, "shelteredChallenge") : "");
-const atSealedArray = computed(() => awaitingArrayOpening(props.game));
+const atGuardArray = computed(() => awaitingArrayOpening(props.game));
+const atSealedArray = computed(() => atGuardArray.value && props.game.expedition.effect === "win");
 const windReading = computed(() => passWindReading(props.game));
 const takingLeave = computed(() => road.value.stage === "beyond" && ["person", "road"].includes(active.value));
 const talkingAtPass = computed(() => atPass.value && active.value === "person");
@@ -200,7 +201,7 @@ const roadObjects = computed(() => {
     const mark = pavilionRoad(r.solution).mark;
     return r.passed && mark ? [{ id: "objects", label: mark.label, x: mark.x, y: mark.y, hitArea: mark }] : [];
   }
-  return [{ id: "objects", label: atSealedArray.value ? "封住的阵口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹", ...passPositions.inscription }];
+  return [{ id: "objects", label: atSealedArray.value ? "封住的阵口" : atGuardArray.value ? "守阵石口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹", ...passPositions.inscription }];
 });
 const hotspots = computed(() => cartStep.value !== undefined ? [
   { id:"work", label:cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
@@ -310,6 +311,7 @@ watch(() => props.game.expedition.accepted, async (accepted, previous) => {
 const inscription = computed(() => {
   const r = road.value;
   if (atSealedArray.value) return "两道石纹在阵口扣紧，药签的旧印正落在接缝上。";
+  if (atGuardArray.value) return "石纹还在微颤，阵核仍守在旧阵里面。";
   if (props.game.expedition.cleared === 1) return "药签压着半道石纹，签上的旧印与石缝相合。";
   if (r.discoveries.includes("marks")) return "三道短线斜穿石纹，都指向石阶的内弯。";
   if (r.obstacle === "mist") return "雾影漫过裂口，石纹时隐时现。";
@@ -661,7 +663,7 @@ const person = computed(() =>
         </div>
         <ExpeditionPanel
           v-if="
-            (active === 'prepare' || (active === 'driver' && game.expedition.cleared === 0) || (active === 'objects' && (atFirstArray || atSearchedArray || atSealedArray)) || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
+            (active === 'prepare' || (active === 'driver' && game.expedition.cleared === 0) || (active === 'objects' && (atFirstArray || atSearchedArray || atGuardArray)) || !!game.expedition.duel || expeditionFinishing || expeditionSettlement) && ['pass', 'camp'].includes(road.stage) &&
             road.map &&
             (!road.passed || game.expedition.accepted)
           "

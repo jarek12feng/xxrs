@@ -385,6 +385,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
   max-height: 54%;
 }
 .golden-story :deep(.scene-actor:is([data-hotspot="gu"],[data-hotspot="ye"])) {width:20%;height:48%;}
+.golden-story :deep(.narrative-hotspot[data-hotspot="duty"]) { z-index: 6; }
 </style>
 
 <style scoped>

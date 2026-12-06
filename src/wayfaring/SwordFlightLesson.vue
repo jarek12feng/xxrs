@@ -10,6 +10,7 @@ import type { TravelScenery } from './travel-scenery';
 const props = withDefaults(defineProps<{ game: State; busy: boolean; returnLabel?: string; landingClue?: string }>(), { returnLabel: '回到行前居' });
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const phase = ref<'watch' | 'tilted' | 'steady' | 'flight'>('watch');
+const selected = ref('mentor');
 const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), 'idle', -1));
@@ -79,7 +80,8 @@ function leave() {
       </template>
     </TravelJourneyScene>
     <NarrativeStage v-else compact-inspector :image="slope" title="听松行前居 · 试剑坡"
-      stage-key="sword-flight-lesson" :hotspots="mentor" active="mentor" @close="leave">
+      stage-key="sword-flight-lesson" :hotspots="mentor" :active="selected"
+      @select="selected = $event" @close="selected = ''">
       <template #heading-actions>
         <button :disabled="busy" @click="leave">返回</button>
       </template>
@@ -104,6 +106,7 @@ function leave() {
 
 <style scoped>
 .sword-flight-lesson { position: relative; }
+.sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"] .hotspot-actor) { width: 100%; }
 .sword-flight-lesson :deep(.flight-caption) { max-width: min(31em, 48%); line-height: 1.55; }
 .sword-flight-lesson :deep(.flight-return) { background: #1d3735; color: #f4ead3; border-color: #b6af8e; }
 .student, .practice-sword, .wind-ribbon { position: absolute; pointer-events: none; }

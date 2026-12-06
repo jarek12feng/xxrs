@@ -201,6 +201,12 @@ it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=
   expect(host.querySelector('.hotspot-mark')).toBeNull();
   host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
   hotspot.click();await nextTick();
+  expect(state.value.friendJourney.visitedAt).toBeNull();
+  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await nextTick();
+  hotspot.click();await nextTick();
+  expect(state.value.friendJourney.visitedAt).toBeNull();
+  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('问起这趟勘潮'))!.click();
+  await nextTick();
   expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
   expect(host.textContent).toContain('胳膊是在石桩后头擦伤的');
   expect(host.textContent).toContain('再看测记');

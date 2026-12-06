@@ -25,6 +25,7 @@ function healerReply(s: State) {
 export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const q = s.foundationJourney;
   const reunited = q.sister === "reunited";
+  const x = q.ferry === 1 && !reunited ? 18 : 33;
   const speaker = reunited ? "郁晚舟" : "郁青";
   const speech = reunited
     ? healerReply(s)
@@ -36,6 +37,6 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
     id: "ferry-kin", label: reunited ? "侧院 · 郁晚舟" : "渡边 · 郁青",
     kind: "person", speaker, speech,
     actor: atQuay ? reunited ? "/art/foundation-journey/healer-sister.webp" : characterArt("yuqing") : undefined,
-    x: 29, y: 53, foot: { x: 29, y: 86 },
+    x, y: 53, foot: { x, y: 86 },
   };
 }

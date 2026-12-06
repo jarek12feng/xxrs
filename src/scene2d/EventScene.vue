@@ -9,6 +9,7 @@ const props = defineProps<{
   body: string;
   speaker?: string;
   portrait?: string | null;
+  readablePortrait?: boolean;
   quote?: string;
   speechTurns?: readonly string[];
 }>();
@@ -17,6 +18,7 @@ const spoken = computed(() => props.speechTurns ?? (props.quote ? props.quote.sp
 const expanded = ref(false);
 const scene = ref<HTMLElement>();
 const dialogue = ref<InstanceType<typeof DialoguePanel>>();
+const portraitButton = ref<HTMLButtonElement>();
 const heading = ref<HTMLElement>();
 const prose = ref<HTMLElement>();
 const options = ref<HTMLElement>();
@@ -53,21 +55,34 @@ function toggleProse() {
   expanded.value = !expanded.value;
   if (prose.value) prose.value.scrollTop = 0;
 }
+function closePortrait(event: KeyboardEvent) {
+  if (!props.readablePortrait || !dialogue.value?.open || !portraitButton.value) return;
+  if (!(event.target instanceof Element) || !event.target.closest(".event-speech,.recall-portrait,.event-recall")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dialogue.value.close();
+  portraitButton.value.focus({ preventScroll:true });
+}
 </script>
 <template>
   <section
     ref="scene"
     class="event-scene"
-    :class="{ 'with-dialogue': speaker && spoken.length }"
+    :class="{ 'with-dialogue': speaker && spoken.length, 'portrait-reading': readablePortrait && standing && spoken.length }"
     :style="{ backgroundImage: `url(${image})` }"
     :aria-label="title + '场景'"
+    @keydown.esc="closePortrait"
   >
     <div class="event-scene-shade" aria-hidden="true"></div>
     <div class="event-scene-title">
       <h2 ref="heading" id="modal-title" tabindex="-1">{{ title }}</h2>
     </div>
-    <button v-if="standing && dialogue && !dialogue.open" type="button" class="event-standing recall-portrait"
-      :aria-label="'重听' + speaker + '的话'" @click="dialogue.reopen()"><img :src="standing" alt="" /></button>
+    <button v-if="standing && dialogue && (readablePortrait || !dialogue.open)" ref="portraitButton" type="button" class="event-standing recall-portrait"
+      :aria-pressed="readablePortrait ? dialogue.open : undefined"
+      :aria-label="'重听' + speaker + '的话'" @click="dialogue.reopen()">
+      <img :src="standing" alt="" />
+      <span v-if="readablePortrait" class="portrait-name" aria-hidden="true">{{ speaker }}</span>
+    </button>
     <img v-else-if="standing" class="event-standing" :src="standing" :alt="speaker" />
     <DialoguePanel ref="dialogue" as="aside" :key="revision" :content="spoken" v-if="speaker && spoken.length" class="event-speech" :class="{ 'beside-portrait': standing }" aria-label="人物对白">
       <strong>{{ speaker }}</strong><SpokenDialogue :key="revision" :lines="spoken" tone="dark" />
@@ -392,4 +407,17 @@ function toggleProse() {
 .recall-portrait { padding:0; border:0; background:none; cursor:pointer; }
 .recall-portrait img { display:block; max-width:100%; height:100%; object-fit:contain; object-position:bottom; }
 .recall-portrait:focus-visible { outline:2px solid #e9ce92; }
+.event-scene.portrait-reading { grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); }
+.portrait-reading > .event-scene-title, .portrait-reading > .event-dialogue { grid-column:1 / -1; }
+.portrait-reading > .event-standing {
+  position:relative; inset:auto; grid-area:2 / 1; place-self:center; width:min(100%, 220px);
+  max-width:100%; height:clamp(135px, 32dvh, 300px);
+}
+.portrait-reading > .recall-portrait img { width:100%; }
+.event-scene.portrait-reading > button.event-standing.recall-portrait { background:transparent; border:0; box-shadow:none; }
+.portrait-reading > .recall-portrait:focus-visible { outline:none; box-shadow:none; }
+.portrait-name { display:none; position:absolute; left:50%; bottom:0; transform:translateX(-50%); padding:2px 7px;
+  background:#112921ed; color:#fff0c7; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; pointer-events:none; }
+.portrait-reading > .recall-portrait:focus-visible .portrait-name { display:block; }
+.event-scene.portrait-reading > .event-speech { grid-area:2 / 2; align-self:center; width:min(100%,460px); }
 </style>

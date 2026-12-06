@@ -24,7 +24,7 @@ it.each([
     const before=JSON.stringify(state.value);
     const hotspot=host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
     expect(hotspot?.textContent).toContain(label);hotspot.click();await nextTick();
-    const panel=host.querySelector(`[aria-label="${label}"]`)!;
+    const panel=host.querySelector(`.narrative-inspector [aria-label="${label}"]`)!;
     expect(panel).toBeTruthy();expect(host.querySelector('.secret-pact')).toBeNull();
     expect(JSON.stringify(state.value)).toBe(before);expect(commands).toHaveLength(0);
     const button=[...panel.querySelectorAll('button')].find(b=>b.textContent?.includes(action))!;
@@ -85,6 +85,12 @@ it('keeps Tao Bo and his answer separate from Cheng Yan at the rescue landing', 
     expect(panel.textContent).toContain('两筐海货');
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('记在我名下');
     expect(panel.querySelector('button')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+    await nextTick();
+    boatman.click();
+    await nextTick();
+    expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('单子上有我的押');
+    expect(host.querySelector('[aria-label="回船货损"] button')).toBeNull();
   } finally { app.unmount(); }
 });
 

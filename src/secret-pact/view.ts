@@ -24,6 +24,7 @@ export function pactView(s: State) {
   const add = (action: PactAction, label: string, detail = "") =>
     actions.push({ action, label, detail });
   if (["none", "declined"].includes(p.stage)) {
+    if (p.stage === "declined") next = "叶照翻到拓图背面，前次空下的落款还在。贺崇把钱袋搁在手边。";
     add(
       "promise",
       "约定中期同行",

@@ -204,6 +204,15 @@ function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
     {...p, id:"su-outer",label:"旧驿 · 外口",x:73,y:45,foot:{x:67,y:76},actions:["suPostOuter"]},
   ]);
 }
+const queAtForge = computed(() => !j.value.furnace.recalled && queRemaining(props.game) > 0);
+function trialGauge(point: JourneyPoint): JourneyPoint {
+  if (j.value.gate.opened || !["gauge", "far-gauge"].includes(point.id)) return point;
+  const far = point.id === "far-gauge";
+  const reading = far ? readings.value.farText : readings.value.nearText;
+  const orchard = j.value.voyage.bank === "orchard";
+  return { ...point, x: far ? (orchard ? 67 : 73) : 14, y: far ? (orchard ? 52 : 54) : 62,
+    ...(reading ? { reading: [readings.value.nearText, readings.value.farText].filter(Boolean).join(" "), landmark: true } : {}) };
+}
 const landmarks = computed(() => {
   const dispatchPoint = (point: JourneyPoint) => ({ ...point,
     label: j.value.boat.landed ? "古渡旧缆" : point.label,
@@ -221,13 +230,12 @@ const landmarks = computed(() => {
         return { ...p, speech, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
       }
       return p;
-    }).map(returnPoint)
+    }).map(trialGauge).map(returnPoint)
       .filter(p => p.reading || p.id === "old-landmark" || p.id === "quay-return" || p.id === "works-plan" && j.value.gate.solved && !j.value.works.complete || view.value.actions.some(a => p.actions.includes(a.kind)));
   }
   const points = nearForge.value && location.value === "furnace" ? forgePoints : placePoints[location.value];
   const f = j.value.furnace;
-  const queAtForge = f.turned && !f.recalled && queRemaining(props.game) > 0;
-  const situated = surveyMouths(points).map(returnPoint).filter(p => p.id !== "que-forge" || queAtForge).map(p => {
+  const situated = surveyMouths(points).map(trialGauge).map(returnPoint).filter(p => p.id !== "que-forge" || f.turned).map(p => {
     if (p.id === "dispatch") return dispatchPoint(p);
     if (p.id === "prow" && j.value.boat.blade && !j.value.boat.lifted)
       return { ...p, reading: "残刃嵌回船骨上的旧痕。近岸与对岸的渡灯都亮着，船工又撑起了篙。" };
@@ -243,6 +251,8 @@ const landmarks = computed(() => {
       labelOnly: p.id === "star-foil" || p.id === "back-chart" || p.labelOnly };
     if (p.id === "que-forge") {
       const reading = furnaceOutcome(f);
+      if (!queAtForge.value) return { ...p, actions: [], label: "炉脚的返识绳", landmark: true, reading:
+        "返识绳的绳头盘在炉脚，另一头垂向盘背。" + (reading || "半张旧炉图压在石上，图角的药瓶只剩封蜡。") };
       const speech = reading ? "火落定了。你先把神念收回来，绳还在脚边。" : "这一炉火还没分。你想怎么用？我在这边守着另一盘。";
       return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) }, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 80, 85);
     }
@@ -396,6 +406,16 @@ watch(() => j.value.note, note => {
         <aside v-if="response && !selected && !casting" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
       </Transition>
     </template>
+    <template v-if="!queAtForge" #prop-que-forge><span class="forge-rope gate-rope prop-art" aria-hidden="true"></span></template>
+    <template #prop-pass-stone><span class="pass-marker prop-art" aria-hidden="true">青嶂</span></template>
+    <template v-if="!j.gate.opened" #prop-gauge><span class="trial-staff prop-art" aria-hidden="true"></span></template>
+    <template v-if="!j.gate.opened" #prop-far-gauge><span class="trial-staff prop-art" aria-hidden="true"></span></template>
+    <template #prop-works-yard><span class="quay-workbench prop-art" aria-hidden="true"></span></template>
+    <template v-if="j.people?.que || queRemaining(game) <= 0" #prop-que-gate>
+      <span v-if="j.people?.que?.result === 'opposed'" class="gate-blade-mark prop-art" aria-hidden="true"></span>
+      <span v-else-if="j.people?.que?.result === 'bequest'" class="gate-rope prop-art" aria-hidden="true"></span>
+      <img v-else class="gate-vial prop-art" src="/art/items/clarity-pill.webp" alt="旧炉绳上的药瓶">
+    </template>
     <template #notes>
       <p v-if="oldSiteRecord(j)">{{oldSiteRecord(j)}}</p>
       <p v-if="tidalScene && readings.nearText && j.growth.cultivation < 1800">{{readings.nearText}} {{readings.farText}}</p>
@@ -434,6 +454,13 @@ watch(() => j.value.note, note => {
 </template>
 
 <style scoped>
+.trial-staff {display:block;width:8px;height:36px;border:1px solid #493d2d;border-radius:2px;background:repeating-linear-gradient(to top,#74634b 0 2px,#cfb78a 2px 8px);box-shadow:1px 2px 2px #29332c85;transform:rotate(3deg)}
+.pass-marker {display:block;width:27px;height:42px;box-sizing:border-box;padding:4px 5px 2px;border:2px solid #707369;border-radius:35% 28% 6% 13%;background:linear-gradient(110deg,#c1bfab,#838b7c);box-shadow:2px 3px 3px #191d1b66;color:#474c42;font:13px/1.1 serif;writing-mode:vertical-rl}
+.quay-workbench {display:block;position:relative;width:48px;height:20px;border-top:6px solid #aa8155;border-radius:3px 2px;box-shadow:inset 0 3px #593e29;background:linear-gradient(82deg,transparent 12%,#73533d 13% 19%,transparent 20% 79%,#624632 80% 86%,transparent 87%);filter:drop-shadow(1px 2px 2px #271e15aa)}
+.quay-workbench::before {content:"";position:absolute;top:-11px;left:9px;width:21px;height:5px;transform:rotate(-4deg);border-radius:2px;background:repeating-linear-gradient(90deg,#c9ac7e 0 4px,#966d47 5px 6px)}
+.gate-vial {display:block;width:37px;height:43px;object-fit:contain}
+.gate-rope {display:block;width:37px;height:18px;border:3px double #bd9766;border-radius:50%;box-shadow:0 3px 0 #584631,0 5px 0 #be9c70,0 7px 1px #594836;transform:rotate(-12deg)}
+.gate-blade-mark {display:block;width:32px;height:26px;background:linear-gradient(131deg,transparent 39%,#302e2a 40% 44%,#c5bda5 45% 48%,transparent 50%) #777465;clip-path:polygon(9% 24%,41% 10%,86% 14%,100% 80%,58% 100%,0 79%)}
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
 .nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="remedy-trader"]) { height: 16%; width: 8%; }

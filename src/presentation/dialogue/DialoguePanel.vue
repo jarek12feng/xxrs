@@ -10,7 +10,8 @@ const props = withDefaults(defineProps<{
 
 const open = ref(true);
 function reopen() { open.value = true; }
-defineExpose({ open, reopen });
+function close() { open.value = false; }
+defineExpose({ open, reopen, close });
 watch(() => JSON.stringify(props.content), () => { open.value = true; });
 
 </script>
@@ -19,7 +20,7 @@ watch(() => JSON.stringify(props.content), () => { open.value = true; });
   <PanelFoldTransition>
     <component :is="as" v-if="open" class="dialogue-panel">
       <slot />
-      <PanelFoldButton class="dialogue-close" aria-label="收起对白" @click.stop="open = false" />
+      <PanelFoldButton class="dialogue-close" aria-label="收起对白" @click.stop="close" />
     </component>
   </PanelFoldTransition>
 </template>

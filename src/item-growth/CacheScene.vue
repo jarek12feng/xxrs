@@ -126,7 +126,7 @@ function select(id: string) {
               x: 70,
               y: 74,
             },
-            { id: 'exit', label: '返回无名渡', x: 13, y: 57 },
+            { id: 'exit', label: '回沉井传承室', x: 13, y: 57 },
           ]
     "
     :active="selected"
@@ -212,7 +212,7 @@ function select(id: string) {
         <summary>本段推演</summary>
         <p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{ row.label }} · {{ row.forecast }}</p>
       </details>
-      <button v-if="!p.trial" @click="emit('close')">返回无名渡</button>
+      <button v-if="!p.trial" @click="emit('close')">回沉井传承室</button>
     </template>
     <template #notes
       ><p>

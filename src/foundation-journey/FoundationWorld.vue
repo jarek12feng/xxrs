@@ -14,14 +14,20 @@ import { expectedMove } from "./tactics";
 import { challenges, formationOpponent } from './content';
 import WalkingActor from '../scene2d/WalkingActor.vue';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
-import { foundationArrivalPoint } from './scene-approach';
+import { foundationArrivalPoint, wellSideFoot } from './scene-approach';
+import type { Destination } from './state';
 import type { Point } from '../scene2d/navigation';
 import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
 const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;packVisible?:boolean;packOpen?:boolean;busy?:boolean}>();
 const emit=defineEmits<{start:[]; talk:[]; pack:[]}>();
 const walkReady=ref(false);
-const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:foundationArrivalPoint('home',props.game.foundationJourney.location)});
+function arrivalPoint(from: Destination, to: Destination) {
+  return to === "ferry" && props.game.foundationJourney.ferry === 1
+    ? { ...wellSideFoot }
+    : from === to && to !== "home" ? {x:24,y:88} : foundationArrivalPoint(from, to);
+}
+const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:arrivalPoint('home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;
 function approachObject(point: Point, arrived?: () => void, faceX?: number) {
   skip();
@@ -29,7 +35,7 @@ function approachObject(point: Point, arrived?: () => void, faceX?: number) {
 }
 function cancelMovement(){approach.cancel();}
 watch(()=>props.game,()=>approach.cancel());
-watch([()=>props.game.foundationJourney.location,()=>props.mode],([next],[previous])=>approach.reset(next!==previous || next==='home' ? foundationArrivalPoint(previous,next) : {x:24,y:88}));
+watch([()=>props.game.foundationJourney.location,()=>props.mode],([next],[previous])=>approach.reset(arrivalPoint(previous,next)));
 const playback=useActorPlayback<{kind:FoundationPerformance;index:number}>();
 const sequence=computed(()=>playback.frame.value?.kind);
 const index=computed(()=>playback.frame.value?.index ?? 0);
@@ -40,6 +46,7 @@ const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
 const companionFoot = computed(() => {
   const q = props.game.foundationJourney;
+  if (q.location === "ferry" && q.ferry === 1) return { x: 75, y: 87 };
   if (q.location === "frontier" && q.rescue === 4) return { x: 68, y: 86 };
   return routeCompanionPresent(props.game) && q.location !== "snow" ? { x: 28, y: 88 } : foundationSpeakerFoot;
 });
@@ -73,7 +80,7 @@ defineExpose({skip,approachObject,cancelMovement});
     <CompletionWorld v-if="mode === 'journey' && game.foundationJourney.location === 'estate' && !game.foundationJourney.duel && game.secretPact.site === 'away' && game.nascentJourney.works.plan === 'lamp' && game.nascentJourney.fullWorks.phase === 3" :j="game.nascentJourney" site="estate" :near-forge="false" :at-quay="false" />
     <div v-if="game.secretPact.site === 'away' && site.estate && !atEstateChannel" class="estate-channel site-result" role="img" aria-label="老根下已露出的育苗细渠与木签"><i></i><i></i><i></i><b></b><b></b></div>
     <div v-if="game.secretPact.site === 'away' && site.snow" class="snow-guide site-result" role="img" aria-label="已经试通的西门绳槽留引"><i></i><i></i><i></i><span></span></div>
-    <div v-if="game.secretPact.site === 'away' && site.well && !atFerrySide" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>
+    <div v-if="game.secretPact.site === 'away' && site.well && !atFerrySide && !inWellRoom" class="well-opening site-result" role="img" aria-label="石偶身后亮起的传承室入口"><span></span></div>
     <div v-if="game.secretPact.site === 'away' && site.circulation" class="settled-circulation site-result" role="img" aria-label="归于平稳的古道周天灵流"><i></i><i></i><i></i></div>
     <LongwindCurrents v-if="game.foundationJourney.duel?.id === 'culmination' && game.foundationJourney.duel.ruleset === 2" :current="expectedMove(game)" />
     <div v-else-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
@@ -137,6 +144,8 @@ defineExpose({skip,approachObject,cancelMovement});
 .traveller-pack:focus-visible img { filter:drop-shadow(0 0 2px #fff3ca); }
 .foundation-player {z-index:2;width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);}
 .companion-figure {position:absolute;transform:translateX(-50%);width:calc(var(--field-actor-height) * .75);height:var(--field-actor-height);padding:0;margin:0;border:0;background:transparent;box-shadow:none;}
+.foundation-world button.companion-figure:focus-visible { outline:none; }
+.companion-figure:focus-visible .companion-name { text-decoration:underline; text-underline-offset:3px; }
 button.companion-figure {pointer-events:auto;cursor:pointer;}
 .foundation-companion {display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 14px 12px #0009);}
 .companion-name {visibility:hidden;position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;color:#f7e9ca;background:#17271fe6;padding:2px 8px;}

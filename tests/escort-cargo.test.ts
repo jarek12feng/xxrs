@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { actionSound } from "../src/action-sound";
 import { exchangePreview } from "../src/expedition/combat";
+import { roadsideCargo } from "../src/expedition/cargo";
 import { expeditionSession } from "../tools/expedition-simulation";
 
 function start() {
@@ -39,6 +40,8 @@ it("settles the tail from the actual equipped weapon, with matching forecast, so
     expect(next.expedition.cleared).toBe(1);
     expect(next.stones).toBeGreaterThanOrEqual(left + 4);
     expect(next.expedition.last).toContain(outcome === "scattered" ? "两小包" : "满篓");
+    expect(roadsideCargo(next.expedition).speech).toContain(outcome === "scattered" ? "药童都接住了" : "已经交给药童");
+    expect(roadsideCargo({ ...next.expedition, cargo: undefined }).speech).not.toContain("满篓");
     expect(validState(next)).toBe(true);
   }
 });
