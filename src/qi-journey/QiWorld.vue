@@ -34,6 +34,8 @@ const visibleGame=computed(()=>props.closing?.game ?? props.battleField ?? props
 const enemy=computed(()=>qiEnemy(visibleGame.value));
 const q=computed(()=>visibleGame.value.qiJourney);
 const combat=computed(()=>props.closing?.snapshot ?? qiBattleSnapshot(props.game));
+const springOpponent = computed(() => combat.value && q.value.gates === 0 && !q.value.trial
+  ? enemy.value?.identity : undefined);
 const pose=computed(()=>beat.value?.pose ?? (combat.value ? heroBattlePose(combat.value.effect) : 'idle'));
 const material=computed(()=>`/art/qi-progression/${(cue.value?.kind==='refine' ? q.value.gates-1 : q.value.gates) ? 'condensed-essence' : 'dew-herb'}.webp`);
 const stop=playback.stop;
@@ -50,7 +52,7 @@ watch(()=>qiSceneSnapshot(visibleGame.value),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div ref="field" class="qi-field" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :class="{'is-fighting':combat,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :data-spring-opponent="springOpponent" :class="{'is-fighting':combat,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!combat && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!combat && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
@@ -87,7 +89,40 @@ button.field-material:focus-visible span { text-decoration:underline; }
 </style>
 
 <style scoped>
+.qi-field[data-spring-opponent] :deep(.combat-player),
+.qi-field[data-spring-opponent] :deep(.combat-enemy) {
+  bottom: var(--first-spring-floor);
+  height: 35%;
+}
+.qi-field[data-spring-opponent] :deep(.combat-enemy .combat-name) {
+  bottom: 0;
+}
+.qi-field[data-spring-opponent] :deep(.combat-enemy img) {
+  margin-bottom: 28px;
+}
+.qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy img) {
+  mask-image: linear-gradient(to bottom, black 77%, #000b 100%);
+}
+.qi-field[data-trial-opponent="herb-marten"] :deep(.combat-player),
+.qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
+  bottom: var(--herb-trial-bank);
+  height: 35%;
+}
+.qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy .combat-name) {
+  bottom: 0;
+}
+.qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy img) {
+  margin-bottom: 30px;
+}
 @media (min-width: 901px) {
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy) {
+    right: 12%;
+    width: 20%;
+  }
+  .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
+    right: 6%;
+    width: 18%;
+  }
   .qi-field[data-trial-opponent="spring-python"] :deep(.combat-player) {
     bottom: var(--spring-bank-bottom);
     height: 34%;

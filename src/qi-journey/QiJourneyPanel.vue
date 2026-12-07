@@ -24,6 +24,11 @@ import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { oldFriendAt, qiPeople } from "./people";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
+import QiSpringCurrent from "./QiSpringCurrent.vue";
+import QiSpringEntry from "./QiSpringEntry.vue";
+import QiSpringRefinement from "./QiSpringRefinement.vue";
+import QiVaultEntry from "./QiVaultEntry.vue";
+import { herbMartenResponse } from "./herb-marten";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
@@ -31,7 +36,7 @@ import { inFirstSpringExpedition, qiArts, qiGoal, qiError, qiEnemy, qiPower, qiE
 import { qiTacticalCue } from "./tactics";
 import MarketWares from './MarketWares.vue';
 import CommissionRecords from "./CommissionRecords.vue";
-import { firstSpringRetry, qiSites, qiRoutes, commissions, type QiAction } from "./content";
+import { qiSites, qiCrossingLabels, commissions, type QiAction } from "./content";
 import { moves, type Move } from "../expedition/content";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
@@ -51,6 +56,8 @@ const { frame: closingBattle, field: battleField, finishing: battleFinishing, he
 const visibleQ = computed(() => (closingBattle.value?.game ?? battleField.value ?? props.game).qiJourney);
 const battleResult = computed(() => battleFinishing.value || !!battleField.value);
 const site = computed(() => qiSites[q.value.gates]);
+const preparationThreshold = computed(() => site.value?.qi ?? qiSites[0].qi);
+const prepared = computed(() => preparationReady(props.game));
 // Preparation trials occur on their own route, before entering the promotion site.
 const location = computed(() => {
   if (visibleQ.value.trial) return {
@@ -64,6 +71,14 @@ const canHarvest = computed(() => !valleyActionError(props.game, 'valley:harvest
 const tacticsOpen = ref(false);
 watch(canHarvest, () => { tacticsOpen.value = false; });
 const enemy = computed(() => qiEnemy(props.game));
+const herbTrial = computed(() => q.value.gates === 0 && q.value.trial === 'medicine');
+const herbTrialFeedback = computed(() => {
+  const duel = q.value.duel;
+  if (!herbTrial.value || !duel) return '';
+  return duel.turn && duel.effect !== 'none'
+    ? herbMartenResponse(duel.turn - 1, duel.effect, 'ongoing')
+    : '看灵貂的来势。护住药篓三次便能脱身，也可直接击退它。';
+});
 const herbReceipt = ref('');
 const purchaseReply = ref('');
 type StallOrder = 'herbs' | 'buy:healing' | 'buy:sword' | 'buy:vial';
@@ -123,23 +138,23 @@ const passages = computed(() => {
     ...passagePlan(props.game, action, maxVigor),
   }));
 });
-const springPassageAdvice = computed(() => {
-  if (!firstSpring.value || q.value.node !== 2) return '';
-  const guardian = qiSites[0].enemies[1].name;
-  if (passages.value.some(p => p.action !== 'force' && !p.error))
-    return `穿过逆流便要迎战${guardian}，中间不会回满气势。看清每种办法能带多少气势过去，再决定用哪一种。`;
-  const force = passages.value.find(p => p.action === 'force')!;
-  return `眼下只有硬闯可通行。硬闯后，你将带着 ${force.vigor} 气势迎战${guardian}。也可先撤回整备。`;
-});
 const active = ref("");
+const choosingFirstPreparation = computed(() => active.value === 'journey' && q.value.gates === 0 &&
+  !q.value.node && !q.value.essence && props.game.qi >= qiSites[0].qi && !prepared.value);
 watch(active, () => { herbReceipt.value = ''; purchaseReply.value = ''; pendingPurchase = undefined; });
 const narrativeOpen=ref(qiNarrativeActive(props.game));
+const inspectNarrativeRoad = ref(false);
+function openNarrative(inspectRoad = false) {
+  if (props.busy || props.game.pending || props.game.status !== 'alive' || q.value.node) return;
+  inspectNarrativeRoad.value = inspectRoad;
+  narrativeOpen.value = true;
+}
 const handoff=useHandoffFeedback(()=>props.game,()=>active.value==='supplies' && !q.value.node && !q.value.duel && !narrativeOpen.value && !props.game.realm && props.game.status==='alive');
 const handoffFrame=handoff.frame;
 const world = ref<InstanceType<typeof QiWorld>>();
 const paintedRoute = ref<InstanceType<typeof PaintedSceneTargets>>();
 function select(id:string) {
-  if(id==="narrative" && !props.busy && !props.game.pending && !q.value.node){narrativeOpen.value=true;return;}
+  if(id==="narrative"){openNarrative();return;}
   if(props.busy || props.game.pending || props.game.status!=='alive' || q.value.duel)return;
   const speaking = id === 'scout' || id === 'smith' || id === 'supplies';
   if (id === "journey" && q.value.node === 2 && paintedRoute.value) {
@@ -164,13 +179,13 @@ const merchantGreeting = computed(() => props.game.qi < 120
     ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
     : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
 const crossing = computed(() => q.value.gates === 0
-  ? { id: "journey", label: "淬脉泉的回水", x: 62, y: 47, width: 30, height: 18, actorControl: true }
-  : { id: "journey", label: "石台前的阵纹", x: 51, y: 66, width: 28, height: 11, actorControl: true });
+  ? { id: "journey", label: qiCrossingLabels[0], x: 62, y: 47, width: 30, height: 18, actorControl: true }
+  : { id: "journey", label: qiCrossingLabels[1], x: 51, y: 66, width: 28, height: 11, actorControl: true });
 const crossingReading = computed(() => q.value.gates === 0
   ? "泉水翻过石沿，又贴着石缝倒卷回来。"
   : "石阶尽头，几圈刻纹从台心往外一圈圈亮起。");
 const mountainRoad = computed(() => ({ id: "journey", label: site.value?.name || "筑基前路",
-  actorControl: true, x: 62, y: 80, width: 9, height: 10 }));
+  actorControl: true, x: 62, y: q.value.gates === 1 ? 74 : 80, width: 9, height: 10 }));
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [crossing.value] : [
   q.value.essence ? { id:"journey", label:"晋升灵材", actorControl:true, x:49, y:68 } : mountainRoad.value,
   { id: "prepare", label: "山道与历练", x: 49, y: 81 },
@@ -206,14 +221,15 @@ const combatOptions = computed(() => {
   return [...basic, ...arts.map(option => {
     const risk = risks.get(option.id);
     if (option.disabled || !risk?.detail) return option;
-    return { ...option, ...risk, detail: `${risk.detail}。${option.detail}` };
+    return { ...option, ...risk, preview: `${option.detail} ${option.preview}` };
   })];
 });
 </script>
 <template>
   <template v-if="q.cultivation.work"><CultivationScene v-if="game.pending?.kind !== 'relic'" :game="game" :busy="busy" @act="emit('act',$event)" /></template>
-  <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy" @act="emit('act',$event)" @close="narrativeOpen=false" @finishing="emit('finishing', $event)" />
-  <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies' }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
+  <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy"
+    :inspect-road="inspectNarrativeRoad" @act="emit('act',$event)" @close="narrativeOpen=false" @finishing="emit('finishing', $event)" />
+  <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies', 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
@@ -224,7 +240,15 @@ const combatOptions = computed(() => {
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
-      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')"><template #forecast><p v-if="swordHint">{{ swordHint }}</p></template><template #result><small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small><QiLessonFeedback :game="game" /></template><template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template></CombatBar>
+      <CombatBar :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
+        <template #forecast><p v-if="swordHint">{{ swordHint }}</p></template>
+        <template #result>
+          <p v-if="herbTrialFeedback" class="herb-trial-feedback" role="status">{{ herbTrialFeedback }}</p>
+          <small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small>
+          <QiLessonFeedback v-if="!herbTrial" :game="game" />
+        </template>
+        <template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template>
+      </CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
     </template>
     <template v-if="!q.node" #prop-prepare><WoodenArrow class="prop-art" signpost /></template>
@@ -233,12 +257,7 @@ const combatOptions = computed(() => {
       <details v-if="q.last && q.last !== game.qiJourney.narrative.initiation.last"><summary>最近经过</summary><p>{{ q.last }}</p></details>
     </template>
   <section class="qi-journey" aria-label="炼气历练与晋升">
-    <h3 v-if="!q.duel && active === 'journey'">
-      炼气道途 ·
-      {{
-        q.gates === 0 ? "淬脉入后期" : q.gates === 1 ? "凝元至圆满" : "准备筑基"
-      }}
-    </h3>
+    <h3 v-if="!q.duel && active === 'journey' && q.gates === 2">炼气道途 · 准备筑基</h3>
 
     <CultivationPanel v-if="active==='journey'" :game="game" :busy="busy" @act="emit('act',$event)" />
     <CultivationPanel v-if="active==='journey' && q.gates===2" purpose="pill" :game="game" :busy="busy" @act="emit('act',$event)" />
@@ -246,22 +265,31 @@ const combatOptions = computed(() => {
       先打坐积累修为，熟悉功法。中期再准备药谷历练；灵石留给研修、法器与补给。
     </p>
     <p v-if="q.last.includes('暂缓') && !q.duel" role="status" class="interruption-note">{{ q.last }}</p>
-    <div v-if="active === 'prepare' && (game.qi < 120 || q.gates === 2)" class="qi-actions">
-      <p v-if="game.qi < 120">修为 {{ game.qi }} / 120。先在洞府积累灵息、贯通小周天，再从药谷、护送和古阵中择一条路。</p>
-      <p v-else>淬脉、凝元已成。回洞府查看筑基筹备。</p>
+    <div v-if="active === 'prepare' && (game.qi < preparationThreshold || q.gates === 2)" class="qi-actions">
+      <p v-if="q.gates === 2">淬脉、凝元已成。回洞府查看筑基筹备。</p>
+      <p v-else-if="q.gates === 1">修为 {{ game.qi }} / {{ preparationThreshold }}。再修 {{ preparationThreshold - game.qi }} 点，便可挑一条凝元历练。</p>
+      <p v-else>修为 {{ game.qi }} / {{ preparationThreshold }}。先在洞府积累灵息、贯通小周天，再从药谷、护送和古阵中择一条路。</p>
       <button :disabled="busy" @click="emit('facilities')">回洞府修行</button>
     </div>
-    <QiPreparationPanel v-if="active === 'prepare'"
+    <QiPreparationPanel v-if="(active === 'prepare' && game.qi >= preparationThreshold) || choosingFirstPreparation"
       :game="game"
       :busy="busy"
       @act="emit('act', $event)"
-      @sect="narrativeOpen=true"
-    />
-    <template v-if="active === 'journey' && q.node === 2">
+      @sect="openNarrative()"
+    >
+      <template v-if="active === 'prepare' && q.gates === 0 && prepared" #entry>
+        <button :disabled="busy" @click="select('journey')">查看淬脉泉入谷办法</button>
+      </template>
+      <template v-else-if="active === 'prepare' && q.gates === 1 && prepared" #entry>
+        <button :disabled="busy" @click="select('journey')">查看凝元内府条件</button>
+      </template>
+    </QiPreparationPanel>
+    <QiSpringCurrent v-if="active === 'journey' && q.node === 2 && firstSpring"
+      :game="game" :busy="busy" :reading="crossingReading" @choose="act" />
+    <template v-else-if="active === 'journey' && q.node === 2">
       <p>{{ crossingReading }}</p>
       <h4>灵流逆涌 · 剩余气势 {{ q.vigor }}</h4>
-      <p v-if="springPassageAdvice">{{ springPassageAdvice }}</p>
-      <p v-else>守关者就在前方。护脉丹最多恢复 26 气势，灵瓶与熟练功法可省下耗材；看看哪种已够用，择一即可。</p>
+      <p>守关者就在前方。护脉丹最多恢复 26 气势，灵瓶与熟练功法可省下耗材；看看哪种已够用，择一即可。</p>
       <div class="qi-actions">
         <button
           v-for="p in passages"
@@ -271,12 +299,13 @@ const combatOptions = computed(() => {
         >
           {{ p.label }} · {{ p.cost
           }}<small
-            >进入下一战气势 {{ p.vigor }} · {{ p.error || "可以通行" }}</small
+            >{{ p.error || `进入下一战气势 ${p.vigor}` }}</small
           >
         </button>
       </div>
-      <p v-if="firstSpring">撤回不添伤，也不再耗月。再入谷需一月、灵石 {{ qiSites[0].fee }}。{{ firstSpringRetry }}</p>
     </template>
+    <QiSpringRefinement v-else-if="active === 'journey' && q.essence && q.gates === 0"
+      :game="game" :busy="busy" @refine="act" @prepare="emit('facilities')" />
     <template v-else-if="active === 'journey' && q.essence">
       <h4>
         <img
@@ -303,49 +332,12 @@ const combatOptions = computed(() => {
         </button>
       </div>
     </template>
-    <template v-else-if="active === 'journey' && site && game.qi >= 120">
-      <details :open="preparationReady(game)">
-        <summary>
-          晋升秘境 · {{ site.name
-          }}{{
-            preparationReady(game) ? " · 成长路线已完成" : " · 先走通一条成长路线"
-          }}
-        </summary>
-        <h4>{{ site.name }}</h4>
-        <img
-          :src="site.image"
-          :alt="site.name"
-          class="site-art"
-          loading="lazy"
-        />
-        <p>{{ site.intro }}</p>
-        <p>
-          两场交锋之间须穿过险地，气势不会自行补满。每次入内需一月、灵石
-          {{ site.fee }}；可撤退准备后再来。
-        </p>
-        <details>
-          <summary>行前准备建议</summary>
-          <p>
-            灵剑利于抢攻；灵瓶持续减伤，途中还能护脉通行，但一阶灵瓶不能独自保障两战续航。主修研至熟练可提高伤害，辅修研习可补护体；具备神识 8、心得 2 与熟练主修可不耗材穿阵并恢复气势。护脉丹恢复更多，适合气势损耗较大时救急。长春诀守势会耗草回气，先留足入境费用，再搭配应敌手段与途中恢复；不必买齐所有器物。
-          </p>
-        </details>
-        <p v-if="game.journey.main === 'spring' || game.herbs < 8" class="supply-note">药理护身先耗四株灵草，余下 {{ Math.max(0, game.herbs - 4) }} 株可留给战中回气。入境资格不代表能胜过两场交锋，请量力准备补给。</p>
-        <div class="qi-actions">
-          <button
-            v-for="(route, key) in qiRoutes"
-            :key="key"
-            :disabled="locked(`enter:${key}`)"
-            @click="act(`enter:${key}`)"
-          >
-            {{ route.name }}<small>{{ key === 'medicine' && q.gates > 0 ? '灵草 4；入内耗草，气势上限 +12。内府傀儡不受药气诱引。' : route.hint }}</small
-            ><small>{{
-              qiError(game, `enter:${key}`) || "查看行程与消耗"
-            }}</small>
-          </button>
-        </div>
-      </details>
-    </template>
-    <button v-if="q.node" :disabled="busy" @click="act('withdraw')">
+    <QiSpringEntry v-else-if="active === 'journey' && q.gates === 0 && !q.node && prepared"
+      :game="game" :busy="busy" @enter="act" />
+    <QiVaultEntry v-else-if="active === 'journey' && q.gates === 1 && !q.node"
+      :game="game" :busy="busy" @enter="act" @cultivate="emit('facilities')"
+      @prepare="select('prepare')" @cave="openNarrative(true)" />
+    <button v-if="q.node && !(q.node === 2 && firstSpring && active === 'journey')" :disabled="busy" @click="act('withdraw')">
       {{ firstSpring ? retreatLabel : '撤回山下 · 保留修为，已用补给不退' }}
     </button>
     <template v-else-if="active === 'supplies' && game.qi >= 120">
@@ -416,8 +408,12 @@ const combatOptions = computed(() => {
 .harvest-bar{flex-wrap:wrap;justify-content:center;width:max-content;max-width:94%}.spring-opening{width:100%;text-align:center;color:#e5d6ab;font-size:13px}
 .harvest-bar small {font-weight:400}
 .qi-stage :deep(.battle-inspector){display:none}
+.qi-stage { --herb-trial-bank: max(56%, 340px); }
+.qi-stage :deep([data-trial-opponent="herb-marten"] + .combat-bar) {
+  max-height: calc(var(--herb-trial-bank) - 2% - 8px);
+}
 @media (min-width: 901px) {
-  .qi-stage { --spring-bank-bottom: max(37%, 338px); }
+  .qi-stage { --spring-bank-bottom: max(37%, 338px); --herb-trial-bank: max(46%, 337px); }
   .qi-stage :deep([data-trial-opponent="spring-python"] + .combat-bar) {
     box-sizing: border-box;
     max-height: calc(var(--spring-bank-bottom) - 2% - 14px);
@@ -431,14 +427,8 @@ const combatOptions = computed(() => {
   .qi-stage :deep(.battle-inspector .qi-actions button){padding:8px 10px;}
 }
 .enemy-tell{border-left:2px solid #ddc387;padding-left:10px;color:#ffe7ad}
+.herb-trial-feedback { margin: 0 0 6px; color: #f4dfaa; font-size: var(--scene-panel-detail, 14px); }
 
-.site-art {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16/9;
-  object-fit: contain;
-  border-radius: 6px;
-}
 .material-art {
   width: 64px;
   height: 64px;

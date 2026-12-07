@@ -1,5 +1,5 @@
 import type { State } from '../world';
-import { firstSpringRetry, firstSpringWithdrawal, qiSites } from './content';
+import { firstSpringRetry, firstSpringWithdrawal, qiCrossingLabels, qiSites } from './content';
 import { preparationTrialStep, qiRoutePower } from './preparation';
 
 export function qiPreparationResult(before: State, after: State) {
@@ -8,11 +8,21 @@ export function qiPreparationResult(before: State, after: State) {
   const prior = qiRoutePower(before);
   const current = qiRoutePower(after);
   const benefit = {
-    medicine: `药谷守势 · 气血上限 +${current.hp - prior.hp}`,
+    medicine: `药谷守势 · 气势上限 +${current.hp - prior.hp}`,
     sect: `护送护甲 · 基础护甲 +${current.armor - prior.armor}`,
     wander: `内府辨影 · 基础伤害 +${current.damage - prior.damage}`,
   }[trial];
   return { title: `${preparationTrialStep(before, trial)} · 已通过`, unlock: benefit };
+}
+
+export function firstSpringVictoryLead(before: State, after: State) {
+  const previous = before.qiJourney;
+  const current = after.qiJourney;
+  if (previous.gates !== 0 || previous.trial) return;
+  if (previous.node === 1 && current.node === 2)
+    return '岩獾退开，石径尽头的回水翻过石沿。';
+  if (previous.node === 3 && current.essence)
+    return '青蟒退进深潭，你从泉边收下凝露草。';
 }
 
 export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss' | 'withdraw') {
@@ -37,7 +47,13 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :
       `${recover}回到山下整顿补给，再进入${site.name}。`;
   }
+  if (previous.gates === 0 && previous.trial === 'medicine')
+    return `回到山下点「${site.name}」。药谷守势已计入入谷气势，遇到妖兽还可用识兽护身卸力。`;
   if (previous.trial) return `回到山下的「${site.name}」查看入场条件，准备好即可前往晋升秘境。`;
-  if (current.node === 2) return '上前查看「灵流险地」，按剩余气势选择穿过逆流的办法。';
+  if (previous.gates === 0 && current.node === 2)
+    return `查看「${qiCrossingLabels[0]}」，再挑个能留住气势的办法过水。`;
+  if (previous.gates === 0 && current.essence)
+    return '回山后查看场上的「凝露草 · 待炼化」，选一种炼化办法。';
+  if (current.node === 2) return `上前查看「${qiCrossingLabels[1]}」，再决定怎么过阵。`;
   if (current.essence) return `回到山下的「晋升灵材」，查看炼化${site.material}的条件。`;
 }

@@ -26,6 +26,11 @@ export const stances: Record<Stance, string> = {
   endure: "守息",
   discern: "识阵",
 };
+const arenaResponses: Record<Stance, { met: string; missed: string }> = {
+  break: { met: "逼开了他护住的中路", missed: "没能撬开他护住的中路" },
+  endure: { met: "稳住脚步，等他的连攻停下来", missed: "没能拦住接着递来的剑尖" },
+  discern: { met: "看准了真身落脚的位置", missed: "出手跟着虚影走了" },
+};
 export const companions = {
   male: {
     name: "苏婉宁",
@@ -609,6 +614,7 @@ export function dispatchSocial(
       if (!result) return input;
       const { enemyLoss, playerLoss, healing } = result;
       const p = result;
+      const response = arenaResponses[rivals[d.opponent].pattern[d.turn % rivals[d.opponent].pattern.length]!];
       d.enemyHp = result.battle.enemy;
       d.hp = result.battle.hp;
       d.turn = result.battle.turn;
@@ -617,7 +623,7 @@ export function dispatchSocial(
       s.seed = result.seed;
       if (settleResources(s, {herbs:result.herbs}).error) return input;
       d.log.push(
-        `${d.spirit?`${spiritOrders[order]}，神念余${d.spirit.points}。`:""}${p.note??""}第${d.turn}合${stances[c.stance]}${p.correct ? "应对得当" : "未破招"}${p.firstStrike && d.enemyHp === 0 ? "，剑经抢先收势，对手未及反击" : ""}：对手气势 −${enemyLoss}，自身气势 −${playerLoss}${healing ? `，调息 +${healing}` : ""}${p.herbs ? `、灵草 −${p.herbs}` : ""}。`,
+        `${d.spirit?`${spiritOrders[order]}，神念余${d.spirit.points}。`:""}${p.note??""}第${d.turn}合 ${stances[c.stance]}，${p.correct ? response.met : response.missed}。${p.firstStrike && d.enemyHp === 0 ? "剑经抢先收势，对手未及反击。" : ""}对手气势 −${enemyLoss}，自身气势 −${playerLoss}${healing ? `，调息 +${healing}` : ""}${p.herbs ? `、灵草 −${p.herbs}` : ""}。`,
       );
       if (result.outcome !== "ongoing" && !finishDuel(s, result.outcome === "win")) return input;
       return accept();

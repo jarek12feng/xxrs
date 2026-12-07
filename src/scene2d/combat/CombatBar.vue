@@ -66,7 +66,7 @@ function retreat() {
       <button v-if="options.some(o => o.category === 'art')" :aria-pressed="artsOpen && !fieldOpen" @click="artsOpen = true; fieldOpen = false">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
-    <div class="combat-commands" :class="{'field-retreat': fieldLabel && fieldOpen}">
+    <div class="combat-commands" :class="{ 'field-retreat': fieldLabel && fieldOpen, 'art-commands': artsOpen }">
       <button
         v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"

@@ -151,6 +151,12 @@ describe("石涧核心历练", () => {
     const q = qiNarrativeQuote(s, "cave:apply");
     expect(q.settlement.cost.herbs).toBe(2);
     const herbs = s.herbs;
+    const unwounded = send({ ...s, injury: 0 }, "cave:apply");
+    expect(unwounded.qiJourney.narrative.last).toContain("入府护甲 +1");
+    expect(unwounded.qiJourney.narrative.last).not.toContain("伤势减轻");
+    const wounded = send({ ...s, injury: 2 }, "cave:apply");
+    expect(wounded.injury).toBe(1);
+    expect(wounded.qiJourney.narrative.last).toContain("伤势减轻一层");
     const interrupted = runQiJourney(s, "cave:apply", "interrupt", (x) => ({
       ...x,
       month: x.month + 1,

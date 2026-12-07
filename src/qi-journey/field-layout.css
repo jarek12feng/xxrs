@@ -1,3 +1,30 @@
+.first-spring-expedition {
+  --first-spring-floor: max(48%, 352px);
+}
+.first-spring-expedition .qi-field[data-spring-opponent] + .combat-bar {
+  max-height: calc(var(--first-spring-floor) - 2% - 10px);
+}
+.first-spring-expedition .combat-bar .combat-tell,
+.first-spring-expedition .combat-bar .combat-tabs { margin-block: 5px; }
+.first-spring-expedition .combat-bar .combat-vitals { margin-bottom: 5px; }
+.first-spring-expedition .combat-bar .combat-commands button { min-height: 44px; padding-block: 6px; }
+.first-spring-expedition .combat-bar .combat-commands .combat-retreat { min-height: 38px; }
+.first-spring-expedition .combat-bar .combat-reference { min-height: 1.6em; }
+.first-spring-expedition .combat-bar .combat-help { margin-block: 3px; }
+
+@media (max-width: 900px) {
+  .immersive-shell.scene-combat:has(.first-spring-expedition.in-combat, .cave-stage[data-place="cave"].in-combat) .game-hud { z-index: 6; }
+  .story-exploring .story-location .first-spring-expedition.in-combat {
+    --first-spring-floor: max(54%, 344px);
+  }
+  .story-exploring .story-location :is(.first-spring-expedition, .cave-stage[data-place="cave"]).in-combat {
+    min-height: max(540px, calc(100dvh - 72px));
+  }
+  .first-spring-expedition .combat-commands.art-commands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Leave the painting clear when the scroll, speech and choices share a narrow window. */
 @media (max-width:700px) {
   .story-exploring .story-location :is(.qi-stage,.cave-stage):not(.in-combat) {

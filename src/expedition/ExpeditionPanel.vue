@@ -83,6 +83,9 @@ const arrayOpeningError = computed(() => unopenedArray.value ? expeditionError(p
 let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
 const lastPursuit = ref<ArtContext["swordPursuit"]>();
+const escortMove = ref<Move>();
+const escortPlaying = ref(false);
+const combatBusy = computed(() => props.busy || (q.value.cleared === 0 && escortPlaying.value));
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
 const terminal = useActorPlayback<FinalFrame>();
 const aftermath = shallowRef<FinalFrame>();
@@ -98,7 +101,11 @@ function battleSnapshot(s: State): CombatSnapshot | null {
     tell: foe.pattern[duel.turn % foe.pattern.length], effect };
 }
 const finalFrame = computed(() => terminal.frame.value ?? (result.value ? aftermath.value : undefined));
-const snapshot = computed(() => finalFrame.value?.snapshot ?? battleSnapshot(props.game));
+const snapshot = computed(() => {
+  if (finalFrame.value) return finalFrame.value.snapshot;
+  const current = battleSnapshot(props.game);
+  return current && escortMove.value ? { ...current, effect: escortMove.value } : current;
+});
 const fieldQuest = computed(() => finalFrame.value?.before.expedition ?? q.value);
 const fieldEncounter = computed(() => encounters[fieldQuest.value.cleared]!);
 watch(() => props.game, (after, before) => {
@@ -108,6 +115,8 @@ watch(() => props.game, (after, before) => {
   aftermath.value = undefined;
   lastArt.value = request?.art;
   lastPursuit.value = request?.art === "swordRush" ? expeditionArtContext(before)?.swordPursuit : undefined;
+  escortMove.value = request && before.expedition.cleared === 0 && after.expedition.duel && after.expedition.duel.turn !== before.expedition.duel?.turn
+    ? request.move : undefined;
   if (after.expedition.duel) return;
   const previous = battleSnapshot(before);
   if (!previous) return;
@@ -116,13 +125,14 @@ watch(() => props.game, (after, before) => {
   const round = expeditionRound(before, request.move, request.art);
   if (!round || round.outcome === 'ongoing') return;
   const snapshot = { ...previous, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
-    effect: request.art || before.expedition.cleared === 2 || round.exchange.correct ? request.move : 'hurt' };
+    effect: request.move };
   aftermath.value = { snapshot, before };
   terminal.play([{ value: aftermath.value, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) }]);
 });
 const arrival = ref<"win" | "loss" | "withdraw">();
 let withdrawing = false;
 function withdraw() {
+  if (combatBusy.value) return;
   submitted = undefined;
   withdrawing = true;
   emit("act", { type: "expedition", action: "withdraw" });
@@ -144,7 +154,8 @@ const cargoExchange = computed(() => q.value.cargo && q.value.cargo !== "tied" &
 const exchangeReport = computed(() => {
   const { cleared, duel, last } = q.value;
   if (!duel?.turn) return null;
-  return cleared === 2 ? splitExchangeReport(last, `第 ${duel.turn} 合：`) : cargoExchange.value ?? { lead: "", rest: last };
+  return cleared === 2 ? splitExchangeReport(last, `第 ${duel.turn} 合：`)
+    : cargoExchange.value ?? readingLead(last, 48, 1);
 });
 const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => {
@@ -167,7 +178,7 @@ const combatOptions = computed(() => {
   })];
 });
 function combatMove(id: string) {
-  if (props.busy) return;
+  if (combatBusy.value) return;
   const art = selectedArt(expeditionArts(props.game), id);
   if (!art && !(id in moves)) return;
   withdrawing = false;
@@ -191,14 +202,14 @@ function combatMove(id: string) {
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
         </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
-        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="busy" @move="combatMove" @retreat="withdraw">
+        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="combatBusy" @move="combatMove" @retreat="withdraw">
           <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }}</p></template>
         </CombatBar>
         <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
@@ -529,5 +540,6 @@ small {
 .array-battle :deep(.combat-bar){max-height:none}
 :is(.cart-battle,.array-battle) :deep(.combat-player),:is(.cart-battle,.array-battle) :deep(.combat-enemy){height:83%;bottom:3%}
 :is(.cart-battle,.array-battle) :deep(.combat-name){bottom:1%}
+.cart-battle :deep(.battle-settlement){position:relative;inset:auto;translate:none;order:2;align-self:center;flex-shrink:0}
 @media(min-width:901px){.cart-battle :deep(.combat-commands){display:flex;flex-wrap:wrap}.cart-battle :deep(.combat-commands button){flex:1}.cart-battle :deep(.combat-commands .combat-retreat){flex:0 1 auto;align-self:end}}
 </style>

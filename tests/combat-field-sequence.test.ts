@@ -20,13 +20,15 @@ const next: CombatSnapshot = {
   enemy: 60,
   effect: "strike",
 };
-function setup(reduced = false) {
+function setup(reduced = false, quick = false) {
   let count = 0;
   const queue = new Map<number, () => void>(),
-    shown: (CombatBeat | null)[] = [];
+    shown: (CombatBeat | null)[] = [],
+    durations: number[] = [];
   const player = createCombatSequence({
     initial,
-    schedule: (_ms, cb) => {
+    schedule: (ms, cb) => {
+      durations.push(ms);
       queue.set(++count, cb);
       return count;
     },
@@ -34,6 +36,7 @@ function setup(reduced = false) {
       queue.delete(id);
     },
     reduced: () => reduced,
+    quick: () => quick,
     show: (beat) => shown.push(beat),
   });
   function tick() {
@@ -43,7 +46,7 @@ function setup(reduced = false) {
       entry[1]();
     }
   }
-  return { player, shown, queue, tick };
+  return { player, shown, queue, tick, durations };
 }
 it("only the next saved turn in the same fight produces a hit with actual net losses", () => {
   expect(combatExchange(initial, initial)).toBeNull();
@@ -80,6 +83,15 @@ it("plays approach, strike, impact and return, without replaying duplicate state
   expect(x.queue.size).toBe(0);
   x.player.sync(next);
   expect(x.queue.size).toBe(0);
+});
+it("uses the shorter presentation only until a fighter goes down", () => {
+  const x = setup(false, true);
+  x.player.sync(next);
+  for (let i = 0; i < 4; ++i) x.tick();
+  expect(x.durations).toEqual([110, 180, 220, 130]);
+  x.player.sync({ ...next, turn: 2, enemy: 0 });
+  for (let i = 0; i < 4; ++i) x.tick();
+  expect(x.durations.slice(4)).toEqual([180, 240, 300, 220]);
 });
 it("skip and late callbacks cannot alter a replacement animation", () => {
   const x = setup();

@@ -1,4 +1,5 @@
 import { springBeats } from "./valley-trial";
+import { herbMartenPattern, herbMartenTells } from './herb-marten';
 import type {Move} from '../combat';
 import { quoteSettlement, settleResources, type ResourceAmounts } from "../economy";
 import type { State } from "../world";
@@ -18,13 +19,15 @@ export const preparationRoutes = {
     steps: ["备护身药", "选路采药", "护药实战"],
     purpose: "许照岚带你识兽采药，再由你独自护住药篓。",
     cost: "备药耗灵草 2；稳妥走水路另耗灵草 2，或凭神识 8 辨踪。",
-    reward: "完成得灵草 4；练成药谷守势，气血上限永久 +6。",
+    benefit: "气势上限 +6",
+    reward: "带回灵草 4，学会识兽护身。",
   },
   sect: {
     name: "宗门试炼",
     steps: ["领护送差事", "安置药队", "护送考校"],
     purpose: "季衡把药队交给你。先备齐护送所需，再守住山口。",
     cost: "须入门、贡献 2；为药队包扎耗灵草 2，或凭剑意 4 开路并受伤 1。",
+    benefit: "基础护甲 +1",
     reward: "完成得灵石 8、贡献 2；练成护送护甲，永久护甲 +1。",
   },
   wander: {
@@ -32,6 +35,7 @@ export const preparationRoutes = {
     steps: ["整备勘路", "破解外围禁制", "独闯古阵"],
     purpose: "自行筹资勘路，不依附宗门；到内府阶段可请裴铸讲解阵枢。",
     cost: "勘路耗灵石 4、需心得 2；神识 8 辨阵，或耗灵石 8、承受伤势 1 强破。",
+    benefit: "基础伤害 +1",
     reward: "完成得灵石 10；练成内府辨影，永久伤害 +1。",
   },
 } as const;
@@ -183,7 +187,7 @@ export function preparationEnemy(s: State) {
   // reflection opening differs from the marten's three pounces.
   const medicine = q.gates
     ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/scene2d/spring-python-v1.png',trait:q.valleyTrial ? '药草生在泉眼石缝。可循水配药引开青蟒，也可辨清泉涌、稳身取草；直接击退它同样能取药。' : '守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:springBeats.map(beat => beat.move),tells:q.valleyTrial ? springBeats.map(beat => beat.tell) : ['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
-    : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'护药而非追猎：正确化解三次扑袭，便能保住药篓并驱走灵貂。也可直接击退。',pattern:['discern','guard','strike'] as Move[],tells:['草梢左右晃动，灵貂的真身藏在下风处。','灵貂跃向药篓，前爪即将抓下。','灵貂落地未稳，露出侧腹。']};
+    : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
     sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客绕过你扑向药车，须护住车辕。','树后有人影晃动，辨清哪处是真正拦截。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},
@@ -233,6 +237,6 @@ export function completePreparation(s: State) {
   q.duel = null;
   q.route = null;
   q.last += r === 'medicine'
-    ? ` 你带回四株灵草。${q.gates ? '泉涌之中也能稳住气息，这份从容会随你走进内府。' : '护住药篓的几次收势，已成了身体记得的本领。'}（灵草 +4，气血上限 +6）`
+    ? ` 你带回四株灵草。${q.gates ? '泉涌之中也能稳住气息，这份从容会随你走进内府。' : '往后再遇妖兽，辨清它的起手，收势时便知道从哪里卸力。'}（灵草 +4，气势上限 +6）`
     : ` ${preparationRoutes[r].name}已完成。${preparationRoutes[r].reward}`;
 }

@@ -480,9 +480,10 @@ export function runQiNarrative(
         : "你依刚才受力的先后，逐次调匀药性，把骤涌化成缓流。";
   } else if (a === "cave:apply") {
     n.phase = "applied";
+    const healed = s.injury > 0;
     s.injury = Math.max(0, s.injury - 1);
     n.last =
-      "你用两株灵草将亲手处理的药液敷入逆流调息，整整一月检验经脉。伤势 −1（最低为0）；此后凝元内府交锋护甲 +1。药液在逆流中也不再散乱，你已经能将这套手法用于凝元准备。";
+      `你用药液调息一月。逆流再来时，经脉已不似先前那样发颤。入府护甲 +1。${healed ? "伤势减轻一层。" : ""}`;
   } else if (a.startsWith("cave:notes:")) {
     n.notes = a.endsWith("share")
       ? "shared"

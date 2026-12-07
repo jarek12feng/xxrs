@@ -32,7 +32,7 @@ import {
   type QiNarrativeAction,
 } from "./narrative";
 import QiOrigin from "./QiOrigin.vue";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; inspectRoad?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: []; finishing: [active: boolean] }>();
 const n = computed(() => props.game.qiJourney.narrative);
 const terminal = useActorPlayback<{ snapshot: CombatSnapshot; location: State["qiJourney"]["narrative"]["location"] }>();
@@ -42,7 +42,9 @@ watch(finishing, value => emit("finishing", value));
 onBeforeUnmount(() => emit("finishing", false));
 const shownLocation = computed(() => battleField.value ?? terminal.frame.value?.location ?? n.value.location);
 const place = computed(() => shownLocation.value === 'home' ? {...qiNarrativeDestinations.home,image:'/art/initiation/tingsong-admission-court.webp'} : qiNarrativeDestinations[shownLocation.value]);
-const active = ref(n.value.location === 'home' && props.game.journey.branch === 'none' ? 'teacher' : '');
+const active = ref(n.value.location === 'home'
+  ? props.inspectRoad ? 'road' : props.game.journey.branch === 'none' ? 'teacher' : ''
+  : '');
 const sceneResponse = ref("");
 const walkReady = ref(false);
 const walk = useSceneApproach({
@@ -61,7 +63,7 @@ const caveFixture = computed(() => bedSettled.value
   ? { id: "table", label: "药性处置台", actorControl: true, x: 49, y: 34, width: 11, height: 9 }
   : { id: "bed", label: "废药床与旧阵", actorControl: true, x: 30, y: 45, width: 19, height: 12 });
 const notebook = computed(() => ({ id: "notes", label: n.value.notes === "undecided" ? "额外札记" : "札记原处",
-  actorControl: true, x: 68, y: 43, width: 6, height: 7 }));
+  actorControl: true, x: 62, y: 43, width: 6, height: 7 }));
 const caveTargets = computed(() => bedSettled.value ? [caveFixture.value, notebook.value] : [caveFixture.value]);
 const paintedCave = ref<InstanceType<typeof PaintedSceneTargets>>();
 const caveStops: Record<string, [number, number]> = { bed:[41,56], table:[55,44], notes:[60,54] };
@@ -115,7 +117,7 @@ const points = computed(() =>
             { id: "companion", kind: "person" as const, label: "卢雁回", speaker: "卢雁回", actor: "/art/scene-people/lu-yanhui-standing-v1.webp",
               foot: {x:17,y:86}, speechAnchor: {x:18,y:28}, speech: caveCompanionSpeech.value, x: 17, y: 69 },
             ...caveTargets.value,
-            { id: "exit", label: "右侧退路", labelOnly: true, x: 85, y: 65 },
+            { id: "exit", label: "右侧退路", labelOnly: true, x: 63, y: 54 },
           ]
         : [
             {
@@ -183,6 +185,11 @@ const labels: Partial<Record<QiNarrativeAction, string>> = {
   "ambush:capture": "擒送护路执事",
   "ambush:release": "收下止争回执，放其离开",
 };
+const preparedMethod = computed(() => {
+  if (n.value.method === "medicine") return "已备好诱引药气。";
+  if (n.value.method === "body") return "已备好护体灵石。";
+  return "阵路已刻在石片上。";
+});
 const available = computed<QiNarrativeAction[]>(() => {
   if (battleResult.value) return [];
   switch (active.value) {
@@ -197,6 +204,7 @@ const available = computed<QiNarrativeAction[]>(() => {
     case "companion":
       return n.value.company === "none" ? ["cave:together", "cave:alone"] : [];
     case "bed":
+      if (n.value.method) return ["cave:challenge"];
       return [
         "cave:prepare:medicine",
         "cave:prepare:body",
@@ -411,14 +419,17 @@ watch(
     <p v-if="!sceneResponse && active === 'notes' && n.notes === 'undecided'">
       这里只分额外观察札记，不影响核心药法。分抄可让凝元内府伤害+1，保留完整札记则+2，交出札记会失去额外加成。独占会拒绝卢雁回的分抄要求，并招来段厉索取；之前结伴的守退路约定仍保留，但她不会替你打斗。
     </p>
-    <p v-if="active === 'bed'">
-      阵内逆流强度相当于炼气后期，气势耗尽会受伤一层；主动沿退路返回不新增伤势。准备保留，可整备后重试。
+    <template v-if="active === 'bed'">
+      <p v-if="n.method && !sceneResponse">{{ preparedMethod }}</p>
+      <p v-if="n.method && !n.retreatMarked">去右侧干地系好绳，再回来试阵。</p>
+      <p v-else>逆流如炼气后期。气势耗尽会受伤一层；主动撤回可保留整备。</p>
+    </template>
+    <p v-if="active === 'road'">石涧旧药床还有逆流。稳住旧阵，再用药液护脉，进内府时便能多一层护甲。札记可另带回。</p>
+    <p v-if="active === 'road'">
+      调息一月，须留两株灵草。若配药诱引，行前另用两株。长春诀守势回气也会耗草。缺草可回山采药，已做的准备仍在。
     </p>
-    <p v-if="active === 'road'">药窟逆流强度相当于炼气后期。凝元前可来此多备一层护甲与札记加成；修为不足时可先修行，已做准备会保留。</p>
-    <p v-if="active === 'road' || active === 'bed'">
-      入窟前另留两株灵草：过阵并处理药性后，还须用它们调息一月，才算完成这次历练。若选配药诱引，连同行前两株共需四株；长春诀战中回气的用草另计。缺草可先回山采药，已做的准备与实测成果保留。
-    </p>
-    <p v-if="active === 'table'">
+    <p v-if="active === 'bed'">试药须留两株灵草。长春诀守势回气也耗草，打完缺草可回山再采。</p>
+    <p v-if="active === 'table' && !(n.phase === 'applied' && sceneResponse)">
       {{ n.phase === 'applied'
         ? "药法已试过，凝元内府交锋护甲 +1。"
         : "药液调好后，用两株灵草调息一月，恢复至多一层伤势，并为凝元内府交锋添一层护甲。" }}
@@ -452,6 +463,20 @@ watch(
 .family-pouch img + img { position:absolute; width:43%; right:-11%; bottom:4%; transform:rotate(12deg) scaleY(.76); }
 .cave-notebook { display:block; width:100%; height:100%; object-fit:contain; transform:rotate(-9deg) scaleY(.65); filter:drop-shadow(1px 2px 1px #242017aa); }
 .cave-stage .walking-actor { transform:translate(-50%,-100%) scale(var(--cave-depth)); transform-origin:center bottom; }
+.cave-stage[data-place="cave"].in-combat { --cave-battle-floor: max(49%, 318px); }
+.cave-stage[data-place="cave"].in-combat :deep(:is(.combat-player, .combat-enemy)) {
+  bottom: var(--cave-battle-floor);
+  height: min(33%, 200px);
+}
+.cave-stage[data-place="cave"].in-combat :deep(.combat-bar) {
+  max-height: calc(var(--cave-battle-floor) - 2% - 8px);
+}
+@media (max-width: 900px) {
+  .cave-stage[data-place="cave"].in-combat { --cave-battle-floor: max(55%, 348px); }
+}
+@media (max-width: 700px) {
+  .cave-stage[data-place="cave"] :deep(.scene-actor[data-hotspot="companion"]) { translate: -5vw 0; }
+}
 .paper-weight { display:block; margin:auto; width:42%; height:27%; border-radius:65% 40% 35% 30%; background:linear-gradient(155deg,#a29e89,#615e51 58%,#44433a); box-shadow:1px 2px 2px #2b281c88; }
 .cave-conversation :deep(.conversation-actions) {
   display: none;

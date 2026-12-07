@@ -3,11 +3,11 @@ import { observeActionEnvironment } from '../../presentation/actor-action/enviro
 import { heroBattlePose } from '../../presentation/art';
 import { createCombatSequence, type CombatBeat, type CombatSnapshot } from './sequence';
 
-export function useCombatPresentation(snapshot: () => CombatSnapshot | null, wideCast?: () => boolean) {
+export function useCombatPresentation(snapshot: () => CombatSnapshot | null, wideCast?: () => boolean, quick?: () => boolean) {
  const beat=shallowRef<CombatBeat|null>(null);
  let environment:ReturnType<typeof observeActionEnvironment>|undefined;
  const player=createCombatSequence({
-  initial:snapshot(),wideCast,schedule:(ms,callback)=>setTimeout(callback,ms),cancel:timer=>clearTimeout(timer),
+  initial:snapshot(),wideCast,quick,schedule:(ms,callback)=>setTimeout(callback,ms),cancel:timer=>clearTimeout(timer),
   reduced:()=>document.hidden||!!environment?.reduced(),show:value=>{beat.value=value;},
  });
  const pose=computed(()=>{

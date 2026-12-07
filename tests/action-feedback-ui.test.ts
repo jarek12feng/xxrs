@@ -545,12 +545,14 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   await vi.advanceTimersByTimeAsync(650);
   await click("破势");
   expect(document.querySelector(".combat-receipt")?.textContent).toContain(
-    "第1合破势",
+    "破势，逼开了他护住的中路",
   );
   expect(document.querySelector(".combat-intent")?.textContent).toContain(
     "对手",
   );
   expect(document.querySelector(".receipt-dock")).toBeNull();
+  await vi.advanceTimersByTimeAsync(300);
+  expect(document.querySelector(".arena-field .combat-field")?.getAttribute("data-phase")).toBe("impact");
   expect(button("破势").disabled).toBe(true);
   await click("破势");
   expect(save).toHaveBeenCalledTimes(2);

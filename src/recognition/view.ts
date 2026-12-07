@@ -147,7 +147,7 @@ export function advancementChanges(before: State, after: State) {
       : !after.realm && cultivationStageIndex(after) === 1
         ? "已能独自持续护住灵息。三路历练已可前往；亲历之后，可在师门与委托中受托领队。"
         : !after.realm && cultivationStageIndex(after) === 2
-          ? "护体灵息已稳。受托的山口护送可改用本领完成，省下护脉草药。"
+          ? "护体灵息已稳。山口护送可凭本领护队，省下护脉草药。遇上内府逆流，也可行气穿过，无须耗用丹草。"
           : !after.realm
             ? "炼气已至圆满。备齐筑基所需，重返青嶂寻找机缘。"
             : after.foundationJourney.cultivation < 400

@@ -62,9 +62,12 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(document.querySelector('.painted-targets [data-hotspot="bed"]')).not.toBeNull();
   expect(game.value).toBe(beforeBed);
   await click("刻录阵路");
+  expect(document.querySelector(".cave-actions")?.textContent).not.toContain("配药诱引");
+  expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("去右侧干地系好绳");
   await click("右侧退路");
   await click("系绳试路");
   await click("废药床与旧阵");
+  expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("阵路已刻在石片上");
   await click("亲自踏入逆流阵");
   for (let i = 0; game.value.qiJourney.narrative.duel && i < 16; i++) {
     const d = game.value.qiJourney.narrative.duel!,

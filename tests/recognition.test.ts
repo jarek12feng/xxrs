@@ -195,6 +195,7 @@ it("minor breakthroughs report the actual newly usable ability", () => {
   })!;
   expect(receipt.title).toContain("炼气后期");
   expect(receipt.notes.join("")).toContain("省下护脉草药");
+  expect(receipt.notes.join("")).toContain("遇上内府逆流，也可行气穿过");
   const appointed = send(before, { kind: "appoint" });
   expect(
     actionReceipt(before, appointed, {

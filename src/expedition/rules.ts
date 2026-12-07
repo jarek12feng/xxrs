@@ -3,7 +3,7 @@ import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
-import { arrayTagRecognition, encounters, type Move } from "./content";
+import { arrayTagRecognition, encounters, escortResponses, type Move } from "./content";
 import { expeditionArtContext, expeditionRound } from "./combat";
 import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
@@ -140,10 +140,13 @@ export function runExpedition(
     const arrayContact = q.cleared === 2 && !correct && incoming > 0 && !usedArrayOpening
       ? arrayCues[d.turn % arrayCues.length]!.miss
       : "";
+    const escortResponse = q.cleared === 0 && !art && (correct || incoming > 0)
+      ? escortResponses[encounters[0].pattern[d.turn % encounters[0].pattern.length]!] : undefined;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
     q.last = `${arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
+    if (escortResponse) q.last = (correct ? escortResponse.met : escortResponse.missed) + q.last;
     if (turn.exchange.cargo) {
       q.cargo = turn.exchange.cargo;
       q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。`;

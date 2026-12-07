@@ -5,7 +5,7 @@ import { conclaveRound } from "./conclave/rules";
 import { isArtifactRite } from "./artifact-growth/rites";
 import { pactView } from './secret-pact/view';
 import { pactSparAtInn } from "./secret-pact/sparring";
-import { qiBattleNext, qiPreparationResult } from './qi-journey/battle-result';
+import { firstSpringVictoryLead, qiBattleNext, qiPreparationResult } from './qi-journey/battle-result';
 import { foundationBattleNext } from './foundation-journey/battle-result';
 import { goldenBattleNext } from './golden-scene/battle-result';
 import { opponents } from './world';
@@ -164,6 +164,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
   const foundationTitle = foundationWin && before.foundationJourney.duel?.id === 'application' ? '灵元运转自如 · 中期瓶颈已开' : foundationWin && before.foundationJourney.duel?.id === 'culmination' ? '长风归流 · 周天已通' : '';
   const outcome = lost ? 'loss' : withdrew ? 'withdraw' : 'win';
   const preparation = previous.id === 'qi' && outcome === 'win' ? qiPreparationResult(before, after) : undefined;
+  const springLead = previous.id === 'qi' && outcome === 'win' ? firstSpringVictoryLead(before, after) : undefined;
   const fieldNext = after.status === 'alive'
     ? qiBattleNext(before, after, outcome) ?? foundationBattleNext(before, after, outcome) ?? goldenBattleNext(before, after, outcome)
     : undefined;
@@ -181,7 +182,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       : withdrew
         ? ("neutral" as const)
         : ("success" as const),
-    body: current.last,
+    body: springLead ? `${springLead}本场交锋：${current.last}` : current.last,
     unlock: preparation?.unlock,
     next: fieldNext ?? (gathered ? '水脉与药性已亲手试过，下一程可准备凝元内府。' : previous.id === 'rescue' ? (after.adventure.step === 'home' ? '药工已经脱险，接下来决定祠边成株的去留，再一起回山。' : '线索与准备保留。可再试稳阵，或沿原路回药庐调整办法。') : after.status === 'dead'
       ? "此段旅程已结束。可读取此前存档，或另起一段独立旅程。"

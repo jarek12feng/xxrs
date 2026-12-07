@@ -1,6 +1,7 @@
 import { currentOffice } from './recognition/rules';
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
+import { inFirstSpringExpedition } from "./qi-journey/rules";
 
 export function pactFlowSound(action: string): SoundCue | undefined {
   if (action === "guardFlow") return "guard";
@@ -26,6 +27,16 @@ export function journeySound(
       break;
 
     case "qiJourney": {
+      if (inFirstSpringExpedition(before) && before.qiJourney.node === 2 &&
+          after.qiJourney.node === 3 && after.qiJourney.duel?.turn === 0) {
+        switch (intent.action) {
+          case "herbs":
+          case "ward": return "medicine";
+          case "relic": return "guard";
+          case "sense": return "discern";
+          case "force": return "hurt";
+        }
+      }
       const oldWork = before.qiJourney.cultivation,
         newWork = after.qiJourney.cultivation;
       if (intent.action.startsWith("cultivation:") && oldWork.work) {

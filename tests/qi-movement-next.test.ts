@@ -5,6 +5,9 @@ import { afterEach,expect,it,vi } from 'vitest';
 
 import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
 import QiWorld from '../src/qi-journey/QiWorld.vue';
+import { dispatch, type Intent } from '../src/core';
+import { passagePlan } from '../src/qi-journey/passage';
+import { qiPower } from '../src/qi-journey/rules';
 import { qiActionBeats } from '../src/qi-journey/scene-performance';
 let app:ReturnType<typeof createApp>;
 afterEach(()=>{app?.unmount();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
@@ -55,8 +58,16 @@ it('撤离先到出口再提交一次，保存未返回时不提前换场',async
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();
  vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](performance.now() + 3000);await flush();
  const inspector=host.querySelector('.narrative-inspector')!;
- expect(inspector.textContent).toContain('眼下只有硬闯可通行');
- expect(inspector.textContent).toContain('带着 1 气势迎战护泉青鳞蟒');
+ const choices=inspector.querySelectorAll('.current-choice');
+ expect(choices).toHaveLength(1);
+ expect(choices[0]?.textContent).toContain('强行通过');
+ expect(choices[0]?.textContent).toContain('迎战气势 1');
+ expect(inspector.textContent).toContain('护泉青鳞蟒');
+ const shortages=inspector.querySelector<HTMLDetailsElement>('.current-shortages')!;
+ expect(shortages.open).toBe(false);
+ expect(shortages.textContent).toContain('灵草还差 3 株');
+ expect(shortages.textContent).not.toContain('迎战气势');
+ expect(inspector.textContent).not.toContain('淬脉行气直穿');
  expect(inspector.textContent).toContain('撤回不添伤，也不再耗月');
  expect(inspector.textContent).toContain('再入谷需一月、灵石 6');
  expect(inspector.textContent).toContain('从赤背岩獾打起');
@@ -67,6 +78,28 @@ it('撤离先到出口再提交一次，保存未返回时不提前换场',async
  expect(act).toHaveBeenCalledExactlyOnceWith({type:'qiJourney',action:'withdraw'});
  expect(host.querySelector('.narrative-stage')?.getAttribute('data-stage')).toContain('-2-');
  expect(s.qiJourney.node).toBe(2);
+});
+
+it('看回水不扣灵草，过水以面板所示气势开战',async()=>{
+ const s=createGame('过水','wood');
+ s.qi=120;s.herbs=3;s.qiJourney.node=2;s.qiJourney.vigor=10;
+ const game=shallowRef(s),host=document.createElement('div');
+ const quoted=passagePlan(s,'herbs',qiPower(s).hp);
+ const act=vi.fn((intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:'spring-current'});});
+ app=createApp({render:()=>h(QiJourneyPanel,{game:game.value,busy:false,onAct:act})});app.mount(host);
+ host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();
+ const herbs=[...host.querySelectorAll<HTMLButtonElement>('.current-choice')].find(button=>button.textContent?.includes('草药护脉'))!;
+ expect(herbs.disabled).toBe(false);
+ expect(herbs.textContent).toContain(`迎战气势 ${quoted.vigor}`);
+ expect(herbs.textContent).toContain('灵草 3 株');
+ expect(act).not.toHaveBeenCalled();
+ expect(game.value.herbs).toBe(3);
+ herbs.click();await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'qiJourney',action:'herbs'});
+ expect(game.value.qiJourney.node).toBe(3);
+ expect(game.value.qiJourney.duel?.hp).toBe(quoted.vigor);
+ expect(game.value.herbs).toBe(0);
+ expect(game.value.month).toBe(s.month);
 });
 
 it('同场炼化保存保留走近后的脚点，不因gates变化跳回入口',async()=>{

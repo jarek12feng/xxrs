@@ -38,6 +38,8 @@ beforeAll(() => {
 it.each([
   ['药谷护药', '0:1:medicine', 'win'],
   ['淬脉泉路口', '0:1:site', 'loss'],
+  ['击退赤背岩獾', '0:1:site', 'win'],
+  ['淬脉泉取凝露草', '0:3:site', 'win'],
   ['凝元内府守台', '1:3:site', 'win'],
   ['青蟒逼退取草', '1:1:medicine', 'win'],
   ['护送药车', '1:1:sect', 'objective'],
@@ -119,9 +121,17 @@ it.each([
     else {
       expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe(arena);
       expect(host.querySelector('.battle-next')?.textContent).toBeTruthy();
-      if (key === '0:1:site') {
+      if (key === '0:1:site' && outcome === 'loss') {
         expect(host.querySelector('.battle-next')?.textContent).toContain('先静养疗伤');
         expect(host.querySelector('.battle-next')?.textContent).toContain('从赤背岩獾打起');
+      }
+      if (key === '0:1:site' && outcome === 'win') {
+        expect(host.querySelector('.battle-summary')?.textContent).toBe('岩獾退开，石径尽头的回水翻过石沿。');
+        expect(host.querySelector('.battle-next')?.textContent).toContain('淬脉泉的回水');
+      }
+      if (key === '0:3:site') {
+        expect(host.querySelector('.battle-summary')?.textContent).toBe('青蟒退进深潭，你从泉边收下凝露草。');
+        expect(host.querySelector('.battle-next')?.textContent).toContain('凝露草 · 待炼化');
       }
       if (key === '1:1:sect') {
         expect(cue.mock.calls.map(([sound]) => sound).filter(sound => sound === 'victory')).toHaveLength(1);
@@ -133,7 +143,8 @@ it.each([
       const settlement = host.querySelector('.battle-settlement')!;
       await click(settlement.querySelector('button')!.textContent!.trim(), settlement);
       expect(host.querySelector('.battle-settlement')).toBeNull();
-      expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent).toBe('听松山下');
+      expect(host.querySelector('.qi-stage .narrative-heading h2')?.textContent)
+        .toBe(key === '0:1:site' && outcome === 'win' ? '药谷淬脉泉' : '听松山下');
     }
     expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
   } finally {

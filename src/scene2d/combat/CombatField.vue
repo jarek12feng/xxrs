@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SpokenDialogue from "../../presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "../../presentation/dialogue/DialoguePanel.vue";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { battleSpeech, type BattleSpeech, type SpeechBattle } from "../../combat-dialogue";
 import { opponentFlip } from "./facing";
 import RealmCastField from "./RealmCastField.vue";
@@ -25,6 +25,7 @@ const props = defineProps<{
   realm?: number;
   equipment?: EquipmentContext;
   arrayTarget?: boolean;
+  quickBasics?: boolean;
   /** Recovery reported separately by the committed turn, including after taking damage. */
   healing?: number;
   hero: CharacterId;
@@ -32,7 +33,7 @@ const props = defineProps<{
   restingPose?: "idle" | "meditate";
   aftermath?: 'success' | 'warning' | 'neutral';
 }>();
-const emit = defineEmits<{ skip: [] }>();
+const emit = defineEmits<{ skip: []; playing: [active: boolean] }>();
 const failed = ref(false);
 const speech = ref<BattleSpeech | null>(null);
 let spokenSnapshot: SpeechBattle | null = null;
@@ -44,7 +45,9 @@ watch(() => props.snapshot, now => {
 const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);
 const realmArt = computed(() => realmCastArt(props.realm, props.art));
 const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
-const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot, () => !!realmArt.value);
+const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot, () => !!realmArt.value, () => !!props.quickBasics && !props.art);
+watch(() => !!beat.value, active => emit('playing', active));
+onBeforeUnmount(() => emit('playing', false));
 const move = computed(() => {
   if (props.art) return combatArts[props.art].move;
   const effect = beat.value?.snapshot.effect;

@@ -100,6 +100,7 @@ function arenaMove(event: MouseEvent, stance: Stance, art?: CombatArt) {
   emit('act', { type: 'arenaTurn', stance, ...(duel.value?.spirit ? { order } : {}), ...(art ? { art } : {}) });
 }
 function withdrawArena() {
+  if (locked.value || resolving.value || finishing.value) return;
   requested = undefined;
   emit('act', { type: 'arenaWithdraw' });
 }
@@ -141,17 +142,8 @@ watch(() => props.game, (next, before) => {
   } else if (current.duel || !current.last) arrival.value = undefined;
 });
 const board = ref<HTMLElement>();
-const playback=useActorPlayback<boolean>();
-const resolving=computed(()=>playback.frame.value===true);
+const resolving = ref(false);
 const trackKeyboardCommand = useCombatCommandFocus(() => board.value, () => locked.value || resolving.value || finishing.value);
-watch(
-  () => duel.value?.turn,
-  (turn) => {
-    playback.stop();
-    if (turn === undefined) return;
-    playback.play([{value:true,durationMs:650}]);
-  },
-);
 
 const mood = computed(() =>
   props.mode === "arena"
@@ -206,7 +198,7 @@ const intentText: Record<Stance, string> = {
     <template v-else>
       <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
         <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
-        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
         <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
       </div>
       <SceneBackdrop
@@ -861,7 +853,24 @@ const intentText: Record<Stance, string> = {
   .social-content[data-mood="arena"] > .scene-controls:has(> .duel-board) { padding-inline-start: 10px; }
   .social-content > .arena-field{height:clamp(340px,60vh,620px);position:sticky;top:12px;}
 }
+@media (901px <= width < 1100px) {
+  .social-content:has(> .arena-field) {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}
+@media (min-width: 901px) and (max-height: 680px) {
+  .social-content .duel-board { padding: 10px; }
+  .duel-board .stance-options button { padding-block: 5px; }
+  .duel-board .combat-receipt { margin-block: 6px; padding: 6px 8px; line-height: 1.4; }
+  .duel-board :is(.combatants,.combat-intent,.combat-tabs) { margin-block: 5px; }
+}
 .arena-field { position: relative; height: 240px; background: #132b1f; }
+.arena-field :deep(.combat-skip) { left: auto; right: 12px; top: 12px; bottom: auto; transform: none; }
+@media (max-width: 600px) {
+  .arena-field { height: 212px; }
+}
 .arena-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .72; pointer-events: none; }
 .arena-field :deep(.combat-player), .arena-field :deep(.combat-enemy) { height: 85%; bottom: 5%; }
 .arena-field :deep(.combat-name) { bottom: 15%; }

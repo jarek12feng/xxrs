@@ -3,19 +3,50 @@ import { expect, it } from "vitest";
 import { dispatch, type Intent } from "../src/core";
 import { gameAudioScene } from "../src/audio-scene";
 import { actionSound } from "../src/action-sound";
+import { journeySound } from "../src/journey-sound";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 
 it("scores qi battles and the interval between them, and clears combat on the title screen", () => {
   const s = createGame("听音", "wood", 42);
   s.qiJourney.node = 1;
   s.qiJourney.duel = { hp: 10, enemy: 20, turn: 0, effect: "none" };
-  expect(gameAudioScene(s, "", "听松山居").music).toBe("trial");
+  expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "trial", ambient: "waterside" });
   s.qiJourney.duel = null;
   s.qiJourney.node = 2;
-  expect(gameAudioScene(s, "", "听松山居").music).toBe("mystery");
+  expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "mystery", ambient: "waterside" });
   s.qiJourney.node = 0;
-  expect(gameAudioScene(s, "", "听松山居").music).toBe("home");
-  expect(gameAudioScene(null, "", "听松山居").music).toBe("home");
+  expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "home", ambient: null });
+  expect(gameAudioScene(null, "", "听松山居")).toEqual({ music: "home", ambient: null });
+});
+
+it("scores the method that actually carried the player through the first spring", () => {
+  const before = createGame("听泉", "wood", 42);
+  before.qiJourney.node = 2;
+  before.qiJourney.route = "array";
+  before.qiJourney.vigor = 22;
+  before.herbs = 4;
+  before.workshop.ward = 1;
+  before.journey.relics.vial = 1;
+  before.journey.equipped = "vial";
+  before.study = 2;
+  before.sense = 8;
+
+  for (const [action, cue] of [
+    ["herbs", "medicine"], ["ward", "medicine"], ["relic", "guard"],
+    ["sense", "discern"], ["force", "hurt"],
+  ] as const) {
+    const intent = { type: "qiJourney", action } as const;
+    const after = dispatch(before, { ...intent, id: `spring-${action}` });
+    expect(after.qiJourney.duel?.turn).toBe(0);
+    expect(actionSound(before, after, intent)).toBe(cue);
+    expect(journeySound(after, after, intent)).toBeNull();
+    expect(gameAudioScene(after, "", "药谷淬脉泉")).toEqual({ music: "trial", ambient: "waterside" });
+  }
+
+  const locked = { type: "qiJourney", action: "meridian" } as const;
+  const denied = dispatch(before, { ...locked, id: "locked-meridian" });
+  expect(denied).toBe(before);
+  expect(journeySound(before, denied, locked)).toBeNull();
 });
 
 it("keeps foundation location music in its visible panel and all duel systems take priority", () => {

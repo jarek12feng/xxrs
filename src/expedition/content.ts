@@ -2,6 +2,11 @@ import type { Move } from "../combat";
 import { arrayCues } from "./array-cues";
 export { moves, type Move } from "../combat";
 export const arrayTagRecognition = "郁青握紧了图夹：“这是我姐姐的字。她失踪前，让我别再跟着药队。”";
+export const escortResponses: Record<Move, { met: string; missed: string }> = {
+  guard: { met: "你架开砸向肩头的刀背。", missed: "刀背抢在你前头落了下来。" },
+  strike: { met: "他一刀落空，你趁胸前露空抢了一招。", missed: "他胸前只露了一瞬空当，再出手时刀已收回。" },
+  discern: { met: "你循着滚动的碎石找准了真身。", missed: "你盯住了残影，他已绕到侧面。" },
+};
 export const encounters = [
   {
     realm: 0,

@@ -6,6 +6,7 @@ import { deathView } from "./mortality";
 import type { State } from "./core";
 import { sceneMusic, type MusicCue } from "./local-music";
 import type { AmbientCue } from "./foundation-audio";
+import { inFirstSpringExpedition } from "./qi-journey/rules";
 // Reflect the visible panel; a stored expedition location must not color every screen.
 export function foundationAudioScene(
   s: State | null | undefined,
@@ -84,6 +85,10 @@ export function gameAudioScene(
       return (
         foundationAudioScene(s, panel) ?? { music: "trial", ambient: null }
       );
+    if (inFirstSpringExpedition(s)) {
+      if (owner === "qi") return { music: "trial", ambient: "waterside" };
+      if (s.qiJourney.node === 2 && !owner) return { music: "mystery", ambient: "waterside" };
+    }
     if (owner) return { music: "trial", ambient: null };
     if (s.ascension) return { music: "mystery", ambient: null };
     // The chapter is reported by the rendered scene, including local tab changes.

@@ -30,10 +30,12 @@ export function realmCastArt(realm = 0, art?: CombatArt) {
       art === "qiWave" || art === "springBind" || art === "windSnare")) return art;
 }
 
-function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy">, wide = false): readonly number[] {
-  return wide && snapshot.player > 0 && snapshot.enemy > 0
-    ? [260, 280, 520, 260]
-    : [180, 240, 300, 220];
+function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy">, wide = false, quick = false): readonly number[] {
+  if (snapshot.player > 0 && snapshot.enemy > 0) {
+    if (wide) return [260, 280, 520, 260];
+    if (quick) return [110, 180, 220, 130];
+  }
+  return [180, 240, 300, 220];
 }
 
 /** Keep a committed terminal snapshot visible for the same phases as the field. */
@@ -66,6 +68,7 @@ export function createCombatSequence<T>(options: {
   cancel: (timer: T) => void;
   reduced: () => boolean;
   wideCast?: () => boolean;
+  quick?: () => boolean;
   show: (beat: CombatBeat | null) => void;
 }) {
   let baseline = options.initial ? { ...options.initial } : null;
@@ -86,7 +89,7 @@ export function createCombatSequence<T>(options: {
       if (!changed) return;
       if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
-      const durations = phaseDurations(exchange.snapshot, options.wideCast?.());
+      const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.());
       player.play(phases.map((phase, index) => ({
         durationMs: durations[index]!, value: { ...exchange, phase },
       })));
