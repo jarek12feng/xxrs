@@ -249,3 +249,33 @@ it.each([
     expect(x.host.querySelector(".realm-cast,.tool-cast")).toBeNull();
   } finally { x.close(); }
 });
+
+it.each([
+  ["strike", 0, 91, "finish", "hurt"],
+  ["guard", 76, 100, null, "ward"],
+  ["guard", 64, 94, "hit", "ward"],
+  ["discern", 65, 100, "read", null],
+  ["strike", 76, 100, null, null],
+] as const)("keeps %s contact on its actual targets through recovery (%i/%i)", async (effect, enemy, player, foeCue, heroCue) => {
+  vi.useFakeTimers();
+  const x = setup();
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect, enemy, player };
+    await nextTick();
+    const cues = () => ["enemy", "player"].map(side =>
+      x.host.querySelector(".combat-" + side + " [data-impact]")?.getAttribute("data-impact") ?? null);
+    expect(cues()).toEqual([null, null]);
+    vi.advanceTimersByTime(420);
+    await nextTick();
+    expect(cues()).toEqual([foeCue, heroCue]);
+    const losses = [...x.host.querySelectorAll(".combat-loss")];
+    expect(losses.length).toBe(Number(player < 100) + Number(enemy < 76));
+    vi.advanceTimersByTime(300);
+    await nextTick();
+    expect(cues()).toEqual([foeCue, heroCue]);
+    losses.forEach(el => expect(x.host.contains(el)).toBe(true));
+    vi.advanceTimersByTime(220);
+    await nextTick();
+    expect(x.host.querySelector("[data-impact],.combat-loss")).toBeNull();
+  } finally { x.close(); }
+});

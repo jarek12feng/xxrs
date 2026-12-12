@@ -4,6 +4,7 @@ import DialoguePanel from "../../presentation/dialogue/DialoguePanel.vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { battleSpeech, type BattleSpeech, type SpeechBattle } from "../../combat-dialogue";
 import { opponentFlip } from "./facing";
+import ImpactPulse from "./ImpactPulse.vue";
 import RealmCastField from "./RealmCastField.vue";
 import PursuitBlades from "./PursuitBlades.vue";
 import type { ArtContext } from "../../combat";
@@ -73,6 +74,23 @@ const contact = computed(() => {
     if (exchange.playerLost || exchange.snapshot.enemy > 0) return "guard";
   } else if (exchange.enemyLost) return move.value;
 });
+// Keep the same nodes through recovery so a change of pose never restarts the burst.
+const landing = computed(() => {
+  const b = beat.value;
+  return b && (b.phase === "impact" || b.phase === "return") ? b : null;
+});
+const heroImpact = computed(() => {
+  const b = landing.value;
+  if (!b) return;
+  if (move.value === "guard" && b.snapshot.player > 0 && (b.playerLost || b.snapshot.enemy > 0)) return "ward";
+  if (b.playerLost) return "hurt";
+});
+const foeImpact = computed(() => {
+  const b = landing.value;
+  if (!b?.enemyLost) return;
+  if (b.snapshot.enemy === 0) return "finish";
+  return move.value === "discern" ? "read" : "hit";
+});
 const battlePose = computed(() => {
   if (!beat.value && props.aftermath === 'warning' && props.snapshot?.player === 0) return 'hurt';
   if (!beat.value) return pose.value;
@@ -107,6 +125,7 @@ defineExpose({ stop });
   <div
     v-if="snapshot"
     class="combat-field"
+    :style="beat ? { '--impact-time': beat.impactMs + 'ms' } : undefined"
     :data-medium="medium"
     :data-art="art"
     :data-move="beat ? move ?? beat.snapshot.effect : undefined"
@@ -119,12 +138,13 @@ defineExpose({ stop });
   >
     <div class="combat-player">
       <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" />
+      <ImpactPulse v-if="heroImpact" :kind="heroImpact" />
       <i v-if="contact === 'guard'" class="exchange-contact" data-contact="guard" aria-hidden="true" />
       <span
         class="combat-name"
         >{{ heroName }}</span
-      ><b v-if="beat?.phase === 'impact' && beat.playerLost" class="combat-loss"
-        >−{{ beat.playerLost }}</b
+      ><b v-if="landing?.playerLost" class="combat-loss"
+        >−{{ landing.playerLost }}</b
       >
     </div>
     <div class="combat-enemy" :data-recoil="enemyRecoil">
@@ -135,10 +155,11 @@ defineExpose({ stop });
         :style="{transform: `scaleX(${opponentFlip(enemyImage)})`}"
         @error="failed = true"
       /><slot v-else name="enemy" :beat="beat" />
+      <ImpactPulse v-if="foeImpact" :kind="foeImpact" />
       <i v-if="contact && contact !== 'guard'" class="exchange-contact" :data-contact="contact" aria-hidden="true" />
       <span class="combat-name">{{ snapshot.enemyName }}</span
-      ><b v-if="beat?.phase === 'impact' && beat.enemyLost" class="combat-loss"
-        >−{{ beat.enemyLost }}</b
+      ><b v-if="landing?.enemyLost" class="combat-loss"
+        >−{{ landing.enemyLost }}</b
       >
     </div>
     <slot name="field-effect" :phase="beat?.phase" :beat="beat" />
@@ -262,10 +283,24 @@ defineExpose({ stop });
   top: 10%;
   right: 8%;
   color: #ffe0ad;
-  text-shadow: 0 2px 4px #4d1d08;
-  font-size: 25px;
+  text-shadow: 0 1px 3px #1b0e04, 0 0 6px #241607;
+  font-size: clamp(20px, 2.1vw, 34px);
+  font-variant-numeric: tabular-nums;
   z-index:1;
   white-space:nowrap;
+}
+.combat-player .combat-loss { color: #ffb39c; right: auto; left: 8%; }
+.combat-player:has([data-impact="ward"]) .combat-loss { color: #c5efff; }
+.combat-enemy:has([data-impact="finish"]) .combat-loss { color: #ffed9e; font-size: clamp(24px, 2.6vw, 40px); }
+@media (prefers-reduced-motion: no-preference) {
+  .combat-loss { animation: loss-rise var(--impact-time) ease-out both; }
+  @keyframes loss-rise {
+    from { transform: translateY(.4em) scale(.82); }
+    20% { transform: translateY(0) scale(1.12); }
+    44% { transform: translateY(-.07em); }
+    77% { opacity: 1; }
+    to { transform: translateY(-.48em); opacity: 0; }
+  }
 }
 .combat-enemy[data-recoil="tide"] .combat-loss { left:92%; right:auto; top:4%; }
 .exchange-contact {
