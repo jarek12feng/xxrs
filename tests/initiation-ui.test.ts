@@ -39,8 +39,10 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(document.querySelector('[data-object="basket"]')).toBeNull();
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).not.toContain('试着强压气息');
  await click('放缓呼吸');
+ expect(document.querySelector('.first-breath')).not.toBeNull();
  expect(document.body.textContent?.match(/你想求什么/g)).toHaveLength(1);
  await click('想有能力护住牵挂的人');
+ expect(document.querySelector('.first-breath')).toBeNull();
  expect(document.querySelector('.stage-interaction')?.classList.contains('has-target')).not.toBe(true);
  expect(button('漂回的药篓')).toBeTruthy();expect(dock()).not.toContain('储物袋');
  expect(document.querySelector('.feedback-layer')).toBeNull();
@@ -49,8 +51,7 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect([saved?.version,saved?.month,saved?.seed]).toEqual([createGame('新旅人','wood').version,0,42]);
  expect(saved?.adventure.clue).toBe(false);
  await click('漂回的药篓');
- expect(document.querySelector('.stage-interaction')?.textContent).not.toContain('青瘴粉');
- await click('检查药篓');
+ expect(document.querySelector('[data-object=basket]')?.textContent).toContain('已查明');
  expect(document.querySelector('.stage-interaction')?.textContent).toContain('青瘴粉便亮了一下');
  expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure.clue).toBe(true);
 });

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { State, Intent } from "../world";
 import ItemArt from "../presentation/ItemArt.vue";
+import { tideRubbing } from "./rubbing";
 import { storageProfile } from "./state";
 import { itemGrowthQuote, reforgeEffect, type ItemGrowthAction } from "./rules";
 import { combatText } from "../combat/index";
@@ -10,6 +11,7 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const p = computed(() => props.game.itemGrowth),
   storage = computed(() => storageProfile(p.value));
+const rubbing = computed(() => tideRubbing(props.game));
 const orders = computed(() => {
   const rows: { label: string; action: ItemGrowthAction; effect: string }[] =
     [];
@@ -52,6 +54,12 @@ const orders = computed(() => {
     <p class="muted">
       普通补给照常收纳，不可容纳活物。大件载荷只计算未封装器髓，不是普通物资格数。
     </p>
+    <details v-if="rubbing" class="rubbing-record">
+      <summary>青嶂药签 · {{ rubbing.complete ? "沉井合拓" : "半幅潮纹" }} · {{ rubbing.name }}</summary>
+      <p>「{{ rubbing.fragment }}{{ rubbing.complete ? rubbing.second : "……" }}」</p>
+      <p v-if="!p.ring && game.realm < 2">筑基后在无名渡击退沉井石偶，查看侧室石匣。装配{{ rubbing.name }}可以旧器定环，省下玄铁料，不限神识。</p>
+      <p v-if="p.reforged[rubbing.relic]">重铸的器身上，青嶂与沉井的两道潮纹已经相接。</p>
+    </details>
     <p v-if="p.discovered">
       沉纹器髓 {{ p.ore }}块 · 分匣封装 {{ p.packedOre }}块 · 沉井余材
       {{ 2 - p.collected }}块。每块未封装器髓占载荷2。

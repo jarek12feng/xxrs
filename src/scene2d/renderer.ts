@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { openingWeather } from "./opening-weather";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
@@ -9,8 +10,9 @@ import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
 import { shrineGateCenter } from "./shrine-props";
-interface StageState { prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
+interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
 export interface StageConfig {
+  firstBreath?: boolean;
   method?: Adventure["method"];
   image: string;
   hero: string;
@@ -54,6 +56,7 @@ export function mountStage(
   const width = Math.max(1, parent.clientWidth || 1200);
   const height = Math.max(1, parent.clientHeight || 760);
   const unit = Math.min(width / 1200, height / 760);
+  const drawWeather = openingWeather(width, height, unit);
   let actor: Phaser.GameObjects.Sprite | undefined;
   let shadow: Phaser.GameObjects.Ellipse | undefined;
   let readiness: Phaser.GameObjects.Ellipse | undefined;
@@ -64,6 +67,7 @@ export function mountStage(
   let performance: ReturnType<typeof createActionPlayer> | undefined;
   let settled = config.calm;
   let state: StageState = {
+    firstBreath: config.firstBreath,
     method: config.method,
     prepared: config.prepared ?? false,
     rescued: config.rescued ?? false,
@@ -324,12 +328,28 @@ export function mountStage(
       this.drawPreparation(time);
       if (!this.weather) return;
       const g = this.weather.clear();
+      if (environment?.reduced() || document.hidden) return;
+      drawWeather(g, config.sceneKey, time, state.rescued);
       if (config.sceneKey === "ferry" || config.sceneKey === "invitation") {
+        const aura = state.firstBreath && actor;
+        const cx = position.x, cy = position.y - (actor?.displayHeight ?? 0) * .47;
+        const radius = 88 * unit;
+        if (aura) {
+          const phase = time / 1050;
+          g.fillStyle(0x91fadc, .12).fillCircle(cx, cy, radius);
+          for (let i = 0; i < 3; i++) {
+            const angle = phase + i * Math.PI * 2 / 3;
+            g.lineStyle(2 * unit, 0xe0fff5, .7).beginPath();
+            g.arc(cx, cy, radius, angle, angle + 1.45).strokePath();
+            g.fillStyle(0xfff7ca, .95).fillCircle(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 3 * unit);
+          }
+        }
         // Deterministic, sparse rain; render time is never a world clock.
         g.lineStyle(Math.max(1, unit), 0xb8d3d2, 0.13);
         for (let i = 0; i < 24; i++) {
           const x = (i * 137 + time * 0.018) % width;
           const y = (i * 83 + time * 0.18) % height;
+          if (aura && (x-cx)**2 + (y-cy)**2 < radius**2) continue;
           g.lineBetween(x, y, x - 5 * unit, y + 15 * unit);
         }
       } else if (config.sceneKey === "forest") {

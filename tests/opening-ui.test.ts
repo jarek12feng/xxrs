@@ -454,7 +454,7 @@ it("travels from the map only after a successful save and exposes local scenery"
   expect(document.querySelector(".opening-stage")?.textContent).toContain(
     "温蘅 · 药炉",
   );
-  expect(audio.scene).toHaveBeenLastCalledWith("warm", null);
+  expect(audio.scene).toHaveBeenLastCalledWith("warm", "rain-shelter");
 });
 it("keeps legacy exploration available from the new route atlas", async () => {
   await mount(home());

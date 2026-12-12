@@ -231,3 +231,21 @@ it('从阵前同行者对白可以直接查看入阵办法，查看不结算', a
   expect(host.querySelector('.narrative-inspector')?.textContent).toContain('先选入阵方式');
   expect(act).not.toHaveBeenCalled();
 });
+
+it("山祠旧药圃按去留和年岁变化，可单独查看，不触发任务", async () => {
+  const s = createGame("归途","wood",42);
+  s.adventure.mist.stage = "shrine";
+  s.adventure.rescueChoice = "roots";
+  s.month = 240;
+  const host = document.createElement("div");
+  const act = vi.fn();
+  const app = createApp({render: () => h(MistPanel,{game:s,busy:false,onAct:act})});
+  app.mount(host); apps.push(app);
+  const bed = host.querySelector<HTMLButtonElement>('[data-hotspot="old-bed"]')!;
+  expect(bed.querySelectorAll("img")).toHaveLength(3);
+  bed.click();
+  await nextTick();
+  expect(host.querySelector(".narrative-inspector")?.textContent).toContain("药藤");
+  expect(act).not.toHaveBeenCalled();
+  expect(s.month).toBe(240);
+});

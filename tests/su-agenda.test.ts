@@ -75,6 +75,7 @@ it("答应后到潮隙口同探，复用浅廊真实耗时和结算，读档不�
   expect(after.correspondence.letters.some(l => l.id === suAgendaReplyId(q.edition))).toBe(false);
   expect(suAgendaEncounter(after)).toBe("returned");
   expect(suAgendaShoreText(after.suAgenda!)).toContain("你替我按住纸角");
+  expect(suAgendaShoreText(after.suAgenda!)).toContain("半枚蚌壳");
   expect(suAgendaStatus(after)).toContain("待图台誊抄");
   expect(validState(after)).toBe(true);
   expect(run(after, { type: "tideSurvey", action: "careful" })).toBe(after);

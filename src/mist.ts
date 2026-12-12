@@ -182,7 +182,9 @@ export function mistQuote(s: State): string {
     return "右下角被许多人翻过，拢一拢灯芯就能看清。";
   }
   if (m.stage === "camp" && m.partner === "none")
-    return "归绳我带来了。你若肯带我，我去托药圃的草根；若想自己走，把折返的路留给我就好。";
+    return s.adventure.method === "guide" && s.adventure.rescueChoice !== "legacy"
+      ? "我又搓了根长的。山祠那回，你在雾里扯了两下，我手心都勒红了。这回你挑，带我进山，还是让我守着归路？"
+      : "归绳我带来了。你若肯带我，我去托药圃的草根；若想自己走，把折返的路留给我就好。";
   if (m.stage === "home" && m.partner === "companion")
     return m.settled
       ? m.vow === "steady"

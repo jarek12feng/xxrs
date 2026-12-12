@@ -2,6 +2,9 @@ import { artifactSoundCues } from "./presentation/artifact-sound-cues";
 // Synthesized accents share the existing mute, effect volume and voice lifecycle.
 export const soundCues = {
   ...artifactSoundCues,
+  "ring-awaken": { notes: [293.66, 440, 659.25, 880], wave: "sine", duration: 1.1, spacing: .14 },
+  "water-drop": { notes: [659, 988], wave: "sine", duration: .19, spacing: .055 },
+  "stone-echo": { notes: [392, 587, 392], wave: "sine", duration: .29, spacing: .12 },
   "apothecary-bell": { notes: [718, 718, 718], wave: "sine", duration: .74, spacing: 0, starts: [0, .24, .86] },
   "routine-cultivate": { notes: [146.83, 220], wave: "sine", duration: .55, spacing: .08 },
   "minor-gather": { notes: [146.83, 220], wave: "sine", duration: .9, spacing: .12 },

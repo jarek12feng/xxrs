@@ -37,7 +37,10 @@ import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import type { StageHandle, StagePersonBounds } from "./renderer";
 const props = defineProps<{ game: State; busy: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
+const traceSounds: Record<string, import("../sound-cues").SoundCue> = {
+  wake: "water-drop", ash: "study", moss: "stone-echo", mortar: "stone-echo",
+};
+const emit = defineEmits<{ sound: [cue: import("../sound-cues").SoundCue]; act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
 const { finish: rescueFinish, aftermath: rescueAftermath, skip: skipRescue, submit: submitRescue } = useRescueBattleField(
   () => props.game, active => emit("finishing", active),
 );
@@ -51,6 +54,7 @@ function rescueAction(intent: Intent) {
 }
 const arriving = computed(() => arrivalActive(props.game));
 const arrivalPhase = computed(() => props.game.qiJourney.narrative.initiation.arrival);
+const firstBreath = computed(() => arriving.value && arrivalPhase.value === "sensed");
 const pouchOnLanding = computed(() => arriving.value && arrivalPhase.value === "landed");
 const heroImage = computed(() => characterArt(heroArt(props.game.social.gender, props.game.realm)));
 const opening = computed(() => openingScene(visibleAdventure.value));
@@ -159,7 +163,7 @@ async function boot(preservePosition = false) {
         sceneKey: s.key,
         entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot(pouchOnLanding.value) : undefined),
         prepared: props.game.adventure.ready,
-    method: props.game.adventure.method,
+        method: props.game.adventure.method,
         rescued: props.game.adventure.step === "home",
         heroSequence: props.game.social.gender !== 'female' && props.game.realm === 0
           ? {url:'/art/scene2d/hero-actions-v1.png',frameWidth:384,frameHeight:512} : undefined,
@@ -175,6 +179,7 @@ async function boot(preservePosition = false) {
         hero: heroImage.value,
         heroCharacter: heroArt(props.game.social.gender, props.game.realm),
         objects: opening.value.objects,
+        firstBreath: firstBreath.value,
         hideSceneProps: arriving.value,
         calm: s.calm,
         gate: s.key === "shrine",
@@ -253,9 +258,11 @@ watch(
   () => scene.value.calm,
   (calm) => stage?.settle(calm),
 );
+watch(firstBreath, syncScene);
 function syncScene() {
   stage?.sync?.({
     prepared: props.game.adventure.ready,
+    firstBreath: firstBreath.value,
     method: props.game.adventure.method,
     rescued: props.game.adventure.step === "home",
     hideSceneProps: arriving.value,
@@ -340,8 +347,23 @@ function select(id: string) {
     (pharmacyConversation.value ? pharmacyDialogue.value : fieldDialogue.value)?.reopen();
     return;
   }
+  const changed = selected.value !== id;
   selected.value = id;
+  if (changed && target.value?.hiddenTrace && traceSounds[id]) emit("sound", traceSounds[id]);
   if (target.value?.kind !== "person" || responseTarget.value !== id) responseTarget.value = "";
+  // Only free, unambiguous actions. Keep scouting unprepared and all choices explicit.
+  const options = target.value?.options;
+  const only = options?.length === 1 ? options[0]?.action : undefined;
+  if (!arriving.value && only === "inspect" && id === "basket") {
+    approachSelected();
+    emit("act", { type: "adventure", action: only });
+    return;
+  }
+  if (id === "exit" && only === "depart" &&
+      (scene.value.key === "ferry" || (scene.value.key === "apothecary" && props.game.adventure.ready))) {
+    act(only);
+    return;
+  }
   approachSelected();
 }
 function approachSelected() {
@@ -378,7 +400,7 @@ function act(action: AdventureAction) {
       @focusout="stage?.setKeyboardFocus?.()"
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
-      <div ref="host" class="stage-canvas" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
+      <div ref="host" class="stage-canvas" :class="{ 'first-breath': firstBreath }" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
       <img
         v-if="arriving && !ready"
         class="arrival-standin"
@@ -415,6 +437,7 @@ function act(action: AdventureAction) {
               person: o.kind === 'person',
               'person-body': o.kind === 'person' && personBounds[o.id],
               'physical-object': o.kind === 'object',
+              'hidden-trace': o.hiddenTrace,
               'object-bounds': objectBounds[o.id],
               exit: o.kind === 'exit',
             }"
@@ -448,7 +471,7 @@ function act(action: AdventureAction) {
       </button>
     </header>
     <aside v-if="!rescueVisible && !pharmacyConversation && !speechOnly && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
-      <span>{{ arriving ? "我的求道之始" : "在听松求学" }}</span>
+      <span>{{ arriving ? "我的求道之始" : scene.objective }}</span>
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
@@ -723,6 +746,20 @@ function act(action: AdventureAction) {
     0 0 8px #000;
   white-space: nowrap;
 }
+.hidden-trace::before {
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#fff7ce;
+  box-shadow:0 0 6px 2px #a9f6cf, 0 0 16px 5px #86e5bc91;
+  animation: trace-light 3.6s ease-in-out infinite alternate;
+}
+.hidden-trace[data-object="wake"]::before { width:22px; height:6px; background:transparent; border:1px solid #ffecc0; }
+.hidden-trace[data-object="moss"]::before { width:2px; height:15px; transform:rotate(35deg); box-shadow:-5px 3px #c5efd7,5px -2px #b3f6c9,0 0 9px 4px #98ffbaaa; }
+.hidden-trace:not(:hover,:focus-visible,.selected) > span { opacity:0; pointer-events:none; }
+@keyframes trace-light { from { opacity:.28; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .hidden-trace::before { animation:none; } }
 /* Keep the caption outside the artwork's click area. */
 .scene-object > span:last-child {
   position: absolute;

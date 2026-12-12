@@ -43,13 +43,16 @@ function knownSurvey(s: State, reader: FerryReader) {
 export function ferrySurveyTrace(s: State) {
   const note = knownSurvey(s, "ye");
   if (!note) return;
+  const result = s.suAgenda?.result;
+  const shell = note.fact.outcome === "together" && result?.outcome === "together" && result.occurredAt === note.fact.occurredAt &&
+    result.survey === "careful" ? "图角压着苏婉宁那片蚌壳，断口朝外。" : "";
   return {
     name: "侧廊进退测记",
     image: "/art/items/route-map.webp",
     occurredAt: note.fact.occurredAt,
     postedAt: note.knownAt,
     detail: note.fact.outcome === "together"
-      ? "图台上压着一页抄图。苏婉宁的尺数与你校过的刻度并排，进水、退水各记了一栏。"
+      ? "图台上压着一页抄图。苏婉宁的尺数与你校过的刻度并排，进水、退水各记了一栏。" + shell
       : "图台上压着一页抄图。苏婉宁把近壁折回处画得很细，深处那一栏还空着。",
   };
 }

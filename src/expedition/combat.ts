@@ -1,4 +1,4 @@
-import { cargoBeat, cargoResponse } from "./cargo";
+import { cargoBeat, cargoResponse, escortOpening } from "./cargo";
 import type { CombatArt } from "../combat";
 import { activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
@@ -19,6 +19,8 @@ export const expeditionArts=(s:State)=>gameArts(expeditionArtContext(s));
 export function expeditionTell(s: State) {
   const opening = arrayOpening(s);
   if (opening) return arrayApproaches[opening].tell;
+  const pursuit = escortOpening(s.expedition);
+  if (pursuit) return pursuit.tell;
   const { cleared, duel } = s.expedition;
   const encounter = encounters[cleared];
   return duel && encounter ? encounter.tells[duel.turn % encounter.tells.length]! : "";
@@ -30,10 +32,16 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const encounter = encounters[q.cleared]!;
   const intercept = art === "swordRush" && context?.swordPursuit === "intercept";
   const backflow = art === "vialStream" && arrayOpening(s) === "return";
+  const opening = escortOpening(q);
+  const follow = opening?.move === move ? opening : undefined;
+  const escortStart = q.cleared === 0 && q.cargo === "tied" && q.duel.turn === 0;
+  const responses: Move[] | undefined = escortStart ? ["guard", "discern"]
+    : intercept || opening?.move === "guard" ? ["guard", "strike"] : undefined;
   const quote = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
-    encounter: intercept ? { ...encounter, responses: ["guard", "strike"] } : encounter,
+    adjustments: follow ? [{ phase: "exchange", damage: follow.damage, incoming: follow.incoming, note: follow.note }] : [],
+    encounter: responses ? { ...encounter, responses } : encounter,
     battle: q.duel,
     effect: q.effect,
     arrayCore: q.cleared === 2,

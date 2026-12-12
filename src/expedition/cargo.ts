@@ -48,3 +48,20 @@ export function cargoResponse(s: State, move: Move, art: CombatArt | undefined, 
   if (damage >= q.duel.enemy) return "stopped";
   return move === "guard" ? "guarded" : "scattered";
 }
+
+const openings = {
+  strike: {
+    tell: "他被逼到车轴边，正要翻身越过去。趁他悬空再攻，若没拦住，便要硬挨一记。",
+    label: "追身截击", damage: 16, incoming: 2, note: "你抢进车轴一侧，截住他的去路。",
+  },
+  discern: {
+    tell: "他又向郁青探手，目光却落在账页的朱印上。护住书脊可借力反推，也能抢攻。",
+    label: "护页反推", damage: 3, incoming: -2, note: "你合掌压住账页，借他探手之力将他推回车外。",
+  },
+};
+// The cargo and last exchange are both persisted. Do not infer a move from legacy prose.
+export function escortOpening(q: State["expedition"]) {
+  if (q.cleared !== 0 || q.duel?.turn !== 1 || q.cargo !== "scattered") return;
+  if (q.effect === "strike") return { ...openings.strike, move: "strike" as const };
+  if (q.effect === "discern") return { ...openings.discern, move: "guard" as const };
+}

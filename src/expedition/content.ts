@@ -7,6 +7,7 @@ export const escortResponses: Record<Move, { met: string; missed: string }> = {
   strike: { met: "他一刀落空，你趁胸前露空抢了一招。", missed: "他胸前只露了一瞬空当，再出手时刀已收回。" },
   discern: { met: "你循着滚动的碎石找准了真身。", missed: "你盯住了残影，他已绕到侧面。" },
 };
+export const expeditionHerbReward = 2;
 export const encounters = [
   {
     realm: 0,

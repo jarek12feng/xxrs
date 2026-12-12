@@ -6,6 +6,7 @@ import WalkingActor from "../scene2d/WalkingActor.vue";
 import { heroArt } from "../presentation/art";
 import ItemArt from "../presentation/ItemArt.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import { tideRubbing } from "./rubbing";
 import StoneCasket from "./StoneCasket.vue";
 import {
   itemGrowthQuote,
@@ -31,8 +32,11 @@ const hint = computed(() => {
     ? "石匣旁还压着一块器髓，青纹从石缝里透出来。"
     : "石匣旁的两块器髓浸在浅水里，石面透出细细的青纹。";
 });
+const rubbing = computed(() => tideRubbing(props.game));
+const revealed = ref(false);
 const showReceipt = ref(false);
 watch(p, (current, previous) => {
+  revealed.value = !!previous.trial && !previous.ring && current.ring === 1;
   if (current.last !== previous.last) showReceipt.value = previous.discovered;
 });
 const rows = computed(() => {
@@ -62,6 +66,11 @@ const rows = computed(() => {
   } else if (selected.value === "cache" && !p.value.discovered) {
     list.push({ label: "辨读匣盖刻字", action: { kind: "inspect" } });
   } else if (selected.value === "cache" && !p.value.ring) {
+    if (rubbing.value?.complete) list.push({
+      label: rubbing.value.label,
+      action: { kind: "enter", preparation: "rubbing" },
+      effect: "起始稳定度 7（通常 6）· 不耗玄铁料，不限神识",
+    });
     list.push(
       {
         label: "以神识定阵",
@@ -99,6 +108,7 @@ function act(action: ItemGrowthAction) {
 }
 function select(id: string) {
   if (id === "exit") return emit("close");
+  revealed.value = false;
   selected.value = id;
   showReceipt.value = false;
   if (id === "cache" && !p.value.discovered) act({ kind: "inspect" });
@@ -153,6 +163,10 @@ function select(id: string) {
         :facing="1"
         sheet="/art/scene2d/foundation-walk/hero-male-v1.png"
       />
+      <figure v-if="revealed && selected === 'cache'" class="ring-reveal" role="status">
+        <ItemArt id="relic-ring" :size="88" />
+        <figcaption>栖尘戒 · 外层已开</figcaption>
+      </figure>
       <div v-if="p.trial" class="cache-progress" role="status">
         {{ cachePhases[p.trial.turn] }} · 第{{
           p.trial.turn + 1
@@ -179,6 +193,10 @@ function select(id: string) {
         {{ storage.name }} · 大件载荷 {{ storage.used }} / {{ storage.capacity }}。每次取一块。
       </p>
       <p v-else>匣盖上刻着：「{{ cacheInscription }}」</p>
+      <aside v-if="!p.trial && selected === 'cache' && rubbing?.complete && !p.ring" class="joined-page">
+        <strong>青嶂半拓 · {{ rubbing.name }}</strong>
+        <p>拓纸贴上匣盖，断口恰好接住下一行。「{{ rubbing.second }}」</p>
+      </aside>
       <p v-if="!p.trial && selected === 'cache' && p.ring">
         <ItemArt
           id="relic-ring"
@@ -225,6 +243,25 @@ function select(id: string) {
   </NarrativeStage>
 </template>
 <style scoped>
+.joined-page { padding: .6rem .85rem; background:linear-gradient(105deg,#ddd1ae,#f2e7c9); color:#42311f; border-left:3px double #936d43; }
+.joined-page p { margin:.25em 0 0; color:inherit; }
+.ring-reveal {
+  position:absolute; left:44%; bottom:40%; transform:translateX(-50%);
+  margin:0; padding:1rem; display:grid; justify-items:center; gap:.3rem;
+  pointer-events:none; color:#fff1bb; text-shadow:0 2px 3px #061711,0 0 6px #061711;
+  background:radial-gradient(ellipse,#ffefaa70,transparent 70%);
+  animation:surface-ring 1.35s ease-out both;
+}
+.ring-reveal::before {
+  content:""; position:absolute; inset:6% 18% 21%;
+  border:1px solid #ffe8a4aa; border-radius:50%; box-shadow:0 0 15px #ffc96b60;
+}
+@keyframes surface-ring {
+  from { opacity:0; transform:translate(-50%,50%) scale(.5); }
+  65% { opacity:1; transform:translate(-50%,-6%) scale(1.05); }
+  to { transform:translate(-50%,0); }
+}
+@media (prefers-reduced-motion:reduce) { .ring-reveal { animation:none; } }
 .return-post { transform: scaleX(-1); }
 .marrow-bed {
   position: relative;

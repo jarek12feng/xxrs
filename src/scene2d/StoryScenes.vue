@@ -98,7 +98,7 @@ defineExpose({ choose, travelRoute, openFoundationFlightLesson });
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
   <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
-  <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" @finishing="emit('finishing', $event)" />
+  <OpeningScene @sound="emit('sound', $event)" v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" @finishing="emit('finishing', $event)" />
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @equipment="emit('equipment')" @forge="emit('forge')" @foundation="returnToFoundation" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" @finishing="emit('finishing', $event)" />
   <MistPanel @family-trail="emit('familyTrail')" v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
   <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" @finishing="emit('finishing', $event)" />

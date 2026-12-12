@@ -42,6 +42,7 @@ export type AdventureAction =
   | "ward"
   | "prepare"
   | "rush"
+  | "traceBell"
   | "trail"
   | "shortcut"
   | "challenge"
@@ -187,6 +188,8 @@ export function adventureOptions(
       return [
         { action: "trail", label: "循红绳寻找药工" },
         { action: "shortcut", label: "沿着脚印往坡上走" },
+        ...(!a.ready && a.method === "none"
+          ? [{ action: "traceBell" as const, label: "依石上三痕调息护体" }] : []),
       ];
     case "shrine":
       return [
@@ -284,6 +287,11 @@ export function runAdventure(
         medicine: "药末贴锅，腾起一股焦苦气。温蘅把药锅移离火口：“鼻子先知道火过了。再来，留一点炭火就够。”",
         ward: "耳边静了，指下的脉却跳得更急。温蘅看了看你的肩：“肩还提着呢。把那口气吐完，再听一遍。”",
       }[a.method as "medicine" | "guide" | "ward"];
+      break;
+    case "traceBell":
+      a.method = "ward";
+      a.ready = true;
+      a.result = "指尖沿石纹划到尽头，第三声铃才落。你缓缓吐尽胸中浊气，雾珠在袖外凝成了一圈。";
       break;
     case "trail":
       a.step = "shrine";

@@ -293,7 +293,7 @@ function defaultActionSound(
           : "hurt"
         : (intent.action as SoundCue);
   }
-  if (intent.type === "adventure" && intent.action === "prepare" && !before.adventure.ready &&
+  if (intent.type === "adventure" && (intent.action === "prepare" || intent.action === "traceBell") && !before.adventure.ready &&
       after.adventure.ready && after.adventure.method === "ward") return "apothecary-bell";
   if (before.adventure.rescueChoice !== after.adventure.rescueChoice)
     return "choice";

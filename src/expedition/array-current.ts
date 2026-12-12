@@ -4,6 +4,7 @@ import type { State } from "../world";
 export const arrayApproaches = {
   sever: {
     action: "severCurrent",
+    fragment: "二阶石断，余纹在无名渡沉井。",
     relic: "sword",
     herbs: 0,
     label: "追风连剑 · 截断主涌",
@@ -14,6 +15,7 @@ export const arrayApproaches = {
   },
   return: {
     action: "returnCurrent",
+    fragment: "水自根下回，余槽在无名渡沉井。",
     relic: "vial",
     herbs: 1,
     label: "归元灵瓶 · 接住回流",
@@ -43,3 +45,8 @@ export function arrayOpening(s: State) {
   const q = s.expedition;
   return q.cleared === 2 && q.duel?.turn === 1 ? q.arrayApproach : undefined;
 }
+
+export const arrayGiftHint = {
+  sword: "交锋增伤。装配后可在古阵截断主涌。",
+  vial: "交锋减伤。装配后可在古阵耗一株灵草，引回水取签。",
+};

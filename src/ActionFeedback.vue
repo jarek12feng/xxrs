@@ -210,6 +210,9 @@ const ritualText = {
         }}
       </h2>
       <template v-if="playing">
+        <strong v-if="phase === 2 && milestone?.horizon && milestone.horizon.years > 0" class="life-gain">
+          寿元上限 +{{ milestone.horizon.years }} 年
+        </strong>
         <p :key="phase" class="ritual-caption">
           {{
             harvestCaption || (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || (emergence && isRetreat ? stabilizationBeats[phase] : undefined) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
@@ -383,6 +386,7 @@ const ritualText = {
 .advancing .receipt-next{margin:10px 0}
 .advancement-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
 .advancement-actions button{margin:0}
+.life-gain { color:#f5d692; letter-spacing:.12em; font-size:1.12em; }
 .foundation-reflection{margin:10px 0;padding:4px 12px;border-inline-start:2px solid #bca274;text-align:start}
 .foundation-reflection p{margin:0;line-height:1.6}
 .advancing .ritual-caption{min-height:0;letter-spacing:1px}
@@ -671,6 +675,12 @@ const ritualText = {
   body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
 }
 @media (min-width: 601px) {
+  body:has(.learning-scene) .receipt-dock {
+    left: 16px;
+    right: auto;
+    bottom: 76px;
+    width: min(330px, 31vw);
+  }
   .receipt-dock:has([data-storage-work]) { bottom: 72px; }
   body:has(.after-world.voyage) .receipt-dock,
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }

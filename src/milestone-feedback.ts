@@ -1,3 +1,4 @@
+import { arrayGiftHint } from './expedition/array-current';
 import { ceremonyGuests } from './nascent-soul/guest-art';
 import type { State } from './core';
 import { characterArt, heroArt, characterFlip } from './presentation/art';
@@ -5,6 +6,7 @@ import type { SoundCue } from './sound-cues';
 export interface MilestoneFeedback {
   kind: 'foundation' | 'golden' | 'covenant' | 'champion' | 'manual' | 'relic' | 'farewell' | 'reunion' | 'ceremony' | 'emergence';
   background?: string;
+  horizon?: { image: string; years: number };
   companion?: string;
   companionFacing?: number;
   guests?: {name: string; art: string}[];
@@ -32,8 +34,14 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   const character = heroArt(after.social.gender, after.realm);
   const oldCharacter = heroArt(before.social.gender, before.realm);
   const actor = { facing: characterFlip(character, 'idle', 1), beforeSeated: characterArt(oldCharacter, 'meditate'), hero: characterArt(character, 'idle'), seated: characterArt(character, 'meditate') };
-  if (before.realm === 0 && after.realm === 1) return { ...actor, kind: 'foundation', title: '道基初成', beats: ['散乱灵息归于丹田，周天渐稳。', '气息凝定，护体灵光沿衣袖舒展。', '你起身望向山外，新的道途已在眼前。'] };
-  if (before.realm === 1 && after.realm === 2) return {...actor,kind:'golden',title:'金丹初成',background:'/art/foundation-growth/meridian-retreat.webp',beats:['周天灵息向丹田汇拢，旧日修持渐成一体。','丹元凝定，灵光由散转聚。','你收功起身，金丹道途已经展开。']};
+  const years = Math.floor((after.limit - before.limit) / 12);
+  if (before.realm === 0 && after.realm === 1) return { ...actor, kind: 'foundation', title: '道基初成',
+    horizon: { image: '/art/scene2d/qingzhang-pass-v1.webp', years },
+    beats: ['一息将尽，丹田里又生出一缕清气。', '灵息自行流转，衣袖上的尘粒一齐浮了起来。', after.expedition.cleared === 2
+      ? '青嶂旧阵还在等你。如今道基已稳，可以回去迎战守阵傀儡。'
+      : '青嶂关外，风壁卷着碎石。如今有了道基，可以去试一试那阵山风。'] };
+  if (before.realm === 1 && after.realm === 2) return {...actor,kind:'golden',title:'金丹初成',background:'/art/foundation-growth/meridian-retreat.webp',horizon:{image:'/scenes/cloud-frontier.jpg',years},
+    beats:['满室灵气一寸寸收拢，烛焰向你倾来。','丹田里一声清鸣，千缕灵光凝作一颗金丹。','云壁那头便是外海。如今可以丹元护体，独自穿过云壁。']};
   if (before.nascentSoul.ceremony !== 'witnessed' && after.nascentSoul.ceremony === 'witnessed') {
     const c = after.nascentSoul.covenant;
     return {...actor,kind:'covenant',title:'灯下结契 · 同行有约',background:'/art/important-scenes/covenant-courtyard.webp',
@@ -69,7 +77,13 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   }
   const manuals = ['spring', 'blade', 'breath'] as const;
   const manual = manuals.find(id => !before.journey.known.includes(id) && after.journey.known.includes(id));
-  if (manual && !manuals.some(id => before.journey.known.includes(id))) return { ...actor, kind: 'manual', item: manual, title: '第一部修行功法', beats: ['书页展开，行功脉络在眼前显现。', '你循着经文辨认灵息，将法诀记下。', after.journey.main === manual ? '功法已收录并设为主修，效果已经生效；可试招或继续研习。' : '功法已收录，尚未设为主修；可比较效果后装配。'] };
+  if (manual && !manuals.some(id => before.journey.known.includes(id))) return { ...actor, kind: 'manual', item: manual, title: '第一部修行功法', beats: ['书页展开，行功脉络在眼前显现。', {
+    spring: '草叶贴住掌心。守势受击时，可借灵草回气。',
+    blade: '指尖划过剑谱。抢攻更重，失手时也要多承一分力。',
+    breath: '杂音渐远。辨影时能看清虚招，卸力还击。',
+  }[manual], after.journey.main === manual ? '功法已收录并设为主修，效果已经生效；可试招或继续研习。' : '功法已收录，尚未设为主修；可比较效果后装配。'] };
   const relic = (['sword', 'vial'] as const).find(id => !before.journey.relics[id] && after.journey.relics[id]);
-  if (relic && !before.journey.relics.sword && !before.journey.relics.vial) return { ...actor, kind: 'relic', item: relic, title: '第一件灵器', beats: ['器物落入掌中，灵纹渐次亮起。', '你拂过器身，辨认其中的灵息。', '灵器已收入储物袋；装配后才会在修行与交锋中生效。'] };
+  if (relic && !before.journey.relics.sword && !before.journey.relics.vial) return { ...actor, kind: 'relic', item: relic, title: '第一件灵器', beats: ['器物落入掌中，灵纹渐次亮起。', '你拂过器身，辨认其中的灵息。', after.expedition.cleared === 1
+    ? '灵器已收入储物袋。' + arrayGiftHint[relic]
+    : '灵器已收入储物袋；装配后才会在修行与交锋中生效。'] };
 }

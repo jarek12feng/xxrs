@@ -5,7 +5,7 @@ import type { CombatSnapshot } from './sequence';
 import { formatStones } from '../../economy';
 import { blockRepeatedCommand } from './command-focus';
 
-const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string }; nextLabel: string; final?: CombatSnapshot }>();
+const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; breakdown?: string }; nextLabel: string; final?: CombatSnapshot }>();
 const emit = defineEmits<{ continue: [] }>();
 const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
@@ -42,6 +42,7 @@ onMounted(() => {
     <div class="settlement-reading">
       <p v-if="summary" class="battle-summary">{{ summary }}</p>
       <p v-if="final" class="battle-final-vitals">终局气势　你 {{ final.player }} · {{ final.enemyName }} {{ final.enemy }}</p>
+      <p v-if="receipt.breakdown" class="battle-final-vitals">{{ receipt.breakdown }}</p>
       <div class="battle-gains">
         <strong>{{ receipt.gainsLabel || '本场得失' }}</strong>
         <ul v-if="changes.length || receipt.months || receipt.unlocks?.length">

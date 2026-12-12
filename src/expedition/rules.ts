@@ -3,12 +3,12 @@ import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
-import { arrayTagRecognition, encounters, escortResponses, type Move } from "./content";
+import { arrayTagRecognition, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
 import { expeditionArtContext, expeditionRound } from "./combat";
 import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
-import { cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
+import { escortOpening, cargoBeat, cargoDelivery, type EscortCargo } from "./cargo";
 import { arrayApproachFor, arrayApproaches, arrayRelicError, type ArrayApproach, type ArrayRelicAction } from "./array-current";
 export interface Expedition {
   cargo?: EscortCargo;
@@ -140,11 +140,14 @@ export function runExpedition(
     const arrayContact = q.cleared === 2 && !correct && incoming > 0 && !usedArrayOpening
       ? arrayCues[d.turn % arrayCues.length]!.miss
       : "";
-    const escortResponse = q.cleared === 0 && !art && (correct || incoming > 0)
+    const follow = escortOpening(q)?.move === a;
+    const escortResponse = !follow && q.cleared === 0 && !art && (correct || incoming > 0)
       ? escortResponses[encounters[0].pattern[d.turn % encounters[0].pattern.length]!] : undefined;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.effect = art || q.cleared === 2 || correct ? (a as Move) : "hurt";
+    // Losing the basket can set up a follow-up even if the first attack took a hit.
+    const remembersMove = art || q.cleared === 2 || correct || turn.exchange.cargo === "scattered";
+    q.effect = remembersMove ? (a as Move) : "hurt";
     q.last = `${arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
     if (escortResponse) q.last = (correct ? escortResponse.met : escortResponse.missed) + q.last;
     if (turn.exchange.cargo) {
@@ -176,11 +179,11 @@ function complete(s: State) {
     e = encounters[q.cleared]!;
   const margin = q.duel ? grantMarginReward(s, q.duel, readiness(s).hp, 12) : "";
   s.stones += e.reward;
-  s.herbs += 2;
+  s.herbs += expeditionHerbReward;
   q.cleared++;
   q.duel = null;
   q.effect = "win";
-  q.last = `${e.name}完成：灵石 +${e.reward}、灵草 +2；本关不可重复领奖。`;
+  q.last = `${e.name}完成：灵石 +${e.reward}、灵草 +${expeditionHerbReward}；本关不可重复领奖。`;
   if (q.cleared === 1) {
     q.last = (q.cargo && q.cargo !== "tied" ? cargoDelivery[q.cargo] + " " : "") + q.last;
     q.last += "药队备下听松灵剑与归元灵瓶，请你择一作为谢礼。";

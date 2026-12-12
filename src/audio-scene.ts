@@ -64,6 +64,17 @@ export function foundationAudioScene(
   return { music: "foundation", ambient: "wind-chimes" };
 }
 
+function mistAmbience(m: State["adventure"]["mist"]): AmbientCue | null {
+  switch (m.stage) {
+    case "home": return "market-hum";
+    case "garden": return m.garden ? "waterside" : "mountain-wind";
+    case "camp": case "gate": return "mountain-wind";
+    case "shrine": return m.revisited ? "wind-chimes" : "rain-shelter";
+    case "station": case "letter": return "rain-shelter";
+    default: return null;
+  }
+}
+
 // One priority order for every battle system. Passing null represents the title screen.
 export function gameAudioScene(
   s: State | null | undefined,
@@ -203,13 +214,22 @@ export function gameAudioScene(
                 : "mountain-wind",
         };
       }
+      if (chapter === "opening") {
+        const step = s.adventure.step;
+        return {
+          music: sceneMusic(name),
+          ambient: step === "ferry" || step === "invitation" ? "waterside"
+            : step === "apothecary" ? "rain-shelter" : step === "home" ? "wind-chimes"
+            : step === "done" ? null : "mountain-wind",
+        };
+      }
       if (chapter === "mist")
         return {
           music: sceneMusic(
             mistScenes[s.adventure.mist.stage].title,
             s.adventure.mist.revisited,
           ),
-          ambient: null,
+          ambient: mistAmbience(s.adventure.mist),
         };
       if (["admission", "practice", "rewards"].includes(chapter))
         return {

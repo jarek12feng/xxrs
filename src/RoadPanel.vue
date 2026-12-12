@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "./presentation/WoodenArrow.vue";
-import { passWindReading, roadClueText, springMedicineHerbs } from "./road";
+import { medicineRequest, passWindReading, roadClueText, springMedicineHerbs } from "./road";
 import { formatStones } from "./economy";
 import { ferryPouchArt } from "./initiation/arrival-presentation";
 import { dialogueLead } from "./reading";
@@ -186,7 +186,7 @@ const homePoints = computed(() => {
 });
 const marketPoints = computed(() => [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:51,y:36}] : []),
-  { id:"person", kind:"person" as const, label:person.value.name, speech:spokenReply.value || marketReply.value || person.value.line, ...marketPositions.yuqing },
+  { id:"person", kind:"person" as const, label:person.value.name, speech:marketSpeech.value, ...marketPositions.yuqing },
   { id:"objects", label:road.value.map ? "青嶂关行路图" : "摊上的残图", ...marketPositions.chart },
   { id:"work", kind:marketJobsOpen.value && active.value === "work" ? undefined : "person" as const,
     speaker:"坊市掌柜", label:marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计",
@@ -537,6 +537,15 @@ const repeatsPassFinding = computed(() => {
   return showingPassPlans.value && prepared !== "none" && result.startsWith(passSolutions[prepared].finding);
 });
 const marketConversation = computed(() => road.value.stage === "market" && active.value === "person");
+const marketSpeech = computed(() => {
+  if (road.value.commission && !road.value.map) return medicineRequest(props.game).speech;
+  return spokenReply.value || marketReply.value || person.value.line;
+});
+const repeatsCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
+  !!spokenReply.value && !props.receipt?.changes.length && !props.receipt?.scene?.unlocks.length);
+const needsHerbs = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
+  (!props.game.shortLoops.work || props.game.shortLoops.work.def === "sort") &&
+  !activeChoices.value.some(choice => !choice.error && ["deliver", "preserveMedicine", "verify"].includes(choice.action)));
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && (!props.game.shortLoops.work || props.game.shortLoops.work.def === "cart"));
 const showResources = computed(() => showRoadContext.value && (road.value.stage !== "market" || !!active.value) &&
@@ -644,8 +653,11 @@ const person = computed(() =>
               :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>
           </template>
         </ShortLoopBoard>
-        <SceneResponse v-if="showRoadContext && road.result && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
-        <button v-if="cartFromCommission" class="full" :disabled="locked" @click="openMarketJobs">
+        <SceneResponse v-if="showRoadContext && road.result && !repeatsCommission && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+        <button v-if="needsHerbs" class="full" :disabled="locked" @click="openMarketJobs">
+          去药铺看分拣<small>分拣潮药可得四株灵草，先看工期与报酬。</small><WoodenArrow />
+        </button>
+        <button v-else-if="cartFromCommission" class="full" :disabled="locked" @click="openMarketJobs">
           去看下坡的药车<small>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
         </button>
       <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">

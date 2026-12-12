@@ -101,3 +101,18 @@ it('formal tribulation keeps its result readable without covering the scene clim
  before.nascentSoul.thunder.battle.kind='practice';
  expect(actionReceipt(before,after,intent)?.spotlight).toBe(true);
 });
+
+it.each([[0,1,'青嶂'],[1,2,'云壁']] as const)('跨境 %s 用真实寿限和旧地串联突破', (from,to,place)=>{
+ const before=createCultivator('问山','wood',42); before.realm=from;
+ const after=structuredClone(before); after.realm=to; after.limit+=1200;
+ const reveal=milestoneFeedback(before,after);
+ expect(reveal?.beats[2]).toContain(place);
+ expect(reveal?.horizon?.years).toBe(100);
+ after.limit=before.limit;
+ expect(milestoneFeedback(before,after)?.horizon?.years).toBe(0);
+});
+it('首次拿到灵瓶说明古阵耗材与装配条件',()=>{
+ const before=createCultivator('问山','wood',42);before.journey.relics.vial=before.journey.relics.sword=0;
+ const after=structuredClone(before);after.journey.relics.vial=1;after.expedition.cleared=1;
+ expect(milestoneFeedback(before,after)?.beats[2]).toMatch(/装配.*古阵.*一株灵草/);
+});

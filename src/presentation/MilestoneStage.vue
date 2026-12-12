@@ -6,7 +6,9 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
 </script>
 <template>
   <div class="milestone-stage" :data-kind="milestone.kind" :data-step="playing ? phase : 2" :data-playing="playing" aria-hidden="true">
-    <div class="milestone-landscape" :style="milestone.background ? {backgroundImage: `url(${milestone.background})`} : undefined"></div><div class="dawn"></div>
+    <div class="milestone-landscape" :style="milestone.background ? {backgroundImage: `url(${milestone.background})`} : undefined"></div>
+    <div v-if="milestone.horizon" class="realm-view" :style="{ backgroundImage: `url(${milestone.horizon.image})` }"></div>
+    <div class="dawn"></div>
     <div class="ground-shadow"></div><div class="breath-ring"></div>
     <div v-if="breakthrough() && playing && phase < 2" :key="phase" class="breakthrough-light"></div>
     <div class="traveler">
@@ -34,6 +36,13 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
 </template>
 <style scoped>
 .milestone-stage{--hero-x:43%;--breath:#cfebcc;position:relative;height:300px;overflow:hidden;isolation:isolate;background:#1a3035}
+.realm-view { position:absolute; inset:0; background:center 52%/cover; opacity:0; }
+[data-step="2"] .realm-view { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+  [data-playing="true"] .realm-view { transition:opacity 1s ease; }
+  [data-playing="true"][data-step="2"] .realm-view { animation:reveal-pass 2.4s ease-out both; }
+}
+@keyframes reveal-pass { from { transform:scale(1.09); } to { transform:scale(1); } }
 .milestone-landscape{position:absolute;inset:-3%;background:url('/scenes/moon-terrace.png') center 60%/cover;transition:transform 1.6s ease,filter 1.6s;filter:brightness(.65)}
 [data-step="2"] .milestone-landscape{transform:scale(1.045);filter:brightness(1.05)}
 .dawn{position:absolute;inset:0;background:radial-gradient(ellipse at 55% 35%,#fff0b36b,transparent 65%);opacity:0;transition:opacity 1.3s}

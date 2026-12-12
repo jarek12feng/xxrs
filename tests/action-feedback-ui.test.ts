@@ -472,13 +472,13 @@ it("keeps discoveries inside the scene and shows a named arrival without a block
   await mount(createGame("行者", "wood"));
   await click("当前冒险");
   await click("漂回的药篓");
-  await click("检查药篓");
+  expect(vi.mocked(save).mock.lastCall?.[0].adventure.clue).toBe(true);
   expect(document.querySelector(".settled-response")?.textContent).toContain(
     "青瘴粉",
   );
   expect(document.querySelector(".receipt-dock")).toBeNull();
   await click("上山石阶");
-  await click("带着线索前往药庐");
+  expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("apothecary");
   expect(document.querySelector(".scene-arrival")?.textContent).toContain(
     "抵达 · 山门药庐",
   );
@@ -489,7 +489,7 @@ it("keeps discoveries inside the scene and shows a named arrival without a block
   await click("请温蘅");
   await click("文火温养");
   await click("雾林入口");
-  await click("准备好了，进入雾林");
+  expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("forest");
   await click("枝上的红绳");
   await click("循红绳寻找药工");
   await click("崩裂的阵门");

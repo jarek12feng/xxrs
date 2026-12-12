@@ -42,6 +42,8 @@ it('首合专顾郁青时，药篓的后果与新一合一起显示，数值留�
   field.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')!.click();
   await nextTick();
   expect(game.value.expedition.cargo).toBe('scattered');
+  expect(field.querySelector('.combat-tell')?.textContent).toContain('账页');
+  expect(field.querySelector('[data-combat-command="guard"]')?.textContent).toContain('护页反推');
   expect(field.querySelector('.cargo-exchange')?.textContent).toContain('顺着车辙抢到车尾');
   expect(field.querySelector('.cargo-exchange')?.closest('details')).toBeNull();
   const report = field.querySelector<HTMLDetailsElement>('.combat-reference details');
@@ -207,6 +209,7 @@ it('筑基重返时在青嶂关看到分工，开阵由玩家确认', async () =
   expect(act).not.toHaveBeenCalled();
   expect(game.value).toBe(before);
   expect(host.querySelector('.walking-actor')?.getAttribute('data-moving')).toBe('true');
+  expect(host.querySelector('.array-opening')?.textContent).toContain('郁青');
   expect(host.querySelector('.expedition-panel')?.textContent ?? '').toMatch(/筹备一月.*灵石\s*40/);
   const qingzhang = host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!;
   frame.mockRestore();
@@ -249,4 +252,27 @@ it('筑基重返时在青嶂关看到分工，开阵由玩家确认', async () =
   host.remove();
   frame.mockRestore();
  }
+});
+
+it('长春首合出招前见耗草，命中后见实回，不重复扣草',async()=>{
+ const {default:Panel}=await import('../src/expedition/ExpeditionPanel.vue');
+ const {expeditionSession}=await import('../tools/expedition-simulation');
+ const route=expeditionSession();
+ route.send({type:'equip',technique:'spring'});
+ route.send({type:'expedition',action:'accept'});
+ route.send({type:'expedition',action:'enter'});
+ const start=structuredClone(route.state);
+ start.herbs=2;
+ expect(start.journey.main).toBe('spring');
+ const game=shallowRef(start);
+ const {dispatch}=await import('../src/core');
+ const app=createApp({render:()=>h(Panel,{game:game.value,busy:false,onAct:i=>{game.value=dispatch(game.value,{...i,id:'spring-guard'});}})});
+ app.mount(document.createElement('div'));
+ try{
+   const guard=document.querySelector<HTMLButtonElement>('[data-combat-command="guard"]')!;
+   expect(guard.textContent).toContain('耗草 1');
+   guard.click();await nextTick();
+   expect(game.value.herbs).toBe(1);
+   expect(document.querySelector('.escort-recovery')?.textContent).toMatch(/回气 \+\d+/);
+ }finally{app.unmount();}
 });

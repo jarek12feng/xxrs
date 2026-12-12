@@ -2,12 +2,14 @@
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { revisitView, type RevisitSite } from "./projection";
+import { siteSeasons } from "./seasons";
 import { revisitQuote } from "./rules";
 import { resourceNames, type ResourceAmounts, type Resource } from "../economy";
 import { tideSchedule } from "../tide-survey";
 const props = defineProps<{ game: State; site: RevisitSite; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; tide: [] }>();
 const view = computed(() => revisitView(props.game, props.site));
+const season = computed(() => siteSeasons(props.game, props.site));
 const surveyedThisTide = computed(() => props.game.tideSurvey.edition === tideSchedule(props.game.month).edition);
 const offers = computed(
   () =>
@@ -23,6 +25,10 @@ const amounts = (v: ResourceAmounts) =>
 </script>
 <template>
   <section v-if="view" class="revisit-panel" aria-label="旧地回应">
+    <figure v-if="season" class="season-trace">
+      <img :src="season.image" alt="" />
+      <figcaption><small>{{ season.label }}</small><p>{{ season.text }}</p></figcaption>
+    </figure>
     <figure v-if="view.trace" class="survey-trace">
       <img :src="view.trace.image" alt="" />
       <figcaption>
@@ -73,19 +79,19 @@ const amounts = (v: ResourceAmounts) =>
   margin: 4px 0;
   color: #eddaad;
 }
-.survey-trace {
+.season-trace, .survey-trace {
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
   align-items: start;
   gap: .65rem;
   margin: 0;
 }
-.survey-trace img {
+.season-trace img, .survey-trace img {
   width: 3rem;
   height: 3rem;
   object-fit: contain;
 }
-.survey-trace p { margin: .4rem 0; }
+.season-trace p, .survey-trace p { margin: .4rem 0; }
 .revisit-panel p {
   line-height: 1.65;
 }

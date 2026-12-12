@@ -149,11 +149,11 @@ export function suAgendaShoreText(a: SuAgenda) {
       : a.reply?.answer === "declined" ? "你的回信我收了。"
       : a.reply?.answer === "accepted" ? "那天退潮没见着你，我便先下去了。"
       : "退潮只那几日，我先下去了。";
-    return `苏婉宁用镇纸压住湿页：「${greeting}近壁三笔是准的，深处我听不清，留空吧。」`;
+    return `苏婉宁用镇纸压住湿页，袖边还挂着一小截断绳。「${greeting}近壁三笔是准的，深处我听不清，留空吧。」`;
   }
   if (result.survey === "deep") return "苏婉宁将深廊那张折进图夹：「进退水线留给船工。玄铁露头的地方，记在各自的图上就好。」";
   if (result.survey === "retreated") return "苏婉宁拧掉袖上的水，将近壁半页推来：「水都追到台阶了。就圈我们收脚的地方。」";
-  return "苏婉宁把沾泥的潮尺搁上石案：「你替我按住纸角。我把咱们退脚的刻度圈出来，给船工留一份。」";
+  return "苏婉宁掰开半枚蚌壳，一片垫在潮尺下，一片推到你手边。「你替我按住纸角。我把咱们退脚的刻度圈出来，给船工留一份。」";
 }
 
 export function suAgendaEncounter(s: State): "waiting" | "away" | "returned" | undefined {

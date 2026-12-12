@@ -1,3 +1,5 @@
+import { actionSound } from "../src/action-sound";
+import { expeditionSession } from "../tools/expedition-simulation";
 import { withoutChronicle } from './legacy-world';
 import { describe, it, expect } from "vitest";
 import {
@@ -322,4 +324,51 @@ describe("遗戒、储物与旧器成长", () => {
     delete missing.itemGrowth;
     expect(validState(missing)).toBe(false);
   });
+});
+
+it.each([["return", "vial"], ["sever", "sword"]] as const)("青嶂 %s 半拓与沉井合卷，须装备原器，仍须解禁", (approach, relic) => {
+  const route = expeditionSession(42,relic === "sword" ? "sword" : "wood");
+  route.send({type:"expedition",action:"accept"});
+  route.send({type:"expedition",action:"enter"});
+  route.fight();
+  route.send({type:"equipRelic",relic});
+  route.send({type:"expedition",action:approach === "sever" ? "severCurrent" : "returnCurrent"});
+  route.prepare();
+  route.send({type:"expedition",action:"enter"});
+  route.fight();
+  expect(route.state.expedition.cleared).toBe(3);
+  for(const action of ["relic","pass","challenge","lookout","survey"] as const) route.send({type:"road",action});
+  expect(route.state.adventure.road.surveyed,route.state.adventure.road.result).toBe(true);
+  const player = journeyPlayer(route.state);
+  player.act({kind:"travel",destination:"ferry"});
+  player.fight("well");
+  const s = act(player.state, { kind: "inspect" });
+  const enter = {kind:"enter", preparation:"rubbing"} as const;
+  expect(s.expedition.arrayApproach).toBe(approach);
+  const missing = structuredClone(s);
+  delete missing.expedition.arrayApproach;
+  expect(itemGrowthQuote(missing,enter).error).toContain("青嶂");
+  const unequipped = structuredClone(s);
+  unequipped.journey.equipped = null;
+  expect(itemGrowthQuote(unequipped,enter).error).toContain("装配");
+  expect(s.journey.equipped).toBe(relic);
+  expect(itemGrowthQuote(s,enter)).toMatchObject({error:"",months:1,iron:0,stones:0});
+  const t = act(s, enter);
+  expect(t.workshop.iron).toBe(s.workshop.iron);
+  expect(t.month).toBe(s.month+1);
+  expect(t.itemGrowth.trial).toEqual({turn:0,progress:0,stability:7});
+  expect(t.itemGrowth.ring).toBe(0);
+  expect(actionSound(s,t,{type:"itemGrowth",action:enter})).toBe("array-open");
+  let next = migrateSave(JSON.parse(JSON.stringify(t)));
+  // This sequence costs six stability, just beyond the ordinary starting budget.
+  next=act(next,{kind:"move",move:"observe"});
+  next=act(next,{kind:"move",move:"reach"});
+  expect(next.itemGrowth.trial?.stability).toBe(2);
+  const before = next;
+  const action = {kind:"move",move:"observe"} as const;
+  next=act(next,action);
+  expect(actionSound(before,next,{type:"itemGrowth",action})).toBe("ring-awaken");
+  expect(actionSound(next,next,{type:"itemGrowth",action})).not.toBe("ring-awaken");
+  expect(next.itemGrowth.ring).toBe(1);
+  expect(itemGrowthQuote(next,enter).error).toBeTruthy();
 });

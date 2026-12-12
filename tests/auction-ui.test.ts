@@ -99,6 +99,7 @@ it.each(["market", "foundation"] as const)(
       expect(steward().style.left).toBe(onStage);
       await inspect(platform());
       expect(spoken()).toContain(venue === "market" ? "木台" : "封签");
+      expect(host.querySelector(".lot-preview .lot-mark")?.textContent).toBeTruthy();
       expect(host.querySelector('.npc-speech')?.getAttribute('data-speaker')).toBe('desk');
       expect(spoken()).toContain(`${lotInfo(first.item).name}，${formatStones(first.opening, "speech")}起`);
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));

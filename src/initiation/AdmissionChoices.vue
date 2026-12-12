@@ -10,6 +10,12 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
 </script>
 <template>
   <section v-if="game.journey.branch === 'none'" aria-label="药坪求学与引荐">
+    <p v-if="n.admission === 'none' && !hasCultivationKit(game)" class="rescue-memory">
+      <strong>{{ { ward:'护体 · 根基', guide:'牵绳 · 神识', medicine:'温药 · 心得', none:'山祠归来' }[game.adventure.method] }}</strong>
+      {{ { ward:game.foundation, guide:game.sense, medicine:game.study, none:'' }[game.adventure.method] }}
+      <span v-if="game.adventure.rescueChoice === 'roots'">已学护根手法 · 可护住引灯草</span>
+      <span v-else-if="game.adventure.rescueChoice === 'supplies'">温蘅代存灵草 4 株 · 随行装领取</span>
+    </p>
     <p v-if="n.admission === 'none'">温蘅把引荐纸和缺角航图并在一起：“风壁横在青嶂关。关前那段药道，炼气便能走。你若想看看墨线断在哪里，先到坊市找郁青补图。”</p>
     <p v-if="n.last && n.admission !== 'none'" role="status">{{ n.last }}</p>
     <template v-if="['seeking','deferred'].includes(n.admission) && n.practice !== 'passed'">
@@ -38,4 +44,6 @@ const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:
 </template>
 <style scoped>
 .kept-herbs{border-left:2px solid #a69765;padding-left:12px}p{line-height:1.65}button{margin:.3rem;padding:.6rem .8rem;background:#29453c;color:#f5ead3;border:1px solid #b6a16c;border-radius:4px}small{display:block;color:#eed6ab}button:focus-visible{outline:2px solid #ffe5ac}
+.rescue-memory { display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; color:#b8e3ca; font-size:.92em; }
+.rescue-memory span { margin-left:8px; color:#ead39a; }
 </style>

@@ -10,3 +10,8 @@ export function travelPlaybackDuration(distance:number, mode:'walk'|'land'|'flig
   const safeDistance=Number.isFinite(distance)?Math.max(0,distance):0;
   return Math.round(Math.min(18,4+1.5*Math.log2(1+safeDistance/(20*ratio)))*1000);
 }
+
+/** Nearby opening paths have no calendar charge. Keep the return leg brief too. */
+export function openingWalkDuration(distance: number) {
+  return Math.min(2200, 1050 + distance * 35);
+}

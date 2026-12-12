@@ -105,6 +105,8 @@ export function journeySound(
     case "itemGrowth": {
       const a = before.itemGrowth,
         b = after.itemGrowth;
+      if (a.trial && !a.ring && b.ring === 1) return "ring-awaken";
+      if (intent.action.kind === "enter" && intent.action.preparation === "rubbing" && !a.trial && b.trial) return "array-open";
       if (
         b.ring > a.ring ||
         (b.reinforced && !a.reinforced) ||

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lotMark } from "./lot-mark";
 import { marketEcho } from "../proof-chronicle/settlement";
 import { formatStones, validStoneAmount } from "../economy";
 import { computed, ref, watch } from "vue";
@@ -79,6 +80,7 @@ const hint = computed(() => {
   if (exhibit.value) return `首拍的${lotInfo(exhibit.value.item).name}已列在目录上，可到拍台前细看。`;
   return notice.value.announced ? "向管事领过本届目录，便可到拍台前看货。" : "拍台尚待陈货，管事在厅中候着来问会期的客人。";
 });
+const mark = computed(() => exhibit.value ? lotMark(props.game, exhibit.value.item) : "");
 const rostrumLabel = computed(() => live.value && lot.value && auction.value
   ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}`
   : auction.value?.closed ? "拍台 · 本届去向" : "拍台 · 查看拍品");
@@ -208,6 +210,7 @@ const hotspots = computed(() => [
           <ItemArt :id="art(exhibit.item)" :size="48" />
           <div>
             <h4>{{ lotInfo(exhibit.item).name }}</h4>
+            <small v-if="mark" class="lot-mark">{{ mark }}</small>
             <p>{{ lotInfo(exhibit.item).hint }}</p>
             <small v-if="!live">起价 {{ formatStones(exhibit.opening) }}灵石 · 每口加 {{ formatStones(exhibit.step) }}灵石</small>
           </div>

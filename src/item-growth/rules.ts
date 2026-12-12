@@ -1,3 +1,4 @@
+import { tideRubbing } from "./rubbing";
 import { realmPrice } from "../economy/realm";
 import { combatText } from "../combat/index";
 import { combatUnit } from "../combat/index";
@@ -11,7 +12,7 @@ import { storageProfile, validItemGrowthData, type CacheMove } from "./state";
 import { cacheCues, cacheInscription } from "./cache-cues";
 export type ItemGrowthAction =
   | { kind: "inspect" | "withdraw" | "expand" | "restore" }
-  | { kind: "enter"; preparation: "sense" | "iron" }
+  | { kind: "enter"; preparation: "sense" | "iron" | "rubbing" }
   | { kind: "move"; move: CacheMove }
   | { kind: "collect"; method: "carry" | "pack" }
   | { kind: "reforge"; relic: "sword" | "vial" };
@@ -101,7 +102,12 @@ export function itemGrowthQuote(s: State, a: ItemGrowthAction) {
     case "enter":
       need(!cacheSite(s) || !p.discovered, "先在沉井侧室查看石匣");
       need(!!p.ring || !!p.trial, "已取得遗戒或正在解禁");
-      need(!["sense", "iron"].includes(a.preparation), "未知定阵方式");
+      need(!["sense", "iron", "rubbing"].includes(a.preparation), "未知定阵方式");
+      if (a.preparation === "rubbing") {
+        const page = tideRubbing(s);
+        need(!page, "须有青嶂古阵药签背面的半幅拓文");
+        if (page) need(!page.equipped, "先装配" + page.name + "，再依拓文定环");
+      }
       need(s.injury > 2, "先将伤势养至2以下或等于2");
       need(
         a.preparation === "sense" && spiritReadiness(s).effectiveSense < 12,
@@ -204,8 +210,9 @@ export function runItemGrowth(
       );
       break;
     case "enter":
-      p.trial = { turn: 0, stability: 6, progress: 0 };
+      p.trial = { turn: 0, stability: a.preparation === "rubbing" ? 7 : 6, progress: 0 };
       record(
+        (a.preparation === "rubbing" ? tideRubbing(s)!.contact : "") +
         "你将神念与石匣外环接上。三段禁制内解开6重纹路且稳定度仍大于0，便能取戒。强取失败伤势+1；收念撤回不添伤，已用准备不退。",
       );
       break;

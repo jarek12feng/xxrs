@@ -1,5 +1,6 @@
 import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
+import { encounters, expeditionHerbReward } from '../../expedition/content';
 import type { State } from '../../core';
 
 export type SettlementField = 'rescue' | 'expedition' | 'arena' | 'story' | 'panel';
@@ -32,8 +33,16 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
   }
   const fallback = '查看本场所得与前路，确认后继续。';
   if (next.startsWith(fallback)) next = next.slice(fallback.length).trim();
-  return { ...receipt, title, next, changes, months: after.month - before.month,
-    gainsLabel: resumed ? '本场得失 · 续战后' : '本场得失' };
+  let breakdown = '';
+  if (field === 'expedition' && before.expedition.cleared === 0 && after.expedition.cleared === 1) {
+    const escort = encounters[0]!;
+    const used = before.herbs + expeditionHerbReward - after.herbs;
+    const stones = resumed || before.expedition.duel ? '' : `补给 −${escort.cost} · `;
+    const herbs = used > 0 ? `用草 −${used} · ` : '';
+    breakdown = `灵石　${stones}报酬 +${escort.reward}　／　灵草　${herbs}报酬 +${expeditionHerbReward}`;
+  }
+  return { ...receipt, title, next, changes, breakdown, months: after.month - before.month,
+    gainsLabel: (resumed ? '本场得失 · 续战后' : '本场得失') + (breakdown ? ' · 净收支' : '') };
 }
 
 type FieldReceipt = ReturnType<typeof settlementReceipt>;

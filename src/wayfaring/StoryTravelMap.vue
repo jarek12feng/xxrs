@@ -6,7 +6,7 @@ import { useMapWalkingAudio } from "./travel-audio";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import AuctionTiming from "../auction/AuctionTiming.vue";
 import "./travel-stage.css";
-import { travelPlaybackDuration } from "./playback";
+import { openingWalkDuration, travelPlaybackDuration } from "./playback";
 import { computed, nextTick, ref, watch } from "vue";
 import type { State } from "../world";
 import type { StoryRoute } from "./story-routes";
@@ -172,7 +172,7 @@ function pause() {
           :mode="route.mode"
           :playing="arrived && !finished"
           :progress="progress"
-          :duration="travelPlaybackDuration(route.distance, route.mode, game.realm)"
+          :duration="route.domain === 'opening' && route.mode === 'walk' ? openingWalkDuration(route.distance) : travelPlaybackDuration(route.distance, route.mode, game.realm)"
           @finished="complete"
         />
       </RouteCanvas>

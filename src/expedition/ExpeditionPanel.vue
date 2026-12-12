@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cargoTell, cargoDelivery } from "./cargo";
+import { cargoTell, cargoDelivery, escortOpening } from "./cargo";
 import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
@@ -84,6 +84,7 @@ let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
 const lastPursuit = ref<ArtContext["swordPursuit"]>();
 const escortMove = ref<Move>();
+const recovery = ref("");
 const escortPlaying = ref(false);
 const combatBusy = computed(() => props.busy || (q.value.cleared === 0 && escortPlaying.value));
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
@@ -117,7 +118,14 @@ watch(() => props.game, (after, before) => {
   lastPursuit.value = request?.art === "swordRush" ? expeditionArtContext(before)?.swordPursuit : undefined;
   escortMove.value = request && before.expedition.cleared === 0 && after.expedition.duel && after.expedition.duel.turn !== before.expedition.duel?.turn
     ? request.move : undefined;
-  if (after.expedition.duel) return;
+  recovery.value = "";
+  if (after.expedition.duel) {
+    if (request && escortMove.value && before.herbs > after.herbs) {
+      const exchange = expeditionRound(before, request.move, request.art)?.exchange;
+      if (exchange?.healing) recovery.value = `耗草 ${exchange.herbs} · 回气 +${exchange.healing}`;
+    }
+    return;
+  }
   const previous = battleSnapshot(before);
   if (!previous) return;
   aftermath.value = { snapshot: previous, before };
@@ -158,11 +166,16 @@ const exchangeReport = computed(() => {
     : cargoExchange.value ?? readingLead(last, 48, 1);
 });
 const combatOptions = computed(() => {
+  const follow = escortOpening(q.value);
   const base = Object.entries(moves).map(([id, label]) => {
     const preview = exchangePreview(props.game, id as Move);
+    const purpose = atTail.value
+      ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
+        : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]
+      : follow?.move === id ? follow.label : movePurpose[id];
     return {
-    id, label, detail: atTail.value ? ({ guard: "贴住车尾", strike: "迎向持刀人", discern: "掩护郁青" }[id as Move]) : movePurpose[id] + (preview?.herbs ? " · 耗草 " + preview.herbs : ""),
-    preview: moveHint(props.game, id as Move, preview),
+      id, label, detail: purpose + (preview?.herbs ? " · 耗草 " + preview.herbs : ""),
+      preview: moveHint(props.game, id as Move, preview),
     };
   });
   const arts = artOptions(expeditionArts(props.game), id => exchangePreview(props.game, combatArts[id].move, id));
@@ -210,7 +223,7 @@ function combatMove(id: string) {
         </div>
         </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
         <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="combatBusy" @move="combatMove" @retreat="withdraw">
-          <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }}</p></template>
+          <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }} <strong v-if="recovery" class="escort-recovery">{{ recovery }}</strong></p></template>
         </CombatBar>
         <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
       </div>
@@ -243,6 +256,9 @@ function combatMove(id: string) {
     </template>
     <template v-else>
       <div v-if="unopenedArray" class="array-opening expedition-actions">
+        <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
+          ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
+          : "你闭关时，我挨家问过了。这几户都认得药签上的印。" }}等拿到转运册，我来对。」</p>
         <p>筹备一月 · 灵石 {{ encounter.cost }}</p>
         <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
           {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
@@ -535,6 +551,7 @@ small {
 :is(.cart-battle,.array-battle) .escort-field{height:auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #ad9d704d}
 :is(.cart-battle,.array-battle) .escort-actors{position:relative;display:block;order:1;flex:1;min-height:180px;overflow:hidden}
 :is(.cart-battle,.array-battle) .escort-report{position:static;order:0;margin:0;padding:8px 14px}
+.escort-recovery{color:#acf0bf;white-space:nowrap}
 .cargo-exchange{margin:0 0 6px;color:#eee0be;line-height:1.5}
 :is(.cart-battle,.array-battle) :deep(.combat-bar){position:relative;inset:auto;order:2;flex:none}
 .array-battle :deep(.combat-bar){max-height:none}

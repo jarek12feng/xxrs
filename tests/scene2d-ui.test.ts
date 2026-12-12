@@ -198,7 +198,7 @@ it("observation is read-only, persistence failure leaves the gate unchanged, loc
     state.value = dispatch(s, { ...intent!, id: "saved" });
     await flush();
     expect(host.textContent).toContain("药工已脱险");
-    expect(renderer.sync).toHaveBeenLastCalledWith({ prepared: true, rescued: true, method: "medicine", hideSceneProps: false });
+    expect(renderer.sync).toHaveBeenLastCalledWith({ prepared: true, rescued: true, method: "medicine", hideSceneProps: false, firstBreath: false });
     expect(host.textContent).toContain("山下伤者需等下一队送药");
     expect(state.value.month).toBe(0);
     const result = host.querySelector<HTMLElement>(".settled-response")!;
@@ -277,7 +277,7 @@ it("walking stays quiet with the interaction panel open or closed", async () => 
     const config = renderer.mount.mock.calls.at(-1)![1] as {
       onMotion: (moving: boolean) => void;
     };
-    const object = host.querySelector<HTMLButtonElement>('[data-object="basket"]')!;
+    const object = host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!;
     object.click();
     config.onMotion(true);
     await flush();
@@ -299,4 +299,20 @@ it("walking stays quiet with the interaction panel open or closed", async () => 
     app.unmount();
     host.remove();
   }
+});
+
+it("初察水纹有短音，重复点按不重叠，不提交游戏命令", async () => {
+  const game = createGame("听雨", "wood", 42), sound = vi.fn(), act = vi.fn();
+  const host = document.createElement("div");
+  const app = createApp({render:()=>h(OpeningScene,{game,busy:false,onSound:sound,onAct:act})});
+  app.mount(host);
+  try {
+    await flush();
+    const wake = host.querySelector<HTMLButtonElement>('[data-object="wake"]')!;
+    wake.click();
+    wake.click();
+    await flush();
+    expect(sound).toHaveBeenCalledExactlyOnceWith("water-drop");
+    expect(act).not.toHaveBeenCalled();
+  } finally { app.unmount(); }
 });

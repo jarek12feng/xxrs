@@ -141,3 +141,38 @@ it("shows future combo effects and lethal risk before emitting a single move com
     host.remove();
   }
 });
+
+it("缺草时可从郁青直达分拣，不自动接活或扣月", async () => {
+  const game = migrateSave(commissionSave);
+  game.herbs = 0;
+  game.sense = 3;
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({render:()=>h(RoadPanel,{game,busy:false,onAct:()=>{throw Error('不应派发命令')}})});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+    await nextTick();
+    const jobs = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('去药铺看分拣'));
+    expect(jobs).toBeTruthy();
+    jobs!.click();
+    await nextTick();
+    expect(host.textContent).toContain('分拣潮药');
+  } finally { app.unmount();host.remove(); }
+});
+
+it('郁青重看药包按手边的灵草报价',async()=>{
+  const state=dispatch(migrateSave(commissionSave),{type:'learning',choice:'spring',equip:true,id:'revisit'});
+  const game=shallowRef({...state,herbs:1,sense:3});
+  const host=document.body.appendChild(document.createElement('div'));
+  const app=createApp({render:()=>h(RoadPanel,{game:game.value,busy:false})});
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain('再添 1 株');
+    game.value={...game.value,herbs:4};
+    await nextTick();
+    expect(host.textContent).toContain('再补两株');
+    expect(host.textContent).not.toContain('再添 1 株');
+  } finally { app.unmount();host.remove(); }
+});

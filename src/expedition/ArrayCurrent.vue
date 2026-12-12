@@ -21,12 +21,15 @@ watch(() => props.approach, approach => {
       <i class="return-flow" />
       <img v-if="approach" :src="`/art/items/${arrayApproaches[approach].relic}.webp`" alt="" />
     </div>
-    <figcaption v-if="approach">{{ arrayApproaches[approach].result }}</figcaption>
+    <figcaption v-if="approach">{{ arrayApproaches[approach].result }}
+      <p class="rubbing">药签背面粘着半幅拓纸。迎光一照，墨字透了出来。「{{ arrayApproaches[approach].fragment }}」</p>
+    </figcaption>
     <figcaption v-else>主涌沿石缝聚起，拍得第二级石阶发响。另一股灵流贴着草根折回，药签就压在浅槽口。</figcaption>
   </figure>
 </template>
 
 <style scoped>
+.rubbing { margin:.4rem 0 0; padding:.4rem .7rem; background:#e9dab8; color:#483721; border-left:3px double #8a653a; font-family: "Songti SC",serif; }
 .array-current { margin: 0 0 .6rem; }
 .array-current figcaption { margin-top: .35rem; line-height: 1.55; }
 .array-stones {

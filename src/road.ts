@@ -157,7 +157,7 @@ export const roadScenes = {
   },
 } as const;
 export const springMedicineHerbs = 2;
-function medicineRequest(s: State) {
+export function medicineRequest(s: State) {
   if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
     return {
       goal: "可以用长春诀保全受潮药包，再补两株灵草换取图角。",
@@ -171,7 +171,12 @@ function medicineRequest(s: State) {
     goal: "你已能替郁青辨药，留下自己的灵草。",
     speech: "你辨得出毒叶，来替我过一遍这筐药，图角就交给你。",
   };
-  const missing = 4 - s.herbs;
+  const spring = s.realm === 0 && s.journey.main === "spring";
+  const missing = (spring ? springMedicineHerbs : 4) - s.herbs;
+  if (spring) return {
+    goal: `用长春诀续养湿药还缺 ${missing} 株灵草。街口药铺可以分拣潮药。`,
+    speech: `你会长春诀？这几株根还活着。替我护住它们，再添 ${missing} 株就够了。街口帮忙分拣能得四株，也能花八枚灵石买一包。`,
+  };
   return {
     goal: `给郁青配伤药还缺 ${missing} 株灵草，街口药铺收人分拣潮药。`,
     speech: `还缺 ${missing} 株灵草。街口药铺有几筐潮药要分拣，掌柜肯拿四株好草抵工钱。也能花八枚灵石买一包。`,
@@ -345,7 +350,7 @@ export function roadError(s: State, action: RoadAction): string {
       return "需要神识 6、心得 2";
     if (action === "preserveMedicine") {
       if (s.realm !== 0 || s.journey.main !== "spring") return "需在炼气期主修长春诀";
-      if (s.herbs < springMedicineHerbs) return `还需补足灵草 ${springMedicineHerbs}；坊市药铺可购药或分拣抵工`;
+      if (s.herbs < springMedicineHerbs) return `需要灵草 ${springMedicineHerbs}，还缺 ${springMedicineHerbs - s.herbs} 株；坊市药铺可购药或分拣抵工`;
     }
   }
   if (["pass", "camp", "invite"].includes(action) && !r.map)

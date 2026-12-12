@@ -88,16 +88,29 @@ type Echo = keyof typeof echoes;
 const hasEcho = (fact: Fact): fact is Echo => Object.hasOwn(echoes, fact);
 const nextPost = (month: number) => (Math.floor(month / 3) + 1) * 3;
 
+function wenhengLetter(s: State) {
+  const choice = s.adventure.rescueChoice;
+  if (choice !== "roots" && choice !== "supplies") return null;
+  return choice === "roots"
+    ? { sender: "温蘅", title: "青线下夹着一片叶",
+        body: "昨儿上山祠，老根生了侧芽。我教药工分株，头一丛还留在墙脚。你若再去，把叶子翻过来瞧瞧，背上有一线银白。" }
+    : { sender: "温蘅", title: "药圃边的新篱",
+        body: "你带下山的四株，我在簿上记过了。空下的坑已填好，今早我托药工捎了种子上去。下回过祠门，替我看看篱笆扎稳了没有。" };
+}
+
 export function deliverChronicleEchoes(s: State) {
   if (!s.proofChronicle || s.status !== 'alive' || s.correspondence.letters.length >= LETTER_LIMIT) return;
   const letters = s.correspondence.letters;
   for (const { fact, month } of s.proofChronicle.entries) {
     if (letters.length >= LETTER_LIMIT) break;
     const received = nextPost(month);
-    if (!hasEcho(fact) || received > s.month) continue;
+    if (received > s.month) continue;
+    if (fact !== "pouch" && !hasEcho(fact)) continue;
     const id = 'proof:' + fact.toLowerCase();
     if (letters.some(letter => letter.id === id)) continue;
-    const { title, body, sender } = echoes[fact];
+    const message = fact === "pouch" ? wenhengLetter(s) : echoes[fact];
+    if (!message) continue;
+    const { title, body, sender } = message;
     letters.push({ id, title, body, sender, received, kind: 'news', read: false,
       followed: false, response: 'none', destination: 'relationship', reliability: 'personal', expires: null });
   }

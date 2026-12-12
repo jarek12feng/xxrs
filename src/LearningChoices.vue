@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { arrayGiftHint } from "./expedition/array-current";
 import { deliveryScene } from "./expedition/cargo";
 import ManualGiftChoices from "./ManualGiftChoices.vue";
 
@@ -15,10 +16,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
-const arrayGiftHint = {
-  sword: "交锋增伤。装配后可在古阵截断主涌。",
-  vial: "交锋减伤。装配后可在古阵耗一株灵草，引回水取签。",
-};
+
 const bookAvailable = computed(
   () =>
     !props.relicOnly && hasCultivationKit(props.game) && props.game.adventure.step === "done" && !props.game.journey.learning.book,

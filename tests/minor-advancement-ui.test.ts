@@ -11,7 +11,7 @@ async function mount(reduced = false, onSound = vi.fn(), major = false) {
   vi.spyOn(window, 'matchMedia').mockReturnValue({matches:reduced,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
   const before=createCultivator('精进','wood',42); before.realm=2;
   const after=structuredClone(before); after.conclave.stage=1;
-  if (major) { before.realm=0; after.realm=1; }
+  if (major) { before.realm=0; after.realm=1; after.limit=before.limit+1200; }
   const receipt=actionReceipt(before,after,{type:'conclave',action:{kind:'mid'}})!;
   app=createApp({render:()=>h(ActionFeedback,{receipt,expanded:true,onSound})});
   app.mount(document.body.appendChild(document.createElement('div')));await nextTick();
@@ -83,6 +83,11 @@ it('major breakthrough sound waits for condensation, skip cancels it, reduced mo
   await vi.advanceTimersByTimeAsync(1);
   expect(sound.mock.calls.flat()).toEqual(['breakthrough']);
   expect(document.querySelector('#feedback-title')?.textContent).toBe('道基初成');
+  expect(document.querySelector('.life-gain')).toBeNull();
+  await vi.advanceTimersByTimeAsync(2400);
+  expect(document.querySelector('.life-gain')?.textContent).toContain('+100 年');
+  expect(document.querySelector('.realm-view')?.getAttribute('style')).toContain('qingzhang-pass');
+  expect(document.querySelector('.ritual-caption')?.textContent).toContain('青嶂');
   app.unmount();sound.mockClear();await mount(false,sound,true);
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   await vi.advanceTimersByTimeAsync(8000);
@@ -109,6 +114,7 @@ it.each([
   app = createApp({render: () => h(ActionFeedback, {receipt, expanded:true, onClose})});
   app.mount(document.body.appendChild(document.createElement('div')));
   await nextTick();
+  expect(document.querySelector('.realm-view')?.getAttribute('style')).toContain('cloud-frontier');
   expect(document.querySelector('.proof-reply')?.textContent).toBe(reply);
   const record = document.querySelector<HTMLDetailsElement>('.advancement-details');
   expect(record?.open).toBe(false);

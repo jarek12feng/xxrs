@@ -89,9 +89,11 @@ it("真实现场热点与按钮完成取戒，读档接续同一禁制，背包�
     await click("托住阵脚");
     await click("探入取戒");
     expect(state.value.itemGrowth.ring).toBe(1);
+    expect(scene().querySelector(".ring-reveal")?.textContent).toContain("栖尘戒");
     const won = state.value;
     await click("沉纹器髓 · 余2块");
     expect(state.value).toBe(won);
+    expect(scene().querySelector(".ring-reveal")).toBeNull();
     expect(host.textContent).toContain("灵石240、3月");
     expect(host.textContent).toContain("灵石120");
     await click("将一块器髓收入容器");

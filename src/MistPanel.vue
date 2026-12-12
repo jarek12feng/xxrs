@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shrineSeasons } from "./world-revisits/seasons";
 import MistRecordReading from "./MistRecordReading.vue";
 import { familyQuestPlace } from "./expedition/progression";
 import { mistRootPractice } from "./mist";
@@ -318,6 +319,11 @@ const readingRecord = computed(() => active.value === "object" && ["archive","ho
 const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
+  if (id === "old-bed") {
+    active.value = id;
+    mistWorld.value?.approach({x:56,y:87}, undefined, 64);
+    return;
+  }
   if (id === "market-luchi") {
     active.value = id;
     mistWorld.value?.approach({x:78,y:87}, undefined, 88);
@@ -375,6 +381,8 @@ const hotspots = computed<SceneHotspot[]>(() => {
     spots.push({ id: "object", hitArea: mistPropAreas[stage], label: stage === "shrine" && m.value.revisited ? "石墙上的誓言" : labels[stage], x: stage === "shrine" ? 46 : stage === "letter" ? 28 : stage === "home" ? 71 : 55,
       y: stage === "shrine" ? 50 : atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
   }
+  if (stage === "shrine" && shrineSeasons(props.game))
+    spots.push({id:"old-bed", label:"祠边旧药圃", x:64, y:76, landmark:true});
   if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 24, y: 50 });
   if (stage !== "letter") {
     spots.push({ id: "prepare", label: "行装与补给", x: 18, y: 75 },
@@ -388,7 +396,7 @@ const activeChoices = computed(() => choices.value.filter(({ action }) =>
   choiceGroup(action) === active.value || (atTrace.value && active.value === "object" && ["gate", "home"].includes(action)),
 ));
 const atGate = computed(() => active.value === "object" && m.value.stage === "gate");
-const showResponse = computed(() => active.value !== "market-luchi" && !readingRecord.value && m.value.result && !examiningTrace.value &&
+const showResponse = computed(() => active.value !== "market-luchi" && active.value !== "old-bed" && !readingRecord.value && m.value.result && !examiningTrace.value &&
   m.value.stage !== "letter" && (m.value.stage !== "camp" || active.value === "person" && m.value.partner !== "none"));
 function invoke(action: MistAction) {
   if(locked.value || mistError(props.game,action))return;
@@ -418,6 +426,13 @@ function invoke(action: MistAction) {
       </template>
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
+      <template v-if="m.stage === 'shrine'" #prop-old-bed>
+        <span class="prop-art old-bed" aria-hidden="true">
+          <img v-for="i in (game.adventure.rescueChoice === 'roots' ? (game.month >= 240 ? 3 : game.month >= 12 ? 2 : 1) : 1)"
+            :key="i" :src="game.adventure.rescueChoice === 'roots' ? '/art/items/herbs.webp' : '/art/items/medicine-tag.webp'" alt="" />
+        </span>
+      </template>
+      <p v-if="active === 'old-bed'">{{ shrineSeasons(game) }}</p>
       <MistRecordReading v-if="readingRecord" :mist="m" />
       <div v-if="m.revisited && ['shrine','home'].includes(m.stage) && ['object','road'].includes(active)" class="family-trail-turn">
         <p>{{ familyTrailNote }}</p>
@@ -621,6 +636,10 @@ function invoke(action: MistAction) {
 .family-trail-turn p { margin:0 0 9px; line-height:1.65; }
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
+.old-bed { display:flex; align-items:end; justify-content:center; }
+.old-bed img { width:54px; margin:0 -12px; filter:drop-shadow(1px 3px 3px #09191299); }
+.old-bed img:nth-child(2) { transform:scale(.8) rotate(12deg); }
+.old-bed img:nth-child(3) { transform:scale(.6) rotate(20deg); }
 .mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .scene-actor:has([alt="石角"])){height:clamp(88px,16vh,145px);width:128px}
 .mist-person img { float: left; width: 90px; height: 110px; object-fit: cover; margin: 0 14px 8px 0; }
 </style>

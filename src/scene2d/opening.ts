@@ -13,6 +13,7 @@ export interface SceneObject {
   detail: string;
   speech?: string;
   actions: AdventureAction[];
+  hiddenTrace?: boolean;
   art?: string;
   foot?: {x:number;y:number};
   kind: "person" | "object" | "exit";
@@ -189,6 +190,7 @@ export function openingScene(a: Adventure) {
           39,
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
+            : !a.ready ? "石门一沉，掌心就被震开。沿外阶退回药庐，重整行装。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
           a.step === "shrine" && a.ready ? ["confront", "challenge"] : [],
         ),
@@ -220,15 +222,37 @@ export function openingScene(a: Adventure) {
           ? "药工已脱险，阵门稳住了。临走前，决定药圃成株的去留。"
           : a.ready
             ? "药工就在门里。走近阵门，看看如何用上刚学的办法。"
-            : "沿着外阶的红绳，可以回药庐。";
+            : "沿着外阶的红绳，可以回药庐。" + ({
+                ward: "袖口还留着一丝暖意，听铃再调一次息。", guide: "再和陆迟对一遍绳上的暗号。",
+                medicine: "炉边还有余火，可以再温一次药。", none: "",
+              })[a.method];
       break;
     case "done":
       break;
   }
   if(a.step === "home") objects.push({id:"worker",name:"脱险的药工",x:34,y:80,detail:"药工已经离开阵门，在归路旁等候。",speech:dialogueLead(adventureScenes.home.body, "药工"),actions:[],kind:"person",speaker:"药工"});
+  // Keep optional clues on the ground, outside the labelled route.
+  const traces = {
+    ferry: object("wake", "雨中的逆纹", 45, 62,
+      "雨点向外荡开，唯独这一圈往里收。水底露出一截红绳，绳尾反塞在结里。上岸的那只药篓也系着这样的结。", []),
+    apothecary: object("ash", "灰里的三道痕", 32, 60,
+      "炉灰上两道短痕，一道长痕。纸角只剩半行小字：「山中石上亦有此纹，息尽，铃方歇。」", []),
+    forest: object("moss", "苔下的石纹", 36, 57,
+      a.ready ? "三道凹痕里都积了水。铃声一落，泥里的脚印又往原处印了一遍，枝头的红绳却向山里飘。"
+        : a.method === "none" ? "拂去浮苔，两道短痕，一道长痕。指尖沿着长痕挪动，山里的第三声铃迟迟未落。"
+        : "水珠沿石纹淌了一圈，又回到同一枚左脚印里。药庐的灯还亮着。", ["traceBell"]),
+    shrine: object("mortar", "石缝里的灯灰", 39, 49,
+      "石灰蹭在袖口，底下露出一笔歪斜的「若」。把光从旁边斜斜打来，下面还有好几行字。", []),
+  };
+  const trace = a.step === "home" ? traces.shrine : a.step in traces ? traces[a.step as keyof typeof traces] : null;
+  if (trace) objects.push({ ...trace, hiddenTrace: true });
   const legal = adventureOptions(a);
   return {
     key: a.step === "home" ? "shrine" : a.step,
+    objective: ({
+      invitation: "听松渡口", ferry: "追查铃声", apothecary: "入林前的准备",
+      forest: "辨认山路", shrine: a.ready ? "救出药工" : "重整行装", home: "药圃的去留", done: "在听松求学",
+    })[a.step],
     title: a.step === "home" ? "山祠药圃" : adventureScenes[a.step].name,
     image,
     lead,
@@ -288,6 +312,7 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     medicine: "跟温蘅学配药",
     guide: "邀陆迟同行",
     ward: "练习护体",
+    traceBell: "循石纹调息护体",
     trail: "循红绳走",
     shortcut: "沿脚印上坡",
     rush: "仓促尝试",
