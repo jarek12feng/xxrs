@@ -288,7 +288,7 @@ export function lizhaoGoal(s: State) {
   if (!l.recipeVerified)
     return "在旧丹室以少量灵草验证药理，辨明凝婴灵髓与定性辅药的用法。";
   if (l.allocation === "none")
-    return "自己的炼丹药份已封存；剩余药株与可复制记录仍待商定归属。";
+    return "你炼丹的药已封好。去分药台，商量余药归谁、排潮方给谁抄。";
   if (l.pursuit === "rumor")
     return "先循归港航路回去，再向药船管事打听追索。";
   if (l.pursuit === "warned") return "可回港商量怎样避过伏潮湾。";
@@ -321,7 +321,9 @@ export function runLizhao(
     });
     s = elapsed.state;
     if (elapsed.stopped) {
-      record("行动暂止，物资与成果尚未结算；先处理眼前消息。");
+      record(s.status === "alive"
+        ? `已过${elapsed.elapsed}月，事情还没办完。灵石和灵草都没动，先去看看出了什么事。`
+        : "此事未竟，灵石和灵草尚未动用。");
       return finish();
     }
   }
@@ -336,19 +338,19 @@ export function runLizhao(
           ? s.itemGrowth.golden.heard && s.itemGrowth.golden.blade === "none"
             ? "药船管事认出你，翻开旧器谱：‘分潮石道还是通的。你若为剑胚而来，先在船边备好护神之物；药池那一路不用重走。’"
             : "药船管事迎你上岸：‘旧路仍通，先前的药份与约定都在。此行是补药，还是往器室看看？’"
-          : "离照港的药船管事指向洞天：旧主人以分潮禁阵排出海毒，再用定性辅药稳定灵髓。只有亲自打通药池的人，才能订下后续取药之约。",
+          : "药船管事揭开一只药瓶，指给你看瓶口的黑渍：“海毒。先得靠分潮阵把它排干净，池里的辅药才能拿来稳定灵髓。想往后按时来取药？道友得先亲自打通药池，我才好给你留签。”",
       );
       break;
     case "leave":
       l.location = "away";
-      record("你循离照航路返回外海古渡，药理、通路和分配约定留在行囊中。");
+      record("药船解缆。离照港渐渐隐入海雾，外海古渡的灯火在船头亮起来。");
       break;
     case "route":
       l.route = a.route;
       record(
         a.route === "cooperate"
-          ? `你与药船修士约定共同校图，自己的炼丹药份优先封存；余药另议。合作降低行装费用，交锋伤害 +${3 * activeCombatScale(s)}。`
-          : "你自筹勘路，不动他人的药株；自己的取药成果由自己保留，余药可以各取所得。",
+          ? `药船修士在图上添了一笔：“你我各量一头，到池边再合图。先封好你炼丹那份，剩下的等回来再分。”两人分摊行装钱，交锋伤害 +${3 * activeCombatScale(s)}。`
+          : "你把路费数给船家。药船修士收起图：“道友自去便是。你采的药归你，架上挂了签的，劳烦给人留着。”",
       );
       break;
     case "prepare":
@@ -383,7 +385,7 @@ export function runLizhao(
       break;
     case "return":
       l.location = "harbor";
-      record("你沿已知退路回到离照港，探索与取药成果保留。");
+      record("你循旧路退回离照港。药匣还在身边，走过的路也都记在图上了。");
       break;
     case "fight": {
       delete l.harborReturn;
@@ -449,7 +451,7 @@ export function runLizhao(
         if (d.kind === "outer") {
           l.outerCleared = true;
           record(
-            "分潮禁阵已稳，外层通路永久保留。可进入内层药池，或先回港补充灵草。",
+            "分潮禁阵已稳，石阶一路露到药池边。往后这条路都能走。可进内层药池，也可先回港补些灵草。",
           );
         } else if (d.kind === "inner") {
           l.cleared = true;
@@ -460,7 +462,7 @@ export function runLizhao(
         } else {
           l.pursuit = "defeated";
           record(
-            "韩砺舟被迫收刀，随身雇契露出药商邵荃的私印：委托只属两人，并非三宗授意。如何处置由你决定。",
+            "韩砺舟被迫收刀，从怀里摸出一张雇契：“看清楚了，落款是邵荃。三宗的印，你在这纸上找得着么？”纸角只盖着药商邵荃的私印。",
           );
         }
       }
@@ -493,7 +495,7 @@ export function runLizhao(
     case "resupply":
       l.reagent++;
       record(
-        "你沿已开药路轮取一份定性辅药，支付港口工钱并补足排毒药。此为通路维护后的取药，不重领奖、不重开分配争议。",
+        "你付清工钱，补足排毒药。药工把一瓶定性辅药递过船舷，在轮采簿上勾去一笔。",
       );
       break;
     case "recover":

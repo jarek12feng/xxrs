@@ -44,6 +44,7 @@ defineProps<{
           <path class="vial-spill-core" d="M18 47C26 42 26 51 6 50Q2 49 3 47" />
           <g v-if="phase === 'impact' && recovered" class="vial-recovery">
             <ellipse cx="7" cy="47" rx="10" ry="7" />
+            <path class="vial-spiral" pathLength="1" d="M-1 61 C22 53 0 54 0 48 S19 42 5 35" />
             <path d="M0 50Q-4 43 0 38M14 49q5-3 4-9" />
           </g>
         </g>
@@ -186,6 +187,17 @@ ellipse {
   fill: #89d5af29;
   animation: ring 300ms ease-out both;
   transform-origin: 7% 47%;
+}
+.vial-spiral {
+  stroke:#d8ffeb;
+  stroke-width:2;
+  fill:none;
+  stroke-dasharray:.18 .07 .04 .71;
+  filter:drop-shadow(0 0 3px #5cf9ba);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .vial-spiral { animation: gather var(--beat-time) ease-out both; }
+  @keyframes gather { from {stroke-dashoffset:.3} to {stroke-dashoffset:-.72} }
 }
 .wind-cord {
   stroke: #bfd4a9;

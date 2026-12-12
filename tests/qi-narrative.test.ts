@@ -175,6 +175,20 @@ describe("石涧核心历练", () => {
   });
 });
 describe("有限截夺", () => {
+  it("青嶂支路交手前折返仍会被拦，交手后撤回则脱身", () => {
+    let s = finish(enter(fixture(), "array"));
+    s = send(s, "cave:notes:claim");
+    s = send(s, "cave:return");
+    s = send(s, "ambush:depart");
+    s = send(s, "ambush:return");
+    expect(s.qiJourney.narrative.last).toContain("还守在青嶂支路");
+    expect(qiError(s, "ambush:depart")).toBe("");
+    s = send(s, "ambush:depart");
+    s = send(s, "ambush:fight");
+    s = send(s, "ambush:return");
+    expect(s.qiJourney.narrative.last).toContain("没再追来");
+    expect(qiError(s, "ambush:depart")).not.toBe("");
+  });
   it.each(["share", "leave"] as const)("%s 不生成追兵", (choice) => {
     let s = finish(enter(fixture(), "array"));
     s = send(s, `cave:notes:${choice}`);

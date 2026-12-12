@@ -171,7 +171,7 @@ export function legacyError(s:State, kind:LegacyMove) {
   if (isAfterMove(kind)) return afterError(s,kind);
   if (isSuMove(kind)) return suError(s,kind);
   if (s.status !== "alive" || l.witnessed) return "这部行卷已经落款。";
-  if (j.growth.cultivation !== 2400 || !j.pilgrimage.monument || j.works.plan === "none") return "圆满后在全域阵眼立碑，再来案前落款。";
+  if (j.growth.cultivation !== 2400 || !j.pilgrimage.monument || j.works.plan === "none") return "待元婴圆满，在收念处立碑，再来案前落款。";
   if (kind.startsWith("agreeSu")) {
     if (e.snapshot || e.outcome !== "none" || !atSuWater(s)) return "她的下落须能核实，再谈两人的约书。";
     if (l.chart && l.pilot==="returned" && l.pact==="none") {
@@ -337,7 +337,7 @@ export function legacyView(s:State) {
   let description="";
   if (e.outcome === "teach") description = l.recipient === "none" ? "天门在身后合拢。"+failedLesson(j)+"你想把补法教给谁？" : "收卷人带走了手稿。";
   if (e.outcome === "ascend") description = !l.landed ? "门外是一条陌生的江。回头还有一线人间灯火，江对岸尚无人为这处渡头取名。" :
-    l.gift === "none" ? "陌生江岸有了落脚的石阶。一艘回舟正待开航。办一件力所能及的事，把亲历的物件托船带回人间。" : "江上的回舟已经走远。人界的信匣里，压着一件"+skyGifts[l.gift].name+"。";
+    l.gift === "none" ? "石阶下的回舟正待开航。趁缆绳还没解，挑一件信物托船捎回人间。" : "江上的回舟已经走远。人界的信匣里，压着一件"+skyGifts[l.gift].name+"。";
   if (e.outcome==="ascend" && l.pact==="together" && atSuWater(s)) description=!l.landed
     ? "两艘测舟一前一后越过界隙。苏婉宁已经绕到对岸，把一端测绳抛给你。天外江岸空着第一块渡牌，正等你们分头勘定。"
     : l.gift==="none" ? "她为新渡题下「回声津」，认出天外第一道回潮。你们各收半张归图。回舟正待开航，你办成的事和她新测的水线都能随船寄回。"
@@ -357,11 +357,11 @@ export function resolveLegacy(s:State, kind:LegacyMove) {
   }
   if (isTeaching(kind)) {
     l.recipient=recipients[kind];
-    return "你把手稿交给"+teachingRecipients[l.recipient].name+"，请对方再把这一笔补法当面演一遍。";
+    return "你把手稿递给"+teachingRecipients[l.recipient].name+"，点了点纸上新添的那一笔。「合上书，咱们再走一遍。」";
   }
   if (kind === "landBeyond") {
     l.landed=true;
-    if(l.pact==="together" && atSuWater(s)) return "你将半图按在岸石，苏婉宁独驾小舟从第一股逆潮量回来。两岸都听见归尺叩石的回声。她提笔给无名渡题下「回声津」，你从对岸把另一半实测的水线合拢。";
+    if(l.pact==="together" && atSuWater(s)) return "你将半图按在岸石，苏婉宁独驾小舟从第一股逆潮量回来。她拿归尺在石上轻轻一叩。「听，隔着这么宽的江，还能听见你那头应一声。」她提笔题下「回声津」三字。两张半图一拼，回潮的水线正好接上。";
     return "脚底踩到潮湿的砂石，头顶是认不出的星群。你把自己的名字写在江岸空白的渡簿上。";}
   if (isSending(kind)) {
     l.gift=arts[kind];

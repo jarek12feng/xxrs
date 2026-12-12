@@ -65,7 +65,7 @@ export function fullWorksFailureObservation(j: NascentJourney) {
 }
 export function fullWorksError(s: State, k: FullWorksMove) {
   const j = s.nascentJourney;
-  if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "这一步与工程现况不合。";
+  if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "眼下做不了这一步，先看看样图上的进度。";
   if (k === "repairFull" && j.location !== repairSite(j)) return "须回失准的那一段重校。";
   const t = fullWorksTerms(j.works.plan);
   if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= t.cost ? "现款已足以付清余料。" : "全线水册已测完，可回居劳作筹余款。";
@@ -105,7 +105,7 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
     case "floodTrunk": f.failed = true; return fullWorksFailureObservation(j) + "你赶在根须裂开前合上总阀。";
     case "cutTrunk": f.phase = 1; return "你亲手斩断最能吞吐灵压的旧干。远望数百里山脊，水光分成小段，院里水缸先满，最后一截还得去药庄接。";
     case "feedBeds": f.phase = 2; return "你在旧药庄掀开末段分水板。旧渠底露出第一线清泉，畦尾的泥先润，远处故乡的水灯并未变暗。种药人把下一轮换水的时辰写在板上。";
-    case "yieldRoots": f.phase = 3; return "你收回照着分水板的神念。种药人依时换板；下一村照见水色，自行接开下一畦。直到暮色漫过故乡，两端灯芯都没落下。全域承压通过。";
+    case "yieldRoots": f.phase = 3; return "你收回照着分水板的神念。种药人一看日影，便抬手换板。「水到啦！」下村有人应了一声，接着放水进畦。直到天黑，两头的灯都没灭。";
     case "handLock":
       f.phase = 1;
       // Capture the departing tide; waiting or reloading at the far bank never rerolls it.
@@ -121,11 +121,11 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
       }
       return "你错开下闸一枚铜齿。最后一艘重船带着白浪进喉，正好衔上退潮。远处的上闸已由闸工重新扣紧。" + landConvoy(j,"whole");
     }
-    case "leaveHelm": f.phase = 3; return "你两手离闸。上游发灯，下游等重舟尾浪越过新刻再放下一班。群山间两道水门依次开合，第三班船已经用不着向你问时。全域承压通过。";
+    case "leaveHelm": f.phase = 3; return "你两手离闸。上游发灯，下游等重舟尾浪越过新刻再放下一班。群山间两道水门依次开合，第三班船已在闸外候着。闸工朝对岸打了个手势，船便进了闸。";
     case "enterChart": f.phase = 1; return "炉师留下作见证，你循副标放出银叶，本体赶往天门。云外看到的是炉图背面，副标的半寸偏差到了门外正好反向。";
     case "steerGlare": f.failed = true; return fullWorksFailureObservation(j) + "腕上的护绳止住了偏航。";
     case "steerMirror": f.phase = 2; return "你朝炉图背面的半寸处转针。满天亮星寂下，一点暗光穿过门隙，落到银叶背面，沿途的人都能看见它。";
-    case "leaveAnchor": f.phase = 3; return "你在云外炉沿放下系在腕上的归标，自己退入石柱阴影。学徒循暗星独自唤回银叶，门外也亮起同样的回信。全域承压通过。";
+    case "leaveAnchor": f.phase = 3; return "你在云外炉沿放下系在腕上的归标，自己退入石柱阴影。学徒循暗星独自唤回银叶。「快看叶背！」一道细光从叶脉里透出来。门外也亮起同样的回信。";
     case "repairFull":
       if (p === "locks") return "渡工拆开侧渡小艇，以船板垫住龙骨，整月卸货接人。" + landConvoy(j,"lostSkiff");
       f.failed = false; return "你花一月扶正失准处，留下刚才的水痕或星痕。已装成的器件继续行用，无须再付料款。";

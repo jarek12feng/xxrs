@@ -14,7 +14,7 @@ export type PilgrimageMove = keyof typeof pilgrimageSites;
 export const isPilgrimageMove = (kind:string):kind is PilgrimageMove => Object.hasOwn(pilgrimageSites,kind);
 
 const copy = {
-  gatherUnity:["亲手归一收念","保持全域承压，把走完两端的神念收回本体，再看人间这条路能否独自维持。"],
+  gatherUnity:["亲手归一收念","把留在两端的神念一并收回，看这条路还能不能走通。"],
   raiseMonument:["在此立碑","把实测的走向留在现场，让后人能自己读懂这一道。"],
   visitEstate:["循药渠赴晴川药庄","沿着药乡下游的旧药渠，踏虚抵达晴川药庄的分水口。"],
   watchPearWater:["走到石槽边看放水","昔年梨根底下的石槽连年干裂。今日一名看园人守着两道闸板，等轮到末田。"],
@@ -53,10 +53,10 @@ export function snowPassTracks(escort: Expedition): string {
 
 export function pilgrimageError(j:NascentJourney, kind:PilgrimageMove) {
   const plan = j.works.plan, p = j.pilgrimage;
-  if (kind === "visitEstate") return canReachEstate(j) ? "" : "循守灯的全域工图才能找到药庄的接水口。";
+  if (kind === "visitEstate") return canReachEstate(j) ? "" : "先照守灯续脉图接好水渠，才能循水找到药庄。";
   if (kind === "gatherUnity" || kind === "raiseMonument") {
-    if (plan === "none" || j.location !== monumentSites[plan]) return "须回到亲自完成全域承压的阵眼。";
-    if (j.fullWorks.phase !== 3) return "全域负载尚未由这项工程稳住。";
+    if (plan === "none" || j.location !== monumentSites[plan]) return "先回到当初留下神念的阵眼。";
+    if (j.fullWorks.phase !== 3) return "两端还离不得你的神念，暂时不能收回。";
     if (kind === "gatherUnity") return j.growth.cultivation === 2399 ? "" : j.growth.cultivation === 2400 ? "元婴已圆满。" : "须先回静室将婴元修至2399。";
     return j.growth.cultivation !== 2400 ? "尚未归一收念。" : p.monument ? "此地的碑已经立起。" : "";
   }
@@ -83,13 +83,13 @@ export function resolvePilgrimage(j:NascentJourney, kind:PilgrimageMove):string 
   switch (kind) {
     case "watchPearWater":
       p.first=true;
-      return "你站到老梨树下面。看园人用木瓢扣了两声，孩子就抽开第二块闸板。水先沿老梨根走，随后薄薄一线也到了末田。没人回头请你再发一次功。";
+      return "你站到老梨树下面。看园人用木瓢扣了两声。「开哪块？」「第二块！」孩子应声抽开闸板。水先沿老梨根走，随后薄薄一线也到了末田。没人回头请你再发一次功。";
     case "watchEstateIrrigation":
       p.second=true;
       return "药农按碑上两道浅刻轮换水板。上畦水刚够润土便止，下畦的幼苗也喝上了水。有人把掘井的铁锹收进棚里，替下一轮值水人留下半碗茶。";
     case "handOverGauge":
       p.first=true;
-      return "你从桩前退开。船工独自按尺放出头班药船，再等它的尾水退过刻线，才冲第二班客船挥旗。两船先后出古渡，侧堤的挑担人已经听见了钟。";
+      return "你从桩前退开。船工独自按尺放出头班药船。「客船慢着！等这道浪过去。」尾水退过刻线，他才朝第二班客船挥旗。两船先后出古渡，侧堤的挑担人已经听见了钟。";
     case "receivePublicBoat":
       p.second=true;
       if (j.fullWorks.landing === "lostSkiff") return "两班正船按刻抵埠。侧汊的人还在等，闸工让客舟另停一趟，把原先靠小艇接送的人也渡过来。";
@@ -119,7 +119,7 @@ export function pilgrimageView(j:NascentJourney) {
     (pilgrimageSites[kind] as JourneyPlace[]).includes(j.location) && !pilgrimageError(j,kind));
   let description = "";
   if (j.growth.cultivation === 2400 && plan !== "none") {
-    if (!p.monument) description = "全域之力收回体内，承压的河山依然安稳。收念处的石基空着，可以亲手立碑。";
+    if (!p.monument) description = "最后一缕神念归了位，远处的灯火依旧安稳。收念处的石基还空着，可以亲手立碑。";
     else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "横雪堆到近车的轮毂。越过关石望去，山腰和关门下也亮着药车的灯。";
     else if (plan === "lamp" && j.location === "orchard") description = p.first ? "两道木板轮流开落。老树下的细水沿沟走，挑水的空桶已挪去装梨。" : "梨根边的分水槽有了第二块木板。园里的人也开始自己轮班。";
     else if (plan === "lamp" && j.location === "estate") description = p.second ? "上田收口，末畦来水。药农轮流开板，药畦青到了坡脚。" : "原本总是先干的末畦，还有人守着一小块木板等水。";

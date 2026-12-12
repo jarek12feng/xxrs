@@ -19,6 +19,8 @@ export type CombatPhase = "approach" | "strike" | "impact" | "return";
 export interface CombatBeat {
   phase: CombatPhase;
   impactMs: number;
+  phaseMs: number;
+  previousPlayer: number;
   snapshot: CombatSnapshot;
   incomingTell?: CombatSnapshot["tell"];
   previousEffect: string;
@@ -59,6 +61,7 @@ export function combatExchange(
     snapshot: { ...after },
     incomingTell: before.tell,
     previousEffect: before.effect,
+    previousPlayer: before.player,
     playerLost: Math.max(0, before.player - after.player),
     enemyLost: Math.max(0, before.enemy - after.enemy),
   };
@@ -92,7 +95,7 @@ export function createCombatSequence<T>(options: {
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
       const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.());
       player.play(phases.map((phase, index) => ({
-        durationMs: durations[index]!, value: { ...exchange, phase, impactMs: durations[2]! + durations[3]! },
+        durationMs: durations[index]!, value: { ...exchange, phase, phaseMs: durations[index]!, impactMs: durations[2]! + durations[3]! },
       })));
     },
     dispose() { if (!disposed) { disposed = true; player.dispose(); } },

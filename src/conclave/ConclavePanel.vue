@@ -3,7 +3,7 @@ import {conclaveSetback} from "./setback";
 import OccasionScene from "../presentation/OccasionScene.vue";
 import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
-import { combatUnit, type CombatArt } from "../combat";
+import { combatUnit } from "../combat";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import SceneResponse from "../SceneResponse.vue";
@@ -66,7 +66,6 @@ const retryWait = computed(() => {
     : null;
 });
 const useHerbs = ref(true);
-const lastArt = ref<CombatArt>();
 const lessons = computed(() => conclaveLessons(props.game));
 const calendar = computed(() => conclaveCalendar(props.game));
 const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calendar.value));
@@ -304,7 +303,6 @@ function move(id: string) {
     (row) => row.action.kind === "move" && (row.action.art ?? row.action.move) === id,
   );
   if (row?.action.kind === "move" && !props.busy && !row.quote.error) {
-    lastArt.value = row.action.art;
     field.submit(row.action);
     emit("act", { type: "conclave", action: row.action });
   }
@@ -395,7 +393,8 @@ watch(stageKey, () => {
   >
     <template #world="{ choose }">
       <GoldenWorld
-        :art="lastArt"
+        :art="field.art.value"
+        :healing="field.healing.value"
         :busy="busy"
         :post-match="visitingFinalist"
         :game="field.game.value"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import "./battle-layout.css";
 import { conclaveCalendar } from "../conclave/calendar";
 import { tournamentFoe } from "../conclave/tournament";
 import { rivals } from "../conclave/content";
@@ -28,6 +29,7 @@ const props = defineProps<{
   game: State;
   domain: GoldenDomain;
   art?: CombatArt;
+  healing?: number;
   focus?: string;
   busy?: boolean;
   terminal?: GoldenBattleSnapshot | null;
@@ -333,7 +335,7 @@ onMounted(() => {
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
       </template>

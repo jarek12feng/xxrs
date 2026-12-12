@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { committedHealing } from "../presentation/committed-healing";
 import { cargoTell, cargoDelivery, escortOpening } from "./cargo";
 import { activeCombatScale, tacticalEffects } from "../combat";
 import { combatArts, type ArtContext, type CombatArt } from '../combat';
@@ -85,6 +86,7 @@ const lastArt = ref<CombatArt>();
 const lastPursuit = ref<ArtContext["swordPursuit"]>();
 const escortMove = ref<Move>();
 const recovery = ref("");
+const healing = ref<number>();
 const escortPlaying = ref(false);
 const combatBusy = computed(() => props.busy || (q.value.cleared === 0 && escortPlaying.value));
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
@@ -119,18 +121,18 @@ watch(() => props.game, (after, before) => {
   escortMove.value = request && before.expedition.cleared === 0 && after.expedition.duel && after.expedition.duel.turn !== before.expedition.duel?.turn
     ? request.move : undefined;
   recovery.value = "";
-  if (after.expedition.duel) {
-    if (request && escortMove.value && before.herbs > after.herbs) {
-      const exchange = expeditionRound(before, request.move, request.art)?.exchange;
-      if (exchange?.healing) recovery.value = `耗草 ${exchange.herbs} · 回气 +${exchange.healing}`;
-    }
+  const live = after.expedition.duel;
+  const spent = before.herbs - after.herbs;
+  const round = request && (!live || spent > 0) ? expeditionRound(before, request.move, request.art) : null;
+  healing.value = committedHealing(round, live, spent);
+  if (live) {
+    if (escortMove.value && healing.value) recovery.value = `耗草 ${spent} · 回气 +${healing.value}`;
     return;
   }
   const previous = battleSnapshot(before);
   if (!previous) return;
   aftermath.value = { snapshot: previous, before };
   if (!request) return;
-  const round = expeditionRound(before, request.move, request.art);
   if (!round || round.outcome === 'ongoing') return;
   const snapshot = { ...previous, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
     effect: request.move };
@@ -215,7 +217,7 @@ function combatMove(id: string) {
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
+        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />

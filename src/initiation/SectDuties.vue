@@ -29,7 +29,7 @@ const duties = computed(() => {
           <small v-if="duty.error">{{ duty.error }}</small>
         </article>
       </div>
-      <p class="muted">途中需亲自处置状况，报酬在交差后结算。判断失误可能影响进度或造成伤势。</p>
+      <p class="muted">路上碰到麻烦，得由你拿主意。走错一步，可能耽误差事或受伤。交差后领报酬。</p>
     </details>
   </section>
 </template>

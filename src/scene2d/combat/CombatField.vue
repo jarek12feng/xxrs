@@ -79,6 +79,12 @@ const landing = computed(() => {
   const b = beat.value;
   return b && (b.phase === "impact" || b.phase === "return") ? b : null;
 });
+// Show the two actual flows independently. A gain after healing is not a hit of zero plus the whole heal.
+const restored = computed(() => beat.value && beat.value.snapshot.player > 0 && props.art === "vialStream"
+  ? Math.max(0, props.healing ?? 0) : 0);
+const suffered = computed(() => beat.value && restored.value
+  ? Math.max(0, beat.value.previousPlayer + restored.value - beat.value.snapshot.player)
+  : beat.value?.playerLost ?? 0);
 const heroImpact = computed(() => {
   const b = landing.value;
   if (!b) return;
@@ -107,7 +113,7 @@ const enemyImage = computed(() => {
   if (image !== "/art/characters/raider.webp" && image !== "/art/characters/golem.webp") return image;
   const id = image.includes("raider") ? "raider" : "golem";
   if (beat.value?.phase === "impact" && beat.value.enemyLost) return characterArt(id, "hurt");
-  if (beat.value?.phase === "strike" && beat.value.playerLost) return characterArt(id, "attack");
+  if (beat.value?.phase === "strike" && suffered.value) return characterArt(id, "attack");
   return image;
 });
 watch(enemyImage, () => (failed.value = false));
@@ -118,6 +124,14 @@ const enemyRecoil = computed(() => {
   if (props.art === "tideCut" && (exchange.phase === "impact" || exchange.phase === "return")) return "tide";
   if (exchange.phase === "impact") return props.art ? "art" : move.value;
 });
+const pressure = computed(() => {
+  const b = beat.value;
+  if (!b || b.incomingTell !== "guard" || !imageAvailable.value || !suffered.value) return;
+  const src = b.snapshot.enemyImage ?? "";
+  if (/golem|corridor-guardian|platform-guardian/.test(src)) return "stone";
+  if (/redback-badger|herb-marten|spring-python|frost-antler-deer|darkscale-salamander/.test(src)) return "beast";
+  return "rival";
+});
 function skip() { stop(); emit("skip"); }
 defineExpose({ stop });
 </script>
@@ -125,7 +139,8 @@ defineExpose({ stop });
   <div
     v-if="snapshot"
     class="combat-field"
-    :style="beat ? { '--impact-time': beat.impactMs + 'ms' } : undefined"
+    :style="beat ? { '--impact-time': beat.impactMs + 'ms', '--beat-time': beat.phaseMs + 'ms' } : undefined"
+    :data-pressure="pressure"
     :data-medium="medium"
     :data-art="art"
     :data-move="beat ? move ?? beat.snapshot.effect : undefined"
@@ -134,7 +149,7 @@ defineExpose({ stop });
     :data-relic="artifact?.shape"
     :data-phase="beat?.phase || 'ready'"
     :data-aftermath="aftermath"
-    :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && beat.playerLost, 'opponent-presses': beat?.playerLost && beat.incomingTell === 'guard' && enemyImage }"
+    :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
   >
     <div class="combat-player">
       <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" />
@@ -143,9 +158,9 @@ defineExpose({ stop });
       <span
         class="combat-name"
         >{{ heroName }}</span
-      ><b v-if="landing?.playerLost" class="combat-loss"
-        >−{{ landing.playerLost }}</b
       >
+      <b v-if="landing && suffered" class="combat-loss">−{{ suffered }}</b>
+      <b v-if="landing && restored" class="combat-healing">回气 +{{ restored }}</b>
     </div>
     <div class="combat-enemy" :data-recoil="enemyRecoil">
       <img
@@ -162,6 +177,9 @@ defineExpose({ stop });
         >−{{ landing.enemyLost }}</b
       >
     </div>
+    <i v-if="pressure && beat?.phase === 'strike'" class="incoming-stroke" aria-hidden="true">
+      <i /><i /><i />
+    </i>
     <slot name="field-effect" :phase="beat?.phase" :beat="beat" />
     <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
@@ -171,7 +189,7 @@ defineExpose({ stop });
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </DialoguePanel>
     <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
-    <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && beat.snapshot.player > 0 && (healing ?? 0) > 0" />
+    <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="restored > 0" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite">
       <i v-if="!realmArt && !artifact && !handTool && art !== 'swordRush' && (beat.phase === 'strike' || beat.phase === 'impact')" />
       <span>{{ combatArts[art].name }}</span>
@@ -181,6 +199,85 @@ defineExpose({ stop });
     </div>
   </div>
 </template>
+<style scoped>
+.combat-healing {
+  position:absolute;
+  left:2%;
+  top:27%;
+  z-index:2;
+  color:#bbffda;
+  text-shadow:0 1px 3px #042213,0 0 6px #12291c;
+  white-space:nowrap;
+  font-size:clamp(16px,1.5vw,24px);
+  font-variant-numeric:tabular-nums;
+}
+.incoming-stroke {
+  position:absolute;
+  left:36%;
+  right:37%;
+  top:48%;
+  height:12%;
+  color:#f8cfa2;
+  filter:drop-shadow(0 1px 4px #e58c41a8);
+  pointer-events:none;
+}
+@supports(left:anchor(--caster center)) {
+  .incoming-stroke {
+    left:calc(anchor(--caster center) + 4%);
+    right:calc(anchor(--foe center) + 4%);
+    top:calc(anchor(--caster top) + anchor-size(--caster height) * .41);
+    height:calc(anchor-size(--caster height) * .28);
+  }
+}
+.incoming-stroke i {
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,transparent,currentColor 14%,#fff6d8 24%,transparent 93%);
+  clip-path:polygon(0 55%,22% 38%,80% 36%,100% 62%,79% 45%,24% 47%);
+}
+.incoming-stroke i:nth-child(2) { translate:3% 12%; opacity:.5; scale:.84 .64; }
+.incoming-stroke i:nth-child(3) { translate:9% -14%; opacity:.35; scale:.68 .58; }
+[data-pressure="stone"] .incoming-stroke { color:#b2f6ed; filter:drop-shadow(0 1px 5px #64c6ab); }
+[data-pressure="stone"] .incoming-stroke i {
+  clip-path:polygon(0 64%,21% 46%,28% 53%,49% 30%,61% 37%,100% 4%,61% 44%,50% 40%,29% 63%,21% 55%);
+}
+[data-pressure="beast"] .incoming-stroke i {
+  clip-path:polygon(0 82%,15% 46%,34% 23%,60% 15%,100% 32%,61% 21%,34% 34%,16% 59%);
+}
+[data-pressure="beast"] .incoming-stroke i:nth-child(2) {translate:1% 22%; opacity:.86;}
+[data-pressure="beast"] .incoming-stroke i:nth-child(3) {translate:3% 38%; opacity:.64;}
+@media(prefers-reduced-motion:no-preference) {
+  .combat-healing { animation:recover-rise var(--impact-time) ease-out both; }
+  .incoming-stroke { animation:incoming-sweep var(--beat-time) ease-in both; }
+  [data-pressure] .combat-enemy img { transform-origin:50% 94%; }
+  [data-pressure="beast"][data-phase="approach"] .combat-enemy img {scale:1.04 .87;rotate:-3deg;}
+  [data-pressure="stone"][data-phase="approach"] .combat-enemy img {translate:0 -4%;rotate:4deg;}
+  [data-pressure="rival"][data-phase="approach"] .combat-enemy img {rotate:4deg;}
+  [data-pressure="beast"][data-phase="strike"] .combat-enemy img {animation:pounce var(--beat-time) ease-in-out both;}
+  [data-pressure="stone"][data-phase="strike"] .combat-enemy img {animation:stone-fall var(--beat-time) ease-in both;}
+  [data-pressure="rival"][data-phase="strike"] .combat-enemy img {rotate:-6deg;translate:-6% 0;}
+  @keyframes pounce {
+    0% {translate:0 0;scale:1.04 .87}
+    55% {translate:-15% -8%;rotate:-5deg}
+    100% {translate:-22% 1%;rotate:-8deg}
+  }
+  @keyframes stone-fall {
+    0%,30% {translate:0 -4%;rotate:4deg}
+    88% {translate:-9% 1%;rotate:-7deg}
+    100% {translate:-8% 0;rotate:-6deg}
+  }
+  @keyframes incoming-sweep {
+    from {clip-path:inset(0 0 0 100%);opacity:0}
+    65% {clip-path:inset(0 0 0 12%);opacity:1}
+    to {clip-path:inset(0 36% 0 0);opacity:.65}
+  }
+  @keyframes recover-rise {
+    from {opacity:0;translate:0 .8em}
+    28%,80% {opacity:1}
+    to {opacity:0;translate:0 -.25em}
+  }
+}
+</style>
 <style scoped>
 .combat-field {
   position: absolute;
@@ -310,7 +407,7 @@ defineExpose({ stop });
   width:clamp(34px, 5.5vw, 100px);
   height:16%;
   pointer-events:none;
-  animation:exchange-contact 260ms ease-out both;
+  animation:exchange-contact min(260ms, var(--beat-time, 260ms)) ease-out both;
 }
 .exchange-contact[data-contact="strike"] {
   left:44%;
@@ -347,7 +444,7 @@ defineExpose({ stop });
   rotate:-7deg;
   background:linear-gradient(90deg, #d4a57400 4%, #d4a57477 52%, #ffebc8 93%, #fff2d200);
   clip-path:polygon(0 77%, 45% 46%, 77% 36%, 100% 51%, 77% 53%, 46% 58%);
-  animation:exchange-trail 240ms ease-out both;
+  animation:exchange-trail var(--beat-time, 240ms) ease-out both;
 }
 @keyframes exchange-trail {
   0% { translate:-18% 7%; opacity:0; }

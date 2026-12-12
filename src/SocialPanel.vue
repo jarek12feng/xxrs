@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { committedHealing } from "./presentation/committed-healing";
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
 import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
@@ -88,6 +89,7 @@ watch(
 const duel = computed(() => props.game.social.arena.duel);
 let requested: { before: State; stance: Stance; art?: CombatArt; order: SpiritOrder } | undefined;
 const lastArt = ref<CombatArt>();
+const healing = ref<number>();
 const terminal = useActorPlayback<CombatSnapshot>();
 const finishing = computed(() => !!terminal.frame.value);
 watch(finishing, active => emit('finishing', active));
@@ -122,6 +124,10 @@ watch(() => props.game, (next, before) => {
   terminal.stop();
   arenaAftermath.value = null;
   lastArt.value = request?.art;
+  const d = current.duel;
+  const round = request && (!d || request.art === "vialStream")
+    ? arenaRound(before, request.stance, request.art, request.order) : null;
+  healing.value = committedHealing(round, d && { turn: d.turn, hp: d.hp, enemy: d.enemyHp }, before.herbs - next.herbs);
   if (previous.duel && !current.duel && (current.wins > previous.wins || current.losses > previous.losses)) {
     const past = battleSnapshot(before);
     arenaAftermath.value = past;
@@ -131,7 +137,6 @@ watch(() => props.game, (next, before) => {
       result: current.wins > previous.wins ? "win" : lost ? "loss" : "withdraw",
     };
     if (request) {
-      const round = arenaRound(before, request.stance, request.art, request.order);
       if (round && past && round.outcome !== 'ongoing') {
         const snapshot = { ...past, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
           effect: arenaResponse(request.stance) };
@@ -198,7 +203,7 @@ const intentText: Record<Stance, string> = {
     <template v-else>
       <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
         <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
-        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
+        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :healing="healing" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
         <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
       </div>
       <SceneBackdrop

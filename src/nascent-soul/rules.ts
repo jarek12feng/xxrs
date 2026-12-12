@@ -272,7 +272,7 @@ export function nascentQuote(s: State, a: NascentAction) {
               companionContact(s).present ||
               (companionContact(s).invitationCurrent)
             ),
-          "先与实际能相见的伴侣约好仪式，暂缓不影响凝婴",
+          "这场礼得先约好见面再办。也可暂缓，先闭关凝婴。",
         );
       if (a.choice === "discuss")
         need(
@@ -538,7 +538,9 @@ export function runNascent(
     record(
       isCrossingAction(a.kind) && s.status === "alive"
         ? `护渡暂歇，已过${elapsed.elapsed}月。${crossingView(s).boat}，还未设下彼岸路标。料理眼前之事后，可回原处引舟。`
-        : "行功暂止，已耗年月保留；本次物资未扣、成果未结算。处理眼前消息后可继续。",
+        : s.status === "alive"
+          ? `已过${elapsed.elapsed}月。事情还没办完，钱物都没动。先处理眼前的事，再回来继续。`
+          : "此事未竟，钱物尚未动用。",
     );
     return finish();
   }
@@ -724,7 +726,7 @@ export function runNascent(
     case "review":
       n.reviewed = true;
       record(
-        "你将离照丹室记录与今世药性逐条互验。后续每炉灵草由6降为4，稳火方案可确定成丹；辨清药性使正式行功初始稳定由6增至7，遇到一次资源接续不稳时多留一分收势余地。",
+        "你把离照的炉录迎着灯一照，才看清末行的小字：“潮沫尽去，省草二株。”往后每炉只需4株灵草，稳火必成丹。凝婴时起手的稳定从6升至7。",
       );
       break;
     case "brew":
@@ -749,20 +751,20 @@ export function runNascent(
       record(
         a.choice === "independent"
           ? "你依离照学到的阵理修复古渡旧静室，亲自校验灵流与退路。"
-          : "你用已完成的探境实测换得轮用灵地，支付维护费用；不因此加入外宗。",
+          : "你把勘查手记交给守地人，付清修缮钱。他在轮值簿上写下你的名字：“这几个月归你用，宗籍照旧。”",
       );
       break;
     case "protection":
       n.protection = a.choice;
       record(
         a.choice === "array"
-          ? `你布好外护阵，将突变导往废弃泄流道。渡劫护体增加${3 * combatUnit(s.realm)}，护持不依赖伴侣在场。`
-          : `合作道友轮值守住外围，使你能多保留${18 * combatUnit(s.realm)}气势迎雷；不代渡，也不要求恋爱或宗籍。`,
+          ? `你将阵脚接入旧泄流道。阵旗一立，余雷便有了去处。即便独自迎雷，护体增加${3 * combatUnit(s.realm)}点。`
+          : `几位道友分守阵门。领头的朝你拱了拱手：“外头交给我们。雷落下来的时候，你只管守住自己的心神。”迎雷时气势 +${18 * combatUnit(s.realm)}。`,
       );
       break;
     case "strategy":
       n.strategy = a.choice;
-      record("已更改凝婴丹元与心神分配；正式叩关前仍可调整。");
+      record("丹元与心神已按所选法门调匀。服丹之前，还能改。");
       break;
     case "recover":
       s.injury = Math.max(0, s.injury - preparationRates.healing);
@@ -783,7 +785,7 @@ export function runNascent(
         stability: n.reviewed ? 7 : 6,
       };
       record(
-        `化婴丹已服下。${channelingSituation(s)}丹元和心神必须留给后续两段；失稳会耗去此丹并留下可恢复伤势。`,
+        `化婴丹已服下。${channelingSituation(s)}往后两段都要动用丹元和心神，记得留些余力。若气息失稳，丹药就白费了，还得养伤。`,
       );
       break;
     case "step": {

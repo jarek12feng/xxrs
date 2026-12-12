@@ -246,7 +246,7 @@ export function mistGoal(s: State): string {
     return "追查陈渡的来信，找出护路印与陆迟父亲的关系。";
   if (m.stage === "shrine")
     return m.revisited
-      ? "你已照见旧墙后的归路誓言。此章已了，可另探一处旧迹，或继续看山河见闻。"
+      ? "旧墙后的誓言已看清了。还想找旧迹，就翻翻山河见闻。"
       : m.lamp
         ? "举起探灵灯，看看当初无法看见的东西。"
         : "记住这道看不清的刻痕。雾海来信提到的灯，也许能照出它。";
@@ -254,8 +254,8 @@ export function mistGoal(s: State): string {
     return "陈渡留下的记录或许能解释这封来信。案旁的旧灯仍泛着灵光。";
   if (m.stage === "home" && m.revisited)
     return s.journey.maps.sea === 3
-      ? "归灯与家书都已完成。可补探尚未走过的旧迹，或回看人物旧事。"
-      : "归灯已经点亮，本章已完成。其余旧迹仍可补探；陆迟家书的后续，见山河探索·道友寻亲。";
+      ? "归灯亮了，陆家的信也送到了。还有没走过的旧迹，随时可以再去。"
+      : "归灯已亮，雾海之行已完成。要问陆迟的家书，去山河探索里找「道友寻亲」。其余旧迹也可再探。";
   if (m.stage === "home" && s.journey.maps.sea === 3 && !m.settled)
     return "把护送记录抄一份，托郁青捎去陆家。";
   if (m.stage === "home")
@@ -288,11 +288,11 @@ export function mistGoal(s: State): string {
       : m.vow === "none"
         ? "到回声阵前选定追信或护归路，再决定是否入阵。"
         : m.insight && !m.ward
-          ? "失败带回了阵眼情报。回营研究护归法，或提高自身能力，再来验证准备。"
-          : "把握与代价已明确，可以挑战，也可以回营调整准备。";
+          ? "上回闯阵时，你记下了阵眼换气的节拍。回营研究护归法，闯阵把握 +20，最高 100%。"
+          : "现在可以入阵。若把握不大，先回营整备。";
   if (m.passed)
     return m.revisited
-      ? "归灯已经点亮。这一章已完成，未走过的旧迹仍可补探。"
+      ? "归灯已经点亮，没走过的旧迹还可以再去。"
       : m.settled
         ? "你已带回探灵灯。重访旧山祠，或用新本领补探药圃。"
         : "回坊市与等你的人分享真相，再带灯重访旧山祠。";
@@ -477,7 +477,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
       s.stones -= 6;
       m.ward = true;
       m.result =
-        "郁青的货车沿你斩开的商道运来桥材。药工架好撤退便桥，你不必先闯阵受伤才找到归路。护归准备 +20，与研究护归法不叠加。青嶂托车带来一捆护栏木，却没有捎来问候。";
+        "郁青的货车沿你斩开的商道运来桥材。药工把便桥架到阵门边，退路有了着落。护归准备 +20，与研究护归法不叠加。青嶂托车带来一捆护栏木，却没有捎来问候。";
       break;
     case "receive":
       m.stage = "letter";
@@ -499,7 +499,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
           ? "你把折返的路画给陆迟。他收起纸条，把柱下盘好的归绳递给你。"
           : action === "luchi"
             ? "陆迟带来药囊：“药圃的根脉我能帮忙。父亲的事，我们一步步查。”"
-            : `${mistPartner(s).name}收好行囊：“废驿的旧阵我可以帮你辨认。但我的心愿，是让这条路以后也有人能走。”`;
+            : `${mistPartner(s).name}收好行囊：“我来辨阵，你沿途留个记号。下回再有人进雾海，也好照着走。”`;
       break;
     case "garden":
     case "station":
@@ -563,7 +563,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
       m.ward = true;
       m.result = s.journey.mentor
         ? "执事根据你带回的阵眼记录，教你以三息护住归绳。入阵把握 +20。"
-        : "你把失败带回的节拍反复推演，找到了三息换气的空隙。本章把握 +20；归绳随灵流起伏，不再绷紧。";
+        : "你循着上回记下的节拍试了几遍，阵眼每次换气都要歇上三息。趁这时放绳，绳子便不再绷紧。闯阵把握 +20。";
       break;
     case "read":
       m.lamp = true;

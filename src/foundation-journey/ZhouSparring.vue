@@ -22,6 +22,7 @@ const duel = computed(() => practice.value.duel);
 const outcome = ref<"win"|"loss"|"ongoing">("ongoing");
 const result = ref("");
 const art = ref<CombatArt>();
+const recovered = ref(0);
 const contact = ref<ReturnType<typeof swordPursuit>>();
 const arts = computed(() => foundationArts(view.value));
 const snapshot = computed(() => ({
@@ -46,6 +47,7 @@ function play(id: string) {
     (healing ? `，回气 ${healing}` : "") + (herbs ? `，演练耗草 ${herbs}` : "") + "。";
   contact.value = technique?.id === "swordRush" ? swordPursuit(view.value) : undefined;
   art.value = technique?.id;
+  recovered.value = healing;
   outcome.value = turn.outcome;
   practice.value = turn.practice;
 }
@@ -55,7 +57,7 @@ function play(id: string) {
     :hotspots="[]" battle :battle-inspector="false">
     <template #world>
       <CombatField :equipment="view" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"
-        :realm="game.realm" :art="art" :pursuit="contact" :data-retreat="retreatWindow(view)"/>
+        :realm="game.realm" :art="art" :healing="recovered" :pursuit="contact" :data-retreat="retreatWindow(view)"/>
       <CombatBar v-if="outcome==='ongoing' && !(round && result)" :turn="duel.turn" :battle="duel" :player="duel.hp" :player-max="duel.maxHp!"
         :enemy="duel.enemy" :enemy-max="duel.maxEnemy!" enemy-name="周雁回" :options="choices"
         :tell="foundationBattleCue(view)" :help="foundationBattleHint(view)" :busy="busy"

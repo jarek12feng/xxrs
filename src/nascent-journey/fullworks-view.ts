@@ -9,7 +9,7 @@ import { currentFullMoves, fullSurveys, fullWorksFailureObservation, fullWorksSi
 
 const names: Record<FullWorksMove,string> = {
   reviseNear:"拓宽梨园近渠", reviseFar:"拓宽药庄远渠", reviseTwo:"以二格立闸齿", reviseThree:"以三格立闸齿",
-  reviseBright:"以亮星作归刻", reviseOffset:"以暗星错刻另起一环", surveyFull:"循线测绘筹余料", fundFull:"付清余料", buildFull:"接续工程余段",
+  reviseBright:"以亮星作归刻", reviseOffset:"以暗星错刻另起一环", surveyFull:"循线测绘筹余料", fundFull:"付清余料", buildFull:"接着动工",
   cutTrunk:"截去吞水旧干", floodTrunk:"开足旧干总阀", feedBeds:"在畦尾接通分水板", yieldRoots:"收念，由种药人接水",
   soundKeel:"贴着龙骨放测绳", dropSeed:"割种袋，轻船过闸", useWharfGear:"用渡工留下的备具", handLock:"把上闸钥印交给闸工", delayThree:"第三格放重舟", delayFour:"第四格放重舟", leaveHelm:"松开闸柄，看下一班船",
   enterChart:"从炉沿照向天门", steerMirror:"沿镜向错半寸转针", steerGlare:"照原图同向转针", leaveAnchor:"留下自己的归标", repairFull:"重校失准处",
@@ -49,22 +49,22 @@ export function fullWorksGoal(j: NascentJourney): string {
   if (p === "none" || !j.works.complete || j.growth.cultivation < 1800 || j.growth.cultivation === 2400) return "";
   if (f.phase === 3) {
     const site = {lamp:"晴川药庄的山泉分水石",locks:"接舟岸的双岸水则石",beacon:"云外炉台的炉沿界石"}[p];
-    return j.growth.cultivation < 2399 ? `全域承压已通过。回古渡静室将婴元修至2399，再到${site}旁归一收念。`
-      : `婴元已至2399，全域负载依然平稳。到${site}旁收回最后一缕神念。`;
+    return j.growth.cultivation < 2399 ? `两岸已稳。回古渡静室将婴元修至2399，再到${site}旁归一收念。`
+      : `婴元已至2399。到${site}旁收回最后一缕神念。`;
   }
   const t = fullWorksTerms(p), proto = worksTerms(p);
   if (!f.revised) {
     const reading = p === "lamp" ? (firstLampEnd(j) === "near" ? "阀落时梨园近灯先灭，药庄远灯尚有余光。" : "阀落时药庄远灯先熄，梨园近灯迟了半息。")
       : p === "locks" ? `样舟尾浪退净时，下闸刻漏走到第${lockWindow(j) === 2 ? "二" : "三"}格。`
       : "主标熄灭后，银叶只沿错开半寸的暗星归来。";
-    return `古渡样图上还留着小试读数：${reading}`;
+    return `古渡的样图旁，留着上回的批注。「${reading}」`;
   }
-  if (!f.paid) return `古渡料账已扣除一期 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 月。余料 ${t.cost.toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
-  if (f.installed < t.months) return `余料已齐，古渡尚有 ${t.months-f.installed} 个月的工段待装。`;
+  if (!f.paid) return `上回试做花了 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 个月，都已入账。还需料钱 ${t.cost.toLocaleString("zh-CN")} 下品，工期 ${t.months} 个月。`;
+  if (f.installed < t.months) return `料已备齐。回古渡再做 ${t.months-f.installed} 个月就能完工。`;
   if (p === "locks" && f.phase === 2 && f.landing) return landingRecord(j) + "闸工等你交出闸柄。";
   if (p === "locks" && f.failed) return fullWorksFailureObservation(j) + "侧渡小艇就在船边。";
   if (p === "locks" && f.sounded && f.phase === 1) return convoyReading(j);
-  if (f.failed) return fullWorksFailureObservation(j) + "可在原处重校一月，原有工段均保留。";
+  if (f.failed) return fullWorksFailureObservation(j) + "在原处花一个月调准即可。做好的部分不用拆。";
   return p === "lamp" ? lampTrialGoal(j) : trialGoals[p][f.phase] ?? "";
 }
 

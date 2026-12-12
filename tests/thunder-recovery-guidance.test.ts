@@ -16,7 +16,8 @@ it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗�
   s.herbs = 20;
   s.nascentSoul.thunder.battle!.hp = 4000;
   s.journey.main = 'spring'; s.conclave.method = 'inherit'; s.outerSea.method = 'continue';
-  expect(thunderRecoveryGuidance(s)).toContain('长春诀当前生效');
+  expect(thunderRecoveryGuidance(s)).toContain('耗1株灵草，最多回气700点');
+  expect(thunderRecoveryGuidance(s)).toContain('气势耗尽就来不及了');
   expect(thunderExchange(s, 'guard')!.herbs).toBe(1);
   const guard = thunderExchange(s, 'guard')!;
   expect(guard.healing).toBe(700);
@@ -28,7 +29,7 @@ it('回气提示与正式天劫的主修生效条件一致；非长春诀不耗�
     if (replacement === 'conclave') off.conclave.method = 'still';
     else if (replacement === 'outerSea') off.outerSea.method = 'clear';
     else off.journey.main = 'blade';
-    expect(thunderRecoveryGuidance(off)).toContain('携带灵草不会自动回血');
+    expect(thunderRecoveryGuidance(off)).toContain('护体承雷不会耗草回气');
     expect(thunderExchange(off, 'guard')!.herbs).toBe(0);
     expect(thunderExchange(off, 'guard')!.healing).toBe(0);
   }

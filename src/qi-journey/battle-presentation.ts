@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
+import { committedHealing } from "../presentation/committed-healing";
 import type { CombatArt, Move } from '../combat';
 import type { State } from '../core';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
@@ -65,9 +66,7 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
     if (live) {
       if (action.art !== 'vialStream' || action.move !== 'guard') return;
       const round = qiRound(before, action.move, action.art);
-      if (round?.outcome === 'ongoing' && live.turn === round.battle.turn && live.hp === round.battle.hp &&
-          live.enemy === round.battle.enemy && live.effect === action.move && after.herbs === round.remainingHerbs)
-        healing.value = round.healing;
+      if (live.effect === action.move) healing.value = committedHealing(round, live, before.herbs - after.herbs);
       return;
     }
     const old = qiBattleSnapshot(before);
@@ -76,6 +75,7 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
     if (action.move === 'withdraw') return;
     const turn = qiRound(before, action.move, action.art);
     if (!turn || (action.move === 'valley:harvest' && turn.outcome !== 'loss')) return;
+    if (action.art === 'vialStream') healing.value = committedHealing(turn, live, before.herbs - after.herbs);
     const baitDrifts = action.move === 'valley:lure' ? springBaitDrifts(before) : undefined;
     // Some route objectives end the encounter without exhausting either side.
     const snapshot = {

@@ -196,7 +196,7 @@ watch(() => props.game, (next, before) => {
       changes: pillsBefore === pillsAfter ? [] : [{ label: '养神丹', before: pillsBefore, after: pillsAfter, good: pillsAfter > pillsBefore }],
       notes: [next.nascentJourney.note],
       payoff: outcome.rounds.map((round, index) => `${phaseNames[index]} · 关分 ${round.score.toFixed(1)} / 100`),
-      cost: '本次叩门实际得失',
+      cost: '叩门得失',
       next: won ? '迈上门外第一阶，再走到天外渡头。' : returned ? '循索回岸，依约把所见交给后来的人。' : '回到人间，将三关的经历写进未竟的手稿。',
     }, gateStart, next, resumedGate),
   };
@@ -280,7 +280,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         <summary>查看行装与三关推演</summary>
         <EndingPreview :game="game" />
       </details>
-      <details v-if="ending.rounds.length"><summary>三关实际读数</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
+      <details v-if="ending.rounds.length"><summary>三关得分</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
 
     </template>
   </NarrativeStage>

@@ -45,7 +45,14 @@ export function conclaveTactics(s:State,move:Move){
    else add(5,-2,phase.seal.form.opening);
   }
  }else if(d.index===1){
-  if(phase.mode==='surge')add(0,(s.conclave.attuned?8:16)-(d.effect==='discern'?8:0)-(move==='guard'?8:0),s.conclave.attuned ? '定神珠挡去一层阵压；先辨阵路或当面守势，还能卸去余劲。' : '阵压直冲识海；先辨阵路或当面守势，可以卸力。');
+  if(phase.mode==='surge'){
+   const read=d.effect==='discern';
+   const pressure=(s.conclave.attuned?8:16)-(read?8:0)-(move==='guard'?8:0);
+   const cue=s.conclave.attuned?'定神珠挡去一层阵压。':'阵压直冲识海。';
+   add(0,pressure,cue+(read?'你已辨清阵路，避开了正面一击。':'先辨阵路或当面守势，可以卸力。'));
+   if(read && move==='strike')add(6,0,'顺着亮起的暗纹，一击打在阵隙上。');
+   if(read && move==='discern')add(-10,0,'多看了一眼，阵隙已经合拢。');
+  }
   if(move==='strike' && d.effect!=='discern')add(6,4,'抢攻阵枢，承担额外反震。');
  }else if(phase.mode==='surge'){
   if(move==='guard')add(-2,-5,'稳守接住潮击。');

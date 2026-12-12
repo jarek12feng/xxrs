@@ -234,7 +234,7 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
     compareRawPlate: "盘背留着旧闸停轴的原刻；若档尾被石叶压住，可以借盘复读。",
     reserveEbb: "此班先让给岸民。等人过完，澄渊宗才会从侧汊放出无人测舟。",
     receiveEbbBoat: "验过舷上两道水印，再把空船交还岸班。浮标若被卷走，还可凭水签对出时辰。",
-    inviteYoungSword: "接约后他会换木剑。以当前功法和装配过招，不用丹药，点到即止。",
+    inviteYoungSword: "他会换上木剑。你照常用随身的法器和功法，切磋时不用丹药，点到即止。",
     seekMedicineSteps: "泉边少了一枚药果，山道转弯处却沾着湿泥和新断的果梗。",
     offerTrailMedicine: `以稳婴之法为他分药。他带走的半剂可延寿${queRemedyYears}年，你得药引。`,
     readEmptyCalyx: "把神念顺着新断的果梗送入根须，自己试出同一种药性。",
@@ -270,7 +270,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
     }
     case "seekMedicineSteps":
       p.trail = "tracks";
-      return "你循折梗翻上山梁，阙行舟已经摘走熟药，瓷瓶还没封口。回头望去，泉水正从空萼往根里走。";
+      return "你循折梗翻上山梁，阙行舟的瓷瓶还没封口，熟药已在瓶里。「晚了一步。」他拿瓶口指了指你身后，「瞧，药一离枝，泉水就往根里走了。」";
     case "offerTrailMedicine":
     case "readEmptyCalyx": {
       const exchanged = k === "offerTrailMedicine";
@@ -298,7 +298,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
         ? "你按半张炉图把空药瓶系在返流绳尾。瓶底藏着他亲手写的最后一笔水数；接班人照它将失了主人的绳收回人界。"
         : result === "opposed"
           ? "他抢扣旁闸，要借凡舟那道水头先走一步。你横臂封住闸牙，他的旧刀崩了口。岸下舟影安稳，两人各自收回半张图。"
-          : "你用自己的炉绳替下牵在民舟上的绳头。他走下岔口压住副轴，二人并肩守到渡灯转亮。他摘下空瓶留给守闸人作当日水签。";
+          : "你用自己的炉绳替下牵在民舟上的绳头。「绳头给你，副轴归我。」他走下岔口压住副轴，两人并肩守到渡灯转亮。他摘下空瓶留给守闸人作当日水签。";
     }
     case "readQueWitness":
     case "matchEbbSlip":
@@ -319,7 +319,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       p.plate = "loan";
       return (j.boat.inscription
         ? "衡璇执事把签押原拓夹进公本，淡痕一笔未改。"
-        : "衡璇执事把你从残刃记下的炉声和方位编进公本。") + "她从架上取下阵盘，把借单推到你面前。";
+        : "衡璇执事把你从残刃记下的炉声和方位编进公本。") + "她从架上取下阵盘，把借单推到你面前。「在这儿落个款。还盘时，咱们还照这本簿子点。」";
     case "compareRawPlate": {
       p.plate = "copied";
       const restores = j.gate.response === "brake" && !j.gate.backup;
@@ -334,7 +334,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
     }
     case "reserveEbb":
       p.skiff = "reserved";
-      return "你让出这班退潮，在渡口等了一月。岸民的末舟回了灯，澄渊船工才系好两道签，从侧汊放出空舟。";
+      return "你让出这班退潮，在渡口等了一月。岸民的末舟回了灯。澄渊船工探身看过汊口，扬声喊道：「末船靠稳了！挂双签，放空舟！」空舟顺着侧汊滑了出去。";
     case "receiveEbbBoat": {
       p.skiff = "returned";
       const restores = j.gate.response === "bank" && !j.gate.backup;
@@ -350,7 +350,7 @@ export function resolvePeople(s: State, k: PeopleMove): string {
     case "inviteYoungSword":
       p.duel = startBattle(readiness(s, 1).hp, challenger.hp);
       delete p.challenge;
-      return "后辈解下佩剑，换了木剑。他往灯架前站定。" + tells[0];
+      return "后辈解下佩剑，换了木剑。「请前辈指点。」他往灯架前站定。" + tells[0];
     case "endYoungBout":
       delete p.duel;
       p.challenge = "yielded";

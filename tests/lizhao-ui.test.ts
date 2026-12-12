@@ -345,6 +345,7 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
     expect(host.querySelector(".combat-bar")).toBeTruthy();
     expect(host.textContent).toContain("积毒");
     expect(host.textContent).toContain("材料与已开道路保留");
+    const previous = state.value.lizhao.duel!;
     const move = chooseLizhaoMove(state.value);
     await click(
       { guard: "守势护丹", strike: "破枢反击", discern: "辨影排毒" }[move],
@@ -353,10 +354,17 @@ it("热点只读，现场命令结算准备与战斗，刷新后从保存战况�
     expect(host.querySelector('.tide-array[data-cast]')).toBeNull();
     await vi.advanceTimersByTimeAsync(180);
     expect(host.querySelector('.tide-array[data-cast]')).toBeTruthy();
+    expect(host.querySelector(".impact-readout")).toBeNull();
+    await vi.advanceTimersByTimeAsync(280);
+    const current = state.value.lizhao.duel!;
+    expect(host.querySelector(".impact-readout.foe")?.textContent).toContain(String(previous.enemy - current.enemy));
+    if (current.toxin !== previous.toxin)
+      expect(host.querySelector(".impact-readout.self")?.textContent).toContain(String(Math.abs(current.toxin - previous.toxin)));
     const saved = JSON.stringify(state.value);
     window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
     await nextTick();
     expect(host.querySelector('.tide-array[data-cast]')).toBeNull();
+    expect(host.querySelector(".impact-readout")).toBeNull();
     expect(JSON.stringify(state.value)).toBe(saved);
     state.value = JSON.parse(JSON.stringify(state.value));
     await nextTick();

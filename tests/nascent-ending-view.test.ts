@@ -175,7 +175,9 @@ describe("圆满后的门尺与天外书信",()=>{
     const panel = host.querySelector(".knock-preview")!;
     const readout = panel.textContent!;
     expect(readout.indexOf("预计均分")).toBeLessThan(readout.indexOf("熄主标，实走副路"));
-    expect(readout.indexOf("正式叩天门")).toBeLessThan(readout.indexOf("查验装配、实证与三关分解"));
+    expect(readout).toContain("正式叩天门");
+    expect(readout).toContain("查看行装、过门准备和各关得分");
+    expect(readout.indexOf("正式叩天门")).toBeLessThan(readout.indexOf("查看行装、过门准备和各关得分"));
     expect(panel.querySelector("details")?.open).toBe(false);
     host.querySelector<HTMLButtonElement>("[data-journey-action=startKnock]")!.click();
     await nextTick();

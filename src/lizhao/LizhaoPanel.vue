@@ -28,7 +28,6 @@ import { lizhaoAllocationResult, lizhaoOptions } from "./view";
 import {
   lizhaoGoal,
   lizhaoQuote,
-  lizhaoExchange,
   lizhaoFoe,
   lizhaoTell,
   type LizhaoAction,
@@ -61,6 +60,7 @@ onBeforeUnmount(() => emit("finishing", false));
 const visibleLocation = computed(() => shown.value?.location ?? l.value.location);
 const visibleOpponent = computed(() => shown.value?.kind ?? l.value.duel?.kind);
 const discerned = ref(false);
+const toxinChange = ref(0);
 const allocationResult = ref<ReturnType<typeof lizhaoAllocationResult>>();
 let submitted: { state: State; move: Move } | undefined;
 function battleSnapshot(game: State): CombatSnapshot | null {
@@ -78,15 +78,18 @@ watch(() => props.game, (after, before) => {
   terminal.stop();
   retained.value = null;
   const previous = before.lizhao.duel;
-  discerned.value = request?.state === before && request.move === "discern" &&
-    !!lizhaoExchange(before, request.move)?.correct;
+  const round = request?.state === before ? lizhaoRound(before, request.move) : null;
+  discerned.value = request?.move === "discern" && !!round?.exchange.correct;
+  const current = after.lizhao.duel;
+  toxinChange.value = previous && previous.kind !== "han" && round &&
+    (!current || (current.kind === previous.kind && current.turn === previous.turn + 1))
+    ? (current?.toxin ?? round.exchange.toxin) - previous.toxin : 0;
   if (!previous || after.lizhao.duel) return;
   const snapshot = battleSnapshot(before)!;
   const close = { snapshot, kind: previous.kind, location: before.lizhao.location, tideWindow: lizhaoWindow(before) };
   retained.value = close;
   if (request?.state !== before) return;
   const { move } = request;
-  const round = lizhaoRound(before, move);
   if (!round) return;
   const { turn, hp, enemy } = round.battle;
   const ending = { ...close, snapshot: { ...snapshot, turn, player: hp, enemy, effect: move } };
@@ -158,6 +161,15 @@ const points = computed(() => {
 });
 const combat = useCombatPresentation(() => artifactOpen.value || props.game.itemGrowth.golden.duel
   ? null : shown.value?.snapshot ?? battleSnapshot(props.game));
+const impact = computed(() => {
+  const beat = combat.beat.value;
+  if (!beat || (beat.phase !== "impact" && beat.phase !== "return")) return;
+  return {
+    enemy: beat.enemyLost,
+    self: beat.snapshot.player - beat.previousPlayer,
+    duration: beat.impactMs + "ms",
+  };
+});
 const combatEffect = computed(() => {
   const beat = combat.beat.value;
   return beat?.phase === "strike" || beat?.phase === "impact" ? beat.snapshot.effect : "";
@@ -304,11 +316,11 @@ const hero = computed(() =>
         :cast="combatEffect"
         :hit="combat.beat.value?.phase === 'impact' && combat.beat.value.enemyLost > 0"
       />
-      <img class="lizhao-hero" decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
+      <img class="lizhao-hero" :class="{ hit: impact && impact.self < 0 }" decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
       <figure
         v-if="(visibleOpponent && visibleOpponent !== 'outer') || visibleLocation === 'bay'"
         class="lizhao-enemy"
-        :class="[combatEffect, { surrendered: awaitingDecision }]"
+        :class="{ surrendered: awaitingDecision, advancing: combat.beat.value?.phase === 'strike', hit: impact?.enemy }"
       >
         <img
           :src="foeArt"
@@ -337,6 +349,15 @@ const hero = computed(() =>
         :phase="combat.beat.value.phase"
         ordinary
       />
+      <template v-if="impact">
+        <strong v-if="impact.enemy" class="impact-readout foe" aria-hidden="true"
+          :style="{ animationDuration: impact.duration }">−{{ impact.enemy }}</strong>
+        <strong v-if="impact.self || toxinChange" class="impact-readout self" aria-hidden="true"
+          :style="{ animationDuration: impact.duration }">
+          <span v-if="impact.self" :class="{ restored: impact.self > 0 }">{{ impact.self > 0 ? '+' : '−' }}{{ Math.abs(impact.self) }}</span>
+          <small v-if="toxinChange" :class="{ restored: toxinChange < 0 }">{{ toxinChange > 0 ? '积毒 +' : '排毒 ' }}{{ Math.abs(toxinChange) }}</small>
+        </strong>
+      </template>
       <figure v-if="!held && harborOutcome" class="harbor-outcome">
         <img :src="harborOutcome.prop" alt="" />
         <figcaption>{{ harborOutcome.marker }}</figcaption>
@@ -470,12 +491,33 @@ const hero = computed(() =>
   color: #f3dfb4;
   font-size: 13px;
 }
-.lizhao-enemy.strike {
-  animation: foe-recoil 0.65s ease-out;
+.impact-readout {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  white-space: nowrap;
+  translate: -50% 0;
+  text-shadow: 0 2px 3px #170e08, 0 0 6px #140e08;
+  color: #ffb494;
+  font: bold clamp(21px, 2vw, 36px) Georgia, serif;
 }
-.lizhao-enemy.guard,
-.lizhao-enemy.discern {
-  animation: foe-advance 0.65s ease-out;
+.impact-readout.self { left: anchor(--caster center, 32%); bottom: anchor(--caster top, 70%); }
+.impact-readout.foe { left: anchor(--foe center, 62%); bottom: anchor(--foe top, 70%); color: #ffe7a3; }
+.outer-battle .impact-readout.foe { bottom: 49%; }
+.impact-readout small { display:block; color:#f5c5ff; font-size:.72em; }
+.impact-readout .restored { color:#aeffdb; }
+@media (prefers-reduced-motion: no-preference) {
+  .impact-readout { animation: impact-rise ease-out both; }
+  .lizhao-hero.hit { animation: hero-recoil .26s ease-out; }
+  .lizhao-enemy.hit { animation: foe-recoil .32s ease-out; }
+  .lizhao-enemy.advancing { animation: foe-advance .24s ease-out; }
+}
+@keyframes hero-recoil { 30% { translate:-9px 1px; filter:brightness(1.24); } }
+@keyframes impact-rise {
+  from { transform:translateY(6px) scale(.88); }
+  25% { transform:translateY(-4px) scale(1.1); }
+  80% { opacity:1; }
+  to { transform:translateY(-20px); opacity:0; }
 }
 .outer-battle :deep(.world-figures) { container-type: size; }
 .lizhao-exchange {
@@ -623,8 +665,8 @@ const hero = computed(() =>
 @media (min-width: 1100px) {
   .pool-battle :deep(.combat-bar) { left: 52%; right: 2%; bottom: 4%; max-height: 75%; overflow-y: auto; }
   .pool-battle :deep(.combat-commands) { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .pool-battle .lizhao-hero { left: 7%; bottom: 14%; height: 44%; }
-  .pool-battle .lizhao-enemy { left: 28%; bottom: 14%; width: 20%; height: 44%; }
+  .pool-battle .lizhao-hero { left: 7%; height: 44%; }
+  .pool-battle .lizhao-enemy { left: 28%; width: 20%; height: 44%; }
   .pool-battle .lizhao-exchange { left: 18%; width: 22%; }
   .pool-battle .lizhao-implement { --cast-left: 16.5%; --cast-right: 62%; }
 }

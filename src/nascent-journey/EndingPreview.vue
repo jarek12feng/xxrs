@@ -15,19 +15,19 @@ const names = ["裂界","护婴","定标"];
 const weak = computed(()=>preview.value.conservative.indexOf(Math.min(...preview.value.conservative)));
 const advice = computed(()=>{
   if (base.value.breach?.tied) return "副绳已经系妥。裂界时须腾一手守绳，定标失准时可循绳回岸。";
-  if (canLeaveSeamMark(base.value)) return "主修已通达，根基也足以一手过门、一手留印。直接入门，读准云缝便能留一条回路；花一月系副绳则可在失手后循绳定标。";
+  if (canLeaveSeamMark(base.value)) return "主修已通达，根基也足以一手过门、一手留印。直接入门，读准云缝便能留一条回路。花一月系副绳则可在失手后循绳定标。";
   if (base.value.breach && base.value.breach.training<2) return "主修尚未通达，运功过缝时还腾不出一手留印。可回静室研修，或在旧闸先系一道副绳。";
-  if (!base.value.backup) return "备用归路还没实测。可在旧闸熄主标，花一月走通副路；副绳可接回失手的定标。";
-  if (!base.value.ward) return "当前行装缺护婴实证。可练护神法，或炼成并装备定神珠；婴影离身时，收念就更稳。";
-  return ["裂界最受战力影响。可换主修或御器，再以同一道界压试演。","护婴是三关中余量最小的一程。入门后看婴影与脚下的尘纹。","定标余量最小。由副绳回望标背，先辨清真岸和反光。"][weak.value];
+  if (!base.value.backup) return "副路还没走过。可到旧闸熄掉主标，花一个月认路。万一定错了岸，还能循副绳回去。";
+  if (!base.value.ward) return "你还缺一手护婴的本事。练过护神法，或炼成并戴上定神珠，婴影离身时就能稳住心神。";
+  return ["裂界这一关最险。换一门主修功法或一件御器，再试试能否破开这道界压。","护婴这一关最险。入门后看清婴影和脚下的尘纹再收念。","定标这一关最险。回望标背，先辨清真岸和水中倒影。"][weak.value];
 });
 const gap = (value:number)=>value<0.1 ? "不足0.1" : value.toFixed(1);
 const forecast = computed(()=>{
   const low = preview.value.conservative.map((score,i)=>score<55 ? names[i]+"差"+gap(55-score)+"分" : "").filter(Boolean);
   if (preview.value.average<70) low.push("均分差"+gap(70-preview.value.average)+"分");
   if (!low.length && base.value.projectAnchor) return base.value.projectAnchor==="mirror" ? "修为足以承压。过门时，须让炉图上的星位与门外实地相合。" : "修为足以承压。过门时，根标还要接上两岸的活水。";
-  if (!low.length && base.value.tideWindow) return "修为足以承压；最后还须在真岸的水窗落标，断掉归线便会退回人间。";
-  return low.length ? "稳守时"+low.join("，")+"。" : "三关与均分按稳守推演均可过门。";
+  if (!low.length && base.value.tideWindow) return "修为足以承压。最后还须在真岸的水窗落标，断掉归线便会退回人间。";
+  return low.length ? "稳守时"+low.join("，")+"。" : "照此稳守，三关各自的分数和均分都够过门。";
 });
 const sequence = computed(()=>base.value.sequence.map(step=>step.art?combatArts[step.art].name:({strike:"进击",guard:"守势",discern:"辨影"})[step.move]).join(" → "));
 const commitments = computed(()=>{
@@ -38,7 +38,7 @@ const commitments = computed(()=>{
   return "此程由你自行叩门。";
 });
 const facts = computed(()=>[
-  [base.value.pressure,"界压实测"],[base.value.returnProof,"两岸返航"],
+  [base.value.pressure,"已试过界压"],[base.value.returnProof,"两岸返航"],
   [base.value.ward,"可用护婴手段"],[base.value.backup,"已验备用归路"],
 ] as const);
 const dimensions = ["战力","根基","神识","准备"];
@@ -52,10 +52,10 @@ const dimensions = ["战力","根基","神识","准备"];
     <p>预计均分 <b>{{preview.average.toFixed(1)}}</b>。{{forecast}}</p>
     <slot />
     <p>{{advice}}</p>
-    <details><summary>查验装配、实证与三关分解</summary>
+    <details><summary>查看行装、过门准备和各关得分</summary>
       <div class="dimensions"><span v-for="(score,index) in [base.w,base.b,base.s,base.p]" :key="index">{{dimensions[index]}} <b>{{score.toFixed(1)}}</b></span></div>
       <p>根基 {{base.foundation}} · 有效神识 {{base.sense}} · 伤势 {{base.injury}} · 养神丹 {{base.medicine}}。</p>
-      <p>{{sequence}}。三合实测气势 {{base.hp}}，伤害 {{base.damage}}，净承伤 {{base.net}}。</p>
+      <p>{{sequence}}。试过三合，气势 {{base.hp}}，伤害 {{base.damage}}，净承伤 {{base.net}}。</p>
       <p v-if="base.main">主修 {{techniques[base.main as keyof typeof techniques].name}}<template v-if="base.support"> · 辅修 {{techniques[base.support as keyof typeof techniques].name}}</template>。</p>
       <p>御器 {{gearNames}}。</p>
       <p>{{commitments}}</p>

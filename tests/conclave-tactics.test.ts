@@ -2,7 +2,25 @@ import { it,expect } from 'vitest';
 import { conclavePlayer } from '../tools/conclave-checkpoint';
 import { conclaveExchange } from '../src/conclave/rules';
 import { conclaveTactics } from '../src/conclave/tactics';
+import { conclavePhase } from '../src/conclave/phases';
 import { dispatch, migrateSave } from '../src/core';
+it('照神阵枢辨出暗纹后，阵压到来时能趁隙反击或收神守势',()=>{
+ const p=conclavePlayer();p.arrive();p.work(60);p.herbs(30);
+ p.act({kind:'training',style:'ward'});p.battle('contest');p.battle('contest');
+ p.act({kind:'route',route:'shelter'});p.act({kind:'prepare'});p.act({kind:'enter'});p.battle('fight');
+ p.work(30);p.act({kind:'attune'});p.act({kind:'prepare'});p.act({kind:'enter'});p.act({kind:'fight'});
+ p.act({kind:'move',move:'discern'});
+ expect(conclaveTactics(p.state,'discern').adjustments).toHaveLength(0);
+ p.act({kind:'move',move:'discern'});
+ const s=migrateSave(JSON.parse(JSON.stringify(p.state)));
+ expect(conclavePhase(s)?.next).toContain('暗纹只亮一瞬');
+ const repeat=conclaveExchange(s,'discern')!,strike=conclaveExchange(s,'strike')!;
+ expect(strike.damage).toBeGreaterThan(repeat.damage);
+ expect(conclaveExchange(s,'guard')!.incoming).toBeLessThan(repeat.incoming);
+ expect(repeat.note).toContain('阵隙已经合拢');
+ p.act({kind:'move',move:'strike'});
+ expect(p.state.conclave.duel!.enemy).toBe(s.conclave.duel!.enemy-strike.damage);
+});
 it('顾沧遥的辨后破守是可读、可保存的真实收益',()=>{
  const p=conclavePlayer();p.arrive();p.work(30);p.herbs(10);p.act({kind:'contest'});
  const s=p.state, before=JSON.stringify(s), closed=conclaveExchange(s,'strike')!;

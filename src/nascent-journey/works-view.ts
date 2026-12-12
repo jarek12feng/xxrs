@@ -15,12 +15,12 @@ const purpose: Record<WorksPlan,string> = {
 export function worksGoal(j: NascentJourney) {
   const w = j.works;
   if (!j.gate.solved) return "";
-  if (w.complete) return "原型的结果已记进样图，静室积至1799后，可亲自稳住归一的第一缕真息。";
-  if (w.plan === "none") return "古渡试航石埠压着三份样图。舟师愿出勘资，请你到案边看过用料和受益的两地。";
+  if (w.complete) return "样图已试过。回静室将婴元修至1799，便可循图稳住归一的第一缕真息。";
+  if (w.plan === "none") return "古渡试航石埠压着三张样图。舟师招手道：「来，看看哪两处用得上。你肯帮着勘河，工钱我出。」";
   const t = worksTerms(w.plan);
-  if (!w.paid) return `古渡的《${t.name}》原型总需 ${money(t.cost)} 下品，首批器件需装配 ${t.months} 月。`;
-  if (w.installed < t.months) return `《${t.name}》的料已入库，古渡尚余 ${t.months-w.installed} 个月的装配。`;
-  if (w.failed) return worksFailureObservation(j) + "可花一个月在原处重校，料款、装配与读数均保留。";
+  if (!w.paid) return `照《${t.name}》试做一回，首批用料要 ${money(t.cost)} 下品，动工需 ${t.months} 个月。`;
+  if (w.installed < t.months) return `《${t.name}》的料已备齐。古渡还要做 ${t.months-w.installed} 个月。`;
+  if (w.failed) return worksFailureObservation(j) + "在原处花一个月调准即可。装好的器件不用拆，旧刻度还在，也不用再付料钱。";
   if (w.plan === "lamp") {
     if (!w.phase) return "梨园的一对支脉灯对着故乡与药畦，小试先看主阀落下时哪头先暗。";
     if (w.phase === 1) return firstLampEnd(j) === "near" ? "梨园近灯先熄，远灯还拖着一尾余光。" : "药畦远灯已暗，近旁的灯芯还有一点红。";
@@ -41,23 +41,23 @@ export function worksActions(s: State): {kind:WorksMove; label:string; detail:st
   if (!w.paid) {
     for (const kind of Object.keys(plans) as (keyof typeof plans)[]) {
       const plan = plans[kind], t = worksTerms(plan);
-      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} 首期 ${money(t.cost)} 下品、装配 ${t.months} 月，计入全案 ${money(t.fullCost)} 下品、${t.fullMonths} 月。拟案后可换。`);
+      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} 先花 ${money(t.cost)} 下品、${t.months} 个月试做。连同这笔在内，总共要 ${money(t.fullCost)} 下品、${t.fullMonths} 个月。付钱前可换图。`);
     }
     if (w.plan !== "none") {
       const t = worksTerms(w.plan), months = surveyNeeded(s);
       if (months) add("surveyWorks", `承做沿江测绘`, `舟师需要补齐这批浅滩水线，每月 ${money(riverSurveyIncome(s))} 下品；本次可领 ${money(months * riverSurveyIncome(s))} 下品，足额或遇事即停。`);
-      add("fundWorks", `付《${t.name}》一期料款`, `付 ${money(t.cost)} 下品后锁定方案，余下 ${money(t.fullCost-t.cost)} 下品留待后续。本次付款后可按月装配，不重复收费。`);
+      add("fundWorks", `付《${t.name}》一期料款`, `付清首批料钱 ${money(t.cost)} 下品，就不能再换图了。此后可按月动工，余下的 ${money(t.fullCost-t.cost)} 下品等试成后再付。`);
     }
     return actions;
   }
   if (w.plan === "none") return actions;
   const t = worksTerms(w.plan);
   if (w.installed < t.months) {
-    add("buildWorks","赴料架装配原型",`已装配 ${w.installed} / ${t.months} 月。遇事离开可从已完工处接续。`);
+    add("buildWorks","到料架前试装",`已装配 ${w.installed} / ${t.months} 月。遇事离开可从已完工处接续。`);
     return actions;
   }
   if (w.failed) {
-    if (j.location === t.site) add("repairWorks","重校失准的原型","用一月恢复此处的局部原型，料款、船签和已装的器件照旧。");
+    if (j.location === t.site) add("repairWorks","重新校准器件","花一个月调准此处。船签和装好的器件都留着，不用再付料钱。");
     return actions;
   }
   if (w.plan === "lamp") {

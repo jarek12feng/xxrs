@@ -134,7 +134,7 @@ it("gives the tide sword a body-level recoil at contact and keeps it into the re
 });
 
 it.each([
-  [6, 94, true], [0, 94, false], [0, 104, false], [6, 0, false],
+  [6, 94, true], [6, 104, true], [0, 94, false], [0, 104, false], [6, 0, false],
 ] as const)("uses separately committed spirit bottle recovery %i at %i vigor", async (healing, player, show) => {
   vi.useFakeTimers();
   const x = setup({ art: "vialStream", healing });
@@ -145,6 +145,11 @@ it.each([
     vi.advanceTimersByTime(420);
     await nextTick();
     expect(!!x.host.querySelector(".vial-recovery")).toBe(show);
+    expect(x.host.querySelector(".combat-healing")?.textContent).toBe(show ? "回气 +6" : undefined);
+    if (show) expect(x.host.querySelector(".combat-player .combat-loss")?.textContent).toContain(player === 104 ? "−2" : "−12");
+    vi.advanceTimersByTime(520);
+    await nextTick();
+    expect(x.host.querySelector(".combat-healing")).toBeNull();
   } finally { x.close(); }
 });
 
@@ -277,5 +282,27 @@ it.each([
     vi.advanceTimersByTime(220);
     await nextTick();
     expect(x.host.querySelector("[data-impact],.combat-loss")).toBeNull();
+  } finally { x.close(); }
+});
+
+it.each([
+  [baseline.enemyImage, "beast"],
+  ["/art/characters/golem.webp", "stone"],
+  ["/art/characters/raider.webp", "rival"],
+] as const)("a committed incoming blow from %s has a distinct windup and contact", async (enemyImage, intent) => {
+  vi.useFakeTimers();
+  const start = {...baseline, enemyImage, tell: "guard" as const};
+  const x = setup({}, start);
+  try {
+    expect(x.host.querySelector("[data-pressure]")).toBeNull();
+    x.snapshot.value = {...start, turn:1, effect:"guard", player:98};
+    await nextTick();
+    expect(x.host.querySelector("[data-pressure]")?.getAttribute("data-pressure")).toBe(intent);
+    vi.advanceTimersByTime(180); await nextTick();
+    expect(x.host.querySelector(".incoming-stroke")).not.toBeNull();
+    vi.advanceTimersByTime(240); await nextTick();
+    expect(x.host.querySelector(".incoming-stroke")).toBeNull();
+    vi.advanceTimersByTime(520); await nextTick();
+    expect(x.host.querySelector("[data-pressure]")).toBeNull();
   } finally { x.close(); }
 });

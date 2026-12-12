@@ -25,6 +25,18 @@ export function expectedMove(s: State): Move {
     return (["strike", "guard", "discern"] as const)[d.turn % 3]!;
   return e.pattern[d.turn % e.pattern.length]!;
 }
+// A fresh set of marks can be read again even after a missed response.
+export function fadedWellMarks(s: State, move: Move) {
+  const d = s.foundationJourney.duel;
+  if (d?.ruleset !== 2 || d.id !== "well" || d.effect !== "discern" ||
+      move !== "discern" || expectedMove(s) === "discern") return;
+  const damage = 4, incoming = 3;
+  return {
+    damage: -damage, incoming,
+    note: `阵纹已暗，再辨就迟了。伤害 −${damage}、承伤 +${incoming}。`,
+  };
+}
+
 export function tacticalCue(s: State): string {
   const d = s.foundationJourney.duel;
   if (!d || d.ruleset !== 2) return "";
@@ -58,9 +70,19 @@ export function tacticalCue(s: State): string {
         : "他记着你的上一招，同招连用会被阵盘截住。";
     case "culmination":
       return {
-        guard: "第一重：先稳住经脉，接住下压的乱流。",
-        discern: "第二重：辨清两股风的去向，换招时顺势贯流。",
-        strike: "最后一重：趁灵流合到一处，放出所蓄之力。",
+        guard: d.effect === "guard"
+          ? "第一重：风还压着石阶。刚守过一合，可趁这口气还在，用破绽反击。"
+          : "第一重：枯叶贴地，先用守势化劲稳住腕脉，蓄力再反击。",
+        discern: d.effect === "discern"
+          ? "第二重：风路已明，趁它们还没合拢，沿着刚才的风路反击。"
+          : "第二重：叶子翻了面，草尖却没动。用凝神辨影找出哪股风在逆行。",
+        strike: d.effect === "guard"
+          ? "最后一重：两股风合流了。趁这一息，用破绽反击送出蓄住的劲。"
+          : d.effect === "discern"
+            ? "最后一重：借刚辨出的风路，趁枯叶悬停时用破绽反击。"
+            : d.effect === "strike"
+              ? "最后一重：这口劲已经送出去了。用守势化劲接住回风，再蓄一口气。"
+              : "最后一重：枯叶悬停，正好用破绽反击。",
       }[expectedMove(s)];
     default:
       return "";
@@ -100,13 +122,20 @@ export function tacticalAdjustment(s: State, move: Move) {
     note += "连守失去腾挪：伤害 −8、承伤 +10；换招后可重新稳住。";
   }
   switch (d.id) {
-    case "well":
+    case "well": {
+      const faded = fadedWellMarks(s, move);
+      if (faded) {
+        damage += faded.damage;
+        incoming += faded.incoming;
+        note += faded.note;
+      }
       if (move === "strike" && wellOpeningWindow(s)) {
         damage += wellOpening.damage;
         incoming -= wellOpening.protection;
         note += wellOpening.note;
       }
       break;
+    }
     case "exit":
       if (d.effect === "discern" && move === "strike") {
         damage += 12;

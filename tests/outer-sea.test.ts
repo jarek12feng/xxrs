@@ -47,6 +47,14 @@ function approachInnerVault(fight = true, pact: "share" | "private" = "share") {
   return p;
 }
 describe("外海开篇", () => {
+  it("外府临近丹元上限时只报实得修行", () => {
+    const p = trip("share");
+    p.state.outerSea.cultivation = 294;
+    win(p);
+    expect(p.state.outerSea.cultivation).toBe(299);
+    expect(p.state.outerSea.last).toContain("修行 +5。");
+    expect(validState(p.state)).toBe(true);
+  });
   it("主动撤回保留实际误判，用眼下功法试招并在首合重试", () => {
     const p = approachInnerVault();
     const original = seaRound(p.state, "strike")!;

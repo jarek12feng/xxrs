@@ -1,0 +1,24 @@
+/* Side-by-side duels already reserve a separate command column. */
+@media (min-width: 901px) {
+  .narrative-stage.in-combat:is(.conclave:not(.side-field), .outer-sea) {
+    & .combat-field {
+      bottom: 21%;
+    }
+    & .combat-name {
+      bottom: 3%;
+    }
+    & .battle-speech {
+      left: 50%;
+      right: auto;
+      translate: -50% 0;
+      width: min(25%, 350px);
+      box-sizing: border-box;
+    }
+    & .combat-bar {
+      padding: 7px 16px;
+      max-height: 40%;
+    }
+    & .combat-tell, & .combat-tabs { margin: 4px 0; }
+    & .combat-vitals { margin-bottom: 4px; }
+  }
+}

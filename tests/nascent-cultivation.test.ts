@@ -167,7 +167,7 @@ it("先修满再探索可把第二证与融合带入后期，三种实证的月�
   j.growth.cultivation = 1799;
   expect(nascentGateAction(s)).toBeNull();
   expect(retreatPlan(s, 'long').batchMonths).toBe(0);
-  expect(actionError(s, 'cultivate')).toContain('工程小试');
+  expect(actionError(s, 'cultivate')).toContain('去旧界闸半开天门');
 });
 
 it("低资质散修与将尽寿元仍可用两份实证减轻后期积累，但不会预支寿终当月收益", () => {

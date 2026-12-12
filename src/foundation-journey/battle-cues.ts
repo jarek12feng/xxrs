@@ -1,9 +1,9 @@
-import { activeCombatScale, tacticalEffects as effects } from "../combat";
+import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
 import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
 import { challenges } from "./content";
-import { expectedMove, tacticalCue } from "./tactics";
+import { expectedMove, fadedWellMarks, tacticalCue } from "./tactics";
 import type { BattleId } from "./state";
 import { pactManualEffect } from "../secret-pact/values";
 import { wellOpening, wellOpeningWindow } from "./well-entry";
@@ -79,6 +79,7 @@ export function foundationBattleCue(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
   if (wellOpeningWindow(s)) return wellOpening.cue;
+  if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];
   if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
   const move = expectedMove(s);
   const phase = d.ruleset === 2 && d.id === "culmination"
@@ -161,6 +162,8 @@ export function foundationMoveSetup(s: State, move: Move): string {
   if (!d) return "";
   const unit = activeCombatScale(s);
   const hints: string[] = [];
+  const faded = fadedWellMarks(s, move);
+  if (faded) hints.push(combatText(faded.note, unit));
   if (challenges[d.id].array) {
     if (move === "guard") hints.push(`蓄势：下合反击伤害 +${effects.array.counter * unit}`);
     if (move === "discern") hints.push(`探阵：下合伤害 +${effects.array.exposedDamage * unit}、承伤 −${effects.array.exposedProtection * unit}`);

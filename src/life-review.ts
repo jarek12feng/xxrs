@@ -121,8 +121,14 @@ ${tide.farText}`);
   const works = s.nascentJourney.works;
   if (works.complete && works.plan !== "none") records.push(`你主持了${worksTerms(works.plan).name}小试，在人界留下了一份能复验的读数。`);
   const { pilgrimage, fullWorks } = s.nascentJourney;
-  if (fullWorks.phase === 3) records.push('天门的灵压重过两岸，你在工程现场见证了全域承压。');
-  if (s.nascentJourney.growth.cultivation === 2400) records.push('你在工程现场收回最后一念，归一圆满。');
+  if (fullWorks.phase === 3 && works.plan !== "none") {
+    records.push({
+      lamp: '你撤去神念，梨园的水仍沿新渠流到了药庄最后一畦。',
+      locks: '你松开手，两岸的船工照着新刻的水则，自己把船过了闸。',
+      beacon: '主标熄灭后，你循着暗星，一路走回云外炉台。',
+    }[works.plan]);
+  }
+  if (s.nascentJourney.growth.cultivation === 2400) records.push('你从两岸收回最后一缕神念，归一圆满。');
   if (pilgrimage.monument) records.push('两岸的人把这一世留下的工程刻上了碑。');
   if (pilgrimage.first && pilgrimage.second) records.push('立碑后，你重访两处旧地，亲眼看过工程交给当地人以后的日子。');
   if (s.nascentJourney.growth.cultivation >= 1800) records.push('元婴后期，你依此生小试所见立下归一之法。');

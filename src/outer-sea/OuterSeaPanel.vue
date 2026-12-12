@@ -2,8 +2,7 @@
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from '../golden-core/cloud-ledge';
 import { goldenQuote } from "../golden-core/rules";
 import { outerSeaDialogue } from "./dialogue";
-import { combatUnit, type CombatArt } from "../combat";
-const lastArt = ref<CombatArt>();
+import { combatUnit } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { formatStones } from "../economy";
 import { sentences } from "../reading";
@@ -302,7 +301,6 @@ const retreatQuote = computed(() => seaQuote(props.game, { kind: 'withdraw' }));
 function move(id: string) {
   const row = combatOptions.value.find((row) => row.id === id);
   if (row && !props.busy && !row.disabled) {
-    lastArt.value = row.action.art;
     field.submit(row.action);
     emit("act", { type: "outerSea", action: row.action });
   }
@@ -428,7 +426,8 @@ watch(sceneHotspots, (objects) => {
   >
     <template #world="{ choose }">
       <GoldenWorld
-        :art="lastArt"
+        :art="field.art.value"
+        :healing="field.healing.value"
         :busy="busy"
         :game="field.game.value"
         :terminal="field.snapshot.value"

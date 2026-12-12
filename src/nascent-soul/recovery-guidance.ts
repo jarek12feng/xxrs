@@ -16,6 +16,6 @@ export function nascentRetryTiming(s: State) {
 export function thunderRecoveryGuidance(s: State) {
   const p = techniqueCombatProfile(s);
   return p.mainActive && p.main === 'spring'
-    ? `随身灵草${s.herbs}株。长春诀当前生效：守势承伤后仍有气势时，每合可耗${effects.spring.herbs}草回气，最多${effects.spring.healing * activeCombatScale(s)}点；灵草不能救回已经耗尽的气势。`
-    : `随身灵草${s.herbs}株。当前功法没有接雷时的守势回气效果，携带灵草不会自动回血。可检查守神续篇、护体器物与外护准备；正式接雷中不能换装。`;
+    ? `随身灵草${s.herbs}株。长春诀护脉，护体承雷后若还撑得住，每合可耗${effects.spring.herbs}株灵草，最多回气${effects.spring.healing * activeCombatScale(s)}点。气势耗尽就来不及了。`
+    : `随身灵草${s.herbs}株。照眼下的功法，护体承雷不会耗草回气。入关前先查一遍续篇、护身法宝和外护，雷劫一到就不能换装了。`;
 }

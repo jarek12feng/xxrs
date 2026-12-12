@@ -78,12 +78,16 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   }
   expect(game.value.qiJourney.narrative.phase).toBe("won");
   await click("跳过招式演出");
+  await click("额外札记");
+  expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("去药性处置台练护脉法");
+  await click("药性处置台");
   await click("分离燥烈药气");
   await click("用药液逆流调息");
   expect(game.value.qiJourney.narrative.phase).toBe("applied");
   const beforeNotes = game.value;
   await click("额外札记");
   expect(game.value).toBe(beforeNotes);
+  expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("护脉法已经练成");
   expect(document.querySelector('[data-hotspot="notes"] .cave-notebook')).not.toBeNull();
   await click("分抄札记");
   expect(document.querySelector('[data-hotspot="notes"] .cave-notebook')).toBeNull();

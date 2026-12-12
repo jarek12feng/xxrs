@@ -135,7 +135,7 @@ export function endingTrialView(s:State) {
       if(kind==="anchorReverse" || kind==="anchorWait") return {kind,label:anchorAction(mark,kind==="anchorReverse"),detail:""};
       if(kind==="spillNursery" || kind==="pinSurveyMap") return {kind,...rescueDetails(mark)};
       if(kind==="recoverTrace") return {kind,label:"循亲手系下的副绳回标",detail:"放掉外层标位，从亲自试过的落点重来。人间的田与图都能留下，定标余量较小。"};
-      if(kind==="abandonTrace") return {kind,label:"撤标退回人间",detail:"保住人间的旧工程，放弃此生肉身飞升。"};
+      if(kind==="abandonTrace") return {kind,label:"撤标退回人间",detail:mark==="mirror" ? "把归图留给测路人。此生留在人间，放弃肉身飞升。" : "保住苗圃的蓄水。此生留在人间，放弃肉身飞升。"};
       if(kind==="anchorGlare") return {kind,label:projectGlareLabel,detail:"松开人间的标，趁门隙尚亮时冲过去。"};
     }
     if(e.snapshot?.tideWindow && (kind==="anchorReverse" || kind==="anchorWait")) return {kind,label:skyBeatLabel(s,kind==="anchorReverse"),detail:""};

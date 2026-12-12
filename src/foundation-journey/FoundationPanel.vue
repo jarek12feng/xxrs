@@ -162,7 +162,7 @@ const moveOptions = computed(() =>
     setup: foundationMoveSetup(props.game, move as keyof typeof moves),
   })),
 );
-const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], `耗草 ${m.preview?.herbs ?? 0}`, m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
+const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], m.preview?.herbs ? `耗草 ${m.preview.herbs}` : "", m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
   m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
   m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
 ].filter(Boolean).join(' · ')})));
@@ -689,7 +689,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
+      :class="{'well-fight': sceneBattle === 'well', 'low-field': sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
       :image="field.image.value"
       :title="
@@ -1480,6 +1480,59 @@ function cultivationOutlookAct(intent: Intent) {
 </style>
 
 <style scoped>
+@media (min-width: 901px) {
+  .low-field :deep(.combat-player), .low-field :deep(.combat-enemy) {
+    height: 37%;
+    bottom: 44%;
+  }
+  .low-field :deep(.combat-name) { bottom: -24px; }
+  .well-fight :deep(.combat-player) { left: 17%; bottom: 41%; }
+  .well-fight :deep(.combat-enemy::before) {
+    content: "";
+    position: absolute;
+    bottom: -1%;
+    height: 10%;
+    width: 80%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse,#0d2227bc 24%,#68bbae42 53%,#c2f6ee88 57%,transparent 65%);
+  }
+  .well-fight :deep(.combat-enemy::after) {
+    content: "";
+    position: absolute;
+    bottom: 1%;
+    height: 6%;
+    width: 77%;
+    border-radius: 50%;
+    border-bottom: 2px solid #beede48c;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .well-fight :deep(.combat-field[data-phase="impact"] .combat-enemy::after) {
+      animation: well-surge var(--impact-time) ease-out both;
+    }
+    @keyframes well-surge { to { scale:1.5 2; opacity:0; } }
+  }
+  .low-field :deep(.combat-bar) {
+    max-height: calc(42% - 30px);
+    padding-block: 9px;
+    scrollbar-width: thin;
+  }
+  .low-field :deep(.combat-commands:not(.art-commands):has(> button:nth-child(4):last-child)) {
+    grid-template-columns: repeat(3, minmax(0,1fr)) minmax(132px,.65fr);
+  }
+  .low-field :deep(.combat-commands:not(.art-commands):has(> button:nth-child(4):last-child) .combat-retreat) {
+    grid-column: auto;
+    justify-self: stretch;
+    align-content: center;
+    white-space: normal;
+  }
+  .low-field :deep(.combat-tell), .low-field :deep(.combat-tabs) { margin: 3px 0; }
+  .low-field :deep(.combat-vitals) { margin-bottom: 3px; }
+  .low-field :deep(.combat-help) { margin: 2px 0; }
+  .low-field .field-battle-details { width: 18%; top: 22%; left: 2%; box-sizing: border-box; }
+  .low-field :deep(.battle-array) { top: 31%; }
+  .low-field :deep(.longwind) { top: 25%; }
+  .low-field :deep(.combat-art) { inset: 16% 27% 40%; }
+}
 .flow-duel :deep(.combat-enemy::before) {
   content: ""; position: absolute; width: 84%; height: 23%; bottom: 15%;
   border-radius: 50%; border: 2px solid #d0e4c1ba;

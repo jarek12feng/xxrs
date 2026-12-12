@@ -43,7 +43,7 @@ const copies:Record<GateMove,[string,string]> = {
   traceSideVein:["循支流活根重合两岸水签","以两岸原水位、灯火、活脉的反向压痕和旧档重演开门时的流向。"],
   blameDarkBank:["把失压记在灯灭的一岸","检验闸门是否直接吸干了失灯一岸的江水。"],
   blameOpenGate:["沿门缝向天外追压","检验消失的灵压是否全从门缝逸出了人界。"],
-  prepareUnity:["归一准备 · 合脉收功","在静室按亲历的小试刻度收功，此后可修归一功课。"],
+  prepareUnity:["归一准备 · 合脉收功","照着试过的样图运气，稳住第一缕真息，便可接着修炼。"],
 };
 
 export function gateActionCopy(j: NascentJourney, kind:GateMove):[string,string] {
@@ -56,8 +56,8 @@ export function gateError(j: NascentJourney, kind:GateMove):string {
   const g = j.gate;
   if (!canReachGate(j)) return "须亲自接回试航空舟，并在静室习得后期定域，才能承住半齿闸门。";
   if (kind === "visitGate") return "";
-  if (kind === "prepareUnity") return j.growth.cultivation >= 1800 ? "你已循小试读数开始归一准备。" :
-    !g.solved || !j.works.complete ? "须先查清封闸缘由，且亲自完成一项工程的小试。" :
+  if (kind === "prepareUnity") return j.growth.cultivation >= 1800 ? "你已照着样图行过气，稳住了第一缕真息。" :
+    !g.solved || !j.works.complete ? "先查清当年为何封闸，再去古渡挑一张样图，亲手试一回。" :
     j.growth.cultivation !== 1799 ? "婴元须积至1799再在静室收功。" : "";
   if (kind === "hookRidgeSkiff" || kind === "throwRidgeCrest" || kind === "liftRidgePilot") {
     if (g.ridgeSkiff !== "drifting") return "第二艘测流艇眼下没有待接的急索。";
@@ -67,7 +67,7 @@ export function gateError(j: NascentJourney, kind:GateMove):string {
   if (kind === "readSkiffDial") return g.ridgeSkiff!=="moored" || g.response!=="boat" ? "须是折断起航岸测针后，又将载盘测流艇整条系回。" :
     g.backup ? "缺失的时序已经补回航册。" : "";
   if (g.ridgeSkiff==="drifting") return "门脚还有一艘失控的测流艇，掌尺学徒正在等绳。";
-  if (kind === "readGateArchive") return g.archive ? "记有两栏读数的旧档已收进航册。" : "";
+  if (kind === "readGateArchive") return g.archive ? "记着水位和地脉变化的旧档已收入航册。" : "";
   if (kind === "halfOpen") return g.opened ? "这次开门已经留有真实的水痕与后果。" : "";
   if (kind === "haulGateBoat" || kind === "brakeGate" || kind === "shieldGateBank")
     return !g.opened ? "闸仍合着。" : g.response !== "none" ? "浪头已过，当时只有一次抢先出手的机会。" : "";
@@ -84,7 +84,7 @@ export function gateError(j: NascentJourney, kind:GateMove):string {
         (kind === "recoverLampLog" && g.response === "bank")) ? "" : "这份材料补不了当时缺失的那一项。";
     default:
       if (g.solved) return "两岸与旧档已经合证。";
-      if (!g.nearRead || !g.farRead) return "须到古渡和本次接舟岸分别实测，不能用放舟时的一对旧数代替。";
+      if (!g.nearRead || !g.farRead) return "放舟时量的水位已不准了。到古渡和这回接舟的岸边，各量一次。";
       if (!g.veinRead) return "岸水没有补上这段落差，还须沿支汊查验"+gateScene(j).veinName+"。";
       if (!g.archive) return "还需查验闸内封存的原始记录。";
       if (g.backup) return "";
@@ -169,7 +169,7 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
     case "blameDarkBank": return "若江水被门吸走，灯灭一岸的旧湿线应当落下。你重合新旧两枚岸样，水线丝毫未挪；根下的压痕却比旧刻高。";
     case "blameOpenGate": return "你让一念沿门缝向外探，闸影外没有接住这股力的回声。门石内侧的刻线反倒一路向下，没入仍在生长的木根。";
     case "traceSideVein": g.solved=surveyComplete(g); return "两道江尺都守在试航旧数，"+field.veinName+"却把测针从第三节顶到第六节。灯灭是地脉被抽调时的表象，门承不住的灵压沿支流压进活根。当年封门，是为保下依脉而生的人与田。";
-    case "prepareUnity": confirmUnityPreparation(j.growth, g.solved && j.works.complete); return "你在静室铺开小试实测的刻度，将一缕行气稳在修过的支脉上。婴元1800，开始归一准备；人界工程仍须再作全域验证。";
+    case "prepareUnity": confirmUnityPreparation(j.growth, g.solved && j.works.complete); return "你在静室展开样图，指尖循着那条支脉慢慢移去。这一回，手指离了纸，真息还稳稳停在原处。婴元升至1800。待两岸都经得住灵压，方可归一。";
     default: throw new Error("行程须由到达结算完成。");
   }
 }

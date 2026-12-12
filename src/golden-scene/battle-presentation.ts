@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from "vue";
+import { committedHealing } from "../presentation/committed-healing";
 import type { State } from "../core";
 import { conclaveRound, type ConclaveAction } from "../conclave/rules";
 import { seaRound } from "../outer-sea/rules";
@@ -20,6 +21,8 @@ export function useGoldenBattlePresentation(
   const { holding } = useBattleSettlement("story");
   const retained = shallowRef<Close | null>(null);
   const ending = useActorPlayback<Close>();
+  const healing = shallowRef<number>();
+  const art = shallowRef<GoldenMove["art"]>();
   const finishing = computed(() => !!ending.frame.value);
   const shown = computed(() => ending.frame.value ?? (holding.value ? retained.value : null));
   watch(finishing, onFinishing);
@@ -31,14 +34,18 @@ export function useGoldenBattlePresentation(
     retained.value = null;
     const move = submitted?.before === before ? submitted.action : undefined;
     submitted = undefined;
-    if (goldenCombat(after, domain)) return;
+    const live = domain === "sea" ? after.outerSea.duel : after.conclave.duel;
+    art.value = move?.art;
+    const round = !move || (live && move.art !== "vialStream") ? null
+      : domain === "sea"
+        ? seaRound(before, move.move, move.art)
+        : conclaveRound(before, move.move, move.useHerbs, move.art);
+    healing.value = committedHealing(round, live, before.herbs - after.herbs);
+    if (live) return;
     const previous = goldenCombat(before, domain);
     if (!previous) return;
     retained.value = { game: before, snapshot: previous };
     if (!move) return;
-    const round = domain === "sea"
-      ? seaRound(before, move.move, move.art)
-      : conclaveRound(before, move.move, move.useHerbs, move.art);
     if (!round || round.outcome === "ongoing") return;
     const snapshot = {
       ...previous, effect: move.move, turn: round.battle.turn,
@@ -50,6 +57,7 @@ export function useGoldenBattlePresentation(
   });
 
   return {
+    art, healing,
     held: computed(() => !!shown.value),
     game: computed(() => shown.value?.game ?? game()),
     snapshot: computed(() => shown.value?.snapshot ?? null),

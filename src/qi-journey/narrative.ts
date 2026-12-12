@@ -206,10 +206,10 @@ function requirement(s: State, a: QiNarrativeAction) {
     if (n.location !== "branch") return "先赴青嶂支路";
     if (a === "ambush:capture" || a === "ambush:release")
       return n.pursuit === "defeated" ? "" : "先击退段厉";
-    if (n.pursuit !== "warned") return "这段争端已经收束";
+    if (n.pursuit !== "warned") return "段厉已经不再拦路了";
     if (a === "ambush:escort" && n.company !== "together")
       return "此前未与卢雁回结伴，可交出额外札记或自行应战";
-    if (a === "ambush:fight" && s.injury >= 3) return "伤势须降至2以下再战";
+    if (a === "ambush:fight" && s.injury >= 3) return "先把伤势降到 2 或更低再战";
     return "";
   }
   if (n.location !== "cave") return "先沿药路抵达石涧";
@@ -230,7 +230,7 @@ function requirement(s: State, a: QiNarrativeAction) {
       : !n.retreatMarked
         ? "先留出退路"
         : s.injury >= 3
-          ? "伤势须降至2以下再试阵"
+          ? "先把伤势降到 2 或更低再试阵"
           : "";
   if (a.startsWith("cave:process:"))
     return n.phase === "won"
@@ -246,7 +246,7 @@ function requirement(s: State, a: QiNarrativeAction) {
         : "先处理混杂药性";
   if (a.startsWith("cave:notes:"))
     return !["won", "processed", "applied"].includes(n.phase)
-      ? "先完成核心挑战"
+      ? "先稳住药床旧阵"
       : n.notes !== "undecided"
         ? "额外札记已经分定"
         : "";
@@ -394,7 +394,7 @@ export function runQiNarrative(
   } else if (a === "cave:depart") {
     n.location = "cave";
     n.last =
-      "沿听松药路走入石涧。卢雁回指着废药床：这里旧阵会搅动杂气，先备解法、说清分工，再留一条退路。";
+      "沿听松药路走入石涧。卢雁回指了指废药床：“瞧见那股浊气了么？下去前先想好怎么过阵，绳子系牢。要我替你看着绳头么？”";
   } else if (a === "ambush:depart") {
     n.location = "branch";
     n.last =
@@ -406,10 +406,11 @@ export function runQiNarrative(
     n.location = "home";
     n.duel = null;
     n.last =
-      "沿预留退路回到山下。准备、已处理药性与应用成果保留；用过的补给不退。";
-    if (n.pursuit === "escaped")
-      n.last +=
-        "你带着核心所学脱身，额外札记的争端止于此行，段厉不再反复追来。";
+      a === "cave:return"
+        ? "你沿石涧回到山下。下回进窟，接着上次的工夫做就行。用掉的补给得另备。"
+        : n.pursuit === "warned"
+          ? "你趁段厉没动手，带着札记折回山下。他还守在青嶂支路上。"
+          : "你带着札记绕过山坳。段厉没再追来。";
   } else if (a === "cave:together" || a === "cave:alone") {
     n.company = a === "cave:together" ? "together" : "alone";
     n.last =
@@ -462,14 +463,15 @@ export function runQiNarrative(
     } else if (turn.outcome === "loss") {
       n.duel = null;
       s.injury = Math.min(6, s.injury + 1);
-      if (n.location === "cave") n.phase = "prepared";
+      const ambush = n.location === "branch";
+      if (!ambush) n.phase = "prepared";
       else n.pursuit = "escaped";
       n.location = "home";
-      n.last += "你沿退路败退，伤势 +1，晋升资源和核心所学保留。";
+      n.last += "你负伤撤回山下，伤势 +1。";
       n.last +=
-        n.pursuit === "escaped"
-          ? "此番争端止于脱身，不再生成追兵。"
-          : "疗伤后可用原准备重试。";
+        ambush
+          ? "札记还在怀里。段厉追到岔口便收了刀，没再跟来。"
+          : "进阵的准备还在，养好伤就能再试。";
     }
   } else if (a.startsWith("cave:process:")) {
     n.phase = "processed";
@@ -498,7 +500,7 @@ export function runQiNarrative(
       n.last =
         n.notes === "shared"
           ? "你与卢雁回各抄一份，核过阵槽走向才收本。分抄的阵路使凝元内府伤害 +1。"
-          : "你把札记留给卢雁回，带着亲手试过的药法回去。";
+          : "你把札记递给卢雁回。她拂去纸上的药渣，拿油布仔细包了两层。";
   } else {
     n.pursuit = (
       {
@@ -512,11 +514,11 @@ export function runQiNarrative(
     n.last = (
       {
         "ambush:yield":
-          "你放下额外札记，从预留正路离开。段厉得到他索要之物，额外札记的伤害加成消失，截路争端就此结束；核心所学保留。",
+          "段厉翻到末页，侧身让开山道：“齐了。你走吧。”交出札记后，凝元内府伤害少了 2。" + (n.phase === "applied" ? "护脉法仍在。" : "回石涧还能接着练护脉法。"),
         "ambush:escort":
           "卢雁回按守退路的约定陪你走正路，药队见证段厉截路。直到护路执事接过路引，段厉才退回山影里。卢雁回替你解下引路绳，提也没提札记。",
         "ambush:capture":
-          "你将弃刀的段厉押交护路执事，留下截路证据。执事收了他的刀，将人带走，叫你留下截路的地点和时辰。",
+          "你押着段厉去见护路执事。执事收了刀，提笔问你：“在哪段路上截的你？什么时辰？可还有旁人？”",
         "ambush:release":
           "段厉签下停止截路的回执，弃刀离去。你将签押收好，看着他的背影消失在山路尽头。",
       } as Record<string, string>

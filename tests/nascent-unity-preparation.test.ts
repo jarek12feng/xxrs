@@ -27,7 +27,7 @@ it("stops at 2399 and does not confer completion or duplicate the work", () => {
   for (let i = 0; i < 3; i++) s = dispatch(s,{type:"advance",activity:"cultivate",months:120,id:"unity-study-"+i});
   expect(s.month).toBe(4650);
   expect(s.nascentJourney.growth.cultivation).toBe(2399);
-  expect(nascentBlock(s)).toContain("全域工程");
+  expect(nascentBlock(s)).toContain("回古渡，照着上回记下的两盏灯熄灭的先后改好样图");
   expect(realmStageLabel(s)).toBe("元婴后期");
   expect(dispatch(s,{type:"nascentJourney",action:{kind:"prepareUnity"},id:"repeat-unity"})).toBe(s);
   const s2 = structuredClone(s);

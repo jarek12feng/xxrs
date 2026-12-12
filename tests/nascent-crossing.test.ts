@@ -67,6 +67,8 @@ it("基础元婴护持无需法宝：主潮到回水湾，换护侧岸后登岸�
     nascentQuote(s, { kind: "crossing", move: "advance" }).error,
   ).toBeTruthy();
   expect(s.nascentSoul.last).toContain("路标");
+  expect(s.nascentSoul.last).toContain("最后一条船");
+  expect(s.nascentSoul.last).not.toContain("旧日只能");
 });
 it("铺开护持可一路分批缓渡，无需猜换势顺序；用时与集中护持不同", () => {
   let s = move(start(), "wide");

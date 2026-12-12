@@ -346,8 +346,8 @@ export function runSea(
     o.pact = a.pact;
     record(
       a.pact === "share"
-        ? "你答应公开观潮记录供两宗修堤。顾沧遥提供潮路接应，行装较省，交锋初始气势 +1200；叶问苓留在外阵测算退潮。"
-        : `你约定独自探路，保留自己勘出的支路，仍交还原有观潮记录。两人尊重界线；行装自筹，外府首通另得灵石 ${formatStones(privateOuterVaultBonus)}。`,
+        ? `你答应把观潮记录交给两宗修堤。顾沧遥解下船缆：“船钱我替你垫些。潮头一过，我就来接你。”叶问苓留在外阵候潮。行装花费减少，交锋初始气势 +${12 * activeCombatScale(s)}。`
+        : `叶问苓把旧图卷好递给你：“回来还我这卷就好。新勘出的支路，你自己收着。”顾沧遥递来一支篙：“独自过潮口，手上可得握紧了。”行装自筹，外府首通另得灵石 ${formatStones(privateOuterVaultBonus)}。`,
     );
   }
   if (a.kind === "prepare") {
@@ -410,21 +410,20 @@ export function runSea(
       delete o.innerReview;
       o.prepared = false;
       o.location = "ferry";
-      o.cultivation = Math.min(
-        goldenCap(s),
-        o.cultivation + (o.cleared === 1 ? 30 : 45),
-      );
+      const gain = Math.min(goldenCap(s) - o.cultivation, o.cleared === 1 ? 30 : 45);
+      o.cultivation += gain;
+      const cultivation = gain ? `修行 +${gain}。` : "丹元已满。";
       if (o.cleared === 1) {
         if (o.pact === "private") s.stones += privateOuterVaultBonus;
         record(
-          "外府石卫归位，你取回封存的镇潮印与澄息篇，退回古渡。修行 +30；按约先选一件参悟，另一件仍须内府记录校验封印。" +
+          `外府石卫归位，你带着镇潮印与《澄息篇》退回古渡。${cultivation}按约先选一件参悟，另一件须取回内府记录才能解封。` +
             (o.pact === "private" ? `你独自勘出的支路另得灵石 ${formatStones(privateOuterVaultBonus)}。` : ""),
         );
       } else {
         o.seal = true;
         o.manual = true;
         record(
-          "内府观潮记录已取回，第二件机缘的封印也已解开。修行 +45；镇潮印与澄息篇均归你参悟。" +
+          `你取回内府观潮记录，解开了第二道封印。${cultivation}镇潮印与澄息篇均归你参悟。` +
             (o.pact === "share"
               ? "顾沧遥依公开潮图修好旧堤，叶问苓将你的勘路记入两宗往来册。"
               : "叶问苓收回原卷，顾沧遥按约只使用旧图；你勘出的支路仍由你自己掌握。"),

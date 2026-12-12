@@ -1,3 +1,4 @@
+.cave-stage.in-combat .combat-field .combat-name { bottom: 2%; }
 .first-spring-expedition {
   --first-spring-floor: max(48%, 352px);
 }
@@ -11,6 +12,22 @@
 .first-spring-expedition .combat-bar .combat-commands .combat-retreat { min-height: 38px; }
 .first-spring-expedition .combat-bar .combat-reference { min-height: 1.6em; }
 .first-spring-expedition .combat-bar .combat-help { margin-block: 3px; }
+
+@media (min-width: 901px) {
+  .first-spring-expedition .combat-commands:not(.art-commands):has(> button:nth-child(4):last-child) {
+    grid-template-columns: repeat(3,minmax(0,1fr)) minmax(148px,.72fr);
+  }
+  .first-spring-expedition .combat-commands:not(.art-commands):has(> button:nth-child(4):last-child) .combat-retreat {
+    grid-column:auto;
+    align-self:stretch;
+    justify-self:stretch;
+    align-content:center;
+    white-space:normal;
+  }
+  .first-spring-expedition .qi-field[data-spring-opponent="redback-badger"] + .combat-bar {
+    max-height: calc(max(32%, 230px) - 2% - 10px);
+  }
+}
 
 @media (max-width: 900px) {
   .immersive-shell.scene-combat:has(.first-spring-expedition.in-combat, .cave-stage[data-place="cave"].in-combat) .game-hud { z-index: 6; }

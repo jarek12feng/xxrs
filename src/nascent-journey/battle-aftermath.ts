@@ -28,6 +28,6 @@ export function journeyBattleReceipt(
       : stars?.core ? '回炉台整理已经带回的观测盘，再决定是否下墟。' : '回炉台整理归索，备妥再下墟。';
   return settlementReceipt('story', {
     battle: true, title, tone, ritual: null, months: 0, changes: [],
-    notes: [after.nascentJourney.note], next, unlocks, cost: '本场实际得失',
+    notes: [after.nascentJourney.note], next, unlocks, cost: '此战得失',
   }, before, after, resumed);
 }

@@ -116,8 +116,37 @@ button.field-material:focus-visible span { text-decoration:underline; }
 }
 @media (min-width: 901px) {
   .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy) {
-    right: 12%;
-    width: 20%;
+    right: 5%;
+    width: 21%;
+    bottom: max(32%, 230px);
+  }
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.incoming-stroke) {
+    transform-origin: left center;
+    rotate: 13deg;
+    scale: .9 1;
+  }
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.exchange-trail) {
+    rotate: 10deg;
+    transform-origin: left center;
+  }
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy::before) {
+    content: "";
+    position: absolute;
+    bottom: 24px;
+    width: 89%;
+    height: 11%;
+    background: radial-gradient(ellipse, #0c1716cc, transparent 70%);
+  }
+  .qi-field[data-spring-opponent] :deep(.combat-player .combat-name) {
+    bottom: -29px;
+  }
+  .qi-field[data-spring-opponent] :deep(.combat-player::before) {
+    content: "";
+    position: absolute;
+    width: 66%;
+    height: 10%;
+    bottom: -2%;
+    background: radial-gradient(ellipse, #080e0ce0, transparent 71%);
   }
   .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
     right: 6%;

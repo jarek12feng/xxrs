@@ -37,7 +37,16 @@ onMounted(() => emit("presented"));
 <style scoped>
 .sealed-scene header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 5% }
 .sealed-scene h2 { margin:0; color:#ecd8a5; font-size:clamp(18px,2.4vw,28px) }
-.sealed-scene header button { flex:none }
+.sealed-scene header button {
+  flex:none;
+  padding: 7px 14px;
+  font: inherit;
+  cursor:pointer;
+  color:#f1dfb7;
+  border:1px solid #bfa771;
+  background:#203e36;
+}
+.sealed-scene header button:is(:hover,:focus-visible) { background:#385849; }
 .sealed-record { padding:14px 5%; line-height:1.7 }
 .sealed-record summary { cursor:pointer; color:#ecd8a5 }
 </style>

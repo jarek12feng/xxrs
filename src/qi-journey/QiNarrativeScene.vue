@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { committedHealing } from "../presentation/committed-healing";
 import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import CombatField from "../scene2d/combat/CombatField.vue";
@@ -175,11 +176,11 @@ const labels: Partial<Record<QiNarrativeAction, string>> = {
   "cave:process:balance": "逐次调匀药性",
   "cave:apply": "用药液逆流调息 · 灵草2 / 一月",
   "cave:notes:share": "分抄札记，各留所得",
-  "cave:notes:leave": "留下札记，只带核心所学",
-  "cave:notes:claim": "独占额外札记 · 将引出截夺风险",
-  "ambush:depart": "前往青嶂支路处置风险 · 90里",
-  "ambush:return": "沿退路脱身 · 本次争端止于此",
-  "ambush:yield": "放下额外札记，保留核心所学",
+  "cave:notes:leave": "把札记留给卢雁回",
+  "cave:notes:claim": "独占额外札记 · 段厉会拦路",
+  "ambush:depart": "去青嶂支路会段厉 · 90里",
+  "ambush:return": "带着札记折回山下",
+  "ambush:yield": "交出额外札记 · 失去伤害加成",
   "ambush:escort": "依守退路之约，结伴走正路",
   "ambush:fight": "设伏迎战 · 可败退 / 伤势+1",
   "ambush:capture": "擒送护路执事",
@@ -237,6 +238,7 @@ const choices = computed(() =>
   })),
 );
 const lastArt=ref<CombatArt>();
+const healing = ref<number>();
 function combatMove(id:string){const a=selectedArt(qiNarrativeArts(props.game),id);if(a)act(`narrative:${a.move}`,a.id);else if(id in moves)act(`narrative:${id as Move}`);}
 function combatSnapshot(game: State): CombatSnapshot | null {
   const { duel, location } = game.qiJourney.narrative;
@@ -264,12 +266,14 @@ watch(() => props.game, (after, before) => {
   if (request && entered.location === "home" && entered.sectBriefed && !left.sectBriefed) {
     sceneResponse.value = entered.last;
   }
-  if (!request || after.qiJourney.narrative.duel) return;
+  const round = request?.move && (!entered.duel || request.art === "vialStream")
+    ? qiNarrativeRound(before, request.move, request.art) : null;
+  healing.value = committedHealing(round, entered.duel, before.herbs - after.herbs);
+  if (!request || entered.duel) return;
   const previous = combatSnapshot(before);
   if (!previous) return;
   hold(before.qiJourney.narrative.location);
   if (!request.move) return;
-  const round = qiNarrativeRound(before, request.move, request.art);
   if (!round || round.outcome === "ongoing") return;
   const snapshot = { ...previous, effect: request.move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
   terminal.play([{
@@ -351,7 +355,7 @@ watch(
         <template #notes><img v-if="n.notes === 'undecided'" class="cave-notebook" src="/art/items/manual-herb.webp" alt="" />
           <i v-else class="paper-weight" aria-hidden="true"></i></template>
       </PaintedSceneTargets>
-      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :healing="healing" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
       <WalkingActor v-if="!combat"
         :style="{ '--cave-depth': shownLocation === 'cave' ? depth : 1 }"
         :character="heroArt(game.social.gender, game.realm)"
@@ -414,10 +418,11 @@ watch(
     />
     <p v-if="sceneResponse" role="status" class="cave-response">{{ sceneResponse }}</p>
     <AdmissionChoices v-if="active === 'teacher' && game.journey.branch === 'none'" :game="game" :busy="busy" @act="emit('act',$event)" />
-    <p v-if="active === 'rival' && n.pursuit !== 'defeated'">段厉 · 炼气后期。交出额外札记会失去记卷加成，已练成的护脉法保留。</p>
+    <p v-if="active === 'rival' && n.pursuit !== 'defeated'">段厉 · 炼气后期。交出札记会失去凝元内府的伤害加成。{{ n.phase === "applied" ? "已练成的护脉法保留。" : "回石涧还能接着练护脉法。" }}现在折返，他还会守在这里。</p>
     <p v-if="!sceneResponse && active === 'notes'">{{ notesReading }}</p>
     <p v-if="!sceneResponse && active === 'notes' && n.notes === 'undecided'">
-      这里只分额外观察札记，不影响核心药法。分抄可让凝元内府伤害+1，保留完整札记则+2，交出札记会失去额外加成。独占会拒绝卢雁回的分抄要求，并招来段厉索取；之前结伴的守退路约定仍保留，但她不会替你打斗。
+      {{ n.phase === "applied" ? "护脉法已经练成。" : "分完札记也能去药性处置台练护脉法。" }}凝元内府中，分抄札记可让伤害 +1，独占整本则 +2，但段厉会在青嶂支路拦路索要。
+      <template v-if="n.company === 'together'">卢雁回应了你守退路的事，动起手来还得靠你自己。</template>
     </p>
     <template v-if="active === 'bed'">
       <p v-if="n.method && !sceneResponse">{{ preparedMethod }}</p>

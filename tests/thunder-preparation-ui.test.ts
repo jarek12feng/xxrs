@@ -100,7 +100,7 @@ it('礼仪先选职责，切换不结算，确认才发出组合命令', async (
 
 it('雷前回气提示使用金丹战斗量级', async () => {
   const { thunderRecoveryGuidance }=await import('../src/nascent-soul/recovery-guidance');
-  expect(thunderRecoveryGuidance(lizhaoFixture())).toContain('最多700点');
+  expect(thunderRecoveryGuidance(lizhaoFixture())).toContain('最多回气700点');
 });
 
 it('行前约书打开叩关前的托付，故人来信另有入口', async () => {

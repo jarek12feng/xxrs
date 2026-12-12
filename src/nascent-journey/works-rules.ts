@@ -51,18 +51,18 @@ export function worksError(s: State, kind: WorksMove) {
   const j = s.nascentJourney, w = j.works;
   if (!j.gate.solved || j.growth.cultivation < 1200) return "先查清半门失掉的灵压落在了哪段活脉上。";
   const choice = selections[kind];
-  if (choice) return w.paid ? "首批物料已交付，原型已经落定。" : w.plan === choice ? "案上已铺着此图。" : "";
-  if (w.plan === "none") return "在古渡先择一张原型图。";
+  if (choice) return w.paid ? "首批料钱已付，不能再换图了。" : w.plan === choice ? "案上已铺着此图。" : "";
+  if (w.plan === "none") return "先去古渡选一张样图。";
   const t = worksTerms(w.plan);
   if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= t.cost ? "现有灵石已经够付本案首期。" :
     !surveyNeeded(s) ? "这批十三段水路已全部勘完，可回居劳作筹余款。" : "";
   if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < t.cost ? `还差 ${(t.cost-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
-  if (!w.paid) return "须先付清这一批原型物料。";
-  if (kind === "buildWorks") return w.installed >= t.months ? "原型器件已经就位。" : "";
-  if (w.installed !== t.months) return "原型还在装配。";
-  if (w.complete) return "本案已经留有有效小试读数。";
-  if (kind === "repairWorks") return !w.failed ? "没有失准的器件需要重校。" : j.location !== t.site ? "须在刚才的小试现场重校。" : "";
-  if (w.failed) return "先在原处重校，方才测得的读数仍在。";
+  if (!w.paid) return "先付清首批料钱。";
+  if (kind === "buildWorks") return w.installed >= t.months ? "首批器件已经装好。" : "";
+  if (w.installed !== t.months) return "首批器件还没装好。";
+  if (w.complete) return "已经试过了，结果记在样图上。";
+  if (kind === "repairWorks") return !w.failed ? "没有失准的器件需要重校。" : j.location !== t.site ? "回到刚才试做的地方才能调准。" : "";
+  if (w.failed) return "先在原处调准器件。方才记下的刻度还在。";
   switch (kind) {
     case "closeLampValve": return w.plan !== "lamp" || w.phase !== 0 ? "此处没有待隔断的支脉。" : "";
     case "graftNear": case "graftFar": return w.plan !== "lamp" || w.phase < 1 ? "先短闭主脉，观察两盏脉灯。" : "";
@@ -101,7 +101,7 @@ export function resolveWorks(s: State, kind: WorksMove) {
       return `舟师核过你逐段定下的浅滩水线，本期勘过 ${w.surveyMonths} 段。每段实走一个月，领 ${riverSurveyIncome(s).toLocaleString("zh-CN")} 下品；手上现有 ${s.stones.toLocaleString("zh-CN")} 下品。`;
     case "fundWorks":
       s.stones -= t.cost; w.paid = true;
-      return `你付下首批料款 ${t.cost.toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。全案账里已经划掉这一笔，眼下只装原型。`;
+      return `你付下首批料款 ${t.cost.toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。管事在账上勾去这一笔。「先做一批试试。余下的，等您试成了再付。」`;
     case "buildWorks":
       return w.plan === "lamp" ? "一对细脉灯与截流阀已经送至梨园；那里的旧根通着故乡和药畦两处断点。"
         : w.plan === "locks" ? "上下游各装了一扇小闸，两只量潮舟压着相同的石块。第一只系在古渡，第二只待下游来信。"
@@ -154,7 +154,7 @@ export function resolveWorks(s: State, kind: WorksMove) {
       w.failed = false;
       return (w.plan === "locks" ? "一个月后，两只舟都已解开，闸工把第一舟原来的尾水签重新插回木桩。" :
         w.plan === "lamp" ? "你花一月清掉倒笼的泥水，把灯芯扶回原来的尺位。已经接活的根仍在。" :
-        "你用一月在炉齿上重校星位，银叶最后一次回光的刻线还在。") + "原型与已付料款保留。";
+        "你用一月在炉齿上重校星位，银叶最后一次回光的刻线还在。") + "先前装好的器件还能用，不用再付料钱。";
     default: throw new Error("未知工程动作");
   }
 }

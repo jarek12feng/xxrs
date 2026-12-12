@@ -89,7 +89,7 @@ export interface NascentPracticeContext extends NascentLocationContext {
     voyage?: { returned: boolean };
     gate?: { solved: boolean };
     works?: { complete: boolean; plan?: string };
-    fullWorks?: { phase: number };
+    fullWorks?: { phase: number; revised?: boolean };
     pilgrimage?: { monument: boolean };
     ending?: { outcome: string };
     location: string;
@@ -114,30 +114,42 @@ export function nascentGateAction(s: NascentPracticeContext) {
 }
 export function nascentBlock(s: NascentPracticeContext) {
   if (s.nascentSoul?.ability !== 'done' || !s.nascentJourney)
-    return '元婴已成，先安顿出关与大典，亲自验证护渡神通。';
+    return '出关后先安排大典，再去勘察潮隙，护船过渡。';
   if (!nascentRetreatAvailable(s)) return '可回外海古渡静室或听松行前居安顿，再行闭关。';
   const g = s.nascentJourney.growth;
   if (g.cultivation < nascentCap(g.cultivation)) return '';
   if (g.cultivation === 599) return nascentEvidenceCount(s.nascentJourney)
-    ? '婴元已满；可在静室合念叩关，亲证元婴中期。'
+    ? '婴元已满。可在静室合念叩关，亲证元婴中期。'
     : '婴元已满。循古渡归舟的线索，去云外天炉、无春药谷或无字碑林带回一种亲证，再来合念叩关。';
   if (g.cultivation === 1199) {
-    if (nascentEvidenceCount(s.nascentJourney) < 2) return '婴元已满。还缺一种不同实证，两份所得可在两岸试航中合用。';
+    if (nascentEvidenceCount(s.nascentJourney) < 2) return '婴元已满。天炉、药谷、碑林，另挑一处走一趟。凑齐两种实证，再去古渡做两岸试航。';
     return s.nascentJourney.voyage?.returned
-      ? '两岸试航已接回空船。可在静室重合两岸读数，晋入元婴后期。'
+      ? '空船已回。回静室对照两岸水痕，便可晋入元婴后期。'
       : '婴元已满。两岸试航须在水上化解回流，亲手从对岸接回空船。';
   }
   if (g.cultivation === 1799) {
-    if (!s.nascentJourney.gate?.solved) return '婴元已到后期关口。先到旧界闸半开天门，查明灵压去向，再做工程小试。';
-    return s.nascentJourney.works?.complete ? '工程小试已经实测，可在静室依读数定下归一之法。' : '转压之由已经查明。须选择一项工程，在现场完成小试，带回读数再收功。';
+    if (!s.nascentJourney.gate?.solved) return '婴元已到后期关口。去旧界闸半开天门，查清灵压落在何处，再到古渡选图试做。';
+    const works = s.nascentJourney.works;
+    if (works?.complete) return '样图已试过。可在静室循图运气，试着将神念合到一处。';
+    if (works?.plan && works.plan !== 'none') return '样图已选好。回古渡查看备料和工期，照图试成再回静室。';
+    return '灵压的去向已经查明。到古渡石埠挑一张样图，照图试成再回静室。';
   }
   if (g.cultivation === 2400) {
     if (s.nascentJourney.ending?.outcome === 'stay') return '你已留界立传，两岸仍可随时回访。';
-    return s.nascentJourney.pilgrimage?.monument ? '元婴圆满。可在古渡静室查验三关强弱、决定去留，也可继续巡游。' : '元婴圆满。可往工程现场立碑，沿旧路访看两岸。';
+    return s.nascentJourney.pilgrimage?.monument ? '元婴圆满。可在古渡静室查验三关强弱、决定去留，也可继续巡游。' : '元婴圆满。可在收念处立碑，沿旧路访看两岸。';
   }
-  if (s.nascentJourney.fullWorks?.phase !== 3) return '婴元止于2399。古渡留有小试读数，须依此改法，亲自验过全域工程的承压。';
+  if (s.nascentJourney.fullWorks?.phase !== 3) {
+    const plan = s.nascentJourney.works?.plan;
+    if (!s.nascentJourney.fullWorks?.revised) {
+      const clue = plan === 'lamp' ? '两盏灯熄灭的先后' : plan === 'locks' ? '样舟尾浪退尽的时辰' : '银叶归来时的星位';
+      return `婴元止于2399。回古渡，照着上回记下的${clue}改好样图。`;
+    }
+    if (plan === 'lamp') return '婴元止于2399。接通梨园和药庄的水渠，等种药人能自己分水，再去收念。';
+    if (plan === 'locks') return '婴元止于2399。送重舟过闸，再把闸柄交还闸工，看两岸如何接应下一班船。';
+    return '婴元止于2399。让银叶从旧闸寻路归来，再看云外炉台的学徒能否独自认星。';
+  }
   const site = s.nascentJourney.works?.plan === 'lamp' ? '晴川药庄' : s.nascentJourney.works?.plan === 'locks' ? '接舟岸' : '云外天炉';
-  return `婴元止于2399。全域承压已验，去${site}收回最后一念。`;
+  return `婴元止于2399。两岸已稳，去${site}收回最后一念。`;
 }
 
 /** Equipped main methods have three earned levels: known, trained, mastered. */

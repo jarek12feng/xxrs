@@ -223,3 +223,19 @@ function retreat() {
   visibility: hidden;
 }
 </style>
+
+<style>
+@media (min-width: 901px) {
+  .narrative-stage.in-combat:is(.conclave:not(.side-field), .outer-sea, .lizhao-stage.outer-battle) {
+    & .combat-commands:has(> .combat-retreat:nth-child(4)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(180px, .8fr);
+      & .combat-retreat {
+        grid-column: auto;
+        justify-self: stretch;
+        align-content: center;
+        white-space: normal;
+      }
+    }
+  }
+}
+</style>
