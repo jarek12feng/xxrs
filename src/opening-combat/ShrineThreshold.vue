@@ -25,11 +25,16 @@ const workerTravel = computed(() => ({
 }));
 const stairAnchor = { x: 654, y: 603 };
 const cord = computed(() => {
-  const x = escaped.value ? 823 : 892 - 142 * progress.value;
-  const y = escaped.value ? 621 : 428 + 77 * progress.value;
-  const midX = (stairAnchor.x + x) / 2;
-  const midY = escaped.value ? 631 : (stairAnchor.y + y) / 2 + 37;
-  return `M${stairAnchor.x} ${stairAnchor.y} C${stairAnchor.x + 27} ${stairAnchor.y + 9} ${midX - 19} ${midY + 13} ${midX} ${midY} Q${x - 28} ${y + 37} ${x} ${y}`;
+  const x = 889 - 142 * progress.value;
+  const y = 429 + 77 * progress.value;
+  const { x: ax, y: ay } = stairAnchor;
+  // The spare length settles on the step as the worker comes closer.
+  const slack = progress.value;
+  return `M${ax} ${ay} c13 6 22 2 34 4
+    C${ax + 77} ${ay + 16 + 12 * slack} ${x - 57 + 24 * slack} ${y + 117} ${x} ${y}
+    m0 0 c7 2 11 7 9 15 s-9 8 -6 -1 q2 -5 -3 -14
+    M${ax - 6} ${ay} q4 7 13 1 m-4 -3 l-3 7 m-2 -6 l-3 6
+    q-6 6 -13 4 t-11 5`;
 });
 </script>
 
@@ -59,6 +64,7 @@ const cord = computed(() => {
       <g aria-hidden="true">
         <ellipse class="cord-anchor" :cx="stairAnchor.x" :cy="stairAnchor.y" rx="7" ry="4" />
         <path class="guide-cord" :d="cord" />
+        <path class="cord-weave" :d="cord" />
         <path class="cord-fiber" :d="cord" />
       </g>
     </svg>
@@ -108,16 +114,17 @@ const cord = computed(() => {
 }
 [data-rescue="escaped"] .bracing-guardian { transform:translate(12px, 3px) rotate(7deg); }
 .cord-anchor { fill:#272a24; stroke:#9b8764; stroke-width:1.5; rotate:-18deg; transform-box:fill-box; transform-origin:center; }
-.guide-cord,.cord-fiber { transition:d .36s ease-out; }
-.guide-cord { stroke:#733b2d; stroke-width:4.5; filter:drop-shadow(0 1px 1px #211b16); }
-.cord-fiber { stroke:#ba7056; stroke-width:1.6; }
+.guide-cord,.cord-weave,.cord-fiber { transition:d .36s ease-out; }
+.guide-cord { stroke:#421e18; stroke-width:4.7; filter:drop-shadow(0 1.5px 1.2px #241510a6); }
+.cord-weave { stroke:#9a4230; stroke-width:3.2; }
+.cord-fiber { stroke:#df9060; stroke-width:1.25; stroke-dasharray:2 4 1 3 3 5; opacity:.72; transform:translateY(-.75px); }
 .trapped-worker {
   transform:translate(var(--worker-x), var(--worker-y)); transition:transform .36s ease-out;
   filter:brightness(.86) drop-shadow(0 4px 4px #17170cb3);
 }
 .trapped-worker ellipse { fill:#141810; opacity:.43; filter:blur(3px); }
 @media(prefers-reduced-motion:reduce) {
-  .trapped-worker, .bracing-guardian, .guide-cord, .cord-fiber { transition:none; }
+  .trapped-worker, .bracing-guardian, .guide-cord, .cord-weave, .cord-fiber { transition:none; }
   .ward-response { animation:none; }
 }
 </style>

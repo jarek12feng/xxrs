@@ -10,6 +10,13 @@ import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
 import { shrineGateCenter } from "./shrine-props";
+const cordStrands = [[4, 0x451f19, .8], [2.8, 0x9c412e, 0], [.85, 0xcd7851, -.65]] as const;
+const cordFolds = [
+  [3, 10], [3, 18], [0, 23], [-4, 23], [-7, 19], [-6, 10], [0, 1],
+  [-2, 11], [-5, 17], [-9, 18], [-11, 14], [-8, 7], [-2, 3],
+  [2, 5], [5, 16], [4, 26], [7, 31],
+] as const;
+
 interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
 export interface StageConfig {
   firstBreath?: boolean;
@@ -146,26 +153,33 @@ export function mountStage(
       const guide = people.get("luchi");
       if (!guide || !actor) return;
       const side = actor.x < guide.x ? -1 : 1;
-      const x = guide.x + side * guide.displayWidth * .18;
-      const y = guide.y - guide.displayHeight * .46;
-      g.lineStyle(3 * unit, 0xa34e38, 1);
-      g.strokeEllipse(x, y + 10 * unit, 13 * unit, 22 * unit);
-      if (state.method !== "guide" || Math.abs(actor.x - guide.x) > width * .15 || Math.abs(actor.y - guide.y) > height * .08) return;
+      const x = guide.x + side * guide.displayWidth * .23;
+      const y = guide.y - guide.displayHeight * .47;
+      const linked = state.method === "guide" && Math.abs(actor.x - guide.x) <= width * .15 && Math.abs(actor.y - guide.y) <= height * .08;
       const endX = actor.x - side * actor.displayWidth * .25;
       const endY = actor.y - actor.displayHeight * .49;
-      if (performance?.active === "guide") this.cordSignalAt ??= time;
+      if (linked && performance?.active === "guide") this.cordSignalAt ??= time;
       else this.cordSignalAt = undefined;
       const elapsed = this.cordSignalAt === undefined ? Infinity : time - this.cordSignalAt;
       // Two pulls in the first beat, then slack while Lu Chi answers.
       const pull = elapsed < 700 ? Math.sin(Math.PI * elapsed / 350) ** 2 : 0;
-      const slack = (23 - 17 * pull) * unit;
-      g.beginPath();
-      g.moveTo(x, y);
-      for (let i = 1; i <= 12; i++) {
-        const t = i / 12;
-        g.lineTo(x + (endX - x) * t, y + (endY - y) * t + 4 * t * (1 - t) * slack);
+      const slack = (29 - 22 * pull) * unit;
+      // Drape two uneven folds below the grip, with a short loose end.
+      for (const [weight, color, offset] of cordStrands) {
+        g.lineStyle(weight * unit, color, 1);
+        const top = y + offset * unit;
+        g.beginPath();
+        g.moveTo(x, top);
+        for (const [dx, dy] of cordFolds) g.lineTo(x + dx * side * unit, top + dy * unit);
+        if (linked) {
+          g.moveTo(x, top);
+          for (let i = 1; i <= 18; i++) {
+            const t = i / 18;
+            g.lineTo(x + (endX - x) * t, top + (endY - y) * t + 4 * t * (1 - t) * slack);
+          }
+        }
+        g.strokePath();
       }
-      g.strokePath();
     }
     private drawPreparation(time: number) {
       if (!this.preparation) return;

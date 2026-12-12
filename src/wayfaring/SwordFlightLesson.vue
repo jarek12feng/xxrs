@@ -87,7 +87,17 @@ function leave() {
       </template>
       <template #world>
         <img class="student" :src="hero.src" :style="{ transform: `scaleX(${hero.flipX ? -1 : 1})` }" :alt="game.name" />
-        <span class="wind-ribbon" aria-hidden="true"></span>
+        <svg class="wind-ribbon" viewBox="0 0 62 56" aria-hidden="true">
+          <path fill="#483328" d="M3 3 10 2 11 34 6 37Z" />
+          <path fill="#96734d" d="M4 4 9 3 7 6 8 29Z" />
+          <g class="wind-tail">
+            <path fill="#712e24" d="M6 10Q18 5 30 9T59 5L54 10 60 11Q48 17 32 13T6 15Z" />
+            <path fill="#b45238" d="M7 10Q18 6 31 10T57 6Q46 15 29 11T7 14Z" />
+            <path fill="#893523" d="M7 12Q15 20 32 16L28 19 34 18Q15 23 7 15Z" />
+          </g>
+          <path fill="none" stroke="#a84a32" stroke-width="3" d="M2 10 12 12M3 15 12 13" />
+          <path stroke="#db946a" d="M2 9 10 11M4 14 10 13" />
+        </svg>
         <img class="practice-sword" src="/art/items/sword.webp" alt="练习剑" />
       </template>
       <template v-if="phase === 'steady'">
@@ -114,12 +124,13 @@ function leave() {
 .practice-sword { left: 47%; bottom: 11%; width: clamp(48px, 8vw, 128px); transform: rotate(42deg); transition: bottom 650ms ease, transform 500ms ease; }
 [data-lesson-phase='steady'] .practice-sword { bottom: 21%; transform: rotate(42deg) translateX(8%); filter: drop-shadow(0 0 9px #b5ebdf); }
 [data-lesson-phase='tilted'] .practice-sword { transform: rotate(15deg); }
-.wind-ribbon { left: 52%; bottom: 44%; width: 42px; height: 7px; background: #a64c3c; transform-origin: left center; transform: rotate(-11deg); transition: transform 600ms ease; box-shadow: 0 1px 3px #0b181da0; }
-[data-lesson-phase='steady'] .wind-ribbon { transform: rotate(79deg); }
+.wind-ribbon { left: calc(52% - 6px); top: calc(56% - 16px); width: 62px; overflow: visible; filter: drop-shadow(0 1px 1px #20171199); }
+.wind-tail { transform-origin: 7px 12px; transform: rotate(-11deg); transition: transform 600ms ease; }
+[data-lesson-phase='steady'] .wind-tail { transform: rotate(79deg); }
 @media (max-width: 700px) {
   .sword-flight-lesson :deep(.flight-caption) { max-width: 86%; }
   .sword-flight-lesson :deep(.flight-controls) { gap: 8px; }
   .sword-flight-lesson :deep(.travel-playback-actions button) { padding: 8px 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .practice-sword, .wind-ribbon { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .practice-sword, .wind-tail { transition: none; } }
 </style>
