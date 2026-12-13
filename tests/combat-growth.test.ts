@@ -9,6 +9,53 @@ import { recordBattleTurn } from "../src/scene2d/combat/battle-contribution";
 
 const start = () => createCultivator("试招", "wood", 42);
 
+it("刻纹优先试演能受益的一招，同时列出另一招的代价", () => {
+  for (const id of ["sword","vial"] as const) {
+    const s = start();
+    s.realm = 1;
+    s.journey.relics[id] = 1;
+    s.journey.equipped = id;
+    const n = structuredClone(s);
+    if (id === "sword") n.workshop.temper.sword = "array";
+    else n.workshop.temper.vial = "flow";
+    const sample = combatGrowth(s,n)!;
+    expect(sample.move).toBe("凝神辨影");
+    expect(sample.rows.map(r => r.after-r.before)).toEqual(id === "sword" ? [40] : [10,-20]);
+    expect(sample.other).toEqual([{move:"破绽反击",rows:[expect.objectContaining({
+      label:id === "sword" ? "削势" : "承伤",good:false,
+    })]}]);
+    expect(combatGrowth(n,s)?.move).toBe("破绽反击");
+  }
+});
+
+it("重铸与印珠续炼只在已出战时显示实际招式收益", () => {
+  for (const id of ["sword","vial"] as const) {
+    const s = start();
+    s.realm = 1;
+    s.journey.relics[id] = 2;
+    const n = structuredClone(s);
+    n.itemGrowth.reforged[id] = true;
+    expect(combatGrowth(s,n)).toBeUndefined();
+    s.journey.equipped = n.journey.equipped = id;
+    const sample = combatGrowth(s,n)!;
+    expect(sample.move).toBe(id === "sword" ? "破绽反击" : "守势化劲");
+    expect(sample.rows.map(r => r.after-r.before)).toEqual(id === "sword" ? [30] : [-20]);
+  }
+  for (const item of ["tideSeal","spiritPearl"] as const) {
+    const s = start();
+    s.realm = 2;
+    s.outerSea.seal = s.outerSea.attuned = s.conclave.attuned = true;
+    s.conclave.depth = 2;
+    const n = structuredClone(s);
+    n.itemGrowth.golden[item === "tideSeal" ? "seal" : "pearl"] = true;
+    expect(combatGrowth(s,n)).toBeUndefined();
+    s.treasures.artifacts = n.treasures.artifacts = [item];
+    const sample = combatGrowth(s,n)!;
+    expect(sample.move).toBe(item === "tideSeal" ? "守势化劲" : "凝神辨影");
+    expect(sample.rows.map(r => r.after-r.before)).toEqual([-300]);
+  }
+});
+
 it("换剑给出同招收益与护体损失，保留已有招式的其他来源", () => {
   const s = start();
   s.journey.relics.sword = s.journey.relics.vial = 1;

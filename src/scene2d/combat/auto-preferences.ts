@@ -3,7 +3,7 @@ import { combatArts } from "../../combat/arts";
 import { moves } from "../../combat/types";
 
 export const strategies: Record<AutoStrategy, string> = {
-  aggressive: "强攻", balanced: "稳健", cautious: "保守",
+  style: "随主修", aggressive: "强攻", balanced: "稳健", cautious: "保守",
 };
 
 const key = "qingxuan.auto-combat.v2";
@@ -25,7 +25,9 @@ function readPlan(raw?: Partial<DuelPlan> | null): DuelPlan {
   const start = raw?.repeatFrom;
   return {
     name: typeof raw?.name === "string" ? raw.name.trim().slice(0, 12) : "",
-    strategy: typeof strategy === "string" && Object.hasOwn(strategies, strategy) ? strategy : "balanced",
+    // Only unused slots opt in by default. Existing plans retain their original fallback.
+    strategy: raw == null ? "style"
+      : typeof strategy === "string" && Object.hasOwn(strategies, strategy) ? strategy : "balanced",
     repeatFrom: typeof start === "number" && Number.isInteger(start) && start >= 0 && start < length ? start : null,
     opening: Array.from({ length }, (_, i) => {
       const id = opening[i];

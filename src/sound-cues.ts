@@ -1,7 +1,9 @@
 import { artifactSoundCues } from "./presentation/artifact-sound-cues";
+import { styleSoundCues } from "./presentation/style-sound-cues";
 // Synthesized accents share the existing mute, effect volume and voice lifecycle.
 export const soundCues = {
   ...artifactSoundCues,
+  ...styleSoundCues,
   "ring-awaken": { notes: [293.66, 440, 659.25, 880], wave: "sine", duration: 1.1, spacing: .14 },
   "water-drop": { notes: [659, 988], wave: "sine", duration: .19, spacing: .055 },
   "stone-echo": { notes: [392, 587, 392], wave: "sine", duration: .29, spacing: .12 },

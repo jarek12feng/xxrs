@@ -75,6 +75,7 @@ const PlaytestRecorder = defineAsyncComponent(
 import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
+import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
 import { foundationAudioScene, gameAudioScene } from "./audio-scene";
@@ -121,6 +122,10 @@ import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+provide(styleSoundKey, {
+  play: cue => sound.cue(cue, { channel: "combat-style", gain: .86 }),
+  stop: () => sound.stopChannel("combat-style"),
+});
 let combatResultTimer: ReturnType<typeof setTimeout> | undefined;
 function cancelCombatResult() {
   clearTimeout(combatResultTimer);

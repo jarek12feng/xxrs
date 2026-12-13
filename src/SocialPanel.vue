@@ -155,9 +155,10 @@ watch(() => props.game, (next, before) => {
   arenaAftermath.value = null;
   lastArt.value = request?.art;
   const d = current.duel;
-  const round = request && (!d || request.art === "vialStream")
+  const round = request && (!d || before.herbs > next.herbs)
     ? arenaRound(before, request.stance, request.art, request.order) : null;
-  healing.value = committedHealing(round, d && { turn: d.turn, hp: d.hp, enemy: d.enemyHp }, before.herbs - next.herbs);
+  // Herb support alone can recover vigor in the arena without a Spring guard.
+  healing.value = round?.herbs ? committedHealing(round, d && { turn: d.turn, hp: d.hp, enemy: d.enemyHp }, before.herbs - next.herbs) : undefined;
   if (previous.duel && !current.duel && (current.wins > previous.wins || current.losses > previous.losses)) {
     const past = battleSnapshot(before);
     arenaAftermath.value = past;
@@ -934,14 +935,37 @@ const intentText: Record<Stance, string> = {
   .duel-board .combat-receipt { margin-block: 6px; padding: 6px 8px; line-height: 1.4; }
   .duel-board :is(.combatants,.combat-intent,.combat-tabs) { margin-block: 5px; }
 }
-.arena-field { position: relative; height: 240px; background: #132b1f; }
+.arena-field { position: relative; height: 240px; background: #132b1f; container-type: inline-size; }
 .arena-field :deep(.combat-skip) { left: auto; right: 12px; top: 12px; bottom: auto; transform: none; }
 @media (max-width: 600px) {
-  .arena-field { height: 212px; }
+  .arena-field { height: 230px; }
 }
 .arena-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .72; pointer-events: none; }
-.arena-field :deep(.combat-player), .arena-field :deep(.combat-enemy) { height: 85%; bottom: 5%; }
-.arena-field :deep(.combat-name) { bottom: 15%; }
+/* Portraits fit down to 2:3. In the split view the field is much taller than
+   the painted figure. Give casts, feet and names the same anchor as the art. */
+.arena-field :deep(.combat-field) {
+  --arena-figure: min(54%, 37.5cqw);
+  --arena-floor: max(13%, 34px);
+  --combat-reach: 7cqw;
+}
+.arena-field :deep(.combat-player), .arena-field :deep(.combat-enemy) {
+  width: 25%; height: var(--arena-figure); bottom: var(--arena-floor);
+}
+.arena-field :deep(.combat-player) { left: 14%; }
+.arena-field :deep(.combat-enemy) { right: 14%; }
+.arena-field :deep(.combat-name) { bottom: -29px; padding: 3px 8px; }
+.arena-field :deep(.combat-art) {
+  inset: auto 15% var(--arena-floor);
+  height: var(--arena-figure);
+}
+.arena-field :deep(.combat-art span) { position:absolute; grid-row:auto; bottom:calc(100% + 6px); }
+@media (max-width:900px) {
+  .arena-field :deep(.combat-field) { --arena-figure: min(45%, 37.5cqw); }
+  .arena-field :deep(.combat-art span) { font-size:15px; padding:2px 12px; }
+  .arena-field :deep(.combat-art small) { font-size:11px; letter-spacing:0; }
+  .arena-field :deep(.combat-skip) { top:2px; right:4px; }
+  .arena-field :deep(.combat-skip button) { font-size:12px; min-height:0; padding:3px 5px; margin:0; }
+}
 .arena-settlement-position :deep(.battle-settlement) { position:relative; left:auto; translate:none; width:100%; max-height:min(60dvh, 500px); }
 .social-content .arena-settlement-position :deep(.battle-settlement h3) { margin:0; }
 .social-content .arena-settlement-position :deep(.battle-settlement p) { line-height:1.45; }

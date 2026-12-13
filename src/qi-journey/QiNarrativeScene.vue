@@ -274,7 +274,7 @@ watch(() => props.game, (after, before) => {
   if (request && entered.location === "home" && entered.sectBriefed && !left.sectBriefed) {
     sceneResponse.value = entered.last;
   }
-  const round = request?.move && (!entered.duel || request.art === "vialStream")
+  const round = request?.move && (!entered.duel || before.herbs > after.herbs)
     ? qiNarrativeRound(before, request.move, request.art) : null;
   healing.value = committedHealing(round, entered.duel, before.herbs - after.herbs);
   if (!request || entered.duel) return;

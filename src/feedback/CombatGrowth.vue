@@ -1,27 +1,36 @@
 <script setup lang="ts">
 import type { CombatGrowth } from "./combat-growth";
 
-defineProps<{ sample: CombatGrowth }>();
+defineProps<{ sample: CombatGrowth; compact?: boolean }>();
 </script>
 
 <template>
-  <div class="practice-gain" aria-label="试招前后对照">
-    <div v-if="sample.rows.length" class="practice-numbers">
-      <span>试演 · {{ sample.move }}</span>
-      <span v-for="row in sample.rows" :key="row.label" :data-good="row.good">
-        {{ row.label }} {{ row.before }} → <b>{{ row.after }}</b>
-        <i aria-hidden="true"><em :style="{ width: Math.min(row.before, row.after) / Math.max(row.before, row.after) * 100 + '%' }" /></i>
+  <span :class="compact ? 'practice-preview' : 'practice-gain'" role="group" aria-label="试招前后对照">
+    <span v-for="(trial, index) in [sample, ...(sample.other ?? [])]" :key="trial.move" class="practice-numbers">
+      <span v-if="trial.rows.length">{{ index === 0 ? "应招试演 · " : "" }}{{ trial.move }}</span>
+      <span v-for="row in trial.rows" :key="row.label" :data-good="row.good">
+        {{ row.label }} <b>{{ row.after > row.before ? "+" : "−" }}{{ Math.abs(row.after - row.before) }}</b>
+        <template v-if="!compact && index === 0">
+          <span class="practice-range">{{ row.before }} → {{ row.after }}</span>
+          <i aria-hidden="true"><em :style="{ width: Math.min(row.before, row.after) / Math.max(row.before, row.after) * 100 + '%' }" /></i>
+        </template>
       </span>
-    </div>
-    <div v-if="sample.gained.length || sample.lost.length" class="practice-arts">
+    </span>
+    <span v-if="sample.gained.length || sample.lost.length" class="practice-arts">
       <strong v-if="sample.gained.length">新招 · {{ sample.gained.join("、") }}</strong>
       <span v-if="sample.lost.length">停用 · {{ sample.lost.join("、") }}</span>
-    </div>
-  </div>
+    </span>
+    <span v-if="sample.tactic" class="practice-tactic">{{ sample.tactic }}</span>
+  </span>
 </template>
 
 <style scoped>
-.practice-gain { margin:8px 0; padding:8px 12px; border-inline-start:2px solid #d6b87e; background:linear-gradient(100deg,#294539,#152923); color:#f5e3ba; font-size:14px; line-height:1.65; font-variant-numeric:tabular-nums }
+.practice-gain,.practice-preview { display:block; margin:8px 0; padding:8px 12px; border-inline-start:2px solid #d6b87e; background:linear-gradient(100deg,#294539,#152923); color:#f5e3ba; font-size:14px; line-height:1.65; font-variant-numeric:tabular-nums }
+.practice-preview { margin:4px 0 0; padding:0 8px; }
+.practice-range { margin-inline-start:.5em; color:#d6dcd1; }
+.practice-tactic { display:block; margin-top:4px; color:#ffe1a8; }
+.practice-numbers + .practice-numbers { margin-top:4px; }
+.practice-numbers + .practice-numbers b, .practice-preview .practice-numbers b { font-size:1em; }
 .cinematic .practice-numbers { justify-content:center; font-size:16px }
 .cinematic .practice-numbers b { font-size:22px }
 .practice-numbers,.practice-arts { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline }

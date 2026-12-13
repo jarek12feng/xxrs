@@ -22,6 +22,41 @@ function ready() {
   s.journey.equipped = "vial";
   return s;
 }
+it("通达前后对照一致，追风连剑能截退势才提示，已带剑不重复领功", () => {
+  const s = ready();
+  s.realm = 1;
+  s.journey.main = "blade";
+  s.growth.training.blade = 1;
+  const intent = { type:"trainTechnique", technique:"blade" } as const;
+  const n = dispatch(s,{ ...intent, id:"master" });
+  const sample = growthPreview(s,{kind:"training", id:"blade"}).sample;
+  expect(sample?.tactic).toContain("追风连剑");
+  expect(sample?.gained).toEqual([]);
+  expect(sample).toEqual(actionReceipt(s,n,intent)?.combatGrowth);
+  s.journey.equipped = "sword";
+  expect(growthPreview(s,{kind:"training", id:"blade"}).sample?.tactic).toBeUndefined();
+});
+it("研修与精炼耗尽灵草后，按剩余库存试招，术前术后沿用相同条件", () => {
+  const s = ready();
+  s.realm = 1;
+  s.stones = 1000;
+  s.herbs = 2;
+  const training = {type:"trainTechnique", technique:"spring"} as const;
+  const n = dispatch(s,{...training,id:"train"});
+  expect(n.herbs).toBe(0);
+  const sample = growthPreview(s,{kind:"training", id:"spring"}).sample;
+  expect(sample?.move).toBe("守势化劲");
+  expect(sample?.tactic).toContain("无草");
+  expect(sample).toEqual(actionReceipt(s,n,training)?.combatGrowth);
+  s.herbs = 4;
+  const refine = {type:"workshop", order:{product:"vial",method:"craft"}} as const;
+  const forged = dispatch(s,{...refine,id:"refine"});
+  expect(forged.herbs).toBe(0);
+  const trial = growthPreview(s,{kind:"refine",id:"vial"}).sample;
+  expect(trial?.move).toBe("守势化劲");
+  expect(trial?.tactic).toContain("无草");
+  expect(trial).toEqual(actionReceipt(s,forged,refine)?.combatGrowth);
+});
 it("equipment preview equals public settlement and preserves every input including RNG", () => {
   for (const realm of [0, 1] as const) {
     const s = ready();

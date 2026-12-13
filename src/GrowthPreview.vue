@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { State } from "./core";
 import { growthPreview, type GrowthPreviewRequest } from "./growth-preview";
+import CombatGrowth from "./feedback/CombatGrowth.vue";
 const props = defineProps<{
   game: State;
   request: GrowthPreviewRequest;
@@ -29,8 +30,14 @@ const visibleCount = computed(() => {
     class="growth-preview"
     :aria-label="preview.title"
   >
-    <summary v-if="compact">{{ preview.title }} · 查看变化</summary>
-    <strong v-else>{{ preview.title }}</strong>
+    <summary v-if="compact">
+      {{ preview.title }} · {{ preview.requiresEquip ? "装配后生效" : "查看变化" }}
+      <CombatGrowth v-if="preview.sample" :sample="preview.sample" compact />
+    </summary>
+    <template v-else>
+      <strong>{{ preview.title }}</strong>
+      <CombatGrowth v-if="preview.sample" :sample="preview.sample" />
+    </template>
     <p>{{ preview.note }}</p>
     <ul v-if="preview.lines.length">
       <li v-for="line in preview.lines.slice(0, 4)" :key="line">{{ line }}</li>

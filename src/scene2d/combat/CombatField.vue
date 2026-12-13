@@ -10,6 +10,8 @@ import BossTell from "./BossTell.vue";
 import ComboTrail from "./ComboTrail.vue";
 import { comboFor } from "./combo";
 import TechniqueImpact from "./TechniqueImpact.vue";
+import StyleAura from "./StyleAura.vue";
+import { useStyleSound } from "./style-sound";
 import RealmCastField from "./RealmCastField.vue";
 import PursuitBlades from "./PursuitBlades.vue";
 import type { ArtContext } from "../../combat";
@@ -17,8 +19,10 @@ import EquipmentCast from "./EquipmentCast.vue";
 import ArtifactCast from "./ArtifactCast.vue";
 import { artifactEffects, artImplement, handTools } from "./artifact-effects";
 import { battleImplement, battleImplementImage } from "./battle-implement";
-import type { EquipmentContext } from "../../equipment/context";
+import CultivationEcho from "./CultivationEcho.vue";
+import { castTraining, type BattleLoadout } from "./cultivation-echo";
 import { getEquipment } from "../../equipment/catalog";
+import { inspectEquipment } from "../../equipment/operations";
 import CharacterSprite from "../../presentation/CharacterSprite.vue";
 import { characterArt, type CharacterId } from "../../presentation/art";
 import { realmCastArt, type CombatSnapshot } from "./sequence";
@@ -30,7 +34,7 @@ const props = defineProps<{
   art?: CombatArt;
   pursuit?: ArtContext["swordPursuit"];
   realm?: number;
-  equipment?: EquipmentContext;
+  equipment?: BattleLoadout;
   arrayTarget?: boolean;
   quickBasics?: boolean;
   /** Recovery reported separately by the committed turn, including after taking damage. */
@@ -69,12 +73,6 @@ const handTool = computed(() => {
     battleImplement(props.equipment, move.value, beat.value.incomingTell === "discern");
 });
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
-const artSource = computed(() => {
-  if (!props.art) return;
-  const stance = { strike: "攻", guard: "守", discern: "辨" }[combatArts[props.art].move];
-  const tool = artImplement(props.art) ?? handTool.value;
-  return tool ? stance + " · " + getEquipment(tool).name : stance;
-});
 const advances = computed(() => move.value === "strike" &&
   (props.art === "swordRush" || (!props.art && handTool.value !== "tideBlade")));
 const combo = computed(() => beat.value && comboFor(beat.value, props.art, props.pursuit));
@@ -93,8 +91,28 @@ const landing = computed(() => {
   return b && (b.phase === "impact" || b.phase === "return") ? b : null;
 });
 // Show the two actual flows independently. A gain after healing is not a hit of zero plus the whole heal.
-const restored = computed(() => beat.value && beat.value.snapshot.player > 0 && props.art === "vialStream"
+const restored = computed(() => beat.value && beat.value.snapshot.player > 0 &&
+  (props.art === "vialStream" || (!props.art && move.value === "guard"))
   ? Math.max(0, props.healing ?? 0) : 0);
+const springRecovery = computed(() => !props.art && restored.value > 0);
+const training = computed(() => castTraining(props.equipment, props.art, springRecovery.value));
+const artSource = computed(() => {
+  if (!props.art) return;
+  const stance = { strike: "攻", guard: "守", discern: "辨" }[combatArts[props.art].move];
+  const tool = artImplement(props.art) ?? handTool.value;
+  const item = tool && props.equipment && inspectEquipment(props.equipment, tool);
+  const grade = item?.active && item.rank === 2 ? "二阶" : "";
+  const mastery = training.value;
+  const label = mastery?.main === "blade" && tool ? "剑经" + mastery.label : mastery?.label;
+  return [stance, tool && grade + getEquipment(tool).name, label].filter(Boolean).join(" · ");
+});
+const echo = computed(() => beat.value && (props.art || (landing.value && springRecovery.value)) &&
+  (training.value || (props.realm ?? 0) > 0));
+const aura = computed(() => {
+  if (landing.value && springRecovery.value) return "spring";
+  if (beat.value && !landing.value && props.art === "qiWave") return "breath";
+});
+useStyleSound(beat, () => props.art, () => props.pursuit, springRecovery);
 const suffered = computed(() => beat.value && restored.value
   ? Math.max(0, beat.value.previousPlayer + restored.value - beat.value.snapshot.player)
   : beat.value?.playerLost ?? 0);
@@ -165,8 +183,11 @@ defineExpose({ stop });
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
   >
     <div class="combat-player">
+      <CultivationEcho v-if="echo && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :training="training"
+        :landing="!!landing" :recovery="springRecovery" />
       <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" />
       <ImpactPulse v-if="heroImpact" :kind="heroImpact" />
+      <StyleAura v-if="aura && beat" :kind="aura" :phase="beat.phase" />
       <i v-if="contact === 'guard'" class="exchange-contact" data-contact="guard" aria-hidden="true" />
       <span
         class="combat-name"
@@ -207,7 +228,7 @@ defineExpose({ stop });
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </DialoguePanel>
     <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
-    <EquipmentCast v-else-if="beat && handTool" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="restored > 0" />
+    <EquipmentCast v-else-if="beat && handTool" :equipment="equipment" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && restored > 0" />
     <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite">
       <i v-if="!combo && !realmArt && !artifact && !handTool && art !== 'swordRush' &&
         (beat.phase === 'strike' || (beat.phase === 'impact' && (!imageAvailable || (art !== 'springBind' && art !== 'qiWave'))))" />

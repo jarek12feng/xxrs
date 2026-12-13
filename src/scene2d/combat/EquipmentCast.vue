@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { getEquipment, type EquipmentId } from "../../equipment/catalog";
+import type { EquipmentContext } from "../../equipment/context";
 import type { CombatPhase } from "./sequence";
+import EquipmentInlay from "./EquipmentInlay.vue";
 import RelicEntrance from "./RelicEntrance.vue";
 
 const cordPath = "M14 51Q44 64 73 45T97 48";
 
 defineProps<{
   tool: EquipmentId;
+  equipment?: EquipmentContext;
   image?: string;
   phase: CombatPhase;
   ordinary?: boolean;
@@ -33,6 +36,11 @@ defineProps<{
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
     >
+      <!-- The pursuit's follow-up can be blocked or cut short. Only gild its first sweep. -->
+      <EquipmentInlay
+        v-if="equipment && (!pursuit || phase === 'strike')"
+        :equipment="equipment" :tool="tool" :phase="phase" :pursuit="pursuit"
+      />
       <g v-if="tool === 'bell'" :key="phase" class="bell-rings">
         <ellipse cx="17" cy="49" rx="8" ry="14" />
         <ellipse v-if="!ordinary" cx="17" cy="49" rx="15" ry="23" />

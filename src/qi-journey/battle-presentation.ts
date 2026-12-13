@@ -64,7 +64,7 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
     if (!action) return;
     const live = after.qiJourney.duel;
     if (live) {
-      if (action.art !== 'vialStream' || action.move !== 'guard') return;
+      if (action.move !== 'guard' || before.herbs <= after.herbs) return;
       const round = qiRound(before, action.move, action.art);
       if (live.effect === action.move) healing.value = committedHealing(round, live, before.herbs - after.herbs);
       return;
@@ -75,7 +75,7 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
     if (action.move === 'withdraw') return;
     const turn = qiRound(before, action.move, action.art);
     if (!turn || (action.move === 'valley:harvest' && turn.outcome !== 'loss')) return;
-    if (action.art === 'vialStream') healing.value = committedHealing(turn, live, before.herbs - after.herbs);
+    healing.value = committedHealing(turn, live, before.herbs - after.herbs);
     const baitDrifts = action.move === 'valley:lure' ? springBaitDrifts(before) : undefined;
     // Some route objectives end the encounter without exhausting either side.
     const snapshot = {

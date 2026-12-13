@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { chooseAutoMove, openingProblem, reservedHerbs, sequenceIndex } from "../../combat/auto-plan";
+import { autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "../../combat/auto-plan";
+import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
 import { useBattleTempo } from "./battle-tempo";
 import { loadPlans, rememberPlans, strategies } from "./auto-preferences";
@@ -47,6 +48,11 @@ const saved = ref(true);
 watch(book, value => { saved.value = rememberPlans(value); }, { deep: true });
 // A story choice may sit beside combat buttons, but can never be planned or emitted here.
 const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || Object.hasOwn(combatArts, o.id)));
+const school = computed(() => availableStyle(props.main, playable.value));
+// Special encounters can omit the main art. Do not overwrite the player's normal strategy.
+const strategy = computed(() => plan.value.strategy === "style" && !school.value ? "balanced" : plan.value.strategy);
+const strategyLabel = computed(() => strategy.value === "style" && school.value
+  ? techniques[school.value].name : strategies[strategy.value]);
 const choices = computed(() => playable.value.map(option => {
   const tool = option.category === "art" ? artImplement(option.id as CombatArt) : undefined;
   const label = tool ? option.label + " · " + getEquipment(tool).name : option.label;
@@ -135,6 +141,26 @@ function stop(reason:string) {
   rate.value = 1;
   tempo.rate.value = 1;
 }
+// Preview only the current committed situation, through exactly the same decision as playback.
+function selectMove(elapsed: number, allowance: number) {
+  const index = sequenceIndex(opening.value.length, repeatFrom.value, elapsed);
+  const planned = opening.value[index];
+  // Reserve only this pass's fixed costs. Repeating never renews the encounter's allowance.
+  const reserve = index < 0 ? 0 : reservedHerbs(opening.value.slice(index + 1));
+  const budget = Math.max(0, allowance - reserve);
+  const decision = autoDecision(playable.value, props.player, strategy.value, budget, planned, {
+    main: school.value, previous: props.previous, rules: plan.value.rules,
+    playerMax: props.playerMax, enemy: props.enemy, enemyMax: props.enemyMax, heavy: props.heavy,
+  });
+  const option = playable.value.find(o => o.id === decision?.id);
+  if (!option || option.disabled || option.warning || !option.forecast ||
+      option.forecast.outcome === "loss" || option.forecast.incoming >= props.player) return;
+  return { option, position: planned ? index : -1, reason: planned && planned !== option.id ? "变招" : decision?.reason };
+}
+const firstChoice = computed(() => !running.value && !problem.value && school.value && !opening.value[0]
+  ? selectMove(0, Math.min(props.herbs, limit.value))?.option : undefined);
+const guardOverLimit = computed(() => school.value === "spring" && !problem.value &&
+  (playable.value.find(option => option.id === "guard")?.forecast?.herbs ?? 0) > limit.value);
 function advance() {
   if (!running.value || paused.value || tempo.playing.value || props.busy) return;
   if (props.pauseReason || (props.mortal && !accepted.value)) {
@@ -150,23 +176,14 @@ function advance() {
     stop("上一招未落定，已停止自动斗法。");
     return;
   }
-  const { strategy, rules } = plan.value;
-  const index = sequenceIndex(opening.value.length, repeatFrom.value, props.turn - firstTurn);
-  const planned = opening.value[index];
-  // Reserve only this pass's fixed costs. Repeating never renews the encounter's allowance.
-  const reserve = index < 0 ? 0 : reservedHerbs(opening.value.slice(index + 1));
-  const budget = Math.max(0, remaining.value - reserve);
-  const id = chooseAutoMove(playable.value, props.player, strategy, budget, planned, {
-    rules, playerMax: props.playerMax, enemy: props.enemy, enemyMax: props.enemyMax, heavy: props.heavy,
-  });
-  const option = playable.value.find(o => o.id === id);
-  if (!option || option.disabled || option.warning || !option.forecast ||
-      option.forecast.outcome === "loss" || option.forecast.incoming >= props.player) {
+  const selected = selectMove(props.turn - firstTurn, remaining.value);
+  if (!selected) {
     stop(props.mortal ? "此合可能陨落或无安全招式，请手动应对。" : "此合有败退风险或无合用招式，请手动应对。");
     return;
   }
-  position.value = index;
-  current.value = (planned && planned !== id ? "变招 · " : "") + option.label;
+  const { option, reason } = selected;
+  position.value = selected.position;
+  current.value = [reason, option.label].filter(Boolean).join(" · ");
   sentTurn.value = props.turn;
   tempo.rate.value = rate.value;
   emit("move", option.id);
@@ -204,17 +221,21 @@ onBeforeUnmount(() => {
     <small v-if="objective" class="goal">{{ objective }}</small>
     <template v-if="!running">
       <DuelPlans v-model="book" :saved="saved" :heavy="heavy" />
-      <StyleOpening v-if="!improvise" :main="main ?? null" :previous="previous" :options="playable" :herbs="herbs"
-        :limit="limit" :readonly="hasOpening" @apply="fillOpening" />
+      <StyleOpening v-if="!improvise" :main="school ?? null" :previous="previous" :options="playable" :herbs="herbs"
+        :limit="limit" :readonly="hasOpening" :following="strategy === 'style'" @apply="fillOpening" />
       <DuelSequence v-if="!improvise" v-model="book.slots[book.active]" :choices="choices" :missing="missing" />
       <div class="line">
         <b>应变</b>
-        <button v-for="(name,key) in strategies" :key="key" :aria-pressed="plan.strategy === key" @click="plan.strategy = key">{{ name }}</button>
+        <template v-for="(name,key) in strategies" :key="key">
+          <button v-if="key !== 'style' || school" :aria-pressed="strategy === key" @click="plan.strategy = key">{{ name }}</button>
+        </template>
         <label>最多用草
           <select v-model="limit" aria-label="本场灵草上限">
             <option v-for="n in Math.min(herbs,18) + 1" :key="n" :value="n-1">{{ n-1 }} 株</option>
           </select>
         </label>
+        <small v-if="guardOverLimit" class="warning">本合守势需草，暂不选</small>
+        <small v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }}<template v-if="firstChoice.forecast?.herbs"> · 耗草 {{ firstChoice.forecast.herbs }}</template></small>
         <button v-if="improvise || hasOpening" class="ignore-plan" @click="improvise=!improvise; issue=''">
           {{ improvise ? '恢复原招序' : '本场临机应变' }}
         </button>
@@ -234,7 +255,7 @@ onBeforeUnmount(() => {
     </template>
     <div v-else class="line play">
       <strong role="status">{{ paused ? "已暂停" : current || "起势" }}</strong>
-      <small><template v-if="position >= 0">{{ repeatFrom !== null && position >= repeatFrom ? '循环' : '招序' }} {{ position+1 }}/{{ opening.length }} · </template>{{ strategies[plan.strategy] }} · 可用草 {{ remaining }}</small>
+      <small><template v-if="position >= 0">{{ repeatFrom !== null && position >= repeatFrom ? '循环' : '招序' }} {{ position+1 }}/{{ opening.length }} · </template>{{ strategyLabel }} · 可用草 {{ remaining }}</small>
       <button v-for="value in [1,2,4]" :key="value" :aria-pressed="rate === value" @click="rate=value">{{ value }}×</button>
       <button @click="paused=!paused">{{ paused ? '继续斗法' : '暂停' }}</button>
       <button @click="manual">手动接管</button>
@@ -265,6 +286,7 @@ label { gap:5px; }
 .danger input { width:18px; height:18px; flex:none; cursor:pointer; accent-color:#b97842; }
 .danger strong { color:#ffddb5; }
 .ignore-plan { margin-left:auto; }
+.first-choice { color:#f5d394; white-space:nowrap; }
 .decision { position:sticky; bottom:-12px; padding-block:1px 6px; background:#10241f; }
 .goal { color:#f8d599; }
 .line label select { flex:1; width:auto; margin:0; border-radius:3px; }

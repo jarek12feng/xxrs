@@ -129,6 +129,17 @@ button.field-material:focus-visible span { text-decoration:underline; }
     rotate: 10deg;
     transform-origin: left center;
   }
+  /* The badger stands one ledge below the caster. Keep the start by the hand. */
+  @supports (bottom:anchor(--caster bottom)) {
+    .qi-field[data-spring-opponent="redback-badger"] :deep(.pursuit-blades),
+    .qi-field[data-spring-opponent="redback-badger"] :deep([data-art="swordRush"] .tool-cast[data-tool="sword"]),
+    .qi-field[data-spring-opponent="redback-badger"] :deep([data-combo="pursuit"]),
+    .qi-field[data-spring-opponent="redback-badger"] :deep([data-combo="breath"]) {
+      bottom: anchor(--caster bottom);
+      transform-origin: left center;
+      transform: skewY(10deg);
+    }
+  }
   .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy::before) {
     content: "";
     position: absolute;

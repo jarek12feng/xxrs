@@ -19,11 +19,17 @@ defineProps<{ art: 'swordRush' | 'springBind' | 'qiWave' }>();
       </g>
       <path class="leaves" d="M-133 53Q-187 63-178 24Q-141 34-133 53 M-104 64Q-110 23-70 19Q-79 46-104 64 M78-13Q60-56 98-71Q101-31 78-13 M97-20Q135-40 151-11Q123 0 97-20 M-37 52Q-25 86 18 73Q-2 46-37 52 M140-52Q178-88 187-71Q173-50 140-52"/>
     </g>
-    <g v-else class="wave">
-      <path class="wake" d="M-156-109 Q170-6-153 116 Q29-2-156-109Z"/>
-      <path d="M-156-109 Q136 0-153 116 Q100-1-156-109Z"/>
-      <path d="M-76-102 Q160-13-59 91 Q138-13-76-102Z M-137-96 Q79 4-132 97 Q49 1-137-96Z"/>
-      <path d="M-238-3 L-14-10 L0-67 L6-9 L148-1 L6 6 L0 54 L-9 6Z"/>
+    <g v-else>
+      <g class="shock">
+        <ellipse rx="47" ry="108" />
+        <path d="M-14-114Q-84-29-25 97M32-86Q86 9 14 117"/>
+      </g>
+      <g class="wave">
+        <path class="wake" d="M-156-109 Q170-6-153 116 Q29-2-156-109Z"/>
+        <path d="M-156-109 Q136 0-153 116 Q100-1-156-109Z"/>
+        <path d="M-76-102 Q160-13-59 91 Q138-13-76-102Z M-137-96 Q79 4-132 97 Q49 1-137-96Z"/>
+        <path d="M-238-3 L-14-10 L0-67 L6-9 L148-1 L6 6 L0 54 L-9 6Z"/>
+      </g>
     </g>
   </svg>
 </template>
@@ -37,12 +43,20 @@ svg {
 svg[data-technique-hit="springBind"] { color:#7bdb70; fill:#eaffaf; }
 svg[data-technique-hit="qiWave"] { color:#54efd1; fill:#e1ffff; }
 .wake { fill:currentColor; opacity:.48; }
+.shock { fill:none; stroke:currentColor; stroke-width:2.4; }
+.shock ellipse { stroke:#e2ffff; stroke-width:1.5; }
 .vine { fill:none; stroke:#efffc4; stroke-width:4; stroke-linecap:round; }
 .vine path+path { stroke:#a1ea6c; stroke-width:2; }
 .leaves { stroke:#519f4c; stroke-width:1.5; }
 @media (prefers-reduced-motion:no-preference) {
   svg { animation:dissolve var(--impact-time) ease-out both; }
   .edges,.wave { animation:draw var(--impact-time) ease-out both; }
+  .shock { animation:burst var(--impact-time) ease-out both; }
+  @keyframes burst {
+    from { transform:scale(.08); opacity:0 }
+    18% { opacity:1 }
+    82%,100% { transform:translateX(42px) scale(1.6,1.28); opacity:0 }
+  }
   .cross { animation:draw var(--impact-time) ease-out both; animation-delay:calc(var(--impact-time) * .09); }
   .vines { animation:close-vines var(--impact-time) cubic-bezier(.1,.75,.3,1) both; }
   @keyframes dissolve { 0%,47% { opacity:1 } 95%,100% { opacity:0 } }

@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import CombatField from "../src/scene2d/combat/CombatField.vue";
+import { styleSoundKey } from "../src/scene2d/combat/style-sound";
 import type { CombatSnapshot } from "../src/scene2d/combat/sequence";
 import { createGame } from "../src/core";
 import type { EquipmentContext } from "../src/equipment/context";
@@ -27,9 +28,64 @@ function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt;
         heroName: "行者",
       }),
   });
+  const play = vi.fn(), stop = vi.fn();
+  app.provide(styleSoundKey, { play, stop });
   app.mount(host);
-  return { snapshot, host, close: () => app.unmount() };
+  return { snapshot, host, play, stop, close: () => app.unmount() };
 }
+it("长春守势在落点分开显示承伤与回气，收势不重复触发", async () => {
+  vi.useFakeTimers();
+  const x = setup({ healing: 5 });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect: "guard", player: 98 };
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(419);
+    expect(x.play).not.toHaveBeenCalled();
+    expect(x.host.querySelector(".combat-healing")).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(x.host.querySelector(".combat-player .combat-loss")?.textContent).toBe("−7");
+    expect(x.host.querySelector(".combat-healing")?.textContent).toBe("回气 +5");
+    const leaves = x.host.querySelector('[data-aura="spring"]');
+    expect(leaves).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(301);
+    expect(x.host.querySelector('[data-aura="spring"]')).toBe(leaves);
+    expect(x.play.mock.calls).toEqual([["spring-return"]]);
+    await vi.advanceTimersByTimeAsync(220);
+    expect(x.host.querySelector("[data-aura]")).toBeNull();
+  } finally { x.close(); }
+});
+it.each([[0, 92], [5, 0]] as const)("守势回气 %i、剩余气势 %i 时不误报", async (healing, player) => {
+  vi.useFakeTimers();
+  const x = setup({ healing });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect: "guard", player };
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(421);
+    expect(x.host.querySelector("[data-aura],.combat-healing")).toBeNull();
+    expect(x.play).not.toHaveBeenCalled();
+  } finally { x.close(); }
+});
+it.each([
+  ["swordRush", "discern", "strike", "blade-pass", "blade-ring"],
+  ["qiWave", "guard", "discern", "breath-draw", "breath-cut"],
+] as const)("%s 出手与命中分拍，跳过后收声且仅显示一次扣血", async (art, previous, effect, first, hit) => {
+  vi.useFakeTimers();
+  const x = setup({ art }, { ...baseline, turn: 1, effect: previous });
+  try {
+    x.snapshot.value = { ...baseline, turn: 2, enemy: 45, effect };
+    await nextTick();
+    if (art === "qiWave") expect(x.host.querySelector('[data-aura="breath"]')).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(181);
+    expect(x.play.mock.calls).toEqual([[first]]);
+    await vi.advanceTimersByTimeAsync(240);
+    expect(x.play.mock.calls).toEqual([[first], [hit]]);
+    expect(x.host.querySelectorAll(".combat-enemy .combat-loss")).toHaveLength(1);
+    x.host.querySelector<HTMLButtonElement>("[data-combat-skip]")!.click();
+    await nextTick();
+    expect(x.stop).toHaveBeenCalledOnce();
+    expect(x.host.querySelector("[data-aura],[data-technique-hit]")).toBeNull();
+  } finally { x.close(); }
+});
 it("mount is still; saved turn animates exact net damage; skip returns to still without mutating snapshot", async () => {
   vi.useFakeTimers();
   const x = setup();
@@ -145,6 +201,8 @@ it.each([
     vi.advanceTimersByTime(420);
     await nextTick();
     expect(!!x.host.querySelector(".vial-recovery")).toBe(show);
+    expect(x.host.querySelector("[data-aura]")).toBeNull();
+    expect(x.play).not.toHaveBeenCalled();
     if (player === 104) expect(!!x.host.querySelector('[data-impact="ward"]')).toBe(show);
     expect(x.host.querySelector(".combat-healing")?.textContent).toBe(show ? "回气 +6" : undefined);
     if (show) expect(x.host.querySelector(".combat-player .combat-loss")?.textContent).toContain(player === 104 ? "−2" : "−12");

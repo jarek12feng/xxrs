@@ -1,0 +1,101 @@
+[
+  {
+    "name": "entry",
+    "setup": [
+      "blade",
+      0,
+      "sword",
+      1
+    ],
+    "art": "swordRush",
+    "title": "攻 · 听松灵剑",
+    "damage": 230,
+    "incoming": 200,
+    "herbs": 0
+  },
+  {
+    "name": "trained",
+    "setup": [
+      "blade",
+      1,
+      "sword",
+      1
+    ],
+    "art": "swordRush",
+    "title": "攻 · 听松灵剑 · 剑经熟练",
+    "damage": 250,
+    "incoming": 200,
+    "herbs": 0
+  },
+  {
+    "name": "master",
+    "setup": [
+      "blade",
+      2,
+      "sword",
+      1
+    ],
+    "art": "swordRush",
+    "title": "攻 · 听松灵剑 · 剑经通达",
+    "damage": 270,
+    "incoming": 200,
+    "herbs": 0
+  },
+  {
+    "name": "refined",
+    "setup": [
+      "blade",
+      2,
+      "sword",
+      2
+    ],
+    "art": "swordRush",
+    "title": "攻 · 二阶听松灵剑 · 剑经通达",
+    "damage": 290,
+    "incoming": 200,
+    "herbs": 0
+  },
+  {
+    "name": "spring",
+    "setup": [
+      "spring",
+      2,
+      "vial",
+      2
+    ],
+    "art": "springBind",
+    "title": "守 · 通达",
+    "damage": 130,
+    "incoming": 0,
+    "herbs": 1
+  },
+  {
+    "name": "breath",
+    "setup": [
+      "breath",
+      2,
+      "vial",
+      2
+    ],
+    "art": "qiWave",
+    "title": "辨 · 通达",
+    "damage": 330,
+    "incoming": 120,
+    "herbs": 0
+  },
+  {
+    "name": "vial",
+    "setup": [
+      "spring",
+      2,
+      "vial",
+      2,
+      "vialStream"
+    ],
+    "art": "vialStream",
+    "title": "守 · 二阶归元灵瓶",
+    "damage": 70,
+    "incoming": 0,
+    "herbs": 1
+  }
+]

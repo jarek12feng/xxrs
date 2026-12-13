@@ -1,4 +1,5 @@
-"""Render the combat relic Foley using only numpy and soundfile. No sampled audio."""
+"""Render original combat Foley. Pass --styles for the main technique sounds."""
+import argparse
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -10,6 +11,10 @@ CUES = {
     'seal-press': 1.22, 'tide-blade': 1.30,
     'pearl-reflect': 1.18, 'pearl-ward': 1.16,
     'bell-ward': 1.05, 'mirror-ray': .91, 'vial-stream': .89, 'wind-cord': .93,
+}
+STYLES = {
+    'blade-pass': .224, 'blade-ring': .41, 'spring-return': .475,
+    'breath-draw': .385, 'breath-cut': .44,
 }
 
 
@@ -44,7 +49,31 @@ def render(cue, duration, seed):
         noise = np.fft.irfft(spectrum * gain, n=len(time))
         return noise / np.std(noise)
 
-    if cue == 'seal-press':
+    if cue == 'blade-pass':
+        add(.3 * air(950, 6500) * swell(.066, .029), -.4)
+        add(.45 * tone(1420 - 3500*time) * swell(.092, .043), .3)
+        ring(.07, 2217, .17, .05, pan=.23)
+    elif cue == 'blade-ring':
+        add(.36 * air(600, 4400) * swell(.027, .012), .39)
+        for hz, gain, decay in [(247, .65, .054), (988, .5, .12), (1491, .33, .087), (3974, .12, .091)]:
+            ring(.018, hz, gain, decay, attack=.002, pan=.18, slide=hz*.12)
+        ring(.05, 1976, .22, .13, pan=-.16)
+    elif cue == 'spring-return':
+        add(.14 * air(1100, 4600) * swell(.126, .073), -.22)
+        for at, hz, pan in [(.008, 494, -.46), (.083, 659, .14), (.174, 988, -.25)]:
+            ring(at, hz, .65, .098, pan=pan, slide=-hz*.25)
+            ring(at, hz*2.01, .15, .043, attack=.002, pan=pan)
+            ring(at, hz*.5, .24, .084, pan=pan)
+    elif cue == 'breath-draw':
+        add(swell(.169, .079) * (.2 * air(150, 1300) + .42 * tone(92 + 520*time)), -.25)
+        add(swell(.202, .069) * .22 * tone(185 + 1040*time), .08)
+    elif cue == 'breath-cut':
+        add(.22 * air(190, 3700) * swell(.043, .026), .24)
+        add(.19 * air(100, 650) * swell(.123, .077), -.14)
+        ring(.011, 71, .95, .107, attack=.004, slide=177)
+        ring(.013, 146, .39, .098, slide=243)
+        ring(.03, 587, .2, .112, pan=.31, slide=101)
+    elif cue == 'seal-press':
         add(swell(.27, .14) * (.18 * air(85, 420) + .26 * tone(133 - 55 * time)), -.18)
         for hz, gain, decay in [(69, 1, .23), (105, .64, .19), (206, .40, .26), (337, .14, .18)]:
             ring(.54, hz, gain, decay, slide=hz * .45)
@@ -99,6 +128,11 @@ def render(cue, duration, seed):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--styles', action='store_true')
+    if parser.parse_args().styles:
+        OUT = OUT.with_name('combat-styles-v1')
+        CUES = STYLES
     OUT.mkdir(parents=True, exist_ok=True)
     masters = OUT.parents[2] / 'audio-masters' / OUT.name
     masters.mkdir(parents=True, exist_ok=True)

@@ -58,11 +58,11 @@ const shortage = computed(() => {
         <small><span v-if="shortage" class="shortage">{{ shortage }}{{ game.study < techniqueStudyRequired ? '，可在洞府研读' : '' }} · </span>需心得 {{ techniqueStudyRequired }}（不扣除）</small>
       </template>
     </div>
+    <GrowthPreview v-if="known && canImprove" class="training-preview" :game="game" :request="{ kind: 'training', id }" compact />
     <details class="technique-details">
       <summary>查看功法效果与数值变化</summary>
       <p v-if="moveCost">{{ techniqueHint(game, id) }}</p>
       <GrowthPreview :game="game" :request="{ kind: 'technique', id }" compact />
-      <GrowthPreview v-if="known && canImprove" :game="game" :request="{ kind: 'training', id }" compact />
     </details>
   </article>
 </template>
@@ -75,6 +75,7 @@ const shortage = computed(() => {
 .technique-card .technique-actions button:hover:not(:disabled) { color: #ffefcb; background: #38614d; }
 .technique-card small { color: #d4c6a8; }
 .technique-card .shortage { color: #ffbd97; }
+.technique-card .training-preview { min-width: 0; margin: 0; padding: 4px 8px; font-size: .92em; }
 .technique-details { margin: 0; color: #d6c79c; font-size: .92em; }
 .technique-card .move-cost { line-height: 1.55; max-width: 36em; text-wrap: pretty; }
 .technique-details summary { cursor: pointer; }

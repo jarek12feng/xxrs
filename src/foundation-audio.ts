@@ -1,4 +1,5 @@
 import { artifactSoundCues } from "./presentation/artifact-sound-cues";
+import { styleSoundCues } from "./presentation/style-sound-cues";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 // File catalog only. No game state, random draws or eager audio loading.
 export const foundationMusic = {
@@ -53,6 +54,7 @@ const files = new Set<string>([
   ...foundationAmbience,
 ]);
 const artifactFiles = new Set(Object.keys(artifactSoundCues));
+const styleFiles = new Set(Object.keys(styleSoundCues));
 const flightFiles = new Set<string>(flightEffects);
 const coastalFiles = new Set<string>([...coastalEffects, "open-sea"]);
 const journeyFiles = new Set<string>([...Object.keys(travelMusic), ...journeyEffects]);
@@ -61,6 +63,7 @@ export function audioUrl(cue: string) {
   if (coastalFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/coastal-travel-v1/${cue}.ogg`;
   if (flightFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/flight-v1/${cue}.ogg`;
   if (artifactFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-artifacts-v1/${cue}.ogg`;
+  if (styleFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-styles-v1/${cue}.ogg`;
   if (endingAudioFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/nascent-endings-v1/${cue}.ogg`;
   if (cue === "routine-cultivate") return `${import.meta.env.BASE_URL}audio/routine-v1/${cue}.ogg`;
   if (["minor-gather", "minor-break", "minor-settle"].includes(cue)) return `${import.meta.env.BASE_URL}audio/minor-advancement-v1/${cue}.ogg`;

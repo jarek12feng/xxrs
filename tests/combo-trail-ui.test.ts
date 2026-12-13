@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { combatArts, type CombatArt } from "../src/combat";
 import CombatField from "../src/scene2d/combat/CombatField.vue";
 import { provideBattleTempo } from "../src/scene2d/combat/battle-tempo";
+import { styleSoundKey } from "../src/scene2d/combat/style-sound";
 import type { CombatSnapshot } from "../src/scene2d/combat/sequence";
 
 let dispose: () => void;
@@ -21,10 +22,12 @@ function field(previous: string, art?: CombatArt, rate = 1, pursuit?: "bait" | "
     tempo.rate.value = rate;
     return () => h(CombatField, { snapshot:snapshot.value, art, pursuit, hero:"hero-male-qi", heroName:"行者" });
   }});
+  const play = vi.fn(), stop = vi.fn();
+  app.provide(styleSoundKey, { play, stop });
   app.mount(host);
   dispose = () => { app.unmount(); host.remove(); };
   return {
-    host, tempo,
+    host, tempo, play, stop,
     trail: () => host.querySelector("[data-combo]"),
     async hit(change: Partial<CombatSnapshot> = {}) {
       snapshot.value = {...initial, turn:2, enemy:45, effect:art ? combatArts[art].move : "strike", ...change};
@@ -54,14 +57,17 @@ it.each([
 it.each([1,2,4])("同一合各阶段沿用起手时的 %i 倍速，手动接管不重计", async rate => {
   const f = field("guard","qiWave",rate);
   await f.hit();
+  expect(f.play.mock.calls).toEqual([["breath-draw"]]);
   f.tempo.rate.value = 1;
   await vi.advanceTimersByTimeAsync(430/rate);
+  expect(f.play.mock.calls).toEqual([["breath-draw"],["breath-cut"]]);
   const style = f.host.querySelector<HTMLElement>(".combat-field")!.style;
   expect(style.getPropertyValue("--duel-scale")).toBe(String(1/rate));
   expect(style.getPropertyValue("--impact-time")).toBe(520/rate+"ms");
   f.host.querySelector<HTMLButtonElement>("[data-combat-skip]")!.click();
   await nextTick();
   expect(f.trail()).toBeNull();
+  expect(f.stop).toHaveBeenCalledOnce();
   expect(f.tempo.playing.value).toBe(false);
 });
 
@@ -76,11 +82,15 @@ it.each(["bait","short"] as const)("追剑被诱或未及目标时不夸大追�
   const f=field("discern","swordRush",1,pursuit);
   await f.hit();
   expect(f.trail()).toBeNull();
+  await vi.advanceTimersByTimeAsync(430);
+  expect(f.play.mock.calls).toEqual([["blade-pass"]]);
 });
 it("跳至结算不播放连招", async()=>{
   const f=field("guard","qiWave",0);
   await f.hit();
   expect(f.trail()).toBeNull();
+  expect(f.play).not.toHaveBeenCalled();
+  expect(f.host.querySelector("[data-aura]")).toBeNull();
   expect(f.tempo.playing.value).toBe(false);
 });
 

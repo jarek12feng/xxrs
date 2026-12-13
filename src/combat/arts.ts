@@ -23,6 +23,7 @@ export const artElements: Partial<
   Record<keyof typeof combatArts, SpellElement>
 > = { springBind: "wood", windSnare: "wind", tideCut: "water", sealAnchor: "water" };
 export type CombatArt = keyof typeof combatArts;
+export const mainCombatArt = { blade: "swordRush", breath: "qiWave", spring: "springBind" } as const satisfies Record<string, CombatArt>;
 export type CombatTool =
   | "sword"
   | "vial"
@@ -48,9 +49,9 @@ export function knownCombatArts(c: ArtContext): CombatArt[] {
   const has = (...ids: CombatTool[]) => ids.some((id) => c.tools.includes(id));
   const main = c.mainActive ? c.main : null;
   return [
-    main === "blade" || has("sword") ? "swordRush" : null,
-    main === "breath" ? "qiWave" : null,
-    main === "spring" ? "springBind" : null,
+    main === "blade" || has("sword") ? mainCombatArt.blade : null,
+    main === "breath" ? mainCombatArt.breath : null,
+    main === "spring" ? mainCombatArt.spring : null,
     has("cord") ? "windSnare" : null,
     has("bell") ? "bellWard" : null,
     has("mirror") ? "mirrorRay" : null,
@@ -63,14 +64,16 @@ export function knownCombatArts(c: ArtContext): CombatArt[] {
 export function combatArtHerbs(id: CombatArt): number {
   return id === "springBind" || id === "vialStream" ? 1 : 0;
 }
+export function combatArtHerbError(id: CombatArt, available: number): string {
+  const herbs = combatArtHerbs(id);
+  return herbs && available < herbs ? `需要灵草 ${herbs}` : "";
+}
 export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
   const setupError = combatArtSetupError(id, c.previous);
   if (setupError) return setupError;
-  const herbs = combatArtHerbs(id);
-  if (herbs && c.herbs < herbs) return `需要灵草 ${herbs}`;
-  return "";
+  return combatArtHerbError(id, c.herbs);
 }
 export function combatArtSetupError(id: CombatArt, previous: string): string {
   if (id === "tideCut" && !["guard", "discern"].includes(previous))

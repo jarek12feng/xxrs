@@ -6,6 +6,46 @@ import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
 import { qiRound } from '../src/qi-journey/rules';
 import { qiBattleCheckpoint } from '../tools/early-combat-checkpoint';
 
+it('长春守势即使带着灵瓶也只播草叶，读档不重演', async () => {
+  const initial = qiBattleCheckpoint();
+  if (!initial.journey.known.includes('spring')) initial.journey.known.push('spring');
+  initial.journey.main = 'spring';
+  initial.journey.relics.vial = 1;
+  initial.journey.equipped = 'vial';
+  expect(validState(initial)).toBe(true);
+  const round = qiRound(initial, 'guard')!;
+  expect(round.outcome).toBe('ongoing');
+  expect(round.healing).toBeGreaterThan(0);
+  const game = shallowRef(initial);
+  const act = vi.fn<(intent: Intent) => void>();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(QiJourneyPanel, { game: game.value, busy: false, onAct: act }) });
+  vi.useFakeTimers();
+  try {
+    app.mount(host);
+    host.querySelector<HTMLButtonElement>('[data-combat-command="guard"]')!.click();
+    await nextTick();
+    expect(act).toHaveBeenCalledOnce();
+    expect(host.querySelector('[data-aura]')).toBeNull();
+    game.value = dispatch(initial, { ...act.mock.calls[0]![0], id: 'qi-spring-recovery' });
+    expect(game.value.herbs).toBe(initial.herbs - round.herbs);
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(420);
+    expect(host.querySelector('[data-aura="spring"]')).not.toBeNull();
+    expect(host.querySelector('.vial-recovery')).toBeNull();
+    expect(host.querySelector('.combat-healing')?.textContent).toBe('回气 +' + round.healing);
+    expect(host.querySelector('.combat-player .combat-loss')?.textContent).toBe('−' + round.incoming);
+    await vi.advanceTimersByTimeAsync(520);
+    game.value = structuredClone(game.value);
+    await nextTick();
+    expect(host.querySelector('[data-aura],.combat-healing')).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.useRealTimers();
+  }
+});
+
 it('灵瓶以已保存的实际回气显示护脉，即使本合气势没有净增', async () => {
   const initial = qiBattleCheckpoint();
   initial.journey.relics.vial = 1;

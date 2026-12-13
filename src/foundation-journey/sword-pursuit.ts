@@ -14,13 +14,17 @@ export function retreatWindow(s: State) {
   if (response === "guard") return "feint";
 }
 
+export function canInterceptRetreat(s: State) {
+  const style = techniqueCombatProfile(s);
+  const trained = style.mainActive && style.main === "blade" && s.growth.training.blade >= 2;
+  return trained || hasEquippedRelic(s, 1, "sword");
+}
+
 export function swordPursuit(s: State) {
   const window = retreatWindow(s);
   if (!window) return;
   if (window === "feint") return "bait";
-  const style = techniqueCombatProfile(s);
-  const trained = style.mainActive && style.main === "blade" && s.growth.training.blade >= 2;
-  return trained || hasEquippedRelic(s, 1, "sword") ? "intercept" : "short";
+  return canInterceptRetreat(s) ? "intercept" : "short";
 }
 
 export function pursuitReading(s: State, move: Move, art?: CombatArt, finished = false): string {

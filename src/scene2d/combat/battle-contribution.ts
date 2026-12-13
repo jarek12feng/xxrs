@@ -2,6 +2,7 @@ import type { Intent, State } from "../../core";
 import { combatArts, moves, type CombatArt, type Move } from "../../combat";
 import type { TurnExchange } from "../../combat/types";
 import { getEquipment } from "../../equipment/catalog";
+import { techniqueCombatProfile } from "../../techniques";
 import { expeditionRound } from "../../expedition/combat";
 import { foundationTurn } from "../../foundation-journey/combat";
 import { qiRound } from "../../qi-journey/rules";
@@ -32,10 +33,32 @@ interface Highlight extends TurnExchange {
 }
 export interface BattleContribution {
   highlight?: Highlight;
+  main?: string | null;
+  sequence?: { name: string; art?: CombatArt; damage: number }[];
   turns: number;
   damage: number;
   entries: Entry[];
   resumed: boolean;
+}
+
+/** One fact about the recorded turns. A weapon can also grant a sword art,
+ * and healing includes items, so these are totals, never a passive bonus. */
+export function styleResult(report?: BattleContribution) {
+  if (!report?.sequence) return "";
+  if (report.main === "blade") {
+    const peak = report.sequence.reduce((n, step) => step.art === "swordRush" ? Math.max(n, step.damage) : n, 0);
+    return peak ? `连剑最高削势 ${peak}` : "";
+  }
+  if (report.main === "breath") {
+    const count = report.sequence.filter(step => step.art === "qiWave").length;
+    return count ? `气刃 ${count} 次` : "";
+  }
+  if (report.main === "spring") {
+    const healing = report.entries.reduce((n, entry) => n + entry.healing, 0);
+    const herbs = report.entries.reduce((n, entry) => n + entry.herbs, 0);
+    return healing || herbs ? `回气 ${healing} · 耗草 ${herbs}` : "";
+  }
+  return "";
 }
 
 type Exchange = TurnExchange & { battle?: { hp: number } };
@@ -46,7 +69,7 @@ function describe(move: Move, art: CombatArt | undefined, resolve: (art?: Combat
   const name = art ? combatArts[art].name + (item ? ' · ' + getEquipment(item).name : '') : label;
   // Compare retaliation to the same basic move at this turn, not a second source of damage.
   const base = art ? resolve() : null;
-  return { name, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label };
+  return { name, art, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label };
 }
 
 function turnResult(s: State, intent: Intent) {
@@ -145,5 +168,9 @@ export function recordBattleTurn(previous: BattleContribution | undefined, befor
         (!highlight && (delta.healing > 0 || delta.incoming < 0)))
       highlight = { ...delta, turn: (previous?.turns ?? 0) + 1, name, move: turn.label };
   }
-  return { turns: (previous?.turns ?? 0) + 1, damage: (previous?.damage ?? 0) + round.damage, entries, resumed, highlight };
+  const art = "art" in turn ? turn.art : undefined;
+  const sequence = [...(previous?.sequence ?? []), { name, art, damage: round.damage }];
+  const main = previous ? previous.main : techniqueCombatProfile(before).mainActive ? before.journey.main : null;
+  return { turns: (previous?.turns ?? 0) + 1, damage: (previous?.damage ?? 0) + round.damage,
+    entries, resumed, highlight, main, sequence };
 }

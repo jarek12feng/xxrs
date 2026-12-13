@@ -1,9 +1,12 @@
 import { combatArts, combatArtHerbs, combatArtSetupError, type CombatArt } from "./arts";
+import { availableStyle, styleScore } from "./style-decision";
 import { moves, type BattleOutcome, type TurnExchange } from "./types";
 
-export type AutoStrategy = "aggressive" | "balanced" | "cautious";
+export { availableStyle };
+export type AutoStrategy = "aggressive" | "balanced" | "cautious" | "style";
 export type AutoChoice = {
   id: string;
+  detail?: string;
   disabled?: boolean;
   warning?: string;
   forecast?: TurnExchange & { outcome?: BattleOutcome };
@@ -18,32 +21,36 @@ export function sequenceIndex(length: number, repeatFrom: number | null, elapsed
   if (repeatFrom === null || repeatFrom < 0 || repeatFrom >= length) return -1;
   return repeatFrom + ((elapsed - length) % (length - repeatFrom));
 }
-interface AutoSituation {
+export interface AutoSituation {
   rules: AutoRules;
   playerMax: number;
   enemy: number;
   enemyMax: number;
   heavy?: boolean;
+  main?: string | null;
+  previous?: string;
 }
 
-const lossWeight = { aggressive: 0, balanced: 1, cautious: 2 };
+const lossWeight = { aggressive: 0, balanced: 1, cautious: 2, style: 1 };
+type Decision = { id: string; reason?: string };
 
-export function chooseAutoMove(
+export function autoDecision(
   options: readonly AutoChoice[],
   hp: number,
   strategy: AutoStrategy,
   remainingHerbs: number,
   planned?: string,
   situation?: AutoSituation,
-): string | undefined {
+): Decision | undefined {
   if (!(hp > 0)) return undefined;
   const recover = situation?.rules.recover && hp * 10 <= situation.playerMax * 3;
   const defend = situation?.rules.defend && situation.heavy;
   const pursue = situation?.rules.pursue && situation.enemy * 10 <= situation.enemyMax * 3;
-  let best: { id: string; priority: number; score: number; herbs: number; loss: number } | undefined;
+  const style = strategy === "style" && situation ? availableStyle(situation.main, options) : undefined;
+  let best: { decision: Decision; priority: number; score: number; herbs: number; loss: number } | undefined;
   for (const { id, disabled, warning, forecast } of options) {
     if (disabled || !forecast || !(forecast.herbs <= remainingHerbs)) continue;
-    if (id === planned) return id;
+    if (id === planned) return { id };
 
     // 回气只在承受这一击后结算。策略无安全招式时交还手动操作。
     const { damage, incoming, healing, herbs } = forecast;
@@ -51,16 +58,21 @@ export function chooseAutoMove(
     const loss = incoming - healing;
     const guard = id === "guard" || (Object.hasOwn(combatArts, id) && combatArts[id as CombatArt].move === "guard");
     // 只在有可用招式时触发条件，否则继续尝试下一条。
-    const priority = recover && healing > 0 ? 2 : defend && guard ? 1 : 0;
+    const priority = recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : 0;
     if (best && priority < best.priority) continue;
-    const score = priority === 2 ? -loss : !priority && pursue ? damage : damage - lossWeight[strategy] * loss;
+    const tactic = !priority && style && situation ? styleScore(style, id, forecast, hp, situation) : undefined;
+    const score = tactic?.score ?? (priority === 3 ? -loss : priority === 1 ? damage : damage - lossWeight[strategy] * loss);
     if (
       !best || priority > best.priority || score > best.score ||
       (score === best.score && herbs < best.herbs) ||
       (score === best.score && herbs === best.herbs && loss < best.loss)
-    ) best = { id, priority, score, herbs, loss };
+    ) best = { decision: tactic ? { id, reason: tactic.reason } : { id }, priority, score, herbs, loss };
   }
-  return best?.id;
+  return best?.decision;
+}
+
+export function chooseAutoMove(...args: Parameters<typeof autoDecision>): string | undefined {
+  return autoDecision(...args)?.id;
 }
 
 /** 起手后的基础守势是否耗草视当合承伤而定，只预留确定要用的草。 */
