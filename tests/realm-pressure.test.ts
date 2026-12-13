@@ -30,6 +30,13 @@ it("the same stronger enemy defeats ordinary preparation but earned inheritance 
   const ordinary = structuredClone(trained);
   ordinary.foundationJourney.inheritance = "none";
   expect(foundationBattleReadiness(ordinary, "exit").uncovered).toBe(1);
+  const pressure = foundationBattleReadiness(ordinary, "exit");
+  expect(pressure.incomingExtra).toBe(8);
+  expect(pressure.description).toContain("承伤 +80。");
+  expect(foundationExchange(ordinary, "guard")!.note).toContain(pressure.description);
+  const legacy = structuredClone(ordinary);
+  delete legacy.foundationJourney.duel!.combatScale;
+  expect(foundationBattleReadiness(legacy, "exit").description).toContain("承伤 +8。");
   expect(findCombatRoute(ordinary)).toBeNull();
   expect(foundationBattleReadiness(trained, "exit").methods).toContain(
     "沉井传承与主修相合",

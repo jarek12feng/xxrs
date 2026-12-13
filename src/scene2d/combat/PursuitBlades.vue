@@ -19,10 +19,15 @@ defineProps<{ contact?: ArtContext["swordPursuit"]; phase: CombatPhase }>();
 <style scoped src="./cast-space.css"></style>
 <style scoped>
 .pursuit-blades svg { width:100%; height:100%; overflow:visible; }
-path { fill:none; vector-effect:non-scaling-stroke; stroke-linecap:round; stroke:#eee1b4; stroke-width:2.5px; filter:drop-shadow(0 0 3px #a8ccc3); stroke-dasharray:1; animation:cut .16s ease-out both; }
+path { fill:none; vector-effect:non-scaling-stroke; stroke-linecap:round; stroke:#eee1b4; stroke-width:2.5px; filter:drop-shadow(0 0 3px #a8ccc3); animation:cut var(--beat-time) ease-out both; }
 .second { stroke:#f8f8d8; stroke-width:3px; }
 .short { stroke:#c8c9b2; opacity:.65; }
 .returning { stroke:#e3b58c; }
-@keyframes cut { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+.returning { animation-direction:reverse; }
+@keyframes cut {
+  from { clip-path:inset(0 100% 0 0); }
+  30%,55% { clip-path:inset(0); }
+  to { clip-path:inset(0 0 0 95%); }
+}
 @media (prefers-reduced-motion: reduce) { path { animation:none; } }
 </style>

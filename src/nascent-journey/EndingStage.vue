@@ -21,6 +21,7 @@ import SuChartFigure from "./SuChartFigure.vue";
 import StayEndingMoment from "./StayEndingMoment.vue";
 import TeachEndingMoment from "./TeachEndingMoment.vue";
 import { useEndingStageAudio } from "./ending-audio";
+import { useCurrentFilm } from "../presentation/cinema";
 import EndingPreview from "./EndingPreview.vue";
 import SkyRift from "./SkyRift.vue";
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
@@ -53,6 +54,8 @@ const reflecting = computed(() => preview.value && proof.value.byIntent && proof
 const atHome = computed(()=>j.value.location === "home");
 const scene = computed(()=>endingScene(gateAftermath.value?.before ?? props.game));
 const stayReplay = ref(0);
+const film = useCurrentFilm();
+const filmedStay = ref(false);
 const openedOnStay = ending.value.outcome === "stay";
 const returnedOnMount = ending.value.outcome === "teach";
 const arrivedOnMount = ending.value.legacy.landed;
@@ -177,6 +180,7 @@ function perform(kind:NascentJourneyMove){
 watch(() => props.game, (next, before) => {
   const trial = before.nascentJourney.ending;
   const outcome = next.nascentJourney.ending;
+  if (film?.value?.kind === "stay") filmedStay.value = true;
   const submitted = submittedRound.value === before;
   submittedRound.value = undefined;
   if (!trial.snapshot && outcome.snapshot) {
@@ -200,7 +204,7 @@ watch(() => props.game, (next, before) => {
       next: won ? '迈上门外第一阶，再走到天外渡头。' : returned ? '循索回岸，依约把所见交给后来的人。' : '回到人间，将三关的经历写进未竟的手稿。',
     }, gateStart, next, resumedGate),
   };
-  gatePlayback.play([{ value: true, durationMs: won ? 2800 : 650 }]);
+  if (film?.value?.kind !== "ascend") gatePlayback.play([{ value: true, durationMs: won ? 2800 : 650 }]);
 });
 watch(() => props.busy, busy => { if (!busy) submittedRound.value = undefined; }, { flush: 'post' });
 watch(key,()=>{close();actor.reset(entrance.value);});
@@ -235,7 +239,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
           pose="trace"
           :label="suScene==='desk' ? '苏婉宁带着亲航图来商议去留' : '苏婉宁独立校准天外归向'"/>
         <i v-if="!gateAftermath && ending.outcome==='teach' && !returnedOnMount && ending.legacy.recipient==='none'" class="closing-seam" aria-hidden="true"></i>
-        <StayEndingMoment v-if="stay" :plan="j.works.plan" :key="stayReplay" :play="!openedOnStay || stayReplay > 0"/>
+        <StayEndingMoment v-if="stay" :plan="j.works.plan" :key="stayReplay" :play="(!openedOnStay && !filmedStay) || stayReplay > 0"/>
         <TeachEndingMoment v-if="teachingHandoff" :journey="j" :animate="!receivedOnMount"/>
         <div v-if="shore && ending.legacy.gift === 'none' && !arrivedOnMount" class="landing-ripple" aria-hidden="true"></div>
         <div v-if="shore && ending.legacy.gift !== 'none'" class="outbound-skiff" :class="{departing:!mailedOnMount}">

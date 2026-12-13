@@ -3,7 +3,6 @@ import { pursuitReading } from "./sword-pursuit";
 import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
-import { executeBattleAction } from "../combat";
 import { preferredTravelMode, runTravel } from "../wayfaring/rules";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap, resourceRoutes } from "./growth-state";
@@ -19,7 +18,7 @@ import { battlePreparationMonths, challenges, rankIds, sideChoices } from "./con
 import {
   foundationDefeatInjury,
   foundationPower,
-  foundationExchange,
+  foundationTurn,
 } from "./combat";
 import { journeyActionError } from "./progression";
 import { advancePlot } from "./plot";
@@ -109,7 +108,7 @@ export function runFoundationJourney(
     if (ranked) q.board.last = q.last + "既有名次与首胜奖励保留。";
   } else if (action.kind === "move") {
     const d = q.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" }, () => foundationExchange(s, action.move, action.art, action.order));
+    const turn = foundationTurn(s, action.move, action.art, action.order);
     if (!turn) return input;
     const p = turn.exchange;
     const contact = foundationExchangeContact(s, action.move, p.correct, p.incoming);
@@ -135,9 +134,12 @@ export function runFoundationJourney(
         const injury = foundationDefeatInjury(s);
         s.injury = Math.min(6, s.injury + injury);
         q.duel = null;
-        q.last += heldRope
+        const loss = heldRope
           ? "井水刚漫过脚背，苏婉宁收紧归绳，将你拉上石阶。你避开了石偶后半掌，败退伤势 +1，静养后仍可再试。"
-          : "本场败退，伤势 +2；免费静养、调整功法灵器后可再来。线索、已得传承与既有排名保留，不判人物死亡。";
+          : (d.hp <= 0 ? "气势耗尽，" : "十二合已尽，") +
+            "本场败退，伤势 +2。可免费静养，" +
+            (d.hp <= 0 ? "再战时先护住气势。" : "再战时抓住破绽反击。");
+        q.last = loss + q.last;
         if (d.id === "pactRival") resolvePactBattle(s, false);
         if (rankIds.includes(d.id)) q.board.last = q.last;
       }

@@ -9,6 +9,7 @@ import {
 } from "../economy";
 import { advanceMonths } from "../timeline";
 import type { EstateJob } from "./state";
+import { firstEscortDelivery } from "./escort";
 import { PACKING_HERB_SAVING } from "./benefits";
 export type EstateAction =
   | "medicine"
@@ -159,7 +160,10 @@ export function runEstateLife(
     l.completed[kind] = Math.min(1e9, l.completed[kind] + 1);
     l.availableAt[kind] = s.month + 12;
     l.work = null;
-    text = `${kind === "medicine" ? "潮药封存复核通过，岑霁收下你的药性记录" : "三批药篓完好交接，药工在护运签上记下你的名字"}。你选择领取${a === "herbs" ? "灵草6" : "灵石12"}，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。`;
+    const reward = a === "herbs" ? "灵草6" : "灵石12";
+    text = kind === "escort" && l.completed.escort === 1
+      ? `岑霁把两张签钉在账上。“掌柜的，你欠河西的那份，今日当着我的面补。”秤杆一平，药童才松开手。你收下${reward}。`
+      : `${kind === "medicine" ? "潮药封存复核通过，岑霁收下你的药性记录" : "三批药篓完好交接，药工在护运签上记下你的名字"}。你选择领取${reward}，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。`;
   } else {
     const w = l.work!;
     if (a === "dry") {
@@ -181,7 +185,10 @@ export function runEstateLife(
     if (a === "ridge" || a === "canal") {
       w.progress++;
       if (a === "ridge") w.strain += l.packing ? 1 : 2;
-      text = `第${w.progress}批药篓已交到，你回庄交签。${a === "ridge" ? `短坡往返一月，篓架损耗增加${l.packing ? 1 : 2}。` : "沿渠往返两月，药篓未增加损耗。"}`;
+      const delivery = l.completed.escort
+        ? `第${w.progress}批药篓已交到，你回庄交签。`
+        : firstEscortDelivery(w.progress, a);
+      text = delivery + (a === "ridge" ? `短坡往返一月，篓架损耗增加${l.packing ? 1 : 2}。` : "沿渠往返两月，药篓未增加损耗。");
     }
     if (a === "repair") {
       w.strain = Math.max(0, w.strain - 2);

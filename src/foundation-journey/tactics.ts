@@ -50,6 +50,8 @@ export function tacticalCue(s: State): string {
       return "先辨清执卫换位，再反击，可打散前后接应。";
     case "rank2":
       return "她可以只让上身，也可以整个撤步。回锋要从落地的后脚借力。";
+    case "rank3":
+      return "辨过一次，孟照野就会把亮纹移到空石上。看石影收拢时守住，等他移石再反击。";
     case "rank4":
       return expectedMove(s) === "strike"
         ? "这一息已尽，换气时正可截断长息。"
@@ -155,6 +157,13 @@ export function tacticalAdjustment(s: State, move: Move) {
       }
       break;
     }
+    case "rank3":
+      if (same && move === "discern" && expectedMove(s) !== "discern") {
+        damage -= 6;
+        incoming += 4;
+        note += "追着旧纹辨影，踩中空石，伤害 −6、承伤 +4。";
+      }
+      break;
     case "rank4":
       if (same && move === "guard") {
         damage -= 6;

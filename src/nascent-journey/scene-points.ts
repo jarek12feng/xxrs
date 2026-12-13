@@ -1,12 +1,14 @@
 import type { SceneHotspot } from "../scene2d/NarrativeStage.vue";
 import type { Point } from "../scene2d/navigation";
 import type { JourneyPlace } from "./state";
+import type { Witness } from "./people-history";
 
 export interface JourneyPoint extends SceneHotspot {
   foot: Point;
   approach?: Point;
   actions: readonly string[];
   reading?: string;
+  witness?: Witness;
 }
 export function withJourneyActor(point: JourneyPoint, speaker: string, actor: string, x: number, y: number): JourneyPoint {
   const label = point.label.includes(speaker) ? point.label : `${speaker} · ${point.label}`;
@@ -34,10 +36,10 @@ export const orchardBankArt = "/art/nascent-journey/orchard-bank.webp";
 
 // Feet stay on the nearest accessible bank or terrace when inspecting a distant object.
 export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
-  swordyard:[point("swordyard-path","松间归路",19,72,24,85,["returnHome"])],
+  swordyard:[point("swordyard-path","松间归路",13,72,18,85,["returnHome"])],
   estate: [point("estate-road","下山归渡",22,70,31,82,["returnFerry"]),
     point("water-board","畦尾分水板",64,52,60,82,["feedBeds","yieldRoots","watchEstateIrrigation"]),
-    point("estate-monument","山泉分水石",47,64,51,83,["gatherUnity","raiseMonument"])],
+    point("estate-monument","山泉分水石",11,71,21,83,["gatherUnity","raiseMonument"])],
   gate: [
     point("back-chart","天门背星图",63,39,55,82,["steerMirror","steerGlare","repairFull","seeTravelerReturn"]),
     point("gate-winch","承闸铜盘",83,70,75,84,["halfOpen","brakeGate"]),
@@ -158,7 +160,7 @@ export const forgePoints = [
 ];
 
 export const starts: Record<JourneyPlace, Point> = {
-  estate:{x:35,y:84}, gate:{x:59,y:86}, valley: { x:49, y:86 }, steles: { x:37,y:88 }, trialBank:{x:76,y:87},
-  swordyard:{x:25,y:84}, home: { x: 50, y: 79 }, ferry: { x: 29, y: 86 }, orchard: { x: 39, y: 82 },
+  estate:{x:30,y:84}, gate:{x:59,y:86}, valley: { x:49, y:86 }, steles: { x:37,y:88 }, trialBank:{x:76,y:87},
+  swordyard:{x:48,y:84}, home: { x: 50, y: 79 }, ferry: { x: 34, y: 86 }, orchard: { x: 32, y: 86 },
   furnace: { x: 24, y: 86 }, pass: { x: 25, y: 79 },
 };

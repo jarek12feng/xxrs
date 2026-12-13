@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { suAttire } from "../presentation/su-attire";
 import { formatStones } from "../economy";
 import OccasionScene from "../presentation/OccasionScene.vue";
 import {covenantMeal} from "./occasion-conversations";
@@ -25,9 +26,14 @@ watch(()=>props.game.nascentSoul.ceremony,(next,old)=>{
 watch(()=>!!meal.value,available=>{if(!available)mealOpen.value=false;});
 const n=computed(()=>props.game.nascentSoul);
 const c=computed(()=>n.value.covenant);
-const partnerArt=computed(()=>props.game.social.gender==='male' && ['witnessed','married'].includes(n.value.ceremony)
- ? '/art/foundation-journey/shentinglan-vow.webp'
- : `/art/companionship/${props.game.social.gender==='male'?'shentinglan':'yinzhaochuan'}-${n.value.ceremony==='discussed'?'work':'travel'}.webp`);
+const weddingNight=computed(()=>props.game.social.gender==='male' &&
+  (n.value.ceremony==='witnessed' || (n.value.ceremony==='married' && justMarried.value)));
+const partnerArt=computed(()=>{
+ if(props.game.social.gender==='female')
+   return `/art/companionship/yinzhaochuan-${n.value.ceremony==='discussed'?'work':'travel'}.webp`;
+ if(weddingNight.value) return suAttire.ceremony;
+ return props.game.realm >= 3 ? suAttire.jade : suAttire.tide;
+});
 const partner=computed(()=>partnerName(props.game));
 const contact=computed(()=>companionContact(props.game));
 const present=computed(()=>contact.value.availableForMeeting && contact.value.reliable && (contact.value.present || contact.value.invitationCurrent));
@@ -65,11 +71,16 @@ watch(hotspots, points => {
  if(selected.value && !points.some(point => point.id === selected.value)) selected.value='companion';
 });
 const walkReady=ref(false);
-const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:36.5,y:90}});
+const besideSu={x:44,y:90};
+const approach=useSceneApproach({animated:()=>walkReady.value,initial:weddingNight.value?besideSu:{x:36.5,y:90}});
+watch(weddingNight,active=>{
+ if(active && present.value) approach.walkTo(besideSu,undefined,54);
+});
 function select(id:string) {
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value=id;
+ if(weddingNight.value && present.value){approach.walkTo(besideSu,undefined,54);return;}
  const target=id==='lantern'?{x:33,y:90,face:25}:id==='table'?{x:38,y:90,face:46}:{x:39,y:90,face:55.5};
  approach.walkTo({x:target.x,y:target.y},undefined,target.face);
 }
@@ -116,9 +127,11 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
   <template #world>
 <WalkingActor class="covenant-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
 
-   <img v-if="present" class="covenant-partner" :class="{'face-player':game.social.gender==='male','vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
+   <img v-if="present" class="covenant-partner" :class="{'vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
    <div class="vow-lights" :class="{'lit':['witnessed','married','renewed'].includes(n.ceremony)}" aria-hidden="true"><i></i><i></i></div>
-   <div v-if="c.token!=='none' && (preparing || n.ceremony==='witnessed')" class="covenant-keepsake" :class="[c.token,{exchanged:n.ceremony==='witnessed'}]" role="img" :aria-label="c.token==='map'?'你们选定的两份归路图':'你们选定的两截素绳'"><i/><i/></div>
+   <div v-if="preparing && c.token!=='none'" class="covenant-keepsake" role="img" :aria-label="c.token==='map'?'你们选定的两份归路图':'你们选定的两截素绳'">
+     <img v-for="side in 2" :key="side" :src="'/art/oath-cinema/'+c.token+'.webp'" alt="" />
+   </div>
    <div v-if="n.ceremony==='witnessed'&&c.witnesses.length" class="covenant-witnesses">{{c.witnesses.join(' · ')}}<small>在院中见证</small></div>
   </template>
   <template #status><p v-if="n.ceremony==='discussed'">{{c.form==='none'?'行礼未定':c.form==='quiet'?'两人简礼':'邀友相见'}} · {{c.token==='none'?'信物未选':c.token==='map'?'两份归路图':'一对素绳'}} · {{c.promise==='none'?'旧约待续':c.promise==='return'?'出关报平安':'远行留信路'}}</p></template>
@@ -135,16 +148,15 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 .covenant-hero,.covenant-partner{position:absolute;bottom:10%;height:57%;width:23%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 14px 10px #09191985);transition:transform .8s ease}
 .covenant-hero{left:25%}.covenant-partner{left:44%}.covenant-partner.vow-complete{transform:translateX(-8%)}
 .vow-lights{position:absolute;inset:0;opacity:0;transition:opacity 1s}.vow-lights.lit{opacity:1}.vow-lights i{position:absolute;width:180px;height:180px;background:radial-gradient(ellipse,#ffd28844,transparent 65%);border-radius:50%;left:10%;top:12%}.vow-lights i+i{left:81%;top:14%}
-.covenant-keepsake{position:absolute;left:43%;bottom:24%;font-size:28px;color:#dec99b;text-shadow:0 2px 5px #000;transition:transform .7s}.covenant-keepsake img{width:90px;height:90px;object-fit:contain}.covenant-keepsake.exchanged{transform:translateY(-65px) scale(1.2)}
-.covenant-keepsake{display:flex;gap:12px}.covenant-keepsake i{display:block;transition:transform 1s}.covenant-keepsake.map i{width:30px;height:40px;background:repeating-linear-gradient(25deg,#d9c89d 0 8px,#b3a077 9px,#d9c89d 10px 18px);border:3px solid #78603d;box-shadow:0 3px 8px #0008}.covenant-keepsake.cord i{width:20px;height:36px;border:3px solid #bda781;border-radius:50%;box-shadow:0 0 0 1px #574633}.covenant-keepsake.exchanged i:first-child{transform:translateX(-28px)}.covenant-keepsake.exchanged i+i{transform:translateX(28px)}
+.covenant-keepsake{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;pointer-events:none}
+.covenant-keepsake img{width:clamp(20px,3vw,48px);filter:drop-shadow(0 2px 2px #24160b)}
+.covenant-keepsake img:first-child{transform:rotate(-26deg)}
 .covenant-witnesses{position:absolute;left:18%;bottom:5%;padding:8px 16px;background:#142727d9;color:#eadbbe;font-size:14px}.covenant-witnesses small{display:block}
 .covenant-dialogue,.covenant-prologue{line-height:1.9;white-space:pre-line}.covenant-actions{display:grid;gap:9px}.covenant-actions button{text-align:left;line-height:1.6}.covenant-actions small{display:block}
 @media(prefers-reduced-motion:reduce){.covenant-hero,.covenant-partner,.covenant-keepsake,.vow-lights i{transition:none}}
 @media(max-width:900px){.covenant-hero{left:18%;height:45%;width:28%}.covenant-partner{left:43%;height:45%;width:28%}}
 .covenant-hero { bottom:auto; width:23%; height:57%; transform:translate(-50%,-100%); }
 .covenant-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
-.covenant-partner.face-player{transform:scaleX(-1)}
-.covenant-partner.face-player.vow-complete{transform:translateX(-8%) scaleX(-1)}
 @media(min-width:901px){
 .covenant-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:210px;bottom:auto;width:min(420px,32%);max-height:calc(100% - 230px);transform:none}
 }

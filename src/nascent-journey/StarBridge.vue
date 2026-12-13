@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
-import { moves, orderReason, type Move, type SpiritOrder } from "../combat";
+import { moves, orderReason, tacticalEffects, type Move, type SpiritOrder } from "../combat";
+import AutoDuel from "../scene2d/combat/AutoDuel.vue";
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
+import { provideBattleTempo, useBattleTempo } from "../scene2d/combat/battle-tempo";
+import type { CombatOption } from "../scene2d/combat/CombatBar.vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { characterArt, characterFlip, heroArt, heroBattlePose } from "../presentation/art";
 import SpiritOrderPicker from "../scene2d/combat/SpiritOrderPicker.vue";
@@ -12,6 +16,7 @@ import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 import type { journeyBattleReceipt } from './battle-aftermath';
 import {
   starTell,
+  starExchange,
   starError,
   needsEye,
   litEye,
@@ -29,6 +34,33 @@ const target = ref<"near" | "far">();
 const order = ref<SpiritOrder>("rest");
 const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
 const exchange = useActorPlayback<Move>();
+const tempo = useBattleTempo() ?? provideBattleTempo();
+const exchangeMs = ref(560);
+watch(() => props.game, () => { exchangeMs.value = 560 / (tempo.rate.value || 1); });
+const autoOpen = ref(false);
+const autoBattle = computed(() => {
+  const f = activeFight.value;
+  if (f?.mode !== "spar") return;
+  return autoBattleContext(props.game, "star-spar", "", f.turn % 3 === 2);
+});
+const autoOptions = computed((): CombatOption[] => {
+  const f = activeFight.value;
+  if (f?.mode !== "spar") return [];
+  const error = orderReason(f.spirit, order.value, props.game.nascentJourney.growth.cultivation, false);
+  return Object.entries(moves).map(([id, label]) => {
+    if (error) return { id, label, disabled: true, detail: error };
+    const p = starExchange(props.game, f, { move: id as Move, order: order.value });
+    return {
+      id, label,
+      forecast: {
+        damage: Math.min(f.shell, p.damage), incoming: p.hit, healing: p.guardHeal,
+        herbs: p.guardHeal ? tacticalEffects.spring.herbs : 0,
+        outcome: !p.afterHit ? "loss" : p.damage >= f.shell ? "win" : "ongoing",
+      },
+    };
+  });
+});
+watch(exchange.frame, value => { tempo.playing.value = !!value; });
 let chosen: Move | undefined;
 const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value ?? undefined);
 const implement = computed(() => fight.value.mode === "spar" ? battleImplement(props.game, displayedMove.value) : undefined);
@@ -51,7 +83,8 @@ const phase = computed(() =>
 watch(
   () => activeFight.value?.turn,
   (next, previous) => {
-    if (chosen && next === (previous ?? -2) + 1) exchange.play([{value:chosen, durationMs:560}]);
+    if (chosen && next === (previous ?? -2) + 1 && tempo.rate.value)
+      exchange.play([{value:chosen, durationMs:exchangeMs.value}]);
     chosen = undefined;
     order.value = "rest";
     target.value = undefined;
@@ -114,7 +147,7 @@ function body(move: Move) {
       :style="{transform: `scaleX(${characterFlip(actor,'guard',1)})`}"
       alt="分出的神念移向观测盘"
     />
-    <div v-else class="bridge-warden" :data-exchange="displayedMove">
+    <div v-else class="bridge-warden" :data-exchange="displayedMove" :style="{ '--thrust-ms': exchangeMs+'ms' }">
       <img src="/art/scene2d/platform-guardian-v1.png" alt="石卫在断桥上举槊" />
       <svg class="bronze-lance" viewBox="0 0 140 70" aria-hidden="true">
         <path d="M14 43 129 22" fill="none" stroke="#493c2b" stroke-width="4"/>
@@ -130,7 +163,11 @@ function body(move: Move) {
       phase="strike"
       ordinary
     />
-    <aside v-if="!finish">
+    <AutoDuel v-if="autoOpen && autoBattle && !finish" v-bind="autoBattle" :options="autoOptions"
+      :player="fight.hp" :player-max="fight.maxHp" :turn="fight.turn" :enemy="fight.shell" :enemy-max="145"
+      enemy-name="守桥石卫" :tell="starTell(fight)" :busy="busy"
+      @move="body($event as Move)" @manual="autoOpen = false" />
+    <aside v-else-if="!finish">
       <p class="tell">{{ starTell(fight) }}</p>
       <p v-if="report?.lead" class="star-contact" role="status">{{ report.lead }}</p>
       <SpiritOrderPicker
@@ -154,6 +191,7 @@ function body(move: Move) {
       </div>
       <p v-if="needsEye(fight) && !target" class="eye-hint">先选近盘或远盘，分念落定后，本体即可出招。</p>
       <div class="body">
+        <button v-if="autoBattle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
         <button
           v-for="(name, id) in moves"
           :key="id"
@@ -389,7 +427,7 @@ function body(move: Move) {
 }
 .bridge-warden img { width:100%; height:100%; object-fit:contain; }
 .bronze-lance { position:absolute; width:128%; left:-42%; top:40%; transform-origin:66% 45%; }
-.bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust .56s ease-out both;}
+.bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
 .bridge-implement { --cast-left:20.5%; --cast-right:27.5%; --cast-top:37%; --cast-bottom:36%; z-index:-1; }
 @keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
 .sky-eyes.reading i:nth-child(2) { display: none; }

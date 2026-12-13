@@ -19,7 +19,7 @@ import type { Destination } from './state';
 import type { Point } from '../scene2d/navigation';
 import { characterArt, heroArt, itemArt } from '../presentation/art';
 import { foundationSiteState, foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition, foundationPerformanceFrames, type FoundationPerformance } from './scene-performance';
-const props=defineProps<{game:State;mode:string;showRescueSignal?:boolean;atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;packVisible?:boolean;packOpen?:boolean;busy?:boolean}>();
+const props=defineProps<{game:State;mode:string;arrivalFrom?:Destination;showRescueSignal?:boolean;estatePose?:"work"|"travel";atEstateChannel?:boolean;innAtGate?:boolean;atFerrySide?:boolean;inInfirmary?:boolean;inWellRoom?:boolean;frontierLeaf?:boolean;companionTarget?:string;companionSelected?:boolean;packVisible?:boolean;packOpen?:boolean;busy?:boolean}>();
 const emit=defineEmits<{start:[]; talk:[]; pack:[]}>();
 const walkReady=ref(false);
 function arrivalPoint(from: Destination, to: Destination) {
@@ -27,7 +27,7 @@ function arrivalPoint(from: Destination, to: Destination) {
     ? { ...wellSideFoot }
     : from === to && to !== "home" ? {x:24,y:88} : foundationArrivalPoint(from, to);
 }
-const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:arrivalPoint('home',props.game.foundationJourney.location)});
+const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:arrivalPoint(props.arrivalFrom ?? 'home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;
 function approachObject(point: Point, arrived?: () => void, faceX?: number) {
   skip();
@@ -46,11 +46,12 @@ const site=computed(()=>foundationSiteState(props.game,props.mode));
 const companion=computed(()=>foundationCompanionPresent(props.game,props.mode));
 const companionFoot = computed(() => {
   const q = props.game.foundationJourney;
+  if (q.location === "estate" && !props.atEstateChannel) return props.estatePose === "travel" ? { x: 83, y: 93 } : { x: 85, y: 90 };
   if (q.location === "ferry" && q.ferry === 1) return { x: 75, y: 87 };
   if (q.location === "frontier" && q.rescue === 4) return { x: 68, y: 86 };
   return routeCompanionPresent(props.game) && q.location !== "snow" ? { x: 28, y: 88 } : foundationSpeakerFoot;
 });
-const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion));
+const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion ?? props.estatePose));
 const propArt=computed(()=> {
   const key=frame.value?.prop;
   return key ? itemArt(key==='manual' ? props.game.foundationJourney.inheritance : key) : undefined;

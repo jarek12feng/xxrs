@@ -34,6 +34,16 @@ function enter(s = catalog()) {
   return act(act(s, { kind: "budget", value: 100 }), { kind: "enter" });
 }
 describe("宝物与有境界限制的拍卖", () => {
+  it("辅器交付展示辨器线索，不代替玩家装配", () => {
+    const before = ready();
+    const action = { kind: "commission", item: "bell" } as const;
+    const after = act(before, action);
+    const result = actionReceipt(before, after, { type: "treasure", action })!;
+    expect(result.equipment?.id).toBe("bell");
+    expect(result.equipment?.benefit).toContain("钟");
+    expect(result.next).toContain("试器");
+    expect(after.treasures.equipped).toEqual([]);
+  });
   it("金丹辅器委托与出战按品阶写清防护和反击代价", () => {
     expect(auxiliaryTurnDescription("bell", 1, 100)).toBe("守势承伤 −200；反击伤害 −100");
     expect(auxiliaryTurnDescription("cord", 2, 100)).toBe("反击伤害 −100、承伤 −300");

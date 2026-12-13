@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import "./battle-layout.css";
+import WorkPose from "../scene2d/WorkPose.vue";
+import { quayPosts } from "../world-revisits/landscapes";
 import { conclaveCalendar } from "../conclave/calendar";
 import { tournamentFoe } from "../conclave/tournament";
 import { rivals } from "../conclave/content";
@@ -99,6 +101,7 @@ watch(
       : props.game.conclave.location,
   () => walk.reset(court.value ? { x: 28, y: 82 } : goldenSceneEntry),
 );
+const posts = computed(() => quayPosts(props.game));
 const friends = computed(() => !combat.value && (shore.value || court.value));
 const playback=useActorPlayback<{result:NonNullable<ReturnType<typeof goldenPerformance>>;phase:'gather'|'settle'|'rest'}>({onEnd:()=>walk.cancel()});
 const performance=computed(()=>playback.frame.value?.result ?? null);
@@ -123,19 +126,11 @@ const showBook = computed(
   () =>
     !combat.value &&
     (performance.value?.book ||
-      (props.focus === "treasure" &&
-        (props.domain === "conclave"
-          ? props.game.conclave.depth === 2
-          : props.game.outerSea.manual))),
+      (props.focus === "treasure" && props.domain === "conclave" && props.game.conclave.depth === 2)),
 );
-const showSeal = computed(
-  () =>
-    !combat.value &&
-    (performance.value?.seal ||
-      (props.focus === "treasure" &&
-        props.domain === "sea" &&
-        props.game.outerSea.seal)),
-);
+// At sea the inspector already shows both items. Only lift them off the
+// ground for an actual reward or attunement.
+const showSeal = computed(() => !combat.value && performance.value?.seal);
 const objectPosition = computed(() => ({
   left: `${walk.position.value.x}%`,
   top: `${walk.position.value.y}%`,
@@ -186,7 +181,7 @@ watch(
       ) {
         const positions: Record<string, number> = inRuins.value
           ? { path: 52, arena: 31, exit: 18 }
-          : shore.value ? { friends: 32, gu: 32, ye: 35, merchant: 64, exit: 18 } : {
+          : shore.value ? { friends: 30, gu: 30, ye: 30, merchant: 65, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,
@@ -196,7 +191,7 @@ watch(
             };
         if (positions[value] !== undefined) {
           // Walking direction and conversational gaze are different: stop facing the person.
-          const personX: Record<string, number> = shore.value ? { gu: 43, ye: 57, friends: 43, merchant: 72 } : { gu: 45, ye: 55, friends: 55, arena: 71 };
+          const personX: Record<string, number> = shore.value ? { ...posts.value, friends: posts.value.gu, merchant: 72 } : { gu: 45, ye: 55, friends: 55, arena: 71 };
           walk.walkTo(
             { x: positions[value]!, y: court.value ? 82 : 87 },
             undefined,
@@ -262,8 +257,10 @@ onMounted(() => {
         :key="person.id" class="court-person" :class="person.id"
         :data-hotspot="person.key" :aria-pressed="focus === person.key"
         :aria-label="'与' + person.name + '交谈'" :disabled="busy"
+        :style="{left:(person.key === 'ye' ? posts.ye : posts.gu) + '%'}"
         @click.stop="emit('select', person.key)">
-        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
+        <WorkPose :motion="person.key === 'ye' ? 'ye-dial' : 'gu-bell'"
+          :flip="walk.position.value.x < (person.key === 'ye' ? posts.ye : posts.gu)" />
         <span class="person-name">{{ person.name }}</span>
       </button>
     </div>
@@ -380,8 +377,9 @@ onMounted(() => {
 }
 .shore-world :deep(.walking-actor), .shore-world .meditating-actor { width:19%; height:33%; }
 .shore-world .court-person { top:80%; }
-.shore-world .gu-cangyao { left:43%; }
-.shore-world .ye-wenling { left:57%; top:80%; }
+/* Keep both duty posts on paving, clear of the sloping waterline. */
+.shore-world .shore-people .court-person { top:86%; }
+
 /* Court figures share the stone terrace's ground plane. Foreground hero is slightly larger. */
 .court-world :deep(.walking-actor), .court-world .meditating-actor {
   width: 19%; height: 33%; z-index: 2;

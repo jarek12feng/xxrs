@@ -47,6 +47,8 @@ export function recognitionView(s: State) {
         : "筑基中期亲自取材炼元后，可受托主持远路。";
   if (currentOffice(s) === 2)
     next = "可主持远路、循熟路办差，也可交还行牌，专心闭关。";
+  if (s.realm === 2 && currentOffice(s))
+    next = s.outerSea.location === "home" ? "山口药队仍循旧路。你可放出丹元，一次护住整队人。" : "药队仍在听松，回山后可再领一程。";
   if (s.realm >= 3)
     next = s.nascentSoul.ability === "done" ? "古渡测绘队已经安稳上岸；今日旧职与行旅可由自己取舍。" : "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
   const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';

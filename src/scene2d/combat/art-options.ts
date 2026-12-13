@@ -16,7 +16,7 @@ export function artOptions(
   return arts.map(a => {
     const p=preview(a.id);
     return {id:a.id,category:'art',label:a.name,disabled:!!a.error || !p,
-      detail:a.error || a.hint,
+      detail:a.error || a.hint, forecast:p ?? undefined,
       preview:p ? exchangeForecast(p) : a.error};
   });
 }

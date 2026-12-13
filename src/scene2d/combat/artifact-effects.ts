@@ -49,3 +49,11 @@ export type HandTool = "bell" | "mirror" | "cord" | "vial";
 export const handTools: Partial<Record<CombatArt, HandTool>> = {
   bellWard: "bell", mirrorRay: "mirror", windSnare: "cord", vialStream: "vial",
 };
+
+/** Only arts bound to one implement. A sword technique may also come from the manual. */
+export function artImplement(art: CombatArt) {
+  const artifact = artifactEffects[art];
+  return artifact
+    ? ({ sword: "tideBlade", seal: "tideSeal", pearl: "spiritPearl" } as const)[artifact.shape]
+    : handTools[art];
+}

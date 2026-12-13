@@ -259,6 +259,33 @@ it("末舟测绳与春种去向仍能在下闸现场读档查看", async () => {
   }
 });
 
+it("天炉收念后可暂别，返渡前和再次出发时都能辨认立碑处", async () => {
+  const game = shallowRef(migrateSave(beaconUnity));
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(NascentJourneyPanel, {
+    game: game.value,
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: "leave-unity" }); },
+  }) });
+  const point = (id: string) => host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
+  const action = (id: string) => host.querySelector<HTMLButtonElement>(`[data-journey-action="${id}"]`)!;
+  app.mount(host);
+  try {
+    point("bridge").click();
+    await nextTick();
+    expect(host.textContent).toContain("尚未立碑");
+    action("returnFerry").click();
+    await nextTick();
+    expect(game.value.nascentJourney.location).toBe("ferry");
+    point("works-road").click();
+    await nextTick();
+    expect(action("flyFurnace").parentElement?.textContent).toContain("炉沿界石旁立碑");
+    expect(game.value.nascentJourney.pilgrimage.monument).toBe(false);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
 it("远照承压完成后，旧档的炉台仍能查看学徒接回的银叶", async () => {
   const game = migrateSave(beaconUnity);
   const host = document.body.appendChild(document.createElement("div"));

@@ -17,6 +17,7 @@ import PathTraveler from "../presentation/movement/PathTraveler.vue";
 import RouteCanvas from "../presentation/movement/RouteCanvas.vue";
 import { travelWalkSheet } from "../presentation/movement/appearance";
 import { useMapFocus } from "../presentation/movement/useMapFocus";
+import { useCinema } from "../presentation/cinema";
 const props = defineProps<{
   game: State;
   route: StoryRoute;
@@ -98,9 +99,21 @@ const walkingNote = computed(() => {
   return scenery.value.scenicWalk ? scenery.value.verse : "";
 });
 const scenic = computed(() => scenery.value.mode !== "walk");
+const showCinema = useCinema();
+const wallShown = ref(false);
+watch(() => props.arrived, arrived => {
+  if (!arrived) { wallShown.value = false; return; }
+  const { domain, to, mode } = props.route;
+  if (domain !== "golden" || to !== "wall" || !props.game.goldenCore.farShore) return;
+  // The journey and its costs have been saved. Only the arrival controls remain.
+  wallShown.value = !!showCinema?.({kind: "cloudWall", bySteps: mode === "walk"}, () => {
+    void nextTick(() => root.value?.focus({ preventScroll: true }));
+  });
+  if (wallShown.value) finished.value = true;
+}, { immediate: true });
 const landingHandoff = computed(() => scenic.value && (props.route.firstSwordFlight || !!scenery.value.sound ||
   props.route.domain === "lizhao" && !!scenery.value.disembark));
-useMapWalkingAudio(() => props.arrived && !scenic.value, () => scenery.value.terrain);
+useMapWalkingAudio(() => props.arrived && !scenic.value && !wallShown.value, () => scenery.value.terrain);
 const remaining = computed(
   () => (nascentJourney.value ? nascentJourney.value.travel?.remaining : props.route.domain === "inland"
     ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
@@ -137,7 +150,7 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
+    <TravelJourneyScene v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="wallShown ? 1 : route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
       <template v-if="landingHandoff" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
     </TravelJourneyScene>
     <template v-else>
@@ -213,7 +226,7 @@ function pause() {
         </template>
         <template v-else>
           <p role="status">
-            {{ firstDescent ? (finished ? "石阶尽头就是坊市。茶棚边有人摊开了一张图。" : "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。") : finished ? "已抵达，可进入现场。" : "正在前往目的地。" }}
+            {{ finished ? "已抵达，可进入现场。" : firstDescent ? "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。" : "正在前往目的地。" }}
           </p>
           <p v-if="walkingNote">{{ walkingNote }}</p>
           <p v-if="finished && nascentJourney?.note">{{ nascentJourney.note }}</p>

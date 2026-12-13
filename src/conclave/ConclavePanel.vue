@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
+import SeasonAir from "../world-revisits/SeasonAir.vue";
+import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import {conclaveSetback} from "./setback";
 import OccasionScene from "../presentation/OccasionScene.vue";
 import {championConversation} from "./champion-conversation";
@@ -9,7 +12,7 @@ import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import SceneResponse from "../SceneResponse.vue";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 const storyOpen = ref(false);
-import { projectInteractions } from "../story-interactions";
+import { inspectInteraction } from "../story-interactions";
 import FieldLoadout from "../equipment/FieldLoadout.vue";
 import InjuryImpact from "../InjuryImpact.vue";
 import GoldenWorld from "../golden-scene/GoldenWorld.vue";
@@ -27,7 +30,7 @@ import {
   conclaveArtTell,
   conclaveQuote,
   conclaveGoal,
-  conclaveExchange,
+  conclaveRound,
   conclaveFoe,
   conclaveSupplement,
   type ConclaveAction,
@@ -92,29 +95,31 @@ const due = computed(
 const choices = computed(() => {
   const s = props.game,
     t = c.value;
-  const rows: { label: string; action: ConclaveAction; detail?: string }[] = [];
-  const add = (label: string, action: ConclaveAction, detail?: string) =>
-    rows.push({ label, action, detail });
+  type Forecast = NonNullable<ReturnType<typeof conclaveRound>>;
+  const rows: { label: string; action: ConclaveAction; detail?: string; forecast?: Forecast }[] = [];
+  const add = (label: string, action: ConclaveAction, detail?: string, forecast?: Forecast) =>
+    rows.push({ label, action, detail, forecast });
   if (t.duel) {
     for (const [move, label] of [
       ["guard", "守势"],
       ["strike", "反击"],
       ["discern", "辨影"],
     ] as const) {
-      const p = conclaveExchange(s, move, useHerbs.value)!;
+      const p = conclaveRound(s, move, useHerbs.value)!;
       add(
         p.herbs ? `${label} · 耗草 ${p.herbs}` : label,
         { kind: "move", move, useHerbs: useHerbs.value },
         `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ""}`,
+        p,
       );
     }
     for (const art of conclaveArts(s, useHerbs.value)) {
-      const p = conclaveExchange(s, art.move, useHerbs.value, art.id);
+      const p = conclaveRound(s, art.move, useHerbs.value, art.id);
       const detail = art.error || (p?.herbs ? `耗草 ${p.herbs}` : "");
       const forecast = p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ""}` : "";
       add(detail ? `${art.name} · ${detail}` : art.name,
         { kind: "move", move: art.move, art: art.id, useHerbs: useHerbs.value },
-        [forecast, art.hint].filter(Boolean).join(' · '));
+        [forecast, art.hint].filter(Boolean).join(' · '), p ?? undefined);
     }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
@@ -190,7 +195,7 @@ const choices = computed(() => {
         });
     }
   }
-  return projectInteractions(s, rows, conclaveQuote);
+  return rows.map(row => ({ ...row, ...inspectInteraction(s, row.action, conclaveQuote) }));
 });
 const safe = computed(
   () =>
@@ -249,8 +254,8 @@ const hotspots = computed(() => {
     if (props.game.outerSea.location === "ferry") { ids.add("gu"); ids.add("ye"); }
   }
   return [
-    { id: "gu", actorControl:true, kind:"person" as const, label: "顾沧遥", speechTurns: guestSpeech("gu"), x: 44, y: 77 },
-    { id: "ye", actorControl:true, kind:"person" as const, label: "叶问苓", speechTurns: guestSpeech("ye"), x: 56, y: 77 },
+    { id: "gu", actorControl:true, kind:"person" as const, label: "顾沧遥", speechTurns: guestSpeech("gu"), x: active.value ? 44 : quayPosts(props.game).gu, y: 77 },
+    { id: "ye", actorControl:true, kind:"person" as const, label: "叶问苓", speechTurns: guestSpeech("ye"), x: active.value ? 56 : quayPosts(props.game).ye, y: 77 },
     { id: "shore", label: "古渡石道", x: 78, y: 77 },
     {
       id: "arena",
@@ -286,6 +291,12 @@ const hotspots = computed(() => {
   ].filter((row) => ids.has(row.id));
 });
 const combat = computed(() => goldenCombat(props.game, "conclave"));
+const autoBattle = computed(() => {
+  const duel = c.value.duel;
+  if (!duel || !combat.value) return;
+  return autoBattleContext(props.game, combat.value.id, duel.effect, combat.value.tell === 'guard',
+    useHerbs.value ? props.game.herbs : 0);
+});
 const combatOptions = computed(() =>
   choices.value
     .filter((row) => row.action.kind === "move")
@@ -295,6 +306,7 @@ const combatOptions = computed(() =>
       label: row.label.split(" · ")[0]!,
       detail: row.label.split(" · ").slice(1).join(" · "),
       preview: row.detail,
+      forecast: row.forecast,
       disabled: !row.available,
     })),
 );
@@ -353,7 +365,7 @@ watch(stageKey, () => {
         ? '/art/conclave/vault.webp'
         : active
           ? '/art/conclave/court-empty-v1.webp'
-          : '/art/outer-sea/ferry.webp'
+          : ferryLandscape(field.game.value)
     "
     :title="
       scene.location === 'vault'
@@ -392,6 +404,7 @@ watch(stageKey, () => {
     @close="selected = ''"
   >
     <template #world="{ choose }">
+      <SeasonAir v-if="!active && !combat && !field.snapshot.value" :month="game.month" />
       <GoldenWorld
         :art="field.art.value"
         :healing="field.healing.value"
@@ -415,6 +428,7 @@ watch(stageKey, () => {
         ><span>{{ signal.next }}</span>
       </div>
       <CombatBar
+        :auto-battle="autoBattle"
         v-if="combat && c.duel"
         :turn="combat.turn"
         :player="combat.player"

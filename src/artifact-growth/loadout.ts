@@ -3,6 +3,7 @@ import {
   controlCosts,
   equipmentControl,
   getEquipment,
+  loadoutPreview,
   inspectEquipment,
   type EquipmentId,
 } from "../equipment";
@@ -11,6 +12,9 @@ import { treasureQuote } from "../treasures/rules";
 export function artifactLoadout(s: State) {
   const control = equipmentControl(s);
   const ids = Object.keys(controlCosts) as EquipmentId[];
+  // Keep the new blade in reach even when several older items need to be put away.
+  if (s.itemGrowth.golden.blade === "attuned")
+    ids.sort((a, b) => Number(b === "tideBlade") - Number(a === "tideBlade"));
   return {
     control,
     rows: (s.itemGrowth.golden.duel ? [] : ids)
@@ -21,12 +25,15 @@ export function artifactLoadout(s: State) {
           kind: active ? ("withdraw" as const) : ("deploy" as const),
           item,
         };
+        const quote = treasureQuote(s, action);
         return {
           name: getEquipment(item).name,
           cost: controlCosts[item],
           active,
           action,
-          quote: treasureQuote(s, action),
+          quote,
+          preview: !quote.error && item === "tideBlade"
+            ? loadoutPreview(s, { kind: action.kind, id: item }) : "",
         };
       }),
   };

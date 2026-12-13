@@ -53,6 +53,39 @@ function setup(deferred = false) {
   }, report);
   return { player, audios, pending, report };
 }
+it.each(["cloud-prologue", "cinema-golden", "cinema-vow", "cinema-vow-su"] as const)("balances %s against field music even during dialogue and pending transitions", async cue => {
+  const { player, audios, pending } = setup(true);
+  try {
+    player.scene(cue);
+    player.settings(true, 0.5);
+    player.unlock();
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(4000);
+    const level = .5 * 10 ** (-4 / 20);
+    expect(audios[0].volume).toBeCloseTo(level, 2);
+    player.duck(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(audios[0].volume).toBeCloseTo(level * .3, 2);
+    player.scene("mystery");
+    player.duck(false);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(audios[0].volume).toBeCloseTo(level, 2);
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(audios[1].volume).toBeCloseTo(.5, 2);
+  } finally { player.dispose(); }
+});
+it("plays the cloud gate score once and releases it on skip", () => {
+  const { player, audios } = setup();
+  try {
+    player.scene("cloud-prologue");
+    player.settings(true, 0.45);
+    player.unlock();
+    expect(audios[0].loop).toBe(false);
+    player.cut("cloud-prologue");
+    expect(audios[0].pause).toHaveBeenCalledOnce();
+  } finally { player.dispose(); }
+});
 it("requires an enabled gesture, loops, fades in, ducks dialogue and restores volume", async () => {
   const { player, audios } = setup();
   player.scene("mystery");

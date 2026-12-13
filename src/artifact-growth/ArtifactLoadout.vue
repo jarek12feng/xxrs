@@ -9,7 +9,7 @@ const view = computed(() => artifactLoadout(props.game));
 <template>
   <section class="artifact-loadout" aria-label="温养台御器安排">
     <strong>御器 {{ view.control.used }} / {{ view.control.capacity }}</strong>
-    <p>温养不自动出战。收回只解除出战，器物与培养成果保留；换装不耗年月。</p>
+    <p>换装不耗年月。收回后，器物和修炼成果都还在。</p>
     <div v-for="row in view.rows" :key="row.action.item">
       <button
         :disabled="busy || !!row.quote.error"
@@ -19,6 +19,10 @@ const view = computed(() => artifactLoadout(props.game));
         {{ row.active ? "释放" : "占用" }}容量{{ row.cost }}
       </button>
       <small v-if="row.quote.error">{{ row.quote.error }}</small>
+      <details v-if="row.preview">
+        <summary>{{ row.active ? "收回后" : "出战后" }}，反击有何不同？</summary>
+        <p>{{ row.preview }}</p>
+      </details>
     </div>
   </section>
 </template>

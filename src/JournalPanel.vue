@@ -4,6 +4,7 @@ import ProofChoice from './proof-chronicle/ProofChoice.vue';
 import PersonalNoteEditor from "./journal/PersonalNoteEditor.vue";
 import { computed, ref } from 'vue';
 import type { State, Intent } from './core';
+import { hasCultivationKit } from "./initiation/rules";
 import { growthGoals } from './growth';
 import { sisterNote } from './foundation-journey/narrative';
 import { foundationRevisitMemories } from './foundation-journey/side-closure';
@@ -20,6 +21,13 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
 </script>
 <template>
   <section class="journal-panel" aria-label="行迹与见闻">
+    <div class="journal-actions">
+      <nav v-if="hasCultivationKit(game)" aria-label="修行与物品">
+        <button @click="emit('open','skills')">功法研修</button>
+        <button @click="emit('open','inventory')">装备与丹药</button>
+      </nav>
+      <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
+    </div>
     <ProofChoice :game="game" :busy="busy" context="home" @act="emit('act', $event)" />
     <ChronicleView :game="game" />
     <details><summary>眼下的方向</summary><p>{{ goal }}</p></details>
@@ -27,7 +35,7 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
       <h3>近期记录</h3>
       <p v-if="!recent.length">此后经历会记在这里。</p>
       <article v-for="(entry, i) in recent" :key="i" class="journal-entry">
-        <small>第 {{ entry.month }} 月</small>
+        <small>{{ entry.month ? "第 " + entry.month + " 月" : "启程之初" }}</small>
         <details v-if="entry.text.length > 72" class="recent-entry">
           <summary>
             <span class="recent-entry-text">{{ entry.text }}</span>
@@ -37,8 +45,6 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
         <p v-else>{{ entry.text }}</p>
       </article>
     </section>
-    <div class="journal-actions"><button @click="emit('open','skills')">功法研修</button><button @click="emit('open','inventory')">装备与丹药</button></div>
-    <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
     <details v-if="revisitMemories.length" aria-label="旧地回应">
       <summary>旧地回应 · {{ revisitMemories.length }} 则</summary>
       <article v-for="entry in revisitMemories" :key="entry.side" class="journal-entry">
@@ -57,14 +63,17 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
     </details>
     <details v-if="older.length" class="journal-history">
       <summary>较早的行路记录 · {{ game.log.length - recentCount }} 条</summary>
-      <article v-for="(entry, i) in older" :key="i" class="journal-entry"><small>第 {{ entry.month }} 月</small><p>{{ entry.text }}</p></article>
+      <article v-for="(entry, i) in older" :key="i" class="journal-entry"><small>{{ entry.month ? "第 " + entry.month + " 月" : "启程之初" }}</small><p>{{ entry.text }}</p></article>
       <button v-if="remaining > 0" @click="olderCount += 20">再看较早的记录 · 还有 {{ remaining }} 条</button>
     </details>
   </section>
 </template>
 <style scoped>
 summary { cursor:pointer; padding:10px 0; }
-.journal-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.journal-actions { display:flex; align-items:start; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-bottom:12px; }
+.journal-actions .personal-note { margin:0; max-width:100%; }
+.journal-actions nav { display:flex; flex-wrap:wrap; }
+.journal-actions .personal-note:has(form) { flex:1; min-width:min(260px,100%); }
 .journal-entry { border-top:1px solid #a48e5c55; padding:10px 0; }
 .journal-entry p { margin:4px 0 0; }
 .journal-panel .journal-entry p, .recent-entry-text { font-size:var(--scene-panel-text, 16px); }

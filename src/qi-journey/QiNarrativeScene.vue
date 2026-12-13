@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
+import ReverseBed from "./ReverseBed.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
@@ -14,6 +16,7 @@ import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import "./field-layout.css";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { heroArt } from "../presentation/art";
@@ -26,7 +29,6 @@ import {
   qiNarrativeQuote,
   qiNarrativeGoal,
   qiNarrativeEnemy,
-  qiNarrativePreview,
   qiNarrativeRound,
   qiNarrativeTell,
   qiNarrativeArts,
@@ -36,6 +38,7 @@ import QiOrigin from "./QiOrigin.vue";
 const props = defineProps<{ game: State; busy: boolean; inspectRoad?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: []; finishing: [active: boolean] }>();
 const n = computed(() => props.game.qiJourney.narrative);
+const tempo = provideBattleTempo();
 const terminal = useActorPlayback<{ snapshot: CombatSnapshot; location: State["qiJourney"]["narrative"]["location"] }>();
 const { field: battleField, hold } = useQiBattleField<State["qiJourney"]["narrative"]["location"]>();
 const finishing = computed(() => !!terminal.frame.value);
@@ -253,6 +256,11 @@ function combatSnapshot(game: State): CombatSnapshot | null {
   };
 }
 const combat = computed(() => terminal.frame.value?.snapshot ?? combatSnapshot(props.game));
+const autoBattle = computed(() => {
+  const duel = n.value.duel;
+  if (!duel || !combat.value) return;
+  return autoBattleContext(props.game, combat.value.id, duel.effect, combat.value.tell === 'guard');
+});
 const battleResult = computed(() => !!combat.value || !!battleField.value);
 watch(() => props.game, (after, before) => {
   const request = submitted?.state === before ? submitted : undefined;
@@ -276,21 +284,22 @@ watch(() => props.game, (after, before) => {
   if (!request.move) return;
   if (!round || round.outcome === "ongoing") return;
   const snapshot = { ...previous, effect: request.move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
-  terminal.play([{
+  if (tempo.rate.value) terminal.play([{
     value: { snapshot, location: before.qiJourney.narrative.location },
-    durationMs: combatExchangeDuration(snapshot, before.realm, request.art),
+    durationMs: combatExchangeDuration(snapshot, before.realm, request.art) / tempo.rate.value,
   }]);
 });
 const combatOptions = computed(() =>
   [...Object.entries(moves).map(([id, label]) => {
-    const p = qiNarrativePreview(props.game, id as Move);
+    const p = qiNarrativeRound(props.game, id as Move);
     return {
       id,
+      forecast: p ?? undefined,
       label,
       disabled: props.busy,
       detail: `${movePurpose[id]} 耗草 ${p?.herbs ?? 0}`, preview: `伤害 ${p?.damage} · 承伤 ${p?.incoming} · 回气 ${p?.healing} · 耗草 ${p?.herbs}`,
     };
-  }), ...artOptions(qiNarrativeArts(props.game),id=>qiNarrativePreview(props.game,combatArts[id].move,id))],
+  }), ...artOptions(qiNarrativeArts(props.game),id=>qiNarrativeRound(props.game,combatArts[id].move,id))],
 );
 watch(
   () => n.value.location,
@@ -352,10 +361,13 @@ watch(
     <template #world>
       <CaveAtmosphere v-if="shownLocation === 'cave' && !battleResult" :phase="n.phase" />
       <PaintedSceneTargets v-if="shownLocation === 'cave' && !battleResult" ref="paintedCave" :points="caveTargets" :active="active" @select="select">
+        <template #bed><ReverseBed /></template>
         <template #notes><img v-if="n.notes === 'undecided'" class="cave-notebook" src="/art/items/manual-herb.webp" alt="" />
           <i v-else class="paper-weight" aria-hidden="true"></i></template>
       </PaintedSceneTargets>
-      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :healing="healing" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="terminal.stop" />
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :healing="healing" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :array-target="shownLocation === 'cave'" @skip="terminal.stop">
+        <template #enemy><ReverseBed v-if="shownLocation === 'cave'" :tell="combat?.tell" /></template>
+      </CombatField>
       <WalkingActor v-if="!combat"
         :style="{ '--cave-depth': shownLocation === 'cave' ? depth : 1 }"
         :character="heroArt(game.social.gender, game.realm)"
@@ -385,6 +397,7 @@ watch(
         }}
       </div>
       <CombatBar :battle="n.duel ?? undefined"
+        :auto-battle="autoBattle"
         v-if="n.duel"
         :turn="n.duel.turn"
         :player="n.duel.hp"
@@ -516,15 +529,12 @@ watch(
 .cave-stage p {
   line-height: 1.7;
 }
-/* Keep the array, its name, received hit and outgoing cast on the same target. */
-.cave-stage[data-place="cave"] :deep(.combat-enemy::before) {
-  content:""; position:absolute; left:8%; right:8%; top:23%; bottom:16%;
-  border:4px double #c0e6b9; border-radius:47% 31% 42% 35%;
-  background:repeating-radial-gradient(ellipse at center,#8ba89115 0 18%,#e0e8ae99 19%,transparent 21% 31%);
-  transform:rotate(-16deg); box-shadow:0 0 10px #bdd6bb99;
+.cave-stage :deep(.painted-targets [data-hotspot="bed"] .reverse-bed) {
+  position:absolute; bottom:0; width:87%; left:6%;
 }
-.cave-stage[data-place="cave"] :deep(.enemy-hit .combat-enemy::before) {
-  transform:rotate(-27deg) scale(.84); filter:brightness(1.22);
+.cave-stage[data-place="cave"] :deep(.combat-enemy .reverse-bed) {
+  width:min(100%,380px);
+  margin-bottom:7%;
 }
 .mixture {
   position: absolute;

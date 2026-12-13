@@ -24,6 +24,12 @@ export function combatOwner(s: State): EncounterOwner | "arena" | null {
   if (s.social.arena.duel) return "arena";
   return null;
 }
+/** Local bouts own their own receipts, but share the full-screen combat layout. */
+export function usesCombatLayout(s: State) {
+  const owner = combatOwner(s);
+  return (!!owner && owner !== "arena") || !!s.nascentJourney.people?.duel ||
+    s.nascentJourney.starRecovery?.fight?.mode === "spar";
+}
 export function sceneOwner(s: State): EncounterOwner | null {
   if(nascentJourneyBusy(s))return "nascentJourney";
   if(s.qiJourney.cultivation?.work)return "qi";

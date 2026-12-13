@@ -42,6 +42,10 @@ it('回访时两人各自开口，药篓先看，只有明确帮忙和动身才�
  game.value=visit; await flush();
  const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
  const choose=async(id:string)=>{point(id).click();await flush();};
+ expect(point('person').querySelector('img')?.getAttribute('src')).toBe('/art/initiation/mending.webp');
+ expect(point('objects').parentElement).toBe(point('basket').parentElement);
+ await choose('objects');
+ expect(act).not.toHaveBeenCalled();
  await choose('healer');
  expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('温蘅');
  await choose('person');

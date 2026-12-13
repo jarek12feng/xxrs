@@ -70,6 +70,28 @@ it("两种制药方式消耗有别，报价一致、固定重放、存读与奖�
   expect(divided.month).toBe(n.month - 2);
   expect(n.seed).toBe(start.seed);
 });
+it("首趟护运按所走的路发现重签，整修读档后仍可查明去处，复接不重演", () => {
+  const start = act(base, "escort");
+  const ridge = act(start, "ridge");
+  const canal = act(start, "canal");
+  expect(ridge.estateLife.last).toContain("坡顶");
+  expect(canal.estateLife.last).toContain("渡口");
+  for (const first of [ridge, canal]) {
+    expect(first.estateLife.last).toContain("两张");
+    const restored = migrateSave(JSON.parse(JSON.stringify(first)));
+    const second = act(first === ridge ? act(restored, "repair") : restored, "canal");
+    expect(second.estateLife.last).toContain("河西");
+    const third = act(second, "ridge");
+    expect(third.estateLife.last).toContain("药童");
+    const paid = act(third, "herbs");
+    expect(paid.estateLife.last).toContain("岑霁");
+    expect(paid.herbs).toBe(base.herbs + 6);
+    const later = structuredClone(paid);
+    later.month += 12;
+    later.age += 12;
+    expect(act(act(later, "escort"), "ridge").estateLife.last).not.toContain("两张");
+  }
+});
 it("三批护运可混合短坡与沿渠，磨损须恢复；求教在制药及护运都有用途", () => {
   let s = act(base, "escort");
   s = act(s, "ridge");

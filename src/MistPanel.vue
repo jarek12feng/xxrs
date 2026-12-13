@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { shrineSeasons } from "./world-revisits/seasons";
+import { shrineBed } from "./world-revisits/seasons";
+import ShrineBed from "./world-revisits/ShrineBed.vue";
 import MistRecordReading from "./MistRecordReading.vue";
 import { familyQuestPlace } from "./expedition/progression";
 import { mistRootPractice } from "./mist";
@@ -38,6 +39,7 @@ const props = defineProps<{
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; familyTrail: []; road: [] }>();
 const panel = ref<HTMLElement>();
 const m = computed(() => props.game.adventure.mist);
+const bed = computed(() => m.value.stage === "shrine" ? shrineBed(props.game) : null);
 const rootPractice = computed(() => mistRootPractice(props.game));
 const familyTrailNote = computed(() => {
   if (props.game.journey.maps.sea === 3) return "亲笔信已经送到陆家。拓纸收在身边，还可以翻看那天的回话。";
@@ -84,7 +86,7 @@ const scene = computed(() => {
       ...base,
       title: "旧山祠 · 归灯长明",
       image: "/scenes/shrine-relit.jpg",
-      body: "石墙后的避难室亮着新灯。一个背药篓的人在檐下停住，指给同伴看你留下的归路标记。同一座山祠，因为你如今能做到的事，不再是初来时的模样。",
+      body: "避难室里亮着灯。有人背着药篓走到檐下，朝墙上的归路标记一指，身后的人便跟了上来。",
     };
   return base;
 });
@@ -321,7 +323,7 @@ function selectHotspot(id: string) {
   if(locked.value)return;
   if (id === "old-bed") {
     active.value = id;
-    mistWorld.value?.approach({x:56,y:87}, undefined, 64);
+    mistWorld.value?.approach({x:52,y:87}, undefined, 64);
     return;
   }
   if (id === "market-luchi") {
@@ -381,7 +383,7 @@ const hotspots = computed<SceneHotspot[]>(() => {
     spots.push({ id: "object", hitArea: mistPropAreas[stage], label: stage === "shrine" && m.value.revisited ? "石墙上的誓言" : labels[stage], x: stage === "shrine" ? 46 : stage === "letter" ? 28 : stage === "home" ? 71 : 55,
       y: stage === "shrine" ? 50 : atTrace.value ? 77 : ["archive", "home", "gate"].includes(stage) ? 70 : 43 });
   }
-  if (stage === "shrine" && shrineSeasons(props.game))
+  if (bed.value)
     spots.push({id:"old-bed", label:"祠边旧药圃", x:64, y:76, landmark:true});
   if (stage === "camp") spots.push({ id: "channel", label: "通往药圃的旧渠", x: 24, y: 50 });
   if (stage !== "letter") {
@@ -426,13 +428,8 @@ function invoke(action: MistAction) {
       </template>
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
-      <template v-if="m.stage === 'shrine'" #prop-old-bed>
-        <span class="prop-art old-bed" aria-hidden="true">
-          <img v-for="i in (game.adventure.rescueChoice === 'roots' ? (game.month >= 240 ? 3 : game.month >= 12 ? 2 : 1) : 1)"
-            :key="i" :src="game.adventure.rescueChoice === 'roots' ? '/art/items/herbs.webp' : '/art/items/medicine-tag.webp'" alt="" />
-        </span>
-      </template>
-      <p v-if="active === 'old-bed'">{{ shrineSeasons(game) }}</p>
+      <template v-if="bed" #prop-old-bed><ShrineBed :bed="bed" /></template>
+      <p v-if="active === 'old-bed' && bed">{{ bed.text }}</p>
       <MistRecordReading v-if="readingRecord" :mist="m" />
       <div v-if="m.revisited && ['shrine','home'].includes(m.stage) && ['object','road'].includes(active)" class="family-trail-turn">
         <p>{{ familyTrailNote }}</p>
@@ -636,10 +633,8 @@ function invoke(action: MistAction) {
 .family-trail-turn p { margin:0 0 9px; line-height:1.65; }
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }
-.old-bed { display:flex; align-items:end; justify-content:center; }
-.old-bed img { width:54px; margin:0 -12px; filter:drop-shadow(1px 3px 3px #09191299); }
-.old-bed img:nth-child(2) { transform:scale(.8) rotate(12deg); }
-.old-bed img:nth-child(3) { transform:scale(.6) rotate(20deg); }
+.mist-panel :deep(.narrative-hotspot[data-hotspot="old-bed"]) { opacity:1; background:transparent; }
+.unlit-shrine :deep(.old-bed) { filter:brightness(.68) saturate(.68); }
 .mist-panel :deep(.narrative-stage[data-stage^="mist-garden"] .scene-actor:has([alt="石角"])){height:clamp(88px,16vh,145px);width:128px}
 .mist-person img { float: left; width: 90px; height: 110px; object-fit: cover; margin: 0 14px 8px 0; }
 </style>

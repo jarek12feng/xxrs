@@ -152,6 +152,10 @@ export function contestExchange(s: State, move: Move) {
     power: foundationPower(s),
   });
 }
+export function contestRound(s: State, move: Move) {
+  const d = s.sectContest.duel;
+  return d && executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "simultaneous" }, () => contestExchange(s, move));
+}
 export function runContest(
   input: State,
   a: ContestAction,
@@ -204,9 +208,7 @@ export function runContest(
     const d = t.duel!;
     const foe = contestFoes[t.results.length]!;
     const beat = d.turn % foe.pattern.length;
-    const turn = executeBattleAction(d, s.herbs, {
-      turnLimit: 12, resolution: "simultaneous",
-    }, () => contestExchange(s, a.move))!;
+    const turn = contestRound(s, a.move)!;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;

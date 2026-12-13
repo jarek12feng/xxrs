@@ -18,6 +18,8 @@ export interface CombatSnapshot {
 export type CombatPhase = "approach" | "strike" | "impact" | "return";
 export interface CombatBeat {
   phase: CombatPhase;
+  /** Freeze the speed for this exchange, including when control changes mid-animation. */
+  scale?: number;
   impactMs: number;
   phaseMs: number;
   previousPlayer: number;
@@ -73,6 +75,7 @@ export function createCombatSequence<T>(options: {
   reduced: () => boolean;
   wideCast?: () => boolean;
   quick?: () => boolean;
+  rate?: () => number;
   show: (beat: CombatBeat | null) => void;
 }) {
   let baseline = options.initial ? { ...options.initial } : null;
@@ -86,16 +89,21 @@ export function createCombatSequence<T>(options: {
     stop,
     sync(next: CombatSnapshot | null) {
       if (disposed) return;
-      const exchange = combatExchange(baseline, next);
       const changed = baseline?.id !== next?.id || baseline?.turn !== next?.turn ||
         baseline?.player !== next?.player || baseline?.enemy !== next?.enemy;
-      baseline = next ? { ...next } : null;
+      // Selecting a move can change the pose before saving. Keep the last
+      // committed setup and tell until this exchange has actually advanced.
       if (!changed) return;
+      const exchange = combatExchange(baseline, next);
+      baseline = next ? { ...next } : null;
       if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
-      const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.());
+      const rate = options.rate?.() ?? 1;
+      if (!rate) { stop(); return; }
+      const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.())
+        .map(ms => ms / rate);
       player.play(phases.map((phase, index) => ({
-        durationMs: durations[index]!, value: { ...exchange, phase, phaseMs: durations[index]!, impactMs: durations[2]! + durations[3]! },
+        durationMs: durations[index]!, value: { ...exchange, phase, scale: 1 / rate, phaseMs: durations[index]!, impactMs: durations[2]! + durations[3]! },
       })));
     },
     dispose() { if (!disposed) { disposed = true; player.dispose(); } },

@@ -1,0 +1,70 @@
+import type { State } from "../world";
+import { jiAtWatch, rulerPhase, wenAtCase, yuKeepsRuler } from "./people-history";
+
+export function rulerSpeech(s: State) {
+  const phase = rulerPhase(s);
+  const read = s.nascentJourney.people?.memories?.includes("ruler");
+  if (yuKeepsRuler(s)) {
+    if (phase === "lastMonth")
+      return "说好掌两年尺，这就到头了。下回你来，认准尺袋上那只药篓。给我姐的信，谁当班都能捎。";
+    if (s.foundationJourney.sister === "reunited")
+      return read ? "我姐真给我来信了。你瞧，她还笑我那只药篓画得歪。"
+        : "我姐真给我来信了。第一封我就在车边拆的，车把式喊了两遍，我都没听见。";
+    return s.foundationJourney.sister === "promised"
+      ? "你若见着我姐，跟她说一声，往青嶂来的药车都能带信。"
+      : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。";
+  }
+  if (phase === "decades")
+    return read ? "您也认得这只歪篓子？我头一天学刻尺，师父就不许我把它描正。"
+      : "旧尺早磨平了。每回换新尺，师父都叫我照着旧图，连这只歪篓子一块儿刻。";
+  if (phase === "handedOver") return "郁青那两年尺班满了。他留的旧图在袋里，捎往侧院的信也放这儿。";
+  if (s.foundationJourney.sister === "promised" && read)
+    return "托给郁晚舟的那句话还在。来签我也翻过了，没找着她的名字。";
+  return "道友往里站些。这根长尺刚从水里提起来，正往下滴呢。";
+}
+
+export function watchSpeech(s: State) {
+  const read = s.nascentJourney.people?.memories?.includes("watch");
+  if (jiAtWatch(s)) return read
+    ? "手松些。今夜你跟我站后头，让他们自己把灯送过去。"
+    : "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。";
+  if (s.nascentJourney.oldSites?.readings.lamp?.proved)
+    return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
+  if (read) return "季师傅的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
+  return s.qiJourney.narrative.initiation.practice === "passed"
+    ? "前辈，您方才让出的那半步，跟季师傅画在灯底下的一样。"
+    : "道友稍等，我叫后面的人先过去。灯举得太高，回来的人反倒看不清脚下。";
+}
+
+export function caseSpeech(s: State) {
+  const read = s.nascentJourney.people?.memories?.includes("case");
+  if (wenAtCase(s)) return read
+    ? "别急着替他添柴。你坐我这把椅子试试，正好看得见炉膛。"
+    : "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。";
+  if (read) return s.nascentJourney.location === "estate"
+    ? "温先生那张方子，你再闻闻。寒叶晚下半刻，苦味便淡了。"
+    : "这儿风大，替我压一压方角。温先生那句「夜里睡得好么」，我每回出诊都问。";
+  return s.qiJourney.narrative.initiation.kit === "independent"
+    ? "这枚印，怎么跟你那张药队契纸上的一样？且坐，我去翻温先生的底方。"
+    : "案边的药罐还烫。要看旧方，来我这边。";
+}
+
+// Memories record what was examined, not who was there or when a reply arrived.
+export function witnessPages(s: State): string[] {
+  const p = s.nascentJourney.people;
+  const pages: string[] = [];
+  if (p?.memories?.includes("post")) {
+    pages.push(p.luReply === "answered" ? "古渡驿簿里，陆家的寄处旁多了一行你的字。那一页，写的是你自己走过的归路。"
+      : p.luReply === "closed" ? "那天你合上了陆家的信。古渡驿簿里，来访栏多了一笔，代寄栏还是空的。"
+      : "你在古渡翻过陆家的驿簿。翻到末页，笔尖在纸上方停了许久。");
+  }
+  if (p?.memories?.includes("ruler")) {
+    const sister = s.foundationJourney.sister;
+    pages.push(sister === "reunited" ? "青嶂的旧尺旁，郁晚舟的来签和郁青的药篓印挨在了一起。"
+      : sister === "promised" ? "青嶂的尺袋里，托给郁晚舟的那句话还折得方方正正。"
+      : "青嶂换过几班药车，尺尾的旧签还在。");
+  }
+  if (p?.memories?.includes("watch")) pages.push("剑院换灯簿上，一行行名字接下去。季衡画的那一步，仍给身后的人留着。");
+  if (p?.memories?.includes("case")) pages.push("温蘅的底方只占了半页。余下的地方，留给后来人记病家睡得好不好。");
+  return pages;
+}

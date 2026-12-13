@@ -41,6 +41,22 @@ function passState() {
   return document.querySelector(".snow-pass-vista")?.getAttribute("data-pass-state");
 }
 
+it("元婴分念先护车退兽，车队仍要等本体亲手分风", async () => {
+  const enter = dispatch(migrateSave(middleRealm), { type: "nascentJourney", action: { kind: "visitPass" }, id: "pass" });
+  const { state } = mount(enter);
+  const beast = () => document.querySelector(".drug-cart ~ .road-marten");
+  expect(beast()?.getAttribute("data-retreated")).toBe("false");
+  state.value = dispatch(enter, { type: "nascentJourney", action: { kind: "shelterCart" }, id: "shelter" });
+  await nextTick();
+  expect(state.value.nascentJourney.note).toContain("逐香灵貂");
+  expect(beast()?.getAttribute("data-retreated")).toBe("true");
+  expect(state.value.nascentJourney.pass.cleared).toBe(false);
+  state.value = dispatch(state.value, { type: "nascentJourney", action: { kind: "partWind" }, id: "open" });
+  await nextTick();
+  expect(state.value.nascentJourney.pass.cleared).toBe(true);
+  expect(beast()).toBeNull();
+});
+
 it("从留界静室返关，车队只在获准开道后放行，重看关石不会再次发令", async () => {
   vi.useFakeTimers();
   const { state, intents } = mount(migrateSave(stayBeacon));

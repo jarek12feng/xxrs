@@ -29,6 +29,7 @@ const names: Record<MessageKind, string> = {
 const filter = ref<"all" | "unread" | "read" | "followed" | MessageKind>("all");
 const page = ref(0);
 const selected = ref("");
+const threadsPerPage = 4;
 const letters = computed(() => props.game.correspondence.letters);
 const filtered = computed(() =>
   messageThreads(letters.value).filter((group) =>
@@ -46,10 +47,10 @@ const filtered = computed(() =>
   ),
 );
 const pages = computed(() =>
-  Math.max(1, Math.ceil(filtered.value.length / 12)),
+  Math.max(1, Math.ceil(filtered.value.length / threadsPerPage)),
 );
 const visible = computed(() =>
-  filtered.value.slice(page.value * 12, (page.value + 1) * 12),
+  filtered.value.slice(page.value * threadsPerPage, (page.value + 1) * threadsPerPage),
 );
 const highlights = computed(() => correspondenceHighlights(props.game));
 const appointments = computed(() => commitments(props.game));
@@ -111,37 +112,21 @@ onMounted(() => {
 </script>
 <template>
   <section class="correspondence" :class="{ 'survey-invitation': awaitingSurveyReply }" aria-label="传讯与旧信">
-    <p v-if="!current" class="mail-intro">
-      驿路捎信，洞府留笺。这里留着已经送到你手中的消息；回信与赴约由你决定。
-    </p>
-    <details v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息" :open="!current">
-      <summary>人物来信与关注消息 · {{ highlights.length }}</summary>
-      <button v-for="entry in highlights.slice(0, 4)" :key="entry.letter.id"
-        :disabled="busy" @click="open(entry.letter)">
-        <strong>{{ entry.title }}</strong>
-        <span>{{ entry.letter.sender }} · {{ entry.letter.title }}</span>
-        <small>{{ entry.status }} · 未读</small>
-      </button>
-      <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在下方往来中查阅。</p>
-    </details>
     <PersonalContacts :game="game" :busy="busy" @act="emit('act', $event)" />
-    <details v-if="appointments.length" class="mail-appointments" open>
+    <details v-if="appointments.length" class="mail-appointments">
       <summary>我的约定与关注会期 · {{ appointments.length }}</summary>
       <details v-for="a in appointments" :key="a.id" class="appointment-detail">
-        <summary>{{ a.title }} · {{ a.deadline === null ? "无硬性截止" : `第${a.deadline}月截止` }}</summary>
-        <p>
-          {{ a.place }} ·
-          {{ a.deadline === null ? "无硬性截止" : `第${a.deadline}月截止` }}
-        </p>
+        <summary>{{ a.title }} · {{ a.deadline === null ? "不定日期" : `最迟第${a.deadline - 1}月` }}</summary>
+        <p>{{ a.place }}</p>
         <p>{{ a.preparation }}</p>
         <p>{{ commitmentTiming(game, a) }}</p>
-        <p>
+        <p v-if="a.deadline === null || (a.window && a.travelMonths !== null)">
           {{
             a.travelMonths === null
-              ? "完整行程尚不可确认，请在地图核对。"
+              ? "去路还得在地图上核对。"
               : a.travelMonths === 0
                 ? "已在目的地。"
-                : `按当前可用路线，至少需${a.travelMonths}月；出发前仍须核对现场条件。`
+                : `路上至少要${a.travelMonths}个月。`
           }}
         </p>
         <button :disabled="busy" @click="emit('navigate', a.destination)">
@@ -172,59 +157,60 @@ onMounted(() => {
     </p>
     <div v-else class="mail-layout">
       <div class="mail-list">
-        <p v-if="!visible.length">此类暂无消息。</p>
-        <button
-          v-for="group in visible"
-          :key="group.id"
-          class="mail-card"
-          :class="{
-            selected: correspondenceThread(selected) === group.id,
-            unread: group.unread > 0,
-          }"
-          :disabled="busy"
-          @click="openThread(group)"
-        >
-          <small
-            >{{ names[group.latest.kind] }} · {{ group.latest.sender }}
-            {{ group.letters.some((l) => l.followed) ? "· 已关注" : "" }}</small
-          >
-          <span class="mail-heading"
-            ><strong>{{ group.title }}</strong
-            ><span
-              class="mail-read-badge"
-              :class="{ fresh: group.unread > 0 }"
-              >{{ group.unread ? `未读 ${group.unread}` : "已读" }}</span
-            ></span
-          >
-          <small
-            >{{ group.letters.length }} 封往来 · 最近第
-            {{ group.latest.received }} 月 ·
-            {{ messageStatus(game, group.latest) }}</small
-          >
-        </button>
-        <div class="mail-pages">
+        <div v-if="pages > 1" class="mail-pages">
           <button :disabled="page === 0" @click="page--">上一页</button
           ><span>{{ page + 1 }} / {{ pages }}</span
           ><button :disabled="page + 1 >= pages" @click="page++">下一页</button>
         </div>
+        <div class="thread-list">
+          <p v-if="!visible.length">此类暂无消息。</p>
+          <button
+            v-for="group in visible"
+            :key="group.id"
+            class="mail-card"
+            :class="{
+              selected: correspondenceThread(selected) === group.id,
+              unread: group.unread > 0,
+            }"
+            :disabled="busy"
+            @click="openThread(group)"
+          >
+            <small
+              >{{ names[group.latest.kind] }} · {{ group.latest.sender }}
+              {{ group.letters.some((l) => l.followed) ? "· 已关注" : "" }}</small
+            >
+            <span class="mail-heading"
+              ><strong>{{ group.title }}</strong
+              ><span
+                class="mail-read-badge"
+                :class="{ fresh: group.unread > 0 }"
+                >{{ group.unread ? `未读 ${group.unread}` : "已读" }}</span
+              ></span
+            >
+            <small
+              >{{ group.letters.length }} 封往来 · 最近第
+              {{ group.latest.received }} 月 ·
+              {{ messageStatus(game, group.latest) }}</small
+            >
+          </button>
+        </div>
       </div>
       <article v-if="current" class="mail-letter" aria-live="polite">
-        <nav
-          v-if="threadLetters.length > 1"
-          class="mail-thread"
-          aria-label="此事往来"
-        >
-          <button
-            v-for="letter in threadLetters"
-            :key="letter.id"
-            :disabled="busy"
-            :aria-current="selected === letter.id ? 'true' : undefined"
-            @click="open(letter)"
-          >
-            {{ letter.read ? "已读" : "未读" }} · 第{{ letter.received }}月 ·
-            {{ letter.title }}
-          </button>
-        </nav>
+        <button v-if="highlights.length" class="return-mail" @click="selected = ''">返回要事</button>
+        <details v-if="threadLetters.length > 1">
+          <summary>此事往来 · {{ threadLetters.length }} 封</summary>
+          <nav class="mail-thread" aria-label="此事往来">
+            <button
+              v-for="letter in threadLetters"
+              :key="letter.id"
+              :disabled="busy"
+              :aria-current="selected === letter.id ? 'true' : undefined"
+              @click="open(letter)"
+            >
+              {{ letter.read ? "已读" : "未读" }} · 第{{ letter.received }}月 · {{ letter.title }}
+            </button>
+          </nav>
+        </details>
         <p class="mail-origin">
           {{ current.sender }} ·
           {{
@@ -242,7 +228,9 @@ onMounted(() => {
           }}</span>
         </h3>
         <p class="mail-body">{{ current.body }}</p>
+        <p v-if="lead" class="mail-lead">{{ lead }}</p>
         <template v-if="awaitingSurveyReply">
+          <small v-if="!error('accept')">回信不耗月份或物资，寄出后不能改口。若没赶上，她会独自勘测近壁。</small>
           <div class="mail-actions">
             <button :disabled="busy || !!error('accept')" @click="act({ kind: 'accept', letter: current.id })">
               回信 · 同探侧廊
@@ -254,7 +242,6 @@ onMounted(() => {
           <small v-if="error('accept')">{{ error('accept') }}</small>
         </template>
         <p class="mail-state">现况：{{ messageStatus(game, current) }}</p>
-        <p v-if="lead" class="mail-lead">相关线索：{{ lead }}</p>
         <p v-if="current.response !== 'none'">
           你的回信：{{
             {
@@ -265,7 +252,7 @@ onMounted(() => {
             }[current.response]
           }}
         </p>
-        <p class="mail-origin">读信、关注不耗月份或物资；查看去路后再决定是否出发。</p>
+
         <div class="mail-actions">
           <button
             :disabled="
@@ -350,7 +337,19 @@ onMounted(() => {
           >已留在“我关注的”。普通来信不会打断闭关；赴会前请核对日期和路程。</small
         >
       </article>
-      <div v-else class="mail-empty">展开一封信，看看故人和世间的近况。</div>
+      <div v-else>
+        <details v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息" open>
+          <summary>人物来信与关注消息 · {{ highlights.length }}</summary>
+          <button v-for="entry in highlights.slice(0, 4)" :key="entry.letter.id"
+            :disabled="busy" @click="open(entry.letter)">
+            <strong>{{ entry.title }}</strong>
+            <span>{{ entry.letter.sender }} · {{ entry.letter.title }}</span>
+            <small>{{ entry.status }} · 未读</small>
+          </button>
+          <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在全部往来中查阅。</p>
+        </details>
+        <p class="mail-intro">选一封信查看详情。点「记下此事」后，可在「我关注的」里找回。</p>
+      </div>
     </div>
   </section>
 </template>
@@ -406,7 +405,7 @@ onMounted(() => {
   gap: 24px;
   align-items: start;
 }
-.mail-list {
+.mail-list, .thread-list {
   display: grid;
   gap: 8px;
 }
@@ -520,6 +519,21 @@ onMounted(() => {
   }
 }
 
+.correspondence .personal-contacts, .correspondence .mail-appointments { margin: 0 0 6px; padding: 6px 12px; }
+.mail-toolbar label { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.correspondence .mail-toolbar select { width: auto; }
+.correspondence .mail-toolbar { margin-bottom: 8px; }
+.correspondence .mail-card, .correspondence .mail-highlights button { padding: 6px 10px; margin: 0; gap: 2px; }
+.correspondence .mail-highlights button { margin-block: 4px; }
+.correspondence .mail-pages button, .mail-letter .mail-actions button { margin: 0; padding: 6px 10px; }
+.correspondence .return-mail { float: right; margin: 0 0 6px 10px; padding: 5px 10px; }
+.correspondence .mail-letter { padding: 10px 16px; top: 64px; }
+.correspondence .mail-letter :is(p, h3, .mail-actions) { margin-block: 6px; }
+.correspondence .mail-letter p { line-height: 1.55; }
+.correspondence .mail-state { padding-top: 6px; }
+@media (min-width: 701px) {
+  .mail-layout { gap: 14px; grid-template-columns: minmax(250px, 2fr) minmax(300px, 3fr); }
+}
 .mail-highlights { padding: 12px; border: 1px solid #aa9566; border-radius: 8px; margin-bottom: 12px; }
 .mail-highlights button { display: grid; gap: 4px; width: 100%; text-align: left; margin: 6px 0; padding: 10px; }
 </style>

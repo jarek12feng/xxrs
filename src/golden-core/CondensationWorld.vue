@@ -2,8 +2,8 @@
 import { computed, shallowRef, watch, onBeforeUnmount, onMounted } from 'vue';
 import type { CombatSnapshot } from '../scene2d/combat/sequence';
 import type { Move } from '../expedition/content';
-import { goldenExchange } from './rules';
-import { resolveTurn } from '../combat';
+import { gardenRound } from './rules';
+import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import { observeActionEnvironment } from '../presentation/actor-action/environment';
 import type { State } from '../world';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
@@ -12,6 +12,7 @@ import CombatField from '../scene2d/combat/CombatField.vue';
 const props = defineProps<{game: State; lastMove?: Move; atFurnace?: boolean; atGarden?: boolean}>();
 const emit = defineEmits<{ finishing: [active: boolean] }>();
 const finish = shallowRef<CombatSnapshot | null>(null);
+const tempo = useBattleTempo();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let environment: ReturnType<typeof observeActionEnvironment> | undefined;
 function clearFinish() { if (timer !== undefined) clearTimeout(timer); timer = undefined; if (finish.value) emit('finishing', false); finish.value = null; }
@@ -19,13 +20,15 @@ watch(() => props.game, (now, before) => {
   clearFinish();
   const d = before.goldenCore.duel;
   if (!d || now.goldenCore.duel || !props.lastMove || document.hidden || environment?.reduced()) return;
-  const result = goldenExchange(before, props.lastMove);
+  const speed = tempo?.rate.value ?? 1;
+  if (!speed) return;
+  const result = gardenRound(before, props.lastMove);
   if (!result) return;
-  const {battle, outcome} = resolveTurn(d, result, {turnLimit:16, resolution:'simultaneous'});
+  const {battle, outcome} = result;
   if (outcome === 'ongoing' || now.goldenCore.expedition !== (outcome === 'win' ? 'won' : 'idle')) return;
   emit('finishing', true);
   finish.value = {id:'condensation-garden',turn:battle.turn,player:battle.hp,enemy:battle.enemy,enemyMax:d.maxEnemy,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:props.lastMove};
-  timer = setTimeout(clearFinish, 960);
+  timer = setTimeout(clearFinish, 960 / speed);
 });
 onMounted(() => { environment = observeActionEnvironment(clearFinish); });
 onBeforeUnmount(() => { clearFinish(); environment?.dispose(); });

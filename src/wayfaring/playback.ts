@@ -1,13 +1,12 @@
 import { travelSpeeds } from './geography';
-/** Real seconds are compressed for viewing, never used to settle world months.
- * 4s to establish the scene, then logarithmic distance at the travel-mode speed.
- * PathTraveler applies the remaining progress to this full-route duration.
- */
+/** Full-route presentation time only. PathTraveler applies the remaining progress. */
 export function travelPlaybackDuration(distance:number, mode:'walk'|'land'|'flight'|'sail', realm:number) {
-  const speed = mode==='flight' ? (realm>=2 ? travelSpeeds.goldenFlight : travelSpeeds.foundationFlight)
-    : mode==='sail' ? 9000 : travelSpeeds.land;
-  const ratio=speed/travelSpeeds.land;
   const safeDistance=Number.isFinite(distance)?Math.max(0,distance):0;
+  // Both map views use the same 3–5 second walk, including long inland roads.
+  if (mode === 'walk' || mode === 'land')
+    return Math.min(5000, Math.round(3000 + 250 * Math.log2(1 + safeDistance / 20)));
+  const speed = mode==='flight' ? (realm>=2 ? travelSpeeds.goldenFlight : travelSpeeds.foundationFlight) : 9000;
+  const ratio=speed/travelSpeeds.land;
   return Math.round(Math.min(18,4+1.5*Math.log2(1+safeDistance/(20*ratio)))*1000);
 }
 

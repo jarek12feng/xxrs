@@ -118,11 +118,11 @@ describe("圆满后的门尺与天外书信",()=>{
     app.mount(host);
     try {
       const figure=host.querySelector('.su-ending-figure')!;
-      expect(figure.querySelector('image[href*="shentinglan-work"]')).not.toBeNull();
+      expect(figure.querySelector('image[href*="shentinglan-tide"]')).not.toBeNull();
       const atlas=figure.querySelector('image[href*="su-visit-poses"]')!;
       atlas.dispatchEvent(new Event('load'));
       await nextTick();
-      expect(figure.querySelector('image[href*="shentinglan-work"]')).toBeNull();
+      expect(figure.querySelector('image[href*="shentinglan-tide"]')).toBeNull();
       expect(host.querySelector('[data-journey-action="agreeSuTogether"]')).toBeNull();
       host.querySelector<HTMLButtonElement>('[data-hotspot="su-desk"]')!.click();
       await nextTick();

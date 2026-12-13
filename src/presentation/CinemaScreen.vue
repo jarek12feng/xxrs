@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { films, type Screening } from "./cinema";
+import type { Gender } from "../social";
+import type { SoundCue } from "../sound-cues";
+
+const props = defineProps<{ film: Screening; gender: Gender }>();
+const info = films[props.film.kind];
+const emit = defineEmits<{ ready: []; finish: []; cue: [SoundCue] }>();
+const canvas = ref<HTMLCanvasElement>();
+const skip = ref<HTMLButtonElement>();
+const curtain = ref<HTMLDialogElement>();
+const sounds = info.cues;
+const hasFrame = ref(false);
+const revealed = ref(false);
+const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
+let loading: ReturnType<typeof setTimeout>;
+let closed = false, paused = document.hidden;
+let draw: ((seconds: number) => void) | undefined;
+
+function play(now: number) {
+  if (closed || paused || !draw) return;
+  if (previous) elapsed += (now - previous) / 1000;
+  previous = now;
+  if (elapsed >= info.seconds) return finish();
+  if (elapsed - lastDraw >= 1 / 30 - 0.001) {
+    try { draw(elapsed); } catch { return finish(); }
+    lastDraw = elapsed;
+    const left = info.seconds - elapsed;
+    if (left < 4) revealed.value = true;
+    if (left < 1.4 && curtain.value) curtain.value.style.opacity = String(left / 1.4);
+    while (cueIndex < sounds.length && elapsed >= sounds[cueIndex][0]) {
+      emit("cue", sounds[cueIndex++][1]);
+    }
+  }
+  frame = requestAnimationFrame(play);
+}
+function pause() {
+  paused = true;
+  cancelAnimationFrame(frame);
+  previous = 0;
+}
+function resume() {
+  if (document.hidden || !paused || closed) return;
+  paused = false;
+  if (draw) frame = requestAnimationFrame(play);
+}
+function visibility() { if (document.hidden) pause(); else resume(); }
+function finish() {
+  if (closed) return;
+  closed = true;
+  emit("finish");
+}
+function keyboard(event: KeyboardEvent) {
+  event.stopImmediatePropagation();
+  if (event.key === "Escape") { event.preventDefault(); finish(); }
+}
+onMounted(async () => {
+  curtain.value?.showModal();
+  skip.value?.focus({ preventScroll: true });
+  window.addEventListener("keydown", keyboard, true);
+  window.addEventListener("blur", pause);
+  window.addEventListener("focus", resume);
+  document.addEventListener("visibilitychange", visibility);
+  reduced?.addEventListener("change", finish);
+  loading = setTimeout(finish, 4000);
+  try {
+    const { prepareFilm } = await import("./prepare-film");
+    if (closed) return;
+    const paint = await prepareFilm(canvas.value!, props.film, props.gender);
+    if (closed) return;
+    clearTimeout(loading);
+    draw = paint;
+    paint(0);
+    hasFrame.value = true;
+    emit("ready");
+    if (!paused) frame = requestAnimationFrame(play);
+  } catch { finish(); }
+});
+onBeforeUnmount(() => {
+  closed = true;
+  curtain.value?.close();
+  window.removeEventListener("keydown", keyboard, true);
+  pause();
+  clearTimeout(loading);
+  window.removeEventListener("blur", pause);
+  window.removeEventListener("focus", resume);
+  document.removeEventListener("visibilitychange", visibility);
+  reduced?.removeEventListener("change", finish);
+});
+</script>
+
+<template>
+  <dialog ref="curtain" class="cinema-screen" :class="{ 'cloud-prologue': film.kind === 'opening' }"
+    :data-cinema="film.kind" :aria-label="info.title" :aria-busy="!hasFrame" @cancel.prevent="finish">
+    <canvas ref="canvas" width="1600" height="900" role="img" :aria-label="info.description" />
+    <p v-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
+    <button ref="skip" type="button" aria-keyshortcuts="Escape" @click="finish">
+      跳过演出<span>Esc</span>
+    </button>
+  </dialog>
+</template>
+
+<style scoped>
+.cinema-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; border: 0; padding: 0; overflow: hidden;
+  display: grid; place-items: center; background: #06131b;
+}
+.cinema-screen::backdrop { background: transparent; }
+.cinema-screen[aria-busy="true"] { background: transparent; }
+.cinema-screen[aria-busy="true"] canvas { visibility: hidden; }
+.years {
+  position: absolute; bottom: 12%; text-align: center; color: #ffedbc;
+  background: linear-gradient(90deg,transparent,#121e26ce 24% 76%,transparent);
+  margin: 0; padding: .65em 10vw; font-size: clamp(15px,1.55vw,30px); letter-spacing:.09em;
+}
+canvas { display: block; width: min(100vw, 177.77778vh); height: auto; }
+button {
+  position: absolute; bottom: 4.5%; right: 3.2%;
+  display: flex; align-items: center; gap: 12px;
+  color: #ffefcb; background: #0c1a20b8; border: 1px solid #dfc99285;
+  border-radius: 3px; font-size: 15px; letter-spacing: .12em; padding: 9px 16px;
+}
+button span { font: 12px Georgia, serif; letter-spacing: .04em; padding: 2px 5px; border: 1px solid #dac49987; border-radius: 3px; }
+button:hover, button:focus-visible { border-color: #f4dfb4; background: #142d37; }
+</style>

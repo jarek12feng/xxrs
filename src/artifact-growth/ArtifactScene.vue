@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import ArtifactRite from "./ArtifactRite.vue";
 import { isArtifactRite, riteView } from "./rites";
@@ -17,7 +18,7 @@ import { readiness } from "../combat/game";
 import { moves, type Move } from "../combat";
 import {
   artifactQuote,
-  artifactExchange,
+  artifactRound,
   artifactEnemy,
   artifactTell,
   artifactUsageText,
@@ -54,12 +55,23 @@ watch(() => !!finishing.value, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
 const progress = computed(() => artifactProgress(props.game));
 const usageText = computed(() => artifactUsageText(combatUnit(props.game.realm)));
+const autoBattle = computed(() => {
+  const duel = p.value.duel;
+  if (!duel || rite.value || held.value) return;
+  const pattern = artifactEnemy(props.game).pattern;
+  return autoBattleContext(props.game, "artifact-" + duel.kind, duel.effect, pattern[duel.turn % pattern.length] === "guard");
+});
+const needsBreak = computed(() => p.value.duel?.kind === "proof" && !p.value.duel.broken);
 const options = computed(() =>
   Object.entries(moves).map(([move, label]) => {
-    const v = artifactExchange(props.game, move as Move);
+    const v = artifactRound(props.game, move as Move);
     return {
       id: move,
       label,
+      forecast: v ?? undefined,
+      note: v?.exchange.note,
+      warning: needsBreak.value && v?.outcome === "win" && !v.exchange.breaking
+        ? "尚未破罡，此招击倒石偶后须重新试剑。" : "",
       detail: v?.herbs ? `耗草 ${v.herbs}` : "",
       preview: v
         ? `伤敌 ${v.damage} / 承伤 ${v.incoming}${v.healing ? ` / 回气 ${v.healing}` : ""}`
@@ -86,6 +98,7 @@ function buyRiteGrass() {
 </script>
 <template>
   <NarrativeStage
+    class="artifact-stage"
     :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
     :image="p.duel || held ? '/art/outer-sea/inner.webp' : '/art/world-story/golden/tide-dike-council.webp'"
     stage-key="golden-artifact"
@@ -126,7 +139,8 @@ function buyRiteGrass() {
       <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)"
         :hero-name="game.name" :art="bladeCast ? 'tideCut' : undefined" @skip="skip" />
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
-      <CombatBar :battle="p.duel ?? undefined"
+      <CombatBar :battle="p.duel ?? undefined" :auto-battle="autoBattle"
+        :objective="needsBreak ? '尚未破罡，须在守势或辨影后趁换息反击。' : undefined"
         v-else-if="p.duel"
         :turn="p.duel.turn"
         :player="p.duel.hp"
@@ -147,9 +161,7 @@ function buyRiteGrass() {
         <template #preparation
           ><details class="artifact-exchange"><summary>查看本合器物作用</summary>
           <p v-for="option in options" :key="option.id">
-            {{ option.label }}：{{
-              artifactExchange(game, option.id as Move)?.note
-            }}
+            {{ option.label }}：{{ option.note }}
           </p></details></template
         >
       </CombatBar>
@@ -173,7 +185,7 @@ function buyRiteGrass() {
         <strong>{{ progress.title }}</strong>
         <p>{{ progress.text }}</p>
       </section>
-      <ArtifactActionList :rows="rows.filter(row => row.action.kind !== 'cultivate')" :busy="busy" @act="act" />
+      <ArtifactActionList :rows="rows.filter(row => row.action.kind !== 'cultivate' && (row.action.kind !== 'prove' || game.treasures.artifacts.includes('tideBlade')))" :busy="busy" @act="act" />
       <ArtifactLoadout
         v-if="p.blade === 'attuned' || game.outerSea.attuned || game.conclave.attuned"
         :game="game"
@@ -198,6 +210,13 @@ function buyRiteGrass() {
   </NarrativeStage>
 </template>
 <style scoped>
+@media (min-width: 901px) {
+  .artifact-stage:not(.in-combat) {
+    --story-aside-width: clamp(425px, 36%, 520px);
+    --story-inspector-max-height: calc(100dvh - 155px);
+  }
+}
+.artifact-progress p { margin: 4px 0 0; }
 .artifact-contact { margin: 0 0 6px; color: #eee0be; }
 .artifact-exchange { max-height: 160px; overflow-y: auto; }
 .artifact-exchange p { font-size: 13px; margin: 6px 0; }

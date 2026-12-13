@@ -6,11 +6,25 @@ const props = defineProps<{
   game: State;
   request: GrowthPreviewRequest;
   compact?: boolean;
+  highlights?: boolean;
 }>();
 const preview = computed(() => growthPreview(props.game, props.request));
+const visibleCount = computed(() => {
+  if (props.request.kind !== "relic") return 2;
+  const effects = preview.value.lines.findIndex(line => line.startsWith("卸下") || line.startsWith("换上"));
+  return effects < 0 ? 2 : Math.min(2, effects);
+});
 </script>
 <template>
-  <component
+  <section v-if="highlights" class="growth-preview growth-highlights" :aria-label="preview.title">
+    <p>{{ preview.note }}</p>
+    <div v-for="line in preview.lines.slice(0, visibleCount)" :key="line">{{ line }}</div>
+    <details v-if="preview.lines.length > visibleCount">
+      <summary>更多效果与取舍</summary>
+      <p v-for="line in preview.lines.slice(visibleCount)" :key="line">{{ line }}</p>
+    </details>
+  </section>
+  <component v-else
     :is="compact ? 'details' : 'section'"
     class="growth-preview"
     :aria-label="preview.title"
@@ -34,6 +48,19 @@ const preview = computed(() => growthPreview(props.game, props.request));
   </component>
 </template>
 <style scoped>
+.growth-preview.growth-highlights {
+  border: 0;
+  border-left: 2px solid #b29a66;
+  border-radius: 0;
+  padding: 4px 10px;
+  background: #122820;
+  margin: 8px 0;
+  font-size: .94em;
+  line-height: 1.6;
+  color: #bfe1cc;
+}
+.growth-highlights p { margin: 4px 0; color: #e1d9c6; }
+.growth-highlights summary { cursor: pointer; color: #e3cb99; }
 .growth-preview {
   margin: 0.75rem 0;
   padding: 0.8rem;

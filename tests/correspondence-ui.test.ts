@@ -9,6 +9,28 @@ import {
 } from "../tools/foundation-journey-checkpoint";
 import CorrespondencePanel from "../src/correspondence/CorrespondencePanel.vue";
 import { actionReceipt } from "../src/action-feedback";
+import { readFileSync } from "node:fs";
+it("长信箱可在列表上方翻页，翻页不读信", async () => {
+  const game = migrateSave(JSON.parse(readFileSync(
+    "docs/occasion-integration-20261116/normal-save-month3563.json", "utf8",
+  )));
+  const actions: Intent[] = [];
+  const host = document.createElement("div");
+  const app = createApp(CorrespondencePanel, { game, busy: false, onAct: (i: Intent) => actions.push(i) });
+  app.mount(host);
+  try {
+    const first = host.querySelector(".mail-card")?.textContent;
+    expect(host.querySelectorAll(".mail-card")).toHaveLength(4);
+    expect(host.querySelector(".mail-list")?.firstElementChild?.classList.contains("mail-pages")).toBe(true);
+    host.querySelector<HTMLButtonElement>(".mail-pages button:last-child")!.click();
+    await nextTick();
+    expect(host.querySelector(".mail-card")?.textContent).not.toBe(first);
+    host.querySelector<HTMLButtonElement>(".mail-pages button:first-child")!.click();
+    await nextTick();
+    expect(host.querySelector(".mail-card")?.textContent).toBe(first);
+    expect(actions.some(i => i.type === "correspondence" && i.action.kind === "read")).toBe(false);
+  } finally { app.unmount(); }
+});
 it("展开、回信、关注、筛选、导航与读档均经真实命令", async () => {
   const p = journeyPlayer(journeyCheckpoint());
   p.act({ kind: "travel", destination: "ferry" });

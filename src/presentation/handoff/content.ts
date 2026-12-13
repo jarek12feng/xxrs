@@ -12,8 +12,8 @@ export const handoffContent = {
     labels: ['掌柜低头确认药罐木盖', '掌柜托住罐底，将回春散递向你', '掌柜抬眼示意，等你接稳药罐', '掌柜松开手，含笑收回双手'],
   },
   'su-tide-work': {
-    atlas: '/art/handoff/su-tide-work-v1.png',
-    width: 2172, height: 724, cellWidth: 510, offsets: [0, 552, 1100, 1630], clipLeft: [0, 0, 0, 0],
+    atlas: '/art/handoff/su-tide-work-v2.webp',
+    width: 2172, height: 724, cellWidth: 510, offsets: [25, 569, 1112, 1625], clipLeft: [0, 0, 0, 0],
     facing: -1,
     labels: ['苏婉宁垂眼理好药队送来的灵草包', '苏婉宁托起灵草包，递向你', '苏婉宁看向你，等你接稳灵草', '苏婉宁松手收势，神情舒展'],
   },

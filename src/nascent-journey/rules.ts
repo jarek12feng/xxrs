@@ -264,7 +264,7 @@ function resolve(s: State, kind: NascentJourneyMove): string {
       return "你在静室再现炉心三层天光。收回第一缕时，第二缕仍稳稳守住另一盏灯。元婴中期，修为600；青嶂山口的风雪里，也能同时照看药车和关口。";
     case "shelterCart":
       j.pass.sheltered = true;
-      return "本体留在山口，神念已随药车越过第一道弯。坡下的灯与身旁的风同时清清楚楚。";
+      return "本体留在山口，神念已随药车越过第一道弯。车灯一亮，逐香灵貂折身跃上雪坡。身旁的关风还没停。";
     case "partWind":
       j.pass.cleared = true;
       return (!f.recalled ? (j.steles.recalled ? "你将神念留在关后返标处，本体将横风从车道两旁引开。" : "你用稳婴法守住滚动的车灯，本体逆着山风开出一线车道。") : f.outcome === "blade" ? "你循炉中斩纹劈开横风。" : f.outcome === "shared" ? "你用与阙行舟分炉的手法，把两道横风引向两侧山壁。" : "你照着亲拓的熔纹将风锋引上空坡。")

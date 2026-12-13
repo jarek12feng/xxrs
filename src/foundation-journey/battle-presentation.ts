@@ -21,7 +21,7 @@ function liveSnapshot(s: State): CombatSnapshot | null {
 }
 
 /** The committed receipt outlives the duel. Retain the field through that exchange only. */
-export function useFoundationBattleField(game: () => State, receipt: () => CombatFeedback | null | undefined, image: () => string, holding: () => boolean) {
+export function useFoundationBattleField(game: () => State, receipt: () => CombatFeedback | null | undefined, image: () => string, holding: () => boolean, rate = () => 1) {
   let command: {before: State; action: Extract<JourneyAction,{kind:"move"}>} | undefined;
   const live = computed(() => liveSnapshot(game()));
   const ending = useActorPlayback<{game: State; snapshot: CombatSnapshot; image: string}>();
@@ -44,7 +44,8 @@ export function useFoundationBattleField(game: () => State, receipt: () => Comba
     if (!r?.move || r.outcome === "ongoing" ||
         r.turn !== previous.turn + 1 || r.foe !== previous.enemyName) return;
     const snapshot = {...previous, turn:r.turn, player:r.player.after, enemy:r.enemy.after, effect:r.move};
-    ending.play([{value:{game:before, snapshot, image:backdrop}, durationMs:960}]);
+    const speed = rate();
+    if (speed) ending.play([{value:{game:before, snapshot, image:backdrop}, durationMs:960 / speed}]);
   });
   const closing = computed(() => holding() ? closedField.value : undefined);
   return {

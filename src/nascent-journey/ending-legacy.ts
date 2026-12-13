@@ -1,4 +1,5 @@
 import { choseToTeach } from "./ending-resolution";
+import { witnessPages } from "./witness-scenes";
 import { afterCopy, afterError, afterSites, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
 import { guardLabels, guardReceipt, isGuardChoice, pulseInBody, spentGuardAnchor } from "./guard-pulse";
 import { hasSeamMark, splitLabel, splitChoice } from "./breach";
@@ -245,6 +246,7 @@ export function endingReview(s:State) {
     plan==="locks" ? `样舟旧刻${lockWindow(j)}格，重船的新刻留在第${convoyWindow(j)}格。` : "碑上的归针留着从门背反拨半寸的刻度。";
   const records = [w.object + "。"+w.trace+reading+landingRecord(j)];
   const p=j.people;
+  records.push(...witnessPages(s));
   if(p?.que)records.push(({together:"门侧的空药瓶，记着你和阙行舟替凡舟扛住旁闸的那一日。",opposed:"闸牙上一痕旧刀口，是你拦住阙行舟抢开旁闸时留下的。",bequest:"过闸的后来人接回了阙行舟遗案里的返流绳。"} as const)[p.que.result]);
   if(p?.plate==="copied")records.push("衡璇院归还清单留着两枚手印；闸房还存着未删去误数的全尺。");
   if(p?.skiff==="returned")records.push("澄渊的副舟已还给岸班。那次先行的第一班船，载的是两岸凡人。");

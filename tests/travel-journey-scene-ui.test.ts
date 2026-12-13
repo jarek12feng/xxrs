@@ -91,6 +91,18 @@ async function mount(
   };
   return { host, finished, close, tick, click, callbacks, cue, stop, cut, onStage };
 }
+it("归山时船随石台显现淡出，随后由登岸人物接续", async () => {
+  const s = await mount("sail", 0, false, { domain: "sea", from: "ferry", to: "home" });
+  const vessel = () => Number(s.host.querySelector<HTMLElement>(".journey-vessel")!.style.opacity);
+  await s.tick(1200);
+  expect(vessel()).toBe(1);
+  await s.tick(1540);
+  expect(vessel()).toBeCloseTo(0.5);
+  await s.tick(1780);
+  expect(vessel()).toBe(0);
+  await s.tick(1950);
+  expect(s.host.querySelector(".voyage-landing")).not.toBeNull();
+});
 it("步行使用对应行走图集且落地停止；只通知表现完成不改游戏", async () => {
   const before = JSON.stringify(game),
     s = await mount("walk");
@@ -214,6 +226,11 @@ it("正式首飞用独立配乐；试剑坡仍延用出发地配乐", async () =
   const lesson = await mount("flight", 0, false, undefined, { swordPractice: true });
   expect(lesson.onStage.value).toMatchObject({ music: "foundation", score: false, ambient: "mountain-wind", quietAmbience: true });
   expect(lesson.cue).not.toHaveBeenCalled();
+  window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
+  await nextTick();
+  expect(lesson.finished).toHaveBeenCalledOnce();
+  expect(lesson.callbacks.size).toBe(0);
+  expect(lesson.host.querySelector('.river-flight')?.getAttribute('data-phase')).toBe('arrived');
 });
 
 it("元婴踏虚以独立配乐和轻风播放，提前进入现场时收掉旅行配乐", async () => {

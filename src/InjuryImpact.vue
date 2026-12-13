@@ -5,7 +5,7 @@ import { computed } from "vue";
 import { actionError, medicineError, type State, type Intent } from "./core";
 import { growthComparison } from "./growth-feedback";
 import GrowthPreview from "./GrowthPreview.vue";
-const props = defineProps<{ game: State; busy: boolean; compact?: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; compact?: boolean; showDetails?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const restError = computed(() => activityInterruption(props.game) || actionError(props.game, 'rest'));
 const restMonths = computed(() => Math.min(12, props.game.injury));
@@ -39,6 +39,13 @@ const impact = computed(() =>
       服回春散 · {{ compact ? '不耗年月 · ' : '' }}持有 {{ game.growth.medicines.healing }}
     </button>
     <small v-if="medicineError(game, 'healing', true)">{{ medicineError(game, "healing", true) }}</small>
+    <details v-if="showDetails">
+      <summary>伤势影响与疗效</summary>
+      <p v-for="line in impact" :key="line">{{ line }}</p>
+      <small>痊愈、遇事或寿尽时，静养提前结束。</small>
+      <GrowthPreview :game="game" :request="{ kind: 'rest' }" compact />
+      <GrowthPreview :game="game" :request="{ kind: 'healing' }" compact />
+    </details>
   </section>
 </template>
 <style scoped>
@@ -65,4 +72,6 @@ const impact = computed(() =>
 }
 .injury-impact.compact small { flex-basis: 100%; }
 .injury-impact.compact button { width: auto; }
+.injury-impact details { flex-basis: 100%; }
+.injury-impact summary { cursor: pointer; color: #dec28e; }
 </style>

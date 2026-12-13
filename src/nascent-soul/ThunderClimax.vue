@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import EnvironmentFilm from '../presentation/EnvironmentFilm.vue';
+import CombatGrowth from '../feedback/CombatGrowth.vue';
+import { breakthroughSample, strikeSample } from '../feedback/combat-growth';
+import { useCinema } from '../presentation/cinema';
+import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import type { State } from '../core';
 import { characterArt, heroArt } from '../presentation/art';
@@ -8,7 +12,10 @@ import { thunderMoment, thunderSequence, thunderGrowth, thunderBeatSound, type T
 const props = defineProps<{game: State; inspecting?: boolean; experimentalFilm?:boolean}>();
 const emit = defineEmits<{performing:[value:boolean];sound:[cue:import('../sound-cues').SoundCue];stopSound:[cue:import('../sound-cues').SoundCue]}>();
 const growth=ref<ReturnType<typeof thunderGrowth>>([]);
+const sample=ref<ReturnType<typeof breakthroughSample>>();
 const growthProgress=ref(0);
+const showCinema = useCinema();
+const tempo = useBattleTempo();
 const settled=ref(false);
 const activeCues=new Set<import('../sound-cues').SoundCue>();
 function stopSounds(){ for(const cue of activeCues)emit('stopSound',cue); activeCues.clear(); }
@@ -33,16 +40,43 @@ function resumeFilm(failed=false){
  if(playback.frame.value)emit('performing',true);
 }
 const hero = computed(()=>characterArt(heroArt(props.game.social.gender, beat.value?.stage === 'rise' ? props.game.realm : enteringRealm.value), beat.value?.stage === 'rise' ? 'idle' : 'guard'));
-watch(()=>thunderMoment(props.game), (after,before)=>{
+watch(()=>({ ...thunderMoment(props.game), strike: strikeSample(props.game) }), (after,before,onCleanup)=>{
   let sequence = thunderSequence(before,after);
   recovery=sequence;
-  if(sequence.length)growth.value=thunderGrowth(before,after);
+  if(sequence.length) {
+    growth.value=thunderGrowth(before,after);
+    sample.value=growth.value.length ? breakthroughSample(before.strike,after.strike) : undefined;
+  }
   growthProgress.value=0;
   if(props.experimentalFilm && sequence[0]?.stage==='silence')sequence=[{stage:'film',title:'劫云散尽',text:'天地归于寂静，天光渐渐照入渡劫台。',durationMs:10500},sequence[sequence.length-1]!];
   if (!sequence.length) { playback.stop(); return; }
+  // Only the short inter-wave cue follows battle speed. The breakthrough keeps its own reveal.
+  const betweenWaves = before.kind === "tribulation" && after.kind === "tribulation";
+  const rate = tempo?.rate.value ?? 1;
+  if (betweenWaves && !rate) { playback.stop(); return; }
+  if (betweenWaves && rate !== 1) sequence = sequence.map(beat => ({ ...beat, durationMs: beat.durationMs / rate }));
   enteringRealm.value = before.realm;
   // Let the saved last exchange finish before changing the sky or realm portrait.
-  const delay = before.kind === 'tribulation' && after.serial !== before.serial ? [{value:null,durationMs:1300}] : [];
+  const exchangeMs = rate ? 1300 / rate : 0;
+  const delay = exchangeMs && before.kind === 'tribulation' && after.serial !== before.serial ? [{value:null,durationMs:exchangeMs}] : [];
+  if (showCinema && sequence[0]?.stage === 'silence' && growth.value.length &&
+      !playback.reduced.value && !playback.hidden.value) {
+    playback.stop();
+    settled.value = false;
+    emit('performing', true);
+    const last = props.game.nascentSoul.thunder.last;
+    if (last) playSound(last.move);
+    const reveal = () => {
+      settled.value = true;
+      emit('performing', false);
+    };
+    const timer = setTimeout(() => {
+      const years = (after.limit - before.limit) / 12;
+      if (!showCinema({kind: 'nascent', years}, reveal)) reveal();
+    }, exchangeMs);
+    onCleanup(() => { clearTimeout(timer); emit('performing', false); });
+    return;
+  }
   playback.play([...delay,...frames(sequence)]);
   settled.value=playback.reduced.value || playback.hidden.value;
   const last = props.game.nascentSoul.thunder.last;
@@ -63,7 +97,12 @@ watch(()=>thunderMoment(props.game), (after,before)=>{
     </div>
     <button class="climax-skip" @click="playback.stop()">略过演出</button>
   </div>
-  <aside v-else-if="settled && growth.length && !inspecting && !game.nascentSoul.emerged" class="growth-summary" aria-label="元婴突破所得"><strong>元婴初成 · 本次精进</strong><p v-for="row in growth" :key="row.label">{{row.label}}：{{row.before}} → {{row.after}}（+{{row.after-row.before}}）</p><small>战力为下场交锋初始值；寿元增加的是上限。</small><button @click="growth=[]">收起</button></aside>
+  <aside v-else-if="settled && growth.length && !inspecting && !game.nascentSoul.emerged" class="growth-summary" aria-label="元婴突破所得">
+    <strong>元婴初成 · 本次精进</strong>
+    <CombatGrowth v-if="sample" :sample="sample" />
+    <p v-for="row in growth" :key="row.label">{{row.label}}：{{row.before}} → {{row.after}}（+{{row.after-row.before}}）</p>
+    <small>战力为下场交锋初始值；寿元增加的是上限。</small><button @click="growth=[]">收起</button>
+  </aside>
 </template>
 <style scoped>
 [data-stage="rise"] .climax-caption{bottom:210px}

@@ -1,4 +1,5 @@
 import { withJourneyActor, type JourneyPoint } from "./scene-points";
+import { caseSpeech, rulerSpeech, watchSpeech } from "./witness-scenes";
 import { jiAtWatch, luAtPost, luPostCopy, queRemaining, wenAtCase, yuKeepsRuler } from "./people-history";
 import type { State } from "../world";
 import type { JourneyPlace } from "./state";
@@ -57,15 +58,15 @@ const groups: [string, string, number, number, PeopleMove[]][] = [
   ],
 ];
 const approachX: Readonly<Record<string, number>> = {
-  "young-sword": 43, "que-gate": 37, "yu-scale": 29, "lu-post": 34, "wen-case": 54, "ji-watch": 33,
+  "young-sword": 43, "que-gate": 37, "yu-scale": 29, "lu-post": 34, "wen-case": 56, "ji-watch": 43,
 };
 const charterPositions: Record<string, Partial<Record<JourneyPlace, Pick<JourneyPoint, "x" | "y" | "foot">>>> = {
   "wen-plate": {
-    ferry: { x: 21, y: 83, foot: { x: 14, y: 92 } },
+    ferry: { x: 21, y: 83, foot: { x: 6, y: 92 } },
     gate: { x: 34, y: 84, foot: { x: 29, y: 91 } },
   },
   "shen-boat": {
-    ferry: { x: 32, y: 80, foot: { x: 25, y: 92 } },
+    ferry: { x: 26, y: 80, foot: { x: 34, y: 92 } },
     trialBank: { x: 75, y: 83, foot: { x: 67, y: 92 } },
   },
 };
@@ -120,7 +121,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
               ? "闸叶把末行压住了。盘先别收，我从侧边照一照，看能不能接上那几笔。"
               : "门轴上这几道线，湿了反倒看得清。我们把盘和旧档对一遍，抄本就留在闸房。";
           return withJourneyActor({ ...point, label: "衡璇执事", speech },
-            "衡璇执事", "/art/review-fixes/hengxuan-envoy-v1.webp", atFerry ? 17 : 25, atFerry ? 92 : 94);
+            "衡璇执事", "/art/review-fixes/hengxuan-envoy-v1.webp", atFerry ? 15 : 25, atFerry ? 92 : 94);
         }
         const atFerry = j.location === "ferry";
         const speech = atFerry
@@ -129,36 +130,31 @@ export function peoplePoints(s: State): JourneyPoint[] {
             ? "那根浮标没找着。我把空舟的两道水签留着呢，来看看第二签。"
             : "船空着，照样跑了一趟。你来认认舷边的两道水印，我好把船牵回去。";
         return withJourneyActor({ ...point, label: "澄渊船工", speech },
-          "澄渊船工", "/art/review-fixes/chengyuan-envoy-v1.webp", atFerry ? 33 : 72, 92);
+          "澄渊船工", "/art/review-fixes/chengyuan-envoy-v1.webp", atFerry ? 24 : 72, 92);
       }
       switch (id) {
         case "lu-post": {
           const present = luAtPost(s);
           const post = luPostCopy(s);
           return withJourneyActor({ ...p, label: present ? "陆迟 · 古渡代收席" : "掌簿人 · 古渡代收席",
-            status: post.status, speech: post.speech },
+            status: post.status, speech: post.speech, witness: "post" },
             present ? "陆迟" : "掌簿人", present ? "/art/characters/luchi.webp" : "/art/characters/market-steward.webp", 43, 92);
         }
         case "yu-scale": {
           const present = yuKeepsRuler(s);
-          const speech = present
-            ? s.foundationJourney.sister === "reunited"
-              ? "我姐真给我来信了。第一封我就在车边拆的，车把式喊了两遍，我都没听见。"
-              : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。"
-            : "道友往里站些。这根长尺刚从水里提起来，正往下滴呢。";
-          return withJourneyActor({ ...p, speech },
+          return withJourneyActor({ ...p, speech: rulerSpeech(s), witness: "ruler" },
             present ? "郁青" : "掌尺人", present ? "/art/characters/yuqing.webp" : "/art/foundation-journey/frontier-boatman.webp", x, 80);
         }
-        case "ji-watch": return jiAtWatch(s)
-          ? withJourneyActor({ ...p, speech: "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。" },
-            "季衡", "/art/initiation/jiheng-standing.webp", 25, 80)
-          : withJourneyActor({ ...p, speech: "道友稍等，我叫后面的人先过去。灯举得太高，回来的人反倒看不清脚下。" },
-            "值夜弟子", "/art/hero-male/foundation-guard.webp", 25, 80);
-        case "wen-case": return wenAtCase(s)
-          ? withJourneyActor({ ...p, speech: "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。" },
-            "温蘅", "/art/characters/wenheng.webp", 46, 83)
-          : withJourneyActor({ ...p, speech: "案边的药罐还烫。要看旧方，来我这边。" },
-            "掌药人", "/art/scene-people/lizhao-apothecary-v1.webp", 46, 83);
+        case "ji-watch": {
+          const present = jiAtWatch(s);
+          return withJourneyActor({ ...p, speech: watchSpeech(s), witness: "watch" },
+            present ? "季衡" : "值夜弟子", present ? "/art/initiation/jiheng-standing.webp" : "/art/hero-male/foundation-guard.webp", 32, 80);
+        }
+        case "wen-case": {
+          const present = wenAtCase(s);
+          return withJourneyActor({ ...p, speech: caseSpeech(s), witness: "case" },
+            present ? "温蘅" : "掌药人", present ? "/art/characters/wenheng.webp" : "/art/scene-people/lizhao-apothecary-v1.webp", 46, 83);
+        }
         case "young-sword": {
           const speech = keepingLamp ? "那盏灯一直亮着。跟前辈过的那几招，我想教给下一班守灯的人。"
             : j.people?.challenge === "yielded" ? "前辈，我又把灯绳系紧了。再试一回，这次别让那盏灯晃。"

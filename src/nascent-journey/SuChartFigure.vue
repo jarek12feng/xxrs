@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { suAttire } from "../presentation/su-attire";
 import { computed, ref, useId } from "vue";
 import { visitPoseAtlas, visitPoseFrames } from "../friend-journey/visit-poses";
 
@@ -12,7 +13,7 @@ const clip = useId();
   <svg class="chart-figure" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet"
     role="img" :aria-label="label" focusable="false">
     <defs><clipPath :id="clip"><rect :x="frame.x" y="0" width="440" height="724"/></clipPath></defs>
-    <image v-if="!atlasReady" href="/art/companionship/shentinglan-work.webp" :x="frame.x" width="440" height="724" preserveAspectRatio="xMidYMax meet"/>
+    <image v-if="!atlasReady" :href="suAttire.tide" transform-origin="center" style="transform:scaleX(-1);transform-box:fill-box" :x="frame.x" width="440" height="724" preserveAspectRatio="xMidYMax meet"/>
     <image :href="visitPoseAtlas" width="2172" height="724" :clip-path="`url(#${clip})`" @load="atlasReady=true" @error="atlasReady=false"/>
   </svg>
 </template>

@@ -94,6 +94,43 @@
     scroll-padding-block: 4px;
   }
 }
+/* Keep the quay and ledge at their original scale while reading. */
+@media (min-width: 1100px) {
+  .later-story .story-location .narrative-stage.outer-sea:is(
+    [data-stage^="sea-home-"], [data-stage^="sea-ferry-"]
+  ):not(.in-combat) {
+    --quay-panel: var(--story-aside-width, clamp(295px, 31%, 470px));
+    &[data-stage^="sea-home-"] { --quay-panel: clamp(304px, 27%, 470px); }
+    grid-template-columns: var(--quay-panel) 1fr var(--quay-panel);
+    > .narrative-world { grid-column: 1 / -1; isolation: isolate; }
+    > :is(.narrative-overview,.speech-bubble,.narrative-inspector) { grid-column: 3; }
+    &.read-on-left > :is(.narrative-overview,.speech-bubble,.narrative-inspector) { grid-column: 1; }
+    &.inspecting > .narrative-overview {
+      padding: 10px 14px;
+      background: linear-gradient(100deg, #102721f2, #102721b8);
+      border-radius: 5px;
+    }
+  }
+  .later-story .story-location .narrative-stage:is(
+    .golden-core[data-stage="cloud"], .outer-sea[data-stage^="sea-home-"],
+    .outer-sea[data-stage^="sea-ferry-"],
+    .foundation-panel [data-stage^="journey:home:"],
+    .nascent-journey-stage[data-stage="nascent-journey-home"]
+  ):not(.in-combat,.inspecting):not(:has(> .narrative-inspector, > .speech-bubble)) {
+    > .narrative-world { grid-column: 1 / -1; }
+    > .narrative-overview {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin: 18px 24px;
+      pointer-events: none;
+      z-index: 2;
+      > .narrative-heading { pointer-events: auto; }
+      > .narrative-goal { width: min(32%,390px); pointer-events: auto; }
+    }
+  }
+}
 @media (max-width: 700px) {
   .later-story .story-location .narrative-stage:not(.practice-stage,.thunder-stage):is(:not(.in-combat), :has(> .battle-inspector):has(.narrative-hotspot)) {
     grid-template-columns: minmax(0, 1fr);
@@ -164,7 +201,7 @@
   .scene-navigation-dock {
     min-width: 0;
     display: grid;
-    grid-template-columns: max-content minmax(0, max-content) max-content max-content minmax(0, 1fr) max-content;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content fit-content(12em) max-content;
     align-items: center;
     gap: 4px;
     margin-block-start: 8px;

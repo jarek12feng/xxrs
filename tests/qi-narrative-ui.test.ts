@@ -69,10 +69,12 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   await click("废药床与旧阵");
   expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("阵路已刻在石片上");
   await click("亲自踏入逆流阵");
+  expect(document.querySelector(".combat-enemy .reverse-bed img")?.getAttribute("src")).toContain("reverse-bed.webp");
   for (let i = 0; game.value.qiJourney.narrative.duel && i < 16; i++) {
     const d = game.value.qiJourney.narrative.duel!,
       e = qiNarrativeEnemy(game.value);
     const move = e.pattern[d.turn % e.pattern.length];
+    expect(document.querySelector(".combat-enemy .reverse-bed")?.getAttribute("data-tell")).toBe(move);
     const labels = { guard: "守势", strike: "反击", discern: "辨影" };
     await click(labels[move]);
   }

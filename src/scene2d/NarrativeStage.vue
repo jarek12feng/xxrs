@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import WorkPose, { type WorkMotion } from "./WorkPose.vue";
 import { useHotspotCaptions } from "./hotspot-captions";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
@@ -18,6 +19,9 @@ export interface SceneHotspot {
   /** An object may be explained by a person standing elsewhere in the same scene. */
   speechFrom?: string;
   actor?: string;
+  motion?: WorkMotion;
+  flip?: boolean;
+  actorFrame?: { x: number; y: number; cellWidth: number; cellHeight: number; width: number; height: number; scale: number; flip: boolean };
   foot?: {x:number;y:number};
   /** A button in the world slot already owns this person's portrait. */
   actorControl?: boolean;
@@ -226,7 +230,15 @@ onBeforeUnmount(() => {
         <template v-if="!battle"><button v-for="person in hotspots.filter(p => p.kind === 'person' && !p.actorControl && p.actor && p.foot)" :key="person.id"
           type="button" class="scene-actor" :data-hotspot="person.id" :aria-label="person.label" :aria-description="person.status"
           :aria-pressed="active === person.id" :style="{left:person.foot!.x+'%',top:person.foot!.y+'%'}" @click="choose(person.id)">
-          <img class="hotspot-actor" :src="person.actor" :alt="person.speaker || person.label" />
+          <WorkPose v-if="person.motion" class="hotspot-actor actor-frame" :motion="person.motion" :flip="person.flip" />
+          <svg v-else-if="person.actorFrame" class="hotspot-actor actor-frame" :viewBox="[person.actorFrame.x,person.actorFrame.y,person.actorFrame.cellWidth,person.actorFrame.cellHeight].join(' ')"
+            :style="{ height: person.actorFrame.scale * 100 + '%', transform: person.actorFrame.flip ? 'scaleX(-1)' : undefined }"
+            preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <svg :x="person.actorFrame.x" :y="person.actorFrame.y" :width="person.actorFrame.cellWidth" :height="person.actorFrame.cellHeight" overflow="hidden">
+              <image :href="person.actor" :x="-person.actorFrame.x" :y="-person.actorFrame.y" :width="person.actorFrame.width" :height="person.actorFrame.height"/>
+            </svg>
+          </svg>
+          <img v-else class="hotspot-actor" :src="person.actor" :alt="person.speaker || person.label" />
           <span class="actor-name">{{ person.speaker || person.label }}</span>
         </button></template>
       </div>
@@ -768,6 +780,10 @@ onBeforeUnmount(() => {
 .scene-actor { position:absolute; width:190px; height:270px; transform:translate(-50%,-100%); display:grid; place-items:end center;
   border:0; padding:0; margin:0; background:none; cursor:pointer; pointer-events:none; color:#fff0c7; }
 .hotspot-actor { height:100%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; pointer-events:auto; filter:drop-shadow(0 6px 5px #0007); }
+.scene-actor:has(.actor-frame) { width:min(19%,180px); grid-template-rows:100%; }
+.scene-actor .actor-frame { width:100%; overflow:hidden; }
+.scene-actor .work-pose[data-motion="xu-roots"] { height:67%; }
+.scene-actor .work-pose[data-motion="cen-mortar"] { height:73%; }
 .scene-actor:is(:hover,:focus-visible) .hotspot-actor { filter:drop-shadow(0 0 4px #e2cfa4); }
 .actor-name { position:absolute; bottom:0; justify-self:center; padding:2px 7px; background:#112921ed; white-space:nowrap; visibility:hidden; pointer-events:none; }
 .scene-actor:is(:hover,:focus-visible) .actor-name { visibility:visible; }

@@ -1,4 +1,4 @@
-import { activeCombatScale, orderReason, type SpiritOrder } from "../combat";
+import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
@@ -29,7 +29,12 @@ export function foundationCooperation(s: State, id: keyof typeof challenges) {
     (q.duel ? q.duel.aid : q.aid)
   );
 }
-export function foundationBattleReadiness(
+// The engine scales the entire round note once. Only the standalone panel needs formatting here.
+export function foundationBattleReadiness(s: State, id: keyof typeof challenges) {
+  const prepared = battlePreparation(s, id);
+  return { ...prepared, description: combatText(prepared.description, activeCombatScale(s)) };
+}
+function battlePreparation(
   s: State,
   id: keyof typeof challenges,
 ) {
@@ -62,6 +67,13 @@ export function foundationPower(s: State) {
       route.armor) * unit,
   };
 }
+export function foundationTurn(s: State, move: Move, art?: CombatArt, order: SpiritOrder = "rest") {
+  const d = s.foundationJourney.duel;
+  if (!d) return null;
+  return executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" },
+    () => foundationExchange(s, move, art, order));
+}
+
 export function foundationExchange(s: State, move: Move, art?: CombatArt, order:SpiritOrder="rest") {
   const q = s.foundationJourney,
     d = q.duel;
@@ -72,7 +84,7 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
     s.journey.main === q.inheritance &&
     move ===
       { spring: "guard", blade: "strike", breath: "discern" }[q.inheritance];
-  const preparation = foundationBattleReadiness(s, d.id);
+  const preparation = battlePreparation(s, d.id);
   const adjustments: CombatAdjustment[] = [];
   if (d.id === "well" && d.turn < 2) adjustments.push({phase:"exchange",damage:6,incoming:-6,note:"筑基灵元初运：前两合伤害 +6、承伤 −6。炼气时难以承受的井底寒压已能自行化开。"});
   if (d.id === "application" && s.spirit?.manual === "learned" && move === "discern" && d.effect === "guard")

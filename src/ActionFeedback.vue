@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ValleyHarvestStage from './qi-journey/ValleyHarvestStage.vue';
+import EscortPassage from './recognition/EscortPassage.vue';
 import AdvancementStage from './presentation/AdvancementStage.vue';
 import { advancementDuration, advancementFrames, advancementSoundBeats } from './presentation/advancement';
 import { formatStones } from "./economy";
@@ -9,8 +10,13 @@ import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import { milestoneRevealSounds } from "./milestone-feedback";
+import { useCinema, useCurrentFilm } from "./presentation/cinema";
+import { milestoneFilm } from "./presentation/cinema-events";
 import { relics } from "./equipment";
 import ItemArt from "./presentation/ItemArt.vue";
+import EarnedItem from "./feedback/EarnedItem.vue";
+import CombatGrowth from "./feedback/CombatGrowth.vue";
+import { prizeArt } from "./feedback/item-yield";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
 const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string }>();
@@ -25,7 +31,10 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
  if (props.continueToPractice) emit('close');
  else void nextTick(() => heading.value?.focus());
 }});
-const playing=computed(()=>playback.frame.value!==null);
+const showCinema = useCinema();
+const activeFilm = useCurrentFilm();
+const screening = ref(false);
+const playing=computed(()=>screening.value || playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
 const milestone = props.receipt.milestone;
 const earnedRelic = milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")
@@ -46,7 +55,7 @@ const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const emergence = milestone?.kind === 'emergence';
 const isRetreat = !!props.receipt.retreat && (!milestone || emergence) && !isAdvancement;
 const confirmationFooter = computed(() => props.expanded && !playing.value && (
-  (isRetreat && !milestone) || milestone?.kind === 'golden'
+  (isRetreat && !milestone) || milestone?.kind === 'golden' || milestone?.kind === 'foundation' || !!props.receipt.escortPressure
 ));
 const stabilizationBeats = ['你回静室坐定，缓缓收拢雷后灵息。', '婴息随吐纳渐稳，窗外光影更迭。', '你缓缓睁眼，起身赴庭报平安。'];
 const continueCaption = computed(() => props.continueLabel || (
@@ -61,8 +70,11 @@ const receiptTime = computed(() => {
   const span = retreat && months >= 120 ? formatLifeMonths(months) : `${months} 个月`;
   return `本次用时 ${span}`;
 });
+const visibleChanges = computed(() => props.expanded && props.receipt.earned
+  ? props.receipt.changes.filter(row => row.label !== props.receipt.earned!.label)
+  : props.receipt.changes);
 const progress = computed(() => playback.frame.value ?? 1);
-const phase=computed(()=>(isRetreat || isAdvancement) ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
+const phase=computed(()=>screening.value ? 0 : (isRetreat || isAdvancement) ? Math.min(2, Math.floor(progress.value * 3)) : playback.frame.value ?? 2);
 const duration = championship ? championBeats.reduce((total, beat) => total + beat, 0) : isAdvancement ? advancementDuration : isRetreat ? retreatDuration(props.receipt.retreat!.months) : props.receipt.milestone ? (cinematic ? 7200 : 4200) : props.receipt.process
   ? props.receipt.process.kind === "talk"
     ? 1200
@@ -98,6 +110,15 @@ onMounted(() => {
   if (!props.expanded) return;
   heading.value?.focus();
   document.addEventListener("keydown", escape, true);
+  if (isAdvancement && activeFilm?.value?.kind === "gate") return;
+  const film = milestoneFilm(milestone);
+  if (film) {
+    screening.value = !!showCinema?.(film, () => {
+      screening.value = false;
+      void nextTick(() => heading.value?.focus());
+    });
+    if (screening.value) return;
+  }
   if (props.receipt.valleyHarvest) playback.play([0,1,2].map(value => ({value,durationMs:900})));
   else if (isAdvancement) {
     playback.play(advancementFrames());
@@ -161,6 +182,7 @@ const ritualText = {
     aria-live="polite"
   >
     <ValleyHarvestStage v-if="expanded && receipt.valleyHarvest" :route="receipt.valleyHarvest" :phase="phase" :playing="playing" />
+    <EscortPassage v-else-if="expanded && receipt.escortPressure" :passage="receipt.escortPressure" />
     <MilestoneStage v-else-if="expanded && receipt.milestone && (!isRetreat || !playing)" :milestone="receipt.milestone" :phase="phase" :playing="playing" />
     <AdvancementStage v-else-if="expanded && receipt.advancement" :growth="receipt.advancement" :progress="progress" :playing="playing" />
     <RetreatStage v-else-if="expanded && receipt.retreat" :timeline="receipt.retreat" :progress="progress" :playing="playing" :ferry-chamber="emergence" />
@@ -231,6 +253,7 @@ const ritualText = {
         <small class="muted">Esc 跳过</small>
       </template>
       <template v-else>
+        <CombatGrowth v-if="receipt.combatGrowth" :sample="receipt.combatGrowth" />
         <template v-if="isAdvancement">
           <p class="receipt-next">{{ receipt.advancement?.use }}</p>
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
@@ -246,11 +269,18 @@ const ritualText = {
           </div>
         </template>
         <template v-else>
+        <dl v-if="expanded && receipt.breakthroughPower?.length" class="breakthrough-power" aria-label="破境前后战力">
+          <div v-for="row in receipt.breakthroughPower" :key="row.label">
+            <dt>{{ row.label }}</dt>
+            <dd>{{ row.before }} → <strong>{{ row.after }}</strong></dd>
+          </div>
+        </dl>
         <figure v-if="receipt.escortDelivery" class="escort-delivery">
           <img :src="receipt.escortDelivery.image" alt="" />
           <figcaption>{{ receipt.escortDelivery.text }}</figcaption>
         </figure>
-        <section v-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
+        <p v-if="receipt.escortPressure" class="escort-result">{{ receipt.escortPressure.outcome }}</p>
+        <section v-else-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
           <span class="completion-seal" aria-hidden="true">成</span>
           <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
         </section>
@@ -260,6 +290,7 @@ const ritualText = {
           <p v-for="line in receipt.proof" :key="line" class="proof-imprint">{{ line }}</p>
         </details>
         <p v-if="receipt.milestone && milestone?.kind !== 'golden'" class="milestone-use">{{ receipt.milestone.beats[2] }}</p>
+        <EarnedItem v-if="expanded && receipt.earned" :item="receipt.earned" />
         <div v-if="receipt.equipment" class="earned-equipment" aria-label="器物成长结果">
           <ItemArt :id="receipt.equipment.artId ?? receipt.equipment.id" :size="72" />
           <div><strong>{{ receipt.equipment.stage }}</strong><p v-if="receipt.equipment.benefit" class="equipment-benefit">{{ receipt.equipment.benefit }}</p></div>
@@ -280,18 +311,19 @@ const ritualText = {
         <p v-if="expanded || receipt.months" class="receipt-time">
           {{ receiptTime }}
         </p>
-        <p v-if="expanded && receipt.changes.length" class="receipt-cost">
+        <p v-if="expanded && visibleChanges.length && !receipt.escortPressure" class="receipt-cost">
           {{ receipt.cost }}
         </p>
         <ul v-if="receipt.unlocks?.length" class="discovery-chips">
           <li v-for="item in receipt.unlocks" :key="item">{{ item }}</li>
         </ul>
-        <ul v-if="receipt.changes.length" class="receipt-changes">
+        <ul v-if="visibleChanges.length" class="receipt-changes">
           <li
-            v-for="change in receipt.changes"
+            v-for="change in visibleChanges"
             :key="change.label"
-            :class="{ gain: change.good }"
+            :class="{ gain: change.good, 'earned-prize': receipt.prize && change.after > change.before && prizeArt[change.label] }"
           >
+            <ItemArt v-if="receipt.prize && change.after > change.before && prizeArt[change.label]" :id="prizeArt[change.label]" :size="28" />
             <span>{{ change.label }}</span
             ><strong
               >{{ change.after > change.before ? "+" : "−"
@@ -310,10 +342,10 @@ const ritualText = {
             <summary>查看决胜经过</summary>
             <p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p>
           </details>
-          <template v-else-if="milestone?.kind === 'golden' && receipt.notes.length">
+          <template v-else-if="receipt.breakthroughPower && receipt.notes.length">
             <p class="receipt-note">{{ receipt.notes[0] }}</p>
             <details v-if="receipt.notes.length > 1" class="retreat-record">
-              <summary>查看行功经过与金丹变化</summary>
+              <summary>查看行功经过与{{ milestone?.kind === 'golden' ? '金丹' : '筑基' }}变化</summary>
               <p v-for="(note,index) in receipt.notes.slice(1)" :key="index" class="receipt-note">{{ note }}</p>
             </details>
           </template>
@@ -328,7 +360,7 @@ const ritualText = {
             </details>
           </template>
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
-          <p v-if="!championship && milestone?.kind !== 'covenant' && milestone?.kind !== 'golden'" class="receipt-next">{{ receipt.next }}</p>
+          <p v-if="receipt.next && !championship && milestone?.kind !== 'covenant' && milestone?.kind !== 'golden'" class="receipt-next">{{ receipt.next }}</p>
           <button
             v-if="receipt.techniqueAction || earnedRelic"
             class="primary full"
@@ -374,10 +406,22 @@ const ritualText = {
 .has-confirmation-footer > .receipt-body { min-height: 0; overflow: auto; }
 .receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
 .receipt-confirmation .receipt-next { margin: 0 0 8px; padding: 0 0 0 10px; }
+.breakthrough-power { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; padding: 10px; color: #eee3c6; background: #142f2c; border-block: 1px solid #a68b55; }
+.breakthrough-power > div { flex: 1 1 110px; text-align: center; }
+.breakthrough-power dt { font-size: 14px; }
+.breakthrough-power dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.action-feedback.expanded.has-confirmation-footer .breakthrough-power :is(dt,dd) { color: #eee3c6; }
+.action-feedback.expanded.has-confirmation-footer .breakthrough-power strong { font-size: 20px; color: #ffdb84; }
+.action-feedback.expanded:has(.escort-passage) { width: min(760px,100%); }
+.action-feedback.expanded:has(.escort-passage) .receipt-body { padding: 14px 24px 4px; }
+.action-feedback.expanded:has(.escort-passage) .receipt-changes { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.action-feedback.expanded:has(.escort-passage) .receipt-changes li { display: flex; gap: 8px; padding: 4px 0; }
+.action-feedback.expanded:has(.escort-passage) .receipt-changes span { color: #53462f; }
+.escort-result { font-size:16px; line-height:1.7; margin:8px 0; }
 .proof-reply { margin: 8px 0; padding-inline-start: 12px; border-inline-start: 2px solid #a98a55; font-size: 14px; line-height: 1.65; }
 @media (max-height: 750px) {
-  .has-confirmation-footer[data-milestone="golden"] > .milestone-stage { height: 166px; }
-  .has-confirmation-footer[data-milestone="golden"] > .receipt-body { padding: 14px 24px 10px; }
+  .has-confirmation-footer:is([data-milestone="golden"],[data-milestone="foundation"]) > .milestone-stage { height: 166px; }
+  .has-confirmation-footer:is([data-milestone="golden"],[data-milestone="foundation"]) > .receipt-body { padding: 14px 24px 10px; }
 }
 .action-feedback.expanded.advancing{width:min(860px,100%)}
 .advancing .receipt-body{padding:16px 24px}
@@ -421,6 +465,13 @@ const ritualText = {
   background: #05100de8;
   backdrop-filter: blur(9px);
 }
+/* The finished receipt sits on paper. The workshop uses a dark wood panel. */
+.feedback-layer .action-feedback .earned-item {
+  background:linear-gradient(105deg,#f0e1b7,#b7ca9d3b);
+  border-color:#b69457; border-left-color:#497452;
+}
+.feedback-layer .action-feedback .earned-item .result,
+.feedback-layer .action-feedback .receipt-changes li.earned-prize span { color:#5a4123; }
 .action-feedback {
   --feedback-accent: #b8d9cb;
   border: 1px solid #789b855e;
@@ -937,6 +988,8 @@ const ritualText = {
 .task-completion { display:flex; gap:18px; align-items:center; padding:20px; margin:12px 0 18px; border:1px solid #bfa56880; border-radius:10px; background:linear-gradient(120deg,#a681342b,#15332b80); animation:receipt-enter .45s ease-out; }
 .completion-seal { flex-shrink:0; display:grid; place-items:center; width:58px; height:58px; border:2px double #d6b46e; color:#f3d390; font-family:serif; font-size:32px; transform:rotate(-7deg); }
 .task-completion small { color:#d6b46e; letter-spacing:.16em; }
+.action-feedback.expanded .receipt-changes li.earned-prize { display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; border-left:2px solid #c2954f; background:#b49d6120; }
+.action-feedback.expanded .receipt-changes .earned-prize small { flex-basis:100%; }
 .task-completion h3 { margin:5px 0 9px; font-size:19px; color:#f4dfb5; }
 .task-completion p { margin:0; line-height:1.8; }
 @media (prefers-reduced-motion:reduce) { .task-completion { animation:none; } }

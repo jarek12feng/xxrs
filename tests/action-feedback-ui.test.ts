@@ -1,4 +1,5 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
+import { growthPower } from "../src/growth-feedback";
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App as VueApp } from "vue";
@@ -200,6 +201,7 @@ it("shows the foundation reflection only after a failed attempt is saved and let
   await click('跳过演出');
   const dialog = document.querySelector('[role="dialog"]')!;
   expect(dialog.textContent).toContain('判定 100/100');
+  expect(dialog.querySelector('[aria-label="破境前后战力"]')).toBeNull();
   expect(dialog.querySelector('[aria-label="丹炉夹页"]')?.textContent).toContain('用两株灵草调和一层');
   const saved = vi.mocked(save).mock.lastCall![0];
   expect(saved.foundationSetback?.streak).toBe(2);
@@ -228,13 +230,21 @@ it.each([1, 123456])(
     await click("服丹叩关");
     expect(document.querySelector('#feedback-title')?.textContent).toBe('凝神叩关');
     expect(document.querySelector('.milestone-stage[data-kind="foundation"]')).not.toBeNull();
+    expect(document.querySelector('[data-cinema="foundation"]')).toBeTruthy();
     await click("跳过演出");
+    expect(document.querySelector('[data-cinema]')).toBeNull();
     const result = document.querySelector('[role="dialog"]')?.textContent;
     expect(result).toContain("筑基已成");
     expect(result).toContain("1 → 0");
     expect(save).toHaveBeenCalledTimes(5);
 
     const beforeLesson = vi.mocked(save).mock.lastCall![0];
+    const beforeBreak = vi.mocked(save).mock.calls.at(-2)![0];
+    const gains = document.querySelector('[aria-label="破境前后战力"]')!;
+    for (const key of ['hp', 'damage', 'armor'] as const) {
+      expect(gains.textContent).toContain(`${growthPower(beforeBreak)[key]} → ${growthPower(beforeLesson)[key]}`);
+    }
+    expect(document.querySelector('.receipt-confirmation')?.textContent).toContain("去行前居学御剑");
     await click("出关 · 去行前居学御剑");
     expect(document.activeElement?.textContent).toContain("试剑坡");
     expect(text()).toContain("等绳落下，缓缓托剑");
@@ -248,6 +258,19 @@ it.each([1, 123456])(
     expect(lesson.isConnected).toBe(true);
     expect(document.activeElement).toBe(mentor);
     expect(mentor.getAttribute('aria-pressed')).toBe('false');
+    const stone = lesson.querySelector<HTMLButtonElement>('[data-hotspot="stone"]')!;
+    expect(stone.getAttribute('aria-label')).toContain('试剑石');
+    stone.click();
+    await flush();
+    const trial = lesson.querySelector('[aria-label="试剑石练习"]')!;
+    expect(trial.textContent).toContain('炼气推演');
+    expect(trial.textContent).toContain('筑基');
+    expect(trial.textContent).toContain('一击破阵');
+    expect(stone.querySelector('.stone-impact')).toBeTruthy();
+    const first = trial.textContent;
+    await click("再试一招");
+    expect(trial.textContent).toBe(first);
+    expect(save).toHaveBeenCalledTimes(5);
     (mentor as HTMLButtonElement).click();
     await flush();
     expect(await readDialogue(lesson)).toContain("来，站我这边，石上干些");
@@ -623,6 +646,32 @@ it("cancels an appointment-crossing retreat without advancing time and explains 
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(save).not.toHaveBeenCalled();
   expect(text()).toContain(`修行 ${formatLifeMonths(startingMonth)}`);
+});
+it("从人物页和 E 都能直达装备，B 仍从全部物品打开", async () => {
+  const game = state();
+  game.journey.relics.sword = 1;
+  game.journey.equipped = "sword";
+  game.injury = 2;
+  await mount(game, false);
+  const key = async (key: string) => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    await flush();
+  };
+  const active = () => document.querySelector('.inventory-panel .panel-tabs [aria-pressed="true"]')?.textContent?.trim();
+  await key("c");
+  expect(document.querySelector(".profile .injury-impact button")?.textContent).toContain("静养一月");
+  [...document.querySelectorAll<HTMLButtonElement>(".profile nav button")]
+    .find(button => button.textContent?.includes("装备"))!.click();
+  await flush();
+  expect(active()).toBe("装备");
+  await key("Escape");
+  await key("b");
+  expect(active()).toBe("全部");
+  await key("Escape");
+  await key("E");
+  expect(active()).toBe("装备");
+  expect(document.querySelector(".item-detail")?.textContent).toContain("听松灵剑");
+  expect(save).not.toHaveBeenCalled();
 });
 it("opens character and inventory overlays without advancing the world", async () => {
   await mount();

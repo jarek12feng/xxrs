@@ -2,6 +2,10 @@
 import { committedHealing } from "./presentation/committed-healing";
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
+import AutoDuel from "./scene2d/combat/AutoDuel.vue";
+import { autoBattleContext } from "./scene2d/combat/auto-battle";
+import { provideBattleTempo } from "./scene2d/combat/battle-tempo";
+import { arenaAutoForecast } from "./arena/forecast";
 import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./scene2d/combat/command-focus";
 import { useBattleSettlement } from "./scene2d/combat/battle-settlement";
@@ -10,7 +14,7 @@ import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
 import type { CombatArt, SpiritOrder } from "./combat";
-import { arenaArts, arenaMove as arenaResponse, arenaRound, artStance } from "./social";
+import { arenaArts, arenaMove as arenaResponse, arenaPrizeText, arenaRound, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -50,15 +54,21 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; equipment: []; finishing: [active: boolean] }>();
 const { result: arenaSettlement, continueBattle } = useBattleSettlement('arena');
+const tempo = provideBattleTempo();
+const autoOpen = ref(false);
 const artsOpen=ref(false);
 const spiritOrder=ref<SpiritOrder>("rest");
-watch(()=>props.game.social.arena.duel?.turn,()=>spiritOrder.value="rest");
-const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id,spiritOrder.value)})));
+const activeOrder = computed(() => autoOpen.value ? "rest" : spiritOrder.value);
+watch(() => props.game.social.arena.duel?.turn, turn => {
+  spiritOrder.value = "rest";
+  if (turn === 0) artsOpen.value = false;
+});
+const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id,activeOrder.value)})));
 const stanceChoices = computed(() =>
   (Object.entries(stances) as [Stance, string][]).map(([stance, label]) => ({
     stance,
     label,
-    preview: turnPreview(props.game, stance,undefined,spiritOrder.value),
+    preview: turnPreview(props.game, stance,undefined,activeOrder.value),
   })),
 );
 const ranking = computed(() => trialBoard(props.game));
@@ -94,10 +104,10 @@ const terminal = useActorPlayback<CombatSnapshot>();
 const finishing = computed(() => !!terminal.frame.value);
 watch(finishing, active => emit('finishing', active));
 onBeforeUnmount(() => emit('finishing', false));
-function arenaMove(event: MouseEvent, stance: Stance, art?: CombatArt) {
+function arenaMove(event: MouseEvent | null, stance: Stance, art?: CombatArt) {
   if (locked.value || resolving.value || finishing.value) return;
-  trackKeyboardCommand(event);
-  const order = duel.value?.spirit ? spiritOrder.value : 'rest';
+  if (event) trackKeyboardCommand(event);
+  const order = duel.value?.spirit ? activeOrder.value : 'rest';
   requested = { before: props.game, stance, art, order };
   emit('act', { type: 'arenaTurn', stance, ...(duel.value?.spirit ? { order } : {}), ...(art ? { art } : {}) });
 }
@@ -116,6 +126,26 @@ function battleSnapshot(s: State): CombatSnapshot | null {
 }
 const arenaAftermath = shallowRef<CombatSnapshot | null>(null);
 const arenaSnapshot = computed(() => terminal.frame.value ?? (arenaSettlement.value ? arenaAftermath.value : battleSnapshot(props.game)));
+const autoArena = computed(() => {
+  const d = duel.value, field = arenaSnapshot.value;
+  return d && field ? autoBattleContext(props.game, field.id, d.previous ?? "", field.tell === "guard") : undefined;
+});
+watch(() => autoArena.value?.key, () => { autoOpen.value = false; });
+const arenaOptions = computed(() => [
+  ...stanceChoices.value.map(({ stance, label, preview }) => ({
+    id: arenaResponse(stance), label, ...arenaAutoForecast(preview),
+  })),
+  ...activeArts.value.map(({ id, name, hint, error, preview }) => ({
+    id, category: "art" as const, label: name, detail: error || hint, ...arenaAutoForecast(preview),
+  })),
+]);
+function autoArenaMove(id: string) {
+  if (!autoOpen.value || !autoArena.value) return;
+  const basic = stanceChoices.value.find(option => arenaResponse(option.stance) === id);
+  if (basic) return arenaMove(null, basic.stance);
+  const art = activeArts.value.find(option => option.id === id && !option.error && option.preview);
+  if (art) arenaMove(null, artStance(art.move), art.id);
+}
 const arrival = ref<{ foe: string; result: "win" | "loss" | "withdraw" }>();
 watch(() => props.game, (next, before) => {
   const current = next.social.arena, previous = before.social.arena;
@@ -141,7 +171,7 @@ watch(() => props.game, (next, before) => {
         const snapshot = { ...past, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
           effect: arenaResponse(request.stance) };
         arenaAftermath.value = snapshot;
-        terminal.play([{ value: snapshot, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) }]);
+        if (tempo.rate.value) terminal.play([{ value: snapshot, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) / tempo.rate.value }]);
       }
     }
   } else if (current.duel || !current.last) arrival.value = undefined;
@@ -257,6 +287,14 @@ const intentText: Record<Stance, string> = {
       <div v-if="arenaSettlement" class="arena-settlement-position">
         <BattleSettlement :receipt="arenaSettlement.receipt" :final="arenaSnapshot ?? undefined" :next-label="arenaSettlement.nextLabel" @continue="continueBattle" />
       </div>
+      <div v-else-if="autoOpen && autoArena && duel && !finishing" class="duel-board arena-auto">
+        <AutoDuel :key="autoArena.key" :herbs="autoArena.herbs" :previous="autoArena.previous"
+          :main="autoArena.main" :heavy="autoArena.heavy" :turn="duel.turn" :player="duel.hp" :player-max="duel.maxHp"
+          :enemy="duel.enemyHp" :enemy-max="rivals[duel.opponent].hp" :enemy-name="rivals[duel.opponent].name"
+          :tell="intentText[duelIntent(game)!]" :options="arenaOptions" :busy="locked || resolving"
+          :objective="'六合内制胜，按最高承伤与耗草、最低伤敌与回气判断。' + (duel.spirit ? '神念只用留念。' : '')"
+          @move="autoArenaMove" @manual="autoOpen = false" />
+      </div>
       <section
         v-else-if="!finishing"
         class="scene-controls"
@@ -321,16 +359,15 @@ const intentText: Record<Stance, string> = {
             <p v-else>此卷沿用原有渡口经历，可以继续修行。</p>
           </div>
           <template v-else-if="who && (game.social.met || atHome)">
-            <article>
+            <article class="relationship-status">
               <span class="eyebrow"
-                >{{ who.gender }}修 · 相识时 {{ who.age }} 岁</span
+                >{{ who.name }} · {{ who.gender }}修<template v-if="game.social.met"> · 相识时 {{ who.age }} 岁</template></span
               >
               <strong
-                >{{ relationship(game) }} · 好感 {{ game.social.affection }} /
-                100</strong
+                >{{ relationship(game) }}<template v-if="game.social.met"> · 好感 {{ game.social.affection }} / 100</template></strong
               >
               <p class="muted">
-                共同历险与相处可增进好感，同一段经历只增加一次。相处与结契均可自选，不影响突破。
+                <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契均可自选，不影响突破。
               </p>
             </article>
             <button
@@ -340,8 +377,7 @@ const intentText: Record<Stance, string> = {
             >
               去山门外相识 · 一月 / 成年且筑基后开放
             </button>
-            <p v-else-if="!game.social.met">筑基后沿山河地图的主线前往青嶂，和苏婉宁共同开路。</p>
-            <div v-else-if="atHome" class="relationship-steps">
+            <div v-else-if="game.social.met && atHome" class="relationship-steps">
               <button
                 :disabled="locked || !!duel"
                 @click="emit('act', { type: 'background' })"
@@ -431,9 +467,8 @@ const intentText: Record<Stance, string> = {
         </template>
         <template v-else>
           <p v-if="!duel" class="muted">
-            本届试剑榜上有三位道友，散修也可报名。每场一月、灵石
-            4，最多交锋六合；第四合起对手承接上一轮招式、伤害
-            +2。先将对手气势归零且自身仍站稳才获胜，同归或六合未破均判负。
+            散修也可登榜。每场一月，交灵石 4。第四合起对手伤害 +2。六合之内，得把对手的气势打尽，自己还站得住。
+            落败伤势 +1，主动认负免伤，报名费不退。
           </p>
           <ArenaOutcome v-if="!duel && game.social.arena.last" :receipt="game.social.arena.last"
             :hero="heroArt(game.social.gender,game.realm)" :name="game.name" :arrival="arrival" />
@@ -514,7 +549,14 @@ const intentText: Record<Stance, string> = {
             <p class="combat-intent" aria-live="polite">{{ intentText[duelIntent(game)!] }}</p>
             <small v-if="duel.turn >= 3" class="arena-rule">对手已提劲，伤害 +2</small>
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
-            <div v-if="activeArts.length" class="combat-tabs"><button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button><button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button></div>
+            <div v-if="activeArts.length || autoArena" class="combat-tabs">
+              <template v-if="activeArts.length">
+                <button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button>
+                <button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button>
+              </template>
+              <button v-if="autoArena" class="auto-toggle" :disabled="locked || resolving"
+                @click="autoOpen = true">自动斗法</button>
+            </div>
             <div v-if="artsOpen" class="stance-options arena-arts">
               <button v-for="a in activeArts" :key="a.id" :data-combat-command="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)"><strong>{{a.name}}</strong><small v-if="a.error">{{a.error}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
             </div>
@@ -535,7 +577,7 @@ const intentText: Record<Stance, string> = {
               :disabled="locked || resolving"
               @click="withdrawArena"
             >
-              主动认负 · 免受伤，报名费不退
+              主动认负 · 记一败，免伤，报名费不退
             </button>
             <p v-if="duel.turn && duel.log.length" :key="duel.turn" class="combat-receipt" :class="{ 'combat-impact': resolving }" role="status">{{ duel.log.at(-1) }}</p>
             <details v-if="duel.log.length > 1">
@@ -576,7 +618,7 @@ const intentText: Record<Stance, string> = {
               />
               <p>{{ rival.style }} · {{ rival.story }}</p>
               <p>{{ realmPressure(game, rival).description }} 本场独自应战。</p>
-              <small>首次胜利：{{ rival.prize }}</small
+              <small v-if="index >= game.social.arena.wins">首次胜利：{{ arenaPrizeText(game, index) }}</small
               ><template v-if="game.social.arena.wins === index"
                 ><button
                   :disabled="
@@ -594,14 +636,14 @@ const intentText: Record<Stance, string> = {
                   v-if="game.social.arena.scouted.includes(index)"
                   class="intent-hint"
                 >
-                  来招循环：{{
+                  应招顺序：{{
                     patternLabel(rival.pattern)
-                  }}。胜负还取决于气势与装配，开战前准备好。
+                  }}。第四合起再走一遍，对手出招更重。
                 </p>
                 <p class="muted">
                   {{
                     arenaError(game) ||
-                    "可登台。气势不足时，先凝神、研读、固本或准备灵器。"
+                    "随时可以登台。要换功法或灵器，得在报名前换好。"
                   }}
                 </p>
                 <button
@@ -770,6 +812,15 @@ const intentText: Record<Stance, string> = {
     transition: none;
   }
 }
+@media (min-width:901px) {
+  .modal[data-panel="relationship"] .social-content:has(> .scene-backdrop) {
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+  .modal[data-panel="relationship"] .social-content > .scene-backdrop {
+    top: 66px;
+    min-height: clamp(330px, 60dvh, 560px);
+  }
+}
 </style>
 
 <style>
@@ -850,11 +901,23 @@ const intentText: Record<Stance, string> = {
 .duel-board .combat-intent { margin: 8px 0; padding: 6px 10px; font-size: var(--scene-panel-text, 16px); }
 .duel-board .arena-withdraw { min-height: 44px; margin: 8px 0 0; font-size: var(--scene-panel-detail, 14px); white-space: normal; }
 .duel-board .arena-rule { margin-top: 8px; }
-.duel-board .combat-tabs { display: flex; gap: 8px; margin: 8px 0; }
+.duel-board .combat-tabs { display: flex; flex-wrap:wrap; gap: 8px; margin: 8px 0; }
+.duel-board .auto-toggle { margin-left:auto; color:#ffe3a1; border-color:#c6a665; background:#3d4029; }
+.social-content .duel-board.arena-auto { min-width:0; align-self:center; padding:0; border:0; }
+.arena-auto :deep(.duel-plan) {
+  position:relative; left:auto; bottom:auto; transform:none; width:100%;
+  max-height:min(70dvh, max(300px, 100dvh - 225px)); padding-inline:12px;
+}
+.arena-auto :deep(.opening) { grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr)); }
+.arena-auto :deep(.plans :is(input,select)) { width:min(11em,100%); }
+.social-content .arena-auto :deep(.duel-plan button) { min-height:34px; padding:6px 9px; margin:0; }
+.arena-auto :deep(.sequence-tools label) { white-space:nowrap; }
+.social-content:has(.arena-auto) :deep(.combat-skip) { display:none; }
 .duel-board .combat-tabs [aria-pressed="true"] { border-color: #dfc385; }
 .duel-board .combat-numbers > span { display: block; }
 .arena-opening{position:absolute;top:12px;left:5%;right:5%;margin:0;padding:8px 12px;color:#f4e8cb;background:#15271fe6;}
 @media(min-width:901px){
+  .social-content.desktop-scene:has(> .arena-auto) { grid-template-columns:minmax(0,.71fr) minmax(0,1.29fr); }
   .social-content[data-mood="arena"] > .scene-controls:has(> .duel-board) { padding-inline-start: 10px; }
   .social-content > .arena-field{height:clamp(340px,60vh,620px);position:sticky;top:12px;}
 }
@@ -890,19 +953,30 @@ const intentText: Record<Stance, string> = {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px 12px;
-  padding: 10px 14px;
-  margin: 10px 0;
-  border: 1px solid #d9ddcf;
-  border-radius: 7px;
+  padding: 4px 0;
+  margin: 0;
+  border-top: 1px solid #b899624d;
 }
+@media (max-width: 900px) { .relationship-steps > article > button { grid-area: 1 / 2; } }
 .relationship-steps h4 {
   margin: 0;
 }
 .relationship-steps > article > p {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  margin: 0;
+  font-size: .9em;
+}
+.relationship-status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-block: 8px; }
+.relationship-status p { flex-basis: 100%; margin: 0; }
+.modal[data-panel="relationship"] .scene-controls > .controls-heading { margin: 0 0 8px; }
+.modal[data-panel="relationship"] .scene-controls > .next-goal { margin-block: 6px; padding: 6px 10px; }
+.modal[data-panel="relationship"] .relationship-steps > button { margin: 4px 0; padding: 7px 12px; }
+@media (min-width: 901px) {
+  .relationship-steps > article { grid-template-columns: 5em 1fr auto; }
+  .relationship-steps > article > p { grid-column: 2; }
+  .relationship-steps > article > button { grid-area: 1 / 3; }
 }
 .relationship-steps > article > button {
-  grid-area: 1 / 2;
   min-width: 104px;
   min-height: 36px;
   margin: 0;

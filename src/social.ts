@@ -1,5 +1,5 @@
 import { quoteSettlement, settleResources } from "./economy";
-import { grantTechnique } from "./techniques";
+import { grantTechnique, techniques } from "./techniques";
 import { freshSpirit, orderReason, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool, previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
 import { gameArtContext, gameArtError, gameArts, arenaContext } from "./combat/game";
 import {
@@ -65,11 +65,11 @@ export const rivals = [
     style: "磐石守势",
     opening: "以前押药车，车辙就这么宽。我守在这儿，你试试能不能逼我让一步。",
     story:
-      "曾护送药队穿山，最信任稳扎稳打。他不怕你力大，却怕你看准护势转换的空隙。",
+      "巩砚在石台上划了两道车辙。头两回交手，他的脚都没出线。第三回，他忽然跨出来，连抢了几步。",
     hp: 23,
     attack: 8,
     pattern: ["break", "break", "endure"] as Stance[],
-    prize: "归元息 · 灵石 8",
+    prize: { technique: "breath", stones: 8, title: "" },
   },
   {
     realm: 0 as const,
@@ -77,11 +77,11 @@ export const rivals = [
     name: "裴逐风",
     style: "疾剑连攻",
     opening: "剑一出鞘，我可就收不住脚了。道友，看剑！",
-    story: "快剑争先，连攻后会短暂换气。硬追他的剑尖，常会先耗尽自己的气息。",
+    story: "前两轮剑光连成一片。裴逐风换气时，剑尖往回一收，横在胸前。",
     hp: 30,
     attack: 10,
     pattern: ["endure", "endure", "break"] as Stance[],
-    prize: "护身诀 · 灵石 12",
+    prize: { technique: "guard", stones: 12, title: "" },
   },
   {
     realm: 0 as const,
@@ -90,11 +90,11 @@ export const rivals = [
     style: "流光阵步",
     opening: "我把修为压下来了。台上这几步，你我走走看。",
     story:
-      "筑基阵修担任炼气组守榜教习，将气息与阵步限制在炼气组尺度。先看阵眼，再决定何时出手，比盲目猛攻有效。",
+      "守榜的邱教习是筑基阵修。压到炼气后期，脚下仍有两重虚影。影子刚合拢，剑尖已到了跟前。",
     hp: 38,
     attack: 12,
     pattern: ["discern", "discern", "endure"] as Stance[],
-    prize: "照夜篇 · 听松试剑魁首 · 灵石 20",
+    prize: { technique: "lantern", stones: 20, title: "听松试剑魁首" },
   },
 ] as const;
 export interface Duel {
@@ -373,9 +373,17 @@ export function outingError(s: State, outing: Memory) {
     return "先取得一场胜利，或两次落败后再来复盘";
   return "";
 }
+const duplicateValue = 12;
 export function arenaPrize(s: State, opponent = s.social.arena.wins) {
-  const technique = (["breath", "guard", "lantern"] as const)[opponent];
-  return {stones: ([8, 12, 20][opponent] ?? 0) + (technique && s.journey.known.includes(technique) ? 12 : 0)};
+  const prize = rivals[opponent]?.prize;
+  if (!prize) return {stones: 0};
+  return {stones: prize.stones + (s.journey.known.includes(prize.technique) ? duplicateValue : 0)};
+}
+export function arenaPrizeText(s: State, opponent: number) {
+  const { technique, title, stones } = rivals[opponent].prize;
+  const name = techniques[technique].name;
+  if (!s.journey.known.includes(technique)) return [name, title, `灵石 ${stones}`].filter(Boolean).join(" · ");
+  return `${name}已会，折为灵石 ${duplicateValue}，连同胜赏共得灵石 ${arenaPrize(s, opponent).stones}${title ? "，获" + title : ""}`;
 }
 export function arenaError(s: State) {
   if (s.age < 216) return "年满十八岁后可参加";
@@ -422,11 +430,11 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
     d = a.duel!;
   if (win) {
-    const reward = (["breath", "guard", "lantern"] as const)[d.opponent];
+    const prize = arenaPrizeText(s, d.opponent);
     if (settleResources(s, {}, arenaPrize(s, d.opponent)).error) return false;
-    const duplicate = !grantTechnique(s, reward);
+    grantTechnique(s, rivals[d.opponent].prize.technique);
     a.wins++;
-    a.last = `击败${rivals[d.opponent].name}：${duplicate ? `功法已掌握，折为灵石 12；另得胜场灵石 ${[8, 12, 20][d.opponent]}${d.opponent === 2 ? "、听松试剑魁首" : ""}` : rivals[d.opponent].prize}。`;
+    a.last = `击败${rivals[d.opponent].name}：${prize}。`;
     if (s.social.met && !a.invited) {
       a.invited = true;
       note(
@@ -437,7 +445,7 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
   } else {
     a.losses++;
     if (!withdrawal) s.injury = Math.min(6, s.injury + 1);
-    a.last = `${withdrawal ? "主动认负" : "本场落败"}：${rivals[d.opponent].name}守住了擂台。${withdrawal ? "没有新增伤势。" : "伤势 +1。"}可观摩提示、更换功法灵器、凝神固本后再来。`;
+    a.last = `${withdrawal ? "主动认负" : "本场落败"}：${rivals[d.opponent].name}守住了擂台。${withdrawal ? "没有新增伤势。下回可直接报名，无须再观摩。" : "伤势 +1。"}`;
     if (s.social.met)
       note(
         s,
@@ -447,8 +455,10 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
   if (!win && !withdrawal) {
     a.last +=
       d.enemyHp === 0
-        ? "双方气势同时耗尽，按擂台规则仍判负；收尾前也要留出承伤余量。"
-        : `对手尚余气势 ${d.enemyHp}，需兼顾伤害与存活。`;
+        ? "双方气势同时耗尽，按擂台规矩判负。最后一招也得接得住对手的反击。"
+        : d.hp > 0
+          ? `六合已满，对手还剩 ${d.enemyHp} 点气势。下回不妨趁前三合多抢几招。`
+          : `第${d.turn}合你的气势先尽了，对手还剩 ${d.enemyHp} 点。`;
     if (s.journey.main === "spring" && s.herbs === 0)
       a.last +=
         "长春守息已无灵草可用；先采药或在坊市买草，再比较换招后的承伤与恢复。";

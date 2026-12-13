@@ -5,6 +5,7 @@ import { useActorPlayback } from "../presentation/actor-action/use-actor-playbac
 import { characterArt } from "../presentation/art";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { isArtifactRite } from "./rites";
 import { artifactEnemy, artifactExchange, artifactRound } from "./rules";
 
@@ -20,6 +21,7 @@ function snapshot(game: State): CombatSnapshot | null {
 }
 
 export function useArtifactCombat(game: () => State) {
+  const tempo = provideBattleTempo();
   const { holding } = useBattleSettlement("story");
   const retained = shallowRef<CombatSnapshot | null>(null);
   const terminal = useActorPlayback<CombatSnapshot>();
@@ -49,7 +51,8 @@ export function useArtifactCombat(game: () => State) {
         const ending = { ...last, effect: move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
         retained.value = ending;
         const durationMs = combatExchangeDuration(ending, before.realm, bladeCast.value ? "tideCut" : undefined);
-        terminal.play([{ value: ending, durationMs }]);
+        const speed = tempo.rate.value;
+        if (speed) terminal.play([{ value: ending, durationMs: durationMs / speed }]);
       }
     } else {
       if (current || after.itemGrowth.golden.last !== before.itemGrowth.golden.last) result.value = "";

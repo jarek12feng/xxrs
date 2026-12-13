@@ -1,15 +1,15 @@
-import { executeBattleAction, startRealmBattle, type CombatArt, type Move } from "../combat";
+import { startRealmBattle, type CombatArt, type Move } from "../combat";
 import type { State } from "../world";
-import { foundationExchange, foundationPower } from "./combat";
+import { foundationTurn, foundationPower } from "./combat";
 import { challenges } from "./content";
+import { recordedFoundationRound } from "./battle-record";
 import type { FoundationJourney } from "./state";
 
 // Ranked bouts unlock in order. After rank1 only Zhou can leave a new loss receipt.
 export function zhouLossRound(s: State): number | undefined {
   const { wins, losses, last } = s.foundationJourney.board;
   if (wins.length !== 1 || wins[0] !== "rank1" || !losses || !last.includes("本场败退")) return;
-  const round = Number(/^第 (\d+) 合/.exec(last)?.[1]);
-  if (round >= 1 && round <= 12) return round;
+  return recordedFoundationRound(last);
 }
 
 export function canSparWithZhou(s: State) {
@@ -43,8 +43,7 @@ export function practiceView(s: State, practice: ZhouPractice): State {
 
 export function practiceExchange(view: State, move: Move, art?: CombatArt) {
   const duel = view.foundationJourney.duel!;
-  const result = executeBattleAction(duel, view.herbs, { turnLimit: 12, resolution: "journey" },
-    () => foundationExchange(view, move, art));
+  const result = foundationTurn(view, move, art);
   if (!result) return null;
   return {
     ...result,

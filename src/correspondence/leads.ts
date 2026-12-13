@@ -2,20 +2,26 @@ import type { State } from "../world";
 import type { Letter } from "./state";
 import { seaQuote } from "../outer-sea/rules";
 import { tournamentLetterEdition, tournamentLetterLead } from "./conclave";
-import { tideLetterEdition, tideLetterLead } from "./tide";
+import { surveyPreparation, tideLetterEdition, tideLetterLead } from "./tide";
 import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaLastMeet } from "../friend-journey/agenda";
 /** Re-evaluates existing rules; a historical report never grants passage or a reward. */
 export function messageLead(s: State, l: Letter): string {
   if (l.id.startsWith("su-agenda:") && s.suAgenda) {
     const agenda = s.suAgenda;
-    if (agenda.result) return "到外海古渡，潮隙口及旧地图台可查看本期测记。";
-    if (agenda.reply?.answer === "declined" || s.month > suAgendaLastMeet(agenda.edition)) return "";
+    if (agenda.result) return s.month === agenda.result.occurredAt
+      ? "测页刚带回古渡，等到下月再去旧地图台翻看。"
+      : "到外海古渡的旧地图台可查看本期测记。";
+    if (s.realm !== 2 || agenda.reply?.answer === "declined" ||
+        s.tideSurvey.edition >= agenda.edition || s.month > suAgendaLastMeet(agenda.edition)) return "";
     const travel = ferryTravel(s);
-    if (!travel) return "先核对回古渡的完整航程。她有自己的勘测安排。";
-    return s.month + travel.months > suAgendaLastMeet(agenda.edition)
-      ? `回古渡至少需${travel.months}个月，按当前航程已赶不上会合。`
-      : `${travel.route}${travel.months ? `，回古渡需${travel.months}个月` : ""}。到潮隙口相见，等候至第${suAgendaLastMeet(agenda.edition)}月。`;
+    const last = suAgendaLastMeet(agenda.edition);
+    if (travel && s.month + travel.months > last)
+      return `回古渡至少需${travel.months}个月，已赶不上会合。她会独自勘测近壁。`;
+    const route = !travel ? "回古渡的路还得先在地图上核对。"
+      : travel.months ? `${travel.route}，最迟第${last - travel.months}月启程，船程${travel.months}个月。`
+      : "已在古渡，到潮隙口会合。";
+    return route + surveyPreparation(s);
   }
   const tournament = tournamentLetterEdition(s, l.id);
   if (tournament) return tournamentLetterLead(s, tournament);
@@ -30,12 +36,13 @@ export function messageLead(s: State, l: Letter): string {
     if(latest?.id==='returned'||latest?.id==='resting') {
       const until=j.startedAt!+18;
       if(s.month>=until)return "这次返渡休养的日子已经过去，先候新的回音，不必按旧信赶路。";
-      if(s.outerSea.location==='ferry')return "已在外海古渡，选择“侧堤 · 苏婉宁返渡”，到石台旁当面问候。";
-      if(s.outerSea.location==='home'||s.outerSea.location==='guild'){
-        const q=seaQuote(s,{kind:s.outerSea.location==='home'?'sail':'guildReturn'});
-        return `从行旅现场循航路回古渡，单程${q.months}月，再寻侧堤石台。${s.month+q.months>=until?'按此路程会错过本次休养，等她后续回信即可。':'预计可赶上此次休养；到场后以实际去向为准。'}`;
-      }
-      return "先结束眼前的行程，返回古渡，再查看侧堤去向。";
+      const travel = ferryTravel(s);
+      if (!travel) return "先安顿好眼前的事，再核对回古渡的路程。";
+      if (!travel.months) return "已在外海古渡，去侧堤石台旁找苏婉宁。";
+      const timing = s.month + travel.months >= until
+        ? "照此走会错过她在古渡休养的日子，等她来信就好。"
+        : `最迟第${until - travel.months - 1}月动身，预计可赶上她在侧堤休养的日子。`;
+      return `${travel.route}，单程${travel.months}月。${timing}`;
     }
     return "可沿旧信路联系；古渡侧堤留有去向线索，出行期间不能当面探望。";
   }

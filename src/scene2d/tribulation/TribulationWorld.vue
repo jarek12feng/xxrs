@@ -2,6 +2,7 @@
 import ThunderHorizon from "./ThunderHorizon.vue";
 import ThunderImplement from "./ThunderImplement.vue";
 import { computed, watch } from "vue";
+import { useBattleTempo } from "../combat/battle-tempo";
 import {useActorPlayback} from "../../presentation/actor-action/use-actor-playback";
 import type { TribulationPresentation } from "./presentation";
 const props = defineProps<{ scene: TribulationPresentation }>();
@@ -9,11 +10,13 @@ const emit = defineEmits<{ performing: [value: boolean] }>();
 const playback=useActorPlayback<boolean>({onEnd:()=>emit('performing',false)});
 const playing=computed(()=>playback.frame.value===true);
 const finish=playback.stop;
+const tempo = useBattleTempo();
+const duration = computed(() => 1300 / (tempo?.rate.value || 1));
 const form=computed(()=>playing.value ? props.scene.result?.form : props.scene.phase?.form);
 watch(()=>props.scene.result?.serial,()=>{
  finish();
- if(!props.scene.result)return;
- playback.play([{value:true,durationMs:1300}]);
+ if(!props.scene.result || tempo?.rate.value === 0)return;
+ playback.play([{value:true,durationMs:duration.value}]);
  if(playing.value)emit('performing',true);
 });
 </script>
@@ -22,6 +25,7 @@ watch(()=>props.scene.result?.serial,()=>{
     class="thunder-world"
     :class="[{ playing, cleared: scene.cleared }, form ? `form-${form}` : '']"
     :style="{
+      '--exchange-duration': duration + 'ms',
       '--light':
         (playing ? scene.result?.color : scene.phase?.color) || '#a6ecff',
     }"
@@ -89,10 +93,13 @@ watch(()=>props.scene.result?.serial,()=>{
 }
 .phase-field { position:absolute; left:20%; width:38%; top:8%; height:66%; opacity:.55; }
 .phase-field i { position:absolute; border:1px solid var(--light); box-shadow:0 0 18px color-mix(in srgb, var(--light), transparent 75%); }
-.playing.form-body .phase-field { animation: pressure-ring 1.3s ease both; }
-.playing.form-mind .phase-field { animation: split-current 1.3s ease both; }
+.playing :deep(.thunder-horizon > *), .playing :deep(.thunder-implement > *) {
+  animation-duration: var(--exchange-duration);
+}
+.playing.form-body .phase-field { animation: pressure-ring var(--exchange-duration) ease both; }
+.playing.form-mind .phase-field { animation: split-current var(--exchange-duration) ease both; }
 .playing.form-mind .bolt { width:15%;left:33%; }
-.playing.form-unity .phase-field { animation: converge 1.3s ease both; }
+.playing.form-unity .phase-field { animation: converge var(--exchange-duration) ease both; }
 .playing.form-unity .bolt { width:30%;left:25%; }
 @keyframes pressure-ring { 40% {transform:scale(.86);opacity:.9} 100% {transform:scale(1.06);opacity:.4} }
 @keyframes split-current { 35% {transform:translateX(-3%);opacity:.8} 70% {transform:translateX(3%)} }
@@ -134,7 +141,7 @@ watch(()=>props.scene.result?.serial,()=>{
   width: 23%;
   object-fit: contain;
   z-index: 4;
-  animation: fall 1.3s both;
+  animation: fall var(--exchange-duration) both;
   filter: drop-shadow(0 0 16px var(--light));
 }
 .impact {
@@ -145,7 +152,7 @@ watch(()=>props.scene.result?.serial,()=>{
   height: 26%;
   object-fit: contain;
   z-index: 3;
-  animation: impact 1.3s both;
+  animation: impact var(--exchange-duration) both;
 }
 .ward {
   position: absolute;
@@ -155,7 +162,7 @@ watch(()=>props.scene.result?.serial,()=>{
   width: 29%;
   object-fit: contain;
   z-index: 3;
-  animation: ward 1.3s both;
+  animation: ward var(--exchange-duration) both;
 }
 .thunder-readout {
   position: absolute;
@@ -198,7 +205,7 @@ watch(()=>props.scene.result?.serial,()=>{
   font-size: 27px;
   text-shadow: 0 2px 8px #000;
   z-index: 5;
-  animation: receipt 1.3s both;
+  animation: receipt var(--exchange-duration) both;
 }
 .exchange small {
   display: block;
@@ -220,7 +227,7 @@ watch(()=>props.scene.result?.serial,()=>{
   display: none;
 }
 .playing .thunder-hero {
-  animation: brace 1.3s both;
+  animation: brace var(--exchange-duration) both;
 }
 @keyframes fall {
   0%,

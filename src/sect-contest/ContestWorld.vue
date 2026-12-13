@@ -4,15 +4,17 @@ import type {State} from '../world';
 import type {Move} from '../expedition/content';
 import type {CombatSnapshot} from '../scene2d/combat/sequence';
 import CombatField from '../scene2d/combat/CombatField.vue';
+import WorkPose from "../scene2d/WorkPose.vue";
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import {heroArt} from '../presentation/art';
 import {observeActionEnvironment} from '../presentation/actor-action/environment';
-import { resolveTurn } from '../combat';
+import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import {contestFoes} from './content';
-import {contestExchange} from './rules';
+import {contestRound} from './rules';
 const props=defineProps<{game:State;guest?:typeof contestFoes[number];lastMove?:Move}>();
 const emit=defineEmits<{finishing:[active:boolean]; talk:[]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
+const tempo = useBattleTempo();
 let timer:ReturnType<typeof setTimeout>|undefined;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
 function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;if(finish.value)emit('finishing',false);finish.value=null;}
@@ -23,13 +25,15 @@ function live(s:State):CombatSnapshot|null {
 watch(()=>props.game,(now,before)=>{
  clear();const prev=live(before);
  if(!prev||now.sectContest.duel||now.sectContest.results.length!==before.sectContest.results.length+1||!props.lastMove||document.hidden||environment?.reduced())return;
- const p=contestExchange(before,props.lastMove);
+ const speed=tempo?.rate.value ?? 1;
+ if(!speed)return;
+ const p=contestRound(before,props.lastMove);
  if(!p)return;
- const {battle, outcome} = resolveTurn(before.sectContest.duel!,p,{turnLimit:12,resolution:'simultaneous'});
+ const {battle, outcome} = p;
  if(outcome!==now.sectContest.results.at(-1))return;
  emit('finishing',true);
  finish.value={...prev,turn:battle.turn,player:battle.hp,enemy:battle.enemy,effect:props.lastMove};
- timer=setTimeout(clear,960);
+ timer=setTimeout(clear,960 / speed);
 });
 onMounted(()=>{environment=observeActionEnvironment(clear);});
 onBeforeUnmount(()=>{clear();environment?.dispose();});
@@ -43,7 +47,8 @@ const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
    <button v-if="visibleGuest" type="button" class="contest-opponent opponent-talk"
      data-hotspot="host" :aria-label="visibleGuest.name" @click="emit('talk')">
-     <img :src="visibleGuest.art" :alt="visibleGuest.name"/>
+     <WorkPose v-if="game.sectContest.stage === 'invited' && visibleGuest.art === contestFoes[0].art" motion="xu-salute" />
+     <img v-else :src="visibleGuest.art" :alt="visibleGuest.name"/>
      <span>{{ visibleGuest.name }}</span>
    </button>
   </template>

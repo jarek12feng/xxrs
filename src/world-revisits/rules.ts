@@ -1,6 +1,6 @@
 import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
-import { quoteSettlement, settleResources } from "../economy";
+import { formatStones, quoteSettlement, settleResources, type ResourceAmounts } from "../economy";
 import { revisitView, type RevisitSite } from "./projection";
 export type RevisitAction = { site: RevisitSite; offer: "herbs" | "spirit" };
 /** Exact physical site; projection itself remains usable in notes and tests anywhere. */
@@ -35,8 +35,8 @@ export function revisitQuote(s: State, a: RevisitAction) {
     error ||= "先完成眼前行功";
   if (!revisitLocation(s, a.site)) error ||= "回到对应旧地，再当面办理补给";
   if (!offer) error ||= "尚无这段亲历留下的补给渠道";
-  const cost = offer?.cost ?? {},
-    reward = offer?.reward ?? {};
+  const cost: ResourceAmounts = offer?.cost ?? {};
+  const reward: ResourceAmounts = offer?.reward ?? {};
   error ||= quoteSettlement(s, cost, reward).error;
   return {
     error,
@@ -50,10 +50,11 @@ export function revisitQuote(s: State, a: RevisitAction) {
 export function runRevisit(input: State, a: RevisitAction, id: string): State {
   if (input.seen.includes(id)) return input;
   const q = revisitQuote(input, a);
-  if (q.error) return input;
+  if (q.error || q.cost.stones === undefined) return input;
   const s = structuredClone(input);
   if (settleResources(s, q.cost, q.reward).error) return input;
-  const text = `${q.label}已交接。${q.reason}这张补给单已照价结清。`;
+  const received = a.offer === "herbs" ? `灵草 ${q.reward.herbs} 株` : `养神丹 ${q.reward.spirit} 枚`;
+  const text = `你在${a.site === "estate" ? "药庄" : "古渡药船"}付了灵石 ${formatStones(q.cost.stones)}，收下${received}。还剩灵石 ${formatStones(s.stones)}。`;
   s.log.unshift({ month: s.month, kind: "major", text });
   s.log = s.log.slice(0, 180);
   if (a.site === "estate") s.foundationJourney.last = text;

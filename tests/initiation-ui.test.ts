@@ -80,7 +80,10 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
  expect(document.querySelector('.quick-dock')?.textContent).toContain('储物袋');expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
  expect(document.querySelector('.quick-dock')?.textContent.includes('师门与委托')).toBe(route==='sect');
  const caseButton = button('入道功法木匣');
- expect(caseButton.querySelectorAll('img')).toHaveLength(3);
+ expect(caseButton.querySelector('img')?.getAttribute('src')).toBe('/art/initiation/manual-desk.webp');
+ expect(document.querySelector('.learning-scene .manual-student')).toBeTruthy();
+ await click('季衡');
+ expect(document.querySelector('.manual-gifts')?.querySelectorAll('.gift-option')).toHaveLength(3);
  expect(caseButton.querySelector('.hotspot-mark')).toBeNull();
  await click('入道功法木匣');
  expect(document.querySelector('.learning-scene h2')?.textContent).toContain('听松药坪');

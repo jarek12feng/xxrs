@@ -1,4 +1,66 @@
 /* Opening composition: readable choices, a clear silhouette, and a path into the world. */
+.world-wallpaper.moon-gate-title {
+  background: #101c2a url("/art/title/moon-gate.webp") 82% top / cover no-repeat;
+}
+.moon-gate-title::after {
+  background: linear-gradient(90deg, #06111fc2, #0714238c 29%, transparent 49%),
+    linear-gradient(#09132255, transparent 16% 70%, #09132255);
+}
+.moon-gate-title ~ .game-hud { background: transparent; }
+.moon-gate-title ~ .game-hud button { background: #0b1b2add; }
+.moon-gate-title ~ .game-hud .brand { visibility: hidden; }
+.immersive-shell:has(> .moon-gate-title) { padding-bottom: 16px; }
+.immersive-shell .moon-gate-title ~ .title-screen {
+  background: none;
+  border: none;
+  padding: 0;
+  max-width: min(375px, 34vw);
+  text-shadow: 0 2px 5px #071321, 0 0 14px #071321;
+}
+.moon-gate-title ~ .title-screen .eyebrow {
+  font-size: 13px;
+  letter-spacing: .32em;
+  color: #ebcd95;
+}
+.moon-gate-title ~ .title-screen h1 {
+  margin: 0;
+  font-size: clamp(42px, 5.6vw, 80px);
+  line-height: 1.3;
+  color: #fff0cb;
+}
+.moon-gate-title ~ .title-screen .title-scope {
+  margin-top: 12px;
+  color: #e6dbc4;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.moon-gate-title ~ .title-screen button {
+  font-size: 17px;
+  letter-spacing: .14em;
+  background: linear-gradient(95deg, #0b1a2ef5, #102438af);
+  border: 1px solid #d6b98180;
+  border-radius: 2px;
+}
+.moon-gate-title ~ .title-screen button:first-of-type {
+  margin-top: 12px;
+  color: #ffedbd;
+  border-color: #f0cf89;
+  background: linear-gradient(95deg, #604321f5, #3a2d22df);
+}
+.moon-gate-title ~ .title-screen button small { letter-spacing: .04em; color: #fff1d0; }
+.moon-gate-title ~ .title-screen button:is(:hover, :focus-visible):enabled {
+  background: #30465b;
+  border-color: #ffe0a0;
+}
+@media (min-width: 701px) and (max-height: 780px) {
+  .immersive-shell .moon-gate-title ~ .title-screen { margin-top: 2vh; gap: 8px; }
+  .moon-gate-title ~ .title-screen button { padding-block: 9px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .world-wallpaper.moon-gate-title { background-size: auto 54vh; background-position: right top; }
+  .moon-gate-title::after { background: linear-gradient(transparent 24vh, #101c2a 54vh); }
+  .immersive-shell .moon-gate-title ~ .title-screen { margin: max(16px, calc(30vh - 80px)) auto 0; max-width: 375px; }
+}
 .immersive-shell .title-screen {
   margin: clamp(24px, 5vh, 64px) 0 0 6vw;
   max-width: 410px;

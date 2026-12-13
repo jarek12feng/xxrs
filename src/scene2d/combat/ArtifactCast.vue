@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { ARRAY_CORE_X, ARRAY_CORE_Y, type ArtifactEffect } from "./artifact-effects";
 import type { CombatPhase } from "./sequence";
+import RelicEntrance from "./RelicEntrance.vue";
 const props = defineProps<{
   effect: ArtifactEffect;
   phase: CombatPhase;
@@ -25,19 +26,22 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
       <g v-if="effect.shape === 'seal'">
         <g class="pressure">
           <ellipse cx="97" cy="54" rx="18" ry="3.3" />
+          <path class="seal-mark" d="M79 55L92 49H104L115 55L100 61H91Z M86 55L94 51H102L108 55L99 59H93Z"/>
           <path d="M74 54q8-2 9-5m26 1q3 4 11 4" />
         </g>
         <path
           v-if="phase === 'impact'"
           class="seal-fall"
-          d="M92 10v22m9-25v28"
+          d="M79 18V37M82 10v22m9-25v28M95 16V39"
         />
       </g>
       <g v-else-if="effect.shape === 'sword'">
+        <path v-if="phase === 'strike' || phase === 'impact'" class="sword-current"
+          :d="sheltered ? 'M16 45Q48 27 95 45Q52 19 16 45Z' : 'M16 45Q53 46 100 37Q54 54 16 45Z'" />
         <path
           v-if="phase === 'strike' || phase === 'impact'"
           class="blade-wake"
-          :d="sheltered ? 'M9 52 Q48 25 95 45' : 'M9 55 Q53 48 100 37'"
+          :d="sheltered ? 'M16 45 Q48 25 95 45' : 'M16 45 Q53 46 100 37'"
         />
         <path
           v-if="!sheltered && phase === 'impact'"
@@ -47,7 +51,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
         <path
           v-if="phase === 'return'"
           class="blade-return"
-          :d="sheltered ? 'M95 45 Q53 76 9 52' : 'M100 37 Q60 57 9 52'"
+          :d="sheltered ? 'M95 45 Q53 76 16 45' : 'M100 37 Q60 57 16 45'"
         />
         <g v-if="sheltered && phase === 'return'" class="tide-ward">
           <path class="ward-curtain" d="M7 41Q28 53 21 67Q14 77-5 78Q12 68 14 56Z" />
@@ -72,6 +76,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
       </g>
     </svg>
     <div class="relic-position">
+      <RelicEntrance :shape="effect.shape" />
       <img :src="effect.image" alt="" class="relic" />
     </div>
   </div>
@@ -93,49 +98,50 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 }
 .relic-position {
   position: absolute;
-  left: 9%;
-  top: 52%;
+  left: 16%;
+  top: 45%;
   width: clamp(38px, 18%, 96px);
   aspect-ratio: 1;
   translate: -50% -50%;
 }
 .relic {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(1px 3px 2px #192319aa);
+  filter: drop-shadow(1px 3px 2px #192319aa) drop-shadow(0 0 3px #fff1b88a);
 }
 [data-shape="seal"] .relic-position {
-  width: clamp(38px, 15%, 85px);
+  width: clamp(46px, 19%, 104px);
   transition:
-    left 210ms ease-out,
-    top 170ms ease-in,
-    scale 170ms;
+    left var(--beat-time) ease-out,
+    top var(--beat-time) ease-in,
+    scale var(--beat-time);
 }
 [data-shape="seal"].approach .relic-position {
   top: 30%;
-  animation: lift 180ms ease-out;
+  animation: lift var(--beat-time) ease-out;
 }
 [data-shape="seal"].strike .relic-position {
-  left: 97%;
+  left: 87%;
   top: 8%;
   scale: 1.35;
 }
 [data-shape="seal"].impact .relic-position {
-  left: 97%;
-  top: 34%;
+  left: 87%;
+  top: 37%;
   scale: 1.45;
-  transition-duration: 105ms;
+  transition-duration: calc(var(--beat-time) * .35);
 }
 [data-shape="seal"].return .relic-position {
-  left: 97%;
-  top: 34%;
+  left: 87%;
+  top: 37%;
   scale: 0.55;
   opacity: 0;
   transition:
-    opacity 190ms,
-    scale 190ms;
+    opacity var(--beat-time),
+    scale var(--beat-time);
 }
 .pressure {
   opacity: 0;
@@ -148,30 +154,39 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   scale: 0.65;
 }
 .impact .pressure {
-  animation: pressure-wave 300ms ease-out both;
+  animation: pressure-wave var(--beat-time) ease-out both;
 }
 .seal-fall {
   stroke: #fbdf9a;
   stroke-width: 2;
-  animation: fade 240ms ease-out both;
+  animation: fade var(--beat-time) ease-out both;
+}
+.seal-mark {
+  fill-rule: evenodd;
+  fill: #ffb54b88;
+  stroke: #ffda92;
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 3px #c06436);
 }
 [data-shape="sword"] .relic-position {
-  width: clamp(48px, 21%, 115px);
+  width: clamp(58px, 24%, 134px);
+  /* The tip extends past the image centre by roughly half a blade. */
+  --blade-tip-x: 83%;
 }
 [data-shape="sword"] .relic {
-  rotate: 56deg;
+  rotate: 38deg;
 }
 [data-shape="sword"].strike .relic-position {
-  animation: cast-blade 225ms linear both;
+  animation: cast-blade var(--beat-time) linear both;
 }
 [data-shape="sword"].impact .relic-position {
   left: var(--blade-tip-x, 95%);
   top: var(--blade-tip-y, 45%);
 }
-[data-tide="released"] {
-  --blade-tip-x: 100%;
+[data-tide="released"] .relic-position {
+  --blade-tip-x: 88%;
   --blade-tip-y: 37%;
-  --blade-mid-y: 48%;
+  --blade-mid-y: 44%;
   --blade-back-y: 52%;
 }
 [data-tide="released"] .blade-wake {
@@ -181,7 +196,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 .tide-ward {
   stroke: #a5ebd9;
   stroke-width: 1.8;
-  animation: fade 220ms ease-out both;
+  animation: fade var(--beat-time) ease-out both;
 }
 .ward-curtain {
   fill: #529b8f78;
@@ -191,10 +206,10 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   stroke: #e7fff7;
   stroke-width: 1.7;
   filter: drop-shadow(0 1px 2px #459f92);
-  animation: fade 255ms ease-out both;
+  animation: fade var(--beat-time) ease-out both;
 }
 [data-shape="sword"].return .relic-position {
-  animation: recall-blade 220ms linear both;
+  animation: recall-blade var(--beat-time) linear both;
 }
 [data-shape="sword"].return .relic {
   rotate: 224deg;
@@ -203,20 +218,35 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   stroke: #b8f5e5;
   stroke-width: 3;
   filter: drop-shadow(0 2px 2px #388780);
-  animation: reveal-from-caster 220ms linear both;
+}
+.sword-current {
+  fill: #65e2d599;
+  filter: drop-shadow(0 2px 4px #4bbca9);
+}
+.strike .blade-wake,
+.strike .sword-current {
+  animation: reveal-from-caster var(--beat-time) linear both;
 }
 .blade-return {
   stroke: #82c9b9;
   stroke-width: 2;
-  animation: reveal-from-foe 200ms linear both;
+  animation: reveal-from-foe var(--beat-time) linear both;
 }
 [data-shape="pearl"] .relic-position {
   left: 12%;
   top: 47%;
-  width: clamp(25px, 9%, 48px);
+  width: clamp(38px, 13%, 72px);
   transition:
-    scale 140ms,
-    opacity 180ms;
+    scale var(--beat-time),
+    opacity calc(var(--beat-time) * .6);
+}
+.approach .relic {
+  animation: manifest var(--beat-time) ease-out both;
+}
+@keyframes manifest {
+  from { opacity: .2; transform: scale(.45) translateY(28%); }
+  75% { opacity: 1; transform: scale(1.1); }
+  to { transform: scale(1); }
 }
 [data-shape="pearl"].strike .relic-position {
   scale: 0.84;
@@ -232,7 +262,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   stroke: #a0ede0;
   stroke-width: 2;
   filter: drop-shadow(0 1px 2px #266858);
-  animation: fade 300ms both;
+  animation: fade var(--beat-time) both;
 }
 .ward-light {
   fill: #69c9b86b;
@@ -244,15 +274,15 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   filter: drop-shadow(0 1px 2px #4d356b);
 }
 .incoming-travel {
-  animation: reveal-from-foe 190ms ease-in both;
+  animation: reveal-from-foe var(--beat-time) ease-in both;
 }
 .reflection-travel {
-  animation: reveal-from-caster 120ms ease-out both;
+  animation: reveal-from-caster calc(var(--beat-time) * .4) ease-out both;
 }
 .light-bloom {
   fill: #defff06e;
   stroke: none;
-  animation: sparkle-out 210ms 80ms both;
+  animation: sparkle-out calc(var(--beat-time) * .7) calc(var(--beat-time) * .27) both;
 }
 .reflected {
   stroke: #f1ffeb;
@@ -262,7 +292,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 .reflection-tip {
   stroke: #f1ffeb;
   stroke-width: 1.8;
-  animation: sparkle-out 180ms 110ms ease-out both;
+  animation: sparkle-out calc(var(--beat-time) * .6) calc(var(--beat-time) * .37) ease-out both;
 }
 @keyframes lift {
   from {
@@ -299,12 +329,12 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 /* Sample the two wake curves in battlefield coordinates so the blade stays on the crest. */
 @keyframes cast-blade {
   from {
-    left: 9%;
-    top: 52%;
+    left: 16%;
+    top: 45%;
   }
   25% {
-    left: 29%;
-    top: var(--blade-mid-y, 41%);
+    left: 33%;
+    top: var(--blade-mid-y, 38%);
   }
   50% {
     left: 50%;
@@ -337,8 +367,8 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
     top: var(--blade-back-y, 61%);
   }
   to {
-    left: 9%;
-    top: 52%;
+    left: 16%;
+    top: 45%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

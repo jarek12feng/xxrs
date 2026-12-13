@@ -243,6 +243,10 @@ watch(arriving, async (now) => {
   if (basket && !basket.closest('[inert]')) basket.focus({ preventScroll: true });
 });
 watch(arrivalPhase, (phase, before) => {
+  if (arriving.value && before === "unloaded" && phase === "sensed" && !document.hidden) {
+    stage?.playFirstBreath?.();
+    emit("sound", "discern");
+  }
   if (arriving.value && before === "landed" && phase === "unloaded") {
     const foot = ferryArrivalFoot(false);
     stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(false).x);

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import TechniqueCard from "./techniques/TechniqueCard.vue";
-import { techniqueIds } from "./techniques";
+import TechniqueShelf from "./techniques/TechniqueShelf.vue";
 
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
 import { cultivationGain, refineCost } from "./core";
@@ -25,8 +24,6 @@ import { familyQuestGoal, familyQuestPlace } from "./expedition/progression";
 import { computed, ref, watch } from "vue";
 import {
   places,
-  trainingError,
-  techniques,
   promotionError,
   queueActions,
   actionError,
@@ -93,15 +90,6 @@ function selectFamilySite(place: Place) {
     familyAtlas.value.querySelector("summary")?.focus();
   }
 }
-const knownTechniques = computed(() => techniqueIds
-  .filter(id => props.game.journey.known.includes(id))
-  .map(id => ({
-    id,
-    error: trainingError(props.game, id),
-    equipped: props.game.journey[techniques[id].slot] === id,
-  }))
-  .sort((a, b) => Number(!!a.error) - Number(!!b.error) || Number(b.equipped) - Number(a.equipped)));
-const unlearnedTechniques = computed(() => techniqueIds.filter(id => !props.game.journey.known.includes(id)));
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
 const hasOfficeBusiness = computed(() => currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0);
@@ -380,32 +368,13 @@ const room = computed(() =>
       class="world-content skills-panel"
       aria-label="功法操作区"
     >
-      <p>
-        心得 {{ game.study }} / 4 · 主修：{{
-          game.journey.main ? techniques[game.journey.main].name : "未装配"
-        }}
-        · 辅修：{{
-          game.journey.support
-            ? techniques[game.journey.support].name
-            : "未装配"
-        }}
-      </p>
       <LearningChoices :game="game" :busy="busy" @act="storyTravel.act($event)" />
-      <section v-if="knownTechniques.length" aria-label="已习得功法">
-        <h3>已习得</h3>
-        <TechniqueCard v-for="item in knownTechniques" :key="item.id" :id="item.id" :game="game"
-          :locked="locked" :training-error="item.error" @act="storyTravel.act($event)" />
-      </section>
+      <TechniqueShelf :game="game" :locked="locked" @act="storyTravel.act($event)" />
       <SpiritSummary v-if="game.spirit.manual !== 'none' || game.spirit.jade !== 'none' || game.spirit.trauma" :game="game" :busy="busy" @act="emit('act',$event)" />
-      <details v-if="unlearnedTechniques.length" class="unlearned-techniques" :open="!knownTechniques.length">
-        <summary>可求教功法 · {{ unlearnedTechniques.length }} 册</summary>
-        <TechniqueCard v-for="id in unlearnedTechniques" :key="id" :id="id" :game="game"
-          :locked="locked" @act="storyTravel.act($event)" />
-      </details>
       <details class="skills-reference">
         <summary>查看装配与研修规则</summary>
         <p>主修与辅修各生效一本。宗门与探索也可授予功法；研修所需心得会保留。</p>
-        <p>修为加成只在炼气阶段生效。攻守预览按当前境界计算，炼气组试剑榜另有擂规。</p>
+        <p>功法对吐纳的助益随境界而变。交锋时的攻守按当前境界折算，炼气组试剑榜另有擂规。</p>
       </details>
     </div>
     <div
@@ -512,7 +481,15 @@ const room = computed(() =>
 @media (min-width: 901px) {
   .modal[data-panel="world"]:has(.story-atlas-layout) > .panel-heading { height: auto; min-height: 0; padding: 4px 0; margin-bottom: 8px; }
   .modal[data-panel="world"]:has(.story-atlas-layout) > .panel-heading h2 { margin: 0; }
+  .world-content:has(> .story-atlas-layout) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 18px;
+    align-items: center;
+  }
+  .world-content:has(> .story-atlas-layout) > :is(nav, .atlas-objective) { padding-block: 0; margin: 0; }
   .story-atlas-layout {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 340px);
   }
   .story-atlas-layout > .world-atlas { grid-area: 1 / 1; min-width: 0; }
@@ -524,8 +501,8 @@ const room = computed(() =>
 
 <style scoped>
 .skills-panel { font-size: var(--scene-panel-text, 16px); }
-.unlearned-techniques, .skills-reference { margin-block: 12px; }
-.unlearned-techniques > summary, .skills-reference > summary { cursor: pointer; }
+.skills-reference { margin-block: 12px; }
+.skills-reference > summary { cursor: pointer; }
 .family-route { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 10px; }
 .family-route > nav { grid-column:1; margin:0; }
 .family-route > .family-atlas { grid-column:2; }

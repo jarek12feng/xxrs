@@ -14,6 +14,8 @@ import { preparationCompleted, preparationOutcome, workshopFundingStep, type Pre
 import { tempers, temperInfo, type Temper } from "./state";
 import { workshopLock, workshopLocationError, type WorkshopOrder } from "./rules";
 import WorkshopOrders from "./WorkshopOrders.vue";
+import EarnedItem from "../feedback/EarnedItem.vue";
+import { workshopYield, type ItemYield } from "../feedback/item-yield";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -25,6 +27,18 @@ type Item = Product | "herbs" | MaterialTier;
 const category = ref<Category>(props.game.journey.relics.sword || props.game.journey.relics.vial ? "relic" : "medicine");
 const item = ref<Item>(category.value === "relic" ? props.game.journey.equipped ?? (props.game.journey.relics.sword ? "sword" : "vial") : "healing");
 const selectedTemper = ref<Temper | null>(null);
+const result = ref<ItemYield>();
+let submitted: WorkshopOrder | undefined;
+function submit(intent: Intent) {
+  submitted = intent.type === "workshop" ? intent.order : undefined;
+  result.value = undefined;
+  emit("act", intent);
+}
+watch(() => props.game, (after, before) => {
+  result.value = submitted ? workshopYield(before, after, submitted) : undefined;
+  submitted = undefined;
+});
+watch(item, () => { result.value = undefined; submitted = undefined; });
 
 function isRelic(id: Item): id is Relic {
   return id === "sword" || id === "vial";
@@ -172,7 +186,8 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
             {{ equipped ? '换上' : '装配' }}{{ current.name }}
           </button>
         </header>
-        <p class="workshop-purpose">{{ relic ? current.hint.split('。', 1)[0] + '。' : current.hint }}</p>
+        <EarnedItem v-if="result && result.label === current.name" :item="result" />
+        <p v-else class="workshop-purpose">{{ relic ? current.hint.split('。', 1)[0] + '。' : current.hint }}</p>
         <div v-if="relic && swap" class="workshop-comparison">
           <p>当前装配 {{ equipped ? products[equipped].name : '无' }}</p>
           <p v-if="swap.error" class="workshop-reason">{{ swap.error }}</p>
@@ -185,7 +200,7 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
           </template>
           <p v-else>基础攻守维持不变。</p>
         </div>
-        <p v-if="completedRelicOrder" role="status">{{ completedRelicOrder }}</p>
+        <p v-if="completedRelicOrder && !result" role="status">{{ completedRelicOrder }}</p>
 
         <section v-if="relic && current.rank" class="workshop-section" aria-label="精炼">
           <h4>精炼 {{ current.rank }}/{{ maxRank }}</h4>
@@ -193,12 +208,12 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
           <p v-else-if="!game.realm" class="workshop-reason">筑基后可精炼</p>
           <template v-else>
             <GrowthPreview v-if="!lock && !locationError" :game="game" :request="{kind:'refine', id:relic}" compact />
-            <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="productOrders" @act="emit('act', $event)" />
+            <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="productOrders" @act="submit" />
           </template>
         </section>
         <template v-else-if="productOrders.length">
           <GrowthPreview v-if="relic && !lock && !locationError" :game="game" :request="{kind:'refine', id:relic}" compact />
-          <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="productOrders" @act="emit('act', $event)" />
+          <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="productOrders" @act="submit" />
         </template>
 
         <section v-if="relic && engraving" class="workshop-section" aria-label="器纹">
@@ -215,7 +230,7 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
             <template v-if="engravingOption">
               <p>{{ engravingOption.hint }}</p>
               <GrowthPreview :game="game" :request="{kind:'temper', id:relic, temper:engravingOption.temper}" compact />
-              <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="engravingOption.orders" @act="emit('act', $event)" />
+              <WorkshopOrders v-model:selection="selection" :game="game" :busy="busy" :orders="engravingOption.orders" @act="submit" />
             </template>
           </template>
         </section>

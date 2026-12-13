@@ -49,11 +49,49 @@ it("古渡旧图为独立现场对象，选择只读、补给扣款且不跳转�
   expect(document.body.textContent).toContain("共享的潮图");
   const details = document.querySelector(".revisit-panel details")!;
   details.setAttribute("open", "");
+  expect(details.textContent).toContain("48 中品");
   await click("向药船补灵草4");
   expect(game.value.herbs).toBe(before.herbs + 4);
   expect(game.value.stones).toBe(before.stones - 6);
   expect(game.value.outerSea.cleared).toBe(2);
+  expect(details.textContent).toContain(`现有灵草 ${before.herbs + 4}`);
+  expect(game.value.outerSea.last).toContain("6 下品");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
+});
+
+it("药庄在旧工单上可交一次药材，买草不代交单，读档不会重领", async () => {
+  const start = estateRevisitCheckpoint("careful");
+  start.herbs = 0;
+  const game = shallowRef(start);
+  const sent: Intent[] = [];
+  app = createApp({ render: () => h(FoundationPanel, {
+    game: game.value, mode: "journey", busy: false,
+    onAct: (intent: Intent) => {
+      sent.push(intent);
+      game.value = dispatch(game.value, { ...intent, id: "estate-old-order-" + sent.length });
+    },
+  }) });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await click("药床与旧工单");
+  const panel = () => document.querySelector(".revisit-panel")!;
+  const order = () => panel().querySelector<HTMLButtonElement>(".estate-order button");
+  expect(order()?.disabled).toBe(true);
+  expect(order()?.textContent).toContain("2 中品 20 下品");
+  expect(order()?.textContent).toContain("1 月");
+  expect(sent).toHaveLength(0);
+  panel().querySelector<HTMLDetailsElement>("details:last-child")!.open = true;
+  await click("按药庄旧单补灵草4");
+  expect(game.value.month).toBe(start.month);
+  expect(order()?.disabled).toBe(false);
+  await click("交给岑霁");
+  expect(sent).toHaveLength(2);
+  expect(game.value.month).toBe(start.month + 1);
+  expect(game.value.herbs).toBe(2);
+  expect(game.value.stones).toBe(start.stones - 6 + 220);
+  game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+  await nextTick();
+  expect(order()).toBeNull();
+  expect(panel().textContent).toContain("这季的药材已经交清");
 });
 
 it("侧廊测记送到后留在古渡，翻看测记可直接对照潮时且不推进世界", async () => {
@@ -162,4 +200,79 @@ it("雪线亲自试过引绳后，旅亭的留话接着这份经历且保留证�
   expect(note).toContain('留话只记绳位');
   expect(emitted).toEqual([]);
   expect(game.value).toEqual(before);
+});
+
+it("药庄木尺随筑基年月换人，读档、重看与交单共享同一现场", async () => {
+  const source = estateRevisitCheckpoint();
+  const game = shallowRef(source);
+  const sent: Intent[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  app = createApp({ render: () => h(FoundationPanel, {
+    game: game.value, busy: false, onAct: (intent: Intent) => sent.push(intent),
+  }) });
+  app.mount(host);
+  const marker = () => host.querySelector<HTMLButtonElement>('[data-hotspot="revisit"]');
+  async function at(months: number) {
+    const s = structuredClone(source);
+    s.month = s.proofChronicle!.entries.find(e => e.fact === "foundation")!.month + months;
+    game.value = s;
+    await nextTick();
+    expect(host.querySelectorAll('[data-hotspot="revisit"]')).toHaveLength(1);
+    return marker()?.dataset.generation;
+  }
+  expect(await at(-1)).toBeUndefined();
+  const landscape = () => Array.from(host.querySelectorAll<HTMLElement>(".scene-landscape")).at(-1)?.style.backgroundImage;
+  const person = (id: string) => host.querySelector<HTMLElement>('.scene-actor[data-hotspot="' + id + '"]')!;
+  const duty = () => ["encounter", "estate-worker"].map(id => {
+    const actor = person(id);
+    return [actor.style.left, actor.querySelector("svg")?.getAttribute("viewBox")];
+  });
+  expect(await at(0)).toBe("seedlings");
+  expect(landscape()).toContain("herb-estate");
+  const first = duty();
+  await at(3);
+  expect(duty()).not.toEqual(first);
+  await at(0);
+  expect(duty()).toEqual(first);
+  expect(await at(59)).toBe("seedlings");
+  expect(await at(60)).toBe("measure");
+  expect(landscape()).toContain("estate-gallery");
+  const spring = duty();
+  expect(spring[0][0]).not.toBe(spring[1][0]);
+  expect(await at(239)).toBe("measure");
+  expect(await at(240)).toBe("teach");
+  expect(landscape()).toContain("estate-hall");
+  expect(person("estate-worker").querySelector('[data-motion="xu-roots"]')).toBeTruthy();
+  expect(person("encounter").querySelector('[data-motion="cen-mortar"]')).toBeTruthy();
+  expect(duty()[0]).not.toEqual(spring[0]);
+  expect(duty()[1]).not.toEqual(spring[1]);
+  const companion = host.querySelector<HTMLElement>(".companion-figure");
+  expect(companion?.style.left).toBe("85%");
+  expect(await at(719)).toBe("teach");
+  expect(await at(720)).toBe("successors");
+  expect(await at(1200)).toBe("successors");
+  expect(landscape()).toContain("estate-ginkgo");
+  expect(person("estate-worker").getAttribute("aria-label")).toBe("许芦");
+  const snapshot = JSON.stringify(game.value);
+  game.value = JSON.parse(snapshot);
+  await nextTick();
+  expect(marker()?.dataset.generation).toBe("successors");
+  expect(person("encounter").getAttribute("aria-label")).toContain("岑霁");
+  marker()!.click();
+  await nextTick();
+  expect(host.querySelector(".season-trace")?.textContent).toContain("旧尺");
+  expect(host.querySelector(".estate-order button")).toBeTruthy();
+  expect(JSON.stringify(game.value)).toBe(snapshot);
+  expect(sent).toEqual([]);
+
+  const player = journeyPlayer(structuredClone(source));
+  player.act({ kind: "sideResolve", side: "estate", outcome: "shared" });
+  player.act({ kind: "revisit", side: "estate" });
+  const late = structuredClone(player.state);
+  late.month = late.proofChronicle!.entries.find(e => e.fact === "foundation")!.month + 1200;
+  game.value = late;
+  await nextTick();
+  expect(person("estate-worker").getAttribute("aria-label")).toBe("许家药工");
+  expect(person("estate-worker").style.left).not.toBe(person("closure").style.left);
+  expect(person("estate-worker").style.left).not.toBe(person("encounter").style.left);
 });

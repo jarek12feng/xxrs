@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { suAttire } from "../presentation/su-attire";
 import { friendDialogue } from "./dialogue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { computed, ref, watch, useId } from 'vue';
@@ -6,7 +7,7 @@ import type { State, Intent } from '../world';
 import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import { heroArt } from '../presentation/art';
 import { friendPresence } from './presence';
-import { friendSiteText } from './visit';
+import { friendSiteText, sideDikeNote } from './visit';
 import { useSceneApproach } from '../scene2d/use-scene-approach';
 import { useVisitPerformance } from './use-visit-performance';
 import { visitPose, visitPoseAtlas, visitPoseFrames } from './visit-poses';
@@ -15,18 +16,19 @@ const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('');
 const presence=computed(()=>friendPresence(props.game));
+const note=computed(()=>presence.value==='departed' ? sideDikeNote(props.game) : undefined);
 const present=computed(()=>presence.value==='resting');
 const walkReady=ref(false);
 const approach=useSceneApproach({animated:()=>walkReady.value,initial:{x:28,y:82}});
 const performance=useVisitPerformance(()=>props.game.friendJourney.visitedAt,()=>present.value);
 const phase=performance.phase;
-const pose=computed(()=>visitPose(phase.value,props.game.friendJourney.visitedAt!==null,props.game.friendJourney.suppliedAt!==null));
+const pose=computed(()=>visitPose(phase.value,props.game.friendJourney,selected.value==='friend'));
 const frame=computed(()=>visitPoseFrames[pose.value]);
 const atlasReady=ref(false);
 const atlasFailed=ref(false);
 const poseClipId=useId();
 
-const caption=computed(()=>phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.suppliedAt!==null?'她指尖划过浅滩，停在最窄的一格。':'她将两页泡软的纸掀开，指了指断线处。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
+const caption=computed(()=>phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.suppliedAt!==null?'她指尖划过浅滩，停在最窄的一格。':'她翻过两页，指了指墨线断开的地方。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
 function select(id:string){
  if(id==='exit'){approach.cancel();performance.skip();emit('close');return;}
  if(id!=='friend')return;
@@ -41,7 +43,7 @@ function skipPerformance(){approach.skip();performance.skip();}
 watch(present,()=>{approach.cancel();performance.skip();});
 const quote=computed(()=>correspondenceQuote(props.game,{kind:'visitFriend'}));
 const goal=computed(()=>!present.value ? '沿旧记号查看去向，信路仍通。'
-  : props.game.friendJourney.visitedAt === null ? '她已返渡，可到石台旁问候。' : '测记还摊在石台上。');
+  : props.game.friendJourney.visitedAt === null ? '她已返渡，可到石台旁问候。' : '可请她再展开测记。');
 const hotspots = computed(() => [
   present.value
     ? {id:'friend',kind:'person' as const,hitArea:{x:57,y:54,width:15,height:50},label:'苏婉宁',
@@ -56,7 +58,7 @@ const hotspots = computed(() => [
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
     <div v-if="present" class="visit-partner" :data-pose="pose">
-     <img v-if="!atlasReady || atlasFailed" class="pose-fallback" src="/art/companionship/shentinglan-work.webp" alt="苏婉宁在石台旁整理测记" />
+     <img v-if="!atlasReady || atlasFailed" class="pose-fallback" :src="suAttire.tide" alt="苏婉宁在石台旁整理测记" />
      <svg v-show="atlasReady && !atlasFailed" class="pose-frame" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet" role="img" :aria-label="frame.label">
       <defs><clipPath :id="poseClipId"><rect :x="frame.x" y="0" width="440" height="724" /></clipPath></defs>
       <image :href="visitPoseAtlas" width="2172" height="724" :clip-path="`url(#${poseClipId})`" @load="atlasReady=true" @error="atlasFailed=true" />
@@ -64,15 +66,15 @@ const hotspots = computed(() => [
     </div>
     <div v-else-if="presence === 'away' || presence === 'preparing'" class="visit-trace drying-rack" role="img"
       :aria-label="presence === 'away' ? '石台旁只剩空绳架' : '测潮绳已经重新结在架上'"><i v-if="presence === 'preparing'"></i></div>
-    <img v-else-if="presence === 'departed'" class="visit-trace left-note"
-      :src="game.friendJourney.visitedAt === null ? '/art/items/family-letter.webp' : '/art/items/route-map.webp'"
-      :alt="game.friendJourney.visitedAt === null ? '石台上的去向字条' : '石台上留着当面看过的浅滩测页'"/>
+    <img v-else-if="note" class="visit-trace left-note"
+      :src="note.map ? '/art/items/route-map.webp' : '/art/items/family-letter.webp'"
+      :alt="note.label"/>
    </div>
    <div v-if="caption" class="visit-caption" role="status">{{caption}} <button @click="skipPerformance">略过动作</button></div>
   </template>
   <template v-if="selected==='friend'">
    <details v-if="present && game.friendJourney.visitedAt!==null"><summary>这趟勘潮的经过</summary><p>{{friendSiteText(game)}}</p></details>
-   <p v-else role="status">{{friendSiteText(game)}}</p>
+   <p v-else role="status">{{note?.text ?? friendSiteText(game)}}</p>
    <button v-if="present && game.friendJourney.visitedAt===null" :disabled="busy || !!quote" @click="visit">问起这趟勘潮</button>
    <button v-if="present && game.friendJourney.visitedAt!==null" :disabled="busy" @click="performance.replay()">再看测记</button>
    <p v-if="present && game.friendJourney.visitedAt===null && quote">{{quote}}</p>
@@ -90,7 +92,7 @@ const hotspots = computed(() => [
 .visit-hero,.visit-partner{position:absolute;width:20%;height:56%;transform:translate(-50%,-100%);filter:drop-shadow(0 10px 8px #0008)}
 .visit-partner{left:57%;top:82%}
 .visit-hero img,.visit-partner img{width:100%;height:100%;object-fit:contain;object-position:bottom;transform-origin:50% 90%}
-.pose-frame{width:100%;height:100%;overflow:hidden}
+.pose-frame{width:100%;height:100%;overflow:hidden;transform:scaleX(-1)}
 .friend-actors[data-phase='acknowledge'] .visit-hero :deep(.character-sprite){animation:visit-nod .85s ease-in-out}
 .visit-caption{position:absolute;bottom:18px;left:20%;max-width:58%;padding:8px 16px;background:#102720ec;border:1px solid #baa77d;border-radius:8px;color:#f3e7cc;z-index:9}
 .visit-caption button{margin:0 0 0 12px}

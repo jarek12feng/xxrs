@@ -4,6 +4,7 @@ import type { CombatArt, Move } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { rescueEnemy, rescueExchange } from "./rules";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 
 export type RescueSnapshot = CombatSnapshot & { tell: Move };
 
@@ -22,6 +23,7 @@ export function rescueSnapshot(game: State): RescueSnapshot | null {
 }
 
 export function useRescueBattleField(game: () => State, onFinishing: (active: boolean) => void) {
+  const tempo = provideBattleTempo();
   let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
   type FinalFrame = { game: State; snapshot: RescueSnapshot; art?: CombatArt };
   const playback = useActorPlayback<FinalFrame>();
@@ -49,9 +51,9 @@ export function useRescueBattleField(game: () => State, onFinishing: (active: bo
       effect: request.move,
     };
     aftermath.value = { game: before, snapshot, art: request.art };
-    playback.play([{
+    if (tempo.rate.value) playback.play([{
       value: aftermath.value,
-      durationMs: combatExchangeDuration(snapshot, before.realm, request.art),
+      durationMs: combatExchangeDuration(snapshot, before.realm, request.art) / tempo.rate.value,
     }]);
   }, { flush: "sync" });
 

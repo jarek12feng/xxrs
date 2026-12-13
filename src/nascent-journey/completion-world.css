@@ -16,7 +16,7 @@
 .sluice i {position:absolute;inset:0;background:repeating-linear-gradient(2deg,#453d2ce0 0 20%,#665a42d9 22% 25%);clip-path:polygon(0 5%,99% 0,98% 94%,2% 100%);box-shadow:inset 2px 0 7px #2b2a23;transition:transform 1.2s}
 .sluice.lift i {transform:translateY(-68%)}
 .farmer,.pear-keeper,.keeper,.wayfarer {position:absolute;object-fit:contain;object-position:bottom;filter:drop-shadow(2px 4px 2px #2228)}
-.farmer {left:73%;bottom:46%;height:16%}.pear-keeper {left:63%;bottom:21%;height:26%}
+.farmer {left:17%;bottom:59%;height:15%}.pear-keeper {left:63%;bottom:21%;height:26%}
 .freighter {position:absolute;width:10%;left:30%;top:51%;filter:drop-shadow(0 3px 2px #283b3a99)}
 .freighter img {width:100%;display:block}.freighter i {position:absolute;width:70%;left:86%;bottom:14%;height:26%;border-bottom:2px solid #deecd7aa;border-radius:50%}
 .ship-2 {left:48%;top:47%;width:7%}.ship-3 {left:64%;top:43%;width:4%}
@@ -34,6 +34,7 @@
 .wayfarer {left:55%;bottom:19%;height:18%}
 .standing-stone {position:absolute;left:43%;bottom:17%;width:5%;height:17%;display:grid;place-items:center;clip-path:polygon(5% 10%,20% 2%,63% 0,91% 6%,100% 97%,0 100%);background:linear-gradient(104deg,#b1b2a066 0 9%,#707c7355 11%,transparent 23%,#4a574e55 80%,#35423cdd 87%),linear-gradient(#63716b75,#4e5c54ad),url("/art/nascent-journey/star-steles.webp") 63% 66% / 1500% auto;box-shadow:inset 0 -8px 8px #273a30}
 .standing-stone b {writing-mode:vertical-rl;font:600 clamp(9px,1vw,16px)/1.1 serif;letter-spacing:.24em;color:#e6d6a6;text-shadow:1px 1px 1px #3b483d}
+.completion-field[data-site="estate"] .standing-stone {left:8%;bottom:20%}
 [data-site="trialBank"] .standing-stone {left:40%;bottom:21%}
 .failed .sky-mark,.failed .freighter,.failed .village-lamp {animation-play-state:paused;filter:saturate(.45)}
 @keyframes breathe {from{opacity:.52}to{opacity:1}}

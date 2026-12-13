@@ -318,10 +318,26 @@
   margin-inline-end: auto;
 }
 .quick-dock .dock-cultivation[aria-pressed="true"] { border-color: #d4b578; background: #365448; }
-.quick-dock kbd {
-  opacity: 0.55;
-  font-size: 10px;
+.quick-dock kbd, .profile-key kbd {
+  color: #e1c58c;
+  font: 600 12px/1.2 system-ui, sans-serif;
 }
+.profile-key {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-left: 8px;
+  border-left: 1px solid #bca57566;
+  color: #ead4a6;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hud-injury { color: #ffb39b; }
+.game-hud .avatar-entry:hover, .quick-dock button:hover:enabled {
+  border-color: #e2c082;
+  background-color: #345645;
+}
+@media (max-width: 1099px) { .profile-key { display: none; } }
 .facility-actions {
   display: flex;
   flex-wrap: wrap;
@@ -412,22 +428,6 @@
 .system-options {
   display: grid;
   gap: 10px;
-}
-.character-sheet {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 32px;
-}
-.character-sheet .portrait,
-.character-sheet .character-line {
-  display: none;
-}
-.character-sheet .stat {
-  color: inherit;
-  border-color: #5e665355;
-}
-.character-sheet .aptitude-stats {
-  grid-column: 1/-1;
 }
 .save-card {
   display: flex;
@@ -577,51 +577,12 @@
 .immersive-shell .road-toolbar {
   display: none;
 }
-.character-sheet
-  > :is(
-    h1,
-    .life-label,
-    .realm-label,
-    .eyebrow,
-    h3,
-    .muted,
-    .fineprint,
-    .save-status
-  ) {
-  grid-column: 1/-1;
-  margin: 0;
-}
-.character-sheet h1 {
-  font-size: 30px;
-}
-.character-sheet .stat {
-  padding: 12px;
-  background: #20382f;
-  border-radius: 5px;
-}
-.character-sheet .stat strong,
-.character-sheet .aptitude-stats strong {
-  color: #f0d7a4;
-}
-.character-sheet .aptitude-stats > div {
-  background: #20382f;
-  color: #e7dec7;
-}
-.character-sheet .aptitude-stats small {
-  color: #c6baa0;
-}
 @media (min-width: 1000px) {
   .immersive-shell .scene-narrative {
     max-width: min(720px, calc(100vw - 380px));
   }
 }
 
-.character-sheet .stat {
-  margin: 0;
-}
-.character-sheet .realm-label {
-  text-align: left;
-}
 .immersive-shell.playing .journey > .desktop-scene > .scene-backdrop {
   padding-top: 24px;
   min-height: 220px;
@@ -1061,30 +1022,36 @@
 .cultivation-exploring .journey { width:100%; max-width:none; height:100%; padding:0; }
 .cultivation-exploring .journey > nav { position:absolute; top:96px; left:28px; z-index:5; }
 .cultivation-exploring .cultivation-room.desktop-scene { position:absolute; inset:0; margin:0; min-height:0; display:block; overflow:hidden; }
-.cultivation-exploring .cultivation-room > .scene-backdrop { position:absolute; inset:0; padding:0; min-height:0; height:100%; }
-.cultivation-exploring .cultivation-room > .scene-backdrop .scene-narrative { display:none; }
-.cultivation-exploring .cultivation-room > .practice-stage { position:absolute; inset:0; margin:0; height:100%; max-width:none; border:0; border-radius:0; background:transparent; pointer-events:none; }
+.cultivation-exploring .cultivation-room > .practice-stage { position:absolute; inset:0; margin:0; height:100%; max-width:none; border:0; border-radius:0; pointer-events:none; }
 .cultivation-exploring .cultivation-room > .retreat-stage { position:absolute; inset:0; height:100%; z-index:1; pointer-events:none; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-heading { top:170px; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-figure { bottom:22%; width:34%; height:52%; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-breath { bottom:23%; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-clock { right:5%; bottom:35%; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-calendar { bottom:190px; }
-.cultivation-exploring .cultivation-room > .retreat-stage .retreat-end { bottom:166px; }
-.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-figure { left:30%; }
-.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-breath { left:30%; }
-.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-moon { left:30%; }
-.cultivation-exploring .has-practice-outcome > .retreat-stage .retreat-clock { right:auto; left:28px; bottom:32%; text-align:left; }
-.cultivation-exploring .practice-stage .practice-time { left:28px; right:auto; top:auto; bottom:184px; }
-.cultivation-exploring .practice-stage .practice-caption { top:175px; left:28px; max-width:38%; }
-.cultivation-exploring .practice-stage .practice-figure { left:15%; right:auto; bottom:19%; width:25%; height:48%; }
-.cultivation-exploring .practice-stage.train .practice-figure { left:22%; bottom:28%; height:40%; }
-.cultivation-exploring .practice-stage.rest .practice-figure { left:29%; bottom:9%; }
-.cultivation-exploring .practice-stage.rest .practice-prop { left:53%; bottom:12%; }
-.cultivation-exploring .practice-stage.rest .qi-ring { left:31%; bottom:13%; }
-.cultivation-exploring .practice-stage.gather .practice-figure { left:26%; }
-.cultivation-exploring .practice-stage .practice-prop { left:37%; right:auto; bottom:20%; }
-.cultivation-exploring .practice-stage .qi-ring { left:18%; right:auto; bottom:18%; width:20%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-heading { top:17%; text-shadow:0 2px 6px #000; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-figure { left:46%; bottom:10%; width:28%; height:45%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-breath { left:46%; bottom:12%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-moon { display:none; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-clock { left:28px; right:auto; bottom:32%; text-align:left; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-calendar { right:74%; bottom:27%; }
+.cultivation-exploring .cultivation-room > .retreat-stage .retreat-end { bottom:21%; font-size:14px; text-shadow:0 2px 4px #000; }
+.cultivation-exploring .practice-stage .practice-caption { top:clamp(94px,14vh,165px); left:28px; }
+.cultivation-exploring .practice-stage .practice-figure { left:37%; bottom:15%; width:28%; height:48%; }
+.cultivation-exploring .practice-stage.cultivate .practice-figure { left:46%; bottom:10%; height:45%; }
+.cultivation-exploring .practice-stage.train .practice-figure { left:36%; bottom:28%; height:40%; }
+.cultivation-exploring .practice-stage.rest .practice-figure { left:40%; bottom:10%; height:45%; }
+.cultivation-exploring .practice-stage.gather .practice-figure { left:39%; bottom:19%; }
+.cultivation-exploring .practice-stage.study .practice-figure { left:34%; bottom:18%; }
+.cultivation-exploring .practice-skip, .cultivation-exploring .practice-again button, .cultivation-exploring .return-to-mat {
+  background:#203f34; border:1px solid #c4ab77; color:#fff1cf; border-radius:4px; padding:9px 16px; cursor:pointer;
+}
+.cultivation-exploring .return-to-mat { margin-top:14px; }
+.cultivation-exploring .practice-skip { position:absolute; right:4%; bottom:108px; z-index:3; }
+.cultivation-exploring .practice-again { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; }
+.cultivation-exploring .practice-again button:hover:enabled, .cultivation-exploring .practice-skip:hover { background:#39614e; }
+@media (min-width: 1100px) and (max-width: 1699px) {
+  .cultivation-exploring .quick-dock:has(.cultivation-objects) { left:16px; right:16px; gap:5px; }
+  .cultivation-exploring .quick-dock:has(.cultivation-objects) button { padding-inline:clamp(5px, calc(3vw - 30px), 12px); }
+}
+@media (max-width: 1535px) {
+  .quick-dock .object-place { display:none; }
+}
 .cultivation-exploring .cultivation-summary { position:absolute; right:30px; top:140px; width:290px; padding:18px; color:#eee3c6; background:#0e251dca; border-right:2px solid #b89c61; }
 .cultivation-summary h2 { font-size:23px; margin:0 0 10px; }
 .cultivation-summary p { font-size:14px; line-height:1.7; }
@@ -1093,12 +1060,46 @@
 .cultivation-exploring .cultivation-objects button[aria-pressed=true] { background:#3b5541; outline:1px solid #e3c281; }
 .cultivation-exploring .cultivation-panel.scene-controls { position:absolute; top:155px; right:24px; bottom:88px; width:min(470px,44%); max-height:none; display:flex; flex-direction:column; overflow:hidden; padding:16px 20px; margin:0; z-index:5; box-sizing:border-box; }
 .cultivation-exploring .cultivation-panel.scene-controls.opening-retreat-card { bottom:auto; max-height:calc(100% - 243px); }
+@media(min-width: 901px) {
+ .cultivation-exploring .cultivation-panel.scene-controls {
+   top:clamp(80px, 11vh, 132px); bottom:84px; width:min(560px, 43%); padding:14px 18px;
+ }
+ .cultivation-exploring .cultivation-panel.scene-controls.opening-retreat-card { bottom:auto; }
+ .cultivation-exploring .cultivation-panel.scene-controls.guide-card {
+   bottom: auto;
+   max-height: calc(100% - clamp(80px, 11vh, 132px) - 84px);
+ }
+ .cultivation-exploring .cultivation-panel .cultivation-actions button { padding-block:7px; min-height:40px; }
+ .cultivation-exploring .cultivation-panel .facility-actions { display:flex; gap:6px; flex:none; margin:6px 0 0; }
+ .cultivation-exploring .cultivation-panel .facility-actions button {
+   flex:1 1 auto; padding:6px 5px; min-height:36px; font-size:var(--scene-panel-detail);
+ }
+ .cultivation-exploring .chores-main .injury-impact.compact { gap:6px; }
+ .cultivation-exploring .chores-main .injury-impact.compact button {
+   padding:6px; min-height:36px; flex:1 1 25%; line-height:1.3; text-wrap:balance; font-size:var(--scene-panel-detail);
+ }
+ .cultivation-exploring .chores-main .injury-impact.compact small { margin:0; font-size:var(--scene-panel-detail); }
+ .cultivation-exploring .cultivation-panel .preparations button { text-align:left; padding:12px; }
+ .cultivation-exploring .cultivation-panel .preparations small { font-size:var(--scene-panel-detail); }
+ .cultivation-exploring .cultivation-panel .opening-retreat button { min-height:38px; padding:7px 12px; }
+ .cultivation-exploring .cultivation-panel .opening-retreat .primary { width:100%; min-height:46px; }
+ .cultivation-exploring .cultivation-panel .opening-retreat small { font-size:var(--scene-panel-detail); color:#e7d09a; }
+ .cultivation-exploring .cultivation-panel .opening-retreat:has([aria-expanded="true"]) { margin:0 0 4px; }
+ .cultivation-exploring .cultivation-panel .cultivation-outlook { margin-top:6px; }
+ .cultivation-exploring .cultivation-panel .retreat-controls .retreat-start { min-height:40px; }
+ .cultivation-exploring .cultivation-panel .injury-impact:not(.compact) button { margin:4px 6px 4px 0; }
+}
+.cultivation-panel .action-selection { display:flex; align-items:center; gap:12px; color:#d2dbce; }
+.cultivation-panel .action-selection strong { color:#f6d59b; }
+.cultivation-exploring .cultivation-panel .action-selection button {
+  margin-left:auto; font-size:var(--scene-panel-detail); min-height:30px; padding:3px 9px;
+}
 .cultivation-panel-heading { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .cultivation-panel-heading h3 { margin:0; font-size:18px; }
 .cultivation-exploring .cultivation-panel .progress-label h2 { font-size:16px; }
 .cultivation-exploring .cultivation-panel .next-goal { padding:8px 10px; font-size:var(--scene-panel-detail); }
 .cultivation-exploring .cultivation-panel .activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.cultivation-exploring .cultivation-panel .activity-grid button { padding:10px; font-size:var(--scene-panel-text); }
+.cultivation-exploring .cultivation-panel .activity-grid button { font-size:var(--scene-panel-text); }
 .cultivation-exploring .cultivation-panel .activity-grid small { font-size:var(--scene-panel-detail); }
 .cultivation-panel-body {
   min-height: 0;
@@ -1132,7 +1133,7 @@
   min-height: 36px;
   padding-inline: 4px;
 }
-.cultivation-exploring .cultivation-panel .facility-actions { display:flex; flex-wrap:wrap; gap:8px; }
+@media(max-width:900px){ .cultivation-exploring .cultivation-panel .facility-actions { display:flex; flex-wrap:wrap; gap:8px; } }
 .cultivation-exploring .cultivation-panel .foundation-journey { padding:10px; }
 .cultivation-exploring .cultivation-panel .fineprint { font-size:var(--scene-panel-detail); }
 .cultivation-exploring .cultivation-panel .monthly-practice { padding:8px 0; }
@@ -1143,7 +1144,7 @@
 @media(max-width:900px) {
  .cultivation-exploring .cultivation-summary { top:150px; right:16px; width:210px; padding:12px; }
  .cultivation-exploring .practice-stage .practice-caption { top:150px; left:16px; }
- .cultivation-exploring .practice-stage .practice-figure { left:8%; bottom:32%; width:30%; height:38%; }
+ .cultivation-exploring .practice-stage .practice-figure { left:46%; bottom:32%; width:30%; height:38%; }
  .cultivation-exploring .cultivation-objects button { font-size:12px; padding:8px; }
  .cultivation-exploring .cultivation-panel.scene-controls { top:150px; bottom:76px; left:12px; right:12px; width:auto; }
  .cultivation-exploring .cultivation-pause { top:110px; left:auto; right:16px; }

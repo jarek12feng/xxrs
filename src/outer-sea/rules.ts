@@ -10,7 +10,7 @@ import { formatStones, settleResources, stoneValue } from "../economy";
 import { advanceMonths } from "../timeline";
 import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
-import { ruinsPreparationError } from "./state";
+import { ruinsPreparationError, type SeaDuel } from "./state";
 import { executeBattleAction } from "../combat";
 import {
   passageKey,
@@ -27,6 +27,7 @@ import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
+import { stoneGuardAdjustments } from "./stone-guard";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -73,6 +74,10 @@ export const seaFoe = (depth: number) =>
         attack: 42,
         pattern: ["guard", "strike", "discern"] as const,
       };
+export function seaExpectedMove(d: SeaDuel) {
+  const pattern = seaFoe(d.depth).pattern;
+  return pattern[d.turn % pattern.length]!;
+}
 export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outerSea"]["duel"]> {
   return {
     depth,
@@ -144,12 +149,8 @@ export function seaQuote(s: State, a: SeaAction) {
     months = 1;
     stones = o.pact === "share" ? 6 : 10;
     herbs = 2;
-    if (
-      o.location !== "ferry" ||
-      o.pact === "none" ||
-      o.prepared ||
-      o.cleared === 2
-    )
+    if (o.cleared === 2) error ||= ruinsPreparationError(o);
+    else if (o.location !== "ferry" || o.pact === "none" || o.prepared)
       error ||= "先在古渡商定分取之约，或行装已经备妥";
   } else if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
     const direct = a.kind === "guildToRuins";
@@ -203,8 +204,7 @@ export function seaQuote(s: State, a: SeaAction) {
 export function seaArtContext(s: State): ArtContext | null {
   const d = s.outerSea.duel;
   if (!d) return null;
-  const foe = seaFoe(d.depth);
-  return gameArtContext(s, {previous:d.effect, opponent:"array", terrain:"wet", tell:foe.pattern[d.turn % foe.pattern.length]!});
+  return gameArtContext(s, {previous:d.effect, opponent:"array", terrain:"wet", tell:seaExpectedMove(d)});
 }
 export function seaArtError(s: State, move: Move, art?: CombatArt) {
   return gameArtError(seaArtContext(s), move, art);
@@ -214,21 +214,21 @@ export function seaArts(s: State) {
 }
 export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const d = s.outerSea.duel;
-  if (art && seaArtError(s, move, art)) return null;
-  return d
-    ? tacticalPreview(s, {
-        move: move,
-        art: art ? { id: art, context: seaArtContext(s)! } : undefined,
-        encounter: seaFoe(d.depth),
-        battle: d,
-        effect: d.effect,
-        arrayCore: true,
-        power: foundationPower(s),
-        adjustments: [
-          { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
-        ],
-      })
-    : null;
+  if (!d || (art && seaArtError(s, move, art))) return null;
+  const expected = seaExpectedMove(d);
+  return tacticalPreview(s, {
+    move,
+    art: art ? { id: art, context: seaArtContext(s)! } : undefined,
+    encounter: { ...seaFoe(d.depth), coreOpen: expected === "strike" },
+    battle: d,
+    effect: d.effect,
+    arrayCore: true,
+    power: foundationPower(s),
+    adjustments: [
+      { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
+      ...stoneGuardAdjustments(d, expected, move),
+    ],
+  });
 }
 export function seaGoal(s: State) {
   const o = s.outerSea;
@@ -380,8 +380,7 @@ export function runSea(
     const turn = seaRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
-    const pattern = seaFoe(d.depth).pattern;
-    const contact = !p.correct && p.incoming > 0 ? seaBattleCues[pattern[d.turn % pattern.length]!].miss : "";
+    const contact = !p.correct && p.incoming > 0 ? seaBattleCues[seaExpectedMove(d)].miss : "";
     if (d.depth === 2 && turn.battle.hp > 0 && turn.outcome !== "win") {
       rememberInnerRound(o, d, {
         move: a.move,
@@ -433,9 +432,9 @@ export function runSea(
       o.duel = null;
       o.location = "ferry";
       s.injury = Math.min(6, s.injury + 2);
-      record(
-        `${contact}你退回古渡，伤势 +2。已通的外府、分取约定与行装保留，静养后可再来。`,
-      );
+      const reason = d.hp <= 0 ? "气势耗尽" : "十六合未破阵";
+      const kept = d.depth === 2 ? "外府已通，行装仍在" : "分取之约和行装仍在";
+      record(`${reason}，退回古渡，伤势 +2。${kept}。静养至伤势不超过 1 再战。`);
     }
   }
   if (a.kind === "withdraw" || a.kind === "return") {

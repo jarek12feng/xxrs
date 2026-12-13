@@ -58,7 +58,9 @@ export function preparationOpportunities(s: State): PreparationOpportunity[] {
       add(
         "seal-attune",
         "温养镇潮印",
-        "印已入囊，尚未温养；完成后可自行出战，带入退潮内府应对潮压。",
+        s.outerSea.cleared === 2
+          ? "印底潮纹已经解封。温养后可让镇潮印出战，护身助攻。"
+          : "印已入囊，尚未温养；完成后可自行出战，带入退潮内府应对潮压。",
         { type: "outerSea", action },
         seaQuote(s, action),
       );

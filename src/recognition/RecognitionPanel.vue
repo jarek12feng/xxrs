@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { recognitionView } from "./view";
+import { escortPressure } from "./escort-pressure";
 import {
   recognitionQuote,
   currentOffice,
@@ -14,6 +15,7 @@ import type { DeedTier, Method } from "./state";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const view = computed(() => recognitionView(props.game));
+const pressure = computed(() => escortPressure(props.game));
 const quote = (action: RecognitionAction) =>
   recognitionQuote(props.game, action);
 const send = (action: RecognitionAction) =>
@@ -83,7 +85,8 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
         <h4>
           {{ jobName(game, tier) }} · {{ done(tier) ? "旧路已熟" : "初次主持" }}
         </h4>
-        <p>
+        <p v-if="tier === 0 && pressure">逐香灵貂循香拦路。可用威压逼它退开，也可带药走缓路。</p>
+        <p v-else>
           {{
             tier === 0
               ? "中期与亲历实战后可领队；后期灵力足以替代药物。"
@@ -99,7 +102,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
             :disabled="blocked(task(tier, method))"
             @click="send(task(tier, method))"
           >
-            {{ method === "supplies" ? "备药稳行" : "凭所学护路"
+            {{ method === "supplies" ? "备药稳行" : tier === 0 && pressure ? pressure.action : "凭所学护路"
             }}{{ done(tier) ? " · 熟路简办" : "" }}
             <small
               >一月 · {{ method === "supplies" ? `灵草 −${quote(task(tier, method)).herbs}` : "不耗灵草" }} · 灵石 +{{

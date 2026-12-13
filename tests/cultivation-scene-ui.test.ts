@@ -38,7 +38,7 @@ it('keeps the outer sea location when opening practice without travelling home',
 it('starts in one home scene; only selected local controls expand and Escape restores the scene',async()=>{
  expect(document.querySelector('.quick-dock > button:first-child')).toBe(button('洞府修行'));
  const entries = document.querySelector('.quick-dock .cultivation-objects')!;
- for (const label of ['蒲团 · 打坐修行','案几 · 修行与杂务','丹炉 · 突破筹备','灯下 · 道途见闻','山门 · 炼气历练']) {
+ for (const label of ['蒲团 · 打坐修行','案几 · 修行与杂务','丹炉 · 突破筹备','灯下 · 修行指引','山门 · 炼气历练']) {
    expect(entries.contains(button(label))).toBe(true);
  }
  expect(button('当前冒险').closest('.quick-dock')).toBeNull();

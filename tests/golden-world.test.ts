@@ -201,7 +201,7 @@ it("邀约经古渡对象进入，返回石道保留人物且不发规则命令"
     expect(
       host.querySelector(".story-scenes")?.getAttribute("data-chapter"),
     ).toBe("conclave");
-    expect(host.querySelector('img[alt="顾沧遥在现场"]')).not.toBeNull();
+    expect(host.querySelector('[data-hotspot="gu"][aria-label="与顾沧遥交谈"] [data-motion="gu-bell"]')).not.toBeNull();
     for (const [id, name] of [["gu", "顾沧遥"], ["ye", "叶问苓"]]) {
       host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
       await nextTick();

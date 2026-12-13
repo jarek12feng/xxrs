@@ -6,15 +6,17 @@ export function covenantMeal(s: State, justMarried = false) {
   if(s.status!=='alive'||s.pending||s.social.gender!=='male'||s.realm<2||s.nascentSoul.ceremony!=='married'||!contact.reliable||!contact.availableForMeeting||!(contact.present||contact.invitationCurrent))return null;
   const promise = s.nascentSoul.covenant.promise;
   return {
-    background:`/art/ceremony-life/meal-${s.realm===3?'nascent':'golden'}-v1.webp`,
+    background:justMarried ? '/art/ceremony-life/meal-vow.webp' : `/art/ceremony-life/meal-${s.realm===3?'nascent':'golden'}-v1.webp`,
     title:justMarried ? '灯下家常 · 礼后共餐' : '灯下家常 · 旧约重聚',speaker:'苏婉宁',
-    opening:justMarried ? '来，趁热吃。我也饿了。' : '坐吧，我给你留了饭。',
+    opening:justMarried ? '夫君，低些头。先尝一口，仔细烫。' : '坐吧，我给你留了饭。',
     choices:[
       {id:'road',label:'问起她下一程想去哪里',speech:'我想等退潮再去一趟侧堤。水退下去，才看得清石桩底下冲成了什么样。'},
       promise === 'none'
         ? {id:'promise',label:'问往后把信寄到哪里',speech:'先寄到古渡吧。我要是走远了，就托船家捎话给你。'}
         : {id:'promise',label:'说起灯前的约定',speech:promise==='return'?'等你出关，托人捎句话来。见了面，我想听听这回是怎么过的。':'我在哪儿落脚，就从哪儿给你寄信。你换了地方，也告诉我。'},
-      {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'你尝尝这盘。'},
+      justMarried
+        ? {id:'quiet',label:'就着她的手喝一口，挨近些坐',speech:'慢些。……这半碗，留给我。'}
+        : {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'你尝尝这盘。'},
     ] satisfies OccasionChoice[],
   };
 }

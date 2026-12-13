@@ -13,6 +13,15 @@ import { temperInfo } from "./workshop/state";
 // Next-battle values, not the HP or damage of an ongoing turn.
 export const growthPower = (s: State) =>
   s.realm === 1 || s.realm === 2 ? foundationPower(s) : readiness(s);
+
+export function breakthroughPower(before: ReturnType<typeof growthPower>, after: ReturnType<typeof growthPower>) {
+  return [
+    { label: '下场交锋气势', before: before.hp, after: after.hp },
+    { label: '基础伤害', before: before.damage, after: after.damage },
+    { label: '基础减伤', before: before.armor, after: after.armor },
+  ].filter(row => row.before !== row.after);
+}
+
 export function growthComparison(before: State, after: State, options: { breakthrough?: boolean; cultivation?: boolean } = {}): string[] {
   const lines: string[] = [];
   const compare = (name: string, a: number, b: number, unit = "") => {

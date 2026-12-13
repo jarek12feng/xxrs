@@ -1,0 +1,289 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { chooseAutoMove, openingProblem, reservedHerbs, sequenceIndex } from "../../combat/auto-plan";
+import type { CombatOption } from "./CombatBar.vue";
+import { useBattleTempo } from "./battle-tempo";
+import { loadPlans, rememberPlans, strategies } from "./auto-preferences";
+import DuelPlans from "./DuelPlans.vue";
+import DuelSequence from "./DuelSequence.vue";
+import StyleOpening from "./StyleOpening.vue";
+import { blockRepeatedCommand } from "./command-focus";
+import { combatArts, type CombatArt } from "../../combat/arts";
+import { moves, type Move } from "../../combat/types";
+import { artImplement } from "./artifact-effects";
+import { getEquipment } from "../../equipment/catalog";
+
+const props = defineProps<{
+  options: CombatOption[];
+  busy: boolean;
+  turn: number;
+  roundLabel?: string;
+  player: number;
+  playerMax: number;
+  enemy: number;
+  enemyMax: number;
+  enemyName: string;
+  tell: string;
+  heavy?: boolean;
+  mortal?: string;
+  pauseReason?: string;
+  objective?: string;
+  main?: string | null;
+  herbs: number;
+  previous: string;
+}>();
+const emit = defineEmits<{ move: [id: string]; manual: [] }>();
+const tempo = useBattleTempo() ?? { playing: ref(false), rate: ref(1) };
+const book = ref(loadPlans());
+const plan = computed(() => book.value.slots[book.value.active]);
+const hasOpening = computed(() => plan.value.opening.some(Boolean));
+function fillOpening(ids: string[]) {
+  if (!hasOpening.value && !running.value) {
+    plan.value.opening = ids;
+    plan.value.repeatFrom = null;
+  }
+}
+const saved = ref(true);
+watch(book, value => { saved.value = rememberPlans(value); }, { deep: true });
+// A story choice may sit beside combat buttons, but can never be planned or emitted here.
+const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || Object.hasOwn(combatArts, o.id)));
+const choices = computed(() => playable.value.map(option => {
+  const tool = option.category === "art" ? artImplement(option.id as CombatArt) : undefined;
+  const label = tool ? option.label + " · " + getEquipment(tool).name : option.label;
+  return { id: option.id, label };
+}));
+const limit = ref(0);
+const accepted = ref(false);
+const improvise = ref(false);
+const opening = computed(() => improvise.value ? [] : plan.value.opening);
+const repeatFrom = computed(() => improvise.value ? null : plan.value.repeatFrom);
+const rate = ref(1);
+const running = ref(false);
+const paused = ref(false);
+const issue = ref("");
+const current = ref("");
+const position = ref(-1);
+const bar = ref<HTMLElement>();
+let firstTurn = props.turn;
+let initialHerbs = props.herbs;
+const sentTurn = ref(-1);
+function clearConsent() {
+  limit.value = 0;
+  accepted.value = false;
+}
+watch(() => book.value.active, () => {
+  clearConsent();
+  improvise.value = false;
+});
+watch(() => props.mortal, () => {
+  if (running.value) stop("战况有变，请重新确认风险。");
+  else clearConsent();
+}, { flush: "sync" });
+watch(() => props.pauseReason, reason => {
+  if (reason && running.value) stop(reason);
+}, { flush: "sync" });
+watch([plan, limit], () => { issue.value = ""; }, { deep: true, flush: "sync" });
+const remaining = computed(() => Math.max(0, Math.min(props.herbs, limit.value - Math.max(0, initialHerbs - props.herbs))));
+const missing = computed(() => plan.value.opening.map(id => {
+  if (!id || choices.value.some(choice => choice.id === id)) return "";
+  const art = id as CombatArt;
+  const tool = artImplement(art);
+  return Object.hasOwn(combatArts, art) ? combatArts[art].name + (tool ? " · " + getEquipment(tool).name : "") : moves[id as Move];
+}));
+const planProblem = computed(() => {
+  const { opening, repeatFrom } = plan.value;
+  const absent = missing.value.findIndex(Boolean);
+  if (absent >= 0) return `第${absent + 1}合 · ${missing.value[absent]} 不可用，请检查装配或换招。`;
+  const error = openingProblem(opening, props.previous, repeatFrom);
+  if (error) return error;
+  const first = props.options.find(o => o.id === opening[0]);
+  const cost = (first?.forecast?.herbs ?? reservedHerbs(opening.slice(0, 1))) + reservedHerbs(opening.slice(1));
+  if (cost > props.herbs) return `起手需灵草 ${cost} 株，本场可用 ${props.herbs} 株，请换招。`;
+  if (cost > limit.value) return `起手需灵草 ${cost} 株，请调高用量或换招。`;
+  if (first?.disabled) return first.detail || "起手招式暂不可用";
+  if (first?.warning) return first.warning;
+  return "";
+});
+const problem = computed(() => props.pauseReason || (improvise.value ? "" : planProblem.value));
+const blocked = computed(() => props.busy || !!problem.value || (!!props.mortal && !accepted.value));
+
+function start() {
+  if (blocked.value || running.value) return;
+  firstTurn = props.turn;
+  initialHerbs = props.herbs;
+  sentTurn.value = -1;
+  current.value = "";
+  position.value = -1;
+  issue.value = "";
+  running.value = true;
+  paused.value = false;
+}
+function pause() {
+  if (running.value) paused.value = true;
+}
+function background() {
+  if (document.hidden) pause();
+}
+function manual() {
+  running.value = false;
+  emit("manual");
+}
+function stop(reason:string) {
+  clearConsent();
+  issue.value = reason;
+  running.value = false;
+  rate.value = 1;
+  tempo.rate.value = 1;
+}
+function advance() {
+  if (!running.value || paused.value || tempo.playing.value || props.busy) return;
+  if (props.pauseReason || (props.mortal && !accepted.value)) {
+    stop(props.pauseReason || "请先确认身陨风险。");
+    return;
+  }
+  if (document.hidden || bar.value?.closest("[inert]") ||
+      [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some(m => !m.contains(bar.value!))) {
+    pause();
+    return;
+  }
+  if (sentTurn.value === props.turn) {
+    stop("上一招未落定，已停止自动斗法。");
+    return;
+  }
+  const { strategy, rules } = plan.value;
+  const index = sequenceIndex(opening.value.length, repeatFrom.value, props.turn - firstTurn);
+  const planned = opening.value[index];
+  // Reserve only this pass's fixed costs. Repeating never renews the encounter's allowance.
+  const reserve = index < 0 ? 0 : reservedHerbs(opening.value.slice(index + 1));
+  const budget = Math.max(0, remaining.value - reserve);
+  const id = chooseAutoMove(playable.value, props.player, strategy, budget, planned, {
+    rules, playerMax: props.playerMax, enemy: props.enemy, enemyMax: props.enemyMax, heavy: props.heavy,
+  });
+  const option = playable.value.find(o => o.id === id);
+  if (!option || option.disabled || option.warning || !option.forecast ||
+      option.forecast.outcome === "loss" || option.forecast.incoming >= props.player) {
+    stop(props.mortal ? "此合可能陨落或无安全招式，请手动应对。" : "此合有败退风险或无合用招式，请手动应对。");
+    return;
+  }
+  position.value = index;
+  current.value = (planned && planned !== id ? "变招 · " : "") + option.label;
+  sentTurn.value = props.turn;
+  tempo.rate.value = rate.value;
+  emit("move", option.id);
+}
+
+// Only a committed next turn can unlock another command. Never loop over a
+// speculative battle, including when playback is skipped or a save is slow.
+watch([running, paused, rate, () => props.busy, tempo.playing, () => props.turn, sentTurn],
+  (_, __, clean) => {
+    if (!running.value || paused.value || props.busy || tempo.playing.value) return;
+    const timer = setTimeout(advance, sentTurn.value === props.turn ? 1500 : rate.value ? 200 / rate.value : 0);
+    clean(() => clearTimeout(timer));
+  }, {flush:"post"});
+onMounted(() => {
+  document.addEventListener("visibilitychange", background);
+  window.addEventListener("blur", pause);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("blur", pause);
+  document.removeEventListener("visibilitychange", background);
+  tempo.rate.value = 1;
+});
+</script>
+
+<template>
+  <section ref="bar" class="duel-plan" :class="{running}" aria-label="自动斗法" @keydown="blockRepeatedCommand">
+    <div class="meters">
+      <span>气势 {{ player }} / {{ playerMax }}</span>
+      <meter min="0" :max="playerMax" :value="player" aria-label="你的气势"/>
+      <strong v-if="roundLabel">{{ roundLabel }}</strong>
+      <strong v-else>第 {{ running && current ? turn || 1 : turn + 1 }} 合</strong>
+      <meter min="0" :max="enemyMax" :value="enemy" :aria-label="enemyName + '气势'"/>
+      <span>{{ enemyName }} {{ enemy }} / {{ enemyMax }}</span>
+    </div>
+    <small v-if="objective" class="goal">{{ objective }}</small>
+    <template v-if="!running">
+      <DuelPlans v-model="book" :saved="saved" :heavy="heavy" />
+      <StyleOpening v-if="!improvise" :main="main ?? null" :previous="previous" :options="playable" :herbs="herbs"
+        :limit="limit" :readonly="hasOpening" @apply="fillOpening" />
+      <DuelSequence v-if="!improvise" v-model="book.slots[book.active]" :choices="choices" :missing="missing" />
+      <div class="line">
+        <b>应变</b>
+        <button v-for="(name,key) in strategies" :key="key" :aria-pressed="plan.strategy === key" @click="plan.strategy = key">{{ name }}</button>
+        <label>最多用草
+          <select v-model="limit" aria-label="本场灵草上限">
+            <option v-for="n in Math.min(herbs,18) + 1" :key="n" :value="n-1">{{ n-1 }} 株</option>
+          </select>
+        </label>
+        <button v-if="improvise || hasOpening" class="ignore-plan" @click="improvise=!improvise; issue=''">
+          {{ improvise ? '恢复原招序' : '本场临机应变' }}
+        </button>
+      </div>
+      <div class="decision">
+        <label v-if="mortal" class="danger">
+          <input v-model="accepted" type="checkbox" aria-label="知晓身陨风险" />
+          <span><strong>我已知晓身陨风险</strong>　{{ mortal }}</span>
+        </label>
+        <div class="line">
+          <small :class="{warning: issue || problem}" role="status">{{ pauseReason || issue || problem || tell }}</small>
+          <button @click="manual">手动斗法</button>
+          <button class="primary" :disabled="blocked" @click="start">开始斗法</button>
+        </div>
+      </div>
+      <small>招式受限时变招，预估败退时停手。循环共用灵草上限，重开或换方案后归零。</small>
+    </template>
+    <div v-else class="line play">
+      <strong role="status">{{ paused ? "已暂停" : current || "起势" }}</strong>
+      <small><template v-if="position >= 0">{{ repeatFrom !== null && position >= repeatFrom ? '循环' : '招序' }} {{ position+1 }}/{{ opening.length }} · </template>{{ strategies[plan.strategy] }} · 可用草 {{ remaining }}</small>
+      <button v-for="value in [1,2,4]" :key="value" :aria-pressed="rate === value" @click="rate=value">{{ value }}×</button>
+      <button @click="paused=!paused">{{ paused ? '继续斗法' : '暂停' }}</button>
+      <button @click="manual">手动接管</button>
+      <button class="primary" :disabled="rate===0 && !paused" @click="rate=0; paused=false">跳至结算</button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.duel-plan {
+  position:absolute; z-index:9; pointer-events:auto; bottom:2%; left:50%; transform:translateX(-50%);
+  width:min(94%,920px); max-height:65%; overflow:auto; box-sizing:border-box; padding:12px 20px;
+  color:#efe5cb; background:linear-gradient(105deg,#102920fa,#10231efa);
+  border:1px solid #bfa270aa; box-shadow:0 8px 26px #0005; font-size:var(--scene-panel-detail,14px);
+}
+.duel-plan.running { width:min(94%,980px); padding-block:10px; background:#0c221ee8; }
+.meters,.line,label { display:flex; align-items:center; gap:10px; }
+.meters { justify-content:space-between; font-variant-numeric:tabular-nums; }
+.meters meter { flex:1; min-width:30px; height:12px; }
+meter::-webkit-meter-bar { background:#233e39; border:0; }
+meter::-webkit-meter-optimum-value { background:#8bc3ad; }
+meter:last-of-type { transform:rotate(180deg); }
+meter:last-of-type::-webkit-meter-optimum-value { background:#db9663; }
+.line { margin-top:9px; flex-wrap:wrap; }
+b,strong { color:#f5d394; }
+label { gap:5px; }
+.danger { margin-top:8px; padding:7px 10px; color:#ffc7ac; background:#482a25; border-left:3px solid #dd885b; cursor:pointer; }
+.danger input { width:18px; height:18px; flex:none; cursor:pointer; accent-color:#b97842; }
+.danger strong { color:#ffddb5; }
+.ignore-plan { margin-left:auto; }
+.decision { position:sticky; bottom:-12px; padding-block:1px 6px; background:#10241f; }
+.goal { color:#f8d599; }
+.line label select { flex:1; width:auto; margin:0; border-radius:3px; }
+.line small:first-child,.play small { flex:1; min-width:120px; }
+small { color:#d7d4bf; font-size:inherit; }
+.duel-plan > small { display:block; margin-top:4px; color:#c1c4b5; font-size:0.93em; }
+.warning { color:#ffc298; }
+button, select {
+  font:inherit; color:#f1e5c9; padding:6px 12px; background:#19382f;
+  border:1px solid #a5905f90; min-height:34px; cursor:pointer;
+}
+button:hover, select:hover { border-color:#e5c582; }
+button[aria-pressed=true] { color:#ffde9c; background:#4c482a; border-color:#e2c37f; }
+button.primary { background:#e6ca90; color:#132e23; font-weight:700; }
+button:disabled { opacity:.55; cursor:default; }
+@media (max-width: 760px) {
+  .duel-plan { padding:9px; font-size:13px; }
+  .meters,.line { gap:5px; }
+  .meters { flex-wrap:wrap; }
+  button,select { padding-inline:7px; }
+}
+</style>

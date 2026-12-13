@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import type { EquipmentId } from "../../equipment/catalog";
+import { getEquipment, type EquipmentId } from "../../equipment/catalog";
 import type { CombatPhase } from "./sequence";
+import RelicEntrance from "./RelicEntrance.vue";
+
+const cordPath = "M14 51Q44 64 73 45T97 48";
 
 defineProps<{
   tool: EquipmentId;
@@ -21,7 +24,10 @@ defineProps<{
     aria-hidden="true"
   >
     <!-- The close-combat pose already draws the sword in the hero's grip. -->
-    <img v-if="image && tool !== 'sword'" class="hand-tool" :src="image" alt="" />
+    <div v-if="image && tool !== 'sword'" class="hand-position">
+      <RelicEntrance v-if="!ordinary" :shape="getEquipment(tool).shape" />
+      <img class="hand-tool" :src="image" alt="" />
+    </div>
     <svg
       v-if="phase === 'strike' || phase === 'impact'"
       viewBox="0 0 100 100"
@@ -30,18 +36,20 @@ defineProps<{
       <g v-if="tool === 'bell'" :key="phase" class="bell-rings">
         <ellipse cx="17" cy="49" rx="8" ry="14" />
         <ellipse v-if="!ordinary" cx="17" cy="49" rx="15" ry="23" />
+        <path v-if="!ordinary" class="bell-echo" d="M19 23C42 29 42 68 19 75C39 65 39 32 19 23Z"/>
         <path v-if="phase === 'impact'" d="M26 34Q42 49 26 65" />
       </g>
       <g v-else-if="tool === 'mirror'" class="mirror-light">
-        <path v-if="!ordinary" class="mirror-beam" d="M17 38 L96 31 L98 40Z" />
+        <path v-if="!ordinary" class="mirror-beam" d="M17 38 L96 31 L98 40Z M17 38L93 28L80 31Z M17 38L90 43L84 41Z" />
         <path class="mirror-line" pathLength="1" :d="ordinary ? 'M17 38L50 36' : 'M17 38L97 36'" />
         <path v-if="!ordinary && phase === 'impact'" class="mirror-glint" d="M94 30l6 11m0-11-6 11" />
       </g>
       <g v-else-if="tool === 'vial'" class="vial-stream">
         <path v-if="ordinary" pathLength="1" d="M18 46q11 0 5 11" />
-        <g v-else>
-          <path class="vial-spill-wake" d="M19 46C30 39 29 52 6 51Q-1 50 1 47" />
-          <path class="vial-spill-core" d="M18 47C26 42 26 51 6 50Q2 49 3 47" />
+        <g v-else class="vial-water">
+          <path class="vial-spill-wake" d="M13 41C3 41 20 63 1 71Q-12 76-12 64Q-10 72-1 68C13 64 3 39 13 41Z" />
+          <path class="vial-spill-core" pathLength="1" d="M13 41C5 42 17 62 0 70Q-11 74-12 64" />
+          <path class="vial-drops" pathLength="1" d="M13 41C1 44 19 65-1 75Q-13 78-16 63" />
           <g v-if="phase === 'impact' && recovered" class="vial-recovery">
             <ellipse cx="7" cy="47" rx="10" ry="7" />
             <path class="vial-spiral" pathLength="1" d="M-1 61 C22 53 0 54 0 48 S19 42 5 35" />
@@ -50,7 +58,8 @@ defineProps<{
         </g>
       </g>
       <g v-else-if="tool === 'cord'" class="wind-cord">
-        <path pathLength="1" :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : 'M14 51Q44 64 73 45T97 48'" />
+        <path pathLength="1" :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : cordPath" />
+        <path v-if="!ordinary" class="cord-thread" pathLength="1" :d="cordPath" />
         <path v-if="!ordinary && phase === 'impact'" class="cord-coil" d="M86 43 Q107 44 99 53 Q94 59 90 52 Q86 46 103 45" />
       </g>
       <g v-else-if="tool === 'tideSeal'" class="held-seal">
@@ -75,18 +84,33 @@ defineProps<{
 .ordinary {
   --tool-scale: .84;
 }
-.hand-tool {
+.hand-position {
   position: absolute;
   left: var(--tool-x, 13%);
   top: var(--held-tool-y, var(--tool-y, 43%));
   width: clamp(34px, 15%, 78px);
   aspect-ratio: 1;
-  object-fit: contain;
   translate: -50% -50%;
+}
+.tool-cast:not(.ordinary) .hand-position {
+  width: clamp(50px, 19%, 106px);
+  left: var(--tool-x, 16%);
+}
+.hand-tool {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   transform: translateX(var(--tool-reach)) rotate(var(--tilt, 0deg)) scale(var(--tool-scale, 1));
-  filter: drop-shadow(1px 3px 2px #172820cc);
-  transition: transform 180ms ease-out, opacity 180ms;
-  animation: lift 175ms ease-out backwards;
+  filter: drop-shadow(1px 3px 2px #172820cc) drop-shadow(0 0 3px #fff5bc88);
+  transition: transform calc(var(--beat-time) * .6) ease-out, opacity calc(var(--beat-time) * .6);
+}
+.hand-tool[src$="/reforged-vial.webp"] {
+  scale: 1.4; /* The reforged painting has a wider transparent margin. */
+}
+[data-beat="approach"] .hand-position {
+  animation: lift var(--beat-time) ease-out backwards;
 }
 [data-beat="strike"] {
   --tool-reach: 9px;
@@ -156,10 +180,15 @@ ellipse {
   stroke: #ffe4a3;
   stroke-width: 2;
   transform-origin: 17% 49%;
-  animation: ring 300ms ease-out both;
+  animation: ring var(--beat-time) ease-out both;
+}
+.bell-echo {
+  fill: #ffc25672;
+  filter: drop-shadow(0 0 3px #e89947);
 }
 .mirror-beam {
   fill: #fff1c958;
+  filter: drop-shadow(0 1px 2px #ffeba1);
 }
 .mirror-line,
 .mirror-glint {
@@ -171,21 +200,46 @@ ellipse {
   stroke-width: 1.7;
 }
 .vial-spill-wake {
-  stroke: #6bbfa278;
-  stroke-width: 5;
+  fill: #60eab29e;
+  stroke: #9ffad886;
+  filter: drop-shadow(0 1px 4px #209f81);
 }
 .vial-spill-core {
-  stroke: #c7f5df;
-  stroke-width: 2;
+  stroke: #ebfff6;
+  stroke-width: 2.5;
 }
-.vial-spill-wake,
-.vial-spill-core {
-  animation: pour 210ms ease-in both;
+.vial-drops {
+  stroke: #cbffef;
+  stroke-dasharray: .003 .065 .02 .035;
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vial-drops { animation: droplets calc(510ms * var(--duel-scale, 1)) linear both; }
+  @keyframes droplets {
+    from { stroke-dashoffset: 1; opacity: 0; }
+    40% { opacity: 1; }
+    to { stroke-dashoffset: 0; opacity: 0; }
+  }
+  [data-beat="strike"] .vial-water {
+    animation: pour var(--beat-time) ease-in both;
+  }
+  [data-beat="strike"] .wind-cord,
+  [data-beat="strike"] .mirror-light {
+    animation: uncoil var(--beat-time) ease-out both;
+  }
+  @keyframes uncoil {
+    from { clip-path: inset(0 86% 0 0); }
+    to { clip-path: inset(0 -5% 0 0); }
+  }
+  [data-beat="strike"] .vial-spill-core {
+    stroke-dasharray: 1;
+    animation: draw var(--beat-time) ease-in both;
+  }
 }
 .vial-recovery {
   stroke: #c7f5df;
   fill: #89d5af29;
-  animation: ring 300ms ease-out both;
+  animation: ring var(--beat-time) ease-out both;
   transform-origin: 7% 47%;
 }
 .vial-spiral {
@@ -200,24 +254,29 @@ ellipse {
   @keyframes gather { from {stroke-dashoffset:.3} to {stroke-dashoffset:-.72} }
 }
 .wind-cord {
-  stroke: #bfd4a9;
-  stroke-width: 3;
+  stroke: #99c9a6;
+  stroke-width: 4;
   filter: drop-shadow(0 1px 1px #243f31);
+}
+.cord-thread {
+  stroke: #fff3b5;
+  stroke-dasharray: .014 .009;
+  stroke-width: 1.7;
 }
 .cord-coil {
   stroke-width: 2;
-  animation: glint 300ms ease-out both;
+  animation: glint var(--beat-time) ease-out both;
 }
 .held-seal {
   stroke: #d5b978;
   stroke-width: 3;
-  animation: glint 290ms ease-out both;
+  animation: glint var(--beat-time) ease-out both;
 }
 .pearl-halo {
   stroke: #cdffed;
   stroke-width: 1.5;
   transform-origin: 13% 43%;
-  animation: ring 300ms ease-out both;
+  animation: ring var(--beat-time) ease-out both;
 }
 .sword-edge {
   stroke: #f8edc5;
@@ -227,18 +286,17 @@ ellipse {
 [data-tool="tideBlade"] .sword-edge {
   stroke: #a3e9df;
 }
-.mirror-line,
-.vial-stream > path,
-.wind-cord path:first-child,
-.sword-edge {
+[data-beat="strike"] .vial-stream > path,
+[data-beat="strike"] .sword-edge {
   stroke-dasharray: 1;
-  animation: draw 220ms ease-out both;
+  animation: draw var(--beat-time) ease-out both;
 }
 [data-beat="impact"] .sword-edge {
-  animation: glint 260ms ease-out both;
+  animation: glint var(--beat-time) ease-out both;
 }
 @keyframes lift {
-  from { opacity: 0; translate: -65% -27%; }
+  from { opacity: 0; translate: -88% -12%; scale: .46; }
+  74% { opacity: 1; translate: -50% -55%; scale: 1.09; }
   to { opacity: 1; translate: -50% -50%; }
 }
 @keyframes draw {
@@ -246,8 +304,8 @@ ellipse {
   to { stroke-dashoffset: 0; }
 }
 @keyframes pour {
-  from { clip-path: inset(-10% -10% -10% 20%); }
-  to { clip-path: inset(-10%); }
+  from { clip-path: inset(0 0 60% -20%); }
+  to { clip-path: inset(0 0 20% -20%); }
 }
 @keyframes glint {
   from { opacity: .95; }
@@ -259,8 +317,8 @@ ellipse {
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-cast * {
-    animation: none;
-    transition: none;
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

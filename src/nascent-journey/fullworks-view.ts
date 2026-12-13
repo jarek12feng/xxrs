@@ -4,6 +4,7 @@ import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
 import { worksTerms } from "./works-state";
+import { monumentNames } from "./pilgrimage-state";
 import { canReachEstate, fullWorksTerms } from "./fullworks-state";
 import { currentFullMoves, fullSurveys, fullWorksFailureObservation, fullWorksSites, type FullWorksMove } from "./fullworks";
 
@@ -48,8 +49,9 @@ export function fullWorksGoal(j: NascentJourney): string {
   const p = j.works.plan, f = j.fullWorks;
   if (p === "none" || !j.works.complete || j.growth.cultivation < 1800 || j.growth.cultivation === 2400) return "";
   if (f.phase === 3) {
-    const site = {lamp:"晴川药庄的山泉分水石",locks:"接舟岸的双岸水则石",beacon:"云外炉台的炉沿界石"}[p];
-    return j.growth.cultivation < 2399 ? `两岸已稳。回古渡静室将婴元修至2399，再到${site}旁归一收念。`
+    const site = monumentNames[p];
+    const retreat = j.location === "home" ? "在静室" : "回古渡静室";
+    return j.growth.cultivation < 2399 ? `两岸已稳。${retreat}将婴元修至2399，再到${site}旁归一收念。`
       : `婴元已至2399。到${site}旁收回最后一缕神念。`;
   }
   const t = fullWorksTerms(p), proto = worksTerms(p);

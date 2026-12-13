@@ -82,6 +82,8 @@ export function foundationBattleCue(s: State) {
   if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];
   if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
   const move = expectedMove(s);
+  if (d.ruleset === 2 && d.id === "rank3" && d.effect === "discern" && move !== "discern")
+    return "方才的亮纹移到了空石上。" + cues.rank3[move];
   const phase = d.ruleset === 2 && d.id === "culmination"
     ? ({guard:"第一重：",discern:"第二重：",strike:"最后一重："} as const)[move] : "";
   return phase + cues[d.id][move];
@@ -133,6 +135,8 @@ export function foundationExchangeContact(s: State, move: Move, correct: boolean
     if (d.id === 'steady' || d.id === 'culmination') return '你照原来的走向再送一股灵息，前一股尚挤在经脉里，两股撞在同一处。';
   }
   if (correct) return "";
+  if (d.ruleset === 2 && d.id === "rescue" && d.effect === "guard" && move === "discern")
+    return incoming > 0 ? "回水打湿了衣襟，绳头却传来清楚的两下轻颤。" : "";
   if (wellOpeningWindow(s)) return "井口敲过两声，石偶抬臂时，第三道刻缝已经被水遮住。";
   return incoming > 0 ? missedCues[d.id]?.[expectedMove(s)] ?? "" : "";
 }

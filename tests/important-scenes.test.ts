@@ -61,6 +61,8 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct:act})});app.mount(host);clean=()=>{app.unmount();host.remove();};
  const old=structuredClone(state.value);
+ const attire=()=>host.querySelector('.covenant-partner')?.getAttribute('src');
+ expect(attire()).toContain('shentinglan-tide');
  expect(host.querySelector('.covenant-scene .hotspot-mark')).toBeNull();
  host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
  (host.querySelector('[data-hotspot="lantern"]') as HTMLButtonElement).click();await nextTick();
@@ -73,20 +75,27 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  await nextTick();
  expect(host.querySelector('.npc-speech')?.textContent).toContain('我该往哪儿寄信');
  expect(host.querySelector('.npc-speech')?.textContent).not.toContain('夫君');
+ state.value=checkpoints['covenant-prepared']!;
+ await nextTick();
+ expect(host.querySelectorAll('.covenant-keepsake img[src$="/map.webp"]')).toHaveLength(2);
  state.value=checkpoints['covenant-married']!;
  await nextTick();
  partner().click();
  await nextTick();
  expect(host.querySelector('.npc-speech')?.textContent).toContain('夫君，路上还好么');
+ expect(attire()).toContain('shentinglan-tide');
  expect(host.querySelector('.npc-speech')?.textContent).not.toContain('今日真高兴');
  state.value=checkpoints['covenant-witnessed']!;
  await nextTick();
  expect(host.querySelector('.npc-speech')?.textContent).toContain('来，坐我身边');
+ expect(attire()).toContain('shentinglan-ceremony');
+ expect(host.querySelector('.covenant-keepsake')).toBeNull();
  const celebrate = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('与对方坐下来吃饭'))!;
  celebrate.click();
  await nextTick();
  expect(state.value.nascentSoul.ceremony).toBe('married');
  expect(host.querySelector('.npc-speech')?.textContent).toContain('夫君，我今日真高兴');
+ expect(document.querySelector<HTMLElement>('.occasion-scene')?.style.backgroundImage).toContain('meal-vow');
 });
 it('旧约可听伴侣讲下一程，也可循原来约好的旅亭续话',async()=>{
  const old=structuredClone(checkpoints['covenant-married']!);

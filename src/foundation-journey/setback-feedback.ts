@@ -1,4 +1,5 @@
 import { recordedRescueLine, rescueReturn, type RescueLine } from "./rescue-line";
+import { recordedFoundationRound } from "./battle-record";
 import type { State } from '../world';
 import { challenges } from './content';
 import { monthlyWorkIncome } from '../preparation-rates';
@@ -39,9 +40,10 @@ export function foundationSetback(s: State) {
    }
    outcome=undefined;
    line='slack';
-  } else if(!outcome && entry.text.includes('本场败退，伤势 +2；免费静养、调整功法灵器后可再来。'))outcome='loss';
+  } else if(!outcome && entry.text.includes('本场败退，伤势 +2') && recordedFoundationRound(entry.text))outcome='loss';
   else if(!outcome && entry.text.startsWith('你按原定退路撤回，没有新增伤势'))outcome='withdraw';
-  if(outcome && line!=='answered' && entry.text.startsWith('第 ')){
+  // A missed tell can prefix the round even when the rope sequence succeeded.
+  if(outcome && line!=='answered' && recordedFoundationRound(entry.text)){
    const found=recordedRescueLine(entry.text);
    if(found!=='slack')line=found;
   }

@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { rescueMoves } from "../combat/move-labels";
 import { computed, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { moves, combatArts, type Move, type CombatArt } from '../combat';
 import ShrineThreshold from './ShrineThreshold.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
+import { autoBattleContext } from '../scene2d/combat/auto-battle';
+import { provideBattleTempo, useBattleTempo } from '../scene2d/combat/battle-tempo';
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
@@ -15,6 +18,7 @@ import { rescueSnapshot, type RescueSnapshot } from './battle-presentation';
 const props=defineProps<{game:State;busy:boolean;terminal?:RescueSnapshot;terminalArt?:CombatArt}>();
 const emit=defineEmits<{act:[intent:Intent];skip:[]}>();
 const { result, continueBattle } = useBattleSettlement('rescue');
+if (!useBattleTempo()) provideBattleTempo();
 const d=computed(()=>props.game.adventure.rescue);
 const workerLine = computed(() => {
   if (!d.value?.turn) return '守祠妖修用肩抵住石门。药工攥紧篓沿：“我摸着绳了！”';
@@ -32,6 +36,9 @@ const previousExchange = computed(() => {
 const requested=ref<CombatArt>(), art=ref<CombatArt>();
 watch(()=>d.value?.turn,()=>{art.value=requested.value;requested.value=undefined;});
 const snapshot=computed(()=>props.terminal ?? rescueSnapshot(props.game));
+const autoBattle = computed(() => d.value && snapshot.value
+  ? autoBattleContext(props.game, snapshot.value.id, d.value.effect, snapshot.value.tell === 'guard')
+  : undefined);
 const outcome = computed(() => {
   if (!props.terminal) return;
   const { step } = props.game.adventure;
@@ -39,10 +46,11 @@ const outcome = computed(() => {
   return step === 'apothecary' ? 'withdrawn' : 'blocked';
 });
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
-  const p=rescueExchange(props.game,id as Move)?.exchange;
+  const forecast=rescueExchange(props.game,id as Move);
+  const p=forecast?.exchange;
   const purpose = {guard:'撑住断门，挡住冲力',discern:'循着红绳认出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
-  return {id,detail:purpose + (p?.herbs ? ' · 耗草 ' + p.herbs : ''),label:{guard:'稳住断门',strike:'截断残纹',discern:'辨清阵流'}[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming}${p.healing ? ` · 回气 ${p.healing}` : ''}${p.herbs ? ` · 耗草 ${p.herbs}` : ''}`:''};
-}),...artOptions(rescueArts(props.game),id=>rescueExchange(props.game,combatArts[id].move,id)?.exchange ?? null)]);
+  return {id, forecast:forecast ?? undefined, detail:purpose + (p?.herbs ? ' · 耗草 ' + p.herbs : ''),label:rescueMoves[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming}${p.healing ? ` · 回气 ${p.healing}` : ''}${p.herbs ? ` · 耗草 ${p.herbs}` : ''}`:''};
+}),...artOptions(rescueArts(props.game),id=>rescueExchange(props.game,combatArts[id].move,id))]);
 function move(id:string){
   if(props.busy)return;
   const a=selectedArt(rescueArts(props.game),id);
@@ -58,7 +66,7 @@ function move(id:string){
         <ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
       </template>
     </CombatField>
-    <CombatBar v-if="d" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="previousExchange?.rest" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
+    <CombatBar v-if="d" :auto-battle="autoBattle" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="previousExchange?.rest" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
       <template #result><p class="worker-signal" role="status">{{ previousExchange?.lead || workerLine }}</p></template>
     </CombatBar>
     <BattleSettlement v-if="result" :receipt="result.receipt" :final="terminal" :next-label="result.nextLabel" @continue="continueBattle" />
@@ -83,6 +91,8 @@ function move(id:string){
 .rescue-combat :deep(.combat-reference) { min-height:24px; max-height:min(72px, 10vh); }
 .rescue-combat :deep(.combat-help) { margin:3px 0; }
 .rescue-combat :deep(.battle-settlement) { bottom:68px; }
+.rescue-combat :deep(.duel-plan) { bottom:68px; }
+.rescue-combat:has(.duel-plan.running) :deep(.combat-skip) { display:none; }
 .rescue-combat :deep(.combat-commands) { grid-template-columns:repeat(3, minmax(0,1fr)) auto; }
 .rescue-combat :deep(.combat-commands > button) { min-height:49px; padding:5px 10px; }
 .rescue-combat :deep(.combat-retreat) { grid-column:auto; align-self:stretch; justify-self:stretch; align-content:center; }

@@ -52,6 +52,7 @@ const innWaymarkLeft = innWaymarkX + '%';
 </template>
 <style scoped>
 .closure-props{position:absolute;width:clamp(150px,19vw,260px);height:auto;left:17%;bottom:16%;pointer-events:none;filter:drop-shadow(0 5px 4px #09120b88);animation:closure-appear .65s ease-out}
+.closure-props[data-side="estate"] { left:1%; bottom:31%; width:14%; }
 .closure-props[data-side="inn"][data-outcome="leave"] {
   left: v-bind(innWaymarkLeft);
   width: clamp(110px, 19vw, 260px);

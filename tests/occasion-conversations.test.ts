@@ -59,7 +59,9 @@ it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()
  const saved=JSON.stringify(s);
  const firstMeal=covenantMeal(s,true);
  expect(firstMeal?.title).toContain('礼后共餐');
- expect(firstMeal?.opening).toContain('趁热吃');
+ expect(firstMeal?.opening).toContain('夫君');
+ expect(firstMeal?.choices.find(c=>c.id==='quiet')?.speech).toContain('半碗');
+ expect(firstMeal?.background).toContain('meal-vow');
  const reunion=covenantMeal(s);
  expect(reunion?.title).toContain('旧约重聚');
  expect(reunion?.opening).toContain('给你留了饭');

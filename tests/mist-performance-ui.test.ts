@@ -242,7 +242,8 @@ it("山祠旧药圃按去留和年岁变化，可单独查看，不触发任务"
   const app = createApp({render: () => h(MistPanel,{game:s,busy:false,onAct:act})});
   app.mount(host); apps.push(app);
   const bed = host.querySelector<HTMLButtonElement>('[data-hotspot="old-bed"]')!;
-  expect(bed.querySelectorAll("img")).toHaveLength(3);
+  expect(bed.querySelectorAll("img.shoot")).toHaveLength(3);
+  expect(bed.querySelectorAll("img.wall-vine")).toHaveLength(1);
   bed.click();
   await nextTick();
   expect(host.querySelector(".narrative-inspector")?.textContent).toContain("药藤");

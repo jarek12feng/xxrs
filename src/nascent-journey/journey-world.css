@@ -60,7 +60,7 @@
 .spirit-trail.dispersed { opacity:.45; }
 .drug-cart { position:absolute; bottom:22%; left:30%; width:16%; transform:scaleX(-1); transition:left 1.8s ease, bottom 1.8s ease, width 1.8s ease; }
 .drug-cart img:first-child { display:block; width:100%; }
-.drug-cart .load { position:absolute; width:42%; left:33%; bottom:36%; }
+.drug-cart .load { position:absolute; width:45%; left:14%; bottom:56%; }
 .drug-cart i { position:absolute; top:16%; left:45%; width:8px; height:8px; background:#d4ffd2; box-shadow:0 0 16px 4px #a4fed9; border-radius:50%; }
 [data-clear="true"] .drug-cart { left:60%; bottom:36%; width:9%; }
 .pass-wind { position:absolute; inset:0; }

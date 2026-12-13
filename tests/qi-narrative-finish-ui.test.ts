@@ -157,6 +157,7 @@ it.each([
     expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("ready");
     expect(host.querySelector(".cave-atmosphere")).toBeNull();
     const commands = host.querySelector(".combat-commands")!;
+    expect(host.querySelector(".auto-toggle")).not.toBeNull();
     if (location === "cave" && outcome === "win") {
       let rejectSave!: (reason: Error) => void;
       vi.mocked(save).mockImplementationOnce(() => new Promise((_, reject) => {

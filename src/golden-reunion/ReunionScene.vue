@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { suAttire } from "../presentation/su-attire";
 import HandoffActor from '../presentation/handoff/HandoffActor.vue';
 import HandoffReceiver from '../presentation/handoff/HandoffReceiver.vue';
 import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback';
@@ -188,9 +189,9 @@ const rows = computed(() => {
         class="reunion-partner"
         profile="su-tide-work"
         :frame="handoffFrame"
-        fallback="/art/companionship/shentinglan-work.webp"
+        :fallback="suAttire.tide"
         label="苏婉宁在侧堤与你相对而立"
-        :facing="-1" :fallback-facing="1"
+        :facing="-1" :fallback-facing="-1"
       />
       <img v-else-if="r.stage === 'departed'" class="reunion-chart-copy" src="/art/items/route-map.webp"
         :alt="r.sharing === 'public' ? '渡工留下的安全落点抄页' : '标着险点的薄页，完整底图已收走'"/>

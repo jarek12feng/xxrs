@@ -40,7 +40,8 @@ it('uses exclusive deadlines and refuses to guess unknown travel time', () => {
   const s = createCultivator('山中客','wood',42);
   s.month = 100;
   const c: Commitment = {id:'test',title:'会期',place:'山门', deadline:110, travelMonths:3, preparation:'',destination:'world'};
-  expect(commitmentTiming(s,c)).toContain('7月内启程');
+  expect(commitmentTiming(s,c)).toContain('最迟第106月启程');
+  expect(commitmentTiming(s,{...c,travelMonths:0})).toContain('最迟第109月入场');
   expect(commitmentTiming(s,{...c,travelMonths:10})).toContain('赶不上');
   expect(commitmentTiming(s,{...c,travelMonths:null})).toContain('暂不能保证');
   expect(commitmentTiming(s,{...c,deadline:null})).toContain('无硬性截止');

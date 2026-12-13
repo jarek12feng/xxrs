@@ -237,6 +237,9 @@ it.each([
   await click("步入听松行前居");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".story-scenes")?.getAttribute("data-chapter")).toBe("foundation");
+  const player = document.querySelector<HTMLElement>(".foundation-player")!;
+  expect(player.style.left).toBe("82%");
+  expect(player.style.top).toBe("88%");
   expect(save).toHaveBeenCalledOnce();
 });
 
@@ -361,6 +364,7 @@ it("初入仙途指引下山去坊市时播放短途行走，且不推进年月"
   expect(document.querySelector(".story-travel .path-traveler")).not.toBeNull();
   await click("进入山下坊市");
   expect(document.querySelector(".story-travel")).toBeNull();
+  expect(document.querySelector(".road-panel")?.textContent).toContain("茶棚边有人摊开了一张图");
   expect(save).toHaveBeenCalledOnce();
 });
 

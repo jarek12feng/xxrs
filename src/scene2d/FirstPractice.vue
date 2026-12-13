@@ -157,7 +157,7 @@ const swordOffer = computed(() => {
           {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
         </button>
         <button class="practice-exit" :disabled="busy" @click="emit('cultivate')">先回山居修炼</button>
-        <p v-if="!game.adventure.road.thanked" class="practice-next">药工的旧图指向青嶂关前的药道。图角在坊市郁青手里。</p>
+        <p v-if="!game.adventure.road.thanked" class="practice-next">旧图指向青嶂关药道，缺角在坊市郁青手里。</p>
       </div>
     </template>
     <template #notes
@@ -435,7 +435,7 @@ const swordOffer = computed(() => {
 .practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
 .practice-console .practice-borrow { margin-bottom: 8px; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
-.practice-departure .practice-next { flex-basis:100%; margin:0; }
+.practice-departure .practice-next { flex-basis:100%; margin:0; font-size:var(--scene-panel-detail,14px); line-height:1.5; }
 .first-practice-yard :deep(.npc-speech[data-speaker="guide"]::after) {content:none}
 @media (min-width:901px) {
   .first-practice-yard > :deep(.npc-speech.speech-bubble[data-speaker="guide"]) {

@@ -1,37 +1,65 @@
 import type { State } from "../world";
 import type { RevisitSite } from "./projection";
 
+const shrineNotes = {
+  roots: [
+    "你留下的老根还贴着墙，护根的绳结旁冒出两片小叶。",
+    "老根旁添了几丛新苗。竹签上刻着分株的日子，末尾一笔青墨还没干。",
+    "药藤攀上石墙，沿着砖缝分了几杈。根上缠了新绳，打的还是守祠妖修教你的那个结。",
+    "老藤把石缝撑宽了两指。藤梢垂下一串小花，底下的竹签上写着「第七圃，分自祠根」。",
+  ],
+  supplies: [
+    "取走四株成药的地方，四个浅坑都填上了新泥。",
+    "当年取走四株成药的地方，竹篱围着一畦新苗。篱上挂着领药的木签。",
+    "旧篱只剩两根桩。新药圃的头一页还抄着「四株」，往下已经换过三种笔迹。",
+    "旧木桩早换成了石桩。拨开青苔，依稀能认出「余四株，赠送药人」。桩间的麻绳上又穿了几枚新药签。",
+  ],
+};
+
 // The opening rescue takes place in the same month as landing.
+export function shrineBed(s: State) {
+  const choice = s.adventure.rescueChoice;
+  if (choice !== "roots" && choice !== "supplies") return null;
+  const era = s.month < 12 ? 0 : s.month < 240 ? 1 : s.month < 1200 ? 2 : 3;
+  return { choice, era, text: shrineNotes[choice][era] };
+}
+
 export function shrineSeasons(s: State) {
-  const years = Math.floor(s.month / 12);
-  if (s.adventure.rescueChoice === "roots") {
-    if (years < 1) return "你留下的老根还贴着墙，断茎旁多了两片小叶。";
-    if (years < 20) return "老根旁添了几丛新苗。竹签上刻着分株的日子，末尾一笔青墨还没干。";
-    return "半面石墙都爬满了药藤。白发药工掀起藤叶，教小徒弟摸最底下那截老根。";
-  }
-  if (s.adventure.rescueChoice === "supplies") {
-    if (years < 1) return "取走四株成药的地方，四个浅坑都填上了新泥。";
-    if (years < 20) return "当年取走四株成药的地方，竹篱围着一畦新苗。篱上挂着领药的木签。";
-    return "旧篱只剩两根桩。新药圃的头一页还抄着「四株」，往下已经换过三种笔迹。";
-  }
-  return "";
+  return shrineBed(s)?.text ?? "";
+}
+
+function estateStage(years: number) {
+  if (years < 5) return { stage: "seedlings" as const, frame: "225 102 350 362",
+    text: "药童蹲在田埂上，数一株，往笸箩里拨一株。数到一半，又从头数起。" };
+  if (years < 20) return { stage: "measure" as const, frame: "992 0 214 475",
+    text: "少年把木尺立在脚边，摸了摸去年的刻痕，在上头又添了一道。" };
+  if (years < 60) return { stage: "teach" as const, frame: "106 490 492 530",
+    text: "当年数苗的药童蹲在田埂上，拿木尺比了比小徒弟的个头。「脚跟落地。瞧，又长了半寸。」" };
+  return { stage: "successors" as const, frame: "850 478 578 546",
+    text: "旧尺上的刻痕挤作一团。掌案把笸箩凑到小徒弟鼻尖。「闭上眼，闻闻看。哪株是苦辛草？」" };
+}
+
+function foundationMonth(s: State) {
+  return s.proofChronicle?.entries.find(e => e.fact === "foundation")?.month;
+}
+
+export function estateGeneration(s: State) {
+  const month = foundationMonth(s);
+  if (month == null || month > s.month) return null;
+  const months = s.month - month;
+  return { ...estateStage(Math.floor(months / 12)), months };
 }
 
 export function siteSeasons(s: State, site: RevisitSite) {
   const entry = (fact: string) => s.proofChronicle?.entries.find(e => e.fact === fact)?.month;
-  const month = site === "estate" ? entry("foundation")
+  const month = site === "estate" ? foundationMonth(s)
     : site === "ferry" ? s.outerSea.notice : entry("lizhaoShare") ?? entry("lizhaoSeize");
   if (month == null || month > s.month) return null;
   const years = Math.floor((s.month - month) / 12);
+  const label = (since: string) => since + (years ? "已过" + years + "年" : "未满一年");
+  if (site === "estate") return { years, label: label("筑基"), image: "/art/items/herbs.webp", text: estateStage(years).text };
   const age = years < 1 ? 0 : years < 20 ? 1 : 2;
   const scenes = {
-    estate: {
-      since: "筑基", item: "herbs", lines: [
-        "药童把木尺搁上石沿，蹲下来一株株数苗。",
-        "木尺添了几道刀刻的高低线。药童踮起脚，把今年那一划刻在最上头。",
-        "那根木尺已经够不着量身了。掌案人卷起袖口，替新来的药童在尺脚刻下一道。",
-      ],
-    },
     ferry: {
       since: "古渡交接", item: "route-map", lines: [
         "船娘把新水尺钉上木桩，潮头才打湿第一格。",
@@ -48,6 +76,6 @@ export function siteSeasons(s: State, site: RevisitSite) {
     },
   } as const;
   const scene = scenes[site];
-  return { years, label: scene.since + (years ? "已过" + years + "年" : "未满一年"),
+  return { years, label: label(scene.since),
     image: "/art/items/" + scene.item + ".webp", text: scene.lines[age] };
 }

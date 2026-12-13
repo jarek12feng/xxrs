@@ -28,7 +28,7 @@ export function equipmentControl(s: EquipmentContext) {
     focused: ids.length === 1 && spiritReadiness(s).effectiveSense >= 18,
     error:
       used > capacity
-        ? `御器需神识容量 ${used}，当前 ${capacity}；先卸下其他器物或修炼神识`
+        ? `御器需神识容量 ${used}，当前 ${capacity}，还差 ${used - capacity}。可收回其他器物或修炼神识。`
         : "",
   };
 }

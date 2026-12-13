@@ -1,34 +1,42 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { SuAgenda, suAgendaEncounter } from "./agenda";
-import { visitPoseAtlas, visitPoseFrames } from "./visit-poses";
+import { suAgendaLeaveShore } from "./agenda-calendar";
+import { visitPoseAtlas, visitPoseFrames, type VisitPose } from "./visit-poses";
 
 const props = defineProps<{
   encounter: NonNullable<ReturnType<typeof suAgendaEncounter>>;
   result?: SuAgenda["result"];
+  month: number;
   active: boolean;
   status: string;
 }>();
 const emit = defineEmits<{ select: [] }>();
-const foldsMap = computed(() => props.result?.outcome === "together" && props.result.survey === "deep");
-const label = computed(() => {
-  if (props.encounter === "away") return "石沿上留着一只空的副图夹";
-  if (props.encounter === "waiting") return "苏婉宁低头对照潮尺与手里的旧图";
-  return foldsMap.value ? "苏婉宁将深处的测页卷回图夹" : "苏婉宁展开测页，指尖停在近壁的水线上";
-});
+function gesture(end: VisitPose, label: string, start: VisitPose = end) {
+  const x = visitPoseFrames[end].x;
+  return { end, label, x: -x, offset: `${x - visitPoseFrames[start].x}px` };
+}
 const pose = computed(() => {
-  const waiting = props.encounter === "waiting";
-  const start = waiting ? visitPoseFrames.greet : visitPoseFrames.unfold;
-  const end = waiting ? visitPoseFrames.unfold : foldsMap.value ? visitPoseFrames.close : visitPoseFrames.trace;
-  return { x: -end.x, offset: `${end.x - start.x}px` };
+  if (props.encounter === "away") return null;
+  if (props.encounter === "waiting") return props.active
+    ? gesture("unfold", "苏婉宁低头对照潮尺与手里的旧图", "greet")
+    : gesture("greet", "苏婉宁抱着旧图，站在潮尺旁");
+  const result = props.result;
+  if (result && props.month === suAgendaLeaveShore(result.occurredAt))
+    return gesture("close", "苏婉宁收拢测页，准备离岸", "unfold");
+  if (result && props.month > result.occurredAt)
+    return gesture("unfold", "苏婉宁摊开测页，核对抄本");
+  return result?.outcome === "together" && result.survey === "deep"
+    ? gesture("close", "苏婉宁将深处的测页卷回图夹", "unfold")
+    : gesture("trace", "苏婉宁展开测页，指尖停在近壁的水线上", "unfold");
 });
 </script>
 
 <template>
-  <div class="su-shore-work" :data-encounter="encounter">
-    <div class="shore-illustration" role="img" :aria-label="label">
-      <template v-if="encounter !== 'away'">
-        <svg :key="encounter" viewBox="0 0 440 724" aria-hidden="true">
+  <div class="su-shore-work" :data-encounter="encounter" :data-pose="pose?.end">
+    <div class="shore-illustration" role="img" :aria-label="pose?.label ?? '石沿上留着一只空的副图夹'">
+      <template v-if="pose">
+        <svg :key="pose.end" viewBox="0 0 440 724" aria-hidden="true">
           <svg width="440" height="724" overflow="hidden">
             <image :href="visitPoseAtlas" :x="pose.x" width="2172" height="724"
               :style="{ '--starting-offset': pose.offset }" />
@@ -60,6 +68,7 @@ const pose = computed(() => {
   filter: drop-shadow(1px 3px 2px #18211ab3);
 }
 .su-shore-work svg { display: block; width: 100%; height: 100%; }
+.shore-illustration > svg { transform: scaleX(-1); }
 .shore-illustration { position: absolute; inset: 0; }
 .su-shore-work .shore-person {
   position: absolute; inset: 0 6% 0 13%; margin: 0; padding: 0;
@@ -99,6 +108,7 @@ const pose = computed(() => {
   background: repeating-linear-gradient(3deg, #796147 0 2px, #927450 3px 4px);
   box-shadow: 0 2px #42372b, 1px 4px 3px #1c221cb3;
 }
+.su-shore-work[data-encounter="returned"] .shore-folio { left:-18%; width:33%; bottom:1%; }
 .shore-folio::before {
   content: "";
   position: absolute;

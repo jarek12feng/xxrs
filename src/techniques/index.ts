@@ -1,4 +1,4 @@
-import { tacticalEffects as effects } from "../combat";
+import { activeCombatScale, tacticalEffects as effects } from "../combat";
 import { settleResources } from "../economy";
 import { techniques, techniqueIds, type Technique } from "./catalog";
 export { techniques, techniqueIds, type Technique } from "./catalog";
@@ -43,6 +43,11 @@ export const mainTraining = (s: TechniqueEffectsContext) =>
   techniqueTraining(s, "main");
 export const supportTraining = (s: TechniqueEffectsContext) =>
   techniqueTraining(s, "support");
+export const techniqueStudyRequired = 2;
+export const techniqueCosts = {
+  learn: { stones: 20, herbs: 0 },
+  train: { stones: 12, herbs: 2 },
+} as const;
 export function techniqueChangeError(
   s: TechniqueContext,
   change: TechniqueChange,
@@ -52,10 +57,10 @@ export function techniqueChangeError(
   if (change.kind === "learn")
     return known
       ? "已习得这册功法"
-      : s.study < 2
-        ? "需要心得 2"
-        : s.stones < 20
-          ? "需要灵石 20"
+      : s.study < techniqueStudyRequired
+        ? `需要心得 ${techniqueStudyRequired}`
+        : s.stones < techniqueCosts.learn.stones
+          ? `需要灵石 ${techniqueCosts.learn.stones}`
           : "";
   if (!known) return "先习得这册功法";
   if (change.kind === "equip") return "";
@@ -65,10 +70,10 @@ export function techniqueChangeError(
     ? "已通达本篇"
     : rank === 1 && s.realm === 0
       ? "筑基后可研修至通达"
-      : s.study < 2
-        ? "需要心得 2；在洞府研读"
-        : s.stones < 12 || s.herbs < 2
-          ? "需要灵石 12、灵草 2"
+      : s.study < techniqueStudyRequired
+        ? `需要心得 ${techniqueStudyRequired}；在洞府研读`
+        : s.stones < techniqueCosts.train.stones || s.herbs < techniqueCosts.train.herbs
+          ? `需要灵石 ${techniqueCosts.train.stones}、灵草 ${techniqueCosts.train.herbs}`
           : "";
 }
 /** Command-owned draft only; event locks and save transactions remain with the caller. */
@@ -90,12 +95,12 @@ export function applyTechnique(s: TechniqueContext, change: TechniqueChange) {
   if (change.kind === "equip")
     s.journey[techniques[change.id].slot] = change.id;
   if (change.kind === "learn") {
-    const paid = payTechnique(s, { stones: 20 });
+    const paid = payTechnique(s, techniqueCosts.learn);
     if (paid.error) return { error: paid.error };
     s.journey.known.push(change.id);
   }
   if (change.kind === "train") {
-    const paid = payTechnique(s, { stones: 12, herbs: 2 });
+    const paid = payTechnique(s, techniqueCosts.train);
     if (paid.error) return { error: paid.error };
     s.growth.training[change.id]++;
   }
@@ -154,6 +159,31 @@ export function techniqueCombatProfile(s: TechniqueEffectsContext) {
       s.conclave?.method !== "still" && s.outerSea?.method !== "clear",
     lantern: s.journey?.support === "lantern",
   };
+}
+
+/** Base exchanges only. Trial-board stances have their own rules. */
+export function mainMoveCost(s: TechniqueEffectsContext & { herbs: number }, id: Technique) {
+  if (techniques[id].slot !== "main") return "";
+  if (!techniqueCombatProfile(s).mainActive) {
+    const methods = [
+      s.conclave?.method === "still" && "抱元守神法",
+      s.outerSea?.method === "clear" && "澄息篇",
+    ].filter(Boolean).join("和");
+    return `须先改换${methods}的运功方式，本册招式才能生效。`;
+  }
+  const unit = activeCombatScale(s);
+  const { spring, blade, breath } = effects;
+  switch (id) {
+    case "spring":
+      return (s.herbs < spring.herbs ? "眼下无草，守势不能回气。" : "") +
+        `有草时守势伤害 −${spring.damagePenalty * unit}。受伤后仍有余力，才耗灵草 ${spring.herbs}，最多回气 ${spring.healing * unit}。`;
+    case "blade":
+      return `反击伤害 +${blade.damage * unit}。若没击倒对手，本合承伤 +${blade.incoming * unit}。`;
+    case "breath":
+      return `辨影伤害 +${breath.damage * unit}，承伤 −${breath.protection * unit}。遇上阵核，先辨阵路，下一招更重。`;
+    default:
+      return "";
+  }
 }
 
 export function techniquePower(s: TechniqueEffectsContext) {

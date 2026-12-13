@@ -36,7 +36,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await nextTick();
   };
   try {
-    expect(host.querySelector('[data-hotspot="host"] img')?.getAttribute("alt")).toBe("许砚舟");
+    expect(host.querySelector('[data-hotspot="host"]')?.getAttribute("aria-label")).toBe("许砚舟");
+    expect(host.querySelector('[data-hotspot="host"] [data-motion="xu-salute"]')).toBeTruthy();
     expect(host.querySelector('[data-hotspot="host"] .hotspot-mark')).toBeNull();
     await click("许砚舟");
     expect(await readDialogue(host)).toContain("下趟能不能领头");
@@ -54,6 +55,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("同门口信");
     await click("前往松间石台");
     for (let i = 0; i < 3; i++) {
+      expect(host.querySelector('[data-hotspot="host"] img')?.getAttribute("alt")).toBe(contestFoes[i]!.name);
+      expect(host.querySelector('[data-motion="xu-salute"]')).toBeNull();
       await click(contestFoes[i]!.name);
       expect(await readDialogue(host)).toContain(contestFoes[i]!.greeting);
       if (i === 2) {

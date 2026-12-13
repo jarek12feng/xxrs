@@ -1,16 +1,18 @@
 <script setup lang="ts">
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { cargoTell, cargoDelivery, escortOpening } from "./cargo";
-import { activeCombatScale, tacticalEffects } from "../combat";
+import { activeCombatScale, combatText, tacticalEffects } from "../combat";
 import { combatArts, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
+import { provideBattleTempo } from '../scene2d/combat/battle-tempo';
 import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
-import { expeditionArtContext, expeditionArts, expeditionRound, expeditionTell, exchangePreview } from './combat';
+import { expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
 import { arrayApproaches, arrayOpening } from './array-current';
 import { hasEquippedRelic } from '../equipment';
 import { heroArt } from '../presentation/art';
@@ -89,6 +91,7 @@ const recovery = ref("");
 const healing = ref<number>();
 const escortPlaying = ref(false);
 const combatBusy = computed(() => props.busy || (q.value.cleared === 0 && escortPlaying.value));
+const tempo = provideBattleTempo();
 type FinalFrame = { snapshot: CombatSnapshot; before: State };
 const terminal = useActorPlayback<FinalFrame>();
 const aftermath = shallowRef<FinalFrame>();
@@ -137,7 +140,7 @@ watch(() => props.game, (after, before) => {
   const snapshot = { ...previous, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy,
     effect: request.move };
   aftermath.value = { snapshot, before };
-  terminal.play([{ value: aftermath.value, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) }]);
+  if (tempo.rate.value) terminal.play([{ value: aftermath.value, durationMs: combatExchangeDuration(snapshot, before.realm, request.art) / tempo.rate.value }]);
 });
 const arrival = ref<"win" | "loss" | "withdraw">();
 let withdrawing = false;
@@ -158,6 +161,14 @@ watch(q, (next, previous) => {
   withdrawing = false;
 });
 const atTail = computed(() => q.value.cargo === "tied" && q.value.duel?.turn === 0);
+const autoBattle = computed(() => {
+  const { duel, effect } = q.value;
+  if (!duel || !snapshot.value) return;
+  const context = autoBattleContext(props.game, snapshot.value.id, effect, snapshot.value.tell === 'guard');
+  return context && atTail.value
+    ? { ...context, pauseReason: "首合关乎郁青与药篓，请先手动出招，下一合可自动斗法。" }
+    : context;
+});
 const cargoExchange = computed(() => q.value.cargo && q.value.cargo !== "tied" && q.value.duel?.turn === 1
   ? readingLead(q.value.last, 90, 2)
   : null);
@@ -170,17 +181,19 @@ const exchangeReport = computed(() => {
 const combatOptions = computed(() => {
   const follow = escortOpening(q.value);
   const base = Object.entries(moves).map(([id, label]) => {
-    const preview = exchangePreview(props.game, id as Move);
+    const forecast = expeditionRound(props.game, id as Move);
+    const preview = forecast?.exchange;
     const purpose = atTail.value
       ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
         : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]
       : follow?.move === id ? follow.label : movePurpose[id];
     return {
       id, label, detail: purpose + (preview?.herbs ? " · 耗草 " + preview.herbs : ""),
+      forecast: forecast ?? undefined,
       preview: moveHint(props.game, id as Move, preview),
     };
   });
-  const arts = artOptions(expeditionArts(props.game), id => exchangePreview(props.game, combatArts[id].move, id));
+  const arts = artOptions(expeditionArts(props.game), id => expeditionRound(props.game, combatArts[id].move, id));
   const opening = arrayOpening(props.game);
   return [...base, ...arts.map(option => {
     if (option.id === "swordRush" && hasEquippedRelic(props.game, 1, "sword")) {
@@ -224,7 +237,7 @@ function combatMove(id: string) {
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
         </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
-        <CombatBar v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="combatBusy" @move="combatMove" @retreat="withdraw">
+        <CombatBar :auto-battle="autoBattle" v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="combatBusy" @move="combatMove" @retreat="withdraw">
           <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }} <strong v-if="recovery" class="escort-recovery">{{ recovery }}</strong></p></template>
         </CombatBar>
         <BattleSettlement v-if="result" :receipt="result.receipt" :final="snapshot" :next-label="result.nextLabel" @continue="continueBattle" />
@@ -303,7 +316,7 @@ function combatMove(id: string) {
           >
         </h4>
         <p v-if="q.cleared !== 1 && q.cleared < 3">
-          {{ realmPressure(game, encounter).description }}
+          {{ combatText(realmPressure(game, encounter).description, activeCombatScale(game)) }}
         </p>
         <p v-if="!unopenedArray || q.effect === 'loss'">
           {{

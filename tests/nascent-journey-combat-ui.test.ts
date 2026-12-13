@@ -196,6 +196,25 @@ it.each(['ascend', 'teach'] as const)('holds the final gate result on the trial 
   }
 });
 
+it.each(["spar", "sword"] as const)("%s 自动跳过时，收招与结算同一拍落下", async kind => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  const s = kind === "spar" ? beforeStarFinish("spar").game : migrateSave(snow);
+  if (kind === "sword") s.nascentJourney.people!.duel!.enemy = 1;
+  const ui = await field(s);
+  try {
+    for (const label of ["自动斗法", "开始斗法", "跳至结算"]) {
+      const button = [...ui.host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+      expect(button, label).toBeTruthy();
+      button!.click();
+      await nextTick();
+    }
+    await vi.advanceTimersByTimeAsync(40);
+    expect(ui.host.querySelector(".battle-settlement")).not.toBeNull();
+    expect(ui.host.querySelector("[data-finishing-blow]")).toBeNull();
+  } finally { ui.close(); vi.useRealTimers(); }
+});
+
 it('keeps global navigation closed until confirming a locally held battle', async () => {
   vi.useFakeTimers();
   const { game, action } = beforeStarFinish('spar');
@@ -212,6 +231,7 @@ it('keeps global navigation closed until confirming a locally held battle', asyn
     await flush();
     const strike = host.querySelector<HTMLButtonElement>(`[data-star-move="${action.move}"]`);
     expect(strike).not.toBeNull();
+    expect(host.querySelector('.quick-dock')).toBeNull();
     strike!.click();
     await flush();
     expect(host.querySelector('.scene-combat')).not.toBeNull();

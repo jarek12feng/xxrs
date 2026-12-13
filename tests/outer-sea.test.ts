@@ -7,9 +7,12 @@ import { innerVaultReview } from "../src/outer-sea/retreat-review";
 import {currentLandmark,routeNodes} from "../src/landmarks";
 import { readiness, tacticalPreview } from "../src/combat/game";
 import { cultivationProjection } from "../src/progression";
+import { actionReceipt } from "../src/action-feedback";
+import { preparationOpportunities } from "../src/growth-continuity/preparation";
+import { seaBattleTell } from "../src/outer-sea/retreat-rehearsal";
 const start = outerSeaCheckpoint();
-function trip(pact: "share" | "private") {
-  const p = seaPlayer(structuredClone(start));
+function trip(pact: "share" | "private", source = start) {
+  const p = seaPlayer(structuredClone(source));
   p.work(40);
   p.herbs(12);
   p.send({ type: "outerSea", action: { kind: "sail" } });
@@ -32,8 +35,8 @@ function win(p: ReturnType<typeof seaPlayer>) {
     });
   }
 }
-function approachInnerVault(fight = true, pact: "share" | "private" = "share") {
-  const p = trip(pact);
+function approachInnerVault(fight = true, pact: "share" | "private" = "share", source = start) {
+  const p = trip(pact, source);
   win(p);
   p.send({ type: "outerSea", action: { kind: "reward", reward: "manual" } });
   p.send({ type: "outerSea", action: { kind: "method", method: "continue" } });
@@ -47,6 +50,89 @@ function approachInnerVault(fight = true, pact: "share" | "private" = "share") {
   return p;
 }
 describe("外海开篇", () => {
+  it("外府初败分清气势耗尽与十六合用尽，不误报已通外府", () => {
+    for (const timeout of [true, false]) {
+      const p = trip("share");
+      p.send({ type: "outerSea", action: { kind: "fight" } });
+      const d = p.state.outerSea.duel!;
+      if (timeout) { d.turn = 15; d.effect = "discern"; }
+      else d.hp = 1;
+      expect(validState(p.state)).toBe(true);
+      const before = p.state;
+      const intent = { type: "outerSea", action: { kind: "move", move: "strike" } } as const;
+      p.send(intent);
+      const reason = timeout ? "十六合" : "气势耗尽";
+      expect(p.state.outerSea).toMatchObject({ cleared: 0, prepared: true, location: "ferry" });
+      expect(p.state.outerSea.last).toContain(reason);
+      expect(p.state.outerSea.last).not.toContain("已通的外府");
+      expect(actionReceipt(before, p.state, intent)?.next).toContain("静养");
+    }
+  });
+  it("先取澄息篇时，通关和温养镇潮印都不再引向已通内府", () => {
+    const p = approachInnerVault();
+    while (p.state.outerSea.duel) {
+      const before = p.state;
+      const move = seaFoe(2).pattern[before.outerSea.duel!.turn % 3]!;
+      const intent = { type: "outerSea", action: { kind: "move", move } } as const;
+      p.send(intent);
+      if (!p.state.outerSea.duel) {
+        const next = actionReceipt(before, p.state, intent)!.next;
+        expect(next).toContain("温养");
+        expect(next).toContain("诸宗会帖");
+        expect(next).not.toContain("深入退潮内府");
+      }
+    }
+    expect(seaQuote(p.state, { kind: "prepare" }).error).toContain("都已走通");
+    const preparation = preparationOpportunities(p.state).find(row => row.id === "seal-attune")!;
+    expect(preparation.purpose).toContain("出战");
+    expect(preparation.purpose).not.toContain("退潮内府");
+    p.work(10);
+    const before = p.state;
+    const intent = { type: "outerSea", action: { kind: "attune" } } as const;
+    p.send(intent);
+    const next = actionReceipt(before, p.state, intent)!.next;
+    expect(next).toContain("出战");
+    expect(next).not.toContain("内府潮压");
+  });
+  it.each(["spring", "blade", "breath"] as const)("%s 共图路线两府单招受阻，看准来势仍可通关", main => {
+    const source = main === "spring" ? start : outerSeaCheckpoint(main);
+    const outer = trip("share", source);
+    outer.send({ type: "outerSea", action: { kind: "fight" } });
+    const inner = approachInnerVault(false, "share", source);
+    inner.send({ type: "outerSea", action: { kind: "fight" } });
+    for (const initial of [outer.state, inner.state]) {
+      for (const move of ["strike", "guard", "discern"] as const) {
+        const p = seaPlayer(structuredClone(initial));
+        for (let i = 0; i < 16 && p.state.outerSea.duel; i++)
+          p.send({ type: "outerSea", action: { kind: "move", move } });
+        expect(p.state.outerSea.duel).toBeNull();
+        expect.soft(p.state.outerSea.cleared, main + "/" + initial.outerSea.duel!.depth + "/" + move).toBe(initial.outerSea.cleared);
+      }
+    }
+    while (inner.state.outerSea.duel) {
+      const move = seaFoe(2).pattern[inner.state.outerSea.duel.turn % 3]!;
+      inner.send({ type: "outerSea", action: { kind: "move", move } });
+    }
+    expect(inner.state.outerSea.cleared).toBe(2);
+  });
+  it("石卫读招、预览和实际结算一致", () => {
+    const outer = trip("share");
+    outer.send({ type: "outerSea", action: { kind: "fight" } });
+    for (const p of [outer, approachInnerVault()]) {
+      const inner = p.state.outerSea.duel!.depth === 2;
+      const move = inner ? "guard" : "discern";
+      p.send({ type: "outerSea", action: { kind: "move", move } });
+      const d = p.state.outerSea.duel!;
+      expect(seaBattleTell(d)).toContain(inner ? "反击" : "换招");
+      const again = seaRound(p.state, move)!;
+      const reply = inner ? "strike" : "guard";
+      const counter = seaRound(p.state, reply)!;
+      expect(again.exchange.note).toContain(inner ? "叠潮" : "封招");
+      expect(counter.exchange.incoming).toBeLessThan(again.exchange.incoming);
+      p.send({ type: "outerSea", action: { kind: "move", move: reply } });
+      expect(p.state.outerSea.duel?.hp).toBe(counter.battle.hp);
+    }
+  });
   it("外府临近丹元上限时只报实得修行", () => {
     const p = trip("share");
     p.state.outerSea.cultivation = 294;

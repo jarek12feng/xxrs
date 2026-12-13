@@ -260,7 +260,9 @@ it.each([
     await vi.advanceTimersByTimeAsync(180);
     expect(host.querySelector(feedback)).not.toBeNull();
     const settled = game.value;
-    await vi.advanceTimersByTimeAsync(780);
+    await vi.advanceTimersByTimeAsync(350);
+    expect(!!host.querySelector("[data-finishing-blow]")).toBe(outcome === "win" && kind !== "outer");
+    await vi.advanceTimersByTimeAsync(430);
     expect(finishing).toEqual([true, false]);
     expect(host.querySelector(feedback)).toBeNull();
     expect(game.value).toBe(settled);

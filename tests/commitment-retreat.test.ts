@@ -16,7 +16,7 @@ it('shortens the actual command, reserves travel and preparation, and survives r
   expect(limit.next).not.toBeNull();
   expect(plan.batchMonths).toBeGreaterThan(0);
   expect(plan.batchMonths).toBeLessThan(retreatPlan(s,'long').batchMonths);
-  expect(s.month + plan.batchMonths + limit.next!.commitment.travelMonths! + 1).toBeLessThanOrEqual(limit.next!.commitment.deadline!);
+  expect(s.month + plan.batchMonths + limit.next!.commitment.travelMonths! + 1).toBeLessThan(limit.next!.commitment.deadline!);
   expect(s).toEqual(before);
   const command = {type:'advance',activity:'cultivate',months:plan.batchMonths,id:'reserved-retreat'} as const;
   const end = dispatch(s, command);

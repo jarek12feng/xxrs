@@ -17,10 +17,10 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
     <div class="retreat-window" aria-hidden="true" />
     <div class="retreat-figure"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm)" :pose="pose" :label="poseLabel" /></div>
     <div class="retreat-breath" aria-hidden="true" />
-    <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>修行第 {{ Math.floor(moment.month / 12) + 1 }} 年 · {{ moment.month % 12 + 1 }} 月</small></div>
+    <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>{{ poseLabel }}</small></div>
     <div class="retreat-clock" aria-live="off"><span>{{ playing ? '静坐已过' : '此番闭关' }}</span><strong>{{ retreatSpan(moment.elapsed) }}</strong><small>{{ age(timeline.startAge) }} → {{ age(moment.age) }}</small></div>
     <div class="retreat-calendar" aria-hidden="true"><i v-for="n in 12" :key="n" :class="{ current: n === moment.month % 12 + 1 }" /></div>
-    <p class="retreat-end">{{ live && playing ? `本次计划 · ${retreatSpan(timeline.requestedMonths)}，可随时暂停` : timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
+    <p v-if="playing || timeline.months < timeline.requestedMonths" class="retreat-end">{{ live && playing ? `本次计划 · ${retreatSpan(timeline.requestedMonths)}，可随时暂停` : timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
   </section>
 </template>
 <style scoped>

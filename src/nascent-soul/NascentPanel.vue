@@ -16,9 +16,13 @@ import ThunderWorld from "./ThunderWorld.vue";
 import ThunderClimax from "./ThunderClimax.vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
+import AutoDuel from "../scene2d/combat/AutoDuel.vue";
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
+import type { CombatOption } from "../scene2d/combat/CombatBar.vue";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
-import { thunderSignal, thunderRound, thunderMethodNames } from "./thunder";
+import { thunderSignal, thunderEncounter, thunderMethodNames } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
 import { spiritReadiness } from "../spirit";
@@ -177,10 +181,45 @@ const hotspots = computed(() => {
     return p;
   });
 });
-const thunderNotes = computed(() => n.value.thunder.battle ? (["guard", "strike", "discern"] as const).map(move => ({
-  label: {guard:"护体承雷",strike:"破开雷脉",discern:"辨势导雷"}[move],
-  exchange: thunderRound(props.game, move)!.exchange,
-})) : []);
+provideBattleTempo();
+const autoOpen = ref(false);
+const thunderBattle = computed(() => n.value.thunder.battle);
+// The domain resets turn at each wave. Keep one plan and herb allowance over all three.
+const completedTurns = ref(0);
+watch(thunderBattle, (now, before) => {
+  if (!now || !before) {
+    autoOpen.value = false;
+    completedTurns.value = 0;
+  } else if (now.wave === before.wave + 1) completedTurns.value += before.turn + 1;
+});
+const thunderNotes = computed(() => rows.value.flatMap(row =>
+  row.action.kind === "thunderMove" && row.forecast ? [{
+    id: row.action.move, label: row.label.split(" · ")[0], exchange: row.forecast.exchange,
+    forecast: row.forecast, warning: row.warning, disabled: !!row.error, action: row.action,
+  }] : []));
+const autoThunder = computed(() => {
+  const b = thunderBattle.value;
+  if (!b) return;
+  const signal = thunderSignal(b);
+  const auto = autoBattleContext(props.game, "thunder-" + b.kind, b.effect, signal.responses[0] === "guard");
+  if (!auto) return;
+  const foe = thunderEncounter(b);
+  return {
+    ...auto, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
+    roundLabel: b.kind === "tribulation" ? `第${b.wave + 1}重 · 第${b.turn + 1}合` : undefined,
+    enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: signal.tell,
+    mortal: b.kind === "tribulation" ? "三重天劫，气势耗尽即陨落。每重限十二合，气势与耗草延续。" : undefined,
+    options: thunderNotes.value.map(({ id, label, forecast, warning, disabled }): CombatOption => ({
+      id, label, disabled, warning,
+      forecast: forecast.battle.hp <= 0 ? { ...forecast, outcome: "loss" } : forecast,
+    })),
+  };
+});
+function moveThunder(id: string) {
+  const row = thunderNotes.value.find(choice => choice.id === id && !choice.disabled);
+  if (row && !props.busy && !performing.value && !climaxPerforming.value)
+    emit("act", { type: "nascentSoul", action: row.action });
+}
 const currentContact = computed(() => {
   const { attempt, last, thunder, trial } = n.value;
   if (attempt) {
@@ -246,7 +285,7 @@ const sceneImage = computed(() =>
     :hotspots="nascentActive(game) || performing || thunderHeld ? [] : hotspots"
     :active="selected"
     :battle="nascentActive(game) || performing || thunderHeld"
-    :battle-inspector="nascentActive(game)"
+    :battle-inspector="nascentActive(game) && !(autoOpen && autoThunder)"
     :activity-title="
       n.thunder.battle
         ? n.thunder.battle.kind === 'practice'
@@ -274,6 +313,8 @@ const sceneImage = computed(() =>
         :game="game"
         @performing="performing = $event"
       />
+      <AutoDuel v-if="autoOpen && autoThunder" v-bind="autoThunder"
+        :busy="busy || performing || climaxPerforming" @manual="autoOpen = false" @move="moveThunder" />
       <template v-if="!thunderScene">
         <NascentAfterWorld v-if="afterScene" @conversation="emit('conversation', $event)" :game="game" :visiting-court="visitingCourt" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
         <NascentPracticeWorld v-else :game="game" :setback="setback" />
@@ -305,6 +346,7 @@ const sceneImage = computed(() =>
         >镇潮印已离开装配，原镇流失效；可重新装配或改用自身护持。</span
       >
     </p>
+    <button v-if="autoThunder" :disabled="busy || performing || climaxPerforming" @click="autoOpen = true">自动斗法</button>
     <details v-if="n.thunder.battle" :key="n.thunder.battle.kind" class="optional-guidance">
       <summary>查看接雷提示（可选）</summary>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
@@ -409,6 +451,8 @@ const sceneImage = computed(() =>
 <style scoped>
 .setback-record { border-left: 3px solid #c1a66b; background: #c1a66b12; padding: 10px 14px; margin: 10px 0; }
 .setback-record p { margin: 6px 0; line-height: 1.6; }
+.thunder-stage:has(.duel-plan) :deep(.thunder-readout),
+.thunder-stage:has(.duel-plan) :deep(.thunder-world .skip) { display:none; }
 .climax-playing :deep(.thunder-readout.victory),
 .climax-playing :deep(.narrative-heading),
 .climax-playing :deep(.narrative-goal),

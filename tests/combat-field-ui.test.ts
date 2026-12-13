@@ -139,17 +139,55 @@ it.each([
   vi.useFakeTimers();
   const x = setup({ art: "vialStream", healing });
   try {
-    x.snapshot.value = { ...baseline, turn: 1, player, enemy: 74, effect: "guard" };
+    x.snapshot.value = { ...baseline, turn: 1, player, enemy: player === 104 ? 0 : 74, effect: "guard" };
     await nextTick();
     expect(x.host.querySelector(".vial-recovery")).toBeNull();
     vi.advanceTimersByTime(420);
     await nextTick();
     expect(!!x.host.querySelector(".vial-recovery")).toBe(show);
+    if (player === 104) expect(!!x.host.querySelector('[data-impact="ward"]')).toBe(show);
     expect(x.host.querySelector(".combat-healing")?.textContent).toBe(show ? "回气 +6" : undefined);
     if (show) expect(x.host.querySelector(".combat-player .combat-loss")?.textContent).toContain(player === 104 ? "−2" : "−12");
     vi.advanceTimersByTime(520);
     await nextTick();
     expect(x.host.querySelector(".combat-healing")).toBeNull();
+  } finally { x.close(); }
+});
+
+it.each([
+  ["tideCut", "潮纹剑", "攻"], ["sealAnchor", "镇潮印", "守"],
+  ["pearlReflect", "定神珠", "辨"], ["bellWard", "镇岳钟", "守"],
+  ["mirrorRay", "照隙镜", "辨"], ["swordRush", "", "攻"],
+] as const)("%s identifies its actual casting source and move", async (art, source, move) => {
+  vi.useFakeTimers();
+  const x = setup({ art });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, enemy: 59 };
+    await nextTick();
+    expect(x.host.querySelector(".combat-art small")?.textContent).toBe([move, source].filter(Boolean).join(" · "));
+    expect(x.host.querySelector("[data-impact]")).toBeNull();
+  } finally { x.close(); }
+});
+
+it("holds one finishing burst through recovery without marking a surviving opponent as defeated", async () => {
+  vi.useFakeTimers();
+  const x = setup();
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, enemy: 1, effect: "strike" };
+    await nextTick();
+    vi.advanceTimersByTime(420); await nextTick();
+    expect(x.host.querySelector(".finish-wake")).toBeNull();
+    vi.advanceTimersByTime(520); await nextTick();
+    x.snapshot.value = { ...baseline, turn: 2, enemy: 0, effect: "strike" };
+    await nextTick();
+    vi.advanceTimersByTime(420); await nextTick();
+    const wake = x.host.querySelector(".combat-enemy .finish-wake");
+    expect(wake).not.toBeNull();
+    vi.advanceTimersByTime(300); await nextTick();
+    expect(x.host.querySelector(".finish-wake")).toBe(wake);
+    x.host.querySelector<HTMLButtonElement>("[data-combat-skip]")!.click();
+    await nextTick();
+    expect(x.host.querySelector(".finish-wake")).toBeNull();
   } finally { x.close(); }
 });
 

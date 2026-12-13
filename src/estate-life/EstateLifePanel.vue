@@ -11,10 +11,12 @@ import {
 import { resourceNames, type ResourceAmounts, type Resource } from "../economy";
 import { revisitView } from "../world-revisits/projection";
 import { PACKING_HERB_SAVING } from "./benefits";
+import { firstEscortClue } from "./escort";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const life = computed(() => props.game.estateLife);
 const work = computed(() => life.value.work);
+const clue = computed(() => firstEscortClue(life.value));
 const hasCompletedWork = computed(() => life.value.completed.medicine > 0 || life.value.completed.escort > 0);
 const refined = computed(() => props.game.realm === 1 && props.game.foundationJourney.growth.refined);
 const relation = computed(() => estateRelationship(props.game));
@@ -113,7 +115,11 @@ function buy() {
           >
         </div>
         <p>已交 {{ work.progress }} / 3 批 · 篓架损耗 {{ work.strain }} / 4</p>
-        <p>路况与损耗公开；篓架承受不住时可整修或绕行。每批均回到药庄。</p>
+        <template v-if="clue">
+          <p v-if="life.last && work.progress" class="receipt" role="status">{{ life.last }}</p>
+          <p class="escort-clue">{{ clue }}</p>
+        </template>
+        <p v-else>篓架松了可整修或绕行。每批均回到药庄。</p>
       </template>
     </div>
     <div class="choices">
@@ -145,7 +151,7 @@ function buy() {
         购灵草4 · 灵石{{ oldOffer?.cost.stones ?? 8 }} · 不耗年月</button
       ><small v-if="buyError">{{ buyError }}</small>
     </details>
-    <p v-if="life.last" class="receipt" role="status">{{ life.last }}</p>
+    <p v-if="life.last && !(clue && work?.progress)" class="receipt" role="status">{{ life.last }}</p>
     <p class="optional">
       此处合作不影响境界资格。可离庄修行或远游，已做的步骤保留；亦可交还合作。
     </p>
@@ -156,6 +162,7 @@ function buy() {
 .estate-life {
   color: #eee4c9;
 }
+.escort-clue { padding-left: 12px; border-left: 3px double #cfa368; color: #ffe5a9; }
 .estate-life p {
   line-height: 1.65;
   margin: 8px 0;

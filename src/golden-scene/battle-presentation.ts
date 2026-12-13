@@ -5,6 +5,7 @@ import { conclaveRound, type ConclaveAction } from "../conclave/rules";
 import { seaRound } from "../outer-sea/rules";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { combatExchangeDuration } from "../scene2d/combat/sequence";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import { goldenCombat, type GoldenDomain } from "./presentation";
 
@@ -19,6 +20,7 @@ export function useGoldenBattlePresentation(
 ) {
   let submitted: { before: State; action: GoldenMove } | undefined;
   const { holding } = useBattleSettlement("story");
+  const tempo = provideBattleTempo();
   const retained = shallowRef<Close | null>(null);
   const ending = useActorPlayback<Close>();
   const healing = shallowRef<number>();
@@ -53,7 +55,7 @@ export function useGoldenBattlePresentation(
     };
     const close = { game: before, snapshot };
     retained.value = close;
-    ending.play([{ value: close, durationMs: combatExchangeDuration(snapshot, before.realm, move.art) }]);
+    if (tempo.rate.value) ending.play([{ value: close, durationMs: combatExchangeDuration(snapshot, before.realm, move.art) / tempo.rate.value }]);
   });
 
   return {

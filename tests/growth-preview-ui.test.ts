@@ -86,3 +86,40 @@ it("injury actions honor locks and disappear after actual healing", async () => 
     app.unmount();
   }
 });
+
+import TechniqueCard from "../src/techniques/TechniqueCard.vue";
+
+it("选主修前可见招式代价，缺草和暂缓主修时不误报效果", async () => {
+  const s = createGame("看招", "wood", 42);
+  s.realm = 2;
+  s.herbs = 0;
+  s.journey.main = "spring";
+  s.journey.known = ["spring", "blade", "breath"];
+  const state = shallowRef(s);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h("div", ["spring", "blade", "breath", "guard"].map(
+    id => h(TechniqueCard, { game: state.value, locked: false, id: id as keyof typeof s.growth.training }),
+  )) });
+  const lines = () => [...host.querySelectorAll(".move-cost")].map(el => el.textContent);
+  app.mount(host);
+  try {
+    expect(lines()).toHaveLength(3);
+    expect(lines()[0]).toContain("无草");
+    expect(lines()[1]).toContain("伤害 +800");
+    expect(lines()[1]).toContain("承伤 +200");
+    expect(lines()[2]).toContain("承伤 −200");
+    state.value = { ...s, herbs: 1 };
+    await nextTick();
+    expect(lines()[0]).toContain("伤害 −200");
+    expect(lines()[0]).toContain("灵草 1");
+    expect(lines()[0]).toContain("700");
+    state.value = { ...s, outerSea: { ...s.outerSea, method: "clear" } };
+    await nextTick();
+    expect(lines()[0]).toContain("澄息篇");
+    expect(lines().join("")).not.toContain("伤害 +800");
+    state.value = { ...state.value, conclave: { ...s.conclave, method: "still" } };
+    await nextTick();
+    expect(lines()[0]).toContain("抱元守神法");
+    expect(lines()[0]).toContain("澄息篇");
+  } finally { app.unmount(); }
+});

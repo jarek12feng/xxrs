@@ -85,6 +85,19 @@ function mostDangerousMove(state: State) {
   return choices.sort((a, b) => danger(b) - danger(a))[0]!;
 }
 
+it("外府可自动出招，跳至结算只记落地伤害", async () => {
+  const {state} = seaDecidingTurn();
+  await inApp(state, async (host, click) => {
+    await click("自动斗法");
+    await click("开始斗法");
+    await click("跳至结算");
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(save).mock.calls[0]![0].outerSea.cleared).toBe(1);
+    expect(host.querySelector(".battle-contribution")?.textContent).toContain("削势 " + state.outerSea.duel!.enemy);
+  });
+});
+
 it("退潮外府胜后先完成最后一招，再查看归途", async () => {
   const { state, move } = seaDecidingTurn();
   await inApp(state, async (host, click) => {
@@ -154,6 +167,13 @@ it("退潮内府先播放致命一合，再显示陨落结果", async () => {
     const next = dispatch(state, { ...action, id: "predict-lethal-sea-close" });
     if (next.status === "dead") {
       await inApp(state, async (host, click) => {
+        await click("自动斗法");
+        const risk = host.querySelector<HTMLInputElement>('[aria-label="知晓身陨风险"]')!;
+        expect(risk.checked).toBe(false);
+        expect(host.querySelector<HTMLButtonElement>(".duel-plan button.primary")?.disabled).toBe(true);
+        expect(host.querySelector(".duel-plan")?.textContent).toContain("陨落");
+        await click("手动斗法");
+        expect(save).not.toHaveBeenCalled();
         await click(moves[move], host.querySelector(".combat-commands")!);
         expect(vi.mocked(save).mock.calls.at(-1)![0].death?.cause).toBe("sea");
         expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("approach");
@@ -194,6 +214,7 @@ it("诸宗大比夺魁回执在第三轮最后一招之后展开", async () => {
       const next = dispatch(state, { ...intent, id: "predict-tournament-close" });
       if (next.conclave.tournament.result === "champion") {
         await inApp(state, async (host, click) => {
+          expect(host.querySelector(".auto-toggle")).not.toBeNull();
           if (action.art) await click("功法与御器", host.querySelector(".combat-tabs")!);
           await click(action.art ? combatArts[action.art].name : moves[action.move], host.querySelector(".combat-commands")!);
           expect(vi.mocked(save).mock.calls.at(-1)![0].conclave.tournament.result).toBe("champion");

@@ -1,5 +1,5 @@
 import type { State } from '../core';
-import { growthPower } from '../growth-feedback';
+import { breakthroughPower, growthPower } from '../growth-feedback';
 import type { SoundCue } from '../sound-cues';
 
 /** Snapshot only presentation facts; never retain a mutable game draft. */
@@ -49,9 +49,7 @@ export function thunderSequence(before: ThunderMoment, after: ThunderMoment): Th
 export function thunderGrowth(before: ThunderMoment, after: ThunderMoment) {
   if (before.cleared || !after.cleared || !after.alive || after.realm <= before.realm) return [];
   return [
-    {label:'下场交锋气势', before:before.power.hp, after:after.power.hp},
-    {label:'基础伤害', before:before.power.damage, after:after.power.damage},
-    {label:'基础减伤', before:before.power.armor, after:after.power.armor},
+    ...breakthroughPower(before.power, after.power),
     {label:'寿元上限（年）', before:before.limit/12, after:after.limit/12},
   ].filter(row=>row.before!==row.after);
 }

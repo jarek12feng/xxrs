@@ -1,0 +1,113 @@
+import { inject, provide, ref, shallowRef, type InjectionKey, type Ref } from "vue";
+import type { SoundCue } from "../sound-cues";
+
+import { gateGlimpse } from "../proof-chronicle/content";
+
+export const films = {
+  gate: {
+    title: "天门重现", seconds: 20, music: "cinema-gate",
+    description: "江面药舟穿过雾气，镜头沿石阶向上，昔日仰望天门的人已站在门前。",
+    cues: [[.3, "boat-cast-off"], [4.5, "water-drop"], [9.5, "shore-footfall"], [10.6, "shore-footfall"], [14.5, "stone-echo"]],
+  },
+  stay: {
+    title: "留界立传", seconds: 25, music: "cinema-stay",
+    description: "回身望见山间灯火，云门渐隐，石径一直通向人家。",
+    cues: [[.3, "chronicle-seal"], [5.5, "stone-echo"], [16, "shore-footfall"], [17.1, "shore-footfall"], [18.3, "shore-footfall"]],
+  },
+  teach: {
+    title: "灯下传法", seconds: 27, music: "cinema-teach",
+    description: "门外流云合拢，灯下添完最后一笔，一卷手稿交到后来人手中。",
+    cues: [[5.5, "gate-shut"], [10.5, "map-brush"], [17, "manuscript-fold"], [22.5, "heir-page"]],
+  },
+  ascend: {
+    title: "踏过天门", seconds: 30, music: "cinema-ascend",
+    description: "回望人间与江上一叶药舟，穿过天门，石阶上只余两道泥印。",
+    cues: [[5, "stone-echo"], [10, "boat-cast-off"], [15.5, "shore-footfall"], [16.65, "shore-footfall"], [20.5, "ring-awaken"], [28, "water-drop"]],
+  },
+  well: {
+    title: "沉井遗府现世", seconds: 12, music: "cinema-well",
+    description: "水面退下，井壁的刻缝渐明，通往传承室的石门露出。",
+    cues: [[.4, "water-drop"], [2.7, "stone-echo"], [5.1, "sluice-knock"], [8.6, "ring-awaken"]],
+  },
+  vow: {
+    title: "灯下之约", seconds: 25, music: "cinema-vow-su",
+    description: "苏婉宁提步走来。你们交换信物，写下同行，十指相握，在江灯前相拥。",
+    cues: [[3.15, "shore-footfall"], [3.82, "shore-footfall"], [6.24, "manuscript-fold"], [9.4, "vow"], [11.38, "map-brush"]],
+  },
+  yinVow: {
+    title: "灯下之约", seconds: 15, music: "cinema-vow",
+    description: "两盏灯相照，两人将彼此的信物收好。",
+    cues: [[3.2, "manuscript-fold"], [9.4, "vow"]],
+  },
+  return: {
+    title: "老根新枝", seconds: 9, music: "cinema-return",
+    description: "从旧家书望向药乡梨园，旧根上的新枝在风中轻动。",
+    cues: [[.4, "manuscript-fold"], [5.3, "water-drop"]],
+  },
+  farewell: {
+    title: "各赴前程", seconds: 9, music: "cinema-farewell",
+    description: "彼此收妥行装，身影沿着各自的路渐行渐远。",
+    cues: [[2.6, "manuscript-fold"], [5.1, "shore-footfall"], [6.15, "shore-footfall"]],
+  },
+  opening: {
+    title: "云门一瞥", seconds: 25, music: "cloud-prologue", description: gateGlimpse,
+    cues: [[.35, "boat-cast-off"], [4.5, "manuscript-fold"], [7.1, "water-drop"],
+      [13.3, "stone-echo"], [16.15, "shore-footfall"], [17.05, "shore-footfall"], [23.9, "boat-dock"]],
+  },
+  foundation: {
+    title: "道基初成", seconds: 18, music: "cinema-foundation",
+    description: "尘粒从袖上升起，山间灵气入室，石门外已见青嶂。",
+    cues: [[1.6, "water-drop"], [7.5, "minor-gather"], [10.7, "breakthrough"], [13.2, "stone-echo"]],
+  },
+  golden: {
+    title: "金丹出世", seconds: 20, music: "cinema-golden",
+    description: "烛焰倾向丹田，云气凝成一粒金丹，金光照见远处云壁。",
+    cues: [[2.1, "minor-gather"], [7.5, "minor-break"], [11.1, "golden-breakthrough"], [16.4, "ring-awaken"]],
+  },
+  cloudWall: {
+    title: "穿越云壁", seconds: 15, music: "cinema-wall",
+    description: "丹光护住周身，穿过云壁，雾外已能望见海岛与远舟。",
+    cues: [[2.2, "guard"], [6, "cloud-touchdown"], [9, "ring-awaken"], [12, "boat-cast-off"]],
+  },
+  nascent: {
+    title: "雷尽婴成", seconds: 25, music: "cinema-nascent",
+    description: "天雷余光消散，金丹裂开，元婴升起，分念越过远山。",
+    cues: [[.35, "stone-echo"], [5.8, "minor-break"], [7.3, "minor-break"], [9, "nascent-breakthrough"], [16, "ring-awaken"]],
+  },
+} as const satisfies Record<string, { title: string; seconds: number; music: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
+export type CinemaKind = keyof typeof films;
+export type CinemaMusic = typeof films[CinemaKind]["music"];
+export type Screening = { kind: CinemaKind; bySteps?: boolean; years?: number; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+type Show = (screening: Screening, done?: () => void) => boolean;
+const cinemaKey: InjectionKey<Show> = Symbol("journey-cinema");
+export const useCinema = () => inject(cinemaKey, null);
+const currentKey: InjectionKey<Readonly<Ref<Screening | undefined>>> = Symbol("current-film");
+export const useCurrentFilm = () => inject(currentKey, null);
+
+// Only committed scene transitions call show. Finishing releases the UI, never a game command.
+export function provideCinema(stop: (score: CinemaMusic) => void) {
+  const active = shallowRef<Screening>();
+  const score = ref<CinemaMusic>();
+  let complete: (() => void) | undefined;
+  const show: Show = (screening, done) => {
+    if (active.value || document.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    complete = done;
+    active.value = screening;
+    return true;
+  };
+  provide(cinemaKey, show);
+  provide(currentKey, active);
+  function ready() {
+    if (active.value) score.value = films[active.value.kind].music;
+  }
+  function finish() {
+    if (!active.value) return;
+    stop(films[active.value.kind].music);
+    score.value = undefined;
+    active.value = undefined;
+    const done = complete;
+    complete = undefined;
+    done?.();
+  }
+  return { active, score, show, ready, finish };
+}

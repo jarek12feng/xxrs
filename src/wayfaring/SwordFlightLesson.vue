@@ -4,24 +4,30 @@ import type { Intent, State } from '../core';
 import { actorAppearance, heroArt } from '../presentation/art';
 import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import TravelJourneyScene from './TravelJourneyScene.vue';
+import LessonCrossing from './LessonCrossing.vue';
 import { studyError } from './rules';
+import { slopeTrial } from './slope-trial';
 import type { TravelScenery } from './travel-scenery';
 
 const props = withDefaults(defineProps<{ game: State; busy: boolean; returnLabel?: string; landingClue?: string }>(), { returnLabel: '回到行前居' });
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const phase = ref<'watch' | 'tilted' | 'steady' | 'flight'>('watch');
 const selected = ref('mentor');
+const strikes = ref(0);
+const trial = computed(() => selected.value === 'stone' ? slopeTrial(props.game) : null);
 const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), 'idle', -1));
 const slope = '/art/foundation-journey/journey-fork.webp';
+const teacher = '/art/initiation/jiheng-standing.webp';
 const scenery = computed<TravelScenery>(() => ({
   departure: slope,
   destination: slope,
   panorama: '/art/wayfaring/river-panorama.webp',
   terrain: 'mountain',
   mode: 'flight',
-  duration: 6300,
+  duration: 15000,
+  departureNote: '红绳垂下去。脚下轻轻一震，石坡退远了。',
   cruise: '剑身穿过第一阵山风',
   verse: '近处松梢从脚下退开，谷底的旧路一下子变小了。',
   arrivalNote: [
@@ -30,16 +36,24 @@ const scenery = computed<TravelScenery>(() => ({
   ].filter(Boolean).join(' '),
   landing: { x: 70, y: 86 },
 }));
-const mentor = computed(() => [{
+const points = computed(() => [{
   id: 'mentor', label: '季衡', speaker: '季衡', kind: 'person' as const,
-  actor: '/art/initiation/jiheng-standing.webp', x: 24, y: 53, foot: { x: 24, y: 86 },
+  actor: teacher, x: 24, y: 53, foot: { x: 24, y: 86 },
   speechTurns: {
     watch: ['来，站我这边，石上干些。', '你看崖边那根红绳。风还没过去，咱们等一等。'],
     tilted: ['方才那一下震着手了吧？缓一口气。', '绳还绷着，横风没过去。'],
     steady: ['这回剑没颤。好，脚先踩实。', '我在坡上看着你落地。'],
     flight: [],
   }[phase.value],
-}]);
+}, ...(props.game.realm === 1 && !error.value ? [
+  { id: 'stone', label: '试剑石 · 试一招', x: 10, y: 80 },
+] : [])]);
+
+function selectPoint(id: string) {
+  if (props.busy) return;
+  if (id === 'stone') strikes.value++;
+  selected.value = id;
+}
 
 onMounted(() => {
   const heading = root.value?.querySelector<HTMLElement>('.narrative-heading h2');
@@ -73,6 +87,9 @@ function leave() {
   <section ref="root" class="sword-flight-lesson" aria-label="季衡教御剑" :data-lesson-phase="phase">
     <TravelJourneyScene v-if="phase === 'flight'" :game="game" :scenery="scenery" sword-practice
       from-name="试剑坡" to-name="对崖石台" close-label="跳过演出 · 收剑落地" @finished="land">
+      <template #roadside="{ progress }">
+        <LessonCrossing v-if="progress < 1" :progress="progress" :mentor="teacher" />
+      </template>
       <template #arrival-actions>
         <slot name="arrival-actions">
           <button :disabled="busy" @click="leave">{{ returnLabel }}</button>
@@ -80,8 +97,8 @@ function leave() {
       </template>
     </TravelJourneyScene>
     <NarrativeStage v-else compact-inspector :image="slope" title="听松行前居 · 试剑坡"
-      stage-key="sword-flight-lesson" :hotspots="mentor" :active="selected"
-      @select="selected = $event" @close="selected = ''">
+      stage-key="sword-flight-lesson" :hotspots="points" :active="selected"
+      @select="selectPoint" @close="selected = ''">
       <template #heading-actions>
         <button :disabled="busy" @click="leave">返回</button>
       </template>
@@ -100,7 +117,22 @@ function leave() {
         </svg>
         <img class="practice-sword" src="/art/items/sword.webp" alt="练习剑" />
       </template>
-      <template v-if="phase === 'steady'">
+      <template #prop-stone>
+        <img class="prop-art trial-stone" src="/art/conclave/spirit-array-stone-v1.webp" alt="" />
+        <span v-if="trial" :key="strikes" class="stone-impact" aria-hidden="true">{{ trial.current.damage }}</span>
+      </template>
+      <template v-if="trial">
+        <section aria-label="试剑石练习" role="status" class="trial-result">
+          <strong>{{ trial.current.damage >= trial.target ? '一击破阵' : '石上阵纹一震' }}</strong>
+          <p>石阵模拟{{ trial.foe }} · 气势 {{ trial.target }} · 破绽反击</p>
+          <p>炼气推演　伤害 {{ trial.qi.damage }} · 承伤 {{ trial.qi.incoming }}</p>
+          <p>筑基　　　伤害 {{ trial.current.damage }} · 承伤 {{ trial.current.incoming }}</p>
+          <small>以当前功法、器物试招。不受伤，不耗物资与年月。</small>
+        </section>
+        <button :disabled="busy" @click="selectPoint('stone')">再试一招</button>
+        <button :disabled="busy" @click="selectPoint('mentor')">跟季衡学御剑</button>
+      </template>
+      <template v-else-if="phase === 'steady'">
         <p>红绳垂下来，剑身离开石面，悬在你脚边。</p>
         <button class="practice-flight" :disabled="busy || !!error" @click="fly">踏剑试飞 · 一月</button>
         <p>{{ error || '借用练习剑，不费灵石或灵草。遇到待处理的事会暂停研习。' }}</p>
@@ -116,6 +148,21 @@ function leave() {
 
 <style scoped>
 .sword-flight-lesson { position: relative; }
+@media (min-width: 1100px) {
+  .sword-flight-lesson:not(.map-flight-lesson) :deep(.narrative-overview) { padding-top: 54px; }
+}
+.trial-stone { display: block; width: clamp(78px, 11vw, 156px); filter: drop-shadow(0 5px 4px #17171291); }
+.stone-impact { position: absolute; bottom: 100%; color: #ffecae; font: bold clamp(24px, 3vw, 42px)/1.2 serif; text-shadow: 0 2px 6px #112622, 0 1px 4px #112622; }
+.stone-impact::before { content: ""; position: absolute; top: 160%; left: 50%; width: 9vw; aspect-ratio: 1; border: 2px solid #fff9b5; box-shadow: 0 0 16px #adffda, inset 0 0 20px #adffda; border-radius: 50%; opacity: 0; }
+.trial-result { font-variant-numeric: tabular-nums; }
+.trial-result strong { color: #ffdf94; font-size: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .stone-impact { animation: trial-hit 620ms ease-out; }
+  .stone-impact::before { animation: trial-ripple 620ms ease-out; }
+}
+@keyframes trial-hit { from { transform: translateY(80%) scale(1.5); opacity: .5; } }
+@keyframes trial-ripple { from { transform: translate(-50%,-50%) scale(.1); opacity: 1; } to { transform: translate(-50%,-50%) scale(1.5); } }
+.sword-flight-lesson :deep(.flight-ridge) { display: none; }
 .sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"] .hotspot-actor) { width: 100%; }
 .sword-flight-lesson :deep(.flight-caption) { max-width: min(31em, 48%); line-height: 1.55; }
 .sword-flight-lesson :deep(.flight-return) { background: #1d3735; color: #f4ead3; border-color: #b6af8e; }

@@ -43,6 +43,7 @@ it("shows version and help during a pending story without a feedback entry or sa
   app = createApp(App).use(createPinia());
   app.mount(host());
   await flush();
+  expect(document.querySelector(".title-screen")?.textContent).not.toContain(build.id);
   await click("案头诸事");
   const menu = document.querySelector(".system-options");
   expect(menu?.textContent).toContain(`版本 ${build.version} · ${build.id}`);

@@ -60,25 +60,33 @@ export function knownCombatArts(c: ArtContext): CombatArt[] {
     has("spiritPearl") ? "pearlReflect" : null,
   ].filter((id): id is CombatArt => id !== null);
 }
+export function combatArtHerbs(id: CombatArt): number {
+  return id === "springBind" || id === "vialStream" ? 1 : 0;
+}
 export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
-  if (id === "tideCut" && !["guard", "discern"].includes(c.previous))
+  const setupError = combatArtSetupError(id, c.previous);
+  if (setupError) return setupError;
+  const herbs = combatArtHerbs(id);
+  if (herbs && c.herbs < herbs) return `需要灵草 ${herbs}`;
+  return "";
+}
+export function combatArtSetupError(id: CombatArt, previous: string): string {
+  if (id === "tideCut" && !["guard", "discern"].includes(previous))
     return "先守势蓄潮，或辨清对手的空隙，再引潮出剑";
-  if (id === "sealAnchor" && c.previous === "guard")
+  if (id === "sealAnchor" && previous === "guard")
     return "上一合守势未散，先转攻或辨势再定流";
-  if (id === "pearlReflect" && c.previous === "discern")
+  if (id === "pearlReflect" && previous === "discern")
     return "上一合仍在辨势，先转攻或守势再反照";
-  if (id === "qiWave" && c.previous !== "guard")
+  if (id === "qiWave" && previous !== "guard")
     return "先用守势蓄息，下一合可放出气刃";
-  if (id === "windSnare" && c.previous === "discern")
+  if (id === "windSnare" && previous === "discern")
     return "上一合仍在辨势，先转攻或守势再牵势";
-  if (id === "mirrorRay" && c.previous === "discern")
+  if (id === "mirrorRay" && previous === "discern")
     return "上一合仍在辨势，先转攻或守势再引光";
-  if ((id === "bellWard" || id === "vialStream") && c.previous === "guard")
+  if ((id === "bellWard" || id === "vialStream") && previous === "guard")
     return "上一合守势未散，先转攻或辨势再御器";
-  if ((id === "springBind" || id === "vialStream") && c.herbs < 1)
-    return "需要灵草 1";
   return "";
 }
 export function tideCutForm(previous: string) {
@@ -114,8 +122,7 @@ export function applyCombatArt(
   damage: number,
   incoming: number,
 ) {
-  let herbs = 0,
-    healing = 0;
+  let healing = 0;
   let note = `${combatArts[id].name}：`;
   switch (id) {
     case "tideCut": {
@@ -211,7 +218,6 @@ export function applyCombatArt(
       break;
     case "springBind":
       damage = Math.floor(damage * 0.65);
-      herbs = 1;
       incoming -= c.opponent === "beast" ? 12 : c.opponent === "human" ? 8 : 2;
       note +=
         c.opponent === "array"
@@ -248,7 +254,6 @@ export function applyCombatArt(
     case "vialStream":
       damage = Math.floor(damage * 0.35);
       incoming -= 4;
-      herbs = 1;
       healing = c.support === "herb" ? 13 : 10;
       note += "瓶中药气回护经脉，存活后回气；本合无力强攻。";
       break;
@@ -257,7 +262,7 @@ export function applyCombatArt(
     interruptsCounter: id === "swordRush" && c.swordPursuit === "intercept",
     damage: Math.max(1, damage),
     incoming: Math.max(0, incoming),
-    herbs,
+    herbs: combatArtHerbs(id),
     healing,
     note,
   };

@@ -2,7 +2,8 @@ import type { State } from "../world";
 import { combatText } from "../combat/index";
 import { combatUnit } from "../combat/index";
 import type { ActionReceipt } from "../action-feedback";
-import { controlCosts, getEquipment, type EquipmentId } from "../equipment";
+import { controlCosts, getEquipment, treasureIds, type EquipmentId } from "../equipment";
+import { auxiliaryScenes } from "../treasures/auxiliary-trial";
 import { reforgeEffect } from "../item-growth/rules";
 
 /** Saved transitions only: failed/interrupted work must never play a success scene. */
@@ -29,6 +30,10 @@ export function equipmentMilestone(before: State, after: State) {
       `灵息收回，器纹仍沿原路缓缓明灭。${after.treasures.artifacts.includes(id) ? "此宝已经出战。" : `此宝尚未出战；可在温养台或行囊装配，占用御器容量${controlCosts[id]}。`}`,
       next,
     );
+  for (const id of treasureIds)
+    if (!before.treasures.owned[id] && after.treasures.owned[id])
+      return milestone(id, "辨器入囊", auxiliaryScenes[id].finding,
+        "在行囊的「法宝」里装配辅器，展开「试器」试一招。不耗年月或材料。");
   if (a.blade === "none" && b.blade === "embryo")
     return milestone(
       "tideBlade",
@@ -53,14 +58,18 @@ export function equipmentMilestone(before: State, after: State) {
   if (!before.outerSea.seal && after.outerSea.seal)
     return milestone(
       "tideSeal",
-      "镇潮印入囊",
+      "封印已解",
       "印底潮纹尚未与丹元相合。宝物已经取得，护体之力还须温养后自行出战。",
-      "可在安全处先温养，再备行装深入退潮内府；继续修行也不会失去宝物。",
+      after.outerSea.cleared === 2
+        ? "可在古渡温养镇潮印，再到行囊中选它出战。"
+        : "可在安全处先温养，再备行装深入退潮内府；继续修行也不会失去宝物。",
     );
   if (!before.outerSea.attuned && after.outerSea.attuned)
     return ready(
       "tideSeal",
-      "镇潮印可护持内府潮压，是否出战由你在行囊决定；行装与修为要求可在入口查看。",
+      after.outerSea.cleared === 2
+        ? "可在行囊选镇潮印出战，下一场交锋便能借印护身。"
+        : "镇潮印可护持内府潮压，是否出战由你在行囊决定；行装与修为要求可在入口查看。",
     );
   if (before.conclave.depth === 0 && after.conclave.depth >= 1)
     return milestone(

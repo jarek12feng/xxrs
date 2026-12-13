@@ -1,8 +1,10 @@
 import { ferryTravel } from "../outer-sea/ferry-travel";
 import {
+  deepSenseRequired,
   tideDepartureDeadline,
   tideEdition,
   tideKnown,
+  tideQuote,
   tideSchedule,
   tideSurveyMonths,
 } from "../tide-survey";
@@ -10,6 +12,12 @@ import type { State } from "../world";
 import type { Commitment } from "./view";
 
 type TideEdition = ReturnType<typeof tideEdition>;
+
+export function surveyPreparation(s: State): string {
+  const deep = tideQuote(s, "deep");
+  const risk = deep.success ? "足够辨清深处潮纹。" : "贸然深入会折返，伤势加1。";
+  return `入廊时交灵石${deep.cost.stones}、灵草${deep.cost.herbs}，伤势须在1以内。浅探${tideSurveyMonths.careful}个月，深探${deep.months}个月。深处需神识${deepSenseRequired}，你现有${deep.effectiveSense}，${risk}`;
+}
 
 export function tideLetterEdition(id: string): TideEdition | null {
   const match = /^tide:([1-9]\d*):notice$/.exec(id);

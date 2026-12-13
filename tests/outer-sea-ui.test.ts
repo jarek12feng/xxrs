@@ -46,10 +46,12 @@ it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘�
     expect(host.querySelectorAll('.narrative-goal p')).toHaveLength(1);
     merchant.click();
     await nextTick();
+    expect(host.querySelector(".outer-sea.read-on-left")).not.toBeNull();
     expect(game.value).toBe(firstArrival);
     expect(host.querySelector(".spoken-accessible")?.textContent).toContain("道友丹元已成");
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
     await nextTick();
+    expect(host.querySelector(".outer-sea.read-on-left")).toBeNull();
     expect(game.value).toBe(firstArrival);
 
     await clickSceneAction(host, "请商旅指明沧澜航路");
@@ -168,6 +170,28 @@ it("已过壁的旅人可在台边补勘石阶，重载后从古渡任选新旧�
     expect(game.value.seed).toBe(atFerry.seed);
     expect(game.value.outerSea.location).toBe("home");
     expect(game.value.outerSea.met).toBe(true);
+    await nextTick();
+    expect(host.querySelector('[data-hotspot="chamber"] img')?.getAttribute("src")).toBe("/art/outer-sea/ledge-mat.webp");
+  } finally { app.unmount(); }
+});
+
+it("云外石台点储物袋查看法宝，书印只在详情中出现", async () => {
+  const game = outerSeaCheckpoint();
+  game.outerSea.location = "home";
+  game.outerSea.met = true;
+  game.outerSea.seal = true;
+  game.outerSea.manual = true;
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(Panel, { game, busy: false }) });
+  app.mount(host);
+  try {
+    const bag = host.querySelector<HTMLButtonElement>('[data-hotspot="treasure"]')!;
+    expect(bag.querySelector("img")?.getAttribute("src")).toBe("/art/outer-sea/ledge-pouch.webp");
+    bag.click();
+    await nextTick();
+    expect(host.querySelector(".treasures")?.textContent).toContain("镇潮印");
+    expect(host.querySelector(".treasures")?.textContent).toContain("澄息篇");
+    expect(host.querySelector(".held-artifacts")).toBeNull();
   } finally { app.unmount(); }
 });
 
@@ -319,11 +343,43 @@ it('内府完成后可从静修处查看破境准备，重载不将旧记事冒�
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="chamber"]')!.click();
     await nextTick();
+    expect(host.querySelector('[data-hotspot="chamber"] .ledge-mat')).toBeNull();
     await clickSceneAction(host, '凝炼丹元 · 查看破境准备');
     expect(opened).toBe(1);
     expect(host.querySelector('.scene-response')).toBeNull();
     await openSceneNotes(host);
     expect(host.textContent).toContain('多年前参悟澄息篇');
+  } finally { app.unmount(); }
+});
+
+it('古渡交接后轮值，二十年时换码头，重看与读档保留站位', async () => {
+  const s = outerSeaCheckpoint();
+  s.outerSea.location = 'ferry';
+  s.outerSea.met = true;
+  s.outerSea.notice = s.month;
+  const game = shallowRef(s);
+  const host = document.createElement('div');
+  const app = createApp({render: () => h(Panel, {game:game.value, busy:false})});
+  app.mount(host);
+  async function at(months: number) {
+    game.value = { ...structuredClone(s), month:s.month + months };
+    await nextTick();
+    const quay = Array.from(host.querySelectorAll<HTMLElement>('.scene-landscape')).at(-1);
+    const workers = Array.from(host.querySelectorAll<HTMLElement>('.shore-people button'));
+    expect(workers).toHaveLength(2);
+    expect(workers[0].style.left).not.toBe(workers[1].style.left);
+    return [quay?.style.backgroundImage, workers[0].style.left, workers[1].style.left];
+  }
+  try {
+    const early = await at(0);
+    expect(early[0]).toContain('outer-sea/ferry.webp');
+    expect(await at(2)).toEqual(early);
+    expect((await at(3))[1]).not.toBe(early[1]);
+    expect((await at(239))[0]).toEqual(early[0]);
+    const renewed = await at(240);
+    expect(renewed[0]).toContain('quay-renewed');
+    expect(await at(240)).toEqual(renewed);
+    expect(await at(-1)).toEqual(early);
   } finally { app.unmount(); }
 });
 
@@ -342,7 +398,9 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('堤后的回水');
     expect(host.textContent).toContain('接应气势 +1200');
     expect(host.textContent).toContain('外府首通额外灵石 24 中品');
-    for (const img of host.querySelectorAll<HTMLImageElement>('.shore-people img')) expect(img.style.transform).toBe('scaleX(-1)');
+    const poses = host.querySelectorAll<SVGElement>('.shore-people .work-pose');
+    expect(Array.from(poses, pose => pose.getAttribute('data-motion'))).toEqual(['gu-bell', 'ye-dial']);
+    for (const pose of poses) expect(pose.style.transform).toBe('scaleX(-1)');
     host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');

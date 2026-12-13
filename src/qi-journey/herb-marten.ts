@@ -1,5 +1,10 @@
 import type { Move } from '../combat';
 
+export const herbMarten = {
+  name: '逐香灵貂', identity: 'herb-marten', kind: '妖兽',
+  image: '/art/qi-people-beasts/herb-marten.webp', realm: 0, stage: 1,
+} as const;
+
 const beats = [
   { move: 'discern', tell: '草梢左右晃动，灵貂的真身藏在下风处。', response: '你从草响里找准真身，挡住了它绕向药篓的路' },
   { move: 'guard', tell: '灵貂跃向药篓，前爪即将抓下。', response: '你横身接住扑势，灵貂的前爪擦过篓沿' },

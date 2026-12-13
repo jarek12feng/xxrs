@@ -3,6 +3,7 @@ import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, runNascentJourney, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { fullWorksTerms } from "../src/nascent-journey/fullworks-state";
 import { fullWorksGoal } from "../src/nascent-journey/fullworks-view";
+import { nascentBlock } from "../src/nascent-journey/growth";
 import { nascentJourneyView } from "../src/nascent-journey/view";
 import normalLamp from "../docs/nascent-half-gate-20261120/normal-unity-4405.json";
 import { prototypeTerms, type WorksPlan } from "../src/nascent-journey/works-state";
@@ -58,6 +59,35 @@ it.each(["lamp","locks","beacon"] as const)("%s 按小试校图、抵扣一期�
   expect(s.nascentJourney.fullWorks).toMatchObject({phase:3,failed:false});
   expect(s.nascentJourney.growth.cultivation).toBe(1800);
   expect(nascentJourneyQuote(s,"gatherUnity").error).toContain("2399");
+  const [road, stone, months] = ({
+    lamp: ["visitEstate", "山泉分水石", 6],
+    locks: ["followBoat", "双岸水则石", 8],
+    beacon: ["flyFurnace", "炉沿界石", 6],
+  } as const)[plan];
+  s = go(s, "returnFerry");
+  const route = () => nascentJourneyView(s).actions.find(a => a.kind === road)!;
+  expect(route().detail).toContain("还差599点婴元");
+  expect(route().detail).toContain(`往返${months}个月`);
+  expect(route().error).toBe("");
+  if (plan === "beacon") {
+    const detour = structuredClone(s);
+    detour.nascentJourney.furnace.bridgeBroken = true;
+    expect(nascentJourneyView(detour).actions.find(a => a.kind === road)?.detail).toContain("往返7个月");
+  }
+  s.nascentJourney.growth.cultivation = 2399;
+  expect(route().detail).toContain(stone);
+  s = go(s, road);
+  const leave = () => nascentJourneyView(s).actions.find(a => a.kind === "returnFerry")!;
+  expect(leave().detail).toContain("尚未收念");
+  s = go(s, "gatherUnity");
+  expect(leave().detail).toContain("尚未立碑");
+  s = go(s, "returnFerry");
+  expect(nascentJourneyView(s).description).toContain(stone);
+  expect(route().detail).toContain("立碑");
+  s = go(s, "returnHome");
+  expect(nascentBlock(s)).toContain(stone);
+  s = go(s, "visitFerry", road, "raiseMonument");
+  expect(leave().detail).not.toContain("尚未立碑");
 });
 it("余段筹款和施工月中接信后按剩余工程续作，重复凭据不扣款", () => {
   let s = go(onQuay("lamp"),"reviseNear");

@@ -3,27 +3,28 @@ import { useId } from "vue";
 import { techniques, type Intent, type State } from "./core";
 import { learningBlocked } from "./learning";
 import { springMedicineHerbs } from "./road";
+import { mainMoveCost } from "./techniques";
 import { techniqueHint } from "./techniques/catalog";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const prefix = useId();
 const manuals = [
-  { id: "spring", move: "守势", use: "挨过一击，借一株灵草回气。平日可采药。" },
-  { id: "blade", move: "反击", use: "反手一剑更重。若对方站稳还手，你承的劲也更重。" },
-  { id: "breath", move: "辨影", use: "看清来势，卸力还击。炼气时做工也能积修为。" },
+  { id: "spring", move: "守势", use: "平日可采药。" },
+  { id: "blade", move: "反击", use: "平日可练剑。" },
+  { id: "breath", move: "辨影", use: "炼气时做工也能积修为。" },
 ] as const;
 </script>
 
 <template>
   <div class="manual-gifts">
-    <p class="terms">任选一册，无需灵石。领书即为主修，可去药坪试招，日后也可换修。</p>
+    <p class="terms">任选一册作主修，无需灵石。可在药坪试招，日后也能换。</p>
     <p v-if="props.game.journey.main" class="terms">将换下{{ techniques[props.game.journey.main].name }}，原功法仍保留。</p>
     <div v-for="manual in manuals" :key="manual.id" class="gift-option">
       <img :src="`/art/items/manual-${manual.id}.webp`" alt="" />
       <div class="entry">
         <div class="heading"><strong>{{ techniques[manual.id].name }}</strong><span>{{ manual.move }}</span></div>
-        <span :id="prefix + '-' + manual.id" class="use">{{ manual.use }}<template v-if="manual.id === 'spring' && !game.adventure.road.map">补图前可在坊市续养受潮的伤药，只需补 {{ springMedicineHerbs }} 株灵草。</template><em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
+        <span :id="prefix + '-' + manual.id" class="use">{{ mainMoveCost(game, manual.id) }}{{ manual.use }}<template v-if="manual.id === 'spring' && !game.adventure.road.map">补图前去坊市重配受潮的伤药，只需补 {{ springMedicineHerbs }} 株灵草。</template><em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em></span>
       </div>
       <button
         type="button"

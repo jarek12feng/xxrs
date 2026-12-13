@@ -6,7 +6,7 @@ import { venueAuction, auctionTimingWarnings } from "../auction";
 import { travelQuote } from "../wayfaring/rules";
 import { pactDestinationError } from "../secret-pact/revision";
 import { tournamentCommitment, tournamentLetterEdition } from "./conclave";
-import { tideCommitment, tideLetterEdition } from "./tide";
+import { surveyPreparation, tideCommitment, tideLetterEdition } from "./tide";
 import { tideDepartureDeadline, tideSurveyMonths } from "../tide-survey";
 import { tideEdition } from "../tide-survey";
 import { ferryTravel } from "../outer-sea/ferry-travel";
@@ -63,11 +63,16 @@ export interface Commitment {
   id: string;
   title: string;
   place: string;
+  /** First month that is too late to take the action. */
   deadline: number | null;
   travelMonths: number | null;
   window?: { kind: "tournament" | "tide"; months: number };
   preparation: string;
   destination: Letter["destination"];
+}
+
+export function lastDepartureMonth(c: Commitment) {
+  return c.deadline === null || c.travelMonths === null ? null : c.deadline - 1 - c.travelMonths;
 }
 /** Never guesses a zero journey when a route is unavailable. */
 function inlandTime(s: State, to: "estate" | "home" | "pact"): number | null {
@@ -88,7 +93,7 @@ export function commitments(s: State): Commitment[] {
       place: "外海古渡 · 潮隙口",
       deadline: suAgendaLastMeet(agenda.edition) + 1,
       travelMonths: ferryTravel(s)?.months ?? null,
-      preparation: `第${tideEdition(agenda.edition).opens}至${suAgendaLastMeet(agenda.edition)}月可同往。请备灵石6、灵草2，可临场决定浅探或深入。`,
+      preparation: `第${tideEdition(agenda.edition).opens}至${suAgendaLastMeet(agenda.edition)}月可同往。${surveyPreparation(s)}`,
       destination: "world",
     });
   }
@@ -122,21 +127,17 @@ export function commitments(s: State): Commitment[] {
     s.realm === 2 &&
     !["none", "departed"].includes(s.goldenStory.reunion.stage)
   ) {
-    const here =
-      s.outerSea.location === "ferry" &&
-      s.conclave.location === "away" &&
-      s.lizhao.location === "away" &&
-      !s.wayfaring.passage;
-    const route = seaQuote(s, { kind: "sail" });
+    const route = ferryTravel(s);
     result.push({
       id: "reunion",
       title: "古渡侧堤之约",
       place: "外海古渡 · 侧堤",
       deadline: null,
-      travelMonths: here ? 0 : route.error ? null : route.months,
-      preparation:
-        "没有固定会期。到古渡的侧堤故人之约续做；已完成的布锚与测读保留。",
-      destination: "story",
+      travelMonths: route?.months ?? null,
+      preparation: route?.months
+        ? `${route.route}。回古渡后去侧堤找苏婉宁，先前布的锚和测记都还在。`
+        : "去古渡侧堤找苏婉宁，先前布的锚和测记都还在。",
+      destination: route?.months === 0 ? "story" : "world",
     });
   }
   for (const l of letters.filter(
@@ -167,7 +168,7 @@ export function commitments(s: State): Commitment[] {
           : key === "foundation"
             ? inlandTime(s, "estate")
             : null,
-      preparation: `第${l.expires - def.window}月开场，第${l.expires}月截止入场。准备灵石与竞价预算；关注不等于报名。`,
+      preparation: `第${l.expires - def.window}月开场，最迟第${l.expires - 1}月入场。备好竞价的灵石，到了还得亲自报名。`,
       destination: "world",
     });
   }
@@ -232,6 +233,16 @@ export function commitmentWarnings(s: State, months: number): string[] {
   for (const c of entries) {
     if (c.deadline === null) continue;
     const exit = s.month + months;
+    if (c.id.startsWith("su-agenda:")) {
+      const last = lastDepartureMonth(c);
+      if (exit >= c.deadline || (last !== null && exit > last)) {
+        const route = c.travelMonths ? `回古渡还要${c.travelMonths}个月，` : "";
+        warnings.push(`第${exit}月出关，${route}赶不上与苏婉宁会合。她只等到第${c.deadline - 1}月，之后会独自勘测近壁。`);
+      } else if (last === null) {
+        warnings.push(`苏婉宁只等到第${c.deadline - 1}月。回古渡的路程还得先在地图上核对。`);
+      }
+      continue;
+    }
     if (c.window && exit + (c.travelMonths ?? 0) >= c.deadline) {
       const route = c.travelMonths ? `及${c.travelMonths}月航程` : "";
       if (c.window.kind === "tournament") {

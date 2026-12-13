@@ -90,7 +90,7 @@ it("the actual panel offers a bounded preparation command and a single homecomin
   }
 });
 
-it("shows future combo effects and lethal risk before emitting a single move command", async () => {
+it("lethal moves warn of defeat without promising a follow-up attack", async () => {
   const p = journeyPlayer(journeyCheckpoint("male", true));
   p.act({ kind: "battle", battle: "culmination" });
   const state = structuredClone(p.state);
@@ -127,7 +127,8 @@ it("shows future combo effects and lethal risk before emitting a single move com
     expect(forecast.open).toBe(false);
     forecast.querySelector("summary")!.click();
     expect(forecast.open).toBe(true);
-    expect(forecast.textContent).toContain("下合反击伤害 +10");
+    expect(forecast.textContent).not.toContain("下合反击伤害");
+    expect(forecast.textContent).toContain("耗尽气势");
     expect(guard.textContent).toContain("此招承伤会耗尽气势");
     expect(host.textContent).toContain("同招连用");
     expect(intents).toEqual([]);
@@ -175,4 +176,41 @@ it('郁青重看药包按手边的灵草报价',async()=>{
     expect(host.textContent).toContain('再补两株');
     expect(host.textContent).not.toContain('再添 1 株');
   } finally { app.unmount();host.remove(); }
+});
+
+import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
+import { simulateMove } from "../tools/foundation-tactics-audit";
+import { expectedMove } from "../src/foundation-journey/tactics";
+
+it("争魁按出招结果提示收招、回春和末合败退，不替玩家落招", async () => {
+  function reach(main: "blade" | "spring", count: number) {
+    let s = foundationCombatFixture("rank5", main, main === "blade" ? "sword" : "vial");
+    for (let n = 0; n < count; n++) s = simulateMove(s, expectedMove(s))!;
+    return s;
+  }
+  const game = shallowRef(reach("blade", 5));
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(FoundationPanel, { game: game.value, busy: false }) });
+  const button = (id: string) => host.querySelector(`[data-combat-command="${id}"]`)!.textContent;
+  app.mount(host);
+  try {
+    expect(button("strike")).toContain("抢先制胜");
+    expect(button("discern")).toContain("耗尽气势");
+    game.value = reach("spring", 6);
+    await nextTick();
+    expect(button("guard")).toContain("耗草 1");
+    expect(button("guard")).toContain("回气");
+    expect(button("strike")).toContain("耗尽气势");
+    const last = foundationCombatFixture("rank5", "blade", "sword");
+    last.foundationJourney.duel!.turn = 11;
+    game.value = last;
+    await nextTick();
+    expect(button("guard")).toContain("十二合");
+    expect(button("guard")).not.toContain("下一合");
+    expect(last.foundationJourney.duel!.turn).toBe(11);
+    game.value = foundationCombatFixture("well", "blade", "sword");
+    await nextTick();
+    expect(host.querySelector(".combat-reference")?.textContent).toContain("下合反击伤害 +100");
+    expect(button("guard")).not.toContain("下合反击伤害");
+  } finally { app.unmount(); }
 });

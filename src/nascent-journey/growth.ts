@@ -1,3 +1,5 @@
+import { monumentNames } from "./pilgrimage-state";
+
 /** The Nascent track starts after the first crossing. Golden cultivation stays in its own ledger. */
 export interface NascentGrowth {
   cultivation: number;
@@ -134,12 +136,13 @@ export function nascentBlock(s: NascentPracticeContext) {
     if (works?.plan && works.plan !== 'none') return '样图已选好。回古渡查看备料和工期，照图试成再回静室。';
     return '灵压的去向已经查明。到古渡石埠挑一张样图，照图试成再回静室。';
   }
+  const plan = s.nascentJourney.works?.plan;
+  const site = plan === "lamp" || plan === "locks" || plan === "beacon" ? monumentNames[plan] : "收念处";
   if (g.cultivation === 2400) {
     if (s.nascentJourney.ending?.outcome === 'stay') return '你已留界立传，两岸仍可随时回访。';
-    return s.nascentJourney.pilgrimage?.monument ? '元婴圆满。可在古渡静室查验三关强弱、决定去留，也可继续巡游。' : '元婴圆满。可在收念处立碑，沿旧路访看两岸。';
+    return s.nascentJourney.pilgrimage?.monument ? '元婴圆满。可在古渡静室查验三关强弱、决定去留，也可继续巡游。' : `元婴圆满。回${site}旁立碑，再沿旧路访看两岸。`;
   }
   if (s.nascentJourney.fullWorks?.phase !== 3) {
-    const plan = s.nascentJourney.works?.plan;
     if (!s.nascentJourney.fullWorks?.revised) {
       const clue = plan === 'lamp' ? '两盏灯熄灭的先后' : plan === 'locks' ? '样舟尾浪退尽的时辰' : '银叶归来时的星位';
       return `婴元止于2399。回古渡，照着上回记下的${clue}改好样图。`;
@@ -148,7 +151,6 @@ export function nascentBlock(s: NascentPracticeContext) {
     if (plan === 'locks') return '婴元止于2399。送重舟过闸，再把闸柄交还闸工，看两岸如何接应下一班船。';
     return '婴元止于2399。让银叶从旧闸寻路归来，再看云外炉台的学徒能否独自认星。';
   }
-  const site = s.nascentJourney.works?.plan === 'lamp' ? '晴川药庄' : s.nascentJourney.works?.plan === 'locks' ? '接舟岸' : '云外天炉';
   return `婴元止于2399。两岸已稳，去${site}收回最后一念。`;
 }
 

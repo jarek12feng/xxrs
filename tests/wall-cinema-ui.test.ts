@@ -1,0 +1,41 @@
+// @vitest-environment happy-dom
+import { expect, it, vi } from "vitest";
+import { createApp, h, nextTick, ref, shallowRef } from "vue";
+import { dispatch, migrateSave } from "../src/core";
+import gate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+import { provideCinema } from "../src/presentation/cinema";
+import { storyRoute } from "../src/wayfaring/story-routes";
+import StoryTravelMap from "../src/wayfaring/StoryTravelMap.vue";
+
+it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演出，跳过停在抵达操作", async kind => {
+  const ready = dispatch(migrateSave(gate), {
+    id: "inquire", type: "goldenStory", action: { kind: "direction", choice: "independent" },
+  });
+  const game = shallowRef(ready);
+  const intent = { type: "goldenCore", action: { kind } } as const;
+  const route = storyRoute(ready, intent)!;
+  const arrived = ref(false), close = vi.fn();
+  let film!: ReturnType<typeof provideCinema>;
+  const app = createApp({ setup() {
+    film = provideCinema(vi.fn());
+    return () => h(StoryTravelMap, { game: game.value, route, arrived: arrived.value, busy: false, onClose: close });
+  } });
+  const host = document.body.appendChild(document.createElement("div"));
+  try {
+    app.mount(host);
+    expect(film.active.value).toBeUndefined();
+    game.value = dispatch(ready, { ...intent, id: "cross" });
+    expect(game.value.goldenCore.farShore).toBe(true);
+    arrived.value = true;
+    await nextTick();
+    expect(film.active.value).toMatchObject({kind: "cloudWall", bySteps: kind === "farShoreBySteps"});
+    film.finish();
+    await nextTick();
+    expect(film.active.value).toBeUndefined();
+    expect(host.textContent).toContain("云外石台");
+    expect(host.textContent).not.toContain("正在前往目的地");
+    expect(game.value.month).toBe(ready.month + 1);
+    expect(game.value.seed).toBe(ready.seed);
+    expect(close).not.toHaveBeenCalled();
+  } finally { app.unmount(); host.remove(); }
+});

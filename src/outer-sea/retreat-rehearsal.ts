@@ -1,12 +1,13 @@
 import type { State } from "../world";
 import { mortalCombatRisk } from "../mortality";
 import { innerVaultReentry } from "./reentry";
-import { seaFoe, seaOpeningDuel, seaQuote, seaRound } from "./rules";
+import { seaExpectedMove, seaOpeningDuel, seaQuote, seaRound } from "./rules";
+import { stoneGuardResponse } from "./stone-guard";
 import { seaBattleCues } from "./battle-cues";
 
 export function seaBattleTell(duel: NonNullable<State["outerSea"]["duel"]>) {
-  const pattern = seaFoe(duel.depth).pattern;
-  return seaBattleCues[pattern[duel.turn % pattern.length]!].tell;
+  const expected = seaExpectedMove(duel);
+  return seaBattleCues[expected].tell + (stoneGuardResponse(duel, expected)?.hint ?? "");
 }
 
 /** The rehearsal uses this character's real opening and a hypothetical low-vigor turn. */

@@ -57,19 +57,21 @@ function prepareArenaAction({
   const correct = e.pattern[d.turn % e.pattern.length] === stance;
   const skill = profile.main,
     support = profile.support;
+  const blade = stance === "break" && skill === "blade";
+  const breath = stance === "discern" && skill === "breath";
   let damage =
     profile.attackBase +
     (stance === "endure" ? -2 : 0) +
     (correct ? 8 : 3) +
-    (stance === "break" && skill === "blade" ? arenaBonuses.blade.damage : 0) +
-    (stance === "discern" && skill === "breath" ? arenaBonuses.breath.damage : 0) +
+    (blade ? arenaBonuses.blade.damage : 0) +
+    (breath ? arenaBonuses.breath.damage : 0) +
     (stance === "discern" && support === "lantern" ? arenaBonuses.lantern : 0);
   let incoming = Math.max(
     1,
     e.attack +
       Math.floor(d.turn / 3) * 2 +
-      (stance === "break" && skill === "blade" ? arenaBonuses.blade.incoming : 0) -
-      (stance === "discern" && skill === "breath" ? arenaBonuses.breath.protection : 0) -
+      (blade ? arenaBonuses.blade.incoming : 0) -
+      (breath ? arenaBonuses.breath.protection : 0) -
       profile.armorBase -
       (stance === "endure" ? 6 : 0) +
       (correct ? 0 : 5) -
@@ -84,7 +86,8 @@ function prepareArenaAction({
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
-  const spring = stance === "endure" && skill === "spring" && profile.herbs >= arenaSpring.herbs;
+  const basicSpring = !active && stance === "endure" && skill === "spring";
+  const spring = basicSpring && profile.herbs >= arenaSpring.herbs;
   const heal = active ? active.healing :
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
   const move=stance==="break"?"strike":stance==="endure"?"guard":"discern";
@@ -93,11 +96,24 @@ function prepareArenaAction({
     channel,correct, damage, incoming, heal, note: active?.note,
     active: active ? true : undefined,
     herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
-    firstStrike: stance === "break" && skill === "blade",
+    firstStrike: blade, breath, basicSpring,
   };
 }
 
 const variations = [0, 1, 2] as const;
+
+function arenaResult(hp: number, enemy: number, turn: number) {
+  if (hp === 0) return enemy === 0 ? "draw" : "exhausted";
+  if (enemy === 0) return "win";
+  return turn === 6 ? "timeout" : "ongoing";
+}
+
+function defeatRisk(results: ReturnType<typeof arenaResult>[]) {
+  const losses = results.filter(result => result !== "win" && result !== "ongoing");
+  if (!losses.length) return null;
+  if (losses.length < results.length) return "possible";
+  return losses.every(result => result === losses[0]) ? losses[0] : "certain";
+}
 
 function exchange(d: Readonly<ArenaBattle>, p: ReturnType<typeof prepareArenaAction>, variation: number) {
   const damage = Math.round((p.damage + variation)*(p.channel?.counter??1));
@@ -119,13 +135,16 @@ export function previewArenaAction(context: ArenaContext) {
     return [Math.min(...values), Math.max(...values)] as const;
   }
   const [incomingMin, incomingMax] = range("incoming");
+  const d = context.battle;
+  const results = rolls.map(r => arenaResult(d.hp - r.playerLoss + r.healing, d.enemy - r.enemyLoss, d.turn + 1));
   return {
     ...p, incomingMin, incomingMax,
+    risk: defeatRisk(results),
     forecast: {
       enemyLoss: range("enemyLoss"), playerLoss: range("playerLoss"),
       healing: range("healing"), herbs: range("herbs"),
     },
-  };
+  } as const;
 }
 
 /** One arena action consumes exactly one xorshift draw, as before extraction. */
@@ -139,12 +158,8 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
   const hp = d.hp - roll.playerLoss + roll.healing;
   const enemy = d.enemy - roll.enemyLoss;
   const turn = d.turn + 1;
-  const outcome =
-    hp === 0 || enemy === 0 || turn === 6
-      ? enemy === 0 && hp > 0
-        ? "win"
-        : "loss"
-      : "ongoing";
+  const result = arenaResult(hp, enemy, turn);
+  const outcome = result === "ongoing" || result === "win" ? result : "loss";
   return {
     battle: { ...d, hp, enemy, turn },
     seed: next.seed,

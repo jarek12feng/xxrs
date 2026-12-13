@@ -72,7 +72,7 @@ it.each([true, false])(
       expect(created.inherited).toBe("none");
       expect(created.unlocked).toEqual([]);
       expect(created.social.met).toBe(false);
-      expect(document.body.textContent).toContain("修行 0 年 0 月");
+      expect(document.body.textContent).toContain("修行 0 月");
     }
     if (!archiveSucceeds)
       expect(document.body.textContent).toContain("未能备份原旅程");

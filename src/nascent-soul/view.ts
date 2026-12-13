@@ -1,5 +1,6 @@
 import { combatUnit } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
+import { thunderMoves } from "../combat/move-labels";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
@@ -23,27 +24,25 @@ export function nascentInteractions(s: State) {
     action: NascentAction;
     object: NascentObject;
     warning?: string;
+    forecast?: NonNullable<ReturnType<typeof thunderRound>>;
   }[] = [];
   const add = (object: NascentObject, label: string, action: NascentAction, warning?: string) =>
     rows.push({ object, label, action, warning });
   const battle = n.thunder.battle;
   if (battle) {
-    for (const [move, label] of [
-      ["guard", "护体承雷"],
-      ["strike", "破开雷脉"],
-      ["discern", "辨势导雷"],
-    ] as const) {
+    for (const move of ["guard", "strike", "discern"] as const) {
+      const label = thunderMoves[move];
       const round = thunderRound(s, move, true)!;
       const p = round.exchange;
       const warning = battle.kind === "tribulation" ? mortalCombatRisk(round, {
         timeout: `末合雷势未散，将带伤退关（${injuryCost(s.injury, 3)}）`,
       }) : '';
-      add(
-        "chamber",
-        `${label}${p.herbs ? ` · 耗灵草${p.herbs}回气` : ""}`,
-        { kind: "thunderMove", move, useHerbs: true },
-        warning,
-      );
+      rows.push({
+        object: "chamber",
+        label: `${label}${p.herbs ? ` · 耗灵草${p.herbs}回气` : ""}`,
+        action: { kind: "thunderMove", move, useHerbs: true },
+        warning, forecast: round,
+      });
     }
     add(
       "chamber",

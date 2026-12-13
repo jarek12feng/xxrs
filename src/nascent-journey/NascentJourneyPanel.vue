@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { suAttire } from "../presentation/su-attire";
+import SeasonAir from "../world-revisits/SeasonAir.vue";
+import { estateBackdrop } from "../world-revisits/estate-work";
+import { estateGeneration } from "../world-revisits/seasons";
 import { useSnowPassCast } from "./use-snow-pass-cast";
 import { snowPassTracks } from "./pilgrimage";
 import { oldSiteRecord } from "./old-site-record";
@@ -12,6 +16,7 @@ import type { State } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import type { BattleState, Move } from "../combat";
 import { isWitnessRead, queRemaining, youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
 import { starExchange, type StarAction, type StarFight } from "./star-recovery";
@@ -37,6 +42,7 @@ import { beaconWorksReading, lockConvoyReading } from "./fullworks-view";
 import SuReturnBoat from "./SuReturnBoat.vue";
 import EndingStage from "./EndingStage.vue";
 import JourneyWorld from "./JourneyWorld.vue";
+import WitnessField from "./WitnessField.vue";
 
 const props = withDefaults(defineProps<{ game: State; busy?: boolean }>(), { busy: false });
 const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; cultivate: []; sea: []; outcomeHold: [active: boolean] }>();
@@ -72,6 +78,12 @@ type ClosingExchange =
   | { kind: "star"; fight: StarFight; move?: Move; target?: StarAction["target"] }
   | { kind: "sword"; battle: BattleState; move?: Move };
 const closing = useActorPlayback<boolean>();
+// The chapter holds the last frame while the child command bar unmounts.
+const battleTempo = provideBattleTempo();
+function holdExchange(ms: number) {
+  const speed = battleTempo.rate.value;
+  if (speed) closing.play([{ value: true, durationMs: ms / speed }]);
+}
 const aftermath = shallowRef<{ exchange: ClosingExchange; receipt: ReturnType<typeof journeyBattleReceipt> }>();
 const gateHold = ref(false);
 watch(() => !!aftermath.value || gateHold.value, active => emit('outcomeHold', active), { flush: 'sync' });
@@ -117,7 +129,7 @@ watch(() => props.game, (next, previous) => {
         exchange: { kind: 'star', fight: star, move: action.move, target: action.target },
         receipt: journeyBattleReceipt(start, next, resumed, star.mode, failed ? 'warning' : 'success'),
       };
-      closing.play([{ value: true, durationMs: 560 }]);
+      holdExchange(560);
     }
   }
   const sword = previous.nascentJourney.people?.duel;
@@ -132,7 +144,7 @@ watch(() => props.game, (next, previous) => {
           exchange: { kind: 'sword', battle: final.battle, move },
           receipt: journeyBattleReceipt(start, next, resumed, 'sword', final.outcome === 'win' ? 'success' : 'warning'),
         };
-        closing.play([{ value: true, durationMs: 960 }]);
+        holdExchange(960);
       }
     }
   }
@@ -154,6 +166,7 @@ const description = computed(() => {
 });
 const image = computed(() => {
   if (away.value) return away.value.image;
+  if (location.value === "estate") return estateBackdrop(estateGeneration(props.game)) ?? placeArt.estate;
   if (atQuay.value && location.value === "ferry") return "/art/nascent-journey/trial-quay.webp";
   if (location.value === "trialBank" && j.value.voyage.bank === "orchard") return orchardBankArt;
   if (nearForge.value && location.value === "furnace") return terraceArt;
@@ -187,7 +200,7 @@ function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
   if (!chart && view.value.actions.some(a => a.kind === "inspectSuStation")) {
     return points.map(p => p.id === "su-station"
       ? withJourneyActor({ ...p, speech: "我要找的是回来的水。你替我镇住一扇门，我下去看尺。" },
-        "苏婉宁", "/art/companionship/shentinglan-work.webp", atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
+        "苏婉宁", suAttire.tide, atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
       : p);
   }
   const record = suStationReading(props.game);
@@ -226,7 +239,7 @@ const landmarks = computed(() => {
       if (p.id === "works-road" && road) return {...p, label:road.label, actions:road.moves};
       if (p.id === "su-helm" && j.value.ending.legacy.chart && j.value.ending.legacy.pilot === "none" && atSuWater(props.game)) {
         const speech = "这趟我来掌舵。缆一松，你看好起航那盏灯。";
-        if (j.value.fullWorks.phase >= 3) return withJourneyActor({ ...p, speech }, "苏婉宁", "/art/companionship/shentinglan-work.webp", 58, 90);
+        if (j.value.fullWorks.phase >= 3) return withJourneyActor({ ...p, speech }, "苏婉宁", suAttire.tide, 58, 90);
         return { ...p, speech, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
       }
       return p;
@@ -306,6 +319,7 @@ const landmarks = computed(() => {
     || view.value.actions.some(a => p.actions.includes(a.kind)));
 });
 const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
+const witness = computed(() => landmarks.value.find(p => p.witness));
 const rows = computed(() => view.value.actions.filter(a => chosen.value?.actions.includes(a.kind)));
 const chartReading = computed(() => {
   if (selected.value === "su-inner" || selected.value === "su-outer") {
@@ -335,7 +349,7 @@ function choose(id:string) {
     selected.value = "";
     actor.walkTo(point.foot, () => {
       atQuay.value = id === "quay-approach";
-      actor.reset(atQuay.value ? {x:29,y:87} : starts.ferry);
+      actor.reset(starts.ferry);
     }, point.x);
     return;
   }
@@ -379,7 +393,7 @@ watch(location, place => {
   nearForge.value = false;
   atQuay.value = place === "ferry" && j.value.voyage.launched;
   selected.value = "";
-  actor.reset(atQuay.value ? {x:29,y:87} : starts[place]);
+  actor.reset(starts[place]);
 });
 watch(() => j.value.note, note => {
   if (!witnessReadout.value) response.value = note;
@@ -397,7 +411,10 @@ watch(() => j.value.note, note => {
     :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
     <template #world>
-      <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing"/>
+      <SeasonAir v-if="!away && location === 'estate'" :month="game.month" />
+      <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing">
+        <WitnessField v-if="witness?.witness" :game="game" :kind="witness.witness" :foot="witness.foot" :attending="chosen === witness"/>
+      </JourneyWorld>
       <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
         <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
       </div>
@@ -428,7 +445,7 @@ watch(() => j.value.note, note => {
     <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>
     <p v-if="chosen?.reading" class="tide-reading">{{chosen.reading}}</p>
     <p v-else-if="chartReading" class="tide-reading">{{chartReading}}</p>
-    <p v-else-if="tidalScene && readings.nearText && chosen && !chosen.id.startsWith('su-') && chosen.id !== 'signal' && !j.gate.opened" class="tide-reading">{{readings.nearText}} {{readings.farText}}</p>
+    <p v-else-if="tidalScene && readings.nearText && chosen && !chosen.witness && !chosen.id.startsWith('su-') && chosen.id !== 'signal' && !j.gate.opened" class="tide-reading">{{readings.nearText}} {{readings.farText}}</p>
     <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>
     <p v-if="chosen?.id === 'full-plan' || chosen?.id === 'works-yard' && j.growth.cultivation >= 1800" class="tide-reading">{{view.description}}</p>
     <p v-if="j.works.plan === 'lamp' && j.fullWorks.phase < 3 && (chosen?.id === 'trunk' || chosen?.id === 'water-board')" class="tide-reading">{{view.description}}</p>
@@ -439,6 +456,7 @@ watch(() => j.value.note, note => {
     </template>
     <button v-if="chosen?.id === 'bridge'" :disabled="busy" @click="overlook">退至断桥纵览云海</button>
     <WorksChooser v-if="chosen?.id==='works-plan'" :selected="j.works.plan" :paid="j.works.paid" :busy="busy" :stones="game.stones" :actions="rows" @select="perform"/>
+    <p v-if="witnessReadout" class="witness-readout" role="status">{{ witnessReadout }}</p>
     <article v-for="row in (remote || chosen?.id==='works-plan' ? [] : rows)" :key="row.kind" class="journey-action">
       <button :disabled="busy || !!row.error" :data-journey-action="row.kind" @click="perform(row.kind)">
         {{row.label}}<small v-if="row.months">{{row.months}} 月</small>
@@ -446,7 +464,6 @@ watch(() => j.value.note, note => {
       <p v-if="row.detail">{{row.detail}}</p>
       <p v-if="row.error" class="action-error">{{row.error}}</p>
     </article>
-    <p v-if="witnessReadout" class="witness-readout" role="status">{{ witnessReadout }}</p>
     <template v-if="remote && chosen?.id === 'dispatch'">
       <button :disabled="busy" @click="emit('sea')">循外海旧航路</button>
     </template>
@@ -468,6 +485,21 @@ watch(() => j.value.note, note => {
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }
 .tide-reading,.forge-reading { padding:6px 9px; border-left:2px solid #97c6ab; color:#edf4da; }
 .journey-action { display:grid; gap:5px; }
+.witness-readout { font-size: 14px; line-height: 1.55; margin: 0 0 6px; }
+.nascent-journey-stage :deep(.conversation-actions:has([data-journey-action="readLuPost"])) { padding: 8px 14px; }
+.nascent-journey-stage :deep(.inspector-actions:has([data-journey-action="answerLuPost"])) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.nascent-journey-stage :deep(.inspector-actions:has([data-journey-action="answerLuPost"]) > :is(.witness-readout, article:first-of-type)) { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .nascent-journey-stage :deep(.scene-actor:is([data-hotspot="lu-post"], [data-hotspot="yu-scale"], [data-hotspot="wen-case"], [data-hotspot="ji-watch"])[aria-pressed="true"] img) {
+    transform-origin: 50% 100%;
+    animation: acknowledge .7s ease-in-out;
+  }
+  @keyframes acknowledge { 45% { transform: rotate(3deg) scaleY(.98); } }
+}
 .journey-action button { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .journey-action button small { white-space:nowrap; margin:0; opacity:.9; }
 .journey-action p { font-size:var(--scene-panel-detail, 14px); color:#d8d2bd; }

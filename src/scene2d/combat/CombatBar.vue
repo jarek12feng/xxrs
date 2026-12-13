@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { BattleState } from "../../combat";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import AutoDuel from "./AutoDuel.vue";
+import type { BattleOutcome, TurnExchange } from "../../combat/types";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 export interface CombatOption {
   id: string;
@@ -9,6 +11,7 @@ export interface CombatOption {
   detail?: string;
   preview?: string;
   warning?: string;
+  forecast?: TurnExchange & { outcome?: BattleOutcome };
   disabled?: boolean;
 }
 const props = withDefaults(
@@ -29,10 +32,16 @@ const props = withDefaults(
     retreatLabel?: string;
     retreatDisabled?: boolean;
     fieldLabel?: string;
+    autoBattle?: {
+      key: string; herbs: number; previous: string; heavy?: boolean; main?: string | null;
+      mortal?: string; pauseReason?: string;
+    };
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
 const artsOpen = ref(false);
+const autoOpen = ref(false);
+watch(() => props.autoBattle?.key, () => autoOpen.value = false);
 const controls = ref<HTMLElement>();
 const trackKeyboardCommand = useCombatCommandFocus(() => controls.value, () => props.busy);
 const fieldOpen = ref(!!props.fieldLabel);
@@ -51,7 +60,13 @@ function retreat() {
 }
 </script>
 <template>
-  <section ref="controls" class="combat-bar" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
+  <AutoDuel v-if="autoOpen && autoBattle" :key="autoBattle.key" :herbs="autoBattle.herbs"
+    :mortal="autoBattle.mortal" :pause-reason="autoBattle.pauseReason" :objective="objective"
+    :previous="autoBattle.previous" :heavy="autoBattle.heavy" :main="autoBattle.main" :player="player" :enemy="enemy" :turn="turn" :tell="tell"
+    :player-max="battle?.maxHp ?? playerMax" :enemy-max="battle?.maxEnemy ?? enemyMax"
+    :options="options" :busy="busy" :enemy-name="enemyName"
+    @move="emit('move', $event)" @manual="autoOpen = false" />
+  <section v-else ref="controls" class="combat-bar" :class="{ 'dual-mode': autoBattle }" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
     <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b> {{ tell }}</p>
     <div class="combat-vitals">
       <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
@@ -60,10 +75,11 @@ function retreat() {
     </div>
     <slot name="result" />
     <slot v-if="!fieldLabel" name="preparation" />
-    <div v-if="fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
+    <div v-if="autoBattle || fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
       <button v-if="fieldLabel" :aria-pressed="fieldOpen" @click="fieldOpen = true">{{ fieldLabel }}</button>
       <button :aria-pressed="!artsOpen && !fieldOpen" @click="artsOpen = false; fieldOpen = false">基础攻守</button>
       <button v-if="options.some(o => o.category === 'art')" :aria-pressed="artsOpen && !fieldOpen" @click="artsOpen = true; fieldOpen = false">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
+      <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
     <div class="combat-commands" :class="{ 'field-retreat': fieldLabel && fieldOpen, 'art-commands': artsOpen }">
@@ -71,11 +87,14 @@ function retreat() {
         v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"
         :data-combat-command="option.id"
+        :title="autoBattle ? option.detail : undefined"
         :disabled="busy || option.disabled"
         @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button
+        ><small v-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">
+          {{ option.forecast.outcome === 'win' ? '抢先制胜' : '伤敌 ' + option.forecast.damage }}<template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template><template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>
+        </small><small v-else-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button
       ><button
         class="combat-retreat"
         :disabled="busy || retreatDisabled"
@@ -93,7 +112,7 @@ function retreat() {
       <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help">
         <summary>本合推演</summary>
         <slot name="forecast" />
-        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：{{ option.preview }}</p>
+        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} </template>{{ option.preview }}</p>
       </details>
     </div>
   </section>
@@ -208,6 +227,23 @@ function retreat() {
   }
 }
 .combat-commands .lethal-warning { color: #ffceac; font-weight: 700; }
+.combat-tabs .auto-toggle { margin-left:auto; color:#ffe3a1; border-color:#c6a665; padding-inline:18px; background:#3d4029; }
+.combat-tabs .auto-toggle:hover { background:#575638; }
+.dual-mode .combat-tell { margin:0 0 4px; }
+.dual-mode .combat-vitals { margin-bottom:0; }
+.dual-mode .combat-tabs { margin-block:4px; }
+.dual-mode .brief { color:#d6d9be; font-variant-numeric:tabular-nums; }
+.dual-mode .combat-commands { gap:6px; }
+.dual-mode .combat-reference { flex:none; min-height:0; max-height:none; overflow:visible; }
+.dual-mode .combat-help { margin:3px 0 0; }
+@media (min-width: 901px) {
+  .combat-bar.dual-mode { padding-block:8px; }
+  .dual-mode .combat-commands button { padding-block:5px; }
+  .dual-mode .combat-commands:not(.art-commands) { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(140px,.7fr); }
+  .dual-mode .combat-commands:not(.art-commands) .combat-retreat {
+    grid-column:auto; justify-self:stretch; align-content:center; white-space:normal;
+  }
+}
 </style>
 <style scoped>
 .field-retreat{display:flex;justify-content:flex-end}.field-retreat .combat-retreat{min-width:180px;padding:6px 12px}
@@ -222,6 +258,8 @@ function retreat() {
 .narrative-stage:has(.combat-field[data-phase]:not([data-phase="ready"])) .combat-bar {
   visibility: hidden;
 }
+.narrative-stage:has(.duel-plan.running) .combat-skip { display:none; }
+.narrative-stage:has(.duel-plan) .combat-enemy .combat-name { visibility:hidden; }
 </style>
 
 <style>

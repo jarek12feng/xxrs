@@ -41,4 +41,4 @@ export {
 } from "./catalog";
 export type { EquipmentCategory } from "./catalog";
 
-export { loadoutPreview } from "./loadout-preview";
+export { loadoutPreview, loadoutComparison } from "./loadout-preview";

@@ -1,8 +1,8 @@
 import type { Expedition } from "../expedition/rules";
 import { landingRecord } from "./lock-convoy";
-import type { JourneyPlace, NascentJourney } from "./state";
+import { journeyMonths, type JourneyPlace, type NascentJourney } from "./state";
 import { canReachEstate } from "./fullworks-state";
-import { monumentSites } from "./pilgrimage-state";
+import { monumentNames, monumentSites } from "./pilgrimage-state";
 
 export const pilgrimageSites = {
   gatherUnity:["estate","trialBank","furnace"], raiseMonument:["estate","trialBank","furnace"],
@@ -112,6 +112,31 @@ export function pilgrimageCopy(_j:NascentJourney, kind:PilgrimageMove):[string,s
   return copy[kind];
 }
 
+const stoneRoutes = {
+  lamp: ["visitEstate", "循药渠赴晴川药庄"],
+  locks: ["followBoat", "循灯赴接舟岸"],
+  beacon: ["flyFurnace", "飞赴云外铸天炉"],
+} as const;
+
+export function unityTravelCopy(j: NascentJourney, move: string): [string, string] | undefined {
+  const plan = j.works.plan;
+  if (plan === "none" || j.fullWorks.phase !== 3 || j.pilgrimage.monument) return;
+  const site = monumentSites[plan], stone = monumentNames[plan];
+  const missing = 2399 - j.growth.cultivation;
+  if (move === "returnFerry" && j.location === site && missing <= 0) {
+    const task = missing === 0 ? "收念" : "立碑";
+    return ["折返古渡", `尚未${task}。眼下便能在${stone}旁${task}，若先回古渡，日后还得再来一趟。`];
+  }
+  const [route, label] = stoneRoutes[plan];
+  if (j.location !== "ferry" || move !== route) return;
+  if (missing > 0) {
+    const out = journeyMonths("ferry", site, j.furnace.bridgeBroken)!;
+    const back = journeyMonths(site, "ferry", j.furnace.bridgeBroken)!;
+    return [label, `离收念还差${missing}点婴元。此行往返${out + back}个月，可先回静室修至2399。`];
+  }
+  return [label, missing === 0 ? `婴元已足。到${stone}旁收念，便可就地立碑。` : `上回收念的地方还留着空石基。回${stone}旁立碑。`];
+}
+
 export function pilgrimageView(j:NascentJourney) {
   const p = j.pilgrimage, plan = j.works.plan;
   if (j.growth.cultivation < 1800) return {description:"", moves:[] as PilgrimageMove[]};
@@ -119,7 +144,9 @@ export function pilgrimageView(j:NascentJourney) {
     (pilgrimageSites[kind] as JourneyPlace[]).includes(j.location) && !pilgrimageError(j,kind));
   let description = "";
   if (j.growth.cultivation === 2400 && plan !== "none") {
-    if (!p.monument) description = "最后一缕神念归了位，远处的灯火依旧安稳。收念处的石基还空着，可以亲手立碑。";
+    if (!p.monument) description = j.location === monumentSites[plan]
+      ? "最后一缕神念归了位，远处的灯火依旧安稳。收念处的石基还空着，可以亲手立碑。"
+      : `最后一缕神念已收回。${monumentNames[plan]}旁还留着空石基，等你回去立碑。`;
     else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "横雪堆到近车的轮毂。越过关石望去，山腰和关门下也亮着药车的灯。";
     else if (plan === "lamp" && j.location === "orchard") description = p.first ? "两道木板轮流开落。老树下的细水沿沟走，挑水的空桶已挪去装梨。" : "梨根边的分水槽有了第二块木板。园里的人也开始自己轮班。";
     else if (plan === "lamp" && j.location === "estate") description = p.second ? "上田收口，末畦来水。药农轮流开板，药畦青到了坡脚。" : "原本总是先干的末畦，还有人守着一小块木板等水。";

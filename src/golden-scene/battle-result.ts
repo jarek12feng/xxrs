@@ -14,12 +14,14 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
       return after.outerSea.cleared === 1
         ? "回到外海古渡，在随身法宝与功法处先选镇潮印或澄息篇。"
         : after.outerSea.notice === null
-          ? "回到外海古渡，与顾沧遥和叶问苓交接潮图，再参悟新得机缘。"
-          : "回到外海古渡，在随身法宝与功法处参悟已解封的两件机缘。";
+          ? "回到外海古渡，可与顾沧遥、叶问苓同看诸宗会帖。"
+          : after.outerSea.reward === "manual"
+            ? "两府已通，镇潮印的封纹解开了。"
+            : "回到外海古渡，可在随身法宝与功法处参悟新解封的《澄息篇》。";
     if (before.outerSea.duel.depth === 2)
       return (after.outerSea.innerReview ? "到临海静修处可重练一合。" : "") + innerVaultReentry(after);
     return outcome === "loss"
-      ? "回古渡静养，伤势恢复后沿退潮石道重返外府。"
+      ? "在古渡静养至伤势不超过 1，沿退潮石道重返外府。石纹合拢时记得换招。"
       : "回古渡点验行装，准备好后可沿退潮石道重返外府。";
   }
 

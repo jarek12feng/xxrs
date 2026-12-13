@@ -14,6 +14,11 @@ export function freshPilgrimage(): PilgrimageState {
 }
 
 export const monumentSites = {lamp:"estate", locks:"trialBank", beacon:"furnace"} as const satisfies Record<WorksPlan,string>;
+export const monumentNames = {
+  lamp: "晴川药庄的山泉分水石",
+  locks: "接舟岸的双岸水则石",
+  beacon: "云外炉台的炉沿界石",
+} as const satisfies Record<WorksPlan, string>;
 
 export function validPilgrimage(j: NascentJourney) {
   const p = j.pilgrimage;

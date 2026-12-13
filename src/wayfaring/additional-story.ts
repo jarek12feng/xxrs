@@ -12,6 +12,7 @@ import {
   hasCompanionRevisited,
 } from "../companionship/rules";
 import { recognitionQuote, jobName } from "../recognition/rules";
+import { escortPressure } from "../recognition/escort-pressure";
 
 /** Authored near-country routes. Fixed task time includes preparation and return. */
 export function additionalStoryRoute(
@@ -157,7 +158,9 @@ export function additionalStoryRoute(
     r.to = "return";
     r.roundTripVia = "site";
     r.distance *= 2;
-    const method = a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
+    const pressure = a.tier === 0 && a.method === "skill" ? escortPressure(s) : null;
+    const method = pressure ? `${pressure.action}，惊退逐香灵貂，不耗灵草`
+      : a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
     r.note = `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
     return r;
   }

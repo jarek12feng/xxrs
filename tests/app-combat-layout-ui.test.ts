@@ -4,7 +4,7 @@ import {createApp,nextTick,type App as VueApp} from 'vue';
 import {createPinia} from 'pinia';
 import {afterEach,expect,it,vi} from 'vitest';
 import App from '../src/App.vue';
-import {dispatch,validState} from "../src/core";
+import {createGame as newLife,dispatch,validState} from "../src/core";
 import {foundationStep} from '../tools/foundation-playthrough';
 import {moves} from '../src/expedition/content';
 import {qiEnemy,qiPreview} from '../src/qi-journey/rules';
@@ -17,6 +17,78 @@ import {secretPactCheckpoint} from '../tools/secret-pact-checkpoint';
 vi.mock('../src/save',()=>({load:vi.fn(),save:vi.fn()}));
 vi.mock('../src/save-slots',()=>({listSlots:vi.fn(),readSlot:vi.fn(),writeSlot:vi.fn()}));
 let app:VueApp;
+it('auto plays a new character’s first ordinary qi encounter with valid saves and no extra calendar time',async()=>{
+ vi.useFakeTimers();
+ let state=newLife('药谷试招','wood',42);
+ for(let i=0;i<500 && (!state.qiJourney.duel || state.qiJourney.trial);i++){
+   const intent=foundationStep(state);
+   if(intent.type==='learning') intent.equip=true;
+   state=dispatch(state,{...intent,id:'natural-'+i});
+ }
+ expect(validState(state)).toBe(true);
+ expect(state.qiJourney.duel).not.toBeNull();
+ expect(state.qiJourney.trial).toBeNull();
+ vi.mocked(load).mockResolvedValue({state,recovered:false});
+ vi.mocked(save).mockClear().mockResolvedValue();
+ app=createApp(App).use(createPinia());
+ app.mount(document.body.appendChild(document.createElement('div')));
+ await flush();
+ for(const label of ['继续游戏','自动斗法','开始斗法','跳至结算']){
+   const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));
+   expect(button,label).toBeDefined();
+   button!.click();
+   await flush();
+ }
+ await vi.advanceTimersByTimeAsync(3000);
+ expect(save).toHaveBeenCalled();
+ for(const [saved] of vi.mocked(save).mock.calls){
+   expect(validState(saved)).toBe(true);
+   expect(saved.month).toBe(state.month);
+   expect(saved.herbs).toBe(state.herbs);
+ }
+ expect(vi.mocked(save).mock.calls.at(-1)![0].qiJourney.duel).toBeNull();
+ expect(document.querySelector('.battle-settlement')).not.toBeNull();
+ const record = document.querySelector('.battle-contribution')!;
+ expect(record.textContent).toContain('削势 '+state.qiJourney.duel!.enemy);
+ expect(record.textContent).toContain('续战');
+ expect(record.textContent).toContain(vi.mocked(save).mock.calls.length+' 合');
+});
+it('waits for a saved turn during automatic combat and stops at the real App settlement',async()=>{
+ vi.useFakeTimers();
+ const state=foundationCombatFixture('deer','blade','sword');
+ state.foundationJourney.location='snow';
+ vi.mocked(load).mockResolvedValue({state,recovered:false});
+ vi.mocked(save).mockClear().mockResolvedValue();
+ app=createApp(App).use(createPinia());
+ app.mount(document.body.appendChild(document.createElement('div')));
+ await flush();
+ const click=async (label:string)=>{
+   const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));
+   expect(button,label).toBeDefined();
+   button!.click();
+   await flush();
+ };
+ await click('继续游戏');
+ await click('自动斗法');
+ let commit!:()=>void;
+ vi.mocked(save).mockClear().mockImplementationOnce(()=>new Promise<void>(resolve=>{commit=resolve;}));
+ await click('开始斗法');
+ await click('跳至结算');
+ await vi.advanceTimersByTimeAsync(3000);
+ expect(save).toHaveBeenCalledTimes(1);
+ expect(document.querySelector('.battle-settlement')).toBeNull();
+ commit();
+ await vi.advanceTimersByTimeAsync(3000);
+ const saves=vi.mocked(save).mock.calls;
+ expect(saves.length).toBeGreaterThan(1);
+ expect(saves.at(-1)![0].foundationJourney.duel).toBeNull();
+ expect(document.querySelector('.duel-plan')).toBeNull();
+ expect(document.querySelector('.battle-settlement')).not.toBeNull();
+ const count=saves.length;
+ expect(document.querySelector('.battle-contribution')?.textContent).toContain(count+' 合');
+ await vi.advanceTimersByTimeAsync(5000);
+ expect(save).toHaveBeenCalledTimes(count);
+});
 it('closing a foundation field victory keeps the player at the scene instead of opening the map',async()=>{
  vi.useFakeTimers();vi.mocked(save).mockResolvedValue();
  const state=foundationCombatFixture('well','spring','vial');
@@ -228,6 +300,14 @@ it.each(['win', 'loss', 'withdraw'] as const)('resumes the arena and shows the s
    else await click(/^跳过招式演出$/);
  }
  expect(document.querySelector('.battle-settlement')?.getAttribute('data-tone')).toBe({ win: 'success', loss: 'warning', withdraw: 'neutral' }[outcome]);
+ const ledger = document.querySelector('.battle-contribution');
+ if (outcome === 'withdraw') expect(ledger).toBeNull();
+ else {
+   expect(ledger?.textContent).toContain('续战 1 合');
+   expect(ledger?.textContent).toContain(outcome === 'win' ? '破势' : '识阵');
+   if (outcome === 'win') expect(ledger?.textContent).toContain('削势 '+state.social.arena.duel!.enemyHp);
+   else expect(ledger?.textContent).toContain('承伤 1');
+ }
  expect(document.querySelector('.feedback-layer, [aria-label="剧情旅行"]')).toBeNull();
  const saves = vi.mocked(save).mock.calls.length;
  await click(/^查看归途$/);
@@ -318,6 +398,7 @@ it.each(['win', 'withdraw'] as const)('炼气山道护送从战中档续战后�
  await flush();
  [...document.querySelectorAll('button')].find(b => b.textContent?.includes('继续游戏'))!.click();
  await flush();
+ expect(document.querySelector('.expedition-panel .auto-toggle')).not.toBeNull();
  if (outcome === 'withdraw') vi.mocked(save).mockRejectedValueOnce(new Error('写入失败'));
  [...document.querySelectorAll<HTMLButtonElement>('.expedition-panel .combat-commands button')]
    .find(b => b.textContent?.includes(moves[move]))!.click();
@@ -333,6 +414,7 @@ it.each(['win', 'withdraw'] as const)('炼气山道护送从战中档续战后�
    expect(saved.expedition.cleared).toBe(0);
    expect(document.querySelector('.expedition-panel .combat-field')?.getAttribute('data-phase')).toBe('ready');
    expect(document.querySelector('.expedition-panel .battle-settlement')?.getAttribute('data-tone')).toBe('neutral');
+   expect(document.querySelector('.battle-contribution')).toBeNull();
    expect(document.querySelector('.feedback-layer, .receipt-dock, [aria-label="剧情旅行"]')).toBeNull();
    expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
    return;

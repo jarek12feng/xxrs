@@ -54,6 +54,8 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
         ) as HTMLDetailsElement
       ).open,
     ).toBe(false);
+    expect(root.querySelector(".artifact-loadout button")?.textContent).toContain("出战潮纹剑");
+    expect(button("赴试罡石台")).toBeUndefined();
     expect(button("出战潮纹剑").disabled).toBe(true);
     for (const b of Array.from(
       root.querySelectorAll(".artifact-loadout button"),
@@ -62,6 +64,7 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
       await nextTick();
     }
     expect(button("出战潮纹剑").disabled).toBe(false);
+    expect(root.querySelector(".artifact-loadout details")?.textContent).toContain("守势或辨影后正确反击");
     button("出战潮纹剑").click();
     await nextTick();
     expect(game.value.treasures.artifacts).toContain("tideBlade");

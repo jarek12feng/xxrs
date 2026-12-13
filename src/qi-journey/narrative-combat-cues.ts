@@ -3,7 +3,7 @@ import type { Move } from "../combat";
 const caveCues = {
   guard: {
     tell: "药气沿旧阵正面涌来，经脉随之震颤。",
-    miss: "正面那股药气撞上来，木床底下的枯叶一齐被推到你脚边。",
+    miss: "正面那股药气撞上来，石床底下的枯叶一齐被推到你脚边。",
   },
   discern: {
     tell: "两道阵槽一齐泛亮，草叶只朝其中一道伏倒。",

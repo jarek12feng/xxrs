@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
+import SeasonAir from "../world-revisits/SeasonAir.vue";
 import ProofChoice from "../proof-chronicle/ProofChoice.vue";
 import { vowRecoilText } from "../proof-chronicle/content";
 import { hasFact, vowRecoil } from "../proof-chronicle/rules";
@@ -41,6 +43,9 @@ import EstateLifePanel from "../estate-life/EstateLifePanel.vue";
 import { revisitLocation } from "../world-revisits/rules";
 import { movePurpose } from "../player-guidance";
 import {revisitView} from "../world-revisits/projection";
+import EstateHands from "../world-revisits/EstateHands.vue";
+import { estateWork } from "../world-revisits/estate-work";
+import { estateGeneration } from "../world-revisits/seasons";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AuctionScene from "../auction/AuctionScene.vue";
 import { auctionLocationError } from "../auction";
@@ -93,7 +98,7 @@ import type { SoundCue } from "../sound-cues";
 import { challenges, destinations } from "./content";
 import { moves } from "../expedition/content";
 import {
-  foundationExchange,
+  foundationTurn,
   foundationDefeatInjury,
   foundationPower,
   foundationBattleReadiness,
@@ -118,6 +123,7 @@ import { canPlanFoundationMiddle } from "./middle-retreat";
 const props = withDefaults(
   defineProps<{
     game: State;
+    arrivalFrom?: State["foundationJourney"]["location"];
     combatFeedback?: CombatFeedback | null;
     busy: boolean;
     mode?: "journey" | "board" | "relationship";
@@ -135,6 +141,18 @@ const preparation = computed(() =>
 const middlePreparation = computed(() => props.mode === "journey" && canPlanFoundationMiddle(props.game));
 const ending = computed(() => homecoming(props.game));
 const q = computed(() => props.game.foundationJourney);
+import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
+import { expectedMove } from "./tactics";
+const tempo = provideBattleTempo();
+const spiritOrder=ref<SpiritOrder>("rest");
+watch(()=>q.value.duel?.turn,()=>spiritOrder.value="rest");
+const autoBattle = computed(() => {
+  const duel = q.value.duel;
+  if (!duel) return;
+  const context = autoBattleContext(props.game, 'foundation-' + duel.id, duel.effect, expectedMove(props.game) === 'guard');
+  if (!context || !duel.spirit || spiritOrder.value === "rest") return context;
+  return { ...context, pauseReason: "已选神念副令，请手动出招，或改为留念后再开启自动斗法。" };
+});
 const foundationReport = computed(() => q.value.duel?.turn ? splitExchangeReport(q.value.last, `第 ${q.value.duel.turn} 合：`) : null);
 const board = computed(() => foundationBoard(props.game));
 const boardReward = computed(
@@ -152,25 +170,37 @@ const battlePreparation = computed(() =>
   q.value.duel ? foundationBattleReadiness(props.game, q.value.duel.id) : null,
 );
 const foe = computed(() => (q.value.duel ? challenges[q.value.duel.id] : null));
-const spiritOrder=ref<SpiritOrder>("rest");
-watch(()=>q.value.duel?.turn,()=>spiritOrder.value="rest");
-const moveOptions = computed(() =>
-  Object.entries(moves).map(([move, label]) => ({
-    move: move as keyof typeof moves,
-    label,
-    preview: foundationExchange(props.game, move as keyof typeof moves,undefined,spiritOrder.value),
-    setup: foundationMoveSetup(props.game, move as keyof typeof moves),
-  })),
-);
-const baseFieldOptions = computed(()=>moveOptions.value.map(m=>({id:m.move,label:m.label,disabled:!!journeyActionError(props.game,{kind:'move',move:m.move}),detail: [movePurpose[m.move], m.preview?.herbs ? `耗草 ${m.preview.herbs}` : "", m.preview && q.value.duel && m.preview.incoming >= q.value.duel.hp ? "此招承伤会耗尽气势，回春无法救回；可改招或撤退。" : ""].filter(Boolean).join(" · "), preview:[
-  m.preview ? `伤敌 ${m.preview.damage} / 承伤 ${m.preview.incoming}${m.preview.herbs ? ` / 耗草 ${m.preview.herbs}`:''}${m.preview.healing ? ` / 回气 ${m.preview.healing}`:''}` : '',
-  m.preview && q.value.duel && m.preview.incoming>=q.value.duel.hp ? '此招承伤会耗尽气势，回春无法救回；可改招或撤退。' : '',m.setup
-].filter(Boolean).join(' · ')})));
+function turnDetails(turn: ReturnType<typeof foundationTurn>, purpose: string, setup = "") {
+  if (!turn) return { detail: purpose, preview: "" };
+  const { damage, incoming, herbs, healing, battle, outcome } = turn;
+  const cost = [herbs ? `耗草 ${herbs}` : "", healing ? `回气 ${healing}` : ""].filter(Boolean).join(" · ");
+  const warning = outcome !== "loss" ? "" : battle.hp <= 0
+    ? "此招承伤会耗尽气势，回春也来不及。"
+    : "打满十二合仍未取胜，须败退。";
+  const finish = outcome === "win" ? "抢先制胜，对手来不及还手。" : "";
+  return {
+    detail: [finish || (warning ? "" : purpose), cost].filter(Boolean).join(" · "),
+    warning,
+    preview: [`伤敌 ${damage} / 承伤 ${incoming}`, cost, warning || finish || setup].filter(Boolean).join(" · "),
+  };
+}
+const moveOptions = computed(() => Object.entries(moves).map(([id, label]) => {
+  const move = id as Move;
+  const turn = foundationTurn(props.game, move, undefined, spiritOrder.value);
+  return {
+    id, label, note: turn?.exchange.note, forecast: turn ?? undefined,
+    disabled: !!journeyActionError(props.game, { kind: "move", move }),
+    ...turnDetails(turn, turn?.herbs || turn?.healing ? "" : movePurpose[move]!, foundationMoveSetup(props.game, move)),
+  };
+}));
 const artOptions = computed(() => foundationArts(props.game));
-const fieldOptions = computed(() => [...baseFieldOptions.value, ...artOptions.value.map(a => {
-  const p = a.error ? null : foundationExchange(props.game, a.move, a.id,spiritOrder.value);
-  return {id:a.id, category:"art" as const, label:a.name, disabled:!!a.error, detail:a.error || a.hint,
-    preview:p ? `伤敌 ${p.damage} / 承伤 ${p.incoming} / 耗草 ${p.herbs} / 回气 ${p.healing} · ${p.note}` : a.error};
+const fieldOptions = computed(() => [...moveOptions.value, ...artOptions.value.map(a => {
+  const turn = a.error ? null : foundationTurn(props.game, a.move, a.id, spiritOrder.value);
+  const info = turnDetails(turn, a.error || a.hint);
+  return {
+    id: a.id, category: "art" as const, label: a.name, disabled: !!a.error, forecast: turn ?? undefined, ...info,
+    preview: turn ? [info.preview, turn.outcome === "ongoing" ? turn.exchange.note : a.hint].filter(Boolean).join(" · ") : a.error,
+  };
 })]);
 function fieldMove(id:string){
   const art = artOptions.value.find(a => a.id === id);
@@ -233,13 +263,20 @@ const appointmentLocation = computed(() => {
   return props.mode === "journey" && props.game.secretPact.site === "away" && !q.value.duel && springAppointments(props.game) &&
     (location === "estate" || location === "snow" || (location === "inn" && props.game.realm === 1)) ? location : null;
 });
-const worker = computed(() => atEstate.value ? estateWitness(props.game) : undefined);
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
+const estateHands = computed(() => atEstate.value && !atNursery.value ? estateGeneration(props.game) : null);
+const estateDay = computed(() => estateHands.value && estateWork(estateHands.value, q.value.aftermath.estate));
+const estateHost = computed(() => presentation.value.speaker === "岑霁" ? estateDay.value?.healer : undefined);
+const worker = computed(() => {
+  const witness = atEstate.value ? estateWitness(props.game) : undefined;
+  return witness && { ...witness, ...estateDay.value?.worker };
+});
 const nurseryGate = computed(() => {
   const drained = q.value.sides.estate.step >= 2;
   const rootChannel = drained && atNursery.value;
   const bounds = rootChannel ? { x: 72, y: 78, width: 14, height: 10 }
     : atNursery.value ? { x: 64, y: 56, width: 17, height: 18 }
+    : estateDay.value ? { x: 73, y: 46, width: 12, height: 12 }
     : { x: 67, y: 58, width: 17, height: 18 };
   return {
     id: "estate-channel", actorControl: true, ...bounds,
@@ -285,7 +322,7 @@ const fieldBackdrop = computed(() => {
     return "/art/foundation-journey/inheritance-room.webp";
   if ((canEnterWellRoom.value && q.value.ferry === 2) || q.value.duel?.id === "exit")
     return "/art/foundation-journey/wuming-ferry.webp";
-  return presentation.value.image;
+  return estateDay.value?.backdrop || presentation.value.image;
 });
 const inInfirmary = computed(() => ferrySide.value && active.value === "ferry-kin" && q.value.sister === "reunited");
 const encounterReceipt = ref("");
@@ -310,7 +347,7 @@ const { holding: holdingSettlement } = useBattleSettlement(props.mode === "journ
 const field = useFoundationBattleField(() => props.game, () => props.combatFeedback,
   () => q.value.duel?.id === "steady" ? challenges.steady.image :
     props.mode === "board" || q.value.duel?.id.startsWith("rank") || props.game.secretPact.site !== "away" ? scene.value : fieldBackdrop.value,
-  () => holdingSettlement.value);
+  () => holdingSettlement.value, () => tempo.rate.value);
 const committedExchange = computed(() => {
   const reported = props.combatFeedback;
   const snapshot = field.snapshot.value;
@@ -429,8 +466,12 @@ function selectObject(id: string, focusOptions = false) {
     }
   };
   const target = hotspots.value.find(spot => spot.id === id);
-  const faceX = id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
-  const destination = (id === "smith" || id === "scout") && target ? {x:target.x-9,y:88} : id === "estate-worker" && worker.value
+  const faceX = atEstate.value && (id === "revisit" || id === "estate-life") ? (estateHost.value?.foot.x ?? foundationSpeakerFoot.x)
+    : id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
+  const atWork = estateDay.value && ["estate-worker", "revisit", "estate-life", "encounter", "closure", "spring-appointment"].includes(id);
+  const destination = atWork && estateHost.value
+    ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
+    : (id === "smith" || id === "scout") && target ? {x:target.x-9,y:88} : id === "estate-worker" && worker.value
     ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
     : inWellRoom.value && id === "encounter" ? {x:53,y:86}
       : atWellEntrance.value && id === "ferry-kin" ? wellSideFoot
@@ -512,9 +553,9 @@ const hotspots = computed(() => [
     speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
   ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
-    actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? foundationSpeakerFoot : {x:27,y:88}}] : []),
+    actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
-  ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,x:72,y:52}] : []),
+  ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,actorControl:!!estateHands.value,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
   ...(atWellEntrance.value ? [wellRim] : []),
   {
@@ -526,6 +567,9 @@ const hotspots = computed(() => [
     actorControl: companionIsSpeaker.value || inWellRoom.value,
     actor: props.mode !== 'board' && !companionIsSpeaker.value ? presentation.value.portrait : undefined,
     foot: atWellEntrance.value && companionIsSpeaker.value ? {x:75,y:87} : foundationSpeakerFoot,
+    ...estateHost.value,
+    ...(estateHost.value && estateDay.value?.greeting && q.value.growth.routes.estate.processed && !q.value.growth.routes.estate.revisited
+      ? { speech: estateDay.value.greeting } : {}),
     label:
       props.mode === "board"
         ? "试剑石台"
@@ -689,7 +733,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'well-fight': sceneBattle === 'well', 'low-field': sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
+      :class="{'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
       :image="field.image.value"
       :title="
@@ -726,6 +770,8 @@ function cultivationOutlookAct(intent: Intent) {
       <template v-if="atFerryShore" #prop-pact><FieldWritingTable image="/art/items/route-map.webp" /></template>
       <template #prop-cache><StoneCasket :open="!!game.itemGrowth.ring" /></template>
       <template #world="{ choose }">
+        <SeasonAir v-if="atEstate && !atNursery && !sceneBattle" :month="game.month" />
+        <EstateHands v-if="estateHands && estateDay && !sceneBattle" :hands="estateHands" :terrace="estateDay.terrace" :label="revisit?.title" @select="choose('revisit')" />
         <PaintedSceneTargets v-if="inWellRoom && !sceneBattle"
           :points="[{ id:'encounter', label:wellEncounterLabel, x:66, y:58, width:16, height:12 }, wellMarks]"
           :active="active" @select="choose" />
@@ -737,8 +783,8 @@ function cultivationOutlookAct(intent: Intent) {
         <div v-if="mode === 'board' && q.board.wins.length >= 3 && !fieldDuel" class="board-gift-marker" aria-hidden="true"><span>前八补给</span></div>
         <img v-if="innAtGate" class="inn-waypost" src="/art/foundation-journey/tingyu-waypost.webp" alt="" />
         <img v-if="atInn && q.sides.inn.step < 2" class="inn-badger" src="/art/foundation-journey/badger-atuan.webp" alt="阿团正叼着提梁灯往桥边走" />
-        <FoundationWorld ref="world" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :frontier-leaf="floatingLeaf" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode"
-          :companion-target="companionTarget?.label" :companion-selected="active === 'encounter'" :busy="busy"
+        <FoundationWorld ref="world" :estate-pose="estateDay?.companionPose" :at-estate-channel="atNursery" :inn-at-gate="innAtGate" :at-ferry-side="ferrySide || (canEnterWellRoom && !inWellRoom)" :in-infirmary="inInfirmary" :in-well-room="inWellRoom" :frontier-leaf="floatingLeaf" :show-rescue-signal="!!rescueLine" :game="field.game.value" :mode="mode"
+          :arrival-from="arrivalFrom" :companion-target="companionTarget?.label" :companion-selected="active === 'encounter'" :busy="busy"
           :pack-visible="carriesPack && !atNursery && !sceneBattle" :pack-open="active === 'prepare'" @pack="choose('prepare')"
           @talk="choose('encounter')" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
@@ -747,7 +793,7 @@ function cultivationOutlookAct(intent: Intent) {
             <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
           </template>
         </CombatField>
-        <CombatBar :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
+        <CombatBar :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>
@@ -763,7 +809,7 @@ function cultivationOutlookAct(intent: Intent) {
           <summary>交锋准备与本合明细</summary>
           <p>{{battlePreparation?.description}} {{battlePreparation?.cooperationNote}}</p>
           <p>基础伤害 {{foundationPower(game).damage}} · 护体 {{foundationPower(game).armor}}。主动撤退不新增伤势；败退伤势 +{{ foundationDefeatInjury(game) }}，排名与已得成果保留。</p>
-          <p v-for="m in moveOptions" :key="m.move">{{m.label}}：{{m.preview?.note || '无额外效果'}}</p>
+          <p v-for="m in moveOptions" :key="m.id">{{m.label}}：{{m.note || '无额外效果'}}</p>
           <CombatFeedbackView :game="game" :result="combatFeedback" />
           <p>{{ foundationReport?.rest ?? q.last }}</p>
         </details>
@@ -1464,6 +1510,9 @@ function cultivationOutlookAct(intent: Intent) {
 <style scoped>
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="闻岑"]),
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="岑霁"]) {transform:scaleX(-1);}
+@media (min-width: 1400px) {
+  .estate-yard :deep(.scene-actor) { height:clamp(270px,33vh,370px); width:min(18%,245px); }
+}
 .foundation-panel :deep(.narrative-world:has(.estate-pulse-contact) [data-hotspot="encounter"]:not(:focus-visible)) {opacity:0;}
 @media (max-width: 700px) {
   :global(.later-story .story-location .foundation-panel .narrative-stage.journey-object-open.inspecting:not(.in-combat)) {
@@ -1481,6 +1530,10 @@ function cultivationOutlookAct(intent: Intent) {
 
 <style scoped>
 @media (min-width: 901px) {
+  .estate-order-open {
+    --story-aside-width: clamp(415px, 35%, 500px);
+    --story-inspector-max-height: calc(100dvh - 155px);
+  }
   .low-field :deep(.combat-player), .low-field :deep(.combat-enemy) {
     height: 37%;
     bottom: 44%;
@@ -1547,6 +1600,12 @@ function cultivationOutlookAct(intent: Intent) {
 @media (min-width: 1100px) {
   .side-duel :deep(.combat-bar) {
     left: 56%; right: 2%; bottom: 6%; max-height: 70%; overflow-y: auto;
+  }
+  .side-duel :deep(.duel-plan:not(.running)) {
+    left: 56%; right: 2%; width: auto; transform: none; bottom: 6%; max-height: 76%;
+  }
+  .side-duel :deep(.dual-mode .combat-commands:not(.art-commands)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .side-duel :deep(.combat-commands:has(> button:nth-child(3):last-child)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { openingWeather } from "./opening-weather";
+import { breathDuration, drawFirstBreath } from "./first-breath";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
@@ -46,6 +47,7 @@ export interface StageHandle {
   nudge?(x: number, y: number): void;
   skipWalk?(): void;
   skipPerformance?(): void;
+  playFirstBreath?(): void;
   stop?(): void;
   focus?(id: string): void;
   setKeyboardFocus?(id?: string): void;
@@ -87,6 +89,8 @@ export function mountStage(
   let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
   let environment: ReturnType<typeof observeActionEnvironment> | undefined;
+  let breathElapsed = breathDuration;
+  let breathBack: Phaser.GameObjects.Graphics | undefined;
   const placeActor = () => {
     if (!actor) return;
     const listener = people.get("luchi");
@@ -342,28 +346,21 @@ export function mountStage(
       this.drawPreparation(time);
       if (!this.weather) return;
       const g = this.weather.clear();
+      breathBack?.clear();
       if (environment?.reduced() || document.hidden) return;
       drawWeather(g, config.sceneKey, time, state.rescued);
       if (config.sceneKey === "ferry" || config.sceneKey === "invitation") {
-        const aura = state.firstBreath && actor;
-        const cx = position.x, cy = position.y - (actor?.displayHeight ?? 0) * .47;
-        const radius = 88 * unit;
-        if (aura) {
-          const phase = time / 1050;
-          g.fillStyle(0x91fadc, .12).fillCircle(cx, cy, radius);
-          for (let i = 0; i < 3; i++) {
-            const angle = phase + i * Math.PI * 2 / 3;
-            g.lineStyle(2 * unit, 0xe0fff5, .7).beginPath();
-            g.arc(cx, cy, radius, angle, angle + 1.45).strokePath();
-            g.fillStyle(0xfff7ca, .95).fillCircle(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 3 * unit);
-          }
+        if (state.firstBreath && actor && breathElapsed < breathDuration) {
+          breathBack ??= this.add.graphics();
+          breathBack.setDepth(actor.depth-1);
+          breathElapsed = Math.min(breathDuration, breathElapsed+delta);
+          drawFirstBreath(breathBack,g,breathElapsed,actor.x,actor.y,actor.displayHeight,motion.snapshot.facing);
         }
         // Deterministic, sparse rain; render time is never a world clock.
         g.lineStyle(Math.max(1, unit), 0xb8d3d2, 0.13);
         for (let i = 0; i < 24; i++) {
           const x = (i * 137 + time * 0.018) % width;
           const y = (i * 83 + time * 0.18) % height;
-          if (aura && (x-cx)**2 + (y-cy)**2 < radius**2) continue;
           g.lineBetween(x, y, x - 5 * unit, y + 15 * unit);
         }
       } else if (config.sceneKey === "forest") {
@@ -394,7 +391,7 @@ export function mountStage(
     if (document.hidden) game.loop.sleep();
     else game.loop.wake();
   };
-  environment = observeActionEnvironment(() => { motion.cancel(); performance?.skip(); });
+  environment = observeActionEnvironment(() => { breathElapsed = breathDuration; motion.cancel(); performance?.skip(); });
   document.addEventListener("visibilitychange", visibility);
   function stopWalking() { motion.cancel(); }
   function walkTo(x: number, y: number, faceX?: number) {
@@ -415,7 +412,8 @@ export function mountStage(
       walkTo(point.x / width * 100,point.y / height * 100,x);
     },
     walkTo,
-    skipPerformance(){performance?.skip();},
+    playFirstBreath(){ if(!config.reduced && !environment?.reduced() && !document.hidden) breathElapsed=0; },
+    skipPerformance(){breathElapsed=breathDuration; performance?.skip();},
     getPosition(){return {x:position.x / width * 100,y:position.y / height * 100};},
     setKeyboardFocus(id) {
       const art = id === "herbs" ? shrineHerbs : id ? people.get(id) : undefined;
@@ -440,6 +438,7 @@ export function mountStage(
       applyState();
     },
     sync(next) {
+      if (!next.firstBreath) breathElapsed=breathDuration;
       const justRescued = !state.rescued && next.rescued;
       const changed =
         (!state.prepared && next.prepared) || (!state.rescued && next.rescued);

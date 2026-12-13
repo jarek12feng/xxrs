@@ -2,10 +2,11 @@ import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import { encounters, expeditionHerbReward } from '../../expedition/content';
 import type { State } from '../../core';
+import type { BattleContribution } from './battle-contribution';
 
 export type SettlementField = 'rescue' | 'expedition' | 'arena' | 'story' | 'panel';
 
-export function settlementReceipt(field: SettlementField, receipt: ActionReceipt, before: State, after: State, resumed: boolean) {
+export function settlementReceipt(field: SettlementField, receipt: ActionReceipt, before: State, after: State, resumed: boolean, contribution?: BattleContribution) {
   const totals = [
     ['灵石', 'stones'], ['灵草', 'herbs'], ['伤势', 'injury'], ['修为', 'qi'],
   ] as const;
@@ -41,7 +42,7 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     const herbs = used > 0 ? `用草 −${used} · ` : '';
     breakdown = `灵石　${stones}报酬 +${escort.reward}　／　灵草　${herbs}报酬 +${expeditionHerbReward}`;
   }
-  return { ...receipt, title, next, changes, breakdown, months: after.month - before.month,
+  return { ...receipt, title, next, changes, breakdown, contribution, months: after.month - before.month,
     gainsLabel: (resumed ? '本场得失 · 续战后' : '本场得失') + (breakdown ? ' · 净收支' : '') };
 }
 

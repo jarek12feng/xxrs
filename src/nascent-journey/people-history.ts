@@ -42,25 +42,52 @@ export function queRemaining(s: State) {
   return queLastMonth(s.nascentJourney) - s.month;
 }
 export const luPostDeadline = (deliveredAt: number) => deliveredAt + 12;
+// A reply or inspection may be much newer than the dated shift itself.
+function duty(s: State, which: "post" | "ruler") {
+  const p = s.nascentJourney.people;
+  const start = which === "post" ? p?.postDeliveredAt : p?.sisterReunitedAt;
+  if (start === undefined || s.month < start) return { phase: "undated", age: "" } as const;
+  const since = s.month - (which === "post" ? luPostDeadline(start) : start + 24);
+  if (since < 0) return { phase: "onDuty", age: "" } as const;
+  if (since === 0) return { phase: "lastMonth", age: "" } as const;
+  const years = Math.floor(since / 12);
+  if (years < 20) return { phase: "handedOver", age: "" } as const;
+  const age = which === "post"
+    ? `照簿上的日子算，陆迟交班已有${years}年了。`
+    : `郁青交班的木签是${years}年前的。`;
+  return { phase: "decades", age } as const;
+}
+export const postPhase = (s: State) => duty(s, "post").phase;
+export const rulerPhase = (s: State) => duty(s, "ruler").phase;
+
 /** The old family route really put the letter in Lu's hands this month. Older saves carry the delivery but no dated invitation. */
 export function luAtPost(s: State) {
-  const last = s.nascentJourney.people?.postDeliveredAt;
+  const phase = postPhase(s);
   return (
-    (last !== undefined && s.month >= last && s.month <= luPostDeadline(last)) ||
+    phase === "onDuty" || phase === "lastMonth" ||
     (s.month < firstRosterEnds &&
       ["companion", "foundation"].includes(s.story.luchi))
   );
 }
-export function luPostCopy(s: State): { action: [string, string]; witness: string; speech: string; status?: string } {
+export function postPage(s: State) {
   const record = s.nascentJourney.people;
-  const stage = record?.luReply ?? (record?.memories?.includes("post") ? "read" : "first");
+  return record?.luReply ?? (record?.memories?.includes("post") ? "read" : "first");
+}
+export function luPostCopy(s: State): { action: [string, string]; witness: string; speech: string; status?: string } {
+  const stage = postPage(s);
   const present = luAtPost(s);
+  const phase = postPhase(s);
+  const parting = present && phase === "lastMonth";
+  const yearsLater = !present && phase === "decades";
   const hasReturnLetter = s.journey.maps.sea === 3;
   switch (stage) {
     case "answered":
       return {
         status: "托信已记",
-        speech: present ? "你写的那页，我替你捎回去。要是我娘问起你，我就念给她听。" : "你托出的回话在代寄栏，我给你翻。",
+        speech: parting ? "过了这个月，我就带信回家。娘若念到你的名字，我替你应一声。"
+          : present ? "你写的那页，我替你捎回去。要是我娘问起你，我就念给她听。"
+          : yearsLater ? "这本簿子重装过几回了。你看，代寄栏里，你的名字和陆家的还挨在一处。"
+          : "你托出的回话在代寄栏，我给你翻。",
         action: [
           present ? "请陆迟翻到回话的那一页" : "请掌簿人核对托信记录",
           "",
@@ -72,7 +99,10 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
     case "closed":
       return {
         status: "来访已记",
-        speech: present ? "你肯来就好。信的事，哪天想说了咱们再说。" : "你上回来过，我记得。那一笔写在来访栏。",
+        speech: parting ? "月底我就走。你陪我把这班船看出去吧。"
+          : present ? "你肯来就好。信的事，哪天想说了咱们再说。"
+          : yearsLater ? "来访栏里有你的名字。旁边空着的那一行，装订时也照旧留了。"
+          : "来访栏里有你的一笔。纸下垫着空封，留神别带出来了。",
         action: [
           present ? "和陆迟重看来访那一笔" : "请掌簿人翻看来访栏",
           "",
@@ -84,7 +114,9 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
     case "read":
       return {
         status: "可再查阅",
-        speech: !present ? "陆家归在代寄栏，你要看的那页还在。"
+        speech: parting ? "这个月一过，我就交班了。你若有话捎给家里，我再等一趟船。"
+          : yearsLater ? "陆家那一页，翻得都透光了。你托着底下这张衬纸看。"
+          : !present ? "陆家归在代寄栏，你要看的那页还在。"
           : hasReturnLetter ? "那封信，我读了好几遍。读到末尾，还是想问他几时回来。"
             : "我想再看看我爹的名字。你不赶路的话，陪我一会儿。",
         action: [
@@ -93,11 +125,17 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
         ],
         witness: present
           ? "陆迟把驿簿翻平，将旧信和转寄单摆在一处。"
-          : "掌簿人拨开匣口的木签，翻到陆家的寄处和署名，递到你眼前。",
+          : yearsLater
+            ? "掌簿人拨开匣口的木签。隔着薄纸，还看得见背面那句「等下一班船」。"
+            : "掌簿人拨开匣口的木签，翻到陆家的寄处和署名，递到你眼前。",
       };
     case "first": {
       return {
-        speech: !present ? "问陆家的信么？他们托我代收，簿子在这边。"
+        speech: parting ? "赶上了。我月底就走，还当这封信得一个人拆了。"
+          : yearsLater ? "找陆迟？他那一班，得去架上翻旧簿了。那封回函我取给你。"
+          : !present && phase === "handedOver" ? "陆迟交过班了。他留下的那一页，夹着两张回信纸。"
+          : !present ? "问陆家的信么？他们托我代收，簿子在这边。"
+          : s.story.choice === "gift" && hasReturnLetter ? "上回你往我手里塞的是颗丹，这回是我爹的信。来，咱俩一道拆。"
           : hasReturnLetter ? "你来了。我一直想当面谢你，那封信要不是你，哪能送回来。"
             : "你也来查我爹的信？有你在，我倒敢往下翻了。",
         action: [
@@ -107,7 +145,9 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
           "",
         ],
         witness: !present
-          ? "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。"
+          ? yearsLater
+            ? "掌簿人揭开衬纸。末行挤着几个小字：「等下一班船。」"
+            : "掌簿人从陆家那一匣取出封底，请你认清寄处和署名。"
           : hasReturnLetter
             ? "陆迟坐在代收席，拆开那封回函，先翻给你看收信人的名字。"
             : "陆迟坐在代收席，拿过两张转寄单，与你把收信人的名字逐一对过。",
@@ -118,12 +158,11 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
 
 /** After the reunion he accepts two years on the local medicine route. */
 export function yuKeepsRuler(s: State) {
-  const when = s.nascentJourney.people?.sisterReunitedAt;
+  const phase = rulerPhase(s);
   return (
     s.adventure.road.map &&
     s.adventure.road.surveyed &&
-    (s.month < firstRosterEnds ||
-      (when !== undefined && s.month >= when && s.month - when <= 24))
+    (s.month < firstRosterEnds || phase === "onDuty" || phase === "lastMonth")
   );
 }
 export function oldWitness(s: State, which: Witness) {
@@ -131,7 +170,7 @@ export function oldWitness(s: State, which: Witness) {
     case "post": {
       const father =
         s.journey.maps.sea === 3
-          ? "末封的收信人改成了母亲。夹页正是你从雾海带回的亲笔：父亲还在守引航阵，写信那年还不能回来。"
+          ? "末封改寄给了母亲。夹页是你从雾海带回的亲笔，父亲写信那年仍在守阵，还不能回家。"
           : s.journey.maps.peak === 3
             ? "末封仍投雾海守灯处。名字对得上，当值人翻遍回函匣，却找不到送达家中的那一封。"
             : s.story.luchi === "distant"
@@ -139,15 +178,22 @@ export function oldWitness(s: State, which: Witness) {
               : "同一个笔迹几度改投山路和渡口；末封托路过的药工转寄，回执栏没有写下父亲的归宿。";
       const pill =
         s.story.choice === "gift"
-          ? "夹在封底的陆迟字条留着当年赠丹的日期。"
+          ? "封底还记着你赠丹的日子。"
           : s.story.choice === "self"
             ? "分丹那页记着你带丹离府，他先归家陪母亲过冬。"
             : "青石小簿没有你赠丹给他的签字。";
-      return luPostCopy(s).witness + father + pill;
+      return luPostCopy(s).witness + (luAtPost(s) ? "" : duty(s, "post").age) + father + pill;
     }
-    case "ruler":
+    case "ruler": {
+      const present = yuKeepsRuler(s);
+      const { phase, age } = duty(s, "ruler");
+      if (present && phase === "lastMonth")
+        return "郁青把郁晚舟的来签摊在掌心，又按原样折好，塞回尺袋深处。「这张留给接班的，免得把我姐的名字写错。」";
+      if (!present && phase === "decades")
+        return "掌尺人把药队旧图贴到新尺旁。尺换过好几根，那只歪篓子却一笔笔描了下来。" +
+          age + "尺袋深处，来签上还能辨出「郁晚舟」三字。";
       return (
-        (yuKeepsRuler(s)
+        (present
           ? "郁青把自己画错的水线压在尺下：「那次量的是退潮，不能搬来量涨水。你再照一次。」"
           : s.adventure.road.map
             ? "掌尺人把药队旧图翻到背面。你认得郁青画在图角的药篓，也认得如今量水的尺尾上同一笔旧签。"
@@ -158,6 +204,7 @@ export function oldWitness(s: State, which: Witness) {
             ? "寻姐的托话还夹在尺袋里，没有重逢的回执。"
             : "尺袋没有郁家的家书，掌尺人也说不出后来两地可曾通信。")
       );
+    }
     case "watch":
       return (
         (jiAtWatch(s)
@@ -165,13 +212,13 @@ export function oldWitness(s: State, which: Witness) {
           : "值夜弟子把灯挂到第二根柱上，第一根留给回头护队的人。") +
         (s.qiJourney.narrative.initiation.practice === "passed"
           ? "你当年在季衡的护路绳阵里走过这个脚位。旧簿把持灯人的名字划掉，另换了今夜的弟子。"
-          : "季衡署名的旧图在灯底标了两处脚印。弟子只认得这份图，无人替缺席的老师傅断言去向。")
+          : "季衡在旧图上画了两双脚印。小的那双踩在大的里面，鞋尖只到半掌。")
       );
     case "case":
       return (
         (wenAtCase(s)
           ? "温蘅将教席让给年轻药工，自己从矮椅底下抽出旧底方，指给你看两味药改煎的缘故。"
-          : "掌药人抽出温蘅署名的底方。旧配伍把烈根与寒叶同煎，新一辈另添了伤者服后的实记。") +
+          : "掌药人抽出温蘅署名的底方。烈根与寒叶同煎那一行，边上挤满了小字。最末一笔墨还没干：「今夜能睡了。」") +
         (s.qiJourney.narrative.initiation.kit === "independent"
           ? "你当年的药队契纸与药案押着同一枚印；她准你外修的抄方仍夹在案底。"
           : s.qiJourney.narrative.initiation.kit === "sect"

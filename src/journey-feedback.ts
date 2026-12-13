@@ -425,14 +425,20 @@ export function enrichReceipt(
       : intent.type === "arenaWithdraw"
         ? "主动认负 · 留待再战"
         : "本场落败 · 整备再战";
-    r.next =
-      after.social.arena.invited && !before.social.arena.invited
-        ? `${companion(after)?.name}在台下等你。前往人物缘分，赴赛后邀约。`
-        : win
-          ? after.social.arena.wins >= Object.keys(rivals).length
-            ? "已成为听松试剑魁首。装配所得功法，把这番成长带到山外的探索中。"
-            : "功法与奖励已入囊。可以先装配新功法，再观摩下一位对手。"
-          : "先养伤，再根据对手意图选择应对；凝神、固本和装备也会改变胜算。";
+    if (after.social.arena.invited && !before.social.arena.invited) {
+      r.next = `${companion(after)?.name}在台下等你。前往人物缘分，赴赛后邀约。`;
+    } else if (win) {
+      const reward = after.journey.known.length > before.journey.known.length
+        ? "新功法已入册，可去换上试试。"
+        : "这册功法你已学过，折算的灵石也一并收下了。";
+      r.next = reward + (after.social.arena.wins >= rivals.length
+        ? "炼气组三场全胜，榜上已写下你的名字。"
+        : `下一位是${rivals[after.social.arena.wins]!.name}，可先去观摩。`);
+    } else {
+      r.next = intent.type === "arenaWithdraw"
+        ? "这回没受伤。再战仍需一月、灵石 4。"
+        : "养好伤就能再战，不用重新观摩。";
+    }
   }
   if (intent.type === "readOrigin") {
     r.title = originNotes[intent.origin].title;

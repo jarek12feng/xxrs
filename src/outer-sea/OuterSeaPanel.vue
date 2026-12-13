@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { autoBattleContext } from "../scene2d/combat/auto-battle";
+import SeasonAir from "../world-revisits/SeasonAir.vue";
+import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from '../golden-core/cloud-ledge';
 import { goldenQuote } from "../golden-core/rules";
 import { outerSeaDialogue } from "./dialogue";
@@ -55,6 +58,7 @@ import {
   seaQuote,
   seaGoal,
   seaRound,
+  seaExpectedMove,
   seaFoe,
   privateOuterVaultBonus,
   type SeaAction,
@@ -189,6 +193,7 @@ function selectObject(id: string) {
   selected.value = id === "ye" ? "friends" : id;
 }
 const unit = computed(() => combatUnit(props.game.realm));
+const posts = computed(() => quayPosts(props.game));
 const scene = computed(() => field.game.value.outerSea);
 const stageKey = computed(() => `sea-${scene.value.location}-${scene.value.cleared}`);
 const seaHint = computed(() => {
@@ -207,7 +212,7 @@ const image = computed(() =>
       : "/art/outer-sea/ruins.webp"
     : scene.value.location === "home"
       ? cloudLedgeImage
-      : "/art/outer-sea/ferry.webp",
+      : ferryLandscape(field.game.value),
 );
 const hotspots = computed(() => {
   if (o.value.duel) return [];
@@ -236,9 +241,9 @@ const hotspots = computed(() => {
       id: person === "gu" ? "friends" : "ye", kind: "person" as const, actorControl: true,
       label: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者 · 退潮遗迹" : "观潮阵修"),
       speaker: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者" : "观潮阵修"),
-      speechAnchor: { x: person === "gu" ? 43 : 57, y: 53 },
+      speechAnchor: { x: posts.value[person], y: 53 },
       speechTurns: ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory),
-      x: person === "gu" ? 43 : 57, y: 70,
+      x: posts.value[person], y: 70,
     })),
     {
       id: "path",
@@ -253,14 +258,15 @@ const hotspots = computed(() => {
     },
     {
       id: "merchant", kind: "person" as const, label: "商盟行船的商旅", speaker: "商旅",
-      actor: "/art/foundation-journey/frontier-boatman.webp", foot: { x: 72, y: 77 },
+      actor: "/art/foundation-journey/frontier-boatman.webp", foot: { x: 72, y: 81 },
       x: 72, y: 66, speechAnchor: { x: 72, y: 53 },
       speech: props.game.treasures.goldenKnown
         ? "认准船头的青灯，从这儿到沧澜会馆是两个月的水路。道友可要搭船？"
         : "道友丹元已成，过得了潮脊。若想去沧澜会馆查潮图和会期，我给你指泊位。",
     },
-    { id: "treasure", label: "随身法宝与功法", x: 51, y: 76 },
-    { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined, x: 22, y: 47 },
+    { id: "treasure", label: "随身法宝与功法", x: 51, y: o.value.location === "home" ? 79 : 76 },
+    { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined,
+      ...(o.value.location === "home" ? { x: 39, y: 76 } : { x: 22, y: 47 }) },
     {
       id: "exit",
       label: o.value.location === "ruins" ? "回渡石道" : "归山海路",
@@ -272,6 +278,13 @@ const hotspots = computed(() => {
 const seaTell = computed(() => o.value.duel ? seaBattleTell(o.value.duel) : "");
 const seaExchangeReport = computed(() => o.value.duel?.turn ? splitExchangeReport(o.value.last, "削去气势 ") : null);
 const combat = computed(() => goldenCombat(props.game, "sea"));
+const autoBattle = computed(() => {
+  const duel = o.value.duel;
+  if (!duel || !combat.value) return;
+  const context = autoBattleContext(props.game, combat.value.id, duel.effect, seaExpectedMove(duel) === 'guard');
+  return context && { ...context, mortal: duel.depth === 2
+    ? '退潮内府限十六合。气势耗尽即陨落，即使同合破阵也无法幸免。' : undefined };
+});
 const combatOptions = computed(() => {
   if (!o.value.duel) return [];
   const s = props.game;
@@ -288,6 +301,7 @@ const combatOptions = computed(() => {
     return {
       action,
       id: art ?? choice.move,
+      forecast: round ?? undefined,
       category: art ? 'art' as const : undefined,
       label: choice.label,
       detail: [ 'hint' in choice ? choice.hint : '', p?.herbs ? `耗草 ${p.herbs}` : '' ].filter(Boolean).join(' · '),
@@ -349,6 +363,12 @@ const sceneHotspots = computed(() => {
   points.push({ id: "golden-story", label: "潮堤与公开问法", x: 82, y: 58 });
   return points;
 });
+const focusId = computed(() => selected.value === "friends" && speaking.value === "ye" ? "ye" : selected.value);
+const readOnLeft = computed(() => {
+  if (!focusId.value || scene.value.location !== "ferry") return false;
+  const point = sceneHotspots.value.find(item => item.id === focusId.value);
+  return !!point && point.x >= 65;
+});
 watch(sceneHotspots, (objects) => {
   if (selected.value && !objects.some((o) => o.id === selected.value))
     selected.value = "";
@@ -396,7 +416,10 @@ watch(sceneHotspots, (objects) => {
       game.conclave.location === 'away'
     "
     class="outer-sea"
-    :class="{ 'compact-inspector': selected === 'tide-survey' || (selected === 'chamber' && canReview) }"
+    :class="{
+      'compact-inspector': selected === 'tide-survey' || (selected === 'chamber' && canReview),
+      'read-on-left': readOnLeft,
+    }"
     aria-label="金丹外海行旅"
     :stage-key="stageKey"
     :image="image"
@@ -412,7 +435,7 @@ watch(sceneHotspots, (objects) => {
     :goal="seaHint"
     :body="scene.location === 'ferry' ? seaGoal(game) : undefined"
     :hotspots="field.held.value ? [] : sceneHotspots"
-    :active="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
+    :active="focusId"
     :battle="!!o.duel || field.held.value"
     :battle-inspector="!field.held.value"
     @select="
@@ -424,7 +447,14 @@ watch(sceneHotspots, (objects) => {
     "
     @close="selected = ''"
   >
+    <template v-if="scene.location === 'home'" #prop-chamber>
+      <img class="prop-art ledge-mat" src="/art/outer-sea/ledge-mat.webp" alt="" />
+    </template>
+    <template v-if="scene.location === 'home'" #prop-treasure>
+      <img class="prop-art ledge-pouch" src="/art/outer-sea/ledge-pouch.webp" alt="" />
+    </template>
     <template #world="{ choose }">
+      <SeasonAir v-if="scene.location === 'ferry' && !combat && !field.snapshot.value" :month="game.month" />
       <GoldenWorld
         :art="field.art.value"
         :healing="field.healing.value"
@@ -433,16 +463,17 @@ watch(sceneHotspots, (objects) => {
         :terminal="field.snapshot.value"
         domain="sea"
         @skip="field.skip"
-        :focus="selected === 'friends' && speaking === 'ye' ? 'ye' : selected"
+        :focus="focusId"
         @performed="selected = ''"
         @select="choose"
       />
       <SuShoreWork v-if="o.location === 'ferry' && !o.duel && agendaEncounter"
-        :encounter="agendaEncounter" :result="game.suAgenda?.result" :status="agendaStatus"
+        :encounter="agendaEncounter" :month="game.month" :result="game.suAgenda?.result" :status="agendaStatus"
         :active="selected === 'tide-survey'" @select="choose('tide-survey')" />
       <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart"
         :style="{ left: `${ferryChartPoint.x}%`, top: `${ferryChartPoint.y}%` }" :src="revisit.trace.image" alt=""/>
       <CombatBar
+        :auto-battle="autoBattle"
         v-if="combat && o.duel"
         :turn="combat.turn"
         :player="combat.player"
@@ -644,6 +675,17 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.ledge-mat, .ledge-pouch {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 4px 2px #211808a6);
+}
+.ledge-mat { width: clamp(58px, 12vmin, 144px); }
+.ledge-pouch { width: clamp(34px, 6vmin, 72px); }
+.outer-sea[data-stage^="sea-home-"].inspecting :deep(.narrative-hotspot.prop-point) { opacity: 1; }
+.outer-sea :deep(.prop-point:hover) :is(.ledge-mat,.ledge-pouch) {
+  filter: drop-shadow(0 0 4px #f6dd9c);
+}
 .outer-sea :deep(.scene-actor[data-hotspot="merchant"]) { width: 14%; height: 30%; }
 .outer-sea :deep(.scene-actor[data-hotspot="merchant"]:focus-visible),
 .guild-quay :deep(.prop-point[data-hotspot="guild-chart"]:focus-visible) { outline: none; }
@@ -681,6 +723,9 @@ watch(sceneHotspots, (objects) => {
 }
 .sea-contact { margin: 0 0 6px; color: #eee0be; }
 .combat-retreat-note { margin: 0 0 8px; }
+@media (max-height: 760px) {
+  .combat-retreat-note { margin-bottom: 0; }
+}
 .outer-sea :deep(.battle-inspector) {
   display: none;
 }

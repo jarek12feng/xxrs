@@ -2,6 +2,7 @@ import { endingScores } from "./nascent-journey/ending-sound-cues";
 import { foundationMusic, travelMusic, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
 export type MusicCue =
+  | import("./presentation/cinema").CinemaMusic
   | "last-lamp" | "lost-tide" | "silent-thunder"
   | "foundation-rise"
   | "golden-rise"
@@ -15,6 +16,20 @@ export type MusicCue =
   | keyof typeof travelMusic
   | keyof typeof foundationMusic;
 export const musicNames: Record<MusicCue, string> = {
+  "cloud-prologue": "云门一瞥 · 药舟",
+  "cinema-foundation": "尘浮 · 筑基",
+  "cinema-golden": "烛倾 · 凝丹",
+  "cinema-wall": "云开 · 初见外海",
+  "cinema-nascent": "听涛 · 雷尽婴成",
+  "cinema-gate": "天门重现 · 回望药舟",
+  "cinema-stay": "人间灯火 · 留界",
+  "cinema-teach": "卷上新痕 · 传法",
+  "cinema-ascend": "门前泥印 · 飞升",
+  "cinema-well": "井底回音 · 遗府",
+  "cinema-vow": "灯下之约 · 结契",
+  "cinema-vow-su": "江灯相依 · 苏婉宁",
+  "cinema-return": "老根新枝 · 药乡",
+  "cinema-farewell": "各赴前程 · 别曲",
   ...foundationMusic,
   ...travelMusic,
   ...endingScores,
@@ -65,11 +80,13 @@ export function createLoopPlayer<Cue extends string>(
   report: (message: string) => void = () => {},
   playback: (cue: Cue | null) => void = () => {},
   loopFor: (cue: Cue) => boolean = () => true,
+  levelFor: (cue: Cue) => number = () => 1,
 ) {
   type Voice = {
     audio: HTMLAudioElement;
     cue: Cue;
     gain: number;
+    level: number;
     pending: boolean;
     playId: number;
   };
@@ -107,7 +124,7 @@ export function createLoopPlayer<Cue extends string>(
       report("声音暂不能播放，请再次开启声音。");
       return;
     }
-    const voice: Voice = { audio, cue: selected, gain: 0, pending: true, playId: 0 };
+    const voice: Voice = { audio, cue: selected, level: levelFor(selected), gain: 0, pending: true, playId: 0 };
     audio.loop = loopFor(selected);
     audio.preload = "auto";
     audio.volume = 0;
@@ -199,7 +216,7 @@ export function createLoopPlayer<Cue extends string>(
       // A loading/resuming voice must not bank gain while its play promise is pending.
       if (v.pending) { v.gain = 0; v.audio.volume = 0; continue; }
       const target =
-        v.cue === selected || !ready ? volume * (ducked ? 0.3 : 1) : 0;
+        v.cue === selected || !ready ? volume * v.level * (ducked ? 0.3 : 1) : 0;
       // Smooth dialogue attenuation (0.3 s), gentle restoration and crossfades (~2 s).
       const tau = ducked && v.cue === selected ? 0.3 : 0.65;
       v.gain += (target - v.gain) * (1 - Math.exp(-dt / tau));
@@ -270,6 +287,10 @@ export function createLoopPlayer<Cue extends string>(
   };
 }
 
+// The film masters average about 6 LU above the field tracks. Keep a little lift at the cut.
+const filmLevel = 10 ** (-4 / 20);
+const isFilm = (cue: MusicCue) => cue === "cloud-prologue" || cue.startsWith("cinema-");
+
 export function createMusicPlayer(
   factory?: (url: string) => HTMLAudioElement,
   report?: (message: string) => void,
@@ -281,6 +302,7 @@ export function createMusicPlayer(
     factory,
     report,
     playback,
-    cue => !Object.hasOwn(travelMusic, cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
+    cue => !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
+    cue => isFilm(cue) ? filmLevel : 1,
   );
 }

@@ -2,13 +2,15 @@
 import { computed, onMounted, ref, useId } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import type { CombatSnapshot } from './sequence';
+import type { BattleContribution } from './battle-contribution';
 import { formatStones } from '../../economy';
 import { blockRepeatedCommand } from './command-focus';
 
-const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; breakdown?: string }; nextLabel: string; final?: CombatSnapshot }>();
+const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; breakdown?: string; contribution?: BattleContribution }; nextLabel: string; final?: CombatSnapshot }>();
 const emit = defineEmits<{ continue: [] }>();
 const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
+const highlight = computed(() => props.receipt.contribution?.highlight);
 const notes = computed(() => props.receipt.notes.flatMap(note => note.split('本场交锋：')).filter(Boolean));
 const summary = computed(() => {
   const lead = props.receipt.escortDelivery?.text ?? notes.value.find(note => /[。！？]/.test(note)) ?? notes.value[0];
@@ -42,6 +44,17 @@ onMounted(() => {
     <div class="settlement-reading">
       <p v-if="summary" class="battle-summary">{{ summary }}</p>
       <p v-if="final" class="battle-final-vitals">终局气势　你 {{ final.player }} · {{ final.enemyName }} {{ final.enemy }}</p>
+      <div v-if="highlight" class="battle-highlight" aria-label="关键一合">
+        <strong>{{ receipt.contribution?.resumed ? "续战" : "" }}第 {{ highlight.turn }} 合 · {{ highlight.name }}</strong>
+        <span>比同合{{ highlight.move }}</span>
+        <span v-if="highlight.damage" :class="{ cost: highlight.damage < 0 }">{{ highlight.damage > 0 ? "多削势" : "少削势" }} {{ Math.abs(highlight.damage) }}</span>
+        <template v-if="highlight.healing || highlight.remaining !== -highlight.incoming">
+          <span v-if="highlight.remaining" :class="{ cost: highlight.remaining < 0 }">{{ highlight.remaining > 0 ? "多留气势" : "少留气势" }} {{ Math.abs(highlight.remaining) }}</span>
+          <span v-else class="even">余势相同</span>
+        </template>
+        <span v-else-if="highlight.incoming" :class="{ cost: highlight.incoming > 0 }">{{ highlight.incoming > 0 ? "多承伤" : "少承伤" }} {{ Math.abs(highlight.incoming) }}</span>
+        <span v-if="highlight.herbs" :class="{ cost: highlight.herbs > 0 }">{{ highlight.herbs > 0 ? "多耗草" : "少耗草" }} {{ Math.abs(highlight.herbs) }}</span>
+      </div>
       <p v-if="receipt.breakdown" class="battle-final-vitals">{{ receipt.breakdown }}</p>
       <div class="battle-gains">
         <strong>{{ receipt.gainsLabel || '本场得失' }}</strong>
@@ -55,6 +68,18 @@ onMounted(() => {
         <span v-else>无新增收支或伤势。</span>
       </div>
       <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
+      <details v-if="receipt.contribution" class="battle-contribution">
+        <summary>招式贡献 · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}</summary>
+        <p v-if="highlight?.healing">
+          第 {{ highlight.turn }} 合与{{ highlight.move }}相比，<template v-if="highlight.incoming">承伤 {{ amount('承伤', highlight.incoming) }}，</template>回气 {{ amount('回气', highlight.healing) }}。
+        </p>
+        <p v-for="entry in receipt.contribution.entries" :key="entry.name">
+          <strong>{{ entry.name }} ×{{ entry.turns }}</strong>　削势 {{ entry.damage }} · 承伤 {{ entry.incoming }}
+          <span v-if="entry.healing"> · 回气 {{ entry.healing }}</span>
+          <span v-if="entry.herbs"> · 耗草 {{ entry.herbs }}</span>
+          <span v-if="entry.saved"> · 比同合基础招式少承伤 {{ entry.saved }}</span>
+        </p>
+      </details>
       <details v-if="details.length"><summary>查看战报</summary><p v-for="(note, index) in details" :key="index">{{ note }}</p></details>
     </div>
     <div class="settlement-actions">
@@ -79,6 +104,11 @@ onMounted(() => {
   animation:settlement-fade .3s ease-out both;
 }
 .battle-settlement[data-tone="neutral"] { border-top-color:#96a9a5; }
+.battle-highlight { display:flex; flex-wrap:wrap; gap:2px 12px; align-items:baseline; padding:6px 9px; font-size:14px; color:#9be5bf; background:linear-gradient(95deg,#43655160,transparent); font-variant-numeric:tabular-nums }
+.battle-highlight strong { color:#f4d699 }
+.battle-highlight strong + span { color:#d8dccb }
+.battle-highlight .cost { color:#ffb799 }
+.battle-highlight .even { color:#d8dccb }
 .battle-settlement h3 { margin:0; font-size:clamp(20px,2.3vw,26px); color:inherit; }
 .battle-settlement[data-tone="success"] h3 { color:#f4deb0; }
 .battle-settlement[data-tone="warning"] h3 { color:#ffc4ae; }

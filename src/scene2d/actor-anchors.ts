@@ -1,8 +1,8 @@
 import type { RoadStage } from '../road';
 export const roadHomePositions = {
   healer: { x: 11, y: 81 },
-  worker: { x: 53, y: 85 },
-  chart: { x: 42, y: 93 },
+  worker: { x: 48, y: 85 },
+  chart: { x: 42, y: 78 },
 } as const;
 export const marketPositions = {
   yuqing: { x: 34, y: 89 },

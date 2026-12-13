@@ -12,6 +12,14 @@ const action = computed<CultivationAction>(() =>
   props.purpose === "pill" ? "cultivation:herb" : "cultivation:begin",
 );
 const quote = computed(() => cultivationQuote(props.game, action.value));
+const conditions = computed(() => {
+  const s = props.game;
+  return [
+    { label: "修为", value: s.qi, target: 119 },
+    { label: "心得", value: s.study, target: 2 },
+    { label: "主修研修", value: s.journey.main ? s.growth.training[s.journey.main] : 0, target: 1 },
+  ];
+});
 </script>
 <template>
   <section
@@ -20,19 +28,16 @@ const quote = computed(() => cultivationQuote(props.game, action.value));
     "
     class="cultivation-preparation"
   >
-    <h3>
-      {{ purpose === "pill" ? "玉髓芝 · 筑基主药" : "小周天 · 中期关隘" }}
-    </h3>
+    <h3>{{ purpose === "pill" ? "玉髓芝 · 筑基主药" : "小周天 · 中期关隘" }}</h3>
     <p v-if="purpose === 'pill'">
       内府药图记着一处地下药脉。玉髓芝的主根可承载筑基药力，普通灵草只能作辅药。循图探采耗半年与灵石6，主根须亲自护住。
     </p>
-    <p v-else>
-      平日吐纳，先在丹田蓄气。待修为足够，再循主修法诀引气走遍周身。行功时须疏解脉压，强冲会伤及经脉。
-    </p>
-    <p v-if="purpose !== 'pill'">
-      修为 {{ game.qi }}/119 · 心得 {{ game.study }}/2 · 主修研修
-      {{ game.journey.main ? game.growth.training[game.journey.main] : 0 }}/1
-    </p>
+    <div v-if="purpose !== 'pill'" class="conditions" role="group" aria-label="小周天条件">
+      <span v-for="condition in conditions" :key="condition.label" :class="{ met: condition.value >= condition.target }">
+        {{ condition.value >= condition.target ? '✓' : '缺' }} {{ condition.label }} {{ condition.value }}/{{ condition.target }}
+      </span>
+      <span v-if="game.injury">须先养伤 · 伤势 {{ game.injury }}</span>
+    </div>
     <p v-else>
       玉髓芝
       {{
@@ -40,25 +45,31 @@ const quote = computed(() => cultivationQuote(props.game, action.value));
       }}
       株。自炼须心得4、神识8；也可携药委托丹师，均需温养丹液六月。
     </p>
+    <p v-if="purpose !== 'pill'">平日吐纳，先在丹田蓄气。行功强冲会伤及经脉。</p>
     <button
       :disabled="busy || !!quote.error"
       @click="emit('act', { type: 'qiJourney', action })"
     >
       {{ purpose === "pill" ? "循药图探采玉髓芝" : "闭关半年 · 贯通小周天" }}
     </button>
-    <p>{{ quote.error || "中途来信会暂停筹备；实际年月照常计入年龄。" }}</p>
+    <p>{{ quote.error || "中途来信会暂停筹备，实际年月照常计入年龄。" }}</p>
   </section>
 </template>
 <style scoped>
 .cultivation-preparation {
   border-left: 2px solid #bca26b;
-  padding: 0 14px;
-  margin: 14px 0;
+  padding: 3px 10px;
+  margin: 8px 0;
 }
+.cultivation-preparation h3 { margin: 0 0 4px; font-size: 1em; }
+.conditions { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: .88em; color: #f4c79a; }
+.conditions .met { color: #a5dfc0; }
 .cultivation-preparation p {
-  line-height: 1.65;
+  margin: 4px 0;
+  font-size: .88em;
+  line-height: 1.45;
 }
 .cultivation-preparation button {
-  padding: 12px;
+  padding: 6px 12px;
 }
 </style>

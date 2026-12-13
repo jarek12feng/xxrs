@@ -88,6 +88,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each(["new", "male", "female"] as const)("keeps the title illustration separate from the %s journey", async mode => {
+  const s = mode === "new" ? null : home();
+  if (s) s.social.gender = mode === "female" ? "female" : "male";
+  await mountTitle(s);
+  expect(!!document.querySelector(".moon-gate-title")).toBe(mode !== "female");
+  expect(document.querySelectorAll(".title-figures img")).toHaveLength(mode === "female" ? 1 : 0);
+  button(s ? "继续游戏" : "新的旅程").click();
+  await flush();
+  expect(document.querySelector(".moon-gate-title, .title-figures")).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+});
+
 it.each(["win", "loss"] as const)("keeps the last saved shrine rescue strike before the %s result", async outcome => {
   const checkpoint = rescueCheckpoint();
   const battle = checkpoint.adventure.rescue!;
@@ -320,6 +332,53 @@ it("returns from the system menu without leaving character creation", async () =
   expect(field.isConnected).toBe(true);
   expect(field.value).toBe("青山客");
   expect(save).not.toHaveBeenCalled();
+});
+
+it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后播放，%s退出不重复结算", async method => {
+  await mountTitle(null);
+  button("新的旅程").click();
+  await flush();
+  expect(document.body.textContent).not.toContain("两道泥印");
+  vi.mocked(save).mockRejectedValueOnce(new Error("无法写入"));
+  button("踏入仙途").click();
+  await flush();
+  expect(document.querySelector(".cloud-prologue")).toBeNull();
+  button("踏入仙途").click();
+  await flush();
+  expect(document.querySelector(".cloud-prologue")).toBeTruthy();
+  expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
+  if (method === "键盘") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if (method === "按钮") button("跳过").click();
+  if (method === "资源超时") await vi.advanceTimersByTimeAsync(5000);
+  await flush();
+  expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
+  expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(false);
+  expect(document.activeElement?.getAttribute("data-object")).toBe("origin");
+  expect(save).toHaveBeenCalledTimes(2);
+  const fresh = vi.mocked(save).mock.lastCall![0];
+  expect(fresh.month).toBe(0);
+  app.unmount();
+  await mount(fresh);
+  expect(document.querySelector(".cloud-prologue")).toBeNull();
+});
+
+it("减少动态效果时保留云门文字并直接靠岸", async () => {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  Object.defineProperty(media, "matches", { value: true });
+  const original = window.matchMedia.bind(window);
+  const stub = vi.spyOn(window, "matchMedia").mockImplementation(query =>
+    query.includes("prefers-reduced-motion") ? media : original(query));
+  try {
+    await mountTitle(null);
+    button("新的旅程").click();
+    await flush();
+    expect(document.body.textContent).toContain("两道泥印");
+    button("踏入仙途").click();
+    await flush();
+    expect(document.querySelector(".cloud-prologue")).toBeNull();
+    expect(document.querySelector(".arrival-pouch")).toBeTruthy();
+  } finally { stub.mockRestore(); }
 });
 
 it("offers another name on every roll and keeps the creation portrait when entering the game", async () => {

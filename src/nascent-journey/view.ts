@@ -9,7 +9,7 @@ import { gateMoves, gateActionCopy, isGateMove } from "./gate";
 import { gateFieldDescription, gateGoal, gateRoad } from "./gate-ui";
 import { wharfMove } from "./lock-convoy";
 import { fullWorksGoal, fullWorksOptions, lampWorksTravelCopy } from "./fullworks-view";
-import { pilgrimageView, pilgrimageCopy } from "./pilgrimage";
+import { pilgrimageView, pilgrimageCopy, unityTravelCopy } from "./pilgrimage";
 import { worksActions, worksGoal } from "./works-view";
 import { furnaceOutcome, furnaceReading } from "./furnace";
 import type { State } from "../world";
@@ -53,7 +53,7 @@ const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   returnHome: ["回古渡静室", "安顿、闭关或整备。"],
   advanceMiddle: ["合念突破中期", "以599修为重现自己亲证的本领，同时照住两点。"],
   visitPass: ["赴青嶂山口", "让新得分念护住山口与行进中的药车。"],
-  shelterCart: ["分念照住车灯", "神念随车，本体留在迎风处。"],
+  shelterCart: ["分念照住车灯", "逐香灵貂伏在车辙里。神念随车护药，本体留在迎风处。"],
   partWind: ["本体分开关风", "药车仍在神念护持中，亲手放车过关。"],
   continueTravel: ["续行余程", "沿原路线继续前往目的地。"],
 };
@@ -215,9 +215,9 @@ export function nascentJourneyView(s: State) {
     if(kind==="steadyMind" && j.starRecovery?.side) return {kind,label:"循侧盘迟潮收念",detail:"云炉仍向外泄火。按侧盘慢半息的实测回收散念，当天可重整。",...nascentJourneyQuote(s,kind)};
     const project = projects.find(a => a.kind === kind);
     if (project) return { ...project, ...nascentJourneyQuote(s, kind) };
-    const lampTravel = lampWorksTravelCopy(j, kind);
-    if (lampTravel) {
-      const [label, detail] = lampTravel;
+    const travel = unityTravelCopy(j, kind) ?? lampWorksTravelCopy(j, kind);
+    if (travel) {
+      const [label, detail] = travel;
       return {kind,label,detail,...nascentJourneyQuote(s, kind)};
     }
     const visit = pilgrimage.moves.find(action => action === kind);

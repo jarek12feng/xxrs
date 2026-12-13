@@ -42,9 +42,13 @@ const shorePerson=ref<"gu" | "ye">();
 function openShore(person?: "gu" | "ye") { shorePerson.value=person; preferred.value='sea'; }
 watch(() => props.entryChapter, (entry) => { if (entry && !encounter.value) preferred.value=entry; });
 // A completed inland journey changes the actual scene, regardless of the last opened preparation tab.
+// The destination world may mount for the first time when we switch chapters.
+const arrivalFrom = ref<State["foundationJourney"]["location"]>();
 watch(() => props.game.foundationJourney.location, (place, previous) => {
-  if (place !== previous && props.game.realm >= 1 && props.game.goldenCore.expedition === 'idle')
+  if (place !== previous && props.game.realm >= 1 && props.game.goldenCore.expedition === 'idle') {
+    arrivalFrom.value = previous;
     preferred.value = 'foundation';
+  }
 });
 watch(() => props.showRoad, (road) => { if (!encounter.value) preferred.value=road ? 'road' : 'mist'; });
 watch(() => props.game.adventure.step, (step,old) => { if(step==='done' && old!=='done' && !props.game.journey.learning.book) preferred.value='rewards'; });
@@ -102,7 +106,7 @@ defineExpose({ choose, travelRoute, openFoundationFlightLesson });
   <RoadPanel v-else-if="chapter==='road'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @equipment="emit('equipment')" @forge="emit('forge')" @foundation="returnToFoundation" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" @finishing="emit('finishing', $event)" />
   <MistPanel @family-trail="emit('familyTrail')" v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
   <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" @finishing="emit('finishing', $event)" />
-  <FoundationPanel ref="foundationPanel" @road="followRidgeRoad" v-else-if="chapter==='foundation'" :game="game" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" @finishing="emit('finishing', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
+  <FoundationPanel ref="foundationPanel" @road="followRidgeRoad" v-else-if="chapter==='foundation'" :game="game" :arrival-from="arrivalFrom" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" @finishing="emit('finishing', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
   <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
   <LizhaoPanel v-else-if="chapter==='lizhao'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <NascentJourneyPanel v-else-if="chapter==='nascentJourney'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('practiceMat')" @sea="choose('sea')" @outcome-hold="emit('outcomeHold', $event)" />

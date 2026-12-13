@@ -10,7 +10,7 @@ export interface RevisitOffer {
   id: "herbs" | "spirit";
   label: string;
   reason: string;
-  cost: ResourceAmounts;
+  cost: { stones: number };
   reward: ResourceAmounts;
 }
 export interface RevisitView {
@@ -38,17 +38,14 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
           ? "路站留着你们公开的干道图，住户井口仍未标在公图上。"
           : map === "detour"
             ? "路站沿用你们绕开住户的路图，没有把私井画成公共取水点。"
-            : "路站暂未收到你们共同交接的路图。") +
-        (r.revisited
-          ? "旧回访订单已经交清，本次补给照价结算。"
-          : "药材订单仍可交接，护圃阵已经稳住。"),
+            : "路站的图匣还空着，匣底只剩几粒干泥。"),
       offers: [
         {
           id: "herbs",
           label: "按药庄旧单补灵草4",
           reason: kept
-            ? "护根记录让可供药量充足，按旧单价灵石6结算。"
-            : "药床先留救急份，按常价灵石8结算。",
+            ? "老根又抽了新芽，药庄肯照旧价卖给你。"
+            : "药工先挑出救急的几束，剩下的照市价卖。",
           cost: { stones: kept ? 6 : 8 },
           reward: { herbs: 4 },
         },
@@ -83,8 +80,8 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
           id: "herbs",
           label: "向药船补灵草4",
           reason: shared
-            ? "公开潮路接上合运，补草按合运价灵石6。"
-            : "私有支路未加入合运，补草按常价灵石8。",
+            ? "几条船照你留下的潮图一道走，省了脚钱。"
+            : "船工没走你那条支路，灵草仍照市价卖。",
           cost: { stones: shared ? 6 : 8 },
           reward: { herbs: 4 },
         },
@@ -92,8 +89,8 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
           id: "spirit",
           label: "向药船丹师购养神丹1",
           reason: shared
-            ? `成丹按常价灵石${medicinePrice}；也可自行炼制。`
-            : `凭自留观潮记录协助辨药，成丹抵扣灵石800，现价${medicinePrice - 800}；也可自行炼制。`,
+            ? "船上有现成的养神丹，也可回去自己开炉。"
+            : "丹师借你的观潮手记辨药，肯少收八枚中品灵石。",
           cost: { stones: shared ? medicinePrice : medicinePrice - 800 },
           reward: { spirit: 1 },
         },

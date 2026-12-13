@@ -47,6 +47,7 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   await click("循新记号相见");
   expect(actionReceipt(invited, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "meet"}}})?.sceneLocal).toBe(true);
   expect(document.querySelector(".reunion-partner")).toBeTruthy();
+  expect(document.querySelector(".reunion-partner image")?.getAttribute("href")).toContain("su-tide-work-v2");
   expect(document.querySelector(".reunion-opening")?.textContent).toContain("手抖得解不开");
   expect(document.querySelector(".reunion-scene .narrative-inspector")).toBeNull();
   expect(document.querySelector(".reunion-scene .hotspot-mark")).toBeNull();

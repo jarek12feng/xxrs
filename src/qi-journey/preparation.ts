@@ -1,5 +1,5 @@
 import { springBeats } from "./valley-trial";
-import { herbMartenPattern, herbMartenTells } from './herb-marten';
+import { herbMarten, herbMartenPattern, herbMartenTells } from './herb-marten';
 import type {Move} from '../combat';
 import { quoteSettlement, settleResources, type ResourceAmounts } from "../economy";
 import type { State } from "../world";
@@ -187,7 +187,7 @@ export function preparationEnemy(s: State) {
   // reflection opening differs from the marten's three pounces.
   const medicine = q.gates
     ? {name:'护泉青鳞蟒',identity:'spring-python',kind:'妖兽',image:'/art/scene2d/spring-python-v1.png',trait:q.valleyTrial ? '药草生在泉眼石缝。可循水配药引开青蟒，也可辨清泉涌、稳身取草；直接击退它同样能取药。' : '守泉而非护药：正确应对三次，辨清倒影与水下的真身，便能驱走青蟒取草。也可直接击退。',pattern:springBeats.map(beat => beat.move),tells:q.valleyTrial ? springBeats.map(beat => beat.tell) : ['水面倒影先动，真身仍盘在泉口草下。','蛇尾横扫泉口，草叶被压出一道水痕。','吐息后鳞甲短暂张开，露出颈下鳞缝。','盘身收紧，泉面再次漾开倒影。']}
-    : {name:'逐香灵貂',identity:'herb-marten',kind:'妖兽',image:'/art/qi-people-beasts/herb-marten.webp',trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
+    : {...herbMarten,trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
     sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客绕过你扑向药车，须护住车辕。','树后有人影晃动，辨清哪处是真正拦截。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},

@@ -84,10 +84,21 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
       </label>
     </section>
     <section v-if="showRetreatPlanner" aria-label="安排闭关">
+      <div class="retreat-forecast" aria-label="闭关进境" role="group" aria-live="polite">
+        <div>
+          <strong>{{ game.realm === 3 ? "婴元" : "修为" }} {{ retreat.current }} → {{ retreat.current + retreat.batchGain }}</strong>
+          <span>目标 {{ retreat.target }}</span>
+        </div>
+        <div v-if="retreat.target" class="retreat-track" aria-hidden="true">
+          <i :style="{ width: retreat.current / retreat.target * 100 + '%' }" />
+          <i :style="{ width: Math.min(retreat.batchGain, retreat.missing) / retreat.target * 100 + '%' }" />
+        </div>
+      </div>
       <p v-if="!compact">
         {{ meeting ? "自选修炼目标：积累修为至" : "目标：积累修为至" }}
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
       </p>
+      <p class="retreat-terms">不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
       <div class="retreat-controls">
         <label>
           闭关时长
@@ -124,10 +135,10 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
             : retreat.stopsForMeeting
               ? "会期来信时出关，可从古渡赴约。"
               : retreat.stopsForStory
-                ? "本段会遇到待处理的来信、来访或约期，回应后可继续修行。"
+                ? "遇来信、来访或约期即出关。"
               : meeting
                 ? "本次结束后可整备赴会，也可继续修炼。"
-                : "本次结束后仍需继续积累。"
+                : "出关后可继续修行。"
         }}
       </p>
       <fieldset v-if="appointmentPlan.count" class="retreat-appointments">
@@ -147,15 +158,9 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         <small v-if="plansForTide">仅安排本次闭关，返渡后请在古渡现场选择探查方式。</small>
         <small v-else>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
       </fieldset>
-      <p>
-        本次吐纳不消耗灵石、丹药，也没有灵石收入。{{ game.realm === 3 ? "根骨、当前主修与本境首次实证计入婴元增益。" : "功法与已装备法器的修行效果已计入预估。" }}
-      </p>
       <CommitmentTiming :game="game" :months="retreat.batchMonths" />
       <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
         {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>
-      </p>
-      <p>
-        确认开始后直接结算本段年月，无需现实等待；遇待处理剧情或瓶颈提前出关。已度过的年月不能撤回，可在出关后调整下一段安排。
       </p>
       <p
         v-if="retreat.batchMonths < retreat.duration && !(stopForCommitments && appointmentPlan.count) && !retreat.reachesTarget && !retreat.stopsForMeeting && !retreat.stopsForStory"
@@ -172,10 +177,10 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         查看亲历与任用
       </button>
     </p>
-    <p>山中第 {{Math.floor(game.month/12)+1}} 年 · {{["春","夏","秋","冬"][Math.floor(game.month%12/3)]}}，如今 {{Math.floor(game.age/12)}} 岁。每次闭关的年月都会计入此生。</p>
-    <p>剩余寿元 {{ formatLifeMonths(outlook.remainingMonths) }}。</p>
+    <p v-if="!showRetreatPlanner || !retreat.batchMonths">剩余寿元 {{ formatLifeMonths(outlook.remainingMonths) }}。</p>
     <details>
       <summary>{{ compact ? '修行成效与逐月明细' : '逐月修行明细' }}</summary>
+      <p>山中第 {{Math.floor(game.month/12)+1}} 年 · {{["春","夏","秋","冬"][Math.floor(game.month%12/3)]}}，如今 {{Math.floor(game.age/12)}} 岁。遇剧情或瓶颈提前出关。{{ game.realm === 3 ? "根骨、当前主修与本境首次实证计入婴元增益。" : "功法与已装备法器的修行效果已计入预估。" }}</p>
       <p v-if="compact" class="realm-promise">{{ advancementPromise(game) }}<button v-if="game.realm < 2 && game.journey.branch !== 'none'" :disabled="busy" @click="$emit('standing')">查看亲历与任用</button></p>
       <p>
         剩余寿元 {{ formatLifeMonths(outlook.remainingMonths) }}。下月吐纳实际
@@ -252,11 +257,19 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
 </template>
 <style scoped>
 .cultivation-outlook {
-  margin: 12px 0;
-  padding: 10px 12px;
+  margin: 8px 0;
+  padding: 8px 10px;
   border: 1px solid #a59b6855;
   border-radius: 6px;
 }
+.retreat-forecast { font-variant-numeric: tabular-nums; color: #f2d399; }
+.retreat-forecast > div { display: flex; justify-content: space-between; align-items: center; }
+.retreat-forecast strong { color: #ace8c9; }
+.retreat-track { margin: 6px 0; background: #0e1a16; height: 5px; }
+.retreat-forecast .retreat-track { justify-content: start; }
+.retreat-track i { height: 100%; background: #4fa38a; }
+.retreat-track i + i { background: #f1cd83; }
+.cultivation-outlook summary { cursor: pointer; color: #e6ce9b; }
 .cultivation-outlook p {
   margin: 4px 0;
   font-size: 13px;
@@ -273,6 +286,9 @@ select {
   max-width: 100%;
   margin: 6px 0;
   padding: 8px;
+  background: #273c33;
+  color: #f4dfad;
+  border: 1px solid #ad9156;
 }
 .retreat-appointments { margin: 10px 0; border: 1px solid #a59b6855; padding: 10px; }
 .retreat-appointments label { display: block; }
@@ -283,5 +299,14 @@ select {
   gap: 6px 10px;
 }
 .retreat-controls label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.retreat-controls .retreat-start { flex: 1 1 10rem; white-space: normal; }
+.retreat-controls .retreat-start { flex: 1 1 10rem; white-space: normal; margin: 0; padding: 8px 6px; }
+@media (min-width: 1100px) {
+  :global(.cultivation-exploring .cultivation-panel.scene-controls:has(.cultivation-preparation .conditions):not(.opening-retreat-card)) {
+    top: max(82px, 10dvh);
+    width: min(560px, 47%);
+  }
+  :global(.cultivation-panel:has(.cultivation-preparation .conditions) #cultivation-pane-details .progress-label h2) { margin: 2px 0 6px; }
+  :global(.cultivation-panel:has(.cultivation-preparation .conditions) #cultivation-pane-details .qi-track) { margin: 4px 0 8px; }
+  :global(.cultivation-panel:has(.cultivation-preparation .conditions) .cultivation-panel-footer .cultivation-actions button) { padding-block: 7px; }
+}
 </style>

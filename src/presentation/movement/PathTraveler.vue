@@ -74,12 +74,12 @@ function finish() {
 function sync() {
   stop();
   if (!props.playing || document.hidden) return;
-  if (reduced.value) {
+  // A calendar interruption can leave a saved itinerary exactly at its endpoint.
+  if (reduced.value || progress.value >= 1) {
     finish();
     return;
   }
-  if (!paused.value && !document.hidden && progress.value < 1)
-    clock.start();
+  if (!paused.value) clock.start();
 }
 function pause() {
   paused.value = !paused.value;

@@ -95,6 +95,34 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   expect(raf.queue.size).toBe(0);
   expect(commands).toHaveLength(1);
 });
+it("末月收到内比传讯，剩余零月的步行只在续行保存后完成", async () => {
+  frames();
+  const start = journeyCheckpoint("male", false, "wood", "spring");
+  start.journey.branch = "dan";
+  Object.assign(start.sectContest, {
+    source: "return", edition: 1, announced: start.month - 117,
+    stage: "invited", starts: start.month + 3, reminded: false,
+  });
+  const game = shallowRef(dispatch(start, {
+    id: "depart", type: "foundationJourney",
+    action: { kind: "travel", destination: "ferry", mode: "land" },
+  }));
+  expect(game.value.wayfaring.trip?.remaining).toBe(0);
+  const send = vi.fn();
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(TravelMap, { game: game.value, busy: false, onAct: send }) });
+  app.mount(host);
+  cleanup = () => app.unmount();
+  host.querySelector<HTMLButtonElement>(".depart")!.click();
+  await nextTick();
+  expect(host.textContent).not.toContain("已抵达");
+  game.value = dispatch(game.value, { ...send.mock.calls[0]![0], id: "resume" });
+  await nextTick();
+  expect(game.value.month).toBe(start.month + 3);
+  expect(host.textContent).toContain("行程已抵达");
+  expect(host.textContent).not.toContain("暂停演出");
+  expect(send).toHaveBeenCalledOnce();
+});
 it("shows story travel cost beside the departure button and keeps arrival actions in the footer", async () => {
   frames();
   const game = journeyCheckpoint();

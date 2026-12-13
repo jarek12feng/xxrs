@@ -47,7 +47,7 @@ export function useQiBattleField<T>() {
   return { field, hold };
 }
 
-export function useQiBattlePresentation(game: () => State, onFinishing: (active: boolean) => void) {
+export function useQiBattlePresentation(game: () => State, onFinishing: (active: boolean) => void, rate = () => 1) {
   const ending = useActorPlayback<QiBattleClosing>();
   const { field, hold } = useQiBattleField<State>();
   const finishing = computed(() => !!ending.frame.value);
@@ -84,7 +84,8 @@ export function useQiBattlePresentation(game: () => State, onFinishing: (active:
     };
     const durationMs = baitDrifts === undefined ? combatExchangeDuration(snapshot, before.realm, action.art)
       : springBaitBeats(baitDrifts).reduce((total, beat) => total + beat.durationMs, 0);
-    ending.play([{ value: { game: before, snapshot, baitDrifts }, durationMs }]);
+    const speed = rate();
+    if (speed) ending.play([{ value: { game: before, snapshot, baitDrifts }, durationMs: durationMs / speed }]);
   });
 
   function submit(action: QiAction, art?: CombatArt) {

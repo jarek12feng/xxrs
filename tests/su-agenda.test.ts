@@ -9,6 +9,10 @@ import { socialConversation } from "../src/social-conversation";
 import { knownWorldMessages } from "../src/world-dispatch";
 import { tideEdition, tideQuote } from "../src/tide-survey";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
+import { messageLead } from "../src/correspondence/leads";
+import { commitmentTiming } from "../src/correspondence/digest";
+import { commitmentRetreatLimit } from "../src/correspondence/retreat-planning";
+import { commitments, commitmentWarnings } from "../src/correspondence/view";
 
 let quiet: State, invited: State;
 let serial = 0;
@@ -52,6 +56,29 @@ it("苏婉宁晚于守潮人的公告得知并来信，回信前不影响本人�
   expect(letter.read).toBe(false);
   expect(letter.body).toContain(`第${tideEdition(a.edition).opens}至${suAgendaLastMeet(a.edition)}月`);
   expect(invited.tideSurvey.edition).toBeLessThan(a.edition);
+});
+
+it("回信前说明行装和深探风险，答应后提前出关须在最后会合月前留足整备时间", () => {
+  const edition = invited.suAgenda!.edition;
+  const last = suAgendaLastMeet(edition);
+  const id = suAgendaInvitation(edition);
+  const letter = invited.correspondence.letters.find(l => l.id === id)!;
+  const lead = messageLead(invited, letter);
+  expect(lead).toContain("灵石6、灵草2");
+  expect(lead).toContain("浅探3个月");
+  expect(lead).toContain("深探4个月");
+  expect(lead).toContain("伤势");
+  const accepted = reply(invited, "accept");
+  const c = commitments(accepted).find(c => c.id === id)!;
+  expect(commitmentTiming(accepted, c)).toContain(`第${last}月`);
+  expect(commitmentRetreatLimit(accepted, 1).next?.month).toBe(last - 1);
+  expect(commitmentWarnings(accepted, last - accepted.month).join()).not.toContain("苏婉宁");
+  expect(commitmentWarnings(accepted, last + 1 - accepted.month).join()).toContain("独自");
+  const harbor = structuredClone(accepted);
+  harbor.lizhao.location = "harbor";
+  expect(commitmentRetreatLimit(harbor, 3).next?.month).toBe(last - 6 - 3);
+  expect(commitmentTiming(harbor, commitments(harbor).find(c => c.id === id)!)).toContain(`第${last - 6}月`);
+  expect(messageLead(reply(invited, "decline"), letter)).toBe("");
 });
 
 it("答应后到潮隙口同探，复用浅廊真实耗时和结算，读档不补发奖励", () => {

@@ -185,3 +185,72 @@ it("在首屏组织闭关报价与动作，重开蒲团时回到顶部", async (
   await click("蒲团 · 打坐修行");
   expect(pane.scrollTop).toBe(0);
 });
+
+it("从伤势打开案几直接选养伤，跳到所得不会多过一月，痊愈后收起续做", async () => {
+  app.unmount();
+  document.body.innerHTML = "";
+  const state = structuredClone((await load()).state!);
+  state.injury = 2;
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("洞府修行");
+  await click("查看调养");
+  expect(document.querySelector('.activity-grid [aria-pressed="true"]')?.textContent).toContain("养伤");
+  expect(document.querySelector(".practice-stage")?.getAttribute("data-activity")).toBe("rest");
+  expect(document.querySelector(".chores-main .injury-impact.compact")).not.toBeNull();
+  expect(document.querySelector(".cultivation-panel-body .facility-actions")).toBeNull();
+  expect(document.querySelector(".cultivation-panel > .facility-actions")?.textContent).toContain("修行安排");
+  await click("伤势与说明");
+  expect(document.querySelector<HTMLElement>(".activity-grid")?.style.display).toBe("none");
+  await click("返回选择");
+  expect(document.querySelector<HTMLElement>(".activity-grid")?.style.display).not.toBe("none");
+  expect(save).not.toHaveBeenCalled();
+  await click("行动一月");
+  await click("查看所得");
+  expect(document.querySelector(".practice-outcome")?.textContent).toContain("2 → 1");
+  expect(save).toHaveBeenCalledTimes(1);
+  await click("再养伤一月");
+  await click("查看所得");
+  expect(document.querySelector(".practice-outcome")?.textContent).toContain("1 → 0");
+  expect(document.querySelector(".practice-again")?.textContent).not.toContain("再养伤一月");
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(save).mock.calls.at(-1)![0].month).toBe(startMonth + 2);
+  await click("另选修行");
+  expect(document.querySelectorAll(".activity-grid button")).toHaveLength(7);
+  expect(document.querySelector(".activity-grid")?.textContent).not.toContain("修为 +0");
+});
+
+it("减少动态时直接呈现实际所得，切换杂务只预览", async () => {
+  app.unmount();
+  document.body.innerHTML = "";
+  const media = window.matchMedia.bind(window);
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation(query => {
+    const m = media(query);
+    if (query.includes("prefers-reduced-motion")) Object.defineProperty(m, "matches", { value: true });
+    return m;
+  });
+  try {
+    app = createApp(App).use(createPinia());
+    app.mount(document.body.appendChild(document.createElement("div")));
+    await flush();
+    await click("继续游戏");
+    await click("洞府修行");
+    await click("案几 · 修行与杂务");
+    await click("劳作");
+    await click("行动一月");
+    expect(document.querySelector(".practice-skip")).toBeNull();
+    expect(document.querySelector(".practice-time")?.textContent).toContain("此番已过1个月");
+    expect(document.querySelector(".practice-outcome h3")?.textContent).toContain("劳作");
+    await click("另选修行");
+    document.querySelectorAll<HTMLButtonElement>(".activity-grid button")[2]!.click();
+    await flush();
+    expect(document.querySelector(".practice-time")?.textContent).not.toContain("此番已过");
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    spy.mockRestore();
+  }
+});

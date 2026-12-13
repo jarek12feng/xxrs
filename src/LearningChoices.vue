@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { actorAppearance, heroArt } from "./presentation/art";
 import { arrayGiftHint } from "./expedition/array-current";
 import { deliveryScene } from "./expedition/cargo";
 import ManualGiftChoices from "./ManualGiftChoices.vue";
@@ -27,18 +28,23 @@ const relicAvailable = computed(
 );
 const delivery = computed(() => relicAvailable.value && !bookAvailable.value
   ? deliveryScene(props.game.expedition.cargo) : null);
+const student = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), "idle", -1));
 const hotspots = computed(() => [
   ...(bookAvailable.value
-    ? [{ id: "book", label: "入道功法木匣", x: 39, y: 63 }]
+    ? [
+        { id: "book", label: "入道功法木匣", x: 27, y: 70 },
+        { id: "guide", kind: "person" as const, label: "季衡", x: 15, y: 61,
+          actor: "/art/initiation/jiheng-standing.webp", foot: { x: 15, y: 76 } },
+      ]
     : []),
   ...(relicAvailable.value
     ? [{ id: "relic", label: "药队留下的法器木匣", x: bookAvailable.value ? 72 : 57, y: 65 }]
     : []),
-  { id: "exit", label: "回到山路", x: 19, y: 78 },
+  { id: "exit", label: "回到山路", x: bookAvailable.value ? 54 : 19, y: bookAvailable.value ? 51 : 78 },
 ]);
 function inspect(id: string) {
   if (id === "exit") emit("close");
-  else selected.value = id;
+  else selected.value = id === "guide" ? "book" : id;
 }
 </script>
 <template>
@@ -47,11 +53,12 @@ function inspect(id: string) {
     class="learning-choices learning-scene"
     aria-label="挑选谢礼"
     stage-key="learning-gifts"
+    :focus-scene="bookAvailable && selected === 'book'"
     :image="bookAvailable ? '/art/initiation/tingsong-admission-court.webp' : delivery ? '/scenes/mist-path.jpg' : '/scenes/shrine-relit.jpg'"
     :title="bookAvailable ? '听松药坪 · 入门抄本' : delivery ? '青嶂关 · 药车抵达' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
-        ? '药坪的木匣里放着三册抄本，你可以翻开挑一册。'
+        ? '季衡揭开木匣，三册抄本一字排开。挑一册，去坪上试招。'
         : relicAvailable
           ? '药队把剑和灵瓶放在木匣里，请你挑一件。'
           : '谢礼已收妥，可以继续上路了。'
@@ -62,10 +69,11 @@ function inspect(id: string) {
     @close="selected = ''"
   >
     <template #prop-exit><WoodenArrow signpost /></template>
+    <template v-if="bookAvailable" #world>
+      <img class="manual-student" :src="student.src" :style="{ transform: student.flipX ? 'scaleX(-1)' : undefined }" alt="你" />
+    </template>
     <template #prop-book>
-      <span class="book-gift prop-art" aria-hidden="true">
-        <img v-for="t in ['spring', 'blade', 'breath']" :key="t" :src="`/art/items/manual-${t}.webp`" alt="" />
-      </span>
+      <img class="book-gift prop-art" src="/art/initiation/manual-desk.webp" alt="木案上的三册功法" />
     </template>
     <template #prop-relic>
       <span class="relic-gift" aria-hidden="true">
@@ -192,34 +200,38 @@ function inspect(id: string) {
 </style>
 
 <style scoped>
-.book-gift,
+.manual-student {
+  position: absolute;
+  left: 35%;
+  bottom: 18%;
+  width: 15%;
+  height: 37%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 6px 4px #261b1399);
+}
+.learning-scene :deep(.scene-actor[data-hotspot="guide"]) {
+  width: 12%;
+  height: 32%;
+  grid-template-rows: 100%;
+}
+.learning-scene :deep([data-hotspot="guide"] .hotspot-actor) { transform: scaleX(-1); }
+.book-gift {
+  display: block;
+  width: min(16vw, 27vh);
+  filter: drop-shadow(0 6px 3px #1c130dad);
+}
+.learning-scene :deep([data-hotspot="book"]:is(:hover,:focus-visible,[aria-pressed="true"])) .book-gift {
+  filter: drop-shadow(0 6px 4px #241a0caa) brightness(1.13);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .book-gift { transition: filter .2s ease; }
+}
 .relic-gift {
   display: flex;
   align-items: flex-end;
   filter: drop-shadow(0 10px 6px #0008);
 }
-/* The cloth-bound copies rest inside a shallow wooden case on the courtyard stones. */
-.book-gift {
-  box-sizing: border-box;
-  width: clamp(94px, 13vw, 200px);
-  height: clamp(70px, 6vw, 96px);
-  align-items: center;
-  justify-content: center;
-  gap: 2%;
-  padding: 5px;
-  background: linear-gradient(110deg, #3e2e22, #594231 65%, #36281d);
-  border: 4px solid #775a40;
-  border-top-color: #a18763;
-  border-radius: 2px;
-  box-shadow: inset 0 4px 9px #241a15, 0 5px #4c3828, 0 9px #34271e, 0 13px 9px #1e1a1599;
-  transform: perspective(260px) rotateX(44deg) rotateZ(-5deg);
-}
-.book-gift img {
-  width: 31%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .relic-gift {
   padding: 3px;
   background: #513c2b;
@@ -251,6 +263,12 @@ function inspect(id: string) {
   .learning-scene.inspecting :deep(.narrative-inspector:has(.manual-gifts)) {
     top: auto;
     max-height: calc(100% - 92px);
+  }
+}
+@media (min-width: 901px) {
+  .learning-scene:has(:deep(.manual-gifts)) {
+    --story-aside-width: clamp(490px, 43%, 650px);
+    --story-inspector-max-height: calc(100dvh - 156px);
   }
 }
 .learning-scene button {

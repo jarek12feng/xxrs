@@ -88,6 +88,23 @@ it("寄药限出发前一次且真的扣草药；影响独立结果，重复命�
   ).toContain("臂上也擦破了，便从石桩后折回");
   expect(validState(end)).toBe(true);
 });
+it.each([true, false])("归渡当天探望后的来信接着石台那次谈话写，寄草 %s", supplied => {
+  const ready = advance(base, 2);
+  ready.herbs = 10;
+  const start = supplied ? command(ready, { kind: "supplyFriend" }, "gift") : ready;
+  const back = advance(start, 8);
+  back.outerSea.location = "ferry";
+  const met = command(back, { kind: "visitFriend" }, "visit-before-letter");
+  expect(met.friendJourney.visitedAt).toBe(back.month);
+  const later = advance(met, 5);
+  const letter = later.correspondence.letters.find(l => l.id === "friend:su:resting")!;
+  expect(letter.body).toContain("石台上");
+  expect(letter.body).toContain(supplied ? "灵草" : "石桩");
+  expect(letter.body).not.toContain("不必赶来");
+  expect(letter.body).not.toContain("是我回来了");
+  expect(validState(later)).toBe(true);
+  expect(migrateSave(JSON.parse(JSON.stringify(later)))).toEqual(later);
+});
 it("阅读不确认，转述不能核验，本人回信核验此前经历", () => {
   let s = advance(base, 20);
   s = command(s, { kind: "read", letter: "friend:su:traveling" }, "read-rumor");
@@ -190,6 +207,28 @@ it('v52迁移保留已经发生和核验的事实，只补未探望',()=>{
  const next=migrateSave(old);expect(next.friendJourney.visitedAt).toBeNull();
  expect(next.friendJourney.facts).toEqual(old.friendJourney.facts);
 });
+it.each([true, false])('侧堤静态姿态随寄草、休整和探望变化，寄草 %s',async supplied=>{
+ const ready=advance(base,2);
+ ready.herbs=10;
+ const back=advance(supplied?command(ready,{kind:'supplyFriend'},'gift-pose'):ready,8);
+ back.outerSea.location='ferry';
+ const state=shallowRef(back);
+ const host=document.createElement('div');
+ const app=createApp({render:()=>h(FriendJourneyScene,{key:state.value.friendJourney.visitedAt??'new',game:state.value,busy:false})});
+ app.mount(host);
+ const pose=()=>host.querySelector('.visit-partner')?.getAttribute('data-pose');
+ try{
+  expect(pose()).toBe(supplied?'greet':'injured');
+  state.value=advance(back,3);await nextTick();
+  expect(pose()).toBe(supplied?'trace':'unfold');
+  state.value=advance(command(back,{kind:'visitFriend'},'visit-pose'),3);
+  await nextTick();
+  expect(pose()).toBe('greet');
+  host.querySelector<HTMLButtonElement>('[data-hotspot="friend"]')!.click();await nextTick();
+  expect(pose()).toBe('close');
+  expect(host.textContent).toContain('上回');
+ }finally{app.unmount();}
+});
 it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=>{
  const state=shallowRef(advance(base,10));state.value.outerSea.location='ferry';
  const host=document.createElement('div');
@@ -227,6 +266,15 @@ it('旧信去路按当前见闻与航程更新，不误导玩家去已结束的�
  const letter=s.correspondence.letters.find(l=>l.id==='friend:su:returned')!;
  expect(messageLead(s,letter)).toContain('单程6月');
  expect(messageLead(s,letter)).toContain('预计可赶上');
+ const harbor=advance(base,13);
+ harbor.lizhao.location='harbor';
+ expect(messageLead(harbor,letter)).toContain('离照港');
+ expect(messageLead(harbor,letter)).toContain('会错过');
+ expect(messageLead(harbor,letter)).not.toContain('已在外海古渡');
+ const court=advance(base,12);
+ court.conclave.location='court';
+ expect(messageLead(court,letter)).toContain('单程2月');
+ expect(messageLead(court,letter)).toContain('预计可赶上');
  const late=advance(s,2);expect(messageLead(late,letter)).toContain('会错过');
  const end=advance(s,10);expect(messageLead(end,letter)).toContain('不必再赶去');
  const preparing=s.correspondence.letters.find(l=>l.id==='friend:su:preparing')!;

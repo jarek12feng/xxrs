@@ -1,6 +1,7 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { foundationStep } from '../tools/foundation-playthrough';
+import { growthPower } from '../src/growth-feedback';
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App as VueApp } from "vue";
@@ -135,6 +136,31 @@ it('行功读档尊重标题页、拦截后台快捷键，保存失败可见并�
 
 import thunderLast from '../docs/promotion-save-play-20261116/thunder-last.json';
 import {migrateSave} from '../src/core';
+it('圆满先保存再重见天门，跳过只显示实际婴元所得',async()=>{
+ const { default: checkpoint } = await import('../docs/nascent-completion-20261120/normal-lamp-before-unity.json');
+ const state = migrateSave(checkpoint);
+ vi.mocked(load).mockResolvedValue({state,recovered:false});
+ app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
+ button('继续游戏').click();await flush();
+ await vi.dynamicImportSettled();
+ const click = async (selector:string) => {
+   const el = document.querySelector<HTMLButtonElement>(selector);
+   expect(el, selector).toBeTruthy();
+   el!.click();await flush();
+ };
+ expect(document.querySelector('[data-cinema]')).toBeNull();
+ await click('[data-hotspot="estate-monument"]');
+ vi.mocked(save).mockRejectedValueOnce(new Error("无法写入"));
+ await click('[data-journey-action="gatherUnity"]');
+ expect(document.querySelector('[data-cinema]')).toBeNull();
+ if (!document.querySelector('[data-journey-action="gatherUnity"]')) await click('[data-hotspot="estate-monument"]');
+ await click('[data-journey-action="gatherUnity"]');
+ expect(vi.mocked(save).mock.lastCall![0].nascentJourney.growth.cultivation).toBe(2400);
+ await click('[data-cinema="gate"] button');
+ expect(document.querySelector('.action-feedback.expanded:not(.playing)')?.textContent).toContain('元婴圆满');
+ expect(save).toHaveBeenCalledTimes(2);
+});
+
 it('正式末雷胜利交由凝婴演出，不叠加提前报喜的通用回执',async()=>{
  vi.mocked(load).mockResolvedValue({state:migrateSave(thunderLast)!,recovered:false});
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
@@ -143,6 +169,16 @@ it('正式末雷胜利交由凝婴演出，不叠加提前报喜的通用回执'
  expect(vi.mocked(save).mock.calls.at(-1)?.[0].realm).toBe(3);
  expect(document.querySelector('.receipt-dock')).toBeNull();
  expect(document.querySelector('.feedback-layer')).toBeNull();
+ await vi.advanceTimersByTimeAsync(1299);
+ expect(document.querySelector('[data-cinema]')).toBeNull();
+ await vi.advanceTimersByTimeAsync(1);
+ expect(document.querySelector('[data-cinema="nascent"]')).toBeTruthy();
+ const calls = vi.mocked(save).mock.calls.length;
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ await flush();
+ expect(document.querySelector('[data-cinema]')).toBeNull();
+ expect(document.querySelector('[aria-label="元婴突破所得"]')?.textContent).toContain('寿元上限');
+ expect(save).toHaveBeenCalledTimes(calls);
 });
 
 
@@ -151,8 +187,14 @@ it('金丹结算直接显示判定和丹药收支，练功经过可折叠重看'
  const state = migrateSave(ready)!;
  vi.mocked(load).mockResolvedValue({state,recovered:false});
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
- for (const label of ['继续游戏','服丹叩关','跳过演出']) {button(label).click();await flush();}
+ for (const label of ['继续游戏','服丹叩关']) {button(label).click();await flush();}
+ expect(document.querySelector('[data-cinema="golden"]')).toBeTruthy();
+ button('跳过演出').click();await flush();
+ expect(document.querySelector('[data-cinema]')).toBeNull();
  const receipt = document.querySelector('.action-feedback.expanded')!;
+ const after = vi.mocked(save).mock.lastCall![0];
+ expect(receipt.querySelector('[aria-label="破境前后战力"]')?.textContent)
+   .toContain(`${growthPower(state).damage} → ${growthPower(after).damage}`);
  expect(receipt.querySelector('.receipt-note')?.textContent).toContain('判定 98/100');
  expect(receipt.querySelector('.receipt-changes')?.textContent).toContain('凝丹丹药');
  expect(receipt.querySelector('.receipt-next')?.textContent).toContain('先在行前居问明外海去向');

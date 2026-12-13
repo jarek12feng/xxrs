@@ -51,6 +51,10 @@ it("谢礼木匣观察不领取；保存回传前不消失，成功后只领取�
     expect(commands).toEqual([]);
     expect(JSON.stringify(game.value)).toBe(before);
     expect([...host.querySelectorAll(".manual-gifts .heading > span")].map(el => el.textContent)).toEqual(["守势", "反击", "辨影"]);
+    const uses = [...host.querySelectorAll(".manual-gifts .use")].map(el => el.textContent);
+    expect(uses[0]).toContain("伤害 −2");
+    expect(uses[1]).toContain("承伤 +2");
+    expect(uses[2]).toContain("承伤 −2");
     expect(host.querySelector(".manual-gifts details")?.hasAttribute("open")).toBe(false);
     for (const cover of host.querySelectorAll<HTMLImageElement>(".manual-gifts img")) cover.click();
     for (const description of host.querySelectorAll<HTMLElement>(".manual-gifts .use")) description.click();

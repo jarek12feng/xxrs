@@ -185,3 +185,11 @@ it('moves a framed scroll to the side when the header leaves too little space ab
   expect(top).toBeGreaterThanOrEqual(226);
   expect(top + 108 + parseFloat(layout['--bubble-content-height'])).toBeLessThanOrEqual(484);
 });
+
+it("药床与工单前给掌案人和许芦留出站位", () => {
+  for (const object of ["revisit", "estate-life"]) {
+    const foot = foundationApproachPoint("estate", object);
+    expect(foot.x).toBeGreaterThanOrEqual(60);
+    expect(foot.x).toBeLessThan(68);
+  }
+});

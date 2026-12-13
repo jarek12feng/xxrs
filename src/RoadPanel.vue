@@ -335,6 +335,8 @@ const sceneGoal = computed(() => {
   if (waitingCart.value) return "药车在裂石旁候着，青嶂俯身看着石阶上的砂子。";
   if (road.value.stage === "home" && !road.value.thanked)
     return "药工正在补篓，手边的矮凳上摊着一张缺角的航图。";
+  if (road.value.stage === "market" && !road.value.met)
+    return "石阶尽头就是坊市。茶棚边有人摊开了一张图。";
   if (road.value.stage === "market" && !road.value.passed)
     return road.value.map ? "摊上的航图已合，墨线从街口通往青嶂关。" : road.value.commission ? "图角压在药秤边，郁青等着这包伤药。" : "秤边露着半角旧纸，郁青就在图摊旁。";
   if (inPavilion.value && !road.value.surveyed) return "灯下的路簿摊着，刚过的那段山路还空着一笔。";

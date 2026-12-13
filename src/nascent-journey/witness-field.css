@@ -1,0 +1,71 @@
+.witness-field, .air { position: absolute; inset: 0; pointer-events: none; }
+.witness-field { z-index: 2; }
+.prop {
+  position: absolute;
+  left: calc(var(--x) - 6.5%);
+  top: calc(var(--y) + 1%);
+  transform: translate(-50%, -100%);
+  overflow: visible;
+  filter: drop-shadow(1px 2px 1px #19171970);
+}
+.desk { width: 10%; }
+[data-witness="post"] .desk { left: calc(var(--x) + 7%); }
+[data-phase="decades"] .desk { filter: sepia(.48) brightness(.88) drop-shadow(1px 2px 1px #19171980); }
+.rod { height: 20%; }
+.stand { height: 23%; }
+.flap { transform-origin: 40px 45px; }
+.pouch { transform-origin: 14px 33px; }
+.hanger { transform-origin: 51px 18px; }
+.light { filter: drop-shadow(0 0 8px #ffbf57); }
+.low .light { transform: translateY(23px); }
+.low .hanger > path { transform: scaleY(1.52); transform-origin: 51px 18px; }
+.vapour { opacity: .55; filter: blur(2px); }
+.air i { position: absolute; opacity: .55; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+.air i:nth-child(odd) { opacity: .3; scale: .65; }
+.snow i { box-shadow: 14px 33px #fff9, -30px 68px #fffc, 48px 87px #fff8; }
+.spray { inset: 37% 64% 54% 0; }
+.journey-world[data-quay="true"] .air.spray { inset: 46% 8% 34% 0; }
+.spray i { width: 1.8%; height: 2px; background: linear-gradient(90deg, transparent, #ffecc5, transparent); }
+.pine i { width: 10px; height: 2px; background: #957046; }
+.petal { inset: 5% 0 5% 22%; }
+.petal i { width: 8px; height: 5px; border-radius: 85% 15% 70% 20%; background: #fffaed; box-shadow: 0 1px 1px #75553e66; }
+.pollen { inset: 25% 0 24%; }
+.pollen i { background: #fffac3; box-shadow: 0 0 5px #ffdb6a; }
+@media (prefers-reduced-motion: no-preference) {
+  .flap { animation: turn 4s ease-in-out infinite; }
+  .attending .flap { transform: rotate(-11deg); animation: none; }
+  .pouch, .hanger { animation: sway 3s ease-in-out infinite alternate; }
+  .low .hanger, [data-phase="lastMonth"] .pouch, .attending .pouch { animation: none; }
+  .light { transition: transform .6s ease-out; }
+  .vapour path { animation: steam 3.2s ease-out infinite; }
+  .vapour path + path { animation-delay: -1.7s; }
+  .air i { animation: fall linear infinite; }
+  .snow i { --drift: -15vw; }
+  .spray i { animation-name: wave; }
+  .pollen i { animation-name: rise; }
+}
+@keyframes turn {
+  0%, 50%, 78%, 100% { transform: rotate(0deg); }
+  65%, 90% { transform: rotate(-15deg); }
+}
+@keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
+@keyframes steam {
+  0% { opacity: 0; transform: translate(-4px, 1px); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translate(12px, -40px); }
+}
+@keyframes fall {
+  0%, 100% { opacity: 0; }
+  25%, 65% { opacity: .85; }
+  100% { transform: translate(var(--drift, 7vw), 43vh) rotate(340deg); }
+}
+@keyframes wave {
+  0%, 100% { opacity: 0; }
+  30%, 80% { opacity: .82; }
+  100% { transform: translateX(120%) scaleX(.5); }
+}
+@keyframes rise {
+  0%, 100% { opacity: 0; }
+  50% { opacity: .95; }
+  100% { transform: translate(3vw,-9vh); }
+}

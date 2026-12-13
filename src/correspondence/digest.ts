@@ -1,6 +1,6 @@
 import type { State } from '../world';
 import type { Letter } from './state';
-import { commitments, messageThreads, type Commitment } from './view';
+import { commitments, lastDepartureMonth, messageThreads, type Commitment } from './view';
 import { messageStatus } from './rules';
 
 /** Prioritise known correspondence only: this never discovers an event or reads a letter. */
@@ -19,18 +19,26 @@ export function commitmentTiming(s: State, c: Commitment): string {
   if (c.deadline === null) return '无硬性截止，可按自己的安排前往。';
   const remaining = c.deadline - s.month;
   if (remaining <= 0) return '本届入场已截止，旧信仍可回看。';
-  if (c.window && c.travelMonths !== null) {
-    const lastDeparture = c.deadline - c.travelMonths - 1;
+  const lastDeparture = lastDepartureMonth(c);
+  if (c.id.startsWith('su-agenda:')) {
+    if (lastDeparture === null) return `她只等到第${c.deadline - 1}月，先在地图上核对回古渡的路程。`;
+    if (lastDeparture < s.month) return '按当前航程已赶不上会合，她会独自勘测近壁。';
+    return c.travelMonths
+      ? `回古渡需${c.travelMonths}个月，最迟第${lastDeparture}月动身。`
+      : `已在古渡，最迟第${lastDeparture}月去潮隙口会合。`;
+  }
+  if (c.window && lastDeparture !== null) {
     const tide = c.window.kind === 'tide';
     const activity = tide ? `涨潮前须留${c.window.months}个月探查和返渡。` : `散会前须留${c.window.months}个月交锋。`;
-    if (lastDeparture < s.month) return tide ? '按当前航程已赶不上涨潮前返渡，可候下次。' : `按当前航程已赶不上本届报名，可候下届。${activity}`;
+    if (lastDeparture < s.month) return tide ? '按当前航程已赶不上涨潮前返渡，可候下次。' : `按当前路程已赶不上本届报名，可候下届。${activity}`;
     const action = c.travelMonths ? '启程' : tide ? '从古渡动身' : '报名';
     return `最迟第${lastDeparture}月${action}，另留整备余量。${activity}`;
   }
-  if (c.travelMonths === null) return `距截止还有${remaining}月；完整路程待核对，暂不能保证赶得上。`;
-  const spare = remaining - c.travelMonths;
-  if (spare <= 0) return `尚需至少${c.travelMonths}月行程，当前已赶不上本届入场，可候下届。`;
-  return `距截止还有${remaining}月，路上至少${c.travelMonths}月；须在${spare}月内启程，另留整备余量。`;
+  if (lastDeparture === null) return `距截止还有${remaining}个月。路程还得核对，暂不能保证赶得上。`;
+  if (lastDeparture < s.month) return `路上至少还要${c.travelMonths}个月，已经赶不上本届了。`;
+  return c.travelMonths
+    ? `路上至少要${c.travelMonths}个月，最迟第${lastDeparture}月启程。若要置办行装，还得再早些。`
+    : `已在当地，最迟第${lastDeparture}月入场。`;
 }
 /** Only newly delivered snapshots from the actual interval, grouped and bounded. */
 export function returnCorrespondence(before: State, after: State): string[] {

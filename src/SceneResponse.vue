@@ -5,6 +5,7 @@ import { rewardArt } from "./presentation/art";
 import { computed, ref, watch, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
 import { readingLead } from "./reading";
+import CombatGrowth from "./feedback/CombatGrowth.vue";
 const props = withDefaults(
   defineProps<{
     text: string;
@@ -23,7 +24,7 @@ watch(
   async (value, old) => {
     if (!value || value === old) return;
     const sameScene = value.scene && value.scene.from === value.scene.to;
-    if (!props.revealReceipt && !sameScene) return;
+    if (!props.revealReceipt && !sameScene && !value.combatGrowth) return;
     await nextTick();
     response.value?.scrollIntoView({
       block: props.revealReceipt ? "center" : "nearest",
@@ -39,6 +40,7 @@ watch(
   <section
     v-if="
       text ||
+      receipt?.combatGrowth ||
       receipt?.scene?.body ||
       receipt?.scene?.unlocks.length ||
       receipt?.changes.length
@@ -51,6 +53,7 @@ watch(
     aria-live="polite"
   >
     <span class="eyebrow">{{ receipt?.title || label }}</span>
+    <CombatGrowth v-if="receipt?.combatGrowth" :sample="receipt.combatGrowth" />
     <p class="response-lead">{{ reading.lead }}</p>
     <details v-if="reading.rest" class="response-rest">
       <summary>细看经过</summary>

@@ -85,6 +85,10 @@ export function goldenExchange(s: State, move: Move) {
       })
     : null;
 }
+export function gardenRound(s: State, move: Move) {
+  const d = s.goldenCore.duel;
+  return d && executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => goldenExchange(s, move));
+}
 export function goldenQuote(s: State, a: GoldenAction) {
   const g = s.goldenCore,
     q = s.foundationJourney;
@@ -314,7 +318,7 @@ export function runGolden(
   }
   if (a.kind === "move") {
     const d = g.duel!;
-    const turn = executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => goldenExchange(s, a.move));
+    const turn = gardenRound(s, a.move);
     if (!turn) return input;
     const p = turn.exchange;
     const contact = !p.correct && p.incoming > 0 ? goldenGardenCue(s).miss : "";

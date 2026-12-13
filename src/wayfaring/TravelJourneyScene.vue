@@ -237,7 +237,7 @@ onMounted(() => {
   ).then(loaded);
   environment = observeActionEnvironment(
     () => {
-      if (reduced.value) finish();
+      if (reduced.value || (props.swordPractice && !document.hidden)) finish();
       else clock.stop();
     },
     (state) => {
@@ -332,7 +332,7 @@ onUnmounted(() => {
           class="flight-sprite"
           :class="{ 'has-stride': stride, 'balancing-sword': swordPose }"
           :style="{
-            opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed),
+            opacity: 1 - frame.landed,
             transform: swordPose ? `rotate(${swordPose.pitch}deg)` : undefined,
           }"
         >
@@ -398,7 +398,7 @@ onUnmounted(() => {
         <div
           v-if="mode === 'sail'"
           class="journey-vessel"
-          :style="{ opacity: 1 - frame.landed }"
+          :style="{ opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed) }"
         >
           <img
             class="vessel-hull"

@@ -1,4 +1,5 @@
 import { springHarvestRoute } from "./qi-journey/valley-trial";
+import { breakthroughYield, type ItemYield } from "./feedback/item-yield";
 import { isCrossingAction } from "./nascent-soul/crossing";
 import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
@@ -20,6 +21,7 @@ import { senseLimit } from "./spirit";
 import { treasures, treasureIds } from "./treasures/catalog";
 import { pactView } from "./secret-pact/view";
 import { recognitionView, advancementChanges } from "./recognition/view";
+import { escortPassage } from "./recognition/escort-pressure";
 import { foundationGoal } from "./foundation-journey/progression";
 import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
@@ -38,15 +40,19 @@ import { expeditionGoal } from "./expedition/progression";
 
 
 import { routePayoff } from "./route-payoff";
-import { growthComparison, growthPower } from "./growth-feedback";
+import { breakthroughPower, growthComparison, growthPower } from "./growth-feedback";
+import { combatGrowth, type CombatGrowth } from "./feedback/combat-growth";
 import { enrichReceipt } from "./journey-feedback";
 
 import type { ActionProcess } from "./action-process";
 import { milestoneFeedback, type MilestoneFeedback } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
 export interface ActionReceipt {
+  earned?: ItemYield;
+  prize?: boolean;
   battle?: true;
   escortDelivery?: { image: string; text: string };
+  escortPressure?: ReturnType<typeof escortPassage>;
   completion?: TaskCompletion;
   sceneLocal?: boolean;
   marketBoard?: boolean;
@@ -62,6 +68,8 @@ export interface ActionReceipt {
   returnImpression?: string;
   returnToStory?: boolean;
   milestone?: MilestoneFeedback;
+  breakthroughPower?: ReturnType<typeof breakthroughPower>;
+  combatGrowth?: CombatGrowth;
   practiceHandoff?: boolean;
   techniqueAction?: string;
   equipment?: { id: string; stage: string; artId?: string; benefit?: string };
@@ -96,6 +104,7 @@ export interface ActionReceipt {
   next: string;
 }
 
+const ordinaryNext = "此事已了，可以继续上路或修行。";
 // A read-only presentation projection. No extra roll, command, or saved field.
 function baseActionReceipt(
   before: State,
@@ -145,8 +154,6 @@ function baseActionReceipt(
           ? "先在行前居问明外海去向，再以丹元护体越过云壁。"
           : "以丹元护体独自越过云壁，踏上外海道途。";
       }
-      const a = growthPower(before), b = growthPower(after);
-      result.payoff = [...(result.payoff ?? []), `同一套功法器物：基础伤害 ${a.damage} → ${b.damage}，护体 ${a.armor} → ${b.armor}。下一程仍按实际敌人与招式结算。`];
     }
     return result;
   }
@@ -479,8 +486,11 @@ function baseActionReceipt(
         : "闭关消耗：灵石 −8。所得所耗俱列于此。"
       : "本次得失";
   const payoff = routePayoff(before, after, intent);
+  const changedRealm = !dead && after.realm > before.realm && after.realm <= 2;
+  const power = changedRealm ? { before: growthPower(before), after: growthPower(after) } : null;
   return enrichReceipt(before, after, intent, {
     title,
+    breakthroughPower: power ? breakthroughPower(power.before, power.after) : undefined,
     foundationReflection: effective.type === "break" &&
       after.foundationSetback && "note" in after.foundationSetback &&
       after.foundationSetback.streak !== before.foundationSetback?.streak
@@ -521,11 +531,11 @@ function baseActionReceipt(
     months: Math.max(0, after.month - before.month),
     changes,
     cost,
-    payoff,
+    payoff: power ? [...payoff, `同一套功法器物：基础伤害 ${power.before.damage} → ${power.after.damage}，护体 ${power.before.armor} → ${power.after.armor}。下一程仍按实际敌人与招式结算。`] : payoff,
     notes: [
-      ...(before.realm === 0 && after.realm === 1
+      ...(power && after.realm === 1
         ? [
-            `筑基护体：青嶂交锋减伤 ${growthPower(before).armor} → ${growthPower(after).armor}，基础伤害 ${growthPower(before).damage} → ${growthPower(after).damage}（招式另计）。`,
+            `筑基护体：交锋基础减伤 ${power.before.armor} → ${power.after.armor}，基础伤害 ${power.before.damage} → ${power.after.damage}（招式另计）。`,
           ]
         : []),
       ...payoff,
@@ -550,7 +560,7 @@ function baseActionReceipt(
                   : "丹药已收入行囊。修为满 360 后可叩关，每次必消耗一枚；失败后可依丹方补炼。"
                 : ritual === "challenge" && failed
                   ? "线索仍在。查看当前挑战提示，提升实力或寻求帮助后再来。"
-                  : "此事已了，可以继续上路或修行。",
+                  : ordinaryNext,
   });
 }
 
@@ -679,6 +689,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
         receipt.next = blocked;
     }
     receipt.techniqueAction = techniqueReceiptAction(before, after);
+    receipt.combatGrowth = combatGrowth(before, after);
     receipt.milestone = milestoneFeedback(before, after);
     if (receipt.milestone?.kind === 'manual' && intent.type === 'learning' &&
         !before.journey.learning.book && after.journey.learning.book && after.journey.main === receipt.milestone.item && after.realm === 0) {
@@ -746,6 +757,14 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       // The dedicated outcome is prominent; do not repeat it in the log extract.
       receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
     }
+    if (intent.type === "recognition") {
+      receipt.escortPressure = escortPassage(before, after, intent.action);
+      if (receipt.escortPressure) {
+        receipt.title = "山口药队 · 灵貂退避";
+        receipt.next = receipt.completion ? "药工收好交接签：“下回几时起行？”往后可循熟路简办。" : "一行人穿过山口，药篓如数交清。";
+        receipt.notes = receipt.notes.filter(note => note !== after.recognition.last);
+      }
+    }
   }
   if (receipt && after.status === "alive" && intent.type === "treasure" &&
       (intent.action.kind !== "wait" || !after.pending && !after.social.scene) &&
@@ -770,6 +789,24 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
         if (hasFact(after, 'sealCharts')) receipt.proofReply = '你将自己的行记收回匣里。先前与人说定的旧约，仍照原话交接。';
         receipt.proof.push(...voices);
       }
+    }
+  }
+  if (receipt && after.status === "alive" && !receipt.milestone && !receipt.advancement &&
+      !receipt.equipment && !receipt.sceneLocal && receipt.tone !== "warning") {
+    if (intent.type !== "workshop") receipt.earned = breakthroughYield(before, after);
+    if (receipt.earned) {
+      receipt.tone = "success";
+      if (receipt.next === ordinaryNext) receipt.next = "";
+    }
+    if (receipt.completion || intent.type === "promote") receipt.prize = true;
+    if (intent.type === "sectContest" && intent.action.kind === "reward" &&
+        after.sectContest.claimed > before.sectContest.claimed) {
+      receipt.prize = true;
+      receipt.tone = "success";
+      receipt.next = after.goldenCore.medicine > before.goldenCore.medicine
+        ? "带凝露芝心到合药炉，可自行守炉或委托丹师合药。"
+        : intent.action.reward === "medicine" ? products.healing.hint : "所得灵草可留作炼药或温养法器。";
+      if (after.goldenCore.champion === "pending") receipt.next += "魁首培养还可在凝丹灵地与一次护持中择一。";
     }
   }
   return receipt ? addGrowthAchievements(before,after,receipt) : null;

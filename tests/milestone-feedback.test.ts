@@ -45,7 +45,8 @@ it('uses saved meetings and departures without inventing attendance or replaying
  expect(milestoneFeedback(after,met)?.kind).toBe('reunion');
  const golden=structuredClone(before);golden.goldenStory.reunion.stage='invited';
  const arrived=structuredClone(golden);arrived.goldenStory.reunion.stage='met';
- expect(milestoneFeedback(golden,arrived)?.companion).toContain('shentinglan');
+ expect(milestoneFeedback(golden,arrived)?.companion).toContain('shentinglan-tide');
+ expect(milestoneFeedback(after,met)?.companion).toContain('shentinglan-travel');
 });
 it('keeps deferred ceremonies quiet and uses distinct envoys only from actual attendance',()=>{
  const before=createCultivator('观礼','wood',42);before.realm=3;before.nascentSoul.emerged=true;
@@ -57,6 +58,8 @@ it('keeps deferred ceremonies quiet and uses distinct envoys only from actual at
  expect(new Set(receipt.guests!.map(g=>g.art)).size).toBe(2);
  expect(receipt.guests!.some(g=>g.name==='苏婉宁')).toBe(false);
  expect(milestoneFeedback(formal,structuredClone(formal))).toBeUndefined();
+ formal.nascentSoul.guests.push('苏婉宁');
+ expect(milestoneFeedback(after,formal)?.guests?.find(g=>g.name==='苏婉宁')?.art).toContain('shentinglan-jade');
 });
 it('breakthroughs retain old realm robes during channeling, celebrations use current realm',()=>{
  const before=createCultivator('衣冠','wood',42);before.social.gender='male';before.realm=1;
