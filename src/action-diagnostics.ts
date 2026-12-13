@@ -16,6 +16,7 @@ import { nascentJourneyQuote } from "./nascent-journey/rules";
 import { nascentQuote } from "./nascent-soul/rules";
 import { ascensionError, ascensionOptions } from "./ascension/rules";
 import { quoteSettlement } from "./economy";
+import { herbBundle } from "./economy/prices";
 import { arenaError, arenaPrize } from "./social";
 import { actionError, preparationError, type State, type Intent } from "./core";
 import { activityInterruption } from "./scene-activity";
@@ -59,7 +60,7 @@ export function rejectedActionReason(s: State, intent: Intent): string {
     case "nascentSoul": error=nascentQuote(s,intent.action).error; break;
     case "buyMaterials": error = workshopLock(s) || buyMaterialError(s,intent.tier,intent.count); break;
     case "supplies":
-      error = quoteSettlement(s, { stones: 8 }, { herbs: 4 }).error;
+      error = quoteSettlement(s, herbBundle.cost, herbBundle.reward).error;
       break;
     case "arenaStart":
       error = arenaError(s);

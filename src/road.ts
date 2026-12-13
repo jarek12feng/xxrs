@@ -157,6 +157,9 @@ export const roadScenes = {
   },
 } as const;
 export const springMedicineHerbs = 2;
+export function canCompleteMedicine(s: State) {
+  return !roadError(s, "preserveMedicine") || !roadError(s, "deliver") || !roadError(s, "verify");
+}
 export function medicineRequest(s: State) {
   if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
     return {

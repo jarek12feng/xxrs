@@ -14,6 +14,7 @@ import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
 import { innerFeedbackCheckpoint } from "../docs/late-inner-feedback-20261118/checkpoint";
 import { lizhaoQuote, type LizhaoAction } from "../src/lizhao/rules";
 import { createCultivator } from "../tools/cultivator-fixture";
+import { openingRun } from "../tools/opening-pace";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 vi.mock("../src/scene2d/renderer", () => ({
@@ -339,6 +340,17 @@ it("洞府修行的周天目标可从行前居御剑去古道，抵达后仍须�
   await click("步入云外古道");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
+});
+
+it("洞府回到缺药的坊市时直达分拣，不代接差事", async () => {
+  await mount(openingRun("spring", false).commission);
+  await click("洞府修行");
+  const link = document.querySelector<HTMLButtonElement>(".cultivation-summary .opening-outing");
+  expect(link?.textContent).toContain("分拣");
+  link!.click();
+  await flush();
+  expect(document.querySelector(".loop-job h4")?.textContent).toContain("分拣潮药");
+  expect(save).not.toHaveBeenCalled();
 });
 
 it("初入仙途指引下山去坊市时播放短途行走，且不推进年月", async () => {

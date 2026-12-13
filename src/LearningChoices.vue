@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { actorAppearance, heroArt } from "./presentation/art";
-import { arrayGiftHint } from "./expedition/array-current";
+import { escortRelicPreview } from "./expedition/presentation";
 import { deliveryScene } from "./expedition/cargo";
 import ManualGiftChoices from "./ManualGiftChoices.vue";
 
@@ -28,6 +28,16 @@ const relicAvailable = computed(
 );
 const delivery = computed(() => relicAvailable.value && !bookAvailable.value
   ? deliveryScene(props.game.expedition.cargo) : null);
+const gifts = computed(() => (["sword", "vial"] as const).map(relic => {
+  const owned = props.game.journey.relics[relic] > 0;
+  const name = relics[relic].name;
+  return {
+    relic, name,
+    label: owned ? `${name}已在袋中 · 折领灵石 12` : `收下${name}`,
+    hint: owned ? "占用本次谢礼，不再得器" : props.game.expedition.cleared === 1
+      ? escortRelicPreview(props.game, relic) : relics[relic].hint,
+  };
+}));
 const student = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), "idle", -1));
 const hotspots = computed(() => [
   ...(bookAvailable.value
@@ -86,18 +96,15 @@ function inspect(id: string) {
     </template>
     <template v-else-if="selected === 'relic' && relicAvailable">
       <h3>选一件护送谢礼</h3>
-      <div v-for="r in ['sword', 'vial'] as const" :key="r" class="gift-option">
-        <img :src="`/art/items/${r}.webp`" :alt="relics[r].name" />
+      <div v-for="gift in gifts" :key="gift.relic" class="gift-option">
+        <img :src="`/art/items/${gift.relic}.webp`" :alt="gift.name" />
         <div>
-          <p>
-            {{ game.expedition.cleared === 1 ? arrayGiftHint[r] : relics[r].hint
-            }}<span v-if="game.journey.relics[r]">；已有此物，折为灵石 12</span>
-          </p>
+          <p>{{ gift.hint }}</p>
           <button
             :disabled="busy || learningBlocked(game)"
-            @click="emit('act', { type: 'learning', choice: r })"
+            @click="emit('act', { type: 'learning', choice: gift.relic })"
           >
-            收下{{ relics[r].name }}
+            {{ gift.label }}
           </button>
         </div>
       </div>
@@ -134,20 +141,20 @@ function inspect(id: string) {
       <ManualGiftChoices :game="game" :busy="busy" @act="emit('act', $event)" />
     </section>
     <section
-      v-if="game.expedition.cleared >= 1 && !game.journey.learning.relic"
+      v-if="relicAvailable"
       class="learning-choices"
+      :class="{ 'cart-gifts': relicOnly }"
       aria-label="挑选护送谢礼"
     >
       <h3>药队的谢礼 · 选一件法器</h3>
       <button
-        v-for="r in ['sword', 'vial'] as const"
-        :key="r"
+        v-for="gift in gifts"
+        :key="gift.relic"
         :disabled="busy || learningBlocked(game)"
-        @click="emit('act', { type: 'learning', choice: r })"
+        @click="emit('act', { type: 'learning', choice: gift.relic })"
       >
-        收下{{ relics[r].name }}<small>{{
-          game.expedition.cleared === 1 ? arrayGiftHint[r] : relics[r].hint
-        }}{{ game.journey.relics[r] ? "；已有此物，折为灵石 12" : "" }}</small>
+        <img v-if="relicOnly" :src="`/art/items/${gift.relic}.webp`" alt="" />
+        <span>{{ gift.label }}<small>{{ gift.hint }}</small></span>
       </button>
       <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
         <summary>查看法器的精炼与远行效果</summary>
@@ -197,6 +204,10 @@ function inspect(id: string) {
   color: #e3dbc6;
   font-size: 13px;
 }
+.learning-choices.cart-gifts { padding: 0; border: none; margin: 0 0 8px; background: none; }
+.cart-gifts button { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 6px 0; }
+.cart-gifts button img { width: 42px; height: 52px; object-fit: contain; }
+.cart-gifts small { margin: 0; }
 </style>
 
 <style scoped>

@@ -8,7 +8,7 @@ import type { State, Intent } from "../core";
 import type { ShortLoopAction } from "./rules";
 import { shortLoopView } from "./view";
 import SceneResponse from "../SceneResponse.vue";
-const props = defineProps<{ game: State; busy: boolean; receipt?: ActionReceipt | null }>();
+const props = defineProps<{ game: State; busy: boolean; receipt?: ActionReceipt | null; preferredJob?: string }>();
 const emit = defineEmits<{ act: [Intent]; pause: [] }>();
 const view = computed(() => shortLoopView(props.game));
 const board = ref<HTMLElement>();
@@ -21,6 +21,7 @@ watch(() => props.receipt, value => {
 }, { flush: "post" });
 const jobs = computed(() => [...view.value.here].sort((a, b) =>
   Number(!!a.locked) - Number(!!b.locked) ||
+  Number(b.id === props.preferredJob) - Number(a.id === props.preferredJob) ||
   Number(b.id === "cart" && !b.locked) - Number(a.id === "cart" && !a.locked)));
 function send(action: ShortLoopAction) {
   if (props.busy) return;
@@ -67,6 +68,7 @@ function gainText(
       <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
     </div>
     <p v-if="view.feedback && !view.active" class="loop-prompt" role="status">{{ view.feedback }}</p>
+    <slot v-if="!game.shortLoops.work" name="onward" />
     <slot v-if="!view.active && latest?.changes.some(change => change.after > change.before)" name="settled" />
     <template v-if="view.active">
       <div class="loop-head">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
-import { cargoTell, cargoDelivery, escortOpening } from "./cargo";
+import { cargoTell, deliveryScene, escortOpening } from "./cargo";
 import { activeCombatScale, combatText, tacticalEffects } from "../combat";
 import { combatArts, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
@@ -13,20 +13,19 @@ import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
-import { arrayApproaches, arrayOpening } from './array-current';
+import { arrayOpening } from './array-current';
 import { hasEquippedRelic } from '../equipment';
 import { heroArt } from '../presentation/art';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { realmPressure, opponentRealmName } from "../realm-pressure";
 import SceneResponse from "../SceneResponse.vue";
 import LearningChoices from "../LearningChoices.vue";
-import { actionError } from "../world";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
-import { arrayTagRecognition, encounters, moves, type Move } from "./content";
-import { expeditionError, type ExpeditionAction } from "./rules";
+import { arrayTagRecognition, encounters, expeditionHerbReward, moves, type Move } from "./content";
+import { expeditionError } from "./rules";
 import { readiness } from "../combat/game";
-import { awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
+import { arrayChoices, awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
 import { movePurpose } from '../player-guidance';
 import { readingLead } from '../reading';
 import { moveHint } from "./combat";
@@ -44,44 +43,25 @@ const advice = computed(() => preparationAdvice(props.game));
 const meters = computed(() => battleMeters(props.game));
 const q = computed(() => props.game.expedition);
 const unopenedArray = computed(() => awaitingArrayOpening(props.game));
-const firstRecovery = computed(() => q.value.cleared === 0 && q.value.effect === "loss"
-  ? advice.value.find(tip => tip.intent.type === "advance" && tip.intent.activity === "rest") : undefined);
-const recoveryError = computed(() => firstRecovery.value ? actionError(props.game, "rest") : "");
 const encounter = computed(() => encounters[Math.min(q.value.cleared, 2)]!);
 const power = computed(() => readiness(props.game));
 const beforeRealm = computed(() => readiness({ ...props.game, realm: 0 }));
-const firstArray = computed(() => q.value.cleared === 1 && (props.arrayInspection || props.game.journey.learning.relic));
+const inspectBeforeGift = ref(false);
+function inspectArray() {
+  if (props.game.adventure.road.stage === "pass") emit("route");
+  else inspectBeforeGift.value = true;
+}
+const firstArray = computed(() => q.value.cleared === 1 && (props.arrayInspection || inspectBeforeGift.value || props.game.journey.learning.relic));
+const delivery = computed(() => deliveryScene(q.value.cargo));
+const arrayOptions = computed(() => arrayChoices(props.game));
 const arrayAftermath = computed(() => q.value.cleared === 2 && props.game.realm === 0 && !!q.value.arrayApproach);
-const actions = computed<
-  { action: ExpeditionAction; label: string; hint?: string }[]
->(() =>
-  !q.value.accepted
-    ? [{ action: "accept", label: props.cartInspection ? "接下护送与旧阵委托" : "接取护送与旧阵委托" }]
-    : q.value.cleared === 3
-      ? []
-      : q.value.duel
-        ? [
-            ...(Object.keys(moves) as Move[]).map((action) => ({
-              action,
-              label: moves[action],
-              hint: moveHint(props.game, action),
-            })),
-            { action: "withdraw", label: "主动撤回 · 不新增伤势" },
-          ]
-        : q.value.cleared === 1
-          ? [
-              ...Object.values(arrayApproaches)
-                .filter(plan => props.game.journey.relics[plan.relic] > 0)
-                .map(plan => ({ action: plan.action, label: plan.label, hint: plan.detail })),
-              { action: "studyArray", label: "辨认阵纹 · 神识 6 / 心得 2" },
-              { action: "healArray", label: "温养草根 · 消耗灵草 4" },
-            ]
-          : [{ action: "enter", label: props.cartInspection ? "护送药车，动身迎战" : "备齐补给，开始交锋", hint: props.cartInspection ? `筹备一月 · 灵石 ${encounter.value.cost}，若遇旧约先赴约` : undefined }],
-);
-const quotedActions = computed(() => actions.value.map(action => ({
-  ...action,
-  error: expeditionError(props.game, action.action),
-})));
+const departure = computed(() => {
+  const action: "enter" | "accept" = q.value.accepted ? "enter" : "accept";
+  const label = action === "accept"
+    ? props.cartInspection ? "接下护送与旧阵委托" : "接取护送与旧阵委托"
+    : props.cartInspection ? "护送药车，动身迎战" : "备齐补给，开始交锋";
+  return { action, label, error: expeditionError(props.game, action) };
+});
 const arrayOpeningError = computed(() => unopenedArray.value ? expeditionError(props.game, "enter") : "");
 let submitted: { game: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
@@ -219,7 +199,7 @@ function combatMove(id: string) {
   <Teleport to="body" :disabled="!snapshot">
   <section
     class="expedition-panel"
-    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo, 'array-battle': snapshot && fieldQuest.cleared === 2, 'compact-array': !snapshot && (firstArray || arrayAftermath || unopenedArray || q.cleared === 3) }"
+    :class="{ 'active-battle': snapshot, 'cart-battle': snapshot && fieldQuest.cleared === 0 && fieldQuest.cargo, 'array-battle': snapshot && fieldQuest.cleared === 2, 'compact-array': !snapshot && (q.cleared === 1 || arrayAftermath || unopenedArray || q.cleared === 3) }"
     aria-label="青嶂关冒险委托"
   >
     <template v-if="snapshot">
@@ -246,19 +226,42 @@ function combatMove(id: string) {
     <template v-else-if="firstArray || arrayAftermath">
       <ArrayCurrent :approach="q.arrayApproach" />
       <p v-if="arrayAftermath" class="array-cost">{{ arrayTagRecognition }} 青嶂封住了阵口，待你筑基再一同回来。</p>
-      <p v-else class="array-cost">寻阵筹备一月、灵石 {{ encounter.cost }}。若遇旧约，先停下处理。</p>
+      <p v-else class="array-cost">取签需一月、灵石 {{ encounter.cost }}。若遇旧约，先停下处理。</p>
       <div class="expedition-actions array-actions">
         <button
-          v-for="a in firstArray ? quotedActions : []"
-          :key="a.action"
+          v-for="a in firstArray ? arrayOptions : []"
+          :key="a.label"
           :disabled="busy || !!a.error"
-          @click="emit('act', { type: 'expedition', action: a.action })"
+          @click="emit('act', a.intent)"
         >
           {{ a.label }}<small v-if="a.error || a.hint">{{ a.error || a.hint }}</small>
         </button>
+        <button v-if="firstArray && inspectBeforeGift && !game.journey.learning.relic"
+          @click="inspectBeforeGift = false">回看药队谢礼</button>
+        <details v-if="firstArray && advice.length">
+          <summary>就地整备</summary>
+          <div class="expedition-actions">
+            <button v-for="tip in advice" :key="tip.label" :disabled="busy || !!tip.error" @click="emit('act', tip.intent)">
+              {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
+            </button>
+          </div>
+        </details>
         <button :disabled="busy" @click="emit('cultivate')">{{ arrayAftermath ? "回洞府修行" : "回洞府整备" }}</button>
       </div>
-      <p v-if="!game.journey.learning.relic">护送谢礼由药队保管，可以到药车边挑选。</p>
+      <p v-if="!game.journey.learning.relic && (!inspectBeforeGift || arrayAftermath)">护送谢礼由药队保管，可在「归来谢礼」挑选。</p>
+    </template>
+    <template v-else-if="q.cleared === 1">
+      <LearningChoices :game="game" :busy="busy" relic-only @act="emit('act', $event)" />
+      <div class="expedition-actions array-actions">
+        <button :disabled="busy" @click="inspectArray">
+          暂存谢礼，先看古阵
+        </button>
+      </div>
+      <figure v-if="delivery" class="cargo-vignette">
+        <img :src="delivery.image" alt="" />
+        <figcaption>{{ delivery.text }}</figcaption>
+      </figure>
+      <details v-if="q.last"><summary>护送所得</summary>{{ q.last }}</details>
     </template>
     <template v-else-if="q.cleared === 3">
       <ExpeditionResolution :game="game" compact>
@@ -280,24 +283,17 @@ function combatMove(id: string) {
         </button>
       </div>
       <h3 v-else-if="!cartInspection">青嶂关 · 护送与旧阵</h3>
-      <div v-if="firstRecovery" class="expedition-recovery">
-        <p>车把式替你把药车停稳。现有伤势 {{ game.injury }}，静养后还可继续护车。</p>
-        <button :disabled="busy || !!recoveryError" @click="emit('act', firstRecovery.intent)">
-          {{ firstRecovery.label }}<small v-if="recoveryError">{{ recoveryError }}</small>
+      <div v-if="q.cleared === 0 && advice.length" class="expedition-recovery">
+        <button v-for="tip in advice" :key="tip.label" :disabled="busy || !!tip.error" @click="emit('act', tip.intent)">
+          {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
         </button>
       </div>
-      <LearningChoices v-if="q.cleared === 1 && !game.journey.learning.relic" :game="game" :busy="busy" relic-only
-        @act="emit('act', $event)" />
-      <BattleStage v-if="arrival && (arrival !== 'win' || q.cleared !== 1 || !q.cargo)"
+      <BattleStage v-if="arrival"
         :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
         :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
       <figure v-if="q.cleared === 0 && !arrival && !cartInspection" class="cargo-vignette">
         <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
         <figcaption>车把式掸掉根须上的泥。“我看他冲着人来的，谁知道他擦着车身就过去了。”他起身，把你们车尾的绳结又紧了一扣。</figcaption>
-      </figure>
-      <figure v-else-if="q.cleared === 1 && q.cargo && q.cargo !== 'tied'" class="cargo-vignette">
-        <img :src="q.cargo === 'scattered' ? '/art/escort/parcels.webp' : '/art/escort/handoff.webp'" alt="" />
-        <figcaption>{{ cargoDelivery[q.cargo] }}</figcaption>
       </figure>
       <template v-if="!cartInspection || preparing">
       <details><summary>药队行程</summary><ol>
@@ -309,27 +305,19 @@ function combatMove(id: string) {
         郁青把账册揣进怀里，在车辕边给你留了个位置。
       </p>
       <template v-else-if="q.cleared < 3">
-        <h4>
-          {{ encounter.name
-          }}<template v-if="q.cleared !== 1">
-            · {{ encounter.foe }} · {{ opponentRealmName(encounter) }}</template
-          >
-        </h4>
-        <p v-if="q.cleared !== 1 && q.cleared < 3">
+        <h4>{{ encounter.name }} · {{ encounter.foe }} · {{ opponentRealmName(encounter) }}</h4>
+        <p>
           {{ combatText(realmPressure(game, encounter).description, activeCombatScale(game)) }}
         </p>
         <p v-if="!unopenedArray || q.effect === 'loss'">
           {{
-            q.cleared === 1
-              ? "药签上的印记通往旧阵。阵眼被乱流和草根缠住，下面似乎压着一件旧物。"
-              : q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || encounter.story
+            q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || encounter.story
           }}
         </p>
         <p v-if="!q.duel">
           <template v-if="unopenedArray">若遇旧约先赴约。</template>
           <template v-else>行前回山下休整、筹备一月（若遇旧约先赴约），灵石 {{ encounter.cost }}；</template>
-          首次完成奖励灵石 {{ encounter.reward }}、灵草
-          2。失败保留已过小关，伤势 +1。
+          首次完成奖励灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}。失败保留已过小关，伤势 +1。
         </p>
         <p v-if="game.realm === 1" class="muted">
           筑基护体已生效：相同准备下，基础伤害 {{ beforeRealm.damage }} →
@@ -363,35 +351,23 @@ function combatMove(id: string) {
           :enemy-max="meters.enemyMax"
         />
       </template>
-      <BattleStage
-        :gender="game.social.gender"
-        :realm="game.realm"
-        v-if="!arrival && q.effect === 'win' && !q.duel && q.cleared !== 2 && (q.cleared !== 1 || !q.cargo)"
-        :quest="q"
-        :foe="encounters[Math.max(0, q.cleared - 1)]!.foe"
-      />
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
       </template>
       <div class="expedition-actions">
-        <template v-if="!unopenedArray">
-          <button
-            v-for="a in quotedActions"
-            :key="a.action"
-            :disabled="busy || !!a.error"
-            @click="emit('act', { type: 'expedition', action: a.action })"
-          >
-            {{ a.label
-            }}<small v-if="a.error || a.hint">{{ a.error || a.hint }}</small>
-          </button>
-        </template>
-        <button :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
-        <template v-if="preparing"><button
-          v-for="tip in advice.filter(tip => tip !== firstRecovery)"
+        <button v-if="!unopenedArray" :key="departure.action" :disabled="busy || !!departure.error"
+          @click="emit('act', { type: 'expedition', action: departure.action })">
+          {{ departure.label }}
+          <small v-if="cartInspection && q.accepted">筹备一月 · 灵石 {{ encounter.cost }} · 失利伤势 +1，若遇旧约先赴约</small>
+          <small v-if="departure.error">{{ departure.error }}</small>
+        </button>
+        <button v-if="cartInspection || (q.cleared !== 0 && advice.length)" :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
+        <template v-if="preparing && q.cleared !== 0"><button
+          v-for="tip in advice"
           :key="tip.label"
-          :disabled="busy || !!game.pending || game.status !== 'alive'"
+          :disabled="busy || !!tip.error"
           @click="emit('act', tip.intent)"
         >
-          {{ tip.label }}<small>{{ tip.text }}</small>
+          {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
         </button>
         </template><button
           v-if="!q.duel && q.accepted && q.cleared < 3"
@@ -415,6 +391,8 @@ function combatMove(id: string) {
   margin: 16px 0;
 }
 .compact-array { padding: 12px; margin: 0; }
+.expedition-recovery { display:grid; gap:6px; margin-bottom:10px; }
+.expedition-recovery button { padding:7px 10px; }
 .array-opening p { margin: 0; }
 .array-cost { margin: 0 0 8px; }
 .array-actions { gap: 6px; }

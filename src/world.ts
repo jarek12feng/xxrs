@@ -60,6 +60,7 @@ import { qiNarrativeActive } from "./qi-journey/narrative";
 import { runAscension, type AscensionAction } from "./ascension/rules";
 import { validAscension, type Ascension } from "./ascension/state";
 import { settleResources } from "./economy";
+import { herbBundle } from "./economy/prices";
 import { previewEncounter, resolveEncounter } from "./combat";
 import { evaluateEquipment, applyEquipmentChange } from "./equipment";
 import { combatSense } from "./spirit";
@@ -1138,7 +1139,7 @@ function dispatchCommand(input: State, c: Command): State {
       log(s, "所购灵材已收入行囊，可按丹方或器谱使用。");
       return accept();
     case "supplies":
-      if (settleResources(s, {stones: 8}, {herbs: 4}).error) return input;
+      if (settleResources(s, herbBundle.cost, herbBundle.reward).error) return input;
       log(s, "坊市购得灵草四株，可用于灵器炼制、炼丹或与守境妖修交涉。");
       return accept();
     case "equipRelic": {

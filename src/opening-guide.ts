@@ -1,11 +1,27 @@
 import { hasCultivationKit } from './initiation/rules';
 import { rescueEcho, type State } from "./core";
 import { expeditionGoal } from "./expedition/progression";
+import { activityInterruption } from "./scene-activity";
+import { canCompleteMedicine, roadGoal } from "./road";
+import { loopDef } from "./short-loop/content";
+
+// The destination and the label must describe the same stop, including after a calendar event.
+export function openingMarketStop(s: State) {
+  const r = s.adventure.road;
+  if (r.stage !== "market" || r.passed || s.expedition.accepted) return;
+  const work = s.shortLoops.work;
+  const job = work && loopDef(work.def);
+  if (job) return { point: "work", label: "回坊市续办" + job.title };
+  if (r.map) return { point: "objects", label: "回航图旁，准备去青嶂关" };
+  if (!r.commission) return { point: "person", label: "去图摊找郁青" };
+  return canCompleteMedicine(s)
+    ? { point: "person", label: "回郁青处拼合航图" }
+    : { point: "work", label: "去药铺看分拣潮药" };
+}
 // Read-only coaching. No timers, rewards, randomness or extra save fields.
 export function openingGuide(s: State) {
   if (s.status !== "alive" || s.adventure.step !== "done") return null;
-  if (s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel)
-    return null;
+  if (activityInterruption(s)) return null;
   if (s.realm >= 2) return null;
   if (s.realm === 1) {
     if (!s.expedition.accepted || s.expedition.cleared !== 2) return null;
@@ -40,7 +56,7 @@ export function openingGuide(s: State) {
       title: "第一段归路已完成",
       body: echo || "药工已经平安归家。旧航图指向山外，先听听他的消息。",
       action: "road" as const,
-      label: "回访药工，看看后来发生的事",
+      label: "回访药工，打听药队的去向",
     };
   if (
     s.expedition.cleared === 1 &&
@@ -58,6 +74,13 @@ export function openingGuide(s: State) {
   };
   const r = s.adventure.road,
     q = s.expedition;
+  const stop = openingMarketStop(s);
+  if (stop) return {
+    title: r.map ? "山道护送" : "坊市问路",
+    body: s.shortLoops.work ? "上次的差事还留在掌柜那里，可以从上回停下的地方继续。" : roadGoal(s),
+    action: "road" as const,
+    label: stop.label,
+  };
   if (!r.map)
     return {
       title: "坊市问路",
@@ -80,7 +103,7 @@ export function openingGuide(s: State) {
           ? "观察来招，护住药车。若败退，可先静养，再来一试。"
           : "阵眼被乱流与草根缠住。寻踪所得的药签指向这里，准备方式可在阵前查看。",
       action: "road" as const,
-      label: "返回关口",
+      label: q.cleared === 0 ? "回药车旁整备" : !s.journey.learning.relic ? "回药车旁挑选谢礼" : "回关口查探古阵",
     };
   if (q.accepted && q.cleared === 2)
     return s.qi < 360

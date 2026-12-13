@@ -5,6 +5,7 @@ import { it, expect } from "vitest";
 import { dispatch, type Intent } from "../src/core";
 import Learning from "../src/LearningChoices.vue";
 import Practice from "../src/scene2d/FirstPractice.vue";
+import { practiceComparison } from "../src/scene2d/practice-comparison";
 function rescued() {
   let game = createGame("新学试招", "wood", 42);
   for (const [index, action] of (
@@ -51,6 +52,7 @@ it("谢礼木匣观察不领取；保存回传前不消失，成功后只领取�
     expect(commands).toEqual([]);
     expect(JSON.stringify(game.value)).toBe(before);
     expect([...host.querySelectorAll(".manual-gifts .heading > span")].map(el => el.textContent)).toEqual(["守势", "反击", "辨影"]);
+    expect([...host.querySelectorAll(".manual-gifts .heading small")].map(el => el.textContent)).toEqual(["采药 · 吐纳更快", "练剑积剑意", "劳作积修为"]);
     const uses = [...host.querySelectorAll(".manual-gifts .use")].map(el => el.textContent);
     expect(uses[0]).toContain("伤害 −2");
     expect(uses[1]).toContain("承伤 +2");
@@ -81,6 +83,66 @@ it("谢礼木匣观察不领取；保存回传前不消失，成功后只领取�
   } finally {
     app.unmount();
   }
+});
+
+it.each([
+  ["spring", "guard", "守势", "脚踝", "青木缚形", "不回气"],
+  ["blade", "strike", "反击", "门户大开", "追风连剑", "截腕"],
+  ["breath", "discern", "辨影", "残影", "归元气刃", "先用守势"],
+] as const)("选学 %s 后，阵影演示对应来招，换招不改题，出招后才看护送用途", async (choice, move, label, tell, art, limit) => {
+  const game = dispatch(rescued(), { type: "learning", choice, equip: true, id: "practice-" + choice });
+  const before = structuredClone(game);
+  const host = document.createElement("div");
+  const app = createApp(Practice, { game, busy: false, standalone: true });
+  app.mount(host);
+  try {
+    const prompt = () => host.querySelector(".practice-tell")!.textContent!;
+    expect(prompt()).toContain(tell);
+    expect(prompt()).toContain(label);
+    expect(prompt()).not.toContain(art);
+    expect(host.querySelector('.practice-moves [aria-pressed="true"], .exchange-reading')).toBeNull();
+    const trial = practiceComparison(game, move);
+    expect(trial.basic?.correct).toBe(true);
+    expect(trial.actual?.correct).toBe(true);
+    const exchange = choice === "spring" ? trial.supplied : trial.actual;
+    expect(exchange!.damage - trial.basic!.damage).toBe({ spring: -2, blade: 8, breath: 2 }[choice]);
+    expect(exchange!.incoming - trial.basic!.incoming).toBe({ spring: 0, blade: 2, breath: -2 }[choice]);
+    expect(exchange!.healing).toBe(choice === "spring" ? 7 : 0);
+    const offMove = move === "strike" ? "guard" : "strike";
+    expect(practiceComparison(game, offMove).actual?.correct).toBe(false);
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>(".practice-moves button")];
+    buttons.find(button => button.textContent?.trim() !== label)!.click();
+    await nextTick();
+    expect(prompt()).toContain(label);
+    expect(prompt()).not.toContain(art);
+    buttons.find(button => button.textContent?.trim() === label)!.click();
+    await nextTick();
+    expect(prompt()).toContain(art);
+    expect(prompt()).toContain(limit);
+    expect(game).toEqual(before);
+  } finally { app.unmount(); }
+});
+
+it("选已知主修显示折石与原主修保留，确认前不改变角色", async () => {
+  const game = rescued();
+  game.journey.known.push("blade");
+  game.journey.main = "blade";
+  const host = document.createElement("div");
+  const commands: Intent[] = [];
+  const app = createApp(Learning, { game, busy: false, onAct: (i: Intent) => commands.push(i) });
+  app.mount(host);
+  try {
+    expect(host.textContent).toContain("改选别册仍保留原功法");
+    const choice = host.querySelectorAll<HTMLButtonElement>(".manual-gifts .gift-option button")[1]!;
+    expect(choice.textContent).toContain("领石并主修");
+    expect(commands).toHaveLength(0);
+    choice.click();
+    expect(commands).toEqual([{ type: "learning", choice: "blade", equip: true }]);
+    const after = dispatch(game, { ...commands[0]!, id: "known-book" });
+    expect(after.stones - game.stones).toBe(20);
+    expect(after.journey.main).toBe("blade");
+    expect(after.journey.known).toEqual(game.journey.known);
+  } finally { app.unmount(); }
 });
 it("抄本和法器都未领取时可以分别查看，确认后才发出领受命令", async () => {
   const game = rescued();
@@ -199,6 +261,9 @@ it("缺草时可以借草重试守势，同招显示回气差异，换招后收�
     expect(host.querySelector(".exchange-reading tbody tr:last-child")?.textContent).toBe("回气07");
     await click("辨影");
     expect(host.querySelector(".herb-trial")).toBeNull();
+    await click("守势");
+    expect(host.querySelector(".exchange-reading")?.textContent).toContain("袖中没有灵草");
+    expect(host.querySelector(".exchange-reading")?.textContent).not.toContain("带草守势");
     expect(JSON.stringify(game)).toBe(before);
   } finally { app.unmount(); }
 });

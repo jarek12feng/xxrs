@@ -596,6 +596,9 @@ async function followOpening() {
       if (game.value?.adventure.road.stage === "home") {
         if (game.value.adventure.road.thanked) globalTravel.open({ type: "road", action: "market" });
         else await worldAct({ type: "road", action: "thanks" });
+      } else if (game.value?.realm === 0 && game.value.expedition.cleared < 2) {
+        await nextTick();
+        storyScenes.value?.openRoadObjective();
       }
       break;
     case "cultivate":
@@ -1763,6 +1766,8 @@ onUnmounted(() => {
               <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
               <strong v-else>元婴初成 · 出关与护渡</strong>
               <p>{{ nextGoal(game) }}</p>
+              <button v-if="opening && !game.realm && game.qi < 120 && game.journey.learning.book && game.expedition.cleared < 2 && ['road','skills','gear'].includes(opening.action)"
+                class="opening-outing" :disabled="ui.busy || ui.running || receiptExpanded" @click="followOpening">{{ opening.label }}</button>
               <button v-if="game.injury" :disabled="ui.busy || ui.running" @click="activity = 'rest'; openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
             <button v-if="ui.running" class="cultivation-pause" @click="ui.running = false">暂停当前修行</button>

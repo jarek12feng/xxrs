@@ -10,3 +10,9 @@ export const retailPrices = {
   ward: 20,
   spirit: 4800,
 } as const;
+
+const bundleSize = 4;
+export const herbBundle = {
+  cost: { stones: retailPrices.herbs * bundleSize },
+  reward: { herbs: bundleSize },
+} as const;

@@ -726,7 +726,7 @@ const ritualText = {
   body:has(:is(.golden-core, .golden-story, .cave-stage, [data-stage="golden-artifact"], [data-stage="nascent-soul"], [data-stage="relic-cache"]) .narrative-inspector, .narrative-inspector .preparation, .cultivation-panel):not(:has(.after-world.voyage)) .receipt-dock :is(.receipt-brief, .receipt-time, .eyebrow) { display: none; }
 }
 @media (min-width: 601px) {
-  body:has(.learning-scene) .receipt-dock {
+  body:has(.learning-scene, .market-map .market-departure, .pass-cart .narrative-inspector) .receipt-dock {
     left: 16px;
     right: auto;
     bottom: 76px;

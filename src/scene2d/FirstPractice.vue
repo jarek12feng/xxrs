@@ -5,7 +5,7 @@ import NarrativeStage, { type SceneHotspot } from "./NarrativeStage.vue";
 import type { State } from "../core";
 import { techniques } from "../core";
 import { combatStyle } from "../combat/game";
-import { practiceComparison } from "./practice-comparison";
+import { practiceComparison, practiceLesson } from "./practice-comparison";
 import { workshopQuote } from "../workshop/rules";
 import { loopDef } from "../short-loop/content";
 import PracticeComparison from "./PracticeComparison.vue";
@@ -31,7 +31,7 @@ const borrowedHerb = ref(false);
 const practiceMoves = ref<HTMLElement>();
 function practice(id: Move, borrow = borrowedHerb.value) {
   if (props.busy) return;
-  borrowedHerb.value = borrow;
+  borrowedHerb.value = id === "guard" && borrow;
   move.value = id;
   stroke.value++;
   // Reduced motion skips the lunge but still holds the chosen pose long enough to read.
@@ -45,14 +45,14 @@ async function borrowForFirstGuard() {
 }
 
 const move = ref<Move | null>(null);
-const reply = {
-  guard: "你沉下重心，阵影的锋沿在身前顿了一顿。",
-  strike: "你迎着剑影抢进半步，两道锋芒一错而过。",
-  discern: "你定睛看住阵影的后脚，扫来的剑路渐渐分明。",
-};
+const lesson = computed(() => practiceLesson(props.game));
 const practiceTell = computed(() => {
-  if (borrowedHerb.value && move.value === "guard") return "你借草气稳住脚跟，吐息又接上了一轮。";
-  return move.value ? reply[move.value] : "阵影的剑尖压得很低，正对着你的脚踝。";
+  const cue = lesson.value;
+  if (!cue) return style.value.description;
+  if (!move.value) return cue.opening;
+  if (move.value !== cue.move) return cue.retry;
+  const reply = borrowedHerb.value ? "你借草气稳住脚跟，吐息又接上了一轮。" : cue.response;
+  return props.game.expedition.cleared === 0 ? reply + cue.escort : reply;
 });
 const open = ref(false);
 watch(
@@ -73,8 +73,7 @@ const moves = [
   ["strike", "反击"],
   ["discern", "辨影"],
 ] as const;
-const comparison = computed(() => move.value || main.value === "spring"
-  ? practiceComparison(props.game, move.value ?? "guard") : null);
+const comparison = computed(() => move.value ? practiceComparison(props.game, move.value) : null);
 const swordOffer = computed(() => {
   const s = props.game;
   if (move.value !== "strike" || s.journey.main !== "blade" || s.realm || s.journey.relics.sword) return "";
@@ -131,8 +130,8 @@ const swordOffer = computed(() => {
     </template>
     <div class="practice-console">
       <div>
-        <p class="practice-tell">{{ practiceTell }}</p>
-        <button v-if="move !== 'guard' && !borrowedHerb && comparison?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
+        <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
+        <button v-if="move !== 'guard' && lesson?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
           借一株草，试守回气
         </button>
         <div ref="practiceMoves" class="practice-moves">
@@ -189,7 +188,7 @@ const swordOffer = computed(() => {
         <span>练习阵影</span>
         <i v-if="playback.frame.value" class="practice-trace" aria-hidden="true"></i>
       </div>
-      <p>{{ practiceTell }}</p>
+      <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
       <div class="practice-moves">
         <button
           v-for="[id, label] in moves"
@@ -378,7 +377,7 @@ const swordOffer = computed(() => {
 .practice-stage :deep(.narrative-notes .narrative-inspector-heading) {
   display: flex;
 }
-.practice-stage :deep(.inspector-status) { padding: 6px 0; margin-bottom: 8px; }
+.practice-stage :deep(.inspector-status) { padding: 0 0 6px; }
 .practice-console {
   display: grid;
   grid-template-columns: 1fr;
@@ -434,6 +433,7 @@ const swordOffer = computed(() => {
 .borrowed-herb.guard .practice-trace { border-color:#bfdca4; box-shadow:0 7px 12px -7px #aee29e; }
 .practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
 .practice-console .practice-borrow { margin-bottom: 8px; }
+.practice-stage .practice-console details:last-child { margin-bottom:0; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
 .practice-departure .practice-next { flex-basis:100%; margin:0; font-size:var(--scene-panel-detail,14px); line-height:1.5; }
 .first-practice-yard :deep(.npc-speech[data-speaker="guide"]::after) {content:none}
@@ -447,12 +447,13 @@ const swordOffer = computed(() => {
     box-sizing:border-box; padding:18px 22px;
   }
   .practice-stage :deep(.narrative-inspector:not(.narrative-notes)) {
-    display:grid; grid-template-rows:minmax(0,auto) auto; gap:8px;
+    display:flex; flex-direction:column; gap:8px;
     overflow:hidden;
   }
   .practice-stage :deep(.narrative-inspector:not(.narrative-notes) .scene-observation) {
-    min-height:0; overflow:auto; scrollbar-width:thin; padding-inline-end:4px;
+    min-height:0; overflow:auto; scrollbar-width:thin; padding-inline-end:4px; gap:8px;
   }
+  .practice-departure { flex-shrink:0; }
   .practice-actors > img { left:16%; bottom:23%; height:35%; }
   .practice-target { left:38%; bottom:23%; width:17%; height:31%; }
   .practice-trace { left:28%; bottom:28%; width:17%; }
