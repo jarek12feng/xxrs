@@ -14,7 +14,7 @@ import {
   settlePassage,
   type Passage,
 } from "./passage";
-import { medicineOpening, qiExpectedMove, qiTacticalCue } from "./tactics";
+import { medicineOpening, qiExpectedMove, qiTacticalCue, springBeat } from "./tactics";
 import { runWorkshop, workshopQuote } from "../workshop/rules";
 import { isPersonAction, personError, personQuote, settlePerson } from "./people";
 import {
@@ -210,12 +210,19 @@ export function qiArtContext(s: State) {
   return e && d ? gameArtContext(s, {previous:d.effect, opponent:e.kind === '妖兽' ? 'beast' : e.kind === '傀儡' ? 'array' : 'human', tell:qiExpectedMove(s,e.identity,e.pattern)}) : null;
 }
 export const qiArts = (s: State) => gameArts(qiArtContext(s));
+export function innerDuel(s: State, vigor: number) {
+  const foe = qiSites[s.qiJourney.gates]!.enemies[1];
+  return { ...startRealmBattle(s, vigor, foe.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
+}
 export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const q = s.qiJourney,
     e = qiEnemy(s);
   if (!q.duel || !e) return null;
   const expected = qiExpectedMove(s, e.identity, e.pattern);
   const adjustments: CombatAdjustment[] = [];
+  const beat = springBeat(s, e.identity, e.pattern);
+  const response = beat?.adjustments?.[move];
+  if (response) adjustments.push(response);
   // Against beasts, guarding is a real defensive choice even outside the ideal tell.
   // Constructs already apply their own guard tradeoff in the combat engine.
   if (e.kind === "妖兽" && move === "guard") {
@@ -227,19 +234,19 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   }
   const spring = springStrikeAdjustment(s, move);
   if (spring) adjustments.push(spring);
-  const correct = expected === move;
+  const correct = beat?.responses.includes(move) ?? expected === move;
   if (
     e.identity === "redback-badger" &&
     move === "strike" &&
     expected !== "strike"
   )
-    adjustments.push({ phase: "power", damage: -4 });
+    adjustments.push({ phase: "power", damage: -4, note: "反击擦过背甲，伤害 −4。" });
   if (
     e.identity === "spring-python" &&
     expected === "discern" &&
     move !== "discern"
   )
-    adjustments.push({ phase: "power", armor: -3 });
+    adjustments.push({ phase: "power", armor: -3, note: "未辨清倒影，受袭时多承伤 3。" });
   if (e.identity === "corridor-guardian" && move === "discern" && correct)
     adjustments.push({ phase: "power", damage: 3 });
   const lesson = e.kind === "妖兽" && q.people.beastLesson ? "beast" : e.kind === "傀儡" && q.people.constructLesson ? "construct" : null;
@@ -250,22 +257,22 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
       : applied ? "裴铸教的辨枢手法认出真阵眼：本合承伤 −2。" : "辨枢手法未触发：这一合未正确辨清阵影。" });
   }
   if (medicineOpening(s, e.identity))
-    adjustments.push({ phase: "power", armor: 4 });
-  if (medicineOpening(s, e.identity))
-    adjustments.push({ phase: "power", note: "药气诱开蛇首，本合承伤 −4。" });
+    adjustments.push({ phase: "power", armor: 4, note: "药气诱开蛇首，本合承伤 −4。" });
   if (e.kind === "妖兽" && move === "guard")
     adjustments.push({ phase: "power", note: "收势护身：伤害 −3、承伤 −4。" });
   const context=art ? qiArtContext(s) : null;
-  return tacticalPreview(s, {
+  const preview = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
-    encounter: { ...e, pattern: Array<Move>(e.pattern.length).fill(expected) },
+    encounter: { ...e, responses: beat?.responses ?? [expected] },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",
     power: qiPower(s),
     adjustments,
   });
+  if (!preview) return null;
+  return { ...preview, counterRisk: response?.phase === "exchange" && response.incoming > 0 };
 }
 export function qiEnemyTell(s: State) {
   const e = qiEnemy(s),
@@ -274,7 +281,7 @@ export function qiEnemyTell(s: State) {
   if (s.qiJourney.valleyTrial?.lured) return valleyObservation(s);
   return medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
-    : e.tells[d.turn % e.pattern.length];
+    : springBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
 }
 export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
   const duel = s.qiJourney.duel;
@@ -413,7 +420,7 @@ export function runQiJourney(
     const p = settlePassage(s, a as Passage, qiPower(s).hp);
     if (p.error) return input;
     q.node = 3;
-    q.duel = { ...startRealmBattle(s, p.vigor, qiEnemy(s)!.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
+    q.duel = innerDuel(s, p.vigor);
     q.last = `${p.label}：${p.cost}，以气势 ${p.vigor} 进入深处。`;
   } else {
     q.gates++;

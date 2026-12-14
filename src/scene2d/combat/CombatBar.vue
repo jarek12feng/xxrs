@@ -9,6 +9,7 @@ export interface CombatOption {
   category?: "art";
   label: string;
   detail?: string;
+  brief?: string;
   preview?: string;
   warning?: string;
   forecast?: TurnExchange & { outcome?: BattleOutcome };
@@ -92,7 +93,8 @@ function retreat() {
         @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">
+        ><small v-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
+        <small v-else-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">
           {{ option.forecast.outcome === 'win' ? '抢先制胜' : '伤敌 ' + option.forecast.damage }}<template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template><template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>
         </small><small v-else-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button
       ><button

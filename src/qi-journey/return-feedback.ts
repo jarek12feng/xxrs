@@ -4,27 +4,48 @@ import { firstSpringRetry, firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qi
 import { qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { passageHerbs } from './passage';
 
-function firstSpringNext(s: State) {
+export interface SpringRetry {
+  title: string;
+  hint: string;
+  guidance: string;
+  activity?: 'work' | 'gather';
+}
+
+function firstSpringNext(s: State): Omit<SpringRetry, 'title'> {
   const site = qiSites[0];
-  if (s.injury > qiEntryMaxInjury)
-    return `先到「洞府修行」养伤，伤势降到 ${qiEntryMaxInjury} 或更低才能入谷。`;
-  if (!s.journey.main) return '先到「功法」装配一门主修功法，再进谷。';
-  if (s.stones < site.fee)
-    return `还差灵石${site.fee - s.stones}。先到「洞府修行」劳作筹盘缠。`;
+  if (s.injury > qiEntryMaxInjury) return {
+    hint: `伤势降到 ${qiEntryMaxInjury} 或更低才能入谷。`,
+    guidance: `先到「洞府修行」养伤，伤势降到 ${qiEntryMaxInjury} 或更低才能入谷。`,
+  };
+  if (!s.journey.main) {
+    const hint = '先到「功法」装配一门主修功法，再进谷。';
+    return { hint, guidance: hint };
+  }
+  if (s.stones < site.fee) return {
+    hint: `入谷还差灵石 ${site.fee - s.stones}。`,
+    guidance: `还差灵石${site.fee - s.stones}。先到「洞府修行」劳作筹盘缠。`,
+    activity: 'work',
+  };
 
   const alternatives = (['sword', 'array'] as const).filter(route => !qiEntryRouteError(s, route));
   const medicineReady = !qiEntryRouteError(s, 'medicine');
-  if (!medicineReady && !alternatives.length)
-    return `可先到「洞府修行」采药，补齐药理护身还差的 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`;
+  if (!medicineReady && !alternatives.length) return {
+    hint: `药理护身还差 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`,
+    guidance: `可先到「洞府修行」采药，补齐药理护身还差的 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`,
+    activity: 'gather',
+  };
 
   const routes = medicineReady ? ['medicine' as const, ...alternatives] : alternatives;
   const names = routes.map(route => `「${qiRoutes[route].name}」`).join('或');
   const enter = `可回到「${site.name}」选择入谷方式。可用${names}。`;
   const entryHerbs = alternatives.length ? 0 : qiEntryMedicineHerbs;
   const crossing = `给逆流处的「草药护脉」另留 ${passageHerbs} 株灵草。`;
-  if (s.herbs < entryHerbs + passageHerbs)
-    return `${enter}想用草药过逆流，可到「洞府修行」采药，${crossing}`;
-  return `${enter}想用草药过逆流，可${crossing}`;
+  const short = s.herbs < entryHerbs + passageHerbs;
+  return {
+    hint: `可用${names}。${short ? `若想用草药过逆流，可另备 ${passageHerbs} 株。` : ''}`,
+    guidance: `${enter}想用草药过逆流，可${short ? '到「洞府修行」采药，' : ''}${crossing}`,
+    activity: short ? 'gather' : undefined,
+  };
 }
 
 /** Read only an explicit return from the current expedition, never infer one from injury. */
@@ -41,6 +62,7 @@ export function qiReturnFeedback(s:State){
  }
  let kind:'loss'|'withdraw'|undefined;
  let firstSpring=false;
+ let opponent: string | undefined;
  for(const entry of s.log){
   const text=entry.text;
   // A newer departure or completion supersedes every older return.
@@ -49,7 +71,8 @@ export function qiReturnFeedback(s:State){
   if(text==='撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。'){kind='withdraw';break;}
   if(text.endsWith('败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。')){
    const opening=text.split('。',1)[0]?.split('，').at(-1);
-   if(site.enemies.some(enemy=>opening?.startsWith(`${enemy.name}气势`))){kind='loss';firstSpring=q.gates===0;}
+   opponent = site.enemies.find(enemy=>opening?.startsWith(`${enemy.name}气势`))?.name;
+   if(opponent){kind='loss';firstSpring=q.gates===0;}
    break;
   }
  }
@@ -70,10 +93,14 @@ export function qiReturnFeedback(s:State){
  const supplyHint=missingHerbs
   ? purchaseGap ? `可自行采药；若买一份灵草4需8灵石，连同入山费用还差灵石${purchaseGap}，可劳作筹齐。` : '可自行采药，或在坊市花8灵石买灵草4；现有灵石够购药并再次入山。'
   : missingStones ? '可先劳作筹齐入山费用。' : '';
- const next=firstSpring ? firstSpringNext(s) : shortages.length
+ const spring = firstSpring ? {
+   title: `${opponent ? `败于${opponent}` : '主动撤回 · 未添伤势'} · 当前伤势 ${s.injury}`,
+   ...firstSpringNext(s),
+ } : undefined;
+ const next=spring ? spring.guidance : shortages.length
   ? `${shortages.join('、')}。${supplyHint}` : '本次入山所需已备齐；可以再看功法与行装，也可以现在出发。';
  const outcome = kind === 'loss' ? `当前伤势 ${s.injury}。本次未取得${site.material}，修为与已炼化成果保留。`
   : '撤回未新增伤势，已用补给不返还。';
  const guidance=`${outcome}${cost}${firstSpring ? firstSpringRetry : ''}${next}回春散用于养伤，交锋中不能补回气势。`;
- return {kind,speaker,title:kind==='loss'?`从${site.name}败退`:'主动撤回山下',speechTurns:[recovery],guidance};
+ return {kind,speaker,title:kind==='loss'?`从${site.name}败退`:'主动撤回山下',speechTurns:[recovery],guidance,spring};
 }

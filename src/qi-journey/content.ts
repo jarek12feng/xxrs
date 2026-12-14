@@ -25,7 +25,7 @@ export const qiSites = [
         attack: 15,
         pattern: ["guard", "strike", "discern"] as Move[],
         tells: [
-          "岩獾伏低身体，背甲绷紧。",
+          "岩獾伏低身体，背甲绷紧。守住猛扑能让它翻身。",
           "扑击落空，腹部露出。",
           "碎石间传来两处爪声。",
         ],
@@ -40,7 +40,7 @@ export const qiSites = [
         attack: 18,
         pattern: ["discern", "guard", "strike", "guard"] as Move[],
         tells: [
-          "水面倒影先动，真身仍在草下。",
+          "水面倒影先动，真身仍在草下。辨影可找准七寸。",
           "蛇尾横扫泉口。",
           "吐息后鳞甲短暂张开。",
           "盘身收紧，准备再扫。",

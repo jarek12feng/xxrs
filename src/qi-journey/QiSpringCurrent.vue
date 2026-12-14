@@ -4,6 +4,7 @@ import type { State } from '../world';
 import { firstSpringRetry, qiSites } from './content';
 import { passageIds, passagePlan, type Passage } from './passage';
 import { qiPower } from './rules';
+import { springCrossingForecast } from './battle-forecast';
 
 const props = defineProps<{ game: State; busy: boolean; reading: string }>();
 const emit = defineEmits<{ choose: [action: Passage | 'withdraw'] }>();
@@ -16,7 +17,8 @@ const options = computed(() => {
     const displayCost = plan.herbs ? `灵草 ${plan.herbs} 株`
       : plan.ward ? `护脉丹 ${plan.ward} 枚`
       : plan.injury ? '不耗材，' + plan.cost : '不耗材';
-    return { action, ...plan, displayCost };
+    const first = springCrossingForecast(props.game, plan);
+    return { action, ...plan, displayCost, first };
   });
 });
 const available = computed(() => options.value.filter(option => !option.error));
@@ -50,7 +52,8 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
       >
         <strong>{{ option.label }}</strong>
         <small>{{ option.displayCost }}</small>
-        <span>迎战气势 {{ option.vigor }}</span>
+        <span>迎战气势 {{ option.vigor }}<template v-if="option.first && option.first.outcome !== 'loss'"> · 辨影后余 {{ option.first.battle.hp }}</template></span>
+        <small v-if="option.first?.outcome === 'loss'" class="crossing-risk">首合辨影也会败退</small>
       </button>
     </div>
     <button class="current-retreat" type="button" :disabled="busy" @click="emit('choose', 'withdraw')">
@@ -93,6 +96,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.current-choice .crossing-risk { color: #ffbd97; font-weight: bold; }
 
 .spring-current .current-choice small { margin: 0; }
 .spring-current .current-retreat { padding-block: 5px; background: #20342b; }

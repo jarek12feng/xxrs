@@ -58,9 +58,10 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   } as const;
   const p = options[action];
   // Injury reduces max vigor by five before entering the next fight.
-  const nextMax = maxVigor - (Math.min(6, s.injury + p.injury) - s.injury) * 5;
+  const injuryAfter = Math.min(6, s.injury + p.injury);
+  const nextMax = maxVigor - (injuryAfter - s.injury) * 5;
   return {
-    ...p,
+    ...p, injuryAfter,
     vigor: Math.max(1, Math.min(nextMax, s.qiJourney.vigor + p.recovery)),
   };
 }
@@ -69,6 +70,6 @@ export function settlePassage(s: State, action: Passage, maxVigor: number) {
   if (p.error) return p;
   const paid = settleResources(s, { herbs: p.herbs, ward: p.ward });
   if (paid.error) return { ...p, error: paid.error };
-  s.injury = Math.min(6, s.injury + p.injury);
+  s.injury = p.injuryAfter;
   return p;
 }

@@ -30,7 +30,7 @@ const result = computed(() => {
 });
 </script>
 <template>
-  <div v-if="result" class="lesson-result" :class="{ active: result.active }" role="status" aria-label="炼气亲习实战结果">
+  <div v-if="result" class="lesson-result" :class="{ active: result.active }" :title="result.detail" role="status" aria-label="炼气亲习实战结果">
     <strong>{{ result.title }} · {{ result.active ? '所学生效' : '本合未触发' }}</strong>
     <span>第 {{ result.turn }} 合 · {{ result.summary }}</span>
     <p>{{ result.detail }}</p>

@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it } from 'vitest';
+import { createApp, h, type App } from 'vue';
+import { createCultivator } from '../tools/cultivator-fixture';
+import { dispatch } from '../src/core';
+import Entry from '../src/qi-journey/QiSpringEntry.vue';
+import { passageHerbs } from '../src/qi-journey/passage';
+import type { QiRoute } from '../src/qi-journey/state';
+
+let app: App;
+afterEach(() => app.unmount());
+
+function show(main: 'spring' | 'blade' | 'breath', herbs: number, busy = false) {
+  const game = createCultivator('听泉', 'wood');
+  game.adventure.step = 'done';
+  game.story.stage = 'resolved';
+  game.qiJourney.preparations[0]!.medicine = 3;
+  game.journey.main = main;
+  Object.assign(game, { qi: 120, herbs, mastery: 4, sense: 8, study: 2 });
+  const before = structuredClone(game);
+  const entered: string[] = [];
+  const container = document.createElement('div');
+  app = createApp({ render: () => h(Entry, {
+    game, busy, onEnter: (action: `enter:${QiRoute}`) => entered.push(action),
+  }) });
+  app.mount(container);
+  expect(game).toEqual(before);
+  const buttons = [...container.querySelectorAll('button')];
+  return { buttons, entered, game, text: container.textContent };
+}
+
+it('compares remaining herbs before the two fights without reserving the optional crossing cost', () => {
+  const { buttons, entered, game, text } = show('spring', 4);
+  expect(text).toMatch(/岩獾.*逆流.*青蟒.*气势不自动回满/);
+  expect(text).toContain(`草药护脉须留 ${passageHerbs} 株`);
+  expect(text).toContain('长春诀');
+  expect(text).toContain('无草仍可卸力');
+  const actions = ['enter:medicine', 'enter:sword', 'enter:array'] as const;
+  expect(buttons).toHaveLength(actions.length);
+  actions.forEach((action, i) => {
+    const after = dispatch(game, { type: 'qiJourney', action, id: action });
+    expect(after.qiJourney.node).toBe(1);
+    expect(buttons[i]!.textContent).toContain(`余草 ${after.herbs} 株`);
+    buttons[i]!.click();
+  });
+  expect(entered).toEqual(actions);
+  expect(game.herbs).toBe(4);
+});
+
+it('shows the sword risk even when the medicine route is unaffordable', () => {
+  const { text, buttons } = show('blade', 1);
+  expect(text).toMatch(/听松剑经.*露腹.*反击.*未击倒.*承伤/);
+  expect(buttons[0]!.disabled).toBe(true);
+  expect(buttons[0]!.textContent).toContain('药理护身需要灵草 4');
+  expect(buttons[0]!.textContent).not.toContain('余草');
+  expect(buttons[1]!.disabled).toBe(false);
+});
+
+it('ties the split claw sounds to the equipped breath technique and respects the action lock', () => {
+  const { text, buttons, entered } = show('breath', 0, true);
+  expect(text).toMatch(/归元息.*两处爪声.*辨影/);
+  expect(text).not.toContain('长春诀');
+  buttons.forEach(button => button.click());
+  expect(entered).toEqual([]);
+});

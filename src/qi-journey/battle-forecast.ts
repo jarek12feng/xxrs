@@ -1,7 +1,8 @@
 import { resolveTurn, tacticalEffects, type CombatArt, type Move } from '../combat';
 import { attributeDamage } from '../combat/game';
 import { evaluateEquipment } from '../equipment';
-import { qiPreview } from './rules';
+import { innerDuel, qiPreview } from './rules';
+import type { passagePlan } from './passage';
 import type { State } from '../world';
 
 export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
@@ -9,14 +10,29 @@ export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
   const quote = qiPreview(s, move, art);
   if (!battle || !quote) return null;
   const turn = resolveTurn(battle, quote, { resolution: 'journey', turnLimit: 16 });
-  return { ...turn, potential: quote.damage };
+  return { ...turn, potential: quote.damage, counterRisk: quote.counterRisk };
+}
+
+// Only project the visible first response. No search, encounter commands or time advancement.
+export function springCrossingForecast(s: State, plan: ReturnType<typeof passagePlan>) {
+  const q = s.qiJourney;
+  if (plan.error || q.gates || q.trial || q.node !== 2) return null;
+  const next: State = {
+    ...s, herbs: s.herbs - plan.herbs, injury: plan.injuryAfter,
+    workshop: { ...s.workshop, ward: s.workshop.ward - plan.ward },
+    qiJourney: { ...q, node: 3 },
+  };
+  next.qiJourney.duel = innerDuel(next, plan.vigor);
+  return qiBattleForecast(next, 'discern');
 }
 
 export function springActionRisk(forecast: ReturnType<typeof qiBattleForecast> | undefined) {
   if (!forecast) return {};
   const herbs = forecast.herbs ? ` · 耗草 ${forecast.herbs}` : '';
   return {
-    detail: `承伤 ${forecast.incoming} · 气势余 ${forecast.battle.hp}${herbs}`,
+    detail: forecast.outcome === 'win'
+      ? `收尾 · 气势余 ${forecast.battle.hp}${herbs}`
+      : `削势 ${forecast.damage} · 承伤 ${forecast.incoming}${forecast.healing ? " · 回气 " + forecast.healing : ""}${herbs}`,
     warning: forecast.outcome === 'loss' ? '本合将败退' : undefined,
   };
 }

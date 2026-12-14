@@ -62,6 +62,7 @@ it('撤离先到出口再提交一次，保存未返回时不提前换场',async
  expect(choices).toHaveLength(1);
  expect(choices[0]?.textContent).toContain('强行通过');
  expect(choices[0]?.textContent).toContain('迎战气势 1');
+ expect(choices[0]?.textContent).toContain('首合辨影也会败退');
  expect(inspector.textContent).toContain('护泉青鳞蟒');
  const shortages=inspector.querySelector<HTMLDetailsElement>('.current-shortages')!;
  expect(shortages.open).toBe(false);

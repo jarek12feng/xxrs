@@ -1,6 +1,10 @@
 import type { State } from '../world';
+import { moves } from '../combat';
 import { firstSpringRetry, firstSpringWithdrawal, qiCrossingLabels, qiSites } from './content';
+import { qiEntryMedicineHerbs } from './entry';
 import { preparationTrialStep, qiRoutePower } from './preparation';
+import { qiEnemy, qiEnemyTell, qiRound } from './rules';
+import { medicineOpening, qiExpectedMove } from './tactics';
 
 export function qiPreparationResult(before: State, after: State) {
   const { trial, gates, preparations } = before.qiJourney;
@@ -25,6 +29,19 @@ export function firstSpringVictoryLead(before: State, after: State) {
     return '青蟒退进深潭，你从泉边收下凝露草。';
 }
 
+function springSetback(before: State, lost: boolean) {
+  const enemy = qiEnemy(before)!;
+  const move = qiExpectedMove(before, enemy.identity, enemy.pattern);
+  const tell = medicineOpening(before, enemy.identity) ? '青蟒偏头露出鳞缝' : qiEnemyTell(before)!.split('。', 1)[0];
+  // A correct response may still lose at low vigor or at the turn limit.
+  const advice = qiRound(before, move)?.outcome === 'loss'
+    ? `${tell}。此时「${moves[move]}」也撑不过这一合。下次${before.qiJourney.node === 3 ? '过回水时先补气势' : '先守住扑击，再趁露腹反击'}。`
+    : `${tell}。下次遇到这一招，可用「${moves[move]}」。`;
+  const result = lost ? `败于${enemy.name}，修为与行前历练保留。先静养疗伤。` : `从${enemy.name}面前撤回，未添伤势。`;
+  const herbs = before.qiJourney.route === 'medicine' ? `、灵草 ${qiEntryMedicineHerbs}` : '';
+  return `${result}入谷已耗一月、灵石 ${qiSites[0].fee}${herbs}，已付灵石和已用补给不退。${firstSpringRetry}${advice}`;
+}
+
 export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss' | 'withdraw') {
   if (after.status !== 'alive') return undefined;
   const previous = before.qiJourney;
@@ -41,9 +58,8 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   if (!previous.duel || current.duel) return undefined;
   const site = qiSites[previous.gates]!;
   if (outcome !== 'win') {
-    const firstSpringLoss = outcome === 'loss' && previous.gates === 0 && !previous.trial;
-    if (firstSpringLoss || (outcome === 'withdraw' && current.last === firstSpringWithdrawal))
-      return `${recover}入谷的一月、已付灵石和已用补给不退。${firstSpringRetry}`;
+    if (previous.gates === 0 && !previous.trial && (outcome === 'loss' || current.last === firstSpringWithdrawal))
+      return springSetback(before, outcome === 'loss');
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :
       `${recover}回到山下整顿补给，再进入${site.name}。`;
   }

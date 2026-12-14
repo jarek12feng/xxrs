@@ -14,6 +14,29 @@
 .first-spring-expedition .combat-bar .combat-help { margin-block: 3px; }
 
 @media (min-width: 901px) {
+  .first-spring-expedition .combat-bar.dual-mode {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    padding-block: 6px;
+  }
+  .first-spring-expedition .combat-bar.dual-mode > :not(.combat-tell, .combat-vitals) { grid-column: 1 / -1; }
+  .first-spring-expedition .combat-bar.dual-mode .combat-tell,
+  .first-spring-expedition .combat-bar.dual-mode .combat-vitals { margin: 0; }
+  .first-spring-expedition .combat-bar.dual-mode .lesson-result { padding: 2px 8px; margin-top: 3px; }
+  .first-spring-expedition .combat-bar.dual-mode .lesson-result p,
+  .first-spring-expedition .combat-bar.dual-mode .lesson-result:not(.active) strong { display: none; }
+  .first-spring-expedition .combat-bar.dual-mode .combat-reference { min-height: 0; }
+  .first-spring-expedition .combat-bar.dual-mode .art-commands {
+    grid-template-columns: repeat(3,minmax(0,1fr)) minmax(148px,.72fr);
+  }
+  .first-spring-expedition .combat-bar.dual-mode .art-commands .combat-retreat {
+    grid-column: 4;
+    justify-self: stretch;
+    align-content: center;
+    white-space: normal;
+  }
   .first-spring-expedition .combat-commands:not(.art-commands):has(> button:nth-child(4):last-child) {
     grid-template-columns: repeat(3,minmax(0,1fr)) minmax(148px,.72fr);
   }

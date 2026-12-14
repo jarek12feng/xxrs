@@ -9,7 +9,7 @@ export type AutoChoice = {
   detail?: string;
   disabled?: boolean;
   warning?: string;
-  forecast?: TurnExchange & { outcome?: BattleOutcome };
+  forecast?: TurnExchange & { outcome?: BattleOutcome; counterRisk?: boolean };
 };
 export type AutoRules = { recover: boolean; defend: boolean; pursue: boolean };
 export const maxSequence = 18;
@@ -58,7 +58,9 @@ export function autoDecision(
     const loss = incoming - healing;
     const guard = id === "guard" || (Object.hasOwn(combatArts, id) && combatArts[id as CombatArt].move === "guard");
     // 只在有可用招式时触发条件，否则继续尝试下一条。
-    const priority = recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : 0;
+    // 抢攻会引来额外反扑。若要赔掉三分之一气势，先找别的安全招，仍允许收尾和手排。
+    const exposed = strategy !== "aggressive" && forecast.counterRisk && incoming * 3 >= hp;
+    const priority = recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
     if (best && priority < best.priority) continue;
     const tactic = !priority && style && situation ? styleScore(style, id, forecast, hp, situation) : undefined;
     const score = tactic?.score ?? (priority === 3 ? -loss : priority === 1 ? damage : damage - lossWeight[strategy] * loss);
