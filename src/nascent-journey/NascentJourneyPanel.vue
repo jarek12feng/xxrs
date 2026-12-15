@@ -9,6 +9,19 @@ import { oldSiteRecord } from "./old-site-record";
 import OldSiteField from "./OldSiteField.vue";
 import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
+import HearingScene from "./hearing/HearingScene.vue";
+import { mayAttend } from "./hearing/rules";
+import { owes } from "./hearing/record";
+import WarScene from "./war/WarScene.vue";
+import {pennant} from "./war/omens";
+import {tower} from "./war/rules";
+import {councilTitle} from "./war/story";
+import FourthScene from "./fourth/FourthScene.vue";
+import {available as fourthAvailable,isTurn,exchanges} from "./fourth/record";
+import {heRound} from "./fourth/bout";
+import RuanScene from "./ruan/RuanScene.vue";
+import {available as ruanAvailable,isExchange,turns} from "./ruan/record";
+import {ruanRound} from "./ruan/bout";
 import YoungSwordBout from "./YoungSwordBout.vue";
 import { peoplePoints } from "./people-points";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
@@ -32,7 +45,7 @@ import { furnaceOutcome } from "./furnace";
 import { worksGoal } from "./works-view";
 import { ridgeSkiffRecord, ridgeSkiffTell } from "./gate";
 import { gateRoad } from "./gate-ui";
-import { atSuWater, innerMouth, isSuMove, suReading, suReturnReading, suStationReading, suWatchReading } from "./su-return";
+import { atSuWater, innerMouth, isSuMove, stationGreeting, suReading, suReturnReading, suStationReading, suWatchReading } from "./su-return";
 import { trialReadings } from "./tide-readings";
 import StarBridge from "./StarBridge.vue";
 import RidgeFord from "./RidgeFord.vue";
@@ -76,7 +89,7 @@ async function returnToSnowPass() {
 }
 type ClosingExchange =
   | { kind: "star"; fight: StarFight; move?: Move; target?: StarAction["target"] }
-  | { kind: "sword"; battle: BattleState; move?: Move };
+  | { kind: "sword"; fourth?:boolean; ruan?:boolean; battle: BattleState; move?: Move };
 const closing = useActorPlayback<boolean>();
 // The chapter holds the last frame while the child command bar unmounts.
 const battleTempo = provideBattleTempo();
@@ -91,7 +104,7 @@ onBeforeUnmount(() => emit('outcomeHold', false));
 const closingStar = computed(() => aftermath.value?.exchange.kind === "star" ? aftermath.value.exchange : undefined);
 const closingSword = computed(() => aftermath.value?.exchange.kind === "sword" ? aftermath.value.exchange : undefined);
 const visibleOutcome = computed(() => closing.frame.value ? undefined : aftermath.value?.receipt);
-const liveFight = (game: State) => !!(game.nascentJourney.starRecovery?.fight || game.nascentJourney.people?.duel);
+const liveFight = (game: State) => !!(game.nascentJourney.starRecovery?.fight || game.nascentJourney.people?.duel || game.nascentJourney.ruan?.duel || game.nascentJourney.fourth?.duel);
 let start = props.game;
 let resumed = liveFight(start);
 function continueFromBattle() {
@@ -132,6 +145,24 @@ watch(() => props.game, (next, previous) => {
       holdExchange(560);
     }
   }
+  const he=previous.nascentJourney.fourth?.duel;
+  if(he&&!next.nascentJourney.fourth?.duel){
+    const move=isTurn(action.kind)?exchanges[action.kind]:undefined;
+    const round=move&&heRound(previous,move);
+    aftermath.value={exchange:{kind:"sword",fourth:true,battle:round?.battle??he,move},
+      receipt:journeyBattleReceipt(start,next,resumed,"fourth",!move?"neutral":round?.outcome==="win"?"success":"warning")};
+    if(move)holdExchange(960);
+    return;
+  }
+  const ruan = previous.nascentJourney.ruan?.duel;
+  if(ruan&&!next.nascentJourney.ruan?.duel){
+    const move=isExchange(action.kind)?turns[action.kind]:undefined;
+    const round=move&&ruanRound(previous,move);
+    aftermath.value={exchange:{kind:"sword",ruan:true,battle:round?.battle??ruan,move},
+      receipt:journeyBattleReceipt(start,next,resumed,"ruan",!move?"neutral":round?.outcome==="win"?"success":"warning")};
+    if(move)holdExchange(960);
+    return;
+  }
   const sword = previous.nascentJourney.people?.duel;
   if (sword && !next.nascentJourney.people?.duel) {
     if (action.kind === 'endYoungBout') {
@@ -149,6 +180,11 @@ watch(() => props.game, (next, previous) => {
     }
   }
 });
+const hearingOpen = ref(false);
+const flag=computed(()=>pennant(props.game));
+const warOpen=ref(!!props.game.nascentJourney.war?.fight);
+const fourthOpen=ref(!!props.game.nascentJourney.fourth?.duel);
+const ruanOpen=ref(!!props.game.nascentJourney.ruan?.duel);
 const mustFinishEnding = computed(()=>!!j.value.ending.snapshot || ["teach","ascend"].includes(j.value.ending.outcome));
 const hasDesk = computed(()=>j.value.pilgrimage.monument && ["home","gate"].includes(location.value));
 const endingDesk = computed<JourneyPoint>(()=>({id:"ending-desk",label:j.value.ending.outcome === "stay" ? "此生归卷" : location.value === "home" ? "归卷书案" : "门前勘尺",
@@ -199,7 +235,7 @@ function surveyMouths(points:JourneyPoint[]):JourneyPoint[] {
   const chart = j.value.ending.legacy.chart;
   if (!chart && view.value.actions.some(a => a.kind === "inspectSuStation")) {
     return points.map(p => p.id === "su-station"
-      ? withJourneyActor({ ...p, speech: "我要找的是回来的水。你替我镇住一扇门，我下去看尺。" },
+      ? withJourneyActor({ ...p, speech: stationGreeting(props.game) },
         "苏婉宁", suAttire.tide, atQuay.value ? 58 : 62, atQuay.value ? 90 : 50)
       : p);
   }
@@ -313,6 +349,26 @@ const landmarks = computed(() => {
     return p;
   });
   situated.push(...oldPoints(j.value),...peoplePoints(props.game));
+  if(location.value==="ferry" && ruanAvailable(props.game)&&!j.value.ruan?.end) situated.push(withJourneyActor({id:"ruan",label:"灯下问剑",reading:"她将一盏旧灯放在船侧。",actions:[],x:45,y:43,foot:{x:36,y:56}},"阮芷","/art/shadow-trail/ruan-zhi.webp",45,56));
+  if(fourthAvailable(props.game)){
+    const quay=location.value==="ferry";
+    const x=quay?45:nearForge.value?19:72, y=quay?56:nearForge.value?68:62;
+    if(!quay) situated.push({id:"fourth",label:"第四舟",reading:"船舷一角系着澄渊宗的绶带。",actions:[],landmark:true,x,y,foot:{x:x-7,y},hitArea:{x,y,width:15,height:12}});
+    else situated.push(withJourneyActor({id:"fourth",label:"第四舟",reading:"同探帖角压着一枚长老印。",actions:[],x,y:y-12,foot:{x:x-7,y}},"贺崇","/art/secret-pact/he-chong-field-v1.webp",x,y));
+  }
+  if (mayAttend(props.game)) {
+    const h = j.value.hearing;
+    if (location.value==="ferry" && (!h?.decision || owes(h))) {
+      situated.push({id:"hearing",label:owes(h)?"澄渊宗 · 交还船债":"两宗公议",reading:"案卷青封未拆。",actions:[],landmark:true,x:44,y:50,foot:{x:39,y:60},hitArea:{x:44,y:50,width:9,height:11}});
+    } else if (location.value==="furnace" && h?.decision && !h.prize) {
+      const x=nearForge.value?20:72, y=nearForge.value?63:48;
+      situated.push({id:"hearing",label:"鸣潮密库",reading:"铜牌隐隐作响。",actions:[],landmark:true,x,y,foot:{x,y:78},hitArea:{x,y,width:9,height:11}});
+    }
+  }
+  if(tower(props.game)){
+    const x=location.value==="gate"?71:18,y=18;
+    situated.push({id:"factions",label:councilTitle(props.game),reading:"三枚封印压在同一张地契上。",actions:[],landmark:true,x,y,foot:{x,y:65},hitArea:{x,y,width:12,height:12}});
+  }
   if (hasDesk.value) situated.push(endingDesk.value);
   return situated.filter(p => !casting.value || !["young-sword", "pass-stone", "ridge-ford"].includes(p.id))
     .filter(p => p.reading || p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
@@ -342,6 +398,10 @@ function choose(id:string) {
   actor.cancel();
   response.value = "";
   witnessReadout.value = "";
+  if(id==="factions"){selected.value="";warOpen.value=true;return;}
+  if (id==="fourth"){selected.value="";fourthOpen.value=true;return;}
+  if (id==="hearing") { selected.value=""; hearingOpen.value=true; return; }
+  if (id==="ruan"){selected.value="";ruanOpen.value=true;return;}
   if (id==="old-landmark") {field.value=siteHere(j.value);selected.value="";return;}
   if (id === "ridge-ford" && j.value.voyage.ridgeSurvey) {selected.value="";atSnowPass.value=false;return;}
   if (id === "ending-desk") {selected.value="";endingOpen.value=true;return;}
@@ -387,6 +447,10 @@ watch(() => j.value.people?.duel, (now, previous) => {
   if (previous && !now) atSnowPass.value = true;
 });
 watch(location, place => {
+  hearingOpen.value=false;
+  warOpen.value=false;
+  fourthOpen.value=false;
+  ruanOpen.value=false;
   field.value=undefined;
   endingOpen.value=false;
   atSnowPass.value=false;
@@ -403,13 +467,23 @@ watch(() => j.value.note, note => {
 <template>
   <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="leaveEndingDesk" @outcome-hold="gateHold = $event"/>
   <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
-  <YoungSwordBout v-else-if="j.people?.duel || closingSword" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
+  <YoungSwordBout v-else-if="j.people?.duel || j.ruan?.duel || j.fourth?.duel || closingSword" :fourth="!!(j.fourth?.duel||closingSword?.fourth)" :ruan="!!(j.ruan?.duel||closingSword?.ruan)" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
+  <WarScene v-else-if="warOpen || j.war?.fight" :game="game" :busy="busy" @act="fightAction" @close="warOpen=false;response=''" />
+  <FourthScene v-else-if="fourthOpen" :game="game" :busy="busy" @act="fightAction" @close="fourthOpen=false;response=''" />
+  <HearingScene v-else-if="hearingOpen && mayAttend(game)" :game="game" :busy="busy" @act="fightAction" @close="hearingOpen=false;response=''" />
+  <RuanScene v-else-if="ruanOpen&&ruanAvailable(game)" :game="game" :busy="busy" @act="fightAction" @close="ruanOpen=false;response=''" />
   <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="leaveOldSite"/>
   <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="returnToSnowPass"/>
   <NarrativeStage v-else ref="journeyStage" class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
-    :goal="response ? '' : description" :hotspots="landmarks" :active="selected" compact-inspector
+    :goal="response ? (flag && !casting ? response : '') : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
+    <template #prop-factions>
+      <span v-if="flag" class="sect-flag" :class="{frost:flag.sect==='照霜门',tilt:flag.wounded,sealed:flag.sealed}" aria-hidden="true"><span>{{flag.sect.slice(0,2)}}</span></span>
+      <img v-else class="court-token" src="/art/items/route-map.webp" alt="">
+    </template>
+    <template #prop-fourth><img class="court-token" src="/art/nascent-journey/empty-skiff.webp" alt=""></template>
+    <template #prop-hearing><img class="court-token" :src="location==='ferry'?'/art/items/family-letter.webp':'/art/items/spirit-lantern.webp'" alt=""></template>
     <template #world>
       <SeasonAir v-if="!away && location === 'estate'" :month="game.month" />
       <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing">
@@ -420,7 +494,7 @@ watch(() => j.value.note, note => {
       </div>
       <SuReturnBoat v-if="location==='ferry' && j.ending.outcome==='stay' && j.ending.legacy.suAfter && atSuWater(game)" :journey="j"/>
       <Transition name="receipt">
-        <aside v-if="response && !selected && !casting" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
+        <aside v-if="response && !selected && !casting && !flag" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
       </Transition>
     </template>
     <template v-if="!queAtForge" #prop-que-forge><span class="forge-rope gate-rope prop-art" aria-hidden="true"></span></template>
@@ -479,7 +553,16 @@ watch(() => j.value.note, note => {
 .gate-rope {display:block;width:37px;height:18px;border:3px double #bd9766;border-radius:50%;box-shadow:0 3px 0 #584631,0 5px 0 #be9c70,0 7px 1px #594836;transform:rotate(-12deg)}
 .gate-blade-mark {display:block;width:32px;height:26px;background:linear-gradient(131deg,transparent 39%,#302e2a 40% 44%,#c5bda5 45% 48%,transparent 50%) #777465;clip-path:polygon(9% 24%,41% 10%,86% 14%,100% 80%,58% 100%,0 79%)}
 .nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
+.nascent-journey-stage :deep(.prop-point:is([data-hotspot="factions"],[data-hotspot="hearing"],[data-hotspot="fourth"]) .hotspot-label){visibility:visible;opacity:1;top:95%}
+.sect-flag{display:inline-block;position:relative;width:5px;height:94%;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#54361b,#ffdeb0,#6c4327);filter:drop-shadow(1px 2px 2px #101621);transform:rotate(-5deg)}
+.sect-flag.tilt{transform:rotate(-26deg)}
+.sect-flag span{position:absolute;left:4px;top:5%;height:78%;width:1.8em;display:grid;place-content:center;color:#f9ddaf;background:linear-gradient(90deg,#153540,#275863 48%,#152e40);border-block:2px solid #d8b27b;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);writing-mode:vertical-rl;font:bold clamp(12px,1vw,17px)/1 serif;padding-bottom:.55em;box-sizing:border-box}
+.sect-flag.frost span{color:#182a42;background:linear-gradient(90deg,#b2c1d5,#f9f4e6,#99b3c6)}
+.sect-flag.sealed::before{content:"";position:absolute;background:#9a2f24;border:1px solid #edbc87;width:2.2em;height:.4em;left:0;top:41%;transform:rotate(-35deg);z-index:1}
+.court-token {width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 2px 5px #120e03) drop-shadow(0 0 6px #ffe59599);}
 .nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
+.nascent-journey-stage :deep(.scene-actor[data-hotspot="fourth"] .actor-name){visibility:visible}
+.nascent-journey-stage :deep(.scene-actor:is([data-hotspot="fourth"],[data-hotspot="ruan"]):has(.hotspot-actor)) { height: 19%; width: 9%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="remedy-trader"]) { height: 16%; width: 8%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="beacon-traveler"]) { height: 20%; width: 9%; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }

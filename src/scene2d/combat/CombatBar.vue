@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import type { BattleState } from "../../combat";
+import { type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
 import { computed, ref, watch } from "vue";
 import AutoDuel from "./AutoDuel.vue";
-import type { BattleOutcome, TurnExchange } from "../../combat/types";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 export interface CombatOption {
   id: string;

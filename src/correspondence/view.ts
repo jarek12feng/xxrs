@@ -12,6 +12,15 @@ import { tideEdition } from "../tide-survey";
 import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaInvitation, suAgendaLastMeet } from "../friend-journey/agenda";
 export function correspondenceThread(id: string): string {
+  if(id.startsWith("war:"))return "war";
+  if(id.startsWith("fourth:"))return "fourth";
+  if(id.startsWith("hearing:"))return "hearing";
+  if(id.startsWith("ruan:"))return "ruan";
+  if(id.startsWith("ties:"))return "ties";
+  if(id.startsWith("moon-pool:"))return "moon-pool";
+  if (id.startsWith("old-debt:")) return "old-debt";
+  if (id.startsWith("snow-case:")) return "snow-case";
+  if (id.startsWith("return-lamp:")) return "return-lamp";
   if (id.startsWith("friend:su:")) return "friend:su";
   if (id.startsWith("su-agenda:")) return id.split(":").slice(0, 2).join(":");
   if (id.startsWith("tide:")) return id.split(":").slice(0, 2).join(":");
@@ -41,6 +50,15 @@ export function messageThreads(letters: readonly Letter[]) {
       id,
       letters: items,
       title:
+        id==="war"?"北台与三宗争渡":
+        id==="fourth"?"贺崇 · 第四舟":
+        id==="hearing"?"澄渊宗 · 北台公议":
+        id==="ruan"?"阮芷 · 灯下问剑":
+        id==="ties"?"苏婉宁 · 两封旧信":
+        id==="moon-pool"?"沉月台 · 争渡":
+        id === "old-debt" ? "贺崇与渡灯社" :
+        id === "snow-case" ? "阮芷与旧药箱" :
+        id === "return-lamp" ? "洄灯驿的旧案" :
         id === "friend:su" ? "苏婉宁的勘潮行程" : id === "contact:su"
           ? "与苏婉宁的书信"
           : id === "contact:ye"

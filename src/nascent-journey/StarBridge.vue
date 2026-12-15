@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cordCost } from "./hearing/record";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { moves, orderReason, tacticalEffects, type Move, type SpiritOrder } from "../combat";
@@ -220,7 +221,7 @@ function body(move: Move) {
           :disabled="busy || !!starError(game.nascentJourney, 'starSide')"
           @click="act({ kind: 'starSide' })"
         >
-          多测侧天 · 归索减32刻</button
+          多测侧天 · 归索减{{cordCost(game.nascentJourney)}}刻</button
         ><button :disabled="busy" @click="act({ kind: 'leaveStar' })">
           {{ step >= 6 ? "舍侧盘急撤 · 伤势 +1" : "沿绳退回" }}
         </button>
@@ -245,6 +246,9 @@ function body(move: Move) {
     url("/art/nascent-journey/cloud-forge.webp") center/cover;
   border-radius: 12px;
   overflow: hidden;
+}
+.star-bridge:not(.sparring) {
+  min-height: max(440px, calc(100dvh - 134px));
 }
 .star-bridge header,
 .star-bridge aside,
@@ -380,11 +384,15 @@ function body(move: Move) {
   position: absolute;
   top: 41%;
   padding: 9px 15px;
-  left: 26%;
+  right: max(68%, calc(50% + 376px));
 }
 .eyes button[data-star-eye="far"] {
-  left: 73%;
+  right: auto;
+  left: max(73%, calc(50% + 376px));
   top: 33%;
+}
+@media (max-width: 1024px) {
+  .eyes button { position: static; }
 }
 .bridge-body,
 .bridge-soul,
@@ -397,7 +405,7 @@ function body(move: Move) {
 .bridge-body {
   width: 11%;
   height: 23%;
-  left: 15%;
+  left: clamp(3%, calc(50% - 560px), 15%);
   top: 41%;
 }
 .bridge-soul {

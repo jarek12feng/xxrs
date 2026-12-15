@@ -1,5 +1,4 @@
-import { activeCombatScale, combatArts, knownCombatArts, moves, type Move, type TurnExchange } from "../combat";
-import { combatArtHerbs } from "../combat/arts";
+import { activeCombatScale, combatArts, knownCombatArts, moves, type Move, type TurnExchange, combatArtHerbs } from "../combat";
 import { gameArtContext, tacticalPreview } from "../combat/game";
 import { canInterceptRetreat } from "../foundation-journey/sword-pursuit";
 import { growthPower } from "../growth-feedback";

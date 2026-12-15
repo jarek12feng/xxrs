@@ -1,6 +1,4 @@
-import { maxSequence, type AutoRules, type AutoStrategy } from "../../combat/auto-plan";
-import { combatArts } from "../../combat/arts";
-import { moves } from "../../combat/types";
+import { maxSequence, type AutoRules, type AutoStrategy, combatArts, moves } from "../../combat";
 
 export const strategies: Record<AutoStrategy, string> = {
   style: "随主修", aggressive: "强攻", balanced: "稳健", cautious: "保守",

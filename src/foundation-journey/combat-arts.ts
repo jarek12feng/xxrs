@@ -26,11 +26,11 @@ export function foundationArtContext(s: State): ArtContext | null {
     opponent:
       d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
         ? "human"
-        : d.id === "deer" || d.id === "salamander"
+        : d.id === "deer" || d.id === "salamander" || d.id === "moon"
           ? "beast"
           : "array",
     tell: expectedMove(s),
-    terrain: ["estate", "salamander"].includes(d.id)
+    terrain: ["estate", "salamander", "moon"].includes(d.id)
       ? "wet"
       : ["snow", "deer"].includes(d.id)
         ? "frost"
@@ -96,6 +96,7 @@ export function foundationArts(s: State) {
 export function foundationArtTell(s: State) {
   const c = foundationArtContext(s);
   if (!c || retreatWindow(s)) return "";
+  if (s.foundationJourney.duel?.id === "moon") return c.main === "spring" ? "潭水漫过石隙，青藤可借水攀鳞。" : "";
   const terrain =
     c.terrain === "wet"
       ? "水汽浸透泥地，草根间有水光。"

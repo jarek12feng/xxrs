@@ -51,6 +51,7 @@ export function lizhaoDialogue(l: Lizhao): readonly string[] {
   if (l.allocation === 'seize') return ['邵荃的订签还挂着。来取药的人问这格，我拿什么给他？', '他家的私船撤了你的签。要坐公船，护送钱得另添一笔。'];
   if (l.allocation === 'share') return ['排潮那一页我抄在炉边了。下一班守火的进来就能照着开槽。', '两瓶都封好了。下回照旧价，拿你那张签来。'];
   if (l.allocation === 'private') return ['这两瓶归你。架上挂签的我照单留着，等订户自己来领。', '药匣封紧些，别沾上海雾。'];
+  if (l.recipeVerified && l.pilot) return ['邵家的签，背面写着贺崇。', '你那份早封好了。他等的是架上这一份。'];
   if (l.recipeVerified) return ['这两瓶晾凉了，摸着不烫手了。', '架上那份有邵家的订签。你先看一眼，咱们再分。'];
   if (l.cleared) return l.route === 'cooperate'
     ? ['回来啦？先坐，凳子我擦过了。', '药瓶还封着就好。到了丹室，咱们再开。']

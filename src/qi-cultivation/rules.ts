@@ -1,3 +1,4 @@
+import { middleArt } from "./first-breath";
 import { tendFurnace } from "./pill-furnace";
 import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
 import { dutyIncome } from "../preparation-rates";
@@ -295,10 +296,11 @@ export function runCultivation(
         "六重封纹逐一熄灭，丹匣完好打开。你亲手护住了这枚孤丹，丹方和内府图也得以保存。现在可以决定丹药归属。";
     } else if (w.kind === "circulation") {
       p.middle = true;
+      const previousRoot = s.foundation;
       s.qi = Math.max(120, s.qi);
       s.foundation = Math.min(24, s.foundation + 4);
       text =
-        "小周天贯通，炼气中期已成！经脉能承载更长的行功，药谷、护送与辅器由此开放。根基+4。";
+        `小周天贯通，炼气中期已成！药谷、护送与辅器由此开放。根基+${s.foundation - previousRoot}。` + middleArt(s);
     } else if (w.kind === "herb") {
       p.roots++;
       text =

@@ -1,3 +1,8 @@
+import { bellLead, openBell } from "./old-debt/bell";
+import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
+import {mirrorTurn,mirrorTell} from "./old-debt/mirror";
+import { tideEffect } from "./old-debt/combat";
+import { snowExchange } from "./shadow-trail/combat";
 import { startRealmBattle, activeCombatScale, tideCutForm } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { CONCLAVE_ROUND_MONTHS, conclaveCalendar, conclaveEdition } from './calendar';
@@ -239,6 +244,7 @@ export function conclaveArtContext(s: State, useHerbs = true) {
 }
 export function conclaveArtTell(s: State) {
   const d = s.conclave.duel;
+  if (d?.kind === "vault" && d.index === 0) return mirrorTell(s);
   return d?.kind === "vault" && d.index === 1 && conclavePhase(s)?.mode === "gather"
     ? "阵纹映出重叠虚影，细碎灵流试探识海。" : "";
 }
@@ -255,7 +261,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
   if (!d || conclaveArtError(s, move, art, useHerbs)) return null;
   const power = foundationPower(s);
   // Preparation is a choice, never a stackable repeat reward.
-  return tacticalPreview(s, {
+  const quote = tacticalPreview(s, {
     move: move,
     art: art ? {id:art, context:conclaveArtContext(s, useHerbs)!} : undefined,
     encounter: {...conclaveFoe(s), responses:conclavePhase(s)!.responses, coreOpen:conclavePhase(s)!.mode === "surge"},
@@ -266,6 +272,8 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
     power,
     adjustments: [
       ...conclaveTactics(s, move).adjustments,
+      ...tideEffect(s),
+      ...mirrorTurn(s,move),
       {
         phase: "power",
         hp: d.kind === "vault" && c.route === "shelter" ? 16 + conclaveLessons(s).shelterHp : 0,
@@ -281,6 +289,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
       },
     ],
   });
+  return quote && d.kind === "contest" ? snowExchange(c.snowCase?.art,d,move,quote) : quote;
 }
 export function conclaveGoal(s: State) {
   const c = s.conclave;
@@ -289,7 +298,8 @@ export function conclaveGoal(s: State) {
   if(conclaveCalendar(s).active && c.location==='court')return `第${c.tournament.edition}届大比已胜${c.tournament.wins}/3轮；散会前可继续登台，也可主动退赛。主线入境只需两胜。`;
   if (c.location === "vault")
     return c.depth
-      ? "以定神珠护住识海，争取抱元凝神录。"
+      ? bellLead(s) || "以定神珠护住识海，争取抱元凝神录。"
+      : c.rival && !debtResult(s) ? "贺崇先到了。分潮符还在他手边，守珠傀儡已经醒了。"
       : "探明外殿，争取凝婴所需的定神珠。";
   if (!c.stage) return goldenBlock(s);
   if (
@@ -436,8 +446,8 @@ export function runConclave(
     c.location = "vault";
     record(
       c.depth
-        ? "定神珠映出深处阵纹，你循已知石道直抵照神阵枢。"
-        : "三宗验过会谷胜绩，打开潮门。归潮外殿中，守珠傀儡护着一枚温润灵珠。",
+        ? "定神珠映出深处阵纹，你循已知石道直抵照神阵枢。" + openBell(s)
+        : "三宗验过会谷胜绩，打开潮门。归潮外殿中，守珠傀儡护着一枚温润灵珠。" + arrival(s),
     );
   }
   if(a.kind === "tournament") {
@@ -462,7 +472,7 @@ export function runConclave(
       effort: freshEffort(),
     };
     record(
-      `${conclaveFoe(s).name}与你交锋。最多十八合；败退伤势 +2，已获胜绩与秘境所历仍在。`,
+      `${kind === "vault" ? yieldClaim(s) : ""}${conclaveFoe(s).name}与你交锋。最多十八合；败退伤势 +2，已获胜绩与秘境所历仍在。`,
     );
   }
   if (a.kind === "move") {

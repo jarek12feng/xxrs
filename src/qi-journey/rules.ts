@@ -1,6 +1,7 @@
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
 import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
+import { terraceHerbs } from "./traces";
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
@@ -151,7 +152,10 @@ function qiRequirementError(s: State, a: QiAction): string {
 }
 export function qiQuote(s: State, a: QiAction) {
   if(isCultivationAction(a)){const q=cultivationQuote(s,a);return {...q,settlement:{cost:q.cost,reward:{}}};}
-  if(isInitiationAction(a))return {error:initiationError(s,a),months:0,settlement:{cost:{},reward:{}}};
+  if (isInitiationAction(a)) return {
+    error: initiationError(s, a), months: 0,
+    settlement: { cost: {}, reward: a === "entry:gather" ? terraceHerbs : {} },
+  };
   if(isQiNarrativeAction(a))return qiNarrativeQuote(s,a);
   const error = qiRequirementError(s, a);
   const settlement: ResourceSettlement = { cost: {}, reward: {} };
@@ -214,12 +218,21 @@ export function innerDuel(s: State, vigor: number) {
   const foe = qiSites[s.qiJourney.gates]!.enemies[1];
   return { ...startRealmBattle(s, vigor, foe.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
 }
+export function passageDuel(s: State, plan: Pick<ReturnType<typeof passagePlan>, "vigor" | "lead" | "braced">) {
+  const duel = innerDuel(s, plan.vigor);
+  duel.enemy = Math.max(1, duel.enemy - plan.lead);
+  if (plan.braced) duel.effect = "guard";
+  return duel;
+}
 export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const q = s.qiJourney,
     e = qiEnemy(s);
   if (!q.duel || !e) return null;
   const expected = qiExpectedMove(s, e.identity, e.pattern);
   const adjustments: CombatAdjustment[] = [];
+  if (!q.gates && !q.trial && q.node === 1 && !q.duel.turn && move === "guard" && q.traces?.includes("mortar")) {
+    adjustments.push({ phase: "power", damage: 5, armor: 3, note: "山祠伏肩劲借扑势反震，伤害 +5，承伤 −3。" });
+  }
   const beat = springBeat(s, e.identity, e.pattern);
   const response = beat?.adjustments?.[move];
   if (response) adjustments.push(response);
@@ -234,7 +247,9 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   }
   const spring = springStrikeAdjustment(s, move);
   if (spring) adjustments.push(spring);
-  const correct = beat?.responses.includes(move) ?? expected === move;
+  const responses: readonly [Move, ...Move[]] = !q.duel.turn && medicineOpening(s, e.identity)
+    ? ["strike", "discern"] : beat?.responses ?? [expected];
+  const correct = responses.includes(move);
   if (
     e.identity === "redback-badger" &&
     move === "strike" &&
@@ -264,7 +279,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const preview = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
-    encounter: { ...e, responses: beat?.responses ?? [expected] },
+    encounter: { ...e, responses },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",
@@ -279,6 +294,10 @@ export function qiEnemyTell(s: State) {
     d = s.qiJourney.duel;
   if (!e || !d) return "";
   if (s.qiJourney.valleyTrial?.lured) return valleyObservation(s);
+  if (s.qiJourney.node === 3 && !s.qiJourney.gates && !d.turn && d.effect === "guard")
+    return medicineOpening(s, e.identity)
+      ? "药气引得青蟒偏头，颈下鳞缝已露。你在回水里蓄的气刃也已成形。"
+      : "回水里蓄的气刃已经成形。蛇影一分为二，水下只有一道白线直通真身。";
   return medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
     : springBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
@@ -420,7 +439,7 @@ export function runQiJourney(
     const p = settlePassage(s, a as Passage, qiPower(s).hp);
     if (p.error) return input;
     q.node = 3;
-    q.duel = innerDuel(s, p.vigor);
+    q.duel = passageDuel(s, p);
     q.last = `${p.label}：${p.cost}，以气势 ${p.vigor} 进入深处。`;
   } else {
     q.gates++;

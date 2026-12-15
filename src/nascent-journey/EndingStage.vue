@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicChartsOnly } from "../ties/record";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
 import HeartImages from "../proof-chronicle/HeartImages.vue";
@@ -10,6 +11,7 @@ import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
 import { choseToTeach } from "./ending-resolution";
 import { endingTrialView } from "./ending-trials";
+import { trialBonus, type EndingState } from "./ending-state";
 import { legacyView, legacyCopy } from "./ending-legacy";
 import { atSuWater } from "./su-return";
 import { pulseInBody } from "./guard-pulse";
@@ -108,6 +110,7 @@ const stageTitle = computed(()=>gateAftermath.value ? endingTrialView(gateAfterm
 const suAtDesk = computed(() => {
   const l = ending.value.legacy;
   if (!suPresent.value || !preview.value || !atHome.value || !l.chart || l.pilot !== "returned") return "";
+  if (publicChartsOnly(props.game)) return l.pact === "map" ? "公印已落，往后的图交给轮值的渡工。" : "过门的事，各走各的。图上还缺个收件的公印，古渡药驿可好？";
   if (l.pact === "map") return "信寄古渡药驿，我来收。你见着那边的潮，也画一段给我看。";
   if (l.pact === "together") return "好，一人掌一舟。等都靠了岸，咱们再把图摊到一起。";
   if (l.pact === "later") return "我领完这班船就去。你先找个能靠岸的地方，给我留个记号。";
@@ -159,6 +162,11 @@ const receipt = computed(() => {
 });
 const lastRound = computed(()=>ending.value.rounds.at(-1));
 const phaseNames = ["裂界","护婴","定标"];
+function bonusNote(e: EndingState, index: number) {
+  if (!e.snapshot?.frontBonus) return "";
+  const extra = trialBonus(e.snapshot, index, e.rounds[index].operation);
+  return extra > 0 ? "（含争渡 " + extra.toFixed(1) + "）" : "";
+}
 const key = computed(()=>[ending.value.outcome,ending.value.rounds.length,ending.value.misstep,ending.value.legacy.suAfter,ending.value.legacy.landed,ending.value.legacy.recipient,ending.value.legacy.gift].join("-"));
 function choose(id:string){
   confirm.value=null;
@@ -199,7 +207,7 @@ watch(() => props.game, (next, before) => {
       tone: won || returned ? 'success' : 'warning', ritual: null, months: 0,
       changes: pillsBefore === pillsAfter ? [] : [{ label: '养神丹', before: pillsBefore, after: pillsAfter, good: pillsAfter > pillsBefore }],
       notes: [next.nascentJourney.note],
-      payoff: outcome.rounds.map((round, index) => `${phaseNames[index]} · 关分 ${round.score.toFixed(1)} / 100`),
+      payoff: outcome.rounds.map((round, index) => `${phaseNames[index]} · 关分 ${round.score.toFixed(1)} / 100${bonusNote(outcome,index)}`),
       cost: '叩门得失',
       next: won ? '迈上门外第一阶，再走到天外渡头。' : returned ? '循索回岸，依约把所见交给后来的人。' : '回到人间，将三关的经历写进未竟的手稿。',
     }, gateStart, next, resumedGate),
@@ -266,7 +274,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template v-else>
       <HeartImages v-if="preview && selected!=='su-desk'" :game="game" :busy="busy" @act="emit('act', $event)" />
-      <button v-if="selected!=='su-desk' && suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">与苏婉宁商量去留</button>
+      <button v-if="selected!=='su-desk' && suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">{{ publicChartsOnly(game) ? "与苏婉宁交接公图" : "与苏婉宁商量去留" }}</button>
       <button v-if="selected==='su-desk' && !sceneRows.length" @click="choose('ending-focus')">回到书案</button>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
@@ -274,7 +282,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
       <component v-if="sceneRows.length" :is="preview && !reflecting && selected!=='su-desk' ? EndingPreview : 'div'" v-bind="preview && !reflecting && selected!=='su-desk' ? { game } : undefined">
         <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'trial-options': !preview && ending.outcome==='none', 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
           <article v-for="row in sceneRows" :key="row.kind">
-            <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{selected==='su-desk' ? pactReplies[row.kind] : row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
+            <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{selected==='su-desk' && !publicChartsOnly(game) ? pactReplies[row.kind] : row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
             <p v-if="row.detail && selected!=='su-desk'">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>
           </article>
         </div>
@@ -284,7 +292,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         <summary>查看行装与三关推演</summary>
         <EndingPreview :game="game" />
       </details>
-      <details v-if="ending.rounds.length"><summary>三关得分</summary><p v-for="(round,i) in ending.rounds" :key="i">{{['裂界','护婴','定标'][i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}</p></details>
+      <details v-if="ending.rounds.length"><summary>三关得分</summary><p v-for="(round,i) in ending.rounds" :key="i">{{phaseNames[i]}} · 临场 {{round.operation}} · 此关 {{round.score.toFixed(1)}}{{bonusNote(ending,i)}}</p></details>
 
     </template>
   </NarrativeStage>

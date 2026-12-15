@@ -5,6 +5,7 @@ import { characterArt, heroArt, heroBattlePose } from "../presentation/art";
 import TribulationWorld from "../scene2d/tribulation/TribulationWorld.vue";
 import type { TribulationPresentation } from "../scene2d/tribulation/presentation";
 import { phasedThunder } from "./thunder-phases";
+import {wickTell} from "../conclave/old-debt/wick-story";
 import { thunderSignal, thunderWaves } from "./thunder";
 import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 const props = defineProps<{ game: State }>();
@@ -60,7 +61,7 @@ const scene = computed<TribulationPresentation>(() => {
           form: phasedThunder(b) ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
-          tell: thunderSignal(b).tell,
+          tell: thunderSignal(b).tell+wickTell(props.game),
           hp: b.hp,
           maxHp: b.maxHp,
           pressure: b.enemy,

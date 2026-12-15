@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "../../combat/auto-plan";
+import { autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
 import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
 import { useBattleTempo } from "./battle-tempo";
@@ -9,8 +9,6 @@ import DuelPlans from "./DuelPlans.vue";
 import DuelSequence from "./DuelSequence.vue";
 import StyleOpening from "./StyleOpening.vue";
 import { blockRepeatedCommand } from "./command-focus";
-import { combatArts, type CombatArt } from "../../combat/arts";
-import { moves, type Move } from "../../combat/types";
 import { artImplement } from "./artifact-effects";
 import { getEquipment } from "../../equipment/catalog";
 

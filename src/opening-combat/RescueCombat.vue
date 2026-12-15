@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { rescueMoves } from "../combat/move-labels";
+import { rescueMoves, moves, combatArts, type Move, type CombatArt } from "../combat";
 import { computed, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
-import { moves, combatArts, type Move, type CombatArt } from '../combat';
 import ShrineThreshold from './ShrineThreshold.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';

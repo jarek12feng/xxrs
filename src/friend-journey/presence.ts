@@ -9,6 +9,7 @@ export function friendPresence(s: State): 'none'|'preparing'|'away'|'resting'|'d
   return phase==='preparing'?'preparing':phase==='traveling'?'away':phase==='returned'||phase==='resting'?'resting':phase==='complete'?'departed':'unknown';
 }
 export function friendOnJourney(s: State): boolean {
+  if (s.ties?.voyage && !s.ties.voyage.route) return true;
   const agenda = s.suAgenda;
   const outSurveying = agenda && s.month >= suAgendaFirstMeet(agenda.edition) &&
     (agenda.result ? s.month <= suAgendaLeaveShore(agenda.result.occurredAt) : s.month < suAgendaAloneReturns(agenda.edition));

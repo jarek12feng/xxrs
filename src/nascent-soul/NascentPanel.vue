@@ -5,6 +5,11 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { readingLead } from "../reading";
 import { thunderRecoveryGuidance } from "./recovery-guidance";
 import { nascentSetbackFeedback } from './setback-feedback';
+import {wickTell} from "../conclave/old-debt/wick-story";
+import DebtScene from "../conclave/old-debt/DebtScene.vue";
+import LettersScene from "../ties/LettersScene.vue";
+import {pilotHelp,married,unbound} from "../ties/record";
+import { atPlatform } from "../conclave/old-debt/record";
 import ThunderPreparation from "./ThunderPreparation.vue";
 import FieldLoadout from "../equipment/FieldLoadout.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
@@ -172,8 +177,12 @@ const hotspots = computed(() => {
           (p) =>
             p.id === "gate" || (p.id === "companion" && props.game.social.met),
         )
-      : nascentHotspots
+      : atPlatform(props.game) && (!props.game.conclave.rival?.answer || (married(props.game)&&props.game.conclave.rival?.answer==="refuse"))
+        ? [...nascentHotspots, { id: "old-debt", label: "贺崇 · 雷台外桩", x: 87, y: 70 }]
+        : nascentHotspots
   ).map((p) => {
+    if (p.id==="companion"&&props.game.ties?.loss) return {...p,label:"苏婉宁 · 北台旧印"};
+    if (p.id==="companion"&&unbound(props.game)) return {...p,label:"两封旧信 · 各修其道"};
     if (props.game.realm === 3 && p.id === "gate")
       return courtGate;
     if (p.id === "furnace") return { ...p, x: 15, y: 65 };
@@ -207,7 +216,7 @@ const autoThunder = computed(() => {
   return {
     ...auto, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
     roundLabel: b.kind === "tribulation" ? `第${b.wave + 1}重 · 第${b.turn + 1}合` : undefined,
-    enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: signal.tell,
+    enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: signal.tell+wickTell(props.game),
     mortal: b.kind === "tribulation" ? "三重天劫，气势耗尽即陨落。每重限十二合，气势与耗草延续。" : undefined,
     options: thunderNotes.value.map(({ id, label, forecast, warning, disabled }): CombatOption => ({
       id, label, disabled, warning,
@@ -255,6 +264,8 @@ const sceneImage = computed(() =>
 </script>
 <template>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act', $event)" @close="artifactOpen = false" />
+  <DebtScene v-else-if="selected==='old-debt' && atPlatform(game) && !nascentActive(game)" :game="game" :busy="busy" @act="emit('act',$event)" @close="selected=''"/>
+  <LettersScene v-else-if="selected==='companion' && (game.ties?.loss||unbound(game)) && !nascentActive(game) && !thunderHeld" :game="game" :busy="busy" @act="emit('act',$event)" @close="selected=''"/>
   <CovenantScene
     v-else-if="selected === 'companion' && !nascentActive(game) && !thunderHeld"
     :game="game"
@@ -298,6 +309,9 @@ const sceneImage = computed(() =>
     @select="selectPlace"
     @close="selected = ''"
   >
+    <template #prop-old-debt>
+      <img class="prop-art" style="height:26vh;width:auto;display:block" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
+    </template>
     <template #heading-actions="{ choose }">
       <button v-if="preparing" :disabled="busy" @click="choose('chamber')">查看备劫安排</button>
     </template>
@@ -405,7 +419,7 @@ const sceneImage = computed(() =>
     </template>
     <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
       <summary>查看护渡提示（可选）</summary>
-      <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸，但每段更慢。镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
+      <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸。{{pilotHelp(game)?pilotHelp(game)+"，每段一月。":"铺开护持每段更慢。"}}镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
     </details>
     <template v-if="selected === 'chamber' && preparing">
       <details v-if="missingGround && game.outerSea.cultivation < 1200" class="retreat-entry">

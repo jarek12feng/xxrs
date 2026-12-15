@@ -124,12 +124,7 @@ export type QiAction =
   | "strike"
   | "discern"
   | "withdraw"
-  | "herbs"
-  | "sense"
-  | "force"
-  | "ward"
-  | "relic"
-  | "meridian"
+  | import("./passage").Passage
   | "refine"
   | "mentor"
   | "artisan"

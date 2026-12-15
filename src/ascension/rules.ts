@@ -3,8 +3,9 @@ import type { State, Command } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenChance, breakthroughDetails } from '../progression/breakthrough';
 import { goldenQuote } from '../golden-core/rules';
+import {cliffHeart} from '../foundation-journey/tide-cliff/heart';
 import { proofRitualError } from "../proof-chronicle/rules";
-export type AscensionAction = 'start' | 'split' | 'method' | 'medicine' | 'press' | 'withdraw' | 'commit';
+export type AscensionAction = 'start' | 'resolve' | 'split' | 'method' | 'medicine' | 'press' | 'withdraw' | 'commit';
 export const phaseNames = ['引气归流', '稳住经脉', '凝聚道基'] as const;
 export const phaseName = (realm:number, step:number) => realm === 1 && step === 2 ? '凝聚金丹' : phaseNames[step];
 export function ascensionOptions(s: State) {
@@ -20,6 +21,7 @@ export function ascensionOptions(s: State) {
   const forcedChance = golden ? goldenChance(forced) : breakthroughDetails(forced, true).chance;
   const pulse = foundationPulse(s);
   return [
+    ...cliffHeart(s),
     ...(pulse?.options ?? [{id:'method' as const,label:step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，不新增紊乱。`,error:ready?'':`尚需${need}`,herbs:0,strain:0}]),
     {id:'medicine' as const,label:'以灵草药气调和',detail:`灵草 ${herbs}；不新增紊乱，已有紊乱减少 1。`,error:s.herbs>=herbs?'':`缺少灵草，需要 ${herbs}`,herbs,strain:-1},
     {id:'press' as const,label:'强行推动灵流',detail:`紊乱 +2，不耗材料。若带着这些紊乱叩关，把握 ${forcedChance}%。`,error:'',herbs:0,strain:2},

@@ -13,7 +13,8 @@ import { pilgrimageView, pilgrimageCopy, unityTravelCopy } from "./pilgrimage";
 import { worksActions, worksGoal } from "./works-view";
 import { furnaceOutcome, furnaceReading } from "./furnace";
 import type { State } from "../world";
-import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
+import { passageRumor } from "./war/omens";
+import { nascentTravelDestination, nascentJourneyQuote, type NascentJourneyMove } from "./rules";
 import { foundFurnace, type JourneyPlace, type NascentJourney } from "./state";
 
 import { nascentEvidenceCount } from "./growth";
@@ -237,6 +238,12 @@ export function nascentJourneyView(s: State) {
     const [label, detail] = kind in voyageCopy ? voyageActionCopy(j, kind as keyof typeof voyageCopy) : details[kind]!;
     return { kind, label, detail, ...nascentJourneyQuote(s, kind) };
   });
+  if (j.war?.opened && !j.war.siege) {
+    for (const row of actions) {
+      const hint = passageRumor(s, nascentTravelDestination(j,row.kind), row.months);
+      if (hint) row.detail += " " + hint;
+    }
+  }
   const title = j.location === "home" && s.outerSea.location === "home" ? "听松行前居" : titles[j.location];
   return { title: j.location === "trialBank" ? (j.voyage.bank === "ridge" ? "青嶂峡口 · 接舟岸" : "药乡梨渡 · 接舟岸") : title, description: description(s), location: j.location, actions, note: j.note };
 }

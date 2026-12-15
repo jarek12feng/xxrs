@@ -143,7 +143,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       return;
     case "covenant":
       q.bond = "covenant";
-      q.last =
+      q.last = shen && q.cliff?.end ? (q.cliff.token==="print"?"苏婉宁取出那枚挤着两个姓的小印。你们的手叠在一起，在道契上落下朱红的一方。":q.cliff.token==="thread"?"苏婉宁将当年系在腕上的尺绳解开，一圈一圈缠好你们的道契。你轻轻牵了一下，她也回牵了一下。":"你们各执半张旧图，在背面写下同一日的年月。")+"「道侣。」她试着唤了你一声，又笑着唤了一遍。" :
         "你们在窗下交换了信物。灯芯烧短时，纸上写满了两个人想去的地方。你翻到背面，郑重写下今日的年月。自今日起，你们便是道侣了。";
       return;
     case "prepareTogether":
@@ -163,6 +163,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.reunion = true;
       if(shen)s.social.affection=Math.min(100,s.social.affection+10);
       q.last = reunionReceipt(s);
+      if(shen&&s.age>=216&&!s.social.bonded)q.last+="窗下却多了一只青玉盘，压着两张连号的船票。她伸手去收，指尖停在另一张票上。";
       s.study = Math.min(4, s.study + 1);
       return;
     case "oldFriend":

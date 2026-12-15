@@ -169,6 +169,7 @@ export interface Option {
   label: string;
   hint: string;
   disabled?: string;
+  confirm?: string;
 }
 export interface EventView {
   title: string;

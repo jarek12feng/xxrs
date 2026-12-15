@@ -11,8 +11,10 @@ import { spiritReadiness } from "../spirit";
 import { freshLegacy, validLegacy } from "./ending-legacy";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
+import { benefits, spoils, type War } from "./war/record";
 
 export interface KnockSnapshot {
+  frontBonus?: number[];
   returnToTeach?: true;
   guardPulse?: true;
   breach?: BreachRig;
@@ -43,10 +45,35 @@ export interface EndingState {
 export const freshEnding = ():EndingState => ({outcome:"none",snapshot:null,rounds:[],misstep:false,testedLine:false,legacy:freshLegacy()});
 
 const weights = [[45,20,0,15,20],[0,35,25,15,25],[20,0,40,20,20]] as const;
-export function trialScore(base:Pick<KnockSnapshot,"w"|"b"|"s"|"p"> & Partial<Pick<KnockSnapshot,"backup"|"breach">>, index:number, op:Operation) {
+export function pendingSiege(war?: War) {
+  return !!war?.side && !war.siege && !!war.claims && spoils(war).length > 0;
+}
+// Keep old knocks byte-for-byte compatible when the traveller has no relics.
+export function gateBonus(war?: War) {
+  if (!war?.side) return;
+  const points = benefits(war);
+  return points.some(Boolean) ? points : undefined;
+}
+function validBonus(snapshot: KnockSnapshot, war?: War) {
+  if (pendingSiege(war)) return false;
+  const expected = gateBonus(war);
+  if (!expected) return !Object.hasOwn(snapshot, "frontBonus");
+  const actual = snapshot.frontBonus;
+  return Array.isArray(actual) && actual.length === expected.length &&
+    expected.every((value, index) => value === actual[index]);
+}
+type TrialBase = Pick<KnockSnapshot,"w"|"b"|"s"|"p"> & Partial<Pick<KnockSnapshot,"backup"|"breach"|"frontBonus">>;
+function rawScore(base:TrialBase, index:number, op:Operation) {
   const [w,b,s,p,o] = weights[index]!;
   const preparation=base.breach && index<2 && base.backup ? base.p-25 : base.p;
   return (w*base.w+b*base.b+s*base.s+p*preparation+o*op)/100;
+}
+export function trialScore(base: TrialBase, index: number, op: Operation) {
+  const extra = op === 0 ? 0 : base.frontBonus?.[index] ?? 0;
+  return Math.min(100, rawScore(base, index, op) + extra);
+}
+export function trialBonus(base: TrialBase, index: number, op: Operation) {
+  return trialScore(base, index, op) - rawScore(base, index, op);
 }
 export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialChoice,opening?:TrialRound):Operation|null {
   if (index===1 && profile.guardPulse && isGuardChoice(choice)) return opening ? guardOperation(profile,opening,choice) : null;
@@ -135,7 +162,7 @@ export function validEnding(j:NascentJourney,world?:State) {
     if (world?.proofChronicle?.reflectionMode === 'intent' && e.outcome === 'stay' && proofGate(world).direction !== 'stay') return false;
     return e.snapshot===null && (e.outcome==="none" || (e.outcome==="stay" && j.pilgrimage.monument)) && !e.misstep && !e.rounds.length;
   }
-  if (!j.pilgrimage.monument || j.location!=="gate" || j.travel || !validSnapshot(e.snapshot) ||
+  if (!j.pilgrimage.monument || j.location!=="gate" || j.travel || !validSnapshot(e.snapshot) || !validBonus(e.snapshot,j.war) ||
       !e.snapshot.pressure || !e.snapshot.returnProof || e.snapshot.backup!==verifiedReturn(j) || e.outcome==="stay" || (e.misstep && e.rounds.length===3)) return false;
   for (const [index,r] of e.rounds.entries()) {
     if (!r || !(trialChoices[index] as readonly string[]).includes(r.choice)) return false;

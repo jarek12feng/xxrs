@@ -12,7 +12,7 @@ import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
-import { expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
+import { cartCounter, expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
 import { arrayOpening } from './array-current';
 import { hasEquippedRelic } from '../equipment';
 import { heroArt } from '../presentation/art';
@@ -163,7 +163,8 @@ const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => {
     const forecast = expeditionRound(props.game, id as Move);
     const preview = forecast?.exchange;
-    const purpose = atTail.value
+    const purpose = preview && "crossed" in preview ? "逆水步 · 腾身抢攻"
+      : atTail.value
       ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
         : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]
       : follow?.move === id ? follow.label : movePurpose[id];
@@ -175,7 +176,12 @@ const combatOptions = computed(() => {
   });
   const arts = artOptions(expeditionArts(props.game), id => expeditionRound(props.game, combatArts[id].move, id));
   const opening = arrayOpening(props.game);
+  const counter = cartCounter(props.game);
   return [...base, ...arts.map(option => {
+    if (option.id === counter?.art && option.forecast && !option.disabled) {
+      const f = option.forecast;
+      return { ...option, category: undefined, detail: "借势 · 伤敌 " + f.damage + " · 承伤 " + f.incoming + (f.herbs ? " · 耗草 " + f.herbs : "") };
+    }
     if (option.id === "swordRush" && hasEquippedRelic(props.game, 1, "sword")) {
       if (atTail.value) return { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" };
       if (opening === "sever") return { ...option, detail: "以实剑卡住断纹，截停重砸" };
@@ -538,7 +544,7 @@ small {
 </style>
 
 <style scoped>
-.active-battle.cart-battle{inset:0;padding:clamp(8px,1.6vh,18px) max(12px,calc((100vw - 1080px)/2));border:0;border-radius:0;background:linear-gradient(#0b1a18c7,#0b1a18df),url(/scenes/mist-path.jpg) center/cover}
+.active-battle:is(.cart-battle,.array-battle){inset:0;padding:clamp(8px,1.6vh,18px) max(12px,calc((100vw - 1080px)/2));border:0;border-radius:0;background:linear-gradient(#0b1a18c7,#0b1a18df),url(/scenes/mist-path.jpg) center/cover}
 :is(.cart-battle,.array-battle) .battle-heading{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0}
 :is(.cart-battle,.array-battle) .battle-heading h3{margin:0}
 :is(.cart-battle,.array-battle) .escort-field{height:auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #ad9d704d}
@@ -550,6 +556,6 @@ small {
 .array-battle :deep(.combat-bar){max-height:none}
 :is(.cart-battle,.array-battle) :deep(.combat-player),:is(.cart-battle,.array-battle) :deep(.combat-enemy){height:83%;bottom:3%}
 :is(.cart-battle,.array-battle) :deep(.combat-name){bottom:1%}
-.cart-battle :deep(.battle-settlement){position:relative;inset:auto;translate:none;order:2;align-self:center;flex-shrink:0}
+:is(.cart-battle,.array-battle) :deep(.battle-settlement){position:relative;inset:auto;translate:none;order:2;align-self:center;flex-shrink:0}
 @media(min-width:901px){.cart-battle :deep(.combat-commands){display:flex;flex-wrap:wrap}.cart-battle :deep(.combat-commands button){flex:1}.cart-battle :deep(.combat-commands .combat-retreat){flex:0 1 auto;align-self:end}}
 </style>

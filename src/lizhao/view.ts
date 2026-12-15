@@ -114,7 +114,7 @@ export function lizhaoOptions(s: State) {
       allocation: "private",
     });
     const recoil = vowRecoilQuote(s, 'lizhaoSeize');
-    add("friends", `扣下邵荃订药 · 辅药 +1，招来追索；补药加收${lizhaoEscortFee}${recoil ? ` · ${recoil}` : ""}`, {
+    add("friends", `扣下邵荃订药${l.pilot ? "（贺崇）" : ""} · 辅药 +1，招来追索；补药加收${lizhaoEscortFee}${recoil ? ` · ${recoil}` : ""}`, {
       kind: "allocate",
       allocation: "seize",
     });

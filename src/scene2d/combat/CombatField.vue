@@ -31,6 +31,8 @@ import { blockRepeatedCommand } from "./command-focus";
 import { combatArts, type CombatArt } from "../../combat";
 const props = defineProps<{
   snapshot: CombatSnapshot | null;
+  /** A story encounter can supply its own words, including silence. */
+  sceneSpeech?: BattleSpeech | null;
   art?: CombatArt;
   pursuit?: ArtContext["swordPursuit"];
   realm?: number;
@@ -50,7 +52,7 @@ const speech = ref<BattleSpeech | null>(null);
 let spokenSnapshot: SpeechBattle | null = null;
 watch(() => props.snapshot, now => {
   if (now && spokenSnapshot && now.id === spokenSnapshot.id && now.turn === spokenSnapshot.turn && now.player === spokenSnapshot.player && now.enemy === spokenSnapshot.enemy) return;
-  speech.value = battleSpeech(now, spokenSnapshot, props.art);
+  speech.value = props.sceneSpeech === undefined ? battleSpeech(now, spokenSnapshot, props.art) : props.sceneSpeech;
   spokenSnapshot = now ? {...now} : null;
 }, {immediate:true,deep:true});
 const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);

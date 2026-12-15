@@ -60,6 +60,8 @@ export function tacticalCue(s: State): string {
       return "引水阵会沿你上合的灵流回卷，换一种运功可避开旧渠。";
     case "snow":
       return "风雪逐合压重；先守住落脚处，下合便能借力击开门轴。";
+    case "moon": return s.foundationJourney.moon?.pulled?"归索已断。辨影后反击，可破月纹。":"辨影后反击可破月纹。气势将跌至一半时苏婉宁会拉绳卸力一次。";
+    case "sluice": return "水下石扣时隐时现，辨影后反击可截断回水。";
     case "frontier":
       return "辨出岩壁支点后，下合反击可截断石偶的借力。";
     case "rescue":
@@ -192,6 +194,14 @@ export function tacticalAdjustment(s: State, move: Move) {
         note += "借稳住的落脚处破门，伤害 +6。";
       }
       break;
+    case "sluice":
+      if(d.turn===0 && s.foundationJourney.cliff?.entry==="amendSeal"){
+        damage+=6;note+="原图标出闸心，伤害 +6。";
+      }
+      if(d.effect==="discern"&&move==="strike"){
+        damage+=7;note+="闸心回水截断，伤害 +7。";
+      }
+      break;
     case "frontier":
       if (d.effect === "discern" && move === "strike") {
         damage += 8;
@@ -244,6 +254,15 @@ export function tacticalAdjustment(s: State, move: Move) {
   }
   // Optional earlier choices provide finite, situational help, never a mainline key.
   const q = s.foundationJourney;
+  const turns = q.cliff?.turns;
+  if(d.id==="rescue"&&d.turn===0){
+    if(turns?.includes("rope")&&move==="guard"){const bonus=q.cliff?.word==="wait"&&turns[0]==="rope"?8:6;damage+=bonus;note+="双点归绳，苏婉宁牵住回流，伤害 +"+bonus+"。";}
+    if(turns?.includes("he")&&move==="discern"){damage+=6;note+="贺崇托住闸石，伤害 +6。";}
+    if(turns?.[0]==="scroll"){incoming+=4;note+="取卷时潮水涨了一截，承伤 +4。";}
+  }
+  if(d.id==="culmination"&&turns?.includes("scroll")&&d.turn===1&&d.effect==="discern"&&move==="strike"){
+    damage+=8;note+="折潮诀截断回风，伤害 +8。";
+  }
   if (q.aftermath.snow && d.id === "rescue" && d.turn === 0) {
     if (q.sides.snow.outcome === "protect") {
       incoming -= 3;

@@ -29,7 +29,7 @@ watch(() => props.approach, approach => {
 </template>
 
 <style scoped>
-.rubbing { margin:.4rem 0 0; padding:.4rem .7rem; background:#e9dab8; color:#483721; border-left:3px double #8a653a; font-family: "Songti SC",serif; }
+.array-current figcaption > p.rubbing { margin:.4rem 0 0; padding:.4rem .7rem; background:#e9dab8; color:#483721; border-left:3px double #8a653a; font-family: "Songti SC",serif; }
 .array-current { margin: 0 0 .6rem; }
 .array-current figcaption { margin-top: .35rem; line-height: 1.55; }
 .array-stones {

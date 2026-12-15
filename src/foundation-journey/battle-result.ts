@@ -1,3 +1,5 @@
+import {poolHere} from "./moon/record";
+import {raceLine} from "./moon/story";
 import type { State } from "../world";
 import { challenges, destinations, rankIds } from "./content";
 import { foundationBoard } from "./view";
@@ -25,6 +27,11 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
   const journey = after.foundationJourney;
   const { id } = duel;
   if (rankIds.includes(id)) return foundationBoard(after).next;
+  if (id === "moon") {
+    const rope = journey.moon?.pulled ? "苏婉宁腕上还缠着拉你时崩断的归索。" : "";
+    return rope + (outcome === "win" ? "回沉月台。苏婉宁捧着一汪水，等你来看。" : "整备后可再试。" + raceLine(after));
+  }
+  if (id==="sluice")return outcome==="win"?"回到断潮崖，趁潮水没过石台前接人或取卷。":"药泉侧门仍开，整备后可再战，也可从原路接应。";
   if (id === "pactRival") {
     if (after.secretPact.trial === "complete") {
       return outcome === "win" ? "既有通路可用，带着护脉法离府。" : "既有通路可用，可离府休整，日后追索或传信止争。";
@@ -46,7 +53,7 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
     case "frontier": return journey.rescue === 2
       ? foundationGoal(after)
       : "外缘石偶已停。回古道取材处处理归元阵髓，再安排后续历练。";
-    case "rescue": return "队员已在落脚点安顿。可去看归绳和众人的近况，再继续贯通周天。";
+    case "rescue": return poolHere(after) ? "苏婉宁把一根细绳塞进你手里。「我找到一朵白莲。去沉月台看看？」" : "队员已在落脚点安顿。可去看归绳和众人的近况，再继续贯通周天。";
     case "steady": return journey.cultivation >= 500
       ? "稳脉已学成。现在可到云外古道贯通周天。"
       : "稳脉已学成。继续积累修行至 500，便可在云外古道贯通周天。";

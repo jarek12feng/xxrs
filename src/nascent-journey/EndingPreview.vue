@@ -2,6 +2,8 @@
 import { computed } from "vue";
 import type { State } from "../world";
 import { endingTrialPreview } from "./ending-trials";
+import { pendingSiege } from "./ending-state";
+import { fronts, spoils } from "./war/record";
 import { canLeaveSeamMark } from "./breach";
 import { techniques } from "../techniques/catalog";
 import { combatArts } from "../combat";
@@ -12,6 +14,9 @@ const preview = computed(()=>endingTrialPreview(props.game));
 const base = computed(()=>preview.value.snapshot);
 const gearNames = computed(()=>base.value.gear.map(id=>equipmentCatalog[id as keyof typeof equipmentCatalog].name).join("、") || "空手");
 const names = ["裂界","护婴","定标"];
+const war = computed(() => props.game.nascentJourney.war);
+const trophies = computed(() => spoils(war.value).filter(k => k !== war.value?.ceded && k !== "valley").map(k => fronts[k].name));
+const gains = computed(() => preview.value.bonus.map((score,i) => score > 0 ? names[i]+" +"+Number(score.toFixed(1)) : "").filter(Boolean).join(" · "));
 const weak = computed(()=>preview.value.conservative.indexOf(Math.min(...preview.value.conservative)));
 const advice = computed(()=>{
   if (base.value.breach?.tied) return "副绳已经系妥。裂界时须腾一手守绳，定标失准时可循绳回岸。";
@@ -49,6 +54,8 @@ const dimensions = ["战力","根基","神识","准备"];
     <div class="forecast">
       <div v-for="(score,index) in preview.conservative" :key="index" :class="{weak:index===weak}"><small>{{names[index]}}</small><b>{{score.toFixed(1)}}</b><i :style="{width:score+'%'}"/></div>
     </div>
+    <p v-if="pendingSiege(war)">天门石台 · 三宗争渡尚未落定。此处暂按保住现有宝物推演。</p>
+    <p v-if="gains">已计争渡所得　<b>{{gains}}</b></p>
     <p>预计均分 <b>{{preview.average.toFixed(1)}}</b>。{{forecast}}</p>
     <slot />
     <p>{{advice}}</p>
@@ -58,6 +65,10 @@ const dimensions = ["战力","根基","神识","准备"];
       <p>{{sequence}}。试过三合，气势 {{base.hp}}，伤害 {{base.damage}}，净承伤 {{base.net}}。</p>
       <p v-if="base.main">主修 {{techniques[base.main as keyof typeof techniques].name}}<template v-if="base.support"> · 辅修 {{techniques[base.support as keyof typeof techniques].name}}</template>。</p>
       <p>御器 {{gearNames}}。</p>
+      <p v-if="trophies.length">随身重宝有{{trophies.join("、")}}。</p>
+      <p v-if="war?.ceded">已让出{{fronts[war.ceded].name}}。</p>
+      <p v-if="war?.siege==='broke'">封门阵已破，三关各多 2 分。</p>
+      <p v-if="base.frontBonus">每关至多 100 分。舍去失标处时，这一关得不到争渡加分。</p>
       <p>{{commitments}}</p>
       <p v-if="base.guardPulse">护婴看裂界后的婴影和脚下。失手时可用随身养神丹，也可耗去掌印或副绳，这份接应只能用一次。</p>
       <p v-if="base.breach">归路实证只计入定标的准备分，裂界和护婴另看当场处置。</p>

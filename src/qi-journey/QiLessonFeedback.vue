@@ -10,19 +10,20 @@ const result = computed(() => {
   if (!duel?.turn || !enemy) return;
   const title = enemy.kind === '妖兽' && people.beastLesson ? '识兽护身'
     : enemy.kind === '傀儡' && people.constructLesson ? '辨枢手法' : '';
-  if (!title) return;
+  const shoulder = last.includes("山祠伏肩劲借扑势反震");
+  if (!title && !shoulder) return;
   const lines = last.split('。');
   // A glancing blow can open the report and an active art can prefix the hit.
   const hitMark = `${enemy.name}气势 −`;
   const hit = lines.findIndex(line => line.startsWith(hitMark) || line.includes(`，${hitMark}`));
   if (hit < 0) return;
   const aftermath = lines.slice(hit + 1);
-  const detail = aftermath.find(line => line.includes(title));
+  const detail = aftermath.find(line => line.includes(shoulder ? '伏肩劲' : title));
   if (!detail) return; // Older records may have no settled lesson note.
   const vigor = aftermath.find(line => line.startsWith('自身气势'));
   return {
     active: !detail.includes('未触发'),
-    title,
+    title: shoulder ? (title ? '伏肩劲 · ' + title : '伏肩劲') : title,
     turn: duel.turn,
     summary: [lines[hit], vigor].filter(Boolean).join('；'),
     detail,

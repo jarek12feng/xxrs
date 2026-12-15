@@ -1,10 +1,22 @@
+import {arrivalSign} from "./war/omens";
+import {newTrail} from "./war/discoveries";
+import {warSites,isWar,type WarMove} from "./war/record";
+import {resolveWar,warError} from "./war/rules";
 import {isStar,starSites,starCommandError,starError,resolveStar,type StarAction,type StarKind} from "./star-recovery";
+import { hearingSites, isHearing, type HearingMove } from "./hearing/record";
+import { hearingError, months as hearingMonths, resolveHearing } from "./hearing/rules";
+import { fourthSites,isFourth,type FourthMove } from "./fourth/record";
+import { fourthError } from "./fourth/options";
+import { resolveFourth } from "./fourth/rules";
+import {isRuan,ruanError,ruanSites,type RuanMove} from "./ruan/record";
+import {resolveRuan} from "./ruan/rules";
 import { isPeopleMove, peopleError, peopleLock, peopleSites, queRemaining, resolvePeople, type PeopleMove } from "./old-acquaintances";
 import { afterGateSurge, isOldMove, oldError, oldSitesAt, practicedNeedleWard, resolveOld, urgentOldMove, type OldMove } from "./old-site-uses";
 import { isRidgeMove, resolveRidgeSurvey, ridgeError, ridgeMonths, ridgeSites, type RidgeMove } from "./ridge-survey";
 import { isSuMove, suMonths } from "./su-return";
 import { trialSites, isEndingTrialMove, endingTrialError, resolveEndingTrial, type EndingTrialMove } from "./ending-trials";
-import { legacySites, isLegacyMove, legacyError, resolveLegacy, type LegacyMove } from "./ending-legacy";
+import { legacySites } from "./legacy-sites";
+import { isLegacyMove, legacyError, resolveLegacy, type LegacyMove } from "./ending-legacy";
 import { settleResources } from "../economy";
 import { rescueWharf, wharfMove, type WharfMove } from "./lock-convoy";
 import { fullWorksSites, fullWorksError, fullWorksMonths, fullWorksMonth, isFullWorksMove, resolveFullWorks, type FullWorksMove } from "./fullworks";
@@ -27,7 +39,7 @@ import { pilotageError, pilotageSites, resolvePilotage, type PilotageMove } from
 const isVoyage = (kind: NascentJourneyMove): kind is VoyageMove => Object.hasOwn(voyageSites, kind);
 const isPilotage = (kind: NascentJourneyMove): kind is PilotageMove => Object.hasOwn(pilotageSites, kind);
 
-export type NascentJourneyMove = OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
+export type NascentJourneyMove = WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
   | "visitFerry" | "examineBlade" | "sheathBlade" | "rubNames" | "readLetter" | "visitOrchard" | "inspectTree"
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
@@ -44,7 +56,7 @@ export function nascentTravelDestination(j: NascentJourney, kind: NascentJourney
 }
 
 const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
-  ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
+  ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
   visitFerry: ["home"], examineBlade: ["ferry"], sheathBlade: ["ferry"], rubNames: ["ferry"],
   readLetter: ["ferry"], visitOrchard: ["ferry"], inspectTree: ["orchard"], flyFurnace: ["ferry"],
   fixFoot: ["furnace"], readVein: ["furnace"], turnSea: ["furnace"], turnMountain: ["furnace"], steadyMind: ["furnace"],
@@ -62,6 +74,9 @@ function localError(j: NascentJourney, kind: NascentJourneyMove): string {
   if (j.ending.snapshot && !isEndingTrialMove(kind) && !isLegacyMove(kind)) return "天门已合，只能走完此次叩门及身后交付。";
   if (j.oldSites?.bank==="dark" && !j.oldSites.darkLanding && j.gate.ridgeSkiff!=="drifting" && kind!=="landByVoice") return "灯已折，须在岸边以两岸篙声引回担架。";
   if (j.gate.ridgeSkiff === "drifting" && !["hookRidgeSkiff","liftRidgePilot","throwRidgeCrest"].includes(kind)) return "第二艘小舟正在落向闸石，先把眼前的人接回来。";
+  if(j.war?.fight&&!isWar(kind))return "须先走完这一战或撤退。";
+  if(j.fourth?.duel&&!isFourth(kind))return "先和贺崇分出胜负或收手。";
+  if(j.ruan?.duel&&!isRuan(kind))return "先与阮芷收剑。";
   if (j.starRecovery?.fight && !isStar(kind)) return "先循回星绳收念再离开。";
   if (isStar(kind)) return starError(j,kind);
   if (isEndingTrialMove(kind) || isLegacyMove(kind)) return "";
@@ -118,6 +133,10 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
     error = "古渡船工捎来了消息。循原航路回到外海古渡，即可登舟。";
   if (!error && nascentJourneyConflict(s, atRetreat)) error = "先结束眼前的行程或试炼，再到古渡查舟。";
   error ||= localError(j, kind);
+  if (!error && isHearing(kind)) error=hearingError(s,kind);
+  if (!error && isWar(kind)) error=warError(s,kind);
+  if (!error && isFourth(kind)) error=fourthError(s,kind);
+  if (!error && isRuan(kind)) error=ruanError(s,kind);
   if (!error && isPeopleMove(kind)) error = peopleError(s,kind);
   if (!error && ["shareRemedy","queTow","shareFlame"].includes(kind) && queRemaining(s)<=0) error="当年的炉绳已经换了主人，不能再请阙行舟亲手接应。";
   if (!error && (kind === "drainSteps" || kind === "freeTowline") && wharfMove(s) !== kind) error = "眼前的水阶或出战主器不合。";
@@ -132,6 +151,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
     const to = travelTargets[kind];
     if (kind === "continueTravel") months = j.travel!.remaining;
     else if (kind==="rigBankLantern" || kind==="landByVoice" || kind==="bleedLastValve") months=1;
+    else if (isHearing(kind)) months=hearingMonths(s,kind);
     else if (isRidgeMove(kind)) months=ridgeMonths(s,kind);
     else if (isSuMove(kind)) months=suMonths(s,kind);
     else if (kind === "proveReturnLine" || kind === "reserveEbb") months=1;
@@ -202,6 +222,10 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
 
 function resolve(s: State, kind: NascentJourneyMove): string {
   const j = s.nascentJourney, b = j.boat, f = j.furnace;
+  if (isHearing(kind))return resolveHearing(s,kind);
+  if (isWar(kind))return resolveWar(s,kind);
+  if (isFourth(kind))return resolveFourth(s,kind);
+  if (isRuan(kind))return resolveRuan(s,kind);
   if (isPeopleMove(kind)) return resolvePeople(s,kind);
   if (isOldMove(kind)) return resolveOld(s,kind);
   if (isRidgeMove(kind)) return resolveRidgeSurvey(s,kind);
@@ -296,7 +320,8 @@ export function runNascentJourney(input: State, a: NascentJourneyAction, id: str
     j.note = j.travel ? `途中暂歇，已走${j.travel.total - j.travel.remaining}月。处理眼前之事后，余程${j.travel.remaining}月。` :
       (isWorksMove(a.kind) || isFullWorksMove(a.kind)) ? `工程暂歇，已结算${elapsed.elapsed}月。回应眼前之事后可接着做。` : "调息暂止，先回应眼前之事。";
   } else {
-    j.note = to ? arrive(j, to) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind);
+    j.note = to ? arrive(j, to) + arrivalSign(s) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind);
+    if (!to && !isWar(a.kind)) j.note += newTrail(input,s);
   }
   s.log.unshift({ month: s.month, kind: "major", text: j.note });
   s.log = s.log.slice(0, 180);

@@ -1,0 +1,204 @@
+import type { State } from "../../world";
+import { knowsChannel, traces } from "./discoveries";
+import { northernVoices, guardVoice } from "./dialogue";
+import { fieldSign } from "./omens";
+import { foe, rounds, masterArt } from "./bout";
+import { prize, payment } from "./rules";
+import {
+  frontAt,
+  fronts,
+  occupied,
+  pendingHe,
+  FEUD_MONTHS,
+  spoils,
+  sides,
+  warMoves,
+  type WarMove,
+} from "./record";
+
+export function councilTitle(s: State) {
+  const j = s.nascentJourney,
+    w = j.war;
+  if (pendingHe(w) && j.location === "ferry") return "北台 · 最后一战";
+  if (j.location === "gate" && j.pilgrimage.monument && spoils(w).length)
+    return "天门石台 · 三宗争渡";
+  const k = frontAt(j.location);
+  return k ? "三宗争渡 · " + fronts[k].name : "三宗争渡 · 归舟议席";
+}
+export const warLabel = (s: State, k: WarMove) =>
+  k === "recoverSite"
+    ? traces[frontAt(s.nascentJourney.location)!].action
+    : k === "house" && s.journey.branch === "none"
+      ? "受听松山太上长老印"
+      : k === "banishHe"
+        ? "让出头筹，永不相见"
+        : warMoves[k];
+
+export function cast(s: State) {
+  const j = s.nascentJourney,
+    w = j.war,
+    k = frontAt(j.location);
+  if (k && !w?.side)
+    return {
+      name: "守桩人",
+      art: "foundation-journey/ferry-guard",
+      voice: "见过归舟上的几位掌事了么？这封山令上的大印，便是他们盖的。",
+      su: "",
+      text:
+        "界桩上挂着一封送往古渡归舟的急帖。" +
+        (pendingHe(w)
+          ? "北台的约期还剩 " + (w!.opened! + FEUD_MONTHS - s.month) + " 月。"
+          : "三方还在归舟上等你的答复。"),
+    };
+  if (w && pendingHe(w)) {
+    const time =
+      w.north === "first"
+        ? "他早已结婴，袖口的婴火凝成了三重。"
+        : w.north === "late"
+          ? "他的婴火还未结稳。"
+          : "两座雷台在同一夜亮了灯。";
+    return {
+      name: "贺崇",
+      art: "secret-pact/he-chong-field-v1",
+      ...northernVoices(s),
+      text:
+        time +
+        " 护渡后只等三年，还剩 " +
+        (w.opened! + FEUD_MONTHS - s.month) +
+        " 月。逾期他取头筹，澄渊宗先占铸天炉。",
+    };
+  }
+  if (k === "gate" && j.pilgrimage.monument && spoils(w).length) {
+    return {
+      name: "沈渡虚",
+      art: masterArt,
+      voice: w?.siege
+        ? ""
+        : w?.side === "league"
+          ? "七家合雇一条船，只出一份渡钱？小友，算盘带了么，咱们当面拨一拨。"
+          : j.boat.inscription
+            ? "那十一个人的名字，你都拓下来了？最底下那个，是老夫亲笔。"
+            : "道友，老夫替三宗记了六百年账。你手里这几件，可有一件付过渡钱？",
+      su: "",
+      text: w?.siege
+        ? "封门之争已了。回到门石前，可查看三关。"
+        : "掌簿人搁下笔，三宗长老齐齐跪倒。五根界桩翻转，桩底同刻「沈渡虚」。余下 " +
+          (5 - spoils(w).length) +
+          " 处为他供阵。" +
+          (w?.scout !== undefined
+            ? "青旗斜斜伸过来。执旗人摊开带疤的手，掌心托着一截打了结的布条。「前辈，还认得么？」"
+            : "") +
+          (!w?.claims.gate
+            ? "闸心神石尚在顾沧遥手里。" + traces.gate.hint
+            : ""),
+    };
+  }
+  if (k && w) {
+    const a = fronts[k],
+      ice = a.sect === "照霜门",
+      claimed = w.claims[k];
+    return {
+      name: ice ? "纪闻霜" : "顾沧遥",
+      art: ice ? "conclave/ji-wenshuang-v1" : "conclave/gu-cangyao-v1",
+      su: "",
+      voice: guardVoice(s, k),
+      text: claimed
+        ? a.name + "已取。" + a.benefit + "。"
+        : fieldSign(w, k, s.month) +
+          traces[k].hint +
+          (occupied(w, k, s.month)
+            ? " 山口已封，守阵增援已至。"
+            : " 还剩 " + (w.opened! + a.deadline - s.month) + " 月封山。"),
+    };
+  }
+  return {
+    name: "叶问苓 · 衡璇院",
+    art: "conclave/ye-wenling-v1",
+    voice: w?.side
+      ? {
+          house: "掌印的先别走。你门下递来的岗哨图，少画了澄渊一条船。",
+          league: "七家掌船的都在舱里。最小那家只来个孩子，印比他的手还大。",
+          wander: "你这客牌给我瞧瞧。唔，背面这道暗纹，行商认得。",
+          force: "好端端的帖，折了还有什么用？拿去垫图吧，案脚底下正缺一角。",
+        }[w.side]
+      : "当年归潮秘境的阵图，衡璇院留着呢。你看，澄渊和照霜各占一头。七家小宗的渡口，今早全给抹去了。",
+    su: "",
+    text: w?.side
+      ? sides[w.side] +
+        "。各宗已遣人先行，闭关时也不会停下。循各地界桩可夺回失地。"
+      : "三方把印、盟书和一块无名客牌推到你面前。立场一经选定便不能更改。你也可离席，自走原有的道途。",
+  };
+}
+export function terms(s: State, k: WarMove) {
+  const j = s.nascentJourney,
+    w = j.war,
+    price = payment(s, k);
+  const cost = price ? "灵草 −" + price + " 株。" : "";
+  const field =
+    k === "raidSite"
+      ? frontAt(j.location)
+      : k === "fightSiege"
+        ? "siege"
+        : ["challengeHe", "ambushHe", "honorHe"].includes(k)
+          ? "he"
+          : undefined;
+  if (field && w) {
+    const enemy = foe(s, field);
+    const cover =
+      field === "siege"
+        ? [
+            w.scout !== undefined && "阿砚首合挡去12点冲击",
+            w.claims.valley && "灵脉每合减伤4",
+            w.claims.gate && "神石守势减伤16",
+            w.claims.furnace && "源晶追击多削20",
+            w.claims.trialBank && "雷髓辨身多削18、减伤5",
+          ]
+            .filter(Boolean)
+            .join("，")
+        : "";
+    const stakes =
+      field === "he"
+        ? (k === "honorHe"
+            ? "双方撤阵。"
+            : k === "ambushHe"
+              ? "抢攻首合多削 62。若杀死贺崇，苏婉宁将与你断绝私交。"
+              : "") +
+          "胜则贺崇身亡，败退则他取头筹封关，铸天炉先归澄渊宗。此战不可重来。"
+        : field === "siege"
+          ? "胜得三印，三关各 +2。败退须交出" + fronts[prize(w)].name + "。"
+          : "胜得" + fronts[field].name + "。败退受伤，敌宗增援，仍可再战。";
+    return (
+      enemy.name +
+      "气势 " +
+      enemy.hp +
+      "，限 " +
+      rounds(field) +
+      " 合，可自动斗法。" +
+      (cover ? cover + "。" : "") +
+      stakes
+    );
+  }
+  const details: Partial<Record<WarMove, string>> = {
+    hearCouncil: "从今日起，五处封山期限按月计算。早前的年月不追算。",
+    banishHe: "贺崇取头筹后渡海，双方恩怨到此为止。澄渊宗立即占铸天炉。",
+    house: "门下弟子助守，每次守势少受 9 点冲击。可调弟子接管一处敌营。",
+    league: "结盟首合多削 18、少受 12。夺得两处后，七宗能替你另开天门。",
+    wander: "行商认客牌。敌宗开价八株灵草，你只需四株。",
+    force: "每合多削 8、自身多受 3。敌阵初始气势减 20，不能再以药换契。",
+    recoverSite: "循旧地留下的线索取宝。无需交药，也不会惊动守阵人。",
+    tendScout:
+      "救下旗手，顾沧遥会撤去一班岗。此地守阵气势减 24，界源晶仍须另取。",
+    takeSite: "须先完成本地实证，可免战领走此宝。",
+    tradeSite: "交药即收回地契，不伤门人。",
+    secretSite: knowsChannel(s)
+      ? "将沧澜会馆潮图与太虚古图重合，借退潮遗迹旧道潜入，不耗灵草。仅够穿过一处敌营。"
+      : "须有分念诀或神识 38。图中密道只够潜入一处。",
+    aidSite: "门人接管此地，此令只能用一次。",
+    cedeSiege:
+      w && spoils(w).length
+        ? "交出" + fronts[prize(w)].name + "，失去其加成。其余所得随你入门。"
+        : "",
+    shareSiege: "七宗共守侧门。你保留全部宝物，放弃老祖的三印。",
+  };
+  return cost + (details[k] ?? "");
+}

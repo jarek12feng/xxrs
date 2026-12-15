@@ -9,6 +9,8 @@ import { pactManualEffect } from "../secret-pact/values";
 import { wellOpening, wellOpeningWindow } from "./well-entry";
 // Match the same turn/pattern as combat. Descriptions never select a move or consume RNG.
 const cues: Record<BattleId, Record<Move, string>> = {
+  moon:{discern:"水上水下两条白影，只有一道影子压弯了莲茎。",strike:"灵虺换气，颈下的月纹露出了水面。",guard:"虺尾扫过灯影，石阶底下一阵轰鸣。"},
+  sluice:{discern:"石傀胸前两股水倒着旋，一枚石扣藏在水后。",strike:"闸口水声忽止，胸前石扣翻了出来。",guard:"河床震了两下，水墙已经高过头顶。"},
   pactRival: {guard:"贺崇沉肩逼近，剑锋正压向护体灵光。",discern:"他右腕微颤，剑影分开，真正的落点藏在左侧。",strike:"贺崇收剑换气，右腕旧伤令剑势停了一息。"},
   application: {guard:"墙上两道水纹一前一后压下来，腕间的气息随第一道一沉。",discern:"壁上亮起一轮阵光，井水里的倒影却向另一侧偏去。",strike:"交错的乱流分开了一瞬，露出一道没被水遮住的刻缝。"},
   salamander: {guard:"玄鳞螈朝石隙缩头，尾根却压进淤泥。你面前的水鼓了起来。",discern:"水下尾影摆动，冲势正在变向。",strike:"水面落下，玄鳞螈的后足离了泥，侧腹擦着石隙向后滑。"},

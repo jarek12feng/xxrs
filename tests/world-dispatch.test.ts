@@ -179,5 +179,5 @@ it("实际命令跨会期产生路由，冷读保持送达月与确定性的结�
     },
     knownAt: tide.announces + 1,
   });
-  expect(() => migrateSave({ ...s, version: s.version - 1 })).toThrow();
+  expect(() => migrateSave({ ...s, version: 92 })).toThrow();
 });

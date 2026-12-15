@@ -1,3 +1,6 @@
+import {supportLimit,closedBridge} from "./fourth/consequence";
+import {pilot} from "./fourth/record";
+import { cordCost } from "./hearing/record";
 import { recallFurnace } from "./furnace";
 import type { State } from "../world";
 import { readiness } from "../combat/game";
@@ -190,9 +193,9 @@ export function starError(j: NascentJourney, k: StarKind) {
   if (!f) return "尚未踏上回星墟观测桥。";
   if (
     k === "starSide" &&
-    (f.mode !== "recovery" || f.step !== 6 || f.carried || f.stability <= 32)
+    (f.mode !== "recovery" || f.step !== 6 || f.carried || f.stability <= cordCost(j))
   )
-    return "侧盘须在当代观测刚定、返标余量高于32时取回。";
+    return "侧盘须在当代观测刚定、返标余量高于"+cordCost(j)+"时取回。";
   return "";
 }
 export function starCommandError(s: State, a: StarAction) {
@@ -254,7 +257,7 @@ export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" 
         spell.counter,
     ),
   );
-  const hit = Math.max(
+  const rawHit = Math.max(
     1,
     Math.round(
       (Math.max(3, (correct ? 12 : 22) - Math.floor(power.armor / 7)) +
@@ -263,6 +266,11 @@ export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" 
         spell.body,
     ),
   );
+  const fourth=s.nascentJourney.fourth;
+  const limit=supportLimit(fourth)||(s.nascentJourney.ruan?.end==="ally"?6:0);
+  const support = f.mode === "recovery" && f.turn < 3 && limit
+    ? Math.min(limit, rawHit - 1) : 0;
+  const hit = rawHit - support;
   const afterHit = Math.max(0, f.hp - hit);
   const guardHeal =
     afterHit > 0 &&
@@ -271,7 +279,7 @@ export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" 
     s.herbs >= tacticalEffects.spring.herbs
       ? Math.min(tacticalEffects.spring.healing, f.maxHp - afterHit)
       : 0;
-  return { move, correct, spell, damage, hit, afterHit, guardHeal };
+  return { move, correct, spell, damage, hit, afterHit, guardHeal,support };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,
@@ -280,7 +288,7 @@ export function resolveStar(s: State, a: StarAction) {
     r.fight = start(s, a.kind === "sparStar" ? "spar" : "recovery");
     return a.kind === "sparStar"
       ? "石卫立起，没有阵眼牵扯。隔着桥栏，可随时叫停。"
-      : "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
+      : (closedBridge(j.fourth)?"北桥悬了澄渊宗的封牌。要取侧盘，须绕过外礁。":supportLimit(j.fourth)? "贺崇在北桥接住前三道缆。":j.ruan?.end === "ally" ? "阮芷在北桥系上灯，握住归索的前三道绳结。" : "") + "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
   }
   const f = r.fight!;
   if (a.kind === "leaveStar") {
@@ -295,19 +303,21 @@ export function resolveStar(s: State, a: StarAction) {
   }
   if (a.kind === "starSide") {
     f.carried = true;
-    f.stability -= 32;
+    f.stability -= cordCost(j);
     f.turn++;
     f.spirit = spiritExchange(f.spirit, "rest", "discern", false).pool;
+    if (closedBridge(j.fourth))return "贺崇的舟阵封住近道。你绕礁取回侧盘，归索沉了"+cordCost(j)+"刻。";
+    if (cordCost(j)<32) return "鸣潮副索托住侧盘，归索只沉了"+cordCost(j)+"刻。";
     return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
   }
-  const { move, correct, spell, damage, hit, afterHit, guardHeal } = starExchange(s, f, a);
+  const { move, correct, spell, damage, hit, afterHit, guardHeal,support } = starExchange(s, f, a);
   if (guardHeal > 0) s.herbs -= tacticalEffects.spring.herbs;
   f.hp = afterHit + guardHeal;
   f.turn++;
   f.spirit = spell.pool;
   if (move === "strike" || f.mode === "spar")
     f.shell = Math.max(0, f.shell - damage);
-  const report = `本体受冲 ${hit}，${guardHeal ? `长春诀耗一株草、续息 +${guardHeal}，` : ""}神念余 ${f.spirit.points}。`;
+  const report = (support ? `${j.fourth?"贺崇":"阮芷"}接住返标，抵去 ${support} 点冲击。` : "")+`本体受冲 ${hit}，${guardHeal ? `长春诀耗一株草、续息 +${guardHeal}，` : ""}神念余 ${f.spirit.points}。`;
   if (f.mode === "spar") {
     if (f.hp <= 0 || f.shell === 0) {
       delete r.fight;
@@ -324,7 +334,9 @@ export function resolveStar(s: State, a: StarAction) {
   const contact = !correct && !shellBreak ? starMiss(f, a.target) : "";
   const stress =
     correct || shellBreak ? (f.step === 2 || f.step === 5 ? 5 : 1) : 16;
-  const loss = spell.held ? 0 : Math.ceil(stress * spell.anchor);
+  const rawLoss = spell.held ? 0 : Math.ceil(stress * spell.anchor);
+  const guided=contact && needsEye(f) && pilot(s) ? Math.min(10,rawLoss) : 0;
+  const loss=rawLoss-guided;
   f.stability = Math.max(0, f.stability - loss);
   if (f.hp <= 0 || f.stability === 0 || f.turn >= 80) {
     delete r.fight;
@@ -335,9 +347,10 @@ export function resolveStar(s: State, a: StarAction) {
     }
     return contact + "标绳松脱，守桥人将本体拖回稳石。墟里没带出观测。伤势加一，归索还在，可重新下桥。";
   }
-  if (contact) return contact + `回纹偏去 ${loss} 刻。` + report;
+  if (contact) return contact + (guided?`苏婉宁托起白标，挽回 ${guided} 刻。`:"") + `回纹偏去 ${loss} 刻。` + report;
   f.step++;
   if (f.step === 9) {
+    if(j.fourth?.end&&j.fourth.returned===undefined)j.fourth.returned=s.month;
     r.core = true;
     if (f.carried) r.side = true;
     delete r.fight;

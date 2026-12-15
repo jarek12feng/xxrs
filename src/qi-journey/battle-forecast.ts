@@ -1,7 +1,7 @@
 import { resolveTurn, tacticalEffects, type CombatArt, type Move } from '../combat';
 import { attributeDamage } from '../combat/game';
 import { evaluateEquipment } from '../equipment';
-import { innerDuel, qiPreview } from './rules';
+import { passageDuel, qiPreview } from './rules';
 import type { passagePlan } from './passage';
 import type { State } from '../world';
 
@@ -22,8 +22,8 @@ export function springCrossingForecast(s: State, plan: ReturnType<typeof passage
     workshop: { ...s.workshop, ward: s.workshop.ward - plan.ward },
     qiJourney: { ...q, node: 3 },
   };
-  next.qiJourney.duel = innerDuel(next, plan.vigor);
-  return qiBattleForecast(next, 'discern');
+  next.qiJourney.duel = passageDuel(next, plan);
+  return qiBattleForecast(next, 'discern', plan.braced ? 'qiWave' : undefined);
 }
 
 export function springActionRisk(forecast: ReturnType<typeof qiBattleForecast> | undefined) {

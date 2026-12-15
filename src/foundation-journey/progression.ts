@@ -1,3 +1,5 @@
+import { bereaved } from "../ties/record";
+import {poolFight} from "./moon/record";
 import {orderReason} from "../combat";
 import { foundationArtError } from "./combat-arts";
 import { resourceRouteGoal } from "./route-goal";
@@ -14,6 +16,7 @@ import type { BattleId, JourneyAction } from "./state";
 import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
 import { validWellApproach } from "./well-entry";
 export const companionPresent = (s: State) =>
+  !bereaved(s) &&
   !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts) &&
   !(s.social.gender === "male" && s.realm >= 2 && friendOnJourney(s));
 export const cultivationStage = realmStageLabel;
@@ -59,6 +62,7 @@ export function foundationGoal(s: State) {
     : "长风归流已成，回行前居整理行装，便可筹备凝丹。";
   return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
 }
+import {cliffFightAvailable, exhausted} from "./tide-cliff/record";
 export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   const q = s.foundationJourney,
     e = challenges[id];
@@ -72,6 +76,9 @@ export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   if (rankIds.includes(id) && s.age < 216) return "年满十八岁后可参加";
   if (rankIds.includes(id))
     return rankIds[q.board.wins.length] === id ? "" : "先击败本组前一位对手";
+  if(id==="moon")return poolFight(s)?"":"先在云外古道回应苏婉宁，踏上沉月台石阶";
+  if (id === "sluice") return cliffFightAvailable(s) ? "" : "先拿到药泉的入门凭据，给古道内侧送去补给并学会稳脉";
+  if (id === "rescue" && q.won.includes("sluice") && (!q.cliff || !exhausted(q.cliff)))return "潮水将至，先回断潮崖牵缆或取卷";
   if (id === "pactRival") return pactFightError(s);
   if (id === "application" && s.spirit?.manual !== "learned") return "先在沉井回声阵取得分念诀，并研修三月护住识海";
   if (id === "application") return q.location === "ferry" && q.inheritance !== "none" ? "" : "先在无名渡取得沉井传承，再到试法阵检验灵元运转；可沿用自己的主修";
@@ -255,6 +262,8 @@ export function journeyActionError(s: State, a: JourneyAction): string {
       return q.contact === "none" && ["letters", "station"].includes(a.contact)
         ? ""
         : "已经约好联系办法";
+    if ((a.kind==="propose"||a.kind==="covenant")&&s.ties?.choice==="apart")return "你们已经约好相爱而不结契";
+    if(a.kind==="prepareTogether"&&bereaved(s))return "她已不再赴私约";
     if (a.kind === "propose")
       return s.age >= 216 && s.social.bonded && q.contact !== "none" && q.bond === "none"
         ? ""

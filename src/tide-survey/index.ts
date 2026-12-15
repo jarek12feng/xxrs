@@ -4,6 +4,7 @@ import { activityInterruption } from "../scene-activity";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { tidePeriod, tideWindow, tideSchedule, tideSurveyMonths } from "./calendar";
+import { readBank, type TideBank } from "./reading";
 import { resultText } from "./outcomes";
 export { tidePeriod, tideWindow, tideNotice, tideEdition, tideSchedule, tideSurveyMonths } from "./calendar";
 export interface TideSurvey {
@@ -16,6 +17,7 @@ export const freshTideSurvey = (): TideSurvey => ({
   finished: 0,
   outcome: "none",
 });
+import { finishedMirror, mirrorSense } from "../outer-sea/beacon/record";
 export const deepSenseRequired = 24;
 export const tideKnown = (s: State) => s.realm >= 2 && s.outerSea.cleared === 2;
 export function validTideSurvey(s: State) {
@@ -42,7 +44,7 @@ export type TideSurveyAction = "careful" | "deep";
 export function tideDepartureDeadline(closes: number, action: TideSurveyAction) {
   return closes - tideSurveyMonths[action];
 }
-export function tideQuote(s: State, a: TideSurveyAction) {
+export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
   const schedule = tideSchedule(s.month),
     months = a === "careful" ? tideSurveyMonths.careful : tideSurveyMonths.deep;
   const cost = { stones: 6, herbs: 2 };
@@ -71,7 +73,14 @@ export function tideQuote(s: State, a: TideSurveyAction) {
   else if (s.month >= tideDepartureDeadline(schedule.closes, a))
     error ||= `从现在出发，赶不及涨潮前返渡。下次退潮在第${schedule.opens + tidePeriod}月。`;
   if (s.injury > 1) error ||= "先静养至伤势不超过1，再走湿滑石道";
-  const effectiveSense = spiritReadiness(s).effectiveSense;
+  const reading = readBank(s.month, bank);
+  if (bank !== undefined && a !== "deep") error ||= "浅廊只能沿绳行走";
+  error ||= reading.error;
+  if (reading.change > 0 && finishedMirror(s) === "glass") {
+    reading.change += mirrorSense;
+    reading.text += `掌镜映出水底细纹，辨潮神识另加${mirrorSense}。`;
+  }
+  const effectiveSense = spiritReadiness(s).effectiveSense + reading.change;
   const success = a === "careful" || effectiveSense >= deepSenseRequired;
   const reward =
     a === "careful"
@@ -80,7 +89,7 @@ export function tideQuote(s: State, a: TideSurveyAction) {
         ? { herbs: 6, iron: 2 }
         : { herbs: 2 };
   error ||= quoteSettlement(s, cost, reward).error;
-  return { ...schedule, months, cost, reward, effectiveSense, error, success };
+  return { ...schedule, months, cost, reward, effectiveSense, reading, error, success };
 }
 /** Atomic expedition with real outward/survey/return months; interruptions spend the visit, never grant loot. */
 export function runTideSurvey(
@@ -88,9 +97,10 @@ export function runTideSurvey(
   a: TideSurveyAction,
   id: string,
   tick: (s: State) => State,
+  bank?: TideBank,
 ): State {
   if (input.seen.includes(id)) return input;
-  const q = tideQuote(input, a);
+  const q = tideQuote(input, a, bank);
   if (q.error) return input;
   let s = structuredClone(input);
   if (settleResources(s, q.cost, {}).error) return input;
@@ -123,8 +133,8 @@ export function runTideSurvey(
         : s.tideSurvey.outcome === "deep"
           ? "你以神识辨明回潮纹路，深入侧廊取回灵草6、玄铁料2，随后沿旧路返渡。"
           : resultText.retreated;
-  s.outerSea.last = text;
-  s.log.unshift({ month: s.month, kind: "major", text });
+  s.outerSea.last = s.tideSurvey.outcome === "interrupted" ? text : q.reading.text + text;
+  s.log.unshift({ month: s.month, kind: "major", text: s.outerSea.last });
   s.log = s.log.slice(0, 180);
   s.seen = [...s.seen, id].slice(-512);
   return s;

@@ -1,7 +1,6 @@
 import type { State } from "../core";
 import { previewEquipment } from "../equipment";
-import { activeCombatScale, tacticalEffects } from "../combat";
-import { combatArtHerbs, combatArts, mainCombatArt } from "../combat/arts";
+import { activeCombatScale, tacticalEffects, combatArtHerbs, combatArts, mainCombatArt } from "../combat";
 import { tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { techniqueCombatProfile } from "../techniques";

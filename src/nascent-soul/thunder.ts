@@ -1,3 +1,6 @@
+import {beginWar} from "../nascent-journey/war/north";
+import {wickEffect} from "../conclave/old-debt/wick";
+import { wardEffect } from "../conclave/old-debt/combat";
 import { activeCombatScale, combatUnit } from "../combat";
 import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange, thunderPhaseContact } from "./thunder-phases";
 import { artifactReady } from "../equipment/control";
@@ -80,6 +83,8 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
     power: { ...p, hp: b.maxHp },
     adjustments: [
       ...phaseAdjustments(b, move),
+      ...wardEffect(s, move),
+      ...wickEffect(s,move),
       {
         phase: "power",
         armor: s.nascentSoul.protection === "array" ? 3 : 0,
@@ -176,6 +181,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
     else {
       t.cleared = true;
       s.realm = 3;
+      beginWar(s);
       s.limit += 6000;
       s.cultivationRemainder = 0;
     }

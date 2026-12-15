@@ -1,7 +1,13 @@
+import { validSnowCase, type SnowCase } from "./shadow-trail/record";
 import { freshTournament, tournamentRoster, type Tournament } from './tournament';
 import { validEffort, type BattleEffort, type Victory } from "./victories";
 import type { State } from "../world";
+import { validBell, type BellRecord } from "./old-debt/bell";
+import { validRival, type RivalDebt } from "./old-debt/record";
 export interface Conclave {
+  rival?: RivalDebt;
+  bell?: BellRecord;
+  snowCase?: SnowCase;
   tournament: Tournament;
   stage: 0 | 1 | 2 | 3;
   location: "away" | "court" | "vault";
@@ -92,6 +98,9 @@ export function validConclave(s: State, legacy = false, legacyTournament = false
     c.last.length > 2000
   )
     return false;
+  if (Object.hasOwn(c,"rival") && !validRival(s)) return false;
+  if (Object.hasOwn(c,"bell") && !validBell(s)) return false;
+  if (Object.hasOwn(c,"snowCase") && !validSnowCase(s)) return false;
   if (!legacyTournament) {
     const t=c.tournament;
     if(!t || !int(t.edition) || !int(t.wins,3) || !['none','active','lost','retired','champion'].includes(t.result))return false;

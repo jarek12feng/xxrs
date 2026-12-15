@@ -2,6 +2,7 @@ import { realmPrice } from "../economy/realm";
 import { formatStones } from "../economy/stones";
 import { planOrder } from "../workshop/recipes";
 import { pursuitAftermath } from "../lizhao/dialogue";
+import { finishedMirror, fleetHerbs } from "../outer-sea/beacon/record";
 import { ferrySurveyTrace } from "./echoes";
 import type { State } from "../world";
 import type { ResourceAmounts } from "../economy";
@@ -55,6 +56,7 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
   if (site === "ferry") {
     if (s.outerSea.cleared !== 2 || s.outerSea.pact === "none") return null;
     const trace = ferrySurveyTrace(s);
+    const extra = finishedMirror(s) === "fleet" ? fleetHerbs : 0;
     const medicinePrice = planOrder(s, {
       product: "spirit",
       method: "buy",
@@ -74,16 +76,16 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
       account: shared
         ? "修堤者把你们共享的潮图夹在当值册中，药船循已开的支流换班。"
         : "你的私有支路仍未公开；当值册只保留交还的观潮卷，完整测图仍由你保留。",
-      change: aftermath + "图台底下搁着一只豁口土碗，潮退了，碗里还有水。退潮内府的守枢已平，药船能沿旧路靠岸。",
+      change: aftermath + (extra ? "蚌镜照着夜航的药船，船家多卸了一筐灵草。" : "") + "图台底下搁着一只豁口土碗，潮退了，碗里还有水。退潮内府的守枢已平，药船能沿旧路靠岸。",
       offers: [
         {
           id: "herbs",
-          label: "向药船补灵草4",
+          label: `向药船补灵草${4 + extra}`,
           reason: shared
             ? "几条船照你留下的潮图一道走，省了脚钱。"
             : "船工没走你那条支路，灵草仍照市价卖。",
           cost: { stones: shared ? 6 : 8 },
-          reward: { herbs: 4 },
+          reward: { herbs: 4 + extra },
         },
         {
           id: "spirit",

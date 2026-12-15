@@ -1,3 +1,4 @@
+import { tideBanks } from "../src/tide-survey/reading";
 import { withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
@@ -26,6 +27,34 @@ function ready() {
   expect(validState(s)).toBe(true);
   return s;
 }
+it("丹光辨潮按当月落叶判读，选岸只影响深探把握，行程与耗用不变", () => {
+  const s = ready();
+  s.sense = 22;
+  s.treasures.artifacts = [];
+  s.treasures.equipped = [];
+  s.spirit.trauma = 0;
+  const normal = tideQuote(s, "deep");
+  expect(normal.success).toBe(false);
+  const banks = tideBanks(s.month);
+  expect(banks.filter(b => b.calm)).toHaveLength(1);
+  expect(tideBanks(s.month + 2)[0]!.calm).not.toBe(banks[0]!.calm);
+  for (const { bank, calm, name } of banks) {
+    const cmd = { type: "tideSurvey", action: "deep", bank, id: "bank-" + bank } as const;
+    expect(tideQuote(s, "careful", bank).error).toBeTruthy();
+    expect(dispatch(s, { ...cmd, action: "careful" })).toBe(s);
+    expect(tideQuote(s, "deep", bank)).toMatchObject({ success: calm, cost: normal.cost, months: normal.months });
+    const n = dispatch(s, cmd);
+    expect(n.month).toBe(s.month + normal.months);
+    expect(n.stones).toBe(s.stones - normal.cost.stones);
+    expect(n.tideSurvey.outcome).toBe(calm ? "deep" : "retreated");
+    expect(n.injury).toBe(calm ? 0 : 1);
+    expect(n.outerSea.last).toContain(name);
+    expect(dispatch(migrateSave(s), cmd)).toEqual(n);
+    expect(dispatch(n, { ...cmd, id: "again" })).toBe(n);
+    expect(validState(n)).toBe(true);
+  }
+});
+
 it("周期边界和回程余量：开窗可进，未开/临界/已耗用拒绝", () => {
   const s = ready();
   expect(tideQuote(s, "careful").error).toBe("");

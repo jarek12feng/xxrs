@@ -1,3 +1,5 @@
+import {bereaved,chartLines,chartNight,ended,former,married,tieTitle,unbound} from "./ties/record";
+import { parting, romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique, techniques } from "./techniques";
 import { freshSpirit, orderReason, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool, previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
@@ -171,7 +173,10 @@ export function freshSocial(gender: Gender | null = null): SocialState {
 export const companion = (s: State) =>
   s.social.gender ? companions[s.social.gender] : null;
 export function relationship(s: State) {
+  const title = tieTitle(s);
+  if(title)return title;
   const r = s.social;
+  if (r.answers.pledge==="friends" || parting(s)) return "同道故友";
   if (hasMainlineMeeting(s) && !r.bonded)
     return s.foundationJourney.reunion
       ? "相知"
@@ -189,9 +194,14 @@ export function relationship(s: State) {
           : "尚未相识";
 }
 export function relationshipGoal(s: State) {
+  if(s.ties?.voyage&&!s.ties.voyage.route)return "药船尚未返航。回信前还能托人捎东西过去。";
+  if(unbound(s)||former(s)||s.ties?.voyage)return "旧约和她捎来的消息，都收在「两封旧信」里。";
   if (!s.social.gender) return "请先于人物处择定角色性别，再去山门外相识。";
   if (s.social.gender === "male" && !s.social.met)
     return "筑基后重返青嶂，与苏婉宁合力开路。";
+  if(hasMainlineMeeting(s)&&s.social.bonded)
+    return s.foundationJourney.bond==="covenant"?"你与苏婉宁已结为道侣。":s.realm===1?"两心相许。回听松行前居，和苏婉宁商议结契。":"两心相许。待彼此得空，再商议结契。";
+  if (hasMainlineMeeting(s) && romanceDelay(s)) return romanceDelay(s);
   if (hasMainlineMeeting(s))
     return mainlineRomanceReady(s)
       ? "共同历险后已按约重逢；成年后可表达心意，也可继续同道。"
@@ -306,6 +316,16 @@ export function heartEvent(s: State): EventView | null {
         },
       ],
     };
+  if (kind === "night" && chartNight(s))
+    return {
+      title: "灯下 · 公图留名",
+      body: (married(s) ? "贺崇把灯芯挑亮，又往旁边挪了挪，腾出半张桌子。" : "") +
+        "苏婉宁展开药工们带回的图。「"+chartLines.join("")+"」",
+      options: [
+        {id:"promise",label:"明早我把副图带给守路人",hint:"约好送图"},
+        {id:"honest",label:"明早怕是赶不及。今夜我替你誊清",hint:"留下清本"},
+      ],
+    };
   if (kind === "night")
     return {
       title: s.social.gender === "female" ? "灯下闲谈" : "灯下 · 各自的远方",
@@ -346,7 +366,7 @@ export function heartEvent(s: State): EventView | null {
     options: [
       {
         id: "yes",
-        label: s.social.gender === "female" ? "好。我也等你来" : "好，我收着。你出山时，也记得告诉我",
+        label: s.social.gender === "female" ? "好。我也等你来" : s.foundationJourney.cliff?.end ? "婉宁，我也心悦你。下一程，我想与你同去" : "好，我收着。你出山时，也记得告诉我",
         hint: "定情，珍藏信物；结契需日后另行商议",
       },
       {
@@ -354,6 +374,11 @@ export function heartEvent(s: State): EventView | null {
         label: s.social.gender === "female" ? "再给我些时日，可好？" : "让我再想一想，先珍惜现在的同行",
         hint: "不扣好感、不影响擂台或修行，之后仍可谈心",
       },
+      ...(hasMainlineMeeting(s) && s.foundationJourney.rescue===4 ? [{
+        id:"friends", label:"婉宁，我想与你做一辈子的朋友",
+        hint:"不再定情或结契。仍可同行、相叙，修行照旧。",
+        confirm:"就此说定，今生只作同道"
+      }]:[]),
     ],
   };
 }
@@ -364,7 +389,7 @@ export function outingError(s: State, outing: Memory) {
   if (outing !== "walk" && !s.social.memories.includes("walk"))
     return "先一起勘察旧路";
   if (outing === "watch" && !s.social.memories.includes("night"))
-    return "先完成灯下谈心";
+    return ended(s) ? "先在灯下核过公图" : "先完成灯下谈心";
   if (
     outing === "watch" &&
     s.social.arena.wins < 1 &&
@@ -435,7 +460,7 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
     grantTechnique(s, rivals[d.opponent].prize.technique);
     a.wins++;
     a.last = `击败${rivals[d.opponent].name}：${prize}。`;
-    if (s.social.met && !a.invited) {
+    if (s.social.met && !a.invited && !bereaved(s) && (!s.ties?.voyage||s.ties.voyage.route)) {
       a.invited = true;
       note(
         s,
@@ -478,6 +503,7 @@ export function dispatchSocial(
   elapse: (s: State) => State,
 ): State {
   if (input.status !== "alive" || input.pending) return input;
+  if(bereaved(input)&&["outing","background","confess"].includes(c.type))return input;
   if (input.social.scene && c.type !== "choose") return input;
   if (
     input.social.arena.duel &&
@@ -574,6 +600,8 @@ export function dispatchSocial(
             : `你与${companion(s)!.name}两心相许，珍藏${companion(s)!.keepsake}。临别时，你又回头看了一眼，对方仍站在灯下。`,
         );
       }
+      if (kind==="pledge" && c.option==="friends")
+        note(s,"苏婉宁低头把两张船票分开。过了好一会儿，她递了一张给你。「那就说定了。下回碰到难走的路，可别跟我客气。」你们约定，此生只作同道。");
       s.social.answers[kind] = c.option;
       s.social.scene = null;
       if (kind === "background")
@@ -584,7 +612,7 @@ export function dispatchSocial(
       if (kind !== "pledge" && kind !== "background")
         note(
           s,
-          `与${companion(s)!.name}的共同经历：${option.label}。好感 ${s.social.affection}，关系：${relationship(s)}。`,
+          ended(s) ? `与${companion(s)!.name}的共同经历：${option.label}。` : `与${companion(s)!.name}的共同经历：${option.label}。好感 ${s.social.affection}，关系：${relationship(s)}。`,
         );
       return accept();
     }
@@ -703,7 +731,7 @@ export function validSocial(s: State): boolean {
     walk: ["care", "mark", "stay"],
     night: ["promise", "honest"],
     watch: ["thanks", "learn"],
-    pledge: ["yes", "later"],
+    pledge: ["yes", "later", "friends"],
   };
   if (
     !r.answers ||
@@ -716,13 +744,15 @@ export function validSocial(s: State): boolean {
     )
   )
     return false;
+  if (r.answers.pledge==="friends" && (Number(s.version)<100 || !hasMainlineMeeting(s) || s.age<216 ||
+      !s.foundationJourney.reunion || s.foundationJourney.rescue!==4 || parting(s) || r.scene?.kind==="pledge")) return false;
   if (r.answers.meet === "bridge" && !hasMainlineMeeting(s)) return false;
   if (r.answers.meet === "recognize" && !recognizedOrigin(s)) return false;
   if (r.answers.background && !r.met) return false;
   if (
     r.met !== !!r.answers.meet ||
     r.memories.some((m) => !r.answers[m]) ||
-    r.bonded !== (r.answers.pledge === "yes")
+    r.bonded !== (r.answers.pledge === "yes" && !former(s))
   )
     return false;
   const a = r.arena;

@@ -23,6 +23,7 @@ import { goldenCap, goldenBlock } from "../conclave/state";
 import { conclaveGoal } from "../conclave/rules";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
+import {moonArt} from "../foundation-journey/moon/combat";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { rememberInnerRound } from "./inner-review-record";
@@ -227,6 +228,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
     adjustments: [
       { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
       ...stoneGuardAdjustments(d, expected, move),
+      ...(s.realm===2?moonArt(s,move,d):[]),
     ],
   });
 }

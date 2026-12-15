@@ -1,3 +1,6 @@
+import {late} from "./moon/record";
+import { gateSkill } from "./tide-cliff/preparation";
+import {aftermath} from "./tide-cliff/story";
 import { wellForms } from "./ferry-passage";
 import { activeCombatScale } from "../combat";
 import { sharedRouteRecall } from "./continuity";
@@ -17,11 +20,25 @@ export function completeChallenge(s: State) {
     e = challenges[d.id];
   // Only the first clear of a challenge pays; re-matches keep their rank outcome alone.
   const margin =
-    !q.won.includes(d.id) && d.id !== "pactRival"
+    !q.won.includes(d.id) && d.id !== "pactRival" && d.id !== "sluice" && d.id!=="moon"
       ? grantMarginReward(s, d, foundationPower(s).hp, 12)
       : "";
   const sideGain = d.id === "estate" || d.id === "snow" ? firstTrialCultivation(s, d.id) : null;
   q.won.push(d.id);
+  if(d.id==="moon"){
+    const m=q.moon!;
+    m.wonAt=s.month;
+    q.last="衔月灵虺潜入深潭。"+(m.pulled?"苏婉宁掌心还缠着断索。":"")+(late(m,s.month)?"贺崇已从铜镜上取走镜心。":"贺崇的船尚在雾里，镜心还在。")+"苏婉宁弯下腰。「过来。这水底下，还有一重天。」";
+    q.duel=null;
+    return;
+  }
+  if(d.id==="sluice"){
+    const skill=gateSkill(s);
+    if(skill && q.cliff?.spring && q.cliff.entry==="amendSeal")q.cliff.skill=skill;
+    q.last="石傀沉入药泉。贺崇一把推开苏婉宁，右臂被石板压住。她攥着药工的绳头，朝你连敲两下。断潮崖的水在涨。";
+    q.duel=null;
+    return;
+  }
   if (d.id === "pactRival") {
     q.last = "贺崇收剑退开。";
     resolvePactBattle(s, true);
@@ -103,6 +120,7 @@ export function completeChallenge(s: State) {
     q.last += "霜角鹿退上雪脊，你取出一份寒髓晶，需先消去寒性再用于灵元凝练。";
   if (d.id === "rescue") {
     q.rescue = 4;
+    q.last += aftermath(s);
     if (q.target === "companion") q.whereabouts = "rescued";
     q.last +=
       (q.target === "companion"

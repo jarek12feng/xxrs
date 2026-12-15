@@ -1,3 +1,5 @@
+import {validMoon} from "./moon/record";
+import {validCliff} from "./tide-cliff/record";
 import { rescueExchangeReading } from "./rescue-line";
 import { pursuitReading } from "./sword-pursuit";
 import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
@@ -114,6 +116,7 @@ export function runFoundationJourney(
     const contact = foundationExchangeContact(s, action.move, p.correct, p.incoming);
     const reading = pursuitReading(input, action.move, action.art, turn.outcome === "win");
     const rope = rescueExchangeReading(d, action.move);
+    if(d.id==="moon"&&q.moon&&"pulled" in p&&p.pulled)q.moon.pulled=true;
     Object.assign(d, turn.battle);
     if(p.spirit)d.spirit=p.spirit;
     s.herbs = turn.remainingHerbs;
@@ -374,6 +377,8 @@ export function validFoundationJourney(
       (q.duel?.id === "culmination" && !q.condensation))
   )
     return false;
+  if(!validMoon(s))return false;
+  if (!validCliff(s)) return false;
   if (!previousGrowth && !validGrowthProgress(s)) return false;
   if (q.duel) {
     const d = q.duel,

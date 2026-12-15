@@ -1,0 +1,239 @@
+.lamp-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  color: #f7edd6;
+  font-family: var(--font-serif, "Songti SC", serif);
+}
+.lamp-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#04171bcc, #031f2c5c 50%, #00171c9c),
+    var(--place) center/cover;
+}
+.lamp-scene.below::before {
+  background:
+    linear-gradient(#03131299, transparent 32%, transparent 69%, #021419aa),
+    var(--place) center/100% 100%;
+}
+header,
+.back,
+.words {
+  position: absolute;
+  z-index: 4;
+}
+header {
+  top: 4%;
+  padding: 0;
+  height: auto;
+  border: none;
+  left: 7%;
+  text-shadow: 0 2px 5px black;
+  font-size: 17px;
+}
+header b,
+strong {
+  font-size: 1.12em;
+  color: #ffdc94;
+}
+button {
+  cursor: pointer;
+  color: #ffefce;
+  background: #102e2deb;
+  border: 1px solid #bfa778;
+  padding: 7px 14px;
+  font: inherit;
+}
+button:hover,
+button:focus-visible {
+  color: #ffdf98;
+  border-color: #ffdf98;
+  background: #264643;
+  outline: 1px solid #dabe7d;
+}
+.back {
+  top: 4%;
+  right: 8%;
+}
+.wen,
+.su,
+.gu {
+  position: absolute;
+  height: 52%;
+  bottom: 20%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 6px 6px #051214bb);
+  pointer-events: none;
+}
+.wen {
+  left: 79%;
+}
+.su,
+.gu {
+  left: 37%;
+  height: 51%;
+  overflow: hidden;
+}
+.gu {
+  left: 26%;
+}
+.caught {
+  left: 57%;
+  bottom: 3%;
+  clip-path: inset(0 0 58% 0);
+}
+.flood {
+  position: absolute;
+  inset: 56% 0 0;
+  background: linear-gradient(#8eccbeaa 0%, #154856dd 5%, #081c24 80%);
+  animation: rise 1s both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(16%);
+  }
+}
+.object {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10%;
+  height: 15%;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.object:is(:hover, :focus-visible) {
+  background: radial-gradient(#ffdd9e4d, transparent 70%);
+  outline: none;
+}
+.object span {
+  position: absolute;
+  width: max-content;
+  bottom: -12%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #04191de0;
+  box-shadow: 0 1px #e2b777;
+  padding: 3px 8px;
+  font-size: 15px;
+}
+.seal {
+  left: 24%;
+  top: 49%;
+}
+.rope {
+  left: 56%;
+  top: 55%;
+}
+.mirror {
+  left: 93%;
+  top: 36%;
+}
+.hatch {
+  left: 67%;
+  top: 46%;
+}
+.glint {
+  top: 48%;
+  left: 34%;
+}
+.east {
+  left: 65%;
+}
+.glint::before {
+  content: "";
+  display: block;
+  width: 14%;
+  height: 32%;
+  margin: auto;
+  background: #fc5634;
+  box-shadow: 0 0 17px #ff8732;
+  transform: skew(-22deg);
+  border-radius: 50%;
+}
+.loose::before {
+  animation: waves 2s ease-in-out infinite;
+}
+@keyframes waves {
+  50% {
+    transform: translateX(80%) scale(2, 0.3);
+    opacity: 0.25;
+  }
+}
+.words {
+  bottom: 4%;
+  width: min(720px, 71%);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(16px, 1.3vw, 21px);
+  padding: 12px 22px;
+  box-sizing: border-box;
+  border-block: 1px solid #baa171;
+  background: linear-gradient(115deg, #091e20f7, #0c2525eb);
+  box-shadow: 0 7px 30px #00121166;
+}
+.words p {
+  margin: 5px 0;
+  line-height: 1.5;
+  color: #fff3de;
+}
+.answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loose::before,
+  .flood {
+    animation: none;
+  }
+}
+@media (max-width: 800px) {
+  .words {
+    width: 95%;
+    max-height: 30%;
+    overflow: auto;
+    bottom: 5%;
+  }
+  .back,
+  header {
+    top: 12%;
+  }
+  .mirror {
+    left: 90%;
+  }
+}
+.flood i {
+  position: absolute;
+  left: 57%;
+  transform: translate(-50%, 8px);
+  letter-spacing: 6px;
+  font:
+    18px "Songti SC",
+    serif;
+  color: #fbe7b2;
+  text-shadow: 0 1px 5px black;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flood i {
+    animation: knock 1.7s steps(1) both;
+  }
+  @keyframes knock {
+    0% {
+      clip-path: inset(0 83% 0 0);
+    }
+    29% {
+      clip-path: inset(0 50% 0 0);
+    }
+    85% {
+      clip-path: inset(0);
+    }
+  }
+}

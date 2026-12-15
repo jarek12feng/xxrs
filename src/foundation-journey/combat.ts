@@ -1,3 +1,4 @@
+import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
 import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
@@ -110,7 +111,9 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
       whenCorrect: true,
       note: "道侣牵制来势，伤害 +4、承伤 −3。",
     });
-  return tacticalPreview(s, {
+  if(d.id==="moon")adjustments.push({phase:"exchange",...serpentTurn(s,move)});
+  if(d.id==="culmination")adjustments.push(...moonArt(s,move,d));
+  const quote=tacticalPreview(s, {
     move: move,
     spirit:d.spirit?{pool:d.spirit,order}:undefined,
     art: art ? { id: art, context: foundationArtContext(s)! } : undefined,
@@ -141,4 +144,8 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
     adjustments,
     arrayDiscernBonus: d.ruleset === 2 ? 5 : undefined,
   });
+  if(!quote)return null;
+  const pulled=rescueFromPool(s,quote,power.hp);
+  if(pulled)return {...quote, incoming:quote.incoming-pulled,pulled:true,note:quote.note+"苏婉宁拽断归索，替你卸去 "+pulled+" 点伤害。"};
+  return quote;
 }

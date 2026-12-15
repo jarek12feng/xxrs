@@ -1,3 +1,4 @@
+import {ended} from "./ties/record";
 import { springHarvestRoute } from "./qi-journey/valley-trial";
 import { breakthroughYield, type ItemYield } from "./feedback/item-yield";
 import { isCrossingAction } from "./nascent-soul/crossing";
@@ -115,7 +116,7 @@ function baseActionReceipt(
   // The returned ticket and remaining prizes are shown at the steward’s desk.
   if (intent.type === "sectContest" && intent.action.kind === "leave" && after.sectContest.stage === "finished") return null;
   // Mail keeps its response beside the immutable letter, without replaying an old scene receipt.
-  if (intent.type === "correspondence") return null;
+  if (intent.type === "correspondence" || intent.type === "lamp" || intent.type==="ties" || intent.type==="moonPool" || intent.type === "tideCliff" || intent.type === "rivalDebt" || intent.type === "snowCase") return null;
   // The arrival and admission panels already show the outcome next to the next choice.
   if (intent.type === "qiJourney" && intent.action.startsWith("entry:") && intent.action !== "entry:contract") return null;
   if (intent.type === "qiJourney" && before.adventure.step === "ferry" &&
@@ -245,7 +246,7 @@ function baseActionReceipt(
     add("婴元修为", before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
   add("金丹修行", before.outerSea.cultivation, after.outerSea.cultivation);
   add("道友信任", before.story.trust, after.story.trust);
-  add("好感", before.social.affection, after.social.affection);
+  if(!ended(after))add("好感", before.social.affection, after.social.affection);
   add("宗门贡献", before.journey.contribution, after.journey.contribution);
   add(
     "回春散",
@@ -421,6 +422,7 @@ function baseActionReceipt(
       retreated: "潮影难辨 · 受伤返渡",
       interrupted: "潮路中断 · 行装已耗",
     }[after.tideSurvey.outcome];
+    if (effective.bank) growthNotes.push(after.outerSea.last);
   }
   if (effective.type === "treasure" && !dead) {
     const action = effective.action;
@@ -721,11 +723,12 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       !before.qiJourney.narrative.sectBriefed && after.qiJourney.narrative.sectBriefed) {
     receipt.sceneLocal = true;
   }
-  if (receipt && intent.type === "lizhao" && !after.lizhao.recipeVerified &&
+  if (receipt && intent.type === "lizhao" && (!after.lizhao.recipeVerified || after.lizhao.pilot) &&
       (intent.action.kind === "verify" || intent.action.kind === "assay")) {
     receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "lizhao" && (
+    intent.action.kind === "pilot" && !!after.lizhao.pilot ||
     intent.action.kind === "allocate" && before.lizhao.allocation !== after.lizhao.allocation ||
     intent.action.kind === "rumor" && before.lizhao.pursuit === "rumor" && after.lizhao.pursuit === "warned"
   )) receipt.sceneLocal = true;

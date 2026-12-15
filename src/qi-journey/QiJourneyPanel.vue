@@ -21,7 +21,7 @@ import { qiNarrativeActive } from "./narrative";
 import QiWorld from "./QiWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
-import { passageIds, passagePlan } from "./passage";
+import { vaultPassages, passagePlan } from "./passage";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { oldFriendAt, qiPeople } from "./people";
@@ -147,7 +147,7 @@ function act(action: QiAction, art?: CombatArt) {
 }
 const passages = computed(() => {
   const maxVigor = qiPower(props.game).hp;
-  return passageIds.map((action) => ({
+  return vaultPassages.map((action) => ({
     action,
     ...passagePlan(props.game, action, maxVigor),
   }));
@@ -233,7 +233,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
-      <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && q.duel.turn ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
+      <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast><p v-if="swordHint">{{ swordHint }}</p></template>
         <template #result>
           <p v-if="herbTrialFeedback" class="herb-trial-feedback" role="status">{{ herbTrialFeedback }}</p>

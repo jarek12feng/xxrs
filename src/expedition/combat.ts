@@ -1,12 +1,11 @@
+import { mainCombatArt, type CombatArt, activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
 import { cargoBeat, cargoResponse, escortOpening } from "./cargo";
-import type { CombatArt } from "../combat";
-import { activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
 import { hasEquippedRelic } from "../equipment";
-import { arrayApproaches, arrayOpening } from "./array-current";
+import { arrayApproaches, arrayOpening, canCrossShadows } from "./array-current";
 export function expeditionArtContext(s:State) {
   const q=s.expedition,e=encounters[q.cleared];
   if (!q.duel || !e) return null;
@@ -16,7 +15,23 @@ export function expeditionArtContext(s:State) {
   return context;
 }
 export const expeditionArts=(s:State)=>gameArts(expeditionArtContext(s));
+const cartCounters = {
+  blade: { art: mainCombatArt.blade, tell: "他的刀还挂在篓绳上，胸前露空，退路也被车轴挡住了。", note: "后剑借着车轴封住退路，两剑一齐赶到。", damage: 3 },
+  breath: { art: mainCombatArt.breath, tell: "他踉跄半步，胸前露空。刚才挡下的一股劲还在你袖里回旋。", note: "气刃裹着方才的刀劲折返，撞开了他的架势。", damage: 8 },
+  spring: { art: mainCombatArt.spring, tell: "他一刀落空，脚踝陷进湿泥。泥里几条草根还连着车轮。", note: "草根缚住脚踝，他连人带刀跌进了泥里。", damage: 9 },
+};
+
+export function cartCounter(s: State) {
+  const q = s.expedition;
+  if (q.cleared || q.cargo !== "guarded" || q.duel?.turn !== 1 || q.effect !== "guard") return;
+  const { main, mainActive } = techniqueCombatProfile(s);
+  if (mainActive && (main === "blade" || main === "breath" || main === "spring")) return cartCounters[main];
+}
+
 export function expeditionTell(s: State) {
+  if (canCrossShadows(s)) return "两具石影一起抬头。右边草根下，那滴水正沿雾林的旧纹逆行。你提气一试，脚已离地。";
+  const counter = cartCounter(s);
+  if (counter) return counter.tell;
   const opening = arrayOpening(s);
   if (opening) return arrayApproaches[opening].tell;
   const pursuit = escortOpening(s.expedition);
@@ -35,7 +50,10 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const opening = escortOpening(q);
   const follow = opening?.move === move ? opening : undefined;
   const escortStart = q.cleared === 0 && q.cargo === "tied" && q.duel.turn === 0;
-  const responses: Move[] | undefined = escortStart ? ["guard", "discern"]
+  const counter = cartCounter(s);
+  const countering = counter && art === counter.art;
+  const crossing = !art && move === "strike" && canCrossShadows(s);
+  const responses: Move[] | undefined = countering || crossing ? [move] : escortStart ? ["guard", "discern"]
     : intercept || opening?.move === "guard" ? ["guard", "strike"] : undefined;
   const quote = tacticalPreview(s, {
     move: move,
@@ -48,6 +66,14 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   });
   if (!quote) return null;
   const cargo = cargoResponse(s, move, art, quote.damage);
+  if (crossing) return {
+    ...quote, cargo, damage: quote.damage + 4 * (q.duel.combatScale ?? 1),
+    note: "灵息托起脚底。你踏着逆水纹越过左影，一掌击在真身背后。", crossed: true,
+  };
+  if (countering) {
+    return { ...quote, damage: quote.damage + counter.damage * (q.duel.combatScale ?? 1),
+      incoming: 0, note: counter.note, cargo, cartCounter: true };
+  }
   if (cargo === "pursued") {
     return { ...quote, correct: true, incoming: 0, note: cargoBeat.pursued, cargo: "pursued" as const };
   }

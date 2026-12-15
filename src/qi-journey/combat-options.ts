@@ -25,6 +25,9 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   });
   return [...basic, ...arts.map(option => {
     const risk = risks.get(option.id);
+    if (firstSpring && game.qiJourney.node === 3 && option.id === 'qiWave' &&
+        game.qiJourney.duel?.turn === 0 && game.qiJourney.duel.effect === "guard" && !option.disabled)
+      return { ...option, category: undefined, ...risk, detail: risk?.detail ?? "回水蓄势已成，气刃可发。" };
     if (option.disabled || !risk?.detail) return option;
     return { ...option, warning: risk.warning, brief: risk.detail };
   })];

@@ -331,6 +331,12 @@ function defaultActionSound(
       return "rest";
     }
   }
+  if(intent.type==="ties")return intent.action==="listen"?"discern":"handover";
+  if(intent.type==="moonPool")return ["echo","edge","bloom"].includes(intent.action)?"ward-learn":intent.action==="reply"?"handover":"discern";
+  if (intent.type === "tideCliff") return intent.action==="scroll" ? "ward-learn" : intent.action==="rubbing" ? "discern" : "handover";
+  if (intent.type === "rivalDebt") return "handover";
+  if (intent.type === "snowCase") return ["trail","pulse"].includes(intent.action) ? "ward-learn" : "handover";
+  if (intent.type === "lamp") return intent.action === "learn" ? "ward-learn" : "handover";
   if (intent.type === "revisit") return "handover";
   return intent.type === "adventure" && intent.action === "inspect"
     ? "discovery"

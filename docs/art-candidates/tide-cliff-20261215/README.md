@@ -1,0 +1,7 @@
+# 断潮崖
+
+内置 imagegen 生成[现场图](cliff.png)，cwebp -q 90 输出[场景资源](../../../public/art/tide-cliff/cliff.webp)。
+
+## 提示词
+
+A widescreen 16:9 landscape environment painting, premium 2D Chinese xianxia role-playing PC game environment background, no characters, realistic painterly digital gouache, exquisite classical Chinese architecture carved into a sea cliff, deep cinematic teal shadows and warm highlights, finely detailed, evocative, grounded realistic. From a high eye level inside a flooded ancient coastal cavern, a broken ornate stone causeway over luminous turquoise surging ocean water. TOP CENTER misty daylight and a thin waterfall through an opening. LEFT THIRD at 19 percent across and 48 percent down: a sturdy dark mooring post with thick red braided rescue rope spanning the foamy chasm into a dark broken tunnel behind it. MID CENTER at 49 percent across and 40 percent down a very distinct round stone water sluice in a rock wall, glowing faint aqua channels, worn mossy bronze concentric circles, a gush of water. RIGHT THIRD at 81 percent across and 42 percent down an elevated small shrine carved from stone with a warm golden glowing jade scroll on its altar. Steep cliffs and columns frame the edges. Lower third is a broad flat wet shale ledge for standing on, glistening in spray. All three focal points readable in one coherent space, dynamic waves, dramatic danger, atmospheric perspective, dense environmental storytelling. NO text, no letters, no signs, no HUD, no map, no graphic frames, no people, no weapons.

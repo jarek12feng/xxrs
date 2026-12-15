@@ -1,0 +1,364 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import type { State, Intent } from "../../core";
+import { married } from "../../ties/record";
+import LettersScene from "../../ties/LettersScene.vue";
+import WickScene from "./WickScene.vue";
+import { wickRule } from "./wick-story";
+import { contestWarning } from "./mirror";
+import { debtScene } from "./story";
+import { doubled, trueBank } from "./record";
+const props = defineProps<{ game: State; busy: boolean }>();
+defineEmits<{ act: [intent: Intent]; close: [] }>();
+const account = ref(false);
+const challenge = ref(false);
+const lamp = ref(false);
+const scene = computed(() => debtScene(props.game));
+const reach = computed(
+  () =>
+    !scene.value.shore &&
+    !scene.value.close &&
+    !props.game.conclave.rival?.bank,
+);
+</script>
+<template>
+  <WickScene
+    v-if="lamp && scene.shore"
+    :game="game"
+    :busy="busy"
+    @act="$emit('act', $event)"
+    @close="lamp = false"
+  />
+  <LettersScene
+    v-else-if="account"
+    :game="game"
+    :busy="busy"
+    @act="$emit('act', $event)"
+    @close="account = false"
+  />
+  <section
+    v-else
+    class="narrative-stage inspecting debt"
+    :class="{ platform: scene.shore }"
+    aria-label="贺崇与分潮符"
+  >
+    <h3>{{ scene.shore ? "古渡" : "归潮外殿" }}　·　{{ scene.place }}</h3>
+    <button class="leave" :disabled="busy" @click="$emit('close')">
+      {{ scene.shore ? "回到静室" : "回到外殿" }}
+    </button>
+    <button
+      v-if="scene.shore && !scene.close && !challenge"
+      class="wick"
+      :disabled="busy"
+      @click="lamp = true"
+    >
+      {{ game.conclave.rival?.wick?.choice ? "回看灯谱" : "第四盏灯 · 宗令" }}
+    </button>
+    <img
+      v-if="game.conclave.rival?.answer !== 'petition'"
+      class="rival"
+      src="/art/secret-pact/he-chong-field-v1.webp"
+      alt="贺崇"
+    />
+    <div v-if="scene.say" class="voice">
+      <b>贺崇</b>
+      <p>{{ scene.say }}</p>
+    </div>
+    <template v-if="reach">
+      <div class="lantern" :class="{ double: doubled(game) }"></div>
+      <button
+        v-for="choice in scene.choices"
+        :key="choice.action"
+        class="cord"
+        :disabled="busy"
+        :class="[choice.action, { caught: trueBank(game) === choice.action }]"
+        @click="$emit('act', { type: 'rivalDebt', action: choice.action })"
+      >
+        <i v-if="trueBank(game) === choice.action" />
+        <span>{{ choice.label }}</span>
+      </button>
+    </template>
+    <div v-else-if="!scene.close" class="seal" aria-hidden="true">潮</div>
+    <div class="observation" aria-live="polite">
+      <template v-if="challenge && !scene.close">
+        <p v-if="married(game)">
+          「各执一符，各占一台。谁先破开三重雷，谁便以此符取对方性命。」贺崇把笔递给你。「签了，便没有回头路了。」
+        </p>
+        <p v-else>
+          贺崇已经撤印。你若将阳符引过界钉，最后一道雷就会追着他走。阮芷站在石阶尽头，正朝这边望。
+        </p>
+        <small
+          >{{ contestWarning(game)
+          }}{{
+            wickRule(game, game.conclave.rival?.wick?.choice, true)
+          }}渡劫成功将亲手击杀贺崇。{{
+            married(game)
+              ? "苏婉宁已与他结契。此事将永久改变你们的来往。"
+              : "阮芷会将越界的雷痕送交两宗公议。"
+          }}此举不可更改。</small
+        >
+        <div class="options">
+          <button
+            :disabled="busy"
+            @click="$emit('act', { type: 'rivalDebt', action: 'contest' })"
+          >
+            {{ married(game) ? "签下生死约" : "越界截雷，取他性命" }}
+          </button>
+          <button @click="challenge = false">
+            {{ married(game) ? "合上帖子" : "收起阳符" }}
+          </button>
+        </div>
+      </template>
+      <template v-else>
+        <p>{{ scene.trace }}</p>
+        <div v-if="!reach" class="options">
+          <button
+            v-for="choice in scene.choices"
+            :key="choice.action"
+            :disabled="busy"
+            :class="choice.action"
+            @click="
+              choice.action === 'contest'
+                ? (challenge = true)
+                : $emit('act', { type: 'rivalDebt', action: choice.action })
+            "
+          >
+            {{ choice.label }}
+          </button>
+          <button
+            v-if="
+              scene.shore &&
+              married(game) &&
+              game.conclave.rival?.answer === 'refuse'
+            "
+            :disabled="busy"
+            @click="account = true"
+          >
+            查验越界雷痕
+          </button>
+          <button v-if="scene.close" :disabled="busy" @click="$emit('close')">
+            {{ scene.shore ? "告辞" : "走回石阶" }}
+          </button>
+        </div>
+        <small>{{ scene.cost }}</small>
+      </template>
+    </div>
+  </section>
+</template>
+<style scoped>
+.debt {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  --place: url(/art/conclave/vault.webp);
+  color: #fff3d5;
+  font-size: clamp(16px, 1.28vw, 22px);
+}
+.debt.platform {
+  --place: url(/art/nascent-tribulation/tribulation-platform-v1.webp);
+}
+.debt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#09192242, transparent 40%, #07172488),
+    var(--place) center/cover;
+}
+h3,
+.leave,
+.voice,
+.observation {
+  position: absolute;
+  background: #10242ceb;
+  border: 1px solid #ceaf72aa;
+  padding: 10px 18px;
+}
+h3 {
+  left: 3%;
+  top: 4%;
+  margin: 0;
+}
+button {
+  background: #18323b;
+  border: 1px solid #ddbe80;
+  color: inherit;
+  font: inherit;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+button:hover,
+button:focus-visible {
+  background: #684c29;
+  outline: 2px solid #ffdf9a;
+}
+.wick {
+  position: absolute;
+  left: 4%;
+  top: 29%;
+  z-index: 2;
+  box-shadow: 0 0 22px #e6b14a72;
+}
+.wick::before {
+  content: "";
+  display: inline-block;
+  width: 0.65em;
+  height: 1em;
+  border-radius: 55% 45% 50% 50%;
+  background: #ffdc80;
+  box-shadow: 0 0 14px #f4b954;
+  margin-right: 0.55em;
+}
+.leave {
+  right: 3%;
+  top: 4%;
+  z-index: 2;
+}
+.rival {
+  position: absolute;
+  left: 73%;
+  bottom: 28%;
+  transform: translateX(-50%);
+  height: 62%;
+  filter: drop-shadow(0 5px 6px #071724ba);
+}
+.debt:not(.platform) .rival {
+  left: 80%;
+  bottom: 32%;
+  height: 59%;
+}
+.voice {
+  left: 23%;
+  width: 38%;
+  top: 17%;
+  line-height: 1.55;
+}
+b {
+  color: #f5cd82;
+}
+p {
+  margin: 3px 0;
+}
+.observation {
+  bottom: 3%;
+  left: 12%;
+  right: 12%;
+  text-align: center;
+  line-height: 1.5;
+}
+.options {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+small {
+  color: #ead5ab;
+  font-size: 0.93em;
+}
+.lantern {
+  position: absolute;
+  top: 37%;
+  left: 13%;
+  width: 3%;
+  height: 9%;
+  border-block: 4px solid #3c211b;
+  border-radius: 37%;
+  background: radial-gradient(#fff6c2, #e76929 70%);
+  box-shadow: 0 0 30px #ffcc6f;
+}
+.double:after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: 135%;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  box-shadow: inherit;
+  border-radius: inherit;
+  border-block: inherit;
+}
+.cord {
+  position: absolute;
+  left: 9%;
+  width: 50%;
+  height: 6px;
+  transform: rotate(3deg);
+  background: linear-gradient(#ef9677, #bd3821, #580d0d);
+  box-shadow: 0 2px 2px #041420;
+}
+.cord {
+  border: none;
+  padding: 0;
+}
+.cord::after {
+  content: "";
+  position: absolute;
+  inset: -18px 0;
+}
+.cord span {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(30%, -50%);
+  border: 1px solid #d8b875;
+  background: #10242c;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.cord:hover span,
+.cord:focus-visible span {
+  background: #674928;
+}
+.cord.lamp {
+  top: 49%;
+}
+.cord.wake {
+  top: 65%;
+  transform: rotate(-3deg);
+  background: linear-gradient(#d4ffff, #42778a, #0d354b);
+}
+.cord:not(.caught) {
+  box-shadow: 0 1px 2px #041420;
+}
+.cord i {
+  position: absolute;
+  top: -3px;
+  left: 25%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  color: #ffce65;
+  background: currentColor;
+  box-shadow:
+    60px 6px,
+    110px -5px,
+    142px 7px,
+    230px 0,
+    245px 5px,
+    263px -5px,
+    15px 5px;
+  filter: drop-shadow(0 0 6px #ffdb75);
+}
+.seal {
+  position: absolute;
+  left: 39%;
+  top: 48%;
+  width: 1.8em;
+  height: 1.8em;
+  line-height: 1.8em;
+  text-align: center;
+  font: bold 4.5vh/1.8 serif;
+  border: 4px double #ffd886;
+  color: #fdd482;
+  border-radius: 50%;
+  background: radial-gradient(#75462d, #153332);
+  box-shadow: 0 0 25px #ffdb7588;
+}
+</style>

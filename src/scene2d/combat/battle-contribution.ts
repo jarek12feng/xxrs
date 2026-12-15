@@ -1,6 +1,5 @@
 import type { Intent, State } from "../../core";
-import { combatArts, moves, type CombatArt, type Move } from "../../combat";
-import type { TurnExchange } from "../../combat/types";
+import { combatArts, moves, type CombatArt, type Move, type TurnExchange, lizhaoMovesByFoe, rescueMoves, thunderMoves } from "../../combat";
 import { getEquipment } from "../../equipment/catalog";
 import { techniqueCombatProfile } from "../../techniques";
 import { expeditionRound } from "../../expedition/combat";
@@ -18,7 +17,6 @@ import { gardenRound } from "../../golden-core/rules";
 import { artifactRound } from "../../artifact-growth/rules";
 import { lizhaoRound } from "../../lizhao/combat";
 import { thunderRound } from "../../nascent-soul/thunder";
-import { lizhaoMovesByFoe, rescueMoves, thunderMoves } from "../../combat/move-labels";
 
 interface Entry extends TurnExchange {
   name: string;

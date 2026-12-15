@@ -1,3 +1,5 @@
+import {isWar,isWarTurn,warTurns} from "./war/record";
+import {isTurn,exchanges} from "./fourth/record";
 import { witnessedSound } from "./ending-sound-cues";
 import type { State } from "../core";
 import type { SoundCue } from "../sound-cues";
@@ -9,6 +11,27 @@ import type { NascentJourneyAction } from "./rules";
 export function nascentJourneySound(before: State, after: State, action: NascentJourneyAction): SoundCue {
   const from = before.nascentJourney, to = after.nascentJourney;
 
+  if(isWar(action.kind)){
+    if (isWarTurn(action.kind)) {
+      if (to.war?.fight) return warTurns[action.kind];
+      const field = from.war?.fight?.field;
+      const won = field === "he" ? to.war?.feud !== "defeated"
+        : field === "siege" ? to.war?.siege === "broke"
+        : field && to.war?.claims[field]?.method === "win";
+      return won ? "victory" : "failure";
+    }
+    if (action.kind === "recoverSite" || action.kind === "secretSite") return "discovery";
+    return to.war?.fight?"sword-parry":action.kind==="warRetreat"?"rest":"closure";
+  }
+  if(action.kind==="startContest")return "sword-parry";
+  if(action.kind==="heStop")return "rest";
+  if(isTurn(action.kind))return to.fourth?.duel?exchanges[action.kind]:to.fourth?.result==="won"?"victory":"failure";
+  if(!from.fourth?.end&&to.fourth?.end)return "closure";
+  if(!from.fourth?.tide&&to.fourth?.tide)return "discovery";
+  if (action.kind==="issueRuling" || action.kind==="workRemedy" || action.kind==="offerRemedy") return "closure";
+  if (action.kind==="thawProof") return "array-open";
+  if (action.kind==="drawEast" || action.kind==="drawWest") return to.hearing?.lock==="open"?"array-open":"failure";
+  if (!from.hearing?.prize && to.hearing?.prize) return "discovery";
   if (action.kind === "inviteYoungSword" && !from.people?.duel && to.people?.duel) return "sword-parry";
   if (from.people?.duel && isPeopleMove(action.kind)) {
     if (action.kind === "endYoungBout" && !to.people?.duel) return "rest";

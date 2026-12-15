@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from "../src/save-version";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { describe, it, expect } from "vitest";
 import {
@@ -152,7 +153,7 @@ describe("relationships and arena", () => {
     s.social.affection = 101;
     expect(validState(s)).toBe(false);
     expect(() => migrateSave(s)).toThrow();
-    expect(() => migrateSave({ ...adult(), version: 99 })).toThrow();
+    expect(() => migrateSave({ ...adult(), version: SAVE_VERSION + 1 })).toThrow();
   });
 });
 

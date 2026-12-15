@@ -148,7 +148,8 @@ export function runExpedition(
     // Losing the basket can set up a follow-up even if the first attack took a hit.
     const remembersMove = art || q.cleared === 2 || correct || turn.exchange.cargo === "scattered";
     q.effect = remembersMove ? (a as Move) : "hurt";
-    q.last = `${arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${note}`;
+    const crossed = "crossed" in turn.exchange;
+    q.last = `${crossed ? note : arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${crossed ? "" : note}`;
     if (escortResponse) q.last = (correct ? escortResponse.met : escortResponse.missed) + q.last;
     if (turn.exchange.cargo) {
       q.cargo = turn.exchange.cargo;
@@ -156,6 +157,7 @@ export function runExpedition(
     }
     if (turn.outcome === "win") {
       complete(s);
+      if ("cartCounter" in turn.exchange || crossed) q.last = note + " " + q.last;
       if (usedArrayOpening) q.last = arrayApproaches[usedArrayOpening].opening + " " + q.last;
       if (herbs) q.last += `本合消耗灵草 ${herbs}。`;
     } else {

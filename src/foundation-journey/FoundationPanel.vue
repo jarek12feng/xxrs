@@ -52,6 +52,13 @@ import { auctionLocationError } from "../auction";
 const auctionOpen = ref(false);
 import {foundationSpeakerFoot, frontierBoatmanFoot} from "../scene2d/actor-anchors";
 import { knowsInland } from "../wayfaring/discovery";
+import LettersScene from "../ties/LettersScene.vue";
+import {eligible,unbound} from "../ties/record";
+import MoonScene from "./moon/MoonScene.vue";
+import { poolHere, rivalMonths } from "./moon/record";
+import { names as moonNames } from "./moon/story";
+import CliffScene from "./tide-cliff/CliffScene.vue";
+import { cliffPlace, cliffLabel } from "./tide-cliff/rules";
 import CacheScene from "../item-growth/CacheScene.vue";
 import { cacheSite } from "../item-growth/rules";
 import StoneCasket from "../item-growth/StoneCasket.vue";
@@ -213,6 +220,31 @@ const presentation = computed(() => {
   return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
 });
 const active = ref("");
+const lettersOpen=ref(false);
+const moonOpen = ref(false);
+const moonSite = computed(() => props.mode === "journey" && poolHere(props.game));
+const moonLabel = computed(() => {
+  const m = q.value.moon;
+  if (!m) return "沉月台 · 苏婉宁留了绳";
+  if (m.prize) return "沉月台 · 重温" + moonNames[m.prize];
+  if (m.wonAt !== undefined) return "沉月台 · 水下藏珍";
+  const left = m.sent + rivalMonths - props.game.month;
+  return left > 0 ? "沉月台 · 距头船抵达 " + left + " 月" : "沉月台 · 白莲未谢";
+});
+watch(moonSite, site => { if (!site) moonOpen.value = false; });
+watch(() => q.value.duel?.id, (id, prev) => {
+  if (prev === "moon" && !id && moonSite.value) moonOpen.value = true;
+});
+const cliffOpen = ref(false);
+const cliffSite = computed(() => props.mode === "journey" && cliffPlace(props.game));
+watch(cliffSite, (site, before) => {
+  if (!site) cliffOpen.value = false;
+  else if (!before && (site === "window" || site === "flood")) cliffOpen.value = true;
+});
+watch(() => q.value.rescue, (step, prev) => {
+  if (prev === 2 && step === 3 && cliffSite.value === "trace" && !q.value.cliff?.entry)
+    cliffOpen.value = true;
+});
 const foundationScene = ref<HTMLElement>();
 watch(() => q.value.heroine.purpose, (purpose, before) => {
   if (before === 'none' && purpose !== 'none' && active.value === 'encounter' &&
@@ -716,6 +748,9 @@ function cultivationOutlookAct(intent: Intent) {
       </template>
     </SwordFlightLesson>
     <AuctionScene v-else-if="auctionOpen" :game="game" :busy="busy" venue="foundation" @act="emit('act',$event)" @close="auctionOpen=false" />
+    <LettersScene v-else-if="lettersOpen && mode==='journey' && !sceneBattle && eligible(game)" :game="game" :busy="busy" @act="emit('act',$event)" @close="lettersOpen=false;active=''"/>
+    <MoonScene v-else-if="moonOpen && moonSite && !sceneBattle" :game="game" :busy="busy" @act="emit('act',$event)" @close="moonOpen=false;active=''" />
+    <CliffScene v-else-if="cliffOpen && cliffSite && !sceneBattle" :game="game" :busy="busy" @act="emit('act',$event)" @close="cliffOpen=false;active=''" />
     <CacheScene v-else-if="(cacheOpen && cacheSite(game)) || game.itemGrowth.trial" :game="game" :busy="busy" @act="emit('act',$event)" @close="returnFromFerrySide('cache')" />
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" @try-form="openWellDestination" />
     <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
@@ -733,10 +768,12 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
+      :class="{'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
-      :image="field.image.value"
+      :image="sceneBattle === 'moon' ? '/art/moon-pool/terrace.webp' : sceneBattle === 'sluice' ? '/art/tide-cliff/cliff.webp' : field.image.value"
       :title="
+        sceneBattle === 'moon' ? '沉月台 · 倒月潭' :
+        sceneBattle === 'sluice' ? '断潮崖 · 药泉暗府' :
         sceneBattle === 'well' ? '无名渡 · 沉井遗府' :
         sceneBattle === 'application' ? '沉井传承室 · 试法阵' :
         sceneBattle === 'exit' ? '无名渡 · 离渡石阶' :
@@ -823,6 +860,8 @@ function cultivationOutlookAct(intent: Intent) {
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
       <template #status>
+        <button v-if="moonSite && !sceneBattle && !active" :disabled="busy" data-moon @click="moonOpen=true">{{ moonLabel }}</button>
+        <button v-if="cliffSite && !sceneBattle && !active" :disabled="busy" @click="cliffOpen=true">{{ cliffLabel(game) }}</button>
         <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" :fresh-break="freshFerryBreak" compact @select="openTravel" />
         <button v-if="!active && mode === 'journey' && game.realm === 1 && !journeyActionError(game, { kind: 'epilogue' })"
           :disabled="busy" @click="act({ kind: 'epilogue' })">归山 · 在窗下卸下行囊</button>
@@ -1173,7 +1212,7 @@ function cultivationOutlookAct(intent: Intent) {
                 ? "已结为道侣。"
                 : q.bond === "promised"
                   ? "对方正等你的答复，也可以再想一想。"
-                  : "尚未结契。可以相约准备远行，也可以继续做朋友。"
+                  : unbound(game) ? "两心相许，各修其道。" : game.ties?.choice==="release" ? "已还约书，往后只作故友。" : "尚未结契。可以相约准备远行，也可以继续做朋友。"
             }}
           </p>
           <p>
@@ -1209,6 +1248,7 @@ function cultivationOutlookAct(intent: Intent) {
               }}
               <span v-if="foundationBattleReadiness(game, option.action.battle).cooperation">{{ foundationBattleReadiness(game, option.action.battle).cooperationNote }}</span>
             </p>
+              <small v-if="option.detail" class="action-risk">{{ option.detail }}</small>
               <small v-if="option.cost" class="action-cost">{{ option.cost }}</small>
             <button
               :disabled="busy || !!option.error"
@@ -1223,6 +1263,9 @@ function cultivationOutlookAct(intent: Intent) {
                 <p v-if="!foundationBattleReadiness(game, option.action.battle).cooperation">{{ foundationBattleReadiness(game, option.action.battle).cooperationNote }}</p>
               </details>
           </article>
+          <button v-if="cliffSite === 'early' && !q.cliff?.token && (active === 'encounter' || active === 'well-entry')" :disabled="busy" @click="cliffOpen=true">把手递给苏婉宁</button>
+          <button v-if="mode==='journey' && game.realm===1 && q.location==='home' && active==='encounter' && eligible(game) && game.social.bonded && q.bond!=='covenant' && !unbound(game)" :disabled="busy" @click="lettersOpen=true">两封旧信 · 商量往后的路</button>
+          <button v-if="moonSite && active === 'encounter'" :disabled="busy" @click="moonOpen=true">{{ moonLabel }}</button>
           <button v-if="atWellEntrance && active === 'encounter'" data-descend-well :disabled="busy" @click="selectObject('well-entry', true)">去沉井石阶</button>
         </div>
         <ProofChoice v-if="mode === 'journey' && q.location === 'home' && active === 'encounter'" :game="game" :busy="busy" context="home" @act="emit('act',$event)" />

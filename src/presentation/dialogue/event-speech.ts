@@ -1,3 +1,4 @@
+import {chartNight,chartLines} from "../../ties/record";
 import type { State } from '../../world';
 
 export type EventSpeech = { speaker: string; lines: readonly string[] };
@@ -33,6 +34,7 @@ export function eventSpeech(s: State): EventSpeech | null {
   if (scene === 'walk') return { speaker, lines: su
     ? ['别照旧图走，下面那级空了！', '我盯着这里。你看伤，或者替我标路。走不快就慢慢来。']
     : ['别往灯下走！那段路已经塌了。', '你替我回他一声。雨太大，他听不见我。'] };
+  if (scene === 'night' && chartNight(s)) return {speaker,lines:chartLines};
   if (scene === 'night') return { speaker, lines: su
     ? ['我从前想，把山都画下来就好了。', '那天挂在崖上，才知道纸画得再大，手撑不住也是白搭。我得闭关一阵。', '你呢？下次出关，想先去哪座山？']
     : ['上回还好有你。那处阵眼，我一个人撑不了多久。', '这本经书翻了好几遍，这几页总读不通。我得闭关一阵。你呢？', '你若也要闭关，出来以后，得空来喝茶。'] };
@@ -43,6 +45,7 @@ export function eventSpeech(s: State): EventSpeech | null {
     ? ['我家开小刻印铺。小时候替人裁纸，先学会看图，后来才跟行脚的修士学吐纳、辨路。', '家里劝我画些好卖的图，安稳些。我也得卖图挣路费，可总不能一辈子只画别人走过的地方。', '能走到，不等于能全身回来。下次出山前，我还得把护身的本事练好。']
     : ['我家在渡口撑船，小时候听水声、认灯号。后来去修阵作坊做学徒，白天干活，晚上跟着学些行气的法子。', '我也想去看远方的古阵。只是这里的灯，不能等我回来才修。', '这盏先让接手的人查。我不能回回替他做完。', '饭都凉了……这个倒是没人能替我吃。'] };
   if (scene === 'pledge') {
+    if(su && s.foundationJourney.cliff?.end) return { speaker, lines: [s.foundationJourney.cliff.end==='reprint'?'你按手印那一晚，我在窗外坐到了天亮。':'贺师兄那两张船票，我都还回去了。',s.foundationJourney.cliff.token==='thread'?'我轻轻牵你那一下，你还记得么？':'图上我留了一处空白，没让铺子刻。','我心悦你。原以为到了海那边就能说出口，今日不想再等了。'] };
     if (su && s.foundationJourney.heroine.map !== 'none' && s.foundationJourney.reunion && !s.social.answers.night)
       return { speaker, lines: ['你上次按约回来了。', '往后出关，也先来见我，好不好？'] };
     const promised = s.social.answers.night === 'promise';

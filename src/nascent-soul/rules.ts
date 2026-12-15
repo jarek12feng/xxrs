@@ -1,3 +1,5 @@
+import { bereaved } from "../ties/record";
+import {rivalFate} from "../conclave/old-debt/fate";
 import { nascentTrialPreview } from "./seal-trial";
 export { nascentTrialPreview } from "./seal-trial";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
@@ -142,6 +144,8 @@ export function nascentQuote(s: State, a: NascentAction) {
     error ||= "先稳固境界，出关后再赴约";
   if (Number(s.realm) !== 3 && post.includes(a.kind))
     error ||= "凝婴成功后才能出关";
+  if (s.ties?.choice==="apart"&&(a.kind==="covenant"||a.kind==="ceremony"))error||="已相许各修其道";
+  if (bereaved(s)&&a.kind==="contact")error||="她已不再赴私约";
   const need = (bad: unknown, msg: string) => {
     if (bad) error ||= msg;
   };
@@ -461,7 +465,7 @@ export const nascentStepPreview = channelingPreview;
 export function nascentGuests(s: State) {
   const guests: string[] = [];
   if (
-    companionContact(s).reliable &&
+    !bereaved(s) && companionContact(s).reliable &&
     (companionContact(s).present ||
       companionContact(s).invitationCurrent)
   )
@@ -589,7 +593,7 @@ export function runNascent(
         record(
           r.kind === "practice"
             ? `引雷阵的雷脉被你亲手拆开。你已用当前功法和器物完成试雷验法。${s.outerSea.cultivation >= 1200 ? "丹元已积满，可回静室核对药物、旧约与护持准备，再叩元婴关。" : "接下来须备好化婴丹并把修为积至1200。"}`
-            : `三重劫雷尽散，丹破婴生，寿限再增五百年。你如今${Math.floor(s.age / 12)}岁${s.age % 12}月，寿限${Math.floor(s.limit / 12)}岁${s.limit % 12}月，余寿${Math.floor((s.limit - s.age) / 12)}年${(s.limit - s.age) % 12}月。静室门外，已有报平安的灯火等候。`,
+            : `三重劫雷尽散，丹破婴生，寿限再增五百年。你如今${Math.floor(s.age / 12)}岁${s.age % 12}月，寿限${Math.floor(s.limit / 12)}岁${s.limit % 12}月，余寿${Math.floor((s.limit - s.age) / 12)}年${(s.limit - s.age) % 12}月。静室门外，已有报平安的灯火等候。` + (rivalFate(s)?.line ?? ""),
         );
       break;
     }
@@ -824,6 +828,7 @@ export function runNascent(
       );
       break;
     case "celebrate": {
+      const seals = s.nascentJourney.war && n.celebration === "none" ? "三张贺帖送到案头，每张都压着一道封山令。" : "";
       n.celebration = a.choice;
       n.office = a.office;
       n.guests = a.choice === "deferred" ? [] : nascentGuests(s);
@@ -831,13 +836,13 @@ export function runNascent(
         ? "你应下有限的护路职责，约好与古渡管事商议护路的范围。"
         : "你谢绝了新职务。";
       if (a.choice === "deferred") {
-        record(`你将庆贺留待日后，先托信驿送出平安信。${office}古渡那边已有回音，想办时再来商议。`);
+        record(`你将庆贺留待日后，先托信驿送出平安信。${office}古渡那边已有回音，想办时再来商议。${seals}`);
       } else {
         const rite = a.choice === "formal" ? "你安排正式观礼。" : "你备下清茶，行了简礼。";
         const attendance = n.guests.length ? `到场：${n.guests.join("、")}。` : "";
         const news = n.ability === "none" ? "席散后，古渡送来潮隙复起的消息，测绘队盼你前去看看。"
           : n.ability === "done" ? "席间谈起古渡，那支测绘队已平安靠岸。" : "席散后，舟队仍在原先的泊处等你。";
-        record(rite + attendance + office + news);
+        record(rite + attendance + office + news + seals);
       }
       break;
     }

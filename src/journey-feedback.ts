@@ -1,3 +1,4 @@
+import {chartNight} from "./ties/record";
 import { techniqueHint } from "./techniques/catalog";
 import { enrichEquipmentMilestone } from "./growth-continuity/milestones";
 import { originNotes } from "./companion-origins";
@@ -61,6 +62,7 @@ const replies: Record<string, Record<string, string>> = {
   pledge: {
     yes: "嗯。收好，别跟灵石混放，磨坏了我可不替你重做。",
     later: "好，我留着。茶还热，要不要再坐一会儿？",
+    friends: "好。这张票你拿着。",
   },
 };
 
@@ -71,6 +73,10 @@ export function enrichReceipt(
   r: ActionReceipt,
 ): ActionReceipt {
   r.process = actionProcess(intent);
+  if(intent.type==="foundationJourney" && before.foundationJourney.bond!==after.foundationJourney.bond){
+    if(intent.action.kind==="propose")r.title="窗下问心 · 待你答复";
+    if(intent.action.kind==="covenant")r.title="同书道契 · 结为道侣";
+  }
   if (intent.type === "foundationJourney" && intent.action.kind === "routeProcess" &&
       intent.action.route === "estate" &&
       !before.foundationJourney.growth.routes.estate.processed && after.foundationJourney.growth.routes.estate.processed) {
@@ -377,6 +383,8 @@ export function enrichReceipt(
   if (intent.type === "choose" && before.social.scene) {
     r.returnTo = "relationship";
     const who = companion(after)!;
+    const chart = chartNight(before);
+    const night = chart ? "灯下核图" : "灯下谈心";
     r.person = {
       name: who.name,
       portrait: who.portrait,
@@ -389,6 +397,8 @@ export function enrichReceipt(
             ? after.social.gender === "male"
               ? "等攒够路费，我想去旧图没画到的地方。你也有自己的去处，回头交换见闻。"
               : "我得先教会接手的人，再去看远方的古阵。你也别耽误自己的修行。"
+            : chart && before.social.scene.kind === "night"
+              ? intent.option === "promise" ? "山脚那间茶棚就能找到他。记得把图交到他手上。" : "好。你誊右半边，我誊左半边，天亮前来得及。"
             : replies[before.social.scene.kind]?.[intent.option] ||
               "这段同行的经历，我会记得。",
       relation:
@@ -399,14 +409,14 @@ export function enrichReceipt(
     r.title =
       after.social.bonded && !before.social.bonded
         ? "两心相许 · 心意有了回应"
-        : `${who.name} · ${{ meet: "初次相识", walk: "共勘旧路", night: "灯下谈心", watch: "赛后相叙", pledge: "心意相谈", background: "身世相叙" }[before.social.scene.kind]}`;
+        : `${who.name} · ${{ meet: "初次相识", walk: "共勘旧路", night, watch: "赛后相叙", pledge: "心意相谈", background: "身世相叙" }[before.social.scene.kind]}`;
     r.next = relationshipGoal(after);
     r.unlocks.push(
       ...after.social.memories
         .filter((k) => !before.social.memories.includes(k))
         .map(
           (k) =>
-            `共同记忆 · ${{ walk: "共勘旧路", night: "灯下谈心", watch: "赛后相叙" }[k]}`,
+            `共同记忆 · ${{ walk: "共勘旧路", night, watch: "赛后相叙" }[k]}`,
         ),
     );
     if (after.social.bonded && !before.social.bonded)

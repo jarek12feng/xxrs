@@ -1097,7 +1097,7 @@ const person = computed(() =>
           </button>
         </section>
         <div v-if="active === 'road' || (active === 'prepare' && !(inspectingEscort && game.expedition.cleared === 0 && game.expedition.accepted))" class="adventure-actions">
-          <button @click="road.surveyed ? emit('map') : emit('cultivate')">
+          <button v-if="road.surveyed || active !== 'prepare' || !(atSearchedArray || atFirstArray)" @click="road.surveyed ? emit('map') : emit('cultivate')">
             {{
               road.surveyed
                 ? "查看山河见闻"

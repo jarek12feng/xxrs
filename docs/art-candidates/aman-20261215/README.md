@@ -1,0 +1,7 @@
+# 阿满 · 离照药池
+
+使用内置 imagegen 透明背景模式生成[原图](aman.png)，cwebp -q 88 转为[场景立绘](../../../public/art/lizhao/aman.webp)。
+
+## 提示词
+
+Original full-body single-person 2D game cutout sprite, portrait composition, transparent background, no shadow or ground plane, for a Chinese xianxia painterly RPG. Ah Man, an adult weathered Chinese boat pilot and medicine gatherer, appears 32, deeply tanned angular face with tired sharp dark eyes and quiet dignity, black hair tied into a loose high bun under a narrow blue-grey cloth band, stray wisps, faint stubble. Standing naturally turned three quarters toward viewer's LEFT, eyes looking left. Full figure from hair to both boots, with clear margin. Rough handwoven faded petrol teal crossed-collar short Chinese outer robe with rolled sleeves over warm ivory linen undershirt, indigo cloth bracers, dark trousers wrapped shins and worn cloth shoes. Brown woven wide sash with little bamboo medicine tube. He cradles a single compact coil of thick tawny braided boat rope in his left arm at waist level, a striking small vermilion red cord knot hanging visibly from the coil, other hand touching the cord. Authentic plain Song dynasty coastal working clothes. Beautifully rendered highly detailed realistic gouache brushwork with delicate dark ink contour accents, warm amber light from upper left, restrained colors, clear silhouette, adult proportions, high-end historical Chinese character concept painting. No text, no labels, no scenery, no sticker outline, no other people, no weapons.

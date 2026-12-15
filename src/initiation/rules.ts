@@ -1,9 +1,10 @@
+import { isTraceAction, traceError, takeTrace, type TraceAction, type Trace } from "../qi-journey/traces";
 import { quoteSettlement, settleResources } from '../economy';
 import type { State } from '../world';
 import type { Initiation } from './state';
-export type InitiationAction = `entry:${'unload'|'steady'|'force'|'seek'|'review'|'terms'|'defer'|'careful'|'rush'|'contract'}`;
+export type InitiationAction = TraceAction | `entry:${'unload'|'steady'|'force'|'seek'|'review'|'terms'|'defer'|'careful'|'rush'|'contract'}`;
 const actions = new Set<string>(['entry:unload','entry:steady','entry:force','entry:seek','entry:review','entry:terms','entry:defer','entry:careful','entry:rush','entry:contract']);
-export const isInitiationAction = (a:string): a is InitiationAction => actions.has(a);
+export const isInitiationAction = (a:string): a is InitiationAction => actions.has(a) || isTraceAction(a);
 export function arrivalActive(s: State) {
   return s.adventure.step === 'ferry' && s.qiJourney.narrative.initiation.arrival !== 'legacy'
     && (s.qiJourney.narrative.initiation.arrival !== 'sensed' || s.qiJourney.narrative.motive === 'unspoken');
@@ -34,6 +35,7 @@ export function admissionWitness(s:State): Initiation['witness'] {
 export function initiationError(s:State, a:InitiationAction):string {
   const blocked = localError(s); if(blocked) return blocked;
   const n=s.qiJourney.narrative.initiation;
+  if (isTraceAction(a)) return traceError(s, a.slice(6) as Trace);
   if(a === 'entry:unload') return s.adventure.step === 'ferry' && n.arrival === 'landed' ? '' : '药队已经卸下行装';
   if(a === 'entry:steady' || a === 'entry:force') return s.adventure.step === 'ferry' && n.arrival === 'unloaded' ? '' : '先将家乡的药包搬上渡口';
   if(s.adventure.step !== 'done') return '先把受困药工带回山下，再谈求学';
@@ -62,6 +64,11 @@ export function joinError(s:State):string {
 export function runInitiation(input:State,a:InitiationAction,id:string):State {
   if(!id || input.seen.includes(id) || initiationError(input,a))return input;
   const s=structuredClone(input), n=s.qiJourney.narrative.initiation;
+  if (isTraceAction(a)) {
+    s.qiJourney.last = takeTrace(s, a.slice(6) as Trace);
+    s.seen = [...s.seen, id].slice(-512);
+    return s;
+  }
   switch(a) {
     case 'entry:unload': n.arrival='unloaded'; n.last='药包搁上石阶，药末还在从囊口漏。翻过来，缝边露出歪斜的「阿禾」二字。她把名字绣在这里，说药囊是借你的，回来还得还。温蘅的引荐纸就叠在囊里。';break;
     case 'entry:force': n.last='你把气往里一压，喉头呛了一下。上回运药遇险，老药师让你数到三再换气。手还搭在药包上，可以再试。';break;

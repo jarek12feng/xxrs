@@ -1,5 +1,16 @@
+import {warMail} from "../nascent-journey/war/news";
+import {fourthMail} from "../nascent-journey/fourth/news";
+import {hearingMail} from "../nascent-journey/hearing/story";
+import {tieLetters} from "../ties/story";
 import { halfGateLetters } from "../nascent-journey/field-letters";
 import { conclaveCalendar } from "../conclave/calendar";
+import {rivalNews} from "../foundation-journey/moon/story";
+import {cliffLetters} from "../foundation-journey/tide-cliff/story";
+import { orderLetter } from "../lizhao/aman/story";
+import {notices as ruanNotices} from "../nascent-journey/ruan/story";
+import { rivalLetters } from "../conclave/old-debt/letters";
+import { snowLetters } from "../conclave/shadow-trail/letters";
+import { lampLetters } from "../outer-sea/beacon/letters";
 import { tideMessages } from "../tide-survey/messages";
 import { companionMessage, worldEventMessages } from "./events";
 import { personalReplies } from "./personal";
@@ -22,8 +33,19 @@ export type MessageDraft = Omit<
   "received" | "read" | "followed" | "response"
 > & { received?: number };
 /** Read-only adapters: no random draws, rewards, knowledge unlocks or NPC growth. */
-export function messageSources(s: State): MessageDraft[] {
+export function messageSources(s: State, before?: State): MessageDraft[] {
   const out: MessageDraft[] = [
+    ...rivalLetters(s, before),
+    ...ruanNotices(s,before),
+    ...hearingMail(s,before),
+    ...warMail(s,before),
+    ...fourthMail(s,before),
+    ...tieLetters(s,before),
+    ...cliffLetters(s,before),
+    ...rivalNews(s,before),
+    ...orderLetter(s, before),
+    ...snowLetters(s),
+    ...lampLetters(s, before),
     ...tideMessages(s),
     ...personalReplies(s),
     ...worldEventMessages(s),

@@ -1,3 +1,4 @@
+import { bereaved } from "../ties/record";
 import { knownFriendJourney } from "../friend-journey";
 import type { State } from "../world";
 import { goldenStoryQuote } from "../golden-story/rules";
@@ -24,7 +25,7 @@ export function personalContacts(s: State): { id: Contact; name: string }[] {
   if (
     s.social.gender === "male" &&
     s.social.met &&
-    s.foundationJourney.contact !== "none"
+    !bereaved(s) && s.foundationJourney.contact !== "none"
   )
     out.push({ id: "su", name: "苏婉宁" });
   if (s.correspondence.letters.some((l) => l.id === "pact:invitation"))

@@ -7,6 +7,8 @@ import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaLastMeet } from "../friend-journey/agenda";
 /** Re-evaluates existing rules; a historical report never grants passage or a reward. */
 export function messageLead(s: State, l: Letter): string {
+  if (l.id.startsWith("return-lamp:")) return s.realm === 2 && !s.outerSea.lamp?.learned
+    ? "外海古渡的临海石台下，药船停在引灯旁。" : "";
   if (l.id.startsWith("su-agenda:") && s.suAgenda) {
     const agenda = s.suAgenda;
     if (agenda.result) return s.month === agenda.result.occurredAt

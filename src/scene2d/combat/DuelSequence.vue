@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { maxSequence } from '../../combat/auto-plan';
+import { maxSequence } from '../../combat';
 import type { DuelPlan } from './auto-preferences';
 
 const plan = defineModel<DuelPlan>({required:true});

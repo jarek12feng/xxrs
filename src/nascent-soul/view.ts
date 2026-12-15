@@ -1,11 +1,11 @@
-import { combatUnit } from "../combat";
+import { combatUnit, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
-import { thunderMoves } from "../combat/move-labels";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
 import { thunderRound, thunderMethodNames } from "./thunder";
+import {bereaved, pilotHelp} from "../ties/record";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
 import {
@@ -57,11 +57,11 @@ export function nascentInteractions(s: State) {
       ["mind", "守神调息"],
       ["break", "破开禁纹"],
     ] as const) {
-      const { powerCost, recover } = nascentTrialPreview(s, move)!;
+      const { powerCost, recover,gift } = nascentTrialPreview(s, move)!;
       const cost = recover ? `运转需丹元 ${powerCost}，回元 ${recover}` : `耗丹元 ${powerCost}`;
       add(
         "trial",
-        `${label} · ${cost}${n.trial.power < powerCost ? "，丹元不足，强行催动将受反震" : ""}`,
+        `${label} · ${cost}${gift?" · "+gift:""}${n.trial.power < powerCost ? "，丹元不足，强行催动将受反震" : ""}`,
         { kind: "trialMove", move },
       );
     }
@@ -111,7 +111,7 @@ export function nascentInteractions(s: State) {
       add("current", "镇潮印固定潮头 · 腾出护持照看彼岸", {kind:"crossing",move:"seal"});
       add("landing", "将护持转到侧岸 · 分开登岸回流", {kind:"crossing",move:"shore"});
       for(const object of ["current","landing","gate"] as const){
-        add(object, "铺开护持 · 同照两处，每段缓行两月", {kind:"crossing",move:"wide"});
+        add(object, pilotHelp(s)?pilotHelp(s)+" · 铺开护持每段一月":"铺开护持 · 同照两处，每段缓行两月", {kind:"crossing",move:"wide"});
         add(object, v.position==='near' && v.fixed && v.focus==='shore' ? "连续引航两段 · 舟队直抵彼岸" :
           v.position==='near' ? "引舟越过主潮 · 前往回水湾" : "引舟靠岸 · 卸下测杆、立起路标", {kind:"crossing",move:"advance"});
         add(object, "收势等候 · 舟队安全系泊，已过之程仍在", {kind:"crossing",move:"release"});
@@ -203,10 +203,10 @@ export function nascentInteractions(s: State) {
     );
   }
   if (!nascentActiveForView(s) && s.conclave.stage === 3) {
-    if (s.social.met) add("companion", "循近期来信约见 · 半年、灵石6", { kind: "contact" });
+    if (s.social.met && !bereaved(s)) add("companion", "循近期来信约见 · 半年、灵石6", { kind: "contact" });
       const bonded = s.foundationJourney.bond === "covenant";
       const lover = s.social.bonded || s.foundationJourney.bond === "promised";
-      if (["none", "deferred"].includes(n.ceremony) || (n.ceremony === "solitary" && (lover || bonded))) {
+      if (s.ties?.choice!=="apart"&&(["none", "deferred"].includes(n.ceremony) || (n.ceremony === "solitary" && (lover || bonded)))) {
         if (bonded)
           for (const row of covenantRenewalChoices(s)) add("companion", row.label, row.action);
         else if (lover)

@@ -8,6 +8,8 @@ import { combatStyle } from "../combat/game";
 import { practiceComparison, practiceLesson } from "./practice-comparison";
 import { workshopQuote } from "../workshop/rules";
 import { loopDef } from "../short-loop/content";
+import { practicePair } from "./practice-pair";
+import PracticePair from "./PracticePair.vue";
 import PracticeComparison from "./PracticeComparison.vue";
 import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
@@ -25,6 +27,10 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ close: []; cultivate: []; forge: [] }>();
 const stroke = ref(0);
+const paired = ref(false);
+const dispersed = ref(false);
+const pair = computed(() => props.game.realm ? null : practicePair(props.game));
+watch(selected, () => { paired.value = false; dispersed.value = false; });
 const playback=useActorPlayback<Move>();
 const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
 const borrowedHerb = ref(false);
@@ -59,6 +65,7 @@ watch(
   () => props.game.journey.main,
   () => {
     playback.stop();
+    paired.value = false;
     move.value = null;
     borrowedHerb.value = false;
     selected.value = "target";
@@ -111,7 +118,7 @@ const swordOffer = computed(() => {
       ><span>自由试招 · 不耗年月与物资 · 不留伤势 · 无奖励</span></template
     >
     <template #world="{ choose }">
-      <div class="practice-actors" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]">
+      <div class="practice-actors" :data-pair="paired ? main : undefined" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]">
         <button type="button" class="yard-point practice-guide" data-hotspot="guide" aria-label="季衡" :aria-pressed="selected === 'guide'" @click="choose('guide')">
           <img src="/art/initiation/jiheng-standing.webp" alt="季衡" />
           <span>季衡</span>
@@ -120,7 +127,8 @@ const swordOffer = computed(() => {
           :key="stroke" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
-        <button type="button" class="yard-point practice-target" data-hotspot="target" aria-label="练习阵影" :aria-pressed="selected === 'target'" @click="choose('target')">
+        <span v-if="paired" class="practice-cart" aria-hidden="true"><img src="/art/escort/cart.webp" alt="" /><img src="/art/items/herbs.webp" alt="" /></span>
+        <button type="button" class="yard-point practice-target" :class="{dispersed: paired && dispersed}" :disabled="paired && dispersed" data-hotspot="target" aria-label="练习阵影" :aria-pressed="selected === 'target'" @click="choose('target')">
           <i class="target-shadow" aria-hidden="true"></i>
           <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
           <span>练习阵影</span>
@@ -129,11 +137,13 @@ const swordOffer = computed(() => {
       </div>
     </template>
     <div class="practice-console">
-      <div>
+      <PracticePair v-if="paired && pair" :pair="pair" :game="game" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />
+      <div v-else>
         <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
         <button v-if="move !== 'guard' && lesson?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
           借一株草，试守回气
         </button>
+        <button v-if="lesson && pair" class="practice-borrow" :disabled="busy" @click="paired = true; dispersed = false; borrowedHerb = false">与阵影拆两招 · 护篓接招</button>
         <div ref="practiceMoves" class="practice-moves">
           <button
             v-for="[id, label] in moves"
@@ -320,6 +330,11 @@ const swordOffer = computed(() => {
   width:100%; height:100%; object-fit:contain; object-position:bottom;
   filter:drop-shadow(0 5px 3px #251d1a66) var(--yard-focus, brightness(1));
 }
+.practice-cart { position:absolute; left:20%; bottom:41%; width:14%; }
+.practice-cart img { width:100%; filter:drop-shadow(0 6px 5px #1428209c); }
+.practice-cart img + img { position:absolute; width:45%; left:22%; bottom:55%; }
+.practice-target { transition:opacity .42s ease .22s,filter .42s ease .22s; }
+.practice-target.dispersed { opacity:0; filter:blur(8px); pointer-events:none; }
 .practice-target {
   position: absolute;
   left: 57%;
@@ -429,6 +444,9 @@ const swordOffer = computed(() => {
 .guard .practice-trace { width:12%; border-left:3px solid #b7dbbb; transform:rotate(-7deg); }
 .strike .practice-trace { border-color:#f1cf8f; transform:rotate(-16deg); }
 .discern .practice-trace { border-color:#c5e0d8; border-style:none none dashed; }
+.practice-actors[data-pair="spring"].guard .practice-trace { border-color:#b6ed82; filter:drop-shadow(0 6px 5px #68d98d); }
+.practice-actors.strike[data-pair="blade"] .practice-trace { box-shadow:0 6px 1px #fff6bf,0 0 12px #ffe198; }
+.practice-actors.discern[data-pair="breath"] .practice-trace { border-bottom:4px solid #bafaff; filter:drop-shadow(0 0 8px #60e5ff); }
 .practice-picture .practice-trace { left:36%; bottom:18%; }
 .borrowed-herb.guard .practice-trace { border-color:#bfdca4; box-shadow:0 7px 12px -7px #aee29e; }
 .practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
@@ -455,6 +473,7 @@ const swordOffer = computed(() => {
   }
   .practice-departure { flex-shrink:0; }
   .practice-actors > img { left:16%; bottom:23%; height:35%; }
+  .practice-cart { left:11%; bottom:20%; width:13%; }
   .practice-target { left:38%; bottom:23%; width:17%; height:31%; }
   .practice-trace { left:28%; bottom:28%; width:17%; }
   .strike .practice-trace { left:31%; bottom:49%; width:12%; height:1%; transform:rotate(-2deg); }
@@ -482,11 +501,13 @@ const swordOffer = computed(() => {
   }
   .practice-actors > img { left:20%; bottom:8%; height:55%; width:25%; object-position:bottom; }
   .practice-guide { left:0; bottom:8%; width:21%; height:45%; }
+  .practice-cart { left:10%; bottom:7%; width:22%; }
   .practice-target { left:55%; bottom:8%; height:50%; width:25%; }
   .practice-trace { left:34%; bottom:16%; width:25%; }
   .strike .practice-trace { left:37%; bottom:43%; width:22%; height:2%; transform:rotate(-2deg); }
 }
 @media(prefers-reduced-motion:reduce) {
   .practice-actors.strike > img { animation:none; }
+  .practice-target { transition:none; }
 }
 </style>

@@ -30,6 +30,8 @@ export function companionScene(
     return shen
       ? "苏婉宁在台阶下递来一块凉帕，另一只手藏着一张草图。你伸手去看，她先笑了：“本来想画你出招，结果只画成一团墨。你自己说，哪一招最得意？”她往旁边挪了一点，给你留出坐的位置。"
       : "尹照川把茶搁在台阶上，等你缓过气才挨着坐下。袖口露出他方才在台下记的几笔。";
+  if(shen && s.foundationJourney.cliff?.end)
+    return "苏婉宁把两张新船票叠在一起。“上回出海，我站在码头，眼巴巴地往来路上瞧。船家问我等谁，我竟不好意思说。”她捏着票角，抬眼看你。“这一回，我想同他说，等我的道侣。成么？”";
   if(shen && s.foundationJourney.heroine.map !== "none" && s.foundationJourney.reunion && !s.social.answers.night)
     return "苏婉宁拿来一张折得很小的归途图，图角留着你们曾一起改过的路标。“你上次按约回来了。”她用指尖压住折痕，“往后出关，也先来见我，好不好？”她没有替你说出答案，抬眼等你回应。";
   const promised = s.social.answers.night === "promise";

@@ -73,6 +73,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
     actions.push({
       label: entry?.label ?? challenge.name,
       ...(entry ? { detail: entry.detail } : {}),
+      ...(id === "culmination" && q.moon && !q.moon.prize
+        ? { detail: "归流一成，沉月台便会封闭。潭中尚有一式未取。" } : {}),
       action,
       error: journeyActionError(s, action),
       cost: `一月 · 灵石 ${id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : challenge.cost}`,
@@ -151,11 +153,15 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       add("约定药队递信", { kind: "contact", contact: "letters" });
       add("约定出关在旅亭碰面", { kind: "contact", contact: "station" });
     }
-    if (q.bond === "none" && s.social.bonded)
+  }
+  if (mode === "relationship" || (s.realm===1 && maleMainline(s) && q.location==="home" && q.reunion && s.social.bonded)) {
+    if (q.bond === "none" && s.social.bonded && s.ties?.choice!=="apart")
       add("商议结为道侣 · 可以暂缓", { kind: "propose" });
     if (q.bond === "promised") add("明确答应，结为道侣", { kind: "covenant" });
     if (q.bond === "covenant" && !q.sharedMoment)
       add("一起吃顿晚饭，聊聊各自的远路", { kind: "sharedMoment" });
+  }
+  if (mode === "relationship") {
     add("共同准备 · 灵草 2 / 下次筑基挑战减伤 2", { kind: "prepareTogether" });
     if (!q.reunion && q.whereabouts === "home")
       add("各自远行 · 三月后重逢", { kind: "depart" });

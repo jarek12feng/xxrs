@@ -1,3 +1,6 @@
+import {cultivationBonus} from "./fourth/consequence";
+import type {Fourth} from "./fourth/record";
+import type { War } from "./war/record";
 import { monumentNames } from "./pilgrimage-state";
 
 /** The Nascent track starts after the first crossing. Golden cultivation stays in its own ledger. */
@@ -94,6 +97,9 @@ export interface NascentPracticeContext extends NascentLocationContext {
     fullWorks?: { phase: number; revised?: boolean };
     pilgrimage?: { monument: boolean };
     ending?: { outcome: string };
+    ruan?: {end?:string};
+    fourth?: Pick<Fourth,"end">;
+    war?: Pick<War,"claims"|"ceded">;
     location: string;
     travel: unknown;
   };
@@ -160,7 +166,12 @@ export function nascentBaseGain(s: NascentPracticeContext, cultivation: number) 
   const rank = main ? 1 + (s.growth?.training[main] ?? 0) : 0;
   const innate = (Math.min(10, Math.max(4, s.root)) - 6) * 0.02;
   const bonus = Math.min(1.5, 1 + innate + rank * 0.08 + (s.nascentJourney && nascentEvidenceCount(s.nascentJourney) ? 0.08 : 0));
-  return monthlyRates[nascentBand(cultivation)]! * bonus;
+  const school=s.nascentJourney?.ruan?.end;
+  const first=cultivation>=600?0:school==="solo"?0.06:school==="ally"?0.04:0;
+  const fourth = cultivation<1200 ? cultivationBonus(s.nascentJourney?.fourth?.end) : 0;
+  const war = s.nascentJourney?.war;
+  const vein = war?.claims?.valley && war.ceded !== "valley" ? 0.12 : 0;
+  return monthlyRates[nascentBand(cultivation)]! * bonus + first + fourth + vein;
 }
 
 /** One already-advanced, living month; projection and settlement use the identical integer arithmetic. */

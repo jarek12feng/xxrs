@@ -26,10 +26,23 @@ it("侧廊面板展示成本风险，经公共命令行动后禁止本期重复"
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="tide-survey"]')!.click();
     await nextTick();
-    expect(host.querySelector<HTMLDetailsElement>(".tide-survey details")?.open).toBe(false);
-    expect(host.querySelector(".tide-survey details small")?.textContent).toContain("神识24");
+    expect(host.querySelector<HTMLDetailsElement>(".tide-survey .survey-estimate")?.open).toBe(false);
+    expect(host.querySelector(".tide-survey .survey-estimate small")?.textContent).toContain("神识24");
     expect(host.querySelector(".tide-survey .survey-risk")?.textContent).toContain("伤势 +1");
     expect(host.textContent).toContain("灵石6");
+    const reading = host.querySelector<HTMLDetailsElement>(".tide-survey .reading")!;
+    expect(reading.open).toBe(false);
+    reading.open = true;
+    const banks = reading.querySelectorAll<HTMLButtonElement>(".banks button");
+    expect(banks).toHaveLength(2);
+    const enter = reading.querySelector<HTMLButtonElement>(":scope > button")!;
+    expect(enter.disabled).toBe(true);
+    banks[1]!.click();
+    await nextTick();
+    expect(state.value.month).toBe(at);
+    expect(enter.textContent).toContain("沿右岸");
+    expect(enter.disabled).toBe(false);
+    reading.open = false;
     const button = host.querySelector<HTMLButtonElement>(".tide-survey button")!;
     expect(button.disabled).toBe(false);
     button.click();

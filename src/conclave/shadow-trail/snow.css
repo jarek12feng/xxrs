@@ -1,0 +1,228 @@
+.snow-yard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  color: #fff5df;
+  font-size: clamp(16px, 1.3vw, 21px);
+  --yard: url(/art/conclave/court-empty-v1.webp);
+}
+.snow-yard.snow {
+  --yard: url(/art/shadow-trail/courtyard.webp);
+}
+.snow-yard.harbor {
+  --yard: url(/art/world-story/golden/tide-dike-council.webp);
+}
+.snow-yard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#06161b91, transparent 36%, transparent 70%, #091b2f78),
+    var(--yard) center/100% 100%;
+}
+.ruan,
+.old {
+  position: absolute;
+  height: 64%;
+  bottom: 13%;
+  left: 72%;
+  transform: translateX(-50%);
+  filter: drop-shadow(2px 5px 6px #04111866);
+  pointer-events: none;
+}
+.snow .ruan {
+  height: 49%;
+  left: 67%;
+  bottom: 30%;
+}
+.old {
+  left: 26%;
+  height: 52%;
+  bottom: 24%;
+  opacity: 0.88;
+  filter: sepia(0.4) drop-shadow(0 0 12px #eee);
+}
+.tracks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tracks i {
+  position: absolute;
+  width: 1%;
+  height: 4.4%;
+  filter: blur(0.45px);
+  clip-path: polygon(20% 0, 80% 0, 100% 10%, 97% 44%, 76% 64%, 86% 84%, 69% 100%, 12% 95%, 3% 72%, 9% 44%, 0 20%);
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(#394d648c 50%, transparent 52% 64%, #30445a78 66%);
+  opacity: 0.7;
+}
+.tracks i::after {
+  content: "";
+  position: absolute;
+  inset: 0 5% 64%;
+  border-radius: 60% 60% 0 0;
+  border-top: 3px solid #314356;
+}
+.deep i {
+  opacity: 0.76;
+  box-shadow:
+    inset 3px 0 2px #152b41aa,
+    2px 0 2px #fff;
+  background: linear-gradient(#2d374c 48%, #17203821 52% 63%, #233c51 65%);
+}
+.following i {
+  filter: drop-shadow(0 0 5px #ffcf5e);
+  background: #704427;
+}
+.place,
+.leave {
+  position: absolute;
+  top: 4%;
+  text-shadow: 0 2px 5px #06121d;
+}
+.place {
+  left: 6%;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+.leave {
+  right: 6%;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  color: #fff0cf;
+  background: #132b32ed;
+  border: 1px solid #bda578;
+  padding: 7px 14px;
+}
+button:hover,
+button:focus-visible {
+  color: #ffdc8f;
+  outline: 1px solid #ebc583;
+  background: #315053;
+}
+.object {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 13%;
+  height: 24%;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.object:is(:hover, :focus-visible) {
+  background: radial-gradient(#fff3c052, transparent 68%);
+  outline: none;
+}
+.object span {
+  position: absolute;
+  width: max-content;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102029e6;
+  border-bottom: 1px solid #d1ac6c;
+  padding: 4px 10px;
+}
+.cloth {
+  left: 30%;
+  top: 56%;
+}
+.room {
+  left: 12%;
+  top: 53%;
+}
+.gate {
+  left: 87%;
+  top: 50%;
+}
+.steps {
+  left: 49%;
+  top: 68%;
+  width: 28%;
+  height: 19%;
+}
+.steps span {
+  top: 0;
+  bottom: auto;
+}
+.speech {
+  position: absolute;
+  left: 7%;
+  bottom: 5%;
+  background: linear-gradient(115deg, #0d2229fa, #112e35f2);
+  width: min(58%, 850px);
+  padding: 14px 20px;
+  border-block: 1px solid #c6aa77;
+  box-shadow: 0 7px 24px #00162555;
+  box-sizing: border-box;
+}
+.snow .speech {
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  width: min(74%, 860px);
+}
+.snow:has(.object) .speech {
+  top: 13%;
+  bottom: auto;
+  left: 34%;
+  width: min(46%, 700px);
+}
+.speech strong {
+  color: #ffd996;
+}
+.speech p {
+  line-height: 1.55;
+  margin: 5px 0;
+  color: #fff6df;
+}
+.answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.art {
+  flex: 1;
+  text-align: left;
+}
+.speech small {
+  display: block;
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: #efddbb;
+  margin-top: 5px;
+}
+@media (max-width: 860px) {
+  .speech,
+  .snow .speech {
+    left: 3%;
+    transform: none;
+    width: 94%;
+    max-height: 46%;
+    overflow: auto;
+  }
+  .snow:has(.object) .speech {
+    left: 23%;
+    width: 54%;
+    max-height: 28%;
+  }
+  .snow .ruan {
+    left: 68%;
+  }
+  .art {
+    padding: 5px;
+  }
+  .answers {
+    gap: 4px;
+  }
+  .object span {
+    font-size: 14px;
+  }
+}

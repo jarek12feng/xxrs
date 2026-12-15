@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { styleOpening } from "../../combat/style-opening";
+import { styleOpening } from "../../combat";
 import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
 

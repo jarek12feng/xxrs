@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { middleArt } from "./first-breath";
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { cultivationQuote, type CultivationAction } from "./rules";
@@ -45,7 +46,7 @@ const conditions = computed(() => {
       }}
       株。自炼须心得4、神识8；也可携药委托丹师，均需温养丹液六月。
     </p>
-    <p v-if="purpose !== 'pill'">平日吐纳，先在丹田蓄气。行功强冲会伤及经脉。</p>
+    <p v-if="purpose !== 'pill'">平日吐纳，先在丹田蓄气。贯通后{{ middleArt(game) }}强冲会伤及经脉。</p>
     <button
       :disabled="busy || !!quote.error"
       @click="emit('act', { type: 'qiJourney', action })"

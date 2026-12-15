@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import {trained,unbound,eligible} from "../ties/record";
 import { artifactReady } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 
@@ -53,23 +54,28 @@ export function nascentTrialPreview(s: State, move: SealMove) {
   if (!field) return null;
   const remaining = 6 - s.nascentSoul.trial!.seals;
   const { phase, pearl } = field;
-  const seals =
+  const first = s.nascentSoul.trial!.turn===0;
+  const alone = first && trained(s) && move==="break";
+  const joined = first && eligible(s) && s.foundationJourney.bond==="covenant" && move==="body";
+  const apart = unbound(s) && s.nascentSoul.trial!.turn===1 && move==="mind";
+  const gift=alone?"定潮心 · 多耗心神 2，免火伤，破一印":joined?"道侣守门 · 护体兼破一印":apart?"两心相许 · 破一暗印，另回元 2":"";
+  const seals = alone || joined ? Math.min(remaining,1) :
     move === "break"
       ? Math.min(remaining, field.exposed)
-      : Number(move === "mind" && pearl);
+      : Math.min(remaining,Number(move === "mind" && pearl)+Number(apart));
   return {
-    pressure: field.pressure,
+    pressure: field.pressure, gift,
     seals,
-    bodyLoss: phase === "fire" ? (move === "body" ? 0 : 4) : 1,
-    mindLoss:
+    bodyLoss: alone?0:phase === "fire" ? (move === "body" ? 0 : 4) : 1,
+    mindLoss: alone?3:
       phase === "echo"
         ? move === "mind"
           ? 0
           : 4 - spiritReadiness(s).resistance
         : 1,
     powerCost: move === "break" ? 3 : 1,
-    recover: move === "body" ? 2 : move === "mind" ? 1 : 0,
-    result:
+    recover: apart?3:move === "body" ? 2 : move === "mind" ? 1 : 0,
+    result: alone?"你以两分心神压下火浪，闭印现出一道缝，你顺势破开一印。":joined?"门外传来两声轻叩。你护住经脉，苏婉宁借回声震开一印。":apart?"两支笔落在同一行。你循旧图定神，暗印又开一枚，丹元回流。":
       move === "break"
         ? seals
           ? `丹元透进亮缝，${seals}枚禁印应声裂开。`

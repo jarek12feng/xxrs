@@ -1,5 +1,6 @@
 import { tacticalEffects } from '../combat';
 import type { State } from '../world';
+import { recognizesSpringArray } from './entry';
 import { qiRoutes } from './content';
 import { qiPower, qiQuote } from './rules';
 import type { QiRoute } from './state';
@@ -10,6 +11,9 @@ export function springEntryOptions(game: State) {
     const { error, settlement } = qiQuote(game, action);
     return {
       action, ...qiRoutes[route], error,
+      hint: route === 'array' && recognizesSpringArray(game)
+        ? '雾林的逆水纹，正合铜卫脚下的阵线。循纹入谷，正确辨影时伤害 +3、承伤 −2。'
+        : qiRoutes[route].hint,
       vigor: qiPower(game, route).hp,
       herbsLeft: error ? null : game.herbs - (settlement.cost.herbs ?? 0),
     };

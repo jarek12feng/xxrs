@@ -52,6 +52,8 @@ export const battlePreparationMonths = 1;
 export const estateReliefHerbs = 6;
 export const snowLanternTrainingCap = 2;
 export const challenges: Record<BattleId, Challenge> = {
+  moon: {...battle(2,"沉月台 · 倒月潭","衔月灵虺",236,30,400,["discern","strike","guard"],"/art/moon-pool/serpent.webp","衔月灵虺藏在水下，辨清真鳞再反击。苏婉宁会在危急时拉住你一次。"),cost:0,prize:0},
+  sluice: {...battle(2,"断潮崖 · 药泉暗府","守闸石傀",200,27,400,["discern","strike","guard"],"/art/characters/golem.webp","石傀借闸口回水撑起双臂。辨明旋涡再反击。石门一开，谁去牵缆由你定。",true),cost:0,prize:0},
   pactRival: {...battle(1,"照玄夺简","贺崇",200,28,200,["guard","discern","strike"],"/art/secret-pact/he-chong-combat.webp","贺崇横剑护住玉简。先护住自身，再辨清剑路；可随时撤出，既有主材不失。"),cost:0,prize:0},
   application: {...battle(0,"试运新法","沉井试法阵",145,23,120,["guard","discern","strike"],"/art/characters/golem.webp","以熟悉的功法稳住灵元，穿过阵中乱流。沉井传承可助力，也可沿用原主修。",true),prize:0},
   salamander: battle(1,"药泽引离","玄鳞螈",175,24,280,["guard","strike","discern"],"/art/foundation-growth/darkscale-salamander-field.webp","水面鼓起时护住药床，水落后逼退它。逼退玄鳞螈便可取药心，无须追杀。"),

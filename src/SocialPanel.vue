@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { committedHealing } from "./presentation/committed-healing";
+import LettersScene from "./ties/LettersScene.vue";
+import {eligible,tieTitle,ended,bereaved,unbound,contactBoundary,former} from "./ties/record";
 import SpiritOrderPicker from "./scene2d/combat/SpiritOrderPicker.vue";
 import CombatField from "./scene2d/combat/CombatField.vue";
 import AutoDuel from "./scene2d/combat/AutoDuel.vue";
@@ -26,6 +28,9 @@ import OriginNotes from "./OriginNotes.vue";
 import { trialBoard } from "./world-ambition";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
 import { characterArt, heroArt, rivalArt } from "./presentation/art";
+import CliffScene from "./foundation-journey/tide-cliff/CliffScene.vue";
+import {cliffPlace} from "./foundation-journey/tide-cliff/rules";
+import { romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { socialConversation } from "./social-conversation";
@@ -56,6 +61,7 @@ const emit = defineEmits<{ act: [intent: Intent]; equipment: []; finishing: [act
 const { result: arenaSettlement, continueBattle } = useBattleSettlement('arena');
 const tempo = provideBattleTempo();
 const autoOpen = ref(false);
+const cliffOpen = ref(false);
 const artsOpen=ref(false);
 const spiritOrder=ref<SpiritOrder>("rest");
 const activeOrder = computed(() => autoOpen.value ? "rest" : spiritOrder.value);
@@ -73,7 +79,8 @@ const stanceChoices = computed(() =>
 );
 const ranking = computed(() => trialBoard(props.game));
 const conversation = computed(() => socialConversation(props.game));
-const atHome = computed(() => companionPresent(props.game));
+const lettersOpen=ref(false);
+const atHome = computed(() => !bereaved(props.game) && companionPresent(props.game));
 const outSurveying = computed(() => props.game.social.gender === 'male' && props.game.realm >= 2 && friendOnJourney(props.game));
 const who = computed(() => companion(props.game));
 const patternLabel = (pattern: Stance[]) =>
@@ -202,7 +209,9 @@ const intentText: Record<Stance, string> = {
 };
 </script>
 <template>
-  <div class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood">
+  <LettersScene v-if="mode==='relationship' && lettersOpen && eligible(game)" :game="game" :busy="busy||running" @act="emit('act',$event)" @close="lettersOpen=false"/>
+  <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="cliffOpen=false" />
+  <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'public-only':mode==='relationship' && bereaved(game)}">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
       <button :aria-pressed="boardRealm === 'qi'" @click="boardRealm = 'qi'">
         炼气组</button
@@ -305,6 +314,7 @@ const intentText: Record<Stance, string> = {
           {{ mode === "arena" ? "观摩与交锋" : "相识与相处" }}
         </h3>
         <template v-if="mode === 'relationship'">
+          <button v-if="eligible(game)&&(game.social.bonded||ended(game))" data-ties :disabled="locked || !!duel" @click="lettersOpen=true">两封旧信 · {{tieTitle(game)||(game.foundationJourney.bond==='covenant'?'道侣近况':'往后如何同行')}}</button>
           <template v-for="(npc, key) in qiPeople" :key="key">
             <details v-if="game.qiJourney.people[key]" class="qi-contact">
               <summary>{{ npc.name }} · {{ npc.role }}</summary>
@@ -319,11 +329,11 @@ const intentText: Record<Stance, string> = {
               <p>前往洞府的“山下故人”，可练习或交付战利品。</p>
             </details>
           </template>
-          <p v-if="outSurveying" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
+          <p v-if="outSurveying && !bereaved(game)" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
           <FoundationPanel
             :combat-feedback="combatFeedback"
             v-if="
-              !outSurveying && game.social.met &&
+              !outSurveying && !bereaved(game) && game.social.met &&
               game.realm >= 1 &&
               game.companionship.stage === 'done'
             "
@@ -365,9 +375,10 @@ const intentText: Record<Stance, string> = {
                 >{{ who.name }} · {{ who.gender }}修<template v-if="game.social.met"> · 相识时 {{ who.age }} 岁</template></span
               >
               <strong
-                >{{ relationship(game) }}<template v-if="game.social.met"> · 好感 {{ game.social.affection }} / 100</template></strong
+                >{{ relationship(game) }}<template v-if="game.social.met&&!ended(game)"> · 好感 {{ game.social.affection }} / 100</template></strong
               >
-              <p class="muted">
+              <p v-if="ended(game)" class="muted">{{former(game)?"旧约已还，曾经的定情留在两人的记忆里。":""}}{{contactBoundary(game)||"你们各有去处。相处和送礼都不会改变已经说定的事。"}}</p>
+              <p v-else class="muted">
                 <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契均可自选，不影响突破。
               </p>
             </article>
@@ -388,7 +399,7 @@ const intentText: Record<Stance, string> = {
               <article
                 v-for="(label, outing) in {
                   walk: '共勘旧路',
-                  night: '灯下谈心',
+                  night: ended(game)?'灯下核图':'灯下谈心',
                   watch: '赛后相叙',
                 }"
                 :key="outing"
@@ -407,7 +418,7 @@ const intentText: Record<Stance, string> = {
                 </button>
               </article>
               <button
-                class="pledge-button"
+                v-if="!ended(game)" class="pledge-button"
                 :disabled="
                   locked ||
                   !!duel ||
@@ -420,10 +431,12 @@ const intentText: Record<Stance, string> = {
                 {{
                   game.social.bonded
                     ? "两心相许 · 已定情"
+                    : ended(game) ? "同道故友"
                     : game.social.gender === "male" ? "表明心意" : "月下表明心意"
                 }}
               </button>
-              <small v-if="!game.social.bonded">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < 216 ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? '共同历险并重逢后，可再谈心意。' : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
+              <button v-if="cliffPlace(game)==='return' && !game.foundationJourney.cliff?.end" :disabled="locked || !!duel" @click="cliffOpen=true">归还副图</button>
+              <small v-if="!game.social.bonded&&!ended(game)">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < 216 ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? (romanceDelay(game)||'共同历险并重逢后，可再谈心意。') : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
             </div>
             <div v-if="game.social.bonded" class="keepsake">
               <h3>珍藏：{{ who.keepsake }}</h3>
@@ -432,7 +445,7 @@ const intentText: Record<Stance, string> = {
                 {{
                   game.foundationJourney.bond === "covenant"
                     ? "已结为道侣。"
-                    : "已定情；同行历险、约好联络后，可再商议结契。"
+                    : unbound(game)?"两心相许，约好各自修行。": "已定情；同行历险、约好联络后，可再商议结契。"
                 }}
               </p>
             </div>
@@ -458,7 +471,7 @@ const intentText: Record<Stance, string> = {
                 }}
               </p>
               <p v-if="game.social.answers.night">
-                灯下谈心：你们说出了各自的心愿与担忧。
+                你们曾在灯下谈起各自的行程。
               </p>
               <p v-if="game.social.answers.watch">
                 胜负之外：你愿让对方看到认真准备、也会失误的自己。
@@ -859,6 +872,7 @@ const intentText: Record<Stance, string> = {
 </style>
 
 <style scoped>
+.social-content.public-only > .scene-controls { grid-column:1 / -1; width:100%; max-width:none; }
 .social-content > nav,
 .social-content > .foundation-panel {
   grid-column: 1 / -1;

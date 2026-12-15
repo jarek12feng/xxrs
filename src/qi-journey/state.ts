@@ -1,3 +1,4 @@
+import { validTraces, type Trace } from "./traces";
 import { freshQiCultivation, type QiCultivation } from '../qi-cultivation/state';
 import { freshQiNarrative, validQiNarrative, type QiNarrative } from "./narrative-state";
 import { freshQiPeople, validQiPeople, type QiPeople } from "./people";
@@ -9,6 +10,7 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  traces?: Trace[];
   /** Absent on pre-v67 encounters: finish that battle under its original rules. */
   valleyTrial?: { observed: number; lured: boolean } | null;
   cultivation: QiCultivation;
@@ -64,6 +66,7 @@ export function validQiJourney(
   }
   if (
     !q ||
+    (Object.hasOwn(q, "traces") && !validTraces(q.traces)) ||
     !Number.isSafeInteger(q.vigor) ||
     q.vigor < 0 ||
     q.vigor > 200 ||

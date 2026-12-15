@@ -1,3 +1,6 @@
+import {warReview} from "./nascent-journey/war/news";
+import {relation as fourthRelation} from "./nascent-journey/fourth/consequence";
+import {fateLetterId} from "./conclave/old-debt/fate";
 import { endingReview } from "./nascent-journey/ending-legacy";
 import { worksTerms } from "./nascent-journey/works-state";
 import { trialReadings } from "./nascent-journey/tide-readings";
@@ -12,7 +15,34 @@ export function lifeReview(s: State) {
   if(pact.promisedMonth!==null)records.push(`修行第 ${pact.promisedMonth} 月，与贺崇、叶照约定中期同探照玄遗府。`);
   if(pact.stage==='resolved')records.push(pact.last);
   if(pact.aggressor==='player')records.push('照玄府中，你先毁约夺简，叶照不再应邀同行。');
-  if(pact.aggressor==='rival')records.push(pact.settled?'与贺崇的夺宝旧怨已传信了结。':'贺崇毁约夺简，旧怨未了。');
+  if(s.conclave.rival?.answer==='witness')records.push('渡劫台外，你与贺崇同在公簿上落名，两座雷台各守一方。');
+  else if(pact.aggressor==='rival'&&s.nascentJourney.war?.origin!=="thunder")records.push(pact.settled?'与贺崇的夺宝旧怨已传信了结。':'贺崇毁约夺简，旧怨未了。');
+  const wick=s.conclave.rival?.wick;
+  if(wick?.choice)records.push("修行第 "+wick.decided+" 月，"+{
+    retain:"我独留回灯谱。贺崇当面折断了弟子席的铜环。",
+    teach:"我把回灯谱拓给贺崇。只看一遍，他便照着我的手势灭了灯。",
+    petition:"我把宗令交给阮芷。她和贺崇双双撤下北台。"
+  }[wick.choice]);
+  const fate=s.correspondence.letters.find(l=>l.id===fateLetterId);
+  if(fate)records.push("贺崇 · "+fate.title+"。阮芷来信写道，「"+fate.body+"」");
+  records.push(...warReview(s));
+  const fourth=s.nascentJourney.fourth;
+  if(fourth?.reply)records.push(fourth.reply==="bless"?"古渡重逢，我补了一杯迟来的喜酒。":"我在贺崇面前，告诉婉宁我还会想她。");
+  if(fourth?.end)records.push("修行第 "+fourth.decided+" 月，云外铸天炉。"+(fourth.tide==="hold"?"我救起第四舟，贺崇得了潮心。":fourth.tide==="both"?"我分念护舟，同时收回潮心。":"我取潮心，贺崇负伤救舟。")+(fourth.end==="share"?"《四渡真解》留了副本。":fourth.end==="keep"?"我留下了原简。":"贺崇带走了原简。")+{enemy:"贺崇撕了同探帖。",ally:"我与贺崇化敌为友。",rival:"我与贺崇各行其道。"}[fourthRelation(fourth)]);
+  const lamp = s.nascentJourney.ruan;
+  if (lamp?.end) records.push("修行第 " + lamp.decided + " 月，" + {
+    ally: "我与阮芷在归舟上合署新谱。她接下了回星墟的前三道绳结。",
+    admit: "我在供词上认下撤印后的追击。阮芷带着我的手书去了两宗。",
+    solo: "我胜了阮芷，留下那一招独修。她带走了剑帖。",
+    part: "我把剑帖还给阮芷。渡口灯灭，各自离舟。"
+  }[lamp.end]);
+  const h=s.nascentJourney.hearing;
+  if(h?.decision) records.push("修行第 "+h.decided+" 月，古渡公议。阮芷出庭"+(h.su?"，苏婉宁也递了证词":"")+"。"+{
+    cleared:"两宗销案，我领了澄渊宗内库铜牌。",
+    limited:"孤证存疑，澄渊宗只借我外库铜牌。",
+    penitent:"我认下了撤印后的追击，伤船一案从轻。",
+    barred:"澄渊宗以撤印后追雷封了我的名帖。"
+  }[h.decision]+(h.served?"后来我"+(h.served==="labor"?"替渡工补了归索":"送了药草")+"，销了船债。":"")+(h.prize?"鸣潮密库里，我"+({herbs:"带回星草",cord:"编成副索",both:"分念双引，带回星草与副索"}[h.prize])+"。":""));
   const r = s.recognition;
   if (r.innerMonth !== null) records.push(`修行第 ${r.innerMonth} 月，凭青嶂亲历受录内门。`);
   for (const a of r.appointments) records.push(`修行第 ${a.month} 月，受任${a.tier === 1 ? '领队' : a.affiliation === 'dan' ? '丹房主事' : a.affiliation === 'jian' ? '护路执事' : '药队客卿'}。`);
@@ -96,6 +126,10 @@ export function lifeReview(s: State) {
   if (sea.seal) records.push(`退潮遗迹所得镇潮印${sea.attuned ? '已经温养，可主动御使' : '已收入行囊'}。`);
   if (sea.manual) records.push('你取得澄息篇，留下另一条运功的可能。');
   if (sea.cleared === 1) unfinished.push('内府观潮记录尚未取回，另一件机缘的封印未解。');
+  const bell = s.conclave.bell?.choice;
+  if (bell === "cut") records.push("归潮深殿，独凭整符参透截潮真诀。");
+  if (bell === "join") records.push("归潮深殿，我先贺崇半步踏上水脊，夺得截流步。");
+  if (bell === "carve" || bell === "send") records.push("贺崇取走截潮真诀，你循断缆入沉钟洞府，悟得听澜回响。" + (bell === "carve" ? "你托贺崇把槐娘的名字刻上渡碑。" : "你托贺崇将旧缆送还阿满。"));
   if (s.conclave.wins) records.push(`诸宗会中取得 ${s.conclave.wins} 场胜绩。`);
   if (s.lizhao.cleared) records.push('你从离照内层取得定性辅药，为凝婴备下实物。');
   if (s.lizhao.route !== 'none' && !s.lizhao.cleared) unfinished.push('离照药池的辅药尚未取回。');

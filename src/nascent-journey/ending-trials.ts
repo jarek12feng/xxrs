@@ -8,7 +8,7 @@ import { equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 import type { State } from "../world";
 import { knockReference, trialCombatPower } from "./ending-combat";
-import { verifiedReturn,wardAvailable,trialChoices, trialOperation, trialScore, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
+import { verifiedReturn,wardAvailable,trialChoices, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
 
 export const trialSites = {
   startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
@@ -27,7 +27,8 @@ function makeSnapshot(s:State):KnockSnapshot {
   const ward=wardAvailable(s);
   const backup=hasVerifiedReturn(s);
   const mark=projectAnchor(j);
-  return {...trialCombatPower(s),guardPulse:true,breach:breachRig(s), ...(mark ? {projectAnchor:mark} : {}), ...(skyWindow(j) ? {tideWindow:skyWindow(j)} : {}),b:Math.min(100,s.foundation*80/knockReference.foundation),s:Math.min(100,spirit.effectiveSense*80/knockReference.sense),
+  const frontBonus = gateBonus(j.war);
+  return {...trialCombatPower(s), ...(frontBonus ? { frontBonus } : {}), guardPulse:true,breach:breachRig(s), ...(mark ? {projectAnchor:mark} : {}), ...(skyWindow(j) ? {tideWindow:skyWindow(j)} : {}),b:Math.min(100,s.foundation*80/knockReference.foundation),s:Math.min(100,spirit.effectiveSense*80/knockReference.sense),
     p:25*[pressure,returnProof,ward,backup].filter(Boolean).length,
     foundation:s.foundation,sense:spirit.effectiveSense,injury:s.injury,main:s.journey.main,support:s.journey.support,
     gear:equipmentControl(s).ids,medicine:s.growth.medicines.spirit,pressure,returnProof,ward,backup};
@@ -35,7 +36,8 @@ function makeSnapshot(s:State):KnockSnapshot {
 export function endingTrialPreview(s:State) {
   const snapshot=s.nascentJourney.ending.snapshot ?? makeSnapshot(s);
   const conservative=[0,1,2].map(index=>trialScore(snapshot,index,75));
-  return {snapshot,conservative,minimum:Math.min(...conservative),average:conservative.reduce((a,b)=>a+b,0)/3};
+  const bonus = conservative.map((_,index) => trialBonus(snapshot,index,75));
+  return {snapshot,conservative,bonus,minimum:Math.min(...conservative),average:conservative.reduce((a,b)=>a+b,0)/3};
 }
 const labels:Record<EndingTrialMove,[string,string]> = {
   startKnock:["正式叩天门","跨入界缝，封存此时根基、神识、行装和准备。门内三程须走到底。"],
@@ -152,6 +154,7 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
   if(!j.pilgrimage.monument || j.growth.cultivation!==2400) return "须圆满立碑才可走到最后一门。";
   if(e.outcome!=="none") return "这一生的去留已有定论。";
   if(kind==="startKnock") {
+    if (pendingSiege(j.war)) return "三宗封住了门路。先回天门石台 · 三宗争渡，解了围再来。";
     const proof = proofGate(s);
     if (proof.next) return "先看完门前的心象。";
     if (proof.direction === 'stay') return "心象已收回人间，可在此地留界落款。";
@@ -242,10 +245,12 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
     if(kind==="guardDraught" && snapshot.medicine>0) s.growth.medicines.spirit--;
   }
   const score=trialScore(snapshot,i,operation);
+  const bonus = trialBonus(snapshot,i,operation);
+  const points = titles[i]+" "+score.toFixed(1)+" 分"+(bonus ? "（含争渡所得 "+bonus.toFixed(1)+" 分）" : "")+"。";
   const round={choice,operation,score,...(guardRescue ? {guardRescue} : {})};
   e.rounds.push(round);
   if(i===0 && snapshot.breach && splitChoice(choice)) {
-    return splitReceipt(snapshot,choice,operation)+titles[i]+" "+score.toFixed(1)+" 分。"+
+    return splitReceipt(snapshot,choice,operation)+points+
       (snapshot.guardPulse ? guardTell(snapshot,round) : signs[1]);
   }
   const anchorName = snapshot.projectAnchor && choice==="anchorGlare" ? projectGlareLabel : snapshot.projectAnchor && (choice==="anchorReverse" || choice==="anchorWait") ? anchorAction(snapshot.projectAnchor,choice==="anchorReverse") : snapshot.tideWindow && (choice==="anchorReverse" || choice==="anchorWait") ? skyBeatLabel(s,choice==="anchorReverse") : "";
@@ -257,7 +262,7 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
     ? snapshot.projectAnchor==="mirror" ? "针尖穿过炉灰，门外亮起实星。碑阴的半寸副刻完好。" : "水漫过白根，标稳在实土上。苗圃的闸仍关着。" : "";
   const retrieved=i===2 && kind==="recoverTrace" && hasSeamMark(e) ? "你摸回旧岸那道掌印，借裂界时留下的力把归标拨正。" : result;
   const pulse=i===1 && snapshot.guardPulse;
-  const receipt=(pulse ? guardReceipt(round) : retrieved+held)+titles[i]+" "+score.toFixed(1)+" 分。";
+  const receipt=(pulse ? guardReceipt(round) : retrieved+held)+points;
   if(i<2) return receipt+(pulse ? "" : operation ? successes[i] : "这段门路在身后合拢。")+(i===1 && snapshot.projectAnchor ? anchorSigns(snapshot.projectAnchor) : i===1 && snapshot.tideWindow ? skyTell(s) : signs[i+1]);
   const passed = crossedGate(e);
   e.outcome = passed && !snapshot.returnToTeach ? "ascend" : "teach";

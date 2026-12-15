@@ -1,3 +1,7 @@
+import { pullLine } from "./aman/pilot";
+import { outerEcho } from "../conclave/old-debt/bell-combat";
+import { snowExchange, snowTell } from "../conclave/shadow-trail/combat";
+import { surgePower } from "../outer-sea/beacon/record";
 import { lizhaoRelicResponse } from "./relic-response";
 import type { State } from "../world";
 import { executeBattleAction, type Move, type CombatEncounter } from "../combat";
@@ -76,7 +80,7 @@ export function lizhaoTell(s: State) {
   if (d.kind === "han") {
     if (hanEscapeWindow(s))
       return "浪头落了下去，刚看清的外礁已露出来。韩砺舟收刀换气，此合可以带药离湾，也可以趁隙反击，继续争那份雇契。";
-    return hanCues[lizhaoFoe(d.kind).pattern[d.turn % 3]!].tell;
+    return hanCues[lizhaoFoe(d.kind).pattern[d.turn % 3]!].tell + snowTell(s.conclave.snowCase?.art,d);
   }
   const w = lizhaoWindow(s)!;
   const tide = {
@@ -87,7 +91,16 @@ export function lizhaoTell(s: State) {
   const seam = w.source === "probe" ? "上一合辨出的药路还透着一线青光。"
     : w.source === "counter" ? "方才迎身的潮水已退，石瓣间露出阵枢。"
       : w.opening ? "阵枢在那一缝水光里露了出来。" : "石瓣的边沿仍紧紧扣在一起。";
-  return tide + seam;
+  const echo=outerEcho(s,"strike");
+  const line = pullLine(s,"strike");
+  const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
+  return tide + seam + cue + (echo ? "归潮旧式此刻可随反击入枢。" : "") + (firstSurge(s) ? "水声连叩三下，与你在洄灯驿听过的一样。" : "");
+}
+
+function firstSurge(s: State) {
+  const d = s.lizhao.duel;
+  return s.outerSea.lamp?.learned && d && d.kind !== "han" && d.turn < 3 &&
+    lizhaoWindow(s)?.tide === "guard";
 }
 export function lizhaoExchange(s: State, move: Move) {
   const l = s.lizhao,
@@ -112,7 +125,7 @@ export function lizhaoExchange(s: State, move: Move) {
         ];
   // Natural exposure always supplies at least strike; other tides always allow guard.
   const relicResponse=lizhaoRelicResponse(s,move,responses.includes(move));
-  const toxin =
+  const rawToxin =
     d.kind === "han"
       ? 0
       : Math.max(
@@ -121,6 +134,8 @@ export function lizhaoExchange(s: State, move: Move) {
             (move === "strike" ? 29 : move === "guard" ? 13 : -24) -
             (l.preparation === "purify" ? 10 : 0) + relicResponse.toxin,
         );
+  const line = pullLine(s, move);
+  const toxin = Math.max(0, rawToxin - (line?.drain ?? 0));
   const p = tacticalPreview(s, {
     move,
     encounter: { ...foe, responses },
@@ -184,7 +199,7 @@ export function lizhaoExchange(s: State, move: Move) {
     let intervention = "";
     if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
     if (l.response === "ambush" && d.turn < 2) intervention = "韩砺舟在浅礁错了半步，你借先占的落脚处追上一击。";
-    return { ...p, toxin, note: p.note + intervention, contact: p.correct ? "" : hanCues[expected].miss };
+    return snowExchange(s.conclave.snowCase?.art,d,move,{ ...p, toxin, note: p.note + intervention, contact: p.correct ? "" : hanCues[expected].miss });
   }
   // Domain-specific allocation of the shared combat output. Supporting a ritual is
   // not a full attack; all main-technique/equipment power still comes from the adapter.
@@ -200,7 +215,11 @@ export function lizhaoExchange(s: State, move: Move) {
             : w.source === "counter"
               ? 1.15
               : 1;
-  const damage = Math.max(1, Math.floor(p.damage / (d.combatScale ?? 1) * factor)) * (d.combatScale ?? 1);
+  // Only the first black surge in the opening cycle, after the guard conversion.
+  const scale = d.combatScale ?? 1;
+  const returned = move === "guard" && firstSurge(s) ? surgePower * scale : 0;
+  const echo = outerEcho(s, move);
+  const damage = Math.max(1, Math.floor(p.damage / scale * factor)) * scale + returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0);
   const won = damage >= d.enemy;
   return {
     ...p,
@@ -209,11 +228,12 @@ export function lizhaoExchange(s: State, move: Move) {
     healing: won ? 0 : p.healing,
     herbs: won ? 0 : p.herbs,
     toxin,
-    contact: move === "strike" && !w.opening && !won
+    contact: (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
       ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
-      : "",
+      : ""),
     note:
-      p.note + relicResponse.note +
+      p.note + relicResponse.note + (echo?.note ?? "") +
+      (returned ? `回澜劲借初潮反震，额外伤害 +${returned}。` : "") +
       `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,
   };
 }

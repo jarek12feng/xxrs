@@ -181,7 +181,7 @@ it("version 31 migrates only empty travel facts; malformed current travel and fu
     expect(validState({ ...n, wayfaring: { ...n.wayfaring, trip } })).toBe(
       false,
     );
-  expect(() => migrateSave({ ...n, version: 99 })).toThrow();
+  expect(() => migrateSave({ ...n, version: SAVE_VERSION + 1 })).toThrow();
 });
 it("reusable path geometry handles zero-length segments and a turn at constant distance", () => {
   const path = measurePath([

@@ -1,3 +1,4 @@
+import {romanceDelay} from "./tide-cliff/record";
 import { grantTechnique } from "../techniques";
 import type { State } from '../world';
 import type { JourneyAction } from './state';
@@ -20,7 +21,7 @@ export function ferryCompanionPresent(s: State) {
   return hasMainlineMeeting(s) && q.location === 'ferry' && q.ferry <= 1 && !q.duel;
 }
 export const sharedJourneyDone = (s: State) => maleMainline(s) ? !!s.foundationJourney?.heroine && s.foundationJourney.heroine.map !== 'none' : s.companionship.stage === 'done';
-export const mainlineRomanceReady = (s: State) => hasMainlineMeeting(s) && sharedJourneyDone(s) && s.foundationJourney.reunion;
+export const mainlineRomanceReady = (s: State) => hasMainlineMeeting(s) && sharedJourneyDone(s) && s.foundationJourney.reunion && !romanceDelay(s);
 export type HeroineAction = Extract<JourneyAction,{kind:'meetHeroine'|'journeyPurpose'|'mapPlan'|'expeditionPlan'}>;
 export const ferryPurposeReplies = {
   longevity: '这块渡石上，百年前的水痕还在。我在尺绳上打个结，留给后来量水的人。',
@@ -56,10 +57,12 @@ export function applyHeroine(s: State,a: HeroineAction) {
     h.purpose=a.purpose;
     s.social.affection=Math.min(100,s.social.affection+4);
     q.last = `苏婉宁把尺绳绕过石栏：“${ferryPurposeReplies[a.purpose]}”她将湿绳尾搁在脚边，给通往井底的石阶让出一步。`;
+    if(s.age>=216&&!s.social.bonded) q.last+=" 她将尺绳在自己腕上试了试，把软的一面翻向你。「手伸过来，给我量一量。」";
   } else if(a.kind==='mapPlan') {
     s.social.affection=Math.min(100,s.social.affection+12);
     h.map=a.plan;s.stones-=plans[a.plan].cost;
     q.last='“我没写名字。”苏婉宁看着图上的井口和果树，终于放下刻刀，“可这些已经够找到他们了。”她自己撤下刻样，和你重新商量。'+plans[a.plan].result+'你们试过新的路标，又约好：短线止步，双点回讯。她将一份副图交给你，准备各走一段远路。';
+    if(s.age>=216&&!s.social.bonded) q.last+=q.cliff?.token==="thread"?" 铜灯将熄。她在桌下轻轻牵了牵你的腕绳，等你牵回去，才低头笑了。":" 她蘸了朱砂，在自己那张图上试着并排写下两个人的名字。你一抬头，她便拿袖子遮住了。";
   } else {
     h.expedition=true;
     q.last='苏婉宁摊开古道图：“这回跟闻岑往深处走，陶泊在外缘接船。旧阵近日有些错移，我另备了一套路标，先认退路，再往里探。”你们重试短线与双点的回讯，约好在外缘接应。待行装备妥，再去古道问消息。';

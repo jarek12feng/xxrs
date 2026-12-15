@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { finishedMirror, mirrorSense } from "../outer-sea/beacon/record";
+import TideReading from "./TideReading.vue";
 import { resultText } from "./outcomes";
 import { formatStones } from "../economy";
 import { computed } from "vue";
@@ -10,6 +12,12 @@ const emit = defineEmits<{ act: [intent: Intent]; chart: [] }>();
 
 const shallow = computed(() => tideQuote(props.game, "careful"));
 const deep = computed(() => tideQuote(props.game, "deep"));
+const lastReading = computed(() => {
+  const { finished, outcome } = props.game.tideSurvey;
+  const entry = props.game.log.find(line => line.month === finished && line.kind === "major" &&
+    /^(左岸苔阶|右岸石梁)/.test(line.text));
+  return entry?.text ?? resultText[outcome];
+});
 const alreadyExplored = computed(() => props.game.tideSurvey.edition === shallow.value.edition);
 const sharedError = computed(() => shallow.value.error === deep.value.error ? shallow.value.error : "");
 const encounter = computed(() => suAgendaEncounter(props.game));
@@ -50,12 +58,15 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
         <small class="survey-risk">辨不清深处回潮须折返，伤势 +1。</small>
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
       </div>
-      <details v-if="!sharedError">
+      <TideReading v-if="!deep.error" :key="game.month" :month="game.month" :sense="deep.effectiveSense"
+        :mirror="finishedMirror(game) === 'glass' ? mirrorSense : 0" :threshold="deepSenseRequired" :months="deep.months" :busy="busy" :together="together"
+        @travel="emit('act', { type: 'tideSurvey', action: 'deep', bank: $event })" />
+      <details v-if="!sharedError" class="survey-estimate">
         <summary>查看神识与采获估算</summary>
-        <small>深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采灵草{{ shallow.reward.herbs }}；{{ deep.success ? `深廊可采灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
+        <small>不借潮力时，深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采灵草{{ shallow.reward.herbs }}；{{ deep.success ? `深廊可采灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
       </details>
     </template>
-    <p v-if="game.tideSurvey.edition" class="last">上回探潮 · 第{{ game.tideSurvey.finished }}月<br>{{ resultText[game.tideSurvey.outcome] }}</p>
+    <p v-if="game.tideSurvey.edition" class="last">上回探潮 · 第{{ game.tideSurvey.finished }}月<br>{{ lastReading }}</p>
   </section>
 </template>
 <style scoped>

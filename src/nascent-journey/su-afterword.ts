@@ -1,13 +1,12 @@
+import { afterSites } from "./legacy-sites";
+export { afterSites } from "./legacy-sites";
 import { choseToTeach } from "./ending-resolution";
 import type { State } from "../world";
 import { atSuWater } from "./su-return";
-import type { JourneyPlace, NascentJourney } from "./state";
+import type { NascentJourney } from "./state";
 
 export type SuAfter = "watch" | "missed" | "moored";
 type Voyage = "later" | "survey" | "fleet" | "school" | "chart";
-export const afterSites = {
-  suReadReturn:["gate","ferry"], suCatchLow:["gate","ferry"], suCatchHigh:["gate","ferry"], suRelight:["gate","ferry"],
-} satisfies Record<string,JourneyPlace[]>;
 export type AfterMove = keyof typeof afterSites;
 export const isAfterMove=(k:string):k is AfterMove=>Object.hasOwn(afterSites,k);
 function voyage(j:NascentJourney):Voyage|undefined {
@@ -26,6 +25,18 @@ const scenes = {
 } as const;
 export function afterPage(j:NascentJourney) {
   const route=voyage(j);
+  const feud=j.war?.feud;
+  if (route && (feud==="honor" || feud==="ambush")) {
+    const page=scenes[route];
+    const handoff=feud==="honor"
+      ? "她向你还了一礼，提着那盏旧领船灯，独自走下石阶。"
+      : "渡工把两份簿子分开送还。你回到栈桥时，苏婉宁的船已经开远了。";
+    if(route==="fleet")return {...page,
+      tell:"苏婉宁领首支返界船队来校图。头船高高挑着一卷白纸，末舟还在雾里。",
+      finish:"末舟过了。学徒把你们各自量的回水画在同一册公图里。"+handoff};
+    if(route==="school")return {...page,finish:"样舟转进标线，苏婉宁把第二卷交给了量尺的弟子。"+handoff};
+    return {...page,finish:"最后一班船靠了岸。学徒在公图上描全了险段。"+handoff};
+  }
   if (route === 'fleet' && choseToTeach(j.ending)) return { ...scenes.fleet,
     tell: '手稿刚交到收卷人手上。苏婉宁沿亲航全图找到了你返界时的泊点，领来的头船把未装订的校本吊在篙尾。',
     finish: '末舟也过了。她把全队实见的回水画在门背归索那页的空处，两人各署一行名。船队把校本带回古渡。',

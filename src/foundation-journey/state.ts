@@ -6,6 +6,8 @@ import type { WellApproach } from "./well-entry";
 export type Destination =
   "home" | "ferry" | "estate" | "snow" | "inn" | "frontier";
 export type BattleId =
+  | "moon"
+  | "sluice"
   | "pactRival"
   | "application" | "salamander" | "deer" | "steady"
   | "culmination"
@@ -22,6 +24,8 @@ export type BattleId =
   | "rank5";
 export type Side = "estate" | "snow" | "inn";
 export interface FoundationJourney {
+  moon?:import("./moon/record").MoonPool;
+  cliff?: import("./tide-cliff/record").Cliff;
   springAppointments?: SpringAppointments;
   growth: FoundationGrowth;
   heroine: HeroineJourney;

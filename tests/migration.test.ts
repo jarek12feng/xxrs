@@ -127,7 +127,7 @@ it("does not rewrite v1 on read; permanently preserves original when starting ch
 });
 it("refuses future saves instead of silently loading older previous snapshot", async () => {
   await raw("previous", createGame("甲", "wood"));
-  const future = { version: 99, important: "keep" };
+  const future = { version: SAVE_VERSION + 1, important: "keep" };
   await raw("current", future);
   await expect(load()).rejects.toThrow("较新");
   await expect(save(createGame("乙", "sword"))).rejects.toThrow();

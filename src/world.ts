@@ -29,6 +29,24 @@ import { freshTideSurvey,validTideSurvey,runTideSurvey,type TideSurvey,type Tide
 import { validWorldDispatch, type WorldDispatch } from "./world-dispatch";
 import { settleWorldEvolution } from "./world-evolution/settlement";
 import { validWorldEchoes } from "./world-revisits/echoes";
+import type {Ties,TieAction} from "./ties/record";
+import {runTie} from "./ties/rules";
+import {settleTies} from "./ties/settle";
+import {settleWar} from "./nascent-journey/war/north";
+import {hasWar,hasScout} from "./nascent-journey/war/validate";
+import {hasFourth} from "./nascent-journey/fourth/validate";
+import {hasHearing} from "./nascent-journey/hearing/record";
+import {hasRuan} from "./nascent-journey/ruan/validate";
+import {hasWickSave} from "./conclave/old-debt/wick";
+import {validTies} from "./ties/validate";
+import {runPool} from "./foundation-journey/moon/rules";
+import type {MoonMove} from "./foundation-journey/moon/record";
+import {runCliff} from "./foundation-journey/tide-cliff/rules";
+import type {CliffMove} from "./foundation-journey/tide-cliff/record";
+import { runDebt } from "./conclave/old-debt/rules";
+import type { DebtMove } from "./conclave/old-debt/record";
+import { runSnowCase, type SnowAction } from "./conclave/shadow-trail/rules";
+import { runLamp, type LampAction } from "./outer-sea/beacon/case";
 import {runRevisit,type RevisitAction} from "./world-revisits/rules";
 import {freshReunion, validReunion} from './golden-reunion/state';
 import { freshAssay, upgradeAssay, validAssay } from "./lizhao/assay";
@@ -268,6 +286,7 @@ import {
 } from "./adventure";
 export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
+  ties?:Ties;
   version: typeof SAVE_VERSION;
   proofChronicle?: ProofChronicle;
   worldDispatch?: WorldDispatch;
@@ -315,7 +334,13 @@ export type Command =
   | { id: string; type: "proofChronicle"; action: ChronicleAction }
   | {id:string;type:"estateLife";action:EstateAction}
   | {id:string;type:"shortLoop";action:ShortLoopAction}
-  | {id:string;type:"tideSurvey";action:TideSurveyAction}
+  | {id:string;type:"tideSurvey";action:TideSurveyAction;bank?:import("./tide-survey/reading").TideBank}
+  | {id:string;type:"ties";action:TieAction}
+  | { id:string;type:"moonPool";action:MoonMove }
+  | { id: string; type: "tideCliff"; action: CliffMove }
+  | { id: string; type: "rivalDebt"; action: DebtMove }
+  | {id:string;type:"snowCase";action:SnowAction}
+  | {id:string;type:"lamp";action:LampAction}
   | {id:string;type:"revisit";action:RevisitAction}
   | { id: string; type: "correspondence"; action: CorrespondenceAction }
   | {id:string;type:"artifactGrowth";action:ArtifactAction}
@@ -761,7 +786,9 @@ export function dispatch(input: State, c: Command): State {
     discoverContest(next,c);
     settleFriendJourney(input,next);
     settleWorldEvolution(input,next);
-    deliverMessages(next);
+    settleTies(input,next);
+    settleWar(input,next);
+    deliverMessages(next, input);
     captureChronicle(input, next);
     if (next.month > input.month) deliverChronicleEchoes(next);
     if (!next.realm) next.qi = Math.min(next.qi, qiCap(next));
@@ -813,7 +840,13 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "goldenStory") return runGoldenStory(input,c.action,c.id,workshopMonth);
   if (c.type === "estateLife") return runEstateLife(input,c.action,c.id,s=>workshopMonth(s,"药庄合作"));
   if (c.type === "shortLoop") return runShortLoop(input,c.action,c.id,s=>workshopMonth(s,"坊市短差"));
-  if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,s=>workshopMonth(s,"沿石道探潮"));
+  if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,s=>workshopMonth(s,"沿石道探潮"),c.bank);
+  if(c.type==="ties")return runTie(input,c.action,c.id);
+  if(c.type==="moonPool")return runPool(input,c.action,c.id);
+  if (c.type === "tideCliff") return runCliff(input,c.action,c.id);
+  if (c.type === "rivalDebt") return runDebt(input, c.action, c.id);
+  if (c.type === "snowCase") return runSnowCase(input,c.action,c.id);
+  if (c.type === "lamp") return runLamp(input,c.action,c.id);
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentJourney") return runNascentJourney(input, c.action, c.id, s => workshopMonth(s, "踏虚访古"));
@@ -1469,9 +1502,24 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if(version<108&&x&&typeof x==="object"&&hasScout(x as State))return false;
+  if(version<107&&x&&typeof x==="object"&&hasWar(x as State))return false;
+  if(version<106&&x&&typeof x==="object"&&hasFourth(x as State))return false;
+  if(version<105&&x&&typeof x==="object"&&hasHearing(x as State))return false;
+  if(version<104&&x&&typeof x==="object"&&hasRuan(x as State))return false;
+  if(version<103&&x&&typeof x==="object"&&hasWickSave(x as State))return false;
+  if(version<102&&x&&typeof x==="object"&&Object.hasOwn(x,"ties"))return false;
+  if(version<101 && Object.hasOwn((x as State).foundationJourney??{},"moon"))return false;
+  if (version < 100 && ((x as State).social?.answers?.pledge==="friends" || Object.hasOwn((x as State).foundationJourney ?? {}, "cliff") || (x as State).conclave?.rival?.answer==="contest")) return false;
+  if (version < 99 && Object.hasOwn((x as State).lizhao ?? {}, "pilot")) return false;
+  if (version < 98 && Object.hasOwn((x as State).conclave ?? {}, "bell")) return false;
+  if (version < 97 && Object.hasOwn((x as State).conclave ?? {}, "rival")) return false;
+  if (version < 96 && Object.hasOwn((x as State).conclave ?? {}, "snowCase")) return false;
+  if (version < 95 && Object.hasOwn((x as State).outerSea ?? {}, "lamp")) return false;
+  if (version < 94 && Object.hasOwn((x as State).qiJourney ?? {}, "traces")) return false;
   if (version < 93 && hasWorldMessageSave(x as State)) return false;
   if (version < 92 && hasRetreatRevisionSave(x as State)) return false;
   if (version < 91 && hasEarlyAgencySave(x as State)) return false;
@@ -1560,6 +1608,7 @@ function validWorldState(
     (version >= 19 && !validQiJourney(s, version < 20, version >= 38)) ||
     (version >= 16 && !validCompanionship(s)) ||
     (version >= 17 && !validFoundationJourney(s, version < 18, version < 22)) ||
+    (version>=102&&!validTies(s)) ||
     !(version === 10
       ? validAdventureV10(s.adventure)
       : validAdventure(s.adventure)) ||
@@ -1689,7 +1738,22 @@ function hasPactSparringSave(s: State) {
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version < 93 && hasWorldMessageSave(x as State)) ||
+      ((x.version<108 && hasScout(x as State)) ||
+       (x.version<107 && hasWar(x as State)) ||
+       (x.version<106 && hasFourth(x as State)) ||
+       (x.version<105 && hasHearing(x as State)) ||
+       (x.version<104 && hasRuan(x as State)) ||
+       (x.version<103 && hasWickSave(x as State)) ||
+       (x.version<102 && Object.hasOwn(x,"ties")) ||
+       (x.version < 101 && Object.hasOwn((x as State).foundationJourney??{},"moon")) ||
+       (x.version < 100 && ((x as State).social?.answers?.pledge==="friends" || Object.hasOwn((x as State).foundationJourney ?? {}, "cliff") || (x as State).conclave?.rival?.answer==="contest")) ||
+       (x.version < 99 && Object.hasOwn((x as State).lizhao ?? {}, "pilot")) ||
+       (x.version < 98 && Object.hasOwn((x as State).conclave ?? {}, "bell")) ||
+       (x.version < 97 && Object.hasOwn((x as State).conclave ?? {}, "rival")) ||
+       (x.version < 96 && Object.hasOwn((x as State).conclave ?? {}, "snowCase")) ||
+       (x.version < 95 && Object.hasOwn((x as State).outerSea ?? {}, "lamp")) ||
+       (x.version < 94 && Object.hasOwn((x as State).qiJourney ?? {}, "traces")) ||
+       (x.version < 93 && hasWorldMessageSave(x as State)) ||
        (x.version < 92 && hasRetreatRevisionSave(x as State)) ||
        (x.version < 91 && hasEarlyAgencySave(x as State)) ||
        (x.version < 90 && hasPactSparringSave(x as State)) ||
@@ -1715,7 +1779,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import LampScene from "./beacon/LampScene.vue";
+import { lampReply } from "./beacon/letters";
+import { lampLabel } from "./beacon/case";
+import { reliefReady, finishedMirror } from "./beacon/record";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
@@ -242,7 +246,7 @@ const hotspots = computed(() => {
       label: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者 · 退潮遗迹" : "观潮阵修"),
       speaker: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者" : "观潮阵修"),
       speechAnchor: { x: posts.value[person], y: 53 },
-      speechTurns: ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory),
+      speechTurns: [...(lampReply(props.game, person) ?? []), ...(ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory))],
       x: posts.value[person], y: 70,
     })),
     {
@@ -343,6 +347,7 @@ const sceneHotspots = computed(() => {
   }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
   const points: SceneHotspot[] = [...hotspots.value];
+  if (o.value.met && o.value.cleared === 2) points.push({ id: "beacon", x: 32, y: 69, label: lampLabel(game) });
   if (tideKnown(game)) points.push({
     id: "tide-survey", label: agendaHere.value ? "潮隙口 · 苏婉宁" : "潮隙侧廊 · 周期退潮",
     ...(agendaHere.value ? { kind: "person", actorControl: true } as const : {}),
@@ -408,8 +413,10 @@ watch(sceneHotspots, (objects) => {
     @act="emit('act', $event)"
     @close="storyOpen = false"
   />
+  <LampScene v-if="selected === 'beacon' && !storyOpen && !reunionOpen && o.location === 'ferry'"
+    :game="game" :busy="busy" @close="selected=''" @reunion="reunionOpen=true" @act="emit('act',$event)" />
   <NarrativeStage
-    v-if="
+    v-else-if="
       !storyOpen && !reunionOpen &&
       game.realm >= 2 &&
       game.goldenCore.farShore &&
@@ -452,6 +459,10 @@ watch(sceneHotspots, (objects) => {
     </template>
     <template v-if="scene.location === 'home'" #prop-treasure>
       <img class="prop-art ledge-pouch" src="/art/outer-sea/ledge-pouch.webp" alt="" />
+    </template>
+    <template #prop-beacon>
+      <span class="prop-art quay-light"><img src="/art/items/spirit-lantern.webp" alt=""/><img
+        v-if="reliefReady(game) || finishedMirror(game)==='fleet'" src="/art/items/spirit-lantern.webp" alt=""/></span>
     </template>
     <template #world="{ choose }">
       <SeasonAir v-if="scene.location === 'ferry' && !combat && !field.snapshot.value" :month="game.month" />
@@ -675,6 +686,10 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.quay-light { display:flex; height:clamp(52px,10vh,104px); filter:drop-shadow(0 0 8px #fca448); }
+.quay-light img { height:100%; width:auto }
+.quay-light img + img { margin-left:-29%; transform:translateY(14%) scale(.8) }
+.quay-light:hover { filter:brightness(1.35) drop-shadow(0 0 10px #feae55) }
 .ledge-mat, .ledge-pouch {
   display: block;
   height: auto;

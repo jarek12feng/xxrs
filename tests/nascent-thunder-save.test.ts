@@ -1,6 +1,6 @@
 import { withoutChronicle } from './legacy-world';
 import { beforeAll, it, expect } from "vitest";
-import { migrateSave, validState, type State } from "../src/core";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
   goldenLateCheckpoint,
   finishGoldenCompletion,
@@ -35,6 +35,12 @@ it("v39已凝婴保留境界，不伪造渡劫历史或重复增寿", () => {
   const n = migrateSave(input);
   expect(n.realm).toBe(3);
   expect(n.limit).toBe(done.limit);
+  expect(n.nascentJourney.war).toBeUndefined();
+  const dock = dispatch(n,{type:"nascentJourney",action:{kind:"visitFerry"},id:"v39-dock"});
+  const joined = dispatch(dock,{type:"nascentJourney",action:{kind:"hearCouncil"},id:"v39-council"});
+  expect(joined.nascentJourney.war?.origin).toBe("legacy");
+  expect(joined.nascentJourney.war?.north).toBeUndefined();
+  expect(migrateSave(JSON.parse(JSON.stringify(joined)))).toEqual(joined);
   expect(n.nascentSoul.thunder).toEqual({
     ...freshThunderPath(),
     legacyCompleted: true,

@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from "../src/save-version";
 import * as world from "../src/core";
 import { replayFoundationEndings } from "./helpers/foundation-endings";
 import { describe, it, expect } from "vitest";
@@ -184,7 +185,7 @@ describe("筑基篇", () => {
     expect(fresh.age).toBe(192);
     expect(fresh.archive).toEqual(old);
     expect(validState(fresh)).toBe(true);
-    expect(() => migrateSave({ version: 99 })).toThrow();
+    expect(() => migrateSave({ version: SAVE_VERSION + 1 })).toThrow();
   });
   it("rejects malformed states", () => {
     const s = createGame("甲", "wood");

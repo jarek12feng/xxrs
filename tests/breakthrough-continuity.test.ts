@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import { openingGuide } from "../src/opening-guide";
+import { exchangePreview, expeditionTell } from "../src/expedition/combat";
+import { dispatch, migrateSave } from "../src/core";
 import { expeditionGoal } from "../src/expedition/progression";
 import { actionReceipt } from "../src/action-feedback";
 import { expeditionSession } from "../tools/expedition-simulation";
@@ -14,7 +16,8 @@ it("keeps the return objective after breakthrough and retires it after the boss"
   p.send({ type: "expedition", action: "healArray" });
   expect(p.state.expedition.cleared).toBe(2);
   const before = structuredClone(p.state);
-  expect(expeditionGoal(before)).toContain(`还差 ${360 - before.qi}`);
+  expect(expeditionGoal(before)).toContain("小周天");
+  expect(expeditionGoal(before)).not.toContain("还差 360");
   expect(openingGuide(before)?.action).toBe("cultivate");
   p.prepare();
   const after = structuredClone(p.state);
@@ -26,6 +29,15 @@ it("keeps the return objective after breakthrough and retires it after the boss"
   expect(p.state).toEqual(after);
   p.send({ type: "expedition", action: "enter" });
   expect(openingGuide(p.state)).toBeNull();
+  const marked = structuredClone(p.state);
+  marked.qiJourney.traces = ["moss"];
+  expect(expeditionTell(marked)).toContain("雾林");
+  expect(exchangePreview(p.state, "strike")?.correct).toBe(false);
+  const crossing = exchangePreview(marked, "strike")!;
+  expect(crossing.correct).toBe(true);
+  const crossed = dispatch(migrateSave(marked), { type:"expedition", action:"strike", id:"cross" });
+  expect(crossed.expedition.last).toContain("逆水纹");
+  expect(exchangePreview(crossed, "strike")?.note).not.toContain("逆水纹");
   p.fight();
   expect(p.state.expedition.cleared).toBe(3);
   expect(openingGuide(p.state)).toBeNull();

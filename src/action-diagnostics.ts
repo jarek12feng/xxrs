@@ -5,6 +5,12 @@ import { estateQuote } from "./estate-life/rules";
 import { shortLoopQuote } from "./short-loop/rules";
 import {isCultivationAction,cultivationQuote} from "./qi-cultivation/rules";
 import {tideQuote} from "./tide-survey";
+import {tieError} from "./ties/rules";
+import {poolError} from "./foundation-journey/moon/rules";
+import {cliffError} from "./foundation-journey/tide-cliff/rules";
+import { debtError } from "./conclave/old-debt/rules";
+import { snowError } from "./conclave/shadow-trail/rules";
+import { lampError } from "./outer-sea/beacon/case";
 import {revisitQuote} from "./world-revisits/rules";
 import { correspondenceQuote } from "./correspondence/rules";
 import { artifactQuote } from "./artifact-growth/rules";
@@ -49,7 +55,13 @@ export function rejectedActionReason(s: State, intent: Intent): string {
   switch (intent.type) {
     case "estateLife": error=estateQuote(s,intent.action).error; break;
     case "shortLoop": error=shortLoopQuote(s,intent.action).error; break;
-    case "tideSurvey": error=tideQuote(s,intent.action).error; break;
+    case "tideSurvey": error=tideQuote(s,intent.action,intent.bank).error; break;
+    case "ties": error=tieError(s,intent.action);break;
+    case "moonPool": error=poolError(s,intent.action);break;
+    case "tideCliff": error=cliffError(s,intent.action); break;
+    case "rivalDebt": error=debtError(s,intent.action); break;
+    case "snowCase": error=snowError(s,intent.action); break;
+    case "lamp": error=lampError(s,intent.action); break;
     case "revisit": error=revisitQuote(s,intent.action).error; break;
     case "artifactGrowth": error=artifactQuote(s,intent.action).error; break;
     case "itemGrowth": error=itemGrowthQuote(s,intent.action).error; break;

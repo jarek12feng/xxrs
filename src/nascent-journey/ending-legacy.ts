@@ -1,10 +1,14 @@
+import { legacySites, type afterSites, type suSites } from "./legacy-sites";
+export { legacySites } from "./legacy-sites";
 import { choseToTeach } from "./ending-resolution";
+import { publicChartsOnly } from "../ties/record";
+import { oathBroken } from "./war/record";
 import { witnessPages } from "./witness-scenes";
-import { afterCopy, afterError, afterSites, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
+import { afterCopy, afterError, afterPage, afterReading, isAfterMove, resolveAfter, validSuAfter, type SuAfter } from "./su-afterword";
 import { guardLabels, guardReceipt, isGuardChoice, pulseInBody, spentGuardAnchor } from "./guard-pulse";
 import { hasSeamMark, splitLabel, splitChoice } from "./breach";
 import { anchorAction, projectAfterword, projectGlareLabel, projectRescued, rescueDetails } from "./project-anchor";
-import { atSuWater, validSuChart, suMemory, suError, suCopy, suSites, isSuMove, resolveSu, type SuChart } from "./su-return";
+import { atSuWater, validSuChart, suMemory, suError, suCopy, isSuMove, resolveSu, type SuChart } from "./su-return";
 import { convoyWindow, landingRecord } from "./lock-convoy";
 import { skyBeatLabel, usedWharfGear } from "./sky-mooring";
 import { proofGate } from "../proof-chronicle/reflection";
@@ -16,11 +20,6 @@ import type { JourneyPlace, NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
 import type { WorksPlan } from "./works-state";
 
-export const legacySites = {
-  ...afterSites, ...suSites, agreeSuTogether:["home"], agreeSuLater:["home"], agreeSuMap:["home"],
-  leaveChronicle:["home", "gate"], teachDisciple:["gate"], teachEstate:["gate"], teachArchive:["gate"], seeTeaching:["gate"],
-  landBeyond:["gate"], sendBlade:["gate"], sendRoot:["gate"], sendStar:["gate"], receiveSkyReply:["gate"],
-} satisfies Record<string, JourneyPlace[]>;
 export type LegacyMove = keyof typeof legacySites;
 export const isLegacyMove = (kind:string):kind is LegacyMove => Object.hasOwn(legacySites,kind);
 
@@ -89,6 +88,9 @@ const shoreReplies = {
 export function skyLetterReply(s: State): string {
   const j = s.nascentJourney, l = j.ending.legacy;
   if (l.companion === "oldLetter") return "开匣人把新拓搁在那封旧信旁。信已用油纸重裱，折痕里那一笔山口走向还看得清。";
+  if (publicChartsOnly(s) && l.chart) return oathBroken(s) || s.ties?.loss?.cause==="betray"
+    ? "古渡药驿寄回一张公签。收信处盖了渡工的章，余下的地方一片空白。"
+    : "古渡药驿回签。「新图已录。两岸掌舟人各收一份。」落款是苏婉宁端端正正的三个字。";
   if (l.companion === "joined" && l.chart) return "渡工把旧驿拓纸覆在双署航记上。两岸的水线，在光里接到了一处。";
   if (l.companion === "mapsAtHome" && l.chart)
     return "苏婉宁回札：“信我在渡头拆的。下回除了画潮，也说说你在那头过得怎么样。你住的渡头叫什么？”";
@@ -126,6 +128,7 @@ export function validLegacy(j:NascentJourney, world?:State) {
       !["none",...Object.values(arts)].includes(l.gift) ||
       typeof l.landed !== "boolean" || typeof l.witnessed !== "boolean" ||
       !Object.hasOwn(companionPages,l.companion)) return false;
+  if (world && publicChartsOnly(world) && (l.pact==="together" || l.pact==="later")) return false;
   if (l.witnessed !== (l.sealedAt !== null) || (l.sealedAt !== null &&
       (!Number.isSafeInteger(l.sealedAt) || l.sealedAt < 0 || world && l.sealedAt > world.month)) ||
       (!l.witnessed && l.companion !== "none")) return false;
@@ -175,8 +178,9 @@ export function legacyError(s:State, kind:LegacyMove) {
   if (j.growth.cultivation !== 2400 || !j.pilgrimage.monument || j.works.plan === "none") return "待元婴圆满，在收念处立碑，再来案前落款。";
   if (kind.startsWith("agreeSu")) {
     if (e.snapshot || e.outcome !== "none" || !atSuWater(s)) return "她的下落须能核实，再谈两人的约书。";
+    if (publicChartsOnly(s) && kind!=="agreeSuMap") return "她只托古渡药驿收公图，不再相约过门。";
     if (l.chart && l.pilot==="returned" && l.pact==="none") {
-      const stay=l.chart.handoff!=="ready";
+      const stay=publicChartsOnly(s)||l.chart.handoff!=="ready";
       if (kind==="agreeSuMap") return stay ? "" : "此岸已有人独掌，她准备出门测潮。";
       return stay ? "这班渡工还要她带。她已决定留守归航台。" : "";
     }
@@ -217,6 +221,8 @@ const copy = {
   receiveSkyReply:["随归舟信匣，回看人间开信","看当值的人怎样从信物上留下的痕迹验明来处。"],
 } satisfies Record<Exclude<LegacyMove,keyof typeof suSites|keyof typeof afterSites>,[string,string]>;
 export function legacyCopy(s:State,kind:LegacyMove):[string,string] {
+  if (publicChartsOnly(s) && kind==="agreeSuMap")
+    return ["把归图交给药驿","古渡药驿在图角落下公印。来往两岸的航记由值船人轮流签收。"];
   if (isAfterMove(kind)) return afterCopy(s,kind);
   if (isSuMove(kind)) return suCopy(s,kind);
   if (kind === "teachDisciple" && choseToTeach(s.nascentJourney.ending)) return ["写下归法，亲授守关弟子", "把门背的刻线和归索的结留给一个人，由他照此护持同门。"];
@@ -306,7 +312,9 @@ export function endingReview(s:State) {
     if (e.outcome==="teach") body+=choseToTeach(e)
       ? "她沿旧驿亲航的水线重新校过归索的泊点，把你带回的门背图与自己的归程图合订成册。"
       : "她用旧驿亲航的水线重新校出坠回的泊点，将焦边批注与自己的归程图合订成校本。";
-    if (e.outcome==="stay") body+="苏婉宁把亲航那页交给古渡学徒掌印，最险一段仍留着空白：“明春，陪我再去量一趟？”";
+    if (e.outcome==="stay") body+=publicChartsOnly(s)
+      ? "苏婉宁把亲航那页交给古渡学徒掌印。明春复测，领船的是她亲手教出来的弟子。"
+      : "苏婉宁把亲航那页交给古渡学徒掌印，最险一段仍留着空白：“明春，陪我再去量一趟？”";
   }
   if (l.chart && l.pilot!=="returned" && l.witnessed && atSuWater(s) && e.outcome==="ascend") {
     const fragment=l.chart.station==="copied" ? "当年在横梁下抄出的逆尺" : l.chart.station==="salvaged" ? "药驳过门时压在系缆石上的水线" : "旧驿尚未合拢的两扇水门";
@@ -355,6 +363,7 @@ export function resolveLegacy(s:State, kind:LegacyMove) {
   if (j.works.plan === "none") throw new Error("缺少本人生的人界工程");
   if (kind === "agreeSuTogether" || kind === "agreeSuLater" || kind === "agreeSuMap") {
     l.pact=kind==="agreeSuTogether" ? "together" : kind==="agreeSuLater" ? "later" : "map";
+    if (publicChartsOnly(s)) return legacyCopy(s,kind)[1];
     return legacyCopy(s,kind)[1]+"两人在案纸上分别落了款。";
   }
   if (isTeaching(kind)) {

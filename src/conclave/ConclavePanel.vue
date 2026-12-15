@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import BellScene from "./old-debt/BellScene.vue";
+import { bellWarning } from "./old-debt/bell-combat";
+import DebtScene from "./old-debt/DebtScene.vue";
+import { fightWarning } from "./old-debt/combat";
+import { result as debtResult } from "./old-debt/record";
+import SnowScene from "./shadow-trail/SnowScene.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
@@ -123,7 +129,7 @@ const choices = computed(() => {
     }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
-    add(t.depth ? "以定神珠照阵" : "迎战守珠傀儡", { kind: "fight" });
+    add(t.depth ? "以定神珠照阵" + bellWarning(s) : "迎战守珠傀儡" + fightWarning(s), { kind: "fight" });
     add("撤回会谷 · 行装保留", { kind: "withdraw" });
   } else {
     if (!t.stage && s.outerSea.cleared === 2)
@@ -171,7 +177,7 @@ const choices = computed(() => {
             }
           }
           if (t.route !== "none" && t.depth < 2)
-            add(t.supplies ? "循已知路线入归潮秘境" : "筹备归潮行装", {
+            add(t.supplies ? "循已知路线入归潮秘境" + fightWarning(s, t.rival?.arrived ?? s.month + conclaveQuote(s, { kind:"enter" }).months) : "筹备归潮行装", {
               kind: t.supplies ? "enter" : "prepare",
             });
         }
@@ -242,6 +248,9 @@ const hotspots = computed(() => {
   const ids = new Set<string>(
     choices.value.map((row) => actionObject(row.action)),
   );
+  if (c.value.location === "court" && c.value.introduced && c.value.stage>=1) ids.add("snow-case");
+  if (c.value.location === "vault" && !c.value.depth && c.value.rival && !debtResult(props.game)) ids.add("old-debt");
+  if (c.value.location === "vault" && c.value.depth===1 && c.value.bell) ids.add("bell");
   if (safe.value) ids.add("chamber");
   if (c.value.location === "court") {
     ids.add("arena");
@@ -288,6 +297,9 @@ const hotspots = computed(() => {
       x: 14,
       y: 77,
     },
+    { id: "bell", label:c.value.bell?.trace?"沉钟洞府":"传法石龛", x:38, y:52 },
+    { id: "old-debt", label:"贺崇与分潮符", x:38, y:45 },
+    { id: "snow-case", label:c.value.snowCase?.art ? "雪院旧影" : "阮芷与空药箱", x:37,y:60 },
   ].filter((row) => ids.has(row.id));
 });
 const combat = computed(() => goldenCombat(props.game, "conclave"));
@@ -351,8 +363,11 @@ watch(stageKey, () => {
     @act="emit('act', $event)"
     @close="storyOpen = false"
   />
+  <BellScene v-if="selected==='bell' && c.bell && c.location==='vault' && c.depth===1 && !c.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="selected=''"/>
+  <DebtScene v-else-if="selected==='old-debt' && c.rival && c.location==='vault' && !c.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="selected=''"/>
+  <SnowScene v-else-if="selected==='snow-case' && c.location==='court' && !c.duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="selected=''"/>
   <NarrativeStage
-    v-if="
+    v-else-if="
       !storyOpen &&
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
@@ -403,6 +418,15 @@ watch(stageKey, () => {
     "
     @close="selected = ''"
   >
+    <template #prop-bell>
+      <img class="prop-art case-art jade" src="/art/outer-sea/manual.webp" alt=""/>
+    </template>
+    <template #prop-old-debt>
+      <img class="prop-art case-art" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
+    </template>
+    <template #prop-snow-case>
+      <img class="prop-art case-art" :class="{jade:c.snowCase?.art}" :src="c.snowCase?.art ? '/art/secret-pact/zhaoxuan-jade-slip.webp' : '/art/shadow-trail/ruan-zhi.webp'" alt=""/>
+    </template>
     <template #world="{ choose }">
       <SeasonAir v-if="!active && !combat && !field.snapshot.value" :month="game.month" />
       <GoldenWorld
@@ -700,6 +724,9 @@ watch(stageKey, () => {
   </NarrativeStage>
 </template>
 <style scoped>
+.case-art{height:clamp(123px,23vh,315px);width:auto;display:block;filter:drop-shadow(0 4px 4px #14221e77)}
+.case-art.jade{height:clamp(46px,9vh,96px)}
+.case-art:hover{filter:brightness(1.16) drop-shadow(0 0 4px #ffd689)}
 .conclave :deep(.battle-inspector) {
   display: none;
 }

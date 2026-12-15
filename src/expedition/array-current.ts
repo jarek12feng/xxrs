@@ -40,6 +40,12 @@ export function arrayRelicError(s: State, approach: ArrayApproach) {
   return s.herbs < herbs ? "需灵草 1 护住回流入瓶时的经脉" : "";
 }
 
+/** The hidden step lets a foundation cultivator cross the split shadows, once on entry. */
+export function canCrossShadows(s: State) {
+  return s.realm === 1 && s.expedition.cleared === 2 && s.expedition.duel?.turn === 0 &&
+    s.qiJourney.traces?.includes("moss");
+}
+
 /** The second exchange is the first heavy blow. The persisted turn also restores its cue. */
 export function arrayOpening(s: State) {
   const q = s.expedition;

@@ -7,52 +7,227 @@ import { heroArt } from "../presentation/art";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import CombatField from "../scene2d/combat/CombatField.vue";
-import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
-import type { journeyBattleReceipt } from './battle-aftermath';
+import BattleSettlement from "../scene2d/combat/BattleSettlement.vue";
+import type { journeyBattleReceipt } from "./battle-aftermath";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { challenger } from "./people-history";
-import { peopleCopy, sparringTell, youngSwordRound, type PeopleMove } from "./old-acquaintances";
+import {
+  peopleCopy,
+  sparringTell,
+  youngSwordRound,
+  type PeopleMove,
+} from "./old-acquaintances";
+import { opponent, boutMoves, actions, type RuanMove } from "./ruan/record";
+import { ruanRound, ruanTell } from "./ruan/bout";
+import { challenger as heChong, heTell, heRound } from "./fourth/bout";
+import { fightMoves, labels, type FourthMove } from "./fourth/record";
 import { placeArt } from "./scene-points";
 
-const props = defineProps<{ game: State; busy: boolean; finish?: { battle: BattleState; move?: Move }; outcome?: ReturnType<typeof journeyBattleReceipt> }>();
-const emit = defineEmits<{ act: [{ type: "nascentJourney"; action: { kind: PeopleMove } }]; skip: []; continue: [] }>();
-const moves = { guard: "answerYoungGuard", strike: "answerYoungStrike", discern: "answerYoungDiscern" } as const;
+const props = defineProps<{
+  game: State;
+  busy: boolean;
+  ruan?: boolean;
+  fourth?: boolean;
+  finish?: { battle: BattleState; move?: Move };
+  outcome?: ReturnType<typeof journeyBattleReceipt>;
+}>();
+const emit = defineEmits<{
+  act: [
+    {
+      type: "nascentJourney";
+      action: { kind: PeopleMove | RuanMove | FourthMove };
+    },
+  ];
+  skip: [];
+  continue: [];
+}>();
+const moves = {
+  guard: "answerYoungGuard",
+  strike: "answerYoungStrike",
+  discern: "answerYoungDiscern",
+} as const;
 const lastMove = ref<Move>();
-const duel = computed(() => props.game.nascentJourney.people?.duel ?? props.finish!.battle);
+const duel = computed(
+  () =>
+    (props.fourth
+      ? props.game.nascentJourney.fourth
+      : props.ruan
+        ? props.game.nascentJourney.ruan
+        : props.game.nascentJourney.people
+    )?.duel ?? props.finish!.battle,
+);
+const foe = computed(() =>
+  props.fourth
+    ? heChong(props.game)
+    : props.ruan
+      ? opponent(props.game)
+      : challenger,
+);
+const key = computed(() =>
+  props.fourth ? "he-fourth" : props.ruan ? "ruan-wick" : "young-sword",
+);
 const battle = computed(() => ({
-  id: "young-sword", turn: duel.value.turn, player: duel.value.hp, enemy: duel.value.enemy,
-  enemyName: "守灯的后辈", enemyMax: challenger.hp, enemyImage: "/art/hero-male/foundation-guard.webp",
+  id: key.value,
+  turn: duel.value.turn,
+  player: duel.value.hp,
+  enemy: duel.value.enemy,
+  enemyName: props.fourth ? "贺崇" : props.ruan ? "阮芷" : "守灯的后辈",
+  enemyMax: foe.value.hp,
+  enemyImage: props.fourth
+    ? "/art/secret-pact/he-chong-combat.webp"
+    : props.ruan
+      ? "/art/shadow-trail/ruan-zhi.webp"
+      : "/art/hero-male/foundation-guard.webp",
   effect: props.finish?.move ?? lastMove.value ?? "none",
 }));
-const options = computed(() => Object.entries(moves).map(([key, kind]) => ({
-  id: key, label: peopleCopy(props.game, kind)[0],
-  forecast: youngSwordRound(props.game, key as Move) ?? undefined,
-})));
-const autoBattle = computed(() => autoBattleContext(props.game, "young-sword", "",
-  challenger.pattern[duel.value.turn % challenger.pattern.length] === "guard", 0));
+const options = computed(() =>
+  Object.entries(moves).map(([key, kind]) => ({
+    id: key,
+    label: props.fourth
+      ? labels[fightMoves[key as Move]]
+      : props.ruan
+        ? actions[boutMoves[key as Move]]
+        : peopleCopy(props.game, kind)[0],
+    forecast:
+      (props.fourth ? heRound : props.ruan ? ruanRound : youngSwordRound)(
+        props.game,
+        key as Move,
+      ) ?? undefined,
+  })),
+);
+const autoBattle = computed(() =>
+  autoBattleContext(
+    props.game,
+    key.value,
+    "",
+    foe.value.pattern[duel.value.turn % foe.value.pattern.length] === "guard",
+    0,
+  ),
+);
 function play(id: string) {
   if (props.busy || !Object.hasOwn(moves, id)) return;
   lastMove.value = id as Move;
-  emit("act", { type:"nascentJourney", action:{kind:moves[lastMove.value]} });
+  emit("act", {
+    type: "nascentJourney",
+    action: {
+      kind: props.fourth
+        ? fightMoves[lastMove.value]
+        : props.ruan
+          ? boutMoves[lastMove.value]
+          : moves[lastMove.value],
+    },
+  });
 }
 </script>
 <template>
-  <NarrativeStage :image="placeArt.pass" title="青嶂雪廊 · 灯前约剑" stage-key="young-sword" :hotspots="[]" active="" goal="" battle :battle-inspector="false">
+  <NarrativeStage
+    :image="fourth ? placeArt.furnace : ruan ? placeArt.ferry : placeArt.pass"
+    :title="
+      fourth
+        ? '第四舟 · 争简'
+        : ruan
+          ? '古渡 · 灯下问剑'
+          : '青嶂雪廊 · 灯前约剑'
+    "
+    :stage-key="key"
+    :hotspots="[]"
+    active=""
+    goal=""
+    battle
+    :battle-inspector="false"
+  >
     <template #world>
-      <i class="lamp" role="img" aria-label="后辈身后的值夜灯"/>
-      <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :aftermath="outcome?.tone" :hero="heroArt(game.social.gender, game.realm)" :hero-name="game.name" @skip="emit('skip')"/>
-      <CombatBar v-if="!finish" :turn="duel.turn" :player="duel.hp" :player-max="readiness(game,1).hp" :enemy="duel.enemy"
+      <i
+        v-if="!ruan && !fourth"
+        class="lamp"
+        role="img"
+        aria-label="后辈身后的值夜灯"
+      />
+      <CombatField
+        :equipment="game"
+        :realm="game.realm"
+        :snapshot="battle"
+        :aftermath="outcome?.tone"
+        :hero="heroArt(game.social.gender, game.realm)"
+        :hero-name="game.name"
+        @skip="emit('skip')"
+      />
+      <CombatBar
+        v-if="!finish"
+        :turn="duel.turn"
+        :player="duel.hp"
+        :player-max="readiness(game, 1).hp"
+        :enemy="duel.enemy"
         :auto-battle="autoBattle"
-        :enemy-max="challenger.hp" :enemy-name="battle.enemyName" :options="options" :busy="busy"
-        :tell="sparringTell(game.nascentJourney, false)" retreat-label="收剑让他重新练过"
-        @move="play" @retreat="emit('act',{type:'nascentJourney',action:{kind:'endYoungBout'}})">
-        <template #result><p v-if="duel.turn" class="bout-receipt" role="status">{{ game.nascentJourney.note.replace(sparringTell(game.nascentJourney, false), '') }}</p></template>
+        :enemy-max="foe.hp"
+        :enemy-name="battle.enemyName"
+        :options="options"
+        :busy="busy"
+        :tell="
+          fourth
+            ? heTell(game)
+            : ruan
+              ? ruanTell(game)
+              : sparringTell(game.nascentJourney, false)
+        "
+        :retreat-label="
+          fourth
+            ? '收手认让 · 原简归他'
+            : ruan
+              ? '收剑暂别'
+              : '收剑让他重新练过'
+        "
+        @move="play"
+        @retreat="
+          emit('act', {
+            type: 'nascentJourney',
+            action: {
+              kind: fourth ? 'heStop' : ruan ? 'ruanStop' : 'endYoungBout',
+            },
+          })
+        "
+      >
+        <template #result
+          ><p v-if="duel.turn" class="bout-receipt" role="status">
+            {{
+              fourth || ruan
+                ? game.nascentJourney.note
+                : game.nascentJourney.note.replace(
+                    sparringTell(game.nascentJourney, false),
+                    "",
+                  )
+            }}
+          </p></template
+        >
       </CombatBar>
-      <BattleSettlement v-if="outcome" :receipt="outcome" :final="battle" next-label="回到雪廊" @continue="emit('continue')"/>
+      <BattleSettlement
+        v-if="outcome"
+        :receipt="outcome"
+        :final="battle"
+        :next-label="fourth ? '回到第四舟' : ruan ? '回到灯前' : '回到雪廊'"
+        @continue="emit('continue')"
+      />
     </template>
   </NarrativeStage>
 </template>
 <style scoped>
-.lamp {position:absolute;left:78%;bottom:35%;height:5%;width:1.1%;background:radial-gradient(ellipse,#fff1aa,#bc762c 42%,#44392e 52% 70%,transparent 72%);filter:drop-shadow(0 0 .35rem #e2ad67);}
-.bout-receipt {margin:.25rem 0;color:#f2e6bf;}
+.lamp {
+  position: absolute;
+  left: 78%;
+  bottom: 35%;
+  height: 5%;
+  width: 1.1%;
+  background: radial-gradient(
+    ellipse,
+    #fff1aa,
+    #bc762c 42%,
+    #44392e 52% 70%,
+    transparent 72%
+  );
+  filter: drop-shadow(0 0 0.35rem #e2ad67);
+}
+.bout-receipt {
+  margin: 0.25rem 0;
+  color: #f2e6bf;
+}
 </style>

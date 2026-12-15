@@ -27,6 +27,7 @@ import ArrivalChoices from '../initiation/ArrivalChoices.vue';
 import ArrivalPouch from "../initiation/ArrivalPouch.vue";
 import { ferryArrivalFoot, ferryPouchPoint } from "../initiation/arrival-presentation";
 import { arrivalActive, hasCultivationKit } from '../initiation/rules';
+import { traces } from "../qi-journey/traces";
 import QiOrigin from "../qi-journey/QiOrigin.vue";
 import OriginNotes from "../OriginNotes.vue";
 import { dialogueLead } from "../reading";
@@ -522,6 +523,10 @@ function act(action: AdventureAction) {
           <SpokenDialogue aria-label="人物对白" tone="dark" :lines="spokenLines" />
         </DialoguePanel>
         <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
+        <div v-if="target.id === 'moss' || target.id === 'mortar'" class="object-actions">
+          <p v-if="game.qiJourney.traces?.includes(target.id)" role="status">{{ traces[target.id].result }}</p>
+          <button v-else :disabled="locked" @click="emit('act', { type:'qiJourney', action: target.id === 'moss' ? 'entry:moss' : 'entry:mortar' })">{{ traces[target.id].action }}</button>
+        </div>
         <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="stage?.skipWalk?.(); emit('act', $event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p

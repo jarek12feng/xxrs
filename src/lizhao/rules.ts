@@ -1,3 +1,5 @@
+import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
+import { allocationReply, tied } from "./aman/story";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
@@ -37,6 +39,7 @@ export type LizhaoAction =
         | "spare"
         | "kill";
     }
+  | { kind: "pilot"; line: Line }
   | { kind: "withdraw"; route?: "shoal" }
   | { kind: "assay"; move: AssayMove }
   | { kind: "route"; route: "cooperate" | "independent" }
@@ -136,6 +139,11 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
       )
         error ||= "先备好护潮符或净药囊";
       if (s.injury > 1 || l.recovery) error ||= "先在港口治伤调息";
+      break;
+    case "pilot":
+      if (!pilotHere(s) || l.pilot || !availableLines(s).includes(a.line))
+        error ||= "药池边只能托阿满牵一次缆，先看清船上的绳结";
+      else herbs = lines[a.line].herbs;
       break;
     case "deeper":
       if (!at("outer") || !l.outerCleared || l.cleared)
@@ -370,6 +378,10 @@ export function runLizhao(
           : "你踏上外层分潮石道。阵流时开时闭，先看清来势再动手。",
       );
       break;
+    case "pilot":
+      l.pilot = a.line;
+      record(tied(a.line));
+      break;
     case "deeper":
       l.location = "inner";
       record(
@@ -451,7 +463,7 @@ export function runLizhao(
         if (d.kind === "outer") {
           l.outerCleared = true;
           record(
-            "分潮禁阵已稳，石阶一路露到药池边。往后这条路都能走。可进内层药池，也可先回港补些灵草。",
+            "分潮禁阵已稳，石阶一路露到药池边。往后这条路都能走。可进内层药池，也可先回港补些灵草。" + (pilotHere(s) ? "石阶下，有人正用渡灯社的红缆捞一张药签。" : ""),
           );
         } else if (d.kind === "inner") {
           l.cleared = true;
@@ -596,6 +608,7 @@ export function runLizhao(
   }
   return finish();
   function record(text: string) {
+    if (a.kind === "allocate" && s.lizhao.allocation !== "none") text += allocationReply(s);
     s.lizhao.last = text;
     s.log.unshift({ month: s.month, kind: "major", text });
     s.log = s.log.slice(0, 180);

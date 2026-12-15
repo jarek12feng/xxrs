@@ -29,14 +29,20 @@ export type CorrespondenceAction =
       letter: string;
     };
 /** Called only on a private command draft, once after settlement, never in render. */
-export function deliverMessages(s: State): boolean {
+export function deliverMessages(s: State, before?: State): boolean {
   if (s.status !== "alive") return false;
   const letters = s.correspondence.letters;
   const ids = new Set(letters.map((l) => l.id));
   let changed = false;
-  for (const source of messageSources(s)) {
+  for (const source of messageSources(s, before)) {
     if (ids.has(source.id) || letters.length >= LETTER_LIMIT) continue;
-    letters.push({
+    // Monthly notices may already have arrived inside a long retreat.
+    // Merge backdated mail into this command's deliveries only, preserving old saves' order.
+    let at = letters.length;
+    if (before && source.received !== undefined && (source.id.startsWith("war:")||source.id.startsWith("ties:")||source.id.startsWith("moon-pool:") || source.id.startsWith("tide-cliff:") || source.id.startsWith("old-debt:") || source.id.startsWith("return-lamp:") || source.id.startsWith("snow-case:"))) {
+      while (at > before.correspondence.letters.length && letters[at - 1]!.received > source.received) at--;
+    }
+    letters.splice(at, 0, {
       ...source,
       received: source.received ?? s.month,
       read: false,
@@ -49,6 +55,26 @@ export function deliverMessages(s: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  if(l.id.startsWith("war:")){
+    const w=s.nascentJourney.war;
+    return w?.siege?"天门旧信":w?.side?"三宗争渡 · 五地界图":"元婴行旅 · 古渡归舟";
+  }
+  if(l.id.startsWith("fourth:")){
+    const f=s.nascentJourney.fourth;
+    return !f?"元婴行旅 · 古渡归舟":!f.end?"云外铸天炉 · 第四舟":f.returned===undefined?"回星墟 · 等待归航":"第四舟旧信";
+  }
+  if(l.id.startsWith("hearing:")){
+    const h=s.nascentJourney.hearing;
+    return h?.prize?"鸣潮库已闭":!h?.decision||(!h.served&&["barred","penitent"].includes(h.decision))?"元婴行旅 · 古渡归舟":"云外铸天炉 · 鸣潮密库";
+  }
+  if(l.id.startsWith("ruan:"))return s.nascentJourney.ruan?.end?"问剑旧信":"元婴行旅 · 古渡归舟";
+  if(l.id.startsWith("ties:"))return "人物关系 · 两封旧信";
+  if(l.id.startsWith("moon-pool:"))return s.realm!==1||s.foundationJourney.won.includes("culmination")||s.foundationJourney.moon?.prize?"沉月台旧信":s.foundationJourney.rescue<4?"澄渊宗消息":"云外古道 · 沉月台";
+  if (l.id.startsWith("tide-cliff:")) return s.realm!==1 || s.foundationJourney.cliff?.end ? "苏婉宁旧信" : s.foundationJourney.heroine.expedition && s.foundationJourney.rescue<4 ? "云外古道" : "听松行前居";
+  if (l.id.startsWith("old-debt:")) return s.conclave.rival?.answer || s.realm!==2 ? "照玄旧信" : s.conclave.depth ? "古渡 · 雷前之约" : "归潮外殿";
+  if (l.id.startsWith("snow-case:")) return s.conclave.snowCase?.answer || s.realm!==2 ? "雪院旧信" : "离照港 · 药船";
+  if (l.id.startsWith("return-lamp:")) return s.outerSea.lamp?.verdict === "public" ? "渡册已改"
+    : s.outerSea.lamp?.verdict === "family" ? "原件交还闻家" : s.realm === 2 ? "外海古渡 · 药船" : "古渡旧信";
   if (l.id.startsWith("su-agenda:")) return suAgendaStatus(s) || "旧信留存";
   const tournament = tournamentLetterEdition(s, l.id);
   if (tournament) return tournamentLetterStatus(s, tournament);
@@ -130,7 +156,13 @@ export function messageStatus(s: State, l: Letter): string {
         : "已答应";
 }
 export function correspondenceQuote(s: State, a: CorrespondenceAction): string {
-  const error = activityInterruption(s, { allowWhileMoored: a.kind === "read" || a.kind === "follow" });
+  const browsing = a.kind === "read" || a.kind === "follow";
+  const j = s.nascentJourney;
+  const error = activityInterruption(s, {
+    allowWhileMoored: browsing,
+    allowNascentJourney: browsing && !j.travel && !j.starRecovery?.fight &&
+      !j.people?.duel && !j.ruan?.duel && !j.war?.fight && !j.fourth?.duel && !j.ending.snapshot,
+  });
   if (error) return error;
   if (
     s.ascension ||

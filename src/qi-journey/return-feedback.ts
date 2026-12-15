@@ -1,3 +1,5 @@
+import { herbBundle } from "../economy/prices";
+import { canGather } from "../techniques";
 import type { State } from '../world';
 import { oldSpringReturn, springReturn } from './valley-trial';
 import { firstSpringRetry, firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qiSites } from './content';
@@ -27,12 +29,14 @@ function firstSpringNext(s: State): Omit<SpringRetry, 'title'> {
     activity: 'work',
   };
 
+  const gather = canGather(s);
+  const supplies = gather ? '到「洞府修行」采药' : `到坊市摊位用 ${herbBundle.cost.stones} 灵石买 ${herbBundle.reward.herbs} 株灵草`;
   const alternatives = (['sword', 'array'] as const).filter(route => !qiEntryRouteError(s, route));
   const medicineReady = !qiEntryRouteError(s, 'medicine');
   if (!medicineReady && !alternatives.length) return {
     hint: `药理护身还差 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`,
-    guidance: `可先到「洞府修行」采药，补齐药理护身还差的 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`,
-    activity: 'gather',
+    guidance: `可先${supplies}，补齐药理护身还差的 ${qiEntryMedicineHerbs - s.herbs} 株灵草。`,
+    activity: gather ? 'gather' : undefined,
   };
 
   const routes = medicineReady ? ['medicine' as const, ...alternatives] : alternatives;
@@ -43,8 +47,8 @@ function firstSpringNext(s: State): Omit<SpringRetry, 'title'> {
   const short = s.herbs < entryHerbs + passageHerbs;
   return {
     hint: `可用${names}。${short ? `若想用草药过逆流，可另备 ${passageHerbs} 株。` : ''}`,
-    guidance: `${enter}想用草药过逆流，可${short ? '到「洞府修行」采药，' : ''}${crossing}`,
-    activity: short ? 'gather' : undefined,
+    guidance: `${enter}想用草药过逆流，可${short ? supplies + '，' : ''}${crossing}`,
+    activity: short && gather ? 'gather' : undefined,
   };
 }
 

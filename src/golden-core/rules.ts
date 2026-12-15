@@ -8,6 +8,7 @@ import { breakthroughRuling, goldenBreakthroughDetails, goldenChance, goldenBrea
 import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
+import {moonArt} from "../foundation-journey/moon/combat";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { gardenCues } from "./garden-cues";
@@ -81,6 +82,7 @@ export function goldenExchange(s: State, move: Move) {
         battle: s.goldenCore.duel,
         effect: s.goldenCore.duel.effect,
         arrayCore: true,
+        adjustments:moonArt(s,move,s.goldenCore.duel),
         power: foundationPower(s),
       })
     : null;

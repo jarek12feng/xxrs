@@ -1,3 +1,4 @@
+import { validLamp, type LampRecord } from "./beacon/record";
 import { goldenCap } from "../conclave/state";
 import type { State } from "../world";
 import type { BattleState } from "../combat";
@@ -25,6 +26,7 @@ export interface OuterSea {
   /** Soundings personally copied at the guild's map table. */
   guildChart?: true;
   duel: SeaDuel | null;
+  lamp?: LampRecord;
   innerReview?: InnerReview;
   last: string;
 }
@@ -106,6 +108,7 @@ export function validOuterSea(s: State) {
     return false;
   if ((o.attuned && !o.seal) || (o.method !== "none" && !o.manual))
     return false;
+  if (Object.hasOwn(o, "lamp") && !validLamp(s)) return false;
   if (Object.hasOwn(o, "innerReview") && !validInnerReview(o)) return false;
   if (o.notice !== null && (!int(o.notice, s.month) || o.reward === "none"))
     return false;

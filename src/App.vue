@@ -285,6 +285,9 @@ import {
 const combatFeedback = shallowRef<CombatFeedback | null>(null);
 import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
+import TerraceDew from "./qi-cultivation/TerraceDew.vue";
+import BreathRetreat from "./qi-cultivation/BreathRetreat.vue";
+import { breathSign } from "./qi-cultivation/first-breath";
 import PracticeOutcome from './presentation/PracticeOutcome.vue';
 import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as PracticeOutcomeData } from './presentation/practice-outcome';
 const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
@@ -1735,9 +1738,11 @@ onUnmounted(() => {
               :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
+            <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
                   @click="act({ type: 'advance', activity: practiceResult.activity, months: 1 })">
@@ -1766,6 +1771,7 @@ onUnmounted(() => {
               <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
               <strong v-else>元婴初成 · 出关与护渡</strong>
               <p>{{ nextGoal(game) }}</p>
+              <button v-if="!game.realm && game.expedition.cleared === 2 && !game.qiJourney.cultivation.middle && game.qi < 120" class="opening-outing" :disabled="ui.busy || ui.running" @click="openCultivationPane('practice')">蒲团 · 小周天</button>
               <button v-if="opening && !game.realm && game.qi < 120 && game.journey.learning.book && game.expedition.cleared < 2 && ['road','skills','gear'].includes(opening.action)"
                 class="opening-outing" :disabled="ui.busy || ui.running || receiptExpanded" @click="followOpening">{{ opening.label }}</button>
               <button v-if="game.injury" :disabled="ui.busy || ui.running" @click="activity = 'rest'; openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
@@ -1883,6 +1889,7 @@ onUnmounted(() => {
               >
                 {{ opening.label }}
               </button>
+              <BreathRetreat v-if="displayedPane === 'practice' && !showOpeningRetreat && !game.realm" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <CultivationPanel v-if="displayedPane === 'practice'" :game="game" :busy="ui.busy" @act="act" />
                 <CultivationOutlook @standing="openPanel('sect')"
                 v-show="displayedPane === 'practice'"

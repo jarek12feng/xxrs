@@ -1,3 +1,4 @@
+import { poolHere } from "./moon/record";
 import { reunionCompanionPresent } from "./presence";
 import type { State } from "../world";
 import { ferryCompanionPresent, ferryPurposeReplies } from "./heroine";
@@ -6,8 +7,13 @@ export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
   if (ferryCompanionPresent(s)) return q.heroine.purpose === "none"
     ? "水底还有一级。你若下去，我给你看绳。井里有什么值得你走这一趟？"
-    : ferryPurposeReplies[q.heroine.purpose];
+    : ferryPurposeReplies[q.heroine.purpose]+(s.age>=216&&!s.social.bonded&&!q.cliff?.token?" 手伸过来，给我量一量。":"");
+  if(q.cliff?.end && q.location==="home" && q.bond==="promised")return "我已经签好了。你若还有话要想，先把笔搁下。我陪你坐会儿。";
+  if(q.cliff?.end && q.location==="home" && q.bond==="covenant")
+    return q.cliff.token==="thread"?"绳子磨旧了，方才我试着牵了一下。你怎么还跟那年一样，一牵就回头？":"你看我画的这条新路。最险的一段我还没去，等你一起。";
+  if(q.cliff?.end && q.location==="home" && s.social.answers.pledge==="friends")return "那条山道还缺个认路的。我说有位老友眼力好，你哪日有空？";
   if (q.epilogue) return "人回来了就好。行囊先搁下，今夜不赶路。";
+  if (!q.moon && poolHere(s)) return "别急着收绳。我在石阶下找到一处地方。等你敲两下，我来开水门。";
   if (q.whereabouts === "rescued")
     return "先歇一歇。等气息稳下来，我们再把后面的路说清楚。";
   if (reunionCompanionPresent(s)) return "回来了？坐下说。我带回几处新量的里程，也想听听你这一路。";

@@ -1,4 +1,4 @@
-import { mainCombatArt, type CombatArt } from "../../combat/arts";
+import { mainCombatArt, type CombatArt } from "../../combat";
 import type { EquipmentContext } from "../../equipment/context";
 import { mainTraining, techniqueCombatProfile, type TechniqueEffectsContext } from "../../techniques";
 
