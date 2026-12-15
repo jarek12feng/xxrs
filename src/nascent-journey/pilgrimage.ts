@@ -169,6 +169,12 @@ export function pilgrimageView(j:NascentJourney) {
     }
   }
   if (plan === "locks" && j.location === "trialBank" && p.second) description += landingRecord(j);
-  if (plan === "locks" && j.location === "gate" && p.monument && j.ending.outcome === "none") description = "旧界闸的勘尺贴在门缝旁。远处传来下闸的钟声，隔着门石还能听见回响。";
+  if (j.location === "gate" && p.monument && j.ending.outcome === "none") {
+    if (j.war?.siege === "broke") description = "旗阵已撤，三片残印在门石前微微发热。";
+    else if (j.war?.siege === "shared") description = "七面小旗排到侧门，领路的孩子还在朝你招手。";
+    else if (j.war?.siege === "ceded") description = "门石背后露出一道暗阶，正通向勘尺。";
+    else if (plan === "lamp") description = "旧界闸下的水面映着一线灯火。";
+    else if (plan === "locks") description = "旧界闸的勘尺贴在门缝旁。远处传来下闸的钟声，隔着门石还能听见回响。";
+  }
   return {description,moves};
 }

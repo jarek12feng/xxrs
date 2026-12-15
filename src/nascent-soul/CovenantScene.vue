@@ -65,7 +65,7 @@ const hotspots=computed(()=>[
  ...(present.value && (preparing.value || renewing.value || n.value.ceremony === 'witnessed')
   ? [{id:'table',label:n.value.ceremony==='witnessed'?'灯下饭桌':'信物与约书',labelOnly:true,x:67,y:59}] : []),
  ...(preparing.value ? [{id:'lantern',label:'院中灯火',labelOnly:true,x:30,y:28}] : []),
- {id:'exit',label:'回古渡静室',labelOnly:true,x:86,y:84},
+ {id:'exit',label:'回古渡静室',labelOnly:true,x:17,y:83},
 ]);
 watch(hotspots, points => {
  if(selected.value && !points.some(point => point.id === selected.value)) selected.value='companion';

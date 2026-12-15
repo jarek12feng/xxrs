@@ -68,7 +68,7 @@ export function gateError(j: NascentJourney, kind:GateMove):string {
     g.backup ? "缺失的时序已经补回航册。" : "";
   if (g.ridgeSkiff==="drifting") return "门脚还有一艘失控的测流艇，掌尺学徒正在等绳。";
   if (kind === "readGateArchive") return g.archive ? "记着水位和地脉变化的旧档已收入航册。" : "";
-  if (kind === "halfOpen") return g.opened ? "这次开门已经留有真实的水痕与后果。" : "";
+  if (kind === "halfOpen") return g.opened ? "旧闸已经抬过一次。两岸的水痕还在，不能再开。" : "";
   if (kind === "haulGateBoat" || kind === "brakeGate" || kind === "shieldGateBank")
     return !g.opened ? "闸仍合着。" : g.response !== "none" ? "浪头已过，当时只有一次抢先出手的机会。" : "";
   if (g.response === "none") return "先在旧界闸亲自半开天门，守住眼前急变，再来测它的余痕。";

@@ -72,7 +72,9 @@ export function romanceDelay(s: State) {
   if (s.ties?.choice==="release")return "约书已还，曾经的心意留作旧事。";
   if (s.social.answers?.pledge === "friends")
     return "你们约好此生只作同道。仍可结伴出行。";
-  if (parting(s)) return "她已收回私印。往后仍是同行的朋友。";
+  if (parting(s)) return q.cliff?.end === "silence"
+    ? "底稿已焚。往后只作同道，仍可一道勘路。"
+    : "副图已经重印。她收起了船票，往后只作同道。";
   if (q.rescue < 4 && s.social.scene?.kind !== "pledge")
     return "她还没有应下这桩心意。先与她一道走完古道，平安归来。";
   if (trialPending(s))

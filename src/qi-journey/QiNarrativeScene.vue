@@ -56,7 +56,7 @@ const walk = useSceneApproach({
     props.game.realm === 0 &&
     props.game.social.gender === "male" &&
     walkReady.value,
-  initial: { x: 30, y: 84 },
+  initial: { x: active.value === "teacher" ? 7 : 30, y: 84 },
 });
 const enemy = computed(() => qiNarrativeEnemy(props.game));
 const exchangeReport = computed(() => n.value.duel?.turn
@@ -114,7 +114,7 @@ const points = computed(() =>
       ? [
           { id: "teacher", kind: "person" as const, label: "药队与温蘅", speaker: "温蘅", actor: "/art/characters/wenheng.webp", foot: {x:17,y:84}, speech: teacherSpeech.value, x: 17, y: 55 },
           { id: "home", label: "家中药囊与家书", x: 40, y: 85 },
-          { id: "road", label: "石涧与青嶂支路", labelOnly: true, x: 75, y: 65 },
+          { id: "road", label: "石涧与青嶂支路", labelOnly: true, x: 32, y: 71 },
         ]
       : n.value.location === "cave"
         ? [
@@ -151,7 +151,7 @@ function select(id: string) {
   if (floor && paintedCave.value) {
     walk.walkTo(paintedCave.value.floorPoint(...floor), undefined, paintedCave.value.floorPoint(p.x,p.y).x);
   } else {
-    const stopX = speaking ? (id === "rival" ? 37 : 40) : Math.min(76, Math.max(35, p.x - 10));
+    const stopX = speaking ? (id === "teacher" ? 7 : id === "rival" ? 37 : 40) : Math.min(76, Math.max(35, p.x - 10));
     walk.walkTo({ x: stopX, y: 86 }, undefined, p.x);
   }
 }

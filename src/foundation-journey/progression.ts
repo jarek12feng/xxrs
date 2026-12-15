@@ -3,7 +3,7 @@ import {poolFight} from "./moon/record";
 import {orderReason} from "../combat";
 import { foundationArtError } from "./combat-arts";
 import { resourceRouteGoal } from "./route-goal";
-import { friendOnJourney } from "../friend-journey/presence";
+import { companionPresent } from "../friend-journey/presence";
 import { pactTrialComplete } from "../secret-pact/state";
 import { pactFightError } from "../secret-pact/rules";
 import { heroineGoal, isHeroineAction, heroineError, maleMainline, sharedJourneyDone } from "./heroine";
@@ -15,10 +15,7 @@ import { challenges, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
 import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
 import { validWellApproach } from "./well-entry";
-export const companionPresent = (s: State) =>
-  !bereaved(s) &&
-  !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts) &&
-  !(s.social.gender === "male" && s.realm >= 2 && friendOnJourney(s));
+export { companionPresent };
 export const cultivationStage = realmStageLabel;
 export function foundationGoal(s: State) {
   const q = s.foundationJourney;

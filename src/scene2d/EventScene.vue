@@ -2,6 +2,7 @@
 import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "../presentation/dialogue/DialoguePanel.vue";
 import {sceneSpeakerArt} from "../presentation/art";
+import { readingLead } from "../reading";
 import { computed, nextTick, ref, useId, watch } from "vue";
 const props = defineProps<{
   image: string;
@@ -24,20 +25,7 @@ const prose = ref<HTMLElement>();
 const options = ref<HTMLElement>();
 const proseId = useId();
 const revision = ref(0);
-// Keep the original prose intact, including closing quotation marks.
-const sentences = computed(
-  () => props.body.match(/[^。！？]+[。！？]?[”」』]?/gu) ?? [props.body],
-);
-const brief = computed(() => {
-  let end = Math.min(2, sentences.value.length);
-  let text = sentences.value.slice(0, end).join("");
-  // A spoken passage may span several sentences. Finish its quotation before folding.
-  const unclosed = (value: string) => [ ["“", "”"], ["「", "」"], ["『", "』"] ].some(
-    ([open, close]) => value.split(open!).length > value.split(close!).length,
-  );
-  while (end < sentences.value.length && unclosed(text)) text += sentences.value[end++];
-  return text;
-});
+const brief = computed(() => readingLead(props.body, Infinity, 2).lead);
 watch(
   () => [props.title, props.body, props.speaker, props.image, props.speechTurns, props.quote],
   async () => {
@@ -420,4 +408,35 @@ function closePortrait(event: KeyboardEvent) {
   background:#112921ed; color:#fff0c7; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; pointer-events:none; }
 .portrait-reading > .recall-portrait:focus-visible .portrait-name { display:block; }
 .event-scene.portrait-reading > .event-speech { grid-area:2 / 2; align-self:center; width:min(100%,460px); }
+
+/* Keep the retreat and the five passage choices together, even with the account open. */
+@media (min-width: 1100px) {
+  .event-scene:has(.event-exit) .event-dialogue {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto;
+    gap: 12px 22px;
+    padding: 18px 24px;
+    max-height: none;
+    overflow: visible;
+  }
+  .event-dialogue:has(.event-exit) .event-exit { grid-column: 1; }
+  .event-dialogue:has(.event-exit) .event-options {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+    border: 0;
+    gap: 8px;
+  }
+  .event-dialogue:has(.event-exit) :deep(.choice) { padding: 8px 12px; gap: 6px; }
+  .event-dialogue:has(.event-exit) .event-copy {
+    flex-direction: row;
+    gap: 10px;
+    align-items: center;
+  }
+  .event-dialogue:has(.event-exit) .event-read { flex: none; }
+  .event-scene.portrait-reading:has(.event-exit) > .event-standing {
+    height: clamp(135px, 23dvh, 240px);
+  }
+}
 </style>

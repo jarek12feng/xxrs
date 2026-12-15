@@ -1,3 +1,4 @@
+import { bereaved } from "../ties/record";
 import type { State } from '../world';
 import { suAgendaFirstMeet, suAgendaAloneReturns, suAgendaLeaveShore } from './agenda-calendar';
 /** Saved facts decide physical presence; old invitations never override an active trip. */
@@ -19,3 +20,8 @@ export function ceremonyInProgress(s:State):boolean {
   return ['discussed','witnessed'].includes(s.nascentSoul.ceremony) ||
     (s.nascentSoul.covenant.meeting!=='none'&&s.nascentSoul.ceremony==='none');
 }
+
+export const companionPresent = (s: State) =>
+  !bereaved(s) &&
+  !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts) &&
+  !(s.social.gender === "male" && s.realm >= 2 && friendOnJourney(s));

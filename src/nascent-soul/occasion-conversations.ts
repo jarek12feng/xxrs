@@ -1,5 +1,6 @@
 import type { State } from '../core';
 import { companionContact } from './contact';
+import { bereaved, married } from '../ties/record';
 import type { OccasionChoice } from "../presentation/occasion";
 export function covenantMeal(s: State, justMarried = false) {
   const contact=companionContact(s);
@@ -22,6 +23,8 @@ export function covenantMeal(s: State, justMarried = false) {
 }
 export function courtGuests(s: State, visitingCourt = false): string[] {
   const guests = s.nascentSoul.guests;
+  // Keep the guest book intact. A later visit reflects who still receives us.
+  if (bereaved(s) || s.ties?.loss && married(s)) return guests.filter(name => name !== '苏婉宁');
   if (!visitingCourt) return guests;
   const contact = companionContact(s);
   if (contact.reliable && contact.availableForMeeting && (contact.present || contact.invitationCurrent)) return guests;
@@ -33,12 +36,19 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
   if(s.status!=='alive'||s.pending||!emerged||!['formal','simple'].includes(celebration)||!courtGuests(s,visitingCourt).includes(name))return [];
   if (name === '苏婉宁' || name === '尹照川') {
     const wanning = name === '苏婉宁';
+    if (wanning && married(s)) return [
+      ability === 'done'
+        ? { id:'safe', label:'核对两岸的潮图', speech:'新标比旧图上偏了三尺。我在这里落款，你把这张送去渡房吧。' }
+        : { id:'safe', label:'向她报平安', speech:'平安就好。这封贺帖上有我和贺崇两个人的名字，你收好。' },
+      { id:'road', label:'问起下一趟船', speech:'我领头舟。潮水一到就走，今日不留席了。' },
+    ];
+    const companion = ['married','renewed'].includes(s.nascentSoul.ceremony);
     return [
       ability === 'done'
-        ? { id: 'safe', label: '与旧友对照护渡的航图', speech: wanning
+        ? { id: 'safe', label: companion ? '挨着坐下，一起看航图' : '与旧友对照护渡的航图', speech: wanning
           ? '替我按住图角。我把彼岸的新标描进来。下次走到这里，就从这一笔接着画。'
           : '这边画着水线，岸上那一划是测杆的刻口。下回去看河里的旧阵，我也先上岸找个准头。' }
-        : { id: 'safe', label: '向旧友报平安', speech: wanning
+        : { id: 'safe', label: companion ? '向道侣报平安' : '向旧友报平安', speech: wanning
           ? '那就好。我一直等你亲口说这句。'
           : '听见你说没事，我便放心了。你若得空，同我说说关里的事。' },
       { id: 'road', label: '问起往后的路', speech: wanning
@@ -85,6 +95,9 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
 /** An arrival greeting is distinct from the response to the player's first choice. */
 export function ceremonyOpening(s: State, name: string, visitingCourt = false): string {
   if (!ceremonyConversation(s, name, visitingCourt).length) return "";
+  if (name === '苏婉宁' && married(s)) return s.nascentSoul.ability === 'done'
+    ? '我替两岸的船工来取一份新图。道友，借笔一用。'
+    : '恭喜道友出关。渡口还等着开船，我来送一封贺帖。';
   if (s.nascentSoul.ability === 'done') {
     if (name === '衡璇院轮值使者') return '道友来得正好。彼岸立的标，已描进这册测绘簿。';
     if (name === '澄渊宗轮值使者') return '舟队都靠了岸。来，摊开潮图一同看看。';

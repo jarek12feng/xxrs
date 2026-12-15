@@ -58,5 +58,5 @@ export function recallFurnace(j:NascentJourney) {
   const gain = j.growth.cultivation - previous;
   return "炉下的神念循返识绳收回，你能亲自复演刚才的熔纹。云外天炉首次实证，参悟180。"
     + (gain < 180 ? `本次入修为${gain}，余下${180 - gain}存作待炼心得。` : "180已入元婴修为。")
-    + (j.growth.cultivation < 600 ? "可回古渡静室修行至599，收功晋阶。" : "可将两地所得用于真实回流。");
+    + (j.growth.cultivation < 600 ? "可回古渡静室修行至599，收功晋阶。" : "试航时遇上回流，可把两地学来的本事合在一处用。");
 }

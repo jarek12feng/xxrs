@@ -1,5 +1,6 @@
 import {chartNight,chartLines} from "../../ties/record";
 import type { State } from '../../world';
+import { rainMemory } from '../../companion-scenes';
 
 export type EventSpeech = { speaker: string; lines: readonly string[] };
 /** Authored turns, never inferred from prose, profile slogans, or remembered records. */
@@ -8,7 +9,11 @@ export function eventSpeech(s: State): EventSpeech | null {
   if (kind) {
     if ((kind === 'crossing' || kind === 'relic') && s.story.choice === 'missed') return null;
     const lines: readonly string[] = kind === 'meeting'
-      ? [s.adventure.step === 'done' ? '上次一起救人的事，我记得。这封家书，想再托你一回。' : '我叫陆迟。这封家书，能托你带上么？', '青石遗府开府那日，我在渡口等你。咱们一起去找筑基的机缘。']
+      ? [
+        s.adventure.step === 'done' ? '上次一起救人，没顾上问。你下回过渡口，能替我捎封信么？' : '我叫陆迟。道友下回过渡口，能替我捎封信么？',
+        '还有两行没写完。等我写好了，给你送去。',
+        '这条水路通青石遗府。开府那天，你若肯来，我在这儿等你。船我来找。',
+      ]
       : kind === 'letter' ? [
         '我爹进山采药那天，说天黑前就回。到如今，我娘还去渡口点灯。',
         s.realm >= 1
@@ -20,7 +25,9 @@ export function eventSpeech(s: State): EventSpeech | null {
       : kind === 'crossing' ? ['等我喘口气。你听，瘴里还有剑声。']
       : kind === 'relic' ? s.realm >= 1
         ? ['我想求你一件事。这枚丹，能让给我么？']
-        : ['我想先过这一关。雾岭的路，我不能总在山口看着。', '你若也急着用，我们就把方子带回去，再凑一炉。']
+        : s.pills > 0
+          ? ['你那一枚，可收好了？', '这枚我想带走。等我过了关，换我给你护法。']
+          : ['雾岭的路，我不能总在山口看着。', '这枚……你若急着用，便先拿去。方子给我抄一份。']
       : [];
     return lines.length ? { speaker: '陆迟', lines } : null;
   }
@@ -35,9 +42,13 @@ export function eventSpeech(s: State): EventSpeech | null {
     ? ['别照旧图走，下面那级空了！', '我盯着这里。你看伤，或者替我标路。走不快就慢慢来。']
     : ['别往灯下走！那段路已经塌了。', '你替我回他一声。雨太大，他听不见我。'] };
   if (scene === 'night' && chartNight(s)) return {speaker,lines:chartLines};
-  if (scene === 'night') return { speaker, lines: su
-    ? ['我从前想，把山都画下来就好了。', '那天挂在崖上，才知道纸画得再大，手撑不住也是白搭。我得闭关一阵。', '你呢？下次出关，想先去哪座山？']
-    : ['上回还好有你。那处阵眼，我一个人撑不了多久。', '这本经书翻了好几遍，这几页总读不通。我得闭关一阵。你呢？', '你若也要闭关，出来以后，得空来喝茶。'] };
+  if (scene === 'night') {
+    const lines = su
+      ? ['我从前想，把山都画下来就好了。', '那天挂在崖上，才知道纸画得再大，手撑不住也是白搭。我得闭关一阵。', '你呢？下次出关，想先去哪座山？']
+      : ['这本经书翻了好几遍，这几页总读不通。我得闭关一阵。你呢？', '你若也要闭关，出来以后，得空来喝茶。'];
+    const memory = rainMemory(s);
+    return { speaker, lines: memory ? [memory, ...lines] : lines };
+  }
   if (scene === 'watch') return { speaker, lines: su
     ? ['本来想画你出招，结果只画成一团墨。你自己说，哪一招最得意？']
     : ['我在台下数你的换气，数到后来，倒把自己憋住了。', '等你歇过来，一起看看？'] };

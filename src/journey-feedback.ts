@@ -313,15 +313,19 @@ export function enrichReceipt(
     const kind = before.pending.kind;
     const response =
       kind === "meeting"
-        ? "这封信，拜托你了。开府之月，我在渡口等你。"
+        ? intent.option === "aid"
+          ? "这药钱我记下了。下回别买了，我这伤口都快长好了。"
+          : "信写好了，我亲自送来。开府那天，咱们还在这儿碰头。"
         : kind === "letter"
           ? intent.option === "leave"
             ? "好，不提了。渡口的风大，坐里边些。"
             : "娘每年都留着父亲那副碗筷。我总得去找一找。"
           : kind === "visit"
-            ? after.sense > before.sense || after.study > before.study
-              ? "这段残诀，我们一起读。你看懂的地方，也讲给我听。"
-              : "药带来了，搁你桌上。我多买了一份，别跟我推来推去。"
+            ? intent.option === "lesson"
+              ? "这一行我看了好几晚。你再念一遍，我跟着你走一遍气。"
+              : intent.option === "heal"
+                ? "把手伸过来。先别急着运气，等这股热劲散开。"
+                : "这几株根上还带着土，拿湿布裹着，能多放几天。"
             : kind === "departure"
               ? intent.option === "stay"
                 ? "那就各自保重。这一趟，我自己走。"
@@ -331,8 +335,10 @@ export function enrichReceipt(
                   ? "我先走一程。你准备好后再来，别勉强闯阵。"
                   : "门开了。你先稳住气息，我去看看里面。"
                 : intent.option === "gift"
-                  ? "这枚丹药的分量，我记住了。等你叩关，我会在一旁护法。"
-                  : "丹药收好，别受潮。你闭关那日，给我留个信。";
+                  ? before.realm >= 1
+                    ? "等我也过了关，咱们一道去雾岭。船还是我来找。"
+                    : "丹我收了。你叩关那天，洞口那一宿归我守。"
+                  : "我先回家看看娘。往后你若经过雾岭，替我打听打听我爹。";
     r.person = {
       name: "陆迟",
       portrait: luchiView(after).portrait,
@@ -344,11 +350,24 @@ export function enrichReceipt(
           : `道友信任 ${before.story.trust} → ${after.story.trust}`,
     };
     r.title = "陆迟记住了你的选择";
+    if (kind === "relic") {
+      // The journal already has both exchanges, newest first. At the crossing
+      // show one reply and the outcome of the handoff in chronological order.
+      const gift = intent.option === "gift";
+      r.title = gift ? "赠丹 · 渡口旧约" : "留丹 · 雾岭之托";
+      r.notes = [gift
+        ? "陆迟把丹瓶贴身收好。你拓下匣底的丹方。" +
+          (before.pills ? `行囊中原有的 ${before.pills} 枚筑基丹还在。` : "")
+        : "你收起筑基丹，拓下丹方。" + (before.realm ? "" : "护脉丹纹可保一次突破失败不减寿，留住九成修为。")];
+      r.next = gift && !before.realm && !before.pills
+        ? "筑基丹已赠出。可循内府药图寻玉髓芝，依方补炼。"
+        : "三个月后，渡船靠岸。你们回到了听松山。";
+    }
     if (
       before.story.luchi !== "foundation" &&
       after.story.luchi === "foundation"
     )
-      r.unlocks.push("陆迟已筑基 · 突破护法已生效");
+      r.unlocks.push(before.realm >= 1 ? "陆迟已筑基" : "陆迟已筑基 · 突破护法已生效");
   }
   if (
     intent.type === "choose" &&
@@ -358,7 +377,11 @@ export function enrichReceipt(
     r.process = foundationPassageScene(after);
     r.title = r.process?.title || "走过石阵";
     r.spotlight = true;
-    r.next = "石门已开，丹药还在匣中。接下来决定归属，再回山准备突破。";
+    r.next = !after.qiJourney.cultivation.relic
+      ? "石门已开，丹匣还封着。查看石台上的封纹，解开后才能取丹。"
+      : after.story.choice === "missed"
+        ? "石门已开。取出筑基丹，别忘了拓下匣底的丹方。"
+        : "丹匣已开。匣中只有一枚筑基丹，和陆迟商量怎么分。";
   }
   if (
     intent.type === "choose" &&

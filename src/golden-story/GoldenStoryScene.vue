@@ -274,7 +274,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     </p>
     <p v-if="discussingDuty && !firstAtDike">
       {{ g.duty === "none"
-        ? "复测时要有人护船，也要有人校图。你可以先商量分工，等两处测数都齐了再出船。"
+        ? "复测时要有人护船，也要有人校图。你来选一项，另两人会接手余下的活。"
         : g.duty === "ward"
           ? "你与顾沧遥照看堤线，叶问苓核对潮尺。可按分工复测，或改领另一项。"
           : "你与叶问苓校图，顾沧遥照看堤线。可按分工复测，或改领另一项。" }}

@@ -12,7 +12,7 @@ function goldenArrivalOpportunity(s: State, month: number) {
     return `预计第 ${month} 月抵达 · 目录尚未公布（第 ${next.opens - auctionVenues[venue].notice} 月张榜）`;
   if (month < next.opens)
     return `预计第 ${month} 月抵达 · 可领目录（第 ${next.opens} 月开场）`;
-  return `预计第 ${month} 月抵达 · 可以入场（第 ${next.closes} 月截止）`;
+  return `预计第 ${month} 月抵达 · 可以入场（最迟第 ${next.closes - 1} 月入场）`;
 }
 /** Nested facilities share their host's road; they are not teleport destinations. */
 export function auctionVenueAt(place: string): Venue | undefined {
@@ -51,7 +51,7 @@ export function auctionMapInfo(s: State, place: string, months?: number) {
     here,
     cadence: `每${formatLifeMonths(def.period)}一届 · 入场窗口${formatLifeMonths(def.window)}`,
     timing: known
-      ? `第 ${schedule.number} 届：第 ${schedule.opens} 月开场，第 ${schedule.closes} 月截止入场。`
+      ? `第 ${schedule.number} 届：第 ${schedule.opens} 月开场，最迟第 ${schedule.closes - 1} 月入场。`
       : "尚未收到会讯；抵达当地后向管事询问会期与目录。",
     admission: venueError(s, venue),
     arrival,

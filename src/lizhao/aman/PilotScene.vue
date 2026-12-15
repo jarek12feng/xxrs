@@ -84,7 +84,7 @@ const choices = computed(() =>
             <small>{{ choice.quote.error || choice.rule }}</small>
           </button>
         </div>
-        <small>只能系一条缆，撤回仍在。分药时由你决定是否留药。</small>
+        <small>只能选一种系缆法，撤回后仍然有效。分药时再定要不要给邵家留药。</small>
       </template>
     </section>
   </section>

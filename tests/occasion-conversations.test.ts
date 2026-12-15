@@ -34,6 +34,26 @@ it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖�
  s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
 });
 
+it('礼庭重访分清道侣和贺崇之妻，北台丧夫后不沿旧宾簿再邀私谈',()=>{
+ const s=base();
+ s.realm=3;
+ const n=s.nascentSoul;
+ n.emerged=true;n.celebration='formal';n.guests=['苏婉宁','澄渊宗轮值使者'];
+ expect(ceremonyConversation(s,'苏婉宁')[0]?.label).toContain('道侣');
+ n.ceremony='none';
+ s.ties={voyage:{route:'married',start:s.month-50}};
+ expect(ceremonyConversation(s,'苏婉宁')[0]?.speech).toContain('贺崇');
+ n.ability='done';
+ expect(ceremonyOpening(s,'苏婉宁',true)).toContain('船工');
+ for(const feud of ['honor','ambush'] as const){
+   s.nascentJourney.war={origin:'thunder',at:s.month,feud,claims:{},losses:{}};
+   expect(ceremonyOpening(s,'苏婉宁',true)).toBe('');
+   expect(ceremonyConversation(s,'苏婉宁',true)).toEqual([]);
+   expect(ceremonyConversation(s,'澄渊宗轮值使者',true)).toHaveLength(2);
+   expect(n.guests).toContain('苏婉宁');
+ }
+});
+
 it.each([
  [1, '程砚舟', '阵钉', '墨点'],
  [2, '纪闻霜', '霜影', '霜声'],

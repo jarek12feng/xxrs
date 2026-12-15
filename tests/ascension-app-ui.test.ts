@@ -74,6 +74,8 @@ it('封丹石台入场不展示其他行功留下的旧回执',async()=>{
  expect(save).not.toHaveBeenCalled();
  button('屏息入阵').click();await flush();
  expect(vi.mocked(save).mock.lastCall![0].qiJourney.cultivation.work).toMatchObject({kind:'relic',progress:0,turn:0});
+ expect(button('收手退回').textContent).toContain('失去护法机会');
+ expect(stage.textContent).not.toContain('毁去孤丹');
  button('整股破禁').click();await flush();
  expect(stage.textContent).toContain('两道光在匣角迎头相撞');
  const writes = vi.mocked(save).mock.calls.length;

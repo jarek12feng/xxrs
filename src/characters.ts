@@ -23,14 +23,15 @@ export function luchiView(
         : s.memories.confided || kind === "visit"
           ? "relieved"
           : "base";
-  const scene =
-    s.story.luchi === "distant"
-      ? null
-      : kind === "meeting"
-        ? "/characters/luchi-ferry.png"
-        : kind === "relic"
-          ? "/characters/luchi-relic.png"
-          : null;
+  // EventScene supplies the actor separately. Use unoccupied locations here.
+  const scene = s.story.luchi === "distant" || !kind ? null : {
+    meeting: "/art/initiation/herb-ferry-arrival.webp",
+    letter: "/art/scene2d/apothecary-floor-v1.png",
+    visit: "/art/scene2d/apothecary-floor-v1.png",
+    departure: "/art/scene2d/ferry.png",
+    crossing: "/art/world-story/qi/stone-ravine-vault.webp",
+    relic: "/art/qi-progression/qingshi-inner-platform.webp",
+  }[kind];
   const whereabouts =
     kind === "meeting"
       ? metOnRoad
@@ -57,14 +58,14 @@ export function luchiView(
   const known = delivered
     ? "父亲的亲笔来信已经送到陆家。他仍在雾海守着引航阵，母亲已让陆迟铺纸写回信。"
     : s.memories.confided
-      ? "他想筑基，是为了入山寻找失踪的父亲，让守灯的母亲不必再等。"
+      ? "父亲进山采药后失踪。母亲还在渡口点灯。陆迟说，他要往雾岭深处找一趟。"
       : s.story.stage === "unmet"
         ? "你还不知道渡口那名散修的故事。"
         : "寡言，记人恩情。旧剑上有三道刻痕，他从不肯换。";
   const quote =
     s.story.luchi === "stranger"
       ? kind === "meeting" && metOnRoad
-        ? "“上次一起救人的事，我记得。这封家书，想再托你一回。”"
+        ? "“上次一起救人，没顾上问。你下回过渡口，能替我捎封信么？”"
         : "渡口有人倚剑而坐，似乎在等一封回信。"
       : s.story.luchi === "foundation"
         ? s.realm

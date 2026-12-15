@@ -88,7 +88,7 @@ const hotspots = computed(() => [
   {
     id: "desk", kind: "person" as const, actorControl: true,
     label: live.value ? "司拍 · 拍卖管事" : "拍卖管事", speaker: live.value ? "司拍" : "拍卖管事",
-    speech: live.value ? auctionRostrumSpeech(props.venue, auction.value, props.game.month) : auctionDeskSpeech(props.venue, notice.value.announced),
+    speech: live.value ? auctionRostrumSpeech(props.venue, auction.value, props.game.month) : auctionDeskSpeech(props.venue, notice.value.announced, props.game.month >= notice.value.opens),
     x: stewardX.value, y: 58, speechAnchor: { x: stewardX.value, y: props.venue === "market" ? 59 : 46 },
   },
   {
@@ -148,8 +148,7 @@ const hotspots = computed(() => [
       <template v-if="active === 'desk'">
         <button v-if="live" @click="active = 'rostrum'">查看台上拍品</button>
         <p>
-          第 {{ notice.number }} 届：第 {{ notice.opens }} 月开场，第
-          {{ notice.closes }} 月截止入场。
+          第 {{ notice.number }} 届可于第 {{ notice.opens }} 至 {{ notice.closes - 1 }} 月入场。
         </p>
         <div class="desk-actions">
           <button
@@ -166,7 +165,7 @@ const hotspots = computed(() => [
         <p v-if="catalogError">{{ catalogError }}</p>
         <p v-if="auction && selected && !auction.closed && game.month < auction.opens && reason({ kind: 'wait' })">{{ reason({ kind: 'wait' }) }}</p>
         <p v-if="auction && game.month < auction.opens">
-          候会会推进年月、消耗剩余寿元，遇到剧情或寿尽即停；也可先离开筹资。
+          候会消耗寿元，遇事或寿尽即停。也可先离开筹资。
         </p>
         <details>
           <summary>查看会期规则</summary>
@@ -210,7 +209,7 @@ const hotspots = computed(() => [
           <ItemArt :id="art(exhibit.item)" :size="48" />
           <div>
             <h4>{{ lotInfo(exhibit.item).name }}</h4>
-            <small v-if="mark" class="lot-mark">{{ mark }}</small>
+            <small v-if="mark && (venue !== 'golden' || !live)" class="lot-mark">{{ mark }}</small>
             <p>{{ lotInfo(exhibit.item).hint }}</p>
             <small v-if="!live">起价 {{ formatStones(exhibit.opening) }}灵石 · 每口加 {{ formatStones(exhibit.step) }}灵石</small>
           </div>
@@ -239,6 +238,7 @@ const hotspots = computed(() => [
             <p class="bid-price">{{ lot.price < lot.opening
               ? "尚未有人出价"
               : `对手现价 ${formatStones(lot.price)}灵石` }}</p>
+            <small v-if="reason({ kind: 'bid' })" class="action-reason">{{ reason({ kind: "bid" }) }}</small>
             <div class="bid-controls">
               <button :disabled="busy || !!reason({ kind: 'bid' })" @click="act({ kind: 'bid' })">
                 出价 {{ formatStones(lot.price + lot.step) }}灵石
@@ -266,12 +266,12 @@ const hotspots = computed(() => [
           </div>
           <p v-if="reason({ kind: 'budget', value: budget })" class="action-reason">{{ reason({ kind: 'budget', value: budget }) }}</p>
           <p v-if="validStoneAmount(budget)">拟设上限 {{ formatStones(budget) }}灵石。</p>
-          <p>可填 0 至 1,000,000,000 的整数；设定上限不会预扣灵石。</p>
+          <p>可填 0 至 1,000,000,000 的整数。设定上限不扣灵石。</p>
           </details>
           <p v-if="!live">领取目录、入席与竞价不耗月份；落槌竞得时才付灵石。</p>
           <template v-if="live && lot">
             <p v-if="reason({ kind: 'pass' })">{{ reason({ kind: 'pass' }) }}</p>
-            <p v-if="reason({ kind: 'bid' })">{{ reason({ kind: "bid" }) }}</p>
+            <small v-if="mark && venue === 'golden'" class="lot-mark">{{ mark }}</small>
             <p v-if="lot.item === 'cultivationNotes' && game.study <= 2">
               落槌即得 · 心得 {{ game.study }} → {{ game.study + 2 }}。研修功法另备灵石与灵草，心得保留。
             </p>
@@ -425,6 +425,8 @@ const hotspots = computed(() => [
     max-height: 72%;
   }
 }
+.auction-world.bidding .lot-preview { margin-block: 0 4px; }
+.auction-world.bidding .lot-preview :is(h4, p) { margin-block: 2px; }
 .auction-world .bid-price {
   margin: 0;
 }

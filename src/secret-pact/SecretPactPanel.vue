@@ -407,7 +407,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 }
 @media (max-width:900px) { .pact-traveler { width:140px; height:200px; } }
 @media (min-width:901px) {
-  .secret-pact .narrative-stage.compact-inspector.inspecting:not(.in-combat):has(.pact-division-actions) :deep(.narrative-inspector) {
+  .secret-pact .narrative-stage.compact-inspector.inspecting:not(.in-combat):has(.pact-division-actions) :deep(.narrative-inspector:not(.conversation-actions)) {
     max-height: 62dvh;
   }
   .pact-actions.pact-division-actions {
@@ -415,6 +415,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
   .pact-division-actions button { padding:7px 9px; }
+  .pact-conversation .pact-actions.pact-division-actions button {
+    padding: 6px 9px;
+    line-height: 1.35;
+  }
+  .pact-conversation .pact-division-actions small { margin-top: 3px; line-height: 1.35; }
 }
 .secret-pact {
   height: 100%;

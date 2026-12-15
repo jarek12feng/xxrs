@@ -125,7 +125,7 @@ export function lizhaoOptions(s: State) {
       add("opponent", "应战韩砺舟 · 辨清外礁可带药脱身，取雇契须击败他。气势耗尽会陨落，可主动撤回整备", { kind: "fight" });
     add("opponent", `赔偿原订户，解除雇契 · 追索止。补药 ${publicRate("settled")}`, { kind: "negotiate" });
     if (l.pursuit === "defeated") {
-      add("opponent", `带雇契归港作证 · 港口撤去护送资格。补药 ${publicRate("exposed")}`, { kind: "expose" });
+      add("opponent", `带雇契归港作证 · 港口撤去韩砺舟的护送资格。补药 ${publicRate("exposed")}`, { kind: "expose" });
       add("opponent", `命他断约，放他离去 · 韩不再追。补药 ${publicRate("repelled")}`, { kind: "spare" });
       add("opponent", `杀死韩砺舟 · 私人接应断绝。补药 ${publicRate("killed")}`, {
         kind: "kill",

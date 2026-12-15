@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { dispatch, type Intent } from "../src/core";
-import { dialogueLead } from "../src/reading";
+import { dialogueLead, readingLead } from "../src/reading";
 
 vi.mock("../src/scene2d/renderer", () => ({ mountStage: () => { throw new Error("use accessible scene"); } }));
 
@@ -35,6 +35,15 @@ it("同一人的多段明确对白全部显示，不混入另一人的话", () =
   expect(dialogueLead(text, "郁青")).toBe("先备药。\n记得带绳。");
   expect(dialogueLead(text, "青嶂")).toBe("山口风大。");
   expect(dialogueLead("郁青点头。温蘅说：“回去吧。”", "郁青")).toBe("");
+});
+
+it("引号内的追问保留原标点，提到的人不会替别人开口", () => {
+  const text = "郁青收笔，青嶂问：「你看清了？！再看。」郁青低声答：『看清了。』";
+  expect(dialogueLead(text, "青嶂")).toBe("你看清了？！再看。");
+  expect(dialogueLead(text, "郁青")).toBe("看清了。");
+  expect(readingLead(text, 3, 1).lead).toBe("郁青收笔，青嶂问：「你看清了？！再看。」");
+  expect(dialogueLead("她按住陆迟的剑鞘：“慢着。”", "陆迟")).toBe("");
+  expect(dialogueLead("青嶂关的石碑上刻着「止步」", "青嶂")).toBe("");
 });
 
 it("郁青回访同时保留旅亭回音和护车后的补充对白", () => {

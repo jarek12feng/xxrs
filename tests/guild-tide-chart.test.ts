@@ -33,7 +33,7 @@ it("出发前按实际抵达月分别预告未张榜、可领目录、入场与�
   const arrival = (month: number) => auctionMapInfo({ ...atFerry, month }, "guild", 2)?.arrivalOpportunity;
   expect(arrival(1633)).toContain("第 1635 月抵达 · 目录尚未公布（第 1656 月张榜）");
   expect(arrival(1654)).toContain("第 1656 月抵达 · 可领目录（第 1680 月开场）");
-  expect(arrival(1678)).toContain("第 1680 月抵达 · 可以入场（第 1686 月截止）");
+  expect(arrival(1678)).toContain("第 1680 月抵达 · 可以入场（最迟第 1685 月入场）");
   expect(arrival(1684)).toContain("第 1686 月抵达 · 目录尚未公布（第 1776 月张榜）");
   expect(auctionMapInfo(atFerry, "guild")).toMatchObject({ arrivalOpportunity: "" });
   expect(atFerry.treasures.auction).toBeNull();

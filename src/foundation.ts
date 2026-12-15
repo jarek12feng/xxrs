@@ -37,7 +37,7 @@ export function relicJourneyError(s: State) {
   if (s.realm || hasFoundationRecipe(s)) return "遗府机缘已经取得";
   if (s.story.choice === "missed") return "";
   if (s.story.stage === "waiting" && s.month >= s.story.deadline) return "";
-  return "约定开府之月遗府开启，先修行并准备破阵手段";
+  return `青石遗府第 ${s.story.deadline} 月开启，先修行并备好破阵手段`;
 }
 export function foundationGoal(s: State) {
   if (s.realm) return "筑基已成：重返青嶂旧阵，尝试炼气时无法承受的交锋。";
@@ -50,7 +50,7 @@ export function foundationGoal(s: State) {
     return `遗府丹方还在。${s.qiJourney?.cultivation?.roots ? "玉髓芝已备好" : "循内府药图采玉髓芝"}，再备灵草与灵石开炉补丹。剑修也可依方炼制。`;
   if (s.story.choice === "missed")
     return "陆迟已独行，旧约无法挽回；你仍可独自重返遗府，闯过石阵取丹。";
-  return "约定开府之月与陆迟探青石遗府，争取自己的筑基丹与补炼丹方。修为达到 180，再备一种破阵手段即可；不必把所有属性练满。";
+  return `第 ${s.story.deadline} 月与陆迟同探青石遗府。修为达到 180，再备一种破阵手段，便可入府寻筑基丹和丹方。`;
 }
 
 // Shared by the preparation view and actual choice validation.
@@ -58,7 +58,7 @@ export function foundationPassages(s: State): Option[] {
   const alone = s.story.choice === "missed";
   const options = [
     ...(s.realm
-      ? [{ id: "protect", label: "以筑基修为护送", hint: "无伤通过 · 信任 +1" }]
+      ? [{ id: "protect", label: alone ? "以筑基修为穿阵" : "以筑基修为护送陆迟", hint: "无伤通过 · 信任 +1" }]
       : []),
     ...(s.inherited === "bond"
       ? [

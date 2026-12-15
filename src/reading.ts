@@ -7,7 +7,7 @@
 export function sentences(text: string): string[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
-  return (trimmed.match(/[^。！？!?]+[。！？!?]?[”」』’]*/gu) ?? [trimmed])
+  return (trimmed.match(/(?:[^。！？!?]+[。！？!?]*|[。！？!?]+)[”」』’]*/gu) ?? [trimmed])
     .map((line) => line.trim())
     .filter(Boolean);
 }
@@ -40,19 +40,23 @@ export function readingLead(
  * speaker, in order. Without a speaker, the first quote is used.
  */
 export function dialogueLead(text: string, speaker?: string): string {
-  const quotes = [...text.matchAll(/“([^”]+)”/gu)];
-  if (!quotes.length) return "";
-  if (!speaker) return quotes[0]![1]!;
+  const quotes = text.matchAll(/“([^”]+)”|「([^」]+)」|『([^』]+)』/gu);
   const spoken: string[] = [];
   let previousEnd = 0;
   for (const quote of quotes) {
+    const line = quote[1] ?? quote[2] ?? quote[3]!;
+    if (!speaker) return line;
     const start = quote.index ?? previousEnd;
     const clause = text
       .slice(previousEnd, start)
       .split(/[。！？!?；;]/u)
       .pop()!;
     previousEnd = start + quote[0].length;
-    if (clause.includes(speaker)) spoken.push(quote[1]!);
+    // Opening and road records introduce actors at a clause boundary.
+    // A name inside an action (e.g. 她按住陆迟的剑鞘) is not its subject.
+    const attribution = clause.split(/[，,]/u).map(part => part.trim()).reverse()
+      .find(part => part.startsWith(speaker) || /^(?:郁青|青嶂(?!关)|陆迟|温蘅|药工|守祠妖修|妖修|守簿人)/u.test(part));
+    if (attribution?.startsWith(speaker) && !attribution.startsWith("青嶂关")) spoken.push(line);
   }
   return spoken.join("\n");
 }

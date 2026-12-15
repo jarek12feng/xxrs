@@ -586,7 +586,7 @@ const hotspots = computed(() => [
   ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
-  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:43,y:40}] : []),
+  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',labelOnly:true,x:58,y:57}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,actorControl:!!estateHands.value,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
   ...(atWellEntrance.value ? [wellRim] : []),

@@ -4,6 +4,7 @@ import { isOldMove, oldCopy, oldUseMoves } from "./old-site-uses";
 import { isRidgeMove, ridgeField, ridgeMoves, ridgeSurveyCopy } from "./ridge-survey";
 import { suSites, type SuMove } from "./su-return";
 import { legacyCopy, legacyError, isLegacyMove } from "./ending-legacy";
+import { pendingSiege } from "./ending-state";
 import { bridgePatterns, isForgePattern, bridgePatternCopy } from "./forge-tempering";
 import { gateMoves, gateActionCopy, isGateMove } from "./gate";
 import { gateFieldDescription, gateGoal, gateRoad } from "./gate-ui";
@@ -74,6 +75,8 @@ export function nascentJourneyGoal(s: State) {
   if (!j || s.nascentSoul.ability !== "done") return "亲自护送测绘舟到岸。";
   if (j.travel) return `前往${titles[j.travel.to]}的行程尚余${j.travel.remaining}月。`;
   if (j.pilgrimage.monument && j.ending.outcome === "none") {
+    if (j.location === "gate" && pendingSiege(j.war))
+      return "三宗的旗阵封住了门阶。门前勘尺仍能试出三关的深浅。要正式叩门，先到「天门石台 · 三宗争渡」解围。";
     const place = pilgrimageView(j).description;
     const next = j.location === "home" ? "归卷书案上摆着此生的实证，可以衡量去留。" : j.location === "gate" ? "门前勘尺能试出三关的深浅。" : "回古渡静室可看去留案，也可到旧界闸观门。";
     return place + next;

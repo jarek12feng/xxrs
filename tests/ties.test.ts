@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "./rival-policy";
+import { socialConversation } from "../src/social-conversation";
 import { reading } from "../src/ties/story";
 import { legacyError, skyLetterReply } from "../src/nascent-journey/ending-legacy";
 import { stationGreeting, suCopy, suError } from "../src/nascent-journey/su-return";
@@ -52,7 +53,7 @@ import { nascentTrialPreview, nascentQuote } from "../src/nascent-soul/rules";
 import { crossingQuote } from "../src/nascent-soul/crossing";
 import { thunderExchange } from "../src/nascent-soul/thunder";
 import { result, trueBank, release } from "../src/conclave/old-debt/record";
-import { heartEvent } from "../src/social";
+import { heartEvent, dispatchSocial } from "../src/social";
 import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 import Scene from "../src/ties/LettersScene.vue";
 
@@ -1148,7 +1149,12 @@ it("贺崇与苏婉宁结契后，古渡撤阵容公船护航，借阵则退牌�
   expect(s.nascentJourney.war?.origin).toBe("thunder");
   expect(s.correspondence.letters.some(l => l.id === "fourth:invite")).toBe(false);
   deniedAtDock(s, "openLetter", "signTogether", "raceAlone", "challengeHe");
+  expect(socialConversation(s).join("")).toContain("撤了");
   const gone = trip(s, "banishHe");
+  expect(socialConversation(gone).join("")).toContain("船走远了");
+  const night = structuredClone(gone);
+  night.social.scene = {kind:"night", id:"night"};
+  expect(heartEvent(night)?.body).not.toContain("贺崇把灯芯");
   expect(tieTitle(gone)).toContain("道侣");
   expect(reading(gone)).toContain("新住址");
   const lost = trip(s, "honorHe", "warRetreat");
@@ -1165,6 +1171,13 @@ it("贺崇与苏婉宁结契后，古渡撤阵容公船护航，借阵则退牌�
     expect(r.nascentJourney.note).toContain(fair ? "空盘" : "潮阵先动");
     expect(r.ties?.loss).toBeUndefined();
     expect(tieTitle(r)).toContain(fair ? "丧夫" : "绝交");
+    expect(socialConversation(r)).toEqual([]);
+    // 仅核对擂台结算是否越过人物在场限制，古渡现场不能直接开擂。
+    const duel = structuredClone(r);
+    duel.social.arena.duel = {opponent:0, turn:0, hp:20, maxHp:20, enemyHp:23, log:[]};
+    const withdrawn = dispatchSocial(duel, {type:"arenaWithdraw", id:"aside"}, state => state);
+    expect(withdrawn.social.arena.duel).toBeNull();
+    expect(withdrawn.log.slice(0, 2).map(l => l.text).join("")).not.toContain("苏婉宁递来热茶");
     expect(reading(r)).toContain(fair ? "契环" : "阵钉");
     expect(contactBoundary(r)).toContain(fair ? "撤阵" : "退回");
     expect(privateEscort(r)).toBe(false);

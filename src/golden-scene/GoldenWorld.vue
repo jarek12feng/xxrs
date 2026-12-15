@@ -181,7 +181,7 @@ watch(
       ) {
         const positions: Record<string, number> = inRuins.value
           ? { path: 52, arena: 31, exit: 18 }
-          : shore.value ? { friends: 30, gu: 30, ye: 30, merchant: 65, exit: 18 } : {
+          : shore.value ? { friends: 35, gu: 35, ye: 35, merchant: 65, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,

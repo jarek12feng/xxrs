@@ -74,7 +74,7 @@ export function foundationPreparation(s: State) {
     timing: s.foundation >= 24
       ? waiting ? `根基已圆满。距赴约还有 ${s.story.deadline - s.month} 月，可继续修炼、整备或候约。` : "根基已圆满。"
       : waiting
-      ? `距赴约还有 ${s.story.deadline - s.month} 月。固本一次需六月、灵石 ${retreatStones}，根基 +${foundationGain}、修为 +${qiGain}；结束在约定开府之月或更晚会失约。提前积满修为，可把余下月份用于固本、历练或劳作，也可直接候约，不必练满。`
+      ? `距赴约还有 ${s.story.deadline - s.month} 月。固本一次需 6 个月、灵石 ${retreatStones}，根基 +${foundationGain}、修为 +${qiGain}；第 ${s.story.deadline} 月或更晚出关会失约。修为已满也可直接候约。`
       : `${hasFoundationRecipe(s) || s.pills ? "取丹后" : "探府前"}固本需六月、灵石 ${retreatStones}；根基 +${foundationGain}、修为 +${qiGain}。准备会消耗月份，提高把握与尽早叩关请自行权衡。`,
     optional:
       !s.realm && s.qi >= 180 && !locked

@@ -23,7 +23,8 @@ const greetings = {
   },
 } as const;
 
-export function auctionDeskSpeech(venue: Venue, announced: boolean): string {
+export function auctionDeskSpeech(venue: Venue, announced: boolean, open = false): string {
+  if (open && venue === "golden") return "白玉台前已开席。道友看过目录，便可到台前入席。";
   const greeting = greetings[venue];
   return announced ? greeting.announced : greeting.early;
 }

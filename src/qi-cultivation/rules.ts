@@ -182,7 +182,7 @@ export function runCultivation(
     };
     return note(
       kind === "relic"
-        ? "丹匣外还有六重封纹，强取会毁去孤丹。你须稳住阵压，再逐层剥离封纹；可整股破禁，也可沿纹慢解。"
+        ? "阵压到 5 或灵息耗尽会受伤。失手后可重新解封。"
         : kind === "circulation"
           ? "半年收心行功，灵息已满，经脉尚窄。每次运转都会积下脉压；可分股慢行，也可整股推进后及时舒脉。"
           : kind === "herb"
@@ -202,6 +202,9 @@ export function runCultivation(
       s.story.stage = "resolved";
       s.story.choice = "missed";
       s.story.luchi = "distant";
+      return note(input.story.choice === "missed"
+        ? "你合上丹匣，独自退出遗府。再来时要从头解封。"
+        : "你退出遗府。陆迟独自往里走去。此后陆迟不再为你护法，仍可独自回来解封取丹。");
     }
     return note(
       "你收手退回。已用物资与年月不退，未领取成果；可以休整后重新尝试。",
@@ -293,7 +296,7 @@ export function runCultivation(
     } else if (w.kind === "relic") {
       p.relic = true;
       text =
-        "六重封纹逐一熄灭，丹匣完好打开。你亲手护住了这枚孤丹，丹方和内府图也得以保存。现在可以决定丹药归属。";
+        "六重封纹逐一熄灭，丹匣完好打开。匣里躺着一枚筑基丹，匣底的丹方和内府图也完好无损。";
     } else if (w.kind === "circulation") {
       p.middle = true;
       const previousRoot = s.foundation;

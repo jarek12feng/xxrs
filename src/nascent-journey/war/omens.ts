@@ -44,7 +44,7 @@ export function passageRumor(
   if (occupied(w, k, s.month)) return report[1];
   const left = w.opened + fronts[k].deadline - s.month;
   if (left <= months)
-    return report[0] + " 船夫按住缆绳。「等咱们到了，他们就封山了。」";
+    return report[0] + " 船夫按住缆绳。「等咱们到了，他们就把路封死了。」";
   if (left <= 12) return report[0] + " 封山令上还剩 " + left + " 月。";
   return report[0];
 }

@@ -263,6 +263,8 @@ it("可以暂缓后再答应，也能明确选择只作同道，读档与高好�
   const start = play(home, "reprint");
   const p = journeyPlayer(start);
   p.send({ type: "confess" });
+  expect(heartEvent(p.state)?.body).toContain("心上的人");
+  expect(heartEvent(p.state)?.body).not.toContain("道侣");
   p.send({
     type: "choose",
     instanceId: p.state.social.scene!.id,

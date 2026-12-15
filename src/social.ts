@@ -1,3 +1,4 @@
+import {companionPresent} from "./friend-journey/presence";
 import {bereaved,chartLines,chartNight,ended,former,married,tieTitle,unbound} from "./ties/record";
 import { parting, romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { quoteSettlement, settleResources } from "./economy";
@@ -194,6 +195,9 @@ export function relationship(s: State) {
           : "尚未相识";
 }
 export function relationshipGoal(s: State) {
+  if (s.ties?.loss?.heard === undefined && s.ties?.loss) return "腰牌还在你手里。打开「两封旧信」，可亲自去下游报丧。";
+  if (married(s) && s.nascentJourney?.war?.north && !s.nascentJourney.war.feud)
+    return "贺崇在外海古渡等你应战。苏婉宁请你撤去潮阵。";
   if(s.ties?.voyage&&!s.ties.voyage.route)return "药船尚未返航。回信前还能托人捎东西过去。";
   if(unbound(s)||former(s)||s.ties?.voyage)return "旧约和她捎来的消息，都收在「两封旧信」里。";
   if (!s.social.gender) return "请先于人物处择定角色性别，再去山门外相识。";
@@ -299,7 +303,7 @@ export function heartEvent(s: State): EventView | null {
       options: [
         {
           id: "care",
-          label: "用灵草照料伤者，让对方安心记路",
+          label: s.social.gender === "male" ? "我给药工上药，你看着脚下" : "我给药工上药，你去接阵纹",
           hint: "灵草 −4",
           disabled: s.herbs < 4 ? "需灵草 4" : undefined,
         },
@@ -319,7 +323,7 @@ export function heartEvent(s: State): EventView | null {
   if (kind === "night" && chartNight(s))
     return {
       title: "灯下 · 公图留名",
-      body: (married(s) ? "贺崇把灯芯挑亮，又往旁边挪了挪，腾出半张桌子。" : "") +
+      body: (married(s) && !s.ties?.loss && !s.nascentJourney?.war?.feud ? "贺崇把灯芯挑亮，又往旁边挪了挪，腾出半张桌子。" : "") +
         "苏婉宁展开药工们带回的图。「"+chartLines.join("")+"」",
       options: [
         {id:"promise",label:"明早我把副图带给守路人",hint:"约好送图"},
@@ -339,7 +343,7 @@ export function heartEvent(s: State): EventView | null {
         {
           id: "honest",
           label: s.social.gender === "female" ? "我这趟说不准几时回来。得空便来见你" : "我不能许下归期，但不想与你就此走散",
-          hint: "坦诚自己的不足",
+          hint: "不定归期，仍留着联系",
         },
       ],
     };
@@ -454,13 +458,14 @@ export function arenaRound(s: State, stance: Stance, art?: CombatArt, order: Spi
 function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
     d = a.duel!;
+  const present = s.social.met && companionPresent(s);
   if (win) {
     const prize = arenaPrizeText(s, d.opponent);
     if (settleResources(s, {}, arenaPrize(s, d.opponent)).error) return false;
     grantTechnique(s, rivals[d.opponent].prize.technique);
     a.wins++;
     a.last = `击败${rivals[d.opponent].name}：${prize}。`;
-    if (s.social.met && !a.invited && !bereaved(s) && (!s.ties?.voyage||s.ties.voyage.route)) {
+    if (present && !a.invited) {
       a.invited = true;
       note(
         s,
@@ -471,7 +476,7 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
     a.losses++;
     if (!withdrawal) s.injury = Math.min(6, s.injury + 1);
     a.last = `${withdrawal ? "主动认负" : "本场落败"}：${rivals[d.opponent].name}守住了擂台。${withdrawal ? "没有新增伤势。下回可直接报名，无须再观摩。" : "伤势 +1。"}`;
-    if (s.social.met)
+    if (present)
       note(
         s,
         `${companion(s)!.name}递来热茶：“手还抖呢，茶碗给我。哪一招没接住？你慢慢说。”`,
@@ -601,7 +606,8 @@ export function dispatchSocial(
         );
       }
       if (kind==="pledge" && c.option==="friends")
-        note(s,"苏婉宁低头把两张船票分开。过了好一会儿，她递了一张给你。「那就说定了。下回碰到难走的路，可别跟我客气。」你们约定，此生只作同道。");
+        note(s,s.foundationJourney.cliff?.end ? "苏婉宁低头把两张船票分开。过了好一会儿，她递了一张给你。「那就说定了。下回碰到难走的路，可别跟我客气。」你们约定，此生只作同道。"
+          : "苏婉宁把归途图折回去，手在折痕上停了一停。「好。往后碰见难走的路，照旧叫我。」你们约定，此生只作同道。");
       s.social.answers[kind] = c.option;
       s.social.scene = null;
       if (kind === "background")

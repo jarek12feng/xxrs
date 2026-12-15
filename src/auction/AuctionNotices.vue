@@ -20,8 +20,8 @@ const known = computed(() =>
     <article v-for="entry in known" :key="entry.venue">
       <h4>{{ entry.def.place }} · {{ entry.def.name }}</h4>
       <p>
-        第 {{ entry.notice.opens }} 月开场，第
-        {{ entry.notice.closes }} 月截止。参拍须前往当地拍卖行。
+        第 {{ entry.notice.opens }} 月开场，最迟第
+        {{ entry.notice.closes - 1 }} 月入场。参拍须前往当地拍卖行。
       </p>
       <p v-if="entry.notice.saved">
         已收目录：{{

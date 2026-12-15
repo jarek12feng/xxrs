@@ -486,6 +486,8 @@ it("分取与离府回执分开结算，重读仍能认清哪一方先毁约", (
       expect(settled.secretPact.settled).toBe(true);
       expect(settled.secretPact.manual).toBe(false);
       expect(settled.secretPact.last).toContain("玉简留在贺崇手里");
+      expect(pactView(settled).relationship).toBe("玉简之争已结");
+      expect(pactView(settled).next).toContain("这枚玉简");
       expect(settled.secretPact.last).not.toContain("法门保留");
       expect(settled.stones).toBe(saved.stones);
     }

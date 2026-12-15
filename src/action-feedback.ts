@@ -625,6 +625,14 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.title=after.crafted>before.crafted?'筑基丹 · 开炉成丹':after.qiJourney.cultivation.relic&&!before.qiJourney.cultivation.relic?'遗府封纹 · 破禁成功':after.qiJourney.cultivation.middle&&!before.qiJourney.cultivation.middle?'炼气中期 · 小周天贯通':after.qiJourney.cultivation.roots>before.qiJourney.cultivation.roots?'玉髓芝已收入药匣':after.journey.duties>before.journey.duties?'师门委托 · 验收完成':'收势退回';
     receipt.spotlight=true;receipt.notes=[after.qiJourney.cultivation.last];
     if (receipt.title === '收势退回') receipt.next='本次未领取成果；可以休整后重新尝试。';
+    if (before.qiJourney.cultivation.work.kind === "relic" && after.pending?.kind === "relic") {
+      if (after.qiJourney.cultivation.relic) {
+        receipt.next = after.story.choice === "missed" ? "取丹时也记得拓下丹方。" : "匣里只有一枚丹药。该留给谁，听听陆迟怎么说。";
+      } else {
+        receipt.title = "封丹阵未解";
+        receipt.next = "丹匣还在石台上。可再试一次，也可退出遗府。";
+      }
+    }
     if (receipt.title === '收势退回' && before.qiJourney.cultivation.work.kind === 'alchemy' && intent.type === 'qiJourney' && intent.action !== 'cultivation:withdraw') {
       receipt.title='筑基丹 · 这一炉毁了';receipt.tone='warning';receipt.next='丹方仍在。下炉要另备玉髓芝与辅药。';
     }

@@ -19,7 +19,8 @@ import {
 } from "../src/nascent-journey/rules";
 import EndingPreview from "../src/nascent-journey/EndingPreview.vue";
 import { warTell, warRound } from "../src/nascent-journey/war/bout";
-import { cast } from "../src/nascent-journey/war/story";
+import { cast, terms } from "../src/nascent-journey/war/story";
+import { nascentJourneyGoal } from "../src/nascent-journey/view";
 import type { War } from "../src/nascent-journey/war/record";
 
 function step(initial: State, ...moves: NascentJourneyMove[]) {
@@ -66,6 +67,21 @@ function forecast(s: State) {
   app.unmount();
   return text;
 }
+
+it("天门石台只报当地动静，五桩尽取后不再说有余桩供阵", () => {
+  const s = gate();
+  expect(nascentJourneyGoal(s)).not.toMatch(/末畦|解围/);
+  const w = (s.nascentJourney.war = possessions(s));
+  expect(nascentJourneyGoal(s)).toContain("天门石台 · 三宗争渡");
+  expect(cast(s).text).toContain("无一回应");
+  delete w.claims.gate;
+  expect(cast(s).text).toContain("还有 1 处为他供阵");
+  expect(cast(s).text).toContain("定界神石");
+  expect(terms(s, "league")).toContain("四株灵草");
+  w.siege = "shared";
+  expect(nascentJourneyGoal(s)).toContain("侧门");
+  expect(nascentJourneyGoal(s)).not.toContain("解围");
+});
 
 it("有战利品才须先破围。旧角色空手叩门不受阻，割让只扣失去的宝物", () => {
   const s = gate();

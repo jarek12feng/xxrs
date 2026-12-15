@@ -206,7 +206,7 @@ export function applyAuction(s: State, a: AuctionAction): boolean {
       schedule.opens +
       auctionVenues[a.venue].period -
       auctionVenues[a.venue].notice;
-    t.last = `第 ${schedule.number} 届目录已公布，第 ${schedule.opens} 月开场，第 ${schedule.closes} 月截止入场。可先离开筹资，本届拍品不变。`;
+    t.last = `第 ${schedule.number} 届目录已公布，第 ${schedule.opens} 月开场，最迟第 ${schedule.closes - 1} 月入场。可先离开筹资，本届拍品不变。`;
   } else if (a.kind === "budget") {
     t.auction!.budget = a.value;
     t.last = `每口出价上限设为 ${formatStones(a.value)}灵石。`;
@@ -289,7 +289,7 @@ export function auctionTimingWarnings(s: State, months: number): string[] {
       s.month < a.closes &&
       s.month + months >= a.closes
       ? [
-          `本次安排可能错过${auctionVenues[v].name}第 ${a.number} 届（第 ${a.closes} 月截止入场）。若要赴会，请缩短安排并预留路程；继续则等候下届。`,
+          `本次安排可能错过${auctionVenues[v].name}第 ${a.number} 届（最迟第 ${a.closes - 1} 月入场）。若要赴会，请缩短安排并预留路程；继续则等候下届。`,
         ]
       : [];
   });

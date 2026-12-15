@@ -178,7 +178,7 @@ it.each(["gift", "self"] as const)("a cultivator already past foundation gets a 
   expect(n.story.choice).toBe(option);
   const farewell = n.log.slice(s.log.length).map((entry) => entry.text).join("");
   expect(farewell).toContain(option === "gift" ? "雾岭那一趟，你还肯跟我去么" : "你若往雾岭去，替我打听打听我爹");
-  expect(farewell).not.toMatch(/等你过了这关|等你叩关/);
+  expect(farewell).not.toMatch(/等你过了这关|等你叩关|想知道筑基之后/);
 });
 it("completed goals do not send players back to completed arena or shrine", () => {
   const s = prepared();

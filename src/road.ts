@@ -441,7 +441,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "talk":
       r.met = true;
       r.result =
-        "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。药队在那里等伤药。若你肯帮我备好，我便把这截图给你，你也能沿路亲自过去。”";
+        "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。那边还等着伤药。你帮我把药备齐，这半张图就归你。”";
       break;
     case "accept":
       r.commission = true;
@@ -497,10 +497,10 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "friend":
       r.route = action;
       r.result = {
-        art: "你决定用功法稳住护体。学会后必须装配；神识与根基仍会影响把握。",
-        relic: "你决定准备灵器。归元灵瓶能抵御山瘴；炼好后记得装配。",
+        art: "风一紧，护体灵气就散了。过关前装配一门主修或辅修功法。神识与根基也能帮你站稳。",
+        relic: "山瘴贴着石阶往上涌。过关前装配一件灵器，归元灵瓶就能用。",
         friend:
-          "你决定与郁青同行。他能辨路，却不能替你承受风壁；自己仍须筑基。",
+          "图上有一段背风的石阶，得请郁青带路。风壁还得自己过，须先筑基。",
       }[action];
       break;
     case "invite":

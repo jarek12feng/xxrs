@@ -18,7 +18,7 @@ it("郁青初识与旧名字回访的实际结果能显示人物对白", () => {
   const first = runRoad(s, "talk", "first-talk");
   const direction = dialogueLead(first.adventure.road.result, "郁青");
   expect(direction).toContain("青嶂关前还走得通的药道");
-  expect(direction).toContain("若你肯帮我备好，我便把这截图给你");
+  expect(direction).toContain("你帮我把药备齐，这半张图就归你");
   first.adventure.road.stage = "lookout";
   first.adventure.road.passed = true;
   first.adventure.road.discoveries.push("names");

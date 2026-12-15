@@ -284,11 +284,11 @@ export function nextGoal(s: State) {
   if (s.pending) return "完成眼前的选择，时间已暂停。";
   if (s.story.stage === "unmet") return "第三个月，去渡口认识同行之人。";
   if (s.story.stage === "waiting" && !s.memories.letter && s.month < 12)
-    return `第十二月，陆迟邀你煮茶叙旧；还有 ${12 - s.month} 个月。约定开府之月仍须赴约。`;
+    return `再过 ${12 - s.month} 个月，陆迟邀你煮茶。你们约好第 ${s.story.deadline} 月去青石遗府。`;
   if (s.story.stage === "waiting" && !s.memories.visit && s.month < 24)
-    return `第二十四月，陆迟将带回山外消息；还有 ${24 - s.month} 个月。约定开府之月仍须赴约。`;
+    return `再过 ${24 - s.month} 个月，陆迟会带回山外的消息。第 ${s.story.deadline} 月在渡口会合。`;
   if (s.story.stage === "waiting")
-    return `约定开府之月与陆迟会合，还剩 ${Math.max(0, s.story.deadline - s.month)} 个月。闭关六个月若跨过约期，将失约。`;
+    return `第 ${s.story.deadline} 月与陆迟在渡口会合，还剩 ${Math.max(0, s.story.deadline - s.month)} 个月。闭关固本须在第 ${s.story.deadline - 1} 月或更早出关，才赶得上。`;
   if (s.realm === 0) return foundationGoal(s);
   return "此段修行将告一段落。";
 }
@@ -307,7 +307,7 @@ export function eventView(s: State): EventView | null {
         body:
           s.inherited === "bond"
             ? "渡口少年自称陆迟。他剑柄上的刻痕，与你梦中的旧约一模一样。那场遗府之行，仿佛已经发生过。"
-            : "负伤的散修陆迟托你寄一封家书。他提起约定开府之月开启的青石遗府，愿与你一起寻找筑基机缘。",
+            : `陆迟按着伤口，把没封口的家书翻过来。背面画着去青石遗府的水路，旁边注着第 ${s.story.deadline} 月开府。`,
         options: [
           ...(s.inherited === "bond"
             ? [o("remember", "说出梦中的旧约", "无需灵石 · 信任 3 · 前缘专属")]
@@ -320,7 +320,7 @@ export function eventView(s: State): EventView | null {
           ),
           o(
             "promise",
-            "替他送信，约定同行",
+            "答应替他送信，约定同行",
             `不花灵石 · 信任 1 · 第 ${s.story.deadline} 月赴约`,
           ),
         ],
@@ -328,7 +328,7 @@ export function eventView(s: State): EventView | null {
     case "letter":
       return {
         title: "未寄出的家书",
-        body: "茶已凉了，陆迟才把那封家书翻到背面。信还没封口。",
+        body: "茶凉了两回，陆迟总算写完了那两行字。他吹干墨迹，把信推到你手边。",
         options: [
           o("listen", "陪他把这盏茶喝完", "信任 +1 · 记下他的心愿，不消耗月份"),
           o(
@@ -343,7 +343,7 @@ export function eventView(s: State): EventView | null {
     case "visit":
       return {
         title: "风雪里的一盏灯",
-        body: "山门外的雪还没化，陆迟已经把药包放在桌上。“上回是你帮我。这次，换我。”他没有带稀世灵物，只带来跑了三处集市换来的灵草、温养经脉的药，以及一卷他反复读过的残诀。你可以告诉他眼下最需要什么。",
+        body: "陆迟掸去肩头的雪，解开包袱。两包药并排搁着，一包鲜草，一包散剂。底下还压着一卷翻得起毛的残诀。",
         options: [
           o("herbs", "收下灵草，留作炼丹", "灵草 +4 · 陆迟仍保留其他物资"),
           o(
@@ -395,10 +395,10 @@ export function eventView(s: State): EventView | null {
             "withdraw",
             "退出石阵，回去准备",
             alone
-              ? "不耗月份、不发奖励；准备好后可独自再来"
+              ? "不耗时，未取丹。备好后可独自再来"
               : s.realm >= 1
-                ? "不耗月份、不发奖励；陆迟先行，之后可独自重返遗府"
-                : "不耗月份、不发奖励；陆迟先行，失去护法机会，之后可独自重返遗府",
+                ? "不耗时，未取丹。陆迟先行，你可独自再来"
+                : "不耗时，未取丹。陆迟先行，你会失去护法机会。可独自再来",
           ),
         ]),
       };
@@ -608,7 +608,7 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       if (c.option === "aid") s.stones -= 8;
       record(
         s,
-        `${option.label}。陆迟与你定下约定开府之月的渡口之约。信任 ${s.story.trust}。`,
+        `${option.label}。你和陆迟约好第 ${s.story.deadline} 月在渡口会合。信任 ${s.story.trust}。`,
         "major",
       );
     } else if (kind === "letter") {
@@ -718,7 +718,9 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
           s,
           alone
             ? "三个月后，你独自离开遗府，带着丹方回到听松山。"
-            : "三个月后，你们带着丹方离开遗府。回望石门时，你试着抬手引气，想知道筑基之后，眼前的山风会不会也变得不同。",
+            : s.realm >= 1
+              ? "三个月后，你们带着丹方离开遗府。来时堵在石门外的瘴气，被你一袖拂散。"
+              : "三个月后，你们带着丹方离开遗府。回望石门时，你试着抬手引气，想知道筑基之后，眼前的山风会不会也变得不同。",
         );
         maybeFinish(s);
       }

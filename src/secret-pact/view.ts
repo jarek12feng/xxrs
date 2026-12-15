@@ -60,29 +60,29 @@ export function pactView(s: State) {
       "玉简只有一枚，受法时简会裂开。贺崇解下钱袋，叶照在石台另一头摊开旧约。";
     add(
       "yield",
-      "让他受法，收下补偿",
-      `简归贺崇。得灵石 ${pactCompensation}，离府有人接绳，他日还会捎补给。`,
+      "让他受法",
+      `得灵石 ${pactCompensation}，叶照接绳，日后有补给。`,
     );
     add(
       "insist",
       "拒绝让宝，要求依约商议",
-      "贺崇会争简，叶照仍守外桩。可应战，也可退出。",
+      "贺崇拔剑，叶照守桩。可战可退。",
     );
     const recoil = vowRecoilQuote(s, 'pactSeize');
     add(
       "seize",
-      "趁验阵先夺玉简",
-      "引发交锋，叶照撤护。独自出府，贺崇断了补给。" + (recoil ? `${recoil}。` : ""),
+      "趁验阵夺简",
+      "你先毁约。叶照撤护，须独自出府。" + (recoil ? `${recoil}。` : ""),
     );
     add(
       "leave",
-      "不争此物，保全所得离府",
-      "放下玉简，保留此前所得，双方不结仇。",
+      "留下玉简",
+      "保留主材，独自离府。此事不结怨。",
     );
   } else if (p.stage === "betrayed") {
     next =
       p.aggressor === "rival"
-        ? "贺崇把玉简扣进掌心。叶照退到外桩旁，让出了石台。你的材料袋还在身边。"
+        ? "叶照在外桩打了个活结。「要走就拉绳。我守着门，等你出来。」"
         : "贺崇横剑拦住石台。叶照把阵盘收了起来，手已离开归绳。";
     add(
       "leave",
@@ -93,7 +93,7 @@ export function pactView(s: State) {
     const enemy = ["won", "seized", "retreated"].includes(p.outcome);
     const division = pactDivisionRecord(p);
     const afterDivision = p.settled
-      ? "旧怨已了，双方不再追索，交情亦未恢复。继续自己的修行，无须重复回府。"
+      ? "驿主在照玄旧约上盖了印。往后谁也不得再讨这枚玉简。"
       : enemy
         ? "断碑驿可见证止争，也可先走自己的修行路。"
         : p.trial === "complete"
@@ -111,10 +111,10 @@ export function pactView(s: State) {
     if (enemy && !p.settled && !p.hazard)
       add(
         "settle",
-        "传信了结旧怨",
+        "传信了结玉简之争",
         p.manual && p.aggressor === "player"
           ? `灵草 6、灵石 ${pactCompensation}，助他另寻治伤之法；保留已学护脉法，双方不再追索，不恢复同行。`
-          : p.manual ? "叶照核对先毁约的事实，免费止争；已学护脉法保留，不欠玉简。" : "放弃追索玉简，双方互不寻仇；不恢复同行。",
+          : p.manual ? "叶照核对先毁约的事实，免费止争；已学护脉法保留，不欠玉简。" : "放弃追索玉简。止争约只管这一桩，不恢复同行。",
       );
   }
   const atInn = p.site === "brokenStele";
@@ -128,7 +128,7 @@ export function pactView(s: State) {
         ? "贺崇把剑挂回腰间，右手拢进袖口。「照玄出来那天，我还得用左手拎它。」"
         : "贺崇翻过右腕，剑尖贴着砖缝折回。听见脚步，他抬起眼：「来，陪我拆三招？」"
       : p.settled
-      ? "止争约已经签定。驿主收起双方的原信，此后再无追索。"
+      ? "驿主收起双方的原信，在止争约上写下「照玄玉简，两清」。"
       : `${p.manual ? "护路修士替贺崇送来原信" : "贺崇带着原信赴约"}，驿主已腾出空院。可请叶照作证核对旧约，也可到院中较量。`;
     if (friendly && !p.sparred)
       add("spar", "与贺崇拆三招", "当场切磋，不耗年月和物资，失手也不添伤。");
@@ -190,7 +190,7 @@ export function pactView(s: State) {
         "请药队下次过老药铺时，先打听谁还在那里，再转交回信。",
       ],
       ["keepHome", "收好家乡旧信", "把旧信收回行囊，这一趟先不捎话。"],
-      ["notice", "收断碑驿来信", "只在安全交接后告知，没有隐藏期限。"],
+      ["notice", "收断碑驿来信", "驿主留了原信，何时去都可。"],
       ["preparePursuit", "备好对质药包", "灵草 2；失误承伤从 45 降至 35。"],
       [
         "confront",
@@ -235,7 +235,7 @@ export function pactView(s: State) {
       (p.stage === "betrayed" ||
         (p.outcome === "retreated" && !p.settled)),
     relationship: p.settled
-      ? "旧怨已了"
+      ? "玉简之争已结"
       : p.aggressor === "player"
         ? "你先夺简 · 失信于叶照"
         : p.aggressor === "rival"

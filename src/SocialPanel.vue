@@ -379,7 +379,7 @@ const intentText: Record<Stance, string> = {
               >
               <p v-if="ended(game)" class="muted">{{former(game)?"旧约已还，曾经的定情留在两人的记忆里。":""}}{{contactBoundary(game)||"你们各有去处。相处和送礼都不会改变已经说定的事。"}}</p>
               <p v-else class="muted">
-                <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契均可自选，不影响突破。
+                <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契都随你心意，独修也能突破。
               </p>
             </article>
             <button
@@ -452,26 +452,27 @@ const intentText: Record<Stance, string> = {
             <details v-if="game.social.met" class="memory-review">
               <summary>回看共同记忆</summary>
               <p v-if="game.social.answers.meet">
-                山门初逢：{{
+                初逢：{{
                   {
                     bridge: "你与苏婉宁在青嶂共同开路，交换姓名。",
-                    help: "你用灵草帮忙辨路。",
-                    share: "你分享了识路心得。",
+                    help: game.social.gender === "male" ? "你用灵草帮忙辨路。" : "你拿灵草替尹照川包扎了手指。",
+                    share: game.social.gender === "male" ? "你分享了识路心得。" : "你与尹照川核过引路阵的残纹。",
+                    recognize: game.social.gender === "male" ? "你认出了药庐门旁改过的路图。" : "你认出了坊市那盏旧灯的修法。",
                     listen: "你认真听完了对方的故事。",
-                  }[game.social.answers.meet as "bridge" | "help" | "share" | "listen"]
+                  }[game.social.answers.meet as "bridge" | "help" | "share" | "listen" | "recognize"]
                 }}
               </p>
               <p v-if="game.social.answers.walk">
                 雨中旧路：{{
                   {
-                    care: "你照料受伤药工，让对方安心记路。",
+                    care: "你在崖下替受伤的药工敷药。",
                     mark: "你与对方标出安全通路。",
                     stay: "你留下来陪大家走回去。",
                   }[game.social.answers.walk as "care" | "mark" | "stay"]
                 }}
               </p>
               <p v-if="game.social.answers.night">
-                你们曾在灯下谈起各自的行程。
+                你们记得灯下那一晚，桌上摊着{{ game.social.gender === "male" ? "一张路图" : "一册经书" }}。
               </p>
               <p v-if="game.social.answers.watch">
                 胜负之外：你愿让对方看到认真准备、也会失误的自己。
@@ -672,7 +673,7 @@ const intentText: Record<Stance, string> = {
           <ArenaBuildGuide v-if="!duel" />
           <p
             v-if="
-              game.social.arena.invited &&
+              atHome && game.social.arena.invited &&
               !game.social.memories.includes('watch')
             "
             class="next-goal"

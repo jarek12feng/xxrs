@@ -78,6 +78,7 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   await click("沿侧堤实测");
   await click("苏婉宁");
   const resolved = game.value;
+  expect(document.querySelector(".spoken-accessible")?.textContent).toContain("先告诉他们哪儿走不得");
   await click("暂留完整底图");
   const receipt = actionReceipt(resolved, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "share", sharing: "private"}}});
   expect(receipt?.title).toBe("险点已告知 · 底图暂留");

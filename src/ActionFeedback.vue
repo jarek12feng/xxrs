@@ -471,7 +471,23 @@ const ritualText = {
   border-color:#b69457; border-left-color:#497452;
 }
 .feedback-layer .action-feedback .earned-item .result,
-.feedback-layer .action-feedback .receipt-changes li.earned-prize span { color:#5a4123; }
+.feedback-layer .action-feedback:not(.playing) .receipt-changes li span { color:#5a4123; }
+.feedback-layer .action-feedback:not(.playing) .receipt-changes li {
+  background: #81552a0a;
+  border-color: #81552a35;
+}
+.feedback-layer .action-feedback:not(.playing) .receipt-changes li.gain { background: #38674012; }
+@media (min-width: 901px) and (max-height: 840px) {
+  .feedback-layer .action-feedback:not(.playing):has(.reply-person) {
+    .receipt-body { padding: 18px 24px; }
+    .reply-person { padding: 6px 0; }
+    .reply-person img { width: 62px; height: 84px; }
+    .relationship-change { padding: 6px 10px; }
+    .receipt-changes { margin: 10px 0; }
+    .receipt-changes:has(li:only-child) { grid-template-columns: 1fr; }
+    .receipt-changes li:only-child { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  }
+}
 .action-feedback {
   --feedback-accent: #b8d9cb;
   border: 1px solid #789b855e;

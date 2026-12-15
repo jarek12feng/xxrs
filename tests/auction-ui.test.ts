@@ -226,6 +226,8 @@ it("从目录回到管事候会，显示场内反馈并能去拍台入席", asyn
     expect(game.value.month).toBe(start.month);
     await click("在当地候会");
     expect(game.value.month).toBe(start.month + 2);
+    expect(host.querySelector(".spoken-accessible")?.textContent).toContain("白玉台前已开席");
+    expect(host.textContent).toContain(`至 ${game.value.treasures.auction!.closes - 1} 月入场`);
     expect(host.querySelector(".auction-receipt")?.textContent).toContain("候会结束");
     await click("展开本届目录");
     await click("去拍台入席");

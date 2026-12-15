@@ -273,7 +273,7 @@ describe("broken stele and ordinary foundation scenes", () => {
       expect(act(s, "witness")).toBe(s);
       expect(act(s, "confront")).toBe(s);
       expect(pactDestinationError(s, "brokenStele")).toBeTruthy();
-      expect(pactView(s).relationship).toBe("旧怨已了");
+      expect(pactView(s).relationship).toBe("玉简之争已结");
     },
   );
   it("照玄留绳不能替代断碑驿药包，失招报价与实扣一致", () => {

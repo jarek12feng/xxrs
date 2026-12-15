@@ -165,7 +165,7 @@ export function resolveVoyage(j: NascentJourney, kind: VoyageMove): string {
       return (kind === "divertVein" ? "神念辨清根下空脉，本体按亲拓的引锋符改斩，反震泄入空床，活根与小舟都保住。" :
         t.pair === "forgeRoot" ? "神念稳住岸缆，本体循炉纹劈开潮壁。白浪从船底两侧分过，空舟完好地滑入湾中。" :
         t.pair === "rootStele" ? "你留在上游的神念压稳药性，本体站在下游返标，逆水牵动船头。药色留在根床，两端灯同时闪了三次，舟过闸心。" :
-        "本体切开外层封纹，绕在内层的返识标仍亮。神念引着船尾在闸后折返，一星舟灯穿过浪幕。") + "两法首次共同化解真实回流。" + grant(j,120);
+        "本体切开外层封纹，绕在内层的返识标仍亮。神念引着船尾在闸后折返，一星舟灯穿过浪幕。") + "你头一回合用两法，护着空舟过了回流。" + grant(j,120);
     case "recoverBoat":
       t.adrift=false;
       if (t.pair === "forgeRoot") {

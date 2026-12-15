@@ -395,6 +395,7 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     host.querySelector<HTMLButtonElement>('[aria-label="与叶问苓交谈"]')!.click();
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('叶问苓');
+    expect(host.querySelector('.outer-sea.read-on-left')).not.toBeNull();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('堤后的回水');
     expect(host.textContent).toContain('接应气势 +1200');
     expect(host.textContent).toContain('外府首通额外灵石 24 中品');
@@ -404,6 +405,7 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     host.querySelector<HTMLButtonElement>('[aria-label="与顾沧遥交谈"]')!.click();
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');
+    expect(host.querySelector('.outer-sea.read-on-left')).not.toBeNull();
     expect(await readDialogue(host)).toContain('先说好怎么回来');
     expect(JSON.stringify(s)).toBe(before);
   } finally { app.unmount(); }

@@ -13,7 +13,7 @@ export function reunionDialogue(r: Reunion): readonly string[] {
       edge: '我看着下游的船。等这阵潮落，桩下会露出一道缝，你看准了再动剑。',
     }[r.approach ?? 'ward']];
     case 'anchored': return ['等浪再低一尺。到时我看外桩，你沿绳走。'];
-    case 'resolved': return ['这两处可以泊船。先给船工这两个点，还是等我把后半段也量清？'];
+    case 'resolved': return ['这两处能泊船，我都圈好了。把图给船工看，还是先告诉他们哪儿走不得，等咱们复测过再交图？'];
     case 'shared': return [r.sharing === 'public'
       ? '后来人照着走，也得知道潮路会变。校图的年月，我添在这里了。'
       : '可以。没验稳的地方，不能拿别人的药船去试。'];

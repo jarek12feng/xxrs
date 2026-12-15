@@ -64,7 +64,7 @@ const situation = computed(() =>
       : w.value.kind === "herb" ? rootClue.value : furnace.value?.liquid ?? "",
 );
 const options = computed(() =>
-  !w.value ? [["relic", "屏息入阵 · 亲手解开封丹阵", "剥离六重封纹，阵压达到5便会失手"]] : isDuty(w.value.kind)
+  !w.value ? [["relic", "屏息入阵 · 亲手解开封丹阵", "共六重。阵压到 5 或灵息耗尽会受伤"]] : isDuty(w.value.kind)
     ? dutyOptions[w.value.kind].map((o) => [
         ...o,
         "每次处置余力−1；判断不当额外损失3",
@@ -78,10 +78,10 @@ const options = computed(() =>
           ["condense", "收拢成丹", "倾匙，将丹珠收入瓶中"],
         ],
         relic: [
-          ["circulate", "整股破禁", crossed.value ? "整股灵息会撞上交叠的封纹" : "灵息贯入相连的封纹，可以一气揭下两重"],
-          ["spread", "沿纹慢解", "从纹路边缘缓缓引开灵光"],
+          ["circulate", "整股破禁", crossed.value ? "两股灵息会相撞" : "解两重，阵压 +2，灵息 −2"],
+          ["spread", "沿纹慢解", crossed.value ? "从底下引开暗纹" : "解一重，阵压 +1，灵息 −1"],
           ["ease", "疏导阵压", "阵压−3、灵息−1"],
-          ...(crossed.value ? [["wash", "草汁润纹", "捻碎两株灵草，将药汁滴入细缝"]] : []),
+          ...(crossed.value ? [["wash", "草汁润纹", "用灵草 2 株润开细缝"]] : []),
         ],
         circulation: [
           ["circulate", "整股行气", "周天+2、脉压+2、灵息−2"],
@@ -218,7 +218,11 @@ const reason = (id: string) =>
       </button>
     </div>
     <button :disabled="busy" @click="act('withdraw')">
-      {{ w ? '收手退回 · 已用物资与年月不退' : '退出遗府 · 丹药未取，可独自再来' }}
+      <template v-if="kind === 'relic'">
+        {{ w ? '收手退回' : '退出遗府 · 丹药未取' }}
+        <small>{{ game.story.choice === 'missed' ? '下次可独自再来，须从头解封。' : '陆迟将独行，失去护法机会。下次可独自再来。' }}</small>
+      </template>
+      <template v-else>收手退回 · 已用物资与年月不退</template>
     </button>
   </NarrativeStage>
 </template>
@@ -295,6 +299,19 @@ const reason = (id: string) =>
 .actions small {
   display: block;
   margin-top: 6px;
+}
+/* The stone case is a modal with no HUD above its inspector. */
+@media (min-width: 901px) {
+  [data-stage="practice-relic"] :deep(.narrative-inspector:not(.narrative-notes)) {
+    top: 16px;
+    bottom: 16px;
+    right: 16px;
+    width: min(560px, 45%);
+    padding: 16px 20px;
+  }
+  [data-stage="practice-relic"] :deep(.inspector-actions) { gap: 6px; }
+  [data-stage="practice-relic"] .actions { margin: 2px 0; }
+  [data-stage="practice-relic"] .actions button { margin: 0; padding: 8px 10px; }
 }
 @media (max-width: 600px) {
   :is([data-stage="practice-herb"], [data-stage="practice-relic"]) .actor.character-sprite {

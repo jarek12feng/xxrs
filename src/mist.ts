@@ -533,8 +533,8 @@ export function runMist(input: State, action: MistAction, id: string): State {
       m.vow = action;
       m.result =
         action === "steady"
-          ? "你决定先系稳归绳，花更多补给留出撤退余地。即使失败，也不再让一个人留在雾里。护归路消耗灵石 6，把握 +10，失败不新增伤势。"
-          : "你决定趁回声尚清追查信阵，但留下明确的撤退信号。追信消耗灵石 3；失败伤势 +1，仍能带回阵眼情报。";
+          ? "你把归绳绕过石柱，拽了两下。绳结纹丝不动。护归路入阵时消耗灵石 6，把握 +10，失败不新增伤势。"
+          : "回声还在。你在石上划下退路的记号，循声摸向阵眼。追信入阵时消耗灵石 3，失败伤势 +1，仍能带回阵眼情报。";
       break;
     case "challenge": {
       const d = mistDetails(s);

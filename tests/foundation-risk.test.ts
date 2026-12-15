@@ -31,6 +31,18 @@ function waiting(month = 24) {
   s.memories.letter = s.memories.visit = true;
   return s;
 }
+it.each([36, 120])("渡口再逢与闭关期限都按本档第 %i 月显示", deadline => {
+  const s = waiting(25);
+  s.story.deadline = deadline;
+  expect(foundationPreparation(s).timing).toContain(`第 ${deadline} 月或更晚出关会失约`);
+  s.adventure.step = "done";
+  s.pending = { id: "1:25:meeting", kind: "meeting" };
+  const event = eventView(s)!;
+  expect(event.body).toContain(`第 ${deadline} 月`);
+  expect(event.options.every(o => o.hint.includes(`第 ${deadline} 月赴约`))).toBe(true);
+  expect(luchiView(s).scene).toBe("/art/initiation/herb-ferry-arrival.webp");
+});
+
 function crossing(solo = false) {
   const s = waiting(36);
   s.story.stage = "crossing";
@@ -166,6 +178,10 @@ describe("passage scenes preserve actual preparation and companion presence", ()
       saved = structuredClone(n);
     const receipt = actionReceipt(s, n, intent)!;
     expect(receipt.process?.beats).toHaveLength(3);
+    expect(receipt.next).toContain("丹匣已开");
+    const sealed = structuredClone(n);
+    sealed.qiJourney.cultivation.relic = false;
+    expect(actionReceipt(s, sealed, intent)?.next).toContain("丹匣还封着");
     expect(n.pending?.kind).toBe("relic");
     expect(n.pills).toBe(0);
     expect(n.herbs).toBe(option === "medicine" ? 0 : 4);
@@ -190,6 +206,18 @@ describe("passage scenes preserve actual preparation and companion presence", ()
     }
   });
 });
+it.each([0, 1])("赠丹回执只说一次护法承诺，按随身余丹 %i 决定是否提示补炼", pills => {
+  const s = crossing();
+  s.pills = pills;
+  const atCase = send(s, choose(s, "sense"));
+  const gift = choose(atCase, "gift");
+  const receipt = actionReceipt(atCase, send(atCase, gift), gift)!;
+  expect(receipt.person?.response).toContain("洞口");
+  expect(receipt.notes.join("")).not.toContain("陆迟接过丹药");
+  expect(receipt.next.includes("补炼")).toBe(!pills);
+  if (pills) expect(receipt.notes.join("")).toContain("原有的 1 枚");
+});
+
 it("successful gift breakthrough acknowledges mutual growth, without inventing a reunion for other branches", () => {
   let s = crossing();
   s.qi = 360;
@@ -259,7 +287,7 @@ it("optional cultivation preserves the preparation window and projection never m
   )!;
   expect(send(s, cultivate.intent).month).toBe(23);
   expect(s).toEqual(before);
-  expect(p.timing).toContain("约定开府之月或更晚会失约");
+  expect(p.timing).toContain("第 36 月或更晚出关会失约");
 });
 
 it("timing and capped preparation gains reflect the actual stage and inventory", async () => {

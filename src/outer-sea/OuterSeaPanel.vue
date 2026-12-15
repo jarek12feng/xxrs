@@ -371,6 +371,8 @@ const sceneHotspots = computed(() => {
 const focusId = computed(() => selected.value === "friends" && speaking.value === "ye" ? "ye" : selected.value);
 const readOnLeft = computed(() => {
   if (!focusId.value || scene.value.location !== "ferry") return false;
+  // Keep the merchant and the dike entrance reachable while either companion speaks.
+  if (focusId.value === "friends" || focusId.value === "ye") return true;
   const point = sceneHotspots.value.find(item => item.id === focusId.value);
   return !!point && point.x >= 65;
 });
@@ -525,7 +527,7 @@ watch(sceneHotspots, (objects) => {
     <p v-if="o.location === 'home' && selected === 'path'">{{ offshoreView }}</p>
     <template v-if="selected === 'friends' && o.location === 'ferry'">
       <p v-if="!o.met">药船的缆绳绕在修堤人腕上。案边的阵修按住一张卷角的图，目光还留在水面。</p>
-      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">顾沧遥要给药船找一处能靠稳的水面。叶问苓把旧图摊在堤边，等你一起对读潮尺和回流。</p>
+      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">药船还在堤外。先核对潮尺和回流，等船靠稳再分潮图。</p>
       <button v-if="o.met && o.pact === 'none' && !game.goldenStory.tideComplete" @click="storyOpen = true">随两人到堤边观潮</button>
       <p v-else-if="o.cleared === 2">{{ o.pact === 'share' ? '潮图上多了内府测出的两道刻线，岸上的旧堤已经补齐。' : '叶问苓合上装有内府原卷的木匣。你的支路图仍叠在自己手中。' }}</p>
       <p v-else-if="o.notice !== null">{{ o.pact === 'share' ? '共用副图的卷角压在潮尺下，顾沧遥抄好的靠岸水线搁在一旁。' : '退回衡璇院的旧卷已封签。你新勘的支路图仍收在自己的行囊里。' }}</p>

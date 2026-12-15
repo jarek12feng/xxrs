@@ -101,7 +101,7 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   await click("测读堤后回流");
   await click("图台");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("我来校图 · 复测耗灵石 4 中品");
-  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("等两处测数都齐了再出船");
+  expect(document.querySelector("[aria-label=现场操作]")?.textContent).toContain("你来选一项");
   expect(document.querySelector("[aria-label=现场操作]")?.textContent).not.toContain("灵石 0");
   await click("我来护堤");
   await click("按分工复测");

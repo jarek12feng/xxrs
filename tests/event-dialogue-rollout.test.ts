@@ -11,6 +11,17 @@ import { createCultivator } from '../tools/cultivator-fixture';
 
 let dispose = () => {};
 afterEach(() => { dispose(); document.body.innerHTML = ''; vi.useRealTimers(); });
+it("只在确有自备丹药时问及余丹，失约独行则无人开口", () => {
+  const s = createCultivator("遗府", "wood", 42);
+  s.pending = { id: "1:36:relic", kind: "relic" };
+  s.pills = 0;
+  expect(eventSpeech(s)?.lines.join("")).toContain("方子给我抄一份");
+  s.pills = 1;
+  expect(eventSpeech(s)?.lines.join("")).toContain("你那一枚");
+  s.story.choice = "missed";
+  expect(eventSpeech(s)).toBeNull();
+});
+
 function setup() { vi.useFakeTimers(); setDialogueSpeed('normal'); }
 it('event speech advances in turns without duplicating full prose or locking priced choices', async () => {
   setup(); const timeouts=vi.spyOn(globalThis, "setTimeout"); const cancellations=vi.spyOn(globalThis, "clearTimeout"); const choose = vi.fn();
@@ -80,7 +91,14 @@ it('event projection names current speakers and omits solo exploration and absen
   s.pending=null; s.social.gender='male'; s.social.scene={id:'night',kind:'night'};
   expect(eventSpeech(s)?.lines.join('')).toContain('闭关');
   expect(eventSpeech(s)?.speaker).toBe('苏婉宁');
+  expect(eventSpeech(s)?.lines.join('')).not.toContain('众人走得很慢');
+  s.social.answers.walk = 'care';
+  expect(eventSpeech(s)?.lines[0]).toContain('一篓药');
   s.social.gender='female';
+  expect(eventSpeech(s)?.lines[0]).toContain('接完阵纹');
+  s.social.answers.walk = 'mark';
+  expect(eventSpeech(s)?.lines[0]).toContain('补下的记号');
+  expect(eventSpeech(s)?.lines.join('')).not.toContain('替药工敷过药');
   expect(eventSpeech(s)?.speaker).toBe('尹照川');
   expect(eventSpeech(s)?.lines.join('')).toContain('经书');
   s.social.scene=null;
