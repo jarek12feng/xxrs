@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PouchLining from "./proof-chronicle/PouchLining.vue";
 import ChronicleView from "./proof-chronicle/ChronicleView.vue";
 import { pouchName, pouchDescription } from "./proof-chronicle/content";
 import { hasFact } from "./proof-chronicle/rules";
@@ -271,7 +272,10 @@ const craft = computed(() =>
           </details>
         </template>
         <p v-else>{{ item.description }}</p>
-        <ChronicleView v-if="item.id === 'proof-pouch'" :game="game" pouch />
+        <template v-if="item.id === 'proof-pouch'">
+          <PouchLining />
+          <ChronicleView :game="game" pouch />
+        </template>
         <button
           v-if="item.id === 'pills'"
           :disabled="busy || game.realm > 0"

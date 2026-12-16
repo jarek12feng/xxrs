@@ -113,6 +113,15 @@ it.each(["opening", "road", "relationship", "arena"] as const)(
     }
     const index = html.indexOf('class="scene-controls"');
     expect(index).toBeGreaterThan(0);
+    if (mode === "arena") {
+      const yard = html.slice(0, index);
+      expect(yard).toContain('class="arena-yard"');
+      expect(yard).toContain("看他练招");
+      expect(yard).toContain("巩砚");
+      expect(html.slice(index)).toContain('aria-label="擂台操作区"');
+      expect(html.slice(index)).toContain("观摩招式");
+      return;
+    }
     expect(html.slice(0, index)).toContain('class="scene-narrative"');
     expect(
       html.slice(html.indexOf('class="scene-backdrop"'), index),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useId } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import type { Intent, State } from "../core";
 import { formatLifeMonths } from "../progression";
 import {
@@ -10,6 +10,9 @@ import {
   type PreparationSelection,
 } from "./preparation";
 import { workshopQuote, type WorkshopOrder } from "./rules";
+import { canBuyInQuantity } from "./recipes";
+import { validPurchaseCount } from "../economy/realm";
+import PurchaseCount from "./PurchaseCount.vue";
 
 const props = defineProps<{ game: State; busy: boolean; orders: WorkshopOrder[] }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -33,13 +36,29 @@ function isSelected(order: WorkshopOrder) {
   return "product" in current && current.product === order.product;
 }
 
-const choices = computed(() => props.orders.map((order) => {
+const buyCount = ref(1);
+const purchase = computed(() => props.orders.find(canBuyInQuantity));
+const stock = computed(() => purchase.value ? Number(preparationOutcome(props.game, purchase.value)) : 0);
+watch([() => purchase.value?.product, stock], () => {
+  const prior = selection.value?.order;
+  buyCount.value = purchase.value && prior?.method === "buy" && prior.product === purchase.value.product &&
+    !preparationCompleted(props.game, selection.value!) ? prior.count ?? 1 : 1;
+}, { immediate:true });
+function editCount(count: number) {
+  buyCount.value = count;
+  if (selection.value?.order.method === "buy") selection.value = null;
+}
+
+const choices = computed(() => props.orders.map((base) => {
+  const bulk = purchase.value === base;
+  const order = bulk && buyCount.value !== 1 ? { ...base, count:buyCount.value } : base;
   const quote = workshopQuote(props.game, order);
   const selected = isSelected(order);
   const completed = selected && preparationCompleted(props.game, selection.value!);
   const shortfall = quote.blocker ? "" : preparationShortfallText(props.game, quote);
   return {
     order,
+    bulk,
     quote,
     label: actionLabel(order),
     interrupted: selected && !!selection.value?.interrupted,
@@ -49,6 +68,7 @@ const choices = computed(() => props.orders.map((order) => {
   };
 }));
 const commonBlocker = computed(() => {
+  if (purchase.value && !validPurchaseCount(buyCount.value)) return "";
   const first = choices.value[0]?.quote.blocker;
   return first && choices.value.every(({ quote }) => quote.blocker === first) ? first : "";
 });
@@ -79,8 +99,10 @@ async function togglePreparation(order: WorkshopOrder, expanded: boolean) {
       <div class="order-main">
         <div>
           <h4>{{ choice.label }}</h4>
-          <p v-if="choice.quote.cost">花费 {{ choice.quote.cost }}</p>
-          <p class="order-terms">
+          <PurchaseCount v-if="choice.bulk" :model-value="buyCount" @update:model-value="editCount"
+            unit="份" :stock="stock" :price="choice.quote.stones / choice.quote.quantity" :disabled="busy || !!commonBlocker" />
+          <p v-else-if="choice.quote.cost">花费 {{ choice.quote.cost }}</p>
+          <p v-if="!choice.bulk" class="order-terms">
             {{ choice.quote.months ? `耗时 ${formatLifeMonths(choice.quote.months)}` : "不耗月份" }}
             <span v-if="choice.quote.study">需心得 {{ choice.quote.study }}</span>
             <span v-if="'product' in choice.order && ['healing', 'clarity', 'spirit', 'ward'].includes(choice.order.product)">
@@ -92,7 +114,7 @@ async function togglePreparation(order: WorkshopOrder, expanded: boolean) {
             每炉另需玉髓芝 1 株。<template v-if="choice.order.method === 'craft'">控火失败会毁丹。</template>
           </p>
           <p v-if="choice.shortfall" class="order-reason">缺{{ choice.shortfall }}</p>
-          <p v-else-if="choice.quote.error && !commonBlocker" class="order-reason">{{ choice.quote.error }}</p>
+          <p v-else-if="choice.quote.error && !commonBlocker && (!choice.bulk || validPurchaseCount(buyCount))" class="order-reason">{{ choice.quote.error }}</p>
         </div>
         <div class="order-actions">
           <button v-if="choice.completed" :disabled="busy" @click="select(choice.order)">再筹备一批</button>

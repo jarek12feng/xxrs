@@ -1,3 +1,4 @@
+import { winterPact } from "../../winter-pact";
 import {chartNight,chartLines} from "../../ties/record";
 import type { State } from '../../world';
 import { rainMemory } from '../../companion-scenes';
@@ -8,21 +9,29 @@ export function eventSpeech(s: State): EventSpeech | null {
   const kind = s.pending?.kind;
   if (kind) {
     if ((kind === 'crossing' || kind === 'relic') && s.story.choice === 'missed') return null;
+    const wall = s.adventure.step === 'done' && s.qiJourney.traces?.includes('mortar');
     const lines: readonly string[] = kind === 'meeting'
       ? [
+        ...(wall ? ['我又回了趟山祠，在你举灯的地方拓下个「山」字。你瞧，末笔都歪到边上去了。'] : []),
         s.adventure.step === 'done' ? '上次一起救人，没顾上问。你下回过渡口，能替我捎封信么？' : '我叫陆迟。道友下回过渡口，能替我捎封信么？',
-        '还有两行没写完。等我写好了，给你送去。',
+        '还有两行。腕上这道口子一沾水又渗血了，容我换块药布再写。',
         '这条水路通青石遗府。开府那天，你若肯来，我在这儿等你。船我来找。',
       ]
       : kind === 'letter' ? [
+        ...(wall ? ['我把爹的旧信翻了个遍。他写的「山」也往右歪。小时候我跟他学写字，先生连我那一竖也圈了。'] : []),
         '我爹进山采药那天，说天黑前就回。到如今，我娘还去渡口点灯。',
         s.realm >= 1
           ? '我想往雾岭深处找一趟。这事没写进信里，她知道了该睡不着了。'
           : '我得过了筑基这一关，才敢往雾岭深处找。信里我还没敢跟她说。',
       ]
-      : kind === 'visit' ? ['上回是你帮我。这次，换我。', '我跑了三处集市，凑来这些。你眼下缺什么，先拿去用。']
-      : kind === 'departure' ? ['你来了。上船吧，趁天还亮。']
-      : kind === 'crossing' ? ['等我喘口气。你听，瘴里还有剑声。']
+      : kind === 'visit' ? [
+        wall && s.memories.confided
+          ? '上回说起我爹，茶都凉透了。今儿我捎了炉炭来，咱们烤着火喝。'
+          : '上回是你帮我。这次，换我。',
+        '我跑了三处集市，凑来这些。你眼下缺什么，先拿去用。',
+      ]
+      : kind === 'departure' ? [winterPact(s)?.departure ?? '你来了。上船吧，趁天还亮。']
+      : kind === 'crossing' ? [winterPact(s)?.crossing ?? '等我喘口气。你听，瘴里还有剑声。']
       : kind === 'relic' ? s.realm >= 1
         ? ['我想求你一件事。这枚丹，能让给我么？']
         : s.pills > 0

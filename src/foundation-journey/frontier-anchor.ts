@@ -1,4 +1,22 @@
 import type { FoundationJourney } from "./state";
+import type { State } from "../world";
+
+export const backflowAction = {kind: "routePrepare", route: "frontier", method: "backflow"} as const;
+export const backflowMonths = 2;
+
+export function canReadBackflow(s: State) {
+  const q = s.foundationJourney;
+  return s.realm === 1 && q.location === "frontier" && q.rescue < 2 && s.secretPact.site === "away" &&
+    !q.growth.routes.frontier.prepared && !!s.qiJourney.traces?.includes("moss");
+}
+
+export function backflowResult(accompanied: boolean) {
+  const observer = accompanied
+    ? "苏婉宁低头一瞧：“连鞋尖都没湿？”"
+    : "水珠从靴尖滚落，竟没留下一丝湿痕。";
+  return "你踏着逆水步，沿回水走了个来回。" + observer +
+    "石偶每次回身，脚下都露出一线浅水。你认准了落脚处，收起没用上的药囊。";
+}
 
 export const frontierChoices = {
   careful: "你将两枚铜楔钉回石槽，拉绳试过来回两个方向。回流支点已稳，今后每次进古道外缘都省下入阵的灵石。",

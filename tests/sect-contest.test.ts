@@ -10,7 +10,8 @@ import {
   journeyPlayer,
 } from "../tools/foundation-journey-checkpoint";
 import { contestFoes, NOTICE_MONTHS } from "../src/sect-contest/content";
-import { contestError, type ContestAction } from "../src/sect-contest/rules";
+import { contestError, contestRound, type ContestAction } from "../src/sect-contest/rules";
+import { contestPeer } from "../src/sect-contest/peers";
 export function eligible(main: "spring" | "blade" | "breath" = "spring") {
   const p = journeyPlayer(
     journeyCheckpoint("male", false, main === "blade" ? "sword" : "wood", main),
@@ -62,7 +63,8 @@ function compete(s: State, win = true) {
   if (!win) return action(s, { kind: "withdraw" });
   while (s.sectContest.duel) {
     const t = s.sectContest;
-    const move = contestFoes[t.results.length]!.pattern[t.duel!.turn % 3]!;
+    const pattern = contestPeer(t)!.pattern;
+    const move = pattern[t.duel!.turn % pattern.length]!;
     s = action(s, { kind: "move", move });
     expect(validState(s)).toBe(true);
   }
@@ -209,6 +211,8 @@ describe("剧情中的十年内比之约", () => {
     s.herbs += 2;
     s = dispatch(s, { id: "return-duty", type: "duty", duty: "herbs" });
     expect(s.sectContest.edition).toBe(2);
+    expect(s.sectContest.last).toContain("由我领头");
+    expect(s.sectContest.last).not.toContain("魁首");
     expect(s.sectContest.starts - s.month).toBe(120);
     expect(validState(s)).toBe(true);
   });
@@ -256,9 +260,37 @@ it("新成绩领取前不会被离场覆盖，同成绩续届不再发奖", () =
   s.age += 12;
   s = dispatch(s, { id: "next-edition", type: "duty", duty: "watch" });
   expect(s.sectContest.edition).toBe(2);
+  expect(s.sectContest.last).toContain("这位魁首");
   for(let i=0;s.qiJourney.cultivation.work&&i<12;i++)s=dispatch(s,{...qiCultivationStep(s)!,id:`finish-duty-${i}`});
   s = opening(s);
   s = compete(compete(compete(s)));
+  expect(s.sectContest.results).toEqual(["win","win","win"]);
+  expect(s.sectContest.last).toContain("药单没有添新");
   expect(action(s, { kind: "reward", reward: "medicine" })).toBe(s);
   expect(validState(s)).toBe(true);
+});
+
+it("同辈换招不加气势和攻势，来招、推演、错招与存读档一致", () => {
+  let staged = opening();
+  const first = action(staged, {kind:"fight"});
+  expect(contestPeer(first.sectContest)).toBe(contestFoes[0]);
+  expect(contestRound(first, "guard")?.exchange.correct).toBe(true);
+  staged.sectContest.edition = 2;
+  for (const original of contestFoes) {
+    const later = action(staged, {kind:"fight"});
+    const peer = contestPeer(later.sectContest)!;
+    expect(peer).toMatchObject({name:original.name, hp:original.hp, attack:original.attack});
+    expect(peer.pattern[0]).not.toBe(original.pattern[0]);
+    expect(peer.tells).toHaveLength(peer.pattern.length);
+    expect(peer.misses).toHaveLength(peer.pattern.length);
+    const correct = contestRound(later,peer.pattern[0]!)!;
+    const stale = contestRound(later,original.pattern[0]!)!;
+    expect(correct.exchange.correct).toBe(true);
+    expect(stale.exchange.correct).toBe(false);
+    const saved = migrateSave(JSON.parse(JSON.stringify(later)));
+    const missed = action(saved,{kind:"move", move:original.pattern[0]!});
+    expect(missed.sectContest.last).toContain(peer.misses[0]);
+    expect(missed.sectContest.duel?.hp).toBe(stale.battle.hp);
+    staged = action(later, {kind:"withdraw"});
+  }
 });

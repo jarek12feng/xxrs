@@ -41,7 +41,7 @@ it("routes visible foundation places and actual battles without leaking a hidden
   expect(foundationAudioScene(p.state, "")?.music).toBe("foundation");
   p.act({kind:"journeyPurpose",purpose:"longevity"});
   p.act({ kind: "battle", battle: "well" });
-  expect(foundationAudioScene(p.state, "world")?.music).toBe("frontier");
+  expect(foundationAudioScene(p.state, "world")?.music).toBe("iron-pass");
 });
 it("emits unique event cues only for new outcomes through public commands, never on reload", () => {
   const p = journeyPlayer(journeyCheckpoint());

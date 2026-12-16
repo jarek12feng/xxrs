@@ -41,11 +41,14 @@ export function commitmentTiming(s: State, c: Commitment): string {
     : `已在当地，最迟第${lastDeparture}月入场。`;
 }
 /** Only newly delivered snapshots from the actual interval, grouped and bounded. */
-export function returnCorrespondence(before: State, after: State): string[] {
+export function deliveredLetters(before: State, after: State): Letter[] {
   if (before.life !== after.life || after.month <= before.month || after.status !== 'alive') return [];
   const known = new Set(before.correspondence.letters.map(l => l.id));
-  const arrived = after.correspondence.letters.filter(l => !known.has(l.id) &&
+  return after.correspondence.letters.filter(l => !known.has(l.id) &&
     !l.id.startsWith('personal:') && l.received > before.month && l.received <= after.month);
+}
+export function returnCorrespondence(before: State, after: State, arrived = deliveredLetters(before, after)): string[] {
+  if (before.life !== after.life || after.month <= before.month || after.status !== 'alive') return [];
   const groups = messageThreads(arrived);
   const important = groups.filter(g => g.letters.some(importantLetter));
   const ordinary = groups.filter(g => !g.letters.some(importantLetter));

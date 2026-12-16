@@ -1,7 +1,31 @@
 import type { Intent, State } from '../../core';
+import type { Letter } from '../../correspondence/state';
+import { importantLetter } from '../../correspondence/digest';
 import type { PlaybackFrame } from '../actor-action/playback';
 
+export type RetreatLetter = Pick<Letter, "id" | "received" | "title" | "sender" | "expires">;
+
+// One envelope on the sill. Favour an approaching deadline, then the newest personal news.
+export function carryLetter(previous: RetreatLetter | undefined, next: RetreatLetter | undefined, month: number) {
+  if (!next || next.received > month) return previous;
+  if (!previous) return next;
+  const due = (l: RetreatLetter) => l.expires && l.expires > month ? l.expires : Infinity;
+  if (due(previous) === due(next)) return previous.received >= next.received ? previous : next;
+  return due(previous) < due(next) ? previous : next;
+}
+
+export function retreatLetter(arrived: Letter[], month: number) {
+  let best: RetreatLetter | undefined;
+  for (const letter of arrived) {
+    if (letter.read || !importantLetter(letter)) continue;
+    const { id, received, title, sender, expires } = letter;
+    best = carryLetter(best, { id, received, title, sender, expires }, month);
+  }
+  return best;
+}
+
 export interface RetreatTimeline {
+  letter?: RetreatLetter;
   startMonth: number;
   startAge: number;
   months: number;

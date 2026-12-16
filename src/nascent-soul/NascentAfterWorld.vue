@@ -6,6 +6,7 @@ import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { crossingView } from "./crossing";
+import TideTrace from "./TideTrace.vue";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 const props = defineProps<{ game: State; visitingCourt?: boolean }>();
 const emit=defineEmits<{conversation:[active:boolean];sound:[cue:import('../sound-cues').SoundCue];stopSound:[cue:import('../sound-cues').SoundCue]}>();
@@ -23,6 +24,7 @@ const guestCourtesy = computed(() => ({
 }));
 const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
+const passage = computed(() => crossing.value.passage);
 const voyage = computed(() => n.value.ability !== "none" && !props.visitingCourt);
 const holding = computed(() => voyage.value && n.value.ability !== "done" && (crossing.value.main || crossing.value.shore));
 const heroPose = computed(() => holding.value ? "guard" : "idle");
@@ -31,6 +33,7 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
  if(now.every((value,index)=>value===old[index]) || !voyage.value)return;
  const words=n.value.ability==='done' ? '靠岸！先系牢舟，再展开航图。'
  : crossing.value.position==='eddy' && old[2]!=='eddy' ? '已入回水湾，诸位收桨候令。'
+ : passage.value?.ready ? (passage.value.object === 'current' ? '等一等，瞧我这块木片！' : '看那两缕芦絮，分开了！')
  : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '舟已泊稳，等道友调息。' : '先在此岸候着，不急着入潮。')
  : crossing.value.shore ? '落脚处稳了，测杆都收好。' : '主潮已低，准备入水道。';
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
@@ -73,6 +76,7 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       <div class="tidal-current shore-current" aria-hidden="true">
         <i></i><i></i>
       </div>
+      <TideTrace v-if="passage?.ready" :place="passage.object" />
       <div
         v-if="crossing.main"
         class="crossing-ward main-ward"

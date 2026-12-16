@@ -33,7 +33,7 @@ function leave(node: number, action: 'strike' | 'withdraw') {
 
 it.each([
   [1, '赤背岩獾', '岩獾伏低身体，背甲绷紧', '守势化劲'],
-  [3, '护泉青鳞蟒', '水面倒影先动，真身仍在草下', '凝神辨影'],
+  [3, '护泉青鳞蟒', '水面倒影先动，岸边草丛里却响起鳞片擦石的声音', '凝神辨影'],
 ] as const)('第 %i 段记明对手、已付入谷代价和对应招式，主动撤回不当作战败', (node, foe, tell, answer) => {
   for (const action of ['strike', 'withdraw'] as const) {
     const { before, after } = leave(node, action);
@@ -93,4 +93,32 @@ it('读档后按需静养、劳作、采药，再看原入谷办法，不自动�
   } finally {
     app.unmount();
   }
+});
+
+it("返山连采按实际缺口安排，保留单月，并在现场显示入袋株数", async () => {
+  const {after} = leave(3, "withdraw");
+  const game = shallowRef(migrateSave({...after, stones:12, herbs:0, injury:0, mastery:3, sense:7}));
+  const act = vi.fn((intent:Intent) => {
+    game.value = dispatch(game.value,{...intent,id:"batch-gather"});
+  });
+  const host = document.createElement("div");
+  const app = createApp({render:()=>h(QiJourneyPanel,{game:game.value,busy:false,onAct:act})});
+  app.mount(host);
+  try {
+    const panel = host.querySelector('[aria-label="返山整备"]')!;
+    const bulk = [...panel.querySelectorAll("button")].find(b=>b.textContent?.includes("连采"))!;
+    expect(panel.textContent).toContain("采药一月");
+    const start = game.value.month;
+    bulk.click();
+    await nextTick();
+    expect(act).toHaveBeenCalledTimes(1);
+    const count = game.value.month-start;
+    expect(count).toBeGreaterThan(1);
+    expect(act).toHaveBeenCalledWith({type:"advance",activity:"gather",months:count});
+    expect(game.value.herbs).toBeGreaterThanOrEqual(7);
+    expect(panel.textContent).toContain("灵草 0 → "+game.value.herbs);
+    expect(panel.textContent).not.toContain("连采");
+    expect(game.value.qiJourney.node).toBe(0);
+    expect(validState(game.value)).toBe(true);
+  } finally { app.unmount(); }
 });

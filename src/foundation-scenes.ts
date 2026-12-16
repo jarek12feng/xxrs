@@ -1,3 +1,4 @@
+import { winterPact } from "./winter-pact";
 import type { State as ChapterState } from "./chapter";
 import type { ActionProcess } from "./action-process";
 type State = Omit<ChapterState, "version">;
@@ -66,7 +67,27 @@ const passages: Record<string, ActionProcess> = {
     ],
   },
 };
+const together: Record<string, ActionProcess> = {
+  medicine: { kind: "medicine", title: "一包旧药", beats: [
+    "你揉碎三株灵草，陆迟迎风抖开那包散剂。",
+    "药粉沾住草汁，在瘴气里铺出一道窄痕。",
+    "你拉他跨上石阶。他抖了抖空纸包，折好收进怀里。",
+  ] },
+  endure: { kind: "array", title: "背后那只手", beats: [
+    "你迎着阵压跨出一步，背心一暖。",
+    "一股熟悉的真气托住经脉，跟着你的呼吸走了三个来回。",
+    "进了石门，陆迟才把手松开。你转了转肩，筋骨无恙。",
+  ] },
+  decipher: { kind: "array", title: "炉边的半句", beats: [
+    "陆迟念起炉边读过的半句。被炭火烫穿的那一字，就在门上。",
+    "你接着往下念，剑声一寸寸静了。",
+    "石门开时，他还在用炭笔往纸上补那个字。",
+  ] },
+};
+
 export function foundationPassageScene(s: State) {
+  const help = winterPact(s);
+  if (help && help.route === s.memories.crossing) return together[help.route];
   return passages[s.memories.crossing];
 }
 export function foundationReunion(s: State): string | null {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-defineProps<{step:number}>();
+defineProps<{step:number;later?:boolean}>();
 </script>
 <template>
   <section class="snow-records" aria-label="旧门文书">
     <h3>{{ step === 0 ? '碑脚压着两卷纸' : step === 1 ? '石案上的两道令' : '从西门带回的绳头' }}</h3>
-    <p v-if="step === 0">碑上刻着「全队撤回」。季衡把一卷旧令搁在碑脚，温蘅的诊页还摊在她膝上。</p>
+    <p v-if="step === 0">碑上刻着「全队撤回」。{{ later ? "旧令钤着季衡的印，诊页上还能辨出温蘅的名字。" : "季衡把一卷旧令搁在碑脚，温蘅的诊页还摊在她膝上。" }}</p>
     <template v-else>
-      <p v-if="step >= 2">引绳吃得住一个人的分量。你把结霜的绳头放在西门令上，季衡用手压住了它。</p>
+      <p v-if="step >= 2">引绳吃得住一个人的分量。你把结霜的绳头放在西门令上，{{ later ? "守门弟子" : "季衡" }}用手压住了它。</p>
       <details :open="step === 1">
         <summary>对读旧令和诊页</summary>
         <dl>

@@ -29,6 +29,14 @@ const emit = defineEmits<{ close: []; cultivate: []; forge: [] }>();
 const stroke = ref(0);
 const paired = ref(false);
 const dispersed = ref(false);
+const scattered = ref(false);
+const guardStart = ref(false);
+function beginPair() {
+  if (props.busy) return;
+  guardStart.value = move.value === "guard" && (borrowedHerb.value || !lesson.value?.needsHerb);
+  paired.value = true;
+  scattered.value = dispersed.value = borrowedHerb.value = false;
+}
 const pair = computed(() => props.game.realm ? null : practicePair(props.game));
 watch(selected, () => { paired.value = false; dispersed.value = false; });
 const playback=useActorPlayback<Move>();
@@ -127,7 +135,7 @@ const swordOffer = computed(() => {
           :key="stroke" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
-        <span v-if="paired" class="practice-cart" aria-hidden="true"><img src="/art/escort/cart.webp" alt="" /><img src="/art/items/herbs.webp" alt="" /></span>
+        <span v-if="paired" class="practice-cart" :class="{ scattered }" aria-hidden="true"><img src="/art/escort/cart.webp" alt="" /><img src="/art/items/herbs.webp" alt="" /></span>
         <button type="button" class="yard-point practice-target" :class="{dispersed: paired && dispersed}" :disabled="paired && dispersed" data-hotspot="target" aria-label="练习阵影" :aria-pressed="selected === 'target'" @click="choose('target')">
           <i class="target-shadow" aria-hidden="true"></i>
           <img class="array-shadow" :src="targetArt.src" :style="{transform:targetArt.flipX ? 'scaleX(-1)' : undefined}" alt="横剑扫来的练习阵影" />
@@ -137,13 +145,13 @@ const swordOffer = computed(() => {
       </div>
     </template>
     <div class="practice-console">
-      <PracticePair v-if="paired && pair" :pair="pair" :game="game" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />
+      <PracticePair v-if="paired && pair" :pair="pair" :game="game" :guard-start="guardStart" @scatter="scattered = $event" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />
       <div v-else>
         <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
         <button v-if="move !== 'guard' && lesson?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
           借一株草，试守回气
         </button>
-        <button v-if="lesson && pair" class="practice-borrow" :disabled="busy" @click="paired = true; dispersed = false; borrowedHerb = false">与阵影拆两招 · 护篓接招</button>
+        <button v-if="lesson && pair" class="practice-borrow" :disabled="busy" @click="beginPair">{{ move === "guard" && (borrowedHerb || !lesson.needsHerb) ? "守住车尾，接第二招" : "与阵影拆两招 · 护篓接招" }}</button>
         <div ref="practiceMoves" class="practice-moves">
           <button
             v-for="[id, label] in moves"
@@ -333,6 +341,10 @@ const swordOffer = computed(() => {
 .practice-cart { position:absolute; left:20%; bottom:41%; width:14%; }
 .practice-cart img { width:100%; filter:drop-shadow(0 6px 5px #1428209c); }
 .practice-cart img + img { position:absolute; width:45%; left:22%; bottom:55%; }
+.practice-cart.scattered img + img { transform: translate(-63%, 112%) rotate(-57deg); }
+@media (prefers-reduced-motion:no-preference) {
+  .practice-cart img + img { transition: transform .42s ease-in; }
+}
 .practice-target { transition:opacity .42s ease .22s,filter .42s ease .22s; }
 .practice-target.dispersed { opacity:0; filter:blur(8px); pointer-events:none; }
 .practice-target {

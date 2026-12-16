@@ -44,7 +44,9 @@ it.each(['money','medicine'] as const)('交付蟒蜕%s后重载再访，现场�
  s=dispatch(s,{type:'qiJourney',action:`reward:scales-${reward}`,id:'scene-ui-reward'});
  s=JSON.parse(JSON.stringify(s));
  const panel = await openHotspot(s, 'scout');
- expect(panel.textContent).toContain('认识许照岚');
+ expect(panel.textContent).toContain('已相识');
+ expect(panel.textContent).toContain(reward==='money'?'蟒蜕已换灵石':'蟒蜕已换回春散和灵草');
+ expect(panel.textContent).not.toMatch(/认识许照岚|交付蟒蜕/);
  const speech=document.querySelector('[aria-label="人物对白"]');expect(speech).toBeTruthy();
  expect(speech?.textContent).toContain(reward==='money'?'够裁两双护袖':'双结就是药');
  expect(speech?.textContent).not.toContain('你这趟想往哪儿走');

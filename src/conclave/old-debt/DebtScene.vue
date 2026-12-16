@@ -7,13 +7,19 @@ import WickScene from "./WickScene.vue";
 import { wickRule } from "./wick-story";
 import { contestWarning } from "./mirror";
 import { debtScene } from "./story";
-import { doubled, trueBank } from "./record";
+import { doubled, release, result, trueBank } from "./record";
+import { tidePartner } from "./paired-tide";
+import TidePartners from "./TidePartners.vue";
+import { returnCord } from "./return-cord";
+import ReturnCord from "./ReturnCord.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
 defineEmits<{ act: [intent: Intent]; close: [] }>();
 const account = ref(false);
 const challenge = ref(false);
 const lamp = ref(false);
 const scene = computed(() => debtScene(props.game));
+const partner = computed(() => !scene.value.shore && tidePartner(props.game));
+const phase = computed(() => result(props.game) ?? (props.game.conclave.rival?.bank ? "slot" : "cords"));
 const reach = computed(
   () =>
     !scene.value.shore &&
@@ -39,7 +45,7 @@ const reach = computed(
   <section
     v-else
     class="narrative-stage inspecting debt"
-    :class="{ platform: scene.shore }"
+    :class="{ platform: scene.shore, paired: !!partner }"
     aria-label="贺崇与分潮符"
   >
     <h3>{{ scene.shore ? "古渡" : "归潮外殿" }}　·　{{ scene.place }}</h3>
@@ -54,16 +60,19 @@ const reach = computed(
     >
       {{ game.conclave.rival?.wick?.choice ? "回看灯谱" : "第四盏灯 · 宗令" }}
     </button>
+    <TidePartners v-if="partner" :key="phase" :phase="phase" :bridge="partner" :busy="busy"
+      :he="scene.say" />
     <img
-      v-if="game.conclave.rival?.answer !== 'petition'"
+      v-else-if="game.conclave.rival?.answer !== 'petition'"
       class="rival"
       src="/art/secret-pact/he-chong-field-v1.webp"
       alt="贺崇"
     />
-    <div v-if="scene.say" class="voice">
+    <div v-if="!partner && scene.say" class="voice">
       <b>贺崇</b>
       <p>{{ scene.say }}</p>
     </div>
+    <ReturnCord v-if="scene.close && !scene.shore && returnCord(game)" :taut="game.secretPact.preparation === 'anchor'" />
     <template v-if="reach">
       <div class="lantern" :class="{ double: doubled(game) }"></div>
       <button
@@ -78,7 +87,7 @@ const reach = computed(
         <span>{{ choice.label }}</span>
       </button>
     </template>
-    <div v-else-if="!scene.close" class="seal" aria-hidden="true">潮</div>
+    <div v-else-if="!scene.close" class="seal" :class="{ 'upper-edge': partner && release(game)==='sink' }" aria-hidden="true">潮</div>
     <div class="observation" aria-live="polite">
       <template v-if="challenge && !scene.close">
         <p v-if="married(game)">
@@ -160,6 +169,28 @@ const reach = computed(
 .debt.platform {
   --place: url(/art/nascent-tribulation/tribulation-platform-v1.webp);
 }
+.paired .observation {
+  bottom: 1.5%; left: 3%; right: 3%; max-height: 37%; overflow: auto; padding: 8px 16px;
+}
+.paired:has(.cord) .observation { max-height: 23%; }
+.debt.paired::before { background-size:100% 100%; }
+.paired .cord { left: 19%; width: 52%; transform: rotate(1deg); }
+.paired .cord.lamp { top: 62%; }
+.paired .cord.wake { top: 71%; transform: rotate(-1deg); }
+.paired .lantern { left: 3%; top: 55%; }
+.paired .seal { left:50%; top:52%; translate:-50% -50%; }
+.paired .seal::before, .paired .seal::after {
+  content:""; position:absolute; left:-65%; right:-65%; height:6px;
+  background:linear-gradient(#b3ac89,#595342); border:1px solid #372e25; border-radius:3px;
+}
+.paired .seal::before { bottom:calc(100% + .6em); }
+.paired .seal::after { top:calc(100% + 4px); }
+.paired .seal.upper-edge::before { bottom:calc(100% + 4px); }
+.paired .seal.upper-edge::after { top:calc(100% + .6em); }
+.paired .options { margin: 5px 0; }
+.paired .cord span { padding: 5px 12px; }
+.paired .observation p { margin: 0; }
+.paired .observation small { font-size: .87em; }
 .debt::before {
   content: "";
   position: absolute;

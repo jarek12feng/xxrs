@@ -10,7 +10,7 @@ const aftermath={herbs:'药庐的补货签已销去，灵草入了药篓；这�
 <template>
  <section v-if="records.length" class="commission-records" aria-label="已交清的委托">
   <h4>药簿上的交付记录</h4>
-  <article v-if="latest"><span class="seal" aria-label="已交清">交清</span><div><strong>{{latest.name}}</strong><p>{{latest.text}}</p><small>{{aftermath[latest.id]}}</small></div></article>
+  <article v-if="latest"><span class="seal" aria-label="已交清">交清</span><div><strong>{{latest.name}}</strong><p v-if="latest.id === 'healing'">{{latest.text}}</p><p>{{aftermath[latest.id]}}</p></div></article>
   <details v-if="records.length>1"><summary>此前交清的 {{records.length-1}} 份委托</summary><p v-for="record in records.slice(0,-1)" :key="record.id"><strong>{{record.name}}</strong> · {{aftermath[record.id]}}</p></details>
  </section>
 </template>

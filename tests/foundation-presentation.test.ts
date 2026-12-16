@@ -9,6 +9,7 @@ import { foundationExchange } from "../src/foundation-journey/combat";
 import { foundationGoal } from "../src/foundation-journey/progression";
 import { challenges } from "../src/foundation-journey/content";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import { foundationSiteCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { moves } from "../src/expedition/content";
 import { dispatch } from "../src/core";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
@@ -124,14 +125,14 @@ it("describes every real pattern step, retains opening guidance, and leaves comb
   expect(foundationMoveSetup(s, "guard")).toContain("减伤 4，");
 });
 
-it("已备取药但水渠未通时，现场保留能查旧账、看水闸的阙明棠", () => {
-  const s = journeyCheckpoint("male", true);
+it.each(["阙明棠", "阙家掌柜"] as const)("已备取药但水渠未通时，现场保留能查旧账、看水闸的%s", (keeper) => {
+  const s = keeper === "阙明棠" ? foundationSiteCheckpoint("estate", false) : journeyCheckpoint("male", true);
   const q = s.foundationJourney;
   q.location = "estate";
   q.growth.routes.estate.prepared = true;
   q.growth.routes.estate.choice = "swift";
   q.won = q.won.filter(id => id !== "estate" && id !== "salamander");
-  expect(journeyPresentation(s).speaker).toBe("阙明棠");
+  expect(journeyPresentation(s).speaker).toBe(keeper);
   q.won.push("estate");
   expect(journeyPresentation(s).speaker).toBe("岑霁");
 });

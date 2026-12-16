@@ -12,6 +12,7 @@ import type { Move, CombatAdjustment } from "../combat";
 import { expectedMove, tacticalAdjustment } from "./tactics";
 import { challenges } from "./content";
 import { qiRoutePower } from "../qi-journey/preparation";
+import { frontierResponses } from "./frontier-current";
 import { lineHeldAtWell } from "./well-entry";
 
 export function foundationDefeatInjury(s: State) {
@@ -113,6 +114,8 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
     });
   if(d.id==="moon")adjustments.push({phase:"exchange",...serpentTurn(s,move)});
   if(d.id==="culmination")adjustments.push(...moonArt(s,move,d));
+  const responses = frontierResponses(s);
+  const tell = expectedMove(s);
   const quote=tacticalPreview(s, {
     move: move,
     spirit:d.spirit?{pool:d.spirit,order}:undefined,
@@ -121,10 +124,9 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
       d.ruleset === 2
         ? {
             ...challenges[d.id],
-            coreOpen: expectedMove(s) === "strike",
-            pattern: Array(challenges[d.id].pattern.length).fill(
-              expectedMove(s),
-            ),
+            responses,
+            coreOpen: responses?.includes("strike") ?? tell === "strike",
+            pattern: [tell],
           }
         : {
             ...challenges[d.id],

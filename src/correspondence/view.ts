@@ -12,6 +12,8 @@ import { tideEdition } from "../tide-survey";
 import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaInvitation, suAgendaLastMeet } from "../friend-journey/agenda";
 export function correspondenceThread(id: string): string {
+  if(id.startsWith("flood:"))return "flood";
+  if(id.startsWith("race:"))return id.split(":").slice(0,2).join(":");
   if(id.startsWith("war:"))return "war";
   if(id.startsWith("fourth:"))return "fourth";
   if(id.startsWith("hearing:"))return "hearing";

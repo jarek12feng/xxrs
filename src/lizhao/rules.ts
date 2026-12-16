@@ -6,7 +6,8 @@ import { endLife } from '../mortality';
 import { reagentEscortSurcharge, reagentTerms } from "../world-revisits/projection";
 import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
-import type { Move } from "../combat";
+import { hanArtError } from "./han-current";
+import type { CombatArt, Move } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
 import { formatStones, settleResources } from "../economy";
@@ -18,6 +19,7 @@ import {
 } from "../wayfaring/passage";
 import { lizhaoMoves } from "./state";
 import { hanEscapeWindow, lizhaoFoe, lizhaoRound } from "./combat";
+import { furnaceCurrent } from "./furnace";
 export { lizhaoExchange, lizhaoFoe, lizhaoTell } from "./combat";
 export type LizhaoAction =
   | {
@@ -46,7 +48,7 @@ export type LizhaoAction =
   | { kind: "prepare"; preparation: "ward" | "purify" }
   | { kind: "allocate"; allocation: "share" | "private" | "seize" }
   | { kind: "respond"; response: "company" | "ambush" }
-  | { kind: "move"; move: Move };
+  | { kind: "move"; move: Move; art?: CombatArt };
 export const lizhaoActivity = (s: State) => s.lizhao.location !== "away";
 export const lizhaoEscortFee = `${formatStones(realmPrice(reagentEscortSurcharge, 2))}灵石`;
 function occupied(s: State) {
@@ -85,6 +87,8 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
   else if (s.conclave.location !== "away" || s.outerSea.location !== "ferry")
     error = "先离开会谷，在外海古渡接续离照航路";
   error ||= passageError(s, passageKey("lizhao", a.kind));
+  if ("art" in a && a.art !== undefined)
+    error ||= a.kind === "move" ? hanArtError(s, a.move, a.art) : "招式只可用于交锋";
   if (a.kind === "withdraw" && a.route === "shoal" && !hanEscapeWindow(s))
     error ||= "等韩砺舟借浪换位，辨清脚步后才能从外礁离湾";
   if (l.duel)
@@ -423,14 +427,15 @@ export function runLizhao(
     }
     case "move": {
       const d = l.duel!;
-      const r = lizhaoRound(s, a.move)!;
+      const r = lizhaoRound(s, a.move, a.art);
+      if (!r) return input;
       const p = r.exchange;
       Object.assign(d, r.battle);
       d.effect = a.move;
       d.toxin = p.toxin;
       s.herbs = r.remainingHerbs;
       record(
-        `${p.contact}削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}${d.kind === "han" ? "" : `；积毒 ${p.toxin}/100`}。${p.note}`,
+        `${p.contact}削去气势 ${p.damage}，承伤 ${p.incoming}，回气 ${p.healing}${d.kind === "han" ? (p.herbs ? `，耗草 ${p.herbs}` : "") : `；积毒 ${p.toxin}/100`}。${p.note}`,
       );
       const loss = p.toxin >= 100 || r.outcome === "loss" || (d.kind !== "outer" && r.battle.hp <= 0);
       if (loss) {
@@ -468,8 +473,12 @@ export function runLizhao(
         } else if (d.kind === "inner") {
           l.cleared = true;
           l.reagent += 2;
+          const reversal = a.move === "discern" && furnaceCurrent(input.lizhao.duel) === "draw";
           record(
-            "你稳住药性，将两份定性辅药逐一封入药瓶，并把来时的药路记在图上。日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。",
+            (reversal
+              ? "潮毒倒灌，傀儡胸前的炉轮迸裂，你趁石臂垂落封好两份定性辅药。"
+              : "你稳住药性，将两份定性辅药逐一封入药瓶，并把来时的药路记在图上。") +
+            "日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。",
           );
         } else {
           l.pursuit = "defeated";

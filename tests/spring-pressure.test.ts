@@ -1,7 +1,8 @@
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { qiArtContext, qiEnemyTell, qiPower, qiPreview, qiRound, type QiAction } from "../src/qi-journey/rules";
-import { qiBattleForecast, springActionRisk, springCrossingForecast } from "../src/qi-journey/battle-forecast";
+import { qiBattleForecast, springActionRisk, springCrossingForecast, springReserve } from "../src/qi-journey/battle-forecast";
+import { qiCombatOptions } from "../src/qi-journey/combat-options";
 import { passagePlan } from "../src/qi-journey/passage";
 import { qiEntryCheckpoint } from "../tools/forward-growth-audit";
 import { qiBattleSnapshot } from "../src/qi-journey/battle-presentation";
@@ -86,6 +87,51 @@ it("青蟒首合辨影可选护身或抢攻，错读后再攻要承担缠足，�
   expect(qiEnemyTell(checkTurn(missed,"guard","springBind"))).toContain("鳞缝");
 });
 
+it("青蟒第二合受抢攻就潜身，水泡与药气偏头各有来势，重读存档不换招", () => {
+  const flank = checkTurn(snake(), "discern");
+  const dived = checkTurn(flank,"strike");
+  const medicine = checkTurn(flank,"guard");
+  const idle = checkTurn(flank,"discern");
+  expect(qiEnemyTell(medicine)).toContain("鳞缝");
+  expect(qiEnemyTell(idle)).toContain("昂首");
+  expect(qiEnemyTell(dived)).toContain("水泡逆流");
+  expect(qiEnemyTell(dived)).not.toMatch(/辨影|反击|守势/);
+  expect(qiBattleSnapshot(dived)?.tell).toBe("discern");
+  expect(qiArtContext(dived)?.tell).toBe("discern");
+  expect(qiPreview(dived,"strike")?.correct).toBe(false);
+  expect(qiPreview(dived,"discern")?.correct).toBe(true);
+  expect(qiPreview(idle,"strike")?.correct).toBe(true);
+  expect(qiEnemyTell(migrateSave(JSON.parse(JSON.stringify(dived))))).toBe(qiEnemyTell(dived));
+  const seen = checkTurn(dived,"discern");
+  expect(seen.qiJourney.last).toContain("浮石");
+  expect(qiEnemyTell(seen)).not.toContain("水泡");
+});
+
+it("凝神探路只换来下一合精算，辨流引蟒入水时已有此利，费用与退败警示始终可见", () => {
+  const first = snake();
+  const seen = act(first,"discern");
+  const eddy = act(crossing(),"readEddy");
+  const held = act(seen,"guard");
+  for (const s of [first, held, seen, eddy]) {
+    const source = structuredClone(s);
+    const choices = qiCombatOptions(s);
+    expect(s).toEqual(source);
+    for (const choice of choices.filter(o => !o.disabled && o.forecast?.outcome !== "loss")) {
+      const exact = s === seen || s === eddy;
+      const preview = choice.preview!;
+      if (exact) {
+        expect(preview).toContain(`承伤 ${choice.forecast!.incoming}`);
+        expect(preview).toContain("气势余");
+      } else {
+        expect(preview).not.toMatch(/伤害 \d|承伤 \d|气势余|收尾/);
+        expect(preview).toContain("余势");
+      }
+      if (choice.forecast!.herbs) expect(preview).toContain(`耗草 ${choice.forecast!.herbs}`);
+    }
+  }
+  expect([29,30,50,51].map(n=>springReserve(n,100))).toEqual(["余势不及三成","余势至多一半","余势至多一半","余势过半"]);
+});
+
 it("过水前按实际余草与强过伤势比较首合辨影，不预扣补给", () => {
   const s = crossing();
   const copy = structuredClone(s);
@@ -112,7 +158,30 @@ it("低气势可读出先手收尾和本合败退，未收尾的硬攻会败退"
   expect(failed.injury).toBe(seen.injury + 1);
   seen.qiJourney.duel!.enemy = qiPreview(seen,"strike")!.damage;
   const win = qiBattleForecast(seen,"strike")!;
-  expect(springActionRisk(win).detail).toContain("收尾");
+  expect(springActionRisk(win).result).toContain("收尾");
   expect(win.incoming).toBe(0);
   expect(act(seen,"strike").qiJourney.essence).toBe(true);
+});
+
+it("外露线索不替玩家选招，功法耗草与败退风险保留，完整结果可推演", () => {
+  const s = rock();
+  const held = act(s, "guard");
+  const seen = act(snake(), "discern");
+  for (const state of [s, held, act(s, "strike"), snake(), seen, act(snake(), "guard"), act(snake(), "strike")]) {
+    expect(qiEnemyTell(state)).not.toMatch(/守势|反击|辨影|守住|可抢攻/);
+  }
+  const bind = qiCombatOptions(s).find(option => option.id === "springBind")!;
+  expect(bind.disabled).toBe(false);
+  expect(bind.brief).toContain("耗草 1");
+  expect(bind.brief).not.toMatch(/削势|承伤|收尾|气势余/);
+  expect(bind.preview).toContain("耗草 1");
+  expect(bind.preview).toContain("余势");
+  expect(bind.preview).not.toMatch(/承伤 \d|气势余 \d|收尾/);
+  const seenBind = qiCombatOptions(seen).find(option => option.id === "springBind")!;
+  expect(seenBind.preview).toContain(`气势余 ${qiRound(seen, "guard", "springBind")!.battle.hp}`);
+  seen.qiJourney.duel!.hp = 1;
+  const unsafe = qiCombatOptions(seen).find(option => option.id === "strike")!;
+  expect(unsafe.warning).toContain("本合将败退");
+  expect(unsafe.preview).toContain("气势余 0");
+  expect(unsafe.forecast?.outcome).toBe("loss");
 });

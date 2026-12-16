@@ -24,19 +24,17 @@ function sprite(name: "xu" | "cen", column: number, row: number, scale = 1, flip
   };
 }
 
-// Keep the open case tied to its named witness. A successor can take the shift
-// only once the documents have been handed over.
-export function estateWork(season: Season, handedOver: boolean) {
+export function estateWork(season: Season, inspecting = false) {
   const { stage, months } = season;
   const { terrace } = settings[stage];
   const alternate = Math.floor(months / 3) % 2 === 1;
   const nearGate = (stage === "measure" || stage === "successors") !== alternate;
   const workerFoot = nearGate ? { x: 65, y: 90 } : { x: 32, y: 83 };
   const healerFoot = nearGate ? { x: 33, y: 86 } : { x: 63, y: 90 };
-  const successor = stage === "successors" && handedOver;
+  const successor = stage === "successors";
   const worker = successor ? sprite("xu", 1, 1, .94, nearGate)
     : months >= 40 * 12 ? sprite("xu", 0, 1, 1, nearGate)
-    : stage === "teach" ? job("xu-roots", nearGate)
+    : stage === "teach" || inspecting ? job("xu-roots", nearGate)
     : stage === "measure" || alternate ? sprite("xu", 0, 0, 1, nearGate) : {};
   const healer = stage === "seedlings" && !alternate ? {}
     : stage === "successors" ? sprite("cen", 1, 1, 1, !nearGate)
@@ -51,9 +49,6 @@ export function estateWork(season: Season, handedOver: boolean) {
       : stage === "measure" ? "从廊下走，别踩着竹匾。今早收的药，露水还没干。"
       : undefined,
     terrace, healer: { ...healer, foot: healerFoot },
-    worker: { ...worker, x: workerFoot.x, foot: workerFoot, ...(successor ? {
-      speaker: "许家药工", label: "许家药工",
-      speech: "我家那块分水签，边都磨圆了。你瞧，背面还刻着许芦两个字。轮到哪家，就把签递给哪家。",
-    } : {}) },
+    worker: { ...worker, x: workerFoot.x, foot: workerFoot },
   };
 }

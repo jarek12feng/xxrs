@@ -10,7 +10,7 @@ export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
   const quote = qiPreview(s, move, art);
   if (!battle || !quote) return null;
   const turn = resolveTurn(battle, quote, { resolution: 'journey', turnLimit: 16 });
-  return { ...turn, potential: quote.damage, counterRisk: quote.counterRisk };
+  return { ...turn, battle: { ...turn.battle, effect: move }, potential: quote.damage, counterRisk: quote.counterRisk };
 }
 
 // Only project the visible first response. No search, encounter commands or time advancement.
@@ -23,18 +23,19 @@ export function springCrossingForecast(s: State, plan: ReturnType<typeof passage
     qiJourney: { ...q, node: 3 },
   };
   next.qiJourney.duel = passageDuel(next, plan);
-  return qiBattleForecast(next, 'discern', plan.braced ? 'qiWave' : undefined);
+  return qiBattleForecast(next, plan.discerned ? 'strike' : 'discern', plan.braced ? 'qiWave' : undefined);
 }
 
 export function springActionRisk(forecast: ReturnType<typeof qiBattleForecast> | undefined) {
   if (!forecast) return {};
-  const herbs = forecast.herbs ? ` · 耗草 ${forecast.herbs}` : '';
   return {
-    detail: forecast.outcome === 'win'
-      ? `收尾 · 气势余 ${forecast.battle.hp}${herbs}`
-      : `削势 ${forecast.damage} · 承伤 ${forecast.incoming}${forecast.healing ? " · 回气 " + forecast.healing : ""}${herbs}`,
-    warning: forecast.outcome === 'loss' ? '本合将败退' : undefined,
+    warning: forecast.outcome === 'loss' ? '本合将败退 · 伤势 +1' : undefined,
+    result: `${forecast.outcome === 'win' ? '收尾 · ' : ''}气势余 ${forecast.battle.hp}`,
   };
+}
+
+export function springReserve(hp: number, max: number) {
+  return hp * 10 < max * 3 ? '余势不及三成' : hp * 2 <= max ? '余势至多一半' : '余势过半';
 }
 
 export function swordLoadoutHint(s: State) {

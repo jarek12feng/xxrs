@@ -6,6 +6,9 @@ import type { State } from "../world";
 
 /** 筑基独占传承的分取/治伤补偿，以下品灵石结算。 */
 export const pactCompensation = 240;
+export const pactSupplies = { healing: 2 } as const;
+export const promisedSupplies = (p: SecretPact) =>
+  p.outcome === "yield" || p.outcome === "exchange";
 /** Number of herbs whose normal purchase makes room for the promised spirit stones. */
 export function pactPackingCount(s: State) {
   const p = s.secretPact;

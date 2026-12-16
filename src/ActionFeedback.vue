@@ -10,6 +10,7 @@ import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import { milestoneRevealSounds } from "./milestone-feedback";
+import { useRevealMusic } from "./presentation/reveal-music";
 import { useCinema, useCurrentFilm } from "./presentation/cinema";
 import { milestoneFilm } from "./presentation/cinema-events";
 import { relics } from "./equipment";
@@ -20,7 +21,7 @@ import { prizeArt } from "./feedback/item-yield";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
 const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string }>();
-const emit = defineEmits<{ close: []; inspect: []; equip: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
+const emit = defineEmits<{ close: []; inspect: []; equip: []; wear: []; trail: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
 const activeSounds=new Set<import('./sound-cues').SoundCue>();
 function playSound(cue:import('./sound-cues').SoundCue){activeSounds.add(cue);emit('sound',cue);}
 function stopSounds(){for(const cue of activeSounds)emit('stopSound',cue);activeSounds.clear();}
@@ -31,6 +32,7 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
  if (props.continueToPractice) emit('close');
  else void nextTick(() => heading.value?.focus());
 }});
+useRevealMusic(props.receipt, () => playback.frame.value !== null);
 const showCinema = useCinema();
 const activeFilm = useCurrentFilm();
 const screening = ref(false);
@@ -55,7 +57,8 @@ const isAdvancement = !!props.receipt.advancement && !props.receipt.milestone;
 const emergence = milestone?.kind === 'emergence';
 const isRetreat = !!props.receipt.retreat && (!milestone || emergence) && !isAdvancement;
 const confirmationFooter = computed(() => props.expanded && !playing.value && (
-  (isRetreat && !milestone) || milestone?.kind === 'golden' || milestone?.kind === 'foundation' || !!props.receipt.escortPressure
+  !!earnedRelic || isAdvancement || (isRetreat && !milestone) || milestone?.kind === 'golden' || milestone?.kind === 'foundation' ||
+  !!props.receipt.escortPressure || !!props.receipt.completion
 ));
 const stabilizationBeats = ['你回静室坐定，缓缓收拢雷后灵息。', '婴息随吐纳渐稳，窗外光影更迭。', '你缓缓睁眼，起身赴庭报平安。'];
 const continueCaption = computed(() => props.continueLabel || (
@@ -228,7 +231,7 @@ const ritualText = {
           playing
             ? (receipt.valleyHarvest ? '沿缝取草' : undefined) || (isAdvancement ? (progress < .32 && playing ? "凝息守一" : receipt.advancement?.to) : undefined) || (emergence && isRetreat ? '静室行功 · 稳固婴形' : undefined) || (phase === 0 && openingTitle) || milestone?.title || receipt.process?.title ||
               ritualText[receipt.ritual || "retreat"][0]
-            : milestone?.kind === 'covenant' || milestone?.kind === 'champion' ? milestone.title : receipt.title
+            : earnedRelic ? earnedRelic.name + ' · 已收入储物袋' : milestone?.kind === 'covenant' || milestone?.kind === 'champion' ? milestone.title : receipt.title
         }}
       </h2>
       <template v-if="playing">
@@ -237,7 +240,7 @@ const ritualText = {
         </strong>
         <p :key="phase" class="ritual-caption">
           {{
-            harvestCaption || (isAdvancement ? ["灵息循经归拢，周天渐渐贯通。", "气息舒展，新的境界已成。", receipt.advancement?.use][phase] : null) || (emergence && isRetreat ? stabilizationBeats[phase] : undefined) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
+            harvestCaption || (isAdvancement ? [receipt.advancement?.moment.gather, receipt.advancement?.moment.release, receipt.advancement?.use][phase] : null) || (emergence && isRetreat ? stabilizationBeats[phase] : undefined) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
           }}
         </p>
@@ -254,19 +257,25 @@ const ritualText = {
       </template>
       <template v-else>
         <CombatGrowth v-if="receipt.combatGrowth" :sample="receipt.combatGrowth" />
-        <template v-if="isAdvancement">
-          <p class="receipt-next">{{ receipt.advancement?.use }}</p>
+        <div v-if="!expanded && receipt.qiLimit" class="qi-limit">
+          <p><strong>{{ receipt.qiLimit.toCompletion === undefined ? '已可修至炼气后期' : '已可修至炼气圆满' }}</strong></p>
+          <p>修为上限 {{ receipt.qiLimit.before }} → {{ receipt.qiLimit.after }}</p>
+          <p>{{ receiptTime }}<template v-if="receipt.qiLimit.toCompletion"> · 距圆满还差 {{ receipt.qiLimit.toCompletion }} 修为</template></p>
+          <div class="limit-cost"><span v-for="change in visibleChanges" :key="change.label" :class="{ raised:change.good }">
+            {{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === "灵石" ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}
+          </span></div>
+          <button class="quiet" @click="emit('inspect')">查看详情</button>
+          <button class="quiet" aria-label="收起行动回执" @click="emit('close')">收起</button>
+        </div>
+        <template v-else-if="isAdvancement">
+          <p class="receipt-next">{{ receipt.advancement?.moment.realm === 3 ? receipt.advancement.moment.release : receipt.advancement?.use }}</p>
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
-          <p v-if="receipt.chroniclePouch" class="receipt-note">温蘅把补好的青线药囊交还给你，已收入储物袋。</p>
+          <p v-if="receipt.chroniclePouch" class="receipt-note">温蘅递回青线药囊。「摸摸里层，阿禾留下的那道结，我没拆。」</p>
           <p class="receipt-time">{{ receiptTime }}</p>
           <details class="advancement-details">
             <summary>查看本次修行收支</summary>
             <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
           </details>
-          <div class="advancement-actions">
-            <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
-            <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
-          </div>
         </template>
         <template v-else>
         <dl v-if="expanded && receipt.breakthroughPower?.length" class="breakthrough-power" aria-label="破境前后战力">
@@ -282,7 +291,7 @@ const ritualText = {
         <p v-if="receipt.escortPressure" class="escort-result">{{ receipt.escortPressure.outcome }}</p>
         <section v-else-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
           <span class="completion-seal" aria-hidden="true">成</span>
-          <div><small>此事已了</small><h3>{{ receipt.completion.title }}</h3><p>{{ receipt.completion.outcome }}</p></div>
+          <p>{{ receipt.completion.outcome }}</p>
         </section>
         <p v-if="receipt.proofReply" class="proof-reply">{{ receipt.proofReply }}</p>
         <details v-if="receipt.proof?.length" class="advancement-details">
@@ -362,18 +371,18 @@ const ritualText = {
           <template v-else><p v-for="(note,index) in receipt.notes" :key="index" class="receipt-note">{{ note }}</p></template>
           <p v-if="receipt.next && !championship && milestone?.kind !== 'covenant' && milestone?.kind !== 'golden'" class="receipt-next">{{ receipt.next }}</p>
           <button
-            v-if="receipt.techniqueAction || earnedRelic"
+            v-if="receipt.techniqueAction && !earnedRelic"
             class="primary full"
             @click="emit('equip')"
           >
-            {{ receipt.techniqueAction || `查看并装配${earnedRelic?.name}` }}
+            {{ receipt.techniqueAction }}
           </button>
           <button v-if="!confirmationFooter" class="primary full" @click="emit('close')">
             {{ continueCaption }}
           </button></template
         >
         <template v-else
-          ><p class="receipt-brief">{{ receipt.returnImpression || receipt.notes[0] || receipt.next }}</p>
+          ><p class="receipt-brief">{{ receipt.returnImpression || (receipt.person ? `「${receipt.person.response}」` : receipt.notes[0]) || receipt.next }}</p>
           <button class="quiet receipt-inspect" @click="emit('inspect')">
             查看详情
           </button>
@@ -390,7 +399,18 @@ const ritualText = {
     </div>
     <footer v-if="confirmationFooter" class="receipt-confirmation">
       <p v-if="milestone?.kind === 'golden' && receipt.next" class="receipt-next">{{ receipt.next }}</p>
-      <button class="primary full" @click="emit('close')">{{ continueCaption }}</button>
+      <div v-if="earnedRelic" class="first-relic-actions">
+        <button type="button" class="primary" @click="emit('wear')">当场装配{{ earnedRelic.name }}</button>
+        <button type="button" class="secondary" @click="emit('equip')">查看并装配{{ earnedRelic.name }}</button>
+        <button type="button" class="secondary" @click="emit('close')">暂不装配</button>
+      </div>
+      <div v-else-if="isAdvancement" class="advancement-actions">
+        <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
+        <button v-if="receipt.advancement?.moment.realm === 0 && receipt.advancement.moment.stage === 1"
+          class="secondary full" @click="emit('trail')">去山道看历练</button>
+        <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
+      </div>
+      <button v-else class="primary full" @click="emit('close')">{{ continueCaption }}</button>
     </footer>
   </section>
 </template>
@@ -404,6 +424,8 @@ const ritualText = {
 .has-confirmation-footer > :is(.retreat-stage, .milestone-stage),
 .receipt-confirmation { flex: none; }
 .has-confirmation-footer > .receipt-body { min-height: 0; overflow: auto; }
+.first-relic-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.first-relic-actions button { flex:1 0 auto; margin:0; padding-inline:10px; }
 .receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
 .receipt-confirmation .receipt-next { margin: 0 0 8px; padding: 0 0 0 10px; }
 .breakthrough-power { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; padding: 10px; color: #eee3c6; background: #142f2c; border-block: 1px solid #a68b55; }
@@ -424,19 +446,34 @@ const ritualText = {
   .has-confirmation-footer:is([data-milestone="golden"],[data-milestone="foundation"]) > .receipt-body { padding: 14px 24px 10px; }
 }
 .action-feedback.expanded.advancing{width:min(860px,100%)}
-.advancing .receipt-body{padding:16px 24px}
+.advancing .receipt-body{padding:12px 24px}
+.advancing .receipt-body :is(.receipt-next, .receipt-note, .receipt-time, .advancement-details) {margin:5px 0;line-height:1.5}
+.advancing .advancement-stage { flex: none; }
+@media (max-height:600px) {
+  .advancing .advancement-stage { min-height:0; height:50dvh; overflow:auto; }
+}
 .advancement-details{font-size:12px;color:#bdcdbf;margin:12px 0}.advancement-details summary{cursor:pointer}
 .advancing .receipt-body h2{font-size:22px;margin:6px 0 10px}
 .advancing .receipt-next{margin:10px 0}
-.advancement-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.advancing .receipt-confirmation{margin:0;font-size:15px;letter-spacing:normal}
+.qi-limit p { margin: 6px 0; }
+.qi-limit strong, .qi-limit .raised { color: #f7d58c; }
+.qi-limit strong { display:inline-block; margin-left:6px; font-size:1.16em; font-variant-numeric:tabular-nums; }
+.limit-cost { display:flex; gap: 5px 14px; flex-wrap:wrap; }
+.qi-limit button { margin: 6px 8px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .qi-limit strong { animation: reveal-limit .65s ease-out; }
+  @keyframes reveal-limit { from { transform:translateY(6px); opacity:.4; } }
+}
+.advancement-actions{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
 .advancement-actions button{margin:0}
 .life-gain { color:#f5d692; letter-spacing:.12em; font-size:1.12em; }
 .foundation-reflection{margin:10px 0;padding:4px 12px;border-inline-start:2px solid #bca274;text-align:start}
 .foundation-reflection p{margin:0;line-height:1.6}
 .advancing .ritual-caption{min-height:0;letter-spacing:1px}
 .advancing .ritual-track{margin:14px 0}
-.advancing.playing .receipt-body > .eyebrow{display:none}
-.advancing.playing .receipt-body > h2{
+.advancing .receipt-body > .eyebrow{display:none}
+.advancing .receipt-body > h2{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
 
@@ -748,6 +785,20 @@ const ritualText = {
     bottom: 76px;
     width: min(330px, 31vw);
   }
+  /* Keep both the teacher and the manuals clickable during the admission receipt. */
+  body:has(.learning-scene [data-hotspot="book"]) .receipt-dock {
+    left: 31%;
+    bottom: auto;
+    top: 78px;
+    width: min(430px, 37vw);
+    .receipt-body { padding: 6px 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; }
+    .quiet { grid-row: 1; }
+    .receipt-inspect { grid-column: 2; }
+    .quiet:last-child { grid-column: 3; }
+    .receipt-changes, .discovery-chips { grid-column: 1 / -1; margin: 4px 0; }
+    .receipt-changes li { display: flex; gap: 10px; }
+  }
+  body:has(.learning-scene [data-hotspot="book"]) .receipt-dock :is(.receipt-brief, .eyebrow) { display:none; }
   .receipt-dock:has([data-storage-work]) { bottom: 72px; }
   body:has(.after-world.voyage) .receipt-dock,
   .receipt-dock:has([data-multi-month-retreat]) { left: 20px; right: auto; bottom: 70px; }
@@ -1003,11 +1054,10 @@ const ritualText = {
 <style scoped>
 .task-completion { display:flex; gap:18px; align-items:center; padding:20px; margin:12px 0 18px; border:1px solid #bfa56880; border-radius:10px; background:linear-gradient(120deg,#a681342b,#15332b80); animation:receipt-enter .45s ease-out; }
 .completion-seal { flex-shrink:0; display:grid; place-items:center; width:58px; height:58px; border:2px double #d6b46e; color:#f3d390; font-family:serif; font-size:32px; transform:rotate(-7deg); }
-.task-completion small { color:#d6b46e; letter-spacing:.16em; }
+.expanded .completion-seal { color:#803d25; border-color:#924c31; }
 .action-feedback.expanded .receipt-changes li.earned-prize { display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; border-left:2px solid #c2954f; background:#b49d6120; }
 .action-feedback.expanded .receipt-changes .earned-prize small { flex-basis:100%; }
-.task-completion h3 { margin:5px 0 9px; font-size:19px; color:#f4dfb5; }
-.task-completion p { margin:0; line-height:1.8; }
+.task-completion p { min-width:0; margin:0; line-height:1.8; }
 @media (prefers-reduced-motion:reduce) { .task-completion { animation:none; } }
 
 .equipment-benefit { margin:8px 0 0;line-height:1.7;color:#f4dfa5;font-size:16px; }
@@ -1017,7 +1067,7 @@ const ritualText = {
 </style>
 
 <style scoped>
-.receipt-body>button{margin-top:10px;line-height:1.5;white-space:normal}.receipt-changes li{grid-template-columns:minmax(0,1fr);min-width:0}.receipt-changes strong{font-variant-numeric:tabular-nums;line-height:1.5;overflow-wrap:anywhere}.receipt-changes small{line-height:1.6;overflow-wrap:anywhere}.reply-person>div,.task-completion>div{min-width:0}.reply-person img{flex-shrink:0}.receipt-body summary{cursor:pointer;line-height:1.6}
+.receipt-body>button{margin-top:10px;line-height:1.5;white-space:normal}.receipt-changes li{grid-template-columns:minmax(0,1fr);min-width:0}.receipt-changes strong{font-variant-numeric:tabular-nums;line-height:1.5;overflow-wrap:anywhere}.receipt-changes small{line-height:1.6;overflow-wrap:anywhere}.reply-person>div{min-width:0}.reply-person img{flex-shrink:0}.receipt-body summary{cursor:pointer;line-height:1.6}
 </style>
 
 <style scoped>

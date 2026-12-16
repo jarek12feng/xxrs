@@ -22,6 +22,7 @@ import {
   foundationPower,
   foundationTurn,
 } from "./combat";
+import { wakeCore } from "./old-core";
 import { journeyActionError } from "./progression";
 import { advancePlot } from "./plot";
 import type { JourneyAction } from "./state";
@@ -70,7 +71,9 @@ export function runFoundationJourney(
     return accept(input, s, id);
   }
   const q = s.foundationJourney;
-  if (action.kind === "springAppointment" && appointment) {
+  if (action.kind === "wakeCore") {
+    if (!wakeCore(s, action)) return input;
+  } else if (action.kind === "springAppointment" && appointment) {
     completeSpringAppointment(s, action.site, action.month, appointment.cultivation);
   } else if (action.kind === "springAppointmentWatch") {
     watchSpringAppointments(s);

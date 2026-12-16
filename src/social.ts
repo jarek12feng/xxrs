@@ -1,3 +1,6 @@
+import { resolveRace, validRaces, raceMemories, type RaceRecord, type RaceCommand } from "./arena/peer-race";
+import { formationPattern } from "./arena/formation";
+import { arenaOpponent, canTakeFlag, flagResult, validFlag, type EscortFlag } from "./arena/escort-flag";
 import {companionPresent} from "./friend-journey/presence";
 import {bereaved,chartLines,chartNight,ended,former,married,tieTitle,unbound} from "./ties/record";
 import { parting, romanceDelay } from "./foundation-journey/tide-cliff/record";
@@ -93,7 +96,7 @@ export const rivals = [
     style: "流光阵步",
     opening: "我把修为压下来了。台上这几步，你我走走看。",
     story:
-      "守榜的邱教习是筑基阵修。压到炼气后期，脚下仍有两重虚影。影子刚合拢，剑尖已到了跟前。",
+      "守榜的邱教习是筑基阵修。他压到炼气后期，拿同一式阵步喂招。陪练一个进、一个退，他回的却是两招。",
     hp: 38,
     attack: 12,
     pattern: ["discern", "discern", "endure"] as Stance[],
@@ -121,6 +124,8 @@ export interface SocialState {
   bonded: boolean;
   scene: { id: string; kind: HeartScene } | null;
   arena: {
+    flag?: EscortFlag;
+    races?: RaceRecord;
     wins: number;
     losses: number;
     scouted: number[];
@@ -130,12 +135,14 @@ export interface SocialState {
   };
 }
 export type SocialCommand =
+  | RaceCommand
   | { id: string; type: "identity"; gender: Gender }
   | { id: string; type: "visit" | "background" }
   | { id: string; type: "readOrigin"; origin: Origin }
   | { id: string; type: "outing"; outing: Memory }
   | { id: string; type: "confess" }
-  | { id: string; type: "arenaScout" | "arenaStart" | "arenaWithdraw" }
+  | { id: string; type: "arenaScout"; flag?: true }
+  | { id: string; type: "arenaStart" | "arenaWithdraw" }
   | { id: string; type: "arenaTurn"; stance: Stance; order?: SpiritOrder; art?: CombatArt }
   | { id: string; type: "choose"; instanceId: string; option: string };
 export const socialCommands = [
@@ -145,6 +152,7 @@ export const socialCommands = [
   "visit",
   "outing",
   "confess",
+  "arenaRace",
   "arenaScout",
   "arenaStart",
   "arenaWithdraw",
@@ -424,23 +432,27 @@ export function arenaError(s: State) {
     return "先观摩对手，了解招式";
   return quoteSettlement(s, {stones:4}, arenaPrize(s)).error;
 }
+export function currentRival(s: State, index = Math.min(s.social.arena.wins, rivals.length - 1)) {
+  const opponent = arenaOpponent(s, rivals[index]!);
+  return index === 2 ? { ...opponent, pattern: formationPattern(opponent.pattern, s.social.arena.duel) } : opponent;
+}
 export function duelIntent(s: State): Stance | null {
   const d = s.social.arena.duel;
-  return d
-    ? rivals[d.opponent].pattern[d.turn % rivals[d.opponent].pattern.length]
-    : null;
+  if (!d) return null;
+  const pattern = currentRival(s, d.opponent).pattern;
+  return pattern[d.turn % pattern.length]!;
 }
 export const arenaMove=(stance:Stance):Move=>stance==='break'?'strike':stance==='endure'?'guard':'discern';
 export const artStance=(move:Move):Stance=>move==='strike'?'break':move==='guard'?'endure':'discern';
 export function arenaArtContext(s:State){
   const d=s.social.arena.duel;
-  return d ? gameArtContext(s,{previous:d.previous??'none',opponent:'human',tell:arenaMove(rivals[d.opponent]!.pattern[d.turn%rivals[d.opponent]!.pattern.length]!)}) : null;
+  return d ? gameArtContext(s,{previous:d.previous??'none',opponent:'human',tell:arenaMove(duelIntent(s)!)}) : null;
 }
 export const arenaArts=(s:State)=>gameArts(arenaArtContext(s));
 export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:SpiritOrder="rest") {
   const d = s.social.arena.duel;
   if (!d) return null;
-  const context = arenaContext(s, stance, rivals[d.opponent])!;
+  const context = arenaContext(s, stance, currentRival(s, d.opponent))!;
   if(gameArtError(arenaArtContext(s),arenaMove(stance),art))return null;
   if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false))) return null;
   return previewArenaAction({...context,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
@@ -450,7 +462,7 @@ export function arenaRound(s: State, stance: Stance, art?: CombatArt, order: Spi
   if (!d || !Object.hasOwn(stances, stance) || gameArtError(arenaArtContext(s), arenaMove(stance), art)) return null;
   if (order !== "rest" && (!d.spirit || orderReason(d.spirit, order, s.nascentJourney.growth.cultivation, false))) return null;
   return resolveArenaAction({
-    ...arenaContext(s, stance, rivals[d.opponent])!,
+    ...arenaContext(s, stance, currentRival(s, d.opponent))!,
     spirit: d.spirit ? { pool: d.spirit, order } : undefined,
     art: art ? { id: art, context: arenaArtContext(s)! } : undefined,
   }, s.seed);
@@ -465,6 +477,10 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
     grantTechnique(s, rivals[d.opponent].prize.technique);
     a.wins++;
     a.last = `击败${rivals[d.opponent].name}：${prize}。`;
+    if (d.opponent === 0 && a.flag) {
+      a.flag.won = s.month;
+      a.last += flagResult(s);
+    }
     if (present && !a.invited) {
       a.invited = true;
       note(
@@ -622,7 +638,21 @@ export function dispatchSocial(
         );
       return accept();
     }
+    case "arenaRace": {
+      if (!resolveRace(s,c)) return input;
+      const event=raceMemories(s).find(r=>r.id===c.race)!;
+      note(s,event.title+" · "+event.line);
+      return accept();
+    }
     case "arenaScout":
+      if (c.flag !== undefined) {
+        if (c.flag !== true || !canTakeFlag(s)) return input;
+        const a = s.social.arena;
+        if (!a.scouted.includes(0)) a.scouted.push(0);
+        a.flag = { opened: s.month, won: null };
+        note(s, "巩砚在石台上划了两道车辙。「咱们以这场试剑定头旗，十二个月为限。」");
+        return accept();
+      }
       if (
         s.social.arena.wins >= 3 ||
         s.social.arena.scouted.includes(s.social.arena.wins)
@@ -658,7 +688,10 @@ export function dispatchSocial(
       if (!result) return input;
       const { enemyLoss, playerLoss, healing } = result;
       const p = result;
-      const response = arenaResponses[rivals[d.opponent].pattern[d.turn % rivals[d.opponent].pattern.length]!];
+      const intent = duelIntent(s)!;
+      const response = d.opponent === 0 && s.social.arena.flag && intent === "endure"
+        ? { met: "脚跟抵住车辙，卸开了巩砚的肩劲", missed: "被巩砚一肩撞出了车辙" }
+        : arenaResponses[intent];
       d.enemyHp = result.battle.enemy;
       d.hp = result.battle.hp;
       d.turn = result.battle.turn;
@@ -772,7 +805,7 @@ export function validSocial(s: State): boolean {
     !Array.isArray(a.scouted) ||
     a.scouted.length > 3 ||
     new Set(a.scouted).size !== a.scouted.length ||
-    !a.scouted.every((i) => int(i, 2))
+    !a.scouted.every((i) => int(i, 2)) || !validFlag(s) || !validRaces(s)
   )
     return false;
   if (a.duel !== null) {

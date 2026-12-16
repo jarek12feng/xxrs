@@ -1,17 +1,42 @@
+import { bellActions, bellMove, bellPlan, isBellAction } from "./vault-bell";
+import { floodPassage } from "./high-water";
+import { springCord } from "./caravan";
+import { isWeirAction, weirActions, weirPlan } from "./spring-weir";
+import { flagStep } from "../arena/escort-flag";
 import { settleResources } from "../economy";
 import { quoteMedicineUse } from "../medicines";
 import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
 export const vaultPassages = ["herbs", "ward", "relic", "sense", "meridian", "force"] as const;
-export const springPaths = ["cutWater", "drawRoots", "holdBreath", "mossStep", "baitSnake"] as const;
-export const passageIds = [...vaultPassages, ...springPaths] as const;
+export const springPaths = ["cutWater", "drawRoots", "holdBreath", "readEddy", "mossStep", "baitSnake"] as const;
+export const passageIds = [...vaultPassages, ...springPaths, "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
 export type Passage = (typeof passageIds)[number];
 export const passageHerbs = 3;
 export function passagePlan(s: State, action: Passage, maxVigor: number) {
   const medicine = quoteMedicineUse("ward", { scene: "between-battles", count: s.workshop.ward, month: s.month });
   const trained = !!s.journey.main && s.growth.training[s.journey.main] >= 1;
   const spring = !s.qiJourney.gates && s.qiJourney.cultivation.middle && !s.qiJourney.trial;
+  const step = flagStep(s);
+  const cord = springCord(s);
   const options = {
+    readEddy: {
+      label: "小周天 · 辨流引蟒", cost: "循浅流把青蟒引上石滩，不回气",
+      recovery: 0, injury: 0, herbs: 0, ward: 0,
+      error: spring && trained ? "" : "须贯通小周天，且当前主修已熟练",
+    },
+    caravanCord: {
+      label: cord === "knotted" ? "攀双结绳" : "接药队的绳",
+      cost: cord === "knotted" ? "顺着季衡留的绳结借力，不耗材" : "脚夫在对岸拽住绳头，不耗材",
+      recovery: cord === "knotted" ? 16 : 10, injury: 0, herbs: 0, ward: 0,
+      error: spring && cord ? "" : "此时泉边没有药绳",
+    },
+    escortStep: {
+      label: step === "brace" ? "磐石步" : "横辙步",
+      cost: step === "brace" ? "照巩砚所教抵住逆流，回气至多 20" : "借车辙横步绕到侧后，先削势 8",
+      lead: step === "wheel" ? 8 : 0,
+      recovery: step === "brace" ? 20 : 6, injury: 0, herbs: 0, ward: 0,
+      error: step && !s.qiJourney.trial ? "" : "尚未与巩砚试成这步",
+    },
     cutWater: {
       label: "截水断浪", cost: "先削势 16，不回气", lead: 16,
       recovery: 0, injury: 0, herbs: 0, ward: 0,
@@ -72,6 +97,7 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
     meridian: {
       label: "淬脉行气直穿", recovery: 12, injury: 0, herbs: 0, ward: 0,
       cost: "淬脉已成；不耗材",
+      ...(action === "meridian" ? floodPassage(s) : undefined),
       error: s.qiJourney.gates < 1 ? "先在药谷取得凝露草并完成淬脉" : "",
     },
     force: {
@@ -84,14 +110,18 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
       error: "",
     },
   } as const;
-  const p = options[action];
+  const p = isBellAction(action) ? bellPlan(s, action)
+    : isWeirAction(action) ? weirPlan(s, action) : options[action];
+  const bell = isBellAction(action) ? bellMove(action) : undefined;
   // Injury reduces max vigor by five before entering the next fight.
   const injuryAfter = Math.min(6, s.injury + p.injury);
   const nextMax = maxVigor - (injuryAfter - s.injury) * 5;
   return {
     ...p, injuryAfter,
-    lead: "lead" in p ? p.lead : 0,
-    braced: action === "holdBreath",
+    lead: "lead" in p ? p.lead ?? 0 : 0,
+    braced: action === "holdBreath" || bell === "guard",
+    discerned: action === "readEddy" || bell === "discern",
+    struck: isWeirAction(action) || bell === "strike",
     vigor: Math.max(1, Math.min(nextMax, s.qiJourney.vigor + p.recovery)),
   };
 }

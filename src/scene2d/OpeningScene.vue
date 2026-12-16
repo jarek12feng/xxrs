@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ForestClueLayer from "./ForestClueLayer.vue";
 import FerryBasket from "./FerryBasket.vue";
+import ShrineLetter from "./ShrineLetter.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
@@ -33,7 +34,7 @@ import OriginNotes from "../OriginNotes.vue";
 import { dialogueLead } from "../reading";
 import { bellHitArea, bellPosition } from "./apothecary-bell";
 import { shrineGateArea, shrineGateCenter, shrineHerbsArea } from "./shrine-props";
-import { openingScene } from "./opening";
+import { openingScene, rescuePreviewText } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import type { StageHandle, StagePersonBounds } from "./renderer";
@@ -97,7 +98,12 @@ const resultOpen = ref(false);
 const target = computed(() =>
   scene.value.objects.find((o) => o.id === selected.value),
 );
-const pharmacyConversation = computed(() => scene.value.key === 'apothecary' && target.value?.kind === 'person');
+const choices = computed(() => target.value?.options.map(option => ({
+  ...option, hint: rescuePreviewText(props.game, option.action),
+})) ?? []);
+const litStone = computed(() => target.value?.id === 'mortar' && props.game.qiJourney.traces?.includes('mortar'));
+const shrineCord = computed(() => visibleAdventure.value.step === "shrine" && target.value?.id === "exit" && target.value.kind === "person");
+const pharmacyConversation = computed(() => shrineCord.value || (scene.value.key === 'apothecary' && target.value?.kind === 'person'));
 const speechOnly = computed(() => !pharmacyConversation.value && target.value?.kind === "person" &&
   !!target.value.speech && !target.value.options.length);
 const spokenLines = computed(() => {
@@ -221,7 +227,7 @@ onMounted(() => {
 watch(
   () => scene.value.key,
   async (now, before) => {
-    entry = now === "apothecary" && (before === "forest" || before === "shrine") ? {x:82,y:84} : now === "shrine" ? {x:16,y:84} : undefined;
+    entry = now === "apothecary" && (before === "forest" || before === "shrine") ? {x:82,y:84} : now === "shrine" ? {x:30,y:84} : undefined;
     selected.value = "";
     arrivalRevealed.value = false;
     notesOpen.value = false;
@@ -353,6 +359,7 @@ function select(id: string) {
     return;
   }
   const changed = selected.value !== id;
+  if (changed) resultOpen.value = false;
   selected.value = id;
   if (changed && target.value?.hiddenTrace && traceSounds[id]) emit("sound", traceSounds[id]);
   if (target.value?.kind !== "person" || responseTarget.value !== id) responseTarget.value = "";
@@ -480,10 +487,6 @@ function act(action: AdventureAction) {
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
       <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
-      <small
-        v-else-if="game.adventure.step === 'apothecary' && game.adventure.ready"
-        >行装已备 · 可以入林</small
-      >
     </aside>
     <DialoguePanel ref="fieldDialogue" as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !pharmacyConversation && !performance && target?.kind === 'person' && target.speech"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
@@ -502,6 +505,7 @@ function act(action: AdventureAction) {
         'shrine-herbs': game.adventure.step === 'home' && target?.id === 'herbs',
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
         'rope-talk': pharmacyConversation && target?.id === 'luchi',
+        'cord-signal': shrineCord,
       }"
       aria-label="冒险操作区"
       aria-live="polite"
@@ -522,11 +526,12 @@ function act(action: AdventureAction) {
         <DialoguePanel v-if="pharmacyConversation" ref="pharmacyDialogue" class="pharmacy-speech" :content="spokenLines">
           <SpokenDialogue aria-label="人物对白" tone="dark" :lines="spokenLines" />
         </DialoguePanel>
-        <p v-if="!arriving && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
+        <p v-if="!arriving && !litStone && target.detail && !(target.id === 'ward' && responseTarget === selected && scene.briefResult)" class="observation">{{ target.detail }}</p>
         <div v-if="target.id === 'moss' || target.id === 'mortar'" class="object-actions">
           <p v-if="game.qiJourney.traces?.includes(target.id)" role="status">{{ traces[target.id].result }}</p>
           <button v-else :disabled="locked" @click="emit('act', { type:'qiJourney', action: target.id === 'moss' ? 'entry:moss' : 'entry:mortar' })">{{ traces[target.id].action }}</button>
         </div>
+        <ShrineLetter v-if="litStone" />
         <ArrivalChoices v-if="arriving" :game="game" :busy="locked" @act="stage?.skipWalk?.(); emit('act', $event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p
@@ -538,10 +543,12 @@ function act(action: AdventureAction) {
           {{ target.id === 'ward' ? game.adventure.result : scene.briefResult }}
         </p>
         <div v-if="target.options.length" class="object-actions">
+          <button v-if="shrineCord && game.adventure.ready" :disabled="locked" @click="select('gate')">去看阵门</button>
           <button
-            v-for="option in target.options"
+            v-for="option in choices"
             :key="option.action"
-            :aria-label="option.label"
+            :aria-label="option.label.includes(option.shortLabel) ? option.label : option.shortLabel + ' · ' + option.label"
+            :aria-description="option.hint || undefined"
             :disabled="
               locked || (option.action === 'prepare' && game.adventure.ready)
             "
@@ -554,11 +561,13 @@ function act(action: AdventureAction) {
                 option.action === 'prepare'
               "
               >{{ option.label }}</small
-            ><small v-if="game.adventure.step === 'home'">{{
+            >
+            <small v-else-if="game.adventure.step === 'home'">{{
               option.action === "return"
                 ? rescueChoices.roots.hint
                 : hasCultivationKit(game) ? rescueChoices.supplies.hint : rescueChoices.supplies.deferredHint
             }}</small>
+            <small v-else-if="option.hint">{{ option.hint }}</small>
           </button>
         </div>
       </div>
@@ -567,7 +576,7 @@ function act(action: AdventureAction) {
     <div
       v-if="game.adventure.result && !scene.shrineResult && !notesOpen && !rescueVisible"
       class="opening-receipt"
-      :class="{ 'receipt-open': resultOpen }"
+      :class="{ 'receipt-open': resultOpen, 'at-gate': target?.id === 'gate' }"
     >
       <button :aria-expanded="resultOpen" @click="resultOpen = !resultOpen">
         {{ resultOpen ? "收起经过" : "刚才发生的事" }}
@@ -609,8 +618,12 @@ function act(action: AdventureAction) {
 }
 @media (min-width: 901px) {
   .opening-stage > .stage-interaction.rope-talk { left: 3%; right: auto; }
+  .rehearsing-cord > .opening-receipt { left: auto; right: 3%; }
+  .opening-receipt.at-gate.receipt-open { top: 31%; bottom: auto; }
   .opening-stage > .stage-interaction.compact-target { max-width: 460px; margin-inline: auto; }
 }
+.cord-signal .object-actions button { flex-basis: 42%; }
+.cord-signal .object-actions button:nth-child(3) { flex-basis: 100%; padding-block: 5px; }
 /* The dialogue already names Lu Chi. Leave his hands and the signal visible. */
 .rehearsing-cord [data-object="luchi"].selected:not(:focus-visible) > span {
   opacity: 0;

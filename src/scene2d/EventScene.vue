@@ -11,6 +11,7 @@ const props = defineProps<{
   speaker?: string;
   portrait?: string | null;
   readablePortrait?: boolean;
+  letterVisit?: boolean;
   quote?: string;
   speechTurns?: readonly string[];
 }>();
@@ -56,7 +57,7 @@ function closePortrait(event: KeyboardEvent) {
   <section
     ref="scene"
     class="event-scene"
-    :class="{ 'with-dialogue': speaker && spoken.length, 'portrait-reading': readablePortrait && standing && spoken.length }"
+    :class="{ 'letter-visit': letterVisit, 'with-dialogue': speaker && spoken.length, 'portrait-reading': readablePortrait && standing && spoken.length }"
     :style="{ backgroundImage: `url(${image})` }"
     :aria-label="title + '场景'"
     @keydown.esc="closePortrait"
@@ -438,5 +439,48 @@ function closePortrait(event: KeyboardEvent) {
   .event-scene.portrait-reading:has(.event-exit) > .event-standing {
     height: clamp(135px, 23dvh, 240px);
   }
+}
+</style>
+
+<style scoped>
+/* Keep his feet on the landing while the letter and choices change height. */
+@media (min-width: 960px) {
+  .event-scene.portrait-reading.letter-visit {
+    grid-template-columns:minmax(0, 1fr) minmax(470px, 49%);
+    grid-template-rows:auto 1fr min-content 1fr;
+    gap:10px;
+  }
+  .letter-visit.portrait-reading > .event-standing {
+    grid-area:2 / 1 / -1;
+    justify-self:end;
+    align-self:center;
+    margin-inline-end:6%;
+    width:80%;
+    height:clamp(260px, 59dvh, 560px);
+    filter:drop-shadow(2px 6px 6px #120f0a77);
+  }
+  .letter-visit > .event-standing::before {
+    content:""; position:absolute; bottom:1%; left:25%; width:50%; height:5%;
+    background:radial-gradient(ellipse, #100d09a6, transparent 68%);
+    z-index:-1;
+  }
+  .event-scene.portrait-reading.letter-visit > .event-speech {
+    align-self:end;
+    justify-self:start;
+    width:100%;
+  }
+  .event-scene.portrait-reading.letter-visit > .event-dialogue {
+    grid-area:3 / 2;
+    grid-template-columns:minmax(0,1fr);
+    padding:10px 16px;
+    gap:7px;
+  }
+  .letter-visit .event-options {
+    gap:7px;
+    padding:0;
+    border:none;
+  }
+  .letter-visit .event-options :deep(.choice) { padding:7px 14px; }
+  .letter-visit .event-prose { max-height:18dvh; }
 }
 </style>

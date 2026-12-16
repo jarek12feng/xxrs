@@ -21,7 +21,10 @@ import { qiNarrativeActive } from "./narrative";
 import QiWorld from "./QiWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
-import { vaultPassages, passagePlan } from "./passage";
+import { peerRace } from "../arena/peer-race";
+import { flagNotice, flagRace, flagStep } from "../arena/escort-flag";
+import { floodPassage } from "./high-water";
+import { vaultPassages, passagePlan, type Passage } from "./passage";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { oldFriendAt, qiPeople } from "./people";
@@ -30,6 +33,7 @@ import QiSpringCurrent from "./QiSpringCurrent.vue";
 import QiSpringEntry from "./QiSpringEntry.vue";
 import QiSpringRefinement from "./QiSpringRefinement.vue";
 import QiSpringRetry from "./QiSpringRetry.vue";
+import VaultBell from "./VaultBell.vue";
 import QiVaultEntry from "./QiVaultEntry.vue";
 import { herbMartenResponse } from "./herb-marten";
 import { computed, ref, watch } from "vue";
@@ -38,12 +42,18 @@ import type { State, Intent } from "../core";
 import { inFirstSpringExpedition, qiArts, qiGoal, qiError, qiEnemy, qiPower, qiEnemyTell } from "./rules";
 import { qiExpectedMove, qiTacticalCue } from "./tactics";
 import MarketWares from './MarketWares.vue';
-import CommissionRecords from "./CommissionRecords.vue";
-import { qiSites, qiCrossingLabels, commissions, type QiAction } from "./content";
+import { useSceneScore } from "../presentation/scene-score";
+import { caravanVisit, springCord } from "./caravan";
+import CaravanStop from "./CaravanStop.vue";
+import CaravanOrders from "./CaravanOrders.vue";
+import SpringCord from "./SpringCord.vue";
+import SpringWeir from "./SpringWeir.vue";
+import { qiSites, qiCrossingLabels, type QiAction } from "./content";
 import { moves, type Move } from "../expedition/content";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
   act: [intent: Intent];
+  sound: [cue: import("../sound-cues").SoundCue];
   facilities: [];
   board: [];
   gear: [];
@@ -116,10 +126,10 @@ watch(() => props.game, after => {
   pendingPurchase = undefined;
   if (!request) return;
   const { before, order } = request;
-  if (active.value === 'supplies' && after.month === before.month &&
+  if ((active.value === 'supplies' || active.value === 'journey') && after.month === before.month &&
     after.seen.at(-1) !== before.seen.at(-1) && after.stones < before.stones &&
     quantity(after, order) === quantity(before, order) + (order === 'herbs' ? 4 : 1)) {
-    purchaseReply.value = merchantReplies[order];
+    if (active.value === 'supplies') purchaseReply.value = merchantReplies[order];
     herbReceipt.value = order === 'herbs'
       ? `已收四株 · 袋中共 ${after.herbs} 株` : '';
   }
@@ -147,12 +157,22 @@ function act(action: QiAction, art?: CombatArt) {
 }
 const passages = computed(() => {
   const maxVigor = qiPower(props.game).hp;
-  return vaultPassages.map((action) => ({
+  const available: Passage[] = flagStep(props.game) ? ["escortStep", ...vaultPassages] : [...vaultPassages];
+  if (floodPassage(props.game)) {
+    available.splice(available.indexOf("meridian"), 1);
+    available.unshift("meridian");
+  }
+  return available.map((action) => ({
     action,
     ...passagePlan(props.game, action, maxVigor),
   }));
 });
 const active = ref("");
+const openOrders = ref(false);
+watch(active, id => {
+  // Opening the stall decides its initial fold. Earnings must not hide the receipt.
+  openOrders.value = id === "supplies" && props.game.stones < 24 && q.value.commissions.length < 3;
+});
 const choosingFirstPreparation = computed(() => active.value === 'journey' && q.value.gates === 0 &&
   !q.value.node && !q.value.essence && props.game.qi >= qiSites[0].qi && !prepared.value);
 watch(active, () => { herbReceipt.value = ''; purchaseReply.value = ''; pendingPurchase = undefined; });
@@ -170,6 +190,7 @@ const paintedRoute = ref<InstanceType<typeof PaintedSceneTargets>>();
 function select(id:string) {
   if(id==="narrative"){openNarrative();return;}
   if(props.busy || props.game.pending || props.game.status!=='alive' || q.value.duel)return;
+  if (id === 'headFlag') { world.value?.cancel(); emit('board'); return; }
   const speaking = id === 'scout' || id === 'smith' || id === 'supplies';
   if (id === "journey" && q.value.node === 2 && paintedRoute.value) {
     active.value = id;
@@ -178,13 +199,19 @@ function select(id:string) {
     world.value?.approach(floor, undefined, mark.x);
     return;
   }
-  const looking = speaking || (id === 'journey' && (q.value.node === 2 || q.value.essence));
+  const looking = speaking || id === 'caravan' || (id === 'journey' && (q.value.node === 2 || q.value.essence));
   active.value=looking ? id : '';
-  const positions:Record<string,number>={journey:53,prepare:55,supplies:27,scout:65,smith:77};
+  const positions:Record<string,number>={journey:53,prepare:55,caravan:51,supplies:27,scout:65,smith:77};
   world.value?.approach({x:positions[id]??35,y:87},looking ? undefined : ()=>{
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
-  },id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);
+  },id==='caravan'?35:id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);
 }
+function inspectTraining() {
+  if (props.busy || props.game.pending || q.value.node || q.value.cultivation.work || qiNarrativeActive(props.game)) return;
+  narrativeOpen.value = false;
+  active.value = "prepare";
+}
+defineExpose({ inspectTraining });
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
 const merchantGreeting = computed(() => props.game.qi < 120
@@ -192,19 +219,29 @@ const merchantGreeting = computed(() => props.game.qi < 120
   : q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3
     ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
     : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
+const visit = computed(() => caravanVisit(props.game));
+const cord = computed(() => q.value.node === 2 ? springCord(props.game) : undefined);
+useSceneScore(() => visit.value && !narrativeOpen.value && !q.value.cultivation.work && !battleResult.value ? {
+  chapter:"qi", music: active.value === "caravan" && visit.value.road === "repair" ? "empty-yard" : visit.value.music, dialogue: ["scout","smith","supplies","caravan"].includes(active.value),
+} : undefined);
 const crossing = computed(() => q.value.gates === 0
-  ? { id: "journey", label: qiCrossingLabels[0], x: 62, y: 47, width: 30, height: 18, actorControl: true }
+  ? { id: "journey", label: qiCrossingLabels[0], ...(cord.value ? {x:68, y:51.5, width:50, height:25} : {x:62, y:47, width:30, height:18}), actorControl: true }
   : { id: "journey", label: qiCrossingLabels[1], x: 51, y: 66, width: 28, height: 11, actorControl: true });
 const crossingReading = computed(() => q.value.gates === 0
-  ? "泉水翻过石沿，又贴着石缝倒卷回来。"
-  : "石阶尽头，几圈刻纹从台心往外一圈圈亮起。");
+  ? cord.value === "knotted" ? "石桩上系着两道红结，结下压着季衡的药签。"
+    : cord.value ? "泉对面的脚夫拽紧麻绳，朝这边招了招手。" : "泉水翻过石沿，又贴着石缝倒卷回来。"
+  : "石阶尽头，刻纹一圈圈亮起。左边的残钟无风自鸣，台上石像动了一下。");
 const mountainRoad = computed(() => ({ id: "journey", label: site.value?.name || "筑基前路",
   actorControl: true, x: 62, y: q.value.gates === 1 ? 74 : 80, width: 9, height: 10 }));
+const race = computed(() => peerRace(props.game));
+const flag = computed(() => race.value ? race.value.name+"在等你 · 余"+race.value.remaining+"月" : flagNotice(props.game));
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [crossing.value] : [
   q.value.essence ? { id:"journey", label:"晋升灵材", actorControl:true, x:49, y:68 } : mountainRoad.value,
   { id: "prepare", label: "山道与历练", x: 49, y: 81 },
   { id: "supplies", hitArea: {x:19,y:68,width:12,height:38}, kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
+  ...(visit.value ? [{ id:"caravan", x:36, y:78, label:(visit.value.road === "repair" ? "涧桥断索" : visit.value.title) + " · 山下委托", status:visit.value.clock }] : []),
+  ...(flag.value ? [{ id:"headFlag", x:34, y:56, label:race.value?.title || "药车头旗 · 听松试剑榜", status:flag.value }] : []),
   oldFriendAt(props.game,"scout",74),
   oldFriendAt(props.game,"smith",85),
 ]);
@@ -227,14 +264,26 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <PaintedSceneTargets v-if="!q.duel && !battleResult && !q.essence" ref="paintedRoute" :points="[q.node ? crossing : mountainRoad]"
-        :aspect="q.node ? 16/9 : 3/2" :active="active" @select="select" />
+        :aspect="q.node ? 16/9 : 3/2" :active="active" @select="select">
+        <template v-if="cord" #journey><SpringCord :knotted="cord === 'knotted'" /></template>
+      </PaintedSceneTargets>
+      <VaultBell @sound="emit('sound', $event)" v-if="q.node === 2 && q.gates === 1 && !battleResult" :game="game" :busy="busy"
+        :active="active" @inspect="active=''; world?.approach(paintedRoute?.floorPoint(33,68) ?? {x:33,y:68}, undefined, 24)" @choose="act" />
+      <SpringWeir v-if="q.node === 2 && firstSpring && !battleResult && q.cultivation.middle" :game="game" :busy="busy" :active="active" @inspect="active=''; world?.approach(paintedRoute?.floorPoint(39,65) ?? {x:39,y:65}, undefined,51)" @choose="act" />
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
         <span class="spring-opening">{{ valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
       <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
-        <template #forecast><p v-if="swordHint">{{ swordHint }}</p></template>
+        <template #forecast>
+          <p v-if="firstSpring">{{ q.duel.effect === 'discern'
+            ? (q.duel.turn ? '来势已明，本合可细算气势消长。' : '浅滩水清，青蟒的起落看得分明。')
+            : '先估出招后的余力。凝神辨影后，下一合看得更清。' }}</p>
+          <p v-if="q.gates === 1 && q.node === 3">{{ q.duel.effect === 'discern'
+            ? '阵路已明，本合可细算气势消长。' : '留意石甲开合。辨影后，下一合可看清气势消长。' }}</p>
+          <p v-if="swordHint">{{ swordHint }}</p>
+        </template>
         <template #result>
           <p v-if="herbTrialFeedback" class="herb-trial-feedback" role="status">{{ herbTrialFeedback }}</p>
           <small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small>
@@ -243,6 +292,14 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <template #preparation><ValleyActions v-if="q.valleyTrial" :game="game" :busy="busy" @act="act" /></template>
       </CombatBar>
       <details v-if="q.duel && enemy" class="qi-battle-notes"><summary>敌情与应对</summary><p>{{enemy.trait}}</p><p v-if="q.trial && !q.valleyTrial">{{ qiTrialObjective(game) }} {{q.trialProgress}}/{{ qiTrialTarget(game) }}</p><p>{{qiTacticalCue(game,enemy.identity)}}</p><p v-if="enemy.kind==='妖兽'">守势可收力护身：伤害 −3、承伤 −4。</p></details>
+    </template>
+    <template v-if="visit" #prop-caravan><CaravanStop :visit="visit" /></template>
+    <template v-if="!q.node && flag" #prop-headFlag>
+      <svg class="prop-art market-flag" width="70" height="104" viewBox="0 0 70 104" aria-hidden="true">
+        <path d="M14 98V5" stroke="#573826" stroke-width="5" /><path d="M13 98V6" stroke="#cb9452" stroke-width="2"/>
+        <path d="M15 12Q29 7 41 12T64 12L58 34L62 59Q48 62 37 56T15 56Z" :fill="flagRace(game)?.missed ? '#364e44' : '#882e24'" stroke="#e0b46d" stroke-width="2"/>
+        <text x="26" y="44" fill="#ffdfa1" font-size="24" font-family="serif">{{ race?.name.slice(0,1) || (flagRace(game)?.missed ? '巩' : '药') }}</text>
+      </svg>
     </template>
     <template v-if="!q.node" #prop-prepare><WoodenArrow class="prop-art" signpost /></template>
     <template v-if="returned && !active && !battleResult" #status>
@@ -302,7 +359,9 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       </div>
     </template>
     <QiSpringRefinement v-else-if="active === 'journey' && q.essence && q.gates === 0"
-      :game="game" :busy="busy" @refine="act" @prepare="emit('facilities')" />
+      :game="game" :busy="busy" @refine="act" @prepare="emit('facilities')"
+      @inspect-scales="select('scout')" @buy-herbs="buyHerbs" :herb-receipt="herbReceipt"
+      @commission="act('commission:healing')" />
     <template v-else-if="active === 'journey' && q.essence">
       <h4>
         <img
@@ -330,13 +389,15 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       </div>
     </template>
     <QiSpringEntry v-else-if="active === 'journey' && q.gates === 0 && !q.node && prepared"
-      :game="game" :busy="busy" @enter="act" />
+      :game="game" :busy="busy" @enter="act" :herb-receipt="herbReceipt" @buy-herbs="buyHerbs" />
     <QiVaultEntry v-else-if="active === 'journey' && q.gates === 1 && !q.node"
       :game="game" :busy="busy" @enter="act" @cultivate="emit('facilities')"
+      @equip="emit('act', { type: 'equip', technique: $event })"
       @prepare="select('prepare')" @cave="openNarrative(true)" />
     <button v-if="q.node && !(q.node === 2 && firstSpring && active === 'journey')" :disabled="busy" @click="act('withdraw')">
       {{ firstSpring ? retreatLabel : '撤回山下 · 保留修为，已用补给不退' }}
     </button>
+    <CaravanOrders v-else-if="active === 'caravan' && visit" :game="game" :visit="visit" :busy="busy" @deliver="act" />
     <template v-else-if="active === 'supplies' && game.qi >= 120">
       <div class="herb-offer">
         <img src="/art/items/herbs.webp" alt="" width="56" height="56" />
@@ -346,19 +407,9 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <small v-if="herbReceipt" class="offer-receipt" role="status">{{ herbReceipt }}</small>
       </div>
       <MarketWares :game="game" :busy="busy" @buy="act" @inventory="emit('inventory')" />
-      <details v-if="q.commissions.length"><summary>已交清的委托 · {{ q.commissions.length }} 份</summary><CommissionRecords :game="game" /></details>
-      <details :open="game.stones < 24">
+      <details :open="openOrders">
         <summary>筹措物资 · 山下委托</summary>
-        <p>
-          每份委托只领一次报酬。缺灵石可劳作或接师门差事；购药研修前，记得留些盘缠。
-        </p>
-        <div class="qi-actions">
-          <article v-for="(c, key) in commissions" :key="key" class="commission-offer">
-            <button :disabled="locked(`commission:${key}`)" @click="act(`commission:${key}`)">{{ c.name }}</button>
-            <p>{{ c.need }} · {{ c.reward }}</p>
-            <small>{{ qiError(game, `commission:${key}`) || "一月完成并交付；每份报酬仅领一次" }}</small>
-          </article>
-        </div>
+        <CaravanOrders :game="game" :busy="busy" @deliver="act" />
       </details>
       <div class="qi-actions">
         <button :disabled="busy" @click="emit('facilities')">功法研修</button>
@@ -373,6 +424,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         </button>
         <button :disabled="busy" @click="emit('board')">
           听松试剑榜 · 试招与功法奖励
+          <small v-if="flag">{{ flag }}</small>
         </button>
       </div>
     </template>
@@ -390,6 +442,8 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     @inventory="emit('inventory')"
     @facilities="emit('facilities')"
   />
+  <button v-if="active === 'scout' && !q.gates && q.essence"
+    :disabled="busy || !!game.pending" @click="select('journey')">回看凝露草与炼化用料</button>
   </NarrativeStage>
 </template>
 <style scoped>
@@ -489,10 +543,6 @@ summary {
 <style scoped>.market-steward{position:absolute;transform:translateX(-50%);pointer-events:none;left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:34%;width:14%}</style>
 
 <style scoped>
-.commission-offer { min-width:0; padding:10px; border:1px solid #a48e5c66; border-radius:6px; }
-.commission-offer button { width:100%; }
-.commission-offer p { margin:8px 0; line-height:1.6; }
-.commission-offer small { display:block; }
 @media (min-width: 901px) {
   /* Keep the collapsed market list and the adjacent dialogue in view. */
   .qi-stage :deep(.narrative-inspector.conversation-actions) {

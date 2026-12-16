@@ -1,4 +1,6 @@
 import { dialogueLead, readingLead } from "../reading";
+import { canRelayCord, methodName, rescueBoost, rescueGrowth, rescueLimit } from "../opening-combat/preparation";
+import type { State } from "../world";
 import {
   adventureOptions,
   adventureScenes,
@@ -154,9 +156,9 @@ export function openingScene(a: Adventure) {
           ["depart"],
         ),
       );
-      lead = a.ready
-        ? "行装已备妥。门外就是雾林。"
-        : "温蘅守着药炉，陆迟手里盘着归绳。窗边铜铃还在响。";
+      lead = a.method === "none"
+        ? "温蘅守着药炉，陆迟手里盘着归绳，窗边铜铃还在响。入林只用一法。"
+        : methodName[a.method] + (a.ready ? "已备妥。门外就是雾林。" : "尚未备妥。");
       break;
     case "forest":
       objects.push(
@@ -190,6 +192,7 @@ export function openingScene(a: Adventure) {
           39,
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
+            : canRelayCord(a) ? "阵门一震，掌心的绳子也跳了一下。陆迟在外阶朝你举起绳头。"
             : !a.ready ? "石门一沉，掌心就被震开。沿外阶退回药庐，重整行装。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
           a.step === "shrine" && a.ready ? ["confront", "challenge"] : [],
@@ -207,13 +210,15 @@ export function openingScene(a: Adventure) {
         ),
         object(
           "exit",
-          a.step === "home" ? "归路上的陆迟" : "回药庐的路",
+          a.step === "home" ? "归路上的陆迟" : a.method === "guide" ? "陆迟 · 外阶归绳" : "回药庐的路",
           20,
           66,
           a.step === "home"
             ? "药工已经脱险。等你决定好这些成株的去留，我们就下山。"
+            : canRelayCord(a) ? "每响一声，门就扯一下绳头。咱们在药庐说好的暗号，你还记得么？"
+            : a.method === "guide" ? "绳头我收好了。你去看门，我在这儿接应。"
             : "石钉上的红绳朝里收着结，另一端沿石阶没入雾里。",
-          a.step === "shrine" ? ["retreat"] : [],
+          a.step === "shrine" ? ["tighten", "signal", "retreat"] : [],
           "/art/characters/luchi.webp",
         ),
       );
@@ -222,6 +227,7 @@ export function openingScene(a: Adventure) {
           ? "药工已脱险，阵门稳住了。临走前，决定药圃成株的去留。"
           : a.ready
             ? "药工就在门里。走近阵门，看看如何用上刚学的办法。"
+            : canRelayCord(a) ? "陆迟在外阶等你重对暗号，也可随他回药庐。"
             : "沿着外阶的红绳，可以回药庐。" + ({
                 ward: "袖口还留着一丝暖意，听铃再调一次息。", guide: "再和陆迟对一遍绳上的暗号。",
                 medicine: "炉边还有余火，可以再温一次药。", none: "",
@@ -233,7 +239,7 @@ export function openingScene(a: Adventure) {
   if(a.step === "home") objects.push({id:"worker",name:"脱险的药工",x:34,y:80,detail:"药工已经离开阵门，在归路旁等候。",speech:dialogueLead(adventureScenes.home.body, "药工"),actions:[],kind:"person",speaker:"药工"});
   // Keep optional clues on the ground, outside the labelled route.
   const traces = {
-    ferry: object("wake", "雨中的逆纹", 45, 62,
+    ferry: object("wake", "雨中的逆纹", 70, 71,
       "雨点向外荡开，唯独这一圈往里收。水底露出一截红绳，绳尾反塞在结里。上岸的那只药篓也系着这样的结。", []),
     apothecary: object("ash", "灰里的三道痕", 32, 60,
       "炉灰上两道短痕，一道长痕。纸角只剩半行小字：「山中石上亦有此纹，息尽，铃方歇。」", []),
@@ -261,12 +267,13 @@ export function openingScene(a: Adventure) {
     calm: a.step === "home" || (a.step !== "shrine" && a.ready),
     objects: objects.map((o) => ({
       ...o,
-      ...(a.step === "home" && o.id === "exit"
+      ...((a.step === "home" || (a.step === "shrine" && a.method === "guide")) && o.id === "exit"
         ? {
             kind: "person" as const,
             detail: "",
             speech: o.detail,
             speaker: "陆迟",
+            foot: { x: o.x, y: o.y },
             portrait: "/art/characters/luchi.webp",
           }
         : {}),
@@ -315,10 +322,25 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     traceBell: "循石纹调息护体",
     trail: "循红绳走",
     shortcut: "沿脚印上坡",
+    tighten: "一把拉紧",
+    signal: "轻扯两下",
     rush: "仓促尝试",
     retreat: "撤回药庐",
     return: "留下成株",
     takeHerbs: "带回成株",
     finish: "展开修行",
   }[action];
+}
+
+export function rescuePreviewText(s: State, action: AdventureAction): string {
+  const { method } = s.adventure;
+  if (action === "ward" || action === "guide" || action === "medicine") {
+    const change = method === "none" ? "三法择一" : "替换" + methodName[method] + "，需重新准备";
+    return change + "。救人归来，" + rescueGrowth(s, action).text + "。";
+  }
+  if (action === "challenge") return "按所备之法直接救出药工，无需交锋。";
+  if (action !== "confront") return "";
+  const edge = method === "guide" ? "陆迟牵绳，攻击 +" + rescueBoost + "。"
+    : method === "ward" ? "护体 +" + rescueBoost + "。" : "";
+  return edge + rescueLimit + " 合内破阵，可重试，所得相同。";
 }

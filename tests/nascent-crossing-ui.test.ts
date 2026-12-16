@@ -41,6 +41,35 @@ async function click(text: string) {
   b!.click();
   await nextTick();
 }
+it.each([
+  ["sever","主潮 ·","集中护住主潮","木片","截后浪发舟"],
+  ["return","侧岸 ·","将护持转到侧岸","芦絮","引根下水发舟"],
+] as const)("青嶂 %s 水势由现场护持显出，读档保留舟位与水路，收势可照常走", async (approach,spot,guard,sign,line) => {
+  const s = mount();
+  Object.assign(s.value.expedition,{accepted:true,attempts:3,cleared:3,arrayApproach:approach});
+  s.value = migrateSave(structuredClone(s.value));
+  await click("通往古渡潮隙");
+  await click("赴古渡潮隙");
+  const month = s.value.month;
+  expect(document.body.textContent).toContain("青嶂取签");
+  await click(spot);
+  expect(document.body.textContent).not.toContain(line);
+  await click(guard);
+  expect(document.querySelector(".tide-reading")?.textContent).toContain(sign);
+  expect(document.querySelector(".crew-reply")?.textContent).toContain(sign);
+  expect(document.body.textContent).toContain(line);
+  expect(s.value.month).toBe(month);
+  const held = structuredClone(s.value);
+  document.querySelector<HTMLElement>("details.choice-group summary")!.click();
+  await click("收势等候");
+  expect(document.body.textContent).not.toContain(line);
+  s.value = migrateSave(held);
+  await nextTick();
+  await click(line);
+  expect(s.value.month).toBe(month + 1);
+  expect(document.querySelector(".shore-marker")).toBeTruthy();
+  expect(document.body.textContent).not.toContain(line);
+});
 it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟位随实际保存状态变化", async () => {
   const s = mount();
   await click("通往古渡潮隙");

@@ -62,7 +62,11 @@ it('撤离先到出口再提交一次，保存未返回时不提前换场',async
  expect(choices).toHaveLength(1);
  expect(choices[0]?.textContent).toContain('强行通过');
  expect(choices[0]?.textContent).toContain('迎战气势 1');
- expect(choices[0]?.textContent).toContain('首合辨影也会败退');
+ expect(choices[0]?.textContent).toContain('首合有败退风险');
+ expect(choices[0]?.textContent).not.toMatch(/辨影|削势|承伤/);
+ const preview=inspector.querySelector<HTMLDetailsElement>('.crossing-preview')!;
+ expect(preview.open).toBe(false);
+ expect(preview.textContent).toMatch(/强行通过.*辨影.*自身余 0.*败退/);
  expect(inspector.textContent).toContain('护泉青鳞蟒');
  const shortages=inspector.querySelector<HTMLDetailsElement>('.current-shortages')!;
  expect(shortages.open).toBe(false);
@@ -84,6 +88,7 @@ it('撤离先到出口再提交一次，保存未返回时不提前换场',async
 it('看回水不扣灵草，过水以面板所示气势开战',async()=>{
  const s=createGame('过水','wood');
  s.qi=120;s.herbs=3;s.qiJourney.node=2;s.qiJourney.vigor=10;
+ s.qiJourney.people.beastLesson=true;
  const game=shallowRef(s),host=document.createElement('div');
  const quoted=passagePlan(s,'herbs',qiPower(s).hp);
  const act=vi.fn((intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:'spring-current'});});
@@ -93,6 +98,16 @@ it('看回水不扣灵草，过水以面板所示气势开战',async()=>{
  expect(herbs.disabled).toBe(false);
  expect(herbs.textContent).toContain(`迎战气势 ${quoted.vigor}`);
  expect(herbs.textContent).toContain('灵草 3 株');
+ expect(herbs.textContent).not.toMatch(/削势|承伤|辨影/);
+ const preview=host.querySelector<HTMLDetailsElement>('.crossing-preview')!;
+ const bait = [...host.querySelectorAll<HTMLButtonElement>('.current-choice')].find(button=>button.textContent?.includes('撒药引蛇'))!;
+ expect(bait.textContent).toContain('灵草 2 株');
+ expect(bait.textContent).not.toContain('削势');
+ preview.open=true;
+ expect(preview.textContent).toContain('撒药引蛇 先削势 12');
+ expect(preview.textContent).toMatch(/草药护脉.*辨影试探.*余势/);
+ const sample=[...preview.querySelectorAll("li")].find(line=>line.textContent?.includes("草药护脉"))!;
+ expect(sample.textContent).not.toMatch(/承伤 \d|自身余 \d/);
  expect(act).not.toHaveBeenCalled();
  expect(game.value.herbs).toBe(3);
  herbs.click();await flush();

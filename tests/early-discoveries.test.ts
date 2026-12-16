@@ -5,9 +5,10 @@ import { springStart, springRun } from "../tools/spring-pressure";
 import { expeditionHerbReward } from "../src/expedition/content";
 import { practicePair } from "../src/scene2d/practice-pair";
 import { firstBreathPlan } from "../src/qi-cultivation/first-breath";
-import { qiError, qiPower, qiPreview, qiQuote, type QiAction } from "../src/qi-journey/rules";
+import { qiEnemyTell, qiError, qiPower, qiPreview, qiQuote, type QiAction } from "../src/qi-journey/rules";
 import { passagePlan } from "../src/qi-journey/passage";
-import { springCrossingForecast } from "../src/qi-journey/battle-forecast";
+import { qiBattleForecast, springCrossingForecast } from "../src/qi-journey/battle-forecast";
+import { qiBattleNext } from "../src/qi-journey/battle-result";
 import { qiCombatOptions } from "../src/qi-journey/combat-options";
 
 function perform(s: State, action: QiAction) {
@@ -100,6 +101,51 @@ it.each([["blade","cutWater",16,0],["spring","drawRoots",0,1],["breath","holdBre
     for (const other of ["holdBreath","drawRoots","cutWater"] as const)
       if (other !== action) expect(perform(s, other)).toBe(s);
   });
+
+it("小周天辨流与截水择一，离开回水、未贯通或主修未熟练都不能引蟒", () => {
+  const start = springStart("blade","sword");
+  const s = springRun(start, "read").steps.find(x => x.qiJourney.node === 2)!;
+  const early = structuredClone(s);
+  early.qiJourney.cultivation.middle = false;
+  const untrained = structuredClone(s);
+  untrained.growth.training.blade = 0;
+  for (const blocked of [start, early, untrained, perform(s,"cutWater")])
+    expect(perform(blocked,"readEddy")).toBe(blocked);
+  const next = perform(s,"readEddy");
+  expect(next.qiJourney.duel).toMatchObject({ turn:0, enemy:100, hp:s.qiJourney.vigor, effect:"discern" });
+  expect([next.herbs,next.stones,next.month,next.seed,next.injury,next.workshop.ward]).toEqual(
+    [s.herbs,s.stones,s.month,s.seed,s.injury,s.workshop.ward]);
+  expect(perform(next,"cutWater")).toBe(next);
+  expect(perform(next,"readEddy")).toBe(next);
+  const low = structuredClone(next);
+  low.qiJourney.duel!.hp = 2;
+  expect(qiBattleForecast(low,"guard")?.outcome).toBe("ongoing");
+  const lost = perform(low,"strike");
+  expect(lost.qiJourney.duel).toBeNull();
+  expect(qiBattleNext(low,lost,"loss")).toContain("守势化劲");
+});
+
+it.each(["blade","spring","breath"] as const)("%s 辨流引蟒后读档仍在浅滩，抢攻与卸尾分出两种后招，寻常辨影不重复触发", main => {
+  const start = springStart(main, main === "blade" ? "sword" : "vial");
+  const s = springRun(start, "read").steps.find(x => x.qiJourney.node === 2)!;
+  const at = perform(s,"readEddy");
+  const reloaded = cold(at);
+  expect(qiEnemyTell(reloaded)).toContain("浅滩");
+  expect(qiEnemyTell(perform(perform(s,"herbs"),"discern"))).not.toContain("浅滩");
+  const forecast = springCrossingForecast(s,passagePlan(s,"readEddy",qiPower(s).hp));
+  expect(forecast).toEqual(qiBattleForecast(reloaded,"strike"));
+  const guard = qiPreview(reloaded,"guard")!, strike = qiPreview(reloaded,"strike")!;
+  expect(guard.correct && strike.correct).toBe(true);
+  expect(guard.incoming).toBeLessThan(strike.incoming);
+  expect(guard.damage).toBeLessThan(strike.damage);
+  for (const move of ["guard","strike"] as const) {
+    const next = perform(at,move);
+    expect(next).toEqual(perform(reloaded,move));
+    expect(qiEnemyTell(cold(next))).toContain(move === "strike" ? "缠" : "鳞缝");
+    expect(next.qiJourney.last).toContain(move === "strike" ? "白鳞" : "卸在浅滩");
+    expect(next.qiJourney.duel).toEqual(qiBattleForecast(at,move)!.battle);
+  }
+});
 
 it("石纹须配合古阵经历才能识阵，伏肩劲仅在岩獾扑来时触发，识兽引蛇实扣两株", () => {
   const start = springStart("breath","vial");

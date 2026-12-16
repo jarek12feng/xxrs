@@ -197,6 +197,7 @@ it("古道投叶本身不耗时，实际备阵和修复仍由公开命令结算"
     expect(view.sounds).toEqual(["play:furrow-water"]);
     expect(view.host.querySelector(".frontier-stones.float-leaf")).not.toBeNull();
     expect(view.host.querySelector('[aria-label="眼前地势"] [role="status"]')?.textContent).toContain("归绳来回都能借力");
+    expect(view.host.querySelector('[aria-label="眼前地势"]')?.textContent).not.toContain("逆水步");
     expect(view.state.value).toBe(initial);
     await view.click("租用阵具并购补给");
     expect(view.sounds.at(-1)).toBe("stop:furrow-water");
@@ -207,6 +208,38 @@ it("古道投叶本身不耗时，实际备阵和修复仍由公开命令结算"
     expect(prepared.stones - view.state.value.stones).toBe(80);
     expect(view.state.value.foundationJourney.growth.routes.frontier.choice).toBe("careful");
     expect(view.host.querySelector(".frontier-stones.careful")).not.toBeNull();
+  } finally { view.close(); }
+});
+
+it("学过逆水步仍要主动投叶才看见落脚处，试步与开路分别结算", async () => {
+  const player = journeyPlayer(estateSnowDepartureCheckpoint(false));
+  player.act({ kind: "travel", destination: "frontier" });
+  const initial = player.state;
+  initial.qiJourney.traces = ["moss"];
+  initial.workshop.ward = 0;
+  const view = mount(initial);
+  try {
+    await view.click("岸边回流石");
+    const clue = view.host.querySelector('[aria-label="眼前地势"]')!;
+    expect(clue.textContent).not.toContain("逆水步");
+    await view.click("将枯叶放进石槽");
+    expect(view.commands).toEqual([]);
+    expect(clue.textContent).toContain("雾林石纹");
+    expect(clue.textContent).toContain("2 月，不耗丹草灵石");
+    expect(view.host.querySelector(".foundation-options")?.textContent).toContain("租用阵具");
+    await view.click("逆水步探路");
+    expect(view.commands).toEqual([{type:"foundationJourney",action:{kind:"routePrepare",route:"frontier",method:"backflow"}}]);
+    const prepared = view.state.value;
+    expect(prepared).toMatchObject({month: initial.month + 2, stones: initial.stones, herbs: initial.herbs, workshop:{ward:0}});
+    expect(prepared.foundationJourney.growth.routes.frontier).toMatchObject({prepared:true, choice:"", processed:false});
+    expect(prepared.foundationJourney.last).toContain("苏婉宁");
+    expect(view.sounds).toEqual(["play:furrow-water", "stop:furrow-water"]);
+    expect(view.host.querySelector('[aria-label="眼前地势"]')).toBeNull();
+    expect(migrateSave(JSON.parse(JSON.stringify(prepared))).foundationJourney.growth.routes.frontier.prepared).toBe(true);
+    await view.click("开单向裂隙");
+    expect(view.state.value.month).toBe(prepared.month);
+    expect(view.state.value.foundationJourney.growth.routes.frontier.choice).toBe("swift");
+    expect(view.state.value.foundationJourney.won).not.toContain("frontier");
   } finally { view.close(); }
 });
 

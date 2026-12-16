@@ -5,6 +5,7 @@ import { originNotes } from "./companion-origins";
 import { foundationPassageScene, foundationReunion } from "./foundation-scenes";
 import { trialBoard } from "./world-ambition";
 import { actionProcess } from "./action-process";
+import { canRelayCord, methodName } from "./opening-combat/preparation";
 import {
   adventureScenes,
   rescueChoices,
@@ -27,6 +28,21 @@ import {
 import type { ActionReceipt } from "./action-feedback";
 import { luchiView } from "./characters";
 
+// On the market stall the actor already speaks in a bubble. The journal
+// retains the full exchange. The inspector only needs the immediate outcome.
+const stallResults = {
+  talk: "郁青将纸角贴到旧图旁，一道墨线恰好接上。",
+  accept: "图角搁在药秤旁，等着这一批伤药。",
+  deliver: "脚夫挑着伤药出了街口。郁青把图角贴上撕口。",
+  preserveMedicine: "长春诀续住了湿药的根脉。你剔去烂叶，补上两株灵草，赶在脚夫动身前扎好了药包。",
+  verify: "你从灵草里挑出了毒叶。郁青指了指图角上那枚药队的印记。",
+  invite: "郁青卷起旧图，把茶钱压在碗底。",
+};
+function stallResult(action: keyof typeof stallResults, adventure: State["adventure"]) {
+  if (action === "preserveMedicine" && adventure.rescueChoice === "roots")
+    return "你补上两株灵草，照山祠学来的护根手法拢住细根。郁青低头看了看，点点头，照你的绳结也扎了一包。";
+  return stallResults[action];
+}
 export function sceneLocation(
   s: State,
   chapter?: "adventure" | "road" | "mist",
@@ -233,7 +249,11 @@ export function enrichReceipt(
     }
     unlocked(a.clue, b.clue, "发现青瘴粉与归路红绳");
     unlocked(a.ready, b.ready, "应对方法已备妥");
-    if (a.ready && !b.ready) unlocks.push("准备已失效 · 回药庐重新准备");
+    if (a.ready && !b.ready) unlocks.push(canRelayCord(b)
+      ? "归绳失了暗号 · 可在外阶与陆迟重试"
+      : b.step === "apothecary" && b.method !== "none"
+        ? "需重新准备 · " + methodName[b.method]
+        : "准备已失效 · 回药庐重新准备");
     unlocked(
       a.step === "done",
       b.step === "done",
@@ -282,7 +302,9 @@ export function enrichReceipt(
       intent.type === "adventure"
         ? b.result
         : intent.type === "road"
-          ? b.road.result
+          ? b.road.stage === "market" && Object.hasOwn(stallResults, intent.action)
+            ? stallResult(intent.action as keyof typeof stallResults, b)
+            : b.road.result
           : b.mist.result;
     r.scene = { from, to, body, unlocks, chapter: intent.type };
     if (intent.type === "road" && intent.action === "holdWindTrace") r.scene.effect = "windTrace";
@@ -322,10 +344,10 @@ export function enrichReceipt(
             : "娘每年都留着父亲那副碗筷。我总得去找一找。"
           : kind === "visit"
             ? intent.option === "lesson"
-              ? "这一行我看了好几晚。你再念一遍，我跟着你走一遍气。"
+              ? "当心，炭星子！……烧掉一个字。你念上半句，我试试下半句。"
               : intent.option === "heal"
                 ? "把手伸过来。先别急着运气，等这股热劲散开。"
-                : "这几株根上还带着土，拿湿布裹着，能多放几天。"
+                : "鲜草拿湿布裹着。散剂我留着，青石那边起瘴，用得上。"
             : kind === "departure"
               ? intent.option === "stay"
                 ? "那就各自保重。这一趟，我自己走。"

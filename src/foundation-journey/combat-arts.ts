@@ -11,6 +11,7 @@ import { combatTools, getEquipment } from "../equipment";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { retreatWindow, swordPursuit } from "./sword-pursuit";
+import { frontierSurge } from "./frontier-current";
 import { expectedMove } from "./tactics";
 
 export function foundationArtContext(s: State): ArtContext | null {
@@ -95,7 +96,7 @@ export function foundationArts(s: State) {
 }
 export function foundationArtTell(s: State) {
   const c = foundationArtContext(s);
-  if (!c || retreatWindow(s)) return "";
+  if (!c || retreatWindow(s) || frontierSurge(s)) return "";
   if (s.foundationJourney.duel?.id === "moon") return c.main === "spring" ? "潭水漫过石隙，青藤可借水攀鳞。" : "";
   const terrain =
     c.terrain === "wet"

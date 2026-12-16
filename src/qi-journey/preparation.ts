@@ -1,3 +1,4 @@
+import { orbitPath } from "./orbit-path";
 import { springBeats } from "./valley-trial";
 import { herbMarten, herbMartenPattern, herbMartenTells } from './herb-marten';
 import type {Move} from '../combat';
@@ -6,7 +7,7 @@ import type { State } from "../world";
 export const preparationIds = ["medicine", "sect", "wander"] as const;
 export type PreparationRoute = (typeof preparationIds)[number];
 export type PreparationAction =
-  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "trial"}`;
+  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "orbit" | "trial"}`;
 export type PreparationProgress = Record<PreparationRoute, number>;
 export const freshPreparation = (): PreparationProgress => ({
   medicine: 0,
@@ -61,7 +62,7 @@ export function preparationReady(s: State) {
   );
 }
 export function isPreparationAction(a: string): a is PreparationAction {
-  return /^prep:(medicine|sect|wander):(prepare|careful|bold|trial)$/.test(a);
+  return /^prep:(medicine|sect|wander):(prepare|careful|bold|orbit|trial)$/.test(a);
 }
 function preparationRequirementError(s: State, a: PreparationAction) {
   const [, route, step] = a.split(":") as [string, PreparationRoute, string];
@@ -86,6 +87,10 @@ function preparationRequirementError(s: State, a: PreparationAction) {
           ? "先做师门差事取得贡献 2"
           : "";
     return s.study < 2 ? "勘路需要心得 2" : s.stones < 4 ? "勘路需灵石 4" : "";
+  }
+  if (step === "orbit") {
+    if (progress !== 1) return "先完成这条路线的整备";
+    return orbitPath(s)?.route === route ? "" : "须贯通小周天，研修并运起对应的主诀";
   }
   if (step === "careful" || step === "bold") {
     if (progress !== 1) return "先完成这条路线的整备";
@@ -120,7 +125,7 @@ function preparationRequirementError(s: State, a: PreparationAction) {
 }
 export function preparationQuote(s: State, a: PreparationAction) {
   const [, route, step] = a.split(":");
-  const cost: ResourceAmounts = {};
+  const cost: ResourceAmounts = step === "orbit" ? { ...orbitPath(s)?.cost } : {};
   if (step === "prepare") {
     if (route === "medicine") cost.herbs = 2;
     if (route === "sect") cost.contribution = 2;
@@ -146,6 +151,9 @@ export function settlePreparation(s: State, a: PreparationAction) {
         : route === "sect"
           ? "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
           : "你花灵石 4 整备行装。外围石阵有两处缺口，先选辨阵绕行或强破。";
+  } else if (step === "orbit") {
+    q.last = orbitPath(s)!.outcome;
+    p[route] = 2;
   } else if (step === "careful" || step === "bold") {
     if ((route === "sect" || route === "wander") && step === "bold")
       s.injury = Math.min(6, s.injury + 1);
@@ -190,7 +198,7 @@ export function preparationEnemy(s: State) {
     : {...herbMarten,trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
-    sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客绕过你扑向药车，须护住车辕。','树后有人影晃动，辨清哪处是真正拦截。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},
+    sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，贴着你身侧冲向车辕。','林中两道人影同时举刀，只有一侧的树枝往下沉了沉。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},
     wander:{name:'古阵铜卫',identity:'outer-bronze-guard',kind:'傀儡',image:'/art/characters/golem.webp',trait:'破阵目标：正确辨影三次，拆除三个枢点；也可击碎铜卫使阵势停转。',pattern:['discern','guard','discern','strike'] as Move[],tells:['左侧阵线闪过假光，真枢点藏在铜臂下。','铜卫举臂横扫。','脚下阵线重新接合，可辨出另一处枢点。','铜甲张开散热，露出内核。']},
   };
   return {...definitions[route],hp:q.gates?90:60,attack:q.gates?16:13,realm:0 as const,stage:q.gates?2:1};

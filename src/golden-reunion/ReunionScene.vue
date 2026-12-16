@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SuChartFigure from "../nascent-journey/SuChartFigure.vue";
+import { suSounding } from "./rope-signal";
 import { suAttire } from "../presentation/su-attire";
 import HandoffActor from '../presentation/handoff/HandoffActor.vue';
 import HandoffReceiver from '../presentation/handoff/HandoffReceiver.vue';
@@ -29,6 +31,16 @@ const r = computed(() => props.game.goldenStory.reunion);
 const capability = computed(() => reunionCapability(props.game, r.value.approach));
 const publicChart = computed(() => hasPublicReunionChart(props.game));
 const measurement = ref("");
+const skill = computed(() => suSounding(props.game));
+const signal = computed(() => r.value.stage === "planned" && r.value.approach === skill.value?.approach ? skill.value : undefined);
+const signalFeedback = ref("");
+const speech = computed(() => {
+  if (r.value.stage === "met" && skill.value) return [skill.value.proposal];
+  if (signal.value) return [signal.value.assignment];
+  if (r.value.stage === "resolved" && signalFeedback.value && skill.value)
+    return [skill.value.answer, ...reunionDialogue(r.value)];
+  return reunionDialogue(r.value);
+});
 const fieldTopic = computed(() => reunionTeaching(props.game));
 const fieldLesson = { ground: "护持", spirit: "护神", method: "运法" };
 const present = computed(
@@ -44,19 +56,56 @@ async function loosenKnot() {
   await nextTick();
   rulerLine.value?.focus({ preventScroll: true });
 }
-watch(() => r.value.stage, (stage, before) => {
+watch(() => props.game, (game, previous) => {
+  const current = game.goldenStory.reunion;
+  const earlier = previous.goldenStory.reunion;
+  if (current === earlier) return;
+  const { stage } = current, before = earlier.stage;
+  if (current.last !== earlier.last) signalFeedback.value = "";
+  if (current.mistakes > earlier.mistakes && signal.value) signalFeedback.value = current.last;
+  if (stage === before) return;
   greeting.value = stage === 'met' ? 'knot' : null;
+  if (signal.value && selected.value === 'rope') select('rope');
   if (stage === 'met') {
     selected.value = '';
     void nextTick(() => greetingButton.value?.focus({ preventScroll: true }));
   }
   if (stage === 'resolved' && (before === 'planned' || before === 'anchored')) {
-    measurement.value = before === 'planned' ? '实测完成 · 用时一月，耗灵草 2' : '实测完成 · 用时一月';
+    const spent = previous.herbs - game.herbs;
+    measurement.value = "实测完成 · 用时一月" + (spent ? "，耗灵草 " + spent : "");
+    if (before === "planned" && !spent && skill.value) signalFeedback.value = skill.value.success;
     if (selected.value !== 'person') select('person');
   } else measurement.value = '';
 });
 const handoff=useHandoffFeedback(()=>props.game,()=>present.value && selected.value==='person');
 const handoffFrame=handoff.frame;
+const rulerPoses = {
+  offer: { src: "/art/reunions/su-offer.webp", label: "苏婉宁笑着将水尺递到你面前" },
+  calm: { src: "/art/reunions/su-calm.webp", label: "苏婉宁并起两指，掌心向下压住侧浪" },
+  measure: { src: "/art/reunions/su-measure.webp", label: "苏婉宁一手挽绳，一手将水尺垂向桩底" },
+};
+const failedPose = ref<keyof typeof rulerPoses>();
+const rulerPose = computed(() => {
+  if (handoffFrame.value) return;
+  const key = greeting.value === "ruler" ? "offer"
+    : selected.value === "rope" && signal.value
+      ? signal.value.approach === "survey" ? "calm" : "measure"
+      : undefined;
+  return key !== failedPose.value ? key : undefined;
+});
+const pose = computed(() => {
+  if (handoffFrame.value || greeting.value || rulerPose.value) return;
+  if (r.value.stage === "shared" || r.value.stage === "anchored") return "close";
+  if (r.value.stage === "resolved") return "unfold";
+  if (selected.value === "rope" || (selected.value === "person" && signal.value?.approach === "ward")) return "close";
+  if (selected.value === "tide" || r.value.stage === "planned") return "trace";
+  return skill.value?.approach === "ward" ? "trace" : "unfold";
+});
+const poseLabel = {
+  unfold: "苏婉宁双手展开测图",
+  trace: "苏婉宁俯身指着图上的潮线",
+  close: "苏婉宁收拢图卷，腾手接绳",
+};
 function act(action: ReunionAction) {
   if(props.busy || goldenStoryQuote(props.game,{kind:'reunion',action}).error)return;
   if(action.kind==='share' && action.sharing==='public') {
@@ -87,7 +136,8 @@ function select(id:string) {
  approach.cancel();
  if(id==='exit'){emit('close');return;}
  selected.value=id;
- const target=id==='tide' || id==='rope' ? {x:id==='rope'?53:79,y:85,face:id==='rope'?52:88}:{x:27,y:84,face:39};
+ const target=id==='rope' ? {x:signal.value?71:53,y:85,face:52}
+   : id==='tide' ? {x:79,y:85,face:88} : {x:27,y:84,face:39};
  approach.walkTo({x:target.x,y:target.y},undefined,target.face);
 }
 watch(present,()=>{approach.cancel();});
@@ -115,9 +165,14 @@ const rows = computed(() => {
   const focus = selected.value;
   if (r.value.stage === 'met' || (r.value.stage === 'planned' && focus === 'person')) {
     for (const approach of ['ward', 'survey', 'edge'] as const) {
+      if (approach === r.value.approach && signal.value) continue;
       if (focus === 'person' || (focus === 'tide' && approach === 'survey') || (focus === 'rope' && approach !== 'survey'))
         add(approachNames[approach], { kind: 'plan', approach });
     }
+  }
+  if (signal.value && focus === "rope") {
+    add("收紧半尺", {kind:"cross",signal:"draw"});
+    add("放出半尺", {kind:"cross",signal:"ease"});
   }
   if (r.value.stage === 'planned' && focus === 'rope')
     add("先系归绳，合力布锚", { kind: "anchor" });
@@ -149,7 +204,7 @@ const rows = computed(() => {
         kind: present ? 'person' : undefined,
         hitArea: present ? { x: 39, y: 55, width: 15, height: 54 } : undefined,
         speaker: '苏婉宁',
-        speechTurns: present ? reunionDialogue(r) : undefined,
+        speechTurns: present ? speech : undefined,
         speechAnchor: { x: 43, y: 32 },
         label: present
           ? (r.stage === 'met' ? '苏婉宁' : '苏婉宁 · 药路新图')
@@ -161,7 +216,7 @@ const rows = computed(() => {
         y: 64,
       },
       ...(['met','planned','anchored'].includes(r.stage) ? [
-        { id: 'rope', label: '侧堤归绳', labelOnly: true, x: 52, y: 69 },
+        { id: 'rope', label: '侧堤归绳', labelOnly: true, x: signal ? 58 : 52, y: signal ? 46 : 69 },
         { id: 'tide', label: '水尺', labelOnly: true, x: 88, y: 61 },
       ] : []),
       { id: 'exit', label: '回古渡', labelOnly: true, x: 14, y: 65 },
@@ -173,10 +228,10 @@ const rows = computed(() => {
       <div v-if="greeting && present" class="reunion-opening" :class="{ unbound: greeting === 'ruler' }">
         <div class="ruler-detail" aria-hidden="true"><i></i><i></i></div>
         <button v-if="greeting === 'knot'" ref="greetingButton" class="reunion-line" type="button" @click="loosenKnot">
-          <span>{{ reunionGreeting }}</span><small>下一句</small>
+          <span>{{ skill ? reunionGreeting : "你还认得这个结？尺绳一直在我这儿。" }}</span><small>下一句</small>
         </button>
         <div v-else ref="rulerLine" class="reunion-line" tabindex="-1">
-          <small>她按住尺身，抽出绳头，把尺递到你面前。</small>
+          <small>{{ skill ? skill.elapsed + skill.gesture : "她按住尺身，抽出绳头，把尺递到你面前。" }}</small>
           <p>{{ reunionRuler }}</p>
         </div>
       </div>
@@ -184,8 +239,14 @@ const rows = computed(() => {
   <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 </HandoffReceiver>
 
+      <img v-if="present && rulerPose" :key="rulerPose" class="reunion-partner ruler-pose"
+        :data-pose="rulerPose" :src="rulerPoses[rulerPose].src" :alt="rulerPoses[rulerPose].label"
+        @error="failedPose = rulerPose" />
+      <SuChartFigure v-else-if="present && pose" class="reunion-partner chart-pose" :class="{seaward: selected === 'rope' || selected === 'tide'}"
+        :pose="pose" :label="poseLabel[pose]" :data-pose="pose" />
       <HandoffActor
         v-if="present"
+        v-show="!pose && !rulerPose"
         class="reunion-partner"
         profile="su-tide-work"
         :frame="handoffFrame"
@@ -199,7 +260,15 @@ const rows = computed(() => {
         <span>{{handoffFrame.phase==='receive' ? '你托住灵草包，她松开手，目光仍落在你这边' : handoffFrame.phase==='settle' ? '你将灵草收回身前，两人点头作别' : handoffContent['su-tide-work'].labels[handoffFrame.index]}}</span>
         <button @click="handoff.cancel">略过交接</button>
       </div>
-      <div
+      <svg v-if="signal && selected === 'rope'" class="tide-signal" :class="{ lowered: signal.approach === 'ward' }" viewBox="0 0 200 95" fill="none" aria-hidden="true">
+        <path v-if="signal.reply === 'draw'" d="M5 23Q77 126 193 31" />
+        <path v-else d="M5 23L193 31" />
+        <g v-if="signal.reply === 'draw'">
+          <circle cx="74" cy="72" r="5" /><circle cx="97" cy="74" r="5" />
+        </g>
+        <g v-else><circle cx="101" cy="27" r="5" /><circle v-if="signal.approach === 'ward'" cx="126" cy="28" r="5" /></g>
+      </svg>
+      <div v-if="!signal || selected !== 'rope'"
         class="tide-mark"
         :class="{
           'crew-marked': publicChart && r.stage === 'planned',
@@ -213,7 +282,7 @@ const rows = computed(() => {
       </div>
     </template>
     <template #status>
-      <span>{{ r.approach ? `分工：${approachNames[r.approach]}` : "分工未定" }} ·
+      <span v-if="r.approach && !measurement">分工：{{ approachNames[r.approach] }} ·
         {{
           r.sharing === "public"
             ? "安全落点已公开"
@@ -226,14 +295,22 @@ const rows = computed(() => {
         {{ r.sharing === 'public' ? '药队已交酬谢 · 灵草 +4' : '船工已交勘路钱 · 灵石 +8' }}
       </strong>
     </template>
+    <p v-if="signalFeedback" role="status" class="reunion-response">{{ signalFeedback }}</p>
+    <div v-if="signal && selected === 'person'" class="reunion-choice">
+      <button :disabled="busy" @click="select('rope')">接过苏婉宁的尺绳</button>
+    </div>
+    <section v-if="signal && selected === 'rope'" class="rope-reading" aria-label="苏婉宁的尺绳">
+      <p>{{ signal.sign }}</p>
+      <small>合测一月，不耗灵草。失手退回石台，可再试。</small>
+    </section>
     <p v-if="selected === 'tide' && r.stage === 'met'">前两处有尺数，侧堤这一栏还空着。两股回流撞在桩下，药船靠不过去。</p>
     <p v-if="selected === 'rope' && r.stage === 'met'">
       {{ publicChart ? '外桩的白布对着合署图的墨圈。船工已系好头一道绳，可以从里侧量起。' : '外桩下有浪，绳还没系。沿桩往里走，涨潮前得回来。' }}
     </p>
-    <p v-if="selected === 'rope' && r.stage === 'planned' && publicChart" class="crew-note">
+    <p v-if="!signal && selected === 'rope' && r.stage === 'planned' && publicChart" class="crew-note">
       头一道归绳已绕在外桩上。旁边的白布条，正对着你们合署图上的墨圈。
     </p>
-    <p v-else-if="selected === 'rope' && r.stage === 'planned' && capability">
+    <p v-else-if="!signal && selected === 'rope' && r.stage === 'planned' && capability">
       水尺前正好能用{{ capability.name }}直接实测；也可在这里布锚，留一条沿绳过堤的退路。
     </p>
     <p v-else-if="r.stage === 'anchored' && selected !== 'person'">
@@ -242,9 +319,11 @@ const rows = computed(() => {
     <p v-if="publicChart && rows.some(row => row.action.kind === 'plan')">
       药船先系好了外桩。无论选哪处分工，沿绳布锚都只需一月。
     </p>
+    <div class="reunion-rows" :class="{paired: signal && selected === 'rope' || r.stage === 'resolved'}">
     <div
       v-for="row in rows"
-      :key="JSON.stringify(row.action)"
+      :key="row.label"
+      :class="{wide: row.action.kind === 'anchor'}"
       class="reunion-choice"
     >
       <button
@@ -252,10 +331,13 @@ const rows = computed(() => {
         @click="act(row.action)"
       >
         {{ row.label }}
+        <span v-if="row.action.kind === 'plan' && row.action.approach === skill?.approach"> · 尺绳合测</span>
+        <span v-else-if="row.action.kind === 'plan' && !publicChart"> · 布锚 {{ reunionAnchorPlan(game, row.action.approach).months }} 月</span>
+        <span v-if="row.action.kind === 'anchor'"> · {{ row.quote.months }} 月，实测另 1 月</span>
+        <span v-else-if="row.quote.months && !('signal' in row.action)"> · {{ row.quote.months }} 月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template></span>
       </button>
-      <small v-if="!publicChart && row.action.kind === 'plan'">{{ reunionAnchorPlan(game, row.action.approach).note }}</small>
-      <small v-if="row.quote.months">{{ row.quote.months }}月<template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template></small>
       <small v-if="row.quote.error">{{ row.quote.error }}</small>
+    </div>
     </div>
     <p v-if="selected === 'person' && r.sharing && fieldTopic">
       {{ r.sharing === 'private' ? '船工记下了险点，完整底图仍由苏婉宁收着。' : '药队收到了安全落点，修行批注由你们各自留存。' }}
@@ -270,6 +352,21 @@ const rows = computed(() => {
   </NarrativeStage>
 </template>
 <style scoped>
+.reunion-partner.chart-pose { transform:scaleX(-1); width:17.25%; left:30.375%; }
+.reunion-partner.chart-pose.seaward { transform:none; }
+.reunion-partner.ruler-pose { width:28.4%; left:27%; }
+.reunion-partner.ruler-pose[data-pose="offer"] { left:20.5%; }
+.reunion-scene :deep(.scene-observation) { gap:6px; }
+.reunion-rows { display:grid; gap:7px; }
+.reunion-rows.paired { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.reunion-rows .wide {grid-column: 1/-1;}
+.reunion-scene :deep(.inspector-actions) { gap:6px; }
+.reunion-scene :deep(.inspector-status) { padding-bottom:5px; }
+.reunion-scene { --story-inspector-max-height:max(290px,calc(100dvh - 270px)); }
+.tide-signal { position:absolute;left:47%;width:21%;top:54.5%;stroke:#f4d69c;stroke-width:3;filter:drop-shadow(1px 2px 2px #302313);pointer-events:none;z-index:1; }
+.tide-signal.lowered { left:49%; width:19%; top:66%; transform:rotate(-20deg); transform-origin:2.5% 24%; }
+.tide-signal circle {fill:#7e3328;stroke:#ffd896;stroke-width:2;}
+.rope-reading small,.reunion-response {color:#efdaa6}
 .reunion-chart-copy {position:absolute;left:35%;bottom:23%;width:7%;transform:rotate(-9deg) scaleY(.58);pointer-events:none}
 .reunion-opening {
   position:absolute; left:42%; top:24%; width:min(315px,44%); z-index:3;
@@ -360,11 +457,11 @@ button.reunion-line small { text-align:right; }
   transform: rotate(16deg);
 }
 .reunion-choice {
-  margin: 12px 0;
+  margin: 0;
 }
 .reunion-choice button {
   width: 100%;
-  padding: 10px 12px;
+  padding: 7px 9px;
   text-align: left;
   color: #fff1cf;
   background: #25443d;

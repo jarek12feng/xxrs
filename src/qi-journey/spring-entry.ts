@@ -23,8 +23,8 @@ export function springEntryOptions(game: State) {
 export function springEntryTactic(main: State['journey']['main']) {
   switch (main) {
     case 'spring': return `长春诀 · 守势回气每次耗草 ${tacticalEffects.spring.herbs} 株，无草仍可卸力。`;
-    case 'blade': return '听松剑经 · 趁岩獾露腹反击，未击倒会多承伤。';
-    case 'breath': return '归元息 · 听见两处爪声，辨影能增伤护身。';
+    case 'blade': return '听松剑经 · 反击剑势重，未击倒对手会多承伤。';
+    case 'breath': return '归元息 · 辨影能增伤护身，守后可接气刃。';
     default: return '';
   }
 }

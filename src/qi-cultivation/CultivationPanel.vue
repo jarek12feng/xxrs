@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { middleArt } from "./first-breath";
+import { learnedCurrent } from "./road-insight";
+import { atFirstGate, middleArt } from "./first-breath";
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { cultivationQuote, type CultivationAction } from "./rules";
 const props = defineProps<{
   game: State;
   busy: boolean;
+  openSkills?: () => void;
   purpose?: "middle" | "pill";
 }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -18,7 +20,7 @@ const conditions = computed(() => {
   return [
     { label: "修为", value: s.qi, target: 119 },
     { label: "心得", value: s.study, target: 2 },
-    { label: "主修研修", value: s.journey.main ? s.growth.training[s.journey.main] : 0, target: 1 },
+    { skills: true, label: "主修研修", value: s.journey.main ? s.growth.training[s.journey.main] : 0, target: 1 },
   ];
 });
 </script>
@@ -34,9 +36,13 @@ const conditions = computed(() => {
       内府药图记着一处地下药脉。玉髓芝的主根可承载筑基药力，普通灵草只能作辅药。循图探采耗半年与灵石6，主根须亲自护住。
     </p>
     <div v-if="purpose !== 'pill'" class="conditions" role="group" aria-label="小周天条件">
-      <span v-for="condition in conditions" :key="condition.label" :class="{ met: condition.value >= condition.target }">
-        {{ condition.value >= condition.target ? '✓' : '缺' }} {{ condition.label }} {{ condition.value }}/{{ condition.target }}
-      </span>
+      <template v-for="condition in conditions" :key="condition.label">
+        <button v-if="condition.skills && !condition.value && openSkills" type="button"
+          :disabled="busy" @click="openSkills()">主修未熟练 · 查看功法</button>
+        <span v-else :class="{ met: condition.value >= condition.target }">
+          {{ condition.value >= condition.target ? '✓' : '缺' }} {{ condition.label }} {{ condition.value }}/{{ condition.target }}
+        </span>
+      </template>
       <span v-if="game.injury">须先养伤 · 伤势 {{ game.injury }}</span>
     </div>
     <p v-else>
@@ -46,14 +52,16 @@ const conditions = computed(() => {
       }}
       株。自炼须心得4、神识8；也可携药委托丹师，均需温养丹液六月。
     </p>
-    <p v-if="purpose !== 'pill'">平日吐纳，先在丹田蓄气。贯通后{{ middleArt(game) }}强冲会伤及经脉。</p>
-    <button
-      :disabled="busy || !!quote.error"
-      @click="emit('act', { type: 'qiJourney', action })"
-    >
-      {{ purpose === "pill" ? "循药图探采玉髓芝" : "闭关半年 · 贯通小周天" }}
-    </button>
-    <p>{{ quote.error || "中途来信会暂停筹备，实际年月照常计入年龄。" }}</p>
+    <p v-if="purpose !== 'pill'"><template v-if="!learnedCurrent(game)">平日吐纳，先在丹田蓄气。</template>贯通后{{ middleArt(game) }}强冲会伤及经脉。</p>
+    <template v-if="purpose === 'pill' || atFirstGate(game)">
+      <button
+        :disabled="busy || !!quote.error"
+        @click="emit('act', { type: 'qiJourney', action })"
+      >
+        {{ purpose === "pill" ? "循药图探采玉髓芝" : "闭关半年 · 贯通小周天" }}
+      </button>
+      <p>{{ quote.error || "中途来信会暂停筹备，实际年月照常计入年龄。" }}</p>
+    </template>
   </section>
 </template>
 <style scoped>
@@ -63,7 +71,7 @@ const conditions = computed(() => {
   margin: 8px 0;
 }
 .cultivation-preparation h3 { margin: 0 0 4px; font-size: 1em; }
-.conditions { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: .88em; color: #f4c79a; }
+.conditions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: .88em; color: #f4c79a; }
 .conditions .met { color: #a5dfc0; }
 .cultivation-preparation p {
   margin: 4px 0;
@@ -73,4 +81,5 @@ const conditions = computed(() => {
 .cultivation-preparation button {
   padding: 6px 12px;
 }
+.conditions button { font-size: inherit; color: #ffdfa5; padding: 4px 8px; }
 </style>

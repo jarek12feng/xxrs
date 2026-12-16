@@ -82,7 +82,7 @@ export function runWorkshop(
   tick: (s: State) => State,
 ): State {
   const quote = workshopQuote(input, order);
-  if (quote.error) return input;
+  if (!id || input.seen.includes(id) || quote.error) return input;
   let s = structuredClone(input);
   // Interruptions advance only time. No debit or product until the whole undertaking completes.
   const elapsed = advanceMonths(s, quote.months, { tick, interrupt: s => (s.status !== "alive" || s.pending) ? "interrupted" : "" });
@@ -122,10 +122,13 @@ export function runWorkshop(
         if (selfFoundation){s.qiJourney.cultivation.work={kind:"alchemy",vigor:12,progress:0,pressure:1,prepared:false,turn:0};s.qiJourney.cultivation.last="六月温养丹液，玉髓芝与辅药已入炉。芝片沉在炉底，表皮才刚刚透亮。材料已经消耗；火候失控会毁丹。";}
         break;
     }
+  const purchase = order.method === "buy" && quote.quantity > 1;
   s.log.unshift({
     month: s.month,
     kind: "major",
-    text: selfFoundation?s.qiJourney.cultivation.last:`${quote.name}${order.method === "buy" ? "已购入" : "炼制完成"}：${quote.cost}，耗时 ${quote.months} 月。${quote.effect}`,
+    text: selfFoundation ? s.qiJourney.cultivation.last
+      : purchase ? `购入${quote.name} ${quote.quantity} 份，共付${quote.cost}。不耗月份。`
+      : `${quote.name}${order.method === "buy" ? "已购入" : "炼制完成"}：${quote.cost}，耗时 ${quote.months} 月。${quote.effect}`,
   });
   s.log = s.log.slice(0, 180);
   s.seen = [...input.seen, id].slice(-512);

@@ -49,7 +49,9 @@ const companionFoot = computed(() => {
   if (q.location === "estate" && !props.atEstateChannel) return props.estatePose === "travel" ? { x: 83, y: 93 } : { x: 85, y: 90 };
   if (q.location === "ferry" && q.ferry === 1) return { x: 75, y: 87 };
   if (q.location === "frontier" && q.rescue === 4) return { x: 68, y: 86 };
-  return routeCompanionPresent(props.game) && q.location !== "snow" ? { x: 28, y: 88 } : foundationSpeakerFoot;
+  if (!routeCompanionPresent(props.game) || q.location === "snow") return foundationSpeakerFoot;
+  // Resuming the outer fight returns the player to the left bank at x=24.
+  return q.location === "frontier" ? { x: 10, y: 86 } : { x: 28, y: 88 };
 });
 const companionArt=computed(()=>foundationCompanionArt(props.game, frame.value?.companion ?? props.estatePose));
 const propArt=computed(()=> {

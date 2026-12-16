@@ -107,6 +107,11 @@ export function nascentInteractions(s: State) {
       add("gate", "赴古渡潮隙，探明潮隙乱流", { kind: "survey" });
     else if (["surveyed", "sheltered"].includes(n.ability)) {
       const v=crossingView(s);
+      const passage = v.passage;
+      if (passage?.ready) {
+        for (const line of passage.lines)
+          add(passage.object, line.label, { kind: "crossing", move: "advance", line: line.id });
+      }
       add("current", "集中护住主潮 · 舟队先到回水湾", {kind:"crossing",move:"main"});
       add("current", "镇潮印固定潮头 · 腾出护持照看彼岸", {kind:"crossing",move:"seal"});
       add("landing", "将护持转到侧岸 · 分开登岸回流", {kind:"crossing",move:"shore"});

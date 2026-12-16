@@ -7,6 +7,7 @@ import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { pactCompany } from "./pact-company";
 import { pactSparAtInn, pactSparUnlocked } from "./sparring";
+import PracticeSign from "./PracticeSign.vue";
 import HeChongSparActor from "./HeChongSparActor.vue";
 import type { TravelDestination } from "../wayfaring/routes";
 import { flowCue, pactDestinationError } from "./revision";
@@ -107,8 +108,9 @@ watch(() => props.game.secretPact, (now, before) => {
   const counter = !pushed && pactSparAtInn(before) && before.hazard.progress === 2;
   exchange.play([{value:{pose,pushed,counter,move:action},durationMs:450}]);
 });
+const currentCue = computed(() => flowCue(props.game));
 const flowMove = computed(() => {
-  const cue = flowCue(props.game);
+  const cue = currentCue.value;
   return exchange.frame.value?.move ?? (cue ? cue.expected : undefined);
 });
 const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm),
@@ -237,6 +239,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           </button>
           <HeChongSparActor v-else-if="friendly" class="yard-actor yard-opponent" :stance="sparStance"/>
           <img v-else-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+          <PracticeSign v-if="!exchange.frame.value && currentCue && 'art' in currentCue" :art="currentCue.art" />
         </template>
         <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
         <div v-if="inside && flowMove" class="gate-flow" :data-move="flowMove" :data-exchange="exchange.frame.value ? exchange.frame.value.pushed ? 'through' : 'hurt' : undefined" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">

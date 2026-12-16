@@ -25,9 +25,9 @@ export const qiSites = [
         attack: 15,
         pattern: ["guard", "strike", "discern"] as Move[],
         tells: [
-          "岩獾伏低身体，背甲绷紧。守住猛扑能让它翻身。",
+          "岩獾伏低身体，背甲绷紧。后爪蹬碎一块山石，直扑胸口。",
           "扑击落空，腹部露出。",
-          "碎石间传来两处爪声。",
+          "碎石间传来两处爪声，左边石屑乱飞，右边草茎贴地倒下。",
         ],
       },
       {
@@ -40,9 +40,9 @@ export const qiSites = [
         attack: 18,
         pattern: ["discern", "guard", "strike", "guard"] as Move[],
         tells: [
-          "水面倒影先动，真身仍在草下。辨影可找准七寸。",
+          "水面倒影先动，岸边草丛里却响起鳞片擦石的声音。",
           "蛇尾横扫泉口。",
-          "吐息后鳞甲短暂张开。",
+          "青蟒昂首吐息，颈下鳞甲张开，露出一线白肉。",
           "盘身收紧，准备再扫。",
         ],
       },
@@ -78,7 +78,7 @@ export const qiSites = [
         identity: "platform-guardian",
         kind: "傀儡",
         image: "/art/qi-people-beasts/platform-guardian.webp",
-        trait: "阵核开合：先守势蓄力，再反击；或辨影后接反击。",
+        trait: "石甲合拢时，剑锋容易被弹开。守稳能蓄力，辨清阵路后能看清下一合。",
         hp: 150,
         attack: 20,
         pattern: ["guard", "discern", "strike", "guard"] as Move[],
@@ -108,6 +108,7 @@ export const qiRoutes = {
   },
 } as const;
 export type QiAction =
+  | import("./high-water").FloodAction
   | import("./valley-trial").ValleyAction
   | CultivationAction
   | InitiationAction
@@ -142,7 +143,7 @@ export const commissions = {
     name: "季衡：护送队伤药",
     need: "交付回春散 2；炼气中期开放",
     reward: "灵石 24；门内弟子另得贡献 2",
-    text: "季衡把药递给归队弟子：“伤药收下，工钱在此。想试身手便去听松榜，看看自己还差在哪一招。”",
+    text: "季衡把药递给归队弟子，又取出一截红绳。“替我在泉边多打两个结。往后送药的人来过水，咱们不在也有个着力处。”",
   },
   survey: {
     name: "郁青：内府行路图",
@@ -151,3 +152,10 @@ export const commissions = {
     text: "郁青照着你的泉谷记录补齐图角，付下图资：“内府的石台还在运转。若要进去，先备好退路。”",
   },
 } as const;
+
+export interface BattleBeat {
+  tell: string;
+  responses: readonly [Move, ...Move[]];
+  adjustments?: Partial<Record<Move, import("../combat").CombatAdjustment>>;
+  coreOpen?: boolean;
+}

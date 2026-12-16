@@ -37,6 +37,9 @@ const innWaymarkLeft = innWaymarkX + '%';
       <path d="M82 130V53m104 79V46" stroke="#776044" stroke-width="8"/>
       <path d="M80 65Q132 102 187 57M80 75Q132 110 187 67" fill="none" stroke="#cfb98a" stroke-width="4"/>
       <circle cx="84" cy="72" r="9" fill="none" stroke="#d9c89e" stroke-width="3"/>
+      <path v-if="closure.done && closure.outcome === 'protect'" class="return-loop"
+        d="M86 72 C73 131 147 132 91 73 M77 69 L95 78 M76 76 L96 83"
+        stroke="#88e4cd" stroke-width="5" stroke-linecap="round" fill="none"/>
     </g>
     <g v-else-if="closure.side === 'inn'">
       <image class="inn-rest-sign" href="/art/foundation-journey/tingyu-rest-sign-v1.webp" x="35" y="55" width="170" height="84" />

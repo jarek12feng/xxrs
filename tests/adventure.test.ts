@@ -1,5 +1,7 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
+import { actionReceipt } from "../src/action-feedback";
+import { rescuePreviewText } from "../src/scene2d/opening";
 import {
   dispatch,
   migrateSave,
@@ -83,6 +85,48 @@ it("wrong route disrupts preparation but never erases the clue", () => {
   expect(s.adventure.ready).toBe(false);
   expect(s.adventure.clue).toBe(true);
   expect(act(s, "challenge").adventure.step).toBe("shrine");
+});
+it("只结算最终选定的救援方法，走错路先对暗号，错答不得入阵", () => {
+  const start = createGame("晚棠", "wood");
+  let s = act(act(start, "inspect"), "depart");
+  expect(rescuePreviewText(s, "ward")).toContain("根基 +2");
+  s = act(act(s, "ward"), "prepare");
+  expect(rescuePreviewText(s, "medicine")).toContain("替换护体");
+  s = act(act(s, "medicine"), "prepare");
+  expect(rescuePreviewText(s, "guide")).toContain("替换避瘴药");
+  s = act(s, "guide");
+  expect(s.adventure.ready).toBe(false);
+  expect(act(s, "signal")).toBe(s);
+  const wood = act(act(s, "prepare"), "depart");
+  s = act(wood, "shortcut");
+  expect(actionReceipt(wood, s, {type:"adventure",action:"shortcut"})?.scene?.unlocks.join("")).toContain("与陆迟重试");
+  expect(s.adventure.ready).toBe(false);
+  s = act(s, "tighten");
+  expect(s.adventure.ready).toBe(false);
+  expect(act(s, "confront")).toBe(s);
+  const recovered = act(migrateSave(s), "signal");
+  expect(recovered.adventure).toMatchObject({step:"shrine", ready:true, method:"guide", attempts:0});
+  expect(act(recovered, "signal")).toBe(recovered);
+  expect(act(recovered, "tighten")).toBe(recovered);
+  expect(act(recovered, "confront").adventure.rescue?.turn).toBe(0);
+  const done = act(act(recovered, "challenge"), "return");
+  expect(done).toMatchObject({foundation:start.foundation, study:start.study, sense:start.sense+1, month:start.month, seed:start.seed});
+  expect(act(done, "return")).toBe(done);
+});
+it.each(["medicine", "ward"] as const)("没有归绳不能凭空接应，%s 仍需回药庐", method => {
+  const s = act(act(act(ready(method), "retreat"), "depart"), "shortcut");
+  expect(act(s, "signal")).toBe(s);
+  expect(act(s, "tighten")).toBe(s);
+});
+it("准备预览和归来所得均按实际可增长的余量显示", () => {
+  const full = { ...ready("medicine"), study:4 };
+  expect(rescuePreviewText(full, "medicine")).toContain("辨药心得已满");
+  const done = act(act(full, "challenge"), "return");
+  expect(done.study).toBe(4);
+  expect(done.adventure.result).toContain("辨药心得已满");
+  const one = { ...ready("ward"), foundation:23 };
+  expect(rescuePreviewText(one, "ward")).toContain("根基 +1");
+  expect(act(act(one, "challenge"), "return").foundation).toBe(24);
 });
 it("preserves scene through saves and ordinary actions; honors pending events and command ids", () => {
   const s = ready("medicine");

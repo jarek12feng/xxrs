@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { cordCost } from "./hearing/record";
+import { returnBeat, returnLine } from "./star-return";
+import StarTide from "./StarTide.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { moves, orderReason, tacticalEffects, type Move, type SpiritOrder } from "../combat";
@@ -32,6 +34,14 @@ const emit = defineEmits<{
 const activeFight = computed(() => props.game.nascentJourney.starRecovery?.fight);
 const fight = computed(() => activeFight.value ?? props.finish!.fight);
 const target = ref<"near" | "far">();
+const catchLine = ref(false);
+const line = computed(() => returnLine(props.game, fight.value));
+const reversal = computed(() => returnBeat(props.game, fight.value, catchLine.value));
+function changeLine() {
+  if (props.busy) return;
+  target.value = undefined;
+  catchLine.value = !catchLine.value;
+}
 const order = ref<SpiritOrder>("rest");
 const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
 const exchange = useActorPlayback<Move>();
@@ -88,6 +98,7 @@ watch(
       exchange.play([{value:chosen, durationMs:exchangeMs.value}]);
     chosen = undefined;
     order.value = "rest";
+    catchLine.value = false;
     target.value = undefined;
   },
 );
@@ -101,22 +112,23 @@ function body(move: Move) {
     kind: "starTurn",
     move,
     order: order.value,
+    ...(catchLine.value ? { catchLine: true } : {}),
     ...(needsEye(fight.value) ? { target: target.value } : {}),
   });
 }
 </script>
 <template>
-  <section class="star-bridge" :class="{sparring:fight.mode === 'spar'}" :data-exchange="displayedMove" aria-label="回星墟回收试验">
+  <section class="star-bridge" :class="{sparring:fight.mode === 'spar', reading:needsEye(fight)}" :data-exchange="displayedMove" aria-label="回星墟回收试验">
     <header>
       <h2>回星墟 · {{ phase }}</h2>
       <span v-if="!finish"
         >第 {{ fight.turn + 1 }} 合　气势 {{ fight.hp }}/{{ fight.maxHp }}</span
       >
     </header>
+    <StarTide v-if="needsEye(fight)" :step="step" :tide="reversal?.eye ?? litEye(fight)" :reversed="!!reversal" />
     <div
-      v-if="fight.mode === 'recovery'"
+      v-else-if="fight.mode === 'recovery'"
       class="sky-eyes"
-      :class="needsEye(fight) && ['reading', litEye(fight)]"
       :data-phase="Math.floor(step / 3)"
       aria-hidden="true"
     >
@@ -169,7 +181,13 @@ function body(move: Move) {
       enemy-name="守桥石卫" :tell="starTell(fight)" :busy="busy"
       @move="body($event as Move)" @manual="autoOpen = false" />
     <aside v-else-if="!finish">
-      <p class="tell">{{ starTell(fight) }}</p>
+      <p class="tell">{{ starTell(fight, game, catchLine) }}</p>
+      <div v-if="line" class="old-line">
+        <button type="button" :aria-pressed="catchLine" :disabled="busy || fight.stability <= line.cost + 1" @click="changeLine">
+          {{ catchLine ? "松手循原流" : line.title }}
+        </button>
+        <span>{{ line.clue }}<small>{{ fight.stability <= line.cost + 1 ? "余索不够逆引。" : "逆引成功另放归索 " + line.cost + " 刻，借暗潮减轻本体受冲。" }}</small></span>
+      </div>
       <p v-if="report?.lead" class="star-contact" role="status">{{ report.lead }}</p>
       <SpiritOrderPicker
         v-model="order"
@@ -382,17 +400,17 @@ function body(move: Move) {
 }
 .eyes button {
   position: absolute;
-  top: 41%;
+  top: 44%;
   padding: 9px 15px;
-  right: max(68%, calc(50% + 376px));
+  left: 19.5%;
+  transform: translateX(-50%);
 }
 .eyes button[data-star-eye="far"] {
-  right: auto;
-  left: max(73%, calc(50% + 376px));
-  top: 33%;
+  left: 80.5%;
+  top: 37%;
 }
 @media (max-width: 1024px) {
-  .eyes button { position: static; }
+  .eyes button { position: static; transform:none; }
 }
 .bridge-body,
 .bridge-soul,
@@ -420,12 +438,22 @@ function body(move: Move) {
     top 0.4s;
 }
 .bridge-soul.near {
-  left: 22%;
-  top: 33%;
+  left: 15.5%;
+  top: 25.5%;
 }
 .bridge-soul.far {
-  left: 71%;
-  top: 24%;
+  left: 76.5%;
+  top: 18%;
+}
+.star-bridge.reading { padding:clamp(14px,3vh,36px) 12px clamp(20px,4vh,48px); }
+.reading header { display:flex; flex-wrap:wrap; justify-content:center; gap:5px 22px; min-height:0; height:auto; }
+.reading .condition { margin:4px auto auto; padding:4px 12px; }
+.reading .bridge-soul:not(.near,.far) { top:27%; }
+.reading .bridge-body { left:4%; }
+.reading aside { width:min(720px,52vw); max-height:60%; overflow:auto; }
+@media(max-width:1024px) {
+  .reading aside { width:100%; }
+  .reading header h2 { font-size:16px; }
 }
 .bridge-warden {
   left: 65%;
@@ -438,15 +466,9 @@ function body(move: Move) {
 .bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
 .bridge-implement { --cast-left:20.5%; --cast-right:27.5%; --cast-top:37%; --cast-bottom:36%; z-index:-1; }
 @keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
-.sky-eyes.reading i:nth-child(2) { display: none; }
-.sky-eyes.reading.near i:first-child,
-.sky-eyes.reading.far i:last-child {
-  border: 4px double #f1ddb0;
-  animation: eye-ripple 0.8s ease-out 2 alternate;
-}
-@keyframes eye-ripple {
-  to { transform: scale(1.25); box-shadow: 0 0 14px #f5daba; }
-}
+.old-line { display:flex; align-items:center; gap:10px; color:#e7d8ae; font-size:14px; }
+.old-line button { padding:7px 9px; flex:none; }
+.old-line small { display:block; color:#bbe3d9; font-size:13px; }
 .eye-hint { color: #ebd8b1; font-size: 13px; }
 @media (min-width:901px) {
   .star-bridge.sparring {align-items:flex-start;justify-content:flex-start;padding:28px 5%;min-height:460px;}
@@ -458,7 +480,7 @@ function body(move: Move) {
 }
 @media (prefers-reduced-motion: reduce) {
   .bridge-implement { display:none; }
-  .bridge-warden[data-exchange] .bronze-lance,.sky-eyes.reading i { animation: none !important; }
+  .bridge-warden[data-exchange] .bronze-lance { animation: none !important; }
   .bridge-soul {
     transition: none;
   }

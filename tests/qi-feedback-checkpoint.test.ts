@@ -47,3 +47,14 @@ it('现场对白跟随各自交付而变化，存档重载不回退泛泛招呼�
  expect(peopleSceneReply(s).speechTurns.join('')).toContain('够裁两双护袖');
  expect(peopleSceneReply(s).speechTurns.join('')).toContain('还有一圈好纹');
 });
+
+it("带蟒蜕回山再学识兽，许照岚认得手边的旧蜕，交付后不再指回泉边", () => {
+  const seen = dispatch(qiReviewCheckpoint('scales'), {type:'qiJourney',action:'person:scout',id:'met-scout'});
+  const paid = dispatch(seen, {type:'qiJourney',action:'reward:scales-medicine',id:'paid-scout'});
+  for (const s of [seen, paid]) {
+    const n = dispatch({...s,herbs:4},{type:'qiJourney',action:'lesson:scout',id:'study-scout'});
+    expect(n.qiJourney.last).toContain(s === paid ? '交给她的蟒蜕' : '带回的蟒蜕');
+    expect(n.qiJourney.last).not.toContain('泉边还留着');
+    expect(n.herbs).toBe(1);
+  }
+});

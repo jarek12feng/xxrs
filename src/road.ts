@@ -164,7 +164,7 @@ export function medicineRequest(s: State) {
   if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
     return {
       goal: "可以用长春诀保全受潮药包，再补两株灵草换取图角。",
-      speech: "路上的药包淋了水。你若能以长春诀续养其中还活的药根，再补两株，就够送去关前了。",
+      speech: "叶子一碰就烂，可你瞧，根尖还冒着白须。这些根要是能活，再补两株就够了。",
     };
   if (s.herbs >= 4) return {
     goal: "伤药已齐，可以交给郁青换图角。",
@@ -463,7 +463,9 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       s.herbs -= springMedicineHerbs;
       r.map = true;
       r.result =
-        "你以长春诀续住湿药根中的灵息，剔去烂叶，再补上两株灵草。脚夫拎起药包，郁青手里的图角正好嵌进撕口：“这一道墨线通到关前，跟着药包去便是。”";
+        "你以长春诀续住湿药根中的灵息，剔去烂叶，再补上两株灵草。" +
+        (s.adventure.rescueChoice === "roots" ? "你照守祠者教的手法，把细根拢在绳结里。" : "") +
+        "脚夫拎起药包，郁青把图角嵌进撕口：“瞧，白须又长了一截。跟着药包走，这道墨线直通青嶂关。”";
       break;
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";

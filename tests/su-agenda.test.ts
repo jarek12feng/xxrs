@@ -5,6 +5,7 @@ import {
   suAgendaLastMeet, suAgendaReplyId, suAgendaShoreText, suAgendaStatus,
 } from "../src/friend-journey/agenda";
 import { friendOnJourney } from "../src/friend-journey/presence";
+import { shoreChart } from "../src/friend-journey/shore-chart";
 import { socialConversation } from "../src/social-conversation";
 import { knownWorldMessages } from "../src/world-dispatch";
 import { tideEdition, tideQuote } from "../src/tide-survey";
@@ -56,6 +57,27 @@ it("苏婉宁晚于守潮人的公告得知并来信，回信前不影响本人�
   expect(letter.read).toBe(false);
   expect(letter.body).toContain(`第${tideEdition(a.edition).opens}至${suAgendaLastMeet(a.edition)}月`);
   expect(invited.tideSurvey.edition).toBeLessThan(a.edition);
+});
+
+it("测页回应只提确有的探望与寄药，折返和深处落点分开记录", () => {
+  const a = invited.suAgenda!;
+  const leftAt = tideEdition(a.edition).opens;
+  const occurredAt = leftAt + 4;
+  const result = { outcome: "together", survey:"deep", leftAt, occurredAt } as const;
+  const survey = {...a, result};
+  const j = invited.friendJourney;
+  expect(shoreChart(survey, j, occurredAt - 1)).toBeUndefined();
+  expect(shoreChart(survey, j, occurredAt + 4)).toBeUndefined();
+  const supplied = {...j, suppliedAt: j.startedAt! + 2};
+  const visited = {...j, visitedAt: j.startedAt! + 10};
+  expect(shoreChart(survey, supplied, occurredAt)?.reply).toContain("你捎来的两株");
+  expect(shoreChart(survey, visited, occurredAt)?.reply).toContain("两页湿纸");
+  const chart = shoreChart(survey, {...supplied, visitedAt:visited.visitedAt}, occurredAt)!;
+  expect(chart.reply).toContain("我指给你看的窄口");
+  expect(chart.mark).toContain("深图另收");
+  const retreat = shoreChart({...a, result:{...result, survey:"retreated"}}, j, occurredAt)!;
+  expect(retreat.mark).toContain("止步处");
+  expect(retreat.caption).not.toContain("玄铁");
 });
 
 it("回信前说明行装和深探风险，答应后提前出关须在最后会合月前留足整备时间", () => {

@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { firstRosterEnds } from "../timeline/first-roster";
 import type { NascentJourney } from "./state";
 import { readiness } from "../combat/game";
 import type { BattleState } from "../combat";
@@ -15,8 +16,6 @@ export interface PeopleRecord {
   challenge?: "won" | "yielded";
   duel?: BattleState;
 }
-// The first five-yearly rota runs for twelve terms. Later registers identify the duty holder rather than assume a named person's fate.
-const firstRosterEnds = 5 * 12 * 12;
 export function jiAtWatch(s: State) {
   return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.practice === "passed";
 }

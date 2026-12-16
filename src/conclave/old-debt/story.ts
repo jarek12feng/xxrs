@@ -22,6 +22,8 @@ import {
 } from "./record";
 import { tideCost, wardRule, wardBonus, solo, shared as half } from "./combat";
 import { combatUnit } from "../../combat";
+import { returnCord } from "./return-cord";
+import { pairedReceipt, pairedTrace, tidePartner } from "./paired-tide";
 
 export function debtReceipt(s: State) {
   const r = s.conclave.rival!;
@@ -50,11 +52,14 @@ export function debtReceipt(s: State) {
         return "值守弟子刚接过公簿，贺崇忽将外桩往前一推。界绳上多了一道焦痕。阮芷冲上石阶，伸手拦在你们中间。";
       return "你将外桩交还值守弟子。贺崇在石阶下站了一会儿，收走了红缆。旧账仍悬着。";
   }
-  switch (result(s)) {
+  const outcome = result(s);
+  const pair = pairedReceipt(s, outcome);
+  if (pair) return pair;
+  switch (outcome) {
     case "passed":
       return "贺崇取走了分潮符。你踏上石阶时，水已经漫过靴面。";
     case "won":
-      return "铜符落在你掌中。贺崇扯断红缆。「当年那枚简，如今这道符。你我下回在哪里争？」";
+      return "铜符落在你掌中。贺崇割下空灯，左手仍攥着那根红缆。";
     case "shared":
       return (
         "你按住铜符，拓下阳纹，把阴纹留给了贺崇。他用左手写下分取数目，空出落款。" +
@@ -68,7 +73,7 @@ export function debtReceipt(s: State) {
             ? "水纹一碰就散。"
             : "红缆落回水里，末端只系着一盏空灯。") +
             "贺崇已收走铜符，一道回浪从背后拍来。"
-        : "你被回浪逼退半步。贺崇伸出左手，接住了浮起的铜符。「差的还是那一息。」";
+        : "你被回浪逼退半步。贺崇接住浮起的铜符，左手仍扣着那根红缆。";
     default:
       return "你扯住实缆。贺崇手腕一翻，铜符沿缆滑到你们中间。";
   }
@@ -87,6 +92,7 @@ export function debtScene(s: State) {
     cost = "";
   if (close) {
     trace = debtReceipt(s);
+    if (!shore) say = returnCord(s)?.say ?? "";
     cost = shore
       ? bindsLightning(r.answer)
         ? (r.answer === "contest" ? "已立生死约。" : "阳符已越界。") +
@@ -187,6 +193,19 @@ export function debtScene(s: State) {
       { action: "sink", label: "压缆入水" },
       { action: "split", label: "各拓半道符纹" },
     );
+  }
+  const partner = !shore && tidePartner(s);
+  if (partner && close && !say)
+    say = shared ? "阳纹归你，阴纹归我。说好了，一人一半。"
+      : result(s) === "won" ? "好，分潮符归你。逐风，收缆。"
+        : "分潮符我收下了。逐风，你我说好的事，照旧。";
+  if (partner && !close) {
+    say = !r.bank
+      ? partner === "peer" ? "逐风，药船走外道。我只要这道符。等我收手，换步！"
+        : "逐风，你看槽底的剑痕。铜环一转，这道符便归我。"
+      : partner === "peer" ? "好眼力，竟能从他脚下取缆。这道符，你要独吞，还是同我各拓一半？"
+        : "贺某许他的半招，就在这铜环底下。你若肯分拓，我便让出阳纹。";
+    trace = pairedTrace(partner, !r.bank, trueBank(s) === "lamp", release(s) === "sink");
   }
   if (!shore && !close)
     cost =

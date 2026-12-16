@@ -22,7 +22,7 @@ import SceneResponse from "../SceneResponse.vue";
 import LearningChoices from "../LearningChoices.vue";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
-import { arrayTagRecognition, encounters, expeditionHerbReward, moves, type Move } from "./content";
+import { pausedDeparture, arrayTagRecognition, encounters, expeditionHerbReward, moves, type Move } from "./content";
 import { expeditionError } from "./rules";
 import { readiness } from "../combat/game";
 import { arrayChoices, awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
@@ -33,6 +33,7 @@ import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import ArrayCurrent from "./ArrayCurrent.vue";
+import { roadPractice } from "../qi-cultivation/road-insight";
 import { expeditionIntermission } from "./progression";
 const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean; cartInspection?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean]; route: [] }>();
@@ -54,6 +55,7 @@ function inspectArray() {
 const firstArray = computed(() => q.value.cleared === 1 && (props.arrayInspection || inspectBeforeGift.value || props.game.journey.learning.relic));
 const delivery = computed(() => deliveryScene(q.value.cargo));
 const arrayOptions = computed(() => arrayChoices(props.game));
+const arrayPractice = ref<ReturnType<typeof roadPractice>>(null);
 const arrayAftermath = computed(() => q.value.cleared === 2 && props.game.realm === 0 && !!q.value.arrayApproach);
 const departure = computed(() => {
   const action: "enter" | "accept" = q.value.accepted ? "enter" : "accept";
@@ -95,6 +97,8 @@ const snapshot = computed(() => {
 const fieldQuest = computed(() => finalFrame.value?.before.expedition ?? q.value);
 const fieldEncounter = computed(() => encounters[fieldQuest.value.cleared]!);
 watch(() => props.game, (after, before) => {
+  arrayPractice.value = before.expedition.cleared === 1 && after.expedition.cleared === 2 && after.qi > before.qi
+    ? roadPractice(before, 2) : null;
   const request = submitted?.game === before ? submitted : undefined;
   submitted = undefined;
   terminal.stop();
@@ -158,6 +162,11 @@ const exchangeReport = computed(() => {
   return cleared === 2 ? splitExchangeReport(last, `第 ${duel.turn} 合：`)
     : cargoExchange.value ?? readingLead(last, 48, 1);
 });
+const cartPurpose = {
+  springBind: "借草根缚住脚踝",
+  swordRush: "借车轴封住退路",
+  qiWave: "借刀劲反震",
+};
 const combatOptions = computed(() => {
   const follow = escortOpening(q.value);
   const base = Object.entries(moves).map(([id, label]) => {
@@ -179,8 +188,8 @@ const combatOptions = computed(() => {
   const counter = cartCounter(props.game);
   return [...base, ...arts.map(option => {
     if (option.id === counter?.art && option.forecast && !option.disabled) {
-      const f = option.forecast;
-      return { ...option, category: undefined, detail: "借势 · 伤敌 " + f.damage + " · 承伤 " + f.incoming + (f.herbs ? " · 耗草 " + f.herbs : "") };
+      const { herbs } = option.forecast;
+      return { ...option, category: undefined, detail: cartPurpose[counter.art] + (herbs ? " · 耗草 " + herbs : "") };
     }
     if (option.id === "swordRush" && hasEquippedRelic(props.game, 1, "sword")) {
       if (atTail.value) return { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" };
@@ -231,6 +240,7 @@ function combatMove(id: string) {
     </template>
     <template v-else-if="firstArray || arrayAftermath">
       <ArrayCurrent :approach="q.arrayApproach" />
+      <p v-if="arrayPractice" class="array-cost" role="status">{{ arrayPractice.sign }} 修为 +{{ arrayPractice.gain }}</p>
       <p v-if="arrayAftermath" class="array-cost">{{ arrayTagRecognition }} 青嶂封住了阵口，待你筑基再一同回来。</p>
       <p v-else class="array-cost">取签需一月、灵石 {{ encounter.cost }}。若遇旧约，先停下处理。</p>
       <div class="expedition-actions array-actions">
@@ -294,7 +304,7 @@ function combatMove(id: string) {
           {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
         </button>
       </div>
-      <BattleStage v-if="arrival"
+      <BattleStage v-if="arrival" :return-place="game.adventure.road.stage === 'pass' ? '青嶂关' : '山口行营'"
         :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
         :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
       <figure v-if="q.cleared === 0 && !arrival && !cartInspection" class="cargo-vignette">
@@ -359,6 +369,7 @@ function combatMove(id: string) {
       </template>
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
       </template>
+      <p v-else-if="pausedDeparture(q.last)" role="status">{{ q.last }}</p>
       <div class="expedition-actions">
         <button v-if="!unopenedArray" :key="departure.action" :disabled="busy || !!departure.error"
           @click="emit('act', { type: 'expedition', action: departure.action })">

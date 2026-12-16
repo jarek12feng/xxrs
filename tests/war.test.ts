@@ -10,10 +10,12 @@ import {
   type NascentJourneyMove,
 } from "../src/nascent-journey/rules";
 import { cast } from "../src/nascent-journey/war/story";
-import { battleLine, reply } from "../src/nascent-journey/war/dialogue";
+import { battleLine, reply, northernGesture } from "../src/nascent-journey/war/dialogue";
 import { passageRumor, pennant } from "../src/nascent-journey/war/omens";
 import { nascentJourneyView } from "../src/nascent-journey/view";
-import { foe, moves } from "../src/nascent-journey/war/bout";
+import { gameAudioScene } from "../src/audio-scene";
+import { nascentJourneySound } from "../src/nascent-journey/action-sound";
+import { foe, moves, warTell, warRound } from "../src/nascent-journey/war/bout";
 import { warReview } from "../src/nascent-journey/war/news";
 import { warChoices } from "../src/nascent-journey/war/rules";
 import { benefits } from "../src/nascent-journey/war/record";
@@ -38,6 +40,94 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     home = finishGoldenCompletion(goldenLateCheckpoint()).state;
     boat = step(home, "visitFerry");
   }, 60000);
+  it("北台的试探不提前结算，收回话头仍见他扎腕", () => {
+    const before = structuredClone(boat);
+    expect(northernGesture(home)).toBeUndefined();
+    expect(northernGesture(boat)?.pose).toBe("wrist");
+    expect(northernGesture(boat, "challengeHe")).toMatchObject({pose:"ready",voice:expect.stringContaining("碗")});
+    expect(northernGesture(boat, "banishHe")?.pose).toBe("turn");
+    expect(northernGesture(boat)?.voice).toBe(cast(boat).voice);
+    expect(boat).toEqual(before);
+    expect(northernGesture(step(boat,"challengeHe"))).toBeUndefined();
+    expect(northernGesture(step(boat,"banishHe"))).toBeUndefined();
+  });
+  it("北台会趁人失足再压一浪，第三合认得断碑驿旧招，旧档不虚构来历", () => {
+    const a = step(boat, "challengeHe", "warStrike");
+    const b = step(boat, "challengeHe", "warGuard");
+    expect(warTell(a)).toContain("紧跟");
+    expect(warTell(b)).toContain("涟漪");
+    const seen = step(a, "warStrike");
+    expect(warTell(seen)).toContain("回风扣");
+    expect(battleLine(seen)?.text).toContain("纸灯");
+    expect(foe(seen, "he").pressure?.response).toBe("discern");
+    const legacy = structuredClone(seen);
+    const letters = legacy.correspondence.letters;
+    const i = letters.findIndex((l) => l.id === "he-chong:practice:wind");
+    expect(i).toBeGreaterThan(-1);
+    letters[i]!.id = "he-chong:practice:cord";
+    letters[i]!.received += 6;
+    expect(warTell(legacy)).toContain("悬鞘式");
+    expect(foe(legacy, "he").pressure?.response).toBe("guard");
+    letters.splice(i, 1);
+    expect(warTell(legacy)).not.toMatch(/悬鞘式|回风扣/);
+    expect(battleLine(legacy)?.text).not.toContain("纸灯");
+  });
+  it("北台第四合，认清虚招借势逆转，或卸劲再战；硬抢落败且封关", () => {
+    const low = step(
+      boat,
+      "challengeHe",
+      "warStrike",
+      "warStrike",
+      "warStrike",
+    );
+    const saved = JSON.stringify(low);
+    const resume = migrateSave(JSON.parse(saved));
+    expect(warTell(resume)).toContain("潮声");
+    expect(warTell(resume)).toEqual(warTell(low));
+    expect(warRound(low, "strike")!.outcome).toBe("loss");
+    const returned = warRound(low, "discern")!;
+    const held = warRound(low, "guard")!;
+    expect(returned.damage).toBeGreaterThan(held.damage);
+    expect(held.incoming).toBeLessThan(returned.incoming);
+    expect(JSON.stringify(low)).toBe(saved);
+    const loss = step(low, "warStrike");
+    expect(loss.nascentJourney.war?.feud).toBe("defeated");
+    expect(loss.nascentJourney.war?.losses.furnace).toBe(loss.month);
+    const counter = step(resume, "warRead");
+    expect(counter.nascentJourney.note).toContain("借来势");
+    expect(counter.nascentJourney.war?.fight?.battle).toEqual(returned.battle);
+    expect(foe(counter, "he").pressure?.counter).toBeFalsy();
+    const won = step(counter, "warGuard");
+    expect(won.nascentJourney.note).not.toContain("慢了一拍");
+    expect(won.nascentJourney.war?.feud).toBe("slain");
+    expect(
+      step(low, "warGuard", "warRead", "warGuard").nascentJourney.war?.feud,
+    ).toBe("slain");
+    expect([won.month, won.seed, won.herbs]).toEqual([
+      boat.month,
+      boat.seed,
+      boat.herbs,
+    ]);
+    const music = (s: State) =>
+      gameAudioScene(s, "world", "", "nascentJourney", false, "parting").music;
+    expect(music(counter)).toBe("iron-pass");
+    expect(music(won)).toBe("parting");
+    expect(nascentJourneySound(counter, won, { kind: "warGuard" })).toBe(
+      "closure",
+    );
+  });
+  it("贺崇露出空门时，分心追影打不出借势一击", () => {
+    const low = step(boat, "challengeHe", "warStrike", "warGuard", "warGuard");
+    expect(warTell(low)).toContain("无遮拦");
+    const strike = warRound(low, "strike")!;
+    const distracted = warRound(low, "discern")!;
+    expect(strike.damage).toBeGreaterThan(distracted.damage);
+    expect(distracted.reaction).toContain("分神");
+    expect(strike.incoming).toBeLessThan(distracted.incoming);
+    expect(step(low, "warStrike", "warStrike").nascentJourney.war?.feud).toBe(
+      "slain",
+    );
+  });
   it("没有苏贺结契，首合读档仍须了结，贺崇身亡牵动守阵人", () => {
     const w = boat.nascentJourney.war!;
     expect(w.north).toBe("same");

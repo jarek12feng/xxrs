@@ -101,6 +101,23 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("下山路");
     await click("离开石台");
     expect(host.children.length).toBe(0);
+    const second = contestCheckpoint(true);
+    second.sectContest.edition = 2;
+    state.value = second;
+    await nextTick();
+    await click("同门口信");
+    await click("前往松间石台");
+    expect(host.textContent).toContain("鞋边的松针");
+    await click("许砚舟");
+    expect(await readDialogue(host)).toContain("栈道");
+    await click("松间石台");
+    expect(host.textContent).toContain("脚下已经换了地方");
+    await click("行礼上台");
+    expect(host.querySelector(".tell")?.textContent).toContain("鞋底却在你左边");
+    await click(moves.guard);
+    expect(host.querySelector(".contest-miss")?.textContent).toContain("侧面抹过");
+    await click("自动斗法");
+    expect(host.textContent).toContain("双掌挟着风一齐压来");
   } finally {
     app.unmount();
   }

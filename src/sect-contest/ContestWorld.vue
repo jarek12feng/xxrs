@@ -10,8 +10,9 @@ import {heroArt} from '../presentation/art';
 import {observeActionEnvironment} from '../presentation/actor-action/environment';
 import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import {contestFoes} from './content';
+import {contestPeer} from './peers';
 import {contestRound} from './rules';
-const props=defineProps<{game:State;guest?:typeof contestFoes[number];lastMove?:Move}>();
+const props=defineProps<{game:State;guest?:ReturnType<typeof contestPeer>;lastMove?:Move}>();
 const emit=defineEmits<{finishing:[active:boolean]; talk:[]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
 const tempo = useBattleTempo();
@@ -19,7 +20,7 @@ let timer:ReturnType<typeof setTimeout>|undefined;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
 function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;if(finish.value)emit('finishing',false);finish.value=null;}
 function live(s:State):CombatSnapshot|null {
- const d=s.sectContest.duel, f=contestFoes[s.sectContest.results.length];
+ const d=s.sectContest.duel, f=contestPeer(s.sectContest);
  return d&&f?{id:`contest-${s.sectContest.edition}-${s.sectContest.results.length}`,turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:f.name,enemyImage:f.art,effect:d.effect}:null;
 }
 watch(()=>props.game,(now,before)=>{
@@ -38,7 +39,7 @@ watch(()=>props.game,(now,before)=>{
 onMounted(()=>{environment=observeActionEnvironment(clear);});
 onBeforeUnmount(()=>{clear();environment?.dispose();});
 const snapshot=computed(()=>live(props.game)??finish.value);
-const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='entered' ? contestFoes[props.game.sectContest.results.length] : undefined));
+const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='entered' ? contestPeer(props.game.sectContest) : undefined));
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">

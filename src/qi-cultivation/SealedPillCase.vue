@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ loosened: number; crossed: boolean }>();
+import ThreadDiagram from "./ThreadDiagram.vue";
+defineProps<{ loosened: number; crossed: boolean; leftLoose: boolean | null }>();
 </script>
 
 <template>
@@ -9,6 +10,7 @@ defineProps<{ loosened: number; crossed: boolean }>();
       <i v-for="n in 6" :key="n" :class="{ loosened: n <= loosened }"></i>
     </span>
     <span class="clasp"></span>
+    <ThreadDiagram v-if="leftLoose != null" class="clasp-knot" :left-loose="leftLoose" />
   </span>
 </template>
 
@@ -47,5 +49,6 @@ defineProps<{ loosened: number; crossed: boolean }>();
 }
 .case-lid i.loosened { opacity: .22; box-shadow: none; }
 .crossed .case-lid i:nth-child(4) { transform: translateX(-40%) skewX(-34deg); }
+.pill-case .clasp-knot { position:absolute; top:48%; left:33%; width:60%; transform:rotate(-8deg); }
 .clasp { left: 59%; top: 55%; width: 8%; height: 19%; border: 1px solid #ba9b5e; background: #5d5437; transform: skewY(-9deg); }
 </style>

@@ -206,6 +206,7 @@ defineExpose({ stop });
         :style="{transform: `scaleX(${opponentFlip(enemyImage)})`}"
         @error="failed = true"
       /><slot v-else name="enemy" :beat="beat" />
+      <slot v-if="!beat" name="enemy-cue" />
       <ImpactPulse v-if="foeImpact" :kind="foeImpact" />
       <TechniqueImpact v-if="foeImpact && imageAvailable && !realmArt && !pursuit &&
         (art === 'swordRush' || art === 'springBind' || art === 'qiWave')" :art="art" />

@@ -443,10 +443,13 @@ watch(
       <p v-else>逆流如炼气后期。气势耗尽会受伤一层；主动撤回可保留整备。</p>
     </template>
     <p v-if="active === 'road'">石涧旧药床还有逆流。稳住旧阵，再用药液护脉，进内府时便能多一层护甲。札记可另带回。</p>
-    <p v-if="active === 'road'">
-      调息一月，须留两株灵草。若配药诱引，行前另用两株。长春诀守势回气也会耗草。缺草可回山采药，已做的准备仍在。
+    <p v-if="active === 'road' || active === 'bed'">
+      <template v-if="active === 'road'">调息一月，须留两株灵草。若配药诱引，行前另用两株。</template>
+      <template v-else>试药须留两株灵草。</template>
+      <template v-if="game.journey.main === 'spring'">长春诀守势回气也会耗草。</template>
+      <template v-if="active === 'road'">缺草可回山采药，已做的准备仍在。</template>
+      <template v-else>打完缺草可回山再采。</template>
     </p>
-    <p v-if="active === 'bed'">试药须留两株灵草。长春诀守势回气也耗草，打完缺草可回山再采。</p>
     <p v-if="active === 'table' && !(n.phase === 'applied' && sceneResponse)">
       {{ n.phase === 'applied'
         ? "药法已试过，凝元内府交锋护甲 +1。"

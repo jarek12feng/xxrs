@@ -8,6 +8,7 @@ import Panel from "../src/qi-journey/QiJourneyPanel.vue";
 import { qiSites } from "../src/qi-journey/content";
 import { qiPeople } from "../src/qi-journey/people";
 import { qiPower } from "../src/qi-journey/rules";
+import { qiReviewCheckpoint } from "../docs/feedback-qi-review-20261118/checkpoint";
 let app: App;
 afterEach(() => {
   app?.unmount();
@@ -137,7 +138,9 @@ it('shows the missing refinement fee and reports only the root actually gained',
     onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: 'ui-refine' }); },
   }) });
   app.mount(document.body.appendChild(document.createElement('div')));
-  document.querySelector<HTMLButtonElement>('button.field-material')!.click();
+  const material = document.querySelector<HTMLButtonElement>('button.field-material')!;
+  expect(material.getAttribute('aria-label')).toContain('凝露草 · 待炼化');
+  material.click();
   await nextTick();
   const panel = document.querySelector('[aria-label="炼化凝露草"]')!;
   const buttons = [...panel.querySelectorAll('button')];
@@ -162,6 +165,70 @@ it('shows the missing refinement fee and reports only the root actually gained',
   expect(game.value.foundation).toBe(24);
   expect(game.value.qiJourney.last).toContain('根基 +2');
   expect(game.value.qiJourney.last).toContain('淬脉行气');
+});
+
+it.each([
+  ['money', 'none'],
+  ['medicine', 'none'],
+  ['medicine', 'dan'],
+] as const)('can use the first spring molt (%s, %s) without leaving the foothills or advancing time on inspection', async (reward, branch) => {
+  const s = qiReviewCheckpoint('scales');
+  Object.assign(s, { stones: 19, herbs: 1, study: 4 });
+  s.journey.branch = branch;
+  s.journey.contribution = branch === 'none' ? 0 : 2;
+  const game = shallowRef(s);
+  let serial = 0;
+  app = createApp({ render: () => h(Panel, {
+    game: game.value, busy: false,
+    onAct: (intent: Intent) => {
+      game.value = dispatch(game.value, { ...intent, id: `spring-trade-${serial++}` });
+    },
+  }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  document.querySelector<HTMLButtonElement>('button.field-material')!.click();
+  await nextTick();
+  const button = (text: string) => [...document.querySelectorAll('button')].find(b => b.textContent?.trim().startsWith(text));
+  const click = async (text: string) => {
+    expect(button(text)?.disabled, text).toBe(false);
+    button(text)!.click();
+    await nextTick();
+  };
+  expect(button('自行炼化')!.textContent).toContain('还差 5枚下品灵石、3 株灵草');
+  expect(button('请师门护脉')!.textContent).toContain(branch === 'none' ? '尚未入门' : '还差 2 点贡献');
+  expect(button('请坊市匠师')!.textContent).toContain('还差 29枚下品灵石');
+  expect(button('买灵草 4')!.textContent).toContain('买后自炼还差 13枚下品灵石');
+  await click('带蟒蜕');
+  expect(game.value).toBe(s);
+  expect(button('交付蟒蜕 · 灵石')?.disabled).toBe(true);
+  await click('认识许照岚');
+  await click(reward === 'money' ? '交付蟒蜕 · 灵石' : '交付蟒蜕 · 回春散');
+  expect(button('交付蟒蜕')).toBeUndefined();
+  expect(button('认识许照岚')).toBeUndefined();
+  expect(document.querySelector('.qi-people')!.textContent).toContain('蟒蜕已换');
+  await click('回看凝露草');
+  expect(button('带蟒蜕')).toBeUndefined();
+  if (reward === 'money') {
+    expect(game.value.stones).toBe(43);
+    await click('买灵草 4');
+    expect(document.querySelector('.spring-refinement [role="status"]')?.textContent).toContain('袋中共 5 株');
+    expect(game.value.stones).toBe(35);
+    expect(game.value.month).toBe(s.month + 2);
+  } else {
+    expect(game.value.stones).toBe(19);
+    expect(game.value.growth.medicines.healing).toBe(s.growth.medicines.healing + 2);
+    expect(button('交给季衡')?.textContent?.includes('贡献 +2')).toBe(branch !== 'none');
+    await click('交给季衡');
+    expect(game.value.growth.medicines.healing).toBe(s.growth.medicines.healing);
+    expect(game.value.stones).toBe(43);
+    expect(game.value.qiJourney.commissions).toContain('healing');
+    expect(button('请师门护脉')?.disabled).toBe(branch === 'none');
+    expect(button('交给季衡')).toBeUndefined();
+  }
+  await click('自行炼化');
+  expect(game.value).toMatchObject({
+    stones: reward === 'money' ? 11 : 19, herbs: 1, month: s.month + (reward === 'money' ? 3 : 4),
+    qiJourney: { essence: false, gates: 1, people: { scales: false, scoutReward: reward } },
+  });
 });
 
 it('separates the vault gate from a read-only look at the optional cave road', async () => {
@@ -202,15 +269,24 @@ it('an eligible cultivator can enter without the cave and receives the quoted vi
   s.journey.main = 'spring';
   s.qiJourney.gates = 1;
   s.qiJourney.preparations[1]!.wander = 3;
+  s.journey.known = ['spring', 'guard', 'lantern'];
   const game = shallowRef(s);
   app = createApp({ render: () => h(Panel, {
     game: game.value, busy: false,
-    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: 'ui-vault-enter' }); },
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: 'ui-vault-' + intent.type }); },
   }) });
   app.mount(document.body.appendChild(document.createElement('div')));
   document.querySelector<HTMLButtonElement>('[data-hotspot="journey"]')!.click();
   await nextTick();
   const panel = document.querySelector('[aria-label="凝元内府行前"]')!;
+  const choices = panel.querySelectorAll<HTMLButtonElement>('.vault-support button');
+  expect([...choices].map(b => b.textContent)).toEqual(['装配护身诀 · 护体', '装配照夜篇 · 辨影']);
+  choices[0]!.click();
+  await nextTick();
+  expect(game.value.journey.support).toBe('guard');
+  expect(game.value.month).toBe(s.month);
+  expect(game.value.stones).toBe(s.stones);
+  expect(panel.querySelector('.vault-support')).toBeNull();
   const enter = [...panel.querySelectorAll('button')].find(button => button.textContent?.includes('识阵寻隙'))!;
   const vigor = qiPower(s, 'array').hp;
   expect(enter.textContent).toContain(`入府气势 ${vigor}`);

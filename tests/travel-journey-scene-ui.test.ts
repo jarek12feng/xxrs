@@ -219,12 +219,12 @@ it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
   expect(s.cue.mock.calls).toEqual([["boat-cast-off"], ["boat-dock"]]);
 });
 
-it("正式首飞用独立配乐；试剑坡仍延用出发地配乐", async () => {
+it("正式首飞和试剑坡各有独立配乐", async () => {
   const first = await mount("flight", 0, false, undefined, { firstSwordFlight: true });
   expect(first.onStage.value).toMatchObject({ music: "first-sword-flight", ambient: "mountain-wind", quietAmbience: true });
   cleanup();
   const lesson = await mount("flight", 0, false, undefined, { swordPractice: true });
-  expect(lesson.onStage.value).toMatchObject({ music: "foundation", score: false, ambient: "mountain-wind", quietAmbience: true });
+  expect(lesson.onStage.value).toMatchObject({ music: "sword-lesson", score: true, ambient: "mountain-wind", quietAmbience: true });
   expect(lesson.cue).not.toHaveBeenCalled();
   window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
   await nextTick();

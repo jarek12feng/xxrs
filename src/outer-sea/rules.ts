@@ -29,6 +29,7 @@ import { foundationPower } from "../foundation-journey/combat";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
 import { stoneGuardAdjustments } from "./stone-guard";
+import { sluiceChoice, sluiceWording, type SluiceChoice } from "./sluice";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -39,7 +40,6 @@ export type SeaAction =
         | "meet"
         | "prepare"
         | "enter"
-        | "fight"
         | "withdraw"
         | "return"
         | "home"
@@ -48,6 +48,7 @@ export type SeaAction =
         | "report";
     }
   | { kind: "pact"; pact: "share" | "private" }
+  | { kind: "fight"; sluice?: SluiceChoice }
   | { kind: "reward"; reward: "seal" | "manual" }
   | { kind: "method"; method: "continue" | "clear" }
   | { kind: "move"; move: Move; art?: CombatArt };
@@ -163,6 +164,7 @@ export function seaQuote(s: State, a: SeaAction) {
     if (o.location !== "ruins" || !o.prepared || o.cleared === 2)
       error ||= "先进入退潮遗迹";
     if (s.injury > 1) error ||= "先撤回静养至伤势不超过 1";
+    if (a.sluice !== undefined && !sluiceChoice(s, a.sluice)) error ||= "眼下无从借这道石槽入阵";
   } else if (a.kind === "withdraw" || a.kind === "return") {
     months = 1;
     if (o.location !== "ruins") error ||= "当前不在遗迹";
@@ -208,16 +210,18 @@ export function seaArtContext(s: State): ArtContext | null {
   return gameArtContext(s, {previous:d.effect, opponent:"array", terrain:"wet", tell:seaExpectedMove(d)});
 }
 export function seaArtError(s: State, move: Move, art?: CombatArt) {
-  return gameArtError(seaArtContext(s), move, art);
+  return sluiceWording(s, gameArtError(seaArtContext(s), move, art));
 }
 export function seaArts(s: State) {
-  return gameArts(seaArtContext(s));
+  const arts = gameArts(seaArtContext(s));
+  for (const art of arts) art.error = sluiceWording(s, art.error);
+  return arts;
 }
 export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const d = s.outerSea.duel;
   if (!d || (art && seaArtError(s, move, art))) return null;
   const expected = seaExpectedMove(d);
-  return tacticalPreview(s, {
+  const exchange = tacticalPreview(s, {
     move,
     art: art ? { id: art, context: seaArtContext(s)! } : undefined,
     encounter: { ...seaFoe(d.depth), coreOpen: expected === "strike" },
@@ -231,6 +235,8 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
       ...(s.realm===2?moonArt(s,move,d):[]),
     ],
   });
+  if (exchange) exchange.note = sluiceWording(s, exchange.note);
+  return exchange;
 }
 export function seaGoal(s: State) {
   const o = s.outerSea;
@@ -371,9 +377,12 @@ export function runSea(
   }
   if (a.kind === "fight") {
     const depth = (o.cleared + 1) as 1 | 2;
+    const opening = a.sluice && sluiceChoice(s, a.sluice);
     o.duel = seaOpeningDuel(s, depth);
+    if (opening) o.duel.effect = opening.effect;
     delete o.innerReview;
     record(
+      (opening?.result ?? "") +
       `${seaFoe(depth).name} · 金丹前期。最多十六合；${depth === 2 ? "内府气势耗尽会陨落；超时尚有气势则伤退" : "外府败退伤势 +2"}，主动撤回不加伤。`,
     );
   }

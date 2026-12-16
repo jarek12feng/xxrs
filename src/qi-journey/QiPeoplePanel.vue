@@ -24,8 +24,24 @@ const actions = {
     ["reward:core-training", "保留至筑基后交付 · 护身诀通达"],
   ],
 } as const;
-const options = computed(() => projectInteractions(props.game,
-  actions[props.who].map(([action, label]) => ({action,label})), qiQuote));
+const people = computed(() => props.game.qiJourney.people);
+const trained = computed(() => props.who === "scout" ? people.value.beastLesson : people.value.constructLesson);
+const reward = computed(() => props.who === "scout" ? people.value.scoutReward : people.value.smithReward);
+const record = computed(() => [
+  people.value[props.who] ? "已相识" : "尚未相识",
+  trained.value && (props.who === "scout" ? "已学识兽护身" : "已学辨枢手法"),
+  reward.value === "money" && (props.who === "scout" ? "蟒蜕已换灵石" : "阵枢已换灵石"),
+  reward.value === "medicine" && "蟒蜕已换回春散和灵草",
+  reward.value === "training" && "已交阵枢研修护身诀",
+].filter(Boolean).join(" · "));
+const options = computed(() => {
+  const remaining = actions[props.who].filter(([action]) => {
+    if (action.startsWith("person:")) return !people.value[props.who];
+    if (action.startsWith("lesson:")) return !trained.value;
+    return reward.value === "none";
+  });
+  return projectInteractions(props.game, remaining.map(([action, label]) => ({ action, label })), qiQuote);
+});
 </script>
 <template>
   <section
@@ -33,14 +49,14 @@ const options = computed(() => projectInteractions(props.game,
     class="qi-people"
     aria-label="山下故人与成长委托"
   >
-      <p>{{ qiPeople[who].role }} · {{game.qiJourney.people[who] ? "已相识" : "尚未相识"}}</p>
+      <p>{{ qiPeople[who].role }} · {{ record }}</p>
       <p v-if="who === 'scout' && game.qiJourney.people.scales">
         携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
       </p>
       <p v-if="who === 'smith' && game.qiJourney.people.core">
         携带：失灵阵枢 1。可换眼前灵石，也可保留到筑基后研修；只能选一种。
       </p>
-      <div class="person-actions">
+      <div v-if="options.length" class="person-actions">
         <button
           v-for="option in options"
           :key="option.id"

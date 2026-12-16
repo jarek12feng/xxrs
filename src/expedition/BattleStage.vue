@@ -15,6 +15,7 @@ const props = defineProps<{
   enemyMax?: number;
   telegraph?: string;
   arrival?: "win" | "loss" | "withdraw";
+  returnPlace?: string;
 }>();
 const playback=useActorPlayback<Expedition['effect']>();
 watch(()=>({attempts:props.quest.attempts,cleared:props.quest.cleared,turn:props.quest.duel?.turn,effect:props.quest.effect}),(next,before)=>{
@@ -141,7 +142,7 @@ const enemy = computed(() =>
           : quest.effect === "win"
             ? `${foe}退下，关卡完成`
             : quest.effect === "loss"
-              ? arrival === "withdraw" ? "主动收势，撤回行营" : arrival === "loss" ? "交锋失利，退回行营" : "退回安全处"
+              ? arrival === "withdraw" ? `主动收势，撤回${returnPlace ?? "安全处"}` : arrival === "loss" ? `交锋失利，退回${returnPlace ?? "安全处"}` : "退回安全处"
               : "观察来势，准备应对"
       }}
     </p>

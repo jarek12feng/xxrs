@@ -19,6 +19,8 @@ import {
 } from "../src/nascent-journey/rules";
 import EndingPreview from "../src/nascent-journey/EndingPreview.vue";
 import { warTell, warRound } from "../src/nascent-journey/war/bout";
+import { flagBearer } from "../src/nascent-journey/war/flag";
+import { warReview } from "../src/nascent-journey/war/news";
 import { cast, terms } from "../src/nascent-journey/war/story";
 import { nascentJourneyGoal } from "../src/nascent-journey/view";
 import type { War } from "../src/nascent-journey/war/record";
@@ -248,6 +250,15 @@ it("从旧行卷实取晶石与灵脉，七宗共开和割石旁渡分别冻结"
     "takeSite",
   );
   expect(cast(s).text).toContain("打了结");
+  expect(terms(s, "shareSiege")).toContain("灵草 −3");
+  expect(terms(gateState, "shareSiege")).toContain("灵草 −4");
+  const atGate = s;
+  const herbs = s.herbs;
+  send("shareSiege");
+  expect(s.herbs).toBe(herbs - 3);
+  expect(s.nascentJourney.note).toContain("阿砚");
+  expect(nascentJourneyQuote(s, "shareSiege").error).toBeTruthy();
+  s = atGate;
   send("fightSiege");
   expect(warTell(s)).toContain("阿砚");
   expect(
@@ -281,4 +292,18 @@ it("从旧行卷实取晶石与灵脉，七宗共开和割石旁渡分别冻结"
     shared.nascentJourney.ending.rounds[2].score -
       s.nascentJourney.ending.rounds[2].score,
   ).toBe(4);
+});
+
+it("执旗人跟裹伤当月起算，二十年带徒，六十年后接旗；归卷按当时在场的人写", () => {
+  const s = gate();
+  const w: War = { ...possessions(s), scout: 115 };
+  expect(flagBearer(possessions(s), s.month)).toBeUndefined();
+  expect(flagBearer(w, 354)?.voice).not.toContain("徒弟");
+  expect(flagBearer(w, 355)?.voice).toContain("20年");
+  expect(flagBearer(w, 834)?.name).toBe("阿砚");
+  expect(flagBearer(w, 835)?.name).toBe("执旗后辈");
+  s.nascentJourney.war = { ...w, siege: "broke", finale: 834 };
+  expect(warReview(s).join("")).toContain("阿砚带着徒弟");
+  s.nascentJourney.war.finale = 835;
+  expect(warReview(s).join("")).toContain("接旗的后辈");
 });

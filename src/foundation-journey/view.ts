@@ -1,3 +1,4 @@
+import { estateChangedHands, nextEstate } from "./estate-shift";
 import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { sideClosure } from './side-closure';
 import { activeCombatScale } from "../combat";
@@ -340,7 +341,7 @@ export function journeyPresentation(s: State, relationship = false) {
     image = innScene(s).image;
     if (q.sides.inn.step < 3) { speaker = "亭中老人"; portrait = "inn-elder"; }
   } else if (q.location === "estate") {
-    speaker = "阙明棠";
+    speaker = estateChangedHands(s) ? nextEstate.keeper : "阙明棠";
     portrait = "qu-heir";
   } else if (q.location === "frontier") {
     image = [
@@ -419,7 +420,7 @@ export function journeyPresentation(s: State, relationship = false) {
   if(!relationship && q.location === "estate" && estate.prepared && !awaitingCanal) {
     speaker="岑霁";portrait="";
     body=q.growth.routes.estate.revisited
-      ? (q.growth.routes.estate.choice === "careful" ? "水渠旁的药根已经抽芽。岑霁摊开下一季的订单，几垄药床旁都留着育苗人的押印。" : "药床间还留着采过药心的空处。岑霁把这一季能采的药另记一页，头一行是许芦留作救急的份额。")
+      ? (q.growth.routes.estate.choice === "careful" ? "水渠旁的药根已经抽芽。岑霁摊开下一季的订单，几垄药床旁都留着育苗人的押印。" : "药床间还留着采过药心的空处。岑霁把这一季能采的药另记一页，头一行是药工留作救急的份额。")
       : q.growth.routes.estate.processed
       ? "药心的烈性已经化开，你收功时，腕脉间的灵元比先前凝实。岑霁合上药册，伸手探了探你的腕脉，确认没有余下的燥气。"
       : q.won.includes("salamander")
@@ -438,19 +439,20 @@ export function journeyPresentation(s: State, relationship = false) {
       : speaker === '亭中老人' ? innScene(s).speech
       : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
       : speaker === '岑霁' ? (q.growth.routes.estate.revisited
-        ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。许芦把救急的份额留足了，余下的再往外送。")
+        ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。药工把救急的份额留足了，余下的再往外送。")
         : q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。'
           : q.won.includes('salamander') ? (s.journey.branch === 'none' ? '取回来了？把药心放到案上。你若自己调，辅草在这边；也可以托我来调。' : '我来调，或是你亲自守火，都行。若带回师门，记着慢火收汁。药液拿回来，我再替你看脉。')
             : estate.choice
               ? '药心就在浅滩的石隙下。别追玄鳞螈，等它离开药床，下水取药就好。'
               : '成熟的药心还在水下。先看取哪一床，若采尽这季的药，送出去的药就得少一批。')
+      : speaker === nextEstate.keeper ? sideClosure(s)?.speech ?? nextEstate.keeperLines[q.sides.estate.step]
       : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
         ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
         : q.sides.estate.step === 1
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
           : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。'))
       : speaker === '程砚' || speaker === '陶泊' ? frontierSpeech(s) : undefined,
-    portrait: speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
+    portrait: speaker === nextEstate.keeper ? nextEstate.keeperArt : speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,
   };
 }

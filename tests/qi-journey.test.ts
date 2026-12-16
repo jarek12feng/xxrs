@@ -1,3 +1,4 @@
+import { actionReceipt } from "../src/action-feedback";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { it, expect } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
@@ -145,6 +146,10 @@ it.each(["refine", "mentor", "artisan"] as const)(
     const next = dispatch(s, cmd);
     expect(next.qiJourney.gates).toBe(1);
     expect(next.qiJourney.essence).toBe(false);
+    const receipt = actionReceipt(s, next, cmd);
+    expect(receipt?.title).toContain("淬脉已成");
+    expect(receipt?.qiLimit).toEqual({ before: 239, after: 359 });
+    expect(receipt?.advancement).toBeUndefined();
     expect(next.stones).toBe(
       60 - (action === "refine" ? 24 : action === "mentor" ? 12 : 48),
     );

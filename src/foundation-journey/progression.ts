@@ -14,6 +14,7 @@ import type { State } from "../world";
 import { challenges, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
 import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
+import { wakeCoreError } from "./old-core";
 import { validWellApproach } from "./well-entry";
 export { companionPresent };
 export const cultivationStage = realmStageLabel;
@@ -132,6 +133,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
       ? a.kind === "move" ? foundationArtError(s, a.move, a.art) : ""
       : "交锋中不能换装、旅行或另领奖励";
   if (a.kind === "move" || a.kind === "withdraw") return "当前没有交锋";
+  if (a.kind === "wakeCore") return wakeCoreError(s, a);
   if (a.kind === "springAppointment") return springAppointmentQuote(s, a.site, a.month).error;
   if (a.kind === "springAppointmentWatch") return springAppointmentWatchError(s);
   if (isHeroineAction(a)) return heroineError(s,a);

@@ -29,9 +29,11 @@ export function homeAccount(m: Mist, companion: string, letterAtHome: boolean): 
   return evidence + "陆迟始终没有插话。等你说到护送名单，他才从衣襟里取出那枚护路印，隔着薄纸摸了摸父亲的名字。";
 }
 
-export function shrineOath(m: Mist, partnerName: string): string {
+export function shrineOath(m: Mist, partnerName: string, exposed: boolean): string {
   const reply = partnerName === "陆迟"
-    ? "陆迟把灯往上举了举。“最后那个‘山’字，总往右偏。是我爹写的。”他在墙边站了很久。"
+    ? exposed
+      ? "陆迟展开旧拓。纸上歪斜的「山」字正合在末尾。“爹，原来前头还有这么多字。”"
+      : "陆迟把灯往上举了举。“最后那个‘山’字，总往右偏。是我爹写的。”他在墙边站了很久。"
     : m.partner === "companion"
       ? `${partnerName}把纸贴稳，你拓下整行字，折好留给陆迟。`
       : "你用肩膀抵住被风掀起的拓纸，把这一行字完整带给陆迟。";

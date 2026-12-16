@@ -1,4 +1,4 @@
-import { realmPrice, materialError, materialNames, type MaterialTier } from "../economy/realm";
+import { realmPrice, materialError, materialNames, purchaseLimit, validPurchaseCount, type MaterialTier } from "../economy/realm";
 import { retailPrices } from "../economy";
 import { preservedHerbSaving } from "../item-growth/state";
 import { equipmentChangeError } from "../equipment";
@@ -13,8 +13,11 @@ import {
 } from "./catalog";
 import { tempers, type Temper } from "./state";
 export type WorkshopOrder =
-  | { product: Product; method: Method }
+  | { product: Product; method: Method; count?: number }
   | { relic: "sword" | "vial"; temper: Temper; method: "craft" | "commission" };
+export function canBuyInQuantity(order: WorkshopOrder): order is WorkshopOrder & { method:"buy" } {
+  return order.method === "buy" && ["healing", "clarity", "ward", "spirit", "iron"].includes(order.product);
+}
 export function planOrder(s: State, o: WorkshopOrder) {
   let stones = 0,
     herbs = 0,
@@ -129,6 +132,13 @@ export function planOrder(s: State, o: WorkshopOrder) {
     effect = `${saving} ${effect}`;
   }
   const materialCount = materialTier && method !== "buy" ? herbs : 0;
+  let count = 1;
+  if ("count" in o) {
+    if (!canBuyInQuantity(o)) reason ||= "仅常备成药和玄铁料可按份购买";
+    else if (o.count === undefined || !validPurchaseCount(o.count))
+      reason ||= `购买数量须为 1 至 ${purchaseLimit} 的整数`;
+    else count = o.count;
+  }
   const prerequisite = reason;
   if (materialTier) {
     if (method !== "buy") stones = realmPrice(stones, materialTier);
@@ -137,9 +147,13 @@ export function planOrder(s: State, o: WorkshopOrder) {
   }
   if ("relic" in o || ("product" in o && (o.product === "sword" || o.product === "vial") && s.journey.relics[o.product] > 0)) stones = realmPrice(stones, 1);
   // Ordinary medicine can share a furnace at higher realms. Breakthrough and spirit medicines stay single-output.
-  const quantity = "product" in o && method === "craft" && ["healing", "clarity"].includes(o.product)
+  const furnaceYield = "product" in o && method === "craft" && ["healing", "clarity"].includes(o.product)
     ? Math.min(4, Math.max(1, s.realm + 1)) : 1;
-  if (quantity > 1) { months = 0; effect += " 本境灵力可即时分炉炼成低阶药，不再耗用整月。"; }
-  if (quantity > 1) effect += ` 灵力分炉，本炉产出${quantity}份；材料与炉火费用按整炉计。`;
+  if (furnaceYield > 1) {
+    months = 0;
+    effect += ` 本境灵力可即时分炉炼成低阶药，不再耗用整月。 灵力分炉，本炉产出${furnaceYield}份；材料与炉火费用按整炉计。`;
+  }
+  const quantity = method === "buy" ? count : furnaceYield;
+  stones *= count;
   return { name, effect, saving, stones, herbs, iron, months, study, reason, prerequisite, quantity, materialTier, materialCount };
 }

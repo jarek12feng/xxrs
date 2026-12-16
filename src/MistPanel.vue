@@ -430,7 +430,7 @@ function invoke(action: MistAction) {
 
       <template v-if="bed" #prop-old-bed><ShrineBed :bed="bed" /></template>
       <p v-if="active === 'old-bed' && bed">{{ bed.text }}</p>
-      <MistRecordReading v-if="readingRecord" :mist="m" />
+      <MistRecordReading v-if="readingRecord" :mist="m" :old-cut="game.qiJourney.traces?.includes('mortar')" />
       <div v-if="m.revisited && ['shrine','home'].includes(m.stage) && ['object','road'].includes(active)" class="family-trail-turn">
         <p>{{ familyTrailNote }}</p>
         <button :disabled="locked" @click="emit('familyTrail')">{{ game.journey.maps.sea === 3 ? '重读陆家的回话' : '循拓文查陆家旧信' }}<WoodenArrow /></button>
@@ -629,7 +629,8 @@ function invoke(action: MistAction) {
 </template>
 
 <style scoped>
-.family-trail-turn { margin-block:10px; padding:4px 0 12px; border-bottom:1px solid #a992634d; }
+.mist-return-stage:has(.family-trail-turn) { --story-inspector-max-height: max(280px, calc(100dvh - 256px)); }
+.family-trail-turn { padding-bottom:10px; border-bottom:1px solid #a992634d; }
 .family-trail-turn p { margin:0 0 9px; line-height:1.65; }
 .mist-panel { padding: 0; max-width: none; border: 0; background: transparent; }
 .scene-controls { padding: 0; background: transparent; border: 0; }

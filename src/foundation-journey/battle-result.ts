@@ -1,3 +1,4 @@
+import { estateChangedHands } from "./estate-shift";
 import {poolHere} from "./moon/record";
 import {raceLine} from "./moon/story";
 import type { State } from "../world";
@@ -46,8 +47,8 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
     case "well": return "守府石偶让开了，沉井传承室已经打开。";
     case "application":
     case "exit": return foundationGoal(after);
-    case "estate": return "护圃阵已稳。找许芦或阙明棠，商议如何处理药工旧账。也可查看老根下露出的细渠。";
-    case "snow": return "西门留引已试通。到西门石案，与季衡、温蘅商议旧记录的处置。";
+    case "estate": return estateChangedHands(after) ? "护圃阵已稳。找许家药工或阙家掌柜，商议旧欠。" : "护圃阵已稳。找许芦或阙明棠，商议如何处理药工旧账。也可查看老根下露出的细渠。";
+    case "snow": return "西门留引已试通。到西门石案，商议旧记录的处置。";
     case "salamander": return resourceRouteGoal(after) || "养元药心已入手。找岑霁，在药庄调匀药性。";
     case "deer": return "霜角鹿已退。回雪线采髓处处理寒髓晶，化去寒性后再引入灵元。";
     case "frontier": return journey.rescue === 2

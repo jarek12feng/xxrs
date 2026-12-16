@@ -4,6 +4,7 @@ import type { State } from '../world';
 import { challenges } from './content';
 import { monthlyWorkIncome } from '../preparation-rates';
 import type { BattleId } from './state';
+import { snowHands } from './snow-reunion';
 /** Recover a recorded battle segment only; missing old history never invents a defeat. */
 export function foundationSetback(s: State) {
  const q=s.foundationJourney;
@@ -13,16 +14,17 @@ export function foundationSetback(s: State) {
  let line: RescueLine = 'slack';
  for(const entry of s.log){
   if(entry.text.includes('行前一月、灵石 −')){
-   const id=ids.find(id=>entry.text.startsWith(challenges[id].purpose+' 行前一月、'));
+   const id=ids.find(id=>entry.text.startsWith(challenges[id].purpose+' 行前一月、') ||
+     (id === 'snow' && entry.text.startsWith('雪从两道门间卷来，主门后的阵石已被压碎，西门绳槽却仍完整。季衡握住旧闸杆')));
    if(id){
     if(!outcome || q.won.includes(id))return;
     const snow=q.location==='snow', cost=id==='frontier'&&q.growth.routes.frontier.choice==='careful'?0:challenges[id].cost;
     const funds=Math.max(0,cost-s.stones);
-    const speaker=snow?'温蘅':id==='frontier'&&q.rescue<2?'陶泊':'程砚';
+    const speaker=snow?snowHands(s).healer:id==='frontier'&&q.rescue<2?'陶泊':'程砚';
     const returned = id === 'rescue' ? rescueReturn(s, line) : undefined;
     const scene=id==='deer'
-     ? '温蘅在缓坡边压稳归绳，鹿群重新占住雪脊，寒髓还没有取出。'+(q.sides.snow.step===3?'旧门已有的决定与记录仍保留，采髓失手没有抹去那一程。':'护寒整备与选过的采髓路线仍然有效。')
-     : id==='snow'?'温蘅守在避风石旁，将回程的绳头重新压稳。旧门的残阵试炼还未完成，旧记录仍放在干燥处。'
+     ? speaker+'在缓坡边压稳归绳，鹿群重新占住雪脊，寒髓还没有取出。'+(q.sides.snow.step===3?'旧门已有的决定与记录仍保留，采髓失手没有抹去那一程。':'护寒整备与选过的采髓路线仍然有效。')
+     : id==='snow'?speaker+'守在避风石旁，将回程的绳头重新压稳。旧门的残阵试炼还未完成，旧记录仍放在干燥处。'
      : id==='frontier'?`${speaker}将外缘的断绳重新系稳，石偶仍守着裂谷落点。`+(q.rescue===2?'第一批补给尚未穿过外阵，已经核实的信号仍在图上。':'归元阵髓尚未取到，先前标记的外缘路线仍可辨认。')
      :returned?.scene ?? '';
     const speech=id==='deer'

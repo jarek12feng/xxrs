@@ -30,7 +30,7 @@ const cases: { checkpoint: () => State; field: string; command: string; title: s
     const state = dispatch(arenaBattleCheckpoint(), { type: 'arenaTurn', stance: 'break', id: 'before-settlement' });
     state.social.arena.duel!.hp = 1;
     return state;
-  }, field: '.social-content', command: '识阵', title: '战败', continueWith: '查看归途', animated: true },
+  }, field: '.social-content', command: '识阵', title: '战败', continueWith: '回到试剑榜', animated: true },
   { checkpoint: qiBattleCheckpoint, field: '.battle-settlement-layer', command: '撤回山下', title: '主动撤离', continueWith: '查看归途', animated: false },
 ];
 

@@ -1,3 +1,6 @@
+import { floodMail } from "../qi-journey/high-water";
+import { raceMail } from "../arena/race-mail";
+import { ringsideRumour } from "../arena/rumours";
 import {warMail} from "../nascent-journey/war/news";
 import {fourthMail} from "../nascent-journey/fourth/news";
 import {hearingMail} from "../nascent-journey/hearing/story";
@@ -26,6 +29,7 @@ import {
 import { lotInfo } from "../auction/catalog";
 import { hasPactMaterial } from "../secret-pact/revision";
 import { suAgendaInvitation, suAgendaInvitationText, suAgendaLastMeet, suAgendaReplyId, suAgendaReturnText } from "../friend-journey/agenda";
+import { practiceNews } from "../secret-pact/practice";
 import { pactSparInvitation, pactSparUnlocked } from "../secret-pact/sparring";
 import type { Letter, MessageKind } from "./state";
 export type MessageDraft = Omit<
@@ -35,7 +39,10 @@ export type MessageDraft = Omit<
 /** Read-only adapters: no random draws, rewards, knowledge unlocks or NPC growth. */
 export function messageSources(s: State, before?: State): MessageDraft[] {
   const out: MessageDraft[] = [
+    ...floodMail(s, before),
+    ...raceMail(s,before),
     ...rivalLetters(s, before),
+    ...practiceNews(s, before),
     ...ruanNotices(s,before),
     ...hearingMail(s,before),
     ...warMail(s,before),
@@ -223,16 +230,18 @@ export function messageSources(s: State, before?: State): MessageDraft[] {
       "story",
       "public",
     );
-  if (s.social.arena.wins > 0)
+  if (s.social.arena.wins > 0) {
+    const chatter = ringsideRumour(s);
     add(
       `arena:qi:${s.social.arena.wins}`,
       "rumor",
       "听松擂台看客",
-      "擂台旁的新谈资",
-      `“${s.name}已经连过${s.social.arena.wins}位对手了。”台边有人转述刚记下的战绩。具体胜负仍可查听松擂台记录。`,
+      chatter.title,
+      chatter.body,
       "arena",
       "hearsay",
     );
+  }
   if (q.rescue > 0 && q.rescue < 4)
     add(
       "rescue:request",

@@ -2,6 +2,8 @@
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, ref, watch } from 'vue';
 import type { State } from '../core';
+import VaultResponse from './VaultResponse.vue';
+import { vaultBeat } from './vault-bell';
 import ValleySpring from './ValleySpring.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import WalkingActor from '../scene2d/WalkingActor.vue';
@@ -10,6 +12,8 @@ import type { Point } from '../scene2d/navigation';
 import { heroArt, heroBattlePose } from '../presentation/art';
 import { qiBattleSnapshot, type QiBattleClosing } from './battle-presentation';
 import { qiEnemy } from './rules';
+import { ledToShallows, pythonDives } from './tactics';
+import { struckWeir } from './spring-weir';
 import { qiSceneSnapshot, qiSceneTransition, qiActionBeats, type QiSceneCue } from './scene-performance';
 const props=defineProps<{game:State;materialSelected?:boolean;harvestDisabled?:boolean;art?:import("../combat").CombatArt;healing?:number;closing?:QiBattleClosing|null;battleField?:State|null}>();
 const field=ref<HTMLElement>();
@@ -38,6 +42,8 @@ const springOpponent = computed(() => combat.value && q.value.gates === 0 && !q.
   ? enemy.value?.identity : undefined);
 const pose=computed(()=>beat.value?.pose ?? (combat.value ? heroBattlePose(combat.value.effect) : 'idle'));
 const material=computed(()=>`/art/qi-progression/${(cue.value?.kind==='refine' ? q.value.gates-1 : q.value.gates) ? 'condensed-essence' : 'dew-herb'}.webp`);
+const materialName = computed(() => material.value.includes('condensed') ? '凝元晶髓' : '凝露草');
+const materialLabel = computed(() => materialName.value + (cue.value?.kind === 'refine' ? ' · 化入灵息' : ' · 待炼化'));
 const stop=playback.stop;
 watch(()=>qiSceneSnapshot(visibleGame.value),(next,previous)=>{
   const transition=qiSceneTransition(previous,next);
@@ -52,18 +58,46 @@ watch(()=>qiSceneSnapshot(visibleGame.value),(next,previous)=>{
 defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset});
 </script>
 <template>
-  <div ref="field" class="qi-field" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :data-spring-opponent="springOpponent" :class="{'is-fighting':combat,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
+  <div ref="field" class="qi-field" :data-vault="combat && !q.trial && q.gates === 1 && q.node === 3 ? '' : undefined" :data-trial-opponent="combat && q.trial ? enemy?.identity : undefined" :data-spring-opponent="springOpponent" :class="{'is-fighting':combat,'qi-paused':hidden,'python-lured':q.valleyTrial?.lured}" :data-cue="cue?.kind || ''" :data-beat="beatIndex">
     <div v-if="cue?.kind==='refine'" class="refine-current" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%'}" aria-hidden="true"><i></i><i></i><i></i></div>
     <WalkingActor v-if="!combat && actionFrame===undefined" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="pose" @ready="walkReady=$event" />
     <div v-if="!combat && actionFrame!==undefined" class="qi-action-actor" :style="{left:walk.position.value.x+'%',top:walk.position.value.y+'%',...actionStyle}" role="img" :aria-label="beat?.label"><img src="/art/scene2d/hero-actions-v1.png" alt="" @error="actionFailed=true" /></div>
     <ValleySpring :disabled="harvestDisabled || !!closing || !!battleField" @harvest="emit('harvest')" v-if="q.valleyTrial" :game="visibleGame" :closing-bait="closing?.baitDrifts" @skip="emit('skip')" />
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')" />
+    <svg v-if="springOpponent === 'spring-python' && struckWeir(visibleGame)" class="ice-trail"
+      viewBox="0 0 440 80" fill="none" aria-hidden="true">
+      <path d="M430 17C305 98 117 -12 18 64Q57 28 221 37T430 17" fill="#f0ffff" />
+      <path d="M432 9C315 75 160 0 25 53M381 43Q285 70 118 43" stroke="#ccfbff" stroke-width="1.6"/>
+      <path d="M263 29l17 8-14 2ZM123 31l-6 6-11-5ZM361 29l-14 10-9-5Z" fill="#ecffff" />
+    </svg>
+    <svg v-if="springOpponent === 'spring-python' && ledToShallows(visibleGame)" aria-hidden="true"
+      class="shallow-current" viewBox="0 0 460 112" fill="none" preserveAspectRatio="none">
+      <path d="M445 45 C356 4 285 23 232 55 S83 107 8 48 C81 98 164 92 227 53 S365 5 445 45" fill="#abf9f3" />
+      <path d="M374 44 Q320 23 245 67 T60 83 M170 62 Q91 85 34 47 M315 28 Q254 31 202 62" stroke="#edfff0" stroke-width="1.7" />
+    </svg>
+    <svg v-if="springOpponent === 'spring-python' && pythonDives(visibleGame)" aria-hidden="true"
+      class="diving-trail" viewBox="0 0 370 80" fill="none" preserveAspectRatio="none">
+      <g stroke="#dcfbff" stroke-width="1.45">
+        <ellipse cx="43" cy="30" rx="25" ry="6" /><ellipse cx="43" cy="30" rx="14" ry="3" />
+        <ellipse cx="116" cy="52" rx="19" ry="5" /><ellipse cx="194" cy="45" rx="26" ry="4" />
+        <ellipse cx="262" cy="31" rx="15" ry="3" />
+      </g>
+      <g fill="#b6e7ed" stroke="white">
+        <circle cx="44" cy="21" r="5"/><circle cx="57" cy="13" r="2.4"/>
+        <circle cx="114" cy="46" r="4"/><circle cx="130" cy="42" r="2"/>
+        <circle cx="196" cy="39" r="3"/><circle cx="266" cy="26" r="2"/>
+      </g>
+    </svg>
+    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
+      <template #enemy-cue>
+        <VaultResponse v-if="q.duel && enemy && vaultBeat(visibleGame, enemy.identity)" :turn="q.duel.turn" :effect="q.duel.effect" />
+      </template>
+    </CombatField>
     <component :is="q.essence ? 'button' : 'div'" v-if="q.essence || (cue?.kind==='refine' && beat?.material)"
       :type="q.essence ? 'button' : undefined" :data-hotspot="q.essence ? 'journey' : undefined"
-      :aria-label="q.essence ? '晋升灵材' : undefined" :aria-pressed="q.essence ? !!materialSelected : undefined"
+      :aria-label="q.essence ? materialLabel + '，晋升灵材' : undefined" :aria-pressed="q.essence ? !!materialSelected : undefined"
       @click="q.essence && emit('inspectMaterial')" class="field-material" :class="{'material-arrives':cue?.kind==='material'}">
-      <img :src="material" :alt="material.includes('condensed') ? '凝元晶髓' : '凝露草'" />
-      <span>{{material.includes('condensed') ? '凝元晶髓' : '凝露草'}} · {{cue?.kind==='refine' ? '化入灵息' : '待炼化'}}</span>
+      <img :src="material" alt="" />
+      <span>{{ materialLabel }}</span>
     </component>
     <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span><button v-if="cue.kind !== 'exchange' && cue.kind !== 'retreat'" @click.stop="stop">跳过演出</button></div>
   </div>
@@ -89,6 +123,13 @@ button.field-material:focus-visible span { text-decoration:underline; }
 </style>
 
 <style scoped>
+.qi-field[data-vault] :deep(.combat-player),
+.qi-field[data-vault] :deep(.combat-enemy) {
+  bottom: 36%;
+  height: 38%;
+}
+.qi-field[data-vault] :deep(.combat-name) { bottom: 82%; }
+.qi-field[data-vault] :deep(.combat-player .combat-name) { bottom: 94%; }
 .qi-field[data-spring-opponent] :deep(.combat-player),
 .qi-field[data-spring-opponent] :deep(.combat-enemy) {
   bottom: var(--first-spring-floor);
@@ -102,6 +143,45 @@ button.field-material:focus-visible span { text-decoration:underline; }
 }
 .qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy img) {
   mask-image: linear-gradient(to bottom, black 77%, #000b 100%);
+}
+.ice-trail {
+  position:absolute; width:37%; left:29%; bottom:calc(var(--first-spring-floor) - 2%);
+  pointer-events:none; filter:drop-shadow(0 0 4px #5bd0ef);
+}
+.ice-trail + :deep(.combat-field .combat-enemy img) {
+  filter:saturate(.5) drop-shadow(0 0 5px #b2faff) drop-shadow(0 0 12px #61e4ff);
+}
+.shallow-current {
+  position: absolute;
+  pointer-events: none;
+  left: 37%;
+  bottom: calc(var(--first-spring-floor) - 3%);
+  width: 36%;
+  height: 15%;
+  filter: drop-shadow(0 0 5px #3adfc9);
+}
+.shallow-current + :deep(.combat-field .combat-enemy) {
+  right: 28%;
+}
+.diving-trail {
+  position: absolute;
+  pointer-events: none;
+  left: 43%;
+  bottom: calc(var(--first-spring-floor) - 2.5%);
+  width: 26%;
+  height: 11%;
+  filter: drop-shadow(0 2px 3px #083132);
+}
+.diving-trail + :deep(.combat-field .combat-enemy img) {
+  opacity: .72;
+  mask-image: linear-gradient(to bottom, black 23%, transparent 93%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .diving-trail { animation: trace-shallow-current .86s ease-out; }
+  .shallow-current { animation: trace-shallow-current .72s ease-out; }
+  .shallow-current + :deep(.combat-field .combat-enemy) { animation: follow-current .84s ease-in-out; }
+  @keyframes trace-shallow-current { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+  @keyframes follow-current { from { right:21%; } 62% { right:29%; } }
 }
 .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-player),
 .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
@@ -150,6 +230,9 @@ button.field-material:focus-visible span { text-decoration:underline; }
   }
   .qi-field[data-spring-opponent] :deep(.combat-player .combat-name) {
     bottom: -29px;
+  }
+  .qi-field[data-spring-opponent]:has(+ .combat-bar .combat-help[open]) :deep(.combat-player .combat-name) {
+    bottom: 0;
   }
   .qi-field[data-spring-opponent] :deep(.combat-player::before) {
     content: "";

@@ -5,7 +5,7 @@ import { preferredTravelMode, travelLocation, travelQuote } from "../wayfaring/r
 import { destinations } from "./content";
 import type { JourneyAction } from "./state";
 import {
-  appointmentSites, nextSpringAppointment, springAppointmentDetails,
+  appointmentSites, nextSpringAppointment, springDuty,
   springAppointmentQuote, springAppointments, springAppointmentTrace, springAppointmentWatchError, type AppointmentSite,
 } from "./spring-appointments";
 
@@ -26,7 +26,7 @@ const notice = computed(() => {
       site, here, travel, arrival, quote,
       availableAt: nextSpringAppointment(calendar, arrival),
       claimed: calendar.attended[site] !== null,
-      details: springAppointmentDetails[site],
+      details: springDuty(site, next, game),
       place: destinations[site].name,
     };
   });

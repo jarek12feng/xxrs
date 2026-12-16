@@ -1,7 +1,9 @@
+import { floodError, isFloodAction, mendRoad } from "./high-water";
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
 import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { terraceHerbs } from "./traces";
+import { caravanHandover } from "./caravan-letters";
 import { isInitiationAction, initiationError, runInitiation } from '../initiation/rules';
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
@@ -15,8 +17,9 @@ import {
   settlePassage,
   type Passage,
 } from "./passage";
-import { medicineOpening, qiExpectedMove, qiTacticalCue, springBeat } from "./tactics";
+import { medicineOpening, qiExpectedMove, qiTacticalCue, qiBeat } from "./tactics";
 import { runWorkshop, workshopQuote } from "../workshop/rules";
+import { trainedWithSmith } from "./lesson-source";
 import { isPersonAction, personError, personQuote, settlePerson } from "./people";
 import {
   isPreparationAction,
@@ -38,6 +41,7 @@ import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiA
 import { qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { herbMartenResponse } from './herb-marten';
 import { vaultPreparation } from './vault-preparation';
+import { isRefinement, refinementCost, refinementShortfall } from './refinement';
 import type { QiRoute } from "./state";
 export { freshQiJourney, validQiJourney, qiCap } from "./state";
 export type { QiJourney } from "./state";
@@ -97,6 +101,7 @@ function qiRequirementError(s: State, a: QiAction): string {
     if (!passageIds.includes(a as Passage)) return "先通过险地或撤回";
     return passagePlan(s, a as Passage, qiPower(s).hp).error;
   }
+  if (isFloodAction(a)) return floodError(s);
   if (isPersonAction(a)) return personError(s, a);
   if (isPreparationAction(a)) return preparationError(s, a);
   if (a.startsWith("buy:")) {
@@ -107,14 +112,17 @@ function qiRequirementError(s: State, a: QiAction): string {
   }
   if (a.startsWith("commission:")) {
     const k = a.slice(11) as keyof typeof commissions;
-    if (!commissions[k]) return "未知委托";
+    if (!Object.hasOwn(commissions, k)) return "未知委托";
     if (s.adventure.step !== "done") return "先救回药工，认识山下众人";
     if (q.commissions.includes(k)) return "这份委托已经结清";
-    if (k === "herbs" && s.herbs < 4) return "需要灵草 4；可采药或坊市购入";
-    if (k === "healing" && (s.qi < 120 || s.growth.medicines.healing < 2))
-      return "需要炼气中期、回春散 2；研读丹理后可自行炼制";
-    if (k === "survey" && (!q.gates || s.study < 2 || s.sense < 8))
-      return "先完成淬脉，并有心得 2、神识 8";
+    if (k === "herbs" && s.herbs < 4) return `还差灵草 ${4 - s.herbs} 株，可采药或坊市购入`;
+    if (k === "healing" && s.qi < 120) return "到炼气中期可交药";
+    if (k === "healing" && s.growth.medicines.healing < 2)
+      return `还差回春散 ${2 - s.growth.medicines.healing} 份，可购入或自炼`;
+    if (k === "survey") {
+      const needs = [!q.gates && "淬脉", s.study < 2 && "心得 2", s.sense < 8 && "神识 8"].filter(Boolean);
+      if (needs.length) return "尚需" + needs.join("、");
+    }
     return "";
   }
   if (q.gates >= 2) return "已完成凝元，准备筑基";
@@ -134,19 +142,10 @@ function qiRequirementError(s: State, a: QiAction): string {
       return `行前补给需要灵石 ${qiSites[q.gates]!.fee}`;
     return qiEntryRouteError(s, r);
   }
-  if (["refine", "mentor", "artisan"].includes(a)) {
+  if (isRefinement(a)) {
     if (!q.essence)
       return `先从${qiSites[q.gates]!.name}带回${qiSites[q.gates]!.material}`;
-    const fee = a === "refine" ? 24 : a === "mentor" ? 12 : 48;
-    if (a === "refine" && (s.study < 2 || s.herbs < 4))
-      return "自行炼化需要心得 2、灵草 4、灵石 24";
-    if (
-      a === "mentor" &&
-      (s.journey.branch === "none" || s.journey.contribution < 4)
-    )
-      return "师门护脉需要入门、贡献 4、灵石 12；也可自行炼化或请匠师";
-    if (s.stones < fee) return `需要灵石 ${fee}；可接委托、师门差事或劳作`;
-    return "";
+    return refinementShortfall(s, a);
   }
   return "未知行动";
 }
@@ -173,11 +172,7 @@ export function qiQuote(s: State, a: QiAction) {
     settlement.cost.stones = qiSites[s.qiJourney.gates]?.fee ?? 0;
     if (a === "enter:medicine") settlement.cost.herbs = qiEntryMedicineHerbs;
   }
-  if (["refine", "mentor", "artisan"].includes(a)) {
-    settlement.cost.stones = a === "refine" ? 24 : a === "mentor" ? 12 : 48;
-    if (a === "refine") settlement.cost.herbs = 4;
-    if (a === "mentor") settlement.cost.contribution = 4;
-  }
+  if (isRefinement(a)) settlement.cost = refinementCost(a);
   if (a === "commission:herbs") { settlement.cost.herbs = 4; settlement.reward.stones = 16; }
   if (a === "commission:healing") {
     settlement.cost.healing = 2;
@@ -218,10 +213,12 @@ export function innerDuel(s: State, vigor: number) {
   const foe = qiSites[s.qiJourney.gates]!.enemies[1];
   return { ...startRealmBattle(s, vigor, foe.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
 }
-export function passageDuel(s: State, plan: Pick<ReturnType<typeof passagePlan>, "vigor" | "lead" | "braced">) {
+export function passageDuel(s: State, plan: Pick<ReturnType<typeof passagePlan>, "vigor" | "lead" | "braced" | "discerned" | "struck">) {
   const duel = innerDuel(s, plan.vigor);
   duel.enemy = Math.max(1, duel.enemy - plan.lead);
   if (plan.braced) duel.effect = "guard";
+  if (plan.discerned) duel.effect = "discern";
+  if (plan.struck) duel.effect = "strike";
   return duel;
 }
 export function qiPreview(s: State, move: Move, art?: CombatArt) {
@@ -233,7 +230,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   if (!q.gates && !q.trial && q.node === 1 && !q.duel.turn && move === "guard" && q.traces?.includes("mortar")) {
     adjustments.push({ phase: "power", damage: 5, armor: 3, note: "山祠伏肩劲借扑势反震，伤害 +5，承伤 −3。" });
   }
-  const beat = springBeat(s, e.identity, e.pattern);
+  const beat = qiBeat(s, e.identity, e.pattern);
   const response = beat?.adjustments?.[move];
   if (response) adjustments.push(response);
   // Against beasts, guarding is a real defensive choice even outside the ideal tell.
@@ -269,7 +266,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     const applied = correct && move === (lesson === "beast" ? "guard" : "discern");
     adjustments.push({ phase: "power", armor: applied ? 2 : 0, note: lesson === "beast"
       ? applied ? "许照岚教的识兽护身顺着起手卸开冲势：本合承伤 −2。" : "识兽护身未触发：这一合没有顺着妖兽起手守势。"
-      : applied ? "裴铸教的辨枢手法认出真阵眼：本合承伤 −2。" : "辨枢手法未触发：这一合未正确辨清阵影。" });
+      : applied ? (trainedWithSmith(q) ? "裴铸教的" : "") + "辨枢手法认出真阵眼：本合承伤 −2。" : "辨枢手法未触发：这一合未正确辨清阵影。" });
   }
   if (medicineOpening(s, e.identity))
     adjustments.push({ phase: "power", armor: 4, note: "药气诱开蛇首，本合承伤 −4。" });
@@ -279,7 +276,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const preview = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
-    encounter: { ...e, responses },
+    encounter: { ...e, responses, coreOpen: beat?.coreOpen },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",
@@ -300,7 +297,7 @@ export function qiEnemyTell(s: State) {
       : "回水里蓄的气刃已经成形。蛇影一分为二，水下只有一道白线直通真身。";
   return medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
-    : springBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
+    : qiBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
 }
 export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
   const duel = s.qiJourney.duel;
@@ -350,6 +347,8 @@ export function runQiJourney(
     q.last = input.qiJourney.valleyTrial ? springReturn.withdraw :
       inFirstSpringExpedition(input) ? firstSpringWithdrawal :
         "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+  } else if (isFloodAction(a)) {
+    q.last = mendRoad(s, a);
   } else if (isPersonAction(a)) {
     if (!settlePerson(s, a)) return input;
   } else if (isPreparationAction(a)) {
@@ -362,7 +361,7 @@ export function runQiJourney(
   } else if (a.startsWith("commission:")) {
     const k = a.slice(11) as keyof typeof commissions;
     q.commissions.push(k);
-    q.last = commissions[k].text;
+    q.last = k === "healing" ? commissions[k].text : caravanHandover(s, k);
   } else if (a.startsWith("enter:")) {
     q.route = a.slice(6) as QiRoute;
     q.node = 1;
@@ -415,12 +414,19 @@ export function runQiJourney(
         q.node = 0;
         q.duel = null;
         q.essence = true;
-        if (q.gates === 0 && q.people.scoutReward === "none")
-          q.people.scales = true;
-        if (q.gates === 1 && q.people.smithReward === "none")
-          q.people.core = true;
+        if (q.gates === 0) {
+          if (q.people.scoutReward === "none") q.people.scales = true;
+          const gain = Math.min(1, 24 - s.foundation);
+          s.foundation += gain;
+          q.last += "取得凝露草。叶尖一滴露落在腕上，一线清凉沿着臂弯游入肩井。";
+          if (gain) q.last += `根基 +${gain}。`;
+          if (q.people.scales) q.last += "石缝里还有一张完整蟒蜕，可交给许照岚。";
+        } else {
+          if (q.people.smithReward === "none") q.people.core = true;
+          q.last += "取得凝元晶髓，并带回失灵阵枢，可交给裴铸。";
+        }
         s.stones += q.gates ? 16 : 12;
-        q.last += `取得${qiSites[q.gates]!.material}，并带回${q.gates ? "失灵阵枢，可交给裴铸" : "完整蟒蜕，可交给许照岚"}。可携材料回山炼化。`;
+        q.last += "可携材料回山炼化。";
         q.last += grantMarginReward(s, d, marginMax, 16);
       }
     } else {

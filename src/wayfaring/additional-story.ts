@@ -6,7 +6,7 @@ import { inlandViewAvailable } from "./inland-view";
 import { showingMistRoute } from "./narrative-map";
 import { sites } from "./routes";
 import { travelLocation } from "./rules";
-import { arenaError, outingError } from "../social";
+import { outingError } from "../social";
 import {
   companionshipError,
   hasCompanionRevisited,
@@ -121,19 +121,6 @@ export function additionalStoryRoute(
           : ""),
     );
   }
-  if (intent.type === "arenaStart" || intent.type === "arenaWithdraw") {
-    const back = intent.type === "arenaWithdraw";
-    const r = route(
-      "arena",
-      ["听松山居", "听松试剑台"],
-      15,
-      back ? 0 : 1,
-      back ? (!s.social.arena.duel ? "尚未上台" : "") : arenaError(s),
-      back,
-    );
-    r.stones = back ? 0 : 4;
-    return r;
-  }
   if (
     intent.type === "recognition" &&
     ["undertake", "routine"].includes(intent.action.kind) &&
@@ -186,10 +173,6 @@ export function additionalArrival(
         next.companionship.stage !== old.companionship.stage ||
         next.companionship.last !== old.companionship.last
       );
-    case "arena":
-      return r.to === "site"
-        ? !!next.social.arena.duel && !old.social.arena.duel
-        : !next.social.arena.duel && !!old.social.arena.duel;
     case "service": {
       if (r.intent.type !== "recognition" || !("tier" in r.intent.action))
         return false;
@@ -209,6 +192,5 @@ export const additionalDomains = new Set<StoryRoute["domain"]>([
   "relic",
   "social",
   "companion",
-  "arena",
   "service",
 ]);

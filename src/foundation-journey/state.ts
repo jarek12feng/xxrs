@@ -106,12 +106,13 @@ export const freshFoundationJourney = (): FoundationJourney => ({
   last: "",
 });
 export type JourneyAction =
+  | import("./old-core").WakeCore
   | {kind:"meetHeroine"; method: import("../companionship/rules").Method}
   | {kind:"journeyPurpose"; purpose:"longevity"|"strength"|"private"}
   | {kind:"mapPlan"; plan:"public"|"detour"}
   | {kind:"expeditionPlan"}
 
-  | {kind:"routePrepare"; route: import("./growth-state").ResourceRoute; method:"supplies"|"service"|"relic"|"training"}
+  | {kind:"routePrepare"; route: import("./growth-state").ResourceRoute; method:"supplies"|"service"|"relic"|"training"|"backflow"}
   | {kind:"routeChoose"; route: import("./growth-state").ResourceRoute; choice:"careful"|"swift"}
   | {kind:"routeProcess"; route: import("./growth-state").ResourceRoute; method:"self"|"service"|"sect"}
   | {kind:"routeRevisit"; route: import("./growth-state").ResourceRoute}

@@ -1,3 +1,6 @@
+import { hasHighWater, validHighWater } from "./qi-journey/high-water";
+import { hasRaces, settleRaces } from "./arena/peer-race";
+import { hasFlagRecord } from "./arena/escort-flag";
 import { familyDelivery, keeperEntrustsLetter, peakLead } from "./exploration/closure";
 import { activityInterruption } from "./scene-activity";
 import { nascentBaseGain, nascentBlock, nascentCap, nascentPracticeMonth } from "./nascent-journey/growth";
@@ -514,7 +517,7 @@ export const eventView = (s: State) => {
       ...event,
       title: "渡口再逢 · 未寄的家书",
       body:
-        `救回药工后，你在渡口又碰见陆迟。他把家书翻过来，指给你看背面的水路。青石遗府第 ${s.story.deadline} 月开，他约你同去。` +
+        `渡口的风掀起信纸。陆迟伸手去按，腕上的旧药布洇出一点红。他把家书翻过来，指给你看背面的水路。青石遗府第 ${s.story.deadline} 月开，他约你同去。` +
         (s.inherited === "bond" ? "他的旧剑又唤起了你前世的记忆。" : ""),
     };
   return event;
@@ -788,6 +791,7 @@ export function dispatch(input: State, c: Command): State {
     settleWorldEvolution(input,next);
     settleTies(input,next);
     settleWar(input,next);
+    settleRaces(input,next);
     deliverMessages(next, input);
     captureChronicle(input, next);
     if (next.month > input.month) deliverChronicleEchoes(next);
@@ -1502,9 +1506,12 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (version < 111 ? hasHighWater(x as State) : !validHighWater(x as State)) return false;
+  if(version<110&&hasRaces(x as State))return false;
+  if(version<109&&x&&typeof x==="object"&&hasFlagRecord(x as State))return false;
   if(version<108&&x&&typeof x==="object"&&hasScout(x as State))return false;
   if(version<107&&x&&typeof x==="object"&&hasWar(x as State))return false;
   if(version<106&&x&&typeof x==="object"&&hasFourth(x as State))return false;
@@ -1738,7 +1745,10 @@ function hasPactSparringSave(s: State) {
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<108 && hasScout(x as State)) ||
+      ((x.version<111 && hasHighWater(x as State)) ||
+       (x.version<110 && hasRaces(x as State)) ||
+       (x.version<109 && hasFlagRecord(x as State)) ||
+       (x.version<108 && hasScout(x as State)) ||
        (x.version<107 && hasWar(x as State)) ||
        (x.version<106 && hasFourth(x as State)) ||
        (x.version<105 && hasHearing(x as State)) ||
@@ -1779,7 +1789,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

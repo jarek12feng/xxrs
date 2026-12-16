@@ -61,6 +61,9 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   await click("废药床与旧阵");
   expect(document.querySelector('.painted-targets [data-hotspot="bed"]')).not.toBeNull();
   expect(game.value).toBe(beforeBed);
+  const bed = document.querySelector('[aria-label="现场操作"]')!;
+  expect(bed.textContent).toContain("试药须留两株灵草");
+  expect(bed.textContent?.includes("长春诀守势")).toBe(game.value.journey.main === "spring");
   await click("刻录阵路");
   expect(document.querySelector(".cave-actions")?.textContent).not.toContain("配药诱引");
   expect(document.querySelector('[aria-label="现场操作"]')?.textContent).toContain("去右侧干地系好绳");

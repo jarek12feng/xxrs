@@ -1,7 +1,9 @@
+import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
 import { ferryAfterPassage, wellForms } from "./ferry-passage";
 import type { State } from "../world";
 import type { Side } from "./state";
 import { sideChoices } from "./content";
+import { laterDecision, laterGate, snowHandedOver } from "./snow-reunion";
 
 // Read-only scenes follow facts already recorded by the journey commands.
 export function ferryScene(s: State): string {
@@ -19,6 +21,14 @@ export function ferryScene(s: State): string {
 
 export function sideScene(s: State, side: Side): string {
   const step = s.foundationJourney.sides[side].step;
+  if (side === "estate" && estateChangedHands(s)) {
+    if (step === 3) return inheritedDecision(s.foundationJourney.sides.estate.outcome) ?? "";
+    return [nextEstate.entrance, nextEstate.opened, nextEstate.tested][step]!;
+  }
+  if (side === "snow" && snowHandedOver(s)) {
+    if (step === 3) return laterDecision(s, s.foundationJourney.sides.snow.outcome) ?? "";
+    return [laterGate.entrance, laterGate.trial, laterGate.tested][step]!;
+  }
   if (step === 3)
     return (
       sideChoices[side][s.foundationJourney.sides[side].outcome]?.result ?? ""

@@ -93,3 +93,19 @@ it("行前可直接出发，也能去校药单，查看留草和实付，再由�
     expect(ui.host.querySelector(".market-departure")?.textContent).toContain("熟练");
   } finally { ui.close(); }
 });
+
+it("图摊缺草可就地购药，交付前比较护车余草，不代交或替玩家动身", async () => {
+  const ui = mount(run.commission);
+  try {
+    await ui.click('[data-hotspot="person"]');
+    await ui.click(".medicine-sources button:last-child");
+    expect(ui.actions).toEqual([{type:"supplies"}]);
+    ui.game.value = dispatch(run.commission,{type:"supplies",id:"buy-now"});
+    await nextTick();
+    expect(ui.game.value.month).toBe(run.commission.month);
+    expect(ui.game.value.stones).toBe(run.commission.stones - 8);
+    expect(ui.host.textContent).toContain("够守势回气再接青木缚形");
+    expect(ui.host.textContent).toContain("余草 0");
+    expect(ui.game.value.adventure.road.map).toBe(false);
+  } finally { ui.close(); }
+});

@@ -1,3 +1,5 @@
+import { floodRoad } from "../qi-journey/high-water";
+import { raceStatus } from "../arena/race-mail";
 import { friendVisitQuote, visitFriend } from "../friend-journey/visit";
 import { supplyQuote, friendConfirmQuote, confirmFriend } from "../friend-journey";
 import { answerSuAgenda, suAgendaReplyError, suAgendaStatus } from "../friend-journey/agenda";
@@ -39,7 +41,7 @@ export function deliverMessages(s: State, before?: State): boolean {
     // Monthly notices may already have arrived inside a long retreat.
     // Merge backdated mail into this command's deliveries only, preserving old saves' order.
     let at = letters.length;
-    if (before && source.received !== undefined && (source.id.startsWith("war:")||source.id.startsWith("ties:")||source.id.startsWith("moon-pool:") || source.id.startsWith("tide-cliff:") || source.id.startsWith("old-debt:") || source.id.startsWith("return-lamp:") || source.id.startsWith("snow-case:"))) {
+    if (before && source.received !== undefined && (source.id.startsWith("flood:") || source.id.startsWith("race:") || source.id.startsWith("he-chong:practice:") || source.id.startsWith("war:")||source.id.startsWith("ties:")||source.id.startsWith("moon-pool:") || source.id.startsWith("tide-cliff:") || source.id.startsWith("old-debt:") || source.id.startsWith("return-lamp:") || source.id.startsWith("snow-case:"))) {
       while (at > before.correspondence.letters.length && letters[at - 1]!.received > source.received) at--;
     }
     letters.splice(at, 0, {
@@ -55,6 +57,19 @@ export function deliverMessages(s: State, before?: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  if (l.id.startsWith("flood:")) {
+    const road = floodRoad(s);
+    if (road === "span") return "两崖已通索";
+    if (road === "bank") return "柳岸已通车";
+    if (road === "ridge") return "药队已凿通山路";
+    if (!road || s.realm) return "山下旧信";
+    if (l.expires) return "听松山下 · 余" + (l.expires - s.month) + "月";
+  }
+  if (l.id.startsWith("race:")) {
+    const resolved = raceStatus(s,l.id);
+    if (resolved) return resolved;
+    if (l.expires && l.expires > s.month && s.realm <= 1) return "听松擂台 · 余"+(l.expires-s.month)+"月";
+  }
   if(l.id.startsWith("war:")){
     const w=s.nascentJourney.war;
     return w?.siege?"天门旧信":w?.side?"三宗争渡 · 五地界图":"元婴行旅 · 古渡归舟";

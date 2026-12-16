@@ -1,5 +1,6 @@
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
+import { heChongArt } from "../../secret-pact/practice";
 import { hasMirror } from "../../conclave/old-debt/mirror";
 import {
   FEUD_MONTHS,
@@ -47,6 +48,36 @@ export function northernVoices(s: State) {
   };
 }
 
+// A reply is a preview. Putting the decision aside restores the greeting.
+export function northernGesture(s: State, choice?: WarMove) {
+  const { war, location } = s.nascentJourney;
+  if (location !== "ferry" || !pendingHe(war) || war?.fight) return;
+  if (choice === "banishHe")
+    return {
+      pose: "turn",
+      voice: s.secretPact.outcome === "yield"
+        ? "上回你让了玉简，这回又让船。……罢了，你那份酒，我也一并喝了。"
+        : "帖我收回。过了这片水，你我再碰上，就各走各的。",
+    };
+  if (choice === "honorHe")
+    return { pose: "ready", voice: "婉宁，两只盘都收好。等我叫你再过来。" };
+  if (choice === "ambushHe")
+    return { pose: "ready", voice: "婉宁，退后！对面还压着阵。" };
+  if (choice === "challengeHe") {
+    const art = heChongArt(s);
+    return {
+      pose: "ready",
+      voice: art === "wind"
+        ? "断碑驿那两盏纸灯，还在风里晃呢。我这只手，早就不用端着碗练了。"
+        : art === "cord"
+          ? "从前练这一手，一夜磨断三根绳。你瞧这根，连毛边都没有。"
+          : s.secretPact.aggressor === "rival" ? "我看着你呢。那一剑欠了这么久，该还了。"
+          : "不必等。你听，鞘口还响么？",
+    };
+  }
+  return { pose: "wrist", voice: northernVoices(s).voice };
+}
+
 export function guardVoice(s: State, k: Front) {
   const w = s.nascentJourney.war!,
     method = w.claims[k]?.method;
@@ -86,6 +117,8 @@ export function guardVoice(s: State, k: Front) {
       ? "又来？上回那一下伤在经脉，运气时还疼么？"
       : "又是你。把后排撤远些，上回这儿塌过一回了。";
   if (k === "furnace") {
+    if (w.scout !== undefined && s.month - w.scout >= 240)
+      return "你当年替阿砚裹伤的那个结，澄渊宗执旗的人人都会打。";
     if (w.scout !== undefined)
       return w.feud === "slain"
         ? "贺崇的印我还没交回去。你又救了阿砚……这叫我回山怎么跟师父说。"
@@ -212,12 +245,12 @@ export function reply(s: State, choice?: WarMove): string {
     return k ? "这封急帖，怎么还没人拆？" : "少了七处渡口。谁动过这张图？";
   if (!k) return w.side === "league" ? "七家的船都到了么？" : "图借我一用。";
   if (k === "gate" && j.pilgrimage.monument && spoils(w).length)
-    return w.scout !== undefined
-      ? "阿砚？手给我看看。嗯，这个结打得比我好。"
-      : "掌簿先生，抬起头来。";
+    return "掌簿先生，抬起头来。";
   if (w.claims[k]) return "";
   if (k === "furnace" && w.scout !== undefined)
-    return "回去告诉他，换药时先拿水把布浸透。";
+    return s.month === w.scout
+      ? "回去告诉他，换药时先拿水把布浸透。"
+      : "那面青旗，我还认得。";
   if (k === "furnace" && canTend(w, s.month)) return "先别催他。你看他手上。";
   return "";
 }
@@ -255,12 +288,22 @@ export function battleLine(s: State) {
             : { speaker: "沈渡虚", text: "收渡钱了。" };
     }
   }
-  if (t === 2 && f.field === "he")
+  if (t === 2 && f.field === "he") {
+    const art = heChongArt(s);
+    if (f.fair !== false && art)
+      return {
+        speaker: "贺崇",
+        text:
+          art === "wind"
+            ? "驿站那两盏纸灯，换了多少回，你猜？"
+            : "那时候，一条绳只吊得起半袋沙。",
+      };
     return f.fair === false
       ? { speaker: "贺崇", text: "你敢当着她的面……好，好！" }
       : s.secretPact.outcome === "yield"
         ? { speaker: "贺崇", text: "当年我要是接得住这一招……" }
         : { speaker: "贺崇", text: "手还没废。再来！" };
+  }
   if (t === 3 && f.field === "siege")
     return s.nascentJourney.boat.inscription
       ? { speaker: "沈渡虚", text: "我回去时，那十个人，连件衣裳也没留下。" }

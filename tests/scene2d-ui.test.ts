@@ -75,7 +75,7 @@ it('opening speech can be read without a command and asking produces ordered tur
     expect(await readDialogue(host)).toContain('这铃');
     expect(act).not.toHaveBeenCalled();
     expect(JSON.stringify(game.value)).toBe(before);
-    host.querySelector<HTMLButtonElement>('[aria-label="询问陆迟 · 听他讲经过"]')!.click(); await flush();
+    host.querySelector<HTMLButtonElement>('[aria-label="问起铃声 · 询问陆迟 · 听他讲经过"]')!.click(); await flush();
     expect(act).toHaveBeenCalledOnce();
     host.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await flush();
     expect(host.querySelector('.spoken-visible')!.textContent).toContain('父亲说过');
@@ -115,7 +115,7 @@ it("shows the missed tracks and broken cord signal at the shrine on arrival and 
     host.querySelector<HTMLButtonElement>('[data-object="prints"]')!.click();
     await flush();
     expect(host.querySelector(".observation")?.textContent).toContain("一根松针");
-    host.querySelector<HTMLButtonElement>('[aria-label="沿着脚印往坡上走"]')!.click();
+    host.querySelector<HTMLButtonElement>('[aria-label="沿脚印上坡 · 沿着脚印往坡上走"]')!.click();
     await flush();
     visibleFailure();
   } finally { arrived.unmount(); }
@@ -128,7 +128,50 @@ it("shows the missed tracks and broken cord signal at the shrine on arrival and 
     visibleFailure();
     expect(game.value.adventure.ready).toBe(false);
     expect(game.value.month).toBe(0);
+    const lu = host.querySelector<HTMLButtonElement>('[aria-label="陆迟 · 外阶归绳"]')!;
+    lu.click();
+    await flush();
+    const choice = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".object-actions button")]
+      .find(b => b.textContent?.includes(label));
+    expect(choice("撤回药庐")).toBeDefined();
+    choice("一把拉紧")!.click();
+    await flush();
+    expect(game.value.adventure.ready).toBe(false);
+    expect(choice("去看阵门")).toBeUndefined();
+    choice("轻扯两下")!.click();
+    await flush();
+    expect(game.value.adventure.ready).toBe(true);
+    const recovered = game.value;
+    choice("去看阵门")!.click();
+    await flush();
+    expect(choice("合力救人")?.textContent).toContain("无需交锋");
+    expect(choice("亲自抵阵")?.textContent).toContain("12 合内破阵");
+    expect(game.value).toBe(recovered);
   } finally { resumed.unmount(); }
+});
+
+it("药庐换法前说清取舍，选陆迟收起先前的经过，仍可重读", async () => {
+  let game = createGame("药师", "wood", 42);
+  for (const action of ["inspect", "depart", "medicine", "prepare"] as const)
+    game = dispatch(game, { type:"adventure", action, id:action });
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(OpeningScene, { game, busy:false }) });
+  app.mount(host);
+  try {
+    const toggle = host.querySelector<HTMLButtonElement>(".opening-receipt button")!;
+    toggle.click();
+    await flush();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click();
+    await flush();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector(".rope-talk .object-actions")?.textContent).toContain("替换避瘴药，需重新准备");
+    expect(host.querySelector(".rope-talk .object-actions")?.textContent).toContain("神识 +1");
+    toggle.click();
+    await flush();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector(".rope-talk button[aria-label*=同行]")).not.toBeNull();
+  } finally { app.unmount(); }
 });
 
 it("observation is read-only, persistence failure leaves the gate unchanged, locks stop commands, and unmount releases renderer", async () => {

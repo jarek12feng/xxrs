@@ -1,3 +1,4 @@
+import { passageCosts } from "./winter-pact";
 import type { Option, State as ChapterState } from "./chapter";
 type State = Omit<ChapterState, "version"> & { qiJourney?: { gates: number; cultivation?: { roots: number } } };
 
@@ -56,6 +57,7 @@ export function foundationGoal(s: State) {
 // Shared by the preparation view and actual choice validation.
 export function foundationPassages(s: State): Option[] {
   const alone = s.story.choice === "missed";
+  const cost = passageCosts(s);
   const options = [
     ...(s.realm
       ? [{ id: "protect", label: alone ? "以筑基修为穿阵" : "以筑基修为护送陆迟", hint: "无伤通过 · 信任 +1" }]
@@ -71,8 +73,8 @@ export function foundationPassages(s: State): Option[] {
       : []),
     {
       id: "endure",
-      label: alone ? "以山岳根骨承受阵压" : "以山岳根骨护住陆迟",
-      hint: "根骨至少 8 · 伤势 +1 · 信任 +1",
+      label: !cost.injury ? "你扛阵压，陆迟护脉" : alone ? "以山岳根骨承受阵压" : "以山岳根骨护住陆迟",
+      hint: cost.injury ? "根骨至少 8 · 伤势 +1 · 信任 +1" : "根骨至少 8 · 无伤通过 · 信任 +1",
       disabled: s.root < 8 ? "需要根骨 8" : undefined,
     },
     {
@@ -83,18 +85,18 @@ export function foundationPassages(s: State): Option[] {
     },
     {
       id: "decipher",
-      label: "参透石门残诀",
-      hint: "悟性至少 8、研读心得 2 · 无伤通过 · 信任 +1",
+      label: cost.study === 1 ? "与陆迟合读石门残诀" : "参透石门残诀",
+      hint: `悟性至少 8、研读心得 ${cost.study} · 无伤通过 · 信任 +1`,
       disabled:
-        s.wisdom < 8 || s.study < 2
-          ? `悟性 ${s.wisdom}/8、心得 ${s.study}/2`
+        s.wisdom < 8 || s.study < cost.study
+          ? `悟性 ${s.wisdom}/8、心得 ${s.study}/${cost.study}`
           : undefined,
     },
     {
       id: "medicine",
-      label: "以灵草解瘴",
-      hint: "灵草 −4 · 无伤通过 · 信任 +1",
-      disabled: s.herbs < 4 ? `灵草 ${s.herbs}/4` : undefined,
+      label: cost.herbs === 3 ? "以灵草合陆迟的散剂解瘴" : "以灵草解瘴",
+      hint: `灵草 −${cost.herbs} · 无伤通过 · 信任 +1`,
+      disabled: s.herbs < cost.herbs ? `灵草 ${s.herbs}/${cost.herbs}` : undefined,
     },
     {
       id: "blade",

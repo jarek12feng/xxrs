@@ -1,7 +1,9 @@
+import { estateChangedHands, inheritedClosure, nextEstate } from "./estate-shift";
 import type { State } from '../world';
 import type { Side } from './state';
 import { aftermathScene } from './aftermath';
 import { destinations } from './content';
+import { snowHandedOver, snowReply } from './snow-reunion';
 
 const endings = {
   estate: {
@@ -24,7 +26,12 @@ function sideEnding(s: State, side: Side) {
   const progress = s.foundationJourney.sides[side];
   if (progress.step !== 3) return;
   const entries: Record<string, {title: string; speaker: string; scene: string; before: string; after: string}> = endings[side];
-  return entries[progress.outcome];
+  const entry = entries[progress.outcome];
+  if (!entry) return;
+  if (side === "estate" && estateChangedHands(s)) return { ...entry, ...inheritedClosure(progress.outcome) };
+  if (side !== "snow") return entry;
+  const answer = snowReply(s, progress.outcome);
+  return answer ? { ...entry, ...answer } : entry;
 }
 
 export function foundationRevisitMemories(s: State) {
@@ -45,14 +52,14 @@ export function sideClosure(s: State) {
   const done=q.aftermath[side];
   const outcome=q.sides[side].outcome;
   const estateKept = {
-    heir: done ? '验药的八枚灵石已结清；木牌留在檐下，往后的药材仍逐筐验收。' : '救急灵草已收入行囊；许芦正等着验收第一批药材。',
+    heir: done ? '验药的八枚灵石已结清；木牌留在檐下，往后的药材仍逐筐验收。' : '救急灵草已收入行囊；药工正等着验收第一批药材。',
     shared: done ? '试种的谢礼已收入行囊；育苗木签和分水约留在药圃。' : '救急灵草已收入行囊；药工们正在商量分水与试种。',
-    split: done ? '新配的回春散已收入行囊；药箱已经交清，药站往后的事由许芦作主。' : '救急灵草已收入行囊；最后一箱药还等着送到新药站。',
+    split: done ? '新配的回春散已收入行囊；药箱已经交清，药站往后的事由驻站药工作主。' : '救急灵草已收入行囊；最后一箱药还等着送到新药站。',
   };
   return { ...entry, side, outcome, done, speech:done?entry.after:entry.before,
-    scene:side==='inn' && done ? (outcome==='leave' ? '空面碗沥在窗沿。桥头的路标已淋过几场雨，溪边的灯还亮着。' : '旅人把你画的浅滩折进包袱。火边的草鞋快烘干了，石坎上还留着能坐人的地方。') : side==='estate' && outcome==='split' && done ? '最后一箱药已送到新站，门边只留下收讫的空箱；许芦挂起的灯照着新药站的路口。' : entry.scene,
+    scene:side==='inn' && done ? (outcome==='leave' ? '空面碗沥在窗沿。桥头的路标已淋过几场雨，溪边的灯还亮着。' : '旅人把你画的浅滩折进包袱。火边的草鞋快烘干了，石坎上还留着能坐人的地方。') : side==='estate' && outcome==='split' && done ? '最后一箱药已送到新站，门边只留下收讫的空箱；药工挂起的灯照着新药站的路口。' : entry.scene,
     followup:aftermathScene(s,side)!,
-    portrait:side==='estate'?'/art/foundation-journey/qu-heir.webp':side==='snow'?`/characters/${entry.speaker==='季衡'?'jiheng':'wenheng'}.png`:undefined,
+    portrait:side==='estate'?(estateChangedHands(s) ? nextEstate.keeperArt : '/art/foundation-journey/qu-heir.webp'):side==='snow' && !snowHandedOver(s)?`/characters/${entry.speaker==='季衡'?'jiheng':'wenheng'}.png`:undefined,
     kept:side==='snow' ? (done ? aftermathScene(s,side)!.result : '照夜篇已记下此次心得；在功法中比较、装配后用于后续行路。') : side==='estate' ? estateKept[outcome as keyof typeof estateKept] : '',
   };
 }

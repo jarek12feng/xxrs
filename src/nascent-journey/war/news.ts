@@ -1,3 +1,4 @@
+import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import type { MessageDraft } from "../../correspondence/sources";
 import { fronts, places, pendingHe, spoils, sides } from "./record";
@@ -137,7 +138,7 @@ export function warReview(s: State) {
       "修行第 " +
         w.scout +
         " 月，我在铸天炉替澄渊宗的阿砚裹了伤。" +
-        (w.siege === "broke" ? "后来在天门，他替我挡了头一道浪。" : ""),
+        (w.siege === "broke" ? flagBearer(w, s.month)!.memory : ""),
     );
   if (w.side)
     out.push(

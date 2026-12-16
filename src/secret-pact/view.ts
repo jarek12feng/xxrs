@@ -1,3 +1,4 @@
+import { yardMark, injuredWrist } from "./practice";
 import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { foreignLedgers } from './foreign-ledger';
 import { activeCombatScale, combatUnit } from "../combat";
@@ -126,10 +127,13 @@ export function pactView(s: State) {
     next = friendly
       ? p.sparred
         ? "贺崇把剑挂回腰间，右手拢进袖口。「照玄出来那天，我还得用左手拎它。」"
-        : "贺崇翻过右腕，剑尖贴着砖缝折回。听见脚步，他抬起眼：「来，陪我拆三招？」"
+        : injuredWrist(s)
+          ? "贺崇将右腕的布条又紧了一圈。「这回，两只手都得用上。来拆三招？」"
+          : "贺崇翻过右腕，剑尖贴着砖缝折回。听见脚步，他抬起眼：「来，陪我拆三招？」"
       : p.settled
       ? "驿主收起双方的原信，在止争约上写下「照玄玉简，两清」。"
       : `${p.manual ? "护路修士替贺崇送来原信" : "贺崇带着原信赴约"}，驿主已腾出空院。可请叶照作证核对旧约，也可到院中较量。`;
+    if (!p.sparred) next = yardMark(s) + next;
     if (friendly && !p.sparred)
       add("spar", "与贺崇拆三招", "当场切磋，不耗年月和物资，失手也不添伤。");
   }

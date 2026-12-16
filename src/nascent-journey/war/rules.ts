@@ -1,3 +1,4 @@
+import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
 import { readiness } from "../../combat/game";
@@ -82,7 +83,7 @@ export function payment(s: State, k: WarMove) {
   if (k === "takeSite" || k === "tendScout") return 2;
   if (k === "tradeSite") return w?.side === "wander" ? 4 : 8;
   if (k === "secretSite") return knowsChannel(s) ? 0 : 1;
-  if (k === "shareSiege") return 4;
+  if (k === "shareSiege") return w?.scout !== undefined ? 3 : 4;
   return 0;
 }
 export function prize(w: War) {
@@ -195,6 +196,11 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
       "，门石背后的暗道开了。这一件再不能助你。"
     );
   }
+  if (k === "shared" && w.scout !== undefined)
+    return (
+      flagBearer(w, s.month)!.name +
+      "把一株灵草压在你带来的三株上。最后一面旗还差半尺，一个孩子咬住布头，单手就把结打牢了。七声铃响，侧门开了。"
+    );
   if (k === "shared")
     return "最后一面旗迟迟不落。你回头去找，才看见那孩子踮着脚，够不着绳扣。你托了他一把。七声铃响，侧门开了。沈渡虚还在正门点人。";
   return "老祖阵破身陨，山河大印碎成三片。各宗收旗退下门阶。你带走三片残印，裂界、护婴、定标各得 2 分。";
@@ -216,7 +222,7 @@ export function resolveWar(s: State, k: WarMove) {
     const f = w.fight!;
     const r = isWarTurn(k) ? warRound(s, warTurns[k]) : null;
     const note = r
-      ? "削去 " + r.damage + "，承受 " + r.incoming + "。"
+      ? r.reaction + "削去 " + r.damage + "，承受 " + r.incoming + "。"
       : "你撤出阵外。";
     if (r?.outcome === "ongoing") {
       f.battle = r.battle;

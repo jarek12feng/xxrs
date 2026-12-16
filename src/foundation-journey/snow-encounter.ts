@@ -67,7 +67,7 @@ export function snowAdjustment(s: State, move: Move) {
   }
   if (practice === "protect" && d.turn < 2) {
     incoming -= 3;
-    note += "温蘅与你试过的引绳系法稳住退路：前两合承伤 −3。";
+    note += "温蘅旧签旁记着你试过的引绳系法，稳住退路：前两合承伤 −3。";
   }
   if (practice === "repair" && stance === "braced" && move === "strike") {
     damage += 4;
@@ -91,7 +91,7 @@ export function snowFieldNotes(s: State) {
           : practice === "repair"
             ? combatText("已试架新留引：守势后的反击伤害+4。", unit)
             : q.sides.snow.step === 3
-              ? "旧门的事已有决定。季衡和温蘅仍在整理留引，你可以参与后续实践；也可以凭自己的功法继续采髓。"
-              : "旧门的断绳与封门令还留在山下。季衡和温蘅各自记得一段往事；他们仍在旧门试绳、辨痕，琢磨如何带人走出风雪。",
+              ? "旧门的事已有决定。你可以去西门试一试留引，也可以凭自己的功法继续采髓。"
+              : "旧门的断绳与封门令还留在山下。季衡的门令和温蘅的诊页里，各自记着一段往事。",
   };
 }

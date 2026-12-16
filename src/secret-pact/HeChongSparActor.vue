@@ -6,8 +6,8 @@ const id = useId();
 const labels = {
   practice: "贺崇翻过右腕，练着回锋",
   ready: "贺崇右手持剑，站在砖线对面",
-  rest: "贺崇收剑退回砖线外",
-  finished: "贺崇的剑已归鞘，双手拢在腰间",
+  rest: "贺崇收剑，低头重系腕绳",
+  finished: "贺崇的剑已归鞘，负手转身，回头一笑",
 };
 // The right cuff, hand and blade share a pivot on the original 640 × 960 portrait.
 const blade = "L451 456L594 552L619 575L619 584L599 579L445 486L254 369";
@@ -31,7 +31,8 @@ const bladeGap = "M265 342" + blade + "Z";
         <use :href="'#' + id + '-figure'" :clip-path="`url(#${id}-body)`"/>
         <g class="spar-wrist"><use :href="'#' + id + '-figure'" :clip-path="`url(#${id}-grip)`"/></g>
       </template>
-      <image v-else :href="stance === 'ready' ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'"
+      <image v-else :href="stance === 'ready' ? '/art/secret-pact/he-chong-combat.webp'
+        : stance === 'rest' ? '/art/reunions/he-wrist.webp' : '/art/reunions/he-turn.webp'"
         width="640" height="960" preserveAspectRatio="xMidYMax meet"/>
     </g>
   </svg>

@@ -124,6 +124,13 @@ it("只有本合长春守势确实耗草且超限时才提示，调整额度后�
     expect(host.textContent).not.toContain("本合守势需草");
     cost.value = 1;
     const budget = host.querySelector<HTMLSelectElement>("[aria-label=本场灵草上限]")!;
+    await nextTick();
+    expect(budget.value).toBe("0");
+    host.querySelector<HTMLButtonElement>(".allow-herbs")!.click();
+    await nextTick();
+    expect(budget.value).toBe("3");
+    expect(host.querySelector(".first-choice")?.textContent).toContain("先出守势");
+    expect(host.querySelector(".allow-herbs")).toBeNull();
     budget.value="1";
     budget.dispatchEvent(new Event("change"));
     await nextTick();

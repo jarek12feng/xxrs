@@ -326,3 +326,36 @@ it("training projection includes injury penalty and equipped guard protection", 
     "伤势 +0；当前把握净变化 1",
   );
 });
+
+it.each([
+  ["herbs", "medicine", "一包旧药"],
+  ["heal", "endure", "背后那只手"],
+  ["lesson", "decipher", "炉边的半句"],
+] as const)("雪夜选 %s 后赴约合力，破阵报价、演出、结算和独行各守各的成本", (support, route, title) => {
+  const s = crossing();
+  s.memories.support = support;
+  s.herbs = 3;
+  s.root = s.wisdom = 8;
+  s.study = 1;
+  const option = choose(s, route);
+  const path = (state: State) => eventView(state)!.options.find(o => o.id === route)!;
+  expect(path(s).disabled).toBeFalsy();
+  expect(path(s).label).toContain("陆迟");
+  const n = send(s, option);
+  expect(n.pending?.kind).toBe("relic");
+  expect(n.injury).toBe(s.injury);
+  expect(n.herbs).toBe(route === "medicine" ? 0 : 3);
+  expect(n.seed).toBe(s.seed);
+  expect(n.month).toBe(s.month);
+  expect(n).toEqual(send(s, option));
+  expect(actionReceipt(s, n, option)?.process?.title).toBe(title);
+  expect(send(n, option)).toBe(n);
+  const alone = structuredClone(s);
+  alone.story.choice = "missed";
+  alone.story.luchi = "distant";
+  expect(path(alone).label).not.toContain("陆迟");
+  if (route === "endure") expect(send(alone, option).injury).toBe(1);
+  else expect(send(alone, option)).toBe(alone);
+  s.qi = 179;
+  expect(send(s, option)).toBe(s);
+});

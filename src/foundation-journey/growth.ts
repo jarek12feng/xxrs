@@ -1,7 +1,7 @@
 import { realmPrice } from "../economy/realm";
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
-import { frontierChoices } from "./frontier-anchor";
+import { backflowMonths, backflowResult, canReadBackflow, frontierChoices } from "./frontier-anchor";
 import { routeCompanionPresent } from "./presence";
 import { snowHerbSaving } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
@@ -48,9 +48,13 @@ export function growthQuote(s: State, a: GrowthAction) {
     const p=g.routes[r];
     if(q.location!==r || q.ferry<4 || q.cultivation<200) error='完成离渡并修至筑基中期，到对应地点准备';
     if(a.kind==='routePrepare') {
-      if(p.prepared || !['supplies','service','relic','training'].includes(a.method)) error='已完成准备，或准备方式无效';
+      if(p.prepared || !['supplies','service','relic','training','backflow'].includes(a.method)) error='已完成准备，或准备方式无效';
       if(r==='frontier' && Math.max(inspectEquipment(s, "sword").rank,inspectEquipment(s, "vial").rank)<2 && (!s.journey.main || s.growth.training[s.journey.main]<2)) error='古道需二阶灵器或通达主修，先到功法灵器准备';
-      if(a.method==='supplies'){herbs=r==='estate'?3:r==='snow'?2-snowHerbSaving(s):2;ward=1;stones=2;}
+      if(a.method==='backflow') {
+        months=backflowMonths;
+        if(r!=='frontier' || !canReadBackflow(s)) error ||= '须在古道岸边，凭雾林所学的逆水步辨流落足';
+      }
+      else if(a.method==='supplies'){herbs=r==='estate'?3:r==='snow'?2-snowHerbSaving(s):2;ward=1;stones=2;}
       else if(a.method==='service') stones=r==='estate'?32:30;
       else if(a.method==='relic' || a.method==='training') {
         stones=2;
@@ -103,7 +107,12 @@ export function applyGrowth(s: State,a: GrowthAction) {
     q.last=a.method==='medicine'?'岑霁让你按药性缓急运气：“先稳住，再辨逆流。”疗程已备，亲自完成调息考验才能学会稳脉。':'你照着古道阵纹练了三月，将乱流引向空处。行功之法已记下，还需独自调息一试。';
   } else {
     const p=g.routes[a.route],info=routeInfo[a.route];
-    if(a.kind==='routePrepare'){p.prepared=true;q.last=`${info.name}整备完成。${a.route==='snow' && a.method==='supplies' && snowHerbSaving(s)?'你沿用药谷护药时学会的分配手法，护寒辅草由2减为1，护脉丹仍需一瓶。':''}${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;}
+    if(a.kind==='routePrepare'){
+      p.prepared = true;
+      q.last = a.method === "backflow"
+        ? backflowResult(routeCompanionPresent(s))
+        : `${info.name}整备完成。${a.route==='snow' && a.method==='supplies' && snowHerbSaving(s)?'你沿用药谷护药时学会的分配手法，护寒辅草由2减为1，护脉丹仍需一瓶。':''}${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;
+    }
     if (a.kind === "routeChoose") {
       p.choice = a.choice;
       q.last = a.route === "frontier"
@@ -129,10 +138,10 @@ export function applyGrowth(s: State,a: GrowthAction) {
     if(a.kind==='routeRevisit'){
       p.revisited=true;
       const reward=cost.settlement.reward.stones!;
-      q.last=a.route==='estate'?`岑霁收下两份灵草补齐药性记录。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，许芦先留下救急的份额。'}本次药材报酬灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`你将阵髓断面的拓印压平。${p.choice==='careful'?'渡工在两个支点旁各画一笔，去路与回路连上了。':'渡工圈起单向裂隙，在回程的一头划了道横杠。'}陶泊收下工单，付你勘路报酬灵石 +${reward}。`;
+      q.last=a.route==='estate'?`岑霁收下两份灵草补齐药性记录。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，药工先留下救急的份额。'}本次药材报酬灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`你将阵髓断面的拓印压平。${p.choice==='careful'?'渡工在两个支点旁各画一笔，去路与回路连上了。':'渡工圈起单向裂隙，在回程的一头划了道横杠。'}陶泊收下工单，付你勘路报酬灵石 +${reward}。`;
     }
   }
-  if(routeCompanionPresent(s) && 'route' in a && ['routePrepare','routeChoose'].includes(a.kind))
+  if(routeCompanionPresent(s) && (a.kind==='routeChoose' || (a.kind==='routePrepare' && a.method!=='backflow')))
     q.last += {estate:'苏婉宁在药床边复核背篓可走的窄路，把住户的井口暂留在未公开的草图上。',snow:'苏婉宁先试绳距，再与你核对风口落点：“我们过得去，还得看背粮的人能不能过。”',frontier:a.kind==='routeChoose' && 'choice' in a
       ? a.choice==='careful' ? '苏婉宁折回支点，照着来路再走一趟：“回去这头也接得住，我把两头都标上。”' : '苏婉宁在裂隙旁补上止步记号：“这条不能画成来回都通。”'
       : '苏婉宁将归绳留在岩壁稳处，等你试过阵流，再记退路。'}[a.route];

@@ -87,7 +87,13 @@ async function returnToFoundation() {
   foundationPanel.value?.focusFirstJourney();
 }
 const roadPanel = ref<InstanceType<typeof RoadPanel>>();
-defineExpose({ choose, travelRoute, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+const qiPanel = ref<InstanceType<typeof QiJourneyPanel>>();
+async function inspectTraining() {
+  choose("qi");
+  await nextTick();
+  qiPanel.value?.inspectTraining();
+}
+defineExpose({ inspectTraining, choose, travelRoute, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">
@@ -106,7 +112,7 @@ defineExpose({ choose, travelRoute, openFoundationFlightLesson, openRoadObjectiv
   <OpeningScene @sound="emit('sound', $event)" v-else-if="chapter==='opening'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('cultivate')" @finishing="emit('finishing', $event)" />
   <RoadPanel v-else-if="chapter==='road'" ref="roadPanel" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @equipment="emit('equipment')" @forge="emit('forge')" @foundation="returnToFoundation" @map="emit('map')" @breakthrough="emit('breakthrough')" @mist="preferred = 'mist'; emit('mist')" @finishing="emit('finishing', $event)" />
   <MistPanel @family-trail="emit('familyTrail')" v-else-if="chapter==='mist'" :game="game" :busy="busy" :receipt="receipt" @act="travel.act($event)" @cultivate="emit('cultivate')" @road="preferred = 'road'; emit('road')" />
-  <QiJourneyPanel v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" @finishing="emit('finishing', $event)" />
+  <QiJourneyPanel ref="qiPanel" @sound="emit('sound', $event)" v-else-if="chapter==='qi'" :game="game" :busy="busy" @act="travel.act($event)" @facilities="emit('cultivate')" @board="emit('board')" @gear="emit('equipment')" @sect="emit('sect')" @inventory="emit('inventory')" @finishing="emit('finishing', $event)" />
   <FoundationPanel ref="foundationPanel" @road="followRidgeRoad" v-else-if="chapter==='foundation'" :game="game" :arrival-from="arrivalFrom" :busy="busy" :combat-feedback="combatFeedback" @act="travel.act($event)" @equipment="emit('equipment')" @finishing="emit('finishing', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
   <SectContestScene v-else-if="chapter==='contest'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
   <LizhaoPanel v-else-if="chapter==='lizhao'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />

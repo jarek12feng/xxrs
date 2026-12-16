@@ -1,3 +1,5 @@
+import { cloudAid, deliveredSupplies, type CloudHelp } from "../secret-pact/cloud-rescue";
+import { pactSupplies } from "../secret-pact/values";
 import { startRealmBattle } from "../combat";
 import { realmPrice, materialError, materialText, spendMaterials } from "../economy/realm";
 import { inspectInteraction } from "../story-interactions";
@@ -21,10 +23,9 @@ export type GoldenAction =
         | "take"
         | "guard"
         | "break"
-        | "farShore"
-        | "farShoreBySteps"
         | "surveyCloudSteps";
     }
+  | { kind: "farShore" | "farShoreBySteps"; rescue?: CloudHelp }
   | { kind: "route"; route: "share" | "alone" }
   | { kind: "move"; move: Move }
   | { kind: "brew"; method: "self" | "commission" }
@@ -118,6 +119,11 @@ export function goldenQuote(s: State, a: GoldenAction) {
     ].includes(a.kind)
   )
     error = "未知凝丹操作";
+  if ("rescue" in a) {
+    const aid = a.rescue && cloudAid(s, a.rescue);
+    if (!aid || a.kind !== (aid.steps ? "farShoreBySteps" : "farShore"))
+      error ||= "吊索已不在眼前，或这条路与接应的情形不合";
+  }
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
   else if (s.realm < 1 || q.cultivation < 200)
     error = "筑基中期后再筹备凝丹机缘";
@@ -419,11 +425,17 @@ export function runGolden(
     }
   }
   if (a.kind === "farShore" || a.kind === "farShoreBySteps") {
+    const aid = a.rescue && cloudAid(input, a.rescue);
+    if (aid?.supplies) {
+      if (settleResources(s, {}, pactSupplies).error) return input;
+      s.secretPact.supplies = true;
+      s.secretPact.last = deliveredSupplies;
+    }
     g.farShore = true;
     if (a.kind === "farShoreBySteps") g.cloudSteps = true;
     s.stones += 240;
     record(
-      (a.kind === "farShoreBySteps"
+      (aid ? aid.receipt : a.kind === "farShoreBySteps"
         ? "你让丹元贴住石壁，掀开几重滞云，循台阶登上云外石台。回身看时，窄阶能直通背风泊点。你在第三阶留下一道浅刻，把这条近道一并记下。"
         : "云压到肩头时，你收住向外散的灵光，让丹元贴着衣袖流过。再迈一步，脚下已是云外石台。") +
         "你在旧刻旁添上海路的走向，也在自己的路簿里描下一份。踏勘所得：灵石 240。",

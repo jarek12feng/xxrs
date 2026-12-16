@@ -252,7 +252,9 @@ it("药庄木尺随筑基年月换人，读档、重看与交单共享同一现�
   expect(await at(720)).toBe("successors");
   expect(await at(1200)).toBe("successors");
   expect(landscape()).toContain("estate-ginkgo");
-  expect(person("estate-worker").getAttribute("aria-label")).toBe("许芦");
+  // Old deeds stay resolvable, but a century-old dispute is no reason to
+  // keep its original witnesses physically on duty.
+  expect(person("estate-worker").getAttribute("aria-label")).toBe("许家药工");
   const snapshot = JSON.stringify(game.value);
   game.value = JSON.parse(snapshot);
   await nextTick();

@@ -589,7 +589,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
       break;
     case "illuminate":
       m.revisited = true;
-      m.result = shrineOath(m, mistPartner(s).name);
+      m.result = shrineOath(m, mistPartner(s).name, !!s.qiJourney.traces?.includes("mortar"));
       break;
   }
   const expeditionEcho = expeditionMistEcho(s, action);

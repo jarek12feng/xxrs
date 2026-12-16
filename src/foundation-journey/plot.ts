@@ -1,3 +1,4 @@
+import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
 import { inheritanceUse, wellForms } from "./ferry-passage";
 import { activeCombatScale } from "../combat";
 import { grantTechnique } from "../techniques";
@@ -7,6 +8,7 @@ import { revisit, chapterEnding } from "./aftermath";
 import { destinations, estateReliefHerbs, sideChoices, snowLanternTrainingCap } from "./content";
 import type { JourneyAction } from "./state";
 import { departureReceipt, reunionReceipt } from "./reunion";
+import { laterDecision, laterGate, snowHandedOver } from "./snow-reunion";
 export function advancePlot(s: State, a: JourneyAction) {
   const q = s.foundationJourney,
     shen = s.social.gender === "male",
@@ -98,19 +100,19 @@ export function advancePlot(s: State, a: JourneyAction) {
     case "sideInvestigate":
       q.sides[a.side].step = a.side === "inn" ? 2 : 1;
       q.last = {
-        estate:
+        estate: estateChangedHands(s) ? nextEstate.opened :
           "阙明棠先拿出传庄的遗嘱：“祖父把药圃交给我，总不能断在我手里。”许芦从匣底抽出另一页，印一样，日子更晚，添着先偿工钱。他看到假账末尾父亲的签名，声音也低了：“这笔他签过。我认。可我们几家的工钱，不能因此抹了。”你将两页留底，翻到育苗记录：同一片老圃，阙家的账和药工的记法竟对不上。得开渠看根。",
-        snow: "季衡把主门令摊平，按住自己的印：“外阵碎了。主闸再抬，雪会顺着山梁下去。”温蘅把原诊页推过去，指尖压在归队册少掉的几行上：“这些伤是我验的，少报的也是我。念名字时照这一页。”你从库房副联里翻出韩肃挪售阵石的凭单，下面夹着另一道封门令。季衡把两张令分开放：“西门那夜，我没去验。走，到绳槽看看。”",
+        snow: snowHandedOver(s) ? laterGate.investigate : "季衡把主门令摊平，按住自己的印：“外阵碎了。主闸再抬，雪会顺着山梁下去。”温蘅把原诊页推过去，指尖压在归队册少掉的几行上：“这些伤是我验的，少报的也是我。念名字时照这一页。”你从库房副联里翻出韩肃挪售阵石的凭单，下面夹着另一道封门令。季衡把两张令分开放：“西门那夜，我没去验。走，到绳槽看看。”",
         inn: "你沿泥脚印过了桥。阿团放下嘴里的旧灯，两只山雀从草窝里探出头来。老人追到檐下，举到半空的手停住了。",
       }[a.side];
       return;
     case "sideResolve":
       q.sides[a.side] = { step: 3, outcome: a.outcome };
-      q.last = sideChoices[a.side][a.outcome]!.result;
+      q.last = (a.side === "snow" ? laterDecision(s, a.outcome) : a.side === "estate" && estateChangedHands(s) ? inheritedDecision(a.outcome) : undefined) ?? sideChoices[a.side][a.outcome]!.result;
       if (a.side === "estate") {
         s.herbs += estateReliefHerbs;
         q.last +=
-          `灵草 ${estateReliefHerbs} 已收入行囊。许芦抱着救急的药，与等在门外的同伴先行一步。`;
+          `灵草 ${estateReliefHerbs} 已收入行囊。${estateChangedHands(s) ? nextEstate.worker : "许芦"}抱着救急的药，与等在门外的同伴先行一步。`;
       }
       if (a.side === "snow") {
         const learned = grantTechnique(s, "lantern");

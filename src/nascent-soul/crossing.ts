@@ -1,6 +1,7 @@
 import {pilotHelp} from "../ties/record";
 import type { State } from "../world";
 import { artifactReady } from "../equipment";
+import { arrayPassage, type PassageLine } from "./array-passage";
 export type CrossingFocus = "none" | "main" | "shore" | "wide";
 export type CrossingMove =
   "main" | "shore" | "wide" | "seal" | "release" | "advance";
@@ -53,8 +54,10 @@ export function crossingView(s: State) {
   const main = c.focus === "main" || c.focus === "wide" || fixed;
   const shore = c.focus === "shore" || c.focus === "wide";
   const done = s.nascentSoul.ability === "done";
+  const passage = arrayPassage(s);
   return {
     ...c,
+    passage,
     sealReady,
     fixed,
     main: !done && main,
@@ -73,6 +76,8 @@ export function crossingView(s: State) {
           : "舟队已登岸设标",
     hint: done
       ? "循着岸上的测杆望去，方才走过的水路已经画进了航图。"
+      : passage?.ready
+        ? passage.held
       : c.position === "eddy"
         ? shore
           ? "舟队停在中段回水湾，侧岸回流已被护持分开，可以引舟登岸；也可收势等候。"
@@ -85,7 +90,7 @@ export function crossingView(s: State) {
   };
 }
 /** All movement is committed by the command, never by an animation or clock. */
-export function crossingQuote(s: State, move: CrossingMove) {
+export function crossingQuote(s: State, move: CrossingMove, line?: PassageLine) {
   const help=pilotHelp(s);
   const v = crossingView(s),
     next = { ...s.nascentSoul.crossing };
@@ -94,6 +99,10 @@ export function crossingQuote(s: State, move: CrossingMove) {
     note = "";
   if (!["surveyed", "sheltered"].includes(s.nascentSoul.ability))
     error = "先勘察潮隙；已完成的护渡不必重做";
+  const route = line !== undefined && move === "advance" && v.passage?.ready &&
+    v.passage.lines.find(choice => choice.id === line);
+  if (line !== undefined && !route)
+    return { error: error || "眼下的舟位与护持看不清这道水路。", months, next, note, done: false };
   switch (move) {
     case "main":
     case "shore":
@@ -101,6 +110,10 @@ export function crossingQuote(s: State, move: CrossingMove) {
       if (next.focus === move)
         error ||= "护持已经落在此处，可观察或安排舟队行进";
       next.focus = move;
+      if (v.passage?.focus === move) {
+        note = v.passage.held;
+        break;
+      }
       note =
         move === "main"
           ? "你将元婴护持集中在主潮，横截航道的浪墙被压低；侧岸回流仍须另行照看。"
@@ -127,16 +140,20 @@ export function crossingQuote(s: State, move: CrossingMove) {
           : "舟队仍系在此岸，你收回护持与法宝。准备好后可重新安排。";
       break;
     case "advance":
-      if (next.position === "near" && !v.main)
-        error ||= "主潮仍拦住航道；先护主潮、铺开护持，或用镇潮印固定潮头";
-      if (next.position === "eddy" && !v.shore)
-        error ||= "舟队已过主潮；先将护持转到侧岸，或铺开护持，才能靠岸";
-      if (next.position === "near" && v.fixed && next.focus === "shore") {
+      if (route) {
+        months = 1;
+        next.position = route.position;
+        note = route.note;
+      } else if (next.position === "near" && v.fixed && next.focus === "shore") {
         months = 2;
         next.position = "shore";
         note =
           "镇潮印守住主潮，你沿侧岸连续延展护持。舟队不必停湾等你换势，满载测杆的船只接连穿过两段水道，抵岸设标。";
       } else {
+        if (next.position === "near" && !v.main)
+          error ||= "主潮仍拦住航道；先护主潮、铺开护持，或用镇潮印固定潮头";
+        if (next.position === "eddy" && !v.shore)
+          error ||= "舟队已过主潮；先将护持转到侧岸，或铺开护持，才能靠岸";
         months = next.focus === "wide" && !help ? 2 : 1;
         next.position = next.position === "near" ? "eddy" : "shore";
         note =

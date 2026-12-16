@@ -7,6 +7,9 @@ import CombatField from "./scene2d/combat/CombatField.vue";
 import AutoDuel from "./scene2d/combat/AutoDuel.vue";
 import { autoBattleContext } from "./scene2d/combat/auto-battle";
 import { provideBattleTempo } from "./scene2d/combat/battle-tempo";
+import { flagStep } from "./arena/escort-flag";
+import { formationTell, obscuredExchange } from "./arena/formation";
+import { peiTell } from "./arena/flag-rivals";
 import { arenaAutoForecast } from "./arena/forecast";
 import BattleSettlement from "./scene2d/combat/BattleSettlement.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./scene2d/combat/command-focus";
@@ -16,17 +19,19 @@ import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
 import type { CombatArt, SpiritOrder } from "./combat";
-import { arenaArts, arenaMove as arenaResponse, arenaPrizeText, arenaRound, artStance } from "./social";
+import { arenaArts, arenaMove as arenaResponse, currentRival, arenaRound, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
-import { realmPressure, opponentRealmName } from "./realm-pressure";
+import { opponentRealmName } from "./realm-pressure";
 import FoundationPanel from "./foundation-journey/FoundationPanel.vue";
 import { companionPresent } from "./foundation-journey/progression";
 import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
-import { trialBoard } from "./world-ambition";
-import CharacterSprite from "./presentation/CharacterSprite.vue";
+import ArenaYard from "./arena/ArenaYard.vue";
+import PeerRaceScene from "./arena/PeerRaceScene.vue";
+import { peerRace, raceMemories } from "./arena/peer-race";
+import ArenaBoard from "./arena/ArenaBoard.vue";
 import { characterArt, heroArt, rivalArt } from "./presentation/art";
 import CliffScene from "./foundation-journey/tide-cliff/CliffScene.vue";
 import {cliffPlace} from "./foundation-journey/tide-cliff/rules";
@@ -45,7 +50,6 @@ import {
   stances,
   duelIntent,
   turnPreview,
-  arenaError,
   type State,
   type Intent,
   type Stance,
@@ -56,6 +60,7 @@ const props = defineProps<{
   busy: boolean;
   running: boolean;
   mode: "relationship" | "arena";
+  initialRace?: boolean;
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; equipment: []; finishing: [active: boolean] }>();
 const { result: arenaSettlement, continueBattle } = useBattleSettlement('arena');
@@ -67,7 +72,7 @@ const spiritOrder=ref<SpiritOrder>("rest");
 const activeOrder = computed(() => autoOpen.value ? "rest" : spiritOrder.value);
 watch(() => props.game.social.arena.duel?.turn, turn => {
   spiritOrder.value = "rest";
-  if (turn === 0) artsOpen.value = false;
+  if (turn === 0) { artsOpen.value = false; forecastOpen.value = false; }
 });
 const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id,activeOrder.value)})));
 const stanceChoices = computed(() =>
@@ -77,14 +82,13 @@ const stanceChoices = computed(() =>
     preview: turnPreview(props.game, stance,undefined,activeOrder.value),
   })),
 );
-const ranking = computed(() => trialBoard(props.game));
+const stanceUse = { break:"攻其中路", endure:"稳步卸力", discern:"辨明虚实" };
+const forecastOpen = ref(false);
 const conversation = computed(() => socialConversation(props.game));
 const lettersOpen=ref(false);
 const atHome = computed(() => !bereaved(props.game) && companionPresent(props.game));
 const outSurveying = computed(() => props.game.social.gender === 'male' && props.game.realm >= 2 && friendOnJourney(props.game));
 const who = computed(() => companion(props.game));
-const patternLabel = (pattern: Stance[]) =>
-  pattern.map((p) => stances[p]).join(" → ");
 const locked = computed(
   () =>
     props.busy ||
@@ -94,6 +98,15 @@ const locked = computed(
     !!props.game.social.scene ||
     !!props.game.foundationJourney.duel,
 );
+const activeRace = computed(() => props.mode === "arena" ? peerRace(props.game) : undefined);
+const memories = computed(() => props.mode === "arena" ? raceMemories(props.game) : []);
+const raceAvailable = computed(() => !props.game.foundationJourney.duel && !props.game.social.arena.duel &&
+  !!(activeRace.value || memories.value.length));
+const raceOpen = ref(!!props.initialRace && !!activeRace.value);
+function showBoard(realm: "qi" | "foundation" | "gold") {
+  raceOpen.value = false;
+  boardRealm.value = realm;
+}
 const boardRealm = ref(
   props.game.social.arena.duel || props.game.realm === 0 ? "qi" : "foundation",
 );
@@ -202,6 +215,20 @@ const backdrop = computed(() =>
       ? "/scenes/moon-terrace.png"
       : "/scenes/mist-path.jpg",
 );
+const obscured = computed(() => obscuredExchange(duel.value));
+const tell = computed(() => {
+  const move = duelIntent(props.game);
+  if (!move) return "";
+  if (duel.value?.opponent === 0 && props.game.social.arena.flag) return {
+    break:"巩砚脚跟抵住车辙，双臂横在胸前，等你来撞。",
+    endure:"巩砚一脚抢出辙外，肩头裹着劲风，直往你胸口撞来。",
+    discern:"辙上浮出两重影子，只有左边那道踩起了石粉。",
+  }[move];
+  const step = flagStep(props.game);
+  if (duel.value?.opponent === 1 && step) return peiTell(step, duel.value, move);
+  if (duel.value?.opponent === 2) return formationTell(duel.value, move);
+  return intentText[move];
+});
 const intentText: Record<Stance, string> = {
   break: "对手沉肩收势，护住中路，正在等你先动。",
   endure: "对手气息上扬，剑尖逼近，连攻后的换气很短。",
@@ -213,23 +240,30 @@ const intentText: Record<Stance, string> = {
   <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="cliffOpen=false" />
   <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'public-only':mode==='relationship' && bereaved(game)}">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
-      <button :aria-pressed="boardRealm === 'qi'" @click="boardRealm = 'qi'">
+      <button :aria-pressed="!raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
         炼气组</button
       ><button
-        :aria-pressed="boardRealm === 'foundation'"
-        @click="boardRealm = 'foundation'"
+        :aria-pressed="!raceOpen && boardRealm === 'foundation'"
+        @click="showBoard('foundation')"
       >
         筑基组</button
       ><button
-        :aria-pressed="boardRealm === 'gold'"
-        @click="boardRealm = 'gold'"
+        :aria-pressed="!raceOpen && boardRealm === 'gold'"
+        @click="showBoard('gold')"
       >
         金丹组 · 诸宗会
       </button>
+      <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="raceOpen = true">
+        <template v-if="activeRace">{{ activeRace.name }}争{{ activeRace.title }} · {{ activeRace.remaining === 1 ? '只剩本月' : '余' + activeRace.remaining + '月' }}</template>
+        <template v-else>争缘旧事</template>
+      </button>
     </nav>
+    <PeerRaceScene v-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
+      :race="activeRace" :memories="memories" :game="game" :locked="locked"
+      @act="emit('act', $event)" @leave="raceOpen = false" />
     <FoundationPanel
       :combat-feedback="combatFeedback"
-      v-if="mode === 'arena' && boardRealm === 'foundation'"
+      v-else-if="mode === 'arena' && boardRealm === 'foundation'"
       mode="board"
       :game="game"
       :busy="busy || running"
@@ -244,24 +278,17 @@ const intentText: Record<Stance, string> = {
       <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
         <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
         <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :healing="healing" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
-        <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ rivals[duel.opponent].opening }}”</p>
+        <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ currentRival(game, duel.opponent).opening }}”</p>
       </div>
+      <ArenaYard v-else-if="mode === 'arena'" :game="game" :locked="locked"
+        :offer="activeRace" @race="raceOpen = true"
+        @observe="emit('act',{type:'arenaScout'})" @flag="emit('act',{type:'arenaScout',flag:true})" />
       <SceneBackdrop
-        v-else-if="mode === 'arena' || atHome"
+        v-else-if="atHome"
         :key="mood"
         :image="backdrop"
-        :title="
-          mode === 'arena'
-            ? '听松试剑榜'
-            : mood === 'moon'
-              ? '山居灯下'
-              : '听松山路'
-        "
-        :body="
-          mode === 'arena'
-            ? '两柄木剑在台上磕了一声。榜边的执事提起笔，等人报名。'
-            : !game.social.met ? '山道绕过松根，石阶上还积着昨夜的雨。' : undefined
-        "
+        :title="mood === 'moon' ? '山居灯下' : '听松山路'"
+        :body="!game.social.met ? '山道绕过松根，石阶上还积着昨夜的雨。' : undefined"
         :speaker="
           mode === 'relationship' && conversation.length
             ? who?.name
@@ -286,13 +313,6 @@ const intentText: Record<Stance, string> = {
               : "那一次，你追查来信，也记得回应约好的撤退信号。"
           }}
         </p>
-        <p
-          v-if="mode === 'arena' && !duel && game.social.arena.last"
-          class="scene-result"
-          role="status"
-        >
-          {{ game.social.arena.last }}
-        </p>
       </SceneBackdrop>
       <div v-if="arenaSettlement" class="arena-settlement-position">
         <BattleSettlement :receipt="arenaSettlement.receipt" :final="arenaSnapshot ?? undefined" :next-label="arenaSettlement.nextLabel" @continue="continueBattle" />
@@ -301,7 +321,7 @@ const intentText: Record<Stance, string> = {
         <AutoDuel :key="autoArena.key" :herbs="autoArena.herbs" :previous="autoArena.previous"
           :main="autoArena.main" :heavy="autoArena.heavy" :turn="duel.turn" :player="duel.hp" :player-max="duel.maxHp"
           :enemy="duel.enemyHp" :enemy-max="rivals[duel.opponent].hp" :enemy-name="rivals[duel.opponent].name"
-          :tell="intentText[duelIntent(game)!]" :options="arenaOptions" :busy="locked || resolving"
+          :tell="tell" :options="arenaOptions" :busy="locked || resolving"
           :objective="'六合内制胜，按最高承伤与耗草、最低伤敌与回气判断。' + (duel.spirit ? '神念只用留念。' : '')"
           @move="autoArenaMove" @manual="autoOpen = false" />
       </div>
@@ -310,8 +330,8 @@ const intentText: Record<Stance, string> = {
         class="scene-controls"
         :aria-label="mode === 'arena' ? '擂台操作区' : '人物互动操作区'"
       >
-        <h3 v-if="mode !== 'arena' || !duel" class="controls-heading">
-          {{ mode === "arena" ? "观摩与交锋" : "相识与相处" }}
+        <h3 v-if="mode !== 'arena'" class="controls-heading">
+          相识与相处
         </h3>
         <template v-if="mode === 'relationship'">
           <button v-if="eligible(game)&&(game.social.bonded||ended(game))" data-ties :disabled="locked || !!duel" @click="lettersOpen=true">两封旧信 · {{tieTitle(game)||(game.foundationJourney.bond==='covenant'?'道侣近况':'往后如何同行')}}</button>
@@ -481,28 +501,7 @@ const intentText: Record<Stance, string> = {
           </template>
         </template>
         <template v-else>
-          <p v-if="!duel" class="muted">
-            散修也可登榜。每场一月，交灵石 4。第四合起对手伤害 +2。六合之内，得把对手的气势打尽，自己还站得住。
-            落败伤势 +1，主动认负免伤，报名费不退。
-          </p>
-          <ArenaOutcome v-if="!duel && game.social.arena.last" :receipt="game.social.arena.last"
-            :hero="heroArt(game.social.gender,game.realm)" :name="game.name" :arrival="arrival" />
-          <section v-if="!duel" class="trial-board" aria-label="本届试剑榜">
-            <h3>{{ game.name }} · {{ ranking.title }}</h3>
-            <p>听松山本届炼气组试剑记名。</p>
-            <p>{{ ranking.response }}</p>
-            <p v-if="ranking.next">
-              下一位对手：{{ ranking.next }} · {{ ranking.requirement }}
-            </p>
-            <p v-else>{{ ranking.requirement }}</p>
-          </section>
-          <p v-if="!duel">
-            胜场 {{ game.social.arena.wins }} / 3 · 败场
-            {{ game.social.arena.losses }}
-            <strong v-if="game.social.arena.wins === 3"
-              >· 听松炼气组魁首</strong
-            >
-          </p>
+          <ArenaBoard v-if="!duel" :game="game" :locked="locked" @act="emit('act',$event)" />
           <div
             v-if="duel"
             ref="board"
@@ -514,7 +513,7 @@ const intentText: Record<Stance, string> = {
             <div class="arena-round">
               <h3>
                 {{ rivals[duel.opponent].name }} ·
-                {{ opponentRealmName(rivals[duel.opponent]!) }} · 第
+                {{ opponentRealmName(currentRival(game, duel.opponent)) }} · 第
                 {{ duel.turn + 1 }} 合 / 六合
               </h3>
               <span>灵草 {{ game.herbs }}</span>
@@ -561,19 +560,26 @@ const intentText: Record<Stance, string> = {
                 </div>
               </div>
             </div>
-            <p class="combat-intent" aria-live="polite">{{ intentText[duelIntent(game)!] }}</p>
+            <p class="combat-intent" aria-live="polite">{{ tell }}</p>
             <small v-if="duel.turn >= 3" class="arena-rule">对手已提劲，伤害 +2</small>
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
-            <div v-if="activeArts.length || autoArena" class="combat-tabs">
+            <div class="combat-tabs">
               <template v-if="activeArts.length">
                 <button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button>
                 <button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button>
               </template>
+              <button v-if="!obscured" :aria-pressed="forecastOpen" @click="forecastOpen = !forecastOpen">{{ forecastOpen ? '收起推演' : '推演伤害' }}</button>
+              <small v-else class="reading" role="status">识阵可推演下合</small>
               <button v-if="autoArena" class="auto-toggle" :disabled="locked || resolving"
                 @click="autoOpen = true">自动斗法</button>
             </div>
             <div v-if="artsOpen" class="stance-options arena-arts">
-              <button v-for="a in activeArts" :key="a.id" :data-combat-command="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)"><strong>{{a.name}}</strong><small v-if="a.error">{{a.error}}</small><ArenaForecast v-if="a.preview" :preview="a.preview" /></button>
+              <button v-for="a in activeArts" :key="a.id" :data-combat-command="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)">
+                <strong>{{a.name}}</strong>
+                <small v-if="a.error">{{a.error}}</small>
+                <small v-else-if="!forecastOpen || obscured">{{ a.id === "springBind" ? "牵制来势" : stanceUse[artStance(a.move)] }}</small>
+                <ArenaForecast v-if="a.preview" :preview="a.preview" :numbers="forecastOpen && !obscured" />
+              </button>
             </div>
             <div v-else class="stance-options">
               <button
@@ -584,7 +590,8 @@ const intentText: Record<Stance, string> = {
                 @click="arenaMove($event, stance)"
               >
                 <strong>{{ label }}</strong>
-                <ArenaForecast v-if="preview" :preview="preview" />
+                <small v-if="!forecastOpen || obscured">{{ stanceUse[stance] }}</small>
+                <ArenaForecast v-if="preview" :preview="preview" :numbers="forecastOpen && !obscured" />
               </button>
             </div>
             <button
@@ -608,68 +615,10 @@ const intentText: Record<Stance, string> = {
               <p>第四合起，对手伤害 +2。六合未胜或双方同时倒下，均记负。</p>
             </details>
           </div>
-          <template v-else
-            ><article
-              v-for="(rival, index) in rivals"
-              :key="rival.name"
-              class="rival-card"
-              :class="{ 'rival-current': game.social.arena.wins === index }"
-            >
-              <div class="panel-heading">
-                <h3>{{ rival.name }} · {{ opponentRealmName(rival) }}</h3>
-                <span>{{
-                  index < game.social.arena.wins
-                    ? "已胜"
-                    : index === game.social.arena.wins
-                      ? "当前对手"
-                      : "后续对手"
-                }}</span>
-              </div>
-              <CharacterSprite
-                v-if="rivalArt[rival.name]"
-                style="height: 180px"
-                :character="rivalArt[rival.name]!"
-                :label="rival.name"
-              />
-              <p>{{ rival.style }} · {{ rival.story }}</p>
-              <p>{{ realmPressure(game, rival).description }} 本场独自应战。</p>
-              <small v-if="index >= game.social.arena.wins">首次胜利：{{ arenaPrizeText(game, index) }}</small
-              ><template v-if="game.social.arena.wins === index"
-                ><button
-                  :disabled="
-                    locked || game.social.arena.scouted.includes(index)
-                  "
-                  @click="emit('act', { type: 'arenaScout' })"
-                >
-                  {{
-                    game.social.arena.scouted.includes(index)
-                      ? "已观摩"
-                      : "观摩招式 · 不耗时间"
-                  }}
-                </button>
-                <p
-                  v-if="game.social.arena.scouted.includes(index)"
-                  class="intent-hint"
-                >
-                  应招顺序：{{
-                    patternLabel(rival.pattern)
-                  }}。第四合起再走一遍，对手出招更重。
-                </p>
-                <p class="muted">
-                  {{
-                    arenaError(game) ||
-                    "随时可以登台。要换功法或灵器，得在报名前换好。"
-                  }}
-                </p>
-                <button
-                  :disabled="locked || !!arenaError(game)"
-                  @click="emit('act', { type: 'arenaStart' })"
-                >
-                  登台挑战 · 一月 / 灵石 4
-                </button></template
-              >
-            </article></template
-          >
+          <details v-else-if="game.social.arena.last">
+            <summary>上场战果与交手经过</summary>
+            <ArenaOutcome :receipt="game.social.arena.last" :hero="heroArt(game.social.gender,game.realm)" :name="game.name" :arrival="arrival" />
+          </details>
           <ArenaBuildGuide v-if="!duel" />
           <p
             v-if="
@@ -908,6 +857,7 @@ const intentText: Record<Stance, string> = {
 }
 .social-content .duel-board { margin: 0; padding: 14px; }
 .arena-round { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.reading { align-self: center; color: #ebd6a5; font-size: var(--scene-panel-detail, 14px); }
 .arena-round h3 { margin: 0; }
 .duel-board :is(.arena-round > span, .arena-rule, .combatants > div > span, .combat-receipt) { font-size: var(--scene-panel-detail, 14px); }
 .duel-board .stance-options button { font-size: var(--scene-panel-text, 16px); }
@@ -918,6 +868,7 @@ const intentText: Record<Stance, string> = {
 .duel-board .arena-withdraw { min-height: 44px; margin: 8px 0 0; font-size: var(--scene-panel-detail, 14px); white-space: normal; }
 .duel-board .arena-rule { margin-top: 8px; }
 .duel-board .combat-tabs { display: flex; flex-wrap:wrap; gap: 8px; margin: 8px 0; }
+.duel-board .combat-tabs button { margin:0; padding:6px 9px; }
 .duel-board .auto-toggle { margin-left:auto; color:#ffe3a1; border-color:#c6a665; background:#3d4029; }
 .social-content .duel-board.arena-auto { min-width:0; align-self:center; padding:0; border:0; }
 .arena-auto :deep(.duel-plan) {
@@ -1023,4 +974,15 @@ const intentText: Record<Stance, string> = {
   white-space: nowrap;
 }
 .relationship-steps > small { display:block; margin:8px 0; line-height:1.6; }
+</style>
+
+<style>
+@media (min-width:901px) {
+  .modal[data-panel="arena"]:has(.arena-yard, .arena-field, .race-stage) { width:min(1170px,95vw); padding:12px 20px; }
+  .modal[data-panel="arena"]:has(.arena-yard, .arena-field, .race-stage) > .panel-heading { min-height:0; margin:0; padding:0 0 6px; height:auto; }
+  .modal[data-panel="arena"]:has(.arena-yard, .arena-field, .race-stage) > .panel-heading h2 { margin:0; }
+  .social-content:has(> .arena-yard, > .race-stage) { row-gap:6px; padding:0; margin:0; }
+  .social-content:has(> .arena-yard, > .race-stage) > nav { padding:6px 10px; background:#0b2320; }
+  .arena-yard + .scene-controls, .race-stage + .scene-controls { max-height:calc(100dvh - 224px); padding:16px 22px; overflow:auto; }
+}
 </style>

@@ -142,15 +142,19 @@
   .creation-form h3 { margin: 12px 0 8px; }
   .creation-form p { margin: 8px 0; }
   .creation-form .aptitude-list { gap: 6px; }
-  .creation-form .aptitude-list button { padding: 10px 14px; }
   .creation-form .fineprint { font-size: 11px; line-height: 1.6; }
   .creation-form .name-input { padding: 8px 12px; }
   .creation-form .creation-identity { padding: 6px 12px; }
-}
-@media (min-width: 701px) and (max-height: 850px) {
   .creation-form .aptitude-list button { padding: 7px 12px; }
   .creation-form .aptitude-list small { margin-top: 3px; }
   .creation-form .start { margin-top: 8px; padding: 11px 18px; }
   .creation-form .fineprint:last-child { margin-bottom: 0; }
   .creation-form .quiet { padding: 4px 0; }
+}
+@media (min-width: 960px) and (max-height: 765px) {
+  .creation-form { padding-block: 12px; }
+  .creation-form .creation-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 16px; }
+  .creation-form .creation-identity small { margin: 0; }
+  .creation-form .creation-portrait { width: 64px; }
+  .creation-form h2 { margin: 6px 0; }
 }

@@ -33,7 +33,7 @@ it('published escort arrival hands control to combat once; unpublished changes k
     expect(sent).toBeUndefined();
   } finally {app.unmount();}
 });
-it('global travel owns event routes and plays an already-settled arena return without dispatch',async()=>{
+it('the arena is already on site and bypasses both travel overlays',async()=>{
   const {journeyCheckpoint}=await import('../tools/foundation-journey-checkpoint');
   const initial=journeyCheckpoint();initial.injury=0;initial.social.arena.scouted=[0];initial.stones=30;
   const game=shallowRef(initial);const sent:Intent[]=[];
@@ -41,13 +41,16 @@ it('global travel owns event routes and plays an already-settled arena return wi
   const app=createApp({setup(){travel=useStoryTravel(()=>game.value,()=>false,i=>{sent.push(i);},true);return()=>h('div');}});
   app.mount(document.createElement('div'));
   try {
-    travel.act({type:'arenaStart'});expect(sent).toHaveLength(0);
-    travel.depart();expect(sent).toHaveLength(1);
+    travel.act({type:'arenaStart'});
+    expect(sent).toEqual([{type:'arenaStart'}]);
     game.value=dispatch(game.value,{type:'arenaStart',id:'start'});await nextTick();
-    expect(travel.arrived.value).toBe(true);travel.close();
+    expect(travel.route.value).toBeNull();
+    expect(game.value.social.arena.duel).not.toBeNull();
+    travel.act({type:'arenaWithdraw'});
     game.value=dispatch(game.value,{type:'arenaWithdraw',id:'end'});await nextTick();
-    expect(travel.route.value?.path).toEqual(['site','home']);
-    expect(travel.arrived.value).toBe(true);expect(sent).toHaveLength(1);
+    expect(travel.route.value).toBeNull();
+    expect(travel.arrived.value).toBe(false);
+    expect(sent).toEqual([{type:'arenaStart'}, {type:'arenaWithdraw'}]);
   } finally {app.unmount();}
 });
 it('a saved sea retreat is owned once by the global map and cannot dispatch a second departure',async()=>{

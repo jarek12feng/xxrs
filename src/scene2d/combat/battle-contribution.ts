@@ -87,7 +87,7 @@ function turnResult(s: State, intent: Intent) {
     case 'lizhao': {
       const action = intent.action;
       const names = lizhaoMovesByFoe[s.lizhao.duel?.kind === 'han' ? 'han' : 'pool'];
-      if (action.kind === 'move') return describe(action.move, undefined, () => lizhaoRound(s, action.move), names[action.move]);
+      if (action.kind === 'move') return describe(action.move, action.art, art => lizhaoRound(s, action.move, art), names[action.move]);
       return;
     }
     case 'goldenCore':

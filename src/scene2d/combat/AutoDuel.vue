@@ -157,6 +157,7 @@ function selectMove(elapsed: number, allowance: number) {
 }
 const firstChoice = computed(() => !running.value && !problem.value && school.value && !opening.value[0]
   ? selectMove(0, Math.min(props.herbs, limit.value))?.option : undefined);
+const shortBudget = computed(() => Math.min(props.herbs, 3));
 const guardOverLimit = computed(() => school.value === "spring" && !problem.value &&
   (playable.value.find(option => option.id === "guard")?.forecast?.herbs ?? 0) > limit.value);
 function advance() {
@@ -232,7 +233,9 @@ onBeforeUnmount(() => {
             <option v-for="n in Math.min(herbs,18) + 1" :key="n" :value="n-1">{{ n-1 }} 株</option>
           </select>
         </label>
-        <small v-if="guardOverLimit" class="warning">本合守势需草，暂不选</small>
+        <button v-if="guardOverLimit && !limit && shortBudget" type="button" class="warning allow-herbs"
+          @click="limit = shortBudget">本合守势需草 · 上限设为 {{ shortBudget }} 株</button>
+        <small v-else-if="guardOverLimit" class="warning">本合守势需草，暂不选</small>
         <small v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }}<template v-if="firstChoice.forecast?.herbs"> · 耗草 {{ firstChoice.forecast.herbs }}</template></small>
         <button v-if="improvise || hasOpening" class="ignore-plan" @click="improvise=!improvise; issue=''">
           {{ improvise ? '恢复原招序' : '本场临机应变' }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pausedDeparture } from "../expedition/content";
 import { pavilionRoad } from "../scene2d/pavilion-road";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import { travelScenery } from "./travel-scenery";
@@ -65,6 +66,15 @@ const roundTripStop = computed(() => {
   return stop ? name(stop) : "";
 });
 const nascentJourney = computed(() => props.route.domain === "nascentJourney" ? props.game.nascentJourney : undefined);
+const retryEscort = computed(() => props.route.domain === "escort" && props.route.to === "site"
+  && !props.arrived && pausedDeparture(props.game.expedition.last));
+// The response to Lu Chi can spend stones separately from the unopened escort.
+const medicinePaid = ref(0);
+watch(() => props.game, (next, before) => {
+  if (!retryEscort.value) medicinePaid.value = 0;
+  else if (before.pending?.kind === "meeting" && !next.pending)
+    medicinePaid.value = Math.max(0, before.stones - next.stones);
+});
 const continuing = computed(() => props.game.wayfaring.passage || props.game.wayfaring.trip || nascentJourney.value?.travel);
 const scenery = computed(() => {
   const base = travelScenery({
@@ -191,6 +201,9 @@ function pause() {
       </RouteCanvas>
       <aside>
         <p v-if="seaReport" class="passage-report" role="status">{{ seaReport }}</p>
+        <p v-if="retryEscort" class="passage-report" role="status">
+          {{ game.expedition.last }}<template v-if="medicinePaid">另为陆迟买药，花去灵石 {{ formatStones(medicinePaid) }}。</template>
+        </p>
         <AuctionTiming v-if="!arrived" :game="game" :months="remaining" />
         <AuctionDestination :compact="firstDescent" v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
         <p v-if="route.path.length > 2" class="route-line">{{ route.path.map(name).join(" → ") }}</p>
@@ -211,7 +224,7 @@ function pause() {
               formatLifeMonths(Math.max(0, game.limit - game.age - remaining))
             }}
           </p>
-          <p v-if="!seaReport && route.note">{{ route.note }}</p>
+          <p v-if="!seaReport && !retryEscort && route.note">{{ route.note }}</p>
           <p
             v-if="
               route.domain === 'sea' &&
@@ -236,7 +249,7 @@ function pause() {
     <footer aria-label="行程操作">
       <div v-if="!arrived" class="travel-actions">
         <div class="travel-quote-summary">
-          <strong>{{ remaining ? (continuing ? "剩余 " : "耗时 ") + formatLifeMonths(remaining) : "不另扣年月" }}</strong>
+          <strong>{{ remaining ? (continuing ? "剩余 " : retryEscort ? "再耗 " : "耗时 ") + formatLifeMonths(remaining) : "不另扣年月" }}</strong>
           <span v-if="route.stones || route.herbs">
             <template v-if="route.stones">灵石 {{ formatStones(route.stones) }}</template><template v-if="route.stones && route.herbs"> · </template><template v-if="route.herbs">灵草 {{ route.herbs }}</template>（抵达时结算）
           </span>
@@ -249,7 +262,7 @@ function pause() {
           :disabled="busy || !!route.error"
           @click="emit('depart')"
         >
-          {{ continuing ? "继续剩余行程" : "动身前往" }}
+          {{ continuing ? "继续剩余行程" : retryEscort ? "重新动身" : "动身前往" }}
         </button>
       </div>
       <div v-else class="travel-playback-actions">

@@ -431,3 +431,42 @@ it("从无名渡游戏内导回另一快照，按该档重新定位传承室", a
     vi.unstubAllGlobals();
   }
 });
+
+it("青嶂关护送中途赴约，答复后显示已耗年月、未扣补给和重新筹备的费用", async () => {
+  const { expeditionSession } = await import("../tools/expedition-simulation");
+  const p = expeditionSession();
+  p.send({ type: "road", action: "pass" });
+  p.send({ type: "expedition", action: "accept" });
+  const initial = p.state;
+  expect(initial.month).toBe(2);
+  await mount(initial);
+  await click("药车与行装");
+  await click("护送药车，动身迎战");
+  const map = () => document.querySelector(".story-travel");
+  expect(map()?.querySelector("h2")?.textContent).toContain("青嶂关 → 山道护送");
+  expect(map()?.querySelector(".passage-report")).toBeNull();
+  await click("动身前往");
+  const interrupted = vi.mocked(save).mock.calls.at(-1)![0];
+  expect(interrupted).toMatchObject({
+    month: 3, stones: initial.stones, pending: { kind: "meeting" },
+    expedition: { duel: null, attempts: 0 },
+  });
+  await click("买药相助，约定同行");
+  const report = map()?.querySelector(".passage-report")?.textContent;
+  expect(report).toContain("筹备已用一月，未扣补给灵石");
+  expect(report).toContain("再次动身须另备一月");
+  expect(report).toContain("另为陆迟买药，花去灵石 8 下品");
+  expect(map()?.textContent).toContain("再耗 1 月");
+  expect(map()?.textContent).toContain("灵石 2 下品");
+  expect(vi.mocked(save).mock.calls.at(-1)![0].stones).toBe(initial.stones - 8);
+  await click("重新动身");
+  expect(map()).toBeNull();
+  const arrived = vi.mocked(save).mock.calls.at(-1)![0];
+  expect(arrived).toMatchObject({
+    month: 4, stones: initial.stones - 8 - 2,
+    expedition: { duel: { turn: 0 }, attempts: 1 },
+  });
+  expect(validState(arrived)).toBe(true);
+  await click("撤回整备");
+  expect(document.querySelector(".battle-settlement")?.textContent).toContain("回青嶂关检查伤势与补给");
+});

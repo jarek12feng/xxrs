@@ -9,6 +9,9 @@ import { workshopLock } from "../workshop/rules";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 import { readingLead } from "../reading";
 const storyOpen = ref(false);
+import CloudCase from "../secret-pact/CloudCase.vue";
+import CloudRescue from "../secret-pact/CloudRescue.vue";
+import { cloudRescue } from "../secret-pact/cloud-rescue";
 import CloudCrossing from "./CloudCrossing.vue";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from "./cloud-ledge";
 import { projectInteractions } from "../story-interactions";
@@ -44,6 +47,7 @@ const visible = computed(
 );
 const atCloudGate = computed(() => visible.value && props.game.realm === 2 && !g.value.farShore);
 const cloudsParted = ref(false);
+const rescue = computed(() => cloudRescue(props.game));
 const exitAge = computed(
   () => props.game.age + goldenQuote(props.game, { kind: "break" }).months,
 );
@@ -189,6 +193,10 @@ const hotspots = computed(() => {
     ...(g.value.farShore
       ? [surveyMark, offshoreSail]
       : [{ id: "path", label: cloudsParted.value ? "云隙中露出的石阶" : "山门间的云壁", x: 54, y: cloudsParted.value ? 64 : 48 }]),
+    ...(rescue.value ? [rescue.value.person, {
+      id: "cloud-case", label: "悬着的药箱", speechFrom: "he-chong", speech: rescue.value.person.speech, x: 47, y: 72,
+      hitArea: { x: 47, y: 72, width: 11, height: 14 },
+    }] : []),
     { id: "golden-story", label: g.value.farShore ? "回看行前居书信" : "行前居问路与旧友来信", x: 81, y: 76 },
   ];
   const ids = new Set<string>(
@@ -293,6 +301,7 @@ watch(hotspots, (objects) => {
       <img class="garden-heart prop-art" src="/art/scene2d/spring-crack-herb.webp" alt="" />
     </template>
     <template #world>
+      <CloudCase v-if="rescue" :lifting="rescue.lifting" />
       <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" />
       <AutoDuel v-if="autoOpen && g.duel && autoBattle" v-bind="autoBattle"
         :turn="g.duel.turn" :player="g.duel.hp" :enemy="g.duel.enemy"
@@ -311,6 +320,8 @@ watch(hotspots, (objects) => {
     >
 
     <template v-if="game.realm === 2">
+      <CloudRescue v-if="rescue && (selected === 'he-chong' || selected === 'cloud-case')"
+        :game="game" :busy="busy" :sign="rescue.sign" @cross="send" @leave="selected = 'path'" />
       <template v-if="inspectingCloudGate">
         <p role="status">{{ cloudsParted ? '丹光贴稳衣袖，横卷的云退向两侧，露出石阶。' : '横风卷着云气，吞没了门外的石阶。' }}</p>
         <button class="cloud-ward" :disabled="busy || !!game.pending" :aria-pressed="cloudsParted" @click="cloudsParted = !cloudsParted">
@@ -478,6 +489,8 @@ watch(hotspots, (objects) => {
 @media (min-width: 901px) {
   .golden-core :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
 }
+.golden-core :deep(.scene-actor[data-hotspot="he-chong"]) { height:40%; width:17%; grid-template-rows:100%; }
+.golden-core :deep([data-hotspot="he-chong"] .hotspot-actor) { transform:scaleX(-1); }
 .cloud-ward[aria-pressed="true"] { border-color: #e5c987; background: #3b4939; }
 .scene-choice .action-cost { color: #f2dfac; }
 .scene-choice .action-risk { color: #ffd0a2; }

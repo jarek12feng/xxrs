@@ -1,3 +1,4 @@
+import { passageCosts } from "./winter-pact";
 import type { SpiritState } from "./spirit";
 import { senseLimit } from "./spirit";
 import { preparationRates, monthlyStudy, monthlyWorkIncome, monthlyGatherBase } from "./preparation-rates";
@@ -315,7 +316,7 @@ export function eventView(s: State): EventView | null {
           o(
             "aid",
             "买药相助，约定同行",
-            `灵石 −8 · 信任 2 · 第 ${s.story.deadline} 月赴约`,
+            `替他换腕上的药 · 灵石 −8 · 信任 2 · 第 ${s.story.deadline} 月赴约`,
             s.stones < 8 ? "灵石不足" : undefined,
           ),
           o(
@@ -345,16 +346,16 @@ export function eventView(s: State): EventView | null {
         title: "风雪里的一盏灯",
         body: "陆迟掸去肩头的雪，解开包袱。两包药并排搁着，一包鲜草，一包散剂。底下还压着一卷翻得起毛的残诀。",
         options: [
-          o("herbs", "收下灵草，留作炼丹", "灵草 +4 · 陆迟仍保留其他物资"),
+          o("herbs", "收下灵草，留作炼丹", "灵草 +4 · 同赴遗府解瘴少用一株"),
           o(
             "heal",
             "请他温养受损经脉",
-            "伤势 −2（最低 0） · 根基 +2（上限 24）",
+            "伤势 −2 · 根基 +2（上限 24） · 根骨 8 同行扛阵免伤",
           ),
           o(
             "lesson",
             "与他共读残诀",
-            "神识 +1（上限 12） · 研读心得 +1（上限 4）",
+            "神识 +1（上限 12） · 心得 +1（上限 4） · 悟性 8 同行读诀只需心得 1",
           ),
         ],
       };
@@ -620,7 +621,7 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       if (c.option === "read") s.study = Math.min(4, s.study + 1);
       record(
         s,
-        `未寄出的家书：${option.label}。陆迟想入山寻找失踪的父亲，不愿母亲永远守着渡口的灯。`,
+        `未寄出的家书：${option.label}。${s.memories.confided ? "陆迟说起父亲失踪的那天。茶凉了，他又添了一壶水。" : "陆迟把信角的折痕抹平，递到你手上。"}`,
         "major",
       );
       hooks(s);
@@ -664,15 +665,14 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
         );
         return accept();
       }
-      if (c.option === "medicine") s.herbs -= 4;
+      const cost = passageCosts(s);
+      if (c.option === "medicine") s.herbs -= cost.herbs;
       s.injury = Math.min(
         6,
         s.injury +
           (c.option === "detour"
             ? 2
-            : ["blade", "endure"].includes(c.option)
-              ? 1
-              : 0),
+            : c.option === "endure" ? cost.injury : c.option === "blade" ? 1 : 0),
       );
       if (s.story.choice !== "missed")
         s.story.trust = Math.min(6, s.story.trust + 1);

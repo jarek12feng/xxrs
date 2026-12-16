@@ -165,7 +165,7 @@ export const travelSceneryPlaces: Readonly<
     home: place("/art/foundation-journey/journey-fork.webp", "mountain"),
     court: place("/art/sect-contest/tingsong-empty-v1.webp", "settlement"),
   },
-  escort: { camp: home, site: forest },
+  escort: { camp: home, pass: place(roadScenes.pass.image, "mountain"), site: forest },
   valley: { home: garden, site: place("/art/foundation-journey/signal-refuge.webp", "forest") },
   peak: { home: place("/art/scene2d/mist-fork-camp-v1.webp", "mountain"), site: forest },
   oldSea: {
@@ -178,7 +178,6 @@ export const travelSceneryPlaces: Readonly<
     home,
     site: place("/art/companionship/survey-shelter.webp", "river"),
   },
-  arena: { home, site: place("/scenes/sect-arena.png", "settlement") },
   service: { home, site: forest, return: home },
 };
 

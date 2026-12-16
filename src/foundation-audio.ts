@@ -1,3 +1,4 @@
+import { eventScores } from "./presentation/event-music";
 import { artifactSoundCues } from "./presentation/artifact-sound-cues";
 import { styleSoundCues } from "./presentation/style-sound-cues";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
@@ -38,6 +39,7 @@ export const foundationAmbience = [
 export type FoundationEffect = (typeof foundationEffects)[number];
 export type AmbientCue = (typeof foundationAmbience)[number] | "open-sea";
 export const travelMusic = {
+  "sword-lesson": "试剑坡 · 初上剑锋",
   "first-sword-flight": "一剑出山 · 初次远行",
   "sword-road": "一剑出山 · 御剑",
   "cloud-road": "一剑出山 · 凌云",
@@ -59,6 +61,7 @@ const flightFiles = new Set<string>(flightEffects);
 const coastalFiles = new Set<string>([...coastalEffects, "open-sea"]);
 const journeyFiles = new Set<string>([...Object.keys(travelMusic), ...journeyEffects]);
 export function audioUrl(cue: string) {
+  if (Object.hasOwn(eventScores, cue)) return `${import.meta.env.BASE_URL}audio/emotion-v1/${cue}.ogg`;
   if (journeyFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/journey-v1/${cue}.ogg`;
   if (coastalFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/coastal-travel-v1/${cue}.ogg`;
   if (flightFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/flight-v1/${cue}.ogg`;

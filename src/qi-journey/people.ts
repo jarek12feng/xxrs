@@ -126,8 +126,10 @@ export function settlePerson(s: State, a: PersonAction) {
   }
   if (a === "lesson:scout") {
     p.beastLesson = true;
-    q.last =
-      "许照岚陪你沿兽径练了一个月。学会识兽护身：药谷交锋中，正确守势承伤再减 2。她记得泉边还留着一整片旧蟒蜕。";
+    const gesture = p.scoutReward !== "none" ? "她抬起手臂，拿你交给她的蟒蜕比了比护袖的位置。"
+      : p.scales ? "她在你带回的蟒蜕上点了点，教你顺着鳞片卸力。"
+      : !q.gates && !q.essence ? "她记得泉边还留着一整片旧蟒蜕。" : "";
+    q.last = "许照岚陪你沿兽径练了一个月。" + gesture + "学会识兽护身，药谷交锋中正确守势承伤再减 2。";
   }
   if (a === "lesson:smith") {
     p.constructLesson = true;

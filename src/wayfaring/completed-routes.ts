@@ -1,5 +1,4 @@
 import type { Intent, State } from "../world";
-import { additionalStoryRoute } from "./additional-story";
 import { storyRoute, type StoryRoute } from "./story-routes";
 
 export function isBattleRetreat(s: State, intent: Intent) {
@@ -25,8 +24,6 @@ export function completedStoryRoute(
   let route: StoryRoute | null = null;
   if (intent && isBattleRetreat(old, intent)) {
     route = storyRoute(old, intent);
-  } else if (old.social.arena.duel && !next.social.arena.duel) {
-    route = additionalStoryRoute(old, { type: "arenaWithdraw" });
   } else if (old.lizhao.duel?.kind === "han" && !next.lizhao.duel && next.lizhao.location === "harbor") {
     route = storyRoute(old, { type: "lizhao", action: { kind: "withdraw" } });
   } else if (

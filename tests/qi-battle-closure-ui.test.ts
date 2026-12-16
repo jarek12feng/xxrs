@@ -180,7 +180,13 @@ it('淬脉泉在出手前显示实际败退风险，主动撤回后可从谷口�
     button('继续游戏').click();
     await flush();
     const controls = host.querySelector('.combat-commands')!;
-    expect(button(moves.strike, controls).textContent).toContain(`承伤 ${strike.incoming}`);
+    expect(controls.textContent).not.toMatch(/削势|承伤 \d|收尾|抢先制胜/);
+    const preview = [...host.querySelectorAll<HTMLDetailsElement>('.combat-help')].find(el => el.querySelector('summary')?.textContent === '本合推演')!;
+    expect(preview.open).toBe(false);
+    preview.open = true;
+    expect(preview.textContent).toContain(`承伤 ${strike.incoming}`);
+    expect(preview.textContent).toContain('气势余 0');
+    expect(host.querySelector('.combat-tell')?.textContent).not.toMatch(/守住|反击|辨影/);
     expect(button(moves.strike, controls).textContent).toContain('本合将败退');
     const exit = button('撤回山下', controls);
     expect(exit.textContent).toContain('无新增伤势');

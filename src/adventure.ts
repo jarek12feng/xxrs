@@ -1,7 +1,7 @@
 import { startRescue, rescueTurn, validRescue, type RescueBattle } from "./opening-combat/rules";
 import type { CombatArt, Move } from "./combat";
 import { hasCultivationKit } from './initiation/rules';
-import { senseLimit } from "./spirit";
+import { canRelayCord, rescueGrowth } from "./opening-combat/preparation";
 import { validAdventureV10 } from "./legacy-adventure-v10";
 import type { State } from "./world";
 import { freshRoad, type Road } from "./road";
@@ -45,6 +45,8 @@ export type AdventureAction =
   | "traceBell"
   | "trail"
   | "shortcut"
+  | "signal"
+  | "tighten"
   | "challenge"
   | "retreat"
   | "return"
@@ -134,7 +136,7 @@ export function adventureGoal(a: Adventure): string {
   if (a.step === "apothecary" && a.ready)
     return "方法已练熟。雾林就在门外，药工进山时带过一捆红绳。";
   if (a.step === "shrine" && !a.ready)
-    return "已找到伤者；先回药庐练好方法，再来救人。";
+    return canRelayCord(a) ? "陆迟还在外阶。先和他对一遍暗号，或回药庐另作准备。" : "已找到伤者，先回药庐练好方法，再来救人。";
   return adventureScenes[a.step].goal;
 }
 export function adventureOptions(
@@ -193,6 +195,10 @@ export function adventureOptions(
       ];
     case "shrine":
       return [
+        ...(canRelayCord(a) ? [
+          { action: "tighten" as const, label: "一把拉紧归绳，等他回力" },
+          { action: "signal" as const, label: "轻扯两下归绳，随即松手" },
+        ] : []),
         ...(a.ready ? [{action:"confront" as const,label:"亲自抵阵，给药工开路"}] : []),
         {
           action: "challenge",
@@ -309,6 +315,13 @@ export function runAdventure(
         }[a.method] : "门里有人咳了一声，来路上还能望见药炉的灯。");
       a.ready = false;
       break;
+    case "tighten":
+      a.result = "绳子绷得笔直，阵门每震一下，掌心也跟着跳一下。陆迟摇头：“是你在扯，还是门在晃？留点松劲，我再听一回。”";
+      break;
+    case "signal":
+      a.ready = true;
+      a.result = "你轻扯两下。绳头一松，陆迟已绕到石钉外侧：“这回听清了。你去扶人，门交给我。”";
+      break;
     case "challenge":
       a.attempts++;
       if (!a.ready) {
@@ -332,26 +345,21 @@ export function runAdventure(
         "走回药庐，炉火还红着。温蘅听你说祠门后有人呼救，先松开了攥着药匙的手。你已经认得回去的路。";
       break;
     case "return":
-    case "takeHerbs":
+    case "takeHerbs": {
       a.rescueChoice = action === "return" ? "roots" : "supplies";
       if (a.rescueChoice === "supplies" && hasCultivationKit(s)) s.herbs += 4;
       a.step = "done";
       if(hasCultivationKit(s)) s.stones += 12;
-      if (a.method === "medicine") s.study = Math.min(4, s.study + 1);
-      if (a.method === "guide") s.sense = Math.min(senseLimit(s.realm, s.spirit), s.sense + 1);
-      if (a.method === "ward") s.foundation = Math.min(24, s.foundation + 2);
+      const growth = a.method === "none" ? undefined : rescueGrowth(s, a.method);
+      if (growth) s[growth.stat] += growth.gain;
       a.result =
         rescueEcho(a) +
         (a.rescueChoice === "supplies" ? hasCultivationKit(s) ? "获得灵草 4。" : "四株灵草先由温蘅代存，取得入道行装时交还。" : "已学会护根手法。") +
         (hasCultivationKit(s) ? "获得灵石 12。" : "药队记下营救酬劳，回药坪议定求学与行装时交付。") +
-        {
-          medicine: "从配药中学到辨药心得 +1（上限 4）。",
-          guide: "与陆迟分工练就观察力，神识 +1（上限 12）。",
-          ward: "护体实践使根基 +2（上限 24）。",
-          none: "",
-        }[a.method] +
+        (growth?.receipt ?? "") +
         "药工留下旧航图。青嶂关下，一道墨线越过关前的药道，在古阵的记号旁断开。他把图翻过来，背面盖着与山祠相同的护路半印。“有人早年教妖修守这座阵，我只听过一个名字：陈渡。”陆迟把半印按在图上，没有追问。雾岭灵流非炼气之身能承受；要查这位修士的去向，得先筑基。";
       break;
+    }
     case "finish":
       return input;
   }

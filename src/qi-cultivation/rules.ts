@@ -1,3 +1,5 @@
+import { pullThread, sealKnot } from "./pouch-knot";
+import { shoulderCurrent } from "./road-insight";
 import { middleArt } from "./first-breath";
 import { tendFurnace } from "./pill-furnace";
 import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
@@ -12,7 +14,7 @@ import {
 } from "../economy";
 import type { Undertaking } from "./state";
 export type CultivationAction =
-  `cultivation:${"heat" | "coolFire" | "extract" | "blend" | "condense" | "warm" | "cool" | "bind" | "shelter" | "detour" | "rope" | "restore" | "omit" | "annotate" | "begin" | "relic" | "herb" | "herbs" | "watch" | "copy" | "circulate" | "spread" | "ease" | "brace" | "harvest" | "wash" | "discern" | "treat" | "escort" | "compare" | "rush" | "withdraw"}`;
+  `cultivation:${"heat" | "coolFire" | "extract" | "blend" | "condense" | "warm" | "cool" | "bind" | "shelter" | "detour" | "rope" | "restore" | "omit" | "annotate" | "begin" | "relic" | "herb" | "herbs" | "watch" | "copy" | "circulate" | "channelCurrent" | "pullLeft" | "pullRight" | "spread" | "ease" | "brace" | "harvest" | "wash" | "discern" | "treat" | "escort" | "compare" | "rush" | "withdraw"}`;
 const ids = [
   "heat",
   "coolFire",
@@ -35,6 +37,9 @@ const ids = [
   "watch",
   "copy",
   "circulate",
+  "channelCurrent",
+  "pullLeft",
+  "pullRight",
   "spread",
   "ease",
   "brace",
@@ -117,14 +122,17 @@ export function cultivationQuote(s: State, a: CultivationAction) {
   else if (w && k !== "withdraw") {
     const allowed: Record<Undertaking, string[]> = {
       alchemy: ["heat", "coolFire", "extract", "blend", "condense"],
-      circulation: ["circulate", "spread", "ease"],
-      relic: ["circulate", "spread", "ease", "wash"],
+      circulation: ["channelCurrent", "circulate", "spread", "ease"],
+      relic: ["circulate", "spread", "ease", "wash", "pullLeft", "pullRight"],
       herb: ["brace", "harvest", "wash", "discern"],
       herbs: ["warm", "cool", "bind"],
       watch: ["shelter", "detour", "rope"],
       copy: ["restore", "omit", "annotate"],
     };
     if (!allowed[w.kind].includes(k)) error ||= "此处不能这样做";
+    if ((k === "pullLeft" || k === "pullRight") && !sealKnot(s)) error ||= "匣角无可循的线结";
+    if (k === "channelCurrent")
+      error ||= shoulderCurrent(s)?.error ?? "此时引不出青嶂的水势";
     if (k === "wash" && (w.kind === "herb" || w.kind === "relic")) {
       if (w.kind === "relic" && !crossedSeal(w)) error ||= "石匣纹路相合，草汁还渗不进去";
       cost.herbs = 2;
@@ -184,7 +192,7 @@ export function runCultivation(
       kind === "relic"
         ? "阵压到 5 或灵息耗尽会受伤。失手后可重新解封。"
         : kind === "circulation"
-          ? "半年收心行功，灵息已满，经脉尚窄。每次运转都会积下脉压；可分股慢行，也可整股推进后及时舒脉。"
+          ? "半年收心行功，丹田渐满。第一股灵息涌到肩井，经脉便绷紧了。"
           : kind === "herb"
             ? "循内府药图寻药半年，终于找到玉髓芝。根须缠在地下灵流中，强采会折根。先稳住灵流，再分段取出。"
             : kind === "herbs"
@@ -212,7 +220,18 @@ export function runCultivation(
   }
   w.turn++;
   let text = "";
-  if (crossedSeal(w) && (k === "circulate" || k === "spread" || k === "wash")) {
+  if (k === "pullLeft" || k === "pullRight") {
+    const result = pullThread(s, k);
+    if (!result) return input;
+    text = result;
+  } else if (k === "channelCurrent") {
+    const current = shoulderCurrent(s);
+    if (!current || current.error) return input;
+    w.progress += current.progress;
+    w.pressure -= current.relief;
+    w.vigor -= current.cost;
+    text = current.result;
+  } else if (crossedSeal(w) && (k === "circulate" || k === "spread" || k === "wash")) {
     text = loosenCrossedSeal(w, k, s.memories.crossing);
   } else if (w.kind === "circulation" || w.kind === "relic") {
     if (k === "circulate") {
@@ -302,8 +321,8 @@ export function runCultivation(
       const previousRoot = s.foundation;
       s.qi = Math.max(120, s.qi);
       s.foundation = Math.min(24, s.foundation + 4);
-      text =
-        `小周天贯通，炼气中期已成！药谷、护送与辅器由此开放。根基+${s.foundation - previousRoot}。` + middleArt(s);
+      text = (k === "channelCurrent" ? text : "") +
+        `小周天贯通，炼气中期已成！药谷历练已开放。根基+${s.foundation - previousRoot}。` + middleArt(s);
     } else if (w.kind === "herb") {
       p.roots++;
       text =

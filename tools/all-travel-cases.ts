@@ -141,7 +141,8 @@ export const travelPreviewCases: readonly TravelPreviewCase[] = [
   example("qi", "home", "site", "听松山居", "散修探索", "walk", 300, 1),
   example("contest", "home", "court", "听松行前居", "松间石台", "walk", 15),
   example("escort", "camp", "site", "山口行营", "山道护送", "walk", 30, 1),
-  example("escort", "camp", "site", "山口行营", "古阵寻踪", "walk", 30, 1),
+  example("escort", "pass", "site", "青嶂关", "山道护送", "walk", 30, 1),
+  example("escort", "pass", "site", "青嶂关", "守阵交锋", "walk", 60, 1),
   example("valley", "home", "site", "听松山居", "回春谷", "walk", 120, 1),
   example("peak", "home", "site", "听松山居", "雾岭古道", "walk", 600, 1),
   example("oldSea", "home", "site", "雾岭旧渡", "雾海孤灯", "sail", 900, 1),
@@ -151,7 +152,6 @@ export const travelPreviewCases: readonly TravelPreviewCase[] = [
   example("social", "home", "site", "听松山居", "灯下小院", "walk", 15, 1),
   example("social", "home", "site", "听松山居", "试剑台阶", "walk", 15, 1),
   example("companion", "home", "site", "听松山居", "上游试灯泊点", "walk", 60),
-  example("arena", "home", "site", "听松山居", "听松试剑台", "walk", 15, 1),
   {
     ...example(
       "service",

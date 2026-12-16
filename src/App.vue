@@ -4,7 +4,9 @@ import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
-import { provideCinema } from "./presentation/cinema";
+import { provideSceneScore } from "./presentation/scene-score";
+import { provideRevealMusic } from "./presentation/reveal-music";
+import { filmEffect, provideCinema } from "./presentation/cinema";
 import { commandFilm, openedWell } from "./presentation/cinema-events";
 import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
@@ -78,7 +80,7 @@ import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound"
 import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
-import { foundationAudioScene, gameAudioScene } from "./audio-scene";
+import { gameAudioScene } from "./audio-scene";
 import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
 import { breakthroughError, foundationRetreatQuote } from "./foundation";
@@ -105,6 +107,9 @@ function readMusicVolume(raw: string | null) {
   return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : defaultMusicVolume;
 }
 const sceneConversation = ref(false);
+const localScore = provideSceneScore();
+const visibleScore = computed(() => !titleScreen.value && !ui.history && view.value === "story" &&
+  localScore.value?.chapter === audioChapter.value ? localScore.value : undefined);
 const musicNotice = ref("");
 const musicTitle = ref("");
 const musicPlaying = ref("");
@@ -140,6 +145,7 @@ const travelOnStage = provideTravelAudio(
   () => departureAudio,
   cue => music?.cut(cue),
 );
+const audibleTravel = computed(() => titleScreen.value || game.value?.pending ? undefined : travelOnStage.value);
 const flightPresentation = provideFlightPresentation();
 const quietEndingMusic = computed(() => {
   if (titleScreen.value || cinema.score.value) return false;
@@ -247,7 +253,13 @@ import {
 } from "./core";
 import { luchiView } from "./characters";
 import WorldPanel from "./WorldPanel.vue";
+import { qiReturnFeedback } from "./qi-journey/return-feedback";
 import { correspondenceHighlights } from "./correspondence/digest";
+const openedLetter = ref<string>();
+function openRetreatLetter(id: string) {
+  openPanel("correspondence");
+  if (dialog.value === "correspondence") openedLetter.value = id;
+}
 const importantLetters = computed(() => game.value ? correspondenceHighlights(game.value).length : 0);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
@@ -266,7 +278,7 @@ import { mistScenes, mistGoal } from "./mist";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import PracticeStage from "./PracticeStage.vue";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
-import { retreatDuration, type RetreatTimeline } from "./presentation/retreat/timeline";
+import { retreatDuration, carryLetter, type RetreatTimeline } from "./presentation/retreat/timeline";
 import { nascentCap, nascentGateAction } from "./nascent-journey/growth";
 import CultivationOutlook from "./CultivationOutlook.vue";
 import { retreatPlan } from "./retreat";
@@ -287,7 +299,8 @@ import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
 import TerraceDew from "./qi-cultivation/TerraceDew.vue";
 import BreathRetreat from "./qi-cultivation/BreathRetreat.vue";
-import { breathSign } from "./qi-cultivation/first-breath";
+import ResumeBreath from "./qi-cultivation/ResumeBreath.vue";
+import { atFirstGate, breathSign, canReviewMain } from "./qi-cultivation/first-breath";
 import PracticeOutcome from './presentation/PracticeOutcome.vue';
 import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as PracticeOutcomeData } from './presentation/practice-outcome';
 const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
@@ -304,7 +317,7 @@ const receiptBattleFinishing = computed(() => receiptWaitingFor.value === "panel
 const showingReceipt = computed(() => receiptExpanded.value && !receiptBattleFinishing.value);
 const battleSettlement = shallowRef<{ field: SettlementField; receipt: ReturnType<typeof settlementReceipt>; cue?: SoundCue; wellOpened?: boolean } | null>(null);
 const pendingBattleField = ref<SettlementField | null>(null);
-const closingFoundationAudio = shallowRef<ReturnType<typeof foundationAudioScene>>(null);
+const closingBattleAudio = shallowRef<ReturnType<typeof gameAudioScene> | null>(null);
 let battleStart: { start: State; last: State; resumed: boolean; contribution?: BattleContribution } | undefined;
 const activeEncounter = (state: State) => state.adventure.rescue ? 'rescue' : combatOwner(state);
 const visibleBattleSettlement = computed(() => {
@@ -467,7 +480,9 @@ const openingRetreatDetails = ref(false);
 const displayedPane = computed<Exclude<typeof cultivationPane.value, "">>((previous) => cultivationPane.value || previous || "practice");
 const storyEntry = ref("");
 const storyViewRevision = ref(0);
+let arenaReturnChapter: string | undefined;
 function remountStoryForLoadedSave() {
+  arenaReturnChapter = undefined;
   storyEntry.value = "";
   showRoad.value = false;
   storyViewRevision.value++;
@@ -505,6 +520,11 @@ function openCultivationPane(pane: "practice" | "chores" | "prepare" | "notes") 
 }
 const showRoad = ref(false);
 const titleScreen = ref(true);
+const revealScore = provideRevealMusic(cue => music?.cut(cue));
+function playReceiptSound(cue: SoundCue) {
+  const crowned = cue === "victory" && revealScore.value === "top-of-the-roll" && musicVolume.value > 0;
+  sound.cue(cue, crowned ? { gain: .22 } : undefined);
+}
 const cinema = provideCinema(score => {
   sound.stopChannel("cinema");
   music?.cut(score);
@@ -631,6 +651,26 @@ function openRelicWorkshop(relic: "sword" | "vial") {
     preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
 }
+async function equipFirstRelic() {
+  const award = receipt.value?.milestone;
+  if (ui.busy || !receiptExpanded.value || award?.kind !== "relic" || !game.value ||
+      (award.item !== "sword" && award.item !== "vial") || game.value.journey.equipped) return;
+  const relic = award.item;
+  await closeReceipt();
+  if (!await act({ type: "equipRelic", relic })) {
+    // The gift was already saved. Keep a retry within reach if the equip save failed.
+    openPanel("inventory");
+    if (dialog.value === "inventory") inventoryRelic.value = relic;
+  }
+}
+async function inspectAfterOrbit() {
+  if (ui.busy || !receiptExpanded.value || !receipt.value?.advancement || !game.value ||
+      game.value.pending || game.value.social.scene || game.value.status !== "alive") return;
+  await closeReceipt();
+  resumeStory();
+  await nextTick();
+  await storyScenes.value?.inspectTraining();
+}
 async function reviewReceiptEquipment() {
   if (!receipt.value) return;
   const milestone = receipt.value?.milestone;
@@ -653,8 +693,9 @@ function openFamilyTrail() {
     atlasMode.value = "explore";
   }
 }
+const fieldBoard = ref(false);
 function openPanel(target: string) {
-  const id = target === "equipment" ? "inventory" : target;
+  const id = target === "equipment" ? "inventory" : target === "fieldBoard" ? "arena" : target;
   if (id === "sect" && game.value?.journey.branch === "none") return;
   if(game.value && !hasCultivationKit(game.value) && ['inventory','skills','gear','queue','arena','break'].includes(id))return;
   if (ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
@@ -670,6 +711,7 @@ function openPanel(target: string) {
     journalPlace.value = visible?.textContent?.trim() ||
       (view.value === "story" && game.value ? currentLandmark(game.value).title : currentScene.value.name);
   }
+  fieldBoard.value = target === "fieldBoard";
   inventoryEquipment.value = target === "equipment";
   dialog.value = id;
 }
@@ -682,6 +724,11 @@ function closePanel() {
   }
   if (dialog.value === "world" && atlasMode.value === "explore") setAtlasMode("story");
   if (dialog.value === "gear") setPreparationSelection(null);
+  if (dialog.value === "arena" && arenaReturnChapter && !game.value?.social.arena.duel) {
+    storyEntry.value = arenaReturnChapter;
+    arenaReturnChapter = undefined;
+    view.value = "story";
+  }
   dialog.value = "";
 }
 function setPreparationSelection(selection: PreparationSelection | null) {
@@ -690,6 +737,7 @@ function setPreparationSelection(selection: PreparationSelection | null) {
   preparationSelection.value = selection;
 }
 function resetJourneyView() {
+  arenaReturnChapter = undefined;
   hasShownRetreat = false;
   practiceResult.value=null;
   stopBreakthroughScore();
@@ -802,6 +850,7 @@ watch([game, dialog, atlasMode, selectedPlace], ([state, panel, mode, place]) =>
     rememberFamilySearch(state, place, localStorage);
 });
 watch(dialog, (next, previous) => {
+  if (previous === "correspondence") openedLetter.value = undefined;
   if (previous === "inventory" && next !== "inventory") {
     inventoryRelic.value = undefined;
     inventoryPouch.value = false;
@@ -818,6 +867,8 @@ watch(
   () => !titleScreen.value && !!game.value?.social.arena.duel,
   (active) => {
     if (active) {
+      // Keep the original chapter through consecutive bouts and temporary exits mid-fight.
+      if (dialog.value === "arena" && view.value === "story") arenaReturnChapter = audioChapter.value;
       view.value = "cultivation";
       dialog.value = "arena";
     }
@@ -953,10 +1004,12 @@ const openingRetreat = computed(() => {
   return { months: plan.batchMonths, gain: plan.batchGain, exitAge: plan.exitAge, remaining: plan.remainingAtExit, visitMonth: state.month + plan.batchMonths };
 });
 const showOpeningRetreat = computed(() => !!openingRetreat.value && !openingRetreatDetails.value);
+const showPracticeDuration = computed(() => displayedPane.value === "chores" ||
+  (displayedPane.value === "practice" && !showOpeningRetreat.value &&
+    (ui.running || (game.value && !atFirstGate(game.value)))));
 async function act(intent: Intent) {
   if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
-  // The saved arena settlement offers its return journey after the fighters leave stance.
-  if (intent.type !== "arenaWithdraw" && additionalStoryRoute(game.value, intent)) {
+  if (additionalStoryRoute(game.value, intent)) {
     ui.running=false;
     globalTravel.act(intent);
     return false;
@@ -995,15 +1048,17 @@ async function executeAct(intent: Intent) {
   const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
   if (intent.type === "nascentJourney" && n.status === "complete" && old.status === "alive") freshSeal.value = n;
   const settledReceipt = actionReceipt(old, n, intent);
+  const clearedThunder = old.nascentSoul.thunder.battle?.kind === "tribulation" && n.nascentSoul.thunder.cleared;
   const settlementField: SettlementField | null = !settledReceipt?.battle || n.status !== 'alive' ||
     settledReceipt.advancement || settledReceipt.milestone || settledReceipt.valleyHarvest ||
-    (old.nascentSoul.thunder.battle?.kind === 'tribulation' && n.nascentSoul.thunder.cleared) ? null :
+    clearedThunder ? null :
     old.adventure.rescue && view.value === 'story' && !dialog.value ? 'rescue' :
     old.expedition.duel && view.value === 'story' && !dialog.value ? 'expedition' :
     old.social.arena.duel && dialog.value === 'arena' ? 'arena' : dialog.value ? 'panel' : 'story';
   pendingBattleField.value = settlementField ?? (settledReceipt?.valleyHarvest ? 'story' : null);
   // Keep the battle score while the last exchange is still playing on the field.
-  closingFoundationAudio.value = settlementField && old.foundationJourney.duel ? foundationAudioScene(old, dialog.value) : null;
+  closingBattleAudio.value = (settlementField || clearedThunder || settledReceipt?.milestone?.kind === "champion") && activeEncounter(old)
+    ? gameAudioScene(old, dialog.value, currentScene.value.name, audioChapter.value) : null;
   settlingIntent = settlementField ? intent : undefined;
   const film = commandFilm(old, n, intent);
   // Reserve the screen after saving but before the new scene starts its own short animation.
@@ -1042,7 +1097,8 @@ async function executeAct(intent: Intent) {
       !settledReceipt?.person && !settledReceipt?.ritual && !settledReceipt?.spotlight &&
       !settledReceipt?.milestone && !settledReceipt?.advancement;
     if (automatic && automaticRetreat.value && intent.type === "advance" && intent.activity === "cultivate") {
-      automaticRetreat.value = { ...automaticRetreat.value, months: n.month - automaticRetreat.value.startMonth };
+      automaticRetreat.value = { ...automaticRetreat.value, months: n.month - automaticRetreat.value.startMonth,
+        letter: carryLetter(automaticRetreat.value.letter, settledReceipt?.retreat?.letter, n.month) };
       if (automaticRetreat.value.months >= automaticRetreat.value.requestedMonths) ui.running = false;
     } else automaticRetreat.value = null;
     if (old.realm === 0 && n.realm === 1 && hasCultivationKit(n) && !studyError(n))
@@ -1076,6 +1132,7 @@ async function executeAct(intent: Intent) {
       ((old.realm === 2 && !!intent.until) || intent.until === "foundationLate");
     const scenePractice=view.value==='cultivation' && !ui.history && n.status==='alive' && ordinaryActivity && !structuredRetreat
       ? practiceOutcome(ordinaryActivity,settledReceipt,practiceResult.value,automatic) : null;
+    if (scenePractice && automaticRetreat.value) scenePractice.retreat = automaticRetreat.value;
     practiceResult.value=scenePractice;
     if(scenePractice) closeCultivationPane(true);
     const delayedNascent = view.value === 'story' && audioChapter.value === 'nascent' &&
@@ -1084,7 +1141,9 @@ async function executeAct(intent: Intent) {
       (intent.type === 'wayfaring' && intent.action.kind === 'study' && old.wayfaring.swordFlight === 'none' && n.wayfaring.swordFlight === 'practiced') ||
       journeyPresented;
     const milestoneKind = settledReceipt?.milestone?.kind;
-    const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind && !!milestoneRevealSounds[milestoneKind];
+    const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind &&
+      (!!milestoneRevealSounds[milestoneKind] ||
+        (milestoneKind === "ceremony" && musicVolume.value > 0 && !practicePlayback.reduced.value));
     let settlementSound: SoundCue | undefined;
     if (
       !automatic || !!settledReceipt?.advancement ||
@@ -1129,7 +1188,11 @@ async function executeAct(intent: Intent) {
     const wellResponse = intent.type === 'spirit' && view.value === 'story' &&
       audioChapter.value === 'foundation' && !dialog.value && !ui.history &&
       n.status === 'alive' && !n.pending && !n.social.scene && !settledReceipt?.milestone && !settledReceipt?.advancement;
-    receipt.value = wellResponse || stallPurchase || scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
+    const retryInPlace = view.value === 'story' && audioChapter.value === 'qi' && !dialog.value &&
+      intent.type === 'advance' && ['rest','work','gather'].includes(intent.activity) &&
+      !n.pending && !n.social.scene && !settledReceipt?.milestone && !settledReceipt?.advancement &&
+      qiReturnFeedback(old)?.spring && qiReturnFeedback(n)?.spring;
+    receipt.value = retryInPlace || wellResponse || stallPurchase || scenePractice || delayedNascent || journeyPresented || settledReceipt?.sceneLocal ? null : automatic && automaticRetreat.value && settledReceipt?.retreat && n.status === "alive" && !settledReceipt.milestone && !settledReceipt.advancement ? null : settledReceipt;
     arrivalFinished.value = false;
     receiptSerial.value++;
     const multiMonthPractice = intent.type === "advance" && (receipt.value?.retreat?.months ?? 0) > 1;
@@ -1380,7 +1443,7 @@ function hidden() {
   audioInactive = document.hidden;
   if (document.hidden) { cancelCombatResult(); stopBreakthroughScore(); }
   sound.hidden(document.hidden);
-  syncMusicPause(!!travelOnStage.value?.paused);
+  syncMusicPause(!!audibleTravel.value?.paused);
   if (document.hidden && ui.running) {
     ui.running = false;
     pauseReason.value = {
@@ -1410,20 +1473,21 @@ onMounted(async () => {
     stopAudioWatches.push(
       watch(
         () => ({
-          score: cinema.score.value ?? (!titleScreen.value && game.value?.status === "alive" ? breakthroughScore.value : null),
-          travel: titleScreen.value ? undefined : travelOnStage.value,
+          score: cinema.score.value ?? (!titleScreen.value && game.value?.status === "alive" ? revealScore.value ?? breakthroughScore.value : null),
+          travel: audibleTravel.value,
           scene: currentScene.value,
-          audio: ((pendingBattleField.value || receiptBattleFinishing.value) && closingFoundationAudio.value) || gameAudioScene(
+          audio: (!titleScreen.value && (pendingBattleField.value || receiptBattleFinishing.value || storyBattleFinishing.value) && closingBattleAudio.value) || gameAudioScene(
             titleScreen.value ? null : game.value,
             dialog.value,
             currentScene.value.name,
             !ui.history && view.value === "story" ? audioChapter.value : undefined,
             endingAudio.stage.value,
+            visibleScore.value?.music,
           ),
         }),
         ({ scene, audio, score, travel }) => {
           const cue = score ?? travel?.music ?? audio.music;
-          const ambient = travel ? travel.ambient : audio.ambient;
+          const ambient = cinema.score.value || score === "first-orbit" ? null : travel ? travel.ambient : audio.ambient;
           if (!travel) departureAudio = { music: cue, ambient };
           const mood =
             presences[scene.name]?.weather ??
@@ -1443,13 +1507,13 @@ onMounted(async () => {
         () => [
           Boolean(
             !titleScreen.value &&
-            (sceneConversation.value || event.value ||
+            (sceneConversation.value || visibleScore.value?.dialogue || event.value ||
               heart.value ||
               dialog.value === "npc" ||
               (receiptExpanded.value && receipt.value?.person)),
           ),
-          !!travelOnStage.value?.landing,
-          !!travelOnStage.value?.quietAmbience,
+          !!audibleTravel.value?.landing,
+          !!audibleTravel.value?.quietAmbience,
         ] as const,
         ([dialogue, landing, quietAmbience]) => {
           music?.duck(dialogue || landing);
@@ -1521,7 +1585,7 @@ onUnmounted(() => {
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <CinemaScreen v-if="activeFilm" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
-    @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, { channel: 'cinema' })" />
+    @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
@@ -1716,7 +1780,7 @@ onUnmounted(() => {
         </nav>
         </Teleport>
         <StoryScenes :key="storyViewRevision" :navigation-dock="dockNavigation ? chapterDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('arena')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('fieldBoard')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -1741,17 +1805,19 @@ onUnmounted(() => {
             <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
-            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
-              <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game) }}</p>
+            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
                   @click="act({ type: 'advance', activity: practiceResult.activity, months: 1 })">
                   再{{ practiceOutcomeNames[practiceResult.activity] }}一月
                 </button>
                 <span v-else>{{ actionError(game, practiceResult.activity) }}</span>
+                <button v-if="practiceResult.activity === 'study' && canReviewMain(game)" :disabled="ui.busy" @click="openPanel('skills')">查看主修功法</button>
                 <button :disabled="ui.busy" @click="openCultivationPane('chores')">另选修行</button>
               </div>
-              <button v-else-if="game.realm !== 3" class="return-to-mat" :disabled="ui.busy" @click="openCultivationPane('practice')">回蒲团安排修行</button>
+              <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
+              <button v-else-if="game.realm !== 3" class="return-to-mat" :disabled="ui.busy" @click="openCultivationPane('practice')">查看修行安排</button>
               <template v-else>
                 <button v-if="plannedRetreatMonths && !actionError(game, 'cultivate')" :disabled="ui.busy"
                   @click="act({type:'advance', activity:'cultivate', months:plannedRetreatMonths})">续修 {{ formatLifeMonths(plannedRetreatMonths) }}</button>
@@ -1889,24 +1955,29 @@ onUnmounted(() => {
               >
                 {{ opening.label }}
               </button>
-              <BreathRetreat v-if="displayedPane === 'practice' && !showOpeningRetreat && !game.realm" :game="game" :busy="ui.busy || ui.running" @act="act" />
-              <CultivationPanel v-if="displayedPane === 'practice'" :game="game" :busy="ui.busy" @act="act" />
-                <CultivationOutlook @standing="openPanel('sect')"
-                v-show="displayedPane === 'practice'"
-                v-if="activity === 'cultivate'"
-                compact
-                :game="game"
-                :months="3"
-                automatic
-                :busy="ui.busy || ui.running"
-                @plan="plannedRetreatMonths = $event"
-                @act="cultivationOutlookAct"
-              />
+              <BreathRetreat :game="game" :busy="ui.busy || ui.running" :active="displayedPane === 'practice' && !showOpeningRetreat" @act="act">
+                <CultivationPanel v-if="displayedPane === 'practice'" :game="game" :busy="ui.busy || ui.running"
+                  :open-skills="game.journey.learning.book ? () => openPanel('skills') : undefined" @act="act" />
+                <template #planner>
+                  <CultivationOutlook
+                    v-if="activity === 'cultivate'"
+                    v-show="displayedPane === 'practice'"
+                    compact
+                    :game="game"
+                    :months="3"
+                    automatic
+                    :busy="ui.busy || ui.running"
+                    @standing="openPanel('sect')"
+                    @plan="plannedRetreatMonths = $event"
+                    @act="cultivationOutlookAct"
+                  />
+                </template>
+              </BreathRetreat>
               <details v-if="displayedPane === 'practice'" class="monthly-practice"><summary>查看当前目标</summary><p class="next-goal">{{ nextGoal(game) }}</p></details>
               </div>
               <InjuryImpact v-if="displayedPane === 'chores' && showChoreDetails" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <p v-if="displayedPane === 'chores' && showChoreDetails" class="next-goal">{{ nextGoal(game) }}</p>
-              <details v-show="displayedPane === 'practice' || displayedPane === 'chores'" class="monthly-practice">
+              <details v-show="showPracticeDuration" class="monthly-practice">
                 <summary>自动行动说明</summary>
               <p class="fineprint">每 0.8 秒行动一个月。遇到要事、修为已满或离开洞府时暂停。吐纳不赚灵石，缺灵石可选劳作。</p>
               </details>
@@ -1966,7 +2037,7 @@ onUnmounted(() => {
             ><button @click="openPanel('arena')">听松擂台</button
             ><button @click="openPanel('queue')">修行安排</button>
           </nav>
-              <div v-show="!showOpeningRetreat && (displayedPane === 'practice' || displayedPane === 'chores')" class="cultivation-panel-footer" role="group" aria-label="行动时长">
+              <div v-show="showPracticeDuration" class="cultivation-panel-footer" role="group" aria-label="行动时长">
                 <div class="action-selection">
                   <strong>已选 · {{ activity === 'cultivate' ? '吐纳' : practiceOutcomeNames[activity] }}</strong>
                   <span>{{ activity === 'rest' ? '痊愈即停' : '遇要事提前停下' }}</span>
@@ -1983,7 +2054,7 @@ onUnmounted(() => {
                     "
                     @click="startAutomatic"
                   >
-                    {{ ui.running ? "暂停" : "自动行动" }}</button
+                    {{ ui.running ? "暂停" : "自动行动" }}<template v-if="!ui.running && displayedPane === 'practice' && !game.realm && !game.qiJourney.cultivation.middle && plannedRetreatMonths"> · {{ formatLifeMonths(plannedRetreatMonths) }}</template></button
                   ><button
                     class="secondary"
                     :disabled="
@@ -2087,9 +2158,11 @@ onUnmounted(() => {
       :receipt="receipt"
       :continue-to-practice="view === 'story' && receipt.practiceHandoff"
       :continue-label="breakthroughHandoff === 'road' ? '出关 · 重返青嶂旧阵' : breakthroughHandoff === 'foundation' ? '出关 · 去行前居学御剑' : undefined"
-      @sound="sound.cue($event)" @stop-sound="stopSceneSound"
+      @sound="playReceiptSound" @stop-sound="stopSceneSound"
       expanded
       @equip="reviewReceiptEquipment"
+      @wear="equipFirstRelic"
+      @trail="inspectAfterOrbit"
       @close="closeReceipt"
       ><template #combat
         ><CombatFeedbackView
@@ -2168,7 +2241,7 @@ onUnmounted(() => {
           <button v-if="game.archive" class="quiet" @click="download(game.archive, '-旧版原档')">导出旧版原档</button>
         </CharacterSheet>
         <CorrespondencePanel
-          v-else-if="dialog === 'correspondence' && game"
+          v-else-if="dialog === 'correspondence' && game" :initial-letter="openedLetter"
           :game="game" :busy="ui.busy || ui.running" @act="worldAct"
           @navigate="destination => { if (destination === 'story') resumeStory(); else openPanel(destination); }"
         />
@@ -2193,6 +2266,7 @@ onUnmounted(() => {
           v-else-if="worldTab && game"
           :key="worldTab"
           :initial-tab="worldTab"
+          :initial-race="fieldBoard && worldTab === 'arena'"
           :atlas-mode="atlasMode"
           @update:atlas-mode="setAtlasMode"
           v-model:selected-place="selectedPlace"
@@ -2325,7 +2399,8 @@ onUnmounted(() => {
           :game="game" :busy="ui.busy" heading-id="modal-title" @act="act" />
         <EventScene v-else
           :image="eventScene || '/scenes/mist-path.jpg'"
-          :readable-portrait="game.pending?.kind === 'crossing' || game.pending?.kind === 'relic'"
+          :letter-visit="!!game.pending && ['meeting', 'letter', 'visit'].includes(game.pending.kind)"
+          :readable-portrait="!!game.pending && ['meeting', 'letter', 'visit', 'crossing', 'relic'].includes(game.pending.kind)"
           :title="event.title"
           :body="event.body"
           :portrait="soloRelic ? null : (heart?.portrait ?? npc?.portrait)"

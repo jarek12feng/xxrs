@@ -15,8 +15,8 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
     if (isWarTurn(action.kind)) {
       if (to.war?.fight) return warTurns[action.kind];
       const field = from.war?.fight?.field;
-      const won = field === "he" ? to.war?.feud !== "defeated"
-        : field === "siege" ? to.war?.siege === "broke"
+      if (field === "he") return to.war?.feud === "defeated" ? "failure" : "closure";
+      const won = field === "siege" ? to.war?.siege === "broke"
         : field && to.war?.claims[field]?.method === "win";
       return won ? "victory" : "failure";
     }

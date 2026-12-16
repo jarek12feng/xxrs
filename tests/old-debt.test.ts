@@ -17,7 +17,8 @@ import {
   finishGoldenCompletion,
   goldenLateCheckpoint,
 } from "../tools/golden-completion-checkpoint";
-import { conclaveRound } from "../src/conclave/rules";
+import { conclaveArtTell, conclaveRound } from "../src/conclave/rules";
+import { fightWarning } from "../src/conclave/old-debt/combat";
 import { thunderExchange } from "../src/nascent-soul/thunder";
 import {
   oldGrudge,
@@ -129,6 +130,58 @@ it("外殿首合独取、分拓、失手和让行均按预演结算，次合消�
     expect(conclaveRound(p.state, "strike")?.exchange.note).not.toMatch(
       /分潮符|贺崇/,
     );
+  }
+});
+
+function thirdExchange(s: State) {
+  const p = goldenCompletionPlayer(s);
+  p.act({ kind: "fight" });
+  p.act({ kind: "move", move: "discern", useHerbs: false });
+  p.act({ kind: "move", move: "strike", useHerbs: false });
+  return p;
+}
+
+it.each([
+  ["anchor", "阵钉", "绷直", "guard"],
+  ["light", "空手", "水底", "discern"],
+] as const)("照玄 %s 的归绳到了外殿第三合，读缆与接错缆均按推演结算", (prep, memory, clue, move) => {
+  const s = play(first, "wake", "sink");
+  s.secretPact.preparation = prep;
+  expect(validState(s)).toBe(true);
+  expect(debtScene(s).say).toContain(memory);
+  expect(fightWarning(s)).toContain("第三合");
+  const p = thirdExchange(s);
+  const restored = migrateSave(JSON.parse(JSON.stringify(p.state)));
+  expect(conclaveArtTell(restored)).toContain(clue);
+  const pass = structuredClone(restored);
+  pass.conclave.rival!.claim = "pass";
+  expect(validState(pass)).toBe(true);
+  for (const m of ["strike", "guard", "discern"] as const) {
+    const round = conclaveRound(restored, m, false)!;
+    const plain = conclaveRound(pass, m, false)!;
+    expect(round.damage - plain.damage).toBe(m === move ? 800 : 0);
+    expect(round.incoming - plain.incoming).toBe(m === move ? -400 : 400);
+    const fork = p.fork();
+    fork.act({ kind: "move", move: m, useHerbs: false });
+    expect(fork.state.conclave.duel).toMatchObject({ turn: 3, hp: round.battle.hp, enemy: round.battle.enemy });
+    expect(fork.state).toMatchObject({ month: s.month, seed: s.seed, herbs: s.herbs });
+    expect(conclaveArtTell(fork.state)).toContain("方才");
+    expect(conclaveRound(fork.state, m, false)?.exchange.note).not.toContain("缆");
+  }
+  const art = conclaveRound(restored, "guard", true, "springBind")!;
+  expect(art.exchange.note).toContain("缆");
+  p.act({ kind: "move", move: "guard", useHerbs: true, art: "springBind" });
+  expect(p.state.conclave.duel).toMatchObject({ hp: art.battle.hp, enemy: art.battle.enemy });
+  expect(p.state.herbs).toBe(s.herbs - art.herbs);
+});
+
+it("争符失手仍要应对回缆，分拓和直接让行不添追击", () => {
+  for (const s of [play(first, "lamp"), play(late, "lamp", "sink")])
+    expect(conclaveArtTell(thirdExchange(s).state)).toContain("贺崇");
+  for (const s of [first, play(late, "lamp", "split"), play(first, "wake")]) {
+    const p = thirdExchange(s);
+    expect(conclaveArtTell(p.state)).toBe("");
+    expect(conclaveRound(p.state, "strike")!.exchange.note).not.toContain("缆");
   }
 });
 it("v96 不伪造争符经历，非法时间、动作、跨版本夹带与提前止争拒绝", () => {
@@ -287,10 +340,22 @@ it("外殿可点贺崇查缆，收下符纹后返回守珠傀儡，独取报价�
     await click("button.wake");
     await click("button.sink");
     expect(result(s.value)).toBe("won");
+    expect(host.querySelector(".debt .voice")?.textContent).toContain("空手");
+    expect(host.querySelector(".debt svg.loose")).not.toBeNull();
     await click(".debt .leave");
     await click("[data-hotspot=arena]");
     expect(host.textContent).toContain("守珠傀儡首合承伤最多减 600");
+    expect(host.textContent).toContain("第三合贺崇会从侧岸抛缆");
     expect(host.querySelector("[data-hotspot=old-debt]")).toBeNull();
+    const p = thirdExchange(s.value);
+    s.value = p.state;
+    await nextTick();
+    expect(host.querySelector('.bank img[alt="贺崇"]')).not.toBeNull();
+    expect(host.querySelector('.bank .cast.loose')).not.toBeNull();
+    p.act({kind:"move",move:"discern",useHerbs:false});
+    s.value = p.state;
+    await nextTick();
+    expect(host.querySelector(".bank")).toBeNull();
   } finally {
     app.unmount();
   }

@@ -14,7 +14,7 @@ const flightWind = { ambient: "mountain-wind", quietAmbience: true } as const;
 export const travelSounds = {
   firstSword: { ...flightWind, music: "first-sword-flight" },
   sword: { ...flightWind, music: "sword-road" },
-  lesson: flightWind,
+  lesson: { ...flightWind, music: "sword-lesson" },
   cloud: { ...flightWind, music: "cloud-road" },
   void: { ...flightWind, music: "void-road" },
   coast: { music: "sailing-road", ambient: "open-sea", start: "boat-cast-off", arrive: "boat-dock" },

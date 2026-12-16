@@ -10,7 +10,7 @@ it("scores qi battles and the interval between them, and clears combat on the ti
   const s = createGame("听音", "wood", 42);
   s.qiJourney.node = 1;
   s.qiJourney.duel = { hp: 10, enemy: 20, turn: 0, effect: "none" };
-  expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "trial", ambient: "waterside" });
+  expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "crossing-blades", ambient: "waterside" });
   s.qiJourney.duel = null;
   s.qiJourney.node = 2;
   expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "mystery", ambient: "waterside" });
@@ -40,7 +40,7 @@ it("scores the method that actually carried the player through the first spring"
     expect(after.qiJourney.duel?.turn).toBe(0);
     expect(actionSound(before, after, intent)).toBe(cue);
     expect(journeySound(after, after, intent)).toBeNull();
-    expect(gameAudioScene(after, "", "药谷淬脉泉")).toEqual({ music: "trial", ambient: "waterside" });
+    expect(gameAudioScene(after, "", "药谷淬脉泉")).toEqual({ music: "crossing-blades", ambient: "waterside" });
   }
 
   const locked = { type: "qiJourney", action: "meridian" } as const;
@@ -67,7 +67,7 @@ it("keeps foundation location music in its visible panel and all duel systems ta
     effect: "none",
     aid: false,
   };
-  expect(gameAudioScene(s, "world", "听松山居").music).toBe("frontier");
+  expect(gameAudioScene(s, "world", "听松山居").music).toBe("iron-pass");
   s.foundationJourney.duel = null;
   s.social.arena.duel = {
     opponent: 0,
@@ -77,7 +77,7 @@ it("keeps foundation location music in its visible panel and all duel systems ta
     turn: 0,
     log: [],
   };
-  expect(gameAudioScene(s, "world", "听松山居").music).toBe("trial");
+  expect(gameAudioScene(s, "world", "听松山居").music).toBe("trade-moves");
 });
 
 it("plays defeat at capped injury and does not mistake withdrawal for defeat", () => {
@@ -168,7 +168,7 @@ it("uses unresolved tension for a missing companion, and waterside ambience for 
     aid: false,
   };
   expect(gameAudioScene(s, "world", "听松山居")).toEqual({
-    music: "frontier",
+    music: "iron-pass",
     ambient: "waterside",
   });
 });

@@ -1,0 +1,84 @@
+import type { State } from "../world";
+import { peerDates, qiEnd } from "./peer-dates";
+import { flagStep } from "./escort-flag";
+
+export type Race = "spring" | "bridge" | "ford";
+export type RaceMove = "hold" | "cross" | "wait";
+export type RaceRecord = Partial<
+  Record<Race, { month: number; move: RaceMove | "late" }>
+>;
+export const contests = ["spring", "bridge", "ford"] as const;
+
+function firstRaces(s: State) {
+  const { gong, pei } = peerDates(s);
+  if (gong === undefined || gong + 6 >= qiEnd) return [];
+  const windows = [
+    { id: "spring" as Race, start: gong + 6, end: Math.min(qiEnd, gong + 18) },
+  ];
+  if (pei !== undefined && pei > gong) {
+    const start = Math.max(pei + 12, gong + 18);
+    if (start < qiEnd)
+      windows.push({ id: "bridge", start, end: Math.min(qiEnd, start + 18) });
+  }
+  return windows;
+}
+
+// Pei saw who took the spring. Later he can cover the very route used at the bridge.
+export function answer(s: State, id: Race): RaceMove {
+  if (id === "spring") return flagStep(s) === "brace" ? "wait" : "cross";
+  if (id === "bridge")
+    return s.social.arena.races?.spring?.move === answer(s, "spring")
+      ? "cross"
+      : "wait";
+  return s.social.arena.races?.bridge?.move === answer(s, "bridge")
+    ? "hold"
+    : "cross";
+}
+export function raceOwner(s: State, id: Race) {
+  const entry = s.social.arena.races?.[id];
+  if (entry)
+    return entry.move === answer(s, id)
+      ? ("player" as const)
+      : ("peer" as const);
+}
+
+// Without an actual choice or an on-time report there is no basis for advancing a legacy peer.
+export function peiChronology(s: State) {
+  if (s.social.arena.wins < 2) return;
+  const bridge = raceOwner(s, "bridge");
+  if (!bridge) return;
+  const window = firstRaces(s).find((w) => w.id === "bridge");
+  if (!window) return;
+  const month = s.social.arena.races!.bridge!.month;
+  if (month > s.month) return;
+  const foundationAt = month + (bridge === "peer" ? 5 : 8) * 12;
+  if (foundationAt >= qiEnd) return;
+  const goldenAt = foundationAt + (bridge === "peer" ? 56 : 68) * 12;
+  return { month, bridge, foundationAt, goldenAt };
+}
+
+export function peiPath(s: State, at = s.month) {
+  const dates = peiChronology(s);
+  if (!dates || at < dates.month || at > s.month || at >= (500 - 18) * 12)
+    return;
+  const { bridge, foundationAt, goldenAt } = dates;
+  const stage =
+    at >= goldenAt ? "golden" : at >= foundationAt ? "foundation" : "qi";
+  return { stage, bridge, foundationAt, goldenAt } as const;
+}
+
+export function raceWindows(s: State) {
+  const windows = firstRaces(s);
+  if (s.realm >= 1) {
+    const path = peiChronology(s);
+    const foundation = Array.isArray(s.proofChronicle?.entries)
+      ? s.proofChronicle.entries.find((e) => e?.fact === "foundation")?.month
+      : undefined;
+    if (path && typeof foundation === "number") {
+      const start = Math.max(path.foundationAt, foundation);
+      const end = Math.min(start + 60, path.goldenAt);
+      if (start < end) windows.push({ id: "ford", start, end });
+    }
+  }
+  return windows;
+}

@@ -4,7 +4,15 @@ import { formatStones } from '../economy';
 import { retreatSpan } from './retreat/timeline';
 import { practiceOutcomeNames, type PracticeOutcome } from './practice-outcome';
 const props=defineProps<{outcome:PracticeOutcome;running:boolean}>();
-defineEmits<{close:[]}>();
+defineEmits<{close:[]; letter:[id:string]}>();
+const mail=computed(()=>props.outcome.retreat?.letter);
+const waiting=computed(()=> {
+  const t=props.outcome.retreat;
+  if (!t?.letter) return "";
+  const now=t.startMonth+t.months;
+  if (t.letter.expires && t.letter.expires <= now) return "已过期";
+  return now === t.letter.received ? "刚送到" : retreatSpan(now-t.letter.received)+"前送到";
+});
 const changes=computed(()=>props.outcome.changes.filter(c=>c.before!==c.after));
 const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n);
 </script>
@@ -18,11 +26,19 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
       </div>
     </dl>
     <p v-else>此番修行，尚无新的进益。</p>
+    <button v-if="mail" class="open-letter" @click="$emit('letter',mail.id)">
+      <span>{{mail.sender}} · {{waiting}}</span>
+      <strong>{{mail.title}}</strong><b>拆信</b>
+    </button>
     <slot />
 
   </section>
 </template>
 <style scoped>
+.open-letter{display:grid;align-items:center;text-align:left;grid-template-columns:1fr auto;column-gap:8px;width:100%;margin:9px 0;padding:7px 12px;background:linear-gradient(115deg,#fff2c8,#d5bc85);color:#372516;border:1px solid #dec58f;font:16px/1.45 serif;cursor:pointer}
+.open-letter span{font-size:14px}
+.open-letter b{grid-area:1/2/3/3;padding:3px 6px;border:1px solid #8c3926;color:#8c3926}
+.open-letter:is(:hover,:focus-visible){outline:2px solid #fff0b2}
 .practice-outcome{animation:practice-outcome-reveal .4s ease-out both}
 @keyframes practice-outcome-reveal{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.practice-outcome{animation:none}}

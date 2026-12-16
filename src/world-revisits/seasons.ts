@@ -43,10 +43,10 @@ function foundationMonth(s: State) {
   return s.proofChronicle?.entries.find(e => e.fact === "foundation")?.month;
 }
 
-export function estateGeneration(s: State) {
+export function estateGeneration(s: State, at = s.month) {
   const month = foundationMonth(s);
-  if (month == null || month > s.month) return null;
-  const months = s.month - month;
+  if (month == null || month > at) return null;
+  const months = at - month;
   return { ...estateStage(Math.floor(months / 12)), months };
 }
 

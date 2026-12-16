@@ -10,6 +10,7 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  highWater?: import("./high-water").HighWater;
   traces?: Trace[];
   /** Absent on pre-v67 encounters: finish that battle under its original rules. */
   valleyTrial?: { observed: number; lured: boolean } | null;

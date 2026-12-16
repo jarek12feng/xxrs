@@ -103,7 +103,7 @@ export const challenges: Record<BattleId, Challenge> = {
     80,
     ["discern", "guard", "strike"],
     "/art/characters/golem.webp",
-    "水渠两头，一边是快枯死的新苗，一边是积水的老根。许芦喊出父亲教他的开渠次序，阙明棠却指向另一道闸。先稳住护圃阵，才能看清这片药圃究竟靠什么活着。",
+    "水渠两头，一边是快枯死的新苗，一边是积水的老根。药工喊出家传的开渠次序，掌柜却指向另一道闸。先稳住护圃阵，才能看清这片药圃究竟靠什么活着。",
     true,
   ),
   snow: battle(
@@ -115,7 +115,7 @@ export const challenges: Record<BattleId, Challenge> = {
     180,
     ["guard", "discern", "strike", "guard"],
     "/art/characters/golem.webp",
-    "雪从两道门间卷来，主门后的阵石已被压碎，西门绳槽却仍完整。季衡握住旧闸杆：“当年我只验了这一道。”你沿绳槽踏进风口，要亲手试出另一道门能不能接人。",
+    "雪从两道门间卷来，主门后的阵石已被压碎，西门绳槽却仍完整。季衡的印只落在主门令上。你沿绳槽踏进风口，要亲手试出另一道门能不能接人。",
     true,
   ),
   frontier: battle(

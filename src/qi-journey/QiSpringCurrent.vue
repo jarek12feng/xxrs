@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import type { State } from '../world';
+import { springCord } from "./caravan";
+import { flagStep } from "../arena/escort-flag";
 import { firstSpringRetry, qiSites } from './content';
 import { springPaths, vaultPassages, passagePlan, type Passage } from './passage';
 import { qiPower } from './rules';
-import { springCrossingForecast } from './battle-forecast';
+import { springCrossingForecast, springReserve } from './battle-forecast';
 
 const props = defineProps<{ game: State; busy: boolean; reading: string }>();
 const emit = defineEmits<{ choose: [action: Passage | 'withdraw'] }>();
@@ -13,22 +15,23 @@ const section = ref<HTMLElement>();
 const options = computed(() => {
   const maxVigor = qiPower(props.game).hp;
   const { journey, qiJourney } = props.game;
-  const discoveries = springPaths.filter(action => {
+  const discoveries: Passage[] = springPaths.filter(action => {
     switch (action) {
       case 'mossStep': return qiJourney.traces?.includes("moss");
       case 'baitSnake': return qiJourney.people.beastLesson;
       case 'cutWater': return journey.main === 'blade';
       case 'drawRoots': return journey.main === 'spring';
       case 'holdBreath': return journey.main === 'breath';
+      case 'readEddy': return qiJourney.cultivation.middle;
     }
   });
+  if (springCord(props.game)) discoveries.push('caravanCord');
+  if (flagStep(props.game)) discoveries.push('escortStep');
   return [...discoveries, ...vaultPassages.filter(a => a !== 'meridian')].map(action => {
     const plan = passagePlan(props.game, action, maxVigor);
-    const displayCost = plan.lead || plan.braced || action === 'drawRoots' ? plan.cost : plan.herbs ? `灵草 ${plan.herbs} 株`
-      : plan.ward ? `护脉丹 ${plan.ward} 枚`
-      : plan.injury ? '不耗材，' + plan.cost : '不耗材';
     const first = springCrossingForecast(props.game, plan);
-    return { action, ...plan, displayCost, first };
+    const reserve = first && springReserve(first.battle.hp, first.battle.maxHp ?? maxVigor);
+    return { action, ...plan, displayCost: crossingCost(action, plan), first, reserve };
   });
 });
 const available = computed(() => options.value.filter(option => !option.error));
@@ -38,6 +41,16 @@ onMounted(() => {
   if (window.matchMedia('(max-width: 900px)').matches)
     section.value?.closest('.narrative-inspector')?.scrollIntoView({ block: 'center', behavior: 'instant' });
 });
+
+function crossingCost(action: Passage, plan: ReturnType<typeof passagePlan>) {
+  if (action === 'cutWater') return '挥剑先伤青蟒，不回气';
+  if (action === 'mossStep') return '踏雾林石纹，绕到蟒背后出手';
+  if (action === 'baitSnake') return `灵草 ${plan.herbs} 株，诱它撞向石沿`;
+  if (plan.braced || plan.discerned || action === 'drawRoots' || action === 'escortStep' || action === 'caravanCord') return plan.cost;
+  if (plan.herbs) return `灵草 ${plan.herbs} 株`;
+  if (plan.ward) return `护脉丹 ${plan.ward} 枚`;
+  return plan.injury ? '不耗材，' + plan.cost : '不耗材';
+}
 
 function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
   if (action === 'herbs') return `灵草还差 ${plan.herbs - props.game.herbs} 株。`;
@@ -50,6 +63,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
 <template>
   <section ref="section" class="spring-current" aria-label="淬脉泉逆流通行">
     <p>{{ reading }}过了这道回水便是{{ site.enemies[1].name }}。 <span class="current-vigor">剩余气势 <strong>{{ game.qiJourney.vigor }}</strong></span></p>
+    <p v-if="game.qiJourney.cultivation.middle" class="eddy-tell"><template v-if="available.some(o => o.discerned)">水下的青影拐向浅滩。</template>石桥边，一尾石鱼背上冒着水珠。</p>
     <div class="current-choices">
       <button
         v-for="option in available"
@@ -61,14 +75,28 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
       >
         <strong>{{ option.label }}</strong>
         <small>{{ option.displayCost }}</small>
-        <span>迎战气势 {{ option.vigor }}<template v-if="option.first && option.first.outcome !== 'loss'"> · {{ option.braced ? "气刃" : "辨影" }}削势 {{ option.first.damage }} · 自身余 {{ option.first.battle.hp }}</template></span>
-        <small v-if="option.first?.outcome === 'loss'" class="crossing-risk">首合{{ option.braced ? "气刃" : "辨影" }}也会败退</small>
+        <span>迎战气势 {{ option.vigor }}</span>
+        <small v-if="option.first?.outcome === 'loss'" class="crossing-risk">首合有败退风险</small>
       </button>
     </div>
     <button class="current-retreat" type="button" :disabled="busy" @click="emit('choose', 'withdraw')">
       <strong>撤回山下</strong>
       <small>撤回不添伤，也不再耗月。已用补给不退。再入谷需一月、灵石 {{ site.fee }}。{{ firstSpringRetry }}</small>
     </button>
+    <details class="crossing-preview">
+      <summary>过水后的首合推演</summary>
+      <ul>
+        <li v-for="option in available" :key="option.action">
+          <template v-if="option.first">
+            <strong>{{ option.label }}</strong><template v-if="option.lead"> 先削势 {{ option.lead }}</template> ·
+            <template v-if="option.discerned">浅滩抢攻削势 {{ option.first.damage }} · 承伤 {{ option.first.incoming }} · 自身余 {{ option.first.battle.hp }}</template>
+            <template v-else>{{ option.braced ? "气刃" : "辨影" }}试探</template>
+            <b v-if="option.first.outcome === 'loss'" class="crossing-risk"><template v-if="!option.discerned"> · 承伤 {{ option.first.incoming }} · 自身余 {{ option.first.battle.hp }}</template> · 败退</b>
+            <template v-else-if="!option.discerned"> · {{ option.reserve }}</template>
+          </template>
+        </li>
+      </ul>
+    </details>
     <details v-if="unavailable.length" class="current-shortages">
       <summary>缺哪些准备</summary>
       <ul>
@@ -88,6 +116,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
 
 .spring-current p { line-height: 1.4; margin:0; }
 .current-vigor { color: #ead7a3; font-variant-numeric: tabular-nums; }
+.eddy-tell { color: #b7e0d8; font-size: var(--scene-panel-detail, 14px); }
 .current-choices { display: grid; gap: 4px; }
 
 .spring-current .current-choice {
@@ -106,7 +135,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.current-choice .crossing-risk { color: #ffbd97; font-weight: bold; }
+.spring-current .crossing-risk { color: #ffbd97; font-weight: bold; }
 
 .spring-current .current-choice small { margin: 0; line-height: 1.3; }
 @media (min-width: 901px) and (max-height: 820px) {
@@ -118,8 +147,8 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
   .spring-current .current-retreat small { margin:0; font-size:13px; line-height:1.35; }
 }
 .spring-current .current-retreat { padding-block: 5px; background: #20342b; }
-.spring-current .current-shortages { margin: 0; }
-.current-shortages summary { color: #d7c6a0; }
-.current-shortages ul { margin: 6px 0 0; padding-inline-start: 1.3em; }
-.current-shortages li { font-size: var(--scene-panel-detail, 14px); line-height: 1.5; }
+.spring-current details { margin: 0; }
+.spring-current summary { color: #d7c6a0; }
+.spring-current ul { margin: 6px 0 0; padding-inline-start: 1.3em; }
+.spring-current li { font-size: var(--scene-panel-detail, 14px); line-height: 1.5; }
 </style>

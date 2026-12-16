@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { flagOwner } from "../arena/escort-flag";
 import { lotMark } from "./lot-mark";
+import { settledBidder } from "./bidder";
+import BidderSeat from "./BidderSeat.vue";
 import { marketEcho } from "../proof-chronicle/settlement";
 import { formatStones, validStoneAmount } from "../economy";
 import { computed, ref, watch } from "vue";
@@ -34,6 +37,7 @@ const lot = computed(() =>
     : null,
 );
 const wonLots = computed(() => auction.value?.lots.filter(entry => entry.result === "won") ?? []);
+const traces = computed(() => auction.value?.lots.map(entry => settledBidder(props.venue, entry)));
 const totalPaid = computed(() => wonLots.value.reduce((sum, entry) => sum + entry.paid, 0));
 const art = (item: string) =>
   Object.hasOwn(goldenGoods, item)
@@ -222,6 +226,7 @@ const hotspots = computed(() => [
           <li v-for="(entry, index) in auction.lots" :key="index">
             {{ lotInfo(entry.item).name }} · {{ entry.result === 'won' ? '竞得，实付 ' + formatStones(entry.paid) + '灵石' : '已让过' }}
             <small v-if="entry.item === 'cultivationNotes' && entry.result === 'won'">心得 +2 已记下，可在功法页研修。</small>
+            <small v-if="traces?.[index]" class="seat-trace">{{ traces[index] }}</small>
           </li>
         </ul>
         <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
@@ -235,9 +240,7 @@ const hotspots = computed(() => [
           </button>
           <p v-if="!live && reason({ kind: 'enter' })">{{ reason({ kind: "enter" }) }}</p>
           <template v-if="live && lot">
-            <p class="bid-price">{{ lot.price < lot.opening
-              ? "尚未有人出价"
-              : `对手现价 ${formatStones(lot.price)}灵石` }}</p>
+            <BidderSeat :auction="auction" :owner="flagOwner(game)" />
             <small v-if="reason({ kind: 'bid' })" class="action-reason">{{ reason({ kind: "bid" }) }}</small>
             <div class="bid-controls">
               <button :disabled="busy || !!reason({ kind: 'bid' })" @click="act({ kind: 'bid' })">
@@ -247,7 +250,7 @@ const hotspots = computed(() => [
                 放弃本拍
               </button>
             </div>
-            <small>可用 {{ formatStones(game.stones) }}灵石</small>
+            <small>可用 {{ formatStones(game.stones) }}灵石 · 落槌竞得才付款</small>
           </template>
           <details :open="!live" class="budget-settings"><summary>出价上限 {{ formatStones(auction.budget) }}灵石 · 调整</summary>
           <div class="budget-controls">
@@ -275,7 +278,7 @@ const hotspots = computed(() => [
             <p v-if="lot.item === 'cultivationNotes' && game.study <= 2">
               落槌即得 · 心得 {{ game.study }} → {{ game.study + 2 }}。研修功法另备灵石与灵草，心得保留。
             </p>
-            <p class="bid-reply" role="status">{{ game.treasures.last }}</p>
+            <p v-if="auction.index > 0 && lot.price < lot.opening" class="bid-reply" role="status">{{ game.treasures.last }}</p>
           </template>
         </template>
       </template>
@@ -416,6 +419,10 @@ const hotspots = computed(() => [
 
 <style scoped>
 @media (min-width: 901px) {
+  /* With the auctioneer above the choices, keep both bids on screen at 720p. */
+  .auction-world.bidding:not([data-venue="market"]) { --story-aside-width:clamp(340px,36%,480px); }
+  .auction-world.bidding:not([data-venue="market"]) .lot-preview { order:1; }
+  .auction-world.bidding:not([data-venue="market"]) .bid-controls { grid-template-columns: 3fr 2fr; }
   .auction-world.bidding[data-venue="market"] :deep(.narrative-inspector) {
     left: 22px;
     right: auto;
@@ -426,10 +433,10 @@ const hotspots = computed(() => [
   }
 }
 .auction-world.bidding .lot-preview { margin-block: 0 4px; }
+.auction-world.bidding :deep(.inspector-actions) { gap:5px; }
+.auction-world.bidding .budget-settings summary { margin-block:4px; }
 .auction-world.bidding .lot-preview :is(h4, p) { margin-block: 2px; }
-.auction-world .bid-price {
-  margin: 0;
-}
+.seat-trace { display:block; color:#efcf8b; }
 .auction-world.bidding :deep(.inspector-status) {
   display: none;
 }

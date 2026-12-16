@@ -2,6 +2,7 @@ import type { State } from "../../world";
 import { combatUnit, type Move } from "../../combat";
 import { mirrorOwner } from "../../foundation-journey/moon/record";
 import { oldGrudge, result } from "./record";
+import { cordTell, cordTurn } from "./return-cord";
 
 const unit = combatUnit(2);
 const flash = 4;
@@ -27,11 +28,11 @@ export function mirrorTell(s: State) {
   const d = s.conclave.duel;
   return d?.kind === "vault" && d.index === 0 && d.turn === 1
     ? mirrorWarning(s)
-    : "";
+    : cordTell(s);
 }
 export function mirrorTurn(s: State, move: Move) {
   const d = s.conclave.duel;
-  if (!d || d.kind !== "vault" || d.index !== 0 || d.turn !== 1) return [];
+  if (!d || d.kind !== "vault" || d.index !== 0 || d.turn !== 1) return cordTurn(s, move);
   const owner = mirrorOwner(s);
   function hit(damage: number, incoming: number, note: string) {
     return [{ phase: "exchange" as const, damage, incoming, note }];

@@ -177,7 +177,7 @@ createApp({
             h("summary", "覆盖范围与验证边界"),
             h(
               "p",
-              `列表含 ${travelPreviewCases.length} 个代表案例，涵盖实际路线适配器的 ${new Set(travelPreviewCases.map((c) => c.domain)).size} 个活动域。内陆、序章、青嶂、雾岭、炼气试炼、金丹云壁、海上古渡/遗迹/拍卖、离照、诸宗会/归潮及旧事、同行、擂台、差事均可选择。`,
+              `列表含 ${travelPreviewCases.length} 个代表案例，涵盖实际路线适配器的 ${new Set(travelPreviewCases.map((c) => c.domain)).size} 个活动域。内陆、序章、青嶂、雾岭、炼气试炼、金丹云壁、海上古渡/遗迹/拍卖、离照、诸宗会/归潮及旧事、同行、护送、差事均可选择。`,
             ),
             h(
               "p",

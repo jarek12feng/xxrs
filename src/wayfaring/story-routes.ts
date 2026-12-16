@@ -69,7 +69,7 @@ export function coastalPassagePath(from: string, to: string) {
     ? [from, "wall", to] : [from, to];
 }
 export interface StoryRoute {
-  domain: "nascentJourney" | "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "arena" | "service";
+  domain: "nascentJourney" | "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "service";
   intent: Intent;
   from: string;
   to: string;
@@ -95,7 +95,7 @@ export function storyLocation(s: State, domain: StoryRoute["domain"]) {
   if (domain === "valley" || domain === "peak" || domain === "oldSea") return s.journey.maps[domain === "oldSea" ? "sea" : domain] ? "site" : "home";
   if (domain === "pact") return ["inside", "betrayed"].includes(s.secretPact.stage) ? "inner" : "frontier";
   if (domain === "contest") return ["entered", "finished"].includes(s.sectContest.stage) ? "court" : "home";
-  if (domain === "escort") return s.expedition.duel ? "site" : "camp";
+  if (domain === "escort") return s.expedition.duel ? "site" : s.adventure.road.stage;
   if (domain === "opening")
     return s.adventure.step === "home"
       ? "shrine"
@@ -173,9 +173,13 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     const back=intent.action==='withdraw';
     const encounter=encounters[s.expedition.cleared];
     if(!encounter)return null;
-    return pair('escort','青嶂药路 · '+encounter.name,back?'site':'camp',back?'camp':'site',
-      back?[encounter.name,'山口行营']:['山口行营',encounter.name],s.expedition.cleared===2?60:30,
+    const origin = s.adventure.road.stage;
+    const name = roadScenes[origin].name;
+    const route = pair('escort','青嶂药路 · '+encounter.name,back?'site':origin,back?origin:'site',
+      back?[encounter.name,name]:[name,encounter.name],s.expedition.cleared===2?60:30,
       {error:expeditionError(s,intent.action),months:back?0:1,stones:back?0:encounter.cost});
+    if (!back) route.note = "筹备一月，抵达才扣补给。若中途赴约，回来须重新筹备。";
+    return route;
   }
   if (intent.type==='qiJourney' && (/^prep:(medicine|sect|wander):trial$/.test(intent.action) || (intent.action==='withdraw' && s.qiJourney.trial))) {
     const back=intent.action==='withdraw';

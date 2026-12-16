@@ -10,6 +10,7 @@ export interface MilestoneFeedback {
   horizon?: { image: string; years: number };
   companion?: string;
   companionFacing?: number;
+  formal?: boolean;
   guests?: {name: string; art: string}[];
   title: string;
   hero: string;
@@ -69,7 +70,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
     ],
   };
   if (!before.nascentSoul.emerged && after.nascentSoul.emerged) return {...actor, kind:'emergence', title:'长关已尽 · 平安出关', background:'/art/world-story/golden/dao-discussion-terrace.webp', beats:['静室门开，庭前灯火照见来路。','你收拢护体灵息，走入庭中。','平安消息已经送出；观礼或简礼，仍由你自己决定。']};
-  if (before.nascentSoul.celebration !== after.nascentSoul.celebration && ['formal','simple'].includes(after.nascentSoul.celebration)) return {...actor,kind:'ceremony',title:after.nascentSoul.celebration==='formal'?'元婴观礼 · 宾主相见':'旧识简礼 · 一盏清茶',background:'/art/world-story/golden/dao-discussion-terrace.webp',guests:ceremonyGuests(after.nascentSoul.guests),beats:['庭前礼案已设，书函依次陈放。',after.nascentSoul.guests.length ? '到场者：'+after.nascentSoul.guests.join('、')+'。' : '庭中没有来客，你将平安书函收妥。','礼仪已定，古渡测绘队送来潮隙复起的消息。下一程可亲赴勘察。']};
+  if (before.nascentSoul.celebration !== after.nascentSoul.celebration && ['formal','simple'].includes(after.nascentSoul.celebration)) return {...actor,kind:'ceremony',formal:after.nascentSoul.celebration==='formal',title:after.nascentSoul.celebration==='formal'?'元婴观礼 · 宾主相见':'旧识简礼 · 一盏清茶',background:'/art/world-story/golden/dao-discussion-terrace.webp',guests:ceremonyGuests(after.nascentSoul.guests),beats:['庭前礼案已设，书函依次陈放。',after.nascentSoul.guests.length ? '到场者：'+after.nascentSoul.guests.join('、')+'。' : '庭中没有来客，你将平安书函收妥。','礼仪已定，古渡测绘队送来潮隙复起的消息。下一程可亲赴勘察。']};
   const oldReunion=before.goldenStory.reunion.stage, newReunion=after.goldenStory.reunion.stage;
   const goldenMeet=oldReunion==='invited' && newReunion==='met';
   const goldenDepart=oldReunion==='shared' && newReunion==='departed';

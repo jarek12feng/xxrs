@@ -2,7 +2,9 @@
 import { computed, ref, watch } from "vue";
 import type { State } from "../../world";
 import type { Move } from "../../combat";
-import { readiness } from "../../combat/game";
+import SignalFlag from "./SignalFlag.vue";
+import { flagBearer } from "./flag";
+import { useSceneScore } from "../../presentation/scene-score";
 import { characterArt, heroArt } from "../../presentation/art";
 import NarrativeStage from "../../scene2d/NarrativeStage.vue";
 import CombatField from "../../scene2d/combat/CombatField.vue";
@@ -11,10 +13,10 @@ import { autoBattleContext } from "../../scene2d/combat/auto-battle";
 import { placeArt } from "../scene-points";
 import { nascentJourneyQuote } from "../rules";
 import { opponentFlip } from "../../scene2d/combat/facing";
-import { reply, battleLine } from "./dialogue";
+import { reply, battleLine, northernGesture } from "./dialogue";
 import { cast, councilTitle, terms, warLabel } from "./story";
 import { warChoices } from "./rules";
-import { foe, moves, warRound, warTell } from "./bout";
+import { foe, moves, rounds, warRound, warTell, warPosition } from "./bout";
 import {
   fronts,
   places,
@@ -33,12 +35,10 @@ const j = computed(() => props.game.nascentJourney);
 const w = computed(() => j.value.war);
 const fight = computed(() => w.value?.fight);
 const b = computed(() => fight.value?.battle);
-const enemy = computed(() =>
-  fight.value ? foe(props.game, fight.value.field) : undefined,
-);
+const position = computed(() => warPosition(props.game));
+const enemy = computed(() => position.value?.enemy);
 const page = computed(() => cast(props.game));
 const selected = ref<WarMove>();
-const heroLine = computed(() => reply(props.game, selected.value));
 const error = computed(() =>
   selected.value ? nascentJourneyQuote(props.game, selected.value).error : "",
 );
@@ -55,13 +55,60 @@ const receipt = ref("");
 const summary = ref("");
 const slot = computed(() => frontAt(j.value.location));
 const showList = ref(false);
+const inspecting = ref(false);
+const flag = computed(() =>
+  !selected.value &&
+  !receipt.value &&
+  !showList.value &&
+  actions.value.includes("fightSiege")
+    ? flagBearer(w.value, props.game.month)
+    : undefined,
+);
+const he = computed(() => northernGesture(props.game, selected.value));
+const speaker = computed(() =>
+  inspecting.value && flag.value ? flag.value : page.value,
+);
+const heroLine = computed(() =>
+  inspecting.value && flag.value
+    ? flag.value.reply
+    : reply(props.game, selected.value),
+);
+watch(flag, (value) => {
+  if (!value) inspecting.value = false;
+});
+useSceneScore(() => {
+  if (fight.value) return;
+  if (inspecting.value && flag.value)
+    return { chapter: "nascentJourney", music: "lamps", dialogue: true };
+  if (j.value.location !== "ferry") return;
+  const music = pendingHe(w.value)
+    ? "one-brush"
+    : receipt.value && w.value?.feud && !w.value.side
+      ? "parting"
+      : undefined;
+  if (music) return { chapter: "nascentJourney", music, dialogue: true };
+});
 const options = computed(() =>
   Object.values(moves).map((kind, i) => {
     const move = (Object.keys(moves) as Move[])[i]!;
+    const forecast = warRound(props.game, move, position.value) ?? undefined;
     return {
       id: move,
       label: warLabel(props.game, kind),
-      forecast: warRound(props.game, move) ?? undefined,
+      forecast,
+      brief: enemy.value?.pressure?.counter
+        ? move === "guard"
+          ? "让半步卸力，少伤敌"
+          : move === "strike"
+            ? "贴身迎击，抢他空门"
+            : "分神辨影，借虚招还击"
+        : undefined,
+      warning:
+        forecast?.outcome === "loss"
+          ? forecast.battle.hp <= 0
+            ? "此招气势将尽"
+            : "此招逾限落败"
+          : undefined,
     };
   }),
 );
@@ -160,14 +207,20 @@ function ownership(k: Front) {
       <CombatBar
         :turn="b.turn"
         :player="b.hp"
-        :player-max="readiness(game, 1).hp"
+        :player-max="position!.power.hp"
         :enemy="b.enemy"
         :enemy-max="enemy.hp"
         :enemy-name="enemy.name"
         :auto-battle="auto"
         :options="options"
         :busy="busy"
-        :tell="warTell(game)"
+        :tell="warTell(game, position)"
+        :objective="
+          (enemy.pressure?.counter ? '借势反击 · ' : '') +
+          (b.turn + 1 === rounds(fight.field)
+            ? '最后一合'
+            : '限 ' + rounds(fight.field) + ' 合')
+        "
         :retreat-label="
           fight.field === 'he'
             ? '退场 · 永失头筹'
@@ -208,7 +261,7 @@ function ownership(k: Front) {
         {{ j.location === "ferry" ? "回到归舟" : "回到现场" }}
       </button>
     </header>
-    <div class="portraits">
+    <div class="portraits" :class="{ north: he && !receipt }">
       <img
         v-if="!receipt && !w?.siege && !page.su"
         class="speaker-hero"
@@ -216,13 +269,29 @@ function ownership(k: Front) {
         :alt="game.name"
       />
       <img
-        v-if="!w?.siege && !receipt"
+        v-if="inspecting && flag"
+        class="turn-in"
+        :src="
+          flag.name === '阿砚'
+            ? '/art/foundation-journey/ferry-guard.webp'
+            : '/art/nascent-journey/stay-apprentice-wait.webp'
+        "
+        :alt="flag.name"
+      />
+      <img
+        v-else-if="he && !receipt"
+        :src="`/art/reunions/he-${he.pose}.webp`"
+        :class="{ 'turn-in': !page.su, 'he-ready': he.pose === 'ready' }"
+        :data-stance="he.pose"
+        alt="贺崇"
+      />
+      <img
+        v-else-if="!w?.siege && !receipt"
         :src="'/art/' + page.art + '.webp'"
         :class="{
           'turn-in':
             !page.su &&
             (opponentFlip('/art/' + page.art + '.webp') < 0 ||
-              page.art === 'secret-pact/he-chong-field-v1' ||
               page.art === 'characters/market-steward'),
         }"
         :alt="page.name"
@@ -245,10 +314,15 @@ function ownership(k: Front) {
         :alt="game.name"
       />
     </div>
-    <aside v-if="!receipt && !w?.siege">
-      <b>{{ page.name }}</b
-      >　{{ page.voice }}
-      <p v-if="page.su"><b>苏婉宁</b>　{{ page.su }}</p>
+    <SignalFlag
+      v-if="flag"
+      :open="inspecting"
+      @inspect="inspecting = !inspecting"
+    />
+    <aside v-if="!receipt && !w?.siege" aria-live="polite">
+      <b>{{ speaker.name }}</b
+      >　{{ he?.voice ?? speaker.voice }}
+      <p v-if="page.su && !selected"><b>苏婉宁</b>　{{ page.su }}</p>
     </aside>
     <article>
       <template v-if="receipt"
@@ -408,6 +482,9 @@ article {
   display: flex;
   justify-content: space-evenly;
 }
+.portraits.north { display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%;justify-items:center }
+.portraits.north img { width:100%;max-width:100%;min-width:0 }
+.portraits.north img.he-ready { width:115%;max-width:115% }
 .portraits img {
   height: 100%;
   max-width: 54%;
@@ -427,8 +504,8 @@ button {
   padding: 0.42em 0.74em;
   background: #22433f;
 }
-button:hover,
-button:focus-visible {
+button:not(.signal-flag):hover,
+button:not(.signal-flag):focus-visible {
   outline: 2px solid #f6d79f;
   background: #64482a;
 }

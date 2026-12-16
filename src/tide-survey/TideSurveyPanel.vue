@@ -6,7 +6,10 @@ import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
 import { deepSenseRequired, tideKnown, tideQuote } from "./index";
-import { canJoinSuSurvey, suAgendaEncounter, suAgendaShoreText, suAgendaStatus } from "../friend-journey/agenda";
+import { canJoinSuSurvey, suAgendaEncounter, suAgendaStatus } from "../friend-journey/agenda";
+import ShoreInvitation from "../friend-journey/ShoreInvitation.vue";
+import ShoreChart from "../friend-journey/ShoreChart.vue";
+import { shoreChart } from "../friend-journey/shore-chart";
 const props = defineProps<{ game: State; busy: boolean; chartAvailable?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; chart: [] }>();
 
@@ -23,7 +26,9 @@ const sharedError = computed(() => shallow.value.error === deep.value.error ? sh
 const encounter = computed(() => suAgendaEncounter(props.game));
 const together = computed(() => canJoinSuSurvey(props.game));
 const surveyStatus = computed(() => suAgendaStatus(props.game));
-const surveyResult = computed(() => props.game.suAgenda?.result);
+const chart = computed(() => encounter.value === "returned" && props.game.suAgenda
+  ? shoreChart(props.game.suAgenda, props.game.friendJourney, props.game.month) : undefined);
+const solo = computed(() => !together.value && encounter.value === "waiting" && !alreadyExplored.value);
 </script>
 <template>
   <section v-if="tideKnown(game)" aria-label="潮隙侧廊" class="tide-survey">
@@ -32,28 +37,25 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
       <p v-if="game.suAgenda.interruptedAt !== undefined">苏婉宁抚平湿页上的折痕：「上回量到这儿。余下那截，我再走一趟。」</p>
       <p v-else-if="game.suAgenda.reply?.answer === 'declined'">苏婉宁将绳头系回腰间：「信收到了。你忙你的，近壁这几笔我自己量。」</p>
       <p v-else-if="alreadyExplored">{{ surveyStatus }}。</p>
-      <p v-else>苏婉宁拿指甲在潮尺上掐住一格：「要一道走，回我那封信。我给你留一股绳。」</p>
+      <ShoreInvitation v-else :game="game" :busy="busy" :edition="game.suAgenda.edition" @act="emit('act', $event)" />
     </template>
     <p v-else-if="encounter === 'away'">湿石上搁着她的副图夹。守潮人指向刚露出的水线，她已沿近壁下去。</p>
-    <div v-else-if="encounter === 'returned' && game.suAgenda && surveyResult" class="survey-record" role="status">
-      <p>{{ suAgendaShoreText(game.suAgenda) }}</p>
-      <small v-if="game.month === surveyResult.occurredAt">测页刚带回古渡，图台次月可查。</small>
-    </div>
+    <ShoreChart v-else-if="chart" :key="game.month" :chart="chart" :busy="busy" />
     <p v-else-if="game.suAgenda && !game.suAgenda.result">{{ surveyStatus }}。</p>
     <button v-if="chartAvailable && (encounter === 'returned' || alreadyExplored)" type="button" :disabled="busy" @click="emit('chart')">到图台查看测记</button>
-    <p v-if="sharedError" class="availability">{{ sharedError }}</p>
+    <p v-if="sharedError && !(chart && alreadyExplored)" class="availability">{{ sharedError }}</p>
     <template v-if="!alreadyExplored">
       <small>第{{ shallow.opens }}月退潮，第{{ shallow.closes }}月前返渡。<br />每趟耗灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</small>
-      <p v-if="!sharedError">绳钉顺着近壁的石阶排下去。过了深廊折角，两道水痕都往暗处收拢。</p>
+      <p v-if="!sharedError && !encounter">绳钉顺着近壁的石阶排下去。过了深廊折角，两道水痕都往暗处收拢。</p>
       <div class="survey-choice">
         <button :disabled="busy || !!shallow.error" @click="emit('act', { type: 'tideSurvey', action: 'careful' })">
-          {{ together ? "与苏婉宁核测浅廊" : "循旧绳勘察浅廊" }} · {{ shallow.months }}月
+          {{ together ? "与苏婉宁核测浅廊" : solo ? "独自勘察浅廊" : "循旧绳勘察浅廊" }} · {{ shallow.months }}月
         </button>
         <small v-if="shallow.error && !sharedError">{{ shallow.error }}</small>
       </div>
       <div class="survey-choice">
         <button :disabled="busy || !!deep.error" @click="emit('act', { type: 'tideSurvey', action: 'deep' })">
-          {{ together ? "与苏婉宁深入辨潮纹" : "深入侧廊辨潮纹" }} · {{ deep.months }}月
+          {{ together ? "与苏婉宁深入辨潮纹" : solo ? "独自深入辨潮纹" : "深入侧廊辨潮纹" }} · {{ deep.months }}月
         </button>
         <small class="survey-risk">辨不清深处回潮须折返，伤势 +1。</small>
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
@@ -66,7 +68,11 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
         <small>不借潮力时，深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采灵草{{ shallow.reward.herbs }}；{{ deep.success ? `深廊可采灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
       </details>
     </template>
-    <p v-if="game.tideSurvey.edition" class="last">上回探潮 · 第{{ game.tideSurvey.finished }}月<br>{{ lastReading }}</p>
+    <details v-if="chart && alreadyExplored" class="survey-estimate">
+      <summary>此行采获与下次退潮</summary>
+      <p>{{ lastReading }}</p><small>{{ sharedError }}</small>
+    </details>
+    <p v-else-if="game.tideSurvey.edition" class="last">上回探潮 · 第{{ game.tideSurvey.finished }}月<br>{{ lastReading }}</p>
   </section>
 </template>
 <style scoped>
@@ -76,7 +82,6 @@ const surveyResult = computed(() => props.game.suAgenda?.result);
 .survey-choice button small { margin-top: 1px; }
 .survey-risk { color: #f5bd97; }
 .availability { color: #f0d89e; }
-.survey-record { color: #f1dfb3; }
 .tide-survey .last { margin-top: 12px; color: #e8d5a1; }
 button { min-height: 36px; }
 </style>

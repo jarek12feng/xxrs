@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { sealKnot } from "./pouch-knot";
+import ThreadDiagram from "./ThreadDiagram.vue";
+import MeridianCurrent from "./MeridianCurrent.vue";
 import PillFurnace from "./PillFurnace.vue";
 import SealedPillCase from "./SealedPillCase.vue";
+import { shoulderCurrent } from "./road-insight";
 import { furnaceSigns } from "./pill-furnace";
 import { crossedSeal, sealClue } from "./relic-seal";
 import { dutySituations, dutyOptions, isDuty } from "./duties";
@@ -42,6 +46,14 @@ const image = computed(() =>
 );
 const furnace = computed(() => w.value?.kind === "alchemy" ? furnaceSigns(w.value) : null);
 const crossed = computed(() => !!w.value && crossedSeal(w.value));
+const knot = computed(() => sealKnot(props.game));
+const inspected = ref<number>();
+const inspecting = computed(() => !!knot.value && inspected.value === w.value?.turn);
+function selectWork(id: string) {
+  active.value = id;
+  if (knot.value) inspected.value = w.value?.turn;
+}
+const current = computed(() => shoulderCurrent(props.game));
 const rootClue = computed(() => (w.value?.pressure ?? 0) > 1
   ? "石缝里的水一阵阵上涌，芝草的细根被扯得笔直。"
   : "水贴着石缝慢慢淌过，芝草的细根松了下来。");
@@ -87,6 +99,8 @@ const options = computed(() =>
           ["circulate", "整股行气", "周天+2、脉压+2、灵息−2"],
           ["spread", "分股行气", "周天+1、脉压+1、灵息−1"],
           ["ease", "舒缓经脉", "脉压−3、灵息−1"],
+          ...(current.value ? [["channelCurrent", current.value.name,
+            `周天+${current.value.progress}、脉压−${current.value.relief}、灵息−${current.value.cost}`]] : []),
         ],
         herb: [
           ["brace", "布绳护根", "灵流−1、余力−1"],
@@ -127,7 +141,7 @@ const reason = (id: string) =>
 </script>
 <template>
   <NarrativeStage
-    :class="{ 'cultivation-prop-field': physicalProp }"
+    :class="{ 'cultivation-prop-field': physicalProp || kind === 'circulation' }"
     :title="title"
     :heading-id="headingId"
     :image="image"
@@ -138,7 +152,7 @@ const reason = (id: string) =>
         : kind === 'relic'
           ? sealHint
           : kind === 'circulation'
-            ? '贯通小周天，脉压达到5便会散功。'
+            ? (current ? current.hint + '脉压到5会散功。' : '贯通小周天，脉压达到5便会散功。')
             : kind === 'herb'
               ? rootClue
               : '完成眼前事务，验收后才有报酬。'
@@ -150,22 +164,23 @@ const reason = (id: string) =>
           kind === 'circulation'
             ? '经脉与灵息'
             : kind === 'relic'
-              ? '查看丹匣封纹'
+              ? (knot ? '察看匣角的活结' : '查看丹匣封纹')
               : kind === 'herb'
               ? '查看玉髓芝根脉'
               : kind === 'alchemy' ? '查看丹炉'
                 : kind === 'herbs' ? '看药碗与药签' : kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
-        x: physicalProp ? 48 : 57,
-        y: kind === 'herb' ? 75 : physicalProp ? 68 : 55,
+        x: kind === 'relic' ? 43 : kind === 'circulation' ? 47 : physicalProp ? 48 : 57,
+        y: kind === 'circulation' ? 60 : kind === 'herb' ? 75 : physicalProp ? 68 : 55,
       },
     ]"
     :active="active"
-    @select="active = $event"
+    @select="selectWork"
     @close="active = ''"
   >
-    <template v-if="physicalProp" #prop-work>
-      <PillFurnace v-if="kind === 'alchemy' && w" class="prop-art" :work="w" />
-      <SealedPillCase v-else-if="kind === 'relic'" class="prop-art" :loosened="w?.progress ?? 0" :crossed="crossed" />
+    <template v-if="physicalProp || kind === 'circulation'" #prop-work>
+      <MeridianCurrent v-if="kind === 'circulation' && w" class="prop-art" :work="w" :current="!!current" />
+      <PillFurnace v-else-if="kind === 'alchemy' && w" class="prop-art" :work="w" />
+      <SealedPillCase v-else-if="kind === 'relic'" class="prop-art" :loosened="w?.progress ?? 0" :crossed="crossed" :left-loose="knot?.leftLoose ?? null" />
       <img v-else class="jade-herb prop-art" src="/art/scene2d/valley-herb-roots.webp" alt="" />
     </template>
     <template v-if="furnace" #notes><p>药笺上写着：“芝吐白髓，二液牵丝，金珠断尾。”</p></template>
@@ -177,7 +192,7 @@ const reason = (id: string) =>
         :facing="1"
         :label="game.name"
       />
-      <div v-if="w && !physicalProp"
+      <div v-if="w && isDuty(w.kind)"
         class="practice-object"
         :class="w.kind"
         :style="{ '--pressure': w.pressure }"
@@ -195,28 +210,43 @@ const reason = (id: string) =>
           src="/art/items/manual-herb.webp"
           alt=""
         /><span>{{
-          w.kind === "circulation"
-            ? "小周天"
-            : w.kind === "watch"
+          w.kind === "watch"
               ? "引路灯"
               : w.kind === "copy" ? "原签与校本" : "药碗与药签"
         }}</span>
       </div>
     </template>
     <p v-if="state" class="state" role="status">{{ state }}</p>
-    <p v-if="physicalProp" class="situation" aria-live="polite">{{ situation }}</p>
-    <p v-if="w">{{ game.qiJourney.cultivation.last }}</p>
-    <p v-if="!physicalProp && situation" class="situation">{{ situation }}</p>
-    <div class="actions">
-      <button
-        v-for="o in options"
-        :key="o[0]"
-        :disabled="busy || !!reason(o[0]!)"
-        @click="act(o[0]!)"
-      >
-        {{ o[1] }}<small>{{ reason(o[0]!) || o[2] }}</small>
+    <template v-if="knot && inspecting">
+      <ThreadDiagram :left-loose="knot.leftLoose" />
+      <p>{{ knot.sign }}这双环和青线药囊里的一模一样。</p>
+      <p class="risk">抽线耗灵息 2。{{ knot.danger }}</p>
+      <div class="actions">
+        <button :disabled="busy || !!reason('pullLeft')" @click="act('pullLeft')">抽左线</button>
+        <button :disabled="busy || !!reason('pullRight')" @click="act('pullRight')">抽右线</button>
+      </div>
+      <button @click="inspected = undefined">放下线头，照旧解封</button>
+    </template>
+    <template v-else>
+      <p v-if="physicalProp" class="situation" aria-live="polite">{{ situation }}</p>
+      <p v-if="kind === 'circulation'" class="risk">脉压满 5 或灵息耗尽，都会散功受伤。</p>
+      <p v-if="w" class="last-step" aria-live="polite">{{ current?.hint || game.qiJourney.cultivation.last }}</p>
+      <p v-if="!physicalProp && situation" class="situation">{{ situation }}</p>
+      <div class="actions">
+        <button
+          v-for="o in options"
+          :key="o[0]"
+          :class="{ recalled: o[0] === 'channelCurrent' }"
+          :disabled="busy || !!reason(o[0]!)"
+          @click="act(o[0]!)"
+        >
+          {{ o[1] }}<small>{{ reason(o[0]!) || o[2] }}</small>
+        </button>
+      </div>
+      <button v-if="knot" class="inspect-knot" :disabled="busy" @click="selectWork('work')">
+        察看匣角垂下的两根细线
       </button>
-    </div>
+    </template>
     <button :disabled="busy" @click="act('withdraw')">
       <template v-if="kind === 'relic'">
         {{ w ? '收手退回' : '退出遗府 · 丹药未取' }}
@@ -249,6 +279,11 @@ const reason = (id: string) =>
   background: #16342b99;
   box-shadow: 0 0 calc(12px + var(--pressure) * 8px) #d6a25366;
 }
+[data-stage="practice-circulation"] .last-step { min-height: 3.3em; }
+[data-stage="practice-circulation"] .actions { margin: 0; }
+.risk { color: #e7c3a0; }
+button.inspect-knot { color:#c6ebdb; border-style:dashed; }
+.actions button.recalled { background: #20534a; border-color: #96daca; }
 .practice-object i {
   height: 14px;
   width: 14px;

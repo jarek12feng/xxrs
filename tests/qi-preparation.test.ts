@@ -101,20 +101,34 @@ it("middle breakthrough and both gate rewards alone meet the foundation-12 requi
     };
     return dispatch(ready, { type: "qiJourney", action: "strike", id });
   };
-  const first = dispatch(takeMaterial(s, "vault0"), {
+  const dew = takeMaterial(s, "vault0");
+  expect(dew.foundation).toBe(5);
+  expect(dew.qiJourney.last).toContain("根基 +1");
+  expect(dew.month).toBe(s.month);
+  expect(dew.qi).toBe(120);
+  expect(dew.qiJourney.essence).toBe(true);
+  expect(dew.qiJourney.gates).toBe(0);
+  expect(dew.qiJourney.people.scales).toBe(true);
+  expect(dispatch(dew, { type: "qiJourney", action: "strike", id: "again" })).toBe(dew);
+  const full = takeMaterial({ ...s, foundation: 24 }, "full");
+  expect(full.foundation).toBe(24);
+  expect(full.qiJourney.last).not.toContain("根基 +");
+  const first = dispatch(dew, {
     type: "qiJourney",
     action: "refine",
     id: "refine0",
   });
   expect(first.qiJourney.gates).toBe(1);
-  expect(first.foundation).toBe(8);
-  const second = dispatch(takeMaterial(first, "vault1"), {
+  expect(first.foundation).toBe(9);
+  const crystal = takeMaterial(first, "vault1");
+  expect(crystal.foundation).toBe(9);
+  const second = dispatch(crystal, {
     type: "qiJourney",
     action: "refine",
     id: "refine1",
   });
   expect(second.qiJourney.gates).toBe(2);
-  expect(second.foundation).toBe(12);
+  expect(second.foundation).toBe(13);
 });
 function ready() {
   let s = createGame("阶段夹具", "wood");

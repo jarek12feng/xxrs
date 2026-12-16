@@ -18,12 +18,20 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
     <div class="retreat-figure"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm)" :pose="pose" :label="poseLabel" /></div>
     <div class="retreat-breath" aria-hidden="true" />
     <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>{{ poseLabel }}</small></div>
+    <p v-if="timeline.letter && moment.month >= timeline.letter.received && playing" class="retreat-envelope">
+      <span aria-hidden="true">信</span> {{ timeline.letter.sender }}来信
+    </p>
     <div class="retreat-clock" aria-live="off"><span>{{ playing ? '静坐已过' : '此番闭关' }}</span><strong>{{ retreatSpan(moment.elapsed) }}</strong><small>{{ age(timeline.startAge) }} → {{ age(moment.age) }}</small></div>
     <div class="retreat-calendar" aria-hidden="true"><i v-for="n in 12" :key="n" :class="{ current: n === moment.month % 12 + 1 }" /></div>
     <p v-if="playing || timeline.months < timeline.requestedMonths" class="retreat-end">{{ live && playing ? `本次计划 · ${retreatSpan(timeline.requestedMonths)}，可随时暂停` : timeline.months < timeline.requestedMonths ? `原拟最多${retreatSpan(timeline.requestedMonths)} · 实际${retreatSpan(timeline.months)}即出关` : `本次闭关 · ${retreatSpan(timeline.months)}` }}</p>
   </section>
 </template>
 <style scoped>
+.retreat-envelope{position:absolute;left:28px;top:43%;margin:0;max-width:30%;padding:7px 12px;font:16px/1.5 serif;color:#412d20;background:linear-gradient(165deg,#fff2c8,#d5bc85);box-shadow:0 3px 12px #1117;transform:rotate(-3deg)}
+.retreat-envelope span{color:#802e22;border:1px solid;padding:0 2px;font-size:.8em}
+@media(max-height:670px){.retreat-envelope{top:auto;bottom:12%;padding:4px 8px;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.retreat-envelope{animation:arrive .45s ease-out both}}
+@keyframes arrive{from{opacity:0;transform:translateY(-15px) rotate(3deg)}}
 .retreat-stage{position:relative;height:320px;overflow:hidden;isolation:isolate;background:linear-gradient(0deg,#0a181b 0%,#102c3280 65%),url('/scenes/moon-terrace.png') center 55%/cover;color:#f0e3c5}
 .retreat-light{position:absolute;inset:0;background:linear-gradient(125deg,#a3d2a260,transparent 65%);transition:background .5s}
 [data-season="1"] .retreat-light{background:linear-gradient(125deg,#f2d08275,transparent 65%)}

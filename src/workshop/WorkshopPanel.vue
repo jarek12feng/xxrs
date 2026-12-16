@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import { formatStones, quoteSettlement } from "../economy";
-import { materialNames, materialPrice, materialStock, buyMaterialError, type MaterialTier } from "../economy/realm";
+import { materialNames, materialPrice, materialStock, buyMaterialError, validPurchaseCount, type MaterialTier } from "../economy/realm";
 import { getEquipment, type Relic } from "../equipment";
 import { growthPreview } from "../growth-preview";
 import { formatLifeMonths } from "../progression";
@@ -14,6 +14,7 @@ import { preparationCompleted, preparationOutcome, workshopFundingStep, type Pre
 import { tempers, temperInfo, type Temper } from "./state";
 import { workshopLock, workshopLocationError, type WorkshopOrder } from "./rules";
 import WorkshopOrders from "./WorkshopOrders.vue";
+import PurchaseCount from "./PurchaseCount.vue";
 import EarnedItem from "../feedback/EarnedItem.vue";
 import { workshopYield, type ItemYield } from "../feedback/item-yield";
 
@@ -141,16 +142,20 @@ const completedRelicOrder = computed(() => {
   if (chosen.order.product !== relic.value) return "";
   return chosen.outcome ? "精炼已完成。" : "已取得法器。";
 });
+const materialCount = ref(1);
+const stock = computed(() => typeof current.value.id === "number" ? materialStock(props.game,current.value.id) : 0);
+watch([item, stock], () => { materialCount.value = 1; });
 const materialError = computed(() => {
   if (lock.value) return lock.value;
   const id = current.value.id;
-  if (typeof id === "number") return buyMaterialError(props.game, id, 1);
+  if (typeof id === "number") return buyMaterialError(props.game, id, materialCount.value);
   return id === "herbs" ? quoteSettlement(props.game, { stones: 8 }, { herbs: 4 }).error : "";
 });
 const supplyShortfall = computed(() => {
   const id = current.value.id;
   if (lock.value || !materialError.value) return 0;
-  const cost = typeof id === "number" ? materialPrice(id) : id === "herbs" ? 8 : 0;
+  if (typeof id === "number" && !validPurchaseCount(materialCount.value)) return 0;
+  const cost = typeof id === "number" ? materialPrice(id) * materialCount.value : id === "herbs" ? 8 : 0;
   return Math.max(0, cost - props.game.stones);
 });
 const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep(props.game, supplyShortfall.value) : null);
@@ -237,18 +242,19 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
 
         <div v-if="current.id === 'herbs' || typeof current.id === 'number'" class="workshop-supply">
           <p v-if="current.id === 'herbs'">获得 4 株 · 花费 8 下品灵石 · 不耗月份</p>
-          <p v-else-if="typeof current.id === 'number'">获得 1 株 · 花费 {{ formatStones(materialPrice(current.id)) }}灵石 · 不耗月份</p>
+          <PurchaseCount v-else-if="typeof current.id === 'number'" v-model="materialCount"
+            unit="株" :price="materialPrice(current.id)" :stock="stock" :disabled="busy || !!lock" />
           <button v-if="current.id === 'herbs'" :disabled="busy || !!materialError"
             @click="emit('act', {type:'supplies'})">购买灵草</button>
           <button v-else-if="typeof current.id === 'number'" :disabled="busy || !!materialError"
-            @click="emit('act', {type:'buyMaterials', tier:current.id, count:1})">购买{{ current.name }}</button>
+            @click="emit('act', {type:'buyMaterials', tier:current.id, count:materialCount})">购买{{ current.name }}</button>
           <div v-if="supplyFunding" class="workshop-supply-funding">
             <p class="workshop-reason">缺灵石 {{ formatStones(supplyShortfall) }}</p>
             <button :disabled="busy || !!supplyFunding.error" @click="emit('act', supplyFunding.intent)">{{ supplyFunding.label }}</button>
             <span>最多 {{ formatLifeMonths(supplyFunding.months) }} · 预计 +{{ supplyFunding.gain }}</span>
             <p v-if="supplyFunding.error" class="workshop-reason">{{ supplyFunding.error }}</p>
           </div>
-          <p v-else-if="materialError" class="workshop-reason">{{ materialError }}</p>
+          <p v-else-if="materialError && validPurchaseCount(materialCount)" class="workshop-reason">{{ materialError }}</p>
         </div>
 
         <details v-if="category !== 'material'" class="workshop-notes">
@@ -276,6 +282,7 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
 .workshop button:focus-visible { outline: 2px solid #f6dfae; outline-offset: 2px; }
 .workshop-detail { min-width: 0; padding: .85rem 1rem; border: 1px solid var(--line, #706249); border-radius: 10px; }
 .workshop-item-heading { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: space-between; align-items: center; }
+.workshop-detail .workshop-item-heading { padding-block:0 .25rem; margin-block:0 .35rem; }
 .workshop-item-heading h3, .workshop-section h4 { margin: 0; }
 .workshop-item-heading p, .workshop-section p { margin: .25rem 0; }
 .workshop-item-heading button, .workshop-temper-options button { margin: 0; }

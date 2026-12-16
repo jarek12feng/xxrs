@@ -10,7 +10,9 @@ import { lizhaoSetbackFeedback } from './setback-feedback';
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
-import { lizhaoMovesByFoe, type Move } from "../combat";
+import { hanArts, hanCurrent } from "./han-current";
+import { artImplement } from "../scene2d/combat/artifact-effects";
+import { lizhaoMovesByFoe, type Move, type CombatArt } from "../combat";
 import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
 import BossTell from "../scene2d/combat/BossTell.vue";
 import FinishingBlow from "../scene2d/combat/FinishingBlow.vue";
@@ -25,6 +27,7 @@ import {revisitView} from "../world-revisits/projection";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import AssayPanel from "./AssayPanel.vue";
 import TideArray from "./TideArray.vue";
+import FurnaceCurrent from "./FurnaceCurrent.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
@@ -72,14 +75,15 @@ const visibleOpponent = computed(() => shown.value?.kind ?? l.value.duel?.kind);
 const discerned = ref(false);
 const toxinChange = ref(0);
 const allocationResult = ref<ReturnType<typeof lizhaoAllocationResult>>();
-let submitted: { state: State; move: Move } | undefined;
+const lastArt = ref<CombatArt>();
+let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
 function battleSnapshot(game: State): CombatSnapshot | null {
   const duel = game.lizhao.duel;
   if (!duel) return null;
   const foe = lizhaoFoe(duel.kind);
   return {
     id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-    enemyName: foe.name, tell: foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
+    enemyName: foe.name, tell: lizhaoWindow(game)?.tide ?? hanCurrent(game)?.tell ?? foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
   };
 }
 watch(() => props.game, (after, before) => {
@@ -90,7 +94,8 @@ watch(() => props.game, (after, before) => {
   terminal.stop();
   retained.value = null;
   const previous = before.lizhao.duel;
-  const round = request?.state === before ? lizhaoRound(before, request.move) : null;
+  const round = request?.state === before ? lizhaoRound(before, request.move, request.art) : null;
+  lastArt.value = round ? request?.art : undefined;
   discerned.value = request?.move === "discern" && !!round?.exchange.correct;
   const current = after.lizhao.duel;
   toxinChange.value = previous && previous.kind !== "han" && round &&
@@ -186,8 +191,7 @@ const winningMove = computed(() => {
 const autoBattle = computed(() => {
   const duel = l.value.duel;
   if (!duel) return;
-  const pattern = lizhaoFoe(duel.kind).pattern;
-  const auto = autoBattleContext(props.game, "lizhao-" + duel.kind, duel.effect, pattern[duel.turn % pattern.length] === "guard");
+  const auto = autoBattleContext(props.game, "lizhao-" + duel.kind, duel.effect, field.value?.tell === "guard");
   if (!auto) return;
   return {
     ...auto,
@@ -210,8 +214,10 @@ const combatEffect = computed(() => {
   return beat?.phase === "strike" || beat?.phase === "impact" ? beat.snapshot.effect : "";
 });
 const tideWindow = computed(() => shown.value?.tideWindow ?? lizhaoWindow(props.game));
+const current = computed(() => tideWindow.value?.current);
 const implement = computed(() => {
   const effect = combat.beat.value?.snapshot.effect;
+  if (lastArt.value && lastArt.value !== "swordRush") return artImplement(lastArt.value);
   if (effect === "strike" || effect === "guard" || effect === "discern")
     return battleImplement(props.game, effect, discerned.value);
 });
@@ -281,30 +287,40 @@ watch(
 );
 function send(action: LizhaoAction) {
   if (props.busy || held.value || lizhaoQuote(props.game, action).error) return;
-  submitted = action.kind === "move" ? { state: props.game, move: action.move } : undefined;
+  submitted = action.kind === "move" ? { state: props.game, move: action.move, art: action.art } : undefined;
   emit("act", { type: "lizhao", action });
 }
+const backwash = computed(() => hanCurrent(props.game)?.turns);
+const arts = computed(() => hanArts(props.game));
 const combatOptions = computed(() => {
-  const commands = lizhaoMoves.map<CombatOption>((move) => {
+  function option(move: Move, art?: ReturnType<typeof hanArts>[number]): CombatOption {
     const duel = l.value.duel;
-    const round = lizhaoRound(props.game, move);
+    const round = lizhaoRound(props.game, move, art?.id);
     const p = round?.exchange;
     const han = duel?.kind === 'han';
     return {
-      id: move,
+      id: art?.id ?? move,
+      category: art ? "art" : undefined,
+      brief: art ? art.hint.split(/[，；。]/).slice(0,2).join("，") : undefined,
       forecast: round ? { ...round, outcome: round.exchange.toxin >= 100 || round.battle.hp <= 0 ? "loss" : round.outcome } : undefined,
-      label: lizhaoMovesByFoe[han ? 'han' : 'pool'][move],
-      detail: p?.herbs ? `耗草 ${p.herbs}` : "",
-      preview: p
+      label: art?.name ?? lizhaoMovesByFoe[han ? 'han' : 'pool'][move],
+      detail: art ? art.error || art.hint : p?.herbs ? `耗草 ${p.herbs}` : "",
+      preview: p && han
+        ? (p.herbs ? `耗草 ${p.herbs} · ` : "") + hanTrade[move]
+        : p && current.value
+        ? `${furnaceTrade[move]} · 积毒 ${p.toxin}${p.herbs ? ' · 耗草 ' + p.herbs : ''}`
+        : p
         ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}${han ? '' : ` / 积毒 ${p.toxin}`}`
         : "",
       warning: duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
         toxin: round.exchange.toxin >= 100,
         timeout: `十八合未决，将伤退（${injuryCost(props.game.injury, 2)}），须回港调息`,
       }) : '',
-      disabled: !!lizhaoQuote(props.game, { kind: "move", move }).error,
+      disabled: !!lizhaoQuote(props.game, { kind: "move", move, art: art?.id }).error,
     };
-  });
+  }
+  const commands = lizhaoMoves.map(move => option(move));
+  commands.push(...arts.value.map(art => option(art.move, art)));
   if (hanEscapeWindow(props.game)) {
     commands.push({
       id: "escape-shoal",
@@ -316,11 +332,23 @@ const combatOptions = computed(() => {
   }
   return commands;
 });
+const hanTrade = {
+  strike: "追上外礁能抢得先手，连追须防浪头折返",
+  guard: "守住落脚处，换位时容易丢掉他的踪迹",
+  discern: "水面映得出他的脚步，暗流却藏在脚下",
+};
+const furnaceTrade = {
+  guard: "可卸去石臂的冲劲，袖口仍会沾上黑沫",
+  strike: "阵枢露出时劲力可入炉，闭合时当心反震",
+  discern: "排出的潮毒随水走，药路能留一合",
+};
 function move(id: string) {
   if (id === "escape-shoal") {
     send({ kind: "withdraw", route: "shoal" });
     return;
   }
+  const art = arts.value.find(v => v.id === id);
+  if (art) return send({ kind: "move", move: art.move, art: art.id });
   const m = lizhaoMoves.find((v) => v === id);
   if (m) send({ kind: "move", move: m });
 }
@@ -379,10 +407,16 @@ const hero = computed(() =>
         <button v-if="!visibleOpponent && hotspots.some(p => p.id === 'opponent')"
           type="button" class="han-person" data-hotspot="opponent" aria-label="韩砺舟 · 人族修士"
           :aria-pressed="selected === 'opponent'" @click="choose('opponent')"></button>
-        <figcaption v-if="!l.duel">
+        <figcaption v-if="!l.duel && (visibleOpponent !== 'inner' || finishing)">
           {{ visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? "韩砺舟 · 已停手" : "韩砺舟" }}
         </figcaption>
       </figure>
+      <svg v-if="backwash && !beat && !held" class="han-wave" viewBox="0 0 420 95" aria-hidden="true">
+        <path d="M418 18 Q360 95 207 59 T2 65 M358 53 Q299 93 153 57 T16 73" />
+        <path d="M401 21 Q356 83 185 52 Q41 21 46 62 Q50 78 88 69" />
+        <path d="M366 61 Q317 78 247 68 T56 48 M305 47 Q241 56 177 38 T78 39" />
+      </svg>
+      <FurnaceCurrent v-if="current && !beat && !held" :current="current" />
       <template v-if="visibleOpponent === 'han' || visibleOpponent === 'inner'">
         <BossTell v-if="!held || beat" :snapshot="field" :beat="beat" />
         <FinishingBlow v-if="winningMove" :beat="beat" :move="winningMove" />
@@ -444,14 +478,14 @@ const hero = computed(() =>
         :retreat-label="l.duel.kind === 'han' ? '暂撤回港口 · 追索未了 · 不耗年月、不加伤' : '撤回港口 · 不耗年月、不加伤'"
         :retreat-disabled="!!lizhaoQuote(game, { kind: 'withdraw' }).error"
         :last-exchange="exchangeReport?.rest"
-        :help="l.duel.kind === 'han' ? '韩砺舟借浪换位时辨清外礁，可以带药脱身。取得雇契须赢下交锋。' : '辨影排毒并留下一合药路。守势可等潮退后反击；阵枢露出时，反击能打入内层。'"
+        :help="l.duel.kind === 'han' ? '韩砺舟借浪换位时辨清外礁，可以带药脱身。取得雇契须赢下交锋。' : current ? '潮毒浓时，留意袖口与炉轮之间的黑沫。石臂压来，池水能卸去冲劲。炉轮向内抽水，毒息也能倒灌进去。' : '辨影排毒并留下一合药路。守势可等潮退后反击；阵枢露出时，反击能打入内层。'"
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
         <template #result><p v-if="exchangeReport?.lead" class="lizhao-contact" role="status">{{ exchangeReport.lead }}</p></template>
         <template #preparation>
           <p class="combat-risk-summary" v-if="l.duel.kind === 'han'">限十八合，气势耗尽即陨落。暂撤时主药、辅药保留，取契须胜过韩砺舟。</p>
-          <p class="combat-risk-summary" v-else-if="l.duel.kind === 'inner'">毒满或气势耗尽即陨落。撤回后外层通路与行装保留。</p>
+          <p class="combat-risk-summary" v-else-if="l.duel.kind === 'inner'">限十八合，毒满或气势耗尽即陨落。撤回后外层通路与行装保留。</p>
           <p class="combat-risk-summary" v-else>外层败退伤势 +2，材料与已开道路保留。</p>
         </template>
       </CombatBar>
@@ -606,6 +640,24 @@ const hero = computed(() =>
 .lizhao-stage.in-combat .lizhao-hero {
   bottom: 28%;
 }
+.han-wave {
+  pointer-events: none;
+  position: absolute;
+  width: 28%;
+  left: 49%;
+  top: 46%;
+  fill: none;
+  stroke: #dcfffa;
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 4px #209aae);
+}
+.han-wave path:first-child { stroke: #70e3e190; stroke-width: 7; }
+.han-wave path:last-child { stroke-dasharray: 17 4 2 6; }
+@media (prefers-reduced-motion: no-preference) {
+  .han-wave path:last-child { animation: reverse-flow 1.8s linear infinite; }
+}
+@keyframes reverse-flow { to { stroke-dashoffset: -116; } }
 .lizhao-implement { --cast-left: 32.5%; --cast-right: 38%; --cast-top: 28%; --cast-bottom: 28%; --held-tool-y: 43%; }
 .lizhao-stage :deep(.combat-bar p) {
   font-size: 12px;

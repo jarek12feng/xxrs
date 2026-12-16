@@ -4,11 +4,13 @@ import { nascentCap } from '../nascent-journey/growth';
 import { growthPower } from '../growth-feedback';
 import { senseLimit } from '../spirit';
 import { advancementChanges } from '../recognition/view';
+import { advancementMoment, newlyAvailable, practiceValue } from './advancement-moments';
 import { heroArt, characterArt } from './art';
 
 export interface AdvancementStat { label: string; before: number; after: number; capacity: boolean }
 export interface AdvancementPresentation {
   from: string; to: string; meditate: string; awaken: string; standing: string;
+  moment: ReturnType<typeof advancementMoment>;
   stats: AdvancementStat[]; use: string; completionScene?: string;
 }
 /** Saved transition only: unlocking room to cultivate is not itself a promotion. */
@@ -28,8 +30,8 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
   add('神识上限', senseLimit(before.realm, before.spirit), senseLimit(after.realm, after.spirit), true);
   const cap = (s: State) => s.realm === 3 ? nascentCap(s.nascentJourney.growth.cultivation) : s.realm === 0 ? qiCap(s) : s.realm === 1 ? foundationCap(s) : goldenCap(s);
   const completed = after.realm === 3 && after.nascentJourney.growth.cultivation === 2400;
-  if (after.realm === 3)
-    add('婴元', before.nascentJourney.growth.cultivation, after.nascentJourney.growth.cultivation);
+  const moment = advancementMoment(before, after);
+  add(moment.label, practiceValue(before), moment.value);
   if (!completed) add(after.realm === 3 ? '婴元上限' : '修行上限', cap(before), cap(after), true);
   const project = after.nascentJourney.works.plan;
   const completionScene = completed && project !== 'none' ? ({
@@ -40,7 +42,7 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
   const hero = heroArt(after.social.gender, after.realm);
   return { from: realmStageLabel(before), to: realmStageLabel(after),
     meditate: characterArt(hero, 'meditate'), awaken: characterArt(hero, 'awaken'), standing: characterArt(hero, 'idle'),
-    stats, completionScene, use: advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。' };
+    stats, moment, completionScene, use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };
 }
 
 export const advancementDuration = 3600;

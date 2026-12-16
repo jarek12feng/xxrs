@@ -27,6 +27,41 @@ beforeEach(async () => {
 });
 afterEach(() => { app?.unmount(); document.body.innerHTML = ""; vi.useRealTimers(); });
 
+it("小周天前修为已满仅收起吐纳时长，杂务与研读仍可按月安排", async () => {
+  app.unmount();
+  document.body.innerHTML = "";
+  const state = createCultivator("静台听风", "wood", 42);
+  state.qiJourney.cultivation.middle = false;
+  state.adventure.step = "done";
+  state.story.stage = "resolved";
+  state.story.choice = "self";
+  state.journey.learning.book = true;
+  state.journey.main = "blade";
+  state.journey.known.push("blade");
+  state.qi = 119;
+  state.study = 1;
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("洞府修行");
+  await click("蒲团 · 打坐修行");
+  const footer = document.querySelector<HTMLElement>(".cultivation-panel-footer")!;
+  expect(footer.style.display).toBe("none");
+  expect(document.querySelector('[aria-label="闭关时长"]')).toBeNull();
+  await click("案几 · 修行与杂务");
+  expect(footer.style.display).not.toBe("none");
+  await click("蒲团 · 打坐修行");
+  expect(save).not.toHaveBeenCalled();
+  await click("研读 1 月");
+  await vi.advanceTimersByTimeAsync(3800);
+  await flush();
+  expect(vi.mocked(save).mock.calls.at(-1)![0]).toMatchObject({ month: state.month + 1, study: 3, qi: 119 });
+  await click("查看主修功法");
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
 it("自动闭关两年在同一现场持续演出，累计月份，到24月停止", async () => {
   expect(document.querySelector(".retreat-start")?.textContent).toContain("闭关 2 年");
   await click("自动行动");

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { SuAgenda, suAgendaEncounter } from "./agenda";
-import { suAgendaLeaveShore } from "./agenda-calendar";
+import { shoreWork } from "./agenda-calendar";
 import { visitPoseAtlas, visitPoseFrames, type VisitPose } from "./visit-poses";
 
 const props = defineProps<{
@@ -12,6 +12,7 @@ const props = defineProps<{
   status: string;
 }>();
 const emit = defineEmits<{ select: [] }>();
+const work = computed(() => props.result && shoreWork(props.result.occurredAt, props.month));
 function gesture(end: VisitPose, label: string, start: VisitPose = end) {
   const x = visitPoseFrames[end].x;
   return { end, label, x: -x, offset: `${x - visitPoseFrames[start].x}px` };
@@ -22,9 +23,11 @@ const pose = computed(() => {
     ? gesture("unfold", "苏婉宁低头对照潮尺与手里的旧图", "greet")
     : gesture("greet", "苏婉宁抱着旧图，站在潮尺旁");
   const result = props.result;
-  if (result && props.month === suAgendaLeaveShore(result.occurredAt))
+  if (work.value === "pack")
     return gesture("close", "苏婉宁收拢测页，准备离岸", "unfold");
-  if (result && props.month > result.occurredAt)
+  if (work.value === "basket")
+    return gesture("trace", "苏婉宁在药筐旁指着测页上的折角", "unfold");
+  if (work.value === "copy")
     return gesture("unfold", "苏婉宁摊开测页，核对抄本");
   return result?.outcome === "together" && result.survey === "deep"
     ? gesture("close", "苏婉宁将深处的测页卷回图夹", "unfold")
@@ -33,7 +36,7 @@ const pose = computed(() => {
 </script>
 
 <template>
-  <div class="su-shore-work" :data-encounter="encounter" :data-pose="pose?.end">
+  <div class="su-shore-work" :data-encounter="encounter" :data-pose="pose?.end" :data-work="work">
     <div class="shore-illustration" role="img" :aria-label="pose?.label ?? '石沿上留着一只空的副图夹'">
       <template v-if="pose">
         <svg :key="pose.end" viewBox="0 0 440 724" aria-hidden="true">
@@ -44,7 +47,8 @@ const pose = computed(() => {
         </svg>
         <span v-if="encounter === 'waiting'" class="shore-gauge" aria-hidden="true"></span>
       </template>
-      <span v-if="encounter !== 'waiting'" class="shore-folio" aria-hidden="true">
+      <img v-if="work === 'basket'" class="shore-basket" src="/art/initiation/ferry-drift-basket.webp" alt="" />
+      <span v-else-if="encounter !== 'waiting'" class="shore-folio" aria-hidden="true">
         <i v-if="encounter === 'returned'"></i>
       </span>
     </div>
@@ -130,6 +134,10 @@ const pose = computed(() => {
   background: #5b4f3a;
 }
 .shore-folio i { position: absolute; inset: 6% 7% 8% 3%; background: #ccbf9e; }
+.shore-basket { position:absolute; bottom:0; left:-39%; width:48%; filter:brightness(.89) drop-shadow(1px 3px 2px #16221b88); }
+.su-shore-work[data-work="pack"] .shore-folio { transform:rotate(-13deg) skewX(-14deg); }
+.su-shore-work[data-work="pack"] .shore-folio::before { right:0; bottom:12%; transform:none; z-index:1; }
+.su-shore-work[data-work="pack"] .shore-folio::after { left:44%; z-index:2; }
 @media (prefers-reduced-motion: no-preference) {
   .su-shore-work image { animation: turn-page 1.15s steps(1, end); }
   @keyframes turn-page { from { transform: translateX(var(--starting-offset)); } to { transform: translateX(0); } }

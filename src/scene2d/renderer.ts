@@ -154,7 +154,7 @@ export function mountStage(
     private bellSignalAt?: number;
     private cordSignalAt?: number;
     private drawReturnCord(g: Phaser.GameObjects.Graphics, time: number) {
-      const guide = people.get("luchi");
+      const guide = people.get(config.sceneKey === "shrine" ? "exit" : "luchi");
       if (!guide || !actor) return;
       const side = actor.x < guide.x ? -1 : 1;
       const x = guide.x + side * guide.displayWidth * .23;
@@ -188,6 +188,7 @@ export function mountStage(
     private drawPreparation(time: number) {
       if (!this.preparation) return;
       const g = this.preparation.clear();
+      if (config.sceneKey === "shrine" && state.method === "guide" && !state.rescued) this.drawReturnCord(g, time);
       if (config.sceneKey !== "apothecary") return;
       this.drawReturnCord(g, time);
       if (!state.prepared) return;

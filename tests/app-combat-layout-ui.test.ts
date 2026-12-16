@@ -254,7 +254,7 @@ it('real App retains the qi scene after a medicine preparation victory from publ
  expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('qi');
 });
 
-it.each(['win', 'loss', 'withdraw'] as const)('resumes the arena and shows the saved %s before its report and return', async (outcome) => {
+it.each(['win', 'loss', 'withdraw'] as const)('resumes the arena and shows the saved %s before returning directly to the board', async (outcome) => {
  vi.useFakeTimers();
  vi.mocked(save).mockResolvedValue();
  const { arenaBattleCheckpoint } = await import('../tools/early-combat-checkpoint');
@@ -310,8 +310,9 @@ it.each(['win', 'loss', 'withdraw'] as const)('resumes the arena and shows the s
  }
  expect(document.querySelector('.feedback-layer, [aria-label="剧情旅行"]')).toBeNull();
  const saves = vi.mocked(save).mock.calls.length;
- await click(/^查看归途$/);
- expect(document.querySelector('[aria-label="剧情旅行"]')?.textContent).toContain('听松山居');
+ await click(/^回到试剑榜$/);
+ expect(document.querySelector('.story-travel')).toBeNull();
+ expect(document.querySelector('.trial-board')).not.toBeNull();
  expect(vi.mocked(save).mock.calls.length).toBe(saves);
 });
 

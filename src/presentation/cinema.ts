@@ -111,3 +111,15 @@ export function provideCinema(stop: (score: CinemaMusic) => void) {
   }
   return { active, score, show, ready, finish };
 }
+
+// Close-up foley is mixed below the melodic line, especially in the quiet
+// space after crossing the gate. Other uses of the same files keep their level.
+const filmGains: Partial<Record<SoundCue, number>> = {
+  "shore-footfall": .38,
+  "water-drop": .32,
+  "map-brush": .35,
+  "manuscript-fold": .4,
+};
+export function filmEffect(cue: SoundCue) {
+  return { channel: "cinema", gain: filmGains[cue] ?? 1 };
+}

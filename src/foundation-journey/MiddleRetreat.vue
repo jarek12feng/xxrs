@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { estateChangedHands, nextEstate } from "./estate-shift";
 import CommitmentTiming from "../correspondence/CommitmentTiming.vue";
 import { cultivationProjection, formatLifeMonths, minorStageNames } from "../progression";
 import { activityInterruption } from "../scene-activity";
@@ -51,8 +52,8 @@ const outings = computed(() => {
       const timeSaved = props.plan.monthsToTarget === null || timeToMiddle === null
         ? null : props.plan.monthsToTarget - timeToMiddle;
       const followup = destination === "estate"
-        ? `可帮许芦和阙明棠查清药圃的旧账，交接后可得灵草 ${estateReliefHerbs}。`
-        : `可随季衡和温蘅复查西门。${game.journey.known.includes("lantern") && game.growth.training.lantern >= snowLanternTrainingCap
+        ? `可帮${estateChangedHands(game, game.month + elapsed) ? "许家药工和阙家掌柜" : "许芦和阙明棠"}查清药圃的旧账，交接后可得灵草 ${estateReliefHerbs}。`
+        : `可带着季衡的门令和温蘅的诊页复查西门。${game.journey.known.includes("lantern") && game.growth.training.lantern >= snowLanternTrainingCap
           ? "照夜篇已通达，仍可查证旧事。" : "作证后可习得或研修照夜篇。"}`;
       return { destination, trial, here, quote, stonesMissing, timeToMiddle, timeSaved, followup };
     });
@@ -95,7 +96,7 @@ const outings = computed(() => {
           }}</template>。
         </p>
         <span v-if="outing.here">{{ game.foundationJourney.sides[outing.destination].step === 0
-          ? (outing.destination === 'estate' ? '已到药庄。先找许芦问问药圃的事。' : '已到雪线。先去碑脚查看旧令。')
+          ? (outing.destination === 'estate' ? `已到药庄。先找${estateChangedHands(game) ? nextEstate.worker : '许芦'}问问药圃的事。` : '已到雪线。先去碑脚查看旧令。')
           : (outing.destination === 'estate' ? '去育苗渠闸入阵。' : '去西门留引入阵。') }}</span>
         <template v-else>
           <button :disabled="busy || !!outing.quote.error"

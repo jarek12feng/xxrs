@@ -1,8 +1,10 @@
+import { estateChangedHands } from "./estate-shift";
 import { activityInterruption } from "../scene-activity";
 import type { State } from "../world";
 import { victoryCultivation } from "./content";
 import { foundationCap } from "./growth-state";
 import type { BattleId } from "./state";
+import { firstRosterEnds } from "../timeline/first-roster";
 
 export const appointmentSites = ["estate", "snow"] as const;
 export type AppointmentSite = typeof appointmentSites[number];
@@ -30,6 +32,22 @@ export const springAppointmentDetails = {
     missed: "西门外绳头多了两道新结。季衡和轮值药工试完了归路，把背药人能握住的绳距留在木签上。",
   },
 } as const;
+
+export function springDuty(site: AppointmentSite, month: number, game: State) {
+  if (site === "estate" && estateChangedHands(game, month)) return {
+    ...springAppointmentDetails.estate,
+    title: "赴约 · 随许家药工分药",
+    settled: "许家药工把花篮搁到你面前。你们分出湿叶，先送走救急的药。她在旧册上添了你的名字，又数给你六株灵草。",
+    missed: "分药案旁的签换了姓名。许家药工领着轮值药工分完了药，旧册后又续上一页。",
+  };
+  if (site !== "snow" || month < firstRosterEnds) return springAppointmentDetails[site];
+  return {
+    ...springAppointmentDetails.snow,
+    title: "赴约 · 随守门弟子试归绳",
+    settled: "你和守门弟子背着药篓来回试了两趟，照旧值簿记下绳距。弟子取出一瓶护脉丹交给你。",
+    missed: "西门外绳头多了两道新结。木签换了落款，守门弟子把试过的绳距记在下面。",
+  };
+}
 
 export function springAppointments(s: State): SpringAppointments | null {
   const q = s.foundationJourney;
@@ -105,7 +123,7 @@ export function completeSpringAppointment(s: State, site: AppointmentSite, month
   if (site === "estate") s.herbs += 6;
   else s.workshop.ward++;
   q.cultivation += cultivation;
-  q.last = springAppointmentDetails[site].settled + (cultivation ? `顺势行功，筑基修为 +${cultivation}。` : "");
+  q.last = springDuty(site, month, s).settled + (cultivation ? `顺势行功，筑基修为 +${cultivation}。` : "");
 }
 
 export function springAppointmentTrace(s: State, site: AppointmentSite) {
@@ -113,5 +131,5 @@ export function springAppointmentTrace(s: State, site: AppointmentSite) {
   if (!calendar || s.month <= calendar.firstMonth) return "";
   const closed = nextSpringAppointment(calendar, s.month) - springInterval;
   if (calendar.attended[site] === closed) return `第 ${closed} 月的春约已做完，你在这处告示上留了一笔。`;
-  return `第 ${closed} 月的春约已过。${springAppointmentDetails[site].missed}`;
+  return `第 ${closed} 月的春约已过。${springDuty(site, closed, s).missed}`;
 }

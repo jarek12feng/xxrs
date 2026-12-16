@@ -3,6 +3,7 @@ import { validWick, type Wick, type WickMove } from "./wick";
 import type { BellMove } from "./bell";
 import type { State } from "../../world";
 import { conclaveEdition } from "../calendar";
+import { tidePartner } from "./paired-tide";
 
 export type Bank = "lamp" | "wake";
 export type Claim = "lift" | "sink" | "split" | "pass";
@@ -47,9 +48,17 @@ export function doubled(
   const first = conclaveEdition(s, 1);
   return !!first && month >= first.closeAt;
 }
-export const trueBank = (s: State) => (doubled(s) ? "lamp" : "wake");
-export const release = (s: State) =>
-  s.conclave.route === "current" ? "sink" : "lift";
+export function trueBank(s: State) {
+  const bank = doubled(s) ? "lamp" : "wake";
+  // Pei's copy of the bridge footwork lets He switch the loaded cord.
+  return tidePartner(s) === "peer" ? (bank === "lamp" ? "wake" : "lamp") : bank;
+}
+export function release(s: State) {
+  const current = s.conclave.route === "current";
+  // Otherwise He lifts the ring to expose the missing sword trace for Pei.
+  if (tidePartner(s) === "player") return current ? "lift" : "sink";
+  return current ? "sink" : "lift";
+}
 export function result(s: State) {
   const r = s.conclave.rival;
   if (!r) return;
@@ -132,6 +141,7 @@ export function atPlatform(s: State) {
 export function arrival(s: State) {
   if (!s.conclave.depth && !s.conclave.rival && oldGrudge(s)) {
     s.conclave.rival = { arrived: s.month };
+    if (tidePartner(s)) return "渡灯社的红缆横过水面。贺崇左手按着分潮符，缆的另一头，裴逐风已踏上外桩。";
     return "渡灯社的红缆已经横过水面。贺崇先你一步，手正按在分潮符上。";
   }
   return "";
@@ -139,6 +149,7 @@ export function arrival(s: State) {
 export function yieldClaim(s: State) {
   if (!s.conclave.depth && s.conclave.rival && !result(s)) {
     s.conclave.rival.claim = "pass";
+    if (tidePartner(s)) return "你径直走向守珠傀儡。裴逐风撤步让路，贺崇收走铜符，回浪卷向你的脚下。";
     return "你径直走向守珠傀儡。贺崇收走铜符，回浪卷向你的脚下。";
   }
   return "";

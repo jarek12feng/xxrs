@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Mist } from "./mist";
 import { archiveMargin } from "./mist-return";
-defineProps<{ mist: Mist }>();
+import ShrineLetter from "./scene2d/ShrineLetter.vue";
+defineProps<{ mist: Mist; oldCut?: boolean }>();
 </script>
 <template>
   <figure class="mist-reading">
@@ -16,7 +17,11 @@ defineProps<{ mist: Mist }>();
     </template>
     <template v-else>
       <figcaption>{{ mist.revisited ? "避难室外 · 石壁拓文" : "旧山祠 · 门侧石缝" }}</figcaption>
-      <blockquote v-if="mist.revisited">若我未归，先带其他人下山。</blockquote>
+      <template v-if="mist.revisited">
+        <ShrineLetter v-if="oldCut" rubbing />
+        <blockquote>若我未归，先带其他人下山。</blockquote>
+        <p v-if="oldCut">当年伏肩劲石刻下那一竖，落在了句末。</p>
+      </template>
       <p v-else>{{ mist.lamp ? "灯举得正，墙上只见灰。稍往旁边挪一寸，细凹里便积起一点金光。" : "门侧的灰泥断了一小截，指腹摸得到凹痕，顺着往下，却辨不出字。" }}</p>
     </template>
   </figure>

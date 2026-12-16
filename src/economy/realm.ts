@@ -4,6 +4,9 @@ export const realmFactor = (realm: number) => realmFactors[Math.min(3, Math.max(
 export const realmPrice = (price: number, tier: number) => price * realmFactor(tier);
 export const materialNames = ['灵草', '灵蕴草', '凝露灵草', '紫蕴灵草'] as const;
 export type MaterialTier = 1 | 2 | 3;
+export const purchaseLimit = 100;
+export const validPurchaseCount = (count: number) =>
+  Number.isSafeInteger(count) && count >= 1 && count <= purchaseLimit;
 export interface MaterialContext { realm: number; stones: number; materials?: { foundation: number; golden: number; nascent: number } }
 const keys = { 1: 'foundation', 2: 'golden', 3: 'nascent' } as const;
 export const freshMaterials = () => ({ foundation: 0, golden: 0, nascent: 0 });
@@ -24,7 +27,7 @@ export function harvestMaterials(s: MaterialContext, count: number) {
   s.materials = { ...freshMaterials(), ...s.materials, [keys[tier]]: Math.min(1e9, materialStock(s, tier) + count) };
 }
 export function buyMaterialError(s: MaterialContext, tier: MaterialTier, count: number) {
-  if (![1,2,3].includes(tier) || !Number.isSafeInteger(count) || count < 1 || count > 100) return '未知灵材或采购数量';
+  if (![1,2,3].includes(tier) || !validPurchaseCount(count)) return '未知灵材或采购数量';
   if (s.realm < tier) return '尚未开放此境灵材渠道';
   if (materialStock(s, tier) + count > 1e9) return '灵材超过可保存上限';
   const cost = materialPrice(tier) * count;

@@ -1,8 +1,10 @@
+import { estateChangedHands, inheritedHandover, nextEstate } from "./estate-shift";
 import { homeCouncil, pactHomecoming, sharedRouteRecall } from "./continuity";
 import { combatText } from "../combat/index";
 import { combatUnit } from "../combat/index";
 import type { State } from "../world";
 import type { Side } from "./state";
+import { snowHandedOver, snowPouchAge } from "./snow-reunion";
 export const aftermathScenes: Record<
   Side,
   Record<string, { label: string; scene: string; result: string }>
@@ -76,9 +78,27 @@ export function aftermathScene(s: State, side: Side) {
     return { ...scene, label: scene.label.replace("伤势 −1", "无伤亦可歇脚") };
   // Snow receipts quote battle bonuses; estate receipts quote resources, which
   // must keep their original amounts.
-  return side === "snow" && scene
-    ? { ...scene, result: combatText(scene.result, combatUnit(s.realm)) }
-    : scene;
+  if (scene && side === "estate" && estateChangedHands(s)) {
+    return { ...scene, ...inheritedHandover(s.foundationJourney.sides.estate.outcome),
+      label: scene.label.replace("许芦", nextEstate.worker) };
+  }
+  if (side !== "snow" || !scene) return scene;
+  const later = snowHandedOver(s);
+  const outcome = s.foundationJourney.sides.snow.outcome;
+  let { label, result } = scene;
+  let description = scene.scene;
+  if (later) {
+    label = label.replace("温蘅","掌药人").replace("季衡","守门弟子");
+    result = result.replace("温蘅","掌药人").replace("季衡","守门弟子");
+    description = outcome === "protect" ? "掌药人抱着药队捎来的旧绳，在避风石边等你。"
+      : outcome === "public" ? "守门弟子领着几个孩子在新碑前认字。"
+      : "守门弟子扶住绳头，等师弟到风口接应。";
+  }
+  if (outcome === "protect" && snowPouchAge(s) !== undefined) {
+    label = later ? "照青线药囊留一道长环 · 系好备用引绳" : "陪温蘅照囊口留一道长环 · 系好备用引绳";
+    result = "你照着青线药囊留了一道长环，戴着厚手套也能抓紧。" + result;
+  }
+  return { label, scene:description, result: combatText(result, combatUnit(s.realm)) };
 }
 export function revisit(s: State, side: Side) {
   const q = s.foundationJourney;

@@ -1,0 +1,67 @@
+import { expect, it } from "vitest";
+import { createGame, dispatch, validState, migrateSave, type State } from "../src/core";
+import { foundationStep } from "../tools/foundation-playthrough";
+import { orbitPath } from "../src/qi-journey/orbit-path";
+import { qiQuote } from "../src/qi-journey/rules";
+import { actionReceipt } from "../src/action-feedback";
+
+function firstOrbit() {
+  let s = createGame("疏桐", "wood", 42, "insightful", "male");
+  for (let i=0; i<200 && !s.qiJourney.cultivation.middle; i++) {
+    s = dispatch(s, { ...foundationStep(s), id: "road-" + i });
+  }
+  expect(validState(s)).toBe(true);
+  return s;
+}
+
+it("出山实用长春诀，留下一株药，实耗一月且还要亲自护篓", () => {
+  let s = firstOrbit();
+  const act = (action: "person:scout" | "prep:medicine:prepare" | "prep:medicine:orbit") =>
+    dispatch(s, { type:"qiJourney", action, id:action });
+  expect(act("prep:medicine:orbit")).toBe(s);
+  s = dispatch(s, {type:"supplies",id:"restock"});
+  s = act("person:scout");
+  expect(qiQuote(s, "prep:medicine:prepare").error).toBe("");
+  s = act("prep:medicine:prepare");
+  expect(qiQuote(s, "prep:medicine:orbit").error).toBe("");
+  const n = act("prep:medicine:orbit");
+  expect(n.month).toBe(s.month+1);
+  expect(n.herbs).toBe(s.herbs-1);
+  expect(n.qiJourney.preparations[0]!.medicine).toBe(2);
+  expect(n.qiJourney.last).toContain("第二株草");
+  expect(n).toEqual(act("prep:medicine:orbit"));
+  const receipt = actionReceipt(s,n,{type:"qiJourney",action:"prep:medicine:orbit"});
+  expect(receipt?.title).toContain("一根引百草");
+  expect(receipt?.notes.join()).toContain("第二株草");
+  expect(validState(n)).toBe(true);
+  expect(migrateSave(JSON.parse(JSON.stringify(n)))?.qiJourney.preparations[0]?.medicine).toBe(2);
+  expect(dispatch(n,{type:"qiJourney",action:"prep:medicine:orbit",id:"again"})).toBe(n);
+});
+
+it.each([
+  ["spring", "medicine", "herbs", 1],
+  ["blade", "sect", "stones", 2],
+  ["breath", "wander", "herbs", 1],
+] as const)("只允许已研修的主修 %s 在对应路段运转小周天", (main, route, material, cost) => {
+  const s:State = firstOrbit();
+  s.journey.main = main;
+  s.growth.training[main] = 1;
+  s[material] = cost;
+  s.qiJourney.preparations[0]![route] = 1;
+  const action = `prep:${route}:orbit` as const;
+  const play = () => dispatch(s, {type:"qiJourney", action,id:"apply"});
+  expect(qiQuote(s,action).settlement.cost).toEqual({[material]:cost});
+  const after = play();
+  expect(after[material]).toBe(0);
+  expect(after.injury).toBe(s.injury);
+  expect(after.qiJourney.preparations[0]![route]).toBe(2);
+  expect(orbitPath(after)).toBeUndefined();
+  s[material]--;
+  expect(play()).toBe(s);
+  s[material]++;
+  s.growth.training[main] = 0;
+  expect(play()).toBe(s);
+  s.growth.training[main] = 1;
+  s.qiJourney.cultivation.middle = false;
+  expect(play()).toBe(s);
+});

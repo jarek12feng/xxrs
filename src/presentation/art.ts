@@ -122,6 +122,7 @@ const items: Readonly<Record<string, string>> = {
   lamp: "spirit-lantern",
 };
 export function itemArt(id: string, tier = 0): string | undefined {
+  if (id === "proof-pouch") return "/art/initiation/ferry-herb-pouch.webp";
   if (id === "material-2") return "/art/qi-progression/dew-herb.webp";
   if (id === "spiritPearl") return "/art/golden-artifact/spirit-pearl.webp";
   if (id === "tideSeal") return "/art/outer-sea/seal.webp";

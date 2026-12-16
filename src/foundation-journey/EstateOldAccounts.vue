@@ -5,7 +5,7 @@ defineProps<{game:State}>();
 <template>
   <section class="estate-papers" aria-label="药庄留底">
     <template v-if="game.foundationJourney.sides.estate.step === 0">
-      <p>匣里露着一页压了印的旧纸。许芦蹲在门槛前，拿袖口擦净领药凭单上的泥。</p>
+      <p>匣里露着一页压了印的旧纸。药工蹲在门槛前，拿袖口擦净领药凭单上的泥。</p>
     </template>
     <template v-else>
       <div class="papers">

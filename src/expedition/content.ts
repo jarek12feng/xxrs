@@ -7,6 +7,15 @@ export const escortResponses: Record<Move, { met: string; missed: string }> = {
   strike: { met: "他一刀落空，你趁胸前露空抢了一招。", missed: "他胸前只露了一瞬空当，再出手时刀已收回。" },
   discern: { met: "你循着滚动的碎石找准了真身。", missed: "你盯住了残影，他已绕到侧面。" },
 };
+const pauseCost = "筹备已用一月，未扣补给灵石，也未计入挑战。再次动身须另备一月。";
+export const departurePause = {
+  meeting: "渡口与陆迟重逢，行程暂缓。" + pauseCost,
+  other: "另有要事，行程暂缓。" + pauseCost,
+};
+// Only recall the saved receipt for display. Eligibility and costs always come from the current quote.
+export function pausedDeparture(last: string) {
+  return last === departurePause.meeting || last === departurePause.other;
+}
 export const expeditionHerbReward = 2;
 export const encounters = [
   {

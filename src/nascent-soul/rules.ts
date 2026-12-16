@@ -4,6 +4,7 @@ import { nascentTrialPreview } from "./seal-trial";
 export { nascentTrialPreview } from "./seal-trial";
 import { realmPrice, materialError, spendMaterials } from "../economy/realm";
 import { isCrossingAction, crossingQuote, crossingView, type CrossingMove } from "./crossing";
+import type { PassageLine } from "./array-passage";
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
 import { channelingPreview, channelingSituation } from './channeling';
@@ -19,8 +20,11 @@ import { nascentRetryTiming } from "./recovery-guidance";
 import { nascentPreparation } from "./preparation";
 import { advanceMonths } from "../timeline";
 import { quoteSettlement, settleResources, formatStones } from "../economy";
+type Voyage =
+  | { kind: "crossing"; move: CrossingMove; line?: PassageLine }
+  | { kind: "shelter" | "cross" };
 export type NascentAction =
-  | { kind: "crossing"; move: CrossingMove }
+  | Voyage
   | CovenantChoice
   | CovenantRenewal
   | { kind: "discoverMethod" | "practiceThunder" }
@@ -38,9 +42,7 @@ export type NascentAction =
         | "recover"
         | "begin"
         | "emerge"
-        | "survey"
-        | "shelter"
-        | "cross";
+        | "survey";
     }
   | { kind: "trialMove"; move: "body" | "mind" | "break" }
   | {
@@ -112,6 +114,11 @@ const occupied = (s: State) =>
     s.conclave.location === "vault" ||
     (s.treasures.auction?.entered && !s.treasures.auction.closed)
   );
+function quoteVoyage(s: State, action: Voyage) {
+  return action.kind === "crossing"
+    ? crossingQuote(s, action.move, action.line)
+    : crossingQuote(s, action.kind === "shelter" ? "main" : "advance");
+}
 export function nascentQuote(s: State, a: NascentAction) {
   const n = nascentState(s);
   let error = "",
@@ -440,7 +447,7 @@ export function nascentQuote(s: State, a: NascentAction) {
     case "shelter":
     case "cross":
     case "crossing": {
-      const q = crossingQuote(s, a.kind === "crossing" ? a.move : a.kind === "shelter" ? "main" : "advance");
+      const q = quoteVoyage(s, a);
       months=q.months; error ||= q.error;
       break;
     }
@@ -855,7 +862,7 @@ export function runNascent(
     case "shelter":
     case "cross":
     case "crossing": {
-      const result = crossingQuote(s, a.kind === "crossing" ? a.move : a.kind === "shelter" ? "main" : "advance");
+      const result = quoteVoyage(s, a);
       n.crossing=result.next;
       n.ability=result.done ? "done" : "sheltered";
       record(result.note);

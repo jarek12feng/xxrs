@@ -124,3 +124,41 @@ it.each([
   document.querySelector<HTMLButtonElement>('.receipt-confirmation button')!.click();
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+it('跳过元婴圆满演出后，立碑去处跟随玩家选择的工程', async () => {
+  vi.spyOn(window, 'matchMedia').mockReturnValue({matches:true,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
+  const before = createCultivator('归一', 'wood', 42);
+  before.realm = 3;
+  before.nascentJourney.works.plan = 'locks';
+  before.nascentJourney.growth.cultivation = 2399;
+  const after = structuredClone(before);
+  after.nascentJourney.growth.cultivation = 2400;
+  const receipt = actionReceipt(before, after, {type:'advance',activity:'cultivate',months:1})!;
+  app = createApp({ render: () => h(ActionFeedback, { receipt, expanded:true }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  expect(document.querySelector('.gift.revealed')?.textContent).toContain('接舟岸的双岸水则石');
+  expect(document.querySelector('.advancement-stat strong')?.textContent).toBe('2400');
+  expect(document.querySelector('.advancement-stats')?.textContent).not.toContain('婴元上限');
+  expect(document.querySelector('.receipt-confirmation button')?.textContent).toContain('收功起身');
+});
+
+it.each([0, 1])('炼气灵材第 %i 关先说明可达境界，保留上限和真实差额', async (gate) => {
+  const before = createCultivator('试药','wood',42);
+  before.qiJourney.cultivation.middle = true;
+  before.qiJourney.essence = true;
+  before.qiJourney.gates = gate;
+  before.qi = gate ? 250 : 130;
+  const after = structuredClone(before);
+  after.qiJourney.essence = false;
+  after.qiJourney.gates++;
+  after.month++;
+  const receipt = actionReceipt(before, after, {type:'qiJourney',action:'refine'})!;
+  app = createApp({render: () => h(ActionFeedback,{receipt,expanded:false})});
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  const result = document.querySelector('.qi-limit')!;
+  expect(result.querySelector('strong')?.textContent).toBe(gate ? '已可修至炼气圆满' : '已可修至炼气后期');
+  expect(result.textContent).toContain(gate ? '359 → 360' : '239 → 359');
+  expect(result.textContent?.includes('距圆满还差 110 修为')).toBe(!!gate);
+});

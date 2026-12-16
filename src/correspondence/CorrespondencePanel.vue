@@ -12,7 +12,7 @@ import {
 import { messageThreads, correspondenceThread, commitments } from "./view";
 import { messageSources } from "./sources";
 import { messageKinds, type Letter, type MessageKind } from "./state";
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; initialLetter?: string }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   navigate: [destination: Letter["destination"]];
@@ -102,6 +102,13 @@ function error(kind: "accept" | "decline" | "confirm") {
     : "";
 }
 onMounted(() => {
+  const initial = letters.value.find(l => l.id === props.initialLetter);
+  if (initial && !props.busy) {
+    const thread = filtered.value.findIndex(group => group.id === correspondenceThread(initial.id));
+    page.value = Math.floor(Math.max(0, thread) / threadsPerPage);
+    open(initial);
+    return;
+  }
   const known = new Set(letters.value.map((l) => l.id));
   if (
     !correspondenceQuote(props.game, { kind: "collect" }) &&

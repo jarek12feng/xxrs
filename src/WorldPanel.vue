@@ -57,6 +57,7 @@ const props = defineProps<{
   busy: boolean;
   running: boolean;
   receipt?: ActionReceipt | null;
+  initialRace?: boolean;
   initialTab?:
     "world" | "sect" | "skills" | "queue" | "gear" | "relationship" | "arena";
   embedded?: boolean;
@@ -230,6 +231,7 @@ const room = computed(() =>
       :key="tab"
       :game="game"
       :mode="tab"
+      :initial-race="initialRace"
       @equipment="emit('equipment')"
       @finishing="emit('finishing', $event)"
       :busy="busy"

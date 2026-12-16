@@ -28,6 +28,70 @@ function itemButton(name: string) {
   return match!;
 }
 
+it("补至目标只改报价，份数可重填，确认后成药和高阶灵草均只提交一单", async () => {
+  const s = createGame("行前补货", "wood");
+  s.realm = 1;
+  s.stones = 200;
+  s.growth.medicines.healing = 2;
+  s.materials = { foundation:2, golden:0, nascent:0 };
+  const game = shallowRef(s);
+  const intents:Intent[] = [];
+  app = createApp({ render: () => h(WorkshopPanel,{ game:game.value,busy:false,onAct:(intent:Intent) => {
+    intents.push(intent);
+    game.value = dispatch(game.value,{...intent,id:"bulk-" + intents.length});
+  }})});
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  const input = () => document.querySelector<HTMLInputElement>('input[aria-label="购买数量"]')!;
+  const edit = async (value:string) => {
+    input().value = value;
+    input().dispatchEvent(new Event("input"));
+    await flush();
+  };
+  button("补至 5").click();
+  await flush();
+  expect(input().value).toBe("3");
+  expect(document.body.textContent).toContain("库存 2 → 5 份");
+  expect(document.body.textContent).toContain("花费 灵石 36 下品");
+  expect(intents).toHaveLength(0);
+  button("购买成品").click();
+  await flush();
+  expect(intents).toEqual([{type:"workshop",order:{product:"healing",method:"buy",count:3}}]);
+  expect(game.value.stones).toBe(164);
+  expect(input().value).toBe("1");
+  await edit("20");
+  expect(button("购买成品").disabled).toBe(true);
+  expect(document.body.textContent).toContain("缺灵石 76 下品");
+  itemButton("清心丹").click();
+  await flush();
+  expect(input().value).toBe("1");
+  button("材料").click();
+  await flush();
+  itemButton("玄铁料").click();
+  await flush();
+  for (const invalid of ["","-2","1.5","101"]) {
+    await edit(invalid);
+    expect(button("购买玄铁料").disabled).toBe(true);
+    expect(input().disabled).toBe(false);
+  }
+  await edit("2");
+  expect(button("购买玄铁料").disabled).toBe(false);
+  itemButton("灵蕴草").click();
+  await flush();
+  await edit("12");
+  expect(button("购买灵蕴草").disabled).toBe(true);
+  expect(document.body.textContent).toContain("缺灵石 76 下品");
+  await edit("4");
+  expect(document.body.textContent).toContain("花费 灵石 80 下品");
+  button("购买灵蕴草").click();
+  await flush();
+  expect(intents).toHaveLength(2);
+  expect(intents[1]).toEqual({type:"buyMaterials",tier:1,count:4});
+  expect(game.value.materials?.foundation).toBe(6);
+  expect(game.value.stones).toBe(84);
+  expect(game.value.month).toBe(s.month);
+});
+
 it("keeps the equipped relic selected and offers a direct swap from a max-rank relic", async () => {
   const state = shallowRef(createGame("换装", "wood"));
   state.value.realm = 1;

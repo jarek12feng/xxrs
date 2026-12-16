@@ -113,7 +113,7 @@ function retreat() {
       <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help">
         <summary>本合推演</summary>
         <slot name="forecast" />
-        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} </template>{{ option.preview }}</p>
+        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>
       </details>
     </div>
   </section>

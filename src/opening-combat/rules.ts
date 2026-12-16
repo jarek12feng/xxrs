@@ -1,6 +1,7 @@
 import { startBattle, executeBattleAction, type BattleState, type Move, type CombatArt } from '../combat';
 import { gameArtContext, gameArts, gameArtError, tacticalPreview } from '../combat/game';
 import type { State } from '../world';
+import { rescueBoost, rescueLimit } from './preparation';
 export interface RescueBattle extends BattleState { effect: string }
 export const rescuePower = {hp:40,damage:12,armor:5};
 export const rescueEnemy = {hp:48,attack:10,pattern:['guard','discern','strike'] as Move[]};
@@ -14,7 +15,7 @@ export function rescuePreview(s:State,move:Move,art?:CombatArt){
   if(!d || gameArtError(rescueContext(s),move,art))return null;
   return tacticalPreview(s,{move,encounter:rescueEnemy,battle:d,effect:d.effect,power:rescuePower,
     // Rescue preparation opens several workable responses, never requires attacking the helper.
-    adjustments:[{phase:'power',armor:s.adventure.method==='ward'?3:0,damage:s.adventure.method==='guide'?3:0}],
+    adjustments:[{phase:'power',armor:s.adventure.method==='ward'?rescueBoost:0,damage:s.adventure.method==='guide'?rescueBoost:0}],
     art:art?{id:art,context:rescueContext(s)!}:undefined});
 }
 export const rescueTell=(s:State)=> !s.adventure.rescue ? '' : [
@@ -25,7 +26,7 @@ export const rescueTell=(s:State)=> !s.adventure.rescue ? '' : [
 export function startRescue(s:State){s.adventure.rescue={...startBattle(rescuePower.hp,rescueEnemy.hp),effect:'none'};}
 export function rescueExchange(s:State,move:Move,art?:CombatArt) {
   const d=s.adventure.rescue;
-  return d ? executeBattleAction(d,s.herbs,{turnLimit:12,resolution:'journey'},()=>rescuePreview(s,move,art)) : null;
+  return d ? executeBattleAction(d,s.herbs,{turnLimit:rescueLimit,resolution:'journey'},()=>rescuePreview(s,move,art)) : null;
 }
 export function rescueTurn(s:State,move:Move,art?:CombatArt){
   const d=s.adventure.rescue;

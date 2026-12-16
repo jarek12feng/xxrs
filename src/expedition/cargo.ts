@@ -8,7 +8,7 @@ export const cargoDelivery = {
   guarded: "车把式摸到你挡刀时按下的那截篓绳，解开结，把满篓药递给等在山门的药童。",
   pursued: "车把式解开篓绳，把满篓药递给药童。“我手还没够着绳，你的剑就把刀挑开了。”",
   stopped: "车把式从完好的篓绳上解下结，把满篓药递给药童。那人倒下时，还差一步才够得着车。",
-  scattered: "人和车都到了。车把式在车尾蹲下，把剩下的半篓药分成两小包，一包一包放进药童手里。",
+  scattered: "车把式把剩下的半篓药分成两小包，交到药童手里。",
 };
 export function deliveryScene(cargo: EscortCargo | undefined) {
   if (!cargo || cargo === "tied") return null;

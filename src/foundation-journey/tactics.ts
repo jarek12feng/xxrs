@@ -1,3 +1,4 @@
+import { frontierResponses, frontierHint, frontierAdjustment } from "./frontier-current";
 import { answeredLineMark } from "./rescue-line";
 import { retreatWindow } from "./sword-pursuit";
 import { rawEnemy } from "../combat";
@@ -13,6 +14,7 @@ export function expectedMove(s: State): Move {
   const d = s.foundationJourney.duel!;
   const e = challenges[d.id];
   if (wellOpeningWindow(s)) return "strike";
+  if (d.id === "frontier") return frontierResponses(s)?.[0] ?? e.pattern[d.turn % e.pattern.length]!;
   if (d.ruleset === 2 && d.id === "deer") return snowResponse(s);
   if(d.id === "application") return ({spring:["guard","guard","strike"],blade:["discern","strike","guard"],breath:["discern","strike","discern"]} as const)[s.foundationJourney.inheritance === "none" ? "breath" : s.foundationJourney.inheritance][d.turn%3]!;
   if (d.ruleset === 2 && d.id === "culmination")
@@ -63,7 +65,7 @@ export function tacticalCue(s: State): string {
     case "moon": return s.foundationJourney.moon?.pulled?"归索已断。辨影后反击，可破月纹。":"辨影后反击可破月纹。气势将跌至一半时苏婉宁会拉绳卸力一次。";
     case "sluice": return "水下石扣时隐时现，辨影后反击可截断回水。";
     case "frontier":
-      return "辨出岩壁支点后，下合反击可截断石偶的借力。";
+      return frontierHint(s) ?? "辨出岩壁支点后，下合反击可截断石偶的借力。";
     case "rescue":
       return d.effect === "guard"
         ? "归绳已经稳住，内侧亮起回讯，辨清灯讯便能同时拆掉支点。"
@@ -202,12 +204,19 @@ export function tacticalAdjustment(s: State, move: Move) {
         damage+=7;note+="闸心回水截断，伤害 +7。";
       }
       break;
-    case "frontier":
+    case "frontier": {
+      const surge = frontierAdjustment(s, move);
+      if (surge) {
+        damage += surge.damage;
+        incoming += surge.incoming;
+        note += surge.note;
+      }
       if (d.effect === "discern" && move === "strike") {
         damage += 8;
         note += "截断岩壁借力，伤害 +8。";
       }
       break;
+    }
     case "rescue":
       if (d.effect === "guard" && move === "discern") {
         damage += 12;

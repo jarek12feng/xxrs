@@ -1,3 +1,4 @@
+import { battleScores, eventScores, revealScores } from "./presentation/event-music";
 import { endingScores } from "./nascent-journey/ending-sound-cues";
 import { foundationMusic, travelMusic, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
@@ -12,6 +13,7 @@ export type MusicCue =
   | "journey"
   | "vista"
   | "mystery"
+  | keyof typeof eventScores
   | keyof typeof endingScores
   | keyof typeof travelMusic
   | keyof typeof foundationMusic;
@@ -33,6 +35,7 @@ export const musicNames: Record<MusicCue, string> = {
   ...foundationMusic,
   ...travelMusic,
   ...endingScores,
+  ...eventScores,
   "last-lamp": "灯尽山中 · 未竟长生",
   "lost-tide": "潮深未归 · 遗憾",
   "silent-thunder": "雷散人未归 · 天关",
@@ -81,6 +84,7 @@ export function createLoopPlayer<Cue extends string>(
   playback: (cue: Cue | null) => void = () => {},
   loopFor: (cue: Cue) => boolean = () => true,
   levelFor: (cue: Cue) => number = () => 1,
+  quickFade: (cue: Cue) => boolean = () => false,
 ) {
   type Voice = {
     audio: HTMLAudioElement;
@@ -218,7 +222,8 @@ export function createLoopPlayer<Cue extends string>(
       const target =
         v.cue === selected || !ready ? volume * v.level * (ducked ? 0.3 : 1) : 0;
       // Smooth dialogue attenuation (0.3 s), gentle restoration and crossfades (~2 s).
-      const tau = ducked && v.cue === selected ? 0.3 : 0.65;
+      const tau = quickFade(selected) || quickFade(v.cue) ? .18
+        : ducked && v.cue === selected ? 0.3 : 0.65;
       v.gain += (target - v.gain) * (1 - Math.exp(-dt / tau));
       v.audio.volume = Math.max(0, Math.min(1, v.gain));
       if (ready && v.cue !== selected && v.gain < 0.001) remove(v);
@@ -302,7 +307,8 @@ export function createMusicPlayer(
     factory,
     report,
     playback,
-    cue => !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
+    cue => !Object.hasOwn(revealScores, cue) && !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
     cue => isFilm(cue) ? filmLevel : 1,
+    cue => Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
   );
 }

@@ -5,7 +5,8 @@ import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
 import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
-import { contestFoes, contestRank, NOTICE_MONTHS, xuContestInvitation } from "./content";
+import { contestRank, NOTICE_MONTHS } from "./content";
+import { contestInvitation, contestPeer } from "./peers";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
   | { kind: "move"; move: Move }
@@ -86,7 +87,7 @@ export function discoverContest(s: State, c: Command) {
   t.results = [];
   record(
     s,
-    `${t.source === "return" ? "回山交接行囊时，许砚舟叫住你" : "师门交接后，许砚舟与你同路"}：“${xuContestInvitation}”内比定在${contestDate(t.starts)}，会期一年。`,
+    `${t.source === "return" ? "回山交接行囊时，许砚舟叫住你" : "师门交接后，许砚舟与你同路"}：“${contestInvitation(t)}”内比定在${contestDate(t.starts)}，会期一年。`,
   );
 }
 export function contestError(s: State, a: ContestAction): string {
@@ -145,7 +146,7 @@ export function contestExchange(s: State, move: Move) {
   if (!t.duel) return null;
   return tacticalPreview(s, {
     move: move,
-    encounter: contestFoes[t.results.length]!,
+    encounter: contestPeer(t)!,
     battle: t.duel,
     effect: t.duel.effect,
     arrayCore: false,
@@ -196,17 +197,17 @@ export function runContest(
   if (a.kind === "fight") {
     s.stones -= 2;
     t.duel = {
-      ...startRealmBattle(s, foundationPower(s).hp, contestFoes[t.results.length]!.hp, 1),
+      ...startRealmBattle(s, foundationPower(s).hp, contestPeer(t)!.hp, 1),
       effect: "",
     };
     record(
       s,
-      `${contestFoes[t.results.length]!.name}行礼入场。整备花费灵石 2、一月；认输不受伤，败北伤势 +1。`,
+      `${contestPeer(t)!.name}行礼入场。整备花费灵石 2、一月；认输不受伤，败北伤势 +1。`,
     );
   }
   if (a.kind === "move") {
     const d = t.duel!;
-    const foe = contestFoes[t.results.length]!;
+    const foe = contestPeer(t)!;
     const beat = d.turn % foe.pattern.length;
     const turn = contestRound(s, a.move)!;
     const p = turn.exchange;
@@ -252,7 +253,7 @@ export function runContest(
   return finish();
   function end(result: "win" | "loss", hurt: boolean, miss = "") {
     const t = s.sectContest,
-      foe = contestFoes[t.results.length]!;
+      foe = contestPeer(t)!;
     t.results.push(result);
     t.duel = null;
     if (hurt) s.injury = Math.min(6, s.injury + 1);
@@ -266,7 +267,7 @@ export function runContest(
       t.best = Math.max(t.best, wins);
       record(
         s,
-        `${t.last} 三场已毕，${wins} 胜：${contestRank(wins)}。${wins ? "师门按新达到的成绩备下药材或回春散，可任选一种。" : "执事记下你的参赛经历；三位同门的招法已亲自试过，下届可再来。"}`,
+        `${t.last} 三场已毕，${wins} 胜：${contestRank(wins)}。${t.best > t.claimed ? "师门按新达到的成绩备下药材或回春散，可任选一种。" : wins ? "执事把赛果添在旧名次旁，药单没有添新。" : "执事记下你的参赛经历；下届可再来。"}`,
       );
     }
   }

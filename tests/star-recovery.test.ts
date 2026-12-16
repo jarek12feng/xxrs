@@ -40,7 +40,7 @@ describe("回星墟元婴出神", () => {
     const game = migrateSave(start);
     const fight = act(game, { kind: "enterStar" });
     const music = (s: State) => gameAudioScene(s, "world", "", "nascentJourney").music;
-    expect(music(fight)).toBe("trial");
+    expect(music(fight)).toBe("sealed-depths");
     const miss = { kind: "starTurn", move: "guard" } as const;
     const retry = act(fight, miss);
     expect(retry.nascentJourney.note).toContain('桥下逆水的那一道却已绕到归索背后');

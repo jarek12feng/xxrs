@@ -5,11 +5,30 @@ import {afterEach,expect,it,vi} from 'vitest';
 import { dispatch } from '../src/core';
 import { actionReceipt, type ActionReceipt } from '../src/action-feedback';
 
+import { openingRun } from '../tools/opening-pace';
 import RoadPanel from '../src/RoadPanel.vue';
 import RoadWorld from '../src/scene2d/RoadWorld.vue';
 let app:ReturnType<typeof createApp>;
 afterEach(()=>{app?.unmount();vi.restoreAllMocks();vi.unstubAllGlobals();});
 const flush=async()=>{await nextTick();await nextTick();};
+it("接上药包后，只写手边的动作，郁青指路的话留在经过里", () => {
+ const { paid, joined } = openingRun("spring", false);
+ const receipt = actionReceipt(paid, joined, { type: "road", action: "preserveMedicine" });
+ expect(receipt?.scene?.body).toContain("补上两株");
+ expect(receipt?.scene?.body).toContain("山祠学来的护根");
+ expect(receipt?.scene?.body).toContain("照你的绳结也扎了一包");
+ expect(receipt?.scene?.body).not.toContain("跟着药包");
+ expect(joined.adventure.road.result).toContain("跟着药包");
+});
+it.each(["supplies", "legacy"] as const)("选择 %s 不凭空学会护根绳结", rescueChoice => {
+ const { paid } = openingRun("spring", false);
+ paid.adventure.rescueChoice = rescueChoice;
+ const intent = { type: "road", action: "preserveMedicine" } as const;
+ const joined = dispatch(paid, { ...intent, id: "market-no-knot" });
+ const receipt = actionReceipt(paid, joined, intent);
+ expect(receipt?.scene?.body).toContain("长春诀");
+ expect(receipt?.scene?.body).not.toMatch(/山祠|绳结/);
+});
 function fixture(realm:0|1|2=0){
  const s=createGame('青嶂行路','wood',42,'insightful','male');s.realm=realm;s.adventure.step='done';s.adventure.road.stage='market';s.adventure.road.thanked=true;s.adventure.road.map=true;
  return s;
@@ -232,6 +251,25 @@ it('同一处阵痕显示炼气限制，筑基后亲自踏上外阶', async () =
   expect(act).toHaveBeenCalledExactlyOnceWith({ type: 'road', action: 'holdWindTrace' });
   expect({ left: actor().style.left, top: actor().style.top }).toEqual({ left: '34%', top: '56%' });
   host.remove();
+});
+it("药车边截流取签后，先前的关口试探不会盖在药签前面", async () => {
+  const { game, host } = harness();
+  const { finish } = openingRun("blade", false);
+  const chosen = dispatch(finish, { type: "learning", choice: "sword", id: "thank" });
+  const worn = dispatch(chosen, { type: "equipRelic", relic: "sword", id: "wear" });
+  const wind = dispatch(worn, { type: "road", action: "inspect", id: "inspect" });
+  const marked = dispatch(wind, { type: "road", action: "markCut", id: "mark" });
+  game.value = marked;
+  await flush();
+  host.querySelector<HTMLButtonElement>('[data-hotspot="prepare"]')!.click();
+  await flush();
+  expect(host.textContent).toContain("截断主涌");
+  game.value = dispatch(marked, { type:"expedition", action:"severCurrent", id:"sever" });
+  await flush();
+  expect(game.value.expedition.arrayApproach).toBe("sever");
+  expect(host.textContent).toContain("药签");
+  expect(host.textContent).not.toContain("剑尖划过断崖");
+  expect(game.value.adventure.road.result).toContain("剑尖划过断崖");
 });
 it("通过护车认出刻线后，石阶操作直接给出背风路和实际报价", async () => {
   const { game, host, act } = harness(1);

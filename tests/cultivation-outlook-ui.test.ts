@@ -53,7 +53,7 @@ it("lets a departing cultivator review an outing or confirm one retreat to middl
     expect(offers[0]?.textContent).toContain("若首战取胜");
     expect(offers[0]?.textContent).toContain("比直接闭关少");
     expect(offers[1]?.textContent).toContain("阵势相当于筑基中期");
-    expect(offers[1]?.textContent).toContain("季衡和温蘅");
+    expect(offers[1]?.textContent).toContain("季衡的门令和温蘅的诊页");
     expect(offers[1]?.textContent).toContain("作证后可习得或研修照夜篇");
     const buttons = [...section.querySelectorAll("button")];
     buttons.find(b => b.textContent?.includes("晴川药庄"))!.click();

@@ -1,9 +1,10 @@
+import { roadPractice } from "../qi-cultivation/road-insight";
 import { startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
-import { arrayTagRecognition, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
+import { departurePause, arrayTagRecognition, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
 import { expeditionArtContext, expeditionRound } from "./combat";
 import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
@@ -104,12 +105,13 @@ export function runExpedition(
     s.expedition.duel = null;
     s.expedition.effect = "loss";
     s.expedition.last =
-      "主动撤回行营，没有新增伤势；已用的时间与补给不退，已通的小关仍在。";
+      `主动撤回${s.adventure.road.stage === "pass" ? "青嶂关" : "山口行营"}，没有新增伤势。已用的时间与补给不退，已通的小关仍在。`;
   } else if (!s.expedition.duel) {
     s = tick(s);
     if (s.status !== "alive" || s.pending) {
-      s.expedition.last =
-        "你先撤回山下休整、筹备一月行装，收到陆迟的消息，暂缓出发。尚未扣除补给或开始挑战；处理约定后再回青嶂关会合。";
+      s.expedition.last = s.status !== "alive"
+        ? "筹备未竟，未扣补给灵石，也未计入挑战。"
+        : s.pending?.kind === "meeting" ? departurePause.meeting : departurePause.other;
     } else {
       const q = s.expedition,
         e = encounters[q.cleared]!;
@@ -208,6 +210,14 @@ function complete(s: State) {
     }
     q.last +=
       "阵核下压着一本转运册，末页还在。拿去和药签上的名字一对，就知道当年谁领了药。青嶂往旁边让了半步：“救草，开山，还是修阵？你看过那些名字再答我。”";
+  }
+  const practice = roadPractice(s, q.cleared);
+  if (practice) {
+    s.qi += practice.gain;
+    const text = practice.sign + `修为 +${practice.gain}。`;
+    q.last += text;
+    s.log.unshift({ month: s.month, kind: "story", text: e.name + " · " + text });
+    s.log = s.log.slice(0, 180);
   }
   q.last += margin;
 }

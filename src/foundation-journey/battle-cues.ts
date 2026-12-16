@@ -3,6 +3,7 @@ import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
 import { challenges } from "./content";
+import { frontierContact, frontierTell } from "./frontier-current";
 import { expectedMove, fadedWellMarks, tacticalCue } from "./tactics";
 import type { BattleId } from "./state";
 import { pactManualEffect } from "../secret-pact/values";
@@ -80,6 +81,7 @@ const cues: Record<BattleId, Record<Move, string>> = {
 export function foundationBattleCue(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
+  if (d.id === "frontier") return frontierTell(s) ?? cues.frontier[expectedMove(s)];
   if (wellOpeningWindow(s)) return wellOpening.cue;
   if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];
   if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
@@ -135,6 +137,10 @@ export function foundationExchangeContact(s: State, move: Move, correct: boolean
   if (d.ruleset === 2 && d.effect === move) {
     if (d.id === 'estate') return '你把灵息又送进原来那道渠，水却沿旧槽折回来，推了你一个趔趄。';
     if (d.id === 'steady' || d.id === 'culmination') return '你照原来的走向再送一股灵息，前一股尚挤在经脉里，两股撞在同一处。';
+  }
+  if (d.id === "frontier") {
+    const reading = frontierContact(s, move);
+    if (reading) return reading;
   }
   if (correct) return "";
   if (d.ruleset === 2 && d.id === "rescue" && d.effect === "guard" && move === "discern")

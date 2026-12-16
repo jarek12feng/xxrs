@@ -1,4 +1,4 @@
-import { pactCompensation, pactManualEffect } from "./values";
+import { pactCompensation, pactManualEffect, pactSupplies, promisedSupplies } from "./values";
 import {
   quoteSettlement,
   settleResources,
@@ -133,7 +133,7 @@ export function pactQuote(s: State, a: PactAction) {
       stones = pactCompensation;
     }
   } else if (a === "supplies") {
-    error ||= !["exchange", "yield"].includes(p.outcome)
+    error ||= !promisedSupplies(p)
       ? "贺崇只向守约协商的旧友寄送补给"
       : p.supplies
         ? "补给已经收下"
@@ -151,7 +151,7 @@ export function pactQuote(s: State, a: PactAction) {
         ? `需灵石 ${stones}`
         : "";
   const reward: ResourceAmounts =
-    a === "yield" ? { stones: pactCompensation } : a === "supplies" ? { healing: 2 } : {};
+    a === "yield" ? { stones: pactCompensation } : a === "supplies" ? pactSupplies : {};
   const settlement = { cost: { herbs, stones }, reward };
   error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
   return { error, herbs, stones, months, settlement };

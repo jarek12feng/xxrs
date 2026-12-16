@@ -8,6 +8,7 @@ import { actionReceipt } from "../src/action-feedback";
 import AuctionScene from "../src/auction/AuctionScene.vue";
 import { lotInfo } from "../src/auction/catalog";
 import { auctionRostrumSpeech } from "../src/auction/dialogue";
+import { bidderSeat, settledBidder } from "../src/auction/bidder";
 import { formatStones } from "../src/economy";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
 import RoadPanel from "../src/RoadPanel.vue";
@@ -102,6 +103,11 @@ it.each(["market", "foundation"] as const)(
       expect(host.querySelector(".lot-preview .lot-mark")?.textContent).toBeTruthy();
       expect(host.querySelector('.npc-speech')?.getAttribute('data-speaker')).toBe('desk');
       expect(spoken()).toContain(`${lotInfo(first.item).name}，${formatStones(first.opening, "speech")}起`);
+      const beforeLook = structuredClone(state.value);
+      host.querySelector<HTMLElement>(".opposite-seat summary")!.click();
+      await nextTick();
+      expect(state.value).toEqual(beforeLook);
+      expect(host.querySelector(".opposite-seat")?.textContent).toContain(venue === "market" ? "姚七娘" : "罗船主");
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));
       await nextTick();
       expect(state.value.treasures.auction!.lots).toEqual(saved!.lots);
@@ -115,9 +121,11 @@ it.each(["market", "foundation"] as const)(
           await inspect(steward());
           await inspect(platform());
           expect(host.querySelector('.bid-price')?.textContent).toContain(formatStones(current.price));
+          expect(host.querySelector('.tally.raised')).not.toBeNull();
         }
       }
       expect(state.value.treasures.auction!.lots[0].result).toBe("won");
+      if (venue === "market") expect(host.querySelector(".gesture")?.textContent).toContain("听个全响");
       expect(spoken()).toContain(`${lotInfo(first.item).name}归道友`);
       const beforePass = state.value;
       await click("放弃本拍");
@@ -148,8 +156,24 @@ it("跟价后让拍，司拍知道有人应过价", () => {
   expect(game.treasures.auction!.index).toBe(0);
   const first = game.treasures.auction!.lots[0];
   expect(first.price).toBeGreaterThanOrEqual(first.opening);
+  const auction = game.treasures.auction!;
+  const hidden = structuredClone(auction);
+  hidden.lots[0]!.rival += 800;
+  expect(bidderSeat(hidden)).toEqual(bidderSeat(auction));
+  expect(bidderSeat(auction)?.words).toContain("头车的钟裂了");
+  expect(bidderSeat(auction,"player")?.words).toContain("赢走头旗");
+  expect(bidderSeat(auction,"gong")?.words).toContain("巩砚举着头旗");
+  expect(bidderSeat(hidden,"gong")).toEqual(bidderSeat(auction,"gong"));
+  expect(settledBidder("market", first)).toBe("");
   game = dispatch(game, { type: "treasure", action: { kind: "pass" }, id: "pass" });
   expect(auctionRostrumSpeech("market", game.treasures.auction, game.month)).toContain("这位道友让了。第 2 件");
+  expect(bidderSeat(migrateSave(structuredClone(game)).treasures.auction!)?.action).toContain("都来认钟声");
+  game = dispatch(game, {type:"treasure", action:{kind:"leave"}, id:"depart"});
+  const closed = game.treasures.auction!;
+  expect(bidderSeat(closed)).toBeUndefined();
+  expect(settledBidder("market",closed.lots[0]!)).toContain("姚七娘");
+  expect(settledBidder("market",closed.lots[1]!)).toBe("");
+  expect(settledBidder("market",closed.lots[2]!)).toBe("");
 });
 it("连续让拍逐件报出新拍品，收起上一句仍能听见下一件", async () => {
   const saved = dispatch(auctionFixture(), {

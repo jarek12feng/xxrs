@@ -1,3 +1,4 @@
+import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { knowsChannel, traces } from "./discoveries";
 import { northernVoices, guardVoice } from "./dialogue";
@@ -78,7 +79,7 @@ export function cast(s: State) {
           ? "七家合雇一条船，只出一份渡钱？小友，算盘带了么，咱们当面拨一拨。"
           : j.boat.inscription
             ? "那十一个人的名字，你都拓下来了？最底下那个，是老夫亲笔。"
-          : "道友，老夫替三宗记了六百年账。你带走的宝物，可付过渡钱？",
+            : "道友，老夫替三宗记了六百年账。你带走的宝物，可付过渡钱？",
       su: "",
       text: w?.siege
         ? "封门之争已了。回到门石前，可查看三关。"
@@ -86,9 +87,7 @@ export function cast(s: State) {
           (spoils(w).length === 5
             ? "他抬手一招，五根界桩竟无一回应。"
             : "还有 " + (5 - spoils(w).length) + " 处为他供阵。") +
-          (w?.scout !== undefined
-            ? "青旗斜斜伸过来。执旗人摊开带疤的手，掌心托着一截打了结的布条。「前辈，还认得么？」"
-            : "") +
+          (flagBearer(w, s.month)?.sign ?? "") +
           (!w?.claims.gate
             ? "定界神石尚在顾沧遥手里。" + traces.gate.hint
             : ""),
@@ -109,7 +108,9 @@ export function cast(s: State) {
           traces[k].hint +
           (occupied(w, k, s.month)
             ? " 去路已封，守阵增援已至。"
-            : " 再过 " + (w.opened! + a.deadline - s.month) + " 月，守阵人就会封路。"),
+            : " 再过 " +
+              (w.opened! + a.deadline - s.month) +
+              " 月，守阵人就会封路。"),
     };
   }
   return {
@@ -148,7 +149,8 @@ export function terms(s: State, k: WarMove) {
     const cover =
       field === "siege"
         ? [
-            w.scout !== undefined && "阿砚首合挡去12点冲击",
+            w.scout !== undefined &&
+              flagBearer(w, s.month)!.name + "首合挡去12点冲击",
             w.claims.valley && "灵脉每合减伤4",
             w.claims.gate && "神石守势减伤16",
             w.claims.furnace && "源晶追击多削20",
@@ -183,7 +185,8 @@ export function terms(s: State, k: WarMove) {
     hearCouncil: "从今日起，五处封山期限按月计算。早前的年月不追算。",
     banishHe: "贺崇取头筹后渡海，双方恩怨到此为止。澄渊宗立即占铸天炉。",
     house: "门下弟子助守，每次守势少受 9 点冲击。可调弟子接管一处敌营。",
-    league: "敌阵初始气势减 10。首合多削 18 气势，少受 12 点冲击。夺得两处后，可用四株灵草请七家共开侧门。",
+    league:
+      "敌阵初始气势减 10。首合多削 18 气势，少受 12 点冲击。夺得两处后，备至多四株灵草可请七家共开侧门。",
     wander: "行商认客牌。敌宗开价八株灵草，你只需四株。",
     force: "每合多削 8、自身多受 3。敌阵初始气势减 20，不能再以药换契。",
     recoverSite: "循旧地留下的线索取宝。无需交药，也不会惊动守阵人。",
@@ -199,7 +202,9 @@ export function terms(s: State, k: WarMove) {
       w && spoils(w).length
         ? "交出" + fronts[prize(w)].name + "，失去其加成。其余所得随你入门。"
         : "",
-    shareSiege: "七宗共守侧门。你保留全部宝物，放弃老祖的三印。",
+    shareSiege:
+      (w?.scout !== undefined ? "青旗下的执旗人另备一株。" : "") +
+      "七宗共守侧门。你保留全部宝物，放弃老祖的三印。",
   };
   return cost + (details[k] ?? "");
 }

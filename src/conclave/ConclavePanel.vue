@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import BellScene from "./old-debt/BellScene.vue";
 import { bellWarning } from "./old-debt/bell-combat";
+import CordOnBank from "./old-debt/CordOnBank.vue";
 import DebtScene from "./old-debt/DebtScene.vue";
 import { fightWarning } from "./old-debt/combat";
 import { result as debtResult } from "./old-debt/record";
+import { tidePartner } from "./old-debt/paired-tide";
+import PeerSprite from "../arena/PeerSprite.vue";
 import SnowScene from "./shadow-trail/SnowScene.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
@@ -298,7 +301,7 @@ const hotspots = computed(() => {
       y: 77,
     },
     { id: "bell", label:c.value.bell?.trace?"沉钟洞府":"传法石龛", x:38, y:52 },
-    { id: "old-debt", label:"贺崇与分潮符", x:38, y:45 },
+    { id: "old-debt", label:tidePartner(props.game) ? "贺崇与分潮符 · 裴逐风" : "贺崇与分潮符", x:38, y:45 },
     { id: "snow-case", label:c.value.snowCase?.art ? "雪院旧影" : "阮芷与空药箱", x:37,y:60 },
   ].filter((row) => ids.has(row.id));
 });
@@ -422,13 +425,18 @@ watch(stageKey, () => {
       <img class="prop-art case-art jade" src="/art/outer-sea/manual.webp" alt=""/>
     </template>
     <template #prop-old-debt>
-      <img class="prop-art case-art" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
+      <span v-if="tidePartner(game)" class="prop-art case-art partners">
+        <PeerSprite peer="peizhufeng" stage="golden" pose="step" name="裴逐风" />
+        <img src="/art/secret-pact/he-chong-field-v1.webp" alt="贺崇" />
+      </span>
+      <img v-else class="prop-art case-art" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
     </template>
     <template #prop-snow-case>
       <img class="prop-art case-art" :class="{jade:c.snowCase?.art}" :src="c.snowCase?.art ? '/art/secret-pact/zhaoxuan-jade-slip.webp' : '/art/shadow-trail/ruan-zhi.webp'" alt=""/>
     </template>
     <template #world="{ choose }">
       <SeasonAir v-if="!active && !combat && !field.snapshot.value" :month="game.month" />
+      <CordOnBank v-if="c.duel && !field.held.value" :game="game" />
       <GoldenWorld
         :art="field.art.value"
         :healing="field.healing.value"
@@ -726,6 +734,9 @@ watch(stageKey, () => {
 <style scoped>
 .case-art{height:clamp(123px,23vh,315px);width:auto;display:block;filter:drop-shadow(0 4px 4px #14221e77)}
 .case-art.jade{height:clamp(46px,9vh,96px)}
+.case-art.partners { display:flex; align-items:end; }
+.partners img:first-child { height:76%; width:auto; scale:-1 1; }
+.partners img:last-child { height:100%; width:auto; scale:-1 1; }
 .case-art:hover{filter:brightness(1.16) drop-shadow(0 0 4px #ffd689)}
 .conclave :deep(.battle-inspector) {
   display: none;

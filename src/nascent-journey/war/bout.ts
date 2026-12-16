@@ -1,8 +1,10 @@
+import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { readiness, tacticalPreview } from "../../combat/game";
 import { resolveTurn, type Move } from "../../combat";
 import { result } from "../../conclave/old-debt/record";
 import { hasMirror } from "../../conclave/old-debt/mirror";
+import { pressure, answerPressure } from "./pressure";
 import { fronts, occupied, spoils, type Field } from "./record";
 
 export const masterArt = "characters/market-steward";
@@ -22,7 +24,7 @@ const master = [
   "strike",
   "discern",
 ] as const;
-export function foe(s: State, field: Field) {
+export function opponent(s: State, field: Field) {
   const w = s.nascentJourney.war!;
   const base = { realm: 3 as const, stage: 0 };
   if (field === "he") {
@@ -72,33 +74,52 @@ export function foe(s: State, field: Field) {
     pattern: ice ? frost : tide,
   };
 }
-export function warTell(s: State) {
+export function foe(s: State, field: Field, power = readiness(s, 1)) {
+  const base = opponent(s, field);
+  const f = s.nascentJourney.war?.fight;
+  if (f?.field !== field) return { ...base, pressure: undefined };
+  const b = f.battle;
+  const current = pressure(
+    s,
+    field,
+    b,
+    power.hp,
+    base.hp,
+    base.pattern[b.turn % base.pattern.length]!,
+  );
+  return { ...base, pattern: [current.response], pressure: current };
+}
+export function warPosition(s: State) {
+  const f = s.nascentJourney.war?.fight;
+  if (!f) return;
+  const power = readiness(s, 1);
+  return { power, enemy: foe(s, f.field, power) };
+}
+export function warTell(s: State, position = warPosition(s)) {
   const f = s.nascentJourney.war!.fight!,
-    enemy = foe(s, f.field),
+    enemy = position!.enemy,
     t = f.battle.turn;
-  const move = enemy.pattern[t % enemy.pattern.length];
+  const flag =
+    t === 0 && f.field === "siege"
+      ? flagBearer(s.nascentJourney.war, s.month)
+      : undefined;
+
   return (
     (t === 0 && f.fair === false
       ? "苏婉宁「贺崇，脚下！」"
-      : t === 0 &&
-          f.field === "siege" &&
-          s.nascentJourney.war!.scout !== undefined
-        ? "阿砚「头一道浪，我替您接！」"
+      : flag
+        ? flag.name + "「" + flag.call + "」"
         : "") +
     (f.field === "he" && hasMirror(s) && t === 0
       ? "沉月台那面镜子已嵌进他的掌心。"
       : "") +
-    {
-      guard: "石阶正从脚下崩起，先稳住下盘。",
-      strike: "对方收势不及，阵心空了一息。",
-      discern: "三道身影越过水面，只有一道踩出了涟漪。",
-    }[move!]
+    enemy.pressure!.sign
   );
 }
-export function warRound(s: State, move: Move) {
+export function warRound(s: State, move: Move, position = warPosition(s)) {
   const w = s.nascentJourney.war,
     f = w?.fight;
-  if (!w || !f) return null;
+  if (!w || !f || !position) return null;
   const b = f.battle,
     field = f.field;
   const adjustments: {
@@ -117,7 +138,7 @@ export function warRound(s: State, move: Move) {
       shift(8, -4, "你看见了镜背的暗线。");
   } else {
     if (field === "siege" && w.scout !== undefined && b.turn === 0)
-      shift(0, -12, "阿砚用旗杆拨开了第一股暗潮。");
+      shift(0, -12, "青旗拨开了第一股暗潮。");
     if (w.side === "force") shift(8, 3, "强攻透阵，也要承受反冲。");
     if (w.side === "house" && move === "guard")
       shift(0, -9, "本门弟子托住后阵。");
@@ -131,17 +152,22 @@ export function warRound(s: State, move: Move) {
     if (field === "siege" && w.claims.furnace && move === "strike")
       shift(20, 0, "源晶撕开界膜。");
   }
+  const { pressure: current, ...encounter } = position.enemy;
+  const reaction = answerPressure(current!, move, b.turn);
+  if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
   const preview = tacticalPreview(s, {
     battle: b,
-    power: readiness(s, 1),
-    encounter: foe(s, field),
+    power: position.power,
+    encounter,
     move,
     effect: "none",
     useHerbs: false,
     adjustments,
   })!;
-  return resolveTurn(b, preview, {
+  const round = resolveTurn(b, preview, {
     turnLimit: rounds(field),
     resolution: "journey",
   });
+  const finish = round.outcome === "win" && move !== current!.response;
+  return { ...round, reaction: finish ? "" : (reaction?.note ?? "") };
 }

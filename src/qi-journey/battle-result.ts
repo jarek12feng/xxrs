@@ -4,7 +4,7 @@ import { firstSpringRetry, firstSpringWithdrawal, qiCrossingLabels, qiSites } fr
 import { qiEntryMedicineHerbs } from './entry';
 import { preparationTrialStep, qiRoutePower } from './preparation';
 import { qiEnemy, qiEnemyTell, qiRound } from './rules';
-import { medicineOpening, qiExpectedMove } from './tactics';
+import { ledToShallows, medicineOpening, qiExpectedMove } from './tactics';
 
 export function qiPreparationResult(before: State, after: State) {
   const { trial, gates, preparations } = before.qiJourney;
@@ -31,7 +31,7 @@ export function firstSpringVictoryLead(before: State, after: State) {
 
 function springSetback(before: State, lost: boolean) {
   const enemy = qiEnemy(before)!;
-  const move = qiExpectedMove(before, enemy.identity, enemy.pattern);
+  const move = ledToShallows(before) ? 'guard' : qiExpectedMove(before, enemy.identity, enemy.pattern);
   const tell = medicineOpening(before, enemy.identity) ? '青蟒偏头露出鳞缝' : qiEnemyTell(before)!.split('。', 1)[0];
   // A correct response may still lose at low vigor or at the turn limit.
   const advice = qiRound(before, move)?.outcome === 'loss'
@@ -68,8 +68,11 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   if (previous.trial) return `回到山下的「${site.name}」查看入场条件，准备好即可前往晋升秘境。`;
   if (previous.gates === 0 && current.node === 2)
     return `查看「${qiCrossingLabels[0]}」，再挑个能留住气势的办法过水。`;
-  if (previous.gates === 0 && current.essence)
-    return '回山后查看场上的「凝露草 · 待炼化」，选一种炼化办法。';
+  if (previous.gates === 0 && current.essence) {
+    const sensation = after.foundation > before.foundation ? '一滴药露渗进腕间，运气时肩井已松了些。' : '';
+    const scales = current.people.scales ? '完整蟒蜕可在许照岚处换灵石或药材。' : '';
+    return `${sensation}回山查看「凝露草 · 待炼化」。${scales}`;
+  }
   if (current.node === 2) return `上前查看「${qiCrossingLabels[1]}」，再决定怎么过阵。`;
   if (current.essence) return `回到山下的「晋升灵材」，查看炼化${site.material}的条件。`;
 }

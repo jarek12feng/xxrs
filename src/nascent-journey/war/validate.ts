@@ -3,7 +3,7 @@ import type { NascentJourney } from "../state";
 import { readiness } from "../../combat/game";
 import { married } from "../../ties/record";
 import { northState } from "./north";
-import { foe, rounds } from "./bout";
+import { opponent, rounds } from "./bout";
 import {
   FEUD_MONTHS,
   fronts,
@@ -229,7 +229,7 @@ function validate(s: State, j: NascentJourney, w: War) {
     return false;
   const d = f.battle,
     max = readiness(s, 1).hp,
-    other = foe(s, f.field).hp;
+    other = opponent(s, f.field).hp;
   return (
     [d.hp, d.turn, d.enemy].every(Number.isSafeInteger) &&
     d.hp > 0 &&

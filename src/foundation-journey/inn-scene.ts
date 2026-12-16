@@ -1,4 +1,6 @@
+import { estateChangedHands } from "./estate-shift";
 import type { State } from "../world";
+import { snowHandedOver, snowPouchAge } from "./snow-reunion";
 
 export const innWaymarkX = 56;
 
@@ -6,6 +8,13 @@ export function innMedicineNote(s: State) {
   const { sides, aftermath } = s.foundationJourney;
   if (sides.estate.step !== 3 || !aftermath.estate) return;
 
+  if (estateChangedHands(s)) {
+    switch (sides.estate.outcome) {
+      case "shared": return "签背上印着许芦旧时的分水记号。许家药工用细线把药包挂低了些，旁边写着「小个子的也够得着」。";
+      case "heir": return "送药签上新旧两方印并排。细看新印下，掌柜和药工各押了一笔。";
+      case "split": return "新药站的签上画着盏小灯。值夜的药工在灯下留了取药的时辰。";
+    }
+  }
   switch (sides.estate.outcome) {
     case "heir":
       return "路牌背面压着阙明棠的送药签。签上添了许芦的押印，药筐送来前，两人已经验过。";
@@ -22,8 +31,11 @@ export function innSnowNote(s: State) {
 
   switch (sides.snow.outcome) {
     case "public":
+      if (snowHandedOver(s)) return "路牌上系着一张新值簿。西门、主门各签了一回，两个名字分两行写。";
       return "路牌上系着季衡留下的西门检查记录。这次领队的是那日随你辨痕的新弟子，季衡只在末尾签了复核。";
     case "protect":
+      if (snowPouchAge(s) !== undefined) return "温蘅的旧签上画了道青线长环。备用引绳的留话只记绳位。下面有人添了一行。「过西门时，一手托着孩子，另一手拿它借了力。多谢留绳的人。」";
+      if (snowHandedOver(s)) return "掌药人的回签只写着绳位。西门避风石后的备用引绳仍能受力。";
       return "温蘅托亭主转告过路的药队，西门避风石后那截备用引绳仍能受力。留话只记绳位，落款只有温蘅。";
     case "repair":
       return "路牌旁挂着一截换下的旧引绳。那日跟你试绳的弟子留了字：新绳已换，他留下来教下一班的人。";

@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { beforeAll, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { dispatch, type Intent, type State } from "../src/core";
+import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { suAgendaInvitation, suAgendaLastMeet } from "../src/friend-journey/agenda";
 import CorrespondencePanel from "../src/correspondence/CorrespondencePanel.vue";
 import { tideEdition } from "../src/tide-survey";
+import { provideSceneScore } from "../src/presentation/scene-score";
 import OuterSeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 import { friendSiteText } from "../src/friend-journey/visit";
 import { departedSuSurveyFixture } from "./world-echoes-fixture";
@@ -95,7 +96,8 @@ it("古渡岸上先对尺，独行时只留副图夹，返渡理页，离开后�
     marker().click();
     await nextTick();
     expect(shore()?.getAttribute("data-pose")).toBe("unfold");
-    expect(host.textContent).toContain("要一道走，回我那封信");
+    expect(host.textContent).toContain("你跟我走一程");
+    expect(host.querySelector(".replies")?.textContent).toContain("接过绳头");
     const declined = run(read, { type: "correspondence", action: { kind: "decline", letter } });
     await show(work(declined, opens - invited.month));
     expect(host.textContent).toContain("信收到了");
@@ -132,11 +134,72 @@ it("古渡岸上先对尺，独行时只留副图夹，返渡理页，离开后�
     expect(host.textContent).toContain("深处我听不清，留空吧");
     await show(work(returned, 1));
     expect(shore()?.getAttribute("data-pose")).toBe("unfold");
+    expect(host.textContent).toContain("帮她对一对两张图");
+    await show(work(returned, 2));
+    expect(shore()?.querySelector(".shore-basket")).not.toBeNull();
+    expect(host.textContent).toContain("扶住药筐");
     await show(work(returned, 3));
     expect(shore()?.getAttribute("data-pose")).toBe("close");
+    expect(host.textContent).toContain("临行前");
+    expect(shore()?.querySelector(".shore-basket")).toBeNull();
     await show(work(returned, 4));
     expect(shore()).toBeNull();
     expect(host.querySelector(".agenda-chart")).not.toBeNull();
     expect(onAct).toHaveBeenCalledTimes(1);
+  } finally { app.unmount(); }
+});
+
+it.each(["accept", "decline"] as const)("潮隙口就地读邀帖并答复 %s，按页不会代玩家出发或重领", async kind => {
+  const s = work(invited, tideEdition(invited.suAgenda!.edition).opens - invited.month);
+  const letter = suAgendaInvitation(s.suAgenda!.edition);
+  const state = shallowRef(s);
+  const host = document.createElement("div");
+  const intents: Intent[] = [];
+  let score!: ReturnType<typeof provideSceneScore>;
+  const app = createApp({ setup() { score = provideSceneScore(); }, render: () => h(OuterSeaPanel, {
+    game: state.value, busy: false, onAct: (intent:Intent) => {
+      intents.push(intent);
+      state.value = run(state.value, intent);
+      expect(validState(state.value)).toBe(true);
+    },
+  }) });
+  app.mount(host);
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll<HTMLButtonElement>(".tide-survey button")].find(b => b.textContent?.includes(label));
+    expect(button?.disabled, label).toBe(false);
+    button!.click();
+    await nextTick();
+  };
+  try {
+    host.querySelector<HTMLButtonElement>('[data-hotspot="tide-survey"]')!.click();
+    await nextTick();
+    expect(host.querySelector(".replies")).toBeNull();
+    expect(score.value).toMatchObject({ music: "survey", dialogue: true });
+    expect(host.textContent).toContain("独自勘察浅廊");
+    await click("展开她的邀帖");
+    expect(host.textContent).toContain(s.correspondence.letters.find(l => l.id === letter)!.body);
+    expect(state.value.suAgenda?.reply).toBeUndefined();
+    await click(kind === "accept" ? "接过绳头" : "这次各走各的");
+    expect(intents).toEqual(["read",kind].map(kind => ({ type:"correspondence", action:{kind,letter} })));
+    expect(state.value).toMatchObject({ month:s.month, stones:s.stones, herbs:s.herbs, tideSurvey:s.tideSurvey });
+    expect(host.querySelector(".replies")).toBeNull();
+    const accepted = kind === "accept";
+    expect(state.value.suAgenda!.reply?.answer).toBe(accepted ? "accepted" : "declined");
+    if (accepted) await click("与苏婉宁核测浅廊");
+    else {
+      state.value = work(state.value, 7);
+      await nextTick();
+    }
+    const back = state.value;
+    expect(back.suAgenda?.result?.outcome).toBe(accepted ? "together" : "alone");
+    expect(score.value?.music).toBe(accepted ? "two-brushes" : "one-brush");
+    const count = intents.length;
+    await click(accepted ? "接过蚌壳" : "替她压好湿页");
+    expect(host.querySelector(".shore-chart figcaption")?.textContent).toContain(accepted ? "循绳回身" : "深槽留白");
+    expect(host.textContent).toContain("石桩后头折返");
+    expect(host.textContent).not.toContain("你捎来的两株灵草");
+    expect(intents).toHaveLength(count);
+    expect(state.value).toBe(back);
+    expect(migrateSave(JSON.parse(JSON.stringify(back))).suAgenda).toEqual(back.suAgenda);
   } finally { app.unmount(); }
 });

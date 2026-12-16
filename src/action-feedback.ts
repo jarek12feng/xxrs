@@ -1,6 +1,8 @@
+import { trainingProgress } from "./qi-journey/progress-feedback";
 import {ended} from "./ties/record";
 import { springHarvestRoute } from "./qi-journey/valley-trial";
 import { breakthroughYield, type ItemYield } from "./feedback/item-yield";
+import { arrayPassage } from "./nascent-soul/array-passage";
 import { isCrossingAction } from "./nascent-soul/crossing";
 import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
@@ -12,8 +14,8 @@ import { chronicleFacts } from './proof-chronicle/content';
 import { hasFact } from './proof-chronicle/rules';
 import { minorAdvancement, type AdvancementPresentation } from './presentation/advancement';
 import { materialStock, materialNames } from "./economy/realm";
-import { retreatTimeline, type RetreatTimeline } from "./presentation/retreat/timeline";
-import { returnCorrespondence } from "./correspondence/digest";
+import { retreatTimeline, retreatLetter, type RetreatTimeline } from "./presentation/retreat/timeline";
+import { deliveredLetters, returnCorrespondence } from "./correspondence/digest";
 import { retreatReturn } from "./retreat-return";
 import { mergeBattleReceipt } from './battle-receipt';
 import { techniqueReceiptAction } from './technique-receipt';
@@ -61,6 +63,7 @@ export interface ActionReceipt {
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
   chroniclePouch?: true;
+  qiLimit?: { before: number; after: number; toCompletion?: number };
   proofReply?: string;
   proof?: string[];
   retreat?: RetreatTimeline;
@@ -662,6 +665,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     const passage = span < 12 && season(before.month) === season(after.month) ? `仍是${season(after.month)}日，` : `${season(before.month)}去${season(after.month)}来，`;
     receipt.notes.unshift(`${passage}实际过去${span>=12?`${Math.floor(span/12)}年`:''}${span%12?`${span%12}个月`:''}。年龄 ${age(before.age)} → ${age(after.age)}。`);
   }
+  if (receipt) receipt.retreat = retreatTimeline(before, after, intent);
   if (receipt && intent.type === "advance" && intent.activity === "cultivate") {
     if (intent.until && before.realm === 2 && after.status === "alive" && !after.pending && !after.social.scene) {
       const meetingArrived = !before.outerSea.reminded && after.outerSea.reminded;
@@ -676,7 +680,12 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.returnImpression = returnNotes.join(" ");
     }
     if (returnNotes.length && after.realm === 1) receipt.next = foundationGoal(after);
-    receipt.notes.push(...returnCorrespondence(before, after));
+    const arrived = deliveredLetters(before, after);
+    if (receipt.retreat && !after.pending && !after.social.scene && before.realm === after.realm) {
+      const letter = retreatLetter(arrived, after.month);
+      if (letter) receipt.retreat.letter = letter;
+    }
+    receipt.notes.push(...returnCorrespondence(before, after, arrived));
   }
   if (receipt) {
     receipt.advancement = minorAdvancement(before, after);
@@ -686,7 +695,6 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.next = receipt.advancement.use;
       receipt.tone = "success";
     }
-    receipt.retreat = retreatTimeline(before, after, intent);
     if (receipt.retreat && receipt.retreat.months > 1) {
       const meetingArrived = !before.outerSea.reminded && after.outerSea.reminded;
       const blocked = intent.type === "advance" && actionError(after, "cultivate");
@@ -713,6 +721,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     if (receipt.milestone?.kind === 'reunion' && action === 'meet' ||
         action === 'plan' && stage === 'planned' ||
         action === 'anchor' && stage === 'anchored' ||
+        intent.action.action.kind === "cross" && intent.action.action.signal &&
+          after.goldenStory.reunion.mistakes > before.goldenStory.reunion.mistakes ||
         (action === 'cross' || action === 'useAbility') && stage === 'resolved' ||
         action === 'share' && stage === 'shared') receipt.sceneLocal = true;
   }
@@ -740,6 +750,20 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     intent.action.kind === "allocate" && before.lizhao.allocation !== after.lizhao.allocation ||
     intent.action.kind === "rumor" && before.lizhao.pursuit === "rumor" && after.lizhao.pursuit === "warned"
   )) receipt.sceneLocal = true;
+  if (receipt && intent.type === "qiJourney" && intent.action.startsWith("commission:") &&
+      !before.qiJourney.essence && after.status === "alive" && !after.pending && !after.social.scene &&
+      !receipt.milestone && !receipt.advancement &&
+      after.qiJourney.commissions.length === before.qiJourney.commissions.length + 1)
+    receipt.sceneLocal = true;
+  if (receipt && intent.type === "arenaRace") receipt.sceneLocal = true;
+  if (receipt && intent.type === "arenaScout" && !receipt.milestone && !receipt.advancement &&
+      after.social.arena.scouted.includes(after.social.arena.wins)) receipt.sceneLocal = true;
+  // The boat crew demonstrates this same reading directly on the water.
+  if (receipt && intent.type === "nascentSoul" && intent.action.kind === "crossing" &&
+      before.nascentSoul.crossing.focus !== after.nascentSoul.crossing.focus &&
+      before.month === after.month && !after.pending && after.status === "alive" &&
+      !receipt.milestone && !receipt.advancement && arrayPassage(after)?.ready)
+    receipt.sceneLocal = true;
   // The courtyard shows each choice in context and the meal opens its own dialogue.
   if (receipt && !receipt.milestone && intent.type === 'nascentSoul' &&
       (intent.action.kind === 'covenant' || (intent.action.kind === 'ceremony' &&
@@ -750,6 +774,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   if (receipt && intent.type === 'wayfaring' && intent.action.kind === 'study' &&
       before.wayfaring.swordFlight === 'none' && after.wayfaring.swordFlight === 'practiced') receipt.sceneLocal = true;
   if (receipt && intent.type !== 'queueTick' && after.qiJourney.cultivation.work?.kind === 'alchemy' && !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
+  if (receipt && intent.type === "qiJourney" && intent.action.startsWith("cultivation:") &&
+      (after.qiJourney.cultivation.work?.kind === "circulation" ||
+       after.qiJourney.cultivation.work?.kind === "relic") && !receipt.milestone && !receipt.advancement)
+    receipt.sceneLocal = true;
   // The pact scene already shows the opening and each exchange while there is another move to choose.
   if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;
   if (receipt && intent.type === "foundationJourney" &&
@@ -765,8 +793,12 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.tone = 'success';
       receipt.title = receipt.completion.title;
       receipt.next = receipt.completion.next;
-      // The dedicated outcome is prominent; do not repeat it in the log extract.
-      receipt.notes = receipt.notes.filter(note => note !== receipt.completion!.outcome);
+      // The road and mist journals prefix this same outcome with a scene title.
+      const { outcome } = receipt.completion;
+      const sceneLog = intent.type === "road" || intent.type === "mist" ? after.log[0]?.text : undefined;
+      receipt.notes = receipt.notes.filter(note =>
+        note !== outcome && !(note === sceneLog && note.endsWith("：" + outcome)),
+      );
     }
     if (intent.type === "recognition") {
       receipt.escortPressure = escortPassage(before, after, intent.action);
@@ -819,6 +851,23 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
         : intent.action.reward === "medicine" ? products.healing.hint : "所得灵草可留作炼药或温养法器。";
       if (after.goldenCore.champion === "pending") receipt.next += "魁首培养还可在凝丹灵地与一次护持中择一。";
     }
+  }
+  if (receipt && intent.type === "qiJourney" && !receipt.milestone && !receipt.advancement) {
+    const progress = trainingProgress(before, after, intent.action);
+    if (progress) {
+      receipt.title = progress.title;
+      if (progress.limit) receipt.qiLimit = progress.limit;
+    }
+  }
+  if (receipt && intent.type === "foundationJourney" && intent.action.kind === "wakeCore" &&
+      before.qiJourney.people.core && !after.qiJourney.people.core && before.month === after.month) {
+    receipt.title = "阵枢复转 · 省下一月";
+    receipt.tone = "success";
+  }
+  if (receipt && intent.type === "qiJourney" && !before.qiJourney.highWater && after.qiJourney.highWater) {
+    receipt.title = after.qiJourney.highWater.action === "flood:span" ? "两崖通索" : "柳岸通车";
+    receipt.tone = "success";
+    receipt.sceneLocal = true;
   }
   return receipt ? addGrowthAchievements(before,after,receipt) : null;
 }

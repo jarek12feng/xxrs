@@ -1,5 +1,7 @@
 import { roadScenes } from "./road";
 import { mistScenes } from "./mist";
+import { battleScore } from "./presentation/battle-score";
+import { conclaveCalendar } from "./conclave/calendar";
 import { combatOwner } from "./scene-activity";
 import type { StoryChapter } from "./scene2d/story-routing";
 import { deathView } from "./mortality";
@@ -16,7 +18,7 @@ export function foundationAudioScene(
   const q = s.foundationJourney;
   if (q.duel)
     return {
-      music: "frontier",
+      music: battleScore(s, "foundation"),
       ambient:
         q.location === "snow"
           ? "snow-wind"
@@ -82,6 +84,7 @@ export function gameAudioScene(
   name: string,
   chapter?: StoryChapter,
   endingStage = false,
+  sceneScore?: MusicCue,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (s?.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s?.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
@@ -90,17 +93,28 @@ export function gameAudioScene(
   }
   if (s?.status === "alive") {
     // The opening rescue is fought in place before any journey chapter exists.
-    if (s.adventure.rescue) return { music: "trial", ambient: null };
+    if (s.adventure.rescue) return { music: battleScore(s, "rescue"), ambient: null };
     const owner = combatOwner(s);
     if (owner === "foundation" && s.foundationJourney.duel)
       return (
-        foundationAudioScene(s, panel) ?? { music: "trial", ambient: null }
+        foundationAudioScene(s, panel) ?? { music: battleScore(s, owner), ambient: null }
       );
     if (inFirstSpringExpedition(s)) {
-      if (owner === "qi") return { music: "trial", ambient: "waterside" };
+      if (owner === "qi") return { music: battleScore(s, owner), ambient: "waterside" };
       if (s.qiJourney.node === 2 && !owner) return { music: "mystery", ambient: "waterside" };
     }
-    if (owner) return { music: "trial", ambient: null };
+    if (owner) return { music: battleScore(s, owner), ambient: null };
+    // A letter can interrupt a journey or a retreat. Follow the room on screen.
+    if (s.pending?.kind === "meeting" || s.pending?.kind === "departure") return { music:"ferry-letter", ambient:"waterside" };
+    if (s.pending?.kind === "letter") return { music:"crooked-stroke", ambient:"rain-shelter" };
+    if (s.pending?.kind === "visit") return { music:"winter-tea", ambient:"snow-wind" };
+    if (s.pending?.kind === "crossing" || s.pending?.kind === "relic") {
+      if (s.pending.kind === "relic" && s.qiJourney.cultivation.relic && s.story.choice !== "missed")
+        return { music: "crooked-stroke", ambient: null };
+      return { music: "hollow-stone", ambient: null };
+    }
+    if (panel === "arena" && s.social.arena.wins < 3)
+      return { music: "terrace-call", ambient: null };
     if (s.ascension) return { music: "mystery", ambient: null };
     // The chapter is reported by the rendered scene, including local tab changes.
     if (chapter) {
@@ -113,6 +127,8 @@ export function gameAudioScene(
           ambient: "wind-chimes",
         };
       if (chapter === "sea") {
+        if (s.outerSea.location === "ferry" && sceneScore)
+          return { music:sceneScore, ambient:"waterside" };
         if (s.outerSea.location === "home")
           return {
             music: "vista",
@@ -120,7 +136,7 @@ export function gameAudioScene(
           };
         if (s.outerSea.location === "ruins")
           return {
-            music: "sunken",
+            music: s.outerSea.cleared === 2 ? "sunken" : s.outerSea.cleared === 1 ? "sealed-depths" : "hollow-stone",
             ambient: "waterside",
           };
         const reunion = s.goldenStory.reunion.stage;
@@ -137,15 +153,22 @@ export function gameAudioScene(
             : "journey";
         return { music, ambient: "waterside" };
       }
-      if (chapter === "conclave")
+      if (chapter === "conclave") {
+        if (s.conclave.location === "court") {
+          const calendar = conclaveCalendar(s);
+          if (calendar.active || !calendar.registrationError)
+            return { music: "terrace-call", ambient: "waterside" };
+        }
         return {
-          music: s.conclave.location === "vault" ? "sunken" : "journey",
+          music: s.conclave.location !== "vault" ? "journey"
+            : s.conclave.depth === 0 ? "hollow-stone" : s.conclave.depth === 1 ? "sealed-depths" : "sunken",
           ambient: "waterside",
         };
+      }
       if (chapter === "lizhao")
         return {
-          music: ["outer", "inner", "bay"].includes(s.lizhao.location)
-            ? "mystery"
+          music: s.lizhao.location === "outer" ? "hollow-stone"
+            : s.lizhao.location === "inner" || s.lizhao.location === "bay" ? "sealed-depths"
             : s.lizhao.location === "chamber"
               ? "lamps"
               : "journey",
@@ -153,11 +176,17 @@ export function gameAudioScene(
         };
       if (chapter === "nascentJourney") {
         const { location, boat, starRecovery, ending } = s.nascentJourney;
-        if (starRecovery?.fight) return { music: "trial", ambient: null };
+        const j = s.nascentJourney;
+        if (j.war?.fight || j.fourth?.duel) return { music: "iron-pass", ambient: null };
+        if (j.people?.duel || j.ruan?.duel || starRecovery?.fight?.mode === "spar")
+          return { music: "crossing-blades", ambient: null };
+        if (starRecovery?.fight) return { music: "sealed-depths", ambient: null };
         if (endingStage && ending.outcome === "stay") return { music: "bankside-lesson", ambient: null };
         if (ending.outcome === "teach") return { music: "parting", ambient: null };
         if (ending.outcome === "ascend") return { music: "far-shore", ambient: ending.legacy.landed ? "mountain-wind" : null };
         if (ending.snapshot) return { music: "frontier", ambient: "mountain-wind" };
+        if (sceneScore && (location === "ferry" || location === "gate"))
+          return { music: sceneScore, ambient: "waterside" };
         if (location === "estate") return { music: "return", ambient: "waterside" };
         if (location === "furnace") return { music: "vista", ambient: "wind-chimes" };
         if (location === "valley") return { music: "mystery", ambient: "waterside" };
@@ -181,14 +210,16 @@ export function gameAudioScene(
         };
       if (chapter === "golden")
         return {
-          music: s.goldenCore.expedition === "path" ? "mystery" : "vista",
+          music: s.goldenCore.expedition === "path" ? "hollow-stone" : "vista",
           ambient: "wind-chimes",
         };
       if (chapter === "contest")
         return {
-          music: "journey",
+          music: s.sectContest.stage === "entered" ? "terrace-call" : "journey",
           ambient: "wind-chimes",
         };
+      if (chapter === "foundation" && sceneScore && s.foundationJourney.location === "snow")
+        return { music:sceneScore, ambient:"snow-wind" };
       if (chapter === "foundation")
         return (
           foundationAudioScene(s, "world") ?? {
@@ -196,15 +227,23 @@ export function gameAudioScene(
             ambient: "wind-chimes",
           }
         );
-      if (chapter === "qi")
+      if (chapter === "qi") {
+        const story = s.qiJourney.narrative;
+        if (sceneScore && !s.qiJourney.node && story.location === "home")
+          return { music:sceneScore, ambient:sceneScore === "empty-yard" ? "mountain-wind" : "market-hum" };
+        if (story.location === "cave")
+          return { music: story.phase === "prepared" && story.retreatMarked ? "sealed-depths"
+            : story.phase === "prepared" || story.phase === "unknown" ? "hollow-stone" : "sunken", ambient: "waterside" };
         return {
           music: s.qiJourney.node ? "mystery" : "journey",
           ambient: null,
         };
+      }
       if (chapter === "road") {
         const stage = s.adventure.road.stage;
         return {
-          music: sceneMusic(roadScenes[stage].name),
+          music: stage === "pass" && s.expedition.accepted && s.expedition.cleared === 1
+            ? "hollow-stone" : sceneMusic(roadScenes[stage].name),
           // The apothecary's room is indoors; the pass and the ridge are open sky.
           ambient:
             stage === "market"

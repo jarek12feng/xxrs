@@ -28,7 +28,9 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
   const p = before.qiJourney.people, q = after.qiJourney.people;
   if (p.scoutReward === 'none' && q.scoutReward !== 'none') return result('蟒蜕交付 · 药路有了护持', after.qiJourney.last, q.scoutReward === 'medicine' ? '回春散与灵草已入囊，可用于养伤和行前备药。' : '药钱已收入行囊，可用于温养经脉或补给。');
   if (p.smithReward === 'none' && q.smithReward !== 'none') return result('阵枢交付 · 旧物有了新用', after.qiJourney.last, q.smithReward === 'training' ? '护身诀已通达，在功法中装配为辅修后，下一场交锋即可减伤。' : '工钱已结清，可用于凝元准备或修整法器。');
-  if (!p.beastLesson && q.beastLesson) return result('识兽护身 · 亲习已成', after.qiJourney.last, '看准妖兽起手再守。到淬脉泉回水处，还可用两株灵草引蛇撞石。');
+  if (!p.beastLesson && q.beastLesson) return result('识兽护身 · 亲习已成', after.qiJourney.last,
+    after.qiJourney.gates || after.qiJourney.essence
+      ? '识兽护身已记入所学。' : '看准妖兽起手再守。到淬脉泉回水处，还可用两株灵草引蛇撞石。');
   if (!p.constructLesson && q.constructLesson) return result('辨枢手法 · 亲习已成', after.qiJourney.last, '进入内府后辨认真假阵影，正确辨影时会得到这次所学的护持。');
   for (const key of ['herbs', 'healing', 'survey'] as const) {
     if (!before.qiJourney.commissions.includes(key) && after.qiJourney.commissions.includes(key)) return result(

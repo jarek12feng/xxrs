@@ -1,3 +1,4 @@
+import { flagResult } from "../../arena/escort-flag";
 import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import { encounters, expeditionHerbReward } from '../../expedition/content';
@@ -25,12 +26,13 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     title = tone === 'success' ? (wins === 1 ? '擂台取胜 · 初登试剑榜' : wins === 3 ? '听松炼气组魁首' : '擂台取胜') :
       tone === 'neutral' ? '主动认负' : '战败 · 退下擂台';
     next = tone === 'success' ? '本场胜绩已记入听松试剑榜。' : tone === 'neutral' ? '可观摩来招或重新整备，再决定是否登台。' : '先回山居养伤，整备后再登台。';
+    if (wins === 1 && tone === 'success' && after.social.arena.flag) next = flagResult(after);
   } else if (field === 'expedition') {
     title = before.expedition.cleared === 0
       ? tone === 'success' ? '药车抵达青嶂关' : tone === 'neutral' ? '护送暂停' : '护送受阻'
       : tone === 'success' ? '战斗胜利 · 守阵已破' : tone === 'neutral' ? '撤离阵前' : '战败 · 守阵未破';
     next = tone === 'success' ? (after.expedition.cleared === 3 ? '与药队会合，查阅取出的转运册。' : '可在药队与行装处收下护送谢礼，再和郁青一起核对药签。')
-      : after.expedition.cleared === 0 && after.injury ? '先在药队与行装处静养，再检查补给，决定何时继续护车。' : '回行营检查伤势与补给，准备好再出发。';
+      : after.expedition.cleared === 0 && after.injury ? '先在药队与行装处静养，再检查补给，决定何时继续护车。' : `回${after.adventure.road.stage === 'pass' ? '青嶂关' : '行营'}检查伤势与补给，准备好再出发。`;
   }
   const fallback = '查看本场所得与前路，确认后继续。';
   if (next.startsWith(fallback)) next = next.slice(fallback.length).trim();

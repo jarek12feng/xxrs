@@ -1,5 +1,6 @@
 import { bellLead, openBell } from "./old-debt/bell";
 import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
+import { tidePartner } from "./old-debt/paired-tide";
 import {mirrorTurn,mirrorTell} from "./old-debt/mirror";
 import { tideEffect } from "./old-debt/combat";
 import { snowExchange } from "./shadow-trail/combat";
@@ -299,7 +300,9 @@ export function conclaveGoal(s: State) {
   if (c.location === "vault")
     return c.depth
       ? bellLead(s) || "以定神珠护住识海，争取抱元凝神录。"
-      : c.rival && !debtResult(s) ? "贺崇先到了。分潮符还在他手边，守珠傀儡已经醒了。"
+      : c.rival && !debtResult(s) ? tidePartner(s)
+        ? "贺崇按住分潮符，裴逐风踩住另一端。守珠傀儡已醒。"
+        : "贺崇先到了。分潮符还在他手边，守珠傀儡已经醒了。"
       : "探明外殿，争取凝婴所需的定神珠。";
   if (!c.stage) return goldenBlock(s);
   if (

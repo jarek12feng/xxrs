@@ -14,14 +14,14 @@ it("uses the visible late-game place, clears old locations on cultivation and de
   s.foundationJourney.location = "snow";
   s.outerSea.location = "ruins";
   expect(gameAudioScene(s, "", "山居", "sea")).toEqual({
-    music: "sunken",
+    music: "hollow-stone",
     ambient: "waterside",
   });
   expect(gameAudioScene(s, "", "山居").music).toBe("vista");
   s.lizhao.location = "chamber";
   expect(gameAudioScene(s, "", "山居", "lizhao").music).toBe("lamps");
   s.lizhao.location = "inner";
-  expect(gameAudioScene(s, "", "山居", "lizhao").music).toBe("mystery");
+  expect(gameAudioScene(s, "", "山居", "lizhao").music).toBe("sealed-depths");
   s.realm = 3;
   expect(gameAudioScene(s, "", "山居", "nascent").music).toBe("vista");
   s.status = "dead";
@@ -33,10 +33,10 @@ it("late-game combat interrupts exploration; withdrawal restores the place", () 
   s.realm = 2;
   s.outerSea.location = "ruins";
   s.outerSea.duel = { depth: 1, hp: 10, enemy: 10, turn: 0, effect: "" };
-  expect(gameAudioScene(s, "", "山居", "sea").music).toBe("trial");
+  expect(gameAudioScene(s, "", "山居", "sea").music).toBe("crossing-blades");
   const before = structuredClone(s);
   s.outerSea.duel = null;
-  expect(gameAudioScene(s, "", "山居", "sea").music).toBe("sunken");
+  expect(gameAudioScene(s, "", "山居", "sea").music).toBe("hollow-stone");
   expect(
     actionSound(before, s, { type: "outerSea", action: { kind: "withdraw" } }),
   ).toBe("rest");

@@ -61,19 +61,22 @@ it("companionship starts at the upstream worksite without charging time", () => 
     storyRoute(s, { type: "companionship", action: "insight" }),
   ).toBeNull();
 });
-it("arena travel charges the original fee and records the return without a second command", () => {
+it("登台直接结算原有月份和费用，认负留在原场", () => {
   let s = journeyCheckpoint();
   s.injury = 0;
   s.social.arena.scouted = [0];
   s.stones = 30;
   const old = s;
-  s = send(s, { type: "arenaStart" });
+  expect(storyRoute(s, { type: "arenaStart" })).toBeNull();
+  s = dispatch(s, { type: "arenaStart", id: "start" });
+  expect(s.month).toBe(old.month + 1);
   expect(s.stones).toBe(old.stones - 4);
   const fighting = s;
-  s = send(s, { type: "arenaWithdraw" });
-  const receipt = completedStoryRoute(s, fighting)!;
-  expect(receipt.path).toEqual(["site", "home"]);
-  expect(receipt.months).toBe(0);
+  expect(storyRoute(s, { type: "arenaWithdraw" })).toBeNull();
+  s = dispatch(s, { type: "arenaWithdraw", id: "leave" });
+  expect(completedStoryRoute(s, fighting)).toBeNull();
+  expect(s.month).toBe(fighting.month);
+  expect(s.stones).toBe(fighting.stones);
 });
 it("service itinerary is a return journey and reward is not shown as a fee, including repeated routines", () => {
   let s = journeyCheckpoint();

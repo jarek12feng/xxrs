@@ -1,4 +1,7 @@
 import type { State } from "../world";
+import { canReadBackflow } from "./frontier-anchor";
+
+export const frontierStoneArea = { x: 65, y: 81, width: 16, height: 9 };
 
 const fieldEntrances = {
   estate: {
@@ -10,15 +13,19 @@ const fieldEntrances = {
     goal: "西坡绕得远，风口近在眼前。先到坡口试一试引绳，再决定怎样走。",
   },
   frontier: {
-    id: "frontier-anchor", label: "岸边回流石", x: 40, y: 69,
+    id: "frontier-anchor", label: "岸边回流石", x: frontierStoneArea.x, y: frontierStoneArea.y,
     goal: "石槽里的水朝高处翻。站在岸上试清回流，便知道怎样接近石偶守着的阵髓。",
   },
 } as const;
 
 export function arrivalField(s: State) {
   const q = s.foundationJourney;
-  if (s.realm !== 1 || q.ferry < 4 || q.duel || q.growth.refined || s.secretPact.site !== "away") return;
+  if (s.realm !== 1 || q.ferry < 4 || q.duel || s.secretPact.site !== "away") return;
   const site = q.location;
+  // A later visit can still reveal the current without replacing the main journey goal.
+  if (site === "frontier" && canReadBackflow(s) && (q.growth.refined || q.rescue > 0))
+    return { site, ...fieldEntrances.frontier, goal: "" };
+  if (q.growth.refined) return;
   if (
     (site === "estate" && q.sides.estate.step === 0) ||
     (site === "snow" && q.sides.snow.step === 0 && !q.growth.routes.snow.choice) ||

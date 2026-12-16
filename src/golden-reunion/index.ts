@@ -1,3 +1,4 @@
+import { matchingSignal, suSounding, type RopeReply } from "./rope-signal";
 import { hasFact } from "../proof-chronicle/rules";
 import { reunionLetterEcho } from "../correspondence/history";
 import type { State } from "../world";
@@ -6,7 +7,8 @@ import { artifactReady } from "../equipment";
 import { quoteSettlement, type ResourceAmounts } from "../economy";
 import type { ReunionApproach } from "./state";
 export type ReunionAction =
-  | { kind: "invite" | "meet" | "anchor" | "cross" | "depart" | "useAbility" }
+  | { kind: "invite" | "meet" | "anchor" | "depart" | "useAbility" }
+  | { kind: "cross"; signal?: RopeReply }
   | { kind: "plan"; approach: ReunionApproach }
   | { kind: "share"; sharing: "public" | "private" };
 export const reunionKnown = (s: State) =>
@@ -90,6 +92,8 @@ export function reunionQuote(s: State, a: ReunionAction) {
       break;
     case "cross":
       months = 1;
+      if ("signal" in a && (!matchingSignal(s) || (a.signal !== "draw" && a.signal !== "ease")))
+        error ||= "眼下没有这段绳讯，先与苏婉宁商定分工";
       if (!["planned", "anchored"].includes(r.stage))
         error ||= "先商定分工，再观察侧堤潮势";
       break;
@@ -137,12 +141,12 @@ export function applyReunion(s: State, a: ReunionAction): string {
       r.metAt = s.month;
       r.last =
         "苏婉宁把尺绳搁在石台上。旧结还在，绳尾新接了一截线。" +
-        reunionLetterEcho(s);
+        (suSounding(s)?.elapsed ?? "") + reunionLetterEcho(s);
       break;
     case "plan":
       r.approach = a.approach;
       r.stage = "planned";
-      r.last = {
+      r.last = matchingSignal(s)?.plan ?? {
         ward: "你负责稳住回流，她分神校准水尺；两人各留一股灵力照看退路。",
         survey:
           "你辨水下双影，她以金丹灵力撑住侧堤；遇到看不清的落点，先退回绳结处。",
@@ -163,7 +167,16 @@ export function applyReunion(s: State, a: ReunionAction): string {
       r.last = `你运起${reunionCapability(s, r.approach)!.name}。${reunionAbility[r.approach!].result}你们用灵草2护住连续行功的经脉，一月完成此次实测，省下了逐段布锚的往返。苏婉宁在图上添了新线：“这回用上了。往后药船照着走，也不用有你我这样的修为。”`;
       break;
     case "cross":
-      if (r.stage === "planned") {
+      if (a.signal) {
+        const reading = matchingSignal(s)!;
+        if (a.signal === reading.reply) {
+          r.stage = "resolved";
+          r.last = reading.success + "苏婉宁抬眼望你。「" + reading.answer + "」";
+        } else {
+          r.mistakes = Math.min(100, r.mistakes + 1);
+          r.last = reading.miss + "用去一月，未伤身，仍可重测或先布锚。";
+        }
+      } else if (r.stage === "planned") {
         r.mistakes = Math.min(100, r.mistakes + 1);
         r.last =
           "侧浪遮住落点，苏婉宁与你同时收势退回石台。没有受伤，也没丢行装，但这一月未能留下可靠读数。“先系归绳。咱们飞过去容易，药船可绕不过水下的暗流。”";

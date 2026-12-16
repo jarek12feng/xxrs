@@ -92,11 +92,20 @@ const missingGround = computed(() => n.value.land === "none" || n.value.protecti
 const compactChoices = computed(() => props.game.realm === 2 && !nascentActive(props.game) &&
   (selected.value === "chamber" || selected.value === "furnace" || selected.value === "method"));
 const crossingControls = computed(() => onWater.value && n.value.ability !== "done");
+const crossing = computed(() => crossingView(props.game));
+const passage = computed(() => crossingControls.value ? crossing.value.passage : undefined);
+const reading = computed(() => passage.value?.ready && selected.value === passage.value.object);
 const choiceGroups = computed(() => {
   const visible = displayRows.value;
   if (crossingControls.value) {
-    const departure = visible.find(row => row.action.kind === "crossing" && row.action.move === "advance" && !row.error);
-    return [{ rows: departure ? [departure, ...visible.filter(row => row !== departure)] : visible, summary: "" }];
+    const ordinary = visible.filter(row => !(row.action.kind === "crossing" && row.action.line));
+    const departure = ordinary.find(row => row.action.kind === "crossing" && row.action.move === "advance" && !row.error);
+    const choices = { rows: departure ? [departure, ...ordinary.filter(row => row !== departure)] : ordinary, summary: "" };
+    if (!reading.value) return [choices];
+    return [
+      { rows: visible.filter(row => row.action.kind === "crossing" && row.action.line), summary: "" },
+      { ...choices, summary: "照常护渡与收势" },
+    ];
   }
   if (!compactChoices.value) return [{ rows: visible, summary: "" }];
   if (selected.value === "method") {
@@ -124,7 +133,6 @@ const choiceGroups = computed(() => {
 });
 
 const hasCelebration = computed(() => rows.value.some(row => row.action.kind === 'celebrate'));
-const crossing = computed(() => crossingView(props.game));
 const hotspots = computed(() => {
   if (props.game.realm === 3 && onWater.value)
     return [
@@ -291,7 +299,7 @@ const sceneImage = computed(() =>
     "
     :class="{ 'thunder-stage': thunderScene, 'nascent-stage': !thunderScene, 'climax-playing': climaxPerforming }"
     stage-key="nascent-soul"
-    :inspector-key="n.attempt ? `nascent-channeling-${n.attempt.phase}` : undefined"
+    :inspector-key="n.attempt ? `nascent-channeling-${n.attempt.phase}` : crossingControls ? `voyage-${selected}-${crossing.position}-${crossing.focus}` : undefined"
     :goal="visitingCourt ? n.celebration === 'deferred' ? '礼案还空着，可在这里再议观礼。' : '可与席前来客说话，或沿原路回潮隙。' : nascentGoal(game)"
     :hotspots="nascentActive(game) || performing || thunderHeld ? [] : hotspots"
     :active="selected"
@@ -316,7 +324,7 @@ const sceneImage = computed(() =>
       <button v-if="preparing" :disabled="busy" @click="choose('chamber')">查看备劫安排</button>
     </template>
     <template #status>
-      <span v-if="onWater && n.ability !== 'done'">{{ crossing.boat }}</span>
+      <span v-if="onWater && n.ability !== 'done' && selected !== 'gate' && !reading">{{ crossing.boat }}</span>
       <span v-else-if="game.realm === 2 && selected === 'furnace'">主药 {{ n.marrow }} · 辅药 {{ game.lizhao.reagent }}</span>
       <span v-else-if="game.realm === 2 && selected === 'chamber'">化婴丹 {{ n.pills }} · 伤势 {{ game.injury }}</span>
     </template>
@@ -339,8 +347,9 @@ const sceneImage = computed(() =>
       <strong>{{setback.title}}</strong><p v-if="setback.cause">{{setback.cause}}</p><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
+    <p v-if="passage && reading" class="tide-reading">{{ passage.reading }}<br>若赶不上这趟潮，舟队会在回水湾系泊。</p>
     <p
-      v-if="
+      v-else-if="
         onWater &&
         ['gate', 'current', 'landing'].includes(selected)
       "
@@ -359,6 +368,7 @@ const sceneImage = computed(() =>
       <span v-if="crossing.seal && !crossing.fixed"
         >镇潮印已离开装配，原镇流失效；可重新装配或改用自身护持。</span
       >
+      <span v-if="passage && (selected === 'gate' || selected === passage.object)" class="tide-reading">{{ passage.sign }}</span>
     </p>
     <button v-if="autoThunder" :disabled="busy || performing || climaxPerforming" @click="autoOpen = true">自动斗法</button>
     <details v-if="n.thunder.battle" :key="n.thunder.battle.kind" class="optional-guidance">
@@ -404,7 +414,7 @@ const sceneImage = computed(() =>
       <summary v-if="group.summary">{{ group.summary }}</summary>
       <div class="choices" :class="{ 'prep-choices': compactChoices || crossingControls }">
         <article v-for="(row, index) in group.rows" :key="row.id"
-          :class="{ 'wide-choice': ['begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance') }">
+          :class="{ 'wide-choice': ['begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
           <button :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
           <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
           <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
@@ -452,7 +462,7 @@ const sceneImage = computed(() =>
         <li v-for="phase in [0, 1, 2]" :key="phase">{{ channelingSituation(game, phase) }}</li>
       </ol>
     </details>
-    <p v-if="!currentContact && !nascentActive(game) && actionReceipt" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
+    <p v-if="!currentContact && !nascentActive(game) && actionReceipt && !reading" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <details v-if="n.last" class="past-response"><summary>最近经过</summary><p>{{ n.last }}</p></details>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
@@ -513,6 +523,8 @@ const sceneImage = computed(() =>
   .prep-choices .wide-choice { grid-column: 1 / -1; }
 }
 .action-error { color: #ffd0a2; }
+.nascent-stage:has(.tide-reading) { --story-inspector-max-height: max(280px, calc(100dvh - 256px)); }
+.tide-reading { display:block; color:#f1d39b; }
 .choices .lethal-warning { color: #ffceac; font-weight: 700; }
 .past-response summary { cursor: pointer; }
 .choices button {

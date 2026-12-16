@@ -29,7 +29,7 @@ function market(): State {
 it("开场救援战按交锋配乐，招式与胜负各有反馈", () => {
   const fight = state();
   startRescue(fight);
-  expect(gameAudioScene(fight, "", "听松渡口").music).toBe("trial");
+  expect(gameAudioScene(fight, "", "听松渡口").music).toBe("crossing-blades");
   const hit = structuredClone(fight);
   hit.adventure.rescue = { ...fight.adventure.rescue!, turn: 1, effect: "strike" };
   expect(actionSound(fight, hit, { type: "adventure", action: "strike" })).toBe(

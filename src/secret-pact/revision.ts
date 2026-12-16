@@ -1,3 +1,4 @@
+import { practicedMove, injuredWrist } from "./practice";
 import { crossEntrance, entranceCurrent } from "./entrance-current";
 import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
 import { pactCompensation, flowMistakeDamage, yeHoldsExitLine } from "./values";
@@ -113,7 +114,9 @@ export function flowCue(s: State) {
   if (!h) return "";
   const entrance = entranceCurrent(p);
   if (entrance) return entrance;
-  if (pactSparAtInn(p)) return pactSparCue(h.progress);
+  const practiced = practicedMove(s);
+  if (practiced) return practiced;
+  if (pactSparAtInn(p)) return pactSparCue(h.progress, injuredWrist(s));
   const expected = ["guardFlow", "readFlow", "breakFlow"][h.progress]!;
   if (p.site === "brokenStele")
     return {
@@ -258,7 +261,8 @@ export function applyRevision(s: State, a: PactRevisionAction) {
       h.hp -= crossing.damage;
     } else if (correct) h.progress++;
     else h.hp -= flowMistakeDamage(p);
-    p.last = sparring ? pactSparResponse(progress, correct) : crossing?.text ?? (
+    const practiced = cue && "miss" in cue ? (correct ? cue.success : cue.miss) : undefined;
+    p.last = practiced ?? (sparring ? pactSparResponse(progress, correct, injuredWrist(s)) : crossing?.text) ?? (
       p.site === "brokenStele"
         ? correct
           ? "你接住这一招，逼对手退开一步；驿主在旁记下交锋。"
@@ -314,7 +318,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   }
   if (a === "spar") {
     p.hazard = { hp: 100, progress: 0, turn: 0 };
-    p.last = "贺崇把左手背到身后，右手拇指顶开剑格：「还照府门前的路数。先接我三招。」";
+    p.last = "贺崇用右手拇指顶开剑格：「头一剑，还是照玄门前那一剑。看好了。」";
     return;
   }
   if (a === "retryFlow" || a === "confront") {

@@ -16,12 +16,14 @@ import { recordedRescueLine } from "./rescue-line";
 import { foundationSetback } from "./setback-feedback";
 import SetbackFeedback from "./SetbackFeedback.vue";
 import { monthlyWorkIncome } from "../preparation-rates";
+import CoreBench from "./CoreBench.vue";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {oldFriendAt} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
 import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene";
-import { frontierAnchor } from "./frontier-anchor";
+import { backflowAction, canReadBackflow, frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
+import EstateShift from "./EstateShift.vue";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
 import SpringAppointmentNotice from "./SpringAppointmentNotice.vue";
 import { springAppointments } from "./spring-appointments";
@@ -29,7 +31,7 @@ import BoardGiftSlip from "./BoardGiftSlip.vue";
 import FerryPassageRecord from "./FerryPassageRecord.vue";
 import FerryRoadChoices from "./FerryRoadChoices.vue";
 import ArrivalFieldClue from "./ArrivalFieldClue.vue";
-import { arrivalField } from "./arrival-field";
+import { arrivalField, frontierStoneArea } from "./arrival-field";
 import SideClosure from './SideClosure.vue';
 import { actionReceipt, type ActionReceipt } from '../action-feedback';
 import { retreatWindow } from "./sword-pursuit";
@@ -94,7 +96,9 @@ import FerryEvidence from "./FerryEvidence.vue";
 import { ferryKin } from "./ferry-inquiry";
 import SnowGatePapers from "./SnowGatePapers.vue";
 import SnowGateRecords from "./SnowGateRecords.vue";
-import { snowWitnessArt, snowWitnesses } from "./snow-witnesses";
+import { snowWitnesses } from "./snow-witnesses";
+import { snowHands, snowHandedOver, snowClosureArt, type SnowPull } from "./snow-reunion";
+import SnowPouch from "./SnowPouch.vue";
 import { foundationActionObject } from "./scene-objects";
 import CombatFeedbackView from "./CombatFeedback.vue";
 import type { CombatFeedback } from "./feedback";
@@ -123,6 +127,8 @@ import { canSparWithZhou, zhouLossRound } from "./zhou-sparring";
 import { homecoming } from "./aftermath";
 import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
+import FrontierCurrent from "./FrontierCurrent.vue";
+import { frontierSurge } from "./frontier-current";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "./battle-cues";
 import { lineHeldAtWell, wellEntryClue, wellOpening } from "./well-entry";
 import CultivationOutlook from "../CultivationOutlook.vue";
@@ -220,6 +226,8 @@ const presentation = computed(() => {
   return setback.value ? {...base, body:setback.value.scene, speaker:setback.value.speaker, speech:setback.value.speech, portrait:sceneSpeakerArt[setback.value.speaker]} : base;
 });
 const active = ref("");
+const snowPull = ref<SnowPull>();
+watch(active, () => { snowPull.value = undefined; });
 const lettersOpen=ref(false);
 const moonOpen = ref(false);
 const moonSite = computed(() => props.mode === "journey" && poolHere(props.game));
@@ -297,7 +305,8 @@ const appointmentLocation = computed(() => {
 });
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
 const estateHands = computed(() => atEstate.value && !atNursery.value ? estateGeneration(props.game) : null);
-const estateDay = computed(() => estateHands.value && estateWork(estateHands.value, q.value.aftermath.estate));
+const onShift = computed(() => atEstate.value && q.value.aftermath.estate && q.value.sides.estate.outcome === "shared");
+const estateDay = computed(() => estateHands.value && estateWork(estateHands.value, onShift.value && active.value === "estate-worker"));
 const estateHost = computed(() => presentation.value.speaker === "岑霁" ? estateDay.value?.healer : undefined);
 const worker = computed(() => {
   const witness = atEstate.value ? estateWitness(props.game) : undefined;
@@ -391,6 +400,7 @@ const pactFinishing = ref(false);
 watch(() => field.finishing.value || pactFinishing.value, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
 const fieldDuel = computed(() => field.game.value.foundationJourney.duel);
+const rockCurrent = computed(() => frontierSurge(field.game.value));
 const sceneBattle = computed(() => fieldDuel.value?.id ?? field.closing.value?.id);
 const sceneBody = computed(() => {
   if (inWellRoom.value && (q.value.inheritance !== "none" || q.value.ferry > 2))
@@ -499,9 +509,11 @@ function selectObject(id: string, focusOptions = false) {
   };
   const target = hotspots.value.find(spot => spot.id === id);
   const faceX = atEstate.value && (id === "revisit" || id === "estate-life") ? (estateHost.value?.foot.x ?? foundationSpeakerFoot.x)
-    : id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? 44 : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
+    : id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? frontierStoneArea.x : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
   const atWork = estateDay.value && ["estate-worker", "revisit", "estate-life", "encounter", "closure", "spring-appointment"].includes(id);
-  const destination = atWork && estateHost.value
+  const destination = id === "estate-worker" && estateDay.value
+    ? { x: estateDay.value.worker.foot.x < 47 ? 16 : 80, y: 88 }
+    : atWork && estateHost.value
     ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
     : (id === "smith" || id === "scout") && target ? {x:target.x-9,y:88} : id === "estate-worker" && worker.value
     ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
@@ -510,7 +522,6 @@ function selectObject(id: string, focusOptions = false) {
       : atWellEntrance.value && id === "encounter" && companionIsSpeaker.value ? {x:92,y:90}
       : atFerryShore.value && id === "encounter" && presentation.value.speaker === "苏婉宁" ? {x:53,y:90}
       : atFerryShore.value && q.value.ferry >= 2 && id === "encounter" ? {x:49,y:87}
-      : id === "frontier-anchor" && arrival.value?.site === "frontier" ? {x:26,y:88}
       : foundationApproachPoint(q.value.location, id);
   const speaking = target && "kind" in target && target.kind === "person";
   const readOnClick = speaking || id === "estate-channel";
@@ -572,7 +583,7 @@ const hotspots = computed(() => [
   ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 54, y: 34, landmark: true }] : []),
   ...(arrival.value && arrival.value.site !== "frontier" ? [arrival.value] : []),
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
-  ...(props.mode === "journey" ? snowWitnesses(props.game) : []),
+  ...(props.mode === "journey" ? snowWitnesses(props.game, snowPull.value, active.value === "snow-jiheng") : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "先把握剑的手松一松。等你缓过劲，我再走一遍。你只管看我的脚。" : "你赢我的那一场，我还想再讨教两招。得空就来。",
@@ -580,12 +591,12 @@ const hotspots = computed(() => [
   ...(worker.value ? [worker.value] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [nurseryGate.value] : []),
   ...(appointmentLocation.value ? [{ id:"spring-appointment", label: appointmentLocation.value === "inn" ? "两地春约告示" : "春约告示",
-    x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 68 : 44, y: 67 }] : []),
+    x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 89 : 44, y: appointmentLocation.value === "snow" ? 49 : 67 }] : []),
   ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
     speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
   ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
-    actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowWitnessArt[closure.value.speaker === '温蘅' ? '温蘅' : '季衡'] : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
+    actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowClosureArt(props.game, closure.value.outcome, closure.value.done) : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',labelOnly:true,x:58,y:57}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,actorControl:!!estateHands.value,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
@@ -634,7 +645,8 @@ const hotspots = computed(() => [
   ...(props.mode === "journey" && q.value.location === "frontier" && q.value.condensation &&
     !q.value.won.includes("culmination") && props.game.secretPact.site === "away"
     ? [{ id: "culmination", label: "石阶上的归流阵", x: 64, y: 42 }] : []),
-  ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label, x: 40, y: 69 }] : []),
+  ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label,
+    x: frontierStoneArea.x, y: frontierStoneArea.y, hitArea: frontierStoneArea }] : []),
   ...(atFerry.value ? [
     {
       ...ferryKin(props.game, q.value.sister !== "reunited" || inInfirmary.value),
@@ -689,6 +701,7 @@ const selectedOptions = computed(() =>
           : active.value === 'estate-worker' ? isEstateCaseAction(option.action)
           : active.value === 'estate-waterline' ? option.action.kind === 'sideInvestigate' && option.action.side === 'estate'
           : active.value === 'snow-windline' ? option.action.kind === 'routeChoose' && option.action.route === 'snow'
+          : active.value === 'snow-wenheng' ? (option.action.kind === 'sideInvestigate' || option.action.kind === 'sideResolve') && option.action.side === 'snow'
           : active.value === 'estate-channel' ? option.action.kind === 'battle' && option.action.battle === 'estate'
           : active.value === "frontier-anchor"
             ? ("route" in option.action && option.action.route === "frontier") || (option.action.kind === "battle" && option.action.battle === "frontier" && q.value.rescue !== 2)
@@ -829,6 +842,9 @@ function cultivationOutlookAct(intent: Intent) {
           <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
             <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
           </template>
+          <template v-else-if="rockCurrent" #field-effect="{ beat }">
+            <FrontierCurrent v-if="!beat" :current="rockCurrent" />
+          </template>
         </CombatField>
         <CombatBar :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
@@ -900,7 +916,10 @@ function cultivationOutlookAct(intent: Intent) {
       />
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
       <p v-if="campWitness && active === 'camp-witness'" class="camp-scene">{{ campWitness.scene }}</p>
-      <QiPeoplePanel v-if="oldFriends && (active==='scout' || active==='smith') && !q.duel" :game="game" :who="active" :busy="busy" inline-tools @act="emit('act',$event)" />
+      <CoreBench v-if="oldFriends && (active==='scout' || active==='smith') && !q.duel"
+        :key="active" :game="game" :smith="active==='smith'" :busy="busy" @act="act">
+        <QiPeoplePanel :game="game" :who="active" :busy="busy" inline-tools @act="emit('act',$event)" />
+      </CoreBench>
       <section v-if="boatmanSelected" aria-label="回船货损">
         <p v-if="game.secretPact.story.askedBoatman" role="status">{{ boatmanNote }}</p>
         <button v-else :disabled="busy || !!pactQuote(game, 'askBoatman').error"
@@ -1092,19 +1111,24 @@ function cultivationOutlookAct(intent: Intent) {
           <SpringAppointmentNotice v-if="active === 'spring-appointment' && appointmentLocation"
             :game="game" :site="appointmentLocation === 'inn' ? undefined : appointmentLocation" :busy="busy"
             @act="act" @travel="openTravel" />
-          <p v-if="active === 'snow-jiheng'">季衡把拇指按在印底缺了一角的地方。<template v-if="q.sides.snow.step > 0">两张令纸上，只有主门令钤着这方印。</template></p>
-          <p v-if="active === 'snow-wenheng'">温蘅用手护着诊页的边角。几行姓名旁各有脉记，抄给山门的那份却空着。</p>
+          <p v-if="active === 'snow-jiheng' && !snowHandedOver(game) && q.sides.snow.step === 2">季衡收好门令，向你抱拳，深深一揖。</p>
+          <p v-else-if="active === 'snow-jiheng' && !snowHandedOver(game) && q.sides.snow.step === 1">季衡把绳圈递过来，另一头绕在臂上。两张令纸压在绳下，只有主门令钤着他的印。</p>
+          <p v-else-if="active === 'snow-jiheng'">{{ snowHands(game).watch }}把拇指按在印底缺了一角的地方。<template v-if="q.sides.snow.step > 0">两张令纸上，只有主门令钤着这方印。</template></p>
+          <SnowPouch v-if="active === 'snow-wenheng'" :pull="snowPull" @pull="snowPull=$event" :game="game" :busy="busy" @records="selectObject('encounter')" />
           <p v-if="atInn && active === 'inn-trace'">{{ innField.observation }}</p>
           <ArrivalFieldClue v-if="arrival?.id === active" :key="arrival.site" :site="arrival.site"
             :busy="busy" :middle="q.cultivation >= 200" :snow-prepared="q.growth.routes.snow.prepared"
+            :backflow-error="canReadBackflow(game) ? journeyActionError(game, backflowAction) : undefined" @backflow="act(backflowAction)"
             @prepare="selectObject('prepare')" @records="selectObject('encounter')" @float="floatingLeaf = true"
             @wind="arrivalWind = $event" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" />
           <p v-else-if="frontierStone && active === 'frontier-anchor'" class="frontier-inscription">{{ frontierStone.text }}</p>
           <template v-if="atEstate && active === 'estate-channel'">
-            <p>{{ q.sides.estate.step === 1 ? '匣底补页要先偿工钱，育苗簿却和庄账对不上。眼下闸水漫过老根，下面几垄仍旧发白。许芦指出一条早已填平的旧渠，先稳住阵势才能看清。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
-            <p v-if="q.sides.estate.step === 2">许芦和阙明棠在外头等你，旧欠怎么还，还要和他们谈。</p>
+            <p>{{ q.sides.estate.step === 1 ? '匣底补页要先偿工钱，育苗簿却和庄账对不上。眼下闸水漫过老根，下面几垄仍旧发白。药工指出一条早已填平的旧渠，先稳住阵势才能看清。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
+            <p v-if="q.sides.estate.step === 2">药工和掌柜在外头等你，旧欠怎么还，还要和他们谈。</p>
           </template>
-          <EstateOldAccounts v-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />
+          <EstateShift v-if="onShift && active === 'estate-worker'" :game="game" :busy="busy"
+            @take="emit('act',{ type:'estateLife',action:$event })" @bench="selectObject('estate-life')" />
+          <EstateOldAccounts v-else-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />
           <FerryEvidence v-if="atFerry && active === 'ferry-records'" :game="game" />
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
@@ -1157,7 +1181,7 @@ function cultivationOutlookAct(intent: Intent) {
           </template>
           <p v-if="active === 'culmination'">{{ challenges.culmination.purpose }}</p>
           <template v-if="active === 'encounter'">
-            <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" />
+            <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" :later="snowHandedOver(game)" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
             <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
@@ -1236,7 +1260,7 @@ function cultivationOutlookAct(intent: Intent) {
             <small v-if="option.error" class="action-risk">{{ option.error }}</small>
           </button>
         </div>
-        <div v-else class="foundation-options">
+        <div v-else class="foundation-options" :class="{ 'snow-decisions':active === 'snow-wenheng' }">
           <article
             v-for="option in selectedOptions"
             :key="JSON.stringify(option.action)"
@@ -1270,8 +1294,11 @@ function cultivationOutlookAct(intent: Intent) {
         </div>
         <ProofChoice v-if="mode === 'journey' && q.location === 'home' && active === 'encounter'" :game="game" :busy="busy" context="home" @act="emit('act',$event)" />
         <button v-if="active === 'encounter' && closureWithHost && closure" :disabled="busy" @click="selectObject('closure', true)">查看{{ closure.title }}</button>
+        <button v-if="active==='closure' && onShift && worker" :disabled="busy" @click="selectObject('estate-worker')">
+          看看{{ worker.speaker }}在拣什么药
+        </button>
         <SideClosure v-if="active==='closure' && closure?.side === 'estate'" :closure="closure" :receipt="closureReceipt" />
-        <details v-if="atEstate && (active === 'closure' || (active === 'estate-worker' && q.sides.estate.step === 2)
+        <details v-if="atEstate && (active === 'closure' || (active === 'estate-worker' && q.sides.estate.step >= 2)
           || (active === 'estate-channel' && q.sides.estate.step === 1))">
           <summary>重看遗嘱与育苗簿留底</summary>
           <EstateOldAccounts :game="game" />
@@ -1301,6 +1328,10 @@ function cultivationOutlookAct(intent: Intent) {
   .ferry-shore-field :deep(.scene-actor) { height:135px; width:94px; }
 }
 .well-entry-stage { --story-inspector-max-height: max(290px, calc(100dvh - 214px)); }
+.foundation-panel :deep(.narrative-stage:has(.frontier-reading)) {
+  --story-inspector-max-height: max(280px, calc(100dvh - 256px));
+}
+.foundation-panel :deep(.frontier-reading + .foundation-options) { gap: 6px; }
 .well-entry-stage :deep(.narrative-inspector[aria-label="现场操作"]) {
   display:flex; flex-direction:column; overflow:hidden; padding-bottom:18px;
 }
@@ -1397,6 +1428,8 @@ function cultivationOutlookAct(intent: Intent) {
   display: grid;
   gap: 4px;
 }
+.foundation-options.snow-decisions { gap: 5px; }
+.snow-decisions article button { min-height: 36px; padding: 5px 7px; }
 .inline-preparation-help { display: contents; }
 .foundation-result {
   padding: 14px;
@@ -1551,6 +1584,13 @@ function cultivationOutlookAct(intent: Intent) {
 </style>
 
 <style scoped>
+.foundation-panel :deep(.scene-actor:has(img[src*="/art/reunions/"])) {
+  grid-template:100% / 100%; height:43%; width:min(17%,220px);
+}
+.foundation-panel :deep(.scene-actor img[src*="/art/reunions/"]) {width:100%}
+.foundation-panel :deep([data-hotspot="closure"] img[src*="/ji-"]),
+.foundation-panel :deep([data-hotspot="snow-wenheng"] img:is([src$="-inspect.webp"],[src$="/wenheng.webp"])),
+.foundation-panel :deep([data-hotspot="closure"] img[src$="-loop.webp"]),
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="闻岑"]),
 .foundation-panel :deep(.scene-actor > .hotspot-actor[alt="岑霁"]) {transform:scaleX(-1);}
 @media (min-width: 1400px) {
@@ -1628,6 +1668,14 @@ function cultivationOutlookAct(intent: Intent) {
   .low-field :deep(.battle-array) { top: 31%; }
   .low-field :deep(.longwind) { top: 25%; }
   .low-field :deep(.combat-art) { inset: 16% 27% 40%; }
+}
+.side-duel :deep(.combat-field:has([data-current="lift"]) .combat-enemy img){
+  translate: 5% -2%;
+  rotate: 8deg;
+}
+.side-duel :deep(.combat-field:has([data-current="fold"]) .combat-enemy img){
+  transform-origin: 50% 97%;
+  scale: 1.03 .94;
 }
 .flow-duel :deep(.combat-enemy::before) {
   content: ""; position: absolute; width: 84%; height: 23%; bottom: 15%;

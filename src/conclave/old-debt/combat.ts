@@ -3,6 +3,7 @@ import type { State } from "../../world";
 import { combatUnit, type Move } from "../../combat";
 import { keptOrder } from "../../lizhao/aman/pilot";
 import { bindsLightning, doubled, oldGrudge, result } from "./record";
+import { returnCord } from "./return-cord";
 
 export const solo = 6,
   shared = 3;
@@ -28,7 +29,8 @@ export function fightWarning(s: State, when?: number) {
     "守珠傀儡首合承伤" +
     (n > 0 ? " +" : "最多减 ") +
     Math.abs(n) +
-    (mirror ? "。" + mirror : "")
+    (mirror ? "。" + mirror : "") +
+    (returnCord(s) ? " · 第三合贺崇会从侧岸抛缆" : "")
   );
 }
 export function tideEffect(s: State) {

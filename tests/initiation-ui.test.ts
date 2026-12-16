@@ -120,7 +120,7 @@ it('lets a newcomer defer joining before practicing and earn the independent kit
  expect(document.querySelector('.quick-dock')?.textContent).toContain('功法');
 });
 
-it('opens the earned pouch from the first circulation receipt without spending another month', async () => {
+it.each(['翻看青线药囊', '去山道看历练'])('贯通小周天后可直接%s，不多扣一月', async choice => {
  let state=createGame('青檀','wood',42,'insightful','male');
  for(let i=0;i<240;i++) {
    const next=dispatch(state,{...foundationStep(state),id:`pouch-${i}`});
@@ -133,12 +133,17 @@ it('opens the earned pouch from the first circulation receipt without spending a
  await click('整股行气');
  const skip=[...document.querySelectorAll('button')].find(item=>item.textContent?.includes('跳过演出 · 查看结果'));
  if(skip) {skip.click();await flush();}
- await click('翻看青线药囊');
+ await click(choice);
+ expect(vi.mocked(save).mock.calls).toHaveLength(1);
+ expect(vi.mocked(save).mock.calls[0]?.[0].month).toBe(state.month);
+ if (choice === '去山道看历练') {
+   expect(document.querySelector('[aria-label="晋升成长路线"]')?.textContent).toContain("一根引百草");
+   return;
+ }
+ expect(document.querySelector('img[data-item="proof-pouch"]')?.getAttribute('src')).toContain('ferry-herb-pouch.webp');
  const inventory=document.querySelector('[aria-label="药囊记载"]');
  expect(inventory?.textContent).toContain('青檀贯通小周天');
  expect(button('纪事物').getAttribute('aria-pressed')).toBe('true');
- expect(vi.mocked(save).mock.calls).toHaveLength(1);
- expect(vi.mocked(save).mock.calls[0]?.[0].month).toBe(state.month);
 });
 
 it('keeps Ji Heng present at admission and on the first night-watch roster',async()=>{

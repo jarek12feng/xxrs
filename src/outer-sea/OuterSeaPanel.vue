@@ -5,6 +5,7 @@ import { lampLabel } from "./beacon/case";
 import { reliefReady, finishedMirror } from "./beacon/record";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
+import { useSceneScore } from "../presentation/scene-score";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from '../golden-core/cloud-ledge';
 import { goldenQuote } from "../golden-core/rules";
@@ -72,6 +73,8 @@ import InnerVaultRehearsal from "./InnerVaultRehearsal.vue";
 import InnerVaultReview from "./InnerVaultReview.vue";
 import { canReviewInnerVault } from "./retreat-review";
 import { seaBattleTell } from "./retreat-rehearsal";
+import { outerVaultRisk, sluiceReading } from "./sluice";
+import SluiceReading from "./SluiceReading.vue";
 import CultivationOutlook from "../CultivationOutlook.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import MeetingObjective from "../growth-continuity/MeetingObjective.vue";
@@ -81,7 +84,7 @@ const emit = defineEmits<{ act: [intent: Intent]; shore: []; meeting: []; finish
 const field = useGoldenBattlePresentation(() => props.game, "sea", active => emit("finishing", active));
 watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spiritOpen.value = true; }, {immediate:true});
 const revisit = computed(()=>revisitView(props.game,'ferry'));
-const ferryChartPoint = { x: 72, y: 84 };
+const ferryChartPoint = { x: 81, y: 89 };
 const o = computed(() => props.game.outerSea);
 const agendaEncounter = computed(() => suAgendaEncounter(props.game));
 const agendaHere = computed(() => o.value.location === "ferry" &&
@@ -190,6 +193,13 @@ const send = (action: SeaAction) => emit("act", { type: "outerSea", action });
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
+useSceneScore(() => !storyOpen.value && !reunionOpen.value && !o.value.duel && agendaHere.value &&
+  (!selected.value || selected.value === "tide-survey") ? {
+  chapter: "sea",
+  music: agendaEncounter.value === "waiting" ? "survey"
+    : props.game.suAgenda?.result?.outcome === "alone" ? "one-brush" : "two-brushes",
+  dialogue: selected.value === "tide-survey",
+} : undefined);
 const speaking = ref<"gu" | "ye">(props.entryPerson ?? "gu");
 watch([selected, speaking], () => { receipt.value = ""; });
 function selectObject(id: string) {
@@ -279,8 +289,18 @@ const hotspots = computed(() => {
     },
   ].filter((row) => ids.has(row.id));
 });
-const seaTell = computed(() => o.value.duel ? seaBattleTell(o.value.duel) : "");
-const seaExchangeReport = computed(() => o.value.duel?.turn ? splitExchangeReport(o.value.last, "削去气势 ") : null);
+const sluice = computed(() => sluiceReading(props.game));
+const seaTell = computed(() => {
+  const { duel } = o.value;
+  if (!duel) return "";
+  if (duel.depth === 1 && !duel.turn) return seaBattleTell(duel) + " " + outerVaultRisk;
+  return seaBattleTell(duel) + (duel.depth === 2 ? " 内府限十六合，气势耗尽即陨落。" : " 外府败退受伤，可整备重试。");
+});
+const seaExchangeReport = computed(() => {
+  const { duel, last } = o.value;
+  if (duel?.turn) return splitExchangeReport(last, "削去气势 ");
+  if (duel?.depth === 1) return { lead: splitExchangeReport(last, seaFoe(1).name).lead, rest: "" };
+});
 const combat = computed(() => goldenCombat(props.game, "sea"));
 const autoBattle = computed(() => {
   const duel = o.value.duel;
@@ -342,6 +362,7 @@ watch(
 const sceneHotspots = computed(() => {
   const game = props.game;
   if (o.value.location === "guild") return guildHotspots;
+  if (sluice.value) return [...hotspots.value, { id: "sluice", label: sluice.value.label, x: 39, y: 72 }];
   if (game.realm >= 2 && o.value.location === 'home') {
     return [...hotspots.value.map(point => point.id === 'path' ? { ...offshoreSail, id: 'path' } : point), surveyMark];
   }
@@ -426,7 +447,7 @@ watch(sceneHotspots, (objects) => {
     "
     class="outer-sea"
     :class="{
-      'compact-inspector': selected === 'tide-survey' || (selected === 'chamber' && canReview),
+      'compact-inspector': selected === 'sluice' || selected === 'tide-survey' || (selected === 'chamber' && canReview),
       'read-on-left': readOnLeft,
     }"
     aria-label="金丹外海行旅"
@@ -494,7 +515,7 @@ watch(sceneHotspots, (objects) => {
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="seaTell + (o.duel.depth === 2 ? ' 内府限十六合，气势耗尽即陨落。' : ' 外府败退受伤，可整备重试。')"
+        :tell="seaTell"
         :last-exchange="seaExchangeReport?.rest"
         :options="combatOptions"
         :busy="busy"
@@ -544,6 +565,8 @@ watch(sceneHotspots, (objects) => {
       <button v-if="canReview" type="button" @click="selectObject('chamber')">去临海静修处重练一合</button>
     </template>
     <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
+    <SluiceReading v-if="selected === 'sluice' && sluice" :reading="sluice" :busy="busy"
+      :error="seaQuote(game, { kind: 'fight' }).error" @enter="send({ kind: 'fight', sluice: $event })" />
     <InnerVaultRehearsal v-if="selected === 'path' && o.location === 'ruins' && o.cleared === 1 && !o.duel" :game="game" />
     <div v-if="selected === 'treasure'" class="treasures">
       <figure v-if="o.seal">
@@ -780,7 +803,7 @@ watch(sceneHotspots, (objects) => {
 .agenda-chart {
   position: absolute;
   width: clamp(27px, 4vw, 52px);
-  transform: translate(-50%, -90%);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .shore-friends img {

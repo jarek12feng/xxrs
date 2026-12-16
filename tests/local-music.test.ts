@@ -320,3 +320,26 @@ it('loading and resumed tracks begin their fade only after play resolves',async(
  expect(audios[1].volume).toBeLessThan(.05);
  player.dispose();
 });
+
+it("交锋快速起势，回合内保持进度，揭榜曲随跳过释放", async () => {
+  const { player, audios } = setup();
+  try {
+    player.scene("crossing-blades");
+    player.settings(true, .5);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(audios[0].loop).toBe(true);
+    expect(audios[0].volume).toBeGreaterThan(.4);
+    player.scene("crossing-blades");
+    expect(audios).toHaveLength(1);
+    player.scene("top-of-the-roll");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(audios[1].loop).toBe(false);
+    expect(audios[1].volume).toBeGreaterThan(.4);
+    player.cut("top-of-the-roll");
+    expect(audios[1].pause).toHaveBeenCalledOnce();
+    player.scene("journey");
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(audios.at(-1)!.volume).toBeCloseTo(.5, 1);
+  } finally { player.dispose(); }
+});

@@ -1,6 +1,7 @@
 import {supportLimit,closedBridge} from "./fourth/consequence";
 import {pilot} from "./fourth/record";
 import { cordCost } from "./hearing/record";
+import { returnBeat, returnLine, startingTide } from "./star-return";
 import { recallFurnace } from "./furnace";
 import type { State } from "../world";
 import { readiness } from "../combat/game";
@@ -24,6 +25,7 @@ export type StarAction = {
   move?: Move;
   order?: SpiritOrder;
   target?: "near" | "far";
+  catchLine?: true;
 };
 export const starSites = {
   enterStar: ["furnace"],
@@ -153,7 +155,7 @@ const beats: { tell: string; move: Move; success: string; miss: string }[] = [
     miss: "炉脚稳石还晃着，回落的元婴与盘沿碰在一起，绳头往外滑了半尺。",
   },
 ];
-export function starTell(f: StarFight) {
+export function starTell(f: StarFight, s?: State, catchLine = false) {
   if (f.mode === "spar")
     return [
       "无面石卫反举铜槊，肋下露出空门。",
@@ -161,6 +163,8 @@ export function starTell(f: StarFight) {
       "石卫压低双肩，槊锋将从脚边扫过。",
     ][f.turn % 3]!;
   if (needsEye(f)) {
+    const turned = s && returnBeat(s, f, catchLine);
+    if (turned) return turned.tell;
     const other = litEye(f) === "near" ? "隔云远盘" : "脚边近盘";
     const lit = litEye(f) === "near" ? "脚边近盘" : "隔云远盘";
     return [
@@ -200,7 +204,7 @@ export function starError(j: NascentJourney, k: StarKind) {
 }
 export function starCommandError(s: State, a: StarAction) {
   if (a.kind !== "starTurn")
-    return a.move !== undefined ||
+    return a.catchLine !== undefined || a.move !== undefined ||
       a.order !== undefined ||
       a.target !== undefined
       ? "这一步用不到招式。"
@@ -208,6 +212,11 @@ export function starCommandError(s: State, a: StarAction) {
   const f = s.nascentJourney.starRecovery?.fight;
   if (!f || !a.move || !Object.hasOwn(moves, a.move))
     return "本合还须选定本体动作。";
+  if (a.catchLine !== undefined) {
+    const line = returnLine(s, f);
+    if (a.catchLine !== true || !line) return "此处没有可接的旧索。";
+    if (f.stability <= line.cost + 1) return "余索不够逆引，仍可循原流过桥。";
+  }
   if (
     needsEye(f)
       ? a.target !== "near" && a.target !== "far"
@@ -231,21 +240,22 @@ function start(s: State, mode: StarFight["mode"]): StarFight {
     maxHp: hp,
     shell: mode === "spar" ? 145 : 42,
     stability: 100,
-    tide: s.month % 2 === 0 ? "near" : "far",
+    tide: startingTide(s.month),
     carried: false,
     spirit: freshSpirit(),
   };
 }
 /** Quote the same strike for resolution and for a sparring bout whose fight is cleared at settlement. */
-export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" | "order" | "target">) {
+export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">) {
   const move = a.move!,
     order = a.order ?? "rest",
     name = s.journey.main;
+  const turned = returnBeat(s, f, a.catchLine);
   const expected =
     f.mode === "spar"
       ? (["strike", "discern", "guard"] as const)[f.turn % 3]!
-      : beats[f.step]!.move;
-  const correct = move === expected && (!needsEye(f) || a.target === litEye(f)),
+      : turned?.move ?? beats[f.step]!.move;
+  const correct = move === expected && (!needsEye(f) || a.target === (turned?.eye ?? litEye(f))),
     spell = spiritExchange(f.spirit, order, move, correct);
   const power = readiness(s, 1);
   const damage = Math.max(
@@ -270,7 +280,8 @@ export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" 
   const limit=supportLimit(fourth)||(s.nascentJourney.ruan?.end==="ally"?6:0);
   const support = f.mode === "recovery" && f.turn < 3 && limit
     ? Math.min(limit, rawHit - 1) : 0;
-  const hit = rawHit - support;
+  const relieved = turned && correct ? Math.min(6, rawHit - 1) : 0;
+  const hit = rawHit - support - relieved;
   const afterHit = Math.max(0, f.hp - hit);
   const guardHeal =
     afterHit > 0 &&
@@ -279,7 +290,7 @@ export function starExchange(s: State, f: StarFight, a: Pick<StarAction, "move" 
     s.herbs >= tacticalEffects.spring.herbs
       ? Math.min(tacticalEffects.spring.healing, f.maxHp - afterHit)
       : 0;
-  return { move, correct, spell, damage, hit, afterHit, guardHeal,support };
+  return { move, correct, spell, damage, hit, afterHit, guardHeal,support, turned, relieved };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,
@@ -310,7 +321,7 @@ export function resolveStar(s: State, a: StarAction) {
     if (cordCost(j)<32) return "鸣潮副索托住侧盘，归索只沉了"+cordCost(j)+"刻。";
     return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
   }
-  const { move, correct, spell, damage, hit, afterHit, guardHeal,support } = starExchange(s, f, a);
+  const { move, correct, spell, damage, hit, afterHit, guardHeal,support, turned, relieved } = starExchange(s, f, a);
   if (guardHeal > 0) s.herbs -= tacticalEffects.spring.herbs;
   f.hp = afterHit + guardHeal;
   f.turn++;
@@ -329,14 +340,15 @@ export function resolveStar(s: State, a: StarAction) {
     }
     return `石卫气势 −${damage}。` + report;
   }
-  const beat = beats[f.step]!;
+  const beat = turned ?? beats[f.step]!;
   const shellBreak = f.step === 0 && move === "strike" && f.shell === 0;
-  const contact = !correct && !shellBreak ? starMiss(f, a.target) : "";
+  const contact = !correct && !shellBreak ? turned?.miss ?? starMiss(f, a.target) : "";
   const stress =
     correct || shellBreak ? (f.step === 2 || f.step === 5 ? 5 : 1) : 16;
   const rawLoss = spell.held ? 0 : Math.ceil(stress * spell.anchor);
   const guided=contact && needsEye(f) && pilot(s) ? Math.min(10,rawLoss) : 0;
-  const loss=rawLoss-guided;
+  const line = a.catchLine && correct && turned ? returnLine(s, f) : undefined;
+  const loss=rawLoss-guided+(line?.cost ?? 0);
   f.stability = Math.max(0, f.stability - loss);
   if (f.hp <= 0 || f.stability === 0 || f.turn >= 80) {
     delete r.fight;
@@ -348,6 +360,7 @@ export function resolveStar(s: State, a: StarAction) {
     return contact + "标绳松脱，守桥人将本体拖回稳石。墟里没带出观测。伤势加一，归索还在，可重新下桥。";
   }
   if (contact) return contact + (guided?`苏婉宁托起白标，挽回 ${guided} 刻。`:"") + `回纹偏去 ${loss} 刻。` + report;
+  if (line && turned) f.tide = turned.eye;
   f.step++;
   if (f.step === 9) {
     if(j.fourth?.end&&j.fourth.returned===undefined)j.fourth.returned=s.month;
@@ -363,6 +376,8 @@ export function resolveStar(s: State, a: StarAction) {
     );
   }
   return (
-    (shellBreak ? "你索性击穿外壳，从裂口找到逆流。" : beat.success) + report
+    (shellBreak ? "你索性击穿外壳，从裂口找到逆流。" : beat.success) +
+    (line ? `${line.title}，另放归索 ${line.cost} 刻。` : "") +
+    (relieved ? `暗潮卸去 ${relieved} 点冲击。` : "") + report
   );
 }

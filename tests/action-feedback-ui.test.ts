@@ -562,9 +562,10 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   await mount(s);
   await click("听松擂台");
   await click("炼气组");
+  expect(button("登台挑战").textContent).toContain("一月 / 灵石 4");
   await click("登台挑战");
-  await click("动身前往");
-  await finishTravel();
+  expect(document.querySelector(".story-travel")).toBeNull();
+  expect(document.querySelector(".duel-board")).not.toBeNull();
   await vi.advanceTimersByTimeAsync(650);
   await click("破势");
   expect(document.querySelector(".combat-receipt")?.textContent).toContain(
@@ -595,9 +596,8 @@ it("combat shows damage at the controls, gates rapid follow-up and keeps the fin
   expect(resultDialog.textContent).toContain("灵石 +4 下品");
   expect(resultDialog.textContent).toContain("经过 1 月");
   const savesAfterBattle = vi.mocked(save).mock.calls.length;
-  await click("查看归途");
-  expect(document.querySelector(".story-travel")).not.toBeNull();
-  await finishTravel();
+  await click("回到试剑榜");
+  expect(document.querySelector(".trial-board")).not.toBeNull();
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledTimes(savesAfterBattle);
 });

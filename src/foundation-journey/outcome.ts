@@ -1,3 +1,4 @@
+import { estateChangedHands, nextEstate } from "./estate-shift";
 import {late} from "./moon/record";
 import { gateSkill } from "./tide-cliff/preparation";
 import {aftermath} from "./tide-cliff/story";
@@ -8,6 +9,7 @@ import type { State } from "../world";
 import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap } from "./growth-state";
 import { sideTrialResult } from "./narrative";
+import { laterGate, snowHandedOver } from "./snow-reunion";
 import { challenges, rankIds, rankPrizeStep } from "./content";
 import { foundationPower } from "./combat";
 import { grantMarginReward } from "../battle-margin";
@@ -95,7 +97,8 @@ export function completeChallenge(s: State) {
   }
   if (d.id === "estate" || d.id === "snow") {
     q.sides[d.id].step = 2;
-    q.last += sideTrialResult[d.id];
+    q.last += d.id === "snow" && snowHandedOver(s) ? laterGate.tested
+      : d.id === "estate" && estateChangedHands(s) ? nextEstate.tested : sideTrialResult[d.id];
     if (!gain && q.cultivation < 200) q.last += "入中期前，两地行功所得只计一次；本地历练与旧事仍照常记下。";
   }
   if (d.id === "frontier" && q.rescue === 2) {

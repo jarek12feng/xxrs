@@ -28,7 +28,7 @@ const result=computed(()=>{
  const q=props.game.foundationJourney,d=q.duel,practice=snowPractice(props.game);
  if(!d || !['deer','rescue'].includes(d.id) || d.ruleset!==2 || !d.turn || !['public','protect','repair'].includes(practice) || !report.value?.rest.startsWith(`第 ${d.turn} 合：`))return;
  const rescue=d.id==='rescue';
- const source=practice==='public' ? (rescue?'辨痕应援':'旧门辨痕法') : practice==='protect' ? (rescue?'备用引绳稳住外缘':'温蘅与你试过的引绳') : (rescue?'稳守破障':'试架留引时练过的借力');
+ const source=practice==='public' ? (rescue?'辨痕应援':'旧门辨痕法') : practice==='protect' ? (rescue?'备用引绳稳住外缘':'试过的引绳系法') : (rescue?'稳守破障':'试架留引时练过的借力');
  const sentences=q.last.split('。'),effect=sentences.find(line=>line.includes(source));
  const active=!!effect;
  const inactive=practice==='public' ? (rescue ? (d.turn>2 ? '前两合应援已过，这一合没有额外辨痕增伤。' : '这一合未用辨影，旧门辨痕没有额外生效。') : q.last.includes('踏乱旧蹄印') ? '鹿群踏乱了旧印，连续辨认没有再得到辨痕助益。' : '这一合未换入辨影，旧门辨痕没有额外生效。') : practice==='protect' ? (rescue?'首合护持已过，这一合靠自己的招式承受冲击。':'前两合已过，这一合靠自己的招式承受冲击。') : '这一合没有接出守势后的反击，借力破障尚未生效。';

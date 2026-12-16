@@ -676,6 +676,39 @@ it("first relic coaching opens equipment and equips the earned item through a sa
   expect(document.body.textContent).not.toContain("药队送来的灵器，还未装配");
 });
 
+it.each(["vial", "sword"] as const)("首件 %s 可直接装配，连点只保存一次，失败仍可重试", async relic => {
+  const { openingRun } = await import("../tools/opening-pace");
+  await mount(openingRun("spring",false).finish);
+  document.querySelector<HTMLButtonElement>('.road-panel [data-hotspot="prepare"]')!.click();
+  await flush();
+  const name = relic === "sword" ? "听松灵剑" : "归元灵瓶";
+  button(`收下${name}`).click();
+  await flush();
+  await vi.advanceTimersByTimeAsync(4300);
+  await flush();
+  const gift = vi.mocked(save).mock.lastCall![0];
+  expect(gift.journey.equipped).toBeNull();
+  expect(button("暂不装配")).toBeTruthy();
+  if (relic === "sword") vi.mocked(save).mockRejectedValueOnce(Error("save failed"));
+  const wear = button(`当场装配${name}`);
+  wear.click();
+  wear.click();
+  await flush();
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
+  if (relic === "sword") {
+    const retry = document.querySelector(".inventory-layout .item-detail")!;
+    expect(retry.textContent).toContain(name);
+    [...retry.querySelectorAll("button")].find(b=>b.textContent?.trim() === "装配"+name)!.click();
+    await flush();
+    expect(vi.mocked(save)).toHaveBeenCalledTimes(3);
+  } else expect(document.querySelector(".inventory-layout")).toBeNull();
+  const equipped = vi.mocked(save).mock.lastCall![0];
+  expect(equipped.journey.equipped).toBe(relic);
+  expect(equipped.month).toBe(gift.month);
+  expect(equipped.stones).toBe(gift.stones);
+  expect(equipped.seed).toBe(gift.seed);
+});
+
 it.each(["sword", "vial"] as const)("the escort thank-you opens the earned %s in the bag and waits for a saved equip command", async relic => {
   const { expeditionSession } = await import("../tools/expedition-simulation");
   const { encounters } = await import("../src/expedition/content");

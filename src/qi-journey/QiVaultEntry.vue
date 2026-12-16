@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { techniques } from '../techniques/catalog';
+import { floodPassage } from './high-water';
 import type { State } from '../world';
 import { qiRoutes, qiSites } from './content';
 import { qiPower, qiQuote } from './rules';
@@ -8,12 +10,16 @@ import { vaultPreparation } from './vault-preparation';
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
+  equip: [id: "guard" | "lantern"];
   enter: [action: `enter:${QiRoute}`];
   cultivate: [];
   prepare: [];
   cave: [];
 }>();
 const site = qiSites[1];
+const availableSupport = computed(() => props.game.journey.support ? [] :
+  (['guard', 'lantern'] as const).filter(id => props.game.journey.known.includes(id)));
+const road = computed(() => floodPassage(props.game));
 const progress = computed(() => vaultPreparation(props.game));
 const approaches = computed(() => progress.value.ready
   ? (Object.keys(qiRoutes) as QiRoute[]).map(route => {
@@ -46,7 +52,12 @@ const approaches = computed(() => progress.value.ready
       </div>
     </template>
     <template v-else>
-      <p>丹方、内府图和历练已齐。过巡廊后可用淬脉行气穿阵，再战守台傀儡。</p>
+      <div v-if="availableSupport.length" class="vault-support">
+        <span>辅修空缺</span>
+        <button v-for="id in availableSupport" :key="id" type="button" :disabled="busy"
+          @click="emit('equip', id)">装配{{ techniques[id].name }} · {{ id === 'guard' ? '护体' : '辨影' }}</button>
+      </div>
+      <p v-else>过巡廊后可用淬脉行气穿阵，再战守台傀儡。</p>
       <p>入府一月，花 {{ site.fee }} 灵石。现有灵石 {{ game.stones }}、灵草 {{ game.herbs }} 株。</p>
       <div class="vault-approaches">
         <button v-for="option in approaches" :key="option.action"
@@ -60,6 +71,7 @@ const approaches = computed(() => progress.value.ready
         :disabled="busy" @click="emit('cultivate')">回洞府筹备</button>
     </template>
     <aside class="vault-cave">
+      <p v-if="road">{{ road.label }} · {{ road.cost }}。</p>
       <p v-if="progress.caveApplied">药窟护脉法已试成，入府护甲 +1{{ progress.notesDamage ? `、札记伤害 +${progress.notesDamage}` : '' }}。</p>
       <template v-else>
         <p>石涧药窟可选。护脉法入府护甲 +1，札记可增伤。</p>
@@ -75,6 +87,8 @@ const approaches = computed(() => progress.value.ready
 .vault-conditions li { margin-block: 5px; }
 .vault-conditions li p { margin: 2px 0 0; font-size: var(--scene-panel-detail, 14px); }
 .vault-entry .vault-conditions small { display: inline; margin-inline-start: .4em; }
+.vault-support { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.vault-entry .vault-support button { width: auto; padding: 5px 8px; }
 .vault-navigation { display: flex; flex-wrap: wrap; gap: 6px; }
 .vault-approaches { display: grid; gap: 5px; }
 .vault-approaches button { text-align: left; padding-block: 6px; }

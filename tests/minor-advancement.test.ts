@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { advancementPair } from '../tools/advancement-fixture';
 import { createCultivator } from '../tools/cultivator-fixture';
 import { minorAdvancement, advancementValue } from '../src/presentation/advancement';
 import { actionReceipt } from '../src/action-feedback';
@@ -89,3 +90,47 @@ it('real circulation commands produce one promotion with earned roots and capaci
   }
   expect(promotions).toBe(1);
 });
+
+it('十二次精进各有境象，当前修为与上限分别取自所在境界', () => {
+  const titles = new Set<string>(), scenes = new Set<string>();
+  for (const realm of [0, 1, 2, 3] as const) {
+    for (const stage of [1, 2, 3] as const) {
+      const target = [120 * stage, 200 * stage, 300 * stage, stage === 3 ? 2400 : 600 * stage][realm]!;
+      const { before, after } = advancementPair(realm, stage);
+      const growth = minorAdvancement(before, after)!;
+      if (!realm && stage >= 2) {
+        expect(growth.moment.application?.effect).toContain('65% → 100%');
+        expect(growth.stats.some(row => row.capacity)).toBe(false);
+      }
+      titles.add(growth.moment.title);
+      scenes.add(growth.moment.scene);
+      expect(growth.moment).toMatchObject({ realm, stage, value: target });
+      expect(growth.stats).toContainEqual({
+        label: ['修为','筑基修行','丹元','婴元'][realm], before: target - 1, after: target, capacity: false,
+      });
+    }
+  }
+  expect(titles.size).toBe(12);
+  expect(scenes.size).toBe(4);
+});
+
+it.each([
+  ['spring', 'medicine', '牵动整片草根', '岸边草根'],
+  ['blade', 'sect', '托起一侧车轮', '先伤'],
+  ['breath', 'wander', '阵风之间的停顿', '气刃'],
+] as const)(
+  '炼气中期先展示已研修的 %s 在山道上的用法，对应路段走过才提示渡水', (main, route, immediate, benefit) => {
+    const before = createCultivator('学艺', 'wood', 42);
+    before.qi = 119;
+    before.journey.main = main;
+    before.growth.training[main] = 0;
+    const after = structuredClone(before);
+    after.qi = 120;
+    expect(minorAdvancement(before, after)?.use).not.toContain(immediate);
+    expect(minorAdvancement(before, after)?.use).not.toContain(benefit);
+    after.growth.training[main] = 1;
+    expect(minorAdvancement(before, after)?.use).toContain(immediate);
+    expect(minorAdvancement(before, after)?.use).not.toContain(benefit);
+    after.qiJourney.preparations[0]![route] = 2;
+    expect(minorAdvancement(before, after)?.use).toContain(benefit);
+  });
