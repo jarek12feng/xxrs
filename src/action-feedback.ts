@@ -755,7 +755,8 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       !receipt.milestone && !receipt.advancement &&
       after.qiJourney.commissions.length === before.qiJourney.commissions.length + 1)
     receipt.sceneLocal = true;
-  if (receipt && intent.type === "arenaRace") receipt.sceneLocal = true;
+  if (receipt && intent.type === "qiJourney" && intent.action === "markSpring") receipt.sceneLocal = true;
+  if (receipt && (intent.type === "arenaRace" || intent.type === "bridgeHaul")) receipt.sceneLocal = true;
   if (receipt && intent.type === "arenaScout" && !receipt.milestone && !receipt.advancement &&
       after.social.arena.scouted.includes(after.social.arena.wins)) receipt.sceneLocal = true;
   // The boat crew demonstrates this same reading directly on the water.
@@ -863,6 +864,11 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       before.qiJourney.people.core && !after.qiJourney.people.core && before.month === after.month) {
     receipt.title = "阵枢复转 · 省下一月";
     receipt.tone = "success";
+  }
+  if (receipt && intent.type === "qiJourney" && !before.qiJourney.breathStone && after.qiJourney.breathStone) {
+    receipt.title = "听息悟法";
+    receipt.tone = "success";
+    receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "qiJourney" && !before.qiJourney.highWater && after.qiJourney.highWater) {
     receipt.title = after.qiJourney.highWater.action === "flood:span" ? "两崖通索" : "柳岸通车";

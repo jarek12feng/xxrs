@@ -10,6 +10,7 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  breathStone?: import("./breath-stone").BreathStone;
   highWater?: import("./high-water").HighWater;
   traces?: Trace[];
   /** Absent on pre-v67 encounters: finish that battle under its original rules. */
@@ -26,7 +27,7 @@ export interface QiJourney {
   essence: boolean;
   vigor: number;
   commissions: string[];
-  duel: import("../combat").BattleState & { effect: string } | null;
+  duel: import("../combat").BattleState & { effect: string; stoneEntry?: true } | null;
   last: string;
 }
 export const freshQiJourney = (): QiJourney => ({

@@ -49,6 +49,9 @@ function defaultActionSound(
   }
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
+  if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
+  if (intent.type === "bridgeHaul" && after !== before) return "discovery";
+  if (intent.type === "arenaRace" && intent.move === "loop" && after !== before) return "victory";
   const journey = journeySound(before, after, intent);
   if (journey) return journey;
   if (intent.type === "ascension") {

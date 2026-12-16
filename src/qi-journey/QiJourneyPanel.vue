@@ -21,8 +21,13 @@ import { qiNarrativeActive } from "./narrative";
 import QiWorld from "./QiWorld.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
+import { bridgeEddy } from "../arena/bridge-eddy";
 import { peerRace } from "../arena/peer-race";
 import { flagNotice, flagRace, flagStep } from "../arena/escort-flag";
+import SpringReturn from "./SpringReturn.vue";
+import { springSurvey } from "./spring-survey";
+import BreathStoneScene from "./BreathStoneScene.vue";
+import { stoneVisit } from "./breath-stone";
 import { floodPassage } from "./high-water";
 import { vaultPassages, passagePlan, type Passage } from "./passage";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
@@ -162,6 +167,7 @@ const passages = computed(() => {
     available.splice(available.indexOf("meridian"), 1);
     available.unshift("meridian");
   }
+  if (q.value.gates === 1 && q.value.breathStone) available.unshift("stoneBreath");
   return available.map((action) => ({
     action,
     ...passagePlan(props.game, action, maxVigor),
@@ -206,12 +212,14 @@ function select(id:string) {
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
   },id==='caravan'?35:id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);
 }
-function inspectTraining() {
+function inspectSite(site:"prepare"|"caravan") {
   if (props.busy || props.game.pending || q.value.node || q.value.cultivation.work || qiNarrativeActive(props.game)) return;
   narrativeOpen.value = false;
-  active.value = "prepare";
+  atSpring.value = undefined;
+  atStone.value = false;
+  active.value = site;
 }
-defineExpose({ inspectTraining });
+defineExpose({ inspectSite });
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
 const merchantGreeting = computed(() => props.game.qi < 120
@@ -219,10 +227,19 @@ const merchantGreeting = computed(() => props.game.qi < 120
   : q.value.gates === 1 && q.value.preparations[1]?.medicine !== 3
     ? "采药人常单留两株鲜草。叶子捻碎了，只消一点流水，隔老远都闻得着。"
     : "带回去自己配，还是赶着用？整草在这边，回春散已经封好罐了。");
+const stone = computed(() => stoneVisit(props.game));
+const atStone = ref(false);
+const springReturn = computed(() => springSurvey(props.game));
+const atSpring = ref<ReturnType<typeof springSurvey>>();
+watch(() => props.game.month, () => { atStone.value = false; atSpring.value = undefined; });
 const visit = computed(() => caravanVisit(props.game));
 const cord = computed(() => q.value.node === 2 ? springCord(props.game) : undefined);
 useSceneScore(() => visit.value && !narrativeOpen.value && !q.value.cultivation.work && !battleResult.value ? {
-  chapter:"qi", music: active.value === "caravan" && visit.value.road === "repair" ? "empty-yard" : visit.value.music, dialogue: ["scout","smith","supplies","caravan"].includes(active.value),
+  chapter:"qi",
+  music: atSpring.value
+    ? (q.value.commissions.includes("survey") ? "homeward-cart" : "mystery")
+    : atStone.value || (active.value === "caravan" && visit.value.road === "repair") ? "empty-yard" : visit.value.music,
+  dialogue: ["scout","smith","supplies","caravan"].includes(active.value),
 } : undefined);
 const crossing = computed(() => q.value.gates === 0
   ? { id: "journey", label: qiCrossingLabels[0], ...(cord.value ? {x:68, y:51.5, width:50, height:25} : {x:62, y:47, width:30, height:18}), actorControl: true }
@@ -234,14 +251,15 @@ const crossingReading = computed(() => q.value.gates === 0
 const mountainRoad = computed(() => ({ id: "journey", label: site.value?.name || "筑基前路",
   actorControl: true, x: 62, y: q.value.gates === 1 ? 74 : 80, width: 9, height: 10 }));
 const race = computed(() => peerRace(props.game));
-const flag = computed(() => race.value ? race.value.name+"在等你 · 余"+race.value.remaining+"月" : flagNotice(props.game));
+const eddy = computed(() => bridgeEddy(props.game));
+const flag = computed(() => race.value ? race.value.name+"在等你 · 余"+race.value.remaining+"月" : eddy.value ? "渡工招手" : flagNotice(props.game));
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [crossing.value] : [
   q.value.essence ? { id:"journey", label:"晋升灵材", actorControl:true, x:49, y:68 } : mountainRoad.value,
   { id: "prepare", label: "山道与历练", x: 49, y: 81 },
   { id: "supplies", hitArea: {x:19,y:68,width:12,height:38}, kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
-  ...(visit.value ? [{ id:"caravan", x:36, y:78, label:(visit.value.road === "repair" ? "涧桥断索" : visit.value.title) + " · 山下委托", status:visit.value.clock }] : []),
-  ...(flag.value ? [{ id:"headFlag", x:34, y:56, label:race.value?.title || "药车头旗 · 听松试剑榜", status:flag.value }] : []),
+  ...(visit.value ? [{ id:"caravan", x:36, y:78, label:(visit.value.road === "repair" ? "涧桥断索" : visit.value.title) + " · 山下委托", status:stone.value && !stone.value.lesson ? stone.value.title : springReturn.value ? "郁青在找你" : visit.value.clock }] : []),
+  ...(flag.value ? [{ id:"headFlag", x:34, y:56, label:race.value?.title || eddy.value?.title || "药车头旗 · 听松试剑榜", status:flag.value }] : []),
   oldFriendAt(props.game,"scout",74),
   oldFriendAt(props.game,"smith",85),
 ]);
@@ -259,6 +277,10 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
   <template v-if="q.cultivation.work"><CultivationScene v-if="game.pending?.kind !== 'relic'" :game="game" :busy="busy" @act="emit('act',$event)" /></template>
   <QiNarrativeScene v-else-if="!game.realm && (narrativeOpen || qiNarrativeActive(game))" :game="game" :busy="busy"
     :inspect-road="inspectNarrativeRoad" @act="emit('act',$event)" @close="narrativeOpen=false" @finishing="emit('finishing', $event)" />
+  <SpringReturn v-else-if="atSpring && !game.realm && !q.node" :game="game" :visit="atSpring" :busy="busy"
+    @leave="atSpring=undefined;active=''" @mark="act('markSpring')" />
+  <BreathStoneScene v-else-if="stone && atStone" :game="game" :visit="stone" :busy="busy"
+    @sound="emit('sound',$event)" @choose="act" @leave="atStone=false" />
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies', 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
@@ -298,7 +320,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       <svg class="prop-art market-flag" width="70" height="104" viewBox="0 0 70 104" aria-hidden="true">
         <path d="M14 98V5" stroke="#573826" stroke-width="5" /><path d="M13 98V6" stroke="#cb9452" stroke-width="2"/>
         <path d="M15 12Q29 7 41 12T64 12L58 34L62 59Q48 62 37 56T15 56Z" :fill="flagRace(game)?.missed ? '#364e44' : '#882e24'" stroke="#e0b46d" stroke-width="2"/>
-        <text x="26" y="44" fill="#ffdfa1" font-size="24" font-family="serif">{{ race?.name.slice(0,1) || (flagRace(game)?.missed ? '巩' : '药') }}</text>
+        <text x="26" y="44" fill="#ffdfa1" font-size="24" font-family="serif">{{ race?.name.slice(0,1) || (eddy ? "渡" : flagRace(game)?.missed ? '巩' : '药') }}</text>
       </svg>
     </template>
     <template v-if="!q.node" #prop-prepare><WoodenArrow class="prop-art" signpost /></template>
@@ -397,7 +419,16 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <button v-if="q.node && !(q.node === 2 && firstSpring && active === 'journey')" :disabled="busy" @click="act('withdraw')">
       {{ firstSpring ? retreatLabel : '撤回山下 · 保留修为，已用补给不退' }}
     </button>
-    <CaravanOrders v-else-if="active === 'caravan' && visit" :game="game" :visit="visit" :busy="busy" @deliver="act" />
+    <template v-else-if="active === 'caravan' && visit">
+      <button v-if="stone" class="stone-invite" :disabled="busy" @click="atStone=true">
+        {{ stone.title }} · 去涧边
+        <small v-if="!stone.lesson">{{ stone.late ? '巩砚已取走听息石' : '巩砚取石前还余 ' + stone.remaining + ' 月' }}</small>
+      </button>
+      <button v-if="springReturn" class="stone-invite" :disabled="busy" @click="atSpring=springReturn">
+        郁青捎话 · 泉口又见岩獾<small>踏勘补图 · 不耗月</small>
+      </button>
+      <CaravanOrders :game="game" :visit="visit" :busy="busy" @deliver="act" />
+    </template>
     <template v-else-if="active === 'supplies' && game.qi >= 120">
       <div class="herb-offer">
         <img src="/art/items/herbs.webp" alt="" width="56" height="56" />
@@ -447,6 +478,8 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
   </NarrativeStage>
 </template>
 <style scoped>
+.stone-invite { width:100%; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin:0 0 6px; padding:7px 10px; color:#ffe0a1; }
+.stone-invite small { color:#d7ead7; }
 .herb-offer { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 12px; border-block:1px solid #9e946366; padding:10px 0; margin:8px 0 12px; }
 .herb-offer img { object-fit:contain; }
 .herb-offer small { display:block; color:#d6c9ac; }

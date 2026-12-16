@@ -5,6 +5,9 @@ import CharacterSprite from "../presentation/CharacterSprite.vue";
 import { heroArt } from "../presentation/art";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import type { peerRace, raceMemories } from "./peer-race";
+import { bridgeEddy, bridgeResult } from "./bridge-eddy";
+import BridgeEddy from "./BridgeEddy.vue";
+import { useSceneScore } from "../presentation/scene-score";
 import PeerSprite from "./PeerSprite.vue";
 
 type Race = NonNullable<ReturnType<typeof peerRace>>;
@@ -12,6 +15,7 @@ type Choice = Race["choices"][number];
 const props = defineProps<{
   game: State;
   race?: Race;
+  fromFlag?: boolean;
   memories: ReturnType<typeof raceMemories>;
   locked: boolean;
 }>();
@@ -19,6 +23,14 @@ const emit = defineEmits<{ act: [intent: Intent]; leave: [] }>();
 const observeLabel = { spring: "细看泉眼", bridge: "细看剑痕", ford: "细看水路" };
 const prizeIcon = { spring: "herbs", bridge: "spirit-stone", ford: "route-map" };
 const observing = ref(false);
+const water = computed(() => bridgeEddy(props.game));
+const visit = shallowRef<ReturnType<typeof bridgeEddy>>(props.fromFlag && !props.race ? water.value : undefined);
+function backFromBridge() {
+  visit.value = undefined;
+  submitted.value = undefined;
+  observing.value = false;
+}
+
 const submitted = shallowRef<{ race: Race; choice: Choice }>();
 const { frame, play } = useActorPlayback<"advance" | "claim">();
 // Only a committed record may move the prize. Reading an old result never
@@ -27,6 +39,9 @@ const result = computed(() => props.memories.find(m => m.id === submitted.value?
 const race = computed(() => result.value ? submitted.value?.race : props.race);
 const past = computed(() => props.memories.filter(m => m.id !== result.value?.id).reverse());
 const location = computed(() => race.value?.id ?? past.value[0]?.id);
+useSceneScore(() => visit.value || race.value?.id === "ford"
+  ? { chapter:"arena", music:visit.value ? "one-brush" : "two-brushes", dialogue:true }
+  : undefined, "panel");
 const heroPose = computed(() => {
   if (frame.value !== "advance" || submitted.value?.choice.id === "wait") return "idle";
   return submitted.value?.choice.id === "hold" && props.game.social.gender !== "female" ? "guard" : "attack";
@@ -48,6 +63,9 @@ watch(() => props.locked, locked => {
 </script>
 
 <template>
+  <BridgeEddy v-if="visit" :water="visit" :game="game" :locked="locked" :ford="race?.id === 'ford'"
+    @act="emit('act', $event)" @leave="backFromBridge" />
+  <template v-else>
   <section class="race-stage" :data-place="location" :data-beat="frame"
     :data-move="submitted?.choice.id" :data-owner="result?.owner" :aria-label="race?.title ?? '争缘旧地'">
     <template v-if="race">
@@ -64,6 +82,10 @@ watch(() => props.locked, locked => {
         {{ observeLabel[race.id] }}
       </button>
     </template>
+    <button v-else-if="water" class="beckon" :disabled="locked" @click="visit = water">
+      <img src="/art/foundation-journey/frontier-boatman.webp" alt="" />
+      <span>渡工招手 · {{ water.title }}</span>
+    </button>
   </section>
   <section class="scene-controls race-controls" aria-label="同辈争缘">
     <template v-if="race">
@@ -84,12 +106,15 @@ watch(() => props.locked, locked => {
       </template>
     </template>
     <h3 v-else>争缘旧事</h3>
+    <button v-if="water && race" class="hail" :disabled="locked" @click="visit = water">渡工招手 · {{ water.title }}</button>
     <button class="return" @click="emit('leave')">{{ race && !result ? '暂不争 · 回擂台' : '回看擂台' }}</button>
     <details v-for="memory in past" :key="memory.id" class="memory" :open="!race || !!result">
       <summary>第{{ memory.month }}月 · {{ memory.title }} · {{ memory.owner === 'player' ? '你' : memory.name }}得手</summary>
       <p>{{ memory.line }}</p>
+      <p v-if="memory.id === 'bridge' && game.social.arena.bridgeLesson">断桥回缆 · {{ bridgeResult(game) }}</p>
     </details>
   </section>
+  </template>
 </template>
 
 <style scoped>
@@ -112,12 +137,16 @@ watch(() => props.locked, locked => {
 .race-stage[data-owner]:not([data-beat="advance"]) .prize { bottom:27%; }
 .race-stage[data-owner="peer"]:not([data-beat="advance"]) .prize { left:63%; }
 .race-stage[data-owner="player"]:not([data-beat="advance"]) .prize { left:25%; }
+.race-stage .beckon { position:absolute; inset:auto 21% 4% auto; width:44%; height:58%; padding:0; border:0; box-shadow:none; background:none; }
+.beckon img { display:block; margin:auto; height:78%; filter:drop-shadow(0 5px 3px #0008); }
+.beckon span { display:inline-block; padding:5px 10px; background:#10251ff2; color:#ffefd8; border:1px solid #dfbb80; white-space:nowrap; }
+.beckon:hover img,.beckon:focus-visible img { filter:drop-shadow(0 1px 5px #ffe89c); }
 .race-controls { align-self:stretch; }
 .race-controls h3 { margin:0 0 12px; color:#ffe2a0; }
 .race-controls p { margin:9px 0; line-height:1.55; }
 .race-controls .choices { display:grid; gap:6px; }
 .race-controls .choices button { margin:0; padding:9px 14px; min-height:42px; white-space:normal; }
-.race-controls button.return { display:block; margin:12px 0; padding:8px 12px; }
+.race-controls button.hail, .race-controls button.return { display:block; margin:12px 0; padding:8px 12px; }
 .memory { margin-top:6px; padding-top:6px; border-top:1px solid #b9a46d88; }
 .memory summary { cursor:pointer; color:#efdcb0; line-height:1.5; }
 @media(prefers-reduced-motion:no-preference){

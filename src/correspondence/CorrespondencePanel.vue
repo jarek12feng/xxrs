@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { stoneVisit } from "../qi-journey/breath-stone";
+import { activityInterruption } from "../scene-activity";
 import { correspondenceHighlights, commitmentTiming } from "./digest";
 import { messageLead } from "./leads";
 import PersonalContacts from "./PersonalContacts.vue";
@@ -15,8 +17,12 @@ import { messageKinds, type Letter, type MessageKind } from "./state";
 const props = defineProps<{ game: State; busy: boolean; initialLetter?: string }>();
 const emit = defineEmits<{
   act: [intent: Intent];
+  caravan: [];
   navigate: [destination: Letter["destination"]];
 }>();
+function atCaravan(id:string) {
+  return id.startsWith("stone:") && stoneVisit(props.game) && !activityInterruption(props.game);
+}
 const names: Record<MessageKind, string> = {
   rumor: "坊间传闻",
   news: "人物与世事",
@@ -136,7 +142,7 @@ onMounted(() => {
                 : `路上至少要${a.travelMonths}个月。`
           }}
         </p>
-        <button :disabled="busy" @click="emit('navigate', a.destination)">
+        <button :disabled="busy" @click="atCaravan(a.id) ? emit('caravan') : emit('navigate', a.destination)">
           查看去路与安排
         </button>
       </details>
@@ -275,10 +281,10 @@ onMounted(() => {
           </button>
           <button
             :disabled="busy"
-            @click="emit('navigate', current.id.startsWith('friend:su:') ? 'world' : current.destination)"
+            @click="atCaravan(current.id) ? emit('caravan') : emit('navigate', current.id.startsWith('friend:su:') ? 'world' : current.destination)"
           >
             {{
-              current.id.startsWith("friend:su:") ? "查看古渡去路" : current.destination === "story"
+              atCaravan(current.id) ? "去山下药车旁" : current.id.startsWith("friend:su:") ? "查看古渡去路" : current.destination === "story"
                 ? "回到现场"
                 : current.destination === "arena"
                   ? "查看擂台与榜单"

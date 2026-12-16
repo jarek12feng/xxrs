@@ -1,3 +1,4 @@
+import { pastStone } from "../qi-journey/breath-stone";
 import { seaQuote } from "../outer-sea/rules";
 import type { State } from "../world";
 import type { Letter } from "./state";
@@ -12,6 +13,7 @@ import { tideEdition } from "../tide-survey";
 import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaInvitation, suAgendaLastMeet } from "../friend-journey/agenda";
 export function correspondenceThread(id: string): string {
+  if(id.startsWith("stone:"))return "stone";
   if(id.startsWith("flood:"))return "flood";
   if(id.startsWith("race:"))return id.split(":").slice(0,2).join(":");
   if(id.startsWith("war:"))return "war";
@@ -52,6 +54,7 @@ export function messageThreads(letters: readonly Letter[]) {
       id,
       letters: items,
       title:
+        id==="stone"?"温蘅 · 听息石":
         id==="war"?"北台与三宗争渡":
         id==="fourth"?"贺崇 · 第四舟":
         id==="hearing"?"澄渊宗 · 北台公议":
@@ -104,6 +107,14 @@ function inlandTime(s: State, to: "estate" | "home" | "pact"): number | null {
 export function commitments(s: State): Commitment[] {
   const letters = s.correspondence.letters,
     result: Commitment[] = [];
+  const stone = letters.find(l => l.id === "stone:ask");
+  if (stone?.expires && stone.expires > s.month && !s.qiJourney.breathStone && !pastStone(s)) {
+    result.push({
+      id: stone.id, title: "温蘅托你取石", place: "听松山下 · 药车旁",
+      deadline: stone.expires, travelMonths: s.qiJourney.node ? null : 0,
+      preparation: "再迟，巩砚会把听息石运上头车。取石不耗月。", destination: "story",
+    });
+  }
   const agenda = s.suAgenda;
   if (s.realm === 2 && agenda?.reply?.answer === "accepted" && !agenda.result &&
       s.tideSurvey.edition < agenda.edition && s.month <= suAgendaLastMeet(agenda.edition)) {
@@ -253,6 +264,10 @@ export function commitmentWarnings(s: State, months: number): string[] {
   for (const c of entries) {
     if (c.deadline === null) continue;
     const exit = s.month + months;
+    if (c.id === "stone:ask") {
+      if (exit >= c.deadline) warnings.push(`第${exit}月出关，巩砚已在第${c.deadline}月运走听息石。要替温蘅取石，最迟第${c.deadline-1}月回山下药车旁。`);
+      continue;
+    }
     if (c.id.startsWith("su-agenda:")) {
       const last = lastDepartureMonth(c);
       if (exit >= c.deadline || (last !== null && exit > last)) {

@@ -17,6 +17,7 @@ export function correspondenceHighlights(s: State) {
 }
 export function commitmentTiming(s: State, c: Commitment): string {
   if (c.deadline === null) return '无硬性截止，可按自己的安排前往。';
+  if (c.id === "stone:ask") return `最迟第${c.deadline-1}月到山下药车旁，过期巩砚会运走听息石。`;
   const remaining = c.deadline - s.month;
   if (remaining <= 0) return '本届入场已截止，旧信仍可回看。';
   const lastDeparture = lastDepartureMonth(c);

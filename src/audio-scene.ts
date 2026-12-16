@@ -113,6 +113,8 @@ export function gameAudioScene(
         return { music: "crooked-stroke", ambient: null };
       return { music: "hollow-stone", ambient: null };
     }
+    if (panel === "arena" && (sceneScore === "one-brush" || sceneScore === "two-brushes"))
+      return { music:sceneScore, ambient:"waterside" };
     if (panel === "arena" && s.social.arena.wins < 3)
       return { music: "terrace-call", ambient: null };
     if (s.ascension) return { music: "mystery", ambient: null };
@@ -230,7 +232,7 @@ export function gameAudioScene(
       if (chapter === "qi") {
         const story = s.qiJourney.narrative;
         if (sceneScore && !s.qiJourney.node && story.location === "home")
-          return { music:sceneScore, ambient:sceneScore === "empty-yard" ? "mountain-wind" : "market-hum" };
+          return { music:sceneScore, ambient:sceneScore === "mystery" ? "waterside" : sceneScore === "empty-yard" ? "mountain-wind" : "market-hum" };
         if (story.location === "cave")
           return { music: story.phase === "prepared" && story.retreatMarked ? "sealed-depths"
             : story.phase === "prepared" || story.phase === "unknown" ? "hollow-stone" : "sunken", ambient: "waterside" };

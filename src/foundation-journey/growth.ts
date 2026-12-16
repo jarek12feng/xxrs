@@ -1,3 +1,4 @@
+import { estateLift, liftedRootsResult } from "./estate-lift";
 import { realmPrice } from "../economy/realm";
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
@@ -67,7 +68,12 @@ export function growthQuote(s: State, a: GrowthAction) {
     if(a.kind==='routeChoose') {
       if(!p.prepared || p.choice || !['careful','swift'].includes(a.choice)) error='先完成整备；现场取舍只定一次';
       months=r==='snow' && a.choice==='careful'?1:0;
-      if(a.choice==='careful'){if(r==='estate')herbs=3;if(r==='frontier')stones=8;}
+      if(Object.hasOwn(a,'lift')) {
+        const lesson = estateLift(s);
+        if(r!=='estate' || a.choice!=='careful' || !lesson || lesson.beat!==a.lift)
+          error ||= '根床还没托稳，先看清水势。';
+        months=1;
+      } else if(a.choice==='careful'){if(r==='estate')herbs=3;if(r==='frontier')stones=8;}
     }
     if(a.kind==='routeProcess') {
       if(!p.choice || !q.won.includes(routeInfo[r].foe) || p.processed || !['self','service','sect'].includes(a.method)) error='先赢得路线主材；每份只可处理一次';
@@ -114,10 +120,10 @@ export function applyGrowth(s: State,a: GrowthAction) {
         : `${info.name}整备完成。${a.route==='snow' && a.method==='supplies' && snowHerbSaving(s)?'你沿用药谷护药时学会的分配手法，护寒辅草由2减为1，护脉丹仍需一瓶。':''}${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;
     }
     if (a.kind === "routeChoose") {
-      p.choice = a.choice;
-      q.last = a.route === "frontier"
+      q.last = a.lift ? liftedRootsResult(s) : a.route === "frontier"
         ? frontierChoices[a.choice]
         : `你选择${combatText(info[a.choice], activeCombatScale(s))}。此番安排已定，败退后仍可循此路再来。`;
+      p.choice = a.choice;
     }
     if(a.kind==='routeProcess'){
       const alreadyRefined = g.refined;

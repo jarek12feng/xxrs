@@ -12,8 +12,8 @@ export function withoutWorldDispatch<S extends Partial<State>>(s: S): S {
 /** Snapshot the fields available before v88 when building historical layouts from current playthroughs. */
 export function withoutChronicle<S extends Partial<State>>(s: S): S {
   const { proofChronicle: _, ...old } = withoutWorldDispatch(s);
-  if (old.qiJourney?.highWater) {
-    const { highWater: _work, ...qiJourney } = old.qiJourney;
+  if (old.qiJourney?.highWater || old.qiJourney?.breathStone) {
+    const { highWater: _work, breathStone: _stone, ...qiJourney } = old.qiJourney;
     old.qiJourney = qiJourney;
   }
   if (old.nascentJourney?.war) {
@@ -21,7 +21,7 @@ export function withoutChronicle<S extends Partial<State>>(s: S): S {
     old.nascentJourney = journey;
   }
   if (old.correspondence) {
-    old.correspondence = { letters: old.correspondence.letters.filter(letter => !letter.id.startsWith('proof:') && !letter.id.startsWith('war:') && !letter.id.startsWith('flood:')) };
+    old.correspondence = { letters: old.correspondence.letters.filter(letter => !letter.id.startsWith('proof:') && !letter.id.startsWith('war:') && !letter.id.startsWith('flood:') && !letter.id.startsWith('stone:')) };
   }
   return old as S;
 }

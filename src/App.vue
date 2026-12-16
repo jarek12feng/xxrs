@@ -108,6 +108,7 @@ function readMusicVolume(raw: string | null) {
 }
 const sceneConversation = ref(false);
 const localScore = provideSceneScore();
+const panelScore = provideSceneScore("panel");
 const visibleScore = computed(() => !titleScreen.value && !ui.history && view.value === "story" &&
   localScore.value?.chapter === audioChapter.value ? localScore.value : undefined);
 const musicNotice = ref("");
@@ -669,7 +670,12 @@ async function inspectAfterOrbit() {
   await closeReceipt();
   resumeStory();
   await nextTick();
-  await storyScenes.value?.inspectTraining();
+  await storyScenes.value?.inspectQiSite("prepare");
+}
+async function visitCaravan() {
+  resumeStory();
+  await nextTick();
+  await storyScenes.value?.inspectQiSite("caravan");
 }
 async function reviewReceiptEquipment() {
   if (!receipt.value) return;
@@ -1482,7 +1488,7 @@ onMounted(async () => {
             currentScene.value.name,
             !ui.history && view.value === "story" ? audioChapter.value : undefined,
             endingAudio.stage.value,
-            visibleScore.value?.music,
+            dialog.value === "arena" ? panelScore.value?.music : visibleScore.value?.music,
           ),
         }),
         ({ scene, audio, score, travel }) => {
@@ -2243,6 +2249,7 @@ onUnmounted(() => {
         <CorrespondencePanel
           v-else-if="dialog === 'correspondence' && game" :initial-letter="openedLetter"
           :game="game" :busy="ui.busy || ui.running" @act="worldAct"
+          @caravan="visitCaravan"
           @navigate="destination => { if (destination === 'story') resumeStory(); else openPanel(destination); }"
         />
         <InventoryPanel

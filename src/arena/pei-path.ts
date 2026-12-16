@@ -3,7 +3,7 @@ import { peerDates, qiEnd } from "./peer-dates";
 import { flagStep } from "./escort-flag";
 
 export type Race = "spring" | "bridge" | "ford";
-export type RaceMove = "hold" | "cross" | "wait";
+export type RaceMove = "hold" | "cross" | "wait" | "loop";
 export type RaceRecord = Partial<
   Record<Race, { month: number; move: RaceMove | "late" }>
 >;
@@ -34,10 +34,13 @@ export function answer(s: State, id: Race): RaceMove {
     ? "hold"
     : "cross";
 }
+export function wonRace(s: State, id: Race, move: RaceMove | "late") {
+  return move === answer(s, id) || (id === "ford" && move === "loop" && !!s.social.arena.bridgeLesson);
+}
 export function raceOwner(s: State, id: Race) {
   const entry = s.social.arena.races?.[id];
   if (entry)
-    return entry.move === answer(s, id)
+    return wonRace(s, id, entry.move)
       ? ("player" as const)
       : ("peer" as const);
 }

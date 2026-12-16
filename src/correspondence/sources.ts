@@ -1,3 +1,4 @@
+import { stoneMail } from "../qi-journey/breath-stone";
 import { floodMail } from "../qi-journey/high-water";
 import { raceMail } from "../arena/race-mail";
 import { ringsideRumour } from "../arena/rumours";
@@ -38,8 +39,10 @@ export type MessageDraft = Omit<
 > & { received?: number };
 /** Read-only adapters: no random draws, rewards, knowledge unlocks or NPC growth. */
 export function messageSources(s: State, before?: State): MessageDraft[] {
+  const flood = floodMail(s, before);
   const out: MessageDraft[] = [
-    ...floodMail(s, before),
+    ...flood,
+    ...stoneMail(s, before, flood.length > 0),
     ...raceMail(s,before),
     ...rivalLetters(s, before),
     ...practiceNews(s, before),

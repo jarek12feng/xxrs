@@ -1,3 +1,4 @@
+import { stoneLessons } from "./breath-stone";
 import { bellActions, bellMove, bellPlan, isBellAction } from "./vault-bell";
 import { floodPassage } from "./high-water";
 import { springCord } from "./caravan";
@@ -9,7 +10,7 @@ import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
 export const vaultPassages = ["herbs", "ward", "relic", "sense", "meridian", "force"] as const;
 export const springPaths = ["cutWater", "drawRoots", "holdBreath", "readEddy", "mossStep", "baitSnake"] as const;
-export const passageIds = [...vaultPassages, ...springPaths, "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
+export const passageIds = [...vaultPassages, ...springPaths, "stoneBreath", "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
 export type Passage = (typeof passageIds)[number];
 export const passageHerbs = 3;
 export function passagePlan(s: State, action: Passage, maxVigor: number) {
@@ -18,7 +19,15 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   const spring = !s.qiJourney.gates && s.qiJourney.cultivation.middle && !s.qiJourney.trial;
   const step = flagStep(s);
   const cord = springCord(s);
+  const stone = action === "stoneBreath" && s.qiJourney.breathStone
+    ? stoneLessons[s.qiJourney.breathStone.action] : undefined;
   const options = {
+    stoneBreath: {
+      label: stone?.label ?? "听息行气", cost: stone?.cost ?? "",
+      recovery: stone?.recovery ?? 0, lead: stone?.lead ?? 0,
+      herbs: 0, ward: 0, injury: 0,
+      error: stone && s.qiJourney.gates === 1 && !s.qiJourney.trial ? "" : "须在听息石旁悟法，方可借此过内府逆流",
+    },
     readEddy: {
       label: "小周天 · 辨流引蟒", cost: "循浅流把青蟒引上石滩，不回气",
       recovery: 0, injury: 0, herbs: 0, ward: 0,
@@ -119,9 +128,9 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   return {
     ...p, injuryAfter,
     lead: "lead" in p ? p.lead ?? 0 : 0,
-    braced: action === "holdBreath" || bell === "guard",
-    discerned: action === "readEddy" || bell === "discern",
-    struck: isWeirAction(action) || bell === "strike",
+    braced: stone?.effect === "guard" || action === "holdBreath" || bell === "guard",
+    discerned: stone?.effect === "discern" || action === "readEddy" || bell === "discern",
+    struck: stone?.effect === "strike" || isWeirAction(action) || bell === "strike",
     vigor: Math.max(1, Math.min(nextMax, s.qiJourney.vigor + p.recovery)),
   };
 }

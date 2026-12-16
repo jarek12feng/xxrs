@@ -1,3 +1,4 @@
+import { stoneOnCart } from "./breath-stone";
 import { floodRoad } from "./high-water";
 import type { State } from "../world";
 import { flagOwner } from "../arena/escort-flag";
@@ -22,6 +23,7 @@ export function caravanVisit(s: State) {
   if (s.realm || s.adventure.step !== "done" || s.qi < 120 || s.qiJourney.node) return;
   const q = s.qiJourney;
   const owner = flagOwner(s);
+  const sounding = stoneOnCart(s);
   const schedule = caravanAt(s.month);
   const { phase, next } = schedule;
   const medicine = q.commissions.includes("healing");
@@ -61,5 +63,11 @@ export function caravanVisit(s: State) {
   const crossing = tied === "knotted" ? "季衡留下了双结绳，药队不在也能借绳过泉。"
     : tied === "team" ? "此刻动身，一月后到泉边，正赶上药队递绳。"
       : !q.gates && !q.essence ? "入谷需一月。到泉边时药队不在，可另寻过水的办法。" : "";
-  return { ...schedule, ...scene, note, crossing, medicine, load, route, book, road: floodRoad(s) };
+  if (sounding && phase !== "valley") scene.sight += phase === "loading"
+    ? "车夫把听息石的绳扣收紧，朝队尾扬了扬手。" : "头车上的听息石低鸣，末车也有人应了一声。";
+  if (phase === "loading" && q.breathStone && s.month >= q.breathStone.month + 3) {
+    if (q.breathStone.action === "stone:clay") scene.sight += "小药童颈间挂着一只陶哨，哨口的泥纹和旧石座上一模一样。";
+    if (q.breathStone.action === "stone:clinic") scene.sight += "小药童把耳朵贴在篓里的听息石上，跟着它慢慢吐气。";
+  }
+  return { ...schedule, ...scene, sounding, note, crossing, medicine, load, route, book, road: floodRoad(s) };
 }

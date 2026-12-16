@@ -14,6 +14,7 @@ export interface RidgeSurvey {
 export const ridgeSites = {
   learnBackwater:["pass"], probeRidgeSpan:["pass"], castRidgeFloats:["pass"], alignRidgeRule:["pass"],
   driveRidgeSpan:["pass"], driveRidgeMiddle:["pass"], driveRidgeSouth:["pass"], mendRidgeAxle:["pass"],
+  liftRidgeMiddle:["pass"], liftRidgeSouth:["pass"],
 } as const;
 export type RidgeMove = keyof typeof ridgeSites;
 export const isRidgeMove = (kind:string):kind is RidgeMove => Object.hasOwn(ridgeSites,kind);
@@ -27,6 +28,7 @@ export function validRidgeSurvey(j:NascentJourney, month?:number) {
   return !c.crossed || j.voyage.backwater && c.axleAt===null;
 }
 
+const liftDetail="本体挡住上游来水，分念代轴。车轮还须贴着河床走，才量得出凡车能走的路。";
 const rowCopy:Record<RidgeMove,[string,string]> = {
   learnBackwater:["走近漫水的旧桥","北岸车辙拐进水里；南岸卸药棚下，两道新轮印还在往下滴水。"],
   probeRidgeSpan:["以神念探两桩之间","神念能沉到车轮以下，沿两桩间探一次承重的实处。"],
@@ -36,13 +38,36 @@ const rowCopy:Record<RidgeMove,[string,string]> = {
   driveRidgeMiddle:["北桩入水，中桩背后转弯","车从北桩内侧入水，到中桩后折向南岸的轮印。"],
   driveRidgeSouth:["北桩入水，绕过南桩才转弯","把车一直送过中桩，绕南桩背面回扣到卸货棚。"],
   mendRidgeAxle:["换轴，再牵车下水","车轮已拖上岸，槽物里夹着断榫。河口木匠备好新轴才能再试。"],
+  liftRidgeMiddle:["元婴托轮，在中桩回辕",liftDetail],
+  liftRidgeSouth:["元婴托轮，在南桩回辕",liftDetail],
 };
+const ridgeLift = (k:string) => k==="liftRidgeMiddle" || k==="liftRidgeSouth";
+export function ridgeAppeal(s:State) {
+  const c=s.nascentJourney.voyage.ridgeSurvey;
+  if (!c || c.axleAt===null) return "";
+  if (c.axleAt!==s.month) return "木匠已把新轴送到岸上。";
+  return c.sounded
+    ? "车夫攥着断榫。「仙长，您托着轮，我来记辙。中桩、南桩，在哪儿回辕？」"
+    : "车夫抱着断榫。「仙长，能探探桥影底下么？轮子要是还能着地，今儿就能把路量完。」";
+}
+function oldRoadGesture(s:State) {
+  const r=s.adventure.road;
+  if (!r.passed) return "";
+  switch(r.solution) {
+    case "medicine": return "当年过关，你救活了镇风草。这回，细如发丝的水草也没给压倒。";
+    case "sword": return "当年你一剑开山，崖石也随之塌了。这回剑气横过整条河，残桩上连片木屑都没掉。";
+    case "array": return "还是当年青嶂敲杖的节拍。你屈指轻叩三声，三墩外的白浪一齐矮了下去。";
+    default: return "";
+  }
+}
 export function ridgeError(j:NascentJourney, k:RidgeMove):string {
   if (!j.pass.cleared && !j.pilgrimage.pass) return "先让风口最后一车药安稳过关。";
   const c=j.voyage.ridgeSurvey;
   if (k==="learnBackwater") return c ? "你已到过旧桥脚。" : "";
   if (!c) return "先走近青嶂漫水的旧桥。";
   if (c.crossed) return "空车已实过，过河水线已记入湿图。";
+  if (ridgeLift(k)) return c.axleAt===null ? "车轴完好，不必以念代轴。" :
+    !c.sounded ? "得先探明桥影下的河床，分念才能托住两轮。" : "";
   if (k==="mendRidgeAxle") return c.axleAt===null ? "车轴完好。" : "";
   if (k==="probeRidgeSpan") return c.sounded ? "已探过两根桩之间的河床。" : "";
   if (k==="castRidgeFloats") return c.floated ? "两根试水麻线均已留在桩边。" : "";
@@ -106,6 +131,18 @@ export function resolveRidgeSurvey(s:State,k:RidgeMove):string {
   if (k==="mendRidgeAxle") {
     c.axleAt=null;
     return "木匠将新轴穿回毂中。空车轻轻一推已能转轮，试过的水线都还在。";
+  }
+  if (ridgeLift(k)) {
+    if ((k==="liftRidgeMiddle")!==(c.turn==="middle")) {
+      return (c.turn==="middle" ? "南桩背后，轮下只有翻沙。方才过中桩时，两轮倒是同时一轻。"
+        : "中桩背后，横水仍推着轮辋。几片浮叶贴着车身直往南去。")+
+        "你一收掌，断轴车稳稳退回原岸。车夫擦去半道湿痕，没往图上落笔。";
+    }
+    c.axleAt=null;
+    c.crossed=true;
+    t.backwater=true;
+    return "你一掌按低满河白浪，元婴落进两轮之间。"+oldRoadGesture(s)+
+      "断轴车贴着"+(c.turn==="middle"?"中桩":"南桩")+"转进回水。你撤掌，白浪复起。车夫照着湿辙独自赶过第二辆车。「这条路，往后咱们自己能走！」";
   }
   if (k==="driveRidgeSpan" || (k==="driveRidgeMiddle")!==(c.turn==="middle")) {
     c.axleAt=s.month;

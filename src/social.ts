@@ -1,3 +1,4 @@
+import { bridgeResult, haulBridge, validEddy, type BridgeLesson, type BridgeCommand } from "./arena/bridge-eddy";
 import { resolveRace, validRaces, raceMemories, type RaceRecord, type RaceCommand } from "./arena/peer-race";
 import { formationPattern } from "./arena/formation";
 import { arenaOpponent, canTakeFlag, flagResult, validFlag, type EscortFlag } from "./arena/escort-flag";
@@ -126,6 +127,7 @@ export interface SocialState {
   arena: {
     flag?: EscortFlag;
     races?: RaceRecord;
+    bridgeLesson?: BridgeLesson;
     wins: number;
     losses: number;
     scouted: number[];
@@ -135,6 +137,7 @@ export interface SocialState {
   };
 }
 export type SocialCommand =
+  | BridgeCommand
   | RaceCommand
   | { id: string; type: "identity"; gender: Gender }
   | { id: string; type: "visit" | "background" }
@@ -152,6 +155,7 @@ export const socialCommands = [
   "visit",
   "outing",
   "confess",
+  "bridgeHaul",
   "arenaRace",
   "arenaScout",
   "arenaStart",
@@ -638,6 +642,11 @@ export function dispatchSocial(
         );
       return accept();
     }
+    case "bridgeHaul": {
+      if (!haulBridge(s, c.haul)) return input;
+      note(s, "断桥回缆 · " + bridgeResult(s));
+      return accept();
+    }
     case "arenaRace": {
       if (!resolveRace(s,c)) return input;
       const event=raceMemories(s).find(r=>r.id===c.race)!;
@@ -805,7 +814,7 @@ export function validSocial(s: State): boolean {
     !Array.isArray(a.scouted) ||
     a.scouted.length > 3 ||
     new Set(a.scouted).size !== a.scouted.length ||
-    !a.scouted.every((i) => int(i, 2)) || !validFlag(s) || !validRaces(s)
+    !a.scouted.every((i) => int(i, 2)) || !validFlag(s) || !validRaces(s) || !validEddy(s)
   )
     return false;
   if (a.duel !== null) {

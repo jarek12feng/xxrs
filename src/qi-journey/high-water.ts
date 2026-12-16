@@ -7,7 +7,7 @@ export const isFloodAction = (action: string): action is FloodAction =>
   action === "flood:span" || action === "flood:bank";
 
 export const repairMonths = 60;
-function floodMonth(s: State) {
+export function floodMonth(s: State) {
   const entries = s.proofChronicle?.entries;
   if (!Array.isArray(entries)) return;
   const month = entries.find((e) => e?.fact === "pouch")?.month;

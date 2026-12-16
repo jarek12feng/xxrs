@@ -23,6 +23,12 @@ defineProps<{ visit: NonNullable<ReturnType<typeof caravanVisit>> }>();
     <span v-else class="vehicle">
       <img class="cart" src="/art/escort/cart.webp" alt="" />
       <img v-if="visit.phase === 'home' || visit.load" class="cargo" src="/art/items/herbs.webp" alt="" />
+      <svg v-if="visit.sounding" class="cart-stone" viewBox="0 0 60 80">
+        <path d="M10 78 7 45 24 28 44 32 51 50 48 76Z" fill="#477362" stroke="#293837" stroke-width="3"/>
+        <path d="M11 46 26 31 35 36 26 55 13 63Z" fill="#93c3a5"/>
+        <path d="M21 32 30 23 43 35M8 56Q25 63 52 56M31 24V4" fill="none" stroke="#cfaa68" stroke-width="4"/>
+        <ellipse cx="33" cy="49" rx="6" ry="4" fill="#142520" stroke="#edcb87"/>
+      </svg>
       <span v-if="visit.medicine" class="wrap"></span>
       <img v-if="visit.phase === 'loading'" class="friend" src="/art/characters/wenheng.webp" alt="" />
       <img v-else-if="visit.book" class="friend" src="/art/characters/yuqing.webp" alt="" />
@@ -44,6 +50,7 @@ defineProps<{ visit: NonNullable<ReturnType<typeof caravanVisit>> }>();
 .post .map { bottom:24%; right:-220%; width:425%; max-width:none; }
 .cart { position:absolute; width:81%; bottom:0; right:0; }
 .cargo { position:absolute; width:40%; bottom:25%; right:1%; filter:brightness(.82); }
+.cart-stone { position:absolute; width:15%; right:9%; bottom:46%; filter:drop-shadow(1px 2px 1px #1119); }
 .wrap { position:absolute; bottom:30%; right:31%; width:22%; height:23%; background:linear-gradient(73deg,transparent 42%,#923622 42% 53%,transparent 54%),linear-gradient(#d5b987,#856746); border-radius:45% 48% 10% 20%; box-shadow:0 2px 2px #29160ecc; }
 .porter { position:absolute; height:98%; bottom:3%; left:-9%; aspect-ratio:1; background:url('/art/escort/snow-porter.webp') 0 center/200% auto no-repeat; transform:scaleX(-1); }
 [data-phase="loading"] .vehicle { transform:scaleX(-1); }

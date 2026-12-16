@@ -108,6 +108,7 @@ export const qiRoutes = {
   },
 } as const;
 export type QiAction =
+  | import("./breath-stone").StoneAction
   | import("./high-water").FloodAction
   | import("./valley-trial").ValleyAction
   | CultivationAction
@@ -131,6 +132,7 @@ export type QiAction =
   | "artisan"
   | "commission:herbs"
   | "commission:healing"
+  | "markSpring"
   | "commission:survey";
 export const commissions = {
   herbs: {

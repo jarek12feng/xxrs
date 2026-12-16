@@ -25,7 +25,7 @@ const result = computed(() => {
   const vigor = aftermath.find(line => line.startsWith('自身气势'));
   return {
     active: !detail.includes('未触发'),
-    title: vault ? (duel.turn === 1 ? '残钟借势' : '石像变招') : shoulder ? (title ? '伏肩劲 · ' + title : '伏肩劲') : title,
+    title: vault ? (duel.turn === 1 ? (duel.stoneEntry ? '听息行气' : '残钟借势') : '石像变招') : shoulder ? (title ? '伏肩劲 · ' + title : '伏肩劲') : title,
     turn: duel.turn,
     summary: [lines[hit], vigor].filter(Boolean).join('；'),
     detail,

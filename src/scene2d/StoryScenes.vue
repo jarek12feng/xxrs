@@ -88,12 +88,12 @@ async function returnToFoundation() {
 }
 const roadPanel = ref<InstanceType<typeof RoadPanel>>();
 const qiPanel = ref<InstanceType<typeof QiJourneyPanel>>();
-async function inspectTraining() {
+async function inspectQiSite(site:"prepare"|"caravan") {
   choose("qi");
   await nextTick();
-  qiPanel.value?.inspectTraining();
+  qiPanel.value?.inspectSite(site);
 }
-defineExpose({ inspectTraining, choose, travelRoute, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+defineExpose({ inspectQiSite, choose, travelRoute, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">

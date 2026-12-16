@@ -23,6 +23,9 @@ import { sideClosure } from './side-closure';
 import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene";
 import { backflowAction, canReadBackflow, frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
+import EstateLift from "./EstateLift.vue";
+import RootBasket from "./RootBasket.vue";
+import { estateLift } from "./estate-lift";
 import EstateShift from "./EstateShift.vue";
 import EstateOldAccounts from "./EstateOldAccounts.vue";
 import SpringAppointmentNotice from "./SpringAppointmentNotice.vue";
@@ -303,6 +306,9 @@ const appointmentLocation = computed(() => {
   return props.mode === "journey" && props.game.secretPact.site === "away" && !q.value.duel && springAppointments(props.game) &&
     (location === "estate" || location === "snow" || (location === "inn" && props.game.realm === 1)) ? location : null;
 });
+const liftStage = ref<"still"|"listen"|"slip"|"held">("still");
+const liftAvailable = computed(()=>atEstate.value && !!estateLift(props.game));
+watch(active,()=>{liftStage.value="still";});
 const atNursery = computed(() => atEstate.value && active.value === "estate-channel");
 const estateHands = computed(() => atEstate.value && !atNursery.value ? estateGeneration(props.game) : null);
 const onShift = computed(() => atEstate.value && q.value.aftermath.estate && q.value.sides.estate.outcome === "shared");
@@ -508,10 +514,10 @@ function selectObject(id: string, focusOptions = false) {
     }
   };
   const target = hotspots.value.find(spot => spot.id === id);
-  const faceX = atEstate.value && (id === "revisit" || id === "estate-life") ? (estateHost.value?.foot.x ?? foundationSpeakerFoot.x)
+  const faceX = id === "estate-lift" ? 77 : atEstate.value && (id === "revisit" || id === "estate-life") ? (estateHost.value?.foot.x ?? foundationSpeakerFoot.x)
     : id === "snow-windline" ? 22 : q.value.location === 'snow' && id === 'encounter' ? 51 : id === 'frontier-anchor' ? frontierStoneArea.x : id === 'inn-trace' ? 68 : target && 'foot' in target && target.kind === 'person' ? target.foot?.x : undefined;
   const atWork = estateDay.value && ["estate-worker", "revisit", "estate-life", "encounter", "closure", "spring-appointment"].includes(id);
-  const destination = id === "estate-worker" && estateDay.value
+  const destination = id === "estate-lift" ? {x:16,y:88} : id === "estate-worker" && estateDay.value
     ? { x: estateDay.value.worker.foot.x < 47 ? 16 : 80, y: 88 }
     : atWork && estateHost.value
     ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
@@ -589,6 +595,8 @@ const hotspots = computed(() => [
     speaker:"周雁回", speech:lossRound.value ? "先把握剑的手松一松。等你缓过劲，我再走一遍。你只管看我的脚。" : "你赢我的那一场，我还想再讨教两招。得空就来。",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
+  ...(liftAvailable.value || (atEstate.value && active.value==="estate-lift")
+    ? [{id:"estate-lift",label:!liftAvailable.value ? "扶正的药篓" : liftStage.value==="held" ? "回水处的药篓" : "翻倒的药篓",x:77,y:79}] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [nurseryGate.value] : []),
   ...(appointmentLocation.value ? [{ id:"spring-appointment", label: appointmentLocation.value === "inn" ? "两地春约告示" : "春约告示",
     x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 89 : 44, y: appointmentLocation.value === "snow" ? 49 : 67 }] : []),
@@ -818,6 +826,9 @@ function cultivationOutlookAct(intent: Intent) {
         <span class="prop-art infirmary-sign"><img src="/art/foundation-journey/tingyu-rest-sign-v1.webp" alt="" /><b>侧院</b></span>
       </template>
       <template v-if="atFerryShore" #prop-pact><FieldWritingTable image="/art/items/route-map.webp" /></template>
+      <template #prop-estate-lift>
+        <RootBasket :active="liftStage!=='still'" :steady="liftStage==='held' || !liftAvailable" />
+      </template>
       <template #prop-cache><StoneCasket :open="!!game.itemGrowth.ring" /></template>
       <template #world="{ choose }">
         <SeasonAir v-if="atEstate && !atNursery && !sceneBattle" :month="game.month" />
@@ -1126,6 +1137,10 @@ function cultivationOutlookAct(intent: Intent) {
             <p>{{ q.sides.estate.step === 1 ? '匣底补页要先偿工钱，育苗簿却和庄账对不上。眼下闸水漫过老根，下面几垄仍旧发白。药工指出一条早已填平的旧渠，先稳住阵势才能看清。' : '闸水落下去，露出老根底下那道窄沟。三根育苗签各刻着不同的记号，沿着沟，一直排进阙家的老圃。' }}</p>
             <p v-if="q.sides.estate.step === 2">药工和掌柜在外头等你，旧欠怎么还，还要和他们谈。</p>
           </template>
+          <EstateLift v-if="atEstate && active==='estate-lift'" v-model="liftStage" :game="game" :busy="busy"
+            @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @lift="act" @ordinary="liftAvailable ? selectObject('encounter',true) : closeObject()" />
+          <button v-if="liftAvailable && (active==='prepare' || active==='encounter' || active==='estate-worker')"
+            :disabled="busy" @click="selectObject('estate-lift',true)">药工在水边招手 · 去看翻倒的药篓</button>
           <EstateShift v-if="onShift && active === 'estate-worker'" :game="game" :busy="busy"
             @take="emit('act',{ type:'estateLife',action:$event })" @bench="selectObject('estate-life')" />
           <EstateOldAccounts v-else-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />

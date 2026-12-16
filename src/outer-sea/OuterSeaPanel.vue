@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { actorAppearance, heroArt } from "../presentation/art";
+import FleetPassage from "./FleetPassage.vue";
+import { fleetAtQuay, fleetClue, fleetPassages, type TidePress } from "./fleet";
+import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import LampScene from "./beacon/LampScene.vue";
 import { lampReply } from "./beacon/letters";
 import { lampLabel } from "./beacon/case";
@@ -110,8 +114,25 @@ const sealSlot = computed(() => equipmentControl(props.game));
 const sealDeployment = computed(() => treasureQuote(props.game, deploySeal));
 const tideSeal = getEquipment("tideSeal");
 // Persistent history stays in the notes; foreground replies describe the latest action.
+const sounding = ref(false);
+const fleet = useActorPlayback<TidePress>();
+const pose = computed(() => {
+  if (!sounding.value && !fleet.frame.value) return;
+  const hero = heroArt(props.game.social.gender, 2);
+  const art = actorAppearance(hero, sounding.value ? "guard" : "attack", 1);
+  return { "--fleet-art": `url("${art.src}")`, "--fleet-facing": art.flipX ? -1 : 1 };
+});
+let cast: { before: State; press: TidePress } | undefined;
 const receipt = ref("");
 watch(() => props.game, (next, previous) => {
+  const request = cast;
+  cast = undefined;
+  fleet.stop();
+  if (request?.before === previous && !previous.outerSea.prepared && next.outerSea.prepared) {
+    const frames = [{ value: request.press, durationMs: 4500 }];
+    fleet.play(frames, frames);
+  }
+  sounding.value = false;
   receipt.value = next.outerSea.location === previous.outerSea.location && next.outerSea.last !== previous.outerSea.last
     ? next.outerSea.last
     : "";
@@ -143,8 +164,12 @@ const options = computed(() => {
       add(`独自勘路 · 外府首通额外灵石 ${formatStones(privateOuterVaultBonus)}`, { kind: "pact", pact: "private" });
     }
     if (t.pact !== "none" && t.cleared < 2) {
-      if (!t.prepared) add("筹备避潮行装", { kind: "prepare" });
-      else {
+      if (!t.prepared) {
+        if (sounding.value) {
+          for (const route of fleetPassages(s))
+            add(route.label + " · " + route.trade, { kind: "prepare", press: route.press });
+        } else add("筹备避潮行装", { kind: "prepare" });
+      } else {
         if (t.guildChart) add("循潮图石槽赴遗迹", { kind: "enterByChart" });
         add(t.cleared ? "探入内府 · 气势耗尽会陨落，可主动撤离" : "踏上退潮石道", {
           kind: "enter",
@@ -189,7 +214,11 @@ const options = computed(() => {
   }
   return projectInteractions(s, a, seaQuote);
 });
-const send = (action: SeaAction) => emit("act", { type: "outerSea", action });
+function send(action: SeaAction) {
+  if (action.kind === "prepare" && action.press)
+    cast = { before: props.game, press: action.press };
+  emit("act", { type: "outerSea", action });
+}
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
@@ -201,7 +230,11 @@ useSceneScore(() => !storyOpen.value && !reunionOpen.value && !o.value.duel && a
   dialogue: selected.value === "tide-survey",
 } : undefined);
 const speaking = ref<"gu" | "ye">(props.entryPerson ?? "gu");
-watch([selected, speaking], () => { receipt.value = ""; });
+watch([selected, speaking], () => {
+  sounding.value = false;
+  receipt.value = "";
+  if (selected.value) fleet.stop();
+});
 function selectObject(id: string) {
   speaking.value = id === "ye" ? "ye" : "gu";
   selected.value = id === "ye" ? "friends" : id;
@@ -446,8 +479,11 @@ watch(sceneHotspots, (objects) => {
       game.conclave.location === 'away'
     "
     class="outer-sea"
+    :style="pose"
     :class="{
-      'compact-inspector': selected === 'sluice' || selected === 'tide-survey' || (selected === 'chamber' && canReview),
+      'fleet-view': selected === 'path' && fleetAtQuay(game),
+      'fleet-cast': pose,
+      'compact-inspector': (selected === 'path' && fleetAtQuay(game)) || selected === 'sluice' || selected === 'tide-survey' || (selected === 'chamber' && canReview),
       'read-on-left': readOnLeft,
     }"
     aria-label="金丹外海行旅"
@@ -489,6 +525,8 @@ watch(sceneHotspots, (objects) => {
     </template>
     <template #world="{ choose }">
       <SeasonAir v-if="scene.location === 'ferry' && !combat && !field.snapshot.value" :month="game.month" />
+      <FleetPassage v-if="fleetAtQuay(game) || fleet.frame.value"
+        :sounding="sounding" :passage="fleet.frame.value" />
       <GoldenWorld
         :art="field.art.value"
         :healing="field.healing.value"
@@ -556,8 +594,15 @@ watch(sceneHotspots, (objects) => {
       <p v-else-if="o.pact === 'share'">潮图上的接应处留着顾沧遥的记号。两宗共用这张图修堤，你入府时由他接应。</p>
       <p v-else-if="o.pact === 'private'">原有的观潮记录仍归衡璇院。新勘的支路由你收存，入府的行装和接应也由你自己照应。</p>
     </template>
-    <p v-if="selected === 'path' && o.location === 'ferry' && o.pact !== 'none' && !o.cleared">
-      {{ o.prepared ? '避潮符和护脉药已经扎成一束。' : '外府门前这条石道只有退潮时才露出来，避潮符和护脉药都得带上。' }}
+    <template v-if="selected === 'path' && fleetAtQuay(game)">
+      <p v-if="!sounding">{{ fleetClue(game) }}</p>
+      <button v-if="!sounding" type="button" :disabled="busy" @click="sounding = true">
+        试放金丹之力，探一探港外潮头
+      </button>
+      <p v-else>三条船同时稳住。渡工收篙道「前辈，送我们过了潮脊，回程给您带行装！」</p>
+    </template>
+    <p v-if="selected === 'path' && o.location === 'ferry' && o.prepared && !o.cleared">
+      避潮符和护脉药已经扎成一束。
       {{ o.pact === 'share' ? '顾沧遥留在潮口，替你守住回渡的路。' : '你将支路图收进衣襟，循自己勘出的路入府。' }}
     </p>
     <template v-if="selected === 'path' && o.location === 'ferry' && o.cleared === 1 && o.prepared">
@@ -618,6 +663,7 @@ watch(sceneHotspots, (objects) => {
       <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ formatStones(game.stones) }}，船资还差 {{ formatStones(option.quote.stones - game.stones) }}。可回洞府，在案几接劳作。</small>
       <small v-else-if="option.quote.error">{{ option.quote.error }}</small>
     </div>
+    <button v-if="selected === 'path' && sounding" type="button" :disabled="busy" @click="sounding = false">收回丹元，仍按原法筹备</button>
     <p v-if="selected === 'merchant' && game.treasures.goldenKnown">
       {{ o.cleared === 2 ? "会馆潮图桌平日开放，可查商船的旧航路。" : o.guildChart ? "商盟可由会馆直送遗迹。启程前可在古渡备好避潮行装。" : "会馆潮图桌平日开放，可勘明去退潮遗迹的近路。" }}
     </p>
@@ -711,6 +757,15 @@ watch(sceneHotspots, (objects) => {
   </template>
 </template>
 <style scoped>
+.fleet-view .scene-choice, .fleet-view button { margin: 0; }
+.fleet-view :deep(.narrative-inspector .inspector-actions button) { padding-block: 6px; }
+.fleet-view :deep(.inspector-actions) { gap: 6px; }
+.fleet-cast :deep(.walking-actor .character-sprite img) {
+  content: var(--fleet-art);
+  transform: scaleX(var(--fleet-facing)) !important;
+  filter: drop-shadow(0 0 7px #fed3738f);
+}
+
 .quay-light { display:flex; height:clamp(52px,10vh,104px); filter:drop-shadow(0 0 8px #fca448); }
 .quay-light img { height:100%; width:auto }
 .quay-light img + img { margin-left:-29%; transform:translateY(14%) scale(.8) }

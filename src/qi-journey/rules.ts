@@ -1,3 +1,4 @@
+import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
 import { combatArts, startRealmBattle } from "../combat";
@@ -19,6 +20,7 @@ import {
 } from "./passage";
 import { medicineOpening, qiExpectedMove, qiTacticalCue, qiBeat } from "./tactics";
 import { runWorkshop, workshopQuote } from "../workshop/rules";
+import { springSurvey } from "./spring-survey";
 import { trainedWithSmith } from "./lesson-source";
 import { isPersonAction, personError, personQuote, settlePerson } from "./people";
 import {
@@ -101,6 +103,8 @@ function qiRequirementError(s: State, a: QiAction): string {
     if (!passageIds.includes(a as Passage)) return "先通过险地或撤回";
     return passagePlan(s, a as Passage, qiPower(s).hp).error;
   }
+  if (a === "markSpring") return springSurvey(s) ? "" : "泉口无待勘的药径";
+  if (isStoneAction(a)) return stoneError(s, a);
   if (isFloodAction(a)) return floodError(s);
   if (isPersonAction(a)) return personError(s, a);
   if (isPreparationAction(a)) return preparationError(s, a);
@@ -179,10 +183,11 @@ export function qiQuote(s: State, a: QiAction) {
     settlement.reward.stones = 24;
     if (s.journey.branch !== "none") settlement.reward.contribution = 2;
   }
-  if (a === "commission:survey") settlement.reward.stones = 20;
+  if (a === "markSpring" || a === "commission:survey") settlement.reward.stones = 20;
+  if (a === "markSpring" && springSurvey(s)?.herbs) settlement.cost.herbs = 1;
   return {
     error: error || quoteSettlement(s, settlement.cost, settlement.reward).error,
-    months: s.qiJourney.node || a === "withdraw" || a.startsWith("buy:") ? 0 : 1,
+    months: s.qiJourney.node || a === "markSpring" || isStoneAction(a) || a === "withdraw" || a.startsWith("buy:") ? 0 : 1,
     settlement,
   };
 }
@@ -325,8 +330,8 @@ export function runQiJourney(
       tick,
     );
   let s = structuredClone(input);
-  // Outside combat every undertaking takes a month; existing appointments interrupt first.
-  if (!s.qiJourney.node && a !== "withdraw") {
+  // Local encounters stay within this month. Travel and work may be interrupted.
+  if (quote.months) {
     s = tick(s);
     if (s.status !== "alive" || s.pending) {
       s.qiJourney.last =
@@ -347,6 +352,9 @@ export function runQiJourney(
     q.last = input.qiJourney.valleyTrial ? springReturn.withdraw :
       inFirstSpringExpedition(input) ? firstSpringWithdrawal :
         "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+  } else if (isStoneAction(a)) {
+    q.breathStone = { action: a, month: s.month };
+    q.last = stoneLessons[a].result;
   } else if (isFloodAction(a)) {
     q.last = mendRoad(s, a);
   } else if (isPersonAction(a)) {
@@ -358,6 +366,9 @@ export function runQiJourney(
         ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
         effect: "none",
       };
+  } else if (a === "markSpring") {
+    q.commissions.push("survey");
+    q.last = springSurvey(input)!.response + "郁青把白桩钉在你标的水线上。「我这篓药，头一回没洒出一片叶子。」行路图交清，收下图资 20 灵石。";
   } else if (a.startsWith("commission:")) {
     const k = a.slice(11) as keyof typeof commissions;
     q.commissions.push(k);
@@ -446,6 +457,7 @@ export function runQiJourney(
     if (p.error) return input;
     q.node = 3;
     q.duel = passageDuel(s, p);
+    if (a === "stoneBreath") q.duel.stoneEntry = true;
     q.last = `${p.label}：${p.cost}，以气势 ${p.vigor} 进入深处。`;
   } else {
     q.gates++;

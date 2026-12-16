@@ -1,3 +1,4 @@
+import { stoneOpenings } from "./stone-opening";
 import { trainedWithSmith } from "./lesson-source";
 import { peerDates } from "../arena/peer-dates";
 import type { State } from "../world";
@@ -196,12 +197,14 @@ export function vaultBeat(s: State, identity: string) {
   const previous = duel.effect;
   if (previous !== "strike" && previous !== "discern" && previous !== "guard")
     return;
+  if (!duel.turn && duel.stoneEntry && s.qiJourney.breathStone)
+    return stoneOpenings[s.qiJourney.breathStone.action];
   if (!duel.turn) return openings[previous];
   if (duel.turn === 1) return replies[previous];
 }
 
 // Recover the applied observation from the settled report, even after reload.
-const details = [...Object.values(openings), ...Object.values(replies)]
+const details = [...Object.values(stoneOpenings), ...Object.values(openings), ...Object.values(replies)]
   .flatMap((beat) => Object.values(beat.adjustments ?? {}))
   .map((adjustment) => adjustment.note)
   .filter((note): note is string => !!note);

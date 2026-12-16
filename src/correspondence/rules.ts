@@ -1,3 +1,4 @@
+import { pastStone, stoneLessons } from "../qi-journey/breath-stone";
 import { floodRoad } from "../qi-journey/high-water";
 import { raceStatus } from "../arena/race-mail";
 import { friendVisitQuote, visitFriend } from "../friend-journey/visit";
@@ -41,7 +42,7 @@ export function deliverMessages(s: State, before?: State): boolean {
     // Monthly notices may already have arrived inside a long retreat.
     // Merge backdated mail into this command's deliveries only, preserving old saves' order.
     let at = letters.length;
-    if (before && source.received !== undefined && (source.id.startsWith("flood:") || source.id.startsWith("race:") || source.id.startsWith("he-chong:practice:") || source.id.startsWith("war:")||source.id.startsWith("ties:")||source.id.startsWith("moon-pool:") || source.id.startsWith("tide-cliff:") || source.id.startsWith("old-debt:") || source.id.startsWith("return-lamp:") || source.id.startsWith("snow-case:"))) {
+    if (before && source.received !== undefined && (source.id.startsWith("stone:") || source.id.startsWith("flood:") || source.id.startsWith("race:") || source.id.startsWith("he-chong:practice:") || source.id.startsWith("war:")||source.id.startsWith("ties:")||source.id.startsWith("moon-pool:") || source.id.startsWith("tide-cliff:") || source.id.startsWith("old-debt:") || source.id.startsWith("return-lamp:") || source.id.startsWith("snow-case:"))) {
       while (at > before.correspondence.letters.length && letters[at - 1]!.received > source.received) at--;
     }
     letters.splice(at, 0, {
@@ -57,6 +58,12 @@ export function deliverMessages(s: State, before?: State): boolean {
   return changed;
 }
 export function messageStatus(s: State, l: Letter): string {
+  if (l.id.startsWith("stone:")) {
+    const q = s.qiJourney;
+    if (q.breathStone) return stoneLessons[q.breathStone.action].label;
+    if (pastStone(s)) return "听息石旧信";
+    return l.expires && l.expires > s.month ? "山下药车 · 余" + (l.expires-s.month) + "月" : "巩砚已取石 · 药车旁留有泥样";
+  }
   if (l.id.startsWith("flood:")) {
     const road = floodRoad(s);
     if (road === "span") return "两崖已通索";

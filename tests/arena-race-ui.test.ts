@@ -139,3 +139,25 @@ it("从山下的争缘现场直达当期机缘，暂不争可回普通擂台", a
     expect(host.querySelector(".arena-yard")).not.toBeNull();
   } finally { app.unmount(); }
 });
+
+it("断桥失手后旧事仍可读，点渡工才进现场，离开不改赛果", async () => {
+  const game = dispatch(bridge, {type:"arenaRace", race:"bridge", move:"hold", id:"lost"});
+  const host=document.createElement("div");
+  const onAct=vi.fn();
+  const app=createApp(SocialPanel,{game,busy:false,running:false,mode:"arena",onAct});
+  const click=async(name:string)=>{
+    [...host.querySelectorAll("button")].find(b=>b.textContent?.includes(name))!.click();
+    await nextTick();
+  };
+  app.mount(host);
+  try{
+    await click("争缘旧事");
+    expect(host.textContent).toContain("纸被水打透");
+    await click("渡工招手");
+    await click("细看墩下水纹");
+    expect(host.textContent).toContain("筑基 · 分水提缆");
+    await click("看争缘旧事");
+    expect(host.textContent).toContain("纸被水打透");
+    expect(onAct).not.toHaveBeenCalled();
+  } finally { app.unmount(); }
+});

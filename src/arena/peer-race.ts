@@ -6,6 +6,7 @@ import {
   raceWindows,
   raceOwner,
   contests,
+  wonRace,
   answer,
   type Race,
   type RaceMove as Move,
@@ -18,7 +19,7 @@ export type RaceCommand = {
   move: Move;
 };
 
-const moves = ["hold", "cross", "wait"] as const;
+const moves: readonly Move[] = ["hold", "cross", "wait"];
 const points = {
   ford: {
     peer: "peizhufeng",
@@ -71,7 +72,7 @@ export function validRaces(s: State) {
       entry.month <= s.month &&
       (entry.move === "late"
         ? entry.month === period.end
-        : moves.includes(entry.move) &&
+        : (moves.includes(entry.move) || (entry.move === "loop" && id === "ford" && !!s.social.arena.bridgeLesson)) &&
           entry.month >= period.start &&
           entry.month < period.end)
     );
@@ -104,7 +105,9 @@ export function raceMemories(s: State) {
     const line =
       id === "ford"
         ? owner === "player"
-          ? "药船顺着你描的水道过了浅滩。船主奉上清心丹一枚。裴逐风收起湿图。「你走水面，我去找条桥底的路。」"
+          ? s.social.arena.races?.ford?.move === "loop"
+            ? "你把缆索送入回水，药船拐了个弯，稳稳靠岸。你在图上添了道弧线。船主奉上清心丹一枚。裴逐风把湿透的图抖开。「断桥底下还有这一笔？那天我光顾着抢拓了。」"
+            : "药船顺着你描的水道过了浅滩。船主奉上清心丹一枚。裴逐风收起湿图。「你走水面，我去找条桥底的路。」"
           : "药船先沿裴逐风的墨线靠了岸。他没收清心丹，拿那张图换了一条船。船头刻着一道断桥剑痕。"
         : id === "spring"
           ? owner === "player"
@@ -144,12 +147,15 @@ export function peerRace(s: State) {
       remaining: end - s.month,
       error,
       greeting: outside
-        ? "那张全拓我练了五年才筑基。如今药船要一张活水图，你我各引一舟？"
+        ? "那半幅摹本，我练了五年才筑基。如今药船要一张活水图，你我各引一舟？"
         : "你拿走了全拓，我找了八年，才从水底那半截断桥上悟出这一剑。今日再比一回？",
       clue: outside
         ? "裴逐风抢在中桩落笔，笔下水纹却在打转。外礁旁的几片药叶，眨眼就漂到了下游。"
         : "裴逐风沿当年的旧路往外礁抢去，船底传来一阵刮擦声。中桩两侧，深水汇作一线，水位还在降。",
-      choices: moves.map((id, i) => ({ id, label: labels[i]! })),
+      choices: [
+        ...moves.map((id, i) => ({ id, label: labels[i]! })),
+        ...(s.social.arena.bridgeLesson ? [{ id: "loop" as const, label: "断桥回缆 · 借暗流引舟" }] : []),
+      ],
     };
   }
   const greeting =
@@ -183,9 +189,9 @@ export function peerRace(s: State) {
 
 export function resolveRace(s: State, c: RaceCommand) {
   const race = peerRace(s);
-  if (!race || race.error || race.id !== c.race || !moves.includes(c.move))
+  if (!race || race.error || race.id !== c.race || !race.choices.some(choice => choice.id === c.move))
     return false;
-  if (c.move === answer(s, c.race) && settleResources(s, {}, race.reward).error)
+  if (wonRace(s, c.race, c.move) && settleResources(s, {}, race.reward).error)
     return false;
   (s.social.arena.races ??= {})[c.race] = { month: s.month, move: c.move };
   return true;

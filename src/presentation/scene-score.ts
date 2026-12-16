@@ -2,22 +2,24 @@ import { inject, provide, shallowRef, watch, type InjectionKey } from "vue";
 import type { MusicCue } from "../local-music";
 
 interface SceneScore {
-  chapter: "qi" | "sea" | "foundation" | "nascentJourney";
+  chapter: "arena" | "qi" | "sea" | "foundation" | "nascentJourney";
   music: MusicCue;
   dialogue: boolean;
 }
 
 const scoreKey: InjectionKey<ReturnType<typeof provideSceneScore>> = Symbol("story-music");
 
+const panelKey: typeof scoreKey = Symbol("panel-music");
+
 // The visible scene owns its selection. A late unmount cannot clear its successor.
-export function provideSceneScore(): import("vue").ShallowRef<SceneScore | undefined> {
+export function provideSceneScore(layer: "story" | "panel" = "story"): import("vue").ShallowRef<SceneScore | undefined> {
   const active = shallowRef<SceneScore>();
-  provide(scoreKey, active);
+  provide(layer === "panel" ? panelKey : scoreKey, active);
   return active;
 }
 
-export function useSceneScore(read: () => SceneScore | undefined) {
-  const active = inject(scoreKey, null);
+export function useSceneScore(read: () => SceneScore | undefined, layer: "story" | "panel" = "story") {
+  const active = inject(layer === "panel" ? panelKey : scoreKey, null);
   if (!active) return;
   watch(read, (value, _, cleanup) => {
     if (!value) return;

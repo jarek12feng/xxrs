@@ -29,6 +29,7 @@ import { companionPresent } from "./foundation-journey/progression";
 import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
 import ArenaYard from "./arena/ArenaYard.vue";
+import { bridgeEddy } from "./arena/bridge-eddy";
 import PeerRaceScene from "./arena/PeerRaceScene.vue";
 import { peerRace, raceMemories } from "./arena/peer-race";
 import ArenaBoard from "./arena/ArenaBoard.vue";
@@ -102,7 +103,8 @@ const activeRace = computed(() => props.mode === "arena" ? peerRace(props.game) 
 const memories = computed(() => props.mode === "arena" ? raceMemories(props.game) : []);
 const raceAvailable = computed(() => !props.game.foundationJourney.duel && !props.game.social.arena.duel &&
   !!(activeRace.value || memories.value.length));
-const raceOpen = ref(!!props.initialRace && !!activeRace.value);
+const eddy = computed(() => props.mode === "arena" ? bridgeEddy(props.game) : undefined);
+const raceOpen = ref(!!props.initialRace && !!(activeRace.value || eddy.value));
 function showBoard(realm: "qi" | "foundation" | "gold") {
   raceOpen.value = false;
   boardRealm.value = realm;
@@ -255,11 +257,11 @@ const intentText: Record<Stance, string> = {
       </button>
       <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="raceOpen = true">
         <template v-if="activeRace">{{ activeRace.name }}争{{ activeRace.title }} · {{ activeRace.remaining === 1 ? '只剩本月' : '余' + activeRace.remaining + '月' }}</template>
-        <template v-else>争缘旧事</template>
+        <template v-else>争缘旧事{{ eddy && !raceOpen ? " · 渡工招手" : "" }}</template>
       </button>
     </nav>
     <PeerRaceScene v-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
-      :race="activeRace" :memories="memories" :game="game" :locked="locked"
+      :race="activeRace" :from-flag="initialRace" :memories="memories" :game="game" :locked="locked"
       @act="emit('act', $event)" @leave="raceOpen = false" />
     <FoundationPanel
       :combat-feedback="combatFeedback"

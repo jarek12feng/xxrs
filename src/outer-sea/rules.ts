@@ -30,6 +30,7 @@ import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
 import { stoneGuardAdjustments } from "./stone-guard";
 import { sluiceChoice, sluiceWording, type SluiceChoice } from "./sluice";
+import { fleetPassages, type TidePress } from "./fleet";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -38,7 +39,6 @@ export type SeaAction =
         | "enterByChart" | "guildToRuins"
         | "sail"
         | "meet"
-        | "prepare"
         | "enter"
         | "withdraw"
         | "return"
@@ -47,6 +47,7 @@ export type SeaAction =
         | "attune"
         | "report";
     }
+  | { kind: "prepare"; press?: TidePress }
   | { kind: "pact"; pact: "share" | "private" }
   | { kind: "fight"; sluice?: SluiceChoice }
   | { kind: "reward"; reward: "seal" | "manual" }
@@ -110,6 +111,7 @@ export function seaQuote(s: State, a: SeaAction) {
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
   else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "homeBySteps", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
     error = s.realm === 3 ? "先完成出关护渡；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
+  if ("press" in a && a.kind !== "prepare") error ||= "只能在筹备避潮行装时为船队压潮";
   if (o.duel)
     return {
       months,
@@ -154,6 +156,14 @@ export function seaQuote(s: State, a: SeaAction) {
     if (o.cleared === 2) error ||= ruinsPreparationError(o);
     else if (o.location !== "ferry" || o.pact === "none" || o.prepared)
       error ||= "先在古渡商定分取之约，或行装已经备妥";
+    if (a.press !== undefined) {
+      const route = fleetPassages(s).find(r => r.press === a.press);
+      if (!route) error ||= "此处没有可循这条水路出港的船队";
+      else {
+        stones += route.stones;
+        herbs += route.herbs;
+      }
+    }
   } else if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
     const direct = a.kind === "guildToRuins";
     months = passageRoutes[`sea:${a.kind}`].months;
@@ -359,10 +369,11 @@ export function runSea(
     );
   }
   if (a.kind === "prepare") {
+    const route = a.press && fleetPassages(input).find(r => r.press === a.press);
     o.prepared = true;
-    record(
-      "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。",
-    );
+    record(route
+      ? route.result + (route.press === "span" ? "船队回港时，渡工把避潮符塞进你的药囊。" : "船队返航时捎来了护脉药。") + "避潮行装已备。"
+      : "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。");
   }
   if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
     o.location = "ruins";

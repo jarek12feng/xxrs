@@ -113,7 +113,7 @@ export type JourneyAction =
   | {kind:"expeditionPlan"}
 
   | {kind:"routePrepare"; route: import("./growth-state").ResourceRoute; method:"supplies"|"service"|"relic"|"training"|"backflow"}
-  | {kind:"routeChoose"; route: import("./growth-state").ResourceRoute; choice:"careful"|"swift"}
+  | {kind:"routeChoose"; route: import("./growth-state").ResourceRoute; choice:"careful"|"swift"; lift?: import("./estate-lift").LiftBeat}
   | {kind:"routeProcess"; route: import("./growth-state").ResourceRoute; method:"self"|"service"|"sect"}
   | {kind:"routeRevisit"; route: import("./growth-state").ResourceRoute}
   | {kind:"steadyStudy"; method:"medicine"|"practice"}
