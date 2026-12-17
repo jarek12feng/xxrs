@@ -59,7 +59,7 @@ const insight = computed(() => formReading(props.game, props.game.journey.equipp
 const moves = computed(() => (r.value && r.value.outcome === "ongoing" ? shadowOptions(props.game, r.value) : []));
 const hero = computed(() =>
   actorAppearance(
-    heroArt(props.game.social.gender, props.game.realm),
+    heroArt(props.game),
     r.value?.previous === "strike" ? "attack" : r.value?.previous === "guard" ? "guard" : "idle",
     1,
   ),

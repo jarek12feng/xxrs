@@ -40,7 +40,7 @@ const selected = ref<TravelDestination>(
 const mode = ref<TravelMode>(
   preferredTravelMode(props.game),
 );
-const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game.social.gender, props.game.realm), props.game.realm).title);
+const flightTitle = computed(() => heroFlightAppearance(heroArt(props.game), props.game.realm).title);
 const quote = computed(() =>
   travelQuote(props.game, selected.value, mode.value),
 );
@@ -179,8 +179,8 @@ async function closeLesson() {
         <PathTraveler
           ref="traveler"
           :points="points"
-          :image="characterArt(heroArt(game.social.gender, game.realm))"
-          :character="heroArt(game.social.gender, game.realm)"
+          :image="characterArt(heroArt(game))"
+          :character="heroArt(game)"
           :realm="game.realm"
           :walk-sheet="travelWalkSheet(game)"
           :mode="shown.mode === 'flight' ? 'flight' : 'walk'"

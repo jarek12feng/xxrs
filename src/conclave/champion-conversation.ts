@@ -62,7 +62,7 @@ export function championConversation(s: State) {
     background: "/art/conclave/court-empty-v1.webp",
     speaker: foe.name,
     partner: rivalImages[foe.index],
-    hero: characterArt(heroArt(s.social.gender, s.realm)),
+    hero: characterArt(heroArt(s)),
     opening: conversation.opening,
     choices: [
       { id: "respect", label: "拱手回礼，谢过切磋", speech: conversation.respect },

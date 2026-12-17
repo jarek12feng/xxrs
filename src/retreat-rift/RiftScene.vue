@@ -129,7 +129,7 @@ async function send(step: RiftAction["step"]) {
         <CombatField
           :class="{ dim: prize && !playing }"
           :scene-speech="null"
-          :hero="heroArt(game.social.gender, game.realm)"
+          :hero="heroArt(game)"
           :hero-name="game.name"
           :equipment="game"
           :realm="game.realm"

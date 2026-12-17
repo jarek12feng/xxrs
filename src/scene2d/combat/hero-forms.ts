@@ -7,7 +7,7 @@ export type HeroForm = keyof typeof mainCombatArt;
 export function heroSheets(actor: CharacterId) {
   const outfit = maleHeroOutfit(actor);
   if (!outfit) return;
-  const path = "/art/hero-forms/" + outfit;
+  const path = "/art/hero-life/" + outfit;
   return {
     blade: path + "-blade.webp",
     spring: path + "-spring.webp",

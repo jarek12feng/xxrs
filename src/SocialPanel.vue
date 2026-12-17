@@ -296,7 +296,7 @@ const intentText: Record<Stance, string> = {
     <template v-else>
       <div v-if="mode === 'arena' && arenaSnapshot" class="arena-field" aria-label="擂台上的交锋">
         <img class="arena-backdrop" src="/scenes/sect-arena.png" alt="" />
-        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :healing="healing" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
+        <CombatField :equipment="game" :realm="game.realm" :snapshot="arenaSnapshot" :art="lastArt" :healing="healing" :aftermath="arenaSettlement?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" quick-basics @playing="resolving = $event" @skip="terminal.stop" />
         <p v-if="duel?.turn === 0" class="arena-opening">{{ rivals[duel.opponent].name }}：“{{ currentRival(game, duel.opponent).opening }}”</p>
       </div>
       <ArenaYard v-else-if="mode === 'arena'" :game="game" :locked="locked"
@@ -638,7 +638,7 @@ const intentText: Record<Stance, string> = {
           </div>
           <details v-else-if="game.social.arena.last">
             <summary>上场战果与交手经过</summary>
-            <ArenaOutcome :receipt="game.social.arena.last" :hero="heroArt(game.social.gender,game.realm)" :name="game.name" :arrival="arrival" />
+            <ArenaOutcome :receipt="game.social.arena.last" :hero="heroArt(game)" :name="game.name" :arrival="arrival" />
           </details>
           <ArenaBuildGuide v-if="!duel" />
           <p

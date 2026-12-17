@@ -8,7 +8,7 @@ import { characterFlip, characterArt, heroArt, heroBattlePose } from "../present
 import type { Expedition } from "./rules";
 const props = defineProps<{
   gender?: string | null;
-  realm?: number;
+  realm?: number; age?: number;
   quest: Expedition;
   foe: string;
   playerMax?: number;
@@ -33,7 +33,7 @@ onMounted(() => {
 const pose=computed(()=>heroBattlePose(playback.frame.value ?? props.arrival ?? 'none'));
 const hero = computed(() =>
   characterArt(
-    heroArt(props.gender, props.realm),
+    heroArt(props.gender, props.realm, props.age),
     pose.value,
   ),
 );
@@ -94,7 +94,7 @@ const enemy = computed(() =>
       <g class="hero">
         <image
           :href="hero"
-          :transform="characterFlip(heroArt(gender, realm), pose, 1) === -1 ? 'translate(270 0) scale(-1 1)' : undefined"
+          :transform="characterFlip(heroArt(gender, realm, age), pose, 1) === -1 ? 'translate(270 0) scale(-1 1)' : undefined"
           x="65"
           y="5"
           width="140"

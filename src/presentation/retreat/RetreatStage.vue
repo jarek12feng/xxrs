@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CharacterSprite from '../CharacterSprite.vue';
-import { heroArt, type Pose } from '../art';
+import { adultAgeMonths, heroArt, type Pose } from '../art';
 import { retreatMoment, retreatSpan, type RetreatTimeline } from './timeline';
 const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean; live?: boolean; ferryChamber?: boolean }>();
 const moment = computed(() => retreatMoment(props.timeline, props.progress));
+const comesOfAge = computed(() => props.timeline.gender !== "female" &&
+  props.timeline.realm === 0 && props.timeline.startAge < adultAgeMonths && moment.value.age >= adultAgeMonths);
 const pose = computed<Pose>(() => !props.playing ? 'awaken' : props.live ? props.timeline.months ? 'meditate' : 'settle' : props.progress >= .85 ? 'awaken' : props.progress < .18 ? 'settle' : 'meditate');
 const poseLabel = computed(() => ({settle: '敛息入定', meditate: '闭目行功', awaken: '收功睁眼'})[pose.value as 'settle' | 'meditate' | 'awaken']);
 const seasons = ['春生', '夏长', '秋敛', '冬藏'];
@@ -15,9 +17,10 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
     <div class="retreat-light" aria-hidden="true" />
     <div class="retreat-moon" aria-hidden="true" :style="{ transform: `rotate(${progress * timeline.months * 30}deg)` }"><i /></div>
     <div class="retreat-window" aria-hidden="true" />
-    <div class="retreat-figure"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm)" :pose="pose" :label="poseLabel" /></div>
+    <div class="retreat-figure" :class="{ grown: comesOfAge }"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm, moment.age)" :pose="pose" :label="poseLabel" /></div>
     <div class="retreat-breath" aria-hidden="true" />
-    <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>{{ poseLabel }}</small></div>
+    <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>{{ poseLabel }}</small>
+      <small v-if="comesOfAge" class="coming-of-age">年满二十<br>旧袖已短了两寸。</small></div>
     <p v-if="timeline.letter && moment.month >= timeline.letter.received && playing" class="retreat-envelope">
       <span aria-hidden="true">信</span> {{ timeline.letter.sender }}来信
     </p>
@@ -41,6 +44,11 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
 .retreat-figure{position:absolute;width:250px;height:250px;bottom:18px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 8px 16px #0009)}
 .retreat-figure :deep(.character-sprite){width:100%;height:100%}
 .retreat-heading{position:absolute;top:26px;left:28px;display:grid;gap:10px}.retreat-heading span{font:12px serif;letter-spacing:5px;color:#c4cbb8}.retreat-heading strong{font:32px serif;letter-spacing:8px}.retreat-heading small{font-size:11px;color:#c5d4d4}
+.retreat-heading .coming-of-age{color:#ffe5b6;line-height:1.7;text-shadow:0 1px 5px #071714}
+@media (prefers-reduced-motion:no-preference) {
+  .retreat-figure.grown{animation:emerge .65s ease-out}
+  @keyframes emerge{from{opacity:.42;filter:drop-shadow(0 0 22px #efcf8a)}}
+}
 .retreat-clock{position:absolute;right:28px;bottom:68px;display:grid;gap:8px;text-align:right;text-shadow:0 2px 8px #000}.retreat-clock span{font-size:12px;letter-spacing:3px}.retreat-clock strong{font:27px serif;font-variant-numeric:tabular-nums}.retreat-clock small{font-size:12px;color:#d0d7cc}
 .retreat-calendar{position:absolute;left:28px;right:28px;bottom:42px;display:flex;gap:8px}.retreat-calendar i{height:2px;flex:1;background:#d5d7bd35}.retreat-calendar .current{background:#f5dea0;box-shadow:0 0 10px #ffe8ad}
 .retreat-end{position:absolute;bottom:10px;left:28px;margin:0;font-size:11px;color:#bbc9be}

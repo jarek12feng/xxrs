@@ -54,7 +54,7 @@ const audioStage = travelAudio?.enter(sound);
 let startPlayed = false;
 let landingStarted = false;
 const heroId = computed(() =>
-  heroArt(props.game.social.gender, props.game.realm),
+  heroArt(props.game),
 );
 const sheet = computed(() =>
   mode.value === "walk" ? heroWalkSheet(heroId.value) : undefined,
@@ -89,7 +89,7 @@ const ashore = computed(() => {
 });
 const hero = computed(() =>
   actorAppearance(
-    heroArt(props.game.social.gender, props.game.realm),
+    heroArt(props.game),
     "idle",
     1,
   ),

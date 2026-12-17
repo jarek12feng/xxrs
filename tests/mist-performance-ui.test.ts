@@ -129,7 +129,7 @@ it('筑基雾海用筑基步态走近，未加载或女性无步态时直接可�
   };
   const male = await show('male');
   const crop = male.querySelector('.walk-crop img')!;
-  expect(crop.getAttribute('src')).toContain('foundation-walk/hero-male');
+  expect(crop.getAttribute('src')).toContain('hero-life/foundation-walk');
   crop.dispatchEvent(new Event('load')); await nextTick();
   male.querySelector<HTMLButtonElement>('[data-hotspot="object"]')!.click(); await nextTick();
   expect(male.textContent).not.toContain('略过走近');

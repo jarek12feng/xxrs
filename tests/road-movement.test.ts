@@ -118,7 +118,7 @@ it('坊市立绘与图纸接收点击，看图听人只打开对应内容，明�
 });
 it('炼气与筑基使用各自步态，人物回应无需等走近且不改年月资源',async()=>{
  const {game,host,act}=harness(1);
- expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('foundation-walk/hero-male');
+ expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('hero-life/foundation-walk');
  host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();
  const before=JSON.stringify(game.value);
  host.querySelector<HTMLButtonElement>('[data-hotspot=person]')!.click();await flush();
@@ -130,7 +130,7 @@ it('炼气与筑基使用各自步态，人物回应无需等走近且不改年�
  const settled=structuredClone(game.value);settled.stones+=1;game.value=settled;await flush();
  expect(feet()).toEqual(arrived);
  const qi=structuredClone(game.value);qi.realm=0;game.value=qi;await flush();
- expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('hero-qi-walk');
+ expect(host.querySelector('.walk-crop img')?.getAttribute('src')).toContain('hero-life/youth-walk');
 });
 it('道路在出口才发一次命令，未保存不提前切场，锁定清除待执行动作',async()=>{
  const {host,act,game,busy}=harness();host.querySelector('.walk-crop img')!.dispatchEvent(new Event('load'));await flush();

@@ -40,7 +40,7 @@ function beginPair() {
 const pair = computed(() => props.game.realm ? null : practicePair(props.game));
 watch(selected, () => { paired.value = false; dispersed.value = false; });
 const playback=useActorPlayback<Move>();
-const appearance=computed(()=>actorAppearance(heroArt(props.game.social.gender,props.game.realm),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
+const appearance=computed(()=>actorAppearance(heroArt(props.game),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
 const borrowedHerb = ref(false);
 const practiceMoves = ref<HTMLElement>();
 function practice(id: Move, borrow = borrowedHerb.value) {

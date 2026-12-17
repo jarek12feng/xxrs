@@ -49,7 +49,7 @@ const send=(action:AscensionAction)=>emit('act',{type:'ascension',action});
           <div v-if="pulse" class="pulse-sign" :class="{held:pulse.held}" aria-hidden="true"><i></i><i></i></div>
           <div class="meridians"></div><div class="core-light"></div>
         </template>
-        <img :src="characterArt(heroArt(game.social.gender,game.realm),away?'idle':'meditate')" alt="" />
+        <img :src="characterArt(heroArt(game),away?'idle':'meditate')" alt="" />
         <div class="phase-caption" v-if="away">药乡 · 梨树后的晒架</div>
         <div class="phase-caption" v-else>{{ pulse ? (pulse.held ? '腕口 · 两脉相隔' : '腕口 · 双息相撞') : ['灵气沿经脉汇入','护持灵光渐渐收拢','灵流正向丹田收拢',game.ascension.strain ? '乱流尚未平息' : '气机已定，等待最后叩关'][game.ascension.step] }}</div>
       </div>

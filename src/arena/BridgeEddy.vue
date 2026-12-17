@@ -49,7 +49,7 @@ function cast(haul: Haul) {
     </div>
     <CharacterSprite
       class="heroside"
-      :character="heroArt(game.social.gender, game.realm)"
+      :character="heroArt(game)"
       :facing="1"
       :label="game.name"
       :pose="done ? 'attack' : 'idle'"

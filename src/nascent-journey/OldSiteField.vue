@@ -65,7 +65,7 @@ function perform(a:NascentJourneyAction["kind"]){
     <i class="left"/><i class="right"/><i class="mark"/><i class="glint"/>
     <img v-if="site==='ruler'" src="/art/review-fixes/survey-boat.webp" alt=""/>
    </div>
-   <WalkingActor :character="heroArt(game.social.gender,game.realm)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
+   <WalkingActor :character="heroArt(game)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
    <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}</aside>
   </template>
   <p v-if="selection!=='old-trial' || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>

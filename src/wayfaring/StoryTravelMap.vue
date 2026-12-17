@@ -188,8 +188,8 @@ function pause() {
         <PathTraveler
           ref="actor"
           :points="points"
-          :image="characterArt(heroArt(game.social.gender, game.realm))"
-          :character="heroArt(game.social.gender, game.realm)"
+          :image="characterArt(heroArt(game))"
+          :character="heroArt(game)"
           :realm="game.realm"
           :walk-sheet="travelWalkSheet(game)"
           :mode="route.mode"
@@ -213,7 +213,7 @@ function pause() {
             route.mode === "sail"
               ? "循潮行舟"
               : route.mode === "flight"
-                ? heroFlightAppearance(heroArt(game.social.gender, game.realm), game.realm).title
+                ? heroFlightAppearance(heroArt(game), game.realm).title
                 : "沿路行走"
           }}
         </p>

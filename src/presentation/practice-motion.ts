@@ -1,9 +1,11 @@
+import { heroArt } from './art';
 import type { Activity } from '../core';
 
 export const practiceFacing = 1; // All work targets and sword follow-through are screen-right.
 const outfits = ['qi', 'foundation', 'golden', 'nascent'] as const;
-export function practiceAtlas(activity: Activity, gender?: string | null, realm = 0) {
+export function practiceAtlas(activity: Activity, gender?: string | null, realm = 0, age?: number) {
   if (gender === 'female' || !['work', 'gather', 'study'].includes(activity)) return undefined;
+  if (heroArt(gender, realm, age) === 'hero-male-youth') return '/art/hero-life/youth-daily.webp';
   return `/art/practice/${outfits[Math.max(0, Math.min(3, Math.floor(realm)))]}-daily-v1.webp`;
 }
 // 12 short frames retain the existing 3 × 1200 ms action duration.
@@ -28,6 +30,7 @@ const baselines = [
   [497, 497, 497, 482, 478, 478],
   [498, 497, 497, 496, 488, 488],
 ];
-export function practiceBaseline(realm = 0, cell = 0) {
+export function practiceBaseline(realm = 0, cell = 0, age?: number) {
+  if (heroArt('male', realm, age) === 'hero-male-youth') return 496;
   return baselines[Math.max(0, Math.min(3, Math.floor(realm)))]![cell]!;
 }

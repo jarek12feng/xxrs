@@ -155,13 +155,12 @@ function select(id: string) {
     <template #world
       ><WalkingActor
         class="cache-player"
-        :character="heroArt(game.social.gender, game.realm)"
+        :character="heroArt(game)"
         :label="game.name"
         :position="{ x: 28, y: 87 }"
         :moving="false"
         :frame="0"
         :facing="1"
-        sheet="/art/scene2d/foundation-walk/hero-male-v1.png"
       />
       <figure v-if="revealed && selected === 'cache'" class="ring-reveal" role="status">
         <ItemArt id="relic-ring" :size="88" />

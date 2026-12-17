@@ -363,7 +363,7 @@ function move(id: string) {
 }
 const hero = computed(() =>
   characterArt(
-    heroArt(props.game.social.gender, props.game.realm),
+    heroArt(props.game),
     combat.pose.value,
   ),
 );
@@ -403,8 +403,8 @@ const hero = computed(() =>
         :hit="combat.beat.value?.phase === 'impact' && combat.beat.value.enemyLost > 0"
       />
       <div class="lizhao-hero" :class="{ hit: impact && impact.self < 0 }">
-        <img decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
-        <HeroFrames v-if="field" :actor="heroArt(game.social.gender, game.realm)" :beat="beat" :art="lastArt" :loadout="game" />
+        <img decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game), combat.pose.value, 1)})` }" :alt="game.name" />
+        <HeroFrames v-if="field" :actor="heroArt(game)" :beat="beat" :art="lastArt" :loadout="game" />
       </div>
       <figure
         v-if="(visibleOpponent && visibleOpponent !== 'outer') || visibleLocation === 'bay'"

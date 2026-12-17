@@ -75,7 +75,7 @@ it("现场对象分别操作主潮、舟队和侧岸；护持范围与中段舟�
   await click("通往古渡潮隙");
   await click("赴古渡潮隙");
   const hero = document.querySelector<HTMLImageElement>(".after-hero")!;
-  expect(hero.style.transform).toBe("scaleX(-1)");
+  expect(hero.style.transform).toBe("scaleX(1)");
   expect(hero.src).toContain("nascent-idle.webp");
   const month = s.value.month;
   await click("主潮 ·");

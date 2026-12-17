@@ -41,7 +41,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ performed: []; select: [id: string]; skip: [] }>();
 const hero = computed(() =>
-  heroArt(props.game.social.gender, props.game.realm),
+  heroArt(props.game),
 );
 const combat = computed(() => props.terminal ?? goldenCombat(props.game, props.domain));
 const shore = computed(

@@ -62,7 +62,7 @@ function hit(id: Choice) {
         <CombatField
           :key="match"
           :scene-speech="null"
-          :hero="heroArt(game.social.gender, game.realm)"
+          :hero="heroArt(game)"
           :hero-name="game.name"
           :realm="game.realm"
           :equipment="picked.equipped"

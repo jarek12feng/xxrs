@@ -65,7 +65,7 @@ const mailedOnMount = ending.value.legacy.gift !== "none";
 const receivedOnMount = ending.value.legacy.recipient !== "none";
 const selected = ref(preview.value ? "ending-focus" : "");
 const confirm = ref<NascentJourneyMove|null>(null);
-const character = computed(()=>heroArt(props.game.social.gender,props.game.realm));
+const character = computed(()=>heroArt(props.game));
 const atBeacon = computed(() => ending.value.outcome === "stay" && j.value.works.plan === "beacon");
 const entrance = computed(() => ({x:atBeacon.value ? 20 : 37, y:85}));
 const actor = useSceneApproach({animated:()=>true,initial:entrance.value});

@@ -75,7 +75,7 @@ const rows=computed(()=>{
  <template #world>
   <WellEcho v-if="source==='well'" :game="game" :resting="selected==='rest'" />
   <template v-else-if="source==='tide'">
-   <CharacterSprite class="tide-cultivator" :character="heroArt(game.social.gender,game.realm)" :pose="trial || selected==='rest' ? 'meditate' : 'idle'" :facing="1" :label="game.name"/>
+   <CharacterSprite class="tide-cultivator" :character="heroArt(game)" :pose="trial || selected==='rest' ? 'meditate' : 'idle'" :facing="1" :label="game.name"/>
    <i v-if="trial" :key="trial.turn" class="tide-current" aria-hidden="true"></i>
   </template>
  </template>

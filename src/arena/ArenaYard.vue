@@ -44,7 +44,7 @@ const line = computed(() => {
     <template v-else>
     <div v-if="asking && step" class="words" role="status"><strong>巩砚</strong> {{ gongComment(step, arena.wins > 1) }}</div>
     <div v-else class="words"><strong>{{ rival.name }}</strong> {{ line }}</div>
-    <CharacterSprite class="visitor" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :facing="1" />
+    <CharacterSprite class="visitor" :character="heroArt(game)" :label="game.name" :facing="1" />
     <div v-if="asking && step && !peers.length" class="gong"><PeerSprite peer="gongyan" name="巩砚" pose="talk" /></div>
     <div v-if="peers.length" class="bench">
       <button v-for="peer in peers" :key="peer.id" type="button" :disabled="locked" :aria-label="'与' + peer.name + '叙旧' + (peer.rematch ? ' · 试招' : '')" @click="invited = peer.id">

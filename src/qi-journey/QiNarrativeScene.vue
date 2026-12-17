@@ -365,12 +365,12 @@ watch(
         <template #notes><img v-if="n.notes === 'undecided'" class="cave-notebook" src="/art/items/manual-herb.webp" alt="" />
           <i v-else class="paper-weight" aria-hidden="true"></i></template>
       </PaintedSceneTargets>
-      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :healing="healing" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :array-target="shownLocation === 'cave'" @skip="terminal.stop">
+      <CombatField :equipment="game" :realm="game.realm" :snapshot="combat" :art="lastArt" :healing="healing" :hero="heroArt(game)" :hero-name="game.name" :array-target="shownLocation === 'cave'" @skip="terminal.stop">
         <template #enemy><ReverseBed v-if="shownLocation === 'cave'" :tell="combat?.tell" /></template>
       </CombatField>
       <WalkingActor v-if="!combat"
         :style="{ '--cave-depth': shownLocation === 'cave' ? depth : 1 }"
-        :character="heroArt(game.social.gender, game.realm)"
+        :character="heroArt(game)"
         :label="game.name"
         :position="walk.position.value"
         :moving="walk.moving.value"

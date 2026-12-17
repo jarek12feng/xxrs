@@ -49,7 +49,7 @@ function reset(next: "show" | "parting") {
       <template v-else>{{ met ? lesson.met : lesson.missed }}</template>
     </div>
     <div v-if="!speaking" aria-hidden="true" class="chalk"></div>
-    <CharacterSprite class="player" :character="heroArt(game.social.gender,game.realm)" :pose="heroPose" :facing="1" :label="game.name" />
+    <CharacterSprite class="player" :character="heroArt(game)" :pose="heroPose" :facing="1" :label="game.name" />
     <div class="peer duelist" :data-pose="pose">
       <PeerSprite :peer="peer.id" :name="peer.name" :pose="pose" />
       <RivalFrames :name="peer.name" :phase="frame === 'meeting' ? 'brief' : undefined" :duration="570" />

@@ -1833,6 +1833,7 @@ onUnmounted(() => {
               :timeline="automaticRetreat" :progress="1" :playing="ui.running && !modal" live
             />
             <PracticeStage v-else
+              :age="game.age"
               :serial="practiceSerial"
               :elapsed-months="practiceResult?.months"
               :continuous="ui.running"

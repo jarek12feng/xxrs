@@ -18,7 +18,7 @@ const props = defineProps<{
   activity: Activity;
   playing: boolean;
   gender?: string | null;
-  realm?: number;
+  realm?: number; age?: number;
   location?: string;
   serial?: number;
   continuous?: boolean;
@@ -111,7 +111,7 @@ const propItem = computed(() =>
     </div>
     <div class="practice-figure" :class="{ waiting: !landscapeReady }">
       <PracticeActor
-        :activity="activity" :gender="gender" :realm="realm"
+        :activity="activity" :gender="gender" :realm="realm" :age="age"
         :frame="actionPlayback.frame.value" :settled="hasPlayed"
         :pose="pose" :label="labels[activity] + '人物场景'"
       />

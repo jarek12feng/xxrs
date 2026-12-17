@@ -17,7 +17,7 @@ const strikes = ref(0);
 const trial = computed(() => selected.value === 'stone' ? slopeTrial(props.game) : null);
 const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
-const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), 'idle', -1));
+const hero = computed(() => actorAppearance(heroArt(props.game), 'idle', -1));
 const slope = '/art/foundation-journey/journey-fork.webp';
 const teacher = '/art/initiation/jiheng-standing.webp';
 const scenery = computed<TravelScenery>(() => ({

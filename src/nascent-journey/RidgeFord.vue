@@ -89,7 +89,7 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
         :alt="survey.crossed?'牵过水的空车停在南岸卸货棚':survey.axleAt!==null?'车辕斜搁着，折轴的空车停在北岸':'卸掉药箱的空车停在北岸待渡'">
     </template>
     <template #world>
-      <RidgeCurrent v-if="lifting && crossing" :character="heroArt(game.social.gender,game.realm)" :turn="survey.turn"/>
+      <RidgeCurrent v-if="lifting && crossing" :character="heroArt(game)" :turn="survey.turn"/>
       <svg v-if="survey.floated || survey.crossed" class="float-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" :aria-label="survey.floated ? ridgeSurveyReading(j,'castRidgeFloats') : '空车在南岸留下过河的轮印'">
         <g v-if="survey.floated" :class="{released}">
           <g v-if="released" class="drift-wood" aria-hidden="true">
@@ -100,7 +100,7 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
           <ellipse cx="915" cy="685" rx="7" ry="3.5"/><ellipse cx="806" cy="520" rx="7" ry="3.5"/>
         </g>
       </svg>
-      <WalkingActor class="ford-actor" :character="heroArt(game.social.gender,game.realm)" label="你" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="lifting && crossing ? 'guard' : 'idle'"/>
+      <WalkingActor class="ford-actor" :character="heroArt(game)" label="你" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="lifting && crossing ? 'guard' : 'idle'"/>
     </template>
     <template #status><p v-if="!selected && appeal" class="ford-call" role="status">{{appeal}}</p></template>
     <template #notes>

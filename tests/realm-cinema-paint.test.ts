@@ -28,9 +28,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("realm cutscene rendering", () => {
   it.each([
-    ["foundation", "male", "hero-v2/qi-meditate", "chamber", "ridge", 10.7, 18],
+    ["foundation", "male", "hero-life/qi-meditate", "chamber", "ridge", 10.7, 18],
     ["golden", "female", "characters/hero-female-meditate", "wick", "wall", 11.2, 20],
-    ["golden", "male", "hero-v2/foundation-meditate", "wick", "wall", 8.2, 20],
+    ["golden", "male", "hero-life/foundation-meditate", "wick", "wall", 8.2, 20],
     ["foundation", "female", "characters/hero-female-meditate", "chamber", "ridge", 2.3, 18],
   ] as const)("renders %s for %s", async (kind, gender, role, start, end, focus, duration) => {
     const loaded: string[] = [];

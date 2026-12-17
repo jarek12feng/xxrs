@@ -692,7 +692,7 @@ const person = computed(() =>
       </template>
       <template #world="{ choose }">
         <MarketCartCall v-if="passingCart" :busy="locked" @inspect="openMarketJobs('cart')" />
-        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :action="cartAction" :gender="game.social.gender" :realm="game.realm" />
+        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :action="cartAction" :gender="game.social.gender" :age="game.age" :realm="game.realm" />
         <RoadWorld v-else v-show="!game.expedition.duel" ref="world" :game="game" @performed="!marketDeparture && (active = '')" />
         <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
       </template>

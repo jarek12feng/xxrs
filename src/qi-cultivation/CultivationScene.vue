@@ -187,7 +187,7 @@ const reason = (id: string) =>
     <template #world>
       <CharacterSprite
         class="actor"
-        :character="heroArt(game.social.gender, game.realm)"
+        :character="heroArt(game)"
         :pose="kind === 'circulation' ? 'meditate' : 'idle'"
         :facing="1"
         :label="game.name"

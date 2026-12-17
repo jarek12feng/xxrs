@@ -36,8 +36,8 @@ export const milestoneRevealSounds: Partial<Record<MilestoneFeedback['kind'], So
 // Only committed transitions create a scene; loading or repeating an action cannot replay it.
 export function milestoneFeedback(before: State, after: State): MilestoneFeedback | undefined {
   if (before === after || after.status !== 'alive' || before.life !== after.life) return;
-  const character = heroArt(after.social.gender, after.realm);
-  const oldCharacter = heroArt(before.social.gender, before.realm);
+  const character = heroArt(after);
+  const oldCharacter = heroArt(before);
   const actor = { facing: characterFlip(character, 'idle', 1), beforeSeated: characterArt(oldCharacter, 'meditate'), hero: characterArt(character, 'idle'), seated: characterArt(character, 'meditate') };
   const years = Math.floor((after.limit - before.limit) / 12);
   if (before.realm === 0 && after.realm === 1) return { ...actor, kind: 'foundation', title: '道基初成',

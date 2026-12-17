@@ -1,5 +1,6 @@
 // Presentation-only IDs. Never persist URLs or derive game rules from artwork.
 export type CharacterId =
+  | "hero-male-youth"
   | "hero-male"
   | "hero-male-qi"
   | "hero-male-golden"
@@ -15,6 +16,7 @@ export type CharacterId =
   | "qiuxingluo";
 export type Pose = "idle" | "meditate" | "attack" | "guard" | "hurt" | "settle" | "awaken";
 const poses: Record<CharacterId, readonly Pose[]> = {
+  "hero-male-youth": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
   "hero-male": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
   "hero-male-qi": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
   "hero-male-nascent": ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"],
@@ -29,16 +31,23 @@ const poses: Record<CharacterId, readonly Pose[]> = {
   raider: ["idle", "attack", "hurt"],
   golem: ["idle", "attack", "hurt"],
 };
-export function heroArt(gender?: string | null, realm = 0): CharacterId {
-  return gender === "female"
-    ? "hero-female"
-    : realm >= 3
-      ? "hero-male-nascent"
-    : realm >= 2
-      ? "hero-male-golden"
-    : realm >= 1
-      ? "hero-male"
-      : "hero-male-qi";
+export const adultAgeMonths = 20 * 12;
+type HeroState = { social: { gender?: string | null }; realm: number; age: number };
+
+/** Prefer the live state. Replays may supply the age shown by their own clock. */
+export function heroArt(game: HeroState): CharacterId;
+export function heroArt(gender?: string | null, realm?: number, age?: number): CharacterId;
+export function heroArt(actor?: string | null | HeroState, realm = 0, age = adultAgeMonths): CharacterId {
+  if (actor && typeof actor === "object") {
+    realm = actor.realm;
+    age = actor.age;
+    actor = actor.social.gender;
+  }
+  if (actor === "female") return "hero-female";
+  if (realm >= 3) return "hero-male-nascent";
+  if (realm >= 2) return "hero-male-golden";
+  if (realm >= 1) return "hero-male";
+  return age < adultAgeMonths ? "hero-male-youth" : "hero-male-qi";
 }
 // Read only settled combat effects; never infer a hit from an enemy telegraph.
 export function heroBattlePose(effect?: string | null): Pose {
@@ -49,6 +58,7 @@ export function heroBattlePose(effect?: string | null): Pose {
 }
 export function maleHeroOutfit(id: CharacterId) {
   switch (id) {
+    case "hero-male-youth": return "youth";
     case "hero-male-qi": return "qi";
     case "hero-male": return "foundation";
     case "hero-male-golden": return "golden";
@@ -59,29 +69,25 @@ export function maleHeroOutfit(id: CharacterId) {
 export function characterArt(id: CharacterId, pose: Pose = "idle") {
   const supported = poses[id].includes(pose) ? pose : (pose === "settle" || pose === "awaken") && poses[id].includes("meditate") ? "meditate" : "idle";
   const outfit = maleHeroOutfit(id);
-  if (outfit) return `/art/hero-v2/${outfit}-${supported}.webp`;
+  if (outfit) return `/art/hero-life/${outfit}-${supported}.webp`;
   return `/art/characters/${id}${supported === "idle" ? "" : `-${supported}`}.webp`;
 }
-/** Only the qi outfit looks right on attack and hurt. Later outfits draw across the body.
- * Mirror the image only, so labels and combat motion retain their own coordinates. */
+/** All five male outfits face right. Mirror the sprite, never its labels. */
 export function characterFlip(id: CharacterId, pose: Pose = "idle", facing?: number): number {
-  if (id === "hero-female" && facing !== undefined && !["meditate", "settle", "awaken"].includes(pose)) return facing < 0 ? 1 : -1;
-  if (facing === undefined || (id !== "hero-male" && id !== "hero-male-qi" && id !== "hero-male-golden" && id !== "hero-male-nascent")) return 1;
-  if (["meditate", "settle", "awaken"].includes(pose)) return 1;
-  const native = id === "hero-male-qi" && (pose === "attack" || pose === "hurt") ? 1 : -1;
-  return (facing < 0 ? -1 : 1) * native;
+  if (facing === undefined || ["meditate", "settle", "awaken"].includes(pose)) return 1;
+  if (id === "hero-female") return facing < 0 ? 1 : -1;
+  return maleHeroOutfit(id) && facing < 0 ? -1 : 1;
 }
-/** Shared visual projection for DOM and Phaser; never mirror the actor's labels. */
 export function actorAppearance(id: CharacterId, pose: Pose, facing?: number, walking = false) {
-  return { src: characterArt(id, pose), flipX: walking ? ((facing ?? 1) < 0) !== (id === "hero-male-nascent") : characterFlip(id, pose, facing) < 0 };
+  return { src: characterArt(id, pose), flipX: walking ? (facing ?? 1) < 0 : characterFlip(id, pose, facing) < 0 };
 }
-/** Reviewed 4×2 sheets. Nascent sheet faces left; all earlier male sheets face right. */
 export function heroWalkSheet(id: CharacterId): string | undefined {
-  if (id === 'hero-male-qi') return '/art/scene2d/hero-qi-walk-v2.png';
-  if (id === 'hero-male') return '/art/scene2d/foundation-walk/hero-male-v1.png';
-  if (id === 'hero-male-golden') return '/art/hero-v2/golden-walk.webp';
-  if (id === 'hero-male-nascent') return '/art/hero-v2/nascent-walk.webp';
-  return undefined;
+  const outfit = maleHeroOutfit(id);
+  return outfit ? `/art/hero-life/${outfit}-walk.webp` : undefined;
+}
+export function heroActionSheet(id: CharacterId) {
+  if (id === "hero-male-youth") return "/art/hero-life/youth-actions.webp";
+  if (id === "hero-male-qi") return "/art/scene2d/hero-actions-v1.png";
 }
 export const rivalArt: Readonly<Record<string, CharacterId>> = {
   巩砚: "gongyan",
@@ -159,8 +165,8 @@ export function heroFlightAppearance(id: CharacterId, realm?: number) {
   const kind = id === 'hero-male-nascent' || id === 'hero-female' && realm === 3 ? 'nascent'
     : id === 'hero-male-golden' || id === 'hero-female' && realm === 2 ? 'golden' : 'foundation';
   const dedicated = ['hero-male', 'hero-male-golden', 'hero-male-nascent'].includes(id);
-  const strideSheet = id === 'hero-male-nascent' ? '/art/wayfaring/nascent-male-stride.webp' : undefined;
-  return { kind, src: dedicated ? `/art/wayfaring/${kind}-flight.webp` : characterArt(id), dedicated, strideSheet,
+  const strideSheet = id === 'hero-male-nascent' ? '/art/hero-life/nascent-stride.webp' : undefined;
+  return { kind, src: dedicated ? `/art/hero-life/${kind}-flight.webp` : characterArt(id), dedicated, strideSheet,
     title: kind === 'nascent' ? '踏虚凌风' : kind === 'golden' ? '丹元凌空' : '御剑行旅',
     takeoff: kind === 'nascent' ? '一步踏虚' : kind === 'golden' ? '丹元托身' : '引剑凌空',
     landing: kind === 'nascent' ? '敛去灵光 · 徐步落地' : kind === 'golden' ? '缓落丹元 · 衣袂归宁' : '放缓剑势 · 收剑落地',

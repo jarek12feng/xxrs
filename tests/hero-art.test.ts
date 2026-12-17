@@ -22,8 +22,8 @@ it("ships four male outfits with seven poses and preserves female fallback", () 
   expect(characterArt("hero-female", "guard")).toBe(
     characterArt("hero-female"),
   );
-  const bytes = readdirSync("public/art/hero-v2").reduce(
-    (n, f) => n + statSync("public/art/hero-v2/" + f).size,
+  const bytes = readdirSync("public/art/hero-life").filter(f => poses.some(pose => f.endsWith("-" + pose + ".webp"))).reduce(
+    (n, f) => n + statSync("public/art/hero-life/" + f).size,
     0,
   );
   expect(bytes).toBeLessThan(5 * 1024 * 1024);
@@ -80,8 +80,7 @@ it("keeps the stopped player facing the approached person for each pose", async 
         character: 'hero-male-qi', label: '行者', position: { x: 30, y: 84 },
         moving: false, frame: 0, facing, pose,
       }));
-      const native = pose === 'idle' ? -1 : 1;
-      expect(html).toMatch(new RegExp(`src="/art/hero-v2/qi-${pose}.webp" style="transform:scaleX\\(${facing * native}\\)`));
+      expect(html).toMatch(new RegExp(`src="/art/hero-life/qi-${pose}.webp" style="transform:scaleX\\(${facing}\\)`));
     }
   }
 });
@@ -92,7 +91,7 @@ it("faces the opponent on the right while waiting in combat", async () => {
     hero: 'hero-male-qi', heroName: '行者',
     snapshot: { enemyName: '对手', enemyImage: '', id: 'duel', turn: 0, effect: 'none', player: 60, enemy: 60 },
   }));
-  expect(html).toContain('scaleX(-1)');
+  expect(html).toContain('src="/art/hero-life/qi-idle.webp" style="transform:scaleX(1)');
 });
 
 it('keeps four realm identities distinct and seated legacy female fallback', () => {

@@ -20,7 +20,7 @@ const halls = {
     <div class="court-floor">
       <img class="court-background" :src="halls[game.journey.branch].image" alt="" />
       <h2>{{ game.journey.branch === 'none' ? '' : '听松宗 · ' }}{{ halls[game.journey.branch].name }}</h2>
-      <CharacterSprite class="disciple" :character="heroArt(game.social.gender, game.realm)" :facing="1" :label="game.name" />
+      <CharacterSprite class="disciple" :character="heroArt(game)" :facing="1" :label="game.name" />
       <button class="mentor" type="button" :aria-label="speaker" @click="greeting?.reopen()">
         <img :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
       </button>

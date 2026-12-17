@@ -59,7 +59,7 @@ const points = computed(() =>
         <CharacterSprite
           class="hero"
           :label="game.name"
-          :character="heroArt(game.social.gender, 0)"
+          :character="heroArt(game)"
           :facing="1"
           :pose="done && visit.stage === 2 ? 'attack' : 'idle'"
         />

@@ -4,7 +4,7 @@ import { actorAppearance, heroArt } from "../presentation/art";
 import PassWind from "../scene2d/PassWind.vue";
 import MountainCart from "./MountainCart.vue";
 
-const props = defineProps<{ step: number; action?: string; gender: string | null; realm: number }>();
+const props = defineProps<{ step: number; action?: string; gender: string | null; realm: number; age?: number }>();
 // A resumed bend has no first action to replay.
 const rescue = ref("");
 watch(() => props.step, (step, before) => {
@@ -14,7 +14,7 @@ const actor = computed(() => {
   const action = rescue.value || (props.step === 2 && props.action);
   const pose = action === "listen" ? "meditate" : action === "blade" || action === "breath" || action === "cut"
     ? "attack" : props.step === 1 && !action ? "idle" : "guard";
-  return actorAppearance(heroArt(props.gender, props.realm), pose, 1);
+  return actorAppearance(heroArt(props.gender, props.realm, props.age), pose, 1);
 });
 </script>
 

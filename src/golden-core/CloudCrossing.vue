@@ -18,7 +18,7 @@ const description = computed(() => crossed.value
       <div class="cloud-bank right"></div>
     </div>
     <div class="cloud-hero">
-      <img :src="characterArt(heroArt(game.social.gender, game.realm), warding ? 'guard' : 'idle')" alt="" />
+      <img :src="characterArt(heroArt(game), warding ? 'guard' : 'idle')" alt="" />
     </div>
   </div>
 </template>

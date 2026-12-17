@@ -233,7 +233,7 @@ function ownership(k: Front) {
           desperate: !!enemy.pressure?.broken,
           answered,
         }"
-        :hero="heroArt(game.social.gender, game.realm)"
+        :hero="heroArt(game)"
         :hero-name="game.name"
       >
         <template v-if="!finish && enemy.pressure?.seal" #field-effect="{beat}">
@@ -303,7 +303,7 @@ function ownership(k: Front) {
       <img
         v-if="!receipt && !w?.siege && !page.su"
         class="speaker-hero"
-        :src="characterArt(heroArt(game.social.gender, game.realm))"
+        :src="characterArt(heroArt(game))"
         :alt="game.name"
       />
       <img
@@ -348,7 +348,7 @@ function ownership(k: Front) {
       />
       <img
         v-else-if="receipt || w?.siege"
-        :src="characterArt(heroArt(game.social.gender, game.realm))"
+        :src="characterArt(heroArt(game))"
         :alt="game.name"
       />
     </div>

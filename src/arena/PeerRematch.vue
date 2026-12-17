@@ -38,7 +38,7 @@ function release(choice: "send" | "catch") {
       <i class="print"></i>
       <i v-if="finish === 'send' && game.realm" class="print second"></i>
     </div>
-    <CharacterSprite class="hero" :character="heroArt(game.social.gender, game.realm)" :label="game.name" :pose="heroPose" :facing="1" />
+    <CharacterSprite class="hero" :character="heroArt(game)" :label="game.name" :pose="heroPose" :facing="1" />
     <div class="rival duelist" :data-pose="pressing ? 'step' : 'talk'">
       <PeerSprite :peer="peer.id" :pose="pressing ? 'step' : 'talk'" :name="peer.name" />
       <RivalFrames :name="peer.name" :phase="frame === 'contact' ? 'brief' : undefined" :duration="520" />

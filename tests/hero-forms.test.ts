@@ -21,10 +21,10 @@ it("少年开局，男主二十岁按境界换肖像，坏图退回当下衣冠"
   app.mount(host);
   const src = () => host.querySelector("img")!.getAttribute("src");
   try {
-    expect(src()).toBe("/art/hero-v2/qi-idle.webp");
+    expect(src()).toBe("/art/hero-life/youth-portrait.webp");
     props.value = { ...props.value, age: 239 };
     await nextTick();
-    expect(src()).toBe("/art/hero-v2/qi-idle.webp");
+    expect(src()).toBe("/art/hero-life/youth-portrait.webp");
     for (const [realm, outfit] of [
       "qi",
       "foundation",
@@ -37,7 +37,7 @@ it("少年开局，男主二十岁按境界换肖像，坏图退回当下衣冠"
         age: 240 + realm * 1000,
       };
       await nextTick();
-      expect(src()).toBe("/art/hero-forms/" + outfit + "-adult.webp");
+      expect(src()).toBe("/art/hero-life/" + outfit + "-portrait.webp");
       expect(readFileSync("public" + src()).toString("ascii", 8, 12)).toBe(
         "WEBP",
       );
@@ -50,10 +50,9 @@ it("少年开局，男主二十岁按境界换肖像，坏图退回当下衣冠"
   }
 });
 
-it("四套衣冠的三种功法各有独立的透明四格图集", () => {
+it("五套衣冠的三种功法各有独立的透明四格图集", () => {
   const all = new Set<string>();
-  for (const level of [0, 1, 2, 3]) {
-    const id = heroArt("male", level);
+  for (const id of [heroArt("male", 0, 192), ...[0, 1, 2, 3].map(level => heroArt("male", level))]) {
     for (const src of Object.values(heroSheets(id)!)) {
       const bytes = readFileSync("public" + src);
       expect(bytes.toString("ascii", 8, 16)).toBe("WEBPVP8X");
@@ -65,7 +64,7 @@ it("四套衣冠的三种功法各有独立的透明四格图集", () => {
       all.add(src);
     }
   }
-  expect(all.size).toBe(12);
+  expect(all.size).toBe(15);
   expect(heroSheets("raider")).toBeUndefined();
 });
 

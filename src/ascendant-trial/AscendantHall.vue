@@ -177,7 +177,7 @@ async function send(action: AscendantAction) {
         </template>
         <template v-else>
           <CombatField
-            :hero="heroArt(game.social.gender, game.realm)"
+            :hero="heroArt(game)"
             :hero-name="game.name"
             :realm="game.realm"
             :equipment="game"

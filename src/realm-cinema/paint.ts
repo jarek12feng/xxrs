@@ -11,6 +11,6 @@ export async function prepareRealm(
   if (!context) throw new Error("Realm cinema requires a 2D canvas");
   const stage = layers(context, kind === "golden");
   const actor = await load(gender === "female" ? "characters/hero-female-meditate" :
-    kind === "foundation" ? "hero-v2/qi-meditate" : "hero-v2/foundation-meditate");
+    kind === "foundation" ? "hero-life/qi-meditate" : "hero-life/foundation-meditate");
   return kind === "foundation" ? foundation(stage, actor) : golden(stage, actor);
 }

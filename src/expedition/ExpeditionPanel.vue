@@ -229,7 +229,7 @@ function combatMove(id: string) {
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
+        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
@@ -288,7 +288,7 @@ function combatMove(id: string) {
         <button v-if="game.adventure.road.stage === 'pass' && !game.adventure.road.passed"
           class="primary" :disabled="busy" @click="emit('route')">查看山口归路</button>
       </ExpeditionResolution>
-      <BattleStage v-if="arrival === 'win'" :gender="game.social.gender" :realm="game.realm"
+      <BattleStage v-if="arrival === 'win'" :gender="game.social.gender" :age="game.age" :realm="game.realm"
         :quest="q" :arrival="arrival" :foe="encounters[2].foe" />
       <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
     </template>
@@ -309,7 +309,7 @@ function combatMove(id: string) {
         </button>
       </div>
       <BattleStage v-if="arrival" :return-place="game.adventure.road.stage === 'pass' ? '青嶂关' : '山口行营'"
-        :gender="game.social.gender" :realm="game.realm" :quest="q" :arrival="arrival"
+        :gender="game.social.gender" :age="game.age" :realm="game.realm" :quest="q" :arrival="arrival"
         :foe="encounters[arrival === 'win' ? q.cleared - 1 : q.cleared]!.foe" />
       <figure v-if="q.cleared === 0 && !arrival && !cartInspection" class="cargo-vignette">
         <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
@@ -364,7 +364,7 @@ function combatMove(id: string) {
           <template v-if="game.realm === 0">需筑基。</template>建议根基 6、神识 6、心得 2；建议不是必胜门槛，仍需看破招式。
         </p>
         <BattleStage
-          :gender="game.social.gender"
+          :gender="game.social.gender" :age="game.age"
           :realm="game.realm"
           v-if="!arrival && q.cleared === 2 && q.effect !== 'win'"
           :quest="q"

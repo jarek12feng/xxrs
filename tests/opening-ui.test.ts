@@ -387,7 +387,7 @@ it("offers another name on every roll and keeps the creation portrait when enter
   await flush();
   const field = document.querySelector<HTMLInputElement>(".name-input")!;
   const portrait = document.querySelector(".creation-naming img")?.getAttribute("src");
-  expect(portrait).toBe("/art/hero-v2/qi-idle.webp");
+  expect(portrait).toBe("/art/hero-life/youth-portrait.webp");
   const roll = button("随机道号");
   const initial = field.value;
   roll.click();
@@ -585,7 +585,7 @@ it("plays the corresponding cultivation figure only after persistence succeeds, 
     document
       .querySelector(".practice-stage .practice-actor image")
       ?.getAttribute("href"),
-  ).toContain("/art/practice/qi-daily-v1.webp");
+  ).toContain("/art/hero-life/youth-daily.webp");
   expect(
     document
       .querySelector(".practice-stage .practice-landscape")

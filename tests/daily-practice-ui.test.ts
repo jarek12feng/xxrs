@@ -101,7 +101,7 @@ it('练剑起势与出剑朝向一致，翻转只施加于需要镜像的原图'
   app.mount(host); await nextTick();
   try {
     expect(host.querySelector('.character-sprite')?.getAttribute('data-pose')).toBe('guard');
-    expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(-1)');
+    expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(1)');
     await vi.advanceTimersByTimeAsync(1300);
     expect(host.querySelector('.character-sprite')?.getAttribute('data-pose')).toBe('attack');
     expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(1)');

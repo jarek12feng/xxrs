@@ -10,7 +10,7 @@ defineProps<{ game: State; resting: boolean }>();
     <i v-for="n in 6" :key="n" :class="{ clear: n <= (game.spirit.trial?.progress ?? 6) }"
       :style="{ width: (25 + n * 12) + '%', height: (24 + n * 11) + '%' }" />
   </div>
-  <CharacterSprite class="well-listener" :character="heroArt(game.social.gender, game.realm)"
+  <CharacterSprite class="well-listener" :character="heroArt(game)"
     :pose="game.spirit.trial || resting ? 'meditate' : 'idle'" :facing="1" :label="game.name" />
 </template>
 

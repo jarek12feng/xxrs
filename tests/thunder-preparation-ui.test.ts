@@ -54,9 +54,9 @@ it('雷前问法能进入既有器谱，查看不自动发宝或改变存档，�
     await click('请看旧器谱与温养台');
     expect(host.textContent).toContain('翻阅旧器谱');
     const hero = host.querySelector<HTMLImageElement>('.artifact-hero')!;
-    expect(hero.getAttribute('src')).toBe('/art/hero-v2/golden-idle.webp');
+    expect(hero.getAttribute('src')).toBe('/art/hero-life/golden-idle.webp');
     expect(hero.classList.contains('at-bench')).toBe(true);
-    expect(hero.style.transform).toBe('scaleX(1)');
+    expect(hero.style.transform).toBe('scaleX(-1)');
     expect(JSON.stringify(s)).toBe(before);
   } finally {app.unmount();host.remove();}
 });

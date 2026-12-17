@@ -60,7 +60,7 @@ function move(id:string){
 </script>
 <template>
   <div v-if="snapshot" class="rescue-combat">
-    <CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" @skip="emit('skip')">
       <template #field-effect="{ beat }">
         <ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
       </template>

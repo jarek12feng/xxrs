@@ -52,7 +52,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
     ></div>
     <img
       class="seated-hero"
-      :src="characterArt(heroArt(game.social.gender, game.realm), 'meditate')"
+      :src="characterArt(heroArt(game), 'meditate')"
       alt="你在静室盘膝行功"
     />
     <div

@@ -39,7 +39,7 @@ const gifts = computed(() => (["sword", "vial"] as const).map(relic => {
       ? escortRelicPreview(props.game, relic) : relics[relic].hint,
   };
 }));
-const student = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm), "idle", -1));
+const student = computed(() => actorAppearance(heroArt(props.game), "idle", -1));
 const hotspots = computed(() => [
   ...(bookAvailable.value
     ? [

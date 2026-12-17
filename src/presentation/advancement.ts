@@ -40,7 +40,7 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
     locks: after.nascentJourney.voyage.bank === 'ridge' ? '/art/nascent-journey/ridge-bank.webp' : '/art/nascent-journey/orchard-bank.webp',
     beacon:'/art/nascent-journey/cloud-forge.webp',
   })[project] : undefined;
-  const hero = heroArt(after.social.gender, after.realm);
+  const hero = heroArt(after);
   return { from: realmStageLabel(before), to: realmStageLabel(after),
     meditate: characterArt(hero, 'meditate'), awaken: characterArt(hero, 'awaken'), standing: characterArt(hero, 'idle'),
     stats, moment, completionScene, orbitTrial: !!orbitPath(after), use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };

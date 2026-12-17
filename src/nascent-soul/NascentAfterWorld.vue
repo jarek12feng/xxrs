@@ -42,7 +42,7 @@ const guestNames = computed(() => courtGuests(props.game, props.visitingCourt));
 const guests = computed(() => ceremonyGuests(guestNames.value));
 </script>
 <template>
-  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game.social.gender,game.realm))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="guestCourtesy" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
+  <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game))" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="guestCourtesy" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>
   <div
     class="after-world"
     :class="{
@@ -59,10 +59,10 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
   >
     <img
       class="after-hero"
-      :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), heroPose, voyage ? 1 : undefined)})` }"
+      :style="{ transform: `scaleX(${characterFlip(heroArt(game), heroPose, voyage ? 1 : undefined)})` }"
       :src="
         characterArt(
-          heroArt(game.social.gender, game.realm),
+          heroArt(game),
           heroPose,
         )
       "

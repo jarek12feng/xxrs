@@ -108,7 +108,7 @@ describe("one movement contract for DOM and canvas", () => {
     expect(actor.snapshot.facing).toBe(-1);
   });
   it("uses the same pose direction projection for DOM and Phaser textures", () => {
-    expect(actorAppearance("hero-male-qi", "idle", 1).flipX).toBe(true);
+    expect(actorAppearance("hero-male-qi", "idle", 1).flipX).toBe(false);
     expect(actorAppearance("hero-male-qi", "attack", 1).flipX).toBe(false);
     expect(actorAppearance("hero-male-qi", "hurt", 1).flipX).toBe(false);
     expect(actorAppearance("hero-male-qi", "idle", -1, true).flipX).toBe(true);

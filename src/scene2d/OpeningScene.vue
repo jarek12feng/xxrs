@@ -25,7 +25,7 @@ import {
   rescueChoices,
   type AdventureAction,
 } from "../adventure";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, heroArt, heroWalkSheet, heroActionSheet } from "../presentation/art";
 import ArrivalChoices from '../initiation/ArrivalChoices.vue';
 import ArrivalPouch from "../initiation/ArrivalPouch.vue";
 import { ferryArrivalFoot, ferryPouchPoint } from "../initiation/arrival-presentation";
@@ -60,7 +60,7 @@ const arriving = computed(() => arrivalActive(props.game));
 const arrivalPhase = computed(() => props.game.qiJourney.narrative.initiation.arrival);
 const firstBreath = computed(() => arriving.value && arrivalPhase.value === "sensed");
 const pouchOnLanding = computed(() => arriving.value && arrivalPhase.value === "landed");
-const heroImage = computed(() => characterArt(heroArt(props.game.social.gender, props.game.realm)));
+const heroImage = computed(() => characterArt(heroArt(props.game)));
 const opening = computed(() => openingScene(visibleAdventure.value));
 const arrivalRevealed = ref(false);
 const swordPassed = ref(false);
@@ -167,6 +167,9 @@ async function boot(preservePosition = false) {
     const { mountStage } = await import("./renderer");
     if (disposed || ticket !== revision || !host.value) return;
     const s = scene.value;
+    const hero = heroArt(props.game);
+    const sequence = heroActionSheet(hero);
+    const walkingSheet = heroWalkSheet(hero);
     stage = mountStage(
       host.value,
       {
@@ -175,19 +178,16 @@ async function boot(preservePosition = false) {
         prepared: props.game.adventure.ready,
         method: props.game.adventure.method,
         rescued: props.game.adventure.step === "home",
-        heroSequence: props.game.social.gender !== 'female' && props.game.realm === 0
-          ? {url:'/art/scene2d/hero-actions-v1.png',frameWidth:384,frameHeight:512} : undefined,
+        heroSequence: sequence
+          ? {url:sequence,frameWidth:384,frameHeight:512} : undefined,
         onPerformance: (caption) => { if(ticket===revision)performance.value=caption; },
-        heroWalk: props.game.social.gender !== 'female' && props.game.realm === 0
-          ? { url: '/art/scene2d/hero-qi-walk-v2.png', frameWidth: 384, frameHeight: 512 } : undefined,
+        heroWalk: walkingSheet
+          ? { url: walkingSheet, frameWidth: 384, frameHeight: 512 } : undefined,
         onMotion: (value) => { if(ticket === revision) walking.value = value; },
-        heroAction: characterArt(
-          heroArt(props.game.social.gender, props.game.realm),
-          "guard",
-        ),
+        heroAction: characterArt(hero, "guard"),
         image: s.image,
         hero: heroImage.value,
-        heroCharacter: heroArt(props.game.social.gender, props.game.realm),
+        heroCharacter: hero,
         objects: opening.value.objects,
         firstBreath: firstBreath.value,
         hideSceneProps: arriving.value,
@@ -274,6 +274,7 @@ watch(
   () => scene.value.calm,
   (calm) => stage?.settle(calm),
 );
+watch(heroImage, () => void boot(true));
 watch(firstBreath, syncScene);
 function syncScene() {
   stage?.sync?.({

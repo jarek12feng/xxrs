@@ -46,7 +46,7 @@ function changeLine() {
   catchLine.value = !catchLine.value;
 }
 const order = ref<SpiritOrder>("rest");
-const actor = computed(() => heroArt(props.game.social.gender, props.game.realm));
+const actor = computed(() => heroArt(props.game));
 const exchange = useActorPlayback<Move>();
 const tempo = useBattleTempo() ?? provideBattleTempo();
 const exchangeMs = ref(560);

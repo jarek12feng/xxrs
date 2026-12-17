@@ -121,7 +121,7 @@ export async function awakening(
     layer("nascent-tribulation/lightning-strike-v1"),
     layer(
       gender === "male"
-        ? "hero-v2/golden-meditate"
+        ? "hero-life/golden-meditate"
         : "characters/hero-female-meditate",
     ),
     layer("soul"),

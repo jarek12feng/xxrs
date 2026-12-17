@@ -114,7 +114,7 @@ const flowMove = computed(() => {
   const cue = currentCue.value;
   return exchange.frame.value?.move ?? (cue ? cue.expected : undefined);
 });
-const hero = computed(() => actorAppearance(heroArt(props.game.social.gender, props.game.realm),
+const hero = computed(() => actorAppearance(heroArt(props.game),
   exchange.frame.value?.pose ?? (props.game.secretPact.hazard ? "guard" : "idle"), 1));
 const opponent = computed(() => props.game.secretPact.manual ? "/art/review-fixes/duty-envoy.webp" : "/art/secret-pact/he-chong-combat.webp");
 const company = computed(() => pactCompany(props.game.secretPact));
@@ -245,7 +245,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
           </div>
           <PracticeSign v-if="!exchange.frame.value && currentCue && 'art' in currentCue" :art="currentCue.art" />
         </template>
-        <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
+        <WalkingActor v-else class="pact-traveler" :character="heroArt(game)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
         <div v-if="inside && flowMove" class="gate-flow" :data-move="flowMove" :data-exchange="exchange.frame.value ? exchange.frame.value.pushed ? 'through' : 'hurt' : undefined" :class="{tethered:game.secretPact.preparation === 'anchor'}" aria-hidden="true">
           <i class="line"></i><i class="trail"></i><i class="pin"></i>
         </div>

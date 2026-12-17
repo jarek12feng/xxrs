@@ -153,7 +153,7 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
  <OccasionScene v-if="mealOpen && meal" v-bind="meal" :busy="busy" @close="mealOpen=false"/>
  <NarrativeStage class="covenant-scene" image="/art/important-scenes/covenant-courtyard.webp" :title="phase" stage-key="covenant" :goal="goal" :body="n.last" :hotspots="hotspots" :active="selected" @select="select" @close="selected='';approach.cancel()">
   <template #world>
-<WalkingActor class="covenant-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+<WalkingActor class="covenant-hero" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 
    <img v-if="present" class="covenant-partner" :class="{'vow-complete':['witnessed','married','renewed'].includes(n.ceremony)}" :src="partnerArt" :alt="partner" />
    <div class="vow-lights" :class="{'lit':['witnessed','married','renewed'].includes(n.ceremony)}" aria-hidden="true"><i></i><i></i></div>

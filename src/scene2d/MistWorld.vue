@@ -51,7 +51,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
         </g>
       </svg>
     </template>
-    <WalkingActor :key="walkSheet ?? 'static'" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :sheet="walkSheet" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="cue === 'station' || cue === 'ward' ? 'guard' : cue === 'garden' ? 'meditate' : 'idle'" @ready="walkReady=$event" />
+    <WalkingActor :key="walkSheet ?? 'static'" :character="heroArt(game)" :label="game.name" :sheet="walkSheet" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="cue === 'station' || cue === 'ward' ? 'guard' : cue === 'garden' ? 'meditate' : 'idle'" @ready="walkReady=$event" />
     <CharacterSprite v-if="world.luchi" class="mist-luchi" :style="{left:(world.stage === 'garden' ? 24 : world.stage === 'home' ? mistMarketFoot.x : mistSpeakerFoot.x)+'%',bottom:(world.stage === 'home' ? 100-mistMarketFoot.y : 100-mistSpeakerFoot.y)+'%'}" character="luchi" label="陆迟" />
     <img v-if="world.stage === 'garden' && game.adventure.mist.partner === 'companion'" class="mist-luchi" :style="{left:'24%',bottom:(100-mistSpeakerFoot.y)+'%'}" :src="sceneSpeakerArt[mistPartner(game).name]" :alt="mistPartner(game).name" />
     <svg v-if="world.stage === 'garden'" class="mist-garden" viewBox="0 0 360 80" role="img" :aria-label="world.garden ? '石渠通水，引灯草恢复生机' : '石渠断水，引灯草枯萎'" :class="{ restored: world.garden }">

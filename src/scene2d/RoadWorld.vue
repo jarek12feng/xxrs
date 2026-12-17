@@ -10,7 +10,7 @@ import PavilionDeskInk from "./PavilionDeskInk.vue";
 import PassAftermath from "./PassAftermath.vue";
 import WalkingActor from './WalkingActor.vue';
 import {useSceneApproach} from './use-scene-approach';
-import {heroArt} from '../presentation/art';
+import {heroArt,heroWalkSheet} from '../presentation/art';
 import {roadSceneSnapshot,roadSceneTransition,roadWorldState} from './road-performance';
 const props=defineProps<{game:State}>();
 const emit=defineEmits<{performed:[]}>();
@@ -20,7 +20,7 @@ const cue=playback.frame, paused=playback.hidden;
 const walkReady=ref(false);
 const windApproach=ref(false);
 const retreatPose = ref<"guard" | "hurt">();
-const sheet=computed(()=>props.game.realm===1?'/art/scene2d/foundation-walk/hero-male-v1.png':'/art/scene2d/hero-qi-walk-v2.png');
+const sheet=computed(()=>heroWalkSheet(heroArt(props.game)));
 function foot(target:string) {
   const stage=props.game.adventure.road.stage;
   if(stage==='home' && target==='healer')return {x:29,y:83};
@@ -92,7 +92,7 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
     <img v-if="game.adventure.road.stage === 'lookout'" class="pavilion-keeper" :style="{left:roadSpeakerFoot('lookout').x+'%',bottom:(100-roadSpeakerFoot('lookout').y)+'%'}" src="/art/scene2d/cloud-pavilion-keeper-v1.webp" alt="在案旁等候的守簿人" />
     <PassAftermath v-if="field.route !== 'none' && field.route !== 'legacy'" :route="field.route" :stage="game.adventure.road.stage" />
     <CharacterSprite v-if="field.wind && game.adventure.road.ally" class="pass-companion" character="yuqing" label="在药车旁等候的郁青" />
-    <WalkingActor :key="sheet" :character="heroArt(game.social.gender,game.realm)" :pose="cue?.pose || retreatPose || 'idle'" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :sheet="sheet" @ready="walkReady=$event" />
+    <WalkingActor :key="sheet" :character="heroArt(game)" :pose="cue?.pose || retreatPose || 'idle'" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :sheet="sheet" @ready="walkReady=$event" />
     <CharacterSprite v-if="field.person && !['pass','market'].includes(game.adventure.road.stage)" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
     <div v-if="cue?.label" class="road-cue" role="status"><span>{{cue.label}}</span><button @click.stop="skip">跳过演出</button></div>
   </div>

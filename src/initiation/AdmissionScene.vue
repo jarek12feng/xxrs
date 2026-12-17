@@ -15,7 +15,7 @@ const active=ref('teacher');
     {id:'swordsman',label:'季衡 · 护路绳阵',kind:'person',speaker:'季衡',speech:game.qiJourney.narrative.initiation.practice === 'passed' ? '这回送得稳。下回换了真药篓，手里也留一圈松绳。' : '来，站横木这边。药篓一离地，你听听哪根绳在响。',speechAnchor:{x:35,y:50},x:35,y:87}
   ]" :active="active" @select="active=$event" @close="active=''">
     <template #world>
-      <CharacterSprite class="seeker" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name" />
+      <CharacterSprite class="seeker" :character="heroArt(game)" :facing="1" :label="game.name" />
     </template>
     <template #prop-teacher><img class="teacher prop-art" src="/art/characters/wenheng.webp" alt="温蘅" /></template>
     <template #prop-swordsman><img class="prop-art" src="/art/initiation/jiheng-standing.webp" alt="季衡" /></template>

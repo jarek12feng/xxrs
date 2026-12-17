@@ -235,8 +235,8 @@ const rows = computed(() => {
           <p>{{ reunionRuler }}</p>
         </div>
       </div>
-<HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
-  <WalkingActor v-show="!active" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
+<HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
+  <WalkingActor v-show="!active" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
 </HandoffReceiver>
 
       <img v-if="present && rulerPose" :key="rulerPose" class="reunion-partner ruler-pose"

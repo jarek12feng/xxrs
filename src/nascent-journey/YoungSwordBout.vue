@@ -159,7 +159,7 @@ function play(id: string) {
         :snapshot="battle"
         :art="lastArt" :healing="healed"
         :aftermath="outcome?.tone"
-        :hero="heroArt(game.social.gender, game.realm)"
+        :hero="heroArt(game)"
         :hero-name="game.name"
         @skip="emit('skip')"
       />

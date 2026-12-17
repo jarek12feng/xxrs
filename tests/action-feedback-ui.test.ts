@@ -88,7 +88,7 @@ it("渡劫后稳固半年先盘坐行功，再出现在礼庭", async () => {
   expect(feedback().querySelector(".milestone-stage")).toBeNull();
   await vi.advanceTimersByTimeAsync(760);
   expect(feedback().querySelector(".retreat-stage [data-pose='meditate'] img")?.getAttribute("src"))
-    .toBe("/art/hero-v2/nascent-meditate.webp");
+    .toBe("/art/hero-life/nascent-meditate.webp");
   await click("跳过演出");
   expect(feedback().querySelector(".retreat-stage")).toBeNull();
   expect(feedback().querySelector(".milestone-stage[data-kind='emergence'] .standing")).not.toBeNull();

@@ -37,7 +37,7 @@ useSceneScore(
     <div class="flag"><span>药</span></div>
     <CharacterSprite
       class="hero"
-      :character="heroArt(game.social.gender, game.realm)"
+      :character="heroArt(game)"
       :facing="1"
       :label="game.name"
       :pose="moving ? 'attack' : 'idle'"

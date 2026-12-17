@@ -63,9 +63,9 @@ const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
-  <CombatField :art="played" :healing="healing" :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
+  <CombatField :art="played" :healing="healing" :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game)" :hero-name="game.name"/>
   <template v-else>
-   <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
+   <CharacterSprite class="contest-hero" :character="heroArt(game)" :facing="1" :label="game.name"/>
    <button v-if="visibleGuest" type="button" class="contest-opponent opponent-talk"
      data-hotspot="host" :aria-label="visibleGuest.name" @click="emit('talk')">
      <WorkPose v-if="game.sectContest.stage === 'invited' && visibleGuest.art === contestFoes[0].art" motion="xu-salute" />

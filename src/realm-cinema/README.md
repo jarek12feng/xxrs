@@ -14,7 +14,7 @@
 | | 11.1–16.4 | 丹内山河映现，13.7 秒金光贯云 |
 | | 16.4–20 | 前后云层分开，望见云壁 |
 
-男角取自 `public/art/hero-v2/qi-meditate.webp` 与 `foundation-meditate.webp`，女角沿用 `public/art/characters/hero-female-meditate.webp`。玉台与丹中山河是内景意象。两者均不作为物品发放。
+男角取自 `public/art/hero-life/qi-meditate.webp` 与 `foundation-meditate.webp`，女角沿用 `public/art/characters/hero-female-meditate.webp`。玉台与丹中山河是内景意象。两者均不作为物品发放。
 
 ## 内置 ImageGen 提示词
 

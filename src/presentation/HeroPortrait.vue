@@ -16,12 +16,12 @@ const props = withDefaults(
     alt: "",
   },
 );
-const actor = computed(() => heroArt(props.gender, props.realm));
+const actor = computed(() => heroArt(props.gender, props.realm, props.age));
 const missing = ref("");
-const adult = computed(() => {
+const portrait = computed(() => {
   const outfit = maleHeroOutfit(actor.value);
-  if (!outfit || props.age < 20 * 12) return;
-  const src = "/art/hero-forms/" + outfit + "-adult.webp";
+  if (!outfit) return;
+  const src = "/art/hero-life/" + outfit + "-portrait.webp";
   return missing.value === src ? undefined : src;
 });
 </script>
@@ -29,12 +29,12 @@ const adult = computed(() => {
 <template>
   <span class="hero-portrait">
     <img
-      v-if="adult"
-      :key="adult"
-      class="adult-portrait"
-      :src="adult"
+      v-if="portrait"
+      :key="portrait"
+      class="face"
+      :src="portrait"
       :alt="alt"
-      @error="missing = adult"
+      @error="missing = portrait"
     />
     <img
       v-else
@@ -67,7 +67,7 @@ const adult = computed(() => {
 .hero-portrait .female-portrait {
   transform: translateX(-46%);
 }
-.hero-portrait .adult-portrait {
+.hero-portrait .face {
   inset: 0;
   width: 100%;
   height: 100%;

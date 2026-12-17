@@ -231,7 +231,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     @close="selected = ''"
   >
     <template #world
-      ><img v-if="place === 'home'" class="desk-reader" :src="characterArt(heroArt(game.social.gender,game.realm),'idle')" :alt="game.name" /><span v-if="place === 'home' && paper" class="desk-bookmark" aria-hidden="true"></span><img v-if="practice" class="teaching-hero" :src="characterArt(heroArt(game.social.gender,game.realm),'guard')" alt="你在石案旁演法" /><div v-if="practice?.topic === 'spirit'" class="practice-table" :class="[`practice-${practice.topic}`, `step-${practice.step}`]" aria-live="polite">
+      ><img v-if="place === 'home'" class="desk-reader" :src="characterArt(heroArt(game),'idle')" :alt="game.name" /><span v-if="place === 'home' && paper" class="desk-bookmark" aria-hidden="true"></span><img v-if="practice" class="teaching-hero" :src="characterArt(heroArt(game),'guard')" alt="你在石案旁演法" /><div v-if="practice?.topic === 'spirit'" class="practice-table" :class="[`practice-${practice.topic}`, `step-${practice.step}`]" aria-live="polite">
         <span class="practice-title">{{ exercise?.title }}</span>
         <div v-if="practice.spirit" class="spirit-state" :class="{'anchored':practice.spirit.anchored,'overloaded':practice.spirit.pressure===2}" aria-label="听潮试阵状态">
           <b>{{ practice.spirit.anchored ? '本念已稳' : '本念未稳' }}</b>

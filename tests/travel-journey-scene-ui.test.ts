@@ -253,7 +253,7 @@ it("元婴踏虚以独立配乐和轻风播放，提前进入现场时收掉旅�
 it("元婴男主踏虚随行程换步，暂停保持姿态，落地收势", async () => {
   const s = await mount("flight", 0.25, false, undefined, { realm: 3 });
   const actor = s.host.querySelector<HTMLElement>(".void-stride")!;
-  expect(actor?.style.backgroundImage).toContain("/art/wayfaring/nascent-male-stride.webp");
+  expect(actor?.style.backgroundImage).toContain("/art/hero-life/nascent-stride.webp");
   const first = actor.style.backgroundPosition;
   await s.tick(310);
   expect(actor.style.backgroundPosition).not.toBe(first);

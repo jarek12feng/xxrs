@@ -98,8 +98,8 @@ export function mountStage(
     const scale = groundScale(position.y, height);
     actor
       .setPosition(position.x, position.y)
-      .setOrigin(.5, actor.texture.key === "hero-walk" ? .94 : 1)
-      .setScale((220 * unit * scale) / (actor.height * (actor.texture.key === "hero-walk" ? .86 : 1)))
+      .setOrigin(.5, 1)
+      .setScale((220 * unit * scale) / actor.height)
       .setDepth(position.y);
     shadow
       ?.setPosition(position.x, position.y - 2 * unit)

@@ -586,7 +586,7 @@ it("会谷交谈停步看向人物，不沿用来路方向", async () => {
   try {
     host.querySelector(".walk-crop img")!.dispatchEvent(new Event("load"));
     await nextTick();
-    for (const [person, flip] of [["ye", "scaleX(1)"], ["gu", "scaleX(-1)"]] as const) {
+    for (const [person, flip] of [["ye", "scaleX(-1)"], ["gu", "scaleX(1)"]] as const) {
       focus.value = person;
       await nextTick();
       frame.mock.calls.at(-1)![0](performance.now() + 3000);

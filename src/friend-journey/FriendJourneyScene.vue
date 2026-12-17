@@ -56,7 +56,7 @@ const hotspots = computed(() => [
  <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="hotspots" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
-<WalkingActor class="visit-hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+<WalkingActor class="visit-hero" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
     <div v-if="present" class="visit-partner" :data-pose="pose">
      <img v-if="!atlasReady || atlasFailed" class="pose-fallback" :src="suAttire.tide" alt="苏婉宁在石台旁整理测记" />
      <svg v-show="atlasReady && !atlasFailed" class="pose-frame" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet" role="img" :aria-label="frame.label">

@@ -45,7 +45,7 @@ const scene = computed<TribulationPresentation>(() => {
   const n = props.game.nascentSoul.thunder,
     b = n.battle,
     r = n.last?.serial === landed.value?.serial ? n.last : null,
-    id = heroArt(props.game.social.gender, props.game.realm);
+    id = heroArt(props.game);
   return {
     hero: characterArt(id),
     cleared: n.cleared,

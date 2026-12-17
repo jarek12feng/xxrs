@@ -89,7 +89,7 @@ defineExpose({skip,approachObject,cancelMovement});
     <div v-else-if="arrayBattle" class="battle-array" role="img" :aria-label="arrayBattle+'的阵纹'"><i></i><i></i><i></i><span></span></div>
     <template v-if="!game.foundationJourney.duel">
     <img v-if="pulseContact" class="estate-pulse-contact" src="/art/foundation-growth/cen-ji-pulse.webp" alt="岑霁以两指搭在你的腕脉上" />
-    <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game.social.gender,game.realm)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" sheet="/art/scene2d/foundation-walk/hero-male-v1.png" @ready="walkReady=$event" />
+    <WalkingActor v-show="!pulseContact" class="foundation-player" :character="heroArt(game)" :pose="frame?.pose || 'idle'" :label="game.name" :position="position" :moving="moving" :frame="walkFrame" :facing="facing" @ready="walkReady=$event" />
     <button v-if="packVisible && !pulseContact" class="traveller-pack" type="button" data-hotspot="prepare"
       :style="{left:position.x+'%',top:position.y+'%', '--belt-side': facing < 0 ? 1 : -1}"
       aria-label="随身行囊" :aria-pressed="!!packOpen" :disabled="busy" @click="emit('pack')">

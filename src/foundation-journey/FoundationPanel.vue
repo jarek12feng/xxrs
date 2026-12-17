@@ -533,6 +533,7 @@ function selectObject(id: string, focusOptions = false) {
       : atWellEntrance.value && id === "encounter" && companionIsSpeaker.value ? {x:92,y:90}
       : atFerryShore.value && id === "encounter" && presentation.value.speaker === "苏婉宁" ? {x:53,y:90}
       : atFerryShore.value && q.value.ferry >= 2 && id === "encounter" ? {x:49,y:87}
+      : id === "road" && q.value.location === "frontier" && q.value.rescue === 4 ? {x:84,y:88}
       : foundationApproachPoint(q.value.location, id);
   const speaking = target && "kind" in target && target.kind === "person";
   const readOnClick = speaking || id === "estate-channel";
@@ -866,7 +867,7 @@ function cultivationOutlookAct(intent: Intent) {
           :pack-visible="carriesPack && !atNursery && !sceneBattle" :pack-open="active === 'prepare'" @pack="choose('prepare')"
           @talk="choose('encounter')" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
-        <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
+        <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
           <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
             <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
           </template>

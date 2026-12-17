@@ -12,7 +12,7 @@ const j = computed(() => props.game.nascentJourney);
 const t = computed(() => j.value.voyage);
 const far = computed(() => j.value.location === "trialBank");
 const stream = computed(() => far.value || j.value.location === "ferry" && props.atQuay);
-const spirit = computed(() => characterArt(heroArt(props.game.social.gender, props.game.realm),"guard"));
+const spirit = computed(() => characterArt(heroArt(props.game),"guard"));
 const read = computed(() => trialReadings(j.value));
 const hasSpirit = computed(() => t.value.guard && !t.value.returned);
 const legacy = computed(() => j.value.ending.legacy);

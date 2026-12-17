@@ -13,7 +13,7 @@ const step = computed(() => props.game.qiJourney.preparations[0]![props.route]);
 const path = computed(() => orbitPath(props.game));
 const practice = ref(0);
 const active = computed(() => props.landed || !!practice.value);
-const actor = computed(() => actorAppearance(heroArt(props.game.social.gender),
+const actor = computed(() => actorAppearance(heroArt(props.game),
   !active.value ? "idle" : props.route === "sect" ? "attack" : "guard", 1));
 const action = computed(() => `prep:${props.route}:orbit` as const);
 const error = computed(() => qiError(props.game, action.value));

@@ -21,7 +21,7 @@ const visible = usePageVisible();
 const j = computed(() => props.game.nascentJourney);
 const f = computed(() => j.value.furnace);
 const place = computed(() => j.value.location);
-const character = computed(() => heroArt(props.game.social.gender, props.game.realm));
+const character = computed(() => heroArt(props.game));
 const inForge = computed(() => place.value === "furnace" && props.nearForge);
 const spiritX = computed(() => f.value.seam === "mountain" ? 81 : 55);
 const thread = computed(() => {

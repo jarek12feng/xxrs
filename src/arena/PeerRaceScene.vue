@@ -76,7 +76,7 @@ watch(() => props.locked, locked => {
         <template v-else-if="observing">{{ race.clue }}</template>
         <template v-else><strong>{{ race.name }}</strong>「{{ race.greeting }}」</template>
       </div>
-      <CharacterSprite class="hero" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :facing="1" :pose="heroPose" />
+      <CharacterSprite class="hero" :character="heroArt(game)" :label="game.name" :facing="1" :pose="heroPose" />
       <PeerSprite class="rival" :peer="race.peer" :name="race.name" :stage="race.id === 'ford' ? 'foundation' : 'qi'"
         :pose="frame === 'advance' ? 'step' : result ? 'idle' : observing ? 'step' : 'talk'" />
       <img class="prize" :src="'/art/items/' + prizeIcon[race.id] + '.webp'" alt="" />

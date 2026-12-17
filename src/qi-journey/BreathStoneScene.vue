@@ -160,7 +160,7 @@ watch(
     <template #world>
       <CharacterSprite
         class="seeker"
-        :character="heroArt(game.social.gender, game.realm)"
+        :character="heroArt(game)"
         :label="game.name"
         :facing="-1"
         :pose="active === 'seat' && !visit.lesson ? 'guard' : 'idle'"
