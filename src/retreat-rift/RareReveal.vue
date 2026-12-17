@@ -8,7 +8,7 @@ const rare = computed(() => rareRelics[props.prize]);
   <section class="rare" aria-live="polite">
     <img :src="'/art/' + rare.art + '.webp'" alt="" />
     <div>
-      <small>稀有灵器 · {{ status }}</small>
+      <small>灵器 · {{ status }}</small>
       <h3>{{ rare.name }}</h3>
       <p>{{ rare.story }}</p>
       <p>{{ rare.hint }}</p>

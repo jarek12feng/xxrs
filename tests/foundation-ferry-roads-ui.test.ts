@@ -171,7 +171,7 @@ it("雪线两股引绳揭示不同落脚条件，低修为也可接旧门查证"
       await nextTick();
       return view.host.querySelector('[aria-label="人物对白"]')?.textContent;
     }
-    expect(await meet("jiheng")).toContain("我以为西门也是");
+    expect(await meet("jiheng")).toContain("西门……我没再点一遍");
     expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).not.toContain("两张令纸");
     expect(await meet("wenheng")).toContain("原页我一直带着");
     await view.click("碑脚旧令");
@@ -179,7 +179,7 @@ it("雪线两股引绳揭示不同落脚条件，低修为也可接旧门查证"
     expect(view.state.value.foundationJourney.sides.snow.step).toBe(1);
     expect(view.state.value.month).toBe(initial.month);
     expect(view.commands).toEqual([{ type: "foundationJourney", action: { kind: "sideInvestigate", side: "snow" } }]);
-    expect(await meet("jiheng")).toContain("我在上边听着");
+    expect(await meet("jiheng")).toContain("喊一声，我拉你上来");
     expect(view.host.querySelector('[aria-label="现场操作"]')?.textContent).toContain("两张令纸");
     expect(await meet("wenheng")).toContain("手冻僵了");
   } finally { view.close(); }

@@ -9,9 +9,10 @@ import {
 } from "../economy";
 import { advanceMonths } from "../timeline";
 import type { EstateJob } from "./state";
+import { isCrossing, crossingActions, crossingPay, westBank, type CrossingAction } from "./west-bank";
 import { firstEscortDelivery } from "./escort";
 import { PACKING_HERB_SAVING } from "./benefits";
-export type EstateAction =
+export type BenchAction =
   | "medicine"
   | "escort"
   | "dry"
@@ -25,7 +26,9 @@ export type EstateAction =
   | "learn"
   | "cancel"
   | "buy";
+export type EstateAction = BenchAction | CrossingAction;
 export const estateActions: EstateAction[] = [
+  ...crossingActions,
   "medicine",
   "escort",
   "dry",
@@ -66,6 +69,12 @@ export function estateQuote(s: State, a: EstateAction) {
     if (a === "escort" && s.injury > 1) error ||= "护运前先静养至伤势不超过1";
     cost = a === "medicine" ? { herbs: 2 } : {};
     months = a === "medicine" ? 1 : 0;
+  } else if (isCrossing(a)) {
+    const pass = westBank(s);
+    if (!pass || pass.action !== a) error ||= "这批药没有相应的河西接引";
+    else reward = pass.reward;
+    if (s.injury > 1) error ||= "先静养至伤势不超过1，再搬运药篓";
+    months = 1;
   } else if (a === "learn") {
     if (w) error ||= "先交清手头合作，再用完整记录求教";
     if (life.packing) error ||= "已学会分层封药";
@@ -154,14 +163,16 @@ export function runEstateLife(
     l.work = null;
     text =
       "你将未完的药案或护运签交还药庄。已耗物资与年月保留，没有报酬；以后仍可重新合作。";
-  } else if (a === "herbs" || a === "stones") {
+  } else if (a === "herbs" || a === "stones" || isCrossing(a)) {
     if (settleResources(s, {}, q.reward).error) return input;
     const kind = l.work!.kind;
     l.completed[kind] = Math.min(1e9, l.completed[kind] + 1);
     l.availableAt[kind] = s.month + 12;
     l.work = null;
     const reward = a === "herbs" ? "灵草6" : "灵石12";
-    text = kind === "escort" && l.completed.escort === 1
+    text = isCrossing(a)
+      ? westBank(input)!.receipt + "　三批交清 · " + crossingPay(q.reward)
+      : kind === "escort" && l.completed.escort === 1
       ? `岑霁把两张签钉在账上。“掌柜的，你欠河西的那份，今日当着我的面补。”秤杆一平，药童才松开手。你收下${reward}。`
       : `${kind === "medicine" ? "潮药封存复核通过，岑霁收下你的药性记录" : "三批药篓完好交接，药工在护运签上记下你的名字"}。你选择领取${reward}，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。`;
   } else {

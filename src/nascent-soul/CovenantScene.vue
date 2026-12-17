@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { companionIntimacy } from "../companion-voice";
+import { withdrew } from "../nascent-journey/fourth/consequence";
 import { suAttire } from "../presentation/su-attire";
 import { formatStones } from "../economy";
 import OccasionScene from "../presentation/OccasionScene.vue";
@@ -43,21 +45,47 @@ const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐'
 const preparing = computed(() => present.value && lover.value && n.value.ceremony === 'discussed');
 const speech = computed(() => {
  if (!present.value) return "";
+ const su = props.game.social.gender === "male";
+ const emerged = props.game.realm === 3 && n.value.emerged;
+ if (withdrew(props.game.nascentJourney?.fourth)) return "你回来了。灯还亮着，进来坐吧。";
  switch (n.value.ceremony) {
   case 'married': {
-   const address = props.game.social.gender === 'male' ? '夫君' : '娘子';
-   return justMarried.value
-    ? `${address}，我今日真高兴。再坐一会儿吧。`
-    : `${address}，路上还好么？过来坐。`;
+   if (justMarried.value) return su
+     ? '夫君，我今日真高兴。再坐一会儿吧，我还想多叫你几声。'
+     : '娘子。……嗯，叫得还有点生。娘子，茶要凉了。';
+   if (emerged) return su
+     ? '夫君，别忙着给我讲天劫。先让我抱一会儿，好不好？'
+     : '娘子，回来啦。外头都在贺你结婴，我只盼着你能早些回家吃饭。';
+   return su ? '夫君，路上还好么？过来坐，我替你揉揉肩。'
+     : '娘子，路上还好么？给你留的茶都换过两回了。';
   }
-  case 'witnessed': return '来，坐我身边。';
-  case 'discussed': return c.value.promise === 'none'
-   ? '你若去闭关，我该往哪儿寄信？'
-   : '';
-  case 'renewed': return '你从哪边来的？我送你走一段。';
+  case 'witnessed': return su ? '来，坐我身边。手给我，怎么比我抖得还厉害呀？' : '来，坐我身边。方才落笔时，我差点连自己的名字都写歪了。';
+  case 'discussed': {
+   if (!su) {
+     if (c.value.promise === 'return') return '等你的信一到，我就去淘米。你说，光煮一锅粥够不够？';
+     if (c.value.promise === 'letters') return '我把两处驿名抄在灯谱后头了。你那份要不要我也抄一遍？';
+     return emerged ? '那阵雷声过去，我在渡口等了好久。下回出关，能不能先捎句话给我？' : '我想给你留盏灯。你闭关时，信托谁转交才好？';
+   }
+   return c.value.promise === 'none'
+   ? emerged ? '往后你若再闭长关，我该往哪儿寄信？' : '等你闭关了，我该往哪儿寄信？'
+   : c.value.promise === 'return' ? '说好了啊，出关就给我捎个平安信。哪怕只写两个字呢。'
+     : '等我换了住处，头一封信就寄给你。你可也得记着告诉我呀。';
+  }
+  case 'renewed': return props.game.social.gender === 'male'
+   ? '夫君，往哪边走？我也想跟你多走一段。'
+   : '娘子，先别忙着走。我陪你走到渡口吧。';
   default:
-   if (renewing.value) return '你看，纸上的折痕还在。坐近些，我们把旧约摊开。';
-   return lover.value ? '你来了。坐我这儿吧。' : '来，坐我这边。路上还顺当么？';
+   if (renewing.value) return props.game.social.gender === 'male'
+     ? '夫君，你瞧，这道折痕还在呢。咱们把旧约摊开看看吧。'
+     : '娘子，坐近些。还记得咱们当年写下的那几句话么？';
+   if (companionIntimacy(props.game) === 'beloved') {
+     if (n.value.ceremony === 'deferred') return su ? '今儿还要我把那张帖子翻过来么？你点点头，我就去拿。' : '上回送你回去，路上有好几回想开口。今儿……还是你先说吧。'
+     if (emerged) return su ? '隔着那么多人，我哪看得清你呀。过来些，让我好好瞧瞧。'
+       : '我在渡口见着你就想喊你。可一开口，嗓子竟哑了。';
+     return su ? '你来啦！我方才还在想，见了你，头一句该怎么说呢。'
+       : '我听见脚步声，便出来了。还好这回没认错。';
+   }
+   return su ? '来，坐这边吧。沿途的水路还好走么？' : '路上还顺当么？我正想问你渡口那几盏灯亮不亮。';
  }
 });
 const hotspots=computed(()=>[

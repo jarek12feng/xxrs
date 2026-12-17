@@ -6,6 +6,7 @@ import { reunionAvailable } from "../../golden-reunion";
 import { ferryLandscape } from "../../world-revisits/landscapes";
 import { discoveries, lampError, lampPartner, mooring, type LampAction } from "./case";
 import { powerText, scenes, type Beat } from "./story";
+import { fleetHerbs, mirrorSense } from "./record";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: []; reunion: [] }>();
@@ -149,6 +150,7 @@ function begin(where: "gate" | "practice") {
           </template>
           <template v-else-if="r.verdict">
             <template v-if="!r.mirror">
+              <small class="mirror-detail">下月生效。选船灯，古渡购草原价每份多得 {{ fleetHerbs }} 株。选掌镜，在潮隙深廊顺退潮辨潮时神识 +{{ mirrorSense }}。</small>
               <button @click="choose('fleet')">留给夜航药船</button>
               <button @click="choose('glass')">请叶问苓磨成掌镜</button>
             </template>

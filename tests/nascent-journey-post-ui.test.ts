@@ -390,7 +390,7 @@ it("炉盘相合后可点阙行舟谈分火，分炉后只谈收念", async () =
     const aligned = game.value;
     person().click();
     await nextTick();
-    expect(host.querySelector(".npc-speech")?.textContent).toContain("这一炉火还没分");
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("这一炉火怎么分");
     expect(game.value).toBe(aligned);
     host.querySelector<HTMLButtonElement>('[data-journey-action="shareFlame"]')!.click();
     await nextTick();
@@ -427,7 +427,7 @@ it("读回山梁脚印后只显示当前能做的换引，结果可以回泉边�
     expect(host.textContent).toContain("熟药已被阙行舟摘走");
     host.querySelector<HTMLButtonElement>('[data-hotspot="remedy-trader"]')!.click();
     await nextTick();
-    expect(host.querySelector(".npc-speech")?.textContent).toContain("药在我手上");
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("我这瓶口还没封");
     expect(state.value).toBe(before);
     expect(host.querySelector('[data-journey-action="shareRemedy"]')).toBeNull();
     host.querySelector<HTMLButtonElement>('[data-journey-action="offerTrailMedicine"]')!.click();
@@ -485,7 +485,7 @@ it("古渡借盘借舟直接点在场人，开口前后的记录按实际借约�
   try {
     const before = state.value;
     for (const [id, role, speech, move, label] of [
-      ["wen-plate", "衡璇执事", "这一行淡得很", "borrowRawPlate", "衡璇借盘簿"],
+      ["wen-plate", "衡璇执事", "末行虽淡", "borrowRawPlate", "衡璇借盘簿"],
       ["shen-boat", "澄渊船工", "对岸还有挑担的没过来", "reserveEbb", "澄渊船班簿"],
     ]) {
       const target = `[data-hotspot="${id}"]`;
@@ -537,7 +537,7 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
     expect(host.querySelector('button.scene-actor[data-hotspot="lu-post"] img')?.getAttribute("src")).toBe("/art/characters/luchi.webp");
     const beforeTalk = state.value;
     await click('[data-hotspot="lu-post"]');
-    expect(host.querySelector('.npc-speech')?.textContent).toContain("那封信，我读了好几遍");
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("我把信读了好几遍");
     expect(state.value).toBe(beforeTalk);
     await click('[data-journey-action="readLuPost"]');
     expect(host.querySelector(".witness-readout")?.textContent).toContain("陆迟把驿簿翻平");
@@ -557,7 +557,7 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
     expect(clerk?.textContent).toContain("掌簿人");
     expect(clerk?.querySelector("img")?.getAttribute("src")).not.toBe("/art/characters/luchi.webp");
     await click('[data-hotspot="lu-post"]');
-    expect(host.querySelector('.npc-speech')?.textContent).toContain("回话在代寄栏");
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("前辈，您的回话在代寄栏");
   } finally {
     app.unmount();
     host.remove();

@@ -3,7 +3,7 @@ import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { cargoTell, deliveryScene, escortOpening } from "./cargo";
 import { activeCombatScale, combatText, tacticalEffects } from "../combat";
-import { combatArts, type ArtContext, type CombatArt } from '../combat';
+import { combatArts, isChainArt, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
 import { provideBattleTempo } from '../scene2d/combat/battle-tempo';
@@ -85,7 +85,7 @@ function battleSnapshot(s: State): CombatSnapshot | null {
   if (!duel) return null;
   const foe = encounters[cleared]!;
   return { id: `escort-${attempts}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-    enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/characters/golem.webp' : '/art/characters/raider.webp',
+    realmLead: s.realm - foe.realm, enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/characters/golem.webp' : '/art/characters/raider.webp',
     tell: foe.pattern[duel.turn % foe.pattern.length], effect };
 }
 const finalFrame = computed(() => terminal.frame.value ?? (result.value ? aftermath.value : undefined));
@@ -187,6 +187,10 @@ const combatOptions = computed(() => {
   const opening = arrayOpening(props.game);
   const counter = cartCounter(props.game);
   return [...base, ...arts.map(option => {
+    if (atTail.value && isChainArt(option.id) && option.forecast) {
+      const stake = option.forecast.outcome === "win" ? "先制止敌，保住药篓。" : "离开车尾，药篓无人照看。";
+      return { ...option, detail: stake + option.detail };
+    }
     if (option.id === counter?.art && option.forecast && !option.disabled) {
       const { herbs } = option.forecast;
       return { ...option, category: undefined, detail: cartPurpose[counter.art] + (herbs ? " · 耗草 " + herbs : "") };
@@ -292,7 +296,7 @@ function combatMove(id: string) {
       <div v-if="unopenedArray" class="array-opening expedition-actions">
         <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
           ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
-          : "你闭关时，我挨家问过了。这几户都认得药签上的印。" }}等拿到转运册，我来对。」</p>
+          : "我拿着药签挨家去问，你猜怎么着？这几户认得的都是同一枚印！" }}等拿到转运册，咱们一块儿对对吧。」</p>
         <p>筹备一月 · 灵石 {{ encounter.cost }}</p>
         <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
           {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>

@@ -17,7 +17,7 @@ export function rescueCampWitness(s: State) {
   };
   return {
     name:"尹照川", foot, actor:undefined,
-    words:"旧盘卡在里头，我把手松开了。人出来，节点能重画。你记不记得最后一扣？我想趁手还记得，把它补在纸上。",
+    words:"阵盘卡住了，我只好撒手。可惜，就差最后一扣……哎，你还记得是怎么扣的么？趁我这手还没忘，快帮我比一比。",
     scene:"尹照川把借来的纸展在膝上，两指压住纸角，另一只手比出原来握阵盘的姿势。",
   };
 }

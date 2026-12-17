@@ -397,8 +397,8 @@ it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
     const person = host.querySelector<HTMLButtonElement>('.lizhao-enemy [data-hotspot="opponent"]');
     expect(person).toBeTruthy();
     person!.click(); await nextTick();
-    expect(await readDialogue(host)).toContain('我输了');
-    expect(host.querySelector('.npc-speech')?.textContent).toContain('是我自己应下的');
+    expect(await readDialogue(host)).toContain('我认栽');
+    expect(host.querySelector('.npc-speech')?.textContent).toContain('我点了头，没人逼我');
     const rows = [...host.querySelectorAll('.compact-choices .lizhao-choice')];
     expect(rows).toHaveLength(4);
     expect(rows[0]?.textContent).toContain('18 中品');

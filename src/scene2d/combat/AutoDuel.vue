@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
+import { isChainArt, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
 import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
 import { useBattleTempo } from "./battle-tempo";
@@ -45,7 +45,7 @@ function fillOpening(ids: string[]) {
 const saved = ref(true);
 watch(book, value => { saved.value = rememberPlans(value); }, { deep: true });
 // A story choice may sit beside combat buttons, but can never be planned or emitted here.
-const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || Object.hasOwn(combatArts, o.id)));
+const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || (!isChainArt(o.id) && Object.hasOwn(combatArts, o.id))));
 const school = computed(() => availableStyle(props.main, playable.value));
 // Special encounters can omit the main art. Do not overwrite the player's normal strategy.
 const strategy = computed(() => plan.value.strategy === "style" && !school.value ? "balanced" : plan.value.strategy);

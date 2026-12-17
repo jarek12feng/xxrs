@@ -34,7 +34,7 @@ export function flagBearer(w: War | undefined, month: number) {
     sign: "青旗斜斜伸过来。执旗人摊开带疤的手，掌心托着一截打了结的布条。",
     voice: "前辈，还认得么？我练了好些遍，如今一只手也能系牢了。",
     reply: "阿砚？手给我看看。嗯，这个结打得比我好。",
-    call: "头一道浪，我替您接！",
+    call: "前辈，让我替您接头一道浪吧！",
     memory: "后来在天门，他替我挡了头一道浪。",
   };
 }

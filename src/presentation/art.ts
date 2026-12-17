@@ -47,9 +47,18 @@ export function heroBattlePose(effect?: string | null): Pose {
   if (effect === "hurt" || effect === "loss") return "hurt";
   return "idle";
 }
+export function maleHeroOutfit(id: CharacterId) {
+  switch (id) {
+    case "hero-male-qi": return "qi";
+    case "hero-male": return "foundation";
+    case "hero-male-golden": return "golden";
+    case "hero-male-nascent": return "nascent";
+  }
+}
+
 export function characterArt(id: CharacterId, pose: Pose = "idle") {
   const supported = poses[id].includes(pose) ? pose : (pose === "settle" || pose === "awaken") && poses[id].includes("meditate") ? "meditate" : "idle";
-  const outfit = id === "hero-male-qi" ? "qi" : id === "hero-male" ? "foundation" : id === "hero-male-golden" ? "golden" : id === "hero-male-nascent" ? "nascent" : undefined;
+  const outfit = maleHeroOutfit(id);
   if (outfit) return `/art/hero-v2/${outfit}-${supported}.webp`;
   return `/art/characters/${id}${supported === "idle" ? "" : `-${supported}`}.webp`;
 }

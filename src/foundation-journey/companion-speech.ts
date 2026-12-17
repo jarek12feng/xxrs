@@ -1,39 +1,56 @@
+import { companionIntimacy } from "../companion-voice";
 import { parting } from "./tide-cliff/record";
 import { poolHere } from "./moon/record";
 import { reunionCompanionPresent } from "./presence";
 import type { State } from "../world";
 import { ferryCompanionPresent, ferryPurposeReplies } from "./heroine";
 
+export function yinGreeting(s: State) {
+  const q = s.foundationJourney;
+  const intimacy = companionIntimacy(s);
+  if (intimacy === "spouse") return q.sharedMoment
+    ? "娘子，你听，桌子不响了吧？上回咱俩修得还真牢。"
+    : "娘子，来搭把手。这几根铜线一收，桌上就能摆饭了。";
+  if (intimacy === "beloved") return q.bond === "promised"
+    ? "我平常拿刻刀，手可没这么抖。你再看看约书，还有什么想添的？"
+    : "先坐会儿吧。嗯，灯早就修好了……我想多陪你待一会儿。";
+  return s.social.answers.walk
+    ? "还记得雨里那盏灯么？来，看看我新改的灯谱。"
+    : "道友，哪一处灯讯看不清？我把灯谱摊开，咱们一起瞧瞧。";
+}
+
 export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
   if (ferryCompanionPresent(s)) return q.heroine.purpose === "none"
     ? "水底还有一级。你若下去，我给你看绳。井里有什么值得你走这一趟？"
     : ferryPurposeReplies[q.heroine.purpose]+(s.age>=216&&!s.social.bonded&&!q.cliff?.token?" 手伸过来，给我量一量。":"");
-  if (q.location === "home" && parting(s)) return "公图我会照样校。量过的那一段，你搁在桌上吧。";
-  if(q.cliff?.end && q.location==="home" && q.bond==="promised")return "我已经签好了。你若还有话要想，先把笔搁下。我陪你坐会儿。";
-  if(q.cliff?.end && q.location==="home" && q.bond==="covenant")
-    return q.cliff.token==="thread"?"绳子磨旧了，方才我试着牵了一下。你怎么还跟那年一样，一牵就回头？":"你看我画的这条新路。最险的一段我还没去，等你一起。";
-  if(q.cliff?.end && q.location==="home" && s.social.answers.pledge==="friends")return "那条山道还缺个认路的。我说有位老友眼力好，你哪日有空？";
+  if (q.location === "home" && parting(s)) return "公图我会照常校的。劳道友把量好的那段放在桌上吧。";
+  if(q.location==="home" && q.bond==="promised")return "我已经签好啦。你慢慢想，想好了再落笔。我陪你坐会儿。";
+  if(q.location==="home" && companionIntimacy(s) === "spouse")
+    return q.cliff?.token==="thread"?"夫君，你怎么还跟那年一样呀？我轻轻一牵绳子，你就回头了。":"夫君，过来瞧瞧我新画的路。最险的那段还空着，等你得了空，咱们一起去，好么？";
+  if(q.location==="home" && s.social.answers.pledge==="friends")return "那条山道还缺个认路的。我说有位老友眼力好，你哪日有空？";
+  if (q.location === "home" && companionIntimacy(s) === "beloved")
+    return q.whereabouts === "rescued" && q.target === "companion" ? "过来些，让我瞧瞧你的手。救我出来的时候，绳子勒得疼不疼？" : "方才听见脚步声，我就猜是你。还站那么远做什么呀？";
   if (q.epilogue) return "人回来了就好。行囊先搁下，今夜不赶路。";
   if (!q.moon && poolHere(s)) return "别急着收绳。我在石阶下找到一处地方。等你敲两下，我来开水门。";
-  if (q.whereabouts === "rescued")
-    return "先歇一歇。等气息稳下来，我们再把后面的路说清楚。";
+  if (q.whereabouts === "rescued" && q.target === "companion")
+    return "你也坐下歇会儿吧。这回要是没听见你那头的动静，我还真有些怕了。";
   if (reunionCompanionPresent(s)) return "回来了？坐下说。我带回几处新量的里程，也想听听你这一路。";
   if (q.reunion)
     return q.heroine.expedition
-      ? "那套路标，我已认熟了。若遇险，我会照约留下记号，你也别冒进。"
+      ? "那套路标，我已认熟了。倒是你，要是真瞧见了我留的记号，可别一头就往里闯啊。"
       : q.cultivation >= 400
         ? "出关了？闻岑约我再探古道，我正理行装。过来认认这套路标，往后接应时用得上。"
         : "你走的那段路如何？我的旧图有几处量错了，正好摊开比一比。";
   if (q.heroine.map !== "none")
     return q.contact === "none"
-      ? "图已交妥。这回各自出门，留封信在何处才不至错过？"
+      ? "图总算交出去了。咱俩这一走，我要是想给你捎封信，往哪儿寄呀？"
       : q.contact === "letters"
         ? "就托药队递信。路上若有耽搁，留几句话便好，不必赶着回来。"
         : "就把信留在旅亭。谁先到，谁替另一人压好信角。";
   if (q.growth.refined)
     return "井口与果树一画上去，便能寻到人家。先问过他们，再落这一笔。";
   if (q.inheritance !== "none")
-    return "井里的法，你已学到了。别急着逞强，先护好经脉；我去看看回程的落脚处。";
+    return "刚学会井里的法门，别急着再试呀。你先调息，我去探探回程的路。";
   return "这张旧图有几处对不上，我还得看看。你呢，接下来想往哪里走？";
 }

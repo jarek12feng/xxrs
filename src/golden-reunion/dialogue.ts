@@ -1,6 +1,16 @@
 import type { Reunion } from './state';
+import type { State } from "../world";
+import { companionIntimacy } from "../companion-voice";
+import { ended, married } from "../ties/record";
 
-export const reunionGreeting = '你还认得这个结？第一炉散时，我攥着这根绳，手抖得解不开。';
+export function reunionGreeting(s: State, knownAttempt: boolean) {
+  const intimacy = companionIntimacy(s);
+  const knot = intimacy === "spouse" ? "夫君，还认得这个结么？"
+    : intimacy === "beloved" ? "你瞧，我还带着这根绳呢。"
+    : married(s) ? "道友，劳你看一眼这根尺绳。"
+    : ended(s) ? "老朋友，还认得这个结么？" : "你还认得这个结？";
+  return knownAttempt ? knot + "头一回结丹没成，我攥着它，手抖得解不开。" : knot;
+}
 export const reunionRuler = '来，替我拿一下尺。';
 
 /** Reviewed direct speech, separate from narration, quotes and reward receipts. */
@@ -8,8 +18,8 @@ export function reunionDialogue(r: Reunion): readonly string[] {
   switch (r.stage) {
     case 'met': return [reunionRuler];
     case 'planned': return [{
-      ward: '你稳住回流，我来校准水尺。各留一股灵力照看退路，莫逞强。',
-      survey: '水下双影交给你，我撑住侧堤。看不清时，就退回绳结处。',
+      ward: '你帮我稳一稳回流吧，我得腾出手来校水尺。咱们都留点力气，还得原路回去呢。',
+      survey: '我撑着侧堤，你替我看看水下那两道影子。看不清就退回绳结这儿，别硬撑。',
       edge: '我看着下游的船。等这阵潮落，桩下会露出一道缝，你看准了再动剑。',
     }[r.approach ?? 'ward']];
     case 'anchored': return ['等浪再低一尺。到时我看外桩，你沿绳走。'];

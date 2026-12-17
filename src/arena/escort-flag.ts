@@ -70,7 +70,7 @@ export function arenaOpponent(s: State, rival: typeof rivals[number]) {
   // Before the first win all recorded losses (including concessions) belong to Gong.
   if (!race.trained) return s.social.arena.losses ? {
     ...rival, style: "抢辙回身", pattern: secondBout,
-    opening: "上回咱俩已经比过了。这回，我先出辙！",
+    opening: "上回咱俩比过了，今儿让我先出辙！",
     story: "巩砚擦去脚边半道车辙，踩过缺口抢身撞来。肩影一分为二，再合拢时，他又站回了原处。",
   } : rival;
   if (race.missed) return {

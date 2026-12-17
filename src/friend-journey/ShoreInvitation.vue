@@ -22,7 +22,7 @@ function respond(kind: "read" | "accept" | "decline") {
 
 <template>
   <div v-if="invitation" class="shore-invitation">
-    <p v-if="!unfolded">苏婉宁递来一股绳。「近壁那几笔我得量完。你跟我走一程，还是各走各的？」</p>
+    <p v-if="!unfolded">苏婉宁递来一股绳。「趁水浅，我还想把近壁那几处量完。你来陪我走一程么？」</p>
     <button v-if="!invitation.read" type="button" :disabled="busy || !!error" @click="respond('read')">展开她的邀帖 · 趁退潮同探侧廊</button>
     <template v-else>
       <p v-if="unfolded" class="letter" role="status">{{ invitation.body }}</p>

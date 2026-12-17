@@ -78,7 +78,7 @@ export function receipt(s: State, a: CliffMove) {
         ? "两点白光刚亮，你便绷住红缆。她在那头一拉，将三个药工送上高石。「我就知道是你。」"
         : "你拽紧归绳。苏婉宁用牙咬开指间的死结，手心已磨出一线血。";
     case "he":
-      return "贺崇跌在你肩上，右臂还撑着那块石板。「我数到三，你往外抽手。……照玄的事，容我出去再说。」";
+      return "贺崇跌在你肩上，右臂还撑着那块石板。「我数到三，你就把手抽出去。照玄的事……等我出去了再说。」";
     case "scroll":
       return "金字沿指骨烙入经脉，卷轴散成飞灰。悟得折潮诀。归流试炼第二合，辨影后反击额外伤害 80。";
     case "reprint":
@@ -96,7 +96,7 @@ export function receipt(s: State, a: CliffMove) {
           ? "桌下，腕上的细绳又被轻轻牵了一下。"
           : c.token === "print"
             ? "她把合刻的小印放在你掌心，连你的手一起握住了。"
-            : "「有一段路，我只想跟你一起量。」")
+            : "「你肯不肯陪我去量一段路？就咱们俩。」")
       );
   }
 }
@@ -129,9 +129,9 @@ export function account(s: State) {
   if (!kept(c))
     return "她把两颗磨破的白石放在桌上。「我敲了两下。你说第一道回水就接我。那时候，你在哪儿？」";
   if (exhausted(c) && !rescued(c))
-    return "她摊开磨破的手心。「我隔着水看见你了。那根绳，最后还是我自己割的。」";
+    return "她摊开磨破的手心。「隔着水我都瞧得见你。等到后来……我只好自己把绳割了。」";
   if (cliffDebt(s))
-    return "她将叶照的旧约推过来。「改船号的账，我问过贺崇了。照玄先伸手的那个人，我想听你自己说。」";
+    return "她将叶照的旧约推过来。「贺崇已经跟我交代了船号的事。可照玄那回，到底是谁先伸的手？我想听你亲口说。」";
   return "「贺崇请我同他去看外海。那晚，我连行囊都收好了。」她解开包袱，把两张船票搁在一旁。「你那半张图，能还我了么？」";
 }
 export function cliffLetters(s: State, before?: State): MessageDraft[] {
@@ -186,7 +186,7 @@ export function cliffLetters(s: State, before?: State): MessageDraft[] {
     add(
       "back",
       "那半张图",
-      "药工都安顿下了。你带走的副图，还我一趟吧。趁咱们还在古道，或回听松行前居时都成。",
+      "药工都安顿下了。劳你把那张副图还给我吧。趁咱们还在古道，或回听松行前居时都成。",
     );
   return out;
 }

@@ -96,7 +96,7 @@ it("古渡岸上先对尺，独行时只留副图夹，返渡理页，离开后�
     marker().click();
     await nextTick();
     expect(shore()?.getAttribute("data-pose")).toBe("unfold");
-    expect(host.textContent).toContain("你跟我走一程");
+    expect(host.textContent).toContain("你来陪我走一程");
     expect(host.querySelector(".replies")?.textContent).toContain("接过绳头");
     const declined = run(read, { type: "correspondence", action: { kind: "decline", letter } });
     await show(work(declined, opens - invited.month));

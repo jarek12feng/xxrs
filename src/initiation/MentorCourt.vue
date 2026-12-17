@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
 import { ref } from 'vue';
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
@@ -6,7 +7,7 @@ import CharacterSprite from '../presentation/CharacterSprite.vue';
 import { heroArt } from '../presentation/art';
 import type { State } from '../core';
 
-defineProps<{ game: State; speaker: string; speech: string }>();
+defineProps<{ game: State; speaker: string; speech: string; salutation: string }>();
 const greeting = ref<InstanceType<typeof DialoguePanel>>();
 const halls = {
   none: { name: '山下药集 · 车马行', story: '', image: '/scenes/mountain-market.jpg', actor: '/art/characters/market-steward.webp' },
@@ -24,7 +25,9 @@ const halls = {
         <img :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
       </button>
     </div>
-    <DialoguePanel ref="greeting" :key="speaker" :content="speech" class="greeting"><strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
+    <DialoguePanel ref="greeting" :key="speaker" :content="speech" class="greeting">
+      <PlayerLine :name="game.name" :line="salutation" />
+      <strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
       <details v-if="halls[game.journey.branch].story"><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
     </DialoguePanel>
   </section>

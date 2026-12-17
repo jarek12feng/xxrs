@@ -57,6 +57,6 @@ function obstacleReply(s: State, place: 'peak' | 'sea', encounter: Encounter) {
     return "药圃挨过一次糟蹋。你们带的是药，还是来取药的刀？";
   }
   if (encounter.outcome === "loss") return "你上回退得倒快。图还揣着么？把手从剑柄上拿开，再递过来。";
-  return place === "peak" ? "那张图留在石头上。你再往前走一步，我就收阵。"
-    : "船靠岸之前，把怀里的图交给我。";
+  return place === "peak" ? "把图搁石头上，慢慢往后退。再敢往前挪一步，我就收阵！"
+    : "想靠岸？先把怀里那张图掏出来。";
 }

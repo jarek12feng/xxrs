@@ -2,10 +2,11 @@ import { executeBattleAction, startRealmBattle, type CombatArt } from "../combat
 import { awardContestMilestones } from "../golden-core/rules";
 import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
-import { gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { contestRank, NOTICE_MONTHS } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
+import { contestDamageLead, contestPressure, contestReaction } from "./last-stand";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
   | { kind: "move"; move: Move; art?: CombatArt }
@@ -144,29 +145,34 @@ export function contestError(s: State, a: ContestAction): string {
 }
 export function contestArtContext(s: State) {
   const { duel } = s.sectContest;
-  const peer = contestPeer(s.sectContest);
-  if (!duel || !peer) return null;
+  const pressure = contestPressure(s.sectContest);
+  if (!duel || !pressure) return null;
   return gameArtContext(s, {
     previous: duel.effect || "none",
+    chain: chainWindow(duel, duel.maxHp ?? foundationPower(s).hp),
     opponent: "human",
-    tell: peer.pattern[duel.turn % peer.pattern.length]!,
+    tell: pressure.response,
     terrain: "plain",
   });
 }
 export function contestExchange(s: State, move: Move, art?: CombatArt) {
   const t = s.sectContest;
-  if (!t.duel) return null;
+  const pressure = contestPressure(t);
+  if (!t.duel || !pressure) return null;
   const context = art !== undefined ? contestArtContext(s) : null;
   if (art !== undefined && (!art || typeof art !== "string" || gameArtError(context, move, art))) return null;
-  return tacticalPreview(s, {
+  const { responses, feedback, adjustments } = contestReaction(pressure, move, art);
+  const exchange = tacticalPreview(s, {
     move,
     art: art && context ? { id: art, context } : undefined,
-    encounter: contestPeer(t)!,
+    encounter: { ...contestPeer(t)!, responses },
+    adjustments,
     battle: t.duel,
     effect: t.duel.effect,
     arrayCore: false,
     power: foundationPower(s),
   });
+  return exchange && { ...exchange, feedback };
 }
 export function contestRound(s: State, move: Move, art?: CombatArt) {
   const d = s.sectContest.duel;
@@ -222,21 +228,19 @@ export function runContest(
   }
   if (a.kind === "move") {
     const d = t.duel!;
-    const foe = contestPeer(t)!;
-    const beat = d.turn % foe.pattern.length;
     const turn = contestRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
-    const miss = p.correct ? "" : foe.misses[beat]!;
+    const contact = p.feedback;
     record(
       s,
-      `${miss}你化去对方 ${turn.damage} 气势，承受 ${turn.incoming}${turn.herbs ? `，耗灵草 ${turn.herbs}` : ""}${turn.healing ? `，回气 ${turn.healing}` : ""}。${p.note}`,
+      `${contact}${contestDamageLead}${turn.damage} 气势，承受 ${turn.incoming}${turn.herbs ? `，耗灵草 ${turn.herbs}` : ""}${turn.healing ? `，回气 ${turn.healing}` : ""}。${p.note}`,
     );
-    if (turn.outcome === "win") end("win", false, a.art ? t.last : "");
-    else if (turn.outcome === "loss") end("loss", true, a.art ? t.last : miss);
+    if (turn.outcome === "win") end("win", false, a.art ? t.last : p.correct ? contact : "");
+    else if (turn.outcome === "loss") end("loss", true, a.art ? t.last : contact);
   }
   if (a.kind === "withdraw") end("loss", false);
   if (a.kind === "leave") {

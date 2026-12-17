@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
 import type { sideClosure } from './side-closure';
 import type { ActionReceipt } from '../action-feedback';
 import { formatStones } from '../economy';
@@ -6,12 +7,13 @@ defineProps<{ closure:NonNullable<ReturnType<typeof sideClosure>>; receipt?:Acti
 </script>
 <template>
   <section class="side-closure" aria-label="此地留下的变化">
+    <PlayerLine v-if="receipt" :name="closure.player" :line="closure.reply" />
     <div class="scene-response"><img v-if="closure.side==='snow' && closure.portrait" :src="closure.portrait" :alt="closure.speaker" /><p>{{closure.scene}}</p></div>
     <div v-if="receipt" class="handover" role="status">
-      <strong>{{ closure.side === 'inn' ? '歇脚之后' : '本次交接' }}</strong>
+      <strong>{{ closure.side === 'inn' ? (closure.done ? '歇脚之后' : '亭中安顿') : '本次交接' }}</strong>
       <ul v-if="receipt.changes.length"><li v-for="c in receipt.changes" :key="c.label">{{c.label}}：{{c.label==='灵石'?formatStones(c.before):c.before}} → {{c.label==='灵石'?formatStones(c.after):c.after}}</li></ul>
-      <p v-else-if="closure.side === 'inn'">你原本无伤，热汤下肚，手指也暖了。</p>
-      <p v-else>这次相助已记下，没有额外物资进出。</p>
+      <p v-else-if="closure.side === 'inn' && closure.done">你原本无伤，{{ closure.outcome === 'leave' ? '吃过一碗热面' : '热汤下肚' }}，手指也暖了。</p>
+      <p v-else-if="closure.side !== 'inn'">这次相助已记下，没有额外物资进出。</p>
       <p v-for="u in receipt.unlocks" :key="u">{{u}}</p>
     </div>
     <p v-if="closure.kept" class="kept">{{closure.kept}}</p>

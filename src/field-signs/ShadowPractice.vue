@@ -1,5 +1,14 @@
 <script setup lang="ts">
+import RivalFrames from "../scene2d/combat/RivalFrames.vue";
+import ShadowFinish from "../scene2d/combat/ShadowFinish.vue";
+import CombatAccent from "../scene2d/combat/CombatAccent.vue";
+import { combatArts, type CombatArt, type Move } from "../combat";
+import GearReport from "../feedback/GearReport.vue";
+import { gearImpact, type GearImpact } from "../feedback/gear-impact";
 import { usePracticeScore } from "../presentation/practice-score";
+import ShadowPledge from "./ShadowPledge.vue";
+import ShadowGoals from "./ShadowGoals.vue";
+import { shadowGoals, goalResult, goalReward, type ShadowGoal } from "./shadow-goal";
 import RivalField from "./RivalField.vue";
 import { computed, ref, shallowRef } from "vue";
 import type { State, Intent } from "../world";
@@ -24,8 +33,13 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const panel = ref<HTMLDialogElement>();
 const available = computed(() => (canRehearse(props.game) ? shadows.filter((k) => hasFaced(props.game, k)) : []));
 const r = shallowRef<Bout>();
+const gear = shallowRef<GearImpact>();
 const priorBest = ref<number>();
 const path: Stroke[] = [];
+const commits:number[] = [];
+const armed = ref(false);
+const replay = ref(false);
+const prize = ref("");
 const reward = {
   raider: "筑基再入古阵，可辨出石影真身，腾身抢攻。",
   badger: "再赴药谷，可牵根搭桥过逆流。",
@@ -52,13 +66,20 @@ const hero = computed(() =>
 );
 const improved = computed(
   () =>
-    r.value?.outcome === "win" && r.value.hard && (!record.value?.best || record.value.best > r.value.battle.turn),
+    r.value?.outcome === "win" && r.value.hard && (r.value.challenge ?
+       !goalResult(r.value) && !record.value?.vows?.some(v => v.goal === r.value?.challenge?.goal) :
+       (!record.value?.best || record.value.best > r.value.battle.turn)),
 );
 
-function start(foe: Shadow, hard: boolean) {
+function start(foe: Shadow, hard: boolean, goal?:ShadowGoal) {
+  commits.length = 0;
+  armed.value = false;
+  replay.value = !!goal && !!props.game.qiJourney.shadows?.[foe]?.vows?.some(v=>v.goal===goal);
+  prize.value = isMaster(foe) ? goalReward(props.game, foe).label : "";
   path.length = 0;
+  gear.value = undefined;
   priorBest.value = hard ? props.game.qiJourney.shadows?.[foe]?.best : undefined;
-  r.value = openShadow(props.game, foe, hard);
+  r.value = openShadow(props.game, foe, hard, goal);
 }
 function show() {
   const foe = available.value.at(-1)!;
@@ -67,12 +88,19 @@ function show() {
 }
 function submit() {
   if (!r.value || props.busy || !improved.value) return;
-  emit("act", { type: "shadowDuel", action: { foe: r.value.foe, strokes: [...path] } });
+  emit("act", { type: "shadowDuel", action: { foe: r.value.foe, strokes: [...path], ...(r.value.challenge ? {goal:r.value.challenge.goal, commits:[...commits]} : {}) } });
 }
 function hit(id: Stroke) {
   if (!r.value || props.busy) return;
-  const next = shadowStroke(props.game, r.value, id);
-  if (!next) return;
+  const before = r.value;
+  const next = shadowStroke(props.game, before, id, armed.value);
+  if (!next?.exchange) return;
+  const art = Object.hasOwn(combatArts, id) ? id as CombatArt : undefined;
+  gear.value = gearImpact(props.game, next.exchange, art,
+    (state, basic) => shadowStroke(state, before, basic ? next.previous as Move : id, armed.value)?.exchange,
+    gear.value);
+  if (armed.value) commits.push(before.battle.turn);
+  armed.value = false;
   path.push(id);
   r.value = next;
   if (improved.value) submit();
@@ -118,6 +146,8 @@ function hit(id: Stroke) {
             >
             <b>{{ beat?.title }}</b>
           </div>
+          <ShadowPledge v-if="r.challenge" :trial="r.challenge" :armed="armed"
+            :failed="r.outcome !== 'ongoing' && !!goalResult(r)" />
           <div class="fighter" :key="r.battle.turn" :class="{ moving: r.battle.turn }">
             <img :src="hero.src" alt="" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" />
           </div>
@@ -131,12 +161,15 @@ function hit(id: Stroke) {
           />
           <div
             v-if="r.foe !== 'seal'"
-            class="enemy"
-            :key="'foe' + r.battle.turn"
+            class="enemy duelist"
             :class="{ moving: r.battle.turn }"
           >
-            <img :src="opponents[r.foe].image" alt="" />
+            <img :key="r.battle.turn" :src="opponents[r.foe].image" alt="" />
+            <RivalFrames v-if="master" :name="master.name" :phase="r.battle.turn ? 'brief' : undefined" :turn="r.battle.turn" :duration="460" />
           </div>
+          <ShadowFinish v-if="r.outcome === 'win'" :lead="game.realm - (master?.realm ?? 0)" :turn="r.battle.turn" :foe="r.foe" />
+          <CombatAccent v-if="r.battle.turn && r.outcome !== 'loss'" :key="'parry'+r.battle.turn"
+            :blade="r.previous === 'strike'" :broken="r.answered" landed :clutch="r.reversal" :bond="r.bond" />
           <i v-if="r.battle.turn" :key="'cut' + r.battle.turn" :class="r.previous" />
           <strong v-if="r.outcome !== 'ongoing'">{{
             r.outcome === "loss" ? "阵影未散" : r.battle.turn === 1 ? "一合破影" : r.battle.turn + " 合破影"
@@ -155,16 +188,17 @@ function hit(id: Stroke) {
             <button :disabled="busy" :aria-pressed="!r.hard" @click="start(r.foe, false)">
               {{ master ? "拆解起手" : "重温旧招" }}
             </button>
-            <button :disabled="busy" :aria-pressed="r.hard" @click="start(r.foe, true)">
+            <button :disabled="busy" :aria-pressed="r.hard && !r.challenge" @click="start(r.foe, true)">
               挑战变招 · {{ shadowArt(r.foe) }}
             </button>
             <span v-if="record?.first">首胜 {{ record.first }} 合</span>
-            <span v-if="priorBest && r.outcome === 'win' && priorBest > r.battle.turn">
+            <span v-if="!r.challenge && priorBest && r.outcome === 'win' && priorBest > r.battle.turn">
               此前最快 {{ priorBest }} 合 · 快了 {{ priorBest - r.battle.turn }} 合
             </span>
             <span v-else-if="record?.best">变招最快 {{ record.best }} 合</span>
-            <span v-else>首破变招可悟收势</span>
+            <span v-else>首破变招可悟收势{{ master ? "，开启护人、保药与限合试炼" : "" }}</span>
           </div>
+          <ShadowGoals v-if="master && record?.best && r.hard && (r.challenge || r.battle.turn===0 || r.outcome!=='ongoing')" :bout="r" :vows="record.vows" :busy="busy" :replay="replay" :reward="prize" :armed="armed" @arm="armed=!armed" @choose="start(r!.foe,true,$event)" />
           <template v-if="r.outcome === 'ongoing'">
             <p>
               第 {{ r.battle.turn + 1 }} / 10 合　{{ beat?.tell }} <small>阵中余草 {{ r.herbs }}</small>
@@ -180,11 +214,13 @@ function hit(id: Stroke) {
                 {{ m.name }}<small v-if="m.error">{{ m.error }}</small>
               </button>
             </div>
-            <small v-if="master" class="lesson">{{ r.miss || (record?.best ? lesson : master.lesson) }}</small>
+            <small v-if="r.challenge" class="lesson">{{ shadowGoals[r.challenge.goal].hint }}</small>
+            <small v-else-if="master" class="lesson">{{ r.miss || (record?.best ? lesson : master.lesson) }}</small>
             <small v-else-if="insight">{{ insight }}</small>
             <small v-else-if="r.hard">阵影会循你的出手改招。错过破绽，反扑更重。</small>
           </template>
           <template v-else>
+            <GearReport v-if="gear" :gear="gear" label="试招器物战果" />
             <p v-if="r.outcome === 'loss'">
               {{ r.battle.hp === 0 ? "气势已尽" : "十合已过" }}。{{
                 r.miss ||
@@ -192,7 +228,7 @@ function hit(id: Stroke) {
                 (r.hard ? "阵影每两合变招，留心它如何接你的招。" : "研修主诀或换件灵器，再来试招。")
               }}未增伤势。
             </p>
-            <p v-else-if="r.hard">
+            <p v-else-if="r.hard && !r.challenge">
               {{
                 record?.best
                   ? "「" + shadowArt(r.foe) + "」收势已入战法。" + lesson
@@ -201,8 +237,8 @@ function hit(id: Stroke) {
                     : "此次成绩尚未记下。"
               }}{{ master ? "" : insight }}
             </p>
-            <p v-else-if="master">{{ master.lesson }}</p>
-            <p v-else>
+            <p v-else-if="master && !r.challenge">{{ master.lesson }}</p>
+            <p v-else-if="!r.challenge">
               {{
                 record?.first && record.first > r.battle.turn
                   ? "比首胜少用 " + (record.first - r.battle.turn) + " 合。"
@@ -213,7 +249,7 @@ function hit(id: Stroke) {
             <button v-if="!r.hard && r.outcome === 'win'" :disabled="busy" @click="start(r.foe, true)">
               接下变招
             </button>
-            <button :disabled="busy" @click="start(r.foe, r.hard)">再试一场</button>
+            <button :disabled="busy" @click="start(r.foe, r.hard, r.challenge?.goal)">再试一场</button>
           </template>
         </div>
       </template>
@@ -415,7 +451,8 @@ button small {
   .omen b {
     animation: press 0.4s ease-out;
   }
-  .enemy.moving {
+  .enemy.moving > img,
+  .enemy.moving:has(> .rival-frames) {
     animation: recoil 0.46s ease-out;
   }
   .ground > i {

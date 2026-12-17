@@ -521,6 +521,8 @@ function selectObject(id: string, focusOptions = false) {
   const atWork = estateDay.value && ["estate-worker", "revisit", "estate-life", "encounter", "closure", "spring-appointment"].includes(id);
   const destination = id === "estate-lift" ? {x:16,y:88} : id === "estate-worker" && estateDay.value
     ? { x: estateDay.value.worker.foot.x < 47 ? 16 : 80, y: 88 }
+    : id === "estate-life" && estateDay.value && !estateHost.value && worker.value
+    ? { x: 81, y: 88 }
     : atWork && estateHost.value
     ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
     : id === "scout" && apprentice.value ? {x:51,y:88}
@@ -599,7 +601,7 @@ const hotspots = computed(() => [
   ...(props.mode === "journey" ? snowWitnesses(props.game, snowPull.value, active.value === "snow-jiheng") : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
-    speaker:"周雁回", speech:lossRound.value ? "先把握剑的手松一松。等你缓过劲，我再走一遍。你只管看我的脚。" : "你赢我的那一场，我还想再讨教两招。得空就来。",
+    speaker:"周雁回", speech:lossRound.value ? "握这么紧，手不酸呀？歇一歇，我再走一遍。这回你只看我的脚。" : "我还惦记着你赢我那一招呢。得空来松下，再陪我过两剑吧？",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(liftAvailable.value || (atEstate.value && active.value==="estate-lift")
@@ -612,7 +614,7 @@ const hotspots = computed(() => [
   ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),apprentice.value?.spot ?? oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowClosureArt(props.game, closure.value.outcome, closure.value.done) : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
-  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',labelOnly:true,x:58,y:57}] : []),
+  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:55,y:88}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,actorControl:!!estateHands.value,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
   ...(atWellEntrance.value ? [wellRim] : []),
@@ -833,6 +835,7 @@ function cultivationOutlookAct(intent: Intent) {
         <span class="prop-art infirmary-sign"><img src="/art/foundation-journey/tingyu-rest-sign-v1.webp" alt="" /><b>侧院</b></span>
       </template>
       <template v-if="atFerryShore" #prop-pact><FieldWritingTable image="/art/items/route-map.webp" /></template>
+      <template #prop-estate-life><FieldWritingTable image="/art/items/herbs.webp" /></template>
       <template #prop-estate-lift>
         <RootBasket :active="liftStage!=='still'" :steady="liftStage==='held' || !liftAvailable" />
       </template>
@@ -1599,6 +1602,8 @@ function cultivationOutlookAct(intent: Intent) {
 .foundation-panel :deep(.narrative-stage) {
   min-width: 0;
 }
+/* The desk stands in front of the rotating workers, including the transparent edges of their sprites. */
+.foundation-panel :deep(.narrative-hotspot[data-hotspot="estate-life"]) { z-index: 2; }
 .foundation-panel :deep(.narrative-world:has([data-hotspot="smith"]) > .world-figures) {
   isolation: isolate;
 }

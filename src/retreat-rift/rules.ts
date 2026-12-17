@@ -1,3 +1,4 @@
+import { closerWin, validCloseCall, recall, type CloseCall } from "./close-call";
 import { hiddenCache } from "./wonders";
 import { collect } from "../treasures/rare";
 import type { State } from "../world";
@@ -16,6 +17,7 @@ interface Base {
   mark: number;
   seed: number;
   signs: Sign[];
+  closest?: CloseCall;
 }
 export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; path: Step[]; initial: number });
 export type RiftAction = { step: Step | "leave" | "take"; index: number };
@@ -122,7 +124,7 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number) {
       ? materialText(realm, stock) + " 株" + (stock > baseStock + extraStock ? "（含余韵化草 1 株）" : "")
       : "",
     herbs ? "灵草 +" + herbs : "",
-    cache?.prize ? "稀有灵器「" + rareRelics[cache.prize].name + "」" : "",
+    cache?.prize ? "灵器「" + rareRelics[cache.prize].name + "」" : "",
     sign ? "悟得「" + signNames[sign] + "」" : "",
   ]
     .filter(Boolean)
@@ -153,7 +155,8 @@ export function actRift(input: State, a: RiftAction, id: string) {
   const s = structuredClone(input);
   if (site.fresh) s.seed = seed;
   s.herbs = r.herbs;
-  const base = { realm, seed, mark: level(s), signs: [...(prev?.signs ?? [])] };
+  const base: Base = { realm, seed, mark: level(s), signs: [...(prev?.signs ?? [])] };
+  if (s.rift?.closest) base.closest = s.rift.closest;
   const label = ground.name + " · 第" + (r.layer + 1) + "重";
   if (a.step === "take") {
     const loot = spoils(s, realm, seed, r.layer);
@@ -169,6 +172,8 @@ export function actRift(input: State, a: RiftAction, id: string) {
       if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
     }
     if (loot.sign) base.signs.push(loot.sign);
+    const feat = closerWin(base.closest, r, s.month, realm, seed);
+    if (feat) base.closest = feat;
     s.rift = { ...base, phase: "taken", mark: level(s) };
     const form =
       loot.sign &&
@@ -177,7 +182,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     return record(
       s,
       id,
-      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (form || ""),
+      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
     );
   }
   if (a.step === "leave" || r.outcome === "loss") {
@@ -222,10 +227,12 @@ export function validRift(s: State) {
     new Set(v.signs).size !== v.signs.length
   )
     return false;
+  const extra = Object.hasOwn(v, "closest") ? 1 : 0;
+  if (extra && (!v.closest || !validCloseCall(v.closest, s.month, v.realm))) return false;
   if (v.realm === s.realm && !(level(s) >= v.mark)) return false;
-  if (v.phase !== "active") return (v.phase === "lost" || v.phase === "taken") && Object.keys(v).length === 5;
+  if (v.phase !== "active") return (v.phase === "lost" || v.phase === "taken") && Object.keys(v).length === 5 + extra;
   if (
-    Object.keys(v).length !== 7 ||
+    Object.keys(v).length !== 7 + extra ||
     s.realm !== v.realm ||
     s.injury !== 0 ||
     !Number.isSafeInteger(v.initial) ||

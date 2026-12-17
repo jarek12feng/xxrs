@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BattleMemories from "./journal/BattleMemories.vue";
+import { journalText } from "./journal/entry-text";
 import ChronicleView from './proof-chronicle/ChronicleView.vue';
 import ProofChoice from './proof-chronicle/ProofChoice.vue';
 import PersonalNoteEditor from "./journal/PersonalNoteEditor.vue";
@@ -29,6 +31,7 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
       <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
     </div>
     <ProofChoice :game="game" :busy="busy" context="home" @act="emit('act', $event)" />
+    <BattleMemories :game="game" />
     <ChronicleView :game="game" />
     <details><summary>眼下的方向</summary><p>{{ goal }}</p></details>
     <section aria-label="近期记录">
@@ -38,11 +41,11 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
         <small>{{ entry.month ? "第 " + entry.month + " 月" : "启程之初" }}</small>
         <details v-if="entry.text.length > 72" class="recent-entry">
           <summary>
-            <span class="recent-entry-text">{{ entry.text }}</span>
+            <span class="recent-entry-text">{{ journalText(entry.text) }}</span>
             <span class="recent-entry-expand">查看全文</span><span class="recent-entry-collapse">收起</span>
           </summary>
         </details>
-        <p v-else>{{ entry.text }}</p>
+        <p v-else>{{ journalText(entry.text) }}</p>
       </article>
     </section>
     <details v-if="revisitMemories.length" aria-label="旧地回应">
@@ -63,7 +66,7 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
     </details>
     <details v-if="older.length" class="journal-history">
       <summary>较早的行路记录 · {{ game.log.length - recentCount }} 条</summary>
-      <article v-for="(entry, i) in older" :key="i" class="journal-entry"><small>{{ entry.month ? "第 " + entry.month + " 月" : "启程之初" }}</small><p>{{ entry.text }}</p></article>
+      <article v-for="(entry, i) in older" :key="i" class="journal-entry"><small>{{ entry.month ? "第 " + entry.month + " 月" : "启程之初" }}</small><p>{{ journalText(entry.text) }}</p></article>
       <button v-if="remaining > 0" @click="olderCount += 20">再看较早的记录 · 还有 {{ remaining }} 条</button>
     </details>
   </section>

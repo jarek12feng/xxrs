@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import { computed, onMounted, ref } from "vue";
 import type { State } from "../world";
 import { heroArt } from "../presentation/art";
@@ -38,7 +39,10 @@ function release(choice: "send" | "catch") {
       <i v-if="finish === 'send' && game.realm" class="print second"></i>
     </div>
     <CharacterSprite class="hero" :character="heroArt(game.social.gender, game.realm)" :label="game.name" :pose="heroPose" :facing="1" />
-    <PeerSprite class="rival" :peer="peer.id" :pose="pressing ? 'step' : 'talk'" :name="peer.name" />
+    <div class="rival duelist" :data-pose="pressing ? 'step' : 'talk'">
+      <PeerSprite :peer="peer.id" :pose="pressing ? 'step' : 'talk'" :name="peer.name" />
+      <RivalFrames :name="peer.name" :phase="frame === 'contact' ? 'brief' : undefined" :duration="520" />
+    </div>
     <div v-if="!finish" class="contact" aria-hidden="true"></div>
     <div class="actions">
       <template v-if="!finish">

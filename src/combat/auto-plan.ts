@@ -1,3 +1,4 @@
+import { isChainArt } from "./chain";
 import { combatArts, combatArtHerbs, combatArtSetupError, type CombatArt } from "./arts";
 import { availableStyle, styleScore } from "./style-decision";
 import { moves, type BattleOutcome, type TurnExchange } from "./types";
@@ -51,6 +52,7 @@ export function autoDecision(
   for (const { id, disabled, warning, forecast } of options) {
     if (disabled || !forecast || !(forecast.herbs <= remainingHerbs)) continue;
     if (id === planned) return { id };
+    if (isChainArt(id)) continue;
 
     // 回气只在承受这一击后结算。策略无安全招式时交还手动操作。
     const { damage, incoming, healing, herbs } = forecast;

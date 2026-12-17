@@ -1,3 +1,4 @@
+import { ascendantReaction } from "./ascendant";
 import { spiritExchange, spiritOrders, type SpiritOrder, type SpiritPool } from "./spirit-order";
 import { tacticalEffects as bonuses } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
@@ -23,6 +24,8 @@ export interface ActionContext {
   battle: Readonly<BattleState>;
   profile: CombatProfile;
   effect: string;
+  /** A sealed trial may know the previous move without allowing ordinary equipment sequences. */
+  ascendantPrevious?: string;
   arrayCore?: boolean;
   /** An already falling hazard still lands even when its source is dispersed. */
   retaliateOnDefeat?: boolean;
@@ -42,6 +45,7 @@ export function previewAction({
   profile: originalProfile,
   units,
   effect,
+  ascendantPrevious = effect,
   arrayCore = false,
   retaliateOnDefeat = false,
   rules = "standard",
@@ -136,6 +140,12 @@ export function previewAction({
   const activeArt = art ? applyCombatArt(art.context, art.id, damage, incoming, { hp:d.hp, max:power.hp }) : null;
   if (activeArt) {
     damage = activeArt.damage; incoming = activeArt.incoming; note += activeArt.note;
+  }
+  const reaction = ascendantReaction(profile.ascendant, ascendantPrevious, move, correct, incoming, d.hp, power.hp);
+  if (reaction) {
+    damage += reaction.damage;
+    incoming -= reaction.blocked;
+    note += reaction.note;
   }
   if (profile.pressure) {
     const pressure = profile.pressure;

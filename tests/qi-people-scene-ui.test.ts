@@ -61,7 +61,7 @@ it('点裴铸的立绘听败退后问伤，补给和重试费用留在现场操�
  }
  const panel=await openHotspot(s,'smith');
  const speech=document.querySelector('[aria-label="人物对白"]');
- expect(speech?.textContent).toContain('护腕先松松');
+ expect(speech?.textContent).toContain('把护腕松开');
  expect(speech?.textContent).not.toContain('灵石');
  expect(panel.textContent).toContain('当前伤势 1');
  expect(panel.textContent).toContain('耗时一月');

@@ -22,11 +22,11 @@ it("问铃声后逐句呈现，跳过渐显仍能听完陆迟在渡口的见闻"
     await nextTick();
     [...host.querySelectorAll("button")].find(b => b.textContent?.includes("问起铃声"))!.click();
     await nextTick();
-    expect(host.querySelector('.speech-content')?.textContent).not.toContain('我会在山口等你');
+    expect(host.querySelector('.speech-content')?.textContent).not.toContain('我在山口等你');
     const speech = await readDialogue(host);
-    expect(speech).toContain("父亲说过，听见三声铃");
-    expect(speech).toContain("最后一声却像贴着船篷响");
-    expect(speech).toContain("我会在山口等你");
+    expect(speech).toContain("我爹说，等我听见三声铃");
+    expect(speech).toContain("最后一声就贴着船篷响");
+    expect(speech).toContain("我在山口等你");
   } finally { app.unmount(); host.remove(); }
 });
 
@@ -66,6 +66,6 @@ it("获救药工在现场说出成株去留的对白", async () => {
   try {
     host.querySelector<HTMLButtonElement>('[data-object="worker"]')!.click();
     await nextTick();
-    expect(host.querySelector(".speech-content")?.textContent).toContain("带回去，今夜就能用；留下来，明年这片山还会有药。");
+    expect(host.querySelector(".speech-content")?.textContent).toContain("渡口还有人等着这药救急呢，今夜就得用。可要是全采了，明年上哪儿找去呀？");
   } finally { app.unmount(); host.remove(); }
 });

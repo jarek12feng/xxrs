@@ -1,9 +1,9 @@
+import { loadoutPreview } from "../src/feedback/loadout-preview";
 import { expect, it } from "vitest";
 import { dispatch } from "../src/core";
 import {
   evaluateEquipment,
   equipmentTurnEffect,
-  loadoutPreview,
 } from "../src/equipment";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { computed, ref } from "vue";
 import type { State } from "../../core";
 import { pilotArt, availableLines, lines } from "./pilot";
-import { greeting, lineRule, tied } from "./story";
+import { greeting, lineRule, tied, pilotReply } from "./story";
 import { lizhaoQuote, type LizhaoAction } from "../rules";
 
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -61,7 +62,10 @@ const choices = computed(() =>
             ? "药签背面 · 贺崇一份"
             : "渡灯社　阿满"
       }}</b>
-      <p v-if="pilot">{{ tied(pilot) }}</p>
+      <template v-if="pilot">
+        <PlayerLine :name="game.name" :line="pilotReply(game)" />
+        <p>{{ tied(pilot) }}</p>
+      </template>
       <p v-else-if="story">
         那年我在头一条船上，浪一打，人就出了船舷。贺叔一把捞住我，右手叫这缆勒得见了骨。我娘在第四条船上。……她没上来。
       </p>

@@ -87,6 +87,7 @@ export function foe(s: State, field: Field, power = readiness(s, 1)) {
     power.hp,
     base.hp,
     base.pattern[b.turn % base.pattern.length]!,
+    f.previous,
   );
   return { ...base, pattern: [current.response], pressure: current };
 }
@@ -128,6 +129,7 @@ export function warArtContext(s: State, position = warPosition(s)) {
   if (!f || !position) return null;
   return gameArtContext(s, {
     previous: f.previous ?? "none",
+    chain: { hp: f.battle.hp, maxHp: position.power.hp, turn: f.battle.turn },
     opponent: "human",
     tell: position.enemy.pressure!.response,
     terrain: f.field === "valley" || f.field === "trialBank" ? "frost" : "plain",

@@ -1,3 +1,4 @@
+import { ascendantReaction, type Ascendant } from "./ascendant";
 import {spiritExchange,type SpiritPool,type SpiritOrder} from "./spirit-order";
 import { arenaSpring } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
@@ -9,6 +10,8 @@ export interface ArenaBattle extends BattleState {
   maxHp: number;
 }
 export interface ArenaProfile {
+  ascendant?: Ascendant;
+  previous?: string;
   main: string | null;
   support: string | null;
   attackBase: number;
@@ -83,6 +86,12 @@ function prepareArenaAction({
   if(art && (combatArtError(art.context,art.id) || combatArts[art.id].move !== (stance==='break'?'strike':stance==='endure'?'guard':'discern')))throw new RangeError('Invalid arena art');
   const active=art ? applyCombatArt(art.context,art.id,damage,incoming,{ hp:d.hp, max:d.maxHp }) : null;
   if(active){damage=active.damage;incoming=active.incoming;}
+  const move = stance === "break" ? "strike" : stance === "endure" ? "guard" : "discern";
+  const reaction = ascendantReaction(profile.ascendant, profile.previous ?? "", move, correct, incoming, d.hp, d.maxHp);
+  if (reaction) {
+    damage += reaction.damage;
+    incoming -= reaction.blocked;
+  }
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
@@ -90,10 +99,9 @@ function prepareArenaAction({
   const spring = basicSpring && profile.herbs >= arenaSpring.herbs;
   const heal = active ? active.healing :
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
-  const move=stance==="break"?"strike":stance==="endure"?"guard":"discern";
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct):undefined;
   return {
-    channel,correct, damage, incoming, heal, note: active?.note,
+    channel,correct, damage, incoming, heal, note: reaction ? (active?.note ?? "") + reaction.note : active?.note,
     active: active ? true : undefined,
     herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
     firstStrike: blade, breath, basicSpring,

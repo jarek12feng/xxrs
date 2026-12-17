@@ -31,8 +31,8 @@ export function teachingGreeting(s: State, source: TeachingSource): string[] {
     ? ['你又来了。坐吧。上回那法子回去试了，可还顺手？']
     : ['这边避风些。道友，坐。', '心里正琢磨着什么？慢慢说。'];
   return returned
-    ? ['道友上回留下的批注，簿上收着呢。今日这一笔，要记在哪儿？']
-    : ['道友，案边还有个空座。沈前辈那册讲录归我管，想翻哪一页，我替你找。'];
+    ? ['我把您上回写的批注夹在簿里了。今儿接着往下记，还是另起一页？']
+    : ['道友，案边还有个空座。沈前辈那册讲录归我管，您想翻哪一页？我替您找。'];
 }
 
 export function teachingIntroduction(s: State, topic: TeachingTopic, source: TeachingSource, fieldProof = false) {
@@ -47,5 +47,5 @@ export function teachingIntroduction(s: State, topic: TeachingTopic, source: Tea
   }[topic];
   return show + setup + (present
     ? '“我瞧见了。你再做一遍，我在旁边看。”'
-    : '“这一处，沈前辈在页边也圈过。我把册子摊着，咱们对着看。”');
+    : '“巧了，沈前辈也在这里画过一个圈！我把册子摊开，咱们一处处对着看。”');
 }

@@ -1,16 +1,31 @@
+import {
+  shadowGoals,
+  canCommit,
+  goalEffect,
+  goalProgress,
+  goalResult,
+  goalReward,
+  type Challenge,
+  type ShadowGoal,
+} from "./shadow-goal";
 import { cultivationStageIndex } from "../progression";
 import { masterBeat, breakSeal } from "./master-beats";
 import { masters, isMaster, learnedCounter } from "./masters";
 import {
+  ascendantTrigger,
+  resonance,
+  type Rare,
+  ascendants,
   signNames,
   combatArts,
   executeBattleAction,
   moves,
   startRealmBattle,
   type CombatArt,
+  type TurnExchange,
   type Move,
 } from "../combat";
-import { gameArtContext, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArts, readiness, tacticalPreview } from "../combat/game";
 import { encounters } from "../expedition/content";
 import { qiSites } from "../qi-journey/content";
 import { activityInterruption } from "../scene-activity";
@@ -28,7 +43,7 @@ export function shadowArt(foe: Shadow) {
   return isMaster(foe) ? masters[foe].art : signNames[shadowSigns[foe]];
 }
 export type Stroke = Move | CombatArt;
-export type ShadowClaim = { foe: Shadow; strokes: Stroke[] };
+export type ShadowClaim = { foe: Shadow; strokes: Stroke[]; goal?: ShadowGoal; commits?: number[] };
 const answers = { strike: "guard", guard: "discern", discern: "strike" } as const;
 const shifts = {
   raider: {
@@ -51,7 +66,7 @@ const shifts = {
 export function canRehearse(s: State) {
   return s.adventure.step === "done" && !s.shortLoops.work && !activityInterruption(s);
 }
-export function openShadow(s: State, foe: Shadow, hard: boolean) {
+export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGoal) {
   const e = opponents[foe];
   const realm = isMaster(foe) ? masters[foe].realm : 0;
   // The gate uses unscaled body/spirit units, including on the actual stone steps.
@@ -59,13 +74,19 @@ export function openShadow(s: State, foe: Shadow, hard: boolean) {
     foe === "seal"
       ? startRealmBattle({ realm: 0 }, readiness(s, 1).hp, hard ? e.hard : e.hp, 0)
       : startRealmBattle(s, readiness(s).hp, hard ? e.hard : e.hp, realm);
+  const challenge: Challenge | undefined = goal ? { goal, count: 0, charged: false, note: "" } : undefined;
   return {
+    challenge,
+    answered: false,
+    bond: undefined as Rare | undefined,
+    reversal: false,
     foe,
     hard,
     battle,
     previous: "none" as string,
     herbs: 3,
     outcome: "ongoing" as "ongoing" | "loss" | "win",
+    exchange: undefined as TurnExchange | undefined,
     line: "",
     miss: "",
   };
@@ -87,6 +108,7 @@ function context(s: State, r: Bout) {
   return gameArtContext(
     { ...s, herbs: r.herbs },
     {
+      chain: isMaster(r.foe) ? chainWindow(r.battle) : undefined,
       previous: r.previous,
       opponent: r.foe === "seal" ? "array" : r.foe === "raider" || isMaster(r.foe) ? "human" : "beast",
       tell: shadowBeat(r).move,
@@ -97,7 +119,9 @@ export function shadowOptions(s: State, r: Bout) {
   const skills = gameArts(context(s, r));
   return [
     ...Object.entries(moves).map(([id, name]) => ({ id: id as Stroke, name, error: "", hint: "" })),
-    ...skills.filter((a) => isMaster(r.foe) || ["swordRush", "qiWave", "springBind", "vialStream"].includes(a.id)),
+    ...skills.filter(
+      (a) => isMaster(r.foe) || ["swordRush", "qiWave", "springBind", "vialStream"].includes(a.id),
+    ),
   ];
 }
 
@@ -131,7 +155,8 @@ function practiceExchange(s: State, r: Bout, move: Move, correct: boolean) {
 }
 
 // As in the first practice, the array lends herbs. Only a verified completed sequence is recorded.
-export function shadowStroke(s: State, r: Bout, id: Stroke): Bout | null {
+export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bout | null {
+  if (commit && !canCommit(r)) return null;
   if (r.outcome !== "ongoing") return null;
   const choice = shadowOptions(s, r).find((o) => o.id === id);
   if (!choice || choice.error) return null;
@@ -144,8 +169,13 @@ export function shadowStroke(s: State, r: Bout, id: Stroke): Bout | null {
   const alternative =
     r.foe === "gu" && (beat.undertow ? "strike" : beat.move === "guard" && late ? "strike" : "guard");
   const correct = beat.move === move || move === alternative;
-  const turn = executeBattleAction(r.battle, r.herbs, { resolution: "journey", turnLimit: 10 }, () =>
-    tacticalPreview(
+  const sheltered = r.foe === "seal" && r.hard && r.battle.turn % 3 === 2 && move === "guard";
+  const answered = correct || sheltered;
+  const exposure = goalEffect(r.challenge, commit, move, !!art, answered);
+  const holding = commit && r.challenge?.goal === "rush";
+  const turn = executeBattleAction(r.battle, r.herbs, { resolution: "journey", turnLimit: 10 }, () => {
+    const base = practiceExchange(s, r, move, correct);
+    const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
       {
         battle: r.battle,
@@ -159,13 +189,19 @@ export function shadowStroke(s: State, r: Bout, id: Stroke): Bout | null {
           ...(alternative ? { responses: [beat.move, alternative] } : {}),
         },
         art: art ? { id: art, context: context(s, r) } : undefined,
-        adjustments: practiceExchange(s, r, move, correct),
+        adjustments: exposure ? [...base, exposure] : base,
+        retaliateOnDefeat: holding,
       },
-    ),
-  );
+    );
+    // Holding the edge for the next blow cannot land a finisher, even against an old rival.
+    return quote && holding ? { ...quote, damage: Math.min(quote.damage, r.battle.enemy - 1) } : quote;
+  });
   if (!turn) return null;
-  const sheltered = r.foe === "seal" && r.hard && r.battle.turn % 3 === 2 && move === "guard";
+  const swept = turn.outcome === "win" && turn.battle.turn === 1;
+  const challenge = goalProgress(r, commit, move, answered, turn.remainingHerbs, swept);
+  const saved = challenge?.goal === "herbs" ? challenge.count - r.challenge!.count : 0;
   const counter = isMaster(r.foe) && learnedCounter(s, r.foe, r.previous, move, r.battle.turn, correct);
+  const high = s.treasures.ascendant?.active;
   const line =
     (counter
       ? "「" + shadowArt(r.foe) + "」"
@@ -176,6 +212,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke): Bout | null {
           : "错失「" + moves[beat.move] + "」时机") +
     " · " +
     choice.name +
+    (high && ascendantTrigger(high, r.previous, move) ? " · " + ascendants[high].art : "") +
     "　削势 " +
     turn.damage +
     " · 承伤 " +
@@ -184,9 +221,14 @@ export function shadowStroke(s: State, r: Bout, id: Stroke): Bout | null {
   return {
     ...r,
     battle: turn.battle,
-    herbs: turn.remainingHerbs,
+    exchange: turn.exchange,
+    herbs: turn.remainingHerbs - saved,
+    challenge,
+    answered,
+    bond: art ? resonance(context(s, r), move) : undefined,
+    reversal: turn.outcome === "win" && r.battle.hp * 4 <= r.battle.maxHp!,
     previous: move,
-    line,
+    line: challenge?.note ? line + " · " + challenge.note : line,
     miss: correct || sheltered ? "" : beat.risk,
     outcome: turn.outcome,
   };
@@ -205,26 +247,60 @@ export function settleShadow(input: State, claim: ShadowClaim, id: string): Stat
     !canRehearse(input)
   )
     return input;
-  const { foe, strokes } = claim;
+  const { foe, strokes, goal, commits } = claim;
   const previous = input.qiJourney.shadows?.[foe]?.best;
-  if (previous && previous <= strokes.length) return input;
-  let bout = openShadow(input, foe, true);
+  if (goal !== undefined) {
+    if (
+      typeof goal !== "string" ||
+      !Object.hasOwn(shadowGoals, goal) ||
+      !previous ||
+      !isMaster(foe) ||
+      input.qiJourney.shadows?.[foe]?.vows?.some((v) => v.goal === goal) ||
+      !Array.isArray(commits) ||
+      !commits.length ||
+      commits.length > strokes.length ||
+      !commits.every(
+        (n, i) => Number.isSafeInteger(n) && n >= 0 && n < strokes.length && (!i || commits[i - 1] < n),
+      )
+    )
+      return input;
+  } else if (commits !== undefined || (previous && previous <= strokes.length)) return input;
+  let bout = openShadow(input, foe, true, goal);
   for (const stroke of strokes) {
-    const next = shadowStroke(input, bout, stroke);
+    const next = shadowStroke(input, bout, stroke, commits?.includes(bout.battle.turn));
     if (!next) return input;
     bout = next;
   }
-  if (bout.outcome !== "win") return input;
+  if (bout.outcome !== "win" || goalResult(bout)) return input;
   const s = structuredClone(input);
   const records = (s.qiJourney.shadows ??= {});
-  records[foe] = { ...records[foe], best: strokes.length };
-  const text =
-    "破了" +
-    opponents[foe].name +
-    "的变招阵影，" +
-    strokes.length +
-    "合。" +
-    (previous ? "上回最快也要" + previous + "合。" : "悟得「" + shadowArt(foe) + "」的收势。");
+  let text: string;
+  if (goal && isMaster(foe)) {
+    const vows = (records[foe]!.vows ??= []);
+    const { hp, maxHp, turn } = bout.battle;
+    vows.push({ goal, month: s.month, turns: turn, hp, maxHp: maxHp!, herbs: bout.herbs });
+    const reward = goalReward(s, foe);
+    s.stones += reward.amount;
+    text =
+      opponents[foe].name +
+      " · 阵影试招「" +
+      shadowGoals[goal].name +
+      "」，" +
+      turn +
+      "合。" +
+      shadowGoals[goal].end +
+      reward.label +
+      "。";
+  } else {
+    records[foe] = { ...records[foe], best: strokes.length };
+    text =
+      "破了" +
+      opponents[foe].name +
+      "的变招阵影，" +
+      strokes.length +
+      "合。" +
+      (previous ? "上回最快也要" + previous + "合。" : "悟得「" + shadowArt(foe) + "」的收势。");
+  }
   s.log.unshift({ month: s.month, kind: "story", text });
   s.log = s.log.slice(0, 180);
   s.seen = [...s.seen, id].slice(-512);

@@ -3,10 +3,12 @@ import {
   combatArtError,
   type ArtContext,
   type CombatArt,
+  type CombatTool,
   type Move,
 } from "../combat";
+import { foundationPower } from "./power";
 import { getEquipment } from "../equipment";
-import { gameArtContext, gameArts } from "../combat/game";
+import { chainWindow, gameArtContext, gameArts } from "../combat/game";
 import type { State } from "../world";
 import { retreatWindow, swordPursuit } from "./sword-pursuit";
 import { frontierSurge } from "./frontier-current";
@@ -18,19 +20,20 @@ export function foundationArtContext(s: State): ArtContext | null {
   return {
     swordPursuit: swordPursuit(s),
     ...gameArtContext(s, {
-    previous: d.effect,
-    opponent:
-      d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
-        ? "human"
-        : d.id === "deer" || d.id === "salamander" || d.id === "moon"
-          ? "beast"
-          : "array",
-    tell: expectedMove(s),
-    terrain: ["estate", "salamander", "moon"].includes(d.id)
-      ? "wet"
-      : ["snow", "deer"].includes(d.id)
-        ? "frost"
-        : "plain",
+      previous: d.effect,
+      chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
+      opponent:
+        d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
+          ? "human"
+          : d.id === "deer" || d.id === "salamander" || d.id === "moon"
+            ? "beast"
+            : "array",
+      tell: expectedMove(s),
+      terrain: ["estate", "salamander", "moon"].includes(d.id)
+        ? "wet"
+        : ["snow", "deer"].includes(d.id)
+          ? "frost"
+          : "plain",
     }),
   };
 }
@@ -42,28 +45,23 @@ export function foundationArtError(s: State, move: Move, art?: CombatArt) {
   const error = combatArtError(c, art);
   return error || (combatArts[art].move !== move ? "招式与运功方式不符" : "");
 }
+const toolArts: Record<CombatTool, CombatArt> = {
+  sword: "swordRush",
+  cord: "windSnare",
+  bell: "bellWard",
+  mirror: "mirrorRay",
+  vial: "vialStream",
+  tideBlade: "tideCut",
+  tideSeal: "sealAnchor",
+  spiritPearl: "pearlReflect",
+};
 export function foundationArts(s: State) {
   const c = foundationArtContext(s);
   return c
     ? gameArts(c).map((option) => {
         const id=option.id;
         const sources = c.tools
-          .filter((tool) =>
-            (
-              ({
-                swordRush: ["sword"],
-                qiWave: [],
-                springBind: [],
-                windSnare: ["cord"],
-                bellWard: ["bell"],
-                mirrorRay: ["mirror"],
-                vialStream: ["vial"],
-                tideCut: ["tideBlade"],
-                sealAnchor: ["tideSeal"],
-                pearlReflect: ["spiritPearl"],
-              })[id] as string[]
-            ).includes(tool),
-          )
+          .filter((tool) => toolArts[tool] === id)
           .map((tool) => getEquipment(tool).name);
         const method =
           c.mainActive &&
@@ -82,6 +80,7 @@ export function foundationArts(s: State) {
                 ? "归元息"
                 : "长春诀",
           );
+        if (!sources.length) return option;
         return {
           ...option,
           hint: `${sources.join(" / ")} · ${id === "swordRush" && c.swordPursuit ? "可凭通达剑经或出战灵剑接住第二剑；追得太深也会露出空门" : option.hint}`,

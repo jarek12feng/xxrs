@@ -6,6 +6,7 @@ import { recallFurnace } from "./furnace";
 import type { State } from "../world";
 import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import {
+  ascendantReaction,
   applyCombatArt,
   type CombatArt,
   type ArtContext,
@@ -215,6 +216,7 @@ export function starArtContext(s: State, f: StarFight): ArtContext | null {
   return {
     ...gameArtContext(s, {
       opponent: "array", previous: f.previous ?? "none", tell: sparSignals[f.turn % 3]!,
+      chain: { hp: f.hp, maxHp: f.maxHp, turn: f.turn },
     }),
     exposedRoots: f.previous === "strike",
   };
@@ -310,14 +312,18 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
   const art = a.art && setup
     ? applyCombatArt(setup, a.art, baseDamage, rawHit, { hp: f.hp, max: f.maxHp })
     : undefined;
-  const damage = art?.damage ?? baseDamage;
-  const hit = art ? Math.max(1, art.incoming) : rawHit - support - relieved;
+  const reaction = f.mode === "spar"
+    ? ascendantReaction(s.treasures.ascendant?.active, f.previous ?? "", move, correct, art?.incoming ?? rawHit, f.hp, f.maxHp)
+    : undefined;
+  const damage = (art?.damage ?? baseDamage) + (reaction?.damage ?? 0);
+  const normalHit = art ? Math.max(1, art.incoming) : rawHit - support - relieved;
+  const hit = reaction ? Math.max(1, normalHit - reaction.blocked) : normalHit;
   const afterHit = Math.max(0, f.hp - hit);
   const spring = name === "spring" && move === "guard" && s.herbs >= tacticalEffects.spring.herbs;
   const healing = art ? (damage < f.shell ? art.healing : 0) : spring ? tacticalEffects.spring.healing : 0;
   const guardHeal = afterHit ? Math.min(healing, f.maxHp - afterHit) : 0;
   const herbs = art?.herbs ?? (guardHeal ? tacticalEffects.spring.herbs : 0);
-  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: art?.note, support, turned, relieved };
+  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: reaction ? (art?.note ?? "") + reaction.note : art?.note, support, turned, relieved };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,

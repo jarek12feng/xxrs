@@ -327,7 +327,7 @@ const room = computed(() =>
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
-        <MentorCourt :game="game" :speaker="recognition.speaker" :speech="recognition.speech" />
+        <MentorCourt :game="game" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
         <RecognitionPanel v-if="hasOfficeBusiness" :game="game" :busy="locked" @act="storyTravel.act($event)" />
         <SectDuties v-else :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
+import { cliffReply } from "./player";
 import { computed, ref, watch } from "vue";
 import { suAttire } from "../../presentation/su-attire";
 import { foundationCompanionArt } from "../companion-art";
@@ -276,6 +278,7 @@ function fight() {
           (outside && read ? game.foundationJourney.last : messages[page])
         }}
       </p>
+      <PlayerLine v-if="choice" :name="game.name" :line="cliffReply(game, choice)" />
       <small v-if="clue && !preview">{{ clue }}</small>
       <small v-if="flood && exhausted(c) && read">{{ aftermath(game) }}</small>
       <div class="actions">

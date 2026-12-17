@@ -18,7 +18,7 @@ import { combatExchangeDuration, type CombatSnapshot } from "./scene2d/combat/se
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
-import type { CombatArt, SpiritOrder } from "./combat";
+import { chainLabel, isChainArt, type CombatArt, type SpiritOrder } from "./combat";
 import { arenaArts, arenaMove as arenaResponse, currentRival, arenaRound, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
@@ -71,14 +71,20 @@ const { result: arenaSettlement, continueBattle } = useBattleSettlement('arena')
 const tempo = provideBattleTempo();
 const autoOpen = ref(false);
 const cliffOpen = ref(false);
-const artsOpen=ref(false);
+const arenaPanel = ref<"basic" | "arts" | "chain">("basic");
 const spiritOrder=ref<SpiritOrder>("rest");
 const activeOrder = computed(() => autoOpen.value ? "rest" : spiritOrder.value);
 watch(() => props.game.social.arena.duel?.turn, turn => {
   spiritOrder.value = "rest";
-  if (turn === 0) { artsOpen.value = false; forecastOpen.value = false; }
+  if (turn === 0) { arenaPanel.value = "basic"; forecastOpen.value = false; }
 });
 const activeArts=computed(()=>arenaArts(props.game).map(a=>({...a,preview:turnPreview(props.game,artStance(a.move),a.id,activeOrder.value)})));
+const arts = computed(() => activeArts.value.filter(a => !isChainArt(a.id)));
+const chains = computed(() => activeArts.value.filter(a => isChainArt(a.id)));
+const visibleArts = computed(() => arenaPanel.value === "chain" ? chains.value : arts.value);
+watch(visibleArts, options => {
+  if (!options.length && arenaPanel.value !== "basic") arenaPanel.value = "basic";
+});
 const stanceChoices = computed(() =>
   (Object.entries(stances) as [Stance, string][]).map(([stance, label]) => ({
     stance,
@@ -578,18 +584,20 @@ const intentText: Record<Stance, string> = {
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
             <div class="combat-tabs">
               <template v-if="activeArts.length">
-                <button :aria-pressed="!artsOpen" @click="artsOpen=false">基础攻守</button>
-                <button :aria-pressed="artsOpen" @click="artsOpen=true">功法与御器 · {{activeArts.length}}</button>
+                <button :aria-pressed="arenaPanel === 'basic'" @click="arenaPanel='basic'">基础攻守</button>
+                <button v-if="arts.length" :aria-pressed="arenaPanel === 'arts'" @click="arenaPanel='arts'">功法与御器 · {{arts.length}}</button>
+                <button v-if="chains.length" class="chain-tab" :aria-pressed="arenaPanel === 'chain'" @click="arenaPanel='chain'">接招 · {{ chainLabel(chains) }}</button>
               </template>
               <button v-if="!obscured" :aria-pressed="forecastOpen" @click="forecastOpen = !forecastOpen">{{ forecastOpen ? '收起推演' : '推演伤害' }}</button>
               <small v-else class="reading" role="status">识阵可推演下合</small>
               <button v-if="autoArena" class="auto-toggle" :disabled="locked || resolving"
                 @click="autoOpen = true">自动斗法</button>
             </div>
-            <div v-if="artsOpen" class="stance-options arena-arts">
-              <button v-for="a in activeArts" :key="a.id" :data-combat-command="a.id" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)">
+            <div v-if="arenaPanel !== 'basic'" class="stance-options arena-arts">
+              <button v-for="a in visibleArts" :key="a.id" :data-combat-command="a.id" :title="a.hint" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)">
                 <strong>{{a.name}}</strong>
                 <small v-if="a.error">{{a.error}}</small>
+                <small v-else-if="arenaPanel === 'chain'">{{ a.hint }}</small>
                 <small v-else-if="!forecastOpen || obscured">{{ a.id === "springBind" ? "牵制来势" : stanceUse[artStance(a.move)] }}</small>
                 <ArenaForecast v-if="a.preview" :preview="a.preview" :numbers="forecastOpen && !obscured" />
               </button>
@@ -619,9 +627,9 @@ const intentText: Record<Stance, string> = {
               <summary>回看本场交锋</summary>
               <p v-for="(line, index) in duel.log" :key="index">{{ line }}</p>
             </details>
-            <details v-if="artsOpen" class="arena-rule">
+            <details v-if="arenaPanel === 'arts'" class="arena-rule">
               <summary>功法说明</summary>
-              <p v-for="art in activeArts" :key="art.id"><strong>{{ art.name }}</strong> {{ art.hint }}</p>
+              <p v-for="art in arts" :key="art.id"><strong>{{ art.name }}</strong> {{ art.hint }}</p>
             </details>
             <details class="arena-rule">
               <summary>交锋规则</summary>
@@ -882,6 +890,7 @@ const intentText: Record<Stance, string> = {
 .duel-board .arena-rule { margin-top: 8px; }
 .duel-board .combat-tabs { display: flex; flex-wrap:wrap; gap: 8px; margin: 8px 0; }
 .duel-board .combat-tabs button { margin:0; padding:6px 9px; }
+.duel-board .combat-tabs .chain-tab { color:#a8efea; border-color:#69a69c; }
 .duel-board .auto-toggle { margin-left:auto; color:#ffe3a1; border-color:#c6a665; background:#3d4029; }
 .social-content .duel-board.arena-auto { min-width:0; align-self:center; padding:0; border:0; }
 .arena-auto :deep(.duel-plan) {
@@ -932,6 +941,7 @@ const intentText: Record<Stance, string> = {
 }
 .arena-field :deep(.combat-player) { left: 14%; }
 .arena-field :deep(.combat-enemy) { right: 14%; }
+.arena-field :deep(.combat-field:has(.rival-frames) .combat-loss) { top: -1.45em; }
 .arena-field :deep(.combat-name) { bottom: -29px; padding: 3px 8px; }
 .arena-field :deep(.combat-art) {
   inset: auto 15% var(--arena-floor);

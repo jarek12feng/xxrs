@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GearPower from "../feedback/GearPower.vue";
 import { computed } from "vue";
 import { aptitudes, relics, techniques, type Intent, type State } from "../core";
 import { formatStones } from "../economy";
@@ -19,7 +20,7 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
 <template>
   <section class="profile">
     <div class="identity">
-      <HeroPortrait :gender="game.social.gender" :realm="game.realm" />
+      <HeroPortrait :gender="game.social.gender" :realm="game.realm" :age="game.age" />
       <div>
         <strong>{{ game.name }}</strong> {{ realmStageLabel(game) }} · {{ aptitudes[game.aptitude].name }}
         <CultivationStatus v-if="hasCultivationKit(game)" :game="game" />
@@ -41,6 +42,7 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
         功法 <small>{{ game.journey.main ? techniques[game.journey.main].name : '未选主修' }} · {{ game.journey.support ? techniques[game.journey.support].name : '未选辅修' }}</small>
       </button>
     </nav>
+    <GearPower v-if="hasCultivationKit(game)" :game="game" />
     <div class="profile-columns">
       <section>
         <h3>根基与资质</h3>

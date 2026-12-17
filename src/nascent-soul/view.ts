@@ -1,4 +1,4 @@
-import { combatUnit, thunderMoves } from "../combat";
+import { combatUnit, isChainArt, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
@@ -44,7 +44,7 @@ export function nascentInteractions(s: State) {
       rows.push({
         object: "chamber",
         linked: !!id && name.includes(" · "),
-        label: name.replaceAll(" · ", "·") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
+        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
         action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
         hint, warning, forecast: round,
       });

@@ -65,7 +65,7 @@ export function suStatement(s: State) {
     return source + "请把他交印的时刻念一遍。再念一遍。我听着。";
   if (l.cause === "pact")
     return (
-      source + "帖上的字我认。请把他留给我的那封家书抽出来。那封，不准念。"
+      source + "我认得帖上是他的字。等等，那是他留给我的家书。请还给我，别往下念了。"
     );
   if (l.cause === "storm")
     return (

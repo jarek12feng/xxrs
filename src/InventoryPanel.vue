@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import FirstProof from "./first-proof/FirstProof.vue";
+import GearPower from "./feedback/GearPower.vue";
+import { loadoutPreview } from "./feedback/loadout-preview";
 import { formReading } from "./field-signs/reading";
 import PouchLining from "./proof-chronicle/PouchLining.vue";
 import ChronicleView from "./proof-chronicle/ChronicleView.vue";
@@ -7,7 +10,7 @@ import { hasFact } from "./proof-chronicle/rules";
 import { materialNames, materialStock } from "./economy/realm";
 import { formatStones } from "./economy";
 import ItemGrowthPanel from "./item-growth/ItemGrowthPanel.vue";
-import { equipmentCategoryLabel, loadoutPreview } from "./equipment";
+import { equipmentCategoryLabel } from "./equipment";
 import { treasureQuote } from "./treasures/rules";
 import { controlCapacity, senseLimit } from "./spirit";
 import { medicineCategoryLabel, dailyMedicineQuote } from "./medicines";
@@ -37,10 +40,12 @@ const props = defineProps<{
   initialRelic?: "sword" | "vial";
   initialPouch?: boolean;
   initialEquipment?: boolean;
+  initialProof?: boolean;
 }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   forge: [];
+  shrine: [];
   breakthrough: [];
 }>();
 const initialGear = props.initialEquipment || !!props.initialRelic;
@@ -157,9 +162,16 @@ const craft = computed(() =>
     <div class="inventory-resources">
       <span><ItemArt id="stones" :size="32" /> 灵石 {{ formatStones(game.stones) }}</span>
       <span>当前灵器 · {{ game.journey.equipped ? relics[game.journey.equipped].name : "未装备" }}</span>
+      <FirstProof :auto="initialProof" :preferred="initialRelic && relics[initialRelic].name" v-if="['全部','装备','法宝'].includes(category)" :game="game" :busy="busy" />
       <button @click="emit('forge')" title="采购、委托、炼制与刻纹">前往丹药与法器准备</button>
     </div>
-    <RareCollection v-if="['全部','装备','法宝'].includes(category)" :game="game" :busy="busy" @act="emit('act',$event)" />
+    <template v-if="['全部','装备','法宝'].includes(category)">
+      <GearPower v-if="game.treasures.ascendant?.active || game.journey.equipped || game.treasures.equipped.length || game.treasures.artifacts.length || game.treasures.rare?.found.length" :game="game" />
+      <button v-if="game.realm >= 2" :disabled="busy" @click="emit('shrine')">
+        {{ game.treasures.ascendant ? "御使灵宝" : "寻访灵宝" }} · 山河砚与太虚梭
+      </button>
+      <RareCollection :game="game" :busy="busy" @act="emit('act',$event)" />
+    </template>
     <nav class="panel-tabs" aria-label="物品分类">
       <button
         v-for="tab in ['全部', '装备', '丹药', '材料', '法宝', ...(hasFact(game, 'pouch') ? ['纪事物'] : [])]"
@@ -221,7 +233,7 @@ const craft = computed(() =>
         </header>
         <template v-if="item.id === 'vial' || item.id === 'sword'">
           <p v-if="formReading(game,item.id)" class="form-reading">{{ formReading(game,item.id) }}</p>
-          <p>{{ game.journey.relics[item.id] === 2 ? "二阶精炼灵器" : "一阶普通灵器" }} · {{ temperInfo(game.workshop, item.id).name }}</p>
+          <p>{{ game.journey.relics[item.id] === 2 ? "灵器 · 已精炼" : "灵器 · 未精炼" }} · {{ temperInfo(game.workshop, item.id).name }}</p>
           <template v-if="game.journey.equipped === item.id">
             <button :disabled="busy || !!treasureQuote(game, { kind: 'withdraw', item: item.id }).error"
               @click="emit('act', { type: 'treasure', action: { kind: 'withdraw', item: item.id } })">收回主器</button>

@@ -16,8 +16,19 @@ it('Gu guards the return route while Ye speaks from measurements, without invent
   const sea = freshOuterSea();
   expect(outerSeaDialogue(sea, 'gu').join('')).toContain('石基');
   expect(outerSeaDialogue(sea, 'ye').join('')).toContain('湿痕');
-  sea.met = true; sea.pact = 'private';
-  expect(outerSeaDialogue(sea, 'gu').join('')).not.toContain('接应的事已说定');
+  sea.met = true;
+  const tide = createCultivator('回舟', 'wood', 42).goldenStory;
+  tide.tideComplete = true;
+  tide.duty = 'ward';
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('手心');
+  expect(outerSeaDialogue(sea, 'ye', tide)[1]).toContain('缓流');
+  tide.duty = 'survey';
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('篓药');
+  sea.pact = 'share';
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('等你');
+  sea.pact = 'private';
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('不打听');
+  expect(outerSeaDialogue(sea, 'gu', tide).join('')).not.toContain('等你');
   sea.cleared = 1; sea.reward = 'manual'; sea.manual = true;
   sea.notice = 300;
   expect(outerSeaDialogue(sea, 'gu')[0]).toContain('旧卷里记的靠岸处');
@@ -29,9 +40,9 @@ it('harbor dialogue respects seized supplies and the rival never speaks after de
   expect(lizhaoDialogue(l)[0]).toContain('邵荃的订签还挂着');
   expect(lizhaoDialogue(l)[1]).toContain('私船撤了你的签');
   l.pursuit = 'killed'; expect(hanDialogue(l)).toEqual([]);
-  expect(lizhaoDialogue(l).join('')).toContain('告一段落');
+  expect(lizhaoDialogue(l).join('')).toContain('韩砺舟死在伏潮湾');
   l.pursuit = 'settled'; expect(lizhaoDialogue(l).join('')).toContain('原订户收了你的赔款');
-  l.pursuit = 'defeated'; expect(hanDialogue(l).join('')).toContain('输了');
+  l.pursuit = 'defeated'; expect(hanDialogue(l).join('')).toContain('我认栽');
 });
 it('the visit never speaks for an absent friend and only recalls delivered herbs after a recorded visit', () => {
   const game = createCultivator('对白', 'wood', 42);

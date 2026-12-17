@@ -42,8 +42,8 @@ export function tied(line: Line) {
 export function allocationReply(s: State) {
   if (!s.lizhao.pilot || s.lizhao.allocation === "none") return "";
   return keptOrder(s)
-    ? "阿满接过药瓶，隔着衣襟捂了捂。「这回叫他自己写收条。」"
-    : "阿满捏住空签，半晌才松手。「那根缆，您留着吧。」";
+    ? "阿满接过药瓶，隔着衣襟捂了捂。「这回我得叫贺叔自己写收条，看他还说手疼不疼。」"
+    : "阿满捏住空签，半晌才松手。「您把缆绳留下吧。贺叔那边……我去说。」";
 }
 export function orderLetter(s: State, before?: State): MessageDraft[] {
   if (
@@ -67,4 +67,14 @@ export function orderLetter(s: State, before?: State): MessageDraft[] {
       expires: null,
     },
   ];
+}
+
+export function pilotReply(s: State) {
+  switch (s.conclave.bell?.choice) {
+    case "carve": return "阿满，你娘当年牵住了三条船。今儿还得劳烦大伙儿拉我一把。";
+    case "send": return s.lizhao.pilot === "knot"
+      ? "你娘打的结，我在水底见过。来，我把手伸给你，你教教我。"
+      : "你娘那截缆好好收着。用我的草药浸一条新缆吧。";
+    default: return "递过来吧，阿满。我跟贺崇的事，留着我俩自己说。你别夹在中间为难。";
+  }
 }

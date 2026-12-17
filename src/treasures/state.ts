@@ -1,9 +1,11 @@
+import { validAscendants, type AscendantCollection } from "../ascendant-trial/state";
 import { validCollection, type Collection } from "./rare";
 import { treasureIds, type Treasure, type Venue } from "./catalog";
 import { validAuction } from "../auction/validation";
 import type { Auction } from "../auction/model";
 export type { Lot, Auction } from "../auction/model";
 export interface Treasures {
+  ascendant?: AscendantCollection;
   rare?: Collection;
   owned: Record<Treasure, number>;
   equipped: Treasure[];
@@ -30,6 +32,7 @@ export function validTreasures(t: Treasures, realm: number, legacy = false) {
   if (
     !t ||
     !t.owned ||
+    (Object.hasOwn(t,"ascendant") && !validAscendants(t.ascendant!,realm)) ||
     (Object.hasOwn(t,"rare") && !validCollection(t.rare!,realm)) ||
     !treasureIds.every((k) => integer(t.owned[k], 2)) ||
     (!realm &&

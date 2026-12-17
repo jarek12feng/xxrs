@@ -286,7 +286,7 @@ it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交
     expect(host.querySelectorAll(".narrative-stage")).toHaveLength(1);
     expect(host.querySelector(".outer-sea")).toBeTruthy();
     await hotspot("friends");
-    expect(host.textContent).toContain("你手里的绳才松");
+    expect(host.textContent).toContain("一直等船靠了岸，你才肯松手。手心磨破了吧？");
     await click(pact === "share" ? "共享潮图" : "独自勘路");
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
     await hotspot("friends");
@@ -406,7 +406,7 @@ it('古渡分别回应两位人物，显示当前金丹收益，交谈不推进�
     await nextTick();
     expect(host.querySelector('[aria-label="人物对白"]')?.textContent).toContain('顾沧遥');
     expect(host.querySelector('.outer-sea.read-on-left')).not.toBeNull();
-    expect(await readDialogue(host)).toContain('先说好怎么回来');
+    expect(await readDialogue(host)).toContain('你打算从哪儿回来');
     expect(JSON.stringify(s)).toBe(before);
   } finally { app.unmount(); }
 });

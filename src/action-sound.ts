@@ -4,6 +4,7 @@ import { journeySound, pactFlowSound } from "./journey-sound";
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
 import { battleConclusion } from "./battle-conclusion";
+import { escortResponsesAt } from "./expedition/cargo";
 import { artifactCastSound } from "./presentation/battle-sound";
 
 export function battleMoveSound(intent: Intent): SoundCue | undefined {
@@ -277,6 +278,10 @@ function defaultActionSound(
     }
     if (effect === "win") return "victory";
     if (effect === "loss") return "hurt";
+    if (!intent.art && after.expedition.duel && before.expedition.duel &&
+        after.expedition.duel.turn === before.expedition.duel.turn + 1 &&
+        (effect === "strike" || effect === "guard" || effect === "discern") &&
+        escortResponsesAt(before.expedition)?.includes(effect) === false) return "hurt";
     if (
       after.expedition.duel &&
       before.expedition.duel &&

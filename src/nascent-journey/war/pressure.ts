@@ -1,7 +1,9 @@
+import { rivalUnderPressure } from "../../combat";
 import { gateBeat, breakSeal, type MasterBeat } from "../../field-signs/master-beats";
 import type { BattleState, Move } from "../../combat";
 import type { State } from "../../world";
 import { heChongArt } from "../../secret-pact/practice";
+import { lastStand, answerLastStand } from "./last-stand";
 import type { Field } from "./record";
 
 interface Pressure {
@@ -9,6 +11,8 @@ interface Pressure {
   sign: string;
   counter?: true;
   seal?: MasterBeat;
+  /** Result text for interrupting a last stand, never shown before answering. */
+  broken?: string;
 }
 
 const tide: Record<Move, string> = {
@@ -36,6 +40,7 @@ export function pressure(
   hp: number,
   enemy: number,
   usual: Move,
+  previous?: Move,
 ): Pressure {
   const ice = field === "valley" || field === "trialBank";
   const siege = field === "siege";
@@ -74,6 +79,11 @@ export function pressure(
     return { response: hidden ? "discern" : "strike", sign, counter: true };
   }
 
+  // The three seals, He Chong's learned technique and the mid-bout reversal
+  // have their own stakes. Never replace them when both fighters are low.
+  if (b.turn > 0 && rivalUnderPressure(b.enemy, enemy))
+    return lastStand(field, previous, usual);
+
   let response = usual;
   if (b.turn === 1 && b.hp * 100 <= hp * 78) {
     // The opponent presses an early advantage instead of resetting.
@@ -89,6 +99,7 @@ export function pressure(
 
 export function answerPressure(p: Pressure, move: Move, turn: number) {
   if (p.seal) return breakSeal(p.seal,move);
+  if (p.broken) return answerLastStand(p.response, move, p.broken);
   if (p.counter) {
     if (move === p.response)
       return { damage: 30, incoming: -18, note: "你借来势反送一击。" };

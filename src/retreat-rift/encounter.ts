@@ -1,10 +1,13 @@
+import { canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
 import {
+  ascendants, ascendantTrigger,
   draw,
   combatArts,
   executeBattleAction,
   moves,
   startRealmBattle,
+  type TurnExchange,
   type Move,
   type CombatArt,
 } from "../combat";
@@ -36,8 +39,8 @@ export const grounds = {
   },
 } as const;
 export type Realm = keyof typeof grounds;
-export type Stroke = Move | CombatArt;
-export type Step = Stroke | "deeper" | "restore" | "venture";
+export type Stroke = Move | CombatArt | Opening;
+export type Step = Stroke | "undertow" | "deeper" | "restore" | "venture";
 export const turnLimit = 6;
 const enemies = [
   {
@@ -99,11 +102,19 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     layer,
     limit: turnLimit as number,
     danger: "",
+    undertow: false,
+    parried: false,
+    plan: undefined as Plan | undefined,
+    opener: undefined as Opening | undefined,
+    burst: false,
+    release: "",
+    tideWard: false,
     previous: "none" as string,
     herbs: s.herbs,
     outcome: "ongoing" as "win" | "loss" | "ongoing",
     line: "",
     art: undefined as CombatArt | undefined,
+    exchange: undefined as TurnExchange | undefined,
     healing: 0,
   };
 }
@@ -128,10 +139,15 @@ export function choices(s: State, r: Run) {
 export function stroke(s: State, r: Run, id: Stroke): Run | null {
   if (r.outcome !== "ongoing" || typeof id !== "string") return null;
   const art = Object.hasOwn(combatArts, id) ? (id as CombatArt) : undefined;
-  if (!art && !Object.hasOwn(moves, id)) return null;
-  const move = art ? combatArts[art].move : (id as Move);
-  const expected = tell(r),
-    hit = move === expected;
+  const opener = isOpening(id) ? id : undefined;
+  if (opener && !canOpen(s.realm, r)) return null;
+  if (!opener && !art && !Object.hasOwn(moves, id)) return null;
+  const move = opener ? openings[opener].move : art ? combatArts[art].move : (id as Move);
+  const expected = tell(r);
+  const tactic = resolvePlan(r, opener, move);
+  const hit = tactic?.answer ?? (move === expected);
+  const tide = r.undertow && r.parried && hit ? 10 : 0;
+  const protectedMiss = r.tideWard && !hit;
   const stage = cultivationStageIndex(s);
   const ctx = context(s, r);
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () =>
@@ -141,13 +157,13 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
         battle: r.battle,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected] },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: tactic ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
             phase: "exchange",
-            damage: hit ? 6 + stage * 2 : -12,
-            incoming: hit ? -[0, 4, 8, 14][s.realm] - stage : 7,
+            damage: (hit ? 6 + stage * 2 + tide : -12) + (tactic?.damage ?? 0),
+            incoming: (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0),
             note: "",
           },
         ],
@@ -156,9 +172,12 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   );
   if (!result) return null;
   const name = art ? choices(s, r).find((a) => a.id === art)!.name : moves[move];
+  const high = s.treasures.ascendant?.active;
   const line = [
-    name,
-    hit ? "破招" : "未破来招",
+    opener ? "" : name,
+    tactic?.name,
+    high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
+    tide ? "丹火回潮 · 破招" : hit ? "破招" : protectedMiss ? "失手 · 潮衣碎裂" : "未破来招",
     "削势 " + result.damage,
     "承伤 " + result.incoming,
     result.healing ? "回气 " + result.healing : "",
@@ -169,18 +188,25 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   return {
     ...r,
     previous: move,
+    parried: hit,
+    plan: tactic?.plan,
+    opener,
+    burst: !!tactic && "burst" in tactic,
+    release: r.plan === "charged" && move === "strike" ? tactic?.name ?? "" : "",
+    tideWard: r.tideWard && hit,
     art,
     battle: result.battle,
     outcome: result.outcome,
     herbs: result.remainingHerbs,
     line,
+    exchange: result.exchange,
     healing: result.healing,
   };
 }
 export function recoverable(r: Run) {
   return Math.min(r.battle.maxHp! - r.battle.hp, Math.floor(r.battle.maxHp! * 0.4));
 }
-export function replay(s: State, realm: Realm, seed: number, path: Step[], initial: number) {
+export function replay(s: State, realm: Realm, seed: number, path: Step[], initial: number, onStroke?: (before: Run, after: Run) => void) {
   let r = start({ ...s, herbs: initial }, realm, seed, 0);
   for (const id of path) {
     if (id === "venture") {
@@ -191,15 +217,24 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       r.limit = risk.limit;
       r.enemy = { ...r.enemy, attack: r.enemy.attack + risk.force };
       r.danger = risk.action + " · " + risk.price;
-    } else if (id === "deeper" || id === "restore") {
+    } else if (id === "deeper" || id === "restore" || id === "undertow") {
+      if (id === "undertow" && (realm !== 2 || r.layer !== 0)) return null;
+      // A distinct crossing preserves v119 replays and excludes the venture route.
+      const undertow = id === "undertow" || r.undertow;
       if (r.outcome !== "win" || r.layer === 2) return null;
       const gain = id === "restore" ? recoverable(r) : 0;
       if (id === "restore" && (r.layer !== 1 || !gain)) return null;
       r = start({ ...s, herbs: r.herbs }, realm, seed, r.layer + 1, r.battle.hp + gain);
+      if (undertow) {
+        r.undertow = true;
+        r.tideWard = id === "restore";
+        r.danger = "丹火引潮 · 连续破招，自第二招起借潮卸力、增伤。";
+      }
       if (gain) r.line = "炼化奇遇所得 · 回气 " + gain;
     } else {
       const next = stroke(s, r, id);
       if (!next) return null;
+      onStroke?.(r, next);
       r = next;
     }
   }

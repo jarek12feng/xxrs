@@ -1,3 +1,4 @@
+import { loadoutPreview } from "../src/feedback/loadout-preview";
 import { withoutChronicle } from './legacy-world';
 import { combatValidationState } from "../src/combat";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
@@ -10,7 +11,6 @@ import {
   type State,
 } from "../src/core";
 import {
-  loadoutPreview,
   equipmentControl,
   applyEquipmentChange,
   previewEquipment,

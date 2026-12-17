@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import RivalFrames from "../scene2d/combat/RivalFrames.vue";
+import HeroFrames from "../scene2d/combat/HeroFrames.vue";
+import { rivalStance } from "../scene2d/combat/rival-poses";
 import { ferryLandscape } from "../world-revisits/landscapes";
 import PilotScene from "./aman/PilotScene.vue";
 import { pilotArt, pilotHere } from "./aman/pilot";
@@ -77,13 +80,16 @@ const toxinChange = ref(0);
 const allocationResult = ref<ReturnType<typeof lizhaoAllocationResult>>();
 const lastArt = ref<CombatArt>();
 let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
+const hanAnswered = ref<boolean>();
 function battleSnapshot(game: State): CombatSnapshot | null {
   const duel = game.lizhao.duel;
   if (!duel) return null;
   const foe = lizhaoFoe(duel.kind);
+  const han = hanCurrent(game);
   return {
     id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-    enemyName: foe.name, tell: lizhaoWindow(game)?.tide ?? hanCurrent(game)?.tell ?? foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
+    enemyName: foe.name, tell: lizhaoWindow(game)?.tide ?? han?.tell ?? foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
+    desperate: han?.desperate, answered: han ? hanAnswered.value : undefined,
   };
 }
 watch(() => props.game, (after, before) => {
@@ -95,6 +101,9 @@ watch(() => props.game, (after, before) => {
   retained.value = null;
   const previous = before.lizhao.duel;
   const round = request?.state === before ? lizhaoRound(before, request.move, request.art) : null;
+  hanAnswered.value = previous?.kind === "han" && round
+    ? round.exchange.correct && request?.move === hanCurrent(before)?.tell
+    : undefined;
   lastArt.value = round ? request?.art : undefined;
   discerned.value = request?.move === "discern" && !!round?.exchange.correct;
   const current = after.lizhao.duel;
@@ -393,10 +402,13 @@ const hero = computed(() =>
         :cast="combatEffect"
         :hit="combat.beat.value?.phase === 'impact' && combat.beat.value.enemyLost > 0"
       />
-      <img class="lizhao-hero" :class="{ hit: impact && impact.self < 0 }" decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
+      <div class="lizhao-hero" :class="{ hit: impact && impact.self < 0 }">
+        <img decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game.social.gender, game.realm), combat.pose.value, 1)})` }" :alt="game.name" />
+        <HeroFrames v-if="field" :actor="heroArt(game.social.gender, game.realm)" :beat="beat" :art="lastArt" :loadout="game" />
+      </div>
       <figure
         v-if="(visibleOpponent && visibleOpponent !== 'outer') || visibleLocation === 'bay'"
-        class="lizhao-enemy"
+        class="lizhao-enemy duelist"
         :class="{ surrendered: awaitingDecision, advancing: combat.beat.value?.phase === 'strike', hit: impact?.enemy }"
       >
         <img
@@ -404,6 +416,8 @@ const hero = computed(() =>
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
           :alt="visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? '韩砺舟停手，站在礁边' : '韩砺舟持刀守在礁前'"
         />
+        <RivalFrames v-if="visibleOpponent === 'han'" name="韩砺舟" :phase="beat?.phase"
+          :duration="beat?.phaseMs" :turn="field?.turn" :stance="rivalStance(field, beat)" />
         <button v-if="!visibleOpponent && hotspots.some(p => p.id === 'opponent')"
           type="button" class="han-person" data-hotspot="opponent" aria-label="韩砺舟 · 人族修士"
           :aria-pressed="selected === 'opponent'" @click="choose('opponent')"></button>
@@ -541,7 +555,7 @@ const hero = computed(() =>
 .allocation-result p { margin: 0 0 5px; }
 .combat-risk-summary { margin: 0 0 8px; }
 .lizhao-contact { margin: 0 0 6px; color: #eee0be; }
-.lizhao-stage :deep([data-combat-command="escape-shoal"]) { grid-column: 1 / -1; }
+@media (max-width: 900px) { .lizhao-stage :deep([data-combat-command="escape-shoal"]) { grid-column: 1 / -1; } }
 .lizhao-hero {
   anchor-name: --caster;
   position: absolute;
@@ -549,9 +563,13 @@ const hero = computed(() =>
   bottom: 15%;
   height: 45%;
   width: 19%;
+  filter: drop-shadow(0 12px 10px #0009);
+}
+.lizhao-hero > img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   object-position: center bottom;
-  filter: drop-shadow(0 12px 10px #0009);
 }
 .lizhao-enemy {
   anchor-name: --foe;
@@ -605,6 +623,27 @@ const hero = computed(() =>
   .lizhao-hero.hit { animation: hero-recoil calc(.26s * var(--duel-scale,1)) ease-out; }
   .lizhao-enemy.hit { animation: foe-recoil calc(.32s * var(--duel-scale,1)) ease-out; }
   .lizhao-enemy.advancing { animation: foe-advance var(--beat-time,.24s) ease-out; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  /* Step across the open rock, then pull back as the blade clears the surf. */
+  .lizhao-enemy:has(> [data-swing="strike"]) {
+    animation: han-stride var(--beat-time) ease-out both;
+  }
+  .lizhao-enemy:has(> [data-swing="impact"]) {
+    animation: han-withdraw var(--beat-time) ease-in-out both;
+  }
+  .lizhao-enemy.hit:has(> [data-swing="impact"]) {
+    animation: han-withdraw var(--beat-time) ease-in-out both, foe-recoil var(--beat-time) ease-out;
+  }
+}
+@keyframes han-stride {
+  from { translate: 0; }
+  65%, to { translate: -49% 0; }
+}
+@keyframes han-withdraw {
+  from { translate: -49% 0; }
+  40% { translate: -43% 0; }
+  to { translate: 0; }
 }
 @keyframes hero-recoil { 30% { translate:-9px 1px; filter:brightness(1.24); } }
 @keyframes impact-rise {
@@ -663,6 +702,13 @@ const hero = computed(() =>
   font-size: 12px;
   line-height: 1.5;
   margin: 6px 0;
+}
+.lizhao-stage:has(.hero-frames) :deep(.combat-bar) { visibility: hidden; }
+@media (min-width: 901px) {
+  /* Keep the optional shoal exit on the same line as the three moves. */
+  .lizhao-stage :deep(.combat-bar.dual-mode .combat-commands:not(.art-commands):has([data-combat-command="escape-shoal"])) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(165px, 1.22fr) minmax(140px, .85fr);
+  }
 }
 @keyframes foe-recoil {
   35% {
@@ -751,6 +797,7 @@ const hero = computed(() =>
     height: 42%;
   }
   .lizhao-stage.outer-battle .lizhao-hero { bottom: 38%; }
+  .lizhao-stage.in-combat:has(.lizhao-enemy [data-form]) :is(.lizhao-hero,.lizhao-enemy) { bottom: 38%; }
   .lizhao-implement { --cast-top: 24%; --cast-bottom: 34%; }
 }
 @media (max-width: 900px) {

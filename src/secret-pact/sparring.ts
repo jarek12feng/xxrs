@@ -26,7 +26,7 @@ export function pactSparCue(progress: number, hurt: boolean) {
 const sparResponses = [
   "双剑一碰，你守住中线。贺崇用右手把剑接了回去。",
   "你侧过半步，避开实招。贺崇右手收剑，左手仍垂在身侧。",
-  "你看见他右腕翻转，撤开半尺。照玄护脉法接上了这记回锋：他的剑掠过你方才的落点，一气转回鞘口。贺崇低头把剑插回去：「这一下，我等了十几年。」",
+  "你看见他右腕翻转，撤开半尺。照玄护脉法接上了这记回锋：他的剑掠过你方才的落点，一气转回鞘口。贺崇低头把剑插回去：「我盼着能使出这一招，盼了十几年哪。」",
 ] as const;
 
 export function pactSparResponse(progress: number, correct: boolean, hurt: boolean) {

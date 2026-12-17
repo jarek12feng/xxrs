@@ -37,6 +37,11 @@ it("场内进入只读；护运、奖励、求教持久命令驱动，忙碌阻�
   });
   app.mount(document.body.appendChild(document.createElement("div")));
   const before = structuredClone(game.value);
+  // The foreground desk owns the hit area, independently of either worker's sprite.
+  const desk = document.querySelector<HTMLButtonElement>('[data-hotspot="estate-life"]')!;
+  expect(desk.getAttribute("aria-label")).toBe("药案与护运");
+  expect(desk.querySelector(".field-desk img")).toBeTruthy();
+  expect(desk.closest(".world-figures")).toBeNull();
   await click("药案与护运");
   expect(game.value).toEqual(before);
   expect(document.querySelector(".estate-refinement")?.textContent ?? "").toContain(

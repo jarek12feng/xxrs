@@ -11,8 +11,8 @@ import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
-import { gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
-import { foundationPower } from "../foundation-journey/combat";
+import { chainWindow, gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
+import { foundationPower } from "../foundation-journey/power";
 import { gardenCues } from "./garden-cues";
 export type GoldenAction =
   | {
@@ -81,6 +81,7 @@ export function gardenArtContext(s: State): ArtContext | null {
   const pattern = goldenFoe(s).pattern;
   return {
     ...gameArtContext(s, {
+      chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
       opponent: "array", terrain: "wet", previous: d.effect,
       tell: pattern[d.turn % pattern.length]!,
     }),

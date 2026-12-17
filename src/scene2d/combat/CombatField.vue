@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import RivalFrames from "./RivalFrames.vue";
+import HeroFrames from "./HeroFrames.vue";
+import { heroForm } from "./hero-forms";
+import { rivalClearance, rivalStance } from "./rival-poses";
 import SpokenDialogue from "../../presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "../../presentation/dialogue/DialoguePanel.vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { battleSpeech, type BattleSpeech, type SpeechBattle } from "../../combat-dialogue";
+import { closingDistance, combatFootwork, stepsIntoDuel } from "./combat-footwork";
 import { opponentFlip } from "./facing";
+import CombatAccent from "./CombatAccent.vue";
+import CombatFinish from "./CombatFinish.vue";
 import ImpactPulse from "./ImpactPulse.vue";
 import FinishingBlow from "./FinishingBlow.vue";
 import BossTell from "./BossTell.vue";
@@ -17,6 +24,7 @@ import RealmCastField from "./RealmCastField.vue";
 import PursuitBlades from "./PursuitBlades.vue";
 import type { ArtContext } from "../../combat";
 import EquipmentCast from "./EquipmentCast.vue";
+import AscendantCast from "./AscendantCast.vue";
 import ArtifactCast from "./ArtifactCast.vue";
 import { artifactEffects, artImplement, handTools } from "./artifact-effects";
 import { battleImplement, battleImplementImage } from "./battle-implement";
@@ -25,11 +33,11 @@ import { castTraining, type BattleLoadout } from "./cultivation-echo";
 import { getEquipment } from "../../equipment/catalog";
 import { inspectEquipment } from "../../equipment/operations";
 import CharacterSprite from "../../presentation/CharacterSprite.vue";
-import { characterArt, type CharacterId } from "../../presentation/art";
+import { characterArt, maleHeroOutfit, type CharacterId } from "../../presentation/art";
 import { realmCastArt, type CombatSnapshot } from "./sequence";
 import { useCombatPresentation } from "./use-combat-presentation";
 import { blockRepeatedCommand } from "./command-focus";
-import { combatArts, type CombatArt } from "../../combat";
+import { ascendantTrigger, combatArts, isChainArt, rareRelics, resonance, type CombatArt } from "../../combat";
 const props = defineProps<{
   snapshot: CombatSnapshot | null;
   /** A story encounter can supply its own words, including silence. */
@@ -58,6 +66,7 @@ watch(() => props.snapshot, now => {
 }, {immediate:true,deep:true});
 const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);
 const realmArt = computed(() => realmCastArt(props.realm, props.art));
+const chain = computed(() => props.art && isChainArt(props.art) ? combatArts[props.art].name : undefined);
 const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
 const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot, () => !!realmArt.value, () => !!props.quickBasics && !props.art);
 watch(() => !!beat.value, active => emit('playing', active));
@@ -66,6 +75,12 @@ const move = computed(() => {
   if (props.art) return combatArts[props.art].move;
   const effect = beat.value?.snapshot.effect;
   if (effect === "strike" || effect === "guard" || effect === "discern") return effect;
+});
+const ascendantCast = computed(() => {
+  const id = props.equipment?.treasures.ascendant?.active;
+  const b = beat.value;
+  return id && b && !b.snapshot.fieldwork && move.value && ascendantTrigger(id, b.previousEffect, move.value)
+    ? id : undefined;
 });
 const handTool = computed(() => {
   if (!beat.value || artifact.value) return;
@@ -76,15 +91,26 @@ const handTool = computed(() => {
     battleImplement(props.equipment, move.value, beat.value.incomingTell === "discern");
 });
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
-const advances = computed(() => move.value === "strike" &&
-  (props.art === "swordRush" || (!props.art && handTool.value !== "tideBlade")));
+const footwork = computed(() => beat.value ? combatFootwork(move.value, props.art, handTool.value === "tideBlade") : undefined);
+const advances = computed(() => footwork.value === "thrust");
+const rival = computed(() => !!footwork.value && !props.arrayTarget && !failed.value &&
+  stepsIntoDuel(beat.value?.snapshot.enemyImage));
+const playerMark = ref<HTMLElement>();
+const enemyMark = ref<HTMLElement>();
+const closing = ref(0);
+watch(beat, current => {
+  if (current?.phase !== "approach" || !rival.value || !playerMark.value || !enemyMark.value) return;
+  const reach = rivalClearance(current.snapshot.enemyName, current.incomingTell);
+  const blade = !!maleHeroOutfit(props.hero) && heroForm(current.snapshot.effect, props.art, props.equipment) === "blade";
+  closing.value = closingDistance(playerMark.value, enemyMark.value, blade ? Math.max(.74, reach ?? 0) : reach);
+});
 const combo = computed(() => beat.value ? comboFor(beat.value, props.art, props.pursuit) : undefined);
 const reversal = computed(() => !!beat.value && lastStand(beat.value));
 const basicTrail = computed(() => !combo.value && !props.art && advances.value &&
   (!handTool.value || handTool.value === "sword"));
 const contact = computed(() => {
   const exchange = beat.value;
-  if (props.art || exchange?.phase !== "impact") return;
+  if ((props.art && !chain.value) || exchange?.phase !== "impact") return;
   if (move.value === "guard") {
     if (exchange.playerLost || exchange.snapshot.enemy > 0) return "guard";
   } else if (exchange.enemyLost) return move.value;
@@ -100,6 +126,17 @@ const restored = computed(() => beat.value && beat.value.snapshot.player > 0 &&
   ? Math.max(0, props.healing ?? 0) : 0);
 const springRecovery = computed(() => !props.art && restored.value > 0);
 const training = computed(() => castTraining(props.equipment, props.art, springRecovery.value));
+const bond = computed(() => props.art && beat.value && resonance({
+  rare: props.equipment?.treasures.rare?.bonded ?? undefined,
+  previous: beat.value.previousEffect,
+  swordPursuit: props.pursuit,
+}, combatArts[props.art].move));
+const burst = computed(() => !!beat.value && (beat.value.snapshot.burst || props.art === "backlash"));
+const broken = computed(() => {
+  const b = landing.value;
+  return !!b?.enemyLost && b.snapshot.player > 0 &&
+    (b.snapshot.answered ?? (!!b.incomingTell && b.incomingTell === move.value));
+});
 const artSource = computed(() => {
   if (!props.art) return;
   const stance = { strike: "攻", guard: "守", discern: "辨" }[combatArts[props.art].move];
@@ -108,7 +145,7 @@ const artSource = computed(() => {
   const grade = item?.active && item.rank === 2 ? "二阶" : "";
   const mastery = training.value;
   const label = mastery?.main === "blade" && tool ? "剑经" + mastery.label : mastery?.label;
-  return [stance, tool && grade + getEquipment(tool).name, label].filter(Boolean).join(" · ");
+  return [stance, tool && grade + getEquipment(tool).name, label, bond.value && rareRelics[bond.value].name].filter(Boolean).join(" · ");
 });
 const echo = computed(() => beat.value && (props.art || (landing.value && springRecovery.value)) &&
   (training.value || (props.realm ?? 0) > 0));
@@ -139,6 +176,8 @@ const battlePose = computed(() => {
   if (snapshot.player === 0 && (phase === "impact" || phase === "return")) return "hurt";
   if (suffered.value && phase === "impact" && move.value !== "guard" && props.art !== "pearlReflect") return "hurt";
   if (artifact.value) return artifact.value.poses[phase];
+  if (phase === "approach" && footwork.value) return "guard";
+  if (phase === "impact" && advances.value) return "attack";
   if (phase === "strike" && move.value) return move.value === "strike" && advances.value ? "attack" : "guard";
   if (phase === "impact" && (move.value === "guard" || move.value === "discern")) return "guard";
   return pose.value;
@@ -148,7 +187,7 @@ const enemyImage = computed(() => {
   if (image !== "/art/characters/raider.webp" && image !== "/art/characters/golem.webp") return image;
   const id = image.includes("raider") ? "raider" : "golem";
   if (foeImpact.value === "finish" || (beat.value?.phase === "impact" && beat.value.enemyLost)) return characterArt(id, "hurt");
-  if (beat.value?.phase === "strike" && suffered.value) return characterArt(id, "attack");
+  if (beat.value?.phase === "strike" && (suffered.value || (rival.value && beat.value.incomingTell === "guard"))) return characterArt(id, "attack");
   return image;
 });
 watch(enemyImage, () => (failed.value = false));
@@ -174,7 +213,9 @@ defineExpose({ stop });
   <div
     v-if="snapshot"
     class="combat-field"
-    :style="beat ? { '--impact-time': beat.impactMs + 'ms', '--beat-time': beat.phaseMs + 'ms', '--duel-scale': beat.scale } : undefined"
+    :style="beat ? { '--impact-time': beat.impactMs + 'ms', '--beat-time': beat.phaseMs + 'ms', '--duel-scale': beat.scale, '--closing': rival ? closing + 'px' : undefined } : undefined"
+    :data-footwork="footwork"
+    :data-rival="rival || undefined"
     :data-pressure="pressure"
     :data-medium="medium"
     :data-art="art"
@@ -186,10 +227,12 @@ defineExpose({ stop });
     :data-aftermath="aftermath"
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
   >
-    <div class="combat-player">
+    <div ref="playerMark" class="combat-player">
       <CultivationEcho v-if="echo && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :training="training"
         :landing="!!landing" :recovery="springRecovery" />
-      <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName" />
+      <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName">
+        <HeroFrames :actor="hero" :beat="beat" :art="art" :loadout="equipment" />
+      </CharacterSprite>
       <ImpactPulse v-if="heroImpact" :kind="heroImpact" />
       <StyleAura v-if="aura && beat" :kind="aura" :phase="beat.phase" />
       <i v-if="contact === 'guard'" class="exchange-contact" data-contact="guard" aria-hidden="true" />
@@ -200,7 +243,7 @@ defineExpose({ stop });
       <b v-if="landing && suffered" class="combat-loss">−{{ suffered }}</b>
       <b v-if="landing && restored" class="combat-healing">回气 +{{ restored }}</b>
     </div>
-    <div class="combat-enemy" :data-recoil="enemyRecoil">
+    <div ref="enemyMark" class="combat-enemy" :data-defeated="!beat && snapshot.enemy === 0 && snapshot.player > 0 ? '' : undefined" :data-recoil="enemyRecoil">
       <img
         v-if="imageAvailable"
         :src="enemyImage"
@@ -208,6 +251,10 @@ defineExpose({ stop });
         :style="{transform: `scaleX(${opponentFlip(enemyImage)})`}"
         @error="failed = true"
       /><slot v-else name="enemy" :beat="beat" />
+      <RivalFrames v-if="imageAvailable && !arrayTarget" :name="snapshot.enemyName"
+        :stance="rivalStance(snapshot, beat)"
+        :phase="beat?.phase" :duration="beat?.phaseMs" :turn="snapshot.turn" />
+      <CombatFinish v-if="foeImpact === 'finish' && beat" :key="beat.snapshot.turn" :beat="beat" :array-target="arrayTarget" :realm-lead="beat.snapshot.realmLead" />
       <slot v-if="!beat" name="enemy-cue" />
       <ImpactPulse v-if="foeImpact" :kind="foeImpact" />
       <TechniqueImpact v-if="foeImpact && imageAvailable && !realmArt && !pursuit &&
@@ -218,10 +265,13 @@ defineExpose({ stop });
         >−{{ landing.enemyLost }}</b
       >
     </div>
+    <CombatAccent v-if="beat && (landing || beat.phase === 'strike') && (broken || advances || bond || reversal || burst)"
+      :key="beat.snapshot.turn" :blade="advances && !ascendantCast" :broken="broken" :landed="!!landing"
+      :clutch="reversal" :move="move" :bond="bond ?? undefined" :burst="burst" />
     <BossTell v-if="!aftermath || beat" :snapshot="snapshot" :beat="beat" />
     <ComboTrail v-if="combo && beat" :key="beat.snapshot.turn" :kind="combo" :phase="beat.phase" />
-    <ExchangeInscription v-if="beat && (combo || reversal)" :key="beat.snapshot.turn" :link="combo"
-      :reversal="reversal" :landed="!!landing" />
+    <ExchangeInscription v-if="beat && (combo || reversal || burst || chain || beat.snapshot.technique)" :key="beat.snapshot.turn" :link="combo"
+      :reversal="reversal" :burst="burst" :technique="beat.snapshot.technique ?? chain" :landed="!!landing" />
     <i v-if="pressure && beat?.phase === 'strike'" class="incoming-stroke" aria-hidden="true">
       <i /><i /><i />
     </i>
@@ -229,6 +279,7 @@ defineExpose({ stop });
     <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
     <RealmCastField v-if="realmArt && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
+    <AscendantCast v-if="ascendantCast && beat" :key="ascendantCast + beat.snapshot.turn" :id="ascendantCast" :phase="beat.phase" />
     <FinishingBlow v-if="foeImpact === 'finish' && beat" :beat="beat" :move="move" :art="art" />
     <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech && !aftermath" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
@@ -236,7 +287,7 @@ defineExpose({ stop });
     </DialoguePanel>
     <ArtifactCast v-if="beat && artifact" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
     <EquipmentCast v-else-if="beat && handTool" :equipment="equipment" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && restored > 0" />
-    <div v-if="beat && art" class="combat-art" :class="medium" aria-live="polite">
+    <div v-if="beat && art && !chain" class="combat-art" :class="medium" aria-live="polite">
       <i v-if="!combo && !realmArt && !artifact && !handTool && art !== 'swordRush' &&
         (beat.phase === 'strike' || (beat.phase === 'impact' && (!imageAvailable || (art !== 'springBind' && art !== 'qiWave'))))" />
       <span><small>{{ artSource }}</small>{{ combatArts[art].name }}</span>
@@ -385,24 +436,15 @@ defineExpose({ stop });
   font-size: 14px;
   z-index:1;
 }
-.combat-field[data-advance][data-phase="approach"] .combat-player {
-  transform: translateX(calc(var(--combat-reach) * .34));
-}
-.combat-field[data-advance][data-phase="strike"] .combat-player {
-  transform: translateX(var(--combat-reach));
-}
-.combat-field[data-advance][data-phase="impact"] .combat-player {
-  transform: translateX(calc(var(--combat-reach) * .72));
-}
-.combat-field[data-move="guard"][data-phase="strike"] .character-sprite {
+.combat-field:not([data-footwork])[data-move="guard"][data-phase="strike"] .character-sprite {
   scale:1 .97;
   rotate:4deg;
 }
-.combat-field[data-move="discern"][data-phase="strike"] .character-sprite {
+.combat-field:not([data-footwork])[data-move="discern"][data-phase="strike"] .character-sprite {
   rotate:2deg;
 }
 .character-sprite { transform-origin:50% 95%; transition:scale var(--pose-time) ease-out, rotate var(--pose-time) ease-out; }
-.opponent-presses[data-phase="strike"] .combat-enemy {
+.opponent-presses:not([data-rival])[data-phase="strike"] .combat-enemy {
   transform: translateX(calc(var(--combat-reach) * -.44));
 }
 [data-phase="impact"].enemy-hit .combat-enemy {
@@ -425,19 +467,13 @@ defineExpose({ stop });
     --kick: 4%;
     --tilt: 4deg;
   }
-  .combat-field .combat-enemy:has([data-impact="finish"]) > img {
-    animation: finish-recoil var(--impact-time) ease-out both;
-  }
+
   @keyframes stagger {
     0% { translate:0 0; rotate:0deg; }
     18%,31% { translate:var(--kick) 0; rotate:var(--tilt); }
     100% { translate:calc(var(--kick) * .38) 0; rotate:calc(var(--tilt) * .4); }
   }
-  @keyframes finish-recoil {
-    0%,9% { translate:0 0; rotate:0deg; }
-    32%,46% { translate:16% -4%; rotate:14deg; }
-    78%,100% { translate:8% 2%; rotate:8deg; opacity:.7; }
-  }
+
 }
 .combat-field[data-phase="ready"].enemy-felled .combat-enemy { opacity:.58; rotate:6deg; transform-origin:50% 90%; }
 .combat-field[data-phase="ready"][data-aftermath="neutral"] .combat-player { translate:-12% 0; }
@@ -635,3 +671,5 @@ defineExpose({ stop });
   [data-retreat][data-phase="ready"] .combat-enemy img { transition: translate .32s ease-out, rotate .28s ease-out; }
 }
 </style>
+
+<style scoped src="./combat-footwork.css"></style>

@@ -1170,6 +1170,10 @@
 .immersive-shell.scene-combat .narrative-heading > small,
 .immersive-shell.scene-combat .narrative-heading-actions { display:none; }
 .combat-receipt-entry { position:fixed; z-index:12; top:84px; left:50%; transform:translateX(-50%); max-width:280px; }
+@media (min-width: 901px) {
+  body:has(.contest-world .hero-frames) .combat-receipt-entry { top: 12px; }
+  .narrative-stage:not(:has(.contest-world)):has(.hero-frames) .combat-art span { translate: 0 15vh; }
+}
 .combat-receipt-entry button { min-height:38px; padding:8px 16px; color:#fff0c9; background:#16382fee; border:1px solid #bca574; box-shadow:0 2px 8px #0007; cursor:pointer; }
 .combat-receipt-entry button:hover,.combat-receipt-entry button:focus-visible { background:#34563f; outline:2px solid #ebce94; outline-offset:2px; }
 @media(max-width:900px) { .combat-receipt-entry { top:66px; max-width:200px; } .combat-receipt-entry button { font-size:12px; padding:6px 10px; } }

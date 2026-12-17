@@ -1,4 +1,6 @@
 import type { State } from '../core';
+import { companionIntimacy } from '../companion-voice';
+import { withdrew } from '../nascent-journey/fourth/consequence';
 import { companionContact } from './contact';
 import { bereaved, married } from '../ties/record';
 import type { OccasionChoice } from "../presentation/occasion";
@@ -6,18 +8,19 @@ export function covenantMeal(s: State, justMarried = false) {
   const contact=companionContact(s);
   if(s.status!=='alive'||s.pending||s.social.gender!=='male'||s.realm<2||s.nascentSoul.ceremony!=='married'||!contact.reliable||!contact.availableForMeeting||!(contact.present||contact.invitationCurrent))return null;
   const promise = s.nascentSoul.covenant.promise;
+  const strained = withdrew(s.nascentJourney?.fourth);
   return {
     background:justMarried ? '/art/ceremony-life/meal-vow.webp' : `/art/ceremony-life/meal-${s.realm===3?'nascent':'golden'}-v1.webp`,
     title:justMarried ? '灯下家常 · 礼后共餐' : '灯下家常 · 旧约重聚',speaker:'苏婉宁',
-    opening:justMarried ? '夫君，低些头。先尝一口，仔细烫。' : '坐吧，我给你留了饭。',
+    opening:justMarried ? '夫君，低些头。先尝一口，仔细烫。' : strained ? '给你留了饭。坐下吃吧，今夜咱们先不谈船上的事。' : '夫君，回来啦？我给你留了饭，快趁热吃。',
     choices:[
-      {id:'road',label:'问起她下一程想去哪里',speech:'我想等退潮再去一趟侧堤。水退下去，才看得清石桩底下冲成了什么样。'},
+      {id:'road',label:'问起她下一程想去哪里',speech:strained ? '我带船工去侧堤。护航的事，还是照渡房的规矩来吧。' : '我想等退潮再去一趟侧堤。水退下去，才看得清石桩底下冲成了什么样。'},
       promise === 'none'
         ? {id:'promise',label:'问往后把信寄到哪里',speech:'先寄到古渡吧。我要是走远了，就托船家捎话给你。'}
         : {id:'promise',label:'说起灯前的约定',speech:promise==='return'?'等你出关，托人捎句话来。见了面，我想听听这回是怎么过的。':'我在哪儿落脚，就从哪儿给你寄信。你换了地方，也告诉我。'},
       justMarried
-        ? {id:'quiet',label:'就着她的手喝一口，挨近些坐',speech:'慢些。……这半碗，留给我。'}
-        : {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:'你尝尝这盘。'},
+        ? {id:'quiet',label:'就着她的手喝一口，挨近些坐',speech:'慢点儿呀，刚才还说烫呢。给我也留半碗尝尝。'}
+        : {id:'quiet',label:'夹一筷菜，慢慢吃饭',speech:strained ? '……还热么？要不我再去温一温。' : '这盘你多吃两口。咸不咸？我刚才手一抖，多搁了半勺盐。'},
     ] satisfies OccasionChoice[],
   };
 }
@@ -42,32 +45,37 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
         : { id:'safe', label:'向她报平安', speech:'平安就好。这封贺帖上有我和贺崇两个人的名字，你收好。' },
       { id:'road', label:'问起下一趟船', speech:'我领头舟。潮水一到就走，今日不留席了。' },
     ];
-    const companion = ['married','renewed'].includes(s.nascentSoul.ceremony);
+    const intimacy = companionIntimacy(s);
+    const companion = intimacy === 'spouse';
+    if (wanning && withdrew(s.nascentJourney?.fourth)) return [
+      {id:'safe', label:'交接公图', speech:'请道友在这里落印，渡房还等着收图。'},
+      {id:'road', label:'问起下一班船', speech:'值守的船工在岸边。道友去问他吧。'},
+    ];
     return [
       ability === 'done'
         ? { id: 'safe', label: companion ? '挨着坐下，一起看航图' : '与旧友对照护渡的航图', speech: wanning
-          ? '替我按住图角。我把彼岸的新标描进来。下次走到这里，就从这一笔接着画。'
+          ? companion ? '夫君，帮我按住图角呀。再让风吹一下，我刚描的彼岸的新标又要歪了。' : '搭把手，帮我按住图角吧。我把彼岸的新标描进来，下回就从这里接着画。'
           : '这边画着水线，岸上那一划是测杆的刻口。下回去看河里的旧阵，我也先上岸找个准头。' }
-        : { id: 'safe', label: companion ? '向道侣报平安' : '向旧友报平安', speech: wanning
-          ? '那就好。我一直等你亲口说这句。'
-          : '听见你说没事，我便放心了。你若得空，同我说说关里的事。' },
+        : { id: 'safe', label: companion ? '向道侣报平安' : intimacy === 'beloved' ? '向心上人报平安' : '向旧友报平安', speech: wanning
+          ? companion ? '我就等你亲口说这句呢。今夜早点回来好不好？我想跟你单独坐一会儿。' : intimacy === 'beloved' ? '他们都说你平安，可我总得亲眼瞧瞧才放心。真没受伤？' : '平安就好！你可得给我讲讲，最后那道雷是怎么过的？'
+          : companion ? '娘子，我把你那盏灯修了三遍。其实头一遍就亮了，我实在坐不住。' : '听你这么说，我就放心了。得空跟我讲讲关里的事吧。' },
       { id: 'road', label: '问起往后的路', speech: wanning
         ? '我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。'
-        : '远处的古阵，我还想去看看。等这里的灯有人接手，我便收拾工具动身。' },
+        : '等有人接手这几盏灯，我就背上工具去看看那些古阵。' },
     ];
   }
   if (name === '听松宗当值执事') {
     const sword = s.journey.branch === 'jian';
     const greeting = ability === 'done'
       ? { id: 'greeting', label: '托执事带回护渡的消息', speech: sword
-        ? '回来领队的弟子刚轮过晚课。我把你的渡图带回剑院，叫他们指一指，在哪里收桨，在哪里接人。'
-        : '药坪有过渡的药工。你护舟时辨出的这道水线，我抄给他们领队的师兄。' }
+        ? '回来领队的弟子刚轮过晚课。我把您的渡图带回剑院，叫他们指一指，在哪里收桨，在哪里接人。'
+        : '药坪有过渡的药工。您护舟时辨出的这道水线，我抄给他们领队的师兄。' }
       : sword
-        ? { id: 'greeting', label: '托执事向剑院回礼', speech: '这一礼，我替剑院收下了。待我回山，就在晚课散后告诉他们：我亲眼见着你出关了，好得很。' }
-        : { id: 'greeting', label: '托他捎句平安', speech: '来前山门的弟子们还在问你的消息。如今我亲眼见着了，回去一定把这句平安带到。' };
+        ? { id: 'greeting', label: '托执事向剑院回礼', speech: '前辈太客气了，我就替剑院收下这份回礼。等晚课一散，那帮小家伙准得围着我问个没完。' }
+        : { id: 'greeting', label: '托他捎句平安', speech: '弟子们临行前还托我打听您的消息呢。我回山就告诉他们，前辈一切安好。' };
     return [
       greeting,
-      {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'药坪还照旧晒着药，轮值的小弟子已能自己辨出返潮的药叶。你若回山，来棚下坐坐。':'护路的灯昨夜刚换过灯芯，年轻弟子也开始自己领队了。你若回山，还能在院里碰见他们。'},
+      {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'药坪还照旧晒着药，轮值的小弟子已能自己辨出返潮的药叶。您哪天回山，来棚下坐坐吧。':'护路的灯昨夜刚换过灯芯，年轻弟子也开始自己领队了。您哪天回山，还能在院里碰见他们。'},
     ];
   }
   if (ability === 'done') {
@@ -83,7 +91,7 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
     ];
   }
   if (name === '澄渊宗轮值使者') return [
-    {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日相贺，往后的事仍各凭本心商议。'},
+    {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日先喝这杯贺酒，过了今日，潮路上的事咱们再谈。'},
     {id:'duty',label:'问起古渡护路的事',speech:'主潮横着截住航道，彼岸又有回流。测绘舟可以停在中段回水湾；先看清水势，再定护持之法。'},
   ];
   return [
@@ -95,19 +103,27 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
 /** An arrival greeting is distinct from the response to the player's first choice. */
 export function ceremonyOpening(s: State, name: string, visitingCourt = false): string {
   if (!ceremonyConversation(s, name, visitingCourt).length) return "";
+  if (name === '苏婉宁' && withdrew(s.nascentJourney?.fourth) && !married(s)) return '道友，公图交接完我就回渡房了。';
   if (name === '苏婉宁' && married(s)) return s.nascentSoul.ability === 'done'
     ? '我替两岸的船工来取一份新图。道友，借笔一用。'
     : '恭喜道友出关。渡口还等着开船，我来送一封贺帖。';
+  const intimacy = companionIntimacy(s);
+  if (name === '苏婉宁' && intimacy === 'spouse') return s.nascentSoul.ability === 'done'
+    ? '夫君，我在图上留了一角空着。你坐过来，把接船的那一段画给我看呀。'
+    : '夫君，恭喜你呀。……我本来还备了好些贺词，见了你，一句也想不起来了。';
+  if (name === '尹照川' && intimacy === 'spouse') return s.nascentSoul.ability === 'done'
+    ? '娘子，坐我身边来。你说的那道回流，是不是在这儿？'
+    : '娘子，总算能凑近看看你了。手还麻不麻？';
   if (s.nascentSoul.ability === 'done') {
     if (name === '衡璇院轮值使者') return '道友来得正好。彼岸立的标，已描进这册测绘簿。';
     if (name === '澄渊宗轮值使者') return '舟队都靠了岸。来，摊开潮图一同看看。';
-    if (name === '听松宗当值执事') return '渡上的消息我已听见了。门中还等我递一封手书，道友可有话捎回山？';
+    if (name === '听松宗当值执事') return '前辈，山门里都盼着护渡的消息呢。您可有话要我捎回去？';
     if (name === '苏婉宁') return '来，坐我这边。我的图摊开了，留了一角空着。';
     if (name === '尹照川') return '你也来了。测绘簿正翻到落脚的那一页，坐下一起看看？';
   }
-  if (name === '衡璇院轮值使者') return '衡璇院遣我带来贺函。道友亲历三重天劫，今日得见平安出关，可喜可贺。';
+  if (name === '衡璇院轮值使者') return '在下奉衡璇院之命，恭贺道友渡过三重天劫。这是敝院的贺函，请道友亲启。';
   if (name === '澄渊宗轮值使者') return '澄渊宗的贺函在此。岸边还有些潮务，今日先向道友道贺，待礼毕再谈。';
-  if (name === '听松宗当值执事') return '门中托我来道一声贺。上山时带的茶还温着，你歇口气，听我说说近况。';
+  if (name === '听松宗当值执事') return '我替门中弟子恭贺前辈结婴！还带了些山里的茶，您尝尝，可还是从前的味道？';
   if (name === '苏婉宁') return '恭喜你。听别人说了许多遍，我还是想自己来看看。';
   if (name === '尹照川') return '恭喜。我一路上想着该怎么贺你，见着人了，倒只想问你还好么。';
   return '';

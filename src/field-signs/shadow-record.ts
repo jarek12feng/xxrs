@@ -1,3 +1,4 @@
+import { validVows, type ShadowVow } from "./shadow-goal";
 import { masters, isMaster, type Master } from "./masters";
 import type { State } from "../world";
 import type { Sign } from "../combat";
@@ -10,7 +11,7 @@ export type EarlyShadow = keyof typeof shadowSigns;
 export type Shadow = EarlyShadow | Master;
 export const earlyShadows = Object.keys(shadowSigns) as EarlyShadow[];
 export const shadows = [...earlyShadows, ...(Object.keys(masters) as Master[])];
-export type ShadowRecord = Partial<Record<Shadow, { first?: number; best?: number }>>;
+export type ShadowRecord = Partial<Record<Shadow, { first?: number; best?: number; vows?: ShadowVow[] }>>;
 export function rememberWin(s: State, foe: EarlyShadow, turns: number) {
   const record = (s.qiJourney.shadows ??= {});
   record[foe] ??= { first: turns };
@@ -37,12 +38,14 @@ export function validShadows(s: State) {
       !hasFaced(s, foe)
     )
       return false;
-    return Object.entries(r).every(
-      ([k, n]) =>
-        ((k === "first" && !isMaster(foe)) || k === "best") &&
-        Number.isSafeInteger(n) &&
-        n >= 1 &&
-        n <= (k === "first" ? (foe === "raider" ? 12 : 16) : 10),
+    return Object.entries(r).every(([k, n]) =>
+      k === "vows"
+        ? isMaster(foe) && !!r.best && validVows(n as ShadowVow[], foe, s.month)
+        : typeof n === "number" &&
+          ((k === "first" && !isMaster(foe)) || k === "best") &&
+          Number.isSafeInteger(n) &&
+          n >= 1 &&
+          n <= (k === "first" ? (foe === "raider" ? 12 : 16) : 10),
     );
   });
 }

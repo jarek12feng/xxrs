@@ -37,22 +37,22 @@ export function validSuChart(j:NascentJourney,world?:State) {
 
 export function stationGreeting(s: State) {
   if (suGrief(s)) return oathBroken(s)
-    ? "尺给渡工。那日阵光起来，我喊了两声。你不必再来听第三声。"
+    ? "把尺交给渡工吧。那天阵光一起，我连喊了你两声。你还想听我喊第三声么？"
     : "他那盏领船灯，我收回去了。公船外侧还缺个人，你若肯护，就在渡工的簿上落名。";
   const fourth=s.nascentJourney.fourth;
   if(fourth?.tide){
-    if(!privateEscort(s))return fourth.tie==="beloved"?"回去我给你留了灯。这一程，护航牌先交给渡工。":"第四舟的缆还挂在岸边。今日劳你守岸，别上船。";
+    if(!privateEscort(s))return fourth.tie==="beloved"?"家里给你留着灯。可你先把护航牌交给渡工吧，这趟船我自己带。":"第四舟的缆还挂在岸边。今日劳你守岸，别上船。";
     if(fourth.end&&fourth.tie==="former")return "贺崇去试北岸的水了。你托起末舟的地方，我留了道白标。瞧见了么？";
     if(fourth.tie==="beloved")return "你在桥头回身那一下，我在船上都看见了。今日还是我掌舵，岸上交给你。";
   }
-  if (!bereaved(s)) return "我要找的是回来的水。你替我镇住一扇门，我下去看尺。";
+  if (!bereaved(s)) return "你瞧，两扇水门都在冒泡，哪边才是回水呢？替我镇住一扇，我下去看尺。";
   const end = s.nascentJourney.ruan?.end;
   const loss = s.ties!.loss!;
   const hearing=s.nascentJourney.hearing;
   if (loss.cause==="betray" && hearing?.decision) return hearing.served
     ? "船债已经销了。你那封信，渡工自会原样送回去。"
     : "两宗的裁书我已收到了。先去看看那条破帆船吧。";
-  if (hearing?.su && hearing.decision && loss.cause==="pact") return "家书我拿回来了。两宗销的案，我认。往后的船，还是分开走。";
+  if (hearing?.su && hearing.decision && loss.cause==="pact") return "我拿回家书了。两宗既已销案，我没别的话说。往后咱们还是分开走吧。";
   if (end === "admit") return "阮芷带来的供词，我见过了。堂上的话，留到开堂再说。水尺交给渡工。";
   if (end === "ally" && loss.cause === "pact") return "阮芷把新谱给我看了。她愿替你守桥，是她的事。请在岸上等渡工。";
   if (end === "ally" && loss.cause === "storm") return "她昨夜来过，给他看了你们补的半招。今日水急，劳你在岸上守标。";
@@ -158,7 +158,7 @@ export function resolveSu(s:State,k:SuMove) {
       const approach = source === "private" ? "渡工照着侧堤旧图找到水下的桩。" : origin;
       return approach + "苏婉宁用篙尖拨开水面的黑渍。「驿里的油瓮还在梁下。看哪一眼往外吐灯油。」渡工把公簿摊在岸边，等你记下水门的方位。";
     }
-    return origin+"苏婉宁捻开水边一圈黑渍：“驿里照夜的油瓮还沉在梁下。得找出从驿里往外吐水的那一眼。”她把古渡药驿的收信格写在拓纸角上：“哪天各走一程，图往这里寄，我在这儿取。”你把药驿的字样抄进自己的舟簿。";
+    return origin+"苏婉宁捻开水边一圈黑渍：“驿里照夜的油瓮还沉在梁下。得找出从驿里往外吐水的那一眼。”她把古渡药驿的收信格写在拓纸角上：“哪天咱俩走岔了，你就把图寄到这儿吧。我来取。”你把药驿的字样抄进自己的舟簿。";
   }
   const c=l.chart;
   if(!c) {l.pilot="returned";return "苏婉宁沿旧测记独掌回舟，把归线添在暗尺背后。";}

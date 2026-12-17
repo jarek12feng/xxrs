@@ -183,6 +183,7 @@ button:focus-visible {
   line-height: 1.5;
   color: #fff3de;
 }
+.mirror-detail { flex-basis: 100%; color: #ead3a2; line-height: 1.5; }
 .answers {
   display: flex;
   justify-content: flex-end;

@@ -7,8 +7,8 @@ export function greeting(s: State): string {
   const p = s.secretPact;
   if (p.aggressor === "player")
     return p.settled
-      ? "你们的止争约，我替师父收着。今天只借你一双眼，不谈交情。"
-      : "叶照说，照玄府里，先伸手夺简的是你。劳你把手从箱上挪开。";
+      ? "我替师父收着那张止争约。今日请你来看留影，瞧见什么就说什么，不必顾他的面子。"
+      : "劳驾，手从箱上挪开。叶照可告诉过我，当年在照玄府，是你先伸手夺简的。";
   if (p.aggressor === "rival")
     return p.settled
       ? "师父在止争约上画过押。那一笔写得歪，他说自己先毁约，怎么也得亲自写。"
@@ -31,7 +31,7 @@ export function snowLines(s: State, harbor: boolean): Line[] {
         [
           "阮芷",
           r.answer === "sign"
-            ? "你的名字，我同师弟的放在一起了。过路的药船都能看见。"
+            ? "我把你的名字和师弟的写在了一处。过路的药船都能看见。"
             : "信上只有我一个人的名字。这几行字，我总算敢自己写了。",
         ],
       ];
@@ -44,7 +44,7 @@ export function snowLines(s: State, harbor: boolean): Line[] {
     if (s.secretPact.aggressor === "player")
       history.push(["阮芷", "叶照那本分取簿还在。你要作证，得把自己先伸手夺简的那一页也摊开。你肯么？"]);
     else if (s.secretPact.aggressor === "rival")
-      history.push(["阮芷", "我师父先毁约的那一页，我也带来了。师门的事，我不再替人遮了。"]);
+      history.push(["阮芷", "我也带来了师父先毁约的那一页。念到他的时候，还是由我来念吧。"]);
     else if (s.secretPact.outcome === "yield")
       history.push(["阮芷", "师父的旧药箱我一直带着。他说过，这只手能再提药箱，也有你一份。"]);
     return [

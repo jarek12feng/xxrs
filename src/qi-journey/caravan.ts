@@ -48,7 +48,7 @@ export function caravanVisit(s: State) {
     },
   }[phase];
   const note = medicine && !q.gates && !q.essence
-    ? "季衡在药簿上画了两个结。旁边是弟子的字。「绳已系好。师兄，手上的伤也换过药了。」"
+    ? "季衡在药簿上画了两个结。旁边是弟子的字。「绳子系好啦。季执事手上的伤也换过药了，您放心。」"
     : q.people.scoutReward === "medicine"
     ? "许照岚在包袱上添了个双结。「上回你摸着结就认得药。这回我给全队都系上了。」"
     : q.people.scoutReward === "money"

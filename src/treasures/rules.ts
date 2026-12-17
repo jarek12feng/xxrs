@@ -1,3 +1,4 @@
+import { ascendantError, applyAscendant, type AscendantAction } from "../ascendant-trial/rules";
 import { formatStones } from "../economy";
 import { rareRelics, type Rare, activeCombatScale } from "../combat";
 import { auxiliaryRefinement, auxiliaryTurnDescription, getEquipment, type EquipmentId } from "../equipment";
@@ -14,13 +15,14 @@ import {
   type AuctionAction,
 } from "../auction";
 export type TreasureAction =
+  | AscendantAction
   | { kind: "bond"; item: Rare | null }
   | { kind: "deploy" | "withdraw"; item: EquipmentId }
   | { kind: "commission" | "refine" | "equip"; item: Treasure }
   | { kind: "unequip" }
   | AuctionAction;
 export function isEquipmentAction(a: TreasureAction) {
-  return ["equip", "unequip", "deploy", "withdraw", "bond"].includes(a.kind);
+  return ["equip", "unequip", "deploy", "withdraw", "bond", "awaken", "attune"].includes(a.kind);
 }
 export function treasureQuote(s: State, a: TreasureAction) {
   if (isAuctionAction(a)) return auctionQuote(s, a);
@@ -30,7 +32,9 @@ export function treasureQuote(s: State, a: TreasureAction) {
     months = 0;
   if (!isEquipmentAction(a)) error ||= workshopLocationError(s);
   const active = s.treasures.auction;
-  if (a.kind === "bond") {
+  if (a.kind === "awaken" || a.kind === "attune") {
+    error ||= ascendantError(s,a);
+  } else if (a.kind === "bond") {
     const r = s.treasures.rare;
     if (!r || (a.item !== null && !r.found.includes(a.item))) error ||= "未收得这件灵器";
     else if (r.bonded === a.item) error ||= "灵契未变";
@@ -63,7 +67,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
   if (
     active?.entered &&
     !active.closed &&
-    ["commission", "refine", "equip", "unequip", "deploy", "withdraw", "bond"].includes(
+    ["commission", "refine", "equip", "unequip", "deploy", "withdraw", "bond", "awaken", "attune"].includes(
       a.kind,
     )
   )
@@ -96,7 +100,9 @@ export function runTreasure(
     return finish();
   }
   const t = s.treasures;
-  if (a.kind === "bond") {
+  if (a.kind === "awaken" || a.kind === "attune") {
+    applyAscendant(s,a);
+  } else if (a.kind === "bond") {
     t.rare!.bonded = a.item;
     t.last = a.item ? "灵契已定 · " + rareRelics[a.item].name + "。" + rareRelics[a.item].hint : "灵契已解，灵器仍在囊中。";
   } else if (a.kind === "deploy" || a.kind === "withdraw") {

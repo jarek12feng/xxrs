@@ -1,15 +1,21 @@
 import { mainCombatArt, type CombatArt, activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
-import { cargoBeat, cargoResponse, escortOpening } from "./cargo";
+import { cargoBeat, cargoResponse, escortOpening, escortResponsesAt } from "./cargo";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
-import { gameArts, gameArtContext, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArts, gameArtContext, readiness, tacticalPreview } from "../combat/game";
 import { hasEquippedRelic } from "../equipment";
 import { arrayApproaches, arrayOpening, canCrossShadows } from "./array-current";
 export function expeditionArtContext(s:State) {
   const q=s.expedition,e=encounters[q.cleared];
   if (!q.duel || !e) return null;
-  const context = gameArtContext(s,{previous:q.effect,opponent:q.cleared===2?'array':'human',tell:e.pattern[q.duel.turn%e.pattern.length]!});
+  const d = q.duel;
+  const context = gameArtContext(s, {
+    previous: q.effect,
+    chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
+    opponent: q.cleared === 2 ? "array" : "human",
+    tell: e.pattern[d.turn % e.pattern.length]!,
+  });
   if (arrayOpening(s) === "sever" && hasEquippedRelic(s, 1, "sword"))
     context.swordPursuit = "intercept";
   return context;
@@ -51,12 +57,11 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const backflow = art === "vialStream" && arrayOpening(s) === "return";
   const opening = escortOpening(q);
   const follow = opening?.move === move ? opening : undefined;
-  const escortStart = q.cleared === 0 && q.cargo === "tied" && q.duel.turn === 0;
   const counter = cartCounter(s);
   const countering = counter && art === counter.art;
   const crossing = !art && move === "strike" && canCrossShadows(s);
-  const responses: Move[] | undefined = countering || crossing ? [move] : escortStart ? ["guard", "discern"]
-    : intercept || opening?.move === "guard" ? ["guard", "strike"] : undefined;
+  const responses: Move[] | undefined = countering || crossing ? [move]
+    : intercept ? ["guard", "strike"] : escortResponsesAt(q);
   const quote = tacticalPreview(s, {
     move: move,
     art: art && context ? {id:art,context} : undefined,

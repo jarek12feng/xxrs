@@ -13,18 +13,18 @@ function goldenRelations(s: State) {
     voices.push(q.heroine.map === 'none'
       ? '苏婉宁没在贺帖上签字。她另包来半截尺绳：「我先去校那段空白。你忙完，再看这张图。」'
       : shared
-        ? '苏婉宁把她画的那半页另署了名：「这一页随药船。图背的私记，你我各自留好。」'
-        : '苏婉宁把副图分开收好：「共过水的日子，我记着。我的下一张图，我自己画。」');
+        ? '苏婉宁把她画的那半页另署了名：「正面这页给药船抄。背后写的那些，你可别也给人瞧了呀。」'
+        : '苏婉宁把副图分开收好：「我还记得咱俩蹚过的那段水。下回我自己去量，等画出来，再看看河道变了多少。」');
   }
   if (s.secretPact.aggressor === 'player') voices.push('贺崇退回照玄旧约，右腕的药渍印在信边。此后，他的名字从共行册上划了去。');
-  else if (s.secretPact.outcome === 'yield') voices.push('贺崇寄来一只开过封的药盒：「右手如今提得稳药箱，我说过，先给你捎一盒。」');
-  else if (s.secretPact.promisedMonth !== null) voices.push('叶照把照玄分取簿留在原处：「金丹贺礼归贺礼，旧账还照当时的手印认。」');
+  else if (s.secretPact.outcome === 'yield') voices.push('贺崇寄来一只开过封的药盒：「我这只右手总算提得起药箱了。说好头一盒给你，没忘。」');
+  else if (s.secretPact.promisedMonth !== null) voices.push('叶照把照玄分取簿留在原处：「恭贺道友结丹。旧约上的手印还在，哪一笔有疑处，随时来找我对。」');
   if (s.story.luchi === 'foundation' || s.story.luchi === 'companion') {
     voices.push(s.journey.maps.sea === 3
-      ? '陆迟请人捎来回信，里头夹着家中门槛蹭下的一点松屑：「娘说家里的门没换。哪日肯走慢些，就来敲门。」'
+      ? '陆迟请人捎来回信，里头夹着家中门槛蹭下的一点松屑：「娘说家里的门没换。路过就进来吧，别叫她又白添一副碗筷。」'
       : '陆迟只在回帖上画了一道灯影：「我还在问雾里的那盏灯。记着青石那次，险处先喊一声再下脚。」');
   }
-  if (s.journey.branch !== 'none') voices.push('温蘅从听松寄来一道空白药单：「有药船过不去，我照旧写信问你。你若得空，回来自己看。」');
+  if (s.journey.branch !== 'none') voices.push('温蘅从听松寄来一道空白药单：「结了丹也别嫌我烦。哪条药船过不去，我可还要写信找你呀。」');
   else voices.push('药队把旧契从墙上取下，换了根线：「这纸仍挂在这儿。你过渡时，照旧自己挑活。」');
   return voices;
 }

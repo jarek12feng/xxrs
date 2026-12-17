@@ -77,6 +77,7 @@ export function thunderArtContext(s: State, useHerbs = true): ArtContext | null 
   return {
     ...gameArtContext(s, {
       previous: b.effect || "none",
+      chain: { hp: b.hp, maxHp: b.maxHp, turn: b.turn },
       opponent: "array",
       tell: fork ? "discern" : thunderSignal(b).responses[0]!,
     }, useHerbs),

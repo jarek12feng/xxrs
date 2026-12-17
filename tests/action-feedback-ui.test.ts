@@ -792,7 +792,7 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     atlas.querySelector<HTMLButtonElement>(`button[aria-label^="${name}，"]`)!.click();
     await flush();
     const siteLine = () => document.querySelector('.family-field .site-line')?.textContent;
-    const openingLine = place === 'peak' ? '那张图留在石头上' : '船靠岸之前';
+    const openingLine = place === 'peak' ? '把图搁石头上' : '想靠岸？先把怀里';
     expect(siteLine()).not.toContain(openingLine);
     const traveler = document.querySelector<HTMLButtonElement>('button.blocking-traveler')!;
     expect(traveler.getAttribute('aria-label')).toContain('乌灯客');

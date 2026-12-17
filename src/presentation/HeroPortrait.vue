@@ -1,17 +1,44 @@
 <script setup lang="ts">
-import { characterArt, heroArt } from "./art";
+import { computed, ref } from "vue";
+import { characterArt, heroArt, maleHeroOutfit } from "./art";
 
-withDefaults(defineProps<{ gender?: string | null; realm?: number; alt?: string }>(), {
-  gender: "male",
-  realm: 0,
-  alt: "",
+const props = withDefaults(
+  defineProps<{
+    gender?: string | null;
+    realm?: number;
+    age?: number;
+    alt?: string;
+  }>(),
+  {
+    gender: "male",
+    realm: 0,
+    age: 0,
+    alt: "",
+  },
+);
+const actor = computed(() => heroArt(props.gender, props.realm));
+const missing = ref("");
+const adult = computed(() => {
+  const outfit = maleHeroOutfit(actor.value);
+  if (!outfit || props.age < 20 * 12) return;
+  const src = "/art/hero-forms/" + outfit + "-adult.webp";
+  return missing.value === src ? undefined : src;
 });
 </script>
 
 <template>
   <span class="hero-portrait">
     <img
-      :src="characterArt(heroArt(gender, realm))"
+      v-if="adult"
+      :key="adult"
+      class="adult-portrait"
+      :src="adult"
+      :alt="alt"
+      @error="missing = adult"
+    />
+    <img
+      v-else
+      :src="characterArt(actor)"
       :alt="alt"
       :class="{ 'female-portrait': gender === 'female' }"
     />
@@ -37,5 +64,14 @@ withDefaults(defineProps<{ gender?: string | null; realm?: number; alt?: string 
   height: auto;
   transform: translateX(-42%);
 }
-.hero-portrait .female-portrait { transform: translateX(-46%); }
+.hero-portrait .female-portrait {
+  transform: translateX(-46%);
+}
+.hero-portrait .adult-portrait {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+}
 </style>

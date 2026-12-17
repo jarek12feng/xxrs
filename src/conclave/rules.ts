@@ -9,7 +9,7 @@ import { realmPrice } from "../economy/realm";
 import { CONCLAVE_ROUND_MONTHS, conclaveCalendar, conclaveEdition } from './calendar';
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
 import type { CombatArt } from "../combat";
-import { gameArtContext, gameArtError, gameArts } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { conclavePhase } from "./phases";
 import { freshEffort, victoryMemory, conclaveLessons } from "./victories";
 import { conclaveContact, defeatReview } from "./battle-feedback";
@@ -28,7 +28,7 @@ import {
 } from "../wayfaring/passage";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
-import { foundationPower } from "../foundation-journey/combat";
+import { foundationPower } from "../foundation-journey/power";
 import { tacticalPreview, readiness } from "../combat/game";
 import { goldenCap, goldenBlock } from "./state";
 import { rivals, wardens } from "./content";
@@ -89,6 +89,8 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
   if (occupied(s)) error = "先处理眼前之事或结束其他行程";
   if (s.realm !== 2 || !s.goldenCore.farShore)
     error ||= s.realm !== 2 ? "诸宗会仅限金丹修士，元婴不得参赛" : "先踏上海外道途";
+  if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
+    error ||= "只有交锋出手时才能接招";
   if (c.duel)
     return {
       months,
@@ -238,10 +240,20 @@ export function conclaveResponse(s: State): Move | null {
     : ["surge", "palm", "release", "quick"].includes(phase.mode) ? "guard"
     : ["gather", "windup", "recover"].includes(phase.mode) ? "strike" : "discern";
 }
+function conclaveMaxHp(s: State, kind: "contest" | "vault") {
+  const shelter = kind === "vault" && s.conclave.route === "shelter" ? 16 + conclaveLessons(s).shelterHp : 0;
+  return foundationPower(s).hp + shelter * activeCombatScale(s);
+}
 export function conclaveArtContext(s: State, useHerbs = true) {
   const d = s.conclave.duel, tell = conclaveResponse(s);
   if (!d || !tell) return null;
-  return gameArtContext(s, {previous:d.effect, opponent:d.kind === "contest" ? "human" : "array", terrain:d.kind === "vault" ? "wet" : "plain", tell}, useHerbs);
+  return gameArtContext(s, {
+    chain: chainWindow(d, d.maxHp ?? conclaveMaxHp(s, d.kind)),
+    previous: d.effect,
+    opponent: d.kind === "contest" ? "human" : "array",
+    terrain: d.kind === "vault" ? "wet" : "plain",
+    tell,
+  }, useHerbs);
 }
 export function conclaveArtTell(s: State) {
   const d = s.conclave.duel;
@@ -467,8 +479,7 @@ export function runConclave(
       kind,
       index,
       ...startRealmBattle(s,
-        foundationPower(s).hp +
-          (kind === "vault" && c.route === "shelter" ? 16 + conclaveLessons(s).shelterHp : 0) * activeCombatScale(s),
+        conclaveMaxHp(s, kind),
         (kind === "contest" ? rivals : wardens)[index]!.hp, 2,
       ),
       effect: "",

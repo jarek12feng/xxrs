@@ -27,6 +27,7 @@ it.each([
     const summary = root.querySelector(".battle-contribution summary")!.textContent!;
     expect(summary).toContain("续战 2 合");
     expect(summary).toContain(feature);
+    expect(root.querySelector(".gear-report summary")?.textContent).toContain("比徒手");
     if (main==="blade") expect(summary).toContain("连剑最高削势 "+last.damage);
     if (main==="spring") expect(summary).toContain("回气 "+(guard.healing+last.healing));
     const steps = root.querySelectorAll("[aria-label=实际出招顺序] li");

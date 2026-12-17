@@ -7,7 +7,7 @@ import type { SceneHotspot } from "../scene2d/NarrativeStage.vue";
 function healerReply(s: State) {
   const q = s.foundationJourney;
   if (!q.consent)
-    return "多谢你陪阿青来。见着他时，我光顾着问信，连他这些年过得好不好都没问。";
+    return "多谢你陪阿青来。你瞧我，光顾着问他收没收到信，竟忘了问他这些年过得好不好。";
   if (q.ferryOutcome === "open") {
     const receipt = "渡牌上贴的是副页。两堂各收一份，姓名和住处都遮严了。病人的原页还在封里。";
     if (hasFact(s, "ferryBreak")) return receipt + "原簿泡坏的地方，两堂也另记了一笔。";
@@ -32,9 +32,9 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const speech = reunited
     ? healerReply(s)
     : q.sister === "promised"
-      ? q.evidence.includes("paper") ? "今年才送的信，落的却是三年前的日子。我再去问问，这封信都经过谁的手。" : "我去问送信人。你若经过侧院，帮我听一耳朵，就问当年那队人的下落。"
+      ? q.evidence.includes("paper") ? "今年才送的信，落的却是三年前的日子。我再去问问，这封信都经过谁的手。" : "我去找送信的。你要是路过侧院，能不能替我问问，当年那队人里有没有个叫郁晚舟的？"
       : q.evidence.includes("paper") ? "这张纸是今年的。那她到底是几时……我想再问个明白。"
-        : "你闻闻，揭开还有药味。这封讣帖说是三年前写的，我怎么也想不通。";
+        : "你闻闻，纸上还有药味呢。我姐的讣帖要真写了三年，哪还有这么重的味儿？";
   return {
     id: "ferry-kin", label: reunited ? "侧院 · 郁晚舟" : "渡边 · 郁青",
     kind: "person", speaker, speech,

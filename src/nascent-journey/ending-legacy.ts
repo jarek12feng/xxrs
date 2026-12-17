@@ -239,7 +239,7 @@ export function legacyCopy(s:State,kind:LegacyMove):[string,string] {
     if (kind==="receiveSkyReply") return ["在人界拆开双署信匣","查验异界的物证，再看当年收过她航图的渡工怎样识出这封来信。"];
   }
   if (s.nascentJourney.ending.legacy.chart && kind==="agreeSuMap") return ["应她的留界之约 · 古渡收信","她翻到轮值簿末页：“船上的名字添了又换，后来的新手还是怕这道浅。我要留在归航台，把这张图教到人人都会用。你的信寄古渡药驿，我亲自来收。”"];
-  if (s.nascentJourney.ending.legacy.chart && kind==="agreeSuTogether") return ["受她邀约 · 各掌一舟同渡","她把学徒独掌的轮值簿合上：“我想去量第一道天外回潮。你愿同行，我们一人拿一半图。”"];
+  if (s.nascentJourney.ending.legacy.chart && kind==="agreeSuTogether") return ["受她邀约 · 各掌一舟同渡","她把学徒独掌的轮值簿合上：“我想去量量天外的第一道回潮。你跟我一道去么？来，分你半张图。”"];
   return copy[kind];
 }
 

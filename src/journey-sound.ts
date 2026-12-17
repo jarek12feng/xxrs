@@ -316,6 +316,7 @@ export function journeySound(
       break;
     }
     case "treasure": {
+      if (intent.action.kind === "awaken") return "handover";
       const a = before.treasures.auction,
         b = after.treasures.auction;
       if (

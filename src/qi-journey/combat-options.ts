@@ -1,5 +1,5 @@
 import { learnedSign, familiarGuard } from "./vault-trail";
-import { combatArts, moves, type CombatArt, type Move } from "../combat";
+import { combatArts, isChainArt, moves, type CombatArt, type Move } from "../combat";
 import { movePurpose } from "../player-guidance";
 import type { State } from "../world";
 import { artOptions, exchangeForecast } from "../scene2d/combat/art-options";
@@ -75,6 +75,10 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   return [...basic, ...arts.map(option => {
     const choice = choices.get(option.id);
     if (option.disabled || !choice) return option;
+    if (isChainArt(option.id)) {
+      const trade = exchangeTrade(game, combatArts[option.id].move);
+      return { ...option, ...choice, detail: option.detail + (option.id === "drawEdge" ? "下合可细算气势。" : trade + "。") };
+    }
     if (firstSpring && game.qiJourney.node === 3 && option.id === 'qiWave' &&
         game.qiJourney.duel?.turn === 0 && game.qiJourney.duel.effect === "guard")
       return { ...option, ...choice, category: undefined };

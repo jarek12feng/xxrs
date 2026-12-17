@@ -47,7 +47,7 @@ export function wickReceipt(s: State) {
   if (w.choice === "petition")
     return "阮芷把两枚指印拓在一张纸上。执事摘走了贺崇的北台令。他把自己的坐垫卷起来，递给徒弟。「拿着。堂下那排石阶，跪久了疼。」你从空桩上引下一线雷光。";
   if (w.choice === "retain")
-    return "你收起回灯谱。贺崇扳断了通往弟子席的那根铜环。「你会的这招，我上台自己想。阮芷，下去。」";
+    return "你收起回灯谱。贺崇扳断了通往弟子席的那根铜环。「上了台我自会想法子破你这招。阮芷，下去！」";
   if (w.choice === "teach")
     return "药汁浸透纸背，灯路在两张纸上同时亮起。贺崇一遍便学会了，反手灭了你的灯。「看清了？你我若再争渡，我还会这样出手。」";
   if (w.solved)
@@ -67,13 +67,13 @@ export function wickVoice(s: State) {
   if (w.solved)
     return married(s)
       ? "谱只有一张。给了我，咱们再交手，你这招就不灵了。"
-      : "谱你收好。阮芷，把宗令拿来。谁的名字，我自己去同执事说。";
+      : "你收好谱。阮芷，把宗令给我！该填谁的名字，我亲自去找执事说。";
   if (w.scorched) return "慢了半息。别追灯影，看我松手那一下。";
   if (s.conclave.bell?.choice === "carve" || s.conclave.bell?.choice === "send")
     return "那年槐娘叫我松手。今日换我坐头一条船，叫阮芷坐第四条？";
   if (s.conclave.snowCase?.answer === "sign")
-    return "她在雪地里签字作证，我一个字没拦。今日这张，她签一次，我刮一次。";
-  return "我想在北台结婴，练成一手分四道潮的本事。三条船到岸，第四条沉在眼前。这样的碑，我已经有一块了。";
+    return "她在雪地里签字作证，我一个字没拦。可今儿这张，她敢签一次，我就刮一次。";
+  return "我想在北台结婴，练成一手分四道潮的本事。三条船到岸，第四条沉在眼前。他们已经给我立过一回碑了。还要再立一块么？";
 }
 export function wickTrace(s: State) {
   return lamp(s) === "outer"

@@ -9,6 +9,7 @@ import { conclaveCalendar } from "../src/conclave/calendar";
 import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { seaExchange, seaFoe } from "../src/outer-sea/rules";
 import { load, save } from "../src/save";
+import { isChainArt } from "../src/combat";
 import { tournamentMove } from "../tools/conclave-tournament-policy";
 import { observeTide, outerSeaCheckpoint, seaPlayer } from "../tools/outer-sea-checkpoint";
 
@@ -215,7 +216,7 @@ it("诸宗大比夺魁回执在第三轮最后一招之后展开", async () => {
       if (next.conclave.tournament.result === "champion") {
         await inApp(state, async (host, click) => {
           expect(host.querySelector(".auto-toggle")).not.toBeNull();
-          if (action.art) await click("功法与御器", host.querySelector(".combat-tabs")!);
+          if (action.art) await click(isChainArt(action.art) ? "接招" : "功法与御器", host.querySelector(".combat-tabs")!);
           await click(action.art ? combatArts[action.art].name : moves[action.move], host.querySelector(".combat-commands")!);
           expect(vi.mocked(save).mock.calls.at(-1)![0].conclave.tournament.result).toBe("champion");
           expect(host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("approach");

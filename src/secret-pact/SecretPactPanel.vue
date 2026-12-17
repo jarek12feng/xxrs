@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { actorAppearance, heroArt, type Pose } from "../presentation/art";
@@ -237,8 +238,11 @@ const shownActions = computed(() => view.value.actions.filter(option =>
             <HeChongSparActor :stance="sparStance"/>
             <span class="spar-name">贺崇</span>
           </button>
-          <HeChongSparActor v-else-if="friendly" class="yard-actor yard-opponent" :stance="sparStance"/>
-          <img v-else-if="!game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent" :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+          <div v-else-if="friendly || !game.secretPact.settled || exchange.frame.value" class="yard-actor yard-opponent duelist">
+            <HeChongSparActor v-if="friendly" :stance="sparStance" />
+            <img v-else :src="opponent" :alt="game.secretPact.manual ? '护路修士' : '贺崇'" :style="{transform: 'scaleX(' + opponentFlip(opponent) + ')'}" />
+            <RivalFrames :name="!friendly && game.secretPact.manual ? '护路修士' : '贺崇'" :phase="exchange.frame.value ? 'brief' : undefined" />
+          </div>
           <PracticeSign v-if="!exchange.frame.value && currentCue && 'art' in currentCue" :art="currentCue.art" />
         </template>
         <WalkingActor v-else class="pact-traveler" :character="heroArt(game.social.gender,game.realm)" :label="game.name" :position="position" :moving="moving" :frame="frame" :facing="facing" :pose="exchange.frame.value?.pose" @ready="walkReady=$event" />
@@ -378,6 +382,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 <style scoped>
 .yard-actor { position:absolute; bottom:21%; height:39%; width:18%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 5px 3px #30271e66); }
 .yard-hero { left:7%; }
+.yard-opponent > img {width:100%;height:100%;object-fit:contain;object-position:bottom;}
 .yard-opponent { left:27%; transition:translate 150ms ease-out; }
 .spar-control { padding:0; margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; pointer-events:auto; cursor:pointer; }
 .spar-control .spar-partner { display:block; height:100%; width:100%; }

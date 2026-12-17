@@ -1,3 +1,4 @@
+import { sideReply } from "./side-reply";
 import { estateChangedHands, inheritedClosure, nextEstate } from "./estate-shift";
 import type { State } from '../world';
 import type { Side } from './state';
@@ -56,7 +57,7 @@ export function sideClosure(s: State) {
     shared: done ? '试种的谢礼已收入行囊；育苗木签和分水约留在药圃。' : '救急灵草已收入行囊；药工们正在商量分水与试种。',
     split: done ? '新配的回春散已收入行囊；药箱已经交清，药站往后的事由驻站药工作主。' : '救急灵草已收入行囊；最后一箱药还等着送到新药站。',
   };
-  return { ...entry, side, outcome, done, speech:done?entry.after:entry.before,
+  return { ...entry, side, outcome, done, player: s.name, reply: sideReply(s, side), speech:done?entry.after:entry.before,
     scene:side==='inn' && done ? (outcome==='leave' ? '空面碗沥在窗沿。桥头的路标已淋过几场雨，溪边的灯还亮着。' : '旅人把你画的浅滩折进包袱。火边的草鞋快烘干了，石坎上还留着能坐人的地方。') : side==='estate' && outcome==='split' && done ? '最后一箱药已送到新站，门边只留下收讫的空箱；药工挂起的灯照着新药站的路口。' : entry.scene,
     followup:aftermathScene(s,side)!,
     portrait:side==='estate'?(estateChangedHands(s) ? nextEstate.keeperArt : '/art/foundation-journey/qu-heir.webp'):side==='snow' && !snowHandedOver(s)?`/characters/${entry.speaker==='季衡'?'jiheng':'wenheng'}.png`:undefined,

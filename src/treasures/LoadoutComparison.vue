@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { loadoutComparison } from "../feedback/loadout-preview";
 import { computed, ref, watch } from "vue";
-import { equipmentControl, getEquipment, inspectEquipment, loadoutComparison, type EquipmentId } from "../equipment";
+import { equipmentControl, getEquipment, inspectEquipment, type EquipmentId } from "../equipment";
 import type { State } from "../world";
 import { treasureQuote } from "./rules";
 

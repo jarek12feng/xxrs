@@ -1,9 +1,9 @@
+import { loadoutPreview } from "../feedback/loadout-preview";
 import type { State } from "../world";
 import {
   controlCosts,
   equipmentControl,
   getEquipment,
-  loadoutPreview,
   inspectEquipment,
   type EquipmentId,
 } from "../equipment";

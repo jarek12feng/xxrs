@@ -81,7 +81,7 @@ export function completeChallenge(s: State) {
     if (q.board.wins.length === 5) {
       s.growth.medicines.clarity += 2;
       q.last +=
-        "邱星罗收起阵盘：“这次，你赢的是完整阵步。”本届筑基魁首记入履历，清心丹 2 瓶已入袋。金丹组另设于诸宗会。顾沧遥的护印也有一道逆纹，登台时可试着辨一辨。";
+        "邱星罗收起阵盘：“我把整套阵步都使出来了。好，这回我服了！”本届筑基魁首记入履历，清心丹 2 瓶已入袋。金丹组另设于诸宗会。顾沧遥的护印也有一道逆纹，登台时可试着辨一辨。";
     }
   }
   if (rankIds.includes(d.id)) q.board.last = q.last;

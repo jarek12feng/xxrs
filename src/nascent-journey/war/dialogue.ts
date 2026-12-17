@@ -17,32 +17,32 @@ export function northernVoices(s: State) {
   const pact = s.secretPact;
   if (married(s))
     return {
-      voice: "婉宁，袖口帮我扎紧些。……右手，得用右手。",
+      voice: "婉宁，替我扎紧些。……不，扎右边。我今天想用右手。",
       su: former(s)
-        ? "我知道我不该开这个口。你把阵撤了，好不好？他那边的，我来拆。"
-        : "他的阵盘在我这儿。道友，你那一只，也交给我吧。",
+        ? "我原不该再来求你。可你们俩……你把阵撤了，好不好？我去拆他的。"
+        : "我已经收了我夫君的阵盘。道友，能不能把你的也交给我？",
     };
   if (s.foundationJourney.cliff?.turns?.includes("he"))
     return {
-      voice: "断潮崖上你拉过我一把。今日若是我掉下去，手别伸了。",
+      voice: "还记得断潮崖么？那回多亏你拉我一把。今日我要是再掉下去，你可别伸手了。",
       su: "",
     };
   if (hasMirror(s))
     return { voice: "别盯着我这只手了。沉月台的镜心，早长进肉里了。", su: "" };
   if (pact.aggressor === "player")
     return {
-      voice: "当年你说了个「好」字，我就真松了手。今日你先出招。",
+      voice: "当年你点个头，我就真信了你，连剑都没拔。怎么，今天还等我先松手？",
       su: "",
     };
   if (pact.aggressor === "rival")
     return {
-      voice: "在照玄府，我只差那卷功法就能保住这只手。换了今天，我还会抢。",
+      voice: "你还在等我为照玄府那一剑赔罪？我那时就快握不住剑了。再来一回，我照样会抢。",
       su: "",
     };
   return {
     voice:
       pact.outcome === "yield"
-        ? "照玄府那卷简，你让过我一回。今天你要是再让，我可就真下手了。"
+        ? "当年多谢你肯让出那卷玉简。今儿可别再让了，我还想试试这只手到底能不能赢你。"
         : "我在台下试了三次，总算能握稳了。你呢，旧招还使得出来么？",
     su: "",
   };
@@ -56,8 +56,8 @@ export function northernGesture(s: State, choice?: WarMove) {
     return {
       pose: "turn",
       voice: s.secretPact.outcome === "yield"
-        ? "上回你让了玉简，这回又让船。……罢了，你那份酒，我也一并喝了。"
-        : "帖我收回。过了这片水，你我再碰上，就各走各的。",
+        ? "你都让过我一卷玉简了，怎么连船也让？……罢了，我替你把那杯酒也喝了吧。"
+        : "好，我收回战帖。出了这片水，再碰上也不必打招呼了。",
     };
   if (choice === "honorHe")
     return { pose: "ready", voice: "婉宁，两只盘都收好。等我叫你再过来。" };
@@ -175,19 +175,25 @@ export function reply(s: State, choice?: WarMove): string {
       challengeHe:
         s.secretPact.aggressor === "rival"
           ? "这回你看着我。照玄府那天，你连头都没敢回。"
-          : "贺崇，手要是还抖，我可以等。出了第一招，我就收不住了。",
+          : s.secretPact.aggressor === "player"
+            ? "贺崇，上回我先毁了约。这一回我站在这儿，等你拔剑。"
+            : s.secretPact.outcome === "yield"
+              ? "那卷玉简我让过你，今日可不会再让了。贺兄，请吧。"
+              : "贺崇，先把手上的伤裹好吧。我等你。",
       honorHe: former(s)
-        ? "婉宁，接着。……你站远些。"
-        : "两只盘都放到岸上。谁也别碰。",
+        ? "好，婉宁。我把阵盘交给你。你也答应我，待会儿别往台上跑。"
+        : "苏道友，我信你。就请你替我们两个保管阵盘吧。",
       ambushHe: former(s)
-        ? "婉宁，你让开。盘我不交。"
-        : "盘我不交。苏道友，退到石阶外去。",
-      banishHe: "头筹你拿走。以后过这片水，别再递帖了。",
-      house: "拿印泥来。门下弟子若有折损，名册先送到我这儿。",
+        ? "婉宁，你别过来！我不撤阵，你再往前走就要伤着了！"
+        : "苏道友，退到石阶外去！别再劝我交出阵盘了。",
+      banishHe: married(s)
+        ? "贺崇，你拿了头筹就跟她回去吧。往后咱们不必再见了。"
+        : "贺崇，今日我让你先渡。出了这片水，咱们就此别过。",
+      house: "请把印泥递给我吧。门下若有人受伤，先报到我这里。",
       league: "谁说七家只能落一个款？纸不够，翻过来写。",
       wander: "印就免了。给我块能过渡的客牌。",
       force: "你们慢慢议。我先走一步。",
-      tendScout: "旗杆给我。别咬，布条都勒进肉里了。",
+      tendScout: "阿砚，松松手，让我替你拿着。疼就喊出来，别咬着那块布。",
       aidSite: "换咱们的人上去。见了伤员，留条路。",
       takeSite: k
         ? {
@@ -211,12 +217,12 @@ export function reply(s: State, choice?: WarMove): string {
         : "",
       raidSite: k
         ? {
-            valley: "这口泉，山下的人也得喝。纪道友，拔剑吧。",
+            valley: "纪道友，山下的人也指着这口泉活命。得罪了。",
             steles: "收了你的铃。我走正门。",
             trialBank: "叫你师妹上岸。网破了，我可顾不上她。",
             furnace:
               w.scout !== undefined
-                ? "药归药。顾道友，请。"
+                ? "顾道友，我救阿砚是看不得他受苦。你不欠我什么，尽管出手吧。"
                 : "把炉前那班人撤了。我只找你。",
             gate: "他要坐车过门？那他得再等一等。",
           }[k]
@@ -225,7 +231,7 @@ export function reply(s: State, choice?: WarMove): string {
       cedeSiege: "先把门打开。我看着人过去，再交东西。",
       fightSiege: j.boat.inscription
         ? "归舟上写的「归者一人」，原来是你。其余十个人呢？"
-        : "你把门打开。渡钱，我进去跟你算。",
+        : "先开门放他们过去。你要多少渡钱，尽管来找我。",
     };
     if (lines[choice]) return lines[choice]!;
   }
@@ -233,7 +239,7 @@ export function reply(s: State, choice?: WarMove): string {
     return k
       ? "潮声都追到这儿来了。北台那封帖，我还揣着。"
       : married(s)
-        ? "……你们一道来的？"
+        ? former(s) ? "婉宁……你怎么也来了？" : "苏道友也来了。贺崇，你当真要她看着咱们动手？"
         : s.foundationJourney.cliff?.turns?.includes("he")
           ? "你还记得那条缆。"
           : hasMirror(s)

@@ -66,7 +66,7 @@ export function hiddenCache(s: State, realm: Realm, seed: number) {
   const ctx = gameArtContext(s, { previous: "none", opponent: "human", tell: "guard" });
   const moves = new Set(knownCombatArts(ctx).map((a) => combatArts[a].move));
   const matching = available.filter((id) =>
-    moves.has(({ lamp: "guard", mirror: "discern", bell: "strike" } as const)[id]),
+    moves.has(rareRelics[id].move),
   );
   const pool = matching.length ? matching : available;
   const prize =

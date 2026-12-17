@@ -111,7 +111,7 @@ const suAtDesk = computed(() => {
   const l = ending.value.legacy;
   if (!suPresent.value || !preview.value || !atHome.value || !l.chart || l.pilot !== "returned") return "";
   if (publicChartsOnly(props.game)) return l.pact === "map" ? "公印已落，往后的图交给轮值的渡工。" : "过门的事，各走各的。图上还缺个收件的公印，古渡药驿可好？";
-  if (l.pact === "map") return "信寄古渡药驿，我来收。你见着那边的潮，也画一段给我看。";
+  if (l.pact === "map") return "记得把信寄到古渡药驿啊。等你见着那边的潮，也画一段给我看看。";
   if (l.pact === "together") return "好，一人掌一舟。等都靠了岸，咱们再把图摊到一起。";
   if (l.pact === "later") return "我领完这班船就去。你先找个能靠岸的地方，给我留个记号。";
   return l.chart.handoff === "ready"

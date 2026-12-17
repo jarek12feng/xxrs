@@ -1,4 +1,5 @@
 import { pactEarnedTrust } from "../secret-pact/rules";
+import { handedBackOffice, playerSalutation, recognitionGreeting } from './greeting';
 import { recentDutyResponse } from './duty-response';
 import type { State } from "../world";
 import { cultivationStageIndex, formatLifeMonths, realmStageLabel } from "../progression";
@@ -12,13 +13,6 @@ import {
   mountainEscortSkill,
   identity,
 } from "./rules";
-function swordEscortGreeting(s: State) {
-  if (currentOffice(s)) return "行牌已经交给你了。药站的人在山口等着，这一程该怎样护送，由你定。";
-  if (s.recognition.deferred) return "山口的事你已经历过。等想领队了，再来找我取行牌。";
-  const settled = s.journey.duties ? "先前的差事，报酬与贡献也结清了。" : "";
-  return settled + "你亲自闯过险路，我放心把药队交给你。愿意领这一程，就来取行牌。";
-}
-
 export function recognitionView(s: State) {
   const stage = cultivationStageIndex(s),
     r = s.recognition;
@@ -52,36 +46,10 @@ export function recognitionView(s: State) {
   if (s.realm >= 3)
     next = s.nascentSoul.ability === "done" ? "古渡测绘队已经安稳上岸；今日旧职与行旅可由自己取舍。" : "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
   const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
-  const latestDeed = [...r.deeds].reverse().find(d=>d.affiliation===s.journey.branch);
-  const handedBack = !currentOffice(s) && r.deferred && r.appointments.some(a => a.affiliation === s.journey.branch);
+  const handedBack = handedBackOffice(s);
   if (handedBack && s.realm === 0) next = "行牌已交还，过去的交差仍记在册。再领行牌后可继续护送。";
-  const speech = recentDutyResponse(s) ?? (handedBack
-    ? "行牌我收好了。你安心去修行，哪天想再带队，来找我。"
-    : latestDeed
-    ? latestDeed.tier===0 ? "你领回来的药队已经交清药篓，名字也记在册上了。熟悉的路，往后可由你自己安排。"
-      : latestDeed.tier===1 ? "这批药已经验收，交接簿留着你的名字。往后的熟路，你能独自主持，不必每次等我点头。"
-      : "远路的药队已照你的记号走通。归程和交接都记下了；下一趟是否领队，由你自己定。"
-    : s.journey.branch === 'jian' && !s.realm && stage >= 1 && hasExperience(s)
-      ? swordEscortGreeting(s)
-    : s.journey.duties && s.journey.branch !== "none"
-      ? "你交回的差事记录已经验过，报酬与贡献也结清了。先歇一歇，下一程不必急着接。"
-    : s.journey.branch === "dan"
-      ? r.innerMonth !== null
-        ? "这批药由你主理。遇到拿不准的药性，再来找我。"
-        : hasExperience(s) && (s.realm || stage >= 1)
-          ? "你已亲自走过险路。这次药篓交给你，退路也由你来定。"
-          : "来，替我看看这几味药。出山的事不急，先把自己的气息养稳。"
-      : s.journey.branch === "jian"
-        ? r.innerMonth !== null
-          ? "旧阵已过，这一程你领队。我替你照看山门。"
-          : hasExperience(s) && (s.realm || stage >= 1)
-            ? "护送的本事你已有了。下次走哪条路，你来定。"
-            : "山口有我。你先看好身旁的人，别只盯着前头的剑。"
-        : currentOffice(s)
-          ? "行装已齐，何时起行，听你的。"
-          : hasExperience(s)
-            ? "你闯过险路的事，我们听说了。可愿领上一程？"
-            : "这段山路，你先跟着认一认。药车交到领队手里，大伙儿可都指望着他。");
+  const recent = recentDutyResponse(s);
+  const speech = recognitionGreeting(s, recent, handedBack);
   const quote = `${speaker}：“${speech}”`;
   return {
     title,
@@ -89,6 +57,7 @@ export function recognitionView(s: State) {
     quote,
     speaker,
     speech,
+    salutation: playerSalutation(s, recent, handedBack),
     invitation: s.realm < 3 && !r.deferred && eligibleOffice(s) > currentOffice(s),
     realm: realmStageLabel(s),
   };

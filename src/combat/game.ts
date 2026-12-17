@@ -1,3 +1,6 @@
+export { chainWindow } from "./chain";
+import { chainChoices, chainHint, isChainArt } from "./chain";
+import { ascendants } from "./ascendant";
 import { rareRelics, resonance } from "./rare";
 import { activeForm } from "./field-forms";
 import { insightOf } from "../field-signs/signs";
@@ -22,8 +25,14 @@ export function attributeDamage(s: State, mastery = s.mastery) {
   return Math.floor((combatSense(s.sense) + s.study * 2 + mastery + s.foundation) / 4);
 }
 
+function ascendantPower(s: State) {
+  const id = s.treasures.ascendant?.active;
+  return id ? ascendants[id] : { damage: 0, armor: 0 };
+}
+
 function unscaledReadiness(s: State) {
   const technique = techniquePower(s);
+  const relic = ascendantPower(s);
   const equipment = evaluateEquipment(s, {
     kind: "base",
     includeAttuned: true,
@@ -38,12 +47,12 @@ function unscaledReadiness(s: State) {
       (s.realm >= 2 ? 12 : s.realm === 1 ? 2 : 0) +
       technique.damage +
       attributeDamage(s) +
-      equipment.damage +
+      equipment.damage + relic.damage +
       (s.conclave?.stage ?? 0) * 5,
     armor:
       (s.realm >= 2 ? 12 : s.realm === 1 ? 2 : 0) +
       technique.armor +
-      equipment.armor +
+      equipment.armor + relic.armor +
       (s.conclave?.stage ?? 0) * 3,
   };
   return s.realm >= 3
@@ -72,6 +81,7 @@ export function tacticalPreview(s: State, context: TacticalContext) {
     ...context,
     units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
+      ascendant: s.treasures.ascendant?.active ?? undefined,
       power: context.power ?? readiness(s, d.combatScale ?? 1),
       ...techniqueCombatProfile(s),
       herbs: context.useHerbs === false ? 0 : s.herbs,
@@ -106,6 +116,7 @@ export function arenaContext(
   if (!d) return null;
   const correct = opponent.pattern[d.turn % opponent.pattern.length] === stance;
   const equipment = equipmentPower(s);
+  const relic = ascendantPower(s);
   return {
     battle: { hp: d.hp, enemy: d.enemyHp, turn: d.turn, maxHp: d.maxHp },
     stance,
@@ -114,11 +125,13 @@ export function arenaContext(
       main: s.journey.main,
       support: s.journey.support,
       herbs: s.herbs,
+      ascendant: s.treasures.ascendant?.active ?? undefined,
+      previous: d.previous,
       attackBase:
         mainTraining(s) * 2 +
         Math.floor((s.root + combatSense(s.sense) + s.study + s.mastery) / 8) +
-        equipment.damage,
-      armorBase: supportTraining(s) + equipment.armor,
+        equipment.damage + relic.damage,
+      armorBase: supportTraining(s) + equipment.armor + relic.armor,
       equipment: equipmentTurnEffect(
         s,
         stance === "break"
@@ -136,7 +149,7 @@ export function arenaContext(
 export { combatStyle } from "./style";
 
 /** Shared state adapter; each chapter supplies its own current telegraph and target. */
-export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'>, useHerbs = true): ArtContext {
+export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
   return {...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
@@ -146,12 +159,12 @@ export function gameArtError(context: ArtContext | null, move: Move, art?: Comba
 }
 export function gameArts(context: ArtContext | null) {
   if (!context) return [];
-  return knownCombatArts(context).map(id => {
+  return [...knownCombatArts(context), ...chainChoices(context)].map(id => {
     const art = combatArts[id];
     const form = activeForm(context, id);
     const rare = resonance(context, art.move);
     return { id, ...art, name: [art.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
-      hint: (form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
+      hint: (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
       error:combatArtError(context,id) };
   });
 }

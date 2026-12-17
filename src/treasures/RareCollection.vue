@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State, Intent } from "../world";
+import { bondGrowth } from "../feedback/combat-growth";
+import CombatGrowth from "../feedback/CombatGrowth.vue";
 import { rareRelics } from "../combat";
 import { treasureQuote } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -9,19 +11,20 @@ const items = computed(() =>
   props.game.treasures.rare?.found.map((id) => {
     const active = props.game.treasures.rare?.bonded === id;
     const action = { kind: "bond" as const, item: active ? null : id };
-    return { id, ...rareRelics[id], active, action, error: treasureQuote(props.game, action).error };
+    return { id, ...rareRelics[id], active, action, trial: active ? undefined : bondGrowth(props.game, id), error: treasureQuote(props.game, action).error };
   }),
 );
 </script>
 <template>
   <details v-if="items?.length" class="relics">
     <summary>奇遇灵器 · {{ items.find((i) => i.active)?.name ?? "未结契" }}　{{ items.length }} / 3</summary>
-    <p>同时只结一契，随招式发动，不占御器容量。换契不耗年月。</p>
+    <p>同时只结一契，随招式发动，不占御器容量。换契不耗年月。试招对照同招未结契时的变化。</p>
     <article v-for="item in items" :key="item.id">
       <img :src="'/art/' + item.art + '.webp'" alt="" />
       <div>
         <strong>{{ item.name }} {{ item.active ? "· 已结契" : "" }}</strong>
         <p>{{ item.hint }}</p>
+        <CombatGrowth v-if="item.trial" :sample="{ ...item.trial, gained: [] }" compact />
         <small v-if="item.error">{{ item.error }}</small>
       </div>
       <button :disabled="busy || !!item.error" @click="$emit('act', { type: 'treasure', action: item.action })">

@@ -1,3 +1,4 @@
+import { gearImpact, type GearImpact } from "../../feedback/gear-impact";
 import type { Intent, State } from "../../core";
 import { combatArts, moves, type CombatArt, type Move, type TurnExchange, lizhaoMovesByFoe, rescueMoves, thunderMoves } from "../../combat";
 import { getEquipment } from "../../equipment/catalog";
@@ -30,6 +31,7 @@ interface Highlight extends TurnExchange {
   move: string;
 }
 export interface BattleContribution {
+  gear?: GearImpact;
   highlight?: Highlight;
   main?: string | null;
   sequence?: { name: string; art?: CombatArt; damage: number }[];
@@ -60,17 +62,17 @@ export function styleResult(report?: BattleContribution) {
 }
 
 type Exchange = TurnExchange & { battle?: { hp: number } };
-function describe(move: Move, art: CombatArt | undefined, resolve: (art?: CombatArt) => Exchange | null, label: string = moves[move]) {
-  const round = resolve(art);
-  if (!round) return;
-  const item = art && artImplement(art);
-  const name = art ? combatArts[art].name + (item ? ' · ' + getEquipment(item).name : '') : label;
-  // Compare retaliation to the same basic move at this turn, not a second source of damage.
-  const base = art ? resolve() : null;
-  return { name, art, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label };
-}
-
-function turnResult(s: State, intent: Intent) {
+function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
+  function describe(move: Move, chosen: CombatArt | undefined, resolve: (art?: CombatArt) => Exchange | null, label: string = moves[move]) {
+    const art = comparison === "basic" ? undefined : chosen;
+    const round = resolve(art);
+    if (!round) return;
+    const item = art && artImplement(art);
+    const name = art ? combatArts[art].name + (item ? ' · ' + getEquipment(item).name : '') : label;
+    // Compare retaliation to the same basic move at this turn, not a second source of damage.
+    const base = art && !comparison ? resolve() : null;
+    return { name, art, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label };
+  }
   switch (intent.type) {
     case 'adventure': {
       const move = intent.action as Move;
@@ -167,8 +169,10 @@ export function recordBattleTurn(previous: BattleContribution | undefined, befor
       highlight = { ...delta, turn: (previous?.turns ?? 0) + 1, name, move: turn.label };
   }
   const art = "art" in turn ? turn.art : undefined;
+  const gear = "label" in turn ? gearImpact(before, round, art,
+    (state, basic) => turnResult(state, intent, basic ? "basic" : "same")?.round, previous?.gear) : previous?.gear;
   const sequence = [...(previous?.sequence ?? []), { name, art, damage: round.damage }];
   const main = previous ? previous.main : techniqueCombatProfile(before).mainActive ? before.journey.main : null;
   return { turns: (previous?.turns ?? 0) + 1, damage: (previous?.damage ?? 0) + round.damage,
-    entries, resumed, highlight, main, sequence };
+    entries, resumed, highlight, main, sequence, gear };
 }

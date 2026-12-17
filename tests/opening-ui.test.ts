@@ -871,3 +871,26 @@ it("建角翻阅三册只作预览，资质独立，入山时没有自动学会�
   expect(s.journey.known).toEqual([]);
   expect(s.sense).toBe(7);
 });
+
+it("药队谢礼装配落档后，玩家能当场重试旧敌，不另行扣月或保存", async () => {
+  const { openingRun } = await import("../tools/opening-pace");
+  await mount(openingRun("spring", false).finish);
+  document.querySelector<HTMLButtonElement>('.road-panel [data-hotspot="prepare"]')!.click();
+  await flush();
+  button("收下归元灵瓶").click();
+  await flush();
+  await vi.advanceTimersByTimeAsync(4300);
+  await flush();
+  const gift = vi.mocked(save).mock.lastCall![0];
+  button("装配并试锋").click();
+  await flush();
+  await vi.advanceTimersByTimeAsync(300);
+  await flush();
+  const panel = document.querySelector("dialog.first-proof[open]");
+  expect(panel?.textContent).toContain("出战 · 归元灵瓶");
+  const equipped = vi.mocked(save).mock.lastCall![0];
+  expect(equipped.journey.equipped).toBe("vial");
+  expect(equipped.month).toBe(gift.month);
+  expect(equipped.seed).toBe(gift.seed);
+  expect(save).toHaveBeenCalledTimes(2);
+});

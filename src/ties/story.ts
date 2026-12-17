@@ -106,8 +106,8 @@ export function voyageText(s: State) {
     case "crew":
       return s.secretPact.aggressor === "rival" &&
         !s.foundationJourney.cliff?.turns?.includes("he")
-        ? "贺崇把我的名字留在了图上。我也翻过照玄的旧约，见过他先伸手的那一页。契环我退了。往后同船，交图要有第三个人在场。"
-        : "贺崇把我的名字留在了图上。回程少了一条接人的船，我在礁上等到天亮。他带来的两只契环，我退了。往后我们只同船勘路。";
+        ? "贺崇把我的名字留在了图上。我也翻过照玄的旧约，见过他先伸手的那一页。我把契环还给他了。往后若再同船，交图时我得请个人来作证。"
+        : "贺崇把我的名字留在了图上。回程少了一条接人的船，我在礁上等到天亮。我把那两只契环都退给他了。往后我们只同船勘路。";
     default:
       if (v && s.month > v.start) return "陶泊从岸边捎来口信。" + firstPort(s);
       return "澄渊宗邀我领一趟船。贺崇递来一张空图，署名那一栏偏只留了一个位置。药工们还在滩上等第二条船。三个月后我给你回信。";
@@ -158,7 +158,7 @@ export function receipt(s: State, a: TieAction): string {
     case "apart":
       return "她拿走两枚契环，换回两支笔。「我也舍不得你。往后各走一程，回来交换路图。」";
     case "release":
-      return "她把你的那半张约书还给你。「我说过心悦你。那句话，我不收回。」她解下腕绳，在桌边放好。";
+      return "她把你的那半张约书还给你。「我说过我心悦你。到今天，我也还这样想。」她解下腕绳，在桌边放好。";
     case "sendMap":
       return "驿使带走原图，图角一行小字还没干。勘潮人，苏婉宁。";
     case "sendBoat":

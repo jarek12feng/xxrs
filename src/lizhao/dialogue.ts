@@ -15,7 +15,7 @@ const harborAftermath: Partial<Record<Pursuit, HarborAftermath>> = {
   exposed: {
     prop: '/art/items/manual-guard.webp',
     marker: '港口护送名册旁钉着雇契副本',
-    speech: ['你交来的雇契已经入案。来领护送活的人，都看得见名册上划掉的韩砺舟。', '公船照旧价接你的药。私雇夺药这笔账，不该再摊到你的船钱里。'],
+    speech: ['你交来的雇契已经入案。来领护送活的人，都看得见名册上划掉的韩砺舟。', '公船还收原价。他们私下雇人来抢药，凭什么多收你的船钱？'],
   },
   repelled: {
     prop: '/art/items/medicine-tag.webp',
@@ -25,7 +25,7 @@ const harborAftermath: Partial<Record<Pursuit, HarborAftermath>> = {
   killed: {
     prop: '/art/items/family-letter.webp',
     marker: '柜上收着韩砺舟遗下的雇契',
-    speech: ['韩砺舟死在伏潮湾。你留下的雇契我已收好，他的旧识把私船的接应签取走了。', '追索告一段落。要取药，还是来这柜上排公船，护送照旧另计。'],
+    speech: ['韩砺舟死在伏潮湾。你留下的雇契我已收好，他的旧识把私船的接应签取走了。', '往后要取药，就来柜上排公船吧。护送的工钱还得另付。'],
   },
   bypassed: {
     prop: '/art/items/route-map.webp',
@@ -51,8 +51,8 @@ export function lizhaoDialogue(l: Lizhao): readonly string[] {
   if (l.allocation === 'seize') return ['邵荃的订签还挂着。来取药的人问这格，我拿什么给他？', '他家的私船撤了你的签。要坐公船，护送钱得另添一笔。'];
   if (l.allocation === 'share') return ['排潮那一页我抄在炉边了。下一班守火的进来就能照着开槽。', '两瓶都封好了。下回照旧价，拿你那张签来。'];
   if (l.allocation === 'private') return ['这两瓶归你。架上挂签的我照单留着，等订户自己来领。', '药匣封紧些，别沾上海雾。'];
-  if (l.recipeVerified && l.pilot) return ['邵家的签，背面写着贺崇。', '你那份早封好了。他等的是架上这一份。'];
-  if (l.recipeVerified) return ['这两瓶晾凉了，摸着不烫手了。', '架上那份有邵家的订签。你先看一眼，咱们再分。'];
+  if (l.recipeVerified && l.pilot) return ['你把邵家的订签翻过来看看。认得么？写的是贺崇。', '你那份早封好了。他等的是架上这一份。'];
+  if (l.recipeVerified) return ['摸摸瓶底。嗯，总算凉透了。', '架上那份有邵家的订签。你先看一眼，咱们再分。'];
   if (l.cleared) return l.route === 'cooperate'
     ? ['回来啦？先坐，凳子我擦过了。', '药瓶还封着就好。到了丹室，咱们再开。']
     : ['道友回来了。先把药瓶放稳，歇一歇再走。', '带潮的药见了风容易坏，封口到丹室再开。'];
@@ -64,6 +64,6 @@ export function lizhaoDialogue(l: Lizhao): readonly string[] {
 export function hanDialogue(l: Lizhao): readonly string[] {
   if (['killed', 'bypassed', 'evaded', 'repelled', 'settled', 'exposed'].includes(l.pursuit)) return [];
   return l.pursuit === 'defeated'
-    ? ['我输了。雇契在我怀里。邵荃给了钱，是我自己应下的。']
-    : ['邵荃让我来讨他订的那几瓶药。灵石我收过了，空手回去没法交代。'];
+    ? ['我认栽。雇契在怀里，你自己拿吧。邵荃出了钱，我点了头，没人逼我。']
+    : ['留下邵荃订的那几瓶药，我就给你让道。你也别为难我，我已经收了他的钱。'];
 }

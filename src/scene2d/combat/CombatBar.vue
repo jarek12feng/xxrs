@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
+import { chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
 import { computed, ref, useId, watch } from "vue";
 import AutoDuel from "./AutoDuel.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
@@ -40,13 +40,20 @@ const props = withDefaults(
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
 const referenceGroup = useId();
-const artsOpen = ref(false);
+const panel = ref<"basic" | "arts" | "chain">("basic");
+const arts = computed(() => props.options.filter(o => o.category === "art" && !isChainArt(o.id)));
+const chains = computed(() => props.options.filter(o => o.category === "art" && isChainArt(o.id)));
+watch([chains, arts], () => {
+  if ((panel.value === "chain" && !chains.value.length) || (panel.value === "arts" && !arts.value.length))
+    panel.value = "basic";
+});
 const autoOpen = ref(false);
 watch(() => props.autoBattle?.key, () => autoOpen.value = false);
 const controls = ref<HTMLElement>();
 const trackKeyboardCommand = useCombatCommandFocus(() => controls.value, () => props.busy);
 const fieldOpen = ref(!!props.fieldLabel);
-const visibleOptions = computed(() => props.options.filter(o => artsOpen.value ? o.category === "art" : o.category !== "art"));
+const visibleOptions = computed(() => panel.value === "chain" ? chains.value :
+  panel.value === "arts" ? arts.value : props.options.filter(o => o.category !== "art"));
 const forecasts = computed(() => visibleOptions.value.filter(option => option.preview));
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
 function choose(id: string, event: MouseEvent) {
@@ -78,12 +85,13 @@ function retreat() {
     <slot v-if="!fieldLabel" name="preparation" />
     <div v-if="autoBattle || fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
       <button v-if="fieldLabel" :aria-pressed="fieldOpen" @click="fieldOpen = true">{{ fieldLabel }}</button>
-      <button :aria-pressed="!artsOpen && !fieldOpen" @click="artsOpen = false; fieldOpen = false">基础攻守</button>
-      <button v-if="options.some(o => o.category === 'art')" :aria-pressed="artsOpen && !fieldOpen" @click="artsOpen = true; fieldOpen = false">功法与御器 · {{options.filter(o => o.category === 'art').length}}</button>
+      <button :aria-pressed="panel === 'basic' && !fieldOpen" @click="panel = 'basic'; fieldOpen = false">基础攻守</button>
+      <button v-if="arts.length" :aria-pressed="panel === 'arts' && !fieldOpen" @click="panel = 'arts'; fieldOpen = false">功法与御器 · {{ arts.length }}</button>
+      <button v-if="chains.length" class="chain-tab" :aria-pressed="panel === 'chain' && !fieldOpen" @click="panel = 'chain'; fieldOpen = false">接招 · {{ chainLabel(chains) }}</button>
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
-    <div class="combat-commands" :class="{ 'field-retreat': fieldLabel && fieldOpen, 'art-commands': artsOpen }">
+    <div class="combat-commands" :class="{ 'field-retreat': fieldLabel && fieldOpen, 'art-commands': panel === 'arts' }">
       <button
         v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"
@@ -93,7 +101,8 @@ function retreat() {
         @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
+        ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}</small>
+        <small v-else-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
         <small v-else-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">
           {{ option.forecast.outcome === 'win' ? '抢先制胜' : '伤敌 ' + option.forecast.damage }}<template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template><template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>
         </small><small v-else-if="option.detail">{{ option.detail }}</small><small v-if="option.warning" class="lethal-warning">{{ option.warning }}</small></button
@@ -170,6 +179,7 @@ function retreat() {
 .combat-help p { margin: 6px 0; line-height: 1.5; }
 .combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
 .combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;font-size:var(--scene-panel-detail, 14px);}
+.combat-tabs .chain-tab {color:#ffdb94;border-color:#cba564;}
 .combat-tabs button[aria-pressed="true"] {background:#4c6041;color:#fff3cd;}
 .combat-commands {
   display: grid;

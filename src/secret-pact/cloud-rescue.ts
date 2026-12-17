@@ -10,22 +10,22 @@ export type CloudHelp = "case" | "wind";
 function greeting(p: SecretPact) {
   if (p.settled)
     return p.aggressor === "player"
-      ? "照玄的止争约我认。今日只看这箱药。"
+      ? "别再提照玄了，我认那张止争约。你到底帮不帮我送药？"
       : "照玄先动手的是我。止争的字我认。今日能搭把手么？";
   if (p.aggressor === "player")
     return p.manual
-      ? "玉简你拿走了。底下这箱救命的药，你也要跟我争？"
+      ? "你抢了玉简还不够，连崖底救命的药也要跟我争？"
       : "照玄那回你先抢，后来又收了手。这回你怎么出手？";
   if (p.aggressor === "rival")
     return p.manual
       ? "你从我剑下夺回了玉简，这笔账我记着。先把药送过去。"
-      : "你要追那枚简，我等你。眼下崖底有人等药。";
+      : "要讨玉简，等我上来再打。崖底还有人等着这箱药！";
   if (p.outcome === "yield")
     return p.sparred
       ? "断碑驿那记回锋，还认得么？这次得接住一整箱药。"
       : "照玄那天我说过，等这只手能提药箱……你瞧，真碰上了。";
   if (p.outcome === "exchange")
-    return "当初一人出一份，咱们才走出照玄。今日也分个工？";
+    return "在照玄咱俩还算合得来。今儿你挑，护药箱还是挡风？";
   return "你那天没取简，自己先走了。今天若肯停一步，搭把手。";
 }
 

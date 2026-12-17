@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import { computed, ref } from "vue";
 import type { State } from "../world";
 import CharacterSprite from "../presentation/CharacterSprite.vue";
@@ -49,7 +50,10 @@ function reset(next: "show" | "parting") {
     </div>
     <div v-if="!speaking" aria-hidden="true" class="chalk"></div>
     <CharacterSprite class="player" :character="heroArt(game.social.gender,game.realm)" :pose="heroPose" :facing="1" :label="game.name" />
-    <PeerSprite class="peer" :peer="peer.id" :name="peer.name" :pose="pose" />
+    <div class="peer duelist" :data-pose="pose">
+      <PeerSprite :peer="peer.id" :name="peer.name" :pose="pose" />
+      <RivalFrames :name="peer.name" :phase="frame === 'meeting' ? 'brief' : undefined" :duration="570" />
+    </div>
     <div class="spar-actions">
       <template v-if="phase === 'greeting'">
         <button v-if="offer" :disabled="locked" @click="emit('race')">去看{{ offer }}</button>

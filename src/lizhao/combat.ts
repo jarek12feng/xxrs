@@ -6,9 +6,9 @@ import { lizhaoRelicResponse } from "./relic-response";
 import { furnaceCurrent, furnaceTell, turnFurnace } from "./furnace";
 import type { State } from "../world";
 import { executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
-import { hanPattern, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact } from "./han-current";
-import { gameArtContext, gameArtError, gameArts, tacticalPreview } from "../combat/game";
-import { foundationPower } from "../foundation-journey/combat";
+import { hanPattern, hanVigor, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact, hanLastTell, hanLastExchange } from "./han-current";
+import { chainWindow, gameArtContext, gameArtError, gameArts, tacticalPreview } from "../combat/game";
+import { foundationPower } from "../foundation-journey/power";
 export type LizhaoEncounter = "outer" | "inner" | "han";
 export function lizhaoFoe(
   kind: LizhaoEncounter,
@@ -18,7 +18,7 @@ export function lizhaoFoe(
         name: "韩砺舟 · 金丹后期",
         realm: 2,
         stage: 2,
-        hp: 450,
+        hp: hanVigor,
         attack: 52,
         pattern: hanPattern,
       }
@@ -66,25 +66,25 @@ export function lizhaoWindow(s: State) {
 }
 /** 辨过韩砺舟借浪换位的脚步后，下一合才赶得上裸露的外礁。 */
 export function hanEscapeWindow(s: State) {
-  const d = s.lizhao.duel;
-  if (!d || d.kind !== "han" || d.turn < 1 || d.effect !== "discern") return false;
-  const pattern = lizhaoFoe("han").pattern;
-  return pattern[(d.turn - 1) % pattern.length] === "discern";
+  return !!hanCurrent(s)?.opening;
 }
 
 const hanCues = {
   guard: { tell: "韩砺舟前脚踏稳礁石，横刀向你肩头压来。", miss: "韩砺舟前脚仍钉在礁石上，横刀借着整步的力压上了你的肩。" },
   discern: { tell: "韩砺舟借浪换位，刀仍在正前，右脚却已踏上外礁。", miss: "正面的刀光让浪头盖了过去，韩砺舟踩着外礁，从侧面把刀送了过来。" },
-  strike: { tell: "韩砺舟收刀换气，刀口朝下，侧肩空了一息。", miss: "韩砺舟侧肩露了半息，手上那口气随即接上，刀口重新横在胸前。" },
+  strike: { tell: "韩砺舟举刀过顶，刀锋还没落下，侧肩先空了一息。", miss: "韩砺舟侧肩露了半息，手上那口气随即接上，刀口重新横在胸前。" },
 };
 
 export function lizhaoTell(s: State) {
   const d = s.lizhao.duel;
   if (!d) return "";
   if (d.kind === "han") {
-    if (hanEscapeWindow(s))
-      return "浪头落了下去，刚看清的外礁已露出来。韩砺舟收刀换气，此合可以带药离湾（基础攻守），也可以趁隙反击，继续争那份雇契。";
-    return hanUndertow(s) || hanCues[lizhaoFoe(d.kind).pattern[d.turn % 3]!].tell + snowTell(s.conclave.snowCase?.art,d);
+    const current = hanCurrent(s)!;
+    if (current.opening)
+      return "浪头落了下去，刚看清的外礁已露出来。韩砺舟举刀换气，此合可以带药离湾（基础攻守），也可以趁隙反击，继续争那份雇契。";
+    if (current.turns) return hanUndertow(s);
+    const cue = current.desperate ? hanLastTell(current) : hanCues[current.tell].tell;
+    return cue + snowTell(s.conclave.snowCase?.art,d);
   }
   const w = lizhaoWindow(s)!;
   const tide = {
@@ -115,6 +115,7 @@ export function lizhaoArtContext(s: State): ArtContext | null {
   if (d.kind !== s.lizhao.location) return null;
   return {
     ...gameArtContext(s, {
+      chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
       previous: d.effect, opponent: "array", terrain: "wet",
       tell: lizhaoWindow(s)!.tide,
     }),
@@ -136,7 +137,8 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const slip = !!current?.memory && move === "discern";
   const foe = lizhaoFoe(d.kind);
   const w = lizhaoWindow(s);
-  const expected = w?.tide ?? foe.pattern[d.turn % 3]!;
+  // An undertow reads as a feint, but crossing it still requires prior knowledge.
+  const expected = current ? (current.turns ? current.beat : current.tell) : w!.tide;
   const responses: Move[] =
     d.kind === "han"
       ? expected === "guard"
@@ -152,6 +154,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
           ...(w!.opening ? ["strike" as const] : []),
         ];
   if (slip) responses.push("discern");
+  const lastCut = current?.desperate ? hanLastExchange(current, move, responses.includes(move)) : undefined;
   // Natural exposure always supplies at least strike; other tides always allow guard.
   const relicResponse=lizhaoRelicResponse(s,move,responses.includes(move));
   const rawToxin =
@@ -193,6 +196,9 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
         incoming: Math.floor(d.toxin / 12),
         note: d.toxin ? "积毒压迫丹元，排毒可减轻下一合负担。" : "",
       },
+      ...(lastCut ? [{
+        phase: "exchange" as const, damage: lastCut.damage, incoming: lastCut.incoming, note: "",
+      }] : []),
       ...(current?.turns && move === "strike" && art !== "swordRush" ? [{
         phase: "exchange" as const, damage: -7, incoming: 6,
         note: "连追两步，回浪倒卷。",
@@ -237,7 +243,8 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     let intervention = "";
     if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
     if (l.response === "ambush" && d.turn < 2) intervention = "韩砺舟在浅礁错了半步，你借先占的落脚处追上一击。";
-    return snowExchange(s.conclave.snowCase?.art,d,move,{ ...p, toxin, note: p.note + intervention, contact: hanContact(s,move) || (p.correct ? "" : hanCues[expected].miss) });
+    const contact = lastCut?.contact || hanContact(s,move) || (p.correct ? "" : hanCues[expected].miss);
+    return snowExchange(s.conclave.snowCase?.art,d,move,{ ...p, toxin, note: p.note + intervention, contact });
   }
   // Domain-specific allocation of the shared combat output. Supporting a ritual is
   // not a full attack; all main-technique/equipment power still comes from the adapter.

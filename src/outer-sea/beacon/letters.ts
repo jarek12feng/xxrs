@@ -78,7 +78,7 @@ export function lampLetters(s: State, before?: State): MessageDraft[] {
         "return-lamp:glass",
         "叶问苓",
         "掌镜送到了",
-        `镜背磨薄了，迎着落叶照，能看见水底的细纹。探潮隙深廊时，若借对退潮，辨潮神识另加${mirrorSense}。逆流里照不清。`,
+        `我把镜背又磨薄了一分。你试着迎着落叶照，连水底那几道细纹都数得清！可要是逆着潮水，怕是连自己的鼻尖也瞧不见。\n\n掌镜已送达 · 在潮隙深廊借对退潮时，辨潮神识 +${mirrorSense}。`,
         r.mountedAt + 1,
       );
   }

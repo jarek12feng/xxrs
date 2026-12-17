@@ -14,9 +14,10 @@ export function validSwordHistory(d: SwordDuel) {
   return !Object.hasOwn(d, "previous") || (d.turn > 0 && ["strike", "guard", "discern"].includes(d.previous!));
 }
 
-export function swordContext(s: State, d: SwordDuel, e: CombatEncounter) {
+export function swordContext(s: State, d: SwordDuel, e: CombatEncounter, power = readiness(s, 1)) {
   return gameArtContext(s, {
     previous: d.previous ?? "none",
+    chain: { hp: d.hp, maxHp: power.hp, turn: d.turn },
     opponent: "human",
     tell: e.pattern[d.turn % e.pattern.length]!,
     terrain: s.nascentJourney.people?.duel ? "frost" : "wet",
@@ -32,12 +33,13 @@ export function swordExchange(
   art?: CombatArt,
   adjustments: CombatAdjustment[] = [],
 ) {
-  const context = swordContext(s, d, encounter);
+  const power = readiness(s, 1);
+  const context = swordContext(s, d, encounter, power);
   if (gameArtError(context, move, art)) return null;
   const round = executeBattleAction(d, s.herbs, { turnLimit: 6, resolution: "journey" }, () =>
     tacticalPreview(s, {
       battle: d,
-      power: readiness(s, 1),
+      power,
       encounter,
       move,
       adjustments,

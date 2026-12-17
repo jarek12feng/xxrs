@@ -6,11 +6,12 @@ import {
   estateQuote,
   estateRelationship,
   jobName,
-  type EstateAction,
+  type BenchAction,
 } from "./rules";
 import { resourceNames, type ResourceAmounts, type Resource } from "../economy";
 import { revisitView } from "../world-revisits/projection";
 import { PACKING_HERB_SAVING } from "./benefits";
+import WestBankSign from "./WestBankSign.vue";
 import { firstEscortClue } from "./escort";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -20,7 +21,7 @@ const clue = computed(() => firstEscortClue(life.value));
 const hasCompletedWork = computed(() => life.value.completed.medicine > 0 || life.value.completed.escort > 0);
 const refined = computed(() => props.game.realm === 1 && props.game.foundationJourney.growth.refined);
 const relation = computed(() => estateRelationship(props.game));
-const labels: Record<EstateAction, string> = {
+const labels: Record<BenchAction, string> = {
   buy: "直接购药",
   medicine: "接潮药处理",
   escort: "接三批护运",
@@ -35,7 +36,7 @@ const labels: Record<EstateAction, string> = {
   learn: "携记录向岑霁求教",
   cancel: "交还未完合作",
 };
-const hints = computed<Record<EstateAction, string>>(() => ({
+const hints = computed<Record<BenchAction, string>>(() => ({
   buy: "按需购药",
   medicine: "备辅药一月、封存两月；缓烘另计月。完成得灵草6或灵石12。",
   escort: "每批短坡一月或沿渠两月，均含回庄。三批齐得灵草6或灵石12。",
@@ -64,10 +65,10 @@ const actions = computed(() =>
       ]
     : ["medicine", "escort", ...(!life.value.packing ? ["learn"] : [])]
   ).map((a) => ({
-    id: a as EstateAction,
-    label: labels[a as EstateAction],
-    hint: hints.value[a as EstateAction],
-    quote: estateQuote(props.game, a as EstateAction),
+    id: a as BenchAction,
+    label: labels[a as BenchAction],
+    hint: hints.value[a as BenchAction],
+    quote: estateQuote(props.game, a as BenchAction),
   })),
 );
 const amounts = (v: ResourceAmounts) =>
@@ -118,6 +119,7 @@ function buy() {
         <template v-if="clue">
           <p v-if="life.last && work.progress" class="receipt" role="status">{{ life.last }}</p>
           <p class="escort-clue">{{ clue }}</p>
+          <WestBankSign :game="game" :busy="busy" @act="emit('act', $event)" />
         </template>
         <p v-else>篓架松了可整修或绕行。每批均回到药庄。</p>
       </template>

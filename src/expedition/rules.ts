@@ -1,6 +1,6 @@
 import { rememberWin } from "../field-signs/shadow-record";
 import { roadPractice } from "../qi-cultivation/road-insight";
-import { startRealmBattle } from "../combat";
+import { isChainArt, startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
@@ -94,7 +94,8 @@ export function runExpedition(
   tick: (s: State) => State,
   art?:CombatArt,
 ): State {
-  if(art && (!["guard","strike","discern"].includes(a) || gameArtError(expeditionArtContext(input),a as Move,art)))return input;
+  if (art !== undefined && (typeof art !== "string" || !art ||
+      !["guard", "strike", "discern"].includes(a) || gameArtError(expeditionArtContext(input), a as Move, art))) return input;
   if (expeditionError(input, a)) return input;
   let s = structuredClone(input);
   if (a === "accept") {
@@ -148,15 +149,14 @@ export function runExpedition(
       ? escortResponses[encounters[0].pattern[d.turn % encounters[0].pattern.length]!] : undefined;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    // Losing the basket can set up a follow-up even if the first attack took a hit.
-    const remembersMove = art || q.cleared === 2 || correct || turn.exchange.cargo === "scattered";
-    q.effect = remembersMove ? (a as Move) : "hurt";
+    // A landed hit and the stance we committed are independent. Even a missed strike leaves pursuit to shed.
+    q.effect = a as Move;
     const crossed = "crossed" in turn.exchange;
     q.last = `${crossed ? note : arrayContact}第 ${d.turn} 合：${correct ? "看破招式" : q.cleared === 2 ? "变招应对" : "未能化解来招"}，敌方气势 −${damage}。${crossed ? "" : note}`;
     if (escortResponse) q.last = (correct ? escortResponse.met : escortResponse.missed) + q.last;
     if (turn.exchange.cargo) {
       q.cargo = turn.exchange.cargo;
-      q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。`;
+      q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。` + (art && isChainArt(art) ? note : "");
     }
     if (turn.outcome === "win") {
       if (!q.cleared) rememberWin(s,"raider",d.turn);

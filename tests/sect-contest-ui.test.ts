@@ -111,7 +111,7 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     await click("许砚舟");
     expect(await readDialogue(host)).toContain("栈道");
     await click("松间石台");
-    expect(host.textContent).toContain("脚下已经换了地方");
+    expect(host.textContent).toContain("我得给后头的人留条道");
     await click("行礼上台");
     expect(host.querySelector(".tell")?.textContent).toContain("鞋底却在你左边");
     await click(moves.guard);

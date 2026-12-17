@@ -63,6 +63,7 @@ const scene = computed(() =>
 const actions = computed(() => warChoices(props.game));
 let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
 const lastArt = ref<CombatArt>();
+const answered = ref<boolean>();
 const healed = ref(0);
 const receipt = ref("");
 const summary = ref("");
@@ -159,6 +160,7 @@ watch(
     submitted = undefined;
     closing.stop();
     const result = action && warRound(prev, action.move, undefined, action.art);
+    answered.value = result?.exchange.correct;
     lastArt.value = action?.art;
     healed.value = result?.healing ?? 0;
     if (old && !now.nascentJourney.war?.fight) {
@@ -228,6 +230,8 @@ function ownership(k: Front) {
           enemyImage: '/art/' + enemy.art + '.webp',
           effect: finish ? finish.turn.move : fight.previous ?? 'none',
           tell: enemy.pressure?.response,
+          desperate: !!enemy.pressure?.broken,
+          answered,
         }"
         :hero="heroArt(game.social.gender, game.realm)"
         :hero-name="game.name"

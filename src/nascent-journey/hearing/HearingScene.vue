@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
+import { courtReply } from "./player";
 import { computed, ref } from "vue";
 import type { State } from "../../world";
 import { nascentJourneyQuote } from "../rules";
@@ -137,6 +139,7 @@ function witness(person: "su" | "ruan") {
         >苏婉宁还在等原簿或证词。可先离席，日后再来。</small
       >
       <template v-if="selected">
+        <PlayerLine :name="game.name" :line="courtReply(game, selected)" />
         <p class="terms">{{ preview(game, selected) }}</p>
         <p v-if="quote" class="error">{{ quote }}</p>
         <div class="row">

@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { linkNames } from "./combo";
-defineProps<{ link?: keyof typeof linkNames; reversal: boolean; landed: boolean }>();
+defineProps<{ link?: keyof typeof linkNames; reversal: boolean; burst?: boolean; technique?: string; landed: boolean }>();
 </script>
 
 <template>
-  <div v-if="reversal && landed" class="turning" data-reversal aria-hidden="true">
+  <div v-if="(reversal || burst) && landed" class="turning" data-reversal aria-hidden="true">
     <svg class="sweep" viewBox="0 0 800 300" preserveAspectRatio="none">
       <path d="M26 228Q120 272 321 225T759 45Q420 196 303 211T26 228" />
       <path d="M73 249Q286 282 652 108Q261 274 73 249 M313 201L631 95 695 63 607 99Z" />
       <path class="light" d="M44 235Q208 282 609 112Q247 284 44 235 M477 182L676 94 570 147Z" />
     </svg>
-    <strong>绝境逆转</strong>
+    <strong>{{ reversal ? '绝境逆转' : '背水一斩' }}</strong>
   </div>
-  <div v-else-if="link" :data-link="link" aria-hidden="true">
-    <strong>{{ linkNames[link] }}</strong>
+  <div v-else-if="link || technique" :data-link="technique ? 'release' : link" aria-hidden="true">
+    <strong>{{ technique || (link && linkNames[link]) }}</strong>
   </div>
 </template>
 

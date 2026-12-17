@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { loadoutPreview } from "../feedback/loadout-preview";
 import { formReading } from "../field-signs/reading";
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
-import { loadoutPreview, controlDescription, controlCosts, inspectEquipment, listEquipment, type EquipmentId } from './index';
+import { controlDescription, controlCosts, inspectEquipment, listEquipment, type EquipmentId } from './index';
 import { treasureQuote } from '../treasures/rules';
 const props = defineProps<{ game: State; busy: boolean; focus?: EquipmentId }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();

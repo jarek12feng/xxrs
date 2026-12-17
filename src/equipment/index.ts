@@ -40,5 +40,3 @@ export {
   equipmentCategoryLabel,
 } from "./catalog";
 export type { EquipmentCategory } from "./catalog";
-
-export { loadoutPreview, loadoutComparison } from "./loadout-preview";

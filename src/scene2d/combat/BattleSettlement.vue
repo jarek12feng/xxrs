@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GearReport from "../../feedback/GearReport.vue";
 import { computed, onMounted, ref, useId } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import type { CombatSnapshot } from './sequence';
@@ -10,6 +11,7 @@ const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; brea
 const emit = defineEmits<{ continue: [] }>();
 const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
+const gear = computed(() => props.receipt.contribution?.gear);
 const highlight = computed(() => props.receipt.contribution?.highlight);
 const feature = computed(() => styleResult(props.receipt.contribution));
 const notes = computed(() => props.receipt.notes.flatMap(note => note.split('本场交锋：')).filter(Boolean));
@@ -69,6 +71,7 @@ onMounted(() => {
         <span v-else>无新增收支或伤势。</span>
       </div>
       <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
+      <GearReport v-if="gear" :gear="gear" :label="receipt.contribution?.resumed ? '续战器物战果' : '器物战果'" />
       <details v-if="receipt.contribution" class="battle-contribution">
         <summary>招式贡献 · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span></summary>
         <ol v-if="receipt.contribution.sequence && receipt.contribution.sequence.length > 1" aria-label="实际出招顺序" class="turn-order">

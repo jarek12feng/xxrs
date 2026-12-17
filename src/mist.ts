@@ -173,7 +173,7 @@ export function mistQuote(s: State): string {
   if (m.stage === "shrine")
     return m.revisited
       ? m.partner === "luchi" && s.journey.maps.sea !== 3
-        ? "“先带其他人下山”……是父亲的字。这几行，容我再抄一遍。"
+        ? "“先带其他人下山”……是我爹的字。灯再借我一会儿吧，我想把这几行抄回去。"
         : "灯下能避雨，往后赶路的人也有处歇脚。"
       : "灯举近些。这道刻痕从前看不清，如今能辨出纹路了。";
   if (m.stage === "archive") {
@@ -188,7 +188,7 @@ export function mistQuote(s: State): string {
   if (m.stage === "home" && m.partner === "companion")
     return m.settled
       ? m.vow === "steady"
-        ? "那天你先系好归绳，才问我要不要往前走。我记得。下次也一起商量。"
+        ? "幸好你还记得问我一声。下回再碰上这样的事，咱们也一起拿主意，好不好？"
         : "雾里看不见你，听见回讯，我才松了口气。"
       : "这一页谁来念？你若从阵门讲起，我就补上手里归绳那一头的事。";
   if (m.stage === "home")
@@ -209,8 +209,8 @@ export function mistQuote(s: State): string {
         : "我守住这道阵眼。你认准灯号，回来时别走岔。";
   if (m.partner === "luchi")
     return m.vow === "steady"
-      ? "我急着找父亲，可不能连累你。先备好归绳，我来守。"
-      : "这次让我帮你守住归绳。无论信里写了什么，我们一起看。";
+      ? "听你的，先把归绳系好吧。我再急着找我爹，也得把你平安接回来。"
+      : "我替你看着绳。要真是我爹的信……等你出来，咱们一起拆，好么？";
   return "先记清退路，再独自入阵。";
 }
 export function mistRootPractice(s: State) {
@@ -498,7 +498,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
         action === "solo"
           ? "你把折返的路画给陆迟。他收起纸条，把柱下盘好的归绳递给你。"
           : action === "luchi"
-            ? "陆迟带来药囊：“药圃的根脉我能帮忙。父亲的事，我们一步步查。”"
+            ? "陆迟带来药囊：“药圃的根脉我能帮忙。找我爹的事，也请你多费心了。”"
             : `${mistPartner(s).name}收好行囊：“我来辨阵，你沿途留个记号。下回再有人进雾海，也好照着走。”`;
       break;
     case "garden":

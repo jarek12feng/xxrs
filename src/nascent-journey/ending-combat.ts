@@ -32,7 +32,7 @@ export function trialCombatPower(s:State, replay?:KnockStep[]) {
     const candidates = replay ? actions.filter(step => step.move===replay[battle.turn]?.move && step.art===replay[battle.turn]?.art) : actions;
     for (const step of candidates) {
       const {move,art} = step;
-      const exchange = tacticalPreview(fighter,{power,battle,encounter:pressure,move,effect:"none",
+      const exchange = tacticalPreview(fighter,{power,battle,encounter:pressure,move,effect:"none",ascendantPrevious:previous,
         ...(art ? {art:{id:art,context:artContext}} : {})});
       if (!exchange) continue;
       sequence.push(step);

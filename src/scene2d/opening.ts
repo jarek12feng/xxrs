@@ -79,7 +79,7 @@ export function openingScene(a: Adventure) {
           "陆迟",
           60,
           57,
-          "这铃……我父亲失踪前，也提过。",
+          "等等，这铃声……我爹进山那天，我也听见了。",
           ["ask"],
           "/art/characters/luchi.webp",
         ),
@@ -109,7 +109,7 @@ export function openingScene(a: Adventure) {
           a.method === "medicine"
             ? a.ready
               ? "封好药包。遇到守卫，先让它闻到这股气息。"
-              : "你来辨认这三味药，我替你看着火候。"
+              : "来，闻闻这三味药，认得几样？别慌，我替你看着火呢。"
             : "这不是血，是旧阵落下的灵尘。手别碰眼睛，过来，我教你配一包避瘴药。",
           [
             "medicine",
@@ -122,7 +122,7 @@ export function openingScene(a: Adventure) {
           67,
           79,
           a.method === "guide"
-            ? a.ready ? "还记得吧？绳子一紧、一紧，就往回走。我守着阵门等你。" : "雾里喊不应。你轻轻扯两下，看看我这头知不知道。"
+            ? a.ready ? "记住了啊，连扯两下就往回走。我在阵门口接你。" : "隔着雾，我怕听不见你喊。要不你轻轻扯两下试试？"
             : "我爹进雾林，绳头总留一截给岸上的人。今天你拿这头，我跟你去。",
           [
             "guide",
@@ -214,9 +214,9 @@ export function openingScene(a: Adventure) {
           20,
           66,
           a.step === "home"
-            ? "药工已经脱险。等你决定好这些成株的去留，我们就下山。"
+            ? "他能走了。咱们把药带下山，还是留着结籽？"
             : canRelayCord(a) ? "每响一声，门就扯一下绳头。咱们在药庐说好的暗号，你还记得么？"
-            : a.method === "guide" ? "绳头我收好了。你去看门，我在这儿接应。"
+            : a.method === "guide" ? "我攥着绳呢。你去瞧瞧阵门，别离得太近。"
             : "石钉上的红绳朝里收着结，另一端沿石阶没入雾里。",
           a.step === "shrine" ? ["tighten", "signal", "retreat"] : [],
           "/art/characters/luchi.webp",

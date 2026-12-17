@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { knownFriendJourney, supplyQuote } from "../friend-journey";
+import { playerLetter } from "./player-letter";
 import { computed } from "vue";
 import type { Intent, State } from "../world";
 import {
@@ -68,7 +69,8 @@ const contacts = computed(() =>
         >
           {{ choice.label }}
         </button>
-        <small v-if="!contact.pending && choice.error">{{
+        <span v-if="!choice.error" class="letter-text">{{ playerLetter(game, choice.action) }}</span>
+        <small v-else-if="!contact.pending">{{
           choice.error
         }}</small>
       </div>
@@ -95,6 +97,7 @@ article + article {
   margin: 0.5rem 0;
   flex-wrap: wrap;
 }
+.letter-text { flex: 1 1 14rem; line-height: 1.6; }
 small {
   color: var(--muted, #aca18c);
 }

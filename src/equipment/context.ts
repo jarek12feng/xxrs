@@ -15,6 +15,8 @@ export interface EquipmentContext {
     };
   };
   treasures: {
+    ascendant?: { active: import("../combat").Ascendant | null };
+    rare?: { bonded: import("../combat").Rare | null };
     equipped: Treasure[];
     artifacts: ("tideSeal" | "spiritPearl" | "tideBlade")[];
     owned: Record<Treasure, number>;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
+import { answerRuan } from "./player";
 import { computed, ref } from "vue";
 import type { State } from "../../world";
 import { nascentJourneyQuote } from "../rules";
@@ -44,6 +46,7 @@ function take() {
       <p v-if="suReply(game)" class="su">{{ suReply(game) }}</p>
       <template v-if="!r?.end">
         <template v-if="selected">
+          <PlayerLine :name="game.name" :line="answerRuan(game, selected)" />
           <p class="hint">{{ terms(game, selected) }}</p>
           <p v-if="error">{{ error }}</p>
           <div class="row">

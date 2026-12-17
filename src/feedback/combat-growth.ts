@@ -1,4 +1,5 @@
-import { activeCombatScale, combatArts, knownCombatArts, moves, type Move, type TurnExchange, combatArtHerbs } from "../combat";
+import { activeCombatScale, combatArts, rareRelics, type Rare, knownCombatArts, moves, type Move, type TurnExchange, combatArtHerbs } from "../combat";
+import { bondTrial } from "./gear-power";
 import { gameArtContext, tacticalPreview } from "../combat/game";
 import { canInterceptRetreat } from "../foundation-journey/sword-pursuit";
 import { growthPower } from "../growth-feedback";
@@ -78,6 +79,15 @@ function engravingTrials(compare: (move: Move) => Row[]) {
   };
 }
 
+export function bondGrowth(s: State, id: Rare, removing = false): CombatGrowth {
+  const trial = bondTrial(s, id);
+  const name = rareRelics[id].name;
+  const change = removing ? { gained: [], lost: [name] } : { gained: [name], lost: [] };
+  if (!trial.plain) return { move: name, rows: [], ...change, tactic: trial.reason };
+  const { move, plain, bonded } = trial;
+  return { move, rows: removing ? changedRows(bonded, plain) : changedRows(plain, bonded), ...change };
+}
+
 export function combatGrowth(before: State, after: State): CombatGrowth | undefined {
   if (before.life !== after.life || after.status !== "alive" || before === after) return;
   if (after.realm > before.realm) return breakthroughSample(strikeSample(before), strikeSample(after));
@@ -87,9 +97,16 @@ export function combatGrowth(before: State, after: State): CombatGrowth | undefi
   const supportChanged = a.support !== b.support || trained(before,"support") !== trained(after,"support");
   const methodChanged = before.outerSea.method !== after.outerSea.method || before.conclave.method !== after.conclave.method;
   const from = before.treasures, to = after.treasures;
+  const oldBond = from.rare?.bonded, bond = to.rare?.bonded;
+  if (bond && oldBond !== bond) {
+    const trial = bondGrowth(after, bond);
+    if (oldBond) trial.lost.push(rareRelics[oldBond].name);
+    return trial;
+  }
+  if (oldBond && !bond) return bondGrowth(after, oldBond, true);
   const temperChanged = b.equipped && before.workshop.temper[b.equipped] !== after.workshop.temper[b.equipped];
   const golden = before.itemGrowth.golden, upgraded = after.itemGrowth.golden;
-  const equipmentChanged = a.equipped !== b.equipped ||
+  const equipmentChanged = from.ascendant?.active !== to.ascendant?.active || a.equipped !== b.equipped ||
     (b.equipped && (a.relics[b.equipped] !== b.relics[b.equipped] ||
       before.itemGrowth.reforged[b.equipped] !== after.itemGrowth.reforged[b.equipped] || temperChanged)) ||
     (golden.seal !== upgraded.seal && to.artifacts.includes("tideSeal")) ||

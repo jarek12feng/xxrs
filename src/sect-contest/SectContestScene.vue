@@ -11,12 +11,13 @@ import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { foundationPower } from "../foundation-journey/combat";
 import type { State, Intent } from "../core";
-import { moves, combatArts, type CombatArt } from "../combat";
+import { moves, combatArts, isChainArt, type CombatArt } from "../combat";
 import { gameArts } from "../combat/game";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import type { Move } from "../expedition/content";
 import { contestRank } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
+import { contestLastContact, contestPressure } from "./last-stand";
 import {
   contestArtContext,
   contestError,
@@ -35,22 +36,16 @@ const visible = computed(
 );
 const wins = computed(() => t.value.results.filter(result => result === "win").length);
 const foe = computed(() => contestPeer(t.value));
+const pressure = computed(() => contestPressure(t.value));
 provideBattleTempo();
 const autoOpen = ref(false);
 const autoBattle = computed(() => {
   const { duel, results, edition } = t.value;
-  const pattern = foe.value?.pattern;
-  if (!duel || !pattern) return;
-  return autoBattleContext(props.game, `contest-${edition}-${results.length}`, duel.effect, pattern[duel.turn % pattern.length] === "guard");
+  if (!duel || !pressure.value) return;
+  return autoBattleContext(props.game, `contest-${edition}-${results.length}`, duel.effect, pressure.value.response === "guard");
 });
 watch(() => autoBattle.value?.key, () => { autoOpen.value = false; });
-const lastMiss = computed(() => {
-  const duel = t.value.duel;
-  const opponent = foe.value;
-  if (!duel?.turn || !opponent) return "";
-  const beat = (duel.turn - 1) % opponent.pattern.length;
-  return opponent.pattern[beat] === duel.effect ? "" : opponent.misses[beat]!;
-});
+const lastContact = computed(() => contestLastContact(t.value));
 const basics = computed(() =>
   Object.entries(moves).map(([id, label]) => {
     const move = id as Move;
@@ -127,8 +122,8 @@ const hotspots = computed(() => t.value.duel ? [] : [
       :stage-key="stageKey"
       :hotspots="t.duel || finishing ? [] : hotspots"
       :active="active"
-      :battle="!!t.duel"
-      :battle-inspector="!autoOpen"
+      :battle="!!t.duel || finishing"
+      :battle-inspector="!!t.duel && !autoOpen"
       :activity-title="
         foe && t.duel
           ? foe.name + ' · 第 ' + (t.duel.turn + 1) + ' 合'
@@ -143,10 +138,10 @@ const hotspots = computed(() => t.value.duel ? [] : [
         <SeasonAir v-if="!t.duel && !finishing" :month="game.month" />
         <PaintedSceneTargets v-if="!t.duel && !finishing" :points="t.stage === 'finished' ? [road] : [arena, road]" :active="active" @select="choose" />
         <ContestWorld :game="game" :guest="host" :last-move="lastMove" :last-art="lastArt" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" />
-        <AutoDuel v-if="autoOpen && t.duel && foe && autoBattle" v-bind="autoBattle"
+        <AutoDuel v-if="autoOpen && t.duel && foe && pressure && autoBattle" v-bind="autoBattle"
           :turn="t.duel.turn" :player="t.duel.hp" :enemy="t.duel.enemy"
           :player-max="t.duel.maxHp ?? foundationPower(game).hp" :enemy-max="t.duel.maxEnemy ?? foe.hp"
-          :enemy-name="foe.name" :tell="foe.tells[t.duel.turn % foe.tells.length]!"
+          :enemy-name="foe.name" :tell="pressure.sign"
           objective="限十二合，落败伤势 +1。只打本场，下一场须另行登台。"
           :options="options" :busy="busy || finishing" @manual="autoOpen = false" @move="play" />
       </template>
@@ -230,9 +225,9 @@ const hotspots = computed(() => t.value.duel ? [] : [
           "
         >
           <template v-if="t.duel">
-            <p v-if="lastMiss" class="contest-miss" role="status">{{ lastMiss }}</p>
+            <p v-if="lastContact" class="contest-miss" role="status">{{ lastContact }}</p>
             <p class="tell" aria-live="polite">
-              {{ foe.tells[t.duel.turn % foe.tells.length] }}
+              {{ pressure?.sign }}
             </p>
             <p class="duel-vitals">
               你的气势 {{ t.duel.hp }} · {{ foe.name }} {{ t.duel.enemy }} ·
@@ -248,10 +243,11 @@ const hotspots = computed(() => t.value.duel ? [] : [
                 {{ o.label }}<small v-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
             </div>
-            <div v-if="techniques.length" class="contest-arts" aria-label="功法与御器">
+            <div v-if="techniques.length" class="contest-arts" aria-label="功法、御器与接招">
               <button v-for="o in techniques" :key="o.id" :title="o.detail"
                 :disabled="busy || o.disabled" @click="play(o.id)">
                 {{ o.label }}<small v-if="o.disabled">{{ o.detail }}</small>
+                <small v-else-if="isChainArt(o.id)">接招 · {{ o.detail }}</small>
                 <small v-else-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
             </div>
@@ -360,7 +356,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
         </template>
         <details v-if="t.duel && t.duel.turn">
           <summary>上一合</summary>
-          <p>{{ t.last.startsWith(lastMiss) ? t.last.slice(lastMiss.length) : t.last }}</p>
+          <p>{{ t.last.slice(lastContact.length) }}</p>
         </details>
       </template>
       <p v-if="active === 'prepare' && !t.duel">
@@ -460,6 +456,20 @@ const hotspots = computed(() => t.value.duel ? [] : [
 .tell {
   border-left: 3px solid #d5b46f;
   padding-left: 12px;
+}
+/* The half-width ring places the move inscription on the same line as the venue. */
+.contest-scene :deep(.narrative-stage:has(.combat-field [data-link], .combat-field [data-reversal]) .narrative-heading h2) {
+  opacity: 0;
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  .contest-scene :deep(.battle-inspector .inspector-actions:has(.contest-moves)) { gap: 4px; }
+  .contest-scene :deep(.battle-inspector:has(.contest-moves) :is(p, details)) { margin-block: 3px; }
+  .contest-scene .auto-toggle { margin: 0; }
+  .contest-scene .contest-moves button, .contest-scene .contest-arts button {
+    margin: 0;
+    padding: 5px 8px;
+  }
+  .contest-scene .contest-arts small { line-height: 1.35; }
 }
 .contest-miss { color: #f1d9a8; }
 @media (max-width: 480px) {

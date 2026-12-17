@@ -32,7 +32,7 @@ it("在周雁回首胜后练她的回风剑，换招、结束与再来都不写�
     game.value = won;
     await nextTick();
     await click("周雁回 · 松下试剑");
-    expect(host.querySelector(".npc-speech")?.textContent).toContain("我还想再讨教两招");
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("我还惦记着你赢我那一招");
     await click("与周雁回复练");
     await click("功法与御器");
     await click("追风连剑");

@@ -431,6 +431,8 @@ function baseActionReceipt(
   if (effective.type === "treasure" && !dead) {
     const action = effective.action;
     title = failed ? "宝物行程中断"
+      : action.kind === "awaken" ? (action.item === "jade" ? "灵宝认主" : "通天灵宝认主")
+      : action.kind === "attune" ? "灵宝 · 御使"
       : action.kind === "bond" ? "随身灵器 · 灵契"
       : action.kind === "refine" ? `${treasures[action.item].name} · 精炼完成`
       : action.kind === "commission" ? `${treasures[action.item].name} · 委托交付`

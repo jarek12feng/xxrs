@@ -19,8 +19,10 @@ export function recentDutyResponse(s: State): string | null {
   }
   if (!outcome) return null;
   if (s.qiJourney.cultivation.work && ['herbs','watch','copy'].includes(s.qiJourney.cultivation.work.kind))
-    return '上一趟没有交清，这一趟先看准现场再动手。等你把差事办妥，我再验收结账。';
-  return outcome === 'failed'
-    ? '这趟差事没能交清，报酬和贡献都不能记。先把出错的地方理清；歇好后可以重新领差，先前办成的记录还在。'
-    : '这趟你已交还，尚未验收，不领报酬。用过的年月回不来；先歇一歇，准备好了再领差。';
+    return '上一趟没办成，别急着抢这一步。这一趟先看准了再动手。';
+  const dan = s.journey.branch === "dan";
+  if (outcome === "failed") return "这趟差事没能交清，报酬和贡献都不能记。" +
+    (dan ? "怎么，怕我骂你呀？坐下说说，哪一步出了岔子？" : "把方才出错的那一步再走给我看。慢些，我等着。");
+  return "这趟你已交还，按规矩领不到报酬。" +
+    (dan ? "先歇歇吧，缓过来再接也来得及。" : "肯收手也是本事。想清楚了再来领差。");
 }

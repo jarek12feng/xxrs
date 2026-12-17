@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
+import { fourthReply } from "./player";
 import { computed, ref } from "vue";
 import type { State } from "../../world";
 import { nascentJourneyQuote } from "../rules";
@@ -93,6 +95,7 @@ function perform() {
       }}</b>
       <p>{{ page.action }}</p>
       <template v-if="selected">
+        <PlayerLine :name="game.name" :line="fourthReply(game, selected)" />
         <p class="gold">{{ terms(game, selected) }}</p>
         <p v-if="error" class="error">{{ error }}</p>
         <div class="row">

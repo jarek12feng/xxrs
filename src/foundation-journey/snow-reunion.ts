@@ -39,7 +39,7 @@ export function snowStitch(s: State) {
       tight: "越拽越紧。掌药人把手缩回袖里，试着只用两根指头去挑。",
       loose: "囊口松开，露出绣歪的「禾」字。掌药人把多出的那一弯描进值簿。",
       stop: "且慢。山上戴着厚手套，捏不住这么细的线。",
-      reply: "温蘅留下的针样，缺的就是这一笔。下一批药囊，我照着这个缝。",
+      reply: "难怪照着温蘅的针样缝总差一点儿。原来少了这一针！下批药囊就照这个缝。",
     };
   const apprentices =
     wasLongAgo &&

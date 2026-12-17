@@ -1,0 +1,336 @@
+.ascendant-hall {
+  margin: auto;
+  width: min(1180px, 96vw);
+  height: min(750px, 94dvh);
+  background: #0a1e20;
+  border: 1px solid #c9ae78;
+  padding: 0;
+  color: #fff1cd;
+  box-shadow: 0 20px 80px #000a;
+}
+.ascendant-hall::backdrop {
+  background: #031213cd;
+  backdrop-filter: blur(6px);
+}
+.shrine {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: 510px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  font:
+    17px/1.55 "Songti SC",
+    serif;
+  --aura: 107, 239, 203;
+}
+.shrine[data-key="sky"] {
+  --aura: 142, 189, 255;
+}
+.shrine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#011214c9, transparent 30%, #04171847 60%, #001112c7);
+}
+nav,
+.close,
+header,
+.round,
+.story {
+  position: absolute;
+  z-index: 3;
+}
+nav,
+.close {
+  top: 5%;
+}
+nav {
+  left: 4%;
+  display: flex;
+  gap: 10px;
+}
+.close {
+  right: 4%;
+}
+.shrine button {
+  font: inherit;
+  line-height: 1.35;
+  color: #f3e3bf;
+  background: linear-gradient(155deg, #1c3c39f5, #0b1e21);
+  border: 1px solid #b9ab837a;
+  border-radius: 4px;
+  cursor: pointer;
+  margin: 0;
+  padding: 9px 16px;
+}
+.shrine button:enabled:hover,
+.shrine button:focus-visible {
+  background: #345650;
+  border-color: #ffe2a3;
+}
+.shrine button.prime,
+.shrine button[aria-pressed="true"] {
+  background: linear-gradient(110deg, #f5dfae, #c3965c);
+  color: #19261e;
+  border-color: #ffe4b0;
+  font-weight: 700;
+}
+.shrine button.prime:hover {
+  background: #ffe3a6;
+}
+.shrine button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+.story {
+  top: 17%;
+  bottom: 6%;
+  right: 5%;
+  width: 47%;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 3% 3.6%;
+  border-block: 1px solid #d3b579;
+  background: linear-gradient(115deg, #0a2020f5, #0a1c1eef 85%, #0a1c1ec9);
+  box-shadow: 0 12px 50px #0006;
+}
+.story span {
+  color: rgb(var(--aura));
+  font-size: 0.91em;
+  letter-spacing: 0.24em;
+}
+.story h2 {
+  font-family: inherit;
+  color: #f5d898;
+  font-weight: 600;
+  font-size: clamp(32px, 3vw, 52px);
+  margin: 3px 0 8px;
+  letter-spacing: 0.18em;
+}
+.shrine p {
+  margin: 6px 0 13px;
+}
+.shrine strong {
+  color: #ffdd96;
+}
+.numbers {
+  font-size: 0.95em;
+  color: rgb(var(--aura));
+  font-variant-numeric: tabular-nums;
+  padding: 7px 0;
+  border-top: 1px solid #a187524d;
+}
+.shrine small {
+  color: #d1d9c8;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.story small,
+header small,
+.choices small {
+  display: block;
+}
+.shrine .alert {
+  color: #fec18c;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 8px;
+}
+.relic {
+  position: absolute;
+  left: 24%;
+  top: 52%;
+  translate: -50% -50%;
+  width: min(33%, 47vh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, rgba(var(--aura), 0.52), #051b20bf 69%, transparent);
+  border-radius: 50%;
+}
+.orbit,
+.orbit::before,
+.orbit::after {
+  position: absolute;
+  inset: 4%;
+  border: 1px solid #dfbd79af;
+  border-radius: 50%;
+}
+.orbit {
+  box-shadow:
+    0 0 65px rgba(var(--aura), 0.25),
+    inset 0 0 25px rgba(var(--aura), 0.34);
+}
+.orbit::after,
+.orbit::before {
+  content: "";
+}
+.orbit::after {
+  inset: 10%;
+  border-color: rgba(var(--aura), 0.44);
+}
+.orbit::before {
+  inset: -3%;
+  border: 4px dotted #fce1b172;
+}
+.relic img {
+  width: 85%;
+  position: relative;
+  filter: drop-shadow(0 18px 14px #0009);
+}
+.seal {
+  position: absolute;
+  bottom: -8%;
+  font-size: 1.2em;
+  letter-spacing: 0.3em;
+  color: #ffdda5;
+  padding: 3px 16px 3px 22px;
+  background: #321b17ee;
+  border: 1px solid #e0b688;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit {
+    animation: drift 72s linear infinite;
+  }
+  .relic img {
+    animation: breathe 4s ease-in-out infinite;
+  }
+  .awakened {
+    animation: rise 0.8s ease-out;
+  }
+}
+@keyframes drift {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes breathe {
+  50% {
+    translate: 0 -3%;
+  }
+}
+@keyframes rise {
+  0% {
+    scale: 0.5;
+    filter: brightness(3);
+  }
+  65% {
+    scale: 1.08;
+    filter: brightness(1.65);
+  }
+}
+.shrine :deep(.combat-field) {
+  bottom: 17%;
+}
+header,
+.round {
+  left: 3%;
+  right: 3%;
+  padding: 0;
+}
+header {
+  display: grid;
+  top: 4%;
+  grid-template-columns: 34% auto 34%;
+  align-items: start;
+  text-shadow:
+    0 1px 5px #000,
+    0 0 10px #000;
+  border: 0;
+  background: none;
+}
+header strong {
+  text-align: center;
+  font-size: 1.35em;
+}
+header div:last-child {
+  text-align: right;
+}
+meter {
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+.round {
+  bottom: 3%;
+  line-height: 1.4;
+  max-height: 40%;
+  overflow: auto;
+  background: linear-gradient(95deg, #0c2425fa, #102624ec);
+  padding: 12px 20px;
+  border-block: 1px solid #be995e;
+}
+.round p {
+  margin: 4px 0;
+}
+.choices {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.choices button {
+  flex: 1 1 16%;
+  padding: 6px 9px;
+  font-size: 16px;
+}
+.error {
+  position: absolute;
+  bottom: 0;
+  left: 3%;
+  padding: 8px 16px;
+  z-index: 5;
+  background: #4b2520;
+  color: #ffe3bd;
+}
+@media (max-height: 800px) {
+  .story {
+    padding: 2.1% 2.5%;
+  }
+  .shrine {
+    font-size: 16px;
+  }
+  .story h2 {
+    font-size: 32px;
+  }
+  .story .controls {
+    margin: 8px 0;
+  }
+}
+@media (max-width: 850px) {
+  .shrine {
+    font-size: 14px;
+  }
+  .story {
+    width: 59%;
+    right: 2%;
+  }
+  .relic {
+    left: 19%;
+  }
+  .shrine button {
+    padding: 5px 7px;
+  }
+  .choices button {
+    font-size: 14px;
+  }
+  nav {
+    left: 2%;
+  }
+  .close {
+    right: 2%;
+  }
+}
+
+/* Keep the calligraphy clear of the two seal counters and the bottom command row. */
+.shrine :deep([data-link] strong),
+.shrine :deep([data-reversal] strong) { top: 35%; }
+.shrine :deep(.combat-skip) { bottom: 20%; }
+.shrine :deep(.combat-skip button) { padding: 4px 10px; font-size: 14px; }

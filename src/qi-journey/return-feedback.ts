@@ -84,10 +84,10 @@ export function qiReturnFeedback(s:State){
  const speaker=q.gates===1?'裴铸':'许照岚';
  const recovery = speaker === '裴铸'
   ? (kind === 'loss'
-    ? (s.injury ? '护腕先松松。手还疼么？来，凳子在这儿。' : '伤可好透了？来坐，炉边暖和些。')
-    : '你回来了。器先平放，等它凉一凉。炉上还有茶，我给你倒。')
+    ? (s.injury ? '先别使劲。把护腕松开，手还疼么？凳子在你脚边。' : '伤可好透了？来，空手攥个拳我瞧瞧。')
+    : '器先平放，别急着拆，烫手！来炉边喝盏茶，等它凉透。')
   : (kind === 'loss'
-    ? (s.injury ? '回来就好。你别弯腰，篓我替你放。伤在哪儿？' : '伤可好透了？来，先喝口水。')
+    ? (s.injury ? '哎，别弯腰！我来接篓子。伤在哪儿了，给我瞧瞧？' : '走这几步还疼不疼？歇会儿吧，泉水我给你留着呢。')
     : '你走石径回来的？再坐一会儿吧，水还温着。');
  const herbs=q.route==='medicine'?4:0;
  const shortages=[s.stones<site.fee?`还差灵石${site.fee-s.stones}`:'',herbs&&s.herbs<herbs?`还差灵草${herbs-s.herbs}`:''].filter(Boolean);

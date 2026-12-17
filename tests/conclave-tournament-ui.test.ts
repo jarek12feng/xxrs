@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { conclaveCalendar } from "../src/conclave/calendar";
 import { conclaveArts } from "../src/conclave/rules";
+import { isChainArt } from "../src/combat";
 import { tournamentMove } from "../tools/conclave-tournament-policy";
 import { clickSceneAction, skipFinishingStrike } from "./golden-scene-navigation";
 import Panel from "../src/conclave/ConclavePanel.vue";
@@ -73,7 +74,7 @@ it("会册报名、三轮真实战斗、保存重载、冠军退籍与实发奖�
         const category = [
           ...host.querySelectorAll<HTMLButtonElement>(".combat-tabs button"),
         ].find((b) =>
-          b.textContent?.includes(action.art ? "功法与御器" : "基础攻守"),
+          b.textContent?.includes(action.art ? (isChainArt(action.art) ? "接招" : "功法与御器") : "基础攻守"),
         );
         category?.click();
         await nextTick();

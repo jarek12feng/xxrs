@@ -132,7 +132,7 @@ it("当面问两人不消耗先手，灯下有铜屑，分拓后两船各留一�
     expect(host.querySelector(".cord.lamp i")).toBeTruthy();
     expect(host.querySelector(".pei img")?.getAttribute("data-pose")).toBe("step");
     await click("button.pei");
-    expect(host.textContent).toContain("药队一条外道");
+    expect(host.textContent).toContain("给药队腾条外道");
     await click("button.he");
     expect(calls).toBe(0);
     await click("button.lamp");

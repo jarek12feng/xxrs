@@ -1,0 +1,106 @@
+/* Share the committed beat clock. Keep both marks upright so names, damage
+   and cast anchors follow the feet, while only the bodies pivot. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-footwork] > .combat-player {
+    --stride: var(--combat-reach);
+    --load: -5%;
+    --lift: -4%;
+  }
+  [data-rival] > .combat-player { --stride: calc(var(--closing) * .73); }
+  [data-rival] > .combat-enemy {
+    --stride: calc(var(--closing) * -.27);
+    --load: 3%;
+    --lift: -2%;
+  }
+
+  [data-footwork="brace"] > .combat-player {
+    --stride: calc(var(--closing, var(--combat-reach)) * .11);
+    --load: -2%;
+    --lift: 0%;
+  }
+  [data-footwork="slip"] > .combat-player {
+    --stride: calc(var(--combat-reach) * -.29);
+    --load: 4%;
+    --lift: -7%;
+  }
+  [data-footwork="yield"] > .combat-player {
+    --stride: calc(var(--combat-reach) * -.62);
+    --load: 2%;
+    --lift: -3%;
+  }
+  [data-rival]:not([data-advance]) > .combat-enemy {
+    --stride: calc(var(--closing) * -.89);
+    --load: 6%;
+    --lift: -4%;
+  }
+
+  [data-footwork][data-phase="approach"] > .combat-player,
+  [data-rival][data-phase="approach"] > .combat-enemy {
+    animation: gather-step var(--beat-time) ease-out both;
+  }
+  [data-footwork][data-phase="strike"] > .combat-player,
+  [data-rival][data-phase="strike"] > .combat-enemy {
+    animation: plant-step var(--beat-time) cubic-bezier(.28,.05,.32,1) both;
+  }
+  [data-footwork][data-phase="impact"] > .combat-player,
+  [data-rival][data-phase="impact"] > .combat-enemy {
+    animation: check-step var(--beat-time) ease-out both;
+  }
+  [data-footwork][data-phase="return"] > .combat-player,
+  [data-rival][data-phase="return"] > .combat-enemy {
+    animation: reset-step var(--beat-time) ease-in-out both;
+  }
+
+  @keyframes gather-step {
+    from { translate: 0 0; }
+    to { translate: var(--load) 0; }
+  }
+  @keyframes plant-step {
+    from { translate: var(--load) 0; }
+    43% { translate: calc(var(--stride) * .56) var(--lift); }
+    84%, to { translate: var(--stride) 0; }
+  }
+  @keyframes check-step {
+    0%, 18% { translate: var(--stride) 0; }
+    to { translate: calc(var(--stride) * .55) 0; }
+  }
+  @keyframes reset-step {
+    from { translate: calc(var(--stride) * .55) 0; }
+    48% { translate: calc(var(--stride) * .23) calc(var(--lift) * .57); }
+    to { translate: 0 0; }
+  }
+
+  [data-footwork][data-phase="approach"] .character-sprite { rotate:-5deg; scale:1 .94; }
+  [data-footwork="thrust"][data-phase="strike"] .character-sprite { rotate:7deg; }
+  [data-footwork="brace"][data-phase="strike"] .character-sprite { rotate:5deg; scale:1 .91; }
+  [data-footwork="slip"][data-phase="strike"] .character-sprite { rotate:-7deg; scale:.9 1; }
+  [data-footwork="yield"][data-phase="strike"] .character-sprite { rotate:-5deg; scale:1 .95; }
+  [data-rival][data-phase="approach"] .combat-enemy > img { rotate:4deg; scale:1 .95; }
+  [data-rival][data-phase="strike"] .combat-enemy > img { rotate:-6deg; translate:0; }
+
+  /* Clear the weapon hands as they cross. Restore names on disengagement. */
+  [data-rival]:is([data-phase="strike"],[data-phase="impact"]) .combat-name {
+    opacity:0;
+    transition: opacity calc(var(--beat-time) * .35);
+  }
+  [data-rival][data-phase="return"] .combat-name {
+    transition: opacity var(--beat-time);
+  }
+}
+
+/* The lead sword must pass in front of the other sleeve. Move the figures'
+   counters toward the outer shoulders instead of covering either face. */
+[data-rival][data-advance][data-phase="strike"] > .combat-player { z-index: 1; }
+[data-rival] .combat-player .combat-loss { left: 0; top: 0; }
+[data-rival] .combat-enemy .combat-loss { right: 0; top: 0; }
+
+/* A high platform leaves less headroom below the technique inscription. */
+[data-rival]:has(> [data-link], > [data-reversal]) .combat-loss { top: 20%; }
+[data-rival]:has(> [data-link], > [data-reversal]) .combat-healing { top: 36%; }
+
+/* Skip must also cancel any unfinished pose transitions. Scene-directed
+   retreat and feint use their own ready-state transitions. */
+.combat-field[data-phase="ready"]:not([data-retreat]) .character-sprite,
+.combat-field[data-phase="ready"]:not([data-retreat]) .combat-enemy > img {
+  transition:none;
+}

@@ -7,7 +7,7 @@ import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
 import { executeBattleAction, type Move, type CombatArt } from "../combat";
-import { tacticalPreview, readiness, gameArtContext, gameArtError } from "../combat/game";
+import { tacticalPreview, readiness, chainWindow, gameArtContext, gameArtError } from "../combat/game";
 import { evaluateEquipment, artifactReady } from "../equipment";
 import { advanceMonths } from "../timeline";
 export type ArtifactAction =
@@ -150,6 +150,7 @@ export function artifactArtContext(s: State) {
   if (!d || isArtifactRite(d)) return null;
   const pattern = artifactEnemy(s).pattern;
   const context = gameArtContext(s, {
+    chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
     previous: d.effect,
     opponent: "array",
     tell: pattern[d.turn % pattern.length]!,

@@ -21,7 +21,7 @@ const saved = () =>
 it("实际归来存档的人物对白回应交图、联络与重逢，不回退到核图", () => {
   const s = saved(),
     before = structuredClone(s);
-  expect(journeyPresentation(s).speech).toContain("图已交妥");
+  expect(journeyPresentation(s).speech).toMatch(/图总算交出去了.*捎封信/);
   expect(journeyPresentation(s).body).toContain("交好的路图");
   expect(s).toEqual(before);
   s.foundationJourney.contact = "letters";

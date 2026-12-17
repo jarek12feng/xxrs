@@ -4,7 +4,7 @@ import type { Move } from "../expedition/content";
 import type { ResourceAmounts } from "../economy";
 import { quoteSettlement, settleResources } from "../economy";
 import { executeBattleAction, type CombatArt } from "../combat";
-import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
 import { narrativeCombatCue } from "./narrative-combat-cues";
@@ -286,8 +286,15 @@ export function qiNarrativeEnemy(s: State) {
   };
 }
 export function qiNarrativeArtContext(s: State) {
-  const n=s.qiJourney.narrative, e=qiNarrativeEnemy(s);
-  return n.duel ? gameArtContext(s,{previous:n.duel.effect, opponent:n.location==='cave' ? 'array' : 'human', tell:e.pattern[n.duel.turn%e.pattern.length]!}) : null;
+  const { duel: d, location } = s.qiJourney.narrative;
+  if (!d) return null;
+  const e = qiNarrativeEnemy(s);
+  return gameArtContext(s, {
+    previous: d.effect,
+    chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
+    opponent: location === "cave" ? "array" : "human",
+    tell: e.pattern[d.turn % e.pattern.length]!,
+  });
 }
 export const qiNarrativeArts = (s: State) => gameArts(qiNarrativeArtContext(s));
 export function qiNarrativePreview(s: State, move: Move, art?: CombatArt) {

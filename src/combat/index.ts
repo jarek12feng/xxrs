@@ -1,4 +1,6 @@
 /** Public, framework-independent battle interface. No story, storage, clock or global state. */
+export { chainLabel, chainChoices, isChainArt, type ChainWindow, type ChainArt } from "./chain";
+export { ascendants, ascendantTrigger, ascendantReaction, type Ascendant } from "./ascendant";
 export { rareRelics, resonance, type Rare } from "./rare";
 export { moves } from "./types";
 export type {
@@ -47,3 +49,4 @@ export { tacticalEffects, arenaSpring } from "./technique-effects";
 export { freshSpirit, orderReason, spiritExchange, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool } from "./spirit-order";
 export { draw } from "./random";
 export { activeForm, learnedForm, signNames, type Sign, type Insight } from "./field-forms";
+export { rivalUnderPressure, rivalResponses } from "./rival-pressure";

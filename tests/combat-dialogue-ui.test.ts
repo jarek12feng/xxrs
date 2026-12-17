@@ -7,9 +7,9 @@ it('keeps speech beside its opponent, survives unrelated rerenders and clears it
  const s=shallowRef<CombatSnapshot|null>({id:'gu',turn:0,player:100,enemy:300,enemyMax:300,enemyName:'顾沧遥',effect:''});
  const host=document.createElement('div'); const app=createApp({render:()=>h(Field,{snapshot:s.value,hero:'hero-male-golden',heroName:'行者'})});
  app.mount(host);
- expect(host.querySelector('[aria-label="对手对白"]')?.textContent).toContain('堤上接的是浪');
+ expect(host.querySelector('[aria-label="对手对白"]')?.textContent).toContain('才从堤上下来');
  s.value={...s.value!};await nextTick();
- expect(host.querySelector('[aria-label="对手对白"]')?.textContent).toContain('堤上接的是浪');
+ expect(host.querySelector('[aria-label="对手对白"]')?.textContent).toContain('才从堤上下来');
  s.value={...s.value!,turn:1,enemy:140,effect:'strike'};await nextTick();
  expect(host.querySelector('[aria-label="对手对白"]')?.textContent).toContain('护印守不住');
  s.value=null;await nextTick();expect(host.querySelector('[aria-label="对手对白"]')).toBeNull();

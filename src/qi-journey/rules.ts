@@ -39,7 +39,7 @@ import {
 } from "./preparation";
 import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
-import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
 import { springBankArrival, entryRoute, knowsSpringBank, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
@@ -216,7 +216,12 @@ export function qiPower(s: State, approach = s.qiJourney.route) {
 }
 export function qiArtContext(s: State) {
   const e = qiEnemy(s), d = s.qiJourney.duel;
-  return e && d ? gameArtContext(s, {previous:d.effect, opponent:e.kind === '妖兽' ? 'beast' : e.kind === '傀儡' ? 'array' : 'human', tell:qiExpectedMove(s,e.identity,e.pattern)}) : null;
+  return e && d ? gameArtContext(s, {
+    previous: d.effect,
+    chain: chainWindow(d, d.maxHp ?? qiPower(s).hp),
+    opponent: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human",
+    tell: qiExpectedMove(s, e.identity, e.pattern),
+  }) : null;
 }
 export const qiArts = (s: State) => gameArts(qiArtContext(s));
 export function innerDuel(s: State, vigor: number) {
@@ -323,7 +328,9 @@ export function runQiJourney(
   tick: (s: State) => State,
   art?: CombatArt,
 ): State {
-  if (art && !isQiNarrativeAction(a) && (!["guard","strike","discern"].includes(a) || gameArtError(qiArtContext(input),a as Move,art))) return input;
+  if (art !== undefined && (typeof art !== "string" || !art)) return input;
+  if (art && !isQiNarrativeAction(a) && (!["guard", "strike", "discern"].includes(a) ||
+      gameArtError(qiArtContext(input), a as Move, art))) return input;
   if(isCultivationAction(a))return runCultivation(input,a,id,tick);
   if(isInitiationAction(a))return runInitiation(input,a,id);
   if(isQiNarrativeAction(a))return runQiNarrative(input,a,id,tick,art);

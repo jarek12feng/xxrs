@@ -25,6 +25,7 @@ watch(src, () => {
       @error="failed = true"
     />
     <span v-else class="sprite-fallback">{{ label }}</span>
+    <slot />
   </div>
 </template>
 <style scoped>

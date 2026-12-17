@@ -69,7 +69,7 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  expect(state.value).toEqual(old);expect(host.querySelector('.covenant-partner')).not.toBeNull();
  const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('只留两盏灯'))!;choose.click();await nextTick();
  expect(state.value.nascentSoul.covenant.form).toBe('quiet');expect(validState(state.value)).toBe(true);
- expect(host.textContent).toContain('不必把古渡都惊动');
+ expect(host.textContent).toContain('今晚就咱们俩吧');
  const partner = () => host.querySelector<HTMLButtonElement>('[data-hotspot="companion"]')!;
  partner().click();
  await nextTick();

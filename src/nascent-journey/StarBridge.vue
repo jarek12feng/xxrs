@@ -4,7 +4,7 @@ import { returnBeat, returnLine } from "./star-return";
 import StarTide from "./StarTide.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
-import { moves, orderReason, type CombatArt, type Move, type SpiritOrder } from "../combat";
+import { isChainArt, moves, orderReason, type CombatArt, type Move, type SpiritOrder } from "../combat";
 import { gameArts } from "../combat/game";
 import { artImplement } from "../scene2d/combat/artifact-effects";
 import AutoDuel from "../scene2d/combat/AutoDuel.vue";
@@ -272,7 +272,7 @@ function body(move: Move, art?: CombatArt) {
       <div v-if="artOptions.length" class="spar-arts" aria-label="功法与御器">
         <button v-for="option in artOptions" :key="option.id" :class="{ linked: option.label.includes(' · ') }" :title="option.detail"
           :disabled="busy || option.disabled" @click="selectMove(option.id)">
-          {{ option.label }}
+          <span v-if="isChainArt(option.id)" class="chain">接招 · </span>{{ option.label }}
           <small v-if="option.forecast">
             削势 {{ option.forecast.damage }} · 受冲 {{ option.forecast.incoming }}
             <template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template>
@@ -339,6 +339,7 @@ function body(move: Move, art?: CombatArt) {
   flex-wrap: wrap;
 }
 .spar-arts { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:6px; margin-block:8px; }
+.spar-arts .chain { color:#a8efea; }
 .spar-arts button.linked:enabled { color:#ffe499; border-color:#e3bc65; box-shadow:inset 0 0 12px #ffce661e; }
 .spar-arts small { display:block; font-size:12px; color:#edddb1; }
 .spar-arts button, .body button {

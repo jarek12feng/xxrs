@@ -228,7 +228,7 @@ const rows = computed(() => {
       <div v-if="greeting && present" class="reunion-opening" :class="{ unbound: greeting === 'ruler' }">
         <div class="ruler-detail" aria-hidden="true"><i></i><i></i></div>
         <button v-if="greeting === 'knot'" ref="greetingButton" class="reunion-line" type="button" @click="loosenKnot">
-          <span>{{ skill ? reunionGreeting : "你还认得这个结？尺绳一直在我这儿。" }}</span><small>下一句</small>
+          <span>{{ reunionGreeting(game, !!skill) }}</span><small>下一句</small>
         </button>
         <div v-else ref="rulerLine" class="reunion-line" tabindex="-1">
           <small>{{ skill ? skill.elapsed + skill.gesture : "她按住尺身，抽出绳头，把尺递到你面前。" }}</small>

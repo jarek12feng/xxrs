@@ -28,7 +28,7 @@ function gate(patch: Partial<State["secretPact"]> = {}) {
 
 it.each([
   ["yield", "wind", "提药箱", "绷得笔直"],
-  ["exchange", "case", "一人出一份", "红结"],
+  ["exchange", "case", "咱俩还算合得来", "红结"],
 ] as const)(
   "照玄 %s 按贺崇落手处分工，抵达才交药，旧约只能兑现一次",
   (outcome, rescue, spoken, cue) => {
@@ -71,12 +71,12 @@ it.each([
 );
 
 it.each([
-  ["seized", "player", false, "玉简你拿走了"],
+  ["seized", "player", false, "你抢了玉简"],
   ["won", "rival", false, "从我剑下夺回"],
   ["won", "rival", true, "止争"],
   ["seized", "player", true, "止争"],
   ["retreated", "player", false, "先抢"],
-  ["retreated", "rival", false, "追那枚简"],
+  ["retreated", "rival", false, "要讨玉简"],
   ["left", "none", false, "没取简"],
 ] as const)(
   "照玄 %s，先动手 %s，止争 %s 时救药不抹旧账",

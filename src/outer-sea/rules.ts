@@ -4,7 +4,7 @@ import { realmPrice } from "../economy/realm";
 import { deathScenes, endLife } from '../mortality';
 import {goldenAuctionRoute} from "../wayfaring/geography";
 import type { CombatArt, ArtContext } from "../combat";
-import { gameArtContext, gameArtError, gameArts } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { formatStones, settleResources, stoneValue } from "../economy";
@@ -26,7 +26,7 @@ import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
 import { tacticalPreview } from "../combat/game";
-import { foundationPower } from "../foundation-journey/combat";
+import { foundationPower } from "../foundation-journey/power";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
 import { stoneGuardAdjustments } from "./stone-guard";
@@ -82,11 +82,14 @@ export function seaExpectedMove(d: SeaDuel) {
   const pattern = seaFoe(d.depth).pattern;
   return pattern[d.turn % pattern.length]!;
 }
+function seaMaxHp(s: State) {
+  return foundationPower(s).hp + (s.outerSea.pact === "share" ? 12 : 0) * activeCombatScale(s);
+}
 export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outerSea"]["duel"]> {
   return {
     depth,
     ...startRealmBattle(s,
-      foundationPower(s).hp + (s.outerSea.pact === "share" ? 12 : 0) * activeCombatScale(s),
+      seaMaxHp(s),
       seaFoe(depth).hp, 2,
     ),
     effect: "",
@@ -113,6 +116,8 @@ export function seaQuote(s: State, a: SeaAction) {
   else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "homeBySteps", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
     error = s.realm === 3 ? "先完成出关护渡；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
   if ("press" in a && a.kind !== "prepare") error ||= "只能在筹备避潮行装时为船队压潮";
+  if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
+    error ||= "只有交锋出手时才能接招";
   if (o.duel)
     return {
       months,
@@ -218,7 +223,10 @@ export function seaQuote(s: State, a: SeaAction) {
 export function seaArtContext(s: State): ArtContext | null {
   const d = s.outerSea.duel;
   if (!d) return null;
-  return gameArtContext(s, {previous:d.effect, opponent:"array", terrain:"wet", tell:seaExpectedMove(d)});
+  return gameArtContext(s, {
+    chain: chainWindow(d, d.maxHp ?? seaMaxHp(s)),
+    previous: d.effect, opponent: "array", terrain: "wet", tell: seaExpectedMove(d),
+  });
 }
 export function seaArtError(s: State, move: Move, art?: CombatArt) {
   return sluiceWording(s, gameArtError(seaArtContext(s), move, art));
@@ -371,7 +379,7 @@ export function runSea(
     o.pact = a.pact;
     record(
       a.pact === "share"
-        ? `你答应把观潮记录交给两宗修堤。顾沧遥解下船缆：“船钱我替你垫些。潮头一过，我就来接你。”叶问苓留在外阵候潮。行装花费减少，交锋初始气势 +${12 * activeCombatScale(s)}。`
+        ? `你答应把观潮记录交给两宗修堤。顾沧遥解下船缆：“我给你垫些船钱吧。等潮头一过，我就来接你。”叶问苓留在外阵候潮。行装花费减少，交锋初始气势 +${12 * activeCombatScale(s)}。`
         : `叶问苓把旧图卷好递给你：“回来还我这卷就好。新勘出的支路，你自己收着。”顾沧遥递来一支篙：“独自过潮口，手上可得握紧了。”行装自筹，外府首通另得灵石 ${formatStones(privateOuterVaultBonus)}。`,
     );
   }

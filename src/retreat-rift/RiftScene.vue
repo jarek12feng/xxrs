@@ -5,11 +5,18 @@ import { combatArtHerbs, moves } from "../combat";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { choices, encounter, recoverable, tell, stroke, type Stroke } from "./encounter";
+import StoredEdge from "./StoredEdge.vue";
+import { canOpen, desperate, openings, standoff } from "./tactics";
 import { ventureTerms } from "./wonders";
 import { usePracticeScore } from "../presentation/practice-score";
 import RareReveal from "./RareReveal.vue";
-import type { Rare } from "../combat";
+import { rareRelics, type Rare } from "../combat";
+import FirstProof from "../first-proof/FirstProof.vue";
 import { resume, refreshedAt, spoils, type RiftAction } from "./rules";
+import { riftImpact, strokeImpact } from "./gear-report";
+import GearReport from "../feedback/GearReport.vue";
+import { impactText, type GearImpact } from "../feedback/gear-impact";
+const gear = shallowRef<GearImpact>();
 const emit = defineEmits<{ home: [] }>();
 const props = defineProps<{
   game: State;
@@ -37,6 +44,7 @@ const venture = computed(() => {
   const { battle, herbs } = f.run;
   return ventureTerms(f.realm, f.seed, battle.hp, battle.maxHp!, herbs);
 });
+const canDrawTide = computed(() => field.value?.realm === 2 && r.value?.layer === 0);
 const collected = ref<Rare>();
 const prize = computed(() => collected.value ?? loot.value?.cache?.prize);
 usePracticeScore(() => {
@@ -50,6 +58,7 @@ const blocked = computed(() => props.busy || playing.value || sending.value);
 function show() {
   if (panel.value?.open || !panel.value) return;
   receipt.value = "";
+  gear.value = undefined;
   collected.value = undefined;
   error.value = "";
   final.value = null;
@@ -89,9 +98,13 @@ async function send(step: RiftAction["step"]) {
     }
     if (props.game.rift?.phase !== "active") {
       const last = step === "take" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
+      gear.value = riftImpact(before, f.run, last && last !== f.run ? last : undefined);
       collected.value = award;
       final.value = { ...f, run: last ?? f.run };
       receipt.value = props.game.log[0]?.text ?? "已收功";
+    } else {
+      const next = current.value?.run;
+      gear.value = next?.battle.turn ? strokeImpact(before, f.run, next) : undefined;
     }
   } finally {
     sending.value = false;
@@ -136,9 +149,17 @@ async function send(step: RiftAction["step"]) {
             enemyImage: '/art/' + r.enemy.image + '.webp',
             tell: tell(r),
             effect: r.previous,
+            answered: r.parried,
+            burst: r.burst,
+            technique: r.release,
           }"
           @playing="playing = $event"
-        />
+        >
+          <template #field-effect="{ beat }">
+            <StoredEdge v-if="!beat && r.plan && r.outcome === 'ongoing' && !receipt"
+              :plan="r.plan" :low="desperate(r)" />
+          </template>
+        </CombatField>
         <header>
           <div>
             {{ game.name }}　{{ r.battle.hp }} / {{ r.battle.maxHp
@@ -164,7 +185,7 @@ async function send(step: RiftAction["step"]) {
           "
         />
         <div class="actions" aria-live="polite">
-          <p v-if="r.line" class="report">{{ r.line }}</p>
+          <p v-if="r.line" class="report">{{ r.line }}<span v-if="gear?.bond && !receipt">　其中{{ gear.bond.name }} · {{ impactText(gear.bond.delta) }}</span></p>
           <template v-if="receipt">
             <h3>
               {{
@@ -178,8 +199,10 @@ async function send(step: RiftAction["step"]) {
               }}
             </h3>
             <p>{{ receipt }}</p>
+            <GearReport v-if="gear" :gear="gear" label="本趟器物战果" />
             <p v-if="game.rift?.phase === 'taken'" class="quiet">{{ refreshedAt(game) }}</p>
             <button class="gold" :disabled="blocked" @click="close">回到洞府</button>
+            <FirstProof v-if="collected && game.treasures.rare?.bonded===collected" :preferred="rareRelics[collected].name" :game="game" :busy="blocked" return-label="回看所得" />
           </template>
           <template v-else-if="loot">
             <h3>{{ r.enemy.name }}已退 · 余势 {{ r.battle.hp }}</h3>
@@ -195,7 +218,7 @@ async function send(step: RiftAction["step"]) {
             <p>{{ loot.discovery }}　{{ loot.reward }}</p>
             <p v-if="r.layer < 2" class="warn">
               再往里是{{ encounter(field.realm, field.seed, r.layer + 1).name }}。{{
-                r.layer === 1 && recoverable(r) ? "炼化会用掉刚发现的" + loot.extra + "。" : "余势带入下一重。"
+                r.layer === 1 && recoverable(r) ? "炼化会用掉刚发现的" + loot.extra + (r.undertow ? "，凝成潮衣，可抵一次失手的部分伤害。" : "。") : "余势带入下一重。"
               }}撤退或落败将失去{{ prize ? "灵器和本趟其余所得" : "本趟所得" }}。
             </p>
             <div class="row">
@@ -209,15 +232,19 @@ async function send(step: RiftAction["step"]) {
                 {{ venture.action }} · {{ venture.error || "涉险入第二重" }}
               </button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
-                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入
+                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : "" }}
               </button>
-              <button v-if="r.layer < 2" :disabled="blocked" @click="send('deeper')">
+              <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
+                丹火引潮 · 深入第二重，连破借力
+              </button>
+              <button v-else-if="r.layer < 2" :disabled="blocked" @click="send('deeper')">
                 继续深入 · 第{{ r.layer === 0 ? "二" : "三" }}重
               </button>
             </div>
           </template>
           <template v-else>
-            <p v-if="r.danger" class="omen">{{ r.danger }}</p>
+            <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
+            <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
             <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <p class="warn">
               气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{
@@ -237,6 +264,11 @@ async function send(step: RiftAction["step"]) {
                 舍弃所得 · 撤离
               </button>
               <button v-else class="exit" :disabled="blocked" @click="close">暂不入境</button>
+            </div>
+            <div class="row" v-if="canOpen(field.realm, r)">
+              <button v-for="(tactic, id) in openings" :key="id" class="tactic" :disabled="blocked" @click="send(id)">
+                {{ tactic.name }} <small>{{ tactic.hint }}</small>
+              </button>
             </div>
             <div class="row" v-if="arts.length">
               <button
@@ -394,6 +426,12 @@ button {
   cursor: pointer;
   border-radius: 3px;
 }
+button.tactic {
+  color: #ffda8f;
+  background: linear-gradient(110deg,#403423,#1d3330);
+  padding: 3px 6px;
+}
+button.tactic small { display:inline; color:#f3e9ce; }
 button.art {
   background: #152f32;
   font-size: 15px;

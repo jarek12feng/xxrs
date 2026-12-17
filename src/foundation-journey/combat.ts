@@ -4,16 +4,17 @@ import { combatText } from "../combat/index";
 import { foundationArtContext, foundationArtError } from "./combat-arts";
 import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
-import { hasSteady } from "./growth-state";
+import { foundationPower } from "./power";
 import { realmPressure } from "../realm-pressure";
 import type { State } from "../world";
-import { readiness, tacticalPreview } from "../combat/game";
+import { tacticalPreview } from "../combat/game";
 import type { Move, CombatAdjustment } from "../combat";
 import { expectedMove, tacticalAdjustment } from "./tactics";
 import { challenges } from "./content";
-import { qiRoutePower } from "../qi-journey/preparation";
 import { frontierResponses } from "./frontier-current";
 import { lineHeldAtWell } from "./well-entry";
+
+export { foundationPower };
 
 export function foundationDefeatInjury(s: State) {
   return lineHeldAtWell(s) ? 1 : 2;
@@ -52,21 +53,6 @@ function battlePreparation(
       : id === "culmination" || id.startsWith("rank")
         ? "本场独自应战，不提供道侣协作。"
         : "道侣结契、远行归来且在场，共同准备后可协作一场。",
-  };
-}
-export function foundationPower(s: State) {
-  const unit = activeCombatScale(s), base = readiness(s),
-    tier = Math.floor(s.foundationJourney.cultivation / 100),
-    route = qiRoutePower(s);
-  return {
-    hp: base.hp + (tier * 4 + route.hp) * unit,
-    damage: base.damage + (tier + route.damage) * unit,
-    armor:
-      base.armor +
-      (Math.floor(tier / 2) +
-      (hasSteady(s.foundationJourney) ? 2 : 0) +
-      (s.foundationJourney.duel?.aid ? 2 : 0) +
-      route.armor) * unit,
   };
 }
 export function foundationTurn(s: State, move: Move, art?: CombatArt, order: SpiritOrder = "rest") {

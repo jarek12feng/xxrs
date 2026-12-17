@@ -110,14 +110,14 @@ export function debtScene(s: State) {
     const years = Math.floor((s.month - r.arrived) / 12);
     place = "雷台外桩" + (years > 0 ? " · 归潮别后" + years + "年" : "");
     say = shared
-      ? "那半道阴纹，我拿去试了十七次。外桩能替台上的人分一道雷。"
+      ? "我拿那半道阴纹试了十七次。总算试出来了，外桩能替台上的人分一道雷！"
       : result(s) === "won"
         ? "我从断缆上摸出了半道阴纹。符在你手上，挂外桩的人却是我。"
         : "认得这道铜符么？你在归潮吃过的那道回浪，今夜也能引雷。";
     if (s.conclave.bell?.choice === "cut")
       say = "当年你截开两道水，我在对岸看得分明。今夜换我来分这道雷。";
     else if (s.conclave.bell?.choice === "join")
-      say = "归潮你抢了我那半步，今日外桩归我。";
+      say = "你在归潮抢了我半步，今天总该让我先上外桩了吧？";
     else if (s.conclave.bell?.choice === "carve")
       say = "阿满把那张碑拓给了我。他说，欠你那一笔，得我自己来还。";
     else if (s.conclave.bell?.choice === "send")
@@ -125,8 +125,8 @@ export function debtScene(s: State) {
     say += married(s)
       ? "婉宁说，两边的桩隔远些。你要是还想争，我在北台候你。"
       : player
-        ? "照玄那一页，我还留着。出了这道门，你可别又抢在我前头。"
-        : "照玄那次，我先伸的手。你若还有账要算，等雷散了，我在渡口等你。";
+        ? "我还留着照玄那页旧约呢。怎么，这回也打算趁我不备先下手？"
+        : "在照玄府是我先动的手。你要算这笔账，等雷散了就来渡口找我。";
     trace =
       laterBell(s) ||
       (s.conclave.snowCase?.answer === "sign"
@@ -184,7 +184,7 @@ export function debtScene(s: State) {
     );
   } else {
     place = "分潮符";
-    say = "你也看清了？左边是你的船，右边是我的。松手，或替两家做个主。";
+    say = "你也看清了？左边是你的船，右边是我的。你到底肯不肯松手？还是想连我这条船也一块儿管了？";
     trace =
       release(s) === "sink"
         ? "主流托着铜符往上冲，符背贴住上沿。下方的石槽恰好空出一线。"

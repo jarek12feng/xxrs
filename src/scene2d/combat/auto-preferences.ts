@@ -1,4 +1,4 @@
-import { maxSequence, type AutoRules, type AutoStrategy, combatArts, moves } from "../../combat";
+import { isChainArt, maxSequence, type AutoRules, type AutoStrategy, combatArts, moves } from "../../combat";
 
 export const strategies: Record<AutoStrategy, string> = {
   style: "随主修", aggressive: "强攻", balanced: "稳健", cautious: "保守",
@@ -29,7 +29,7 @@ function readPlan(raw?: Partial<DuelPlan> | null): DuelPlan {
     repeatFrom: typeof start === "number" && Number.isInteger(start) && start >= 0 && start < length ? start : null,
     opening: Array.from({ length }, (_, i) => {
       const id = opening[i];
-      return typeof id === "string" && (Object.hasOwn(moves, id) || Object.hasOwn(combatArts, id)) ? id : "";
+      return typeof id === "string" && (Object.hasOwn(moves, id) || (!isChainArt(id) && Object.hasOwn(combatArts, id))) ? id : "";
     }),
     rules: {
       recover: raw?.rules?.recover === true,

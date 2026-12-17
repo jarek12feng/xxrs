@@ -125,6 +125,8 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   )
     return "先处理眼前之事或结束交锋";
   if (s.realm < 1) return "筑基后开放";
+  if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
+    return "招式与行动不符";
   if (q.duel && a.kind==="move" && a.order && a.order!=="rest")
     if (!q.duel.spirit || orderReason(q.duel.spirit,a.order,s.nascentJourney.growth.cultivation,false))
       return "眼前的修为、阵位或剩余神念不足以施这道副令。";

@@ -1,5 +1,7 @@
+import { playerLetter } from "./player-letter";
 import { bereaved } from "../ties/record";
-import { knownFriendJourney } from "../friend-journey";
+import { companionIntimacy } from "../companion-voice";
+import { parting } from "../foundation-journey/tide-cliff/record";
 import type { State } from "../world";
 import { goldenStoryQuote } from "../golden-story/rules";
 import { companionChronology } from "../golden-story/companion";
@@ -72,16 +74,7 @@ export function personalQuote(s: State, a: WriteAction): string {
 }
 export function outgoingLetter(s: State, a: WriteAction): Letter {
   const name = a.recipient === "su" ? "苏婉宁" : "叶照";
-  const body = {
-    greeting:
-      "近来一切平安，修行也未荒废。捎这封短信，免你挂念。你在外多保重。",
-    inquiry: "想问问你近来可好，手头的事进展如何？若不便回信，待日后再叙。",
-    invite:
-      a.recipient === "su"
-        ? "想与你在外海古渡一叙。我会循旧海路过去，到了再寻你。"
-        : "照玄同行之约，我愿应下。待修为与行装妥当再去会合。",
-    later: "手头尚有些事未了，这回先不定同行之约。待安顿妥当，再与你相商。",
-  }[a.topic];
+  const body = playerLetter(s, a);
   return {
     id: personalId(s, a),
     kind: "reply",
@@ -108,7 +101,7 @@ export function personalReplies(s: State): MessageDraft[] {
         s.month >= l.received + 1,
     )
     .map((l) => {
-      const [, who, topic] = l.id.split(":");
+      const [, who, topic = ""] = l.id.split(":");
       const su = who === "su";
       const reachable = su
         ? (s.realm === 1 &&
@@ -122,21 +115,7 @@ export function personalReplies(s: State): MessageDraft[] {
           ["none", "declined", "promised"].includes(s.secretPact.stage);
       const body = !reachable
         ? "驿使回执：信已留在旧联络处，未能确认本人收信。此行未见着人，也没打听到近讯。若有回音，再为你捎来。"
-        : topic === "greeting"
-          ? su
-            ? "信收到了，知道你平安，我便放心。下回也写写沿途见闻，哪处旧图画错了，记得替我留意。"
-            : "平安便好。照玄府内罡风厉害，莫急着动身，先把护身的药备齐。会合的事，仍依旧约。"
-          : topic === "inquiry"
-            ? su
-              ? suInquiry(s)
-              : "我这边仍在筹备入府。罡风难测，你莫省护身药。会合时先把阵具一一试过，再定谁守哪一处。"
-            : topic === "later"
-              ? su
-                ? "那便先忙你的。路图还在，等你得闲，我们再挑一段同走。"
-                : "知道了。此番先不算你同行，日后想去，再来信议。"
-              : su
-                ? "古渡相见的事，我记下了。不必赶日子，到了寻尺绳上的旧记号便是。"
-                : "照玄之约记下了，不限日子。待你修为、行装齐备，我们在古道外缘会合。";
+        : su ? suReply(s, topic) : yeReply(s, topic);
       return {
         id: replyId(l.id),
         kind: "reply",
@@ -150,10 +129,47 @@ export function personalReplies(s: State): MessageDraft[] {
     });
 }
 
-/** Uses only shared/confirmed history, never the private breakthrough schedule. */
+function yeReply(s: State, topic: string) {
+  if (topic === "later") return "好，名册上我先空一行。你哪天愿意去了，再亲笔补上。";
+  if (topic === "invite") return "我把你的名字添上了。咱们在古道外缘会合，早到的等一等，不限日子。";
+  const promised = s.secretPact.stage === "promised";
+  if (topic === "inquiry") return promised
+    ? "我在逐根试阵钉。到了古道，劳你再验一遍，咱们当面分好各自守哪一处。"
+    : "我正抄照玄府的阵图。你若想先过过目，我可以连同分宝的约定一道寄来。";
+  return promised
+    ? "平安就好。照玄府的罡风还没歇，护身药可别省。咱们照约在古道外缘见。"
+    : "多谢报平安。同行的事不急，我还没在同探帖上落你的名字。";
+}
+
+function suReply(s: State, topic: string) {
+  const close = companionIntimacy(s);
+  if (topic === "inquiry") return suInquiry(s);
+  if (topic === "invite") return "好呀，古渡见！你到了找那根尺绳，认准咱们的旧记号，别跟着药船走远了。";
+  if (topic === "later") return "那就等你忙完再约吧。趁这工夫，我正好去补图上空着的那一角。";
+  if (close === "spouse") return "夫君，平安两个字我看见啦。可你就不能再多写两行么？哪怕说说路上吃了什么也好呀。";
+  if (close === "beloved") return "拆信前我还想，知道你平安就够了。可读到落款，又把纸翻了个面……下回多写几句，好不好？";
+  if (parting(s) || s.ties?.choice === "release") return "信收到了。你一路平安就好。往后若有水路的消息，托渡房转交便是。";
+  return s.realm === 2
+    ? "听说你结丹了，我还惦记一件事。从云上往下看，那条河究竟拐了几道弯？下回画给我瞧瞧吧。"
+    : "平安就好！你这一路可碰见过哪张旧图画错了？替我记下来，回头咱俩去瞧瞧。";
+}
+
+/** Use delivered news only. A boatman's sighting cannot confirm her return. */
 function suInquiry(s: State): string {
-  const known = knownFriendJourney(s);
-  if (known) return `近来的勘潮消息已经捎到旧联络处，依那几封信为准。${known}`;
+  const known = s.friendJourney.facts.filter(f => f.learnedAt !== null).at(-1);
+  if (known) {
+    switch (known.id) {
+      case "preparing": return "我在翻侧堤的旧图。浅滩最窄的地方，三张图竟画了三种宽窄，非得亲自量一回才行。";
+      case "traveling":
+      case "returned": return "你问的那段浅滩，我还欠你一张准图。船上传话，一人一个说法，等我亲笔把水深写给你吧。";
+      case "resting": return s.friendJourney.suppliedAt !== null
+        ? "你寄的灵草派上用场啦。浅滩的图也保住了，等墨干透，我再抄一份给船家。"
+        : "胳膊擦破了点皮，卷图时还有些疼。倒是那两页纸，晒干了也看不清了，真叫人心疼。";
+      case "complete": return s.friendJourney.suppliedAt !== null
+        ? "我把浅滩图抄好啦。下回见面，你来扮一回掌舵的，看我画得够不够明白？"
+        : "手臂早好啦。石桩外头我仍空着，等再有机会，我要亲手把那一格补满。";
+    }
+  }
   const r = s.goldenStory.reunion;
   if (r.stage === "departed") return reunionFollowup(s);
   if (r.stage === "invited")
@@ -162,7 +178,7 @@ function suInquiry(s: State): string {
     return "侧堤那几处水尺，还是照说好的来。纸上说不清潮势，等到堤边，我指给你看。";
   if (s.goldenStory.companionLetters.includes(4))
     return "结丹后，我又惦记起药船走的那段潮路。从前看不清的水下暗流，如今总算能试着探一探。你若有意，我们约在古渡见面？";
-  if (s.foundationJourney.rescue === 4)
+  if (s.foundationJourney.rescue === 4 && s.foundationJourney.target === "companion" && s.foundationJourney.whereabouts === "rescued")
     return "古道那回，你在外头接应，我才敢往回走。那几个回讯的记号，可别忘了。近来我也该静下心修行，待有进境，再写信给你。";
   if (s.foundationJourney.whereabouts === "away")
     return "我还循先前说的路走，信照旧处寄便好。你安心修行，别惦记着赶来。下回见面，我可要听听你都去了哪里。";

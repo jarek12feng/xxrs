@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadoutPreview } from "../feedback/loadout-preview";
 import { activeCombatScale } from "../combat";
 import { formatStones } from "../economy";
 import {
@@ -11,7 +12,6 @@ import {
   focusedControlDescription,
   getEquipment,
   inspectEquipment,
-  loadoutPreview,
   type EquipmentId,
 } from "../equipment";
 import AuctionNotices from "../auction/AuctionNotices.vue";
@@ -58,6 +58,8 @@ function artifactStatus(id: typeof artifacts[number]) {
 const reason = (action: TreasureAction) =>
   treasureQuote(props.game, action).error;
 function act(action: TreasureAction) {
+  // Keep the inspected item selected when withdrawing the default active item.
+  chosen.value ??= selected.value?.id;
   emit("act", { type: "treasure", action });
 }
 </script>
@@ -95,6 +97,9 @@ function act(action: TreasureAction) {
           <button :disabled="busy || !!reason({ kind: 'unequip' })" @click="act({ kind: 'unequip' })">卸下辅器</button>
           <small>{{ reason({ kind: 'unequip' }) }}</small>
         </template>
+        <details><summary>器物品阶 · 灵器 → 法宝 → 灵宝 → 通天灵宝</summary>
+          <p>精炼提升同一件器物的威力，品阶不变。主器、辅器与法宝须出战才生效，结契灵器随招式响应。</p>
+        </details>
         <details><summary>御器容量与单器专精</summary>
           <p>容量随神识每 3 点增加 1，最高 22。器物入袋后需自行出战。有效神识达到 18 后，仅驾驭一件器物可{{ focusedControlDescription(game) }}。多器共享一回合行动。</p>
         </details>
@@ -107,7 +112,7 @@ function act(action: TreasureAction) {
             <ItemArt :id="id" :size="58" />
             <h4>{{ getEquipment(id).name }}</h4>
             <p>
-              法宝 · 占用容量 {{ controlCosts[id] }} · 伤害 +{{
+              法宝 · 占用容量 {{ controlCosts[id] }} · 器物原值（境界加成前）伤害 +{{
                 getEquipment(id).damage * unit
               }}、护体 +{{ getEquipment(id).armor * unit }}
             </p>

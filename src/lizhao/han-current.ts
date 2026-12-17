@@ -1,8 +1,19 @@
-import { combatArts, type ArtContext, type CombatArt, type Move } from "../combat";
-import { gameArtContext, gameArts } from "../combat/game";
+import { foundationPower } from "../foundation-journey/power";
+import { rivalUnderPressure, rivalResponses, combatArts, type ArtContext, type CombatArt, type Move } from "../combat";
+import { chainWindow, gameArtContext, gameArts } from "../combat/game";
 import type { State } from "../world";
 
 export const hanPattern: Move[] = ["guard", "discern", "strike"];
+export const hanVigor = 450;
+
+// A falling tide exposes the shoal on the second beat, whatever Han did on
+// the first. The two earned openings on the third beat take priority.
+function lastCut(beat: Move, previous: string): Move {
+  if (beat === "discern") return "discern";
+  if (beat === "strike") return "guard";
+  if (previous === "guard" || previous === "discern") return rivalResponses.press[previous];
+  return "guard";
+}
 
 // Only a pursuit across the breaking wave gives Han time to turn the current.
 // A feint here never counts as having found the shoal on the previous beat.
@@ -11,14 +22,41 @@ export function hanCurrent(s: State) {
   if (d?.kind !== "han") return;
   const beat = hanPattern[d.turn % hanPattern.length]!;
   const turns = beat === "strike" && d.effect === "strike";
+  const opening = beat === "strike" && d.effect === "discern";
+  const desperate = !turns && !opening && rivalUnderPressure(d.enemy, d.maxEnemy ?? hanVigor * (d.enemyScale ?? 1));
   const memory = !turns ? "" : s.lizhao.pilot ? "line"
     : s.foundationJourney.ferryOutcome === "escort" ? "ferry" : "";
   return {
-    tell: turns ? "discern" as const : beat,
+    beat,
+    tell: turns ? "discern" as const : desperate ? lastCut(beat, d.effect) : beat,
+    desperate,
     turns,
     memory,
-    opening: beat === "strike" && d.effect === "discern",
+    opening,
   };
+}
+
+type Current = NonNullable<ReturnType<typeof hanCurrent>>;
+export function hanLastTell(current: Current) {
+  if (current.tell === "guard") return "韩砺舟膝头一沉，双手攥紧刀柄。刀背压低，整堵浪跟着塌了下来。";
+  if (current.tell === "strike") return "韩砺舟一脚蹬碎礁角，举刀凌空劈下，肋下再无寸铁遮拦。";
+  return current.beat === "discern"
+    ? "韩砺舟侧身回刀，浪花里分出两道刀影，右脚却已踏上外礁。"
+    : "韩砺舟贴着水面拧腰回刀，两道刀影先后掠过，只有一道挑起了碎贝。";
+}
+
+const brokenCut = {
+  guard: "你托住刀背，借浪一掀，韩砺舟双臂震开。",
+  discern: "你错开虚影，按住刀脊，回刀截在了半途。",
+  strike: "你抢入他肋下，刀还没落，韩砺舟已经仰身跌回水里。",
+};
+
+export function hanLastExchange(current: Current, move: Move, correct: boolean) {
+  if (move === current.tell)
+    return { damage: 10, incoming: -8, contact: brokenCut[move] };
+  if (correct)
+    return { damage: -4, incoming: 0, contact: "你让过刀口，韩砺舟的刀势还没断。" };
+  return { damage: 0, incoming: 6, contact: "刀锋卷起一蓬碎石，第二股劲透过护体灵光撞在肩头。" };
 }
 
 export function hanUndertow(s: State) {
@@ -43,8 +81,10 @@ export function hanContact(s: State, move: Move) {
 export function hanArtContext(s: State): ArtContext | null {
   const current = hanCurrent(s);
   if (!current) return null;
+  const d = s.lizhao.duel!;
   const context = gameArtContext(s, {
-    previous: s.lizhao.duel!.effect, tell: current.tell, opponent: "human", terrain: "wet",
+    chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
+    previous: d.effect, tell: current.tell, opponent: "human", terrain: "wet",
   });
   if (current.turns) context.swordPursuit = "bait";
   if (current.opening) context.swordPursuit = "intercept";

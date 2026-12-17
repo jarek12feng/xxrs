@@ -27,7 +27,7 @@ export function keeperLetterScene(s: State) {
   const aid = s.journey.encounters.sea?.aid;
   if (aid === "luchi") return {
     context: trail + "陆迟喊了声爹。守灯人提灯照了照他的脸，半晌才应。等远船绕过礁石，他写了封家书，亲手交给陆迟。",
-    line: "阿迟，给你娘。告诉她我好好的。她要是生我的气，也先把信看完。",
+    line: "阿迟，给你娘带回去。她要是气得不肯拆，你就念给她听。先念后头那句，说我好好的。",
   };
   if (aid === "mentor") return {
     context: trail + "执事在塔下守着阵眼。守灯人封好信，又把陆家的门址写在封上。",

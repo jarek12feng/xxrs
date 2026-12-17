@@ -87,7 +87,7 @@ export function practiceNews(s: State, before?: State): MessageDraft[] {
       title: art === "wind" ? "贺崇的回风扣" : "贺崇的悬鞘式",
       body:
         art === "wind"
-          ? "院里那两盏风灯，我可算不用天天换纸了。" +
+          ? "好，我总算不用天天给院里那两盏风灯换纸了。" +
             hand +
             "剑尖一翻，两股风擦着灯笼往外走。中间那股直劲，倒把我的院门推开了。水还满着。贺崇说，这一式叫回风扣。"
           : "药车过桥，绞盘的销子断了。贺崇上前接住吊索。" +

@@ -1,3 +1,4 @@
+import { companionIntroduction, meetReply } from "./companion-voice";
 import { teachCart, training, validCartLesson, type CartCommand, type CartLesson } from "./arena/cart-banner";
 import { bridgeResult, haulBridge, validEddy, type BridgeLesson, type BridgeCommand } from "./arena/bridge-eddy";
 import { resolveRace, validRaces, raceMemories, type RaceRecord, type RaceCommand } from "./arena/peer-race";
@@ -50,7 +51,7 @@ export const companions = {
     goal: "绘一册人人都能看懂的山路图，让凡人也能平安穿过听松山。",
     keepsake: "亲手画的归途小图",
     first:
-      "山门外，一位女修正蹲在路旁改地图。她把危险的近路划掉，宁愿多绕两里。“这段坡太陡，背药篓的人过不去。绕到溪边能走吗？”她抬头，问你是否认得附近的药径。",
+      "山门外，一位女修正蹲在路旁改地图。她把陡坡上那条近路划掉，笔尖顺着溪水往下挪了两里。",
   },
   female: {
     name: "尹照川",
@@ -96,7 +97,7 @@ export const rivals = [
     stage: 2,
     name: "邱星罗",
     style: "流光阵步",
-    opening: "我把修为压下来了。台上这几步，你我走走看。",
+    opening: "我已把修为压到炼气。上来走几步吧，看看你认不认得自己的脚印。",
     story:
       "守榜的邱教习是筑基阵修。他压到炼气后期，拿同一式阵步喂招。陪练一个进、一个退，他回的却是两招。",
     hp: 38,
@@ -268,7 +269,7 @@ export function heartEvent(s: State): EventView | null {
     return {
       title: `山门初逢 · ${who.name}`,
       body:
-        who.first +
+        who.first + `“${companionIntroduction(s)}”` +
         (recognizedOrigin(s) === "route-map"
           ? "你认出了图上划去近路的画法，药庐门旁那张旧图也是这样改的。她还不知道你曾读过。"
           : recognizedOrigin(s) === "lamp-order"
@@ -281,33 +282,27 @@ export function heartEvent(s: State): EventView | null {
                 id: "recognize",
                 label:
                   s.social.gender === "male"
-                    ? "说起药庐门旁那张改过的路图"
-                    : "说起坊市归途那盏修好的旧灯",
+                    ? "药庐门旁那张路图是你画的？我认得这道笔迹！"
+                    : "坊市那盏旧灯也是你修的吧？我见过你的修单",
                 hint: "交流亲眼所见 · 无需资源，与倾听同样增进相识",
               },
             ]
           : []),
         {
           id: "help",
-          label:
-            s.social.gender === "male"
-              ? "拿出灵草，一起辨认沿途药径"
-              : "拿出灵草，帮他处理修阵时划破的手",
+          label: meetReply(s, "help"),
           hint: "灵草 −2",
           disabled: s.herbs < 2 ? "需灵草 2" : undefined,
         },
         {
           id: "share",
-          label:
-            s.social.gender === "male"
-              ? "翻开旧卷，分享自己的识路心得"
-              : "翻开旧卷，一起核对引路阵的残纹",
+          label: meetReply(s, "share"),
           hint: "需心得 2，不消耗",
           disabled: s.study < 2 ? "需心得 2" : undefined,
         },
         {
           id: "listen",
-          label: "先坐下来，听对方讲这条路",
+          label: meetReply(s, "listen"),
           hint: "无需资源",
         },
       ],
@@ -319,7 +314,7 @@ export function heartEvent(s: State): EventView | null {
       options: [
         {
           id: "care",
-          label: s.social.gender === "male" ? "我给药工上药，你看着脚下" : "我给药工上药，你去接阵纹",
+          label: s.social.gender === "male" ? "婉宁，抓稳了！我先给那位大哥上药" : "照川，快接阵纹！我去给药工上药",
           hint: "灵草 −4",
           disabled: s.herbs < 4 ? "需灵草 4" : undefined,
         },
@@ -353,12 +348,12 @@ export function heartEvent(s: State): EventView | null {
       options: [
         {
           id: "promise",
-          label: s.social.gender === "female" ? "等我出关，来找你喝茶" : "我们各自修行，出关那天，我来找你",
+          label: s.social.gender === "female" ? "等我出关，来找你喝茶" : "等我出关就来找你，咱们还在这儿见吧",
           hint: "记住彼此的心愿",
         },
         {
           id: "honest",
-          label: s.social.gender === "female" ? "我这趟说不准几时回来。得空便来见你" : "我不能许下归期，但不想与你就此走散",
+          label: s.social.gender === "female" ? "我这趟说不准几时回来。得空便来见你" : "我也说不准几时能回来。咱们可别就这么走散了",
           hint: "不定归期，仍留着联系",
         },
       ],
@@ -370,12 +365,12 @@ export function heartEvent(s: State): EventView | null {
       options: [
         {
           id: "thanks",
-          label: "谢谢你来，下次也让我看看你的修行",
+          label: s.social.gender === "male" ? "三条腿？快给我瞧瞧！下次换我画你" : "你倒比我还紧张！下回换我去看你修阵吧",
           hint: "约好下次观摩",
         },
         {
           id: "learn",
-          label: "说说我的失误吧，我想听你的看法",
+          label: s.social.gender === "male" ? "别收呀，画上看得出我哪一步踏空了么？" : "你记了几处？我总觉得有一口气没换好",
           hint: "一同复盘",
         },
       ],
@@ -386,12 +381,12 @@ export function heartEvent(s: State): EventView | null {
     options: [
       {
         id: "yes",
-        label: s.social.gender === "female" ? "好。我也等你来" : s.foundationJourney.cliff?.end ? "婉宁，我也心悦你。下一程，我想与你同去" : "好，我收着。你出山时，也记得告诉我",
+        label: s.social.gender === "female" ? "好呀，照川。往后想见我就来，我也去找你" : s.foundationJourney.cliff?.end ? "婉宁，我也心悦你。下一程，我想与你同去" : "好，婉宁。等我出关，头一个就来找你",
         hint: "定情，珍藏信物；结契需日后另行商议",
       },
       {
         id: "later",
-        label: s.social.gender === "female" ? "再给我些时日，可好？" : "让我再想一想，先珍惜现在的同行",
+        label: s.social.gender === "female" ? "再给我些时日，可好？" : "让我再想想，好么？我还想和你一道走",
         hint: "不扣好感、不影响擂台或修行，之后仍可谈心",
       },
       ...(hasMainlineMeeting(s) && s.foundationJourney.rescue===4 ? [{
@@ -454,7 +449,12 @@ export const arenaMove=(stance:Stance):Move=>stance==='break'?'strike':stance===
 export const artStance=(move:Move):Stance=>move==='strike'?'break':move==='guard'?'endure':'discern';
 export function arenaArtContext(s:State){
   const d=s.social.arena.duel;
-  return d ? gameArtContext(s,{previous:d.previous??'none',opponent:'human',tell:arenaMove(duelIntent(s)!)}) : null;
+  return d ? gameArtContext(s, {
+    previous: d.previous ?? "none",
+    opponent: "human",
+    tell: arenaMove(duelIntent(s)!),
+    chain: { hp: d.hp, maxHp: d.maxHp, turn: d.turn },
+  }) : null;
 }
 export const arenaArts=(s:State)=>gameArts(arenaArtContext(s));
 export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:SpiritOrder="rest") {
@@ -625,7 +625,7 @@ export function dispatchSocial(
         note(
           s,
           s.social.gender === "female"
-            ? "你接过引路木符。尹照川低头笑了一下，才问你：「明日还来么？」"
+            ? "你接过引路木符。尹照川低头笑了一下，才问你：「那我明日就来，好不好？」"
             : `你与${companion(s)!.name}两心相许，珍藏${companion(s)!.keepsake}。临别时，你又回头看了一眼，对方仍站在灯下。`,
         );
       }

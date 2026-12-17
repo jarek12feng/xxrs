@@ -1,26 +1,58 @@
 import { parting } from "./foundation-journey/tide-cliff/record";
 import { married, former, unbound } from "./ties/record";
-import type { State } from './world';
-import { companionPresent } from './foundation-journey/progression';
+import { withdrew } from "./nascent-journey/fourth/consequence";
+import { companionIntimacy } from "./companion-voice";
+import { companionContact } from "./nascent-soul/contact";
+import type { State } from "./world";
+import { companionPresent } from "./friend-journey/presence";
 
-/** Current company only: keepsakes, letters and contact records retain their own copy. */
 export function socialConversation(s: State): readonly string[] {
-  if (!s.social.met || !s.social.gender || !companionPresent(s)) return [];
+  const r = s.social;
+  if (!r.met || !r.gender || !companionPresent(s)) return [];
+  const su = r.gender === "male";
+  const q = s.foundationJourney;
   if (married(s)) {
     const w = s.nascentJourney?.war;
-    if (w?.north && !w.feud) return ["贺崇的战帖，你收到了吧。", "他要跟你分胜负，我只求你一件事。把古渡的潮阵撤了，好么？"];
-    if (w?.feud === "defeated") return ["洞府已经封了。我收了最后一班船，就回去守关。"];
-    if (w?.feud === "exile") return ["船走远了。你要查哪一段水路，我替你从公图里找。"];
+    if (w?.north && !w.feud) return ["你收到贺崇的战帖了吧？", "我拦不住他。你能不能答应我，把古渡的潮阵撤了？他那边我去劝。"];
+    if (w?.feud === "defeated") return ["他把洞府封了。等我送完最后一班船，就回去守着他。"];
+    if (w?.feud === "exile") return ["船走远了。道友还要查哪段水路？我把公图找给你。"];
     if (s.ties?.loss) return ["他还没下台么？下游的缆都收齐了。"];
-    return ["我和贺崇各量了一岸。劳你替我看看，合图时这道浅滩可对得上？"];
   }
-  if (parting(s)) return ["公图搁这边。哪处水标不准，你指给我看。"];
-  if (former(s)) return ["我刚改完这段山路。老朋友，替我挑挑错？"];
-  if (unbound(s)) return ["这一趟走得可远？先坐，让我好好看看你。"];
-  if (s.social.gender === 'male') return s.social.bonded
-    ? ['回来啦。先坐一会儿，图不急着看。', '这一路走得怎样？说给我听听。']
-    : ['这张图还有几处没核准。你走过哪一段，讲给我听听？'];
-  return s.social.bonded
-    ? ['你回来了。阵盘先搁着，我去添点热茶。', '坐近些，慢慢说。']
-    : ['我在核对这段旧阵。你先坐，等我把这根铜线接好。'];
+  if (withdrew(s.nascentJourney?.fourth)) return ["道友，交图请去渡房吧。往后我只跟当值的船工交接。"];
+  if (married(s)) return ["我跟贺崇一人量了一岸。道友，劳你看看，两张图上的浅滩可对得上？"];
+  if (parting(s)) return ["道友把量好的那段搁在桌上吧。我校完公图就走。"];
+  if (former(s)) return ["劳你帮我看看这段山路吧。你从前总能挑出我画错的地方。"];
+  if (unbound(s)) return ["快让我看看你。说好各自去修行，我可没说不想你呀。"];
+
+  const intimacy = companionIntimacy(s);
+  if (intimacy === "spouse") {
+    if (su) {
+      if (s.realm === 3 && s.nascentSoul.emerged) return ["夫君，你渡劫的事，外头的人能讲上三天三夜。", "我只问一句，身上还有哪儿疼么？"];
+      if (s.realm === 2 && companionContact(s).confirmedGolden) return ["夫君，我结丹那天写给你的信，你可还留着？", "才那么几句话，我写了三遍呢。你可不许笑。"];
+      if (s.realm >= 2) return ["夫君，先别看图，帮我捂捂手吧。量了一天水，到这会儿指尖还是凉的。"];
+      return ["夫君，帮我按住这边。哎，坐近些呀，隔着整张桌子怎么够得着？"];
+    }
+    if (s.realm === 3 && s.nascentSoul.emerged) return ["娘子，你可回来了。旁人都问我劫雷落了几道，我哪还数得清啊。"];
+    return [s.realm >= 2 ? "娘子，回来得正好。我刚把阵盘收了，陪我出去走走吧？" : "娘子，回来了？快来坐，我给你倒茶。"];
+  }
+  if (intimacy === "beloved") {
+    if (q.bond === "promised") return [su ? "我已经落了名。你若还想坐一会儿，我陪你呀。" : "墨还没干呢。你再想想也成，我陪着你。"];
+    if (s.realm >= 2) return [su ? "你一闭关，我就忍不住往图上添路。瞧，兜了这么大一圈，还是想来见你。" : "回来啦？我在门口修灯，听着脚步就猜是你。"];
+    return su ? ["回来啦！坐我身边吧，图待会儿再看。", "这一路好玩么？挑件我没见过的说给我听听。"]
+      : ["你回来了！当心脚下的铜线。", "我把阵盘挪开些。来，坐近点儿。"];
+  }
+
+  const familiar = q.reunion || r.memories.length > 0 || r.answers.pledge === "friends";
+  if (su) {
+    if (s.realm === 3 && s.nascentSoul.emerged && familiar) return ["你都结婴了，我是不是也得恭恭敬敬行个礼呀？", "好啦，老朋友，帮我看看这张图。你如今站在岸上，能看清对岸那道浅滩么？"];
+    if (s.realm === 2 && companionContact(s).confirmedGolden) return ["咱俩如今都是金丹修士了。下次量水，一人站一岸，看看谁先量准，怎么样？"];
+    if (!familiar && s.realm >= 2) return ["前辈，能劳您看看这张图么？我有几处水线拿不准。"];
+    if (r.answers.pledge === "friends") return ["老朋友，来得正好！这条山路我走了两遍，怎么都比旧图上多出二里。你来瞧瞧？"];
+    return [familiar ? "你可算来了。上回咱们对过的路，我又去量了一遍。猜猜这次差了多少？" : "道友，这张图上你走过哪一段？说给我听听吧。"];
+  }
+  if (!familiar && r.answers.meet === "help" && s.realm === 1)
+    return ["多亏你帮我裹了伤。道友，能再帮我扶一下阵盘么？我把这根铜线接上。"];
+  if (!familiar) return [s.realm >= 2 ? "前辈，您来得巧。能否帮晚辈瞧瞧，这阵眼为何一过水就暗了？" : "道友来得正好。这道阵纹我越看越不对劲，劳你也瞧瞧？"];
+  if (s.realm >= 2) return [s.realm === 3 ? "你都结婴了，我还在跟这几道阵纹较劲呢。快给我讲讲，哪一道雷最难接？" : "听说你结丹了！来，借我一缕丹元试试。看看这旧阵到底能亮到哪一级石阶。"];
+  return [r.answers.walk === "care" ? "还记得你给药工上药的地方么？我给那儿添了盏灯。这回总算能看清脚下了。" : "来，替我扶一下阵盘。就知道你一来，我能腾出只手喝茶。"];
 }

@@ -9,9 +9,16 @@ export interface CombatSnapshot {
   enemy: number;
   enemyMax?: number;
   enemyName: string;
+  /** Confirmed by the encounter when there is more than one valid answer. */
+  answered?: boolean;
+  burst?: boolean;
+  technique?: string;
+  realmLead?: number;
   enemyImage?: string;
   /** Response to the incoming move, captured before the turn advances. */
   tell?: import("../../combat").Move;
+  /** Current opponent has switched to a last-stand technique. */
+  desperate?: boolean;
   /** Field actions have their own movement but still update the combat baseline. */
   fieldwork?: boolean;
   effect: string;
@@ -26,6 +33,7 @@ export interface CombatBeat {
   previousPlayer: number;
   snapshot: CombatSnapshot;
   incomingTell?: CombatSnapshot["tell"];
+  incomingDesperate?: boolean;
   previousEffect: string;
   playerLost: number;
   enemyLost: number;
@@ -65,6 +73,7 @@ export function combatExchange(
     // guess the maximum from an intermediate save or carry it across a reset.
     snapshot: { ...after, playerMax: after.playerMax ?? before.playerMax ?? (before.turn === 0 ? before.player : undefined) },
     incomingTell: before.tell,
+    incomingDesperate: before.desperate,
     previousEffect: before.effect,
     previousPlayer: before.player,
     playerLost: Math.max(0, before.player - after.player),

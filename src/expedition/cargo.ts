@@ -1,6 +1,7 @@
 import type { CombatArt, Move } from "../combat";
 import { equippedRelicRank } from "../equipment";
 import type { State } from "../world";
+import { encounters } from "./content";
 
 export type EscortCargo = "tied" | "guarded" | "pursued" | "scattered" | "stopped";
 export const cargoTell = "刀尖冲着郁青，靴底却贴着车辙一拧。那人的肩已经越过车轮，篓绳就在他手边。";
@@ -23,15 +24,15 @@ export function roadsideCargo(q: State["expedition"]) {
     observation: q.cargo === "scattered" ? "松开的篓绳垂在车板旁，板缝里落着几截药根。" : "药车停在山门边，车把上绕着解下的篓绳。",
   };
   if (q.effect === "loss") return {
-    speech: "车轮我垫住了。你先喘口气，要再走时叫我。",
+    speech: "放心，石头垫着车轮呢。你缓口气，能走了再招呼我。",
     observation: "车轮下垫着一块石头，篓绳重新系在车板上。",
   };
   if (q.accepted) return {
-    speech: "我扶车辕，你照看车尾。等你招呼，我再起车。",
+    speech: "我把着辕，你替我盯紧车尾。站稳了喊一嗓子，我好起车！",
     observation: "药篓已经系牢，篓绳在车尾打了两道结，车轮还停在原处。",
   };
   return {
-    speech: "我看他冲着人来的，谁知道他擦着车身就过去了。下一趟，你肯跟车走一程么？",
+    speech: "我还当他要砍人，谁知一错身就奔车尾去了！下趟能不能劳你跟一程？",
     observation: "车板上搁着一只竹篓，长长的篓绳从车辕绕到后轮旁。",
   };
 }
@@ -64,4 +65,14 @@ export function escortOpening(q: State["expedition"]) {
   if (q.cleared !== 0 || q.duel?.turn !== 1 || q.cargo !== "scattered") return;
   if (q.effect === "strike") return { ...openings.strike, move: "strike" as const };
   if (q.effect === "discern") return { ...openings.discern, move: "guard" as const };
+}
+
+// Use the same opening and follow-up windows for combat and impact sounds.
+// The saved stance is needed for the next turn even if this response missed.
+export function escortResponsesAt(q: State["expedition"]): Move[] | undefined {
+  if (q.cleared !== 0 || !q.duel) return;
+  if (q.cargo === "tied" && !q.duel.turn) return ["guard", "discern"];
+  if (escortOpening(q)?.move === "guard") return ["guard", "strike"];
+  const { pattern } = encounters[0];
+  return [pattern[q.duel.turn % pattern.length]!];
 }

@@ -508,7 +508,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "invite":
       r.ally = true;
       r.result =
-        "郁青答应与你同行：“我识路，你护住自己。过了山口，替我看看云栈旅亭还亮不亮灯。”";
+        "郁青答应与你同行：“放心，我认得路。你自己当心些啊。过了山口，替我看看云栈旅亭还亮不亮灯。”";
       break;
     case "shelteredChallenge":
     case "challenge": {

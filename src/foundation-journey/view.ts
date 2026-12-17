@@ -5,7 +5,7 @@ import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationCompanionArt } from "./companion-art";
 import { reunionCompanionPresent } from "./presence";
-import { companionSpeech } from "./companion-speech";
+import { companionSpeech, yinGreeting } from "./companion-speech";
 import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
 import { routeInfo, growthQuote, routeOrderStones } from "./growth";
 import { packingMaterialSaving } from "../estate-life/benefits";
@@ -432,12 +432,12 @@ export function journeyPresentation(s: State, relationship = false) {
     speaker,
     speech: !speaker ? undefined : speaker === '青嶂勘路人'
       ? s.adventure.road.surveyed
-        ? '这道裂隙，图上没画。梁底我去看过，左边几块石头是空的。你若愿意帮我稳住梁面，我下去再量一遍。'
-        : '你走过青嶂关么？我这张图缺了回程的落脚处。先去旅亭核一核路簿，别让背粮的人照着旧图踏空。'
+        ? '道友，能帮我稳一稳石梁么？我方才下去瞧过，左边那几块石头底下竟是空的。我想再量一遍。'
+        : '道友可走过青嶂关？我这张图上缺了回程的路，怕背粮的人一脚踏空。能劳你去旅亭核一核路簿么？'
       : speaker === '苏婉宁'
       ? companionSpeech(s)
       : speaker === '亭中老人' ? innScene(s).speech
-      : speaker === '尹照川' ? '先坐。灯讯哪里看不清，你指给我，我把灯谱摊开。'
+      : speaker === '尹照川' ? yinGreeting(s)
       : speaker === '岑霁' ? (q.growth.routes.estate.revisited
         ? (q.growth.routes.estate.choice === "careful" ? "你看，新芽冒出来了。下一季的药，庄里接得下。" : "这季能出的药少些。药工把救急的份额留足了，余下的再往外送。")
         : q.growth.routes.estate.processed ? '气息稳了。先收功，起身慢些，我再替你看一眼腕脉。'
@@ -447,10 +447,10 @@ export function journeyPresentation(s: State, relationship = false) {
               : '成熟的药心还在水下。先看取哪一床，若采尽这季的药，送出去的药就得少一批。')
       : speaker === nextEstate.keeper ? sideClosure(s)?.speech ?? nextEstate.keeperLines[q.sides.estate.step]
       : speaker === '阙明棠' ? (sideClosure(s)?.speech ?? (q.sides.estate.step === 0
-        ? '祖父临走把钥匙交给了我。如今人人都来要药、讨账……你要问药材，容我先把库里的数目核清。'
+        ? '您也是来取药的？劳烦稍候。祖父交给我这一串钥匙，哪把开哪间库，他还没来得及说……'
         : q.sides.estate.step === 1
           ? '这两页我都留着，谁也别拿走。水闸再这样响下去，苗根也要泡坏了。先看看药圃，账回来再对。'
-          : '药圃总算保住了。祖父留下的账，我也得一笔一笔接着理。'))
+          : '总算保住药圃了。劳烦把算盘递给我吧，祖父留下的账还没清完呢。'))
       : speaker === '程砚' || speaker === '陶泊' ? frontierSpeech(s) : undefined,
     portrait: speaker === nextEstate.keeper ? nextEstate.keeperArt : speaker === "苏婉宁" ? foundationCompanionArt(s) : speaker === "岑霁" ? "/art/scene-people/cen-ji-standing-v1.webp" : portrait ? `/art/foundation-journey/${portrait}.webp` : undefined,
     body,

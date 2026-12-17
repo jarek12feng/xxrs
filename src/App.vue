@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { journalText } from "./journal/entry-text";
 import FieldSign from "./field-signs/FieldSign.vue";
 import { ferryLandscape } from "./world-revisits/landscapes";
 import PathPreview from "./techniques/PathPreview.vue";
@@ -65,6 +66,7 @@ import {
   provide,
 } from "vue";
 const preparationSelection = ref<PreparationSelection | null>(null);
+const inventoryProof = ref(false);
 const inventoryRelic = ref<"sword" | "vial">();
 const inventoryPouch = ref(false);
 const inventoryEquipment = ref(false);
@@ -300,6 +302,8 @@ import {
 const combatFeedback = shallowRef<CombatFeedback | null>(null);
 import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
+import AscendantHall from "./ascendant-trial/AscendantHall.vue";
+const shrine = ref<InstanceType<typeof AscendantHall>>();
 import RiftScene from "./retreat-rift/RiftScene.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
@@ -664,7 +668,7 @@ function openRelicWorkshop(relic: "sword" | "vial") {
     preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
 }
-async function equipFirstRelic() {
+async function equipFirstRelic(prove = false) {
   const award = receipt.value?.milestone;
   if (ui.busy || !receiptExpanded.value || award?.kind !== "relic" || !game.value ||
       (award.item !== "sword" && award.item !== "vial") || game.value.journey.equipped) return;
@@ -674,6 +678,12 @@ async function equipFirstRelic() {
     // The gift was already saved. Keep a retry within reach if the equip save failed.
     openPanel("inventory");
     if (dialog.value === "inventory") inventoryRelic.value = relic;
+  } else if (prove) {
+    openPanel("equipment");
+    if (dialog.value === "inventory") {
+      inventoryRelic.value = relic;
+      inventoryProof.value = true;
+    }
   }
 }
 async function inspectAfterOrbit() {
@@ -872,6 +882,7 @@ watch([game, dialog, atlasMode, selectedPlace], ([state, panel, mode, place]) =>
 watch(dialog, (next, previous) => {
   if (previous === "correspondence") openedLetter.value = undefined;
   if (previous === "inventory" && next !== "inventory") {
+    inventoryProof.value = false;
     inventoryRelic.value = undefined;
     inventoryPouch.value = false;
     inventoryEquipment.value = false;
@@ -1638,7 +1649,7 @@ onUnmounted(() => {
         aria-label="人物属性 C" title="查看人物属性与调养伤势（C）"
         @click="openPanel('character')"
       >
-        <HeroPortrait class="avatar-seal" :gender="game.social.gender" :realm="game.realm" />
+        <HeroPortrait class="avatar-seal" :gender="game.social.gender" :realm="game.realm" :age="game.age" />
         <span class="avatar-details">
           <span class="avatar-detail-row"><span>{{ game.name }}</span><small
             >{{ hasCultivationKit(game) ? realmStageLabel(game) : "药乡来客 · 初识灵气" }} · {{ game.journey.main ? techniques[game.journey.main].name : "尚未选定主修" }}<span v-if="game.injury" class="hud-injury"> · 伤势 {{ game.injury }}</span></small
@@ -1774,6 +1785,7 @@ onUnmounted(() => {
         'story-mode': view === 'story' && !ui.history,
       }"
     >
+      <AscendantHall v-if="game.realm >= 2" ref="shrine" :game="game" :busy="ui.busy || receiptExpanded" :act="act" :notice="notice" />
       <RiftScene v-if="game.realm" ref="riftScene" @home="ui.history=false; view='cultivation'" :game="game" :busy="ui.busy" :act="act" :notice="notice" />
       <section class="journey">
         <aside v-if="game.treasures.auction?.entered && !game.treasures.auction.closed" class="opening-guide auction-return" aria-label="拍卖正在进行">
@@ -1862,6 +1874,9 @@ onUnmounted(() => {
               <button v-if="!game.realm && game.expedition.cleared === 2 && !game.qiJourney.cultivation.middle && game.qi < 120" class="opening-outing" :disabled="ui.busy || ui.running" @click="openCultivationPane('practice')">蒲团 · 小周天</button>
               <button v-if="opening && !game.realm && game.qi < 120 && game.journey.learning.book && game.expedition.cleared < 2 && ['road','skills','gear'].includes(opening.action)"
                 class="opening-outing" :disabled="ui.busy || ui.running || receiptExpanded" @click="followOpening">{{ opening.label }}</button>
+              <button v-if="game.realm >= 2 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal" :disabled="ui.busy || receiptExpanded" @click="shrine?.show()">
+                {{ !game.treasures.ascendant ? '灵宝 · 砚池山影' : game.realm === 3 && game.treasures.ascendant.won.length === 1 ? '通天灵宝 · 天外梭门' : '御使灵宝' }}
+              </button>
               <ShadowPractice v-if="!cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal" :game="game" :busy="ui.busy || receiptExpanded" @act="act" />
               <button v-if="game.injury" :disabled="ui.busy || ui.running" @click="activity = 'rest'; openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
@@ -2128,7 +2143,7 @@ onUnmounted(() => {
             >
               <span class="timeline-dot"></span
               ><time>第 {{ entry.month }} 月</time>
-              <p>{{ entry.text }}</p>
+              <p>{{ journalText(entry.text) }}</p>
             </article>
           </section>
         </div>
@@ -2184,7 +2199,8 @@ onUnmounted(() => {
       @sound="playReceiptSound" @stop-sound="stopSceneSound"
       expanded
       @equip="reviewReceiptEquipment"
-      @wear="equipFirstRelic"
+      @wear="equipFirstRelic()"
+      @prove="equipFirstRelic(true)"
       @trail="inspectAfterOrbit"
       @close="closeReceipt"
       ><template #combat
@@ -2272,8 +2288,10 @@ onUnmounted(() => {
         <InventoryPanel
           v-else-if="dialog === 'inventory' && game"
           :initial-relic="inventoryRelic"
+          :initial-proof="inventoryProof"
           :initial-pouch="inventoryPouch"
           :initial-equipment="inventoryEquipment"
+          @shrine="shrine?.show()"
           :receipt="receipt"
           :game="game"
           :busy="ui.busy"
@@ -2308,7 +2326,7 @@ onUnmounted(() => {
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @act="act" @open="openPanel" />
         <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
-          <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" />
+          <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" :salutation="caravanContact.salutation" />
           <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />
         </div>
         <SavePanel
@@ -2509,7 +2527,7 @@ onUnmounted(() => {
           <details class="life-review">
             <summary>回看修行卷宗</summary>
             <p v-for="(entry, i) in game.log" :key="i">
-              第 {{ entry.month }} 月 · {{ entry.text }}
+              第 {{ entry.month }} 月 · {{ journalText(entry.text) }}
             </p>
           </details>
 

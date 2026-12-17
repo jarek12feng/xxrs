@@ -78,14 +78,14 @@ it('opening speech can be read without a command and asking produces ordered tur
     host.querySelector<HTMLButtonElement>('[aria-label="问起铃声 · 询问陆迟 · 听他讲经过"]')!.click(); await flush();
     expect(act).toHaveBeenCalledOnce();
     host.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await flush();
-    expect(host.querySelector('.spoken-visible')!.textContent).toContain('父亲说过');
-    expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('先找温蘅');
+    expect(host.querySelector('.spoken-visible')!.textContent).toContain('我爹说');
+    expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('先去请温蘅');
     const saved = JSON.stringify(game.value);
-    expect(await readDialogue(host)).toContain('先找温蘅');
+    expect(await readDialogue(host)).toContain('先去请温蘅');
     expect(JSON.stringify(game.value)).toBe(saved);
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await flush();
     host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
-    expect(await readDialogue(host)).toContain('先找温蘅');
+    expect(await readDialogue(host)).toContain('先去请温蘅');
     expect(act).toHaveBeenCalledOnce();
     expect(JSON.stringify(game.value)).toBe(saved);
   } finally { app.unmount(); }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
+import { tieReply } from "./player";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import { journeyActionError } from "../foundation-journey/progression";
@@ -129,6 +131,7 @@ function take(a: TieAction) {
         >旧约已还 · 你们曾经两心相许</small
       >
       <template v-if="selected && options.includes(selected)">
+        <PlayerLine :name="game.name" :line="tieReply(game, selected)" />
         <p class="cost">
           {{ actions[selected][1]
           }}<span v-if="tieCost(game, selected)"

@@ -1,7 +1,7 @@
 import type { State } from "../../world";
 import { reunionAvailable } from "../../golden-reunion";
 import { discoveries, lampPartner } from "./case";
-import { reliefReady, finishedMirror, fleetHerbs, mirrorSense, surgePower } from "./record";
+import { reliefReady, finishedMirror, surgePower } from "./record";
 import { combatUnit } from "../../combat";
 
 export type Beat = [string, string];
@@ -21,7 +21,7 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
     return [
       ["蜡封竹筒", "回单上还沾着朱泥。「洄灯驿收讫。值守，闻渡。」一只手从你肩后探来。"],
       ["闻苇", "总算有人肯捞了。前两张，他们都当是水鬼讨钱，扔了。"],
-      ["闻苇", "灯是我遮的。灯一灭，水底的石阶才看得清。印是我盖的。闻渡……是我爹。渡册上说他弃舟逃了。"],
+      ["闻苇", "对，是我遮了灯。不遮住，哪看得清水底的石阶？印也是我盖的。闻渡是我爹……渡册上竟说他撇下整船人逃了。"],
       ["闻苇", "顾师父教我撑船，教我认字。那本册子，他从来不许我碰。你敢跟我下去么？"],
     ];
   if (!r.seal || !r.rope) {
@@ -49,11 +49,11 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
         ["印匣与绳桩", "你将缺角的朱印合上回单。闸绳第七结里缠着一根红线，线头一直垂到水下。"],
       ];
       if (!su && reunionAvailable(s) && ["none", "invited"].includes(s.goldenStory.reunion.stage))
-        beats.push(["闻苇", "侧堤有你那位姓苏的故人的消息。若想请她一同探闸，趁现在还来得及。我也能下水。"]);
+        beats.push(["闻苇", "侧堤量水的苏姑娘，你认得吧？想请她帮忙，趁现在去吧。要不我下去，我水性好。"]);
       beats.push(
         su
           ? ["苏婉宁", "我去闸下取断线。你握着活结，试试……一拽，闸就咬紧。等我敲满三下，水要往回走。"]
-          : ["闻苇", "我下去看看。你摸这活结，往岸上一拽，闸就咬紧。底下敲满三响，水就往回走。"],
+          : ["闻苇", "我下去！你摸摸这结。可别往岸上拽，一拽就咬死了。听我敲，敲满三响水就往回走。"],
       );
       return beats;
     }
@@ -105,14 +105,14 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
       [
         "顾沧遥",
         r.hearing === "question"
-          ? "你把门掩上吧。阿苇，钥匙你拿着。闸那头，我听见你爹敲了三下。"
+          ? "劳你把门掩上。阿苇，拿着钥匙。往后那本渡册，你想翻就翻吧。"
           : "都别走。阿苇，把底联举高些。让后头的船工也看得见。",
       ],
-      ["顾沧遥", "第七条船上，是我妹妹。我怕回水卷走她的船，明知道他还在底下，还是收了绳。"],
+      ["顾沧遥", "我妹妹在第七条船上。回水一来，她那船就要翻。我听见你爹敲了三下……还是把绳收了。"],
       ["闻苇", "那后来呢？我娘在渡口跪了一夜，连抚恤的米都没领到。谁写的「弃舟」？"],
       ["顾沧遥", "我写的。宗里来查，我舍不得这方印。"],
       ["闻苇", "我头一回写自己的名字，还是你握着我的手教的。师父，你现在写。写我爹的名字。"],
-      ["闻苇", "底联只有一张。你陪我去渡堂改册，还是先送给我娘？留给娘，册上就还写着弃舟。那六家，我一家都要去。"],
+      ["闻苇", "要是把底联留给我娘，册上就还写着「弃舟」。你说，咱们去渡堂改册，还是先拿回家给她看？那六户人家，我得挨家去一趟。"],
     ];
   if (practice)
     return [["古渡 · 潮桩", "你把活结套上腕骨。两声闷响后，潮头撞来。第三声落下，木桩背后翻起一线白沫。"]];
@@ -123,12 +123,12 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
       [
         "闻苇",
         r.hearing === "question"
-          ? "明早让他来摇桨。这一次，我掌舵。"
-          : "这条船，我自己撑。他要来，就让他走堤上那条路。",
+          ? "那就让他明早来摇桨吧。说好了，得听我掌舵。"
+          : "我自己撑船。他要跟来，叫他走堤上去。",
       ],
       [
         "叶问苓",
-        `蚌镜只够用一处。装上船灯，药船夜里多跑一趟，照旧价每份多带灵草${fleetHerbs}。磨成掌镜，深廊借对潮势时辨潮神识另加${mirrorSense}。都得等到下个月。`,
+        "可惜只剩一面蚌镜了。顾道友想装在船灯上，好让药船跑夜路。我倒想磨薄些，给你拿在手里照暗流。你舍得让我磨么？",
       ],
     );
   else if (!finishedMirror(s)) result.push(["蚌镜", discoveries[r.mirror]]);

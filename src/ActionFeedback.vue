@@ -21,7 +21,7 @@ import { prizeArt } from "./feedback/item-yield";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
 const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string }>();
-const emit = defineEmits<{ close: []; inspect: []; equip: []; wear: []; trail: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
+const emit = defineEmits<{ close: []; inspect: []; equip: []; wear: []; prove: []; trail: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
 const activeSounds=new Set<import('./sound-cues').SoundCue>();
 function playSound(cue:import('./sound-cues').SoundCue){activeSounds.add(cue);emit('sound',cue);}
 function stopSounds(){for(const cue of activeSounds)emit('stopSound',cue);activeSounds.clear();}
@@ -400,7 +400,8 @@ const ritualText = {
     <footer v-if="confirmationFooter" class="receipt-confirmation">
       <p v-if="milestone?.kind === 'golden' && receipt.next" class="receipt-next">{{ receipt.next }}</p>
       <div v-if="earnedRelic" class="first-relic-actions">
-        <button type="button" class="primary" @click="emit('wear')">当场装配{{ earnedRelic.name }}</button>
+        <button type="button" class="primary" @click="emit('prove')">装配并试锋</button>
+        <button type="button" class="secondary" @click="emit('wear')">当场装配{{ earnedRelic.name }}</button>
         <button type="button" class="secondary" @click="emit('equip')">查看并装配{{ earnedRelic.name }}</button>
         <button type="button" class="secondary" @click="emit('close')">暂不装配</button>
       </div>
@@ -425,7 +426,7 @@ const ritualText = {
 .receipt-confirmation { flex: none; }
 .has-confirmation-footer > .receipt-body { min-height: 0; overflow: auto; }
 .first-relic-actions { display:flex; flex-wrap:wrap; gap:6px; }
-.first-relic-actions button { flex:1 0 auto; margin:0; padding-inline:10px; }
+.first-relic-actions button { flex:1 0 auto; margin:0; padding-inline:8px; }
 .receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
 .receipt-confirmation .receipt-next { margin: 0 0 8px; padding: 0 0 0 10px; }
 .breakthrough-power { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; padding: 10px; color: #eee3c6; background: #142f2c; border-block: 1px solid #a68b55; }

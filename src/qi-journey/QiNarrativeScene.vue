@@ -84,7 +84,7 @@ const notesReading = computed(() => {
 });
 const teacherSpeech = computed(() => {
   const { game } = props;
-  if (n.value.phase === "applied") return "回来了。手给我，先搭一搭脉。石涧那股药气，回来路上可还翻过？";
+  if (n.value.phase === "applied") return "回来啦？把手伸过来，让我搭一搭脉。回来的路上，石涧那股药气还往上翻么？";
   if (game.journey.branch === "dan") return "药册带了么？哪味没认过，指给我。我这篓里兴许有。";
   if (game.journey.branch === "jian") return "你在剑院练得怎样？手若让剑磨破了，来我这儿上药。";
   const initiation = n.value.initiation;
@@ -95,7 +95,7 @@ const teacherSpeech = computed(() => {
 });
 const caveCompanionSpeech = computed(() => {
   const cave = n.value;
-  if (cave.notes === "shared") return "我抄好阵槽那一页了。等纸干了，你收你的，我收我的。";
+  if (cave.notes === "shared") return "就差晾干了。你看我抄的这道阵槽，跟原本上画的一样吧？";
   if (cave.notes === "left") return "札记我收下了。你方才怎么从药气里走出来的？我照着试试。";
   if (cave.notes === "claimed") return cave.company === "together"
     ? "我来这一趟，也是为这本书。你连一页都不让我抄？……先出去吧，绳我给你看着。"
@@ -104,8 +104,8 @@ const caveCompanionSpeech = computed(() => {
   if (cave.company === "together") return cave.retreatMarked
     ? "我在绳这头。里面若连喊话都听不见，你就拽绳。"
     : "绳头搁在干地上。你进去前，我试试松紧。";
-  if (cave.company === "alone") return "你走你的。我在口外等气落些，再进去找札记。";
-  return "我来找前人试药的札记。你若也要进去，谁留在外头看绳，咱们先说定。";
+  if (cave.company === "alone") return "好，你先进去吧。我再等等，药气淡些了再去找札记。";
+  return "道友也要下去？我叫卢雁回，来找一本试药札记。咱们商量商量，谁先下去，谁留在外头看绳？";
 });
 const points = computed(() =>
   battleResult.value
@@ -131,7 +131,7 @@ const points = computed(() =>
               actor: "/art/characters/raider.webp",
               foot: { x: 58, y: n.value.pursuit === "defeated" ? 72 : 86 },
               speechAnchor: n.value.pursuit === "defeated" ? { x:58, y:57 } : undefined,
-              speech: n.value.pursuit === "defeated" ? "刀在地上。你若要叫执事，我在这儿等。" : "站住。就药床旁边那本。你把它搁下，我让路。",
+              speech: n.value.pursuit === "defeated" ? "刀在地上，你还怕我跑了不成？要叫执事就去叫吧。" : "站住！我只要药床旁那本札记。你把它搁下，我就让路。",
               label:
                 n.value.pursuit === "defeated" ? "弃刀的段厉" : "截路的段厉",
               x: 58,

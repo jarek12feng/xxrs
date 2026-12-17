@@ -1,3 +1,4 @@
+import { isOpening as isRiftOpening } from "./retreat-rift/tactics";
 import { actRift, validRift, type Rift, type RiftAction } from "./retreat-rift/rules";
 import { hasMasterRecord } from "./field-signs/masters";
 import { validShadows } from "./field-signs/shadow-record";
@@ -1213,8 +1214,8 @@ function dispatchCommand(input: State, c: Command): State {
       log(
         s,
         c.helper === "luchi"
-          ? "你与陆迟分定守阵的位置：“这次，我来护住你的背后。”本关援助 +20，失败后仍会陪你重试。"
-          : "执事答应为你护持阵眼：“准备好了再来，我等你。”本关援助 +20，失败后仍有效。",
+          ? "陆迟站到你身后，按住剑柄：“你放心往前走吧。我守着后头。”本关援助 +20，失败后仍会陪你重试。"
+          : "执事答应为你护持阵眼：“等你站稳了再给我个信号。别急，我守得住。”本关援助 +20，失败后仍有效。",
       );
       return accept();
     case "challenge": {
@@ -1245,8 +1246,8 @@ function dispatchCommand(input: State, c: Command): State {
         log(
           s,
           s.adventure.mist.garden
-            ? "石角认出救过药圃的你，主动撤去瘴阵：“救草的恩情我记得。药队可从这里走。”凭旧交通行，不耗灵草。"
-            : "你带来灵草，解释采药人的来意。石角收起瘴阵：“原来你不是来夺药的。走吧，别惊扰族人。”交涉通关，不掷骰。",
+            ? "石角认出救过药圃的你，主动撤去瘴阵：“还认得你救下的那丛草吧？叫药队贴着石头走，别踩了新芽。”凭旧交通行，不耗灵草。"
+            : "你带来灵草，解释采药人的来意。石角收起瘴阵：“把草搁在根边吧。脚步轻些，我族里还有小的在睡。”交涉通关，不掷骰。",
         );
       } else {
         s.stones -= 4;
@@ -1358,7 +1359,7 @@ function dispatchCommand(input: State, c: Command): State {
       log(
         s,
         c.branch === "dan"
-          ? "丹堂执事温蘅收你为记名弟子：“学会救人，才算读懂丹方。”"
+          ? "丹堂执事温蘅收你为记名弟子：“来，先闻闻这味药。怎么，苦得直皱眉？往后开方子，可得记着吃药的人也怕苦呀。”"
           : "剑院执事季衡收你为记名弟子：“握剑的手抬稳。等你愿意跟队，来找我领灯，走一趟夜路。”",
       );
       s.qiJourney.narrative.initiation.last = hasCultivationKit(input)
@@ -1368,7 +1369,7 @@ function dispatchCommand(input: State, c: Command): State {
       if (s.story.luchi !== "distant")
         log(
           s,
-          "陆迟听说你入门，送来一张旧营地草图：“若有一日能进雾岭，替我留心这道刻痕。”",
+          "陆迟听说你入门，送来一张旧营地草图：“哪天你进了雾岭，帮我留心这道刻痕吧。”",
         );
       return accept();
     case "promote":
@@ -1523,9 +1524,11 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (version < 121 && hasBattleChoices(x as State)) return false;
+  if (version < 120 && hasNewTreasuresOrTide(x as State)) return false;
   if (version < 119 && hasWonderFields(x as State)) return false;
   if (version < 118 && hasRiftFields(x as State)) return false;
   if (Object.hasOwn(x,"rift") && !validRift(x as State)) return false;
@@ -1630,6 +1633,7 @@ function validWorldState(
     (version < 29 && s.realm > 1) ||
     (version >= 28 && !validSectContest(s)) ||
     (version >= 27 && !validTreasures(s.treasures,s.realm,version < 35)) ||
+    (s.treasures?.ascendant?.won.includes("sky") && !(s.nascentJourney?.growth?.cultivation >= 600)) ||
     (version >= 23 && (!Number.isInteger(s.cultivationRemainder) || s.cultivationRemainder < 0 || s.cultivationRemainder >= 240)) ||
     (version >= 25 && !validSecretPact(s.secretPact,s.month,s.realm,s.foundationJourney?.won ?? [],s.foundationJourney?.duel?.id,version < 38)) ||
     (version >= 24 && !validRecognition(s.recognition, s.month, s.realm, s.journey?.branch)) ||
@@ -1777,12 +1781,24 @@ function hasWonderFields(s:State) {
     Object.hasOwn(s.nascentSoul?.thunder?.last ?? {}, "art") ||
     [j?.ruan?.duel, j?.people?.duel, j?.fourth?.duel, j?.starRecovery?.fight].some(d => Object.hasOwn(d ?? {}, "previous"));
 }
+function hasBattleChoices(s: State) {
+  const r = s.rift;
+  return Object.hasOwn(r ?? {}, "closest") || (r?.phase === "active" && Array.isArray(r.path) && r.path.some(id => typeof id === "string" && isRiftOpening(id))) ||
+    Object.values(s.qiJourney?.shadows ?? {}).some(record => Object.hasOwn(record ?? {}, "vows"));
+}
+function hasNewTreasuresOrTide(s: State) {
+  const r = s.rift;
+  return Object.hasOwn(s.treasures ?? {}, "ascendant") ||
+    (r?.phase === "active" && Array.isArray(r.path) && r.path.includes("undertow"));
+}
 function hasRiftFields(s:State) {
   return Object.hasOwn(s, "rift") || Object.hasOwn(s.nascentJourney?.war?.fight ?? {}, "previous");
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<119 && hasWonderFields(x as State)) ||
+      ((x.version<121 && hasBattleChoices(x as State)) ||
+       (x.version<120 && hasNewTreasuresOrTide(x as State)) ||
+       (x.version<119 && hasWonderFields(x as State)) ||
        (x.version<118 && hasRiftFields(x as State)) ||
        (x.version<117 && hasMasterRecord(x as State)) ||
        (x.version<116 && hasNewSigns(x as State)) ||
@@ -1834,7 +1850,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

@@ -115,8 +115,8 @@ export function peoplePoints(s: State): JourneyPoint[] {
           const atFerry = j.location === "ferry";
           const speech = atFerry
             ? j.boat.inscription
-              ? "道友，这一行淡得很，还是留着吧。下一个翻书的人，兴许认得。原拓留在这里，阵盘你可以带走。"
-              : "刃上听来的炉声，你先照实记在这张纸上。辨不准的地方，我替你留白。记下来，便好借盘。"
+              ? "前辈，末行虽淡，也请照原样留着。日后兴许有人认得。烦您留下原拓，阵盘尽可带走。"
+              : "烦您把刃上听来的炉声写在这里。哪处辨不准，空着便是。有了这张手记，我好借盘给您。"
             : j.gate.response === "brake" && !j.gate.backup
               ? "闸叶把末行压住了。盘先别收，我从侧边照一照，看能不能接上那几笔。"
               : "门轴上这几道线，湿了反倒看得清。我们把盘和旧档对一遍，抄本就留在闸房。";
@@ -128,7 +128,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
           ? "对岸还有挑担的没过来。这回退潮先让他们走，等末班船回了灯，我们再放空舟。"
           : j.gate.response === "bank" && !j.gate.backup
             ? "那根浮标没找着。我把空舟的两道水签留着呢，来看看第二签。"
-            : "船空着，照样跑了一趟。你来认认舷边的两道水印，我好把船牵回去。";
+            : "我放空船跑了一趟。劳您来认认这两道水印，我好把船牵回去。";
         return withJourneyActor({ ...point, label: "澄渊船工", speech },
           "澄渊船工", "/art/review-fixes/chengyuan-envoy-v1.webp", atFerry ? 24 : 72, 92);
       }
@@ -174,10 +174,10 @@ export function peoplePoints(s: State): JourneyPoint[] {
           }
           if (remaining <= 0) return { ...p, y: 75, labelOnly: true };
           const speech = journey.valley.outcome === "shared"
-            ? "无春谷那半瓶药，我还记着。把自己的绳递来，我下去压副轴。"
+            ? "你在无春谷分了我半瓶药。今儿该我出把力了，递根绳来，我下去压副轴。"
             : journey.people?.skiff === "returned"
               ? "你带的是空舟试过的签？给我看一眼。若那边走得通，我就松开这条绳。"
-              : "我只等得起这一回潮。先借旁闸的水过一趟，等我回来，船还照原处走。";
+              : "我可等不起下回涨潮了。借旁闸的水让我先过一趟，回来就还你们通船。";
           return withJourneyActor({ ...p, speech, status: `余寿约 ${Math.ceil(remaining / 12)} 年` },
             "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 47, 81);
         }

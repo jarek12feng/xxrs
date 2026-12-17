@@ -7,11 +7,11 @@ export function estateWitness(s: State) {
   const done = s.foundationJourney.aftermath.estate;
   if (step === 3 && (outcome === "split" || (outcome === "heir" && done))) return;
   const later = estateChangedHands(s);
-  const speech = done && outcome === "shared" ? fieldGreeting(s) : later ? nextEstate.workerLines[step]! : step === 0 ? "我娘的药，掌柜开过凭单的。你摸摸，这道折痕都磨穿了。库门今天还开不开？"
-    : step === 1 ? "假账底下那个押，是我爹的。我认得。他欠人一句交代，可那几家人下田的日子，也得一笔笔算。"
-    : step === 2 ? "这道口子，是我爹和隔壁两家挖的。账上只写了一季收了几筐药，你看看，有谁的名字？"
+  const speech = done && outcome === "shared" ? fieldGreeting(s) : later ? nextEstate.workerLines[step]! : step === 0 ? "掌柜明明给我娘开过凭单。你摸摸，这道折痕都磨穿了。今儿到底开不开库？我娘还等着吃药呢！"
+    : step === 1 ? "我认得我爹画的押。做假账该找他算，可大伙儿在泥里泡了几个月，凭啥都白干了？"
+    : step === 2 ? "你瞧这道口子。我爹和隔壁两家挖的，挖得一手血泡。账上倒好，几筐药都记着，哪个挖的渠，连个姓都没留。"
     : outcome === "heir" ? "第一筐先解绳。旧根、新根掺在一处，拿回去给病人煎不得。"
-    : "我这垄长得快，隔壁那垄就缺水。约上有了我的名字，水也得分人家一半。";
+    : "怪不得我这垄长得快，水全往这头跑了。快帮我堵一堵，得匀一半给隔壁！";
   const x = step === 3 ? 13 : 29;
   const speaker = later ? nextEstate.worker : "许芦";
   return {id:"estate-worker", label:speaker, kind:"person" as const, speaker, speech,

@@ -302,7 +302,7 @@ const landmarks = computed(() => {
       const reading = furnaceOutcome(f);
       if (!queAtForge.value) return { ...p, actions: [], label: "炉脚的返识绳", landmark: true, reading:
         "返识绳的绳头盘在炉脚，另一头垂向盘背。" + (reading || "半张旧炉图压在石上，图角的药瓶只剩封蜡。") };
-      const speech = reading ? "火落定了。你先把神念收回来，绳还在脚边。" : "这一炉火还没分。你想怎么用？我在这边守着另一盘。";
+      const speech = reading ? "火落定了。你先把神念收回来，绳还在脚边。" : "我守着另一盘，你看这一炉火怎么分？快拿个主意，火可不等人。";
       return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) }, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 80, 85);
     }
     if (p.id === "rings" && f.outcome !== "none") return { ...p, reading: furnaceOutcome(f), landmark: true };
@@ -311,8 +311,8 @@ const landmarks = computed(() => {
     if (p.id === "mouth" && queRemaining(props.game) <= 0) return { ...p, actions: [...p.actions, "shareFlame"] };
     if (p.id === "remedy-trader" && j.value.valley.lured && j.value.valley.outcome === "none" && queRemaining(props.game) > 0) {
       const speech = j.value.people?.trail === "tracks"
-        ? "药在我手上，瓶还没封。你若能替我分稳药性，药引给你。"
-        : "泉边那枚药熟了。道友肯分我半枚么？药引我来给。";
+        ? "你倒追得快，我这瓶口还没封呢。帮我分稳了药性，我拿药引换。"
+        : "道友，泉边那枚药熟透了吧？我出药引，分我半枚，成么？";
       return withJourneyActor({ ...p, speech }, "阙行舟", "/art/nascent-journey/que-xingzhou.webp", 42, 68);
     }
     if (p.id === "root-bed" && j.value.valley.outcome !== "none") return { ...p, reading: voyageDescription(j.value), landmark: true };
@@ -336,7 +336,7 @@ const landmarks = computed(() => {
       const reading = suWatchReading(props.game);
       if (handoff === "ready") return { ...p, reading, label: "药船轮值簿", x: 73, y: 85, foot: { x: 66, y: 92 }, labelOnly: true, landmark: true };
       const speech = handoff === "missed" ? "船一响，我手都僵了。等把舷板补好，下回也让我自己看看船尾。"
-        : "苏师傅说这班让我自己接。头一回，劳你在岸上多看我一眼。";
+        : "苏师傅说这班让我自己接。前辈，您在岸上替我看着点儿，好么？";
       return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) },
         "掌舟学徒", "/art/nascent-journey/stay-apprentice-wait.webp", 42, 83);
     }

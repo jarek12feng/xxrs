@@ -1,0 +1,265 @@
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { createApp, h, nextTick, shallowRef } from "vue";
+import { afterEach, expect, it, vi } from "vitest";
+import RivalFrames from "../src/scene2d/combat/RivalFrames.vue";
+import {
+  rivalClearance,
+  rivalPoses,
+  rivalSheet,
+  rivalStance,
+  techniqueSheets,
+} from "../src/scene2d/combat/rival-poses";
+import { closingDistance } from "../src/scene2d/combat/combat-footwork";
+import { challenges } from "../src/foundation-journey/content";
+import {
+  combatExchange,
+  type CombatPhase,
+  type CombatSnapshot,
+} from "../src/scene2d/combat/sequence";
+
+it("22 位战场对手各有一张带透明通道的 2×2 图集，名字限定共用立绘的角色", () => {
+  const sources = Object.keys(rivalPoses).map(rivalSheet);
+  expect(new Set(sources).size).toBe(22);
+  for (const url of sources) {
+    const bytes = readFileSync("public" + url);
+    expect(bytes.toString("ascii", 8, 16)).toBe("WEBPVP8X");
+    expect(bytes[20]! & 16).toBe(16);
+    expect([bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1]).toEqual([
+      1792, 896,
+    ]);
+  }
+  for (const id of [
+    "pactRival",
+    "exit",
+    "rank1",
+    "rank2",
+    "rank3",
+    "rank4",
+    "rank5",
+  ] as const)
+    expect(rivalSheet(challenges[id].foe)).toBeTruthy();
+  expect(rivalSheet("段厉 · 炼气后期")).toBe(rivalSheet("段厉"));
+  expect(rivalSheet("邱星罗 · 重整阵步")).toBe(rivalSheet("邱星罗"));
+  for (const role of ["劫药客", "拍卖管事", "山河印影", "掌簿人", "toString"])
+    expect(rivalSheet(role)).toBeUndefined();
+});
+
+it("长兵在掌击之前停步，短场不会退到开场位置之外", () => {
+  const from = { offsetLeft: 0, offsetWidth: 140, offsetHeight: 200 };
+  const distance = (name: string, offsetLeft = 300) =>
+    closingDistance(from, { ...from, offsetLeft }, rivalClearance(name));
+  expect(distance("守灯的后辈")).toBeLessThan(distance("许砚舟"));
+  expect(distance("段厉 · 炼气后期")).toBe(distance("守灯的后辈"));
+  expect(distance("罗砺", 120)).toBe(0);
+});
+
+type Playback = {
+  name: string;
+  phase?: CombatPhase | "brief";
+  turn: number;
+  duration?: number;
+  stance?: ReturnType<typeof rivalStance>;
+};
+function fixture() {
+  const images: Sheet[] = [];
+  class Sheet {
+    naturalWidth = 1792;
+    naturalHeight = 896;
+    src = "";
+    onload: (() => void) | null = null;
+    constructor() {
+      images.push(this);
+    }
+  }
+  vi.stubGlobal("Image", Sheet);
+  const state = shallowRef<Playback>({ name: "许砚舟", turn: 0 });
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(RivalFrames, state.value) });
+  app.mount(host);
+  return {
+    images,
+    state,
+    host,
+    app,
+    step: async (phase?: Playback["phase"], turn = 1, name = "许砚舟") => {
+      state.value = { name, phase, turn, duration: 120 };
+      await nextTick();
+    },
+  };
+}
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("等到整轮起手才换图，随已提交节拍推进，跳过即清，换人不借用上一张图", async () => {
+  const { images, host, app, step } = fixture();
+  try {
+    expect(images).toHaveLength(1);
+    await step("approach");
+    images[0]!.onload!();
+    await step("strike");
+    expect(host.querySelector("i")).toBeNull();
+    await step(undefined);
+    for (const phase of ["approach", "strike", "impact", "return"] as const) {
+      await step(phase, 2);
+      expect(
+        host.querySelector("[data-swing]")?.getAttribute("data-swing"),
+      ).toBe(phase);
+      expect(host.querySelector("i")?.style.backgroundImage).toContain(
+        "xu-yanzhou-v1.webp",
+      );
+      expect(
+        (host.firstElementChild as HTMLElement).style.getPropertyValue(
+          "--swing-time",
+        ),
+      ).toBe("120ms");
+    }
+    await step("approach", 3);
+    await step(undefined, 3);
+    expect(host.querySelector("i")).toBeNull();
+    await step(undefined, 0, "温序");
+    await step(undefined, 0, "沈砺");
+    expect(images[1]!.onload).toBeNull();
+    images[2]!.naturalWidth = 0;
+    images[2]!.onload!();
+    await step("approach", 1, "沈砺");
+    expect(host.querySelector("i")).toBeNull();
+  } finally {
+    app.unmount();
+  }
+  expect(images[2]!.onload).toBeNull();
+});
+
+it("短交锋在收式时交还原图，连点不同回合重播", async () => {
+  const { images, host, app, step } = fixture();
+  try {
+    images[0]!.onload!();
+    await step("brief");
+    host.querySelector("i")!.dispatchEvent(new Event("animationend"));
+    await nextTick();
+    expect(host.querySelector("i")).toBeNull();
+    await step("brief", 2);
+    expect(host.querySelector("i")).toBeTruthy();
+  } finally {
+    app.unmount();
+  }
+});
+
+it("减少动态效果时不加载对手图集", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const { images, host, app, step } = fixture();
+  try {
+    await step("approach");
+    expect(images).toHaveLength(0);
+    expect(host.querySelector("i")).toBeNull();
+  } finally {
+    app.unmount();
+  }
+});
+
+const duel: CombatSnapshot = {
+  id: "contest",
+  player: 80,
+  enemy: 40,
+  enemyName: "许砚舟",
+  effect: "guard",
+  turn: 0,
+  tell: "discern",
+  desperate: false,
+};
+it("七人三式各用独立图集，同名带后缀仍认人，未报招式时保留旧演出", () => {
+  const sheets = new Set<string>();
+  const drawings = new Set<string>();
+  for (const enemyName of [
+    "许砚舟",
+    "沈砺",
+    "韩砺舟 · 金丹后期",
+    "贺崇",
+    "顾沧遥",
+    "纪闻霜",
+    "沈渡虚",
+  ]) {
+    const forms = techniqueSheets(rivalSheet(enemyName)!);
+    const titles = new Set<string>();
+    for (const tell of ["guard", "strike", "discern"] as const) {
+      const stance = rivalStance({ ...duel, enemyName, tell })!;
+      titles.add(stance.title);
+      const url = forms[stance.tell];
+      const bytes = readFileSync("public" + url);
+      expect(bytes[20]! & 16).toBe(16);
+      expect([
+        bytes.readUIntLE(24, 3) + 1,
+        bytes.readUIntLE(27, 3) + 1,
+      ]).toEqual([1792, 896]);
+      sheets.add(url);
+      drawings.add(bytes.toString("base64"));
+    }
+    expect(titles.size).toBe(3);
+  }
+  expect(sheets.size).toBe(21);
+  expect(drawings.size).toBe(21);
+  expect(rivalStance({ ...duel, tell: undefined })).toBeUndefined();
+  expect(rivalStance({ ...duel, enemyName: "温序" })).toBeUndefined();
+  expect(rivalStance({ ...duel, enemy: 0 })).toBeUndefined();
+});
+
+it("跨入残势时当前招保持原姿态，仅在确实打断时切后仰；下一合摆出新预兆", async () => {
+  const { images, state, host, app } = fixture();
+  const after = {
+    ...duel,
+    turn: 1,
+    enemy: 25,
+    tell: "guard",
+    answered: true,
+    desperate: true,
+  } as const;
+  const exchange = combatExchange(duel, after)!;
+  const pose = () => host.querySelector<HTMLElement>(".rival-frames")!;
+  const show = async (phase?: CombatPhase, answered = true) => {
+    const beat = phase
+      ? {
+          ...exchange,
+          snapshot: { ...after, answered },
+          phase,
+          phaseMs: 220,
+          impactMs: 420,
+        }
+      : null;
+    state.value = {
+      name: duel.enemyName,
+      turn: 1,
+      phase,
+      stance: rivalStance(after, beat),
+    };
+    await nextTick();
+  };
+  try {
+    state.value = { name: duel.enemyName, turn: 0, stance: rivalStance(duel) };
+    await nextTick();
+    for (const img of images) img.onload?.();
+    await nextTick();
+    expect(pose().dataset.swing).toBe("ready");
+    expect(pose().dataset.form).toBe("旋身扫掌");
+    const count = images.length;
+    await show("approach");
+    await show("strike");
+    await show("impact");
+    expect(pose().dataset.desperate).toBeUndefined();
+    expect(pose().querySelector("i")!.style.backgroundImage).toContain(
+      "-turn.webp",
+    );
+    expect(pose().style.getPropertyValue("--recovery")).toContain("-open.webp");
+    expect(pose().dataset.break).toBe("discern");
+    await show();
+    expect(pose().dataset.form).toBe("沉肩推掌");
+    expect(pose().dataset.desperate).toBe("true");
+    await show("approach", false);
+    await show("impact", false);
+    expect(pose().dataset.break).toBeUndefined();
+    expect(pose().style.getPropertyValue("--recovery")).toContain("-turn.webp");
+    expect(images.length).toBe(count);
+  } finally {
+    app.unmount();
+  }
+});

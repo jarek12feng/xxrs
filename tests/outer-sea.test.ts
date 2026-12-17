@@ -51,6 +51,19 @@ function approachInnerVault(fight = true, pact: "share" | "private" = "share", s
   if (fight) p.send({ type: "outerSea", action: { kind: "fight" } });
   return p;
 }
+it("内府沿用同盟气势上限，撤退不能夹带接招，前一合可随档回看", () => {
+  const p = approachInnerVault();
+  const initial = p.state;
+  const fake = { kind: "withdraw", art: "drawEdge" } as const;
+  expect(dispatch(initial, { type: "outerSea", action: fake, id: "forged-withdraw" })).toBe(initial);
+  expect(seaRound(initial, "strike", "releaseEdge")).toBeNull();
+  p.send({ type: "outerSea", action: { kind: "move", move: "discern", art: "drawEdge" } });
+  expect(p.state.outerSea.innerReview).toMatchObject({ kind: "round", art: "drawEdge" });
+  const copy = migrateSave(JSON.parse(JSON.stringify(p.state)));
+  expect(seaArts(copy).map(a => a.id)).toContain("bankEdge");
+  expect(seaRound(copy, "guard", "bankEdge")).toEqual(seaRound(p.state, "guard", "bankEdge"));
+});
+
 describe("外府门前的石槽", () => {
   it.each([
     ["listen", "echo", "wave", "guard"],

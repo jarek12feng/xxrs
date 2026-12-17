@@ -707,10 +707,17 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
           ? `你将遗府所得的筑基丹交给陆迟，行囊中自备的 ${s.pills} 枚丹药仍留给自己。`
           : "你将遗府中唯一的筑基丹交给陆迟。";
         const reply = s.realm >= 1
-          ? "陆迟接过丹药，停了一会儿才收好：“等我过了这关，雾岭那一趟，你还肯跟我去么？”"
+          ? "陆迟接过丹药，停了一会儿才收好：“等我过了这关，你还肯陪我去趟雾岭么？”"
           : "陆迟接过丹药：“我收下了。等你要过这关，叫我一声。我在外头守着。”";
         record(
           s,
+          (s.realm >= 1
+            ? "你把药匣推过去。“我已经筑基了，你还跟我客气什么？快收好。”"
+            : s.pills > 0
+              ? "你晃了晃自己的丹瓶。“听见没？我这儿还有呢。咱俩都能试试了！”"
+              : s.memories.confided
+                ? "“陆迟，你先拿着吧。等你进了雾岭，可记得给伯母捎个信。”"
+                : "“你先拿去试试吧。我把方子抄下来，回去再炼。”") +
           handoff + reply,
           "major",
         );
@@ -724,7 +731,9 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
           : "等你过了这关，若往雾岭去，替我打听打听我爹。";
         record(
           s,
-          kept + (alone ? "旧约已失，丹方留待日后补炼。" : `陆迟说：“我先回去看看我娘。${ask}”`),
+          kept + (alone ? "旧约已失，丹方留待日后补炼。" :
+            (s.realm >= 1 || s.pills > 1 ? "“陆迟，我知道你也急着用丹。可这枚我还是想留下。”" : "“陆迟，我也怕过不了这道关……这一回，让我先试吧。”") +
+            `陆迟说：“我先回去看看我娘。${ask}”`),
           "major",
         );
       }

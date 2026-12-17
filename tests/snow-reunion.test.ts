@@ -114,7 +114,7 @@ it("第六十年交班，见证人和针样由后人接下", () => {
     "守门弟子",
     "掌药人",
   ]);
-  expect(snowStitch(later)?.reply).toContain("温蘅留下的针样");
+  expect(snowStitch(later)?.reply).toContain("照着温蘅的针样");
   expect(snowWitnesses(later, "loose")[1]?.actor).not.toContain("reunions");
   expect(snowWitnesses(later, "loose")[1]?.speech).toContain("针样");
   const sewn = base.month - snowPouchAge(base)!;

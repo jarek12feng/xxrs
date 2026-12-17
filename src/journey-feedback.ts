@@ -1,3 +1,4 @@
+import { companionReply } from "./companion-replies";
 import {chartNight} from "./ties/record";
 import { techniqueHint } from "./techniques/catalog";
 import { enrichEquipmentMilestone } from "./growth-continuity/milestones";
@@ -55,33 +56,6 @@ export function sceneLocation(
     ? roadScenes[s.adventure.road.stage].name
     : adventureScenes[s.adventure.step].name;
 }
-// Presentation-only replies: consequences and relationships still come from the rule state.
-const replies: Record<string, Record<string, string>> = {
-  meet: {
-    help: "这几株正用得上。你认药这么准，下回进山还找你。",
-    share: "原来岔路在老槐树后面，我记错了。借你的册子抄两笔。",
-    listen: "说着说着茶都凉了。掌柜，再添些热水！",
-  },
-  walk: {
-    care: "那边的标记补好了。伤者能走了吗？我来扶这一位。",
-    mark: "这里也标上了？好，下雨时就怕人看不清这个岔口。",
-    stay: "最后那位腿脚慢，我陪着。你帮忙把前头的灯挑高些。",
-  },
-  night: {
-    promise: "好。我会闭好这次关。等你来时，那段旧路应该也修好了。",
-    honest: "那便不定日子。路上若有信使，托他带一句平安给我。",
-  },
-  watch: {
-    thanks: "说定了。下回你站前排，我一抬头就能看见。",
-    learn: "你最后那步有点急。来，借这两只茶碗比一比站位。",
-  },
-  pledge: {
-    yes: "嗯。收好，别跟灵石混放，磨坏了我可不替你重做。",
-    later: "好，我留着。茶还热，要不要再坐一会儿？",
-    friends: "好。这张票你拿着。",
-  },
-};
-
 export function enrichReceipt(
   before: State,
   after: State,
@@ -336,12 +310,14 @@ export function enrichReceipt(
     const response =
       kind === "meeting"
         ? intent.option === "aid"
-          ? "这药钱我记下了。下回别买了，我这伤口都快长好了。"
-          : "信写好了，我亲自送来。开府那天，咱们还在这儿碰头。"
+          ? "嘶……有点疼。劳你破费了。等开府那天，我在这儿等你。"
+          : "多谢。等写完这两行，我就把信送去给你。开府那天还在这儿碰头啊。"
         : kind === "letter"
           ? intent.option === "leave"
-            ? "好，不提了。渡口的风大，坐里边些。"
-            : "娘每年都留着父亲那副碗筷。我总得去找一找。"
+            ? "多谢你肯捎这封信。再坐会儿吧，茶还有呢。"
+            : intent.option === "read"
+              ? before.realm ? "我一筑基就去。你走在我前头了，到时候可得教教我。" : "等筑了基就去。再拖下去，我怕我娘等不起。"
+              : "每年过节，娘都给我爹多摆一副碗筷。……茶凉了吧？我给你添点热的。"
           : kind === "visit"
             ? intent.option === "lesson"
               ? "当心，炭星子！……烧掉一个字。你念上半句，我试试下半句。"
@@ -350,8 +326,8 @@ export function enrichReceipt(
                 : "鲜草拿湿布裹着。散剂我留着，青石那边起瘴，用得上。"
             : kind === "departure"
               ? intent.option === "stay"
-                ? "那就各自保重。这一趟，我自己走。"
-                : "走吧。遇到危险，我们先商量，不把谁留在后面。"
+                ? "……好。那我就不等你了。你也保重。"
+                : "上来吧，扶着我的手。到了阵前，谁觉着不对劲都得喊一声啊。"
               : kind === "crossing"
                 ? intent.option === "withdraw"
                   ? "我先走一程。你准备好后再来，别勉强闯阵。"
@@ -359,7 +335,7 @@ export function enrichReceipt(
                 : intent.option === "gift"
                   ? before.realm >= 1
                     ? "等我也过了关，咱们一道去雾岭。船还是我来找。"
-                    : "丹我收了。你叩关那天，洞口那一宿归我守。"
+                    : "你真舍得给我啊？……好。等你闭关，我就在洞口守着，直到你出来。"
                   : "我先回家看看娘。往后你若经过雾岭，替我打听打听我爹。";
     r.person = {
       name: "陆迟",
@@ -433,19 +409,7 @@ export function enrichReceipt(
     r.person = {
       name: who.name,
       portrait: who.portrait,
-      response:
-        before.social.scene.kind === "meet" && intent.option === "recognize"
-          ? after.social.gender === "male"
-            ? "原来你读过那张图。溪边那段还要复测，背药篓的人走过，才知道我有没有漏看。"
-            : "那盏灯现在还亮着就好。你看过修单，下次若发现哪段偏暗，告诉收件处就行，不必等我。"
-          : before.social.scene.kind === "background"
-            ? after.social.gender === "male"
-              ? "等攒够路费，我想去旧图没画到的地方。你也有自己的去处，回头交换见闻。"
-              : "我得先教会接手的人，再去看远方的古阵。你也别耽误自己的修行。"
-            : chart && before.social.scene.kind === "night"
-              ? intent.option === "promise" ? "山脚那间茶棚就能找到他。记得把图交到他手上。" : "好。你誊右半边，我誊左半边，天亮前来得及。"
-            : replies[before.social.scene.kind]?.[intent.option] ||
-              "这段同行的经历，我会记得。",
+      response: companionReply(before, intent.option),
       relation:
         relationship(before) === relationship(after)
           ? relationship(after)

@@ -166,10 +166,10 @@ export function settlePerson(s: State, a: PersonAction) {
 function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
   const p = s.qiJourney.people;
   if (who === "scout") {
-    if (!p.scout) return ["道友借一步。篓底的草还滴水，别蹭湿了衣裳。我姓许，照岚。"];
+    if (!p.scout) return [s.realm ? "前辈，您往檐下站站，别蹭湿了衣裳。我叫许照岚，刚从泉谷回来。" : "呀，别蹭湿了衣裳！我刚从泉谷回来，篓底还滴着水呢。我叫许照岚。"];
     if (p.scoutReward !== "none")
       return [p.scoutReward === "medicine"
-        ? "上回那包回春散，我多缠了一道绳。摸见双结就是药，另一个包里是灵草。"
+        ? "摸摸你那两包东西。双结就是药，单结是草。万一天黑了，省得你趴在篓边翻半天。"
         : "你带回的蜕够裁两双护袖。谷里攀石好用，我也给自己留一双。"];
     if (p.scales)
       return ["是泉边那张旧蜕。你竟带了整张回来！来，摊开看看。这一边最软，做护袖正好。"];
@@ -182,19 +182,19 @@ function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
     if (p.beastLesson) return ["还记得咱们贴水走那一段？泉边有片旧蜕。要是青蟒还守着，就别为这点东西去追它。"];
     return ["你看这页。獾一低背，我就知道它要扑。这印子是我蹲了半天才拓来的，墨都叫泉水洇开了。"];
   }
-  if (!p.smith) return ["道友脚下当心，砧边还有铜屑。我叫裴铸，平日在这儿修器。"];
+  if (!p.smith) return [s.realm ? "前辈稍候，砧边还有铜屑，容我扫扫。您找裴铸？我就是。" : "停，砧边还有铜屑，扎脚。找人修器？在下裴铸。"];
   if (p.smithReward === "training")
-    return ["那回拆到最后一枚齿，你已经会顺着它卸力了。我还当得再扶你一把。"];
+    return ["上回拆到最后一枚齿，我手都伸出去了。嘿，你倒先学会卸力了。"];
   if (p.smithReward === "money")
-    return ["你带来的阵枢，拆出来还有一圈好纹。往后器物松了，顺路拿来，我给你看看。"];
+    return ["嘿，刮掉泥才瞧清，里头竟还有一圈好纹，值！往后器物松了就拿来，别自个儿瞎敲。"];
   if (p.core)
     return [s.realm === 1 && s.growth.training.guard < 2
       ? "带回来了？你如今按得住枢里的劲了。你要看它怎么卸力，我给你扶住这一头。"
       : "亏你把它整个带回来了。我拆过好几枚碎的，正想看看齐整的时候是怎么咬住的。"];
   if (s.recognition.deeds.some(d => d.tier === 2))
-    return ["听人说你常带队出山了。回来坐坐也好，炉上还有水。"];
+    return ["带一队人出山，得费多少钉子啊。你们用的搭扣松不松？拿来我瞧瞧。"];
   if (s.realm === 1)
-    return ["筑基了？这得贺一声。炉上有茶，你自己倒。"];
+    return ["哟，筑基了！我这手上全是油，劳你自己斟茶。给我也满上，咱俩碰一盏。"];
   if (s.recognition.deeds.some(d => d.tier === 0))
     return ["有人说山口那趟是你带的队。来，让我看看你拿的器。这一路它可曾给你添过麻烦？"];
   return [p.constructLesson

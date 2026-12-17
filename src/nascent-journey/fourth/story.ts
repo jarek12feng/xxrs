@@ -7,6 +7,7 @@ import {
   supportLimit,
   detourCost,
 } from "./consequence";
+import { fourthReply } from "./player";
 import type { State } from "../../world";
 import { unbound } from "../../ties/record";
 import { result } from "../../conclave/old-debt/record";
@@ -53,13 +54,13 @@ export function endSpeech(f: Fourth) {
   if (f.reply === "regret")
     return "我喊你的时候，你回头了。那年我想听的那句话，今天也听见了。贺崇，咱们回家。";
   if (f.reply === "bless")
-    return "方才你说长久。往后每年开渡，我们都在这儿摆三只酒盏。你来不来？";
+    return "方才你说长长久久。往后每年开渡，我们都在这儿摆三只酒盏。你来不来？";
   if (f.tie === "former")
     return f.invitation === "word"
       ? "这封信我烧了。你救下来的小徒弟说，他也想学你那一手。贺崇，给他让个位置。"
-      : "图上留得下我们三个的名字。回去那条船，我与贺崇同乘。";
+      : "把咱们三个的名字都写上吧。回去我就坐贺崇的船了。";
   if (f.tie === "beloved")
-    return "方才浪盖过船头，我喊了一声。你真回了头。今夜那封信，我要当面念完。";
+    return "浪打过来的时候，我还怕你听不见呢。可我一喊，你就回头了。今晚让我把那封信念给你听，好不好？";
   if (f.tie === "wife")
     return "贺崇，你守北岸。我去把第四舟的水线画全。两位都别走，我还要核你们的时辰。";
   if (f.tie === "past")
@@ -68,14 +69,14 @@ export function endSpeech(f: Fourth) {
 }
 export function endHe(f: Fourth) {
   if (relation(f) === "enemy")
-    return "照玄府那回，我还留着半张帖。今日当着四船人的面，撕给你看。此后澄渊宗的船，不借你一根缆。";
+    return "你还认得这半张帖吧？今日当着四船人的面，我就把它撕了。往后你休想再从澄渊宗借走一根缆！";
   if (relation(f) === "ally")
     return f.result === "lost" || f.result === "yielded"
-      ? "原简在我这里。你先救的船，我记着。副本你来写，北桥第一班，我替你守。"
-      : "澄渊宗的长老印压左边，右边空给你。北桥第一班，我守。";
+      ? "方才多亏你托住了船。你拿原简去誊吧，今晚我替你去守北桥。"
+      : "来，我在左边盖印，你在右边签个名。今晚就由我先去守北桥吧。";
   if (f.end === "share") return "图我替你拓完了。领船的事，澄渊宗另请旁人。";
   if (f.end === "keep")
-    return "你胜我一场。原简归你。下回听见北岸的钟，你还敢来么？";
+    return "这回我认输，你拿走原简吧。下回北岸钟响，还敢来跟我比一场么？";
   return "真解我带回澄渊宗。哪日北桥再开，咱们各放一条船，看看谁的先到。";
 }
 export function scene(s: State) {
@@ -96,14 +97,14 @@ export function scene(s: State) {
           ? "苏婉宁袖里露出一角洇过水的信纸。"
           : ""),
       (method === "wick"
-        ? "你教的回灯式，我接住了第四条空船。"
+        ? "我用你教的回灯式接住了第四条空船。"
         : method === "mirror"
           ? "那面镜子碎了。我记住了两道回光。"
           : method === "pair"
             ? "我在北台，是沿着她接的缆回来的。"
-            : "那张空白同探帖，我带来了。") +
-        (method === "wick" ? "今日换活人上船。" : "今日四舟齐发。") +
-        "铸天炉下那卷《四渡真解》，你我再争一次。",
+            : "我把那张空白同探帖也带来了。") +
+        (method === "wick" ? "今日船上可坐满了人。" : "今日四舟齐发。") +
+        "敢不敢再跟我争一回铸天炉下的《四渡真解》？",
       first[tie],
     );
   if (f.end)
@@ -118,13 +119,13 @@ export function scene(s: State) {
     );
   if (j.location === "ferry" && f.reply === "regret")
     return say(
-      "你说：「婉宁，往后每次过这个渡口，我大概还是会想你。」贺崇手里的杯沿裂了一道。",
+      `你说：「${fourthReply(s, "confideLove")}」贺崇手里的杯沿裂了一道。`,
       "婉宁，不必换杯。澄渊宗的长老当了这么久，偏在今日手抖。道友，炉下争简，我要用足十分力。",
       "我也想过你。后来有一夜，我听见码头响了三声，赤脚就跑出去了。那是贺崇的船。",
     );
   if (j.location === "ferry" && f.reply === "bless")
     return say(
-      "你把信递还给她。「祝二位长久。贺崇，你那杯合卺酒，我今日补上。」",
+      `你把信递还给她。「${fourthReply(s, "blessPair")}」`,
       "酒我收了。若是我先拿到原简，拓纸、药墨，算澄渊宗的。",
       "那年喜酒摆到潮退，缺的就是这一杯。你坐，酒还温着。",
     );

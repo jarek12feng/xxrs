@@ -1,3 +1,4 @@
+import { riftImpact } from "../src/retreat-rift/gear-report";
 import { wonder, hiddenCache, ventureTerms } from "../src/retreat-rift/wonders";
 import { applyCombatArt, draw, type ArtContext } from "../src/combat";
 import { practiceMusic } from "../src/presentation/practice-score";
@@ -229,6 +230,8 @@ it("旧档自然涉险得古鉴，收功才结契，深入撤离无奖，换契�
   const back = act(act(second, "deeper"), "leave");
   expect(back.treasures.rare).toBeUndefined();
   const claim = act(migrateSave(JSON.parse(JSON.stringify(second))), "take");
+  expect(claim.log[0].text).toContain("灵器「含霜古鉴」");
+  expect(claim.log[0].text).not.toContain("稀有");
   expect(claim.treasures.rare).toEqual({ found: ["mirror"], bonded: "mirror", misses: 0 });
   expect(() => migrateSave({ ...claim, version: 118 })).toThrow();
   const off = { type: "treasure", action: { kind: "bond", item: null }, id: "off" } as const;
@@ -243,6 +246,11 @@ it("旧档自然涉险得古鉴，收功才结契，深入撤离无奖，换契�
   expect(dispatch(guarded, off)).toBe(guarded);
   const answer = act(guarded, "pearlReflect");
   expect(resume(answer)!.run.line).toContain("含霜古鉴");
+  const restored = migrateSave(JSON.parse(JSON.stringify(answer)));
+  const impact = riftImpact(restored, resume(restored)!.run);
+  expect(impact?.bond).toMatchObject({ name: "含霜古鉴", delta: { damage: 5000 } });
+  expect(impact?.total.incoming).toBeLessThan(0);
+  expect(restored).toEqual(answer);
   const plain = structuredClone(advance);
   plain.treasures.rare!.bonded = null;
   const without = act(act(plain, "guard"), "pearlReflect");
@@ -258,7 +266,7 @@ it("旧档自然涉险得古鉴，收功才结契，深入撤离无奖，换契�
       validState({ ...claim, treasures: { ...claim.treasures, rare: { ...claim.treasures.rare, ...bad } } }),
     ).toBe(false);
 });
-it("涉险连续两次无稀有后，第三次收功补齐未得灵器，不替换旧契", () => {
+it("涉险连续两次未获灵器后，第三次收功补齐未得灵器，不替换旧契", () => {
   const s = migrateSave(late);
   s.treasures.rare = { found: ["mirror", "lamp"], bonded: "lamp", misses: 2 };
   const claimed = act(win(act(win(s), "venture")), "take");
@@ -293,4 +301,46 @@ it("阵影与异象按可见危局切乐", () => {
   expect(practiceMusic({ battle, danger: false, practice: true })).toBe("trade-moves");
   expect(practiceMusic({ battle, danger: true })).toBe("iron-pass");
   expect(practiceMusic({ battle: { ...battle, hp: 30 }, danger: false })).toBe("iron-pass");
+});
+
+it("初结金丹可引潮连破三重，涉险与旧档的普通深入不带潮力", () => {
+  const start = outerSeaCheckpoint("blade");
+  const first = win(start);
+  const old = act(first, "deeper");
+  expect(resume(migrateSave({ ...old, version: 119 }))!.run.undertow).toBe(false);
+  if (dispatch(first, command(first, "venture")) !== first)
+    expect(resume(act(first, "venture"))!.run.undertow).toBe(false);
+  const second = act(first, "undertow");
+  expect(second.seed).toBe(first.seed);
+  expect(second.herbs).toBe(first.herbs);
+  expect(() => migrateSave({ ...second, version: 119 })).toThrow();
+  const once = act(second, tell(resume(second)!.run));
+  const run = resume(once)!.run;
+  expect(run.line).not.toContain("丹火回潮");
+  const miss = act(once, tell(run) === "guard" ? "discern" : "guard");
+  expect(resume(miss)!.run.parried).toBe(false);
+  const twice = act(migrateSave(JSON.parse(JSON.stringify(once))), tell(run));
+  expect(resume(twice)!.run.line).toContain("丹火回潮");
+  const won = win(twice);
+  expect(dispatch(won, command(won, "undertow"))).toBe(won);
+  const third = act(won, "deeper");
+  expect(resume(third)!.run.parried).toBe(false);
+  expect(resume(third)!.run.undertow).toBe(true);
+  expect(act(win(third), "take").rift?.phase).toBe("taken");
+  const early = win(mistCheckpoint());
+  expect(dispatch(early, command(early, "undertow"))).toBe(early);
+});
+
+it("引潮后炼化所得，第三重潮衣只抵一次失手，读档不再生", () => {
+  const start = outerSeaCheckpoint("breath");
+  const won = win(act(win(start), "undertow"));
+  const third = act(won, "restore");
+  expect(resume(third)!.run.tideWard).toBe(true);
+  const first = act(third, tell(resume(third)!.run));
+  expect(resume(first)!.run.tideWard).toBe(true);
+  const failed = act(first, tell(resume(first)!.run) === "guard" ? "discern" : "guard");
+  const reloaded = migrateSave(JSON.parse(JSON.stringify(failed)));
+  expect(resume(reloaded)!.run.line).toContain("潮衣碎裂");
+  expect(resume(reloaded)!.run.tideWard).toBe(false);
+  expect(act(win(reloaded), "take").rift?.phase).toBe("taken");
 });

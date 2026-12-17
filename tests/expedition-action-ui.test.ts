@@ -141,7 +141,7 @@ it.each(['win', 'loss'] as const)('青嶂关续读守阵交锋后，场内显示
   expect(host.querySelector(`[data-arrival="${outcome}"]`)?.getAttribute('data-foe')).toBe('golem');
   if (outcome === 'win') {
    const panel = host.querySelector('.expedition-panel')!;
-   expect(panel.firstElementChild?.textContent).toContain('这次，不必替你拦着了');
+   expect(panel.firstElementChild?.textContent).toContain('连阵核都叫你破了');
    const routeButton = [...panel.querySelectorAll('button')]
     .find(button => button.textContent?.trim() === '查看山口归路');
    expect(routeButton?.disabled).toBe(false);

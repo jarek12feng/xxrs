@@ -12,17 +12,17 @@ export function pactCompany(p: SecretPact) {
   return [
     { id:"he-chong", label:"贺崇", speaker:"贺崇", kind:"person" as const, actor:"/art/secret-pact/he-chong-field-v1.webp",
       x:heX, y:81, foot:{x:heX,y:85},
-      speech:p.stage === "declined" ? "上回你说不去，我听见了。我的手还是老样子；你若改了主意，咱们再议。"
-        : invitation ? "我这只手，提剑久了就不听使唤。听说照玄府里有补脉的法，我得去一趟。"
+      speech:p.stage === "declined" ? "道友，上回是我性急了。你要是改了主意，我这儿还给你留着位置。"
+        : invitation ? "在下澄渊宗贺崇。道友见笑了，我这右手一握剑就抖，想去照玄府求个补脉的法子。"
         : uponArrival ? "风从门里倒着吹。我替你们顶住门边，你听叶照的，看好脚下。"
-        : dividing ? "我右手握剑，连一趟都练不完了。灵石我都带来了。玉简能让给我么？"
-        : p.aggressor === "rival" ? "我等不起了。这枚简我先拿，你若不服，剑上见。" : "你的手先伸出去的。现在要我还当什么都没发生？" },
+        : dividing ? "我如今用右手连一套剑法都使不完。我能凑到的灵石全在这儿了。道友，能把玉简让给我么？"
+        : p.aggressor === "rival" ? "还要商量到什么时候？我这只手等不了！要拦我，你就拔剑！" : "好啊，趁着验阵就来抢！你敢再往前伸半寸试试？" },
     { id:"ye-zhao", label:"叶照", speaker:"叶照", kind:"person" as const, actor:"/art/secret-pact/ye-zhao-field-v1.webp",
       x:yeX, y:79, foot:{x:yeX,y:84},
-      speech:p.stage === "declined" ? "上次没落款，你的名字我空着呢。拓图在这儿，先看也成。"
-        : invitation ? "拓图背面还空着。要同去，先在这里写明白，省得到时三张嘴各说各的。"
+      speech:p.stage === "declined" ? "我还给你留着落款的地方呢。不急，先看看拓图吧。"
+        : invitation ? "我叫叶照。道友要是肯同去，咱们先把分宝的规矩写在图背面，省得到时候说不清。"
         : uponArrival ? "石栏这道凹口能下钉。药屑能探风向。若要省药也成，第一下回风得咱们自己扛。"
         : dividing ? "这枚玉简受法就碎，抄不出第二份。拓图背面还有咱们的签字，谁也别先伸手。"
-        : p.aggressor === "rival" ? "贺崇，把剑放下。你要治手，也不能拿剑逼人给你。" : "我是信你，才把归绳交到你手里。如今绳就在台上，你自己拿。" },
+        : p.aggressor === "rival" ? "贺崇，收剑！你要治手，咱们可以再谈。你拿剑指着谁呢？" : "我还替你守着退路呢，你倒先动了手。归绳就在台上，自己拿吧。" },
   ];
 }

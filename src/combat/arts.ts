@@ -1,9 +1,11 @@
+import { chainArts, chainChoices, chainHints, chainHit, isChainArt, type ChainWindow } from "./chain";
 import { rareRelics, resonance, type Rare } from "./rare";
 import { activeForm, type Insight } from "./field-forms";
 import type { Move } from "./types";
 
 /** Active techniques are intents, not saved charges. Setup is the last committed move. */
 export const combatArts = {
+  ...chainArts,
   swordRush: { name: "追风连剑", move: "strike", medium: "sword" },
   qiWave: { name: "归元气刃", move: "discern", medium: "spell" },
   windSnare: { name: "缚风牵势", move: "discern", medium: "wind" },
@@ -36,6 +38,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  chain?: ChainWindow;
   /** A solid seam left by the last strike can carry briars even through an array. */
   exposedRoots?: boolean;
   insight?: Insight;
@@ -75,6 +78,7 @@ export function combatArtHerbError(id: CombatArt, available: number): string {
   return herbs && available < herbs ? `需要灵草 ${herbs}` : "";
 }
 export function combatArtError(c: ArtContext, id: CombatArt): string {
+  if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
   const setupError = combatArtSetupError(id, c.previous);
@@ -109,6 +113,7 @@ export function combatArtHint(id: CombatArt, previous = ""): string {
     if (form) return `潮纹剑 · ${form}`;
   }
   const tips: Record<CombatArt, string> = {
+    ...chainHints,
     tideCut: "水属 · 守后蓄潮侧重护身，辨后破罡侧重攻势；须先守或辨，不能连放",
     sealAnchor: "水属 · 镇住阵流，重压时最稳；对有形敌人较弱，守后须转攻或辨势再用",
     pearlReflect: "遇虚招反照其力；遇重击只能护识，不能挡住石臂；辨后须转攻或守势再用",
@@ -134,7 +139,12 @@ export function applyCombatArt(
 ) {
   let healing = 0;
   let note = `${combatArts[id].name}：`;
-  switch (id) {
+  if (isChainArt(id)) {
+    const hit = chainHit(c, id, damage, incoming);
+    damage = hit.damage;
+    incoming = hit.incoming;
+    note += hit.text;
+  } else switch (id) {
     case "tideCut": {
       const sheltered = c.previous === "guard";
       damage = Math.floor(damage * (sheltered ? 1.2 : 1.55));

@@ -80,7 +80,7 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(host.querySelector('[data-hotspot="arena"]')?.getAttribute('style')).not.toContain('left: 71%');
     host.querySelector<HTMLButtonElement>("[data-hotspot=waiting-rival]")!.click();
     await nextTick();
-    expect(host.querySelector('.npc-speech')?.textContent).toContain("剑上有霜");
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("两道霜痕");
     expect(host.querySelector('.narrative-inspector')?.textContent).toContain("登台争取");
     await click("登台争取");
     await fight();
@@ -261,7 +261,7 @@ it("从斗法台回访程砚舟，指出阵钉后当面接话，散会后不再�
     await click(conversation, "循场边的脚印，指出阵钉的位置");
     expect(spoken()).toContain("原处留个墨点");
     await click(conversation, "拱手回礼");
-    expect(spoken()).toContain("台边的人走散");
+    expect(spoken()).toContain("这枚阵钉该往里挪多少");
     await click(conversation, "回到现场");
     expect(document.body.contains(conversation)).toBe(false);
     expect(game.value).toEqual(checkpoint);
