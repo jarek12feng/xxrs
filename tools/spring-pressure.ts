@@ -41,10 +41,13 @@ export function springStart(main: "blade" | "breath" | "spring", relic: "sword" 
 export function springRun(start: State, strategy: AutoStrategy | "read" | "strike", crossing: "herbs" | "force" = "herbs", limit = 18) {
   let game = start;
   const steps: State[] = [];
+  const inputs: Extract<Intent, { type: "qiJourney" }>[] = [];
   function send(action: QiAction, art?: CombatArt) {
-    const next = dispatch(game, { type: "qiJourney", action, art, id: "valley-" + start.month + "-" + steps.length });
+    const input = { type: "qiJourney", action, art } as const;
+    const next = dispatch(game, { ...input, id: "valley-" + start.month + "-" + steps.length });
     if (next === game || steps.length > 34) throw Error("Blocked in valley " + action);
     game = next;
+    inputs.push(input);
     steps.push(game);
   }
   send("enter:medicine");
@@ -68,5 +71,5 @@ export function springRun(start: State, strategy: AutoStrategy | "read" | "strik
     const art = Object.hasOwn(combatArts, id) ? id as CombatArt : undefined;
     send(art ? combatArts[art].move : id as Move, art);
   }
-  return { steps, finish: game };
+  return { steps, inputs, finish: game };
 }

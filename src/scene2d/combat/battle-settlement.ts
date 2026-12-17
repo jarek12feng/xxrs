@@ -37,6 +37,11 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
   const fallback = '查看本场所得与前路，确认后继续。';
   if (next.startsWith(fallback)) next = next.slice(fallback.length).trim();
   let breakdown = '';
+  if (!resumed && before.qiJourney.node === 2 && contribution) {
+    const combat = contribution.entries.reduce((sum, entry) => sum + entry.herbs, 0);
+    const crossing = before.herbs - after.herbs - combat;
+    if (crossing > 0) breakdown = `灵草 · 过水 ${crossing} 株 · 斗法 ${combat} 株`;
+  }
   if (field === 'expedition' && before.expedition.cleared === 0 && after.expedition.cleared === 1) {
     const escort = encounters[0]!;
     const used = before.herbs + expeditionHerbReward - after.herbs;

@@ -93,7 +93,8 @@ async function inspectQiSite(site:"prepare"|"caravan") {
   await nextTick();
   qiPanel.value?.inspectSite(site);
 }
-defineExpose({ inspectQiSite, choose, travelRoute, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+const travelMapOpen = computed(() => !!travelRoute.value || !!foundationPanel.value?.mapOpen);
+defineExpose({ inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">

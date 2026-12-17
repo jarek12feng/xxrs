@@ -14,6 +14,9 @@ export interface QiCultivation {
   };
   last: string;
 }
+export function practiceFailed(w: NonNullable<QiCultivation["work"]>) {
+  return w.pressure >= 5 || w.vigor <= 0 || w.turn >= 30;
+}
 export const freshQiCultivation = (): QiCultivation => ({
   middle: false,
   relic: false,

@@ -448,15 +448,40 @@ it("读回药脉后点芝草只看根脉，亲手采齐第三段才收下主药"
   expect(stage.querySelector('[data-hotspot="work"] img')).not.toBeNull();
   await click('查看玉髓芝根脉');
   expect(stage.textContent).toContain('完整根段 2/3');
+  expect(stage.textContent).toContain('采不到根段 · 余力−4');
   await click('收起现场操作');
   await click('查看玉髓芝根脉');
   expect(save).not.toHaveBeenCalled();
   await click('布绳护根');
+  expect(stage.textContent).toContain('采齐最后一段');
+  expect(stage.querySelector(".last-step")?.textContent).toContain("护根绳");
+  expect(document.querySelector(".receipt-dock")).toBeNull();
   expect(vi.mocked(save).mock.lastCall![0].qiJourney.cultivation.roots).toBe(s.qiJourney.cultivation.roots);
   await click('循根采取');
   const end = vi.mocked(save).mock.lastCall![0];
   expect(end.qiJourney.cultivation.roots).toBe(s.qiJourney.cultivation.roots + 1);
+  expect(document.body.textContent).toContain("玉髓芝已收入药匣");
   expect(end.month).toBe(s.month);
+});
+
+it("辨流能连采两段，余力耗尽时不误报采齐", async () => {
+  const s = state();
+  s.sense = 8;
+  s.qiJourney.cultivation.work = { kind: "herb", progress: 1, pressure: 2, vigor: 5, prepared: false, turn: 2 };
+  await mount(s);
+  await click("查看玉髓芝根脉");
+  const stage = document.querySelector('[data-stage="practice-herb"]')!;
+  expect(stage.textContent).toContain("可连采 2 段");
+  await click("辨流引隙");
+  await click("循根采取");
+  expect(stage.textContent).toContain("采齐最后一段");
+  await click("布绳护根");
+  expect(stage.textContent).not.toContain("采齐最后一段");
+  expect(stage.textContent).toContain("余力耗尽，会受伤");
+  await click("循根采取");
+  const end = vi.mocked(save).mock.lastCall![0];
+  expect(end.qiJourney.cultivation.roots).toBe(s.qiJourney.cultivation.roots);
+  expect(end.injury).toBe(s.injury + 1);
 });
 
 it("refresh during fire control resumes the committed furnace without duplicating ingredients", async () => {

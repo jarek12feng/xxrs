@@ -51,14 +51,18 @@ export function autoDecision(
   let best: { decision: Decision; priority: number; score: number; herbs: number; loss: number } | undefined;
   for (const { id, disabled, warning, forecast } of options) {
     if (disabled || !forecast || !(forecast.herbs <= remainingHerbs)) continue;
-    if (id === planned) return { id };
-    if (isChainArt(id)) continue;
+    const art = Object.hasOwn(combatArts, id) ? combatArts[id as CombatArt] : undefined;
+    if (!art && !Object.hasOwn(moves, id)) continue;
+    // 接招只按本合实时报价应变，不套用手排优先级。换伤与背水留给玩家。
+    if (isChainArt(id)) {
+      if (id !== "drawEdge" && id !== "bankEdge" && id !== "releaseEdge" && id !== "shedForce") continue;
+    } else if (id === planned) return { id };
 
     // 回气只在承受这一击后结算。策略无安全招式时交还手动操作。
     const { damage, incoming, healing, herbs } = forecast;
     if (warning || incoming >= hp || forecast.outcome === "loss") continue;
     const loss = incoming - healing;
-    const guard = id === "guard" || (Object.hasOwn(combatArts, id) && combatArts[id as CombatArt].move === "guard");
+    const guard = id === "guard" || art?.move === "guard";
     // 只在有可用招式时触发条件，否则继续尝试下一条。
     // 抢攻会引来额外反扑。若要赔掉三分之一气势，先找别的安全招，仍允许收尾和手排。
     const exposed = strategy !== "aggressive" && forecast.counterRisk && incoming * 3 >= hp;

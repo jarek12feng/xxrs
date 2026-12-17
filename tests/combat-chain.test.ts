@@ -28,7 +28,7 @@ const base: ArtContext = {
   previous: "guard",
   chain: chainWindow(battle),
 };
-it("接招只属于当合，不污染已学招式、装备投影与自动斗法", () => {
+it("接招只属于当合，不污染已学招式与装备投影", () => {
   expect(knownCombatArts(base)).toEqual([]);
   expect(gameArts({ ...base, chain: undefined })).toEqual([]);
   expect(
@@ -48,26 +48,28 @@ it("接招只属于当合，不污染已学招式、装备投影与自动斗法"
       chain: chainWindow({ ...battle, hp: 301 }),
     }),
   ).toEqual(["shedForce"]);
-  const forecast = {
-    damage: 1,
-    incoming: 2,
-    herbs: 0,
-    healing: 0,
-    correct: true,
-    note: "",
-    effects: [],
-  };
-  expect(
-    autoDecision(
-      [
-        { id: "releaseEdge", forecast: { ...forecast, damage: 95 } },
-        { id: "guard", forecast },
-      ],
-      200,
-      "aggressive",
-      0,
-    )?.id,
-  ).toBe("guard");
+});
+
+it("自动应变可用本合安全接招，禁用、预警、必败和换伤招均不代选", () => {
+  const forecast = { damage: 1, incoming: 2, herbs: 0, healing: 0 };
+  const guard = { id: "guard", forecast };
+  const cut = { id: "releaseEdge", forecast: { ...forecast, damage: 95 } };
+  for (const strategy of ["aggressive", "balanced", "cautious", "style"] as const) {
+    const pick = (options: Parameters<typeof autoDecision>[0], planned?: string) =>
+      autoDecision(options, 200, strategy, 0, planned)?.id;
+    expect(pick([cut, guard])).toBe("releaseEdge");
+    expect(pick([cut, guard], "guard")).toBe("guard");
+    expect(pick([
+      { ...cut, disabled: true },
+      { id: "bankEdge", warning: "败退", forecast: cut.forecast },
+      { id: "drawEdge" },
+      { id: "shedForce", forecast: { ...cut.forecast, outcome: "loss" } },
+      { id: "offerBlood", forecast: cut.forecast },
+      { id: "backlash", forecast: { ...cut.forecast, outcome: "win" } },
+      guard,
+    ], "offerBlood")).toBe("guard");
+    expect(pick([{ ...cut, forecast: { ...cut.forecast, incoming: 200, healing: 60 } }])).toBeUndefined();
+  }
 });
 
 it("同一收势遇虚影会吃亏，妖兽扑重时可借错身还击，合阵时抢入会多受反震", () => {

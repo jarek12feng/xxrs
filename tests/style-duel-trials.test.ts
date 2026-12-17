@@ -48,9 +48,14 @@ it("长春仍有八株库存，零额度不能用草，额度耗尽后不重置"
   for (const budget of [0, 1]) {
     const { report, state } = runStyleDuel(start, budget, "style");
     if (process.env.STYLE_DUEL_TRIALS) console.log(JSON.stringify(report));
-    expect(report.outcome).toBe("stop");
-    expect(state.foundationJourney.duel?.turn).toBe(report.turns);
-    expect(state.foundationJourney.duel?.hp).toBeGreaterThan(0);
+    if (budget === 0) {
+      expect(report.outcome).toBe("stop");
+      expect(state.foundationJourney.duel?.turn).toBe(report.turns);
+      expect(state.foundationJourney.duel?.hp).toBeGreaterThan(0);
+    } else {
+      expect(report.outcome).toBe("win");
+      expect(report.rounds.map(round => round.id)).toContain("releaseEdge");
+    }
     expect(report.herbs).toBe(budget);
     expect(state.herbs).toBe(8 - budget);
     expect(state.injury).toBe(start.injury);

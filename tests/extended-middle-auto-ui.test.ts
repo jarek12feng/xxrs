@@ -96,7 +96,7 @@ it.each([["garden", 16], ["contest", 12], ["forge", 18]] as const)(
   "%s 达到回合上限的败局必须交给玩家", async (chapter, limit) => {
     const { click, commands, host } = mount(chapter, encounter(chapter, 10000, limit - 1));
     await click("自动斗法");
-    await click("开始斗法");
+    expect(host.querySelector<HTMLButtonElement>(".duel-plan .primary")?.disabled).toBe(true);
     await vi.advanceTimersByTimeAsync(1000);
     expect(commands).toHaveLength(0);
     expect(host.textContent).toContain("请手动应对");
@@ -136,7 +136,8 @@ it("试罡未破前不自动击倒石偶，非交锋的续炼仍由玩家操作"
   s.treasures.artifacts = ["tideBlade"];
   const { click, commands, host, state } = mount("forge", s);
   await click("自动斗法");
-  await click("开始斗法");
+  expect(host.querySelector<HTMLButtonElement>(".duel-plan .primary")?.disabled).toBe(true);
+  expect(host.textContent).toContain("请手动应对");
   await vi.advanceTimersByTimeAsync(1000);
   expect(commands).toHaveLength(0);
   await click("手动斗法");

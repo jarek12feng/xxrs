@@ -11,6 +11,7 @@ import StyleOpening from "./StyleOpening.vue";
 import { blockRepeatedCommand } from "./command-focus";
 import { artImplement } from "./artifact-effects";
 import { getEquipment } from "../../equipment/catalog";
+import { handoffReason, safeExchange } from "./auto-response";
 
 const props = defineProps<{
   options: CombatOption[];
@@ -45,13 +46,18 @@ function fillOpening(ids: string[]) {
 const saved = ref(true);
 watch(book, value => { saved.value = rememberPlans(value); }, { deep: true });
 // A story choice may sit beside combat buttons, but can never be planned or emitted here.
-const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || (!isChainArt(o.id) && Object.hasOwn(combatArts, o.id))));
+const playable = computed(() => props.options.filter(o => Object.hasOwn(moves, o.id) || Object.hasOwn(combatArts, o.id)));
 const school = computed(() => availableStyle(props.main, playable.value));
+const recommended = ref(false);
+const usingStyle = computed(() => recommended.value && !!school.value);
+const ruleCount = computed(() => Object.values(plan.value.rules).filter(Boolean).length);
+const customized = computed(() => hasOpening.value || ruleCount.value || plan.value.strategy !== "style");
 // Special encounters can omit the main art. Do not overwrite the player's normal strategy.
-const strategy = computed(() => plan.value.strategy === "style" && !school.value ? "balanced" : plan.value.strategy);
+const strategy = computed(() => usingStyle.value ? "style"
+  : plan.value.strategy === "style" && !school.value ? "balanced" : plan.value.strategy);
 const strategyLabel = computed(() => strategy.value === "style" && school.value
   ? techniques[school.value].name : strategies[strategy.value]);
-const choices = computed(() => playable.value.map(option => {
+const choices = computed(() => playable.value.filter(o => !isChainArt(o.id)).map(option => {
   const tool = option.category === "art" ? artImplement(option.id as CombatArt) : undefined;
   const label = tool ? option.label + " · " + getEquipment(tool).name : option.label;
   return { id: option.id, label };
@@ -59,8 +65,9 @@ const choices = computed(() => playable.value.map(option => {
 const limit = ref(0);
 const accepted = ref(false);
 const improvise = ref(false);
-const opening = computed(() => improvise.value ? [] : plan.value.opening);
-const repeatFrom = computed(() => improvise.value ? null : plan.value.repeatFrom);
+const skipSequence = computed(() => improvise.value || usingStyle.value);
+const opening = computed(() => skipSequence.value ? [] : plan.value.opening);
+const repeatFrom = computed(() => skipSequence.value ? null : plan.value.repeatFrom);
 const rate = ref(1);
 const running = ref(false);
 const paused = ref(false);
@@ -75,8 +82,14 @@ function clearConsent() {
   limit.value = 0;
   accepted.value = false;
 }
+function toggleRecommendation() {
+  clearConsent();
+  recommended.value = !usingStyle.value;
+  issue.value = "";
+}
 watch(() => book.value.active, () => {
   clearConsent();
+  recommended.value = false;
   improvise.value = false;
 });
 watch(() => props.mortal, () => {
@@ -108,8 +121,8 @@ const planProblem = computed(() => {
   if (first?.warning) return first.warning;
   return "";
 });
-const problem = computed(() => props.pauseReason || (improvise.value ? "" : planProblem.value));
-const blocked = computed(() => props.busy || !!problem.value || (!!props.mortal && !accepted.value));
+const problem = computed(() => props.pauseReason || (skipSequence.value ? "" : planProblem.value));
+const blocked = computed(() => props.busy || !!problem.value || !firstChoice.value || (!!props.mortal && !accepted.value));
 
 function start() {
   if (blocked.value || running.value) return;
@@ -147,16 +160,19 @@ function selectMove(elapsed: number, allowance: number) {
   const reserve = index < 0 ? 0 : reservedHerbs(opening.value.slice(index + 1));
   const budget = Math.max(0, allowance - reserve);
   const decision = autoDecision(playable.value, props.player, strategy.value, budget, planned, {
-    main: school.value, previous: props.previous, rules: plan.value.rules,
+    main: school.value, previous: props.previous,
+    rules: usingStyle.value ? { defend: false, recover: false, pursue: false } : plan.value.rules,
     playerMax: props.playerMax, enemy: props.enemy, enemyMax: props.enemyMax, heavy: props.heavy,
   });
   const option = playable.value.find(o => o.id === decision?.id);
-  if (!option || option.disabled || option.warning || !option.forecast ||
-      option.forecast.outcome === "loss" || option.forecast.incoming >= props.player) return;
+  if (!option || !safeExchange(option, props.player))
+    return { halt: handoffReason(playable.value, props.player, props.herbs, budget, planned, props.mortal) };
   return { option, position: planned ? index : -1, reason: planned && planned !== option.id ? "变招" : decision?.reason };
 }
-const firstChoice = computed(() => !running.value && !problem.value && school.value && !opening.value[0]
-  ? selectMove(0, Math.min(props.herbs, limit.value))?.option : undefined);
+const preview = computed(() => !running.value && !problem.value
+  ? selectMove(0, Math.min(props.herbs, limit.value)) : undefined);
+const firstChoice = computed(() => preview.value?.option);
+const warning = computed(() => props.pauseReason || issue.value || problem.value || preview.value?.halt);
 const shortBudget = computed(() => Math.min(props.herbs, 3));
 const guardOverLimit = computed(() => school.value === "spring" && !problem.value &&
   (playable.value.find(option => option.id === "guard")?.forecast?.herbs ?? 0) > limit.value);
@@ -176,8 +192,8 @@ function advance() {
     return;
   }
   const selected = selectMove(props.turn - firstTurn, remaining.value);
-  if (!selected) {
-    stop(props.mortal ? "此合可能陨落或无安全招式，请手动应对。" : "此合有败退风险或无合用招式，请手动应对。");
+  if (!selected.option) {
+    stop(selected.halt);
     return;
   }
   const { option, reason } = selected;
@@ -219,15 +235,14 @@ onBeforeUnmount(() => {
     </div>
     <small v-if="objective" class="goal">{{ objective }}</small>
     <template v-if="!running">
-      <DuelPlans v-model="book" :saved="saved" :heavy="heavy" />
-      <StyleOpening v-if="!improvise" :main="school ?? null" :previous="previous" :options="playable" :herbs="herbs"
-        :limit="limit" :readonly="hasOpening" :following="strategy === 'style'" @apply="fillOpening" />
-      <DuelSequence v-if="!improvise" v-model="book.slots[book.active]" :choices="choices" :missing="missing" />
-      <div class="line">
-        <b>应变</b>
-        <template v-for="(name,key) in strategies" :key="key">
-          <button v-if="key !== 'style' || school" :aria-pressed="strategy === key" @click="plan.strategy = key">{{ name }}</button>
-        </template>
+      <div class="overview">
+        <div class="opening">
+          <b>{{ usingStyle ? '本场随' + strategyLabel : strategy === 'style' ? '随' + strategyLabel : strategyLabel }}</b>
+          <span v-if="!skipSequence && hasOpening">按招序{{ repeatFrom !== null ? '循环' : '起手' }}</span>
+          <span v-if="!usingStyle && ruleCount">{{ ruleCount }} 项应变</span>
+          <span v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }} · {{ firstChoice.forecast?.herbs ? '耗草 ' + firstChoice.forecast.herbs + ' 株' : '不耗草' }}</span>
+        </div>
+        <button v-if="school && customized" type="button" @click="toggleRecommendation">{{ usingStyle ? '恢复原方案' : '本场用主修推荐' }}</button>
         <label>最多用草
           <select v-model="limit" aria-label="本场灵草上限">
             <option v-for="n in Math.min(herbs,18) + 1" :key="n" :value="n-1">{{ n-1 }} 株</option>
@@ -236,23 +251,35 @@ onBeforeUnmount(() => {
         <button v-if="guardOverLimit && !limit && shortBudget" type="button" class="warning allow-herbs"
           @click="limit = shortBudget">本合守势需草 · 上限设为 {{ shortBudget }} 株</button>
         <small v-else-if="guardOverLimit" class="warning">本合守势需草，暂不选</small>
-        <small v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }}<template v-if="firstChoice.forecast?.herbs"> · 耗草 {{ firstChoice.forecast.herbs }}</template></small>
-        <button v-if="improvise || hasOpening" class="ignore-plan" @click="improvise=!improvise; issue=''">
-          {{ improvise ? '恢复原招序' : '本场临机应变' }}
-        </button>
       </div>
+      <details v-if="!usingStyle" class="advanced">
+        <summary>高级编排<span>{{ plan.name || '方案 ' + (book.active + 1) }} · 招序与应变</span></summary>
+        <DuelPlans v-model="book" :saved="saved" :heavy="heavy" />
+        <StyleOpening v-if="!improvise" :main="school ?? null" :previous="previous" :options="playable" :herbs="herbs"
+          :limit="limit" :readonly="hasOpening" :following="strategy === 'style'" @apply="fillOpening" />
+        <DuelSequence v-if="!improvise" v-model="book.slots[book.active]" :choices="choices" :missing="missing" />
+        <div class="line">
+          <b>应变</b>
+          <template v-for="(name,key) in strategies" :key="key">
+            <button v-if="key !== 'style' || school" :aria-pressed="strategy === key" @click="plan.strategy = key">{{ name }}</button>
+          </template>
+          <button v-if="improvise || hasOpening" class="ignore-plan" @click="improvise=!improvise; issue=''">
+            {{ improvise ? '恢复原招序' : '本场临机应变' }}
+          </button>
+        </div>
+        <small>循环不重置用草上限。招序受限时临场变招，预估败退时停手。</small>
+      </details>
       <div class="decision">
         <label v-if="mortal" class="danger">
           <input v-model="accepted" type="checkbox" aria-label="知晓身陨风险" />
           <span><strong>我已知晓身陨风险</strong>　{{ mortal }}</span>
         </label>
         <div class="line">
-          <small :class="{warning: issue || problem}" role="status">{{ pauseReason || issue || problem || tell }}</small>
+          <small :class="{warning: !!warning}" role="status">{{ warning || tell }}</small>
           <button @click="manual">手动斗法</button>
           <button class="primary" :disabled="blocked" @click="start">开始斗法</button>
         </div>
       </div>
-      <small>招式受限时变招，预估败退时停手。循环共用灵草上限，重开或换方案后归零。</small>
     </template>
     <div v-else class="line play">
       <strong role="status">{{ paused ? "已暂停" : current || "起势" }}</strong>
@@ -287,7 +314,20 @@ label { gap:5px; }
 .danger input { width:18px; height:18px; flex:none; cursor:pointer; accent-color:#b97842; }
 .danger strong { color:#ffddb5; }
 .ignore-plan { margin-left:auto; }
-.first-choice { color:#f5d394; white-space:nowrap; }
+.overview,.opening { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+.overview { margin-top:12px; }
+.opening { flex:1 1 230px; }
+.opening b { border-left:3px solid #c9ab71; padding-left:9px; font-size:1.12em; }
+.opening span,.advanced summary span { color:#bccfbf; }
+.opening .first-choice { color:#f7e4b6; }
+.overview .allow-herbs { background:#433721; border-color:#b69758; color:#ffdda1; }
+.advanced { margin-top:8px; border-top:1px solid #a98f5e52; }
+.advanced summary { padding:8px 0 3px; cursor:pointer; color:#e2ca98; }
+.advanced summary span { margin-left:14px; font-size:.92em; }
+.advanced[open] summary { color:#ffe4b6; }
+.advanced > small { display:block; padding-top:6px; }
+.decision small { line-height:1.5; }
+.overview label select { margin:0; width:auto; }
 .decision { position:sticky; bottom:-12px; padding-block:1px 6px; background:#10241f; }
 .goal { color:#f8d599; }
 .line label select { flex:1; width:auto; margin:0; border-radius:3px; }

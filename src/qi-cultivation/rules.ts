@@ -12,7 +12,8 @@ import {
   settleResources,
   type ResourceAmounts,
 } from "../economy";
-import type { Undertaking } from "./state";
+import { practiceFailed, type Undertaking } from "./state";
+import { rootTarget, tendRoots } from "./herb";
 export type CultivationAction =
   `cultivation:${"heat" | "coolFire" | "extract" | "blend" | "condense" | "warm" | "cool" | "bind" | "shelter" | "detour" | "rope" | "restore" | "omit" | "annotate" | "begin" | "relic" | "herb" | "herbs" | "watch" | "copy" | "circulate" | "channelCurrent" | "pullLeft" | "pullRight" | "spread" | "ease" | "brace" | "harvest" | "wash" | "discern" | "treat" | "escort" | "compare" | "rush" | "withdraw"}`;
 const ids = [
@@ -258,30 +259,7 @@ export function runCultivation(
       text = "你暂缓推进，散开积压的灵息。";
     }
   } else if (w.kind === "herb") {
-    if (k === "brace") {
-      w.pressure = Math.max(0, w.pressure - 1);
-      w.vigor--;
-      text = "护根绳稳住一侧，地下灵流稍缓。";
-    }
-    if (k === "wash" || k === "discern") {
-      w.pressure = 0;
-      w.vigor -= 2;
-      text =
-        k === "wash"
-          ? "药液护住细根，灵流暂时平息。"
-          : "神识沿根须寻找回流，将阵压引向空隙。";
-    }
-    if (k === "harvest") {
-      w.vigor--;
-      if (w.pressure <= 1) {
-        w.progress++;
-        text = "你沿着缓流取出一段完整根须。";
-      } else {
-        w.vigor -= 3;
-        text = "灵流扯动根须！你收手护住主根，损耗了护持余力。";
-      }
-      w.pressure++;
-    }
+    text = tendRoots(w, k);
   } else if (w.kind === "alchemy") {
     text = tendFurnace(w, k);
   } else if (isDuty(w.kind)) {
@@ -296,7 +274,7 @@ export function runCultivation(
       text = `${situation.mistake}余力额外减少3。`;
     }
   }
-  if (w.pressure >= 5 || w.vigor <= 0 || w.turn >= 30) {
+  if (practiceFailed(w)) {
     const injury =
       w.kind === "circulation" || w.kind === "relic" || w.kind === "herb";
     p.work = null;
@@ -305,7 +283,7 @@ export function runCultivation(
       `${text} ${injury ? "气息失稳，你及时收手，伤势+1。" : w.kind === "alchemy" ? "丹液失去药性，这一炉未能成丹，投入的主辅药已耗尽。" : "事务未能交付，没有取得报酬。"}已完成的其他历练保留，可休整后再试。`,
     );
   }
-  const target = w.kind === "circulation" || w.kind === "relic" ? 6 : 3;
+  const target = w.kind === "circulation" || w.kind === "relic" ? 6 : w.kind === "herb" ? rootTarget : 3;
   if (w.progress >= target) {
     if (w.kind === "alchemy") {
       if (settleResources(s, {}, { pills: 1 }).error) return input;

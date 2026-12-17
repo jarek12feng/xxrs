@@ -451,13 +451,14 @@ const flightLessonOpen = ref(false);
 const showFlightLesson = computed(() => props.mode === 'journey' && props.game.status === 'alive' && props.game.realm >= 1 &&
   travelLocation(props.game) === 'home' && !props.game.wayfaring.trip && props.game.wayfaring.swordFlight === 'none');
 const firstJourney = computed(() => props.mode === "journey" ? firstFoundationJourney(props.game) : null);
-const firstJourneyGoal = computed(() => firstJourney.value && (props.game.wayfaring.swordFlight === "none" && !studyError(props.game)
+const canStudyFlight = computed(() => showFlightLesson.value && !studyError(props.game));
+const firstJourneyGoal = computed(() => firstJourney.value && (canStudyFlight.value
   ? "季衡在崖边系了条红绳，一柄练习剑横在石上。"
   : firstJourney.value.clue));
 const oldFriendsLabel = computed(() => props.game.qiJourney.people.core ? "回行前居 · 请裴铸看阵枢" : "回行前居 · 去见山下故人");
 
 function openFlightLesson() {
-  if (props.busy || !showFlightLesson.value || studyError(props.game)) return;
+  if (props.busy || !canStudyFlight.value) return;
   closeObject();
   flightLessonOpen.value = true;
 }
@@ -465,7 +466,6 @@ function focusFirstJourney() {
   foundationScene.value?.querySelector<HTMLButtonElement>('button[data-first-journey], button[data-hotspot="flight-lesson"]')
     ?.focus({ preventScroll: true });
 }
-defineExpose({ openFlightLesson, focusFirstJourney });
 
 async function closeFlightLesson() {
   flightLessonOpen.value = false;
@@ -734,6 +734,7 @@ const hasLocalPreparation = computed(() => active.value === "prepare" && selecte
     action.kind === "steadyStudy" || (action.kind === "battle" && action.battle === "steady"),
 ));
 const mapOpen=ref(false),mapDestination=ref<import('../wayfaring/routes').TravelDestination>('ferry');
+defineExpose({ openFlightLesson, focusFirstJourney, mapOpen });
 watch(()=>props.game.wayfaring.trip,trip=>{if(trip){mapDestination.value=trip.to;mapOpen.value=true;}},{immediate:true});
 function openTravel(destination:import("../wayfaring/routes").TravelDestination){mapDestination.value=destination;mapOpen.value=true;}
 function act(action: JourneyAction) {
@@ -914,10 +915,11 @@ function cultivationOutlookAct(intent: Intent) {
         <button v-if="!active && mode === 'journey' && game.realm === 1 && !journeyActionError(game, { kind: 'epilogue' })"
           :disabled="busy" @click="act({ kind: 'epilogue' })">归山 · 在窗下卸下行囊</button>
         <div v-else-if="!active && firstJourney" class="first-journey-actions">
+          <button v-if="canStudyFlight" :disabled="busy" @click="openFlightLesson">去试剑坡学御剑</button>
           <button :disabled="busy" data-first-journey @click="goFromFirstJourney(firstJourney.kind)">{{ firstJourney.label }}</button>
           <button v-if="!showFlightLesson" :disabled="busy" @click="goFromFirstJourney('friends')">{{ game.qiJourney.people.core ? '请裴铸看阵枢' : '去见山下故人' }}</button>
         </div>
-        <span v-else-if="!active && showFlightLesson && !studyError(game)">崖边红绳在风里作响，季衡已经备好了练习剑。</span>
+        <span v-else-if="!active && canStudyFlight">崖边红绳在风里作响，季衡已经备好了练习剑。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>

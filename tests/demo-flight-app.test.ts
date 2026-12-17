@@ -6,6 +6,7 @@ import App from "../src/App.vue";
 import { dispatch, validState, type State } from "../src/core";
 import { load, save } from "../src/save";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import { demoJourney } from "../tools/demo-journey";
 
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 vi.mock("../src/feedback/build", () => ({
@@ -60,11 +61,43 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("行前居的季衡提示可直接进入试剑坡，仍能改走陆路", async () => {
+  await mount(journeyCheckpoint());
+  const goal = document.querySelector(".foundation-panel .narrative-goal");
+  expect(goal?.textContent).toContain("季衡");
+  expect(goal?.textContent).toContain("看无名渡的陆路");
+  expect(goal?.textContent).toContain("去试剑坡学御剑");
+  await click("去试剑坡学御剑");
+  expect(document.querySelector(".sword-flight-lesson")).not.toBeNull();
+  await click("返回");
+  expect(document.querySelector(".sword-flight-lesson")).toBeNull();
+  await click("看无名渡的陆路");
+  expect(document.querySelector(".travel-map")).not.toBeNull();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("勘完石梁立刻看御剑路程，刚才的好感回执不挡动身按钮", async () => {
+  const { steps } = demoJourney("blade");
+  await mount(steps.find(({ input }) => input.type === "road" && input.action === "survey")!.game);
+  await click("找勘路人看石梁");
+  await click("辨清石梁承力处");
+  document.querySelector<HTMLButtonElement>('.foundation-panel [aria-label="收起现场操作"]')?.click();
+  await flush();
+  expect(document.querySelector(".receipt-dock")?.textContent).toContain("好感");
+  await click("看无名渡的御剑路程");
+  expect(document.querySelector(".travel-map")?.textContent).toContain("动身前往");
+  expect(document.querySelector(".receipt-dock")).toBeNull();
+  await click("收起地图");
+  expect(document.querySelector(".receipt-dock")?.textContent).toContain("好感");
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
 it("试玩在第一次驾剑的保存与落地演出之后收束", async () => {
   const practiced = study();
   expect(practiced.wayfaring.swordFlight).toBe("practiced");
   await mount(practiced);
   expect(document.querySelector(".demo-ending")).toBeNull();
+  expect(document.querySelector(".foundation-panel .narrative-goal")?.textContent).not.toContain("去试剑坡学御剑");
   document.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();
   await flush();
   await click("无名渡");

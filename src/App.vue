@@ -2231,7 +2231,7 @@ onUnmounted(() => {
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <button @click="inspectReceipt" aria-label="查看本合结果与消耗">本合结果 · 查看明细</button>
   </div>
-  <div v-else-if="!globalTravelRoute && !storyScenes?.travelRoute && !battleSettlement && !receiptExpanded && !receiptBattleFinishing && !modal && !holdEarlyStoryReport && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
+  <div v-else-if="!globalTravelRoute && !storyScenes?.travelMapOpen && !battleSettlement && !receiptExpanded && !receiptBattleFinishing && !modal && !holdEarlyStoryReport && (completedAfterBattle || (receipt && !receipt.marketBoard && !receipt.scene))" class="receipt-dock">
     <button v-if="completedAfterBattle" @click="globalTravel.viewReturn">查看归途</button>
     <ActionFeedback v-if="receipt"
       :key="receiptSerial"
@@ -2661,6 +2661,26 @@ onUnmounted(() => {
 <style scoped>
 .journey:has(.auction-world) > .auction-return { display: none; }
 .breakthrough-controls .break-details{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.breakthrough-controls .break-details span{white-space:nowrap}.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
+@media (min-width: 1000px) {
+  .modal[data-panel="break"] {
+    display: grid;
+    grid-template-columns: 29% minmax(0, 1fr);
+    width: min(1160px, 96vw);
+    max-height: calc(100dvh - 40px);
+    padding: 18px;
+  }
+  .modal[data-panel="break"] > .notice { grid-column: 1 / -1; }
+  .breakthrough-controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    column-gap: 12px;
+  }
+  .breakthrough-controls > :not(button) { grid-column: 1 / -1; }
+  .breakthrough-controls > .probability { margin-top: 8px; font-size: 52px; }
+  .breakthrough-controls > :is(.warning-text, .pill-option, .muted) { font-size: 14px; }
+  .breakthrough-controls > .warning-text { margin: 8px 0 12px; }
+  .modal .breakthrough-controls > button { margin: 0; font-size: 15px; }
+}
 </style>
 
 <style scoped>

@@ -58,6 +58,13 @@ describe("自动斗法按本合可见预估选择招式", () => {
     expect(chooseAutoMove([], 40, "balanced", 0)).toBeUndefined();
     expect(chooseAutoMove(options, 0, "balanced", 0, "guard")).toBeUndefined();
   });
+
+  it("临场报价里的剧情行动不能代选，接招不会被旧序列强行指定", () => {
+    const actions = [option("valley:harvest", 90, 0), option("withdraw", 80, 0),
+      option("releaseEdge", 10, 9), option("discern", 18, 2)];
+    for (const planned of ["", "withdraw", "releaseEdge"])
+      expect(chooseAutoMove(actions, 40, "balanced", 0, planned)).toBe("discern");
+  });
 });
 
 describe("起手式沿用手动招式的前置条件", () => {

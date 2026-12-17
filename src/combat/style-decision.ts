@@ -44,17 +44,19 @@ export function styleScore(
   }
 
   if (style === "spring") {
-    // Save herbs near full vigor and return to offense after a guard unless that exposes us.
-    const sustain = hp * 4 <= playerMax * 3 && previous !== "guard";
+    // 面对重击，满势也要权衡承伤，额度不足时可收锋卸力。守后仍优先反击。
+    const sustain = (heavy || hp * 4 <= playerMax * 3) && previous !== "guard";
     // 抵消承伤后不再放大回气收益，避免一味运瓶。
     const protection = sustain ? 2 * Math.max(loss, 0) : 0;
     return { score: score - protection, reason: healing ? "回春续势" : id === "springBind" ? "缚形卸力" : reason };
   }
 
-  // Guard only when inexpensive. An exposed core can be worth more than setting up a wave.
+  // 蓄息和保留气刃的偏好相同。迎重击时气刃易散，截势可直接按收益竞争。
+  const setup = 0.08;
   if (move === "guard" && previous !== "guard" && incoming * 5 <= hp) {
-    return { score: score + 0.08, reason: "蓄息" };
+    return { score: score + setup, reason: "蓄息" };
   }
+  if (id === "releaseEdge" && !heavy) return { score: score - setup, reason };
   if (id === "qiWave") return { score: score + (!exposed && !heavy ? 0.04 : 0), reason: "释息成刃" };
   return { score, reason: heavy && move === "guard" ? "卸下重压" : reason };
 }

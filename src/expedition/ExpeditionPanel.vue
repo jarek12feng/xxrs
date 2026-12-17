@@ -294,13 +294,16 @@ function combatMove(id: string) {
     </template>
     <template v-else>
       <div v-if="unopenedArray" class="array-opening expedition-actions">
-        <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
-          ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
-          : "我拿着药签挨家去问，你猜怎么着？这几户认得的都是同一枚印！" }}等拿到转运册，咱们一块儿对对吧。」</p>
-        <p>筹备一月 · 灵石 {{ encounter.cost }}</p>
+        <p>筹备一月 · 灵石 {{ encounter.cost }}（现有 {{ game.stones }}）</p>
+        <button v-for="tip in advice" :key="tip.label" :disabled="busy || !!tip.error" @click="emit('act', tip.intent)">
+          {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
+        </button>
         <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
           {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
         </button>
+        <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
+          ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
+          : "我拿着药签挨家去问，你猜怎么着？这几户认得的都是同一枚印！" }}等拿到转运册，咱们一块儿对对吧。」</p>
       </div>
       <h3 v-else-if="!cartInspection">青嶂关 · 护送与旧阵</h3>
       <div v-if="q.cleared === 0 && advice.length" class="expedition-recovery">
@@ -383,8 +386,8 @@ function combatMove(id: string) {
           <small v-if="cartInspection && q.accepted">筹备一月 · 灵石 {{ encounter.cost }} · 失利伤势 +1，若遇旧约先赴约</small>
           <small v-if="departure.error">{{ departure.error }}</small>
         </button>
-        <button v-if="cartInspection || (q.cleared !== 0 && advice.length)" :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
-        <template v-if="preparing && q.cleared !== 0"><button
+        <button v-if="!unopenedArray && (cartInspection || (q.cleared !== 0 && advice.length))" :aria-expanded="preparing" @click="preparing = !preparing">{{ preparing ? "收起行装" : "检查行装与补给" }}</button>
+        <template v-if="preparing && !unopenedArray && q.cleared !== 0"><button
           v-for="tip in advice"
           :key="tip.label"
           :disabled="busy || !!tip.error"

@@ -627,6 +627,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     // Each discovery is shown at the scene's hotspot.
     receipt.sceneLocal = true;
   }
+  // 采根时现场已逐步显示结果。结束、受伤及收手仍由结算回执交代。
+  if (receipt && intent.type === "qiJourney" && before.qiJourney.cultivation.work?.kind === "herb" &&
+      after.qiJourney.cultivation.work?.kind === "herb" && !receipt.milestone && !receipt.advancement)
+    receipt.sceneLocal = true;
   if(receipt && after.qiJourney.cultivation.work?.kind==='alchemy' && !before.qiJourney.cultivation.work){
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';
   }

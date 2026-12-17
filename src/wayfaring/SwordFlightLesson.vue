@@ -149,7 +149,7 @@ function leave() {
 <style scoped>
 .sword-flight-lesson { position: relative; }
 @media (min-width: 1100px) {
-  .sword-flight-lesson:not(.map-flight-lesson) :deep(.narrative-overview) { padding-top: 54px; }
+  .sword-flight-lesson:not(.map-flight-lesson) { --story-inspector-max-height: max(340px, calc(100dvh - 300px)); }
 }
 .trial-stone { display: block; width: clamp(78px, 11vw, 156px); filter: drop-shadow(0 5px 4px #17171291); }
 .stone-impact { position: absolute; bottom: 100%; color: #ffecae; font: bold clamp(24px, 3vw, 42px)/1.2 serif; text-shadow: 0 2px 6px #112622, 0 1px 4px #112622; }
@@ -163,6 +163,7 @@ function leave() {
 @keyframes trial-hit { from { transform: translateY(80%) scale(1.5); opacity: .5; } }
 @keyframes trial-ripple { from { transform: translate(-50%,-50%) scale(.1); opacity: 1; } to { transform: translate(-50%,-50%) scale(1.5); } }
 .sword-flight-lesson :deep(.flight-ridge) { display: none; }
+.sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"]) { grid-template-rows: 100%; }
 .sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"] .hotspot-actor) { width: 100%; }
 .sword-flight-lesson :deep(.flight-caption) { max-width: min(31em, 48%); line-height: 1.55; }
 .sword-flight-lesson :deep(.flight-return) { background: #1d3735; color: #f4ead3; border-color: #b6af8e; }

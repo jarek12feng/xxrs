@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { sealKnot } from "./pouch-knot";
+import { rootOptions, rootTarget } from "./herb";
 import ThreadDiagram from "./ThreadDiagram.vue";
 import MeridianCurrent from "./MeridianCurrent.vue";
 import PillFurnace from "./PillFurnace.vue";
@@ -66,7 +67,7 @@ const state = computed(() =>
     : ["circulation", "relic"].includes(w.value.kind)
       ? `${w.value.kind === "relic" ? "封纹" : "周天"} ${w.value.progress}/6 · ${w.value.kind === "relic" ? "阵压" : "脉压"} ${w.value.pressure}/5 · 灵息 ${w.value.vigor}`
       : w.value.kind === "herb"
-        ? `完整根段 ${w.value.progress}/3 · 地下灵流 ${w.value.pressure} · 护持余力 ${w.value.vigor}`
+        ? `完整根段 ${w.value.progress}/${rootTarget} · 地下灵流 ${w.value.pressure} · 护持余力 ${w.value.vigor}`
         : `已办妥 ${w.value.progress}/3 · 余力 ${w.value.vigor} · 请据现场决定处置`,
 );
 const situation = computed(() =>
@@ -102,16 +103,7 @@ const options = computed(() =>
           ...(current.value ? [["channelCurrent", current.value.name,
             `周天+${current.value.progress}、脉压−${current.value.relief}、灵息−${current.value.cost}`]] : []),
         ],
-        herb: [
-          ["brace", "布绳护根", "灵流−1、余力−1"],
-          ["discern", "辨流引隙", "神识8；灵流归零、余力−2"],
-          ["wash", "药液缓流", "灵草2；灵流归零、余力−2"],
-          [
-            "harvest",
-            "循根采取",
-            "灵流不高于1时保住一段；余力−1、灵流+1，强采额外损失3余力",
-          ],
-        ],
+        herb: w.value.kind === "herb" ? rootOptions(w.value) : [],
         herbs: [
           ["discern", "辨明寒热", "核验病情，余力−1"],
           ["wash", "澄清药液", "核验药性，余力−1"],
