@@ -1,3 +1,4 @@
+import { teachCart, training, validCartLesson, type CartCommand, type CartLesson } from "./arena/cart-banner";
 import { bridgeResult, haulBridge, validEddy, type BridgeLesson, type BridgeCommand } from "./arena/bridge-eddy";
 import { resolveRace, validRaces, raceMemories, type RaceRecord, type RaceCommand } from "./arena/peer-race";
 import { formationPattern } from "./arena/formation";
@@ -127,6 +128,7 @@ export interface SocialState {
   arena: {
     flag?: EscortFlag;
     races?: RaceRecord;
+    cartLesson?: CartLesson;
     bridgeLesson?: BridgeLesson;
     wins: number;
     losses: number;
@@ -137,6 +139,7 @@ export interface SocialState {
   };
 }
 export type SocialCommand =
+  | CartCommand
   | BridgeCommand
   | RaceCommand
   | { id: string; type: "identity"; gender: Gender }
@@ -155,6 +158,7 @@ export const socialCommands = [
   "visit",
   "outing",
   "confess",
+  "teachCart",
   "bridgeHaul",
   "arenaRace",
   "arenaScout",
@@ -642,6 +646,10 @@ export function dispatchSocial(
         );
       return accept();
     }
+    case "teachCart":
+      if (!teachCart(s, c.way)) return input;
+      note(s, training[c.way]);
+      return accept();
     case "bridgeHaul": {
       if (!haulBridge(s, c.haul)) return input;
       note(s, "断桥回缆 · " + bridgeResult(s));
@@ -814,7 +822,7 @@ export function validSocial(s: State): boolean {
     !Array.isArray(a.scouted) ||
     a.scouted.length > 3 ||
     new Set(a.scouted).size !== a.scouted.length ||
-    !a.scouted.every((i) => int(i, 2)) || !validFlag(s) || !validRaces(s) || !validEddy(s)
+    !a.scouted.every((i) => int(i, 2)) || !validFlag(s) || !validRaces(s) || !validEddy(s) || !validCartLesson(s)
   )
     return false;
   if (a.duel !== null) {

@@ -1,3 +1,4 @@
+import { lastSign } from "./vault-trail";
 import type { State } from '../world';
 import { moves } from '../combat';
 import { firstSpringRetry, firstSpringWithdrawal, qiCrossingLabels, qiSites } from './content';
@@ -58,6 +59,9 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   if (!previous.duel || current.duel) return undefined;
   const site = qiSites[previous.gates]!;
   if (outcome !== 'win') {
+    const sign=lastSign(after);
+    if (sign && previous.node===3 && current.vaultTrail?.month===before.month)
+      return `${recover}你记下了这一式。${sign}。沿退路的凿痕，可绕过巡廊回到残钟旁。`;
     if (previous.gates === 0 && !previous.trial && (outcome === 'loss' || current.last === firstSpringWithdrawal))
       return springSetback(before, outcome === 'loss');
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :

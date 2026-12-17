@@ -1,9 +1,10 @@
-import type { BattleBeat } from "./content";
+import type { VaultBeat } from "./vault-trail";
 import type { StoneAction } from "./breath-stone";
 
 // Identical stances can come from the old bell. Only the stone crossing carries these responses.
-export const stoneOpenings: Record<StoneAction, BattleBeat> = {
+export const stoneOpenings: Record<StoneAction, VaultBeat> = {
   "stone:clinic": {
+    sign: "clinic",
     tell: "你照温蘅按脉的节拍缓缓吐气。石掌已压到头顶，掌心的力道却还在往上攀。",
     responses: ["guard", "discern"],
     adjustments: {
@@ -20,6 +21,7 @@ export const stoneOpenings: Record<StoneAction, BattleBeat> = {
     },
   },
   "stone:cart": {
+    sign: "cart",
     tell: "头车起步时那一声长鸣还在耳边。石像被你撞得后仰，双足尚未站稳，胸甲便已弹开。",
     coreOpen: true,
     responses: ["strike", "guard"],
@@ -38,6 +40,7 @@ export const stoneOpenings: Record<StoneAction, BattleBeat> = {
     },
   },
   "stone:clay": {
+    sign: "clay",
     tell: "石掌一合，两声错开。和涧边旧掌印一样，头一声从空孔里过，后一声才压得石阶下沉。",
     responses: ["discern", "strike"],
     adjustments: {

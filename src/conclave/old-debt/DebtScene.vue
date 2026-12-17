@@ -8,9 +8,7 @@ import { wickRule } from "./wick-story";
 import { contestWarning } from "./mirror";
 import { debtScene } from "./story";
 import { doubled, release, result, trueBank } from "./record";
-import { tidePartner } from "./paired-tide";
 import TidePartners from "./TidePartners.vue";
-import { returnCord } from "./return-cord";
 import ReturnCord from "./ReturnCord.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
 defineEmits<{ act: [intent: Intent]; close: [] }>();
@@ -18,7 +16,8 @@ const account = ref(false);
 const challenge = ref(false);
 const lamp = ref(false);
 const scene = computed(() => debtScene(props.game));
-const partner = computed(() => !scene.value.shore && tidePartner(props.game));
+const cord = computed(() => scene.value.cord);
+const partner = computed(() => scene.value.partner);
 const phase = computed(() => result(props.game) ?? (props.game.conclave.rival?.bank ? "slot" : "cords"));
 const reach = computed(
   () =>
@@ -61,18 +60,18 @@ const reach = computed(
       {{ game.conclave.rival?.wick?.choice ? "回看灯谱" : "第四盏灯 · 宗令" }}
     </button>
     <TidePartners v-if="partner" :key="phase" :phase="phase" :bridge="partner" :busy="busy"
-      :he="scene.say" />
+      :he="scene.say" :casting="!!cord?.art" />
     <img
       v-else-if="game.conclave.rival?.answer !== 'petition'"
       class="rival"
-      src="/art/secret-pact/he-chong-field-v1.webp"
+      :src="cord?.art ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'"
       alt="贺崇"
     />
     <div v-if="!partner && scene.say" class="voice">
       <b>贺崇</b>
       <p>{{ scene.say }}</p>
     </div>
-    <ReturnCord v-if="scene.close && !scene.shore && returnCord(game)" :taut="game.secretPact.preparation === 'anchor'" />
+    <ReturnCord v-if="cord" :taut="game.secretPact.preparation === 'anchor'" />
     <template v-if="reach">
       <div class="lantern" :class="{ double: doubled(game) }"></div>
       <button

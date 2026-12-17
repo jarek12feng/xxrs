@@ -18,7 +18,7 @@ const props = defineProps<{ game: State; busy: boolean; initialLetter?: string }
 const emit = defineEmits<{
   act: [intent: Intent];
   caravan: [];
-  navigate: [destination: Letter["destination"]];
+  navigate: [destination: Letter["destination"] | "cartBoard"];
 }>();
 function atCaravan(id:string) {
   return id.startsWith("stone:") && stoneVisit(props.game) && !activityInterruption(props.game);
@@ -280,14 +280,14 @@ onMounted(() => {
             {{ current.followed ? "取消关注" : "记下此事" }}
           </button>
           <button
-            :disabled="busy"
-            @click="atCaravan(current.id) ? emit('caravan') : emit('navigate', current.id.startsWith('friend:su:') ? 'world' : current.destination)"
+            :disabled="busy || (current.id.startsWith('race:cart:') && !!activityInterruption(game))"
+            @click="atCaravan(current.id) ? emit('caravan') : emit('navigate', current.id.startsWith('race:cart:') ? 'cartBoard' : current.id.startsWith('friend:su:') ? 'world' : current.destination)"
           >
             {{
               atCaravan(current.id) ? "去山下药车旁" : current.id.startsWith("friend:su:") ? "查看古渡去路" : current.destination === "story"
                 ? "回到现场"
                 : current.destination === "arena"
-                  ? "查看擂台与榜单"
+                  ? current.id.startsWith("race:cart:") ? activityInterruption(game) || "去听松看旧车旗" : "查看擂台与榜单"
                   : current.destination === "relationship"
                     ? "查看人物"
                     : current.destination === "sect"

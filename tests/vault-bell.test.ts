@@ -1,3 +1,9 @@
+import { learnedSign } from "../src/qi-journey/vault-trail";
+import { storyRoute } from "../src/wayfaring/story-routes";
+import { completedStoryRoute } from "../src/wayfaring/completed-routes";
+import { answer } from "../src/arena/pei-path";
+import { springRoots } from "../src/arena/spring-seeds";
+import { duelIntent } from "../src/social";
 import { beforeAll, expect, it } from "vitest";
 import {
   createGame,
@@ -234,4 +240,165 @@ it("同一关不能一路抢攻，长春守势能以草换气，剑修守后再�
       expect(attrition.herbs).toBeLessThan(mixed.herbs);
     }
   }
+});
+
+it("守台过招后才识侧道，原价回到残钟，不继承敌伤，不重领巡廊所得", () => {
+  const fight = act(banks.blade, "bell:edge");
+  const instant = act(fight, "withdraw");
+  const retry = { type: "qiJourney", action: "enter:ledge" } as const;
+  expect(instant.qiJourney.vaultTrail).toBeUndefined();
+  expect(dispatch(instant, { ...retry, id: "skip" })).toBe(instant);
+  const struck = act(fight, "strike");
+  const left = act(struck, "withdraw");
+  expect(left.qiJourney.vaultTrail).toEqual({
+    month: left.month,
+    route: "medicine",
+    vigor: banks.blade.qiJourney.vigor,
+    seen: ["elbow"],
+  });
+  expect(migrateSave(JSON.parse(JSON.stringify(left)))).toEqual(left);
+  expect(storyRoute(left, retry)).toMatchObject({
+    months: 1,
+    stones: 10,
+    herbs: 4,
+  });
+  for (const shortage of [{ stones: 9 }, { herbs: 3 }, { injury: 6 }]) {
+    const poor = { ...left, ...shortage };
+    expect(qiQuote(poor, "enter:ledge").error).toBeTruthy();
+    expect(dispatch(poor, { ...retry, id: "poor" })).toBe(poor);
+  }
+  const bank = play(left, retry);
+  expect(bank).toMatchObject({
+    month: left.month + 1,
+    stones: left.stones - 10,
+    herbs: left.herbs - 4,
+    qiJourney: { node: 2, duel: null, vigor: banks.blade.qiJourney.vigor },
+  });
+  expect(dispatch(bank, { ...retry, id: "twice" })).toBe(bank);
+  const replay = act(bank, "bell:edge");
+  expect(replay.qiJourney.duel).toEqual(fight.qiJourney.duel);
+  expect(learnedSign(replay)).toBeUndefined();
+  expect(learnedSign(act(replay, "guard"))).toBeUndefined();
+  expect(learnedSign(act(replay, "discern"))).toBeUndefined();
+  const again = act(replay, "strike");
+  expect(learnedSign(again)).toContain("石肘");
+  expect(qiCombatOptions(again).find((o) => o.id === "guard")?.brief).toContain(
+    "护甲 +3",
+  );
+  expect(qiPreview(again, "guard")!.incoming).toBeLessThan(
+    qiPreview(struck, "guard")!.incoming,
+  );
+  const blocked = act(again, "guard");
+  expect(blocked.qiJourney.last).toContain("顺着旧痕沉肩");
+  expect(learnedSign(blocked)).toBeUndefined();
+  const back = act(blocked, "withdraw");
+  expect(back.qiJourney.vaultTrail?.seen).toEqual(["core", "elbow"]);
+  expect(
+    completedStoryRoute(back, blocked, {
+      type: "qiJourney",
+      action: "withdraw",
+    }),
+  ).toBeNull();
+  let win = blocked;
+  for (let i = 0; i < 3; i++) win = act(win, "strike");
+  expect(win.qiJourney.essence).toBe(true);
+  expect(win.qiJourney.vaultTrail).toBeUndefined();
+  expect(dispatch(win, { ...retry, id: "again" })).toBe(win);
+});
+
+it("败退记下击溃自己的那一式，养伤不抹去，旧档不倒推旧招", () => {
+  let s = act(banks.blade, "bell:edge");
+  expect(
+    migrateSave({ ...s, version: 114 }).qiJourney.vaultTrail,
+  ).toBeUndefined();
+  for (const move of ["strike", "strike", "guard", "discern"] as const)
+    s = act(s, move);
+  expect(s.injury).toBe(banks.blade.injury + 1);
+  expect(s.qiJourney.vaultTrail?.seen).toEqual(["quake"]);
+  expect(() => migrateSave({ ...s, version: 114 })).toThrow();
+  for (const bad of [
+    { month: s.month + 1 },
+    { route: "ledge" },
+    { vigor: 0 },
+    { seen: [] },
+    { seen: ["none"] },
+    { seen: ["quake", "quake"] },
+    { seen: ["quake", "core", "arm"] },
+  ]) {
+    const altered = structuredClone(s);
+    Object.assign(altered.qiJourney.vaultTrail!, bad);
+    expect(validState(altered)).toBe(false);
+    expect(() => migrateSave(altered)).toThrow();
+  }
+  const healed = play(s, { type: "advance", activity: "rest", months: 1 });
+  expect(healed.qiJourney.vaultTrail).toEqual(s.qiJourney.vaultTrail);
+  expect(act(healed, "enter:ledge").qiJourney.node).toBe(2);
+});
+
+it("泉眼落到巩砚手上，九月后才见根须，残钟借根不耗草，争缘归属不变", () => {
+  let s = createGame("周映溪", "wood", 42, "insightful", "female");
+  const wait = (months: number) => {
+    const until = s.month + months;
+    while (s.month < until || s.pending)
+      s = play(
+        s,
+        s.pending
+          ? foundationStep(s)
+          : { type: "advance", activity: "work", months: 1 },
+      );
+  };
+  while (s.qi < 120) s = play(s, foundationStep(s));
+  s = play(s, { type: "arenaScout", flag: true });
+  s = play(s, { type: "arenaStart" });
+  while (s.social.arena.duel)
+    s = play(s, { type: "arenaTurn", stance: duelIntent(s)! });
+  wait(6);
+  const start = s;
+  s = play(start, {
+    type: "arenaRace",
+    race: "spring",
+    move: answer(start, "spring"),
+  });
+  wait(9);
+  expect(springRoots(s)).toBe(false);
+  s = start;
+  wait(14);
+  expect(s.social.arena.races?.spring?.move).toBe("late");
+  wait(9);
+  expect(springRoots(s)).toBe(true);
+  s = play(start, { type: "arenaRace", race: "spring", move: "hold" });
+  wait(8);
+  expect(springRoots(s)).toBe(false);
+  wait(1);
+  expect(springRoots(s)).toBe(true);
+  while (s.qiJourney.gates !== 1 || s.qiJourney.node !== 2)
+    s = play(s, foundationStep(s));
+  expect(bellPlan(s, "bell:root")).toMatchObject({
+    herbs: 0,
+    recovery: 22,
+    error: "",
+  });
+  expect(qiQuote(s, "bell:root").settlement.cost.herbs).toBe(0);
+  const battle = act(s, "bell:root");
+  expect(battle.herbs).toBe(s.herbs);
+  expect(battle.social.arena.races).toEqual(s.social.arena.races);
+});
+
+it("另走正门时沿用旧招记忆，改走识阵后重试不再扣药草", () => {
+  const first = act(act(act(banks.blade, "bell:edge"), "strike"), "withdraw");
+  let s = act(first, "enter:array");
+  expect(s.qiJourney.node).toBe(1);
+  while (s.qiJourney.duel) s = play(s, foundationStep(s));
+  expect(s.qiJourney.node).toBe(2);
+  const next = act(act(s, "bell:edge"), "strike");
+  expect(learnedSign(next)).toContain("石肘");
+  const left = act(next, "withdraw");
+  expect(left.qiJourney.vaultTrail).toMatchObject({
+    route: "array",
+    seen: ["elbow"],
+  });
+  expect(
+    storyRoute(left, { type: "qiJourney", action: "enter:ledge" }),
+  ).toMatchObject({ herbs: 0, stones: 10 });
+  expect(act(left, "enter:ledge").herbs).toEqual(left.herbs);
 });

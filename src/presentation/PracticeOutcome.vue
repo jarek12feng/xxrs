@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatStones } from '../economy';
+import { letterTrace } from './retreat/news';
 import { retreatSpan } from './retreat/timeline';
 import { practiceOutcomeNames, type PracticeOutcome } from './practice-outcome';
 const props=defineProps<{outcome:PracticeOutcome;running:boolean}>();
@@ -26,6 +27,7 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
       </div>
     </dl>
     <p v-else>此番修行，尚无新的进益。</p>
+    <p v-if="mail && letterTrace(mail.id)" class="mail-trace">{{letterTrace(mail.id)}}</p>
     <button v-if="mail" class="open-letter" @click="$emit('letter',mail.id)">
       <span>{{mail.sender}} · {{waiting}}</span>
       <strong>{{mail.title}}</strong><b>拆信</b>
@@ -35,6 +37,7 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
   </section>
 </template>
 <style scoped>
+.mail-trace { font:15px/1.6 serif; margin:6px 0; color:#e0d5ba; }
 .open-letter{display:grid;align-items:center;text-align:left;grid-template-columns:1fr auto;column-gap:8px;width:100%;margin:9px 0;padding:7px 12px;background:linear-gradient(115deg,#fff2c8,#d5bc85);color:#372516;border:1px solid #dec58f;font:16px/1.45 serif;cursor:pointer}
 .open-letter span{font-size:14px}
 .open-letter b{grid-area:1/2/3/3;padding:3px 6px;border:1px solid #8c3926;color:#8c3926}

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { recognitionView } from "./view";
+import { cartHelp } from "../arena/cart-banner";
 import { escortPressure } from "./escort-pressure";
 import {
   recognitionQuote,
@@ -15,6 +16,7 @@ import type { DeedTier, Method } from "./state";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const view = computed(() => recognitionView(props.game));
+const help = computed(() => cartHelp(props.game));
 const pressure = computed(() => escortPressure(props.game));
 const quote = (action: RecognitionAction) =>
   recognitionQuote(props.game, action);
@@ -95,6 +97,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
                 : "中期取材炼元、办过筑基药运并受任主事后，可主持远路。"
           }}
         </p>
+        <small v-if="tier === 0 && help">{{help === "bell" ? "末车铃 · 备药已省灵草一株" : "分旗法 · 凭本领护路的报酬已加两块灵石"}}</small>
         <div class="recognition-actions">
           <button
             v-for="method in methods"

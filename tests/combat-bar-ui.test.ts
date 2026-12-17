@@ -142,3 +142,21 @@ it.each([
     expect(document.activeElement).toBe(expected);
   } finally { app.unmount(); host.remove(); }
 });
+
+it("战报、提示和推演共享一个互斥展开组", () => {
+  const host = document.createElement("div");
+  const app = createApp(CombatBar, {
+    turn: 3, player: 51, playerMax: 70, enemy: 25, enemyMax: 80,
+    enemyName: "守珠傀儡", tell: "浅槽里起了白沫", lastExchange: "贺崇抛缆",
+    help: "潮将至", options: [{id:"guard",label:"守势",preview:"承伤 2"}]
+  });
+  app.mount(host);
+  try {
+    const groups = [...host.querySelectorAll(".combat-reference details")].map(d => d.getAttribute("name"));
+    expect(groups).toHaveLength(3);
+    expect(groups[0]).toBeTruthy();
+    expect(new Set(groups).size).toBe(1);
+  } finally {
+    app.unmount();
+  }
+});

@@ -8,6 +8,7 @@ import type { peerRace, raceMemories } from "./peer-race";
 import { bridgeEddy, bridgeResult } from "./bridge-eddy";
 import BridgeEddy from "./BridgeEddy.vue";
 import { useSceneScore } from "../presentation/scene-score";
+import { springRoots } from "./spring-seeds";
 import PeerSprite from "./PeerSprite.vue";
 
 type Race = NonNullable<ReturnType<typeof peerRace>>;
@@ -22,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ act: [intent: Intent]; leave: [] }>();
 const observeLabel = { spring: "细看泉眼", bridge: "细看剑痕", ford: "细看水路" };
 const prizeIcon = { spring: "herbs", bridge: "spirit-stone", ford: "route-map" };
+const rootsOpen = ref(false);
 const observing = ref(false);
 const water = computed(() => bridgeEddy(props.game));
 const visit = shallowRef<ReturnType<typeof bridgeEddy>>(props.fromFlag && !props.race ? water.value : undefined);
@@ -111,6 +113,10 @@ watch(() => props.locked, locked => {
     <details v-for="memory in past" :key="memory.id" class="memory" :open="!race || !!result">
       <summary>第{{ memory.month }}月 · {{ memory.title }} · {{ memory.owner === 'player' ? '你' : memory.name }}得手</summary>
       <p>{{ memory.line }}</p>
+      <template v-if="memory.id==='spring' && springRoots(game)">
+        <button :aria-expanded="rootsOpen" :disabled="locked" @click="rootsOpen=!rootsOpen">{{rootsOpen?'合起车辕拓样':'细看车辕拓样'}}</button>
+        <p v-if="rootsOpen">两粒草籽只活了一粒。细根伏在木纹上，粗的那条竟把铜箍顶开了。旁边一行小字。「根不怕压。钟底下那层青苔，你也试试。巩砚」</p>
+      </template>
       <p v-if="memory.id === 'bridge' && game.social.arena.bridgeLesson">断桥回缆 · {{ bridgeResult(game) }}</p>
     </details>
   </section>

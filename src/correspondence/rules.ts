@@ -1,3 +1,4 @@
+import { cartPeriod } from "../arena/cart-banner";
 import { pastStone, stoneLessons } from "../qi-journey/breath-stone";
 import { floodRoad } from "../qi-journey/high-water";
 import { raceStatus } from "../arena/race-mail";
@@ -71,6 +72,11 @@ export function messageStatus(s: State, l: Letter): string {
     if (road === "ridge") return "药队已凿通山路";
     if (!road || s.realm) return "山下旧信";
     if (l.expires) return "听松山下 · 余" + (l.expires - s.month) + "月";
+  }
+  if (l.id.startsWith("race:cart:")) {
+    if (cartPeriod(s) === "passed") return "听松擂台 · 旧车旗已换了掌旗人";
+    if (s.social.arena.cartLesson) return "已教过老三 · 旧车旗";
+    return "听松擂台 · 巩砚在车旁等你";
   }
   if (l.id.startsWith("race:")) {
     const resolved = raceStatus(s,l.id);

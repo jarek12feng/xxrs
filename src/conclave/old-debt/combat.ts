@@ -22,6 +22,7 @@ export function fightWarning(s: State, when?: number) {
   const mirror = mirrorWarning(s);
   if (!s.conclave.rival && (s.conclave.location === "vault" || !oldGrudge(s)))
     return mirror ? " · " + mirror : "";
+  const cord = returnCord(s);
   const n = tideCost(s, when) * unit;
   return (
     " · " +
@@ -30,7 +31,8 @@ export function fightWarning(s: State, when?: number) {
     (n > 0 ? " +" : "最多减 ") +
     Math.abs(n) +
     (mirror ? "。" + mirror : "") +
-    (returnCord(s) ? " · 第三合贺崇会从侧岸抛缆" : "")
+    (cord ? " · 第三合贺崇会从侧岸抛缆" : "") +
+    (cord?.art ? "，留神第四合的变招" : "")
   );
 }
 export function tideEffect(s: State) {

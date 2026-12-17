@@ -1,4 +1,8 @@
 import type { State } from "./world";
+import type { Letter } from "./correspondence/state";
+import { deliveredLetters } from "./correspondence/digest";
+import { letterTrace } from "./presentation/retreat/news";
+import { retreatLetter } from "./presentation/retreat/timeline";
 
 // Separate prose channels keep the selection stable without consuming gameplay RNG.
 function pick(lines: readonly string[], seed: number, month: number, channel: number): string {
@@ -55,7 +59,7 @@ const durationReturns = [
 ] as const;
 
 /** Transient return impressions from actual elapsed time and saved work, never new world events. */
-export function retreatReturn(before: State, after: State): string[] {
+export function retreatReturn(before: State, after: State, arrived?: Letter[]): string[] {
   if (
     after.month - before.month < 12 ||
     after.status !== "alive" ||
@@ -67,8 +71,10 @@ export function retreatReturn(before: State, after: State): string[] {
   const elapsed = after.month - before.month;
   const season = Math.floor((after.month % 12) / 3);
   const duration = elapsed >= 120 ? 2 : elapsed >= 36 ? 1 : 0;
+  const letter = retreatLetter(arrived ?? deliveredLetters(before, after), after.month);
+  const news = letter && letterTrace(letter.id);
   const notes = [
-    `${pick(seasonalReturns[season]!, before.seed, after.month, 1)}${pick(durationReturns[duration]!, before.seed, after.month, 2)}`,
+    `${pick(seasonalReturns[season]!, before.seed, after.month, 1)}${news ?? pick(durationReturns[duration]!, before.seed, after.month, 2)}`,
   ];
   if (after.realm !== 1) return notes;
   const q = after.foundationJourney;

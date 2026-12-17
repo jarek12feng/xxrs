@@ -196,13 +196,18 @@ it("minor breakthroughs report the actual newly usable ability", () => {
   expect(receipt.title).toContain("炼气后期");
   expect(receipt.notes.join("")).toContain("省下护脉草药");
   expect(receipt.notes.join("")).toContain("遇上内府逆流，也可行气穿过");
+  expect(before.journey.branch).toBe("none");
   const appointed = send(before, { kind: "appoint" });
   expect(
     actionReceipt(before, appointed, {
       type: "recognition",
       action: { kind: "appoint" },
     })?.returnTo,
-  ).toBe("sect");
+  ).toBe("caravan");
+  const disciple = mid();
+  disciple.journey.branch = "jian";
+  const accept = {kind:"appoint"} as const;
+  expect(actionReceipt(disciple,send(disciple,accept),{type:"recognition",action:accept})?.returnTo).toBe("sect");
 });
 
 it.each(['stones', 'contribution'] as const)('rejects work before spending time or herbs when %s rewards overflow', (resource) => {

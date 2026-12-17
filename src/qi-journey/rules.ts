@@ -1,3 +1,4 @@
+import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-trail";
 import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
@@ -68,6 +69,7 @@ export function qiGoal(s: State) {
     return "经脉与凝元已稳，当前目标是筹备筑基。须修至圆满、备好筑基丹，固本至根基12并养好伤势，再择时叩关。";
   if (q.gates === 1) {
     const vault = vaultPreparation(s);
+    if (q.vaultTrail && vault.ready) return "凝元晶髓仍在台上。可循旧痕回去，或重闯巡廊。";
     const next = vault.qiMissing
       ? `凝元还差 ${vault.qiMissing} 修为。到内府路标可查看入府条件。`
       : !vault.hasMap ? vault.mapHint
@@ -131,7 +133,8 @@ function qiRequirementError(s: State, a: QiAction): string {
   }
   if (q.gates >= 2) return "已完成凝元，准备筑基";
   if (a.startsWith("enter:")) {
-    const r = a.slice(6) as QiRoute;
+    const r = a === "enter:ledge" ? q.vaultTrail?.route : a.slice(6) as QiRoute;
+    if (!r || (a === "enter:ledge" && q.gates !== 1)) return "尚未摸到台下的侧道";
     if (!["medicine", "sword", "array"].includes(r)) return "未知入谷准备";
     if (q.essence) return "材料已经取到，先炼化";
     if (!preparationReady(s))
@@ -174,7 +177,7 @@ export function qiQuote(s: State, a: QiAction) {
   }
   if (a.startsWith("enter:")) {
     settlement.cost.stones = qiSites[s.qiJourney.gates]?.fee ?? 0;
-    if (a === "enter:medicine") settlement.cost.herbs = qiEntryMedicineHerbs;
+    if (a === "enter:medicine" || (a === "enter:ledge" && s.qiJourney.vaultTrail?.route === "medicine")) settlement.cost.herbs = qiEntryMedicineHerbs;
   }
   if (isRefinement(a)) settlement.cost = refinementCost(a);
   if (a === "commission:herbs") { settlement.cost.herbs = 4; settlement.reward.stones = 16; }
@@ -238,6 +241,8 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const beat = qiBeat(s, e.identity, e.pattern);
   const response = beat?.adjustments?.[move];
   if (response) adjustments.push(response);
+  if (move === "guard" && learnedSign(s))
+    adjustments.push(familiarGuard);
   // Against beasts, guarding is a real defensive choice even outside the ideal tell.
   // Constructs already apply their own guard tradeoff in the combat engine.
   if (e.kind === "妖兽" && move === "guard") {
@@ -345,6 +350,7 @@ export function runQiJourney(
   const q = s.qiJourney;
   if (!isPersonAction(a) && !isPreparationAction(a) && q.node !== 2 && settleResources(s, quote.settlement.cost, quote.settlement.reward).error) return input;
   if (a === "withdraw") {
+    rememberVault(input, s, false);
     q.node = 0;
     q.duel = null;
     q.valleyTrial = null;
@@ -373,6 +379,11 @@ export function runQiJourney(
     const k = a.slice(11) as keyof typeof commissions;
     q.commissions.push(k);
     q.last = k === "healing" ? commissions[k].text : caravanHandover(s, k);
+  } else if (a === "enter:ledge") {
+    q.route = q.vaultTrail!.route;
+    q.node = 2;
+    q.vigor = ledgeVigor(s, qiPower(s).hp);
+    q.last = "你摸着退路上的凿痕，贴壁绕过巡廊。石傀的脚步声渐远，眼前又是那口残钟。";
   } else if (a.startsWith("enter:")) {
     q.route = a.slice(6) as QiRoute;
     q.node = 1;
@@ -424,6 +435,7 @@ export function runQiJourney(
       } else {
         q.node = 0;
         q.duel = null;
+        delete q.vaultTrail;
         q.essence = true;
         if (q.gates === 0) {
           if (q.people.scoutReward === "none") q.people.scales = true;
@@ -444,6 +456,7 @@ export function runQiJourney(
       d.effect = fieldAction ? "none" : a;
       q.last += `自身气势 −${p.incoming}${p.healing ? `、回气 +${p.healing}` : ""}。${fieldAction ? "" : glancing?.note ? p.note?.replace(glancing.note, "") : p.note}`;
       if (turn.outcome === "loss") {
+        rememberVault(input, s, true);
         q.duel = null;
         q.node = 0;
         q.valleyTrial = null;

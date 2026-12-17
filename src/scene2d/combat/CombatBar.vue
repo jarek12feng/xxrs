@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import AutoDuel from "./AutoDuel.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 export interface CombatOption {
@@ -39,6 +39,7 @@ const props = withDefaults(
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
+const referenceGroup = useId();
 const artsOpen = ref(false);
 const autoOpen = ref(false);
 watch(() => props.autoBattle?.key, () => autoOpen.value = false);
@@ -105,12 +106,12 @@ function retreat() {
       </button>
     </div>
     <div v-if="lastExchange || help || forecasts.length" class="combat-reference">
-      <details v-if="lastExchange" class="combat-help"><summary>上一合</summary><p>{{ lastExchange }}</p></details>
-      <details v-if="help" :key="enemyName" class="combat-help">
+      <details v-if="lastExchange" class="combat-help" :name="referenceGroup"><summary>上一合</summary><p>{{ lastExchange }}</p></details>
+      <details v-if="help" :key="enemyName" class="combat-help" :name="referenceGroup">
         <summary>应对提示</summary>
         <p>{{ help }}</p>
       </details>
-      <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help">
+      <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help" :name="referenceGroup">
         <summary>本合推演</summary>
         <slot name="forecast" />
         <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>
@@ -243,6 +244,21 @@ function retreat() {
   .dual-mode .combat-commands:not(.art-commands) { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(140px,.7fr); }
   .dual-mode .combat-commands:not(.art-commands) .combat-retreat {
     grid-column:auto; justify-self:stretch; align-content:center; white-space:normal;
+  }
+}
+/* Keep all summaries reachable while a long exchange scrolls underneath. */
+@supports selector(details::details-content) {
+  .combat-reference { align-content:flex-start; }
+  .combat-help { display:contents; }
+  .combat-help summary { padding:4px 0; }
+  .combat-help[open] summary { color:#ffdc83; }
+  .combat-help::details-content {
+    order:1;
+    flex:1 0 100%;
+    min-width:0;
+    max-height:min(82px,11dvh);
+    overflow-y:auto;
+    scrollbar-width:thin;
   }
 }
 </style>

@@ -7,6 +7,7 @@ const props = defineProps<{
   phase: "cords" | "slot" | "won" | "shared" | "lost" | "passed";
   he: string;
   busy: boolean;
+  casting?: boolean;
 }>();
 const asking = ref(false);
 const drawing = computed(() => props.phase === "cords" || props.phase === "slot");
@@ -34,7 +35,7 @@ const pei = computed(() => {
       <b>裴逐风</b>
     </button>
     <button type="button" class="he" :aria-pressed="!asking" aria-label="贺崇" :disabled="busy" @click="asking=false">
-      <img :src="drawing && !asking ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'" alt="贺崇" />
+      <img :src="(drawing || casting) && !asking ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'" alt="贺崇" />
       <b>贺崇</b>
     </button>
     <div class="conversation" aria-live="polite">

@@ -84,6 +84,7 @@ export function debtScene(s: State) {
     shared = result(s) === "shared";
   const shore = atPlatform(s);
   const close = shore ? !!r.answer : !!result(s);
+  const cord = close && !shore ? returnCord(s) : undefined;
   const stake = tideCost(s) * combatUnit(2);
   const choices: { action: DebtMove; label: string }[] = [];
   let place = "",
@@ -92,7 +93,7 @@ export function debtScene(s: State) {
     cost = "";
   if (close) {
     trace = debtReceipt(s);
-    if (!shore) say = returnCord(s)?.say ?? "";
+    if (!shore) say = cord?.say ?? "";
     cost = shore
       ? bindsLightning(r.answer)
         ? (r.answer === "contest" ? "已立生死约。" : "阳符已越界。") +
@@ -227,6 +228,8 @@ export function debtScene(s: State) {
     trace,
     cost,
     choices,
+    partner,
+    cord,
     shore,
     close,
   };

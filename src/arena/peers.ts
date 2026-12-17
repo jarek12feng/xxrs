@@ -1,3 +1,4 @@
+import { cartPeriod } from "./cart-banner";
 import { peiPath, raceOwner } from "./pei-path";
 import { rematchForm, type RematchForm } from "./peer-rematch";
 import { peerDates, withinPeerYears } from "./peer-dates";
@@ -53,6 +54,16 @@ export const replies = {
 export function peerLesson(s: State, peer: ReturningPeer): Lesson {
   const step = flagStep(s);
   if (peer.id === "gongyan") {
+    const period = cartPeriod(s);
+    if (period)
+      return {
+        greeting: period === "passed" ? "旗交了。如今我两手空空，倒能腾出一只手来让你了。来！" : "老三催我交旗，早晚两趟，净拉着我练下坡。你瞧，我如今还得拿肩膀扛么？",
+        tell: "巩砚侧身留出半边路，背在身后的手却悄悄扣住了腰带。正面一只手，五指松开。",
+        answer: "cross",
+        met: "你从空处抢过，巩砚搭向你腰带的手捞了个空。「比老三溜得还快！」",
+        missed: "那只手绕过来，一提一带。你在原地转了半圈，正对上巩砚的笑脸。",
+        parting: period === "passed" ? "听，新车队回来了。往常这个点，我才刚下坡。" : "嘘，别告诉老三。明儿他还得跟我练。",
+      };
     if (peer.seasoned)
       return {
         greeting:

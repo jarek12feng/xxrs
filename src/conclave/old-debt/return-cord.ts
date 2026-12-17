@@ -1,5 +1,10 @@
 import type { State } from "../../world";
 import type { Move } from "../../combat";
+import {
+  returningArt,
+  followThrough,
+  resolveFollowThrough,
+} from "./returning-art";
 import { result } from "./record";
 
 const forms = {
@@ -24,30 +29,53 @@ export function returnCord(s: State) {
   const prep = s.secretPact.preparation;
   if (!s.conclave.rival || s.conclave.depth || prep === "none") return;
   const claim = result(s);
-  if (claim === "won" || claim === "lost") return forms[prep];
+  if (claim !== "won" && claim !== "lost") return;
+  const form = forms[prep];
+  const practice = returningArt(s);
+  return { ...form, art: practice?.art, say: practice?.say ?? form.say };
+}
+
+// Old battles without a recorded sequence still see the original exchange.
+// Keep the actor, visible tell and preview on the same committed round.
+export function cordStage(s: State) {
+  const d = s.conclave.duel;
+  if (d?.kind !== "vault" || d.index !== 0 || (d.turn !== 2 && d.turn !== 3))
+    return;
+  const form = returnCord(s);
+  if (!form) return;
+  const art = d.effort ? form.art : undefined;
+  return {
+    form,
+    art,
+    throwing: d.turn === 2,
+    caught: d.effect === form.answer,
+  };
 }
 
 export function cordTell(s: State) {
-  const d = s.conclave.duel;
-  if (d?.kind !== "vault" || d.index !== 0 || (d.turn !== 2 && d.turn !== 3)) return "";
-  const form = returnCord(s);
-  if (!form) return "";
-  if (d.turn === 2) return form.tell;
-  // A fourth-round save from before this encounter has no cord to recall.
-  const echo = d.effect === form.answer ? form.caught : form.missed;
+  const stage = cordStage(s);
+  if (!stage) return "";
+  const { form, art, throwing, caught } = stage;
+  if (throwing) return form.tell + (art ? "左手未松。" : "");
+  if (art) return followThrough(art, caught).tell;
+  const echo = caught ? form.caught : form.missed;
   return s.conclave.last.includes(echo) ? "方才" + echo : "";
 }
 
 export function cordTurn(s: State, move: Move) {
-  const d = s.conclave.duel;
-  if (d?.kind !== "vault" || d.index !== 0 || d.turn !== 2) return [];
-  const form = returnCord(s);
-  if (!form) return [];
+  const stage = cordStage(s);
+  if (!stage) return [];
+  const { form, art, throwing, caught } = stage;
+  if (!throwing) return art ? [resolveFollowThrough(art, caught, move)] : [];
   const counter = move === form.answer;
-  return [{
-    phase: "exchange" as const,
-    damage: counter ? 8 : 0,
-    incoming: counter ? -4 : 4,
-    note: counter ? form.caught + "借缆伤害 +8、承伤 −4。" : form.missed + "承伤 +4。",
-  }];
+  return [
+    {
+      phase: "exchange" as const,
+      damage: counter ? 8 : 0,
+      incoming: counter ? -4 : 4,
+      note: counter
+        ? form.caught + "借缆伤害 +8、承伤 −4。"
+        : form.missed + "承伤 +4。",
+    },
+  ];
 }

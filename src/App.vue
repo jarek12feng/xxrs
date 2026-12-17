@@ -699,9 +699,10 @@ function openFamilyTrail() {
     atlasMode.value = "explore";
   }
 }
+const cartBoard = ref(false);
 const fieldBoard = ref(false);
 function openPanel(target: string) {
-  const id = target === "equipment" ? "inventory" : target === "fieldBoard" ? "arena" : target;
+  const id = target === "equipment" ? "inventory" : target === "fieldBoard" || target === "cartBoard" ? "arena" : target;
   if (id === "sect" && game.value?.journey.branch === "none") return;
   if(game.value && !hasCultivationKit(game.value) && ['inventory','skills','gear','queue','arena','break'].includes(id))return;
   if (ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
@@ -717,6 +718,7 @@ function openPanel(target: string) {
     journalPlace.value = visible?.textContent?.trim() ||
       (view.value === "story" && game.value ? currentLandmark(game.value).title : currentScene.value.name);
   }
+  cartBoard.value = target === "cartBoard";
   fieldBoard.value = target === "fieldBoard";
   inventoryEquipment.value = target === "equipment";
   dialog.value = id;
@@ -1486,7 +1488,8 @@ onMounted(async () => {
             titleScreen.value ? null : game.value,
             dialog.value,
             currentScene.value.name,
-            !ui.history && view.value === "story" ? audioChapter.value : undefined,
+            !ui.history && view.value === "story" && !(dialog.value === "arena" && panelScore.value)
+              ? audioChapter.value : undefined,
             endingAudio.stage.value,
             dialog.value === "arena" ? panelScore.value?.music : visibleScore.value?.music,
           ),
@@ -2273,6 +2276,7 @@ onUnmounted(() => {
           v-else-if="worldTab && game"
           :key="worldTab"
           :initial-tab="worldTab"
+          :initial-cart="cartBoard && worldTab === 'arena'"
           :initial-race="fieldBoard && worldTab === 'arena'"
           :atlas-mode="atlasMode"
           @update:atlas-mode="setAtlasMode"

@@ -1,3 +1,4 @@
+import { letterTrace } from './news';
 import type { Intent, State } from '../../core';
 import type { Letter } from '../../correspondence/state';
 import { importantLetter } from '../../correspondence/digest';
@@ -5,12 +6,16 @@ import type { PlaybackFrame } from '../actor-action/playback';
 
 export type RetreatLetter = Pick<Letter, "id" | "received" | "title" | "sender" | "expires">;
 
-// One envelope on the sill. Favour an approaching deadline, then the newest personal news.
+// One envelope on the sill. Favour an approaching deadline, then a turning point over a routine notice.
 export function carryLetter(previous: RetreatLetter | undefined, next: RetreatLetter | undefined, month: number) {
   if (!next || next.received > month) return previous;
   if (!previous) return next;
   const due = (l: RetreatLetter) => l.expires && l.expires > month ? l.expires : Infinity;
-  if (due(previous) === due(next)) return previous.received >= next.received ? previous : next;
+  if (due(previous) === due(next)) {
+    if (due(next) === Infinity && !!letterTrace(previous.id) !== !!letterTrace(next.id))
+      return letterTrace(next.id) ? next : previous;
+    return previous.received >= next.received ? previous : next;
+  }
   return due(previous) < due(next) ? previous : next;
 }
 

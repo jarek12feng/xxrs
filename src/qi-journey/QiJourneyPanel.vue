@@ -2,6 +2,8 @@
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import { learnedSign } from "./vault-trail";
+import VaultRetry from "./VaultRetry.vue";
 import { qiReturnFeedback } from "./return-feedback";
 import { useQiBattlePresentation } from "./battle-presentation";
 import QiLessonFeedback from "./QiLessonFeedback.vue";
@@ -220,6 +222,7 @@ function inspectSite(site:"prepare"|"caravan") {
   active.value = site;
 }
 defineExpose({ inspectSite });
+const familiar = computed(()=>learnedSign(props.game));
 const returned = computed(()=>qiReturnFeedback(props.game));
 const stageKey = computed(() => `qi-${visibleQ.value.gates}-${visibleQ.value.node}-${!!visibleQ.value.essence}`);
 const merchantGreeting = computed(() => props.game.qi < 120
@@ -282,7 +285,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
   <BreathStoneScene v-else-if="stone && atStone" :game="game" :visit="stone" :busy="busy"
     @sound="emit('sound',$event)" @choose="act" @leave="atStone=false" />
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies', 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
-    :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
+    :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : q.vaultTrail && returned ? '凝元内府 · 石壁旧痕' : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
     <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <PaintedSceneTargets v-if="!q.duel && !battleResult && !q.essence" ref="paintedRoute" :points="[q.node ? crossing : mountainRoad]"
@@ -297,12 +300,13 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
-      <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
+      <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast>
           <p v-if="firstSpring">{{ q.duel.effect === 'discern'
             ? (q.duel.turn ? '来势已明，本合可细算气势消长。' : '浅滩水清，青蟒的起落看得分明。')
             : '先估出招后的余力。凝神辨影后，下一合看得更清。' }}</p>
-          <p v-if="q.gates === 1 && q.node === 3">{{ q.duel.effect === 'discern'
+          <p v-if="familiar">你记得这一式。本合可细算气势消长，守势护甲额外 +3。</p>
+          <p v-else-if="q.gates === 1 && q.node === 3">{{ q.duel.effect === 'discern'
             ? '阵路已明，本合可细算气势消长。' : '留意石甲开合。辨影后，下一合可看清气势消长。' }}</p>
           <p v-if="swordHint">{{ swordHint }}</p>
         </template>
@@ -327,6 +331,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <template v-if="returned && !active && !battleResult" #status>
       <QiSpringRetry v-if="returned.spring" :game="game" :busy="busy" :retry="returned.spring"
         @act="emit('act', $event)" @inspect="select('journey')" />
+      <VaultRetry v-else-if="q.vaultTrail" :game="game" :busy="busy" compact @enter="act('enter:ledge')" @act="emit('act',$event)" @inspect="select('journey')" />
       <span v-else aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span>
     </template>
     <template #notes>
@@ -413,7 +418,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <QiSpringEntry v-else-if="active === 'journey' && q.gates === 0 && !q.node && prepared"
       :game="game" :busy="busy" @enter="act" :herb-receipt="herbReceipt" @buy-herbs="buyHerbs" />
     <QiVaultEntry v-else-if="active === 'journey' && q.gates === 1 && !q.node"
-      :game="game" :busy="busy" @enter="act" @cultivate="emit('facilities')"
+      :game="game" :busy="busy" @enter="act" @act="emit('act',$event)" @cultivate="emit('facilities')"
       @equip="emit('act', { type: 'equip', technique: $event })"
       @prepare="select('prepare')" @cave="openNarrative(true)" />
     <button v-if="q.node && !(q.node === 2 && firstSpring && active === 'journey')" :disabled="busy" @click="act('withdraw')">

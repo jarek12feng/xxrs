@@ -113,6 +113,8 @@ export function gameAudioScene(
         return { music: "crooked-stroke", ambient: null };
       return { music: "hollow-stone", ambient: null };
     }
+    if (panel === "arena" && !chapter && (sceneScore === "cart-bells" || sceneScore === "homeward-cart" || sceneScore === "empty-yard"))
+      return { music:sceneScore, ambient:sceneScore === "empty-yard" ? "mountain-wind" : "market-hum" };
     if (panel === "arena" && (sceneScore === "one-brush" || sceneScore === "two-brushes"))
       return { music:sceneScore, ambient:"waterside" };
     if (panel === "arena" && s.social.arena.wins < 3)

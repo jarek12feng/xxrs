@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { techniques } from '../techniques/catalog';
 import { floodPassage } from './high-water';
-import type { State } from '../world';
+import VaultRetry from "./VaultRetry.vue";
+import type { Intent, State } from '../world';
 import { qiRoutes, qiSites } from './content';
 import { qiPower, qiQuote } from './rules';
 import type { QiRoute } from './state';
@@ -11,7 +12,8 @@ import { vaultPreparation } from './vault-preparation';
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
   equip: [id: "guard" | "lantern"];
-  enter: [action: `enter:${QiRoute}`];
+  act:[intent:Intent];
+  enter: [action: `enter:${QiRoute}` | "enter:ledge"];
   cultivate: [];
   prepare: [];
   cave: [];
@@ -52,12 +54,14 @@ const approaches = computed(() => progress.value.ready
       </div>
     </template>
     <template v-else>
+      <VaultRetry v-if="game.qiJourney.vaultTrail" :game="game" :busy="busy" @enter="emit('enter','enter:ledge')" @act="emit('act',$event)" />
+      <h4 v-if="game.qiJourney.vaultTrail">重走巡廊</h4>
       <div v-if="availableSupport.length" class="vault-support">
         <span>辅修空缺</span>
         <button v-for="id in availableSupport" :key="id" type="button" :disabled="busy"
           @click="emit('equip', id)">装配{{ techniques[id].name }} · {{ id === 'guard' ? '护体' : '辨影' }}</button>
       </div>
-      <p v-else>过巡廊后可用淬脉行气穿阵，再战守台傀儡。</p>
+      <p v-else-if="!game.qiJourney.vaultTrail">过巡廊后可用淬脉行气穿阵，再战守台傀儡。</p>
       <p>入府一月，花 {{ site.fee }} 灵石。现有灵石 {{ game.stones }}、灵草 {{ game.herbs }} 株。</p>
       <div class="vault-approaches">
         <button v-for="option in approaches" :key="option.action"

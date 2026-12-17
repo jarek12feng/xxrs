@@ -113,7 +113,9 @@ export function useStoryTravel(
     }
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
       // The saved encounter presents its own full-screen arrival and turn controls.
-      if (plan.domain === "escort" && next.expedition.duel) clearRoute();
+      if ((plan.domain === "escort" && next.expedition.duel) ||
+          (plan.intent.type === "qiJourney" && plan.intent.action === "enter:ledge" && next.qiJourney.node===2))
+        clearRoute();
       else arrived.value = true;
     }
   });

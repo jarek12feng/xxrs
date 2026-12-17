@@ -16,6 +16,7 @@ import { recordedRescueLine } from "./rescue-line";
 import { foundationSetback } from "./setback-feedback";
 import SetbackFeedback from "./SetbackFeedback.vue";
 import { monthlyWorkIncome } from "../preparation-rates";
+import { scoutReturn, type ScoutGesture } from "./scout-return";
 import CoreBench from "./CoreBench.vue";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
 import {oldFriendAt} from '../qi-journey/people';
@@ -521,6 +522,7 @@ function selectObject(id: string, focusOptions = false) {
     ? { x: estateDay.value.worker.foot.x < 47 ? 16 : 80, y: 88 }
     : atWork && estateHost.value
     ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
+    : id === "scout" && apprentice.value ? {x:51,y:88}
     : (id === "smith" || id === "scout") && target ? {x:target.x-9,y:88} : id === "estate-worker" && worker.value
     ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
     : inWellRoom.value && id === "encounter" ? {x:53,y:86}
@@ -568,6 +570,10 @@ watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyRe
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
 const campWitness = computed(() => props.mode === "journey" ? rescueCampWitness(props.game) : undefined);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
+const scoutGesture = ref<ScoutGesture>();
+watch(active, () => { scoutGesture.value = undefined; });
+const apprentice = computed(() => oldFriends.value && !q.value.duel
+  ? scoutReturn(props.game, active.value === "scout", scoutGesture.value) : undefined);
 const snowPayoffAvailable = computed(() => props.mode === "journey" && q.value.location === "snow" && q.value.won.includes("deer") && props.game.secretPact.site === "away" && !q.value.duel);
 const snowApproach = computed(() => props.mode === "journey" && q.value.location === "snow" && !presentation.value.speaker);
 const boatmanPresent = computed(() => props.mode === 'journey' && !q.value.duel &&
@@ -602,7 +608,7 @@ const hotspots = computed(() => [
     x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 89 : 44, y: appointmentLocation.value === "snow" ? 49 : 67 }] : []),
   ...(campWitness.value ? [{ id:"camp-witness", label:campWitness.value.name, kind:"person" as const, speaker:campWitness.value.name,
     speech:campWitness.value.words, actor:campWitness.value.actor, x:campWitness.value.foot.x, y:53, foot:campWitness.value.foot }] : []),
-  ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),oldFriendAt(props.game,"scout",70)] : []),
+  ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),apprentice.value?.spot ?? oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowClosureArt(props.game, closure.value.outcome, closure.value.done) : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
   ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',labelOnly:true,x:58,y:57}] : []),
@@ -831,6 +837,13 @@ function cultivationOutlookAct(intent: Intent) {
       </template>
       <template #prop-cache><StoneCasket :open="!!game.itemGrowth.ring" /></template>
       <template #world="{ choose }">
+        <button v-if="apprentice && active === 'scout'" type="button" class="scout-basket"
+          :aria-label="'药篓 · ' + apprentice.action" :aria-pressed="scoutGesture === 'pack'"
+          :disabled="busy || scoutGesture === 'pack'" @click.stop="scoutGesture='pack'">
+          <img src="/art/initiation/ferry-drift-basket.webp" alt="" />
+          <img v-if="scoutGesture==='pack' && game.qiJourney.people.scoutReward==='medicine'"
+            src="/art/initiation/ferry-herb-pouch.webp" alt="" />
+        </button>
         <SeasonAir v-if="atEstate && !atNursery && !sceneBattle" :month="game.month" />
         <EstateHands v-if="estateHands && estateDay && !sceneBattle" :hands="estateHands" :terrace="estateDay.terrace" :label="revisit?.title" @select="choose('revisit')" />
         <PaintedSceneTargets v-if="inWellRoom && !sceneBattle"
@@ -927,7 +940,14 @@ function cultivationOutlookAct(intent: Intent) {
       />
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
       <p v-if="campWitness && active === 'camp-witness'" class="camp-scene">{{ campWitness.scene }}</p>
-      <CoreBench v-if="oldFriends && (active==='scout' || active==='smith') && !q.duel"
+      <section v-if="apprentice && active === 'scout'" aria-label="泉谷的兽迹册" class="scout-return">
+        <p v-if="!scoutGesture">筑基 {{ apprentice.years }} 载。旧册又缝了两道线。</p>
+        <p v-if="scoutGesture" role="status">{{ apprentice.result }}</p>
+        <button v-if="scoutGesture !== 'trace'" :disabled="busy" @click="scoutGesture='trace'">沿旧墨描出青蟒的水痕</button>
+        <button v-if="scoutGesture !== 'pack'" :disabled="busy" @click="scoutGesture='pack'">{{ apprentice.action }}</button>
+        <button v-if="game.qiJourney.people.scales" :disabled="busy" @click="scoutGesture='master'">带上蟒蜕，到檐下找许照岚</button>
+      </section>
+      <CoreBench v-else-if="oldFriends && (active==='scout' || active==='smith') && !q.duel"
         :key="active" :game="game" :smith="active==='smith'" :busy="busy" @act="act">
         <QiPeoplePanel :game="game" :who="active" :busy="busy" inline-tools @act="emit('act',$event)" />
       </CoreBench>
@@ -1742,6 +1762,15 @@ function cultivationOutlookAct(intent: Intent) {
 </style>
 
 <style scoped>
+.foundation-panel button.scout-basket {position:absolute;left:calc(70% - 62px);top:89%;width:72px;transform:translate(-50%,-100%);padding:0;min-width:0;border:0;background:none;z-index:3;pointer-events:auto;filter:drop-shadow(0 6px 5px #0009)}
+.foundation-panel button.scout-basket:disabled {opacity:1;cursor:default;background:transparent;border:none}
+.scout-basket:enabled:is(:hover,:focus-visible) {filter:drop-shadow(0 0 6px #ffda82)}
+.scout-basket img {display:block;width:100%}
+.scout-basket img+img {position:absolute;left:0;top:5%;width:55%;rotate:-15deg}
+.scout-return {display:grid;gap:6px}
+.scout-return p {margin:0;line-height:1.5}
+.foundation-panel .scout-return button {min-height:36px;padding:4px 8px}
+.foundation-panel :deep(.hotspot-actor[src*="stay-apprentice-"]) {transform:scaleX(-1)}
 .board-gift-marker { position:absolute; left:27.5%; top:53%; width:3%; min-width:20px; height:21%; display:grid; place-items:center; color:#44371f; border-block:3px solid #776447; background:linear-gradient(95deg,#ab946e,#e5d3a4 20%,#d6bf8c 88%,#8d7954); box-shadow:2px 3px 4px #28261b88; transform:rotate(-3deg); pointer-events:none; }
 .board-gift-marker span { writing-mode:vertical-rl; font:600 clamp(10px,1vw,16px)/1.05 serif; letter-spacing:.18em; }
 </style>

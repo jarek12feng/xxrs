@@ -1,3 +1,4 @@
+import { cartHelp, forkArrival } from "../arena/cart-banner";
 import { realmPrice } from "../economy/realm";
 import { quoteSettlement, settleResources } from "../economy";
 import { pactEarnedTrust } from "../secret-pact/rules";
@@ -133,7 +134,9 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
           : "";
     error ||= s.injury > 2 ? "先静养至伤势 2 或以下" : "";
     months = 1;
-    herbs = a.method === "supplies" ? a.tier + 2 : 0;
+    const help = a.tier === 0 ? cartHelp(s) : undefined;
+    const allowance = a.method === "supplies" ? a.tier + 2 : 0;
+    herbs = allowance - (allowance && help === "bell" ? 1 : 0);
     // Skill replaces supplies only after actual practice, never by an empty title.
     const skilled =
       a.tier === 0
@@ -154,7 +157,8 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
     error ||=
       s.herbs < herbs ? `需灵草 ${herbs}；可采药、购草或另选凭本领行事` : "";
     stones =
-      (a.kind === "routine" ? [8, 12, 16] : [12, 18, 24])[a.tier]! + herbs * 2;
+      (a.kind === "routine" ? [8, 12, 16] : [12, 18, 24])[a.tier]! + allowance * 2;
+    if (help === "fork" && a.method === "skill") stones += 2;
     contribution = s.journey.branch === "none" ? 0 : 1;
     if (s.journey.branch === "none") stones += 2;
   } else error ||= "未知任用事项";
@@ -238,6 +242,11 @@ export function runRecognition(
           : a.tier === 1
             ? "你展开筑基灵息，稳住曾逼你退回的旧阵。身后的人踏过石阶，药箱一只也未落下。"
             : "你将沉井所学运过回流，逐一稳住沿途险处。药队按你留下的记号换班，归路不断。";
+    const help = a.tier === 0 ? cartHelp(input) : undefined;
+    if (help === "bell" && a.method === "supplies")
+      outcome += "车尾铃响，众人一齐收脚。药篓没颠，省下一株灵草。";
+    if (help === "fork" && a.method === "skill")
+      outcome += forkArrival;
     if (s.journey.branch === "dan" && a.tier === 1)
       outcome =
         a.method === "supplies"

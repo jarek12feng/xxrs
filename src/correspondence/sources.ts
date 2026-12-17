@@ -1,3 +1,4 @@
+import { cartMail } from "../arena/cart-banner";
 import { stoneMail } from "../qi-journey/breath-stone";
 import { floodMail } from "../qi-journey/high-water";
 import { raceMail } from "../arena/race-mail";
@@ -44,6 +45,7 @@ export function messageSources(s: State, before?: State): MessageDraft[] {
     ...flood,
     ...stoneMail(s, before, flood.length > 0),
     ...raceMail(s,before),
+    ...cartMail(s,before),
     ...rivalLetters(s, before),
     ...practiceNews(s, before),
     ...ruanNotices(s,before),

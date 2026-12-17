@@ -30,6 +30,8 @@ import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
 import ArenaYard from "./arena/ArenaYard.vue";
 import { bridgeEddy } from "./arena/bridge-eddy";
+import CartBanner from "./arena/CartBanner.vue";
+import { cartScene } from "./arena/cart-banner";
 import PeerRaceScene from "./arena/PeerRaceScene.vue";
 import { peerRace, raceMemories } from "./arena/peer-race";
 import ArenaBoard from "./arena/ArenaBoard.vue";
@@ -61,6 +63,7 @@ const props = defineProps<{
   busy: boolean;
   running: boolean;
   mode: "relationship" | "arena";
+  initialCart?: boolean;
   initialRace?: boolean;
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; equipment: []; finishing: [active: boolean] }>();
@@ -104,8 +107,11 @@ const memories = computed(() => props.mode === "arena" ? raceMemories(props.game
 const raceAvailable = computed(() => !props.game.foundationJourney.duel && !props.game.social.arena.duel &&
   !!(activeRace.value || memories.value.length));
 const eddy = computed(() => props.mode === "arena" ? bridgeEddy(props.game) : undefined);
+const cart = computed(() => props.mode === "arena" ? cartScene(props.game) : undefined);
+const cartOpen = ref(!!props.initialCart && !!cart.value);
 const raceOpen = ref(!!props.initialRace && !!(activeRace.value || eddy.value));
 function showBoard(realm: "qi" | "foundation" | "gold") {
+  cartOpen.value = false;
   raceOpen.value = false;
   boardRealm.value = realm;
 }
@@ -242,25 +248,30 @@ const intentText: Record<Stance, string> = {
   <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="cliffOpen=false" />
   <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'public-only':mode==='relationship' && bereaved(game)}">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
-      <button :aria-pressed="!raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
+      <button :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
         炼气组</button
       ><button
-        :aria-pressed="!raceOpen && boardRealm === 'foundation'"
+        :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'foundation'"
         @click="showBoard('foundation')"
       >
         筑基组</button
       ><button
-        :aria-pressed="!raceOpen && boardRealm === 'gold'"
+        :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'gold'"
         @click="showBoard('gold')"
       >
         金丹组 · 诸宗会
       </button>
-      <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="raceOpen = true">
+      <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="cartOpen = false; raceOpen = true">
         <template v-if="activeRace">{{ activeRace.name }}争{{ activeRace.title }} · {{ activeRace.remaining === 1 ? '只剩本月' : '余' + activeRace.remaining + '月' }}</template>
         <template v-else>争缘旧事{{ eddy && !raceOpen ? " · 渡工招手" : "" }}</template>
       </button>
+      <button v-if="cart" :aria-pressed="cartOpen" @click="raceOpen = false; cartOpen = true">
+        旧车旗 · {{cart.passed ? '换了掌旗人' : '巩砚'}}
+      </button>
     </nav>
-    <PeerRaceScene v-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
+    <CartBanner v-if="cartOpen && cart && !arenaSnapshot" :scene="cart" :game="game" :locked="locked"
+      @act="emit('act',$event)" @leave="cartOpen=false" />
+    <PeerRaceScene v-else-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
       :race="activeRace" :from-flag="initialRace" :memories="memories" :game="game" :locked="locked"
       @act="emit('act', $event)" @leave="raceOpen = false" />
     <FoundationPanel

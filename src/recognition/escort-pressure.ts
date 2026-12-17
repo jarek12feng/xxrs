@@ -1,3 +1,4 @@
+import { cartHelp, forkArrival } from "../arena/cart-banner";
 import type { State } from "../world";
 import { herbMarten } from "../qi-journey/herb-marten";
 import { majorRealmLead } from "../realm-pressure";
@@ -26,5 +27,5 @@ export function escortPassage(before: State, after: State, action: RecognitionAc
   if (!("tier" in action) || action.tier !== 0 || action.method !== "skill" ||
       !pressure || after.status !== "alive" || after.pending || after.social.scene ||
       after.month !== before.month + 1 || after.stones <= before.stones) return;
-  return { realm: after.realm, gender: after.social.gender, cultivation: realmStageLabel(after), outcome: pressure.outcome };
+  return { realm: after.realm, gender: after.social.gender, cultivation: realmStageLabel(after), outcome: pressure.outcome + (cartHelp(before) === "fork" ? forkArrival : "") };
 }

@@ -3,6 +3,7 @@ import {useActorPlayback} from "../presentation/actor-action/use-actor-playback"
 import { computed, ref, watch } from 'vue';
 import type { State } from '../core';
 import VaultResponse from './VaultResponse.vue';
+import { learnedSign } from "./vault-trail";
 import { vaultBeat } from './vault-bell';
 import ValleySpring from './ValleySpring.vue';
 import CombatField from '../scene2d/combat/CombatField.vue';
@@ -89,6 +90,10 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
     </svg>
     <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" @skip="emit('skip')">
       <template #enemy-cue>
+        <svg v-if="q.duel && learnedSign(visibleGame)" class="known-trace" :key="q.duel.turn" aria-hidden="true" viewBox="0 0 160 40">
+          <path d="M6 23Q54 37 139 19M28 12Q88 28 154 7" fill="none" stroke="#ffe2a1" stroke-width="2" stroke-linecap="round" />
+          <path d="M32 12l-5 11 11 -7M133 12l-6 10 12 -7" fill="#fff4c9"/>
+        </svg>
         <VaultResponse v-if="q.duel && enemy && vaultBeat(visibleGame, enemy.identity)" :turn="q.duel.turn" :effect="q.duel.effect" />
       </template>
     </CombatField>
@@ -123,6 +128,11 @@ button.field-material:focus-visible span { text-decoration:underline; }
 </style>
 
 <style scoped>
+.known-trace {position:absolute;left:-10%;bottom:-3%;width:120%;filter:drop-shadow(0 0 4px #d99437);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .known-trace {stroke-dasharray:170;animation:engrave .62s ease-out}
+  @keyframes engrave {from{stroke-dashoffset:170;opacity:.3}}
+}
 .qi-field[data-vault] :deep(.combat-player),
 .qi-field[data-vault] :deep(.combat-enemy) {
   bottom: 36%;

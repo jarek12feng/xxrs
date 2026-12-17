@@ -1,3 +1,4 @@
+import { learnedSign, familiarGuard } from "./vault-trail";
 import { combatArts, moves, type CombatArt, type Move } from "../combat";
 import { movePurpose } from "../player-guidance";
 import type { State } from "../world";
@@ -8,7 +9,7 @@ import { inFirstSpringExpedition, qiArts, qiError, qiPower } from "./rules";
 import { ledToShallows } from "./tactics";
 
 // The full forecast still drives settlement checks and automatic play. A
-// committed discern makes those figures available for one exchange.
+// committed discern or a recognized attack reveals one exchange.
 const springArtPurpose: Partial<Record<CombatArt, string>> = {
   swordRush: "连剑抢入，护势稍弱",
   springBind: "引藤牵制，不回气",
@@ -31,7 +32,7 @@ function exchangeTrade(game: State, move: Move) {
   return q.route === "medicine" ? "药气会趁势散开，青蟒闻到时总要偏头" : "能卸开扫尾，水下的暗袭却难挡";
 }
 
-function observedChoice(game: State, move: Move, forecast: NonNullable<ReturnType<typeof qiBattleForecast>>, purpose: string) {
+function observedChoice(game: State, move: Move, forecast: NonNullable<ReturnType<typeof qiBattleForecast>>, purpose: string, familiar: boolean) {
   const risk = springActionRisk(forecast);
   const { duel } = game.qiJourney;
   const reserve = springReserve(forecast.battle.hp, duel?.maxHp ?? qiPower(game).hp);
@@ -39,7 +40,7 @@ function observedChoice(game: State, move: Move, forecast: NonNullable<ReturnTyp
   return {
     brief: purpose + (forecast.herbs ? ` · 耗草 ${forecast.herbs}` : ""),
     warning: risk.warning,
-    preview: duel?.effect === "discern" ? `${exchangeForecast(forecast)} · ${risk.result}`
+    preview: duel?.effect === "discern" || familiar ? `${exchangeForecast(forecast)} · ${risk.result}`
       : risk.warning ? `承伤 ${forecast.incoming} · ${cost} · ${risk.result} · 败退`
       : `${exchangeTrade(game, move)} · ${cost} · ${reserve}`,
   };
@@ -49,22 +50,24 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   const firstSpring = inFirstSpringExpedition(game);
   const observe = firstSpring || (game.qiJourney.gates === 1 && game.qiJourney.node === 3);
   const shallows = ledToShallows(game);
+  const familiar = !!learnedSign(game);
   const basic = Object.entries(moves).map(([id, label]) => {
     const forecast = qiBattleForecast(game, id as Move);
-    const purpose = shallows && id === "guard" ? "沉身卸尾，借石挡水"
+    const purpose = id === "guard" && familiar ? `借旧痕卸力 · 护甲 +${familiarGuard.armor}`
+      : shallows && id === "guard" ? "沉身卸尾，借石挡水"
       : shallows && id === "strike" ? "抢攻白鳞，身侧露空"
       : id === "guard" ? "收力卸劲，护住身前"
       : observe && id === "discern" ? "探清虚实，下合可细算气势" : movePurpose[id]!;
     return {
       id, label, disabled: busy || !!qiError(game, id as Move), forecast: forecast ?? undefined,
       detail: `${id === 'guard' ? '护住身前，迎住来势时能减少承伤。' : movePurpose[id]}${forecast?.herbs ? ` 耗草 ${forecast.herbs}` : ""}`,
-      ...(observe && forecast ? observedChoice(game, id as Move, forecast, purpose) : { preview: forecast ? exchangeForecast(forecast) : "" }),
+      ...(observe && forecast ? observedChoice(game, id as Move, forecast, purpose, familiar) : { preview: forecast ? exchangeForecast(forecast) : "" }),
     };
   });
   const choices = new Map<string, ReturnType<typeof observedChoice>>();
   const arts = artOptions(qiArts(game), id => {
     const forecast = qiBattleForecast(game, combatArts[id].move, id);
-    if (observe && forecast) choices.set(id, observedChoice(game, combatArts[id].move, forecast, springArtPurpose[id] ?? movePurpose[combatArts[id].move]!));
+    if (observe && forecast) choices.set(id, observedChoice(game, combatArts[id].move, forecast, springArtPurpose[id] ?? movePurpose[combatArts[id].move]!, familiar));
     return forecast;
   });
   return [...basic, ...arts.map(option => {

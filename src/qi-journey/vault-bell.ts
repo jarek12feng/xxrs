@@ -1,9 +1,10 @@
+import { springRoots } from "../arena/spring-seeds";
 import { stoneOpenings } from "./stone-opening";
 import { trainedWithSmith } from "./lesson-source";
 import { peerDates } from "../arena/peer-dates";
 import type { State } from "../world";
 import type { Move } from "../combat";
-import type { BattleBeat } from "./content";
+import type { VaultBeat, VaultSign } from "./vault-trail";
 
 export const bellActions = ["bell:edge", "bell:root", "bell:hollow"] as const;
 export type BellAction = (typeof bellActions)[number];
@@ -84,10 +85,13 @@ export function atBell(s: State) {
 }
 export function bellPlan(s: State, key: BellAction) {
   const way = ways[key];
-  const source = insight(s, key);
-  const cost = (way.herbs ? "灵草 1 株" : "不耗材") + " · " + way.use;
+  const roots = key === "bell:root" && springRoots(s);
+  const source = roots ? "巩砚留在车辕里的草籽也这样生根。你绕开细须，顺着主根往下一捋。" : insight(s, key);
+  const herbs = roots ? 0 : way.herbs;
+  const cost = (herbs ? "灵草 1 株" : "不耗材") + " · " + way.use;
   return {
     ...way,
+    herbs,
     cost,
     source,
     ward: 0,
@@ -96,7 +100,7 @@ export function bellPlan(s: State, key: BellAction) {
       ? "此处没有残钟"
       : !source
         ? way.missing
-        : way.herbs > s.herbs
+        : herbs > s.herbs
           ? "缺一株灵草，苔根拴不住石臂。"
           : "",
   };
@@ -104,8 +108,9 @@ export function bellPlan(s: State, key: BellAction) {
 export const bellMove = (key: BellAction) => ways[key].move;
 export const bellProbe = (key: BellAction) => ways[key].probe;
 
-const openings: Record<Move, BattleBeat> = {
+const openings: Record<Move, VaultBeat> = {
   strike: {
+    sign: "pin",
     tell: "铜销断了，胸甲卡在半途。石臂从你背后回扫，掌风已贴到肩上。",
     coreOpen: true,
     responses: ["strike", "guard"],
@@ -120,6 +125,7 @@ const openings: Record<Move, BattleBeat> = {
     },
   },
   guard: {
+    sign: "root",
     tell: "苔根扣住了右肘，石臂愈挣愈紧。它胸前空着，脚下青丝却在一根根绷断。",
     responses: ["guard", "strike"],
     adjustments: {
@@ -138,6 +144,7 @@ const openings: Record<Move, BattleBeat> = {
     },
   },
   discern: {
+    sign: "echo",
     tell: "钟声落在石像胸口，肩头的亮纹没有回音。胸前的光圈渐小，掌底又响了一声。",
     responses: ["discern", "strike"],
     adjustments: {
@@ -158,8 +165,9 @@ const openings: Record<Move, BattleBeat> = {
 
 // An actual crossing move fits in the existing previous-move slot. Once a
 // combat round resolves, only that round's move determines the reply.
-const replies: Partial<Record<Move, BattleBeat>> = {
+const replies: Partial<Record<Move, VaultBeat>> = {
   strike: {
+    sign: "elbow",
     tell: "铜甲吃力内陷，两处阵眼一同亮起。它收肘撞来，脚下石砖已被犁出一道深沟。",
     responses: ["discern", "guard"],
     adjustments: {
@@ -172,6 +180,7 @@ const replies: Partial<Record<Move, BattleBeat>> = {
     },
   },
   discern: {
+    sign: "rib",
     tell: "你盯住的阵眼忽明忽暗，石像偏身想遮住它，肋下的缝隙却张开了。",
     responses: ["discern", "strike"],
     adjustments: {
@@ -201,6 +210,14 @@ export function vaultBeat(s: State, identity: string) {
     return stoneOpenings[s.qiJourney.breathStone.action];
   if (!duel.turn) return openings[previous];
   if (duel.turn === 1) return replies[previous];
+}
+
+// Compare the actual response, including the opening and the player's last move.
+export function vaultSign(s: State): VaultSign | undefined {
+  const { duel, gates, node, trial } = s.qiJourney;
+  if (!duel || gates !== 1 || node !== 3 || trial) return;
+  return vaultBeat(s, "platform-guardian")?.sign ??
+    (["arm", "falseEye", "core", "quake"] as const)[duel.turn % 4];
 }
 
 // Recover the applied observation from the settled report, even after reload.

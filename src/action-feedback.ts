@@ -83,7 +83,7 @@ export interface ActionReceipt {
     "break" | "refine" | "retreat" | "challenge" | "forge" | "duel" | null;
   unlocks?: string[];
   spotlight?: boolean;
-  returnTo?: "relationship" | "exploration" | "world" | "gear" | "arena" | "sect";
+  returnTo?: "relationship" | "exploration" | "world" | "gear" | "arena" | "sect" | "caravan";
   scene?: {
     from: string;
     to: string;
@@ -502,7 +502,9 @@ function baseActionReceipt(
         ? after.foundationSetback.note : undefined,
     returnToStory: effective.type === "foundationJourney" && !before.foundationJourney.duel?.id.startsWith("rank"),
     returnTo:
-      effective.type === "secretPact" ? "world" : effective.type === "recognition" ? "sect" : effective.type === "foundationJourney"
+      effective.type === "secretPact" ? "world" : effective.type === "recognition"
+        ? before.journey.branch === "none" ? "caravan" : "sect"
+        : effective.type === "foundationJourney"
         ? before.foundationJourney.duel?.id.startsWith("rank")
           ? "arena"
           : "world"
@@ -674,13 +676,13 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.next = meetingArrived ? after.outerSea.last : nextGoal(after);
       if (meetingArrived) receipt.retreatRevealCue = "signal-reply";
     }
-    const returnNotes = retreatReturn(before, after);
+    const arrived = deliveredLetters(before, after);
+    const returnNotes = retreatReturn(before, after, arrived);
     if (returnNotes.length) {
       receipt.notes = [receipt.notes[0]!, ...returnNotes];
       receipt.returnImpression = returnNotes.join(" ");
     }
     if (returnNotes.length && after.realm === 1) receipt.next = foundationGoal(after);
-    const arrived = deliveredLetters(before, after);
     if (receipt.retreat && !after.pending && !after.social.scene && before.realm === after.realm) {
       const letter = retreatLetter(arrived, after.month);
       if (letter) receipt.retreat.letter = letter;
@@ -756,7 +758,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       after.qiJourney.commissions.length === before.qiJourney.commissions.length + 1)
     receipt.sceneLocal = true;
   if (receipt && intent.type === "qiJourney" && intent.action === "markSpring") receipt.sceneLocal = true;
-  if (receipt && (intent.type === "arenaRace" || intent.type === "bridgeHaul")) receipt.sceneLocal = true;
+  if (receipt && (intent.type === "arenaRace" || intent.type === "bridgeHaul" || intent.type === "teachCart")) receipt.sceneLocal = true;
   if (receipt && intent.type === "arenaScout" && !receipt.milestone && !receipt.advancement &&
       after.social.arena.scouted.includes(after.social.arena.wins)) receipt.sceneLocal = true;
   // The boat crew demonstrates this same reading directly on the water.

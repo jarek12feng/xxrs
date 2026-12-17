@@ -119,6 +119,7 @@ export type QiAction =
   | "buy:healing"
   | "buy:sword"
   | "buy:vial"
+  | "enter:ledge"
   | "enter:medicine"
   | "enter:sword"
   | "enter:array"

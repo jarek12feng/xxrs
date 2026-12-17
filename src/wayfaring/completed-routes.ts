@@ -23,6 +23,9 @@ export function completedStoryRoute(
     return null;
   let route: StoryRoute | null = null;
   if (intent && isBattleRetreat(old, intent)) {
+    // The zero-month return has already been shown on the first retreat.
+    if (intent.type === "qiJourney" && intent.action === "withdraw" &&
+        old.qiJourney.node===3 && old.qiJourney.vaultTrail) return null;
     route = storyRoute(old, intent);
   } else if (old.lizhao.duel?.kind === "han" && !next.lizhao.duel && next.lizhao.location === "harbor") {
     route = storyRoute(old, { type: "lizhao", action: { kind: "withdraw" } });

@@ -4,6 +4,7 @@ import type { State } from '../world';
 import type { SoundCue } from '../sound-cues';
 import { bellActions, bellPlan, bellProbe, type BellAction } from './vault-bell';
 import { passagePlan } from './passage';
+import { springRoots } from "../arena/spring-seeds";
 import { qiPower } from './rules';
 
 const props = defineProps<{ game: State; busy: boolean; active: string }>();
@@ -70,7 +71,8 @@ watch(() => props.game, close);
   </button>
   <section v-if="open" class="bell-reading" aria-label="残钟与石像" tabindex="-1" ref="detail" @keydown.esc.stop.prevent="dismiss">
     <header><strong>台沿残钟</strong><button type="button" aria-label="离开残钟" @click="dismiss">×</button></header>
-    <p>钟下没有风。石像每移一步，钟舌就往回摆一下。</p>
+    <p v-if="springRoots(game)">钟底的青苔撑开了一道裂缝。巩砚的车辕上也有这么一道。</p>
+    <p v-else>钟下没有风。石像每移一步，钟舌就往回摆一下。</p>
     <div class="touch">
       <button type="button" v-for="key in bellActions" :key="key" :aria-pressed="key === probe"
         :disabled="busy" @click="touch(key)">{{ bellProbe(key) }}</button>

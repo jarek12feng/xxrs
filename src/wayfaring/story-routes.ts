@@ -10,7 +10,7 @@ import { goldenAuctionRoute, travelSpeeds } from './geography';
 import { explorationError, places, type State, type Intent } from "../world";
 import { adventureOptions } from "../adventure";
 import { mistError } from "../mist";
-import { qiError } from "../qi-journey/rules";
+import { qiError, qiQuote } from "../qi-journey/rules";
 import { qiSites } from "../qi-journey/content";
 import { roadError, roadScenes } from "../road";
 import { goldenQuote } from "../golden-core/rules";
@@ -311,6 +311,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       to = intent.action === "withdraw" ? "home" : "site";
     if (from === to || s.qiJourney.gates >= 2) return null;
     const spec = qiSites[s.qiJourney.gates]!;
+    const quote = qiQuote(s,intent.action);
     return {
       ...base,
       domain: "qi",
@@ -325,9 +326,9 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       distance: s.qiJourney.gates ? 300 : 120,
       months: to === "site" ? 1 : 0,
       stones: to === "site" ? spec.fee : 0,
-      herbs: intent.action === "enter:medicine" ? 4 : 0,
-      error: qiError(s, intent.action),
-      note: "入境一月沿用原有历练费用；不叠加赶路月份，抵达后仍须亲自应战。",
+      herbs: quote.settlement.cost.herbs ?? 0,
+      error: quote.error,
+      note: intent.action === "enter:ledge" ? "沿石壁旧痕绕过巡廊，直抵残钟。沿用上次行装和过廊余势，仍须过阵迎战。" : "入境一月沿用原有历练费用；不叠加赶路月份，抵达后仍须亲自应战。",
     };
   }
   if (
