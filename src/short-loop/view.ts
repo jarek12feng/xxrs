@@ -28,6 +28,7 @@ export function shortLoopView(s: State) {
             error: shortLoopQuote(s, `step:${o.id}`).error,
             label: o.label,
             hint: o.hint,
+            benefit: o.lesson?.benefit,
             months: o.months,
             cost: o.cost ?? {},
             strain: o.strain ?? 0,

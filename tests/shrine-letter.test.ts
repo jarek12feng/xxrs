@@ -21,6 +21,21 @@ const start = steps.findIndex(step => step.game.adventure.step === 'shrine');
 const shrine = steps[start]!.game;
 const lit = dispatch(shrine, { type:'qiJourney', action:'entry:mortar', id:'read-wall' });
 
+it('山祠可从灯灰直接转看药圃和阵门，查看物件时把操作区移到侧边', async () => {
+  const host = document.createElement('div');
+  const act = vi.fn();
+  app = createApp({render: () => h(OpeningScene, {game:shrine, busy:false, onAct:act})});
+  app.mount(host);
+  for (const id of ['mortar', 'herbs', 'gate', 'exit']) {
+    const item = host.querySelector<HTMLButtonElement>(`[data-object="${id}"]`)!;
+    item.click();
+    await nextTick();
+    expect(item.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.stage-interaction')?.classList.contains('shrine-object')).toBe(id !== 'exit');
+  }
+  expect(act).not.toHaveBeenCalled();
+});
+
 it('举灯落灰后可移灯辨字，不再发命令，不预先揭开墙上的誓言', async () => {
   const state = shallowRef(shrine);
   const host = document.createElement('div');

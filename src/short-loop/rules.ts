@@ -75,9 +75,13 @@ export function shortLoopQuote(s: State, action: ShortLoopAction): ShortLoopQuot
     out.option = option;
     out.months = option.months;
     out.cost = { ...(option.cost ?? {}) };
+    if (work.step + 1 === def.steps.length && currentFatigue(s) + (option.strain ?? 0) < def.failedAt) {
+      out.reward = { ...def.reward };
+      if (option.lesson?.gain === "herbs") out.reward.herbs = (out.reward.herbs ?? 0) + option.lesson.amount;
+    }
     out.error ||= workable(def, s);
   }
-  out.error ||= quoteSettlement(s, out.cost, {}).error;
+  out.error ||= quoteSettlement(s, out.cost, out.reward).error;
   return out;
 }
 
@@ -157,7 +161,9 @@ export function runShortLoop(
   loop.fatigueAt = s.month;
   work.step += 1;
   if (work.step < def.steps.length) return note(option.line);
-  if (settleResources(s, {}, def.reward).error) return input;
+  if (settleResources(s, {}, q.reward).error) return input;
+  const lesson = option.lesson;
+  if (lesson && lesson.gain !== "herbs") s[lesson.gain] += lesson.amount;
   let studyResult = "";
   if (def.bonus?.study) {
     const beforeStudy = s.study;
@@ -170,5 +176,7 @@ export function runShortLoop(
   loop.completed[def.id] = Math.min(1e9, (loop.completed[def.id] ?? 0) + 1);
   loop.availableAt[def.id] = s.month + def.cooldown;
   loop.work = null;
-  return note(def.done + studyResult);
+  return note(lesson
+    ? option.line + lesson.benefit + "。车把式递过工钱和竹签：“山口也有三道短线，草一低，就贴内弯走。”"
+    : def.done + studyResult);
 }

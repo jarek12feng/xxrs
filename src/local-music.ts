@@ -233,7 +233,11 @@ export function createLoopPlayer<Cue extends string>(
   return {
     scene(cue: Cue, restart = false) {
       if (cue !== selected || restart) {
-        if (restart) for (const voice of voices) if (voice.cue === cue) remove(voice);
+        // A superseded load has no audible tail. Its late play() completion could
+        // otherwise replace the now-playing label after a rapid skip back.
+        for (const voice of voices) {
+          if (voice.cue === cue ? restart : voice.pending) remove(voice);
+        }
         selected = cue;
         failed = undefined;
         start();
@@ -309,6 +313,6 @@ export function createMusicPlayer(
     playback,
     cue => !Object.hasOwn(revealScores, cue) && !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
     cue => isFilm(cue) ? filmLevel : 1,
-    cue => Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
+    cue => isFilm(cue) || Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
   );
 }

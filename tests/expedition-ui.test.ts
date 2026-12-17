@@ -44,3 +44,16 @@ it("surfaces the committed one-month recovery after the first defeat and on relo
   expect(rested.expedition.cleared).toBe(saved.expedition.cleared);
   expect(roadGoal(rested)).toContain("护送药车");
 });
+
+it("同行与独行在护送前分别接上郁青的行踪", async () => {
+  const p = expeditionSession();
+  p.prepare();
+  for (const ally of [true, false]) {
+    const game = structuredClone(p.state);
+    game.adventure.road.ally = ally;
+    for (const cartInspection of [true, false]) {
+      const html = await renderToString(createSSRApp(ExpeditionPanel, { game, busy: false, cartInspection }));
+      expect(html).toContain(ally ? "一路摊在膝上的航图" : "后头赶来一辆药车");
+    }
+  }
+});

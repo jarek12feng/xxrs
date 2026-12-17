@@ -3,9 +3,9 @@ import { computed } from "vue";
 import { actorAppearance, heroArt } from "../presentation/art";
 import PassWind from "../scene2d/PassWind.vue";
 
-const props = defineProps<{ step: number; gender: string | null; realm: number }>();
+const props = defineProps<{ step: number; pose?: "attack" | "guard" | "meditate"; gender: string | null; realm: number }>();
 const actor = computed(() => actorAppearance(
-  heroArt(props.gender, props.realm), props.step === 0 ? "guard" : "idle", 1,
+  heroArt(props.gender, props.realm), props.step === 0 ? "guard" : props.pose ?? "idle", 1,
 ));
 </script>
 

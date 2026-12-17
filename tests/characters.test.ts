@@ -86,6 +86,21 @@ describe("人物与资质", () => {
     expect(choose(s, "read")).toBe(s);
     expect(choose(s, "listen").memories.confided).toBe(true);
   });
+  it("家书和雪夜只报实际所得，无伤也可温养根基", () => {
+    const full = go(start(), 2, "study");
+    const letter = go(full, 7);
+    const read = eventView(letter)?.options.find((o) => o.id === "read");
+    expect(read?.hint).toContain("研读心得已满");
+    expect(choose(letter, "read").study).toBe(4);
+    const visit = go(choose(go(start("sturdy"), 9), "leave"), 12);
+    const heal = eventView(visit)?.options.find((o) => o.id === "heal");
+    expect(heal?.label).toBe("请他温养经脉");
+    expect(heal?.hint).toBe("根基 +2 · 同赴遗府扛阵免伤");
+    const healed = choose(visit, "heal");
+    expect(healed.injury).toBe(0);
+    expect(healed.foundation).toBe(visit.foundation + 2);
+    expect(healed.memories.support).toBe("heal");
+  });
   it("visit offers mutually exclusive help with caps", () => {
     let s = choose(go(start(), 9), "listen");
     s = go(s, 12);
@@ -95,11 +110,15 @@ describe("人物与资质", () => {
     expect(herbs.sense).toBe(s.sense);
     s.injury = 1;
     s.foundation = 23;
+    expect(eventView(s)?.options.find((o) => o.id === "heal")?.hint)
+      .toBe("伤势 −1 · 根基 +1 · 扛阵需根骨 8");
     const heal = choose(s, "heal");
     expect(heal.injury).toBe(0);
     expect(heal.foundation).toBe(24);
     s.sense = 12;
     s.study = 4;
+    expect(eventView(s)?.options.find((o) => o.id === "lesson")?.hint)
+      .toBe("神识已满 · 心得已满 · 同赴遗府读诀只需心得 1");
     expect(choose(s, "lesson").sense).toBe(12);
     expect(choose(s, "lesson").study).toBe(4);
   });

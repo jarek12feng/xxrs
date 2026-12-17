@@ -244,9 +244,11 @@ it("hard mutes every fading voice immediately rather than relying on pause alone
   player.dispose();
 });
 it("bounds rapid switches to two live tracks and releases zero-volume audio", async () => {
-  const { player, audios } = setup(true);
+  const { player, audios, pending } = setup(true);
   player.settings(true, 0.5);
   player.unlock();
+  pending.shift()!();
+  await vi.advanceTimersByTimeAsync(2000);
   for (const cue of [
     "foundation",
     "survey",
@@ -262,6 +264,7 @@ it("bounds rapid switches to two live tracks and releases zero-volume audio", as
       (a) => !(a.load as ReturnType<typeof vi.fn>).mock.calls.length,
     ),
   ).toHaveLength(2);
+  expect(audios[0].volume).toBeGreaterThan(.4);
   expect(audios.at(-1)!.src).toContain("foundation-v2/return.ogg");
   player.settings(true, 0);
   expect(
@@ -341,5 +344,30 @@ it("交锋快速起势，回合内保持进度，揭榜曲随跳过释放", asyn
     player.scene("journey");
     await vi.advanceTimersByTimeAsync(2500);
     expect(audios.at(-1)!.volume).toBeCloseTo(.5, 1);
+  } finally { player.dispose(); }
+});
+
+it("电影首帧起乐后尽快收起标题曲，跳过时不让未就绪的旧曲回响", async () => {
+  const { player, audios, pending } = setup(true);
+  try {
+    player.settings(true, .45);
+    player.unlock();
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(4000);
+    player.scene("cloud-prologue");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(audios[0].volume).toBeCloseTo(.45, 2);
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(audios[0].volume).toBeLessThan(.02);
+    expect(audios[1].volume).toBeGreaterThan(.25);
+    player.cut("cloud-prologue");
+    player.scene("lamps");
+    player.scene("home");
+    expect(audios[2].pause).toHaveBeenCalledOnce();
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(audios[2].volume).toBe(0);
+    expect(audios[0].volume).toBeCloseTo(.45, 2);
   } finally { player.dispose(); }
 });

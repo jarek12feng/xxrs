@@ -787,7 +787,7 @@ const ritualText = {
   }
   /* Keep both the teacher and the manuals clickable during the admission receipt. */
   body:has(.learning-scene [data-hotspot="book"]) .receipt-dock {
-    left: 31%;
+    left: clamp(16px, calc(100vw - 970px), 23vw);
     bottom: auto;
     top: 78px;
     width: min(430px, 37vw);

@@ -23,6 +23,7 @@ it("出山实用长春诀，留下一株药，实耗一月且还要亲自护篓"
   s = act("person:scout");
   expect(qiQuote(s, "prep:medicine:prepare").error).toBe("");
   s = act("prep:medicine:prepare");
+  expect(s.qiJourney.last).toContain(orbitPath(s)!.discovery);
   expect(qiQuote(s, "prep:medicine:orbit").error).toBe("");
   const n = act("prep:medicine:orbit");
   expect(n.month).toBe(s.month+1);
@@ -64,4 +65,24 @@ it.each([
   s.growth.training[main] = 1;
   s.qiJourney.cultivation.middle = false;
   expect(play()).toBe(s);
+});
+
+it("归元息勘路只提示当前可用的听隙法，备药和勘路分开结算", () => {
+  const s = firstOrbit();
+  s.journey.main = "breath";
+  s.growth.training.breath = 1;
+  s.stones = 4;
+  s.herbs = 1;
+  s.study = 2;
+  const prepare = () => dispatch(s, {type:"qiJourney", action:"prep:wander:prepare", id:"prep"});
+  const prepared = prepare();
+  expect(prepared.stones).toBe(0);
+  expect(prepared.herbs).toBe(1);
+  expect(prepared.qiJourney.last).toContain("归元息");
+  expect(prepared.qiJourney.last).not.toContain("先选辨阵绕行或强破");
+  const crossed = dispatch(prepared, {type:"qiJourney", action:"prep:wander:orbit", id:"orbit"});
+  expect(crossed.herbs).toBe(0);
+  expect(crossed.injury).toBe(s.injury);
+  s.growth.training.breath = 0;
+  expect(prepare().qiJourney.last).not.toContain("归元息");
 });

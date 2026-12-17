@@ -12,8 +12,8 @@ const prefix = useId();
 const blocked = computed(() => props.busy || learningBlocked(props.game));
 const manuals = [
   { id: "spring", move: "守势", use: "采药 · 吐纳更快" },
-  { id: "blade", move: "反击", use: "练剑积剑意" },
-  { id: "breath", move: "辨影", use: "劳作积修为" },
+  { id: "blade", move: "反击", use: "练剑积剑意", cart: "护车挑绳" },
+  { id: "breath", move: "辨影", use: "劳作积修为", cart: "听风辨路" },
 ] as const;
 </script>
 
@@ -27,7 +27,7 @@ const manuals = [
         <div class="heading">
           <strong>{{ techniques[manual.id].name }}</strong>
           <span>{{ manual.move }}</span>
-          <small v-if="game.realm === 0">{{ manual.use }}</small>
+          <small v-if="game.realm === 0">{{ manual.use }}<template v-if="'cart' in manual && !game.adventure.road.map && !game.shortLoops.completed.cart"> · {{ manual.cart }}</template></small>
         </div>
         <span class="use">
           {{ mainMoveCost(game, manual.id) }}

@@ -131,3 +131,48 @@ it("首次小周天、正式观礼和简礼只跟随新结果", () => {
     expect(gameAudioScene(after, "", "", "nascent").music).toBe("vista");
   }
 });
+
+it("先听家乡药包的曲子，起铃后才入疑踪，雾林到阵门不断曲，救人后才松弛", async () => {
+  const { createGame, dispatch } = await import("../src/core");
+  const { adventureScenes } = await import("../src/adventure");
+  let s = createGame("归舟", "wood", 42);
+  const score = () => gameAudioScene(s, "", adventureScenes[s.adventure.step].name, "opening").music;
+  expect(score()).toBe("lamps");
+  for (const action of ["entry:unload", "entry:steady", "origin:kin"] as const) {
+    s = dispatch(s, { type: "qiJourney", action, id: action });
+    expect(score()).toBe(action === "origin:kin" ? "mystery" : "lamps");
+  }
+  const act = (action: import("../src/adventure").AdventureAction) =>
+    s=dispatch(s,{type:"adventure",action,id:action+s.seen.length});
+  act("inspect");
+  act("depart");
+  expect(score()).toBe("home");
+  act("depart");
+  expect(score()).toBe("hollow-stone");
+  act("traceBell");
+  act("trail");
+  expect(s.adventure.step).toBe("shrine");
+  expect(score()).toBe("hollow-stone");
+  const gate = s;
+  act("confront");
+  expect(score()).toBe("crossing-blades");
+  s = gate;
+  act("challenge");
+  expect(s.adventure.step).toBe("home");
+  expect(score()).toBe("return");
+});
+
+it("小周天在静室行功，收功后读完对照才听到山下车铃，不盖住实际交锋", () => {
+  const { before, after } = advancementPair(0, 1);
+  const room = { music: "home", ambient: "wind-chimes" };
+  const audio = (s: typeof before, panel = "") =>
+    gameAudioScene(s, panel, "听松山下", "qi", false, "cart-bells");
+  before.qiJourney.cultivation.work = {
+    kind: "circulation", progress: 4, pressure: 2, vigor: 8, prepared: true, turn: 3,
+  };
+  expect(audio(before)).toEqual(room);
+  expect(audio(after, "advancement")).toEqual(room);
+  expect(audio(after)).toEqual({ music: "cart-bells", ambient: "market-hum" });
+  startRescue(after);
+  expect(audio(after, "advancement").music).toBe("crossing-blades");
+});

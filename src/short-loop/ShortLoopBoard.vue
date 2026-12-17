@@ -12,6 +12,10 @@ const props = defineProps<{ game: State; busy: boolean; receipt?: ActionReceipt 
 const emit = defineEmits<{ act: [Intent]; pause: [] }>();
 const view = computed(() => shortLoopView(props.game));
 const board = ref<HTMLElement>();
+const delivered = ref("");
+watch(() => props.game.shortLoops.completed.cart, (count, previous) => {
+  if (count && !previous) delivered.value = props.game.shortLoops.last;
+});
 const latest = shallowRef<ActionReceipt | null>(null);
 watch(() => props.receipt, value => {
   if (!value?.marketBoard) return;
@@ -68,6 +72,7 @@ function gainText(
       <span v-if="latest.months">本步用时 {{ latest.months }} 月</span>
     </div>
     <p v-if="view.feedback && !view.active" class="loop-prompt" role="status">{{ view.feedback }}</p>
+    <p v-if="delivered && delivered === view.last" class="bend-result" role="status">{{ delivered }}</p>
     <slot v-if="!game.shortLoops.work" name="onward" />
     <slot v-if="!view.active && latest?.changes.some(change => change.after > change.before)" name="settled" />
     <template v-if="view.active">
@@ -83,7 +88,11 @@ function gainText(
         <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
         <template v-else>；失手不发工钱</template>
       </p>
-      <p v-if="view.feedback" class="loop-prompt" role="status">{{ view.feedback }}</p>
+      <details v-if="view.feedback && view.active.id === 'cart' && !view.feedback.startsWith('活计被眼前的事打断')" class="cart-previous">
+        <summary>车轮已稳 · 回看下坡经过</summary>
+        <p class="loop-prompt">{{ view.feedback }}</p>
+      </details>
+      <p v-else-if="view.feedback" class="loop-prompt" role="status">{{ view.feedback }}</p>
       <p class="loop-prompt">{{ view.active.prompt }}</p>
       <div class="loop-options">
         <button
@@ -92,7 +101,7 @@ function gainText(
           :disabled="busy || !!option.error"
           @click="send(`step:${option.id}` as ShortLoopAction)"
         >
-          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · {{ option.cost.herbs ? '耗' : '垫付' }} {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template></small><small v-if="option.error">{{ option.error }}</small></span>
+          <span>{{ option.label }}<small>{{ option.hint }}<template v-if="costText(option.cost)"> · {{ option.cost.herbs ? '耗' : '垫付' }} {{ costText(option.cost) }}</template><template v-if="option.willFail"> · 必失手，不发工钱</template><template v-else-if="option.benefit"> · 成功后{{ option.benefit }}</template></small><small v-if="option.error">{{ option.error }}</small></span>
           <WoodenArrow />
         </button>
       </div>
@@ -141,7 +150,13 @@ function gainText(
   flex-direction: column;
   gap: 12px;
 }
-.short-loop-cart { gap: 8px; }
+.short-loop-cart { gap: 6px; }
+.bend-result { margin:0; color:#f1deb5; line-height:1.6; }
+.cart-previous summary { cursor:pointer; font-size:14px; color:#e1c790; }
+.short-loop-cart .loop-prompt { line-height:1.5; }
+.short-loop-cart .loop-gain { margin:0; font-size:14px; }
+.short-loop-cart .loop-options button { line-height:1.4; }
+.short-loop-cart .loop-options small { margin-top:1px; }
 .loop-job {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(72px, 25%);

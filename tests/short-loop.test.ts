@@ -402,3 +402,58 @@ it("v61 里无法继续的活计在迁移时交还并补上疲累字段", () => 
   expect(next.shortLoops.fatigueAt).toBe(next.month);
   expect(validState(next)).toBe(true);
 });
+
+function reachBend(main: "blade" | "spring" | "breath") {
+  const s = market();
+  s.herbs = 4;
+  s.journey.known.push(main);
+  const equipped = dispatch(s, {type:"equip",technique:main,id:"bend-equip"});
+  return send(send(equipped, "accept:cart"), `step:cart:${main}`);
+}
+
+it.each([
+  ["blade", "cut", "mastery", "剑意 +1", 0, 10, 1, 3],
+  ["spring", "nurse", "herbs", "灵草 +2", 1, 10, 2, 0],
+  ["breath", "listen", "study", "心得 +1", 0, 9, 1, 1],
+] as const)("初次过窄弯，%s 的行法、代价与读档后的收获一致", (main, route, stat, benefit, months, stones, gain, fatigue) => {
+  const s = migrateSave(JSON.parse(JSON.stringify(reachBend(main))));
+  const action = `step:cart:${route}` as const;
+  const choices = shortLoopView(s).active!.options;
+  expect(choices.map(o=>o.id)).toEqual(["cart:"+route, "cart:wait","cart:squeeze"]);
+  expect(choices[0]).toMatchObject({benefit,months,willFail:false});
+  const cmd = {id:"cart-finish",type:"shortLoop",action} as const;
+  const next = dispatch(s,cmd);
+  expect(validState(next)).toBe(true);
+  expect(next).toEqual(dispatch(s,cmd));
+  expect(dispatch(next,cmd)).toBe(next);
+  expect(next.month).toBe(s.month+months);
+  expect(next[stat]).toBe(s[stat]+gain);
+  expect(next.stones).toBe(s.stones+stones);
+  expect(next.shortLoops.last).toContain(benefit);
+  expect(next.shortLoops.fatigue).toBe(fatigue);
+  expect(next.shortLoops.completed.cart).toBe(1);
+  const again = send(send(next,"accept:cart"), `step:cart:${main}`);
+  expect(send(again,action)).toBe(again);
+  expect(shortLoopView(again).active?.options.map(o=>o.id)).toEqual(["cart:wait","cart:squeeze"]);
+});
+
+it("缠绳失手不领剑意，未学不能借招，听风不能预支工钱，已满不虚报",()=>{
+  const s=reachBend("blade");
+  s.shortLoops.work!.strain=s.shortLoops.fatigue=3;
+  expect(shortLoopView(s).active!.options[0]!.willFail).toBe(true);
+  expect(send(s,"step:cart:listen")).toBe(s);
+  const lost=send(s,"step:cart:cut");
+  expect(lost.injury).toBe(s.injury+1);
+  expect(lost.mastery).toBe(s.mastery);
+  expect(lost.stones).toBe(s.stones);
+  expect(lost.shortLoops.completed.cart).toBeUndefined();
+  const r=reachBend("breath");
+  r.stones=0;
+  expect(send(r,"step:cart:listen")).toBe(r);
+  r.stones=1;r.study=4;
+  expect(shortLoopView(r).active!.options[0]!.benefit).toBe("心得已满");
+  expect(send(r,"step:cart:listen").study).toBe(4);
+  const b=reachBend("blade");b.mastery=12;
+  expect(shortLoopView(b).active!.options[0]!.benefit).toBe("剑意已满");
+  expect(send(b,"step:cart:cut").mastery).toBe(12);
+});

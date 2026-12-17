@@ -150,7 +150,9 @@ export function settlePreparation(s: State, a: PreparationAction) {
           : "你与许照岚备好护身药。下一程要穿过兽径采药，再独自护药归来。"
         : route === "sect"
           ? "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
-          : "你花灵石 4 整备行装。外围石阵有两处缺口，先选辨阵绕行或强破。";
+          : "你花灵石 4 整备行装。阵风卷起石屑，打得石门劈啪作响。";
+    const path = orbitPath(s);
+    if (path?.route === route) q.last += path.discovery;
   } else if (step === "orbit") {
     q.last = orbitPath(s)!.outcome;
     p[route] = 2;

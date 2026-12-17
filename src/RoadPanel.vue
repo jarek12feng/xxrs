@@ -34,6 +34,7 @@ import RoadEpilogue from "./RoadEpilogue.vue";
 import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
 import ShortLoopBoard from "./short-loop/ShortLoopBoard.vue";
+import { firstBend } from "./short-loop/cart-bend";
 import CartRoadField from "./short-loop/CartRoadField.vue";
 import { loopDef } from "./short-loop/content";
 import { returnFromRidgeLabel } from "./foundation-journey/first-journey";
@@ -581,6 +582,7 @@ const jobReturn = computed(() => {
   if (road.value.commission && canCompleteMedicine(props.game))
     return { point: "person", label: "回郁青的图摊 · 选交药方式" };
 });
+const bend = computed(() => firstBend(props.game));
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && (!props.game.shortLoops.work || props.game.shortLoops.work.def === "cart"));
 const showResources = computed(() => showRoadContext.value && (road.value.stage !== "market" || !!active.value) &&
@@ -660,7 +662,7 @@ const person = computed(() =>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-if="['home', 'market', 'pass'].includes(road.stage)" #prop-road><WoodenArrow signpost class="prop-art" /></template>
       <template #world="{ choose }">
-        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :gender="game.social.gender" :realm="game.realm" />
+        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :pose="bend?.pose" :gender="game.social.gender" :realm="game.realm" />
         <RoadWorld v-else v-show="!game.expedition.duel" ref="world" :game="game" @performed="!marketDeparture && (active = '')" />
         <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
       </template>
@@ -826,8 +828,8 @@ const person = computed(() =>
             ><WoodenArrow />
           </button>
         </div>
-        <button v-if="cartFromCommission && !needsHerbs" class="full" :disabled="locked" @click="openMarketJobs('cart')">
-          去看下坡的药车<small>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
+        <button v-if="cartFromCommission && (!needsHerbs || bend)" class="full" :disabled="locked" @click="openMarketJobs('cart')">
+          去看下坡的药车<small v-if="bend">拼图前可接 · {{ bend.clue }}</small><small v-else>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
         </button>
         <button
           v-if="active === 'road' && road.surveyed && road.stage === 'lookout'"
@@ -1214,7 +1216,8 @@ const person = computed(() =>
 @media (min-width: 901px) {
   .market-work :deep(.narrative-inspector) { width: clamp(360px, 32vw, 490px); }
   .road-panel.world-story-panel .narrative-stage.cart-work.compact-inspector.inspecting :deep(.narrative-inspector) {
-    max-height: min(62dvh, 540px);
+    max-height: min(71dvh, 600px);
+    width: clamp(378px, 36vw, 520px);
   }
   .market-person :deep(.narrative-inspector.conversation-actions) { width: min(540px, 46%); }
 }

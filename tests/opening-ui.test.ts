@@ -850,3 +850,24 @@ it('foundation cave no longer presents qi breakthrough actions', async () => {
   expect(button('山门 · 筑基行旅').disabled).toBe(false);
   expect(document.body.textContent).toContain('先以筑基之力走通青嶂关');
 });
+
+it("建角翻阅三册只作预览，资质独立，入山时没有自动学会或装配", async () => {
+  await mountTitle(null);
+  button("新的旅程").click();
+  await flush();
+  button("灵台清明").click();
+  for (const [book, cue] of [["长春诀","活药"],["归元息","风声"],["听松剑经","缠绳"]] as const) {
+    button(book).click();
+    await flush();
+    expect(button(book).getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".path-scene")?.textContent).toContain(cue);
+    expect(button("灵台清明").getAttribute("aria-pressed")).toBe("true");
+  }
+  expect(save).not.toHaveBeenCalled();
+  button("踏入仙途").click();
+  await flush();
+  const s = vi.mocked(save).mock.calls.at(-1)![0];
+  expect(s.journey.main).toBeNull();
+  expect(s.journey.known).toEqual([]);
+  expect(s.sense).toBe(7);
+});

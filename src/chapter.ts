@@ -293,6 +293,17 @@ export function nextGoal(s: State) {
   if (s.realm === 0) return foundationGoal(s);
   return "此段修行将告一段落。";
 }
+function winterAid(s: State) {
+  return {
+    injury: Math.min(2, s.injury),
+    foundation: Math.min(2, 24 - s.foundation),
+    sense: Math.min(1, senseLimit(s.realm, s.spirit) - s.sense),
+    study: Math.min(1, 4 - s.study),
+  };
+}
+function gainHint(label: string, gain: number) {
+  return gain ? `${label} +${gain}` : `${label}已满`;
+}
 export function eventView(s: State): EventView | null {
   if (!s.pending) return null;
   const o = (
@@ -335,30 +346,34 @@ export function eventView(s: State): EventView | null {
           o(
             "read",
             "问他打算几时进山",
-            "悟性至少 8 · 信任 +1 · 研读心得 +1",
+            `悟性至少 8 · 信任 +1 · ${gainHint("研读心得", s.study < 4 ? 1 : 0)}`,
             s.wisdom < 8 ? "需要悟性 8" : undefined,
           ),
           o("leave", "将信收好，暂不追问", "信任不变"),
         ],
       };
-    case "visit":
+    case "visit": {
+      const aid = winterAid(s);
+      const healing = [
+        aid.injury && `伤势 −${aid.injury}`,
+        gainHint("根基", aid.foundation),
+        s.root >= 8 ? "同赴遗府扛阵免伤" : "扛阵需根骨 8",
+      ].filter(Boolean).join(" · ");
+      const lesson = [
+        gainHint("神识", aid.sense),
+        gainHint("心得", aid.study),
+        s.wisdom >= 8 ? "同赴遗府读诀只需心得 1" : "读诀破阵需悟性 8",
+      ].join(" · ");
       return {
         title: "风雪里的一盏灯",
         body: "陆迟掸去肩头的雪，解开包袱。两包药并排搁着，一包鲜草，一包散剂。底下还压着一卷翻得起毛的残诀。",
         options: [
           o("herbs", "收下灵草，留作炼丹", "灵草 +4 · 同赴遗府解瘴少用一株"),
-          o(
-            "heal",
-            "请他温养受损经脉",
-            "伤势 −2 · 根基 +2（上限 24） · 根骨 8 同行扛阵免伤",
-          ),
-          o(
-            "lesson",
-            "与他共读残诀",
-            "神识 +1（上限 12） · 心得 +1（上限 4） · 悟性 8 同行读诀只需心得 1",
-          ),
+          o("heal", aid.injury ? "请他温养受损经脉" : "请他温养经脉", healing),
+          o("lesson", "与他共读残诀", lesson),
         ],
       };
+    }
     case "departure":
       return {
         title: "青石之约",
@@ -626,16 +641,17 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       );
       hooks(s);
     } else if (kind === "visit") {
+      const aid = winterAid(s);
       s.memories.visit = true;
       s.memories.support = c.option;
       if (c.option === "herbs") s.herbs += 4;
       if (c.option === "heal") {
-        s.injury = Math.max(0, s.injury - 2);
-        s.foundation = Math.min(24, s.foundation + 2);
+        s.injury -= aid.injury;
+        s.foundation += aid.foundation;
       }
       if (c.option === "lesson") {
-        s.sense = Math.min(senseLimit(s.realm, s.spirit), s.sense + 1);
-        s.study = Math.min(4, s.study + 1);
+        s.sense += aid.sense;
+        s.study += aid.study;
       }
       record(
         s,

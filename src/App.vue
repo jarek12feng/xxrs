@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ferryLandscape } from "./world-revisits/landscapes";
+import PathPreview from "./techniques/PathPreview.vue";
 import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
@@ -1481,12 +1482,14 @@ onMounted(async () => {
     stopAudioWatches.push(
       watch(
         () => ({
+          preparingFilm: !!activeFilm.value && !cinema.score.value,
           score: cinema.score.value ?? (!titleScreen.value && game.value?.status === "alive" ? revealScore.value ?? breakthroughScore.value : null),
           travel: audibleTravel.value,
           scene: currentScene.value,
           audio: (!titleScreen.value && (pendingBattleField.value || receiptBattleFinishing.value || storyBattleFinishing.value) && closingBattleAudio.value) || gameAudioScene(
             titleScreen.value ? null : game.value,
-            dialog.value,
+            showingReceipt.value && globalTravelRoute.value?.domain !== "service" &&
+              receipt.value?.advancement && !receipt.value.milestone ? "advancement" : dialog.value,
             currentScene.value.name,
             !ui.history && view.value === "story" && !(dialog.value === "arena" && panelScore.value)
               ? audioChapter.value : undefined,
@@ -1494,7 +1497,9 @@ onMounted(async () => {
             dialog.value === "arena" ? panelScore.value?.music : visibleScore.value?.music,
           ),
         }),
-        ({ scene, audio, score, travel }) => {
+        ({ scene, audio, score, travel, preparingFilm }) => {
+          // Hold the previous bed while the first frame loads. Skip/failure also releases this hold.
+          if (preparingFilm) return;
           const cue = score ?? travel?.music ?? audio.music;
           const ambient = cinema.score.value || score === "first-orbit" ? null : travel ? travel.ambient : audio.ambient;
           if (!travel) departureAudio = { music: cue, ambient };
@@ -1701,6 +1706,7 @@ onUnmounted(() => {
           <span class="eyebrow">炼气篇 / 初入仙途</span>
           <h1>初入听松山</h1>
           <p>{{ practicePlayback.reduced.value ? gateGlimpse : "药船过了江心，下游一户人家刚点起火。" }}</p>
+          <PathPreview />
         </div>
       </div>
       <section class="creation-form">
@@ -1735,7 +1741,7 @@ onUnmounted(() => {
           三组初始属性总和均为
           15。根骨、悟性先天固定；神识可通过凝神成长。资质不锁定路线。
         </p>
-        <p>入山后可学习功法与技艺，练剑、采药、炼丹可以兼修。</p>
+        <p>首册功法可自选，日后可兼学，也可改换主修。</p>
         <button
           class="primary start"
           :disabled="ui.busy || loadError"

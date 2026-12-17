@@ -180,6 +180,9 @@ export function createSoundscape(
     },
     cue(kind: SoundCue, options: EffectOptions = {}) {
       if (!available() || !ctx || effects === 0) return;
+      // Rapid circulation inputs and the first advancement breath form one phrase.
+      if (!options.channel && (kind === "cultivate" || kind === "minor-gather"))
+        options = { ...options, channel: "circulation" };
       if (files) {
         files.cue(kind, options);
         return;

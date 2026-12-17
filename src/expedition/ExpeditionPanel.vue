@@ -311,16 +311,18 @@ function combatMove(id: string) {
         <img src="/art/escort/return.webp" alt="断绳垂在车尾，车把式蹲在辙里拣药" />
         <figcaption>车把式掸掉根须上的泥。“我看他冲着人来的，谁知道他擦着车身就过去了。”他起身，把你们车尾的绳结又紧了一扣。</figcaption>
       </figure>
+      <p v-if="!q.accepted">
+        {{ game.adventure.road.ally
+          ? "郁青把一路摊在膝上的航图卷起来，拍了拍身旁的车板：“坐这儿，替我看着药篓。”"
+          : "后头赶来一辆药车。郁青从篷下探出头，手里还攥着坊市那本旧账：“你脚程倒快。搭把手？”" }}
+      </p>
       <template v-if="!cartInspection || preparing">
       <details><summary>药队行程</summary><ol>
         <li v-for="(e, i) in encounters" :key="e.name">
           {{ q.cleared > i ? "✓" : q.cleared === i ? "→" : "◇" }} {{ e.name }}
         </li>
       </ol></details>
-      <p v-if="!q.accepted">
-        郁青把账册揣进怀里，在车辕边给你留了个位置。
-      </p>
-      <template v-else-if="q.cleared < 3">
+      <template v-if="q.accepted && q.cleared < 3">
         <h4>{{ encounter.name }} · {{ encounter.foe }} · {{ opponentRealmName(encounter) }}</h4>
         <p>
           {{ combatText(realmPressure(game, encounter).description, activeCombatScale(game)) }}

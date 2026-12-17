@@ -189,3 +189,23 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     vi.useRealTimers();
   }
 });
+
+it("连续行气只留当前一股，破境起势接替行气，其他音轨仍可播完", async () => {
+  const { sound, c } = runtime();
+  sound.settings(on);
+  await sound.unlock();
+  sound.cue("choice");
+  const choice = c.createOscillator.mock.results[0]!.value;
+  const first = c.createOscillator.mock.calls.length;
+  sound.cue("cultivate");
+  const second = c.createOscillator.mock.calls.length;
+  sound.cue("cultivate");
+  const old = c.createOscillator.mock.results[first]!.value;
+  const current = c.createOscillator.mock.results[second]!.value;
+  expect(old.disconnect).toHaveBeenCalledOnce();
+  expect(current.disconnect).not.toHaveBeenCalled();
+  sound.cue("minor-gather");
+  expect(current.disconnect).toHaveBeenCalledOnce();
+  expect(choice.disconnect).not.toHaveBeenCalled();
+  sound.dispose();
+});

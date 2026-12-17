@@ -1,3 +1,4 @@
+import { firstBend } from "./cart-bend";
 import type { ResourceAmounts } from "../economy";
 import type { State } from "../world";
 import { combatArts, tacticalEffects } from "../combat";
@@ -21,12 +22,18 @@ export interface LoopOption {
   technique?: Technique;
   line: string;
   failure?: string;
+  lesson?: NonNullable<ReturnType<typeof firstBend>>["lesson"];
 }
 export interface LoopStep {
   prompt: string;
+  bend?: boolean;
   options: LoopOption[];
 }
-export function loopStepOptions(s: State, step: LoopStep) {
+export function loopStepOptions(s: State, step: LoopStep): LoopOption[] {
+  if (step.bend) {
+    const option = firstBend(s);
+    return option ? [option, ...step.options] : step.options;
+  }
   const { main, mainActive } = techniqueCombatProfile(s);
   return step.options.filter(option => !option.technique ||
     (mainActive && main === option.technique && s.journey.known.includes(option.technique)));
@@ -240,6 +247,7 @@ export const loopDefs: LoopDef[] = [
         ],
       },
       {
+        bend: true,
         prompt: "两车在窄弯相遇。外侧草梢伏低时，三道短线旁的砂砾纹丝不动。车把式勒住后车，等你喊放行。",
         options: [
           {

@@ -502,7 +502,7 @@ function act(action: AdventureAction) {
         'arrival-interaction': arriving,
         'compact-target': target && target.id !== 'origin' && target.options.length <= 1,
         'physical-interaction': target?.kind === 'object' && target.id !== 'origin',
-        'shrine-herbs': game.adventure.step === 'home' && target?.id === 'herbs',
+        'shrine-object': scene.key === 'shrine' && (target?.id === 'herbs' || target?.id === 'gate' || target?.id === 'mortar'),
         'pharmacy-talk': pharmacyConversation || target?.id === 'ward',
         'rope-talk': pharmacyConversation && target?.id === 'luchi',
         'cord-signal': shrineCord,
@@ -1098,7 +1098,8 @@ button:disabled {
   padding-inline: 20px;
 }
 @media (min-width: 1100px) {
-  .opening-stage > .stage-interaction.has-target.shrine-herbs {
+  /* Keep the gate, wall inscription and herb bed visible while comparing them. */
+  .opening-stage > .stage-interaction.has-target.shrine-object {
     left: auto;
     right: 24px;
     transform: none;
@@ -1108,7 +1109,7 @@ button:disabled {
   }
 }
 @media (max-width: 600px) {
-  .opening-stage > .stage-interaction.has-target.shrine-herbs {
+  .opening-stage > .stage-interaction.has-target.shrine-object {
     top: 205px;
     bottom: auto;
     max-height: min(36%, calc(72% - 205px));

@@ -1,3 +1,17 @@
+/* Center the worker's button on his shoulders, above the separate basket.
+   Keep his legs clickable and anchor the full painting and label at his feet. */
+.road-panel [data-stage="road-home"] .worker-body {
+  height: 50%;
+  overflow: visible;
+}
+.road-panel [data-stage="road-home"] .worker-body::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -100%;
+}
+.road-panel [data-stage="road-home"] .worker-body .worker-art { height: 200%; }
+.road-panel [data-stage="road-home"] .worker-body .caption { top: 200%; }
+
 /* Dock dialogue beside actors at the apothecary and mountain pass. */
 .road-panel .narrative-stage:is([data-stage="road-home"], .cart-talk, .pass-talk, .pavilion-desk) .narrative-inspector .scene-controls {
   border:0; border-image:none; background:transparent; padding:0; box-shadow:none;

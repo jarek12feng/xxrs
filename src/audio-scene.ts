@@ -1,3 +1,4 @@
+import { arrivalActive } from "./initiation/rules";
 import { roadScenes } from "./road";
 import { mistScenes } from "./mist";
 import { battleScore } from "./presentation/battle-score";
@@ -104,6 +105,10 @@ export function gameAudioScene(
       if (s.qiJourney.node === 2 && !owner) return { music: "mystery", ambient: "waterside" };
     }
     if (owner) return { music: battleScore(s, owner), ambient: null };
+    // The short reveal ends with the animation. Its full-screen room stays
+    // visible while the player compares stats, even over a busy marketplace.
+    if (panel === "advancement")
+      return { music: s.realm === 0 ? "home" : s.realm === 1 ? "foundation" : "vista", ambient: "wind-chimes" };
     // A letter can interrupt a journey or a retreat. Follow the room on screen.
     if (s.pending?.kind === "meeting" || s.pending?.kind === "departure") return { music:"ferry-letter", ambient:"waterside" };
     if (s.pending?.kind === "letter") return { music:"crooked-stroke", ambient:"rain-shelter" };
@@ -232,6 +237,13 @@ export function gameAudioScene(
           }
         );
       if (chapter === "qi") {
+        // An undertaking replaces the mountain road until the final move.
+        switch (s.qiJourney.cultivation.work?.kind) {
+          case "circulation": case "copy": return { music: "home", ambient: "wind-chimes" };
+          case "herbs": case "alchemy": return { music: "home", ambient: "rain-shelter" };
+          case "watch": return { music: "mystery", ambient: "mountain-wind" };
+          case "herb": case "relic": return { music: "hollow-stone", ambient: "waterside" };
+        }
         const story = s.qiJourney.narrative;
         if (sceneScore && !s.qiJourney.node && story.location === "home")
           return { music:sceneScore, ambient:sceneScore === "mystery" ? "waterside" : sceneScore === "empty-yard" ? "mountain-wind" : "market-hum" };
@@ -260,7 +272,11 @@ export function gameAudioScene(
       if (chapter === "opening") {
         const step = s.adventure.step;
         return {
-          music: sceneMusic(name),
+          // The package and the three bells share a backdrop. Follow the decision,
+          // then hold one suspense cue from the forest through the gate inspection.
+          music: arrivalActive(s) ? "lamps"
+            : step === "forest" || step === "shrine" ? "hollow-stone"
+            : step === "home" ? "return" : sceneMusic(name),
           ambient: step === "ferry" || step === "invitation" ? "waterside"
             : step === "apothecary" ? "rain-shelter" : step === "home" ? "wind-chimes"
             : step === "done" ? null : "mountain-wind",
