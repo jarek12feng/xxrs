@@ -3,6 +3,7 @@ import { actorAppearance, heroArt } from "../presentation/art";
 import { opponentRealmName } from "../realm-pressure";
 import { herbMarten } from "../qi-journey/herb-marten";
 import type { escortPassage } from "./escort-pressure";
+import MountainCart from "../short-loop/MountainCart.vue";
 import RoadMarten from "./RoadMarten.vue";
 
 const props = defineProps<{ passage: NonNullable<ReturnType<typeof escortPassage>> }>();
@@ -10,10 +11,12 @@ const hero = actorAppearance(heroArt(props.passage.gender, props.passage.realm),
 </script>
 <template>
   <section class="escort-passage" :data-realm="passage.realm" aria-label="山口护药 · 威压退兽">
+    <MountainCart v-if="passage.secondCart" class="rear" />
     <div class="wagon" aria-hidden="true">
       <img src="/art/escort/cart.webp" alt="" />
       <img src="/art/initiation/ferry-herb-pouch.webp" alt="" />
     </div>
+    <i v-if="passage.secondCart" class="ward distant" aria-hidden="true" />
     <i class="ward" aria-hidden="true" />
     <img class="leader" :src="hero.src" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" alt="你在队前护住药车" />
     <RoadMarten class="beast" retreated replay />
@@ -29,12 +32,16 @@ const hero = actorAppearance(heroArt(props.passage.gender, props.passage.realm),
 .wagon { position:absolute; width:27%; left:3%; bottom:11%; transform:scaleX(-1); }
 .wagon img:first-child { display:block; width:100%; }
 .wagon img+img { position:absolute; left:14%; width:45%; bottom:56%; }
+.rear { left:8%; bottom:50%; width:14%; transform:scaleX(-1); }
+.ward.distant { width:22%; bottom:48%; left:5%; height:7%; }
 .leader { position:absolute; bottom:10%; left:27%; width:23%; height:70%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 1px 6px #1a271a); }
 .ward { position:absolute; bottom:11%; left:18%; width:39%; height:13%; border-radius:50%; border:2px solid var(--aura); box-shadow:0 0 10px var(--aura),inset 0 0 8px var(--aura); }
 .ward::before { position:absolute; content:""; inset:-370% -12% 0; background:linear-gradient(transparent,var(--aura)); opacity:.36; mask-image:radial-gradient(ellipse at bottom,#000 10%,transparent 75%); }
 .beast.road-marten { left:51%; bottom:12%; width:16%; }
 @media (prefers-reduced-motion:no-preference) {
   .ward { animation:spread 1.4s ease-out; }
+  .rear { animation:pass 2.1s ease-out; }
+  [data-realm="2"] .distant { animation-delay:.32s; animation-fill-mode:backwards; }
   .wagon { animation:pass 1.8s ease-out; }
 }
 @keyframes spread { 0% { transform:scale(.1); opacity:0; } 55% { transform:scale(1.65); } }

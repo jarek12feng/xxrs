@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { describe, it, expect } from "vitest";
 import { outerSeaCheckpoint, seaPlayer, observeTide } from "../tools/outer-sea-checkpoint";
 import { dispatch, validState, migrateSave } from "../src/core";
@@ -234,7 +235,7 @@ describe("外海开篇", () => {
     expect(cold).toEqual(p.state);
     const oldGuard = review.choices.find(choice => choice.move === "guard")!;
     expect(oldGuard.exchange.incoming).toBeLessThan(review.actual!.incoming);
-    expect(() => migrateSave({ ...cold, version: 91 })).toThrow();
+    expect(() => migrateSave({ ...withoutShadows(cold), version: 91 })).toThrow();
     const candidate = structuredClone(cold);
     const fact = candidate.outerSea.innerReview;
     if (fact?.kind !== "round") throw new Error("missing actual attempt");
@@ -266,7 +267,7 @@ describe("外海开篇", () => {
     expect(arrived.state.month).toBe(beforeReturn + 1);
     expect(innerVaultReview(arrived.state)?.actual).toBeNull();
     const entered = approachInnerVault().state;
-    const old = migrateSave({ ...entered, version: 91 });
+    const old = migrateSave({ ...withoutShadows(entered), version: 91 });
     expect(old.outerSea.innerReview).toBeUndefined();
     const p = seaPlayer(old);
     p.send({ type: "outerSea", action: { kind: "withdraw" } });
@@ -278,7 +279,7 @@ describe("外海开篇", () => {
     fought.send({ type: "outerSea", action: { kind: "move", move: "guard" } });
     const legacy = structuredClone(fought.state);
     delete legacy.outerSea.innerReview;
-    const continued = dispatch(migrateSave({ ...legacy, version: 91 }), {
+    const continued = dispatch(migrateSave({ ...withoutShadows(legacy), version: 91 }), {
       type: "outerSea", action: { kind: "withdraw" }, id: "inner-review-legacy-withdraw",
     });
     expect(validState(continued)).toBe(true);

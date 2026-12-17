@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PassingSword from "../field-signs/PassingSword.vue";
+import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
 import FerryBasket from "./FerryBasket.vue";
 import ShrineLetter from "./ShrineLetter.vue";
@@ -61,6 +63,7 @@ const pouchOnLanding = computed(() => arriving.value && arrivalPhase.value === "
 const heroImage = computed(() => characterArt(heroArt(props.game.social.gender, props.game.realm)));
 const opening = computed(() => openingScene(visibleAdventure.value));
 const arrivalRevealed = ref(false);
+const swordPassed = ref(false);
 const scene = computed(() => {
   const scene = opening.value;
   if (!arriving.value) return scene;
@@ -255,6 +258,8 @@ watch(arrivalPhase, (phase, before) => {
     emit("sound", "discern");
   }
   if (arriving.value && before === "landed" && phase === "unloaded") {
+    swordPassed.value = true;
+    emit("sound","sword-parry");
     const foot = ferryArrivalFoot(false);
     stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(false).x);
   }
@@ -422,6 +427,9 @@ function act(action: AdventureAction) {
         draggable="false"
       />
       <div class="stage-shade" aria-hidden="true"></div>
+      <PassingSword v-if="swordPassed && scene.key==='ferry'" />
+      <FieldSign v-if="!rescueVisible && !notesOpen && !performance && !arriving" scene="opening" :game="game" :busy="locked"
+        @inspect="selected=''; stage?.skipWalk?.()" @act="emit('act',$event)" />
       <component :is="scene.key === 'forest' ? ForestClueLayer : 'div'" :style="scene.key === 'forest' ? undefined : { display: 'contents' }">
         <template v-for="o in rescueVisible ? [] : scene.objects" :key="o.id">
           <ArrivalPouch

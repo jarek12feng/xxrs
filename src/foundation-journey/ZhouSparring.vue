@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePracticeScore } from "../presentation/practice-score";
 import { computed, ref, shallowRef } from "vue";
 import type { CombatArt, Move } from "../combat";
 import { moves } from "../expedition/content";
@@ -20,6 +21,7 @@ const practice = shallowRef(startZhouPractice(props.game, props.round));
 const view = computed(() => practiceView(props.game, practice.value));
 const duel = computed(() => practice.value.duel);
 const outcome = ref<"win"|"loss"|"ongoing">("ongoing");
+usePracticeScore(() => outcome.value === "ongoing" ? { battle: duel.value, danger:false, practice:true } : undefined);
 const result = ref("");
 const art = ref<CombatArt>();
 const recovered = ref(0);

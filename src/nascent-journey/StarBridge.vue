@@ -4,7 +4,9 @@ import { returnBeat, returnLine } from "./star-return";
 import StarTide from "./StarTide.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
-import { moves, orderReason, tacticalEffects, type Move, type SpiritOrder } from "../combat";
+import { moves, orderReason, type CombatArt, type Move, type SpiritOrder } from "../combat";
+import { gameArts } from "../combat/game";
+import { artImplement } from "../scene2d/combat/artifact-effects";
 import AutoDuel from "../scene2d/combat/AutoDuel.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo, useBattleTempo } from "../scene2d/combat/battle-tempo";
@@ -18,6 +20,7 @@ import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
 import { splitExchangeReport } from '../scene2d/combat/exchange-report';
 import type { journeyBattleReceipt } from './battle-aftermath';
 import {
+  starArtContext,
   starTell,
   starExchange,
   starError,
@@ -26,7 +29,7 @@ import {
   type StarAction,
   type StarFight,
 } from "./star-recovery";
-const props = defineProps<{ game: State; busy: boolean; finish?: { fight: StarFight; move?: Move; target?: StarAction["target"] }; outcome?: ReturnType<typeof journeyBattleReceipt> }>();
+const props = defineProps<{ game: State; busy: boolean; finish?: { fight: StarFight; move?: Move; art?: CombatArt; target?: StarAction["target"] }; outcome?: ReturnType<typeof journeyBattleReceipt> }>();
 const emit = defineEmits<{
   act: [{ type: "nascentJourney"; action: StarAction }];
   continue: [];
@@ -52,29 +55,42 @@ const autoOpen = ref(false);
 const autoBattle = computed(() => {
   const f = activeFight.value;
   if (f?.mode !== "spar") return;
-  return autoBattleContext(props.game, "star-spar", "", f.turn % 3 === 2);
+  return autoBattleContext(props.game, "star-spar", f.previous ?? "none", f.turn % 3 === 2);
+});
+const arts = computed(() => {
+  const f = activeFight.value;
+  return f ? gameArts(starArtContext(props.game, f)) : [];
 });
 const autoOptions = computed((): CombatOption[] => {
   const f = activeFight.value;
   if (f?.mode !== "spar") return [];
-  const error = orderReason(f.spirit, order.value, props.game.nascentJourney.growth.cultivation, false);
-  return Object.entries(moves).map(([id, label]) => {
-    if (error) return { id, label, disabled: true, detail: error };
-    const p = starExchange(props.game, f, { move: id as Move, order: order.value });
+  const orderError = orderReason(f.spirit, order.value, props.game.nascentJourney.growth.cultivation, false);
+  const basic = Object.entries(moves).map(([move, name]) => ({
+    move: move as Move, name, id: undefined, hint: "", error: "",
+  }));
+  return [...basic, ...arts.value].map(({ move, name, id: art, hint, error }): CombatOption => {
+    const option = { id: art ?? move, label: name, category: art ? "art" as const : undefined };
+    if (orderError || error) return { ...option, disabled: true, detail: orderError || error };
+    const p = starExchange(props.game, f, { move, order: order.value, art });
     return {
-      id, label,
+      ...option, detail: hint,
       forecast: {
-        damage: Math.min(f.shell, p.damage), incoming: p.hit, healing: p.guardHeal,
-        herbs: p.guardHeal ? tacticalEffects.spring.herbs : 0,
+        damage: Math.min(f.shell, p.damage), incoming: p.hit, healing: p.guardHeal, herbs: p.herbs,
         outcome: !p.afterHit ? "loss" : p.damage >= f.shell ? "win" : "ongoing",
       },
     };
   });
 });
+const artOptions = computed(() => autoOptions.value.filter(o => o.category === "art"));
 watch(exchange.frame, value => { tempo.playing.value = !!value; });
 let chosen: Move | undefined;
+const casting = ref<CombatArt>();
 const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value ?? undefined);
-const implement = computed(() => fight.value.mode === "spar" ? battleImplement(props.game, displayedMove.value) : undefined);
+const implement = computed(() => {
+  if (fight.value.mode !== "spar" || !displayedMove.value) return;
+  const art = props.finish?.art ?? casting.value;
+  return (art && artImplement(art)) ?? battleImplement(props.game, displayedMove.value);
+});
 const pose = computed(() => displayedMove.value ? heroBattlePose(displayedMove.value) : "guard");
 const step = computed(() => fight.value.step);
 const report = computed(() => {
@@ -105,11 +121,20 @@ watch(
 function act(action: StarAction) {
   if (!props.busy) emit("act", { type: "nascentJourney", action });
 }
-function body(move: Move) {
+function selectMove(id: string) {
+  const option = autoOptions.value.find(o => o.id === id && !o.disabled);
+  if (!option) return;
+  const art = arts.value.find(a => a.id === id);
+  if (art) body(art.move, art.id);
+  else body(id as Move);
+}
+function body(move: Move, art?: CombatArt) {
   if (props.busy) return;
   chosen = move;
+  casting.value = art;
   act({
     kind: "starTurn",
+    ...(art ? { art } : {}),
     move,
     order: order.value,
     ...(catchLine.value ? { catchLine: true } : {}),
@@ -179,7 +204,7 @@ function body(move: Move) {
     <AutoDuel v-if="autoOpen && autoBattle && !finish" v-bind="autoBattle" :options="autoOptions"
       :player="fight.hp" :player-max="fight.maxHp" :turn="fight.turn" :enemy="fight.shell" :enemy-max="145"
       enemy-name="守桥石卫" :tell="starTell(fight)" :busy="busy"
-      @move="body($event as Move)" @manual="autoOpen = false" />
+      @move="selectMove" @manual="autoOpen = false" />
     <aside v-else-if="!finish">
       <p class="tell">{{ starTell(fight, game, catchLine) }}</p>
       <div v-if="line" class="old-line">
@@ -244,6 +269,18 @@ function body(move: Move) {
           {{ step >= 6 ? "舍侧盘急撤 · 伤势 +1" : "沿绳退回" }}
         </button>
       </div>
+      <div v-if="artOptions.length" class="spar-arts" aria-label="功法与御器">
+        <button v-for="option in artOptions" :key="option.id" :class="{ linked: option.label.includes(' · ') }" :title="option.detail"
+          :disabled="busy || option.disabled" @click="selectMove(option.id)">
+          {{ option.label }}
+          <small v-if="option.forecast">
+            削势 {{ option.forecast.damage }} · 受冲 {{ option.forecast.incoming }}
+            <template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template>
+            <template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>
+          </small>
+          <small v-else>{{ option.detail }}</small>
+        </button>
+      </div>
       <details v-if="report?.lead"><summary>本合结算</summary><p>{{ report.rest }}</p></details>
       <p v-else role="status">{{ game.nascentJourney.note }}</p>
     </aside>
@@ -301,7 +338,10 @@ function body(move: Move) {
   gap: 6px;
   flex-wrap: wrap;
 }
-.body button {
+.spar-arts { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:6px; margin-block:8px; }
+.spar-arts button.linked:enabled { color:#ffe499; border-color:#e3bc65; box-shadow:inset 0 0 12px #ffce661e; }
+.spar-arts small { display:block; font-size:12px; color:#edddb1; }
+.spar-arts button, .body button {
   padding: 7px 10px;
 }
 .star-bridge [role="status"] {

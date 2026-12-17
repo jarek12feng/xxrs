@@ -1,5 +1,5 @@
 import type { State } from "../../world";
-import type { BattleState, Move } from "../../combat";
+import type { Move } from "../../combat";
 import { fateLetterId, rivalFate } from "../../conclave/old-debt/fate";
 import { properCause, type Cause } from "../../ties/record";
 
@@ -34,7 +34,7 @@ export interface RuanRecord {
   opened: number;
   trace?: "wax" | "sword";
   bout?: "won" | "lost" | "left";
-  duel?: BattleState;
+  duel?: import("../sword-exchange").SwordDuel;
   end?: "ally" | "solo" | "admit" | "part";
   decided?: number;
 }

@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { describe, expect, it, beforeAll } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
@@ -135,7 +136,7 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     expect(boat.correspondence.letters.map((l) => l.id)).not.toContain(
       "fourth:invite",
     );
-    expect(() => migrateSave({ ...boat, version: 106 })).toThrow();
+    expect(() => migrateSave({ ...withoutShadows(boat), version: 106 })).toThrow();
     const mid = step(boat, "challengeHe", "warGuard");
     expect(nascentJourneyQuote(mid, "returnHome").error).toBeTruthy();
     expect(
@@ -220,8 +221,8 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     expect(scene.nascentJourney.note).toContain("布条");
     expect(pennant(scene)).toMatchObject({ wounded: true, sealed: false });
     expect(cast(scene).voice).toContain("贺崇");
-    const legacy = structuredClone({ ...scene, version: 107 });
-    expect(migrateSave(legacy)).toEqual(scene);
+    const legacy = structuredClone({ ...withoutShadows(scene), version: 107 });
+    expect(migrateSave(legacy)).toEqual(withoutShadows(scene));
     expect(legacy.nascentJourney.war?.scout).toBeUndefined();
     const short = structuredClone(scene);
     short.herbs = 1;
@@ -236,7 +237,7 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     const opening = step(tended, "raidSite");
     expect(battleLine(opening)?.text).toContain("撤");
     expect(battleLine(step(opening, "warGuard"))).toBeNull();
-    expect(() => migrateSave({ ...tended, version: 107 })).toThrow();
+    expect(() => migrateSave({ ...withoutShadows(tended), version: 107 })).toThrow();
     const invalid = structuredClone(tended);
     invalid.nascentJourney.war!.scout = scene.month + 1;
     expect(validState(invalid)).toBe(false);

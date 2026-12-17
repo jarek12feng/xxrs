@@ -316,7 +316,7 @@ describe("遗戒、储物与旧器成长", () => {
     const n = migrateSave(old);
     expect(n.version).toBe(SAVE_VERSION);
     expect(n.itemGrowth).toEqual(freshItemGrowth());
-    expect(n.qiJourney).toEqual(s.qiJourney);
+    expect(n.qiJourney).toEqual(old.qiJourney);
     expect(old).toEqual(snapshot);
     expect(() => migrateSave({ ...old, stones: -1 })).toThrow();
     expect(() => migrateSave({ ...n, version: SAVE_VERSION + 1 })).toThrow();

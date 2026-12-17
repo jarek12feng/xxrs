@@ -10,6 +10,7 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  shadows?: import("../field-signs/shadow-record").ShadowRecord;
   vaultTrail?: import("./vault-trail").VaultTrail;
   breathStone?: import("./breath-stone").BreathStone;
   highWater?: import("./high-water").HighWater;

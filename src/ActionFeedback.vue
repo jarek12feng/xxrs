@@ -407,7 +407,7 @@ const ritualText = {
       <div v-else-if="isAdvancement" class="advancement-actions">
         <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
         <button v-if="receipt.advancement?.moment.realm === 0 && receipt.advancement.moment.stage === 1"
-          class="secondary full" @click="emit('trail')">去山道看历练</button>
+          class="secondary full" @click="emit('trail')">去山道看历练{{ receipt.advancement.orbitTrial ? ' · 初试小周天' : '' }}</button>
         <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
       </div>
       <button v-else class="primary full" @click="emit('close')">{{ continueCaption }}</button>
@@ -1048,6 +1048,12 @@ const ritualText = {
     animation: none !important;
     transition: none !important;
   }
+}
+@media (min-width: 901px) {
+  body:has(.qi-stage .preparation-field) .receipt-dock { width: min(15vw, 244px); left: 12px; right: auto; }
+  body:has(.qi-stage .preparation-field) .receipt-dock .receipt-body { padding: 8px 10px; }
+  body:has(.qi-stage .preparation-field) .receipt-dock :is(.receipt-brief, .eyebrow) { display: none; }
+  body:has(.qi-stage .preparation-field) .receipt-dock h2 { font-size: 15px; }
 }
 </style>
 

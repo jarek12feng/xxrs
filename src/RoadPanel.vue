@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldSign from "./field-signs/FieldSign.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { canCompleteMedicine, medicineRequest, passWindReading, roadClueText, springMedicineHerbs } from "./road";
 import DepartureTraining from "./scene2d/DepartureTraining.vue";
@@ -35,6 +36,9 @@ import NarrativeStage from "./scene2d/NarrativeStage.vue";
 import SceneResponse from "./SceneResponse.vue";
 import ShortLoopBoard from "./short-loop/ShortLoopBoard.vue";
 import { firstBend } from "./short-loop/cart-bend";
+import { useActorPlayback } from "./presentation/actor-action/use-actor-playback";
+import MarketCartCall from "./short-loop/MarketCartCall.vue";
+import { shortLoopQuote } from "./short-loop/rules";
 import CartRoadField from "./short-loop/CartRoadField.vue";
 import { loopDef } from "./short-loop/content";
 import { returnFromRidgeLabel } from "./foundation-journey/first-journey";
@@ -115,6 +119,10 @@ watch(() => props.receipt, receipt => {
 function selectObject(id:string){
   if(locked.value)return;
   if (id === "work" && cartStep.value !== undefined) return;
+  if (id === "work" && road.value.stage === "market" && props.game.shortLoops.work) {
+    openMarketJobs(props.game.shortLoops.work.def);
+    return;
+  }
   marketJobsOpen.value = false;
   if(id==='auction'){auctionOpen.value=true;return;}
   if ((road.value.stage === 'market' && ['work','objects'].includes(id)) || road.value.stage === 'home' || (id === 'person' && person.value.name !== '郁青留下的话') ||
@@ -159,9 +167,23 @@ async function pauseMarketWork() {
 }
 const marketWorkTitle = computed(() => loopDef(props.game.shortLoops.work?.def ?? "")?.title);
 const sortingReward = loopDef("sort")!.reward;
+const cartAction = ref("");
+const departure = useActorPlayback<boolean>();
+function marketAction(intent: Intent) {
+  departure.stop();
+  cartAction.value = intent.type === "shortLoop" && intent.action.startsWith("step:cart:")
+    ? intent.action.slice("step:cart:".length) : "";
+  emit("act", intent);
+}
+watch(() => props.game.shortLoops.completed.cart, (count, previous) => {
+  if (cartAction.value && count && count > (previous ?? 0))
+    departure.play([{value:true, durationMs:1550}]);
+});
+watch(active, () => { departure.stop(); cartAction.value = ""; });
 const cartStep = computed(() => {
   const work = props.game.shortLoops.work;
-  return active.value === "work" && marketJobsOpen.value && work?.def === "cart" ? work.step : undefined;
+  if (active.value !== "work" || !marketJobsOpen.value) return;
+  return work?.def === "cart" ? work.step : departure.frame.value ? 2 : undefined;
 });
 function invoke(action:RoadAction){
   if(locked.value || roadError(props.game,action))return;
@@ -220,7 +242,7 @@ const roadObjects = computed(() => {
   return [{ id: "objects", label: atSealedArray.value ? "封住的阵口" : atGuardArray.value ? "守阵石口" : props.game.expedition.cleared === 1 ? "药签下的旧阵" : cartMarks.value ? "石阶上的三道短线" : "山口与阵纹", ...passPositions.inscription }];
 });
 const hotspots = computed(() => cartStep.value !== undefined ? [
-  { id:"work", label:cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
+  { id:"work", actorControl:cartStep.value === 2, label:cartStep.value === 2 ? "药车过弯" : cartStep.value === 0 ? "打滑的药车" : "石上的三道短线", x:cartStep.value === 0 ? 47 : 58, y:cartStep.value === 0 ? 75 : 66 },
 ] : road.value.stage === "home" ? homePoints.value : road.value.stage === "market" ? marketPoints.value : inPavilion.value ? [
   { id:"person", hitArea: {x:roadSpeakerFoot("lookout").x,y:61,width:10,height:38}, kind:"person" as const, label:"守簿人", speech:pavilionKeeperLine(road.value), x:roadSpeakerFoot("lookout").x, y:62 },
   { id:"objects", hitArea:{x:30.5,y:45.5,width:9,height:8}, label:"灯下的路簿", x:28.5, y:46 },
@@ -585,6 +607,10 @@ const jobReturn = computed(() => {
 const bend = computed(() => firstBend(props.game));
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && (!props.game.shortLoops.work || props.game.shortLoops.work.def === "cart"));
+const passingCart = computed(() => road.value.stage === "market" && !props.game.realm &&
+  (!active.value || marketConversation.value) && road.value.commission && !road.value.map &&
+  !props.game.shortLoops.completed.cart && !props.game.shortLoops.work &&
+  !shortLoopQuote(props.game, "accept:cart").error);
 const showResources = computed(() => showRoadContext.value && (road.value.stage !== "market" || !!active.value) &&
   !(atPass.value && !active.value && (waitingCart.value || road.value.obstacle === "none")) &&
   (!marketConversation.value || (road.value.commission && !road.value.map)),
@@ -661,8 +687,12 @@ const person = computed(() =>
       <template v-else-if="road.stage === 'camp' && road.map" #prop-objects><MarketMapFolio class="prop-art camp-map" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-if="['home', 'market', 'pass'].includes(road.stage)" #prop-road><WoodenArrow signpost class="prop-art" /></template>
+      <template #foreground>
+        <FieldSign v-if="!active && !expeditionFinishing && !expeditionSettlement" scene="road" :game="game" :busy="locked" @act="emit('act',$event)" />
+      </template>
       <template #world="{ choose }">
-        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :pose="bend?.pose" :gender="game.social.gender" :realm="game.realm" />
+        <MarketCartCall v-if="passingCart" :busy="locked" @inspect="openMarketJobs('cart')" />
+        <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :action="cartAction" :gender="game.social.gender" :realm="game.realm" />
         <RoadWorld v-else v-show="!game.expedition.duel" ref="world" :game="game" @performed="!marketDeparture && (active = '')" />
         <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
       </template>
@@ -684,7 +714,7 @@ const person = computed(() =>
         </RoadEpilogue>
 
         <button v-if="active === 'work' && !marketJobsOpen" @click="openMarketJobs()">{{ marketWorkTitle ? '续办' + marketWorkTitle : '看看坊市里的活计' }}<WoodenArrow /></button>
-        <ShortLoopBoard v-if="active === 'work' && marketJobsOpen" :preferred-job="preferredJob" :game="game" :busy="busy" :receipt="receipt" @act="emit('act', $event)" @pause="pauseMarketWork">
+        <ShortLoopBoard v-if="active === 'work' && marketJobsOpen" :preferred-job="preferredJob" :game="game" :busy="busy" :receipt="receipt" @act="marketAction" @pause="pauseMarketWork">
           <template #onward>
             <button v-if="jobReturn" class="job-return" :disabled="locked" @click="selectObject(jobReturn.point)">{{ jobReturn.label }}<WoodenArrow /></button>
           </template>

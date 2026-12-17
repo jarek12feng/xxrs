@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { expect, it, beforeAll } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { conclavePlayer, chooseConclaveMove } from "../tools/conclave-checkpoint";
@@ -51,8 +52,8 @@ it("逆着脚印追错可回头，两种查验顺序等效，选定一式后旧�
     base.stones,
     base.secretPact,
   ]);
-  expect(migrateSave({ ...base, version: 95 })).toEqual(base);
-  expect(() => migrateSave({ ...learned, version: 95 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(base), version: 95 })).toEqual(withoutShadows(base));
+  expect(() => migrateSave({ ...withoutShadows(learned), version: 95 })).toThrow();
   const r = learned.conclave.snowCase!;
   for (const snowCase of [
     { ...r, learned: base.month + 1 },

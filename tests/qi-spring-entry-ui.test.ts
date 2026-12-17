@@ -5,30 +5,33 @@ import { createCultivator } from '../tools/cultivator-fixture';
 import { dispatch } from '../src/core';
 import Entry from '../src/qi-journey/QiSpringEntry.vue';
 import { passageHerbs } from '../src/qi-journey/passage';
-import type { QiRoute } from '../src/qi-journey/state';
+import type { SpringEntry } from '../src/qi-journey/entry';
+import { nextTick } from 'vue';
 
 let app: App;
 afterEach(() => app.unmount());
 
-function show(main: 'spring' | 'blade' | 'breath', herbs: number, busy = false, stones = 12) {
+function show(main: 'spring' | 'blade' | 'breath', herbs: number, busy = false, stones = 12, vigor = 0) {
   const game = createCultivator('听泉', 'wood');
   game.adventure.step = 'done';
   game.story.stage = 'resolved';
   game.qiJourney.preparations[0]!.medicine = 3;
   game.journey.main = main;
   Object.assign(game, { qi: 120, herbs, stones, mastery: 4, sense: 8, study: 2 });
+  game.qiJourney.vigor = vigor;
+  game.qiJourney.cultivation.middle = true;
   const before = structuredClone(game);
   const entered: string[] = [];
   let bundles = 0;
   const container = document.createElement('div');
   app = createApp({ render: () => h(Entry, {
-    game, busy, onBuyHerbs: () => bundles++, onEnter: (action: `enter:${QiRoute}`) => entered.push(action),
+    game, busy, onBuyHerbs: () => bundles++, onEnter: (action: SpringEntry) => entered.push(action),
   }) });
   app.mount(container);
   expect(game).toEqual(before);
   const buttons = [...container.querySelectorAll<HTMLButtonElement>('.spring-approaches button')];
   const supply = container.querySelector<HTMLButtonElement>('.entry-herbs');
-  return { buttons, entered, game, supply, bundles: () => bundles, text: container.textContent };
+  return { container, buttons, entered, game, supply, bundles: () => bundles, text: container.textContent };
 }
 
 it('compares remaining herbs before the two fights without reserving the optional crossing cost', () => {
@@ -82,4 +85,19 @@ it('有余草时不再建议补草', () => {
 
 it('买草将占用入谷路费时不提供就地补货', () => {
   expect(show('spring', 4, false, 13).supply).toBeNull();
+});
+
+
+it('旧径重算出发气势，切回正路不沿用旧径指令', async () => {
+  const { container, entered } = show('breath', 5, false, 12, 19);
+  const [road, brook] = container.querySelectorAll<HTMLButtonElement>('.paths button');
+  brook!.click();
+  await nextTick();
+  const choose = () => container.querySelector<HTMLButtonElement>('.spring-approaches button')!.click();
+  expect(container.textContent).toContain('抵达回水气势 19');
+  choose();
+  road!.click();
+  await nextTick();
+  choose();
+  expect(entered).toEqual(['enter:brook:medicine', 'enter:medicine']);
 });

@@ -88,7 +88,7 @@ async function returnToSnowPass() {
   (ruler ?? scene?.querySelector<HTMLButtonElement>('[data-hotspot="ridge-ford"]'))?.focus({ preventScroll: true });
 }
 type ClosingExchange =
-  | { kind: "star"; fight: StarFight; move?: Move; target?: StarAction["target"] }
+  | { kind: "star"; fight: StarFight; art?: StarAction["art"]; move?: Move; target?: StarAction["target"] }
   | { kind: "sword"; fourth?:boolean; ruan?:boolean; battle: BattleState; move?: Move };
 const closing = useActorPlayback<boolean>();
 // The chapter holds the last frame while the child command bar unmounts.
@@ -139,7 +139,7 @@ watch(() => props.game, (next, previous) => {
       const round = starExchange(previous, star, action);
       const failed = star.mode === 'spar' ? round.afterHit + round.guardHeal <= 0 : /返标熄灭|标绳松脱/.test(next.nascentJourney.note);
       aftermath.value = {
-        exchange: { kind: 'star', fight: star, move: action.move, target: action.target },
+        exchange: { kind: 'star', fight: star, move: action.move, art: action.art, target: action.target },
         receipt: journeyBattleReceipt(start, next, resumed, star.mode, failed ? 'warning' : 'success'),
       };
       holdExchange(560);
@@ -148,7 +148,7 @@ watch(() => props.game, (next, previous) => {
   const he=previous.nascentJourney.fourth?.duel;
   if(he&&!next.nascentJourney.fourth?.duel){
     const move=isTurn(action.kind)?exchanges[action.kind]:undefined;
-    const round=move&&heRound(previous,move);
+    const round=move&&heRound(previous,move,action.art);
     aftermath.value={exchange:{kind:"sword",fourth:true,battle:round?.battle??he,move},
       receipt:journeyBattleReceipt(start,next,resumed,"fourth",!move?"neutral":round?.outcome==="win"?"success":"warning")};
     if(move)holdExchange(960);
@@ -157,7 +157,7 @@ watch(() => props.game, (next, previous) => {
   const ruan = previous.nascentJourney.ruan?.duel;
   if(ruan&&!next.nascentJourney.ruan?.duel){
     const move=isExchange(action.kind)?turns[action.kind]:undefined;
-    const round=move&&ruanRound(previous,move);
+    const round=move&&ruanRound(previous,move,action.art);
     aftermath.value={exchange:{kind:"sword",ruan:true,battle:round?.battle??ruan,move},
       receipt:journeyBattleReceipt(start,next,resumed,"ruan",!move?"neutral":round?.outcome==="win"?"success":"warning")};
     if(move)holdExchange(960);
@@ -169,7 +169,7 @@ watch(() => props.game, (next, previous) => {
       aftermath.value = { exchange: { kind: 'sword', battle: sword }, receipt: journeyBattleReceipt(start, next, resumed, 'sword', 'neutral') };
     } else {
       const move = youngSwordMoves[action.kind as PeopleMove];
-      const final = move && youngSwordRound(previous, move);
+      const final = move && youngSwordRound(previous, move, action.art);
       if (final && final.outcome !== 'ongoing') {
         aftermath.value = {
           exchange: { kind: 'sword', battle: final.battle, move },
@@ -468,7 +468,7 @@ watch(() => j.value.note, note => {
   <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="leaveEndingDesk" @outcome-hold="gateHold = $event"/>
   <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
   <YoungSwordBout v-else-if="j.people?.duel || j.ruan?.duel || j.fourth?.duel || closingSword" :fourth="!!(j.fourth?.duel||closingSword?.fourth)" :ruan="!!(j.ruan?.duel||closingSword?.ruan)" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
-  <WarScene v-else-if="warOpen || j.war?.fight" :game="game" :busy="busy" @act="fightAction" @close="warOpen=false;response=''" />
+  <WarScene v-else-if="warOpen || j.war?.fight" :game="game" :busy="busy" @act="fightAction" @outcome-hold="gateHold = $event" @close="warOpen=false;response=''" />
   <FourthScene v-else-if="fourthOpen" :game="game" :busy="busy" @act="fightAction" @close="fourthOpen=false;response=''" />
   <HearingScene v-else-if="hearingOpen && mayAttend(game)" :game="game" :busy="busy" @act="fightAction" @close="hearingOpen=false;response=''" />
   <RuanScene v-else-if="ruanOpen&&ruanAvailable(game)" :game="game" :busy="busy" @act="fightAction" @close="ruanOpen=false;response=''" />

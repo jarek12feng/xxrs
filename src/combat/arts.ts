@@ -1,3 +1,5 @@
+import { rareRelics, resonance, type Rare } from "./rare";
+import { activeForm, type Insight } from "./field-forms";
 import type { Move } from "./types";
 
 /** Active techniques are intents, not saved charges. Setup is the last committed move. */
@@ -34,6 +36,10 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  /** A solid seam left by the last strike can carry briars even through an array. */
+  exposedRoots?: boolean;
+  insight?: Insight;
+  rare?: Rare;
   main: string | null;
   mainActive: boolean;
   support?: string | null;
@@ -124,6 +130,7 @@ export function applyCombatArt(
   id: CombatArt,
   damage: number,
   incoming: number,
+  vigor?: { hp:number; max:number },
 ) {
   let healing = 0;
   let note = `${combatArts[id].name}：`;
@@ -260,6 +267,29 @@ export function applyCombatArt(
       healing = c.support === "herb" ? 13 : 10;
       note += "瓶中药气回护经脉，存活后回气；本合无力强攻。";
       break;
+  }
+  const form = activeForm(c,id);
+  if (form && vigor) {
+    const extra = ((c.insight?.[form.sign] ?? 1) - 1) * 2;
+    const hit = form.hit(damage, Math.max(0,incoming), healing, extra, vigor.hp, vigor.max);
+    damage = hit.damage;
+    incoming = hit.incoming;
+    healing = hit.healing ?? healing;
+    note += "「" + form.name + "」" + hit.text;
+  }
+  const rare = resonance(c, combatArts[id].move);
+  if (rare) {
+    if (rare === "lamp") healing += 8;
+    if (rare === "mirror") {
+      const reflected = Math.floor(Math.max(0, incoming) * 0.3);
+      incoming -= reflected;
+      damage += 5 + reflected;
+    }
+    if (rare === "bell") {
+      damage += Math.floor(damage * 0.2);
+      incoming += 3;
+    }
+    note += "「" + rareRelics[rare].name + "」" + rareRelics[rare].hint;
   }
   return {
     interruptsCounter: id === "swordRush" && c.swordPursuit === "intercept",

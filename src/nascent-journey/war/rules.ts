@@ -2,7 +2,7 @@ import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
 import { readiness } from "../../combat/game";
-import { startBattle } from "../../combat";
+import { startBattle, type CombatArt } from "../../combat";
 import { knowsChannel, siteProof, canRecover, traces } from "./discoveries";
 import { foe, warRound } from "./bout";
 import {
@@ -205,7 +205,7 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
     return "最后一面旗迟迟不落。你回头去找，才看见那孩子踮着脚，够不着绳扣。你托了他一把。七声铃响，侧门开了。沈渡虚还在正门点人。";
   return "老祖阵破身陨，山河大印碎成三片。各宗收旗退下门阶。你带走三片残印，裂界、护婴、定标各得 2 分。";
 }
-export function resolveWar(s: State, k: WarMove) {
+export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
   const j = s.nascentJourney;
   if (k === "hearCouncil") {
     j.war = {
@@ -220,12 +220,15 @@ export function resolveWar(s: State, k: WarMove) {
   const w = j.war!;
   if (isWarTurn(k) || k === "warRetreat") {
     const f = w.fight!;
-    const r = isWarTurn(k) ? warRound(s, warTurns[k]) : null;
+    const r = isWarTurn(k) ? warRound(s, warTurns[k], undefined, art) : null;
+    if (r) s.herbs = r.remainingHerbs;
     const note = r
-      ? r.reaction + "削去 " + r.damage + "，承受 " + r.incoming + "。"
+      ? r.reaction + "削去 " + r.damage + "，承受 " + r.incoming + "。" +
+        (r.herbs ? "耗草 " + r.herbs + "。" : "") + (r.healing ? "回气 " + r.healing + "。" : "")
       : "你撤出阵外。";
     if (r?.outcome === "ongoing") {
       f.battle = r.battle;
+      if (isWarTurn(k)) f.previous = warTurns[k];
       return note;
     }
     delete w.fight;

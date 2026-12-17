@@ -1,15 +1,9 @@
+import { deliveredCargo } from "../expedition/cart-history";
 import type { State } from "../world";
 import type { caravanAt } from "./caravan";
 
 type Phase = ReturnType<typeof caravanAt>["phase"];
 export type Letter = "herbs" | "survey";
-
-// A battle still in progress or a legacy save cannot establish what was delivered.
-function cargoAtGate(s: State) {
-  const { cleared, cargo } = s.expedition;
-  if (!cleared || !cargo || cargo === "tied") return;
-  return cargo === "scattered" ? "half" : "whole";
-}
 
 function medicineSlip(s: State) {
   if (s.adventure.rescueChoice === "roots")
@@ -20,10 +14,10 @@ function medicineSlip(s: State) {
 }
 
 function routeBook(s: State) {
-  const cargo = cargoAtGate(s);
-  if (cargo === "half")
+  const cargo = deliveredCargo(s);
+  if (cargo === "scattered")
     return "青嶂关那半篓药分给了两户。我挨家去问，才知道有一户隔着泉，雨天来回得走两趟。你若过泉，替我记下水线吧。";
-  if (cargo === "whole")
+  if (cargo)
     return "你保下的那一篓药，药童分了好几趟才送完。我跟他走了一程，走到泉边就没了路。你若过泉，替我记下水线吧。";
   return "我把往内府去的脚程倒过来算了一遍。去时能过的浅滩，回来时水就深了。劳你在图上标一标石阶。";
 }
@@ -62,6 +56,6 @@ export function caravanHandover(s: State, id: Letter) {
         : "我把药分开装了，领路的和押尾的各带一囊。";
     return "药钱压在温蘅的回签下。「" + target + "」";
   }
-  const destination = cargoAtGate(s) === "half" ? "隔泉那一户，我来跑。" : "明日我带药童去认路。";
+  const destination = deliveredCargo(s) === "scattered" ? "隔泉那一户，我来跑。" : "明日我带药童去认路。";
   return "图资和一页拓本一同送回。郁青在新添的水线上点了一笔。「" + destination + "你回来也认这根白桩，别一个人摸黑过水。」";
 }

@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import {
@@ -213,7 +214,7 @@ it("一次长关可越过知晓、邀约、独行和回信，两个投递日均�
 it("旧档没有新议程，未核验的联系人也不会被直接补发邀约", () => {
   const old = structuredClone(quiet);
   delete old.worldDispatch;
-  expect(migrateSave({ ...old, version: 92 }).suAgenda).toBeUndefined();
+  expect(migrateSave({ ...withoutShadows(old), version: 92 }).suAgenda).toBeUndefined();
   const unlinked = goldenLateCheckpoint();
   unlinked.goldenStory.companionConfirmedAt = null;
   unlinked.goldenStory.companionLetters = unlinked.goldenStory.companionLetters.filter(id => id !== 4);

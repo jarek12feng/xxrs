@@ -1,3 +1,4 @@
+import { cartHistory } from "../expedition/cart-history";
 import { cartHelp, forkArrival } from "../arena/cart-banner";
 import type { State } from "../world";
 import { herbMarten } from "../qi-journey/herb-marten";
@@ -27,5 +28,25 @@ export function escortPassage(before: State, after: State, action: RecognitionAc
   if (!("tier" in action) || action.tier !== 0 || action.method !== "skill" ||
       !pressure || after.status !== "alive" || after.pending || after.social.scene ||
       after.month !== before.month + 1 || after.stones <= before.stones) return;
-  return { realm: after.realm, gender: after.social.gender, cultivation: realmStageLabel(after), outcome: pressure.outcome + (cartHelp(before) === "fork" ? forkArrival : "") };
+  const echo = escortEcho(before);
+  return {
+    realm: after.realm, gender: after.social.gender, cultivation: realmStageLabel(after),
+    secondCart: !!echo && after.realm > 1,
+    outcome: pressure.outcome + echo + (cartHelp(before) === "fork" ? forkArrival : ""),
+  };
+}
+
+/** The carts still use the player's old road even after the crew has changed. */
+export function escortEcho(s: State) {
+  const old = cartHistory(s);
+  if (!old || !s.realm) return "";
+  if (s.realm >= 3)
+    return "你还在替头车的药童系蓑衣，隔山的末车已传来一声「多谢」。赶车人抬头找了半天，才望见坡上的你。";
+  if (s.realm === 2)
+    return old === "scattered"
+      ? "前车一包，后车一包。药童拆开包袱，里头连一片碎叶也没掉。"
+      : "车把式正要喊后车停下，忽然收了声。两辆车已先后过了弯，车辙旁那三道短线还露在外头。";
+  if (old === "scattered") return "两包药都过了弯。你摊开手，掌心只沾了一点草香。";
+  if (old === "bend") return "车轮滑向那块湿石。你脚下没动，轮子已经稳稳压回旧辙。";
+  return "你的手离篓绳还有半尺，绳结就稳住了。背药的少年也伸手比了比，悄悄把袖子往上挽了一截。";
 }

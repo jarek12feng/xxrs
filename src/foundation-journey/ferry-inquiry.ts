@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { yuCartMemory } from "../expedition/cart-history";
 import { characterArt } from "../presentation/art";
 import { hasFact } from "../proof-chronicle/rules";
 import type { SceneHotspot } from "../scene2d/NarrativeStage.vue";
@@ -27,6 +28,7 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const reunited = q.sister === "reunited";
   const x = q.ferry === 1 && !reunited ? 18 : 33;
   const speaker = reunited ? "郁晚舟" : "郁青";
+  const memory = yuCartMemory(s);
   const speech = reunited
     ? healerReply(s)
     : q.sister === "promised"
@@ -36,6 +38,7 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   return {
     id: "ferry-kin", label: reunited ? "侧院 · 郁晚舟" : "渡边 · 郁青",
     kind: "person", speaker, speech,
+    ...(memory && q.sister === "none" ? { speechTurns: [memory.ferry, speech] } : {}),
     actor: atQuay ? reunited ? "/art/foundation-journey/healer-sister.webp" : characterArt("yuqing") : undefined,
     x, y: 53, foot: { x, y: 86 },
   };

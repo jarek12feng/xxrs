@@ -36,3 +36,7 @@ export function orbitPath(s: State): OrbitPath | undefined {
   const path = paths[main];
   return q.preparations[0]![path.route] < 2 ? path : undefined;
 }
+
+export function orbitPrice({ cost }: OrbitPath) {
+  return cost.herbs ? '灵草 ' + cost.herbs : '灵石 ' + cost.stones;
+}

@@ -23,6 +23,7 @@ import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import AutoDuel from "../scene2d/combat/AutoDuel.vue";
+import { gardenOptions } from "./garden-options";
 import { foundationPower } from "../foundation-journey/combat";
 import { formatLifeMonths } from "../progression";
 import type { State, Intent } from "../core";
@@ -31,7 +32,6 @@ import {
   gardenDefeatRecovery,
   goldenQuote,
   goldenChance,
-  gardenRound,
   goldenFoe,
   goldenGardenCue,
   type GoldenAction,
@@ -62,13 +62,7 @@ const autoBattle = computed(() => {
   return autoBattleContext(props.game, "condensation-garden", d.effect, pattern[d.turn % pattern.length] === "guard");
 });
 watch(() => autoBattle.value?.key, () => { autoOpen.value = false; });
-const gardenMoves = computed(() => g.value.duel ? ([
-  ["guard", "守势"], ["discern", "辨影"], ["strike", "反击"],
-] as const).map(([move, label]) => {
-  const forecast = gardenRound(props.game, move)!;
-  const error = goldenQuote(props.game, { kind: "move", move }).error;
-  return { id: move, move, label, forecast, exchange: forecast.exchange, disabled: !!error, detail: error };
-}) : []);
+const gardenMoves = computed(() => gardenOptions(props.game));
 const gardenReport = computed(() => g.value.duel?.turn ? splitExchangeReport(g.value.last, "破阵 ") : null);
 const options = computed(() => {
   const s = props.game,
@@ -82,8 +76,6 @@ const options = computed(() => {
       if (cloudsParted.value) add("循石阶独自越过云壁 · 勘明归山近道", { kind: "farShoreBySteps" });
     }
   } else if (t.duel) {
-    for (const { move, label, exchange } of gardenMoves.value)
-      add(exchange.herbs ? `${label} · 耗草 ${exchange.herbs}` : label, { kind: "move", move });
     add("撤回归山 · 不新增伤势", { kind: "withdraw" });
   } else if (t.expedition !== "idle") {
     if (t.expedition === "prepared") {
@@ -152,9 +144,9 @@ const options = computed(() => {
 const finishing = ref(false);
 const { holding: holdingSettlement } = useBattleSettlement("story");
 const resolvingGarden = computed(() => finishing.value || holdingSettlement.value);
-const lastMove = ref<"guard" | "discern" | "strike">();
+const lastMove = ref<Extract<GoldenAction, { kind: "move" }>>();
 const send = (action: GoldenAction) => {
-  lastMove.value = action.kind === "move" ? action.move : undefined;
+  lastMove.value = action.kind === "move" ? action : undefined;
   emit(
     "act",
     action.kind === "break"
@@ -165,7 +157,7 @@ const send = (action: GoldenAction) => {
 function autoMove(id: string) {
   const selectedMove = gardenMoves.value.find(option => option.id === id);
   if (!props.busy && !resolvingGarden.value && selectedMove && !selectedMove.disabled)
-    send({ kind: "move", move: selectedMove.move });
+    send(selectedMove.action);
 }
 
 // The selected object is presentation state; opening it never dispatches a command.
@@ -302,7 +294,7 @@ watch(hotspots, (objects) => {
     </template>
     <template #world>
       <CloudCase v-if="rescue" :lifting="rescue.lifting" />
-      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove" @finishing="finishing = $event; emit('finishing', $event)" />
+      <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove?.move" :last-art="lastMove?.art" @finishing="finishing = $event; emit('finishing', $event)" />
       <AutoDuel v-if="autoOpen && g.duel && autoBattle" v-bind="autoBattle"
         :turn="g.duel.turn" :player="g.duel.hp" :enemy="g.duel.enemy"
         :player-max="g.duel.maxHp ?? foundationPower(game).hp" :enemy-max="g.duel.maxEnemy ?? goldenFoe(game).hp"
@@ -333,7 +325,8 @@ watch(hotspots, (objects) => {
     </template>
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
-      石偶气势 {{ g.duel.enemy }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
+      石偶气势 {{ g.duel.enemy }} · 灵草 {{ game.herbs }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
+      <template v-if="g.duel.effect === 'strike' && game.journey.main === 'spring'">石缝里露出一丛活根。</template>
     </p>
     <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>
     <CondensationPreparation v-if="furnacePresent && selected === 'furnace'" place="furnace" :core="g" />
@@ -376,6 +369,12 @@ watch(hotspots, (objects) => {
         劳作六个月筹资
       </button>
     </template>
+    <div v-for="m in gardenMoves" :key="m.id" class="scene-choice">
+      <button :title="m.detail" :disabled="busy || resolvingGarden || m.disabled" @click="send(m.action)">
+        <span v-for="(part, i) in m.label.split(' · ')" :key="i" class="art-part">{{ i ? ' · ' : '' }}{{ part }}</span><span v-if="m.forecast?.herbs" class="art-part"> · 耗草 {{ m.forecast.herbs }}</span>
+      </button>
+      <small v-if="m.disabled" class="action-risk">{{ m.detail }}</small>
+    </div>
     <div v-for="o in shown" :key="o.id" class="scene-choice">
       <button :disabled="busy || !o.available" @click="send(o.action)">
         {{ o.label.split(" · ")[0] }}
@@ -400,7 +399,10 @@ watch(hotspots, (objects) => {
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
       <details v-if="gardenReport?.rest" class="past-response"><summary>上一合</summary><p>{{ gardenReport.rest }}</p></details>
       <details class="past-response"><summary>本合推演</summary>
-        <p v-for="{ move, label, exchange } in gardenMoves" :key="move">{{ label }} · 破阵 {{ exchange.damage }} / 承伤 {{ exchange.incoming }}<template v-if="exchange.healing"> / 回气 {{ exchange.healing }}</template></p>
+        <p v-for="{ id, label, forecast, detail } in gardenMoves" :key="id">
+          {{ label }}<template v-if="forecast"> · 破阵 {{ forecast.damage }} / 承伤 {{ forecast.incoming }}<template v-if="forecast.healing"> / 回气 {{ forecast.healing }}</template></template>
+          <small v-if="detail">{{ detail }}</small>
+        </p>
       </details>
     </template>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
@@ -484,9 +486,24 @@ watch(hotspots, (objects) => {
 }
 .past-response { margin-top: 16px; font-size: 13px; }
 .past-response summary { cursor: pointer; }
+.art-part { display: inline-block; white-space: pre; }
 .garden-contact { border-left: 2px solid #b7a173; padding-left: 10px; }
 .golden-core .auto-toggle { color: #ffe3a1; border-color: #c6a665; background: #3d4029; text-align: center; }
 @media (min-width: 901px) {
+  .golden-core :deep(.battle-inspector) .scene-choice button,
+  .golden-core :deep(.battle-inspector) .auto-toggle {
+    padding: 7px 8px;
+    margin: 0;
+    line-height: 1.35;
+    min-height: 36px;
+    text-wrap: balance;
+  }
+  .golden-core :deep(.battle-inspector .inspector-actions) > .auto-toggle,
+  .golden-core :deep(.battle-inspector .inspector-actions) > .past-response:not([open]) {
+    grid-column: auto;
+    align-self: start;
+    margin: 0;
+  }
   .golden-core :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
 }
 .golden-core :deep(.scene-actor[data-hotspot="he-chong"]) { height:40%; width:17%; grid-template-rows:100%; }

@@ -1,3 +1,8 @@
+import { actRift, validRift, type Rift, type RiftAction } from "./retreat-rift/rules";
+import { hasMasterRecord } from "./field-signs/masters";
+import { validShadows } from "./field-signs/shadow-record";
+import { settleShadow, type ShadowClaim } from "./field-signs/shadow-duel";
+import { hasNewSigns } from "./field-signs/signs";
 import { hasVaultTrail, validVaultTrail } from "./qi-journey/vault-trail";
 import { hasCartLesson } from "./arena/cart-banner";
 import { hasEddy } from "./arena/bridge-eddy";
@@ -298,6 +303,7 @@ export interface State extends Omit<chapter.State, "version"> {
   proofChronicle?: ProofChronicle;
   worldDispatch?: WorldDispatch;
   suAgenda?: SuAgenda;
+  rift?: Rift;
   personalNote?: PersonalNote;
   foundationSetback?: FoundationSetback;
   materials?: ReturnType<typeof freshMaterials>;
@@ -348,6 +354,8 @@ export type Command =
   | { id: string; type: "rivalDebt"; action: DebtMove }
   | {id:string;type:"snowCase";action:SnowAction}
   | {id:string;type:"lamp";action:LampAction}
+  | {id:string;type:"rift";action:RiftAction}
+  | {id:string;type:"shadowDuel";action:ShadowClaim}
   | {id:string;type:"revisit";action:RevisitAction}
   | { id: string; type: "correspondence"; action: CorrespondenceAction }
   | {id:string;type:"artifactGrowth";action:ArtifactAction}
@@ -424,6 +432,7 @@ const fresh = (): Journey => ({
 });
 function base(s: State): chapter.State {
   const {
+    rift: _rift,
     personalNote: _personalNote,
     proofChronicle: _proofChronicle,
     worldDispatch: _worldDispatch,
@@ -687,6 +696,7 @@ function normalize(n: State, old: State) {
   if (old.proofChronicle && n.life === old.life) n.proofChronicle = structuredClone(old.proofChronicle);
   if (old.worldDispatch && n.life === old.life) n.worldDispatch = structuredClone(old.worldDispatch);
   if (old.suAgenda && n.life === old.life) n.suAgenda = structuredClone(old.suAgenda);
+  if (old.rift && n.life === old.life) n.rift = structuredClone(old.rift);
   if (old.personalNote && n.life === old.life) n.personalNote = { ...old.personalNote };
   else delete n.personalNote;
   if (old.foundationSetback && n.life === old.life && n.realm === 0 && n.status === "alive")
@@ -806,6 +816,7 @@ export function dispatch(input: State, c: Command): State {
 }
 function dispatchCommand(input: State, c: Command): State {
   if (!c.id || input.seen.includes(c.id)) return input;
+  if (input.rift?.phase === "active" && c.type !== "rift") return input;
   if (input.status === "complete" && input.nascentJourney.ending.legacy.witnessed &&
       !["next", "beginChapter"].includes(c.type)) return input;
   if (input.status === "dead" && !["next", "beginChapter"].includes(c.type)) return input;
@@ -855,6 +866,8 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "rivalDebt") return runDebt(input, c.action, c.id);
   if (c.type === "snowCase") return runSnowCase(input,c.action,c.id);
   if (c.type === "lamp") return runLamp(input,c.action,c.id);
+  if (c.type === "rift") return actRift(input,c.action,c.id);
+  if (c.type === "shadowDuel") return settleShadow(input,c.action,c.id);
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentJourney") return runNascentJourney(input, c.action, c.id, s => workshopMonth(s, "踏虚访古"));
@@ -1510,9 +1523,15 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (version < 119 && hasWonderFields(x as State)) return false;
+  if (version < 118 && hasRiftFields(x as State)) return false;
+  if (Object.hasOwn(x,"rift") && !validRift(x as State)) return false;
+  if (version < 117 && hasMasterRecord(x as State)) return false;
+  if (version < 116 && hasNewSigns(x as State)) return false;
+  if (Object.hasOwn((x as State).qiJourney ?? {}, "shadows") && !validShadows(x as State)) return false;
   if (version < 115 ? hasVaultTrail(x as State) : !validVaultTrail(x as State)) return false;
   if (version < 114 && hasCartLesson(x as State)) return false;
   if (version < 113 && hasEddy(x as State)) return false;
@@ -1751,9 +1770,23 @@ function hasPactSparringSave(s: State) {
   return !!p && (Object.hasOwn(p, "sparred") ||
     (p.site === "brokenStele" && p.outcome === "yield" && !!p.hazard));
 }
+function hasWonderFields(s:State) {
+  const j = s.nascentJourney;
+  return Object.hasOwn(s.treasures ?? {}, "rare") ||
+    (s.rift?.phase === "active" && Array.isArray(s.rift.path) && s.rift.path.some(step => step === "venture")) ||
+    Object.hasOwn(s.nascentSoul?.thunder?.last ?? {}, "art") ||
+    [j?.ruan?.duel, j?.people?.duel, j?.fourth?.duel, j?.starRecovery?.fight].some(d => Object.hasOwn(d ?? {}, "previous"));
+}
+function hasRiftFields(s:State) {
+  return Object.hasOwn(s, "rift") || Object.hasOwn(s.nascentJourney?.war?.fight ?? {}, "previous");
+}
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<115 && hasVaultTrail(x as State)) ||
+      ((x.version<119 && hasWonderFields(x as State)) ||
+       (x.version<118 && hasRiftFields(x as State)) ||
+       (x.version<117 && hasMasterRecord(x as State)) ||
+       (x.version<116 && hasNewSigns(x as State)) ||
+       (x.version<115 && hasVaultTrail(x as State)) ||
        (x.version<114 && hasCartLesson(x as State)) ||
        (x.version<113 && hasEddy(x as State)) ||
        (x.version<112 && hasStone(x as State)) ||
@@ -1801,7 +1834,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

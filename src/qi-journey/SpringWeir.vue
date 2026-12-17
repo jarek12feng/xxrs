@@ -77,6 +77,13 @@ watch(() => props.game, close);
           <circle cx="-3" :cy="fingers.length ? -26 : -15" r="2.2"/>
         </g>
       </g>
+      <g v-if="!open" class="drift" :transform="'translate('+(42+12*inlet)+' 36)'">
+        <g class="leaf">
+          <path d="M-10 -6Q-1 -10 6 1Q0 7 -10 -6" fill="#d0ad5f" stroke="#624a26" stroke-width=".8"/>
+          <path d="M-7 -4L7 2" stroke="#ffe6a2"/>
+        </g>
+        <ellipse class="eddy" rx="12" ry="5" stroke="#d1fffb" stroke-width="1.5" fill="none"/>
+      </g>
       <path v-if="release" d="M105 44Q140 11 196 20Q148 6 104 40" fill="#ceffff"/>
     </svg>
     <span>石鱼</span>
@@ -114,6 +121,7 @@ watch(() => props.game, close);
   background:transparent; cursor:pointer; pointer-events:auto;
 }
 .spring-fish svg { width:100%; display:block; overflow:visible; filter:drop-shadow(1px 3px 2px #162622ab); }
+.eddy { opacity:0; }
 .spring-fish span { position:absolute; left:50%; top:98%; transform:translateX(-50%) rotate(7deg);
   background:#10251fe8; color:#f8e0b7; padding:2px 8px; white-space:nowrap; visibility:hidden; }
 .spring-fish:is(:hover,:focus-visible) span { visibility:visible; }
@@ -137,6 +145,15 @@ watch(() => props.game, close);
 .holes i { display:block; width:24px; height:12px; margin:4px auto 6px; border:2px solid #b19f72; background:#0b1919; box-shadow:0 2px #8ec5ba; border-radius:50%; }
 .holes [aria-pressed=true] i { background:#e3c387; box-shadow:none; }
 @media(prefers-reduced-motion:no-preference) {
+  .leaf { animation:float-back 4.8s ease-in-out 3; }
+  .eddy { animation:circle 4.8s ease-out 3; }
+  @keyframes float-back {
+    0%,12% { transform:translate(52px,16px) rotate(-20deg); }
+    38% { transform:translate(30px,-24px) rotate(-120deg); }
+    65%,90% { transform:translate(0,0) rotate(20deg); }
+    95%,100% { opacity:0; }
+  }
+  @keyframes circle { 0%,51%,90%,100% { opacity:0; } 55% { opacity:1; transform:scale(2.6); } 72% { transform:scale(.55); } }
   .spray { animation:weir-spray 1.55s ease-out infinite; transform-origin:0 4px; }
   @keyframes weir-spray { 0%,100% { transform:scaleY(.55);opacity:.6 } 34% { transform:scaleY(1.45);opacity:1 } }
 }

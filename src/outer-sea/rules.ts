@@ -1,3 +1,4 @@
+import { learnedCounter } from "../field-signs/masters";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { deathScenes, endLife } from '../mortality';
@@ -227,6 +228,11 @@ export function seaArts(s: State) {
   for (const art of arts) art.error = sluiceWording(s, art.error);
   return arts;
 }
+function seaCounter(s:State,move:Move) {
+  const d=s.outerSea.duel!;
+  const turn=learnedCounter(s,"gu",d.effect,move,d.turn,false);
+  return turn ? [{phase:"exchange" as const,...turn}] : [];
+}
 export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const d = s.outerSea.duel;
   if (!d || (art && seaArtError(s, move, art))) return null;
@@ -242,6 +248,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
     adjustments: [
       { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
       ...stoneGuardAdjustments(d, expected, move),
+      ...seaCounter(s,move),
       ...(s.realm===2?moonArt(s,move,d):[]),
     ],
   });

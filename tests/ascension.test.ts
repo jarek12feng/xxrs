@@ -1,4 +1,4 @@
-import { withoutChronicle } from './legacy-world';
+import { withoutChronicle, withoutShadows } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { actionReceipt } from "../src/action-feedback";
 import { SAVE_VERSION } from "../src/save-version";
@@ -198,7 +198,7 @@ it('v84 已有失手的档案原样接续，拒绝伪造的失手记录和不合
   ready.seed = 15872;
   const settled = send(ready, { type: 'break', pill: true });
   const { foundationSetback, ...snapshot } = settled;
-  const old = { ...snapshot, version: 84 };
+  const old = { ...withoutShadows(snapshot), version: 84 };
   const migrated = migrateSave(old);
   expect(migrated).toEqual({ ...old, version: SAVE_VERSION });
   expect(old.version).toBe(84);

@@ -1,7 +1,7 @@
+import { swordExchange } from "../sword-exchange";
 import { keepsHeart } from "./consequence";
 import type { State } from "../../world";
-import { resolveTurn, type Move } from "../../combat";
-import { tacticalPreview, readiness } from "../../combat/game";
+import { type CombatArt, type Move } from "../../combat";
 import { result } from "../../conclave/old-debt/record";
 import { promotion } from "./record";
 
@@ -39,7 +39,7 @@ export function heTell(s: State) {
     "他催潮过了头，袖下空出一线。",
   ][d.turn % 3]!;
 }
-export function heRound(s: State, move: Move) {
+export function heRound(s: State, move: Move, art?: CombatArt) {
   const f = s.nascentJourney.fourth;
   if (!f?.duel) return null;
   const d = f.duel;
@@ -63,14 +63,5 @@ export function heRound(s: State, move: Move) {
     ["wick", "mirror"].includes(promotion(s) ?? "")
   )
     shift(-20, 16, "贺崇借影反震。");
-  const exchange = tacticalPreview(s, {
-    battle: d,
-    power: readiness(s, 1),
-    encounter: challenger(s),
-    move,
-    effect: "none",
-    useHerbs: false,
-    adjustments,
-  })!;
-  return resolveTurn(d, exchange, { turnLimit: LIMIT, resolution: "journey" });
+  return swordExchange(s, d, challenger(s), move, art, adjustments);
 }

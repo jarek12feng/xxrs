@@ -294,7 +294,9 @@ it("短差收起不交还，读档后可从同一步续做", async () => {
   apps.push(app);
   const hotspot = host.querySelector<HTMLButtonElement>('[data-hotspot="work"]')!;
   expect(hotspot.textContent).toContain("续办代校药单");
-  await hearStewardThenOpenJobs(host);
+  hotspot.click();
+  await nextTick();
+  expect(host.querySelector('.npc-speech')).toBeNull();
   expect(host.textContent).toContain("第 2 / 2 步");
   const pause = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("暂放活计"))!;
   pause.click();
@@ -303,10 +305,30 @@ it("短差收起不交还，读档后可从同一步续做", async () => {
   expect(document.activeElement).toBe(hotspot);
   expect(commands).toEqual([]);
   expect(state.value.shortLoops.work).toEqual(s.shortLoops.work);
-  await hearStewardThenOpenJobs(host);
+  hotspot.click();
+  await nextTick();
+  expect(host.querySelector('.npc-speech')).toBeNull();
   expect(host.textContent).toContain("第 2 / 2 步");
   const finish = [...host.querySelectorAll("button")].find(b => b.textContent?.includes("留出缺文"))!;
   finish.click();
   expect(commands).toEqual([{ type: "shortLoop", action: "step:ledger:omit" }]);
   host.remove();
+});
+
+it("已带够四株药也能循声看车，查看不替玩家接差，办完不再拦路", async () => {
+  const game = shallowRef({ ...market(), herbs: 4 });
+  const host = document.createElement("div");
+  const act = vi.fn();
+  const app = createApp(() => h(RoadPanel, { game: game.value, busy: false, onAct: act }));
+  app.mount(host);
+  apps.push(app);
+  const call = () => host.querySelector<HTMLButtonElement>('[aria-label="循着喊声看药车"]');
+  call()!.click();
+  await nextTick();
+  expect(host.querySelector(".loop-job")?.textContent).toContain("护车到渡口");
+  expect(act).not.toHaveBeenCalled();
+  game.value = { ...game.value, shortLoops: { ...game.value.shortLoops,
+    completed: { ...game.value.shortLoops.completed, cart: 1 } } };
+  await nextTick();
+  expect(call()).toBeNull();
 });

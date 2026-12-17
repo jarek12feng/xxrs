@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, shallowRef } from 'vue';
+import { repeatSpringEntry } from '../src/qi-journey/spring-entry';
+import { useStoryTravel } from '../src/wayfaring/useStoryTravel';
+import { effectScope, createApp, h, nextTick, shallowRef } from 'vue';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
 import { qiBattleNext } from '../src/qi-journey/battle-result';
@@ -50,7 +52,7 @@ it.each([
   }
 });
 
-it('低气势下辨影仍然会败退，提示提前过水补气，识阵入谷没有药理耗草', () => {
+it('低气势下辨影仍然会败退，提示本次余势与护身线索，识阵入谷没有药理耗草', () => {
   const before = structuredClone(fights.get(3)!);
   before.qiJourney.route = 'array';
   before.qiJourney.duel!.hp = 1;
@@ -58,7 +60,9 @@ it('低气势下辨影仍然会败退，提示提前过水补气，识阵入谷�
   const after = dispatch(before, { type: 'qiJourney', action: 'discern', id: 'low-vigor' });
   const next = qiBattleNext(before, after, 'loss')!;
   expect(next).toContain('凝神辨影」也撑不过');
-  expect(next).toContain('过回水时先补气势');
+  expect(next).toContain('这一合只剩 1');
+  expect(next).toContain('许照岚');
+  expect(next).not.toContain('过回水时先补气势');
   expect(next).not.toContain('灵草 4');
 });
 
@@ -121,4 +125,63 @@ it("返山连采按实际缺口安排，保留单月，并在现场显示入袋�
     expect(game.value.qiJourney.node).toBe(0);
     expect(validState(game.value)).toBe(true);
   } finally { app.unmount(); }
+});
+
+it('走过岩獾才可从旧径入谷，重选行装照常计费，不重领首战奖', () => {
+  const attempt = { type: 'qiJourney', action: 'enter:brook:medicine', id: 'brook' } as const;
+  const untouched = leave(1,'withdraw').after;
+  expect(dispatch(untouched, attempt).qiJourney.node).toBe(0);
+  const s = migrateSave({...leave(3,'withdraw').after, stones:20, herbs:10});
+  const bad = [{stones:5}, {herbs:3}, {injury:3}, {status:'dead'}] as const;
+  for(const delta of bad) expect(dispatch({...s,...delta},attempt).qiJourney.node).toBe(0);
+  const next = dispatch(s, attempt);
+  expect(next.month).toBe(s.month + 1);
+  expect([next.herbs,next.stones]).toEqual([6,14]);
+  expect(next.qiJourney).toMatchObject({node:2,route:'medicine',vigor:s.qiJourney.vigor,duel:null,essence:false});
+  expect(qiReturnFeedback(next)).toBeNull();
+  expect(validState(next)).toBe(true);
+  expect(dispatch(next, attempt)).toEqual(next);
+  expect(dispatch(s,attempt)).toEqual(next);
+  const water = dispatch(migrateSave(next),{type:'qiJourney',action:'herbs',id:'water'});
+  expect(water.qiJourney.node).toBe(3);
+  expect(water.herbs).toBe(3);
+  expect(water.qiJourney.duel?.enemy).toBe(100);
+  expect(dispatch(s,{...attempt,action:'enter:medicine'}).qiJourney.node).toBe(1);
+});
+
+it('青蟒第二合卸尾后的反击有独立收效，改用抢攻则下潜', () => {
+  const start = structuredClone(fights.get(3)!);
+  const q = start.qiJourney;
+  q.route='array';
+  Object.assign(q.duel!, {turn:2, effect:'none', hp:40, enemy:90});
+  const plain = qiRound(start,'strike')!;
+  q.duel!.effect='guard';
+  const response = qiRound(start,'strike')!;
+  expect(response.damage).toBeGreaterThan(plain.damage);
+  expect(response.exchange.incoming).toBeLessThan(plain.exchange.incoming);
+  expect(response.exchange.note).toContain('借扫尾');
+  q.duel!.effect='strike';
+  expect(qiRound(start,'strike')!.exchange.note).not.toContain('借扫尾');
+});
+
+it('熟路只在报明代价的返山入口直发，地图和正常进谷保留确认', () => {
+  const s = migrateSave({ ...leave(3, 'withdraw').after, injury: 0, stones: 20, herbs: 8 });
+  const retry = repeatSpringEntry(s)!;
+  expect(retry).toMatchObject({ action: 'enter:brook:medicine', fare: '一月 · 灵石 −6 · 灵草 −4', herbsLeft: 4 });
+  expect(repeatSpringEntry({ ...s, injury: 1 })).toBeUndefined();
+  expect(repeatSpringEntry({ ...s, herbs: 3 })).toBeUndefined();
+  const send = vi.fn();
+  const scope = effectScope();
+  const travel = scope.run(() => useStoryTravel(() => s, () => false, send))!;
+  const intent = { type: 'qiJourney', action: retry.action } as const;
+  travel.act(intent);
+  expect(send).toHaveBeenCalledExactlyOnceWith(intent);
+  expect(travel.route.value).toBeNull();
+  travel.open(intent);
+  expect(travel.route.value?.intent).toEqual(intent);
+  travel.close();
+  travel.act({ type: 'qiJourney', action: 'enter:medicine' });
+  expect(travel.route.value).toBeTruthy();
+  expect(send).toHaveBeenCalledTimes(1);
+  scope.stop();
 });

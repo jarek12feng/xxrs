@@ -8,6 +8,7 @@ import { commissions } from "./content";
 import { qiQuote } from "./rules";
 import FloodRoad from "./FloodRoad.vue";
 import type { FloodAction } from "./high-water";
+import ReturnKnot from "./ReturnKnot.vue";
 import CommissionRecords from "./CommissionRecords.vue";
 
 const props = defineProps<{ game: State; busy: boolean; visit?: ReturnType<typeof caravanVisit> }>();
@@ -75,6 +76,7 @@ const offers = computed(() => (Object.keys(commissions) as Order[])
       <blockquote v-if="line" role="status">{{ line }}</blockquote>
       <template v-else>
         <p>{{ visit.sight }}</p>
+        <ReturnKnot v-if="visit.phase === 'home' && visit.book" :game="game" :busy="busy" />
         <blockquote v-if="visit.note">{{ visit.note }}</blockquote>
       </template>
       <p v-if="visit.crossing" class="route">{{ visit.crossing }}</p>

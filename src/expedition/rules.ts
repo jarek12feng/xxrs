@@ -1,3 +1,4 @@
+import { rememberWin } from "../field-signs/shadow-record";
 import { roadPractice } from "../qi-cultivation/road-insight";
 import { startRealmBattle } from "../combat";
 import { grantTechnique } from "../techniques";
@@ -158,6 +159,7 @@ export function runExpedition(
       q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。`;
     }
     if (turn.outcome === "win") {
+      if (!q.cleared) rememberWin(s,"raider",d.turn);
       complete(s);
       if ("cartCounter" in turn.exchange || crossed) q.last = note + " " + q.last;
       if (usedArrayOpening) q.last = arrayApproaches[usedArrayOpening].opening + " " + q.last;

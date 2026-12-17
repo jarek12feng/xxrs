@@ -1,3 +1,4 @@
+import { rememberWin } from "../field-signs/shadow-record";
 import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-trail";
 import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
@@ -41,7 +42,7 @@ import { hasFoundationRecipe } from "../foundation";
 import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
-import { qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
+import { springBankArrival, entryRoute, knowsSpringBank, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { herbMartenResponse } from './herb-marten';
 import { vaultPreparation } from './vault-preparation';
 import { isRefinement, refinementCost, refinementShortfall } from './refinement';
@@ -133,9 +134,10 @@ function qiRequirementError(s: State, a: QiAction): string {
   }
   if (q.gates >= 2) return "已完成凝元，准备筑基";
   if (a.startsWith("enter:")) {
-    const r = a === "enter:ledge" ? q.vaultTrail?.route : a.slice(6) as QiRoute;
-    if (!r || (a === "enter:ledge" && q.gates !== 1)) return "尚未摸到台下的侧道";
-    if (!["medicine", "sword", "array"].includes(r)) return "未知入谷准备";
+    if (a.startsWith("enter:brook:") && !knowsSpringBank(s)) return "尚未走过岩獾身后的石径";
+    const r = entryRoute(s, a);
+    if (a === "enter:ledge" && (!r || q.gates !== 1)) return "尚未摸到台下的侧道";
+    if (!r) return "未知入谷准备";
     if (q.essence) return "材料已经取到，先炼化";
     if (!preparationReady(s))
       return "先择药谷、宗门或散修一路，备妥行装并亲自闯关";
@@ -177,7 +179,7 @@ export function qiQuote(s: State, a: QiAction) {
   }
   if (a.startsWith("enter:")) {
     settlement.cost.stones = qiSites[s.qiJourney.gates]?.fee ?? 0;
-    if (a === "enter:medicine" || (a === "enter:ledge" && s.qiJourney.vaultTrail?.route === "medicine")) settlement.cost.herbs = qiEntryMedicineHerbs;
+    if (entryRoute(s, a) === "medicine") settlement.cost.herbs = qiEntryMedicineHerbs;
   }
   if (isRefinement(a)) settlement.cost = refinementCost(a);
   if (a === "commission:herbs") { settlement.cost.herbs = 4; settlement.reward.stones = 16; }
@@ -379,6 +381,11 @@ export function runQiJourney(
     const k = a.slice(11) as keyof typeof commissions;
     q.commissions.push(k);
     q.last = k === "healing" ? commissions[k].text : caravanHandover(s, k);
+  } else if (a.startsWith("enter:brook:")) {
+    q.route = entryRoute(s, a)!;
+    q.node = 2;
+    q.vigor = Math.min(q.vigor, qiPower(s).hp);
+    q.last = springBankArrival;
   } else if (a === "enter:ledge") {
     q.route = q.vaultTrail!.route;
     q.node = 2;
@@ -404,7 +411,7 @@ export function runQiJourney(
     if (fieldAction) applyValleyAction(s, a);
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
-    q.last = fieldAction ? p.note ?? '' : `${art ? combatArts[art].name + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
+    q.last = fieldAction ? p.note ?? '' : `${art ? (qiArts(input).find(option => option.id === art)?.name ?? combatArts[art].name) + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
     if (a === 'valley:harvest' && turn.outcome === 'loss') {
       q.last = '你伸手探进石缝，脚下却失了力，未能取到泉草。';
     }
@@ -419,6 +426,8 @@ export function runQiJourney(
     }
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
       // Read the starting vigor before any branch clears the route or the duel.
+      if (!q.gates && !q.trial && turn.outcome === "win")
+        rememberWin(s,q.node===1 ? "badger" : "python",d.turn);
       const marginMax = qiPower(s).hp;
       if (q.trial) {
         if (!herbMarten)

@@ -1,0 +1,450 @@
+<script setup lang="ts">
+import { computed, ref, watch, onMounted, shallowRef } from "vue";
+import type { State, Intent } from "../world";
+import { combatArtHerbs, moves } from "../combat";
+import { heroArt } from "../presentation/art";
+import CombatField from "../scene2d/combat/CombatField.vue";
+import { choices, encounter, recoverable, tell, stroke, type Stroke } from "./encounter";
+import { ventureTerms } from "./wonders";
+import { usePracticeScore } from "../presentation/practice-score";
+import RareReveal from "./RareReveal.vue";
+import type { Rare } from "../combat";
+import { resume, refreshedAt, spoils, type RiftAction } from "./rules";
+const emit = defineEmits<{ home: [] }>();
+const props = defineProps<{
+  game: State;
+  busy: boolean;
+  act: (intent: Intent) => Promise<boolean>;
+  notice: string;
+}>();
+const panel = ref<HTMLDialogElement>();
+const visible = ref(false),
+  playing = ref(false),
+  sending = ref(false),
+  receipt = ref(""),
+  error = ref("");
+const current = computed(() => (visible.value ? resume(props.game) : null));
+const final = shallowRef<ReturnType<typeof resume>>();
+const field = computed(() => final.value ?? current.value);
+const r = computed(() => field.value?.run);
+const loot = computed(() => {
+  const f = field.value;
+  if (f?.run.outcome === "win" && !receipt.value) return spoils(props.game, f.realm, f.seed, f.run.layer);
+});
+const venture = computed(() => {
+  const f = field.value;
+  if (!f || !loot.value || f.run.layer !== 0) return;
+  const { battle, herbs } = f.run;
+  return ventureTerms(f.realm, f.seed, battle.hp, battle.maxHp!, herbs);
+});
+const collected = ref<Rare>();
+const prize = computed(() => collected.value ?? loot.value?.cache?.prize);
+usePracticeScore(() => {
+  const run = r.value;
+  if (!visible.value || !run || receipt.value || (run.outcome === "win" && run.layer === 2 && !playing.value))
+    return;
+  return { battle: run.battle, danger: run.layer === 2 || !!run.danger };
+});
+const arts = computed(() => (r.value?.outcome === "ongoing" ? choices(props.game, r.value) : []));
+const blocked = computed(() => props.busy || playing.value || sending.value);
+function show() {
+  if (panel.value?.open || !panel.value) return;
+  receipt.value = "";
+  collected.value = undefined;
+  error.value = "";
+  final.value = null;
+  visible.value = true;
+  panel.value.showModal();
+}
+defineExpose({ show });
+onMounted(() => {
+  if (props.game.rift?.phase === "active") show();
+});
+watch(
+  () => props.game.rift?.phase,
+  (phase) => {
+    if (phase === "active") show();
+  },
+);
+function close() {
+  if (props.game.rift?.phase === "active" || sending.value) return;
+  panel.value?.close();
+  if (receipt.value) emit("home");
+  visible.value = false;
+  final.value = null;
+}
+async function send(step: RiftAction["step"]) {
+  const f = current.value;
+  if (blocked.value || !f || receipt.value) return;
+  const index = f.active?.path.length ?? 0;
+  const before = props.game;
+  const award = step === "take" ? loot.value?.cache?.prize : undefined;
+  error.value = "";
+  sending.value = true;
+  try {
+    const ok = await props.act({ type: "rift", action: { step, index } });
+    if (!ok) {
+      error.value = props.notice || "此招未能落定，请重试。";
+      return;
+    }
+    if (props.game.rift?.phase !== "active") {
+      const last = step === "take" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
+      collected.value = award;
+      final.value = { ...f, run: last ?? f.run };
+      receipt.value = props.game.log[0]?.text ?? "已收功";
+    }
+  } finally {
+    sending.value = false;
+  }
+}
+</script>
+
+<template>
+  <Teleport to="body">
+    <dialog ref="panel" class="rift-scene" aria-label="修行异象" @cancel.prevent="close" @keydown.stop>
+      <div
+        v-if="field && r"
+        class="site"
+        :data-layer="r.layer"
+        :style="{
+          backgroundImage:
+            'linear-gradient(#0716199e,transparent 33%, transparent 60%,#071b20 95%),url(/art/' +
+            field.ground.art +
+            '.webp)',
+        }"
+      >
+        <CombatField
+          :class="{ dim: prize && !playing }"
+          :scene-speech="null"
+          :hero="heroArt(game.social.gender, game.realm)"
+          :hero-name="game.name"
+          :equipment="game"
+          :realm="game.realm"
+          :art="r.art"
+          :healing="r.healing"
+          :aftermath="r.outcome === 'loss' ? 'warning' : undefined"
+          :array-target="r.enemy.kind === 'array'"
+          quick-basics
+          :snapshot="{
+            id: 'rift-' + field.seed + '-' + r.layer,
+            turn: r.battle.turn,
+            player: r.battle.hp,
+            playerMax: r.battle.maxHp,
+            enemy: r.battle.enemy,
+            enemyMax: r.battle.maxEnemy,
+            enemyName: r.enemy.name,
+            enemyImage: '/art/' + r.enemy.image + '.webp',
+            tell: tell(r),
+            effect: r.previous,
+          }"
+          @playing="playing = $event"
+        />
+        <header>
+          <div>
+            {{ game.name }}　{{ r.battle.hp }} / {{ r.battle.maxHp
+            }}<meter :max="r.battle.maxHp" :value="r.battle.hp" />
+          </div>
+          <strong
+            >{{ field.ground.name }}<small>第{{ ["一", "二", "三"][r.layer] }}重</small></strong
+          >
+          <div>
+            {{ r.enemy.name }}　{{ r.battle.enemy }} / {{ r.battle.maxEnemy
+            }}<meter :max="r.battle.maxEnemy" :value="r.battle.enemy" />
+          </div>
+        </header>
+        <RareReveal
+          v-if="prize && !playing"
+          :prize="prize"
+          :status="
+            !collected
+              ? '尚未带出'
+              : game.treasures.rare?.bonded === prize
+                ? '已结契 · 装备页可换契'
+                : '已入囊 · 装备页可结契'
+          "
+        />
+        <div class="actions" aria-live="polite">
+          <p v-if="r.line" class="report">{{ r.line }}</p>
+          <template v-if="receipt">
+            <h3>
+              {{
+                game.rift?.phase === "taken"
+                  ? r.layer === 2
+                    ? "三重尽破"
+                    : "收获入囊"
+                  : r.outcome === "loss"
+                    ? "灵息溃散"
+                    : "及时脱身"
+              }}
+            </h3>
+            <p>{{ receipt }}</p>
+            <p v-if="game.rift?.phase === 'taken'" class="quiet">{{ refreshedAt(game) }}</p>
+            <button class="gold" :disabled="blocked" @click="close">回到洞府</button>
+          </template>
+          <template v-else-if="loot">
+            <h3>{{ r.enemy.name }}已退 · 余势 {{ r.battle.hp }}</h3>
+            <p v-if="venture" class="omen">
+              {{ venture.clue }}　{{ venture.price }}，{{
+                game.treasures.rare?.found.length === 3 ? "得胜另有灵材。" : "得胜或有灵器。"
+              }}
+            </p>
+            <p v-if="loot.cache && r.layer === 1" class="omen">
+              {{ loot.cache.found
+              }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入下方所得。" : "" }}
+            </p>
+            <p>{{ loot.discovery }}　{{ loot.reward }}</p>
+            <p v-if="r.layer < 2" class="warn">
+              再往里是{{ encounter(field.realm, field.seed, r.layer + 1).name }}。{{
+                r.layer === 1 && recoverable(r) ? "炼化会用掉刚发现的" + loot.extra + "。" : "余势带入下一重。"
+              }}撤退或落败将失去{{ prize ? "灵器和本趟其余所得" : "本趟所得" }}。
+            </p>
+            <div class="row">
+              <button class="gold" :disabled="blocked" @click="send('take')">收功 · 带走所得</button>
+              <button
+                v-if="venture"
+                :disabled="blocked || !!venture.error"
+                class="risk"
+                @click="send('venture')"
+              >
+                {{ venture.action }} · {{ venture.error || "涉险入第二重" }}
+              </button>
+              <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
+                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入
+              </button>
+              <button v-if="r.layer < 2" :disabled="blocked" @click="send('deeper')">
+                继续深入 · 第{{ r.layer === 0 ? "二" : "三" }}重
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <p v-if="r.danger" class="omen">{{ r.danger }}</p>
+            <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
+            <p class="warn">
+              气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{
+                r.layer === 0
+                  ? "胜后可收功或深入。"
+                  : r.layer === 2
+                    ? "此处会反制上手。撤离也会失去所得。"
+                    : "撤离也会失去所得。"
+              }}出招耗草不退 · 余 {{ game.herbs }} 株
+            </p>
+            <div class="row">
+              <button v-for="(label, id) in moves" :key="id" :disabled="blocked" @click="send(id)">
+                {{ label
+                }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 回气耗草 1" : "" }}
+              </button>
+              <button v-if="field.active" class="exit" :disabled="blocked" @click="send('leave')">
+                舍弃所得 · 撤离
+              </button>
+              <button v-else class="exit" :disabled="blocked" @click="close">暂不入境</button>
+            </div>
+            <div class="row" v-if="arts.length">
+              <button
+                v-for="art in arts"
+                :key="art.id"
+                class="art"
+                :class="{ linked: art.name.includes(' · ') }"
+                :title="art.error || art.hint"
+                :disabled="blocked || !!art.error"
+                @click="send(art.id)"
+              >
+                {{ art.name }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
+                }}<small v-if="art.error">{{ art.error }}</small>
+              </button>
+            </div>
+          </template>
+          <p v-if="error" role="alert">{{ error }}</p>
+        </div>
+      </div>
+    </dialog>
+  </Teleport>
+</template>
+
+<style scoped>
+.rift-scene {
+  width: min(1180px, 96vw);
+  height: min(750px, 94dvh);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #d2ba7c;
+  background: #112623;
+  color: #fff1cf;
+  box-shadow: 0 16px 60px #0009;
+}
+.rift-scene::backdrop {
+  background: #081414ca;
+  backdrop-filter: blur(5px);
+}
+.site {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: 495px;
+  background-position: center;
+  background-size: cover;
+  overflow: hidden;
+  font:
+    16px/1.5 "Songti SC",
+    serif;
+}
+.site::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.site[data-layer="1"]::before {
+  background: radial-gradient(ellipse at center, transparent 39%, #04514e65);
+}
+.site[data-layer="2"]::before {
+  background: radial-gradient(ellipse at center, transparent 34%, #4d180a91);
+}
+.site :deep(.combat-field.dim) {
+  opacity: 0.15;
+  transition: opacity 0.35s;
+}
+.site :deep(.combat-field) {
+  bottom: 16%;
+}
+.site :deep([data-link] strong),
+.site :deep([data-reversal] strong) {
+  top: 27%;
+}
+header,
+.actions {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  z-index: 2;
+}
+header {
+  border: 0;
+  padding: 0;
+  top: 4%;
+  display: grid;
+  grid-template-columns: 32% auto 32%;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 8px #000;
+  font-weight: bold;
+  align-items: start;
+}
+header div:last-child {
+  text-align: right;
+}
+meter {
+  display: block;
+  width: 100%;
+  height: 15px;
+}
+header strong {
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.12em;
+}
+small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.actions {
+  bottom: 3%;
+  color: #f7eed7;
+  max-height: 43%;
+  overflow: auto;
+  border-block: 1px solid #b59863;
+  background: linear-gradient(108deg, #112925f7, #102524ed);
+  padding: 12px 20px;
+  box-shadow: 0 10px 28px #07161791;
+}
+.actions p,
+.actions h3 {
+  margin: 0 0 5px;
+  line-height: 1.45;
+}
+.actions h3,
+.report {
+  color: #ffdb8a;
+}
+.report,
+.quiet,
+.warn {
+  font-size: 14px;
+}
+.actions .quiet {
+  color: #e3d5ae;
+}
+.warn {
+  color: #f5c49b;
+}
+.row {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+button {
+  border: 1px solid #a78f59;
+  background: #284640;
+  color: #faeed5;
+  min-height: 38px;
+  flex: 1 1 130px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+}
+button.art {
+  background: #152f32;
+  font-size: 15px;
+}
+.omen {
+  color: #ffe5ac;
+}
+button.risk {
+  border-color: #dfa975;
+  background: #66341d;
+  color: #ffedcd;
+}
+button.exit {
+  background: #322d25;
+}
+button.gold,
+button.linked,
+button:enabled:is(:hover, :focus-visible) {
+  background: #f0d59a;
+  color: #202b21;
+}
+button:disabled {
+  opacity: 0.64;
+  cursor: default;
+}
+@media (max-height: 760px) {
+  .actions {
+    padding: 9px 14px;
+  }
+  .site :deep(.combat-field) {
+    bottom: 20%;
+  }
+  .row {
+    margin-top: 5px;
+  }
+  .actions p {
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 740px) {
+  header {
+    font-size: 12px;
+  }
+  header strong {
+    font-size: 15px;
+  }
+  .actions {
+    max-height: 51%;
+  }
+  .site {
+    font-size: 14px;
+  }
+}
+</style>

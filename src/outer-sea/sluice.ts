@@ -31,13 +31,25 @@ const readings = {
   },
 } as const;
 
-export type SluiceChoice = (typeof readings)[keyof typeof readings]["choices"][number]["id"];
+const split = {
+  id: "split", label: "分雨 · 以丹气分潮", effect: "guard",
+  result: "你照着当年分开蟒尾水墙的手势一拂，两股潮水在石门前分开。石臂还未抬起，守势已足。",
+} as const;
+
+export type SluiceChoice = "split" | (typeof readings)[keyof typeof readings]["choices"][number]["id"];
 
 export function sluiceReading(s: State) {
   const o = s.outerSea;
   if (s.realm !== 2 || o.location !== "ruins" || !o.prepared || o.cleared || o.duel) return;
   const trace = s.qiJourney.traces?.find(t => t === "listen" || t === "gather");
-  return trace && readings[trace];
+  const reading = trace && readings[trace];
+  if (!s.qiJourney.shadows?.python?.best) return reading;
+  const clue = "石槽间翻起两层水墙，像极了药谷青蟒扫过的那一潭水。";
+  return {
+    label: reading?.label ?? "石槽间的水墙",
+    clue: (reading?.clue ?? "") + clue,
+    choices: [...(reading?.choices ?? []), split],
+  };
 }
 
 export function sluiceChoice(s: State, id: SluiceChoice) {

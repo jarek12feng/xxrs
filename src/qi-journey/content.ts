@@ -2,6 +2,7 @@ import type { CultivationAction } from '../qi-cultivation/rules';
 import type { InitiationAction } from '../initiation/rules';
 import type { QiNarrativeAction } from "./narrative";
 import type { PersonAction } from "./people";
+import type { SpringEntry } from "./entry";
 import type { PreparationAction } from "./preparation";
 import type { Move } from "../expedition/content";
 export const qiSites = [
@@ -95,7 +96,6 @@ export const qiSites = [
 export const qiEntryMaxInjury = 2;
 export const qiCrossingLabels = ['淬脉泉的回水', '石台前的阵纹'] as const;
 export const firstSpringWithdrawal = '你沿石径撤回，修为和行前历练保留，未取到凝露草。';
-export const firstSpringRetry = `再入谷要从${qiSites[0].enemies[0].name}打起。`;
 export const qiRoutes = {
   medicine: {
     name: "药理护身",
@@ -120,9 +120,7 @@ export type QiAction =
   | "buy:sword"
   | "buy:vial"
   | "enter:ledge"
-  | "enter:medicine"
-  | "enter:sword"
-  | "enter:array"
+  | SpringEntry
   | "guard"
   | "strike"
   | "discern"

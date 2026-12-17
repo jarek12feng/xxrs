@@ -4,24 +4,35 @@ import { expect, it } from "vitest";
 import { commissionCheckpoint } from "../docs/feedback-commission-review-20261118/checkpoint";
 import { openingRun } from "../tools/opening-pace";
 import { dispatch, migrateSave, validState } from "../src/core";
+import { yuCartMemory } from "../src/expedition/cart-history";
+import { ferryKin } from "../src/foundation-journey/ferry-inquiry";
 import { caravanVisit } from "../src/qi-journey/caravan";
 import { caravanLetter } from "../src/qi-journey/caravan-letters";
 import CaravanOrders from "../src/qi-journey/CaravanOrders.vue";
 
 it("郁青只记已交到药童手上的那一篓，交战中、撤回和旧档不推断成败", () => {
   const { escort, finish } = openingRun("spring",false);
+  expect(yuCartMemory(finish)?.home).toContain("车把式解下");
+  const yu = ferryKin(finish, true);
+  expect(yu.speechTurns).toEqual([expect.stringContaining("按住篓绳"), yu.speech]);
   expect(caravanLetter(finish,"survey","loading")).toContain("保下的那一篓");
   let s = dispatch(escort, {type:"expedition",action:"discern",id:"first"});
   expect(s.expedition.cargo).toBe("scattered");
   expect(caravanLetter(s,"survey","home")).not.toContain("半篓");
   const withdrawn = dispatch(s,{type:"expedition",action:"withdraw",id:"withdraw"});
+  expect(yuCartMemory(withdrawn)).toBeUndefined();
   expect(caravanLetter(withdrawn,"survey","home")).not.toContain("半篓");
   for (const action of ["guard","discern","guard","strike","discern"] as const) {
     if (!s.expedition.duel) break;
     s = dispatch(s,{type:"expedition",action,id:"next-"+s.expedition.duel.turn});
   }
   expect(caravanLetter(s,"survey","home")).toContain("隔着泉");
+  expect(yuCartMemory(s)?.home).toContain("拆成两包");
+  expect(ferryKin(s, true).speechTurns?.[0]).toContain("半篓药");
+  s.foundationJourney.sister = "reunited";
+  expect(ferryKin(s, true).speechTurns).toBeUndefined();
   delete s.expedition.cargo;
+  expect(yuCartMemory(s)).toBeUndefined();
   expect(caravanLetter(s,"survey","home")).not.toMatch(/半篓|保下的那一篓/);
 });
 

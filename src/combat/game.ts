@@ -1,3 +1,6 @@
+import { rareRelics, resonance } from "./rare";
+import { activeForm } from "./field-forms";
+import { insightOf } from "../field-signs/signs";
 import { activeCombatScale } from "./scale";
 import { combatArts, combatArtHint, combatArtError, knownCombatArts, type ArtContext, type CombatArt, type Move } from "./index";
 import { correctResponse } from "./types";
@@ -134,7 +137,7 @@ export { combatStyle } from "./style";
 
 /** Shared state adapter; each chapter supplies its own current telegraph and target. */
 export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'>, useHerbs = true): ArtContext {
-  return {...techniqueCombatProfile(s), support:s.journey.support, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  return {...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';
@@ -142,5 +145,13 @@ export function gameArtError(context: ArtContext | null, move: Move, art?: Comba
   return combatArtError(context, art) || (combatArts[art].move !== move ? '招式与运功方式不符' : '');
 }
 export function gameArts(context: ArtContext | null) {
-  return context ? knownCombatArts(context).map(id=>({id,...combatArts[id],hint:combatArtHint(id,context.previous),error:combatArtError(context,id)})) : [];
+  if (!context) return [];
+  return knownCombatArts(context).map(id => {
+    const art = combatArts[id];
+    const form = activeForm(context, id);
+    const rare = resonance(context, art.move);
+    return { id, ...art, name: [art.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
+      hint: (form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
+      error:combatArtError(context,id) };
+  });
 }

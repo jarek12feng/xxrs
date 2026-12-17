@@ -11,11 +11,14 @@ import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { foundationPower } from "../foundation-journey/combat";
 import type { State, Intent } from "../core";
-import { moves } from "../expedition/content";
+import { moves, combatArts, type CombatArt } from "../combat";
+import { gameArts } from "../combat/game";
+import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import type { Move } from "../expedition/content";
 import { contestRank } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
 import {
+  contestArtContext,
   contestError,
   contestRound,
   contestDate,
@@ -48,24 +51,30 @@ const lastMiss = computed(() => {
   const beat = (duel.turn - 1) % opponent.pattern.length;
   return opponent.pattern[beat] === duel.effect ? "" : opponent.misses[beat]!;
 });
-const options = computed(() =>
+const basics = computed(() =>
   Object.entries(moves).map(([id, label]) => {
     const move = id as Move;
     const error = contestError(props.game, { kind: "move", move });
     return { id, move, label, forecast: contestRound(props.game, move) ?? undefined, disabled: !!error, detail: error };
   }),
 );
+const arts = computed(() => gameArts(contestArtContext(props.game)));
+const techniques = computed(() => artOptions(arts.value, id => contestRound(props.game, combatArts[id].move, id)));
+const options = computed(() => [...basics.value, ...techniques.value]);
 const err = (a: ContestAction) => contestError(props.game, a);
 const finishing = ref(false);
 const lastMove = ref<Move>();
+const lastArt = ref<CombatArt>();
 const send = (action: ContestAction) => {
   lastMove.value = action.kind === "move" ? action.move : undefined;
+  lastArt.value = action.kind === "move" ? action.art : undefined;
   emit("act", { type: "sectContest", action });
 };
-function autoMove(id: string) {
-  const option = options.value.find(move => move.id === id);
-  if (!props.busy && !finishing.value && t.value.duel && option && !option.disabled)
-    send({ kind: "move", move: option.move });
+function play(id: string) {
+  if (props.busy || finishing.value || !t.value.duel) return;
+  const art = selectedArt(arts.value, id);
+  if (art) send({ kind: "move", move: art.move, art: art.id });
+  else if (Object.hasOwn(moves, id)) send({ kind: "move", move: id as Move });
 }
 const years = computed(() =>
   Math.floor(
@@ -133,13 +142,13 @@ const hotspots = computed(() => t.value.duel ? [] : [
       <template #world="{ choose }">
         <SeasonAir v-if="!t.duel && !finishing" :month="game.month" />
         <PaintedSceneTargets v-if="!t.duel && !finishing" :points="t.stage === 'finished' ? [road] : [arena, road]" :active="active" @select="choose" />
-        <ContestWorld :game="game" :guest="host" :last-move="lastMove" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" />
+        <ContestWorld :game="game" :guest="host" :last-move="lastMove" :last-art="lastArt" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" />
         <AutoDuel v-if="autoOpen && t.duel && foe && autoBattle" v-bind="autoBattle"
           :turn="t.duel.turn" :player="t.duel.hp" :enemy="t.duel.enemy"
           :player-max="t.duel.maxHp ?? foundationPower(game).hp" :enemy-max="t.duel.maxEnemy ?? foe.hp"
           :enemy-name="foe.name" :tell="foe.tells[t.duel.turn % foe.tells.length]!"
           objective="限十二合，落败伤势 +1。只打本场，下一场须另行登台。"
-          :options="options" :busy="busy || finishing" @manual="autoOpen = false" @move="autoMove" />
+          :options="options" :busy="busy || finishing" @manual="autoOpen = false" @move="play" />
       </template>
       <template #notes
         ><p>{{ t.last }}</p>
@@ -227,23 +236,34 @@ const hotspots = computed(() => t.value.duel ? [] : [
             </p>
             <p class="duel-vitals">
               你的气势 {{ t.duel.hp }} · {{ foe.name }} {{ t.duel.enemy }} ·
-              限十二合
+              限十二合 · 灵草 {{ game.herbs }}
             </p>
             <div class="contest-moves">
               <button
-                v-for="o in options"
+                v-for="o in basics"
                 :key="o.move"
                 :disabled="busy || o.disabled"
-                @click="send({ kind: 'move', move: o.move })"
+                @click="play(o.id)"
               >
                 {{ o.label }}<small v-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
+              </button>
+            </div>
+            <div v-if="techniques.length" class="contest-arts" aria-label="功法与御器">
+              <button v-for="o in techniques" :key="o.id" :title="o.detail"
+                :disabled="busy || o.disabled" @click="play(o.id)">
+                {{ o.label }}<small v-if="o.disabled">{{ o.detail }}</small>
+                <small v-else-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
             </div>
             <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
             <details :key="t.duel.turn">
               <summary>本合推演</summary>
-              <p v-for="o in options" :key="o.move">
-                {{ o.label }} · 伤敌 {{ o.forecast?.damage }} / 承伤 {{ o.forecast?.incoming }}<template v-if="o.forecast?.herbs"> / 回气 {{ o.forecast.healing }}</template>
+              <p v-for="o in options" :key="o.id">
+                {{ o.label }} · <template v-if="o.detail">{{ o.detail }} </template>
+                <template v-if="o.forecast">伤敌 {{ o.forecast.damage }} / 承伤 {{ o.forecast.incoming }}
+                  <template v-if="o.forecast.healing"> / 回气 {{ o.forecast.healing }}</template>
+                  <template v-if="o.forecast.herbs"> / 耗草 {{ o.forecast.herbs }}</template>
+                </template>
               </p>
             </details>
             <button
@@ -426,12 +446,14 @@ const hotspots = computed(() => t.value.duel ? [] : [
   background: transparent;
   margin: 0;
 }
+.contest-arts { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px; margin-top: 6px; }
+.contest-arts button { margin: 0; padding: 6px; border-color: #c6a665; color: #ffe3a1; }
 .contest-scene .auto-toggle { color: #ffe3a1; border-color: #c6a665; background: #3d4029; }
 @media (min-width: 901px) {
   .contest-scene :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
-  .contest-scene :deep(.battle-inspector) {
+  .contest-scene :deep(.narrative-stage.in-combat.compact-inspector .narrative-inspector.battle-inspector) {
     width: min(430px, 40%);
-    top: auto;
+    top: 104px;
     bottom: 16px;
   }
 }

@@ -1,0 +1,61 @@
+import type { State } from "../world";
+import {
+  executeBattleAction,
+  type BattleState,
+  type CombatArt,
+  type CombatAdjustment,
+  type CombatEncounter,
+  type Move,
+} from "../combat";
+import { gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
+
+export type SwordDuel = BattleState & { previous?: Move };
+export function validSwordHistory(d: SwordDuel) {
+  return !Object.hasOwn(d, "previous") || (d.turn > 0 && ["strike", "guard", "discern"].includes(d.previous!));
+}
+
+export function swordContext(s: State, d: SwordDuel, e: CombatEncounter) {
+  return gameArtContext(s, {
+    previous: d.previous ?? "none",
+    opponent: "human",
+    tell: e.pattern[d.turn % e.pattern.length]!,
+    terrain: s.nascentJourney.people?.duel ? "frost" : "wet",
+  });
+}
+
+// These duels use the original unscaled sword rules. Only an explicit art may spend herbs.
+export function swordExchange(
+  s: State,
+  d: SwordDuel,
+  encounter: CombatEncounter,
+  move: Move,
+  art?: CombatArt,
+  adjustments: CombatAdjustment[] = [],
+) {
+  const context = swordContext(s, d, encounter);
+  if (gameArtError(context, move, art)) return null;
+  const round = executeBattleAction(d, s.herbs, { turnLimit: 6, resolution: "journey" }, () =>
+    tacticalPreview(s, {
+      battle: d,
+      power: readiness(s, 1),
+      encounter,
+      move,
+      adjustments,
+      effect: context.previous,
+      useHerbs: !!art,
+      art: art ? { id: art, context } : undefined,
+    }),
+  );
+  if (!round) return null;
+  const name = art && gameArts(context).find((a) => a.id === art)?.name;
+  return {
+    ...round,
+    battle: { ...round.battle, previous: move },
+    technique: name
+      ? name +
+        (round.herbs ? "，耗草 " + round.herbs : "") +
+        (round.healing ? "，回气 " + round.healing : "") +
+        "。"
+      : "",
+  };
+}

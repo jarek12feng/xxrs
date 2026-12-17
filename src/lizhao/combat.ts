@@ -5,9 +5,9 @@ import { surgePower } from "../outer-sea/beacon/record";
 import { lizhaoRelicResponse } from "./relic-response";
 import { furnaceCurrent, furnaceTell, turnFurnace } from "./furnace";
 import type { State } from "../world";
-import { executeBattleAction, type Move, type CombatArt, type CombatEncounter } from "../combat";
-import { hanPattern, hanCurrent, hanUndertow, hanArtContext, hanArtError, hanContact } from "./han-current";
-import { tacticalPreview } from "../combat/game";
+import { executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
+import { hanPattern, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact } from "./han-current";
+import { gameArtContext, gameArtError, gameArts, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 export type LizhaoEncounter = "outer" | "inner" | "han";
 export function lizhaoFoe(
@@ -99,7 +99,8 @@ export function lizhaoTell(s: State) {
   const line = pullLine(s,"strike");
   const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
   const scene = w.current ? furnaceTell(w.current).tell : tide + seam;
-  return scene + cue + (echo ? "归潮旧式此刻可随反击入枢。" : "") + (firstSurge(s) ? "水声连叩三下，与你在洄灯驿听过的一样。" : "");
+  const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
+  return scene + roots + cue + (echo ? "归潮旧式此刻可随反击入枢。" : "") + (firstSurge(s) ? "水声连叩三下，与你在洄灯驿听过的一样。" : "");
 }
 
 function firstSurge(s: State) {
@@ -107,10 +108,30 @@ function firstSurge(s: State) {
   return s.outerSea.lamp?.learned && d && d.kind !== "han" && d.turn < 3 &&
     lizhaoFoe(d.kind).pattern[d.turn] === "guard";
 }
+export function lizhaoArtContext(s: State): ArtContext | null {
+  const d = s.lizhao.duel;
+  if (!d) return null;
+  if (d.kind === "han") return hanArtContext(s);
+  if (d.kind !== s.lizhao.location) return null;
+  return {
+    ...gameArtContext(s, {
+      previous: d.effect, opponent: "array", terrain: "wet",
+      tell: lizhaoWindow(s)!.tide,
+    }),
+    exposedRoots: d.effect === "strike",
+  };
+}
+export function lizhaoArtError(s: State, move: Move, art: CombatArt) {
+  if (typeof art !== "string" || !art) return "未知招式";
+  return gameArtError(lizhaoArtContext(s), move, art);
+}
+export function lizhaoArts(s: State) {
+  return s.lizhao.duel?.kind === "han" ? hanArts(s) : gameArts(lizhaoArtContext(s));
+}
 export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const l = s.lizhao,
     d = l.duel;
-  if (!d || (art !== undefined && hanArtError(s, move, art))) return null;
+  if (!d || (art !== undefined && lizhaoArtError(s, move, art))) return null;
   const current = hanCurrent(s);
   const slip = !!current?.memory && move === "discern";
   const foe = lizhaoFoe(d.kind);
@@ -147,12 +168,12 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const p = tacticalPreview(s, {
     move,
     encounter: { ...foe, responses },
-    art: art ? { id: art, context: hanArtContext(s)! } : undefined,
+    art: art ? { id: art, context: lizhaoArtContext(s)! } : undefined,
     battle: d,
     effect: d.effect,
     arrayCore: false,
     retaliateOnDefeat: !!w,
-    power: foundationPower(s),
+    power: art && d.maxHp ? { ...foundationPower(s), hp: d.maxHp } : foundationPower(s),
     adjustments: [
       {
         phase: "exchange",
@@ -246,8 +267,11 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     ...p,
     damage,
     incoming: hit ? p.incoming : 0,
-    healing: hit ? p.healing : 0,
-    herbs: hit ? p.herbs : 0,
+    healing: hit ? p.healing : !won && art && p.healing
+      ? Math.min(p.healing, Math.max(0, (d.maxHp ?? foundationPower(s).hp) - d.hp))
+      : 0,
+    // Explicit arts consume their catalyst even if the stone arm is deflected.
+    herbs: art || hit ? p.herbs : 0,
     toxin,
     contact: turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
       ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"

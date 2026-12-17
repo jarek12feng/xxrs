@@ -1,4 +1,5 @@
 /** Public, framework-independent battle interface. No story, storage, clock or global state. */
+export { rareRelics, resonance, type Rare } from "./rare";
 export { moves } from "./types";
 export type {
   Move,
@@ -35,7 +36,7 @@ export { executeBattleAction } from "./action";
 export { rescueMoves, thunderMoves, lizhaoMovesByFoe } from "./move-labels";
 export { maxSequence, type AutoRules, type AutoStrategy, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "./auto-plan";
 export { styleOpening } from "./style-opening";
-export { combatArtHerbs, mainCombatArt, combatArts, artElements, knownCombatArts, combatArtError, combatArtHint, tideCutForm } from './arts';
+export { applyCombatArt, combatArtHerbs, mainCombatArt, combatArts, artElements, knownCombatArts, combatArtError, combatArtHint, tideCutForm } from './arts';
 export type { CombatArt, CombatTool, ArtContext, SpellElement } from './arts';
 
 export { combatUnit, activeCombatScale, startRealmBattle, battleLimits, rawEnemy, validCombatScales, combatValidationState } from "./scale";
@@ -44,3 +45,5 @@ export { combatText } from "./format";
 export { tacticalEffects, arenaSpring } from "./technique-effects";
 
 export { freshSpirit, orderReason, spiritExchange, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool } from "./spirit-order";
+export { draw } from "./random";
+export { activeForm, learnedForm, signNames, type Sign, type Insight } from "./field-forms";

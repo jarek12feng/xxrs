@@ -147,3 +147,18 @@ it.each([
     expect(field()).toBeNull();
   } finally { app.unmount(); host.remove(); }
 });
+
+it("旧尺刻痕随护车经历留下，亲眼看过后由郁青和接班人分别回应", () => {
+  const s = migrateSave(ruler);
+  const p = s.nascentJourney.people!;
+  const atPass = () => peoplePoints(s).find(a => a.witness === "ruler");
+  s.month = p.sisterReunitedAt! + 12;
+  p.memories = [];
+  s.shortLoops.completed.cart = 1;
+  expect(oldWitness(s, "ruler")).toContain("三道短线");
+  expect(atPass()?.speech).not.toContain("凳子");
+  p.memories = ["ruler"];
+  expect(atPass()?.speech).toContain("凳子");
+  s.month += 264;
+  expect(atPass()).toMatchObject({ speaker: "掌尺人", speech: expect.stringContaining("那一趟车") });
+});

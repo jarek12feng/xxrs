@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RivalField from "../field-signs/RivalField.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import ProofChoice from "../proof-chronicle/ProofChoice.vue";
@@ -757,7 +758,7 @@ function cultivationOutlookAct(intent: Intent) {
 <template>
   <section ref="foundationScene"
     class="foundation-panel"
-    :class="{'field-battle':!!q.duel || sparring}"
+    :class="{'field-battle':!!sceneBattle || sparring}"
     :aria-label="
       mode === 'board'
         ? '听松筑基试剑榜'
@@ -815,7 +816,7 @@ function cultivationOutlookAct(intent: Intent) {
       :goal="sceneBattle || active === 'rank-gift' ? '' : atInn && !active ? innOverview : atEstate && !active && !q.growth.routes.estate.prepared ? (arrival?.goal || presentation.body || destinations.estate.intro) : active==='estate-life' ? '为下一程备药，自选合作、求教或购买。' : mode === 'board' ? board.next : setback?.rescueLine ? '程砚还在外桩旁看绳。' : atFerryShore && q.ferry === 4 ? '沿渡路出发，三条去路在听雨旅亭分开。' : arrival?.goal || firstJourneyGoal || foundationGoal(game)"
       :hotspots="sceneBattle ? [] : hotspots"
       :active="active"
-      :battle="!!q.duel"
+      :battle="!!sceneBattle"
       @select="selectObject"
       @close="closeObject"
     >
@@ -865,6 +866,9 @@ function cultivationOutlookAct(intent: Intent) {
         <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
           <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
             <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
+          </template>
+          <template v-else-if="fieldDuel?.id==='rank5' && field.snapshot.value?.tell" #field-effect="{ beat }">
+            <RivalField v-if="!beat" foe="qiu" :move="field.snapshot.value.tell" />
           </template>
           <template v-else-if="rockCurrent" #field-effect="{ beat }">
             <FrontierCurrent v-if="!beat" :current="rockCurrent" />

@@ -21,6 +21,8 @@ export function conclaveContact(s: State, move: Move, incoming: number) {
       return '劲力打进明纹，阵枢底下那截暗纹却反亮起来，震得你腕上一麻。';
     return "";
   }
+  if (d.index === 0 && !phase.late && d.effect === "guard")
+    return move==="guard" ? "潮头从身后反卷，两臂护错了方向。" : "";
   if (d.index === 0 && move === 'strike') {
     if (!phase.late && d.effect !== 'discern') return '印光还贴在顾沧遥两臂之间。你的劲力撞上去，沿着印边散成了两股。';
     if (phase.late && d.effect !== 'guard') return '你的劲力已进到顾沧遥身前，他的掌根也同时压到了你肩头。';

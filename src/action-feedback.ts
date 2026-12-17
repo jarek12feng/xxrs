@@ -116,6 +116,7 @@ function baseActionReceipt(
   intent: Intent,
   inBattle = false,
 ): ActionReceipt | null {
+  if (intent.type === "rift" || intent.type === "shadowDuel") return null;
   // The returned ticket and remaining prizes are shown at the steward’s desk.
   if (intent.type === "sectContest" && intent.action.kind === "leave" && after.sectContest.stage === "finished") return null;
   // Mail keeps its response beside the immutable letter, without replaying an old scene receipt.
@@ -430,6 +431,7 @@ function baseActionReceipt(
   if (effective.type === "treasure" && !dead) {
     const action = effective.action;
     title = failed ? "宝物行程中断"
+      : action.kind === "bond" ? "随身灵器 · 灵契"
       : action.kind === "refine" ? `${treasures[action.item].name} · 精炼完成`
       : action.kind === "commission" ? `${treasures[action.item].name} · 委托交付`
       : "宝物与拍卖会";

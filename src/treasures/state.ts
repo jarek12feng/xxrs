@@ -1,8 +1,10 @@
+import { validCollection, type Collection } from "./rare";
 import { treasureIds, type Treasure, type Venue } from "./catalog";
 import { validAuction } from "../auction/validation";
 import type { Auction } from "../auction/model";
 export type { Lot, Auction } from "../auction/model";
 export interface Treasures {
+  rare?: Collection;
   owned: Record<Treasure, number>;
   equipped: Treasure[];
   artifacts: ("tideSeal" | "spiritPearl" | "tideBlade")[];
@@ -28,6 +30,7 @@ export function validTreasures(t: Treasures, realm: number, legacy = false) {
   if (
     !t ||
     !t.owned ||
+    (Object.hasOwn(t,"rare") && !validCollection(t.rare!,realm)) ||
     !treasureIds.every((k) => integer(t.owned[k], 2)) ||
     (!realm &&
       (t.owned.mirror > 0 || treasureIds.some((k) => t.owned[k] > 1))) ||

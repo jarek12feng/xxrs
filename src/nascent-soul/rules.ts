@@ -11,8 +11,9 @@ import { channelingPreview, channelingSituation } from './channeling';
 import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturnText, type CovenantChoice, type CovenantRenewal } from './covenant';
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
-import { applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
-import { combatUnit, type Move } from "../combat";
+import { gameArtError } from "../combat/game";
+import { thunderArtContext, thunderArtName, applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
+import { combatUnit, type CombatArt, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
 import { nascentRiteMonths, nascentState } from "./state";
@@ -29,7 +30,7 @@ export type NascentAction =
   | CovenantRenewal
   | { kind: "discoverMethod" | "practiceThunder" }
   | { kind: "studyMethod"; method: "continuity" | "stillness" }
-  | { kind: "thunderMove"; move: Move; useHerbs?: boolean }
+  | { kind: "thunderMove"; move: Move; art?: CombatArt; useHerbs?: boolean }
   | {
       kind:
         | "contact"
@@ -138,6 +139,7 @@ export function nascentQuote(s: State, a: NascentAction) {
   if (s.outerSea.location !== "ferry" || s.conclave.location !== "away")
     error ||= "先回外海古渡，在已开静室安排此事";
   if (Number(s.realm) < 2) error ||= "结成金丹后再问此道";
+  if ("art" in a && a.kind !== "thunderMove") error ||= "只有应雷时才能运招";
   if (n.trial && !["trialMove", "withdraw"].includes(a.kind))
     error ||= "先完成禁室考验或撤出";
   if (n.attempt && !["step", "withdraw"].includes(a.kind))
@@ -192,6 +194,10 @@ export function nascentQuote(s: State, a: NascentAction) {
           (a.useHerbs !== undefined && typeof a.useHerbs !== "boolean"),
         "当前没有可应对的雷势",
       );
+      if (a.art !== undefined)
+        error ||= typeof a.art === "string" && a.art
+          ? gameArtError(thunderArtContext(s, a.useHerbs), a.move, a.art)
+          : "未知应雷招式";
       break;
     case "contact":
       need(!companionContact(s).availableForMeeting, "她尚在勘潮与休养，等此行结束再约仪式");
@@ -580,9 +586,9 @@ export function runNascent(
       break;
     case "thunderMove": {
       const wave = n.thunder.battle!.wave;
-      const r = applyThunderTurn(s, a.move, a.useHerbs);
+      const r = applyThunderTurn(s, a.move, a.useHerbs, a.art);
       record(
-        `你${a.move === "guard" ? "展开护体" : a.move === "strike" ? "迎雷出手" : "凝神辨势"}：${r.cue}削去雷势${r.damage}，承伤${r.incoming}${r.healing ? `，耗灵草${r.herbs}回气${r.healing}` : ""}。${r.note}`,
+        `你${a.art ? "使出" + thunderArtName(input, a.art) : a.move === "guard" ? "展开护体" : a.move === "strike" ? "迎雷出手" : "凝神辨势"}：${r.cue}削去雷势${r.damage}，承伤${r.incoming}${r.herbs ? `，耗灵草${r.herbs}` : ""}${r.healing ? `，回气${r.healing}` : ""}。${r.note}`,
       );
       if (s.status === 'dead') { n.last = s.result; break; }
       if (r.outcome === "loss")

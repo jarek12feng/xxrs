@@ -196,7 +196,8 @@ it("争魁按出招结果提示收招、回春和末合败退，不替玩家落�
   try {
     expect(button("strike")).toContain("抢先制胜");
     expect(button("discern")).toContain("耗尽气势");
-    game.value = reach("spring", 6);
+    // 翻盘后踏入空枢，下一合长春可卸坠星，追击则气势耗尽。
+    game.value = reach("spring", 5);
     await nextTick();
     expect(button("guard")).toContain("耗草 1");
     expect(button("guard")).toContain("回气");

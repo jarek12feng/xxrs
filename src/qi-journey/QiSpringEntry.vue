@@ -1,31 +1,38 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { State } from '../world';
 import { herbBundle } from "../economy/prices";
-import { qiEntryMedicineHerbs } from "./entry";
 import { formatStones } from '../economy';
 import { qiSites } from './content';
 import { springCord } from "./caravan";
 import { passageHerbs } from './passage';
 import { qiRoutePower } from './preparation';
 import { springEntryOptions, springEntryTactic } from './spring-entry';
-import type { QiRoute } from './state';
+import { qiEntryMedicineHerbs, knowsSpringBank, type SpringEntry } from './entry';
 
 const props = defineProps<{ game: State; busy: boolean; herbReceipt?: string }>();
-const emit = defineEmits<{ buyHerbs: []; enter: [action: `enter:${QiRoute}`] }>();
+const emit = defineEmits<{ buyHerbs: []; enter: [action: SpringEntry] }>();
 const cord = computed(() => springCord(props.game, props.game.month + 1));
 const site = qiSites[0];
-const options = computed(() => springEntryOptions(props.game));
+const known = computed(() => knowsSpringBank(props.game));
+const useBank = ref(false);
+const bank = computed(() => known.value && useBank.value);
+const options = computed(() => springEntryOptions(props.game, bank.value));
 const tactic = computed(() => springEntryTactic(props.game.journey.main));
 const learned = computed(() => qiRoutePower(props.game));
 </script>
 
 <template>
   <section class="spring-entry" aria-label="淬脉泉入谷办法">
-    <p class="spring-course"><strong>岩獾 → 逆流 → 青蟒</strong> 两战间气势不自动回满。</p>
+    <div v-if="known" class="paths" role="group" aria-label="入谷路径">
+      <button :aria-pressed="!bank" @click="useBank = false">正路 · 再战岩獾</button>
+      <button :aria-pressed="bank" @click="useBank = true">旧径 · 绕过岩獾</button>
+    </div>
+    <p v-if="bank">直抵回水，沿用上次战后气势（至多 {{ game.qiJourney.vigor }}）。仍须迎战青蟒。</p>
+    <p v-else class="spring-course"><strong>岩獾 → 逆流 → 青蟒</strong> 两战间气势不自动回满。</p>
     <p v-if="tactic" class="spring-tactic">{{ tactic }}</p>
-    <p v-if="learned.medicine" class="spring-benefit">
-      药谷守势已计入下方气势（+{{ learned.hp }}）。
+    <p v-if="(learned.medicine && !bank) || game.qiJourney.people.beastLesson" class="spring-benefit">
+      <template v-if="learned.medicine && !bank">药谷守势已计入下方气势（+{{ learned.hp }}）。</template>
       <template v-if="game.qiJourney.people.beastLesson">看准妖兽起手再守，识兽护身可少承伤 2。</template>
     </p>
     <p class="spring-supply">
@@ -47,10 +54,11 @@ const learned = computed(() => qiRoutePower(props.game));
         @click="emit('enter', option.action)"
       >
         <span class="spring-route">
-          <strong>{{ option.name }} · 入谷气势 {{ option.vigor }}</strong>
+          <strong>{{ option.name }} · {{ bank ? '抵达回水气势' : '入谷气势' }} {{ option.vigor }}</strong>
           <span v-if="option.herbsLeft !== null">余草 {{ option.herbsLeft }} 株</span>
         </span>
-        <small>{{ option.hint }}</small>
+        <small v-if="bank && !option.error">循旧径出发 · {{ option.fare }}</small>
+        <small v-else>{{ option.hint }}</small>
         <small v-if="option.error">{{ option.error }}</small>
       </button>
     </div>
@@ -58,6 +66,9 @@ const learned = computed(() => qiRoutePower(props.game));
 </template>
 
 <style scoped>
+.paths { display:flex; gap:5px; margin-bottom:6px }
+.paths button { flex:1; padding:6px 2px }
+.paths [aria-pressed=true] { border-color:#f8d798; color:#ffedbb; background:#465438 }
 .spring-entry { line-height: 1.55; }
 .spring-course strong, .spring-tactic, .spring-route > span { color: #f4dfaa; }
 .spring-entry p { margin: 0 0 5px; line-height: 1.45; }

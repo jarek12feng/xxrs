@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { goldenCompletionPlayer, goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
@@ -85,8 +86,8 @@ it("旧档不补送能力，伪造、跳步、重取、异地和锁定命令都�
   invalid({ ...base, outerSea: { ...base.outerSea, location: "home" } }, mooring(base));
   invalid({ ...base, status: "dead" }, mooring(base));
   invalid(base, mooring(base) === "east" ? "west" : "east");
-  expect(migrateSave({ ...base, version: 94 })).toEqual(base);
-  expect(() => migrateSave({ ...done, version: 94 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(base), version: 94 })).toEqual(withoutShadows(base));
+  expect(() => migrateSave({ ...withoutShadows(done), version: 94 })).toThrow();
   for (const lamp of [
     { foundAt: 0, learned: true },
     { ...done.outerSea.lamp, partner: "x" },

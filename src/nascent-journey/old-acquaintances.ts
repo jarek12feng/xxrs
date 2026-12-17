@@ -1,7 +1,8 @@
+import { swordExchange } from "./sword-exchange";
 import type { State } from "../world";
 import type { JourneyPlace, NascentJourney } from "./state";
-import { resolveTurn, startBattle, type Move } from "../combat";
-import { readiness, tacticalPreview } from "../combat/game";
+import { type CombatArt, startBattle, type Move } from "../combat";
+import { readiness } from "../combat/game";
 import { awardNascentInsight } from "./growth";
 
 import {
@@ -246,7 +247,7 @@ export function peopleActions(s: State) {
     (k) => !peopleError(s, k) && !peopleLock(s.nascentJourney, k),
   );
 }
-export function resolvePeople(s: State, k: PeopleMove): string {
+export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string {
   const j = s.nascentJourney,
     p = (j.people ??= {});
   const w = queues[k];
@@ -356,8 +357,9 @@ export function resolvePeople(s: State, k: PeopleMove): string {
       p.challenge = "yielded";
       return "你横剑示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
   }
-  const turn = youngSwordRound(s, youngSwordMoves[k]!)!;
-  const receipt = `两剑相交，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
+  const turn = youngSwordRound(s, youngSwordMoves[k]!, art)!;
+  s.herbs = turn.remainingHerbs;
+  const receipt = turn.technique + `两剑相交，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
   if (turn.outcome === "ongoing") {
     p.duel = turn.battle;
     return receipt + tells[turn.battle.turn % 3];
@@ -372,16 +374,8 @@ export function resolvePeople(s: State, k: PeopleMove): string {
   );
 }
 
-export function youngSwordRound(s: State, move: Move) {
+export function youngSwordRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.nascentJourney.people?.duel;
   if (!duel) return null;
-  const exchange = tacticalPreview(s, {
-    battle: duel,
-    power: readiness(s, 1),
-    encounter: challenger,
-    move,
-    effect: "none",
-    useHerbs: false,
-  })!;
-  return resolveTurn(duel, exchange, { turnLimit: 6, resolution: "journey" });
+  return swordExchange(s, duel, challenger, move, art, []);
 }

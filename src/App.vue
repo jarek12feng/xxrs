@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldSign from "./field-signs/FieldSign.vue";
 import { ferryLandscape } from "./world-revisits/landscapes";
 import PathPreview from "./techniques/PathPreview.vue";
 import SessionNotice from './SessionNotice.vue';
@@ -281,7 +282,7 @@ import SceneBackdrop from "./SceneBackdrop.vue";
 import PracticeStage from "./PracticeStage.vue";
 import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, carryLetter, type RetreatTimeline } from "./presentation/retreat/timeline";
-import { nascentCap, nascentGateAction } from "./nascent-journey/growth";
+import { nascentCap } from "./nascent-journey/growth";
 import CultivationOutlook from "./CultivationOutlook.vue";
 import { retreatPlan } from "./retreat";
 import CultivationStatus from "./CultivationStatus.vue";
@@ -299,8 +300,14 @@ import {
 const combatFeedback = shallowRef<CombatFeedback | null>(null);
 import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
+import RiftScene from "./retreat-rift/RiftScene.vue";
+import RiftSign from "./retreat-rift/RiftSign.vue";
+const riftScene=ref<InstanceType<typeof RiftScene>>();
+import ShadowPractice from "./field-signs/ShadowPractice.vue";
 import TerraceDew from "./qi-cultivation/TerraceDew.vue";
+import TrainAtMat from "./qi-cultivation/TrainAtMat.vue";
 import BreathRetreat from "./qi-cultivation/BreathRetreat.vue";
+import ResumeRetreat from "./growth-continuity/ResumeRetreat.vue";
 import ResumeBreath from "./qi-cultivation/ResumeBreath.vue";
 import { atFirstGate, breathSign, canReviewMain } from "./qi-cultivation/first-breath";
 import PracticeOutcome from './presentation/PracticeOutcome.vue';
@@ -496,6 +503,10 @@ async function sitAtJourneyMat() {
   view.value = "cultivation";
   await nextTick();
   openCultivationPane("practice");
+}
+async function trainAfterStudy(intent: Intent) {
+  if (await act(intent) && view.value === "cultivation" && !cultivationPane.value)
+    openCultivationPane("practice");
 }
 function leaveCultivation() {
   if (!game.value || ui.busy || receiptExpanded.value) return;
@@ -1486,7 +1497,9 @@ onMounted(async () => {
           score: cinema.score.value ?? (!titleScreen.value && game.value?.status === "alive" ? revealScore.value ?? breakthroughScore.value : null),
           travel: audibleTravel.value,
           scene: currentScene.value,
-          audio: (!titleScreen.value && (pendingBattleField.value || receiptBattleFinishing.value || storyBattleFinishing.value) && closingBattleAudio.value) || gameAudioScene(
+          audio: !titleScreen.value && panelScore.value?.chapter === "practice"
+            ? { music: panelScore.value.music, ambient: null }
+            : (!titleScreen.value && (pendingBattleField.value || receiptBattleFinishing.value || storyBattleFinishing.value) && closingBattleAudio.value) || gameAudioScene(
             titleScreen.value ? null : game.value,
             showingReceipt.value && globalTravelRoute.value?.domain !== "service" &&
               receipt.value?.advancement && !receipt.value.milestone ? "advancement" : dialog.value,
@@ -1761,6 +1774,7 @@ onUnmounted(() => {
         'story-mode': view === 'story' && !ui.history,
       }"
     >
+      <RiftScene v-if="game.realm" ref="riftScene" @home="ui.history=false; view='cultivation'" :game="game" :busy="ui.busy" :act="act" :notice="notice" />
       <section class="journey">
         <aside v-if="game.treasures.auction?.entered && !game.treasures.auction.closed" class="opening-guide auction-return" aria-label="拍卖正在进行">
           <p>你还在拍卖会场。结束竞拍或离场后，再继续修行与行旅。</p>
@@ -1817,6 +1831,8 @@ onUnmounted(() => {
               :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
+            <RiftSign v-if="game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
+            <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :game="game" :busy="ui.busy" @act="act" />
             <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
@@ -1828,23 +1844,14 @@ onUnmounted(() => {
                   再{{ practiceOutcomeNames[practiceResult.activity] }}一月
                 </button>
                 <span v-else>{{ actionError(game, practiceResult.activity) }}</span>
+                <TrainAtMat v-if="practiceResult.activity === 'study'" :game="game" :busy="ui.busy" @train="trainAfterStudy" />
                 <button v-if="practiceResult.activity === 'study' && canReviewMain(game)" :disabled="ui.busy" @click="openPanel('skills')">查看主修功法</button>
                 <button :disabled="ui.busy" @click="openCultivationPane('chores')">另选修行</button>
               </div>
               <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
-              <button v-else-if="game.realm !== 3" class="return-to-mat" :disabled="ui.busy" @click="openCultivationPane('practice')">查看修行安排</button>
-              <template v-else>
-                <button v-if="plannedRetreatMonths && !actionError(game, 'cultivate')" :disabled="ui.busy"
-                  @click="act({type:'advance', activity:'cultivate', months:plannedRetreatMonths})">续修 {{ formatLifeMonths(plannedRetreatMonths) }}</button>
-                <button v-else-if="nascentGateAction(game) === 'advanceMiddle'" :disabled="ui.busy"
-                  @click="act({type:'nascentJourney', action:{kind:'advanceMiddle'}})">合念收功 · 晋入元婴中期</button>
-                <button v-else-if="nascentGateAction(game) === 'advanceLate'" :disabled="ui.busy"
-                  @click="act({type:'nascentJourney', action:{kind:'advanceLate'}})">合域收功 · 晋入元婴后期</button>
-                <button v-else-if="nascentGateAction(game) === 'prepareUnity'" :disabled="ui.busy"
-                  @click="act({type:'nascentJourney', action:{kind:'prepareUnity'}})">依小试定法 · 进入归一准备</button>
-                <button v-else-if="[599, 1199, 1799, 2399].includes(game.nascentJourney.growth.cultivation)" :disabled="ui.busy" @click="leaveCultivation">{{ game.nascentJourney.growth.cultivation === 599 ? '出关 · 寻访机缘' : game.nascentJourney.growth.cultivation === 1199 ? '出关 · 查看试航水路' : game.nascentJourney.growth.cultivation === 2399 && game.nascentJourney.fullWorks.phase === 3 ? '出关 · 往工程现场归一' : '出关 · 查看天门与工程' }}</button>
-                <button v-else :disabled="ui.busy" @click="openCultivationPane('practice')">查看闭关安排</button>
-              </template>
+              <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
+                @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
+              <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
@@ -1855,6 +1862,7 @@ onUnmounted(() => {
               <button v-if="!game.realm && game.expedition.cleared === 2 && !game.qiJourney.cultivation.middle && game.qi < 120" class="opening-outing" :disabled="ui.busy || ui.running" @click="openCultivationPane('practice')">蒲团 · 小周天</button>
               <button v-if="opening && !game.realm && game.qi < 120 && game.journey.learning.book && game.expedition.cleared < 2 && ['road','skills','gear'].includes(opening.action)"
                 class="opening-outing" :disabled="ui.busy || ui.running || receiptExpanded" @click="followOpening">{{ opening.label }}</button>
+              <ShadowPractice v-if="!cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal" :game="game" :busy="ui.busy || receiptExpanded" @act="act" />
               <button v-if="game.injury" :disabled="ui.busy || ui.running" @click="activity = 'rest'; openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
             <button v-if="ui.running" class="cultivation-pause" @click="ui.running = false">暂停当前修行</button>

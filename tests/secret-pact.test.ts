@@ -1,4 +1,4 @@
-import { withoutChronicle } from './legacy-world';
+import { withoutChronicle, withoutShadows } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import {
@@ -142,7 +142,7 @@ it("让出的照玄护脉法在断碑驿第三招出现，试剑可撤回、续�
   expect(exited.secretPact.last).toContain("断碑驿");
   expect(exited.correspondence.letters.some(l => l.id === "pact:spar")).toBe(false);
   expect(send(exited, "spar")).toBe(exited);
-  const oldSave = migrateSave({ ...exited, version: 89 });
+  const oldSave = migrateSave({ ...withoutShadows(exited), version: 89 });
   expect(oldSave.secretPact.sparred).toBeUndefined();
   const traveler = journeyPlayer(oldSave);
   traveler.send({ type: "wayfaring", action: { kind: "visit", site: "brokenStele", mode: "land" } });
@@ -160,7 +160,7 @@ it("让出的照玄护脉法在断碑驿第三招出现，试剑可撤回、续�
   const third = send(second, "readFlow");
   expect(pactView(third).next).toContain("如今他右腕在转");
   expect(validState(third)).toBe(true);
-  expect(() => migrateSave({ ...third, version: 89 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(third), version: 89 })).toThrow();
   const rash = send(migrateSave(JSON.parse(JSON.stringify(third))), "breakFlow");
   expect(rash.secretPact.hazard).toMatchObject({ hp: 55, progress: 2, turn: 3 });
   expect(rash.secretPact.last).toContain("剑脊压住你的剑");

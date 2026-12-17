@@ -6,7 +6,7 @@ import { artOptions, exchangeForecast } from "../scene2d/combat/art-options";
 import type { CombatOption } from "../scene2d/combat/CombatBar.vue";
 import { qiBattleForecast, springActionRisk, springReserve } from "./battle-forecast";
 import { inFirstSpringExpedition, qiArts, qiError, qiPower } from "./rules";
-import { ledToShallows } from "./tactics";
+import { ledToShallows, trappedTail } from "./tactics";
 
 // The full forecast still drives settlement checks and automatic play. A
 // committed discern or a recognized attack reveals one exchange.
@@ -28,6 +28,7 @@ function exchangeTrade(game: State, move: Move) {
     if (move === "strike") return "撞上背甲少伤 4，击中翻露的软腹多伤 4";
     return "收力护身。岩獾正面扑来时，厚背反会坠得它翻身";
   }
+  if (move === "strike" && trappedTail(game)) return "蛇尾陷在石缝，借势反击伤害 +4、护甲 +5";
   if (move === "strike") return "近身可够到颈鳞，脚一被缠住便难收势";
   return q.route === "medicine" ? "药气会趁势散开，青蟒闻到时总要偏头" : "能卸开扫尾，水下的暗袭却难挡";
 }
@@ -54,6 +55,7 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   const basic = Object.entries(moves).map(([id, label]) => {
     const forecast = qiBattleForecast(game, id as Move);
     const purpose = id === "guard" && familiar ? `借旧痕卸力 · 护甲 +${familiarGuard.armor}`
+      : trappedTail(game) && id === "strike" ? "借回劲近身 · 伤害 +4、护甲 +5"
       : shallows && id === "guard" ? "沉身卸尾，借石挡水"
       : shallows && id === "strike" ? "抢攻白鳞，身侧露空"
       : id === "guard" ? "收力卸劲，护住身前"

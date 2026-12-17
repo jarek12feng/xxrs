@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formReading } from "../field-signs/reading";
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
 import { loadoutPreview, controlDescription, controlCosts, inspectEquipment, listEquipment, type EquipmentId } from './index';
@@ -10,7 +11,7 @@ const items = computed(() => {
     const item = inspectEquipment(props.game, id);
     const action = { kind: item.active ? 'withdraw' as const : 'deploy' as const, item: id };
     const error = treasureQuote(props.game, action).error;
-    return { id, ...item, action, error, preview: error ? "" : loadoutPreview(props.game, { kind: action.kind, id }) };
+    return { id, ...item, action, error, form: formReading(props.game, id), preview: error ? "" : loadoutPreview(props.game, { kind: action.kind, id }) };
   }).filter(item => item.rank);
   if (props.focus) {
     const priority = (item: typeof available[number]) => {
@@ -28,6 +29,7 @@ const items = computed(() => {
     <p v-if="!focus">在此调整出战组合，不耗年月。温养完成的法宝仍需自行出战。</p>
     <div v-for="item in items" :key="item.id" class="field-item">
       <span>{{ item.definition.name }} · 容量 {{ controlCosts[item.id] }} · {{ item.active ? '已出战' : '在行囊中' }}</span>
+      <p v-if="item.form">{{ item.form }}</p>
       <p v-if="item.preview && !focus">{{ item.preview }}</p>
       <button :disabled="busy || !!item.error" @click="emit('act', { type: 'treasure', action: item.action })">
         {{ item.active ? '收回' : '出战' }}{{ item.definition.name }}

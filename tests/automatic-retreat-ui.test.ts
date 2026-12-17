@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 afterEach(() => { app?.unmount(); document.body.innerHTML = ""; vi.useRealTimers(); });
 
-it("小周天前修为已满仅收起吐纳时长，杂务与研读仍可按月安排", async () => {
+it.each(["查看主修功法", "就地研修听松剑经"])("小周天前修为已满仍能研读，再%s", async (choice) => {
   app.unmount();
   document.body.innerHTML = "";
   const state = createCultivator("静台听风", "wood", 42);
@@ -40,6 +40,8 @@ it("小周天前修为已满仅收起吐纳时长，杂务与研读仍可按月�
   state.journey.known.push("blade");
   state.qi = 119;
   state.study = 1;
+  state.stones = 30;
+  state.herbs = 6;
   vi.mocked(load).mockResolvedValue({ state, recovered: false });
   app = createApp(App).use(createPinia());
   app.mount(document.body.appendChild(document.createElement("div")));
@@ -58,8 +60,18 @@ it("小周天前修为已满仅收起吐纳时长，杂务与研读仍可按月�
   await vi.advanceTimersByTimeAsync(3800);
   await flush();
   expect(vi.mocked(save).mock.calls.at(-1)![0]).toMatchObject({ month: state.month + 1, study: 3, qi: 119 });
-  await click("查看主修功法");
-  expect(save).toHaveBeenCalledTimes(1);
+  const studied = vi.mocked(save).mock.calls.at(-1)![0];
+  await click(choice);
+  if (choice === "查看主修功法") {
+    expect(save).toHaveBeenCalledTimes(1);
+    return;
+  }
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(save).mock.calls.at(-1)![0]).toMatchObject({
+    month: studied.month, stones: studied.stones - 12, herbs: studied.herbs - 2,
+  });
+  expect(document.querySelector(".cultivation-panel-footer")).not.toBeNull();
+  expect(document.querySelector(".train-at-mat")).toBeNull();
 });
 
 it("自动闭关两年在同一现场持续演出，累计月份，到24月停止", async () => {

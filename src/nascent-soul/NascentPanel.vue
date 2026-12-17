@@ -210,9 +210,9 @@ watch(thunderBattle, (now, before) => {
   } else if (now.wave === before.wave + 1) completedTurns.value += before.turn + 1;
 });
 const thunderNotes = computed(() => rows.value.flatMap(row =>
-  row.action.kind === "thunderMove" && row.forecast ? [{
-    id: row.action.move, label: row.label.split(" · ")[0], exchange: row.forecast.exchange,
-    forecast: row.forecast, warning: row.warning, disabled: !!row.error, action: row.action,
+  row.action.kind === "thunderMove" ? [{
+    id: row.action.art ?? row.action.move, label: row.label.split(" · ")[0], exchange: row.forecast?.exchange,
+    forecast: row.forecast, warning: row.warning, detail: row.error || row.hint, disabled: !!row.error, action: row.action,
   }] : []));
 const autoThunder = computed(() => {
   const b = thunderBattle.value;
@@ -226,9 +226,9 @@ const autoThunder = computed(() => {
     roundLabel: b.kind === "tribulation" ? `第${b.wave + 1}重 · 第${b.turn + 1}合` : undefined,
     enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: signal.tell+wickTell(props.game),
     mortal: b.kind === "tribulation" ? "三重天劫，气势耗尽即陨落。每重限十二合，气势与耗草延续。" : undefined,
-    options: thunderNotes.value.map(({ id, label, forecast, warning, disabled }): CombatOption => ({
-      id, label, disabled, warning,
-      forecast: forecast.battle.hp <= 0 ? { ...forecast, outcome: "loss" } : forecast,
+    options: thunderNotes.value.map(({ id, label, forecast, warning, disabled, action, detail }): CombatOption => ({
+      id, label, disabled, warning, detail, category: action.art ? "art" : undefined,
+      forecast: forecast && forecast.battle.hp <= 0 ? { ...forecast, outcome: "loss" } : forecast,
     })),
   };
 });
@@ -243,7 +243,7 @@ const currentContact = computed(() => {
     const exchange = last.match(/^((?:化丹归元|守识凝形|内外相合)：丹元余\d+，心神余\d+，稳定余\d+。)(.*)$/);
     return exchange ? exchange[2] + exchange[1] : "";
   }
-  if (thunder.battle) return last.match(/^你[^：]+：(.*?削去雷势[^。]+。)/)?.[1] ?? "";
+  if (thunder.battle) return last.match(/^你([^：]+：.*?削去雷势[^。]+。)/)?.[1] ?? "";
   if (trial?.turn || selected.value === 'trial' && sealSetback.value) return last;
   return "";
 });
@@ -374,7 +374,10 @@ const sceneImage = computed(() =>
     <details v-if="n.thunder.battle" :key="n.thunder.battle.kind" class="optional-guidance">
       <summary>查看接雷提示（可选）</summary>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
-      <p v-for="{label, exchange} in thunderNotes" :key="label">{{ label }}：削雷{{ exchange.damage }} / 承伤{{ exchange.incoming }}<template v-if="exchange.healing"> / 回气{{ exchange.healing }}</template>。{{ exchange.note }}</p>
+      <p v-for="{id, label, exchange, detail} in thunderNotes" :key="id">
+        {{ label }}<template v-if="exchange">　削雷{{ exchange.damage }} / 承伤{{ exchange.incoming }}<template v-if="exchange.healing"> / 回气{{ exchange.healing }}</template>。{{ exchange.note }}</template>
+        <template v-else>　{{ detail }}</template>
+      </p>
     </details>
     <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
       <p v-if="n.thunder.method !== 'none'">{{ thunderMethodNames[n.thunder.method] }} · {{ n.thunder.practiced ? "已通过试雷" : "待试雷" }}</p>
@@ -412,10 +415,10 @@ const sceneImage = computed(() =>
     </fieldset>
     <component v-for="group in choiceGroups" :key="group.summary" :is="group.summary ? 'details' : 'div'" class="choice-group">
       <summary v-if="group.summary">{{ group.summary }}</summary>
-      <div class="choices" :class="{ 'prep-choices': compactChoices || crossingControls }">
+      <div class="choices" :class="{ 'prep-choices': compactChoices || crossingControls || !!n.thunder.battle }">
         <article v-for="(row, index) in group.rows" :key="row.id"
-          :class="{ 'wide-choice': ['begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
-          <button :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
+          :class="{ 'wide-choice': ['withdraw', 'begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
+          <button :class="{ linked: row.linked }" :title="row.hint" :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
           <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
           <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
           <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
@@ -475,6 +478,7 @@ const sceneImage = computed(() =>
 <style scoped>
 .setback-record { border-left: 3px solid #c1a66b; background: #c1a66b12; padding: 10px 14px; margin: 10px 0; }
 .setback-record p { margin: 6px 0; line-height: 1.6; }
+.thunder-stage:has(.growth-summary) :deep(.narrative-goal),
 .thunder-stage:has(.duel-plan) :deep(.thunder-readout),
 .thunder-stage:has(.duel-plan) :deep(.thunder-world .skip) { display:none; }
 .climax-playing :deep(.thunder-readout.victory),
@@ -521,7 +525,10 @@ const sceneImage = computed(() =>
 @media (min-width: 901px) {
   .prep-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .prep-choices .wide-choice { grid-column: 1 / -1; }
+  .thunder-stage .choices small { margin-top: 0; }
+  .thunder-stage .choices button { padding: 6px 10px; }
 }
+.choices button.linked:enabled { color:#ffe499; border-color:#e3bc65; box-shadow:inset 0 0 12px #ffce661e; }
 .action-error { color: #ffd0a2; }
 .nascent-stage:has(.tide-reading) { --story-inspector-max-height: max(280px, calc(100dvh - 256px)); }
 .tide-reading { display:block; color:#f1d39b; }

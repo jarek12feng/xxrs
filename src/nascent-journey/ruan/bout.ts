@@ -1,6 +1,7 @@
+import { swordExchange } from "../sword-exchange";
 import type { State } from "../../world";
-import { resolveTurn, type Move } from "../../combat";
-import { readiness, tacticalPreview } from "../../combat/game";
+import { type CombatArt, type Move } from "../../combat";
+
 import { inherited, opponent } from "./record";
 
 export function ruanTell(s: State) {
@@ -18,27 +19,9 @@ export function ruanTell(s: State) {
     "剑势回撤，袖边露出半寸空隙。",
   ][d.turn % 3]!;
 }
-export function ruanRound(s: State, move: Move) {
+export function ruanRound(s: State, move: Move, art?: CombatArt) {
   const d = s.nascentJourney.ruan?.duel;
   if (!d) return null;
   const echo = inherited(s) && d.turn === 1 && move === "strike";
-  const exchange = tacticalPreview(s, {
-    battle: d,
-    power: readiness(s, 1),
-    encounter: opponent(s),
-    move,
-    effect: "none",
-    useHerbs: false,
-    adjustments: echo
-      ? [
-          {
-            phase: "exchange",
-            damage: -18,
-            incoming: 16,
-            note: "她反扣回灯式，借走你这一剑的余势。",
-          },
-        ]
-      : [],
-  })!;
-  return resolveTurn(d, exchange, { turnLimit: 6, resolution: "journey" });
+  return swordExchange(s, d, opponent(s), move, art, echo ? [{ phase: "exchange", damage: -18, incoming: 16, note: "她反扣回灯式，借走你这一剑的余势。" }] : []);
 }

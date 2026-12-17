@@ -328,7 +328,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       stones: to === "site" ? spec.fee : 0,
       herbs: quote.settlement.cost.herbs ?? 0,
       error: quote.error,
-      note: intent.action === "enter:ledge" ? "沿石壁旧痕绕过巡廊，直抵残钟。沿用上次行装和过廊余势，仍须过阵迎战。" : "入境一月沿用原有历练费用；不叠加赶路月份，抵达后仍须亲自应战。",
+      note: intent.action.startsWith("enter:brook:") ? "循爪痕绕开岩獾，沿用过獾余势，仍须过回水、战青蟒。入谷照常付费，不再结算岩獾一战。" : intent.action === "enter:ledge" ? "沿石壁旧痕绕过巡廊，直抵残钟。沿用上次行装和过廊余势，仍须过阵迎战。" : "入境一月沿用原有历练费用；不叠加赶路月份，抵达后仍须亲自应战。",
     };
   }
   if (

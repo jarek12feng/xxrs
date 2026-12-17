@@ -1,14 +1,12 @@
 import {
   combatArts,
-  knownCombatArts,
   combatArtError,
-  combatArtHint,
   type ArtContext,
   type CombatArt,
   type Move,
 } from "../combat";
-import { combatTools, getEquipment } from "../equipment";
-import { techniqueCombatProfile } from "../techniques";
+import { getEquipment } from "../equipment";
+import { gameArtContext, gameArts } from "../combat/game";
 import type { State } from "../world";
 import { retreatWindow, swordPursuit } from "./sword-pursuit";
 import { frontierSurge } from "./frontier-current";
@@ -18,12 +16,9 @@ export function foundationArtContext(s: State): ArtContext | null {
   const d = s.foundationJourney.duel;
   if (!d || d.ruleset !== 2) return null;
   return {
-    ...techniqueCombatProfile(s),
-    support: s.journey.support,
-    tools: combatTools(s),
-    previous: d.effect,
     swordPursuit: swordPursuit(s),
-    herbs: s.herbs,
+    ...gameArtContext(s, {
+    previous: d.effect,
     opponent:
       d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
         ? "human"
@@ -36,6 +31,7 @@ export function foundationArtContext(s: State): ArtContext | null {
       : ["snow", "deer"].includes(d.id)
         ? "frost"
         : "plain",
+    }),
   };
 }
 export function foundationArtError(s: State, move: Move, art?: CombatArt) {
@@ -49,7 +45,8 @@ export function foundationArtError(s: State, move: Move, art?: CombatArt) {
 export function foundationArts(s: State) {
   const c = foundationArtContext(s);
   return c
-    ? knownCombatArts(c).map((id) => {
+    ? gameArts(c).map((option) => {
+        const id=option.id;
         const sources = c.tools
           .filter((tool) =>
             (
@@ -86,10 +83,8 @@ export function foundationArts(s: State) {
                 : "长春诀",
           );
         return {
-          id,
-          ...combatArts[id],
-          hint: `${sources.join(" / ")} · ${id === "swordRush" && c.swordPursuit ? "可凭通达剑经或出战灵剑接住第二剑；追得太深也会露出空门" : combatArtHint(id,c.previous)}`,
-          error: combatArtError(c, id),
+          ...option,
+          hint: `${sources.join(" / ")} · ${id === "swordRush" && c.swordPursuit ? "可凭通达剑经或出战灵剑接住第二剑；追得太深也会露出空门" : option.hint}`,
         };
       })
     : [];
@@ -112,5 +107,6 @@ export function foundationArtTell(s: State) {
         : c.opponent === "beast"
           ? "它借四肢发力，身侧仍有腾挪余地。"
           : "";
-  return [tell, terrain].filter(Boolean).join(" ");
+  const step=c.previous==="discern" && s.qiJourney.shadows?.qiu?.best ? "踏罡已成，反击可越阵脚。" : "";
+  return [step, tell, terrain].filter(Boolean).join(" ");
 }

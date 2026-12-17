@@ -5,6 +5,21 @@ import type { BattleBeat } from "./content";
 import { frostOpening, struckWeir } from "./spring-weir";
 
 const beats = {
+  trappedTail: {
+    tell: "你卸开横扫，蛇尾砸进石缝。青蟒昂首吐息，颈下鳞甲张开，腹下只剩一道浅水。",
+    responses: ["strike"],
+    adjustments: {
+      strike: { phase: "power", damage: 4, armor: 5, note: "借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。" },
+    },
+  },
+  bronzeSweep: {
+    tell: "铜卫举臂横扫。臂缘刮起碎石，方才的枢点已被两片铜甲遮住。",
+    responses: ["guard"],
+    adjustments: {
+      discern: { phase: "power", damage: -10, note: "铜甲已合，劲力打在甲面，伤害 −10。" },
+      guard: { phase: "power", armor: 3, note: "顺着铜臂卸力，碎石从袖底滚过，护甲 +3。" },
+    },
+  },
   shallows: {
     tell: "你引着一线水光掠过浅滩。青蟒追出深水，颈下白鳞擦上石沿，长尾却已横扫过来。",
     responses: ["strike", "guard"],
@@ -54,6 +69,11 @@ export function ledToShallows(s: State) {
 
 // The usual third beat exposes the throat. Striking on the preceding sweep
 // makes the python dive instead. Guarding with medicine keeps the old opening.
+export function trappedTail({ qiJourney: q }: State) {
+  return !q.gates && !q.trial && q.node === 3 && q.route !== "medicine" &&
+    q.duel?.turn === 2 && q.duel.effect === "guard";
+}
+
 export function pythonDives({ qiJourney: q }: State) {
   return !q.gates && !q.trial && q.node === 3 && q.duel?.turn === 2 && q.duel.effect === "strike";
 }
@@ -61,6 +81,9 @@ export function pythonDives({ qiJourney: q }: State) {
 // Only use the committed previous move. A missed opening must survive save/load.
 export function springBeat(s: State, identity: string, pattern: readonly Move[]): BattleBeat | undefined {
   const q = s.qiJourney, d = q.duel;
+  if (!q.gates && q.trial === "wander" && identity === "outer-bronze-guard" && d && d.turn % pattern.length === 1)
+    return beats.bronzeSweep;
+  if (identity === "spring-python" && trappedTail(s)) return beats.trappedTail;
   if (identity === "spring-python" && ledToShallows(s)) return beats.shallows;
   if (identity === "spring-python" && struckWeir(s)) return frostOpening;
   if (identity === "spring-python" && pythonDives(s)) return beats.shed;

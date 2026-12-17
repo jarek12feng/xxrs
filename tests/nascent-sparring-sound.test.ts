@@ -49,3 +49,18 @@ it("桥头陪练最后一槊按真实攻守判定；同合气尽由守桥人托�
   expect(loss.after.nascentJourney.note).toContain("守桥人托住本体");
   expect(loss.cue).toBe("failure");
 });
+
+it("守灯约剑前招入档，旧交锋不补上手，不能串用武技或透支灵草",()=>{
+  const fresh=play(play(migrateSave(snow),{kind:"endYoungBout"}).after,{kind:"inviteYoungSword"}).after;
+  fresh.qiJourney.traces=["wakeShard"];
+  const after=play(fresh,{kind:"answerYoungGuard"}).after;
+  const next=play(migrateSave(JSON.parse(JSON.stringify(after))),{kind:"answerYoungStrike",art:"swordRush"}).after;
+  expect(next.nascentJourney.note).toContain("回澜剑");
+  expect(()=>migrateSave({...after,version:118})).toThrow();
+  const old=structuredClone(after);
+  delete old.nascentJourney.people!.duel!.previous;
+  const plain=play(migrateSave({...old,version:118}),{kind:"answerYoungStrike",art:"swordRush"}).after;
+  expect(plain.nascentJourney.note).not.toContain("回澜剑");
+  for(const kind of ["answerYoungGuard","endYoungBout"] as const)
+    expect(dispatch(fresh,{id:"bad",type:"nascentJourney",action:{kind,art:"vialStream"}})).toBe(fresh);
+});

@@ -81,7 +81,7 @@ function prepareArenaAction({
   damage += temper.damage;
   incoming = Math.max(1, incoming + temper.incoming);
   if(art && (combatArtError(art.context,art.id) || combatArts[art.id].move !== (stance==='break'?'strike':stance==='endure'?'guard':'discern')))throw new RangeError('Invalid arena art');
-  const active=art ? applyCombatArt(art.context,art.id,damage,incoming) : null;
+  const active=art ? applyCombatArt(art.context,art.id,damage,incoming,{ hp:d.hp, max:d.maxHp }) : null;
   if(active){damage=active.damage;incoming=active.incoming;}
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));

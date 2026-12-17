@@ -1,3 +1,4 @@
+import { learnedCounter } from "../field-signs/masters";
 import type { State } from '../world';
 import type { Move, CombatAdjustment } from '../combat';
 import { deepBell, deepTell } from "./old-debt/bell-combat";
@@ -10,9 +11,17 @@ export function conclaveTactics(s:State,move:Move){
  const add=(damage:number,incoming:number,note:string)=>adjustments.push({phase:'exchange',damage,incoming,note});
  if(s.conclave.preparation==='ward' && move==='guard' && d.effect==='discern')add(0,-5,'守势演练：辨后接守，承伤 −5。');
  if(s.conclave.preparation==='insight' && move==='strike' && d.effect==='discern')add(8,0,'潮阵推演：辨后抢攻，伤害 +8。');
+ const tide = learnedCounter(s,"gu",d.effect,move,d.turn,false);
+ if(tide)add(tide.damage,tide.incoming,tide.note);
  if(d.kind==='contest' && d.index===0){
+  if(!d.turn && move==="discern" && s.foundationJourney.board.wins.includes("rank5"))
+    add(9,-4,"试剑榜争魁时见过这道逆纹，你抢在合印前踏住阵脚。");
   if(!phase.late){
-   if(move==='strike')add(d.effect==='discern'?16:-12,d.effect==='discern'?-4:3,d.effect==='discern'?'沿辨出的印隙抢攻。':'护势卸力，贸然抢攻受阻。');
+   if(d.effect==="guard") {
+     if(move==="guard")add(-12,8,"暗潮绕到背后，两臂收得太迟。");
+     if(move==="discern")add(0,0,"你看见倒流的水，侧身让过暗潮。");
+     if(move==="strike")add(4,4,"你抢在暗潮近身前出手，后腰也挨了一击。");
+   } else if(move==='strike')add(d.effect==='discern'?16:-12,d.effect==='discern'?-4:3,d.effect==='discern'?'沿辨出的印隙抢攻。':'护势卸力，贸然抢攻受阻。');
    if(move==='guard')add(-2,-3,'稳守消磨护势。');
   }else{
    if(move==='guard')add(-4,-8,'接住散印推掌，收敛攻势以待反击。');

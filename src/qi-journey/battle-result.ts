@@ -1,8 +1,8 @@
 import { lastSign } from "./vault-trail";
 import type { State } from '../world';
 import { moves } from '../combat';
-import { firstSpringRetry, firstSpringWithdrawal, qiCrossingLabels, qiSites } from './content';
-import { qiEntryMedicineHerbs } from './entry';
+import { firstSpringWithdrawal, qiCrossingLabels, qiSites } from './content';
+import { qiEntryMedicineHerbs, springRetryText } from './entry';
 import { preparationTrialStep, qiRoutePower } from './preparation';
 import { qiEnemy, qiEnemyTell, qiRound } from './rules';
 import { ledToShallows, medicineOpening, qiExpectedMove } from './tactics';
@@ -30,17 +30,21 @@ export function firstSpringVictoryLead(before: State, after: State) {
     return '青蟒退进深潭，你从泉边收下凝露草。';
 }
 
-function springSetback(before: State, lost: boolean) {
+function springSetback(before: State, after: State, lost: boolean) {
   const enemy = qiEnemy(before)!;
   const move = ledToShallows(before) ? 'guard' : qiExpectedMove(before, enemy.identity, enemy.pattern);
   const tell = medicineOpening(before, enemy.identity) ? '青蟒偏头露出鳞缝' : qiEnemyTell(before)!.split('。', 1)[0];
   // A correct response may still lose at low vigor or at the turn limit.
+  const q = before.qiJourney;
+  const preparation = q.people.beastLesson
+    ? '许照岚教过的卸力，要赶在蛇尾扫到跟前时才使得上。'
+    : '许照岚的兽迹册上，记着蛇尾扫过石滩时的水痕。';
   const advice = qiRound(before, move)?.outcome === 'loss'
-    ? `${tell}。此时「${moves[move]}」也撑不过这一合。下次${before.qiJourney.node === 3 ? '过回水时先补气势' : '先守住扑击，再趁露腹反击'}。`
+    ? `${tell}。此时「${moves[move]}」也撑不过这一合。${q.node === 3 ? `过水前余势 ${q.vigor}，这一合只剩 ${q.duel!.hp}。${preparation}` : '先守住扑击，再趁露腹反击。'}`
     : `${tell}。下次遇到这一招，可用「${moves[move]}」。`;
   const result = lost ? `败于${enemy.name}，修为与行前历练保留。先静养疗伤。` : `从${enemy.name}面前撤回，未添伤势。`;
   const herbs = before.qiJourney.route === 'medicine' ? `、灵草 ${qiEntryMedicineHerbs}` : '';
-  return `${result}入谷已耗一月、灵石 ${qiSites[0].fee}${herbs}，已付灵石和已用补给不退。${firstSpringRetry}${advice}`;
+  return `${result}入谷已耗一月、灵石 ${qiSites[0].fee}${herbs}，已付灵石和已用补给不退。${springRetryText(after)}${advice}`;
 }
 
 export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss' | 'withdraw') {
@@ -63,7 +67,7 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
     if (sign && previous.node===3 && current.vaultTrail?.month===before.month)
       return `${recover}你记下了这一式。${sign}。沿退路的凿痕，可绕过巡廊回到残钟旁。`;
     if (previous.gates === 0 && !previous.trial && (outcome === 'loss' || current.last === firstSpringWithdrawal))
-      return springSetback(before, outcome === 'loss');
+      return springSetback(before, after, outcome === 'loss');
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :
       `${recover}回到山下整顿补给，再进入${site.name}。`;
   }

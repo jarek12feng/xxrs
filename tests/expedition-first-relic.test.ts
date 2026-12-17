@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type Path } from "../src/core";
 import { exchangePreview, expeditionTell } from "../src/expedition/combat";
@@ -33,7 +34,7 @@ it.each([
   expect(dispatch(resolved, command)).toBe(resolved);
   expect(dispatch(resolved, { ...command, id: "repeat-array" })).toBe(resolved);
   expect(migrateSave(JSON.parse(JSON.stringify(resolved)))).toEqual(resolved);
-  expect(() => migrateSave({ ...resolved, version: 90 })).toThrow(/旧存档损坏/);
+  expect(() => migrateSave({ ...withoutShadows(resolved), version: 90 })).toThrow(/旧存档损坏/);
   expect(validState({ ...start, expedition: { ...start.expedition, arrayApproach: approach } })).toBe(false);
   expect(validState({ ...resolved, expedition: { ...resolved.expedition, arrayApproach: "unknown" } })).toBe(false);
   expect(validState({ ...resolved, expedition: { ...resolved.expedition, arrayApproach: [approach] } })).toBe(false);
@@ -56,7 +57,7 @@ it("无装配仍可手工取签，缺草或寿尽不凭空生成器物成果", (
   const manual = dispatch(route.state, { type: "expedition", action: "healArray", id: "manual" });
   expect(manual.expedition.cleared).toBe(2);
   expect(manual.expedition.arrayApproach).toBeUndefined();
-  expect(migrateSave({ ...manual, version: 90 })).toEqual(manual);
+  expect(migrateSave({ ...withoutShadows(manual), version: 90 })).toEqual(withoutShadows(manual));
 });
 
 it.each([

@@ -6,15 +6,15 @@ import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
-import { executeBattleAction, type Move } from "../combat";
-import { tacticalPreview, readiness } from "../combat/game";
+import { executeBattleAction, type Move, type CombatArt } from "../combat";
+import { tacticalPreview, readiness, gameArtContext, gameArtError } from "../combat/game";
 import { evaluateEquipment, artifactReady } from "../equipment";
 import { advanceMonths } from "../timeline";
 export type ArtifactAction =
   | { kind: "hear" | "attune" | "withdraw" | "prove" }
   | { kind: "claim"; preparation: "sense" | "herbs" }
   | { kind: "cultivate"; artifact: "tideSeal" | "spiritPearl" }
-  | { kind: "move"; move: Move };
+  | { kind: "move"; move: Move; art?: CombatArt };
 export function artifactSite(s: State) {
   return (
     s.realm >= 2 &&
@@ -33,6 +33,8 @@ export function artifactQuote(s: State, a: ArtifactAction) {
   const need = (bad: boolean, text: string) => {
     if (bad && !error) error = text;
   };
+  if ("art" in a && a.art !== undefined && (a.kind !== "move" || !a.art || typeof a.art !== "string"))
+    need(true, "器室招式无效");
   need(!artifactSite(s), "先回外海古渡或离照港，与药船修士会合");
   need(
     !!s.lizhao.duel ||
@@ -102,6 +104,7 @@ export function artifactQuote(s: State, a: ArtifactAction) {
       break;
     case "move":
       need(!["strike", "guard", "discern"].includes(a.move), "未知招式");
+      if (a.art) error ||= gameArtError(artifactArtContext(s), a.move, a.art);
       break;
     case "withdraw":
       break;
@@ -138,11 +141,27 @@ export function artifactTell(s: State) {
     "两道潮影叠在胸前，石偶一侧肩头尚露在光外。",
   ][d.turn % 3]!;
   const seam = d.effect === "discern" ? "方才辨出的罡缝还留在肩侧。" : "罡衣仍贴着胸甲。";
-  return motion + seam;
+  const score = d.effect === "strike" && s.journey.equipped === "sword" && s.journey.main === "spring"
+    ? "肩甲上多了一道剑痕，水汽浸进石缝。" : "";
+  return motion + seam + score;
 }
-export function artifactExchange(s: State, move: Move) {
+export function artifactArtContext(s: State) {
   const d = s.itemGrowth.golden.duel;
   if (!d || isArtifactRite(d)) return null;
+  const pattern = artifactEnemy(s).pattern;
+  const context = gameArtContext(s, {
+    previous: d.effect,
+    opponent: "array",
+    tell: pattern[d.turn % pattern.length]!,
+    terrain: "wet",
+  });
+  return { ...context, exposedRoots: d.effect === "strike" };
+}
+export function artifactExchange(s: State, move: Move, art?: CombatArt) {
+  const d = s.itemGrowth.golden.duel;
+  if (!d || isArtifactRite(d)) return null;
+  const context = art !== undefined ? artifactArtContext(s) : null;
+  if (art !== undefined && (!art || typeof art !== "string" || gameArtError(context, move, art))) return null;
   const e = artifactEnemy(s),
     correct = e.pattern[d.turn % 3] === move;
   const effect = evaluateEquipment(s, {
@@ -158,6 +177,7 @@ export function artifactExchange(s: State, move: Move) {
   const quote = tacticalPreview(s, {
     battle: d,
     encounter: e,
+    art: art && context ? { id: art, context } : undefined,
     move,
     effect: d.effect,
     adjustments: [
@@ -179,10 +199,10 @@ export function artifactExchange(s: State, move: Move) {
   return quote ? { ...quote, breaking, contact } : null;
 }
 /** The same settled amounts drive the command and its final on-field exchange. */
-export function artifactRound(s: State, move: Move) {
+export function artifactRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.itemGrowth.golden.duel;
   if (!duel || isArtifactRite(duel)) return null;
-  return executeBattleAction(duel, s.herbs, {turnLimit:18, resolution:"journey"}, () => artifactExchange(s, move));
+  return executeBattleAction(duel, s.herbs, {turnLimit:18, resolution:"journey"}, () => artifactExchange(s, move, art));
 }
 export function runArtifactGrowth(
   input: State,
@@ -280,27 +300,29 @@ export function runArtifactGrowth(
           break;
         }
         const d = p.duel!,
-          r = artifactRound(s, a.move)!;
+          r = artifactRound(s, a.move, a.art);
+        if (!r) return input;
         Object.assign(d, r.battle);
         d.broken ||= r.exchange.breaking;
         d.effect = a.move;
         s.herbs = r.remainingHerbs;
         record(
-          `${r.exchange.contact}第${d.turn}合：伤敌${r.damage}，承伤${r.incoming}，回气${r.healing}。${r.exchange.note}`,
+          `${r.exchange.contact}第${d.turn}合：伤敌${r.damage}，承伤${r.incoming}，回气${r.healing}${r.herbs ? "，耗草" + r.herbs : ""}。${r.exchange.note}`,
         );
+        const lastCast = a.art ? p.last : "";
         if (r.outcome === "win") {
           p.duel = null;
           if (d.kind === "claim") {
             p.blade = "embryo";
             record(
-              "守匣傀儡停转，你亲手解下潮纹剑胚。旧主未成的锋刃仍有裂痕，需回港温养；此处再无第二份剑胚。",
+              "守匣傀儡停转，你亲手解下潮纹剑胚。旧主未成的锋刃仍有裂痕，需回港温养；此处再无第二份剑胚。" + lastCast,
             );
           } else {
             p.proven = d.broken;
             record(
               d.broken
-                ? "试罡石偶收住阵势。你亲自以潮纹剑破开罡衣；蓄势与破罡已可用于后续行险，这场试剑不发额外灵石或材料。"
-                : "你击倒石偶，但未以潮纹剑蓄势破罡。可再次试剑：守势或辨影后，在反击窗口出剑。",
+                ? "试罡石偶收住阵势。你亲自以潮纹剑破开罡衣；蓄势与破罡已可用于后续行险，这场试剑不发额外灵石或材料。" + lastCast
+                : "你击倒石偶，但未以潮纹剑蓄势破罡。可再次试剑：守势或辨影后，在反击窗口出剑。" + lastCast,
             );
           }
         } else if (r.outcome === "loss") {
@@ -308,8 +330,8 @@ export function runArtifactGrowth(
           s.injury = Math.min(6, s.injury + 1);
           record(
             d.kind === "claim"
-              ? `器室阵势将你逼退，伤势+1。${r.exchange.contact}剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。`
-              : `试罡石偶收势，你负伤退出（伤势+1）。${r.exchange.contact}已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。`,
+              ? `器室阵势将你逼退，伤势+1。${r.exchange.contact}剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。${lastCast}`
+              : `试罡石偶收势，你负伤退出（伤势+1）。${r.exchange.contact}已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。${lastCast}`,
           );
         }
         break;

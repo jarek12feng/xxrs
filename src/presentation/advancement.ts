@@ -5,13 +5,14 @@ import { growthPower } from '../growth-feedback';
 import { senseLimit } from '../spirit';
 import { advancementChanges } from '../recognition/view';
 import { advancementMoment, newlyAvailable, practiceValue } from './advancement-moments';
+import { orbitPath } from "../qi-journey/orbit-path";
 import { heroArt, characterArt } from './art';
 
 export interface AdvancementStat { label: string; before: number; after: number; capacity: boolean }
 export interface AdvancementPresentation {
   from: string; to: string; meditate: string; awaken: string; standing: string;
   moment: ReturnType<typeof advancementMoment>;
-  stats: AdvancementStat[]; use: string; completionScene?: string;
+  stats: AdvancementStat[]; use: string; completionScene?: string; orbitTrial?: boolean;
 }
 /** Saved transition only: unlocking room to cultivate is not itself a promotion. */
 export function minorAdvancement(before: State, after: State): AdvancementPresentation | undefined {
@@ -42,7 +43,7 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
   const hero = heroArt(after.social.gender, after.realm);
   return { from: realmStageLabel(before), to: realmStageLabel(after),
     meditate: characterArt(hero, 'meditate'), awaken: characterArt(hero, 'awaken'), standing: characterArt(hero, 'idle'),
-    stats, moment, completionScene, use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };
+    stats, moment, completionScene, orbitTrial: !!orbitPath(after), use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };
 }
 
 export const advancementDuration = 3600;

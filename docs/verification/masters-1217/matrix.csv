@@ -1,0 +1,451 @@
+foe,main,relic,preparation,policy,outcome,turns,hp,maxHp,herbsUsed,actions
+qiu,spring,sword,normal,read,win,6,390,600,2,discern guard strike guard discern strike
+qiu,spring,sword,normal,arts,win,6,320,600,2,discern springBind swordRush springBind discern swordRush
+qiu,spring,sword,normal,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,sword,normal,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,sword,normal,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,sword,low,read,win,6,390,600,2,discern guard strike guard discern strike
+qiu,spring,sword,low,arts,win,6,320,600,2,discern springBind swordRush springBind discern swordRush
+qiu,spring,sword,low,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,sword,low,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,sword,low,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,sword,strong,read,win,5,460,600,2,discern guard strike guard discern
+qiu,spring,sword,strong,arts,win,5,390,600,2,discern springBind swordRush springBind discern
+qiu,spring,sword,strong,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,sword,strong,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,sword,strong,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,sword,dry,read,win,6,250,600,0,discern guard strike guard discern strike
+qiu,spring,sword,dry,arts,win,5,300,600,0,discern guard swordRush guard discern
+qiu,spring,sword,dry,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,sword,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,spring,sword,dry,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,sword,injured,read,win,6,290,500,2,discern guard strike guard discern strike
+qiu,spring,sword,injured,arts,win,6,220,500,2,discern springBind swordRush springBind discern swordRush
+qiu,spring,sword,injured,strike,loss,2,0,500,0,strike strike
+qiu,spring,sword,injured,guard,loss,3,0,500,2,guard guard guard
+qiu,spring,sword,injured,discern,loss,3,0,500,0,discern discern discern
+qiu,spring,vial,normal,read,win,6,440,600,2,discern guard strike guard discern strike
+qiu,spring,vial,normal,arts,win,7,340,600,2,discern springBind strike discern strike springBind discern
+qiu,spring,vial,normal,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,vial,normal,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,vial,normal,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,vial,low,read,win,6,440,600,2,discern guard strike guard discern strike
+qiu,spring,vial,low,arts,win,7,340,600,2,discern springBind strike discern strike springBind discern
+qiu,spring,vial,low,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,vial,low,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,vial,low,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,vial,strong,read,win,6,540,600,2,discern guard strike guard discern strike
+qiu,spring,vial,strong,arts,win,7,420,600,2,discern springBind strike discern strike springBind discern
+qiu,spring,vial,strong,strike,loss,4,0,600,0,strike strike strike strike
+qiu,spring,vial,strong,guard,loss,4,0,600,3,guard guard guard guard
+qiu,spring,vial,strong,discern,loss,4,0,600,0,discern discern discern discern
+qiu,spring,vial,dry,read,win,6,300,600,0,discern guard strike guard discern strike
+qiu,spring,vial,dry,arts,win,6,300,600,0,discern guard strike guard discern strike
+qiu,spring,vial,dry,strike,loss,3,0,600,0,strike strike strike
+qiu,spring,vial,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,spring,vial,dry,discern,loss,3,0,600,0,discern discern discern
+qiu,spring,vial,injured,read,win,6,340,500,2,discern guard strike guard discern strike
+qiu,spring,vial,injured,arts,win,7,240,500,2,discern springBind strike discern strike springBind discern
+qiu,spring,vial,injured,strike,loss,2,0,500,0,strike strike
+qiu,spring,vial,injured,guard,loss,4,0,500,3,guard guard guard guard
+qiu,spring,vial,injured,discern,loss,3,0,500,0,discern discern discern
+qiu,breath,sword,normal,read,win,6,290,600,0,discern guard strike guard discern strike
+qiu,breath,sword,normal,arts,win,5,320,600,0,discern guard swordRush guard qiWave
+qiu,breath,sword,normal,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,sword,normal,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,sword,normal,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,sword,low,read,win,6,290,600,0,discern guard strike guard discern strike
+qiu,breath,sword,low,arts,win,5,320,600,0,discern guard swordRush guard qiWave
+qiu,breath,sword,low,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,sword,low,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,sword,low,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,sword,strong,read,win,5,340,600,0,discern guard strike guard discern
+qiu,breath,sword,strong,arts,win,5,320,600,0,discern guard swordRush guard qiWave
+qiu,breath,sword,strong,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,sword,strong,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,sword,strong,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,sword,dry,read,win,6,290,600,0,discern guard strike guard discern strike
+qiu,breath,sword,dry,arts,win,5,320,600,0,discern guard swordRush guard qiWave
+qiu,breath,sword,dry,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,sword,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,sword,dry,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,sword,injured,read,win,6,190,500,0,discern guard strike guard discern strike
+qiu,breath,sword,injured,arts,win,5,220,500,0,discern guard swordRush guard qiWave
+qiu,breath,sword,injured,strike,loss,2,0,500,0,strike strike
+qiu,breath,sword,injured,guard,loss,3,0,500,0,guard guard guard
+qiu,breath,sword,injured,discern,loss,3,0,500,0,discern discern discern
+qiu,breath,vial,normal,read,win,6,340,600,0,discern guard strike guard discern strike
+qiu,breath,vial,normal,arts,win,7,520,600,2,discern vialStream strike discern strike vialStream qiWave
+qiu,breath,vial,normal,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,vial,normal,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,vial,normal,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,vial,low,read,win,6,340,600,0,discern guard strike guard discern strike
+qiu,breath,vial,low,arts,win,7,520,600,2,discern vialStream strike discern strike vialStream qiWave
+qiu,breath,vial,low,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,vial,low,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,vial,low,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,vial,strong,read,win,6,440,600,0,discern guard strike guard discern strike
+qiu,breath,vial,strong,arts,win,7,590,600,2,discern vialStream strike discern strike vialStream qiWave
+qiu,breath,vial,strong,strike,loss,4,0,600,0,strike strike strike strike
+qiu,breath,vial,strong,guard,loss,4,0,600,0,guard guard guard guard
+qiu,breath,vial,strong,discern,loss,5,0,600,0,discern discern discern discern discern
+qiu,breath,vial,dry,read,win,6,340,600,0,discern guard strike guard discern strike
+qiu,breath,vial,dry,arts,win,5,380,600,0,discern guard strike guard qiWave
+qiu,breath,vial,dry,strike,loss,3,0,600,0,strike strike strike
+qiu,breath,vial,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,breath,vial,dry,discern,loss,4,0,600,0,discern discern discern discern
+qiu,breath,vial,injured,read,win,6,240,500,0,discern guard strike guard discern strike
+qiu,breath,vial,injured,arts,win,7,420,500,2,discern vialStream strike discern strike vialStream qiWave
+qiu,breath,vial,injured,strike,loss,2,0,500,0,strike strike
+qiu,breath,vial,injured,guard,loss,3,0,500,0,guard guard guard
+qiu,breath,vial,injured,discern,loss,3,0,500,0,discern discern discern
+qiu,blade,sword,normal,read,win,6,230,600,0,discern guard strike guard discern strike
+qiu,blade,sword,normal,arts,win,5,280,600,0,discern guard swordRush guard discern
+qiu,blade,sword,normal,strike,loss,2,0,600,0,strike strike
+qiu,blade,sword,normal,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,sword,normal,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,sword,low,read,win,6,230,600,0,discern guard strike guard discern strike
+qiu,blade,sword,low,arts,win,5,280,600,0,discern guard swordRush guard discern
+qiu,blade,sword,low,strike,loss,2,0,600,0,strike strike
+qiu,blade,sword,low,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,sword,low,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,sword,strong,read,win,5,300,600,0,discern guard strike guard discern
+qiu,blade,sword,strong,arts,win,5,280,600,0,discern guard swordRush guard discern
+qiu,blade,sword,strong,strike,loss,2,0,600,0,strike strike
+qiu,blade,sword,strong,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,sword,strong,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,sword,dry,read,win,6,230,600,0,discern guard strike guard discern strike
+qiu,blade,sword,dry,arts,win,5,280,600,0,discern guard swordRush guard discern
+qiu,blade,sword,dry,strike,loss,2,0,600,0,strike strike
+qiu,blade,sword,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,sword,dry,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,sword,injured,read,win,6,130,500,0,discern guard strike guard discern strike
+qiu,blade,sword,injured,arts,win,5,180,500,0,discern guard swordRush guard discern
+qiu,blade,sword,injured,strike,loss,2,0,500,0,strike strike
+qiu,blade,sword,injured,guard,loss,3,0,500,0,guard guard guard
+qiu,blade,sword,injured,discern,loss,3,0,500,0,discern discern discern
+qiu,blade,vial,normal,read,win,6,280,600,0,discern guard strike guard discern strike
+qiu,blade,vial,normal,arts,win,6,540,600,2,discern vialStream swordRush vialStream discern swordRush
+qiu,blade,vial,normal,strike,loss,2,0,600,0,strike strike
+qiu,blade,vial,normal,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,vial,normal,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,vial,low,read,win,6,280,600,0,discern guard strike guard discern strike
+qiu,blade,vial,low,arts,win,6,540,600,2,discern vialStream swordRush vialStream discern swordRush
+qiu,blade,vial,low,strike,loss,2,0,600,0,strike strike
+qiu,blade,vial,low,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,vial,low,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,vial,strong,read,win,6,380,600,0,discern guard strike guard discern strike
+qiu,blade,vial,strong,arts,win,6,560,600,2,discern vialStream swordRush vialStream discern swordRush
+qiu,blade,vial,strong,strike,loss,3,0,600,0,strike strike strike
+qiu,blade,vial,strong,guard,loss,4,0,600,0,guard guard guard guard
+qiu,blade,vial,strong,discern,loss,4,0,600,0,discern discern discern discern
+qiu,blade,vial,dry,read,win,6,280,600,0,discern guard strike guard discern strike
+qiu,blade,vial,dry,arts,win,5,400,600,0,discern guard swordRush guard discern
+qiu,blade,vial,dry,strike,loss,2,0,600,0,strike strike
+qiu,blade,vial,dry,guard,loss,3,0,600,0,guard guard guard
+qiu,blade,vial,dry,discern,loss,3,0,600,0,discern discern discern
+qiu,blade,vial,injured,read,win,6,180,500,0,discern guard strike guard discern strike
+qiu,blade,vial,injured,arts,win,6,440,500,2,discern vialStream swordRush vialStream discern swordRush
+qiu,blade,vial,injured,strike,loss,2,0,500,0,strike strike
+qiu,blade,vial,injured,guard,loss,3,0,500,0,guard guard guard
+qiu,blade,vial,injured,discern,loss,3,0,500,0,discern discern discern
+gu,spring,sword,normal,read,win,6,3400,7200,1,discern strike discern guard strike guard
+gu,spring,sword,normal,arts,win,5,4200,7200,1,discern swordRush discern springBind swordRush
+gu,spring,sword,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,sword,normal,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,sword,normal,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,sword,low,read,win,6,3400,7200,1,discern strike discern guard strike guard
+gu,spring,sword,low,arts,win,6,3100,7200,2,discern swordRush discern springBind swordRush springBind
+gu,spring,sword,low,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,sword,low,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,sword,low,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,sword,strong,read,win,6,3400,7200,1,discern strike discern guard strike guard
+gu,spring,sword,strong,arts,win,5,4200,7200,1,discern swordRush discern springBind swordRush
+gu,spring,sword,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,sword,strong,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,sword,strong,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,sword,dry,read,win,6,2700,7200,0,discern strike discern guard strike guard
+gu,spring,sword,dry,arts,win,5,3400,7200,0,discern swordRush discern guard swordRush
+gu,spring,sword,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,sword,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,spring,sword,dry,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,sword,injured,read,win,6,2400,6200,1,discern strike discern guard strike guard
+gu,spring,sword,injured,arts,win,5,3200,6200,1,discern swordRush discern springBind swordRush
+gu,spring,sword,injured,strike,loss,2,0,6200,0,strike strike
+gu,spring,sword,injured,guard,loss,4,0,6200,3,guard guard guard guard
+gu,spring,sword,injured,discern,loss,3,0,6200,0,discern discern discern
+gu,spring,vial,normal,read,win,6,3900,7200,1,discern strike discern guard strike guard
+gu,spring,vial,normal,arts,win,7,3800,7200,2,discern strike discern springBind strike springBind strike
+gu,spring,vial,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,vial,normal,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,vial,normal,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,vial,low,read,win,6,3900,7200,1,discern strike discern guard strike guard
+gu,spring,vial,low,arts,win,7,3800,7200,2,discern strike discern springBind strike springBind strike
+gu,spring,vial,low,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,vial,low,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,vial,low,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,vial,strong,read,win,6,4900,7200,1,discern strike discern guard strike guard
+gu,spring,vial,strong,arts,win,7,4600,7200,2,discern strike discern springBind strike springBind strike
+gu,spring,vial,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,vial,strong,guard,loss,4,0,7200,3,guard guard guard guard
+gu,spring,vial,strong,discern,loss,4,0,7200,0,discern discern discern discern
+gu,spring,vial,dry,read,win,6,3200,7200,0,discern strike discern guard strike guard
+gu,spring,vial,dry,arts,win,6,3200,7200,0,discern strike discern guard strike guard
+gu,spring,vial,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,spring,vial,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,spring,vial,dry,discern,loss,3,0,7200,0,discern discern discern
+gu,spring,vial,injured,read,win,6,2900,6200,1,discern strike discern guard strike guard
+gu,spring,vial,injured,arts,win,7,2800,6200,2,discern strike discern springBind strike springBind strike
+gu,spring,vial,injured,strike,loss,2,0,6200,0,strike strike
+gu,spring,vial,injured,guard,loss,4,0,6200,3,guard guard guard guard
+gu,spring,vial,injured,discern,loss,3,0,6200,0,discern discern discern
+gu,breath,sword,normal,read,win,6,3100,7200,0,discern strike discern guard strike guard
+gu,breath,sword,normal,arts,win,5,3800,7200,0,discern swordRush discern guard swordRush
+gu,breath,sword,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,sword,normal,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,sword,normal,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,sword,low,read,win,6,3100,7200,0,discern strike discern guard strike guard
+gu,breath,sword,low,arts,win,5,3800,7200,0,discern swordRush discern guard swordRush
+gu,breath,sword,low,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,sword,low,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,sword,low,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,sword,strong,read,win,6,3100,7200,0,discern strike discern guard strike guard
+gu,breath,sword,strong,arts,win,5,3800,7200,0,discern swordRush discern guard swordRush
+gu,breath,sword,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,sword,strong,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,sword,strong,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,sword,dry,read,win,6,3100,7200,0,discern strike discern guard strike guard
+gu,breath,sword,dry,arts,win,5,3800,7200,0,discern swordRush discern guard swordRush
+gu,breath,sword,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,sword,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,sword,dry,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,sword,injured,read,win,6,2100,6200,0,discern strike discern guard strike guard
+gu,breath,sword,injured,arts,win,5,2800,6200,0,discern swordRush discern guard swordRush
+gu,breath,sword,injured,strike,loss,2,0,6200,0,strike strike
+gu,breath,sword,injured,guard,loss,3,0,6200,0,guard guard guard
+gu,breath,sword,injured,discern,loss,3,0,6200,0,discern discern discern
+gu,breath,vial,normal,read,win,6,3600,7200,0,discern strike discern guard strike guard
+gu,breath,vial,normal,arts,win,7,5600,7200,2,discern strike discern vialStream strike vialStream strike
+gu,breath,vial,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,vial,normal,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,vial,normal,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,vial,low,read,win,6,3600,7200,0,discern strike discern guard strike guard
+gu,breath,vial,low,arts,win,7,5600,7200,2,discern strike discern vialStream strike vialStream strike
+gu,breath,vial,low,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,vial,low,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,vial,low,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,vial,strong,read,win,6,4600,7200,0,discern strike discern guard strike guard
+gu,breath,vial,strong,arts,win,7,6800,7200,2,discern strike discern vialStream strike vialStream strike
+gu,breath,vial,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,vial,strong,guard,loss,4,0,7200,0,guard guard guard guard
+gu,breath,vial,strong,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,vial,dry,read,win,6,3600,7200,0,discern strike discern guard strike guard
+gu,breath,vial,dry,arts,win,6,3600,7200,0,discern strike discern guard strike guard
+gu,breath,vial,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,breath,vial,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,breath,vial,dry,discern,loss,4,0,7200,0,discern discern discern discern
+gu,breath,vial,injured,read,win,6,2600,6200,0,discern strike discern guard strike guard
+gu,breath,vial,injured,arts,win,7,4600,6200,2,discern strike discern vialStream strike vialStream strike
+gu,breath,vial,injured,strike,loss,2,0,6200,0,strike strike
+gu,breath,vial,injured,guard,loss,3,0,6200,0,guard guard guard
+gu,breath,vial,injured,discern,loss,3,0,6200,0,discern discern discern
+gu,blade,sword,normal,read,win,6,2300,7200,0,discern strike discern guard strike guard
+gu,blade,sword,normal,arts,win,4,3700,7200,0,discern swordRush guard swordRush
+gu,blade,sword,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,sword,normal,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,sword,normal,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,sword,low,read,win,6,2300,7200,0,discern strike discern guard strike guard
+gu,blade,sword,low,arts,win,4,3700,7200,0,discern swordRush guard swordRush
+gu,blade,sword,low,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,sword,low,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,sword,low,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,sword,strong,read,win,5,3400,7200,0,discern strike discern guard strike
+gu,blade,sword,strong,arts,win,4,3700,7200,0,discern swordRush guard swordRush
+gu,blade,sword,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,sword,strong,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,sword,strong,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,sword,dry,read,win,6,2300,7200,0,discern strike discern guard strike guard
+gu,blade,sword,dry,arts,win,4,3700,7200,0,discern swordRush guard swordRush
+gu,blade,sword,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,sword,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,sword,dry,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,sword,injured,read,win,6,1300,6200,0,discern strike discern guard strike guard
+gu,blade,sword,injured,arts,win,4,2700,6200,0,discern swordRush guard swordRush
+gu,blade,sword,injured,strike,loss,2,0,6200,0,strike strike
+gu,blade,sword,injured,guard,loss,3,0,6200,0,guard guard guard
+gu,blade,sword,injured,discern,loss,3,0,6200,0,discern discern discern
+gu,blade,vial,normal,read,win,6,2800,7200,0,discern strike discern guard strike guard
+gu,blade,vial,normal,arts,win,6,4600,7200,2,discern swordRush discern vialStream swordRush vialStream
+gu,blade,vial,normal,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,vial,normal,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,vial,normal,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,vial,low,read,win,6,2800,7200,0,discern strike discern guard strike guard
+gu,blade,vial,low,arts,win,7,5200,7200,2,discern swordRush discern vialStream swordRush vialStream swordRush
+gu,blade,vial,low,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,vial,low,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,vial,low,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,vial,strong,read,win,6,3800,7200,0,discern strike discern guard strike guard
+gu,blade,vial,strong,arts,win,6,5600,7200,2,discern swordRush discern vialStream swordRush vialStream
+gu,blade,vial,strong,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,vial,strong,guard,loss,4,0,7200,0,guard guard guard guard
+gu,blade,vial,strong,discern,loss,4,0,7200,0,discern discern discern discern
+gu,blade,vial,dry,read,win,6,2800,7200,0,discern strike discern guard strike guard
+gu,blade,vial,dry,arts,win,5,3600,7200,0,discern swordRush discern guard swordRush
+gu,blade,vial,dry,strike,loss,3,0,7200,0,strike strike strike
+gu,blade,vial,dry,guard,loss,3,0,7200,0,guard guard guard
+gu,blade,vial,dry,discern,loss,3,0,7200,0,discern discern discern
+gu,blade,vial,injured,read,win,6,1800,6200,0,discern strike discern guard strike guard
+gu,blade,vial,injured,arts,win,6,3600,6200,2,discern swordRush discern vialStream swordRush vialStream
+gu,blade,vial,injured,strike,loss,2,0,6200,0,strike strike
+gu,blade,vial,injured,guard,loss,3,0,6200,0,guard guard guard
+gu,blade,vial,injured,discern,loss,3,0,6200,0,discern discern discern
+seal,spring,sword,normal,read,win,6,62,107,2,strike guard discern guard strike strike
+seal,spring,sword,normal,arts,win,6,48,107,2,swordRush springBind discern springBind swordRush swordRush
+seal,spring,sword,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,sword,normal,guard,loss,7,0,107,3,guard guard guard guard guard guard guard
+seal,spring,sword,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,sword,low,read,win,7,51,107,2,strike guard discern guard strike strike guard
+seal,spring,sword,low,arts,win,6,48,107,2,swordRush springBind discern springBind swordRush swordRush
+seal,spring,sword,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,sword,low,guard,loss,7,0,107,3,guard guard guard guard guard guard guard
+seal,spring,sword,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,sword,strong,read,win,6,62,107,2,strike guard discern guard strike strike
+seal,spring,sword,strong,arts,win,6,48,107,2,swordRush springBind discern springBind swordRush swordRush
+seal,spring,sword,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,sword,strong,guard,loss,7,0,107,3,guard guard guard guard guard guard guard
+seal,spring,sword,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,sword,dry,read,win,6,48,107,0,strike guard discern guard strike strike
+seal,spring,sword,dry,arts,win,6,44,107,0,swordRush guard discern guard swordRush swordRush
+seal,spring,sword,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,sword,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,spring,sword,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,sword,injured,read,win,6,50,95,2,strike guard discern guard strike strike
+seal,spring,sword,injured,arts,win,6,36,95,2,swordRush springBind discern springBind swordRush swordRush
+seal,spring,sword,injured,strike,loss,3,0,95,0,strike strike strike
+seal,spring,sword,injured,guard,loss,6,0,95,3,guard guard guard guard guard guard
+seal,spring,sword,injured,discern,loss,4,0,95,0,discern discern discern discern
+seal,spring,vial,normal,read,win,7,57,107,2,strike guard discern guard strike strike guard
+seal,spring,vial,normal,arts,win,8,38,107,3,strike springBind discern springBind strike strike springBind strike
+seal,spring,vial,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,vial,normal,guard,loss,7,0,107,3,guard guard guard guard guard guard guard
+seal,spring,vial,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,vial,low,read,win,7,57,107,2,strike guard discern guard strike strike guard
+seal,spring,vial,low,arts,win,8,38,107,3,strike springBind discern springBind strike strike springBind strike
+seal,spring,vial,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,vial,low,guard,loss,7,0,107,3,guard guard guard guard guard guard guard
+seal,spring,vial,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,vial,strong,read,win,7,69,107,2,strike guard discern guard strike strike guard
+seal,spring,vial,strong,arts,win,8,52,107,3,strike springBind discern springBind strike strike springBind strike
+seal,spring,vial,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,vial,strong,guard,loss,8,0,107,3,guard guard guard guard guard guard guard guard
+seal,spring,vial,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,vial,dry,read,win,7,43,107,0,strike guard discern guard strike strike guard
+seal,spring,vial,dry,arts,win,7,43,107,0,strike guard discern guard strike strike guard
+seal,spring,vial,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,spring,vial,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,spring,vial,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,spring,vial,injured,read,win,7,45,95,2,strike guard discern guard strike strike guard
+seal,spring,vial,injured,arts,win,8,26,95,3,strike springBind discern springBind strike strike springBind strike
+seal,spring,vial,injured,strike,loss,3,0,95,0,strike strike strike
+seal,spring,vial,injured,guard,loss,6,0,95,3,guard guard guard guard guard guard
+seal,spring,vial,injured,discern,loss,4,0,95,0,discern discern discern discern
+seal,breath,sword,normal,read,win,6,50,107,0,strike guard discern guard strike strike
+seal,breath,sword,normal,arts,win,5,56,107,0,swordRush guard qiWave guard swordRush
+seal,breath,sword,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,sword,normal,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,sword,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,sword,low,read,win,7,39,107,0,strike guard discern guard strike strike guard
+seal,breath,sword,low,arts,win,5,56,107,0,swordRush guard qiWave guard swordRush
+seal,breath,sword,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,sword,low,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,sword,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,sword,strong,read,win,6,50,107,0,strike guard discern guard strike strike
+seal,breath,sword,strong,arts,win,5,56,107,0,swordRush guard qiWave guard swordRush
+seal,breath,sword,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,sword,strong,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,sword,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,sword,dry,read,win,6,50,107,0,strike guard discern guard strike strike
+seal,breath,sword,dry,arts,win,5,56,107,0,swordRush guard qiWave guard swordRush
+seal,breath,sword,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,sword,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,sword,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,sword,injured,read,win,6,38,95,0,strike guard discern guard strike strike
+seal,breath,sword,injured,arts,win,5,44,95,0,swordRush guard qiWave guard swordRush
+seal,breath,sword,injured,strike,loss,3,0,95,0,strike strike strike
+seal,breath,sword,injured,guard,loss,5,0,95,0,guard guard guard guard guard
+seal,breath,sword,injured,discern,loss,4,0,95,0,discern discern discern discern
+seal,breath,vial,normal,read,win,7,45,107,0,strike guard discern guard strike strike guard
+seal,breath,vial,normal,arts,win,8,74,107,3,strike vialStream qiWave vialStream strike strike vialStream strike
+seal,breath,vial,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,vial,normal,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,vial,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,vial,low,read,win,7,45,107,0,strike guard discern guard strike strike guard
+seal,breath,vial,low,arts,win,8,74,107,3,strike vialStream qiWave vialStream strike strike vialStream strike
+seal,breath,vial,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,vial,low,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,vial,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,vial,strong,read,win,7,57,107,0,strike guard discern guard strike strike guard
+seal,breath,vial,strong,arts,win,8,88,107,3,strike vialStream qiWave vialStream strike strike vialStream strike
+seal,breath,vial,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,vial,strong,guard,loss,7,0,107,0,guard guard guard guard guard guard guard
+seal,breath,vial,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,vial,dry,read,win,7,45,107,0,strike guard discern guard strike strike guard
+seal,breath,vial,dry,arts,win,6,53,107,0,strike guard qiWave guard strike strike
+seal,breath,vial,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,breath,vial,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,breath,vial,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,breath,vial,injured,read,win,7,33,95,0,strike guard discern guard strike strike guard
+seal,breath,vial,injured,arts,win,8,62,95,3,strike vialStream qiWave vialStream strike strike vialStream strike
+seal,breath,vial,injured,strike,loss,3,0,95,0,strike strike strike
+seal,breath,vial,injured,guard,loss,5,0,95,0,guard guard guard guard guard
+seal,breath,vial,injured,discern,loss,4,0,95,0,discern discern discern discern
+seal,blade,sword,normal,read,win,6,44,107,0,strike guard discern guard strike strike
+seal,blade,sword,normal,arts,win,5,56,107,0,swordRush guard discern guard swordRush
+seal,blade,sword,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,sword,normal,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,sword,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,sword,low,read,win,6,44,107,0,strike guard discern guard strike strike
+seal,blade,sword,low,arts,win,6,40,107,0,swordRush guard discern guard swordRush swordRush
+seal,blade,sword,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,sword,low,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,sword,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,sword,strong,read,win,6,44,107,0,strike guard discern guard strike strike
+seal,blade,sword,strong,arts,win,5,56,107,0,swordRush guard discern guard swordRush
+seal,blade,sword,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,sword,strong,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,sword,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,sword,dry,read,win,6,44,107,0,strike guard discern guard strike strike
+seal,blade,sword,dry,arts,win,5,56,107,0,swordRush guard discern guard swordRush
+seal,blade,sword,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,sword,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,sword,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,sword,injured,read,win,6,32,95,0,strike guard discern guard strike strike
+seal,blade,sword,injured,arts,win,5,44,95,0,swordRush guard discern guard swordRush
+seal,blade,sword,injured,strike,loss,3,0,95,0,strike strike strike
+seal,blade,sword,injured,guard,loss,5,0,95,0,guard guard guard guard guard
+seal,blade,sword,injured,discern,loss,4,0,95,0,discern discern discern discern
+seal,blade,vial,normal,read,win,6,49,107,0,strike guard discern guard strike strike
+seal,blade,vial,normal,arts,win,6,81,107,2,swordRush vialStream discern vialStream swordRush swordRush
+seal,blade,vial,normal,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,vial,normal,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,vial,normal,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,vial,low,read,win,6,49,107,0,strike guard discern guard strike strike
+seal,blade,vial,low,arts,win,6,81,107,2,swordRush vialStream discern vialStream swordRush swordRush
+seal,blade,vial,low,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,vial,low,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,vial,low,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,vial,strong,read,win,6,59,107,0,strike guard discern guard strike strike
+seal,blade,vial,strong,arts,win,6,91,107,2,swordRush vialStream discern vialStream swordRush swordRush
+seal,blade,vial,strong,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,vial,strong,guard,loss,7,0,107,0,guard guard guard guard guard guard guard
+seal,blade,vial,strong,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,vial,dry,read,win,6,49,107,0,strike guard discern guard strike strike
+seal,blade,vial,dry,arts,win,6,53,107,0,swordRush guard discern guard swordRush swordRush
+seal,blade,vial,dry,strike,loss,4,0,107,0,strike strike strike strike
+seal,blade,vial,dry,guard,loss,5,0,107,0,guard guard guard guard guard
+seal,blade,vial,dry,discern,loss,4,0,107,0,discern discern discern discern
+seal,blade,vial,injured,read,win,6,37,95,0,strike guard discern guard strike strike
+seal,blade,vial,injured,arts,win,6,69,95,2,swordRush vialStream discern vialStream swordRush swordRush
+seal,blade,vial,injured,strike,loss,3,0,95,0,strike strike strike
+seal,blade,vial,injured,guard,loss,5,0,95,0,guard guard guard guard guard
+seal,blade,vial,injured,discern,loss,4,0,95,0,discern discern discern discern

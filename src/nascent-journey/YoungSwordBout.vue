@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State } from "../world";
-import type { BattleState, Move } from "../combat";
-import { readiness } from "../combat/game";
+import { combatArts, type CombatArt, type Move } from "../combat";
+import { artOptions, selectedArt } from "../scene2d/combat/art-options";
+import { swordContext, type SwordDuel } from "./sword-exchange";
+import { gameArts, readiness } from "../combat/game";
 import { heroArt } from "../presentation/art";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -28,14 +30,14 @@ const props = defineProps<{
   busy: boolean;
   ruan?: boolean;
   fourth?: boolean;
-  finish?: { battle: BattleState; move?: Move };
+  finish?: { battle: SwordDuel; move?: Move };
   outcome?: ReturnType<typeof journeyBattleReceipt>;
 }>();
 const emit = defineEmits<{
   act: [
     {
       type: "nascentJourney";
-      action: { kind: PeopleMove | RuanMove | FourthMove };
+      action: { kind: PeopleMove | RuanMove | FourthMove; art?: CombatArt };
     },
   ];
   skip: [];
@@ -46,7 +48,8 @@ const moves = {
   strike: "answerYoungStrike",
   discern: "answerYoungDiscern",
 } as const;
-const lastMove = ref<Move>();
+const lastArt = ref<CombatArt>();
+const healed = ref(0);
 const duel = computed(
   () =>
     (props.fourth
@@ -70,6 +73,7 @@ const battle = computed(() => ({
   id: key.value,
   turn: duel.value.turn,
   player: duel.value.hp,
+  playerMax: readiness(props.game, 1).hp,
   enemy: duel.value.enemy,
   enemyName: props.fourth ? "贺崇" : props.ruan ? "阮芷" : "守灯的后辈",
   enemyMax: foe.value.hp,
@@ -78,43 +82,49 @@ const battle = computed(() => ({
     : props.ruan
       ? "/art/shadow-trail/ruan-zhi.webp"
       : "/art/hero-male/foundation-guard.webp",
-  effect: props.finish?.move ?? lastMove.value ?? "none",
+  effect: props.finish?.move ?? duel.value.previous ?? "none",
 }));
-const options = computed(() =>
-  Object.entries(moves).map(([key, kind]) => ({
+const arts = computed(() => props.finish ? [] : gameArts(swordContext(props.game, duel.value, foe.value)));
+function forecast(move: Move, art?: CombatArt) {
+  return (props.fourth ? heRound : props.ruan ? ruanRound : youngSwordRound)(props.game, move, art);
+}
+const options = computed(() => [
+  ...Object.entries(moves).map(([key, kind]) => ({
     id: key,
     label: props.fourth
       ? labels[fightMoves[key as Move]]
       : props.ruan
         ? actions[boutMoves[key as Move]]
         : peopleCopy(props.game, kind)[0],
-    forecast:
-      (props.fourth ? heRound : props.ruan ? ruanRound : youngSwordRound)(
-        props.game,
-        key as Move,
-      ) ?? undefined,
+    forecast: forecast(key as Move) ?? undefined,
   })),
-);
+  ...artOptions(arts.value, id => forecast(combatArts[id].move, id)),
+]);
 const autoBattle = computed(() =>
   autoBattleContext(
     props.game,
     key.value,
-    "",
+    duel.value.previous ?? "none",
     foe.value.pattern[duel.value.turn % foe.value.pattern.length] === "guard",
-    0,
   ),
 );
 function play(id: string) {
-  if (props.busy || !Object.hasOwn(moves, id)) return;
-  lastMove.value = id as Move;
+  const art = selectedArt(arts.value, id);
+  if (props.busy || (!art && !Object.hasOwn(moves, id))) return;
+  const move = art?.move ?? id as Move;
+  const exchange = forecast(move, art?.id);
+  if (!exchange) return;
+  lastArt.value = art?.id;
+  healed.value = exchange.healing;
   emit("act", {
     type: "nascentJourney",
     action: {
+      ...(art ? { art: art.id } : {}),
       kind: props.fourth
-        ? fightMoves[lastMove.value]
+        ? fightMoves[move]
         : props.ruan
-          ? boutMoves[lastMove.value]
-          : moves[lastMove.value],
+          ? boutMoves[move]
+          : moves[move],
     },
   });
 }
@@ -147,6 +157,7 @@ function play(id: string) {
         :equipment="game"
         :realm="game.realm"
         :snapshot="battle"
+        :art="lastArt" :healing="healed"
         :aftermath="outcome?.tone"
         :hero="heroArt(game.social.gender, game.realm)"
         :hero-name="game.name"

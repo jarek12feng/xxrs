@@ -1,3 +1,4 @@
+import { yuCartMemory } from "../expedition/cart-history";
 import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
 import { inheritanceUse, wellForms } from "./ferry-passage";
 import { activeCombatScale } from "../combat";
@@ -53,6 +54,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       if(s.realm===3 && s.nascentSoul.ability==="done") (s.nascentJourney.people??={}).sisterReunitedAt=s.month;
       q.last =
         "你走进侧院，一个女子正背对着门替伤者换药。郁青在门口站了半晌：“姐。”郁晚舟的手一顿，把药布系好才回头：“阿青？”他把讣帖搁在案上。郁晚舟看了两眼：“我在废驿照料伤员，托渡头捎过信。你一封也没收到？”郁青低头看着案上：“我只等来了这个。”她把矮凳挪到他脚边。他坐下，双手捧住她递来的水。" +
+        (yuCartMemory(s) ? "他把水搁下，从案下拖出一张凳子，朝你拍了拍。“坐啊，给你留着的。”" : "") +
         (s.adventure.mist.station
           ? "她说的那处废驿，正是你在交接簿上见到的驿名。"
           : "你在案角瞥见一枚旧药队木签，上头还刻着那处废驿的名字。") + (s.nascentJourney.people?.sisterReunitedAt===s.month?"郁青在药签背面押下两年青嶂的当值日期：「这两年我掌渡尺，给侧院捎信也方便。」":"");

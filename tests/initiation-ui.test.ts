@@ -138,6 +138,10 @@ it.each(['翻看青线药囊', '去山道看历练'])('贯通小周天后可直�
  expect(vi.mocked(save).mock.calls[0]?.[0].month).toBe(state.month);
  if (choice === '去山道看历练') {
    expect(document.querySelector('[aria-label="晋升成长路线"]')?.textContent).toContain("一根引百草");
+   await click("捻动草尖");
+   expect(document.querySelector('[aria-label="山道历练现场"]')?.textContent).toContain('远处那簇草也跟着低了头');
+   expect(document.querySelector('.market-steward')).toBeNull();
+   expect(vi.mocked(save).mock.calls).toHaveLength(1);
    return;
  }
  expect(document.querySelector('img[data-item="proof-pouch"]')?.getAttribute('src')).toContain('ferry-herb-pouch.webp');

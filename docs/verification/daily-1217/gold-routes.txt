@@ -1,0 +1,31 @@
+0 swordRush guard deeper guard discern vialStream strike restore discern swordRush guard discern HP600
+1 discern vialStream strike deeper discern vialStream discern strike restore guard discern discern swordRush HP1500
+2 discern swordRush deeper discern swordRush discern restore swordRush vialStream discern swordRush HP1700
+3 swordRush discern deeper discern vialStream discern strike restore guard discern discern swordRush HP1000
+4 discern swordRush deeper swordRush vialStream swordRush restore discern swordRush guard discern HP1100
+5 discern vialStream strike deeper discern vialStream discern strike restore guard discern discern swordRush HP1500
+6 swordRush guard deeper guard discern vialStream strike restore guard discern swordRush guard HP600
+7 discern vialStream strike deeper strike discern swordRush restore swordRush guard guard discern HP1100
+8 swordRush guard deeper swordRush vialStream swordRush restore swordRush vialStream discern swordRush HP2500
+9 guard swordRush deeper discern vialStream discern strike restore swordRush guard guard discern HP1000
+10 strike vialStream discern deeper discern swordRush discern restore guard discern swordRush guard HP900
+11 discern vialStream strike deeper discern vialStream discern strike restore swordRush guard guard discern HP1100
+12 discern swordRush deeper guard discern vialStream strike restore discern swordRush guard discern HP1000
+13 discern vialStream strike deeper guard swordRush guard restore guard discern discern swordRush HP1300
+14 strike vialStream discern deeper discern swordRush discern restore guard discern swordRush guard HP900
+15 discern vialStream strike deeper discern vialStream discern strike restore swordRush guard guard discern HP1100
+16 guard swordRush deeper discern vialStream discern strike restore discern swordRush strike guard HP800
+17 discern swordRush deeper discern swordRush discern restore discern swordRush guard discern HP300
+18 guard swordRush deeper guard swordRush guard restore swordRush guard guard discern HP300
+19 strike vialStream discern deeper discern swordRush discern restore discern swordRush guard discern HP900
+20 guard swordRush deeper discern vialStream discern strike restore discern swordRush strike guard HP800
+21 discern swordRush deeper discern swordRush discern restore discern swordRush guard discern HP300
+22 swordRush discern deeper discern vialStream discern strike restore discern swordRush strike guard HP400
+23 vialStream discern strike deeper guard discern vialStream strike restore swordRush vialStream discern swordRush HP2400
+24 swordRush discern deeper discern vialStream discern strike restore guard discern discern swordRush HP1000
+25 swordRush guard deeper discern swordRush discern restore swordRush vialStream discern swordRush HP1300
+26 swordRush discern deeper guard strike vialStream discern restore discern swordRush strike guard HP200
+27 vialStream discern strike deeper discern swordRush discern restore swordRush vialStream discern swordRush HP1700
+28 guard swordRush deeper guard swordRush guard restore discern swordRush strike guard HP100
+29 discern swordRush deeper swordRush vialStream swordRush restore discern swordRush guard discern HP1100
+30 swordRush discern deeper guard strike vialStream discern restore discern swordRush strike guard HP200

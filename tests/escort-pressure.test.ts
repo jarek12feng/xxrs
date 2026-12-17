@@ -83,3 +83,17 @@ it("初入金丹保留凭实战领队的资格，仍须有过亲历", () => {
   for (const route of s.qiJourney.preparations) route.medicine = route.sect = route.wander = 0;
   expect(eligibleOffice(s)).toBe(0);
 });
+
+it("金丹旧地护车，两车同过窄弯只在有旧事时出现，结算不变", () => {
+  const s = takeOffice(migrateSave(golden));
+  const ordinary = dispatch(s, { ...skill, id: "escort" });
+  expect(actionReceipt(s, ordinary, skill)?.escortPressure?.secondCart).toBe(false);
+  s.shortLoops.completed.cart = 1;
+  const n = dispatch(s, { ...skill, id: "escort" });
+  expect(validState(n)).toBe(true);
+  expect(n.recognition.last).toContain("两辆车已先后过了弯");
+  expect(actionReceipt(s, n, skill)?.escortPressure).toMatchObject({
+    secondCart: true, outcome: expect.stringContaining("三道短线"),
+  });
+  expect([n.month, n.herbs, n.stones]).toEqual([ordinary.month, ordinary.herbs, ordinary.stones]);
+});

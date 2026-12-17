@@ -1,6 +1,6 @@
 import { cloudAid, deliveredSupplies, type CloudHelp } from "../secret-pact/cloud-rescue";
 import { pactSupplies } from "../secret-pact/values";
-import { startRealmBattle } from "../combat";
+import { startRealmBattle, type ArtContext, type CombatArt } from "../combat";
 import { realmPrice, materialError, materialText, spendMaterials } from "../economy/realm";
 import { inspectInteraction } from "../story-interactions";
 import { settleResources } from "../economy";
@@ -11,7 +11,7 @@ import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
-import { tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { gardenCues } from "./garden-cues";
 export type GoldenAction =
@@ -27,7 +27,7 @@ export type GoldenAction =
     }
   | { kind: "farShore" | "farShoreBySteps"; rescue?: CloudHelp }
   | { kind: "route"; route: "share" | "alone" }
-  | { kind: "move"; move: Move }
+  | { kind: "move"; move: Move; art?: CombatArt }
   | { kind: "brew"; method: "self" | "commission" }
   | { kind: "site"; site: "rented" | "repaired" | "sect" }
   | { kind: "champion"; reward: "haven" | "guard" };
@@ -75,10 +75,28 @@ export function goldenGardenCue(s: State) {
   const pattern = goldenFoe(s).pattern;
   return gardenCues[pattern[(s.goldenCore.duel?.turn ?? 0) % pattern.length]!];
 }
-export function goldenExchange(s: State, move: Move) {
+export function gardenArtContext(s: State): ArtContext | null {
+  const d = s.goldenCore.duel;
+  if (!d) return null;
+  const pattern = goldenFoe(s).pattern;
+  return {
+    ...gameArtContext(s, {
+      opponent: "array", terrain: "wet", previous: d.effect,
+      tell: pattern[d.turn % pattern.length]!,
+    }),
+    exposedRoots: d.effect === "strike",
+  };
+}
+function gardenArtError(s: State, move: Move, art: CombatArt) {
+  if (typeof art !== "string" || !art) return "未知招式";
+  return gameArtError(gardenArtContext(s), move, art);
+}
+export function goldenExchange(s: State, move: Move, art?: CombatArt) {
+  if (art !== undefined && gardenArtError(s, move, art)) return null;
   return s.goldenCore.duel
     ? tacticalPreview(s, {
-        move: move,
+        move,
+        art: art ? { id: art, context: gardenArtContext(s)! } : undefined,
         encounter: goldenFoe(s),
         battle: s.goldenCore.duel,
         effect: s.goldenCore.duel.effect,
@@ -88,9 +106,9 @@ export function goldenExchange(s: State, move: Move) {
       })
     : null;
 }
-export function gardenRound(s: State, move: Move) {
+export function gardenRound(s: State, move: Move, art?: CombatArt) {
   const d = s.goldenCore.duel;
-  return d && executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => goldenExchange(s, move));
+  return d && executeBattleAction(d, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => goldenExchange(s, move, art));
 }
 export function goldenQuote(s: State, a: GoldenAction) {
   const g = s.goldenCore,
@@ -119,6 +137,8 @@ export function goldenQuote(s: State, a: GoldenAction) {
     ].includes(a.kind)
   )
     error = "未知凝丹操作";
+  if ("art" in a && a.art !== undefined)
+    error ||= a.kind === "move" ? gardenArtError(s, a.move, a.art) : "招式只可用于药圃交锋";
   if ("rescue" in a) {
     const aid = a.rescue && cloudAid(s, a.rescue);
     if (!aid || a.kind !== (aid.steps ? "farShoreBySteps" : "farShore"))
@@ -326,7 +346,7 @@ export function runGolden(
   }
   if (a.kind === "move") {
     const d = g.duel!;
-    const turn = gardenRound(s, a.move);
+    const turn = gardenRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
     const contact = !p.correct && p.incoming > 0 ? goldenGardenCue(s).miss : "";
@@ -334,7 +354,7 @@ export function runGolden(
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
     record(
-      `${contact}破阵 ${p.damage}、承伤 ${p.incoming}${p.healing ? `，耗草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `${contact}破阵 ${p.damage}、承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
     );
     if (turn.outcome === "win") {
       g.duel = null;

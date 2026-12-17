@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import RivalField from "../../field-signs/RivalField.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../../world";
-import type { Move } from "../../combat";
+import { combatArts, type Move, type CombatArt } from "../../combat";
+import { gameArts } from "../../combat/game";
+import { artOptions, selectedArt } from "../../scene2d/combat/art-options";
+import { useActorPlayback } from "../../presentation/actor-action/use-actor-playback";
+import { combatExchangeDuration } from "../../scene2d/combat/sequence";
+import { useBattleTempo } from "../../scene2d/combat/battle-tempo";
 import SignalFlag from "./SignalFlag.vue";
 import { flagBearer } from "./flag";
 import { useSceneScore } from "../../presentation/scene-score";
@@ -16,7 +22,7 @@ import { opponentFlip } from "../../scene2d/combat/facing";
 import { reply, battleLine, northernGesture } from "./dialogue";
 import { cast, councilTitle, terms, warLabel } from "./story";
 import { warChoices } from "./rules";
-import { foe, moves, rounds, warRound, warTell, warPosition } from "./bout";
+import { foe, moves, rounds, warRound, warTell, warPosition, warArtContext } from "./bout";
 import {
   fronts,
   places,
@@ -28,14 +34,19 @@ import {
 } from "./record";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
-  act: [{ type: "nascentJourney"; action: { kind: WarMove } }];
+  act: [{ type: "nascentJourney"; action: { kind: WarMove; art?: CombatArt } }];
   close: [];
+  outcomeHold: [active: boolean];
 }>();
 const j = computed(() => props.game.nascentJourney);
 const w = computed(() => j.value.war);
-const fight = computed(() => w.value?.fight);
-const b = computed(() => fight.value?.battle);
-const position = computed(() => warPosition(props.game));
+const tempo = useBattleTempo();
+const closing = useActorPlayback<{ before: State; turn: NonNullable<ReturnType<typeof warRound>> }>();
+const finish = closing.frame;
+watch(finish, frame => emit("outcomeHold", !!frame), { flush: "sync" });
+const fight = computed(() => (finish.value?.before ?? props.game).nascentJourney.war?.fight);
+const b = computed(() => finish.value?.turn.battle ?? fight.value?.battle);
+const position = computed(() => warPosition(finish.value?.before ?? props.game));
 const enemy = computed(() => position.value?.enemy);
 const page = computed(() => cast(props.game));
 const selected = ref<WarMove>();
@@ -50,7 +61,9 @@ const scene = computed(() =>
       : placeArt[j.value.location],
 );
 const actions = computed(() => warChoices(props.game));
-const last = ref<Move>();
+let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
+const lastArt = ref<CombatArt>();
+const healed = ref(0);
 const receipt = ref("");
 const summary = ref("");
 const slot = computed(() => frontAt(j.value.location));
@@ -88,8 +101,9 @@ useSceneScore(() => {
       : undefined;
   if (music) return { chapter: "nascentJourney", music, dialogue: true };
 });
-const options = computed(() =>
-  Object.values(moves).map((kind, i) => {
+const arts = computed(() => gameArts(warArtContext(props.game, position.value)));
+const options = computed(() => [
+  ...Object.values(moves).map((kind, i) => {
     const move = (Object.keys(moves) as Move[])[i]!;
     const forecast = warRound(props.game, move, position.value) ?? undefined;
     return {
@@ -111,7 +125,8 @@ const options = computed(() =>
           : undefined,
     };
   }),
-);
+  ...artOptions(arts.value, id => warRound(props.game, combatArts[id].move, position.value, id)),
+]);
 const auto = computed(() => {
   const f = enemy.value,
     d = b.value;
@@ -119,30 +134,39 @@ const auto = computed(() => {
     ? autoBattleContext(
         props.game,
         "north-" + fight.value!.field,
-        "",
+        fight.value!.previous ?? "none",
         f.pattern[d.turn % f.pattern.length] === "guard",
-        0,
       )
     : undefined;
 });
-function send(kind: WarMove) {
+function send(kind: WarMove, art?: CombatArt) {
   if (props.busy || nascentJourneyQuote(props.game, kind).error) return;
   selected.value = undefined;
-  emit("act", { type: "nascentJourney", action: { kind } });
+  emit("act", { type: "nascentJourney", action: art ? {kind, art} : {kind} });
 }
 function play(id: string) {
-  if (Object.hasOwn(moves, id)) {
-    last.value = id as Move;
-    send(moves[last.value]);
-  }
+  const art = selectedArt(arts.value, id);
+  const move = art?.move ?? (Object.hasOwn(moves, id) ? id as Move : undefined);
+  if (!move || props.busy || finish.value) return;
+  submitted = { state: props.game, move, art: art?.id };
+  send(moves[move], art?.id);
 }
 watch(
   () => props.game,
   (now, prev) => {
     const old = prev.nascentJourney.war?.fight;
-    if (old && !fight.value) {
-      const move = last.value;
-      const result = move && warRound(prev, move);
+    const action = submitted?.state === prev ? submitted : undefined;
+    submitted = undefined;
+    closing.stop();
+    const result = action && warRound(prev, action.move, undefined, action.art);
+    lastArt.value = action?.art;
+    healed.value = result?.healing ?? 0;
+    if (old && !now.nascentJourney.war?.fight) {
+      if (result) {
+        const speed = tempo?.rate.value ?? 1;
+        const duration = combatExchangeDuration({ player:result.battle.hp, enemy:result.battle.enemy }, prev.realm, action?.art);
+        if (speed) closing.play([{ value: { before:prev, turn:result }, durationMs:duration / speed }]);
+      }
       summary.value = result
         ? (result.outcome === "win" ? "胜" : "败") +
           " · " +
@@ -152,7 +176,6 @@ watch(
           " 合"
         : "撤阵";
       receipt.value = j.value.note;
-      last.value = undefined;
     } else if (
       !fight.value &&
       now.nascentJourney.note !== prev.nascentJourney.note
@@ -188,23 +211,33 @@ function ownership(k: Front) {
   >
     <template #world>
       <CombatField
-        :scene-speech="battleLine(game)"
+        :scene-speech="finish ? null : battleLine(game)"
+        :art="lastArt"
+        :healing="healed"
+        @skip="closing.stop"
         :equipment="game"
         :realm="game.realm"
         :snapshot="{
           id: 'war-' + fight.field,
           turn: b.turn,
           player: b.hp,
+          playerMax: position!.power.hp,
           enemy: b.enemy,
           enemyName: enemy.name,
           enemyMax: enemy.hp,
           enemyImage: '/art/' + enemy.art + '.webp',
-          effect: last ?? 'none',
+          effect: finish ? finish.turn.move : fight.previous ?? 'none',
+          tell: enemy.pressure?.response,
         }"
         :hero="heroArt(game.social.gender, game.realm)"
         :hero-name="game.name"
-      />
+      >
+        <template v-if="!finish && enemy.pressure?.seal" #field-effect="{beat}">
+          <RivalField v-if="!beat" foe="seal" :move="enemy.pressure.response" triple />
+        </template>
+      </CombatField>
       <CombatBar
+        v-if="!finish"
         :turn="b.turn"
         :player="b.hp"
         :player-max="position!.power.hp"
@@ -216,6 +249,7 @@ function ownership(k: Front) {
         :busy="busy"
         :tell="warTell(game, position)"
         :objective="
+          '灵草 ' + game.herbs + ' · ' +
           (enemy.pressure?.counter ? '借势反击 · ' : '') +
           (b.turn + 1 === rounds(fight.field)
             ? '最后一合'
@@ -230,7 +264,7 @@ function ownership(k: Front) {
         "
         @move="play"
         @retreat="
-          last = undefined;
+          submitted = undefined;
           send('warRetreat');
         "
         ><template #result

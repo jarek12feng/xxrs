@@ -1,3 +1,4 @@
+import { tideBeat } from "../field-signs/master-beats";
 import { chengSeal } from "./cheng-seal";
 import { rawEnemy } from "../combat";
 import { currentConclaveFoe } from './tournament';
@@ -11,11 +12,19 @@ export function conclavePhase(s: State) {
   const seal = d.kind === 'contest' && d.index === 2 ? chengSeal(d, late) : undefined;
   let title='',next='',responses:Move[]=['guard','discern'],mode='',sealed='';
   if(d.kind==='contest' && d.index===0){
-    mode=late?'palm':'seal';
+    mode=late?'palm':d.effect==='guard'?'undertow':'seal';
     const open=d.effect===(late?'guard':'discern');
     title=late?(open?'掌势已接住':'散印推掌'):(open?'印隙已明':'护势未散');
     next=late?(open?'方才接住的掌风从你两肩分开，他收掌时肘下露了一线。':'护印散落在台面，顾沧遥的掌根却已经压到身前。'):(open?'护印缝里透出了一线天光，顾沧遥提腕仍未补上。':'顾沧遥抬腕，印光一层层合拢，贴在两臂之间。');
     responses=open?['strike','guard']:late?['guard','strike']:['guard','discern'];
+    if (!late && d.effect==='guard') {
+      const undertow=tideBeat(d.effect,late);
+      title=undertow.title;
+      next=undertow.tell;
+      responses=['discern','strike'];
+    }
+    if(d.turn===0 && s.foundationJourney.board.wins.includes("rank5"))
+      next="顾沧遥拱手。「筑基榜首，今日也来移我的阵脚？」"+next;
   }else if(d.kind==='contest' && d.index===1){
     mode=late?(['quick','recover','feint'][d.turn%3]!):(d.turn%2===0?'windup':'release');
     const rows:Record<string,[string,string,Move[]]>={
@@ -44,5 +53,8 @@ export function conclavePhase(s: State) {
     if(d.index && surge && d.effect==='discern')next='方才辨出的暗纹只亮一瞬。趁隙反击，或收神守住眉心，再看一眼就迟了。';
     responses=surge?(d.effect==='discern'?['guard','strike']:['guard','discern']):['strike','discern'];
   }
-  return {late,title,next,responses,mode,sealed,seal};
+  if(d.effect==="guard" && s.qiJourney.shadows?.gu?.best)
+    next+="还潮劲蓄在掌根，反击可借力。";
+  const guardBeat = d.kind==="contest" && d.index===0 ? tideBeat(d.effect,late):undefined;
+  return {late,title,next,responses,mode,sealed,seal,guardBeat};
 }

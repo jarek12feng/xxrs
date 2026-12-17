@@ -5,6 +5,7 @@ export interface CombatSnapshot {
   id: string;
   turn: number;
   player: number;
+  playerMax?: number;
   enemy: number;
   enemyMax?: number;
   enemyName: string;
@@ -60,7 +61,9 @@ export function combatExchange(
   )
     return null;
   return {
-    snapshot: { ...after },
+    // Older scenes only provide current vigor. Retain a witnessed opening, never
+    // guess the maximum from an intermediate save or carry it across a reset.
+    snapshot: { ...after, playerMax: after.playerMax ?? before.playerMax ?? (before.turn === 0 ? before.player : undefined) },
     incomingTell: before.tell,
     previousEffect: before.effect,
     previousPlayer: before.player,
@@ -95,7 +98,7 @@ export function createCombatSequence<T>(options: {
       // committed setup and tell until this exchange has actually advanced.
       if (!changed) return;
       const exchange = combatExchange(baseline, next);
-      baseline = next ? { ...next } : null;
+      baseline = exchange?.snapshot ?? (next ? { ...next } : null);
       if (!exchange || next?.fieldwork) { stop(); return; }
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
       const rate = options.rate?.() ?? 1;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RivalField from "../field-signs/RivalField.vue";
 import "./battle-layout.css";
 import WorkPose from "../scene2d/WorkPose.vue";
 import { quayPosts } from "../world-revisits/landscapes";
@@ -14,6 +15,7 @@ import { useSceneApproach } from "../scene2d/use-scene-approach";
 import type { CombatArt } from "../combat";
 import { goldenSceneEntry } from "./entry-points";
 import type { GoldenBattleSnapshot } from "./battle-presentation";
+import { conclavePhase } from "../conclave/phases";
 import ChengSealField from "../conclave/ChengSealField.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { ARRAY_CORE_X, ARRAY_CORE_Y } from "../scene2d/combat/artifact-effects";
@@ -208,6 +210,7 @@ onMounted(() => {
     img.src = characterArt(hero.value, pose);
   }
 });
+const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
 </script>
 <template>
   <div
@@ -335,6 +338,9 @@ onMounted(() => {
     <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
+      </template>
+      <template v-else-if="domain==='conclave' && game.conclave.duel?.kind==='contest' && game.conclave.duel.index===0" #field-effect="{beat}">
+        <RivalField v-if="!beat && guardPhase" foe="gu" :move="guardPhase.move" :undertow="guardPhase.undertow" />
       </template>
       <template v-if="combat?.array" #enemy="{ beat }">
         <ReflectionMonument

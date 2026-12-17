@@ -29,6 +29,8 @@ export function cartCounter(s: State) {
 }
 
 export function expeditionTell(s: State) {
+  if (canCrossShadows(s) && s.qiJourney.shadows?.raider?.best)
+    return "两具石影同时挥刀。和劫药客踏上车辕那一回一样，只一双脚下的石板陷了下去。你提气离地。";
   if (canCrossShadows(s)) return "两具石影一起抬头。右边草根下，那滴水正沿雾林的旧纹逆行。你提气一试，脚已离地。";
   const counter = cartCounter(s);
   if (counter) return counter.tell;
@@ -68,7 +70,9 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const cargo = cargoResponse(s, move, art, quote.damage);
   if (crossing) return {
     ...quote, cargo, damage: quote.damage + 4 * (q.duel.combatScale ?? 1),
-    note: "灵息托起脚底。你踏着逆水纹越过左影，一掌击在真身背后。", crossed: true,
+    note: s.qiJourney.shadows?.raider?.best
+      ? "你藏住掌锋，掠过虚影。石板刚响，真身已被你一掌拍进石缝。"
+      : "灵息托起脚底。你踏着逆水纹越过左影，一掌击在真身背后。", crossed: true,
   };
   if (countering) {
     return { ...quote, damage: quote.damage + counter.damage * (q.duel.combatScale ?? 1),

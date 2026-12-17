@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { createApp, h, shallowRef, nextTick } from "vue";
 import { it, expect, beforeAll } from "vitest";
@@ -87,8 +88,8 @@ it("外殿不能参悟，整符、半拓、空龛不可串线，径直开战也�
 it("旧档不补传承，失手后的伪造真诀、未见船的回声、越序立碑与未来时间均拒收", () => {
   const s = structuredClone(lost);
   delete s.conclave.bell;
-  expect(migrateSave({ ...s, version: 97 })).toEqual(s);
-  expect(() => migrateSave({ ...lost, version: 97 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(s), version: 97 })).toEqual(withoutShadows(s));
+  expect(() => migrateSave({ ...withoutShadows(lost), version: 97 })).toThrow();
   for (const patch of [
     { choice: "cut", learned: s.month },
     { trace: true, listen: true },

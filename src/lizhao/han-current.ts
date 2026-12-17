@@ -1,5 +1,5 @@
 import { combatArts, type ArtContext, type CombatArt, type Move } from "../combat";
-import { gameArtContext, gameArtError, gameArts } from "../combat/game";
+import { gameArtContext, gameArts } from "../combat/game";
 import type { State } from "../world";
 
 export const hanPattern: Move[] = ["guard", "discern", "strike"];
@@ -51,11 +51,6 @@ export function hanArtContext(s: State): ArtContext | null {
   return context;
 }
 
-export function hanArtError(s: State, move: Move, art: CombatArt) {
-  if (typeof art !== "string" || !Object.hasOwn(combatArts, art)) return "未知招式";
-  return gameArtError(hanArtContext(s), move, art);
-}
-
 const bayHints: Partial<Record<CombatArt, string>> = {
   pearlReflect: "借虚劲反照，难挡实劲。辨后须转攻或守势再用",
   springBind: "耗草1，湿藤牵势。收敛攻势，灵草用来催藤，本合不回春",
@@ -65,6 +60,6 @@ const bayHints: Partial<Record<CombatArt, string>> = {
 
 export function hanArts(s: State) {
   return gameArts(hanArtContext(s)).map(art => ({
-    ...art, hint: bayHints[art.id] ?? art.hint,
+    ...art, hint: art.name !== combatArts[art.id].name ? art.hint : bayHints[art.id] ?? art.hint,
   }));
 }

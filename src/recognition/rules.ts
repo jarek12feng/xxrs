@@ -6,7 +6,7 @@ import type { State } from "../world";
 import { cultivationStageIndex } from "../progression";
 import { workshopLock } from "../workshop/rules";
 import type { DeedTier, Method, Office } from "./state";
-import { escortPressure } from "./escort-pressure";
+import { escortEcho, escortPressure } from "./escort-pressure";
 export type RecognitionAction =
   | { kind: "inner" | "appoint" | "defer" | "resign" }
   | { kind: "undertake" | "routine"; tier: DeedTier; method: Method };
@@ -242,6 +242,7 @@ export function runRecognition(
           : a.tier === 1
             ? "你展开筑基灵息，稳住曾逼你退回的旧阵。身后的人踏过石阶，药箱一只也未落下。"
             : "你将沉井所学运过回流，逐一稳住沿途险处。药队按你留下的记号换班，归路不断。";
+    if (a.tier === 0 && a.method === "skill") outcome += escortEcho(input);
     const help = a.tier === 0 ? cartHelp(input) : undefined;
     if (help === "bell" && a.method === "supplies")
       outcome += "车尾铃响，众人一齐收脚。药篓没颠，省下一株灵草。";

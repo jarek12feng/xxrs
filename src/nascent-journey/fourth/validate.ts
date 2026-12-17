@@ -1,3 +1,4 @@
+import { validSwordHistory } from "../sword-exchange";
 import type { State } from "../../world";
 import type { NascentJourney } from "../state";
 import { readiness } from "../../combat/game";
@@ -77,7 +78,7 @@ export function validFourth(j: NascentJourney, s?: State) {
       !f.tide ||
       f.result ||
       f.end ||
-      !exact(d, ["hp", "enemy", "turn"]) ||
+      !exact(d, ["hp", "enemy", "turn", "previous"]) ||
       s.status !== "alive" ||
       j.location !== "furnace" ||
       j.travel ||
@@ -91,7 +92,7 @@ export function validFourth(j: NascentJourney, s?: State) {
     const hp = readiness(s, 1).hp,
       enemy = challenger(s).hp;
     if (
-      ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+      !validSwordHistory(d) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
       d.hp < 1 ||
       d.hp > hp ||
       d.enemy < 1 ||

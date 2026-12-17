@@ -1,6 +1,6 @@
 import type { BattleState as importBattleState } from "../combat";
 import type { State } from "../world";
-import type { Move } from "../combat";
+import { combatArts, type CombatArt, type Move } from "../combat";
 export interface ThunderBattle extends importBattleState {
   kind: "practice" | "tribulation";
   /** Absent on saves already fighting under the original thunder rules. */
@@ -22,6 +22,7 @@ export interface ThunderPath {
   last: {
     serial: number;
     move: Move;
+    art?: CombatArt;
     damage: number;
     incoming: number;
     wave: number;
@@ -65,6 +66,8 @@ export function validThunderPath(s: State, n: ThunderPath) {
       !int(n.last.serial) ||
       n.last.serial < 1 ||
       !["guard", "strike", "discern"].includes(n.last.move) ||
+      (Object.hasOwn(n.last, "art") && (typeof n.last.art !== "string" ||
+        !Object.hasOwn(combatArts, n.last.art) || combatArts[n.last.art].move !== n.last.move)) ||
       !int(n.last.damage) ||
       !int(n.last.incoming) ||
       !int(n.last.wave, 2) ||

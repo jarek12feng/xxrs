@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formReading } from "./field-signs/reading";
 import PouchLining from "./proof-chronicle/PouchLining.vue";
 import ChronicleView from "./proof-chronicle/ChronicleView.vue";
 import { pouchName, pouchDescription } from "./proof-chronicle/content";
@@ -10,6 +11,7 @@ import { equipmentCategoryLabel, loadoutPreview } from "./equipment";
 import { treasureQuote } from "./treasures/rules";
 import { controlCapacity, senseLimit } from "./spirit";
 import { medicineCategoryLabel, dailyMedicineQuote } from "./medicines";
+import RareCollection from "./treasures/RareCollection.vue";
 import TreasurePanel from "./treasures/TreasurePanel.vue";
 import GrowthPreview from "./GrowthPreview.vue";
 import { workshopQuote } from "./workshop/rules";
@@ -157,6 +159,7 @@ const craft = computed(() =>
       <span>当前灵器 · {{ game.journey.equipped ? relics[game.journey.equipped].name : "未装备" }}</span>
       <button @click="emit('forge')" title="采购、委托、炼制与刻纹">前往丹药与法器准备</button>
     </div>
+    <RareCollection v-if="['全部','装备','法宝'].includes(category)" :game="game" :busy="busy" @act="emit('act',$event)" />
     <nav class="panel-tabs" aria-label="物品分类">
       <button
         v-for="tab in ['全部', '装备', '丹药', '材料', '法宝', ...(hasFact(game, 'pouch') ? ['纪事物'] : [])]"
@@ -217,6 +220,7 @@ const craft = computed(() =>
           </div>
         </header>
         <template v-if="item.id === 'vial' || item.id === 'sword'">
+          <p v-if="formReading(game,item.id)" class="form-reading">{{ formReading(game,item.id) }}</p>
           <p>{{ game.journey.relics[item.id] === 2 ? "二阶精炼灵器" : "一阶普通灵器" }} · {{ temperInfo(game.workshop, item.id).name }}</p>
           <template v-if="game.journey.equipped === item.id">
             <button :disabled="busy || !!treasureQuote(game, { kind: 'withdraw', item: item.id }).error"

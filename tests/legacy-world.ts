@@ -1,8 +1,15 @@
 import type { State } from '../src/core';
 
+/** Historic saves predate the first-win and challenge records introduced in v116. */
+export function withoutShadows<S extends Partial<State>>(s:S): S {
+  if (!s.qiJourney?.shadows) return s;
+  const {shadows: _, ...qiJourney} = s.qiJourney;
+  return {...s, qiJourney};
+}
+
 /** Use a current playthrough as a fixture without the v93 events and resulting mail. */
 export function withoutWorldDispatch<S extends Partial<State>>(s: S): S {
-  const { worldDispatch: _, suAgenda: __, ...old } = s;
+  const { worldDispatch: _, suAgenda: __, ...old } = withoutShadows(s);
   if (old.correspondence) {
     old.correspondence = { letters: old.correspondence.letters.filter(letter => !letter.id.startsWith('su-agenda:')) };
   }

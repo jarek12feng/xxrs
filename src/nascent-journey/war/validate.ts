@@ -194,7 +194,7 @@ function validate(s: State, j: NascentJourney, w: War) {
   const f = w.fight;
   if (!f) return true;
   if (
-    !shape(f, ["field", "battle", "fair"]) ||
+    !shape(f, ["field", "battle", "fair", "previous"]) ||
     !shape(f.battle, ["turn", "hp", "enemy"]) ||
     w.siege ||
     j.travel ||
@@ -236,6 +236,7 @@ function validate(s: State, j: NascentJourney, w: War) {
     d.hp <= max &&
     d.enemy > 0 &&
     d.enemy <= other &&
+    (f.previous === undefined || (d.turn > 0 && ["guard", "strike", "discern"].includes(f.previous))) &&
     d.turn >= 0 &&
     d.turn < rounds(f.field) &&
     (d.turn > 0 || (d.hp === max && d.enemy === other))

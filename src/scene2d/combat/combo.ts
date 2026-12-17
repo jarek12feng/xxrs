@@ -12,3 +12,14 @@ export function comboFor(beat: CombatBeat, art?: CombatArt, pursuit?: ArtContext
   if (art === "swordRush" && from === "discern" && (!pursuit || pursuit === "intercept")) return "pursuit";
   if (!art && snapshot.effect === "strike") return from === "guard" ? "counter" : "opening";
 }
+
+export const linkNames = {
+  breath: "蓄息化刃", sheltered: "守后回潮", released: "辨隙放潮",
+  pursuit: "辨影追剑", counter: "卸力反击", opening: "窥隙抢攻",
+} satisfies Record<NonNullable<ReturnType<typeof comboFor>>, string>;
+
+export function lastStand(beat: CombatBeat) {
+  const { snapshot, previousPlayer, enemyLost } = beat;
+  return snapshot.enemy === 0 && enemyLost > 0 && snapshot.player > 0 &&
+    previousPlayer > 0 && previousPlayer * 4 <= (snapshot.playerMax ?? 0);
+}

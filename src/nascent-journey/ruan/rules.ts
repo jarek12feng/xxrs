@@ -1,11 +1,11 @@
 import type { State } from "../../world";
-import { startBattle } from "../../combat";
+import { startBattle, type CombatArt } from "../../combat";
 import { readiness } from "../../combat/game";
 import { opponent, waxCost, turns, isExchange, type RuanMove } from "./record";
 import { ruanRound } from "./bout";
 import { finalLine, traceLine, terms } from "./story";
 
-export function resolveRuan(s: State, k: RuanMove): string {
+export function resolveRuan(s: State, k: RuanMove, art?: CombatArt): string {
   const j = s.nascentJourney,
     r = (j.ruan ??= { opened: s.month });
   if (k === "ruanTrace") {
@@ -23,10 +23,11 @@ export function resolveRuan(s: State, k: RuanMove): string {
     return "你横剑示停。阮芷收回剑帖，灯还在石阶上。";
   }
   if (isExchange(k)) {
-    const turn = ruanRound(s, turns[k])!;
+    const turn = ruanRound(s, turns[k], art)!;
+    s.herbs = turn.remainingHerbs;
     const found = !r.trace && r.duel!.turn === 1 && k === "ruanDiscern";
     if (found) r.trace = "sword";
-    const line =
+    const line = turn.technique +
       "削去 " +
       turn.damage +
       "，承受 " +

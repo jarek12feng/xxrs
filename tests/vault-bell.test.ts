@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { learnedSign } from "../src/qi-journey/vault-trail";
 import { storyRoute } from "../src/wayfaring/story-routes";
 import { completedStoryRoute } from "../src/wayfaring/completed-routes";
@@ -309,13 +310,13 @@ it("守台过招后才识侧道，原价回到残钟，不继承敌伤，不重�
 it("败退记下击溃自己的那一式，养伤不抹去，旧档不倒推旧招", () => {
   let s = act(banks.blade, "bell:edge");
   expect(
-    migrateSave({ ...s, version: 114 }).qiJourney.vaultTrail,
+    migrateSave({ ...withoutShadows(s), version: 114 }).qiJourney.vaultTrail,
   ).toBeUndefined();
   for (const move of ["strike", "strike", "guard", "discern"] as const)
     s = act(s, move);
   expect(s.injury).toBe(banks.blade.injury + 1);
   expect(s.qiJourney.vaultTrail?.seen).toEqual(["quake"]);
-  expect(() => migrateSave({ ...s, version: 114 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(s), version: 114 })).toThrow();
   for (const bad of [
     { month: s.month + 1 },
     { route: "ledge" },

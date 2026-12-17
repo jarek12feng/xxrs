@@ -1,15 +1,14 @@
-import { startRealmBattle } from "../combat";
-import { executeBattleAction } from "../combat";
+import { executeBattleAction, startRealmBattle, type CombatArt } from "../combat";
 import { awardContestMilestones } from "../golden-core/rules";
 import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
-import { tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import { contestRank, NOTICE_MONTHS } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
-  | { kind: "move"; move: Move }
+  | { kind: "move"; move: Move; art?: CombatArt }
   | { kind: "reward"; reward: "herbs" | "medicine" };
 function occupied(s: State) {
   return (
@@ -92,14 +91,16 @@ export function discoverContest(s: State, c: Command) {
 }
 export function contestError(s: State, a: ContestAction): string {
   const t = s.sectContest;
+  if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
+    return "内比招式无效";
   if (occupied(s)) return "先处理眼前之事或结束其他交锋";
   if (s.realm !== 1 || s.journey.branch === "none" || t.stage === "unheard")
     return "尚未听到师门内比的消息";
-  if (t.duel)
-    return a.kind === "withdraw" ||
-      (a.kind === "move" && ["guard", "strike", "discern"].includes(a.move))
-      ? ""
-      : "先结束本场斗法";
+  if (t.duel) {
+    if (a.kind === "withdraw") return "";
+    if (a.kind !== "move" || !["guard", "strike", "discern"].includes(a.move)) return "先结束本场斗法";
+    return a.art ? gameArtError(contestArtContext(s), a.move, a.art) : "";
+  }
   if (a.kind === "move" || a.kind === "withdraw") return "尚未开始斗法";
   if (a.kind === "prepare" || a.kind === "defer")
     return ["invited", "preparing"].includes(t.stage)
@@ -141,11 +142,25 @@ export function contestError(s: State, a: ContestAction): string {
         : "";
   return "未知内比操作";
 }
-export function contestExchange(s: State, move: Move) {
+export function contestArtContext(s: State) {
+  const { duel } = s.sectContest;
+  const peer = contestPeer(s.sectContest);
+  if (!duel || !peer) return null;
+  return gameArtContext(s, {
+    previous: duel.effect || "none",
+    opponent: "human",
+    tell: peer.pattern[duel.turn % peer.pattern.length]!,
+    terrain: "plain",
+  });
+}
+export function contestExchange(s: State, move: Move, art?: CombatArt) {
   const t = s.sectContest;
   if (!t.duel) return null;
+  const context = art !== undefined ? contestArtContext(s) : null;
+  if (art !== undefined && (!art || typeof art !== "string" || gameArtError(context, move, art))) return null;
   return tacticalPreview(s, {
-    move: move,
+    move,
+    art: art && context ? { id: art, context } : undefined,
     encounter: contestPeer(t)!,
     battle: t.duel,
     effect: t.duel.effect,
@@ -153,9 +168,9 @@ export function contestExchange(s: State, move: Move) {
     power: foundationPower(s),
   });
 }
-export function contestRound(s: State, move: Move) {
+export function contestRound(s: State, move: Move, art?: CombatArt) {
   const d = s.sectContest.duel;
-  return d && executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "simultaneous" }, () => contestExchange(s, move));
+  return d && executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "simultaneous" }, () => contestExchange(s, move, art));
 }
 export function runContest(
   input: State,
@@ -209,7 +224,8 @@ export function runContest(
     const d = t.duel!;
     const foe = contestPeer(t)!;
     const beat = d.turn % foe.pattern.length;
-    const turn = contestRound(s, a.move)!;
+    const turn = contestRound(s, a.move, a.art);
+    if (!turn) return input;
     const p = turn.exchange;
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
@@ -217,10 +233,10 @@ export function runContest(
     const miss = p.correct ? "" : foe.misses[beat]!;
     record(
       s,
-      `${miss}你化去对方 ${p.damage} 气势，承受 ${p.incoming}${p.healing ? `，耗灵草 ${p.herbs} 回气 ${p.healing}` : ""}。${p.note}`,
+      `${miss}你化去对方 ${turn.damage} 气势，承受 ${turn.incoming}${turn.herbs ? `，耗灵草 ${turn.herbs}` : ""}${turn.healing ? `，回气 ${turn.healing}` : ""}。${p.note}`,
     );
-    if (turn.outcome === "win") end("win", false);
-    else if (turn.outcome === "loss") end("loss", true, miss);
+    if (turn.outcome === "win") end("win", false, a.art ? t.last : "");
+    else if (turn.outcome === "loss") end("loss", true, a.art ? t.last : miss);
   }
   if (a.kind === "withdraw") end("loss", false);
   if (a.kind === "leave") {

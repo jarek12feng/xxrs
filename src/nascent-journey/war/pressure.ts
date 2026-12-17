@@ -1,3 +1,4 @@
+import { gateBeat, breakSeal, type MasterBeat } from "../../field-signs/master-beats";
 import type { BattleState, Move } from "../../combat";
 import type { State } from "../../world";
 import { heChongArt } from "../../secret-pact/practice";
@@ -7,6 +8,7 @@ interface Pressure {
   response: Move;
   sign: string;
   counter?: true;
+  seal?: MasterBeat;
 }
 
 const tide: Record<Move, string> = {
@@ -38,6 +40,10 @@ export function pressure(
   const ice = field === "valley" || field === "trialBank";
   const siege = field === "siege";
   const signs = siege ? seal : ice ? frost : tide;
+  if(siege && b.turn % 3 === 2){
+    const window=gateBeat(b.turn,b.enemy*2<=enemy);
+    return { response:window.move, sign:window.title+"。"+window.tell, seal:window };
+  }
   if (field === "he" && b.turn === 2) {
     const art = heChongArt(s);
     if (art === "wind")
@@ -82,6 +88,7 @@ export function pressure(
 }
 
 export function answerPressure(p: Pressure, move: Move, turn: number) {
+  if (p.seal) return breakSeal(p.seal,move);
   if (p.counter) {
     if (move === p.response)
       return { damage: 30, incoming: -18, note: "你借来势反送一击。" };

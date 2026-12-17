@@ -4,7 +4,8 @@ import { crossingView } from "./crossing";
 import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
-import { thunderRound, thunderMethodNames } from "./thunder";
+import { gameArts } from "../combat/game";
+import { thunderArtContext, thunderRound, thunderMethodNames } from "./thunder";
 import {bereaved, pilotHelp} from "../ties/record";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
@@ -24,24 +25,28 @@ export function nascentInteractions(s: State) {
     action: NascentAction;
     object: NascentObject;
     warning?: string;
+    hint?: string;
+    linked?: boolean;
     forecast?: NonNullable<ReturnType<typeof thunderRound>>;
   }[] = [];
   const add = (object: NascentObject, label: string, action: NascentAction, warning?: string) =>
     rows.push({ object, label, action, warning });
   const battle = n.thunder.battle;
   if (battle) {
-    for (const move of ["guard", "strike", "discern"] as const) {
-      const label = thunderMoves[move];
-      const round = thunderRound(s, move, true)!;
-      const p = round.exchange;
-      const warning = battle.kind === "tribulation" ? mortalCombatRisk(round, {
+    const basic = (["guard", "strike", "discern"] as const).map(move => ({
+      move, name: thunderMoves[move], id: undefined, hint: undefined, error: "",
+    }));
+    for (const { move, name, id, hint, error } of [...basic, ...gameArts(thunderArtContext(s))]) {
+      const round = error ? undefined : thunderRound(s, move, true, id) ?? undefined;
+      const warning = round && battle.kind === "tribulation" ? mortalCombatRisk(round, {
         timeout: `末合雷势未散，将带伤退关（${injuryCost(s.injury, 3)}）`,
       }) : '';
       rows.push({
         object: "chamber",
-        label: `${label}${p.herbs ? ` · 耗灵草${p.herbs}回气` : ""}`,
-        action: { kind: "thunderMove", move, useHerbs: true },
-        warning, forecast: round,
+        linked: !!id && name.includes(" · "),
+        label: name.replaceAll(" · ", "·") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
+        action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
+        hint, warning, forecast: round,
       });
     }
     add(

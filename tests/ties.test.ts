@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { socialConversation } from "../src/social-conversation";
 import { reading } from "../src/ties/story";
@@ -334,8 +335,8 @@ it("雷前各自作答，因果在渡劫成功时落定，死讯与查证分开�
   }
 }, 30000);
 it("v101 原样迁移，不接受跨版本私带、提前婚约、伪造死讯或互斥关系", () => {
-  expect(migrateSave({ ...love, version: 101 })).toEqual(love);
-  expect(() => migrateSave({ ...single, version: 101 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(love), version: 101 })).toEqual(withoutShadows(love));
+  expect(() => migrateSave({ ...withoutShadows(single), version: 101 })).toThrow();
   for (const extra of [
     { choice: "apart" },
     { decided: single.month + 1 },
@@ -402,7 +403,7 @@ it("北台手令分清倒影，误收后读档仍需续灯，功法和镜主决�
   expect(
     ready.correspondence.letters.filter((l) => l.id === "old-debt:fourth"),
   ).toHaveLength(1);
-  expect(migrateSave({ ...ready, version: 102 })).toEqual(ready);
+  expect(migrateSave({ ...withoutShadows(ready), version: 102 })).toEqual(withoutShadows(ready));
   denyLamp(ready, "teach");
   denyLamp(ready, "petition");
   denyLamp(embark, "edict");
@@ -427,7 +428,7 @@ it("北台手令分清倒影，误收后读档仍需续灯，功法和镜主决�
   expect(
     copy.correspondence.letters.filter((l) => l.id === "old-debt:wick"),
   ).toHaveLength(1);
-  expect(() => migrateSave({ ...copy, version: 102 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(copy), version: 102 })).toThrow();
   denyLamp(copy, "teach");
   denyLamp(copy, "petition");
   const mirror = structuredClone(first);
@@ -635,7 +636,7 @@ function dock(
   if (legacy) {
     const old = structuredClone(p.state);
     delete old.nascentJourney.war;
-    arrival = goldenCompletionPlayer(migrateSave({ ...old, version: 106 }));
+    arrival = goldenCompletionPlayer(migrateSave({ ...withoutShadows(old), version: 106 }));
   }
   arrival.nascent({ kind: "cross" });
   deniedAtDock(arrival.state, "ruanBout");
@@ -662,10 +663,10 @@ function deniedAtDock(s: State, ...moves: NascentJourneyMove[]) {
 }
 it("回灯式传到阮芷手中。问剑读档、停手重约、结盟护索和独修分开结算", () => {
   const start = dock("pact", true, true);
-  expect(migrateSave({ ...start, version: 103 })).toEqual(start);
+  expect(migrateSave({ ...withoutShadows(start), version: 103 })).toEqual(withoutShadows(start));
   deniedAtDock(start, "ruanSolo", "ruanAlly", "ruanAdmit");
   const open = trip(start, "ruanBout");
-  expect(() => migrateSave({ ...open, version: 103 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(open), version: 103 })).toThrow();
   const forged = structuredClone(open);
   forged.nascentJourney.ruan!.duel!.hp--;
   expect(validState(forged)).toBe(false);
@@ -778,9 +779,9 @@ it("公议须有真实旧案，独证、两份证物与阮芷合署会改变准�
   const s = dock("pact", true, true);
   deniedAtDock(s, "callRuan", "callSu", "issueRuling");
   const part = trip(s, "ruanPart");
-  expect(migrateSave({ ...part, version: 104 })).toEqual(part);
+  expect(migrateSave({ ...withoutShadows(part), version: 104 })).toEqual(withoutShadows(part));
   const open = trip(part, "callRuan");
-  expect(() => migrateSave({ ...open, version: 104 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(open), version: 104 })).toThrow();
   deniedAtDock(open, "callRuan", "offerRemedy", "drawEast");
   const limited = trip(open, "issueRuling");
   expect(pass(limited.nascentJourney.hearing)).toBe("outer");
@@ -913,13 +914,13 @@ it("第四舟只认结婴旧信，旧档不补写，旧情可祝福、直言或�
   expect(
     start.correspondence.letters.some((l) => l.id === "fourth:invite"),
   ).toBe(true);
-  expect(migrateSave({ ...start, version: 105 })).toEqual(start);
+  expect(migrateSave({ ...withoutShadows(start), version: 105 })).toEqual(withoutShadows(start));
   deniedAtDock(dock("pact"), "signTogether", "openLetter", "raceAlone");
   deniedAtDock(start, "confideLove", "blessPair", "startContest", "ruanBout");
   const letter = trip(start, "openLetter");
   expect(letter.nascentJourney.fourth?.tie).toBe("former");
   expect(fourthScene(letter).su).toContain("我还想等你");
-  expect(() => migrateSave({ ...letter, version: 105 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(letter), version: 105 })).toThrow();
   const bless = trip(letter, "blessPair"),
     regret = trip(letter, "confideLove");
   deniedAtDock(bless, "confideLove", "signTogether", "openLetter");
@@ -1201,5 +1202,29 @@ it("贺崇与苏婉宁结契后，古渡撤阵容公船护航，借阵则退牌�
     expect(legacyError(desk, "agreeSuTogether")).toContain("公图");
     expect(legacyError(desk, "agreeSuLater")).toContain("公图");
     expect(legacyError(desk, "agreeSuMap")).toBe("");
+  }
+});
+
+it("贺崇与阮芷问剑读回同一前招，联动仅在招式和出手相符时生效", () => {
+  const start = legacyFourthDock();
+  for (const [base,first,second] of [
+    [trip(start,"openLetter","flyFurnace","holdBoat","startContest"),"heGuard","heStrike"],
+    [trip(dock("pact",true,true),"ruanBout"),"ruanGuard","ruanStrike"],
+  ] as const) {
+    const s=structuredClone(base);
+    s.journey.main="blade";
+    if(!s.journey.known.includes("blade"))s.journey.known.push("blade");
+    s.journey.equipped="vial";
+    s.journey.relics.vial=1;
+    s.qiJourney.traces=["wakeShard"];
+    const after=trip(s,first);
+    expect(()=>migrateSave({...after,version:118})).toThrow();
+    const reloaded=migrateSave(JSON.parse(JSON.stringify(after)));
+    const intent={type:"nascentJourney",action:{kind:second,art:"swordRush"},id:"return-blade"} as const;
+    const next=dispatch(reloaded,intent);
+    expect(next.nascentJourney.note).toContain("回澜剑");
+    expect(next).toEqual(dispatch(after,intent));
+    expect(validState(next)).toBe(true);
+    expect(dispatch(after,{...intent,action:{kind:first,art:"swordRush"}})).toBe(after);
   }
 });

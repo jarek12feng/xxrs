@@ -6,9 +6,9 @@ import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange, t
 import { artifactReady } from "../equipment/control";
 import { endLife } from '../mortality';
 import type { State } from "../world";
-import type { Move } from "../combat";
+import type { ArtContext, CombatArt, Move } from "../combat";
 import { executeBattleAction } from "../combat";
-import { tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArts, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
 import type { ThunderBattle } from "./thunder-state";
 export const thunderMethodNames = {
@@ -68,9 +68,29 @@ export function thunderEncounter(b: ThunderBattle) {
       : (b.turn + b.wave) % 3 === 2,
   };
 }
-export function thunderExchange(s: State, move: Move, useHerbs = true) {
+/** The fork in trial lightning and the second wave's false shadows both split a qi blade.
+ * A strike scores the stone channel beneath the lightning, giving briars a hold. */
+export function thunderArtContext(s: State, useHerbs = true): ArtContext | null {
+  const b = s.nascentSoul.thunder.battle;
+  if (!b || !b.combatScale || (b.kind === "tribulation" && b.ruleset !== 3)) return null;
+  const fork = b.kind === "practice" && b.turn % 3 === 1;
+  return {
+    ...gameArtContext(s, {
+      previous: b.effect || "none",
+      opponent: "array",
+      tell: fork ? "discern" : thunderSignal(b).responses[0]!,
+    }, useHerbs),
+    exposedRoots: b.effect === "strike",
+  };
+}
+export function thunderArtName(s: State, art: CombatArt) {
+  return gameArts(thunderArtContext(s)).find(x => x.id === art)?.name;
+}
+export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const b = s.nascentSoul.thunder.battle;
   if (!b) return null;
+  const setup = art !== undefined ? thunderArtContext(s, useHerbs) : null;
+  if (art !== undefined && (!setup || !art)) return null;
   const p = thunderPower(s);
   const context: Parameters<typeof tacticalPreview>[1] = {
     move,
@@ -103,12 +123,16 @@ export function thunderExchange(s: State, move: Move, useHerbs = true) {
       },
     ],
   };
+  const active = art && setup ? { id: art, context: setup } : undefined;
+  if (b.ruleset !== 3) return tacticalPreview(s, { ...context, art: active });
+  // Compute the wave correction on the stance first. Applying it to an already
+  // amplified exchange would scale that correction twice on the final pass.
   const result = tacticalPreview(s, context);
-  if (!result || b.ruleset !== 3) return result;
+  if (!result) return null;
   const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
   // Feed the bounded correction back through the engine before healing. This
   // keeps actual herb consumption and lethal checks aligned with the quote.
-  return tacticalPreview(s, { ...context, adjustments: [...context.adjustments!, {
+  return tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, {
     phase: "exchange", damage: (balanced.damage - result.damage) / (b.combatScale ?? 1),
     incoming: (balanced.incoming - result.incoming) / (b.combatScale ?? 1),
     note: balanced.note.slice(result.note.length),
@@ -137,10 +161,10 @@ export function startThunder(
   };
 }
 /** Only mutates command-owned draft. A zero-vigor simultaneous finish is failure. */
-export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
+export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const t = s.nascentSoul.thunder,
     b = t.battle!;
-  const r = thunderRound(s, move, useHerbs)!;
+  const r = thunderRound(s, move, useHerbs, art)!;
   const p = r.exchange;
   const cue = phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : [
     "你在云根仍往台心收拢时出手，正撞上尚未散开的雷光。",
@@ -158,6 +182,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
   t.last = {
     serial: (t.last?.serial ?? 0) + 1,
     move,
+    ...(art ? { art } : {}),
     damage: r.damage,
     incoming: r.incoming,
     wave: b.wave,
@@ -198,8 +223,8 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true) {
   };
 }
 
-export function thunderRound(s: State, move: Move, useHerbs = true) {
+export function thunderRound(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const battle = s.nascentSoul.thunder.battle;
   return battle && executeBattleAction(battle, s.herbs,
-    { turnLimit: 12, resolution: 'simultaneous' }, () => thunderExchange(s, move, useHerbs));
+    { turnLimit: 12, resolution: 'simultaneous' }, () => thunderExchange(s, move, useHerbs, art));
 }

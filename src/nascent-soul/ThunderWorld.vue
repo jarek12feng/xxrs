@@ -6,7 +6,8 @@ import TribulationWorld from "../scene2d/tribulation/TribulationWorld.vue";
 import type { TribulationPresentation } from "../scene2d/tribulation/presentation";
 import { phasedThunder } from "./thunder-phases";
 import {wickTell} from "../conclave/old-debt/wick-story";
-import { thunderSignal, thunderWaves } from "./thunder";
+import { thunderArtName, thunderSignal, thunderWaves } from "./thunder";
+import { artImplement } from "../scene2d/combat/artifact-effects";
 import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 const props = defineProps<{ game: State }>();
 const emit = defineEmits<{ performing: [value: boolean] }>();
@@ -14,6 +15,7 @@ const colors = ["#a6ecff", "#c4a9ff", "#ffe3a0"];
 // A cleared battle has no next turn, and a broken wave already shows its successor.
 const landed = ref<{
   serial: number;
+  label?: string;
   form?: "body" | "mind" | "unity";
   illusion: boolean;
   implement?: NonNullable<TribulationPresentation["result"]>["implement"];
@@ -28,10 +30,12 @@ watch(() => props.game, (after, before) => {
   }
   const phased = phasedThunder(b);
   const move = now.last.move;
-  const tool = battleImplement(before, move, thunderSignal(b).responses.includes(move));
+  const art = now.last.art;
+  const tool = (art && artImplement(art)) ?? battleImplement(before, move, thunderSignal(b).responses.includes(move));
   const image = tool && battleImplementImage(tool, before);
   landed.value = {
     serial: now.last.serial,
+    label: art && thunderArtName(before, art),
     form: phased ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
     illusion: phased && b.wave === 1 && b.turn % 3 === 0,
     implement: tool && image ? { image, tool, move } : undefined,
@@ -75,7 +79,7 @@ const scene = computed<TribulationPresentation>(() => {
           form: landed.value?.form,
           illusion: landed.value?.illusion,
           implement: landed.value?.implement,
-          label: { guard: "护体承雷", strike: "迎雷破脉", discern: "辨势引流" }[
+          label: landed.value?.label ?? { guard: "护体承雷", strike: "迎雷破脉", discern: "辨势引流" }[
             r.move
           ],
           damage: r.damage,

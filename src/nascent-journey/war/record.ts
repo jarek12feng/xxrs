@@ -1,5 +1,5 @@
 import type { State } from "../../world";
-import type { BattleState } from "../../combat";
+import type { BattleState, Move } from "../../combat";
 import type { JourneyPlace } from "../state";
 export const fronts = {
   furnace: {
@@ -74,7 +74,7 @@ export interface War {
   siege?: "broke" | "ceded" | "shared";
   finale?: number;
   ceded?: Front;
-  fight?: { field: Field; fair?: boolean; battle: BattleState };
+  fight?: { field: Field; fair?: boolean; battle: BattleState; previous?: Move };
 }
 export const isFront = (k: string): k is Front => Object.hasOwn(fronts, k);
 export const pendingHe = (w?: War) => !!w?.north && !w.feud;

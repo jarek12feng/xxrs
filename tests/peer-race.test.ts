@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { messageStatus } from "../src/correspondence/rules";
 import { beforeAll, expect, it } from "vitest";
 import {
@@ -94,13 +95,13 @@ it("长时间不回擂台，先到者拿走剑拓，旧档不补记错过", () =
     late.correspondence.letters.filter((l) => l.id === "race:bridge:closed"),
   ).toHaveLength(1);
   expect(peerRace(late)).toBeUndefined();
-  expect(() => migrateSave({ ...late, version: 109 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(late), version: 109 })).toThrow();
   const old = structuredClone(late);
   delete old.social.arena.races;
   old.correspondence.letters = old.correspondence.letters.filter(
     (l) => !l.id.startsWith("race:"),
   );
-  const legacy = wait(migrateSave({ ...old, version: 109 }), 1);
+  const legacy = wait(migrateSave({ ...withoutShadows(old), version: 109 }), 1);
   expect(peiPath(legacy)).toBeUndefined();
   expect(raceMemories(legacy)).toEqual([]);
   for (const r of [

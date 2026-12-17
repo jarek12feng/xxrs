@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, shallowRef, watch, onMounted, onBeforeUnmount} from 'vue';
 import type {State} from '../world';
-import type {Move} from '../expedition/content';
+import type {Move, CombatArt} from '../combat';
 import type {CombatSnapshot} from '../scene2d/combat/sequence';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import WorkPose from "../scene2d/WorkPose.vue";
@@ -12,24 +12,34 @@ import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import {contestFoes} from './content';
 import {contestPeer} from './peers';
 import {contestRound} from './rules';
-const props=defineProps<{game:State;guest?:ReturnType<typeof contestPeer>;lastMove?:Move}>();
+const props=defineProps<{game:State;guest?:ReturnType<typeof contestPeer>;lastMove?:Move;lastArt?:CombatArt}>();
 const emit=defineEmits<{finishing:[active:boolean]; talk:[]}>();
 const finish=shallowRef<CombatSnapshot|null>(null);
+const healing=shallowRef(0);
+const played=shallowRef<CombatArt>();
 const tempo = useBattleTempo();
 let timer:ReturnType<typeof setTimeout>|undefined;
 let environment:ReturnType<typeof observeActionEnvironment>|undefined;
 function clear(){if(timer!==undefined)clearTimeout(timer);timer=undefined;if(finish.value)emit('finishing',false);finish.value=null;}
 function live(s:State):CombatSnapshot|null {
  const d=s.sectContest.duel, f=contestPeer(s.sectContest);
- return d&&f?{id:`contest-${s.sectContest.edition}-${s.sectContest.results.length}`,turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:f.name,enemyImage:f.art,effect:d.effect}:null;
+ return d&&f?{id:`contest-${s.sectContest.edition}-${s.sectContest.results.length}`,turn:d.turn,player:d.hp,playerMax:d.maxHp,tell:f.pattern[d.turn % f.pattern.length],enemy:d.enemy,enemyMax:d.maxEnemy,enemyName:f.name,enemyImage:f.art,effect:d.effect}:null;
 }
 watch(()=>props.game,(now,before)=>{
- clear();const prev=live(before);
- if(!prev||now.sectContest.duel||now.sectContest.results.length!==before.sectContest.results.length+1||!props.lastMove||document.hidden||environment?.reduced())return;
+ clear();
+ const prev=live(before);
+ played.value=undefined;
+ healing.value=0;
+ if(!prev||!props.lastMove||document.hidden||environment?.reduced())return;
+ const p=contestRound(before,props.lastMove,props.lastArt);
+ if(!p)return;
+ if(now.sectContest.duel?.turn===p.battle.turn || now.sectContest.results.length===before.sectContest.results.length+1){
+   played.value=props.lastArt;
+   healing.value=p.healing;
+ } else return;
+ if(now.sectContest.duel)return;
  const speed=tempo?.rate.value ?? 1;
  if(!speed)return;
- const p=contestRound(before,props.lastMove);
- if(!p)return;
  const {battle, outcome} = p;
  if(outcome!==now.sectContest.results.at(-1))return;
  emit('finishing',true);
@@ -43,7 +53,7 @@ const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='
 </script>
 <template>
  <div class="contest-world" :data-stage="game.sectContest.stage" :class="{'on-stage': game.sectContest.stage === 'entered' || game.sectContest.stage === 'finished'}" aria-label="内比场上人物">
-  <CombatField :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
+  <CombatField :art="played" :healing="healing" :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clear" :snapshot="snapshot" :hero="heroArt(game.social.gender,game.realm)" :hero-name="game.name"/>
   <template v-else>
    <CharacterSprite class="contest-hero" :character="heroArt(game.social.gender,game.realm)" :facing="1" :label="game.name"/>
    <button v-if="visibleGuest" type="button" class="contest-opponent opponent-talk"
@@ -67,7 +77,7 @@ const visibleGuest=computed(()=>props.guest ?? (props.game.sectContest.stage==='
 .opponent-talk:is(:hover,:focus-visible) span { visibility:visible; }
 .on-stage .contest-hero,.on-stage .contest-opponent{bottom:45%;}
 .contest-world :deep(.combat-field){--combat-reach:40px;}
-.contest-world :deep(.combat-skip){top:8%;}
+@media(max-width:900px){.contest-world :deep(.combat-skip){top:4%;left:78%;bottom:auto;}}
 .contest-world :deep(.combat-player),.contest-world :deep(.combat-enemy){bottom:45%;height:40%;width:30%;}
 .contest-world :deep(.combat-player){left:30%;}.contest-world :deep(.combat-enemy){right:0;}
 @media(min-width:901px){.contest-world[data-stage="entered"] .contest-hero{left:46%;}.contest-world[data-stage="finished"] .contest-hero{left:64%;bottom:20%;}}

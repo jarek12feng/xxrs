@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { springRetryText } from './entry';
 import { computed, onMounted, ref } from 'vue';
 import type { State } from '../world';
 import { springCord } from "./caravan";
 import { flagStep } from "../arena/escort-flag";
-import { firstSpringRetry, qiSites } from './content';
+import { qiSites } from './content';
 import { springPaths, vaultPassages, passagePlan, type Passage } from './passage';
 import { qiPower } from './rules';
 import { springCrossingForecast, springReserve } from './battle-forecast';
@@ -18,6 +19,7 @@ const options = computed(() => {
   const discoveries: Passage[] = springPaths.filter(action => {
     switch (action) {
       case 'mossStep': return qiJourney.traces?.includes("moss");
+      case 'rootBridge': return !!qiJourney.shadows?.badger?.best;
       case 'baitSnake': return qiJourney.people.beastLesson;
       case 'cutWater': return journey.main === 'blade';
       case 'drawRoots': return journey.main === 'spring';
@@ -46,7 +48,7 @@ function crossingCost(action: Passage, plan: ReturnType<typeof passagePlan>) {
   if (action === 'cutWater') return '挥剑先伤青蟒，不回气';
   if (action === 'mossStep') return '踏雾林石纹，绕到蟒背后出手';
   if (action === 'baitSnake') return `灵草 ${plan.herbs} 株，诱它撞向石沿`;
-  if (plan.braced || plan.discerned || action === 'drawRoots' || action === 'escortStep' || action === 'caravanCord') return plan.cost;
+  if (action === 'rootBridge' || plan.braced || plan.discerned || action === 'drawRoots' || action === 'escortStep' || action === 'caravanCord') return plan.cost;
   if (plan.herbs) return `灵草 ${plan.herbs} 株`;
   if (plan.ward) return `护脉丹 ${plan.ward} 枚`;
   return plan.injury ? '不耗材，' + plan.cost : '不耗材';
@@ -81,7 +83,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
     </div>
     <button class="current-retreat" type="button" :disabled="busy" @click="emit('choose', 'withdraw')">
       <strong>撤回山下</strong>
-      <small>撤回不添伤，也不再耗月。已用补给不退。再入谷需一月、灵石 {{ site.fee }}。{{ firstSpringRetry }}</small>
+      <small>撤回不添伤，也不再耗月。已用补给不退。再入谷需一月、灵石 {{ site.fee }}。{{ springRetryText(game) }}</small>
     </button>
     <details class="crossing-preview">
       <summary>过水后的首合推演</summary>

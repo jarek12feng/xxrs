@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { chooseThunderMove } from "../tools/nascent-thunder-policy";
 import { trueBank, release } from "../src/conclave/old-debt/record";
@@ -185,8 +186,8 @@ it("争符失手仍要应对回缆，分拓和直接让行不添追击", () => {
   }
 });
 it("v96 不伪造争符经历，非法时间、动作、跨版本夹带与提前止争拒绝", () => {
-  expect(migrateSave({ ...court, version: 96 })).toEqual(court);
-  expect(() => migrateSave({ ...first, version: 96 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(court), version: 96 })).toEqual(withoutShadows(court));
+  expect(() => migrateSave({ ...withoutShadows(first), version: 96 })).toThrow();
   for (const bad of [
     { arrived: first.month + 1 },
     { claim: "split" },
@@ -243,13 +244,13 @@ it("未结契时无传谱或约战入口，越界截雷须确认，已签帖的�
     const old = structuredClone(solo);
     old.conclave.rival!.answered = old.month;
     old.conclave.rival!.answer = "contest";
-    const migrated = migrateSave({ ...old, version: 106 });
+    const migrated = migrateSave({ ...withoutShadows(old), version: 106 });
     expect(properCause(migrated)).toBe("pact");
     expect(debtScene(migrated).trace).toContain("生死帖");
     old.conclave.rival!.answer = "witness";
     old.secretPact.settled = true;
     old.secretPact.pursuit = "closed";
-    const former = migrateSave({ ...old, version: 106 });
+    const former = migrateSave({ ...withoutShadows(old), version: 106 });
     expect(former.conclave.rival!.answer).toBe("witness");
     expect(debtScene(former).trace).not.toContain("苏婉宁");
   } finally {
@@ -388,9 +389,9 @@ it("独取者可越界追雷，其余情形按失手、分拓、独取、立界�
           : action,
     );
     if (action !== "refuse")
-      expect(() => migrateSave({ ...chosen, version: 106 })).toThrow();
+      expect(() => migrateSave({ ...withoutShadows(chosen), version: 106 })).toThrow();
     if (action === "contest")
-      expect(() => migrateSave({ ...chosen, version: 99 })).toThrow();
+      expect(() => migrateSave({ ...withoutShadows(chosen), version: 99 })).toThrow();
     const p = goldenCompletionPlayer(chosen);
     p.nascent({ kind: "begin" });
     for (const move of ["channel", "observe", "unite"] as const)

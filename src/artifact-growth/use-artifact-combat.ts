@@ -1,13 +1,13 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
-import type { Move } from "../combat";
+import type { Move, CombatArt } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { characterArt } from "../presentation/art";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { isArtifactRite } from "./rites";
-import { artifactEnemy, artifactExchange, artifactRound } from "./rules";
+import { artifactEnemy, artifactRound } from "./rules";
 
 function snapshot(game: State): CombatSnapshot | null {
   const duel = game.itemGrowth.golden.duel;
@@ -15,6 +15,7 @@ function snapshot(game: State): CombatSnapshot | null {
   const foe = artifactEnemy(game);
   return {
     id: duel.kind, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    playerMax: duel.maxHp, tell: foe.pattern[duel.turn % foe.pattern.length],
     enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
     enemyImage: characterArt("golem"), effect: duel.effect,
   };
@@ -26,40 +27,39 @@ export function useArtifactCombat(game: () => State) {
   const retained = shallowRef<CombatSnapshot | null>(null);
   const terminal = useActorPlayback<CombatSnapshot>();
   const shown = computed(() => terminal.frame.value ?? (holding.value ? retained.value : null));
-  const bladeCast = ref(false);
+  const cast = ref<CombatArt>();
+  const healing = ref(0);
   const result = ref("");
-  let pending: { from: State; move: Move } | undefined;
-  function remember(move?: Move) {
-    pending = move ? {from:game(), move} : undefined;
+  let pending: { from: State; move: Move; art?: CombatArt } | undefined;
+  function remember(move?: Move, art?: CombatArt) {
+    pending = move ? {from:game(), move, art} : undefined;
   }
   watch(holding, active => { if (!active) retained.value = null; });
   watch(game, (after, before) => {
     const previous = before.itemGrowth.golden.duel, current = after.itemGrowth.golden.duel;
-    const move = pending?.from === before ? pending.move : undefined;
+    const { move, art } = pending?.from === before ? pending : { move: undefined, art: undefined };
     pending = undefined;
     terminal.stop();
     retained.value = null;
-    bladeCast.value = false;
+    const round = move && artifactRound(before, move, art);
+    cast.value = round ? art ?? (round.exchange.breaking ? "tideCut" : undefined) : undefined;
+    healing.value = round?.healing ?? 0;
     if (previous && !current) {
       result.value = after.itemGrowth.golden.last;
       const last = snapshot(before);
       retained.value = last;
       if (!move || !last) return;
-      const round = artifactRound(before, move);
       if (round && round.outcome !== "ongoing") {
-        bladeCast.value = round.exchange.breaking;
         const ending = { ...last, effect: move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
         retained.value = ending;
-        const durationMs = combatExchangeDuration(ending, before.realm, bladeCast.value ? "tideCut" : undefined);
+        const durationMs = combatExchangeDuration(ending, before.realm, cast.value);
         const speed = tempo.rate.value;
         if (speed) terminal.play([{ value: ending, durationMs: durationMs / speed }]);
       }
     } else {
       if (current || after.itemGrowth.golden.last !== before.itemGrowth.golden.last) result.value = "";
-      if (current && previous?.kind === current.kind && current.turn === previous.turn + 1)
-        bladeCast.value = current.effect === "strike" && !!artifactExchange(before, "strike")?.breaking;
     }
   });
-  return {battle:computed(() => shown.value ?? snapshot(game())), bladeCast, result,
+  return {battle:computed(() => shown.value ?? snapshot(game())), cast, healing, result,
     finishing:terminal.frame, held:computed(() => !!shown.value), skip:terminal.stop, remember};
 }

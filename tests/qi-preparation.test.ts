@@ -14,6 +14,7 @@ import {
 import {
   qiError,
   qiPreview,
+  qiRound,
   qiEnemy,
   qiGoal,
   qiPower,
@@ -403,4 +404,19 @@ it('commission rewards cannot consume goods or record completion if the wallet i
   expect(n.herbs).toBe(s.herbs - 4);
   expect(n.qiJourney.commissions).toContain('herbs');
   expect(dispatch(n, {type:'qiJourney',action,id:'repeat-commission'})).toBe(n);
+});
+
+it("铜卫横扫时合甲，连续辨影打在甲面，顺势卸力才有护甲", () => {
+  let s = ready();
+  for (const action of ["prep:wander:prepare", "prep:wander:careful", "prep:wander:trial", "discern"] as const)
+    s = dispatch(s, {type: "qiJourney", action, id: action});
+  expect(s.qiJourney.duel?.turn).toBe(1);
+  const defend = qiRound(s, "guard")!;
+  const read = qiRound(s, "discern")!;
+  expect(defend.exchange.note).toContain("顺着铜臂");
+  expect(read.exchange.note).toContain("铜甲已合");
+  expect(defend.exchange.incoming).toBeLessThan(read.exchange.incoming);
+  const next = dispatch(s, {type:"qiJourney", action:"guard", id:"deflect"});
+  expect(next.qiJourney.duel?.hp).toBe(defend.battle.hp);
+  expect(qiRound(next, "discern")!.exchange.note).not.toContain("铜甲已合");
 });

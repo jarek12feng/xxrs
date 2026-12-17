@@ -172,7 +172,7 @@ const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => {
     const forecast = expeditionRound(props.game, id as Move);
     const preview = forecast?.exchange;
-    const purpose = preview && "crossed" in preview ? "逆水步 · 腾身抢攻"
+    const purpose = preview && "crossed" in preview ? (props.game.qiJourney.shadows?.raider?.best ? "藏锋 · 腾身抢攻" : "逆水步 · 腾身抢攻")
       : atTail.value
       ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
         : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]

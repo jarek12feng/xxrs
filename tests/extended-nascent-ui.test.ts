@@ -153,3 +153,23 @@ it("天劫转重不重放第一招，四倍速过场结束后接第二招", asyn
   await vi.advanceTimersByTimeAsync(780);
   expect(actions[1], host.textContent ?? "").toMatchObject({ action: { kind: "thunderMove", move: "discern" } });
 });
+
+it.each(["石卫", "天劫"])("%s 自动斗法按辨势接灵瓶，保留联动、耗草和真实招式", async place => {
+  const s = place === "石卫" ? star("sparStar") : migrateSave(thunder);
+  s.qiJourney.traces = ["seedShell"];
+  const { host, game, actions, click, plan, confirm } = field(s);
+  await click("自动斗法");
+  await plan("一", "discern");
+  await plan("二", "vialStream");
+  const limit = host.querySelector<HTMLSelectElement>('[aria-label="本场灵草上限"]')!;
+  limit.value = "1";
+  limit.dispatchEvent(new Event("change"));
+  await nextTick();
+  if (place === "天劫") await confirm();
+  await click("开始斗法");
+  await click("4×");
+  await vi.advanceTimersByTimeAsync(1800);
+  expect(actions[1]).toMatchObject({ action: { move: "guard", art: "vialStream" } });
+  expect(game.value.herbs).toBe(s.herbs - 1);
+  expect(game.value.log.some(item => item.text.includes("枯荣"))).toBe(true);
+});

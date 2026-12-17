@@ -1,3 +1,4 @@
+import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
 import { jiAtWatch, rulerPhase, wenAtCase, yuKeepsRuler } from "./people-history";
 
@@ -7,6 +8,8 @@ export function rulerSpeech(s: State) {
   if (yuKeepsRuler(s)) {
     if (phase === "lastMonth")
       return "说好掌两年尺，这就到头了。下回你来，认准尺袋上那只药篓。给我姐的信，谁当班都能捎。";
+    if (read && yuCartMemory(s) && s.foundationJourney.sister === "reunited")
+      return "你也看出来了？篓子是我刻的，旁边那一笔是我姐添的。她说，侧院里那张凳子还给你留着。";
     if (s.foundationJourney.sister === "reunited")
       return read ? "我姐真给我来信了。你瞧，她还笑我那只药篓画得歪。"
         : "我姐真给我来信了。第一封我就在车边拆的，车把式喊了两遍，我都没听见。";
@@ -14,6 +17,8 @@ export function rulerSpeech(s: State) {
       ? "你若见着我姐，跟她说一声，往青嶂来的药车都能带信。"
       : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。";
   }
+  if (phase === "decades" && read && yuCartMemory(s))
+    return "师父不许我把篓子描正，也不许磨掉旁边那一笔。您等会儿，我拿张纸来，能给我讲讲那一趟车吗？";
   if (phase === "decades")
     return read ? "您也认得这只歪篓子？我头一天学刻尺，师父就不许我把它描正。"
       : "旧尺早磨平了。每回换新尺，师父都叫我照着旧图，连这只歪篓子一块儿刻。";

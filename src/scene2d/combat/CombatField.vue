@@ -8,7 +8,8 @@ import ImpactPulse from "./ImpactPulse.vue";
 import FinishingBlow from "./FinishingBlow.vue";
 import BossTell from "./BossTell.vue";
 import ComboTrail from "./ComboTrail.vue";
-import { comboFor } from "./combo";
+import { comboFor, lastStand } from "./combo";
+import ExchangeInscription from "./ExchangeInscription.vue";
 import TechniqueImpact from "./TechniqueImpact.vue";
 import StyleAura from "./StyleAura.vue";
 import { useStyleSound } from "./style-sound";
@@ -77,7 +78,8 @@ const handTool = computed(() => {
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
 const advances = computed(() => move.value === "strike" &&
   (props.art === "swordRush" || (!props.art && handTool.value !== "tideBlade")));
-const combo = computed(() => beat.value && comboFor(beat.value, props.art, props.pursuit));
+const combo = computed(() => beat.value ? comboFor(beat.value, props.art, props.pursuit) : undefined);
+const reversal = computed(() => !!beat.value && lastStand(beat.value));
 const basicTrail = computed(() => !combo.value && !props.art && advances.value &&
   (!handTool.value || handTool.value === "sword"));
 const contact = computed(() => {
@@ -94,7 +96,7 @@ const landing = computed(() => {
 });
 // Show the two actual flows independently. A gain after healing is not a hit of zero plus the whole heal.
 const restored = computed(() => beat.value && beat.value.snapshot.player > 0 &&
-  (props.art === "vialStream" || (!props.art && move.value === "guard"))
+  (props.art || move.value === "guard")
   ? Math.max(0, props.healing ?? 0) : 0);
 const springRecovery = computed(() => !props.art && restored.value > 0);
 const training = computed(() => castTraining(props.equipment, props.art, springRecovery.value));
@@ -218,6 +220,8 @@ defineExpose({ stop });
     </div>
     <BossTell v-if="!aftermath || beat" :snapshot="snapshot" :beat="beat" />
     <ComboTrail v-if="combo && beat" :key="beat.snapshot.turn" :kind="combo" :phase="beat.phase" />
+    <ExchangeInscription v-if="beat && (combo || reversal)" :key="beat.snapshot.turn" :link="combo"
+      :reversal="reversal" :landed="!!landing" />
     <i v-if="pressure && beat?.phase === 'strike'" class="incoming-stroke" aria-hidden="true">
       <i /><i /><i />
     </i>

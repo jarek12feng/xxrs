@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { beforeAll, it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
@@ -47,10 +48,10 @@ function lineAction(line: Line) {
 }
 it("旧档不虚构牵缆，低版本夹带和越线的来历拒收", () => {
   const s = history("carve");
-  expect(migrateSave({ ...s, version: 98 })).toEqual(s);
+  expect(migrateSave({ ...withoutShadows(s), version: 98 })).toEqual(withoutShadows(s));
   const linked = dispatch(s, lineAction("crew"));
   expect(linked.lizhao.pilot).toBe("crew");
-  expect(() => migrateSave({ ...linked, version: 98 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(linked), version: 98 })).toThrow();
   for (const pilot of ["knot", "herb", "other", null, undefined]) {
     expect(validState({ ...s, lizhao: { ...s.lizhao, pilot } })).toBe(false);
   }

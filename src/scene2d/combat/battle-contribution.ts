@@ -81,7 +81,7 @@ function turnResult(s: State, intent: Intent) {
     case 'nascentSoul': {
       const action = intent.action;
       if (action.kind === 'thunderMove')
-        return describe(action.move, undefined, () => thunderRound(s, action.move, action.useHerbs), thunderMoves[action.move]);
+        return describe(action.move, action.art, art => thunderRound(s, action.move, action.useHerbs, art), thunderMoves[action.move]);
       return;
     }
     case 'lizhao': {
@@ -95,7 +95,7 @@ function turnResult(s: State, intent: Intent) {
     case 'sectContest': {
       const action = intent.action;
       const resolve = intent.type === 'goldenCore' ? gardenRound : intent.type === 'artifactGrowth' ? artifactRound : contestRound;
-      if (action.kind === 'move') return describe(action.move, undefined, () => resolve(s, action.move));
+      if (action.kind === 'move') return describe(action.move, action.art, art => resolve(s, action.move, art));
       return;
     }
     case 'arenaTurn':

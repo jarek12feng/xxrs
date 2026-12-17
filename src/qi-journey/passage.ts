@@ -9,7 +9,7 @@ import { quoteMedicineUse } from "../medicines";
 import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
 export const vaultPassages = ["herbs", "ward", "relic", "sense", "meridian", "force"] as const;
-export const springPaths = ["cutWater", "drawRoots", "holdBreath", "readEddy", "mossStep", "baitSnake"] as const;
+export const springPaths = ["cutWater", "drawRoots", "holdBreath", "readEddy", "mossStep", "baitSnake", "rootBridge"] as const;
 export const passageIds = [...vaultPassages, ...springPaths, "stoneBreath", "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
 export type Passage = (typeof passageIds)[number];
 export const passageHerbs = 3;
@@ -65,6 +65,11 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
       label: "逆水步", cost: "踏雾林石纹绕后，先削势 6", lead: 6,
       recovery: 12, injury: 0, herbs: 0, ward: 0,
       error: spring && s.qiJourney.traces?.includes("moss") ? "" : "此处尚未认出落脚点",
+    },
+    rootBridge: {
+      label: "回生 · 牵根搭桥", cost: "牵起岩獾踏松的活根，回气至多 14，先削势 6", lead: 6,
+      recovery: 14, injury: 0, herbs: 0, ward: 0,
+      error: spring && s.qiJourney.shadows?.badger?.best ? "" : "尚未破去岩獾的变招阵影",
     },
     baitSnake: {
       label: "撒药引蛇", cost: "灵草 2，诱它撞向石沿，先削势 12", lead: 12,

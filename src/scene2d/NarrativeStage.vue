@@ -259,6 +259,7 @@ onBeforeUnmount(() => {
         <span v-else-if="point.kind !== 'person' && !point.labelOnly && !point.hitArea" class="hotspot-mark" aria-hidden="true"></span>
         <strong class="hotspot-label">{{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small></strong>
       </button>
+      <slot v-if="!notes && !directory && !battle" name="foreground" />
     </div>
     <div class="narrative-overview">
       <header class="narrative-heading">

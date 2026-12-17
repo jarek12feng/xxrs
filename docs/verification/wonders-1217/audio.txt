@@ -1,0 +1,5 @@
+rift [{"file":"crossing-blades.ogg","time":1.56,"gain":0.45}]
+danger [{"file":"iron-pass.ogg","time":1.85,"gain":0.45}]
+returned [{"file":"wind-chimes.ogg","time":2.94,"gain":0.25},{"file":"vista.ogg","time":2.96,"gain":0.45}]
+practice [{"file":"trade-moves.ogg","time":1.14,"gain":0.45}]
+practice2 [{"file":"trade-moves.ogg","time":5.21,"gain":0.45}]

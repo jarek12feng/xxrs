@@ -1,7 +1,8 @@
+import { learnedCounter } from "../../field-signs/masters";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
-import { readiness, tacticalPreview } from "../../combat/game";
-import { resolveTurn, type Move } from "../../combat";
+import { gameArtContext, gameArtError, readiness, tacticalPreview } from "../../combat/game";
+import { activeForm, combatArts, executeBattleAction, type Move, type CombatArt } from "../../combat";
 import { result } from "../../conclave/old-debt/record";
 import { hasMirror } from "../../conclave/old-debt/mirror";
 import { pressure, answerPressure } from "./pressure";
@@ -95,6 +96,10 @@ export function warPosition(s: State) {
   const power = readiness(s, 1);
   return { power, enemy: foe(s, f.field, power) };
 }
+function metAtCourt(s:State, field:Field) {
+  return field!=="siege" && field!=="he" && fronts[field].sect==="澄渊宗" &&
+    s.conclave.victories.some(v=>v.kind==="contest" && v.index===0);
+}
 export function warTell(s: State, position = warPosition(s)) {
   const f = s.nascentJourney.war!.fight!,
     enemy = position!.enemy,
@@ -113,10 +118,22 @@ export function warTell(s: State, position = warPosition(s)) {
     (f.field === "he" && hasMirror(s) && t === 0
       ? "沉月台那面镜子已嵌进他的掌心。"
       : "") +
-    enemy.pressure!.sign
+    (t===0 && metAtCourt(s,f.field) ? "顾沧遥「会谷那回，你赢了我。今日堤后还有三百弟子。」" : "") +
+    enemy.pressure!.sign +
+    (t%3===2 && s.qiJourney.shadows?.seal?.best ? "第二道神念已分出，认准来势便能截击。" : "")
   );
 }
-export function warRound(s: State, move: Move, position = warPosition(s)) {
+export function warArtContext(s: State, position = warPosition(s)) {
+  const f = s.nascentJourney.war?.fight;
+  if (!f || !position) return null;
+  return gameArtContext(s, {
+    previous: f.previous ?? "none",
+    opponent: "human",
+    tell: position.enemy.pressure!.response,
+    terrain: f.field === "valley" || f.field === "trialBank" ? "frost" : "plain",
+  });
+}
+export function warRound(s: State, move: Move, position = warPosition(s), art?: CombatArt) {
   const w = s.nascentJourney.war,
     f = w?.fight;
   if (!w || !f || !position) return null;
@@ -153,21 +170,31 @@ export function warRound(s: State, move: Move, position = warPosition(s)) {
       shift(20, 0, "源晶撕开界膜。");
   }
   const { pressure: current, ...encounter } = position.enemy;
+  const returning = !b.turn && metAtCourt(s,field) && move===current!.response;
+  const oldSeal = returning ? "你认出了会谷那道逆纹，先一步避开掌根。" : "";
+  if(returning)shift(12,-6,oldSeal);
+  const split = learnedCounter(s,"seal","",move,b.turn,move===current!.response);
+  if(split)shift(split.damage,split.incoming,split.note);
   const reaction = answerPressure(current!, move, b.turn);
   if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
-  const preview = tacticalPreview(s, {
+  const context = art !== undefined ? warArtContext(s, position) : null;
+  if (art !== undefined && (!art || typeof art !== "string" || gameArtError(context, move, art))) return null;
+  const round = executeBattleAction(b, s.herbs, {
+    turnLimit: rounds(field),
+    resolution: "journey",
+  }, () => tacticalPreview(s, {
     battle: b,
     power: position.power,
     encounter,
     move,
-    effect: "none",
-    useHerbs: false,
+    // Basic stances retain the original free war exchange.
+    effect: context?.previous ?? "none",
+    useHerbs: !!context,
+    art: art && context ? { id: art, context } : undefined,
     adjustments,
-  })!;
-  const round = resolveTurn(b, preview, {
-    turnLimit: rounds(field),
-    resolution: "journey",
-  });
+  }));
+  if (!round) return null;
+  const technique = art && context ? "「" + (activeForm(context, art)?.name ?? combatArts[art].name) + "」" : "";
   const finish = round.outcome === "win" && move !== current!.response;
-  return { ...round, reaction: finish ? "" : (reaction?.note ?? "") };
+  return { ...round, move, reaction: technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? "")) };
 }

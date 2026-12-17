@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formReading } from "./field-signs/reading";
 import { actorAppearance, heroArt } from "./presentation/art";
 import { escortRelicPreview } from "./expedition/presentation";
 import { deliveryScene } from "./expedition/cargo";
@@ -32,7 +33,7 @@ const gifts = computed(() => (["sword", "vial"] as const).map(relic => {
   const owned = props.game.journey.relics[relic] > 0;
   const name = relics[relic].name;
   return {
-    relic, name,
+    relic, name, form: owned ? undefined : formReading(props.game,relic),
     label: owned ? `${name}已在袋中 · 折领灵石 12` : `收下${name}`,
     hint: owned ? "占用本次谢礼，不再得器" : props.game.expedition.cleared === 1
       ? escortRelicPreview(props.game, relic) : relics[relic].hint,
@@ -99,7 +100,7 @@ function inspect(id: string) {
       <div v-for="gift in gifts" :key="gift.relic" class="gift-option">
         <img :src="`/art/items/${gift.relic}.webp`" :alt="gift.name" />
         <div>
-          <p>{{ gift.hint }}</p>
+          <p>{{ gift.hint }}</p><p v-if="gift.form">{{ gift.form }}</p>
           <button
             :disabled="busy || learningBlocked(game)"
             @click="emit('act', { type: 'learning', choice: gift.relic })"
@@ -154,7 +155,7 @@ function inspect(id: string) {
         @click="emit('act', { type: 'learning', choice: gift.relic })"
       >
         <img v-if="relicOnly" :src="`/art/items/${gift.relic}.webp`" alt="" />
-        <span>{{ gift.label }}<small>{{ gift.hint }}</small></span>
+        <span>{{ gift.label }}<small>{{ gift.hint }}</small><small v-if="gift.form">{{ gift.form }}</small></span>
       </button>
       <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
         <summary>查看法器的精炼与远行效果</summary>
@@ -277,6 +278,16 @@ function inspect(id: string) {
   }
 }
 @media (min-width: 901px) {
+  .learning-scene:has(.gift-option) {
+    --story-aside-width: clamp(350px, 35%, 500px);
+    --story-inspector-max-height: calc(100dvh - 164px);
+  }
+  .gift-option {
+    margin: 8px 0;
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+  .gift-option p { margin: 5px 0; line-height: 1.45; }
   .learning-scene:has(:deep(.manual-gifts)) {
     --story-aside-width: clamp(490px, 43%, 650px);
     --story-inspector-max-height: calc(100dvh - 156px);

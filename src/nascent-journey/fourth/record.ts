@@ -1,6 +1,6 @@
 import { distant } from "./consequence";
 import type { State } from "../../world";
-import type { BattleState, Move } from "../../combat";
+import type { Move } from "../../combat";
 import { fateLetterId, rivalFate } from "../../conclave/old-debt/fate";
 import { married, former, unbound } from "../../ties/record";
 import { companionChronology } from "../../golden-story/companion";
@@ -12,7 +12,7 @@ export interface Fourth {
   invitation: "word" | "oath" | "race";
   reply?: "bless" | "regret";
   tide?: "hold" | "seize" | "both";
-  duel?: BattleState;
+  duel?: import("../sword-exchange").SwordDuel;
   result?: "won" | "lost" | "yielded";
   end?: "share" | "keep" | "apart";
   decided?: number;

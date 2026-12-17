@@ -1,3 +1,5 @@
+import { starBeat } from "../field-signs/master-beats";
+import { rawEnemy } from "../combat";
 import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
 import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
@@ -85,6 +87,10 @@ export function foundationBattleCue(s: State) {
   if (wellOpeningWindow(s)) return wellOpening.cue;
   if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];
   if (d.ruleset === 2 && d.id === "deer") return snowTell(s);
+  if (d.id === "rank5" && d.ruleset === 2 && d.combatScale && rawEnemy(d) <= challenges.rank5.hp / 2) {
+    const beat = starBeat(d.turn,d.effect,true);
+    return "翻盘 · " + beat.title + "。"+beat.tell;
+  }
   const move = expectedMove(s);
   if (d.ruleset === 2 && d.id === "rank3" && d.effect === "discern" && move !== "discern")
     return "方才的亮纹移到了空石上。" + cues.rank3[move];

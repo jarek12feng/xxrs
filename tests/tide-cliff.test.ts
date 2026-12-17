@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import {
   mirrorOwner,
@@ -132,8 +133,8 @@ it("入井前留信物，分别后才收到贺崇两次相助的信，重逢时�
   expect(dispatch(window, { type: "confess", id: "early" })).toBe(window);
 });
 it("药根可重新辨认，私印、药资和门路不能重复使用，旧档不增经历", () => {
-  expect(migrateSave({ ...early, version: 99 })).toEqual(early);
-  expect(() => migrateSave({ ...duel, version: 99 })).toThrow();
+  expect(migrateSave({ ...withoutShadows(early), version: 99 })).toEqual(withoutShadows(early));
+  expect(() => migrateSave({ ...withoutShadows(duel), version: 99 })).toThrow();
   expect(migrateSave(JSON.parse(JSON.stringify(duel)))).toEqual(duel);
   reject(trace, "amendSeal");
   reject({ ...trace, status: "dead" }, "ledger");
@@ -369,7 +370,7 @@ function stepOn(bank: "disc" | "flame" = "flame", delay = 0) {
   return p;
 }
 it("沉月台只在回信后计时，观物不耗月，不能跳步、重复领悟或篡改镜主", () => {
-  expect(migrateSave({ ...home, version: 100 })).toEqual(home);
+  expect(migrateSave({ ...withoutShadows(home), version: 100 })).toEqual(withoutShadows(home));
   expect(poolMoves(done)).toEqual([]);
   expect(poolMoves(home)).toEqual(["reply"]);
   expect(
@@ -386,7 +387,7 @@ it("沉月台只在回信后计时，观物不耗月，不能跳步、重复领�
   expect(
     dispatch(x, { id: x.seen.at(-1)!, type: "moonPool", action: "disc" }),
   ).toBe(x);
-  expect(() => migrateSave({ ...x, version: 100 })).toThrow();
+  expect(() => migrateSave({ ...withoutShadows(x), version: 100 })).toThrow();
   for (const bad of [
     { sent: x.month + 1 },
     { bank: "deep" },

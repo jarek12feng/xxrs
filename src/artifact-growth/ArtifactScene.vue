@@ -14,9 +14,11 @@ import { itemArt } from "../presentation/art";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 import { useArtifactCombat } from "./use-artifact-combat";
 import CombatField from "../scene2d/combat/CombatField.vue";
-import { readiness } from "../combat/game";
+import { gameArts, readiness } from "../combat/game";
+import { selectedArt, exchangeForecast } from "../scene2d/combat/art-options";
 import { moves, type Move } from "../combat";
 import {
+  artifactArtContext,
   artifactQuote,
   artifactRound,
   artifactEnemy,
@@ -50,7 +52,7 @@ const riteConclusion = computed(() => !p.value.duel && (
 const exchangeReport = computed(() => p.value.duel?.turn && !rite.value
   ? splitExchangeReport(p.value.last, `第${p.value.duel.turn}合：`)
   : null);
-const { battle, bladeCast, result, finishing, held, skip, remember } = useArtifactCombat(() => props.game);
+const { battle, cast, healing, result, finishing, held, skip, remember } = useArtifactCombat(() => props.game);
 watch(() => !!finishing.value, active => emit("finishing", active));
 onBeforeUnmount(() => emit("finishing", false));
 const progress = computed(() => artifactProgress(props.game));
@@ -62,34 +64,36 @@ const autoBattle = computed(() => {
   return autoBattleContext(props.game, "artifact-" + duel.kind, duel.effect, pattern[duel.turn % pattern.length] === "guard");
 });
 const needsBreak = computed(() => p.value.duel?.kind === "proof" && !p.value.duel.broken);
-const options = computed(() =>
-  Object.entries(moves).map(([move, label]) => {
-    const v = artifactRound(props.game, move as Move);
+const arts = computed(() => gameArts(artifactArtContext(props.game)));
+const options = computed(() => [
+  ...Object.entries(moves).map(([id, label]) => option(id as Move, label)),
+  ...arts.value.map(art => option(art.move, art.name, art)),
+]);
+function option(move: Move, label: string, art?: (typeof arts.value)[number]) {
+    const v = artifactRound(props.game, move, art?.id);
     return {
-      id: move,
+      id: art?.id ?? move,
+      category: art ? "art" as const : undefined,
       label,
       forecast: v ?? undefined,
-      note: v?.exchange.note,
+      note: v?.exchange.note ?? art?.error,
       warning: needsBreak.value && v?.outcome === "win" && !v.exchange.breaking
         ? "尚未破罡，此招击倒石偶后须重新试剑。" : "",
-      detail: v?.herbs ? `耗草 ${v.herbs}` : "",
-      preview: v
-        ? `伤敌 ${v.damage} / 承伤 ${v.incoming}${v.healing ? ` / 回气 ${v.healing}` : ""}`
-        : "",
-      disabled: !!artifactQuote(props.game, {
-        kind: "move",
-        move: move as Move,
-      }).error,
+      detail: art ? art.error || art.hint : v?.herbs ? `耗草 ${v.herbs}` : "",
+      preview: v ? exchangeForecast(v) : art?.error,
+      disabled: !v || !!artifactQuote(props.game, { kind: "move", move, art: art?.id }).error,
     };
-  }),
-);
+}
 function act(action: ArtifactAction) {
   if (props.busy || held.value || artifactQuote(props.game, action).error) return;
-  remember(action.kind === "move" ? action.move : undefined);
+  if (action.kind === "move") remember(action.move, action.art);
+  else remember();
   emit("act", { type: "artifactGrowth", action });
 }
 function move(id: string) {
-  if (id in moves) act({ kind: "move", move: id as Move });
+  const art = selectedArt(arts.value, id);
+  if (art) act({ kind: "move", move: art.move, art: art.id });
+  else if (Object.hasOwn(moves, id)) act({ kind: "move", move: id as Move });
 }
 function buyRiteGrass() {
   if (props.busy || held.value || !missingGrass.value || grassPurchaseError.value) return;
@@ -137,7 +141,7 @@ function buyRiteGrass() {
         :alt="game.name"
       />
       <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :hero="heroArt(game.social.gender, game.realm)"
-        :hero-name="game.name" :art="bladeCast ? 'tideCut' : undefined" @skip="skip" />
+        :hero-name="game.name" :art="cast" :healing="healing" array-target @skip="skip" />
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
       <CombatBar :battle="p.duel ?? undefined" :auto-battle="autoBattle"
         :objective="needsBreak ? '尚未破罡，须在守势或辨影后趁换息反击。' : undefined"

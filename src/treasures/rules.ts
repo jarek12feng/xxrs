@@ -1,5 +1,5 @@
 import { formatStones } from "../economy";
-import { activeCombatScale } from "../combat";
+import { rareRelics, type Rare, activeCombatScale } from "../combat";
 import { auxiliaryRefinement, auxiliaryTurnDescription, getEquipment, type EquipmentId } from "../equipment";
 import { settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
@@ -14,12 +14,13 @@ import {
   type AuctionAction,
 } from "../auction";
 export type TreasureAction =
+  | { kind: "bond"; item: Rare | null }
   | { kind: "deploy" | "withdraw"; item: EquipmentId }
   | { kind: "commission" | "refine" | "equip"; item: Treasure }
   | { kind: "unequip" }
   | AuctionAction;
 export function isEquipmentAction(a: TreasureAction) {
-  return ["equip", "unequip", "deploy", "withdraw"].includes(a.kind);
+  return ["equip", "unequip", "deploy", "withdraw", "bond"].includes(a.kind);
 }
 export function treasureQuote(s: State, a: TreasureAction) {
   if (isAuctionAction(a)) return auctionQuote(s, a);
@@ -29,7 +30,11 @@ export function treasureQuote(s: State, a: TreasureAction) {
     months = 0;
   if (!isEquipmentAction(a)) error ||= workshopLocationError(s);
   const active = s.treasures.auction;
-  if (a.kind === "deploy" || a.kind === "withdraw") {
+  if (a.kind === "bond") {
+    const r = s.treasures.rare;
+    if (!r || (a.item !== null && !r.found.includes(a.item))) error ||= "未收得这件灵器";
+    else if (r.bonded === a.item) error ||= "灵契未变";
+  } else if (a.kind === "deploy" || a.kind === "withdraw") {
     error ||= equipmentChangeError(s, { kind: a.kind, id: a.item });
   } else if (
     a.kind === "commission" ||
@@ -58,7 +63,7 @@ export function treasureQuote(s: State, a: TreasureAction) {
   if (
     active?.entered &&
     !active.closed &&
-    ["commission", "refine", "equip", "unequip", "deploy", "withdraw"].includes(
+    ["commission", "refine", "equip", "unequip", "deploy", "withdraw", "bond"].includes(
       a.kind,
     )
   )
@@ -91,7 +96,10 @@ export function runTreasure(
     return finish();
   }
   const t = s.treasures;
-  if (a.kind === "deploy" || a.kind === "withdraw") {
+  if (a.kind === "bond") {
+    t.rare!.bonded = a.item;
+    t.last = a.item ? "灵契已定 · " + rareRelics[a.item].name + "。" + rareRelics[a.item].hint : "灵契已解，灵器仍在囊中。";
+  } else if (a.kind === "deploy" || a.kind === "withdraw") {
     if (applyEquipmentChange(s, { kind: a.kind, id: a.item }).error)
       return input;
     t.last = `${getEquipment(a.item).name}已${a.kind === "deploy" ? "出战" : "收回"}。`;

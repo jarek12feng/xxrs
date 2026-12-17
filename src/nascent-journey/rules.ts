@@ -1,6 +1,13 @@
+import { heRound } from "./fourth/bout";
+import { exchanges, isTurn } from "./fourth/record";
+import { ruanRound } from "./ruan/bout";
+import { turns, isExchange } from "./ruan/record";
 import {arrivalSign} from "./war/omens";
 import {newTrail} from "./war/discoveries";
-import {warSites,isWar,type WarMove} from "./war/record";
+import { gameArtError } from "../combat/game";
+import type { CombatArt } from "../combat";
+import { warArtContext } from "./war/bout";
+import {warSites,isWar,isWarTurn,warTurns,type WarMove} from "./war/record";
 import {resolveWar,warError} from "./war/rules";
 import {isStar,starSites,starCommandError,starError,resolveStar,type StarAction,type StarKind} from "./star-recovery";
 import { hearingSites, isHearing, type HearingMove } from "./hearing/record";
@@ -10,7 +17,7 @@ import { fourthError } from "./fourth/options";
 import { resolveFourth } from "./fourth/rules";
 import {isRuan,ruanError,ruanSites,type RuanMove} from "./ruan/record";
 import {resolveRuan} from "./ruan/rules";
-import { isPeopleMove, peopleError, peopleLock, peopleSites, queRemaining, resolvePeople, type PeopleMove } from "./old-acquaintances";
+import { youngSwordRound, youngSwordMoves, isPeopleMove, peopleError, peopleLock, peopleSites, queRemaining, resolvePeople, type PeopleMove } from "./old-acquaintances";
 import { afterGateSurge, isOldMove, oldError, oldSitesAt, practicedNeedleWard, resolveOld, urgentOldMove, type OldMove } from "./old-site-uses";
 import { isRidgeMove, resolveRidgeSurvey, ridgeError, ridgeMonths, ridgeSites, type RidgeMove } from "./ridge-survey";
 import { isSuMove, suMonths } from "./su-return";
@@ -44,7 +51,7 @@ export type NascentJourneyMove = WarMove | FourthMove | HearingMove | RuanMove |
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
   | "advanceMiddle" | "visitPass" | "shelterCart" | "partWind" | "continueTravel";
-export type NascentJourneyAction = {kind:NascentJourneyMove} & Omit<StarAction,"kind">;
+export type NascentJourneyAction = {kind:NascentJourneyMove; art?:CombatArt} & Omit<StarAction,"kind">;
 const travelTargets: Partial<Record<NascentJourneyMove, JourneyPlace>> = {
   visitSwordyard:"swordyard", visitEstate:"estate", visitGate:"gate", flyValley:"valley", flySteles:"steles", followBoat:"trialBank",
   visitFerry: "ferry", visitOrchard: "orchard", flyFurnace: "furnace",
@@ -220,13 +227,13 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
   return arrival[to];
 }
 
-function resolve(s: State, kind: NascentJourneyMove): string {
+function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   const j = s.nascentJourney, b = j.boat, f = j.furnace;
   if (isHearing(kind))return resolveHearing(s,kind);
-  if (isWar(kind))return resolveWar(s,kind);
-  if (isFourth(kind))return resolveFourth(s,kind);
-  if (isRuan(kind))return resolveRuan(s,kind);
-  if (isPeopleMove(kind)) return resolvePeople(s,kind);
+  if (isWar(kind))return resolveWar(s,kind,art);
+  if (isFourth(kind))return resolveFourth(s,kind,art);
+  if (isRuan(kind))return resolveRuan(s,kind,art);
+  if (isPeopleMove(kind)) return resolvePeople(s,kind,art);
   if (isOldMove(kind)) return resolveOld(s,kind);
   if (isRidgeMove(kind)) return resolveRidgeSurvey(s,kind);
   if (isEndingTrialMove(kind)) return resolveEndingTrial(s,kind);
@@ -300,6 +307,16 @@ function resolve(s: State, kind: NascentJourneyMove): string {
 export function runNascentJourney(input: State, a: NascentJourneyAction, id: string, tick: (s: State) => State): State {
   const q = nascentJourneyQuote(input, a.kind);
   if (q.error || isStar(a.kind) && starCommandError(input,a as StarAction) || input.seen.includes(id)) return input;
+  if (a.art !== undefined) {
+    if (!a.art || typeof a.art !== "string") return input;
+    const k = a.kind;
+    const valid = isWarTurn(k) ? !gameArtError(warArtContext(input), warTurns[k], a.art)
+      : isTurn(k) ? heRound(input, exchanges[k], a.art)
+      : isExchange(k) ? ruanRound(input, turns[k], a.art)
+      : Object.hasOwn(youngSwordMoves,k) ? youngSwordRound(input, youngSwordMoves[k as PeopleMove]!, a.art)
+      : k === "starTurn"; // starCommandError owns target, order and art validation.
+    if (!valid) return input;
+  }
   let s = structuredClone(input);
   const to = travelTargets[a.kind] ?? s.nascentJourney.travel?.to;
   if (to && q.months > 0 && !s.nascentJourney.travel)
@@ -320,7 +337,7 @@ export function runNascentJourney(input: State, a: NascentJourneyAction, id: str
     j.note = j.travel ? `途中暂歇，已走${j.travel.total - j.travel.remaining}月。处理眼前之事后，余程${j.travel.remaining}月。` :
       (isWorksMove(a.kind) || isFullWorksMove(a.kind)) ? `工程暂歇，已结算${elapsed.elapsed}月。回应眼前之事后可接着做。` : "调息暂止，先回应眼前之事。";
   } else {
-    j.note = to ? arrive(j, to) + arrivalSign(s) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind);
+    j.note = to ? arrive(j, to) + arrivalSign(s) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind, a.art);
     if (!to && !isWar(a.kind)) j.note += newTrail(input,s);
   }
   s.log.unshift({ month: s.month, kind: "major", text: j.note });

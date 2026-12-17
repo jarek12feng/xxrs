@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TrainAtMat from "./TrainAtMat.vue";
 import { learnedCurrent } from "./road-insight";
 import { atFirstGate, middleArt } from "./first-breath";
 import { computed } from "vue";
@@ -52,6 +53,7 @@ const conditions = computed(() => {
       }}
       株。自炼须心得4、神识8；也可携药委托丹师，均需温养丹液六月。
     </p>
+    <TrainAtMat v-if="purpose !== 'pill' && openSkills" :game="game" :busy="busy" @train="emit('act', $event)" />
     <p v-if="purpose !== 'pill'"><template v-if="!learnedCurrent(game)">平日吐纳，先在丹田蓄气。</template>贯通后{{ middleArt(game) }}强冲会伤及经脉。</p>
     <template v-if="purpose === 'pill' || atFirstGate(game)">
       <button

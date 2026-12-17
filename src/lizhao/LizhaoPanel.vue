@@ -10,7 +10,7 @@ import { lizhaoSetbackFeedback } from './setback-feedback';
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
-import { hanArts, hanCurrent } from "./han-current";
+import { hanCurrent } from "./han-current";
 import { artImplement } from "../scene2d/combat/artifact-effects";
 import { lizhaoMovesByFoe, type Move, type CombatArt } from "../combat";
 import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
@@ -46,7 +46,7 @@ import {
   type LizhaoAction,
 } from "./rules";
 import { lizhaoMoves } from "./state";
-import { hanEscapeWindow, lizhaoRound, lizhaoWindow, type LizhaoEncounter } from "./combat";
+import { hanEscapeWindow, lizhaoArts, lizhaoRound, lizhaoWindow, type LizhaoEncounter } from "./combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
@@ -291,9 +291,9 @@ function send(action: LizhaoAction) {
   emit("act", { type: "lizhao", action });
 }
 const backwash = computed(() => hanCurrent(props.game)?.turns);
-const arts = computed(() => hanArts(props.game));
+const arts = computed(() => lizhaoArts(props.game));
 const combatOptions = computed(() => {
-  function option(move: Move, art?: ReturnType<typeof hanArts>[number]): CombatOption {
+  function option(move: Move, art?: ReturnType<typeof lizhaoArts>[number]): CombatOption {
     const duel = l.value.duel;
     const round = lizhaoRound(props.game, move, art?.id);
     const p = round?.exchange;
@@ -301,16 +301,16 @@ const combatOptions = computed(() => {
     return {
       id: art?.id ?? move,
       category: art ? "art" : undefined,
-      brief: art ? art.hint.split(/[，；。]/).slice(0,2).join("，") : undefined,
+      brief: art ? (p?.herbs ? `耗草 ${p.herbs} · ` : "") + art.hint.replace(/耗草1，?/, "").split(/[，；。]/).slice(0,2).join("，") : undefined,
       forecast: round ? { ...round, outcome: round.exchange.toxin >= 100 || round.battle.hp <= 0 ? "loss" : round.outcome } : undefined,
       label: art?.name ?? lizhaoMovesByFoe[han ? 'han' : 'pool'][move],
       detail: art ? art.error || art.hint : p?.herbs ? `耗草 ${p.herbs}` : "",
       preview: p && han
         ? (p.herbs ? `耗草 ${p.herbs} · ` : "") + hanTrade[move]
-        : p && current.value
+        : p && current.value && !art
         ? `${furnaceTrade[move]} · 积毒 ${p.toxin}${p.herbs ? ' · 耗草 ' + p.herbs : ''}`
         : p
-        ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}${han ? '' : ` / 积毒 ${p.toxin}`}`
+        ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''} / 积毒 ${p.toxin}${p.herbs ? ' / 耗草 ' + p.herbs : ''}`
         : "",
       warning: duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
         toxin: round.exchange.toxin >= 100,

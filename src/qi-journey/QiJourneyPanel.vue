@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldSign from "../field-signs/FieldSign.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
@@ -32,6 +33,8 @@ import BreathStoneScene from "./BreathStoneScene.vue";
 import { stoneVisit } from "./breath-stone";
 import { floodPassage } from "./high-water";
 import { vaultPassages, passagePlan, type Passage } from "./passage";
+import PreparationField from "./PreparationField.vue";
+import { usePreparationField } from "./usePreparationField";
 import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { oldFriendAt, qiPeople } from "./people";
@@ -91,11 +94,14 @@ const preparationThreshold = computed(() => site.value?.qi ?? qiSites[0].qi);
 const prepared = computed(() => preparationReady(props.game));
 // Preparation trials occur on their own route, before entering the promotion site.
 const location = computed(() => {
-  if (visibleQ.value.trial) return {
+  const route = visibleQ.value.trial || fieldRoute.value;
+  if (route && !visibleQ.value.trial && !visibleQ.value.preparations[0]![route])
+    return { name: "听松山道", image: "/scenes/mist-path.jpg" };
+  if (route) return {
     medicine: { name: "药谷采药径", image: qiSites[0]!.image },
     sect: { name: "护送山口", image: "/scenes/mist-path.jpg" },
     wander: { name: "古阵外围", image: qiSites[1]!.image },
-  }[visibleQ.value.trial];
+  }[route];
   return visibleQ.value.node ? site.value : { name: "听松山下", image: "/scenes/mountain-market.jpg" };
 });
 const canHarvest = computed(() => !valleyActionError(props.game, 'valley:harvest'));
@@ -183,6 +189,11 @@ watch(active, id => {
 });
 const choosingFirstPreparation = computed(() => active.value === 'journey' && q.value.gates === 0 &&
   !q.value.node && !q.value.essence && props.game.qi >= qiSites[0].qi && !prepared.value);
+const { fieldRoute, landed, focusRoute, prepare } = usePreparationField(
+  () => props.game,
+  () => !battleResult.value && (active.value === 'prepare' || choosingFirstPreparation.value),
+  intent => emit('act', intent),
+);
 watch(active, () => { herbReceipt.value = ''; purchaseReply.value = ''; pendingPurchase = undefined; });
 const narrativeOpen=ref(qiNarrativeActive(props.game));
 const inspectNarrativeRoad = ref(false);
@@ -285,9 +296,15 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
   <BreathStoneScene v-else-if="stone && atStone" :game="game" :visit="stone" :busy="busy"
     @sound="emit('sound',$event)" @choose="act" @leave="atStone=false" />
   <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies', 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
-    :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : q.vaultTrail && returned ? '凝元内府 · 石壁旧痕' : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
+    :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : q.vaultTrail && returned ? '凝元内府 · 石壁旧痕' : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : fieldRoute ? [{id:active, label:'山道与历练', actorControl:true, x:50, y:75}] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
-    <template #world><HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
+    <template #foreground>
+      <FieldSign v-if="!active && !battleResult && !fieldRoute" scene="valley" :game="game" :busy="busy" @act="emit('act',$event)" />
+    </template>
+    <template #world>
+      <PreparationField v-if="fieldRoute" :key="fieldRoute + q.preparations[0]![fieldRoute]" :game="game" :busy="busy" :route="fieldRoute" :landed="landed" @act="prepare" />
+      <template v-else>
+      <HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <PaintedSceneTargets v-if="!q.duel && !battleResult && !q.essence" ref="paintedRoute" :points="[q.node ? crossing : mountainRoad]"
         :aspect="q.node ? 16/9 : 3/2" :active="active" @select="select">
         <template v-if="cord" #journey><SpringCord :knotted="cord === 'knotted'" /></template>
@@ -295,6 +312,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       <VaultBell @sound="emit('sound', $event)" v-if="q.node === 2 && q.gates === 1 && !battleResult" :game="game" :busy="busy"
         :active="active" @inspect="active=''; world?.approach(paintedRoute?.floorPoint(33,68) ?? {x:33,y:68}, undefined, 24)" @choose="act" />
       <SpringWeir v-if="q.node === 2 && firstSpring && !battleResult && q.cultivation.middle" :game="game" :busy="busy" :active="active" @inspect="active=''; world?.approach(paintedRoute?.floorPoint(39,65) ?? {x:39,y:65}, undefined,51)" @choose="act" />
+      </template>
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
         <span class="spring-opening">{{ valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
@@ -329,7 +347,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     </template>
     <template v-if="!q.node" #prop-prepare><WoodenArrow class="prop-art" signpost /></template>
     <template v-if="returned && !active && !battleResult" #status>
-      <QiSpringRetry v-if="returned.spring" :game="game" :busy="busy" :retry="returned.spring"
+      <QiSpringRetry v-if="returned.spring" :game="game" :busy="busy" :retry="returned.spring" @scout="select('scout')" @depart="act"
         @act="emit('act', $event)" @inspect="select('journey')" />
       <VaultRetry v-else-if="q.vaultTrail" :game="game" :busy="busy" compact @enter="act('enter:ledge')" @act="emit('act',$event)" @inspect="select('journey')" />
       <span v-else aria-label="返山整备">{{ returned.title }} · {{ returned.guidance }}</span>
@@ -355,7 +373,8 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <QiPreparationPanel v-if="(active === 'prepare' && game.qi >= preparationThreshold) || choosingFirstPreparation"
       :game="game"
       :busy="busy"
-      @act="emit('act', $event)"
+      @act="prepare"
+      @focus-route="focusRoute"
       @sect="openNarrative()"
     >
       <template v-if="active === 'prepare' && q.gates === 0 && prepared" #entry>

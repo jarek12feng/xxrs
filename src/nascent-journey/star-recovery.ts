@@ -4,8 +4,11 @@ import { cordCost } from "./hearing/record";
 import { returnBeat, returnLine, startingTide } from "./star-return";
 import { recallFurnace } from "./furnace";
 import type { State } from "../world";
-import { readiness } from "../combat/game";
+import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import {
+  applyCombatArt,
+  type CombatArt,
+  type ArtContext,
   moves,
   tacticalEffects,
   type Move,
@@ -22,6 +25,7 @@ export type StarKind =
   "enterStar" | "sparStar" | "starTurn" | "starSide" | "leaveStar";
 export type StarAction = {
   kind: StarKind;
+  art?: CombatArt;
   move?: Move;
   order?: SpiritOrder;
   target?: "near" | "far";
@@ -37,6 +41,7 @@ export const starSites = {
 export const isStar = (k: string): k is StarKind => Object.hasOwn(starSites, k);
 export interface StarFight {
   mode: "recovery" | "spar";
+  previous?: Move;
   step: number;
   turn: number;
   hp: number;
@@ -75,6 +80,8 @@ export function validStar(j: NascentJourney) {
     ["spar", "recovery"].includes(f.mode) &&
     int(f.step, 0, 8) &&
     int(f.turn, 0, 79) &&
+    (!Object.hasOwn(f, "previous") || (f.mode === "spar" && f.turn > 0 &&
+      typeof f.previous === "string" && Object.hasOwn(moves, f.previous))) &&
     f.step <= f.turn &&
     int(f.maxHp, 1, 100000) &&
     int(f.hp, 1, f.maxHp) &&
@@ -202,16 +209,32 @@ export function starError(j: NascentJourney, k: StarKind) {
     return "侧盘须在当代观测刚定、返标余量高于"+cordCost(j)+"时取回。";
   return "";
 }
+const sparSignals = ["strike", "discern", "guard"] as const;
+export function starArtContext(s: State, f: StarFight): ArtContext | null {
+  if (f.mode !== "spar") return null;
+  return {
+    ...gameArtContext(s, {
+      opponent: "array", previous: f.previous ?? "none", tell: sparSignals[f.turn % 3]!,
+    }),
+    exposedRoots: f.previous === "strike",
+  };
+}
 export function starCommandError(s: State, a: StarAction) {
   if (a.kind !== "starTurn")
-    return a.catchLine !== undefined || a.move !== undefined ||
+    return a.art !== undefined || a.catchLine !== undefined || a.move !== undefined ||
       a.order !== undefined ||
       a.target !== undefined
       ? "这一步用不到招式。"
       : "";
   const f = s.nascentJourney.starRecovery?.fight;
-  if (!f || !a.move || !Object.hasOwn(moves, a.move))
+  if (!f || typeof a.move !== "string" || !Object.hasOwn(moves, a.move))
     return "本合还须选定本体动作。";
+  if (a.art !== undefined) {
+    if (f.mode !== "spar") return "收念途中须照管归索，不能向石卫出手。";
+    if (!a.art || typeof a.art !== "string") return "未识得这一招。";
+    const error = gameArtError(starArtContext(s, f), a.move, a.art);
+    if (error) return error;
+  }
   if (a.catchLine !== undefined) {
     const line = returnLine(s, f);
     if (a.catchLine !== true || !line) return "此处没有可接的旧索。";
@@ -253,12 +276,12 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
   const turned = returnBeat(s, f, a.catchLine);
   const expected =
     f.mode === "spar"
-      ? (["strike", "discern", "guard"] as const)[f.turn % 3]!
+      ? sparSignals[f.turn % 3]!
       : turned?.move ?? beats[f.step]!.move;
   const correct = move === expected && (!needsEye(f) || a.target === (turned?.eye ?? litEye(f))),
     spell = spiritExchange(f.spirit, order, move, correct);
   const power = readiness(s, 1);
-  const damage = Math.max(
+  const baseDamage = Math.max(
     1,
     Math.round(
       (power.damage *
@@ -281,16 +304,20 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
   const support = f.mode === "recovery" && f.turn < 3 && limit
     ? Math.min(limit, rawHit - 1) : 0;
   const relieved = turned && correct ? Math.min(6, rawHit - 1) : 0;
-  const hit = rawHit - support - relieved;
+  // The bridge uses local vigor. Keep the spirit-order exchange and never
+  // project an attack onto the recovery puzzle.
+  const setup = a.art && starArtContext(s, f);
+  const art = a.art && setup
+    ? applyCombatArt(setup, a.art, baseDamage, rawHit, { hp: f.hp, max: f.maxHp })
+    : undefined;
+  const damage = art?.damage ?? baseDamage;
+  const hit = art ? Math.max(1, art.incoming) : rawHit - support - relieved;
   const afterHit = Math.max(0, f.hp - hit);
-  const guardHeal =
-    afterHit > 0 &&
-    name === "spring" &&
-    move === "guard" &&
-    s.herbs >= tacticalEffects.spring.herbs
-      ? Math.min(tacticalEffects.spring.healing, f.maxHp - afterHit)
-      : 0;
-  return { move, correct, spell, damage, hit, afterHit, guardHeal,support, turned, relieved };
+  const spring = name === "spring" && move === "guard" && s.herbs >= tacticalEffects.spring.herbs;
+  const healing = art ? (damage < f.shell ? art.healing : 0) : spring ? tacticalEffects.spring.healing : 0;
+  const guardHeal = afterHit ? Math.min(healing, f.maxHp - afterHit) : 0;
+  const herbs = art?.herbs ?? (guardHeal ? tacticalEffects.spring.herbs : 0);
+  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: art?.note, support, turned, relieved };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,
@@ -321,15 +348,19 @@ export function resolveStar(s: State, a: StarAction) {
     if (cordCost(j)<32) return "鸣潮副索托住侧盘，归索只沉了"+cordCost(j)+"刻。";
     return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
   }
-  const { move, correct, spell, damage, hit, afterHit, guardHeal,support, turned, relieved } = starExchange(s, f, a);
-  if (guardHeal > 0) s.herbs -= tacticalEffects.spring.herbs;
+  const { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note, support, turned, relieved } = starExchange(s, f, a);
+  s.herbs -= herbs;
   f.hp = afterHit + guardHeal;
   f.turn++;
   f.spirit = spell.pool;
   if (move === "strike" || f.mode === "spar")
     f.shell = Math.max(0, f.shell - damage);
-  const report = (support ? `${j.fourth?"贺崇":"阮芷"}接住返标，抵去 ${support} 点冲击。` : "")+`本体受冲 ${hit}，${guardHeal ? `长春诀耗一株草、续息 +${guardHeal}，` : ""}神念余 ${f.spirit.points}。`;
+  const healing = note ? (herbs ? "耗草一株，" : "") + (guardHeal ? `回气 +${guardHeal}，` : "")
+    : guardHeal ? `长春诀耗一株草、续息 +${guardHeal}，` : "";
+  const report = (support ? `${j.fourth?"贺崇":"阮芷"}接住返标，抵去 ${support} 点冲击。` : "")+
+    `本体受冲 ${hit}，${healing}神念余 ${f.spirit.points}。` + (note ?? "");
   if (f.mode === "spar") {
+    f.previous = move;
     if (f.hp <= 0 || f.shell === 0) {
       delete r.fight;
       return (

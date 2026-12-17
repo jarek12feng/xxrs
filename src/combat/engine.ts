@@ -133,7 +133,7 @@ export function previewAction({
     note += adjustment.note;
     effects.push(...(adjustment.effects ?? []));
   }
-  const activeArt = art ? applyCombatArt(art.context, art.id, damage, incoming) : null;
+  const activeArt = art ? applyCombatArt(art.context, art.id, damage, incoming, { hp:d.hp, max:power.hp }) : null;
   if (activeArt) {
     damage = activeArt.damage; incoming = activeArt.incoming; note += activeArt.note;
   }

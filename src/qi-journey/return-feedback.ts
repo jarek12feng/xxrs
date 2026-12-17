@@ -2,8 +2,8 @@ import { herbBundle } from "../economy/prices";
 import { canGather } from "../techniques";
 import type { State } from '../world';
 import { oldSpringReturn, springReturn } from './valley-trial';
-import { firstSpringRetry, firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qiSites } from './content';
-import { qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
+import { firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qiSites } from './content';
+import { springBankArrival, springRetryText, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { passageHerbs } from './passage';
 
 export interface SpringRetry {
@@ -70,7 +70,7 @@ export function qiReturnFeedback(s:State){
  for(const entry of s.log){
   const text=entry.text;
   // A newer departure or completion supersedes every older return.
-  if(qiSites.some(candidate=>text===candidate.intro)||text.includes('瓶颈已开')||text.includes(`取得${site.material}`))break;
+  if(text === springBankArrival || qiSites.some(candidate=>text===candidate.intro)||text.includes('瓶颈已开')||text.includes(`取得${site.material}`))break;
   if(q.gates===0&&text===firstSpringWithdrawal){kind='withdraw';firstSpring=true;break;}
   if(text==='撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。'){kind='withdraw';break;}
   if(text.endsWith('败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。')){
@@ -105,6 +105,6 @@ export function qiReturnFeedback(s:State){
   ? `${shortages.join('、')}。${supplyHint}` : '本次入山所需已备齐；可以再看功法与行装，也可以现在出发。';
  const outcome = kind === 'loss' ? `当前伤势 ${s.injury}。本次未取得${site.material}，修为与已炼化成果保留。`
   : '撤回未新增伤势，已用补给不返还。';
- const guidance=`${outcome}${cost}${firstSpring ? firstSpringRetry : ''}${next}回春散用于养伤，交锋中不能补回气势。`;
+ const guidance=`${outcome}${cost}${firstSpring ? springRetryText(s) : ''}${next}回春散用于养伤，交锋中不能补回气势。`;
  return {kind,speaker,title:kind==='loss'?`从${site.name}败退`:'主动撤回山下',speechTurns:[recovery],guidance,spring};
 }

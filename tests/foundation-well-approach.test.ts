@@ -1,3 +1,4 @@
+import { withoutShadows } from "./legacy-world";
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { foundationBattleCue } from "../src/foundation-journey/battle-cues";
@@ -45,8 +46,8 @@ describe("无名渡井口分工", () => {
     const solo = descend();
     const measured = migrateSave(JSON.parse(JSON.stringify(descend(atShore, "measure"))));
     expect(validState(measured)).toBe(true);
-    expect(migrateSave({ ...solo, version: 90 })).toEqual(solo);
-    expect(() => migrateSave({ ...measured, version: 90 })).toThrow(/旧存档损坏/);
+    expect(migrateSave({ ...withoutShadows(solo), version: 90 })).toEqual(withoutShadows(solo));
+    expect(() => migrateSave({ ...withoutShadows(measured), version: 90 })).toThrow(/旧存档损坏/);
     expect(expectedMove(solo)).toBe("discern");
     expect(expectedMove(measured)).toBe("strike");
     expect(foundationBattleCue(measured)).toContain("第三道刻缝");

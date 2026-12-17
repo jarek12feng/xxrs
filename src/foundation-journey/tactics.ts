@@ -1,3 +1,5 @@
+import { starBeat } from "../field-signs/master-beats";
+import { learnedCounter } from "../field-signs/masters";
 import { frontierResponses, frontierHint, frontierAdjustment } from "./frontier-current";
 import { answeredLineMark } from "./rescue-line";
 import { retreatWindow } from "./sword-pursuit";
@@ -23,8 +25,11 @@ export function expectedMove(s: State): Move {
       : rawEnemy(d) > e.hp / 3
         ? "discern"
         : "strike";
-  if (d.ruleset === 2 && d.id === "rank5" && rawEnemy(d) <= e.hp / 2)
+  // Unit-one saves predate reactive footwork. Finish those bouts on the old cadence.
+  if (d.ruleset === 2 && d.id === "rank5" && !d.combatScale && rawEnemy(d) <= e.hp / 2)
     return (["strike", "guard", "discern"] as const)[d.turn % 3]!;
+  if (d.ruleset === 2 && d.id === "rank5")
+    return starBeat(d.turn, d.effect, rawEnemy(d) <= e.hp / 2).move;
   return e.pattern[d.turn % e.pattern.length]!;
 }
 // A fresh set of marks can be read again even after a missed response.
@@ -224,8 +229,22 @@ export function tacticalAdjustment(s: State, move: Move) {
         note += `${answeredLineMark}，伤害 +12、承伤 −4。`;
       }
       break;
+    case "rank5": {
+      if (d.combatScale && rawEnemy(d) <= challenges.rank5.hp / 2 && d.effect==="discern" && move==="strike") {
+        damage += 6;
+        note += "踏入空枢，阵石一齐撞向盘心，伤害 +6。";
+      } else if (d.combatScale && rawEnemy(d) <= challenges.rank5.hp / 2 && same) {
+        damage -= 10;
+        incoming += 6;
+        note += "阵石封住上合的落脚处，伤害 −10、承伤 +6。";
+      } else if (same) {
+        damage -= 6;
+        incoming += 3;
+        note += "灵流截住旧招，伤害 −6、承伤 +3。";
+      }
+      break;
+    }
     case "steady":
-    case "rank5":
     case "culmination":
       if (same) {
         damage -= 6;
@@ -239,6 +258,12 @@ export function tacticalAdjustment(s: State, move: Move) {
     incoming -= 2;
     effects.push("circulation");
     note += "周天贯流：换招伤害 +5、承伤 −2。";
+  }
+  const footwork = learnedCounter(s,"qiu",d.effect,move,d.turn,false);
+  if (footwork) {
+    damage += footwork.damage;
+    incoming += footwork.incoming;
+    note += footwork.note;
   }
   const growth=s.foundationJourney.growth;
   if(growth.refined && s.foundationJourney.cultivation >= 400 && (d.id === "frontier" || d.id === "rescue") && d.turn < 2) {

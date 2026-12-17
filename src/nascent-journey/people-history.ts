@@ -1,8 +1,10 @@
+import { validSwordHistory } from "./sword-exchange";
+import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
 import { firstRosterEnds } from "../timeline/first-roster";
 import type { NascentJourney } from "./state";
 import { readiness } from "../combat/game";
-import type { BattleState } from "../combat";
+
 export interface PeopleRecord {
   que?: { month: number; result: "together" | "opposed" | "bequest" };
   receipt?: "que" | "skiff" | "plate";
@@ -14,7 +16,7 @@ export interface PeopleRecord {
   sisterReunitedAt?: number;
   luReply?: "answered" | "closed";
   challenge?: "won" | "yielded";
-  duel?: BattleState;
+  duel?: import("./sword-exchange").SwordDuel;
 }
 export function jiAtWatch(s: State) {
   return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.practice === "passed";
@@ -185,13 +187,14 @@ export function oldWitness(s: State, which: Witness) {
     }
     case "ruler": {
       const present = yuKeepsRuler(s);
+      const mark = yuCartMemory(s)?.mark ?? "";
       const { phase, age } = duty(s, "ruler");
       if (present && phase === "lastMonth")
-        return "郁青把郁晚舟的来签摊在掌心，又按原样折好，塞回尺袋深处。「这张留给接班的，免得把我姐的名字写错。」";
+        return mark + "郁青把郁晚舟的来签摊在掌心，又按原样折好，塞回尺袋深处。「这张留给接班的，免得把我姐的名字写错。」";
       if (!present && phase === "decades")
-        return "掌尺人把药队旧图贴到新尺旁。尺换过好几根，那只歪篓子却一笔笔描了下来。" +
+        return mark + "掌尺人把药队旧图贴到新尺旁。尺换过好几根，那只歪篓子却一笔笔描了下来。" +
           age + "尺袋深处，来签上还能辨出「郁晚舟」三字。";
-      return (
+      return mark + (
         (present
           ? "郁青把自己画错的水线压在尺下：「那次量的是退潮，不能搬来量涨水。你再照一次。」"
           : s.adventure.road.map
@@ -359,11 +362,11 @@ export function validPeople(j: NascentJourney, world?: State) {
       if (
         !d ||
         typeof d !== "object" ||
-        Object.keys(d).some((key) => !["hp", "enemy", "turn"].includes(key)) ||
+        Object.keys(d).some((key) => !["hp", "enemy", "turn", "previous"].includes(key)) ||
         p.challenge ||
         j.location !== "pass" ||
         j.travel ||
-        ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+        !validSwordHistory(d) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
         d.hp < 1 ||
         (world !== undefined && d.hp > readiness(world, 1).hp) ||
         d.enemy < 1 ||

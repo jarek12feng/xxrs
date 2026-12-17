@@ -496,7 +496,9 @@ it("正式天劫气势耗尽会陨落，同归于尽不能晋升或继续恢复"
   for (const move of ["channel", "observe", "unite"] as const)
     s = act(s, { kind: "step", move });
   const copy = structuredClone(s);
-  expect(nascentInteractions(s).length).toBe(4);
+  const rows = nascentInteractions(s);
+  expect(rows.filter(row => !("art" in row.action))).toHaveLength(4);
+  expect(rows.some(row => row.action.kind === "thunderMove" && row.action.art === "swordRush")).toBe(true);
   expect(s).toEqual(copy);
   s.nascentSoul.thunder.battle!.hp = 1;
   s.nascentSoul.thunder.battle!.enemy = 1;

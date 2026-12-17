@@ -1,8 +1,12 @@
+import { places, findingHere } from "../field-signs/places";
+import { readSign } from "../field-signs/reading";
+import type { Finding } from "../field-signs/signs";
 import { quoteSettlement, settleResources } from "../economy";
 import type { State } from "../world";
 
 export const terraceHerbs = { herbs: 2 } as const;
 export const traces = {
+  ...places,
   moss: {
     action: "循长痕引一滴水",
     result: "水珠在石纹尽头逆行了三寸。你顺着它走了一遍，鞋面竟没沾水。记下了逆水步，遇到回水还可再试。",
@@ -26,7 +30,7 @@ export function isTraceAction(a: string): a is TraceAction {
   return a.startsWith("entry:") && Object.hasOwn(traces, a.slice(6));
 }
 export function validTraces(value: unknown) {
-  return Array.isArray(value) && value.length > 0 && value.length <= 3 &&
+  return Array.isArray(value) && value.length > 0 && value.length <= Object.keys(traces).length - 1 &&
     value.every(k => typeof k === "string" && Object.hasOwn(traces, k)) &&
     new Set(value).size === value.length && !(value.includes("listen") && value.includes("gather"));
 }
@@ -37,6 +41,7 @@ export function terraceOpportunity(s: State) {
 }
 export function traceError(s: State, trace: Trace) {
   if (s.realm || s.qiJourney.traces?.includes(trace)) return "这道印记已经看过了";
+  if (Object.hasOwn(places,trace)) return findingHere(s,trace as Finding) ? "" : "此处已经看不见那道痕迹";
   if (trace === "moss") return s.adventure.step === "forest" ? "" : "石纹在雾林里";
   if (trace === "mortar") return ["shrine", "home"].includes(s.adventure.step) ? "" : "灯灰在山祠里";
   if (!terraceOpportunity(s)) return "檐下已无水声";
@@ -47,7 +52,7 @@ export function takeTrace(s: State, trace: Trace) {
   if (trace === "listen") s.study++;
   if (trace === "gather") settleResources(s, {}, terraceHerbs);
   (s.qiJourney.traces ??= []).push(trace);
-  const text = traces[trace].result;
+  const text = traces[trace].result + (Object.hasOwn(places,trace) ? readSign(s,trace as Finding) : "");
   s.log.unshift({ month: s.month, kind: "story", text });
   s.log = s.log.slice(0, 180);
   return text;
