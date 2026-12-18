@@ -122,7 +122,7 @@ it("试玩在第一次驾剑的保存与落地演出之后收束", async () => {
   const ending = document.querySelector(".demo-ending");
   expect(ending?.querySelector(".demo-save")?.textContent).toContain("试玩完成");
   expect(ending?.querySelector(".demo-save")?.textContent).toContain("进度已保存");
-  expect(ending?.textContent).toMatch(/完整构建.*云壁.*外海.*天门/);
+  expect(ending?.textContent).toMatch(/完整版.*云壁.*外海.*天门/);
   expect(ending?.textContent).toMatch(/导出.*备份与迁移.*导入/);
   expect(ending?.textContent).not.toMatch(/留界|叩门留法|失门传法|飞升传名/);
   expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
@@ -143,6 +143,11 @@ it("完成档重启可回看试玩结尾，陆路只抵达而不会完成试玩"
   await mount(land);
   expect(land.wayfaring.swordFlight).toBe("practiced");
   expect(document.querySelector(".demo-ending")).toBeNull();
+  const road = document.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!;
+  expect(road.getAttribute("aria-label")).toBe("渡口路图");
+  expect(parseFloat(road.style.left)).toBeGreaterThan(87);
+  await click("渡口路图");
+  expect(document.querySelector(".travel-map, [aria-label='现场操作']")).not.toBeNull();
   app?.unmount();
   const flight = dispatch(practiced, {
     type: "foundationJourney",

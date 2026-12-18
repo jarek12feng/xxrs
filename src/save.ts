@@ -1,3 +1,4 @@
+import { saveFlight, type FlightArchive } from "./demo/flight-archives";
 import { SAVE_VERSION } from './save-version';
 import { migrateSave, repairShortLoopSave, validState, type State } from "./core";
 function database(): Promise<IDBDatabase> {
@@ -57,7 +58,7 @@ export async function load(): Promise<{
     };
   });
 }
-export async function save(state: State, beforeKnock?: State) {
+export async function save(state: State, checkpoint?: State | FlightArchive) {
   if (!validState(state)) throw new Error("拒绝写入非法状态");
   const db = await database();
   return new Promise<void>((resolve, reject) => {
@@ -70,24 +71,21 @@ export async function save(state: State, beforeKnock?: State) {
         return;
       }
       const recognized = read(old.result);
-      if (beforeKnock) {
-        // Entry and its named backup commit together, even after load() recovered the previous generation.
-        const keepDoor = (base: State | null) => {
-          if (!base || base.nascentJourney.ending.snapshot ||
-              JSON.stringify(base) !== JSON.stringify(beforeKnock)) {
-            tx.abort();
-            return false;
-          }
+      if (checkpoint) {
+        // Commit the named slots and the next state together, including after recovery.
+        const archive = (base: State | null) => {
+          const expected = "flight" in checkpoint ? checkpoint.before : checkpoint;
+          if (!base || JSON.stringify(base) !== JSON.stringify(expected)) { tx.abort(); return false; }
+          if ("flight" in checkpoint) return saveFlight(store, checkpoint, state);
+          if (base.nascentJourney.ending.snapshot) { tx.abort(); return false; }
           const id = "archive-knock-" + crypto.randomUUID();
           store.add({format:1, id, savedAt:Date.now(), state:base}, "slot:" + id);
-          return true;
         };
         if (recognized) {
-          if (!keepDoor(recognized)) return;
-        }
-        else {
+          if (archive(recognized) === false) return;
+        } else {
           const previous = store.get("previous");
-          previous.onsuccess = () => keepDoor(read(previous.result));
+          previous.onsuccess = () => archive(read(previous.result));
         }
       }
       if (recognized) store.put(old.result, "previous");

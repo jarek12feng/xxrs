@@ -73,7 +73,8 @@ const inventoryEquipment = ref(false);
 const playtestEnabled = new URLSearchParams(window.location.search).get("playtest") === "1";
 import GameHelp from "./feedback/GameHelp.vue";
 import { build, playableScope } from "./feedback/build";
-import { demoBoundary } from "./demo/scope";
+import type { FlightArchive } from "./demo/flight-archives";
+import { demoBoundary, flightArchive } from "./demo/scope";
 import DemoEnding from "./demo/DemoEnding.vue";
 const PlaytestRecorder = defineAsyncComponent(
   () => import("./playtest/PlaytestRecorder.vue"),
@@ -806,8 +807,8 @@ function resetJourneyView() {
   dossierFromFamilySearch = false;
   targetVisible.value = false;
 }
-async function restoreGame(state: State) {
-  if (await persist(state, undefined, remountStoryForLoadedSave)) {
+async function restoreGame(state: State, checkpoint?: FlightArchive) {
+  if (await persist(state, checkpoint, remountStoryForLoadedSave)) {
     forgetInterruptedPreparation(state, localStorage);
     globalTravel.close();
     resetJourneyView();
@@ -1098,7 +1099,7 @@ async function executeAct(intent: Intent) {
   settlingIntent = settlementField ? intent : undefined;
   const film = commandFilm(old, n, intent);
   // Reserve the screen after saving but before the new scene starts its own short animation.
-  const ok = await persist(n, beforeKnock, film ? () => { cinema.show(film); } : undefined);
+  const ok = await persist(n, beforeKnock ?? flightArchive(old, n), film ? () => { cinema.show(film); } : undefined);
   settlingIntent = undefined;
   if (!ok) {
     freshSeal.value = null;
@@ -1623,6 +1624,7 @@ onUnmounted(() => {
 </script>
 <template>
   <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"
+    :notice="notice" @revisit="restoreGame($event, { before: game, flight: 'return' })"
     @download="download(game, '-试玩存档')" @title="returnToTitle" />
   <AscensionPanel v-if="game && activeAscension" :game="game" :busy="ui.busy" :notice="notice" @act="act" />
   <div v-if="globalTravelRoute && game" class="overlay" role="dialog" aria-modal="true" aria-label="剧情旅行">

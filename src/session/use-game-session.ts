@@ -26,11 +26,11 @@ export function useGameSession(
       ready.value = true;
     }
   }
-  async function persist(state: State, beforeKnock?: State, beforePublish?: () => void) {
+  async function persist(state: State, checkpoint?: Parameters<typeof save>[1], beforePublish?: () => void) {
     if (busy.value) return false;
     busy.value = true;
     try {
-      await storage.save(state, beforeKnock);
+      await storage.save(state, checkpoint);
       beforePublish?.();
       game.value = state;
       notice.value = "";

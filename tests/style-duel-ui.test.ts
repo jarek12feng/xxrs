@@ -117,11 +117,11 @@ it("只有本合长春守势确实耗草且超限时才提示，调整额度后�
   })});
   app.mount(host);
   try {
-    expect(host.textContent).toContain("本合守势需草");
+    expect(host.textContent).toContain("允许用草后，守势可恢复气势");
     expect(host.querySelector(".first-choice")?.textContent).toContain("先出反击");
     cost.value = 0;
     await nextTick();
-    expect(host.textContent).not.toContain("本合守势需草");
+    expect(host.textContent).not.toContain("允许用草后，守势可恢复气势");
     cost.value = 1;
     const budget = host.querySelector<HTMLSelectElement>("[aria-label=本场灵草上限]")!;
     await nextTick();
@@ -134,7 +134,7 @@ it("只有本合长春守势确实耗草且超限时才提示，调整额度后�
     budget.value="1";
     budget.dispatchEvent(new Event("change"));
     await nextTick();
-    expect(host.textContent).not.toContain("本合守势需草");
+    expect(host.textContent).not.toContain("允许用草后，守势可恢复气势");
     expect(host.querySelector(".first-choice")?.textContent).toContain("先出守势");
     expect(onMove).not.toHaveBeenCalled();
   } finally { app.unmount(); host.remove(); }

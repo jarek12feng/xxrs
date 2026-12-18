@@ -650,7 +650,9 @@ const hotspots = computed(() => [
   },
   { id: "prepare", label: "随身行囊", actorControl: carriesPack.value, x: inWellRoom.value ? 31 : atFerry.value ? 36 : 23, y: 76 },
   ...(props.mode !== "board"
-    ? [{ id: "road", label: atInn.value ? "檐下三岔路牌" : atFerryShore.value ? "渡口路图" : "山路与去向", x: 77, y: 49 }]
+    ? [atFerryShore.value
+        ? { id: "road", label: "渡口路图", x: 91, y: 58, hitArea: { x: 91, y: 58, width: 9, height: 12 } }
+        : { id: "road", label: atInn.value ? "檐下三岔路牌" : "山路与去向", x: 77, y: 49 }]
     : []),
   ...(props.mode === "journey" && pact.value.visible
     ? [{ id: "pact", label: "照玄之约", x: atFerryShore.value ? 63 : 82, y: atFerryShore.value ? 92 : 67 }]

@@ -44,7 +44,7 @@ it("默认收起高级编排，长春临时推荐保留原方案，允许用草�
     await s.click("恢复原方案");
     expect(s.host.querySelector(".first-choice")?.textContent).toContain("先出破绽反击");
     await s.click("主修推荐");
-    await s.click("上限设为 3 株");
+    await s.click("允许使用 3 株");
     const first = s.host.querySelector(".first-choice")!.textContent!;
     expect(first).toContain("耗草 1");
     expect(s.onMove).not.toHaveBeenCalled();
@@ -65,6 +65,9 @@ it("零用草时预告并使用当合引锋，不把接招写进固定招序", a
   const s = mount(rock());
   try {
     expect(s.host.querySelector(".first-choice")?.textContent).toContain("引锋入鞘 · 不耗草");
+    expect(s.host.textContent).toContain("本场最多用草");
+    expect(s.host.textContent).not.toContain("本合守势需草");
+    expect(s.host.textContent).toContain("允许用草后，守势可恢复气势");
     expect(s.host.querySelector('.sequence option[value="drawEdge"]')).toBeNull();
     await s.click("开始斗法");
     await vi.advanceTimersByTimeAsync(210);

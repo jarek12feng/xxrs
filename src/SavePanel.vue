@@ -1,20 +1,32 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, shallowRef } from "vue";
 import type { State } from "./core";
+import { techniques } from "./techniques/catalog";
+import { sites } from "./wayfaring/routes";
+import { travelLocation } from "./wayfaring/rules";
 import { realmStageLabel } from "./progression";
 import { listSlots, readSlot, writeSlot } from "./save-slots";
 const props = defineProps<{ game: State | null; busy: boolean }>();
 const emit = defineEmits<{ restore: [state: State] }>();
-const rows = ref<Awaited<ReturnType<typeof listSlots>>>([]),
+const rows = shallowRef<Awaited<ReturnType<typeof listSlots>>>([]),
   working = ref(false),
   message = ref("");
 const confirmation = ref<{ kind: "save" | "load"; id: string } | null>(null);
+function slotLabel(id: string) {
+  if (id.startsWith("manual-")) return "存档 " + id.slice(-1);
+  if (id.startsWith("archive-knock-")) return "正式叩门前";
+  if (id.startsWith("archive-flight-")) return "首次御剑前";
+  if (id.startsWith("archive-arrival-")) return "试玩完成";
+  return "旅程备份";
+}
 async function refresh() {
   rows.value = await listSlots();
 }
 onMounted(() => refresh().catch((e) => (message.value = String(e))));
+const confirmationBox = ref<HTMLElement>();
 function request(kind: "save" | "load", id: string) {
   confirmation.value = { kind, id };
+  nextTick(() => confirmationBox.value?.focus());
 }
 async function execute() {
   const choice = confirmation.value;
@@ -37,12 +49,27 @@ async function execute() {
     working.value = false;
   }
 }
-const find = (id: string) => rows.value.find((r) => r.id === id);
+const cards = computed(() => {
+  const index = new Map(rows.value.map(r => [r.id, r.slot]));
+  const archives = rows.value.filter(r => r.id.startsWith("archive-"))
+    .sort((a,b) => (b.slot?.savedAt ?? 0) - (a.slot?.savedAt ?? 0));
+  return ["manual-1", "manual-2", "manual-3", ...archives.map(r => r.id)].map(id => {
+    const slot = index.get(id);
+    const state = slot?.state;
+    const info = state && (id.startsWith("archive-flight-") || id.startsWith("archive-arrival-"))
+      ? [state.journey.main && techniques[state.journey.main].name, sites[travelLocation(state)].name].filter(Boolean).join(" · ")
+      : "";
+    return { id, slot, info, occupied: index.has(id) };
+  });
+});
+const selected = computed(() => cards.value.find(card => card.id === confirmation.value?.id));
 </script>
 <template>
   <p>行动会自动保存。手动存档保留到你明确覆盖为止。</p>
   <p v-if="message" role="status">{{ message }}</p>
-  <div v-if="confirmation" class="save-confirm" role="alert">
+  <div v-if="confirmation && selected" ref="confirmationBox" class="save-confirm" role="alert" tabindex="-1">
+    <strong>{{ slotLabel(selected.id) }}<template v-if="selected.slot"> · {{ selected.slot.state.name }}
+      <template v-if="selected.info"> · {{ selected.info }}</template> · 第 {{ selected.slot.state.month }} 月</template></strong>
     <p>
       {{
         confirmation.kind === "load"
@@ -56,41 +83,36 @@ const find = (id: string) => rows.value.find((r) => r.id === id);
     <button :disabled="working" @click="confirmation = null">取消</button>
   </div>
   <article
-    v-for="id in [
-      'manual-1',
-      'manual-2',
-      'manual-3',
-      ...rows.filter((r) => r.id.startsWith('archive-')).map((r) => r.id),
-    ]"
+    v-for="{ id, slot, info, occupied } in cards"
     :key="id"
     class="save-card"
   >
     <div class="save-seal" aria-hidden="true">
-      {{ find(id)?.slot?.state.name.slice(0, 1) || (find(id) ? "封" : "空") }}
+      {{ slot?.state.name.slice(0, 1) || (occupied ? "封" : "空") }}
     </div>
     <div>
       <h3>
-        {{ id.startsWith("manual-") ? "存档 " + id.slice(-1) : id.startsWith("archive-knock-") ? "正式叩门前" : "旅程备份" }} ·
+        {{ slotLabel(id) }} ·
         {{
-          find(id)?.slot?.state.name ||
-          (find(id) ? "无法识别，请保留原档" : "空位置")
+          slot?.state.name ||
+          (occupied ? "无法识别，请保留原档" : "空位置")
         }}
       </h3>
-      <p v-if="find(id)?.slot">
-        {{ realmStageLabel(find(id)!.slot!.state) }} · 第
-        {{ find(id)!.slot!.state.month }} 月 ·
-        {{ new Date(find(id)!.slot!.savedAt).toLocaleString() }}
+      <p v-if="slot">
+        {{ realmStageLabel(slot.state) }} · <template v-if="info">{{ info }} · </template>第
+        {{ slot.state.month }} 月 ·
+        {{ new Date(slot.savedAt).toLocaleString() }}
       </p>
     </div>
     <button
       v-if="id.startsWith('manual-')"
-      :disabled="!game || busy || working || (!!find(id) && !find(id)?.slot)"
+      :disabled="!game || busy || working || (occupied && !slot)"
       @click="request('save', id)"
     >
       保存
     </button>
     <button
-      :disabled="!find(id)?.slot || busy || working"
+      :disabled="!slot || busy || working"
       @click="request('load', id)"
     >
       读取

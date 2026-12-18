@@ -243,14 +243,16 @@ onBeforeUnmount(() => {
           <span v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }} · {{ firstChoice.forecast?.herbs ? '耗草 ' + firstChoice.forecast.herbs + ' 株' : '不耗草' }}</span>
         </div>
         <button v-if="school && customized" type="button" @click="toggleRecommendation">{{ usingStyle ? '恢复原方案' : '本场用主修推荐' }}</button>
-        <label>最多用草
+        <label>本场最多用草
           <select v-model="limit" aria-label="本场灵草上限">
             <option v-for="n in Math.min(herbs,18) + 1" :key="n" :value="n-1">{{ n-1 }} 株</option>
           </select>
         </label>
-        <button v-if="guardOverLimit && !limit && shortBudget" type="button" class="warning allow-herbs"
-          @click="limit = shortBudget">本合守势需草 · 上限设为 {{ shortBudget }} 株</button>
-        <small v-else-if="guardOverLimit" class="warning">本合守势需草，暂不选</small>
+        <template v-if="guardOverLimit && !limit && shortBudget">
+          <small>允许用草后，守势可恢复气势</small>
+          <button type="button" class="allow-herbs" @click="limit = shortBudget">允许使用 {{ shortBudget }} 株</button>
+        </template>
+        <small v-else-if="guardOverLimit">用草额度不足，暂不选守势</small>
       </div>
       <details v-if="!usingStyle" class="advanced">
         <summary>高级编排<span>{{ plan.name || '方案 ' + (book.active + 1) }} · 招序与应变</span></summary>
