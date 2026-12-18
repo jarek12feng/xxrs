@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { grantTechnique } from "../techniques";
 import { plans } from "./content";
 import type { State } from "../world";
@@ -23,7 +24,7 @@ export function companionshipError(s: State) {
     return "先处理眼前之事或结束交锋";
   if (s.social.gender === "male" && Number(s.version) >= 22) return "请到听松行前居，与苏婉宁商议行程";
   if (s.realm < 1) return "筑基后才能承受这段险路的灵流";
-  if (s.age < 216) return "成年后再与同行者相约";
+  if (s.age < adultAgeMonths) return "成年后再与同行者相约";
   if (!s.social.met || !s.social.gender) return "先在山门外相识，无需定情";
   return "";
 }
@@ -174,7 +175,7 @@ export function validCompanionship(s: State): boolean {
     return false;
   if (q.stage === "unstarted")
     return q.method === null && q.plan === null && q.last === "";
-  if (!s.social.met || !s.social.gender || s.realm < 1 || s.age < 216)
+  if (!s.social.met || !s.social.gender || s.realm < 1 || s.age < adultAgeMonths)
     return false;
   if (q.stage === "prepare") return q.method === null && q.plan === null;
   if (!q.method || !s.journey.known.includes("guard")) return false;

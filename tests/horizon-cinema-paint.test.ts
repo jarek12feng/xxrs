@@ -43,6 +43,7 @@ function studio() {
 
 it.each([
   ["male", false, "heroes"],
+  ["male", true, "steps"],
   ["female", false, "heroine"],
   ["female", true, "steps"],
 ] as const)(
@@ -63,6 +64,11 @@ it.each([
       900,
     ]);
     paint(15);
+    expect(draws.some(([src]) => src === "/art/hero-life/golden-flight.webp")).toBe(
+      gender === "male" && !steps,
+    );
+    if (steps || gender !== "male")
+      expect(loaded).not.toContain("/art/hero-life/golden-flight.webp");
     expect(draws.some((x) => x[0] === "/art/horizon-cinema/ship.webp")).toBe(
       true,
     );
@@ -77,6 +83,14 @@ it.each(["male", "female"] as const)(
   async (gender) => {
     const { canvas, draws } = studio();
     const paint = await prepareHorizon(canvas, "nascent", gender);
+    const after = "/art/hero-life/nascent-flight.webp";
+    paint(25);
+    expect(draws.splice(0).some(([src]) => src === after)).toBe(gender === "male");
+    paint(0);
+    expect(draws.some(([src]) => src === after)).toBe(false);
+    expect(draws.splice(0).some(([src]) => src === "/art/hero-life/golden-meditate.webp")).toBe(
+      gender === "male",
+    );
     for (const [t, key] of [
       [0, "lightning-strike-v1"],
       [7, "orb"],

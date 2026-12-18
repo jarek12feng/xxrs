@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "./hero-age";
 import { companionIntroduction, meetReply } from "./companion-voice";
 import { teachCart, training, validCartLesson, type CartCommand, type CartLesson } from "./arena/cart-banner";
 import { bridgeResult, haulBridge, validEddy, type BridgeLesson, type BridgeCommand } from "./arena/bridge-eddy";
@@ -227,7 +228,7 @@ export function relationshipGoal(s: State) {
     return mainlineRomanceReady(s)
       ? "共同历险后已按约重逢；成年后可表达心意，也可继续同道。"
       : "与她同行历练，修订路图，再约重逢之期。";
-  if (s.age < 216)
+  if (s.age < adultAgeMonths)
     return "成年并筑基后，可在山门外结识新的同行者。眼下先走好自己的修行路。";
   if (!s.social.met && s.realm < 1)
     return "筑基后可前往山门外相识。路旁见闻可以随缘阅读，不影响突破。";
@@ -426,7 +427,7 @@ export function arenaPrizeText(s: State, opponent: number) {
   return `${name}已会，折为灵石 ${duplicateValue}，连同胜赏共得灵石 ${arenaPrize(s, opponent).stones}${title ? "，获" + title : ""}`;
 }
 export function arenaError(s: State) {
-  if (s.age < 216) return "年满十八岁后可参加";
+  if (s.age < adultAgeMonths) return "年满十八岁后可参加";
   if (s.social.arena.wins >= 3) return "本届三位对手皆已胜过，奖赏已领";
 
   if (s.injury > 0) return "擂台不接纳负伤参赛，先养伤";
@@ -561,7 +562,7 @@ export function dispatchSocial(
       note(s, `${originNotes[c.origin].title}：${originNotes[c.origin].body}`);
       return accept();
     case "background":
-      if (!s.social.met || !s.social.gender || s.age < 216) return input;
+      if (!s.social.met || !s.social.gender || s.age < adultAgeMonths) return input;
       open(s, "background");
       return accept();
     case "identity":
@@ -571,7 +572,7 @@ export function dispatchSocial(
       return accept();
     case "visit":
       if (s.social.gender === "male") return input;
-      if (!s.social.gender || s.social.met || s.age < 216 || s.realm < 1)
+      if (!s.social.gender || s.social.met || s.age < adultAgeMonths || s.realm < 1)
         return input;
       if (!travel()) return accept();
       open(s, "meet");
@@ -580,7 +581,7 @@ export function dispatchSocial(
       if (
         !["walk", "night", "watch"].includes(c.outing) ||
         outingError(s, c.outing) ||
-        s.age < 216
+        s.age < adultAgeMonths
       )
         return input;
       if (!travel()) return accept();
@@ -593,7 +594,7 @@ export function dispatchSocial(
         (!mainlineRomanceReady(s) &&
           (s.social.memories.length !== 3 || s.social.affection < 50)) ||
         s.social.bonded ||
-        s.age < 216
+        s.age < adultAgeMonths
       )
         return input;
       open(s, "pledge");
@@ -752,7 +753,7 @@ export function validSocial(s: State): boolean {
     r.met
       ? !r.gender ||
         !int(r.metMonth, s.month) ||
-        (s.age < 216 && !hasMainlineMeeting(s)) ||
+        (s.age < adultAgeMonths && !hasMainlineMeeting(s)) ||
         r.affection < 8
       : r.metMonth !== null ||
         r.affection !== 0 ||
@@ -762,7 +763,7 @@ export function validSocial(s: State): boolean {
     return false;
   if (
     r.bonded &&
-    (s.age < 216 ||
+    (s.age < adultAgeMonths ||
       (!mainlineRomanceReady(s) &&
         (r.memories.length !== 3 || r.affection < 50)))
   )
@@ -800,7 +801,7 @@ export function validSocial(s: State): boolean {
     )
   )
     return false;
-  if (r.answers.pledge==="friends" && (Number(s.version)<100 || !hasMainlineMeeting(s) || s.age<216 ||
+  if (r.answers.pledge==="friends" && (Number(s.version)<100 || !hasMainlineMeeting(s) || s.age<adultAgeMonths ||
       !s.foundationJourney.reunion || s.foundationJourney.rescue!==4 || parting(s) || r.scene?.kind==="pledge")) return false;
   if (r.answers.meet === "bridge" && !hasMainlineMeeting(s)) return false;
   if (r.answers.meet === "recognize" && !recognizedOrigin(s)) return false;
@@ -855,7 +856,7 @@ export function validSocial(s: State): boolean {
       s.status !== "alive" ||
       s.pending ||
       !r.gender ||
-      s.age < 216 ||
+      s.age < adultAgeMonths ||
       r.scene.id !== `${s.life}:${s.month}:heart:${r.scene.kind}`
     )
       return false;

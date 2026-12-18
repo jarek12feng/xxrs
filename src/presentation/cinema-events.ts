@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import type { Intent, State } from "../core";
 import type { MilestoneFeedback } from "../milestone-feedback";
 import type { Screening } from "./cinema";
@@ -18,6 +19,12 @@ export function journeyFilm(before: State, after: State) {
 }
 
 export function commandFilm(before: State, after: State, intent: Intent): Screening | undefined {
+  // Only an elapsed month in this life can cross the threshold. Restores,
+  // starting a new life and breakthroughs have their own presentation.
+  if (before.life === after.life && before.status === "alive" && after.status === "alive" &&
+      before.realm === 0 && after.realm === 0 && after.social.gender === "male" &&
+      after.month > before.month && before.age < adultAgeMonths && after.age >= adultAgeMonths)
+    return { kind: "comingOfAge" };
   if (intent.type === "nascentJourney") {
     const kind = journeyFilm(before, after);
     if (kind) return { kind };
@@ -36,10 +43,10 @@ export function openedWell(before: State, after: State) {
 export function milestoneFilm(event?: MilestoneFeedback): Screening | undefined {
   switch (event?.kind) {
     case "foundation":
-    case "golden": return { kind: event.kind, years: event.horizon?.years };
+    case "golden": return { kind: event.kind, years: event.horizon?.years, beforeSeated: event.beforeSeated };
     case "covenant": return event.vowPartner === "yin"
       ? { kind: "yinVow", variant: event.token }
-      : { kind: "vow", variant: event.token, promise: event.promise };
+      : { kind: "vow", variant: event.token, promise: event.promise, vowAttire: event.vowAttire };
     case "farewell": return { kind: "farewell", variant: event.atDike ? "dike" : undefined };
   }
 }

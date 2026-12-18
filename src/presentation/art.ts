@@ -1,3 +1,5 @@
+import { adultAgeMonths } from "../hero-age";
+
 // Presentation-only IDs. Never persist URLs or derive game rules from artwork.
 export type CharacterId =
   | "hero-male-youth"
@@ -31,7 +33,6 @@ const poses: Record<CharacterId, readonly Pose[]> = {
   raider: ["idle", "attack", "hurt"],
   golem: ["idle", "attack", "hurt"],
 };
-export const adultAgeMonths = 20 * 12;
 type HeroState = { social: { gender?: string | null }; realm: number; age: number };
 
 /** Prefer the live state. Replays may supply the age shown by their own clock. */

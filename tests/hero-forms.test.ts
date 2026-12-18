@@ -14,15 +14,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("少年开局，男主二十岁按境界换肖像，坏图退回当下衣冠", async () => {
-  const props = shallowRef({ gender: "male", realm: 0, age: 192 });
+it("少年开局，男主十八岁按境界换肖像，坏图退回当下衣冠", async () => {
+  const props = shallowRef({ gender: "male", realm: 0, age: 168 });
   const host = document.createElement("div");
   const app = createApp({ render: () => h(HeroPortrait, props.value) });
   app.mount(host);
   const src = () => host.querySelector("img")!.getAttribute("src");
   try {
     expect(src()).toBe("/art/hero-life/youth-portrait.webp");
-    props.value = { ...props.value, age: 239 };
+    props.value = { ...props.value, age: 215 };
     await nextTick();
     expect(src()).toBe("/art/hero-life/youth-portrait.webp");
     for (const [realm, outfit] of [
@@ -34,7 +34,7 @@ it("少年开局，男主二十岁按境界换肖像，坏图退回当下衣冠"
       props.value = {
         gender: "male",
         realm,
-        age: 240 + realm * 1000,
+        age: 216 + realm * 1000,
       };
       await nextTick();
       expect(src()).toBe("/art/hero-life/" + outfit + "-portrait.webp");

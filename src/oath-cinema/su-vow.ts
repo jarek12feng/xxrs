@@ -10,10 +10,10 @@ export function suVowLine(variant?: string, promise?: PromiseKind) {
   return "再陪我看一会儿江灯吧。";
 }
 
-export async function suVowArt() {
+export async function suVowArt(wardrobe: string) {
   const [steps, touch, gaze, embrace, together] = await Promise.all([
-    load("oath-cinema/steps"), load("oath-cinema/touch"), load("oath-cinema/gaze"),
-    load("oath-cinema/embrace").catch(() => undefined), load("oath-cinema/together"),
+    load("oath-cinema/steps"), load(wardrobe + "touch"), load(wardrobe + "gaze"),
+    load(wardrobe + "embrace").catch(() => undefined), load(wardrobe + "together"),
   ]);
   return { steps, touch, gaze, embrace, together };
 }

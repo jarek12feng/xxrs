@@ -101,3 +101,49 @@ it("飞升回望药舟，过门后石阶只余泥印", async () => {
   expect(end).not.toContain("female.webp");
   expect(loaded.some((s) => /path|handoff/.test(s))).toBe(false);
 });
+
+it("男主登阶后短暂回到药舟，仰望姿态与开场相同，回看不改变收尾", async () => {
+  const { canvas, frame, loaded } = studio();
+  const gate = await prepareGate(canvas, "gate", "male");
+  const held = frame(gate, 20);
+  const glance = frame(gate, 16.3);
+  expect(loaded.filter(path => path.endsWith("/boy.webp"))).toEqual([
+    "/art/cloud-prologue/boy.webp",
+  ]);
+  expect(glance.map(d => d.name)).toEqual(
+    expect.arrayContaining(["river.webp", "boat.webp", "boy.webp"]),
+  );
+  expect(glance.find(d => d.name === "boy.webp")!.coords.slice(0, 4)).toEqual([955, 0, 955, 823]);
+  expect(glance.some(d => d.name === "male.webp")).toBe(false);
+  for (const t of [15.5, 17.6]) {
+    expect(frame(gate, t).map(d => d.name)).toEqual(
+      expect.arrayContaining(["male.webp", "boy.webp"]),
+    );
+  }
+  for (const t of [14.9, 18, 20]) {
+    const names = frame(gate, t).map(d => d.name);
+    expect(names).toContain("male.webp");
+    expect(names).not.toContain("boy.webp");
+  }
+  expect(frame(gate, 16.3)).toEqual(glance);
+  expect(frame(gate, 20)).toEqual(held);
+});
+
+it("只有男主天门重现需要少年图，缺图仍可停在门前", async () => {
+  const { canvas, frame, loaded } = studio();
+  await prepareGate(canvas, "gate", "female");
+  for (const end of ["teach", "stay", "ascend"] as const) {
+    await prepareGate(canvas, end, "male");
+  }
+  expect(loaded.some(path => path.endsWith("/boy.webp"))).toBe(false);
+  vi.stubGlobal("Image", class {
+    src = "";
+    async decode() {
+      if (this.src.endsWith("/boy.webp")) throw new Error("故障注入");
+    }
+  });
+  const gate = await prepareGate(canvas, "gate", "male");
+  for (const t of [16, 20]) {
+    expect(frame(gate, t).map(d => d.name)).toContain("male.webp");
+  }
+});

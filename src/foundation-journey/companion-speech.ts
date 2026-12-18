@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { companionIntimacy } from "../companion-voice";
 import { parting } from "./tide-cliff/record";
 import { poolHere } from "./moon/record";
@@ -23,7 +24,7 @@ export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
   if (ferryCompanionPresent(s)) return q.heroine.purpose === "none"
     ? "水底还有一级。你若下去，我给你看绳。井里有什么值得你走这一趟？"
-    : ferryPurposeReplies[q.heroine.purpose]+(s.age>=216&&!s.social.bonded&&!q.cliff?.token?" 手伸过来，给我量一量。":"");
+    : ferryPurposeReplies[q.heroine.purpose]+(s.age>=adultAgeMonths&&!s.social.bonded&&!q.cliff?.token?" 手伸过来，给我量一量。":"");
   if (q.location === "home" && parting(s)) return "公图我会照常校的。劳道友把量好的那段放在桌上吧。";
   if(q.location==="home" && q.bond==="promised")return "我已经签好啦。你慢慢想，想好了再落笔。我陪你坐会儿。";
   if(q.location==="home" && companionIntimacy(s) === "spouse")

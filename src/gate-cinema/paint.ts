@@ -1,6 +1,6 @@
 import { ease, layer, mist } from "../horizon-cinema/layers";
 import { actor, threshold, veil, type Appearance } from "./threshold";
-import { waterway } from "./river";
+import { waterway, firstGlimpse } from "./river";
 import { footprints, homeward } from "./after";
 import { lesson } from "./lesson";
 
@@ -13,7 +13,7 @@ export async function prepareGate(
 ): Promise<(seconds: number) => void> {
   const c = canvas.getContext("2d", { alpha: false });
   if (!c) throw new Error("无法绘制天门");
-  const [gate, sheet, cloud, river, boat, path, prints, teach] =
+  const [gate, sheet, cloud, river, boat, path, prints, teach, boy] =
     await Promise.all([
       layer("cloud-prologue/gate"),
       layer("gate-cinema/" + gender),
@@ -25,6 +25,9 @@ export async function prepareGate(
       kind === "stay" ? layer("gate-cinema/path") : undefined,
       kind === "ascend" ? layer("cloud-prologue/prints") : undefined,
       kind === "teach" ? lesson(c) : undefined,
+      kind === "gate" && gender === "male"
+        ? layer("cloud-prologue/boy").catch(() => undefined)
+        : undefined,
     ]);
   const draw = actor(c, sheet, gender);
   const door = threshold(c, gate, cloud, draw);
@@ -38,7 +41,11 @@ export async function prepareGate(
     c.save();
     if (kind === "gate") {
       if (t < 4.5) waters!(t, false);
-      else door(t - 20);
+      else {
+        const echo = boy ? ease(t, 15.2, 15.85) - ease(t, 17.2, 17.9) : 0;
+        if (echo < 1) door(t - 20);
+        if (echo > 0) firstGlimpse(c, river!, cloud, boat!, boy!, t - 15.2, echo);
+      }
       veil(c, ease(t, 3.7, 4.5) - ease(t, 4.5, 5.7), "#e1eff4");
     } else if (kind === "ascend") {
       if (t < 9.85) door(t, ease(t, 2.1, 7.4));

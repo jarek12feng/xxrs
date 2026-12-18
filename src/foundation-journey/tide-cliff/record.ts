@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../../hero-age";
 import { learnedSkill, skillKeys, type GateSkill } from "./preparation";
 import type { State } from "../../world";
 
@@ -109,7 +110,7 @@ export function validCliff(s: State) {
     s.realm < 1 ||
     s.social?.gender !== "male" ||
     !s.social.met ||
-    s.age < 216 ||
+    s.age < adultAgeMonths ||
     !q.heroine ||
     q.heroine.meeting === "none"
   )

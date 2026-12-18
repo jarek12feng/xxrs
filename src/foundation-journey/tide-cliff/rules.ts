@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../../hero-age";
 import type { State } from "../../world";
 import { activityInterruption } from "../../scene-activity";
 import {
@@ -16,7 +17,7 @@ export function cliffPlace(s: State) {
     c = q.cliff;
   if (
     s.social.gender !== "male" ||
-    s.age < 216 ||
+    s.age < adultAgeMonths ||
     !s.social.met ||
     !q.heroine ||
     q.heroine.meeting === "none" ||

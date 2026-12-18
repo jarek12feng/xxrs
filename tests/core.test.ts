@@ -182,7 +182,7 @@ describe("筑基篇", () => {
     expect(migrated.archive).toEqual(old);
     expect(advance(migrated)).toBe(migrated);
     const fresh = run(migrated, { type: "beginChapter", path: "sword" });
-    expect(fresh.age).toBe(192);
+    expect(fresh.age).toBe(168);
     expect(fresh.archive).toEqual(old);
     expect(validState(fresh)).toBe(true);
     expect(() => migrateSave({ version: SAVE_VERSION + 1 })).toThrow();

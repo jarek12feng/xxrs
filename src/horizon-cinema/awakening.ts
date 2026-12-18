@@ -1,4 +1,5 @@
 import { ease, layer, light, mist, plate, pose, type Context } from "./layers";
+import { flightProfile } from "./flight";
 
 const tau = 2 * Math.PI;
 // Every two neighbouring shards share a jagged seam, so their motion starts at the visible cracks.
@@ -115,7 +116,7 @@ export async function awakening(
   wall: HTMLImageElement,
   gender: string,
 ) {
-  const [storm, clear, bolt, hero, soul, orb, valley] = await Promise.all([
+  const [storm, clear, bolt, hero, soul, orb, valley, flight] = await Promise.all([
     layer("nascent-tribulation/tribulation-platform-v1"),
     layer("nascent-tribulation/tribulation-cleared-v1"),
     layer("nascent-tribulation/lightning-strike-v1"),
@@ -127,6 +128,7 @@ export async function awakening(
     layer("soul"),
     layer("orb"),
     layer("valley"),
+    gender === "male" ? flightProfile(3) : undefined,
   ]);
   const drawCore = breakCore(c, orb);
   return (t: number) => {
@@ -197,6 +199,20 @@ export async function awakening(
       c.globalAlpha = horizon;
       plate(c, valley, 1.53 - 0.51 * ease(t, 16, 25), 830, 320);
       mist(c, cloud, 1190 + (t - 17) * 47, 335, 950, 0.38);
+      if (flight) {
+        // Let the two threads of consciousness cross the mountains before
+        // pulling back to reveal the newly awakened traveller.
+        const reveal = ease(t, 20.6, 23.1);
+        if (reveal > 0) {
+          const pull = ease(t, 20.6, 25);
+          c.save();
+          c.globalAlpha *= reveal;
+          const x = 182 + 226 * pull, y = 502 - 68 * pull;
+          light(c, x, y, 420, .45);
+          flight(c, x, y, 561 - 182 * pull);
+          c.restore();
+        }
+      }
       mist(c, cloud, 667 - (t - 17) * 84, 627, 980, 0.4);
       c.restore();
     }

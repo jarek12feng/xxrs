@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "./hero-age";
 import { archiveMargin, homeAccount, shrineOath } from "./mist-return";
 import { combatSense } from "./spirit";
 import { evaluateEquipment } from "./equipment";
@@ -395,7 +396,7 @@ export function mistError(s: State, action: MistAction): string {
     if (m.partner === action) return "已经约好同行方式";
     if (
       action === "companion" &&
-      (!s.social.met || !s.social.gender || s.age < 216)
+      (!s.social.met || !s.social.gender || s.age < adultAgeMonths)
     )
       return "先在人物关系中结识成年异性同行者；也可邀陆迟或独行";
   }
@@ -636,7 +637,7 @@ export function validMist(s: State): boolean {
     typeof m.result === "string" &&
     m.result.length < 2200 &&
     (m.partner !== "companion" ||
-      (s.social.met && !!s.social.gender && s.age >= 216)) &&
+      (s.social.met && !!s.social.gender && s.age >= adultAgeMonths)) &&
     (m.firstRoute === "none"
       ? !m.garden && !m.station
       : m.partner !== "none") &&

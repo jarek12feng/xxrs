@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { yuCartMemory } from "../expedition/cart-history";
 import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
 import { inheritanceUse, wellForms } from "./ferry-passage";
@@ -167,7 +168,7 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.reunion = true;
       if(shen)s.social.affection=Math.min(100,s.social.affection+10);
       q.last = reunionReceipt(s);
-      if(shen&&s.age>=216&&!s.social.bonded)q.last+="窗下却多了一只青玉盘，压着两张连号的船票。她伸手去收，指尖停在另一张票上。";
+      if(shen&&s.age>=adultAgeMonths&&!s.social.bonded)q.last+="窗下却多了一只青玉盘，压着两张连号的船票。她伸手去收，指尖停在另一张票上。";
       s.study = Math.min(4, s.study + 1);
       return;
     case "oldFriend":

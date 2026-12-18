@@ -2,6 +2,8 @@ import { expect, it, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { createGame, dispatch, validState } from "../src/core";
 import { save, load } from "../src/save";
+import { canTakeFlag } from "../src/arena/escort-flag";
+import { arenaError } from "../src/social";
 import { demoBoundary } from "../src/demo/scope";
 import { demoJourney } from "../tools/demo-journey";
 
@@ -16,6 +18,12 @@ it.each([
   (main, route, relic) => {
     const { steps, finish } = demoJourney(main);
     expect(finish.social.gender).toBe("male");
+    expect(steps.every(({ game }) => game.age === 14 * 12 + game.month)).toBe(true);
+    const young = steps.filter(({ game }) => game.age < 18 * 12);
+    expect(young.some(({ game }) => game.expedition.cleared > 0)).toBe(true);
+    expect(young.every(({ game }) => !canTakeFlag(game) &&
+      arenaError(game) === "年满十八岁后可参加")).toBe(true);
+    expect(steps.some(({ game }) => canTakeFlag(game))).toBe(true);
     expect(finish.foundationJourney.heroine.meeting).toBe("insight");
     expect(finish.expedition.cleared).toBe(3);
     expect(finish.adventure.road.surveyed).toBe(true);

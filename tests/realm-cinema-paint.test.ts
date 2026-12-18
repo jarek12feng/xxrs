@@ -36,6 +36,8 @@ describe("realm cutscene rendering", () => {
     const loaded: string[] = [];
     vi.stubGlobal("Image", class {
       src = "";
+      width = 1024;
+      height = 1536;
       async decode() {
         expect(existsSync("public" + this.src)).toBe(true);
         loaded.push(this.src);
@@ -54,6 +56,14 @@ describe("realm cutscene rendering", () => {
     const head = at(0);
     expect(head).toContainEqual(["drawImage", expect.objectContaining({ src: "/art/realm-cinema/" + start + ".webp" }), 0, 0, 1600, 900]);
     const sample = at(focus);
+    if (gender === "female") {
+      expect(loaded.some(src => src.startsWith("/art/hero-life/"))).toBe(false);
+    } else if (kind === "golden") {
+      expect(at(18)).toContainEqual([
+        "drawImage", expect.objectContaining({ src: "/art/hero-life/golden-flight.webp" }),
+        expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number),
+      ]);
+    }
     if (kind === "foundation") {
       for (const t of [3.75, 7.45, 12.4]) {
         const transition = at(t);
@@ -72,5 +82,29 @@ describe("realm cutscene rendering", () => {
     }
     expect(at(duration)).toContainEqual(["drawImage", expect.objectContaining({ src: "/art/realm-cinema/" + end + ".webp" }), 0, 0, 1600, 900]);
     expect(at(focus)).toEqual(sample);
+  });
+
+  it.each(["youth", "qi"])("筑基前沿用%s，莲台凝实时才换上筑基衣冠，倒放仍落在同一座面", async (outfit) => {
+    const before = "/art/hero-life/" + outfit + "-meditate.webp";
+    vi.stubGlobal("Image", class { src = ""; async decode() {} });
+    vi.stubGlobal("document", { createElement: () => recorder().canvas });
+    const { calls, canvas } = recorder();
+    const draw = await prepareRealm(canvas, "foundation", "male", before);
+    function costume(t: number) {
+      draw(t);
+      const [, image, , y, w, h] = calls.splice(0).find(([, img]) =>
+        (img as HTMLImageElement)?.src?.endsWith("-meditate.webp"))! as
+        [string, HTMLImageElement, number, number, number, number];
+      expect(h / w).toBeCloseTo(512 / 384);
+      return { src: image.src, seat: y + h * 506 / 512 };
+    }
+    const early = costume(0);
+    expect(early.src).toBe(before);
+    const peak = costume(10.7);
+    expect(peak.src).toBe("/art/hero-life/foundation-meditate.webp");
+    const charging = costume(10.699);
+    expect(charging.src).toBe(before);
+    expect(charging.seat).toBeCloseTo(peak.seat, 3);
+    expect(costume(0)).toEqual(early);
   });
 });

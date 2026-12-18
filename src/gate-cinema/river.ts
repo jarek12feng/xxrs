@@ -1,3 +1,4 @@
+import { medicineBoat } from "../cloud-prologue/medicine-boat";
 import {
   type Context,
   ease,
@@ -83,4 +84,26 @@ export function waterway(
       light(c, 746, 238, 1070, 0.92 * rise);
     }
   };
+}
+
+// A brief reverse angle after the final footstep. The boy is lit by the gate
+// he once looked up at. The held closing frame still belongs to the adult.
+export function firstGlimpse(
+  c: Context,
+  river: HTMLImageElement,
+  cloud: HTMLImageElement,
+  boat: HTMLImageElement,
+  boy: HTMLImageElement,
+  t: number,
+  opacity: number,
+) {
+  c.save();
+  c.globalAlpha *= opacity;
+  plate(c, river, 1.5 + t * .025, 1220, 535);
+  mist(c, cloud, 1160 - t * 48, 480, 2800, .71);
+  const width = 4620 + t * 146;
+  medicineBoat(c, boat, boy, t, 610 - width * .7 + t * 8, 965 + width * .073, width, true);
+  light(c, 1340, 127, 1030, .56);
+  mist(c, cloud, 984 + t * 74, 910, 2030, .26);
+  c.restore();
 }

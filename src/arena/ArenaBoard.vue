@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adultAgeMonths } from "../hero-age";
 import { characterArt, rivalArt } from '../presentation/art';
 import { computed } from 'vue';
 import type { Intent, State } from '../world';
@@ -37,7 +38,7 @@ const blocked = computed(() => arenaError(props.game));
       <button v-if="!observed" :disabled="locked" @click="emit('act',{type:'arenaScout'})">观摩招式 · 不耗时间</button>
       <button v-else class="primary" :disabled="locked || !!blocked" @click="emit('act',{type:'arenaStart'})">登台挑战 · 一月 / 灵石 4</button>
     </div>
-    <p v-if="(observed || game.age < 216) && blocked">{{ blocked }}</p>
+    <p v-if="(observed || game.age < adultAgeMonths) && blocked">{{ blocked }}</p>
     <small>六合内胜出。第四合起对手伤害 +2。落败伤势 +1，认负免伤，报名费不退。</small>
     <details v-if="observed">
       <summary>再看一遍身法</summary>

@@ -1,4 +1,5 @@
 import { ease, layer, light, mist, plate, pose, type Context } from "./layers";
+import { flightProfile } from "./flight";
 
 function sail(c: Context, img: HTMLImageElement, t: number) {
   const approach = ease(t, 8, 16);
@@ -53,10 +54,11 @@ export async function crossing(
   gender: string,
   steps: boolean,
 ) {
-  const [ship, sea, actor] = await Promise.all([
+  const [ship, sea, actor, flight] = await Promise.all([
     layer("ship"),
     layer("archipelago"),
     layer(steps ? "steps" : gender === "male" ? "heroes" : "heroine"),
+    !steps && gender === "male" ? flightProfile(2) : undefined,
   ]);
   return (t: number) => {
     const dash = ease(t, 3, 7.85),
@@ -146,7 +148,8 @@ export async function crossing(
     } else if (!steps) {
       light(c, x, y, h, 0.35);
       const flying = t >= 3.18 && t < 9;
-      pose(c, actor, x, y, h, flying);
+      if (flight && t >= 9) flight(c, x, y, h);
+      else pose(c, actor, x, y, h, flying);
     }
     if (shield > 0) {
       const r = steps ? 962 : h * 0.66;

@@ -18,6 +18,7 @@ export interface MilestoneFeedback {
   beforeSeated?: string;
   facing?: number;
   token?: "map" | "cord";
+  vowAttire?: "golden" | "nascent";
   vowPartner?: "su" | "yin";
   promise?: "return" | "letters";
   atDike?: boolean;
@@ -52,6 +53,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
     return {...actor,kind:'covenant',title:'灯下结契 · 同行有约',background:'/art/important-scenes/covenant-courtyard.webp',
       companion:after.social.gender === 'male' ? suAttire.ceremony : '/art/companionship/yinzhaochuan-work.webp',
       guests:ceremonyGuests(c.witnesses),token:c.token === 'map' ? 'map' : 'cord',
+      vowAttire:after.realm === 3 ? 'nascent' : 'golden',
       vowPartner:after.social.gender === 'female' ? 'yin' : 'su',
       promise:c.promise === 'none' ? undefined : c.promise,
       beats:[c.witnesses.length ? '应约的旧识来到灯下，见证你们的心意。' : '院中只留两盏灯，你们相对站定。',c.token === 'map' ? '两份归路图在灯下展开，各自收好对方留下的归途。' : '两截素绳各系一结，彼此收好这份约定。',c.promise === 'return' ? '长关后先报平安，再回来吃饭。礼已成，饭还温着。' : '远行前互留信路，各自仍有要走的山河。礼已成，坐下慢慢说。']};

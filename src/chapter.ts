@@ -1,3 +1,4 @@
+import { startingAgeMonths } from "./hero-age";
 import { passageCosts } from "./winter-pact";
 import type { SpiritState } from "./spirit";
 import { senseLimit } from "./spirit";
@@ -204,7 +205,7 @@ export function createGame(
     path,
     life: 1,
     month: 0,
-    age: 192,
+    age: startingAgeMonths,
     limit: 100 * 12,
     realm: 0,
     qi: 0,
@@ -232,7 +233,7 @@ export function createGame(
     log: [
       {
         month: 0,
-        text: "十六岁，你来到听松山。山下渡口，似有一段尚未开始的缘分。",
+        text: "十四岁，你来到听松山。山下渡口，似有一段尚未开始的缘分。",
         kind: "story",
       },
     ],
@@ -582,7 +583,7 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
     n.legacy = s.archive.legacy;
     n.archive = s.archive;
     n.seen = [c.id];
-    record(n, "旧版人生已封存，可随时导出。你以全新的十六岁之身进入筑基篇。");
+    record(n, "旧版人生已封存，可随时导出。你以全新的十四岁之身进入筑基篇。");
     return n;
   }
   if (c.type === "next") {
@@ -1064,7 +1065,7 @@ export function migrateSave(value: unknown): State {
     s.life = value.life;
     s.legacy = value.legacy;
     s.result =
-      "旧版人生已完整封存。筑基篇采用新规则，确认后以十六岁重新开篇；旧版人物、境界、资源与卷宗均保留在原档中。";
+      "旧版人生已完整封存。筑基篇采用新规则，确认后以十四岁重新开篇；旧版人物、境界、资源与卷宗均保留在原档中。";
     return s;
   }
   throw new Error("存档格式不受支持或已损坏，原始数据未被修改。");

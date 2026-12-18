@@ -43,12 +43,16 @@ it.each([
   }
   vi.stubGlobal("document", { createElement: () => recorder().canvas });
   const { canvas, depth, calls } = recorder();
-  const draw = await prepareOath(canvas, kind, gender, variant);
+  const attire = variant === "cord" ? "nascent" : variant === "map" ? "golden" : undefined;
+  const wardrobe = attire ? `/art/oath-cinema/${attire}/` : "/art/oath-cinema/";
+  const draw = await prepareOath(canvas, kind, gender, variant, undefined, attire);
+  expect(loaded.filter(path => /\/(golden|nascent)\//.test(path)))
+    .toHaveLength(gender === "male" && attire ? 5 : 0);
   for (const token of ["cord", "map"]) {
     expect(loaded.includes("/art/oath-cinema/" + token + ".webp")).toBe(variant === token);
   }
   expect(loaded.includes("/art/oath-cinema/gate.webp")).toBe(kind === "well");
-  const hands = gender === "male" ? "/art/oath-cinema/su-hands.webp" : "/art/oath-cinema/hands.webp";
+  const hands = gender === "male" ? wardrobe + "su-hands.webp" : "/art/oath-cinema/hands.webp";
   expect(loaded.includes(hands)).toBe(kind === "vow");
   function at(t: number) {
     draw(t);
@@ -59,13 +63,13 @@ it.each([
   const sample = at(time);
   for (const t of [0, 2.7, 3, 5.2, 6.5, 8.6, 11, 12]) at(t);
   if (kind === "vow") {
-    const close = "/art/oath-cinema/embrace.webp";
+    const close = wardrobe + "embrace.webp";
     expect(loaded.includes(close)).toBe(gender === "male");
     expect(at(19.5).some(([op, image]) =>
       op === "drawImage" && (image as HTMLImageElement).src === close,
     )).toBe(gender === "male");
     for (const [t, name] of [[3.6,"steps"], [14,"touch"], [14.9,"touch"], [15.9,"touch"], [17,"gaze"], [23,"together"]] as const) {
-      const src = "/art/oath-cinema/" + name + ".webp";
+      const src = (name === "steps" ? "/art/oath-cinema/" : wardrobe) + name + ".webp";
       expect(loaded.includes(src)).toBe(gender === "male");
       if (gender === "male") expect(at(t).some(([op, image]) =>
         op === "drawImage" && (image as HTMLImageElement).src === src,

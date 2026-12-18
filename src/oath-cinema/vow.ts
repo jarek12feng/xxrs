@@ -14,13 +14,15 @@ export async function vow(
   gender: "male" | "female",
   variant?: string,
   promise?: "return" | "letters",
+  attire?: "golden" | "nascent",
 ) {
   const { c, zoom, glow, bank, dust } = stage;
   const map = variant === "map";
+  const wardrobe = attire ? `oath-cinema/${attire}/` : "oath-cinema/";
   const [court, desk, sleeves, gift, su] = await Promise.all([
     load("important-scenes/covenant-courtyard"), load("oath-cinema/desk"),
-    load(gender === "male" ? "oath-cinema/su-hands" : "oath-cinema/hands"), variant === "letter" ? undefined : load(map ? "oath-cinema/map" : "oath-cinema/cord"),
-    gender === "male" ? suVowArt() : undefined,
+    load(gender === "male" ? wardrobe + "su-hands" : "oath-cinema/hands"), variant === "letter" ? undefined : load(map ? "oath-cinema/map" : "oath-cinema/cord"),
+    gender === "male" ? suVowArt(wardrobe) : undefined,
   ]);
   // The far bank stays out of focus in the reverse shot of the hands.
   const river = surface(212, 119);

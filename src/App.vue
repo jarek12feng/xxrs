@@ -547,6 +547,11 @@ const cinema = provideCinema(score => {
   music?.cut(score);
 });
 const activeFilm = cinema.active;
+watch(activeFilm, (current, previous) => {
+  if (previous?.kind === "comingOfAge" && !current && receipt.value && !receipt.value.scene &&
+      !receiptWaitingFor.value && !receiptExpanded.value)
+    receiptTimer = setTimeout(dismissReceipt, 6500);
+});
 const creating = ref(false);
 const moonGateTitle = computed(() => titleScreen.value && !creating.value && game.value?.social.gender !== "female");
 const targetVisible = ref(false);
@@ -1157,7 +1162,9 @@ async function executeAct(intent: Intent) {
       const continuing = automatic && practice.value === performed;
       practicePlayback.stop();
       if (!continuing) practiceSerial.value++;
-      practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
+      // Skipping the birthday film must not send the actor back into a younger pose.
+      if (activeFilm.value?.kind !== "comingOfAge")
+        practicePlayback.play([{value:performed as Activity,durationMs:settledReceipt?.retreat ? retreatDuration(settledReceipt.retreat.months) + 200 : 3600}]);
     }
     const structuredRetreat = intent.type === "advance" &&
       ((old.realm === 2 && !!intent.until) || intent.until === "foundationLate");
@@ -1245,7 +1252,7 @@ async function executeAct(intent: Intent) {
       if (!receiptWaitingFor.value) dialog.value = "";
     }
     // Ordinary actions stay non-blocking; the full details remain in the log.
-    else if (!receiptWaitingFor.value && receipt.value && !receipt.value.scene)
+    else if (!receiptWaitingFor.value && receipt.value && !receipt.value.scene && activeFilm.value?.kind !== "comingOfAge")
       receiptTimer = setTimeout(dismissReceipt, 6500);
     pendingBattleField.value = null;
   }
@@ -1589,7 +1596,7 @@ onMounted(async () => {
   document.addEventListener("keydown", keyboard);
   await session.restore();
   if (!unmounted) stopAutomaticClock = startAutomaticClock(
-    () => ui.running && !ui.busy && !modal.value && !document.hidden,
+    () => ui.running && !activeFilm.value && !ui.busy && !modal.value && !document.hidden,
     () => queueMode.value ? act({ type: "queueTick" }) : advance(1),
     error => {ui.running=false;notice.value=`自动行动已停止：${String(error)}`;},
   );
@@ -1735,7 +1742,7 @@ onUnmounted(() => {
       </div>
       <section class="creation-form">
         <button class="quiet" @click="creating = false">返回标题</button>
-        <span class="eyebrow">十六岁 · 初入仙途</span>
+        <span class="eyebrow">十四岁 · 初入仙途</span>
         <h2>写下这段旅程的名字</h2>
         <div class="creation-naming">
           <HeroPortrait class="creation-portrait" alt="少年主角肖像" />
@@ -1747,7 +1754,7 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
-        <p class="creation-identity">男修 · 十六岁启程<small>女修一途，尚待来日</small></p>
+        <p class="creation-identity">男修 · 十四岁启程<small>女修一途，尚待来日</small></p>
         <h3>选择先天资质</h3>
         <div class="aptitude-list">
           <button
@@ -2473,7 +2480,7 @@ onUnmounted(() => {
           :disabled="ui.busy"
           @click="act({ type: 'beginChapter', path: 'wood', aptitude })"
         >
-          保留旧档，以十六岁重新开篇（明心善悟）
+          保留旧档，以十四岁重新开篇（明心善悟）
         </button></template
       >
       <template v-else-if="game && ['complete', 'dead'].includes(game.status)">

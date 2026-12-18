@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adultAgeMonths } from "./hero-age";
 import { committedHealing } from "./presentation/committed-healing";
 import LettersScene from "./ties/LettersScene.vue";
 import {eligible,tieTitle,ended,bereaved,unbound,contactBoundary,former} from "./ties/record";
@@ -423,7 +424,7 @@ const intentText: Record<Stance, string> = {
             </article>
             <button
               v-if="!game.social.met && game.social.gender !== 'male'"
-              :disabled="locked || !!duel || game.age < 216 || game.realm < 1"
+              :disabled="locked || !!duel || game.age < adultAgeMonths || game.realm < 1"
               @click="emit('act', { type: 'visit' })"
             >
               去山门外相识 · 一月 / 成年且筑基后开放
@@ -461,7 +462,7 @@ const intentText: Record<Stance, string> = {
                 :disabled="
                   locked ||
                   !!duel ||
-                  game.age < 216 ||
+                  game.age < adultAgeMonths ||
                   (game.social.gender === 'male' ? !mainlineRomanceReady(game) : (game.social.memories.length !== 3 || game.social.affection < 50)) ||
                   game.social.bonded
                 "
@@ -475,7 +476,7 @@ const intentText: Record<Stance, string> = {
                 }}
               </button>
               <button v-if="cliffPlace(game)==='return' && !game.foundationJourney.cliff?.end" :disabled="locked || !!duel" @click="cliffOpen=true">归还副图</button>
-              <small v-if="!game.social.bonded&&!ended(game)">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < 216 ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? (romanceDelay(game)||'共同历险并重逢后，可再谈心意。') : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
+              <small v-if="!game.social.bonded&&!ended(game)">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < adultAgeMonths ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? (romanceDelay(game)||'共同历险并重逢后，可再谈心意。') : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
             </div>
             <div v-if="game.social.bonded" class="keepsake">
               <h3>珍藏：{{ who.keepsake }}</h3>

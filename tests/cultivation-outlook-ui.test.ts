@@ -151,7 +151,7 @@ it("shows actual life-adjusted gains and changes from a forecast to an explicit 
       "第 2 月寿尽",
     );
     expect(host.textContent).toContain("当月不再获得收益");
-    expect(initial.age).toBe(192);
+    expect(initial.age).toBe(168);
   } finally {
     app.unmount();
   }
@@ -211,7 +211,7 @@ it("offers an explicit bounded retreat with its forecast, emits a command and di
     const button = host.querySelector<HTMLButtonElement>(".retreat-start")!;
     expect(button.textContent).toContain("闭关 2 年");
     expect(button.textContent).toContain("预计修为 +4");
-    expect(host.textContent).toContain("出关年龄 18 年");
+    expect(host.textContent).toContain("出关年龄 16 年");
     expect(host.textContent).toContain("不消耗灵石、丹药");
     button.click();
     expect(commands).toEqual([
@@ -249,8 +249,8 @@ it("changing duration is free and previews the selected years before starting", 
     select.value = "long";
     select.dispatchEvent(new Event("change"));
     await nextTick();
-    expect(host.textContent).toContain("出关年龄 21 年");
-    expect(host.textContent).toContain("剩余寿元 179 年");
+    expect(host.textContent).toContain("出关年龄 19 年");
+    expect(host.textContent).toContain("剩余寿元 181 年");
     expect(commands).toEqual([]);
     expect(s).toEqual(before);
     host.querySelector<HTMLButtonElement>(".retreat-start")!.click();

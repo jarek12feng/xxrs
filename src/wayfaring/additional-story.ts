@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import type { State, Intent } from "../world";
 import type { StoryRoute } from "./story-routes";
 import { eventView } from "../world";
@@ -82,7 +83,7 @@ export function additionalStoryRoute(
       ["听松山居", "山门外"],
       15,
       1,
-      s.social.gender !== "female" || s.social.met || s.age < 216 || s.realm < 1
+      s.social.gender !== "female" || s.social.met || s.age < adultAgeMonths || s.realm < 1
         ? "此时尚不能赴约"
         : "",
     );

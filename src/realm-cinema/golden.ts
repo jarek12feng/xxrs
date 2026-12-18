@@ -1,7 +1,11 @@
 import { ease, pulse, surface, load, type Layers } from "./layers";
+import { flightProfile } from "../horizon-cinema/flight";
 
-export async function golden(stage: Layers, actor: HTMLImageElement) {
-  const [wick, storm, chamber, sun, wall] = await Promise.all(["wick", "storm", "chamber", "sun", "wall"].map(load));
+export async function golden(stage: Layers, actor: HTMLImageElement, gender: "male" | "female") {
+  const [[wick, storm, chamber, sun, wall], flight] = await Promise.all([
+    Promise.all(["wick", "storm", "chamber", "sun", "wall"].map(load)),
+    gender === "male" ? flightProfile(2) : undefined,
+  ]);
   const { c, bank, dust, glow, sitter, spiral, zoom } = stage;
   // Feather a separate inner eye, turning faster than the outer thunderheads.
   const eye = surface(812, 812);
@@ -55,16 +59,17 @@ export async function golden(stage: Layers, actor: HTMLImageElement) {
   function condense(t: number) {
     const gather = ease(t, 7.5, 11.1);
     c.save();
-    zoom(1.13 + gather * .88, 800, 514);
+    const centre = flight ? 554 : 514;
+    zoom(1.13 + gather * .88, 800, centre);
     c.drawImage(chamber, 0, 0, 1600, 900);
     c.fillStyle = "#081e34a3";
     c.fillRect(0, 0, 1600, 900);
     glow(800, 427, 520, .6);
     sitter(actor, 742, 469);
     const size = 115 * gather;
-    for (const front of [false, true]) spiral(t, front, 800, 514, 770 - gather * 685, -.39, 1);
-    glow(800, 514, 213, .59);
-    c.drawImage(sun, 800 - size / 2, 514 - size / 2, size, size);
+    for (const front of [false, true]) spiral(t, front, 800, centre, 770 - gather * 685, -.39, 1);
+    glow(800, centre, 213, .59);
+    c.drawImage(sun, 800 - size / 2, centre - size / 2, size, size);
     c.restore();
   }
 
@@ -91,6 +96,13 @@ export async function golden(stage: Layers, actor: HTMLImageElement) {
       glow(828, 250, 389, .48);
       bank(1540 - (t - 16.4) * 93, 509, 1880, 318, .56);
       c.restore();
+      if (flight) {
+        const rise = ease(t, 16.4, 19.7);
+        const x = 365 + 160 * rise;
+        const y = 617 - 197 * rise;
+        glow(x, y, 370, .48);
+        flight(c, x, y, 480 - 95 * rise);
+      }
       bank(200 + (t - 16.4) * 120, 852, 1850, 446, .54);
     }
     dust(t, t * 22, t < 3.5 ? .32 : .71);

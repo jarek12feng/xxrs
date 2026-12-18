@@ -1,7 +1,10 @@
 import { ease, load, pulse, surface, type Layers } from "./layers";
 
-export async function foundation(stage: Layers, actor: HTMLImageElement) {
-  const [room, ridge, jade] = await Promise.all([load("chamber"), load("ridge"), load("jade")]);
+export async function foundation(stage: Layers, actor: HTMLImageElement, gender: "male" | "female") {
+  const [room, ridge, jade, robed] = await Promise.all([
+    load("chamber"), load("ridge"), load("jade"),
+    gender === "male" ? load("hero-life/foundation-meditate") : undefined,
+  ]);
   const { c, zoom, glow, dust, spiral, bank, sitter } = stage;
 
   function valley(t: number, gathering: boolean) {
@@ -80,7 +83,11 @@ export async function foundation(stage: Layers, actor: HTMLImageElement) {
         c.restore();
         glow(800, y + 38, 669, pulse(t, 10.7, .84), 129);
       }
-      sitter(actor, y, 384);
+      // Change the costume at the peak of the lotus light, anchored on the
+      // same seat. Seeking across this beat must not replay a transition.
+      const formed = t >= 10.7 && robed;
+      sitter(formed || actor, y + (robed ? 35 * lift : 0), formed ? 410 : 384);
+      if (robed) glow(800, y - 125, 377, pulse(t, 10.7, .5), 430);
       spiral(t, true, 800, y - 84, width, -.11, air);
       dust(t, air * 88 + t * 8, .78);
       c.restore();

@@ -68,7 +68,7 @@ it.each([true, false])(
       const created = vi.mocked(save).mock.calls[0]![0];
       expect(created.social.gender).toBe("male");
       expect(created.month).toBe(0);
-      expect(created.age).toBe(192);
+      expect(created.age).toBe(168);
       expect(created.inherited).toBe("none");
       expect(created.unlocked).toEqual([]);
       expect(created.social.met).toBe(false);

@@ -25,6 +25,19 @@ beforeAll(() => {
   start=s;
 });
 
+it('年满十八方可应战和争旗，晚开的旗约不追溯少年期', () => {
+  const seen = act(start, {type:'arenaScout'});
+  const young = {...seen, age:18 * 12 - 1};
+  expect(sign(young)).toBe(young);
+  expect(enter(young)).toBe(young);
+  const adult = {...seen, age:18 * 12};
+  const signed = sign(adult);
+  expect(signed.social.arena.flag?.opened).toBe(adult.month);
+  expect(flagRace(signed)?.remaining).toBe(12);
+  expect(validState(signed)).toBe(true);
+  expect(enter(adult).social.arena.duel?.turn).toBe(0);
+});
+
 it('争旗可选，约期不能靠再看续延，普通约战不推算新经历', () => {
   const seen = act(start,{type:'arenaScout'});
   expect(enter(seen).social.arena.duel?.turn).toBe(0);

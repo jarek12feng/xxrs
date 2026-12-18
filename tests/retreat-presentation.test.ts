@@ -46,7 +46,7 @@ it('advances the calendar, skips to exact final age, and clears playback timers'
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('1年6个月');
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('18岁又5月');
   expect(document.querySelector('.playing')).toBeNull();
-  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('youth-awaken');
+  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-awaken');
   app?.unmount(); app = undefined;
   expect(cancel).toHaveBeenCalledWith(playbackTimer);
   // Vue devtools installs its own 3-second discovery timer on first mount.
@@ -57,7 +57,7 @@ it('reduced motion opens the truthful final scene without waiting', async () => 
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList);
   await mount();
   expect(document.querySelector('.playing')).toBeNull();
-  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('youth-awaken');
+  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-awaken');
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('1年6个月');
 });
 
@@ -65,7 +65,7 @@ it('闭关按实际经过的月数换装，出关时不退回少年', async () =
   const {default: RetreatStage} = await import('../src/presentation/retreat/RetreatStage.vue');
   const {h, ref} = await import('vue');
   const progress = ref(0);
-  const timeline = {...receipt().retreat!, startAge:239, months:2};
+  const timeline = {...receipt().retreat!, startAge:215, months:2};
   app = createApp({render:()=>h(RetreatStage,{timeline,progress:progress.value,playing:progress.value<1})});
   app.mount(document.body.appendChild(document.createElement('div')));
   const figure = () => document.querySelector('.retreat-figure img')?.getAttribute('src');

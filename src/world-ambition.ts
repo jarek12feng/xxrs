@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "./hero-age";
 import { foundationGoal } from "./foundation-journey/progression";
 import type { State } from "./world";
 import { arenaError, rivals } from "./social";
@@ -13,7 +14,7 @@ export function trialBoard(s: State) {
       ? arenaError(s) || "已可登台；本场一月、灵石 4。"
       : "本届三场已完成。名次留在当前旅程，不重复发奖。",
     response: [
-      s.age < 216
+      s.age < adultAgeMonths
         ? "巩砚把名册压在石镇下：“十八岁再来报名。眼下先走山路，护好自己和同行的人。”"
         : "巩砚翻开名册：“先看看我的招式。准备好了，就来台上报你的名字。”",
       "巩砚在名册上写下你的名字：“行，我服了。下趟押车过山，你在前头开路，我给你压车尾！”",

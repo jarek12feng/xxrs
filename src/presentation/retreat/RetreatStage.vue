@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CharacterSprite from '../CharacterSprite.vue';
-import { adultAgeMonths, heroArt, type Pose } from '../art';
+import { adultAgeMonths } from '../../hero-age';
+import { heroArt, type Pose } from '../art';
 import { retreatMoment, retreatSpan, type RetreatTimeline } from './timeline';
 const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean; live?: boolean; ferryChamber?: boolean }>();
 const moment = computed(() => retreatMoment(props.timeline, props.progress));
@@ -20,7 +21,7 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
     <div class="retreat-figure" :class="{ grown: comesOfAge }"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm, moment.age)" :pose="pose" :label="poseLabel" /></div>
     <div class="retreat-breath" aria-hidden="true" />
     <div class="retreat-heading"><span>山中无甲子</span><strong>{{ seasons[moment.season] }}</strong><small>{{ poseLabel }}</small>
-      <small v-if="comesOfAge" class="coming-of-age">年满二十<br>旧袖已短了两寸。</small></div>
+      <small v-if="comesOfAge" class="coming-of-age">年满十八<br>旧袖已短了两寸。</small></div>
     <p v-if="timeline.letter && moment.month >= timeline.letter.received && playing" class="retreat-envelope">
       <span aria-hidden="true">信</span> {{ timeline.letter.sender }}来信
     </p>

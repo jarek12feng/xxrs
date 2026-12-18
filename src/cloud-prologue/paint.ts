@@ -1,3 +1,5 @@
+import { medicineBoat } from "./medicine-boat";
+
 // Authored in a 1600 × 900 frame. Only the presentation clock drives the layers.
 const W = 1600, H = 900;
 const ease = (t: number, start: number, end: number) => {
@@ -88,23 +90,6 @@ export async function preparePrologue(canvas: HTMLCanvasElement) {
     }
     c.restore();
   }
-  // Boat local coordinates are the deck painting's source pixels.
-  function sampan(t: number, left: number, water: number, width: number, raised: boolean) {
-    c.save();
-    c.translate(left + width / 2, water + Math.sin(t * 2.2) * 3.5);
-    c.rotate(Math.sin(t * 1.75) * .006);
-    c.scale(width / 2172, width / 2172);
-    c.translate(-1086, -619);
-    c.drawImage(boat, 0, 0);
-    glow(894, 210, 178, .5 + .05 * Math.sin(6 * t));
-    c.fillStyle = "#1b18169c";
-    c.beginPath();
-    c.ellipse(1520, 455, 220, 17, 0, 0, 2 * Math.PI);
-    c.fill();
-    const height = (raised ? 407 : 363) + 1.8 * Math.sin(t * 2.6);
-    c.drawImage(boy, raised ? 955 : 0, 0, 955, 823, 1520 - height * .58, 461 - height, height * 955 / 823, height);
-    c.restore();
-  }
   function crossing(t: number) {
     valley(t, 1.005 + .012 * t, 1080, 480);
     fog(795 + t * 21, 560, 1840, 315, .37);
@@ -119,7 +104,7 @@ export async function preparePrologue(canvas: HTMLCanvasElement) {
         Math.sin(i * 3.5 + t * 4) * (i * .38), -(i + 1) * width / 138, width, width / 138);
     }
     c.restore();
-    sampan(t, x, y, width, false);
+    medicineBoat(c, boat, boy, t, x, y, width, false);
     for (let i = 0; i < 36; i++) {
       const age = (i / 36 + t * .37) % 1;
       c.fillStyle = `rgba(215,243,255,${(1 - age) * .46})`;
@@ -134,7 +119,7 @@ export async function preparePrologue(canvas: HTMLCanvasElement) {
     fog(1150 - local * 50, 506, 2550, 960, .67);
     const width = returning ? 5600 - local * 313 : 3560 + local * 169;
     const base = returning ? 1140 - local * 59 : 792 + local * 44;
-    sampan(t, 605 - width * .70 + 16 * local, base + width * .073, width, raised);
+    medicineBoat(c, boat, boy, t, 605 - width * .70 + 16 * local, base + width * .073, width, raised);
     const light = returning ? 1 - ease(t, 21.5, 24) : ease(t, 5.2, 7.2);
     glow(1345, 108, 1130, light * .65);
     motes(t, 38);

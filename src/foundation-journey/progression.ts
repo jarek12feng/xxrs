@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { bereaved } from "../ties/record";
 import {poolFight} from "./moon/record";
 import {orderReason} from "../combat";
@@ -71,7 +72,7 @@ export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   if (q.won.includes(id)) return "本场已胜，奖赏已领";
   if (s.injury > 2) return "先静养至伤势不高于 2";
   if (s.stones < (id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : e.cost)) return `需灵石 ${e.cost}；可劳作筹备`;
-  if (rankIds.includes(id) && s.age < 216) return "年满十八岁后可参加";
+  if (rankIds.includes(id) && s.age < adultAgeMonths) return "年满十八岁后可参加";
   if (rankIds.includes(id))
     return rankIds[q.board.wins.length] === id ? "" : "先击败本组前一位对手";
   if(id==="moon")return poolFight(s)?"":"先在云外古道回应苏婉宁，踏上沉月台石阶";
@@ -244,7 +245,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
     if (
       !s.social.met ||
       !s.social.gender ||
-      (!maleMainline(s) && s.age < 216) ||
+      (!maleMainline(s) && s.age < adultAgeMonths) ||
       !sharedJourneyDone(s)
     )
       return "成年相识后，先相约同行一次";
@@ -266,7 +267,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
     if ((a.kind==="propose"||a.kind==="covenant")&&s.ties?.choice==="apart")return "你们已经约好相爱而不结契";
     if(a.kind==="prepareTogether"&&bereaved(s))return "她已不再赴私约";
     if (a.kind === "propose")
-      return s.age >= 216 && s.social.bonded && q.contact !== "none" && q.bond === "none"
+      return s.age >= adultAgeMonths && s.social.bonded && q.contact !== "none" && q.bond === "none"
         ? ""
         : "须已定情、商定联络，双方再表达结契意愿";
     if (a.kind === "covenant")

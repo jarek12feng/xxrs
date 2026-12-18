@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../../hero-age";
 import type { State } from "../../world";
 import type { MessageDraft } from "../../correspondence/sources";
 import {
@@ -144,11 +145,11 @@ export function cliffLetters(s: State, before?: State): MessageDraft[] {
     s.social.gender !== "male" ||
     s.social.bonded ||
     s.realm !== 1 ||
-    s.age < 216
+    s.age < adultAgeMonths
   )
     return out;
   function add(id: string, title: string, body: string, received = s.month) {
-    if (s.age - (s.month - received) < 216) return;
+    if (s.age - (s.month - received) < adultAgeMonths) return;
     out.push({
       id: "tide-cliff:" + id,
       received,

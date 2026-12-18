@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import {validMoon} from "./moon/record";
 import {validCliff} from "./tide-cliff/record";
 import { rescueExchangeReading } from "./rescue-line";
@@ -284,7 +285,7 @@ export function validFoundationJourney(
   if (
     q.contact !== "none" &&
     (!s.social.met ||
-      (!maleMainline(s) && s.age < 216) ||
+      (!maleMainline(s) && s.age < adultAgeMonths) ||
       (!previousGrowth
         ? !sharedJourneyDone(s)
         : s.companionship.stage !== "done"))

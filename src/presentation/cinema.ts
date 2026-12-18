@@ -49,6 +49,11 @@ export const films = {
     description: "彼此收妥行装，身影沿着各自的路渐行渐远。",
     cues: [[2.6, "manuscript-fold"], [5.1, "shore-footfall"], [6.15, "shore-footfall"]],
   },
+  comingOfAge: {
+    title: "十八岁 · 溪边照影", seconds: 7.2, music: "cinema-coming-of-age",
+    description: "采药少年俯身点水。涟漪散去，溪边的青年抬眼望向远山。",
+    cues: [[1.52, "water-drop"]],
+  },
   opening: {
     title: "云门一瞥", seconds: 25, music: "cloud-prologue", description: gateGlimpse,
     cues: [[.35, "boat-cast-off"], [4.5, "manuscript-fold"], [7.1, "water-drop"],
@@ -77,7 +82,7 @@ export const films = {
 } as const satisfies Record<string, { title: string; seconds: number; music: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
 export type CinemaKind = keyof typeof films;
 export type CinemaMusic = typeof films[CinemaKind]["music"];
-export type Screening = { kind: CinemaKind; bySteps?: boolean; years?: number; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export type Screening = { kind: CinemaKind; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
 type Show = (screening: Screening, done?: () => void) => boolean;
 const cinemaKey: InjectionKey<Show> = Symbol("journey-cinema");
 export const useCinema = () => inject(cinemaKey, null);

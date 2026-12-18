@@ -115,9 +115,10 @@ export function layers(c: CanvasRenderingContext2D, golden: boolean) {
     c.fillStyle = shadow;
     c.fillRect(-width, -width, width * 2, width * 2);
     c.restore();
-    // The qi sprite includes more transparent space below the robe.
-    const seat = actor.src.endsWith("/qi-meditate.webp") ? 1.29 : 1.36;
-    c.drawImage(actor, 800 - width / 2, y - width * seat, width, width * 1.5);
+    // The shared male sprites are 384 × 512 with the robe hem on row 506.
+    const legacy = actor.src.endsWith("/hero-female-meditate.webp");
+    const seat = legacy ? 1.36 : 506 / 384;
+    c.drawImage(actor, 800 - width / 2, y - width * seat, width, width * (legacy ? 1.5 : 512 / 384));
   }
   return { c, bank, glow, zoom, dust, spiral, sitter };
 }

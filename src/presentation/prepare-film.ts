@@ -8,11 +8,15 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
   }
   if (film.kind === "well" || film.kind === "vow" || film.kind === "yinVow") {
     const { prepareOath } = await import("../oath-cinema/paint");
-    return prepareOath(canvas, film.kind === "well" ? "well" : "vow", gender, film.variant, film.promise);
+    return prepareOath(canvas, film.kind === "well" ? "well" : "vow", gender, film.variant, film.promise, film.vowAttire);
   }
   if (film.kind === "return" || film.kind === "farewell") {
     const { prepareMemory } = await import("../memory-cinema/paint");
     return prepareMemory(canvas, film.kind, gender, film.variant);
+  }
+  if (film.kind === "comingOfAge") {
+    const { prepareComingOfAge } = await import("../cloud-prologue/coming-of-age");
+    return prepareComingOfAge(canvas);
   }
   if (film.kind === "opening") {
     const { preparePrologue } = await import("../cloud-prologue/paint");
@@ -20,7 +24,7 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
   }
   if (film.kind === "golden" || film.kind === "foundation") {
     const { prepareRealm } = await import("../realm-cinema/paint");
-    return prepareRealm(canvas, film.kind, gender);
+    return prepareRealm(canvas, film.kind, gender, film.beforeSeated);
   }
   const { prepareHorizon } = await import("../horizon-cinema/paint");
   return prepareHorizon(canvas, film.kind, gender, film.bySteps);

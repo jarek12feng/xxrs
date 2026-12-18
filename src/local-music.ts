@@ -19,6 +19,7 @@ export type MusicCue =
   | keyof typeof foundationMusic;
 export const musicNames: Record<MusicCue, string> = {
   "cloud-prologue": "云门一瞥 · 药舟",
+  "cinema-coming-of-age": "溪边照影 · 十八岁",
   "cinema-foundation": "尘浮 · 筑基",
   "cinema-golden": "烛倾 · 凝丹",
   "cinema-wall": "云开 · 初见外海",

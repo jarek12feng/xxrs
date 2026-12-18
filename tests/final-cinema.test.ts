@@ -84,7 +84,12 @@ describe("归卷演出", () => {
       n.nascentSoul.covenant.token = token;
       for (const promise of ["return","letters"] as const) {
         n.nascentSoul.covenant.promise = promise;
-        expect(milestoneFilm(milestoneFeedback(s,n))).toEqual({kind:"vow",variant:token,promise});
+        for (const realm of [2, 3] as const) {
+          s.realm = n.realm = realm;
+          expect(milestoneFilm(milestoneFeedback(s,n))).toEqual({
+            kind: "vow", variant: token, promise, vowAttire: realm === 3 ? "nascent" : "golden",
+          });
+        }
       }
       n.social.gender = "female";
       expect(milestoneFilm(milestoneFeedback(s,n))).toEqual({kind:"yinVow",variant:token});

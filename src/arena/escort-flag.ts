@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { peiExchange } from "./flag-rivals";
 import type { State } from "../world";
 import type { Stance, rivals } from "../social";
@@ -18,7 +19,7 @@ export function validFlag(s: State) {
   if (!hasFlagRecord(s)) return true;
   const a = s.social.arena, f = a.flag;
   if (Number(s.version) < 109 || !f || !Number.isSafeInteger(f.opened) ||
-      f.opened < 0 || f.opened > s.month || s.age - (s.month - f.opened) < 216 ||
+      f.opened < 0 || f.opened > s.month || s.age - (s.month - f.opened) < adultAgeMonths ||
       !a.scouted.includes(0) || (!s.realm && s.qi < 120)) return false;
   return a.wins === 0 ? f.won === null :
     f.won !== null && Number.isSafeInteger(f.won) && f.won > f.opened && f.won <= s.month;
@@ -27,7 +28,7 @@ export function validFlag(s: State) {
 export function canTakeFlag(s: State) {
   const a = s.social.arena;
   return s.status === "alive" && !s.pending && !s.social.scene && !a.flag && !a.duel &&
-    s.realm === 0 && s.age >= 216 && s.qi >= 120 && !s.qiJourney.node && !s.qiJourney.essence && s.qiJourney.gates < 2 && !a.wins;
+    s.realm === 0 && s.age >= adultAgeMonths && s.qi >= 120 && !s.qiJourney.node && !s.qiJourney.essence && s.qiJourney.gates < 2 && !a.wins;
 }
 
 export function flagStep(s: State) {

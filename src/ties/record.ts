@@ -1,3 +1,4 @@
+import { adultAgeMonths } from "../hero-age";
 import { withdrew } from "../nascent-journey/fourth/consequence";
 import { oathBroken, suGrief } from "../nascent-journey/war/record";
 import type { State } from "../world";
@@ -58,7 +59,7 @@ export function eligible(s: State) {
     s.realm >= 1 &&
     s.social.gender === "male" &&
     s.social.met &&
-    s.age >= 216 &&
+    s.age >= adultAgeMonths &&
     q?.reunion &&
     q.rescue === 4 &&
     q.target === "companion" &&
