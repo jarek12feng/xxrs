@@ -554,6 +554,7 @@ watch(activeFilm, (current, previous) => {
     receiptTimer = setTimeout(dismissReceipt, 6500);
 });
 const creating = ref(false);
+const replaceWithoutBackup = ref(false);
 const moonGateTitle = computed(() => titleScreen.value && !creating.value && game.value?.social.gender !== "female");
 const targetVisible = ref(false);
 const panelTitles: Record<string, string> = {
@@ -729,6 +730,7 @@ function openFamilyTrail() {
 }
 const cartBoard = ref(false);
 const fieldBoard = ref(false);
+const systemPanels = ["system", "saves", "settings", "backup", "help", "new"];
 function openPanel(target: string) {
   const id = target === "equipment" ? "inventory" : target === "fieldBoard" || target === "cartBoard" ? "arena" : target;
   if (id === "sect" && game.value?.journey.branch === "none") return;
@@ -736,7 +738,7 @@ function openPanel(target: string) {
   if (ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
   if (
     game.value && combatOwner(game.value) && !(id === "arena" && game.value.social.arena.duel) &&
-    !["system", "saves", "settings", "backup", "help"].includes(id)
+    !systemPanels.includes(id)
   )
     return;
   ui.running = false;
@@ -815,12 +817,13 @@ async function restoreGame(state: State, checkpoint?: FlightArchive) {
     restoreFamilySearch();
   }
 }
-async function beginNew() {
+async function beginNew(keepBackup: boolean) {
   if (ui.busy) return;
   ui.busy = true;
   try {
-    if (game.value)
+    if (game.value && keepBackup)
       await writeSlot("archive-" + crypto.randomUUID(), game.value);
+    replaceWithoutBackup.value = !!game.value && !keepBackup;
     notice.value = "";
     stopBreakthroughScore();
     creating.value = true;
@@ -994,11 +997,7 @@ const eventChoices = computed(() => {
 function chooseEventOption(option: string) {
   if (game.value) return act({ type: "choose", instanceId: activeEventId(game.value), option });
 }
-const systemOverlay = computed(() =>
-  ["system", "saves", "settings", "backup", "help"].includes(
-    dialog.value,
-  ),
-);
+const systemOverlay = computed(() => systemPanels.includes(dialog.value));
 const desktopGame = (window as Window & { xxrsGame?: { quit(): void } }).xxrsGame;
 function quitGame() {
   if (!ui.busy) desktopGame?.quit();
@@ -1724,7 +1723,7 @@ onUnmounted(() => {
       </button>
       <button
         :disabled="loadError"
-        @click="game ? openPanel('new') : (creating = true)"
+        @click="game ? openPanel('new') : beginNew(false)"
       >
         新的旅程
       </button>
@@ -1743,7 +1742,7 @@ onUnmounted(() => {
         </div>
       </div>
       <section class="creation-form">
-        <button class="quiet" @click="creating = false">返回标题</button>
+        <button class="quiet" :disabled="ui.busy" @click="creating = false">返回标题</button>
         <span class="eyebrow">十四岁 · 初入仙途</span>
         <h2>写下这段旅程的名字</h2>
         <div class="creation-naming">
@@ -1780,10 +1779,13 @@ onUnmounted(() => {
           :disabled="ui.busy || loadError"
           @click="start"
         >
-          踏入仙途 <WoodenArrow />
+          踏入仙途<template v-if="replaceWithoutBackup">（覆盖当前进度）</template> <WoodenArrow />
         </button>
         <p class="fineprint">
-          本地单机 · 自动存档 · 无离线收益<br />新角色独立开始，原旅程可在存档中读取。
+          本地单机 · 自动存档 · 无离线收益<br />
+          <template v-if="replaceWithoutBackup">不会为「{{ game?.name }}」另存备份。返回标题可继续原旅程。</template>
+          <template v-else-if="game">新角色独立开始，原旅程可在存档中读取。</template>
+          <template v-else>新角色从十四岁开始修行。</template>
         </p>
       </section>
     </main>
@@ -2345,14 +2347,15 @@ onUnmounted(() => {
           :busy="ui.busy"
           @restore="restoreGame"
         />
-        <template v-else-if="dialog === 'new'"
-          ><p>
-            当前旅程将先保存为独立备份，可从“读取进度”找回。新旅程从新角色开始。
-          </p>
-          <button :disabled="ui.busy" @click="beginNew">
-            保留旧旅程，创建角色</button
-          ><button @click="dialog = ''">取消</button></template
-        >
+        <template v-else-if="dialog === 'new' && game">
+          <p>是否为「{{ game.name }}」第 {{ game.month }} 月的进度另存一份旅程备份？</p>
+          <p>若不备份，点击「踏入仙途」后将覆盖当前进度。已有手动存档和备份不受影响。</p>
+          <div class="system-options">
+            <button class="primary" :disabled="ui.busy" @click="beginNew(true)">保留旧旅程，创建角色</button>
+            <button :disabled="ui.busy" @click="beginNew(false)">不备份，创建角色</button>
+            <button :disabled="ui.busy" @click="closePanel">取消</button>
+          </div>
+        </template>
         <template v-else-if="dialog === 'backup'"
           ><p>用于迁移设备或保留额外备份。日常进度由游戏自行保存。</p>
           <button :disabled="!game" @click="game && download(game)">
@@ -2502,7 +2505,7 @@ onUnmounted(() => {
         />
         <section class="scene-controls" aria-label="修行履历与旅程操作区">
           <div class="ending-actions">
-          <button class="primary full" :disabled="ui.busy" @click="beginNew">
+          <button class="primary full" :disabled="ui.busy" @click="openPanel('new')">
             另启新程 · 新建角色
           </button>
           <button :disabled="ui.busy" @click="openPanel('saves')">

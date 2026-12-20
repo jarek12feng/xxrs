@@ -429,6 +429,15 @@
   display: grid;
   gap: 10px;
 }
+.modal[data-panel="new"] button.primary {
+  background: #cfb276;
+  color: #142b24;
+}
+.modal[data-panel="saves"] button.delete-slot {
+  color: #ffcbba;
+  border-color: #b57462;
+  background: #442722;
+}
 .save-card {
   display: flex;
   align-items: center;
@@ -442,6 +451,7 @@
   min-width: 180px;
 }
 .save-confirm {
+  scroll-margin-top: 90px;
   background: #54462c;
   padding: 16px;
   border: 1px solid #c4a76a;

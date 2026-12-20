@@ -5,13 +5,15 @@ import { techniques } from "./techniques/catalog";
 import { sites } from "./wayfaring/routes";
 import { travelLocation } from "./wayfaring/rules";
 import { realmStageLabel } from "./progression";
-import { listSlots, readSlot, writeSlot } from "./save-slots";
+import { deleteSlot, listSlots, readSlot, writeSlot } from "./save-slots";
 const props = defineProps<{ game: State | null; busy: boolean }>();
 const emit = defineEmits<{ restore: [state: State] }>();
 const rows = shallowRef<Awaited<ReturnType<typeof listSlots>>>([]),
   working = ref(false),
   message = ref("");
-const confirmation = ref<{ kind: "save" | "load"; id: string } | null>(null);
+const actions = { save: "保存", load: "读取", delete: "删除" };
+type Action = keyof typeof actions;
+const confirmation = ref<{ kind: Action; id: string } | null>(null);
 function slotLabel(id: string) {
   if (id.startsWith("manual-")) return "存档 " + id.slice(-1);
   if (id.startsWith("archive-knock-")) return "正式叩门前";
@@ -24,7 +26,8 @@ async function refresh() {
 }
 onMounted(() => refresh().catch((e) => (message.value = String(e))));
 const confirmationBox = ref<HTMLElement>();
-function request(kind: "save" | "load", id: string) {
+function request(kind: Action, id: string) {
+  message.value = "";
   confirmation.value = { kind, id };
   nextTick(() => confirmationBox.value?.focus());
 }
@@ -41,6 +44,10 @@ async function execute() {
     } else if (choice.kind === "load") {
       const state = await readSlot(choice.id);
       emit("restore", state);
+    } else if (choice.kind === "delete" && selected.value?.slot) {
+      await deleteSlot(choice.id, selected.value.slot.savedAt);
+      rows.value = rows.value.filter(row => row.id !== choice.id);
+      message.value = slotLabel(choice.id) + "已删除";
     }
     confirmation.value = null;
   } catch (e) {
@@ -65,20 +72,25 @@ const cards = computed(() => {
 const selected = computed(() => cards.value.find(card => card.id === confirmation.value?.id));
 </script>
 <template>
-  <p>行动会自动保存。手动存档保留到你明确覆盖为止。</p>
+  <p>行动会自动保存。删除手动存档或旅程备份不会影响当前进度。</p>
   <p v-if="message" role="status">{{ message }}</p>
   <div v-if="confirmation && selected" ref="confirmationBox" class="save-confirm" role="alert" tabindex="-1">
     <strong>{{ slotLabel(selected.id) }}<template v-if="selected.slot"> · {{ selected.slot.state.name }}
-      <template v-if="selected.info"> · {{ selected.info }}</template> · 第 {{ selected.slot.state.month }} 月</template></strong>
-    <p>
+      <template v-if="selected.info"> · {{ selected.info }}</template> · 第 {{ selected.slot.state.month }} 月
+      · {{ new Date(selected.slot.savedAt).toLocaleString() }}</template></strong>
+    <p v-if="confirmation.kind === 'delete'">
+      删除后无法恢复，当前进度和其他存档不受影响。
+      <template v-if="selected.info">删除这份备份后，试玩结尾可能无法返回御剑前。</template>
+    </p>
+    <p v-else>
       {{
         confirmation.kind === "load"
           ? "读取后将替换当前进度。尚未保留的分支，请先手动保存。"
           : "将当前进度写入此位置，已有存档会被覆盖。"
       }}
     </p>
-    <button :disabled="working || busy" @click="execute">
-      确认{{ confirmation.kind === "load" ? "读取" : "保存" }}
+    <button :class="{ 'delete-slot': confirmation.kind === 'delete' }" :disabled="working || busy" @click="execute">
+      确认{{ actions[confirmation.kind] }}
     </button>
     <button :disabled="working" @click="confirmation = null">取消</button>
   </div>
@@ -116,6 +128,14 @@ const selected = computed(() => cards.value.find(card => card.id === confirmatio
       @click="request('load', id)"
     >
       读取
+    </button>
+    <button
+      v-if="slot"
+      class="delete-slot"
+      :disabled="busy || working"
+      @click="request('delete', id)"
+    >
+      删除
     </button>
   </article>
 </template>

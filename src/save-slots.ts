@@ -2,6 +2,7 @@ import { accessSlots, decodeSlot, type SaveSlot } from "./slot-storage";
 import { validState, type State } from "./core";
 export type { SaveSlot } from "./slot-storage";
 const prefix = "slot:";
+const slotId = /^(manual-[123]|archive-[\w-]+)$/;
 export async function listSlots() {
   return accessSlots<{ id: string; slot: SaveSlot | null }[]>(
     "readonly",
@@ -25,7 +26,7 @@ export async function listSlots() {
   );
 }
 export async function writeSlot(id: string, state: State) {
-  if (!validState(state) || !/^(manual-[123]|archive-[\w-]+)$/.test(id))
+  if (!validState(state) || !slotId.test(id))
     throw new Error("无效的存档");
   return accessSlots<boolean>("readwrite", (store, done) => {
     const r = store.get(prefix + id);
@@ -41,6 +42,20 @@ export async function writeSlot(id: string, state: State) {
       done(true);
     };
   });
+}
+export async function deleteSlot(id: string, savedAt: number) {
+  if (!slotId.test(id)) throw new Error("不能删除此存档");
+  const deleted = await accessSlots<boolean>("readwrite", (store, done) => {
+    const key = prefix + id;
+    const request = store.get(key);
+    request.onsuccess = () => {
+      const slot = decodeSlot(request.result, id);
+      if (!slot || slot.savedAt !== savedAt) return done(false);
+      store.delete(key);
+      done(true);
+    };
+  });
+  if (!deleted) throw new Error("存档已变化或无法识别，未删除。请重新打开存档列表。");
 }
 export async function readSlot(id: string) {
   const slot = await accessSlots<SaveSlot | null>("readonly", (store, done) => {

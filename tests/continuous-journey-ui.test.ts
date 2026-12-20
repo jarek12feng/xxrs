@@ -54,6 +54,9 @@ it.each([true, false])(
     );
     expect(document.body.textContent).toContain("读取存档");
     await click("另启新程");
+    expect(writeSlot).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("不备份");
+    await click("保留旧旅程");
     expect(writeSlot).toHaveBeenCalledWith(
       expect.stringMatching(/^archive-/),
       s,
@@ -79,6 +82,42 @@ it.each([true, false])(
   },
 );
 
+it.each(["标题", "结局"])("%s可不备份重开，返回标题或新档保存失败都能继续旧旅程", async screen => {
+  const s = createGame("旧旅人", "wood", 42);
+  if (screen === "结局") {
+    s.age = s.limit;
+    s.month = s.age - 192;
+    s.status = "dead";
+  }
+  vi.mocked(load).mockResolvedValue({ state: s, recovered: false });
+  vi.mocked(save).mockRejectedValueOnce(new Error("无法写入")).mockResolvedValue();
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  if (screen === "结局") {
+    await click("继续游戏");
+    await click("另启新程");
+  } else await click("新的旅程");
+  await click("不备份");
+  expect(document.querySelector(".creation")?.textContent).toContain("覆盖");
+  expect(document.body.textContent).not.toContain("原旅程可在存档中读取");
+  await click("返回标题");
+  expect(document.querySelector(".title-screen")?.textContent).toContain("旧旅人");
+  expect(save).not.toHaveBeenCalled();
+  await click("新的旅程");
+  await click("不备份");
+  await click("踏入仙途");
+  expect(document.querySelector(".creation")).toBeTruthy();
+  await click("返回标题");
+  expect(document.querySelector(".title-screen")?.textContent).toContain("旧旅人");
+  await click("新的旅程");
+  await click("不备份");
+  await click("踏入仙途");
+  expect(document.querySelector(".creation")).toBeNull();
+  expect(vi.mocked(save).mock.lastCall![0].month).toBe(0);
+  expect(writeSlot).not.toHaveBeenCalled();
+});
+
 it.each(["洞府修行", "人生卷宗"])(
   "new characters start at the ferry after leaving %s",
   async (screen) => {
@@ -96,6 +135,7 @@ it.each(["洞府修行", "人生卷宗"])(
     await click("新的旅程");
     await click("保留旧旅程");
     await click("踏入仙途");
+    await click("跳过演出");
     expect(vi.mocked(save).mock.calls.at(-1)![0].adventure.step).toBe("ferry");
     expect(document.querySelector('[aria-label="洞府场景与修行"]')).toBeNull();
     expect(
